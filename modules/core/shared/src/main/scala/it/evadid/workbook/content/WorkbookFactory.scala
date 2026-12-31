@@ -97,19 +97,12 @@ trait WorkbookFactory {
   protected def contentChoice(elementId: ElementId, instruction: LanguageMapContentId, options: Seq[LanguageMapContentId],
       allowMultiple: Boolean = false, expected: Option[Seq[Int]] = None,
       explanations: Map[Int, LanguageMapContentId] = Map.empty, hintCards: Seq[LanguageMapContentId] = Nil): WorkbookContentChoiceInteraction = {
-    import it.evadid.workbook.elements.WorkbookContent
-    import it.evadid.workbook.interactions.choice.{ChoiceGrader, WorkbookContentChoiceInteraction}
     import WorkbookContentChoiceInteraction.*
-    import it.evadid.workbook.abstractions.grading.*
     require(expected.forall(indices => indices.distinct == indices && indices.forall(options.indices.contains) && (allowMultiple || indices.size <= 1)),
       "Expected choices must belong to the exercise")
     WorkbookContentChoiceInteraction(elementId, ChoiceConfig(instruction, Some(allowMultiple), FeedbackRunningBehavior.RUN_ONLY_MANUALLY),
       options.zipWithIndex.map { (id, index) =>
-        ChoiceOptionWorkbookContent(WorkbookContent(id), expected.map { indices =>
-          val correct = indices.contains(index)
-          GradingForChoice(if correct then Verdict.Correct else Verdict.Incorrect,
-            if correct then LanguageMapContentId("digitalWorkbooks/correct") else ChoiceGrader.tryAgain)
-        })
+        ChoiceOptionWorkbookContent(WorkbookContent(id), expected.map(indices => GradingForChoice.whether(indices.contains(index))))
       }, explanations, hintCards)
   }
 

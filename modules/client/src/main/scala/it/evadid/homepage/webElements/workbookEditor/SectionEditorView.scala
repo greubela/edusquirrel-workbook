@@ -23,9 +23,6 @@ final class SectionEditorView(fullInfo: FullInfo, state: WorkbookEditorState, fi
 
   // ---- settings column
 
-  private def actionButton(icon: UiIcon, caption: String, action: () => Unit): Button = button(typ := "button",
-    cls := "workbook-editor__button", title <-- textOf(caption), aria.label <-- textOf(caption), icon.element, onClick --> (_ => action()))
-
   private def inspector(element: WorkbookElement, isSection: Boolean): Element = div(
     cls := "workbook-editor__inspector-content",
     h3(child.text <-- textOf(if isSection then "SectionSettings" else "ElementSettings")),
@@ -38,8 +35,8 @@ final class SectionEditorView(fullInfo: FullInfo, state: WorkbookEditorState, fi
       case settings => settings.map(fields.field(state.draft, _))
     },
     Option.when(!isSection)(div(cls := "workbook-editor__actions",
-      actionButton(UiIcon.ArrowUp, "MoveUp", () => state.edit(WorkbookEdits.move(_, element.elementId, -1))),
-      actionButton(UiIcon.ArrowDown, "MoveDown", () => state.edit(WorkbookEdits.move(_, element.elementId, 1))),
+      fields.iconButton(UiIcon.ArrowUp, "MoveUp", () => state.edit(WorkbookEdits.move(_, element.elementId, -1))),
+      fields.iconButton(UiIcon.ArrowDown, "MoveDown", () => state.edit(WorkbookEdits.move(_, element.elementId, 1))),
       button(typ := "button", cls := "workbook-editor__button workbook-editor__button--danger", child.text <-- textOf("Remove"),
         onClick --> (_ => state.remove(element.elementId))))),
     Option.when(!isSection)(htmlTag("details")(cls := "workbook-editor__id",

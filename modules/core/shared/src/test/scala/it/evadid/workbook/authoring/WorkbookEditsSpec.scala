@@ -6,8 +6,12 @@ import it.evadid.workbook.abstractions.ElementId
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, Python}
 import it.evadid.core.datastructures.language.{LanguageMapContent, LanguageScope}
 import it.evadid.core.util.io.JsonText
+import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.elements.display.ContentDisplay
 import it.evadid.workbook.elements.structure.{ExerciseContainer, Workbook}
+import it.evadid.workbook.abstractions.grading.AcceptedAnswer
+import it.evadid.workbook.interactions.basic.TextInteraction
+import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
 import it.evadid.workbook.interactions.programming.ProgrammingExercise
 import munit.FunSuite
 
@@ -89,5 +93,42 @@ class WorkbookEditsSpec extends FunSuite {
     val again = changed.workbook.allChildrenFullSubtree.collectFirst { case exercise: ProgrammingExercise => exercise }.get
     assertEquals(AuthoringField.of(again, changed).collectFirst { case field: AuthoringField.Program => field.program }.flatten,
       Some(Python -> "print(42)"))
+  }
+
+  test("a choice's answers are added, moved and removed with their rules; a text's accepted answers set its check") {
+    val (draft, _, box, _) = built
+    val (withChoice, choiceId) = WorkbookEdits.insert(draft, InsertionSlot(box, 0), template("Choice")).ok
+    def choice(d: WorkbookDraft) = d.workbook.allChildrenFullSubtree.collectFirst { case c: WorkbookContentChoiceInteraction if c.elementId == choiceId => c }.get
+    def options(d: WorkbookDraft) = AuthoringField.of(choice(d), d).collectFirst { case parts: AuthoringField.Parts => parts }.get
+    def right(d: WorkbookDraft) = choice(d).options.map(_.gradingForChoice.exists(_.answerCorrectness.isCorrect))
+    def flag(d: WorkbookDraft, part: Int) = options(d).parts(part).collectFirst { case flag: AuthoringField.Flag => flag }.get
+    assertEquals(right(withChoice), Seq(true, false))
+
+    val (added, texts) = options(withChoice).add(withChoice).ok
+    val three = WorkbookEdits.update(withChoice, added, texts).ok
+    val newText = choice(three).options(2).content
+    assert(WorkbookArchive.usedTextIds(three.workbook).map(WorkbookContent(_)).contains(newText), "the new answer's text is saved with the workbook")
+    val moved = WorkbookEdits.update(three, options(three).move(2, -2).ok).ok
+    assertEquals(choice(moved).options.head.content, newText)
+    assertEquals(right(moved), Seq(false, true, false))
+
+    val switched = WorkbookEdits.update(moved, flag(moved, 0).set(true).ok).ok
+    assertEquals(right(switched), Seq(true, false, false), "a single choice keeps one right answer")
+    assertEquals(flag(switched, 0).set(false), Left(WorkbookEditProblem.NoCorrectOption))
+    assertEquals(options(switched).remove(0), Left(WorkbookEditProblem.NoCorrectOption))
+    val multiple = WorkbookEdits.update(switched, AuthoringField.of(choice(switched), switched)
+      .collectFirst { case flag: AuthoringField.Flag if flag.key == "Multiple" => flag }.get.set(true).ok).ok
+    val two = WorkbookEdits.update(multiple, flag(multiple, 1).set(true).ok).ok
+    assertEquals(right(two), Seq(true, true, false))
+    assertEquals(AuthoringField.of(choice(two), two).collectFirst { case flag: AuthoringField.Flag if flag.key == "Multiple" => flag }.get.set(false),
+      Left(WorkbookEditProblem.SeveralCorrectOptions))
+
+    val (withAnswer, answerId) = WorkbookEdits.insert(draft, InsertionSlot(box, 0), template("TextAnswer")).ok
+    def answer(d: WorkbookDraft) = d.workbook.allChildrenFullSubtree.collectFirst { case t: TextInteraction if t.elementId == answerId => t }.get
+    def lines(d: WorkbookDraft) = AuthoringField.of(answer(d), d).collectFirst { case field: AuthoringField.Lines => field }.get
+    val spelled = WorkbookEdits.update(withAnswer, lines(withAnswer).set(Seq(" Schleife ", "", "loop")).ok).ok
+    assertEquals(answer(spelled).check.map(_.accepted), Some(AcceptedAnswer.spellings("Schleife", "loop")))
+    val unchecked = WorkbookEdits.update(spelled, lines(spelled).set(Seq("  ")).ok).ok
+    assertEquals(answer(unchecked).check, None, "no accepted answer leaves the text unchecked")
   }
 }

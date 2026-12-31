@@ -17,6 +17,12 @@ enum WorkbookEditProblem {
   case NoHumanLanguage
   /** An exercise offers at least one programming language. */
   case NoProgrammingLanguage
+  /** A choice offers at least one option. */
+  case NoOption
+  /** A graded choice has a right option. */
+  case NoCorrectOption
+  /** A graded single choice has only one right option. */
+  case SeveralCorrectOptions
   case NoElement(id: ElementId)
   /** The template may not be added to the slot's parent ([[ElementTemplate.allowedIn]]). */
   case NotAllowedHere
@@ -40,6 +46,9 @@ enum WorkbookEditProblem {
     case IdTaken(id) => Messages("WorkbookEdit-IdTaken", Messages.code(id.text))
     case NoHumanLanguage => Messages("WorkbookEdit-NoHumanLanguage")
     case NoProgrammingLanguage => Messages("WorkbookEdit-NoProgrammingLanguage")
+    case NoOption => Messages("WorkbookEdit-NoOption")
+    case NoCorrectOption => Messages("WorkbookEdit-NoCorrectOption")
+    case SeveralCorrectOptions => Messages("WorkbookEdit-SeveralCorrectOptions")
     case NoElement(id) => Messages("WorkbookEdit-NoElement", Messages.code(id.text))
     case NotAllowedHere => Messages("WorkbookEdit-NotAllowedHere")
     case FixedChildren(id) => Messages("WorkbookEdit-FixedChildren", Messages.code(id.text))

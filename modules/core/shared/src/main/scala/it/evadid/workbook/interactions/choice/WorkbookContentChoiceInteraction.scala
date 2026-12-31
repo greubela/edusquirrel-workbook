@@ -63,6 +63,13 @@ object WorkbookContentChoiceInteraction {
 
   case class GradingForChoice(answerCorrectness: Verdict, feedbackIfChosen: LanguageMapContentId) derives ReadWriter
 
+  object GradingForChoice {
+    /** An option graded only by whether it is right: its feedback is "correct" or the general request to try again
+      * ([[ChoiceGrader.tryAgain]]). */
+    def whether(correct: Boolean): GradingForChoice =
+      if correct then GradingForChoice(Verdict.Correct, ChoiceGrader.correct) else GradingForChoice(Verdict.Incorrect, ChoiceGrader.tryAgain)
+  }
+
   case class ChoiceOptionWorkbookContent(content: WorkbookContent, gradingForChoice: Option[GradingForChoice]) derives ReadWriter
 
   case class ChoiceSelectedEvent(timestamp: Instant, selected: ChoiceOptionWorkbookContent, isSelected: Boolean = true) derives ReadWriter

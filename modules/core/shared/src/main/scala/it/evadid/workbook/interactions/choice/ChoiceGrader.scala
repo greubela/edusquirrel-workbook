@@ -49,6 +49,8 @@ case class ChoiceGrader(options: Seq[ChoiceOptionWorkbookContent], allowMultiple
 }
 
 object ChoiceGrader {
+  /** The general confirmation of a right option. */
+  val correct: LanguageMapContentId = LanguageMapContentId("digitalWorkbooks/correct")
   /** The general request to try again. */
   val tryAgain: LanguageMapContentId = LanguageMapContentId("digitalWorkbooks/tryAgain")
   lazy val codec: WorkbookInteractionGrader.Codec[ChoiceGrader] = WorkbookInteractionGrader.codec("ChoiceGrader")

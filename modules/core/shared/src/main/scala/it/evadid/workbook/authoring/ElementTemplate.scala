@@ -8,6 +8,12 @@ import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
 import it.evadid.workbook.abstractions.WorkbookElement
 import it.evadid.workbook.elements.display.{CollapsibleInstructionElement, ContentDisplay}
 import it.evadid.workbook.elements.structure.{ExerciseContainer, WorkbookSection}
+import it.evadid.workbook.abstractions.FeedbackRunningBehavior
+import it.evadid.workbook.abstractions.grading.AcceptedAnswer
+import it.evadid.workbook.interactions.basic.TextInteraction
+import it.evadid.workbook.interactions.basic.TextInteraction.TextCheck
+import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
+import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction.{ChoiceConfig, ChoiceOptionWorkbookContent, GradingForChoice}
 import it.evadid.workbook.interactions.programming.{ProgrammingEditorConfig, ProgrammingExercise}
 
 import scala.util.Try
@@ -72,6 +78,20 @@ object ElementTemplate {
       (ContentDisplay(id, WorkbookContent(content)), exerciseLanguages(draft).map(language =>
         LanguageMapEntry.code(content, LanguageScope.AllLanguages, LanguageMapContent.Code(language, AuthoringField.startProgram(language)))).toSet)
     }),
+    ElementTemplate("Choice", TemplateCategory.Interaction, draft => {
+      val id = draft.newId("choice")
+      val question = draft.textId(s"$id-question")
+      // The first option is right; the texts are named like those of options added later ([[AuthoringField.Parts]]).
+      val options = Seq(true, false).zipWithIndex.map((correct, index) => draft.textId(s"$id-option-${index + 1}") -> correct)
+      (WorkbookContentChoiceInteraction(id, ChoiceConfig(question, Some(false), FeedbackRunningBehavior.RUN_ONLY_MANUALLY),
+        options.map((option, correct) => ChoiceOptionWorkbookContent(WorkbookContent(option), Some(GradingForChoice.whether(correct))))),
+        text(draft, question, Placeholders.Question) ++ options.zipWithIndex.flatMap((option, index) => text(draft, option._1, Placeholders.answer(index + 1))))
+    }),
+    ElementTemplate("TextAnswer", TemplateCategory.Interaction, draft => {
+      val languages = draft.languages
+      val accepted = Placeholders.Answer.in(languages.defaultHumanLanguage.getOrElse(languages.availableHumanLanguages.head))
+      (TextInteraction(draft.newId("answer"), Some(TextCheck(AcceptedAnswer.spellings(accepted)))), Set.empty)
+    }),
     ElementTemplate("Programming", TemplateCategory.Interaction, draft => {
       val id = draft.newId("program")
       val instruction = draft.textId(s"$id-task")
@@ -105,6 +125,20 @@ enum AuthoringField {
   /** Programming languages chosen among `offered`, at least one. */
   case Languages(key: String, value: Seq[ProgrammingLanguage], offered: Seq[ProgrammingLanguage],
       set: Seq[ProgrammingLanguage] => Either[WorkbookEditProblem, WorkbookElement])
+
+  /** Lines of text the same in every language, one value each (a text's accepted answers); `None` where the values are
+    * not all text (accepted numbers), which this version cannot edit.
+    */
+  case Lines(key: String, lines: Option[Seq[String]], set: Seq[String] => Either[WorkbookEditProblem, WorkbookElement])
+
+  /** The parts of an element in order (a choice's options), each shown with its own fields. `add` appends a part with
+    * placeholder texts, which it returns with the changed element; `remove` takes out the part at an index, `move`
+    * moves it by a number of steps.
+    */
+  case Parts(key: String, parts: Seq[Seq[AuthoringField]],
+      add: WorkbookDraft => Either[WorkbookEditProblem, (WorkbookElement, Set[LanguageMapEntry])],
+      remove: Int => Either[WorkbookEditProblem, WorkbookElement],
+      move: (Int, Int) => Either[WorkbookEditProblem, WorkbookElement])
 
   /** The label is `workbookEditor/Field-<key>`. */
   def key: String
@@ -149,6 +183,74 @@ object AuthoringField {
           else attempt(exercise.copy(editorConfig = exercise.editorConfig.copy(allowedLanguages = languages)))),
         Flag("ReadOnly", exercise.editorConfig.readOnly, value =>
           attempt(exercise.copy(editorConfig = exercise.editorConfig.copy(readOnly = value)))))
+    case choice: WorkbookContentChoiceInteraction => choiceFields(choice)
+    case answer: TextInteraction =>
+      val accepted = answer.check.fold(Seq.empty[AcceptedAnswer])(_.accepted)
+      val spellings = accepted.collect { case AcceptedAnswer.Spelling(text) => text }
+      Lines("AcceptedAnswers", Option.when(spellings.size == accepted.size)(spellings), lines => {
+        val written = lines.map(_.trim).filter(_.nonEmpty).distinct
+        // No accepted answer leaves the text unchecked; an explanation belongs to the check.
+        attempt(answer.copy(check = Option.when(written.nonEmpty)(TextCheck(AcceptedAnswer.spellings(written*), answer.check.flatMap(_.explanation)))))
+      }) +: answer.check.flatMap(_.explanation).map(Text("Explanation", _, Seq(TextKind.Plain, TextKind.Markdown))).toSeq
     case _ => Nil
+  }
+
+  /** A choice's settings. Its options are graded all or none (a choice from a catalogue workbook may be a survey); a
+    * graded option is right or wrong with the general feedback ([[GradingForChoice.whether]]). Explanations and hint
+    * cards are kept, not edited: explanations move with their options.
+    */
+  private def choiceFields(choice: WorkbookContentChoiceInteraction): Seq[AuthoringField] = {
+    val multiple = choice.config.allowMultipleSelected.contains(true)
+    def correct(option: ChoiceOptionWorkbookContent) = option.gradingForChoice.exists(_.answerCorrectness.isCorrect)
+
+    /** The one rule of a choice's options in the editor: at least one; a graded choice has a right option, a single
+      * choice only one (as [[it.evadid.workbook.content.WorkbookFactory]] builds them).
+      */
+    def checked(options: Seq[ChoiceOptionWorkbookContent], multiple: Boolean): Either[WorkbookEditProblem, Seq[ChoiceOptionWorkbookContent]] = {
+      val graded = options.exists(_.gradingForChoice.isDefined)
+      val right = options.count(correct)
+      if options.isEmpty then Left(WorkbookEditProblem.NoOption)
+      else if graded && right == 0 then Left(WorkbookEditProblem.NoCorrectOption)
+      else if graded && !multiple && right > 1 then Left(WorkbookEditProblem.SeveralCorrectOptions)
+      else Right(options)
+    }
+
+    /** The options in `order` (indices of the present ones), the explanations following them. */
+    def reordered(order: Seq[Int]): Either[WorkbookEditProblem, WorkbookElement] =
+      checked(order.map(choice.options), multiple).flatMap(options => attempt(choice.copy(options = options,
+        explanations = order.zipWithIndex.flatMap((old, now) => choice.explanations.get(old).map(now -> _)).toMap)))
+
+    def withOptions(options: Seq[ChoiceOptionWorkbookContent]) =
+      checked(options, multiple).flatMap(valid => attempt(choice.copy(options = valid)))
+
+    val parts = choice.options.zipWithIndex.map { (option, index) =>
+      val label = option.content match {
+        case WorkbookContent.IdBasedContent(id) => Seq(Text("Option", id, Seq(TextKind.Plain, TextKind.Markdown)))
+        case _ => Nil
+      }
+      // A single choice has one right option: marking one right marks the others wrong.
+      label ++ option.gradingForChoice.map(_ => Flag("Correct", correct(option), right => withOptions(choice.options.zipWithIndex.map {
+        case (other, at) if at == index => other.copy(gradingForChoice = Some(GradingForChoice.whether(right)))
+        case (other, _) if right && !multiple => other.copy(gradingForChoice = Some(GradingForChoice.whether(false)))
+        case (other, _) => other
+      })))
+    }
+    Seq(
+      Text("Question", choice.config.instruction, Seq(TextKind.Plain, TextKind.Markdown)),
+      Flag("Multiple", multiple, value => checked(choice.options, value).flatMap(_ =>
+        attempt(choice.copy(config = choice.config.copy(allowMultipleSelected = Some(value)))))),
+      Parts("Options", parts,
+        add = draft => {
+          val id = draft.newTextId(s"${choice.elementId.text}-option")
+          val graded = choice.options.exists(_.gradingForChoice.isDefined)
+          withOptions(choice.options :+ ChoiceOptionWorkbookContent(WorkbookContent(id), Option.when(graded)(GradingForChoice.whether(false))))
+            .map(_ -> Placeholders.texts(id, draft.languages.availableHumanLanguages, Placeholders.answer(choice.options.size + 1)))
+        },
+        remove = index => reordered(choice.options.indices.filterNot(_ == index)),
+        move = (index, steps) => {
+          val to = (index + steps).max(0).min(choice.options.size - 1)
+          val order = choice.options.indices.filterNot(_ == index)
+          reordered(order.patch(to, Seq(index), 0))
+        }))
   }
 }

@@ -56,11 +56,21 @@ final case class WorkbookDraft(workbook: Workbook, texts: ParsedTriples, textGro
     WorkbookEditProblem.UnreadableElements(found.map(_.elementId)))
 
   /** A new element id `<workbook>-<stem>-<n>`, `n` the smallest number not in use. */
-  def newId(stem: String): ElementId =
-    LazyList.from(1).map(n => ElementId(s"${workbook.elementId.text}-$stem-$n")).find(!usedIds.contains(_)).get
+  def newId(stem: String): ElementId = WorkbookDraft.firstFree(n => ElementId(s"${workbook.elementId.text}-$stem-$n"), usedIds.contains)
+
+  /** A new text id `<stem>-<n>` in the workbook's group, `n` the smallest number without entries (also those of texts
+    * no element uses any more, so that a removed part's text does not come back).
+    */
+  def newTextId(stem: String): LanguageMapContentId = {
+    val written = texts.entries.map(_.contentId)
+    WorkbookDraft.firstFree(n => textId(s"$stem-$n"), written.contains)
+  }
 }
 
 object WorkbookDraft {
+
+  /** `make(n)` for the smallest `n` from 1 on that is not `used`; the numbers are endless, so one is always free. */
+  private def firstFree[T](make: Int => T, used: T => Boolean): T = LazyList.from(1).map(make).find(!used(_)).get
 
   /** A text group from a workbook id: its words in camelCase, as the existing groups are named. */
   def groupFor(workbookId: String): String = workbookId.split("[^A-Za-z0-9]+").filter(_.nonEmpty).toList match {
@@ -132,6 +142,11 @@ object Placeholders {
   val BoxTitle: Placeholder = Placeholder("Neue Aufgabe", "New task")
   val Text: Placeholder = Placeholder("Neuer Text", "New text")
   val Instruction: Placeholder = Placeholder("Was ist zu tun?", "What is to be done?")
+  val Question: Placeholder = Placeholder("Welche Antwort stimmt?", "Which answer is right?")
+  val Answer: Placeholder = Placeholder("Antwort", "Answer")
+
+  /** The placeholder of a choice's answer number `n`, so that new answers differ in the preview. */
+  def answer(n: Int): Placeholder = Placeholder(s"${Answer.german} $n", s"${Answer.english} $n")
   val CollapsibleTitle: Placeholder = Placeholder("Hilfe", "Help")
   val ImageAddress: String = "primmPython/turtle-beispielgrafik.jpg"
 

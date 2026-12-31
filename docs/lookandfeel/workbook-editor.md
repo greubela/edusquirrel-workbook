@@ -22,6 +22,9 @@ element there.
   nothing is selected, and holds the actions up, down and remove. An element's generated id stays folded away.
 - **Text fields**: one field per workbook language, with its kind (plain, Markdown) where several are allowed. Missing
   translations are marked; each change shows at once in the preview.
+- **Lists of parts** (a choice's answers): each part numbered, with up, down and remove, its fields below and soft
+  lines between the parts; "Add" below the list. "Right" is a tick box; in a single choice ticking one answer unticks
+  the others. A text answer's accepted answers are written one per line.
 - A refused change shows its reason until the next change succeeds.
 - **Unreadable elements.** A draft or file whose elements partly cannot be read opens anyway; the problem line names
   the unreadable elements. Each shows, in the preview as in the workbook, as a note in the look of a to-do instruction
