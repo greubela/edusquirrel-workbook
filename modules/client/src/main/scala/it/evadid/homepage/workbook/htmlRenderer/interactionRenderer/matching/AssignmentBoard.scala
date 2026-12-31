@@ -102,7 +102,7 @@ final case class AssignmentBoard(fullInfo: FullInfo, interaction: AssignmentInte
     div(cls := "sorting-error-popup",
       cls("is-visible") <-- feedbackShown.map(_.nonEmpty),
       div(cls := "sorting-error-popup__content",
-        child.text <-- LabelSelection(feedbackShown, interaction.items.flatMap(_.wrongFeedback).distinct, text)(identity),
+        child.text <-- LabelSelection(feedbackShown, interaction.items.flatMap(_.feedback.wrongFeedback).distinct, text)(identity),
         button(typ := "button", cls := "sorting-error-popup__button",
           child.text <-- text(InteractionEditorLabel.SortingEditor("ErrorPopupOk")),
           onClick --> (_ => lastPlaced.set(None))))))

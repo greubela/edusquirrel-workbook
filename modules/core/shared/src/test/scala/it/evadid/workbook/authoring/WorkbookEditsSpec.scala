@@ -155,17 +155,17 @@ class WorkbookEditsSpec extends FunSuite {
 
     assertEquals(explanation(withChoice, 1).id, None)
     val explained = added(withChoice, explanation(withChoice, 1).add(withChoice))
-    val id = choice(explained).options(1).explanation.get
+    val id = choice(explained).options(1).feedback.explanation.get
     assert(explained.entries(id).nonEmpty, "the explanation starts with placeholder texts")
     assertEquals(explanation(explained, 1).id, Some(id))
     val moved = WorkbookEdits.update(explained, fields(explained).collectFirst { case parts: AuthoringField.Parts if parts.key == "Options" => parts }
       .get.move(1, -1).ok).ok
-    assertEquals(choice(moved).options.head.explanation, Some(id), "an explanation moves with its answer")
+    assertEquals(choice(moved).options.head.feedback.explanation, Some(id), "an explanation moves with its answer")
     val unexplained = WorkbookEdits.update(moved, explanation(moved, 0).remove.ok).ok
-    assertEquals(choice(unexplained).options.map(_.explanation), Seq(None, None))
+    assertEquals(choice(unexplained).options.map(_.feedback.explanation), Seq(None, None))
     val wrongFeedback = fields(withChoice).collectFirst { case parts: AuthoringField.Parts if parts.key == "Options" => parts }.get
       .parts(1).collectFirst { case field: AuthoringField.OptionalText if field.key == "WrongFeedback" => field }.get
-    assert(choice(added(withChoice, wrongFeedback.add(withChoice))).options(1).wrongFeedback.nonEmpty, "an answer's feedback when chosen wrongly is its own text")
+    assert(choice(added(withChoice, wrongFeedback.add(withChoice))).options(1).feedback.wrongFeedback.nonEmpty, "an answer's feedback when chosen wrongly is its own text")
 
     val one = added(withChoice, hints(withChoice).add(withChoice))
     val two = added(one, hints(one).add(one))

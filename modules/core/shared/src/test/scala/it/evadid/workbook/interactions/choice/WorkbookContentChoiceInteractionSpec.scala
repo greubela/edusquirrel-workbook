@@ -1,5 +1,6 @@
 package it.evadid.workbook.interactions.choice
 
+import it.evadid.workbook.interactions.ItemFeedback
 import it.evadid.workbook.abstractions.ElementId
 import java.time.Instant
 
@@ -44,7 +45,7 @@ class WorkbookContentChoiceInteractionSpec extends FunSuite {
     assertEquals(multiple.select(state, 0, false).selected, Seq(content(1)))
   }
   test("the grader compares the selection with the expected options and explains the chosen option") {
-    val explained = single.copy(options = single.options.updated(2, single.options(2).copy(explanation = Some(id("why2")), wrongFeedback = Some(id("wrong2")))))
+    val explained = single.copy(options = single.options.updated(2, single.options(2).copy(feedback = ItemFeedback(Some(id("wrong2")), Some(id("why2"))))))
     for {
       right <- grade(single, selected(single, 0))
       wrong <- grade(single, selected(single, 2))
@@ -88,10 +89,10 @@ class WorkbookContentChoiceInteractionSpec extends FunSuite {
   test("a right option's explanation shows once the choice is right, a wrong option's when it is chosen") {
     val built = WorkbookContentChoiceInteraction.of(ElementId("of"), id("q"), Seq(id("a"), id("b")), expected = Some(Seq(0)),
       explanations = Map(0 -> id("ea"), 1 -> id("eb")))
-    assertEquals(built.options.map(o => (o.explanation, o.wrongFeedback)), Seq((Some(id("ea")), None), (None, Some(id("eb")))))
+    assertEquals(built.options.map(_.feedback), Seq(ItemFeedback(explanation = Some(id("ea"))), ItemFeedback(wrongFeedback = Some(id("eb")))))
   }
   test("definitions, event states and grader results use the current registered codecs") {
-    val explained = multiple.copy(options = multiple.options.map(_.copy(explanation = Some(id("why")))), hintCards = Seq(id("hint")))
+    val explained = multiple.copy(options = multiple.options.map(_.copy(feedback = ItemFeedback(explanation = Some(id("why"))))), hintCards = Seq(id("hint")))
     for (exercise <- Seq(single, multiple, multiple.copy(expected = None), explained);
          serializer <- Seq(WorkbookElementFactory.serializerRefBasedJson, WorkbookElementFactory.serializerConstructorLike))
       assertEquals(serializer.deserialize(serializer.serialize(exercise)), exercise)

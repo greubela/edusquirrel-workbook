@@ -3,6 +3,7 @@ package it.evadid.workbook.interactions.choice
 import it.evadid.workbook.abstractions.FeedbackRunningBehavior
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.elements.WorkbookContent
+import it.evadid.workbook.interactions.ItemFeedback
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.abstractions.grading.*
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction.{ChoiceOption, ChoiceState}
@@ -11,7 +12,7 @@ import scala.concurrent.Future
 import upickle.default.ReadWriter
 
 /** Grades the selected options against the right ones (`expected`, by index into `options`) when the learner checks.
-  * Feedback, as an assignment's ([[ChoiceOption]]): a right answer shows all options' explanations where there are any,
+  * Feedback, as an assignment's ([[ItemFeedback]]): a right answer shows all options' explanations where there are any,
   * else a single choice the general confirmation and a multiple choice nothing. An answer that is not right shows the
   * `wrongFeedback` of its wrongly chosen options; where they have none, a single choice with a chosen option shows the
   * general request to try again, and any other only where its options have feedback at all.
@@ -30,15 +31,13 @@ case class ChoiceGrader(options: Seq[ChoiceOption], multiple: Boolean, expected:
     val status = if selected.isEmpty || wrong.nonEmpty then Verdict.Incorrect
     else if selected.toSet == expected.toSet then Verdict.Correct
     else Verdict.PartiallyCorrect
-    val explanations = options.flatMap(_.explanation)
-    val wrongFeedback = wrong.toSeq.sorted.flatMap(options(_).wrongFeedback)
+    val hasFeedback = options.exists(_.feedback != ItemFeedback())
     val feedback =
       if status == Verdict.Correct then
-        if explanations.nonEmpty then Some(WorkbookContent.CombinedContent(explanations.map(WorkbookContent(_))))
-        else Option.when(!multiple)(WorkbookContent(ChoiceGrader.correct))
-      else if wrongFeedback.nonEmpty then Some(WorkbookContent.CombinedContent(wrongFeedback.map(WorkbookContent(_))))
-      else if !multiple && selected.nonEmpty then Some(WorkbookContent(ChoiceGrader.tryAgain))
-      else Option.when(options.exists(option => option.explanation.nonEmpty || option.wrongFeedback.nonEmpty))(WorkbookContent(ChoiceGrader.tryAgain))
+        ItemFeedback.shown(options.flatMap(_.feedback.explanation))
+          .orElse(Option.when(!multiple)(WorkbookContent(ChoiceGrader.correct)))
+      else ItemFeedback.shown(ItemFeedback.ofWrong(options.map(_.feedback), wrong))
+        .orElse(Option.when(hasFeedback || (!multiple && selected.nonEmpty))(WorkbookContent(ChoiceGrader.tryAgain)))
     Assessment(status, feedback, None)
   }(using context.futureExecutionContext)
 }

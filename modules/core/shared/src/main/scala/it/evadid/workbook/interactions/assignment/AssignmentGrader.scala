@@ -3,7 +3,7 @@ package it.evadid.workbook.interactions.assignment
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackEntity, FeedbackRunningBehavior}
 import it.evadid.workbook.abstractions.grading.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.workbook.elements.WorkbookContent
+import it.evadid.workbook.interactions.ItemFeedback
 import upickle.default.ReadWriter
 
 import scala.concurrent.Future
@@ -29,8 +29,7 @@ case class AssignmentGrader(expected: Seq[Int], categoryCount: Int, immediate: B
 
   override protected def handleGrading(state: AssignmentState, context: ExecutionContextInformation): Future[Assessment[Int]] = Future {
     val correct = AssignmentGrader.correctCount(expected, categoryCount, state)
-    val explained = Option.when(correct == expected.size && explanations.nonEmpty)(
-      WorkbookContent.CombinedContent(expected.indices.flatMap(explanations.get).map(WorkbookContent(_))))
+    val explained = if correct == expected.size then ItemFeedback.shown(expected.indices.flatMap(explanations.get)) else None
     Assessment(AssignmentGrader.status(correct, expected.size), explained, Some(correct))
   }(using context.futureExecutionContext)
 }

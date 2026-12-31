@@ -5,6 +5,7 @@ import it.evadid.core.util.error.SerializedException
 import it.evadid.workbook.abstractions.ElementId
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.elements.WorkbookContent
+import it.evadid.workbook.interactions.ItemFeedback
 import it.evadid.workbook.abstractions.InteractionFormat.ChoiceInteractionFormat
 import it.evadid.workbook.abstractions.WorkbookInteractionElement
 import it.evadid.workbook.abstractions.scaffolding.HintCardScaffolder
@@ -84,8 +85,8 @@ object WorkbookContentChoiceInteraction {
     WorkbookContentChoiceInteraction(elementId, instruction,
       options.zipWithIndex.map { (id, index) =>
         val text = explanations.get(index)
-        if expected.exists(right => !right.contains(index)) then ChoiceOption(WorkbookContent(id), wrongFeedback = text)
-        else ChoiceOption(WorkbookContent(id), explanation = text)
+        ChoiceOption(WorkbookContent(id),
+          if expected.exists(right => !right.contains(index)) then ItemFeedback(wrongFeedback = text) else ItemFeedback(explanation = text))
       }, multiple, expected, hintCards)
   }
 
@@ -98,11 +99,8 @@ object WorkbookContentChoiceInteraction {
     of(elementId, instruction, options, multiple, Option.when(expected.nonEmpty)(expected.map(options.indexOf)))
   }
 
-  /** One option, like an assignment's item: its text, `wrongFeedback` shown when it is chosen wrongly and
-    * `explanation`, why it is right or wrong, shown once the choice is right ([[ChoiceGrader]]).
-    */
-  case class ChoiceOption(content: WorkbookContent, wrongFeedback: Option[LanguageMapContentId] = None,
-      explanation: Option[LanguageMapContentId] = None) derives ReadWriter
+  /** One option: its text and its feedback, wrong when it is chosen wrongly ([[ChoiceGrader]]). */
+  case class ChoiceOption(content: WorkbookContent, feedback: ItemFeedback = ItemFeedback()) derives ReadWriter
 
   /** The learner (un)selected the option showing `selected`. */
   case class ChoiceSelectedEvent(timestamp: Instant, selected: WorkbookContent, isSelected: Boolean = true) derives ReadWriter

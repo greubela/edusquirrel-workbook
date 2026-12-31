@@ -1,5 +1,6 @@
 package it.evadid.workbook.authoring
 
+import it.evadid.workbook.interactions.ItemFeedback
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.core.datastructures.language.serialization.abstractions.LanguageMapEntry
 import it.evadid.core.datastructures.language.{LanguageMapContent, LanguageMapContentId, LanguageScope}
@@ -241,9 +242,23 @@ object AuthoringField {
     case _ => Nil
   }
 
+  /** An item's two optional feedback texts, `set` into it; new ones named after `stem`. */
+  private def feedbackFields(feedback: ItemFeedback, stem: String, set: ItemFeedback => Either[WorkbookEditProblem, WorkbookElement]): Seq[AuthoringField] = {
+    def text(key: String, id: Option[LanguageMapContentId], placeholder: Placeholders.Placeholder,
+        written: Option[LanguageMapContentId] => ItemFeedback): AuthoringField =
+      OptionalText(key, id, Written,
+        add = draft => {
+          val (added, texts) = newText(draft, s"$stem-${key.toLowerCase}", placeholder)
+          set(written(Some(added))).map(_ -> texts)
+        },
+        remove = set(written(None)))
+    Seq(text("WrongFeedback", feedback.wrongFeedback, Placeholders.WrongFeedback, id => feedback.copy(wrongFeedback = id)),
+      text("RightFeedback", feedback.explanation, Placeholders.RightFeedback, id => feedback.copy(explanation = id)))
+  }
+
   /** A choice's settings. Marking options right sets its `expected` like an assignment's: none marked leaves it
     * ungraded. A single choice keeps one right option; making a choice single keeps only the first right option, which
-    * its flag warns of. An option's feedback (`wrongFeedback`, `explanation`) belongs to it and moves with it; hint
+    * its flag warns of. An option's feedback ([[feedbackFields]]) belongs to it and moves with it; hint
     * cards are a list of texts.
     */
   private def choiceFields(choice: WorkbookContentChoiceInteraction): Seq[AuthoringField] = {
@@ -260,18 +275,6 @@ object AuthoringField {
 
     val stem = choice.elementId.text
 
-    /** A feedback text of option `index` (`text` of the option, `set` into it), added with `placeholder`. */
-    def feedback(index: Int, key: String, text: ChoiceOption => Option[LanguageMapContentId],
-        set: (ChoiceOption, Option[LanguageMapContentId]) => ChoiceOption, placeholder: Placeholders.Placeholder): AuthoringField = {
-      def withText(id: Option[LanguageMapContentId]) = changed(choice.options.updated(index, set(choice.options(index), id)), right)
-      OptionalText(key, text(choice.options(index)), Written,
-        add = draft => {
-          val (id, texts) = newText(draft, s"$stem-${key.toLowerCase}", placeholder)
-          withText(Some(id)).map(_ -> texts)
-        },
-        remove = withText(None))
-    }
-
     val parts = choice.options.zipWithIndex.map { (option, index) =>
       val label = option.content match {
         case WorkbookContent.IdBasedContent(id) => Seq(Text("Option", id, Written))
@@ -279,9 +282,8 @@ object AuthoringField {
       }
       // In a single choice, marking an option right marks the others wrong.
       label :+ Flag("Correct", right.contains(index), isRight => changed(choice.options,
-        if !isRight then right.filterNot(_ == index) else if choice.multiple then (right :+ index).distinct else Seq(index))) :+
-        feedback(index, "WrongFeedback", _.wrongFeedback, (option, id) => option.copy(wrongFeedback = id), Placeholders.WrongFeedback) :+
-        feedback(index, "RightFeedback", _.explanation, (option, id) => option.copy(explanation = id), Placeholders.RightFeedback)
+        if !isRight then right.filterNot(_ == index) else if choice.multiple then (right :+ index).distinct else Seq(index))) :++
+        feedbackFields(option.feedback, stem, feedback => changed(choice.options.updated(index, option.copy(feedback = feedback)), right))
     }
     Seq(
       Text("Question", choice.instruction, Written),

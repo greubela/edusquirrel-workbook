@@ -55,9 +55,9 @@ core (`it.evadid.workbook.authoring`) and are tested on the JVM; the client
   is no `expected` (ungraded, noted below the answers), never an empty one. The rule of its answers lives in one place
   in `AuthoringField`: at least one answer, a single choice only one right one (marking one right marks the others
   wrong). Making a choice single keeps only its first right answer; the flag warns of that while several are right
-  (`Flag.warning`, label `Field-<key>Warning`). An answer's feedback is two `OptionalText`s, as an assignment item's:
-  `wrongFeedback` ("Rückmeldung bei falscher Zuordnung") and `explanation` ("Rückmeldung (richtig zugeordnet)"); both
-  move with it. Hint cards are edited as a list. A text answer's accepted spellings are one per line, the same in every language; none leaves it unchecked.
+  (`Flag.warning`, label `Field-<key>Warning`). An answer's `ItemFeedback` is two `OptionalText`s
+  (`AuthoringField.feedbackFields`, for any item with feedback): `wrongFeedback` ("Rückmeldung bei falscher Zuordnung")
+  and `explanation` ("Rückmeldung (richtig zugeordnet)"); both move with it. Hint cards are edited as a list. A text answer's accepted spellings are one per line, the same in every language; none leaves it unchecked.
   Its explanation, where it is checked, is an `OptionalText`, and it has hint cards like a choice. Accepted
   numbers and LLM help are kept, not edited.
 - **Ids.** New ids are generated from the workbook id and a stem, can be edited and are checked for uniqueness.
