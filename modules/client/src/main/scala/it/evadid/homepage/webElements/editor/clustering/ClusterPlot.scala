@@ -2,6 +2,7 @@ package it.evadid.homepage.webElements.editor.clustering
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.geometry.{ConvexHull, Point}
+import it.evadid.core.datastructures.number.DecimalText
 import it.evadid.homepage.webElements.basic.{CssColors, DrawingPointer}
 import it.evadid.workbook.interactions.clustering.{CenterClustering, ClusterData, ClusterView, Clustering, DistanceRule}
 import org.scalajs.dom
@@ -38,9 +39,10 @@ object ClusterPlot {
   }
 
   /** A coordinate or a figure with at most four significant digits. */
-  def number(value: Double): String = BigDecimal(value).round(new java.math.MathContext(4)).bigDecimal.stripTrailingZeros.toPlainString
+  def number(value: Double): String = DecimalText(BigDecimal(value).round(new java.math.MathContext(4)))
 
-  /** `data` drawn in the square `shown`; `withCenters` marks the centres as rings with a cross. */
+  /** `data` drawn in the square `shown`; `withCenters` marks the centres as rings with a cross and
+    * can show their regions, which only an assignment to the nearest centre has. */
   def apply(data: ClusterData, shown: ClusterView, clustering: Signal[Option[Clustering]], distance: DistanceRule, withCenters: Boolean,
       display: Signal[Display], clicked: Signal[Option[Click]]): SvgElement = {
     val view = Frame(shown)
@@ -52,7 +54,7 @@ object ClusterPlot {
       }),
       svg.g(children <-- display.map(d => axes(data, view, d)).distinct),
       child <-- display.map(_.regions).distinct.combineWith(clustering).map((on, found) =>
-        found.filter(_.centers.nonEmpty && on).fold(svg.g())(c => regionImage(c.centers, view, distance))),
+        found.filter(_.centers.nonEmpty && withCenters && on).fold(svg.g())(c => regionImage(c.centers, view, distance))),
       svg.g(children <-- display.map(_.hulls).distinct.combineWith(clustering).map((on, found) => found.filter(_ => on).toSeq.flatMap(
         _.members(data.points).zipWithIndex.map((members, i) => svg.polygon(svg.cls := s"cluster-plot__hull cluster-color-$i",
           svg.points := ConvexHull.of(members).map(p => s"${view.x(p.x)},${view.y(p.y)}").mkString(" ")))))),
@@ -72,8 +74,8 @@ object ClusterPlot {
     val horizontal = ys.filter(display.grid || _ == 0).map(y => svg.line(svg.cls := lineClass(y),
       svg.y1 := v.y(y).toString, svg.y2 := v.y(y).toString, svg.x1 := left.toString, svg.x2 := right.toString))
     val ticks = if !display.ticks then Nil else
-      xs.map(x => svg.text(svg.cls := "cluster-plot__tick", svg.x := v.x(x).toString, svg.y := (bottom + 14).toString, svg.textAnchor := "middle", number(x))) ++
-        ys.map(y => svg.text(svg.cls := "cluster-plot__tick", svg.x := (left - 4).toString, svg.y := (v.y(y) + 4).toString, svg.textAnchor := "end", number(y)))
+      xs.map(x => svg.text(svg.cls := "cluster-plot__tick", svg.x := v.x(x).toString, svg.y := (bottom + 14).toString, svg.textAnchor := "middle", v.view.tickText(x))) ++
+        ys.map(y => svg.text(svg.cls := "cluster-plot__tick", svg.x := (left - 4).toString, svg.y := (v.y(y) + 4).toString, svg.textAnchor := "end", v.view.tickText(y)))
     val names = if !display.names then Nil else Seq(
       svg.text(svg.cls := "cluster-plot__label", svg.x := right.toString, svg.y := (bottom + 30).toString, svg.textAnchor := "end", data.xLabel),
       svg.text(svg.cls := "cluster-plot__label", svg.x := left.toString, svg.y := (top - 12).toString, svg.textAnchor := "start", data.yLabel))

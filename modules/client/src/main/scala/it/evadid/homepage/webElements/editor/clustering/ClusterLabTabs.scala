@@ -24,8 +24,12 @@ final class ClusterLabTabs(fullInfo: FullInfo, answer: Var[ClusterExperiment], f
 
   private def t(label: LanguageMapContentId): Signal[String] = fullInfo.signals.textSignal(label)
 
-  private def choice(label: LanguageMapContentId, chosen: Signal[Boolean], choose: () => Unit): HtmlElement =
-    LanguageSelectionLine.choice(t(label), chosen.distinct, choose, text <-- t(label))
+  /** A choice that is chosen where `is` holds and else makes it hold by `change`; chosen again it changes nothing, so
+    * that what is configured further stays.
+    */
+  private def choice(label: LanguageMapContentId, is: ClusterExperiment => Boolean, change: ClusterExperiment => ClusterExperiment): HtmlElement =
+    LanguageSelectionLine.choice(t(label), answer.signal.map(is).distinct,
+      () => answer.update(current => if is(current) then current else change(current)), text <-- t(label))
 
   private def switch(on: Signal[Boolean], set: Boolean => Unit): HtmlElement = input(typ := "checkbox", checked <-- on, onChange.mapToChecked --> set)
 
@@ -45,13 +49,13 @@ final class ClusterLabTabs(fullInfo: FullInfo, answer: Var[ClusterExperiment], f
   /** The Data tab: examples, generated data sets, the axes' names and the data set as a file or text. */
   def data: Element = {
     val csvText = Var("")
-    val csvError = Var(false)
+    val csvProblem = Var(Option.empty[ClusterDataProblem])
 
     def read(text: String): Unit = ClusterData.fromCsv(text) match {
       case Right(data) =>
-        csvError.set(false)
+        csvProblem.set(None)
         use(ClusterDataset.Own(data))
-      case Left(_) => csvError.set(true)
+      case Left(problem) => csvProblem.set(Some(problem))
     }
 
     val file = FileChoice(".csv,.txt,text/csv,text/plain", multiple = false,
@@ -60,17 +64,17 @@ final class ClusterLabTabs(fullInfo: FullInfo, answer: Var[ClusterExperiment], f
 
     def axisName(name: ClusterData => String, changed: (ClusterData, String) => ClusterData): HtmlElement = input(typ := "text",
       value <-- current.map(name), onChange.mapToValue.compose(_.withCurrentValueOf(current)) --> ((typed, data) =>
-        answer.update(_.copy(dataset = ClusterDataset.Own(changed(data, typed.replace(';', ',')))))))
+        answer.update(_.copy(dataset = ClusterDataset.Own(changed(data, typed))))))
 
     SideTabControls.panel(
       SideTabControls.card(fullInfo, InteractionEditorLabel.ClusterLab("CardExamples"),
         p(text <-- t(InteractionEditorLabel.ClusterLab("DataHint"))),
         SideTabControls.choiceGroup(t(InteractionEditorLabel.ClusterLab("Example")), SideTabControls.Choices(
-          ClusterExample.values.toSeq.map(example => choice(example.label, answer.signal.map(_.dataset == ClusterDataset.Example(example)),
-            () => use(ClusterDataset.Example(example)))), SideTabControls.stacked)),
+          ClusterExample.values.toSeq.map(example => choice(example.label, _.dataset == ClusterDataset.Example(example),
+            _.on(dataset = ClusterDataset.Example(example)))), SideTabControls.stacked)),
         SideTabControls.fields(
-          t(InteractionEditorLabel.ClusterLab("XName")) -> axisName(_.xLabel, (data, typed) => data.copy(xLabel = typed)),
-          t(InteractionEditorLabel.ClusterLab("YName")) -> axisName(_.yLabel, (data, typed) => data.copy(yLabel = typed))),
+          t(InteractionEditorLabel.ClusterLab("XName")) -> axisName(_.xLabel, (data, typed) => data.withNames(x = typed)),
+          t(InteractionEditorLabel.ClusterLab("YName")) -> axisName(_.yLabel, (data, typed) => data.withNames(y = typed))),
         p(role := "status", text <-- fullInfo.signals.textSignal(InteractionEditorLabel.ClusterLab("PointCount"), current.map(data => Seq(data.points.size.toString))))),
       SideTabControls.card(fullInfo, InteractionEditorLabel.ClusterLab("CardGenerate"),
         SideTabControls.fields(t(InteractionEditorLabel.ClusterLab("Groups")) -> NumberSpinner.whole(groups.signal, 1, ClusterAlgorithm.maxK, groups.set)),
@@ -83,21 +87,21 @@ final class ClusterLabTabs(fullInfo: FullInfo, answer: Var[ClusterExperiment], f
       SideTabControls.card(fullInfo, InteractionEditorLabel.ClusterLab("CardText"),
         current.map(_.csv) --> (text => {
           csvText.set(text)
-          csvError.set(false)
+          csvProblem.set(None)
         }),
         SideTabControls.tools(file.input,
           SideTabControls.iconButton(UiIcon.Upload, t(InteractionEditorLabel.ClusterLab("Upload")), onClick --> (_ => file.open())),
           SideTabControls.iconButton(UiIcon.Download, t(InteractionEditorLabel.ClusterLab("Download")),
             onClick.compose(_.sample(current)) --> (data => fullInfo.contentControl.downloadToDisc.downloadFile(name("data") + ".csv", data.csv)))),
         textArea(rows := 8, controlled(value <-- csvText.signal, onInput.mapToValue --> csvText.writer), aria.label <-- t(InteractionEditorLabel.ClusterLab("CardText"))),
-        p(role := "alert", cls := "side-tab-error", text <-- csvError.signal.flatMapSwitch(error =>
-          if error then t(InteractionEditorLabel.ClusterLab("TextInvalid")) else Val(""))),
+        p(role := "alert", cls := "side-tab-error", text <-- csvProblem.signal.flatMapSwitch(
+          _.fold(Val(""))(problem => fullInfo.signals.messageSignal(problem.text)))),
         SideTabControls.tools(button(typ := "button", text <-- t(InteractionEditorLabel.ClusterLab("Import")), onClick --> (_ => read(csvText.now()))))))
   }
 
   private val algorithm: Signal[ClusterAlgorithm] = answer.signal.map(_.algorithm).distinct
 
-  private def configure(change: ClusterAlgorithm => ClusterAlgorithm): Unit = answer.update(current => current.copy(algorithm = change(current.algorithm)))
+  private def configure(change: ClusterAlgorithm => ClusterAlgorithm): Unit = answer.update(_.configured(change))
 
   private def kMeans(change: ClusterAlgorithm.KMeans => ClusterAlgorithm.KMeans): Unit = configure {
     case current: ClusterAlgorithm.KMeans => change(current)
@@ -106,12 +110,21 @@ final class ClusterLabTabs(fullInfo: FullInfo, answer: Var[ClusterExperiment], f
 
   /** The Cluster tab: normalising, the algorithm with its configuration, and the result. */
   def cluster: Element = {
-    def newStart(): RandomStart = RandomStart(answer.now().algorithm.k.max(1), Random.nextLong())
+    def newStart(algorithm: ClusterAlgorithm): RandomStart = RandomStart(algorithm.k.max(1), Random.nextLong())
+
+    def startChoice(label: LanguageMapContentId, is: CenterStart => Boolean, start: ClusterAlgorithm => CenterStart): HtmlElement =
+      choice(label, _.algorithm match {
+        case kMeans: ClusterAlgorithm.KMeans => is(kMeans.start)
+        case _: ClusterAlgorithm.Hierarchical => false
+      }, _.configured {
+        case kMeans: ClusterAlgorithm.KMeans => kMeans.copy(start = start(kMeans))
+        case other => other
+      })
 
     def drawAgain: Element = SideTabControls.tools(button(typ := "button", text <-- t(InteractionEditorLabel.ClusterLab("DrawAgain")),
       onClick --> (_ => configure {
-        case current @ ClusterAlgorithm.KMeans(CenterStart.RandomPoints(_), _, _, _) => current.copy(start = CenterStart.RandomPoints(newStart()))
-        case current: ClusterAlgorithm.KMeans => current.copy(start = CenterStart.DataPoints(newStart()))
+        case current @ ClusterAlgorithm.KMeans(CenterStart.RandomPoints(_), _, _, _) => current.copy(start = CenterStart.RandomPoints(newStart(current)))
+        case current: ClusterAlgorithm.KMeans => current.copy(start = CenterStart.DataPoints(newStart(current)))
         case current: ClusterAlgorithm.Hierarchical => current
       })))
 
@@ -119,18 +132,9 @@ final class ClusterLabTabs(fullInfo: FullInfo, answer: Var[ClusterExperiment], f
       p(text <-- t(InteractionEditorLabel.ClusterLab("CenterHint"))),
       SideTabControls.fields(
         t(InteractionEditorLabel.ClusterLab("Start")) -> SideTabControls.Choices(Seq(
-          choice(InteractionEditorLabel.ClusterLab("StartDataPoints"), current.map(_.start match {
-            case CenterStart.DataPoints(_) => true
-            case _ => false
-          }), () => kMeans(_.copy(start = CenterStart.DataPoints(newStart())))),
-          choice(InteractionEditorLabel.ClusterLab("StartRandomPoints"), current.map(_.start match {
-            case CenterStart.RandomPoints(_) => true
-            case _ => false
-          }), () => kMeans(_.copy(start = CenterStart.RandomPoints(newStart())))),
-          choice(InteractionEditorLabel.ClusterLab("StartChosen"), current.map(_.start match {
-            case CenterStart.Chosen(_) => true
-            case _ => false
-          }), () => kMeans(_.copy(start = CenterStart.Chosen(Nil)))))),
+          startChoice(InteractionEditorLabel.ClusterLab("StartDataPoints"), _.isInstanceOf[CenterStart.DataPoints], old => CenterStart.DataPoints(newStart(old))),
+          startChoice(InteractionEditorLabel.ClusterLab("StartRandomPoints"), _.isInstanceOf[CenterStart.RandomPoints], old => CenterStart.RandomPoints(newStart(old))),
+          startChoice(InteractionEditorLabel.ClusterLab("StartChosen"), _.isInstanceOf[CenterStart.Chosen], _ => CenterStart.Chosen(Nil)))),
         t(InteractionEditorLabel.ClusterLab("Center")) -> SideTabControls.Choices.named(CenterRule.values.toSeq, option => t(option.label), current.map(_.center),
           rule => kMeans(_.copy(center = rule))),
         t(InteractionEditorLabel.ClusterLab("Update")) -> SideTabControls.Choices.named(UpdateRule.values.toSeq, option => t(option.label), current.map(_.update),
@@ -155,10 +159,10 @@ final class ClusterLabTabs(fullInfo: FullInfo, answer: Var[ClusterExperiment], f
       SideTabControls.card(fullInfo, InteractionEditorLabel.ClusterLab("CardAlgorithm"),
         SideTabControls.fields(
           t(InteractionEditorLabel.ClusterLab("Algorithm")) -> SideTabControls.Choices(Seq(
-            choice(InteractionEditorLabel.ClusterLab("KMeans"), algorithm.map(_.isInstanceOf[ClusterAlgorithm.KMeans]),
-              () => configure(old => ClusterAlgorithm.KMeans(CenterStart.DataPoints(newStart()), old.distance))),
-            choice(InteractionEditorLabel.ClusterLab("Hierarchical"), algorithm.map(_.isInstanceOf[ClusterAlgorithm.Hierarchical]),
-              () => configure(old => ClusterAlgorithm.Hierarchical(old.k.max(1), old.distance))))),
+            choice(InteractionEditorLabel.ClusterLab("KMeans"), _.algorithm.isInstanceOf[ClusterAlgorithm.KMeans],
+              _.configured(old => ClusterAlgorithm.KMeans(CenterStart.DataPoints(newStart(old)), old.distance))),
+            choice(InteractionEditorLabel.ClusterLab("Hierarchical"), _.algorithm.isInstanceOf[ClusterAlgorithm.Hierarchical],
+              _.configured(old => ClusterAlgorithm.Hierarchical(old.k.max(1), old.distance))))),
           t(InteractionEditorLabel.ClusterLab("K")) -> NumberSpinner.whole(algorithm.map(_.k), 1, ClusterAlgorithm.maxK, k => configure(_.withK(k))),
           t(InteractionEditorLabel.ClusterLab("Distance")) -> SideTabControls.Choices.named(DistanceRule.values.toSeq, option => t(option.label), algorithm.map(_.distance),
           rule => configure(_.withDistance(rule)))),
@@ -205,11 +209,11 @@ final class ClusterLabTabs(fullInfo: FullInfo, answer: Var[ClusterExperiment], f
           value <-- k.map(_.toString), onInput.mapToValue --> (typed => typed.toIntOption.foreach(chosen => configure(_.withK(chosen))))))),
       curve(InteractionEditorLabel.ClusterLab("CardElbow"), InteractionEditorLabel.ClusterLab("ElbowHint"), "elbow", _.squares),
       curve(InteractionEditorLabel.ClusterLab("CardSilhouette"), InteractionEditorLabel.ClusterLab("SilhouetteHint"), "silhouette", _.silhouettes),
-      child.maybe <-- found.run.map(_.toOption.flatMap(run => run.algorithm match {
-        case hierarchical: ClusterAlgorithm.Hierarchical => Some(SideTabControls.card(fullInfo, InteractionEditorLabel.ClusterLab("CardDendrogram"),
+      child.maybe <-- found.run.map(_.toOption.map(run => run.dendrogram match {
+        case Some(dendrogram) => SideTabControls.card(fullInfo, InteractionEditorLabel.ClusterLab("CardDendrogram"),
           p(text <-- t(InteractionEditorLabel.ClusterLab("DendrogramHint"))),
-          figure("dendrogram", DendrogramPlot(hierarchical.dendrogram(run.data.points), run.result))))
-        case _: ClusterAlgorithm.KMeans => Some(distancesCard(run))
+          figure("dendrogram", DendrogramPlot(dendrogram, run.result)))
+        case None => distancesCard(run)
       })),
       resultCard)
   }

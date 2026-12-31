@@ -5,6 +5,9 @@ explore clustering freely: a two-dimensional data set, k-means, k-medoids and hi
 exercise, so there is no interaction, no grader and no saved answer; an experiment lasts as long as the page is open, and
 its data set is kept by downloading it.
 
+The example data sets (`resources/workbookresources/clustering/`) are by Daniela Andres and André Greubel, licensed under
+CC BY-SA 4.0.
+
 ## Model (core, `workbook.interactions.clustering`)
 
 - `ClusterExperiment` is all the editor works on: the data set (`ClusterDataset.Example`, an example by name, or `Own`
@@ -12,14 +15,17 @@ its data set is kept by downloading it.
 - `ClusterAlgorithm` is `KMeans` (start centres, distance, centre rule, Lloyd or MacQueen) or `Hierarchical` (k, distance,
   linkage). The start centres belong to the configuration: drawn at random by a seed (`RandomStart`), on data points or
   anywhere, or chosen, where k is their number. k-medoids is k-means with the centre rule `Medoid`.
-- Everything else is derived: `run` gives the clusterings from the start to the result (`CenterClustering`), `results`
-  one result per k, `Dendrogram` the merges, `ClusterQuality` the elbow (WCSS) and silhouette (ASW) figures.
+- Everything else is derived: a `ClusterSearch` holds what an algorithm needs for the data whatever k is (the merges of a
+  hierarchical clustering, `Dendrogram`) and gives a `ClusterRun`, the clusterings from the start to the result
+  (`CenterClustering`), or a `ClusterComparison`, one result per k with the elbow (WCSS) and silhouette (ASW) figures
+  (`ClusterQuality`).
 - Clusters are measured by the textbook formulas; two differ from kmeans.eu: average linkage divides the sum of
   the distances by the number of pairs n1 · n2, where kmeans.eu divides it by n1 + n2, which makes large clusters seem
   farther apart (two clusters of ten points each: 100 pairs, so 5 times as far); the silhouette width uses the chosen
   distance (`ClusterComparison.silhouettes`).
 - `ClusterData.fromCsv`/`csv` is the one text form (`;`, a header with the axes' names) for the example files
-  (`resources/workbookresources/clustering/<file>.csv`), files opened and saved, and the text field.
+  (`resources/workbookresources/clustering/<file>.csv`), files opened and saved, and the text field;
+  `ClusterDataProblem` says why a text holds no data set.
 
 ## Editor and page (client, `webElements.editor.clustering`)
 

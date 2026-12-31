@@ -1,6 +1,7 @@
 package it.evadid.workbook.interactions.clustering
 
 import it.evadid.core.datastructures.geometry.{Bounds, Point}
+import it.evadid.core.datastructures.number.DecimalText
 
 /** The square of data coordinates a drawing of points shows, from `low` on `span` wide and high. */
 final case class ClusterView(low: Point[Double], span: Double) {
@@ -13,6 +14,10 @@ final case class ClusterView(low: Point[Double], span: Double) {
     val power = math.pow(10, math.floor(math.log10(rough)))
     Seq(1.0, 2.0, 5.0).map(_ * power).find(_ >= rough).getOrElse(10 * power)
   }
+
+  /** `tick`, one of the multiples of the grid step, with as many decimals as the step has. */
+  def tickText(tick: Double): String =
+    DecimalText(BigDecimal(tick).setScale((-math.floor(math.log10(gridStep * 1.5)).toInt).max(0), BigDecimal.RoundingMode.HALF_UP))
 
   def xTicks: Seq[Double] = ticks(low.x)
 

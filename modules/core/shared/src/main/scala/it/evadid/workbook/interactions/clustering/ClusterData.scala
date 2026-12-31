@@ -8,13 +8,12 @@ import scala.util.Random
 
 /** A two-dimensional data set: its points and the names of its axes. */
 final case class ClusterData(points: Seq[Point[Double]], xLabel: String, yLabel: String) {
-  /** Without the point within `reach` of `at`, or with a new one at `at` where there is none; unchanged where that point
-    * would be one too many.
-    */
-  def toggled(at: Point[Double], reach: Double): ClusterData = {
-    val changed = points.find(_.distanceTo(at) <= reach).fold(copy(points = points :+ at))(hit => copy(points = points.filterNot(_ == hit)))
-    if changed.points.size <= ClusterData.maxPoints then changed else this
-  }
+  /** After a click at `at` ([[ClusterData.toggled]]). */
+  def toggled(at: Point[Double], reach: Double): ClusterData = copy(points = ClusterData.toggled(points, at, reach, ClusterData.maxPoints))
+
+  /** With other axis names; `;`, which separates the names in [[csv]], becomes a comma. */
+  def withNames(x: String = xLabel, y: String = yLabel): ClusterData =
+    copy(xLabel = x.replace(';', ',').trim, yLabel = y.replace(';', ',').trim)
 
   /** The data set as text: a header with the axes' names, then one point per line, separated by `;`. */
   def csv: String = (s"$xLabel;$yLabel" +: points.map(p => s"${p.x};${p.y}")).mkString("\n")
@@ -28,12 +27,23 @@ object ClusterData {
 
   val empty: ClusterData = ClusterData(Nil, "x", "y")
 
+  /** `points` without the one nearest to `at` within `reach`, or with a new one at `at` where there is none; unchanged
+    * where they would be more than `most`.
+    */
+  def toggled(points: Seq[Point[Double]], at: Point[Double], reach: Double, most: Int): Seq[Point[Double]] =
+    points.indices.filter(points(_).distanceTo(at) <= reach).minByOption(points(_).distanceTo(at)) match {
+      case Some(hit) => points.patch(hit, Nil, 1)
+      case None if points.size < most => points :+ at
+      case None => points
+    }
+
   /** The data set a text in the form of [[ClusterData.csv]] holds (the example files' form); why it holds none. Values
     * may also be separated by tabs or commas; with `;` or tabs a decimal comma is read as a point. A first line
-    * with two numbers is a point, any other the header.
+    * with two numbers is a point, any other the header. A byte order mark before it, as
+    * spreadsheets write it, is skipped.
     */
-  def fromCsv(text: String): Either[String, ClusterData] = {
-    val lines = text.linesIterator.map(_.trim).filter(_.nonEmpty).toList
+  def fromCsv(text: String): Either[ClusterDataProblem, ClusterData] = {
+    val lines = text.stripPrefix("\uFEFF").linesIterator.map(_.trim).filter(_.nonEmpty).toList
     def cells(line: String): List[String] =
       line.split(Seq(";", "\t").find(line.contains(_)).getOrElse(","), -1).toList.map(_.trim)
     def coordinate(cell: String): Option[Double] = cell.replace(',', '.').toDoubleOption.filter(_.abs <= maxCoordinate)
@@ -42,16 +52,16 @@ object ClusterData {
       case _ => None
     }
     lines match {
-      case Nil => Left("The text holds no data set")
+      case Nil => Left(ClusterDataProblem.Empty)
       case header :: rows =>
         val (labels, data) = point(header).fold((cells(header), rows))(_ => (List("x", "y"), lines))
         val points = data.map(line => line -> point(line))
         points.collectFirst { case (line, None) => line } match {
-          case Some(line) => Left(s"Not a point with two numbers: $line")
-          case None if points.size > maxPoints => Left(s"At most $maxPoints points")
+          case Some(line) => Left(ClusterDataProblem.NotAPoint(line))
+          case None if points.size > maxPoints => Left(ClusterDataProblem.TooManyPoints)
           case None => labels match {
             case List(x, y) => Right(ClusterData(points.flatMap(_._2), x, y))
-            case _ => Left(s"Not two axis names: $header")
+            case _ => Left(ClusterDataProblem.NotTwoNames(header))
           }
         }
     }

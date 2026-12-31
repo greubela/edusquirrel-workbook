@@ -3,6 +3,7 @@ package it.evadid.homepage.webElements.editor.plot
 import it.evadid.homepage.webElements.editor.abstractions.Editor
 import it.evadid.workbook.abstractions.WorkbookContentLabel.DigitalWorkbooks
 import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.core.datastructures.number.DecimalText
 
 import it.evadid.homepage.control.model.FullInfo
 
@@ -26,7 +27,7 @@ case class CoordinatePlotEditor(fullInfo: FullInfo, config: CoordinatePlotIntera
 
   private def py(y: Double): Double = 320 - config.yAxis.fraction(y) * 300
 
-  private def number(value: Double): String = BigDecimal(value).bigDecimal.stripTrailingZeros.toPlainString
+  private def number(value: Double): String = DecimalText(value)
 
   private val graph = svg.svg(svg.viewBox := "0 0 640 380", svg.cls := "coordinate-plot__graph",
     svg.titleTag(text <-- fullInfo.signals.textSignal(config.title)),

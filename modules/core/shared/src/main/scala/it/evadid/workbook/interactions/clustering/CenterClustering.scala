@@ -63,16 +63,25 @@ object CenterClustering {
 
   private object Members {
     def none(rule: CenterRule, distance: DistanceRule): Members = rule match {
-      case CenterRule.Mean => ByCoordinate(Vector.empty, Vector.empty, mean)
-      case CenterRule.Median => ByCoordinate(Vector.empty, Vector.empty, values => (values((values.size - 1) / 2) + values(values.size / 2)) / 2)
+      case CenterRule.Mean => ByMean(0, 0, 0)
+      case CenterRule.Median => ByMedian(Vector.empty, Vector.empty)
       case CenterRule.Medoid => ByDistance(Vector.empty, distance)
     }
 
+    /** How many points there are and the sums of their coordinates. */
+    private final case class ByMean(count: Int, x: Double, y: Double) extends Members {
+      override def withPoint(point: Point[Double]): Members = ByMean(count + 1, x + point.x, y + point.y)
+
+      override def center: Point[Double] = Point(x / count, y / count)
+    }
+
     /** The points' coordinates, each in ascending order. */
-    private final case class ByCoordinate(xs: Vector[Double], ys: Vector[Double], middle: Vector[Double] => Double) extends Members {
+    private final case class ByMedian(xs: Vector[Double], ys: Vector[Double]) extends Members {
       override def withPoint(point: Point[Double]): Members = copy(xs = inserted(xs, point.x), ys = inserted(ys, point.y))
 
       override def center: Point[Double] = Point(middle(xs), middle(ys))
+
+      private def middle(sorted: Vector[Double]): Double = (sorted((sorted.size - 1) / 2) + sorted(sorted.size / 2)) / 2
 
       private def inserted(sorted: Vector[Double], value: Double): Vector[Double] = sorted.patch(sorted.search(value).insertionPoint, Seq(value), 0)
     }
