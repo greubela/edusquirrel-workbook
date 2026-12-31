@@ -28,12 +28,14 @@
     padding: 0;
 }
 
-/* On phones a long title stays readable: smaller, and clear of the user menu in the header's corner. */
+/* On phones a long title stays readable: smaller, centred as on wide screens and clear of the user menu in the header's
+   corner. */
 @media (max-width: 768px) {
     .workbook-title-line {
         box-sizing: border-box;
         width: 100%;
-        padding: var(--space-md) calc(var(--space-3xl) + var(--space-lg)) 0 var(--space-md);
+        padding: var(--space-md) calc(var(--space-3xl) + var(--space-lg)) 0;
+        text-align: center;
         overflow-wrap: anywhere;
     }
 
