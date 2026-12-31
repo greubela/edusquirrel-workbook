@@ -31,8 +31,20 @@ project/bootstrap operations. Live handles and scheduling state belong to one `V
 ## Presentation and execution
 
 - Presentation belongs in `homepage/css/editors.css` and shared CSS.
-- `resources/programs/20260212TurtleStitch` is a deliberately pinned, complete copy of TurtleStitch: our adapters rely on its exact API, so it is not followed dynamically, and it stays as original as possible (files our code does not load are kept; `adjusted/` holds the replaced ones) until the editor is reimplemented in Scala.js.
-- Review bundled `gui.js` category/layout patches when upgrading Snap; exercise tabs keep their registration order (Snap sorts custom categories alphabetically).
+- `resources/programs/20260212TurtleStitch/turtlestitchsrc` is Snap 11.0.4 as published, pinned because our adapters
+  rely on its exact API; `locale/` holds Snap's translations with TurtleStitch's labels added. Do not edit Snap's files:
+  every adaptation is a [`SnapPrototypePatch`](../../modules/core/js/src/main/scala/it/evadid/facades/SnapPrototypePatch.scala),
+  so upgrading Snap means replacing the files and checking the patches. The facade patches the whole runtime once
+  (no cloud, project app names, English serialization) and passes Snap its resource `path`; the client patches the rest.
+- What the bundled Snap lacks is data in core ([`SnapBlockCatalog`](../../modules/core/shared/src/main/scala/it/evadid/vm/state/snap/SnapBlockCatalog.scala)):
+  the extra primitives, TurtleStitch's `embroidery` category and its stitch blocks, which only display TurtleStitch
+  projects (no palette offers them; this Snap cannot run them). `SnapExtraPrimitives` installs them, and the native
+  fixture generator adds the same.
+- Exercise tabs are laid out by `SnapExerciseCategories` each time Snap rebuilds the category buttons: only the tabs,
+  in their registration order (Snap sorts custom categories alphabetically), in one column without Snap's scroll frame.
+  Open design question: with many tabs in a low editor the column can run past the canvas and cut off the last tabs;
+  it is left so because only a grouped palette (`groupedPalette`) shows tabs and Snap has about ten categories.
+- Pointer positions need no correction: `SnapCanvasLayout` keeps the canvas's CSS and bitmap sizes equal.
 - Directions follow Python's turtle (0 = right, counterclockwise), as Eva runs them: `SnapHeadingConvention` gives
   `point in direction` the turtle's menu values, a mirrored dial and the default 0, without changing Snap's files.
 - Drawings and console output come from [program analysis and execution](program-analysis-and-execution.md), not from the editor; the editor owns no execution service.

@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.snap
 
+import it.evadid.facades.SnapJs
 import it.evadid.facades.Snap
 import it.evadid.facades.Snap.*
 import it.evadid.homepage.webElements.editor.code.snap.execution.{SnapExtraPrimitives, SnapHyperZipDefinition}

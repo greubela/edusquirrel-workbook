@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // Serves a site folder (the repository or an assembled _site/) at http://127.0.0.1:PORT/, with the page addresses of
-// homepage/app.html (site-files.mjs). Only on 127.0.0.1: the repository root also holds deployment/secrets/.
+// homepage/app.html and its policy allowing a local backend (site-files.mjs). Only on 127.0.0.1: the repository root also holds deployment/secrets/.
 //
 //   node tools/dev/serve-site.mjs [folder] [--port N]
-import {createReadStream} from 'node:fs';
+import {createReadStream, readFileSync} from 'node:fs';
 import {createServer} from 'node:http';
-import {contentType, siteFile} from './site-files.mjs';
+import {contentType, siteFile, withLocalBackends} from './site-files.mjs';
 
 const args = process.argv.slice(2);
 const portAt = args.indexOf('--port');
@@ -22,5 +22,6 @@ createServer((request, response) => {
     return;
   }
   response.writeHead(200, {'content-type': contentType(file), 'cache-control': 'no-cache'});
-  createReadStream(file).pipe(response);
+  if (file.endsWith('.html')) response.end(withLocalBackends(readFileSync(file, 'utf8')));
+  else createReadStream(file).pipe(response);
 }).listen(port, '127.0.0.1', () => console.log(`serving ${root} at http://127.0.0.1:${port}/`));

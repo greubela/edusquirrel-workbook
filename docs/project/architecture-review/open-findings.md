@@ -106,10 +106,9 @@ and misplacements still to resolve. Cycles inside `workbook` and the client are 
 
 - The live evacuation floor editor and playback run on legacy grid classes with `var` state (`ScenarioEditorMode`,
   `ScenarioPlayerMode`).
-- `Var`s used as cells, read with `now()` and never observed (`HomepageStartupLogic.preheatingStarted`,
-  `ClientRuntimeConfig.pending`, `BlockchainMiningController`, `WorkbookJumpRail.lastJump`, hover vars, CodeMirror
-  runtime, several vars per Snap session against [Snap editor](../../architecture/snap-editor.md)).
-- `var` or mutable collections in the CodeMirror runtime, the QR encoder, `SnapCustomBlockRules`, the feedback demo's
+- `Var`s used as cells, read with `now()` and never observed (hover vars, CodeMirror runtime, `Workers.pools`,
+  several vars per Snap session against [Snap editor](../../architecture/snap-editor.md)).
+- `var` or mutable collections in the CodeMirror runtime, `SnapCustomBlockRules`, the feedback demo's
   prompt and quality-gate buffers, and `MultiHashMapList` inside seemingly immutable evacuation states (its `apply`
   inserts on read).
 - One answer travels as three vars (`answer`/`partialAnswer`/`temporaryAnswer`) instead of one type.
@@ -129,16 +128,14 @@ step.
   Java and Python structure dialogs solve the same task differently; three pointer-drag implementations; `Stepper` and
   `AnswerHistory.stepper`; several "after the next task" helpers (`NextTask`, `CodeMirror.inBackground`,
   `FullInfo.afterCurrentTask`, `DeferredRendering`, `PreviewTurns`); content HTML built in four ways, one sanitised;
-  data URLs and Base64 in four places; login and submission with two form state models.
+  login and submission with two form state models.
 
-## 9. Snap adapted in three ways
+## 9. Snap patches
 
-Full copies in `resources/programs/20260212TurtleStitch/adjusted/` (about 29,000 lines for about 13 and 100 changed
-lines), undocumented edits in the supposedly original `turtlestitchsrc/gui.js`, and runtime patches from Scala in four
-to five idioms beside `SnapPrototypePatch`. `SnapExtraPrimitives` can already add block specs and
-`SnapPrototypePatch.wrap` override the two `HandMorph` methods, so the copies could go. Ten of the eleven embroidery
-block specs are dead; mouse coordinates are corrected in three places; the script load list exists three times, the
-`embroidery` category four to five times; `turtlestitchsrc` is Snap 11.0.4.
+The bundled Snap is Snap 11.0.4 as published and every adaptation is a `SnapPrototypePatch`
+([Snap editor](../../architecture/snap-editor.md#presentation-and-execution)). `SnapHyperZipDefinition` still keeps
+Snap's original `initHyperZip` under a field of its own, as it calls the original from its cache;
+`SnapPrototypePatch` would need to hand out originals for it.
 
 ## 10. CSS
 

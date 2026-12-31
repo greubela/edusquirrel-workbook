@@ -74,66 +74,54 @@ private[qr] object QrCodeEncoder {
 
   def matrix(content: Array[Byte], config: QrCodeConfig): Vector[Vector[Boolean]] = symbol(content, config).modules
 
-  def symbol(content: Array[Byte], config: QrCodeConfig): QrCodeSymbol = {
-    val size = config.version * 4 + 17
-    val modules = Array.fill(size, size)(false)
-    val function = Array.fill(size, size)(false)
-    val regions = Array.fill(size, size)(QrCodeRegion.Remainder)
-    var activeRegion = QrCodeRegion.Timing
+  /** A module set by a function pattern, dark or light. */
+  private final case class Placed(x: Int, y: Int, dark: Boolean, region: QrCodeRegion)
 
-    def set(x: Int, y: Int, value: Boolean): Unit = {
-      if x >= 0 && y >= 0 && x < size && y < size then {
-        modules(y)(x) = value;
-        function(y)(x) = true;
-        regions(y)(x) = activeRegion
-      }
-    }
-    // Timing first; finder and alignment patterns override their intersections.
-    for i <- 0 until size do {
-      set(6, i, i % 2 == 0); set(i, 6, i % 2 == 0)
-    }
-    for (cx, cy) <- Vector((3, 3), (size - 4, 3), (3, size - 4)); dy <- -4 to 4; dx <- -4 to 4 do {
+  /** The function patterns in drawing order: timing first, so that finder and alignment patterns override their
+    * intersections; modules outside the symbol are left out by [[symbol]].
+    */
+  private def functionPatterns(config: QrCodeConfig, size: Int): Seq[Placed] = {
+    val timing = (0 until size).flatMap(i =>
+      Seq(Placed(6, i, i % 2 == 0, QrCodeRegion.Timing), Placed(i, 6, i % 2 == 0, QrCodeRegion.Timing)))
+    val finders = for (cx, cy) <- Vector((3, 3), (size - 4, 3), (3, size - 4)); dy <- -4 to 4; dx <- -4 to 4 yield {
       val distance = math.max(math.abs(dx), math.abs(dy))
-      activeRegion = if distance == 4 then QrCodeRegion.Separator else QrCodeRegion.Finder
-      set(cx + dx, cy + dy, distance != 2 && distance != 4)
+      Placed(cx + dx, cy + dy, distance != 2 && distance != 4, if distance == 4 then QrCodeRegion.Separator else QrCodeRegion.Finder)
     }
     val centers = if config.version == 1 then Vector.empty else {
       val count = config.version / 7 + 2
       val step = if config.version == 32 then 26 else ((config.version * 4 + count * 2 + 1) / (count * 2 - 2)) * 2
       Vector(6) ++ (0 until count - 1).reverse.map(i => size - 7 - i * step)
     }
-    activeRegion = QrCodeRegion.Alignment
-    for i <- centers.indices; j <- centers.indices
+    val alignments = for i <- centers.indices; j <- centers.indices
         if !((i == 0 && j == 0) || (i == 0 && j == centers.size - 1) || (i == centers.size - 1 && j == 0))
-        dy <- -2 to 2; dx <- -2 to 2 do
-      set(centers(i) + dx, centers(j) + dy, math.max(math.abs(dx), math.abs(dy)) != 1)
+        dy <- -2 to 2; dx <- -2 to 2
+      yield Placed(centers(i) + dx, centers(j) + dy, math.max(math.abs(dx), math.abs(dy)) != 1, QrCodeRegion.Alignment)
 
-    activeRegion = QrCodeRegion.Format
     val formatData = config.errorCorrection.formatBits * 8 + config.mask
     val formatRemainder = (0 until 10).foldLeft(formatData)((r, _) => (r << 1) ^ (if (r >>> 9) != 0 then 0x537 else 0))
     val format = ((formatData << 10) | formatRemainder) ^ 0x5412
-
-    def formatBit(i: Int): Boolean = (format >>> i & 1) != 0
-
-    for i <- 0 until 6 do set(8, i, formatBit(i))
-    set(8, 7, formatBit(6));
-    set(8, 8, formatBit(7));
-    set(7, 8, formatBit(8))
-    for i <- 9 until 15 do set(14 - i, 8, formatBit(i))
-    for i <- 0 until 8 do set(size - 1 - i, 8, formatBit(i))
-    for i <- 8 until 15 do set(8, size - 15 + i, formatBit(i))
-    activeRegion = QrCodeRegion.FixedDark
-    set(8, size - 8, true)
-    if config.version >= 7 then {
-      activeRegion = QrCodeRegion.Version
+    val formatPositions = (0 until 6).map(i => (8, i, i)) ++ Seq((8, 7, 6), (8, 8, 7), (7, 8, 8)) ++
+      (9 until 15).map(i => (14 - i, 8, i)) ++ (0 until 8).map(i => (size - 1 - i, 8, i)) ++ (8 until 15).map(i => (8, size - 15 + i, i))
+    val formatModules = formatPositions.map((x, y, i) => Placed(x, y, (format >>> i & 1) != 0, QrCodeRegion.Format))
+    val fixedDark = Placed(8, size - 8, true, QrCodeRegion.FixedDark)
+    val versionModules = if config.version < 7 then Seq.empty else {
       val remainder = (0 until 12).foldLeft(config.version)((r, _) => (r << 1) ^ (if (r >>> 11) != 0 then 0x1f25 else 0))
       val bits = (config.version << 12) | remainder
-      for i <- 0 until 18 do {
+      (0 until 18).flatMap { i =>
         val a = size - 11 + i % 3
         val b = i / 3
-        set(a, b, (bits >>> i & 1) != 0); set(b, a, (bits >>> i & 1) != 0)
+        val dark = (bits >>> i & 1) != 0
+        Seq(Placed(a, b, dark, QrCodeRegion.Version), Placed(b, a, dark, QrCodeRegion.Version))
       }
     }
+    timing ++ finders ++ alignments ++ formatModules ++ Seq(fixedDark) ++ versionModules
+  }
+
+  def symbol(content: Array[Byte], config: QrCodeConfig): QrCodeSymbol = {
+    val size = config.version * 4 + 17
+    // A later pattern overrides an earlier one at the same position.
+    val function: Map[(Int, Int), (Boolean, QrCodeRegion)] = functionPatterns(config, size)
+      .collect { case Placed(x, y, dark, region) if x >= 0 && y >= 0 && x < size && y < size => (x, y) -> (dark, region) }.toMap
     val data = codewords(content, config)
     // Recover original data-byte offsets after interleaving to identify header bits.
     // A byte can straddle the header/payload boundary, so classification is per bit.
@@ -148,17 +136,18 @@ private[qr] object QrCodeEncoder {
       column <- 0 until 2
       x = right - column
       y = if ((right + 1) & 2) == 0 then size - 1 - vertical else vertical
-      if !function(y)(x)
+      if !function.contains((x, y))
     } yield (x, y)
-    dataPositions.zipWithIndex.foreach { case ((x, y), bitIndex) =>
+    val dataModules: Map[(Int, Int), (Boolean, QrCodeRegion)] = dataPositions.zipWithIndex.map { case ((x, y), bitIndex) =>
       val bit = bitIndex < data.size * 8 && ((data(bitIndex / 8) >>> (7 - bitIndex % 8)) & 1) != 0
-      modules(y)(x) = bit ^ maskBit(config.mask, x, y)
-      regions(y)(x) = if bitIndex >= data.size * 8 then QrCodeRegion.Remainder
+      val region = if bitIndex >= data.size * 8 then QrCodeRegion.Remainder
       else if bitIndex / 8 >= dataOffsets.size then QrCodeRegion.ErrorCorrection
       else if dataOffsets(bitIndex / 8) * 8 + bitIndex % 8 < headerBits then QrCodeRegion.Encoding
       else QrCodeRegion.Data
-    }
-    QrCodeSymbol(modules.map(_.toVector).toVector, regions.map(_.toVector).toVector)
+      (x, y) -> (bit ^ maskBit(config.mask, x, y), region)
+    }.toMap
+    val modules = Vector.tabulate(size, size)((y, x) => function.get((x, y)).orElse(dataModules.get((x, y))).getOrElse((false, QrCodeRegion.Remainder)))
+    QrCodeSymbol(modules.map(_.map(_._1)), modules.map(_.map(_._2)))
   }
 
   /** Four mask penalties: runs, 2x2 blocks, finder-like patterns and dark/light balance.

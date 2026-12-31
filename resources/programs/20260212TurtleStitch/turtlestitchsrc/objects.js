@@ -161,7 +161,7 @@ SpriteMorph.prototype.categories =
         'lists',
         'other'
     ];
-  
+
 SpriteMorph.prototype.blockColor = {
     motion : new Color(74, 108, 212),
     looks : new Color(143, 86, 227),
@@ -7878,12 +7878,10 @@ SpriteMorph.prototype.normalizePoint = function (snapPoint) {
 
 SpriteMorph.prototype.setRotationX = function (absoluteX) {
   this.setRotationCenter(new Point(absoluteX, this.yPosition()));
-  alert(absoluteX);
 };
 
 SpriteMorph.prototype.setRotationY = function (absoluteY) {
   this.setRotationCenter(new Point(this.xPosition(), absoluteY));
-  alert(absolutexy);
 };
 
 SpriteMorph.prototype.setRotationCenter = function (absoluteCoordinate) {
