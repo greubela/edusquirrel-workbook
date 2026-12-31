@@ -1,12 +1,11 @@
 package it.evadid.workbook.interactions.table
 
-import it.evadid.core.datastructures.number.NumberMode
 import it.evadid.core.util.error.SerializedException
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementSerializable}
-import it.evadid.workbook.abstractions.grading.{AcceptedAnswer, AcceptedAnswers}
+import it.evadid.workbook.abstractions.grading.{AcceptedAnswer, AcceptedAnswers, NumberMode}
 import it.evadid.workbook.abstractions.scaffolding.HintCardScaffolder
 import it.evadid.workbook.abstractions.InteractionFormat.AnswerTableInteractionFormat
 import upickle.default.*

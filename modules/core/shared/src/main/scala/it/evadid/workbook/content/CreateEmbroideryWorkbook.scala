@@ -12,7 +12,7 @@ import it.evadid.workbook.interactions.programming.findLine.FindLineProgrammingE
 import it.evadid.workbook.interactions.assignment.AssignmentInteraction
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{ProgramStructureGrader, ProgramStructureRequirement, RecreateShapeGrader, ShapeTarget}
-import it.evadid.workbook.abstractions.grading.GradingImportance
+import it.evadid.workbook.abstractions.grading.{GradingImportance, NumberMode}
 import it.evadid.vm.execution.{ProgramEntry, ProgramValue}
 import it.evadid.vm.execution.turtle.TurtleGraphic
 
@@ -28,7 +28,6 @@ import it.evadid.workbook.elements.structure.ExerciseContainer
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.elements.display.ContentDisplay
 import it.evadid.workbook.interactions.basic.LabeledCheckboxInteraction
-import it.evadid.core.datastructures.number.NumberMode
 import it.evadid.workbook.interactions.basic.NumberInteraction
 
 case class CreateEmbroideryWorkbook() extends WorkbookFactory {

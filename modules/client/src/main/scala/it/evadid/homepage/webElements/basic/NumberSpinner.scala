@@ -1,7 +1,7 @@
 package it.evadid.homepage.webElements.basic
 
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.number.NumberMode
+import it.evadid.workbook.abstractions.grading.NumberMode
 
 /** A number field with buttons beside it that step its number up and down by its mode's step
   * ([[NumberMode.stepped]]): number answers and the simulators' number fields use it.

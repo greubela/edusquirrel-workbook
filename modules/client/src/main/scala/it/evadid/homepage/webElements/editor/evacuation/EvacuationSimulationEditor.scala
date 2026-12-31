@@ -15,7 +15,7 @@ import it.evadid.homepage.webElements.editor.evacuation.grid.control.traits.Tile
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.abstractions.WorkbookContentLabel.DigitalWorkbooks
 import it.evadid.workbook.content.SimulatorMode
-import it.evadid.core.datastructures.number.NumberMode
+import it.evadid.workbook.abstractions.grading.NumberMode
 import it.evadid.workbook.interactions.evacuation.*
 
 /** The evacuation experiment: building its floor and simulating and measuring it, the two modes of the drawing area

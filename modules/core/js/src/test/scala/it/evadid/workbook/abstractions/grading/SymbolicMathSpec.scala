@@ -1,4 +1,4 @@
-package it.evadid.core.datastructures.number
+package it.evadid.workbook.abstractions.grading
 
 import munit.FunSuite
 import scala.scalajs.js
@@ -14,8 +14,8 @@ class SymbolicMathSpec extends FunSuite {
       assertEquals(NumberMode.Integer.read("10000*sqrt(3)^2").map(_.value), Some(BigDecimal(30000)))
       assertEquals(NumberMode.Integer.read("-4,1").map(_.value), Some(BigDecimal(-4)))
       assertEquals(NumberMode.Integer.stepped("-4,1", up = true), "-3")
-      assertEquals(NumberMode.Decimal.read("7/3").map(_.value.toDouble), Some(7.0 / 3))
-      assertEquals(NumberMode.Decimal.read("sin(2)").map(_.value.toDouble), Some(math.sin(2)))
+      assertEqualsDouble(NumberMode.Decimal.read("7/3").fold(0.0)(_.value.toDouble), 7.0 / 3, 1e-12)
+      assertEqualsDouble(NumberMode.Decimal.read("sin(2)").fold(0.0)(_.value.toDouble), math.sin(2), 1e-12)
       assertEquals(NumberMode.Decimal.stepped("0,2 t", up = true), "0.3 t")
     } finally root.updateDynamic("Algebrite")(previous)
   }

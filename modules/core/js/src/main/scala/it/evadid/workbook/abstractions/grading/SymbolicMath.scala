@@ -1,4 +1,4 @@
-package it.evadid.core.datastructures.number
+package it.evadid.workbook.abstractions.grading
 
 import it.evadid.facades.Algebrite
 

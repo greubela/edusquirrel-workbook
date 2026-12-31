@@ -1,19 +1,18 @@
 package it.evadid.workbook.interactions.basic
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.core.datastructures.number.NumberMode
 import it.evadid.core.util.error.SerializedException
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.InteractionFormat.TextInteractionFormat
 import it.evadid.workbook.elements.display.ContentDisplay
-import it.evadid.workbook.abstractions.grading.{AcceptedAnswer, WorkbookInteractionGrader}
+import it.evadid.workbook.abstractions.grading.{AcceptedAnswer, NumberMode, WorkbookInteractionGrader}
 import it.evadid.workbook.abstractions.scaffolding.{AdditionalInfoLlmScaffolding, HintCardScaffolder, WorkbookInteractionScaffolder}
 import it.evadid.workbook.interactions.basic.TextInteraction.TextCheck
 import it.evadid.workbook.interactions.gpt.chat.MessengerModel
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementSerializable}
 
 /** A number answer, kept as the text the learner wrote and read in the one way numbers are read
-  * ([[it.evadid.core.datastructures.number.ReadNumber]]) in its `mode`, whose step the field's spinner takes. An
+  * ([[it.evadid.workbook.abstractions.grading.ReadNumber]]) in its `mode`, whose step the field's spinner takes. An
   * optional `label` stands before the field. With a `check` of numbers, the learner checks it as often as they like
   * ([[TextAnswerGrader]]); its `hintCards` are the author's hints ([[HintCardScaffolder]]).
   */

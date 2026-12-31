@@ -1,5 +1,6 @@
-package it.evadid.core.datastructures.number
+package it.evadid.workbook.abstractions.grading
 
+import it.evadid.core.datastructures.number.DecimalText
 import upickle.default.ReadWriter
 
 /** What a unit measures; numbers of one quantity convert into each other, numbers of different ones do not. */
@@ -10,7 +11,7 @@ enum Quantity {
 /** A unit a learner may write after a number: its `symbol`, what it measures, its size in the quantity's base unit and
   * the `words` naming it in the workbooks' languages (German, English, Danish, French), lower case, singular and
   * plural. `prefixed` units take the SI prefixes ([[SiPrefix]]): `km`, `kWh`, `Mt`, `Kilowattstunden`.
-  * The words a learner may write live here, apart from the names a reading shows ([[it.evadid.workbook.abstractions.grading.NumberReading]],
+  * The words a learner may write live here, apart from the names a reading shows ([[NumberReading]],
   * language maps): reading must not depend on loaded texts, as in tests and on the server, and accepts every language's
   * words at once, while a reading names a unit once, in the learner's language.
   */
@@ -188,7 +189,7 @@ object ReadNumber {
     * which the field shows so that a learner sees how it was read. An exponent follows `e` (`1.5e3`). Whatever fits no
     * part of this is ignored and reported (`- 3 * 10 ^ d5 Äpfel` is -300 000 Äpfel, ignoring `d`).
     * The value is the exact one [[SymbolicMath]] finds (`sqrt(3)^2` is 3); where it finds none (`sin(2)`) or is not
-    * available, it is calculated here, with floating point functions.
+    * available, it is calculated here ([[withoutTinyErrors]]).
     */
   def parse(text: String): Option[ReadNumber] = {
     val (bound, start) = prefix(text)
@@ -200,7 +201,7 @@ object ReadNumber {
     for {
       (term, next) <- sum(usable.toVector, 0)
       calculated <- term.value
-      value = SymbolicMath.simplify(term.expression).flatMap(rational).flatMap(calculate(_, '/', _)).getOrElse(calculated)
+      value = SymbolicMath.simplify(term.expression).flatMap(rational).flatMap(calculate(_, '/', _)).getOrElse(withoutTinyErrors(calculated))
       used = usable.take(next)
       first <- used.headOption
       last <- used.lastOption
@@ -214,6 +215,13 @@ object ReadNumber {
   /** The parts of `text` a number field marks as ignored: those [[parse]] ignores, or all of it where no number reads. */
   def ignoredIn(text: String): Seq[TextSpan] = parse(text).fold(
     Option.when(text.trim.nonEmpty)(TextSpan(text.indexWhere(!_.isWhitespace), text.lastIndexWhere(!_.isWhitespace) + 1)).toList)(_.ignored)
+
+  /** Digits up to which floating point functions calculate reliably. */
+  private val reliableDigits = java.math.MathContext(15)
+
+  /** `calculated` without the errors of floating point functions, which would cost a whole number one: `sqrt(3)^2` is
+    * 2.9999999999999996, meant is 3. */
+  private def withoutTinyErrors(calculated: BigDecimal): BigDecimal = if calculated.isWhole then calculated else calculated.round(reliableDigits)
 
   /** `text` in consecutive pieces, each with whether reading ignores it ([[ignoredIn]]). */
   def pieces(text: String): Seq[(String, Boolean)] = {
@@ -231,7 +239,7 @@ object ReadNumber {
   /** An exact result of Algebrite as a learner writes it: a fraction with a finite decimal as that decimal (`3/10` is
     * 0.3, `7/3` stays), any other result as Algebrite wrote it. */
   def written(result: String): String = rational(result).collect {
-    case (numerator, denominator) if terminates(denominator.toBigInt) => (numerator / denominator).bigDecimal.stripTrailingZeros.toPlainString
+    case (numerator, denominator) if terminates(denominator.toBigInt) => DecimalText(numerator / denominator)
   }.getOrElse(result.trim)
 
   /** Numerator and denominator of a result of Algebrite that is a whole number or a fraction. */

@@ -3,7 +3,6 @@ package it.evadid.workbook.abstractions.grading
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContent}
 import it.evadid.core.datastructures.language.LanguageMapContent.TextFormat
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, HumanLanguage}
-import it.evadid.core.datastructures.number.ReadNumber
 import it.evadid.core.datastructures.state.State
 import it.evadid.workbook.support.TestLanguageMaps
 import munit.FunSuite

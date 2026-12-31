@@ -1,6 +1,5 @@
 package it.evadid.workbook.abstractions.grading
 
-import it.evadid.core.datastructures.number.{MeasureUnit, NumberBound, NumberMode, NumberUnit, ReadNumber}
 import it.evadid.core.util.error.SerializedException
 import upickle.default.*
 

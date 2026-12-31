@@ -3,7 +3,7 @@ package it.evadid.homepage.webElements.editor.network
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.core.datastructures.number.{DecimalText, NumberMode}
+import it.evadid.core.datastructures.number.DecimalText
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.basic.{HtmlTabElement, UiIcon}
 import it.evadid.homepage.webElements.editor.{AnswerReset, NumberField}
@@ -11,6 +11,7 @@ import it.evadid.homepage.webElements.editor.abstractions.Editor
 import it.evadid.homepage.webElements.editor.commits.TextDraft
 import it.evadid.homepage.webElements.editor.controls.{EditorModes, SideTabControls}
 import it.evadid.workbook.abstractions.InteractionEditorLabel
+import it.evadid.workbook.abstractions.grading.NumberMode
 import it.evadid.workbook.interactions.network.*
 import org.scalajs.dom
 

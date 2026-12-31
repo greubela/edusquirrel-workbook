@@ -1,11 +1,11 @@
 package it.evadid.homepage.webElements.editor
 
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.number.{NumberMode, ReadNumber}
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.basic.NumberSpinner
 import it.evadid.homepage.webElements.editor.commits.TextDraft
 import it.evadid.workbook.abstractions.InteractionEditorLabel
+import it.evadid.workbook.abstractions.grading.{NumberMode, ReadNumber}
 
 /** A one-line field for a number typed as text, `draft`, with the spinner of `mode` ([[NumberSpinner]]); over the field's
   * right end it shows how it reads what is typed ([[NumberReadingView]]). The parts the reading ignores are marked in
