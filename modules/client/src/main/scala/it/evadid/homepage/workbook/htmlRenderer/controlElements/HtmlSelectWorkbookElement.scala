@@ -45,10 +45,10 @@ case class HtmlSelectWorkbookElement(fullInfo: FullInfo) extends HtmlAppElement 
         target := (if (newTab) "_blank" else "_self"),
         rel := (if (newTab) "noopener noreferrer" else ""),
         img(src := fullInfo.contentControl.fileFactory.relativeToTechnicalResources(entry.image).asUrlString,
-          alt <-- textFor(entry.titleKey)),
-        h3(text <-- textFor(entry.titleKey)),
+          alt <-- fullInfo.signals.textSignal(entry.title)),
+        h3(text <-- fullInfo.signals.textSignal(entry.title)),
         p(cls := "workbook-catalog-author", entry.author),
-        p(cls := "workbook-catalog-description", text <-- textFor(entry.descriptionKey)),
+        p(cls := "workbook-catalog-description", text <-- fullInfo.signals.textSignal(entry.description)),
         div(
           cls := "workbook-catalog-topic",
           entry.about.audience.map(audience =>

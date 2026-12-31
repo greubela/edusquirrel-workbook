@@ -2,6 +2,8 @@ package it.evadid.workbook.content
 
 import it.evadid.workbook.content.wip.{CreateAutonomousWeaponsWorkbook, CreateBlockchainWorkbook, CreateCompressionWorkbook, CreateEvacuationWorkbook, CreateFaceRecognitionWorkbook, CreateImageRecognitionWorkbook, CreatePhishingWorkbook, CreatePrimmPythonWorkbook, CreateRobotWorkbook, PrimmEdition, CreateTrackingWorkbook}
 
+import it.evadid.core.datastructures.language.LanguageMapContentId
+
 import java.time.LocalDate
 
 /** Everything the start page (the catalogue, [[SiteRoute.Catalogue]]) offers, each entry as a card in its [[Section]].
@@ -125,15 +127,19 @@ object DigitalWorkbookCatalog {
   /** `image` is a path relative to `resources/`: every preview image lies in the repository. */
   case class Entry(id: String, author: String, image: String, target: Target, kind: EntryKind, maturity: Maturity,
       about: Topic) {
-    /** The entry's language-map keys are its ID in camelCase: `shape-of-the-day` names `shapeOfTheDayTitle`. */
+    /** The entry's language-map keys are its ID in camelCase: `qr` names `qrTitle` and `qrDescription`. */
     private def keyStem: String = id.split('-').toList match {
       case first :: rest => (first :: rest.map(_.capitalize)).mkString
       case Nil => id
     }
 
-    def titleKey: String = s"workbookSelection/${keyStem}Title"
+    /** The title of the page the card leads to where that page has one ([[SiteRoute.title]]), else the entry's own. */
+    def title: LanguageMapContentId = (target match {
+      case Target.Page(route) => route.title
+      case Target.File(_) | Target.Web(_) => None
+    }).getOrElse(LanguageMapContentId("workbookSelection", s"${keyStem}Title"))
 
-    def descriptionKey: String = s"workbookSelection/${keyStem}Description"
+    def description: LanguageMapContentId = LanguageMapContentId("workbookSelection", s"${keyStem}Description")
 
     /** The factory of the entry's own workbook page, for a native entry. */
     def native: Option[() => WorkbookFactory] = kind match {

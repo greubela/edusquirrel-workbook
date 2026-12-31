@@ -10,7 +10,9 @@ Selecting a workbook uses its normal login/local-session flow; the user menu's n
 An `Entry` keeps four things apart, and the card shows them in separate places:
 
 - **Identity:** id, author, image (a path below `resources/`: every preview image lies in the repository, so the page's
-  Content-Security-Policy needs no image hosts); title and description come from `workbookSelection/<id in camelCase>…`.
+  Content-Security-Policy needs no image hosts); description comes from `workbookSelection/<id in camelCase>Description`, the title from the
+  page the card leads to where it has one (`SiteRoute.title`, so a page and its card share one title), else from
+  `workbookSelection/<id in camelCase>Title`.
 - **Topic** (`Topic`): `Audience` and `Tag`, enums with one language-map key per value (`audience…`, `tag…`), shown as
   chips. A new tag is a code change, so tags stay one spelling.
 - **Kind** (`EntryKind`): what the entry is (native workbook with its factory, standalone workbook, download, tool
