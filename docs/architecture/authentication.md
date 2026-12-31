@@ -79,7 +79,7 @@ npm run test:workbooks -- account-session
 ```
 
 Unit tests use JDBC doubles and intercepted backend requests, creating no accounts and sending no mail.
-`sbt 'server / MysqlIntegration / test'` runs the real account handlers and `AccountRows` queries against MySQL 8.4
+`sbt 'server / MysqlIntegration / test'` runs the real account handlers and `AccountRows` queries against MySQL (`MYSQL_IMAGE` of [common.sh](../../deployment/lib/common.sh))
 from `deployment/database/setup.sql` (duplicates, normalization, Unicode, isolation, token expiry and ownership,
 malformed preferences), never calling SMTP; run it locally as the [test guide](../workflow/tests.md#run-tests)
 describes. Account and log tables: [database guide](database-setup-and-connections.md).

@@ -35,7 +35,7 @@ async function fixture(browser, {forceTimer = false, snapWorlds = false} = {}) {
   let requests = 0;
   let markStarted;
   const started = new Promise(resolve => { markStarted = resolve; });
-  await routeSite(page, root, {patches: snapWorlds ? {'/adjusted/adjustedMorphic.js': `
+  await routeSite(page, root, {patches: snapWorlds ? {'/turtlestitchsrc/morphic.js': `
         (() => {
           window.snapWorldCreations = 0;
           const init = WorldMorph.prototype.init;
@@ -52,7 +52,7 @@ async function fixture(browser, {forceTimer = false, snapWorlds = false} = {}) {
   assert.equal(requests, 1, 'startup preheats without opening an editor');
   assert.equal(await page.locator('dialog[open]').count(), 0);
   if (snapWorlds) {
-    await page.waitForFunction(() => typeof window.SnapSerializer?.prototype.eduSquirrelOriginalLoadProjectModel === 'function');
+    await page.waitForFunction(() => typeof window.SnapSerializer?.prototype.__eduOriginal_appName_loadProjectModel === 'function');
     assert.equal(await page.evaluate(() => window.snapWorldCreations), 0, 'Snap warmup loads code without allocating GUI sessions');
     assert.equal(await page.locator('dialog[open], .be-program-snap-renderer__canvas').count(), 0);
   }

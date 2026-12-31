@@ -25,10 +25,6 @@
   "gap4": "Hul 4",
   "gap5": "Hul 5",
   "gap6": "Hul 6",
-  "todoTitle": "To do",
-  "todoUnderline": {
-    "markdown": "Farvet understregning er endnu ikke mulig i det digitale hæfte. Notér de steder, du har fundet, direkte i reklameprofilen i næste opgave."
-  },
   "s1Title": "Hvad afslører dine data om dig?",
   "s1Intro": {
     "markdown": "Hvad har du søgt efter på internettet for nylig? Og hvad afslørede du om dig selv i den forbindelse? Søgemaskiner analyserer dine søgninger for at finde ud af, hvem du er, og for at vise dig særligt passende reklamer.\n\nI dette kapitel skal du selv påtage dig rollen som søgemaskine. Analysér trin for trin dine brugeres søgninger, og vælg passende reklamer til dem."
@@ -50,12 +46,6 @@
   "s1ProfileBTitle": "Reklameprofil for person B",
   "s1MarkCTitle": "Person C's søgninger",
   "s1ProfileCTitle": "Reklameprofil for person C",
-  "s1QueriesB": {
-    "markdown": "**Person B:**\n\n- forskel på løn deltid og fuldtid\n- bondegårdsferie med børn weekend\n- langsomt internet på landet løsning\n- skoletaske sammenligning indskoling\n- hvornår skal man plante blomkål\n- opskrifter til shabbatmiddag\n- hvordan organiserer man hjemmearbejde med barn\n- hurtig aftensmad efter arbejde\n- synagoge i nærheden af Hofgeismar\n- tips mod søvnmangel"
-  },
-  "s1QueriesC": {
-    "markdown": "**Person C:**\n\n- sneakers under 80 euro\n- lav en Minecraft-server gratis\n- praktikplads ansøgning skabelon elev\n- matematikprøve parabler øvelser\n- slip hurtigt af med bumser\n- hvordan fortæller jeg mine forældre om en dårlig karakter\n- biografprogram fredag\n- er jeg trans?\n- tips til at starte en YouTube-kanal\n- queer ungdomsklub Freiburg"
-  },
   "s1AdsTitle": "Tildel reklamerne",
   "s1Ads": {
     "markdown": "Søgemaskinen har forskellige reklamer til rådighed. **Vælg** for hver reklame, hvilken person (A, B eller C) du ville vise den til, ved at skrive de passende bogstaver i tabellen. Hvis en reklame passer til flere personer, kan du også skrive flere bogstaver."
@@ -672,10 +662,10 @@
     }
   },
   "s1MarkB": {
-    "markdown": "Læs person Bs søgninger grundigt igennem. **Understreg** med forskellige farver mindst ti steder, hvor du finder oplysninger om interesser, købsplaner, livssituation, aldersgruppe, bopæl og problemer."
+    "markdown": "Læs person Bs søgninger grundigt igennem. **Forbind** hver søgning med en kategori, som den afslører noget interessant om: interesser, købsplaner, livssituation, aldersgruppe, bopæl eller problemer."
   },
   "s1MarkC": {
-    "markdown": "Læs person Cs søgninger grundigt igennem. **Understreg** med forskellige farver mindst ti steder, hvor du finder oplysninger om interesser, købsplaner, livssituation, aldersgruppe, bopæl og problemer."
+    "markdown": "Læs person Cs søgninger grundigt igennem. **Forbind** hver søgning med en kategori, som den afslører noget interessant om: interesser, købsplaner, livssituation, aldersgruppe, bopæl eller problemer."
   },
   "s1ProfileB": {
     "markdown": "Lav en reklameprofil for person B i tabellen. Skriv mindst én formodning ned for hver kategori, og angiv for hver formodning, hvor sikker du er."
@@ -716,5 +706,25 @@
   "s6QuestionsTitle": "Hvad foranstaltning 4 forhindrer",
   "s6Questions": "Besvar spørgsmålene.",
   "s6Terms": "Knyt mulighederne for at beskytte sig mod fingerprinting til de passende fagbegreber.",
-  "s6Disadvantages": "Vælg for hver ulempe, hvilken af beskyttelsesforanstaltningerne den hører til."
+  "s6Disadvantages": "Vælg for hver ulempe, hvilken af beskyttelsesforanstaltningerne den hører til.",
+  "s1QueryB1": "forskel på løn deltid og fuldtid",
+  "s1QueryB2": "bondegårdsferie med børn weekend",
+  "s1QueryB3": "langsomt internet på landet løsning",
+  "s1QueryB4": "skoletaske sammenligning indskoling",
+  "s1QueryB5": "hvornår skal man plante blomkål",
+  "s1QueryB6": "opskrifter til shabbatmiddag",
+  "s1QueryB7": "hvordan organiserer man hjemmearbejde med barn",
+  "s1QueryB8": "hurtig aftensmad efter arbejde",
+  "s1QueryB9": "synagoge i nærheden af Hofgeismar",
+  "s1QueryB10": "tips mod søvnmangel",
+  "s1QueryC1": "sneakers under 80 euro",
+  "s1QueryC2": "lav en Minecraft-server gratis",
+  "s1QueryC3": "praktikplads ansøgning skabelon elev",
+  "s1QueryC4": "matematikprøve parabler øvelser",
+  "s1QueryC5": "slip hurtigt af med bumser",
+  "s1QueryC6": "hvordan fortæller jeg mine forældre om en dårlig karakter",
+  "s1QueryC7": "biografprogram fredag",
+  "s1QueryC8": "er jeg trans?",
+  "s1QueryC9": "tips til at starte en YouTube-kanal",
+  "s1QueryC10": "queer ungdomsklub Freiburg"
 }

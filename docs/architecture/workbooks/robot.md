@@ -41,7 +41,7 @@ solves it when it turns every start world into its target. Looks and texts: [rob
   (`RobotIntrinsics`), labelled in German through Snap's dictionary (`ExtraBlockSpec.translations`).
 - **Robot Karol's world format.** A world reads and writes exactly Robot Karol's JSON world (`dimX`, `dimY`, `height`,
   `karol`, compressed `bricks`, `marks`, `blocks`), so tasks are imported and exported without a second format.
-- **Workbook.** `CreateRobotWorkbook`, an experimental catalogue entry, one section per chapter (sequences, counting
+- **Workbook.** `CreateRobotWorkbook`, a catalogue entry, one section per chapter (sequences, counting
   loops, conditional loops), one exercise per quest. `RobotWorkbookSpec` solves every quest in all its worlds.
 
 ## Open points

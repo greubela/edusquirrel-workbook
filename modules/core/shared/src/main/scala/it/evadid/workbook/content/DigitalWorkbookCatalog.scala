@@ -23,7 +23,7 @@ object DigitalWorkbookCatalog {
   }
 
   /** A section of the catalogue, in this order. Finished digital workbooks come first, then the printable ones, then the
-    * digital workbooks still being migrated, so that what is ready is apart from what is not.
+    * digital workbooks still being migrated, so that what is ready is apart from what is not; unfinished material last.
     */
   enum Section(stem: String) {
     case ReadyWorkbooks extends Section("readyWorkbooks")
@@ -31,19 +31,22 @@ object DigitalWorkbookCatalog {
     case MigratingWorkbooks extends Section("migratingWorkbooks")
     case Tools extends Section("tools")
     case Offers extends Section("offers")
+    case UnfinishedMaterial extends Section("unfinishedMaterial")
 
     def titleKey: String = s"workbookSelection/${stem}Title"
 
     def descriptionKey: String = s"workbookSelection/${stem}Description"
   }
 
-  /** How finished an entry is; it places a digital workbook among the finished or the migrating ones, and orders the
-    * cards of a section: new, ready, in progress, experimental.
+  /** How finished an entry is; it places a digital workbook among the finished or the migrating ones, places unfinished
+    * material apart, and orders the cards of a section: new, ready, unstable, unfinished.
     */
   enum Maturity {
     case Ready(since: LocalDate)
-    case InProgress
-    case Experimental
+    /** Complete, but its content is still being reviewed or it is technically new. */
+    case Unstable
+    /** Tasks are missing or replaced by simpler ones. */
+    case Unfinished
   }
 
   /** How long a ready entry counts as new. */
@@ -53,8 +56,8 @@ object DigitalWorkbookCatalog {
   enum Status {
     case New(since: LocalDate)
     case Ready
-    case InProgress
-    case Experimental
+    case Unstable
+    case Unfinished
   }
 
   /** The age group or reader an entry addresses. */
@@ -135,19 +138,20 @@ object DigitalWorkbookCatalog {
 
     def status(today: LocalDate): Status = maturity match {
       case Maturity.Ready(since) => if since.plusDays(NewForDays).isBefore(today) then Status.Ready else Status.New(since)
-      case Maturity.InProgress => Status.InProgress
-      case Maturity.Experimental => Status.Experimental
+      case Maturity.Unstable => Status.Unstable
+      case Maturity.Unfinished => Status.Unfinished
     }
 
-    /** Digital workbooks, native or standalone, are finished or being migrated; every other kind is its own section. */
-    def section: Section = kind match {
-      case EntryKind.Native(_) | EntryKind.Standalone => maturity match {
-        case Maturity.Ready(_) => Section.ReadyWorkbooks
-        case Maturity.InProgress | Maturity.Experimental => Section.MigratingWorkbooks
-      }
-      case EntryKind.Download => Section.Downloads
-      case EntryKind.Tool => Section.Tools
-      case EntryKind.Offer => Section.Offers
+    /** Digital workbooks, native or standalone, are finished, being migrated or unfinished material; every other kind is
+      * its own section.
+      */
+    def section: Section = (kind, maturity) match {
+      case (EntryKind.Native(_) | EntryKind.Standalone, Maturity.Ready(_)) => Section.ReadyWorkbooks
+      case (EntryKind.Native(_) | EntryKind.Standalone, Maturity.Unstable) => Section.MigratingWorkbooks
+      case (EntryKind.Native(_) | EntryKind.Standalone, Maturity.Unfinished) => Section.UnfinishedMaterial
+      case (EntryKind.Download, _) => Section.Downloads
+      case (EntryKind.Tool, _) => Section.Tools
+      case (EntryKind.Offer, _) => Section.Offers
     }
 
     /** Whatever is not part of this site's own workbooks and tools opens in a new tab: another site, and every standalone
@@ -184,33 +188,33 @@ object DigitalWorkbookCatalog {
 
   val entries: Seq[Entry] = List(
     workbook("evacuation", "André Greubel", "img/art/mockup/Evakuierung.jpg", CreateEvacuationWorkbook.apply,
-      Maturity.Experimental, topic(LowerSecondary)(Simulation, Society)),
+      Maturity.Unstable, topic(LowerSecondary)(Simulation, Society)),
     workbook("plant", "Yanneck Dimitrov", "img/art/mockup/pflanzengiessen.jpg", () => CreatePlantworkshopWorkbook(),
       ready(2026, 5, 28), topic(LowerSecondary)(PhysicalComputing)),
     workbook("blockchain", "Till Favier", "img/art/mockup/Bitcoin.png", CreateBlockchainWorkbook.apply,
-      Maturity.Experimental, topic(UpperSecondary)(Blockchain, Society)),
+      Maturity.Unstable, topic(UpperSecondary)(Blockchain, Society)),
     workbook("images", "Dominic Schattka", "img/art/mockup/Bilderkennung.png", CreateImageRecognitionWorkbook.apply,
-      Maturity.Experimental, topic(UpperSecondary)(Ai)),
+      Maturity.Unfinished, topic(UpperSecondary)(Ai)),
     workbook("face-recognition", "Martin Jakobs", "img/art/mockup/gesichtserkennung.jpg", CreateFaceRecognitionWorkbook.apply,
-      Maturity.Experimental, topic(UpperSecondary)(Ai, Society)),
+      Maturity.Unfinished, topic(UpperSecondary)(Ai, Society)),
     workbook("monks", "André Greubel", "img/art/mockup/monks-workbook.png", CreateMonksWorkbook.apply,
-      Maturity.InProgress, topic(UpperSecondary)(Recursion, Turtle)),
+      Maturity.Unstable, topic(UpperSecondary)(Recursion, Turtle)),
     workbook("embroidery", "André Greubel", "img/art/mockup/Stickmaschine.png", CreateEmbroideryWorkbook.apply,
-      Maturity.InProgress, topic(LowerSecondary)(Turtle, PhysicalComputing)),
+      Maturity.Unstable, topic(LowerSecondary)(Turtle, PhysicalComputing)),
     workbook("compression", "Yanneck Dimitrov", "img/art/mockup/compression-chatgpt.png", CreateCompressionWorkbook.apply,
-      Maturity.Experimental, topic(UpperSecondary)(Compression, Society)),
+      Maturity.Unstable, topic(UpperSecondary)(Compression, Society)),
     workbook("phishing", "Marvin Kretschmer", "img/art/mockup/Phishing.png", CreatePhishingWorkbook.apply,
-      Maturity.Experimental, topic(LowerSecondary)(Security)),
+      Maturity.Unstable, topic(LowerSecondary)(Security)),
     workbook("tracking", "Marisa Breßler", "img/art/mockup/Tracking.png", CreateTrackingWorkbook.apply,
-      Maturity.Experimental, topic(LowerSecondary)(Privacy)),
+      Maturity.Unfinished, topic(LowerSecondary)(Privacy)),
     workbook("autonomous-weapons", "Marcel Schwericke", "img/art/mockup/Autonom.png", CreateAutonomousWeaponsWorkbook.apply,
-      Maturity.Experimental, topic(UpperSecondary)(Ai, Society)),
+      Maturity.Unfinished, topic(UpperSecondary)(Ai, Society)),
     workbook("robot", "André Greubel", "img/art/mockup/robot-workbook.svg", CreateRobotWorkbook.apply,
-      Maturity.Experimental, topic(LowerSecondary)(Programming)),
+      Maturity.Unstable, topic(LowerSecondary)(Programming)),
     workbook("primm-python", "Maximilian Droste", "workbookresources/primmPython/turtle-beispielgrafik.jpg",
-      () => CreatePrimmPythonWorkbook(PrimmEdition.Course), Maturity.InProgress, topic(LowerSecondary)(Python, Turtle)),
+      () => CreatePrimmPythonWorkbook(PrimmEdition.Course), Maturity.Unstable, topic(LowerSecondary)(Python, Turtle)),
     workbook("primm-python-examples", "Maximilian Droste", "img/art/mockup/caesar-chatgpt.webp",
-      () => CreatePrimmPythonWorkbook(PrimmEdition.Examples), Maturity.Experimental, topic(LowerSecondary)(Python, Cryptography)),
+      () => CreatePrimmPythonWorkbook(PrimmEdition.Examples), Maturity.Unstable, topic(LowerSecondary)(Python, Cryptography)),
     Entry("scratch", "Hoang Tang Griep", "img/art/mockup/scratch-flappy.gif",
       Target.Web("https://tanghoang.github.io/arbeitsheft-digital-scratch/chapter/einleitung"), EntryKind.Standalone,
       ready(2026, 4, 22), topic(LowerSecondary)(Scratch)),
@@ -243,23 +247,23 @@ object DigitalWorkbookCatalog {
       ready(2026, 10, 12), topic(LowerSecondary)(Privacy)),
 
     Entry("workbook-editor", "André Greubel", "img/art/mockup/workbook-editor.webp", Target.Page(SiteRoute.Editor(SiteEditor.Workbook)),
-      EntryKind.Tool, Maturity.InProgress, topic(Teachers)()),
+      EntryKind.Tool, Maturity.Unstable, topic(Teachers)()),
     Entry("review", "André Greubel", "img/art/mockup/review.webp", Target.Page(SiteRoute.Tool(SiteTool.Review)),
-      EntryKind.Tool, Maturity.InProgress, topic(Teachers)()),
-    Entry("shape-of-the-day", "André Greubel", "img/art/mockup/shape-of-the-day.png", Target.Page(SiteRoute.ShapeOfTheDay),
-      EntryKind.Tool, Maturity.InProgress, topic(LowerSecondary)(Turtle)),
+      EntryKind.Tool, Maturity.Unstable, topic(Teachers)()),
+    Entry(ShapeOfTheDay.page, "André Greubel", "img/art/mockup/shape-of-the-day.png", Target.Page(SiteRoute.ShapeOfTheDay),
+      EntryKind.Tool, Maturity.Unstable, topic(LowerSecondary)(Turtle)),
     Entry("workbook-features", "André Greubel", "img/art/mockup/BlockEditor.png", Target.Page(SiteRoute.Workbook(WorkbookRegister.Design)),
-      EntryKind.Tool, Maturity.Experimental, topic(Teachers)(Programming)),
+      EntryKind.Tool, Maturity.Unstable, topic(Teachers)(Programming)),
     Entry("feedback-demo", "Ultrich Edima Edima", "img/art/mockup/testdemo.jpg", Target.Page(SiteRoute.Tool(SiteTool.FeedbackDemo)),
-      EntryKind.Tool, Maturity.Experimental, topic(Teachers)(Programming)),
+      EntryKind.Tool, Maturity.Unstable, topic(Teachers)(Programming)),
     Entry("netvisard", "Daniela Andres", "img/art/mockup/netvisard.png", Target.Web("https://evadid.it/Netvisard/"),
-      EntryKind.Tool, Maturity.Experimental, topic(UpperSecondary)(Ai)),
+      EntryKind.Tool, Maturity.Unstable, topic(UpperSecondary)(Ai)),
     Entry("mathworld", "Stephan Schreck", "img/art/mockup/schulgarten.png", Target.File("resources/programs/20260907MathworldMain/dist/index.html"),
-      EntryKind.Tool, Maturity.Experimental, topic(Primary)(Mathematics)),
+      EntryKind.Tool, Maturity.Unstable, topic(Primary)(Mathematics)),
     Entry("evacuation-grid", "André Greubel", "img/art/mockup/eva2.png", Target.Page(SiteRoute.Editor(SiteEditor.EvacuationGrid)),
-      EntryKind.Tool, Maturity.Experimental, topic(LowerSecondary)(Simulation)),
+      EntryKind.Tool, Maturity.Unstable, topic(LowerSecondary)(Simulation)),
     Entry("evacuation-flow", "André Greubel", "img/art/mockup/eva2.png", Target.Page(SiteRoute.Editor(SiteEditor.EvacuationFlow)),
-      EntryKind.Tool, Maturity.Experimental, topic(LowerSecondary)(Simulation)),
+      EntryKind.Tool, Maturity.Unstable, topic(LowerSecondary)(Simulation)),
 
     offer("blockly-games", "Google", "img/art/mockup/blockly-games.svg", "https://blockly.games/", ready(2026, 4, 22),
       topic(LowerSecondary)(Programming)),
@@ -283,11 +287,11 @@ object DigitalWorkbookCatalog {
     offer("informatikzentrale", "Informatikzentrale", "img/art/mockup/informatikzentrale.gif",
       "https://www.informatikzentrale.de/top-materialien-informatikunterricht.html", ready(2026, 4, 22), topic(UpperSecondary)(Programming)),
     offer("github", "Das ganze Team", "img/art/mockup/github.png", "https://github.com/greubela/edusquirrel-workbook",
-      Maturity.InProgress, topic(Teachers)(Programming))
+      ready(2026, 4, 22), topic(Teachers)(Programming))
   )
 
   /** The catalogue's sections on `today`: each [[Section]] that has entries, in its order, with its cards from new to
-    * experimental, and in the catalogue's order among equals.
+    * unfinished, and in the catalogue's order among equals.
     */
   def sections(today: LocalDate): Seq[(Section, Seq[Entry])] = {
     val ordered = entries.sortBy(entry => (entry.section.ordinal, entry.status(today).ordinal))

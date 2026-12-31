@@ -18,6 +18,7 @@
   "FeedbackPanel-AiAssessment": "Yapay zekâ değerlendirmesi",
   "FeedbackPanel-AiCriterion": {"template": "Yapay zekâ değerlendirmesi _"},
   "GradingStatus-Correct": "Doğru",
+  "GradingStatus-CorrectByAi": "Yapay zekâya göre doğru",
   "GradingStatus-Incorrect": "Doğru değil",
   "GradingStatus-Pending": "Tamamlanmadı",
   "GradingStatus-ExecutionError": "Çalıştırma hatası",

@@ -1,6 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.snap
 
 import it.evadid.facades.Snap.*
+import it.evadid.facades.{SnapJs, SnapPrototypePatch}
 import scala.scalajs.js
 import scala.util.control.NonFatal
 

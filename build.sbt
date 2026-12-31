@@ -82,14 +82,7 @@ lazy val server = (project in file("./modules/server"))
       case x => (assembly / assemblyMergeStrategy).value(x)
 
     },
-    // Dependencies exported by core.jvm are already on this project's classpath.
-    libraryDependencies ++= serverDependencies.value ++ Seq(
-      "com.mysql" % "mysql-connector-j" % "26.10.0",
-      "com.github.jsqlparser" % "jsqlparser" % "5.3",
-      "org.eclipse.angus" % "jakarta.mail" % "2.0.5",
-      "org.slf4j" % "slf4j-simple" % "2.0.20" % Runtime,
-      "org.scalameta" %% "munit" % "1.3.6" % Test
-    )
+    libraryDependencies ++= serverDependencies.value
   )
 
 lazy val client = (project in file("./modules/client"))
@@ -107,7 +100,7 @@ lazy val client = (project in file("./modules/client"))
     }.taskValue,
     scalaJSUseMainModuleInitializer := true,
     Compile / mainClass := Some("mainApp"),
-    libraryDependencies += "org.scalameta" %% "munit" % "1.3.6" % Test,
+    libraryDependencies ++= testDependencies.value,
     Test / jsEnv := Def.uncached(new NodeJSEnv()),
     // Each parallel test runner is its own Node process with its own jsdom window (EditorDomSuite), so suites that
     // share global state per process still run one at a time inside it.
@@ -122,6 +115,6 @@ lazy val worker = (project in file("./modules/worker"))
     name := "worker",
     scalaJSUseMainModuleInitializer := true,
     Compile / mainClass := Some("it.evadid.worker.WebWorkerBackendServer"),
-    libraryDependencies += "org.scalameta" %% "munit" % "1.3.6" % Test,
+    libraryDependencies ++= testDependencies.value,
     Test / jsEnv := Def.uncached(new NodeJSEnv())
   )

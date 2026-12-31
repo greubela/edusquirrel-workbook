@@ -73,7 +73,7 @@ before(async () => {
   await routeSite(page, root, {
     // Snap's dictionary scripts; the language maps read the same files as data.
     handle: (route, url) => {
-      if (/\/adjusted\/lang-.*\.js$/.test(url.pathname) && route.request().resourceType() === 'script') localeRequests.push(url.pathname);
+      if (/\/locale\/lang-.*\.js$/.test(url.pathname) && route.request().resourceType() === 'script') localeRequests.push(url.pathname);
     },
     patches: {'/turtlestitchsrc/blocks.js': `
         (() => {

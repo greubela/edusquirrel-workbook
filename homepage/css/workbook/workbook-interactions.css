@@ -690,22 +690,53 @@ textarea.workbook-interaction {
 
 /* Sorting exercise */
 
-.sorting-interaction--inline { padding: var(--space-md) 0; }
-
-.sorting-interaction__controls {
+/* A board's answer in its line: a box per category with a square per item placed there, in its judged tone
+   (feedback-status--*, interaction-feedback.css), and a box of the items not placed yet. */
+.sorting-summary {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-md);
+    gap: var(--space-sm);
+    padding: var(--space-md) 0;
 }
 
-.sorting-interaction__error-count,
-.sorting-exercise-fullscreen__session-errors {
-    color: var(--color-text-secondary);
-    font-size: var(--font-size-md);
+.sorting-summary__field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+    min-width: 6rem;
+    max-width: 14rem;
+    padding: var(--space-xs) var(--space-sm);
+    border: 1px solid var(--color-border-soft);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-base);
 }
 
-.sorting-exercise-fullscreen__session-errors { font-weight: var(--font-weight-semibold); }
+.sorting-summary__field--open { border-style: dashed; }
+.sorting-summary__field[hidden] { display: none; }
+
+.sorting-summary__title {
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+}
+
+.sorting-summary__field--open .sorting-summary__title { color: var(--color-text-secondary); }
+
+.sorting-summary__items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs);
+    min-height: var(--assignment-mark-size);
+}
+
+.sorting-summary__item {
+    width: var(--assignment-mark-size);
+    height: var(--assignment-mark-size);
+    border-radius: var(--radius-xs);
+    background: var(--tone);
+}
+
+/* Not judged: faint, so judged items' colours stand out. */
+.sorting-summary__item.feedback-status--neutral { background: var(--tone-faint); }
 
 .sorting-exercise-fullscreen {
     position: relative;
@@ -719,32 +750,6 @@ textarea.workbook-interaction {
     box-sizing: border-box;
     color: var(--color-text-primary);
     background: var(--color-surface-muted);
-}
-
-.sorting-exercise-fullscreen__toolbar {
-    display: flex;
-    align-items: center;
-    gap: var(--space-md);
-    flex-wrap: wrap;
-    padding-right: var(--space-3xl);
-}
-
-.sorting-exercise-fullscreen__reset-button,
-.sorting-exercise-fullscreen__check-button {
-    border-radius: var(--radius-sm);
-    border-color: var(--color-border-soft);
-    background: var(--color-surface-base);
-    color: var(--color-text-primary);
-    font-weight: var(--font-weight-semibold);
-    transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
-}
-
-.sorting-exercise-fullscreen__reset-button:hover,
-.sorting-exercise-fullscreen__reset-button:focus-visible,
-.sorting-exercise-fullscreen__check-button:enabled:hover,
-.sorting-exercise-fullscreen__check-button:focus-visible {
-    background: var(--color-surface-subtle);
-    border-color: var(--color-accent-active);
 }
 
 .sorting-fields {
@@ -902,11 +907,6 @@ textarea.workbook-interaction {
     max-width: 100%;
 }
 
-.sorting-item--correct {
-    background: var(--color-background-colored-correct);
-    border-color: var(--color-accent-success);
-}
-
 .sorting-item--wrong {
     background: var(--color-background-colored-incorrect);
     border-color: var(--color-accent-error);
@@ -925,29 +925,7 @@ textarea.workbook-interaction {
 
 .sorting-wrong-feedback li + li { margin-top: var(--space-sm); }
 
-/* The explanations one paragraph each, as the grader separates them. */
-.sorting-success-banner__feedback {
-    margin: var(--space-md) 0 0;
-    white-space: pre-line;
-    text-align: left;
-    font-weight: var(--font-weight-regular);
-    color: var(--color-text-primary);
-}
-
-.sorting-success-banner:not(.is-visible),
 .sorting-error-popup:not(.is-visible) { display: none; }
-
-.sorting-success-banner.is-visible {
-    display: block;
-    padding: var(--space-lg);
-    text-align: center;
-    font-weight: var(--font-weight-bold);
-    font-size: var(--font-size-md);
-    border-radius: var(--radius-md);
-    color: var(--color-green-8);
-    background: var(--color-background-colored-correct);
-    border: 1px solid var(--color-accent-success);
-}
 
 .sorting-error-popup.is-visible {
     display: flex;

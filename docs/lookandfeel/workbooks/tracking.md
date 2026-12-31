@@ -30,8 +30,10 @@ PDFs into `resources/workbookresources/tracking/heft/`; their texts stay German.
 - A gap text keeps its sentences with numbered gaps; below, each gap is connected with one of the given terms.
 - The mind map on cookies is a table with one row per branch. The example of person A is a picture of the
   underlined search history and a Markdown table.
-- Underlining in colours (persons B and C) is not offered yet; a to-do box asks learners to note the passages in the
-  profile table instead.
+- Underlining in colours (persons B and C) becomes an ungraded matching: each search query is connected with one
+  category it reveals something interesting about. Most queries fit several categories, so there is no single
+  solution; several categories per query wait for n:m assignments
+  ([interaction consolidation](../../project/interaction-consolidation.md)).
 - The QR codes open their targets as links: the Planet49 article and the dark-pattern game.
 - The hint printed upside down below "HTTP ist zustandslos" is a hint card of that task.
 - Clear spelling and grammar slips of the original are corrected in all languages.
