@@ -54,6 +54,15 @@ switch. Conversions themselves are described in [programming conversions](progra
   Python's `remove`/`pop`, Java's `repeat`). The binder asks them at one place (`IntrinsicSpellings.resolve`) and has
   no case per language; what needs no types is resolved before binding (`ReadIntrinsicCalls`). A negative bound
   counting from the end is said by the lowering (`fromEnd` on `Index` and `ListOperation`).
+- **Writers write from the same tables**: an operation a language writes as a method of its receiver takes its name
+  from the theme's `methods` (`IntrinsicSpellings.methodName`; where several names mean one operation, the first is
+  written: Python's `discard`, Java's `trim`), and Python's set operators from the table the binder reads them by
+  (`SetIntrinsics.operator`: `a | b`, `a >= b` of two sets). A writer keeps by hand only forms that are no such method:
+  subscripts, `len`, `in`, constructions and the wrappers around a method (`list(d.keys())`, `d.pop(k, None)`).
+- **Several spellings of one thing are unified once**: if a language has several spellings for the same thing, its
+  normalizer unifies them where that is unambiguous without types, otherwise the binder does through the intrinsics
+  tables. Each such resolution is a data type of its own (replacement pattern or typed resolution), not part of the
+  other reading or binding logic. Reader, binder and writer have no language cases.
 - **A built-in's name is the built-in's alone**: the names a language's library takes (`SourceNames.libraryNames`), its
   constants' (`pi`) and console output's (`print`, `println`) are reserved on reading as keywords are
   (`IntrinsicSpellings.reservedNames`). A function, class, variable or parameter a program names so is renamed with a
@@ -75,3 +84,8 @@ switch. Conversions themselves are described in [programming conversions](progra
 
 - **Snap's own wording for kept source**: `SnapProfile.sourceSyntax` describes what Snap's reading keeps as written in
   Python, as Snap's blocks have no text of their own; a wording of Snap's own is a project of its own.
+- **Symmetric difference without a shared form**: Python's `symmetric_difference`, `symmetric_difference_update`, `^`
+  and `^=` on sets are read through `SetAlgebra.SymmetricDifference` in `SetIntrinsics`, as no other language has a
+  form of its own for it. This stays as it is; a shared intrinsic would follow only once another language needs one.
+- **To do: `len` beyond lists**: Python's `len` on texts, sets and dictionaries is placed in the list topic
+  (`ListIntrinsics.lengthFunction`). It moves to a topic of its own at the next recut of the topics.

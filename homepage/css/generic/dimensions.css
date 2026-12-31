@@ -4,17 +4,25 @@
     --plot-stroke-width: 2px;
     --plot-point-radius: 5px;
     --evacuation-tile-min-size: 28px;
+    --side-tab-choice-icon-size: 28px;
     --evacuation-control-button-size: 2.5rem;
     --blockchain-card-width: 24rem;
     --unicode-table-min-width: 24rem;
     --pixel-cell-size: max(2.75rem, 44px);
     --answer-table-control-min-width: 6rem;
     --neuron-control-min-width: 10rem;
+    --network-test-image-size: 2rem;
+    --network-controls-max-height: 14rem;
     --choice-image-max-width: 20rem;
     --choice-image-max-height: 14rem;
     --mail-folder-width: 12rem;
     --mail-list-width: 20rem;
     --qr-symbol-size: 24rem;
+    /* A slide in an overview: laid out as wide as the scale allows, shown at --slide-thumbnail-scale. */
+    --slide-thumbnail-width: 12rem;
+    --slide-thumbnail-scale: 0.25;
+    /* An item of a board as a square in its brief view. */
+    --assignment-mark-size: 0.75rem;
     --turtle-preview-size: 300px;
     --block-editor-library-width: 12rem;
     --block-editor-popup-width: 14rem;

@@ -9,6 +9,7 @@ import org.scalajs.dom
 import org.scalajs.dom.CanvasRenderingContext2D
 import org.scalajs.dom.html.Canvas
 import scala.concurrent.ExecutionContext
+import it.evadid.facades.SnapPrototypePatch
 import scala.scalajs.js
 
 import SnapProjectRuntime.*

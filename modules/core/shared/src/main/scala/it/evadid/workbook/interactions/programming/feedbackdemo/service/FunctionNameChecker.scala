@@ -46,7 +46,7 @@ object FunctionNameChecker:
   /** Function names that appear in `NameError: name 'X' is not defined` messages. */
   private def confirmedNameErrors(tests: Seq[PythonTestResult]): Set[String] =
     tests
-      .flatMap(t => t.message.toSeq ++ Seq(t.actual))
+      .flatMap(_.runTexts)
       .flatMap(msg => nameErrorRe.findAllMatchIn(msg).map(_.group(1)))
       .toSet
 

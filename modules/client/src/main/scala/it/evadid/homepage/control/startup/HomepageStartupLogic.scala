@@ -13,15 +13,14 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 
 /** What every page shares: preheating, mounting into `#app` and language startup ([[SitePages]] chooses the page). */
 object HomepageStartupLogic {
-  private val preheatingStarted = Var(false)
-
-  /** Starts loading what pages need early, once; `turtle` pages also preload Snap and JSXGraph. */
-  def preheat(turtle: Boolean): Unit = if !preheatingStarted.now() then {
-    preheatingStarted.set(true)
+  /** Starts loading what pages need early; `turtle` pages also preload Snap and JSXGraph. [[SitePages.start]] calls it
+    * once per page; a further call would only join the loads, which are shared.
+    */
+  def preheat(turtle: Boolean): Unit = {
     // Start requests immediately; never await them from the render path.
     CodeMirror.preload().failed.foreach(_ => ())
     Algebrite.preload().failed.foreach(_ => ())
-    ClientRuntimeConfig.load().foreach { config =>
+    ClientRuntimeConfig.settings.foreach { config =>
       val count = config.get("EDUSQUIRREL_BACKEND_MODULE_WORKERS").flatMap(_.toIntOption).filter(_ >= 0).getOrElse(1)
       Workers.preheat(count, ClientRuntimeConfig.workerUrl)
     }

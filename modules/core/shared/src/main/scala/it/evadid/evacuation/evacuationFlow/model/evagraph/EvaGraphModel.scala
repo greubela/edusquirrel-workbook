@@ -32,7 +32,7 @@ case class EvaGraphModel(nodesList: List[Router], edgesList: List[PositionableEd
 
   /** The connection whose line passes closest to `pos`, if it passes within `maxDistance`. */
   def connectionNear(pos: Point[Double], maxDistance: Double): Option[PositionableEdge[Router, ConnectionInfo]] =
-    edgesList.map(edge => edge -> EvaGraphModel.distanceToSegment(pos, edge.start.pos, edge.dest.pos))
+    edgesList.map(edge => edge -> Point.distanceToSegment(pos, edge.start.pos, edge.dest.pos))
       .filter(_._2 <= maxDistance).minByOption(_._2).map(_._1)
 
   /** The people waiting at the routers when the evacuation starts. */
@@ -55,13 +55,6 @@ case class EvaGraphModel(nodesList: List[Router], edgesList: List[PositionableEd
 
 
 object EvaGraphModel {
-
-  private def distanceToSegment(pos: Point[Double], start: Point[Double], end: Point[Double]): Double = {
-    val lengthSquared = start.distanceToSquared(end)
-    val t = if (lengthSquared == 0) 0.0
-    else (((pos.x - start.x) * (end.x - start.x) + (pos.y - start.y) * (end.y - start.y)) / lengthSquared).max(0).min(1)
-    pos.distanceTo(start.between(end, t))
-  }
 
   def createInstance(nodes: Seq[Router], edges: Seq[PositionableEdge[Router, ConnectionInfo]]): EvaGraphModel = new EvaGraphModel(nodes.toList, edges.toList)
 

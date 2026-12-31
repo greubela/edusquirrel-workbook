@@ -1,4 +1,4 @@
--- EduSquirrel table setup for MySQL 8.4, inside an existing empty database.
+-- EduSquirrel table setup for the MySQL of MYSQL_IMAGE in deployment/lib/common.sh, inside an existing empty database.
 -- Select the target in your SQL client, or run:
 -- mysql --host=HOST --user=USER --password --database=NAME < setup.sql
 -- This script never creates or switches databases.

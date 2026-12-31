@@ -1,5 +1,6 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.core.datastructures.language.MessageText
 import it.evadid.core.util.error.SerializedException
 import it.evadid.vm.execution.{ExecutionLimits, ExecutionOutcome, ProgramEngine, ProgramRun, ProgramRunRecord, ProgramRunRequest, ProgramStop}
 import it.evadid.vm.worker.WorkerCommands
@@ -112,7 +113,7 @@ object ProgramRunAnnotator {
     }
 
   /** The record of `run`, which Pyodide cannot run for `reason`. */
-  private def unrunnable(run: ProgramRunRequest, reason: String): ProgramRunRecord = ProgramRunRecord.empty(run) match {
+  private def unrunnable(run: ProgramRunRequest, reason: MessageText): ProgramRunRecord = ProgramRunRecord.empty(run) match {
     case stepped: ProgramRunRecord.Stepped => stepped.copy(outcome = ExecutionOutcome.Unrunnable(reason), ranOn = ProgramEngine.Pyodide)
     case console: ProgramRunRecord.Console => console.copy(outcome = ExecutionOutcome.Unrunnable(reason), ranOn = ProgramEngine.Pyodide)
   }

@@ -42,8 +42,7 @@ class SnapBlockCatalogSpec extends FunSuite {
 
   test("palette catalogs and custom palette validation exclude embroidery entirely") {
     import it.evadid.vm.state.snap.{PaletteLayout, ProgrammingEditorPalette}
-    val removed = List("runningStitch", "crossStitch", "beanStitch", "zigzagStitch", "ZStitch", "satinStitch",
-      "tatamiStitch", "jumpStitch", "tieStitch", "trimStitch", "stopRunning")
+    val removed = SnapBlockCatalog.StitchBlocks.map(_._1)
     assert(!SnapBlockCatalog.PaletteTab.values.exists(_.toString == "Embroidery"))
     removed.foreach { selector =>
       assert(!SnapBlockCatalog.primitiveBySnapSelector.contains(selector), selector)

@@ -33,7 +33,6 @@ final case class FlowPath(status: FlowPathStatus, segments: Seq[FlowSegment]) {
 enum FlowDecorationKind {
   case StartTriangle
   case UpDownArrow(pointsDown: Boolean, isActive: Boolean)
-  case LeftRightArrow(pointsLeft: Boolean, isActive: Boolean)
   case DataArrow(pointsLeft: Boolean)
   case SplitSymbol
   /** Where paths join; an inactive one lies on a deactivated path and is drawn subdued. */
@@ -48,7 +47,6 @@ enum FlowDecorationKind {
         SvgPathBuilder(center).moveToRel(Dimension(-side / 2, -height / 2)).horizontalLineWithWidth(side)
           .lineToRel(Dimension(-side / 2, height)).lineToRel(Dimension(-side / 2, -height)).closePath()
       case UpDownArrow(down, _) => if down then paths.controlArrowDown(center) else paths.controlArrowUp(center)
-      case LeftRightArrow(left, _) => if left then paths.controlArrowLeft(center) else paths.controlArrowRight(center)
       case DataArrow(left) => if left then paths.dataArrowLeft(center) else paths.dataArrowRight(center)
       case SplitSymbol =>
         SvgPathBuilder(center).moveToRel(Dimension(0.0, -segment)).lineToRel(Dimension(segment, segment))
@@ -60,7 +58,7 @@ enum FlowDecorationKind {
 
   def size(segment: Double): Dimension[Double] = this match {
     case StartTriangle => Dimension(segment * 2, Math.sqrt(2) * segment)
-    case UpDownArrow(_, _) | LeftRightArrow(_, _) => Dimension(segment / 5.0 * 6.0, segment / 5.0 * 8.0)
+    case UpDownArrow(_, _) => Dimension(segment / 5.0 * 6.0, segment / 5.0 * 8.0)
     case DataArrow(_) => Dimension(segment / 5.0 * 8.0, segment / 5.0 * 8.0)
     case SplitSymbol | UnionSymbol(_) => Dimension(segment * 2, segment * 2)
   }
@@ -68,7 +66,6 @@ enum FlowDecorationKind {
   def paint(paints: BlockPaints): BlockPaint = this match {
     case StartTriangle | DataArrow(_) => paints.activeDecoration
     case UpDownArrow(_, active) => if active then paints.activeDecoration else paints.inactiveDecoration
-    case LeftRightArrow(_, active) => if active then paints.activeDecoration else paints.inactiveDecoration
     case SplitSymbol => paints.flowSymbol
     case UnionSymbol(active) => if active then paints.flowSymbol else paints.inactiveFlowSymbol
   }
@@ -139,10 +136,6 @@ final case class FlowOverlayBuilder(paths: Seq[FlowPath], decorations: Seq[FlowD
 /** The control-flow column of one program row: its background and how it continues the flow paths. */
 enum FlowShape {
   case ProgramStarter, ProgramStopper, Empty, FunctionCall
-  /** A statement printing to the console: the flow passes as through any statement, with a small arrow beside it
-    * pointing out of the flow, towards the code that prints.
-    */
-  case Output
   /** A `return` within a method: drawn as the method's end, its path goes on hidden ([[FlowStroke.Hidden]]), so the
     * rows after it (closing rows) keep their shapes without drawing a flow no run takes.
     */
@@ -173,7 +166,7 @@ enum FlowShape {
     case Gap => 0
     case ProgramStarter | ProgramStopper | Return => 3
     case Empty => 1
-    case FunctionCall | Output | Directed(_, _) | DownUp(_) => 2
+    case FunctionCall | Directed(_, _) | DownUp(_) => 2
     case IfElseSplit => 6
     case RepetitionSplit => 8
     case IfElseCross => 4
@@ -231,9 +224,6 @@ enum FlowShape {
       case Empty => flow.changeFirstOpenPath(_.changeLastPath(_.moveToRel(Dimension(0.0, lineHeight))))
       case Gap => flow.changeFirstOpenPath(_.changeLastPath(_.verticalLineWithHeight(lineHeight)))
       case FunctionCall => Directed(true, true).continueFlow(flow, segment, center, lineHeight)
-      case Output if flow.firstOpenPath.hidden => Directed(true, false).continueFlow(flow, segment, center, lineHeight)
-      case Output => Directed(true, true).continueFlow(flow, segment, center, lineHeight)
-        .addDecoration(FlowDecorationKind.LeftRightArrow(false, true), center.moveWithDimension(Dimension(segment * 1.25, 0.0)))
       case Directed(_, true) if flow.firstOpenPath.hidden => Directed(true, false).continueFlow(flow, segment, center, lineHeight)
       case Directed(down, true) =>
         val (path, arrows) = FlowShape.directed(flow.firstOpenPath, segment, center, lineHeight)

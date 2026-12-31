@@ -31,6 +31,13 @@ final case class WorkbookDraft(workbook: Workbook, texts: ParsedTriples, textGro
     entries(id).find(entry => entry.language == language && entry.programmingLanguage == LanguageScope.AllLanguages)
       .map(_.content)
 
+  /** The text naming `id` where one line stands for it (a part's line in the editor): its first written language's,
+    * as the workbook offers them, else its text for all languages.
+    */
+  def summary(id: LanguageMapContentId): String =
+    (languages.availableHumanLanguages.map(LanguageScope.Only(_)) :+ LanguageScope.AllLanguages).iterator
+      .flatMap(content(id, _).map(_.asString)).find(_.trim.nonEmpty).getOrElse("")
+
   /** The kind of text `id` holds, from its entries (plain text where it has none). */
   def textKind(id: LanguageMapContentId): TextKind = TextKind.of(entries(id).map(_.content))
 
@@ -56,11 +63,21 @@ final case class WorkbookDraft(workbook: Workbook, texts: ParsedTriples, textGro
     WorkbookEditProblem.UnreadableElements(found.map(_.elementId)))
 
   /** A new element id `<workbook>-<stem>-<n>`, `n` the smallest number not in use. */
-  def newId(stem: String): ElementId =
-    LazyList.from(1).map(n => ElementId(s"${workbook.elementId.text}-$stem-$n")).find(!usedIds.contains(_)).get
+  def newId(stem: String): ElementId = WorkbookDraft.firstFree(n => ElementId(s"${workbook.elementId.text}-$stem-$n"), usedIds.contains)
+
+  /** A new text id `<stem>-<n>` in the workbook's group, `n` the smallest number without entries (also those of texts
+    * no element uses any more, so that a removed part's text does not come back).
+    */
+  def newTextId(stem: String): LanguageMapContentId = {
+    val written = texts.entries.map(_.contentId)
+    WorkbookDraft.firstFree(n => textId(s"$stem-$n"), written.contains)
+  }
 }
 
 object WorkbookDraft {
+
+  /** `make(n)` for the smallest `n` from 1 on that is not `used`; the numbers are endless, so one is always free. */
+  private def firstFree[T](make: Int => T, used: T => Boolean): T = LazyList.from(1).map(make).find(!used(_)).get
 
   /** A text group from a workbook id: its words in camelCase, as the existing groups are named. */
   def groupFor(workbookId: String): String = workbookId.split("[^A-Za-z0-9]+").filter(_.nonEmpty).toList match {
@@ -132,6 +149,15 @@ object Placeholders {
   val BoxTitle: Placeholder = Placeholder("Neue Aufgabe", "New task")
   val Text: Placeholder = Placeholder("Neuer Text", "New text")
   val Instruction: Placeholder = Placeholder("Was ist zu tun?", "What is to be done?")
+  val Question: Placeholder = Placeholder("Welche Antwort stimmt?", "Which answer is right?")
+  val Answer: Placeholder = Placeholder("Antwort", "Answer")
+
+  /** The placeholder of a choice's answer number `n`, so that new answers differ in the preview. */
+  def answer(n: Int): Placeholder = Placeholder(s"${Answer.german} $n", s"${Answer.english} $n")
+  val Explanation: Placeholder = Placeholder("Warum ist das richtig oder falsch?", "Why is this right or wrong?")
+  val WrongFeedback: Placeholder = Placeholder("Das stimmt nicht, weil …", "That is not right, because …")
+  val RightFeedback: Placeholder = Placeholder("Das stimmt, weil …", "That is right, because …")
+  val Hint: Placeholder = Placeholder("Ein Hinweis", "A hint")
   val CollapsibleTitle: Placeholder = Placeholder("Hilfe", "Help")
   val ImageAddress: String = "primmPython/turtle-beispielgrafik.jpg"
 

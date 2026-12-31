@@ -17,7 +17,9 @@ import it.evadid.workbook.content.DigitalWorkbookCatalog.{Entry, Opening, Status
   * a footer with the status and how the card opens. Browsing does not require login.
   */
 case class HtmlSelectWorkbookElement(fullInfo: FullInfo) extends HtmlAppElement {
-  private def textFor(key: String): Signal[String] = fullInfo.signals.textSignal(LanguageMapContentId(key))
+  private def textFor(id: LanguageMapContentId): Signal[String] = fullInfo.signals.textSignal(id)
+
+  private def textFor(key: String): Signal[String] = textFor(LanguageMapContentId(key))
 
   private def textFor(key: String, values: Seq[String]): Signal[String] =
     fullInfo.signals.textSignal(LanguageMapContentId(key), values)
@@ -25,8 +27,8 @@ case class HtmlSelectWorkbookElement(fullInfo: FullInfo) extends HtmlAppElement 
   private def statusLabel(status: Status): (String, Signal[String]) = status match {
     case Status.New(since) => "new" -> textFor("workbookSelection/statusNew", Seq(InfoUtil.dateFormattedInFull(since)))
     case Status.Ready => "ready" -> textFor("workbookSelection/statusReady")
-    case Status.InProgress => "in-progress" -> textFor("workbookSelection/statusInProgress")
-    case Status.Experimental => "experimental" -> textFor("workbookSelection/statusExperimental")
+    case Status.Unstable => "unstable" -> textFor("workbookSelection/statusUnstable")
+    case Status.Unfinished => "unfinished" -> textFor("workbookSelection/statusUnfinished")
   }
 
   private def openingLabel(opening: Opening): Signal[String] = opening match {
@@ -45,10 +47,10 @@ case class HtmlSelectWorkbookElement(fullInfo: FullInfo) extends HtmlAppElement 
         target := (if (newTab) "_blank" else "_self"),
         rel := (if (newTab) "noopener noreferrer" else ""),
         img(src := fullInfo.contentControl.fileFactory.relativeToTechnicalResources(entry.image).asUrlString,
-          alt <-- textFor(entry.titleKey)),
-        h3(text <-- textFor(entry.titleKey)),
+          alt <-- textFor(entry.title)),
+        h3(text <-- textFor(entry.title)),
         p(cls := "workbook-catalog-author", entry.author),
-        p(cls := "workbook-catalog-description", text <-- textFor(entry.descriptionKey)),
+        p(cls := "workbook-catalog-description", text <-- textFor(entry.description)),
         div(
           cls := "workbook-catalog-topic",
           entry.about.audience.map(audience =>

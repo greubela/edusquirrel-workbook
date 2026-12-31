@@ -8,9 +8,11 @@ import it.evadid.vm.editing.commits.CodeComponentEditorState
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.MessageText
 import it.evadid.vm.uml.UmlEntityKey
+import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.webElements.editor.codemirror.CodeMirrorEditor
 import it.evadid.homepage.webElements.editor.code.eva.EvaConversionController
 import it.evadid.vm.conversion.{ConversionAnalysis, ConversionChange}
+import it.evadid.vm.conversion.intrinsics.IntrinsicThemeId
 import it.evadid.vm.conversion.layer.{StructurePath}
 import it.evadid.vm.conversion.project.ModuleId
 import it.evadid.vm.editing.commits.{SourceDiff, UncommittedChanges}
@@ -61,7 +63,8 @@ final class UncommittedMarks(state: StrictSignal[CodeComponentEditorState], conv
     * offers, [[CodeComponentCommits.Status.Normalize]]), each on the shown line of its first line in the analysed text.
     * With them, as warnings, the
     * located behavior differences (silent ones while `showSilentWarnings`), and as information (severity
-    * [[Severity.Info]]), the shared built-ins each analysed line means, on its shown line.
+    * [[Severity.Info]]), the shared built-ins each analysed line means, on its shown line, with the icon
+    * of the outermost built-in that has one ([[themeIcon]]).
     */
   val notes: Signal[Seq[CodeMirrorEditor.Diagnostic]] =
     conversion.combineWith(settled, messages, intrinsicsText, showSilentWarnings).map { (found, value, message, information, silentShown) =>
@@ -78,7 +81,7 @@ final class UncommittedMarks(state: StrictSignal[CodeComponentEditorState], conv
           change.location.filter(shown).map(at => CodeMirrorEditor.Diagnostic(line(at.span.startLine), message = message(change.message))))
         changes ++ differences.distinct ++ analysis.intrinsics.filter(found => shown(found.location)).map(found => CodeMirrorEditor.Diagnostic(line(found.location.span.startLine),
           message = meaningsText(information, found.uses.map(use => message(use.meaning))),
-          severity = Severity.Info))
+          severity = Severity.Info, icon = found.uses.flatMap(use => themeIcon(use.theme)).headOption))
       }
     }.distinct
 
@@ -121,6 +124,13 @@ object UncommittedMarks {
   private def silent(change: ConversionChange): Boolean = change.kind match {
     case DiagnosticKind.BehaviorDifference(_, silent) => silent
     case _ => false
+  }
+
+  /** The icon of a line's information that tells where the line acts: on the console or on the turtle's drawing. */
+  private def themeIcon(theme: IntrinsicThemeId): Option[UiIcon] = theme match {
+    case IntrinsicThemeId.System => Some(UiIcon.Console)
+    case IntrinsicThemeId.Turtle => Some(UiIcon.Turtle)
+    case _ => None
   }
 
   /** `text` naming the distinct `meanings` of shared built-ins, the first capitalized: `Intrinsic: New list with 3 elements`. */

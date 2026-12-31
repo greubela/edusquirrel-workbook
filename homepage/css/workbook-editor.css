@@ -1,10 +1,10 @@
 /* Workbook editor (homepage/editor/workbook): WorkbookEditorPage, SectionEditorView, TemplateDialog, in the frame of the
-   editor pages (editor-page.css, EditorPage), whose root also carries `.workbook-editor-page`. Hover and focus only change
+   site's pages (site-page.css, SitePage), whose root also carries `.workbook-editor-page`. Hover and focus only change
    backgrounds and border colours; selection frames are outlines that take no space. Rules start with
    `.workbook-editor-page` to outrank the page's general control rules (generic/colors.css, nested in `:root`). */
 
 /* The editor fills the frame's work area: the rail at its left edge, beside it the tabs, which scroll. */
-.workbook-editor-page .editor-page__editor { padding: 0; overflow: hidden; }
+.workbook-editor-page .site-page__main { padding: 0; overflow: hidden; }
 
 .workbook-editor {
     display: flex;
@@ -82,8 +82,8 @@
 .workbook-editor-page .workbook-editor__file .dropdown-menu-item:hover { background: var(--color-button-hover); }
 
 /* In the bar: back link and title stay on one line; the workbook's name takes the free space and is cut short. */
-.workbook-editor-page .editor-page__back,
-.workbook-editor-page .editor-page__title { white-space: nowrap; }
+.workbook-editor-page .site-page__back,
+.workbook-editor-page .site-page__title { white-space: nowrap; }
 
 .workbook-editor-page .workbook-editor__workbook {
     flex: 1;
@@ -117,7 +117,6 @@
 }
 
 .workbook-editor-page .workbook-editor__button--primary:hover:not(:disabled) { background: var(--color-accent-strong); }
-.workbook-editor-page .workbook-editor__button--danger { color: var(--color-accent-error); }
 
 .workbook-editor-page .workbook-editor__problem {
     display: flex;
@@ -228,7 +227,8 @@
 /* Tab "Section": settings column and preview */
 .workbook-editor-page .workbook-editor__split {
     display: grid;
-    grid-template-columns: minmax(18rem, 24rem) 1fr;
+    /* Settings take two thirds: their texts stand side by side per language ([[FieldEditors.textTable]]). */
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
     min-height: 100%;
 }
 
@@ -262,6 +262,41 @@
 .workbook-editor-page .workbook-editor__translation { display: grid; grid-template-columns: 1.8rem 1fr; gap: var(--space-sm); align-items: start; }
 .workbook-editor-page .workbook-editor__translation-flag { padding-top: var(--space-xs); }
 .workbook-editor-page .workbook-editor__program { display: flex; flex-direction: column; gap: var(--space-xs); }
+
+/* Texts side by side: a row per text, a column per language; it scrolls sideways where the column is too narrow. */
+.workbook-editor-page .workbook-editor__texts { overflow-x: auto; }
+.workbook-editor-page .workbook-editor__table--texts { table-layout: fixed; }
+.workbook-editor-page .workbook-editor__table--texts th,
+.workbook-editor-page .workbook-editor__table--texts td { padding: var(--space-xs); border-top: 0; vertical-align: top; }
+.workbook-editor-page .workbook-editor__table--texts thead th { font-size: var(--font-size-sm); }
+.workbook-editor-page .workbook-editor__table--texts thead th:first-child,
+.workbook-editor-page .workbook-editor__text-label { width: 9rem; }
+.workbook-editor-page .workbook-editor__table--texts td .workbook-editor__area { width: 100%; min-width: 6rem; box-sizing: border-box; }
+.workbook-editor-page .workbook-editor__text-label { font-weight: var(--font-weight-semibold); font-size: var(--font-size-sm); }
+.workbook-editor-page .workbook-editor__text-label > * { margin: 0 var(--space-xs) var(--space-xs) 0; vertical-align: middle; }
+/* "+" of the languages: the last, narrow column. */
+.workbook-editor-page .workbook-editor__table--texts .workbook-editor__text-more { width: 3.2rem; }
+.workbook-editor-page .workbook-editor__add-language { width: 100%; }
+.workbook-editor-page .workbook-editor__adds { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin-top: var(--space-xs); }
+.workbook-editor-page .workbook-editor__adds:empty { display: none; }
+
+/* The parts of an element (a choice's answers, hint cards): a line each between soft lines, opening to its fields. */
+.workbook-editor-page .workbook-editor__parts { display: flex; flex-direction: column; gap: var(--space-xs); }
+.workbook-editor-page .workbook-editor__part { border-top: 1px solid var(--color-border-soft); padding-top: var(--space-xs); }
+.workbook-editor-page .workbook-editor__part-head { display: flex; align-items: center; gap: var(--space-sm); }
+.workbook-editor-page .workbook-editor__part-head > .workbook-editor__choice { margin: 0; }
+.workbook-editor-page .workbook-editor__part-toggle {
+    display: flex; flex: 1; min-width: 0; align-items: center; gap: var(--space-xs);
+    border: none; background: none; padding: var(--space-xs) 0; font: inherit; color: inherit; text-align: left; cursor: pointer;
+}
+.workbook-editor-page .workbook-editor__part-number { font-weight: var(--font-weight-semibold); }
+.workbook-editor-page .workbook-editor__part-summary { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.workbook-editor-page .workbook-editor__part--open .workbook-editor__part-summary { font-weight: var(--font-weight-semibold); }
+.workbook-editor-page .workbook-editor__part-body { padding: var(--space-xs) 0 var(--space-sm); }
+/* "+ Add" of a list or an optional text stands at the left, as wide as its words. */
+.workbook-editor-page .workbook-editor__button--add { align-self: flex-start; }
+/* An optional text's label with its remove button at the right. */
+.workbook-editor-page .workbook-editor__field-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-xs); }
 
 .workbook-editor-page .workbook-editor__preview { padding: var(--space-lg) var(--space-xl); min-width: 0; }
 .workbook-editor-page .workbook-editor__section-head { margin-bottom: var(--space-md); }
@@ -391,3 +426,5 @@
     min-height: 2.5em;
 }
 .workbook-editor-page .workbook-editor__field.workbook-editor__choice { flex-direction: row; align-items: center; }
+/* A flag whose change drops something: its warning sign carries the explanation as tooltip. */
+.workbook-editor-page .workbook-editor__warning { color: var(--color-accent-warning); display: inline-flex; }

@@ -212,7 +212,7 @@ final class ProgramDebugger(steps: SteppedRuns, analyzer: ProgramAnalyzer, label
         div(cls := "program-debugger__state",
           section(labels.variables,
             table(cls := "program-debugger__scopes", aria.label <-- labels.variables, tbody(children <-- scopes.map(_.map(row))))),
-          section(labels.output, ProgrammingExecutionPanel.console(output, labels.output)),
+          section(labels.output, ProgrammingExecutionPanel.console(output, labels.output, execution.latest.messages)),
           child.maybe <-- drawing.map(_.isDefined).distinct.map(Option.when(_)(section(labels.drawing,
             TurtleJsxGraphRenderer.render(drawing.map(_.fold(TurtleStepPanel.scene(Nil, 0))((all, step) => TurtleStepPanel.scene(all, step))),
               "Turtle", labels.text(TurtleJsxGraphRenderer.ResetViewLabel))))))))

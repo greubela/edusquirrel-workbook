@@ -17,7 +17,7 @@ case class ScenarioEditor(fullInfo: FullInfo, answer: Var[EvacuationFloorPlan], 
   extends Editor[EvacuationFloorPlan] {
   private val editing = EvaFloorEditing(fullInfo, answer, reset)
 
-  override def getDomElement(): Element = div(cls := "evacuation-editor", editing.canvas)
+  override def getDomElement(): Element = div(cls := "editor-drawing-area", editing.canvas)
 
   override val sideTabs: Signal[Seq[HtmlTabElement[Any]]] = Val(Seq(
     EvacuationTab.Edit.of(fullInfo, () => editing.controls),

@@ -67,7 +67,7 @@
     height: auto;
 }
 
-/* An image with its caption below it. */
+/* An image with its caption and its credit below it. */
 .workbook-image {
     margin: 0;
 }
@@ -78,6 +78,10 @@
     color: var(--color-text-secondary);
     line-height: 1.4;
     text-align: center;
+}
+
+.workbook-image__credit {
+    font-size: var(--font-size-xs);
 }
 
 /* --- Slide deck styling --- */
@@ -113,6 +117,19 @@
     gap: var(--space-md);
     background: var(--color-interaction-background);
     overflow-anchor: none;
+}
+
+/* A person's furthest slide in an overview: its number beside the slide, laid out at full size and shrunk. */
+.slide-deck-overview {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-md);
+}
+
+.slide-deck-overview__slide {
+    width: calc(var(--slide-thumbnail-width) / var(--slide-thumbnail-scale));
+    zoom: var(--slide-thumbnail-scale);
+    pointer-events: none;
 }
 
 /* A slide shows its content large: images in it may take up to 60vh. */

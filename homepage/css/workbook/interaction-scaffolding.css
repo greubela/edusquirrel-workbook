@@ -113,6 +113,10 @@
 
 .interaction-rail__badge {
     position: absolute;
+}
+
+/* A count (InteractionRow.Badge.Count) at the entry's top right corner. */
+.interaction-rail__badge:not(.ai-badge) {
     top: 0;
     right: -4px;
     min-width: 16px;
@@ -126,6 +130,15 @@
     font-weight: var(--font-weight-bold);
     line-height: 14px;
     text-align: center;
+}
+
+/* The AI badge of AI hints (ai-badge.css, InteractionRow.Badge.Ai), scaled down and centred on the rail entry's lower
+   edge, so that it leaves the icon free. */
+.interaction-info__icons .interaction-rail__badge.ai-badge {
+    bottom: 0;
+    left: 50%;
+    transform: translate(-50%, 55%) scale(0.75);
+    z-index: 1;
 }
 
 .interaction-element > .interaction-element-info > .interaction-drawer {

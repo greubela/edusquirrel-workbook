@@ -95,13 +95,14 @@ policy allows by its hash), so the site works at `/`, `/edusquirrel/` or `/edusq
 | `editor/eva/` | Eva on its own, without workbook, task or login: one hidden free exercise (`CreateEvaEditorWorkbook`) runs, debugs and keeps the program in the browser's profile as in a workbook |
 | `editor/evacuation-grid/` | The grid simulator (evacuationGrid, EVA2) on its own (`CreateEvacuationEditorWorkbook`): build a floor, simulate and record runs; `?mode=build` or `?mode=simulate` shows only one of them ([SimulatorMode](modules/core/shared/src/main/scala/it/evadid/workbook/content/SiteRoute.scala)) |
 | `editor/evacuation-flow/` | The flow simulator (evacuationFlow, EVA1) on its own (`CreateEvacuationEditorWorkbook`): build a network of rooms, exits and connections and play it; `?mode=` as above |
+| `editor/network-trainer/` | The [network trainer](docs/architecture/workbooks/network-trainer.md) on its own (`CreateNetworkTrainerWorkbook`): change, train and test a small neural network on images |
 | `editor/<editor>/?workbook=<id>&exercise=…` | One exercise of a workbook on its own, on the page of its editor, beside its task ([SingleExercise](modules/core/shared/src/main/scala/it/evadid/workbook/content/SingleExercise.scala)) |
 | `editor/workbook/` | Author tool (first version): build a workbook from sections, boxes, texts, images, code and programming exercises with a live preview; download as ZIP (`<id>.evaworkbook` in the saved workbook format plus language maps) |
 | `tool/review/` | Grading mode for teachers: submitted `.eva` files and ZIPs, automatic and manual criteria, ODS/CSV table ([guide](docs/architecture/session-data-serialization.md#grading-submissions)) |
 | `tool/feedback-demo/` | Python feedback demo (Feedback Studio), stand-alone beside the workbooks |
 
-A new page is a `SiteRoute` case and its entry in `SitePages`; a new editor page uses the frame of
-[EditorPage](modules/client/src/main/scala/it/evadid/homepage/webElements/editorPage/EditorPage.scala).
+A new page is a `SiteRoute` case and its entry in `SitePages`; a page besides catalogue and workbooks uses the frame of
+[SitePage](modules/client/src/main/scala/it/evadid/homepage/webElements/sitePage/SitePage.scala).
 
 See [catalogue and cache startup](docs/architecture/workbook-catalog-and-language-cache.md) for the public registry, IndexedDB lifecycle and startup checks.
 

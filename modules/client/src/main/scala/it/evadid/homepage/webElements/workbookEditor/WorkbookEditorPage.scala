@@ -10,11 +10,11 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.{HtmlDropdownMenu, HtmlTabElement, HtmlTabbedElement, UiIcon}
-import it.evadid.homepage.webElements.editorPage.EditorPage
+import it.evadid.homepage.webElements.sitePage.SitePage
 import it.evadid.homepage.webElements.workbookEditor.WorkbookEditorState.{Labels, Tab}
 import it.evadid.homepage.workbook.htmlRenderer.LaminarRenderHelper
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.{LanguageSelectionLine, RailMenu, SectionMenu}
-import it.evadid.workbook.content.SiteRoute
+import it.evadid.workbook.content.{SiteEditor, SiteRoute}
 import org.scalajs.dom
 import it.evadid.workbook.authoring.{AuthoringField, TextKind, WorkbookDraft, WorkbookEdits}
 
@@ -31,10 +31,6 @@ final class WorkbookEditorPage(fullInfo: FullInfo) extends HtmlAppElement {
   private def textOf(id: LanguageMapContentId): Signal[String] = fullInfo.signals.textSignal(id)
 
   private def textOf(key: String): Signal[String] = textOf(Labels(key))
-
-  private def iconButton(icon: UiIcon, caption: String, enabled: Signal[Boolean], action: () => Unit): Button = button(
-    typ := "button", cls := "workbook-editor__button", disabled <-- enabled.map(!_), title <-- textOf(caption),
-    aria.label <-- textOf(caption), icon.element, onClick --> (_ => action()))
 
   private def textButton(caption: String, action: () => Unit, mods: Modifier[Button]*): Button = button(
     typ := "button", cls := "workbook-editor__button", child.text <-- textOf(caption), onClick --> (_ => action()), mods)
@@ -55,7 +51,7 @@ final class WorkbookEditorPage(fullInfo: FullInfo) extends HtmlAppElement {
   private val fileMenu = HtmlDropdownMenu(fileMenuOpen,
     Seq(fileItem(textOf("New"), () => state.startNew()), fileItem(textOf("Open"), () => upload.ref.click()),
       HtmlDropdownMenu.menuLabel(textOf("OpenCopy"))) ++
-      state.catalogue.map(entry => fileItem(textOf(LanguageMapContentId(entry.titleKey)), () => state.openCopy(entry))))
+      state.catalogue.map(entry => fileItem(textOf(entry.title), () => state.openCopy(entry))))
 
   private val file = div(
     cls := "workbook-editor__file",
@@ -67,12 +63,12 @@ final class WorkbookEditorPage(fullInfo: FullInfo) extends HtmlAppElement {
     inContext(menu => documentEvents(_.onClick).filter(event => !menu.ref.contains(event.target.asInstanceOf[dom.Node])) --> (_ => fileMenuOpen.set(false)))
   )
 
-  /** What the page bar ([[EditorPage]]) names after its title: the workbook, then the editor's actions. */
+  /** What the page bar ([[SitePage]]) names after its title: the workbook, then the editor's actions. */
   private val barContent: Seq[Modifier[HtmlElement]] = Seq(
     span(cls := "workbook-editor__workbook", child.text <-- draft.map(_.workbook.metadata.workbookTitle).flatMapSwitch(textOf),
       " · ", code(child.text <-- draft.map(_.workbook.elementId.text))),
-    iconButton(UiIcon.HistoryBack, "Undo", state.history.signal.map(_.canUndo), () => state.undo()),
-    iconButton(UiIcon.HistoryForward, "Redo", state.history.signal.map(_.canRedo), () => state.redo()),
+    fields.iconButton(UiIcon.HistoryBack, "Undo", () => state.undo(), state.history.signal.map(_.canUndo)),
+    fields.iconButton(UiIcon.HistoryForward, "Redo", () => state.redo(), state.history.signal.map(_.canRedo)),
     file,
     button(typ := "button", cls := "workbook-editor__button workbook-editor__button--primary", UiIcon.Download.element,
       span(child.text <-- textOf("Download")), onClick --> (_ => state.download())))
@@ -137,8 +133,7 @@ final class WorkbookEditorPage(fullInfo: FullInfo) extends HtmlAppElement {
       onClick --> (_ => state.edit(d => {
         val human = d.languages.availableHumanLanguages
         // A chosen language becomes the default on a second click; a chosen default is removed.
-        if !human.contains(language) then WorkbookEdits.setLanguages(d, human :+ language, d.languages.defaultHumanLanguage,
-          d.languages.availableProgrammingLanguages, d.languages.defaultProgrammingLanguage)
+        if !human.contains(language) then WorkbookEdits.addHumanLanguage(d, language)
         else if !d.languages.defaultHumanLanguage.contains(language) then WorkbookEdits.setLanguages(d, human, Some(language),
           d.languages.availableProgrammingLanguages, d.languages.defaultProgrammingLanguage)
         else WorkbookEdits.setLanguages(d, human.filterNot(_ == language), None, d.languages.availableProgrammingLanguages,
@@ -189,7 +184,7 @@ final class WorkbookEditorPage(fullInfo: FullInfo) extends HtmlAppElement {
       row("WorkbookId", fields.committedInput(draft.map(_.workbook.elementId.text), id => state.rename(state.history.now().present.workbook.elementId, id),
         cls := "workbook-editor__input--code")),
       row("TextGroup", code(child.text <-- draft.map(_.textGroup))),
-      row("WorkbookTitle", child <-- draft.map(_.workbook.metadata.workbookTitle).distinct.map(fields.text(draft, _, Seq(TextKind.Plain)))),
+      row("WorkbookTitle", child <-- draft.map(_.workbook.metadata.workbookTitle).distinct.map(id => fields.textTable(draft, Seq(FieldEditors.TextRow(None, id, Seq(TextKind.Plain)))))),
       row("Authors", fields.committedInput(draft.map(_.workbook.metadata.author.map(_.name).filter(_.nonEmpty).toSeq.sorted.mkString(", ")),
         names => state.edit(WorkbookEdits.setAuthors(_, names.split(",").toSeq))))),
     div(cls := "workbook-editor__card",
@@ -214,16 +209,16 @@ final class WorkbookEditorPage(fullInfo: FullInfo) extends HtmlAppElement {
             td(div(cls := "workbook-editor__choices", children <-- dependencyChoice(id, required = false))),
             td(section.sectionContent.size.toString),
             td(cls := "workbook-editor__actions",
-              iconButton(UiIcon.ArrowUp, "MoveUp", Val(index > 0), () => state.edit(WorkbookEdits.move(_, id, -1))),
-              iconButton(UiIcon.ArrowDown, "MoveDown", Val(true), () => state.edit(WorkbookEdits.move(_, id, 1))),
+              fields.iconButton(UiIcon.ArrowUp, "MoveUp", () => state.edit(WorkbookEdits.move(_, id, -1)), Val(index > 0)),
+              fields.iconButton(UiIcon.ArrowDown, "MoveDown", () => state.edit(WorkbookEdits.move(_, id, 1))),
               textButton("EditSection", () => state.editSection(id)),
-              iconButton(UiIcon.Close, "Remove", Val(true), () => state.remove(id))))
+              fields.iconButton(UiIcon.Close, "Remove", () => state.remove(id))))
         }))),
       button(typ := "button", cls := "workbook-editor__add workbook-editor__add--small", child.text <-- textOf("AddSection"),
         onClick --> (_ => state.addSection())))
   )
 
-  val element: Element = EditorPage(fullInfo, SiteRoute.Catalogue.href, EditorPage.label(fullInfo, "back"), textOf("Title"), barContent,
+  val element: Element = SitePage(fullInfo, Some(SiteRoute.Editor(SiteEditor.Workbook)), SiteRoute.Catalogue.href, SitePage.label(fullInfo, "back"), textOf(SiteEditor.Workbook.title), barContent,
     div(
       cls := "workbook-editor",
       onMountCallback(context => state.start(context.owner)),

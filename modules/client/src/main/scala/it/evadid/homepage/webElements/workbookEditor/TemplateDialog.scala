@@ -23,6 +23,8 @@ final case class TemplateDialog(fullInfo: FullInfo, state: WorkbookEditorState, 
     case "Text" => UiIcon.Outline
     case "Image" => UiIcon.Image
     case "Code" => UiIcon.Source
+    case "Choice" => UiIcon.GradingCorrect
+    case "TextAnswer" => UiIcon.Edit
     case "Programming" => UiIcon.Run
     case _ => UiIcon.Info
   }

@@ -1,9 +1,10 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.state.ProgramFixtures
+
 import it.evadid.vm.diagnostics.DiagnosticKind
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, Java, Python}
 import it.evadid.vm.state.ProgrammingStateTextBased
-import it.evadid.vm.conversion.dependencies.KnownDependencies
 import munit.FunSuite
 import it.evadid.core.datastructures.language.MapTexts.getInLanguage
 
@@ -30,7 +31,7 @@ class NormalizationSpec extends FunSuite {
       2 -> "Blank lines left out: 1", 3 -> "Added: @staticmethod", 6 -> "Blank lines left out: 1",
       7 -> "Changed (math becomes Math): math.gotcha() → Math.gotcha()", 7 -> "Added: def main():; main()"))
     // Lines written in place of a line left out are named at that line, not at the line after it.
-    val augmented = ProgrammingStateTextBased.fromRaw("import turtle\n\ndef main():\n    turtle.forward(100)\n    i+=1\n\nmain()\n", Python, KnownDependencies.libraries)
+    val augmented = ProgramFixtures.python("import turtle\n\ndef main():\n    turtle.forward(100)\n    i+=1\n\nmain()\n")
     val replaced = ProgrammingStateConverter.normalization(augmented).get.changes.filter(_.step == Normalization.textStep)
     assertEquals(replaced.map(change => change.location.get.span.startLine -> change.message.getInLanguage(English)),
       Vector(2 -> "Added: from typing import Any", 5 -> "Left out: i+=1", 5 -> "Added: i: Any = i + 1", 6 -> "Blank lines left out: 1"))
@@ -42,9 +43,9 @@ class NormalizationSpec extends FunSuite {
     def text(square: String) = "public class Main {\n    " + square + " void square(int n) {\n        Turtle.forward(n);\n    }\n\n" +
       "    public static void main(String[] unusableArgs) {\n        square(10);\n    }\n}"
 
-    val kept = ProgrammingStateTextBased.fromRaw(text("public static"), Java, KnownDependencies.libraries)
+    val kept = ProgramFixtures.java(text("public static"))
     assertEquals(ProgrammingStateConverter.normalization(kept).map(_.changes), None)
-    val helper = ProgrammingStateTextBased.fromRaw(text("static"), Java, KnownDependencies.libraries)
+    val helper = ProgramFixtures.java(text("static"))
     val passages = ProgrammingStateConverter.normalization(helper).get.changes.filter(_.step == Normalization.textStep)
     assertEquals(passages.map(change => change.location.get.span.startLine -> change.message.getInLanguage(German)), Vector(
       2 -> "Geändert (public ergänzt): static void square(int n) { → public static void square(int n) {"))

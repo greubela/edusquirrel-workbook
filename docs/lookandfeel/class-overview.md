@@ -12,8 +12,9 @@ How sharing and the teacher's overview look. Data and access: [workbook shares](
 
 ## Class overview (teachers)
 
-- Confirmed teachers find "Klassenübersicht" in the same menu section. It leads to the overview's own page, like the
-  grading page: the editor pages' bar (back to the workbook, the workbook's title, languages), then the title, a refresh
+- Confirmed teachers find "Klassenübersicht" in the user menu's navigation on the workbook's page. It leads to the
+  overview's own page in the site pages' frame (`SitePage`): its bar (back to the workbook, the workbook's title, user
+  menu, languages), then the title, a refresh
   button ("Aktualisieren", with the sync icon, like "Sync starten" in the feedback panel) and two tabs. The page signs in
   with the browser's saved login, so it shows the teacher's preferred language
   ([user configuration](../architecture/user-configuration.md)). Answers are read once the user is a confirmed teacher
@@ -24,6 +25,9 @@ How sharing and the teacher's overview look. Data and access: [workbook shares](
   tile per learner: an element card as the editors' categories use, headed by the name and framed in the colour of the
   learner's progress on the task. Per answered interaction it shows the results of its visible tests as the Test tab's
   overview does (required left, optional right), then the answer as the workbook's line shows it (controls or cards),
-  or as text where the interaction has no such view; "Noch nicht bearbeitet" where the learner answered none. Controls
+  or briefly where that tells more (a slideshow: the furthest slide the learner reached, shrunk, beside its number
+  n/N), or as text where the interaction has no such view. The tile judges the answer itself by the interaction's rules,
+  so wrong parts are marked even where the learner never checked (a board: a box per category with a green or red
+  square per item); "Noch nicht bearbeitet" where the learner answered none. Controls
   in a tile work on a copy, and where the interaction has an editor, the line's button (or a click on the program card)
   opens the copy in full screen; nothing of it is saved.

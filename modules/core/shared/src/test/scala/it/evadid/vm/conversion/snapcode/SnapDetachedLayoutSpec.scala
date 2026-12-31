@@ -1,8 +1,9 @@
 package it.evadid.vm.conversion.snapcode
 
+import it.evadid.vm.state.ProgramFixtures
+
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
-import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.vm.state.ProgramFixtures.drawing
 import it.evadid.vm.state.snap.{SnapCanvasLayout, SnapCanvasScript}
@@ -11,8 +12,8 @@ import munit.FunSuite
 import it.evadid.core.datastructures.language.AppLanguage
 
 class SnapDetachedLayoutSpec extends FunSuite {
-  private val program = ProgrammingState.fromRaw(
-    "forward(1)\ndef unused_code():\n    forward(2)\ndef unused_code_2():\n    forward(3)\n", Python, KnownDependencies.libraries).toBeExpression
+  private val program = ProgramFixtures.python(
+    "forward(1)\ndef unused_code():\n    forward(2)\ndef unused_code_2():\n    forward(3)\n").toBeExpression
 
   private def read(xml: String) = SnapTestReading.read(xml)
 

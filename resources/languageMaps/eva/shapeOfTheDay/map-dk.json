@@ -1,6 +1,8 @@
 {
   "title": "Dagens mønster",
   "recreateTask": "Programmér skildpadden, så den tegner mønsteret.",
+  "intro": "Her er alle dagens mønstre. Vælg et, og programmér skildpadden, så den tegner det.",
+  "allPatternsTitle": "Alle mønstre",
   "triangleTitle": "Trekant",
   "squareTitle": "Kvadrat",
   "pentagonTitle": "Femkant",

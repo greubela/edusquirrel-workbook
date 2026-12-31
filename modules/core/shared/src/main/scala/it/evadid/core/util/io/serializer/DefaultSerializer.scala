@@ -3,7 +3,6 @@ package it.evadid.core.util.io.serializer
 import it.evadid.core.util.io.JsonText
 import it.evadid.core.util.crypto.ContentIdentity
 import it.evadid.core.util.io.Serializer
-import it.evadid.distribution.command.*
 import upickle.ReadWriter
 import upickle.default.*
 

@@ -23,8 +23,9 @@ class SlideshowGraderSpec extends FunSuite {
 
   private def showing(index: Int): SlideshowState = deck.showing(index).get
 
-  test("a slideshow is complete once its history showed every slide, whichever slide it shows now") {
+  test("a slideshow is complete once its history showed every slide, whichever slide it shows now; the furthest slide is read from it too") {
     val answers = OfflineController.of(deck)
+    val unanswered = deck.furthestShown(answers.currentHistory(deck))
     val grader = deck.gradingElements.head
 
     def show(index: Int): Future[Verdict] = {
@@ -43,6 +44,7 @@ class SlideshowGraderSpec extends FunSuite {
       assertEquals(Seq(first, second, again, all, back), Seq(Verdict.PartiallyCorrect, Verdict.PartiallyCorrect,
         Verdict.PartiallyCorrect, Verdict.Correct, Verdict.Correct))
       val history = answers.currentHistory(deck)
+      assertEquals((unanswered, deck.furthestShown(history)), (None, Some(2)), "the furthest slide, not the one shown now")
       assertEquals(history.gradingForState(deck.gradingElements, showing(1)).graderResultMap(grader).verdict, Some(Verdict.Correct))
       val serializer = deck.interactionFormat.historySerializer
       assertEquals(serializer.deserialize(serializer.serialize(history)), history)

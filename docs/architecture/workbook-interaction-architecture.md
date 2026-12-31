@@ -34,14 +34,18 @@ initializes the answer; it is not another live state. See [state and serializati
 
 The renderer registers with `HtmlRenderFactory` and builds the interaction's view on an
 [`AnswerBinding`](../../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/AnswerView.scala): the answer
-`Var`, the parts its last check found wrong, Reset and text drafts. As an `AnswerView.Factory` it returns an `AnswerView`,
+`Var`, whether its parts are judged and which of them are wrong, Reset and text drafts. As an `AnswerView.Factory` it returns an `AnswerView`,
 controls inline (`Inline`, optionally with an editor button) or a card with preview and editor (`Card`); the factory
 makes the line from it. The page binds the view to its answers (`AnswerBinding.page`); the class overview and the
-submission review bind it to a copy of another person's answer that nothing saves (`AnswerBinding.copy`, through
-`AnswerPreview` and `HtmlRenderFactory.answerViewOf`), so every interaction shows such an answer as the workbook does.
+submission review bind it to a copy of another person's answer that nothing saves and that the interaction's own
+rules judge, whether or not the person checked it (`AnswerBinding.copy`, through
+`AnswerPreview` and `HtmlRenderFactory.answerViewFactoryOf`), so every interaction shows such an answer as the workbook
+does. Where a brief view tells a reviewer more than the answer itself, the factory's `overview` builds it from the
+person's history instead, without the editor (a slideshow: how far it got, [look](../lookandfeel/class-overview.md)).
 Renderers read nothing of the page's answers beside the binding. Exceptions: programs (`AnswerPreview` opens a detached
-Eva, since the page's Eva writes partial answers into the page), the assignment board (judged by the page's grading as
-items are placed, `showsAnyAnswer` is false), slideshows and find-line exercises, whose answers show as text there.
+Eva, since the page's Eva writes partial answers into the page) and find-line exercises, whose answers show as text
+there. A view where seeing the start answer is answering (a slideshow's first slide) records it through the binding
+(`AnswerBinding.recordShown`); a copy records nothing.
 For example, the [QR renderer](../../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/qr/CreateQrCodeInteractionRenderer.scala)
 shares one value between preview and fullscreen editor:
 
@@ -100,7 +104,7 @@ but running text lies in a [content frame](../lookandfeel/content-frame.md), the
 
 Assigning items to categories is one interaction, `AssignmentInteraction` (core `interactions/assignment`): its `flow`
 says whether every change is graded (`immediateFeedback`) and whether each item needs a reason first (`reasons`), its
-`layout` how it looks (`Lines` connected by lines, a `Board` of fields opened in fullscreen, a `Scale` for surveys).
+`layout` how it looks (`Lines` connected by lines, a `Board` of fields opened in full screen to place items, its line showing a box per category with a square per item in its judged colour, a `Scale` for surveys).
 The companion builds the common configurations (`matching`, `likert`, `sortingImmediateFeedback`, `sortingWithReason`).
 Several items can share a category and unused categories act as distractors. A wrong placement stays and is marked
 until moved; the answer holds only what the learner chose (categories and reasons by index), no attempts or error
@@ -164,9 +168,13 @@ configuration. Usage-limit and permission graders follow the supplied task check
 
 Choice options and feedback carry `WorkbookContent` (a language-map ID, a translated map
 or literal content), resolved by `HomepageSignalInfo.contentSignal` without
-flattening the saved model to strings. Optional explanations say why an option is right or wrong
-(`WorkbookContentChoiceInteraction.explanations`, rules in `ChoiceGrader`); several show as one
-`WorkbookContent.CombinedContent`. A `TextInteraction` with a `TextCheck` is checked on request against accepted
+flattening the saved model to strings. Like an assignment's, a choice's `expected` names the right options by index;
+without it the choice is ungraded (a survey), single or `multiple`. An option and an assignment's
+item carry the same `ItemFeedback`: an optional `wrongFeedback`, shown while the learner has the item wrong, and
+`explanation`, shown once the exercise is right; several show as one `WorkbookContent.CombinedContent`. An
+answer holds the selected options' contents; answers written before, with whole options (by the version deployed for
+the Monks workbook and by main until this model), are read by `GdpDeployedData.choiceState`. Saved check results of
+the earlier `ChoiceGrader` no longer match its identity and are computed again; check results need not persist. A `TextInteraction` with a `TextCheck` is checked on request against accepted
 spellings, a `NumberInteraction` against accepted numbers read in its mode, both by the rule of table cells
 (`AcceptedAnswers`, numbers read by `ReadNumber`). Grader codecs are registered in the
 interaction's `InteractionFormat`. Feedback is recorded per answer, independently of display language;
@@ -187,7 +195,8 @@ Feedback views derive everything from the history; nothing is stored separately:
   whether an answer is solved (`finished`, `InteractionProgress.correct`), and the progress mirrors the level between
   interacted and correct, so strips and task points turn red, light red, yellow or green.
   [`CheckReport`](../../modules/core/shared/src/main/scala/it/evadid/workbook/reports/CheckReport.scala)
-  derives the learner's checks and the `wrongParts` that renderers mark.
+  derives the learner's checks, whether a complete assessment judged the current answer (`assessed`) and the
+  `wrongParts` that renderers mark: those that assessment found wrong, a check or the automatic grading of every edit.
 - `fullInfo.reporters.reportersFor(element)` returns the shared `grading` and `sync` reporters of
   one loaded workbook instance. Components consume them rather than constructing their own;
   lookups reject elements of another instance. Reporter signals observe history only while observed.
@@ -195,8 +204,11 @@ Feedback views derive everything from the history; nothing is stored separately:
   ([`InteractionRail`](../../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/controlElements/interactionInfo/InteractionRail.scala)),
   coloured by its progress, with an entry per row
   ([`InteractionRow`](../../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/controlElements/interactionInfo/InteractionRow.scala):
-  its `Entry`: icon, short name, tooltip, optional badge; three `Columns`: state | complement | action; and its `Calls`
-  to the rail). A click on an entry opens
+  its `Entry`: icon, short name, tooltip, optional `Badge`: a count or the AI badge; three `Columns`: state | complement | action; and its `Calls`
+  to the rail). A test graded by an AI (`GradingSummary.Entry.byAi`, from the grader's `gradingEntity`) that passed
+  has `Tone.CorrectByAi`; an answer that passed all tests with an AI taking part (`GradingSummary.correctByAi`) has it
+  too, the progress `CorrectByAi` (`status-correct-ai`) and `Badge.Ai` on its Test entry
+  ([looks](../lookandfeel/controls-and-layout.md#correct-by-an-ai)). A click on an entry opens
   its row below the line in the rail's colour until a second click; hovering an entry with a mouse opens it while the
   pointer stays there, in place of a pinned one. A row can ask to be opened (`Calls.open`): the Test row
   does when a check the user asked for ends (`GradingReporter.requestedCheckEnded`), unless another row is pinned. A
@@ -247,9 +259,10 @@ val score = reporters.grading.summary.map(_.score)
 val syncStatus = reporters.sync.report.map(_.status)
 ```
 
-Costly drawings use [`DeferredRendering`](../../modules/client/src/main/scala/it/evadid/homepage/webElements/basic/DeferredRendering.scala):
-they redraw shortly after the answer changes (answers already change only after a pause in typing) and keep the
-previous drawing, dimmed, meanwhile.
+Costly drawings and previews show the latest result ([`LatestResult`](../../modules/core/shared/src/main/scala/it/evadid/core/datastructures/state/LatestResult.scala),
+[latest results while typing](../project/latest-results-while-typing.md)): they redraw shortly after the answer changes
+(`ProgramAnalyzer.restingDelay`; answers already change only after a pause in typing) and keep the previous drawing,
+dimmed below a status line ([`LatestResultStatus`](../../modules/client/src/main/scala/it/evadid/homepage/webElements/basic/LatestResultStatus.scala)), meanwhile.
 
 Content shown in cards (overview lines, the editor side panel and its tabs) lies in a [content frame](../lookandfeel/content-frame.md)
 (`ElementCard.preview`); cards themselves have no enlarge button. Step replays (`htmlRenderer/interactionRenderer/steps/`) keep only the selected step in

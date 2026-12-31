@@ -1,7 +1,8 @@
 package it.evadid.homepage.control.analysis
 
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.state.{Loadable, LoadableSignals}
+import it.evadid.core.datastructures.state.{LatestResult, Loadable, LoadableSignals}
+import it.evadid.core.datastructures.language.MessageText
 import it.evadid.vm.worker.WorkerCommands
 import it.evadid.homepage.control.singletons.PageWorkers
 import it.evadid.distribution.clients.SharedWorkerExecutionClient
@@ -11,6 +12,7 @@ import it.evadid.vm.state.ProgrammingState
 import it.evadid.vm.execution.ProgramEntry
 
 import scala.concurrent.Future
+import scala.concurrent.duration.*
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 
 /** Static analyses of programming states, computed asynchronously in the page's shared analysis worker, so parsing,
@@ -32,6 +34,14 @@ final class ProgramAnalyzer(worker: SharedWorkerExecutionClient) {
   def statusOf(source: Signal[ProgrammingState]): Signal[Loadable[ProgramAnalysis]] =
     LoadableSignals.latestOf(source)(analyse(_))
 
+  /** The latest result `view` reads from the analysis of `source`'s state run from `entry`
+    * ([[LoadableSignals.latestResultOf]]): the current state's once analysed, else the last earlier one, pending or
+    * outdated with the reason `view` gives (`Left`). Analysis starts once `source` has rested for `debounceMillis`.
+    */
+  def latestOf[A](source: Signal[ProgrammingState], entry: ProgramEntry = ProgramEntry.start, debounceMillis: Int = 0)
+    (view: ProgramAnalysis => Either[MessageText, A]): Signal[LatestResult[ProgrammingState, A]] =
+    LoadableSignals.latestResultOf(source, debounceMillis)(analyse(_, entry).map(view))
+
   /** What converting the requested state to the requested languages does
     * ([[it.evadid.vm.conversion.ProgrammingStateConverter.conversionAnalysis]]); a result for an earlier request is
     * never shown.
@@ -42,4 +52,11 @@ final class ProgramAnalyzer(worker: SharedWorkerExecutionClient) {
 
 object ProgramAnalyzer {
   lazy val shared: ProgramAnalyzer = ProgramAnalyzer(PageWorkers.analysis)
+
+  /** How long an answer rests before previews analyse or run it ([[latestOf]], [[it.evadid.homepage.webElements.editor.code.eva.program.PreviewRuns]]).
+    * Short: answers already change only after a pause in typing
+    * ([[it.evadid.homepage.webElements.editor.commits.DraftCommits.commitDelayMillis]]), so waiting longer only delays the
+    * drawing; the delay still merges changes that follow each other closely into one.
+    */
+  val restingDelay: FiniteDuration = 200.millis
 }

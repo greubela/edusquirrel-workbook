@@ -1,5 +1,6 @@
 package it.evadid.workbook.interactions.assignment
 
+import it.evadid.workbook.interactions.ItemFeedback
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.util.crypto.ContentIdentity
 import it.evadid.core.util.io.JsonText
@@ -24,11 +25,11 @@ class AssignmentInteractionSpec extends FunSuite {
     List(id("r0"), id("r1"), id("r2"), id("r3")), Some(List(0, 2, 0)))
 
   private val withReasons = AssignmentInteraction.sortingWithReason(ElementId("reasons"), List(id("f0"), id("f1")),
-    List((AssignmentItem(id("i0"), Some(key("w0")), Some(key("p0"))), 1), (AssignmentItem(id("i1"), Some(key("w1")), Some(key("p1"))), 0)))
+    List((AssignmentItem(id("i0"), ItemFeedback(Some(key("w0"))), Some(key("p0"))), 1), (AssignmentItem(id("i1"), ItemFeedback(Some(key("w1"))), Some(key("p1"))), 0)))
 
   // Checked on request; only the first item explains its category.
   private val explained = AssignmentInteraction.sortingWithReason(ElementId("explained"), List(id("f0"), id("f1")),
-    List((AssignmentItem(id("i0"), Some(key("w0")), Some(key("p0")), Some(key("e0"))), 1), (AssignmentItem(id("i1"), Some(key("w1")), Some(key("p1"))), 0)),
+    List((AssignmentItem(id("i0"), ItemFeedback(Some(key("w0")), Some(key("e0"))), Some(key("p0"))), 1), (AssignmentItem(id("i1"), ItemFeedback(Some(key("w1"))), Some(key("p1"))), 0)),
     immediateFeedback = false)
 
   private def grade(state: AssignmentState): Future[GradingResult[AssignmentState, Int]] =

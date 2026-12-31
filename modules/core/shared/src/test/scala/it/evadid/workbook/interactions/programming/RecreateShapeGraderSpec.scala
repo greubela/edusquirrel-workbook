@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.vm.state.ProgramFixtures
+
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.ShapeTarget
 
 import it.evadid.workbook.abstractions.ElementId
@@ -27,7 +29,7 @@ import munit.FunSuite
 
 class RecreateShapeGraderSpec extends FunSuite {
   test("the reported Python staircase grades correctly in every supported source representation") {
-    val state = ProgrammingState.fromRaw("forward(100)\nturn_right(90)\nforward(100)\nturn_right(270)\nforward(100)", Python, KnownDependencies.libraries)
+    val state = ProgramFixtures.python("forward(100)\nturn_right(90)\nforward(100)\nturn_right(270)\nforward(100)")
     val target = TurtleGraphic.TurtleGraphicSvgString("M 0 0 L 100 0 L 100 100 L 200 100")
     val commands = drawing(state)
     assertEquals(commands.size, 5, clues(commands))
@@ -40,7 +42,7 @@ class RecreateShapeGraderSpec extends FunSuite {
   }
 
   test("a shape test compares the answer's run from its entry with the sample solution's run from the same entry") {
-    def python(code: String) = ProgrammingState.fromRaw(code, Python, KnownDependencies.libraries)
+    import it.evadid.vm.state.ProgramFixtures.python
     val polygon = "def polygon(corners: int, length: int) -> None:\n    for _ in range(corners):\n        forward(length)\n        left(360 / corners)\n"
     val solution = python(polygon + "polygon(4, 50)\n")
     // The start draws a square in both; only the call shows that the answer's function ignores its corners.
@@ -76,7 +78,7 @@ class RecreateShapeGraderSpec extends FunSuite {
     Future.traverse(cases) { (program, path, grades) =>
       val comparisons = List(ShapeComparison(LineMatching.Exact(travel = true)), ShapeComparison(), ShapeComparison(LineMatching.Covered()))
       Future.traverse(comparisons.zip(grades).zipWithIndex) { case ((policy, expected), index) =>
-        val interaction = ProgrammingExercise.recreateTurtleShape(ElementId(s"policy-$index"), ProgrammingState.fromRaw(program, Python, KnownDependencies.libraries), ShapeTarget.Drawing(TurtleGraphic.TurtleGraphicSvgString(path)), comparison = policy)
+        val interaction = ProgrammingExercise.recreateTurtleShape(ElementId(s"policy-$index"), ProgramFixtures.python(program), ShapeTarget.Drawing(TurtleGraphic.TurtleGraphicSvgString(path)), comparison = policy)
         // The unedited default answer has no event, so its grading must be requested.
         OfflineController.of(interaction).feedback(interaction).getOrCalculateGrading(forceGrading = true).map { result =>
           assertEquals(result.testsWithResults.head.verdict, Some(expected), clues(policy, program))
@@ -87,8 +89,8 @@ class RecreateShapeGraderSpec extends FunSuite {
 
   test("a completed earlier draft cannot grade the corrected staircase") {
     val target = TurtleGraphic.TurtleGraphicSvgString("M0 0 L100 0 L100 100 L200 100")
-    val first = ProgrammingState.fromRaw("forward(100)\nforward(100)", Python, KnownDependencies.libraries)
-    val corrected = ProgrammingState.fromRaw("forward(100)\nturn_right(90)\nforward(100)\nturn_right(270)\nforward(100)", Python, KnownDependencies.libraries)
+    val first = ProgramFixtures.python("forward(100)\nforward(100)")
+    val corrected = ProgramFixtures.python("forward(100)\nturn_right(90)\nforward(100)\nturn_right(270)\nforward(100)")
     val interaction = ProgrammingExercise.recreateTurtleShape(ElementId("edited-staircase"), first, ShapeTarget.Drawing(target))
     val answers = OfflineController.of(interaction)
 
@@ -110,8 +112,7 @@ class RecreateShapeGraderSpec extends FunSuite {
   test("an edit grades the shape; its graders share one run") {
     val target = TurtleGraphic.TurtleGraphicSvgString("M0 0 L10 0")
     val limit = TurtleCommandUsageGrader(TurtleIntrinsics.named("forward").get.name, 1, CommandUsageMeasure.CallsDuringExecution, "limit")
-    val interaction = ProgrammingExercise.recreateTurtleShape(ElementId("automatic-shape"), ProgrammingState.fromRaw("forward(5)", Python,
-      KnownDependencies.libraries), ShapeTarget.Drawing(target), graders = ProgrammingGraders(Seq(limit), None))
+    val interaction = ProgrammingExercise.recreateTurtleShape(ElementId("automatic-shape"), ProgramFixtures.python("forward(5)"), ShapeTarget.Drawing(target), graders = ProgrammingGraders(Seq(limit), None))
     val answers = OfflineController.of(interaction)
     // The graders' runs that start, by Pyodide or else statically; the learner's own run after the edit is another one.
     val started = it.evadid.core.datastructures.state.State(Vector.empty[AnnotationRequest])
@@ -122,7 +123,7 @@ class RecreateShapeGraderSpec extends FunSuite {
       }.filterNot(seen.contains)))
     def runs = started.now().size
 
-    val answered = ProgrammingState.fromRaw("forward(10)", Python, KnownDependencies.libraries)
+    val answered = ProgramFixtures.python("forward(10)")
     answers.setStateFromUserInteraction(interaction, answered, MAJOR)
 
     answers.feedback(interaction).getOrCalculateGrading().map { automatic =>

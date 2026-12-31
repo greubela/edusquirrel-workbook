@@ -1,7 +1,6 @@
 package it.evadid.evacuation.evacuationGrid.io
 
 import it.evadid.core.util.io.{Base64Text, Serializer}
-import it.evadid.core.util.logging.derived.ConsoleLogger
 import it.evadid.evacuation.core.datastructures.matrix.{Matrix, MatrixDimension, MatrixPosition}
 import it.evadid.evacuation.core.graphic.spritemap.{EvaSpriteMap, EvaSpriteMaps, SpriteMapResourceIdentifier}
 import it.evadid.evacuation.core.graphic.sprites.traits.{FloorSprite, PersonSprite}
@@ -48,23 +47,23 @@ case class FloorMapIO(spriteMap: EvaSpriteMap) extends Serializer[EvaFloorMap] {
     persons.toList.sortBy(person => (person.pos.cPos.y, person.pos.cPos.x)).toArray.flatMap(person =>
       ByteFields.writeInt(person.pos.cPos.x) ++ ByteFields.writeInt(person.pos.cPos.y) ++ ByteFields.writeInt(person.sprite.id))
 
-  private def personsOf(bytes: Array[Byte], dim: MatrixDimension): Set[Person] =
-    if (bytes.length % FloorMapIO.bytesPerPerson != 0) {
-      FloorMapIO.logger.logWarn(s"A person has ${FloorMapIO.bytesPerPerson} bytes -> Ignoring Persons!")
-      Set.empty
-    } else bytes.grouped(FloorMapIO.bytesPerPerson).zipWithIndex.map((person, index) => {
+  // Broken people are refused like broken tiles: a length that is no multiple of a person and an unknown sprite both
+  // throw, as Serializer decoders do; callers wrap decoding in Try or the scenario cache.
+  private def personsOf(bytes: Array[Byte], dim: MatrixDimension): Set[Person] = {
+    require(bytes.length % FloorMapIO.bytesPerPerson == 0, s"A person has ${FloorMapIO.bytesPerPerson} bytes")
+    bytes.grouped(FloorMapIO.bytesPerPerson).zipWithIndex.map((person, index) => {
       val id = ByteFields.readInt(person.slice(8, 12))
       val sprite = spriteMap.sprites.collectFirst { case sprite: PersonSprite if sprite.id == id => sprite }
         .getOrElse(throw new IllegalArgumentException("Cannot find person sprite with id " + id))
       Person(index, MatrixPosition(ByteFields.readInt(person.slice(0, 4)), ByteFields.readInt(person.slice(4, 8))).in(dim), sprite)
     }).toSet
+  }
 
 }
 
 object FloorMapIO {
 
   private val bytesPerPerson = 12
-  private val logger = ConsoleLogger("FloorMapIO")
 
   /** The sprite map named by a scenario string's prefix (e.g. `topdown32` in `topdown32:<tiles>:<persons>`). */
   def spriteMapOf(scenario: String, resourceRoot: String): Try[EvaSpriteMap] = Try {

@@ -132,5 +132,52 @@
   "caesarCipherHintLargeShift": "Forskydninger større end 26 skal stadig virke ved at regne modulo 26.",
   "caesarCipherHintNegativeShiftDecode": "En negativ forskydning afkoder en tidligere kodet besked.",
   "caesarCipherHintEmptyString": "En tom streng skal give en tom streng.",
-  "caesarCipherHintRoundtrip": "At kode og derefter afkode med den modsatte forskydning skal give den oprindelige tekst igen."
+  "caesarCipherHintRoundtrip": "At kode og derefter afkode med den modsatte forskydning skal give den oprindelige tekst igen.",
+  "testExpected": "Forventet",
+  "testActual": "Faktisk",
+  "testRunsWithoutError": "skal køre uden fejl",
+  "testContains": {
+    "template": "indeholder _"
+  },
+  "testNotContains": {
+    "template": "indeholder ikke _"
+  },
+  "testChecksEqual": {
+    "template": "Tjekker, at _ er lig med _."
+  },
+  "testChecksIn": {
+    "template": "Tjekker, at _ er i _."
+  },
+  "testChecksTrue": {
+    "template": "Tjekker, at _ er sand."
+  },
+  "testChecksResult": "Tjekker det forventede resultat i dette tilfælde.",
+  "testWithHint": {
+    "template": "_ Tip: _"
+  },
+  "uiSubtitle": "Vælg en opgave, ret koden, og kør feedback for at se resultaterne.",
+  "uiSession": "Session",
+  "uiEvaluating": "Evaluerer…",
+  "uiReady": "klar",
+  "uiExercise": "Opgave",
+  "uiStatement": "Opgavetekst",
+  "uiRunning": "Kører...",
+  "uiRunFeedback": "Kør feedback",
+  "uiPanels": "Paneler",
+  "uiShowFeedback": "Vis feedback",
+  "uiShowTests": "Vis tests",
+  "uiShowEventLog": "Vis hændelseslog",
+  "uiShowDebug": "Vis debug",
+  "uiEventLog": "Hændelseslog",
+  "uiNoEvents": "Ingen hændelser endnu",
+  "uiPythonEditor": "Python-editor",
+  "uiNoFeedback": "Ingen feedback",
+  "uiRunForResults": "Kør feedback for at se resultater",
+  "uiTests": "Tests",
+  "uiPassed": "Bestået",
+  "uiFailed": "Fejlet",
+  "uiNoTests": "Ingen tests",
+  "uiRunForTestResults": "Kør feedback for at se testresultater",
+  "uiDebug": "Debug",
+  "uiBack": "Tilbage"
 }

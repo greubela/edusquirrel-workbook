@@ -58,12 +58,11 @@
   },
   "einstiegImage": {
     "image": "primmPython/01_python_maschinencode.jpg",
-    "caption": {
-      "markdown": "Picture: [Pablo BD on Flickr.com \\[CC BY-SA 2.0\\]](https://www.osa.fu-berlin.de/informatik_lehramt/aufgaben/04_assembler/index.html), edited."
-    },
+    "caption": "Assembly code that performs an addition (edited).",
     "copyright": {
-      "licence": "cc",
-      "author": "Pablo BD"
+      "licence": "cc-by-sa-2.0",
+      "author": "Pablo BD/Flickr",
+      "source": "https://www.osa.fu-berlin.de/informatik_lehramt/aufgaben/04_assembler/index.html"
     }
   },
   "einstiegProgramIntro": {
@@ -197,12 +196,11 @@
   "turtleEinstiegDescription": "In the first worksheet you learned the basics of Python and analysed a simple Python program. In this tutorial we will look at turtle graphics in Python. With them you can create graphics using simple commands, which makes code directly visible.",
   "turtleEinstiegImage": {
     "image": "primmPython/turtle-beispielgrafik.jpg",
-    "caption": {
-      "markdown": "Example pattern created with Python Turtle. Picture: [Python-Lernen.de](https://www.python-lernen.de/python-turtle.htm)"
-    },
+    "caption": "Example pattern created with Python Turtle.",
     "copyright": {
       "licence": "unknown",
-      "author": "Python-Lernen.de"
+      "author": "Python-Lernen.de",
+      "source": "https://www.python-lernen.de/python-turtle.htm"
     }
   },
   "turtleEinstiegHelper0Title": {
@@ -308,12 +306,11 @@
   },
   "turtleWhileImage": {
     "image": "primmPython/kreisverkehr.jpg",
-    "caption": {
-      "markdown": "A typical roundabout. Picture: [Arne Müseler/Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Straßwalchen_kreisverkehr.jpg) (CC-BY-SA-3.0)"
-    },
+    "caption": "A typical roundabout.",
     "copyright": {
-      "licence": "cc",
-      "author": "Arne Müseler"
+      "licence": "cc-by-sa-3.0",
+      "author": "Arne Müseler/Wikimedia Commons",
+      "source": "https://commons.wikimedia.org/wiki/File:Straßwalchen_kreisverkehr.jpg"
     }
   },
   "turtleWhileHelper0Title": {
@@ -490,12 +487,11 @@
   },
   "turtleForImage": {
     "image": "primmPython/treppe.jpg",
-    "caption": {
-      "markdown": "A staircase. Photo: [Reuben Hustler](https://unsplash.com/de/@rhustler?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText) on [Unsplash](https://unsplash.com/de/fotos/graue-betontreppe-mit-grauem-stahlgriff-mP2GF2D8H-4?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText)"
-    },
+    "caption": "A staircase.",
     "copyright": {
       "licence": "unknown",
-      "author": "Reuben Hustler"
+      "author": "Reuben Hustler/Unsplash",
+      "source": "https://unsplash.com/de/fotos/graue-betontreppe-mit-grauem-stahlgriff-mP2GF2D8H-4"
     }
   },
   "turtleForHelper0Title": {
@@ -679,12 +675,11 @@
   },
   "turtleVerzweigungenImage": {
     "image": "primmPython/verzweigung.jpg",
-    "caption": {
-      "markdown": "Sometimes programming also needs the option to go different ways. Photo: [uudux.org](https://uudux.org/home-2-4/360_f_388001301_ek6xkbrbn5ldxeazvu2vsatbibxaz6m3/)"
-    },
+    "caption": "Sometimes programming also needs the option to go different ways.",
     "copyright": {
       "licence": "unknown",
-      "author": "uudux.org"
+      "author": "uudux.org",
+      "source": "https://uudux.org/home-2-4/360_f_388001301_ek6xkbrbn5ldxeazvu2vsatbibxaz6m3/"
     }
   },
   "turtleVerzweigungenHelper0Title": {
@@ -924,12 +919,11 @@
   },
   "verzweigungenImage": {
     "image": "primmPython/bedingungen.jpg",
-    "caption": {
-      "markdown": "Conditions do not only exist in programming: here, certain traffic rules are extended by special cases. Photo: Eckhard Stengel/IMAGO on [tz.de](https://www.tz.de/verbraucher/auto-fahrer-verkehr-stvo-falschparken-halteverbot-bussgeld-strafe-koblenz-fall-zr-93334068.html)"
-    },
+    "caption": "Conditions do not only exist in programming: here, certain traffic rules are extended by special cases.",
     "copyright": {
       "licence": "unknown",
-      "author": "Eckhard Stengel/IMAGO"
+      "author": "Eckhard Stengel/IMAGO",
+      "source": "https://www.tz.de/verbraucher/auto-fahrer-verkehr-stvo-falschparken-halteverbot-bussgeld-strafe-koblenz-fall-zr-93334068.html"
     }
   },
   "verzweigungenHelper0Title": {
@@ -1090,12 +1084,11 @@
   },
   "funktionenImage": {
     "image": "primmPython/automat.jpg",
-    "caption": {
-      "markdown": "Photo: [Kenny Eliason](https://unsplash.com/de/@heyquilia?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText) on [Unsplash](https://unsplash.com/de/fotos/coca-cola-und-coca-cola-flaschen-im-schwarzen-automaten-C0V7dWFVnec?utm_source=unsplash&utm_medium=referral&utm_content=creditCopyText)"
-    },
+    "caption": "A snack machine and a drinks machine.",
     "copyright": {
       "licence": "unknown",
-      "author": "Kenny Eliason"
+      "author": "Kenny Eliason/Unsplash",
+      "source": "https://unsplash.com/de/fotos/coca-cola-und-coca-cola-flaschen-im-schwarzen-automaten-C0V7dWFVnec"
     }
   },
   "funktionenHelper0Title": {

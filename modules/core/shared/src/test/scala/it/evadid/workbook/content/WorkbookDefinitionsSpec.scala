@@ -29,6 +29,11 @@ class WorkbookDefinitionsSpec extends FunSuite {
     assertEquals(entries.map(_.id).distinct.size, entries.size)
   }
 
+  test("every editor page has a card in the catalogue") {
+    val targets = DigitalWorkbookCatalog.entries.map(_.target).toSet
+    assertEquals(SiteEditor.values.toSeq.filterNot(editor => targets(DigitalWorkbookCatalog.Target.Page(SiteRoute.Editor(editor)))), Nil)
+  }
+
   factories.foreach { (name, factory) =>
     test(s"$name workbook's mail-sorting solutions each find their mailbox") {
       val workbook = factory().createWorkbook

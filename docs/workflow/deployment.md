@@ -75,9 +75,9 @@ Compose names the project after its directory (`server`), so a backend previousl
 ## Local backend
 
 For development, [local-test.sh](../../deployment/local-test.sh) builds the server, client and worker and runs
-them without secrets: the backend on port 9000 against a disposable MySQL 8.4 in Docker (from
-`setup.sql`, on `127.0.0.1:3307`), the pages at `http://localhost:8000/homepage/` (127.0.0.1 only). Mail and LLM
-settings stay unset, so those commands fail. It needs sbt, Node.js, Java and a running Docker; on Windows it runs in
+them without secrets: the backend on port 9000 against a disposable MySQL in Docker (`MYSQL_IMAGE` of
+[common.sh](../../deployment/lib/common.sh), from `setup.sql`, on `127.0.0.1:3307`), the pages at
+`http://localhost:8000/homepage/` (127.0.0.1 only). Mail and LLM settings stay unset, so those commands fail. It needs sbt, Node.js, Java and a running Docker; on Windows it runs in
 Git Bash with Docker Desktop. It generates the page configuration `deployment/client/.env` from `client.env`.
 
 ```sh
@@ -101,9 +101,10 @@ SERVER_ALLOWED_ORIGINS=http://localhost:8000 SERVER_SECRET=local-dev SQL_HOST=..
 ```
 
 Put `EDUSQUIRREL_BACKEND_URL=http://localhost:9000` into the served (git-ignored)
-`deployment/client/.env`. Keep the server's default port 9000: the pages' CSP `connect-src`
-allows `http://localhost:9000` and `http://127.0.0.1:9000`. Serve the pages from a local HTTP
-server, as browsers block public pages from reaching loopback addresses.
+`deployment/client/.env`. Keep the server's default port 9000 and serve the pages with
+[serve-site.mjs](../../tools/dev/serve-site.mjs): the production CSP names no local origins, and only this server adds
+`http://localhost:9000` and `http://127.0.0.1:9000` to its `connect-src`. Browsers also block public pages from
+reaching loopback addresses.
 `SERVER_ALLOWED_ORIGINS` lists exact page origins (comma-separated) that receive CORS
 headers; leave it unset behind Caddy, which sets them. Mail commands also need
 `MAIL_EMAIL` and `MAIL_PW` and send real mail; command logging needs the `SQL_*` database.

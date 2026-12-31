@@ -1,12 +1,13 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.vm.state.ProgramFixtures
+
 import it.evadid.vm.execution.StaticRuns.*
 
 import it.evadid.vm.execution.{FunctionReference, ProgramValue}
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.code.defining.{BeCallableReference, BeDefineFunction, BeIntrinsic}
-import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.workbook.abstractions.{ElementId, ExecutionContextInformation}
 import it.evadid.workbook.abstractions.grading.Verdict
 
@@ -21,9 +22,8 @@ import scala.concurrent.Future
 import it.evadid.vm.execution.{BeProgramInterpreter, ProgramEntry}
 
 class CommandUsageGraderSpec extends FunSuite {
-  private val state = ProgrammingState.fromRaw(
-    "def step(n):\n    forward(n)\n    return n + 1\n\ndef unused():\n    step(10)\n\nfor i in range(3):\n    step(step(i))\n",
-    Python, KnownDependencies.libraries)
+  private val state = ProgramFixtures.python(
+    "def step(n):\n    forward(n)\n    return n + 1\n\ndef unused():\n    step(10)\n\nfor i in range(3):\n    step(step(i))\n")
   private val step = BeCallableReference.of(state.toBeExpression.expression.subtree.collectFirst {
     case definition: BeDefineFunction if definition.universalName == "step" => definition
   }.get)
@@ -63,15 +63,15 @@ class CommandUsageGraderSpec extends FunSuite {
   }
 
   test("partial runs cannot satisfy execution limits") {
-    val infinite = ProgrammingState.fromRaw("def step(n):\n    return n\nwhile True:\n    step(1)\n", Python, KnownDependencies.libraries)
+    val infinite = ProgramFixtures.python("def step(n):\n    return n\nwhile True:\n    step(1)\n")
     CommandUsageGrader(step, Int.MaxValue, CommandUsageMeasure.CallsDuringExecution, "infinite")
       .resultFor(infinite, ExecutionContextInformation.default).map { result =>
         assert(result.failure.nonEmpty)
       }
   }
   test("variadic console calls have one canonical identity and short-circuiting skips unevaluated calls") {
-    val program = ProgrammingState.fromRaw(
-      "def tick(n):\n    print(n)\n    return n\n\nprint(1, 2)\nif tick(0) and tick(1):\n    forward(9)\n", Python, KnownDependencies.libraries)
+    val program = ProgramFixtures.python(
+      "def tick(n):\n    print(n)\n    return n\n\nprint(1, 2)\nif tick(0) and tick(1):\n    forward(9)\n")
     val execution = program.toBeExpression.startupRun
     assert(execution.completed, clues(execution.status))
     val print = BeCallableReference.of(SystemFunctionality.function(BeIntrinsic.Print, 3))

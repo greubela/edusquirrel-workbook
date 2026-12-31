@@ -48,7 +48,7 @@ private object SnapSpec {
 }
 
 class SnapSpec extends JsDomSuite {
-  private val runtimeGlobals = List("SnapSerializer", "SnapTranslator", "SpriteMorph", "base_prog_dir", "WorldMorph",
+  private val runtimeGlobals = List("SnapSerializer", "SnapTranslator", "SpriteMorph", "Cloud", "WorldMorph",
     "IDE_Morph", "PushButtonMorph", "DialogBoxMorph", "MenuMorph")
   private val previousRuntime = Var(List.empty[(String, js.Any)])
   private val globals = js.Dynamic.global.globalThis
@@ -75,16 +75,19 @@ class SnapSpec extends JsDomSuite {
     else Load { () =>
       val path = src.stripPrefix(base)
       path match {
-        case "adjusted/adjustedMorphic.js" =>
+        case "turtlestitchsrc/morphic.js" =>
           List("WorldMorph", "PushButtonMorph", "DialogBoxMorph", "MenuMorph").foreach(name =>
             globals.updateDynamic(name)(js.constructorOf[FakeMorph]))
-        case "adjusted/adjustedObjects.js" => globals.SpriteMorph = js.constructorOf[FakeSprite]
+        case "turtlestitchsrc/objects.js" => globals.SpriteMorph = js.constructorOf[FakeSprite]
         case "turtlestitchsrc/gui.js" => globals.IDE_Morph = js.constructorOf[FakeIde]
+        case "turtlestitchsrc/cloud.js" => globals.Cloud = js.eval(
+          "(function () { function Cloud() { this.init(); } Cloud.prototype.init = function () { this.disabled = false; };" +
+            " Cloud.prototype.disable = function () { this.disabled = true; }; return Cloud; })()").asInstanceOf[js.Any]
         case "turtlestitchsrc/store.js" => globals.SnapSerializer = js.constructorOf[FakeSnapSerializer]
         case "turtlestitchsrc/locale.js" =>
           globals.SnapTranslator = js.Dynamic.literal(language = "en", dict = js.Dynamic.literal(en = js.Dynamic.literal()))
-        case language if language.startsWith("adjusted/lang-") =>
-          globals.SnapTranslator.dict.updateDynamic(language.stripPrefix("adjusted/lang-").stripSuffix(".js"))(js.Dynamic.literal())
+        case language if language.startsWith("locale/lang-") =>
+          globals.SnapTranslator.dict.updateDynamic(language.stripPrefix("locale/lang-").stripSuffix(".js"))(js.Dynamic.literal())
         case _ => ()
       }
     }
@@ -100,13 +103,13 @@ class SnapSpec extends JsDomSuite {
       Snap.preload().failed.flatMap { error =>
         assert(error.getMessage.contains("turtlestitchsrc/xml.js"))
         assertEquals(scripts.scripts.last, base + "turtlestitchsrc/xml.js")
-        assertEquals(scripts.scripts.head, base + "adjusted/adjustedMorphic.js")
+        assertEquals(scripts.scripts.head, base + "turtlestitchsrc/morphic.js")
         assert(intercept[IllegalArgumentException](Snap.world(dom.document.createElement("canvas")
           .asInstanceOf[dom.HTMLCanvasElement]).createLoadedInstance()).getMessage.contains("not been preloaded"))
         tick().flatMap(_ => Snap.preload()).flatMap(_ => Snap.preload()).map(_ => scripts.scripts)
       }.map { inserted =>
-        assertEquals(globals.base_prog_dir.asInstanceOf[String], base)
-        assertEquals(inserted.count(_ == base + "adjusted/adjustedMorphic.js"), 1, "loaded scripts are reused")
+        assertEquals(inserted.count(_ == base + "turtlestitchsrc/morphic.js"), 1, "loaded scripts are reused")
+        assert(js.Dynamic.newInstance(globals.Cloud)().disabled.asInstanceOf[Boolean], "the runtime has no cloud")
         assertEquals(inserted.count(_ == base + "turtlestitchsrc/xml.js"), 2)
         assertEquals(inserted.last, base + "turtlestitchsrc/embroider.js")
         assertEquals(inserted.size, 23, "a successful runtime load is shared")
@@ -165,6 +168,8 @@ class SnapSpec extends JsDomSuite {
       val serializer = ide.serializer
       val fake = ide.asInstanceOf[FakeIde]
       assertEquals(fake.config.asInstanceOf[js.Dynamic].noSprites.asInstanceOf[Boolean], true)
+      assertEquals(fake.config.asInstanceOf[js.Dynamic].path.asInstanceOf[String], base.stripSuffix("/"),
+        "Snap finds its translations below the runtime's directory")
       globals.SnapTranslator.language = "de"
       assertEquals(serializer.serialize("project", true).asInstanceOf[String], "project/true/en")
       assertEquals(globals.SnapTranslator.language.asInstanceOf[String], "de")
@@ -185,7 +190,7 @@ class SnapSpec extends JsDomSuite {
         assertEquals(scripts.scripts, Vector.empty)
         Snap.preloadLanguage(German)
       }.map { _ =>
-        assertEquals(scripts.scripts, Vector(base + "adjusted/lang-de.js"))
+        assertEquals(scripts.scripts, Vector(base + "locale/lang-de.js"))
         val before = initializedBlocks.now()
         Snap.useLanguage(German)
         Snap.useLanguage(German)

@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.eva.program
 
+import it.evadid.homepage.webElements.basic.LatestResultStatus
 import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.workbook.sync.Application
 import it.evadid.workbook.session.user.UserId
@@ -16,7 +17,7 @@ import it.evadid.homepage.control.analysis.ProgramAnalyzer
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.homepage.webElements.InteractionEditorTexts
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
+import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.core.datastructures.state.State
 import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.distribution.command.ExecutionProgress
@@ -33,7 +34,6 @@ import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.core.datastructures.language.MessageText
 import it.evadid.vm.conversion.{Consequence, ConversionChange}
 import it.evadid.vm.conversion.layer.{PipelineLayer, PipelineStepId, StructurePath}
-import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.execution.python.PythonTurtleCalls
 import it.evadid.vm.execution.{ProgramLogEvent, ProgramLogKind, ProgramRunRecord}
 import it.evadid.workbook.abstractions.{ElementId, ExecutionContextInformation, ExecutionWorker, WorkbookElement, WorkbookInteractionElement}
@@ -65,7 +65,8 @@ import scala.concurrent.duration.FiniteDuration
 class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   private type F = ProgrammingExerciseFormat.type
   private val labels = ProgrammingExecutionLabels(Val("console"), Val("run"), Val("previous main"), Val("next main"), Val("runner"), Val("statically"), Val("in Pyodide"), Val("in Pyodide, else statically"), Val("choose runner"), Val("stop"), Val("debug"), Val("no debugging yet"), Val("running"), Val("stopped"), Val("finished"), Val("finished silently"), Val("unchanged:"), Val("unavailable"), Val("download"),
-    Val("executed:"), Val("no main found"), Val("drafts left:"), Val("stops at:"), Val("not supported: _"), cause => Val(s"failed: $cause"))
+    Val("executed:"), Val("no main found"), Val("drafts left:"), Val("stops at:"), Val("not supported: _"), cause => Val(s"failed: $cause"),
+    LatestResultStatus.Labels(Val("updating"), Val("outdated: _"), Val("none yet: _"), Val(_.technical)))
   private val usage = UsageContext(Application.Edusquirrel, Some(WorkbookId("workbook")), UserId("student"))
 
   private def entry(kind: ProgramLogKind, message: String) = ProgramLogEvent(Instant.EPOCH, kind, message)
@@ -143,7 +144,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
 
   /** Runs the converted Python on the shared interpreter, standing in for Pyodide's console. */
   private def console(request: RunPythonRequest): Future[RunPythonResult] = Future {
-    val execution = ProgrammingState.fromRaw(request.written.mkString, Python, KnownDependencies.libraries).toBeExpression.startupRun
+    val execution = ProgramFixtures.python(request.written.mkString).toBeExpression.startupRun
     RunPythonResult(completed, ProgramLogEvent.printed(Instant.EPOCH, execution.stdout, execution.stderr))
   }
 
@@ -164,8 +165,8 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   private def state(root: dom.Element) = text(root, ".programming-execution__state")
 
   Seq[ProgrammingState](
-    ProgrammingStateTextBased.fromRaw("class Main { static void main(String[] args) { System.out.println(\"hello\"); System.out.println(); Turtle.forward(10); } }", Java, KnownDependencies.libraries),
-    ProgrammingState.fromRaw("print(\"hello\")\nprint()\nforward(10)\n", Python, KnownDependencies.libraries)
+    ProgramFixtures.java("class Main { static void main(String[] args) { System.out.println(\"hello\"); System.out.println(); Turtle.forward(10); } }"),
+    ProgramFixtures.python("print(\"hello\")\nprint()\nforward(10)\n")
   ).foreach { program =>
     test(s"${program.associatedLanguage} runs as a trace annotation with exact console newlines; Run on the unchanged program says it shows that run again") {
       val fixture = Fixture(program)
@@ -195,7 +196,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   }
 
   test("Run runs the kind of run the setting chooses, each recording its own trace; the console shows only the chosen kind's, without tabs") {
-    val program = ProgrammingState.fromRaw("print(\"hello\")\nforward(10)\n", Python, KnownDependencies.libraries)
+    val program = ProgramFixtures.python("print(\"hello\")\nforward(10)\n")
     val fixture = Fixture(program, own = ProgramTraceAnnotator.all)
     fixture.runner.set(ProgramEngine.Static)
     val panel = fixture.panel()
@@ -263,7 +264,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
       pollUntil(panel.ref.querySelector(".program-console__error") != null, panel.ref.textContent)
     }.map { _ =>
       assert(log(panel.ref).startsWith("tick\n"), log(panel.ref))
-      assertEquals(panel.ref.querySelector(".program-console__error").textContent, ProgramTraceAnnotator.timedOut(200.millis), "the worker stopped at its own limit")
+      assertEquals(panel.ref.querySelector(".program-console__error").textContent, ProgramTraceAnnotator.timedOut(200.millis).technical, "the worker stopped at its own limit")
       assert(fixture.runWorkers.created.forall(_.terminated), "the endless loop's worker is terminated")
       assert(!run(panel.ref).disabled, "the program can run again")
     }.andThen(_ => close())
@@ -336,7 +337,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   test("a main method's flag runs that main alone, after the commit, and its trace records which one ran, its class and method links") {
     val source = "class First { public static void main(String[] args) { System.out.println(\"first\"); } }\n" +
       "class Second { public static void main(String[] args) { System.out.println(\"second\"); } }"
-    val program = ProgrammingStateTextBased.fromRaw(source, Java, KnownDependencies.libraries)
+    val program = ProgramFixtures.java(source)
     val second = ProgrammingStateConverter.mainEntries(program).orThrow(1).path
     val fixture = Fixture(program)
     val revealed = Var(Vector.empty[StructurePath])
@@ -361,7 +362,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     PipelineStepId("spec"), Diagnostic.notice(MessageText.Untranslated(message)))))
 
   test("while running would commit relevant changes, Run warns of them and still runs") {
-    val fixture = Fixture(ProgrammingState.fromRaw("print(1)\n", Python, KnownDependencies.libraries))
+    val fixture = Fixture(ProgramFixtures.python("print(1)\n"))
     val running = Var[Consequence](Consequence.Unchanged)
     val panel = fixture.panel(running.signal)
     val close = mount(panel)
@@ -382,7 +383,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   }
 
   test("a program nothing of which can run cannot run and says why: Python that cannot be read, at its line") {
-    val fixture = Fixture(ProgrammingState.fromRaw("forward(1)\nx +\n", Python, KnownDependencies.libraries))
+    val fixture = Fixture(ProgramFixtures.python("forward(1)\nx +\n"))
     val panel = fixture.panel()
     val close = mount(panel)
     val message = panel.ref.querySelector("[role=status]")
@@ -394,9 +395,8 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   }
 
   test("a program runs as far as it goes: Run warns of the errors it stops at, before what running changes (D7)") {
-    val fixture = Fixture(ProgrammingStateTextBased.fromRaw(
-      "public class Main {\n  public static void main(String[] args) {\n    forward(10);\n    int y = = ;\n  }\n}", Java,
-      KnownDependencies.libraries))
+    val fixture = Fixture(ProgramFixtures.java(
+      "public class Main {\n  public static void main(String[] args) {\n    forward(10);\n    int y = = ;\n  }\n}"))
     val panel = fixture.panel(Val(changes("something")))
     val close = mount(panel)
     val runButton = run(panel.ref)
@@ -411,7 +411,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   }
 
   test("drafts a forced commit leaves disable Run, which names where they are; meanwhile Run waits without a reason") {
-    val fixture = Fixture(ProgrammingState.fromRaw("def main():\n    pass\nmain()\n", Python, KnownDependencies.libraries))
+    val fixture = Fixture(ProgramFixtures.python("def main():\n    pass\nmain()\n"))
     val main = ProgrammingStateConverter.mainEntries(
       ProgrammingStateTextBased.fromRaw("def main():\n    pass\nmain()\n", Python)).orThrow.head.path
     val left = Var(Option(Seq(main)))
@@ -436,8 +436,8 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
 
   test("Run follows what the forced commit writes: a broken answer whose drafts fix it runs, a runnable one whose drafts break it does not") {
     // Python that cannot be read does not start at all.
-    val broken = ProgrammingStateTextBased.fromRaw("y = 2\ny = = 3\n", Python, KnownDependencies.libraries)
-    val fixed = ProgrammingStateTextBased.fromRaw("y = 2\ny += 1\n", Python, KnownDependencies.libraries)
+    val broken = ProgramFixtures.python("y = 2\ny = = 3\n")
+    val fixed = ProgramFixtures.python("y = 2\ny += 1\n")
     val fixture = Fixture(broken)
     val forced = Var[ProgrammingState](fixed)
     val panel = fixture.panel(Val(changes("y op= x")), forced = forced.signal)
@@ -455,7 +455,10 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   }
 
   test("console lines: calls end the line before them, a failure follows the entries") {
-    import ProgrammingExecutionPanel.{Line, lines}
+    import ProgrammingExecutionPanel.Line
+    // Reasons in their language-free form, as no language map is loaded.
+    def lines(annotation: FeedbackState[ProgramRunRecord], stoppedAt: String = ProgrammingExecutionPanel.raisedAt) =
+      ProgrammingExecutionPanel.lines(annotation, _.technical, stoppedAt)
     val trace = ProgramRunRecord.Console(ProgramRunRequest(), ExecutionOutcome.Completed, ProgramLog(Vector(entry(ProgramLogKind.Output, "a"),
       entry(ProgramLogKind.Call, "Turtle -> left(90)"), entry(ProgramLogKind.Call, "Turtle -> forward(1)"), entry(ProgramLogKind.Error, "warning\n"),
       entry(ProgramLogKind.Output, "b"))))
@@ -474,7 +477,10 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   }
 
   test("a run stopped at code that cannot run says so in the page's words, without the written Python's frames (D7)") {
-    import ProgrammingExecutionPanel.{Line, lines}
+    import ProgrammingExecutionPanel.Line
+    // Reasons in their language-free form, as no language map is loaded.
+    def lines(annotation: FeedbackState[ProgramRunRecord], stoppedAt: String = ProgrammingExecutionPanel.raisedAt) =
+      ProgrammingExecutionPanel.lines(annotation, _.technical, stoppedAt)
     def failed(log: Seq[ProgramLogEvent], message: String) =
       FeedbackState.Ended(FeedbackOutcome.Completed(ProgramRunRecord.of(ProgramRunRequest(), log, ExecutionOutcome.Failed(message))), Instant.EPOCH)
 

@@ -42,24 +42,25 @@
   "primmPythonExamplesDescription": "Max' Beispiel-Arbeitsblätter mit Editor: Caesar-Verschlüsselung mit ord und chr und eine Notenbewertung.",
   "evacuationTitle": "Evakuierung mit Gitterautomaten",
   "evacuationDescription": "Erstelle Grundrisse, vergleiche Spinde und Türen und hinterfrage Evakuierungsmodelle.",
-  "shapeOfTheDayTitle": "Muster des Tages",
   "shapeOfTheDayDescription": "Jeden Tag ein neues Turtle-Muster: Programmiere die Turtle so, dass sie es nachzeichnet.",
-  "toolsTitle": "Werkzeuge und Sonstiges",
-  "toolsDescription": "Für Lehrkräfte und Autor:innen: Arbeitshefte erstellen und Abgaben korrigieren. Dazu jeden Tag ein neues Muster zum Nachprogrammieren. Außerdem technische Demos von Funktionen in Entwicklung.",
-  "workbookEditorTitle": "Workbook-Editor",
+  "toolsTitle": "Editoren und Tools",
+  "toolsDescription": "Programmieren, simulieren und Arbeitshefte bauen, frei und ohne Anmeldung.",
+  "evaDescription": "Programmiere frei in Snap, Python, Java oder Eva, mit Debugger für Python. Dein Programm bleibt im Browser.",
   "workbookEditorDescription": "Erstelle ein eigenes Arbeitsheft oder bearbeite eine Kopie eines vorhandenen, mit Vorschau und Download als ZIP.",
-  "reviewTitle": "Korrekturmodus",
-  "reviewDescription": "Lade Abgaben deiner Klasse hoch, lass automatisch prüfen, was sich prüfen lässt, und markiere den Rest selbst.",
+  "demosTitle": "Demos und Weiteres",
+  "demosDescription": "Jeden Tag ein neues Muster zum Nachprogrammieren, technische Demos von Funktionen in Entwicklung und der Quellcode dieser Seite.",
   "downloadTitle": "Lokal oder zum Ausdrucken",
   "downloadDescription": "Arbeitshefte als PDF oder ZIP zum Herunterladen, zum Ausdrucken oder mit Software für den eigenen Rechner.",
   "offersTitle": "Weitere Angebote",
   "offersDescription": "Materialsammlungen und Projekte anderer Anbieter. Sie öffnen sich in einem neuen Tab.",
+  "unfinishedMaterialTitle": "Unfertiges Material (Vorschau)",
+  "unfinishedMaterialDescription": "Hefte, in denen noch Aufgaben fehlen oder durch einfachere ersetzt sind. Zum Ausprobieren, nicht für den Unterricht; bis dahin gilt die Fassung zum Herunterladen.",
   "statusNew": {
     "template": "Neu · seit _"
   },
   "statusReady": "Fertig",
-  "statusInProgress": "In Arbeit",
-  "statusExperimental": "Experimentell",
+  "statusUnstable": "Instabil",
+  "statusUnfinished": "Unfertig",
   "openingExternal": "extern ↗",
   "openingDownload": {
     "template": "⤓ _"
@@ -109,9 +110,7 @@
   "netvisardDescription": "Baue und trainiere kleine neuronale Netze.",
   "mathworldTitle": "MathWorld",
   "mathworldDescription": "Mathematik entdecken im Schulgarten.",
-  "evacuationGridTitle": "Evakuierung im Gitter",
   "evacuationGridDescription": "Baue einen Raum aus Kacheln und simuliere, wie Personen Schritt für Schritt zum nächsten Ausgang gehen.",
-  "evacuationFlowTitle": "Evakuierung im Flussnetz",
   "evacuationFlowDescription": "Baue ein Netz aus Räumen, Ausgängen und Verbindungen und spiele ab, wie es sich mit verschiedenen Strategien leert.",
   "blocklyGamesTitle": "Blockly Games",
   "blocklyGamesDescription": "Blockbasierte Algorithmikaufgaben.",
@@ -137,5 +136,6 @@
   "githubDescription": "Der Quellcode dieser Seite.",
   "audienceUniversity": "Universität",
   "workbookFeaturesTitle": "Workbook-Features in Entwicklung",
-  "workbookFeaturesDescription": "Neue Aufgabentypen und Editoren, darunter der Dual Block/Python-Editor."
+  "workbookFeaturesDescription": "Neue Aufgabentypen und Editoren, darunter der Dual Block/Python-Editor.",
+  "networkTrainerDescription": "Verändere, trainiere und teste ein kleines neuronales Netz an einfachen Bildern."
 }

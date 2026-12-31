@@ -287,7 +287,7 @@
   },
   "s1TitleImage": {
     "image": "faceRecognition/computer-erkennt.png",
-    "caption": "George W. Bushs ansigt (LFW Dataset (2007))",
+    "caption": "George W. Bushs ansigt",
     "copyright": {
       "licence": "unknown",
       "author": "LFW Dataset (2007)"
@@ -295,7 +295,7 @@
   },
   "s3VectorImage": {
     "image": "faceRecognition/gesicht-zu-wertevektor.png",
-    "caption": "Fra ansigt til værdivektor (Tony Blair, LFW Dataset (2007))",
+    "caption": "Fra ansigt til værdivektor (Tony Blair)",
     "copyright": {
       "licence": "unknown",
       "author": "LFW Dataset (2007)"
@@ -303,7 +303,7 @@
   },
   "s3GridImage": {
     "image": "faceRecognition/gesicht-zu-punktegatter.png",
-    "caption": "Fra ansigt til punktgitter (Hugo Chávez, LFW Dataset (2007))",
+    "caption": "Fra ansigt til punktgitter (Hugo Chávez)",
     "copyright": {
       "licence": "unknown",
       "author": "LFW Dataset (2007)"
@@ -335,7 +335,7 @@
   },
   "s4Portraits": {
     "image": "faceRecognition/vier-portraets.png",
-    "caption": "Billeder fra LFW Dataset (2007)",
+    "caption": "Fire portrætter",
     "copyright": {
       "licence": "unknown",
       "author": "LFW Dataset (2007)"
@@ -375,10 +375,11 @@
   },
   "s6KMeansImage": {
     "image": "faceRecognition/k-means.png",
-    "caption": "k-means-algoritmen, iteration 0, 5 og 13 (https://en.wikipedia.org/wiki/File:K-means_convergence.gif)",
+    "caption": "k-means-algoritmen, iteration 0, 5 og 13",
     "copyright": {
       "licence": "cc",
-      "author": "Chire (Wikimedia Commons)"
+      "author": "Chire (Wikimedia Commons)",
+      "source": "https://en.wikipedia.org/wiki/File:K-means_convergence.gif"
     }
   },
   "s6UnequalImage": {
@@ -391,7 +392,7 @@
   },
   "s8Image": {
     "image": "faceRecognition/bild-und-gatter.png",
-    "caption": "Billede og gitter (LFW Dataset (2007))",
+    "caption": "Billede og gitter",
     "copyright": {
       "licence": "unknown",
       "author": "LFW Dataset (2007)"

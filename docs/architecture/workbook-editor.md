@@ -35,11 +35,31 @@ core (`it.evadid.workbook.authoring`) and are tested on the JVM; the client
   children: a section takes boxes, a box takes no boxes. Insert, move and remove use only it.
 - **`InsertionSlot(parentId, index)`** names an "add" field.
 - **`ElementTemplate`**: one per offered kind of element (box, collapsible instruction, text, image, code display,
-  programming exercise), listed in `ElementTemplate.all` in the dialog's order. Its label and description are
+  choice, text answer, programming exercise), listed in `ElementTemplate.all` in the dialog's order. Its label and description are
   `workbookEditor/Template-<key>` and `…-<key>Info`; `create` makes a new element with fresh ids and placeholder texts
   in every workbook language. Other element types load, move and keep their configuration but show only their id.
-- **`AuthoringField`**: one setting of an element bound to it (`Text`, `Code`, `Program`, `Languages`). Each kind has
-  one control in the client (`FieldEditors`), used for every element.
+- **`AuthoringField`**: one setting of an element bound to it (`Text`, `Code`, `Program`, `Flag`, `Languages`,
+  `Lines`, `Parts`, `OptionalText`), or a remark without control (`Note`). `OptionalText` is a text the element may
+  have or not (an answer's explanation): adding it returns its placeholder texts like a new part. Moving a part follows
+  one rule (`AuthoringField.movedOrder`); hint cards are a `Parts` list of texts for every element that has them.
+  Each kind has one control in the client (`FieldEditors`), used for every element. `Parts` lists an
+  element's parts (a choice's answers) with their own fields; adding one returns its placeholder texts with the element
+  (`WorkbookEdits.update(draft, element, texts)`, ids from `WorkbookDraft.newTextId`).
+- **Texts in several languages** have one editor, `FieldEditors.textTable(draft, rows)`: a `TextRow` per text (label,
+  id, kinds, controls), a column per language the workbook offers, an image written for all languages across them
+  (`WorkbookDraft.textScopes`). A field's text is a table of one row; a part's texts (an answer and its feedback) share
+  one. "+" adds a language to the whole workbook (`WorkbookEdits.addHumanLanguage`). The table is rebuilt only when
+  the languages or a text's kind change, so that typing keeps its area. Which parts are open is UI state in a `Var`,
+  kept by each part's first text id.
+- **Choice and text answer.** Marking a choice's answers right sets its `expected`, as in an assignment; none marked
+  is no `expected` (ungraded, noted below the answers), never an empty one. The rule of its answers lives in one place
+  in `AuthoringField`: at least one answer, a single choice only one right one (marking one right marks the others
+  wrong). Making a choice single keeps only its first right answer; the flag warns of that while several are right
+  (`Flag.warning`, label `Field-<key>Warning`). An answer's `ItemFeedback` is two `OptionalText`s
+  (`AuthoringField.feedbackFields`, for any item with feedback): `wrongFeedback` ("Rückmeldung bei falscher Zuordnung")
+  and `explanation` ("Rückmeldung (richtig zugeordnet)"); both move with it. Hint cards are edited as a list. A text answer's accepted spellings are one per line, the same in every language; none leaves it unchecked.
+  Its explanation, where it is checked, is an `OptionalText`, and it has hint cards like a choice. Accepted
+  numbers and LLM help are kept, not edited.
 - **Ids.** New ids are generated from the workbook id and a stem, can be edited and are checked for uniqueness.
   Renaming an element updates every reference; answers are stored by element id, so renaming an element of a used
   workbook loses its answers.

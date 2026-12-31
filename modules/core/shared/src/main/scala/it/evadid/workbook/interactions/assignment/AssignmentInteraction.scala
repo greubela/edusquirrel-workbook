@@ -6,17 +6,17 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.InteractionFormat.AssignmentInteractionFormat
 import it.evadid.workbook.abstractions.{ElementId, InteractionEditorLabel, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.elements.WorkbookContent
+import it.evadid.workbook.interactions.ItemFeedback
 import it.evadid.workbook.serialization.WorkbookElementFactory.SimpleWorkbookElementFactory
 import it.evadid.workbook.serialization.WorkbookElementSerializable
 import upickle.default.ReadWriter
 import upickle.implicits.key
 
-/** One item to assign. `wrongFeedback` is shown when the item is assigned wrongly, `reasonPrompt` asks for its reason
-  * when the flow asks for reasons, and `explanation` says why its category is right once every item is assigned
-  * correctly ([[AssignmentGrader]]).
+/** One item to assign: its content, its feedback, wrong when it is assigned wrongly ([[AssignmentGrader]]), and
+  * `reasonPrompt`, which asks for its reason when the flow asks for reasons.
   */
-case class AssignmentItem(content: WorkbookContent, wrongFeedback: Option[LanguageMapContentId] = None,
-    reasonPrompt: Option[LanguageMapContentId] = None, explanation: Option[LanguageMapContentId] = None) derives ReadWriter
+case class AssignmentItem(content: WorkbookContent, feedback: ItemFeedback = ItemFeedback(),
+    reasonPrompt: Option[LanguageMapContentId] = None) derives ReadWriter
 
 /** How an assignment proceeds: graded on request or after every change (`immediateFeedback`), and whether each item
   * needs a reason before it is assigned (`reasons`).
@@ -36,6 +36,7 @@ enum AssignmentLayout derives ReadWriter {
 /** Assigns each item one of the categories. A category may take several items or none, so categories can be
   * distractors. With `expected` (the correct category of every item) an [[AssignmentGrader]] grades it; without, it
   * is ungraded, as a survey. The companion's methods build the common configurations.
+  * To do (docs/project/interaction-consolidation.md): an item in several categories (n:m).
   */
 case class AssignmentInteraction(override val elementId: ElementId, instruction: Option[LanguageMapContentId],
     items: Seq[AssignmentItem], categories: Seq[WorkbookContent], expected: Option[Seq[Int]],
@@ -56,7 +57,7 @@ case class AssignmentInteraction(override val elementId: ElementId, instruction:
   override lazy val childrenOfThisElement: Seq[WorkbookElement] = Nil
   override val defaultValue: AssignmentState = AssignmentState.empty(items.size, flow.reasons)
   override val gradingElements = expected.map(answers => AssignmentGrader(answers, categories.size, flow.immediateFeedback,
-    items.zipWithIndex.flatMap((item, index) => item.explanation.map(index -> _)).toMap)).toSeq
+    items.zipWithIndex.flatMap((item, index) => item.feedback.explanation.map(index -> _)).toMap)).toSeq
 
   private def clean(state: AssignmentState) = state.sanitized(items.size, categories.size, flow.reasons)
 
@@ -68,10 +69,17 @@ case class AssignmentInteraction(override val elementId: ElementId, instruction:
     expected.fold(Set.empty[Int])(AssignmentGrader.wrongAssignments(_, categories.size, state))
 
   /** The wrong feedback of the `marked` items (as [[wrongParts]] marks them), in item order. */
-  def wrongFeedback(marked: Set[Int]): Seq[LanguageMapContentId] = items.indices.filter(marked).flatMap(items(_).wrongFeedback)
+  def wrongFeedback(marked: Set[Int]): Seq[LanguageMapContentId] = ItemFeedback.ofWrong(items.map(_.feedback), marked)
 
   /** The category of every item in `state`. */
   def categoriesOf(state: AssignmentState): Seq[Option[Int]] = clean(state).categoryByItem
+
+  /** The items `state` assigns to `category`, in item order. */
+  def itemsIn(state: AssignmentState, category: Int): Seq[Int] =
+    categoriesOf(state).zipWithIndex.collect { case (Some(`category`), item) => item }
+
+  /** The items `state` assigns to no category yet, in item order. */
+  def unassignedItems(state: AssignmentState): Seq[Int] = categoriesOf(state).zipWithIndex.collect { case (None, item) => item }
 
   /** The category of `item` in `state`. */
   def categoryOf(state: AssignmentState, item: Int): Option[Int] = categoriesOf(state).lift(item).flatten
@@ -97,10 +105,7 @@ case class AssignmentInteraction(override val elementId: ElementId, instruction:
   }
 
   /** The first item not yet assigned, which a board offers next. */
-  def nextItem(state: AssignmentState): Option[Int] = clean(state).categoryByItem.indexOf(None) match {
-    case -1 => None
-    case index => Some(index)
-  }
+  def nextItem(state: AssignmentState): Option[Int] = unassignedItems(state).headOption
 }
 
 object AssignmentInteraction {
@@ -126,7 +131,7 @@ object AssignmentInteraction {
   /** Items placed on fields one after another, each judged at once; a wrong one shows its `wrongFeedback`. */
   def sortingImmediateFeedback(elementId: ElementId, fields: Seq[WorkbookContent], items: Seq[(WorkbookContent, Int, LanguageMapContentId)],
       openButtonLabel: LanguageMapContentId = InteractionEditorLabel.SortingEditor("Start")): AssignmentInteraction =
-    AssignmentInteraction(elementId, None, items.map((content, _, wrong) => AssignmentItem(content, Some(wrong))), fields,
+    AssignmentInteraction(elementId, None, items.map((content, _, wrong) => AssignmentItem(content, ItemFeedback(wrongFeedback = Some(wrong)))), fields,
       Some(items.map(_._2)), AssignmentFlow(immediateFeedback = true), AssignmentLayout.Board(openButtonLabel))
 
   /** Items placed on fields, each with its expected field, where each item needs a reason before it is placed: judged at

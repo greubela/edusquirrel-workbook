@@ -10,7 +10,7 @@ import it.evadid.workbook.abstractions.grading.Verdict
 import it.evadid.workbook.reports.{GradingSummary, ScaffoldingReport}
 
 /** Labels, tones and icons belong to the browser; status decisions belong to reporters. */
-private[interactionInfo] object FeedbackPresentation {
+private[htmlRenderer] object FeedbackPresentation {
   /** A feedback icon, sized and animated by `feedback-icon` (the pending one turns). */
   def createFeedbackIcon(icon: UiIcon): HtmlElement =
     icon.element.amend(cls := s"feedback-icon feedback-icon--${icon.file.stripPrefix("feedback-")}")
@@ -18,6 +18,8 @@ private[interactionInfo] object FeedbackPresentation {
   /** Visual tone shared by status chips, result rows and the CSS modifier `feedback-status--<tone>`. */
   enum Tone(val css: String, val icon: UiIcon, val label: LanguageMapContentId) {
     case Correct extends Tone("correct", UiIcon.FeedbackPassed, WorkbookLabel.GradingStatus("Correct"))
+    /** Judged correct by an AI, which may be mistaken: a lighter green; the rail says so only in its tooltip and badge. */
+    case CorrectByAi extends Tone("correct-ai", UiIcon.FeedbackPassed, WorkbookLabel.GradingStatus("CorrectByAi"))
     case Partial extends Tone("partial", UiIcon.FeedbackPartial, WorkbookLabel.GradingStatus("PartiallyCorrect"))
     case Incorrect extends Tone("incorrect", UiIcon.FeedbackFailed, WorkbookLabel.GradingStatus("Incorrect"))
     case Pending extends Tone("pending", UiIcon.FeedbackPending, WorkbookLabel.GradingStatus("Pending"))
@@ -37,8 +39,11 @@ private[interactionInfo] object FeedbackPresentation {
 
   extension (entry: GradingSummary.Entry) {
     private def partial: Boolean = entry.result.exists(_.verdict.contains(Verdict.PartiallyCorrect))
-    /** Partial results stay in the incorrect group but keep their own label and icon. */
-    def tone: Tone = if partial then Tone.Partial else entry.group.tone
+    /** Partial results stay in the incorrect group but keep their own label and icon; an AI's correct ones its tone. */
+    def tone: Tone =
+      if partial then Tone.Partial
+      else if entry.group == GradingSummary.Group.Correct && entry.byAi then Tone.CorrectByAi
+      else entry.group.tone
     /** Student-facing status word of one result row. */
     def statusLabel: LanguageMapContentId = if partial then WorkbookLabel.GradingStatus("PartiallyCorrect") else entry.group match {
       case GradingSummary.Group.Correct => WorkbookLabel.GradingStatus("Correct")
@@ -57,7 +62,7 @@ private[interactionInfo] object FeedbackPresentation {
     }
     def tone: Tone = summary.status match {
       // As the strip's colour: yellow once every required test passed but an optional one did not, red before.
-      case GradingSummary.Status.Assessed(GradingSummary.Level.Correct) => Tone.Correct
+      case GradingSummary.Status.Assessed(GradingSummary.Level.Correct) => if summary.correctByAi then Tone.CorrectByAi else Tone.Correct
       case GradingSummary.Status.Assessed(GradingSummary.Level.RequiredCorrect) => Tone.Partial
       case GradingSummary.Status.Assessed(GradingSummary.Level.PartiallyCorrect | GradingSummary.Level.Incorrect) => Tone.Incorrect
       case GradingSummary.Status.Pending => Tone.Pending

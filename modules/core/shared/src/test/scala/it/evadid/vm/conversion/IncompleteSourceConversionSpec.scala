@@ -44,28 +44,28 @@ class IncompleteSourceConversionSpec extends FunSuite {
     if state.associatedLanguage == Python then state.toPythonCode else state.toJavaCode
 
   private val cases = Seq(
-    Case("Python if without colon", ProgrammingState.fromRaw("forward(10)\nif x > 3\n    forward(5)\nright(90)\n", Python, KnownDependencies.libraries),
+    Case("Python if without colon", ProgramFixtures.python("forward(10)\nif x > 3\n    forward(5)\nright(90)\n"),
       "if x > 3", unparsable, 2, 1, "must end with ':'"),
-    Case("Python call without closing parenthesis", ProgrammingState.fromRaw("forward(10)\nright(90\nforward(5)\n", Python, KnownDependencies.libraries), "right(90", unparsable, 2, 1),
-    Case("Python half-typed expression", ProgrammingState.fromRaw("x = 3 +\nforward(x)\n", Python, KnownDependencies.libraries), "x = 3 +", unparsable, 1, 1),
-    Case("Python open string", ProgrammingState.fromRaw("print(\"hello)\nforward(3)\n", Python, KnownDependencies.libraries), "print(\"hello)", unparsable, 1, 1),
-    Case("Python unfinished method body", ProgrammingStateTextBased.fromRaw("class A:\n    def m(self):\n        forward(\nforward(1)\n", Python, KnownDependencies.libraries),
+    Case("Python call without closing parenthesis", ProgramFixtures.python("forward(10)\nright(90\nforward(5)\n"), "right(90", unparsable, 2, 1),
+    Case("Python half-typed expression", ProgramFixtures.python("x = 3 +\nforward(x)\n"), "x = 3 +", unparsable, 1, 1),
+    Case("Python open string", ProgramFixtures.python("print(\"hello)\nforward(3)\n"), "print(\"hello)", unparsable, 1, 1),
+    Case("Python unfinished method body", ProgramFixtures.python("class A:\n    def m(self):\n        forward(\nforward(1)\n"),
       "forward(", unparsable, 3, 9),
-    Case("Python import", ProgrammingState.fromRaw("forward(1)\nimport os\n", Python, KnownDependencies.libraries), "import os", unsupported, 2, 1),
-    Case("Python try statement", ProgrammingState.fromRaw("try:\n    forward(1)\nexcept ValueError:\n    pass\n", Python, KnownDependencies.libraries), "try:", unsupported, 1, 1),
-    Case("Python default parameter value", ProgrammingState.fromRaw("def side(length=10):\n    forward(length)\n\nside()\n", Python, KnownDependencies.libraries),
+    Case("Python import", ProgramFixtures.python("forward(1)\nimport os\n"), "import os", unsupported, 2, 1),
+    Case("Python try statement", ProgramFixtures.python("try:\n    forward(1)\nexcept ValueError:\n    pass\n"), "try:", unsupported, 1, 1),
+    Case("Python default parameter value", ProgramFixtures.python("def side(length=10):\n    forward(length)\n\nside()\n"),
       "def side(", unsupported, 1, 1, "Default parameter values"),
-    Case("Python turtle object", ProgrammingState.fromRaw("import turtle\nt = turtle.Turtle()\nt.forward(10)\n", Python, KnownDependencies.libraries),
+    Case("Python turtle object", ProgramFixtures.python("import turtle\nt = turtle.Turtle()\nt.forward(10)\n"),
       "turtle.Turtle()", unsupported, 2, 5, "Turtle objects"),
-    Case("Python range bound changed in its loop", ProgrammingState.fromRaw("n = 3\nfor i in range(n):\n    n = n + 1\n    forward(10)\n", Python, KnownDependencies.libraries),
+    Case("Python range bound changed in its loop", ProgramFixtures.python("n = 3\nfor i in range(n):\n    n = n + 1\n    forward(10)\n"),
       "for i in range(", unsupported, 2, 1, "store the bound"),
     Case("Java missing semicolon", javaMain("        Turtle.forward(10)\n        Turtle.turnRight(90);"),
       "Turtle.forward(10)", unparsable, 3, 9),
     Case("Java half-typed expression", javaMain("        double x = 3 + ;"), "double x = 3 + ;", unparsable, 3, 9),
-    Case("Java unfinished helper", ProgrammingStateTextBased.fromRaw(
-      "class Main {\n    static void draw() {\n        Turtle.forward(\n    }\n    public static void main(String[] args) {\n        draw();\n    }\n}\n", Java, KnownDependencies.libraries),
+    Case("Java unfinished helper", ProgramFixtures.java(
+      "class Main {\n    static void draw() {\n        Turtle.forward(\n    }\n    public static void main(String[] args) {\n        draw();\n    }\n}\n"),
       "Turtle.forward(", unparsable, 3, 9),
-    Case("Java unclosed class", ProgrammingState.fromRaw("class Main {\n    public static void main(String[] args) {\n        Turtle.forward(10);\n", Java, KnownDependencies.libraries),
+    Case("Java unclosed class", ProgramFixtures.java("class Main {\n    public static void main(String[] args) {\n        Turtle.forward(10);\n"),
       "Turtle.forward(10);", unparsable, 1, 1))
 
   private def error(result: PipelineResult[ProgrammingState]): Diagnostic = {
@@ -105,15 +105,15 @@ class IncompleteSourceConversionSpec extends FunSuite {
   }
 
   test("positions refer to the student's text when a library class follows the program") {
-    val java = (ProgrammingState.fromRaw("forward(10)\nright(90)\n", Python, KnownDependencies.libraries).toJavaCode + "\n\n" + (KnownDependencies.turtle.definition(AppLanguage.Java).get))
+    val java = (ProgramFixtures.python("forward(10)\nright(90)\n").toJavaCode + "\n\n" + (KnownDependencies.turtle.definition(AppLanguage.Java).get))
       .replace("Turtle.forward(10);", "Turtle.forward(10)")
     assert(java.contains("class Turtle {"), java)
-    val problem = error(ProgrammingStateConverter.convertToLanguage(ProgrammingState.fromRaw(java, Java, KnownDependencies.libraries), Python))
+    val problem = error(ProgrammingStateConverter.convertToLanguage(ProgramFixtures.java(java), Python))
     assertEquals((kindOf(problem.kind), problem.startLine), (Some(unparsable), java.linesIterator.indexWhere(_.contains("Turtle.forward(10)")) + 1))
   }
 
   test("a function header without a body reads as an empty function, as students type it") {
-    val state = ProgrammingState.fromRaw("def draw(size):\n", Python, KnownDependencies.libraries)
+    val state = ProgramFixtures.python("def draw(size):\n")
     languages.filterNot(_ == Python).foreach { target =>
       val result = ProgrammingStateConverter.convertToLanguage(state, target)
       assert(!result.losesFunctionality, s"$target: ${result.messages}")
@@ -135,9 +135,9 @@ class IncompleteSourceConversionSpec extends FunSuite {
   }
 
   test("running a program stops at unfinished code instead of skipping it, in Python and Java") {
-    val python = ProgrammingState.fromRaw("forward(10)\nright(90\nforward(5)\n", Python, KnownDependencies.libraries)
+    val python = ProgramFixtures.python("forward(10)\nright(90\nforward(5)\n")
     val javaState = javaMain("        Turtle.forward(10);\n        Turtle.forward(5)")
-    Seq(python, ProgrammingState.fromRaw("forward(10)\nimport os\nforward(5)\n", Python, KnownDependencies.libraries)).foreach { state =>
+    Seq(python, ProgramFixtures.python("forward(10)\nimport os\nforward(5)\n")).foreach { state =>
       val info = state.toBeExpression.startupTurtleRun
       assertEquals(info.executedTurtleCommandsInOrder.flatMap(_.args), List(10.0), "commands before the problem are kept")
       assert(info.executionStatus.toString.contains("cannot run"), info.executionStatus.toString)
@@ -150,11 +150,11 @@ class IncompleteSourceConversionSpec extends FunSuite {
   test("every turtle import spelling is the library; an aliased import is reported, not skipped") {
     Seq("from turtle import *\nforward(10)\n", "import turtle\nturtle.forward(10)\n", "from turtle import forward\nforward(10)\n",
       "forward(10)\nimport turtle\n").foreach { source =>
-      val state = ProgrammingState.fromRaw(source, Python, KnownDependencies.libraries)
+      val state = ProgramFixtures.python(source)
       assertEquals(drawing(state).flatMap(_.args), List(10.0), source)
       assert(!ProgrammingStateConverter.convertToLanguage(state, Java).losesFunctionality, source)
     }
-    val aliased = ProgrammingState.fromRaw("import turtle as t\nt.forward(10)\n", Python, KnownDependencies.libraries)
+    val aliased = ProgramFixtures.python("import turtle as t\nt.forward(10)\n")
     assert(ProgrammingStateConverter.convertToLanguage(aliased, Java).losesFunctionality)
     assert(aliased.toBeExpression.startupTurtleRun.executionStatus.toString.contains("cannot run"))
   }

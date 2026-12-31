@@ -11,7 +11,7 @@ import it.evadid.homepage.webElements.basic.IdleTask
 import it.evadid.homepage.webElements.editor.codemirror.CodeMirrorEditor
 import it.evadid.homepage.webElements.editor.commits.TextDraft
 import it.evadid.vm.state.ProgrammingState
-import it.evadid.workbook.abstractions.{InteractionEditorLabel, ScaffolderReference}
+import it.evadid.workbook.abstractions.{InteractionEditorLabel, ScaffolderReference, WorkbookLabel}
 import it.evadid.workbook.abstractions.feedback.{FeedbackOutcome, FeedbackState}
 import it.evadid.workbook.abstractions.grading.{GradingImportance, Verdict}
 import it.evadid.workbook.abstractions.scaffolding.{AdditionalInfoLlmScaffolding, Hint}
@@ -19,6 +19,7 @@ import it.evadid.workbook.control.InteractionController
 import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.workbook.interactions.programming.ProgrammingExercise
 import it.evadid.workbook.interactions.programming.feedbackdemo.{BlockFeedbackTestResultFormatter, DemoTutorScaffolder, FeedbackDemoExercises, RuntimeErrors}
+import it.evadid.workbook.interactions.programming.feedbackdemo.FeedbackDemoExercises.textIn
 import it.evadid.workbook.interactions.programming.feedbackdemo.model.{PythonRuntimeOutcome, PythonTestResult}
 import it.evadid.workbook.interactions.programming.feedbackdemo.rules.{PythonStaticRules, RuleFindings}
 import it.evadid.workbook.model.{InteractionInfo, InteractionScope}
@@ -164,11 +165,8 @@ object FeedbackDemoElement:
       diagnostics = editorDiagnostics
     )
 
-    def tx(lang: HumanLanguage, en: String, de: String): String =
-      if lang == AppLanguage.German then de else en
-
-    def tSig(en: String, de: String): Signal[String] =
-      languageSignal.map(lang => tx(lang, en, de))
+    /** The demo's text `key` ([[FeedbackDemoExercises.text]]) as it follows the page's texts. */
+    def textOf(key: String): Signal[String] = fullInfo.signals.textSignal(FeedbackDemoExercises.text(key))
 
     def toggleL(labelSig: Signal[String], flag: Var[Boolean]): HtmlElement =
       label(
@@ -227,7 +225,7 @@ object FeedbackDemoElement:
       else
         val tests = view.tests.tests
         val tone =
-          if tests.nonEmpty && tests.forall(_.passed) && view.tests.runtimeError.isEmpty then "fd-feedback-card--good"
+          if view.tests.allPassed then "fd-feedback-card--good"
           else if tests.exists(!_.passed) then "fd-feedback-card--bad"
           else "fd-feedback-card--warn"
         s"$base fd-feedback-card--active $tone"
@@ -262,7 +260,7 @@ object FeedbackDemoElement:
       val normalized = Option(rawText).getOrElse("").replace("\r\n", "\n").trim
       val cursorNode: HtmlElement = span(cls := "fd-cursor")
       if normalized.isEmpty then
-        if showCursor then p(cursorNode) else div(cls := "fd-empty", "No feedback")
+        if showCursor then p(cursorNode) else div(cls := "fd-empty", child.text <-- textOf("uiNoFeedback"))
       else
         val lines = normalized.split("\n", -1).toSeq.map(_.trim).filter(_.nonEmpty)
 
@@ -291,8 +289,8 @@ object FeedbackDemoElement:
           if showCursor then p((segs :+ cursorNode) *)
           else p(segs *)
 
-    def renderTestItems(tests: Seq[PythonTestResult], kind: String, lang: HumanLanguage): HtmlElement =
-      if tests.isEmpty then div(cls := "fd-empty", tx(lang, "No tests", "Keine Tests"))
+    def renderTestItems(tests: Seq[PythonTestResult], kind: String, texts: LanguageTexts): HtmlElement =
+      if tests.isEmpty then div(cls := "fd-empty", textIn(texts, "uiNoTests"))
       else
         ul(
           cls := "fd-list",
@@ -301,8 +299,8 @@ object FeedbackDemoElement:
             li(
               cls := clsName,
               div(strong(t.name)),
-              t.message.filter(_.trim.nonEmpty).map(msg => div(msg)).getOrElse(emptyNode),
-              BlockFeedbackTestResultFormatter.expectedActual(t, lang)
+              Option.when(t.description.trim.nonEmpty)(div(t.description)).getOrElse(emptyNode),
+              BlockFeedbackTestResultFormatter.expectedActual(t, texts)
                 .map(info => div(s"${info.expectedLabel}: ${info.expected}", br(), s"${info.actualLabel}: ${info.actual}"))
                 .getOrElse(emptyNode)
             )
@@ -315,7 +313,7 @@ object FeedbackDemoElement:
       val tests =
         if view.tests.tests.isEmpty then "tests: <none>"
         else ("tests:" +: view.tests.tests.map { t =>
-          s"[${if t.passed then "PASS" else "FAIL"}] ${t.name} code=${codes.getOrElse(t.name, "")} expected=${t.expected} actual=${t.actual}"
+          s"[${if t.passed then "PASS" else "FAIL"}] ${t.name} code=${codes.getOrElse(t.name, "")} ending=${t.ending}"
         }).mkString("\n")
       val hint = view.hint match
         case FeedbackState.Ended(FeedbackOutcome.Completed(found), at) => s"hint: ${found.author} at $at"
@@ -329,10 +327,7 @@ object FeedbackDemoElement:
       div(
         cls := "fd-hero",
         h2(cls := "fd-hero-title", "Feedback Demo"),
-        p(cls := "fd-hero-subtitle", child.text <-- tSig(
-          "Select an exercise, edit the code, and run feedback to review results.",
-          "W\u00e4hle eine Aufgabe, bearbeite den Code und f\u00fchre das Feedback aus."
-        ))
+        p(cls := "fd-hero-subtitle", child.text <-- textOf("uiSubtitle"))
       ),
       div(
         cls := "fd-grid",
@@ -342,15 +337,13 @@ object FeedbackDemoElement:
             cls := "fd-card",
             div(
               cls := "fd-card-header",
-              h3(cls := "fd-card-title", child.text <-- tSig("Session", "Sitzung")),
+              h3(cls := "fd-card-title", child.text <-- textOf("uiSession")),
               span(cls <-- isRunningVar.signal.map(running => if running then "fd-status fd-status--running" else "fd-status fd-status--done"),
-                child.text <-- isRunningVar.signal
-                .combineWith(languageSignal)
-                .map((r, lang) => if r then tx(lang, "Evaluating\u2026", "Bewertung l\u00e4uft\u2026") else tx(lang, "ready", "bereit")))
+                child.text <-- isRunningVar.signal.flatMapSwitch(running => textOf(if running then "uiEvaluating" else "uiReady")))
             ),
             div(
               cls := "fd-field",
-              label(child.text <-- tSig("Exercise", "Aufgabe")),
+              label(child.text <-- textOf("uiExercise")),
               select(
                 value <-- selectedExerciseVar.signal.map(_.elementId.text),
                 onChange.mapToValue.map(id => exercises.find(_.elementId.text == id).getOrElse(exercises.head)) --> selectedExerciseVar.set,
@@ -361,7 +354,7 @@ object FeedbackDemoElement:
             ),
             div(
               cls := "fd-field",
-              label(child.text <-- tSig("Language", "Sprache")),
+              label(child.text <-- fullInfo.signals.textSignal(WorkbookLabel.Settings("Language"))),
               select(
                 value <-- languageSignal.map(_.toString),
                 onChange.mapToValue.map {
@@ -374,7 +367,7 @@ object FeedbackDemoElement:
             ),
             div(
               cls := "fd-field",
-              label(child.text <-- tSig("Statement", "Aufgabenstellung")),
+              label(child.text <-- textOf("uiStatement")),
               div(
                 cls := "fd-list-item fd-statement",
                 children <-- selectedExerciseVar.signal
@@ -387,24 +380,24 @@ object FeedbackDemoElement:
                 cls := "fd-button",
                 disabled <-- isRunningVar.signal,
                 onClick --> (_ => runFeedback()),
-                children <-- isRunningVar.signal.combineWith(languageSignal).map { (r, lang) =>
+                children <-- isRunningVar.signal.combineWith(fullInfo.signals.texts).map { (r, texts) =>
                   if r then
                     Seq(
                       span(cls := "fd-flask"),
-                      span(cls := "fd-button-text", tx(lang, "Running", "L\u00e4uft..."))
+                      span(cls := "fd-button-text", textIn(texts, "uiRunning"))
                     )
                   else
-                    Seq(span(cls := "fd-button-text", tx(lang, "Run feedback", "Feedback ausf\u00fchren")))
+                    Seq(span(cls := "fd-button-text", textIn(texts, "uiRunFeedback")))
                 }
               )
             ),
             div(
               cls := "fd-field",
-              label(child.text <-- tSig("Panels", "Bereiche")),
-              toggleL(tSig("Show feedback", "Feedback anzeigen"), showFeedbackVar),
-              toggleL(tSig("Show tests", "Tests anzeigen"), showTestsVar),
-              toggleL(tSig("Show event log", "Ereignisprotokoll"), showEventLogVar),
-              toggleL(tSig("Show debug", "Debug anzeigen"), showDebugVar)
+              label(child.text <-- textOf("uiPanels")),
+              toggleL(textOf("uiShowFeedback"), showFeedbackVar),
+              toggleL(textOf("uiShowTests"), showTestsVar),
+              toggleL(textOf("uiShowEventLog"), showEventLogVar),
+              toggleL(textOf("uiShowDebug"), showDebugVar)
             )
           ),
           child.maybe <-- showEventLogVar.signal.map { show =>
@@ -414,10 +407,10 @@ object FeedbackDemoElement:
                   cls := "fd-card",
                   div(
                     cls := "fd-card-header",
-                    h3(cls := "fd-card-title", child.text <-- tSig("Event log", "Ereignisprotokoll"))
+                    h3(cls := "fd-card-title", child.text <-- textOf("uiEventLog"))
                   ),
-                  child <-- eventLogVar.signal.combineWith(languageSignal).map { (lines, lang) =>
-                    if lines.isEmpty then div(cls := "fd-empty", tx(lang, "No events yet", "Noch keine Ereignisse"))
+                  child <-- eventLogVar.signal.combineWith(fullInfo.signals.texts).map { (lines, texts) =>
+                    if lines.isEmpty then div(cls := "fd-empty", textIn(texts, "uiNoEvents"))
                     else div(cls := "fd-event-log", lines.map(line => span(line)))
                   }
                 )
@@ -434,7 +427,7 @@ object FeedbackDemoElement:
                   cls := "fd-card",
                   div(
                     cls := "fd-card-header",
-                    h3(cls := "fd-card-title", child.text <-- tSig("Python editor", "Python Editor"))
+                    h3(cls := "fd-card-title", child.text <-- textOf("uiPythonEditor"))
                   ),
                   div(
                     cls := "fd-editor",
@@ -453,13 +446,14 @@ object FeedbackDemoElement:
                     cls := "fd-card-header",
                     h3(
                       cls := "fd-card-title",
-                      child.text <-- tSig("Feedback", "Feedback"),
-                      child.maybe <-- shownHint.combineWith(languageSignal).map { (hint, lang) =>
-                        Option.when(hint.exists(_.writtenByLlm))(span(cls := "ai-badge", tx(lang, "AI", "KI")))
+                      child.text <-- fullInfo.signals.textSignal(WorkbookLabel.InteractionRow("Feedback")),
+                      child.maybe <-- shownHint.map { hint =>
+                        Option.when(hint.exists(_.writtenByLlm))(span(cls := "ai-badge", child.text <-- fullInfo.signals.textSignal(WorkbookLabel.FeedbackPanel("AiBadge"))))
                       }
                     )
                   ),
-                  child.maybe <-- hintError.map(_.map(err => div(cls := "fd-list-item fd-list-item--fail", s"Error: $err"))),
+                  child.maybe <-- hintError.combineWith(fullInfo.signals.texts).map((error, texts) =>
+                    error.map(err => div(cls := "fd-list-item fd-list-item--fail", s"${texts.text(WorkbookLabel.InteractionRow("Error"))}: $err"))),
                   child <-- shownHint.combineWith(typingDoneVar.signal, languageSignal, answerView).map {
                     case (Some(hint), done, lang, view) =>
                       val symbols = extractCodeSymbols(view.code)
@@ -468,8 +462,8 @@ object FeedbackDemoElement:
                       else
                         div(cls := "fd-feedback", hintText(hint, lang).split("\n\n").toSeq.map(_.trim).filter(_.nonEmpty)
                           .map(item => renderFeedbackBlock(item, codeSymbols = symbols)))
-                    case (None, _, lang, _) =>
-                      div(cls := "fd-empty", tx(lang, "Run feedback to see results", "Feedback ausf\u00fchren um Ergebnisse zu sehen"))
+                    case (None, _, _, _) =>
+                      div(cls := "fd-empty", child.text <-- textOf("uiRunForResults"))
                   }
                 )
               )
@@ -482,19 +476,19 @@ object FeedbackDemoElement:
                   cls := "fd-card",
                   div(
                     cls := "fd-card-header",
-                    h3(cls := "fd-card-title", child.text <-- tSig("Tests", "Tests"))
+                    h3(cls := "fd-card-title", child.text <-- textOf("uiTests"))
                   ),
-                  child.maybe <-- answerView.combineWith(languageSignal).map {
-                    case (view, lang) if view.tests.tests.nonEmpty =>
+                  child.maybe <-- answerView.combineWith(fullInfo.signals.texts).map {
+                    case (view, texts) if view.tests.tests.nonEmpty =>
                       Some(
                         div(
-                          div(cls := "fd-field", label(child.text <-- tSig("Passed", "Bestanden")),
-                            renderTestItems(view.tests.tests.filter(_.passed), "pass", lang)),
-                          div(cls := "fd-field", label(child.text <-- tSig("Failed", "Fehlgeschlagen")),
-                            renderTestItems(view.tests.tests.filterNot(_.passed), "fail", lang))
+                          div(cls := "fd-field", label(child.text <-- textOf("uiPassed")),
+                            renderTestItems(view.tests.tests.filter(_.passed), "pass", texts)),
+                          div(cls := "fd-field", label(child.text <-- textOf("uiFailed")),
+                            renderTestItems(view.tests.tests.filterNot(_.passed), "fail", texts))
                         )
                       )
-                    case _ => Some(div(cls := "fd-empty", child.text <-- tSig("Run feedback to see test results", "Feedback ausf\u00fchren um Testergebnisse zu sehen")))
+                    case _ => Some(div(cls := "fd-empty", child.text <-- textOf("uiRunForTestResults")))
                   }
                 )
               )
@@ -507,7 +501,7 @@ object FeedbackDemoElement:
                   cls := "fd-card",
                   div(
                     cls := "fd-card-header",
-                    h3(cls := "fd-card-title", child.text <-- tSig("Debug", "Debug"))
+                    h3(cls := "fd-card-title", child.text <-- textOf("uiDebug"))
                   ),
                   child <-- selectedExerciseVar.signal.combineWith(answerView).map((exercise, view) => pre(debugMessage(exercise, view)))
                 )
@@ -516,9 +510,9 @@ object FeedbackDemoElement:
           }
         )
       ),
-      languageSignal --> { lang =>
+      textOf("uiBack") --> { back =>
         Option(dom.document.getElementById("fdBackBtn")).foreach { el =>
-          el.textContent = "\u2190 " + tx(lang, "Back", "Zur\u00fcck")
+          el.textContent = "\u2190 " + back
         }
       },
       pythonCodeVar.signal.changes --> (code => commitCode(selectedExerciseVar.now(), code)),

@@ -32,6 +32,7 @@ import upickle.default.*
 import scala.annotation.tailrec
 import it.evadid.workbook.interactions.choice.*
 import it.evadid.workbook.interactions.neuron.ThresholdNeuronInteraction
+import it.evadid.workbook.interactions.network.NetworkTrainingInteraction
 import it.evadid.workbook.interactions.table.AnswerTableInteraction
 import it.evadid.workbook.interactions.flowChain.FlowChainInteraction
 import it.evadid.workbook.interactions.plot.CoordinatePlotInteraction
@@ -145,6 +146,7 @@ object WorkbookElementFactory {
     ElementType("EvacuationFlowInteraction", EvacuationFlowInteraction.factory),
     ElementType("UnicodeComparisonInteraction", UnicodeComparisonInteraction.factory),
     ElementType("ThresholdNeuronInteraction", ThresholdNeuronInteraction.factory),
+    ElementType("NetworkTrainingInteraction", NetworkTrainingInteraction.factory),
     ElementType("Workbook", Workbook.factory),
     ElementType("LabeledWorkbookElement", LabeledWorkbookElement.factory),
     ElementType("CollapsibleInstructionElement", CollapsibleInstructionElement.factory),

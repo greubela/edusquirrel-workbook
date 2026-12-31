@@ -1,6 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.snap
 
 import org.scalajs.dom
+import it.evadid.facades.{SnapJs, SnapPrototypePatch}
 import scala.scalajs.js
 
 /** Morphic places its shared keyboard textarea in document coordinates, which only hold while the textarea is a
@@ -13,23 +14,22 @@ import scala.scalajs.js
   * into the textarea's containing block. Under document.body nothing changes.
   */
 private[snap] object SnapKeyboardHandlerPosition:
-  private val PatchedMarker = "evaContainerRelative"
+  private val PatchKey = "containerRelative"
 
   def install(): Unit =
     wrap(js.Dynamic.global.WorldMorph.selectDynamic("prototype"), "resetKeyboardHandler", _.selectDynamic("keyboardHandler"))
     wrap(js.Dynamic.global.CursorMorph.selectDynamic("prototype"), "updateTextAreaPosition", _.selectDynamic("textarea"))
 
   private def wrap(prototype: js.Dynamic, method: String, textareaOf: js.Dynamic => js.Dynamic): Unit =
-    val original = prototype.selectDynamic(method)
-    if js.typeOf(original) == "function" && js.isUndefined(original.selectDynamic(PatchedMarker)) then
+    SnapPrototypePatch.wrap(prototype, method, PatchKey) { original =>
       val wrapped: js.ThisFunction1[js.Dynamic, js.Any, js.Any] = (self, argument) =>
         val result = original.call(self, argument)
         val textarea = textareaOf(self)
         if !SnapJs.isAbsent(textarea) then
           toContainingBlock(textarea.asInstanceOf[dom.HTMLElement])
         result
-      wrapped.asInstanceOf[js.Dynamic].updateDynamic(PatchedMarker)(true)
-      prototype.updateDynamic(method)(wrapped)
+      wrapped
+    }
 
   private def toContainingBlock(textarea: dom.HTMLElement): Unit =
     textarea.offsetParent match

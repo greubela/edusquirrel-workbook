@@ -1,5 +1,6 @@
 package it.evadid.workbook.serialization
 
+import it.evadid.workbook.interactions.ItemFeedback
 import it.evadid.workbook.interactions.qr.EncodedQrCodes.encoded
 import it.evadid.workbook.abstractions.WorkbookId
 
@@ -26,7 +27,6 @@ import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
 import WorkbookContentChoiceInteraction.*
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.abstractions.grading.GradingImportance.OPTIONAL_TEST
-import it.evadid.workbook.abstractions.FeedbackRunningBehavior
 import it.evadid.workbook.interactions.neuron.*
 import it.evadid.workbook.interactions.table.*
 import it.evadid.workbook.abstractions.grading.AcceptedAnswer
@@ -43,6 +43,7 @@ import it.evadid.workbook.interactions.sql.{SqlCommandExercise, SqlDatabaseConfi
 import it.evadid.core.util.error.SerializedException
 import it.evadid.workbook.interactions.programming.findLine.FindLineProgrammingExercise
 import it.evadid.workbook.interactions.plot.{CoordinatePlotInteraction, PlotAxis}
+import it.evadid.workbook.interactions.network.{Activation, NetworkAnswer, NetworkDataset, NetworkTrainerMode, NetworkTrainingInteraction, NeuralNetwork}
 import it.evadid.workbook.interactions.evacuation.{EvacuationConstructFloorInteraction, EvacuationFlowInteraction, EvacuationSimulationInteraction}
 import it.evadid.workbook.interactions.compression.{CompressionExperimentInteraction, RunLengthText}
 import it.evadid.workbook.interactions.blockchain.{TeachingBlock, TeachingChain}
@@ -86,7 +87,8 @@ object WorkbookElementSamples {
       SqlCommandExercise(ElementId("sql"), SqlDatabaseConfig("school_exercises"), s"SELECT '$special';"),
       CoordinatePlotInteraction(ElementId("plot"), content("plot/title"),
         content("plot/x"), content("plot/y"), PlotAxis(0, 3, 0.5), PlotAxis(0, 30, 10)),
-      WorkbookContentChoiceInteraction(ElementId("choice"), ChoiceConfig(content("choice/prompt"), Some(true), FeedbackRunningBehavior.RUN_ALWAYS), Seq("choice/a", "choice/b").map(key => ChoiceOptionWorkbookContent(WorkbookContent(content(key)), None))),
+      WorkbookContentChoiceInteraction.of(ElementId("choice"), content("choice/prompt"), Seq(content("choice/a"), content("choice/b")), multiple = true,
+        expected = Some(Seq(1)), explanations = Map(0 -> content("choice/why"))),
       ThresholdNeuronInteraction(ElementId("neuron"), List(content("neuron/input")),
         List(NeuronExample(content("neuron/row"), List(1), true)), NeuronParameters(List(1), 1)),
       AnswerTableInteraction(ElementId("table"), content("table/title"), List(content("table/row"), content("table/numberRow")),
@@ -105,6 +107,9 @@ object WorkbookElementSamples {
       EvacuationSimulationInteraction(ElementId("evacuation-simulation")),
       EvacuationConstructFloorInteraction(ElementId("evacuation")),
       EvacuationFlowInteraction(ElementId("evacuation-flow")),
+      NetworkTrainingInteraction(ElementId("network"), NetworkDataset.Flags3x3,
+        Some(NetworkAnswer(NeuralNetwork.random(Seq(9, 4, 2), Activation.ReLU, seed = 3), 20)), Some(0.9),
+        Seq(NetworkTrainerMode.Weights, NetworkTrainerMode.Test)),
       UnicodeComparisonInteraction(ElementId("unicode"), content("text/unicode"), UnicodeComparisonAnswer("paypal.com", "payраl.com")),
       BlockchainInteraction(ElementId("chain"), content("hash/chain"), TeachingChain(
         List(TeachingBlock("Anna → Lukas: 4 HP")))),
@@ -153,7 +158,7 @@ object WorkbookElementSamples {
       AssignmentInteraction.likert(ElementId("likert-1"), Some(content("survey/intro")), List(content("survey/one"), content("survey/two")),
         List(content("scale/no"), content("scale/neutral"), content("scale/yes"))),
       AssignmentInteraction.sortingImmediateFeedback(ElementId("sorting-1"), List(WorkbookContent(content("field/one"))), List((WorkbookContent.DerivedContent(WorkbookContent(content("item/one")), ContentView.Drawing(DrawingSource.Fixed(lineGraphic))), 0, content("feedback/wrong"))), content("button/open")),
-      AssignmentInteraction.sortingWithReason(ElementId("sorting-reason-1"), List(WorkbookContent(content("field/one"))), List((AssignmentItem(WorkbookContent(content("item/one")), Some(content("feedback/wrong")), Some(content("reason/prompt")), Some(content("explanation/right"))), 0)), immediateFeedback = false, openButtonLabel = content("button/open"))
+      AssignmentInteraction.sortingWithReason(ElementId("sorting-reason-1"), List(WorkbookContent(content("field/one"))), List((AssignmentItem(WorkbookContent(content("item/one")), ItemFeedback(Some(content("feedback/wrong")), Some(content("explanation/right"))), Some(content("reason/prompt"))), 0)), immediateFeedback = false, openButtonLabel = content("button/open"))
     )
   }
 }

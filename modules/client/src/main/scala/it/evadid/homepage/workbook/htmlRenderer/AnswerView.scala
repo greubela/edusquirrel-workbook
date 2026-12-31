@@ -13,6 +13,7 @@ import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.TaskEditorShell
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.control.InteractionSignals.*
+import it.evadid.workbook.history.InteractionHistory
 import it.evadid.workbook.sync.UpdateImportance
 
 /** How an interaction shows an answer, built on an [[AnswerBinding]]: the workbook line binds it to the page's answers,
@@ -22,13 +23,16 @@ enum AnswerView {
   /** Controls shown in the line itself; `lineClass` styles the line around them. With an `editor`, its button follows
     * the controls, for more room than the line gives.
     */
-  case Inline(content: DomElementCollection, lineClass: String = "", editor: Option[() => Editor[?]] = None)
+  case Inline(content: DomElementCollection, lineClass: String = "", editor: Option[AnswerView.EditorButton] = None)
 
   /** A card headed `headline` with `preview`, whose button opens `editor` in full screen. */
   case Card(headline: LanguageMapContentId, preview: DomElementCollection, editor: () => Editor[?])
 }
 
 object AnswerView {
+  /** The button named `label` that opens `open`'s editor in full screen. */
+  final case class EditorButton(label: LanguageMapContentId, open: () => Editor[?])
+
   /** A renderer whose line is its [[AnswerView]] on the page's answer to the interaction: inline controls as a basic
     * line, a card as an editor card line. Renderers of interactions whose answer has a view of its own implement this.
     */
@@ -38,10 +42,11 @@ object AnswerView {
 
     def answerView(fullInfo: FullInfo, element: T, answer: AnswerBinding[InteractionFormat.State[F]]): AnswerView
 
-    /** Whether [[answerView]] shows any answer: false where the view works only on the page's answer, as views judged
-      * by the page's grading do.
+    /** Another person's answers in brief, read from their `history`, where a compact view tells more than their answer
+      * in [[answerView]] (how far a slideshow got); the class overview and the submission review show it
+      * ([[AnswerPreview]]) in place of [[answerView]] on a copy, without its editor. None by default.
       */
-    def showsAnyAnswer(element: T): Boolean = true
+    def overview(fullInfo: FullInfo, element: T, history: InteractionHistory[F]): Option[Element] = None
 
     override protected def createRendering(fullInfo: FullInfo, element: T): AtomarLineRendering = {
       val view = answerView(fullInfo, element, AnswerBinding.page(fullInfo, element, importance))
@@ -60,21 +65,22 @@ object AnswerView {
     */
   def content(fullInfo: FullInfo, interaction: WorkbookInteractionElement[? <: InteractionFormat], view: AnswerView,
       shell: Option[Editor[?] => HtmlAppElement]): DomElementCollection = view match {
-    case Inline(controls, _, editor) => editor.zip(shell).fold(controls)((open, inShell) => div(children <-- controls.allElementsSignal,
-      AtomarLineRendering.editorActions(fullInfo, interaction, () => inShell(open()))))
+    case Inline(controls, _, editor) => editor.zip(shell).fold(controls)((button, inShell) => div(children <-- controls.allElementsSignal,
+      AtomarLineRendering.editorActions(fullInfo, interaction, () => inShell(button.open()), button.label)))
     case Card(headline, preview, editor) => AtomarLineRendering.cardLineContent(interaction, List(shell.fold(
       ElementCard.preview(fullInfo, WorkbookContent(headline), preview))(inShell =>
       AtomarLineRendering.editorCard(fullInfo, interaction, headline, preview, () => inShell(editor())))))
   }
 }
 
-/** What an answer view works on: the answer (`answer`), the parts its last check found wrong (`wrongParts`, see
-  * [[WorkbookInteractionElement.wrongParts]]), Reset back to the exercise's start (`reset`) and drafts of text inside the
-  * answer (`textDraft`). The page binds them to its answers and their history ([[page]]); a copy keeps them to itself
-  * ([[copy]]).
+/** What an answer view works on: the answer (`answer`), whether its parts are judged (`assessed`) and which of them are
+  * wrong (`wrongParts`, see [[WorkbookInteractionElement.wrongParts]]), Reset back to the exercise's start (`reset`),
+  * drafts of text inside the answer (`textDraft`) and recording the shown answer as given while none is
+  * (`recordShown`, for a view where seeing the start answer is answering, as a slideshow's first slide). The page binds
+  * them to its answers and their history ([[page]]); a copy keeps them to itself ([[copy]]).
   */
-final case class AnswerBinding[S](answer: Var[S], wrongParts: Signal[Set[Int]], reset: AnswerReset,
-    textDraft: (S => String, (S, String) => S) => TextDraft[Unit]) {
+final case class AnswerBinding[S](answer: Var[S], assessed: Signal[Boolean], wrongParts: Signal[Set[Int]],
+    reset: AnswerReset, textDraft: (S => String, (S, String) => S) => TextDraft[Unit], recordShown: () => Unit) {
   /** The name of a radio group `base` of this view: several views of one interaction (the class overview's tiles) each
     * need their own group.
     */
@@ -82,20 +88,29 @@ final case class AnswerBinding[S](answer: Var[S], wrongParts: Signal[Set[Int]], 
 }
 
 object AnswerBinding {
-  /** The page's answer to `interaction`, changes recorded with `importance`. */
+  /** The page's answer to `interaction`, changes recorded with `importance`; judged as its last complete assessment
+    * judged it ([[it.evadid.workbook.reports.CheckReport]]).
+    */
   def page[F <: InteractionFormat](fullInfo: FullInfo, interaction: WorkbookInteractionElement[F],
-      importance: UpdateImportance): AnswerBinding[InteractionFormat.State[F]] =
-    AnswerBinding(fullInfo.interactions.boundVar(interaction, importance),
-      fullInfo.reporters.reportersFor(interaction).grading.checks.map(_.wrongParts).distinct,
+      importance: UpdateImportance): AnswerBinding[InteractionFormat.State[F]] = {
+    val checks = fullInfo.reporters.reportersFor(interaction).grading.checks
+    AnswerBinding(fullInfo.interactions.boundVar(interaction, importance), checks.map(_.assessed).distinct,
+      checks.map(_.wrongParts).distinct,
       AnswerReset.of(fullInfo.interactions, interaction),
-      (get, set) => TextDraft.ofAnswer(fullInfo.interactions, interaction, get, set))
+      (get, set) => TextDraft.ofAnswer(fullInfo.interactions, interaction, get, set),
+      () => fullInfo.interactions.recordShownAnswer(interaction, importance))
+  }
 
-  /** A copy starting at `start` that nothing saves: no check marks it, Reset returns to `interaction`'s start. */
+  /** A copy starting at `start` that nothing saves: judged by `interaction`'s own rules whenever it has graders, for a
+    * teacher who reads it whether or not the learner checked; Reset returns to `interaction`'s start, showing it records
+    * nothing.
+    */
   def copy[F <: InteractionFormat](interaction: WorkbookInteractionElement[F],
       start: InteractionFormat.State[F]): AnswerBinding[InteractionFormat.State[F]] = {
     val answer = Var(start)
-    AnswerBinding(answer, Val(Set.empty), AnswerReset.toValue(answer, interaction.defaultValue),
+    AnswerBinding(answer, Val(interaction.gradingElements.nonEmpty), answer.signal.map(interaction.wrongParts).distinct,
+      AnswerReset.toValue(answer, interaction.defaultValue),
       (get, set) => TextDraft(() => (), _ => Some(get(answer.now())), answer.signal, (_, typed, _) => answer.update(set(_, typed)),
-        EventStream.empty))
+        EventStream.empty), () => ())
   }
 }

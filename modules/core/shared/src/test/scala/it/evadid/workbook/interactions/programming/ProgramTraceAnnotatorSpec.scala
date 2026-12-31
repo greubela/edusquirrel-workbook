@@ -1,5 +1,7 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.vm.state.ProgramFixtures
+
 import it.evadid.vm.execution.{ExecutionOutcome, ProgramEngine, ProgramEntry, ProgramFile}
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
@@ -10,7 +12,7 @@ import it.evadid.vm.worker.WorkerCommands
 import it.evadid.vm.worker.WorkerCommands.{RunPythonRequest, RunPythonResult}
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}
+import it.evadid.vm.conversion.layer.{Messages, StructureDefinition, StructurePath, StructureType}
 import it.evadid.vm.execution.python.{PythonProgramErrorSpec, PythonRuntime, PythonTurtleCalls}
 import it.evadid.vm.execution.{ProgramLogEvent, ProgramLogKind, ProgramRunRecord}
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, ExecutionWorker}
@@ -159,7 +161,7 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
     })
 
     def failure(state: ProgrammingState) = ended(annotator.annotate(state, inPyodide(AnnotationRequest.OfAnswer), isolated.execution, _ => ()))
-      .map(trace => trace.failure.getOrElse(fail(s"the run failed: $trace")))
+      .map(trace => trace.failure.fold(fail(s"the run failed: $trace"))(_.technical))
 
     val python = ProgrammingState.fromRaw("def main():\n    my_test()\n\nmain()\n", Python)
     val java = ProgrammingState.fromRaw("class Main { static void main(String[] args) { System.out.println(1); } }", Java)
@@ -212,14 +214,14 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
       inPyodide(AnnotationRequest.Run(ProgramRunRequest(limits = ExecutionLimits(maxSeconds = 3)))), execution, _ => ())).map { trace =>
       assertEquals(timeouts.now(), Vector(3.seconds))
       assertEquals(trace.outcome, ExecutionOutcome.TimedOut(ProgramTraceAnnotator.timedOut(3.seconds)))
-      assert(ProgramTraceAnnotator.timedOut(3.seconds).contains("3 seconds"))
+      assertEquals(ProgramTraceAnnotator.timedOut(3.seconds), Messages("RunTimedOut", Messages.number(3)))
       assertEquals(closed.now(), 1)
     }
   }
 
   test("a static run executes the shared BeExpression here, without Pyodide: its output and turtle calls in order, from the requested main method") {
     val isolated = Isolated((_, _) => Future.failed(AssertionError("a static run does not run Python")))
-    val program = ProgrammingState.fromRaw(
+    val program = ProgramFixtures.java(
       """class First {
         |    public static void main(String[] args) {
         |        System.out.println("square");
@@ -236,7 +238,7 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
         |    public static void main(String[] args) {
         |        System.out.println(1 / 0);
         |    }
-        |}""".stripMargin, Java, KnownDependencies.libraries)
+        |}""".stripMargin)
     val static = ProgramTraceAnnotator.all.collectFirst { case run: ProgramRunAnnotator => run }.get
 
     def run(request: AnnotationRequest) = static.annotate(program, request, isolated.execution, _ => ()).result
@@ -261,7 +263,7 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
       run(AnnotationRequest.Run(ProgramRunRequest(ProgramEntry.Startup(Some(mainOf("Second"))))))
     }.map { failed =>
       val (failure, main, _) = logged(failed)
-      assert(failure.exists(_.nonEmpty), "a failing run records the interpreter's reason")
+      assert(failure.exists(_.technical.nonEmpty), "a failing run records the interpreter's reason")
       assertEquals(main, Some(mainOf("Second")))
     }
   }

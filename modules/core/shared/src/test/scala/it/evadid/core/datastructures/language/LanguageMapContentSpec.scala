@@ -58,6 +58,7 @@ class LanguageMapContentSpec extends FunSuite {
     assert(message("""{"image": "", "copyright": {"licence": "cc", "author": "ai"}}""").contains("needs a URL or path"))
     assert(message("""{"image": "a.png"}""").contains("needs 'copyright'"))
     assert(message("""{"image": "a.png", "copyright": {"licence": "gpl", "author": "ai"}}""").contains("A copyright is"))
+    assert(message("""{"image": "a.png", "copyright": {"licence": "cc", "author": "ai", "source": "javascript:alert(1)"}}""").contains("A copyright is"))
     assert(message("""{"image": "a.png", "alt": "x", "copyright": {"licence": "cc", "author": "ai"}}""").contains("not 'alt'"))
     assert(message("3").contains("string or an object"))
     assert(message("""{"byProgrammingLanguage": {"Klingon": "x"}}""").contains("Unknown programming language 'Klingon'"))
@@ -76,7 +77,7 @@ class LanguageMapContentSpec extends FunSuite {
   test("contents are saved in the authored vocabulary") {
     for content <- Seq(Text("plain", TextFormat.Plain), Text("_", TextFormat.Template), Text("*", TextFormat.Markdown),
       Text("<p>", TextFormat.Html), Code(JavaScript, "let a = 1;"), Image("a.png", None, CopyrightInfo.unknownCopyrightInfo),
-      Image("a.png", Some(Text("*A*", TextFormat.Markdown)), CopyrightInfo(CopyrightInfo.CC_LICENCE, CopyrightInfo.AuthorNameInfo("Ada")))) do
+      Image("a.png", Some(Text("*A*", TextFormat.Markdown)), CopyrightInfo(CopyrightInfo.CC_BY_SA_3, CopyrightInfo.AuthorNameInfo("Ada"), Some("https://example.org/a")))) do
       assertEquals(read[LanguageMapContent](write[LanguageMapContent](content)), content)
     assertEquals(write[LanguageMapContent](Code(Java, "x")), """{"code":{"Java":"x"}}""")
     intercept[Exception](read[LanguageMapContent]("""{"code": {"Java": "x", "Python": "y"}}"""))

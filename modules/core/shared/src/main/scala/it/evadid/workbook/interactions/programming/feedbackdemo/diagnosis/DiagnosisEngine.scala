@@ -60,7 +60,6 @@ object DiagnosisEngine:
       case DecisionLayer.IssueType.EXCEPTION_TYPE => DiagnosisCategory.Runtime
       case DecisionLayer.IssueType.API_SIGNATURE => DiagnosisCategory.Spec
       case DecisionLayer.IssueType.IO_CONTRACT => DiagnosisCategory.Spec
-      case DecisionLayer.IssueType.FORMAT_OUTPUT => DiagnosisCategory.Spec
       case DecisionLayer.IssueType.INCOMPLETE_IMPLEMENTATION => DiagnosisCategory.Logic
       case DecisionLayer.IssueType.BOUNDARY_CONDITION => DiagnosisCategory.Logic
       case DecisionLayer.IssueType.LOGIC_EDGE_CASE => DiagnosisCategory.Logic
@@ -93,14 +92,9 @@ object DiagnosisEngine:
       allTestsCode.contains("assert") &&
         !containsAny(allTestsCode, Seq("input(", "sys.stdin", "stdin", "raw_input"))
 
-    val expectsPrintOutput =
-      containsAny(allTestsCode, Seq("capfd", "capsys", "stdout", "print(")) ||
-        decision.primaryIssue == DecisionLayer.IssueType.FORMAT_OUTPUT
+    val expectsPrintOutput = containsAny(allTestsCode, Seq("capfd", "capsys", "stdout", "print("))
 
-    val outputFormatSensitive =
-      decision.primaryIssue == DecisionLayer.IssueType.FORMAT_OUTPUT ||
-        signals.stdoutLineCount > 0 ||
-        containsAny(allTestsCode, Seq("strip()", "splitlines", "\\n"))
+    val outputFormatSensitive = containsAny(allTestsCode, Seq("strip()", "splitlines", "\\n"))
 
     val requiresPureFunction = testsLookPure && !expectsPrintOutput
     val ioLikelyForbidden = requiresPureFunction
@@ -144,28 +138,6 @@ object DiagnosisEngine:
       )
     }
 
-    val stderr = signals.runtimeOutcome.stderr.map(_.trim).filter(_.nonEmpty).toSeq.map { msg =>
-      EvidenceItem(
-        id = "stderr",
-        kind = EvidenceKind.Stderr,
-        title = "stderr",
-        details = truncate(msg, 600)
-      )
-    }
-
-    val stdout =
-      // Only include stdout when it is likely relevant (formatting/prints)
-      if signals.stdoutLineCount > 0 && signals.printCount > 0 then
-        signals.runtimeOutcome.stdout.map(_.trim).filter(_.nonEmpty).toSeq.map { msg =>
-          EvidenceItem(
-            id = "stdout",
-            kind = EvidenceKind.Stdout,
-            title = "stdout",
-            details = truncate(msg, 400)
-          )
-        }
-      else Nil
-
     def ruleEvidence(prefix: String, kind: EvidenceKind, found: Seq[Diagnostic]) =
       found.take(4).zipWithIndex.map { case (diagnostic, idx) =>
         val rule = ruleId(diagnostic)
@@ -199,14 +171,14 @@ object DiagnosisEngine:
         )
       }
 
-    (testEvidence ++ runtimeErr ++ stderr ++ stdout ++ rulesEvidence ++ signalEvidence ++ heuristicEvidence).distinctBy(_.id)
+    (testEvidence ++ runtimeErr ++ rulesEvidence ++ signalEvidence ++ heuristicEvidence).distinctBy(_.id)
 
   private def summarizeTestResult(t: PythonTestResult): String =
-    val msg = t.message.getOrElse("")
-    val exp = truncate(t.expected.replace("\r\n", "\n"), 240)
-    val act = truncate(t.actual.replace("\r\n", "\n"), 200)
-    val msgShort = if msg.trim.isEmpty then "" else "\nmessage=" + truncate(msg.replace("\r\n", "\n"), 200)
-    s"expected=${exp}\nactual=${act}${msgShort}".trim
+    val ran = t.expectedAndObserved.fold("failed") { (expected, observed) =>
+      s"expected=${truncate(expected.replace("\r\n", "\n"), 240)}\nactual=${truncate(observed.replace("\r\n", "\n"), 200)}"
+    }
+    val description = if t.description.trim.isEmpty then "" else "\nmessage=" + truncate(t.description, 200)
+    s"$ran$description".trim
 
   /** The rule a finding breaks: a code smell's rule, otherwise its kind. */
   private def ruleId(found: Diagnostic): String = found.kind match {
@@ -273,20 +245,6 @@ object DiagnosisEngine:
             "Teste am fehlschlagenden Fall und vergleiche erwartetes vs beobachtetes Verhalten."
           )
         ) ++ extra
-
-      case DecisionLayer.IssueType.FORMAT_OUTPUT =>
-        steps(
-          en = Seq(
-            "Make stdout exactly match the required format (whitespace/newlines matter).",
-            "Remove any extra prints/logging.",
-            "If you return a value, don't also print it (unless asked)."
-          ),
-          de = Seq(
-            "Sorge dafür, dass stdout exakt dem geforderten Format entspricht (Whitespace/Zeilenumbrüche zählen).",
-            "Entferne zusätzliche Prints/Logging.",
-            "Wenn du etwas zurückgibst: nicht zusätzlich printen (außer gefordert)."
-          )
-        )
 
       case DecisionLayer.IssueType.EXCEPTION_TYPE =>
         steps(

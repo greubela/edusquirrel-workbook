@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.snap
 
+import it.evadid.facades.{SnapJs, SnapPrototypePatch}
 import scala.scalajs.js
 
 /** Shows Snap's directions as Eva runs them: 0 points right and angles grow counterclockwise, as in Python's turtle.
