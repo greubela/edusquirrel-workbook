@@ -35,8 +35,7 @@ case class WorkbookContentChoiceInteraction(elementId: ElementId, instruction: L
 
   override def shownContents: Seq[WorkbookContent] = options.map(_.content)
 
-  override val gradingElements = expected.map(right => ChoiceGrader(options.map(_.content), multiple, right,
-    options.zipWithIndex.flatMap((option, index) => option.explanation.map(index -> _)).toMap)).toSeq
+  override val gradingElements = expected.map(ChoiceGrader(options, multiple, _)).toSeq
 
   override val scaffoldingElements = Option.when(hintCards.nonEmpty)(
     HintCardScaffolder[ChoiceState, Unit, Unit](hintCards)).toSeq
@@ -48,10 +47,10 @@ case class WorkbookContentChoiceInteraction(elementId: ElementId, instruction: L
 
   /** Indices of the selected options that are not right. */
   override def wrongParts(state: ChoiceState): Set[Int] =
-    expected.fold(Set.empty[Int])(ChoiceGrader.wrongSelections(options.map(_.content), _, state))
+    expected.fold(Set.empty[Int])(ChoiceGrader.wrongSelections(options, _, state))
 
   /** Whether option `index` is selected in `state`. */
-  def isSelected(state: ChoiceState, index: Int): Boolean = options.lift(index).exists(option => state.selected.contains(option.content))
+  def isSelected(state: ChoiceState, index: Int): Boolean = ChoiceGrader.selectedIndices(options, state).contains(index)
 
   def select(state: ChoiceState, index: Int, selected: Boolean, timestamp: Instant = Instant.now()): ChoiceState = {
     validateState(state)
@@ -78,18 +77,20 @@ object WorkbookContentChoiceInteraction {
     * by index; `explanations` (by option index) say why an option is right or wrong.
     */
   def of(elementId: ElementId, instruction: LanguageMapContentId, options: Seq[LanguageMapContentId],
-      allowMultiple: Boolean = false, expected: Option[Seq[Int]] = None,
-      explanations: Map[Int, LanguageMapContentId] = Map.empty, hintCards: Seq[LanguageMapContentId] = Nil): WorkbookContentChoiceInteraction =
+      multiple: Boolean = false, expected: Option[Seq[Int]] = None,
+      explanations: Map[Int, LanguageMapContentId] = Map.empty, hintCards: Seq[LanguageMapContentId] = Nil): WorkbookContentChoiceInteraction = {
+    require(explanations.keySet.forall(options.indices.contains), s"Explanations of $elementId must belong to its options")
     WorkbookContentChoiceInteraction(elementId, instruction,
-      options.zipWithIndex.map((id, index) => ChoiceOption(WorkbookContent(id), explanations.get(index))), allowMultiple, expected, hintCards)
+      options.zipWithIndex.map((id, index) => ChoiceOption(WorkbookContent(id), explanations.get(index))), multiple, expected, hintCards)
+  }
 
   /** [[of]] with the right options named instead of counted; a name that is not an option fails when the workbook is
     * built.
     */
   def ticked(elementId: ElementId, instruction: LanguageMapContentId, options: Seq[LanguageMapContentId],
-      expected: Seq[LanguageMapContentId], allowMultiple: Boolean = false): WorkbookContentChoiceInteraction = {
+      expected: Seq[LanguageMapContentId], multiple: Boolean = false): WorkbookContentChoiceInteraction = {
     require(expected.forall(options.contains), s"Expected choices of $elementId must be among its options")
-    of(elementId, instruction, options, allowMultiple, Option.when(expected.nonEmpty)(expected.map(options.indexOf)))
+    of(elementId, instruction, options, multiple, Option.when(expected.nonEmpty)(expected.map(options.indexOf)))
   }
 
   /** One option: its text and, optionally, why it is right or wrong (as an assignment item's explanation). */

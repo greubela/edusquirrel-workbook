@@ -37,7 +37,7 @@ case class CreateEvacuationWorkbook() extends WorkbookFactory {
 
   /** p. 6 III and IV: the factors of p. 6 II (at most three) that decide a situation. */
   private def decisiveFactors(elementId: ElementId, prompt: String) = WorkbookContentChoiceInteraction.of(elementId, key(prompt),
-    (CreateEvacuationWorkbook.factors :+ "Own").map(factor => key(s"factor$factor")), allowMultiple = true)
+    (CreateEvacuationWorkbook.factors :+ "Own").map(factor => key(s"factor$factor")), multiple = true)
 
   override def createWorkbook: Workbook = workbook(key("title"), List(foreword, dryRuns, gridAutomaton,
     schoolImprovements, lockers, doorWidth, masterplan, modelAudit, experts, further), User.AndreGreubel)
@@ -88,7 +88,7 @@ case class CreateEvacuationWorkbook() extends WorkbookFactory {
       ExerciseContainer(ElementId("evacuation-lockers-box"), key("lockersTitle"), (
         List(ContentDisplay.text(ElementId("evacuation-lockers-task"), key("lockersTask")), ContentDisplay.text(ElementId("evacuation-lockers-figure"), key("lockersFigure")),
           WorkbookContentChoiceInteraction.of(ElementId("evacuation-lockers-choice"), key("lockersChoice"),
-            List("TopLeft", "TopRight", "BottomLeft", "BottomRight").map(locker => key(s"lockers$locker")), allowMultiple = true)) ++
+            List("TopLeft", "TopRight", "BottomLeft", "BottomRight").map(locker => key(s"lockers$locker")), multiple = true)) ++
           TextInteraction.question(key("lockersPredictionQuestion"), ElementId("evacuation-lockers-prediction")) ++
           List(ContentDisplay.text(ElementId("evacuation-lockers-test"), key("lockersTest")), simulation(ElementId("evacuation-lockers-experiment"), CreateEvacuationWorkbook.sportsHall)) ++
           TextInteraction.question(key("lockersResultsTask"), ElementId("evacuation-lockers-results")))),

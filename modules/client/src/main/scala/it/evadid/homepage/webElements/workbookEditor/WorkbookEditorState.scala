@@ -174,7 +174,7 @@ object WorkbookEditorState {
   private val StoreDelayMs = 500
 
   /** The editor's own labels (`resources/languageMaps/eva/workbookEditor`); templates and settings name theirs as
-    * `Template-<key>`, `Template-<key>Info`, `Field-<key>` and `Field-<key>NotText`.
+    * `Template-<key>`, `Template-<key>Info`, `Field-<key>`, `Field-<key>NotText` and `Field-<key>Warning`.
     */
   object Labels {
     def apply(key: String): LanguageMapContentId = LanguageMapContentId("workbookEditor", key)

@@ -85,7 +85,7 @@ object WorkbookElementSamples {
       SqlCommandExercise(ElementId("sql"), SqlDatabaseConfig("school_exercises"), s"SELECT '$special';"),
       CoordinatePlotInteraction(ElementId("plot"), content("plot/title"),
         content("plot/x"), content("plot/y"), PlotAxis(0, 3, 0.5), PlotAxis(0, 30, 10)),
-      WorkbookContentChoiceInteraction.of(ElementId("choice"), content("choice/prompt"), Seq(content("choice/a"), content("choice/b")), allowMultiple = true,
+      WorkbookContentChoiceInteraction.of(ElementId("choice"), content("choice/prompt"), Seq(content("choice/a"), content("choice/b")), multiple = true,
         expected = Some(Seq(1)), explanations = Map(0 -> content("choice/why"))),
       ThresholdNeuronInteraction(ElementId("neuron"), List(content("neuron/input")),
         List(NeuronExample(content("neuron/row"), List(1), true)), NeuronParameters(List(1), 1)),

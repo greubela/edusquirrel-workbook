@@ -68,7 +68,7 @@ class CheckReportSpec extends FunSuite {
 
   test("wrong parts name wrong options, filled wrong cells and misplaced items only") {
     val choice = WorkbookContentChoiceInteraction.of(ElementId("choice"), id("q"), (0 until 3).map(index => id(s"o$index")),
-      allowMultiple = true, expected = Some(Seq(0)))
+      multiple = true, expected = Some(Seq(0)))
     val selected = (0 until 3).foldLeft(choice.defaultValue)((state, index) => choice.select(state, index, index != 1))
     assertEquals(choice.wrongParts(selected), Set(2))
 

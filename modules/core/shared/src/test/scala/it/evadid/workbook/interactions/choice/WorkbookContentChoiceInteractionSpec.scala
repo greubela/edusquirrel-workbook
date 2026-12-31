@@ -24,7 +24,7 @@ class WorkbookContentChoiceInteractionSpec extends FunSuite {
   private val texts = (0 to 2).map(i => id(s"option$i"))
   private def content(index: Int) = WorkbookContent(texts(index))
   private val single = WorkbookContentChoiceInteraction.of(ElementId("single"), id("prompt"), texts, expected = Some(Seq(0)))
-  private val multiple = WorkbookContentChoiceInteraction.of(ElementId("multi"), id("prompt"), texts, allowMultiple = true, expected = Some(Seq(0, 1)))
+  private val multiple = WorkbookContentChoiceInteraction.of(ElementId("multi"), id("prompt"), texts, multiple = true, expected = Some(Seq(0, 1)))
 
   private def selected(e: WorkbookContentChoiceInteraction, indices: Int*) = indices.foldLeft(e.defaultValue)((s, i) => e.select(s, i, true))
 
