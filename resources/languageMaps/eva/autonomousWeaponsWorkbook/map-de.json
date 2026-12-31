@@ -154,6 +154,25 @@
   "effectBias": "d) … wozu der Bias dient.",
   "effectWeights": "e) … wozu die Gewichte dienen.",
   "effectActivation": "f) … wozu die Aktivierungsfunktion (hier die Sigmoid-Funktion) dient.",
+  "effectNeuronTry": {
+    "markdown": "Bevor du in NetVisard ein ganzes Netz trainierst, stellst du ein einzelnes Neuron von Hand ein. Seine vier Eingaben sind die vier Pixel eines 2×2-Bildes: 1 steht für einen hellen, 0 für einen dunklen Pixel. Das Neuron gibt 1 aus, wenn die Summe aus Eingabe mal Gewicht mindestens so groß ist wie der Schwellenwert.\n\n**Finde** Gewichte und einen Schwellenwert, sodass das Neuron genau die Bilder mit mindestens drei hellen Pixeln als „hell“ erkennt."
+  },
+  "effectNeuronTryExplain": {
+    "markdown": "**Erkläre**, welche Rolle die Gewichte und der Schwellenwert dabei spielen und was der Schwellenwert mit dem Bias aus dem Video zu tun hat."
+  },
+  "effectNeuronTryTitle": "Ein Neuron von Hand einstellen",
+  "pixelTopLeft": "Pixel oben links",
+  "pixelTopRight": "Pixel oben rechts",
+  "pixelBottomLeft": "Pixel unten links",
+  "pixelBottomRight": "Pixel unten rechts",
+  "imageA": "Bild A",
+  "imageB": "Bild B",
+  "imageC": "Bild C",
+  "imageD": "Bild D",
+  "imageE": "Bild E",
+  "effectNeuronTrySolution": {
+    "markdown": "*Ergänzung der digitalen Ausgabe, nicht im Original.*\n\nZum Beispiel alle Gewichte 1 und Schwellenwert 3: Dann zählt das Neuron die hellen Pixel und gibt ab drei hellen Pixeln 1 aus. Auch alle Gewichte 2 und Schwellenwert 6 passen. Die Gewichte legen fest, wie stark jeder Pixel zählt, der Schwellenwert, ab wann das Neuron „feuert“. Er entspricht einem negativen Bias: Statt die Summe mit dem Schwellenwert zu vergleichen, kann man den Bias addieren und mit 0 vergleichen."
+  },
   "effectVideoSolution": {
     "markdown": "a) Input: Farb- oder Helligkeitswerte für jedes Pixel des Bildes, das klassifiziert werden soll\n\nb) Output: Klasse (in diesem Fall 0, 1, 2, 3, 4, 5, 6, 7, 8 oder 9)\n\nc) Hidden Layer: Verarbeitung des Bildes, Erkennen von Mustern\n\nd) Bias: Beeinflussung des Output-Wertes\n\ne) Gewichte: Relevanz von bestimmten Neuronen verstärken/abschwächen\n\nf) Aktivierungsfunktion: bestimmt die Schwelle, ab der ein Neuron seinen Wert weitergibt"
   },
@@ -268,8 +287,16 @@
   "effectFlagsB": {
     "markdown": "b) **Erkläre**, welche Auswirkungen die Lernrate auf die Effektivität des KNN hat und warum.\n\n**Tipp:** Denke noch einmal an die Fehlerberg-Metapher."
   },
+  "effectFlagsCanvas": {
+    "markdown": "c) Zum Vergleich: Die folgende Leinwand hat zwei feste Detektoren, deren Gewichte alle 1 sind. Der eine prüft die sechs Pixel der linken Spalte, der andere die sechs Pixel der oberen Zeile. Jeder gibt 1 aus, wenn alle sechs Pixel schwarz sind. Lade die beiden Flaggen, schalte dann einzelne Pixel um, als wäre das Bild verrauscht, und beobachte die Ausgaben.\n\n**Erkläre**, warum dein trainiertes Netz mit verrauschten Flaggen besser zurechtkommt als diese festen Detektoren."
+  },
+  "effectFlagsCanvasTitle": "Flaggen mit festen Detektoren",
+  "flagVertical": "Vertikale Flagge (v)",
+  "flagHorizontal": "Horizontale Flagge (h)",
+  "probeLeftColumn": "Detektor linke Spalte (v)",
+  "probeTopRow": "Detektor obere Zeile (h)",
   "effectFlagsSolution": {
-    "markdown": "b)\n- Lernrate zu klein: Das Netz verbessert sich nach einer Zeit nicht mehr, kommt nicht aus einem hoch gelegenen Tal heraus weiter nach unten.\n- Lernrate zu groß: Das Netz wird instabil, verbessert und verschlechtert sich andauernd schlagartig, findet meist nicht das tiefe Tal, sondern irgendein zufälliges Tal, das für die aktuelle, mitunter sehr spezifische Batch geeigneter ist."
+    "markdown": "b)\n- Lernrate zu klein: Das Netz verbessert sich nach einer Zeit nicht mehr, kommt nicht aus einem hoch gelegenen Tal heraus weiter nach unten.\n- Lernrate zu groß: Das Netz wird instabil, verbessert und verschlechtert sich andauernd schlagartig, findet meist nicht das tiefe Tal, sondern irgendein zufälliges Tal, das für die aktuelle, mitunter sehr spezifische Batch geeigneter ist.\n\nc) *Ergänzung der digitalen Ausgabe, nicht im Original.* Schon ein umgeschalteter Pixel in der linken Spalte oder oberen Zeile lässt den festen Detektor versagen. Ein trainiertes Netz gewichtet alle 36 Pixel und hat beim Training viele verrauschte Beispiele gesehen. Es verlässt sich deshalb nicht auf einzelne Pixel, sondern auf das Gesamtmuster."
   },
   "effectEnd": {
     "markdown": "Du kennst nun die technischen Grundlagen von AWS. Zuerst hast du dich mit den Trainingsdaten und danach mit dem Aufbau von KNNs inklusive dem Lernprozess in den Hidden Layers beschäftigt. Doch bisher blieb unklar, was ein KNN in den Hidden Layers eigentlich lernt. Im nächsten Abschnitt geht es um Transparenz. Hier werden wir Licht in die Hidden Layers werfen, um die Gründe für Klassifizierungen nachzuvollziehen."

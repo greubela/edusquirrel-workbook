@@ -8,6 +8,9 @@ import it.evadid.workbook.abstractions.grading.AcceptedAnswer.Number
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.{StoryLabel, TermLabel}
 import it.evadid.workbook.elements.structure.Workbook
 import it.evadid.workbook.interactions.basic.TextInteraction.TextCheck
+import it.evadid.workbook.interactions.neuron.{NeuronExample, NeuronParameters, ThresholdNeuronInteraction}
+import it.evadid.workbook.interactions.pixel.{BinaryPixelImage, BinaryPixelInteraction, PixelPosition, PixelPreset,
+  PixelThresholdProbe}
 import it.evadid.workbook.session.user.{User, UserId}
 
 /** Marcel Schwericke's workbook "Sind autonome Waffensysteme objektiver als menschliche Soldat(inn)en?"
@@ -94,6 +97,8 @@ case class CreateAutonomousWeaponsWorkbook() extends NativeEditionFactory {
     section(s,
       numberedTask(s, "effectVideo", 1, (text(s, "effectVideo") :: text(s, "effectNetworkImage") :: parts(s, "effectInput",
         "effectOutput", "effectHidden", "effectBias", "effectWeights", "effectActivation"))*),
+      solvedTask(s, "effectNeuronTry", "effectNeuronTryTitle", text(s, "effectNeuronTry"), lightNeuron(s),
+        text(s, "effectNeuronTryExplain"), answer(s, "effectNeuronTryExplain")),
       numberedTask(s, "effectGreyscale", 2, text(s, "effectGreyscale"), term(s, "effectClassify"), text(s, "effectGreyscaleSteps"),
         text(s, "effectGreyscaleA"), text(s, "effectGreyscaleB"), text(s, "effectGreyscaleC"),
         table(s, "effectStatistics", None, List("trainingStatistics", "testStatistics"), (1 to 5).map(i => s"run$i"))),
@@ -114,8 +119,35 @@ case class CreateAutonomousWeaponsWorkbook() extends NativeEditionFactory {
       numberedTask(s, "effectFactors", 6, (text(s, "effectFactors") :: parts(s, "effectFactorsA", "effectFactorsB",
         "effectFactorsC", "effectFactorsD"))*),
       solvedTask(s, "effectFlags", "extraTask", text(s, "effectFlags"), text(s, "effectFlagsA"), text(s, "effectFlagsB"),
-        answer(s, "effectFlagsB")),
+        answer(s, "effectFlagsB"), text(s, "effectFlagsCanvas"), flagCanvas(s), answer(s, "effectFlagsCanvas")),
       text(s, "effectEnd"))
+  }
+
+  /** Not in the original: a single neuron over the four pixels of a 2×2 image, set by hand before NetVisard trains a
+    * whole network on such images; it takes an image with at least three light pixels as light.
+    */
+  private def lightNeuron(s: String) = ThresholdNeuronInteraction(eid(s, "light-neuron"),
+    List("pixelTopLeft", "pixelTopRight", "pixelBottomLeft", "pixelBottomRight").map(id),
+    List(
+      NeuronExample(id("imageA"), List(1, 1, 1, 1), true),
+      NeuronExample(id("imageB"), List(1, 0, 1, 1), true),
+      NeuronExample(id("imageC"), List(1, 0, 0, 1), false),
+      NeuronExample(id("imageD"), List(0, 1, 0, 0), false),
+      NeuronExample(id("imageE"), List(1, 1, 1, 0), true)
+    ), NeuronParameters(List(1, 1, 1, 1), 1))
+
+  /** Not in the original: the flags of NetVisard's dataset "Flaggen 6x6" on an ungraded canvas with two fixed
+    * detectors, the full left column for vertical and the full top row for horizontal flags, to set against the
+    * trained network's robustness to noise.
+    */
+  private def flagCanvas(s: String) = {
+    val vertical = BinaryPixelImage.fromRows(List.fill(6)("110011"))
+    val horizontal = BinaryPixelImage.fromRows(List("111111", "111111", "000000", "000000", "111111", "111111"))
+    BinaryPixelInteraction(eid(s, "flag-canvas"), id("effectFlagsCanvasTitle"), BinaryPixelImage.blank(6, 6),
+      probes = List(
+        PixelThresholdProbe(id("probeLeftColumn"), (0 until 6).map(PixelPosition(_, 0)), 6),
+        PixelThresholdProbe(id("probeTopRow"), (0 until 6).map(PixelPosition(0, _)), 6)),
+      presets = List(PixelPreset(id("flagVertical"), vertical), PixelPreset(id("flagHorizontal"), horizontal)))
   }
 
   private def transparency = {
