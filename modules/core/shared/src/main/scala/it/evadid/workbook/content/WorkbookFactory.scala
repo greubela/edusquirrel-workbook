@@ -120,13 +120,6 @@ trait WorkbookFactory {
   /** Language-map text shown in the format its entries declare. */
   protected def contentDisplay(id: ElementId, langIdContent: String): ContentDisplay = ContentDisplay(id, WorkbookContent(LanguageMapContentId(langIdContent)))
 
-  /** For each key, the language-map text `<languageMapId>/<key>` (ID `<idPrefix>-<key>-prompt`) followed by a text
-    * input `<idPrefix>-<key>` for the learner's answer.
-    */
-  protected def reflectionPrompts(languageMapId: String, idPrefix: String, keys: Seq[String]): List[WorkbookElement] =
-    keys.toList.flatMap(key => List(contentDisplay(ElementId(s"$idPrefix-$key-prompt"), s"$languageMapId/$key"),
-      createTextInput(ElementId(s"$idPrefix-$key"))))
-
   /** A labelled box of several parts, e.g. a text with a picture or table between its paragraphs; the parts are the
     * group `<id>-body`.
     */

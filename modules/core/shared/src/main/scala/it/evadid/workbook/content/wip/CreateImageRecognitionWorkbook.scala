@@ -28,16 +28,15 @@ case class CreateImageRecognitionWorkbook() extends NativeEditionFactory {
     box(scope, name, s"${name}Title", (text(scope, name) +: elements)*)
 
   /** A task answered in free text. */
-  private def written(scope: String, name: String, before: WorkbookElement*): WorkbookElement =
-    task(scope, name, (before :+ answer(scope, name))*)
+  private def written(scope: String, name: String): WorkbookElement = task(scope, name, answer(scope, name))
 
   /** A reading box of the original: the text `key` (and the pictures `extra`) under the heading `<key>Title`. */
   private def reading(scope: String, key: String, extra: String*): WorkbookElement =
     infoOf(scope, key, s"${key}Title", StoryLabel, (key +: extra).map(text(scope, _))*)
 
-  /** A free text answer that predates the edition, after its prompt `key`. */
-  private def keptReflection(scope: String, key: String, answerId: String): List[WorkbookElement] =
-    List(text(scope, key), createTextInput(keptId(answerId)))
+  /** The prompt `key` followed by its free text answer, which predates the edition and keeps the ID `image-<key>`. */
+  private def keptReflection(scope: String, key: String): List[WorkbookElement] =
+    List(text(scope, key), createTextInput(keptId(key)))
 
   override def createWorkbook: Workbook = workbook(group + "/workbookTitle",
     List(introduction, everyday, thresholdNeuron, binaryPixels, generalization, schoolChatbots),
@@ -64,7 +63,7 @@ case class CreateImageRecognitionWorkbook() extends NativeEditionFactory {
     val s = "everyday"
     section(s,
       reading(s, "photoStory"),
-      written(s, "findCats", text(s, "photoLibrary")),
+      task(s, "findCats", text(s, "photoLibrary"), answer(s, "findCats")),
       text(s, "searchApps"),
       task(s, "ownSearch", table(s, "ownSearch", Some("number"), numbers(3), List("searchTerm", "searchWorked"))),
       text(s, "searchQueries"),
@@ -83,7 +82,7 @@ case class CreateImageRecognitionWorkbook() extends NativeEditionFactory {
     val terms = List("inputLayer", "weights", "outputLayer", "neurons", "thresholds", "hiddenLayer")
     section(s,
       text(s, "computersIntro"),
-      written(s, "computerUses", text(s, "computersImage")),
+      task(s, "computerUses", text(s, "computersImage"), answer(s, "computerUses")),
       term(s, "algorithm"),
       reading(s, "poolExample", "poolFlowchart", "poolDoubts"),
       task(s, "poolAlgorithm", text(s, "linaWeek"),
@@ -135,14 +134,14 @@ case class CreateImageRecognitionWorkbook() extends NativeEditionFactory {
     section(s, box(s, "robustnessGeneralization", "generalizationTitle",
       (List(text(s, "robustnessTask"), pixelRobustness, text(s, "robustnessObservationTask"), robustnessObservations) ++
         List("adversarialReflection", "generalizationReflection", "mnistReflection", "recognitionReassessment",
-          "roadSignReflection").flatMap(key => keptReflection(s, key, key)))*))
+          "roadSignReflection").flatMap(keptReflection(s, _)))*))
   }
 
   private def schoolChatbots = {
     val s = "schoolChatbots"
     section(s, box(s, "schoolChatbotAdvice", "schoolChatbotsTitle",
       (List(text(s, "schoolChatbotScenario"), chatbotResearch, text(s, "schoolChatbotAssessmentTask"), chatbotAssessment) ++
-        keptReflection(s, "schoolChatbotJudgment", "schoolChatbotJudgment"))*))
+        keptReflection(s, "schoolChatbotJudgment"))*))
   }
 
   // Binary encoding of the source's week: Lina available, a friend available,
