@@ -12,7 +12,7 @@ import scala.concurrent.{ExecutionContext, Future}
 class ScenarioCache(resourceRoot: String) {
 
   private val floorMaps = EvaDataCache[(String, EvaSpriteMap), EvaFloorMap](ConsoleLogger("ScenarioFloorMaps"),
-    SyncCacheFunction(key => FloorMapIO(key._2).decode(key._1)))
+    SyncCacheFunction(key => FloorMapIO(key._2).deserialize(key._1)))
 
   def loadScenario(str: String): (Option[SpriteMapResourceIdentifier], Future[EvaSpriteMap], Future[EvaFloorMap]) = {
     val spriteMap = FloorMapIO.spriteMapOf(str, resourceRoot)
