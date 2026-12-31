@@ -1,7 +1,9 @@
 package it.evadid.vm.live
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
+import it.evadid.vm.analysis.PythonSourceFacts
 import it.evadid.vm.conversion.ProgrammingStateConverter
+import it.evadid.vm.conversion.layer.Lineage
 import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, ModuleIdPathBased, SourceKind, TextBasedProgramModule}
 import it.evadid.vm.editing.text.PythonMethodEditing
 import it.evadid.vm.execution.{ExecutionLimits, ProgramEngine, ProgramRecording, ProgramRunRequest, ProgramStop, RunnableProgram}
@@ -56,34 +58,32 @@ final case class LiveProgram(answer: ProgrammingStateTextBased, script: Programm
         groups.lastOption.filter(_._1 == owner).fold(groups :+ (owner -> Vector(call)))((_, calls) => groups.init :+ (owner -> (calls :+ call)))
       }
 
+  /** The line taking the object `found` off the bench: its name, not the object other names may still hold. */
+  def removal(found: LiveState.LiveObject): String = s"del ${found.name}"
+
   /** The name of a new variable the learner wishes to call `wished`: with a number where `state` or the program has the
-    * name already; none for a name Python does not allow.
+    * name already or an import or Python's library would be hidden; none for a name Python does not allow.
     */
   def freeName(wished: String, state: LiveState): Option[String] = Option.when(SourceNames.validName(wished, Python)) {
-    LiveProgram.numbered(wished, state.names ++ diagram.classes.map(_.name) ++ diagram.classes.filter(isModule).flatMap(_.functions.map(_.name)))
+    LiveProgram.numbered(wished, state.names ++ diagram.classes.map(_.name) ++ diagram.classes.filter(isModule).flatMap(_.functions.map(_.name)) ++
+      imported ++ SourceNames.libraryNames.getOrElse(Python, Set.empty))
   }
 
   /** The name the live mode suggests for a new object of `umlClass`: `point1`, as BlueJ does. */
   def suggestedName(umlClass: UmlClass, state: LiveState): String =
     LiveProgram.numbered(umlClass.name.take(1).toLowerCase + umlClass.name.drop(1) + "1", state.names)
 
+  /** The names the answer's imports bind, which a run's final state leaves out. */
+  private lazy val imported: Set[String] = answer.moduleTexts.flatMap(PythonSourceFacts.of(_).imports.flatMap(_.names)).toSet
+
   private def isModule(umlClass: UmlClass): Boolean = umlClass.sourceKey == PythonMethodEditing.module
 
   private def offered(member: UmlMember): Boolean = member.visibility == UmlVisibility.Public && !member.name.startsWith("__")
 
   /** `umlClass` and the program's classes it inherits from, nearest first. */
-  private def lineage(umlClass: UmlClass): Vector[UmlClass] = {
-    def from(open: Vector[UmlClass], found: Vector[UmlClass]): Vector[UmlClass] = open.headOption.fold(found) { next =>
-      if found.exists(_.name == next.name) then from(open.tail, found)
-      else {
-        val parents = diagram.relations.filter(relation => relation.from == next.name && relation.kind == UmlRelation.Kind.Inheritance)
-          .flatMap(relation => diagram.classes.find(_.name == relation.to))
-        from(open.tail ++ parents, found :+ next)
-      }
-    }
-
-    from(Vector(umlClass), Vector.empty)
-  }
+  private def lineage(umlClass: UmlClass): Vector[UmlClass] = Lineage.of(umlClass, _.name, next =>
+    diagram.relations.filter(relation => relation.from == next.name && relation.kind == UmlRelation.Kind.Inheritance)
+      .flatMap(relation => diagram.classes.find(_.name == relation.to)))
 
   /** The methods of `umlClass` with the class defining each, inherited ones last, without overridden ones. */
   private def methods(umlClass: UmlClass): Vector[(String, UmlMember)] =

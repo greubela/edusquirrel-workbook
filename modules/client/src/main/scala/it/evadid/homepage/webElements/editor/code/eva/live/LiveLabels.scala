@@ -14,7 +14,7 @@ final case class LiveLabels(text: LanguageMapContentId => Signal[String]) {
   val hint: Signal[String] = text(InteractionEditorLabel.LiveMode("Hint"))
   val objects: Signal[String] = text(InteractionEditorLabel.LiveMode("Objects"))
   val noObjects: Signal[String] = text(InteractionEditorLabel.LiveMode("NoObjects"))
-  val values: Signal[String] = text(InteractionEditorLabel.LiveMode("Values"))
+  val values: Signal[String] = text(InteractionEditorLabel.ProgramDebugger("Variables"))
   val noAttributes: Signal[String] = text(InteractionEditorLabel.LiveMode("NoAttributes"))
 
   /** The menus' own entries: a new object's caption, showing an object's attributes, removing it, and the heading of
@@ -41,12 +41,12 @@ final case class LiveLabels(text: LanguageMapContentId => Signal[String]) {
   val emptyScript: Signal[String] = text(InteractionEditorLabel.LiveMode("EmptyScript"))
   val undo: Signal[String] = text(InteractionEditorLabel.LiveMode("Undo"))
   val restart: Signal[String] = text(InteractionEditorLabel.LiveMode("Restart"))
-  val running: Signal[String] = text(InteractionEditorLabel.LiveMode("Running"))
+  val running: Signal[String] = text(InteractionEditorLabel.ProgramExecution("Running"))
 
   /** Before a line that raised an error and is not kept, and its error. */
   val refused: Signal[String] = text(InteractionEditorLabel.LiveMode("Refused"))
   val unavailable: Signal[String] = text(InteractionEditorLabel.LiveMode("Unavailable"))
-  val close: Signal[String] = text(InteractionEditorLabel.LiveMode("Close"))
+  val close: Signal[String] = text(InteractionEditorLabel.Editor("CloseEnlarged"))
   val output: Signal[String] = text(InteractionEditorLabel.ProgramDebugger("Output"))
   val drawing: Signal[String] = text(InteractionEditorLabel.ProgramDebugger("Drawing"))
 }

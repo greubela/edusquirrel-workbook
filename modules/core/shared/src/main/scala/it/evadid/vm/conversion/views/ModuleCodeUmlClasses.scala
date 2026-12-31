@@ -57,7 +57,8 @@ private[conversion] object ModuleCodeUmlClasses {
       done :+ UmlMember(UmlEntityKey(name, Some(UmlMemberKey(UmlEntityKind.Function, function.name, done.count(_.name == function.name)))),
         s"${visible.symbol}${function.name}(${parameters.map(_.text).mkString(", ")})$result", visible,
         function.modifiers.isStatic,
-        function.modifiers.isAbstract, function.code, path = StructurePath.find(paths, StructureType.Function, function.name, function.span), parameters = parameters)
+        function.modifiers.isAbstract, function.code, path = StructurePath.find(paths, StructureType.Function, function.name, function.span), parameters = parameters,
+        returnsValue = function.returnsValue)
     }
     UmlClass(BeEntityName.fromCodeString(name), name, code, isAbstract = false, attributeMembers, functionMembers, UmlClassOrigin.Program,
       path = path)

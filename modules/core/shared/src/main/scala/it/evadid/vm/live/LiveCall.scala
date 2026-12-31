@@ -11,12 +11,19 @@ final case class LiveCall(callee: String, label: String, declared: Vector[Parame
   /** The parameters a call passes: the declared ones without markers such as a lone `*`. */
   val parameters: Vector[ParameterDeclaration] = declared.filterNot(_.isMarker)
 
-  /** Whether the call can leave out `parameter`: it has a default value or takes any number of values. */
-  def optional(parameter: ParameterDeclaration): Boolean = parameter.text.contains("=") || parameter.text.startsWith("*")
+  /** Whether `parameter` takes any number of values (`*args`), so everything before it must be passed by position too. */
+  private def takesRest(parameter: ParameterDeclaration): Boolean = parameter.text.startsWith("*") && !parameter.text.startsWith("**")
 
-  /** The parameters `arguments` (expressions by parameter, empty where none was entered) must still give. */
-  def missing(arguments: Seq[String]): Vector[ParameterDeclaration] =
-    parameters.zipWithIndex.collect { case (parameter, index) if !optional(parameter) && arguments.lift(index).forall(_.isBlank) => parameter }
+  /** The parameters `arguments` (expressions by parameter, empty where none was entered) must still give: those without
+    * default value, and all before a `*args` that got a value.
+    */
+  def missing(arguments: Seq[String]): Vector[ParameterDeclaration] = {
+    val passed = parameters.zipWithIndex.map((parameter, index) => parameter -> arguments.lift(index).exists(!_.isBlank))
+    val byPosition = passed.lastIndexWhere((parameter, entered) => entered && takesRest(parameter))
+    passed.zipWithIndex.collect { case ((parameter, false), index)
+      if !parameter.text.startsWith("*") && (!parameter.hasDefault || index < byPosition) => parameter
+    }
+  }
 
   /** The line of the program that makes this call with `arguments`, by parameter: arguments left out keep their
     * defaults; those after one, and those Python takes only so, are passed by name. With a `name` the line keeps the
@@ -39,11 +46,8 @@ object LiveCall {
     case Object, Value, Nothing
   }
 
-  /** A line returning a value, not only `return` or `return None`. */
-  private val returned = """^\s*(?:(?:if|else|elif|for|while)\b.*:\s*)?return[ \t(]+(?!None\s*$)\S""".r
-
   /** The call of the function `member`, written `callee`. */
   private[live] def of(callee: String, member: UmlMember): LiveCall =
     LiveCall(callee, member.label.stripPrefix(member.visibility.symbol), member.parameters,
-      if member.code.linesIterator.exists(returned.findFirstIn(_).isDefined) then Gives.Value else Gives.Nothing)
+      if member.returnsValue then Gives.Value else Gives.Nothing)
 }

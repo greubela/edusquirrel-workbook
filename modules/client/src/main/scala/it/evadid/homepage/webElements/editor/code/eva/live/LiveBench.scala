@@ -14,9 +14,8 @@ import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps.Turtle
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.TurtleJsxGraphRenderer
 import it.evadid.vm.execution.python.StepVariable
 import it.evadid.vm.execution.turtle.TurtleCommand
-import it.evadid.vm.execution.{ExecutionOutcome, ProgramRunRecord}
+import it.evadid.vm.execution.ProgramRunRecord
 import it.evadid.vm.live.{LiveCall, LiveProgram, LiveState}
-import it.evadid.vm.modules.BeModules
 import it.evadid.vm.state.ProgrammingStateTextBased
 import it.evadid.vm.uml.UmlClass
 import it.evadid.workbook.abstractions.feedback.{FeedbackOutcome, FeedbackState}
@@ -65,11 +64,15 @@ final class LiveBench(answer: Signal[ProgrammingStateTextBased], session: LiveSe
 
   private def reason(failure: Throwable): MessageText = MessageText.Untranslated(Option(failure.getMessage).getOrElse(failure.toString))
 
+  /** The last line of `reason`, which of a traceback is the error. */
+  private def lastLine(reason: MessageText): Element =
+    code(child.text <-- messages.map(in => in(reason).linesIterator.filterNot(_.isBlank).toVector.lastOption.getOrElse("")))
+
   /** Keeps the tried `line` where it completed; otherwise the script stays as it was. */
   private def tried(line: String, program: LiveProgram, result: Try[ProgramRunRecord]): Unit = {
     trying.set(false)
     result match {
-      case Success(run) if run.outcome == ExecutionOutcome.Completed =>
+      case Success(run) if run.completed =>
         ended.set(Some(program -> result))
         session.script.set(program.script)
       case Success(run) => refused.set(run.failure.map(line -> _))
@@ -101,10 +104,16 @@ final class LiveBench(answer: Signal[ProgrammingStateTextBased], session: LiveSe
     now._1.callsOn(found).flatMap((owner, calls) =>
       Option.when(owner != found.instance.className)(HtmlDropdownMenu.menuLabel(labels.inherited.map(_.filledIn(Seq(owner))))).toSeq ++
         calls.map(callEntry(_, now))) ++
-      Seq(HtmlDropdownMenu.menuLabel(Val(found.name)), menu.entry(labels.inspect)(inspect(found.name)), menu.entry(labels.remove)(clicked.emit(s"del ${found.name}")))
+      Seq(HtmlDropdownMenu.menuLabel(Val(found.name)), menu.entry(labels.inspect)(inspect(found.name)), menu.entry(labels.remove)(clicked.emit(now._1.removal(found))))
 
-  /** What the menus act on: the program and state shown, while no line is running. */
-  private val shown: Signal[(LiveProgram, LiveState, Boolean)] = program.combineWith(state, busy)
+  /** Why the program shown did not run to its end: then no line after it would run either. */
+  private val broken: Signal[Option[MessageText]] = ended.signal.map(_.flatMap {
+    case (_, Success(run)) => run.failure
+    case (_, Failure(failure)) => Some(reason(failure))
+  }).distinct
+
+  /** What the menus act on: the program and state shown, while no line is running and one could run. */
+  private val shown: Signal[(LiveProgram, LiveState, Boolean)] = program.combineWith(state, busy.combineWith(broken).map(_ || _.isDefined))
 
   /** An object as BlueJ shows it: a red rounded card with its underlined name and class. */
   private def card(name: String, found: Signal[LiveState.LiveObject]): Element = {
@@ -170,8 +179,7 @@ final class LiveBench(answer: Signal[ProgrammingStateTextBased], session: LiveSe
   private val output: Signal[FeedbackState[ProgramRunRecord]] = record.map(_.fold(FeedbackState.NotRequested)(run =>
     FeedbackState.Ended(FeedbackOutcome.Completed(run), Instant.EPOCH)))
 
-  private val drawing: Signal[Vector[TurtleCommand[Double]]] = record.map(_.fold(Vector.empty)(
-    _.log.moduleCommands.flatMap(BeModules.Turtle.command))).distinct
+  private val drawing: Signal[Vector[TurtleCommand[Double]]] = record.map(_.fold(Vector.empty)(_.turtleCommands.toVector)).distinct
 
   override def getDomElement(): Element =
     div(cls := "structure-editor live-mode", appearance.shell, aria.busy <-- busy, running,
@@ -198,10 +206,9 @@ final class LiveBench(answer: Signal[ProgrammingStateTextBased], session: LiveSe
             span(cls := "live-mode__status", role := "status", child.text <-- busy.combineWith(labels.running).map((now, text) => if now then text else ""))),
           child.maybe <-- refused.signal.map(_.map((line, reason) => div(cls := "live-mode__refused", role := "alert",
             span(child.text <-- labels.refused), code(line),
-            code(child.text <-- messages.map(in => in(reason).linesIterator.filterNot(_.isBlank).toVector.lastOption.getOrElse(""))))))),
+            lastLine(reason))))),
         section("live-mode__output", labels.output,
-          child.maybe <-- ended.signal.map(_.flatMap(_._2.failed.toOption)).map(_.map(failure =>
-            p(cls := "live-mode__refused", role := "alert", child.text <-- labels.unavailable, " ", child.text <-- messages.map(_(reason(failure)))))),
+          child.maybe <-- broken.map(_.map(reason => p(cls := "live-mode__refused", role := "alert", child.text <-- labels.unavailable, " ", lastLine(reason)))),
           ProgrammingExecutionPanel.console(output, labels.output, messages)),
         child.maybe <-- drawing.map(_.nonEmpty).distinct.map(Option.when(_)(section("live-mode__drawing", labels.drawing,
           TurtleJsxGraphRenderer.render(drawing.map(all => TurtleStepPanel.scene(all, all.size)), "Turtle",

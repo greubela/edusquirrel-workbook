@@ -12,7 +12,8 @@ students know: classes on top, objects on a bench below, everything through thei
 3. **Inspectors** stay open below the bench and follow every click. A field holding an object of the bench is an arrow
    that opens that object's inspector.
 4. **The dialog** asks for a new object's name and one expression per parameter, and shows the line of code they make
-   while it is typed. An object's name can be typed as a parameter. A method without parameters and result runs at once.
+   while it is typed. A class whose constructor the program does not write (`@dataclass`, a library's base class) is
+   offered without parameters. An object's name can be typed as a parameter. A method without parameters and result runs at once.
 5. **Beside them, the clicks as code**, so that the bench explains itself: the same lines typed below the program give
    the same objects. Undo takes the last line back, Restart all of them. A line that raises an error is shown with its
    error and not kept.

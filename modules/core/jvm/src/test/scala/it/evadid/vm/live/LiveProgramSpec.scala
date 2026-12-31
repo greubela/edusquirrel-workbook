@@ -72,12 +72,17 @@ class LiveProgramSpec extends FunSuite {
     val module = program.diagram.classes.flatMap(program.staticCalls)
     assertEquals(module.map(call => call.line(Seq("4"), None)), Seq("print(double(4))", "main()"), "a returned value is printed")
     assertEquals(module.head.line(Seq("4"), Some("eight")), "eight = double(4)")
+
+    val rest = LiveProgram(ProgrammingStateTextBased.fromRaw("def f(a, b=1, *rest): return a\n\ndef g():\n    def inner(): return 1\n", Python))
+    val calls = rest.diagram.classes.flatMap(rest.staticCalls)
+    assertEquals(calls.head.missing(Seq("1", "", "5")).map(_.name), Vector("b"), "what *rest follows is passed by position")
+    assertEquals(calls.map(_.gives), Seq(LiveCall.Gives.Value, LiveCall.Gives.Nothing), "a nested function's value is not the function's")
   }
 
   test("a name that is taken gets a number, one Python does not allow is refused") {
     val state = LiveState(Vector.empty, Vector(StepVariable("abc", "1"), StepVariable("square1", "1")))
-    assertEquals(Seq("abc", "square1", "double", "new", "class", "2x").map(program.freeName(_, state)),
-      Seq(Some("abc2"), Some("square2"), Some("double2"), Some("new"), None, None))
+    assertEquals(Seq("abc", "square1", "double", "random", "print", "new", "class", "2x").map(program.freeName(_, state)),
+      Seq(Some("abc2"), Some("square2"), Some("double2"), Some("random2"), Some("print2"), Some("new"), None, None))
     assertEquals(program.suggestedName(umlClass("Square"), state), "square2")
   }
 

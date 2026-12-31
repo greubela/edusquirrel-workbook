@@ -19,10 +19,10 @@ import it.evadid.vm.execution.{ExecutionLimits, ModuleInputs, ProgramFile}
   *    `from Circle import Circle` finds what the file defines. A run that traces `lines` (a unit test's) or records
   *    `steps` (the debugger's) does so with one trace function, which also counts each executed line of the program's
   *    files and its tests ([[testsFile]]) against the budget, records each line as a step up to `steps`
-  *    and tells the run's `watchers` of the calls and returns of the program's code. A run that records steps, or only
-  *    its `end`, reports its final state; with a `seed` the program's `random` starts from it. Any other run (a console's, a
-  *    grader's) traces only calls, which costs next to nothing: it counts no lines but the calls of the program's own
-  *    functions, and its worker's time limit stops it ([[ExecutionLimits]]);
+  *    and tells the run's `watchers` of the calls and returns of the program's code. Any other run (a console's, a
+  *    grader's, the live mode's) traces only calls, which costs next to nothing: it counts no lines but the calls of the program's own
+  *    functions, and its worker's time limit stops it ([[ExecutionLimits]]). A run that records steps, or only its `end`,
+  *    reports its final state; with a `seed` the program's `random` starts from it;
   *  - `Budget(steps, output, commands, calls)`, the counts a run may spend ([[ExecutionLimits]]: executed lines,
   *    characters written, recorded module calls, traced calls of the program's own functions); spending past one raises
   *    `LimitExceeded`, which also ends a run that catches it;

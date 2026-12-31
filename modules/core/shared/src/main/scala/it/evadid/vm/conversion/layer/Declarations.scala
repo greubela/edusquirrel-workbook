@@ -27,10 +27,11 @@ final case class DeclarationModifiers(visibility: BeVisibility, isStatic: Boolea
 
 /** All types and parameter/decorator text are spelled as written; no syntax node escapes through these views. A declared
   * type is also given as the neutral layer reads it (`declaredType`, `returnedType`, `supertypes`): as far as it has a
-  * form for it, a generic class as its class (Java's [[it.evadid.vm.conversion.javacode.JavaTypeLowering.erased]]).
+  * form for it, a generic class as its class (Java's [[it.evadid.vm.conversion.javacode.JavaTypeLowering.erased]]). A call
+  * can leave out a parameter with a default value (`hasDefault`).
   */
 final case class ParameterDeclaration(name: String, typeText: Option[String], declaredType: Option[NeutralType], text: String,
-    isMarker: Boolean = false)
+    isMarker: Boolean = false, hasDefault: Boolean = false)
 
 sealed trait MemberDeclaration {
   def owner: Option[String]
@@ -42,9 +43,11 @@ sealed trait MemberDeclaration {
   def code: String
 }
 
-/** `syntaxSpan` excludes surrounding trivia; `span` includes the lines replaced by a member editor. */
+/** `syntaxSpan` excludes surrounding trivia; `span` includes the lines replaced by a member editor. `returnsValue` is read
+  * from the body where the language needs no return type.
+  */
 final case class FunctionDeclaration(name: String, owner: Option[String], modifiers: DeclarationModifiers,
-    returnType: Option[String], returnedType: Option[NeutralType], parameters: Vector[ParameterDeclaration], hasBody: Boolean, isConstructor: Boolean,
+    returnType: Option[String], returnedType: Option[NeutralType], returnsValue: Boolean, parameters: Vector[ParameterDeclaration], hasBody: Boolean, isConstructor: Boolean,
     syntaxSpan: SourceSpan, span: SourceSpan, code: String, body: Option[SourceSpan] = None, decorators: Vector[String] = Vector.empty,
     nestedFunctions: Vector[FunctionDeclaration] = Vector.empty) extends MemberDeclaration
 
