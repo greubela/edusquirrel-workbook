@@ -101,9 +101,11 @@ structure `PrimmPythonCourse` with the checks of the programming tasks, and the 
   wait.
 - Max's "answer options" help makes the subtask a choice (`contentChoice`, several correct options allowed); a
   subtask that asks to run and compare becomes an instruction with an editor and a text for the comparison.
-- Two editions share this factory (`PrimmEdition`): `Course` (the eight sheets) and `Examples`
-  (`homepage/workbook/primm-python-examples/`, catalogue entry `primm-python-examples`) with Caesar and grades from
-  `examples.htm`; the examples' keys carry the prefix `examples` where they would clash (`examplesWorkbookTitle`).
+- Max's examples (`examples.htm`, Caesar and grades) are a workbook of their own, independent of the course
+  (`homepage/workbook/primm-python-examples/`, catalogue entry `primm-python-examples`): their structure
+  `PrimmPythonExamples`, their map `primmPythonExamplesWorkbook` and their pictures in
+  `workbookresources/primmPythonExamples/`. Both share only the worksheet format and the factory, one
+  `PrimmEdition` each (`Course`, `Examples`).
   Caesar needs Python's `ord`, `chr` and `isalpha`, which are text intrinsics (`TextCode`, `TextFromCode`,
   `TextIsLetters`; Java `Character.codePointAt`/`Character.toString` and the helper `WorkbookText.isLetters`, Snap
   "unicode of"/"unicode as letter", no Snap block for letters).

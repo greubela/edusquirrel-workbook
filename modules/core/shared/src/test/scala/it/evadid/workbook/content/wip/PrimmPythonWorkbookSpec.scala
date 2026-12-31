@@ -17,24 +17,25 @@ import it.evadid.core.util.io.TestFiles
 class PrimmPythonWorkbookSpec extends FunSuite {
   private lazy val workbooks = PrimmEdition.values.toList.map(CreatePrimmPythonWorkbook(_).createWorkbook)
 
-  private def usedKeys(value: Any): List[String] = LanguageMapUsage.keys(value, CreatePrimmPythonWorkbook.group)
-
-  private def languageMap(name: String): ujson.Obj =
-    ujson.read(TestFiles.read(s"resources/languageMaps/eva/${CreatePrimmPythonWorkbook.group}/map-$name.json")).obj
-
-  private lazy val universalMap = languageMap("universal")
+  private def languageMap(edition: PrimmEdition, name: String): ujson.Obj =
+    ujson.read(TestFiles.read(s"resources/languageMaps/eva/${edition.group}/map-$name.json")).obj
 
   private def keys(map: ujson.Obj): Set[String] = map.value.keySet.map(_.toLowerCase).toSet
 
-  test("every language-map entry the workbook names exists in German or for all languages") {
-    val keys = this.keys(languageMap("de")) ++ this.keys(universalMap)
-    assertEquals(workbooks.flatMap(usedKeys).distinct.filterNot(keys), Nil)
+  test("every language-map entry a workbook names exists in its German or universal map") {
+    PrimmEdition.values.foreach { edition =>
+      val keys = this.keys(languageMap(edition, "de")) ++ this.keys(languageMap(edition, "universal"))
+      val used = LanguageMapUsage.keys(CreatePrimmPythonWorkbook(edition).createWorkbook, edition.group)
+      assertEquals(used.distinct.filterNot(keys), Nil, edition)
+    }
   }
 
   test("a worksheet's program is shown as the editors start from it") {
-    PrimmEdition.values.flatMap(_.sheets).foreach { sheet =>
-      val shown = universalMap(s"${sheet.stem}Program")("code")("Python").str
-      assertEquals(shown + "\n", sheet.program, sheet.stem)
+    PrimmEdition.values.foreach { edition =>
+      edition.sheets.foreach { sheet =>
+        val shown = languageMap(edition, "universal")(s"${sheet.stem}Program")("code")("Python").str
+        assertEquals(shown + "\n", sheet.program, sheet.stem)
+      }
     }
   }
 
