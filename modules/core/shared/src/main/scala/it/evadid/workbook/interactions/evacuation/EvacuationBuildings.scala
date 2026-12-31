@@ -1,7 +1,7 @@
 package it.evadid.workbook.interactions.evacuation
 
 /** Floors of real buildings for the grid editors' presets, at about 0.5 m per tile, so that a tile holds one person and a
-  * door is two tiles wide. Walls are thin, between the tiles ([[EvacuationFloorPlan.drawn]]); exits lie a few metres
+  * door is two tiles wide. Walls are thin, between the tiles (the sprite map's border tiles); exits lie a few metres
   * behind the doors: outside the building, or at the far end of a staircase on an upper floor. The scenarios were drawn
   * from floor plans; each is kept as its scenario ([[EvacuationFloorPlan.scenario]]).
   */
