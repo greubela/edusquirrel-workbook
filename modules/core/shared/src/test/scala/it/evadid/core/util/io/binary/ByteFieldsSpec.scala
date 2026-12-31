@@ -1,4 +1,4 @@
-package it.evadid.evacuation.core.io
+package it.evadid.core.util.io.binary
 
 import munit.FunSuite
 

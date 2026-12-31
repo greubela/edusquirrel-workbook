@@ -2,7 +2,7 @@ package it.evadid.evacuation.evacuationFlow.io
 
 import it.evadid.core.util.io.{Base64Text, Serializer}
 import it.evadid.evacuation.core.datastructures.graph.PositionableEdge
-import it.evadid.evacuation.core.io.{ByteCompression, ByteFields}
+import it.evadid.core.util.io.binary.{ByteCompression, ByteFields}
 import it.evadid.evacuation.evacuationFlow.model.evagraph.EvaGraphTypes.EvaEdge
 import it.evadid.evacuation.evacuationFlow.model.evagraph.{ConnectionInfo, EvaGraphModel, Router}
 import upickle.default.ReadWriter

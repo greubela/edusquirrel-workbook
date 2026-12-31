@@ -1,7 +1,7 @@
-package it.evadid.evacuation.core.io
+package it.evadid.core.util.io.binary
 
 import it.evadid.core.util.io.TypeConverter
-import it.evadid.evacuation.core.utility.BinaryUtility.byteToUInt
+import it.evadid.core.util.io.binary.ByteFields.unsigned
 
 /** Bytes shortened by the best of a few run-length pipelines; the first byte names the pipeline. evacuationGrid's
   * scenario strings and evacuationFlow's Base64 graphs are written with it.
@@ -20,7 +20,7 @@ object ByteCompression extends TypeConverter[Array[Byte], Array[Byte]] {
 
     override def convertToI(out: Array[Byte]): Array[Byte] = {
       require(out.length % 2 == 0, "Run-length bytes come in pairs")
-      out.grouped(2).flatMap(pair => Array.fill(byteToUInt(pair(0)))(pair(1))).toArray
+      out.grouped(2).flatMap(pair => Array.fill(unsigned(pair(0)))(pair(1))).toArray
     }
   }
 
@@ -55,7 +55,7 @@ object ByteCompression extends TypeConverter[Array[Byte], Array[Byte]] {
 
   override def convertToI(out: Array[Byte]): Array[Byte] = {
     require(out.nonEmpty, "Compressed bytes start with their pipeline")
-    val id: Int = byteToUInt(out(0))
+    val id = unsigned(out(0))
     val stages = pipelines.collectFirst { case (`id`, stages) => stages }
       .getOrElse(throw new IllegalArgumentException(s"Unknown compression pipeline $id"))
     stages.foldRight(out.drop(1))((stage, bytes) => stage.convertToI(bytes))

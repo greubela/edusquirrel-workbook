@@ -6,8 +6,6 @@ object BinaryUtility {
     number >> (64 - pos * 8) & 255
   }
 
-  def byteToUInt(byte: Byte): Integer = if (byte >= 0) byte.toInt else byte + 256
-
 
   def isBitSet(number: Integer, position: Integer): Boolean = {
     require(position >= 0 && position < 32, "Int bit position must be between 0 and 31")

@@ -12,7 +12,7 @@ application's global state. A saved floor (`EvacuationFloorPlan`) is evacuationG
 string; evacuationGrid's floor model (`EvaFloorMap`, `FloorMapIO`) and sprite map definitions
 (`SpriteMapDefinitions`) live in the shared core, so that answers are decoded and
 validated without the browser. The scenario string and evacuationFlow's exported graph texts (`EvaFlowGraphText`, JSON
-or Base64) are core `Serializer`s built from `ByteFields` and `ByteCompression` (`evacuation.core.io`);
+or Base64) are core `Serializer`s built from `ByteFields` and `ByteCompression` (`core.util.io.binary`);
 `EvacuationTextsSnapshotSpec` holds them to the texts saved floors and exports were written in.
 `EvaFloorEditing` edits a floor answer with evacuationGrid's parts: the main canvas,
 the extension/removal controls, the selection of tiles to place, and the "Scenario as String" with its presets;

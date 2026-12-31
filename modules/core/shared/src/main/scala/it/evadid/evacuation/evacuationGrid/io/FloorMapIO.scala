@@ -5,7 +5,7 @@ import it.evadid.core.util.logging.derived.ConsoleLogger
 import it.evadid.evacuation.core.datastructures.matrix.{Matrix, MatrixDimension, MatrixPosition}
 import it.evadid.evacuation.core.graphic.spritemap.{EvaSpriteMap, EvaSpriteMaps, SpriteMapResourceIdentifier}
 import it.evadid.evacuation.core.graphic.sprites.traits.{FloorSprite, PersonSprite}
-import it.evadid.evacuation.core.io.{ByteCompression, ByteFields}
+import it.evadid.core.util.io.binary.{ByteCompression, ByteFields}
 import it.evadid.evacuation.evacuationGrid.model.{EvaFloorMap, Person}
 
 import scala.util.Try

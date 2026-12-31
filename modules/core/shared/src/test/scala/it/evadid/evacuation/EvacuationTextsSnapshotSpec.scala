@@ -1,7 +1,7 @@
 package it.evadid.evacuation
 
 import it.evadid.core.util.io.{Snapshots, TestFiles}
-import it.evadid.evacuation.core.io.ByteCompression
+import it.evadid.core.util.io.binary.ByteCompression
 import it.evadid.evacuation.evacuationFlow.io.EvaFlowGraphText
 import it.evadid.evacuation.evacuationFlow.model.evagraph.EvaGraphModel
 import it.evadid.evacuation.evacuationGrid.io.FloorMapIO
