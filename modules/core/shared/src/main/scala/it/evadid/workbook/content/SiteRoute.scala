@@ -66,9 +66,6 @@ object SimulatorMode {
     */
   def fromQuery(parameter: String => Option[String]): Option[SimulatorMode] =
     parameter(Parameter).map(_.trim).flatMap(name => values.find(_.name == name))
-
-  /** Whether the part of a simulator that serves `part` shows in `mode`. */
-  def shows(mode: Option[SimulatorMode], part: SimulatorMode): Boolean = mode.forall(_ == part)
 }
 
 /** The pages that are tools beside the workbooks. */

@@ -1,0 +1,16 @@
+/* Editors with mode tabs (EditorModes) and side tab controls (SideTabControls), such as the evacuation simulators:
+   the drawing area on the left (.editor-drawing-area) and the controls in the side tabs (.side-tab-panel). */
+.editor-drawing-area { display: flex; flex-direction: column; gap: var(--space-md); padding: var(--space-lg); min-width: 0; max-height: 100%; }
+.side-tab-panel { display: flex; flex-direction: column; gap: var(--space-md); min-width: 0; }
+.side-tab-panel p { margin: 0; }
+/* A card's controls (SideTabControls.card) and captioned controls as a table, caption beside control. */
+.side-tab-card { display: flex; flex-direction: column; gap: var(--space-sm); min-width: 0; }
+.side-tab-fields { display: grid; grid-template-columns: fit-content(50%) minmax(0, 1fr); align-items: center; gap: var(--space-sm) var(--space-md); }
+.side-tab-fields > :is(label, [role="group"]) { display: contents; }
+.side-tab-fields :is(input:not([type="checkbox"], [type="range"]), select) { box-sizing: border-box; width: 100%; min-width: 0; margin-inline: 0; padding: var(--space-xs) var(--space-sm); }
+.side-tab-fields input[type="checkbox"] { justify-self: start; margin-inline: 0; }
+.side-tab-panel textarea { box-sizing: border-box; width: 100%; font-family: var(--font-family-code); word-break: break-all; }
+.side-tab-choices { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+.side-tab-choices > .framed-choice { display: flex; padding: var(--space-xs); }
+/* Toolbars in a side tab wrap instead of scrolling like Eva's. */
+.side-tab-tools.eva-editor__segments[role] { flex-wrap: wrap; overflow: visible; gap: var(--space-sm); }

@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.evacuation
 
+import it.evadid.homepage.webElements.editor.controls.SideTabControls
 import it.evadid.homepage.webElements.editor.AnswerHistory
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.workbook.abstractions.WorkbookContentLabel.DigitalWorkbooks
@@ -109,7 +110,7 @@ final class EvacuationFlowPlayer(fullInfo: FullInfo, interaction: EvacuationFlow
       AnswerHistory.button(UiIcon.Run, t("evacuationPlay"),
         disabled <-- ready.combineWith(playback.playing).map((isReady, isRunning) => !isReady || isRunning), onClick --> (_ => play())),
       AnswerHistory.button(UiIcon.Pause, t("evacuationPause"), disabled <-- playback.playing.map(!_), onClick --> (_ => playback.pause()))),
-    EvacuationTab.fields(t("evacuationFlowTime") -> input(typ := "range", minAttr := "0", stepAttr := "10", disabled <-- ready.map(!_),
+    SideTabControls.fields(t("evacuationFlowTime") -> input(typ := "range", minAttr := "0", stepAttr := "10", disabled <-- ready.map(!_),
         maxAttr <-- shown.map(_.fold("0")(_._2.durationInMs.toString)), value <-- time.signal.map(_.toString),
         onInput.mapToValue --> (value => value.toLongOption.foreach(ms => {
           playback.pause();
