@@ -50,19 +50,17 @@ class EvacuationScenarioSpec extends FunSuite {
     click()
     assertEquals(plan(first).exitCount, 1)
   }
-  test("locked injected mode refuses painting and resizing, and the dimension limit is enforced") {
+  test("locked injected mode refuses painting and resizing") {
     var current = floor("..", "..")
     var locked = true
     var selected: Option[Sprite] = None
-    val mode = ScenarioEditorMode(() => current, updated => current = updated, () => sprites, () => (), () => selected, () => !locked, Some(3))
+    val mode = ScenarioEditorMode(() => current, updated => current = updated, () => sprites, () => (), () => selected, () => !locked)
     selected = Some(exit)
     mode.mainAreaTileMapController.onMouseClickingOnTile(current.floorMatrix.dim.positions.head)
     mode.handleExtend(true, true, false, false)
     mode.handleShrink(true, true, false, false)
     assertEquals(plan(current), EvacuationFloorPlan.sketched("..", ".."))
     locked = false
-    mode.handleExtend(false, false, true, true)
-    assertEquals(current.floorMatrix.dim, MatrixDimension(3, 3))
     mode.handleExtend(false, false, true, true)
     assertEquals(current.floorMatrix.dim, MatrixDimension(3, 3))
   }

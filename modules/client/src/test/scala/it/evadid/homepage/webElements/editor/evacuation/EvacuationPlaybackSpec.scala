@@ -14,7 +14,7 @@ class EvacuationPlaybackSpec extends FunSuite {
 
   private def controller = new EvacuationPlayback(Val(1))
 
-  private def simulate(plan: EvacuationFloorPlan, limit: Int = 250) = EvacuationStep.calculateEvacuation(
+  private def simulate(plan: EvacuationFloorPlan, limit: Int = EvacuationExperiment.maxSteps) = EvacuationStep.calculateEvacuation(
     plan.floorMap, Neighbourhood.neumann,
     ClosestGoalStrategy(PersonOrderSelector.getIdSelector[CGSimInfo, CGStepInfo], stableRoutes = true), limit)
 
@@ -61,12 +61,5 @@ class EvacuationPlaybackSpec extends FunSuite {
     assert(!player.atEnd.now())
     player.clear();
     assert(!player.ready.now())
-  }
-  test("browser preparation budgets reject oversized scenarios before creating playback") {
-    for (plan <- List(EvacuationFloorPlan.empty(41, 40), EvacuationFloorPlan.sketched(Seq.fill(13)("P" * 12) *))) {
-      val player = controller
-      assert(!player.prepare(EvacuationExperiment(plan)))
-      assert(!player.ready.now())
-    }
   }
 }

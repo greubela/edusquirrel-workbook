@@ -5,6 +5,7 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.ElementCard
+import it.evadid.homepage.workbook.htmlRenderer.controlElements.LanguageSelectionLine
 import it.evadid.workbook.elements.WorkbookContent
 
 /** The controls in an editor's side tabs ([[EditorModes.sideTabs]]): the editors show only their
@@ -25,9 +26,13 @@ object SideTabControls {
     */
   def fields(rows: (Signal[String], HtmlElement | Choices)*): Element =
     div(cls := "side-tab-fields", rows.map {
-      case (caption, Choices(buttons)) => div(role := "group", aria.label <-- caption, span(text <-- caption), div(cls := "side-tab-choices", buttons))
+      case (caption, choices: Choices) => choiceGroup(caption, choices)
       case (caption, control: HtmlElement @unchecked) => label(span(text <-- caption), control)
     })
+
+  /** Choice buttons named by `caption`, which stands before them. */
+  def choiceGroup(caption: Signal[String], choices: Choices): HtmlElement =
+    div(role := "group", aria.label <-- caption, span(text <-- caption), div(cls := "side-tab-choices", choices.buttons))
 
   /** A row of buttons, outlined as Eva's toolbar and console buttons are (`eva-editor__segments`); a pressed one is
     * accented.
@@ -38,6 +43,12 @@ object SideTabControls {
   def iconButton(icon: UiIcon, caption: Signal[String], content: Modifier[HtmlElement]*): HtmlElement =
     button(typ := "button", icon.element, span(text <-- caption), content)
 
-  /** Choice buttons side by side, one of them chosen, as a row of [[fields]]. */
+  /** Choice buttons side by side, one of them chosen, as a row of [[fields]] or a [[choiceGroup]]. */
   final case class Choices(buttons: Seq[HtmlElement])
+
+  object Choices {
+    /** The choice among `options`, each shown by its `name`. */
+    def named[T](options: Seq[T], name: T => Signal[String], chosen: Signal[T], choose: T => Unit): Choices =
+      Choices(options.map(option => LanguageSelectionLine.choice(name(option), chosen.map(_ == option), () => choose(option), text <-- name(option))))
+  }
 }

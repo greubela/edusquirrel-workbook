@@ -83,7 +83,7 @@ final class EvacuationFlowEditing(fullInfo: FullInfo, answer: Var[EvacuationFlow
     NumberSpinner(field, NumberMode.Integer, () => field.ref.value, set)
   }
 
-  private def routerPanel(router: Router): HtmlElement = div(cls := "evacuation-card",
+  private def routerPanel(router: Router): HtmlElement = div(cls := "side-tab-card",
     p(text <-- t("evacuationFlowRouter")),
     SideTabControls.fields(
       Val("X") -> numberInput(Val(router.pos.x.round.toInt), 0, answer.now().width, x => replace(router, router.changeX(x))),
@@ -105,7 +105,7 @@ final class EvacuationFlowEditing(fullInfo: FullInfo, answer: Var[EvacuationFlow
     def update(changed: ConnectionInfo => ConnectionInfo): Unit =
       currentGraph.allEdgesBetween(a, b).headOption.foreach(edge => change(_.withConnection(a, b, changed(edge.content))))
 
-    div(cls := "evacuation-card",
+    div(cls := "side-tab-card",
       p(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationFlowConnection"), Seq(a.distTo(b).round.toString))),
       SideTabControls.fields(
         t("evacuationFlowWidth") -> numberInput(info.map(_.fold(1)(_.maxParallelism)), 1, EvacuationFlowInteraction.maxParallelism,

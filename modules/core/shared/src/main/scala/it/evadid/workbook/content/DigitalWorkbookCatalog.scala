@@ -268,6 +268,8 @@ object DigitalWorkbookCatalog {
       EntryKind.Tool, Maturity.Unstable, topic(LowerSecondary)(Simulation)),
     Entry("evacuation-flow", "André Greubel", "img/art/mockup/eva2.png", Target.Page(SiteRoute.Editor(SiteEditor.EvacuationFlow)),
       EntryKind.Tool, Maturity.Unstable, topic(LowerSecondary)(Simulation)),
+    Entry("network-trainer", "Daniela Andres, André Greubel", "img/art/mockup/netvisard.png", Target.Page(SiteRoute.Editor(SiteEditor.NetworkTrainer)),
+      EntryKind.Tool, Maturity.Unstable, topic(UpperSecondary)(Ai)),
 
     Entry(ShapeOfTheDay.page, "André Greubel", "img/art/mockup/shape-of-the-day.png", Target.Page(SiteRoute.ShapeOfTheDay),
       EntryKind.Demo, Maturity.Unstable, topic(LowerSecondary)(Turtle)),

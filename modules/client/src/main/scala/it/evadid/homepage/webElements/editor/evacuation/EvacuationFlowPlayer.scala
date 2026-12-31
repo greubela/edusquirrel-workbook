@@ -100,7 +100,7 @@ final class EvacuationFlowPlayer(fullInfo: FullInfo, interaction: EvacuationFlow
 
   /** The Simulate tab's playing controls: playing, the time and how far the evacuation is. The strategy, the speed and
     * starting over are the user's settings (`config`). */
-  def controls: Element = div(cls := "evacuation-card evacuation-flow-player",
+  def controls: Element = div(cls := "side-tab-card evacuation-flow-player",
     AnswerHistory.group(t("evacuationCardRun"),
       AnswerHistory.button(UiIcon.Reset, t("evacuationRestart"), disabled <-- ready.map(!_),
         onClick --> (_ => {

@@ -18,7 +18,7 @@ class EvacuationRunSpec extends FunSuite {
   }
 
   private def run(plan: EvacuationFloorPlan, neighbourhood: EvacuationNeighbourhood = EvacuationNeighbourhood.Four): EvacuationRun =
-    EvacuationRun.of(EvacuationExperiment(plan, EvacuationSettings(neighbourhood))).get
+    EvacuationRun.of(EvacuationExperiment(plan, EvacuationSettings(neighbourhood)))
 
   test("the sports hall preset is the source's scenario and its locker and door variants evacuate repeatably") {
     val hall = CreateEvacuationWorkbook.sportsHall
@@ -69,8 +69,28 @@ class EvacuationRunSpec extends FunSuite {
   test("a measurement takes the learner's trimmed label") {
     assertEquals(run(corridor).measurement("  Completed  ").label, "Completed")
   }
-  test("floors beyond the budget are not simulated") {
-    for (plan <- List(EvacuationFloorPlan.empty(41, 40), EvacuationFloorPlan.sketched(Seq.fill(13)("P" * 12) *)))
-      assertEquals(EvacuationRun.of(EvacuationExperiment(plan)), None)
+  test("thin walls drawn between cells block the way, also diagonally, and a gap lets people through") {
+    val walled = EvacuationFloorPlan.drawn(
+      "      ",
+      " P|. E",
+      "      ")
+    val door = EvacuationFloorPlan.drawn(
+      " - -  ",
+      " P . E",
+      "      ")
+    assertEquals(run(walled).result.outcome, EvacuationOutcome.Blocked)
+    assertEquals(run(door).result.steps, 2)
+    // Walls closing a corner also block the diagonal step past it.
+    val corner = EvacuationFloorPlan.drawn("      ", " P|.  ", " -    ", " . . E", "      ")
+    assertEquals(run(corner, EvacuationNeighbourhood.Eight).result.outcome, EvacuationOutcome.Blocked)
+  }
+  test("the real buildings decode as they are kept and evacuate everyone") {
+    val buildings = List(EvacuationBuildings.whiteHouse -> (106, 74, 124), EvacuationBuildings.didacticsCentre -> (303, 177, 300),
+      EvacuationBuildings.libraryCentre -> (217, 491, 400))
+    for ((scenario, (cols, rows, people)) <- buildings) {
+      val plan = EvacuationFloorPlan(scenario)
+      assertEquals((plan.cols, plan.rows, plan.peopleCount), (cols, rows, people))
+      assertEquals(run(plan).result.outcome, EvacuationOutcome.Evacuated)
+    }
   }
 }

@@ -4,7 +4,7 @@ import java.util.zip.Inflater
 import scala.concurrent.{ExecutionContext, Future, blocking}
 
 /** Raw DEFLATE, with a hard output bound before allocation, using the JVM's standard inflater. */
-private[zip] object ZipInflater {
+private[io] object ZipInflater {
   def inflate(bytes: Array[Byte], expectedSize: Int)(using ExecutionContext): Future[Array[Byte]] = Future(blocking {
     require(expectedSize >= 0)
     val inflater = new Inflater(true)

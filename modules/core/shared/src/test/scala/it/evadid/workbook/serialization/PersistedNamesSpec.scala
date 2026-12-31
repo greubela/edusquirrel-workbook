@@ -31,7 +31,7 @@ class PersistedNamesSpec extends FunSuite {
       "EvacuationConstructFloorInteractionFormat", "ThresholdNeuronInteractionFormat",
       "CompressionExperimentInteractionFormat", "ProgrammingExerciseFormat",
       "EvacuationExperimentFormat", "EvacuationFlowInteractionFormat",
-      "FindLineInteractionFormat"))
+      "FindLineInteractionFormat", "NetworkTrainingInteractionFormat"))
     assertEquals(AnnotationFormat.registry.names, Set("ProgramRun", "EvacuationFlowResult", "ProgramTestRun"))
     InteractionFormat.registry.all.foreach(format => assert(InteractionFormat.registry.read(format.persistedName) eq format))
   }
@@ -50,7 +50,7 @@ class PersistedNamesSpec extends FunSuite {
       "TableCellGrader", "SlideshowGrader", "RecreateShapeGrader", "TurtleCommandUsageGrader",
       "ProgramStructureGrader", "TextInputLlmGrader", "ProgrammingUnitTestGrader", "ProgramDataTestGrader", "AssignmentGrader",
       "MailSortingGrader", "MailLinkCheckGrader", "TextAnswerGrader", "FindLineGrader", "Sha256PrefixGrader", "HashCollisionGrader",
-      "HashPreimageGrader", "MinedChainGrader", "PixelTargetGrader", "CompressionChallengeGrader", "RecreateWorldGrader"))
+      "HashPreimageGrader", "MinedChainGrader", "PixelTargetGrader", "NetworkAccuracyGrader", "CompressionChallengeGrader", "RecreateWorldGrader"))
     val json = writeJs[Grader](SlideshowGrader(Seq(WorkbookElementReference(ElementId("slide"), None)), true))
     assertEquals(json("$type").str, "SlideshowGrader")
     assertEquals(read[Grader](json), SlideshowGrader(Seq(WorkbookElementReference(ElementId("slide"), None)), true): Grader)

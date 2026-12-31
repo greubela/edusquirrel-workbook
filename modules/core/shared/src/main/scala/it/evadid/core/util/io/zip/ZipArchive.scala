@@ -16,7 +16,7 @@ final case class ZipArchiveError(message: String, path: Option[String] = None, u
   * alike. Reading takes the directory rather than scanning local headers: ordinary ZIPs may use data descriptors.
   * Writing stores entries uncompressed with CRC-32 checksums and UTF-8 names, in their order (an OpenDocument file's
   * `mimetype` first, as that format asks); paths ending in `/` are directories. Users: programming projects
-  * (`ProjectCodec`) and submission reviews.
+  * (`ProjectCodec`), submission reviews and the network trainer's data sets.
   */
 object ZipArchive {
 
