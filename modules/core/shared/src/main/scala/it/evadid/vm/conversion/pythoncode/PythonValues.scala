@@ -279,8 +279,8 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
   /** The operator Python writes `call`'s set operation as, from the table the binder reads ([[SetIntrinsics.operator]]):
     * the set algebra, whose argument is a set by binding, and `a >= b` of two sets, as Python's operators take no list.
     */
-  private def setOperator(call: BeFunctionCall): Option[NeutralOperator] = call.funcDef.intrinsic.filter(intrinsic =>
-    SetFunctionality.algebra.contains(intrinsic) || call.arguments.headOption.exists(SetFunctionality.isSet)).flatMap(SetIntrinsics.operator(Python, _))
+  private def setOperator(call: BeFunctionCall): Option[NeutralOperator] = call.funcDef.intrinsic.filter(_ =>
+    SetFunctionality.isAlgebra(call) || call.arguments.headOption.exists(SetFunctionality.isSet)).flatMap(SetIntrinsics.operator(Python, _))
 
   private def operator(call: BeFunctionCall, scope: PythonScope): String = {
     val declaredSymbol = call.funcDef.universalName

@@ -20,9 +20,9 @@ An `Entry` keeps four things apart, and the card shows them in separate places:
   `NewForDays`. Within a section, cards go new → ready → unstable → unfinished, and in catalogue order among equals.
 
 Kind and maturity give the entry's `Section`, one rule (`Entry.section`): digital workbooks, native or standalone, are
-finished (`Ready`), being migrated (`Unstable`) or unfinished material, a preview (`Unfinished`); downloads, tools and offers each have their own section. The page shows the sections in the enum's order
-(`sections`): finished workbooks, to print, being migrated, tools, offers, unfinished material. A workbook moves up on its
-own as its maturity changes.
+finished (`Ready`), being migrated (`Unstable`) or unfinished material, a preview (`Unfinished`); downloads, tools and
+offers each have their own section. The page shows the sections in the enum's order (`sections`): finished workbooks,
+to print, being migrated, tools, offers, unfinished material. A workbook moves up on its own as its maturity changes.
 
 Where a card leads is a `Target`: a client page (`SiteRoute`), a file below the site's root, or another site. Another
 site and every standalone workbook (its own controls and storage, even below the site's root) open in a new tab
