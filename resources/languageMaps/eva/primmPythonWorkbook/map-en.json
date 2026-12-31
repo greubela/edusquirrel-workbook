@@ -198,9 +198,8 @@
     "image": "primmPython/turtle-beispielgrafik.jpg",
     "caption": "Example pattern created with Python Turtle.",
     "copyright": {
-      "licence": "unknown",
-      "author": "Python-Lernen.de",
-      "source": "https://www.python-lernen.de/python-turtle.htm"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Maximilian Droste"
     }
   },
   "turtleEinstiegHelper0Title": {
@@ -474,7 +473,7 @@
   "turtleWhileT4S3Image": {
     "image": "primmPython/turtle-schleife-dreiecke.png",
     "copyright": {
-      "licence": "cc",
+      "licence": "cc-by-nc-sa-4.0",
       "author": "Maximilian Droste"
     }
   },
@@ -489,8 +488,8 @@
     "image": "primmPython/treppe.jpg",
     "caption": "A staircase.",
     "copyright": {
-      "licence": "unknown",
-      "author": "Reuben Hustler/Unsplash",
+      "licence": "unsplash",
+      "author": "Reuben Hustler",
       "source": "https://unsplash.com/de/fotos/graue-betontreppe-mit-grauem-stahlgriff-mP2GF2D8H-4"
     }
   },
@@ -654,7 +653,7 @@
     "image": "primmPython/turtle-schleife-spirale-for.png",
     "caption": "A square spiral in magenta drawn with turtle graphics. The spiral starts in the middle and keeps growing outwards.",
     "copyright": {
-      "licence": "cc",
+      "licence": "cc-by-nc-sa-4.0",
       "author": "Maximilian Droste"
     }
   },
@@ -677,9 +676,9 @@
     "image": "primmPython/verzweigung.jpg",
     "caption": "Sometimes programming also needs the option to go different ways.",
     "copyright": {
-      "licence": "unknown",
-      "author": "uudux.org",
-      "source": "https://uudux.org/home-2-4/360_f_388001301_ek6xkbrbn5ldxeazvu2vsatbibxaz6m3/"
+      "licence": "unsplash",
+      "author": "skstrannik",
+      "source": "https://unsplash.com/photos/a-fork-in-a-forest-path-with-lush-green-trees-K-ql5WMEJxE"
     }
   },
   "turtleVerzweigungenHelper0Title": {
@@ -884,7 +883,7 @@
     "image": "primmPython/turtle-ifelse-spirale.png",
     "caption": "Example of a spiral made of many lines that keep turning outwards. The inner lines are blue, the outer ones orange.",
     "copyright": {
-      "licence": "cc",
+      "licence": "cc-by-nc-sa-4.0",
       "author": "Maximilian Droste"
     }
   },
@@ -897,7 +896,7 @@
     "image": "primmPython/turtle-ifelse-zufallspunkte.png",
     "caption": "Several randomly placed dots. The lower left dots are green, the upper right ones red.",
     "copyright": {
-      "licence": "cc",
+      "licence": "cc-by-nc-sa-4.0",
       "author": "Maximilian Droste"
     }
   },
@@ -908,7 +907,7 @@
     "image": "primmPython/turtle-ifelse-punkte.png",
     "caption": "Many dots shown in a square pattern. The upper left half is green, the lower right half red.",
     "copyright": {
-      "licence": "cc",
+      "licence": "cc-by-nc-sa-4.0",
       "author": "Maximilian Droste"
     }
   },
@@ -1086,8 +1085,8 @@
     "image": "primmPython/automat.jpg",
     "caption": "A snack machine and a drinks machine.",
     "copyright": {
-      "licence": "unknown",
-      "author": "Kenny Eliason/Unsplash",
+      "licence": "unsplash",
+      "author": "Kenny Eliason",
       "source": "https://unsplash.com/de/fotos/coca-cola-und-coca-cola-flaschen-im-schwarzen-automaten-C0V7dWFVnec"
     }
   },

@@ -37,9 +37,10 @@ class FilePackageSpec extends FunSuite {
     val path = PathStructure(LocationStructure(Some("https"), List("example", "org"), Some(443), List("a")), filename)
   }
   test("copyright codecs preserve each licence and author variant") {
-    for (licence <- List[LicenceInfo](UnknownLicence, CC_LICENCE, CC_BY_SA_2, CC_BY_SA_3); author <- List[AuthorInfo](UnknownAuthorInfo(), AuthorNameInfo("Ada")); source <- List(None, Some("https://example.org"))) {
+    for (licence <- List[LicenceInfo](UnknownLicence, CC_LICENCE, CC_BY_SA_2, CC_BY_SA_3, CC_BY_NC_SA_4, PUBLIC_DOMAIN, UNSPLASH, THIRD_PARTY); author <- List[AuthorInfo](UnknownAuthorInfo(), AuthorNameInfo("Ada")); source <- List(None, Some("https://example.org"))) {
       val copyright = CopyrightInfo(licence, author, source)
       assertEquals(read[CopyrightInfo](write(copyright)), copyright)
+      assertEquals(readAuthored(writeAuthored(copyright)), copyright)
       assertEquals(read[LicenceInfo](write(licence)), licence)
       assertEquals(read[AuthorInfo](write(author)), author)
     }

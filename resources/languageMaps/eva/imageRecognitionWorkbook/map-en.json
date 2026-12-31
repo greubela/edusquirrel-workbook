@@ -108,8 +108,8 @@
     "image": "imageRecognition/street-hazards.jpg",
     "caption": "A self-driving car in town",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "ai"
     }
   },
   "hazard": "Hazard",
@@ -148,8 +148,8 @@
     "image": "imageRecognition/photo-library.jpg",
     "caption": "Photo library with 30 photos",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Dominic Schattka"
     }
   },
   "searchApps": "We have now picked out all pictures with a cat by hand, which is quite doable with so few pictures. But with more and more pictures taken over a longer time, it gets harder and harder. Luckily, modern technology helps: practically every app available today lets us search our pictures for their content.",
@@ -168,32 +168,32 @@
     "image": "imageRecognition/search-food.jpg",
     "caption": "Search for food: 11 results",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Dominic Schattka"
     }
   },
   "searchNatureImage": {
     "image": "imageRecognition/search-nature.jpg",
     "caption": "Search for nature: 2 results",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Dominic Schattka"
     }
   },
   "searchCatImage": {
     "image": "imageRecognition/search-cat.jpg",
     "caption": "Search for cat: 7 results",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Dominic Schattka"
     }
   },
   "searchDogImage": {
     "image": "imageRecognition/search-dog.jpg",
     "caption": "Search for dog: 3 results",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Dominic Schattka"
     }
   },
   "search": "Searched for",
@@ -215,8 +215,8 @@
     "image": "imageRecognition/computers-1957-2024.jpg",
     "caption": "1957: a huge computer calculates the payroll for thousands. 2024: Jessica scrolls through social media on her phone on the couch.",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "ai"
     }
   },
   "algorithmTitle": "Algorithm",
@@ -229,8 +229,8 @@
     "image": "imageRecognition/pool-flowchart.png",
     "caption": "Algorithm: am I going to the pool? (Sonne scheint: the sun shines, Ist es warm: is it warm, kommen Freunde: are friends coming, Hausaufgaben: homework)",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Dominic Schattka"
     }
   },
   "poolDoubts": "This algorithm matches our description exactly and takes the conditions into account, but does it reflect reality? Some would probably go to the pool even with homework, especially if friends come along. On the other hand, we would hardly go if the sun is not shining. So let us look at Lina's week.",
@@ -253,8 +253,8 @@
     "image": "imageRecognition/network-terms.png",
     "caption": "A neural network with the marks A to F",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Dominic Schattka"
     }
   },
   "labelA": "A",
@@ -278,8 +278,8 @@
     "image": "imageRecognition/sign-scene.jpg",
     "caption": "A car captures a 30 km/h sign with an additional sign",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "ai"
     }
   },
   "signProblemsTitle": "One sign, three pictures",
@@ -290,8 +290,8 @@
     "image": "imageRecognition/sign-pictures.jpg",
     "caption": "Pictures 1 to 3: the same sign in three situations",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "ai"
     }
   },
   "picture": "Picture",
@@ -305,16 +305,16 @@
     "image": "imageRecognition/sign-sharp.jpg",
     "caption": "Sharp picture with more than 4 million pixels",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "ai"
     }
   },
   "signPixelated": {
     "image": "imageRecognition/sign-pixelated.jpg",
     "caption": "Reduced picture with just over 10,000 pixels",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "ai"
     }
   },
   "resolutionCost": "For the computer to recognise something, such as our 30 km/h sign with the small additional sign below, it has to look at every single pixel. The sharp picture has more than 4 million pixels, all of which the computer has to look at. That takes a lot of computing power. Let us make the picture smaller, as in the second picture. It has just over 10,000 pixels, that is 0.25 % of the original pixels. We can still recognise the 30 on the sign, but hardly the small text below. That is a problem: if the picture is too good, processing takes long; if it is too blurry, we no longer recognise everything. Now let us see how this recognising actually works.",
@@ -323,16 +323,16 @@
     "image": "imageRecognition/pixel-numbering.png",
     "caption": "The pixels from 11 (row 1, column 1) to 53 (row 5, column 3)",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Dominic Schattka"
     }
   },
   "networkSixSevenImage": {
     "image": "imageRecognition/network-six-seven.png",
     "caption": "The network for 6 and 7: two red hidden neurons with threshold 3",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Dominic Schattka"
     }
   },
   "outputGroups": {

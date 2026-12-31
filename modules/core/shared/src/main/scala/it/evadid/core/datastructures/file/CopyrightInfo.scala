@@ -47,6 +47,20 @@ object CopyrightInfo {
   @key("CC_BY_SA_3")
   case object CC_BY_SA_3 extends LicenceInfo("CC BY-SA 3.0", LanguageMap.universalMap("[CC BY-SA 3.0]"), "cc-by-sa-3.0")
 
+  @key("CC_BY_NC_SA_4")
+  case object CC_BY_NC_SA_4 extends LicenceInfo("CC BY-NC-SA 4.0", LanguageMap.universalMap("[CC BY-NC-SA 4.0]"), "cc-by-nc-sa-4.0")
+
+  @key("PUBLIC_DOMAIN")
+  case object PUBLIC_DOMAIN extends LicenceInfo("Public Domain", LanguageMap.universalMap("[Public Domain]"), "public-domain")
+
+  /** The licence of unsplash.com: free to use and edit, but no CC licence. */
+  @key("UNSPLASH")
+  case object UNSPLASH extends LicenceInfo("Unsplash", LanguageMap.universalMap("[Unsplash Licence]"), "unsplash")
+
+  /** Someone else's work without a free licence, shown with its author and source; not to be passed on under ours. */
+  @key("THIRD_PARTY")
+  case object THIRD_PARTY extends LicenceInfo("All rights reserved", LanguageMap.universalMap("[All rights reserved]"), "third-party")
+
   sealed trait AuthorInfo() derives ReadWriter {
     def getName: Option[String]
   }
@@ -72,7 +86,7 @@ object CopyrightInfo {
 
   val unknownCopyrightInfo: CopyrightInfo = CopyrightInfo(UnknownLicence, UnknownAuthorInfo())
 
-  private val licences: Seq[LicenceInfo] = Seq(CC_LICENCE, CC_BY_SA_2, CC_BY_SA_3, UnknownLicence)
+  private val licences: Seq[LicenceInfo] = Seq(CC_LICENCE, CC_BY_SA_2, CC_BY_SA_3, CC_BY_NC_SA_4, PUBLIC_DOMAIN, UNSPLASH, THIRD_PARTY, UnknownLicence)
   /** Authored names of the authors that are no name. */
   private val unknownAuthor = "unknown"
   private val aiAuthor = "ai"
