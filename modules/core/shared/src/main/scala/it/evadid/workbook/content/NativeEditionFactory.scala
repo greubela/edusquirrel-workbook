@@ -98,10 +98,9 @@ trait NativeEditionFactory extends WorkbookFactory {
     EditableTableCell.choice(options.map(id), expected.map(id))
 
   protected def yesNo(expected: Option[Boolean] = None): EditableTableCell =
-    EditableTableCell.choice(List(id("yes"), id("no")), expected.map(yes => id(if yes then "yes" else "no")))
+    choice(List("yes", "no"), expected.map(yes => if yes then "yes" else "no"))
 
   /** A tick box of the original: ticked or not, right where `expected` is given. */
   protected def mark(expected: Option[Boolean] = None): EditableTableCell =
-    EditableTableCell.choice(List(id("checkMark"), id("crossMark")),
-      expected.map(ticked => id(if ticked then "checkMark" else "crossMark")))
+    choice(List("checkMark", "crossMark"), expected.map(ticked => if ticked then "checkMark" else "crossMark"))
 }

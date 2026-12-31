@@ -37,7 +37,7 @@ case class CreatePhishingWorkbook() extends NativeEditionFactory {
   private def columns(scope: String, name: String, keys: String*): WorkbookElement =
     ColumnPanel(eid(scope, name), keys.map(text(scope, _)))
 
-  private val malwareKinds = List("adware", "keylogger", "spyware", "ransomware").map(id)
+  private val malwareKinds = List("adware", "keylogger", "spyware", "ransomware")
 
   private def scenario(scope: String, key: String): WorkbookElement = info(scope, "scenario", "scenario", key, StoryLabel)
 
@@ -295,7 +295,7 @@ case class CreatePhishingWorkbook() extends NativeEditionFactory {
           List(mark(Some(risky)), EditableTableCell())))),
       task(s, "v3Types", Nil, AnswerTableInteraction(eid(s, "malware-types"), id("v3TypesTitle"),
         List("v3Jamal", "v3Frida", "v3Chris").map(id), List(id("v3MalwareType")),
-        List("adware", "ransomware", "spyware").map(kind => List(EditableTableCell.choice(malwareKinds, Some(id(kind))))),
+        List("adware", "ransomware", "spyware").map(kind => List(choice(malwareKinds, Some(kind)))),
         Some(id("v3Observation")))),
       written(s, "v3Difference"),
       titledWritten(s, "v3Visit"),
