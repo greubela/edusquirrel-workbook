@@ -1,12 +1,5 @@
 
 
-.interaction-scaffolding__notice {
-    margin: 0;
-    color: var(--color-text-secondary);
-    font-size: var(--font-size-sm);
-    line-height: 1.5;
-}
-
 /* The rail beside an interaction (InteractionRail): an entry per row, in the interaction's progress colour. The open
    row lies below the interaction in the same colour, so rail and row form an L; its white box starts at the rail's
    right edge and its content where the interaction's content starts. */
