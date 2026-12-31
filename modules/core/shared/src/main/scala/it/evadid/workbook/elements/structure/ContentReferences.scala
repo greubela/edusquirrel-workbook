@@ -7,7 +7,8 @@ import it.evadid.workbook.interactions.programming.ProgrammingExercise
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.RecreateShapeGrader
 
 /** What the derived content of one workbook refers to. A reference names a programming exercise of the same workbook:
-  * its answer ([[ProgramSource.AnswerOf]]) or its recreate-shape target ([[DrawingSource.TargetOf]]). The own answer
+  * its answer ([[ProgramSource.AnswerOf]]), its recreate-shape target ([[DrawingSource.TargetOf]]) or one of its robot
+  * worlds ([[it.evadid.workbook.elements.WorldSource]], [[it.evadid.workbook.elements.ContentView.WorldSteps]]). The own answer
   * ([[ProgramSource.OwnAnswer]]) exists only in a programming exercise's previews. [[problems]] lists every reference
   * that does not hold and every view that cannot show its sources; a workbook with any fails to load.
   */
@@ -37,5 +38,7 @@ final case class ContentReferences(elements: Seq[WorkbookElement]) {
     } ++ derived.view.drawings.flatMap {
       case DrawingSource.TargetOf(id, testId) if target(id, testId).isEmpty => Seq(s"no programming exercise $id with the target shape $testId")
       case _ => Nil
+    } ++ derived.view.worldTests.collect {
+      case (id, testId) if exercise(id).flatMap(_.worldGrader(testId)).isEmpty => s"no programming exercise $id with the robot world $testId"
     }
 }

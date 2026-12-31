@@ -32,6 +32,7 @@ object ProgramRun {
     if run.recordSteps then unrunnable(stepsUnsupported)
     else runnable.expression match {
       case Left(reason) => unrunnable(reason)
+      case Right(program) if run.inputs.missing(program.expression).nonEmpty => unrunnable(run.inputs.missing(program.expression).get)
       case Right(program) =>
         try {
           val execution = BeProgramInterpreter.run(program.expression, run.entry, run.limits, isCancelled, run.inputs)
@@ -62,9 +63,6 @@ object ProgramRun {
   /** An Arduino command as a console shows it: `pinMode(13, 1)`, a read with what it answered, `analogRead(14) = 300`. */
   private[vm] def call(command: ArduinoCommand): String =
     s"${command.operation}(${command.arguments.map(NumberText(_)).mkString(", ")})" + command.answered.fold("")(value => s" = ${NumberText(value)}")
-
-  /** A robot command as a console shows it: `move()`, a query with what it answered, `is_wall() = true`. */
-  private[vm] def call(command: RobotCommand): String = s"${command.operation}()" + command.answered.fold("")(answer => s" = $answer")
 
   private def text(value: String): String = "'" + value.replace("\\", "\\\\").replace("'", "\\'") + "'"
 }

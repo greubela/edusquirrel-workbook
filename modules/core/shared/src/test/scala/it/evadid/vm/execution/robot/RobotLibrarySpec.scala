@@ -67,7 +67,7 @@ class RobotLibrarySpec extends FunSuite {
     val run = ProgramRun.of(state, ProgramRunRequest(inputs = ModuleInputs.none.withWorld(RobotFunctionality.moduleName, blocked)))
     // The cube at (2, 1) is a wall: the robot turns east at once and lays bricks outside the grid.
     assertEquals(run.outcome, ExecutionOutcome.Failed(RobotWorld.noPlaceForBrick))
-    assertEquals(ProgramRun.of(state, ProgramRunRequest()).outcome, ExecutionOutcome.Failed(RobotWorld.noWorld))
+    assertEquals(ProgramRun.of(state, ProgramRunRequest()).outcome, ExecutionOutcome.Unrunnable(RobotWorld.noWorld))
   }
 
   test("Java and Python call the library through the class Robot and read back as the same program") {

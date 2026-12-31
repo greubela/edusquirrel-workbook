@@ -1,7 +1,9 @@
 package it.evadid.vm.execution
 
 import it.evadid.core.util.io.JsonText
+import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.execution.robot.RobotWorld
+import it.evadid.vm.modules.{BeModules, RobotFunctionality}
 import upickle.default.ReadWriter
 import upickle.implicits.key
 
@@ -39,6 +41,13 @@ final case class ModuleInputs(byModule: Map[String, ModuleInput] = Map.empty) de
 
   /** The world `module` starts in, if it was given one. */
   def world(module: String): Option[RobotWorld] = byModule.get(module).collect { case ModuleInput.World(world) => world }
+
+  /** Why `program` cannot run with these inputs, none where it can: a program that calls the robot needs a world. The one
+    * place both engines ask before a run starts ([[ProgramRun.of]], `ProgramTraceAnnotator.unsupported`), so that such a
+    * run is unrunnable, not an error of the program.
+    */
+  def missing(program: BeExpression): Option[String] =
+    Option.when(world(RobotFunctionality.moduleName).isEmpty && program.moduleCalls(BeModules.Robot).nonEmpty)(RobotWorld.noWorld)
 
   /** These inputs as the Python runtime takes them ([[it.evadid.vm.execution.python.PythonRuntime]]'s `inputs`): a
     * dictionary `{module: input}` ([[ModuleInput.python]]), written as JSON, which Python reads as the same literal.

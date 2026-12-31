@@ -12,6 +12,7 @@ import it.evadid.workbook.interactions.pixel.PixelTargetGrader
 import it.evadid.workbook.interactions.programming.{ProgrammingPermissionsGrader, ProgrammingTestGrader, ProtectedFunctionsGrader}
 import it.evadid.workbook.interactions.programming.findLine.FindLineGrader
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{ProgramDataTestGrader, ProgrammingUnitTestGrader}
+import it.evadid.workbook.interactions.programming.programmingExerciseRobot.RecreateWorldGrader
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{CommandUsageMeasure, ProgramStructureGrader, RecreateShapeGrader, TurtleCommandUsageGrader, ShapeTarget}
 import it.evadid.vm.state.ProgrammingState
 
@@ -56,6 +57,7 @@ object GradingTexts {
     case grader: RecreateShapeGrader => GradingTexts.entry(
       if !grader.target.hasDrawing then InteractionEditorLabel.ProgrammingEditor("DrawingGraderDescription")
       else InteractionEditorLabel.ProgrammingEditor("ShapeGraderDescription"))
+    case _: RecreateWorldGrader => GradingTexts.entry(InteractionEditorLabel.RobotWorld("GraderDescription"))
     case _: AssignmentGrader => GradingTexts.entry(InteractionEditorLabel.MatchingEditor("GraderDescription"))
     case _: FindLineGrader => GradingTexts.entry(InteractionEditorLabel.FindLineEditor("GraderDescription"))
     case grader: Sha256PrefixGrader => GradingTexts.entry(LanguageMapContentId("blockchainWorkbook/shaPrefixGrader"), MessageArg.Number(grader.zeros))

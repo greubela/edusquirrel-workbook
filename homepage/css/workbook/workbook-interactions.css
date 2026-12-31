@@ -1174,3 +1174,21 @@ textarea.workbook-interaction {
     height: 100%;
     min-height: 0;
 }
+
+/* Robot world (RobotWorldScene): bricks, marks, cubes and the robot, isometric; side faces darker than tops. */
+.robot-world svg { display: block; width: 100%; max-height: 16rem; }
+.robot-world polygon { stroke: var(--color-gray-8); stroke-width: 0.6; stroke-linejoin: round; }
+.robot-world__floor { fill: var(--color-gray-0); }
+.robot-world__brick--top { fill: var(--color-red-3); }
+.robot-world__brick--south { fill: var(--color-red-6); }
+.robot-world__brick--east { fill: var(--color-red-7); }
+.robot-world__cube--top { fill: var(--color-gray-4); }
+.robot-world__cube--south { fill: var(--color-gray-7); }
+.robot-world__cube--east { fill: var(--color-gray-9); }
+.robot-world__mark { fill: var(--color-yellow-4); }
+.robot-world__robot--top { fill: var(--color-blue-3); }
+.robot-world__robot--south { fill: var(--color-blue-6); }
+.robot-world__robot--east { fill: var(--color-blue-7); }
+.robot-world__heading { fill: var(--color-yellow-1); }
+.robot-step-panel__world { padding: var(--space-xs); border: 1px solid var(--color-border-soft); border-radius: var(--radius-md); background: var(--color-surface-base); }
+.robot-step-panel__world--reached { border-color: var(--feedback-correct); background: var(--feedback-correct-surface); }

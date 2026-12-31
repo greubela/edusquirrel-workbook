@@ -2,7 +2,10 @@ package it.evadid.homepage.workbook.htmlRenderer.displayRenderer
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContent
-import it.evadid.workbook.elements.{ContentView, DrawingSource, ProgramSource}
+import it.evadid.workbook.elements.{ContentView, DrawingSource, ProgramSource, WorldSource}
+import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.robot.{RobotStepPanel, RobotWorldPicture}
+import it.evadid.workbook.interactions.programming.programmingExerciseRobot.RecreateWorldGrader
+import it.evadid.vm.execution.robot.RobotWorld
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.editor.code.eva.CodeView
 import it.evadid.homepage.webElements.editor.code.eva.EvaEditorLabels
@@ -80,6 +83,16 @@ object DerivedContentView {
       case DrawingSource.DrawnBy(program) => this.program(program).map(resolved => ResolvedDrawing.Drawn(resolved.state))
     }
 
+    /** The recreate-world grader `testId` of the exercise `elementId`. */
+    def worldGrader(elementId: ElementId, testId: String): Option[RecreateWorldGrader] = exercise(elementId).flatMap(_.worldGrader(testId))
+
+    /** A world source: a written world at once, a target once its sample solution ran where it has one. */
+    def world(source: WorldSource): Option[Future[RobotWorld]] = source match {
+      case WorldSource.Fixed(world) => Some(Future.successful(world))
+      case WorldSource.StartOf(elementId, testId) => worldGrader(elementId, testId).map(grader => Future.successful(grader.start))
+      case WorldSource.TargetOf(elementId, testId) => worldGrader(elementId, testId).map(_.targetWorld(fullInfo.workbookContextInformation))
+    }
+
     private[DerivedContentView] def graphic(source: DrawingSource): Option[ResolvedDrawing.Graphic] = drawing(source).collect {
       case graphic: ResolvedDrawing.Graphic => graphic
     }
@@ -91,19 +104,19 @@ object DerivedContentView {
     val shown: Option[Element] = view match {
       case ContentView.Program(source) => sources.program(source).map(resolved => program(fullInfo, resolved.state))
       case ContentView.Drawing(source, markedLine) => sources.drawing(source).map {
-        case ResolvedDrawing.Graphic(graphic, _, _) => drawn(graphic)(board(_, markedLine, name, fullInfo.signals.textSignal(TurtleJsxGraphRenderer.ResetViewLabel)))
+        case ResolvedDrawing.Graphic(graphic, _, _) => known(graphic)(board(_, markedLine, name, fullInfo.signals.textSignal(TurtleJsxGraphRenderer.ResetViewLabel)))
         case ResolvedDrawing.Image(image) => HtmlImageElement(fullInfo, image).getDomElement()
         case ResolvedDrawing.Drawn(program) => StaticTurtleDrawing(program, fullInfo.signals.messages, sources.analyzer).getDomElement()
       }
       case ContentView.Comparison(actual, target) => for {
         program <- sources.program(actual)
         target <- sources.graphic(target)
-      } yield drawn(target.graphic)(CompareShapePreview(fullInfo, program.state, _, target.comparison, analyzer = sources.analyzer,
+      } yield known(target.graphic)(CompareShapePreview(fullInfo, program.state, _, target.comparison, analyzer = sources.analyzer,
         entry = target.entry).getDomElement())
       case ContentView.Steps(program, frame) => sources.program(program).map { resolved =>
         def panel(target: Option[TurtleGraphic], entry: ProgramEntry) = new TurtleStepPanel(resolved.state, id => fullInfo.signals.textSignal(id),
           analyzer = sources.analyzer, target = target, entry = entry).getDomElement()
-        frame.flatMap(sources.graphic).fold(panel(None, ProgramEntry.start))(target => drawn(target.graphic)(graphic => panel(Some(graphic), target.entry)))
+        frame.flatMap(sources.graphic).fold(panel(None, ProgramEntry.start))(target => known(target.graphic)(graphic => panel(Some(graphic), target.entry)))
       }
       case ContentView.Console(program) => sources.program(program).flatMap(resolved =>
         resolved.exercise.map(exercise => console(fullInfo, exercise, resolved.state, sources.analyzer)))
@@ -113,14 +126,20 @@ object DerivedContentView {
         resolved <- sources.program(program)
         list <- dataView.startingList
       } yield new SortStepPanel(resolved.state, dataView.run, list, sources.runs(resolved), id => fullInfo.signals.textSignal(id)).getDomElement()
+      case ContentView.World(source) => sources.world(source).map(world => known(world)(RobotWorldPicture(_, name)))
+      case ContentView.WorldSteps(program, elementId, testId) => for {
+        resolved <- sources.program(program)
+        grader <- sources.worldGrader(elementId, testId)
+      } yield known(grader.targetWorld(fullInfo.workbookContextInformation))(target =>
+        new RobotStepPanel(resolved.state, grader, target, sources.runs(resolved), id => fullInfo.signals.textSignal(id)).getDomElement())
     }
     shown.getOrElse(div(cls := "derived-content--unresolved"))
   }
 
-  /** `view` of `graphic` once it is known: at once for a written drawing, after its sample solution ran for a target. */
-  private def drawn(graphic: Future[TurtleGraphic])(view: TurtleGraphic => Element): Element = graphic.value match {
+  /** `view` of `value` once it is known: at once when it is, else after it arrives (a target its sample solution leaves). */
+  private def known[T](value: Future[T])(view: T => Element): Element = value.value match {
     case Some(Success(known)) => view(known)
-    case _ => div(child.maybe <-- EventStream.fromFuture(graphic).map(known => Some(view(known))).toSignal(None))
+    case _ => div(child.maybe <-- EventStream.fromFuture(value).map(known => Some(view(known))).toSignal(None))
   }
 
   /** A read-only program in the selected programming language. */

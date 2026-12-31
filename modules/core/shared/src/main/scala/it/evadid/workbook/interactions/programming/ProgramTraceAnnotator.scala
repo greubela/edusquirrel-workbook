@@ -28,14 +28,16 @@ object ProgramTraceAnnotator {
   private[programming] val noCalls = "Pyodide runs a program from its start only, not a single function."
 
   /** Why Pyodide cannot run `run` of `state`, none where it can: steps only of Python as written, whose lines are the
-    * student's ([[RunnableProgram.runsAsWritten]]); no observations ([[ProgramRunRequest.observe]]); no call of a single function.
+    * student's ([[RunnableProgram.runsAsWritten]]); no observations ([[ProgramRunRequest.observe]]); no call of a single function;
+    * no program without the inputs it needs ([[it.evadid.vm.execution.ModuleInputs.missing]]), which the static run
+    * refuses as well.
     */
   def unsupported(state: ProgrammingState, run: ProgramRunRequest): Option[String] =
     if run.recordSteps && !RunnableProgram.runsAsWritten(state) then Some(onlyPythonSteps)
     else if run.observe then Some(noObservations)
     else run.entry match {
       case _: ProgramEntry.Call => Some(noCalls)
-      case _ => None
+      case _ => RunnableProgram.of(state, run.entry).expression.toOption.flatMap(program => run.inputs.missing(program.expression))
     }
 
   /** A Pyodide run where no worker of its own is available, a failure of the execution itself. */

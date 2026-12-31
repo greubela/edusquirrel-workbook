@@ -58,7 +58,7 @@ enum ProgramLogEntry {
     case Module(ModuleCommand.System(command), _) => command.text
     case Module(ModuleCommand.Turtle(command), _) => ProgramLogEntry.callMessage("Turtle", ProgramRun.call(command))
     case Module(ModuleCommand.Arduino(command), _) => ProgramLogEntry.callMessage(ArduinoFunctionality.moduleName, ProgramRun.call(command))
-    case Module(ModuleCommand.Robot(command), _) => ProgramLogEntry.callMessage(RobotFunctionality.moduleName, ProgramRun.call(command))
+    case Module(ModuleCommand.Robot(command), _) => ProgramLogEntry.callMessage(RobotFunctionality.moduleName, command.call)
     case Call(text) => text
     case Warning(text) => text
     case Step(step) => JsonText.write(step)

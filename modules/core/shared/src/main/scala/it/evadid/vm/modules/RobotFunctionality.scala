@@ -106,4 +106,7 @@ object RobotFunctionality {
 }
 
 /** One recorded call of a robot operation: its canonical name and, for a query, what it answered. */
-final case class RobotCommand(operation: String, answered: Option[Boolean] = None)
+final case class RobotCommand(operation: String, answered: Option[Boolean] = None) {
+  /** The call as logs and step captions show it, e.g. `move()` or `is_wall() = true`. */
+  def call: String = s"$operation()" + answered.fold("")(answer => s" = $answer")
+}
