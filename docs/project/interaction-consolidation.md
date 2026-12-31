@@ -35,7 +35,7 @@ the stitching chapter, the design workbook and the other catalogue workbooks are
   teachers (`HomepageSignalInfo.verifiedTeacher`) it adds the switch "Alle Nachrichten", which shows the entries only the LLM
   reads (instruction, notes, examples, starting program, sample solution) dashed. The hint row shows the latest reply.
 - `NumberInteraction` is the one number interaction: the text the learner wrote, an optional label before the field,
-  a mode (`NumberMode`: whole numbers, without their decimals (`2.9` reads as 2, `-4.1` as -4), stepped by 1 from that whole number; decimals stepped by 0.1), an optional `TextCheck`
+  a mode (`NumberMode`: whole numbers, without their decimals (`2.9` reads as 2, `-4.1` as -4), stepped by 1 from the value read; decimals stepped by 0.1), an optional `TextCheck`
   of numbers and hint cards. A number in a `TextInteraction` is not allowed.
 - Every number is read by `ReadNumber.parse` (core, `datastructures/number`), for number fields and table cells
   alike: an optional mark (`ca.`, `~`, `>=`, `mindestens`, … in any letter case; `NumberBound`), an expression of
@@ -44,10 +44,12 @@ the stitching chapter, the design workbook and the other catalogue workbooks are
   de/en/dk/fr, else the learner's words, compared ignoring letter case). Whatever fits none of it is ignored; the field
   marks it red, and shows the reading below (`NumberReading`). The grader decides whether a bound is fine
   (`AcceptedAnswer.Number.bound`).
-- The spinner (`NumberSpinner`, also in the evacuation simulators) steps the number (`NumberMode.stepped`)
-  through Algebrite, with exact fractions so that 0.2 + 0.1 is 0.3: it evaluates a whole number's expression, whose
-  whole part then steps by 1, or simplifies a decimal one's with the step added. The mark and the unit stay. The
-  buttons wait for Algebrite to load; reading and checking do not use it.
+- The spinner (`NumberSpinner`, also in the evacuation simulators) steps the number (`NumberMode.stepped`): a whole
+  one from the value read, a decimal one as Algebrite simplifies it with the step (exact fractions so that 0.2 + 0.1 is
+  0.3); it keeps the mark and the unit.
+- Reading, checking and stepping calculate with Algebrite in the browser (`SymbolicMath`), so `sqrt(3)^2` is exactly 3
+  in all of them. `ReadNumber`'s own floating point calculation covers what has no exact value (`sin(2)`), the time
+  until Algebrite has loaded, and the JVM.
 
 ## Choosing, assigning, ordering
 

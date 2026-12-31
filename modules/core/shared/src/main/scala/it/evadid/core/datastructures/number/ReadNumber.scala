@@ -114,34 +114,28 @@ enum NumberMode derives ReadWriter {
   }
 
   /** `text` with its number one `step` up or down, as the field's spinner changes it; the mark before the number and the
-    * unit after it stay. `simplify`, Algebrite, calculates exactly: in integer mode the number itself, whose whole part
-    * ([[read]]) then steps (`sin(0) + 0.5 t` up is `1 t`); in decimal mode the number with the step, which stays an
-    * expression (`3sin(2)+4` up is `41/10+3*sin(2)`). Text without a number becomes the step itself. */
-  def stepped(text: String, up: Boolean, simplify: String => String): String = {
+    * unit after it stay. A whole number steps from the value read (`sin(0) + 0.5 t` up is `1 t`); a decimal one stays
+    * the expression it is, as simple as [[SymbolicMath]] writes it with the step (`3sin(2)+4` up is `41/10+3*sin(2)`),
+    * or steps from its value where that is not available. Text without a number becomes the step itself. */
+  def stepped(text: String, up: Boolean): String = {
     val delta = if up then step else -step
-    def next(number: ReadNumber): String = this match {
-      case Integer => (read(simplify(number.expression)).getOrElse(number).value + delta).bigDecimal.toPlainString
-      case Decimal => ReadNumber.written(simplify(s"${number.expression}+(${ReadNumber.exact(delta)})"))
+    def next(number: ReadNumber): String = {
+      val symbolic = this match {
+        case Integer => None
+        case Decimal => SymbolicMath.simplify(s"${number.expression}+(${ReadNumber.exact(delta)})")
+      }
+      symbolic.fold((number.value + delta).bigDecimal.toPlainString)(ReadNumber.written)
     }
     read(text).fold(delta.bigDecimal.toPlainString)(number =>
       text.substring(0, number.number.start) + next(number) + text.substring(number.number.end))
   }
 
   /** The number `text` holds ([[ReadNumber.parse]]), in integer mode without its decimals (`4.9` is 4, `-4.1` is -4): what the
-    * field shows as read and checks. */
+    * field shows as read, checks and steps from. */
   def read(text: String): Option[ReadNumber] = ReadNumber.parse(text).map(number => this match {
-    case Integer => number.copy(value = NumberMode.withoutDecimals(number.value))
+    case Integer => number.copy(value = number.value.setScale(0, BigDecimal.RoundingMode.DOWN))
     case Decimal => number
   })
-}
-
-object NumberMode {
-  /** Digits after which a value is an error of floating point functions: `sqrt(3)^2` is 2.9999999999999996, meant is 3.
-    * Reading does not leave this to Algebrite, since answers are also checked where it is not loaded. */
-  private val exactDigits = 12
-
-  private def withoutDecimals(value: BigDecimal): BigDecimal =
-    value.setScale(exactDigits, BigDecimal.RoundingMode.HALF_EVEN).setScale(0, BigDecimal.RoundingMode.DOWN)
 }
 
 object ReadNumber {
@@ -193,6 +187,8 @@ object ReadNumber {
     * (`1.000.000`), one that occurs once is the decimal mark (`65.536` is 65,536): one reading in every language,
     * which the field shows so that a learner sees how it was read. An exponent follows `e` (`1.5e3`). Whatever fits no
     * part of this is ignored and reported (`- 3 * 10 ^ d5 Äpfel` is -300 000 Äpfel, ignoring `d`).
+    * The value is the exact one [[SymbolicMath]] finds (`sqrt(3)^2` is 3); where it finds none (`sin(2)`) or is not
+    * available, it is calculated here, with floating point functions.
     */
   def parse(text: String): Option[ReadNumber] = {
     val (bound, start) = prefix(text)
@@ -203,7 +199,8 @@ object ReadNumber {
     val (usable, skipped) = body.partition(_.partOfNumber)
     for {
       (term, next) <- sum(usable.toVector, 0)
-      value <- term.value
+      calculated <- term.value
+      value = SymbolicMath.simplify(term.expression).flatMap(rational).flatMap(calculate(_, '/', _)).getOrElse(calculated)
       used = usable.take(next)
       first <- used.headOption
       last <- used.lastOption
@@ -233,10 +230,16 @@ object ReadNumber {
 
   /** An exact result of Algebrite as a learner writes it: a fraction with a finite decimal as that decimal (`3/10` is
     * 0.3, `7/3` stays), any other result as Algebrite wrote it. */
-  def written(result: String): String = """(-?\d+)/(\d+)""".r.unapplySeq(result.trim).collect {
-    case List(numerator, denominator) if terminates(BigInt(denominator)) =>
-      (BigDecimal(numerator) / BigDecimal(denominator)).bigDecimal.stripTrailingZeros.toPlainString
+  def written(result: String): String = rational(result).collect {
+    case (numerator, denominator) if terminates(denominator.toBigInt) => (numerator / denominator).bigDecimal.stripTrailingZeros.toPlainString
   }.getOrElse(result.trim)
+
+  /** Numerator and denominator of a result of Algebrite that is a whole number or a fraction. */
+  private def rational(result: String): Option[(BigDecimal, BigDecimal)] =
+    """(-?\d+)(?:/(\d+))?""".r.findFirstMatchIn(result.trim).filter(_.matched == result.trim)
+      .map(found => (exactly(found.group(1)), Option(found.group(2)).fold(BigDecimal(1))(exactly)))
+
+  private def exactly(digits: String): BigDecimal = BigDecimal(BigInt(digits), java.math.MathContext.UNLIMITED)
 
   private def terminates(denominator: BigInt): Boolean =
     if denominator % 2 == 0 then terminates(denominator / 2) else if denominator % 5 == 0 then terminates(denominator / 5) else denominator == 1
