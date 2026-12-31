@@ -100,8 +100,8 @@ policy allows by its hash), so the site works at `/`, `/edusquirrel/` or `/edusq
 | `tool/review/` | Grading mode for teachers: submitted `.eva` files and ZIPs, automatic and manual criteria, ODS/CSV table ([guide](docs/architecture/session-data-serialization.md#grading-submissions)) |
 | `tool/feedback-demo/` | Python feedback demo (Feedback Studio), stand-alone beside the workbooks |
 
-A new page is a `SiteRoute` case and its entry in `SitePages`; a new editor page uses the frame of
-[EditorPage](modules/client/src/main/scala/it/evadid/homepage/webElements/editorPage/EditorPage.scala).
+A new page is a `SiteRoute` case and its entry in `SitePages`; a page besides catalogue and workbooks uses the frame of
+[SitePage](modules/client/src/main/scala/it/evadid/homepage/webElements/sitePage/SitePage.scala).
 
 See [catalogue and cache startup](docs/architecture/workbook-catalog-and-language-cache.md) for the public registry, IndexedDB lifecycle and startup checks.
 

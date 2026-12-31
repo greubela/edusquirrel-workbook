@@ -3,7 +3,7 @@ package it.evadid.homepage.control.startup
 import com.raquo.laminar.api.L.Element
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp
-import it.evadid.homepage.webElements.editorPage.SingleExercisePage
+import it.evadid.homepage.webElements.sitePage.SingleExercisePage
 import it.evadid.workbook.content.{SingleExercise, SiteEditor}
 import it.evadid.workbook.session.AllWorkbookInfo
 import org.scalajs.dom

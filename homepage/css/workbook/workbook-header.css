@@ -218,10 +218,15 @@
 
 /* HEADER --> USER MENU --> EXPANDABLE AREA*/
 
-.workbook-user-menu {
+/* In the workbook's header the menu sits in its top right corner; in the other pages' bar it takes its place in the row. */
+.workbook-header .workbook-user-menu {
     position: absolute;
     right: 10px;
     top: 10px;
+}
+
+.workbook-user-menu {
+    position: relative;
     max-width: 100px;
     max-height: 50px;
     z-index: 20000;

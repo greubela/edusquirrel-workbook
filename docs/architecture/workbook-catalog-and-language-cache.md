@@ -5,7 +5,7 @@ every card the page shows, and the factories of the native workbooks with a page
 (`homepage/workbook/<entry id>/`, `SiteRoute`). `WorkbookRegister` adds the unlisted design workbook and the
 [shape of the day](workbooks/shape-of-the-day.md)'s, and is the one lookup by page id or workbook
 id, for the pages, single-exercise links, the class overview, session files and the review.
-Selecting a workbook uses its normal login/local-session flow; the user menu returns to the catalogue.
+Selecting a workbook uses its normal login/local-session flow; the user menu's navigation leads back to the catalogue.
 
 An `Entry` keeps four things apart, and the card shows them in separate places:
 

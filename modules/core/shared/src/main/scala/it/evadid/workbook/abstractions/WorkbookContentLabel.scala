@@ -11,6 +11,10 @@ enum WorkbookContentLabel(val languageMapId: String) {
   case DigitalWorkbooks extends WorkbookContentLabel("digitalWorkbooks")
   case BlockchainWorkbook extends WorkbookContentLabel("blockchainWorkbook")
   case CompressionWorkbook extends WorkbookContentLabel("compressionWorkbook")
+  /** The texts of the site's pages besides catalogue and workbooks: titles, back links, notes. */
+  case SitePage extends WorkbookContentLabel("sitePage")
+  /** The workbook editor's texts. */
+  case WorkbookEditor extends WorkbookContentLabel("workbookEditor")
 
   /** This map's entry `key`. */
   def apply(key: String): LanguageMapContentId = LanguageMapContentId(languageMapId, key)
