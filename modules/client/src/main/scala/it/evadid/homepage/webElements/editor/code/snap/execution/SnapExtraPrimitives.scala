@@ -16,6 +16,9 @@ import scala.scalajs.js.JSConverters.*
   * Snap rebuilds its primitive table with `SpriteMorph.prototype.initBlocks()` whenever a loaded project
   * has a `<primitives>` element, as every saved project does. The primitives therefore follow every
   * rebuild; otherwise loaded scripts using them turn into `errorObsolete` blocks.
+  *
+  * `tools/dev/generate-native-snap-fixtures.mjs` repeats this install in JavaScript, because Node cannot run this
+  * Scala code; a change here belongs there too.
   */
 object SnapExtraPrimitives {
   private val PatchKey = "extraPrimitives"
