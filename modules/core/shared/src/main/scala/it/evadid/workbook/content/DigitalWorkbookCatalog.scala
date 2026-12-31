@@ -2,7 +2,7 @@ package it.evadid.workbook.content
 
 import it.evadid.workbook.abstractions.WorkbookId
 
-import it.evadid.workbook.content.wip.{CreateBlockchainWorkbook, CreateCompressionWorkbook, CreateEvacuationWorkbook, CreateImageRecognitionWorkbook, CreatePhishingWorkbook, CreatePrimmPythonWorkbook, CreateRobotWorkbook, CreateTrackingWorkbook}
+import it.evadid.workbook.content.wip.{CreateBlockchainWorkbook, CreateCompressionWorkbook, CreateEvacuationWorkbook, CreateFaceRecognitionWorkbook, CreateImageRecognitionWorkbook, CreatePhishingWorkbook, CreatePrimmPythonWorkbook, CreateRobotWorkbook, CreateTrackingWorkbook}
 
 import java.time.LocalDate
 
@@ -193,6 +193,8 @@ object DigitalWorkbookCatalog {
       Maturity.Experimental, topic(UpperSecondary)(Blockchain, Society)),
     workbook("images", "Dominic Schattka", "img/art/mockup/Bilderkennung.png", CreateImageRecognitionWorkbook.apply,
       Maturity.Experimental, topic(UpperSecondary)(Ai)),
+    workbook("face-recognition", "Martin Jakobs", "img/art/mockup/gesichtserkennung.jpg", CreateFaceRecognitionWorkbook.apply,
+      Maturity.Experimental, topic(UpperSecondary)(Ai, Society)),
     workbook("monks", "André Greubel", "img/art/mockup/monks-workbook.png", CreateMonksWorkbook.apply,
       Maturity.InProgress, topic(UpperSecondary)(Recursion, Turtle)),
     workbook("embroidery", "André Greubel", "img/art/mockup/Stickmaschine.png", CreateEmbroideryWorkbook.apply,

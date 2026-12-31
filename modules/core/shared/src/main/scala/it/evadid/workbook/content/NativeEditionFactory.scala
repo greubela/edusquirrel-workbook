@@ -40,7 +40,7 @@ trait NativeEditionFactory extends WorkbookFactory {
 
   protected def text(scope: String, key: String): ContentDisplay = textAs(scope, key, key)
 
-  /** The text `key` under the name `name`, for a text shown more than once in a section. */
+  /** The text `key` under the name `name`, for a text or figure shown more than once in a scope. */
   protected def textAs(scope: String, name: String, key: String): ContentDisplay = contentDisplay(eid(scope, name), group + "/" + key)
 
   protected def box(scope: String, name: String, title: String, elements: WorkbookElement*): WorkbookElement =
@@ -68,6 +68,16 @@ trait NativeEditionFactory extends WorkbookFactory {
       llm: Option[LlmHelp] = None): WorkbookElement =
     TextInteraction(eid(scope, s"$name-answer"), check, llm, hints.map(id))
 
+  /** A task box: a short title `<name>Title` over the task's text `name`, after the texts `lead` the original puts
+    * before it.
+    */
+  protected def task(scope: String, name: String, lead: Seq[String], elements: WorkbookElement*): WorkbookElement =
+    box(scope, name, s"${name}Title", (lead.map(text(scope, _)) ++ (text(scope, name) +: elements))*)
+
+  /** A task answered in free text. */
+  protected def written(scope: String, name: String, lead: String*): WorkbookElement =
+    task(scope, name, lead, answer(scope, name))
+
   /** The prompt `key` followed by its answer. */
   protected def question(scope: String, key: String, check: Option[TextCheck] = None, hints: Seq[String] = Nil): List[WorkbookElement] =
     List(text(scope, key), answer(scope, key, check, hints))
@@ -93,11 +103,14 @@ trait NativeEditionFactory extends WorkbookFactory {
   /** The row labels `row1` … `row<count>` of a numbered table. */
   protected def numbers(count: Int): Seq[String] = (1 to count).map(i => s"row$i")
 
+  /** A choice among `options` in a table cell, right where `expected` is given. */
+  protected def choice(options: Seq[String], expected: Option[String] = None): EditableTableCell =
+    EditableTableCell.choice(options.map(id), expected.map(id))
+
   protected def yesNo(expected: Option[Boolean] = None): EditableTableCell =
-    EditableTableCell.choice(List(id("yes"), id("no")), expected.map(yes => id(if yes then "yes" else "no")))
+    choice(List("yes", "no"), expected.map(yes => if yes then "yes" else "no"))
 
   /** A tick box of the original: ticked or not, right where `expected` is given. */
   protected def mark(expected: Option[Boolean] = None): EditableTableCell =
-    EditableTableCell.choice(List(id("checkMark"), id("crossMark")),
-      expected.map(ticked => id(if ticked then "checkMark" else "crossMark")))
+    choice(List("checkMark", "crossMark"), expected.map(ticked => if ticked then "checkMark" else "crossMark"))
 }

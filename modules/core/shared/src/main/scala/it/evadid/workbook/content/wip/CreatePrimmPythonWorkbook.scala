@@ -3,12 +3,10 @@ package it.evadid.workbook.content.wip
 import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.core.datastructures.language.AppLanguage.{Danish, English, German, Python}
 import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapContentId}
-import it.evadid.workbook.elements.{ContentView, ProgramSource, WorkbookContent}
-import it.evadid.workbook.elements.WorkbookContent.DerivedContent
 import it.evadid.workbook.session.user.User
 import it.evadid.workbook.abstractions.grading.AcceptedAnswer
 import it.evadid.workbook.content.WorkbookFactory
-import it.evadid.workbook.abstractions.{ElementId, InteractionEditorLabel, WorkbookElement}
+import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import it.evadid.workbook.interactions.assignment.AssignmentInteraction
 import it.evadid.workbook.interactions.basic.TextInteraction
@@ -38,7 +36,7 @@ case class CreatePrimmPythonWorkbook() extends WorkbookFactory {
 
   override val workbookId: WorkbookId = WorkbookId("PrimmPythonWorkbook")
 
-  override val languages: LanguageConfig = LanguageConfig(List(German, English, Danish), Some(German), EditorConfig.allowedLanguages, Some(Python))
+  override val languages: LanguageConfig = LanguageConfig(List(German, English, Danish), Some(German), ProgrammingEditorConfig.python.allowedLanguages, Some(Python))
 
   private def key(name: String): String = s"$group/$name"
 
@@ -109,7 +107,7 @@ case class CreatePrimmPythonWorkbook() extends WorkbookFactory {
   private def editor(sheet: PrimmSheet, id: String, start: String, task: Option[LanguageMapContentId], checks: Seq[PrimmCheck],
       hints: Seq[LanguageMapContentId]): ProgrammingExercise = {
     val sampleSolution = checks.collectFirst { case PrimmCheck.Draws(solution) => program(solution) }
-    ProgrammingExercise(ElementId(id), program(start), EditorConfig, ProgrammingGraders(checks.map(grader(id, _)), hintTask = task,
+    ProgrammingExercise(ElementId(id), program(start), ProgrammingEditorConfig.python, ProgrammingGraders(checks.map(grader(id, _)), hintTask = task,
       sampleSolution = sampleSolution, hintCards = hints), task, previews = sheet.preview)
   }
 
@@ -130,18 +128,16 @@ case class CreatePrimmPythonWorkbook() extends WorkbookFactory {
 object CreatePrimmPythonWorkbook {
   val group = "primmPythonWorkbook"
 
-  /** Python only for now; the programs are language states, so further editor languages need no new content. */
-  val EditorConfig: ProgrammingEditorConfig = ProgrammingEditorConfig.allLibraries.copy(allowedLanguages = Seq(Python))
-
-  /** `code` as a program of the course's editors, with the libraries they offer. */
+  /** `code` as a program of the course's editors (Python only for now; the programs are language states, so further
+    * editor languages need no new content), with the libraries they offer.
+    */
   def program(code: String): ProgrammingState =
-    ProgrammingState.fromRaw(code, Python).updateDependencies(_ ++ EditorConfig.allowedDependencies.toSet)
+    ProgrammingState.fromRaw(code, Python).updateDependencies(_ ++ ProgrammingEditorConfig.python.allowedDependencies.toSet)
 
   case class PrimmSheet(stem: String, program: String, helpers: Int, tasks: Seq[PrimmTask]) {
     /** What the sheet's editors show beside the program: the drawing of a turtle program, else what it prints. */
     def preview: ExercisePreviews = if program.contains("from turtle import") then ExercisePreviews.FromGraders
-    else ExercisePreviews.Listed(Seq(DerivedContent(WorkbookContent(InteractionEditorLabel.ProgramExecution("Console")),
-      ContentView.Console(ProgramSource.OwnAnswer))), Nil)
+    else ExercisePreviews.Listed(Seq(ExercisePreviews.console), Nil)
   }
 
   case class PrimmTask(description: Boolean, helpers: Int, subtasks: Seq[PrimmSubtask])

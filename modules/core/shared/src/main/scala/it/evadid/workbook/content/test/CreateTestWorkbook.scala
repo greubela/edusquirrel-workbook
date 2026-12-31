@@ -237,7 +237,7 @@ case class CreateTestWorkbook() extends WorkbookFactory {
     val clampTests = Seq(test("clampInside", returns("clamp", "[5, 0, 10]" -> 5)),
       test("clampOutside", returns("clamp", "[-3, 0, 10]" -> 0, "[15, 0, 10]" -> 10)))
     // The program prints rather than draws: its line and editor show the console.
-    val console = Seq(DerivedContent(WorkbookContent(InteractionEditorLabel.ProgramExecution("Console")), ContentView.Console(ProgramSource.OwnAnswer)))
+    val console = Seq(ExercisePreviews.console)
     val limits = ProgrammingExercise(ElementId("limits"), ProgrammingState.fromRaw(startingProgram, Java), ProgrammingEditorConfig.java,
       ProgrammingGraders(firstTests ++ clampTests), previews = ExercisePreviews.Listed(console, console))
     Seq(

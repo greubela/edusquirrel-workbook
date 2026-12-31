@@ -51,12 +51,12 @@ case class CreateBlockchainWorkbook() extends NativeEditionFactory {
     question(scope, key, Some(TextCheck(accepted)))
 
   /** A box of the source's `kind` (`entryTask`, `task` or `finalTask`), named after its topic `key`. */
-  private def task(scope: String, key: String, kind: String, content: List[WorkbookElement]): WorkbookElement =
+  private def kindBox(scope: String, key: String, kind: String, content: List[WorkbookElement]): WorkbookElement =
     box(scope, key, kind, content*)
 
   /** A task followed by the source's suggested solution `<key>Solution`, which only teachers see. */
   private def solvedTask(scope: String, key: String, kind: String, content: List[WorkbookElement]): WorkbookElement =
-    task(scope, key, kind, content :+ info(scope, s"$key-solution", "solutionTitle", s"${key}Solution", TeacherLabel))
+    kindBox(scope, key, kind, content :+ info(scope, s"$key-solution", "solutionTitle", s"${key}Solution", TeacherLabel))
 
   /** A story box of the source: a passage of the hut points story. */
   private def story(scope: String, key: String): WorkbookElement = info(scope, key, "storyTitle", key, StoryLabel)
@@ -66,7 +66,7 @@ case class CreateBlockchainWorkbook() extends NativeEditionFactory {
 
   private def intro = {
     val s = "intro"
-    section(s, task(s, "video", "entryTask", text(s, "video") :: question(s, "videoCore") ++ question(s, "videoConvincing")),
+    section(s, kindBox(s, "video", "entryTask", text(s, "video") :: question(s, "videoCore") ++ question(s, "videoConvincing")),
       text(s, "claimsIntro"),
       solvedTask(s, "claims", "entryTask", List(text(s, "claims"), claimsTable)))
   }
@@ -74,9 +74,9 @@ case class CreateBlockchainWorkbook() extends NativeEditionFactory {
   private def trust = {
     val s = "trust"
     section(s, text(s, "trustSubtitle"),
-      task(s, "photoStorage", "task", question(s, "photoStorage", hints = List("photoStorageHint"))),
-      task(s, "cloudBankruptcy", "task", text(s, "cloudBankruptcy") :: question(s, "cloudBankruptcyPhotos") ++ question(s, "cloudBankruptcyRealistic")),
-      task(s, "cloudTrust", "task", question(s, "cloudTrust", hints = List("cloudTrustReliance", "cloudTrustAdvantages"))),
+      kindBox(s, "photoStorage", "task", question(s, "photoStorage", hints = List("photoStorageHint"))),
+      kindBox(s, "cloudBankruptcy", "task", text(s, "cloudBankruptcy") :: question(s, "cloudBankruptcyPhotos") ++ question(s, "cloudBankruptcyRealistic")),
+      kindBox(s, "cloudTrust", "task", question(s, "cloudTrust", hints = List("cloudTrustReliance", "cloudTrustAdvantages"))),
       text(s, "moneyQuestion"), text(s, "moneyText"),
       solvedTask(s, "lastPayment", "task", text(s, "lastPayment") :: question(s, "lastPaymentHow") ++ List(text(s, "lastPaymentFlow"), paymentFlow)),
       solvedTask(s, "cashOrOnline", "task", List(text(s, "cashOrOnline"), paymentComparison)),
@@ -94,8 +94,8 @@ case class CreateBlockchainWorkbook() extends NativeEditionFactory {
       solvedTask(s, "ledgerCheating", "task", text(s, "ledgerCheating") :: text(s, "ledgerCheatingReminder") :: gradedField(s, "ledgerCheating", "ledgerCheating", "ledgerCheatingHint") :: Nil),
       solvedTask(s, "signedCheating", "task", gradedAnswer(s, "signedCheating", "signedCheating", "signedCheatingHint")),
       solvedTask(s, "ledgerProposals", "task", List(text(s, "ledgerProposals"), storageComparison)),
-      task(s, "centralOrDecentral", "task", question(s, "centralOrDecentral", hints = List("centralOrDecentralHint"))),
-      task(s, "decentralizedClaim", "task", List(text(s, "decentralizedClaim"))),
+      kindBox(s, "centralOrDecentral", "task", question(s, "centralOrDecentral", hints = List("centralOrDecentralHint"))),
+      kindBox(s, "decentralizedClaim", "task", List(text(s, "decentralizedClaim"))),
       solvedTask(s, "hutPointsVsBitcoin", "finalTask", List(text(s, "hutPointsVsBitcoin"), bitcoinLedger)),
       text(s, "section2End"))
   }
@@ -103,7 +103,7 @@ case class CreateBlockchainWorkbook() extends NativeEditionFactory {
   private def privacy = {
     val s = "privacy"
     section(s, text(s, "privacySubtitle"), story(s, "privacyStory"),
-      task(s, "pseudonymSense", "task", question(s, "pseudonymSense")),
+      kindBox(s, "pseudonymSense", "task", question(s, "pseudonymSense")),
       text(s, "pseudonymLedger"),
       solvedTask(s, "timonJoins", "task", List(text(s, "timonJoins"), text(s, "timonJoinsReminder"),
         gradedField(s, "timonJoins", "timonJoins", "timonJoinsHint"), timonEntries)),
@@ -111,7 +111,7 @@ case class CreateBlockchainWorkbook() extends NativeEditionFactory {
       solvedTask(s, "bitcoinPseudonyms", "task", List(text(s, "bitcoinPseudonyms"), text(s, "bitcoinPseudonymsResearch"), bitcoinPrivacy)),
       solvedTask(s, "walletAnonymity", "task", gradedAnswer(s, "walletAnonymity", "walletAnonymity")),
       solvedTask(s, "bankPrivacy", "task", gradedAnswer(s, "bankPrivacy", "bankPrivacy")),
-      task(s, "anonymityClaim", "finalTask", List(text(s, "anonymityClaim"))),
+      kindBox(s, "anonymityClaim", "finalTask", List(text(s, "anonymityClaim"))),
       text(s, "section3End"))
   }
 
@@ -175,9 +175,9 @@ case class CreateBlockchainWorkbook() extends NativeEditionFactory {
       solvedTask(s, "energyComparison", "task", text(s, "energyComparison") :: gradedAnswer(s, "energyComparison", "energyComparisonElectricity") ++ gradedAnswer(s, "energyComparison", "energyComparisonCarbon") ++ gradedAnswer(s, "energyComparison", "energyComparisonWater")),
       solvedTask(s, "difficulty", "task", text(s, "difficulty") :: gradedAnswer(s, "difficulty", "difficultyOld") ++ gradedAnswer(s, "difficulty", "difficultyPopularity") ++ gradedAnswer(s, "difficulty", "difficultyEnergy")),
       solvedTask(s, "throughput", "task", text(s, "throughput") :: checkedAnswer(s, "throughputPerSecond", Number(7, 1)) ++ gradedAnswer(s, "throughput", "throughputProblem")),
-      task(s, "speedClaim", "task", List(text(s, "speedClaim"))),
+      kindBox(s, "speedClaim", "task", List(text(s, "speedClaim"))),
       solvedTask(s, "transactionEnergy", "task", text(s, "transactionEnergy") :: checkedAnswer(s, "transactionEnergyEstimate", Number(820, 80, Some(MeasureUnit(Some(SiPrefix.Kilo), BaseUnit.WattHour)))) ++ gradedAnswer(s, "transactionEnergy", "transactionEnergyEveryday") ++ gradedAnswer(s, "transactionEnergy", "transactionEnergyClassic")),
-      task(s, "energyJustified", "finalTask", question(s, "energyJustified")))
+      kindBox(s, "energyJustified", "finalTask", question(s, "energyJustified")))
   }
 
   private def summary = {

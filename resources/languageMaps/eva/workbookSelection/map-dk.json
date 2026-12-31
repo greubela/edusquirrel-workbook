@@ -20,6 +20,8 @@
   "compressionDescription": "Undersøg tabsfri komprimering og komprimering med tab.",
   "phishingTitle": "Afslør phishing!",
   "phishingDescription": "Undersøg beskeder, domæner og vedhæftninger i en e-mailsimulator.",
+  "faceRecognitionTitle": "Hvordan „genkender“ en computer ansigter?",
+  "faceRecognitionDescription": "Sammenlign ansigter som punkter, tilordn dem med k nærmeste naboer, og programmer algoritmen i Python.",
   "trackingTitle": "Sporing på nettet",
   "trackingDescription": "Lav reklameprofiler, undersøg cookies og cookiebannere, og planlæg din beskyttelse mod tracking.",
   "scratchTitle": "Introduktion til Scratch: Flappy Bird",
