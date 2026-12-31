@@ -7,7 +7,7 @@ element there.
 
 ## Page
 
-- **Frame.** The editor uses the frame of the editor pages (`EditorPage`): page bar with the workbook's title, undo and
+- **Frame.** The editor uses the frame of the site's pages (`SitePage`): page bar with the workbook's title, undo and
   redo, a "File" menu (new, open, copy of a catalogue workbook) and download. The page is linked from the catalogue's
   tools section.
 - **Section choice.** A rail at the left edge holds the workbook's section menu (`RailMenu` with `SectionMenu`), listing

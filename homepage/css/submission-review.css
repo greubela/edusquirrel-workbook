@@ -1,4 +1,4 @@
-/* Grading page (homepage/tool/review): SubmissionReviewPage, in the frame of the site's pages (editor-page.css). Hover only
+/* Grading page (homepage/tool/review): SubmissionReviewPage, in the frame of the site's pages (site-page.css). Hover only
    changes backgrounds. */
 .submission-review {
     display: flex;

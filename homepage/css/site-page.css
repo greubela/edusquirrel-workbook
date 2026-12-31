@@ -1,12 +1,13 @@
-/* Editor pages (homepage/editor/…, EditorPage): a thin bar above the editor, which fills the rest of the window with the same
-   gap to the edges as a workbook's fullscreen editor (workbook-structure.css). Hover only changes backgrounds. */
+/* The site's pages besides catalogue and workbooks (SitePage: editor pages, class overview, grading page): a thin bar above
+   the main area, which fills the rest of the window with the same gap to the edges as a workbook's fullscreen editor
+   (workbook-structure.css). Hover only changes backgrounds. */
 @import url('generic/colors.css');
 @import url('generic/dimensions.css');
 @import url('generic/typography.css');
 
-body.editor-page-body { overflow: hidden; }
+body.site-page-body { overflow: hidden; }
 
-.editor-page {
+.site-page {
     display: flex;
     flex-direction: column;
     gap: var(--space-md);
@@ -16,19 +17,19 @@ body.editor-page-body { overflow: hidden; }
     color: var(--color-text-primary);
 }
 
-.editor-page__bar {
+.site-page__bar {
     display: flex;
     align-items: center;
     gap: var(--space-md);
 }
 
-.editor-page__title {
+.site-page__title {
     margin: 0;
     font-size: var(--font-size-lg);
 }
 
 /* The user menu and the page languages end the bar. */
-.editor-page__end {
+.site-page__end {
     display: flex;
     align-items: center;
     gap: var(--space-md);
@@ -36,32 +37,32 @@ body.editor-page-body { overflow: hidden; }
 }
 
 /* In the bar the user menu takes its place in the row instead of the workbook header's corner (workbook-header.css). */
-.editor-page__end .workbook-user-menu {
+.site-page__end .workbook-user-menu {
     position: relative;
     top: auto;
     right: auto;
 }
 
-.editor-page__section { color: var(--color-text-secondary); }
+.site-page__section { color: var(--color-text-secondary); }
 
 /* An address that names no exercise: a quiet note, the page stays usable with a free program. */
-.editor-page__notice {
+.site-page__notice {
     padding: var(--space-xs) var(--space-sm);
     border-radius: var(--radius-sm);
     background: var(--color-background-colored);
     color: var(--color-text-secondary);
 }
 
-.editor-page__back {
+.site-page__back {
     padding: var(--space-xs) var(--space-sm);
     border-radius: var(--radius-sm);
     color: var(--color-text-secondary);
     text-decoration: none;
 }
 
-.editor-page__back:hover { background: var(--color-background-colored); }
+.site-page__back:hover { background: var(--color-background-colored); }
 
-.editor-page__editor {
+.site-page__main {
     display: flex;
     flex: 1;
     min-height: 0;

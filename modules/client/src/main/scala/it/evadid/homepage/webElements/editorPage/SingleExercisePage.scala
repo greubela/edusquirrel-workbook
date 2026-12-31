@@ -18,12 +18,12 @@ import it.evadid.workbook.sync.UpdateImportance
   */
 object SingleExercisePage {
   def apply(fullInfo: FullInfo, found: Found): HtmlElement =
-    EditorPage(fullInfo, None, found.page.href, EditorPage.label(fullInfo, found.page match {
+    SitePage(fullInfo, None, found.page.href, SitePage.label(fullInfo, found.page match {
       case SiteRoute.Workbook(_) => "backToWorkbook"
       case _ => "back"
     }),
       fullInfo.signals.textSignal(found.workbook.loadedWorkbook.metadata.workbookTitle),
-      Seq(span(cls := "editor-page__section", text <-- fullInfo.signals.textSignal(found.section.metadata.sectionTitle))),
+      Seq(span(cls := "site-page__section", text <-- fullInfo.signals.textSignal(found.section.metadata.sectionTitle))),
       editor(fullInfo, found.exercise).getDomElement())
 
   /** The exercise's fullscreen editor, as its renderer opens it. */

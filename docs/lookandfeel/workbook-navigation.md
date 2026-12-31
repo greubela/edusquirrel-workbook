@@ -3,6 +3,14 @@
 The workbook's navigation lives at the screen's edges. The header holds the title, the user menu and, as an overview
 of the whole workbook, the section path; it scrolls away with the page.
 
+## User menu (`DropdownMenuControl`)
+
+The same menu sits in the workbook's header and in the bar of every other page (`SitePage`). Its sections, each under a
+label: **Navigation** to the site's pages (`SiteRoute.navigation`: catalogue, shape of the day, Eva IDE, workbook editor;
+not the page it is on) and, for a confirmed teacher on a workbook's page, that workbook's class overview; the
+**workbook** shown (download, upload, share, reset), only on the workbook's own page; the signed-in **user** (account,
+settings, log out). Account and settings open as dialogs on every page (`UserPageDialogs`).
+
 ## Left rail (`WorkbookJumpRail`)
 
 One column of rail buttons at the left edge, the language settings on top and the navigation below them,

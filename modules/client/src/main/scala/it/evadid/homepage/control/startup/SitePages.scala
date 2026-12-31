@@ -33,15 +33,15 @@ object SitePages {
       val turtle = WorkbookRegister.named(id).exists(_.preloadsTurtle)
       Page(Seq(Workbook) ++ Option.when(turtle)(JsxGraph), turtle = turtle)
     case SiteRoute.Editor(SiteEditor.Eva | SiteEditor.EvacuationGrid | SiteEditor.EvacuationFlow) =>
-      Page(Seq(Workbook, "homepage/css/editor-page.css", JsxGraph), bodyClass = Some("editor-page-body"), turtle = true)
+      Page(Seq(Workbook, "homepage/css/site-page.css", JsxGraph), bodyClass = Some("site-page-body"), turtle = true)
     case SiteRoute.Editor(SiteEditor.Workbook) =>
-      Page(Seq(Workbook, "homepage/css/editor-page.css", "homepage/css/workbook-editor.css", JsxGraph), bodyClass = Some("editor-page-body"),
+      Page(Seq(Workbook, "homepage/css/site-page.css", "homepage/css/workbook-editor.css", JsxGraph), bodyClass = Some("site-page-body"),
         title = Some("Workbook-Editor · EduSquirrel"), turtle = true)
     case SiteRoute.Tool(SiteTool.Review) =>
-      Page(Seq(Workbook, "homepage/css/editor-page.css", "homepage/css/submission-review.css"), title = Some("Korrekturmodus · EduSquirrel"),
-        bodyClass = Some("editor-page-body"), turtle = true)
+      Page(Seq(Workbook, "homepage/css/site-page.css", "homepage/css/submission-review.css"), title = Some("Korrekturmodus · EduSquirrel"),
+        bodyClass = Some("site-page-body"), turtle = true)
     case SiteRoute.Tool(SiteTool.ClassOverview) =>
-      Page(Seq(Workbook, "homepage/css/editor-page.css", JsxGraph), title = Some("Klassenübersicht · EduSquirrel"), turtle = true)
+      Page(Seq(Workbook, "homepage/css/site-page.css", JsxGraph), title = Some("Klassenübersicht · EduSquirrel"), turtle = true)
     case SiteRoute.Tool(SiteTool.FeedbackDemo) =>
       Page(Seq("homepage/css/ultrichdemo.css", "homepage/css/structure-editor.css"), title = Some("Feedback Demo"))
     case SiteRoute.ShapeOfTheDay => Page(Nil, preload = false)

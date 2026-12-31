@@ -6,7 +6,7 @@ import it.evadid.homepage.webElements.basic.FullscreenDialog
 
 /** The user's own pages as dialogs, opened from the user menu ([[DropdownMenuControl]]) or an editor: the settings page
   * ([[SettingsPage]]) and the account page ([[AccountPage]]), each in a [[FullscreenDialog]] above a fullscreen
-  * element. Every page that can open them (workbook pages, [[it.evadid.homepage.webElements.editorPage.EditorPage]])
+  * element. Every page that can open them (workbook pages, [[it.evadid.homepage.webElements.editorPage.SitePage]])
   * mounts them once.
   */
 object UserPageDialogs {

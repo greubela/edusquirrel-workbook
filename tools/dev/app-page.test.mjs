@@ -64,7 +64,7 @@ test('addresses below homepage/ without a file open the page document; files and
   for (const address of ['homepage/workbook/monks/','homepage/editor/eva','homepage/monksWorkbook/','homepage/workbook/'])
     assert.equal(siteFile(root,address),app,address);
   assert.equal(siteFile(root,'homepage/'),path.join(root,'homepage/index.html'));
-  assert.equal(siteFile(root,'homepage/css/editor-page.css'),path.join(root,'homepage/css/editor-page.css'));
+  assert.equal(siteFile(root,'homepage/css/site-page.css'),path.join(root,'homepage/css/site-page.css'));
   for (const address of ['homepage/css/missing.css','resources/missing/','../outside'])
     assert.equal(siteFile(root,address),null,address);
 });

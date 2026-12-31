@@ -9,12 +9,12 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.review.SubmissionReviewState.Labels
-import it.evadid.homepage.webElements.editorPage.EditorPage
+import it.evadid.homepage.webElements.editorPage.SitePage
 import it.evadid.homepage.workbook.htmlRenderer.AnswerPreview
 import it.evadid.workbook.content.SiteRoute
 import it.evadid.workbook.review.{InteractionReview, ReviewCriterion, ReviewDecisions, ReviewPosition, ReviewSheet, ReviewedSubmission}
 
-/** The grading page for teachers ([[SubmissionReviewState]]) in the frame of the site's pages ([[EditorPage]]): load session files or ZIP archives of them, step through
+/** The grading page for teachers ([[SubmissionReviewState]]) in the frame of the site's pages ([[SitePage]]): load session files or ZIP archives of them, step through
   * submissions (left) and criteria (right) or jump to the next criterion nobody decided yet, read the answers a
   * criterion shows, mark it met or not, and download the table.
   */
@@ -198,7 +198,7 @@ final class SubmissionReviewPage(fullInfo: FullInfo) extends HtmlAppElement {
     })
   )
 
-  private val domElement = EditorPage(fullInfo, None, SiteRoute.Catalogue.href, EditorPage.label(fullInfo, "back"), label(Labels.Title), Nil, div(
+  private val domElement = SitePage(fullInfo, None, SiteRoute.Catalogue.href, SitePage.label(fullInfo, "back"), label(Labels.Title), Nil, div(
     cls := "submission-review",
     header,
     navigation,

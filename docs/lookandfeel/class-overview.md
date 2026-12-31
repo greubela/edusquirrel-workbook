@@ -12,8 +12,9 @@ How sharing and the teacher's overview look. Data and access: [workbook shares](
 
 ## Class overview (teachers)
 
-- Confirmed teachers find "Klassenübersicht" in the same menu section. It leads to the overview's own page, like the
-  grading page: the editor pages' bar (back to the workbook, the workbook's title, languages), then the title, a refresh
+- Confirmed teachers find "Klassenübersicht" in the user menu's navigation on the workbook's page. It leads to the
+  overview's own page in the site pages' frame (`SitePage`): its bar (back to the workbook, the workbook's title, user
+  menu, languages), then the title, a refresh
   button ("Aktualisieren", with the sync icon, like "Sync starten" in the feedback panel) and two tabs. The page signs in
   with the browser's saved login, so it shows the teacher's preferred language
   ([user configuration](../architecture/user-configuration.md)). Answers are read once the user is a confirmed teacher

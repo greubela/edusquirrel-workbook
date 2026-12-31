@@ -10,12 +10,13 @@ import it.evadid.homepage.workbook.htmlRenderer.controlElements.{DropdownMenuCon
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.content.{SiteEditor, SiteRoute}
 
-/** The frame of a page that shows one editor on its own (`homepage/editor/…`, [[SitePages]]): a thin bar (back link,
-  * title, what else the page names, user menu, page languages) above the editor, which fills the window as a workbook's fullscreen
-  * editor does. Styles: `homepage/css/editor-page.css`.
+/** The frame of the site's pages besides the catalogue and the workbooks ([[SitePages]]): the editor pages, the class
+  * overview and the grading page. A thin bar (back link, title, what else the page names, user menu, page languages)
+  * above the main area, which fills the window as a workbook's fullscreen editor does and scrolls a taller page. Styles:
+  * `homepage/css/site-page.css`.
   */
-object EditorPage {
-  /** A text of the editor pages' own language map (`resources/languageMaps/eva/editorPage`). */
+object SitePage {
+  /** A text of the site pages' own language map (`resources/languageMaps/eva/editorPage`). */
   def label(fullInfo: FullInfo, key: String): Signal[String] = fullInfo.signals.textSignal(LanguageMapContentId("editorPage/" + key))
 
   /** The page: `back` leads to the address `backHref` (relative to the site's root); `title` and `rest` follow it. `page`
@@ -23,24 +24,24 @@ object EditorPage {
     */
   def apply(fullInfo: FullInfo, page: Option[SiteRoute], backHref: String, back: Signal[String], title: Signal[String], rest: Seq[Modifier[HtmlElement]],
       editor: Element): HtmlElement =
-    div(cls := "editor-page",
+    div(cls := "site-page",
       UserPageDialogs(fullInfo),
-      headerTag(cls := "editor-page__bar",
-        a(cls := "editor-page__back", href := SitePages.url(backHref), "← ", text <-- back),
-        h1(cls := "editor-page__title", text <-- title),
+      headerTag(cls := "site-page__bar",
+        a(cls := "site-page__back", href := SitePages.url(backHref), "← ", text <-- back),
+        h1(cls := "site-page__title", text <-- title),
         rest,
-        div(cls := "editor-page__end",
+        div(cls := "site-page__end",
           // Without a workbook of its own on show, the menu has only the user's section ([[DropdownMenuControl]]).
           child <-- fullInfo.signals.user.map(user => DropdownMenuControl(fullInfo, page, None, user).getDomElement()),
           LanguageSelectionLine(fullInfo).getDomElement())),
-      mainTag(cls := "editor-page__editor", editor))
+      mainTag(cls := "site-page__main", editor))
 
   /** The page of a free `editor` (`page`), titled by the label `title`, as no task: its shell has only the editor's own tabs and
     * the settings. Where the address named an exercise that was not found (`missing`), the bar says so.
     */
   def free(fullInfo: FullInfo, page: SiteEditor, title: String, missing: Boolean, editor: Editor[?]): HtmlElement =
     apply(fullInfo, Some(SiteRoute.Editor(page)), SiteRoute.Catalogue.href, label(fullInfo, "back"), label(fullInfo, title),
-      Option.when(missing)(span(cls := "editor-page__notice", role := "status", text <-- label(fullInfo, "exerciseNotFound"))).toSeq,
+      Option.when(missing)(span(cls := "site-page__notice", role := "status", text <-- label(fullInfo, "exerciseNotFound"))).toSeq,
       EditorShell(editor, None, Nil, SettingsSideTab.of(fullInfo, editor), fullInfo.signals.textSignal(InteractionEditorLabel.Editor("SidePanelTabs")),
         None).getDomElement())
 }
