@@ -17,6 +17,8 @@
   "UserMenu-ResetAllData": "Réinitialiser toutes les réponses",
   "UserMenu-ResetAllDataConfirm": "Remettre toutes les réponses de ce cahier à leur valeur initiale ? Tes réponses précédentes restent dans l’historique.",
   "ContentDisplay-ImageLoading": "[chargement de l'image]",
+  "ContentDisplay-ImageCredit": "Image :",
+  "ContentDisplay-ImageByAi": "générée par IA",
   "ContentDisplay-MissingContent": "[Aucun contenu disponible]",
   "ContentDisplay-ResultPending": "Mise à jour …",
   "ContentDisplay-ResultOutdated": {"template": "Obsolète : _"},

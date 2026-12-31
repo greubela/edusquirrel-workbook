@@ -36,7 +36,7 @@ object LanguageMapContent {
 
   /** An image: an absolute URL, or a path relative to the workbook resources, with its caption (shown below it and as
     * its alternative text) and its copyright, which every image names ([[CopyrightInfo.unknownCopyrightInfo]] where
-    * it is not known).
+    * it is not known) and whose known parts are shown as its credit ([[CopyrightInfo.credit]]).
     */
   final case class Image(source: String, caption: Option[Text], copyright: CopyrightInfo) extends LanguageMapContent {
     def asString: String = source
