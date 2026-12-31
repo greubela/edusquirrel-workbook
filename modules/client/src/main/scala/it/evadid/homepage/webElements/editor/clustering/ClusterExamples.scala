@@ -14,7 +14,7 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 object ClusterExamples {
   private val loaded = EvaDataCache[ClusterExample, ClusterData](ConsoleLogger("Cluster examples"), AsyncCacheFunction(example =>
     FetchFromRemote.singleton.fetchBytes(FetchFromRemote.resourceUrl(example.resource)).flatMap(bytes =>
-      Future.fromTry(ClusterData.fromCsv(new String(bytes, "UTF-8")).left.map(IllegalArgumentException(_)).toTry))))
+      Future.fromTry(ClusterData.fromCsv(new String(bytes, "UTF-8")).left.map(problem => IllegalArgumentException(problem.text.technical)).toTry))))
 
   /** The points of `dataset`; an example's file is loaded, which may fail. */
   def data(dataset: ClusterDataset): Signal[Loadable[ClusterData]] = dataset match {

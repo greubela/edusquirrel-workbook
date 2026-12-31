@@ -101,9 +101,8 @@ sealed trait ClusterAlgorithm {
   /** The clusterings on the way from the start to the result, which is the last one. */
   def run(points: Seq[Point[Double]]): Seq[Clustering]
 
-  /** The result for each of `ks` clusters. */
-  def results(points: Seq[Point[Double]], ks: Seq[Int]): Seq[(Int, Clustering)] =
-    ks.flatMap(k => withK(k).run(points).lastOption.map(k -> _))
+  /** The merges of `points` that the clusterings for every k are cut from; none where each k is a run of its own. */
+  def dendrogram(points: Seq[Point[Double]]): Option[Dendrogram]
 }
 
 object ClusterAlgorithm {
@@ -122,16 +121,14 @@ object ClusterAlgorithm {
 
     override def withDistance(distance: DistanceRule): KMeans = copy(distance = distance)
 
-    /** Started from `centers` without the one within `reach` of `at`, or with a new one at `at` where there is none;
-      * unchanged where that centre would be one too many.
-      */
-    def withCenterToggled(centers: Seq[Point[Double]], at: Point[Double], reach: Double): KMeans = {
-      val changed = centers.find(_.distanceTo(at) <= reach).fold(centers :+ at)(hit => centers.filterNot(_ == hit))
-      if changed.size <= maxK then copy(start = CenterStart.Chosen(changed)) else this
-    }
+    /** Started from `centers` after a click at `at` among them ([[ClusterData.toggled]]). */
+    def withCenterToggled(centers: Seq[Point[Double]], at: Point[Double], reach: Double): KMeans =
+      copy(start = CenterStart.Chosen(ClusterData.toggled(centers, at, reach, maxK)))
 
     override def run(points: Seq[Point[Double]]): Seq[Clustering] = CenterClustering.run(points, start.centers(points), distance,
       CenterClustering.step(points, _, distance, center, update))
+
+    override def dendrogram(points: Seq[Point[Double]]): Option[Dendrogram] = None
   }
 
   /** Merges the two nearest clusters, at first single points, until `k` are left. */
@@ -141,13 +138,8 @@ object ClusterAlgorithm {
 
     override def withDistance(distance: DistanceRule): Hierarchical = copy(distance = distance)
 
-    override def run(points: Seq[Point[Double]]): Seq[Clustering] = results(points, Seq(k)).map(_._2)
+    override def run(points: Seq[Point[Double]]): Seq[Clustering] = Seq(Dendrogram.of(points, distance, linkage).clustering(points, k))
 
-    override def results(points: Seq[Point[Double]], ks: Seq[Int]): Seq[(Int, Clustering)] = {
-      val merged = dendrogram(points)
-      ks.map(k => k -> merged.clustering(points, k))
-    }
-
-    def dendrogram(points: Seq[Point[Double]]): Dendrogram = Dendrogram.of(points, distance, linkage)
+    override def dendrogram(points: Seq[Point[Double]]): Option[Dendrogram] = Some(Dendrogram.of(points, distance, linkage))
   }
 }

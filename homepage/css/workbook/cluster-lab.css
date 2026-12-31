@@ -35,13 +35,9 @@
 .cluster-lab__table { border-collapse: collapse; }
 .cluster-lab__table :is(th, td) { padding: var(--space-xs) var(--space-md) var(--space-xs) 0; text-align: start; font-variant-numeric: tabular-nums; }
 .cluster-lab__swatch { display: inline-block; width: 0.8em; height: 0.8em; margin-inline-end: var(--space-sm); border-radius: var(--radius-pill); background: var(--cluster-color); }
-/* The curves over k and the dendrogram in the Analyze tab. */
+/* The curves over k, drawn as a coordinate plot (.coordinate-plot__*), and the dendrogram in the Analyze tab. */
 .cluster-curve { display: block; width: 100%; height: auto; }
-.cluster-curve__axes, .cluster-curve__line { fill: none; stroke-width: var(--plot-stroke-width); }
-.cluster-curve__axes { stroke: var(--color-text-secondary); }
-.cluster-curve__line { stroke: var(--color-plot-data); }
-.cluster-curve__point { fill: var(--color-plot-data); r: var(--plot-point-radius); }
-.cluster-curve__point--current { fill: var(--color-accent-strong); r: calc(1.5 * var(--plot-point-radius)); }
+.coordinate-plot__point.cluster-curve__point--current { fill: var(--color-accent-strong); r: calc(1.5 * var(--plot-point-radius)); }
 .cluster-curve__tick { fill: var(--color-text-secondary); font-size: var(--font-size-sm); }
 .cluster-dendrogram { display: block; width: 100%; height: auto; }
 .cluster-dendrogram__branch { fill: none; stroke: var(--cluster-color, var(--color-text-secondary)); stroke-width: 1px; }

@@ -17,10 +17,10 @@ object CurvePlot {
     def x(k: Int): Double = Margin + (k - firstK).toDouble / (lastK - firstK).max(1) * (Width - 2 * Margin)
     def y(value: Double): Double = Height - Margin - (value - low) / span * (Height - 2 * Margin)
     svg.svg(svg.viewBox := s"0 0 $Width $Height", svg.cls := "cluster-curve",
-      svg.polyline(svg.cls := "cluster-curve__axes", svg.points := s"$Margin,${Margin / 2} $Margin,${y(0)} ${Width - Margin / 2},${y(0)}"),
-      svg.polyline(svg.cls := "cluster-curve__line", svg.points := points.map((k, value) => s"${x(k)},${y(value)}").mkString(" ")),
+      svg.polyline(svg.cls := "coordinate-plot__axes", svg.points := s"$Margin,${Margin / 2} $Margin,${y(0)} ${Width - Margin / 2},${y(0)}"),
+      svg.polyline(svg.cls := "coordinate-plot__curve", svg.points := points.map((k, value) => s"${x(k)},${y(value)}").mkString(" ")),
       points.map((k, value) => svg.g(
-        svg.circle(svg.cls := "cluster-curve__point", svg.cls("cluster-curve__point--current") <-- current.map(_ == k),
+        svg.circle(svg.cls := "coordinate-plot__point", svg.cls("cluster-curve__point--current") <-- current.map(_ == k),
           svg.cx := x(k).toString, svg.cy := y(value).toString, svg.titleTag(s"k = $k: ${ClusterPlot.number(value)}")),
         svg.text(svg.cls := "cluster-curve__tick", svg.x := x(k).toString, svg.y := (Height - 8).toString, svg.textAnchor := "middle", k.toString))))
   }

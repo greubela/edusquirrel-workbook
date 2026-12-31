@@ -64,6 +64,15 @@ class ClusteringSpec extends FunSuite {
     }
   }
 
+  test("a search finds for every number of clusters what the algorithm alone finds") {
+    val data = ClusterData(points, "x", "y")
+    Seq(Hierarchical(2, linkage = Linkage.Complete), KMeans(CenterStart.DataPoints(RandomStart(2, 1)))).foreach { algorithm =>
+      val search = ClusterSearch.of(data, algorithm.withK(1))
+      assertEquals(search.run(algorithm).steps, algorithm.run(points))
+      assertEquals(search.compare(algorithm).results, (1 to 5).map(k => k -> algorithm.withK(k).run(points).last))
+    }
+  }
+
   test("the figures of a clustering: squares within clusters, silhouette width and hull") {
     val clustering = CenterClustering.assign(points, Seq(p(1, 0), p(11, 2)), euclidean)
     assertEqualsDouble(ClusterQuality.withinClusterSquares(points, clustering), 2.0 + 5 + 17 + 8, 1e-9)
@@ -81,15 +90,21 @@ class ClusteringSpec extends FunSuite {
     assertEquals(read.flatMap(data => ClusterData.fromCsv(data.csv)), read)
     val named = ClusterData(Seq(p(1, 2)), "Breite, Höhe", "")
     assertEquals(ClusterData.fromCsv(named.csv), Right(named))
+    assertEquals(ClusterData.fromCsv("\uFEFF1;2").map(_.points), Right(Seq(p(1, 2))))
+    val renamed = named.withNames(y = "a; b")
+    assertEquals(ClusterData.fromCsv(renamed.csv), Right(renamed))
     assert(ClusterData.fromCsv("x;y\n1e200;1").isLeft)
     assertEquals(ClusterData.fromCsv("1,2\n3,4").map(_.points), Right(Seq(p(1, 2), p(3, 4))))
-    assert(ClusterData.fromCsv("x;y\n1;zwei").isLeft)
-    assert(ClusterData.fromCsv("").isLeft)
+    assertEquals(ClusterData.fromCsv("x;y\n1;zwei"), Left(ClusterDataProblem.NotAPoint("1;zwei")))
+    assertEquals(ClusterData.fromCsv("x\n1;2"), Left(ClusterDataProblem.NotTwoNames("x")))
+    assertEquals(ClusterData.fromCsv(""), Left(ClusterDataProblem.Empty))
   }
 
   test("a view shows all points with ticks at multiples of its step, also of one point or far from zero, and stays while single points change") {
     val view = ClusterView.of(Seq(p(-0.7, -0.6), p(0.9, 0.5)))
     assert(view.xTicks.contains(0.0) && view.xTicks.forall(x => (x / view.gridStep - (x / view.gridStep).round).abs < 1e-9))
+    assertEquals(ClusterView(p(-0.35, 0), 1.2).xTicks.map(ClusterView(p(-0.35, 0), 1.2).tickText), Seq("-0.2", "0", "0.2", "0.4", "0.6", "0.8"))
+    assertEquals(ClusterView(p(12345, 0), 10).tickText(12346), "12346")
     Seq(Nil, Seq(p(5e6, 5e6)), Seq(p(1e9, 1), p(1e9, 1 + 1e-9)), points).foreach { all =>
       val of = ClusterView.of(all)
       assert(all.forall(of.contains) && of.xTicks.size.max(of.yTicks.size) <= 12, all)
@@ -104,16 +119,20 @@ class ClusteringSpec extends FunSuite {
     val data = ClusterData(points, "x", "y")
     assertEquals(data.toggled(p(2.1, 0), 0.5).points, points.filterNot(_ == p(2, 0)))
     assertEquals(data.toggled(p(5, 5), 0.5).points, points :+ p(5, 5))
+    assertEquals(ClusterData(Seq(p(0, 0), p(1, 0), p(1, 0)), "x", "y").toggled(p(0.9, 0), 2).points, Seq(p(0, 0), p(1, 0)), "the nearest one only")
     val full = data.copy(points = Seq.tabulate(ClusterData.maxPoints)(p(_, 0)))
     assertEquals(full.toggled(p(0, 9), 0.5), full)
     val kMeans = KMeans(CenterStart.DataPoints(RandomStart(2, 0)))
     assertEquals(kMeans.withCenterToggled(points.take(2), p(0.1, 0), 0.5).start, CenterStart.Chosen(points.slice(1, 2)))
-    assertEquals(kMeans.withCenterToggled(Seq.tabulate(maxK)(p(_, 0)), p(0, 9), 0.5), kMeans)
+    val most = Seq.tabulate(maxK)(p(_, 0))
+    assertEquals(kMeans.withCenterToggled(most, p(0, 9), 0.5).start, CenterStart.Chosen(most))
   }
 
   test("a normalised axis has mean 0 and deviation 1; an axis without spread and the other axis stay") {
     val normalized = Normalization(x = true)(ClusterData(Seq(p(1, 5), p(3, 5)), "x", "y"))
     assertEquals(normalized.points, Seq(p(-1, 5), p(1, 5)))
     assertEquals(Normalization(y = true)(normalized), normalized)
+    val constant = ClusterData(Seq.fill(3)(p(0.1, 0)), "x", "y")
+    assertEquals(Normalization(x = true)(constant), constant)
   }
 }

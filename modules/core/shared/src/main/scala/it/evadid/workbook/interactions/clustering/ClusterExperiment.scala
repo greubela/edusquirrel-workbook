@@ -10,11 +10,12 @@ final case class Normalization(x: Boolean = false, y: Boolean = false) {
     data.copy(points = data.points.map(p => Point(scaleX(p.x), scaleY(p.y))))
   }
 
-  /** Unchanged where all values are the same, as they have no spread to scale. */
+  /** Unchanged where all values are the same, as they have no spread to scale; the deviation computed for them may miss
+    * zero by a rounding error. */
   private def scale(chosen: Boolean, values: Seq[Double]): Double => Double = {
     val mean = CenterClustering.mean(values)
     val deviation = math.sqrt(CenterClustering.mean(values.map(value => (value - mean) * (value - mean))))
-    if chosen && deviation > 0 then value => (value - mean) / deviation else identity
+    if chosen && values.distinct.size > 1 && deviation > 0 then value => (value - mean) / deviation else identity
   }
 }
 
@@ -28,6 +29,8 @@ final case class ClusterExperiment(dataset: ClusterDataset, normalization: Norma
       case kMeans @ ClusterAlgorithm.KMeans(CenterStart.Chosen(centers), _, _, _) if centers.nonEmpty => kMeans.withK(centers.size)
       case other => other
     })
+
+  def configured(change: ClusterAlgorithm => ClusterAlgorithm): ClusterExperiment = copy(algorithm = change(algorithm))
 }
 
 object ClusterExperiment {
