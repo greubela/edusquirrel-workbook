@@ -2,7 +2,6 @@ package it.evadid.workbook.abstractions.grading
 
 import it.evadid.core.datastructures.language.LanguageTexts
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.core.datastructures.number.{BaseUnit, MeasureUnit, NumberBound, NumberUnit, ReadNumber, SiPrefix}
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 /** How a field that accepts a number shows the learner the number it read ([[ReadNumber]]), in the learner's language:

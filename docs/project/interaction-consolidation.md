@@ -37,7 +37,7 @@ the stitching chapter, the design workbook and the other catalogue workbooks are
 - `NumberInteraction` is the one number interaction: the text the learner wrote, an optional label before the field,
   a mode (`NumberMode`: whole numbers, without their decimals (`2.9` reads as 2, `-4.1` as -4), stepped by 1 from the value read; decimals stepped by 0.1), an optional `TextCheck`
   of numbers and hint cards. A number in a `TextInteraction` is not allowed.
-- Every number is read by `ReadNumber.parse` (core, `datastructures/number`), for number fields and table cells
+- Every number is read by `ReadNumber.parse` (core, `workbook/abstractions/grading`), for number fields and table cells
   alike: an optional mark (`ca.`, `~`, `>=`, `mindestens`, … in any letter case; `NumberBound`), an expression of
   literals, `+ - * / ^`, brackets, `pi`, `e` and functions (`3sin(2)+4`; implicit multiplication only before a
   bracket, constant or function), and an optional unit after it (`NumberUnit`: a known unit by symbol or name in
@@ -49,7 +49,7 @@ the stitching chapter, the design workbook and the other catalogue workbooks are
   0.3); it keeps the mark and the unit.
 - Reading, checking and stepping calculate with Algebrite in the browser (`SymbolicMath`), so `sqrt(3)^2` is exactly 3
   in all of them. `ReadNumber`'s own floating point calculation covers what has no exact value (`sin(2)`), the time
-  until Algebrite has loaded, and the JVM.
+  until Algebrite has loaded, and the JVM; it is rounded to 15 digits, so that `sqrt(3)^2` is 3 there too.
 
 ## Choosing, assigning, ordering
 

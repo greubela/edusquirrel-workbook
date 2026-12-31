@@ -19,8 +19,7 @@ case class ScenarioEditorMode(
     readSprites: () => EvaSpriteMap,
     redraw: () => Unit,
     selectedTile: () => Option[Sprite],
-    canEdit: () => Boolean = () => true,
-    maxDimension: Option[Int] = None) extends EvacuationGridControlMode {
+    canEdit: () => Boolean = () => true) extends EvacuationGridControlMode {
 
   private def spriteMap = readSprites()
 
@@ -96,10 +95,7 @@ case class ScenarioEditorMode(
   }
 
   def handleExtend(top: Boolean, left: Boolean, bottom: Boolean, right: Boolean): Unit = {
-    val dim = floorMatrix.dim
-    val fits = maxDimension.forall(limit => dim.cols + (if (left) 1 else 0) + (if (right) 1 else 0) <= limit &&
-      dim.rows + (if (top) 1 else 0) + (if (bottom) 1 else 0) <= limit)
-    if (canEdit() && fits) writeFloor(readFloor().extendMatrix(top, left, bottom, right, spriteMap.defaultEmpty))
+    if (canEdit()) writeFloor(readFloor().extendMatrix(top, left, bottom, right, spriteMap.defaultEmpty))
   }
 
   def handleShrink(top: Boolean, left: Boolean, bottom: Boolean, right: Boolean): Unit = {

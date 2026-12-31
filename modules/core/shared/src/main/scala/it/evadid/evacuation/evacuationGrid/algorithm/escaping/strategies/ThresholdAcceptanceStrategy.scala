@@ -1,7 +1,7 @@
 package it.evadid.evacuation.evacuationGrid.algorithm.escaping.strategies
 
 import it.evadid.evacuation.core.datastructures.matrix.{Neighbourhood, PositionInMatrix}
-import it.evadid.evacuation.evacuationGrid.algorithm.escaping.RoutingMap.RoutingMap
+import it.evadid.evacuation.evacuationGrid.algorithm.escaping.RoutingMap
 import it.evadid.evacuation.evacuationGrid.algorithm.escaping.strategies.ThresholdAcceptanceStrategy.{TaSimInfo, TaStepInfo}
 import it.evadid.evacuation.evacuationGrid.algorithm.escaping.{EvacuationStrategy, PersonOrderSelector, PersonRoutingOption}
 import it.evadid.evacuation.evacuationGrid.model.{EvaFloorMap, Person}
@@ -14,9 +14,8 @@ import it.evadid.evacuation.evacuationGrid.model.{EvaFloorMap, Person}
   */
 case class ThresholdAcceptanceStrategy(personOrdering: PersonOrderSelector[TaSimInfo, TaStepInfo], maxThreshold: Double) extends EvacuationStrategy[TaSimInfo, TaStepInfo] {
 
-  override def createInitialSimulationInformation(initialState: EvaFloorMap, neighbourhood: Neighbourhood, routingMap: RoutingMap): TaSimInfo = {
-    TaSimInfo(routingMap.onlyPathsWithRelativelength(maxThreshold))
-  }
+  override def createInitialSimulationInformation(initialState: EvaFloorMap, neighbourhood: Neighbourhood): TaSimInfo =
+    TaSimInfo(RoutingMap.toAllExits(initialState, neighbourhood).onlyPathsWithRelativelength(maxThreshold))
 
   override def createInitialStepInformation(initialState: EvaFloorMap, neighbourhood: Neighbourhood, stepInformation: TaSimInfo): TaStepInfo = TaStepInfo()
 
@@ -35,7 +34,7 @@ case class ThresholdAcceptanceStrategy(personOrdering: PersonOrderSelector[TaSim
 
 object ThresholdAcceptanceStrategy {
 
-  case class TaSimInfo(routingMap: RoutingMap)
+  case class TaSimInfo(routingMap: RoutingMap.RoutingMap)
 
   case class TaStepInfo()
 

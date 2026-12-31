@@ -1,7 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic
 
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.number.ReadNumber
+import it.evadid.workbook.abstractions.grading.ReadNumber
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.basic.NumberSpinner
 import it.evadid.homepage.webElements.editor.NumberReadingView

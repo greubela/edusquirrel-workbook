@@ -155,7 +155,9 @@ is `setPosition`), while Python keeps its turtle module's names (`setheading`, `
 - `print(i, end=" ")` (`PythonToNeutral.printEnding`, literal `end` only) is Java `System.out.print(i + " ")`; `sep=`
   is unsupported, Snap has no inline output.
 - The gutter shows calls bound to built-ins (`ConversionAnalysis.intrinsics`, meanings from `IntrinsicMeanings`, e.g.
-  `forward(10)` → "turtle command forward"), from the binder's records, not the text.
+  `forward(10)` → "turtle command forward"), from the binder's records, not the text. The sign is a
+  console or a turtle where the line acts on one (`UncommittedMarks.themeIcon`), else the information sign; the
+  flowchart gutter shows control flow only.
 - Unresolved paths bind to `BeUnknownDependency` (`System.out2.println(x)`).
 
 ### A state is self-contained
@@ -327,6 +329,9 @@ only when the editor setting `showSilentWarnings` asks for every warning. Java's
 | `java-int-division-overflow` | yes | `n / d` of `int`s without a constant ruling out `Integer.MIN_VALUE / -1` |
 | `java-int-without-overflow` | yes | whole division or remainder of `int` arithmetic that may overflow (`(a + b) / 2`) |
 | `java-long-as-python-number` | no | whole division or remainder of `long`s |
+
+One difference is not reported yet: `ord` of a text with more than one character stops the program in Python, while the
+Java written for it (`Character.codePointAt(text, 0)`) takes the first character.
 
 ## Writing patterns
 

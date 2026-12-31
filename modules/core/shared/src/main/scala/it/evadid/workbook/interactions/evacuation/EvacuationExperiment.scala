@@ -1,6 +1,6 @@
 package it.evadid.workbook.interactions.evacuation
 
-import it.evadid.core.datastructures.number.NumberMode
+import it.evadid.workbook.abstractions.grading.NumberMode
 import upickle.default.*
 import upickle.implicits.key
 
@@ -55,7 +55,7 @@ case class EvacuationExperiment(floor: EvacuationFloorPlan, settings: Evacuation
 }
 
 object EvacuationExperiment {
-  val maxSteps = 250
+  val maxSteps = 512
   val maxMeasurements = 12
 
   def initial: EvacuationExperiment = EvacuationExperiment(EvacuationFloorPlan.empty())

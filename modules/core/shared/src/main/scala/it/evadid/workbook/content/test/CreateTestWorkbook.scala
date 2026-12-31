@@ -40,6 +40,7 @@ import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.workbook.interactions.assignment.AssignmentInteraction
 import it.evadid.workbook.content.wip.CreateEvacuationWorkbook
+import it.evadid.workbook.interactions.network.{Activation, NetworkAnswer, NetworkDataset, NetworkTrainerMode, NetworkTrainingInteraction, NeuralNetwork}
 import it.evadid.workbook.interactions.evacuation.{
   EvacuationConstructFloorInteraction, EvacuationExperiment, EvacuationFlowInteraction,
   EvacuationSimulationInteraction
@@ -50,7 +51,7 @@ case class CreateTestWorkbook() extends WorkbookFactory {
 
   override def createWorkbook: Workbook = {
     workbook(key("WorkbookTitle"),
-      List(section1, section2, section3, section4, section5, section6, section7, section8, section9, section10, section11, section12),
+      List(section1, section2, section3, section4, section5, section6, section7, section8, section9, section10, section11, section12, section13),
       User.AndreGreubel
     )
   }
@@ -61,6 +62,22 @@ case class CreateTestWorkbook() extends WorkbookFactory {
   override val levels: LevelConfig = LevelConfig(Seq(WorkbookLevel.Entry, WorkbookLevel.Advanced), Some(WorkbookLevel.Entry))
 
   override def preloadsTurtle: Boolean = true
+
+  /** The network trainer with a goal, 70 % of the greyscale test images: weights set by hand without training, then all
+    * modes.
+    */
+  lazy val section13: WorkbookSection = WorkbookSection.titled(ElementId("network-training"), key("networkSection"), List(
+    ExerciseContainer(ElementId("network-weights-box"), key("networkWeightsTitle"), List(
+      ContentDisplay.text(ElementId("network-weights-instructions"), key("networkWeightsTask")),
+      NetworkTrainingInteraction(ElementId("network-weights-demo"), NetworkDataset.Grayscale2x2,
+        initial = Some(NetworkAnswer(NeuralNetwork.withoutWeights(Seq(4, 3), Activation.Tanh), 0)), minimumPercent = Some(70),
+        modes = Seq(NetworkTrainerMode.Weights, NetworkTrainerMode.Test))
+    )),
+    ExerciseContainer(ElementId("network-training-box"), key("networkExerciseTitle"), List(
+      ContentDisplay.text(ElementId("network-training-instructions"), key("networkTask")),
+      NetworkTrainingInteraction(ElementId("network-training-demo"), NetworkDataset.Grayscale2x2, minimumPercent = Some(70))
+    ))
+  ))
 
   /** A task offered per level: one text answer at entry level, two at advanced level. */
   lazy val section12: WorkbookSection = {

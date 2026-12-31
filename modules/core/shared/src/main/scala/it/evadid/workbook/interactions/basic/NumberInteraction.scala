@@ -1,12 +1,11 @@
 package it.evadid.workbook.interactions.basic
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.core.datastructures.number.NumberMode
 import it.evadid.core.util.error.SerializedException
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.InteractionFormat.TextInteractionFormat
 import it.evadid.workbook.elements.display.ContentDisplay
-import it.evadid.workbook.abstractions.grading.{AcceptedAnswer, WorkbookInteractionGrader}
+import it.evadid.workbook.abstractions.grading.{AcceptedAnswer, NumberMode, WorkbookInteractionGrader}
 import it.evadid.workbook.abstractions.scaffolding.{AdditionalInfoLlmScaffolding, HintCardScaffolder, WorkbookInteractionScaffolder}
 import it.evadid.workbook.interactions.basic.TextInteraction.TextCheck
 import it.evadid.workbook.interactions.gpt.chat.MessengerModel

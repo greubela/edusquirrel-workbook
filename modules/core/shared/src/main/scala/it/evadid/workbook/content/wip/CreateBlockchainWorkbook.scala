@@ -17,9 +17,8 @@ import it.evadid.workbook.interactions.basic.TextInteraction.{ContentForLlmInter
 import it.evadid.workbook.interactions.blockchain.*
 import it.evadid.workbook.interactions.slideshow.Slideshow
 import it.evadid.workbook.interactions.table.*
-import it.evadid.workbook.abstractions.grading.AcceptedAnswer
 import it.evadid.workbook.abstractions.grading.AcceptedAnswer.{Number, Spelling}
-import it.evadid.core.datastructures.number.{BaseUnit, MeasureUnit, NumberMode, NumberUnit, SiPrefix}
+import it.evadid.workbook.abstractions.grading.{AcceptedAnswer, BaseUnit, MeasureUnit, NumberMode, NumberUnit, SiPrefix}
 import it.evadid.workbook.interactions.flowChain.{FlowChainInteraction, FlowChainPart}
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.elements.structure.Workbook

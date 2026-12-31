@@ -1,13 +1,13 @@
 package it.evadid.evacuation.evacuationGrid.algorithm.escaping
 
 import it.evadid.evacuation.core.datastructures.matrix.{Neighbourhood, PositionInMatrix}
-import it.evadid.evacuation.evacuationGrid.algorithm.escaping.RoutingMap.RoutingMap
 import it.evadid.evacuation.evacuationGrid.model.{EvaFloorMap, Person}
 
 
 trait EvacuationStrategy[I, J] {
 
-  def createInitialSimulationInformation(initialState: EvaFloorMap, neighbourhood: Neighbourhood, routingMap: RoutingMap): I
+  /** What the strategy needs throughout a simulation, such as its ways to the exits ([[RoutingMap]]). */
+  def createInitialSimulationInformation(initialState: EvaFloorMap, neighbourhood: Neighbourhood): I
 
   def createInitialStepInformation(initialState: EvaFloorMap, neighbourhood: Neighbourhood, stepInformation: I): J
 

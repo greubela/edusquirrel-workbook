@@ -2,9 +2,10 @@
    Color policy: define colors only in this file and consume them via CSS variables in other stylesheets. */
 :root {
     --color-plot-data: var(--color-accent-active);
-    --color-evacuation-main: var(--color-gray-3);
     --color-evacuation-control-button: var(--color-blue-8);
     --color-evacuation-control-button-hover: var(--color-accent-primary);
+    --color-network-positive: var(--color-blue-5);
+    --color-network-negative: var(--color-red-6);
     --color-catalog-background-start: #fdf0d5;
     --color-catalog-background-end: #f9f5ff;
     --color-catalog-audience: var(--color-background-colored);
@@ -167,6 +168,18 @@
     --color-snap-lists: #D94D11;
     --color-snap-other: #969696;
     --color-snap-embroidery: #007800;
+    /* Categories told apart by colour, such as the clusters of the cluster lab (ClusterPlot, which also reads them for
+       its regions): ten hues distinct for most kinds of colour blindness (Tableau 10). */
+    --color-cluster-0: #4E79A7;
+    --color-cluster-1: #F28E2B;
+    --color-cluster-2: #59A14F;
+    --color-cluster-3: #E15759;
+    --color-cluster-4: #B07AA1;
+    --color-cluster-5: #EDC948;
+    --color-cluster-6: #76B7B2;
+    --color-cluster-7: #FF9DA7;
+    --color-cluster-8: #9C755F;
+    --color-cluster-9: #BAB0AC;
     /* Evacuation drawings on a canvas (EvacuationPalette), read by the client like the block colours. */
     --color-evacuation-background: #FFFFFF;
     --color-evacuation-ink: #000000;

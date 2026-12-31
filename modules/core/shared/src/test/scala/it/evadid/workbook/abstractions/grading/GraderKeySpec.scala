@@ -8,7 +8,6 @@ import it.evadid.workbook.interactions.gpt.TextInputLlmGrader
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.slideshow.SlideshowGrader
 import it.evadid.workbook.interactions.table.TableCellGrader
-import it.evadid.core.datastructures.number.{MeasureUnit, NumberUnit}
 import it.evadid.workbook.serialization.WorkbookElementReference
 import scala.collection.immutable.ListMap
 import upickle.default.*

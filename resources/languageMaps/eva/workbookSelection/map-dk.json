@@ -133,8 +133,10 @@
   "informatikzentraleTitle": "Informatikzentrale",
   "informatikzentraleDescription": "Varieret materiale, især om netværk.",
   "githubTitle": "Kode på GitHub",
+  "clusterLabDescription": "Indlæs eller tegn punkter, og se, hvordan k-means, k-medoids og hierarkisk klyngedannelse deler dem i grupper.",
   "githubDescription": "Kildekoden til denne side.",
   "audienceUniversity": "Universitet",
   "workbookFeaturesTitle": "Arbejdshæfte-funktioner under udvikling",
-  "workbookFeaturesDescription": "Nye opgavetyper og editorer, bl.a. den dobbelte blok-/Python-editor."
+  "workbookFeaturesDescription": "Nye opgavetyper og editorer, bl.a. den dobbelte blok-/Python-editor.",
+  "networkTrainerDescription": "Ændr, træn og test et lille neuralt netværk på enkle billeder."
 }

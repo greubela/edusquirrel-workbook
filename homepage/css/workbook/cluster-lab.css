@@ -1,0 +1,43 @@
+/* The cluster lab (ClusterLabEditor): its plot (ClusterPlot) fills the drawing area as a square; the clusters' colours
+   come from --color-cluster-<n> (generic/colors.css) through the class cluster-color-<n>. */
+.cluster-lab__area { display: flex; justify-content: center; min-width: 0; min-height: 0; }
+.cluster-lab__run { display: flex; flex-direction: column; align-items: center; gap: var(--space-sm); width: 100%; min-width: 0; }
+/* A drawing with its download button in the corner. */
+.cluster-lab__figure { position: relative; width: 100%; min-width: 0; }
+.cluster-lab__area .cluster-lab__figure { width: min(100%, 68vh); }
+.side-tab-card .cluster-lab__figure { padding-block-start: var(--space-xl); }
+.cluster-lab__figure .cluster-lab__download { position: absolute; inset-block-start: 0; inset-inline-end: 0; border: 0; box-shadow: none; outline-width: 0; padding: var(--space-xs); background: none; color: var(--color-text-secondary); cursor: pointer; }
+.cluster-lab__figure .cluster-lab__download:hover { color: var(--color-text-primary); }
+.cluster-lab__figure .cluster-lab__download:focus-visible { box-shadow: var(--shadow-focus); }
+.cluster-plot { display: block; width: 100%; height: auto; aspect-ratio: 1; background: var(--color-surface-base); }
+.cluster-plot--clickable { cursor: crosshair; }
+.cluster-plot text { fill: var(--color-text-secondary); font: inherit; }
+.cluster-plot__tick { font-size: var(--font-size-sm); }
+.cluster-plot__label { font-weight: var(--font-weight-semibold); fill: var(--color-text-primary); }
+.cluster-plot__grid { stroke: var(--color-border-soft); stroke-width: 1px; }
+.cluster-plot__axis { stroke: var(--color-text-secondary); stroke-width: var(--plot-stroke-width); }
+.cluster-plot__regions { opacity: 0.16; image-rendering: auto; }
+.cluster-plot__hull { fill: var(--cluster-color); fill-opacity: 0.2; stroke: var(--cluster-color); stroke-width: 1.5px; stroke-linejoin: round; }
+.cluster-plot__point { fill: var(--cluster-color); stroke: var(--color-text-primary); stroke-width: 0.6px; }
+.cluster-plot__point--none { --cluster-color: var(--color-gray-6); }
+.cluster-plot__center circle { fill: var(--color-surface-base); stroke: var(--cluster-color); stroke-width: 4px; }
+.cluster-plot__center path { stroke: var(--color-text-primary); stroke-width: 2px; }
+.cluster-color-0 { --cluster-color: var(--color-cluster-0); }
+.cluster-color-1 { --cluster-color: var(--color-cluster-1); }
+.cluster-color-2 { --cluster-color: var(--color-cluster-2); }
+.cluster-color-3 { --cluster-color: var(--color-cluster-3); }
+.cluster-color-4 { --cluster-color: var(--color-cluster-4); }
+.cluster-color-5 { --cluster-color: var(--color-cluster-5); }
+.cluster-color-6 { --cluster-color: var(--color-cluster-6); }
+.cluster-color-7 { --cluster-color: var(--color-cluster-7); }
+.cluster-color-8 { --cluster-color: var(--color-cluster-8); }
+.cluster-color-9 { --cluster-color: var(--color-cluster-9); }
+.cluster-lab__table { border-collapse: collapse; }
+.cluster-lab__table :is(th, td) { padding: var(--space-xs) var(--space-md) var(--space-xs) 0; text-align: start; font-variant-numeric: tabular-nums; }
+.cluster-lab__swatch { display: inline-block; width: 0.8em; height: 0.8em; margin-inline-end: var(--space-sm); border-radius: var(--radius-pill); background: var(--cluster-color); }
+/* The curves over k, drawn as a coordinate plot (.coordinate-plot__*), and the dendrogram in the Analyze tab. */
+.cluster-curve { display: block; width: 100%; height: auto; }
+.coordinate-plot__point.cluster-curve__point--current { fill: var(--color-accent-strong); r: calc(1.5 * var(--plot-point-radius)); }
+.cluster-curve__tick { fill: var(--color-text-secondary); font-size: var(--font-size-sm); }
+.cluster-dendrogram { display: block; width: 100%; height: auto; }
+.cluster-dendrogram__branch { fill: none; stroke: var(--cluster-color, var(--color-text-secondary)); stroke-width: 1px; }

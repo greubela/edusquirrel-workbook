@@ -1,11 +1,10 @@
 package it.evadid.workbook.content.wip
 
-import it.evadid.core.datastructures.number.NumberMode
 import it.evadid.workbook.interactions.basic.NumberInteraction
 import it.evadid.core.datastructures.language.AppLanguage.{Danish, English, German}
 import it.evadid.core.datastructures.language.LanguageConfig
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement, WorkbookId}
-import it.evadid.workbook.abstractions.grading.AcceptedAnswer
+import it.evadid.workbook.abstractions.grading.{AcceptedAnswer, NumberMode}
 import it.evadid.workbook.abstractions.grading.AcceptedAnswer.Number
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.{StoryLabel, TermLabel}
 import it.evadid.workbook.elements.structure.Workbook

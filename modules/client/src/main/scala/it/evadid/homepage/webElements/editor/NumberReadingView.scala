@@ -1,10 +1,9 @@
 package it.evadid.homepage.webElements.editor
 
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.number.NumberMode
 import it.evadid.facades.Algebrite
 import it.evadid.homepage.control.model.FullInfo
-import it.evadid.workbook.abstractions.grading.NumberReading
+import it.evadid.workbook.abstractions.grading.{NumberMode, NumberReading}
 import scala.scalajs.concurrent.JSExecutionContext
 
 /** Shows how a field that accepts a number reads what is typed in `mode` ([[NumberReading]]); hidden while it reads no

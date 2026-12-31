@@ -29,6 +29,9 @@ import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.vm.execution.{ProgramEngine, ProgramRunRecord, ProgramRunRequest}
 import it.evadid.workbook.interactions.programming.ProgramRunAnnotator
+import it.evadid.workbook.interactions.network.{NetworkDataset, NetworkImages}
+import it.evadid.core.util.browser.FetchFromRemote
+import it.evadid.core.util.error.{FailureCause, SerializedException}
 import it.evadid.core.datastructures.storage.{AsyncCacheFunction, EvaDataCache}
 import it.evadid.core.util.logging.derived.ConsoleLogger
 import it.evadid.homepage.webElements.editor.commits.DraftCommits
@@ -136,6 +139,13 @@ final class FullInfo(private[control] val defaultInfo: HomepageInfo, val loggerS
   private lazy val programRuns = EvaDataCache[(ProgrammingState, ProgramRunRequest), ProgramRunRecord](ConsoleLogger("ProgramRuns"),
     AsyncCacheFunction((state, request) => ProgramRunAnnotator.result(state, request, workbookContextInformation)), capacity = Some(64))
 
+  /** The network trainer's data sets, loaded from the site's resources, shared by editors and graders. */
+  private lazy val networkImages = EvaDataCache[NetworkDataset, NetworkImages](ConsoleLogger("NetworkImages"), AsyncCacheFunction(dataset => {
+    given ExecutionContext = ExecutionContext.global
+    contentControl.fetchFromRemote.fetchBytes(FetchFromRemote.resourceUrl(dataset.resourcePath)).flatMap(NetworkImages.load)
+      .flatMap(_.fold(reason => Future.failed(SerializedException.failed(FailureCause.Unreadable, reason)), Future.successful))
+  }))
+
   /** Feedback execution with `info`'s credentials; the language selection is read when feedback runs. */
   def executionContextFor(info: HomepageInfo): ExecutionContextInformation = {
     val token = info.userInfo.flatMap(_.credentials.signedBackendToken)
@@ -155,6 +165,9 @@ final class FullInfo(private[control] val defaultInfo: HomepageInfo, val loggerS
 
       override def run(state: ProgrammingState, request: ProgramRunRequest): Future[ProgramRunRecord] =
         programRuns.loadAsFuture((state, request))(using futureExecutionContext)
+
+      override def networkImages(dataset: NetworkDataset): Future[NetworkImages] =
+        FullInfo.this.networkImages.loadAsFuture(dataset)(using futureExecutionContext)
 
       /** A new workbook worker whose requests may take `timeout`, where the environment has workers. */
       override def isolatedExecution(timeout: FiniteDuration): Option[ExecutionWorker] = workers.isolated(timeout)

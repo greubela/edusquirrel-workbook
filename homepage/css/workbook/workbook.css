@@ -15,8 +15,11 @@
 @import url("../task-chat.css");
 @import url("../class-overview.css");
 @import url("workbook-interactions.css");
+@import url("side-tab-controls.css");
 @import url("evacuation-editor.css");
+@import url("network-trainer.css");
 @import url("compression-editor.css");
+@import url("cluster-lab.css");
 @import url("../structure-editor.css");
 @import url("email-simulator.css");
 @import url("digital-workbooks.css");
