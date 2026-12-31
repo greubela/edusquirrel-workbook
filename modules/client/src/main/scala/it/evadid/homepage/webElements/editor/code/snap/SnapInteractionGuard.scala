@@ -2,6 +2,7 @@ package it.evadid.homepage.webElements.editor.code.snap
 
 import it.evadid.facades.Snap.WorldMorph
 import it.evadid.homepage.webElements.editor.code.snap.SnapFeature.*
+import it.evadid.facades.SnapPrototypePatch
 import scala.scalajs.js
 import scala.scalajs.js.JSConverters.*
 

@@ -85,8 +85,8 @@ private[snap] final class SnapPaletteInstaller(resources: Var[SnapSessionResourc
     SnapVariableButtons.flushWithExerciseTabs(ide, libraries.filter(needsVariablePaletteFlush).map(_.name))
     menus.wrap()
     categories.register(libraries)
+    categories.layOutOnRebuild(ide)
     ide.createCategories()
-    categories.enlargeTabs(ide)
     ide.refreshPalette(true)
 
   /** Snap calls blockTemplates(category) or blockTemplates(category, forSearch).
@@ -247,8 +247,6 @@ private[snap] final class SnapPaletteInstaller(resources: Var[SnapSessionResourc
       sprite.paletteCache = js.Dictionary.empty
       categories.clear()
       val ideConfig = ideMorph.asInstanceOf[js.Dynamic].selectDynamic("config")
-      ideConfig.updateDynamic("eduLibraryTabs")(js.Array())
-      ideConfig.updateDynamic("eduEmptyLibrary")(includeDefaultLibraries)
       ideConfig.updateDynamic("noDefaultCat")(false)
       ideMorph.asInstanceOf[js.Dynamic].updateDynamic("currentCategory")("motion")
       ideMorph.createCategories()

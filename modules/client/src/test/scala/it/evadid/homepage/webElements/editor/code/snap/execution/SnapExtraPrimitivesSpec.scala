@@ -7,7 +7,7 @@ import scala.scalajs.js
 /** The extra primitives survive Snap's primitive-table rebuild, which every project load performs. */
 class SnapExtraPrimitivesSpec extends FunSuite {
   private val globals = js.Dynamic.global.globalThis
-  private val names = List("SpriteMorph")
+  private val names = List("SpriteMorph", "Color")
   private val saved = names.map(name => name -> globals.selectDynamic(name))
 
   /** Snap's shape: `initBlocks` replaces `blocks` with a fresh table of the built-in primitives. */
@@ -16,6 +16,8 @@ class SnapExtraPrimitivesSpec extends FunSuite {
     val prototype = sprite.selectDynamic("prototype")
     prototype.updateDynamic("initBlocks")(js.eval("(function () { this.blocks = {forward: {spec: 'move %n steps'}}; return 'rebuilt'; })").asInstanceOf[js.Any])
     prototype.updateDynamic("blockColor")(js.Dynamic.literal())
+    prototype.updateDynamic("categories")(js.Array("motion", "other"))
+    globals.updateDynamic("Color")(js.eval("(function Color(r, g, b) { this.r = r; this.g = g; this.b = b; })").asInstanceOf[js.Any])
     globals.updateDynamic("SpriteMorph")(sprite)
     prototype
   }
@@ -27,21 +29,23 @@ class SnapExtraPrimitivesSpec extends FunSuite {
   test("installing adds every extra primitive with its spec, category and defaults") {
     val prototype = installSnap()
     SnapExtraPrimitives.install()
-    assertEquals(selectors(prototype), Set("forward") ++ SnapBlockCatalog.ExtraPrimitives.map(_.snapSelector))
+    assertEquals(selectors(prototype), Set("forward") ++ SnapBlockCatalog.InjectedBlocks.map(_._1))
     val backward = prototype.blocks.backward
     assertEquals((backward.`type`.asInstanceOf[String], backward.category.asInstanceOf[String], backward.spec.asInstanceOf[String]),
       ("command", "motion", "move back %n steps"))
     assertEquals(backward.defaults.asInstanceOf[js.Array[Double]].toList, List(10.0))
     assert(backward.only eq globals.SpriteMorph)
     assert(js.isUndefined(prototype.blocks.home.defaults), "a primitive without inputs has no defaults")
-    assert(js.isUndefined(prototype.blockColor.embroidery), "no embroidery category is installed")
+    assertEquals(prototype.blocks.tatamiStitch.category.asInstanceOf[String], "embroidery")
+    assertEquals(prototype.categories.asInstanceOf[js.Array[String]].toList, List("motion", "other", "embroidery"))
+    assertEquals(prototype.blockColor.embroidery.g.asInstanceOf[Int], 120)
   }
 
   test("a later rebuild of the primitive table, as during a project load, keeps the extra primitives") {
     val prototype = installSnap()
     SnapExtraPrimitives.install()
     assertEquals(prototype.applyDynamic("initBlocks")().asInstanceOf[String], "rebuilt", "the original rebuild still runs and returns")
-    assertEquals(selectors(prototype), Set("forward") ++ SnapBlockCatalog.ExtraPrimitives.map(_.snapSelector))
+    assertEquals(selectors(prototype), Set("forward") ++ SnapBlockCatalog.InjectedBlocks.map(_._1))
   }
 
   test("installing again neither wraps the rebuild twice nor replaces native category colours") {
@@ -51,6 +55,7 @@ class SnapExtraPrimitivesSpec extends FunSuite {
     val wrapped = prototype.selectDynamic("initBlocks")
     SnapExtraPrimitives.install()
     assert(prototype.selectDynamic("initBlocks") eq wrapped)
+    assertEquals(prototype.categories.asInstanceOf[js.Array[String]].count(_ == "embroidery"), 1)
     assertEquals(prototype.blockColor.motion.asInstanceOf[String], "kept")
   }
 
