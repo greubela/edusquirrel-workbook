@@ -40,7 +40,7 @@ PDFs into `resources/workbookresources/phishing/heft/`. Remaining source content
 - Tables Markdown cannot express are reshaped: the parts of a URL as a two-column table, the two look-alike domains as
   two lines. The ASCII excerpt stays one table of three character/code pairs side by side, headed instead of captioned.
 - Tables written into texts take the shared style of Markdown tables (`digital-workbooks.css`): lines and spacing of the
-  answer tables.
+  answer tables, as wide as their content.
 - Yes/no choices in tables are translated: a table cell stores the chosen entry's id, not its text.
 - Clear spelling and grammar slips of the original are corrected in all languages.
 - Section 0 has a box for teachers (`TeacherLabel`, shown only to confirmed teachers) with the lesson plan of
