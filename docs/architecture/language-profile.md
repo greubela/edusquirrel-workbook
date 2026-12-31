@@ -54,6 +54,13 @@ switch. Conversions themselves are described in [programming conversions](progra
   Python's `remove`/`pop`, Java's `repeat`). The binder asks them at one place (`IntrinsicSpellings.resolve`) and has
   no case per language; what needs no types is resolved before binding (`ReadIntrinsicCalls`). A negative bound
   counting from the end is said by the lowering (`fromEnd` on `Index` and `ListOperation`).
+- **A built-in's name is the built-in's alone**: the names a language's library takes (`SourceNames.libraryNames`), its
+  constants' (`pi`) and console output's (`print`, `println`) are reserved on reading as keywords are
+  (`IntrinsicSpellings.reservedNames`). A function, class, variable or parameter a program names so is renamed with a
+  trailing underscore wherever it stands (`ReadIntrinsicCalls`: a function `len` and its calls become `len_`), as the
+  writers keep such names apart; naming styles read the underscore back, so a writer of another language writes the
+  plain name. Reading and binding therefore need no check whether the program shadows a built-in; only a library the
+  program holds as its own definitions (Java's `WorkbookText`, Python's `index_of`) still shadows its spellings.
 - **Snap has no Python names**: a block the table gives no meaning (`doWait`) is read as a call of its selector. The
   block catalogue is Snap's palette alone (selector, tab, slot kinds, injected blocks); a custom block's name follows
   from its spec (`SnapCustomBlockRules.functionName`).

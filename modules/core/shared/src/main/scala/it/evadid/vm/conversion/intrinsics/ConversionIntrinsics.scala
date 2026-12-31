@@ -15,6 +15,9 @@ private[vm] object ConversionIntrinsics extends IntrinsicTheme {
 
   import IntrinsicTheme.shared
 
+  /** The shared conversions, which the binder reads by name in every language ([[IntrinsicSpellings.reservedNames]]). */
+  val names: Set[String] = Set("int", "float", "str")
+
   override val unsupported: Seq[UnsupportedCall] =
     Seq(Seq("isinstance"), Seq("type")).map(UnsupportedCall(Python, _)) ++
       Seq(Seq("Integer", "toString"), Seq("Long", "toString"), Seq("Double", "toString")).map(UnsupportedCall(Java, _))
@@ -23,5 +26,5 @@ private[vm] object ConversionIntrinsics extends IntrinsicTheme {
     IntrinsicSpelling(Java, Seq("Integer", "parseInt"), None, None, shared("int")),
     IntrinsicSpelling(Java, Seq("Double", "parseDouble"), None, None, shared("float")),
     IntrinsicSpelling(Java, Seq("String", "valueOf"), None, None, shared("str")),
-    IntrinsicSpelling(ArduinoC, Seq("String"), Some(1), Some("String"), shared("str")))
+    IntrinsicSpelling(ArduinoC, Seq("String"), Some(1), None, shared("str")))
 }

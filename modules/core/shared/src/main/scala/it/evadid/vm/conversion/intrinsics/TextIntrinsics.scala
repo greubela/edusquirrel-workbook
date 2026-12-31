@@ -88,15 +88,15 @@ private[vm] object TextIntrinsics extends IntrinsicTheme {
   override val spellings: Seq[IntrinsicSpelling] = Seq(
     IntrinsicSpelling(Java, Seq("WorkbookText", "split"), Some(2), Some("WorkbookText"), IntrinsicTheme.shared("text_split")),
     IntrinsicSpelling(Java, Seq("WorkbookText", "isLetters"), Some(1), Some("WorkbookText"), IntrinsicTheme.shared("text_is_letters")),
-    IntrinsicSpelling(Python, Seq("ord"), Some(1), Some("ord"), IntrinsicTheme.shared("text_code")),
-    IntrinsicSpelling(Python, Seq("chr"), Some(1), Some("chr"), IntrinsicTheme.shared("text_from_code")),
+    IntrinsicSpelling(Python, Seq("ord"), Some(1), None, IntrinsicTheme.shared("text_code")),
+    IntrinsicSpelling(Python, Seq("chr"), Some(1), None, IntrinsicTheme.shared("text_from_code")),
     // Java's code of the first character: the shared operation's text has only that one.
-    IntrinsicSpelling(Java, Seq("Character", "codePointAt"), Some(2), Some("Character"), {
+    IntrinsicSpelling(Java, Seq("Character", "codePointAt"), Some(2), None, {
       case Seq(text, E.Literal("0")) => Some(E.Call(Seq("text_code"), Seq(text)))
       case _ => None
     }),
-    IntrinsicSpelling(Java, Seq("Character", "toString"), Some(1), Some("Character"), IntrinsicTheme.shared("text_from_code")),
-    IntrinsicSpelling(Java, Seq("String", "valueOf"), Some(1), Some("String"), {
+    IntrinsicSpelling(Java, Seq("Character", "toString"), Some(1), None, IntrinsicTheme.shared("text_from_code")),
+    IntrinsicSpelling(Java, Seq("String", "valueOf"), Some(1), None, {
       case Seq(E.MethodCall(receiver, "charAt", Seq(index))) => Some(E.Call(Seq("text_letter"), Seq(receiver, index)))
       case Seq(E.Call(path, Seq(index))) if path.size > 1 && path.last == "charAt" =>
         Some(E.Call(Seq("text_letter"), Seq(path.init.tail.foldLeft[E](E.Name(path.head))(E.Member(_, _)), index)))
@@ -110,7 +110,7 @@ private[vm] object TextIntrinsics extends IntrinsicTheme {
     IntrinsicSpelling(SnapLanguage, Seq("reportUnicode"), Some(1), None, IntrinsicTheme.shared("text_code")),
     IntrinsicSpelling(SnapLanguage, Seq("reportUnicodeAsLetter"), Some(1), None, IntrinsicTheme.shared("text_from_code")),
     // Arduino C makes a text literal a `String` where C would add to its address; a letter is a `char` made a `String`.
-    IntrinsicSpelling(ArduinoC, Seq("String"), Some(1), Some("String"), {
+    IntrinsicSpelling(ArduinoC, Seq("String"), Some(1), None, {
       case Seq(literal@E.Literal(raw)) if StringLiteral.isQuoted(raw) => Some(literal)
       case Seq(E.MethodCall(receiver, "charAt", Seq(index))) => Some(E.Call(Seq("text_letter"), Seq(receiver, index)))
       case _ => None

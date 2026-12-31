@@ -37,9 +37,9 @@ private[vm] object DictIntrinsics extends IntrinsicTheme {
   override val spellings: Seq[IntrinsicSpelling] =
     Seq(Seq("Map", "of"), Seq("java", "util", "Map", "of")).map(path => IntrinsicSpelling(Java, path, None, None, alternating)) ++
       Seq(Seq("Map", "ofEntries"), Seq("java", "util", "Map", "ofEntries")).map(path => IntrinsicSpelling(Java, path, None, None, ofEntries)) ++ Seq(
-      IntrinsicSpelling(Python, Seq("dict"), Some(0), Some("dict"), _ => Some(E.DictOf(Nil))),
-      IntrinsicSpelling(Python, Seq("dict"), Some(1), Some("dict"), arguments => Some(E.CollectionOperation(NeutralCollectionOperation.ToDict, arguments.head, Nil))),
-      IntrinsicSpelling(Python, Seq("list"), Some(1), Some("list"), listOf))
+      IntrinsicSpelling(Python, Seq("dict"), Some(0), None, _ => Some(E.DictOf(Nil))),
+      IntrinsicSpelling(Python, Seq("dict"), Some(1), None, arguments => Some(E.CollectionOperation(NeutralCollectionOperation.ToDict, arguments.head, Nil))),
+      IntrinsicSpelling(Python, Seq("list"), Some(1), None, listOf))
 
   override def signature(intrinsic: BeIntrinsic, receiver: BeDataType): Option[BeDefineFunction] = receiver match {
     case BeDataType.DictType(key, value) => Some(DictFunctionality.method(intrinsic, key, value))

@@ -55,10 +55,18 @@ private[vm] object SystemIntrinsics extends NamedIntrinsicTheme {
   def inlined(shared: String): Option[String] = spelled.find(output => output.shared == shared && !output.output.inline)
     .flatMap(output => SystemFunctionality.inlined(output.output.intrinsic)).map(sharedName)
 
+  /** `println`, which the binder reads as `print` in any language, as Java's and Arduino C's console calls end in it. */
+  private val printlnAlias = "println"
+
   private val byAlias: Map[String, NamedIntrinsic] = spelled.flatMap { output =>
     val named = NamedIntrinsic(output.name, Some(output.output.intrinsic), None)
     output.aliases.map(_ -> named)
-  }.toMap + ("println" -> NamedIntrinsic(print, Some(BeIntrinsic.Print), None))
+  }.toMap + (printlnAlias -> NamedIntrinsic(print, Some(BeIntrinsic.Print), None))
+
+  /** The names console output takes in every language: its shared names and [[printlnAlias]]
+    * ([[IntrinsicSpellings.reservedNames]]).
+    */
+  val names: Set[String] = spelled.map(_.shared).toSet + printlnAlias
 
   override def named(written: String): Option[NamedIntrinsic] = byAlias.get(written.trim.toLowerCase)
 

@@ -15,9 +15,9 @@ import it.evadid.vm.conversion.neutral.NeutralExpression as E
 private[vm] object SetIntrinsics extends IntrinsicTheme {
   override val spellings: Seq[IntrinsicSpelling] =
     Seq(Seq("Set", "of"), Seq("java", "util", "Set", "of")).map(path => IntrinsicSpelling(Java, path, None, None, items => Some(E.SetOf(items)))) ++ Seq(
-      IntrinsicSpelling(Python, Seq("set"), Some(0), Some("set"), _ => Some(E.SetOf(Nil))),
+      IntrinsicSpelling(Python, Seq("set"), Some(0), None, _ => Some(E.SetOf(Nil))),
       // `set([a, b])` is the set of a list literal's items; `set(c)` copies a computed collection's items.
-      IntrinsicSpelling(Python, Seq("set"), Some(1), Some("set"), {
+      IntrinsicSpelling(Python, Seq("set"), Some(1), None, {
         case Seq(E.ListOf(items, element)) => Some(E.SetOf(items, element))
         case Seq(collection) => Some(E.CollectionOperation(NeutralCollectionOperation.ToSet, collection, Nil))
         case _ => None
