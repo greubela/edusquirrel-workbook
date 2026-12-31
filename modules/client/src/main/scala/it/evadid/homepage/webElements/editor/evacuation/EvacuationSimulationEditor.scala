@@ -4,6 +4,7 @@ import it.evadid.homepage.webElements.editor.controls.SideTabControls
 import it.evadid.homepage.webElements.editor.AnswerHistory
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
+import it.evadid.core.util.error.SerializedException
 import it.evadid.evacuation.core.graphic.spritemap.EvaSpriteMaps
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.basic.{HtmlTabElement, LabelSelection, NumberSpinner, UiIcon}
@@ -15,27 +16,32 @@ import it.evadid.homepage.webElements.editor.evacuation.grid.control.traits.Tile
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.abstractions.WorkbookContentLabel.DigitalWorkbooks
 import it.evadid.workbook.content.SimulatorMode
+import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest}
 import it.evadid.workbook.abstractions.grading.NumberMode
 import it.evadid.workbook.interactions.evacuation.*
 
+import scala.concurrent.ExecutionContext.Implicits.global
+
 /** The evacuation experiment: building its floor and simulating and measuring it, the two modes of the drawing area
   * ([[EvacuationTab.modes]]; `mode` shows only one of them). Building shows the floor being built, with the Edit and
-  * Scenario tabs ([[EvaFloorEditing]]); simulating runs the floor as it is with its settings at once and plays the run,
-  * with the Simulate tab for the settings, playing and recording runs. A change of the floor or the settings runs it
-  * again. Runs play at the user's playback speed.
+  * Scenario tabs ([[EvaFloorEditing]]); simulating runs the floor as it is with its settings, which is the answer's
+  * annotation ([[EvacuationGridAnnotator]]), and plays the run ([[EvacuationRun]]), with the Simulate tab for the
+  * settings, playing and recording runs. A change of the floor or the settings runs it again. Runs play at the user's playback speed.
   */
-case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[EvacuationExperiment], initial: EvacuationExperiment,
+case class EvacuationSimulationEditor(fullInfo: FullInfo, interaction: EvacuationSimulationInteraction, answer: Var[EvacuationExperiment],
     mode: Option[SimulatorMode] = None)
   extends Editor[EvacuationExperiment] {
   private val modes = EvacuationTab.modes(fullInfo, mode)
   private val config = fullInfo.homepage.evacuationConfig
   private val plan = Var(answer.now().floor)
-  private val floorEditing = EvaFloorEditing(fullInfo, plan, AnswerReset.toValue(plan, initial.floor))
+  private val floorEditing = EvaFloorEditing(fullInfo, plan, AnswerReset.toValue(plan, interaction.initial.floor))
   private val speed = TextDraft.ofValue[EvacuationExperiment, Double](answer, _.settings.speedMetresPerSecond,
     (e, value) => e.copy(settings = e.settings.copy(speedMetresPerSecond = value)), _.toString, EvacuationSettings.parseSpeed)
   private val speedField = input(typ := "text", speed.binders)
   private val labelDraft = Var("")
   private val playback = new EvacuationPlayback(config.signal.map(_.playbackSpeed))
+  /** Why the run failed, if it did. */
+  private val failed = Var(Option.empty[String])
 
   /** The icon of `neighbourhood`: the cells a person may move to, around the cell it stands on. */
   private def neighbourhoodIcon(neighbourhood: EvacuationNeighbourhood): UiIcon = neighbourhood match {
@@ -45,18 +51,36 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[Evacuation
 
   private def t(key: String): Signal[String] = EvacuationTab.textOf(fullInfo, key)
 
-  /** Drops the run; while simulating, runs the floor with its settings as they are now. The one place that runs it:
-    * on choosing a mode and on each change of the floor or its settings.
+  /** Drops the run; while simulating, runs the floor with its settings as they are now, unless they change before the
+    * run is there. The one place that runs it: on choosing a mode and on each change of the floor or its settings.
     */
   private def resetPlayback(): Unit = {
-    playback.clear()
-    if (modes.chosen.now() == SimulatorMode.Simulate) playback.prepare(answer.now())
+    playback.clear(answer.now().floor)
+    failed.set(None)
+    if (modes.chosen.now() == SimulatorMode.Simulate) {
+      val asked = answer.now()
+      fullInfo.interactions.feedback(interaction).annotationReader(asked)
+        .annotation(AnnotationFormat.EvacuationGridRunFormat, AnnotationRequest.OfAnswer, force = false)
+        .flatMap(measured => EvacuationRun.of(measured.floor, measured.settings))
+        .onComplete(run => if (modes.chosen.now() == SimulatorMode.Simulate && answer.now().floor == asked.floor && answer.now().settings == asked.settings)
+          run.fold(error => failed.set(Some(SerializedException.messageOf(error))), playback.prepare))
+    }
   }
 
-  /** The floor of the answer drawn in a sprite map of its layout, as `floor` shows it. */
-  private def floorCanvas(floor: StrictSignal[it.evadid.evacuation.evacuationGrid.model.EvaFloorMap]): Element =
+  /** The run's position cannot move back or on; also while there is no run. */
+  private val atStart: Signal[Boolean] = playback.step.signal.map(_ == 0)
+  private val atEnd: Signal[Boolean] = playback.ready.signal.combineWith(playback.atEnd.signal).map((ready, end) => !ready || end)
+
+  /** How far the shown run is, or how it ended. */
+  private def position: Signal[String] = LabelSelection.formatted(
+    playback.step.signal.combineWith(playback.floor.signal, playback.atEnd.signal, playback.run.signal),
+    "evacuationPlaying" +: EvacuationOutcome.values.toSeq.map(outcome => s"evacuation$outcome"), (key => t(key)))((step, floor, done, result) =>
+    Some(result.filter(_ => done).fold("evacuationPlaying")(run => s"evacuation${run.result.outcome}") -> Seq(step.toString, floor.persons.size.toString)))
+
+  /** The floor the playback shows, drawn in a sprite map of the answer's layout. */
+  private def floorCanvas: Element =
     div(child <-- answer.signal.map(_.floor.spriteMap.id.layout).distinct.map(layout => EvaFloorCanvas(
-      fullInfo, layout, floor, Val(Nil), TileMapController.noopController)))
+      fullInfo, layout, playback.floor.signal, Val(Nil), TileMapController.noopController)))
 
   override def getDomElement(): Element = modes.area(
     onMountCallback(ctx => {
@@ -65,8 +89,7 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[Evacuation
     }), playback.timer.binder,
     answer.signal.map(value => (value.floor, value.settings)).distinct.combineWith(modes.chosen.distinct) --> (_ => resetPlayback())) {
       case SimulatorMode.Build => floorEditing.canvas
-      case SimulatorMode.Simulate => div(child <-- playback.ready.signal.distinct.map(ready =>
-        if (ready) floorCanvas(playback.floor.signal) else floorCanvas(plan.signal.mapLazy(_.floorMap))))
+      case SimulatorMode.Simulate => floorCanvas
     }
 
   /** The Simulate tab, in cards: the run's settings, preparing and playing it, recording it and the recorded runs. */
@@ -82,17 +105,18 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[Evacuation
     SideTabControls.card(fullInfo, EvacuationTab.label("evacuationCardRun"),
       p(cls := "side-tab-error", role := "alert", text <-- LabelSelection.formatted(speed.invalid,
         Seq("evacuationSpeedInvalid"), (key => t(key)))(invalid => Option.when(invalid)("evacuationSpeedInvalid" -> Nil))),
-      child.maybe <-- playback.ready.signal.distinct.map(ready => Option.when(ready)(div(cls := "side-tab-card",
+      div(cls := "side-tab-card",
         AnswerHistory.group(t("evacuationCardRun"),
-          AnswerHistory.button(UiIcon.Reset, t("evacuationRestart"), disabled <-- playback.step.signal.map(_ == 0), onClick --> (_ => playback.reset())),
-          AnswerHistory.button(UiIcon.HistoryBack, t("evacuationPrevious"), disabled <-- playback.step.signal.map(_ == 0), onClick --> (_ => playback.previous())),
-          AnswerHistory.button(UiIcon.Run, t("evacuationPlay"), disabled <-- playback.timer.playing.combineWith(playback.atEnd.signal).map(_ || _), onClick --> (_ => playback.play())),
+          AnswerHistory.button(UiIcon.Reset, t("evacuationRestart"), disabled <-- atStart, onClick --> (_ => playback.reset())),
+          AnswerHistory.button(UiIcon.HistoryBack, t("evacuationPrevious"), disabled <-- atStart, onClick --> (_ => playback.previous())),
+          AnswerHistory.button(UiIcon.Run, t("evacuationPlay"), disabled <-- playback.timer.playing.combineWith(atEnd).map(_ || _), onClick --> (_ => playback.play())),
           AnswerHistory.button(UiIcon.Pause, t("evacuationPause"), disabled <-- playback.timer.playing.map(!_), onClick --> (_ => playback.pause())),
-          AnswerHistory.button(UiIcon.HistoryForward, t("evacuationNext"), disabled <-- playback.atEnd.signal, onClick --> (_ => playback.next()))),
-        p(role := "status", aria.live := "polite", text <-- LabelSelection.formatted(
-          playback.step.signal.combineWith(playback.floor.signal, playback.atEnd.signal, playback.run.signal),
-          "evacuationPlaying" +: EvacuationOutcome.values.toSeq.map(outcome => s"evacuation$outcome"), (key => t(key)))((step, floor, done, result) =>
-          Some(result.filter(_ => done).fold("evacuationPlaying")(run => s"evacuation${run.result.outcome}") -> Seq(step.toString, floor.persons.size.toString)))))))),
+          AnswerHistory.button(UiIcon.HistoryForward, t("evacuationNext"), disabled <-- atEnd, onClick --> (_ => playback.next()))),
+        p(role := "status", aria.live := "polite", text <-- failed.signal.combineWith(playback.ready.signal).distinct.flatMapSwitch {
+          case (Some(reason), _) => fullInfo.signals.textSignal(DigitalWorkbooks("evacuationFailed"), Seq(reason))
+          case (None, false) => t("evacuationComputing")
+          case (None, true) => position
+        }))),
     SideTabControls.card(fullInfo, EvacuationTab.label("evacuationCardMeasurements"),
       SideTabControls.fields(t("evacuationRunLabel") -> input(typ := "text", maxLength := 80, value <-- labelDraft.signal, onInput.mapToValue --> labelDraft)),
       SideTabControls.tools(SideTabControls.iconButton(UiIcon.Save, t("evacuationRecord"),

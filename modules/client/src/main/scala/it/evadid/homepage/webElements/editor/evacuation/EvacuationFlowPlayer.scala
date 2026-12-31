@@ -117,8 +117,8 @@ final class EvacuationFlowPlayer(fullInfo: FullInfo, interaction: EvacuationFlow
           time.set(ms)
         })))),
     p(role := "status", aria.live := "polite", text <-- failed.signal.combineWith(shown).flatMapSwitch {
-      case (Some(reason), _) => fullInfo.signals.textSignal(DigitalWorkbooks("evacuationFlowFailed"), Seq(reason))
-      case (None, None) => t("evacuationFlowComputing")
+      case (Some(reason), _) => fullInfo.signals.textSignal(DigitalWorkbooks("evacuationFailed"), Seq(reason))
+      case (None, None) => t("evacuationComputing")
       case (None, Some((value, _))) => t("evacuationFlowStatus").combineWith(time.signal).map((template, ms) => template.filledIn(Seq(seconds(ms), seconds(value.durationInMs), value.evacuatedAt(ms).toString, value.people.toString, value.movementEvents.toString)))
     }))
 }

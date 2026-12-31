@@ -15,6 +15,6 @@ object EvacuationGridPage {
   def apply(fullInfo: FullInfo, missing: Boolean, mode: Option[SimulatorMode]): HtmlElement = {
     val experiment = CreateEvacuationEditorWorkbook.experiment
     SitePage.free(fullInfo, SiteEditor.EvacuationGrid, missing,
-      EvacuationSimulationEditor(fullInfo, fullInfo.interactions.boundVar(experiment, UpdateImportance.MAJOR), experiment.initial, mode))
+      EvacuationSimulationEditor(fullInfo, experiment, fullInfo.interactions.boundVar(experiment, UpdateImportance.MAJOR), mode))
   }
 }

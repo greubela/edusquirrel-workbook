@@ -1,9 +1,14 @@
 package it.evadid.workbook.interactions.evacuation
 
+import it.evadid.core.datastructures.storage.{AsyncCacheFunction, EvaDataCache}
+import it.evadid.core.util.concurrent.NextTask
+import it.evadid.core.util.logging.derived.ConsoleLogger
 import it.evadid.evacuation.core.datastructures.matrix.Neighbourhood
 import it.evadid.evacuation.evacuationGrid.algorithm.escaping.strategies.ClosestGoalStrategy
 import it.evadid.evacuation.evacuationGrid.algorithm.escaping.strategies.ClosestGoalStrategy.{CGSimInfo, CGStepInfo}
 import it.evadid.evacuation.evacuationGrid.algorithm.escaping.{Evacuation, EvacuationStep, PersonOrderSelector}
+
+import scala.concurrent.{ExecutionContext, Future}
 
 /** The simulated evacuation of an experiment's floor with its settings, and what it measures. `result` is labelled
   * `"Run"` until the learner names it ([[measurement]]).
@@ -21,18 +26,44 @@ case class EvacuationRun(simulation: Evacuation, neighbourhood: Neighbourhood, r
 object EvacuationRun {
   val strategyName = "closest goal / stable order"
 
-  /** Everyone moves to the closest exit in a stable order, for at most [[EvacuationExperiment.maxSteps]] steps; the
-    * outcome is `Evacuated` if nobody remains, `StepLimit` if the steps ran out, else `Blocked`. It runs at once, in the
-    * caller's thread.
+  /** Simulations of recent floors, so the annotation ([[EvacuationGridAnnotator]]) and the player that shows it simulate
+    * once: the shown one and the one before (changing the neighbourhood and back), as those of large buildings are large.
+    * Each starts in a later task, so that the page can first draw that it is being computed.
     */
-  def of(experiment: EvacuationExperiment): EvacuationRun = {
-    val neighbours = if (experiment.settings.neighbourhood == EvacuationNeighbourhood.Four) Neighbourhood.neumann else Neighbourhood.moore
-    val strategy = ClosestGoalStrategy(PersonOrderSelector.getIdSelector[CGSimInfo, CGStepInfo], stableRoutes = true)
-    val simulation = EvacuationStep.calculateEvacuation(experiment.floor.floorMap, neighbours, strategy, EvacuationExperiment.maxSteps)
+  private val simulations = EvaDataCache[(EvacuationFloorPlan, EvacuationNeighbourhood), Evacuation](ConsoleLogger("EvacuationGridSimulations"),
+    AsyncCacheFunction((floor, neighbourhood) => NextTask().map(_ => simulate(floor, neighbourhood))(using ExecutionContext.global)), capacity = Some(2))
+
+  /** The run of `floor` with `settings`, simulated anew only if no recent run had the same floor and neighbourhood. */
+  def of(floor: EvacuationFloorPlan, settings: EvacuationSettings)(using ExecutionContext): Future[EvacuationRun] =
+    simulations.loadAsFuture((floor, settings.neighbourhood)).map(of(floor, settings, _))
+
+  /** What `simulation` of `floor` with `settings` measures: the outcome is `Evacuated` if nobody remains, `StepLimit` if
+    * the steps ran out, else `Blocked`.
+    */
+  def of(floor: EvacuationFloorPlan, settings: EvacuationSettings, simulation: Evacuation): EvacuationRun = {
     val totalSteps = simulation.steps.distinct.count(_ > 0)
     val remaining = simulation.states.last.persons.size
     val outcome = if (remaining == 0) EvacuationOutcome.Evacuated
     else if (totalSteps >= EvacuationExperiment.maxSteps) EvacuationOutcome.StepLimit else EvacuationOutcome.Blocked
-    EvacuationRun(simulation, neighbours, EvacuationMeasurement("Run", experiment.floor, experiment.settings, totalSteps, remaining, outcome))
+    EvacuationRun(simulation, neighbours(settings.neighbourhood), EvacuationMeasurement(unnamed, floor, settings, totalSteps, remaining, outcome))
+  }
+
+  /** Everyone moves to the closest exit in a stable order, for at most [[EvacuationExperiment.maxSteps]] steps; at once,
+    * in the caller's thread.
+    */
+  def simulate(floor: EvacuationFloorPlan, neighbourhood: EvacuationNeighbourhood): Evacuation =
+    EvacuationStep.calculateEvacuation(floor.floorMap, neighbours(neighbourhood),
+      ClosestGoalStrategy(PersonOrderSelector.getIdSelector[CGSimInfo, CGStepInfo], stableRoutes = true), EvacuationExperiment.maxSteps)
+
+  /** What a run of `floor` measures before it is simulated: nobody has moved. */
+  def pending(floor: EvacuationFloorPlan, settings: EvacuationSettings): EvacuationMeasurement =
+    EvacuationMeasurement(unnamed, floor, settings, 0, floor.peopleCount,
+      if (floor.peopleCount == 0) EvacuationOutcome.Evacuated else EvacuationOutcome.Blocked)
+
+  private val unnamed = "Run"
+
+  private def neighbours(neighbourhood: EvacuationNeighbourhood): Neighbourhood = neighbourhood match {
+    case EvacuationNeighbourhood.Four => Neighbourhood.neumann
+    case EvacuationNeighbourhood.Eight => Neighbourhood.moore
   }
 }

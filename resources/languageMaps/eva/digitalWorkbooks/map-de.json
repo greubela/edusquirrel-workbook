@@ -112,7 +112,7 @@
   "evacuationFlowPresetSportsHall": "Sporthalle",
   "evacuationFlowPresetCorridor": "Flur mit Räumen",
   "evacuationFlowPlayerTitle": "Szenario-Player (Graphenmodell)",
-  "evacuationFlowComputing": "Die Evakuierung wird berechnet …",
+  "evacuationComputing": "Die Evakuierung wird berechnet …",
   "evacuationFlowTime": "Zeit",
   "evacuationFlowStatus": {"template": "_ s von _ s · _ von _ Personen in Sicherheit · _ Bewegungen"},
   "evacuationFlowSpeed": "Geschwindigkeit (px/s)",
@@ -134,5 +134,5 @@
   "evacuationFlowStrategyClosestGoal": "Nächster",
   "evacuationFlowStrategyMultipleGoal30": "Mehrere 30 %",
   "evacuationFlowStrategyMultipleGoal50": "Mehrere 50 %",
-  "evacuationFlowFailed": {"template": "Die Simulation ist fehlgeschlagen: _"}
+  "evacuationFailed": {"template": "Die Simulation ist fehlgeschlagen: _"}
 }
