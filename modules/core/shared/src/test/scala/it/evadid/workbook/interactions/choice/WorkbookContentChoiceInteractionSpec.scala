@@ -44,7 +44,7 @@ class WorkbookContentChoiceInteractionSpec extends FunSuite {
     assertEquals(multiple.select(state, 0, false).selected, Seq(content(1)))
   }
   test("the grader compares the selection with the expected options and explains the chosen option") {
-    val explained = single.copy(options = single.options.updated(2, single.options(2).copy(explanation = Some(id("why2")))))
+    val explained = single.copy(options = single.options.updated(2, single.options(2).copy(explanation = Some(id("why2")), wrongFeedback = Some(id("wrong2")))))
     for {
       right <- grade(single, selected(single, 0))
       wrong <- grade(single, selected(single, 2))
@@ -58,7 +58,7 @@ class WorkbookContentChoiceInteractionSpec extends FunSuite {
       assertEquals(right.feedbackInformation, Some(WorkbookContent(ChoiceGrader.correct)))
       assertEquals(wrong.verdict, Some(Verdict.Incorrect))
       assertEquals(wrong.feedbackInformation, Some(WorkbookContent(ChoiceGrader.tryAgain)))
-      assertEquals(wrongExplained.feedbackInformation, Some(WorkbookContent(id("why2"))))
+      assertEquals(wrongExplained.feedbackInformation, Some(WorkbookContent(id("wrong2"))), "a wrong choice shows its feedback when chosen wrongly")
       assertEquals(empty.verdict, Some(Verdict.Incorrect))
       assertEquals(partial.verdict, Some(Verdict.PartiallyCorrect))
       assertEquals(complete.verdict, Some(Verdict.Correct))

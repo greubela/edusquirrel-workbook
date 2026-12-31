@@ -91,5 +91,8 @@
   "Field-Explanation": "Erklärung",
   "Field-HintCards": "Hinweiskarten",
   "Field-Hint": "Hinweis",
+  "Field-WrongFeedback": "Rückmeldung bei falscher Zuordnung",
+  "Field-RightFeedback": "Rückmeldung (richtig zugeordnet)",
+  "AddLanguage": "Sprache",
   "File": "Datei"
 }

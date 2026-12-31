@@ -227,7 +227,8 @@
 /* Tab "Section": settings column and preview */
 .workbook-editor-page .workbook-editor__split {
     display: grid;
-    grid-template-columns: minmax(18rem, 24rem) 1fr;
+    /* Settings take two thirds: their texts stand side by side per language ([[FieldEditors.textTable]]). */
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
     min-height: 100%;
 }
 
@@ -262,11 +263,36 @@
 .workbook-editor-page .workbook-editor__translation-flag { padding-top: var(--space-xs); }
 .workbook-editor-page .workbook-editor__program { display: flex; flex-direction: column; gap: var(--space-xs); }
 
-/* The parts of an element (a choice's answers): each numbered, with its fields, between soft lines. */
-.workbook-editor-page .workbook-editor__parts { display: flex; flex-direction: column; gap: var(--space-sm); }
-.workbook-editor-page .workbook-editor__part { padding-top: var(--space-sm); border-top: 1px solid var(--color-border-soft); }
-.workbook-editor-page .workbook-editor__part > .workbook-editor__actions { margin-bottom: var(--space-xs); }
-.workbook-editor-page .workbook-editor__part-number { margin-right: auto; font-weight: var(--font-weight-semibold); }
+/* Texts side by side: a row per text, a column per language; it scrolls sideways where the column is too narrow. */
+.workbook-editor-page .workbook-editor__texts { overflow-x: auto; }
+.workbook-editor-page .workbook-editor__text-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.workbook-editor-page .workbook-editor__text-table th,
+.workbook-editor-page .workbook-editor__text-table td { padding: calc(var(--space-xs) / 2) var(--space-xs); vertical-align: top; text-align: left; }
+.workbook-editor-page .workbook-editor__text-table thead th { font-weight: var(--font-weight-semibold); font-size: var(--font-size-sm); }
+.workbook-editor-page .workbook-editor__text-table thead th:first-child,
+.workbook-editor-page .workbook-editor__text-label { width: 9rem; }
+.workbook-editor-page .workbook-editor__text-table td .workbook-editor__area { width: 100%; min-width: 6rem; box-sizing: border-box; }
+.workbook-editor-page .workbook-editor__text-label { font-weight: var(--font-weight-semibold); font-size: var(--font-size-sm); }
+.workbook-editor-page .workbook-editor__text-label > * { margin: 0 var(--space-xs) var(--space-xs) 0; vertical-align: middle; }
+/* "+" of the languages: the last, narrow column. */
+.workbook-editor-page .workbook-editor__text-table .workbook-editor__text-more { width: 3.2rem; }
+.workbook-editor-page .workbook-editor__add-language { width: 100%; }
+.workbook-editor-page .workbook-editor__adds { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin-top: var(--space-xs); }
+.workbook-editor-page .workbook-editor__adds:empty { display: none; }
+
+/* The parts of an element (a choice's answers, hint cards): a line each between soft lines, opening to its fields. */
+.workbook-editor-page .workbook-editor__parts { display: flex; flex-direction: column; gap: var(--space-xs); }
+.workbook-editor-page .workbook-editor__part { border-top: 1px solid var(--color-border-soft); padding-top: var(--space-xs); }
+.workbook-editor-page .workbook-editor__part-head { display: flex; align-items: center; gap: var(--space-sm); }
+.workbook-editor-page .workbook-editor__part-head > .workbook-editor__choice { margin: 0; }
+.workbook-editor-page .workbook-editor__part-toggle {
+    display: flex; flex: 1; min-width: 0; align-items: center; gap: var(--space-xs);
+    border: none; background: none; padding: var(--space-xs) 0; font: inherit; color: inherit; text-align: left; cursor: pointer;
+}
+.workbook-editor-page .workbook-editor__part-number { font-weight: var(--font-weight-semibold); }
+.workbook-editor-page .workbook-editor__part-summary { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.workbook-editor-page .workbook-editor__part--open .workbook-editor__part-summary { font-weight: var(--font-weight-semibold); }
+.workbook-editor-page .workbook-editor__part-body { padding: var(--space-xs) 0 var(--space-sm); }
 /* "+ Add" of a list or an optional text stands at the left, as wide as its words. */
 .workbook-editor-page .workbook-editor__button--add { align-self: flex-start; }
 /* An optional text's label with its remove button at the right. */

@@ -19,8 +19,8 @@ lists of items reuse `AuthoringField.Parts`. New field kinds (a number, one of s
 
 Open in the two interaction templates, each needing a decision:
 
-- The layout of long part lists (answers stacked, a table, or compact rows that fold out) and whether an answer needs
-  its own feedback besides its explanation are open decisions (K1, K2).
+- The preview takes a third of the width; where a wide element (a programming exercise) is too narrow there, a
+  3/4 to 1/4 split with the preview at half size (full size on hover) is the decided fallback.
 - Accepted numbers (`AcceptedAnswer.Number`) cannot be edited.
 - A text answer has no task text of its own: the task stands as a text element before it. A template adding both
   would need templates that create several elements.

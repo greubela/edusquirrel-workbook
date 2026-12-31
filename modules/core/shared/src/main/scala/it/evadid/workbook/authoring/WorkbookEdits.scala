@@ -46,6 +46,13 @@ object WorkbookEdits {
     if human.isEmpty then Left(WorkbookEditProblem.NoHumanLanguage)
     else setLanguages(draft, LanguageConfig(human, defaultHuman.filter(human.contains), programming, defaultProgramming.filter(programming.contains)))
 
+  /** `language` offered by the workbook besides its languages (the editor's "+ language" beside a text's languages). */
+  def addHumanLanguage(draft: WorkbookDraft, language: HumanLanguage): Edit = {
+    val config = draft.languages
+    setLanguages(draft, (config.availableHumanLanguages :+ language).distinct, config.defaultHumanLanguage,
+      config.availableProgrammingLanguages, config.defaultProgrammingLanguage)
+  }
+
   /** The authors, by name. */
   def setAuthors(draft: WorkbookDraft, names: Seq[String]): Edit =
     changed(draft, draft.workbook.copy(metadata = draft.workbook.metadata.copy(

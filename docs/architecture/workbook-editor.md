@@ -45,12 +45,19 @@ core (`it.evadid.workbook.authoring`) and are tested on the JVM; the client
   Each kind has one control in the client (`FieldEditors`), used for every element. `Parts` lists an
   element's parts (a choice's answers) with their own fields; adding one returns its placeholder texts with the element
   (`WorkbookEdits.update(draft, element, texts)`, ids from `WorkbookDraft.newTextId`).
+- **Texts in several languages** have one editor, `FieldEditors.textTable(draft, rows)`: a `TextRow` per text (label,
+  id, kinds, controls), a column per language the workbook offers, an image written for all languages across them
+  (`WorkbookDraft.textScopes`). A field's text is a table of one row; a part's texts (an answer and its feedback) share
+  one. "+" adds a language to the whole workbook (`WorkbookEdits.addHumanLanguage`). The table is rebuilt only when
+  the languages or a text's kind change, so that typing keeps its area. Which parts are open is UI state in a `Var`,
+  kept by each part's first text id.
 - **Choice and text answer.** Marking a choice's answers right sets its `expected`, as in an assignment; none marked
   is no `expected` (ungraded, noted below the answers), never an empty one. The rule of its answers lives in one place
   in `AuthoringField`: at least one answer, a single choice only one right one (marking one right marks the others
   wrong). Making a choice single keeps only its first right answer; the flag warns of that while several are right
-  (`Flag.warning`, label `Field-<key>Warning`). Each answer's explanation is an `OptionalText` of the answer and moves with
-  it; hint cards are edited as a list. A text answer's accepted spellings are one per line, the same in every language; none leaves it unchecked.
+  (`Flag.warning`, label `Field-<key>Warning`). An answer's feedback is two `OptionalText`s, as an assignment item's:
+  `wrongFeedback` ("Rückmeldung bei falscher Zuordnung") and `explanation` ("Rückmeldung (richtig zugeordnet)"); both
+  move with it. Hint cards are edited as a list. A text answer's accepted spellings are one per line, the same in every language; none leaves it unchecked.
   Its explanation, where it is checked, is an `OptionalText`, and it has hint cards like a choice. Accepted
   numbers and LLM help are kept, not edited.
 - **Ids.** New ids are generated from the workbook id and a stem, can be edited and are checked for uniqueness.

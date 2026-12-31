@@ -148,7 +148,7 @@ class WorkbookEditsSpec extends FunSuite {
     def choice(d: WorkbookDraft) = d.workbook.allChildrenFullSubtree.collectFirst { case c: WorkbookContentChoiceInteraction if c.elementId == choiceId => c }.get
     def fields(d: WorkbookDraft) = AuthoringField.of(choice(d), d)
     def explanation(d: WorkbookDraft, part: Int) = fields(d).collectFirst { case parts: AuthoringField.Parts if parts.key == "Options" => parts }.get
-      .parts(part).collectFirst { case field: AuthoringField.OptionalText => field }.get
+      .parts(part).collectFirst { case field: AuthoringField.OptionalText if field.key == "RightFeedback" => field }.get
     def hints(d: WorkbookDraft) = fields(d).collectFirst { case parts: AuthoringField.Parts if parts.key == "HintCards" => parts }.get
     def added(d: WorkbookDraft, result: Either[WorkbookEditProblem, (WorkbookElement, Set[LanguageMapEntry])]) =
       WorkbookEdits.update(d, result.ok._1, result.ok._2).ok
@@ -163,6 +163,9 @@ class WorkbookEditsSpec extends FunSuite {
     assertEquals(choice(moved).options.head.explanation, Some(id), "an explanation moves with its answer")
     val unexplained = WorkbookEdits.update(moved, explanation(moved, 0).remove.ok).ok
     assertEquals(choice(unexplained).options.map(_.explanation), Seq(None, None))
+    val wrongFeedback = fields(withChoice).collectFirst { case parts: AuthoringField.Parts if parts.key == "Options" => parts }.get
+      .parts(1).collectFirst { case field: AuthoringField.OptionalText if field.key == "WrongFeedback" => field }.get
+    assert(choice(added(withChoice, wrongFeedback.add(withChoice))).options(1).wrongFeedback.nonEmpty, "an answer's feedback when chosen wrongly is its own text")
 
     val one = added(withChoice, hints(withChoice).add(withChoice))
     val two = added(one, hints(one).add(one))

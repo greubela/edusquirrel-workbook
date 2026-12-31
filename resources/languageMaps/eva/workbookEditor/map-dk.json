@@ -91,5 +91,8 @@
   "Field-Explanation": "Forklaring",
   "Field-HintCards": "Hintkort",
   "Field-Hint": "Hint",
+  "Field-WrongFeedback": "Feedback ved forkert valg",
+  "Field-RightFeedback": "Feedback (rigtigt valgt)",
+  "AddLanguage": "Sprog",
   "File": "Filer"
 }

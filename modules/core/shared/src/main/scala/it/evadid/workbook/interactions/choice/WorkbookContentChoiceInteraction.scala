@@ -20,7 +20,7 @@ import scala.util.Try
 
 /** A choice among `options`, one or, when `multiple`, several of them. Like an assignment's `expected`, `expected`
   * names the right options by index: with it a [[ChoiceGrader]] grades the choice, without it is ungraded, as a survey.
-  * An option's `explanation` says why it is right or wrong; `hintCards` are the author's hints, shown one after another
+  * An option carries its feedback ([[ChoiceOption]]); `hintCards` are the author's hints, shown one after another
   * ([[HintCardScaffolder]]).
   */
 case class WorkbookContentChoiceInteraction(elementId: ElementId, instruction: LanguageMapContentId, options: Seq[ChoiceOption],
@@ -81,7 +81,7 @@ object WorkbookContentChoiceInteraction {
       explanations: Map[Int, LanguageMapContentId] = Map.empty, hintCards: Seq[LanguageMapContentId] = Nil): WorkbookContentChoiceInteraction = {
     require(explanations.keySet.forall(options.indices.contains), s"Explanations of $elementId must belong to its options")
     WorkbookContentChoiceInteraction(elementId, instruction,
-      options.zipWithIndex.map((id, index) => ChoiceOption(WorkbookContent(id), explanations.get(index))), multiple, expected, hintCards)
+      options.zipWithIndex.map((id, index) => ChoiceOption(WorkbookContent(id), explanation = explanations.get(index))), multiple, expected, hintCards)
   }
 
   /** [[of]] with the right options named instead of counted; a name that is not an option fails when the workbook is
@@ -93,8 +93,11 @@ object WorkbookContentChoiceInteraction {
     of(elementId, instruction, options, multiple, Option.when(expected.nonEmpty)(expected.map(options.indexOf)))
   }
 
-  /** One option: its text and, optionally, why it is right or wrong (as an assignment item's explanation). */
-  case class ChoiceOption(content: WorkbookContent, explanation: Option[LanguageMapContentId] = None) derives ReadWriter
+  /** One option, like an assignment's item: its text, `wrongFeedback` shown when it is chosen wrongly and
+    * `explanation`, why it is right or wrong, shown once the choice is right ([[ChoiceGrader]]).
+    */
+  case class ChoiceOption(content: WorkbookContent, wrongFeedback: Option[LanguageMapContentId] = None,
+      explanation: Option[LanguageMapContentId] = None) derives ReadWriter
 
   /** The learner (un)selected the option showing `selected`. */
   case class ChoiceSelectedEvent(timestamp: Instant, selected: WorkbookContent, isSelected: Boolean = true) derives ReadWriter

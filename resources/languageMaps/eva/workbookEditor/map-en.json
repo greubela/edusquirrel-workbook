@@ -91,5 +91,8 @@
   "Field-Explanation": "Explanation",
   "Field-HintCards": "Hint cards",
   "Field-Hint": "Hint",
+  "Field-WrongFeedback": "Feedback when chosen wrongly",
+  "Field-RightFeedback": "Feedback (chosen rightly)",
+  "AddLanguage": "Language",
   "File": "File"
 }

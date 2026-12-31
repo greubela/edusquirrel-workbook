@@ -243,7 +243,8 @@ object AuthoringField {
 
   /** A choice's settings. Marking options right sets its `expected` like an assignment's: none marked leaves it
     * ungraded. A single choice keeps one right option; making a choice single keeps only the first right option, which
-    * its flag warns of. An explanation belongs to its option and moves with it; hint cards are a list of texts.
+    * its flag warns of. An option's feedback (`wrongFeedback`, `explanation`) belongs to it and moves with it; hint
+    * cards are a list of texts.
     */
   private def choiceFields(choice: WorkbookContentChoiceInteraction): Seq[AuthoringField] = {
     val right = choice.expected.getOrElse(Nil)
@@ -259,9 +260,17 @@ object AuthoringField {
 
     val stem = choice.elementId.text
 
-    /** The choice with the explanation of option `index` set. */
-    def explained(index: Int, explanation: Option[LanguageMapContentId]) =
-      changed(choice.options.updated(index, choice.options(index).copy(explanation = explanation)), right)
+    /** A feedback text of option `index` (`text` of the option, `set` into it), added with `placeholder`. */
+    def feedback(index: Int, key: String, text: ChoiceOption => Option[LanguageMapContentId],
+        set: (ChoiceOption, Option[LanguageMapContentId]) => ChoiceOption, placeholder: Placeholders.Placeholder): AuthoringField = {
+      def withText(id: Option[LanguageMapContentId]) = changed(choice.options.updated(index, set(choice.options(index), id)), right)
+      OptionalText(key, text(choice.options(index)), Written,
+        add = draft => {
+          val (id, texts) = newText(draft, s"$stem-${key.toLowerCase}", placeholder)
+          withText(Some(id)).map(_ -> texts)
+        },
+        remove = withText(None))
+    }
 
     val parts = choice.options.zipWithIndex.map { (option, index) =>
       val label = option.content match {
@@ -271,12 +280,8 @@ object AuthoringField {
       // In a single choice, marking an option right marks the others wrong.
       label :+ Flag("Correct", right.contains(index), isRight => changed(choice.options,
         if !isRight then right.filterNot(_ == index) else if choice.multiple then (right :+ index).distinct else Seq(index))) :+
-        OptionalText("Explanation", option.explanation, Written,
-          add = draft => {
-            val (id, texts) = newText(draft, s"$stem-explanation", Placeholders.Explanation)
-            explained(index, Some(id)).map(_ -> texts)
-          },
-          remove = explained(index, None))
+        feedback(index, "WrongFeedback", _.wrongFeedback, (option, id) => option.copy(wrongFeedback = id), Placeholders.WrongFeedback) :+
+        feedback(index, "RightFeedback", _.explanation, (option, id) => option.copy(explanation = id), Placeholders.Explanation)
     }
     Seq(
       Text("Question", choice.instruction, Written),
