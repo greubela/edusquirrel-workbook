@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.intrinsics
 
-import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, Java}
+import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, Java, Python}
 
 /** Conversions between numbers and text: Java's parsing and `String.valueOf`; Python's `int`, `float`, `str` and
   * `bool` are the shared names, Java's casts are read by its lowering.
@@ -14,6 +14,10 @@ private[vm] object ConversionIntrinsics extends IntrinsicTheme {
   }
 
   import IntrinsicTheme.shared
+
+  override val unsupported: Seq[UnsupportedCall] =
+    Seq(Seq("isinstance"), Seq("type")).map(UnsupportedCall(Python, _)) ++
+      Seq(Seq("Integer", "toString"), Seq("Long", "toString"), Seq("Double", "toString")).map(UnsupportedCall(Java, _))
 
   override val spellings: Seq[IntrinsicSpelling] = Seq(
     IntrinsicSpelling(Java, Seq("Integer", "parseInt"), None, None, shared("int")),

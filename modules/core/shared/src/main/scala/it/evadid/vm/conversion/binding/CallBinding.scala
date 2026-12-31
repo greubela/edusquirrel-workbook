@@ -2,7 +2,7 @@ package it.evadid.vm.conversion.binding
 
 import it.evadid.vm.conversion.SourceSyntax
 import it.evadid.vm.diagnostics.UnsupportedReason
-import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.{ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeIntrinsic}
 import it.evadid.vm.code.defining.BeDefineFunction.{BeFunctionTypeInfo, Constructor, Method, StaticMethod}
@@ -113,7 +113,7 @@ private[binding] final class CallBinding(language: ProgrammingLanguage, syntax: 
             val receiverPath = path.init
             val receiver = receiverPath.tail.foldLeft[NeutralExpression](
               if isSelf(receiverPath.head) then E.Self else E.Name(receiverPath.head))(E.Member(_, _))
-            expression(receiver).flatMap(instance => pythonRemoval(instance, receiver, methodName, arguments)
+            expression(receiver).flatMap(instance => removal(instance, receiver, methodName, arguments)
               .getOrElse(instanceCall(instance, name, methodName, arguments, context)))
           case None => moduleFunction(name, arguments)
         }
@@ -126,16 +126,15 @@ private[binding] final class CallBinding(language: ProgrammingLanguage, syntax: 
       UnsupportedReason.ReceiverType)
   }
 
-  /** Python's `xs.remove(v)` and `xs.pop()` on a list ([[ListFunctionality.Removal]]), whose receiver is written as a
-    * name and so can be read twice.
+  /** A removal without a position from a list ([[ListIntrinsics.removal]]), whose receiver is written as a name and so
+    * can be read twice: the removal at the position it computes.
     */
-  private def pythonRemoval(instance: BeExpression, receiver: NeutralExpression, methodName: String,
+  private def removal(instance: BeExpression, receiver: NeutralExpression, methodName: String,
       arguments: List[BeExpression]): Option[ParseStep[BeExpression]] =
-    Option.when(language == Python && instance.staticInformationExpression.staticType.isInstanceOf[ListType])((methodName, arguments) match {
-      case ("remove", List(value)) => Some(ParseStep.pure(ListFunctionality.call(BeIntrinsic.ListIndexOf, instance, List(value))))
-      case ("pop", Nil) => Some(expression(E.Binary(NeutralOperator.Minus, E.Call(Seq("len"), Seq(receiver)), E.Literal("1"))))
-      case _ => None
-    }).flatten.map(_.map(position => ListFunctionality.call(BeIntrinsic.ListRemoveAt, instance, List(position))))
+    Option.when(instance.staticInformationExpression.staticType.isInstanceOf[ListType])(ListIntrinsics.removal(language, methodName, arguments)).flatten.map {
+      case ListFunctionality.Removal.First(value) => ParseStep.pure(ListFunctionality.call(BeIntrinsic.ListIndexOf, instance, List(value)))
+      case ListFunctionality.Removal.Last => expression(E.Binary(NeutralOperator.Minus, E.Call(Seq("len"), Seq(receiver)), E.Literal("1")))
+    }.map(_.map(position => ListFunctionality.call(BeIntrinsic.ListRemoveAt, instance, List(position))))
 
   /** `instance.name(arguments)`. */
   def methodCall(instance: BeExpression, name: String, arguments: List[BeExpression]): ParseStep[BeExpression] =
@@ -157,25 +156,17 @@ private[binding] final class CallBinding(language: ProgrammingLanguage, syntax: 
   /** A method of text, a list, set or dictionary. */
   private def typeCall(instance: BeExpression, name: String, methodName: String, arguments: List[BeExpression]): BeExpression =
     instance.staticInformationExpression.staticType match {
-      case BeDataType.String if language == Java && methodName == "repeat" && arguments.size == 1 =>
-        val definition = CoreLibrary.operatorDefinitionsWithSymbols.collectFirst {
-          case ("*", function) if function.inputs.head.variableType == BeDataType.String => function
-        }.get
-        val count = arguments.head match {
-          case maximum: BeFunctionCall if maximum.funcDef.intrinsic.contains(BeIntrinsic.Maximum) && maximum.arguments.headOption.exists {
-            case BeUseValue(BeDataValueLiteral("0"), _) => true
-            case _ => false
-          } => maximum.arguments(1)
-          case other => other
-        }
-        BeFunctionCall.fromDefinition(definition, definition.inputs.zip(List(instance, count)).toMap)
-      case BeDataType.String => TextIntrinsics.method(language, methodName, arguments.size).fold[BeExpression](
-        unsupportedMethod(instance, methodName, arguments))(TextIntrinsics.call(_, instance, arguments))
+      case BeDataType.String => TextIntrinsics.repetitionCount(language, methodName, arguments).map(repeated(instance, _))
+        .orElse(TextIntrinsics.method(language, methodName, arguments.size).map(TextIntrinsics.call(_, instance, arguments)))
+        .getOrElse(unsupportedMethod(instance, methodName, arguments))
       case _: ListType => collectionCall(ListIntrinsics, ListFunctionality.call, instance, methodName, arguments,
         unsupportedMethod(instance, methodName, arguments))
       case _: SetType =>
         val bound = SetIntrinsics.method(language, methodName, arguments.size).map(SetFunctionality.bound(_, instance, arguments)).orElse(
-          Option.when(language == Python && methodName == "issubset" && arguments.size == 1)(SetFunctionality.contained(instance, arguments.head)))
+          arguments match {
+            case List(other) => SetIntrinsics.relation(language, methodName).map(_.of(instance, other))
+            case _ => None
+          })
         bound.fold[BeExpression](BeExpressionUnsupported(name, Some(language),
           if methodName.startsWith("symmetric_difference") then UnsupportedReason.SymmetricDifference
           else UnsupportedReason.SetMethod(methodName, arguments.size)))(
@@ -184,6 +175,14 @@ private[binding] final class CallBinding(language: ProgrammingLanguage, syntax: 
         BeExpressionUnsupported(name, Some(language), UnsupportedReason.DictMethod(methodName, arguments.size)))
       case _ => unsupportedMethod(instance, methodName, arguments)
     }
+
+  /** `text` repeated `count` times: the text operator `*`. */
+  private def repeated(text: BeExpression, count: BeExpression): BeExpression = {
+    val definition = CoreLibrary.operatorDefinitionsWithSymbols.collectFirst {
+      case ("*", function) if function.inputs.head.variableType == BeDataType.String => function
+    }.get
+    BeFunctionCall.fromDefinition(definition, definition.inputs.zip(List(text, count)).toMap)
+  }
 
   /** The method of a list, set or dictionary that `theme` reads by name and number of arguments, built by `build`. */
   private def collectionCall(theme: IntrinsicTheme, build: (BeIntrinsic, BeExpression, List[BeExpression]) => BeFunctionCall,
@@ -203,7 +202,17 @@ private[binding] final class CallBinding(language: ProgrammingLanguage, syntax: 
         }
     }
 
-  private def moduleFunction(name: String, arguments: List[BeExpression]): ParseStep[BeExpression] = arguments match {
+  private def moduleFunction(name: String, arguments: List[BeExpression]): ParseStep[BeExpression] =
+    listFunction(name, arguments).getOrElse(builtinFunction(name, arguments))
+
+  /** A list operation the language writes as a function of the list ([[ListIntrinsics.function]]). */
+  private def listFunction(name: String, arguments: List[BeExpression]): Option[ParseStep[BeExpression]] = arguments match {
+    case list :: rest => ListIntrinsics.function(language, name, rest.size).map(intrinsic =>
+      builtin(name, arguments)(listOperation(list, intrinsic, rest, s"$name(...)")))
+    case Nil => None
+  }
+
+  private def builtinFunction(name: String, arguments: List[BeExpression]): ParseStep[BeExpression] = arguments match {
     case List(value@BeUseValue(_: BeDataValueLiteral, _)) if name == "float" && value.staticInformationExpression.staticType == BeDataType.Int =>
       builtinStep(name, arguments)(coerced(value, BeDataType.Numeric))
     case List(value) if name == "int" && value.staticInformationExpression.staticType == BeDataType.Int ||
@@ -213,16 +222,14 @@ private[binding] final class CallBinding(language: ProgrammingLanguage, syntax: 
     // Snap's `join` converts each item with `str`: a text's is left out, unreported, as `join` writes back alike.
     case List(value) if name == "str" && language == SnapLanguage && value.staticInformationExpression.staticType == BeDataType.String =>
       builtinStep(name, arguments)(ParseStep.pure(value))
-    case List(list, item) if name == "index_of" && language == Python =>
-      builtin(name, arguments)(listOperation(list, BeIntrinsic.ListIndexOf, List(item), "index_of(...)"))
-    case List(text) if name == "len" && language == Python && text.staticInformationExpression.staticType == BeDataType.String =>
-      builtin(name, arguments)(TextIntrinsics.call(BeIntrinsic.TextLength, text, Nil))
-    // Python counts a list's items with `len`, unless the program defines its own `len`.
-    case List(collection) if ListIntrinsics.lengthFunction(language).contains(name) && CallBinding.isCollection(collection.staticInformationExpression.staticType) =>
-      builtin(name, arguments)(collection.staticInformationExpression.staticType match {
-        case _: SetType => SetFunctionality.call(BeIntrinsic.SetSize, collection, Nil)
-        case _: DictType => DictFunctionality.call(BeIntrinsic.DictSize, collection, Nil)
-        case _ => ListFunctionality.call(BeIntrinsic.ListLength, collection, Nil)
+    // Python counts a text's letters and a collection's items with `len`, unless the program defines its own `len`.
+    case List(counted) if ListIntrinsics.lengthFunction(language).contains(name) &&
+      (counted.staticInformationExpression.staticType == BeDataType.String || CallBinding.isCollection(counted.staticInformationExpression.staticType)) =>
+      builtin(name, arguments)(counted.staticInformationExpression.staticType match {
+        case BeDataType.String => TextIntrinsics.call(BeIntrinsic.TextLength, counted, Nil)
+        case _: SetType => SetFunctionality.call(BeIntrinsic.SetSize, counted, Nil)
+        case _: DictType => DictFunctionality.call(BeIntrinsic.DictSize, counted, Nil)
+        case _ => ListFunctionality.call(BeIntrinsic.ListLength, counted, Nil)
       })
     case _ => functionCall(name, arguments)
   }

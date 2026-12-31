@@ -6,7 +6,7 @@ import it.evadid.vm.conversion.intrinsics.TextIntrinsics
 import it.evadid.vm.conversion.neutral.*
 import it.evadid.vm.conversion.{ReadLanguageProfile, SourceSyntax}
 import it.evadid.vm.conversion.snapcode.SnapProfile
-import it.evadid.vm.conversion.intrinsics.{CoreLibrary, ListIntrinsics}
+import it.evadid.vm.conversion.intrinsics.{CoreLibrary, ListIntrinsics, SetIntrinsics}
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.core.datastructures.language.LanguageMap
@@ -126,12 +126,7 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
       first <- expression(target)
       second <- expression(change)
       built <- (first.staticInformationExpression.staticType, second.staticInformationExpression.staticType) match {
-        case (_: SetType, _: SetType) => ParseStep.pure((operator match {
-          case NeutralOperator.BitOr => SetFunctionality.bound(BeIntrinsic.SetAddAll, first, List(second))
-          case NeutralOperator.BitAnd => SetFunctionality.bound(BeIntrinsic.SetRetainAll, first, List(second))
-          case NeutralOperator.Minus => SetFunctionality.bound(BeIntrinsic.SetRemoveAll, first, List(second))
-          case _ => Left(UnsupportedReason.SymmetricDifference)
-        }).fold(BeExpressionUnsupported(s"$name ${operator.symbol}= ${written(second)}", Some(language), _), identity))
+        case (_: SetType, _: SetType) => ParseStep.pure(SetIntrinsics.update(operator).of(first, second).fold(BeExpressionUnsupported(s"$name ${operator.symbol}= ${written(second)}", Some(language), _), identity))
         case _ => binary(operator, first, second).flatMap(assigned(name, _))
       }
     } yield built
@@ -597,17 +592,17 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
     } yield call
     case E.Member(receiver, name) => calls.memberAccess(receiver, name)
     case E.Construct(className, values) => arguments(values).flatMap(calls.construct(className, _))
-    case E.ListOperation(NeutralListOperation.Slice, receiver, Seq(start, end), written) => for {
+    case E.ListOperation(NeutralListOperation.Slice, receiver, Seq(start, end), written, fromEnd) => for {
       list <- expression(receiver)
-      from <- indexOf(list, receiver, start, fromEnd = language == Python)
-      to <- indexOf(list, receiver, end, fromEnd = language == Python)
+      from <- indexOf(list, receiver, start, fromEnd)
+      to <- indexOf(list, receiver, end, fromEnd)
       built <- listOperation(list, BeIntrinsic.ListSlice, List(from, to), written.fold(s"${describe(receiver)}[...:...]")(_._1),
         UnsupportedReason.SliceLists) match {
         case unsupported: BeExpressionUnsupported => located(unsupported, written.map(_._2))
         case call => ParseStep.pure(call)
       }
     } yield built
-    case E.ListOperation(operation, receiver, values, _) => for {
+    case E.ListOperation(operation, receiver, values, _, _) => for {
       list <- expression(receiver)
       bound <- arguments(values)
     } yield ListFunctionality.call(operation match {
@@ -633,30 +628,23 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
       case None => ParseStep.pure(first -> second)
     }
 
-  /** `operator` of two values that are no collections or of two sets (Python's set algebra, decided by their types:
-    * values of unknown type compute as before). Other collections (list concatenation `xs + ys`) have no shared form.
+  /** `operator` of two values that are no collections or of two sets (set algebra, [[SetIntrinsics.operator]], decided
+    * by their types: values of unknown type compute as before). Other collections (list concatenation `xs + ys`) have no shared form.
     */
   private def binary(operator: NeutralOperator, first: BeExpression, second: BeExpression): ParseStep[BeExpression] = {
     def unsupported(reason: UnsupportedReason) = BeExpressionUnsupported(s"${written(first)} ${operator.symbol} ${written(second)}", Some(language), reason)
 
     // Joining a collection's text to text (Java's `"items: " + xs`) stays the text `+`.
     val joinsText = operator == NeutralOperator.Plus && Seq(first, second).exists(_.staticInformationExpression.staticType == BeDataType.String)
-    val sets = language == Python && Seq(first, second).forall(_.staticInformationExpression.staticType.isInstanceOf[SetType])
-    if sets && (setOperators.contains(operator) || operator == NeutralOperator.LessEqual || operator == NeutralOperator.BitXor) then
-      ParseStep.pure((operator match {
-        case NeutralOperator.LessEqual => SetFunctionality.contained(first, second)
-        case NeutralOperator.BitXor => Left(UnsupportedReason.SymmetricDifference)
-        case other => SetFunctionality.bound(setOperators(other), first, List(second))
-      }).fold(unsupported, identity))
-    else if !joinsText && Seq(first, second).exists(value => CallBinding.isCollection(value.staticInformationExpression.staticType)) then
-      ParseStep.pure(unsupported(UnsupportedReason.CollectionOperator(operator.symbol)))
-    else ParseStep(_.resolveOperator(operator.symbol, 2, List(first, second))).flatMap(operatorCall(_, operator, List(first, second)))
+    val algebra = Option.when(Seq(first, second).forall(_.staticInformationExpression.staticType.isInstanceOf[SetType]))(
+      SetIntrinsics.operator(language, operator)).flatten
+    algebra match {
+      case Some(meaning) => ParseStep.pure(meaning.of(first, second).fold(unsupported, identity))
+      case None if !joinsText && Seq(first, second).exists(value => CallBinding.isCollection(value.staticInformationExpression.staticType)) =>
+        ParseStep.pure(unsupported(UnsupportedReason.CollectionOperator(operator.symbol)))
+      case None => ParseStep(_.resolveOperator(operator.symbol, 2, List(first, second))).flatMap(operatorCall(_, operator, List(first, second)))
+    }
   }
-
-  /** Python's operators on two sets, besides `<=` (the other set's `containsAll`) and `^` (no shared form). */
-  private val setOperators: Map[NeutralOperator, BeIntrinsic] = Map(NeutralOperator.BitOr -> BeIntrinsic.SetUnion,
-    NeutralOperator.BitAnd -> BeIntrinsic.SetIntersection, NeutralOperator.Minus -> BeIntrinsic.SetDifference,
-    NeutralOperator.GreaterEqual -> BeIntrinsic.SetContainsAll)
 
   /** An assignment to an attribute nothing defines (`Config.limit = 3`) keeps its source, like a read of one;
     * [[it.evadid.vm.conversion.dependencies.UnknownDependencies]] collects its target.

@@ -4,9 +4,9 @@ import it.evadid.vm.types.StringLiteral
 import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, Java, Python, ProgrammingLanguage, SnapLanguage}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeDefineFunction, BeIntrinsic}
-import it.evadid.vm.code.usage.BeFunctionCall
+import it.evadid.vm.code.usage.{BeFunctionCall, BeUseValue}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
-import it.evadid.vm.types.BeDataType
+import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
 
 /** Text operations share zero-based positions and literal (not regular-expression) separators. A character's code is
   * its Unicode code point; a letter is a character of Unicode's letter categories, as in Python and Java.
@@ -45,6 +45,25 @@ private[vm] object TextIntrinsics extends IntrinsicTheme {
     (Python, "upper", 0) -> TextUpper, (Python, "lower", 0) -> TextLower,
     (Python, "strip", 0) -> TextTrim, (Python, "split", 1) -> TextSplit, (Python, "isalpha", 0) -> TextIsLetters,
     (ArduinoC, "length", 0) -> TextLength)
+
+  /** The count of a repetition `language` writes as the method `name` of a text with `arguments`, which the shared
+    * tree writes as the text operator `*`: Java's `s.repeat(n)`. Java's writer guards Python's empty text for a negative
+    * count as `s.repeat(Math.max(0, n))`, which is read back as `s * n`.
+    */
+  def repetitionCount(language: ProgrammingLanguage, name: String, arguments: List[BeExpression]): Option[BeExpression] =
+    (language, name, arguments) match {
+      case (Java, "repeat", List(count)) => Some(count match {
+        case maximum: BeFunctionCall if maximum.funcDef.intrinsic.contains(Maximum) => maximum.arguments match {
+          case List(BeUseValue(BeDataValueLiteral("0"), _), guarded) => guarded
+          case _ => count
+        }
+        case other => other
+      })
+      case _ => None
+    }
+
+  override val unsupported: Seq[UnsupportedCall] =
+    Seq(Seq("String", "format"), Seq("String", "join")).map(UnsupportedCall(Java, _))
 
   override val spellings: Seq[IntrinsicSpelling] = Seq(
     IntrinsicSpelling(Java, Seq("WorkbookText", "split"), Some(2), Some("WorkbookText"), IntrinsicTheme.shared("text_split")),
