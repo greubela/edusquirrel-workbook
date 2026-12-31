@@ -35,8 +35,6 @@
 .cluster-lab__table { border-collapse: collapse; }
 .cluster-lab__table :is(th, td) { padding: var(--space-xs) var(--space-md) var(--space-xs) 0; text-align: start; font-variant-numeric: tabular-nums; }
 .cluster-lab__swatch { display: inline-block; width: 0.8em; height: 0.8em; margin-inline-end: var(--space-sm); border-radius: var(--radius-pill); background: var(--cluster-color); }
-.cluster-lab__error:empty { display: none; }
-.cluster-lab__error { color: var(--color-accent-error); }
 /* The curves over k and the dendrogram in the Analyze tab. */
 .cluster-curve { display: block; width: 100%; height: auto; }
 .cluster-curve__axes, .cluster-curve__line { fill: none; stroke-width: var(--plot-stroke-width); }

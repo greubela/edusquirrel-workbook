@@ -98,7 +98,7 @@ final class ClusterLabTabs(fullInfo: FullInfo, answer: Var[ClusterExperiment], f
           SideTabControls.iconButton(UiIcon.Download, t(InteractionEditorLabel.ClusterLab("Download")),
             onClick.compose(_.sample(current)) --> (data => fullInfo.contentControl.downloadToDisc.downloadFile(name("data") + ".csv", data.csv)))),
         textArea(rows := 8, controlled(value <-- csvText.signal, onInput.mapToValue --> csvText.writer), aria.label <-- t(InteractionEditorLabel.ClusterLab("CardText"))),
-        p(role := "alert", cls := "cluster-lab__error", text <-- csvError.signal.flatMapSwitch(error =>
+        p(role := "alert", cls := "side-tab-error", text <-- csvError.signal.flatMapSwitch(error =>
           if error then t(InteractionEditorLabel.ClusterLab("TextInvalid")) else Val(""))),
         SideTabControls.tools(button(typ := "button", text <-- t(InteractionEditorLabel.ClusterLab("Import")), onClick --> (_ => read(csvText.now()))))))
   }
