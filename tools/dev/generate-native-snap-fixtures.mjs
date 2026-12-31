@@ -1,5 +1,5 @@
 // Regenerates the native Snap fixtures of NativeSnapFormatSpec: each input project is loaded into the bundled
-// TurtleStitch editor, with the extra primitives our editor injects, and saved again by its own serializer.
+// TurtleStitch editor, with the categories and blocks our editor adds, and saved again by its own serializer.
 // Inputs come from `NativeSnapFixtures` (see its scaladoc). Usage:
 //   node tools/dev/generate-native-snap-fixtures.mjs <input directory> <output directory>
 // CHROMIUM_PATH selects the browser; CHROMIUM_NO_SANDBOX=1 runs it unsandboxed (needed only when running as root).
@@ -7,22 +7,11 @@ import {chromium} from 'playwright';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {contentType} from './site-files.mjs';
+import {plainSnapPage} from './snap-page.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const [inputDir, outputDir] = process.argv.slice(2);
 const origin = 'http://localhost:9000';
-const base = '/resources/programs/20260212TurtleStitch/';
-const scripts = ["adjusted/adjustedMorphic.js", "turtlestitchsrc/symbols.js", "turtlestitchsrc/widgets.js",
-  "turtlestitchsrc/blocks.js", "turtlestitchsrc/threads.js", "adjusted/adjustedObjects.js",
-  "turtlestitchsrc/scenes.js", "turtlestitchsrc/gui.js", "turtlestitchsrc/paint.js",
-  "turtlestitchsrc/lists.js", "turtlestitchsrc/byob.js", "turtlestitchsrc/tables.js",
-  "turtlestitchsrc/sketch.js", "turtlestitchsrc/video.js", "turtlestitchsrc/maps.js",
-  "turtlestitchsrc/extensions.js", "turtlestitchsrc/xml.js", "turtlestitchsrc/store.js",
-  "turtlestitchsrc/locale.js", "turtlestitchsrc/cloud.js", "turtlestitchsrc/api.js",
-  "turtlestitchsrc/embroider.js"];
-const html = `<!doctype html><html><head><meta charset="utf-8"></head><body><canvas id="world" width="1200" height="800"></canvas>
-<script>window.base_prog_dir = '${base}';</script>
-${scripts.map(s => `<script src="${base}${s}"></script>`).join('\n')}</body></html>`;
 
 const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || chromium.executablePath(),
   chromiumSandbox: process.env.CHROMIUM_NO_SANDBOX !== '1'});
@@ -33,7 +22,7 @@ page.on('pageerror', e => errors.push(e.message));
 await page.route('**/*', async route => {
   const url = new URL(route.request().url());
   if (url.origin !== origin) return route.abort();
-  if (url.pathname === '/generate.html') return route.fulfill({contentType: 'text/html; charset=utf-8', body: html});
+  if (url.pathname === '/generate.html') return route.fulfill({contentType: 'text/html; charset=utf-8', body: plainSnapPage});
   const file = path.resolve(root, '.' + decodeURIComponent(url.pathname));
   if (!file.startsWith(root + path.sep)) return route.abort();
   try { return route.fulfill({body: await fs.readFile(file), contentType: contentType(file)}); }
@@ -44,10 +33,14 @@ async function freshEditor() {
   await page.goto(origin + '/generate.html');
   await page.waitForFunction(() => typeof IDE_Morph === 'function' && typeof SnapSerializer === 'function');
   await page.evaluate(extras => {
-    // As SnapExtraPrimitives.install: inject now and after every primitive-table rebuild (each project load).
-    SpriteMorph.prototype.blockColor.embroidery ??= new Color(0, 120, 0);
-    const inject = () => extras.forEach(extra => {
-      SpriteMorph.prototype.blocks[extra.selector] = {type: 'command', category: extra.category, spec: extra.spec,
+    // As SnapExtraPrimitives.install: add the categories, and inject the blocks now and after every primitive-table
+    // rebuild (each project load).
+    extras.categories.forEach(({name, color: [r, g, b]}) => {
+      if (!SpriteMorph.prototype.categories.includes(name)) SpriteMorph.prototype.categories.push(name);
+      SpriteMorph.prototype.blockColor[name] ??= new Color(r, g, b);
+    });
+    const inject = () => extras.blocks.forEach(extra => {
+      SpriteMorph.prototype.blocks[extra.selector] = {type: extra.type, category: extra.category, spec: extra.spec,
         only: SpriteMorph, ...(extra.defaults.length ? {defaults: extra.defaults} : {})};
     });
     const initBlocks = SpriteMorph.prototype.initBlocks;

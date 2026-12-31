@@ -153,7 +153,8 @@
     --color-block-yellow-3: #C19554;
     --color-block-yellow-4: #C1A883;
     /* Snap's category colours for blocks drawn in Snap's look without Snap: SpriteMorph.prototype.blockColor of the
-       bundled editor (adjustedObjects.js), which the native editor reads itself. */
+       bundled editor (objects.js; embroidery: SnapBlockCatalog.ExtraCategories), which the native editor reads itself.
+       Snap draws on a canvas and cannot read CSS, so these repeat Snap's values. */
     --color-snap-motion: #4A6CD4;
     --color-snap-looks: #8F56E3;
     --color-snap-sound: #CF4AD9;
