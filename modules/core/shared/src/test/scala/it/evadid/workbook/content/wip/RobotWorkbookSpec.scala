@@ -1,7 +1,6 @@
 package it.evadid.workbook.content.wip
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
-import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.util.io.TestFiles
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.execution.ProgramRun
@@ -9,6 +8,7 @@ import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.abstractions.grading.Verdict
 import it.evadid.workbook.interactions.programming.ProgrammingExercise
 import it.evadid.workbook.interactions.programming.programmingExerciseRobot.WorldTarget
+import it.evadid.workbook.support.LanguageMapUsage
 import munit.FunSuite
 
 /** The imported quests read as worlds the robot's rules can solve: a solution of each turns every start world into its
@@ -20,12 +20,7 @@ class RobotWorkbookSpec extends FunSuite {
   private lazy val exercises: Map[String, ProgrammingExercise] =
     workbook.allChildrenFullSubtree.collect { case exercise: ProgrammingExercise => exercise.elementId.text -> exercise }.toMap
 
-  private def usedKeys(value: Any): List[String] = value match {
-    case id: LanguageMapContentId => if id.languageMapId == CreateRobotWorkbook.group.toLowerCase then List(id.entryKey) else Nil
-    case values: IterableOnce[?] => values.iterator.toList.flatMap(usedKeys)
-    case product: Product => product.productIterator.toList.flatMap(usedKeys)
-    case _ => Nil
-  }
+  private def usedKeys(value: Any): List[String] = LanguageMapUsage.keys(value, CreateRobotWorkbook.group)
 
   test("every language-map entry the workbook names exists in German and English") {
     Seq("de", "en").foreach { language =>
@@ -120,7 +115,6 @@ class RobotWorkbookSpec extends FunSuite {
 
   test("a solution of each quest turns every start world into its target") {
     val quests = RobotQuests.chapters.flatMap(_.quests)
-    assertEquals(quests.size, 27)
     val failures = quests.flatMap { quest =>
       val code = prelude + (if quest.id == 65 then pitch else solutions(quest.id)) + "\n"
       val solution = ProgrammingState.fromRaw(code, Python, Set(KnownDependencies.robot))

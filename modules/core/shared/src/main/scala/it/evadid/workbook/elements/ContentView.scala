@@ -4,7 +4,6 @@ import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.workbook.interactions.programming.ExerciseDataView
 import it.evadid.vm.execution.turtle.TurtleGraphic
-import it.evadid.vm.execution.robot.RobotWorld
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import upickle.default.*
@@ -60,19 +59,17 @@ enum DrawingSource derives ReadWriter {
   }
 }
 
-/** Where the robot world of a [[ContentView]] comes from: a world written into the workbook, or the start or target world
-  * of the recreate-world grader `testId` of the programming exercise `elementId` of the same workbook.
+/** Where the robot world of a [[ContentView]] comes from: the start or target world of the recreate-world grader `testId`
+  * of the programming exercise `elementId` of the same workbook.
   */
 enum WorldSource derives ReadWriter {
-  @key("Fixed") case Fixed(world: RobotWorld)
   @key("StartOf") case StartOf(elementId: ElementId, testId: String)
   @key("TargetOf") case TargetOf(elementId: ElementId, testId: String)
 
   /** The grader this source names, by exercise and test ID. */
-  def test: Option[(ElementId, String)] = this match {
-    case StartOf(elementId, testId) => Some(elementId -> testId)
-    case TargetOf(elementId, testId) => Some(elementId -> testId)
-    case Fixed(_) => None
+  def test: (ElementId, String) = this match {
+    case StartOf(elementId, testId) => elementId -> testId
+    case TargetOf(elementId, testId) => elementId -> testId
   }
 }
 
@@ -138,7 +135,7 @@ enum ContentView derives ReadWriter {
 
   /** The recreate-world graders the view shows, by exercise and test ID. */
   def worldTests: Seq[(ElementId, String)] = this match {
-    case World(source) => source.test.toSeq
+    case World(source) => Seq(source.test)
     case WorldSteps(_, elementId, testId) => Seq(elementId -> testId)
     case _ => Nil
   }

@@ -118,11 +118,6 @@ object RobotWorld {
   val noBrickToPickUp = "There is no brick to pick up."
   val noWorld = "The robot has no world to move in."
 
-  /** An empty world of `width` × `depth` fields, the robot in the north-west corner looking south. */
-  def empty(width: Int, depth: Int, height: Int = 6): RobotWorld =
-    RobotWorld(width, depth, height, RobotPosition(0, 0, Heading.South), Vector.fill(depth, width)(0),
-      Vector.fill(depth, width)(false), Vector.fill(depth, width)(false))
-
   /** Robot Karol's JSON world (`SerialWorld`): `dimX`, `dimY`, `height`, `karol` (`x`, `y`, `dir`) and the grids
     * `bricks`, `marks` and `blocks`, each compressed to the rectangle around its non-default fields
     * (`offsetX`, `offsetY`, `dimX`, `dimY`, `data`; an empty grid has offsets -1 and no data).

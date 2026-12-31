@@ -3,7 +3,7 @@ package it.evadid.homepage.workbook.htmlRenderer.displayRenderer
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContent
 import it.evadid.workbook.elements.{ContentView, DrawingSource, ProgramSource, WorldSource}
-import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.robot.{RobotStepPanel, RobotWorldPicture}
+import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.robot.RobotWorldPicture
 import it.evadid.workbook.interactions.programming.programmingExerciseRobot.RecreateWorldGrader
 import it.evadid.vm.execution.robot.RobotWorld
 import it.evadid.homepage.control.model.FullInfo
@@ -14,7 +14,7 @@ import it.evadid.homepage.webElements.editor.code.eva.program.{PreviewRuns, Prog
 import it.evadid.homepage.control.analysis.ProgramAnalyzer
 import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfigVars.runnerVar
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic.ProgramDataPreview
-import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps.{SortStepPanel, TurtleStepPanel}
+import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps.{RobotStepPanel, SortStepPanel, TurtleStepPanel}
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.{CompareShapePreview, StaticTurtleDrawing, TurtleDrawingScenes, TurtleJsxGraphRenderer}
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.conversion.dependencies.KnownDependencies
@@ -86,9 +86,8 @@ object DerivedContentView {
     /** The recreate-world grader `testId` of the exercise `elementId`. */
     def worldGrader(elementId: ElementId, testId: String): Option[RecreateWorldGrader] = exercise(elementId).flatMap(_.worldGrader(testId))
 
-    /** A world source: a written world at once, a target once its sample solution ran where it has one. */
+    /** A world source: a start at once, a target once its sample solution ran where it has one. */
     def world(source: WorldSource): Option[Future[RobotWorld]] = source match {
-      case WorldSource.Fixed(world) => Some(Future.successful(world))
       case WorldSource.StartOf(elementId, testId) => worldGrader(elementId, testId).map(grader => Future.successful(grader.start))
       case WorldSource.TargetOf(elementId, testId) => worldGrader(elementId, testId).map(_.targetWorld(fullInfo.workbookContextInformation))
     }

@@ -209,6 +209,14 @@ object Snap {
     }
   }
 
+  /** Adds `label` as the translation of the block label `spec` to Snap's dictionary of `languageCode`, if Snap and that
+    * language are loaded; Snap reads it when it next builds its blocks ([[useLanguage]] rebuilds them after loading a
+    * language).
+    */
+  def addTranslation(languageCode: String, spec: String, label: String): Unit =
+    if !js.isUndefined(js.Dynamic.global.globalThis.selectDynamic("SnapTranslator")) then
+      Translator.dict.get(languageCode).foreach(_.update(spec, label))
+
   /** Refresh the existing IDE using a dictionary already loaded by the facade. */
   def changeLanguage(ide: IDEMorph, language: HumanLanguage, completed: js.Function0[Unit]): Unit = {
     ide.loadNewProject = false

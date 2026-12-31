@@ -182,6 +182,20 @@
     --color-evacuation-safe-label-text: #FFFFFF;
     --color-evacuation-empty-edge: #008000;
     --color-evacuation-full-edge: #FF0000;
+    /* Robot worlds (RobotWorldPicture): side faces darker than tops. */
+    --color-robot-edge: var(--color-gray-8);
+    --color-robot-floor: var(--color-gray-0);
+    --color-robot-brick-top: var(--color-red-3);
+    --color-robot-brick-south: var(--color-red-6);
+    --color-robot-brick-east: var(--color-red-7);
+    --color-robot-cube-top: var(--color-gray-4);
+    --color-robot-cube-south: var(--color-gray-7);
+    --color-robot-cube-east: var(--color-gray-9);
+    --color-robot-mark: var(--color-yellow-4);
+    --color-robot-robot-top: var(--color-blue-3);
+    --color-robot-robot-south: var(--color-blue-6);
+    --color-robot-robot-east: var(--color-blue-7);
+    --color-robot-heading: var(--color-yellow-1);
 
     /* Choices for Specific Elements */
 

@@ -72,8 +72,6 @@
   "RobotWorld-Start": "Start",
   "RobotWorld-Target": "Target",
   "RobotWorld-Steps": "Robot world",
-  "RobotWorld-StepStart": "Start",
-  "RobotWorld-Step": {"template": "Step _ of _"},
   "RobotWorld-Different": "The world does not look like the target yet: compare bricks and marks.",
   "RobotWorld-Stopped": "The robot stopped with an error:",
   "RobotWorld-Limit": "The program was stopped after too many steps – perhaps an endless loop?",

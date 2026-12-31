@@ -32,8 +32,7 @@ object ProgramRun {
     if run.recordSteps then unrunnable(stepsUnsupported)
     else runnable.expression match {
       case Left(reason) => unrunnable(reason)
-      case Right(program) if run.inputs.missing(program.expression).nonEmpty => unrunnable(run.inputs.missing(program.expression).get)
-      case Right(program) =>
+      case Right(program) => run.inputs.missing(program.expression).fold {
         try {
           val execution = BeProgramInterpreter.run(program.expression, run.entry, run.limits, isCancelled, run.inputs)
           ProgramRunRecord.Console(run, execution.status, ProgramLog(runnable.startNotes(Instant.EPOCH) ++
@@ -42,6 +41,7 @@ object ProgramRun {
         } catch {
           case NonFatal(error) => unrunnable(Option(error.getMessage).getOrElse(error.getClass.getSimpleName))
         }
+      }(unrunnable)
     }
   }
 

@@ -82,12 +82,12 @@ object RobotFunctionality {
     operation("is west", "ist westen", Kind.Asks(Query.Facing(Heading.West))))
 
   private val bySpelling: Map[String, Operation] =
-    operations.flatMap(operation => operation.spellings.map(_.toLowerCase -> operation)).toMap
+    operations.flatMap(operation => operation.spellings.map(_ -> operation)).toMap
 
   private val byCanonical: Map[String, Operation] = operations.map(operation => operation.canonical -> operation).toMap
 
   /** The operation written as `name`, in any of its spellings. */
-  def named(name: String): Option[Operation] = bySpelling.get(name.toLowerCase)
+  def named(name: String): Option[Operation] = bySpelling.get(name)
 
   /** The operation of a recorded command's canonical name. */
   def canonical(name: String): Option[Operation] = byCanonical.get(name)

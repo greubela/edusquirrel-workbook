@@ -1,6 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.snap.execution
 
 import it.evadid.core.util.io.JsonText
+import it.evadid.facades.Snap
 
 import it.evadid.homepage.webElements.editor.code.snap.{SnapHeadingConvention, SnapJs}
 
@@ -38,14 +39,11 @@ object SnapExtraPrimitives {
     else inject(prototype)
   }
 
-  /** Adds the block's labels in other languages to Snap's dictionary, which Snap reads when it shows a block. */
-  private def translate(spec: SnapBlockCatalog.ExtraBlockSpec): Unit = {
-    val dictionary = js.Dynamic.global.globalThis.selectDynamic("SnapTranslator")
-    if !SnapJs.isAbsent(dictionary) then spec.translations.foreach { (language, label) =>
-      val entries = dictionary.selectDynamic("dict").selectDynamic(language)
-      if !SnapJs.isAbsent(entries) then entries.updateDynamic(spec.spec)(label)
-    }
-  }
+  /** Adds the block's labels in other languages to Snap's dictionary. Injection follows every primitive-table rebuild,
+    * including the one after a language is loaded ([[Snap.useLanguage]]), so the loaded language has its labels.
+    */
+  private def translate(spec: SnapBlockCatalog.ExtraBlockSpec): Unit =
+    spec.translations.foreach((language, label) => Snap.addTranslation(language, spec.spec, label))
 
   private def inject(prototype: js.Dynamic): Unit = {
     val blocks = prototype.selectDynamic("blocks")

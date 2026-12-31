@@ -72,8 +72,6 @@
   "RobotWorld-Start": "Start",
   "RobotWorld-Target": "Ziel",
   "RobotWorld-Steps": "Roboterwelt",
-  "RobotWorld-StepStart": "Start",
-  "RobotWorld-Step": {"template": "Schritt _ von _"},
   "RobotWorld-Different": "Die Welt sieht noch nicht wie das Ziel aus: Vergleiche Ziegel und Marken.",
   "RobotWorld-Stopped": "Der Roboter hat mit einem Fehler angehalten:",
   "RobotWorld-Limit": "Das Programm wurde nach zu vielen Schritten angehalten – vielleicht eine Endlosschleife?",

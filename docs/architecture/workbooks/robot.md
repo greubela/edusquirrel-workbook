@@ -26,18 +26,19 @@ solves it when it turns every start world into its target. Looks and texts: [rob
   (`WorldTarget.Fixed`) or what a sample solution leaves (`WorldTarget.SampleSolution`). Worlds compare as Robot Karol
   compares them (`RobotWorld.sameAs`): bricks, marks and cubes, not the robot. A task with several worlds has one
   grader per world (`ProgrammingExercise.recreateRobotWorld`).
-- **Previews.** `ContentView.World(source)` shows a world (`WorldSource`: written, or a grader's start or target);
-  `ContentView.WorldSteps(program, elementId, testId)` replays the grader's run command by command and compares the last
-  world with the target. A programming exercise derives them from its world graders (`previewsFromGraders`,
+- **Previews.** `ContentView.World(source)` shows a grader's start or target world (`WorldSource`);
+  `ContentView.WorldSteps(program, elementId, testId)` replays the grader's run command by command and shows the grader's verdict on the last world
+  (`RecreateWorldGrader.evaluate`). A programming exercise derives them from its world graders (`previewsFromGraders`,
   `testViews`).
 - **Drawing.** Core computes the isometric scene (`RobotWorldScene`: polygons in drawing order, each a part and face);
   the client draws it as SVG (`RobotWorldPicture`, `RobotStepPanel`) and colours it through CSS
-  (`workbook-interactions.css`, `.robot-world__*`).
+  (`workbook-interactions.css`, `.robot-world__*`, with the `--color-robot-*` tokens of `colors.css`). Step panels share
+  their frame (`.step-panel__frame`, green when correct).
 - **Languages and names.** Snap, Python and Java; Robot Karol's own language is not supported. Python and Java call
   static methods of `Robot` named like turtle commands: English canonical names (`Robot.turn_left()`,
   `Robot.turnLeft()`), German as the second spelling of their `BeEntityName` (`Robot.links_drehen()`). Snap has one
   injected block per operation (`robotTurnLeft`; queries are predicates), read and written through the intrinsic table
-  (`RobotIntrinsics`).
+  (`RobotIntrinsics`), labelled in German through Snap's dictionary (`ExtraBlockSpec.translations`).
 - **Robot Karol's world format.** A world reads and writes exactly Robot Karol's JSON world (`dimX`, `dimY`, `height`,
   `karol`, compressed `bricks`, `marks`, `blocks`), so tasks are imported and exported without a second format.
 - **Workbook.** `CreateRobotWorkbook`, an experimental catalogue entry, one section per chapter (sequences, counting
