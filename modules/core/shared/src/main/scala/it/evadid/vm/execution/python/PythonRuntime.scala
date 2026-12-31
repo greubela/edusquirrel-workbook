@@ -417,7 +417,10 @@ class Run:
             failed = failed.tb_next
         frames = frames_of(inner, self.files) if inner is not None else [{"at": self.last_at, "variables": variables(namespace, True, builtins.frozenset())}]
         self.flush()
-        self.report.step({"at": self.last_at, "frames": frames, "ended": True})
+        state = {"at": self.last_at, "frames": frames, "ended": True}
+        if self.end:
+            state["names"] = [name for name in {**builtins.__dict__, **namespace} if not name.startswith("_")]
+        self.report.step(state)
 
     def __enter__(self):
         self.previous = (sys.gettrace(), sys.getprofile(), sys.stdout, sys.stderr, "turtle" in sys.modules, sys.modules.get("turtle"))

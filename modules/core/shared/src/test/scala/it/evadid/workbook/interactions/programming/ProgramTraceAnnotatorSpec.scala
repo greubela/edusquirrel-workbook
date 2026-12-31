@@ -198,7 +198,7 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
 
   test("the run's worker gets the request's time limit; a run past it ends as timed out with a reason saying so") {
     import scala.concurrent.duration.DurationInt
-    val client = TimingOutExecutionClient(WorkerCommands.runProgram.name, 3.seconds)
+    val client = ExecutionClient(Seq(TimingOutExecutionClient(WorkerCommands.runProgram.name, 3.seconds)))
     val timeouts = State(Vector.empty[FiniteDuration])
     val closed = State(0)
     val execution = new TestExecutionContext() {

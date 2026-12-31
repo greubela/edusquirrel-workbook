@@ -10,6 +10,7 @@ import it.evadid.workbook.support.TestExecutionContext
 import munit.FunSuite
 
 import scala.concurrent.{ExecutionContext, Future}
+import scala.util.{Failure, Success}
 
 /** The live mode's translation of clicks into a program, whose runs in a local CPython give the state shown. */
 class LiveProgramSpec extends FunSuite {
@@ -79,11 +80,31 @@ class LiveProgramSpec extends FunSuite {
     assertEquals(calls.map(_.gives), Seq(LiveCall.Gives.Value, LiveCall.Gives.Nothing), "a nested function's value is not the function's")
   }
 
-  test("a name that is taken gets a number, one Python does not allow is refused") {
-    val state = LiveState(Vector.empty, Vector(StepVariable("abc", "1"), StepVariable("square1", "1")))
-    assertEquals(Seq("abc", "square1", "double", "random", "print", "new", "class", "2x").map(program.freeName(_, state)),
-      Seq(Some("abc2"), Some("square2"), Some("double2"), Some("random2"), Some("print2"), Some("new"), None, None))
-    assertEquals(program.suggestedName(umlClass("Square"), state), "square2")
+  test("a dataclass is created from its fields, properties are not called") {
+    val shapes = LiveProgram(ProgrammingStateTextBased.fromRaw(
+      """from dataclasses import dataclass
+        |
+        |@dataclass
+        |class Point:
+        |    x: int
+        |    y: int = 0
+        |
+        |    @property
+        |    def far(self):
+        |        return self.x > 10
+        |
+        |@dataclass
+        |class Named(Point):
+        |    name: str = "p"
+        |
+        |def numbers():
+        |    yield 1
+        |""".stripMargin, Python))
+    val named = shapes.diagram.classes.find(_.name == "Named").flatMap(shapes.creation).getOrElse(fail("a class creates objects"))
+    assertEquals(named.parameters.map(_.name), Vector("x", "y", "name"))
+    assertEquals(named.missing(Nil).map(_.name), Vector("x"))
+    assertEquals(shapes.callsOn(LiveState.LiveObject("p", StepInstance("Point", "1"), Vector.empty)), Vector.empty)
+    assertEquals(shapes.diagram.classes.flatMap(shapes.staticCalls).map(_.gives), Seq(LiveCall.Gives.Value), "a generator is a value")
   }
 
   test("running the clicked lines after the program gives the objects with their class, identity and attributes") {
@@ -100,6 +121,8 @@ class LiveProgramSpec extends FunSuite {
       val state = LiveState.of(ran)
       assertEquals(state.objects.map(found => found.name -> found.instance.className), Vector("abc" -> "Square", "other" -> "Square"))
       assertEquals(state.objects.map(_.instance.identity).distinct.size, 1, "two names of one object")
+      assertEquals(Seq("abc", "double", "random", "sum", "Shape", "new", "class", "2x").map(state.freeName),
+        Seq(Some("abc2"), Some("double2"), Some("random2"), Some("sum2"), Some("Shape2"), Some("new"), None, None), "a new name hides nothing")
       assertEquals(state.values.map(value => value.name -> value.value), Vector("x" -> "8"))
       val attributes = state.objects.head.attributes
       assertEquals(attributes.map(_.name), Vector("name", "size", "color", "friend", "dice"))
@@ -110,6 +133,34 @@ class LiveProgramSpec extends FunSuite {
 
       assertEquals(dice(again), dice(ran), "running again repeats the random numbers")
       assert(failed.failure.exists(_.technical.contains("AttributeError")), failed.failure.toString)
+    }
+  }
+
+  test("a click is kept once its run completed, also after a change of the answer that breaks an earlier one") {
+    assume(CPythonRuntime.available)
+
+    def ran(progress: LiveProgress): Future[LiveProgress] = {
+      val next = progress.trying.fold(progress.program)(_.program)
+      run(next).transform(result => Success(progress.ran(next, result)))
+    }
+
+    for {
+      opened <- ran(LiveProgress().showing(answer))
+      created <- ran(opened.clicked("abc = Square('a')"))
+      refused <- ran(created.inspecting("abc").clicked("abc.missing()"))
+      renamed <- ran(refused.showing(ProgrammingStateTextBased.fromRaw("class Circle:\n    pass\n", Python)))
+      restarted <- ran(renamed.restarted)
+    } yield {
+      assertEquals(opened.clicked("x = 1").clicked("x = 2").trying.map(_.line), Some("x = 1"), "one click at a time")
+      assertEquals(created.state.objects.map(_.name), Vector("abc"))
+      assertEquals(refused.refused.flatMap(_.line), Some("abc.missing()"))
+      assertEquals(LiveProgram.linesOf(refused.program.script), Vector("abc = Square('a')"))
+      assertEquals(refused.inspected, Vector("abc"))
+      assertEquals(renamed.broken.flatMap(_.line), Some("abc = Square('a')"), "the line that no longer fits is named")
+      assert(!renamed.ready)
+      assert(restarted.ready)
+      assertEquals(restarted.inspected, Vector.empty, "an object gone from the bench is closed")
+      assertEquals(restarted.ran(created.program, Failure(Exception("late"))), restarted, "a program no longer asked for")
     }
   }
 }

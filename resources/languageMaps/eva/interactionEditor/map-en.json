@@ -297,6 +297,7 @@
   "LiveMode-Undo": "Undo",
   "LiveMode-Restart": "Restart",
   "LiveMode-Refused": "This line raised an error and was not kept:",
+  "LiveMode-Outdated": "This line no longer fits your program:",
   "LiveMode-Unavailable": "The program could not be run:",
   "ProgramExecution-Running": "Running…",
   "ProgramExecution-Stopped": "Stopped.",

@@ -21,12 +21,15 @@ private[conversion] object PythonDeclarationQueries extends Declarations[PythonA
       lines.span(SourceText.indentationStart(source, span.start), if lineBreak < 0 then source.length else lineBreak + 1)
     }
 
-    /** Whether a function's body returns a value other than `None`, not counting nested definitions. */
+    /** Whether a function's body returns a value other than `None`, not counting nested definitions; one that yields
+      * returns a generator.
+      */
     def returnsValue(nodes: Seq[PythonAstElement[Parsed]]): Boolean = nodes.exists {
       case PythonReturn(_, value) => value.exists {
         case PythonLiteral(_, PythonLiteralKind.NoneValue, _) => false
         case _ => true
       }
+      case _: PythonYield[?] => true
       case _: PythonFunctionDef[Parsed] | _: PythonClassDef[Parsed] => false
       case other => returnsValue(children.children(other))
     }
@@ -74,6 +77,14 @@ private[conversion] object PythonDeclarationQueries extends Declarations[PythonA
       case other => children.children(other).toVector.flatMap(attributes(_, owner, classBody))
     }
 
+    /** The parameters of the constructor `@dataclass` writes: the annotated fields in order, without class variables. */
+    def generatedParameters(value: PythonClassDef[Parsed]): Vector[ParameterDeclaration] =
+      if !value.decorators.exists(decorator => Set("dataclass", "dataclasses.dataclass")(decorator.takeWhile(_ != '(').trim)) then Vector.empty
+      else value.members.toVector.collect {
+        case field@PythonAssignment(_, PythonName(_, name), Some(hint), initial) if !hint.isInstanceOf[PythonTypeHint.ClassVar] =>
+          ParameterDeclaration(name, Some(hint.spelling), Some(PythonTypeLowering.lowered(hint)), field.span.text(source).trim, hasDefault = initial.nonEmpty)
+      }
+
     def classes(nodes: Seq[PythonAstElement[Parsed]], outer: Option[String]): Vector[ClassDeclaration] = nodes.toVector.flatMap {
       case value: PythonClassDef[Parsed] =>
         val owner = Some(value.name)
@@ -89,7 +100,8 @@ private[conversion] object PythonDeclarationQueries extends Declarations[PythonA
           case _ => None
         }
         ClassDeclaration(value.name, wholeLines(value.span), value.body.span, outer, members.sortBy(_.span.start),
-          DeclarationModifiers(visibility(value.name)), baseTypes = bases, supertypes = bases.map(NeutralType.Named(_))) +: classes(value.members, owner)
+          DeclarationModifiers(visibility(value.name)), baseTypes = bases, supertypes = bases.map(NeutralType.Named(_)),
+          generatedParameters = generatedParameters(value)) +: classes(value.members, owner)
       case value: PythonFunctionDef[Parsed] => classes(value.body.statements, Some(value.name))
       case other => classes(children.children(other), outer)
     }

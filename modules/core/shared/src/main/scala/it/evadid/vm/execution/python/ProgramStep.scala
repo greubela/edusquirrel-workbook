@@ -28,10 +28,11 @@ final case class StepFrame(function: Option[String] = None, at: ProgramLine, var
   * variables before it ran; `log` holds what running it logged ([[ProgramLogEvent]]s: output, errors, traced calls).
   * The last step of a run that ended, also by an error, is its final state instead, `ended`: at the line of the step
   * before it, with the calls the error left or the module's variables; a run recording only that state
-  * ([[it.evadid.vm.execution.ProgramRecording.End]]) has it at the program's last line.
+  * ([[it.evadid.vm.execution.ProgramRecording.End]]) has it at the program's last line and with
+  * all `names` the module knows, also those of functions, imports and Python's built-ins, which a new name would hide.
   */
 final case class ProgramStep(at: ProgramLine, frames: Vector[StepFrame], log: Vector[ProgramLogEvent] = Vector.empty,
-    ended: Boolean = false) derives ReadWriter
+    ended: Boolean = false, names: Vector[String] = Vector.empty) derives ReadWriter
 
 /** What a stepped run records of a value. */
 object ProgramStep {
