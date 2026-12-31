@@ -3,7 +3,7 @@ package it.evadid.vm.conversion.intrinsics
 import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
-import it.evadid.vm.code.defining.BeDefineFunction
+import it.evadid.vm.code.defining.{BeDefineFunction, BeIntrinsic}
 import it.evadid.vm.conversion.neutral.NeutralExpression
 import it.evadid.vm.types.BeDataType
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
@@ -81,6 +81,12 @@ private[vm] object IntrinsicSpellings {
     themes.toVector.flatMap(theme => theme.methods.toVector.flatMap { case ((written, name, _), intrinsic) =>
       Option.when(written == language)(theme.signature(intrinsic, receiver).map(name -> _)).flatten
     }).sortBy((name, function) => (name, function.inputs.size))
+
+  /** The method `language` writes the operation `intrinsic` with `arity` arguments as, read by the binder and written
+    * by the writers ([[IntrinsicTheme.methodName]]).
+    */
+  def methodName(language: ProgrammingLanguage, intrinsic: BeIntrinsic, arity: Int): Option[String] =
+    themes.iterator.flatMap(_.methodName(language, intrinsic, arity)).nextOption()
 
   /** The attributes a value of type `receiver` has in `language`, with their types: Java's `length` of a list or array
     * ([[ListIntrinsics.lengthAttribute]]).

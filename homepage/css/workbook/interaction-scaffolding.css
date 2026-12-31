@@ -128,6 +128,19 @@
     text-align: center;
 }
 
+/* The AI badge (ai-badge.css) as a corner badge: its pill at the badge's size, without its sparkles. */
+.interaction-rail__badge.ai-badge {
+    padding: 0 var(--space-xs);
+    border: 0;
+    border-radius: var(--radius-pill);
+    letter-spacing: 0.04em;
+}
+
+.interaction-rail__badge.ai-badge::before,
+.interaction-rail__badge.ai-badge::after {
+    content: none;
+}
+
 .interaction-element > .interaction-element-info > .interaction-drawer {
     grid-column: 1 / -1;
     grid-row: 2;

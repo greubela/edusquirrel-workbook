@@ -42,7 +42,7 @@ object InteractionRows {
     val tests = TestRow(view)
     val panel = () => TestPanel(view, render)
     SideRows(
-      Option.when(reporter.isGradingSupported)(SideChecks(panel, InteractionSideTab.mark(tests, result),
+      Option.when(reporter.isGradingSupported)(SideChecks(panel, InteractionSideTab.mark(fullInfo, tests, result),
         InteractionSideTab(fullInfo, tests, UiIcon.FeedbackGrading, result, panel))),
       Option.when(reporter.isScaffoldingSupported)(InteractionSideTab(fullInfo, HintRow(view), UiIcon.FeedbackHint, Val(None),
         () => HintPanel(view))))

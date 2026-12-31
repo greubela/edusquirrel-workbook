@@ -8,6 +8,8 @@ import it.evadid.vm.conversion.neutral.{NeutralExpression, NeutralOperator}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.code.abstractions.BeExpression
 
+import scala.collection.immutable.ListMap
+
 /** How a language writes a call of a shared built-in or library function: the call `path` with `arity` arguments (any
   * arity when none) means `meaning` of its arguments in the neutral layer, unless the program defines `shadowedBy`
   * itself: a library it holds as its own definitions (Java's `WorkbookText`) or a Snap block. A name a built-in takes
@@ -62,9 +64,10 @@ trait IntrinsicTheme {
 
   /** Operations a language writes as methods of a value of this theme's type, by name and number of arguments. Which
     * values have the type is known only when binding, so the theme's resolutions read these
-    * ([[TypedResolution.methods]]).
+    * ([[TypedResolution.methods]]). The writers write them from here too ([[methodName]]): where several names mean one
+    * operation, the first one in the table is the one written.
     */
-  def methods: Map[(ProgrammingLanguage, String, Int), BeIntrinsic] = Map.empty
+  def methods: ListMap[(ProgrammingLanguage, String, Int), BeIntrinsic] = ListMap.empty
 
   /** The signature of `intrinsic`, one of [[methods]], called on a value of type `receiver`, without the receiver; none
     * when `receiver` is not of this theme's type. Editors list a value's methods so ([[IntrinsicSpellings.methodsOf]]).
@@ -73,6 +76,10 @@ trait IntrinsicTheme {
 
   /** The operation `language` writes as the method `name` with `arity` arguments of this theme's type, if any. */
   final def method(language: ProgrammingLanguage, name: String, arity: Int): Option[BeIntrinsic] = methods.get((language, name, arity))
+
+  /** The method `language` writes `intrinsic` with `arity` arguments as: the first name in [[methods]]. */
+  final def methodName(language: ProgrammingLanguage, intrinsic: BeIntrinsic, arity: Int): Option[String] =
+    methods.collectFirst { case ((written, name, count), found) if written == language && count == arity && found == intrinsic => name }
 }
 
 /** The shared function a call names: its canonical `name`, its `intrinsic` (none for commands that are only drawn,

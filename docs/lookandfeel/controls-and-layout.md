@@ -50,7 +50,14 @@ The exercise's previews follow. Framed content in an overview line is at most `-
 `projectDownload` (both on by default) let a teacher ban uploading or downloading, in the Code row and in Eva's footer.
 A download that would change the program carries a warning sign and lists the changes on hover, like Eva's language tabs.
 
+## Correct by an AI
+
+An AI's verdict may be mistaken, so a test an AI judged correct, and an answer that passed all tests with an AI taking
+part, show a lighter green than correct (`--color-background-colored-correct-ai`, `--feedback-correct-ai`) in the
+rail, the test list, task points and exercise cards. The Test entry then carries the AI badge (as an AI hint does) at
+its corner; only its tooltip says "Korrekt laut KI" in words, the status word stays "Korrekt".
+
 ## Solved exercise
 
-A solved exercise (all checks pass) turns the editor's close button green and makes the turtle drawing glow once,
+A solved exercise (all checks pass, also by an AI) turns the editor's close button green and makes the turtle drawing glow once,
 purely in CSS (`fullscreen.css`).

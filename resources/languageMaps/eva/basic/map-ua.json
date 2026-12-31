@@ -18,6 +18,7 @@
   "FeedbackPanel-AiAssessment": "Оцінка ШІ",
   "FeedbackPanel-AiCriterion": {"template": "Оцінка ШІ _"},
   "GradingStatus-Correct": "Правильно",
+  "GradingStatus-CorrectByAi": "Правильно за оцінкою ШІ",
   "GradingStatus-Incorrect": "Неправильно",
   "GradingStatus-Pending": "Не завершено",
   "GradingStatus-ExecutionError": "Помилка виконання",

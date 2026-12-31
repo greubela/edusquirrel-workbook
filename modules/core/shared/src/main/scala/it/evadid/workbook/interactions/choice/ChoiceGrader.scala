@@ -53,7 +53,8 @@ object ChoiceGrader {
     state.selected.map(options.indexOf).filter(_ >= 0)
 
   /** Indices of the selected options that are not right. A choice with one of them is incorrect, and they are the
-    * options marked after a failed check ([[WorkbookContentChoiceInteraction.wrongParts]]). */
+    * options marked after a failed assessment ([[WorkbookContentChoiceInteraction.wrongParts]],
+    * [[it.evadid.workbook.reports.CheckReport]]). */
   def wrongSelections(options: Seq[WorkbookContent], expected: Seq[Int], state: ChoiceState): Set[Int] =
     selectedIndices(options, state).filterNot(expected.contains).toSet
 }

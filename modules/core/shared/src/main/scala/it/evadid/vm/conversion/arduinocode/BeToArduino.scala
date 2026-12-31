@@ -393,12 +393,14 @@ private[vm] object BeToArduino {
 
     private def textOperation(call: BeFunctionCall, scope: Scope): String = {
       val receiver = operand(call.arguments.head, scope)
-      call.funcDef.intrinsic.get match {
-        case BeIntrinsic.TextLength => s"$receiver.length()"
+      val intrinsic = call.funcDef.intrinsic.get
+      // The methods Arduino's String has, from the table the binder reads ([[IntrinsicSpellings.methodName]]).
+      IntrinsicSpellings.methodName(ArduinoC, intrinsic, call.arguments.size - 1).map(name =>
+        s"$receiver.$name(${call.arguments.tail.map(value(_, scope)).mkString(", ")})").getOrElse(intrinsic match {
         case BeIntrinsic.TextLetter => s"String($receiver.charAt(${value(call.arguments(1), scope)}))"
         // Arduino's String changes itself in place for these.
         case other => noForm(other.toString)
-      }
+      })
     }
 
     private def listOperation(call: BeFunctionCall, scope: Scope): String = {

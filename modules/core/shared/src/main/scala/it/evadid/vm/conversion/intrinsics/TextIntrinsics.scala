@@ -8,6 +8,8 @@ import it.evadid.vm.code.usage.{BeFunctionCall, BeUseValue}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
 
+import scala.collection.immutable.ListMap
+
 /** Text operations share zero-based positions and literal (not regular-expression) separators. A character's code is
   * its Unicode code point; a letter is a character of Unicode's letter categories, as in Python and Java.
   */
@@ -39,7 +41,7 @@ private[vm] object TextIntrinsics extends IntrinsicTheme {
   override def signature(intrinsic: BeIntrinsic, receiver: BeDataType): Option[BeDefineFunction] =
     Option.when(receiver == Text)(byIntrinsic.get(intrinsic)).flatten.map(definition => definition.copy(inputs = definition.inputs.drop(1)))
 
-  override val methods: Map[(ProgrammingLanguage, String, Int), BeIntrinsic] = Map(
+  override val methods: ListMap[(ProgrammingLanguage, String, Int), BeIntrinsic] = ListMap(
     (Java, "length", 0) -> TextLength, (Java, "toUpperCase", 0) -> TextUpper,
     (Java, "toLowerCase", 0) -> TextLower, (Java, "trim", 0) -> TextTrim, (Java, "strip", 0) -> TextTrim, (Java, "contains", 1) -> TextContains,
     (Python, "upper", 0) -> TextUpper, (Python, "lower", 0) -> TextLower,

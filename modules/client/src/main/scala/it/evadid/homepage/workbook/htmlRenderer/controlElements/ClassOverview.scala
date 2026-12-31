@@ -139,7 +139,7 @@ final case class ClassOverview(fullInfo: FullInfo, workbook: Workbook) extends H
     * history could not be read, as text.
     */
   private def answerView[F <: InteractionFormat](review: InteractionReview[F]): Element =
-    Option.when(review.history.isSuccess)(AnswerPreview.of(fullInfo, review.interaction, review.answer, editable = true)).flatten
+    review.history.toOption.flatMap(AnswerPreview.of(fullInfo, review.interaction, review.answer, _, editable = true))
       .getOrElse(pre(cls := "answer-text", review.answerText.text))
 
   private val tabbed = new HtmlTabbedElement[Unit, Tab](Val(Tab.values.toSeq), (), tab.signal.map(Some(_)), tab.set, text(WorkbookLabel.ClassOverview("Title")))
