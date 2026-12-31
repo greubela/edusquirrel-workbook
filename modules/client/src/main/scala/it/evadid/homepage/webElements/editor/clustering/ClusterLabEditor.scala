@@ -72,11 +72,11 @@ final case class ClusterLabEditor(fullInfo: FullInfo, answer: Var[ClusterExperim
 
   private def resultPlot: Element = withData(found.run)(run => plot(run, Val(run.result), Val(None)))
 
-  override def getDomElement(): Element = div(cls := "editor-drawing-area cluster-lab", modes.area {
+  override def getDomElement(): Element = modes.area() {
     case ClusterLabMode.Data => dataPlot
     case ClusterLabMode.Cluster => runPlot
     case ClusterLabMode.Analyze => resultPlot
-  })
+  }
 
   override val sideTabs: Signal[Seq[HtmlTabElement[Any]]] = {
     def tab(mode: ClusterLabMode, content: () => Element) =

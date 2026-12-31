@@ -986,7 +986,6 @@
   "ClusterLab-CardElbow": "Albuekurve",
   "ClusterLab-DataHint": "Et klik på fladen tilføjer et punkt, et klik på et punkt fjerner det.",
   "ClusterLab-Example": "Eksempel",
-  "ClusterLab-ChooseExample": "Vælg et eksempel …",
   "ClusterLab-PointCount": {"template": "_ punkter"},
   "ClusterLab-Groups": "Antal grupper",
   "ClusterLab-GenerateGroups": "Adskilte grupper",

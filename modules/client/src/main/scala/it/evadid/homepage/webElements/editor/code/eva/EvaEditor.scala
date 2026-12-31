@@ -261,8 +261,8 @@ final case class EvaEditor(
 
   override def getDomElement(): Element = languageTabs.element(
     root = Seq(
-      cls <-- selected.map(tab => "eva-editor editor-appearance" + tab.fold("")(_.css)),
-      dataAttr("editor-theme") <-- appearance.theme,
+      cls <-- selected.map(tab => "eva-editor" + tab.fold("")(_.css)),
+      appearance.shell,
       conversion.binders,
       environment.trace.fold(emptyMod)(trace => mainRequests.events.withCurrentValueOf(run).collect { case (main, state) if state.runnable => main } --> {
         main =>
@@ -276,8 +276,7 @@ final case class EvaEditor(
         case _ => ()
       },
       selected.changes --> (_ => debugging.set(false)),
-      language.map(workbook => deployedConversions --> (converted => workbook.choose(converted))),
-      onMountCallback(context => appearance.watch(context.owner))),
+      language.map(workbook => deployedConversions --> (converted => workbook.choose(converted)))),
     // Above the editor the language tabs and the shown editor's view tabs; below it the answer's history and
     // transfers, the notices between them and the editor's commit button.
     header = Seq(cls := "eva-editor__toolbar",

@@ -47,7 +47,7 @@ floor and simulation exercises on the grid page, flow exercises on the flow page
 `mode` does not apply to it.
 
 Every simulator editor renders only its drawing area itself, with the modes as tabs above it (`EvacuationTab.modes`:
-the shared `EditorModes` of `editor/controls` over `SimulatorMode`; a `mode` from the address or the task leaves one mode
+the shared `EditorModes` of `editor/controls` over `SimulatorMode`, an editor shell as Eva's (`EditorAppearance.shell`); a `mode` from the address or the task leaves one mode
 and no tabs). Its controls are side tabs (`EvacuationTab`), each belonging to one `SimulatorMode`, built from the shared
 side tab controls (`SideTabControls`: titled cards, captioned fields, choices, toolbars); `Editor.sideTabs` is a signal, so the side panel shows
 the chosen mode's tabs (how they look: [evacuation look and feel](../../lookandfeel/workbooks/evacuation.md#simulator-pages)).

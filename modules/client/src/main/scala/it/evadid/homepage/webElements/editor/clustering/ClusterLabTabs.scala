@@ -27,9 +27,6 @@ final class ClusterLabTabs(fullInfo: FullInfo, answer: Var[ClusterExperiment], f
   private def choice(label: LanguageMapContentId, chosen: Signal[Boolean], choose: () => Unit): HtmlElement =
     LanguageSelectionLine.choice(t(label), chosen.distinct, choose, text <-- t(label))
 
-  private def choices[A](options: Seq[A], label: A => LanguageMapContentId, chosen: Signal[A], choose: A => Unit): SideTabControls.Choices =
-    SideTabControls.Choices(options.map(option => choice(label(option), chosen.map(_ == option), () => choose(option))))
-
   private def switch(on: Signal[Boolean], set: Boolean => Unit): HtmlElement = input(typ := "checkbox", checked <-- on, onChange.mapToChecked --> set)
 
   private def name(subject: String): String = InfoUtil.downloadName(s"cluster-lab-$subject")
@@ -68,15 +65,10 @@ final class ClusterLabTabs(fullInfo: FullInfo, answer: Var[ClusterExperiment], f
     SideTabControls.panel(
       SideTabControls.card(fullInfo, InteractionEditorLabel.ClusterLab("CardExamples"),
         p(text <-- t(InteractionEditorLabel.ClusterLab("DataHint"))),
+        SideTabControls.choiceGroup(t(InteractionEditorLabel.ClusterLab("Example")), SideTabControls.Choices(
+          ClusterExample.values.toSeq.map(example => choice(example.label, answer.signal.map(_.dataset == ClusterDataset.Example(example)),
+            () => use(ClusterDataset.Example(example)))), SideTabControls.stacked)),
         SideTabControls.fields(
-          t(InteractionEditorLabel.ClusterLab("Example")) -> select(
-            option(value := "", text <-- t(InteractionEditorLabel.ClusterLab("ChooseExample")), selected <-- answer.signal.map(_.dataset match {
-              case ClusterDataset.Own(_) => true
-              case ClusterDataset.Example(_) => false
-            })),
-            ClusterExample.values.toSeq.map(example => option(value := example.toString, text <-- t(example.label),
-              selected <-- answer.signal.map(_.dataset == ClusterDataset.Example(example)))),
-            onChange.mapToValue --> (chosen => ClusterExample.values.find(_.toString == chosen).foreach(example => use(ClusterDataset.Example(example))))),
           t(InteractionEditorLabel.ClusterLab("XName")) -> axisName(_.xLabel, (data, typed) => data.copy(xLabel = typed)),
           t(InteractionEditorLabel.ClusterLab("YName")) -> axisName(_.yLabel, (data, typed) => data.copy(yLabel = typed))),
         p(role := "status", text <-- fullInfo.signals.textSignal(InteractionEditorLabel.ClusterLab("PointCount"), current.map(data => Seq(data.points.size.toString))))),
@@ -139,12 +131,15 @@ final class ClusterLabTabs(fullInfo: FullInfo, answer: Var[ClusterExperiment], f
             case CenterStart.Chosen(_) => true
             case _ => false
           }), () => kMeans(_.copy(start = CenterStart.Chosen(Nil)))))),
-        t(InteractionEditorLabel.ClusterLab("Center")) -> choices(CenterRule.values.toSeq, _.label, current.map(_.center), rule => kMeans(_.copy(center = rule))),
-        t(InteractionEditorLabel.ClusterLab("Update")) -> choices(UpdateRule.values.toSeq, _.label, current.map(_.update), rule => kMeans(_.copy(update = rule)))),
+        t(InteractionEditorLabel.ClusterLab("Center")) -> SideTabControls.Choices.named(CenterRule.values.toSeq, option => t(option.label), current.map(_.center),
+          rule => kMeans(_.copy(center = rule))),
+        t(InteractionEditorLabel.ClusterLab("Update")) -> SideTabControls.Choices.named(UpdateRule.values.toSeq, option => t(option.label), current.map(_.update),
+          rule => kMeans(_.copy(update = rule)))),
       drawAgain)
 
     def hierarchicalFields(current: Signal[ClusterAlgorithm.Hierarchical]): Element = SideTabControls.fields(
-      t(InteractionEditorLabel.ClusterLab("Linkage")) -> choices(Linkage.values.toSeq, _.label, current.map(_.linkage), linkage => configure {
+      t(InteractionEditorLabel.ClusterLab("Linkage")) -> SideTabControls.Choices.named(Linkage.values.toSeq, option => t(option.label), current.map(_.linkage),
+          linkage => configure {
         case hierarchical: ClusterAlgorithm.Hierarchical => hierarchical.copy(linkage = linkage)
         case other => other
       }))
@@ -165,7 +160,8 @@ final class ClusterLabTabs(fullInfo: FullInfo, answer: Var[ClusterExperiment], f
             choice(InteractionEditorLabel.ClusterLab("Hierarchical"), algorithm.map(_.isInstanceOf[ClusterAlgorithm.Hierarchical]),
               () => configure(old => ClusterAlgorithm.Hierarchical(old.k.max(1), old.distance))))),
           t(InteractionEditorLabel.ClusterLab("K")) -> NumberSpinner.whole(algorithm.map(_.k), 1, ClusterAlgorithm.maxK, k => configure(_.withK(k))),
-          t(InteractionEditorLabel.ClusterLab("Distance")) -> choices(DistanceRule.values.toSeq, _.label, algorithm.map(_.distance), rule => configure(_.withDistance(rule)))),
+          t(InteractionEditorLabel.ClusterLab("Distance")) -> SideTabControls.Choices.named(DistanceRule.values.toSeq, option => t(option.label), algorithm.map(_.distance),
+          rule => configure(_.withDistance(rule)))),
         child.maybe <-- algorithm.map {
           case current: ClusterAlgorithm.KMeans => Some(current)
           case _ => None

@@ -986,7 +986,6 @@
   "ClusterLab-CardElbow": "Elbow curve",
   "ClusterLab-DataHint": "A click on the area adds a point, a click on a point removes it.",
   "ClusterLab-Example": "Example",
-  "ClusterLab-ChooseExample": "Choose an example …",
   "ClusterLab-PointCount": {"template": "_ points"},
   "ClusterLab-Groups": "Number of groups",
   "ClusterLab-GenerateGroups": "Separate groups",

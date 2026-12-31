@@ -40,11 +40,9 @@ final case class EditorShell(editor: Editor[?], task: Option[HtmlTabElement[Any]
     HtmlTabbedElement(tabs, (), selected, tab => chosen.set(Some(tab)), tabsLabel)
 
   /** The side panel: the tabs; hidden while there are none. */
-  def sidePanel: Element = div(cls := "editor-side-panel editor-appearance",
+  def sidePanel: Element = div(cls := "editor-side-panel", appearance.shell,
     hidden <-- tabs.map(_.isEmpty),
-    dataAttr("editor-theme") <-- appearance.theme,
     editor.sideTabRequests.withCurrentValueOf(tabs).map((key, all) => all.find(_.tabKey == key)).collect { case Some(tab) => Some(tab) } --> chosen.writer,
-    onMountCallback(context => appearance.watch(context.owner)),
     tabbed.element(header = if fixed.isEmpty then Nil else history.toSeq, root = Seq(cls := "editor-side-panel__tabs")))
 
   override def getDomElement(): Element =

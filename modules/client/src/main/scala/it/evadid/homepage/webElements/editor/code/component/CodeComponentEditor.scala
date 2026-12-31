@@ -263,7 +263,6 @@ final class CodeComponentEditor(
     * function the reader moves to in it becomes the selection.
     */
   private val binders: Seq[Modifier[HtmlElement]] = Seq(
-    onMountCallback(ctx => presentation.watch(ctx.owner)),
     commits.binders,
     selection.binders,
     runMain.fold(emptyMod)(run => EventStream.merge(codeEditors.map(_.mainRuns) *) --> (run(_))),
@@ -282,9 +281,9 @@ final class CodeComponentEditor(
 
   override def getDomElement(): Element =
     div(
-      cls := s"structure-editor ${language.css} editor-appearance" +
+      cls := s"structure-editor ${language.css}" +
         (if reference.isDefined then " structure-editor--with-reference" else ""),
-      dataAttr("editor-theme") <-- presentation.theme,
+      presentation.shell,
       binders,
       renderWorkspace(),
       reference.fold[Modifier[HtmlElement]](emptyMod) { renderReference =>
