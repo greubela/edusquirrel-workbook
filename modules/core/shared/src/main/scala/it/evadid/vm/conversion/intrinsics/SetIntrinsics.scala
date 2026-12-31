@@ -9,6 +9,8 @@ import it.evadid.vm.conversion.neutral.{NeutralCollectionOperation, NeutralOpera
 import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 
+import scala.collection.immutable.ListMap
+
 /** Sets ([[it.evadid.vm.modules.SetFunctionality]]): constructing them and their methods. Python's `{a, b}` literal
   * and Java's `new HashSet<>(…)` are read by the lowerings.
   */
@@ -28,7 +30,7 @@ private[vm] object SetIntrinsics extends IntrinsicTheme {
     case _ => None
   }
 
-  override val methods: Map[(ProgrammingLanguage, String, Int), BeIntrinsic] = Map(
+  override val methods: ListMap[(ProgrammingLanguage, String, Int), BeIntrinsic] = ListMap(
     (Java, "add", 1) -> BeIntrinsic.SetAdd, (Python, "add", 1) -> BeIntrinsic.SetAdd,
     // Java's `remove` and Python's `discard` ignore a missing item; Python's `remove` is read alike.
     (Java, "remove", 1) -> BeIntrinsic.SetRemove, (Python, "discard", 1) -> BeIntrinsic.SetRemove, (Python, "remove", 1) -> BeIntrinsic.SetRemove,
@@ -65,6 +67,12 @@ private[vm] object SetIntrinsics extends IntrinsicTheme {
     (Python, NeutralOperator.BitOr) -> Operation(BeIntrinsic.SetUnion), (Python, NeutralOperator.BitAnd) -> Operation(BeIntrinsic.SetIntersection),
     (Python, NeutralOperator.Minus) -> Operation(BeIntrinsic.SetDifference), (Python, NeutralOperator.GreaterEqual) -> Operation(BeIntrinsic.SetContainsAll),
     (Python, NeutralOperator.LessEqual) -> Subset, (Python, NeutralOperator.BitXor) -> SymmetricDifference)
+
+  /** The operator `language` writes `intrinsic` of two sets as ([[operators]]: Python's `a | b`, `a >= b`), read by the
+    * binder and written by the writers; none where it has only a method.
+    */
+  private[conversion] def operator(language: ProgrammingLanguage, intrinsic: BeIntrinsic): Option[NeutralOperator] =
+    operators.collectFirst { case ((written, operator), Operation(found)) if written == language && found == intrinsic => operator }
 
   /** Python's `a op= b` on two sets, which changes `a` in place; any other operator (`^=`) is the symmetric
     * difference, the only other one Python has on sets.
