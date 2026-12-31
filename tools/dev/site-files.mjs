@@ -10,7 +10,7 @@ const mime = {'.html': 'text/html', '.htm': 'text/html', '.js': 'text/javascript
   '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.ico': 'image/x-icon', '.wasm': 'application/wasm',
   '.woff2': 'font/woff2', '.xml': 'application/xml', '.txt': 'text/plain', '.zip': 'application/zip'};
 
-/** The content type of `file`. */
+/** The content type of `file`, for every server and route of tools/dev. */
 export const contentType = file => mime[extname(file).toLowerCase()] || 'application/octet-stream';
 
 /** The file below `root` that `relative` (a decoded path below the site's root, without query) names: a folder's

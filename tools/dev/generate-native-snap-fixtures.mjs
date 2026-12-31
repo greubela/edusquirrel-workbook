@@ -6,6 +6,7 @@
 import {chromium} from 'playwright';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import {contentType} from './site-files.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const [inputDir, outputDir] = process.argv.slice(2);
@@ -35,7 +36,7 @@ await page.route('**/*', async route => {
   if (url.pathname === '/generate.html') return route.fulfill({contentType: 'text/html; charset=utf-8', body: html});
   const file = path.resolve(root, '.' + decodeURIComponent(url.pathname));
   if (!file.startsWith(root + path.sep)) return route.abort();
-  try { return route.fulfill({body: await fs.readFile(file), contentType: file.endsWith('.js') ? 'text/javascript; charset=utf-8' : undefined}); }
+  try { return route.fulfill({body: await fs.readFile(file), contentType: contentType(file)}); }
   catch { return route.fulfill({status: 404, body: ''}); }
 });
 /** A fresh page and editor for every project: one editor reused across loads alters later custom definitions. */
