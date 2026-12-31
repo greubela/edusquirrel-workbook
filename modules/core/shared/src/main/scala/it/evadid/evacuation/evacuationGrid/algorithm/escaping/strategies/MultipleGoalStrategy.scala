@@ -2,7 +2,7 @@ package it.evadid.evacuation.evacuationGrid.algorithm.escaping.strategies
 
 import it.evadid.evacuation.core.datastructures.matrix.{Neighbourhood, PositionInMatrix}
 import it.evadid.evacuation.evacuationGrid.algorithm.escaping.{EvacuationStrategy, PersonOrderSelector, PersonRoutingOption}
-import it.evadid.evacuation.evacuationGrid.algorithm.escaping.RoutingMap.RoutingMap
+import it.evadid.evacuation.evacuationGrid.algorithm.escaping.RoutingMap
 import it.evadid.evacuation.evacuationGrid.algorithm.escaping.strategies.MultipleGoalStrategy.{MgSimInfo, MgStepInfo}
 import it.evadid.evacuation.evacuationGrid.model.{EvaFloorMap, Person}
 
@@ -14,9 +14,8 @@ import it.evadid.evacuation.evacuationGrid.model.{EvaFloorMap, Person}
   */
 case class MultipleGoalStrategy(personOrdering: PersonOrderSelector[MgSimInfo, MgStepInfo], maxThreshold: Double) extends EvacuationStrategy[MgSimInfo, MgStepInfo] {
 
-  override def createInitialSimulationInformation(initialState: EvaFloorMap, neighbourhood: Neighbourhood, routingMap: RoutingMap): MgSimInfo = {
-    MgSimInfo(routingMap.removeMultipleWaysToSingleGoal().onlyPathsWithRelativelength(maxThreshold))
-  }
+  override def createInitialSimulationInformation(initialState: EvaFloorMap, neighbourhood: Neighbourhood): MgSimInfo =
+    MgSimInfo(RoutingMap.toAllExits(initialState, neighbourhood).removeMultipleWaysToSingleGoal().onlyPathsWithRelativelength(maxThreshold))
 
   override def createInitialStepInformation(initialState: EvaFloorMap, neighbourhood: Neighbourhood, stepInformation: MgSimInfo): MgStepInfo = MgStepInfo()
 
@@ -37,7 +36,7 @@ case class MultipleGoalStrategy(personOrdering: PersonOrderSelector[MgSimInfo, M
 
 object MultipleGoalStrategy {
 
-  case class MgSimInfo(routingMap: RoutingMap)
+  case class MgSimInfo(routingMap: RoutingMap.RoutingMap)
 
   case class MgStepInfo()
 

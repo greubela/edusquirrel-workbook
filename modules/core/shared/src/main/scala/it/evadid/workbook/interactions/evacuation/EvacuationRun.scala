@@ -19,18 +19,13 @@ case class EvacuationRun(simulation: Evacuation, neighbourhood: Neighbourhood, r
 }
 
 object EvacuationRun {
-  /** Simulation budgets: runs happen in the browser's main thread. */
-  val maxCells = 1600
-  val maxPeople = 150
   val strategyName = "closest goal / stable order"
 
-  def withinBudget(floor: EvacuationFloorPlan): Boolean = floor.cols * floor.rows <= maxCells && floor.peopleCount <= maxPeople
-
   /** Everyone moves to the closest exit in a stable order, for at most [[EvacuationExperiment.maxSteps]] steps; the
-    * outcome is `Evacuated` if nobody remains, `StepLimit` if the steps ran out, else `Blocked`. `None` if the floor
-    * exceeds the budget.
+    * outcome is `Evacuated` if nobody remains, `StepLimit` if the steps ran out, else `Blocked`. It runs at once, in the
+    * caller's thread.
     */
-  def of(experiment: EvacuationExperiment): Option[EvacuationRun] = Option.when(withinBudget(experiment.floor)) {
+  def of(experiment: EvacuationExperiment): EvacuationRun = {
     val neighbours = if (experiment.settings.neighbourhood == EvacuationNeighbourhood.Four) Neighbourhood.neumann else Neighbourhood.moore
     val strategy = ClosestGoalStrategy(PersonOrderSelector.getIdSelector[CGSimInfo, CGStepInfo], stableRoutes = true)
     val simulation = EvacuationStep.calculateEvacuation(experiment.floor.floorMap, neighbours, strategy, EvacuationExperiment.maxSteps)

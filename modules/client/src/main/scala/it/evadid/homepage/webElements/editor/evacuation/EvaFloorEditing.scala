@@ -35,7 +35,7 @@ final class EvaFloorEditing(fullInfo: FullInfo, answer: Var[EvacuationFloorPlan]
     val floorMap = Var(answer.now().floorMap)
     val overlays = Var(List.empty[(PositionInMatrix, OverlaySprite)])
     lazy val mode: ScenarioEditorMode = ScenarioEditorMode(() => floorMap.now(), floorMap.set, () => spriteMap,
-      () => overlays.set(mode.getOverlays()), () => chosen.now().flatMap(selection.lift), maxDimension = Some(EvacuationFloorPlan.maxDimension))
+      () => overlays.set(mode.getOverlays()), () => chosen.now().flatMap(selection.lift))
     Session(spriteMap, selection, chosen, floorMap, overlays, mode)
   }
 

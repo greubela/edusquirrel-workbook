@@ -8,7 +8,7 @@ import it.evadid.evacuation.evacuationGrid.model.DefaultFloors
 import it.evadid.evacuation.core.graphic.spritemap.{EvaSpriteMap, EvaSpriteMaps, SpriteMapResourceIdentifier}
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.workbook.elements.display.ResourceLocation
-import it.evadid.workbook.interactions.evacuation.EvacuationFloorPlan
+import it.evadid.workbook.interactions.evacuation.{EvacuationBuildings, EvacuationFloorPlan}
 
 /** evacuationGrid's scenario editor bound to a saved floor: the floor alone on the left, its editing ([[EvaFloorEditing]])
   * in the Edit and Scenario tabs. It plays nothing, so it has no settings.
@@ -37,10 +37,15 @@ object ScenarioEditor {
     */
   def spriteMap(fullInfo: FullInfo, id: SpriteMapResourceIdentifier): EvaSpriteMap = EvaSpriteMaps.load(id, resourceRoot(fullInfo)).get
 
-  /** evacuationGrid's scenario manager presets that fit the workbook's floor size, by their label's text key. */
+  /** evacuationGrid's scenario manager presets and the workbook's real buildings ([[EvacuationBuildings]]), by their
+    * label's text key.
+    */
   val presets: Seq[(String, String)] = List(
     "evacuationPresetDefault" -> DefaultFloors.default,
     "evacuationPresetSportsHallTopdown" -> DefaultFloors.tdSportsHall40,
-    "evacuationPresetSportsHallDefault" -> DefaultFloors.dfSportsHall120)
+    "evacuationPresetSportsHallDefault" -> DefaultFloors.dfSportsHall120,
+    "evacuationPresetWhiteHouse" -> EvacuationBuildings.whiteHouse,
+    "evacuationPresetDidacticsCentre" -> EvacuationBuildings.didacticsCentre,
+    "evacuationPresetLibraryCentre" -> EvacuationBuildings.libraryCentre)
 
 }
