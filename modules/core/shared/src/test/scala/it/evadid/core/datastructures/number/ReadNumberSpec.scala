@@ -35,6 +35,7 @@ class ReadNumberSpec extends FunSuite {
     assertEquals(ignored("- 3 * 10 ^ d5 Äpfel"), Some(List("d")))
     assertEquals(read("3sin(2)+ (4)").map(_._1.toDouble), Some(3 * math.sin(2) + 4))
     assertEquals(read("16^4").map(_._1), Some(BigDecimal(65536)))
+    assertEquals(read("ln(e)^2").map(_._1), Some(BigDecimal(1)), "the power is of the logarithm, not of its argument")
     assertEquals(read("2^-1 + (1").map(_._1), Some(BigDecimal("1.5")), "an open bracket closes at the end")
     assertEquals(ignored("2 bis 3"), Some(List("bis", "3")))
     assertEquals(List("zwei", "", "ca.", "1/0", "sqrt(-1)").map(read), List.fill(5)(None))
@@ -46,15 +47,17 @@ class ReadNumberSpec extends FunSuite {
     assertEquals(number.map(read => "ca. 2,5 t".substring(read.number.start, read.number.end)), Some("2,5"))
   }
 
-  test("integer mode drops the decimals and steps by one from the value read; the spinner keeps the mark and the unit") {
+  test("integer mode drops the decimals and steps by one from the whole part of the exact value; the spinner keeps the mark and the unit") {
     def whole(text: String) = NumberMode.Integer.read(text).map(_.value)
     assertEquals(List("4,0", "4,9", "-4,1", "-0,5", "sqrt(3)^2").map(whole), List(4, 4, -4, 0, 3).map(value => Some(BigDecimal(value))))
-    val algebrite = Map("(25/10)+((1/10))" -> "13/5")
+    val algebrite = Map("(25/10)+((1/10))" -> "13/5", "3" -> "3", "sin((0))+(5/10)" -> "1/2", "(49/10)" -> "49/10", "-((41/10))" -> "-41/10",
+      "10000*(sqrt((3)))^(2)" -> "30000")
     assertEquals(NumberMode.Decimal.stepped("ca. 2,5 t", up = true, algebrite), "ca. 2.6 t")
     assertEquals(NumberMode.Integer.stepped("~3 Äpfel", up = true, algebrite), "~4 Äpfel")
     assertEquals(NumberMode.Integer.stepped("sin(0) + 0.5 t", up = true, algebrite), "1 t")
     assertEquals(NumberMode.Integer.stepped("4,9", up = false, algebrite), "3")
     assertEquals(NumberMode.Integer.stepped("-4,1", up = true, algebrite), "-3")
+    assertEquals(NumberMode.Integer.stepped("10000*sqrt(3)^2", up = true, algebrite), "30001")
     assertEquals(NumberMode.Integer.stepped("", up = false, algebrite), "-1")
   }
 }

@@ -113,17 +113,14 @@ enum NumberMode derives ReadWriter {
     case Decimal => BigDecimal("0.1")
   }
 
-  /** Whether [[stepped]] calculates with Algebrite, which has to be loaded for it. */
-  def stepsWithAlgebrite: Boolean = this == Decimal
-
   /** `text` with its number one `step` up or down, as the field's spinner changes it; the mark before the number and the
-    * unit after it stay. A whole number steps from the value read (`sin(0) + 0.5 t` up is `1 t`); a decimal one stays
-    * the expression it is, written as simply as `simplify`, Algebrite, can (`3sin(2)+4` up is `41/10+3*sin(2)`). Text
-    * without a number becomes the step itself. */
+    * unit after it stay. `simplify`, Algebrite, calculates exactly: in integer mode the number itself, whose whole part
+    * ([[read]]) then steps (`sin(0) + 0.5 t` up is `1 t`); in decimal mode the number with the step, which stays an
+    * expression (`3sin(2)+4` up is `41/10+3*sin(2)`). Text without a number becomes the step itself. */
   def stepped(text: String, up: Boolean, simplify: String => String): String = {
     val delta = if up then step else -step
     def next(number: ReadNumber): String = this match {
-      case Integer => (number.value + delta).bigDecimal.toPlainString
+      case Integer => (read(simplify(number.expression)).getOrElse(number).value + delta).bigDecimal.toPlainString
       case Decimal => ReadNumber.written(simplify(s"${number.expression}+(${ReadNumber.exact(delta)})"))
     }
     read(text).fold(delta.bigDecimal.toPlainString)(number =>
@@ -131,7 +128,7 @@ enum NumberMode derives ReadWriter {
   }
 
   /** The number `text` holds ([[ReadNumber.parse]]), in integer mode without its decimals (`4.9` is 4, `-4.1` is -4): what the
-    * field shows as read, checks and steps from. */
+    * field shows as read and checks. */
   def read(text: String): Option[ReadNumber] = ReadNumber.parse(text).map(number => this match {
     case Integer => number.copy(value = NumberMode.withoutDecimals(number.value))
     case Decimal => number
@@ -139,7 +136,8 @@ enum NumberMode derives ReadWriter {
 }
 
 object NumberMode {
-  /** Digits after which a value is an error of floating point functions: `sqrt(3)^2` is 2.9999999999999996, meant is 3. */
+  /** Digits after which a value is an error of floating point functions: `sqrt(3)^2` is 2.9999999999999996, meant is 3.
+    * Reading does not leave this to Algebrite, since answers are also checked where it is not loaded. */
   private val exactDigits = 12
 
   private def withoutDecimals(value: BigDecimal): BigDecimal =
@@ -343,11 +341,12 @@ object ReadNumber {
     }
   }
 
-  /** A literal, a constant, a function of its argument, or a sum in brackets; a bracket left open at the end closes. */
+  /** A literal, a constant, a function of its argument, or a sum in brackets; a bracket left open at the end closes. A
+    * bracketed argument ends with its bracket (`sin(2)^2` is the square of sin(2)). */
   private def atom(tokens: Vector[Token], at: Int): Parsed = tokens.lift(at).flatMap {
     case Token.Literal(value, _) => Some((Term(Some(value), exact(value)), at + 1))
     case Token.Constant(name, _) => Some((Term(constants.get(name).flatMap(double), if name == "π" then "pi" else name), at + 1))
-    case Token.Function(name, _) => power(tokens, at + 1).map((argument, after) =>
+    case Token.Function(name, _) => operator(tokens, at + 1, Set('(')).fold(power(tokens, at + 1))(_ => atom(tokens, at + 1)).map((argument, after) =>
       (Term(argument.value.flatMap(value => function(name, value)), s"${if name == "ln" then "log" else name}(${argument.expression})"), after))
     case Token.Operator('(', _) => sum(tokens, at + 1).map((inner, after) =>
       (Term(inner.value, s"(${inner.expression})"), if operator(tokens, after, Set(')')).nonEmpty then after + 1 else after))
