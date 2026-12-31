@@ -3,6 +3,7 @@ package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.matching
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.homepage.control.model.FullInfo
+import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.FeedbackPresentation.Tone
 import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.WorkbookContentPreview
 import it.evadid.homepage.workbook.htmlRenderer.{AnswerBinding, AnswerView}
 import it.evadid.workbook.abstractions.InteractionEditorLabel
@@ -35,11 +36,11 @@ object HtmlAssignmentRenderer extends AnswerView.Factory[AssignmentInteractionFo
     def box(heading: Modifier[HtmlElement], items: Signal[Seq[Int]], placed: Boolean, name: Signal[String],
         modifiers: Modifier[HtmlElement]*): Element = {
       val marks = items.combineWith(answer.assessed, answer.wrongParts).map((shown, assessed, wrong) => shown.map(item =>
-        if wrong(item) then "incorrect" else if placed && assessed then "correct" else "neutral"))
+        if wrong(item) then Tone.Incorrect else if placed && assessed then Tone.Correct else Tone.Neutral))
       div(cls := "sorting-summary__field", role := "group", aria.label <-- name, title <-- name, modifiers,
         div(cls := "sorting-summary__title", heading),
         div(cls := "sorting-summary__items", aria.hidden := true,
-          children <-- marks.map(_.map(tone => span(cls := s"sorting-summary__item feedback-status--$tone")))))
+          children <-- marks.map(_.map(tone => span(cls := s"sorting-summary__item feedback-status--${tone.css}")))))
     }
     def counted(items: Signal[Seq[Int]]): Signal[String] =
       items.combineWith(answer.wrongParts, label("SummaryPlaced"), label("SummaryWrong")).map { (placed, wrong, placedText, wrongText) =>

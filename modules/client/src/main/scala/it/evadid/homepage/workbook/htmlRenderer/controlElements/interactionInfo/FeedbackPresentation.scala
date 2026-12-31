@@ -10,7 +10,7 @@ import it.evadid.workbook.abstractions.grading.Verdict
 import it.evadid.workbook.reports.{GradingSummary, ScaffoldingReport}
 
 /** Labels, tones and icons belong to the browser; status decisions belong to reporters. */
-private[interactionInfo] object FeedbackPresentation {
+private[htmlRenderer] object FeedbackPresentation {
   /** A feedback icon, sized and animated by `feedback-icon` (the pending one turns). */
   def createFeedbackIcon(icon: UiIcon): HtmlElement =
     icon.element.amend(cls := s"feedback-icon feedback-icon--${icon.file.stripPrefix("feedback-")}")

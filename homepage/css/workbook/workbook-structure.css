@@ -733,7 +733,7 @@ dialog {
 
 /* Not yet checked: light, so the checked tests' colours stand out. */
 .test-overview .test-overview__dot.feedback-status--neutral:is(*, :hover, :focus) {
-    background: color-mix(in srgb, var(--tone) 35%, transparent);
+    background: var(--tone-faint);
 }
 
 .test-overview .test-overview__dot--views:is(*, :hover, :focus) {

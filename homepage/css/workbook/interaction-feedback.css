@@ -9,7 +9,12 @@
 .feedback-status--incorrect,
 .feedback-status--error { --tone: var(--feedback-incorrect); --tone-surface: var(--feedback-incorrect-surface); }
 .feedback-status--pending { --tone: var(--feedback-pending); --tone-surface: var(--feedback-pending-surface); }
-.feedback-status--neutral { --tone: var(--feedback-neutral); --tone-surface: var(--feedback-neutral-surface); }
+/* Not run yet: --tone-faint fills a mark faintly, so the colours of marks that ran stand out. */
+.feedback-status--neutral {
+    --tone: var(--feedback-neutral);
+    --tone-surface: var(--feedback-neutral-surface);
+    --tone-faint: color-mix(in srgb, var(--tone) 35%, transparent);
+}
 
 /* Icons */
 .feedback-icon {
