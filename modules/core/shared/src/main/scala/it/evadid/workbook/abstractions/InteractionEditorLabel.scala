@@ -16,6 +16,7 @@ enum InteractionEditorLabel {
   case FindLineEditor, NumberReading
   case MailEditor, SqlEditor
   case NeuronEditor, PixelEditor
+  case ClusterLab
 
   /** This editor's label `key`. */
   def apply(key: String): LanguageMapContentId = LanguageMapContentId(InteractionEditorLabel.languageMapId, s"$this-$key")

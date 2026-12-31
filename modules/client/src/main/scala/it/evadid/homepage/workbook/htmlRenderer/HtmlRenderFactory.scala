@@ -10,6 +10,8 @@ import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.evacuation.E
 import it.evadid.workbook.interactions.evacuation.EvacuationConstructFloorInteraction
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.evacuation.EvacuationConstructFloorRenderer
 import it.evadid.workbook.interactions.evacuation.EvacuationFlowInteraction
+import it.evadid.workbook.interactions.clustering.ClusteringInteraction
+import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.clustering.ClusteringRenderer
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.evacuation.EvacuationFlowRenderer
 import com.raquo.laminar.api.L.*
 import com.raquo.laminar.nodes.ReactiveHtmlElement
@@ -149,6 +151,7 @@ object HtmlRenderFactory {
       case e: EvacuationSimulationInteraction => Some(EvacuationSimulationRenderer)
       case e: EvacuationConstructFloorInteraction => Some(EvacuationConstructFloorRenderer)
       case e: EvacuationFlowInteraction => Some(EvacuationFlowRenderer)
+      case c: ClusteringInteraction => Some(ClusteringRenderer)
       case h: UnicodeComparisonInteraction => Some(UnicodeComparisonRenderer)
       case p: BinaryPixelInteraction => Some(BinaryPixelRenderer)
       case t: AnswerTableInteraction => Some(AnswerTableRenderer)

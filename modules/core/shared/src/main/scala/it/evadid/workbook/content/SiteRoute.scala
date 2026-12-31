@@ -45,6 +45,7 @@ enum SiteEditor(val name: String, val title: LanguageMapContentId) {
   case Eva extends SiteEditor("eva", LanguageMapContentId("sitePage", "evaTitle"))
   case EvacuationGrid extends SiteEditor("evacuation-grid", LanguageMapContentId("sitePage", "evacuationGridTitle"))
   case EvacuationFlow extends SiteEditor("evacuation-flow", LanguageMapContentId("sitePage", "evacuationFlowTitle"))
+  case ClusterLab extends SiteEditor("cluster-lab", LanguageMapContentId("sitePage", "clusterLabTitle"))
   case Workbook extends SiteEditor("workbook", LanguageMapContentId("workbookEditor", "Title"))
 }
 
@@ -59,13 +60,34 @@ enum SimulatorMode(val name: String) {
 }
 
 object SimulatorMode {
+  /** The mode the page's query names: none, the whole simulator, for no or an unknown value. */
+  def fromQuery(parameter: String => Option[String]): Option[SimulatorMode] = EditorMode.fromQuery(values.toSeq, _.name, parameter)
+}
+
+/** What the cluster lab's page ([[SiteEditor.ClusterLab]]) shows of its one free answer, named by its query's `mode`
+  * parameter: changing the data set, changing the clustering, or analysing it without a change. Without a mode the page
+  * shows all three; as with [[SimulatorMode]], an exercise decides itself what its page shows.
+  */
+enum ClusterLabMode(val name: String) {
+  case Data extends ClusterLabMode("data")
+  case Cluster extends ClusterLabMode("cluster")
+  case Analyze extends ClusterLabMode("analyze")
+}
+
+object ClusterLabMode {
+  /** The mode the page's query names: none, the whole cluster lab, for no or an unknown value. */
+  def fromQuery(parameter: String => Option[String]): Option[ClusterLabMode] = EditorMode.fromQuery(values.toSeq, _.name, parameter)
+}
+
+/** The one query parameter `mode` of an editor's page that shows only one of the editor's modes. */
+object EditorMode {
   val Parameter = "mode"
 
-  /** The mode the page's query names (`parameter` reads one of its parameters): none, the whole simulator, for no or an
+  /** The mode among `modes` that the page's query names (`parameter` reads one of its parameters); none for no or an
     * unknown value.
     */
-  def fromQuery(parameter: String => Option[String]): Option[SimulatorMode] =
-    parameter(Parameter).map(_.trim).flatMap(name => values.find(_.name == name))
+  def fromQuery[M](modes: Seq[M], name: M => String, parameter: String => Option[String]): Option[M] =
+    parameter(Parameter).map(_.trim).flatMap(value => modes.find(name(_) == value))
 }
 
 /** The pages that are tools beside the workbooks. */

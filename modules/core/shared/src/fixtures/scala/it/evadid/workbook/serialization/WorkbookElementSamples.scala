@@ -43,6 +43,8 @@ import it.evadid.workbook.interactions.sql.{SqlCommandExercise, SqlDatabaseConfi
 import it.evadid.core.util.error.SerializedException
 import it.evadid.workbook.interactions.programming.findLine.FindLineProgrammingExercise
 import it.evadid.workbook.interactions.plot.{CoordinatePlotInteraction, PlotAxis}
+import it.evadid.core.datastructures.geometry.Point
+import it.evadid.workbook.interactions.clustering.{ClusterDataset, ClusterExample, ClusteringAnswer, ClusteringInteraction, DistanceRule}
 import it.evadid.workbook.interactions.evacuation.{EvacuationConstructFloorInteraction, EvacuationFlowInteraction, EvacuationSimulationInteraction}
 import it.evadid.workbook.interactions.compression.{CompressionExperimentInteraction, RunLengthText}
 import it.evadid.workbook.interactions.blockchain.{TeachingBlock, TeachingChain}
@@ -105,6 +107,7 @@ object WorkbookElementSamples {
       EvacuationSimulationInteraction(ElementId("evacuation-simulation")),
       EvacuationConstructFloorInteraction(ElementId("evacuation")),
       EvacuationFlowInteraction(ElementId("evacuation-flow")),
+      ClusteringInteraction(ElementId("clustering"), ClusteringAnswer(ClusterDataset.Example(ClusterExample.TwoMoons), List(Point(1.0, 2.0)), DistanceRule.Manhattan)),
       UnicodeComparisonInteraction(ElementId("unicode"), content("text/unicode"), UnicodeComparisonAnswer("paypal.com", "payраl.com")),
       BlockchainInteraction(ElementId("chain"), content("hash/chain"), TeachingChain(
         List(TeachingBlock("Anna → Lukas: 4 HP")))),

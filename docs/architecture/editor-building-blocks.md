@@ -63,7 +63,7 @@ Each tick calls `step` with the current `state`; it advances the owner and answe
 end playing pauses. It pauses on unmount and when the optional `locked` signal turns true. Speed is the `interval`
 signal (Compression's slider).
 
-`StepNavigator`, Compression's dictionary and transfer playback, `EvacuationFlowPlayer` and `EvacuationPlayback` use
+`StepNavigator`, Compression's dictionary and transfer playback, `EvacuationFlowPlayer`, `EvacuationPlayback` and the cluster lab's steps use
 it; no editor runs its own loop (polling, `setTimeout` chains). Blockchain mining's `setTimeout`
 chunks are not playback (they are a long computation split into slices) and stay.
 

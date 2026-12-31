@@ -79,5 +79,8 @@
   "limitsTestMinimum": "minimum returnerer det mindste tal.",
   "limitsTestMaximum": "maximum returnerer det største tal.",
   "limitsTestClampInside": "clamp lader et tal inden for intervallet være uændret.",
-  "limitsTestClampOutside": "clamp flytter et tal uden for intervallet til den nærmeste grænse."
+  "limitsTestClampOutside": "clamp flytter et tal uden for intervallet til den nærmeste grænse.",
+  "clusterLabSection": "ClusterLaboratorium (k-means)",
+  "clusterLabFreeTask": "Udforsk ClusterLaboratoriet: indlæs et datasæt, placér centre og kør k-means trin for trin.",
+  "clusterLabMoonsTask": "To måner med to centre: finder k-means de to måner? Prøv forskellige startcentre og regler."
 }
