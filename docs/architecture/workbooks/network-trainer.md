@@ -7,7 +7,7 @@ NetVisard by Daniela Andres (<https://evadid.it/Netvisard/>, CC BY-NC-SA 4.0): t
 ## Interaction and answer
 
 A [`NetworkTrainingInteraction`](../../../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/network/NetworkTrainingInteraction.scala)
-names a built-in data set (`NetworkDataset`), optionally the network to start with, and optionally the share of test
+names a built-in data set (`NetworkDataset`), optionally the network to start with, and optionally the percentage of test
 images to reach, which makes it a graded task (`NetworkAccuracyGrader`). Its answer (`NetworkAnswer`) is the network and
 how many images trained it. Training makes a new answer; how it was reached is only the interaction's history.
 

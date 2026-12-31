@@ -18,7 +18,7 @@ final class NetworkTrainerData(fullInfo: FullInfo, interaction: NetworkTrainingI
   private given ExecutionContext = ExecutionContext.global
 
   /** Whether other images may be chosen: a goal is measured on the task's own data set. */
-  val free: Boolean = interaction.minimumAccuracy.isEmpty
+  val free: Boolean = interaction.minimumPercent.isEmpty
 
   val source: Var[Source] = Var(Source.BuiltIn((interaction.dataset +: NetworkDataset.values.toSeq).find(set => free && set.fits(network))
     .getOrElse(interaction.dataset)))

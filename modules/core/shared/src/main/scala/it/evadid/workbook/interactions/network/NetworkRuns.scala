@@ -35,7 +35,6 @@ final case class NetworkTest(chosen: Seq[Int], expected: Seq[Int]) {
   def correct: Int = chosen.zip(expected).count(_ == _)
   def total: Int = expected.size
   def percent: Int = Percent.roundedDown(correct, total)
-  def accuracy: Double = if total == 0 then 0 else correct.toDouble / total
 }
 
 object NetworkRuns {

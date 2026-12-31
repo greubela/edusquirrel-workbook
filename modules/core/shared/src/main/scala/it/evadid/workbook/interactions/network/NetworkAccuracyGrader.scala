@@ -6,10 +6,10 @@ import upickle.default.ReadWriter
 
 import scala.concurrent.Future
 
-/** The network classifies at least `minimum` (a share from 0 to 1) of `dataset`'s test images correctly
+/** The network classifies at least `minimum` percent of `dataset`'s test images correctly
   * ([[NetworkRuns.test]]); a network that does not fit the images does not.
   */
-final case class NetworkAccuracyGrader(dataset: NetworkDataset, minimum: Double) extends WorkbookInteractionGrader[NetworkAnswer, Unit]
+final case class NetworkAccuracyGrader(dataset: NetworkDataset, minimum: Int) extends WorkbookInteractionGrader[NetworkAnswer, Unit]
   derives ReadWriter {
   def persistedName: String = NetworkAccuracyGrader.codec.persistedName
 
@@ -19,7 +19,7 @@ final case class NetworkAccuracyGrader(dataset: NetworkDataset, minimum: Double)
 
   override protected def handleGrading(answer: NetworkAnswer, context: ExecutionContextInformation): Future[Assessment[Unit]] =
     context.networkImages(dataset).map(images => Assessment[Unit](
-      if NetworkRuns.test(answer.network, images).exists(_.accuracy >= minimum) then Verdict.Correct else Verdict.Incorrect))(using
+      if NetworkRuns.test(answer.network, images).exists(_.percent >= minimum) then Verdict.Correct else Verdict.Incorrect))(using
       context.futureExecutionContext)
 }
 
