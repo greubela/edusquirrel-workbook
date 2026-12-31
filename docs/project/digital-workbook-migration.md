@@ -26,8 +26,19 @@ Mons Komputarius has no classic edition in this repository, so none is linked.
 | [Phishing ZIP](../../resources/workbookpdfs/20260907WorkbookPhishing.zip): main workbook, warning/technical/deepening modules; Python mailbox | Inspect sender and hidden URLs, sort messages, compare attempts and explain judgments; domain spoofs/Unicode, network transmission, psychology, spearphishing, malware and espionage | All learner tasks, texts and figures of the main workbook, the ten modules and the opening slide ([phishing](../lookandfeel/workbooks/phishing.md)), lesson plan and mailbox solution for teachers: mailbox, text fields, scales, matching, reorder, answer tables, Unicode comparison | Borders and spacing for tables written into texts (ASCII code, URL structure); content-equivalence review by the author. |
 | [Tracking ZIP](../../resources/workbookpdfs/20261012TrackingImNetz.zip): learner PDF, 45 pages; additional material, 7 pages | Advertising profiles from search histories (pp. 2–7), HTTP sessions and cookies (pp. 8–13), third-party cookies and the cost of websites (pp. 14–19), cookie banners, GDPR and dark patterns (pp. 20–25), fingerprinting (pp. 26–29), protection plan (pp. 30–37), reflection and glossary (pp. 38–43) | All learner tasks, texts and figures and the additional material ([tracking](../lookandfeel/workbooks/tracking.md)): text fields, tables with choices, matchings, scales, gap texts as choice tables | Underlining passages of a text in colours (persons B and C); content-equivalence review by the author. |
 | [Evacuation PDF](../../resources/workbookpdfs/20211110EvakuierungGitterautomat.pdf), 20 pages | Configure/run a grid automaton, record evacuation steps and convert to time (pp. 7–9); compare layouts, congestion and model realism (pp. 10–15) | Numeric/text inputs, saved floor construction and local simulation comparisons; locker/door experiments, budget selections and model critique | Missing source picture (p. 6 III) (see [Evacuation](#evacuation-the-original-sports-hall)). |
-| [Visual Novel PDF](../../resources/workbookpdfs/20250330ArbeitsheftVisualNovel.pdf), 19 pages | Scratch movement/variables/lists and code predictions (pp. 3–9); scene spreadsheet/CSV import with positions (pp. 10–11); data-structure comparison (pp. 12–14); nested scene tables/lists (pp. 15–16) | All learner tasks, texts, figures, help cards and the appendix ([visual novel](../lookandfeel/workbooks/visual-novel.md)): text fields, choices, answer tables, hints; the Scratch work itself stays in Scratch | Structured scene-table editor with validated CSV import/export and scene preview; Scratch inside the workbook and submission of the `.sb3` projects; list/nested-data inspector; content-equivalence review by the author. |
+| [Visual Novel PDF](../../resources/workbookpdfs/20250330ArbeitsheftVisualNovel.pdf), 19 pages | Scratch movement/variables/lists and code predictions (pp. 3–9); scene spreadsheet/CSV import with positions (pp. 10–11); data-structure comparison (pp. 12–14); nested scene tables/lists (pp. 15–16) | Deferred (see [below](#deferred-migrations)); a draft of all learner tasks, texts, figures, help cards and the appendix exists, not listed ([visual novel](../lookandfeel/workbooks/visual-novel.md)) | Structured scene-table editor with validated CSV import/export and scene preview; Scratch inside the workbook and submission of the `.sb3` projects; list/nested-data inspector; content-equivalence review by the author. |
 | [Embroidery PDF](../../resources/workbookpdfs/20250402StickmaschineArbeitsheft.pdf), 23 pages | Turtle primitives/coordinates (pp. 2–5), repetitions/pattern recreation (pp. 6–12), custom blocks/parameters (pp. 13–17), modulo table/conditions (pp. 18–20), recursion and creative design (pp. 21–23) | Existing turtle shape recreation, Eva/Snap editors, text/numeric inputs and answer tables | Further authored patterns and constraints; reliable execution/grading for recursion/custom blocks and design export. Existing visual previews do not imply complete automated pattern/command-limit grading. |
+
+## Deferred migrations
+
+Workbooks built around Scratch stay with Scratch for now: their tasks rely on Scratch's own interface and on several
+sprites interacting, which the workbook's programming editors (Snap included) deliberately leave out, so the existing
+interactions would carry only the questions around the Scratch work.
+
+- **Visual Novel PDF:** a native draft (`CreateVisualNovelWorkbook`, language map `visualNovelWorkbook`) is kept but not
+  listed in the catalogue, so it is not reachable and not covered by the workbook definition specs.
+- **Scratch workbook (Flappy Bird, standalone entry `scratch`):** no native edition is started; the entry stays a link
+  to its own site.
 
 ## Implementation structure
 
@@ -37,7 +48,7 @@ boxes, tables and answers with `NativeEditionFactory`) and styles in
 `homepage/css/workbook/digital-workbooks.css`. Open research and judgments remain ungraded. What the adapted
 editions cover and where they deliberately differ from the source is in `lookandfeel/workbooks/` (for example
 [blockchain](../lookandfeel/workbooks/blockchain.md), [phishing](../lookandfeel/workbooks/phishing.md),
-[tracking](../lookandfeel/workbooks/tracking.md), [visual novel](../lookandfeel/workbooks/visual-novel.md), [image recognition](../lookandfeel/workbooks/image-recognition.md) and [evacuation](../lookandfeel/workbooks/evacuation.md));
+[tracking](../lookandfeel/workbooks/tracking.md), [image recognition](../lookandfeel/workbooks/image-recognition.md) and [evacuation](../lookandfeel/workbooks/evacuation.md));
 their languages: [native editions](../lookandfeel/workbooks/native-editions.md).
 
 ## PRIMM worksheets (Python course, Caesar)

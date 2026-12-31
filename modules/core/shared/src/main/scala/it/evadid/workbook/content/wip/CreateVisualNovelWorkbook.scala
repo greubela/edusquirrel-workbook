@@ -9,7 +9,11 @@ import it.evadid.workbook.elements.display.LabeledWorkbookElement.{HintLabel, St
 import it.evadid.workbook.elements.structure.{ExerciseGroup, Workbook}
 import it.evadid.workbook.session.user.{User, UserId}
 
-/** Alina Verworn's workbook "Programmieren lernen mit einer Visual Novel in Scratch"
+/** DRAFT, not listed in the catalogue and not reachable as a page: the workbook relies on Scratch and its several
+  * sprites, which the workbook's own programming editors (Snap included) deliberately do not offer, so its migration
+  * waits ([migration inventory](docs/project/digital-workbook-migration.md)).
+  *
+  * Alina Verworn's workbook "Programmieren lernen mit einer Visual Novel in Scratch"
   * (`resources/workbookpdfs/20250330ArbeitsheftVisualNovel.pdf`), word for word in the language map
   * `visualNovelWorkbook`. Its chapters are sections, followed by the appendix. Learners build their visual novel in
   * Scratch, outside the workbook; the workbook holds the tasks' steps, questions and help cards. The scope of an element
