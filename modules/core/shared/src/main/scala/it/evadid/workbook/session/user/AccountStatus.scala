@@ -31,6 +31,12 @@ object AccountStatus {
   def isVerifiedTeacher(info: AllUserInfo, now: Instant): Boolean =
     info.config.isOnlineAccount && liveToken(info, now).exists(_.info.teacherVerified)
 
+  /** Whether the workbook shows its material for teachers: to a confirmed teacher who has not switched the teacher mode
+    * off ([[UserConfig.teacherMode]]).
+    */
+  def usesTeacherMode(info: AllUserInfo, now: Instant): Boolean =
+    info.config.teacherMode && isVerifiedTeacher(info, now)
+
   private def liveToken(info: AllUserInfo, now: Instant): Option[SignedToken] =
     info.credentials.signedBackendToken.filter(_.authorization.isValidAt(now))
 }

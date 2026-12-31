@@ -29,12 +29,18 @@ case class HomepageSignalInfo(fullInfo: FullInfo) {
   /** Whether the user has learned `action` ([[it.evadid.workbook.session.user.UserConfig.learned]]). */
   def learned(action: LearnedAction): Signal[Boolean] = user.map(_.exists(_.config.learned(action))).distinct
 
-  /** Whether the signed-in account is a confirmed teacher ([[AccountStatus.isVerifiedTeacher]]), which unlocks the
-    * workbook's material for teachers. Evaluated when the user's information changes, as on the account page, not
+  /** Whether the signed-in account is a confirmed teacher ([[AccountStatus.isVerifiedTeacher]]), who has a
+    * class overview and may use the teacher mode. Evaluated when the user's information changes, as on the account page, not
     * when a login token expires during work.
     */
   lazy val verifiedTeacher: Signal[Boolean] =
     user.map(_.exists(AccountStatus.isVerifiedTeacher(_, Instant.now()))).distinct
+
+  /** Whether the workbook shows its material for teachers ([[AccountStatus.usesTeacherMode]]); evaluated like
+    * [[verifiedTeacher]].
+    */
+  lazy val teacherMode: Signal[Boolean] =
+    user.map(_.exists(AccountStatus.usesTeacherMode(_, Instant.now()))).distinct
 
   /** The languages the open workbook offers; the default human languages without a workbook. */
   lazy val languageConfig: StrictSignal[LanguageConfig] = baseSignal.mapLazy(_.workbookInfo.fold(

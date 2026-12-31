@@ -43,6 +43,6 @@ PDFs into `resources/workbookresources/phishing/heft/`. Remaining source content
   answer tables, as wide as their content.
 - Yes/no choices in tables are translated: a table cell stores the chosen entry's id, not its text.
 - Clear spelling and grammar slips of the original are corrected in all languages.
-- Section 0 has a box for teachers (`TeacherLabel`, shown only to confirmed teachers) with the lesson plan of
+- Section 0 has a box for teachers (`TeacherLabel`, shown only in the teacher mode) with the lesson plan of
   `Übersicht.txt` and the model solution of the mailbox. Steps for the Python simulator (installing PySide6) are left
   out, because the mailbox runs in the page.

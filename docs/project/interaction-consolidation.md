@@ -31,8 +31,8 @@ the stitching chapter, the design workbook and the other catalogue workbooks are
 - `TextInteraction.hintCards` and `WorkbookContentChoiceInteraction.hintCards` are the author's hint cards
   (`HintCardScaffolder`): each request shows the next card, listed under the earlier ones.
 - "KI fragen" in the hint row opens the task's chat (`TaskChatDialog`): the chat derived from the history (`TaskChat`),
-  a question or a hint on the current answer below; requests wait in the dialog for their turn. For confirmed
-  teachers (`HomepageSignalInfo.verifiedTeacher`) it adds the switch "Alle Nachrichten", which shows the entries only the LLM
+  a question or a hint on the current answer below; requests wait in the dialog for their turn. The teacher
+  mode (`HomepageSignalInfo.teacherMode`) adds the switch "Alle Nachrichten", which shows the entries only the LLM
   reads (instruction, notes, examples, starting program, sample solution) dashed. The hint row shows the latest reply.
 - `NumberInteraction` is the one number interaction: the text the learner wrote, an optional label before the field,
   a mode (`NumberMode`: whole numbers, without their decimals (`2.9` reads as 2, `-4.1` as -4), stepped by 1 from the value read; decimals stepped by 0.1), an optional `TextCheck`

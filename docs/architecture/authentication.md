@@ -30,8 +30,9 @@ the account page is
   expired during work; startup still shows the login page then), else `Registered` or `Verified` by the token's
   `mailVerified`. Being a confirmed teacher (`AccountStatus.isVerifiedTeacher`) is separate from the status; the account
   page shows it only for `Verified` accounts ("Confirmed (as teacher)"), so after a mail change a teacher sees
-  "Registered (Unconfirmed)" until the new address is confirmed. It alone unlocks the material for teachers
-  (`HomepageSignalInfo.verifiedTeacher`; what it shows: [workbook boxes](../lookandfeel/workbook-boxes.md),
+  "Registered (Unconfirmed)" until the new address is confirmed. Only a confirmed teacher has the teacher mode,
+  which shows the material for teachers and can be switched off on the settings page (`UserConfig.teacherMode`,
+  `AccountStatus.usesTeacherMode`; what it shows: [workbook boxes](../lookandfeel/workbook-boxes.md),
   [task chat](../project/interaction-consolidation.md)).
 - **Account page.** Shows the status, derived when the page opens and whenever the profile changes (not on a timer), and its next step. An offline profile registers under its own ID with a name
   and address and may add the server destinations (`UserConfig.online`); the existing synchronization then sends the
