@@ -54,10 +54,6 @@ case class CreateBlockchainWorkbook() extends NativeEditionFactory {
   private def kindBox(scope: String, key: String, kind: String, content: List[WorkbookElement]): WorkbookElement =
     box(scope, key, kind, content*)
 
-  /** A task followed by the source's suggested solution `<key>Solution`, which only teachers see. */
-  private def solvedTask(scope: String, key: String, kind: String, content: List[WorkbookElement]): WorkbookElement =
-    kindBox(scope, key, kind, content :+ solution(scope, key))
-
   /** A story box of the source: a passage of the hut points story. */
   private def story(scope: String, key: String): WorkbookElement = info(scope, key, "storyTitle", key, StoryLabel)
 
@@ -68,7 +64,7 @@ case class CreateBlockchainWorkbook() extends NativeEditionFactory {
     val s = "intro"
     section(s, kindBox(s, "video", "entryTask", text(s, "video") :: question(s, "videoCore") ++ question(s, "videoConvincing")),
       text(s, "claimsIntro"),
-      solvedTask(s, "claims", "entryTask", List(text(s, "claims"), claimsTable)))
+      solvedTask(s, "claims", "entryTask", List(text(s, "claims"), claimsTable)*))
   }
 
   private def trust = {
@@ -78,25 +74,25 @@ case class CreateBlockchainWorkbook() extends NativeEditionFactory {
       kindBox(s, "cloudBankruptcy", "task", text(s, "cloudBankruptcy") :: question(s, "cloudBankruptcyPhotos") ++ question(s, "cloudBankruptcyRealistic")),
       kindBox(s, "cloudTrust", "task", question(s, "cloudTrust", hints = List("cloudTrustReliance", "cloudTrustAdvantages"))),
       text(s, "moneyQuestion"), text(s, "moneyText"),
-      solvedTask(s, "lastPayment", "task", text(s, "lastPayment") :: question(s, "lastPaymentHow") ++ List(text(s, "lastPaymentFlow"), paymentFlow)),
-      solvedTask(s, "cashOrOnline", "task", List(text(s, "cashOrOnline"), paymentComparison)),
+      solvedTask(s, "lastPayment", "task", text(s, "lastPayment") :: question(s, "lastPaymentHow") ++ List(text(s, "lastPaymentFlow"), paymentFlow)*),
+      solvedTask(s, "cashOrOnline", "task", List(text(s, "cashOrOnline"), paymentComparison)*),
       text(s, "thirdPartyText"), term(s, "termThirdParty"), term(s, "thirdPartyExample"),
-      solvedTask(s, "thirdPartyProsCons", "finalTask", List(text(s, "thirdPartyProsCons"), paymentArguments)),
+      solvedTask(s, "thirdPartyProsCons", "finalTask", List(text(s, "thirdPartyProsCons"), paymentArguments)*),
       text(s, "section1End"))
   }
 
   private def ledger = {
     val s = "ledger"
     section(s, text(s, "ledgerSubtitle"), text(s, "ledgerIntro"), story(s, "ledgerStory"), term(s, "termLedger"),
-      solvedTask(s, "hutBalances", "task", List(text(s, "hutBalances"), balanceTable)),
-      solvedTask(s, "implicitTotals", "task", gradedAnswer(s, "implicitTotals", "implicitTotals")),
-      solvedTask(s, "overspending", "task", gradedAnswer(s, "overspending", "overspending", "overspendingHint")),
-      solvedTask(s, "ledgerCheating", "task", text(s, "ledgerCheating") :: text(s, "ledgerCheatingReminder") :: gradedField(s, "ledgerCheating", "ledgerCheating", "ledgerCheatingHint") :: Nil),
-      solvedTask(s, "signedCheating", "task", gradedAnswer(s, "signedCheating", "signedCheating", "signedCheatingHint")),
-      solvedTask(s, "ledgerProposals", "task", List(text(s, "ledgerProposals"), storageComparison)),
+      solvedTask(s, "hutBalances", "task", List(text(s, "hutBalances"), balanceTable)*),
+      solvedTask(s, "implicitTotals", "task", gradedAnswer(s, "implicitTotals", "implicitTotals")*),
+      solvedTask(s, "overspending", "task", gradedAnswer(s, "overspending", "overspending", "overspendingHint")*),
+      solvedTask(s, "ledgerCheating", "task", text(s, "ledgerCheating") :: text(s, "ledgerCheatingReminder") :: gradedField(s, "ledgerCheating", "ledgerCheating", "ledgerCheatingHint") :: Nil*),
+      solvedTask(s, "signedCheating", "task", gradedAnswer(s, "signedCheating", "signedCheating", "signedCheatingHint")*),
+      solvedTask(s, "ledgerProposals", "task", List(text(s, "ledgerProposals"), storageComparison)*),
       kindBox(s, "centralOrDecentral", "task", question(s, "centralOrDecentral", hints = List("centralOrDecentralHint"))),
       kindBox(s, "decentralizedClaim", "task", List(text(s, "decentralizedClaim"))),
-      solvedTask(s, "hutPointsVsBitcoin", "finalTask", List(text(s, "hutPointsVsBitcoin"), bitcoinLedger)),
+      solvedTask(s, "hutPointsVsBitcoin", "finalTask", List(text(s, "hutPointsVsBitcoin"), bitcoinLedger)*),
       text(s, "section2End"))
   }
 
@@ -106,11 +102,11 @@ case class CreateBlockchainWorkbook() extends NativeEditionFactory {
       kindBox(s, "pseudonymSense", "task", question(s, "pseudonymSense")),
       text(s, "pseudonymLedger"),
       solvedTask(s, "timonJoins", "task", List(text(s, "timonJoins"), text(s, "timonJoinsReminder"),
-        gradedField(s, "timonJoins", "timonJoins", "timonJoinsHint"), timonEntries)),
-      solvedTask(s, "timonAnonymity", "task", gradedAnswer(s, "timonAnonymity", "timonAnonymity", "timonAnonymityHint")),
-      solvedTask(s, "bitcoinPseudonyms", "task", List(text(s, "bitcoinPseudonyms"), text(s, "bitcoinPseudonymsResearch"), bitcoinPrivacy)),
-      solvedTask(s, "walletAnonymity", "task", gradedAnswer(s, "walletAnonymity", "walletAnonymity")),
-      solvedTask(s, "bankPrivacy", "task", gradedAnswer(s, "bankPrivacy", "bankPrivacy")),
+        gradedField(s, "timonJoins", "timonJoins", "timonJoinsHint"), timonEntries)*),
+      solvedTask(s, "timonAnonymity", "task", gradedAnswer(s, "timonAnonymity", "timonAnonymity", "timonAnonymityHint")*),
+      solvedTask(s, "bitcoinPseudonyms", "task", List(text(s, "bitcoinPseudonyms"), text(s, "bitcoinPseudonymsResearch"), bitcoinPrivacy)*),
+      solvedTask(s, "walletAnonymity", "task", gradedAnswer(s, "walletAnonymity", "walletAnonymity")*),
+      solvedTask(s, "bankPrivacy", "task", gradedAnswer(s, "bankPrivacy", "bankPrivacy")*),
       kindBox(s, "anonymityClaim", "finalTask", List(text(s, "anonymityClaim"))),
       text(s, "section3End"))
   }
@@ -118,65 +114,65 @@ case class CreateBlockchainWorkbook() extends NativeEditionFactory {
   private def hash = {
     val s = "hash"
     section(s, text(s, "hashSubtitle"), text(s, "hashIntro"), term(s, "termHash"), text(s, "hashSimpler"), term(s, "squareMiddleExample"),
-      solvedTask(s, "hashInputSize", "task", gradedAnswer(s, "hashInputSize", "hashInputSize")),
-      solvedTask(s, "squareMiddlePractice", "task", List(text(s, "squareMiddlePractice"), hashTable)),
+      solvedTask(s, "hashInputSize", "task", gradedAnswer(s, "hashInputSize", "hashInputSize")*),
+      solvedTask(s, "squareMiddlePractice", "task", List(text(s, "squareMiddlePractice"), hashTable)*),
       solvedTask(s, "collisionSearch", "task", List(text(s, "collisionSearch"),
-        SquareMiddleHashInteraction(eid(s, "collision"), id("collisionTitle"), FindHashCollision()))),
+        SquareMiddleHashInteraction(eid(s, "collision"), id("collisionTitle"), FindHashCollision()))*),
       solvedTask(s, "preimageSearch", "task", text(s, "preimageSearch") :: List("22", "77").map(target =>
         SquareMiddleHashInteraction(eid(s, s"preimage-$target"), id(s"preimage${target}Title"), FindHashPreimage(target))) ++
-        question(s, "preimageSearchApproach")),
+        question(s, "preimageSearchApproach")*),
       text(s, "shaIntro"), term(s, "termCryptoHash"), term(s, "termSha256"),
       solvedTask(s, "sha256Experiments", "task", text(s, "sha256Experiments") :: Sha256Interaction(eid(s, "sha-compare"), id("shaCompareTitle")) ::
-        gradedAnswer(s, "sha256Experiments", "sha256ExperimentsText", "sha256ExperimentsTextHint") ++ gradedAnswer(s, "sha256Experiments", "sha256ExperimentsLetters", "sha256ExperimentsLettersHint") ++ gradedAnswer(s, "sha256Experiments", "sha256ExperimentsSimilar")),
+        gradedAnswer(s, "sha256Experiments", "sha256ExperimentsText", "sha256ExperimentsTextHint") ++ gradedAnswer(s, "sha256Experiments", "sha256ExperimentsLetters", "sha256ExperimentsLettersHint") ++ gradedAnswer(s, "sha256Experiments", "sha256ExperimentsSimilar")*),
       solvedTask(s, "sha256Count", "task", List(text(s, "sha256Count"), answer(s, "sha256Count",
-        Some(TextCheck(AcceptedAnswer.spellings("2^256", "2**256", "2²⁵⁶", BigInt(2).pow(256).toString))), List("sha256CountHint")))),
+        Some(TextCheck(AcceptedAnswer.spellings("2^256", "2**256", "2²⁵⁶", BigInt(2).pow(256).toString))), List("sha256CountHint")))*),
       solvedTask(s, "shaZeroPrefix", "finalTask", text(s, "shaZeroPrefix") ::
-        Sha256Interaction(eid(s, "sha-prefix-one"), id("shaPrefixOneTitle"), FindSha256Prefix(1)) :: gradedAnswer(s, "shaZeroPrefix", "shaZeroPrefixLonger")),
+        Sha256Interaction(eid(s, "sha-prefix-one"), id("shaPrefixOneTitle"), FindSha256Prefix(1)) :: gradedAnswer(s, "shaZeroPrefix", "shaZeroPrefixLonger")*),
       text(s, "section4End"))
   }
 
   private def pow = {
     val s = "pow"
     section(s, text(s, "powSubtitle"), story(s, "powStory"),
-      solvedTask(s, "annaDeletes", "task", text(s, "annaDeletes") :: gradedAnswer(s, "annaDeletes", "annaDeletesProblem") ++ gradedAnswer(s, "annaDeletes", "annaDeletesOther")),
-      solvedTask(s, "copiesProposals", "task", gradedAnswer(s, "copiesProposals", "copiesProposals")),
+      solvedTask(s, "annaDeletes", "task", text(s, "annaDeletes") :: gradedAnswer(s, "annaDeletes", "annaDeletesProblem") ++ gradedAnswer(s, "annaDeletes", "annaDeletesOther")*),
+      solvedTask(s, "copiesProposals", "task", gradedAnswer(s, "copiesProposals", "copiesProposals")*),
       text(s, "powProblem"), term(s, "conceptPow"), text(s, "powAnalogy"), story(s, "powBlocksStory"),
-      solvedTask(s, "bitcoinBlockSize", "task", checkedAnswer(s, "bitcoinBlockSize", Number(4000, 1000))),
+      solvedTask(s, "bitcoinBlockSize", "task", checkedAnswer(s, "bitcoinBlockSize", Number(4000, 1000))*),
       story(s, "powStructure"), Slideshow(eid(s, "chain-slides"), (1 to ChainSlides).map(i => text(s, f"chainSlide$i%02d"))),
       term(s, "termBlockchain"),
-      solvedTask(s, "genesisPrevious", "task", gradedAnswer(s, "genesisPrevious", "genesisPrevious")),
+      solvedTask(s, "genesisPrevious", "task", gradedAnswer(s, "genesisPrevious", "genesisPrevious")*),
       text(s, "nonceIntro"), term(s, "termNonce"), story(s, "nonceRule"),
       solvedTask(s, "simulationQuestions", "task", text(s, "simulationQuestions") :: BlockchainInteraction(eid(s, "simulation"), id("powSimulatorTitle"), emptyChain, sourceZeros) ::
-        gradedAnswer(s, "simulationQuestions", "simulationQuestionsFields") ++ gradedAnswer(s, "simulationQuestions", "simulationQuestionsChanges") ++ gradedAnswer(s, "simulationQuestions", "simulationQuestionsColors") ++ question(s, "simulationQuestionsMine")),
+        gradedAnswer(s, "simulationQuestions", "simulationQuestionsFields") ++ gradedAnswer(s, "simulationQuestions", "simulationQuestionsChanges") ++ gradedAnswer(s, "simulationQuestions", "simulationQuestionsColors") ++ question(s, "simulationQuestionsMine")*),
       text(s, "miningIntro"), term(s, "termMining"),
-      solvedTask(s, "miningAndHashes", "task", gradedAnswer(s, "miningAndHashes", "miningAndHashes")),
+      solvedTask(s, "miningAndHashes", "task", gradedAnswer(s, "miningAndHashes", "miningAndHashes")*),
       solvedTask(s, "miningPractice", "task", text(s, "miningPractice") :: BlockchainInteraction(eid(s, "mining-lab"), id("powSimulatorTitle"), emptyChain, sourceZeros,
         MineChain(miningPracticeBlocks)) ::
         gradedAnswer(s, "miningPractice", "miningPracticeChange") ++ gradedAnswer(s, "miningPractice", "miningPracticeRepair") ++
-        checkedAnswer(s, "miningPracticeAverage", averageAttempts*) ++ question(s, "miningPracticeAnna")),
+        checkedAnswer(s, "miningPracticeAverage", averageAttempts*) ++ question(s, "miningPracticeAnna")*),
       story(s, "powAnalogyBreaks"),
-      solvedTask(s, "pagesPerDay", "task", checkedAnswer(s, "pagesPerDay", Number(BigDecimal("2.4"), BigDecimal("0.6")))),
-      solvedTask(s, "averageOnly", "task", gradedAnswer(s, "averageOnly", "averageOnly")),
+      solvedTask(s, "pagesPerDay", "task", checkedAnswer(s, "pagesPerDay", Number(BigDecimal("2.4"), BigDecimal("0.6")))*),
+      solvedTask(s, "averageOnly", "task", gradedAnswer(s, "averageOnly", "averageOnly")*),
       story(s, "longestRule"),
-      solvedTask(s, "longestLedger", "task", gradedAnswer(s, "longestLedger", "longestLedger")),
-      solvedTask(s, "annaTampering", "task", gradedAnswer(s, "annaTampering", "annaTampering")),
+      solvedTask(s, "longestLedger", "task", gradedAnswer(s, "longestLedger", "longestLedger")*),
+      solvedTask(s, "annaTampering", "task", gradedAnswer(s, "annaTampering", "annaTampering")*),
       text(s, "powSummary"),
-      solvedTask(s, "majorityAttack", "finalTask", text(s, "majorityAttack") :: question(s, "majorityAttackGuess") ++ gradedAnswer(s, "majorityAttack", "majorityAttackResearch")),
+      solvedTask(s, "majorityAttack", "finalTask", text(s, "majorityAttack") :: question(s, "majorityAttackGuess") ++ gradedAnswer(s, "majorityAttack", "majorityAttackResearch")*),
       text(s, "section5End"))
   }
 
   private def energy = {
     val s = "energy"
-    section(s, solvedTask(s, "blockExplorer", "task", text(s, "blockExplorer") :: question(s, "blockExplorerLatest") ++ gradedAnswer(s, "blockExplorer", "blockExplorerGenesis")),
+    section(s, solvedTask(s, "blockExplorer", "task", text(s, "blockExplorer") :: question(s, "blockExplorerLatest") ++ gradedAnswer(s, "blockExplorer", "blockExplorerGenesis")*),
       term(s, "termReward"),
-      solvedTask(s, "blockReward", "task", question(s, "blockReward") ++ (term(s, "termCoinbase") :: gradedAnswer(s, "blockReward", "blockRewardDifference")) ++ gradedAnswer(s, "blockReward", "blockRewardExact")),
-      solvedTask(s, "rewardPurpose", "task", gradedAnswer(s, "rewardPurpose", "rewardPurpose")),
+      solvedTask(s, "blockReward", "task", question(s, "blockReward") ++ (term(s, "termCoinbase") :: gradedAnswer(s, "blockReward", "blockRewardDifference")) ++ gradedAnswer(s, "blockReward", "blockRewardExact")*),
+      solvedTask(s, "rewardPurpose", "task", gradedAnswer(s, "rewardPurpose", "rewardPurpose")*),
       text(s, "miningEnergy"),
-      solvedTask(s, "energyComparison", "task", text(s, "energyComparison") :: gradedAnswer(s, "energyComparison", "energyComparisonElectricity") ++ gradedAnswer(s, "energyComparison", "energyComparisonCarbon") ++ gradedAnswer(s, "energyComparison", "energyComparisonWater")),
-      solvedTask(s, "difficulty", "task", text(s, "difficulty") :: gradedAnswer(s, "difficulty", "difficultyOld") ++ gradedAnswer(s, "difficulty", "difficultyPopularity") ++ gradedAnswer(s, "difficulty", "difficultyEnergy")),
-      solvedTask(s, "throughput", "task", text(s, "throughput") :: checkedAnswer(s, "throughputPerSecond", Number(7, 1)) ++ gradedAnswer(s, "throughput", "throughputProblem")),
+      solvedTask(s, "energyComparison", "task", text(s, "energyComparison") :: gradedAnswer(s, "energyComparison", "energyComparisonElectricity") ++ gradedAnswer(s, "energyComparison", "energyComparisonCarbon") ++ gradedAnswer(s, "energyComparison", "energyComparisonWater")*),
+      solvedTask(s, "difficulty", "task", text(s, "difficulty") :: gradedAnswer(s, "difficulty", "difficultyOld") ++ gradedAnswer(s, "difficulty", "difficultyPopularity") ++ gradedAnswer(s, "difficulty", "difficultyEnergy")*),
+      solvedTask(s, "throughput", "task", text(s, "throughput") :: checkedAnswer(s, "throughputPerSecond", Number(7, 1)) ++ gradedAnswer(s, "throughput", "throughputProblem")*),
       kindBox(s, "speedClaim", "task", List(text(s, "speedClaim"))),
-      solvedTask(s, "transactionEnergy", "task", text(s, "transactionEnergy") :: checkedAnswer(s, "transactionEnergyEstimate", Number(820, 80, Some(MeasureUnit(Some(SiPrefix.Kilo), BaseUnit.WattHour)))) ++ gradedAnswer(s, "transactionEnergy", "transactionEnergyEveryday") ++ gradedAnswer(s, "transactionEnergy", "transactionEnergyClassic")),
+      solvedTask(s, "transactionEnergy", "task", text(s, "transactionEnergy") :: checkedAnswer(s, "transactionEnergyEstimate", Number(820, 80, Some(MeasureUnit(Some(SiPrefix.Kilo), BaseUnit.WattHour)))) ++ gradedAnswer(s, "transactionEnergy", "transactionEnergyEveryday") ++ gradedAnswer(s, "transactionEnergy", "transactionEnergyClassic")*),
       kindBox(s, "energyJustified", "finalTask", question(s, "energyJustified")))
   }
 

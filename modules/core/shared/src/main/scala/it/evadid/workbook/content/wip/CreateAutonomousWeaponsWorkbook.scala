@@ -29,12 +29,8 @@ case class CreateAutonomousWeaponsWorkbook() extends NativeEditionFactory {
   override val languages: LanguageConfig = LanguageConfig(List(German, English, Danish), Some(German))
 
   /** Task `number` of a chapter, named `name`: its parts, then the teacher edition's solution sketch. */
-  private def task(scope: String, name: String, number: Int, elements: WorkbookElement*): WorkbookElement =
-    taskTitled(scope, name, s"task$number", elements*)
-
-  /** A task under the heading `title`, followed by its solution sketch. */
-  private def taskTitled(scope: String, name: String, title: String, elements: WorkbookElement*): WorkbookElement =
-    box(scope, name, title, (elements :+ solution(scope, name))*)
+  private def numberedTask(scope: String, name: String, number: Int, elements: WorkbookElement*): WorkbookElement =
+    solvedTask(scope, name, s"task$number", elements*)
 
   /** Parts asked in free text, in order. */
   private def parts(scope: String, keys: String*): List[WorkbookElement] = keys.toList.flatMap(question(scope, _))
@@ -63,11 +59,11 @@ case class CreateAutonomousWeaponsWorkbook() extends NativeEditionFactory {
   private def intro = {
     val s = "intro"
     section(s,
-      task(s, "introIronMan", 1, text(s, "introVideos"), term(s, "introAws"), text(s, "introIronMan"),
+      numberedTask(s, "introIronMan", 1, text(s, "introVideos"), term(s, "introAws"), text(s, "introIronMan"),
         answer(s, "introIronMan")),
-      task(s, "introSlaughterbots", 2, question(s, "introSlaughterbots")*),
-      task(s, "introCompare", 3, parts(s, "introCompareA", "introCompareB")*),
-      task(s, "introPosition", 4, text(s, "introQuote"), term(s, "duden"), text(s, "introPosition"),
+      numberedTask(s, "introSlaughterbots", 2, question(s, "introSlaughterbots")*),
+      numberedTask(s, "introCompare", 3, parts(s, "introCompareA", "introCompareB")*),
+      numberedTask(s, "introPosition", 4, text(s, "introQuote"), term(s, "duden"), text(s, "introPosition"),
         answer(s, "introPosition")),
       text(s, "introEnd"))
   }
@@ -76,16 +72,16 @@ case class CreateAutonomousWeaponsWorkbook() extends NativeEditionFactory {
     val s = "data"
     section(s,
       box(s, "dataModel", "task1", text(s, "dataModel")),
-      task(s, "dataTrain", 2, (text(s, "dataTrainA") :: text(s, "dataTrainB") :: parts(s, "dataTrainC"))*),
-      task(s, "dataFool", 3, text(s, "dataFoolA"), text(s, "dataFoolB"),
+      numberedTask(s, "dataTrain", 2, (text(s, "dataTrainA") :: text(s, "dataTrainB") :: parts(s, "dataTrainC"))*),
+      numberedTask(s, "dataFool", 3, text(s, "dataFoolA"), text(s, "dataFoolB"),
         answer(s, "dataFoolB", hints = List("dataFoolHint1", "dataFoolHint2", "dataFoolHint3")),
         text(s, "dataCriteria"), lines(s, "dataCriteria", 5, "criterion"), text(s, "dataPurpose"),
         answer(s, "dataPurpose")),
       term(s, "dataRepresentative"),
-      task(s, "dataScenarios", 4, (text(s, "dataScenarios") :: parts(s, "dataScenarioA", "dataScenarioB",
+      numberedTask(s, "dataScenarios", 4, (text(s, "dataScenarios") :: parts(s, "dataScenarioA", "dataScenarioB",
         "dataScenarioC"))*),
       term(s, "dataAccuracy"),
-      task(s, "dataOverfitting", 5, (text(s, "dataDiagrams") :: text(s, "dataDiagramsLegend") ::
+      numberedTask(s, "dataOverfitting", 5, (text(s, "dataDiagrams") :: text(s, "dataDiagramsLegend") ::
         parts(s, "dataOverfittingA", "dataOverfittingB", "dataOverfittingC") ++
         List(text(s, "dataOverfittingD"), answer(s, "dataOverfittingD",
           hints = List("dataOverfittingHint1", "dataOverfittingHint2", "dataOverfittingHint3"))) ++
@@ -96,14 +92,14 @@ case class CreateAutonomousWeaponsWorkbook() extends NativeEditionFactory {
   private def effectiveness = {
     val s = "effect"
     section(s,
-      task(s, "effectVideo", 1, (text(s, "effectVideo") :: text(s, "effectNetworkImage") :: parts(s, "effectInput",
+      numberedTask(s, "effectVideo", 1, (text(s, "effectVideo") :: text(s, "effectNetworkImage") :: parts(s, "effectInput",
         "effectOutput", "effectHidden", "effectBias", "effectWeights", "effectActivation"))*),
-      task(s, "effectGreyscale", 2, text(s, "effectGreyscale"), term(s, "effectClassify"), text(s, "effectGreyscaleSteps"),
+      numberedTask(s, "effectGreyscale", 2, text(s, "effectGreyscale"), term(s, "effectClassify"), text(s, "effectGreyscaleSteps"),
         text(s, "effectGreyscaleA"), text(s, "effectGreyscaleB"), text(s, "effectGreyscaleC"),
         table(s, "effectStatistics", None, List("trainingStatistics", "testStatistics"), (1 to 5).map(i => s"run$i"))),
-      task(s, "effectNeurons", 3, (text(s, "effectNeurons") :: (parts(s, "effectNeuronsA", "effectNeuronsB") :+
+      numberedTask(s, "effectNeurons", 3, (text(s, "effectNeurons") :: (parts(s, "effectNeuronsA", "effectNeuronsB") :+
         text(s, "effectNeuronsHint")))*),
-      task(s, "effectError", 4, text(s, "effectError"), textAs(s, "effectErrorImage", "effectNetworkImage"), term(s, "effectLabel"),
+      numberedTask(s, "effectError", 4, text(s, "effectError"), textAs(s, "effectErrorImage", "effectNetworkImage"), term(s, "effectLabel"),
         text(s, "effectErrorA"), answer(s, "effectErrorA"), text(s, "effectErrorB"),
         infoOf(s, "mountains", "effectMountainsTitle", TermLabel, text(s, "effectMountains"),
           text(s, "effectMountainsImage"), text(s, "effectMountainsEnd")),
@@ -112,12 +108,12 @@ case class CreateAutonomousWeaponsWorkbook() extends NativeEditionFactory {
         text(s, "effectErrorE"), answer(s, "effectErrorE"),
         term(s, "effectBackpropagation"),
         text(s, "effectSteps"), lines(s, "effectSteps", 5, "step")),
-      task(s, "effectData", 5, text(s, "effectEpochs"), answer(s, "effectEpochs"), text(s, "effectSplit"),
+      numberedTask(s, "effectData", 5, text(s, "effectEpochs"), answer(s, "effectEpochs"), text(s, "effectSplit"),
         answer(s, "effectSplit", hints = List("effectSplitHint1", "effectSplitHint2", "effectSplitHint3"))),
       text(s, "effectBack"),
-      task(s, "effectFactors", 6, (text(s, "effectFactors") :: parts(s, "effectFactorsA", "effectFactorsB",
+      numberedTask(s, "effectFactors", 6, (text(s, "effectFactors") :: parts(s, "effectFactorsA", "effectFactorsB",
         "effectFactorsC", "effectFactorsD"))*),
-      taskTitled(s, "effectFlags", "extraTask", text(s, "effectFlags"), text(s, "effectFlagsA"), text(s, "effectFlagsB"),
+      solvedTask(s, "effectFlags", "extraTask", text(s, "effectFlags"), text(s, "effectFlagsA"), text(s, "effectFlagsB"),
         answer(s, "effectFlagsB")),
       text(s, "effectEnd"))
   }
@@ -126,19 +122,19 @@ case class CreateAutonomousWeaponsWorkbook() extends NativeEditionFactory {
     val s = "transparency"
     section(s,
       infoOf(s, "lrp", "transparencyLrpTitle", TermLabel, text(s, "transparencyLrp"), text(s, "transparencyCastle")),
-      task(s, "transparencyReasons", 1, text(s, "transparencyReasons"), text(s, "transparencyHouse"),
+      numberedTask(s, "transparencyReasons", 1, text(s, "transparencyReasons"), text(s, "transparencyHouse"),
         answer(s, "transparencyHouse"), text(s, "transparencyCar"), answer(s, "transparencyCar")),
       text(s, "transparencyProblem"),
-      task(s, "transparencyWrong", 2, text(s, "transparencyWrong"), text(s, "transparencyHorse"),
+      numberedTask(s, "transparencyWrong", 2, text(s, "transparencyWrong"), text(s, "transparencyHorse"),
         answer(s, "transparencyHorse"), text(s, "transparencyShip"), answer(s, "transparencyShip")),
-      task(s, "transparencyHans", 3, (text(s, "transparencyHans") :: text(s, "transparencyHansImage") ::
+      numberedTask(s, "transparencyHans", 3, (text(s, "transparencyHans") :: text(s, "transparencyHansImage") ::
         parts(s, "transparencyHansA", "transparencyHansB"))*),
-      task(s, "transparencyFaces", 4, (text(s, "transparencyFaces") :: text(s, "transparencyFacesImage") ::
+      numberedTask(s, "transparencyFaces", 4, (text(s, "transparencyFaces") :: text(s, "transparencyFacesImage") ::
         text(s, "transparencyTricks") :: lines(s, "transparencyTricks", 4, "trick") ::
         parts(s, "transparencyStereotypes", "transparencyLabels"))*),
-      task(s, "transparencyLearning", 5, question(s, "transparencyLearning")*),
+      numberedTask(s, "transparencyLearning", 5, question(s, "transparencyLearning")*),
       info(s, "scenario", "transparencyScenarioTitle", "transparencyScenario", StoryLabel),
-      task(s, "transparencyDrone", 6, parts(s, "transparencyDroneA", "transparencyDroneB", "transparencyDroneC")*),
+      numberedTask(s, "transparencyDrone", 6, parts(s, "transparencyDroneA", "transparencyDroneB", "transparencyDroneC")*),
       text(s, "transparencyEnd"))
   }
 
@@ -147,17 +143,17 @@ case class CreateAutonomousWeaponsWorkbook() extends NativeEditionFactory {
     section(s,
       term(s, "neutralityObjective"),
       text(s, "neutralityLead"),
-      task(s, "neutralityProposal", 1, text(s, "neutralityProposal"), lines(s, "neutralityProposal", 5, "proposal")),
+      numberedTask(s, "neutralityProposal", 1, text(s, "neutralityProposal"), lines(s, "neutralityProposal", 5, "proposal")),
       text(s, "neutralitySurveyLead"),
       info(s, "survey", "neutralitySurveyTitle", "neutralitySurvey", StoryLabel),
-      task(s, "neutralityTroops", 2, text(s, "neutralityTroops"), lines(s, "neutralityTroops", 4, "observation")),
+      numberedTask(s, "neutralityTroops", 2, text(s, "neutralityTroops"), lines(s, "neutralityTroops", 4, "observation")),
       info(s, "book", "neutralityBookTitle", "neutralityBook", StoryLabel),
-      task(s, "neutralityContradictions", 3, text(s, "neutralityCore"), lines(s, "neutralityCore", 3, "statement"),
+      numberedTask(s, "neutralityContradictions", 3, text(s, "neutralityCore"), lines(s, "neutralityCore", 3, "statement"),
         text(s, "neutralityContradictions"),
         table(s, "neutralityContradictions", Some("nr"), numbers(3), List("survey", "book")),
         text(s, "neutralityExplain"), answer(s, "neutralityExplain")),
-      task(s, "neutralityCompare", 4, question(s, "neutralityCompare")*),
-      task(s, "neutralityPosition", 5, question(s, "neutralityPosition")*))
+      numberedTask(s, "neutralityCompare", 4, question(s, "neutralityCompare")*),
+      numberedTask(s, "neutralityPosition", 5, question(s, "neutralityPosition")*))
   }
 
   private def situation = {
@@ -166,34 +162,34 @@ case class CreateAutonomousWeaponsWorkbook() extends NativeEditionFactory {
       text(s, "situationLead"),
       story(s, "village", "scenarioTitle", text(s, "situationVillage"), text(s, "situationInterpretationImage"),
         text(s, "situationVillageSource")),
-      task(s, "situationProcedure", 1, question(s, "situationProcedure")*),
-      task(s, "situationSaliency", 2, question(s, "situationSaliency")*),
+      numberedTask(s, "situationProcedure", 1, question(s, "situationProcedure")*),
+      numberedTask(s, "situationSaliency", 2, question(s, "situationSaliency")*),
       story(s, "house", "scenarioTitle", text(s, "situationHouse"), text(s, "situationRealityImage")),
-      task(s, "situationFacts", 3, question(s, "situationFacts")*),
-      task(s, "situationEmotions", 4, question(s, "situationEmotions")*),
+      numberedTask(s, "situationFacts", 3, question(s, "situationFacts")*),
+      numberedTask(s, "situationEmotions", 4, question(s, "situationEmotions")*),
       term(s, "situationIsotropy"),
-      task(s, "situationIsotropyProblem", 5, question(s, "situationIsotropyProblem")*),
-      task(s, "situationCompare", 6, parts(s, "situationCompareA", "situationCompareB")*),
-      task(s, "situationImproved", 7, text(s, "situationImproved"), lines(s, "situationImproved", 5, "proposal")))
+      numberedTask(s, "situationIsotropyProblem", 5, question(s, "situationIsotropyProblem")*),
+      numberedTask(s, "situationCompare", 6, parts(s, "situationCompareA", "situationCompareB")*),
+      numberedTask(s, "situationImproved", 7, text(s, "situationImproved"), lines(s, "situationImproved", 5, "proposal")))
   }
 
   private def objectivity = {
     val s = "objectivity"
     section(s,
       text(s, "objectivityLead"),
-      task(s, "objectivityHierarchy", 1, text(s, "objectivityHierarchy"), term(s, "duden"),
+      numberedTask(s, "objectivityHierarchy", 1, text(s, "objectivityHierarchy"), term(s, "duden"),
         scale(s, "objectivityHierarchy", List("termRepresentative", "termEffectiveness", "termTransparency",
           "termNeutrality", "termSituation"), List("mainCriterion", "partOfEffectiveness", "partOfNeutrality"),
           Some(List(1, 0, 2, 0, 1))),
         text(s, "objectivityFurther"), answer(s, "objectivityFurther")),
       text(s, "objectivityQuestions"),
-      task(s, "objectivityEffectiveness", 2, text(s, "objectivityEffectivenessA"),
+      numberedTask(s, "objectivityEffectiveness", 2, text(s, "objectivityEffectivenessA"),
         proContra(s, "objectivityEffectiveness", List("awsMoreEffective", "soldiersMoreEffective")),
         text(s, "objectivityEffectivenessB"), answer(s, "objectivityEffectivenessB")),
-      task(s, "objectivityNeutrality", 3, text(s, "objectivityNeutralityA"),
+      numberedTask(s, "objectivityNeutrality", 3, text(s, "objectivityNeutralityA"),
         proContra(s, "objectivityNeutrality", List("awsMoreNeutral", "soldiersMoreNeutral")),
         text(s, "objectivityNeutralityB"), answer(s, "objectivityNeutralityB")),
-      task(s, "objectivityJudgement", 4, question(s, "objectivityJudgement")*))
+      numberedTask(s, "objectivityJudgement", 4, question(s, "objectivityJudgement")*))
   }
 
   private def responsibility = {
@@ -203,19 +199,19 @@ case class CreateAutonomousWeaponsWorkbook() extends NativeEditionFactory {
       story(s, "case", "scenarioTitle", text(s, "responsibilityCase"), text(s, "responsibilityCaseImage"),
         text(s, "responsibilityCaseEnd")),
       term(s, "responsibilitySparrow"),
-      task(s, "responsibilityArgument", 1, question(s, "responsibilityArgument")*),
+      numberedTask(s, "responsibilityArgument", 1, question(s, "responsibilityArgument")*),
       term(s, "responsibilityDevelopers"),
-      task(s, "responsibilityDevelopersTask", 2, textAs(s, "developersA", "premisesA"),
+      numberedTask(s, "responsibilityDevelopersTask", 2, textAs(s, "developersA", "premisesA"),
         premises(s, "responsibilityDevelopers", "p1a", "p1b", "p1d"), textAs(s, "developersB", "premisesB"),
         answer(s, "responsibilityDevelopersB")),
       term(s, "responsibilityOperator"),
-      task(s, "responsibilityOperatorTask", 3, textAs(s, "operatorA", "premisesA"),
+      numberedTask(s, "responsibilityOperatorTask", 3, textAs(s, "operatorA", "premisesA"),
         premises(s, "responsibilityOperator", "p2a", "p2b", "p2c"), textAs(s, "operatorB", "premisesB"),
         answer(s, "responsibilityOperatorB")),
       term(s, "responsibilityAws"),
-      task(s, "responsibilityAwsTask", 4, textAs(s, "awsA", "premisesA"),
+      numberedTask(s, "responsibilityAwsTask", 4, textAs(s, "awsA", "premisesA"),
         premises(s, "responsibilityAws", "p3a", "p3b", "p3c"), textAs(s, "awsB", "premisesB"), answer(s, "responsibilityAwsB")),
-      task(s, "responsibilityJudgement", 5, question(s, "responsibilityJudgement")*))
+      numberedTask(s, "responsibilityJudgement", 5, question(s, "responsibilityJudgement")*))
   }
 
   private def outlook = {

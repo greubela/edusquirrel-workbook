@@ -23,13 +23,6 @@ case class CreateImageRecognitionWorkbook() extends NativeEditionFactory {
 
   override val workbookId = WorkbookId("workbookImageRecognition")
 
-  /** A task box: its title `<name>Title` over the task text `name` and its answer elements. */
-  private def task(scope: String, name: String, elements: WorkbookElement*): WorkbookElement =
-    box(scope, name, s"${name}Title", (text(scope, name) +: elements)*)
-
-  /** A task answered in free text. */
-  private def written(scope: String, name: String): WorkbookElement = task(scope, name, answer(scope, name))
-
   /** A reading box of the original: the text `key` (and the pictures `extra`) under the heading `<key>Title`. */
   private def reading(scope: String, key: String, extra: String*): WorkbookElement =
     infoOf(scope, key, s"${key}Title", StoryLabel, (key +: extra).map(text(scope, _))*)
@@ -49,9 +42,9 @@ case class CreateImageRecognitionWorkbook() extends NativeEditionFactory {
         contentChoice(keptId("prior-opinion"), id("opinionPrompt"), List(id("opinionYes"), id("opinionNo"), id("opinionUnsure"))),
         createTextInput(keptId("opinion-reason"))),
       reading(s, "carFuture"),
-      task(s, "hazards", text(s, "streetImage"), table(s, "hazards", Some("number"), numbers(5), List("hazard", "description"))),
+      task(s, "hazards", Nil, text(s, "streetImage"), table(s, "hazards", Some("number"), numbers(5), List("hazard", "description"))),
       reading(s, "sensors"),
-      task(s, "video", table(s, "video", Some("situation"), List("lidar", "camera"),
+      task(s, "video", Nil, table(s, "video", Some("situation"), List("lidar", "camera"),
         List("movement", "fog", "rain", "sun", "deception"),
         List.fill(2)(List.fill(5)(EditableTableCell.choice(List(id("mastered"), id("notMastered"))))))),
       text(s, "teslaDecision"),
@@ -63,11 +56,11 @@ case class CreateImageRecognitionWorkbook() extends NativeEditionFactory {
     val s = "everyday"
     section(s,
       reading(s, "photoStory"),
-      task(s, "findCats", text(s, "photoLibrary"), answer(s, "findCats")),
+      task(s, "findCats", Nil, text(s, "photoLibrary"), answer(s, "findCats")),
       text(s, "searchApps"),
-      task(s, "ownSearch", table(s, "ownSearch", Some("number"), numbers(3), List("searchTerm", "searchWorked"))),
+      task(s, "ownSearch", Nil, table(s, "ownSearch", Some("number"), numbers(3), List("searchTerm", "searchWorked"))),
       text(s, "searchQueries"),
-      task(s, "searchResults", text(s, "searchFoodImage"), text(s, "searchNatureImage"), text(s, "searchCatImage"),
+      task(s, "searchResults", Nil, text(s, "searchFoodImage"), text(s, "searchNatureImage"), text(s, "searchCatImage"),
         text(s, "searchDogImage"),
         table(s, "searchResults", Some("search"), List("searchFood", "searchNature", "searchCat", "searchDog"), List("noticed"))),
       text(s, "searchErrors"),
@@ -82,15 +75,15 @@ case class CreateImageRecognitionWorkbook() extends NativeEditionFactory {
     val terms = List("inputLayer", "weights", "outputLayer", "neurons", "thresholds", "hiddenLayer")
     section(s,
       text(s, "computersIntro"),
-      task(s, "computerUses", text(s, "computersImage"), answer(s, "computerUses")),
+      task(s, "computerUses", Nil, text(s, "computersImage"), answer(s, "computerUses")),
       term(s, "algorithm"),
       reading(s, "poolExample", "poolFlowchart", "poolDoubts"),
-      task(s, "poolAlgorithm", text(s, "linaWeek"),
+      task(s, "poolAlgorithm", Nil, text(s, "linaWeek"),
         // By the flowchart: only Friday is sunny, warm, with a friend and without homework.
         table(s, "poolAlgorithm", None, List("pool"), days, List(days.map(day => yesNo(Some(day == "friday")))))),
       text(s, "algorithmLimits"),
       term(s, "neuralNetwork"),
-      task(s, "networkTerms", text(s, "networkTermsImage"),
+      task(s, "networkTerms", Nil, text(s, "networkTermsImage"),
         matching(s, "networkTerms", letters, terms, expected = List(3, 1, 4, 0, 5, 2))),
       text(s, "poolNetwork"),
       box(s, "poolNeuron", "poolNeuronTitle",
@@ -106,7 +99,7 @@ case class CreateImageRecognitionWorkbook() extends NativeEditionFactory {
     val s = "binaryPixels"
     section(s,
       reading(s, "signIntro", "signScene"),
-      task(s, "signProblems", text(s, "signPictures"),
+      task(s, "signProblems", Nil, text(s, "signPictures"),
         table(s, "signProblems", Some("picture"), List("picture1", "picture2", "picture3"), List("problems"))),
       reading(s, "resolution", "signSharp", "signPixelated", "resolutionCost"),
       box(s, "pixelsToFeatures", "pixelChapter",
@@ -117,15 +110,15 @@ case class CreateImageRecognitionWorkbook() extends NativeEditionFactory {
           digitImages.map(image => List(EditableTableCell.choice(outputGroups.map(id), Some(id(outputGroup(image))))))),
         contentChoice(keptId("pixel-uniqueness"), id("pixelUniqueness"), List(id("opinionYes"), id("opinionNo")), expected = Some(List(1))),
         text(s, "pixelReflection"), createTextInput(keptId("pixel-reflection"))),
-      task(s, "guessingGame", answer(s, "guessingGame")),
+      task(s, "guessingGame", Nil, answer(s, "guessingGame")),
       term(s, "featureImportance"),
-      task(s, "networkRows",
+      task(s, "networkRows", Nil,
         table(s, "networkRows", Some("detector"), List("bottomProbe", "leftProbe", "rightProbe"),
           List("detectorPixels", "detectorThreshold", "detectorDigits")),
         text(s, "networkRowsCheck"),
         BinaryPixelInteraction(eid(s, "network-rows-pixels"), id("networkRowsPixelsTitle"), digitImages(8),
           probes = detectors, presets = digitPresets)),
-      task(s, "digitNeurons", outputDigits.flatMap(digit => List(text(s, s"digitNeuron$digit"), digitNeuron(s, digit)))*),
+      task(s, "digitNeurons", Nil, outputDigits.flatMap(digit => List(text(s, s"digitNeuron$digit"), digitNeuron(s, digit)))*),
       text(s, "networkDone"))
   }
 
