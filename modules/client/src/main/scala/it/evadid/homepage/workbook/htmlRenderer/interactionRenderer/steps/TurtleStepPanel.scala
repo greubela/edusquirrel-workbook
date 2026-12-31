@@ -5,7 +5,6 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.language.MessageText
 import it.evadid.homepage.webElements.basic.{LabelSelection, LatestResultStatus}
 import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.homepage.webElements.HtmlAppElement
@@ -32,7 +31,7 @@ final class TurtleStepPanel(source: Signal[ProgrammingState], text: LanguageMapC
     analyzer: ProgramAnalyzer = ProgramAnalyzer.shared, target: Option[TurtleGraphic] = None,
     entry: ProgramEntry = ProgramEntry.start) extends HtmlAppElement {
   // The shared analysis worker runs the program once the answer has rested; step navigation stays immediate.
-  private val latest = analyzer.latestOf(source, entry, delay.toMillis.toInt)(_.drawingRun.left.map(MessageText.Untranslated(_)))
+  private val latest = analyzer.latestOf(source, entry, delay.toMillis.toInt)(_.drawingRun)
 
   private val freshness = latest.map(_.map(_.freshness))
 

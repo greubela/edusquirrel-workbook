@@ -48,7 +48,7 @@ object PreviewRuns {
 
   /** A run as previews show it: none, with the reason, if the program cannot run. */
   def outcome(run: ProgramRunRecord): Either[MessageText, ProgramRunRecord] = run.outcome match {
-    case ExecutionOutcome.Unrunnable(reason) => Left(MessageText.Untranslated(reason))
+    case ExecutionOutcome.Unrunnable(reason) => Left(reason)
     case _ => Right(run)
   }
 

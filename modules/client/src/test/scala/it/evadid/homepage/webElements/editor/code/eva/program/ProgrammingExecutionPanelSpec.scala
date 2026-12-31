@@ -265,7 +265,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
       pollUntil(panel.ref.querySelector(".program-console__error") != null, panel.ref.textContent)
     }.map { _ =>
       assert(log(panel.ref).startsWith("tick\n"), log(panel.ref))
-      assertEquals(panel.ref.querySelector(".program-console__error").textContent, ProgramTraceAnnotator.timedOut(200.millis), "the worker stopped at its own limit")
+      assertEquals(panel.ref.querySelector(".program-console__error").textContent, ProgramTraceAnnotator.timedOut(200.millis).technical, "the worker stopped at its own limit")
       assert(fixture.runWorkers.created.forall(_.terminated), "the endless loop's worker is terminated")
       assert(!run(panel.ref).disabled, "the program can run again")
     }.andThen(_ => close())

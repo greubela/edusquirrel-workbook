@@ -45,7 +45,8 @@ Every run also records what it called, as a `ProgramEntry`.
   `module` (`Circle`); a converted program is the one file `PythonRuntime.programFile` (`<workbook>`).
   **`ProgramLine(file, line)`** is a place in them: of a step, a call in a step's frames and a module call's site.
 - **`ExecutionOutcome`**: how a run ended, `Completed | Unrunnable(reason) | Failed(message) | LimitExceeded |
-  TimedOut(reason) | Cancelled`. `ProgramExecution` stays the interpreter's internal result.
+  TimedOut(reason) | Cancelled`, the reasons texts core names (`MessageText`, entries `Message-Run…`; reasons stored
+  in English words before read as untranslated). `ProgramExecution` stays the interpreter's internal result.
 
 ## One record: `ProgramRunRecord`
 

@@ -27,7 +27,9 @@ for all of them; problems in the text itself are one list of diagnostics with tw
    from the history (`InteractionHistory.latestCompleted`) or, for formats it does not record (program runs), from the
    session (`FeedbackControl.latestAnnotation`).
 6. **Reasons are `MessageText`.** A reason is a language-map entry with its arguments, as every text core names; no
-   separate reason type.
+   separate reason type. A run's reason too (`ExecutionOutcome.Unrunnable`, `TimedOut`,
+   `ProgramExecutionRecord.failure`), so the console and the previews show it in the page's language; what is still
+   English is listed in [code cleanup candidates](code-cleanup/candidates.md).
 
 ## Model
 

@@ -33,7 +33,7 @@ final case class CompareShapePreview(fullInfo: FullInfo, source: Signal[Programm
     * or the analysis' reason why it has no commands.
     */
   private[turtleStitch] def assessment(analysis: ProgramAnalysis): Either[MessageText, TurtleDrawingScenes.Assessment] =
-    analysis.completedCommands.left.map(MessageText.Untranslated(_)).flatMap(commands =>
+    analysis.completedCommands.flatMap(commands =>
       TurtleDrawingScenes.assess(commands, expected, comparison).left.map(_.text))
 
   private lazy val latest = analyzer.latestOf(source, entry, delay.toMillis.toInt)(assessment)

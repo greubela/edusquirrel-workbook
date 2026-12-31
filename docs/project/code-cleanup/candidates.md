@@ -23,8 +23,11 @@ rule" ([AGENTS.md](../../../AGENTS.md#golden-rules)). Work with its own design l
   `SvgToTurtleProgram`; a drawing as `TurtlePathBuilder` and as `TurtleGraphic`. Two algorithms compare drawings
   (`TurtleDrawingComparison`, `TurtleGradingLogic.compareLines`), line status exists twice (`TurtleLineStatus`, the
   client's `LineResult`), and geometric tolerances from 1e-6 to 1e-12 are spread over seven files. Needs a design.
-- **Translatable text.** Messages are `MessageText`, but `ExecutionOutcome` (`Unrunnable`, `Failed`, `TimedOut`) still
-  carries string reasons.
+- **Translatable text.** Messages are `MessageText`, and so are `ExecutionOutcome`'s reasons (`Unrunnable`,
+  `TimedOut`); the texts runs write themselves are entries `Message-Run…`. Still English words, as `Untranslated`: why
+  `RunnableProgram` cannot read or start a program (`Either[String, …]`), what the unit-test harness reports, the test
+  error a unit-test result keeps (`AdditionalProgrammingTestInfo.programFailure`) and grader feedback written in three
+  languages (`ProgramDataTestGrader`), which shows an entry in its language-free form (`MessageText.technical`).
 - **Validation errors users see.** Core transitions report errors as `Either[String, …]` (mainly `workbook/authoring`
   and `vm/editing`); the workbook editor shows these English sentences as they are (`WorkbookEditorState`), while the
   block editor matches string codes (`BeProgramStructure.validName` returns `Left("taken")` / `Left("invalid")`, read

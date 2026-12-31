@@ -61,7 +61,7 @@ final case class CommandUsageGrader(
       }
       case CommandUsageMeasure.CallsDuringExecution => ProgramRunAnnotator.read(evidence, ProgramRunRequest(entry, engine = ProgramEngine.PyodideOrStatic, observe = true)).map { run =>
         require(run.completed, run.outcome match {
-          case ExecutionOutcome.Unrunnable(reason) => s"Command usage cannot be checked: $reason"
+          case ExecutionOutcome.Unrunnable(reason) => s"Command usage cannot be checked: ${reason.technical}"
           case other => s"Program execution did not complete: $other."
         })
         run.observations.executedCalls.getOrElse(command, 0)
