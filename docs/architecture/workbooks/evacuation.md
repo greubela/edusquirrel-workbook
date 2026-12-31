@@ -29,8 +29,7 @@ answer: each strategy (closest goal, multiple goals 30 %/50 %) is its own
 `AnnotationRequest.SimulateFlow`), which the player shows for the chosen strategy and requests
 when none is recorded; a grader can ask whether a result of a strategy exists. The shown run downloads as CSV
 (`EvacuationFlowRunSheet`): one row per moment of `EvacuationFlowSimulation.occupancy`, the people at each router
-(those who reached an exit stay counted there) and on their way; times are whole milliseconds, as a decimal point is
-no number to spreadsheets in German locales. Its line opens
+(those who reached an exit stay counted there) and on their way, in whole milliseconds. Its line opens
 `EvacuationFlowSimulator` (building with `EvacuationFlowEditing`, playing with `EvacuationFlowPlayer`) beside a preview. It is in the test workbook
 only. The grid automaton (`evacuationGrid`, the original EVA2) keeps its algorithm, strategies,
 configuration and scenario cache in core; only its standalone page and canvas controls stay in

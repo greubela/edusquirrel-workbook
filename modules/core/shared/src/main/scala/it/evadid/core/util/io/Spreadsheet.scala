@@ -6,9 +6,7 @@ import it.evadid.core.util.text.{Markup, NumberText}
 import java.nio.charset.StandardCharsets.UTF_8
 import java.time.Instant
 
-/** A table of cells and its downloads: CSV and OpenDocument spreadsheet. The submission review and the evacuation flow
-  * run write their tables with it.
-  */
+/** A table of cells and its downloads: CSV and OpenDocument spreadsheet. */
 object Spreadsheet {
 
   enum Cell {

@@ -113,8 +113,8 @@ its locker corridor is the figure on p. 11 (four lockers, the dividing wall, the
 itself is not available; its 40 people are inferred from that time (`dfSportsHall120` takes 79 steps).
 
 A flow run downloads as CSV (time and people per node, [evacuation architecture](../architecture/workbooks/evacuation.md)),
-which Excel opens. The original flow network simulator (eva1) wrote an Excel file of its own; nothing of it is in this
-repository, so its columns may differ.
+which Excel opens. Open question: the columns of the original flow network simulator's (eva1) Excel export, whose code
+is not in this repository.
 
 ## Verification
 

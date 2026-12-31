@@ -45,9 +45,9 @@ class EvacuationFlowInteractionSpec extends FunSuite {
     val labels = Map(EvacuationFlowRunSheet.Labels.Time -> "Zeit", EvacuationFlowRunSheet.Labels.Router -> "Knoten",
       EvacuationFlowRunSheet.Labels.Exit -> "Ausgang", EvacuationFlowRunSheet.Labels.OnTheWay -> "Unterwegs")
     val rows = EvacuationFlowRunSheet.rows(graph, EvacuationFlowSimulation.simulateEvacuation(graph, ClosestGoalStrategy),
-      (id, values) => (labels(id) +: values.headOption.map(_ => values.mkString("|")).toSeq).mkString(" "))
+      (id, values) => (labels(id) +: values).mkString(" "))
     assertEquals(new String(Spreadsheet.csv(rows), UTF_8),
-      "\uFEFFZeit;Knoten 100|100;Ausgang 300|100;Unterwegs\r\n0;2;0;0\r\n0;1;0;1\r\n1000;0;1;1\r\n2000;0;2;0\r\n")
+      "\uFEFFZeit;Knoten 100 100;Ausgang 300 100;Unterwegs\r\n0;2;0;0\r\n0;1;0;1\r\n1000;0;1;1\r\n2000;0;2;0\r\n")
   }
 
   test("editing replaces connections in both directions and finds them near their line") {
