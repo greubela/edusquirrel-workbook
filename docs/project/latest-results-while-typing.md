@@ -19,7 +19,8 @@ for all of them; problems in the text itself are one list of diagnostics with tw
    annotations, the `ProgrammingState` for analyses). Whether it
    is current is derived by comparing that state with the editor's current one, never stored.
 3. **Outdated, not wrong.** A result of an earlier state stays visible, dimmed, with the reason why it is not current.
-   Only when there was never a result does a view show its empty state.
+   When no state had a result yet, a view shows no result but still the reason ("No result yet: …"), so a preview
+   never hangs without explanation.
 4. **Errors are diagnostics, not results.** Why the current text cannot run is shown at its place in the code, not
    by replacing the result view.
 5. **Core first.** The selection lives in shared core (`LatestResult.after`); `InteractionSignals`, `LoadableSignals`
@@ -34,23 +35,26 @@ for all of them; problems in the text itself are one list of diagnostics with tw
 ## Model
 
 ```scala
-final case class LatestResult[S, +A](value: A, from: S, freshness: Freshness)   // core datastructures/state
+final case class LatestResult[S, +A](value: Option[A], from: S, freshness: Freshness)   // core datastructures/state
 
 enum Freshness {
   case Current                         // computed for the current state
-  case Pending                         // the current state's result is being computed; value is the previous one
-  case Outdated(reason: MessageText)   // the current state yields none; value is from an earlier state
+  case Pending                         // the current state's result is being computed; value, if any, is the previous one
+  case Outdated(reason: MessageText)   // the current state yields none; value, if any, is from an earlier state
 }
 ```
 
 - `LatestResult.after(previous, state, own)` is the one rule: `own` is the current state's status
-  (`Loadable[Either[MessageText, A]]`); a value of its own is current, otherwise `previous` stays, pending or outdated.
+  (`Loadable[Either[MessageText, A]]`); a value of its own is current, otherwise `previous`'s value stays, pending or
+  outdated; without one, `value` is empty and `from` is the current state.
 - An annotation's own status (`FeedbackControl.ownResult`): a value where one arrived, also the parts of a running,
   stopped or failed run, so the console stays live; pending while requested; outdated when not run since the answer
   changed or ended without a value.
-- `Signal[Option[LatestResult[S, A]]]`: `None` only before the first result.
-- Views show freshness through `LatestResultStatus`: one status line ("Updating …", "Outdated: reason") above the
-  result, which is dimmed while outdated.
+- Analyses and preview runs are a `Signal[LatestResult[S, A]]`. An annotation's is an `Option`
+  (`FeedbackControl.latestAnnotation`): `None` while no answer has a value, as the console then shows the answer's own
+  annotation.
+- Views show freshness through `LatestResultStatus`: one status line ("Updating …", "Outdated: reason", "No result
+  yet: reason") above the result, which is dimmed while outdated.
 - Open (step 3): `shift: Option[LineShift]`, mapping lines of the result's state into the current text (from
   `UncommittedChanges.spans`), so line-bound values (debugger position, run flags, notes) stay on the right line or are
   hidden where their code was removed.

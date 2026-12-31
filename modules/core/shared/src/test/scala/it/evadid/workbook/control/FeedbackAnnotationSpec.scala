@@ -314,13 +314,13 @@ class FeedbackAnnotationSpec extends FunSuite {
     annotator.last.result.success(trace("old"))
     done.flatMap { _ =>
       value.answer(second)
-      assertEquals(latest, Some(LatestResult(trace("old"), value.history.referenceOf(first), Freshness.Outdated(MessageText.Entry(MessageText.entryId("OutdatedChanged"))))))
+      assertEquals(latest, Some(LatestResult(Some(trace("old")), value.history.referenceOf(first), Freshness.Outdated(MessageText.Entry(MessageText.entryId("OutdatedChanged"))))))
       val failed = value.control.getOrCalculateAnnotation(ProgramRunFormat)
       assertEquals(latest.map(_.from), Some(value.history.referenceOf(second)), "a started run is the answer's own, from its start")
       annotator.last.partial(trace("new"))
-      assertEquals(latest, Some(LatestResult(trace("new"), value.history.referenceOf(second), Freshness.Current)), "a running run's parts are its own")
+      assertEquals(latest, Some(LatestResult(Some(trace("new")), value.history.referenceOf(second), Freshness.Current)), "a running run's parts are its own")
       annotator.last.result.failure(IllegalStateException("worker lost"))
-      failed.map(_ => assertEquals(latest.map(_.value), Some(trace("new")), "what arrived before the failure stays its own"))
+      failed.map(_ => assertEquals(latest.flatMap(_.value), Some(trace("new")), "what arrived before the failure stays its own"))
     }
   }
 

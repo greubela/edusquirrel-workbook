@@ -66,7 +66,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   private type F = ProgrammingExerciseFormat.type
   private val labels = ProgrammingExecutionLabels(Val("console"), Val("run"), Val("previous main"), Val("next main"), Val("runner"), Val("statically"), Val("in Pyodide"), Val("in Pyodide, else statically"), Val("choose runner"), Val("stop"), Val("debug"), Val("no debugging yet"), Val("running"), Val("stopped"), Val("finished"), Val("finished silently"), Val("unchanged:"), Val("unavailable"), Val("download"),
     Val("executed:"), Val("no main found"), Val("drafts left:"), Val("stops at:"), Val("not supported: _"), cause => Val(s"failed: $cause"),
-    LatestResultStatus.Labels(Val("updating"), Val("outdated: _"), Val(_.technical)))
+    LatestResultStatus.Labels(Val("updating"), Val("outdated: _"), Val("none yet: _"), Val(_.technical)))
   private val usage = UsageContext(Application.Edusquirrel, Some(WorkbookId("workbook")), UserId("student"))
 
   private def entry(kind: ProgramLogKind, message: String) = ProgramLogEvent(Instant.EPOCH, kind, message)

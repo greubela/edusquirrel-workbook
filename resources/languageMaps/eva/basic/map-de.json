@@ -21,6 +21,7 @@
   "ContentDisplay-MissingContent": "[Kein Inhalt vorhanden]",
   "ContentDisplay-ResultPending": "Wird aktualisiert …",
   "ContentDisplay-ResultOutdated": {"template": "Veraltet: _"},
+  "ContentDisplay-ResultNone": {"template": "Noch kein Ergebnis: _"},
   "UnreadableElement-Title": "Element nicht lesbar",
   "UnreadableElement-Text": "Dieser Teil des Hefts kann nicht angezeigt werden. Beim Speichern bleibt er unverändert erhalten.",
   "UnreadableElement-Saved": "Gespeicherter Inhalt",

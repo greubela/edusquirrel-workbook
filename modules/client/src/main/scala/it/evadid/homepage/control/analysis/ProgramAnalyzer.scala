@@ -39,7 +39,7 @@ final class ProgramAnalyzer(worker: SharedWorkerExecutionClient) {
     * outdated with the reason `view` gives (`Left`). Analysis starts once `source` has rested for `debounceMillis`.
     */
   def latestOf[A](source: Signal[ProgrammingState], entry: ProgramEntry = ProgramEntry.start, debounceMillis: Int = 0)
-    (view: ProgramAnalysis => Either[MessageText, A]): Signal[Option[LatestResult[ProgrammingState, A]]] =
+    (view: ProgramAnalysis => Either[MessageText, A]): Signal[LatestResult[ProgrammingState, A]] =
     LoadableSignals.latestResultOf(source, debounceMillis)(analyse(_, entry).map(view))
 
   /** What converting the requested state to the requested languages does

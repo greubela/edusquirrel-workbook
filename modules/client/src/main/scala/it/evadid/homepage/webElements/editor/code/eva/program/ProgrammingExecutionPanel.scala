@@ -121,7 +121,7 @@ final class ProgrammingExecutionPanel(
           // (Not while the program cannot run at all: no kind of run helps then.)
           openSettings.filter(_ => trace.choosable).fold(emptyMod)(open => child.maybe <-- annotation.map(failureOf(_).nonEmpty).combineWith(run.map(_.runnable)).map(_ && _).distinct.map(Option.when(_)(span(cls := "programming-execution__settings",
             button(typ := "button", child.text <-- labels.chooseRunner, onClick.mapToUnit --> open)))))),
-        LatestResultStatus.line(kind.latest.map(_.map(_.freshness)), labels.latest),
+        LatestResultStatus.line(kind.latest, labels.latest),
         console(annotation, labels.console, labels.latest.messages, labels.stoppedAt, kind.latest))
     }
 
@@ -159,10 +159,10 @@ object ProgrammingExecutionPanel {
   def console(annotation: Signal[FeedbackState[ProgramRunRecord]], label: Signal[String], messages: Signal[MessageText => String],
       stoppedAt: Signal[String] = Val(raisedAt), latest: Signal[Option[LatestResult[?, ProgramRunRecord]]] = Val(None)): Element =
     pre(cls := "program-console", role := "log", aria.live := "polite", aria.label <-- label, tabIndex := 0,
-      LatestResultStatus.dimmed(latest.map(_.map(_.freshness))),
+      LatestResultStatus.dimmed(latest),
       // Each entry keeps its element while the run appends more; the recorded result may still correct it.
       children <-- annotation.combineWith(latest, stoppedAt, messages).map {
-        case (_, Some(LatestResult(earlier, _, freshness)), stopped, message) if freshness != Freshness.Current =>
+        case (_, Some(LatestResult(Some(earlier), _, freshness)), stopped, message) if freshness != Freshness.Current =>
           linesOf(Some(earlier), earlier.failure, stopped, message)
         case (own, _, stopped, message) => lines(own, message, stopped)
       }.split(_.index)((_, _, line) =>

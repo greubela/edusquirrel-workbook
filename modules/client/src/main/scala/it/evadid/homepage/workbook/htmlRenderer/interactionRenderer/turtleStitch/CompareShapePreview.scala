@@ -39,11 +39,11 @@ final case class CompareShapePreview(fullInfo: FullInfo, source: Signal[Programm
   private lazy val latest = analyzer.latestOf(source, entry, delay.toMillis.toInt)(assessment)
 
   override def getDomElement(): L.Element = {
-    val freshness = latest.map(_.map(_.freshness))
-    val scenes = latest.map(_.map(_.value.scene)).distinct
+    val shown = latest.map(Some(_))
+    val scenes = latest.map(_.value.map(_.scene)).distinct
     div(cls := "turtle-preview",
-      LatestResultStatus.line(freshness, LatestResultStatus.Labels.fromContent(id => fullInfo.signals.textSignal(id), fullInfo.signals.messages)),
-      div(cls := "turtle-preview__drawing", LatestResultStatus.dimmed(freshness),
+      LatestResultStatus.line(shown, LatestResultStatus.Labels.fromContent(id => fullInfo.signals.textSignal(id), fullInfo.signals.messages)),
+      div(cls := "turtle-preview__drawing", LatestResultStatus.dimmed(shown),
         child.maybe <-- scenes.map(_.map(scene => TurtleJsxGraphRenderer.render(scene, "Turtle drawing",
           fullInfo.signals.textSignal(TurtleJsxGraphRenderer.ResetViewLabel)))),
         TurtleLegend(scenes.map(_.fold(Nil)(TurtleLegend.comparison)), id => fullInfo.signals.textSignal(id), single = false)))

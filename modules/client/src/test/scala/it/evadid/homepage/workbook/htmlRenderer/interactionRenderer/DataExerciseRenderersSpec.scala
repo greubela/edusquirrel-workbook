@@ -68,7 +68,7 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
 
   private def number(value: Int) = ProgramValue.Number(value)
 
-  private val status = LatestResultStatus.Labels(Val("updating"), Val("outdated: _"), Val(_.technical))
+  private val status = LatestResultStatus.Labels(Val("updating"), Val("outdated: _"), Val("none yet: _"), Val(_.technical))
 
   private val swapMethod = "  static void tausche(java.util.List<Integer> liste, int i, int j) {\n    int merke = liste.get(i);\n" +
     "    liste.set(i, liste.get(j));\n    liste.set(j, merke);\n  }"

@@ -30,7 +30,7 @@ final class SortStepPanel(state: Signal[ProgrammingState], run: ProgramRunReques
   private val latest = runs.latest(state, run)
 
   private val replay: Signal[SortStepPanel.Replay] = latest.combineWith(showReads.signal).map { (execution, reads) =>
-    SortStepPanel.Replay(example.toVector, execution.fold(Nil)(shown => ListCommand.withSwaps(example, shown.value.observations.listCommands)), reads)
+    SortStepPanel.Replay(example.toVector, execution.value.fold(Nil)(shown => ListCommand.withSwaps(example, shown.observations.listCommands)), reads)
   }.distinct
 
   private val navigator = new StepNavigator(replay.map(_.steps.size), text)
@@ -65,8 +65,8 @@ final class SortStepPanel(state: Signal[ProgrammingState], run: ProgramRunReques
     }
 
   override def getDomElement(): Element = div(cls := "step-panel sort-step-panel",
-    LatestResultStatus.line(latest.map(_.map(_.freshness)), status),
-    div(LatestResultStatus.dimmed(latest.map(_.map(_.freshness))), child <-- replay.combineWith(navigator.step).map(bars)),
+    LatestResultStatus.line(latest.map(Some(_)), status),
+    div(LatestResultStatus.dimmed(latest.map(Some(_))), child <-- replay.combineWith(navigator.step).map(bars)),
     navigator.element,
     p(cls := "step-panel__caption", aria.live := "polite", child.text <-- LabelSelection.formatted(replay.combineWith(navigator.step),
       Seq(InteractionEditorLabel.SortSteps("Start"), InteractionEditorLabel.SortSteps("Get"), InteractionEditorLabel.SortSteps("Set"), InteractionEditorLabel.SortSteps("Swap"), InteractionEditorLabel.SortSteps("Length")), text)((replay, step) => Some(caption(replay, step)))),
