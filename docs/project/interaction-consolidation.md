@@ -57,7 +57,7 @@ the stitching chapter, the design workbook and the other catalogue workbooks are
   ones (`matching`, `likert`, `sortingImmediateFeedback`, `sortingWithReason`). The grader decides, and shows the
   items' optional explanations once all are correct, as a choice does; the answer holds only placements and reasons.
 - To do: an assignment of an item to several categories (n:m, e.g. a search query that reveals interests and place of
-  residence). The answer holds one category per item, so the tracking workbook's search queries take one category each.
+  residence); the answer holds one category per item.
 - `ReorderInteraction` is the one reorder interaction; its items are workbook content, code lines in the language map
   (`ReorderInteraction.codeLines`, `texts`).
 
