@@ -306,16 +306,21 @@
 }
 
 /* A number field with step buttons beside it (NumberSpinner): number tasks and the simulators' fields. */
-.number-spinner { display: flex; align-items: stretch; gap: var(--space-sm); flex: 1 1 auto; min-width: 0; }
+/* Field and buttons touch and share their straight edge, so they read as one control. */
+.number-spinner { display: flex; align-items: stretch; gap: 0; flex: 1 1 auto; min-width: 0; }
+.number-spinner > input:first-child { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.number-spinner:has(:focus-visible, .number-answer__input:focus) { border-radius: var(--radius-sm); box-shadow: var(--shadow-focus); }
 .number-spinner > :first-child { flex: 1 1 auto; min-width: 0; }
-/* The buttons form one rounded column beside the field, split by a line; each shows a chevron (up turned over). */
+/* The buttons form one column right of the field, rounded on the outside only and split by a line; each shows a
+   chevron (up turned over). */
 .number-spinner__buttons {
     display: inline-flex;
     flex-direction: column;
     flex: 0 0 auto;
     width: 28px;
     border: var(--interaction-border);
-    border-radius: var(--radius-sm);
+    border-left: none;
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
     overflow: hidden;
     background: var(--color-surface-muted);
 }
