@@ -12,6 +12,9 @@ private[conversion] object PythonDeclarationQueries extends Declarations[PythonA
     if name.startsWith("__") && !name.endsWith("__") then BeVisibility.Private
     else if name.startsWith("_") && !name.endsWith("__") then BeVisibility.Protected else BeVisibility.Public
 
+  /** The options of `@dataclass` that change its constructor's parameters. */
+  private val constructorOption = """\b(?:init|kw_only)\s*=""".r
+
   def apply(source: String, tree: PythonAstElement[Parsed]): ProgramDeclarations = {
     val children = Children[PythonAstElement[Parsed]]
     val lines = SourceLines(source)
@@ -21,11 +24,24 @@ private[conversion] object PythonDeclarationQueries extends Declarations[PythonA
       lines.span(SourceText.indentationStart(source, span.start), if lineBreak < 0 then source.length else lineBreak + 1)
     }
 
+    /** Whether a function's body returns a value other than `None`, not counting nested definitions; one that yields
+      * returns a generator.
+      */
+    def returnsValue(nodes: Seq[PythonAstElement[Parsed]]): Boolean = nodes.exists {
+      case PythonReturn(_, value) => value.exists {
+        case PythonLiteral(_, PythonLiteralKind.NoneValue, _) => false
+        case _ => true
+      }
+      case _: PythonYield[?] => true
+      case _: PythonFunctionDef[Parsed] | _: PythonClassDef[Parsed] => false
+      case other => returnsValue(children.children(other))
+    }
+
     def function(value: PythonFunctionDef[Parsed], owner: Option[String]): FunctionDeclaration = {
       val span = wholeLines(value.span)
       val decorators = value.decorators.map("@" + _)
       val parameters = value.parameters.map(parameter => ParameterDeclaration(parameter.name, parameter.typeHint.map(_.spelling),
-        parameter.typeHint.map(PythonTypeLowering.lowered), parameter.span.text(source), Set(PythonParameterKind.PositionalOnlyMarker, PythonParameterKind.KeywordOnlyMarker)(parameter.kind)))
+        parameter.typeHint.map(PythonTypeLowering.lowered), parameter.span.text(source), Set(PythonParameterKind.PositionalOnlyMarker, PythonParameterKind.KeywordOnlyMarker)(parameter.kind), parameter.default.nonEmpty))
 
       def nested(nodes: Seq[PythonAstElement[Parsed]]): Vector[FunctionDeclaration] = nodes.toVector.flatMap {
         case definition: PythonFunctionDef[Parsed] => Vector(function(definition, None))
@@ -35,7 +51,7 @@ private[conversion] object PythonDeclarationQueries extends Declarations[PythonA
 
       FunctionDeclaration(value.name, owner, DeclarationModifiers(visibility(value.name),
         owner.isEmpty || decorators.exists(Set("@staticmethod", "@classmethod")), decorators.contains("@abstractmethod")),
-        value.returnType.map(_.spelling), value.returnType.map(PythonTypeLowering.lowered), parameters, true, value.name == "__init__" && owner.nonEmpty, value.span, span,
+        value.returnType.map(_.spelling), value.returnType.map(PythonTypeLowering.lowered), returnsValue(value.body.statements), parameters, true, value.name == "__init__" && owner.nonEmpty, value.span, span,
         SourceText.dedent(span.text(source)), Some(value.body.span), decorators, nested(value.body.statements))
     }
 
@@ -64,6 +80,21 @@ private[conversion] object PythonDeclarationQueries extends Declarations[PythonA
       case other => children.children(other).toVector.flatMap(attributes(_, owner, classBody))
     }
 
+    /** The constructor `@dataclass` writes: its parameters are the annotated fields in order, without class variables. */
+    def generated(value: PythonClassDef[Parsed]): Option[GeneratedConstructor] =
+      value.decorators.find(decorator => Set("dataclass", "dataclasses.dataclass")(decorator.takeWhile(_ != '(').trim)).map { decorator =>
+        val fields = value.members.toVector.collect {
+          case field@PythonAssignment(_, PythonName(_, name), Some(hint), initial) if !hint.isInstanceOf[PythonTypeHint.ClassVar] => (field, name, hint, initial)
+        }
+        val chosen = fields.exists {
+          case (_, _, _, Some(PythonCall(_, PythonName(_, "field") | PythonAttribute(_, _, "field"), _))) => true
+          case (_, _, hint, _) => Set("KW_ONLY", "dataclasses.KW_ONLY")(hint.spelling)
+        }
+        if chosen || constructorOption.findFirstIn(decorator).nonEmpty then GeneratedConstructor.Unread
+        else GeneratedConstructor.Of(fields.map((field, name, hint, initial) => ParameterDeclaration(name, Some(hint.spelling),
+          Some(PythonTypeLowering.lowered(hint)), field.span.text(source).trim, hasDefault = initial.nonEmpty)))
+      }
+
     def classes(nodes: Seq[PythonAstElement[Parsed]], outer: Option[String]): Vector[ClassDeclaration] = nodes.toVector.flatMap {
       case value: PythonClassDef[Parsed] =>
         val owner = Some(value.name)
@@ -79,7 +110,8 @@ private[conversion] object PythonDeclarationQueries extends Declarations[PythonA
           case _ => None
         }
         ClassDeclaration(value.name, wholeLines(value.span), value.body.span, outer, members.sortBy(_.span.start),
-          DeclarationModifiers(visibility(value.name)), baseTypes = bases, supertypes = bases.map(NeutralType.Named(_))) +: classes(value.members, owner)
+          DeclarationModifiers(visibility(value.name)), baseTypes = bases, supertypes = bases.map(NeutralType.Named(_)),
+          generated = generated(value)) +: classes(value.members, owner)
       case value: PythonFunctionDef[Parsed] => classes(value.body.statements, Some(value.name))
       case other => classes(children.children(other), outer)
     }

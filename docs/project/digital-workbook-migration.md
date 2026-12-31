@@ -150,9 +150,12 @@ its locker corridor is the figure on p. 11 (four lockers, the dividing wall, the
 41 steps, 20.5 s at the default 1 m/s, the 20 s the PDF marks for the current door on p. 13. The WueCampus load code
 itself is not available; its 40 people are inferred from that time (`dfSportsHall120` takes 79 steps).
 
-**To do: export a flow run.** The original flow network simulator (eva1) could download a run as an Excel file.
-Nothing of it is in this repository; port it once the old code is found, or else offer the run as CSV (time and people
-per node), which Excel opens.
+**To do: export a flow run** (on hold until Andre has found the old Excel file and what it contained). The original flow
+network simulator (eva1) could download a run as an Excel file; its code is not in this repository. A CSV download is
+built, without a pull request, on branch `claude/project-thread-l4bdt9`: one row per change, one column per node with
+the people there, the time in whole milliseconds because German Excel does not read "20.5" as a number. Still to
+decide: the button as a fourth symbol beside restart, play and pause (built, recommended) or with text like the scenario
+downloads; milliseconds (built, recommended), seconds with a comma, or an ODS file in addition.
 
 ## Verification
 

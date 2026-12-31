@@ -13,12 +13,15 @@ import upickle.default.*
 import it.evadid.workbook.abstractions.*
 import it.evadid.workbook.abstractions.InteractionFormat.*
 
-/** Saves the editable scenario/settings and explicitly recorded runs, not transient playback. */
+/** Saves the editable scenario/settings and explicitly recorded runs, not transient playback; the run of the current
+  * floor is an annotation ([[EvacuationGridAnnotator]]).
+  */
 case class EvacuationSimulationInteraction(elementId: ElementId, initial: EvacuationExperiment = EvacuationExperiment.initial)
   extends WorkbookInteractionElement[EvacuationExperimentFormat.type] {
 
   override val defaultValue = initial
   override lazy val childrenOfThisElement = Nil
+  override val annotationElements = List(EvacuationGridAnnotator())
 
   override val associatedFactory = EvacuationSimulationInteraction.factory
 

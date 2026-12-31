@@ -108,8 +108,8 @@
     "image": "imageRecognition/street-hazards.jpg",
     "caption": "En selvkørende bil i byen",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "ai"
     }
   },
   "hazard": "Fare",
@@ -148,8 +148,8 @@
     "image": "imageRecognition/photo-library.jpg",
     "caption": "Billedbibliotek med 30 billeder",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Dominic Schattka"
     }
   },
   "searchApps": "Nu har vi fundet alle billeder med en kat i hånden, hvilket er let med så få billeder. Men med flere og flere billeder, taget over længere tid, bliver det sværere og sværere. Heldigvis hjælper moderne teknik os: Med næsten alle apps i dag kan vi søge i vores billeder efter indhold.",
@@ -168,32 +168,32 @@
     "image": "imageRecognition/search-food.jpg",
     "caption": "Søgning efter mad: 11 resultater",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Dominic Schattka"
     }
   },
   "searchNatureImage": {
     "image": "imageRecognition/search-nature.jpg",
     "caption": "Søgning efter natur: 2 resultater",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Dominic Schattka"
     }
   },
   "searchCatImage": {
     "image": "imageRecognition/search-cat.jpg",
     "caption": "Søgning efter kat: 7 resultater",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Dominic Schattka"
     }
   },
   "searchDogImage": {
     "image": "imageRecognition/search-dog.jpg",
     "caption": "Søgning efter hund: 3 resultater",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Dominic Schattka"
     }
   },
   "search": "Søgt efter",
@@ -215,8 +215,8 @@
     "image": "imageRecognition/computers-1957-2024.jpg",
     "caption": "1957: En kæmpe computer beregner lønnen for tusinder. 2024: Jessica scroller gennem sociale medier på sin telefon i sofaen.",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "ai"
     }
   },
   "algorithmTitle": "Algoritme",
@@ -229,8 +229,8 @@
     "image": "imageRecognition/pool-flowchart.png",
     "caption": "Algoritme: Skal jeg i friluftsbad? (Sonne scheint: solen skinner, Ist es warm: er det varmt, kommen Freunde: kommer venner med, Hausaufgaben: lektier)",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Dominic Schattka"
     }
   },
   "poolDoubts": "Algoritmen svarer nøjagtigt til vores beskrivelse og tager højde for betingelserne, men afspejler den virkeligheden? Nogle ville nok tage i friluftsbad, selv om de har lektier, især hvis venner tager med. Omvendt ville vi næppe tage af sted, hvis solen ikke skinner. Lad os derfor se på Linas ugeoversigt.",
@@ -253,8 +253,8 @@
     "image": "imageRecognition/network-terms.png",
     "caption": "Et neuralt netværk med markeringerne A til F",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Dominic Schattka"
     }
   },
   "labelA": "A",
@@ -278,8 +278,8 @@
     "image": "imageRecognition/sign-scene.jpg",
     "caption": "En bil opfanger et 30 km/t-skilt med tillægstavle",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "ai"
     }
   },
   "signProblemsTitle": "Ét skilt, tre billeder",
@@ -290,8 +290,8 @@
     "image": "imageRecognition/sign-pictures.jpg",
     "caption": "Billede 1 til 3: det samme skilt i tre situationer",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "ai"
     }
   },
   "picture": "Billede",
@@ -305,16 +305,16 @@
     "image": "imageRecognition/sign-sharp.jpg",
     "caption": "Skarpt billede med over 4 millioner pixels",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "ai"
     }
   },
   "signPixelated": {
     "image": "imageRecognition/sign-pixelated.jpg",
     "caption": "Formindsket billede med lidt over 10.000 pixels",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "ai"
     }
   },
   "resolutionCost": "For at computeren kan genkende noget, for eksempel vores 30 km/t-skilt med den lille tillægstavle nedenunder, skal den se på hver eneste pixel. Det skarpe billede har over 4 millioner pixels, som computeren skal se på. Det kræver meget regnekraft. Lad os gøre billedet mindre som i det andet billede. Det har kun lidt over 10.000 pixels, altså 0,25 % af de oprindelige. Her kan vi stadig se 30 på skiltet, men næppe den lille tekst nedenunder. Det er et problem: Er billedet for godt, tager behandlingen lang tid; er det for uskarpt, kan vi ikke længere genkende alt. Lad os nu se, hvordan genkendelsen egentlig fungerer.",
@@ -323,16 +323,16 @@
     "image": "imageRecognition/pixel-numbering.png",
     "caption": "Pixlerne fra 11 (række 1, kolonne 1) til 53 (række 5, kolonne 3)",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Dominic Schattka"
     }
   },
   "networkSixSevenImage": {
     "image": "imageRecognition/network-six-seven.png",
     "caption": "Netværket for 6 og 7: to røde skjulte neuroner med tærskelværdien 3",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Dominic Schattka"
     }
   },
   "outputGroups": {

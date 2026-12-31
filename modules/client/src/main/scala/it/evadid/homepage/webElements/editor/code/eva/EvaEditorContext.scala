@@ -7,6 +7,7 @@ import it.evadid.homepage.webElements.editor.code.EditorMode
 import it.evadid.homepage.webElements.editor.code.eva.program.ProgramRunState
 import it.evadid.homepage.control.analysis.ProgramAnalyzer
 import it.evadid.homepage.webElements.editor.code.eva.debug.SteppedRuns
+import it.evadid.homepage.webElements.editor.code.eva.live.LiveSession
 import it.evadid.core.util.logging.Logger
 import it.evadid.vm.conversion.Normalization
 import it.evadid.vm.state.ProgrammingState
@@ -22,8 +23,8 @@ import it.evadid.vm.conversion.layer.StructurePath
   * commit button normalized and how, for Eva's notices row. `analyzer` is Eva's, which its editors share.
   * `languageSwitches` are Eva's tab switches by language, each showing the answer in that language with a definition
   * selected ([[EditorMode.switchLanguageCallback]]), read when an editor is created; `target` is the language and
-  * definition the last such switch chose. `debugger` is Eva's debugging, which a tab offering a debugger shows instead of
-  * its editor ([[debug.DebuggableEditor]]); none without a way to record steps ([[EvaEditorEnvironment.steps]]).
+  * definition the last such switch chose. `views` are the views a tab may show instead of
+  * its editor ([[EditorViews]]).
   */
 final case class EvaEditorContext(
     environment: EvaEditorEnvironment,
@@ -37,7 +38,7 @@ final case class EvaEditorContext(
     analyzer: ProgramAnalyzer = ProgramAnalyzer.shared,
     languageSwitches: () => Map[ProgrammingLanguage, StructurePath => Unit] = () => Map.empty,
     target: Signal[Option[EvaEditorContext.ShownIn]] = Val(None),
-    debugger: Option[EvaEditorContext.Debugger] = None
+    views: EvaEditorContext.Views = EvaEditorContext.Views()
 ) {
   /** How an editor Eva creates now is used: the page's mode with Eva's current tab switches. */
   def mode: EditorMode = environment.mode.withSwitchLanguageCallback(languageSwitches())
@@ -59,6 +60,10 @@ object EvaEditorContext {
     */
   final case class ShownIn(language: ProgrammingLanguage, target: StructurePath)
 
-  /** Whether the selected tab shows its debugger instead of its editor (`show` switches), and the steps it shows. */
-  final case class Debugger(shown: Signal[Boolean], show: Boolean => Unit, steps: SteppedRuns)
+  /** Which view the selected tab shows (`show` switches), and what the views besides the editor need: the debugger's
+    * `steps`, none without a way to record them ([[EvaEditorEnvironment.steps]]), and the `live` mode's session, none
+    * without a way to run its programs ([[EvaEditorEnvironment.runProgram]]).
+    */
+  final case class Views(shown: Signal[EditorView] = Val(EditorView.Edit), show: EditorView => Unit = _ => (),
+      steps: Option[SteppedRuns] = None, live: Option[LiveSession] = None)
 }

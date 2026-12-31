@@ -3,9 +3,9 @@
 @import url("generic/dimensions.css");
 
 @font-face {
-  font-family: "Aptos";
-  src: url("../../resources/fonts/Aptos.ttf") format("truetype");
-  font-weight: var(--font-weight-regular);
+  font-family: "Hanken Grotesk";
+  src: url("../../resources/fonts/HankenGrotesk.ttf") format("truetype");
+  font-weight: 100 900; /* the range of the variable font; a descriptor takes no var() */
   font-style: normal;
   font-display: swap;
 }
@@ -38,7 +38,7 @@
   --fd-mono: "Anonymous Pro", ui-monospace, "Segoe UI Variable", "Segoe UI", monospace;
   --cm-indent-color: rgba(255, 255, 255, 0.10);
   --cm-indent-active-color: rgba(255, 255, 255, 0.30);
-  --fd-sans: "Aptos", "Segoe UI Variable", "Segoe UI", sans-serif;
+  --fd-sans: "Hanken Grotesk", "Segoe UI Variable", "Segoe UI", sans-serif;
 }
 
 body {

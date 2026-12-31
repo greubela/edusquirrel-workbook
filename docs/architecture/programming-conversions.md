@@ -144,7 +144,10 @@ explicitly, never dropped. Extend the subset with round-trip tests.
 (`KnownDependencies`). A Java class named like a library's class is that library, whatever it holds
 (`JavaLibraryClasses`, `KnownDependencies.ofJavaClass`): the editor shows library classes read-only, so older or changed
 copies get the current library. Python library code (`PythonLibraryCode.masked`) is the library's only verbatim; edited
-copies are user code. `IntrinsicSpellings` defines each built-in once with its Java, Python and Snap spellings (themes: operators, math, text, conversions, collections, Turtle, System);
+copies are user code. Writing never puts a library's class into a program's text: Java's come with the BlueJ project, Python's `Arduino` and `Robot`
+(`KnownDependencies.pythonClass`), which no Python module provides as `turtle` provides the turtle, with the downloaded file (`ProjectLayout`).
+Reading such a file takes them out again (`ParsedReading.withoutLibraryClasses`) and runs bind their own. A class pasted into the editor
+is not read as a file: it stays in the text and hides the run's own. `IntrinsicSpellings` defines each built-in once with its Java, Python and Snap spellings (themes: operators, math, text, conversions, collections, Turtle, System);
 Turtle and System are read by name (`IntrinsicSpellings.named`: `fd`, `Turtle.turnRight`, `System.out.println`), so a
 Turtle definition of that name shadows them, in any case and notation (`Turtle.setheading` reads like `Turtle.setHeading`);
 console output's names are reserved, so a program's own `print` or `println` is renamed on reading (`IntrinsicSpellings.reservedNames`).
@@ -156,7 +159,7 @@ is `setPosition`), while Python keeps its turtle module's names (`setheading`, `
   is unsupported, Snap has no inline output.
 - The gutter shows calls bound to built-ins (`ConversionAnalysis.intrinsics`, meanings from `IntrinsicMeanings`, e.g.
   `forward(10)` → "turtle command forward"), from the binder's records, not the text. The sign is a
-  console or a turtle where the line acts on one (`UncommittedMarks.themeIcon`), else the information sign; the
+  console, a turtle or a robot where the line acts on one (`UncommittedMarks.themeIcon`), else the information sign; the
   flowchart gutter shows control flow only.
 - Unresolved paths bind to `BeUnknownDependency` (`System.out2.println(x)`).
 

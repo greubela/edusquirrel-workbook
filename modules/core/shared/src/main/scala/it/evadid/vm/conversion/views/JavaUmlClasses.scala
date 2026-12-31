@@ -46,9 +46,11 @@ private[conversion] object JavaUmlClasses {
     members.flatMap(member => label(member).map(member -> _)).filter(_._2._1 == kind).foldLeft(Vector.empty[UmlMember]) {
       case (done, (member, (_, name, text, modifiers))) =>
         val visible = DeclarationUml.visibility(modifiers.visibility)
+        val function = Some(member).collect { case found: FunctionDeclaration => found }
         done :+ UmlMember(UmlEntityKey(owner, Some(UmlMemberKey(kind, name, done.count(_.name == name)))), s"${visible.symbol}$text", visible,
           modifiers.isStatic, modifiers.isAbstract, member.code,
-          path = StructurePath.find(paths, DeclarationUml.structureType(kind), name, member.span))
+          path = StructurePath.find(paths, DeclarationUml.structureType(kind), name, member.span),
+          parameters = function.fold(Vector.empty)(_.parameters), returnsValue = function.exists(_.returnsValue))
     }
 
   private def box(source: String, owner: ClassDeclaration, paths: Vector[StructurePath.Defined]): UmlClass =

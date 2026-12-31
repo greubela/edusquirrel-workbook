@@ -162,7 +162,7 @@ An annotation describes an answer rather than judging it (e.g. a program run's c
 - An [`AnnotationFormat`](../../modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/annotation/AnnotationFormat.scala)`[S, A]`
   is a sealed singleton with a stable name (`ProgramRun`, `ProgramTestRun`, …), the codec of its value `A` and how parts build it
   (`empty`, `append`). It is typed by the annotated state; each interaction format lists the annotation formats its
-  histories may hold (`annotationFormats`, e.g. program runs, `ProgramRun`, by any engine, and unit-test runs, `ProgramTestRun`, for the program formats), others are rejected. A format the history does not record (`persisted = false`: program runs, which are derived and cheap to repeat) stays in the session's `FeedbackControl`, where equal requests share it; after a reload it is generated anew.
+  histories may hold (`annotationFormats`, e.g. program runs, `ProgramRun`, by any engine, and unit-test runs, `ProgramTestRun`, for the program formats), others are rejected. A format the history does not record (`persisted = false`: program runs and the evacuation grid's runs, which are derived and repeatable) stays in the session's `FeedbackControl`, where equal requests share it; after a reload it is generated anew.
 - An interaction has at most one
   [`WorkbookInteractionAnnotator`](../../modules/core/shared/src/main/scala/it/evadid/workbook/abstractions/annotation/Annotation.scala)
   per format (`annotators`): its own `annotationElements` and those its graders read (`WorkbookInteractionGrader.annotators`). Like a grader it has a `FeedbackRunningBehavior`: the controller annotates a

@@ -51,7 +51,7 @@ import it.evadid.workbook.session.{AllWorkbookInfo, SessionData, WorkbookConfig}
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import munit.FunSuite
 import scala.concurrent.{ExecutionContext, Future}
-import it.evadid.vm.execution.{ExecutionLimits, ProgramRunRequest}
+import it.evadid.vm.execution.{ExecutionLimits, ProgramRecording, ProgramRunRequest}
 import upickle.default.*
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import java.time.{Duration, Instant, LocalDateTime, ZoneOffset}
@@ -154,7 +154,7 @@ class ExecutionCommandRoundTripSpec extends FunSuite {
       ProgramLogEvent(Instant.parse("2026-11-29T10:00:00.123456789Z"), ProgramLogKind.Output, "ok\n"),
       ProgramLogEvent(Instant.parse("2026-11-29T10:00:00.123456789Z"), ProgramLogKind.Call, "Turtle -> forward(10)")))),
     Sample(WorkerCommands.runProgram, WorkerCommands.RunProgramRequest(pythonProgram,
-      ProgramRunRequest(limits = ExecutionLimits(maxRecordedSteps = 10), recordSteps = true, stop = ProgramStop.Limits)),
+      ProgramRunRequest(limits = ExecutionLimits(maxRecordedSteps = 10), recording = ProgramRecording.Steps, stop = ProgramStop.Limits)),
       WorkerCommands.RunProgramResult.Ran(Seq(ProgramLogEvent(Instant.parse("2026-11-29T10:00:00.123456789Z"), ProgramLogKind.Output, "ok\n")), ExecutionOutcome.LimitExceeded))
   )
 

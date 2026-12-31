@@ -8,6 +8,7 @@ import it.evadid.homepage.webElements.editor.code.component.javaeditor.JavaEdito
 import it.evadid.homepage.webElements.editor.code.component.CodeComponentLabels
 import it.evadid.homepage.webElements.editor.code.component.pythoneditor.PythonEditorLabels
 import it.evadid.homepage.webElements.editor.code.eva.debug.ProgramDebuggerLabels
+import it.evadid.homepage.webElements.editor.code.eva.live.LiveLabels
 import it.evadid.homepage.webElements.editor.code.eva.program.ProgrammingExecutionLabels
 import it.evadid.homepage.webElements.editor.code.block.BlockEditorLabels
 import it.evadid.homepage.webElements.download.ProjectImportLabels
@@ -32,6 +33,7 @@ final case class EvaEditorLabels(
     stateDialogs: Signal[EvaStateDialogTexts],
     execution: ProgrammingExecutionLabels,
     debugger: ProgramDebuggerLabels,
+    live: LiveLabels,
     projectImport: ProjectImportLabels,
     blocks: BlockEditorLabels,
     python: PythonEditorLabels,
@@ -61,6 +63,7 @@ object EvaEditorLabels {
       stateDialogs = EvaStateDialogTexts.fromContent(text, messages),
       execution = ProgrammingExecutionLabels.fromContent(text, messages),
       debugger = ProgramDebuggerLabels(text),
+      live = LiveLabels(text),
       projectImport = ProjectImportLabels.fromContent(text),
       blocks = BlockEditorLabels.fromContent(text),
       python = PythonEditorLabels(text, messages),

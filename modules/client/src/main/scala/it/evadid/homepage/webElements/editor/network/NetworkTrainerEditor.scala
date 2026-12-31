@@ -18,8 +18,8 @@ import org.scalajs.dom
 import scala.util.Random
 
 /** The network trainer on `answer`, after NetVisard: the drawing with the tabs of what to do with the network
-  * ([[NetworkTrainerMode]]) and their controls below it. The side tabs ([[NetworkTrainerTabs]]) hold what the
-  * network, the images and its file are, whatever the mode. A training step, a changed weight and a new network each
+  * ([[NetworkTrainerMode]]) and their controls below it; the weights are changed in the drawing itself, with a hint
+  * above it. The side tabs ([[NetworkTrainerTabs]]) hold what the network, the images and its file are, whatever the mode. A training step, a changed weight and a new network each
   * make a new answer; learning rate, number of images and the chosen images are settings of the open editor.
   */
 final case class NetworkTrainerEditor(fullInfo: FullInfo, interaction: NetworkTrainingInteraction, answer: Var[NetworkAnswer],
@@ -63,14 +63,15 @@ final case class NetworkTrainerEditor(fullInfo: FullInfo, interaction: NetworkTr
       shownImage.set(None)
       lastStep.set(None)
     })) {
-      case NetworkTrainerMode.Weights => mode(Some(NetworkDrawing.Editing(choice, weightField)),
-        p(cls := "network-trainer__hint", text <-- t(InteractionEditorLabel.NetworkEditor("WeightsHint"))))
-      case NetworkTrainerMode.Train => mode(None, trainingControls)
-      case NetworkTrainerMode.Test => mode(None, testControls)
+      case NetworkTrainerMode.Weights => div(cls := "network-trainer",
+        p(cls := "network-trainer__hint", text <-- t(InteractionEditorLabel.NetworkEditor("WeightsHint"))),
+        NetworkDrawing(fullInfo, network, values, classes, Some(NetworkDrawing.Editing(choice, weightField))).element)
+      case NetworkTrainerMode.Train => mode(trainingControls)
+      case NetworkTrainerMode.Test => mode(testControls)
     }
 
-  private def mode(editing: Option[NetworkDrawing.Editing], controls: HtmlElement): HtmlElement =
-    div(cls := "network-trainer", NetworkDrawing(fullInfo, network, values, classes, editing).element, controls)
+  private def mode(controls: HtmlElement): HtmlElement =
+    div(cls := "network-trainer", NetworkDrawing(fullInfo, network, values, classes).element, controls)
 
   /* Weights */
 

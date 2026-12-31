@@ -33,7 +33,7 @@ object ProgramRun {
     // Reading the program and its inputs still give their reasons in English.
     def unreadable(reason: String) = unrunnable(MessageText.Untranslated(reason))
 
-    if run.recordSteps then unrunnable(stepsUnsupported)
+    if run.recording != ProgramRecording.Log then unrunnable(stepsUnsupported)
     else runnable.expression match {
       case Left(reason) => unreadable(reason)
       case Right(program) => run.inputs.missing(program.expression).fold {

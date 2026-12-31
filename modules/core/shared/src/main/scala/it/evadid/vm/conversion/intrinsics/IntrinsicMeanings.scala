@@ -22,6 +22,7 @@ enum IntrinsicThemeId derives ReadWriter {
   @key("math") case Math
   @key("conversions") case Conversions
   @key("turtle") case Turtle
+  @key("robot") case Robot
   @key("system") case System
   @key("library") case Library
 }
@@ -36,7 +37,7 @@ private[conversion] object IntrinsicMeanings {
   /** The theme and the meaning of an intrinsic, its entry `Message-Intrinsic-<key>`. */
   private def at(theme: IntrinsicThemeId, key: String) = (theme, Messages(s"Intrinsic-$key"))
 
-  private def of(intrinsic: BeIntrinsic): (IntrinsicThemeId, MessageText) = {
+  def of(intrinsic: BeIntrinsic): (IntrinsicThemeId, MessageText) = {
     import IntrinsicThemeId as T
     intrinsic match {
       case TextLength => at(T.Text, "TextLength")
@@ -97,6 +98,7 @@ private[conversion] object IntrinsicMeanings {
       case DictKeys => at(T.Dictionaries, "DictKeys")
       case DictValues => at(T.Dictionaries, "DictValues")
       case Turtle => at(T.Turtle, "Turtle")
+      case Robot => at(T.Robot, "Robot")
       case Print => at(T.System, "Print")
       case PrintErr => at(T.System, "PrintErr")
       case PrintInline => at(T.System, "PrintInline")
@@ -107,15 +109,14 @@ private[conversion] object IntrinsicMeanings {
     }
   }
 
-  /** What `call` of a shared built-in means, if it calls one: a turtle command names its command (`turtle command
-    * forward`), a new filled list its length as `language` writes it (`new list of p items`).
+  /** What `call` of a shared built-in means, if it calls one: a turtle or robot command names its command
+    * (`turtle command forward`), a new filled list its length as `language` writes it (`new list of p items`).
     */
   def use(call: BeFunctionCall, language: ProgrammingLanguage): Option[IntrinsicUse] = call.funcDef.intrinsic.map { intrinsic =>
     val (theme, meaning) = of(intrinsic)
     val detailed = intrinsic match {
-      case Turtle =>
-        val command = call.funcDef.universalName
-        Messages("Intrinsic-TurtleCommand", Messages.code(command))
+      case Turtle => Messages("Intrinsic-TurtleCommand", Messages.code(call.funcDef.universalName))
+      case Robot => Messages("Intrinsic-RobotCommand", Messages.code(call.funcDef.universalName))
       case ListFilled => call.arguments.headOption.flatMap(length => Try(
           ProgrammingStateConverter.fragment(length, language)).toOption.flatten).filter(_.nonEmpty)
         .fold(meaning)(length => Messages("Intrinsic-ListFilledOf", Messages.code(length)))

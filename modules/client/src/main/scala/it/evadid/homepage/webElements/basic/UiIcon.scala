@@ -18,6 +18,8 @@ enum UiIcon(val file: String, val logo: Boolean = false) {
   case Pause extends UiIcon("pause")
   /** A bug: debugging a program. */
   case Debug extends UiIcon("debug")
+  /** An object card with a pointer: working with a program's objects. */
+  case Live extends UiIcon("live")
   case Download extends UiIcon("download")
   /** Imports a program into the answer. */
   case Upload extends UiIcon("upload")
@@ -85,6 +87,8 @@ enum UiIcon(val file: String, val logo: Boolean = false) {
   case Info extends UiIcon("info")
   /** A turtle: a line of code calls a turtle command. */
   case Turtle extends UiIcon("turtle")
+  /** A robot: a line of code calls a robot command. */
+  case Robot extends UiIcon("robot")
   /** A question mark in a circle: asks for help, such as the chat scaffolder. */
   case Help extends UiIcon("help")
   /** A 3×3 grid with arrows from its centre to the four or the eight cells around it: the evacuation grid's

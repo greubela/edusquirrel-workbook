@@ -37,12 +37,15 @@ rejects malformed values.
   methods and `main`; texts that read the same everywhere stay one value.
 - A template's runs of underscores are filled in order by the caller's values.
 - An image is an absolute URL (`https:`, `data:`, …) or a path in the workbook
-  resources, with its copyright (`licence`: `cc`, `cc-by-sa-2.0`, `cc-by-sa-3.0` or
-  `unknown`; `author`: a name, `ai` or `unknown`; optionally `source`: the web address
+  resources, with its copyright (`licence`: `cc`, `cc-by-sa-2.0`, `cc-by-sa-3.0`,
+  `cc-by-nc-sa-4.0`, `public-domain`, `unsplash`, `third-party` or `unknown`; `author`: a name, `ai` or `unknown`; optionally `source`: the web address
   it was taken from) and optionally its caption (any text), which is shown below it and
   is its alternative text. The caption describes the image; author and licence are shown
   below it as a credit linked to the source, `unknown` ones left out
   (`CopyrightInfo.credit`), so neither the caption nor the text around it repeats them.
+  Pictures the team made are `cc-by-nc-sa-4.0` with their maker as the author; logos and
+  trademarks shown in them stay their owners'. `third-party` is someone else's work
+  without a free licence, so it always names whose it is.
   Open: the phishing and tracking workbooks still name the source of their screenshots
   in the caption, since it comes with the date of access, for which a copyright has no field. Every image in a workbook is such an entry, shown through a
   `ContentDisplay` like any content. An image with a caption is written in each

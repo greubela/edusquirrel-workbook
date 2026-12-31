@@ -51,8 +51,8 @@ private[conversion] object ConvertibleReading {
     *  - one Eva module (`.evacode`): the state its JSON serializes ([[ProgrammingState.serializer]]); beside other
     *    modules it fails;
     *  - several modules: each Java compilation unit and Python module read by converter 1 as well (trimmed, Python's
-    *    empty blocks with `pass`, a library's verbatim Java classes left out as that library, a module holding only
-    *    such classes dropped); Java modules (`.java`, `.jsh`) and Python modules (several of a language too: the text
+    *    empty blocks with `pass`, a library's classes, Java's `Turtle` or Python's `Robot`, left out as that library, a module
+    *    holding only such classes dropped); Java modules (`.java`, `.jsh`) and Python modules (several of a language too: the text
     *    stays the state) stay text as a text-based state once they read; otherwise (Snap projects, which no text-based
     *    state holds) the program is read to the shared tree ([[Pipelines.rawToBe]]), which a notice reports.
     */

@@ -13,7 +13,7 @@ import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.state.ProgrammingState
 import scala.concurrent.{ExecutionContext, Future}
 import it.evadid.vm.conversion.ConversionAnalysis
-import it.evadid.vm.execution.{ModuleInputs, ProgramEntry, ProgramRunRequest, RunnableProgram}
+import it.evadid.vm.execution.{ModuleInputs, ProgramEntry, ProgramRecording, ProgramRunRequest, RunnableProgram}
 
 /** DOM-independent program jobs supported by the workbook worker. */
 object WorkerCommands {
@@ -43,18 +43,19 @@ object WorkerCommands {
   /** A Python job in fresh globals holding `context`; modules it imports stay loaded for later jobs. With native
     * turtle calls it runs `code`. With traced turtle calls it runs a program's `files` within `limits` after `prelude`,
     * the binding of its recording stubs ([[it.evadid.vm.conversion.ExecutionModule]]), and the job's value is how it
-    * ended; a run with at most `steps` steps also logs each line it runs
+    * ended; a run also logs the states its `recording` asks for
     * ([[it.evadid.vm.execution.python.PythonConsoleProgram.wrap]]); its modules' reads answer from `inputs`.
     */
   case class RunPythonRequest(code: String = "", context: Map[String, ujson.Value] = Map.empty, packages: Seq[String] = Nil,
       captureStdout: Boolean = true, captureStderr: Boolean = true,
       turtleCalls: PythonTurtleCalls = PythonTurtleCalls.Native, files: Vector[ProgramFile] = Vector.empty,
-      steps: Option[Int] = None, prelude: String = "",
-      limits: ExecutionLimits = ExecutionLimits(), recordCalls: Boolean = false, inputs: ModuleInputs = ModuleInputs.none) derives ReadWriter {
+      recording: ProgramRecording = ProgramRecording.Log, prelude: String = "",
+      limits: ExecutionLimits = ExecutionLimits(), recordCalls: Boolean = false, inputs: ModuleInputs = ModuleInputs.none,
+      randomSeed: Option[Int] = None) derives ReadWriter {
     /** The Python that runs: `code` as written for native turtle calls, else the files wrapped ([[PythonConsoleProgram.wrap]]). */
     def program: String = turtleCalls match {
       case PythonTurtleCalls.Native => code
-      case PythonTurtleCalls.Traced => PythonConsoleProgram.wrap(files, prelude, limits, steps, recordCalls, inputs)
+      case PythonTurtleCalls.Traced => PythonConsoleProgram.wrap(files, prelude, limits, recording, recordCalls, inputs, randomSeed)
     }
 
     /** The Python as written whose imports the job loads packages for: `code`, or the program's files. */
@@ -64,8 +65,8 @@ object WorkerCommands {
     }
   }
 
-  /** A program to run in Pyodide as `run` asks, with traced turtle calls, recording each line it runs up to its limit
-    * when the request records steps ([[PythonConsoleProgram.wrap]]).
+  /** A program to run in Pyodide as `run` asks, with traced turtle calls, recording the states the
+    * request asks for ([[PythonConsoleProgram.wrap]]).
     */
   case class RunProgramRequest(state: ProgrammingState, run: ProgramRunRequest) derives ReadWriter {
     /** The Python job that runs it: the program prepared from `run`'s entry as execution Python
@@ -73,8 +74,8 @@ object WorkerCommands {
       */
     def python: Either[String, RunPythonRequest] = RunnableProgram.of(state, run.entry).execution
       .map(module => RunPythonRequest(files = module.files, prelude = module.prelude, turtleCalls = PythonTurtleCalls.Traced,
-        steps = Option.when(run.recordSteps)(run.limits.maxRecordedSteps), limits = run.limits, recordCalls = run.recordCalls,
-        inputs = run.inputs))
+        recording = run.recording, limits = run.limits, recordCalls = run.recordCalls,
+        inputs = run.inputs, randomSeed = run.randomSeed))
   }
 
   /** How a [[RunProgramRequest]] ran: it could not start, or it ran with `log` and ended with `outcome`, a program's
@@ -120,7 +121,7 @@ object WorkerCommands {
 
   /** Runs `request` with `python`, which runs a Python job: the one way a [[runProgram]] job runs. */
   def runningProgram(request: RunProgramRequest)(python: RunPythonRequest => Future[RunPythonResult])
-      (using ExecutionContext): Future[RunProgramResult] =
+    (using ExecutionContext): Future[RunProgramResult] =
     request.python.fold(reason => Future.successful(RunProgramResult.Unrunnable(reason)),
       job => python(job).map(result => RunProgramResult.Ran(result.log, PythonConsoleProgram.outcome(result.value))))
 

@@ -76,7 +76,8 @@ object ProgrammingStateConverter {
     * Python: `typed` read by the language's parse step as the program's only module; the text is trimmed and
     * Python's block headers without a body receive `pass`, as students type them; a blank text is the empty program
     * ([[ProgrammingStateTextBased.emptyProgramText]]). Its libraries are `dependencies` (the text's context,
-    * e.g. the exercise's) and, for Java, those whose verbatim classes it holds (the `Turtle` of a downloaded project):
+    * e.g. the exercise's) and those whose verbatim classes it holds (the `Turtle` of a downloaded Java project, the
+    * `Robot` of a downloaded Python file):
     * such classes leave the text, as they are the library's, not the program's; edited copies stay the program's.
     * Libraries the text calls are not added ([[calledLibraries]]). Snap XML is its project, read by Snap's step that
     * reads a program's Snap module too ([[SnapFrontend.readXml]]); other languages have no state.
@@ -100,7 +101,7 @@ object ProgrammingStateConverter {
         dependencies ++ libraries)
 
       Pipeline.continue(parse(ProgrammingStateTextBased.single(language, text, dependencies)))(parsed =>
-        PipelineResult.Succeeded(parsed.frontend.trees.withoutLibraryClasses(parsed.read).fold(state(text, Set.empty))(state)))
+        PipelineResult.Succeeded(parsed.frontend.trees.withoutLibraryClasses(text, parsed.read).fold(state(text, Set.empty))(state)))
     }
 
   /** Converter 1 generalised: `convertible`, which is no state yet (raw text and modules, an answer of the version

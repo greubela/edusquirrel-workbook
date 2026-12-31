@@ -256,9 +256,7 @@ textarea.workbook-interaction {
     margin-bottom: var(--space-xl);
 }
 
-/* ---- A number answer (HtmlNumberInteractionRenderer): label and field (NumberField) with spinner in one line.
-   The marks layer lies under the transparent field with the same font, padding and text, so its red marks stand
-   under the ignored parts of the typed text. ---- */
+/* ---- A number answer (HtmlNumberInteractionRenderer): label and field (NumberField, generic/controls.css) in one line. ---- */
 .number-answer__body {
     display: flex;
     flex-direction: column;
@@ -277,54 +275,6 @@ textarea.workbook-interaction {
 .number-answer__label {
     color: var(--color-text-primary);
     flex: 0 0 auto;
-}
-
-.number-answer__field {
-    min-width: 0;
-    position: relative;
-    display: flex;
-    border: var(--interaction-border);
-    border-radius: var(--radius-sm);
-    background: var(--color-surface-base);
-}
-
-.number-answer__field:focus-within { border-color: var(--color-focus); }
-
-.number-answer__field > .number-answer__input,
-.number-answer__field > .number-answer__marks {
-    box-sizing: border-box;
-    margin: 0;
-    font: inherit;
-    line-height: normal;
-    letter-spacing: normal;
-    padding: var(--space-xs) var(--space-sm);
-    white-space: pre;
-}
-
-.number-answer__field > .number-answer__input {
-    position: relative;
-    flex: 1 1 auto;
-    min-width: 0;
-    border: none;
-    background: transparent;
-    color: var(--color-text-primary);
-}
-
-.number-answer__input:focus-visible { outline: none; }
-
-.number-answer__marks {
-    display: flex;
-    align-items: center;
-    position: absolute;
-    inset: 0;
-    overflow: hidden;
-    color: transparent;
-    pointer-events: none;
-}
-
-.number-answer__ignored {
-    background: var(--color-number-ignored);
-    border-radius: var(--radius-sm);
 }
 
 /* ---- Find the statement drawing a highlighted line (HtmlFindLineRenderer) ---- */

@@ -28,8 +28,10 @@ class EvacuationPlayback(speed: Signal[Int]) {
 
   def pause(): Unit = timer.pause()
 
-  def clear(): Unit = {
+  /** Drops the run and shows `plan`, as it is before a run. */
+  def clear(plan: EvacuationFloorPlan): Unit = {
     pause();
+    floor.set(plan.floorMap);
     player.set(None);
     ready.set(false);
     atEnd.set(false);
@@ -37,13 +39,12 @@ class EvacuationPlayback(speed: Signal[Int]) {
     step.set(0)
   }
 
-  /** Prepares playing `value`'s run ([[EvacuationRun.of]]). */
-  def prepare(value: EvacuationExperiment): Unit = {
-    clear()
-    val prepared = EvacuationRun.of(value)
+  /** Prepares playing `prepared`. */
+  def prepare(prepared: EvacuationRun): Unit = {
+    clear(prepared.result.floor)
     run.set(Some(prepared))
     // The mode reports its own state: preparing may run inside a transaction, where `player` still holds the old mode.
-    lazy val mode: ScenarioPlayerMode = ScenarioPlayerMode(value.floor.floorMap, prepared.simulation,
+    lazy val mode: ScenarioPlayerMode = ScenarioPlayerMode(prepared.result.floor.floorMap, prepared.simulation,
       EvacuationMetaData(prepared.simulation, 0, prepared.neighbourhood.name, EvacuationRun.strategyName),
       next => {
         floor.set(next)

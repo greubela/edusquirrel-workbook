@@ -7,7 +7,7 @@ import it.evadid.vm.execution.{ExecutionLimits, ModuleInputs, ProgramFile}
 /** The Python runtime every Pyodide run of a program uses, a console's ([[PythonConsoleProgram]]) as a unit test's
   * ([[it.evadid.vm.execution.unittest.ProgrammingTestRunner]]): the module `_eva_runtime` ([[bound]]) with
   *
-  *  - `Run(prelude, budget, report, steps, inputs)`, a run of a program's execution Python: `namespace()` gives the
+  *  - `Run(prelude, budget, report, steps, inputs, end, seed)`, a run of a program's execution Python: `namespace()` gives the
   *    fresh namespace a run of the program starts in, its recording stubs bound by `prelude` (their calls reach
   *    `_eva_record`, [[ExecutionRecording.record]], which counts them against the budget and reports them; their reads
   *    answer from the run's `inputs`, `_eva_inputs`, [[ExecutionRecording.inputs]], and its `input` the lines of
@@ -19,9 +19,10 @@ import it.evadid.vm.execution.{ExecutionLimits, ModuleInputs, ProgramFile}
   *    `from Circle import Circle` finds what the file defines. A run that traces `lines` (a unit test's) or records
   *    `steps` (the debugger's) does so with one trace function, which also counts each executed line of the program's
   *    files and its tests ([[testsFile]]) against the budget, records each line as a step up to `steps`
-  *    and tells the run's `watchers` of the calls and returns of the program's code; any other run (a console's, a
-  *    grader's) traces only calls, which costs next to nothing: it counts no lines but the calls of the program's own
-  *    functions, and its worker's time limit stops it ([[ExecutionLimits]]);
+  *    and tells the run's `watchers` of the calls and returns of the program's code. Any other run (a console's, a
+  *    grader's, the live mode's) traces only calls, which costs next to nothing: it counts no lines but the calls of the program's own
+  *    functions, and its worker's time limit stops it ([[ExecutionLimits]]). A run that records steps, or only its `end`,
+  *    reports its final state; with a `seed` the program's `random` starts from it;
   *  - `Budget(steps, output, commands, calls)`, the counts a run may spend ([[ExecutionLimits]]: executed lines,
   *    characters written, recorded module calls, traced calls of the program's own functions); spending past one raises
   *    `LimitExceeded`, which also ends a run that catches it;
@@ -219,6 +220,10 @@ def described(name, value, parameter, depth, seen):
     entry = {"name": name, "value": shown(value)[:MAX_VALUE_LENGTH]}
     if parameter:
         entry["parameter"] = True
+    kind = builtins.type(value)
+    # The program's classes are those its shared namespace defines, which runs as __main__.
+    if builtins.getattr(kind, "__module__", None) == "__main__":
+        entry["instance"] = {"className": kind.__name__, "identity": builtins.format(builtins.id(value), "x")}
     items = parts(value, depth, seen)
     if items:
         entry["items"] = items
@@ -272,13 +277,16 @@ def frames_of(frame, files):
 
 
 class Run:
-    def __init__(self, prelude, budget, report, steps=None, lines=True, inputs=None):
+    def __init__(self, prelude, budget, report, steps=None, lines=True, inputs=None, end=False, seed=None):
         self.prelude = compile(prelude, PRELUDE, "exec")
         self.inputs = {} if inputs is None else inputs
         self.lines = lines or steps is not None
         self.budget = budget
         self.report = report
         self.steps = steps
+        self.end = end
+        self.seed = seed
+        self.random = None
         self.step_count = 0
         self.last_at = None
         self.files = frozenset((PROGRAM,))
@@ -325,6 +333,9 @@ class Run:
         # The program's files ([name, text, module]) compiled under their names, the run's program files from now on.
         codes = [(compile(text, name, "exec"), module) for name, text, module in files]
         self.files = frozenset(name for name, _, _ in files)
+        if self.end and files:
+            name, text, _ = files[-1]
+            self.last_at = {"file": name, "line": builtins.max(1, builtins.len(text.splitlines()))}
         return codes
 
     def execute(self, codes, namespace):
@@ -394,8 +405,8 @@ class Run:
         self.report.step({"at": self.last_at, "frames": frames_of(frame, self.files)})
 
     def ended(self, failed, namespace):
-        # The state the run ended in, at the line of the last step: the calls the error left, else the module's.
-        if self.steps is None or self.last_at is None:
+        # The state the run ended in, at the line of the last step (a run that records only this state: the program's last line): the calls the error left, else the module's.
+        if self.last_at is None:
             return
         sys.settrace(None)
         sys.setprofile(None)
@@ -406,12 +417,19 @@ class Run:
             failed = failed.tb_next
         frames = frames_of(inner, self.files) if inner is not None else [{"at": self.last_at, "variables": variables(namespace, True, builtins.frozenset())}]
         self.flush()
-        self.report.step({"at": self.last_at, "frames": frames, "ended": True})
+        state = {"at": self.last_at, "frames": frames, "ended": True}
+        if self.end:
+            state["names"] = list({**builtins.__dict__, **namespace})
+        self.report.step(state)
 
     def __enter__(self):
         self.previous = (sys.gettrace(), sys.getprofile(), sys.stdout, sys.stderr, "turtle" in sys.modules, sys.modules.get("turtle"))
         sys.stdout = Output(self, "Output", sys.stdout)
         sys.stderr = Output(self, "Error", sys.stderr)
+        if self.seed is not None:
+            import random
+            self.random = (random, random.getstate())
+            random.seed(self.seed)
         if self.lines:
             sys.settrace(self.trace)
         else:
@@ -422,6 +440,9 @@ class Run:
         trace, profile, stdout, stderr, had_turtle, turtle = self.previous
         sys.settrace(trace)
         sys.setprofile(profile)
+        if self.random is not None:
+            module, state = self.random
+            module.setstate(state)
         try:
             sys.stdout.flush()
             sys.stderr.flush()

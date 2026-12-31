@@ -46,7 +46,10 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
     unknown: Signal[UmlStructureSelector.Unknown] = Val(UmlStructureSelector.Unknown.none),
     editable: Signal[Boolean] = Val(true),
     mainFlags: Option[UmlStructureSelector.MainFlags] = None,
-    resets: Option[UmlStructureSelector.Resets] = None) extends HtmlAppElement {
+    resets: Option[UmlStructureSelector.Resets] = None,
+
+    /** What a click or right click on a program class opens its menu with (the live mode), instead of choosing entries. */
+    menu: Option[Observer[(UmlClass, dom.MouseEvent)]] = None) extends HtmlAppElement {
 
   import UmlRelationLayout.*
 
@@ -132,6 +135,9 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
       cls(s"uml-class--${origin.toString.toLowerCase}") := !origin.editable,
       cls("uml-class--selected") <-- umlClass.map(_.key).combineWith(selection).map((key, chosen) => chosen.contains(key)),
       texts.fold(emptyMod)((_, hint) => title <-- hint),
+      menu.filter(_ => origin.editable).fold(emptyMod)(open => Seq(
+        onClick.compose(_.withCurrentValueOf(umlClass).map(_.swap)) --> open,
+        onContextMenu.preventDefault.compose(_.withCurrentValueOf(umlClass).map(_.swap)) --> open)),
       div(cls := "uml-class__header",
         child.maybe <-- umlClass.map(value => Option.when(value.isInterface)(span(cls := "uml-class__stereotype", "«interface»"))),
         texts.fold(emptyMod)((name, _) => span(cls := "uml-class__stereotype",
@@ -143,10 +149,10 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
             aria.label <-- toggleLabel.combineWith(umlClass.map(_.name)).map((action, name) => s"$action: $name"),
             title <-- toggleLabel,
             child.text <-- collapsed.signal.map(value => if value then "+" else "−"),
-            onClick --> (_ => collapsed.update(!_))))),
+            onClick.stopPropagation --> (_ => collapsed.update(!_))))),
       compartment(origin, "uml-class__attributes", visible(umlClass.map(_.attributes))),
       compartment(origin, "uml-class__functions", visible(umlClass.map(_.functions))),
-      Option.when(origin.editable)(child <-- umlClass.map(value => div(cls := "uml-class__actions", classFooter(value)))))
+      Option.when(origin.editable && menu.isEmpty)(child <-- umlClass.map(value => div(cls := "uml-class__actions", classFooter(value)))))
   }
 
   /** `members` without the private ones, unless they are shown. */

@@ -178,16 +178,19 @@ class NeuralNetworkSpec extends FunSuite {
     assertEquals(layout.connections(1).size, 27)
   }
 
-  test("a chosen neuron opens a field on each connection into it, spaced apart, and none where they would overlap") {
-    val layout = NetworkLayout(Seq(4, 8, 3))
-    val chosen = layout.chosen(NetworkChoice.Neuron(1, 2))
-    assertEquals(chosen, (0 to 4).map(NeuralNetwork.Connection(0, _, 2)))
-    val fields = layout.fieldColumn(chosen).getOrElse(Nil)
-    assertEquals(fields.map(_._1), chosen)
-    assert(fields.map(_._2.y).sliding(2).forall(pair => pair(1) - pair(0) >= 28))
-
-    val crowded = NetworkLayout(Seq(36, 8, 2))
-    assertEquals(crowded.fieldColumn(crowded.chosen(NetworkChoice.Neuron(1, 0))), None)
+  test("a layout with field room keeps the fields of every neuron apart, and is no larger than usual for a small network") {
+    for (layers <- Seq(Seq(4, 3), Seq(4, 8, 3), Seq(36, 8, 2), Seq(100, 32, 32, 32, 32, 100))) {
+      val layout = NetworkLayout.withFieldRoom(layers)
+      for (layer <- layers.indices.tail; neuron <- 0 until layers(layer)) {
+        val chosen = layout.chosen(NetworkChoice.Neuron(layer, neuron))
+        val fields = layout.fieldColumn(chosen)
+        assertEquals(fields.map(_._1), chosen)
+        assertEquals(chosen, (0 to layers(layer - 1)).map(NeuralNetwork.Connection(layer - 1, _, neuron)))
+        assert(fields.map(_._2.y).sliding(2).forall(pair => pair(1) - pair(0) >= 29))
+        assert(fields.forall((connection, field) => field.x - layout.start(connection).x >= 83))
+      }
+    }
+    assertEquals(NetworkLayout.withFieldRoom(Seq(4, 8, 3)), NetworkLayout(Seq(4, 8, 3)))
   }
 
   test("a choice the network lacks names no connection") {

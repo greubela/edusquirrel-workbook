@@ -27,10 +27,11 @@ final case class DeclarationModifiers(visibility: BeVisibility, isStatic: Boolea
 
 /** All types and parameter/decorator text are spelled as written; no syntax node escapes through these views. A declared
   * type is also given as the neutral layer reads it (`declaredType`, `returnedType`, `supertypes`): as far as it has a
-  * form for it, a generic class as its class (Java's [[it.evadid.vm.conversion.javacode.JavaTypeLowering.erased]]).
+  * form for it, a generic class as its class (Java's [[it.evadid.vm.conversion.javacode.JavaTypeLowering.erased]]). A call
+  * can leave out a parameter with a default value (`hasDefault`).
   */
 final case class ParameterDeclaration(name: String, typeText: Option[String], declaredType: Option[NeutralType], text: String,
-    isMarker: Boolean = false)
+    isMarker: Boolean = false, hasDefault: Boolean = false)
 
 sealed trait MemberDeclaration {
   def owner: Option[String]
@@ -42,11 +43,17 @@ sealed trait MemberDeclaration {
   def code: String
 }
 
-/** `syntaxSpan` excludes surrounding trivia; `span` includes the lines replaced by a member editor. */
+/** `syntaxSpan` excludes surrounding trivia; `span` includes the lines replaced by a member editor. `returnsValue` is read
+  * from the body where the language needs no return type.
+  */
 final case class FunctionDeclaration(name: String, owner: Option[String], modifiers: DeclarationModifiers,
-    returnType: Option[String], returnedType: Option[NeutralType], parameters: Vector[ParameterDeclaration], hasBody: Boolean, isConstructor: Boolean,
+    returnType: Option[String], returnedType: Option[NeutralType], returnsValue: Boolean, parameters: Vector[ParameterDeclaration], hasBody: Boolean, isConstructor: Boolean,
     syntaxSpan: SourceSpan, span: SourceSpan, code: String, body: Option[SourceSpan] = None, decorators: Vector[String] = Vector.empty,
-    nestedFunctions: Vector[FunctionDeclaration] = Vector.empty) extends MemberDeclaration
+    nestedFunctions: Vector[FunctionDeclaration] = Vector.empty) extends MemberDeclaration {
+  /** Whether Python reads or sets it like an attribute (`@property`, `@size.setter`), never calls it. */
+  def isProperty: Boolean = decorators.exists(decorator =>
+    Set("@property", "@cached_property", "@functools.cached_property")(decorator) || Seq(".getter", ".setter", ".deleter").exists(decorator.endsWith))
+}
 
 final case class AttributeDeclaration(name: String, owner: Option[String], modifiers: DeclarationModifiers,
     typeText: Option[String], declaredType: Option[NeutralType], initializer: Option[String], span: SourceSpan, code: String) extends MemberDeclaration
@@ -60,11 +67,23 @@ final case class OtherMemberDeclaration(owner: Option[String], span: SourceSpan,
   val modifiers = DeclarationModifiers(BeVisibility.Package)
 }
 
-/** `outer` names the immediately enclosing class or function; `None` is module scope. */
+/** The constructor Python writes for a `@dataclass`. */
+enum GeneratedConstructor {
+  /** One taking the class's `fields`, after those of its bases. */
+  case Of(fields: Vector[ParameterDeclaration])
+  /** One whose parameters options of the class or its fields choose (`init=False`, `kw_only=True`, `field(…)`), which are
+    * not read.
+    */
+  case Unread
+}
+
+/** `outer` names the immediately enclosing class or function; `None` is module scope. `generated` is the constructor
+  * Python writes for the class itself, if it does.
+  */
 final case class ClassDeclaration(name: String, span: SourceSpan, body: SourceSpan, outer: Option[String],
     members: Vector[MemberDeclaration], modifiers: DeclarationModifiers, isInterface: Boolean = false,
     library: Boolean = false, baseTypes: Vector[String] = Vector.empty, interfaces: Vector[String] = Vector.empty,
-    supertypes: Vector[NeutralType] = Vector.empty) {
+    supertypes: Vector[NeutralType] = Vector.empty, generated: Option[GeneratedConstructor] = None) {
   def functions: Vector[FunctionDeclaration] = members.collect { case member: FunctionDeclaration => member }
 
   def attributes: Vector[AttributeDeclaration] = members.collect { case member: AttributeDeclaration => member }

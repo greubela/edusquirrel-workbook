@@ -2,71 +2,71 @@
   "s6GrandmaMail": {
     "image": "phishing/heft/oma-sparkasse-mail.png",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Marvin Kretschmer"
     }
   },
   "w1Mail": {
     "image": "phishing/heft/w1-mail-postbank.png",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Marvin Kretschmer"
     }
   },
   "w2Mail": {
     "image": "phishing/heft/w2-mail-check24.png",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Marvin Kretschmer"
     }
   },
   "w3Mail": {
     "image": "phishing/heft/w3-mail-telekom.png",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Marvin Kretschmer"
     }
   },
   "klarnaMail": {
     "image": "phishing/heft/w4-mail-klarna.png",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Marvin Kretschmer"
     }
   },
   "t1QrCode": {
     "image": "phishing/heft/t1-qr-code.png",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Marvin Kretschmer"
     }
   },
   "t1RomyWebsite": {
     "image": "phishing/heft/t1-romy-webseite.png",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Marvin Kretschmer"
     }
   },
   "t1RomyCertificate": {
     "image": "phishing/heft/t1-romy-zertifikat.png",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Marvin Kretschmer"
     }
   },
   "v1Mail": {
     "image": "phishing/heft/v1-mail-klarna-mahnung.png",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Marvin Kretschmer"
     }
   },
   "tournamentMail": {
     "image": "phishing/heft/v2-mail-turnier.png",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Marvin Kretschmer"
     }
   },
   "checkMark": "✓",

@@ -1,7 +1,7 @@
 /* The debugger an Eva tab shows instead of its editor (ProgramDebugger): the step navigation, then the code with the
    line that runs next beside the program's state (variables, output, drawing). */
 
-/* An Eva tab's two views (DebuggableEditor) lay out as the shown one alone. */
+/* An Eva tab's views (EditorViews) lay out as the shown one alone. */
 .eva-editor__views { display: contents; }
 
 .program-debugger {

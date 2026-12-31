@@ -59,8 +59,8 @@
       "markdown": "Kilde: [https://ap-verlag.de/clickandbuilds/WordPress/MyCMS4/wp-content/uploads/2018/02/screenshot-20180209_Retarus-PI_Office365Phishing.jpg](https://ap-verlag.de/clickandbuilds/WordPress/MyCMS4/wp-content/uploads/2018/02/screenshot-20180209_Retarus-PI_Office365Phishing.jpg) (senest besøgt: 28.08.2026)"
     },
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "third-party",
+      "author": "Retarus (2018)"
     }
   },
   "exampleWebsite": {
@@ -69,8 +69,8 @@
       "markdown": "Kilde: [https://www.msvu.ca/wp-content/uploads/2020/05/LoginExample2jpg.jpg](https://www.msvu.ca/wp-content/uploads/2020/05/LoginExample2jpg.jpg) (senest besøgt: 28.08.2026)"
     },
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "third-party",
+      "author": "Mount Saint Vincent University"
     }
   },
   "s1TrueFalseTitle": "Bestem, om de viste udsagn er sande eller falske. Sæt kryds.",
@@ -109,8 +109,8 @@
     "image": "phishing/heft/mail-merkmale.png",
     "caption": "Boks 1 til 6 peger på elementer i e-mailen.",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Marvin Kretschmer"
     }
   },
   "featureImpersonal": "upersonlig tiltale",
@@ -320,16 +320,16 @@
     "image": "phishing/heft/w2-anzeigename-mit-adresse.png",
     "caption": "Visningsnavn med adresse",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Marvin Kretschmer"
     }
   },
   "w2ImageWithoutAddress": {
     "image": "phishing/heft/w2-anzeigename-ohne-adresse.png",
     "caption": "Visningsnavn uden adresse",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Marvin Kretschmer"
     }
   },
   "w2ExplanationEnd": {
@@ -364,16 +364,16 @@
     "image": "phishing/heft/w3-button-anmelden.png",
     "caption": "Hyperlink bag en knap",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Marvin Kretschmer"
     }
   },
   "w3ExampleQrCode": {
     "image": "phishing/heft/w3-qr-code.png",
     "caption": "URL i en QR-kode",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Marvin Kretschmer"
     }
   },
   "w3FindTitle": "Angiv de linkede URL'er, som du har fundet i e-mails.",
@@ -409,8 +409,8 @@
     "image": "phishing/heft/url-aufbau.png",
     "caption": "En URL's opbygning",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Marvin Kretschmer"
     }
   },
   "domainsParts": {
@@ -544,16 +544,16 @@
     "image": "phishing/heft/t1-adresszeile-lieferando.png",
     "caption": "URL 3",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Marvin Kretschmer"
     }
   },
   "t1AddressBar4": {
     "image": "phishing/heft/t1-adresszeile-neverssl.png",
     "caption": "URL 4",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Marvin Kretschmer"
     }
   },
   "t1UrlTelekon": "http://www.telekon.net/tarife/internet-tarife-young",
@@ -716,8 +716,8 @@
       "markdown": "Kilde: [https://www.tagesschau.de/inland/innenpolitik/ermittlungen-bundesanwaltschaft-signal-100.html](https://www.tagesschau.de/inland/innenpolitik/ermittlungen-bundesanwaltschaft-signal-100.html) (senest besøgt: 20.06.2026)"
     },
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "third-party",
+      "author": "tagesschau.de"
     }
   },
   "v4Zeit": {
@@ -726,8 +726,8 @@
       "markdown": "Kilde: [https://www.zeit.de/wirtschaft/2026-04/phishing-signal-messenger-politiker-julia-kloeckner](https://www.zeit.de/wirtschaft/2026-04/phishing-signal-messenger-politiker-julia-kloeckner) (senest besøgt: 20.06.2026)"
     },
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "third-party",
+      "author": "ZEIT ONLINE"
     }
   },
   "v4Taz": {
@@ -736,8 +736,8 @@
       "markdown": "Kilde: [https://taz.de/Signal-Angriffe-im-Regierungsviertel/!6175352/](https://taz.de/Signal-Angriffe-im-Regierungsviertel/!6175352/) (senest besøgt: 20.06.2026)"
     },
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "third-party",
+      "author": "taz"
     }
   },
   "v4ResearchTitle": "Undersøg Signal-skandalen.",
@@ -750,16 +750,16 @@
     "image": "phishing/heft/v4-bsi-nachricht-1.png",
     "caption": "Besked 1",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "third-party",
+      "author": "Bundesamt für Sicherheit in der Informationstechnik (BSI)"
     }
   },
   "v4BsiMessage2": {
     "image": "phishing/heft/v4-bsi-nachricht-2.png",
     "caption": "Besked 2",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "third-party",
+      "author": "Bundesamt für Sicherheit in der Informationstechnik (BSI)"
     }
   },
   "v4BsiSource": {
@@ -774,8 +774,8 @@
       "markdown": "Kilde: [Link](https://www.bundestag.de/resource/image/1052820/3x4/564/752/1bf92bed5f3353caca267fce69fc958b/E5E22B3EF72464CBFF4978C0BDFAD8BB/lindholz_andrea_gross.png)"
     },
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "third-party",
+      "author": "Deutscher Bundestag"
     }
   },
   "v4Quote": {

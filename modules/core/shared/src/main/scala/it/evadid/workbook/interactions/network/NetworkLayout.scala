@@ -7,7 +7,7 @@ import it.evadid.workbook.interactions.network.NeuralNetwork.Connection
   * the input to the output, each centred, the bias neuron last in every column but the output's. A column with
   * many neurons draws them closer together and smaller, so that it fits.
   */
-final case class NetworkLayout(layers: Seq[Int]) {
+final case class NetworkLayout(layers: Seq[Int], width: Double = NetworkLayout.usualWidth, height: Double = NetworkLayout.usualHeight) {
   import NetworkLayout.*
 
   /** The neurons drawn for `layer`, its bias neuron included. */
@@ -46,13 +46,10 @@ final case class NetworkLayout(layers: Seq[Int]) {
     if connection.layer >= 0 && connection.layer < layers.size - 1 then connections(connection.layer) else Nil
 
   /** Where the fields of all weights into one neuron stand, one on each connection in a column near the layer they come
-    * from, where the connections are furthest apart; none where they are too close for a field each.
+    * from, where the connections are furthest apart. They do not overlap in a layout [[NetworkLayout.withFieldRoom]].
     */
-  def fieldColumn(connections: Seq[Connection]): Option[Seq[(Connection, Point[Double])]] = connections.headOption.flatMap { first =>
-    val along = math.min(0.5, math.max(0.3, fieldRoom / (x(first.layer + 1) - x(first.layer))))
-    Option.when(spacing(first.layer) * (1 - along) >= fieldHeight)(
-      connections.map(connection => connection -> start(connection).between(end(connection), along)))
-  }
+  def fieldColumn(connections: Seq[Connection]): Seq[(Connection, Point[Double])] =
+    connections.map(connection => connection -> start(connection).between(end(connection), fieldPlace))
 
   /** The connection closest to `pos` within `maxDistance`; none on a neuron. */
   def connectionNear(pos: Point[Double], maxDistance: Double): Option[Connection] =
@@ -63,17 +60,31 @@ final case class NetworkLayout(layers: Seq[Int]) {
 }
 
 object NetworkLayout {
-  val width = 760.0
-  val height = 400.0
+  /** The size of a drawing that fits every network into the same room. */
+  private val usualWidth = 760.0
+  private val usualHeight = 400.0
 
   /** Room around the drawing, and to its right for the classes' names beside the output neurons. */
   private val margin = 20.0
   private val labelWidth = 110.0
   private val maxSpacing = 42.0
   private val maxRadius = 13.0
-  /** The height a weight's field takes in the drawing, and the distance from its middle to the neurons before it. */
-  private val fieldHeight = 28.0
-  private val fieldRoom = 65.0
+  /** Where on a connection the middle of its field stands, from 0 at its start to 1 at its end. */
+  private val fieldPlace = 0.3
+  /** The width of a field in the smallest drawing the editor shows (network-trainer.css: 9em at 0.9 pixels a unit). */
+  private val fieldWidth = 140.0
+  /** The distance between two layers that keeps a field clear of the neurons before it, with a small gap. */
+  private val fieldLayerDistance = (maxRadius + 2 + fieldWidth / 2) / fieldPlace
+
+  /** A layout as large as a field on each connection into a neuron needs, at least the usual size: no column draws its
+    * neurons closer together.
+    */
+  def withFieldRoom(layers: Seq[Int]): NetworkLayout = {
+    val usual = NetworkLayout(layers)
+    NetworkLayout(layers,
+      width = math.max(usualWidth, margin + labelWidth + (layers.size - 1) * fieldLayerDistance),
+      height = math.max(usualHeight, 2 * margin + (layers.indices.map(usual.neurons).maxOption.getOrElse(1) - 1) * maxSpacing))
+  }
 }
 
 /** What is chosen in a drawing to change its weights: a neuron behind the input, for all weights into it, or one weight. */

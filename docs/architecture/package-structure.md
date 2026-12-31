@@ -29,7 +29,7 @@ one is resolved but still listed.
 | --- | --- | --- |
 | `it.evadid.core` | core (shared, js, jvm) | Domain-free building blocks: `datastructures` (state, storage, language, geometry, vector shapes, trees, files) and `util` |
 | `it.evadid.distribution` | core | Transport: `command` (`ExecutionCommand`, `ExecutionCommandFactory`, `CommandRegistry`, `CommandLog`), `clients` (local, HTTP, web worker), `formats` |
-| `it.evadid.vm` | core | Programs: the neutral model `code`, `conversion` (Java, Python, Snap, unit-test programs), `analysis`, `execution` (interpreter, `python`, `turtle`, `data`, `unittest`), `state` (`ProgrammingState`), `blocks`, `uml`, `worker` (worker commands) |
+| `it.evadid.vm` | core | Programs: the neutral model `code`, `conversion` (Java, Python, Snap, unit-test programs), `analysis`, `execution` (interpreter, `python`, `turtle`, `data`, `unittest`), `state` (`ProgrammingState`), `live` (the live mode's program and end state), `blocks`, `uml`, `worker` (worker commands) |
 | `it.evadid.workbook` | core | Workbooks: `abstractions`, `elements`, `interactions.<kind>`, `model`, `control`, `history`, `sync` (`destination`, `remote`), `session` (`user`), `serialization`, `registry`, `content` (authored workbooks) |
 | `it.evadid.evacuation` | core | The evacuation simulation, DOM-free: its own `core` (graph, matrix, codecs, utility), `evacuationFlow`, `evacuationGrid`, `js` (platform adapters) |
 | `it.evadid.facades` | core | Scala.js facades for native libraries |

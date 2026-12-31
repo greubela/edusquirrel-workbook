@@ -61,7 +61,7 @@ private[conversion] object ArduinoParsedReading extends ParsedReading[ArduinoSke
 
   override def prepared(typed: String): String = typed.trim
 
-  override def withoutLibraryClasses(read: SourceProgram[ArduinoSketch[Parsed]]): Option[(String, Set[BeDependency])] = None
+  override def withoutLibraryClasses(text: String, read: SourceProgram[ArduinoSketch[Parsed]]): Option[(String, Set[BeDependency])] = None
 
   /** Not checked for sketches. */
   override def redeclaredLocals(read: SourceProgram[ArduinoSketch[Parsed]]): Vector[(String, SourceSpan)] = Vector.empty

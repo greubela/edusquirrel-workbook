@@ -65,3 +65,9 @@ body.site-page-body { overflow: hidden; }
     border-radius: var(--radius-md);
     background-color: var(--color-background-workarea-display);
 }
+
+/* Every page fills the area below the bar. */
+.site-page__main > * {
+    flex: 1;
+    min-width: 0;
+}

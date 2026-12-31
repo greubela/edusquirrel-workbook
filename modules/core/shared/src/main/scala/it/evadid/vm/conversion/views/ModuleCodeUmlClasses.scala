@@ -35,7 +35,8 @@ private[conversion] object ModuleCodeUmlClasses {
     val classes = declarations.topLevelClasses
     val paths = StructurePath.definitions(declarations, language)
     val boxes = classes.map(owner => box(owner.name, owner.span.text(read.source).trim, owner.attributes, owner.functions, paths,
-      StructurePath.find(paths, StructureType.Class, owner.name, owner.span)))
+      StructurePath.find(paths, StructureType.Class, owner.name, owner.span))
+      .copy(generated = owner.generated))
     val relations = classes.flatMap(owner => owner.baseTypes.filterNot(_ == "object")
       .map(base => UmlRelation(owner.name, base, UmlRelation.Kind.Inheritance)))
     ModuleCodeUml(box("", read.source.trim, declarations.attributes, declarations.functions, paths, Some(StructurePath.moduleCode)),
@@ -51,13 +52,14 @@ private[conversion] object ModuleCodeUmlClasses {
         attribute.code, path = StructurePath.find(paths, StructureType.Variable, attribute.name, attribute.span))
     }
     val functionMembers = functions.foldLeft(Vector.empty[UmlMember]) { (done, function) =>
-      val parameters = function.parameters.filterNot(parameter => Set("self", "cls")(parameter.name)).map(_.text).mkString(", ")
+      val parameters = function.parameters.filterNot(parameter => Set("self", "cls")(parameter.name))
       val result = function.returnType.filterNot(_ == "None").fold("")(": " + _)
       val visible = DeclarationUml.visibility(function.modifiers.visibility)
       done :+ UmlMember(UmlEntityKey(name, Some(UmlMemberKey(UmlEntityKind.Function, function.name, done.count(_.name == function.name)))),
-        s"${visible.symbol}${function.name}($parameters)$result", visible,
+        s"${visible.symbol}${function.name}(${parameters.map(_.text).mkString(", ")})$result", visible,
         function.modifiers.isStatic,
-        function.modifiers.isAbstract, function.code, path = StructurePath.find(paths, StructureType.Function, function.name, function.span))
+        function.modifiers.isAbstract, function.code, path = StructurePath.find(paths, StructureType.Function, function.name, function.span), parameters = parameters,
+        returnsValue = function.returnsValue, isProperty = function.isProperty)
     }
     UmlClass(BeEntityName.fromCodeString(name), name, code, isAbstract = false, attributeMembers, functionMembers, UmlClassOrigin.Program,
       path = path)

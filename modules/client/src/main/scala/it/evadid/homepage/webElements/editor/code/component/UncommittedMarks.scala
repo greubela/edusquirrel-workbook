@@ -126,10 +126,13 @@ object UncommittedMarks {
     case _ => false
   }
 
-  /** The icon of a line's information that tells where the line acts: on the console or on the turtle's drawing. */
+  /** The icon of a line's information that tells where the line acts: on the console, the turtle's drawing or the
+    * robot's world.
+    */
   private def themeIcon(theme: IntrinsicThemeId): Option[UiIcon] = theme match {
     case IntrinsicThemeId.System => Some(UiIcon.Console)
     case IntrinsicThemeId.Turtle => Some(UiIcon.Turtle)
+    case IntrinsicThemeId.Robot => Some(UiIcon.Robot)
     case _ => None
   }
 

@@ -112,7 +112,7 @@
   "evacuationFlowPresetSportsHall": "Idrætshal",
   "evacuationFlowPresetCorridor": "Gang med rum",
   "evacuationFlowPlayerTitle": "Scenarieafspiller (grafmodel)",
-  "evacuationFlowComputing": "Evakueringen beregnes …",
+  "evacuationComputing": "Evakueringen beregnes …",
   "evacuationFlowTime": "Tid",
   "evacuationFlowStatus": {"template": "_ s af _ s · _ af _ personer i sikkerhed · _ bevægelser"},
   "evacuationFlowSpeed": "Hastighed (px/s)",
@@ -134,5 +134,5 @@
   "evacuationFlowStrategyClosestGoal": "Nærmeste",
   "evacuationFlowStrategyMultipleGoal30": "Flere 30 %",
   "evacuationFlowStrategyMultipleGoal50": "Flere 50 %",
-  "evacuationFlowFailed": {"template": "Simuleringen mislykkedes: _"}
+  "evacuationFailed": {"template": "Simuleringen mislykkedes: _"}
 }

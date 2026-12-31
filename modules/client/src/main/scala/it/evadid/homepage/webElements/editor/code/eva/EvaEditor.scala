@@ -12,7 +12,7 @@ import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.{HtmlTabElement, HtmlTabbedElement, UiIcon}
 import it.evadid.homepage.webElements.editor.abstractions.{Editor, EditorSettings}
 import it.evadid.homepage.webElements.editor.code.eva.EvaEditorContext.ShownIn
-import it.evadid.homepage.webElements.editor.code.eva.debug.DebuggableEditor
+import it.evadid.homepage.webElements.editor.code.eva.live.LiveSession
 import it.evadid.homepage.webElements.editor.code.eva.program.{ProgramRunState, ProgrammingExecutionPanel}
 import it.evadid.homepage.control.analysis.ProgramAnalyzer
 import it.evadid.core.datastructures.state.Loadable
@@ -107,15 +107,17 @@ final case class EvaEditor(
     * ([[showLanguage]]); it applies while the answer has modules of that language.
     */
   private val shown = Var(Option.empty[ShownIn])
-  /** Whether the selected tab shows its debugger ([[DebuggableEditor]]); choosing a tab shows its editor. */
-  private val debugging = Var(false)
+  /** Which view the selected tab shows ([[EditorViews]]); choosing a tab shows its editor. */
+  private val view = Var(EditorView.Edit)
+  /** The live mode's session, which ends when this editor closes. */
+  private val live = environment.runProgram.map(LiveSession(_))
   private val context = EvaEditorContext(environment, appearance, conversion.marker, conversion.analysed,
     conversion.commitRequests.mergeWith(environment.commitRequests),
     runMain = environment.trace.map(_ => mainRequests.writer.onNext),
     run = run, normalized = conversion.normalized, analyzer = analyzer,
     languageSwitches = () => tabs.map(tab => tab.language -> ((target: StructurePath) => showLanguage(tab.language, target))).toMap,
     target = shown.signal,
-    debugger = environment.steps.map(EvaEditorContext.Debugger(debugging.signal, debugging.set, _)))
+    views = EvaEditorContext.Views(view.signal, view.set, environment.steps, live))
   private val selected = answer.signal.combineWith(tabsSignal, shown.signal).map((source, current, view) =>
     view.map(_.language).filter(source.associatedLanguages).flatMap(chosen => current.find(_.language == chosen))
       .orElse(current.find(_.language == source.associatedLanguage))).distinct
@@ -130,17 +132,17 @@ final case class EvaEditor(
     placeholder = () => div(child.text <-- environment.labels.unavailable))
 
   /** The selected tab's editor, created once per selection and shared by the toolbar, the workspace and the
-    * configuration tab; of a tab with a debugger, the view it shows.
+    * configuration tab; of a tab with several views, the one it shows.
     */
   private val editor: Signal[Option[HtmlAppElement]] = languageTabs.selectedContent.flatMapSwitch {
-    case Some(views: DebuggableEditor) => views.shown.map(Some(_))
+    case Some(views: EditorViews) => views.shown.map(Some(_))
     case other => Val(other)
   }
 
   /** The console's Debug: available while the selected tab has a debugger and what running executes can run. */
   private val debug = ProgrammingExecutionPanel.Debug(
-    languageTabs.selectedContent.map(_.exists(_.isInstanceOf[DebuggableEditor])).combineWith(run).map(_ && _.runnable).distinct,
-    () => debugging.set(true))
+    languageTabs.selectedContent.map(_.exists(_.isInstanceOf[EditorViews])).combineWith(run).map(_ && _.runnable).distinct,
+    () => view.set(EditorView.Debug))
 
   def selectedLanguage: Option[ProgrammingLanguage] = {
     val current = answer.now()
@@ -275,7 +277,8 @@ final case class EvaEditor(
         case Some((tab, Loadable.Ready(Consequence.Unchanged))) => conversion.switchTo(tab)
         case _ => ()
       },
-      selected.changes --> (_ => debugging.set(false)),
+      selected.changes --> (_ => view.set(EditorView.Edit)),
+      onUnmountCallback(_ => live.foreach(_.reset())),
       language.map(workbook => deployedConversions --> (converted => workbook.choose(converted)))),
     // Above the editor the language tabs and the shown editor's view tabs; below it the answer's history and
     // transfers, the notices between them and the editor's commit button.

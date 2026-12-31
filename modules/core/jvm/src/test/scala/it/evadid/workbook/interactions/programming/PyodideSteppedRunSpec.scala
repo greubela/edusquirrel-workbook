@@ -4,8 +4,8 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.core.datastructures.state.State
 import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.distribution.clients.ExecutionClient
-import it.evadid.vm.execution.python.{StepFrame, StepVariable}
-import it.evadid.vm.execution.{ExecutionLimits, ExecutionOutcome, ProgramLine, ProgramLogEvent, ProgramLogKind, ProgramEngine, ProgramRunRecord, ProgramRunRequest}
+import it.evadid.vm.execution.python.{StepFrame, StepInstance, StepVariable}
+import it.evadid.vm.execution.{ExecutionLimits, ExecutionOutcome, ProgramLine, ProgramLogEvent, ProgramLogKind, ProgramEngine, ProgramRunRecord, ProgramRecording, ProgramRunRequest}
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.vm.execution.unittest.CPythonRuntime
 import it.evadid.workbook.abstractions.ExecutionWorker
@@ -17,7 +17,7 @@ import munit.FunSuite
 import scala.concurrent.{ExecutionContext, Future}
 import scala.concurrent.duration.FiniteDuration
 
-/** Stepped runs of Python programs ([[ProgramRunRequest.recordSteps]]) in a local CPython as the worker runs them
+/** Stepped runs of Python programs ([[ProgramRunRequest.recording]]) in a local CPython as the worker runs them
   * ([[CPythonRuntime]]).
   */
 class PyodideSteppedRunSpec extends FunSuite {
@@ -35,7 +35,7 @@ class PyodideSteppedRunSpec extends FunSuite {
     * answer's result, [[FeedbackRun.Ended]]), and the reason it did not complete.
     */
   private def steps(program: ProgrammingState, maxSteps: Int = ExecutionLimits.defaultRecordedSteps): Future[(ProgramRunRecord.Stepped, Option[String])] = {
-    val request = AnnotationRequest.Run(ProgramRunRequest(limits = ExecutionLimits(maxRecordedSteps = maxSteps), recordSteps = true,
+    val request = AnnotationRequest.Run(ProgramRunRequest(limits = ExecutionLimits(maxRecordedSteps = maxSteps), recording = ProgramRecording.Steps,
       engine = ProgramEngine.Pyodide))
     val parts = State(ProgramRunFormat.empty(program, request))
     ProgramRunAnnotator().annotate(program, request, execution, part => parts.update(ProgramRunFormat.append(_, part)))
@@ -97,12 +97,13 @@ class PyodideSteppedRunSpec extends FunSuite {
       assertEquals(endless.outcome, ExecutionOutcome.LimitExceeded, stopped.toString)
       assertEquals(finished.steps.map(step => (step.at.line, step.ended)).takeRight(3), Vector(3 -> false, 7 -> false, 7 -> true))
 
-      // An object's repr names its address.
-      def erased(found: StepVariable): StepVariable = found.copy(value = found.value.replaceAll("<[^>]*>", "<P>"), items = found.items.map(erased))
+      // An object's repr and its identity name its address.
+      def erased(found: StepVariable): StepVariable = found.copy(value = found.value.replaceAll("<[^>]*>", "<P>"), items = found.items.map(erased),
+        instance = found.instance.map(_.copy(identity = "")))
 
       assertEquals(finished.steps.last.frames.map(frame => frame.copy(variables = frame.variables.map(erased))), Vector(StepFrame(None, ProgramLine("main.py", 7), Vector(
         variable("x", "1"), variable("y", "[1, {'a': <P>}]", items = Vector(variable("[0]", "1"),
-          variable("[1]", "{'a': <P>}", items = Vector(variable("'a'", "<P>", items = Vector(variable("x", "2"))))))), variable("z", "0")))),
+          variable("[1]", "{'a': <P>}", items = Vector(variable("'a'", "<P>", items = Vector(variable("x", "2"))).copy(instance = Some(StepInstance("P", ""))))))), variable("z", "0")))),
         "the module's variables after the last line, with their elements, entries and attributes to unfold")
       assertEquals(java, Some(ProgramTraceAnnotator.onlyPythonSteps.technical))
     }
@@ -113,6 +114,7 @@ class PyodideSteppedRunSpec extends FunSuite {
     import it.evadid.vm.state.ProgrammingStateTextBased
     def python(path: String, text: String) =
       TextBasedProgramModule(ModuleIdPathBased(path), ModuleFormat(SourceKind.PythonModule, ModuleEncoding.Source), text)
+
     val program = ProgrammingStateTextBased(Vector(python("main.py", "from Box import Box\nb = Box(3)\nprint(b.size)\n"),
       python("Box.py", "class Box:\n    def __init__(self, size):\n        self.size = size\n")), Set.empty)
     steps(program).map { (run, failure) =>

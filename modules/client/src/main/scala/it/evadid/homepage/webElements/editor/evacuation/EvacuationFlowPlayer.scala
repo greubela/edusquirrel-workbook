@@ -59,12 +59,14 @@ final class EvacuationFlowPlayer(fullInfo: FullInfo, interaction: EvacuationFlow
     playback.pause()
     time.set(0)
     failed.set(None)
-    // A recorded result of the strategy is reused (FeedbackControl.getOrCalculateAnnotation).
-    fullInfo.interactions.feedback(interaction).getOrCalculateAnnotation(format, request = AnnotationRequest.SimulateFlow(chosen))
+    // Choosing another strategy stops this one's run, which is no failure of the other.
+    def fail(message: String): Unit = if (strategy.now() == chosen) failed.set(Some(message))
+    // A completed result of the strategy is reused, a failed one computed again (FeedbackControl.getOrCalculateAnnotation).
+    fullInfo.interactions.feedback(interaction).getOrCalculateAnnotation(format, force = true, request = AnnotationRequest.SimulateFlow(chosen))
       .foreach(record => record.outcome match {
         case FeedbackOutcome.Completed(value) => arrived.update(_.updated(chosen, value))
-        case FeedbackOutcome.Failed(failure, _) => failed.set(Some(failure.detail))
-        case stopped: FeedbackOutcome.Stopped[?] => failed.set(Some(stopped.toString))
+        case FeedbackOutcome.Failed(failure, _) => fail(failure.detail)
+        case stopped: FeedbackOutcome.Stopped[?] => fail(stopped.toString)
       })
     EvacuationFlowResult.simulation(scenario.graph, chosen).foreach(run => if (strategy.now() == chosen) simulation.set(Some(chosen -> run)))
   }
@@ -117,8 +119,8 @@ final class EvacuationFlowPlayer(fullInfo: FullInfo, interaction: EvacuationFlow
           time.set(ms)
         })))),
     p(role := "status", aria.live := "polite", text <-- failed.signal.combineWith(shown).flatMapSwitch {
-      case (Some(reason), _) => fullInfo.signals.textSignal(DigitalWorkbooks("evacuationFlowFailed"), Seq(reason))
-      case (None, None) => t("evacuationFlowComputing")
+      case (Some(reason), _) => fullInfo.signals.textSignal(DigitalWorkbooks("evacuationFailed"), Seq(reason))
+      case (None, None) => t("evacuationComputing")
       case (None, Some((value, _))) => t("evacuationFlowStatus").combineWith(time.signal).map((template, ms) => template.filledIn(Seq(seconds(ms), seconds(value.durationInMs), value.evacuatedAt(ms).toString, value.people.toString, value.movementEvents.toString)))
     }))
 }

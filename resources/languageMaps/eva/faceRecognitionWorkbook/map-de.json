@@ -289,31 +289,31 @@
     "image": "faceRecognition/computer-erkennt.png",
     "caption": "Gesicht von George W. Bush",
     "copyright": {
-      "licence": "unknown",
-      "author": "LFW Dataset (2007)"
+      "licence": "third-party",
+      "author": "LFW Dataset (2007), University of Massachusetts Amherst; Martin Jakobs"
     }
   },
   "s3VectorImage": {
     "image": "faceRecognition/gesicht-zu-wertevektor.png",
     "caption": "Von Gesicht zu Wertevektor (Tony Blair)",
     "copyright": {
-      "licence": "unknown",
-      "author": "LFW Dataset (2007)"
+      "licence": "third-party",
+      "author": "LFW Dataset (2007), University of Massachusetts Amherst; Martin Jakobs"
     }
   },
   "s3GridImage": {
     "image": "faceRecognition/gesicht-zu-punktegatter.png",
     "caption": "Von Gesicht zu Punktegatter (Hugo Chávez)",
     "copyright": {
-      "licence": "unknown",
-      "author": "LFW Dataset (2007)"
+      "licence": "third-party",
+      "author": "LFW Dataset (2007), University of Massachusetts Amherst; Martin Jakobs"
     }
   },
   "s3TwoGrids": {
     "image": "faceRecognition/zwei-gatter.png",
     "caption": "Zwei Gatter vergleichen",
     "copyright": {
-      "licence": "unknown",
+      "licence": "cc-by-nc-sa-4.0",
       "author": "Martin Jakobs"
     }
   },
@@ -321,7 +321,7 @@
     "image": "faceRecognition/punkte-2d.png",
     "caption": "Gesichter als Punkte in 2D",
     "copyright": {
-      "licence": "unknown",
+      "licence": "cc-by-nc-sa-4.0",
       "author": "Martin Jakobs"
     }
   },
@@ -329,7 +329,7 @@
     "image": "faceRecognition/punkt-zuordnen.png",
     "caption": "Punkt einem Cluster zuordnen",
     "copyright": {
-      "licence": "unknown",
+      "licence": "cc-by-nc-sa-4.0",
       "author": "Martin Jakobs"
     }
   },
@@ -337,15 +337,15 @@
     "image": "faceRecognition/vier-portraets.png",
     "caption": "Vier Porträts",
     "copyright": {
-      "licence": "unknown",
-      "author": "LFW Dataset (2007)"
+      "licence": "third-party",
+      "author": "LFW Dataset (2007), University of Massachusetts Amherst; Martin Jakobs"
     }
   },
   "s5NearestImage": {
     "image": "faceRecognition/drei-nachbarn.png",
     "caption": "Der neue Punkt und seine Nachbarn",
     "copyright": {
-      "licence": "unknown",
+      "licence": "cc-by-nc-sa-4.0",
       "author": "Martin Jakobs"
     }
   },
@@ -353,7 +353,7 @@
     "image": "faceRecognition/knn-k3-k1.png",
     "caption": "k = 3 und k = 1",
     "copyright": {
-      "licence": "unknown",
+      "licence": "cc-by-nc-sa-4.0",
       "author": "Martin Jakobs"
     }
   },
@@ -361,7 +361,7 @@
     "image": "faceRecognition/knn-k5.png",
     "caption": "k = 5",
     "copyright": {
-      "licence": "unknown",
+      "licence": "cc-by-nc-sa-4.0",
       "author": "Martin Jakobs"
     }
   },
@@ -369,7 +369,7 @@
     "image": "faceRecognition/knn-k2.png",
     "caption": "k = 2",
     "copyright": {
-      "licence": "unknown",
+      "licence": "cc-by-nc-sa-4.0",
       "author": "Martin Jakobs"
     }
   },
@@ -386,7 +386,7 @@
     "image": "faceRecognition/ungleiche-cluster.png",
     "caption": "Zwei unterschiedlich große Cluster",
     "copyright": {
-      "licence": "unknown",
+      "licence": "cc-by-nc-sa-4.0",
       "author": "Martin Jakobs"
     }
   },
@@ -394,48 +394,48 @@
     "image": "faceRecognition/bild-und-gatter.png",
     "caption": "Bild und Gatter",
     "copyright": {
-      "licence": "unknown",
-      "author": "LFW Dataset (2007)"
+      "licence": "third-party",
+      "author": "LFW Dataset (2007), University of Massachusetts Amherst; Martin Jakobs"
     }
   },
   "s8Person0Image": {
     "image": "faceRecognition/fehler-person0-bild63.png",
     "caption": "Person 0, Bild 63: Bild und Gatter",
     "copyright": {
-      "licence": "unknown",
-      "author": "LFW Dataset (2007)"
+      "licence": "third-party",
+      "author": "LFW Dataset (2007), University of Massachusetts Amherst; Martin Jakobs"
     }
   },
   "s8Person1Image": {
     "image": "faceRecognition/fehler-person1-bild60.png",
     "caption": "Person 1, Bild 60: Bild und Gatter",
     "copyright": {
-      "licence": "unknown",
-      "author": "LFW Dataset (2007)"
+      "licence": "third-party",
+      "author": "LFW Dataset (2007), University of Massachusetts Amherst; Martin Jakobs"
     }
   },
   "s8Person2Image": {
     "image": "faceRecognition/fehler-person2-bild35.png",
     "caption": "Person 2, Bild 35: Bild und Gatter",
     "copyright": {
-      "licence": "unknown",
-      "author": "LFW Dataset (2007)"
+      "licence": "third-party",
+      "author": "LFW Dataset (2007), University of Massachusetts Amherst; Martin Jakobs"
     }
   },
   "s8Person3Image": {
     "image": "faceRecognition/fehler-person3-bild219.png",
     "caption": "Person 3, Bild 219: Bild und Gatter",
     "copyright": {
-      "licence": "unknown",
-      "author": "LFW Dataset (2007)"
+      "licence": "third-party",
+      "author": "LFW Dataset (2007), University of Massachusetts Amherst; Martin Jakobs"
     }
   },
   "s8Person5Image": {
     "image": "faceRecognition/fehler-person5-bild52.png",
     "caption": "Person 5, Bild 52: Bild und Gatter",
     "copyright": {
-      "licence": "unknown",
-      "author": "LFW Dataset (2007)"
+      "licence": "third-party",
+      "author": "LFW Dataset (2007), University of Massachusetts Amherst; Martin Jakobs"
     }
   }
 }

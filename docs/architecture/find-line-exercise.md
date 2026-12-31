@@ -13,7 +13,7 @@ mark on mouse-over), then checks.
 | --- | --- |
 | `program: ProgrammingState` | The program, in any language; shown, never changed |
 | `lineIndex: Int` | The highlighted line: index into the drawing's pen-down lines in drawing order (`TurtleGraphic.renderLines`, 0-based); an arc's chords count one by one |
-| `languages: Seq[ProgrammingLanguage]` | The languages offered as tabs, Snap, Python and Java (default all three); the workbook's language is shown where offered, else the first |
+| `languages: Seq[ProgrammingLanguage]` | The languages offered, Snap, Python and Java (default all three); the workbook's language is shown where offered, else the first |
 
 The task text is a `ContentDisplay` before it. Example: the embroidery workbook's functions section (`find-line-roof`).
 
@@ -61,12 +61,16 @@ line numbers differ.
 ## Renderer and read-only editor
 
 [`HtmlFindLineRenderer`](../../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/findLine/HtmlFindLineRenderer.scala)
-shows two cards: the drawing (`TurtleDrawingScenes.highlightedLineScene`, the line as `LineResult.Current`) and the
+is an `AnswerView.Card` ([renderer boundary](workbook-interaction-architecture.md#renderer-and-editor-boundary)) with the
+drawing as its module. It shows two cards: the drawing (`TurtleDrawingScenes.highlightedLineScene`, the line as `LineResult.Current`) and the
 program in [`CodeView`](../../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/eva/CodeView.scala),
-Eva's read-only view with its language tabs, which set the workbook's language. `CodeView` passes a `StatementPicking`
+Eva's read-only view in the workbook's language where offered, else the first. `CodeView` passes a `StatementPicking`
 per language to its `CodeMirrorEditor`, which shows the code read-only (`Content.Shown`): the pointer's line
 (`CodeMirrorHandle.lineAt`) gives the hovered statement, a click writes the answer to the bound answer Var, and hovered
 and chosen statements are line decorations (`setStatementMarks`, background only). Check button and feedback come from the shared interaction line.
+Its `overview` for reviewers ([look](../lookandfeel/class-overview.md)) uses the same view without choosing, scrolled by
+`WorkbookContentPreview.unframedProgram` to `CodeView.chosenMark`; it takes the language of the choice, since another
+language does not show it.
 
 The Snap tab shows the marked project in a [`SnapBlockPicker`](../../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/snap/SnapBlockPicker.scala)
 instead of the plain preview: `SnapPreviewRenderer.renderBlocks` opens it in a temporary Snap world, as previews do, adds

@@ -24,5 +24,5 @@ case object EvacuationSimulationRenderer extends AnswerView.Factory[EvacuationEx
 
   /** The exercise's editor on its `answer`, in the workbook's fullscreen and on its own page. */
   def editor(fullInfo: FullInfo, e: EvacuationSimulationInteraction, answer: AnswerBinding[EvacuationExperiment]): EvacuationSimulationEditor =
-    EvacuationSimulationEditor(fullInfo, answer.answer, e.initial)
+    EvacuationSimulationEditor(fullInfo, e, answer.answer)
 }

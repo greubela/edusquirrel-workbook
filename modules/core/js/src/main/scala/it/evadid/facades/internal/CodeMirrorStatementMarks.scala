@@ -1,10 +1,11 @@
 package it.evadid.facades.internal
 
+import it.evadid.facades.CodeMirror
 import it.evadid.facades.CodeMirror.Api as CodeMirrorApi
 import scala.scalajs.js
 
 /** Statements marked on whole lines: each mark is `{startLine, endLine, kind}` (1-based lines, `kind` `hovered`, `chosen`,
-  * `called` or `executed`), drawn as the line class `cm-edusquirrel-statement--<kind>` on each of its lines. A set replaces the
+  * `called` or `executed`), drawn as the line class [[CodeMirror.statementMarkClass]] on each of its lines. A set replaces the
   * previous marks; a document change removes them until the next set arrives.
   */
 private[evadid] final class CodeMirrorStatementMarks extends CodeMirrorEffectDecorations[js.Array[js.Object]](movesWithText = false) {
@@ -23,7 +24,7 @@ private[evadid] final class CodeMirrorStatementMarks extends CodeMirrorEffectDec
         case _ => "hovered"
       }
       (first to last).foreach(number => ranges.push(Libraries.Decoration.line(js.Dynamic.literal(
-        `class` = s"cm-edusquirrel-statement cm-edusquirrel-statement--$kind")).range(state.doc.line(number).from)))
+        `class` = s"cm-edusquirrel-statement ${CodeMirror.statementMarkClass(kind)}")).range(state.doc.line(number).from)))
     }
     Libraries.Decoration.set(ranges, true)
   }

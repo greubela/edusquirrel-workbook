@@ -2,8 +2,12 @@ package it.evadid.workbook.interactions.evacuation
 
 import it.evadid.evacuation.core.datastructures.matrix.MatrixPosition
 import it.evadid.evacuation.evacuationGrid.algorithm.escaping.EvacuationMetaData
+import it.evadid.workbook.abstractions.ExecutionContextInformation
+import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest}
 import it.evadid.workbook.content.wip.CreateEvacuationWorkbook
 import munit.FunSuite
+
+import scala.concurrent.ExecutionContext
 
 class EvacuationRunSpec extends FunSuite {
   private val corridor = EvacuationFloorPlan.sketched("PP.E")
@@ -17,8 +21,10 @@ class EvacuationRunSpec extends FunSuite {
     })
   }
 
-  private def run(plan: EvacuationFloorPlan, neighbourhood: EvacuationNeighbourhood = EvacuationNeighbourhood.Four): EvacuationRun =
-    EvacuationRun.of(EvacuationExperiment(plan, EvacuationSettings(neighbourhood)))
+  private def run(plan: EvacuationFloorPlan, neighbourhood: EvacuationNeighbourhood = EvacuationNeighbourhood.Four): EvacuationRun = {
+    val simulation = EvacuationRun.simulate(plan, neighbourhood)
+    EvacuationRun(simulation, EvacuationRun.measure(plan, EvacuationSettings(neighbourhood), simulation))
+  }
 
   test("the sports hall preset is the source's scenario and its locker and door variants evacuate repeatably") {
     val hall = CreateEvacuationWorkbook.sportsHall
@@ -65,6 +71,24 @@ class EvacuationRunSpec extends FunSuite {
     val neighbourhoods = List(EvacuationNeighbourhood.Four, EvacuationNeighbourhood.Eight)
     assertEquals(neighbourhoods.map(run(EvacuationFloorPlan.sketched("P.", ".E"), _).result.steps), List(2, 1))
     assertEquals(neighbourhoods.map(run(CreateEvacuationWorkbook.diagonalRoom, _).result.steps), List(8, 4))
+  }
+  test("the annotation holds what the run of the floor and settings measures, whatever runs are recorded") {
+    given ExecutionContext = ExecutionContext.global
+
+    val settings = EvacuationSettings(speedMetresPerSecond = 2)
+    val experiment = EvacuationExperiment(corridor, settings)
+    val format = AnnotationFormat.EvacuationGridRunFormat
+    for {
+      measured <- EvacuationGridAnnotator().annotate(experiment, AnnotationRequest.OfAnswer, ExecutionContextInformation.default, _ => ()).result
+      shown <- EvacuationRun.of(measured)
+    } yield {
+      assertEquals(measured, run(corridor).result.copy(settings = settings))
+      assertEquals(shown, run(corridor).copy(result = measured))
+      assert(format.answers(experiment.record(measured), measured, AnnotationRequest.OfAnswer))
+      assert(!format.answers(experiment.copy(settings = EvacuationSettings()), measured, AnnotationRequest.OfAnswer))
+      assertEquals(format.empty(experiment, AnnotationRequest.OfAnswer).remainingPeople, corridor.peopleCount)
+      assertEquals(format.empty(EvacuationExperiment.initial, AnnotationRequest.OfAnswer).outcome, EvacuationOutcome.Evacuated)
+    }
   }
   test("a measurement takes the learner's trimmed label") {
     assertEquals(run(corridor).measurement("  Completed  ").label, "Completed")

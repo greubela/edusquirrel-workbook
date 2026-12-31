@@ -25,7 +25,7 @@
     "image": "primmPythonExamples/caesar-chatgpt.jpg",
     "caption": "Kaiser Caesar übergibt einem Boten eine verschlüsselte Nachricht (eigene Bearbeitung).",
     "copyright": {
-      "licence": "unknown",
+      "licence": "cc-by-nc-sa-4.0",
       "author": "ai"
     }
   },
@@ -399,8 +399,8 @@
     "image": "primmPythonExamples/caesar-buchstabenhaeufigkeit.png",
     "caption": "Durchschnittliche Buchstabenhäufigkeit in deutschen Texten: E, N, I, R und S kommen am häufigsten vor.",
     "copyright": {
-      "licence": "unknown",
-      "author": "Duden",
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Maximilian Droste, Daten: Duden",
       "source": "https://www.duden.de/sprachwissen/sprachratgeber/Die-haufigsten-Buchstaben-deutschen-Wortern"
     }
   },
@@ -416,7 +416,7 @@
     "image": "primmPythonExamples/vigenere-chatgpt.jpg",
     "caption": "Der Abt Blaise de Vigenère zeigt seine Verschlüsselungstabelle (eigene Bearbeitung).",
     "copyright": {
-      "licence": "unknown",
+      "licence": "cc-by-nc-sa-4.0",
       "author": "ai"
     }
   },
@@ -433,7 +433,7 @@
     "image": "primmPythonExamples/zeugnis_bearbeitet.jpg",
     "caption": "Ein Zeugnis mit verschiedenen Schulnoten von sehr gut bis befriedigend (eigene Bearbeitung).",
     "copyright": {
-      "licence": "unknown",
+      "licence": "third-party",
       "author": "iStock/Bildungsministerium NRW",
       "source": "https://www.schulministerium.nrw/wie-kommt-eine-zeugnisnote-zustande"
     }
