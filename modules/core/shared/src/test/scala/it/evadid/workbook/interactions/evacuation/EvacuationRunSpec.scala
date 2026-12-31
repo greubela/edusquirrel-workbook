@@ -21,8 +21,10 @@ class EvacuationRunSpec extends FunSuite {
     })
   }
 
-  private def run(plan: EvacuationFloorPlan, neighbourhood: EvacuationNeighbourhood = EvacuationNeighbourhood.Four): EvacuationRun =
-    EvacuationRun.of(plan, EvacuationSettings(neighbourhood), EvacuationRun.simulate(plan, neighbourhood))
+  private def run(plan: EvacuationFloorPlan, neighbourhood: EvacuationNeighbourhood = EvacuationNeighbourhood.Four): EvacuationRun = {
+    val simulation = EvacuationRun.simulate(plan, neighbourhood)
+    EvacuationRun(simulation, EvacuationRun.measure(plan, EvacuationSettings(neighbourhood), simulation))
+  }
 
   test("the sports hall preset is the source's scenario and its locker and door variants evacuate repeatably") {
     val hall = CreateEvacuationWorkbook.sportsHall
@@ -78,10 +80,10 @@ class EvacuationRunSpec extends FunSuite {
     val format = AnnotationFormat.EvacuationGridRunFormat
     for {
       measured <- EvacuationGridAnnotator().annotate(experiment, AnnotationRequest.OfAnswer, ExecutionContextInformation.default, _ => ()).result
-      shown <- EvacuationRun.of(corridor, settings)
+      shown <- EvacuationRun.of(measured)
     } yield {
       assertEquals(measured, run(corridor).result.copy(settings = settings))
-      assertEquals(shown.result, measured)
+      assertEquals(shown, run(corridor).copy(result = measured))
       assert(format.answers(experiment.record(measured), measured, AnnotationRequest.OfAnswer))
       assert(!format.answers(experiment.copy(settings = EvacuationSettings()), measured, AnnotationRequest.OfAnswer))
       assertEquals(format.empty(experiment, AnnotationRequest.OfAnswer).remainingPeople, corridor.peopleCount)
