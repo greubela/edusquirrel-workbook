@@ -84,7 +84,7 @@ private[interactionInfo] object TestPanel {
               htmlAttr("datetime", StringAsIsCodec) := at.toString, title := InfoUtil.datetimeFormattedInFull(at),
               InfoUtil.datetimeFormattedForHumans(at)))))),
         child.maybe <-- result.map(current => view.feedback(current).map(text =>
-          card(WorkbookLabel.InteractionRow("Feedback"), p(cls := "feedback-text", child.text <-- text)))),
+          card(WorkbookLabel.InteractionRow("Feedback"), text))),
         stepped(WorkbookLabel.InteractionRow("Visualisation"), testViews.visualisations),
         child.maybe <-- result.map(entryOf(testViews, _)).distinct.map(_.map(invocation)),
         stepped(WorkbookLabel.InteractionRow("Output"), testViews.outputs),

@@ -23,7 +23,7 @@ import it.evadid.workbook.interactions.blockchain.{HashCollisionGrader, HashPrei
 import it.evadid.workbook.interactions.pixel.PixelTargetGrader
 import it.evadid.workbook.interactions.mailbox.{MailLinkCheckGrader, MailSortingGrader, MailboxGradingInfo}
 import it.evadid.workbook.abstractions.FeedbackEntity
-import it.evadid.workbook.reports.{GradingAction, GradingSummary, GradingTexts, ScaffoldingReport}
+import it.evadid.workbook.reports.{GradingAction, GradingSummary, GradingText, GradingTexts, ScaffoldingReport}
 import it.evadid.homepage.webElements.basic.LabelSelection
 import FeedbackPresentation.*
 import scala.concurrent.{ExecutionContext, Future}
@@ -66,8 +66,11 @@ private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFor
   /** The entry's title and feedback as core names them ([[GradingTexts]]), in the current language. */
   def title(entry: GradingSummary.Entry): Signal[String] = TestOverview.testTitle(fullInfo, grading, entry)
 
-  def feedback(entry: GradingSummary.Entry): Option[Signal[String]] =
-    GradingTexts.feedback(entry).map(text => fullInfo.signals.texts.map(text.in).distinct)
+  /** Feedback a grader wrote shows as the workbook shows content (Markdown, code), feedback core names as words. */
+  def feedback(entry: GradingSummary.Entry): Option[Element] = GradingTexts.feedback(entry).map {
+    case GradingText.Written(content) => div(cls := "feedback-text feedback-content", show(content))
+    case named => p(cls := "feedback-text", child.text <-- fullInfo.signals.texts.map(named.in).distinct)
+  }
 
   private def request(operation: => Future[?]): Unit = {
     val result = Try(operation).fold(Future.failed, identity)
