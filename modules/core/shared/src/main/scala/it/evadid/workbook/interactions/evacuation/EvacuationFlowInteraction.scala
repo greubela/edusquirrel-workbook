@@ -2,13 +2,12 @@ package it.evadid.workbook.interactions.evacuation
 
 import it.evadid.core.util.error.SerializedException
 
-import it.evadid.evacuation.core.io.instances.eva.evacuationFlow.{EvaFlowGraphBase64Converter, EvaGraphFlowJsonConverter}
+import it.evadid.evacuation.evacuationFlow.io.EvaFlowGraphText
 import it.evadid.evacuation.evacuationFlow.model.evagraph.EvaGraphModel
 import it.evadid.workbook.abstractions.InteractionFormat.EvacuationFlowInteractionFormat
 import it.evadid.workbook.abstractions.{ElementId, WorkbookInteractionElement}
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementSerializable}
 
-import scala.util.Try
 
 /** A flow evacuation scenario ([[EvacuationFlowScenario]]): routers holding people, exits and the connections between
   * them, drawn on an area of its own size, possibly over a background image. The answer is the scenario; each
@@ -65,7 +64,7 @@ object EvacuationFlowInteraction {
   /** The graph a text written by the original application's Store holds, as JSON or Base64; why it holds none. */
   def readGraph(text: String): Either[String, EvaGraphModel] = {
     val trimmed = text.trim
-    Try(EvaGraphFlowJsonConverter.decode(trimmed)).orElse(Try(EvaFlowGraphBase64Converter.decode(trimmed))).toEither
+    EvaFlowGraphText.json.tryDeserialize(trimmed).orElse(EvaFlowGraphText.base64.tryDeserialize(trimmed))
       .left.map(_ => "The text is neither a scenario in JSON nor in Base64")
   }
 
