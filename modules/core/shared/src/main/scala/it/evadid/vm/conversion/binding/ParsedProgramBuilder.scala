@@ -6,7 +6,7 @@ import it.evadid.vm.conversion.intrinsics.TextIntrinsics
 import it.evadid.vm.conversion.neutral.*
 import it.evadid.vm.conversion.{ReadLanguageProfile, SourceSyntax}
 import it.evadid.vm.conversion.snapcode.SnapProfile
-import it.evadid.vm.conversion.intrinsics.{CoreLibrary, ListIntrinsics, TypedUse}
+import it.evadid.vm.conversion.intrinsics.{CoreLibrary, IntrinsicSpellings, ListIntrinsics, TypedUse}
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.core.datastructures.language.LanguageMap
@@ -341,7 +341,7 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
       (done :+ built, method.origin.fold(after.sources)(after.sources.function(_, built)))
     }
     val built = owner.copy(methods = methods.toList)
-    val reported = definition.origin.zip(ParsedProgramBuilder.classNameWritten(definition.name)).fold(sources)((span, pattern) => sources.appliedAt(pattern, span))
+    val reported = definition.origin.zip(ParsedProgramBuilder.classNameWritten(language, definition.name)).fold(sources)((span, pattern) => sources.appliedAt(pattern, span))
     (built, context.registerClass(definition.name, built).withSources(_ => reported))
   }
 
@@ -754,13 +754,15 @@ private[conversion] object ParsedProgramBuilder {
     */
   val classNameCapitalized: PatternInfo = PatternInfo("class-name-capitalized", relevant = true)
 
-  /** [[classNameCapitalized]] with the class's names, if the writers write the class `name` with other capitals
-    * (`math` as `Math`); a name a language keeps apart (`Math_`, [[it.evadid.vm.naming.SourceNames]]) is written as it is.
+  /** [[classNameCapitalized]] with the class's names, if the writers write the class `name`, read from `language`,
+    * with other capitals (`math` as `Math`); a name a language keeps apart (`Math_`, [[it.evadid.vm.naming.SourceNames]])
+    * is written as it is. The message names the class as the program wrote it ([[IntrinsicSpellings.asWritten]]).
     */
-  def classNameWritten(name: String): Option[PatternInfo] = {
+  def classNameWritten(language: ProgrammingLanguage, name: String): Option[PatternInfo] = {
     val written = BeDataType.ClassType(BeEntityName.fromCodeString(name)).capitalized
-    val keptApart = Seq(Java, Python).exists(language => SourceNames.identifier(written, language) == name)
-    Option.when(written != name && !keptApart)(classNameCapitalized.copy(description = Messages("ClassNameWritten", Messages.code(name), Messages.code(written))))
+    val keptApart = Seq(Java, Python).exists(target => SourceNames.identifier(written, target) == name)
+    Option.when(written != name && !keptApart)(classNameCapitalized.copy(description =
+      Messages("ClassNameWritten", Messages.code(IntrinsicSpellings.asWritten(language, name)), Messages.code(written))))
   }
 
   /** Relevant: written back, `(double) d` of a decimal reads `d`, Python's `int(n)` of a whole number `n` and `str(s)`

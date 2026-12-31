@@ -177,8 +177,9 @@ private[binding] final class CallBinding(language: ProgrammingLanguage, syntax: 
         }
     }
 
-  /** A function a type resolves ([[TypedUse.Function]]: `len`, `index_of`), unless the program declares its own, else a
-    * built-in conversion or the program's or a library's function.
+  /** A function a type resolves ([[TypedUse.Function]]: `len`, `index_of`), unless the program declares its own (a
+    * library it holds as its own definitions, as Python's `index_of`), else a built-in conversion or the program's or a
+    * library's function. A built-in's name is never the program's own ([[IntrinsicSpellings.reservedNames]]).
     */
   private def moduleFunction(name: String, arguments: List[BeExpression]): ParseStep[BeExpression] =
     resolution(TypedUse.Function(name, arguments), BeExpressionUnsupported(s"$name(...)", Some(language), _))
@@ -186,18 +187,18 @@ private[binding] final class CallBinding(language: ProgrammingLanguage, syntax: 
 
   private def builtinFunction(name: String, arguments: List[BeExpression]): ParseStep[BeExpression] = arguments match {
     case List(value@BeUseValue(_: BeDataValueLiteral, _)) if name == "float" && value.staticInformationExpression.staticType == BeDataType.Int =>
-      builtinStep(name, arguments)(coerced(value, BeDataType.Numeric))
+      coerced(value, BeDataType.Numeric)
     case List(value) if name == "int" && value.staticInformationExpression.staticType == BeDataType.Int ||
       name == "float" && arguments.size == 1 && arguments.head.staticInformationExpression.staticType == BeDataType.Numeric ||
       name == "str" && language == Python && arguments.size == 1 && arguments.head.staticInformationExpression.staticType == BeDataType.String =>
-      builtinStep(name, arguments)(ParseStep.update(_.withSources(_.applying(ParsedProgramBuilder.sameTypeConversion))).map(_ => value))
+      ParseStep.update(_.withSources(_.applying(ParsedProgramBuilder.sameTypeConversion))).map(_ => value)
     // Snap's `join` converts each item with `str`: a text's is left out, unreported, as `join` writes back alike.
     case List(value) if name == "str" && language == SnapLanguage && value.staticInformationExpression.staticType == BeDataType.String =>
-      builtinStep(name, arguments)(ParseStep.pure(value))
+      ParseStep.pure(value)
     case _ => functionCall(name, arguments)
   }
 
-  /** The built-in `value` a call of `name` means, unless the program declares its own `name`. */
+  /** The resolved `value` a call of `name` means, unless the program declares its own `name`. */
   private def builtinStep(name: String, arguments: List[BeExpression])(value: => ParseStep[BeExpression]): ParseStep[BeExpression] =
     ParseStep.inspect(_.declaredCallableNames(name)).flatMap(own => if own then functionCall(name, arguments) else value)
 

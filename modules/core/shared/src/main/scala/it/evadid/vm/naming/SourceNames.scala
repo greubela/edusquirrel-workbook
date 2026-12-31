@@ -83,7 +83,15 @@ object SourceNames {
 
   /** A name as the target language can spell it: a name kept apart gets a trailing underscore (`new` → `new_`). */
   def identifier(name: String, language: ProgrammingLanguage): String =
-    if keptApart(name, language).nonEmpty then name + "_" else name
+    if keptApart(name, language).nonEmpty then apart(name) else name
+
+  /** `name` kept apart: with a trailing underscore (`new` → `new_`), which writers and reading add
+    * ([[it.evadid.vm.conversion.intrinsics.IntrinsicSpellings.reservedNames]]).
+    */
+  def apart(name: String): String = name + "_"
+
+  /** The name `name` keeps apart, if it is one ([[apart]]: `len_` → `len`). */
+  def keptApartFrom(name: String): Option[String] = Option.when(name.length > 1 && apart(name.dropRight(1)) == name)(name.dropRight(1))
 
   /** The Python name of `name` in `humanLanguage`: snake case, kept apart where Python needs it (`from_`, `print_`).
     * The Python writer, the interpreter, the unit-test harness and the Snap conversion all name an entity by it, so a

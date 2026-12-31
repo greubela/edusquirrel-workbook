@@ -65,6 +65,11 @@ class IntrinsicFeaturesSpec extends FunSuite {
     val written = python.toOption.collect { case text: ProgrammingStateTextBased => text.moduleTexts.mkString }.getOrElse(fail(python.toString))
     assert(written.contains("items.remove(4)") && written.contains("items.pop()") && !written.contains("index_of"), written)
   }
+  test("a program's own function named like a built-in is its own, and the built-in stays the built-in in every language") {
+    check("def len(value):\n    return 0\n\nitems = [2, 4, 6]\nitems.pop()\nprint(len(items))\nprint(items[1])\n", "0\n4\n")
+    // A parameter named like a built-in hides it in its function alone.
+    check("def bigger(abs):\n    return abs + 1\n\nprint(bigger(2))\nprint(abs(-4))\n", "3\n4\n")
+  }
   test("literal separators also work when Snap has a splitting mode of that name") {
     check("print(len('a,wordb,word'.split(',word')))\nprint(len('csvcsv'.split('csv')))\nif 'word' in 'a word b':\n    print('found')\n", "3\n3\nfound\n")
   }

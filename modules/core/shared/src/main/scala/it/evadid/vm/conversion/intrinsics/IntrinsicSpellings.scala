@@ -7,6 +7,7 @@ import it.evadid.vm.code.defining.BeDefineFunction
 import it.evadid.vm.conversion.neutral.NeutralExpression
 import it.evadid.vm.types.BeDataType
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
+import it.evadid.vm.naming.SourceNames
 
 /** Module 5: how Java and Python write the shared built-ins and library calls, by theme ([[IntrinsicTheme]]), read by
   * [[ReadIntrinsicCalls]] and the binder, and written by the writers ([[spelling]]). Where several spellings mean the
@@ -34,6 +35,22 @@ private[vm] object IntrinsicSpellings {
   private val unsupported: Seq[UnsupportedCall] = themes.flatMap(_.unsupported)
 
   private val resolutions: Seq[TypedResolution] = themes.flatMap(_.resolutions)
+
+  /** The names built-ins take in `language`, which a program's own definitions do not share: its library's
+    * ([[SourceNames.libraryNames]]), its constants' ([[IntrinsicField]]: Python's `pi`) and the names the binder reads
+    * by name in every language: console output's ([[SystemIntrinsics.names]]: `print`, `println`) and the conversions'
+    * ([[ConversionIntrinsics.names]]: `str`). Reading renames a program's own definition of one ([[ReadIntrinsicCalls]]),
+    * so a call of such a name always means the built-in.
+    */
+  def reservedNames(language: ProgrammingLanguage): Set[String] =
+    SourceNames.libraryNames.getOrElse(language, Set.empty) ++ fields.filter(_.language == language).flatMap(_.path.headOption) ++
+      SystemIntrinsics.names ++ ConversionIntrinsics.names
+
+  /** `name` as a program written in `language` spells it: a name reading renamed as a built-in's ([[reservedNames]]:
+    * `len_`) without its underscore, as messages name it.
+    */
+  def asWritten(language: ProgrammingLanguage, name: String): String =
+    SourceNames.keptApartFrom(name).filter(reservedNames(language)).getOrElse(name)
 
   /** What `use`, written in `language`, means by its operands' types: the first theme resolution that applies
     * ([[TypedResolution]]); none when the binder binds it as it is.
