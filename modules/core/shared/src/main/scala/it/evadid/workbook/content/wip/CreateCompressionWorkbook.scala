@@ -1,7 +1,5 @@
 package it.evadid.workbook.content.wip
 
-import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
-
 import it.evadid.workbook.abstractions.WorkbookId
 
 import it.evadid.core.datastructures.language.LanguageConfig
@@ -17,6 +15,7 @@ import it.evadid.workbook.interactions.compression.CompressionExperimentInteract
 import it.evadid.workbook.interactions.slideshow.*
 import it.evadid.workbook.elements.structure.Workbook
 import it.evadid.workbook.interactions.compression.*
+import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
 
 /** Native reconstruction of every chapter and activity in the retained standalone workbook. */
 case class CreateCompressionWorkbook() extends WorkbookFactory {

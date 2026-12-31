@@ -1,7 +1,5 @@
 package it.evadid.workbook.content.wip
 
-import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
-
 import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.core.datastructures.language.AppLanguage.{Danish, English, German, Python}
 import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapContentId}
@@ -21,6 +19,7 @@ import it.evadid.workbook.abstractions.grading.GradingImportance.REQUIRED_TEST
 import it.evadid.workbook.interactions.programming.ProgrammingTestGrader
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{ProgramStructureGrader, ProgramStructureRequirement, RecreateShapeGrader, ShapeComparison, ShapeTarget}
+import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
 
 /** The PRIMM worksheets by Maximilian Droste, one workbook per [[PrimmEdition]] and one section per worksheet:
   * [[PrimmPythonCourse]] and [[PrimmPythonExamples]] hold their structure and each edition's language map its texts, all maintained

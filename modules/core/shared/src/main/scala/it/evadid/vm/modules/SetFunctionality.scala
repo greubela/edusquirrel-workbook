@@ -107,7 +107,7 @@ object SetFunctionality {
     */
   def bound(intrinsic: BeIntrinsic, set: BeExpression, arguments: List[BeExpression]): Either[UnsupportedReason, BeFunctionCall] = arguments match {
     case List(other) if algebra.contains(intrinsic) && !isSet(other) => Left(UnsupportedReason.SetArgument(methodNames(intrinsic)))
-    case List(other) if withItems(intrinsic) && !(isSet(other) || other.staticInformationExpression.staticType.isInstanceOf[BeDataType.ListType]) =>
+    case List(other) if withItems(intrinsic) && !(isSet(other) || ListFunctionality.isList(other)) =>
       Left(UnsupportedReason.SetItems(methodNames(intrinsic)))
     case _ => Right(call(intrinsic, set, arguments))
   }

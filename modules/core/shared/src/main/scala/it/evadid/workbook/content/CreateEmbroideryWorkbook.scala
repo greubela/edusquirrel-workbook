@@ -1,7 +1,5 @@
 package it.evadid.workbook.content
 
-import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
-
 import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.workbook.elements.{ContentView, DrawingSource, ProgramSource}
 
@@ -25,6 +23,7 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.session.user.User
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
 import it.evadid.workbook.elements.structure.{ExerciseSelection, Workbook, WorkbookSection}
+import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
 
 case class CreateEmbroideryWorkbook() extends WorkbookFactory {
 

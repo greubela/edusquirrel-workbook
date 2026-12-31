@@ -94,8 +94,6 @@ trait WorkbookFactory {
     ExerciseContainer(id, LanguageMapContentId(langIdContainerLabel), elements)
   }
 
-
-
   /*
   Basic Lines
    */
@@ -109,7 +107,6 @@ trait WorkbookFactory {
 
   protected def instructionCollapsibleHint(id: ElementId, titleMapId: String, bodyMapId: String, initiallyCollapsed: Boolean = true): CollapsibleInstructionElement =
     CollapsibleInstructionElement(id, LanguageMapContentId(titleMapId), LanguageMapContentId(bodyMapId), initiallyCollapsed)
-
 
   protected def checklist(elementId: ElementId, langIdCheckboxLabel: String): WorkbookInteractionElement[LabeledCheckboxInteractionFormat.type] = {
     LabeledCheckboxInteraction(elementId, LanguageMapContentId(langIdCheckboxLabel))
@@ -153,6 +150,5 @@ trait WorkbookFactory {
       items.map((labelKey, correctFieldIndex, errorKey, reasonPromptKey, explanationKey) => (AssignmentItem(WorkbookContent(LanguageMapContentId(labelKey)),
         Some(LanguageMapContentId(errorKey)), Some(LanguageMapContentId(reasonPromptKey)), explanationKey.map(LanguageMapContentId(_))),
         correctFieldIndex)), immediateFeedback)
-
 
 }
