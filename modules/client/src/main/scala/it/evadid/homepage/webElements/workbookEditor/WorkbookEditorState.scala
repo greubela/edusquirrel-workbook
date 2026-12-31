@@ -56,11 +56,17 @@ final class WorkbookEditorState(fullInfo: FullInfo) {
   private def present: WorkbookDraft = history.now().present
 
   /** Applies `change` to the draft, or shows why it is refused. */
-  def edit(change: WorkbookDraft => Either[WorkbookEditProblem, WorkbookDraft]): Unit = change(present) match {
-    case Right(next) =>
+  def edit(change: WorkbookDraft => Either[WorkbookEditProblem, WorkbookDraft]): Unit = editWith(change(_).map(_ -> ()))
+
+  /** [[edit]] with what the change says about itself besides the draft (the texts it added), none where it is refused. */
+  def editWith[A](change: WorkbookDraft => Either[WorkbookEditProblem, (WorkbookDraft, A)]): Option[A] = change(present) match {
+    case Right((next, result)) =>
       problem.set(None)
       history.update(_.record(next))
-    case Left(reason) => problem.set(Some(reason))
+      Some(result)
+    case Left(reason) =>
+      problem.set(Some(reason))
+      None
   }
 
   /** A change that cannot be refused, such as a text. */

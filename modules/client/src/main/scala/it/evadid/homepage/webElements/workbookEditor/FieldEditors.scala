@@ -137,12 +137,9 @@ final class FieldEditors(fullInfo: FullInfo, state: WorkbookEditorState) {
     state.edit(current => set.flatMap(WorkbookEdits.update(current, _)))
 
   /** Writes an element that comes with new texts (a part or text added with its placeholders). */
-  private def commitWithTexts(add: WorkbookDraft => Either[WorkbookEditProblem, (WorkbookElement, Set[LanguageMapEntry])]): Set[LanguageMapContentId] = {
-    // Adding is worked out once on the draft the edit applies to, so its texts are the ones written.
-    val added = add(state.history.now().present)
-    state.edit(current => added.flatMap((element, texts) => WorkbookEdits.update(current, element, texts)))
-    added.toOption.fold(Set.empty)(_._2.map(_.contentId))
-  }
+  private def commitWithTexts(add: WorkbookDraft => Either[WorkbookEditProblem, (WorkbookElement, Set[LanguageMapEntry])]): Set[LanguageMapContentId] =
+    state.editWith(current => add(current).flatMap((element, texts) =>
+      WorkbookEdits.update(current, element, texts).map(_ -> texts.map(_.contentId)))).getOrElse(Set.empty)
 
   /** "+ `caption`": the one look of adding a part or an optional text. */
   private def addButton(caption: Signal[String], action: () => Unit): Button = button(typ := "button", cls := "workbook-editor__button workbook-editor__button--add",

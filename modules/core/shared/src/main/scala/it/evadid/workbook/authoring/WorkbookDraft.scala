@@ -27,16 +27,16 @@ final case class WorkbookDraft(workbook: Workbook, texts: ParsedTriples, textGro
   def entries(id: LanguageMapContentId): Seq[LanguageMapEntry] = texts.entries.filter(_.contentId == id).toSeq
 
   /** The content of `id` for `language`, if written. */
+  def content(id: LanguageMapContentId, language: LanguageScope[HumanLanguage]): Option[LanguageMapContent] =
+    entries(id).find(entry => entry.language == language && entry.programmingLanguage == LanguageScope.AllLanguages)
+      .map(_.content)
+
   /** The text naming `id` where one line stands for it (a part's line in the editor): its first written language's,
     * as the workbook offers them, else its text for all languages.
     */
   def summary(id: LanguageMapContentId): String =
     (languages.availableHumanLanguages.map(LanguageScope.Only(_)) :+ LanguageScope.AllLanguages).iterator
       .flatMap(content(id, _).map(_.asString)).find(_.trim.nonEmpty).getOrElse("")
-
-  def content(id: LanguageMapContentId, language: LanguageScope[HumanLanguage]): Option[LanguageMapContent] =
-    entries(id).find(entry => entry.language == language && entry.programmingLanguage == LanguageScope.AllLanguages)
-      .map(_.content)
 
   /** The kind of text `id` holds, from its entries (plain text where it has none). */
   def textKind(id: LanguageMapContentId): TextKind = TextKind.of(entries(id).map(_.content))
