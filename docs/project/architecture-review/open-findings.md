@@ -87,8 +87,8 @@ layer order and the engine rules, then resolve the cycles.
   `workbook.registry`.
 - `TextInputLlmGrader` keeps its own retry loop beside `LlmHintLoop`.
 - **Feedback demo.** Prompt, hint and diagnosis texts switch between German and English in code (about 45 places in
-  `PromptTemplates`, `QualityGate`, `BlockFeedbackFeedbackBuilder`, `DiagnosisEngine`, `FunctionNameChecker`); see its
-  [design](../feedback-demo/design.md).
+  `PromptTemplates`, `QualityGate`, `BlockFeedbackFeedbackBuilder`, `DiagnosisEngine`, `FunctionNameChecker`); they move
+  to the language map, a to-do of its [design](../feedback-demo/design.md).
 
 ## 5. Saved formats
 

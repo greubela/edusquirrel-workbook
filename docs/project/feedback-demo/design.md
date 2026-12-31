@@ -100,6 +100,12 @@ Entschieden: Ein Laufzeitfehler mit Zeile wird ein `Diagnostic` der neuen Art `D
 (`RuntimeErrors` liest den Traceback); die Demo markiert ihn über die core→CodeMirror-Umwandlung
 (`CodeMirrorEditor.mark`). Kein Editor stellt Laufzeitfehler bisher im Code dar, die Konsole zeigt sie als Text.
 
+## To-do: Prompt- und Hinweistexte in die Sprachdatei
+
+`PromptTemplates`, `QualityGate`, `BlockFeedbackFeedbackBuilder`, `DiagnosisEngine` und `FunctionNameChecker` wählen
+ihre Texte noch im Code zwischen Deutsch und Englisch (rund 45 Stellen). Sie ziehen in die Sprachdatei `feedbackDemo`,
+über `FeedbackDemoExercises.textIn`, wie die Testanzeige; Dänisch und weitere Sprachen folgen damit von selbst.
+
 ## To-do: Laufzeitfehler in den Editoren markieren
 
 Die Editoren könnten `RuntimeError` im Code markieren wie die Demo. Dafür ist ein UI-Design nötig, das abgenommen
@@ -137,9 +143,8 @@ Entschieden, jede einzeln:
     Seite stehen in der Sprachdatei `feedbackDemo` (`FeedbackDemoExercises.text`); Beschriftungen, die es im Workbook
     schon gibt (KI-Abzeichen, Fehler, Sprache), kommen aus `WorkbookLabel`.
 
-Offen: Prompt-, Hinweis- und Diagnosetexte (`PromptTemplates`, `QualityGate`, `BlockFeedbackFeedbackBuilder`,
-`DiagnosisEngine`, `FunctionNameChecker`) wählen im Code zwischen Deutsch und Englisch. Ob Anweisungen an das LLM in die Sprachdatei gehören,
-braucht eine eigene Entscheidung.
+Entschieden: Auch die Anweisungen an das LLM und die Hinweis- und Diagnosetexte stehen in den Sprachdateien, wie alle
+anderen Texte (siehe To-do unten).
 
 ### Anforderungen der TextInteraction an `LlmHintLoop`
 
