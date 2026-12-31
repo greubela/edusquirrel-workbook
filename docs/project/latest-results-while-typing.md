@@ -63,6 +63,13 @@ reports the latest answer the learner gave (`InteractionHistory.latestGiven`), n
 A stopped or failed annotation of the current state without any value is outdated over the last completed one; the
 console's status line names the failure.
 
+## Open questions
+
+- **Runs after a reload.** Program runs live in the session only (`ProgramRunFormat.persisted = false`), so the console
+  shows no earlier run after a reload. Recording them would need a sync scope per annotation format beside the
+  answers' importance, and a cleanup for the run recorded after every change; worth it only once the console is missed
+  after a reload.
+
 ## Diagnostics
 
 One list per editor (replacing the merge of `CodeComponentAnalysis.warnings` and `UncommittedMarks.unreadable`):
