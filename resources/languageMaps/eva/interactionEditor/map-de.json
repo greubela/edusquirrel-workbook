@@ -996,5 +996,5 @@
   "NetworkEditor-FileHint": "Das Netz als Textdatei, wie NetVisard sie liest und schreibt.",
   "NetworkEditor-FileDownload": "Herunterladen",
   "NetworkEditor-FileUpload": "Hochladen",
-  "NetworkEditor-FileInvalid": "Die Datei ist kein NetVisard-Netz für diesen Datensatz."
+  "NetworkEditor-FileInvalid": {"template": "Die Datei ist kein NetVisard-Netz für diesen Datensatz oder hat mehr als _ innere Schichten oder _ Neuronen je innerer Schicht."}
 }

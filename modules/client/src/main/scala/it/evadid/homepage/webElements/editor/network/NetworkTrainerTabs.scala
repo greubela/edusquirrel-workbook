@@ -20,7 +20,7 @@ import scala.util.{Failure, Random, Success}
 /** The network trainer's side tabs, the same in every mode: how the network is built, which images it works with
   * (`data`), and its file as NetVisard reads and writes it ([[NetVisardFormat]]).
   */
-final class NetworkTrainerTabs(fullInfo: FullInfo, answer: Var[NetworkAnswer], data: NetworkTrainerData, reset: AnswerReset) {
+final class NetworkTrainerTabs(fullInfo: FullInfo, interaction: NetworkTrainingInteraction, answer: Var[NetworkAnswer], data: NetworkTrainerData, reset: AnswerReset) {
 
   import NetworkTrainerData.Source
   import NetworkTrainerTabs.*
@@ -56,9 +56,14 @@ final class NetworkTrainerTabs(fullInfo: FullInfo, answer: Var[NetworkAnswer], d
         SideTabControls.fields(t(InteractionEditorLabel.NetworkEditor("Activation")) -> SideTabControls.Choices.named[Activation](Activation.values.toSeq,
           option => t(activationName(option)), answer.signal.map(_.network.activation),
           option => answer.update(current => current.copy(network = current.network.copy(activation = option)))))),
-      SideTabControls.card(fullInfo, InteractionEditorLabel.NetworkEditor("Progress"),
+      Option.when(interaction.trains)(SideTabControls.card(fullInfo, InteractionEditorLabel.NetworkEditor("Progress"),
         p(text <-- fullInfo.signals.textSignal(InteractionEditorLabel.NetworkEditor("Trained"), answer.signal.map(current => Seq(current.trainedImages.toString)))),
-        SideTabControls.tools(reset.button(t(InteractionEditorLabel.Editor("Reset"))))))
+        SideTabControls.tools(reset.button(t(InteractionEditorLabel.Editor("Reset")))))))
+  }
+
+  private def sourceName(source: Source): Signal[String] = source match {
+    case Source.BuiltIn(option) => t(datasetName(option))
+    case Source.Uploaded(name, _) => Val(name)
   }
 
   private def dataset: Element = {
@@ -74,14 +79,9 @@ final class NetworkTrainerTabs(fullInfo: FullInfo, answer: Var[NetworkAnswer], d
     SideTabControls.panel(
       SideTabControls.card(fullInfo, InteractionEditorLabel.NetworkEditor("TabDataset"),
         data.source.signal.changes --> (_ => problem.set(None)),
-        if data.free then SideTabControls.fields(t(InteractionEditorLabel.NetworkEditor("BuiltIn")) -> SideTabControls.Choices.named[Source](NetworkDataset.values.toSeq.map(Source.BuiltIn(_)), {
-          case Source.BuiltIn(option) => t(datasetName(option))
-          case Source.Uploaded(name, _) => Val(name)
-        }, data.source.signal, data.source.set))
-        else p(child.maybe <-- data.source.signal.map {
-          case Source.BuiltIn(option) => Some(span(text <-- t(datasetName(option))))
-          case Source.Uploaded(name, _) => Some(span(name))
-        }),
+        if data.free then SideTabControls.fields(t(InteractionEditorLabel.NetworkEditor("BuiltIn")) -> SideTabControls.Choices.named[Source](
+          NetworkDataset.values.toSeq.map(Source.BuiltIn(_)), sourceName, data.source.signal, data.source.set))
+        else p(text <-- data.source.signal.flatMapSwitch(sourceName)),
         p(text <-- data.images.combineWith(t(InteractionEditorLabel.NetworkEditor("DatasetInfo"))).map((found, template) => found.toOption.fold("")(set =>
           template.filledIn(Seq(set.training.size.toString, set.test.size.toString, set.labels.mkString(", ")))))),
         imagesStatus),
@@ -126,7 +126,8 @@ final class NetworkTrainerTabs(fullInfo: FullInfo, answer: Var[NetworkAnswer], d
         SideTabControls.iconButton(UiIcon.Download, t(InteractionEditorLabel.NetworkEditor("FileDownload")),
           onClick --> (_ => fullInfo.contentControl.downloadToDisc.downloadFile(fileName, NetVisardFormat.write(answer.now())))),
         SideTabControls.iconButton(UiIcon.Upload, t(InteractionEditorLabel.NetworkEditor("FileUpload")), onClick --> (_ => choice.open()))),
-      p(role := "alert", child.text <-- invalid.signal.combineWith(t(InteractionEditorLabel.NetworkEditor("FileInvalid"))).map((shown, message) => if shown then message else ""))))
+      p(role := "alert", child.text <-- invalid.signal.combineWith(fullInfo.signals.textSignal(InteractionEditorLabel.NetworkEditor("FileInvalid"),
+        Seq(NeuralNetwork.maxHiddenLayers.toString, NeuralNetwork.maxHiddenNeurons.toString))).map((shown, message) => if shown then message else ""))))
   }
 }
 

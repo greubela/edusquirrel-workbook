@@ -84,5 +84,5 @@
   "networkExerciseTitle": "Træn et netværk",
   "networkTask": "Træn et netværk, der genkender mindst 70 % af gråtonetestbillederne korrekt. Billederne er 2 × 2 pixels og skal genkendes som mørke, grå eller lyse.",
   "networkWeightsTitle": "Indstil et netværk i hånden",
-  "networkWeightsTask": "Dette netværk genkender endnu intet, alle vægte er 0. Indstil dem i hånden, så det genkender mindst 70 % af testbillederne korrekt."
+  "networkWeightsTask": "Dette netværk opfatter alle billeder som mørke, fordi alle vægte er 0. Indstil dem i hånden, så det genkender mindst 70 % af testbillederne korrekt."
 }

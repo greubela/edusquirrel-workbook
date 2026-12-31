@@ -15,4 +15,5 @@ The model behind it: [network trainer architecture](../../architecture/workbooks
 - **Side tabs.** Network (structure, activation, training so far, reset), data set, and file. A graded task shows its data
   set without a choice. A network that does not fit the data set says what it needs and where to make a new one.
 
-A task that offers only some modes shows only their tabs, and none for a single one.
+A task that offers only some modes shows only their tabs, and none for a single one; without training it says nothing about
+training so far. The side tabs stay otherwise.

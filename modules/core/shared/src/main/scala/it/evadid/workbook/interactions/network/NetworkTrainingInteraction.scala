@@ -20,6 +20,9 @@ case class NetworkTrainingInteraction(elementId: ElementId, dataset: NetworkData
   require(modes.nonEmpty, "The trainer offers at least one mode")
   initial.foreach(answer => validateState(answer))
 
+  /** Whether the task offers training, so that how many images trained the network says something. */
+  def trains: Boolean = modes.contains(NetworkTrainerMode.Train)
+
   override val defaultValue: NetworkAnswer = initial.getOrElse(NetworkAnswer(dataset.newNetwork, 0))
   override lazy val childrenOfThisElement = Nil
   override val gradingElements: Seq[NetworkAccuracyGrader] = minimumAccuracy.map(NetworkAccuracyGrader(dataset, _)).toList

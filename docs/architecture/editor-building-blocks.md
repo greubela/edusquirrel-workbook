@@ -43,7 +43,7 @@ comparison, SHA-256 and the square-middle hash use it. Plain text fields of answ
 `show(value)`, and text that reads (`parse`) is written at once; text that does not read stays in the field, marked
 invalid, until the next outside change replaces it. Text reading as the stored value stays as typed (`0.50` for
 `0.5`). Neuron's weights and threshold (its `parse` checks `NeuronParameters.safeFor`), Blockchain's nonce per block,
-Compression's numbers and the evacuation speed use it. The QR editor keeps its own state (whether a text fits depends
+Compression's numbers, the evacuation speed and the network trainer's weights use it. The QR editor keeps its own state (whether a text fits depends
 on the other options) but follows the answer through `DraftText.following`. The evacuation floor's scenario text is a
 load/store buffer, not a draft of the answer.
 

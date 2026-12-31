@@ -82,7 +82,7 @@ object NetworkImages {
         Either.cond(labels.size >= 2 && labels.size <= NeuralNetwork.maxOuterNeurons,
           NetworkImages(width, height, labels, part("Train"), part("Test")), s"The images do not name 2 to ${NeuralNetwork.maxOuterNeurons} classes")
       case Seq() => Left("No file is named <number>_<Train|Test>_<class>.png")
-      case Seq(_) => Left(s"A data set holds at most $maxImages images of at most $NeuralNetwork.maxOuterNeurons pixels")
+      case Seq(_) => Left(s"A data set holds at most $maxImages images of at most ${NeuralNetwork.maxOuterNeurons} pixels")
       case _ => Left("The images are not all of one size")
     }
   }

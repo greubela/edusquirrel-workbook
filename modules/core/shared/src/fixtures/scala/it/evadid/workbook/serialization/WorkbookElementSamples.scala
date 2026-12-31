@@ -43,7 +43,7 @@ import it.evadid.workbook.interactions.sql.{SqlCommandExercise, SqlDatabaseConfi
 import it.evadid.core.util.error.SerializedException
 import it.evadid.workbook.interactions.programming.findLine.FindLineProgrammingExercise
 import it.evadid.workbook.interactions.plot.{CoordinatePlotInteraction, PlotAxis}
-import it.evadid.workbook.interactions.network.{Activation, NetworkAnswer, NetworkDataset, NetworkTrainingInteraction, NeuralNetwork}
+import it.evadid.workbook.interactions.network.{Activation, NetworkAnswer, NetworkDataset, NetworkTrainerMode, NetworkTrainingInteraction, NeuralNetwork}
 import it.evadid.workbook.interactions.evacuation.{EvacuationConstructFloorInteraction, EvacuationFlowInteraction, EvacuationSimulationInteraction}
 import it.evadid.workbook.interactions.compression.{CompressionExperimentInteraction, RunLengthText}
 import it.evadid.workbook.interactions.blockchain.{TeachingBlock, TeachingChain}
@@ -108,7 +108,8 @@ object WorkbookElementSamples {
       EvacuationConstructFloorInteraction(ElementId("evacuation")),
       EvacuationFlowInteraction(ElementId("evacuation-flow")),
       NetworkTrainingInteraction(ElementId("network"), NetworkDataset.Flags3x3,
-        Some(NetworkAnswer(NeuralNetwork.random(Seq(9, 4, 2), Activation.ReLU, seed = 3), 20)), Some(0.9)),
+        Some(NetworkAnswer(NeuralNetwork.random(Seq(9, 4, 2), Activation.ReLU, seed = 3), 20)), Some(0.9),
+        Seq(NetworkTrainerMode.Weights, NetworkTrainerMode.Test)),
       UnicodeComparisonInteraction(ElementId("unicode"), content("text/unicode"), UnicodeComparisonAnswer("paypal.com", "payраl.com")),
       BlockchainInteraction(ElementId("chain"), content("hash/chain"), TeachingChain(
         List(TeachingBlock("Anna → Lukas: 4 HP")))),

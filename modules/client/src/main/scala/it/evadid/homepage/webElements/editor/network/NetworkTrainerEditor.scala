@@ -24,7 +24,7 @@ final case class NetworkTrainerEditor(fullInfo: FullInfo, interaction: NetworkTr
     reset: AnswerReset) extends Editor[NetworkAnswer] {
 
   private val data = NetworkTrainerData(fullInfo, interaction, answer.now().network)
-  private val tabs = NetworkTrainerTabs(fullInfo, answer, data, reset)
+  private val tabs = NetworkTrainerTabs(fullInfo, interaction, answer, data, reset)
   private val network = answer.signal.map(_.network).distinct
   private val images: Signal[Option[NetworkImages]] = data.images.map(_.toOption)
   /** The images while the network reads them. */

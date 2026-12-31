@@ -996,5 +996,5 @@
   "NetworkEditor-FileHint": "Netværket som tekstfil, som NetVisard læser og skriver den.",
   "NetworkEditor-FileDownload": "Download",
   "NetworkEditor-FileUpload": "Upload",
-  "NetworkEditor-FileInvalid": "Filen er ikke et NetVisard-netværk til dette datasæt."
+  "NetworkEditor-FileInvalid": {"template": "Filen er ikke et NetVisard-netværk til dette datasæt, eller den har mere end _ skjulte lag eller _ neuroner pr. skjult lag."}
 }

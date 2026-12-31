@@ -996,5 +996,5 @@
   "NetworkEditor-FileHint": "The network as a text file, as NetVisard reads and writes it.",
   "NetworkEditor-FileDownload": "Download",
   "NetworkEditor-FileUpload": "Upload",
-  "NetworkEditor-FileInvalid": "The file is no NetVisard network for this data set."
+  "NetworkEditor-FileInvalid": {"template": "The file is no NetVisard network for this data set, or it has more than _ hidden layers or _ neurons per hidden layer."}
 }

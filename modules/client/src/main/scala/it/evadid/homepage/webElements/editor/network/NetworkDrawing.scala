@@ -105,8 +105,8 @@ object NetworkDrawing {
 
   private def label(fullInfo: FullInfo, id: LanguageMapContentId): Signal[String] = fullInfo.signals.textSignal(id)
 
-  /** A weight as the drawing and the editor name it. */
-  def shown(weight: Double): String = f"$weight%.3f".replace('-', '−')
+  /** A weight as the drawing names it. */
+  private def shown(weight: Double): String = f"$weight%.3f".replace('-', '−')
 
   /** What a neuron (its layer and place in it) of a network with these layers is called. */
   def names(fullInfo: FullInfo): Signal[(Seq[Int], Int, Int) => String] =
