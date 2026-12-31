@@ -104,7 +104,7 @@ final case class ReadNumber(value: BigDecimal, bound: NumberBound, unit: Option[
     .fold(value)(own => value * own.factor / expected.factor)
 }
 
-/** How a number field reads its numbers: as decimals, or as whole numbers, rounded down; its spinner steps by `step`. */
+/** How a number field reads its numbers: as decimals, or as whole numbers, without their decimals; its spinner steps by `step`. */
 enum NumberMode derives ReadWriter {
   case Integer, Decimal
 
@@ -130,10 +130,10 @@ enum NumberMode derives ReadWriter {
       text.substring(0, number.number.start) + next(number) + text.substring(number.number.end))
   }
 
-  /** The number `text` holds ([[ReadNumber.parse]]), in integer mode rounded down (`4.9` is 4, `-4.1` is -5): what the
+  /** The number `text` holds ([[ReadNumber.parse]]), in integer mode without its decimals (`4.9` is 4, `-4.1` is -4): what the
     * field shows as read, checks and steps from. */
   def read(text: String): Option[ReadNumber] = ReadNumber.parse(text).map(number => this match {
-    case Integer => number.copy(value = NumberMode.roundedDown(number.value))
+    case Integer => number.copy(value = NumberMode.withoutDecimals(number.value))
     case Decimal => number
   })
 }
@@ -142,8 +142,8 @@ object NumberMode {
   /** Digits after which a value is an error of floating point functions: `sqrt(3)^2` is 2.9999999999999996, meant is 3. */
   private val exactDigits = 12
 
-  private def roundedDown(value: BigDecimal): BigDecimal =
-    value.setScale(exactDigits, BigDecimal.RoundingMode.HALF_EVEN).setScale(0, BigDecimal.RoundingMode.FLOOR)
+  private def withoutDecimals(value: BigDecimal): BigDecimal =
+    value.setScale(exactDigits, BigDecimal.RoundingMode.HALF_EVEN).setScale(0, BigDecimal.RoundingMode.DOWN)
 }
 
 object ReadNumber {

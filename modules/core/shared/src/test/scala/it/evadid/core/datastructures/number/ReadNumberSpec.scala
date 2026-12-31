@@ -46,14 +46,15 @@ class ReadNumberSpec extends FunSuite {
     assertEquals(number.map(read => "ca. 2,5 t".substring(read.number.start, read.number.end)), Some("2,5"))
   }
 
-  test("integer mode rounds down and steps by one from the value read; the spinner keeps the mark and the unit") {
+  test("integer mode drops the decimals and steps by one from the value read; the spinner keeps the mark and the unit") {
     def whole(text: String) = NumberMode.Integer.read(text).map(_.value)
-    assertEquals(List("4,0", "4,9", "-4,1", "sqrt(3)^2").map(whole), List(4, 4, -5, 3).map(value => Some(BigDecimal(value))))
+    assertEquals(List("4,0", "4,9", "-4,1", "-0,5", "sqrt(3)^2").map(whole), List(4, 4, -4, 0, 3).map(value => Some(BigDecimal(value))))
     val algebrite = Map("(25/10)+((1/10))" -> "13/5")
     assertEquals(NumberMode.Decimal.stepped("ca. 2,5 t", up = true, algebrite), "ca. 2.6 t")
     assertEquals(NumberMode.Integer.stepped("~3 Äpfel", up = true, algebrite), "~4 Äpfel")
     assertEquals(NumberMode.Integer.stepped("sin(0) + 0.5 t", up = true, algebrite), "1 t")
     assertEquals(NumberMode.Integer.stepped("4,9", up = false, algebrite), "3")
+    assertEquals(NumberMode.Integer.stepped("-4,1", up = true, algebrite), "-3")
     assertEquals(NumberMode.Integer.stepped("", up = false, algebrite), "-1")
   }
 }
