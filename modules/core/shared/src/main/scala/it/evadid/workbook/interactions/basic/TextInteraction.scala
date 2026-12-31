@@ -74,6 +74,8 @@ object TextInteraction {
         check <- element.getOptionalElementAs[Option[TextCheck]]("check", None)
         llm <- element.getOptionalElementAs[Option[LlmHelp]]("llm", None)
         hintCards <- element.getOptionalElementAs[Seq[LanguageMapContentId]]("hintCards", Nil)
-      } yield TextInteraction(element.elementId, check, llm, hintCards)
+        texts <- Either.cond(check.forall(c => !AcceptedAnswers.expectsNumber(c.accepted)), check,
+          SerializedException("A number answer is a NumberInteraction"))
+      } yield TextInteraction(element.elementId, texts, llm, hintCards)
   }
 }

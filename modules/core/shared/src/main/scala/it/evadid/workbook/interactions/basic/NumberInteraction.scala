@@ -19,7 +19,7 @@ import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElement
 case class NumberInteraction(override val elementId: ElementId, mode: NumberMode = NumberMode.Integer, check: Option[TextCheck] = None,
     label: Option[LanguageMapContentId] = None, hintCards: Seq[LanguageMapContentId] = Nil)
   extends WorkbookInteractionElement[TextInteractionFormat.type] {
-  require(check.forall(_.accepted.forall(_.isInstanceOf[AcceptedAnswer.Number])), "A number field accepts numbers only")
+  require(check.forall(NumberInteraction.numbersOnly), "A number field accepts numbers only")
 
   override val associatedFactory = NumberInteraction.factory
   override lazy val childrenOfThisElement: Seq[WorkbookElement] = List()
@@ -30,6 +30,9 @@ case class NumberInteraction(override val elementId: ElementId, mode: NumberMode
 }
 
 object NumberInteraction {
+  /** Whether `check` accepts numbers only, as a number field's check must. */
+  def numbersOnly(check: TextCheck): Boolean = check.accepted.forall(_.isInstanceOf[AcceptedAnswer.Number])
+
   val factory: WorkbookElementFactory.SimpleWorkbookElementFactory[NumberInteraction] = new WorkbookElementFactory.SimpleWorkbookElementFactory[NumberInteraction] {
     override protected val constructorFieldOrder = List("elementId", "mode", "check", "label", "hintCards")
 
@@ -46,6 +49,7 @@ object NumberInteraction {
         check <- element.getOptionalElementAs[Option[TextCheck]]("check", None)
         label <- element.getOptionalElementAs[Option[LanguageMapContentId]]("label", None)
         hintCards <- element.getOptionalElementAs[Seq[LanguageMapContentId]]("hintCards", Nil)
-      } yield NumberInteraction(element.elementId, mode, check, label, hintCards)
+        numbers <- Either.cond(check.forall(numbersOnly), check, SerializedException("A number field accepts numbers only"))
+      } yield NumberInteraction(element.elementId, mode, numbers, label, hintCards)
   }
 }

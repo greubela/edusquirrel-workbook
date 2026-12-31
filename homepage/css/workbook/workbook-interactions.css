@@ -325,7 +325,7 @@ textarea.workbook-interaction {
 }
 
 .number-answer__ignored {
-    background: color-mix(in srgb, var(--color-accent-error) 25%, transparent);
+    background: var(--color-number-ignored);
     border-radius: var(--radius-sm);
 }
 

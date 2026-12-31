@@ -76,7 +76,7 @@ final class EvacuationFlowEditing(fullInfo: FullInfo, answer: Var[EvacuationFlow
 
   /** A whole number from `min` to `max`, typed or stepped by one with the spinner; out of range it is clamped. */
   private def numberInput(current: Signal[Int], min: Int, max: Int, update: Int => Unit): HtmlElement = {
-    def set(text: String): Unit = text.trim.toIntOption.map(_.max(min).min(max)).foreach(update)
+    def set(text: String): Unit = NumberMode.Integer.read(text).map(_.value.toInt.max(min).min(max)).foreach(update)
 
     val field = input(typ := "text", inputMode := "numeric", value <-- current.map(_.toString), onChange.mapToValue --> set)
     NumberSpinner(field, NumberMode.Integer, () => field.ref.value, set)
