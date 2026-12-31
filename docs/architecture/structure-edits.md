@@ -65,9 +65,10 @@ never reads or writes `BeExpression`, so the text stays the single source of tru
 `StructureEdits.applied`, writes the module to `state` and shows the returned path's entry
 (`CodeComponentLanguage.shownAfterEdit`: a function, else its class, so a changed attribute can be chosen again); a
 `Refusal` maps to the dialog's message keys. The block editor's variable names are refused the same way
-(`BeProgramStructure.validName`: `InvalidName`, `Exists`), mapped by `BlockVariableDialog`. A new class is written and checked by the core (`newClass`); placing it
-stays with the editor, which owns the modules: a Java class becomes a module of its own (`addModule`, refusing another
-module's name, `CodeComponentCommits`), a Python class an owner in the same module.
+(`BeProgramStructure.validName`: `InvalidName`, `Exists`), mapped by `BlockVariableDialog`. A new class is written and
+checked by the core (`newClass`); placing it stays with the editor, which owns the modules: a Java class becomes a
+module of its own (`addModule`, refusing another module's name, `CodeComponentCommits`), a Python class an owner in the
+same module.
 The actions receive the selected entry's path (`UmlClassDiagram.pathOf`) instead of its code.
 
 ## Not chosen

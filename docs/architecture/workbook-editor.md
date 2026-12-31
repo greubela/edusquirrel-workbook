@@ -29,8 +29,8 @@ core (`it.evadid.workbook.authoring`) and are tested on the JVM; the client
   refused.
 - **`WorkbookEditProblem`**: why a change is refused or a file opens only in part, for `WorkbookEdits`,
   `AuthoringField`, `WorkbookArchive` and `WorkbookDraft.unreadableNote`. The client shows its `text`
-  (`Message-WorkbookEdit-<case>`, [messages](messages.md#translations)) in the problem bar; only `Failed`, a thrown
-  error in its own words, stays untranslated.
+  (`Message-WorkbookEdit-<case>`, [messages](messages.md#translations)) in the problem bar; only `Failed`, a technical
+  failure (a thrown error, a broken invariant), stays untranslated.
 - **`WorkbookStructure`** is the one place that knows which elements hold children and how to copy them with other
   children: a section takes boxes, a box takes no boxes. Insert, move and remove use only it.
 - **`InsertionSlot(parentId, index)`** names an "add" field.

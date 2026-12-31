@@ -6,7 +6,7 @@ import it.evadid.workbook.abstractions.ElementId
 
 /** Why the workbook editor refuses a change, cannot open a file or opens it only in part ([[WorkbookEdits]],
   * [[AuthoringField]], [[WorkbookArchive]]). Its [[text]] is the entry `Message-WorkbookEdit-<case>`, named literally
-  * ([[Messages]]); only [[Failed]] carries a technical failure in its own words.
+  * ([[Messages]]); only [[Failed]] carries a technical failure, untranslated.
   */
 enum WorkbookEditProblem {
   /** An element id with other characters than letters, digits, `-`, `_` and `.`. */
@@ -30,7 +30,9 @@ enum WorkbookEditProblem {
   case UnreadableArchive(detail: String)
   /** An opened workbook keeps elements it cannot read unchanged ([[WorkbookDraft.unreadableNote]]). */
   case UnreadableElements(ids: Seq[ElementId])
-  /** A technical failure, e.g. a workbook whose construction or saving throws, in the exception's words. */
+  /** A technical failure in English words: a thrown error (a workbook whose construction or saving throws) or a broken
+    * invariant of the editor's own transitions.
+    */
   case Failed(detail: String)
 
   def text: MessageText = this match {
