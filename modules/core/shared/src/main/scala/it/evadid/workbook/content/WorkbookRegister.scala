@@ -10,8 +10,11 @@ import it.evadid.workbook.content.test.CreateTestWorkbook
   * The shape of the day is not among them: it has a workbook for each exercise ([[ShapeOfTheDay]]).
   */
 object WorkbookRegister {
-  /** The design workbook's page id. */
-  val Design = "design"
+  /** The design workbook's page id. A constant, so that the catalogue and the routes, which name it while they are
+    * initialised, do not initialise this object, which itself reads the catalogue (parallel tests would otherwise
+    * deadlock on the cycle).
+    */
+  final val Design = "design"
 
   /** The workbooks' factories by their page's id, in the catalogue's order and the design workbook last. */
   val pages: Seq[(String, () => WorkbookFactory)] =
