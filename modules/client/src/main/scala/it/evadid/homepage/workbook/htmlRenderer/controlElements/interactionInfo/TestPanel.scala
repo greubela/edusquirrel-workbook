@@ -62,7 +62,7 @@ private[interactionInfo] object TestPanel {
 
     /** The entry as a card: a call or main method as written, the program's own start by name. */
     def invocation(at: ProgramEntry): Element = card(WorkbookLabel.InteractionRow("Invocation"),
-      at.written.fold(p(cls := "feedback-text", child.text <-- view.label(WorkbookLabel.InteractionRow("ProgramStart"))))(written =>
+      at.written.fold(FeedbackEntryRow.words(view.label(WorkbookLabel.InteractionRow("ProgramStart"))))(written =>
         code(cls := "test-panel__call", written)))
 
     /** The error the test's run stopped with, as its result reports it. */

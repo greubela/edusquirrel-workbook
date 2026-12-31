@@ -24,4 +24,7 @@ private[interactionInfo] object FeedbackEntryRow {
             time.map(at => timeTag(cls := "feedback-date", htmlAttr("datetime", StringAsIsCodec) := at.toString,
               title := InfoUtil.datetimeFormattedInFull(at), InfoUtil.datetimeFormattedForHumans(at))))),
         text))
+
+  /** Feedback in plain words, keeping their line breaks: the one `feedback-text` paragraph. */
+  def words(text: Signal[String]): Element = p(cls := "feedback-text", child.text <-- text)
 }

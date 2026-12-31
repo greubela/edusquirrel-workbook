@@ -69,7 +69,7 @@ private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFor
   /** Feedback a grader wrote shows as the workbook shows content (Markdown, code), feedback core names as words. */
   def feedback(entry: GradingSummary.Entry): Option[Element] = GradingTexts.feedback(entry).map {
     case GradingText.Written(content) => div(cls := "feedback-text feedback-content", show(content))
-    case named => p(cls := "feedback-text", child.text <-- fullInfo.signals.texts.map(named.in).distinct)
+    case named => FeedbackEntryRow.words(fullInfo.signals.texts.map(named.in).distinct)
   }
 
   private def request(operation: => Future[?]): Unit = {
