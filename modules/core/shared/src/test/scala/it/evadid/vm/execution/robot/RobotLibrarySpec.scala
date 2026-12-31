@@ -1,6 +1,6 @@
 package it.evadid.vm.execution.robot
 
-import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
+import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.core.util.io.JsonText
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.dependencies.KnownDependencies
@@ -70,11 +70,12 @@ class RobotLibrarySpec extends FunSuite {
     assertEquals(ProgramRun.of(state, ProgramRunRequest()).outcome, ExecutionOutcome.Unrunnable(RobotWorld.noWorld))
   }
 
-  test("Java and Python call the library through the class Robot and read back as the same program") {
+  test("Java and Python call the library through the class Robot, Snap through its blocks, and read back as the same program") {
     val java = ProgrammingStateConverter.convertToLanguage(state, Java).orThrow
     assert(text(java).contains("while (!Robot.isWall()) {"), text(java))
     assert(text(java).contains("Robot.setMark();"), text(java))
-    val python = ProgrammingStateConverter.convertToLanguage(java, Python).orThrow
+    val snap = ProgrammingStateConverter.convertToLanguage(java, SnapLanguage).orThrow
+    val python = ProgrammingStateConverter.convertToLanguage(snap, Python).orThrow
     assert(text(python).contains("Robot.put_brick()"), text(python))
     assertEquals(robotCommands(ProgramRun.of(python, ProgramRunRequest(inputs = ModuleInputs.none.withWorld(RobotFunctionality.moduleName, start)))),
       robotCommands(ProgramRun.of(state, ProgramRunRequest(inputs = ModuleInputs.none.withWorld(RobotFunctionality.moduleName, start)))))

@@ -1,6 +1,7 @@
 package it.evadid.workbook.interactions.programming
 
 import it.evadid.vm.execution.turtle.TurtleOperations
+import it.evadid.vm.modules.RobotFunctionality
 import it.evadid.vm.state.snap.SnapBlockCatalog
 import it.evadid.vm.state.snap.SnapBlockCatalog.SnapInputKind
 import munit.FunSuite
@@ -19,7 +20,8 @@ class SnapBlockCatalogSpec extends FunSuite {
         assert(spec.spec.nonEmpty, clue = primitive.snapSelector)
       }
     }
-    assertEquals(SnapBlockCatalog.ExtraPrimitives.map(_.snapSelector).toSet, Set("backward", "home", "circle"))
+    assertEquals(SnapBlockCatalog.ExtraPrimitives.map(_.snapSelector).toSet, Set("backward", "home", "circle") ++
+      RobotFunctionality.operations.map(_.snapSelector))
   }
 
   test("input kinds are complete and distinguish color from strings") {

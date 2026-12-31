@@ -8,7 +8,7 @@ import it.evadid.vm.state.snap.SnapBlockCatalog
 import scala.scalajs.js
 import scala.scalajs.js.JSConverters.*
 
-/** Turtle circle, home and backward primitives, which the bundled Snap lacks, and `point in direction` facing right
+/** The blocks the bundled Snap lacks ([[SnapBlockCatalog.ExtraPrimitives]]: turtle circle, home and backward, the robot's blocks), and `point in direction` facing right
   * by default ([[SnapHeadingConvention]]).
   *
   * Snap rebuilds its primitive table with `SpriteMorph.prototype.initBlocks()` whenever a loaded project
@@ -43,7 +43,7 @@ object SnapExtraPrimitives {
     SnapHeadingConvention.faceRight(blocks)
     SnapBlockCatalog.ExtraPrimitives.foreach { primitive =>
       primitive.extraSpec.foreach { spec =>
-        val info = js.Dynamic.literal(`type` = "command", category = spec.category, spec = spec.spec,
+        val info = js.Dynamic.literal(`type` = spec.blockType, category = spec.category, spec = spec.spec,
           only = js.Dynamic.global.SpriteMorph)
         if spec.defaults.nonEmpty then
           info.updateDynamic("defaults")(spec.defaults.map(value => js.JSON.parse(JsonText.render(value))).toJSArray)

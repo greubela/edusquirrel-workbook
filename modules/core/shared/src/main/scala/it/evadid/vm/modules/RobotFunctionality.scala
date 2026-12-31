@@ -10,17 +10,14 @@ import it.evadid.vm.types.BeDataType
   * programs call ([[library]]), the spellings ([[it.evadid.vm.conversion.intrinsics.RobotIntrinsics]]), the recorded
   * commands ([[RobotCommand]]), the stubs of execution Python and the Snap blocks follow. An operation is named like a
   * turtle command: an English canonical name and a German second spelling of its `BeEntityName` (`move`, `schritt`).
-  * Python calls an operation as a function of the module `robot` (`robot.turn_left()`), Java as a static method of the
-  * class `Robot` (`Robot.turnLeft()`). What an operation does to the world is [[it.evadid.vm.execution.robot.RobotWorld]]'s.
+  * Python and Java call an operation as a static method of the class `Robot` (`Robot.turn_left()`, `Robot.turnLeft()`),
+  * Snap as a block of its own ([[Operation.snapSelector]]). What an operation does to the world is [[it.evadid.vm.execution.robot.RobotWorld]]'s.
   */
 object RobotFunctionality {
   /** The module's name: the class Java calls, and the key of its input, the start world, in a run's request
     * ([[it.evadid.vm.execution.ModuleInputs]]).
     */
   val moduleName = "Robot"
-
-  /** The module Python imports and calls. */
-  val pythonModule = "robot"
 
   /** What the robot does: each changes the world or fails ([[it.evadid.vm.execution.robot.RobotWorld.apply]]). */
   enum Action {
@@ -53,6 +50,12 @@ object RobotFunctionality {
 
     /** The name a program of `language` writes in `style`. */
     def spelled(language: HumanLanguage, style: NamingStyle): String = name.getNameIn(language, style)
+
+    /** The selector of the operation's Snap block, which Snap lacks and the editor injects: `robotTurnLeft`. */
+    def snapSelector: String = "robot" + spelled(English, NamingStyle.CamelCase).capitalize
+
+    /** The label of the operation's Snap block: `turn left`, a question for a query (`is wall?`). */
+    def snapSpec: String = spelled(English, NamingStyle.SnakeCase).replace("_", " ") + result.fold("")(_ => "?")
 
     /** Every spelling a program may write, in any of the languages and styles. */
     def spellings: Seq[String] = Seq(English, German).flatMap(language =>
