@@ -309,8 +309,8 @@
 /* Field and buttons touch and share their straight edge, so they read as one control. */
 .number-spinner { display: flex; align-items: stretch; gap: 0; flex: 1 1 auto; min-width: 0; }
 /* The field (a bare input, or a number answer's field) is square where the buttons join it. */
-.number-spinner > input:first-child, .number-spinner .number-answer__field { border-top-right-radius: 0; border-bottom-right-radius: 0; }
-.number-spinner:has(:focus-visible, .number-answer__input:focus) { border-radius: var(--radius-sm); box-shadow: var(--shadow-focus); }
+.number-spinner > input:first-child, .number-spinner .number-field { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.number-spinner:has(:focus-visible, .number-field__input:focus) { border-radius: var(--radius-sm); box-shadow: var(--shadow-focus); }
 .number-spinner > :first-child { flex: 1 1 auto; min-width: 0; }
 /* The buttons form one column right of the field, rounded on the outside only and split by a line; each shows a
    chevron (up turned over). */
@@ -345,6 +345,56 @@
 .number-spinner__buttons > .number-spinner__button:focus-visible { outline: none; box-shadow: inset var(--shadow-focus); }
 .number-spinner__button > .ui-icon { width: var(--space-lg); height: var(--space-lg); }
 .number-spinner__button:first-child > .ui-icon { transform: rotate(180deg); }
+
+/* A number typed as text (NumberField). The marks layer lies under the transparent field with the same font, padding and
+   text, so its red marks stand under the ignored parts of the typed text. */
+.number-field {
+    min-width: 0;
+    position: relative;
+    display: flex;
+    border: var(--interaction-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-base);
+}
+
+.number-field:focus-within { border-color: var(--color-focus); }
+
+.number-field > .number-field__input,
+.number-field > .number-field__marks {
+    box-sizing: border-box;
+    margin: 0;
+    font: inherit;
+    line-height: normal;
+    letter-spacing: normal;
+    padding: var(--space-xs) var(--space-sm);
+    white-space: pre;
+}
+
+.number-field > .number-field__input {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+    border: none;
+    background: transparent;
+    color: var(--color-text-primary);
+}
+
+.number-field__input:focus-visible { outline: none; }
+
+.number-field__marks {
+    display: flex;
+    align-items: center;
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    color: transparent;
+    pointer-events: none;
+}
+
+.number-field__ignored {
+    background: var(--color-number-ignored);
+    border-radius: var(--radius-sm);
+}
 
 /* A status shown as a pill (the catalogue's card status, the account page's status): the place sets the tone through
    --tone and --tone-surface (e.g. feedback-status--*, interaction-feedback.css) and the font size. */

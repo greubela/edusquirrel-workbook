@@ -438,14 +438,14 @@
     bottom: var(--text-draft-mark-inset);
 }
 td:has(> .number-reading) { position: relative; }
-:is(td, .number-answer__field) > .number-reading {
+:is(td, .number-field) > .number-reading {
     position: absolute;
     top: 50%;
     right: calc(2 * var(--space-sm));
     transform: translateY(-50%);
 }
 /* Over a number field's right end, the reading keeps clear of the uncommitted icon. */
-.number-answer__field > .number-reading { right: calc(2 * var(--text-draft-mark-inset) + var(--text-draft-mark-size)); }
+.number-field > .number-reading { right: calc(2 * var(--text-draft-mark-inset) + var(--text-draft-mark-size)); }
 /* Lines grown for the flowchart gutter centre their text (CodeMirrorFlowchartRendering); every other gutter beside
    them centres its elements alike. */
 .edusquirrel-code-mirror .cm-gutter:not(.cm-flowchart-gutter) .cm-gutterElement {

@@ -15,65 +15,75 @@ import org.scalajs.dom
 /** A network drawn as NetVisard draws it ([[NetworkLayout]]): blue connections carry positive weights, red ones negative
   * weights, the stronger the larger. Pointing at a connection shows its weight. `values` colours the neurons by their
   * values for an image and `classes` names the output neurons. With `editing`, a click on a connection opens the field of
-  * its weight, and one on a neuron behind the input the fields of all weights into it, each on its connection.
+  * its weight, and one on a neuron behind the input the fields of all weights into it, each on its connection; the
+  * drawing is then as large as these fields need, and the place it stands in scrolls.
   */
 final class NetworkDrawing(fullInfo: FullInfo, network: Signal[NeuralNetwork], values: Signal[Option[Seq[Seq[Double]]]] = Val(None),
     classes: Signal[Seq[String]] = Val(Nil), editing: Option[NetworkDrawing.Editing] = None) {
 
   import NetworkDrawing.*
 
-  private val pointed = Var(Option.empty[Connection])
+  private def layoutOf(layers: Seq[Int]): NetworkLayout =
+    if editing.isEmpty then NetworkLayout(layers) else NetworkLayout.withFieldRoom(layers)
+
+  /** The current network's layout. */
+  private val layout: Signal[NetworkLayout] = network.map(_.layers).distinct.map(layoutOf)
+
+  /** The connection pointed at, and where. */
+  private val pointed = Var(Option.empty[(Connection, Point[Double])])
 
   private val names = NetworkDrawing.names(fullInfo)
 
-  /** The connection pointed at with its weight, while the network has it. */
-  private val pointedWeight: Signal[Option[(Connection, Double)]] =
-    pointed.signal.combineWith(network).map((connection, current) => connection.flatMap(at => current.weight(at).map(at -> _))).distinct
+  /** The connection pointed at with its weight and where it is pointed at, while the network has it. */
+  private val pointedWeight: Signal[Option[(Connection, Double, Point[Double])]] =
+    pointed.signal.combineWith(network).map((pointedAt, current) =>
+      pointedAt.flatMap((connection, at) => current.weight(connection).map((connection, _, at)))).distinct
 
   private def point(layout: NetworkLayout, event: dom.MouseEvent): Unit = {
-    val pointer = DrawingPointer.of(event, event.currentTarget.asInstanceOf[dom.Element], NetworkLayout.width, NetworkLayout.height)
-    pointed.set(layout.connectionNear(pointer.at, pointerReach * pointer.perPixel))
+    val pointer = DrawingPointer.of(event, event.currentTarget.asInstanceOf[dom.Element], layout.width, layout.height)
+    pointed.set(layout.connectionNear(pointer.at, pointerReach * pointer.perPixel).map(_ -> pointer.at))
   }
 
   /** The chosen connections. */
   private val chosen: Signal[Seq[Connection]] = editing.fold[Signal[Seq[Connection]]](Val(Nil))(_.choice.signal
-    .combineWith(network.map(_.layers).distinct).map((choice, layers) => choice.toSeq.flatMap(NetworkLayout(layers).chosen)).distinct)
+    .combineWith(layout).map((choice, at) => choice.toSeq.flatMap(at.chosen)).distinct)
 
-  def element: HtmlElement = div(cls := "network-drawing",
+  def element: HtmlElement = div(cls := "network-drawing", cls("network-drawing--editing") := editing.nonEmpty,
+    styleProp("--layout-width") <-- layout.map(_.width.toString), styleProp("--layout-height") <-- layout.map(_.height.toString),
     editing.map(edit => onKeyDown.filter(event => event.key == "Escape" && edit.choice.now().nonEmpty)
       .preventDefault.stopPropagation --> (_ => edit.choice.set(None))),
-    child <-- network.map(_.layers).distinct.map(layers => drawing(NetworkLayout(layers))),
+    child <-- layout.map(drawing),
     child.maybe <-- pointedWeight.combineWith(network, names, chosen).map((pointedAt, current, name, open) =>
-      pointedAt.filter((connection, _) => open != Seq(connection)).map((connection, weight) =>
-        weightLabel(NetworkLayout(current.layers), connection, weight, name(current.layers, _, _)))),
-    editing.map(edit => children <-- edit.choice.signal.combineWith(network.map(_.layers).distinct).distinct.map((choice, layers) =>
-      choice.toSeq.flatMap(fields(edit, NetworkLayout(layers), _)))))
+      pointedAt.filter((connection, _, _) => open != Seq(connection)).map((connection, weight, at) =>
+        weightLabel(layoutOf(current.layers), at, connection, weight, name(current.layers, _, _)))),
+    editing.map(edit => children <-- edit.choice.signal.combineWith(layout).distinct.map((choice, at) =>
+      choice.toSeq.flatMap(fields(edit, at, _)))))
 
   /** The fields of the chosen weights on their connections: a single one with its connection's name. */
   private def fields(edit: Editing, layout: NetworkLayout, choice: NetworkChoice): Seq[HtmlElement] = {
     def named(connection: Connection) = names.map(name =>
       s"${name(layout.layers, connection.layer, connection.from)} → ${name(layout.layers, connection.layer + 1, connection.to)}")
-    def at(pos: Point[Double]) = styleAttr := s"--x: ${100 * pos.x / NetworkLayout.width}%; --y: ${100 * pos.y / NetworkLayout.height}%"
+    def at(pos: Point[Double]) = styleAttr := s"--x: ${100 * pos.x / layout.width}%; --y: ${100 * pos.y / layout.height}%"
     choice match {
       case NetworkChoice.Weight(_) => layout.chosen(choice).map(connection => div(cls := "network-weight network-weight--single",
         at(layout.start(connection).between(layout.end(connection), 0.5)), span(text <-- named(connection)), edit.field(connection, named(connection)),
         onMountCallback(context => Option(context.thisNode.ref.querySelector("input")).foreach(_.asInstanceOf[dom.html.Input].select()))))
-      case NetworkChoice.Neuron(_, _) => layout.fieldColumn(layout.chosen(choice)).toSeq.flatten.map((connection, pos) =>
+      case NetworkChoice.Neuron(_, _) => layout.fieldColumn(layout.chosen(choice)).map((connection, pos) =>
         div(cls := "network-weight", at(pos), edit.field(connection, named(connection))))
     }
   }
 
   private def drawing(layout: NetworkLayout): Element = svg.svg(svg.cls := "network-drawing__graph",
-    svg.viewBox := s"0 0 ${NetworkLayout.width} ${NetworkLayout.height}",
+    svg.viewBox := s"0 0 ${layout.width} ${layout.height}",
     svg.role := "group", svg.svgAttr("aria-label", StringAsIsCodec, None) <-- label(fullInfo, InteractionEditorLabel.NetworkEditor("Drawing")),
     onMouseMove --> (event => point(layout, event)),
     onMouseLeave --> (_ => pointed.set(None)),
     editing.map(edit => Seq[Modifier[SvgElement]](
       svg.cls("network-drawing__graph--choice") <-- pointed.signal.map(_.nonEmpty),
-      onClick --> (_ => edit.choice.set(pointed.now().map(NetworkChoice.Weight(_)))))),
+      onClick --> (_ => edit.choice.set(pointed.now().map((connection, _) => NetworkChoice.Weight(connection)))))),
     svg.g(svg.cls("network-drawing__background") <-- chosen.map(_.nonEmpty), children <-- network.map(lines(layout, _, layout.layers.indices.init.flatMap(layout.connections)))),
     svg.g(svg.cls := "network-drawing__chosen", children <-- network.combineWith(chosen).map(lines(layout, _, _))),
-    svg.g(children <-- pointedWeight.map(_.toSeq.map((connection, weight) => line(layout, connection, weight, strength = 1, "network-edge--pointed")))),
+    svg.g(children <-- pointedWeight.map(_.toSeq.map((connection, weight, _) => line(layout, connection, weight, strength = 1, "network-edge--pointed")))),
     layout.layers.indices.flatMap(layer => (0 until layout.neurons(layer)).map(neuron(layout, layer, _))))
 
   private def lines(layout: NetworkLayout, network: NeuralNetwork, connections: Seq[Connection]): Seq[SvgElement] =
@@ -113,14 +123,12 @@ final class NetworkDrawing(fullInfo: FullInfo, network: Signal[NeuralNetwork], v
         onKeyDown.filter(event => event.key == "Enter" || event.key == " ").preventDefault --> (_ => target.set(Some(choice))))))
   }
 
-  /** The weight beside the middle of its connection. */
-  private def weightLabel(layout: NetworkLayout, connection: Connection, weight: Double, name: (Int, Int) => String): HtmlElement = {
-    val at = layout.start(connection).between(layout.end(connection), 0.5)
+  /** The weight beside the pointer, `at`. */
+  private def weightLabel(layout: NetworkLayout, at: Point[Double], connection: Connection, weight: Double, name: (Int, Int) => String): HtmlElement =
     div(cls := "network-drawing__weight",
-      left := s"${100 * at.x / NetworkLayout.width}%", top := s"${100 * at.y / NetworkLayout.height}%",
+      left := s"${100 * at.x / layout.width}%", top := s"${100 * at.y / layout.height}%",
       text <-- label(fullInfo, InteractionEditorLabel.NetworkEditor("WeightOf")).map(_.filledIn(Seq(shown(weight), name(connection.layer, connection.from),
         name(connection.layer + 1, connection.to)))))
-  }
 }
 
 object NetworkDrawing {
