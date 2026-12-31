@@ -14,20 +14,23 @@ import scala.scalajs.concurrent.JSExecutionContext.queue
 import scala.util.Try
 
 /** One shared report of a graded part ([[GradedPart]]: an interaction, or a stage of a shared exercise) per history
-  * update, independent of the number of mounted views; [[requestGrading]] checks the part's current answer on its graders.
+  * update, independent of the number of mounted views; [[requestGrading]] checks the part's current answer on its graders
+  * and tells `requested`, which records that the user has learned to check.
   */
 final class GradingReporter private(
     val isGradingSupported: Boolean,
     val scaffolders: Seq[ScaffolderReference],
     val report: Signal[InteractionReport[?]],
     val graders: Seq[WorkbookInteractionGrader[?, ?]],
-    check: () => Future[?]
+    check: () => Future[?],
+    requested: () => Unit
 ) {
   private val checksEnded = new EventBus[Unit]
 
   /** Checks the part's current answer on its graders on the user's request. */
   def requestGrading(): Future[?] = {
     val running = check()
+    requested()
     running.onComplete(_ => checksEnded.emit(()))(using queue)
     running
   }
@@ -50,7 +53,7 @@ object GradingReporter {
   /** Capture F here; views receive format-independent reports without casts. A history whose answer cannot be read
     * reports the default answer ([[InteractionReport.of]]), so that the page still renders.
     */
-  def apply[F <: InteractionFormat](part: GradedPart[F], interactions: InteractionController): GradingReporter = {
+  def apply[F <: InteractionFormat](part: GradedPart[F], interactions: InteractionController, requested: () => Unit): GradingReporter = {
     val interaction = part.interaction
     val report = interactions.historySignal(interaction).map { history =>
       val report = part.report(Try(history))
@@ -61,6 +64,6 @@ object GradingReporter {
     // A stage shows no hints: the history keeps one hint per answer, not one per stage (docs/architecture/programming-exercise-stages.md).
     new GradingReporter(part.graders.nonEmpty,
       interaction.scaffoldingElements.map(_.reference).filter(_ => part.element eq interaction),
-      report, part.graders, () => interactions.requestGrading(interaction, part.graders))
+      report, part.graders, () => interactions.requestGrading(interaction, part.graders), requested)
   }
 }
