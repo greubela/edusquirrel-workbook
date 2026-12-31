@@ -93,6 +93,8 @@ class ClusteringSpec extends FunSuite {
     assertEquals(ClusterData.fromCsv("\uFEFF1;2").map(_.points), Right(Seq(p(1, 2))))
     val renamed = named.withNames(y = "a; b")
     assertEquals(ClusterData.fromCsv(renamed.csv), Right(renamed))
+    assertEquals(named.withNames("1", "2,5"), named)
+    assertEquals(named.withNames("1", "b").xLabel, "1")
     assert(ClusterData.fromCsv("x;y\n1e200;1").isLeft)
     assertEquals(ClusterData.fromCsv("1,2\n3,4").map(_.points), Right(Seq(p(1, 2), p(3, 4))))
     assertEquals(ClusterData.fromCsv("x;y\n1;zwei"), Left(ClusterDataProblem.NotAPoint("1;zwei")))

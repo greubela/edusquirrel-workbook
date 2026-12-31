@@ -98,8 +98,10 @@ sealed trait ClusterAlgorithm {
 
   def withDistance(distance: DistanceRule): ClusterAlgorithm
 
-  /** The clusterings on the way from the start to the result, which is the last one. */
-  def run(points: Seq[Point[Double]]): Seq[Clustering]
+  /** The clusterings on the way from the start to the result, which is the last one; `merges` are those of `points`
+    * ([[dendrogram]]) where they are computed already.
+    */
+  def run(points: Seq[Point[Double]], merges: Option[Dendrogram] = None): Seq[Clustering]
 
   /** The merges of `points` that the clusterings for every k are cut from; none where each k is a run of its own. */
   def dendrogram(points: Seq[Point[Double]]): Option[Dendrogram]
@@ -125,8 +127,8 @@ object ClusterAlgorithm {
     def withCenterToggled(centers: Seq[Point[Double]], at: Point[Double], reach: Double): KMeans =
       copy(start = CenterStart.Chosen(ClusterData.toggled(centers, at, reach, maxK)))
 
-    override def run(points: Seq[Point[Double]]): Seq[Clustering] = CenterClustering.run(points, start.centers(points), distance,
-      CenterClustering.step(points, _, distance, center, update))
+    override def run(points: Seq[Point[Double]], merges: Option[Dendrogram]): Seq[Clustering] =
+      CenterClustering.run(points, start.centers(points), distance, CenterClustering.step(points, _, distance, center, update))
 
     override def dendrogram(points: Seq[Point[Double]]): Option[Dendrogram] = None
   }
@@ -138,8 +140,11 @@ object ClusterAlgorithm {
 
     override def withDistance(distance: DistanceRule): Hierarchical = copy(distance = distance)
 
-    override def run(points: Seq[Point[Double]]): Seq[Clustering] = Seq(Dendrogram.of(points, distance, linkage).clustering(points, k))
+    override def run(points: Seq[Point[Double]], merges: Option[Dendrogram]): Seq[Clustering] =
+      Seq(merges.getOrElse(merged(points)).clustering(points, k))
 
-    override def dendrogram(points: Seq[Point[Double]]): Option[Dendrogram] = Some(Dendrogram.of(points, distance, linkage))
+    override def dendrogram(points: Seq[Point[Double]]): Option[Dendrogram] = Some(merged(points))
+
+    private def merged(points: Seq[Point[Double]]): Dendrogram = Dendrogram.of(points, distance, linkage)
   }
 }

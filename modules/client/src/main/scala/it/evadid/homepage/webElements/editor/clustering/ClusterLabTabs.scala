@@ -62,9 +62,15 @@ final class ClusterLabTabs(fullInfo: FullInfo, answer: Var[ClusterExperiment], f
       _.headOption.foreach(chosen => BrowserFiles.bytes(chosen).foreach(bytes => read(String(bytes, UTF_8)))), hidden = true)
     val current = found.data.map(_.toOption.getOrElse(ClusterData.empty))
 
-    def axisName(name: ClusterData => String, changed: (ClusterData, String) => ClusterData): HtmlElement = input(typ := "text",
-      value <-- current.map(name), onChange.mapToValue.compose(_.withCurrentValueOf(current)) --> ((typed, data) =>
-        answer.update(_.copy(dataset = ClusterDataset.Own(changed(data, typed))))))
+    /** An axis name's field, which shows the name accepted. */
+    def axisName(name: ClusterData => String, changed: (ClusterData, String) => ClusterData): HtmlElement = {
+      val field = input(typ := "text", value <-- current.map(name))
+      field.amend(onChange.mapToValue.compose(_.withCurrentValueOf(current)) --> { (typed, data) =>
+        val renamed = changed(data, typed)
+        field.ref.value = name(renamed)
+        if renamed != data then answer.update(_.copy(dataset = ClusterDataset.Own(renamed)))
+      })
+    }
 
     SideTabControls.panel(
       SideTabControls.card(fullInfo, InteractionEditorLabel.ClusterLab("CardExamples"),
