@@ -11,7 +11,7 @@ import it.evadid.workbook.session.user.{FractionalCodeEditorConfig, FractionalEd
 import it.evadid.homepage.webElements.InteractionEditorTexts
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.homepage.webElements.editor.code.component.pythoneditor.PythonComponentLanguage
-import it.evadid.homepage.webElements.editor.code.eva.{EvaEditorContext, EvaEditorLabels, EvaEditorTab, EvaTestContext, EvaToolbarControls}
+import it.evadid.homepage.webElements.editor.code.eva.{EditorView, EditorViews, EvaEditorContext, EvaEditorLabels, EvaEditorTab, EvaTestContext, EvaToolbarControls}
 import it.evadid.homepage.webElements.editor.code.eva.program.{ProgrammingExecutionLabels, RequestedAnnotation}
 import it.evadid.homepage.control.analysis.LocalWorker
 import it.evadid.vm.execution.python.{ProgramStep, StepFrame, StepVariable}
@@ -120,12 +120,12 @@ class ProgramDebuggerSpec extends EditorDomSuite {
 
   test("Python's Debug tab shows the debugger instead of the editor, and a mode tab shows the editor again in that mode") {
     val recorded = Recorded()
-    val debugging = Var(false)
+    val view = Var(EditorView.Edit)
     val config = Var(FractionalCodeEditorConfig(mode = FractionalEditorMode.Class))
-    val context = EvaTestContext(labels).copy(debugger = Some(EvaEditorContext.Debugger(debugging.signal, debugging.set, recorded.annotation)),
+    val context = EvaTestContext(labels).copy(views = EvaEditorContext.Views(view.signal, view.set, Some(recorded.annotation)),
       analyzer = LocalWorker.analyzer())
     val views = PythonComponentLanguage.forEvaTab.content(EvaEditorTab.Binding(Var(program), config, context)) match {
-      case found: DebuggableEditor => found
+      case found: EditorViews => found
       case other => fail(s"Python's tab shows no debugger: $other")
     }
     val element = div(child <-- views.shown.map(_.asInstanceOf[EvaToolbarControls].toolbarControls), views.getDomElement())

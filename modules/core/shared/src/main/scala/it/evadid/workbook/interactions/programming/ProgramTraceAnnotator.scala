@@ -55,45 +55,45 @@ object ProgramTraceAnnotator {
     */
   private[programming] def runInPyodide(state: ProgrammingState, run: ProgramRunRequest, execution: ExecutionContextInformation,
       worker: ExecutionWorker, partial: ProgramRunRecord => Unit): FeedbackRun[ProgramRunRecord] = {
-        given ExecutionContext = execution.futureExecutionContext
+    given ExecutionContext = execution.futureExecutionContext
 
-        val asWritten = RunnableProgram.runsAsWritten(state)
-        val written = RunnableProgram.writtenFiles(state)
+    val asWritten = RunnableProgram.runsAsWritten(state)
+    val written = RunnableProgram.writtenFiles(state)
 
-        // A call's line is the learner's only in Python as written; other programs run as printed Python.
-        def sited(event: ProgramLogEvent) = event.entry match {
-          case ProgramLogEntry.Module(command, Some(_)) if !asWritten => event.copy(entry = ProgramLogEntry.Module(command))
-          case _ => event
+    // A call's line is the learner's only in Python as written; other programs run as printed Python.
+    def sited(event: ProgramLogEvent) = event.entry match {
+      case ProgramLogEntry.Module(command, Some(_)) if !asWritten => event.copy(entry = ProgramLogEntry.Module(command))
+      case _ => event
+    }
+
+    def of(log: Seq[ProgramLogEvent], outcome: ExecutionOutcome) = ProgramRunRecord.of(run, log.map(sited), outcome, ProgramEngine.Pyodide)
+
+    val notes = RunnableProgram.of(state, run.entry).startNotes(Instant.now())
+    val running = ExecutionOutcome.Cancelled
+    // The notes are the first part, so that each part holds only what arrived since the one before.
+    if notes.nonEmpty then partial(of(notes, running))
+    val ran = WorkerCommands.runProgram.sendCommandTo(worker.client,
+      RunProgramRequest(state, run),
+      progress = ExecutionProgress.of[Seq[ProgramLogEvent]](entries => partial(of(entries, running)))).map(_.result).flatMap {
+      case RunProgramResult.Unrunnable(reason) => Future.failed(FeedbackRun.Ended(of(Nil, ExecutionOutcome.Unrunnable(MessageText.Untranslated(reason)))))
+      case RunProgramResult.Ran(log, ExecutionOutcome.Completed) => Future.successful(of(notes ++ log, ExecutionOutcome.Completed))
+      case RunProgramResult.Ran(log, ExecutionOutcome.Failed(traceback)) =>
+        Future.failed(FeedbackRun.Ended(of(Nil, ExecutionOutcome.Failed(programError(traceback, written).getOrElse(traceback)))))
+      case RunProgramResult.Ran(_, outcome) => Future.failed(FeedbackRun.Ended(of(Nil, outcome)))
+    }
+    val result = ran.transform { outcome =>
+      // The worker is released before the result is known.
+      worker.release()
+      outcome.recover {
+        case ended: FeedbackRun.Ended[?] => throw ended
+        case stopped: ExecutionTimedOut => throw FeedbackRun.Ended(of(Nil, ExecutionOutcome.TimedOut(timedOut(stopped.limit))))
+        case failure => programError(failure, written) match {
+          case Some(error) => throw FeedbackRun.Ended(of(Nil, ExecutionOutcome.Failed(error)))
+          case None => throw SerializedException(failed(failure, written), failure)
         }
-
-        def of(log: Seq[ProgramLogEvent], outcome: ExecutionOutcome) = ProgramRunRecord.of(run, log.map(sited), outcome, ProgramEngine.Pyodide)
-
-        val notes = RunnableProgram.of(state, run.entry).startNotes(Instant.now())
-        val running = ExecutionOutcome.Cancelled
-        // The notes are the first part, so that each part holds only what arrived since the one before.
-        if notes.nonEmpty then partial(of(notes, running))
-        val ran = WorkerCommands.runProgram.sendCommandTo(worker.client,
-          RunProgramRequest(state, run),
-          progress = ExecutionProgress.of[Seq[ProgramLogEvent]](entries => partial(of(entries, running)))).map(_.result).flatMap {
-          case RunProgramResult.Unrunnable(reason) => Future.failed(FeedbackRun.Ended(of(Nil, ExecutionOutcome.Unrunnable(MessageText.Untranslated(reason)))))
-          case RunProgramResult.Ran(log, ExecutionOutcome.Completed) => Future.successful(of(notes ++ log, ExecutionOutcome.Completed))
-          case RunProgramResult.Ran(log, ExecutionOutcome.Failed(traceback)) =>
-            Future.failed(FeedbackRun.Ended(of(Nil, ExecutionOutcome.Failed(programError(traceback, written).getOrElse(traceback)))))
-          case RunProgramResult.Ran(_, outcome) => Future.failed(FeedbackRun.Ended(of(Nil, outcome)))
-        }
-        val result = ran.transform { outcome =>
-          // The worker is released before the result is known.
-          worker.release()
-          outcome.recover {
-            case ended: FeedbackRun.Ended[?] => throw ended
-            case stopped: ExecutionTimedOut => throw FeedbackRun.Ended(of(Nil, ExecutionOutcome.TimedOut(timedOut(stopped.limit))))
-            case failure => programError(failure, written) match {
-              case Some(error) => throw FeedbackRun.Ended(of(Nil, ExecutionOutcome.Failed(error)))
-              case None => throw SerializedException(failed(failure, written), failure)
-            }
-          }
-        }
-        FeedbackRun(result, worker.release)
+      }
+    }
+    FeedbackRun(result, worker.release)
   }
 
   /** The reason recorded for a run stopped at its time limit, in whole seconds, rounded up. */

@@ -120,6 +120,9 @@ each:
   template's function in the tab's language (`TemplateFunctions.of`) as a MINOR change, unlike the console's reset of
   the whole answer ([commits](structure-editor-drafts-and-commits.md#commits)).
 
+- **Views:** a tab shows its editor, its debugger or its [live mode](program-analysis-and-execution.md#live-mode)
+  (`EditorViews`, `EvaEditorContext.Views`).
+
 Labels are in the [interaction-editor map](language-maps.md#interaction-editor-labels) (`LabelSelection`,
 `CodeComponentLabels.select`); styles in dedicated CSS (`generic/controls.css`, `--editor-*` tokens in `colors.css`).
 Open: `flatMapSwitch` can end on an outdated value when its source changes in consecutive transactions

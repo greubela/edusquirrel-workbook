@@ -73,7 +73,7 @@ val run = fullInfo.interactions.annotationSignal(exercise, ProgramRunFormat, req
 ## Steps
 
 A Python program also runs line by line, on request only: the debugger's request records steps
-(`ProgramRunRequest.recordSteps`, [`SteppedRuns`](../../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/eva/debug/SteppedRuns.scala)),
+(`ProgramRecording.Steps`, [`SteppedRuns`](../../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/eva/debug/SteppedRuns.scala)),
 which Pyodide runs as any request and records as `ProgramRunRecord.Stepped`. Only Python as written runs so
 (`ProgramTraceAnnotator.runsAsWritten`): other languages run as printed Python, whose lines are not the student's. Run
 never records steps, and stepping (about four times slower than a traced run) happens only when the debugger asks.
@@ -97,7 +97,7 @@ stepped.turtleCommandsBefore(i)                                      // e.g. Vec
 ### Debugger
 
 Python's Eva tab shows Debug after its mode tabs (Function, Class, UML; the console's Debug opens it too). It switches
-the tab's [`DebuggableEditor`](../../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/eva/debug/DebuggableEditor.scala)
+the tab's [`EditorViews`](../../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/eva/EditorViews.scala)
 from the language editor to the
 [`ProgramDebugger`](../../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/eva/debug/ProgramDebugger.scala),
 a unit of its own: only the shown one exists, Eva's toolbar and settings follow it, and leaving the editor commits its
@@ -108,7 +108,31 @@ runs next marked in CodeMirror; a program of several files shows a tab per file,
 next marked and chosen at each step, while a tab or a picked call shows another file until the next step), the calls with their variables as a tree table ([design](../lookandfeel/debugger-variables.md)), the console so far
 (`ProgrammingExecutionPanel.console`) and the drawing so far (`TurtleStepPanel.scene`). Eva offers it where the page
 supplies `EvaEditorEnvironment.steps` (exercises that run in Pyodide); a tab opts in with
-`CodeComponentEvaTab(…, debuggable = true)`, so Java and Snap can follow with their own views.
+`CodeComponentEvaTab(…, runnable = true)`, so Java and Snap can follow with their own views.
+
+### Live mode
+
+Beside Debug, Python's Eva tab shows Live (beta): the class diagram with an object bench, after BlueJ
+([design](../lookandfeel/live-mode.md)). There is no running program behind it. **The clicked lines are the state:**
+every action is one line of Python in a script (`abc = Konto("Ada")`, `abc.einzahlen(3)`), and what the bench shows is
+the end state of running the answer followed by the script, anew after every click.
+
+- [`LiveProgram(answer, script)`](../../modules/core/shared/src/main/scala/it/evadid/vm/live/LiveProgram.scala) in core
+  joins the two `ProgrammingState`s to one program (`state`): the answer's modules, its main where the text does not
+  call it, then the script as a module of its own. It offers what a class or an object can do (`creation`,
+  `staticCalls`, `callsOn`: public methods, inherited ones by class) and chooses free names (`freeName`: a taken `abc`
+  becomes `abc2`). A `LiveCall` writes its line.
+- `LiveState.of(run)` reads the end state (`ProgramRecording.End`): an object is a global whose value is an instance of
+  one of the program's classes (`StepVariable.instance`: class and identity, so a field can point to the card of the
+  object it holds and two names of one object are recognised).
+- [`LiveSession`](../../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/eva/live/LiveSession.scala)
+  holds the script in a `Var` of its own beside the answer, which it never changes. Eva keeps it while the reader looks
+  at other views and resets it when the editor closes. A line whose run does not complete is reported and not added.
+- Since every click repeats all lines, a run must repeat itself: random numbers are seeded once per session
+  (`LiveProgram.request`). The runs go through `EvaEditorEnvironment.runProgram`
+  (`ExecutionContextInformation.run`), so they are never part of the answer's record.
+
+Java can follow by running as converted Python; the script then needs Java's notation.
 
 ## Run state
 

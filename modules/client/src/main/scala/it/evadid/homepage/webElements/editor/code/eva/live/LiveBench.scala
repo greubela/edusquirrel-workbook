@@ -101,7 +101,7 @@ final class LiveBench(answer: Signal[ProgrammingStateTextBased], session: LiveSe
     now._1.callsOn(found).flatMap((owner, calls) =>
       Option.when(owner != found.instance.className)(HtmlDropdownMenu.menuLabel(labels.inherited.map(_.filledIn(Seq(owner))))).toSeq ++
         calls.map(callEntry(_, now))) ++
-      Seq(menu.entry(labels.inspect)(inspect(found.name)), menu.entry(labels.remove)(clicked.emit(s"del ${found.name}")))
+      Seq(HtmlDropdownMenu.menuLabel(Val(found.name)), menu.entry(labels.inspect)(inspect(found.name)), menu.entry(labels.remove)(clicked.emit(s"del ${found.name}")))
 
   /** What the menus act on: the program and state shown, while no line is running. */
   private val shown: Signal[(LiveProgram, LiveState, Boolean)] = program.combineWith(state, busy)
@@ -201,7 +201,7 @@ final class LiveBench(answer: Signal[ProgrammingStateTextBased], session: LiveSe
             code(child.text <-- messages.map(in => in(reason).linesIterator.filterNot(_.isBlank).toVector.lastOption.getOrElse(""))))))),
         section("live-mode__output", labels.output,
           child.maybe <-- ended.signal.map(_.flatMap(_._2.failed.toOption)).map(_.map(failure =>
-            p(cls := "live-mode__refused", role := "alert", child.text <-- labels.unavailable, " ", child.text <-- messages.map(_ (reason(failure)))))),
+            p(cls := "live-mode__refused", role := "alert", child.text <-- labels.unavailable, " ", child.text <-- messages.map(_(reason(failure)))))),
           ProgrammingExecutionPanel.console(output, labels.output, messages)),
         child.maybe <-- drawing.map(_.nonEmpty).distinct.map(Option.when(_)(section("live-mode__drawing", labels.drawing,
           TurtleJsxGraphRenderer.render(drawing.map(all => TurtleStepPanel.scene(all, all.size)), "Turtle",

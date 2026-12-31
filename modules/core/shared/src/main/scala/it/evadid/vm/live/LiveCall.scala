@@ -39,10 +39,11 @@ object LiveCall {
     case Object, Value, Nothing
   }
 
-  private val returned = """(?m)^\s*(?:(?:if|else|elif|for|while)\b.*:\s*)?return[ \t(]+(?!None\s*$)\S""".r
+  /** A line returning a value, not only `return` or `return None`. */
+  private val returned = """^\s*(?:(?:if|else|elif|for|while)\b.*:\s*)?return[ \t(]+(?!None\s*$)\S""".r
 
   /** The call of the function `member`, written `callee`. */
   private[live] def of(callee: String, member: UmlMember): LiveCall =
     LiveCall(callee, member.label.stripPrefix(member.visibility.symbol), member.parameters,
-      if returned.findFirstIn(member.code).isDefined then Gives.Value else Gives.Nothing)
+      if member.code.linesIterator.exists(returned.findFirstIn(_).isDefined) then Gives.Value else Gives.Nothing)
 }

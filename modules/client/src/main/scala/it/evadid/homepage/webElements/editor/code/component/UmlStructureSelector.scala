@@ -152,7 +152,7 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
             onClick.stopPropagation --> (_ => collapsed.update(!_))))),
       compartment(origin, "uml-class__attributes", visible(umlClass.map(_.attributes))),
       compartment(origin, "uml-class__functions", visible(umlClass.map(_.functions))),
-      Option.when(origin.editable)(child <-- umlClass.map(value => div(cls := "uml-class__actions", classFooter(value)))))
+      Option.when(origin.editable && menu.isEmpty)(child <-- umlClass.map(value => div(cls := "uml-class__actions", classFooter(value)))))
   }
 
   /** `members` without the private ones, unless they are shown. */

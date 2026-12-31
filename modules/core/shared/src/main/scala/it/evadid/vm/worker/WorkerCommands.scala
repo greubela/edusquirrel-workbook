@@ -121,7 +121,7 @@ object WorkerCommands {
 
   /** Runs `request` with `python`, which runs a Python job: the one way a [[runProgram]] job runs. */
   def runningProgram(request: RunProgramRequest)(python: RunPythonRequest => Future[RunPythonResult])
-      (using ExecutionContext): Future[RunProgramResult] =
+    (using ExecutionContext): Future[RunProgramResult] =
     request.python.fold(reason => Future.successful(RunProgramResult.Unrunnable(reason)),
       job => python(job).map(result => RunProgramResult.Ran(result.log, PythonConsoleProgram.outcome(result.value))))
 

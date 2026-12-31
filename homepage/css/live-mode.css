@@ -65,6 +65,7 @@
     font: inherit;
     transform: none;
     cursor: pointer;
+    user-select: none;
 }
 
 .live-mode button.live-object:hover { background: var(--color-object-card-hover); }
@@ -175,6 +176,9 @@
     margin: var(--space-sm) 0;
 }
 
+/* Only read here, so no line is the current one. */
+.live-mode__script { --editor-code-active-line: transparent; }
+
 .live-mode__actions {
     display: flex;
     flex-wrap: wrap;
@@ -200,13 +204,15 @@
 
 .live-mode .program-console { min-height: 5rem; max-height: 16rem; }
 
-/* Beside the pointer or below what was clicked (LiveMenu), always inside the window. */
-.live-menu .dropdown-menu {
+/* Beside the pointer or what was clicked (LiveMenu); at most half the window high, as it opens away from its nearer edge. */
+.live-menu {
     position: fixed;
-    top: min(var(--live-menu-y), calc(100vh - 16rem));
-    left: min(var(--live-menu-x), calc(100vw - 18rem));
+    z-index: 2000;
+    left: min(var(--live-menu-left), calc(100vw - 18rem));
+}
+.live-menu .dropdown-menu {
     min-width: 12rem;
-    max-height: 15rem;
+    max-height: 48vh;
     color: var(--color-text-primary);
 }
 
@@ -215,6 +221,8 @@
     flex-direction: column;
     gap: var(--space-lg);
 }
+
+.live-dialog__line { min-height: 1lh; color: var(--editor-muted); }
 
 .live-dialog__call,
 .live-dialog__line code { font-family: var(--font-family-code); overflow-wrap: anywhere; }

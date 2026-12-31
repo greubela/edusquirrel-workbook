@@ -114,6 +114,7 @@ class PyodideSteppedRunSpec extends FunSuite {
     import it.evadid.vm.state.ProgrammingStateTextBased
     def python(path: String, text: String) =
       TextBasedProgramModule(ModuleIdPathBased(path), ModuleFormat(SourceKind.PythonModule, ModuleEncoding.Source), text)
+
     val program = ProgrammingStateTextBased(Vector(python("main.py", "from Box import Box\nb = Box(3)\nprint(b.size)\n"),
       python("Box.py", "class Box:\n    def __init__(self, size):\n        self.size = size\n")), Set.empty)
     steps(program).map { (run, failure) =>

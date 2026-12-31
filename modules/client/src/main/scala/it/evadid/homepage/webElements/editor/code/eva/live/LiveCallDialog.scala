@@ -42,7 +42,7 @@ final class LiveCallDialog(labels: LiveLabels, run: Observer[String]) {
             field(parameter.text, entered.signal.map(_.arguments(index)), "",
               argument => entered.update(now => now.copy(arguments = now.arguments.updated(index, argument)))))),
         p(cls := "live-dialog__line", child.text <-- labels.line, " ", code(child.text <-- line.map(_.getOrElse("…")))),
-        p(cls := "structure-editor__dialog-error", role := "status", child.text <-- entered.signal.combineWith(labels.invalidName, labels.missing)
+        p(cls := "live-dialog__line", role := "status", child.text <-- entered.signal.combineWith(labels.invalidName, labels.missing)
           .map((now, invalid, missing) =>
             if current.badName(now) then invalid
             else Some(call.missing(now.arguments).map(_.name)).filter(_.nonEmpty).fold("")(names => missing.filledIn(Seq(names.mkString(", ")))))),
