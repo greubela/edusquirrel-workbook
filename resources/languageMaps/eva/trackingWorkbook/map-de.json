@@ -662,10 +662,10 @@
     }
   },
   "s1MarkB": {
-    "markdown": "Lies dir die gegebenen Suchanfragen von Person B genau durch. **Ordne** jeder Suchanfrage die Kategorie zu, über die sie am meisten verrät: Interessen, Kaufabsichten, Lebenssituation, Altersgruppe, Wohnort oder Probleme."
+    "markdown": "Lies dir die gegebenen Suchanfragen von Person B genau durch. **Ordne** jede Suchanfrage einer Kategorie zu, über die man durch sie Interessantes erfährt: Interessen, Kaufabsichten, Lebenssituation, Altersgruppe, Wohnort oder Probleme."
   },
   "s1MarkC": {
-    "markdown": "Lies dir die gegebenen Suchanfragen von Person C genau durch. **Ordne** jeder Suchanfrage die Kategorie zu, über die sie am meisten verrät: Interessen, Kaufabsichten, Lebenssituation, Altersgruppe, Wohnort oder Probleme."
+    "markdown": "Lies dir die gegebenen Suchanfragen von Person C genau durch. **Ordne** jede Suchanfrage einer Kategorie zu, über die man durch sie Interessantes erfährt: Interessen, Kaufabsichten, Lebenssituation, Altersgruppe, Wohnort oder Probleme."
   },
   "s1ProfileB": {
     "markdown": "Erstelle für Person B ein Werbeprofil in der gegebenen Tabelle. Schreibe zu jeder Kategorie mindestens eine Vermutung auf und gib zu jeder Vermutung an, wie sicher du dir bist."

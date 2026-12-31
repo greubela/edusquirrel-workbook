@@ -662,10 +662,10 @@
     }
   },
   "s1MarkB": {
-    "markdown": "Read the given searches of person B carefully. **Match** each search with the category it reveals most about: interests, purchase intentions, life situation, age group, place of residence or problems."
+    "markdown": "Read the given searches of person B carefully. **Match** each search with a category it reveals something interesting about: interests, purchase intentions, life situation, age group, place of residence or problems."
   },
   "s1MarkC": {
-    "markdown": "Read the given searches of person C carefully. **Match** each search with the category it reveals most about: interests, purchase intentions, life situation, age group, place of residence or problems."
+    "markdown": "Read the given searches of person C carefully. **Match** each search with a category it reveals something interesting about: interests, purchase intentions, life situation, age group, place of residence or problems."
   },
   "s1ProfileB": {
     "markdown": "Create an advertising profile for person B in the given table. Write down at least one guess for each category and state for each guess how sure you are."

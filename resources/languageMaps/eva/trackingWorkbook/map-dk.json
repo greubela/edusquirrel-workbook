@@ -662,10 +662,10 @@
     }
   },
   "s1MarkB": {
-    "markdown": "Læs person Bs søgninger grundigt igennem. **Forbind** hver søgning med den kategori, den afslører mest om: interesser, købsplaner, livssituation, aldersgruppe, bopæl eller problemer."
+    "markdown": "Læs person Bs søgninger grundigt igennem. **Forbind** hver søgning med en kategori, som den afslører noget interessant om: interesser, købsplaner, livssituation, aldersgruppe, bopæl eller problemer."
   },
   "s1MarkC": {
-    "markdown": "Læs person Cs søgninger grundigt igennem. **Forbind** hver søgning med den kategori, den afslører mest om: interesser, købsplaner, livssituation, aldersgruppe, bopæl eller problemer."
+    "markdown": "Læs person Cs søgninger grundigt igennem. **Forbind** hver søgning med en kategori, som den afslører noget interessant om: interesser, købsplaner, livssituation, aldersgruppe, bopæl eller problemer."
   },
   "s1ProfileB": {
     "markdown": "Lav en reklameprofil for person B i tabellen. Skriv mindst én formodning ned for hver kategori, og angiv for hver formodning, hvor sikker du er."
