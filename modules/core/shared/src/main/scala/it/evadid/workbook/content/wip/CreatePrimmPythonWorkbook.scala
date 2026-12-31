@@ -21,9 +21,9 @@ import it.evadid.workbook.interactions.programming.ProgrammingTestGrader
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{ProgramStructureGrader, ProgramStructureRequirement, RecreateShapeGrader, ShapeComparison, ShapeTarget}
 
-/** The PRIMM Python course by Maximilian Droste, one section per worksheet: [[PrimmPythonCourse]] holds its structure and
-  * the language map `primmPythonWorkbook` its texts, both maintained here; see
-  * [the migration notes](docs/project/digital-workbook-migration.md).
+/** The PRIMM worksheets by Maximilian Droste, one workbook per [[PrimmEdition]] and one section per worksheet:
+  * [[PrimmPythonCourse]] holds their structure and the language map `primmPythonWorkbook` their texts, both maintained
+  * here; see [the migration notes](docs/project/digital-workbook-migration.md).
   *
   * Everything stands in a box: a worksheet shows its introduction, its program with explanations of its parts, then
   * its tasks in PRIMM order. Running code happens in the embedded editor, starting from the worksheet's program;
@@ -32,11 +32,11 @@ import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{Pr
   * after another. What the platform does not offer yet (the per-task survey, input) is marked by ToDo elements. Element
   * IDs follow the worksheet stem and the task and subtask positions (`primm-turtleFor-t2-s1`).
   */
-case class CreatePrimmPythonWorkbook() extends WorkbookFactory {
+case class CreatePrimmPythonWorkbook(edition: PrimmEdition) extends WorkbookFactory {
 
   import CreatePrimmPythonWorkbook.*
 
-  override val workbookId: WorkbookId = WorkbookId("PrimmPythonWorkbook")
+  override val workbookId: WorkbookId = edition.workbookId
 
   override val languages: LanguageConfig = LanguageConfig(List(German, English, Danish), Some(German), EditorConfig.allowedLanguages, Some(Python))
 
@@ -51,10 +51,10 @@ case class CreatePrimmPythonWorkbook() extends WorkbookFactory {
   private def collapsible(title: String, body: String): WorkbookElement =
     instructionCollapsibleHint(ElementId("primm-" + nameFromKey(body)), key(title), key(body))
 
-  override def createWorkbook: Workbook = workbook(key("workbookTitle"),
+  override def createWorkbook: Workbook = workbook(key(edition.key("workbookTitle")),
     section(ElementId("primm-overview"), key("overviewSection"),
-      List(container(ElementId("primm-overview-box"), key("overviewSection"), List(text("overviewText"), text("credits"))))) +:
-      PrimmPythonCourse.sheets.map(sheetSection), User.Anonymous)
+      List(container(ElementId("primm-overview-box"), key("overviewSection"), List(text(edition.key("overviewText")), text("credits"))))) +:
+      edition.sheets.map(sheetSection), User.Anonymous)
 
   private def sheetSection(sheet: PrimmSheet): WorkbookSection = {
     val stem = sheet.stem
@@ -97,7 +97,8 @@ case class CreatePrimmPythonWorkbook() extends WorkbookFactory {
         taskText :+ TextInteraction(ElementId(id), Some(TextCheck(AcceptedAnswer.spellings(accepted*), Option.when(explained)(lm(s"${s}Explanation")))),
           hintCards = hints)
       case PrimmAnswer.Choice(options, correct, explained) =>
-        image :+ contentChoice(ElementId(id), task, List.tabulate(options)(index => lm(s"${s}Option$index")), expected = Some(correct),
+        image :+ contentChoice(ElementId(id), task, List.tabulate(options)(index => lm(s"${s}Option$index")), allowMultiple = correct.size > 1,
+          expected = Some(correct),
           explanations = explained.map(index => index -> lm(s"${s}Explanation$index")).toMap, hintCards = hints)
       case PrimmAnswer.Code(start, checks) => taskText :+ editor(sheet, id, start, Some(task), checks, hints)
     }
@@ -125,6 +126,23 @@ case class CreatePrimmPythonWorkbook() extends WorkbookFactory {
       ProgrammingUnitTestGrader(s"$id-$name", code, publicDescription = Some(lm(s"check${name.capitalize}")), sharedProgram = true)
     case PrimmCheck.Prints(name, expected) => ProgrammingUnitTestGrader.printing(s"$id-$name", expected, publicDescription = Some(lm(s"check${name.capitalize}")))
   }
+}
+
+/** A page of Max's worksheets as a workbook of its own: the course (his `index.htm`) and the examples
+  * (`examples.htm`). Each has its own title and overview text, `<prefix>WorkbookTitle` and `<prefix>OverviewText`
+  * (the course's without a prefix), and shares the rest of the language map.
+  */
+enum PrimmEdition(val workbookId: WorkbookId, prefix: String) {
+  case Course extends PrimmEdition(WorkbookId("PrimmPythonWorkbook"), "")
+  case Examples extends PrimmEdition(WorkbookId("PrimmPythonExamplesWorkbook"), "examples")
+
+  def sheets: Seq[CreatePrimmPythonWorkbook.PrimmSheet] = this match {
+    case Course => PrimmPythonCourse.sheets
+    case Examples => PrimmPythonCourse.examples
+  }
+
+  /** The language-map key `name` of this edition, `name` with its prefix. */
+  def key(name: String): String = if prefix.isEmpty then name else prefix + name.capitalize
 }
 
 object CreatePrimmPythonWorkbook {
@@ -157,7 +175,9 @@ object CreatePrimmPythonWorkbook {
     case Text
     /** A short answer checked against the accepted spellings, with the explanation `<key>Explanation` if `explained`. */
     case Checked(accepted: Seq[String], explained: Boolean)
-    /** One correct option among `options`; `explained` options have an explanation `<key>Explanation<index>`. */
+    /** The `correct` options among `options`, to be picked together where there are several; `explained` options have an
+      * explanation `<key>Explanation<index>`.
+      */
     case Choice(options: Int, correct: Seq[Int], explained: Set[Int])
     /** A programming task in the editor, starting from `start`, checked by `checks`; a task whose result is free (a
       * "similar pattern", random dots) or needs input has none. */

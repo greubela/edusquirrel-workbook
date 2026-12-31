@@ -34,6 +34,8 @@
   "robotDescription": "Poser des briques et des marques avec un robot : séquences, boucles à compteur et boucles conditionnelles en Snap, Python ou Java.",
   "primmPythonTitle": "Débuter en Python avec PRIMM (numérique)",
   "primmPythonDescription": "Le cours Python de Max avec un éditeur : prédire, exécuter, examiner, modifier et écrire du code.",
+  "primmPythonExamplesTitle": "Exemples PRIMM : César et notes (numérique)",
+  "primmPythonExamplesDescription": "Les fiches d'exemple de Max avec un éditeur : le chiffre de César avec ord et chr, et l'évaluation d'une moyenne.",
   "evacuationTitle": "Évacuation avec des automates cellulaires",
   "evacuationDescription": "Construis des étages, compare des dispositions de casiers et de portes, et interroge les modèles d’évacuation.",
   "shapeOfTheDayTitle": "Motif du jour",

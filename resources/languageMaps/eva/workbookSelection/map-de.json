@@ -34,6 +34,8 @@
   "robotDescription": "Mit einem Roboter Ziegel und Marken legen: Sequenzen, Zählschleifen und bedingte Wiederholung in Snap, Python oder Java.",
   "primmPythonTitle": "Python-Einstieg mit PRIMM (digital)",
   "primmPythonDescription": "Max' Python-Kurs mit Editor: Code vorhersagen, ausführen, untersuchen, verändern und selbst schreiben.",
+  "primmPythonExamplesTitle": "PRIMM-Beispiele: Caesar und Noten (digital)",
+  "primmPythonExamplesDescription": "Max' Beispiel-Arbeitsblätter mit Editor: Caesar-Verschlüsselung mit ord und chr und eine Notenbewertung.",
   "evacuationTitle": "Evakuierung mit Gitterautomaten",
   "evacuationDescription": "Erstelle Grundrisse, vergleiche Spinde und Türen und hinterfrage Evakuierungsmodelle.",
   "shapeOfTheDayTitle": "Muster des Tages",

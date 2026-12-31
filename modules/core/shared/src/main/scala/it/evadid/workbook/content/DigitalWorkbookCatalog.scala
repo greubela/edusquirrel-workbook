@@ -2,7 +2,7 @@ package it.evadid.workbook.content
 
 import it.evadid.workbook.abstractions.WorkbookId
 
-import it.evadid.workbook.content.wip.{CreateBlockchainWorkbook, CreateCompressionWorkbook, CreateEvacuationWorkbook, CreateImageRecognitionWorkbook, CreatePhishingWorkbook, CreatePrimmPythonWorkbook, CreateRobotWorkbook, CreateTrackingWorkbook}
+import it.evadid.workbook.content.wip.{CreateBlockchainWorkbook, CreateCompressionWorkbook, CreateEvacuationWorkbook, CreateImageRecognitionWorkbook, CreatePhishingWorkbook, CreatePrimmPythonWorkbook, CreateRobotWorkbook, PrimmEdition, CreateTrackingWorkbook}
 
 import java.time.LocalDate
 
@@ -206,7 +206,9 @@ object DigitalWorkbookCatalog {
     workbook("robot", "André Greubel", "img/art/mockup/robot-workbook.svg", CreateRobotWorkbook.apply,
       Maturity.Experimental, topic(LowerSecondary)(Programming)),
     workbook("primm-python", "Maximilian Droste", "workbookresources/primmPython/turtle-beispielgrafik.jpg",
-      CreatePrimmPythonWorkbook.apply, Maturity.InProgress, topic(LowerSecondary)(Python, Turtle)),
+      () => CreatePrimmPythonWorkbook(PrimmEdition.Course), Maturity.InProgress, topic(LowerSecondary)(Python, Turtle)),
+    workbook("primm-python-examples", "Maximilian Droste", "workbookresources/primmPython/caesar-chatgpt.jpg",
+      () => CreatePrimmPythonWorkbook(PrimmEdition.Examples), Maturity.Experimental, topic(LowerSecondary)(Python, Cryptography)),
     Entry("scratch", "Hoang Tang Griep", "img/art/mockup/scratch-flappy.gif",
       Target.Web("https://tanghoang.github.io/arbeitsheft-digital-scratch/chapter/einleitung"), EntryKind.Standalone,
       ready(2026, 4, 22), topic(LowerSecondary)(Scratch)),

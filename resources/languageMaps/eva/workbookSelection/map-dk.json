@@ -34,6 +34,8 @@
   "robotDescription": "Læg mursten og mærker med en robot: sekvenser, tælleløkker og betingede løkker i Snap, Python eller Java.",
   "primmPythonTitle": "Kom i gang med Python med PRIMM (digital)",
   "primmPythonDescription": "Max' Python-kursus med editor: forudsig, kør, undersøg, ændr og skriv selv kode.",
+  "primmPythonExamplesTitle": "PRIMM-eksempler: Cæsar og karakterer (digital)",
+  "primmPythonExamplesDescription": "Max' eksempel-arbejdsark med editor: Cæsar-chifferet med ord og chr og en vurdering af karaktergennemsnittet.",
   "evacuationTitle": "Evakuering med gitterautomater",
   "evacuationDescription": "Opret grundplaner, sammenlign skabe og døre, og undersøg evakueringsmodellernes begrænsninger.",
   "shapeOfTheDayTitle": "Dagens mønster",
