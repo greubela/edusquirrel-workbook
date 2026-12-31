@@ -2,26 +2,16 @@
   "workbookTitle": "Kom i gang med Python med PRIMM",
   "overviewSection": "Oversigt",
   "overviewText": {
-    "markdown": "Arbejdsarkene introducerer Python efter PRIMM-princippet: Først forudsiger du, hvad et program gør (*Predict*), kører det (*Run*), undersøger det (*Investigate*), ændrer det (*Modify*) og skriver til sidst din egen kode (*Make*). Du skriver og kører programmer direkte her i editoren."
+    "markdown": "Velkommen til Python!\n\nPython er et meget **højniveau-programmeringssprog**, det vil sige: Kommandoerne ligger meget tæt på naturligt sprog. Til sammenligning er assembler et programmeringssprog, der ligger tæt på et maskinsprog på processorniveau og arbejder med de grundlæggende kommandoer. Fordelen ved assembler er, at programmeringen er utroligt effektiv, fordi hver enkelt bit kan flyttes og behandles for sig.\n\nSom vi allerede har set i Johnny, er programmer i assembler yderst besværlige at skrive og kræver en dyb forståelse af de enkelte kommandoer og deres anvendelsesmuligheder. De er derfor uegnede som indgang til mere omfattende programmering."
   },
-  "credits": {
-    "markdown": "Arbejdsark: Maximilian Droste, [Digitales Arbeitsblatt PRIMM](https://github.com/doktoroste/digitales-arbeitsblatt-primm)."
-  },
+  "shortAnswerCriterion": "Svaret er rigtigt, hvis dets indhold svarer til løsningen. Ordlyd, stavning, store og små bogstaver, artikler, synonymer og sproget (tysk, engelsk eller dansk) er ligegyldige; en hel sætning er lige så rigtig som et enkelt ord. Ved et forkert svar må du ikke afsløre løsningen, men sig, hvor i koden eleven skal se efter igen.",
   "introductionTitle": "Introduktion",
-  "programTitle": "Program",
-  "codeHelpersTitle": "Forklaringer til koden",
+  "programTitle": "Programmet",
+  "programTextTitle": "Programteksten",
+  "comparePredictionHint0": "Se på din forudsigelse fra opgave 1 igen, og sammenlign den trin for trin med det, programmet udskriver eller tegner.",
+  "comparePredictionHint1": "Hvis resultatet afviger, så find den linje, hvorfra din forudsigelse ikke længere passer, og overvej, hvad den kommando faktisk gør.",
+  "codeHelpersTitle": "Yderligere forklaringer",
   "runEditorTitle": "Kør koden",
-  "surveyTitle": {
-    "markdown": "**Feedback på opgaven**"
-  },
-  "surveyLiked": "Hvordan kunne du lide opgaven? (-- = slet ikke, ++ = rigtig godt)",
-  "surveyConfident": "Hvor sikker er du på, at dit svar er korrekt? (-- = usikker, ++ = sikker)",
-  "surveyProblems": "Var der problemer, mens du arbejdede med opgaven? Her kan du give feedback på opgaven.",
-  "surveyScale0": "--",
-  "surveyScale1": "-",
-  "surveyScale2": "o",
-  "surveyScale3": "+",
-  "surveyScale4": "++",
   "checkLoop": "Koden bruger en løkke.",
   "checkDifference": "Programmet udskriver kun differensen 5.",
   "checkProduct": "Programmet udskriver kun produktet 50.",
@@ -64,7 +54,7 @@
   "checkStops": "En liste indeholder præcis de krævede stationer i den rigtige rækkefølge.",
   "einstiegTitle": "Fra assemblerkode til Python: En første introduktion",
   "einstiegDescription": {
-    "markdown": "Velkommen til Python!\n\nPython er et meget **højniveau-programmeringssprog**, det vil sige: Kommandoerne ligger meget tæt på naturligt sprog. Til sammenligning er assembler et programmeringssprog, der ligger tæt på et maskinsprog på processorniveau og arbejder med de grundlæggende kommandoer. Fordelen ved assembler er, at programmeringen er utroligt effektiv, fordi hver enkelt bit kan flyttes og behandles for sig.\n\nSom vi allerede har set i Johnny, er programmer i assembler yderst besværlige at skrive og kræver en dyb forståelse af de enkelte kommandoer og deres anvendelsesmuligheder. De er derfor uegnede som indgang til mere omfattende programmering.\n\nPå billedet ser du assemblerkode, som du allerede burde kende fra Johnny. I denne introduktionsøvelse skal du analysere en enkel Python-kode, der skal gøre præcis det samme."
+    "markdown": "På billedet ser du assemblerkode, som du allerede burde kende fra Johnny."
   },
   "einstiegImage": {
     "image": "primmPython/01_python_maschinencode.jpg",
@@ -75,6 +65,9 @@
       "licence": "cc",
       "author": "Pablo BD"
     }
+  },
+  "einstiegProgramIntro": {
+    "markdown": "I denne introduktionsøvelse skal du analysere en enkel Python-kode, der skal gøre præcis det samme."
   },
   "einstiegHelper0Title": {
     "markdown": "`a`"
@@ -109,11 +102,11 @@
   "einstiegT0S1Task": "Angiv, hvad du forventer, at koden udskriver.",
   "einstiegT0S1Option0": "5",
   "einstiegT0S1Explanation0": {
-    "markdown": "I koden tildeles værdierne `5` og `7` først variablerne `a` og `b`. Derefter lægges de to værdier sammen, og resultatet gemmes i variablen `c`. Udskriften er derfor ikke `5`, men resultatet af additionen."
+    "markdown": "`5` er værdien af variablen `a`. Men programmet udskriver `c`. Se igen efter, hvilken værdi der gemmes i `c`."
   },
   "einstiegT0S1Option1": "7",
   "einstiegT0S1Explanation1": {
-    "markdown": "I koden tildeles værdierne `5` og `7` først variablerne `a` og `b`. Derefter lægges de to værdier sammen, og resultatet gemmes i variablen `c`. Udskriften er derfor ikke `7`, men resultatet af additionen."
+    "markdown": "`7` er værdien af variablen `b`. Men programmet udskriver `c`. Se igen efter, hvilken værdi der gemmes i `c`."
   },
   "einstiegT0S1Option2": "12",
   "einstiegT0S1Explanation2": {
@@ -121,7 +114,7 @@
   },
   "einstiegT0S1Option3": "57",
   "einstiegT0S1Explanation3": {
-    "markdown": "I koden tildeles værdierne `5` og `7` først variablerne `a` og `b`. Da begge værdier er hele tal, lægges de derefter sammen, og resultatet gemmes i variablen `c`. Udskriften er derfor ikke `57`, men resultatet af additionen."
+    "markdown": "`57` får man ved at skrive `5` og `7` ved siden af hinanden. Overvej, om `a` og `b` her er tekster eller tal, og hvad `+` så gør."
   },
   "einstiegT0S2Task": {
     "markdown": "Angiv, hvad du forventer, at koden udskriver med værdierne `a = 24` og `b = 18`."
@@ -368,11 +361,11 @@
   "turtleWhileT0S0Task": "Angiv, hvor mange gange løkken i linje 6 gentages.",
   "turtleWhileT0S0Option0": "1 gang",
   "turtleWhileT0S0Explanation0": {
-    "markdown": "Løkken udføres, så længe betingelsen `laenge < 200` er opfyldt. Variablen `laenge` starter ved `5` og øges med `2` i hvert gennemløb. Løkken udføres altså, indtil `laenge` når eller overskrider værdien `200`. I alt udføres løkken `98` gange."
+    "markdown": "Løkken kører ikke kun én gang: efter hvert gennemløb tjekkes betingelsen `laenge < 200` igen. Overvej, hvor ofte den er opfyldt."
   },
   "turtleWhileT0S0Option1": "50 gange",
   "turtleWhileT0S0Explanation1": {
-    "markdown": "Løkken udføres, så længe betingelsen `laenge < 200` er opfyldt. Variablen `laenge` starter ved `5` og øges med `2` i hvert gennemløb. Løkken udføres altså, indtil `laenge` når eller overskrider værdien `200`. I alt udføres løkken `98` gange."
+    "markdown": "Det ville være 50 gennemløb, hvis `laenge` voksede med 4 i hvert gennemløb. Se igen efter, hvor meget `laenge` faktisk øges, og hvilken værdi den starter med."
   },
   "turtleWhileT0S0Option2": "98 gange",
   "turtleWhileT0S0Explanation2": {
@@ -380,15 +373,15 @@
   },
   "turtleWhileT0S0Option3": "100 gange",
   "turtleWhileT0S0Explanation3": {
-    "markdown": "Løkken udføres, så længe betingelsen `laenge < 200` er opfyldt. Variablen `laenge` starter ved `5` og øges med `2` i hvert gennemløb. Løkken udføres altså, indtil `laenge` når eller overskrider værdien `200`. I alt udføres løkken `98` gange."
+    "markdown": "Det ville være 100 gennemløb, hvis `laenge` startede ved `0` og voksede med `2` i hvert gennemløb. Se igen efter, hvilken værdi `laenge` starter med."
   },
   "turtleWhileT0S0Option4": "195 gange",
   "turtleWhileT0S0Explanation4": {
-    "markdown": "Løkken udføres, så længe betingelsen `laenge < 200` er opfyldt. Variablen `laenge` starter ved `5` og øges med `2` i hvert gennemløb. Løkken udføres altså, indtil `laenge` når eller overskrider værdien `200`. I alt udføres løkken `98` gange."
+    "markdown": "Løkken starter ved `5` og kører op til `200`. Det ville faktisk være 195 skridt, hvis løkken blev udført én gang for hvert tal derimellem. Men se igen nøje efter, om det faktisk er tilfældet."
   },
   "turtleWhileT0S0Option5": "200 gange",
   "turtleWhileT0S0Explanation5": {
-    "markdown": "Løkken udføres, så længe betingelsen `laenge < 200` er opfyldt. Variablen `laenge` starter ved `5` og øges med `2` i hvert gennemløb. Løkken udføres altså, indtil `laenge` når eller overskrider værdien `200`. I alt udføres løkken `98` gange."
+    "markdown": "`200` i betingelsen `laenge < 200` er en grænse for værdien af `laenge`, ikke antallet af gennemløb. Se efter, hvilken værdi `laenge` starter med, og hvor meget den vokser i hvert gennemløb."
   },
   "turtleWhileT0S1Task": "Beskriv eller skitsér, hvilken grafik du forventer af koden. Du kan også lave en grov tegning, f.eks. i Paint.",
   "turtleWhileT0S1Phrasing": {
@@ -761,11 +754,11 @@
   },
   "turtleVerzweigungenT2S1Option0": "er større end 2.",
   "turtleVerzweigungenT2S1Explanation0": {
-    "markdown": "Betingelsen i linje 8 kontrollerer, om variablen `i` er et lige tal. Det sker med udtrykket `i % 2 == 0`, som bruger modulo-operatoren til at kontrollere, om resten ved divisionen af `i` med `2` er lig med `0`."
+    "markdown": "Betingelsen `i % 2 == 0` sammenligner ikke `i` med `2`. Se på, hvad operatoren `%` beregner."
   },
   "turtleVerzweigungenT2S1Option1": "er mindre end 2.",
   "turtleVerzweigungenT2S1Explanation1": {
-    "markdown": "Betingelsen i linje 8 kontrollerer, om variablen `i` er et lige tal. Det sker med udtrykket `i % 2 == 0`, som bruger modulo-operatoren til at kontrollere, om resten ved divisionen af `i` med `2` er lig med `0`."
+    "markdown": "Betingelsen `i % 2 == 0` sammenligner ikke `i` med `2`. Se på, hvad operatoren `%` beregner."
   },
   "turtleVerzweigungenT2S1Option2": "er et lige tal.",
   "turtleVerzweigungenT2S1Explanation2": {
@@ -773,7 +766,7 @@
   },
   "turtleVerzweigungenT2S1Option3": "er et ulige tal.",
   "turtleVerzweigungenT2S1Explanation3": {
-    "markdown": "Betingelsen i linje 8 kontrollerer, om variablen `i` er et lige tal. Det sker med udtrykket `i % 2 == 0`, som bruger modulo-operatoren til at kontrollere, om resten ved divisionen af `i` med `2` er lig med `0`."
+    "markdown": "Næsten: betingelsen tjekker resten ved division af `i` med `2`. Overvej, for hvilke tal denne rest er `0`."
   },
   "turtleVerzweigungenT2S2Task": {
     "markdown": "Angiv, hvilken slags værdi der kan gives i parenteserne til funktionen `goto()` i linje 3."
@@ -972,7 +965,7 @@
   },
   "verzweigungenT0S0Option0": "Wochenende!",
   "verzweigungenT0S0Explanation0": {
-    "markdown": "Når man indtaster `Freitag`, vises udskriften `Fast Wochenende!` (næsten weekend). Det skyldes, at betingelsen i `elif`-sætningen er opfyldt, når den indtastede værdi er `Freitag`."
+    "markdown": "`Wochenende!` vises kun, når betingelsen i linje 2 er opfyldt. Tjek, om den er opfyldt for `Freitag`."
   },
   "verzweigungenT0S0Option1": "Fast Wochenende!",
   "verzweigungenT0S0Explanation1": {
@@ -980,7 +973,7 @@
   },
   "verzweigungenT0S0Option2": "Noch ein Arbeitstag.",
   "verzweigungenT0S0Explanation2": {
-    "markdown": "Når man indtaster `Freitag`, vises udskriften `Fast Wochenende!` (næsten weekend). Det skyldes, at betingelsen i `elif`-sætningen er opfyldt, når den indtastede værdi er `Freitag`."
+    "markdown": "`Noch ein Arbeitstag.` vises kun, når ingen af betingelserne før den er opfyldt. Tjek betingelserne i linje 2 og 4 igen for `Freitag`."
   },
   "verzweigungenT0S1Task": "Beskriv med dine egne ord, hvad koden gør.",
   "verzweigungenT0S1Phrasing": {
@@ -1002,6 +995,9 @@
   },
   "verzweigungenT2S1Hint0": {
     "markdown": "Se på betingelsen i `if`-sætningen i linje 2."
+  },
+  "verzweigungenT2S1Explanation": {
+    "markdown": "Operatoren `or` bruges til at forbinde flere betingelser i en `if`-sætning, når mindst én af betingelserne skal være sand."
   },
   "verzweigungenT2S2Task": {
     "markdown": "Angiv den operator, der kombinerer flere betingelser i en `if`-sætning, når alle betingelser skal være sande."

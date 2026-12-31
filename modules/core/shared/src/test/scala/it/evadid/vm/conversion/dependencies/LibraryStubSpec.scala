@@ -59,7 +59,7 @@ class LibraryStubSpec extends FunSuite {
   }
 
   test("a class a library adds to a program is its stub and its exported code at once") {
-    Seq(KnownDependencies.turtle, KnownDependencies.fetchText, KnownDependencies.textSplit).foreach { dependency =>
+    Seq(KnownDependencies.turtle, KnownDependencies.fetchText, KnownDependencies.workbookText).foreach { dependency =>
       assertEquals(dependency.definition(Java), KnownDependencies.api(dependency, Java).filter(_.exported).map(_.text).headOption)
     }
   }

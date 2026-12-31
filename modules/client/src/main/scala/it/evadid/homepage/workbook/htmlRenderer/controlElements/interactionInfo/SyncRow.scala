@@ -32,7 +32,7 @@ private[interactionInfo] object SyncRow {
             case PlaceState.Pending => FeedbackEntryRow(Tone.Pending.icon, Tone.Pending, text(place.definition.title),
               text(WorkbookLabel.InteractionRow("PlacePending")), None, None)
             case PlaceState.Failed(failure) => FeedbackEntryRow(UiIcon.SyncFailed, Tone.Error, text(place.definition.title),
-              text(WorkbookLabel.InteractionRow("PlaceFailed")), Some(failure.at), Some(text(WorkbookLabel.failure(failure.cause))))
+              text(WorkbookLabel.InteractionRow("PlaceFailed")), Some(failure.at), Some(FeedbackEntryRow.words(text(WorkbookLabel.failure(failure.cause)))))
           }))), count)
       },
       button(typ := "button", cls := "interaction-drawer__link", UiIcon.Settings.element,
