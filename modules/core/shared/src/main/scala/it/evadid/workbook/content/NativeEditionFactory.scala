@@ -24,9 +24,18 @@ trait NativeEditionFactory extends WorkbookFactory {
 
   protected def id(key: String): LanguageMapContentId = LanguageMapContentId(s"$group/$key")
 
-  /** `<idPrefix>-<scope>-<name>`, without repeating the scope that most keys start with. */
-  protected def eid(scope: String, name: String): ElementId =
-    ElementId(s"$idPrefix-$scope-${nameFromKey(name).stripPrefix(s"$scope-")}")
+  /** `<idPrefix>-<scope>-<name>`, without repeating the scope that most keys start with; the scope as its section's ID
+    * writes it.
+    */
+  protected def eid(scope: String, name: String): ElementId = {
+    val segment = nameFromKey(scope)
+    ElementId(s"$idPrefix-$segment-${nameFromKey(name).stripPrefix(s"$segment-")}")
+  }
+
+  /** `<idPrefix>-<name>` as written, for an answer whose ID does not follow this scheme: saved answers are found by
+    * their element's ID, so an edition that takes over an older workbook keeps the IDs of its answers.
+    */
+  protected def keptId(name: String): ElementId = ElementId(s"$idPrefix-$name")
 
   protected def text(scope: String, key: String): ContentDisplay = contentDisplay(eid(scope, key), group + "/" + key)
 
