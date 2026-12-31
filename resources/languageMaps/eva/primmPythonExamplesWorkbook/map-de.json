@@ -385,11 +385,11 @@
   "caesarT4S3Hint1": {
     "image": "primmPythonExamples/caesar-buchstabenhaeufigkeit.png",
     "caption": {
-      "markdown": "Durchschnittliche Buchstabenhäufigkeit in deutschen Texten: E, N, I, R und S kommen am häufigsten vor ([Die häufigsten Buchstaben in deutschen Wörtern, DUDEN](https://www.duden.de/sprachwissen/sprachratgeber/Die-haufigsten-Buchstaben-deutschen-Wortern))."
+      "markdown": "Durchschnittliche Buchstabenhäufigkeit in deutschen Texten: E, N, I, R und S kommen am häufigsten vor. Diagramm: [Duden, Die häufigsten Buchstaben in deutschen Wörtern](https://www.duden.de/sprachwissen/sprachratgeber/Die-haufigsten-Buchstaben-deutschen-Wortern)."
     },
     "copyright": {
       "licence": "unknown",
-      "author": "Maximilian Droste"
+      "author": "Duden"
     }
   },
   "caesarT4S3Hint2": "Wäre es möglich, den entschlüsselten Text auf bekannte und lesbare Wörter zu überprüfen?",

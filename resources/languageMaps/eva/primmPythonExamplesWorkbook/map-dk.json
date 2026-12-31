@@ -385,11 +385,11 @@
   "caesarT4S3Hint1": {
     "image": "primmPythonExamples/caesar-buchstabenhaeufigkeit.png",
     "caption": {
-      "markdown": "Gennemsnitlig bogstavhyppighed i tyske tekster: E, N, I, R og S forekommer oftest ([De hyppigste bogstaver i tyske ord, DUDEN](https://www.duden.de/sprachwissen/sprachratgeber/Die-haufigsten-Buchstaben-deutschen-Wortern))."
+      "markdown": "Gennemsnitlig bogstavhyppighed i tyske tekster: E, N, I, R og S forekommer oftest. Diagram: [Duden, De hyppigste bogstaver i tyske ord](https://www.duden.de/sprachwissen/sprachratgeber/Die-haufigsten-Buchstaben-deutschen-Wortern)."
     },
     "copyright": {
       "licence": "unknown",
-      "author": "Maximilian Droste"
+      "author": "Duden"
     }
   },
   "caesarT4S3Hint2": "Ville det være muligt at tjekke den dekrypterede tekst for kendte, læsbare ord?",
