@@ -27,13 +27,11 @@ case class SpriteMapConfig(formatLines: Seq[String], config: SpriteMapMetaConfig
 
   def getIntVariable(name: String): Option[Int] = getVariable(name).flatMap(_.toIntOption)
 
-  private val columns: Option[Int] = getIntVariable("cols")
-  private val rows: Option[Int] = getIntVariable("rows")
-
-  def getShowDimension(): Option[MatrixDimension] =
-    if (columns.isDefined && rows.isDefined) Some(new MatrixDimension(columns.get, rows.get, false)) else None
-
-  require(columns.exists(_ > 0) && rows.exists(_ > 0), "Variables cols and rows must be positive integers in SpriteMapConfig")
+  /** The size its variables `cols` and `rows` give, which every sprite map declares as positive integers. */
+  val showDimension: MatrixDimension = (getIntVariable("cols"), getIntVariable("rows")) match {
+    case (Some(columns), Some(rows)) if columns > 0 && rows > 0 => new MatrixDimension(columns, rows, false)
+    case _ => throw new IllegalArgumentException("Variables cols and rows must be positive integers in SpriteMapConfig")
+  }
 
 }
 

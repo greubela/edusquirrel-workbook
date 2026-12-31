@@ -52,7 +52,7 @@ class TurtleProgramRoundTripSpec extends FunSuite {
 
   /** Snap saves project variables as well as scripts, so compare execution across that boundary. */
   private def assertAllRoundTrips(source: String, includeJava: Boolean = true)(assertSnap: String => Unit = _ => ()): Unit = {
-    val expression = ProgrammingState.fromRaw(source, Python, KnownDependencies.libraries).toBeExpression
+    val expression = ProgramFixtures.python(source).toBeExpression
     val expected = normalized(expression)
     val snap = expression.toSnapStructured
 
@@ -61,7 +61,7 @@ class TurtleProgramRoundTripSpec extends FunSuite {
     val baseConversions = List[(String, ProgrammingState)](
       "BeExpression -> Python -> BeExpression" -> expression.toPythonState.toBeExpression,
       "BeExpression -> Snap -> BeExpression" -> snap.toBeExpression,
-      "Python -> Snap -> Python" -> ProgrammingState.fromRaw(source, Python, KnownDependencies.libraries).toSnapStructured.toPythonState,
+      "Python -> Snap -> Python" -> ProgramFixtures.python(source).toSnapStructured.toPythonState,
       "Snap -> Python -> Snap" -> snap.toPythonState.toSnapStructured
     )
     val javaConversions = if includeJava then {
@@ -69,7 +69,7 @@ class TurtleProgramRoundTripSpec extends FunSuite {
       assertEquals(java.toJavaState, java)
       List[(String, ProgrammingState)](
         "BeExpression -> Java -> BeExpression" -> java.toBeExpression,
-        "Python -> Java -> Python" -> ProgrammingState.fromRaw(source, Python, KnownDependencies.libraries).toJavaState.toPythonState
+        "Python -> Java -> Python" -> ProgramFixtures.python(source).toJavaState.toPythonState
       )
     } else Nil
 
@@ -89,12 +89,12 @@ class TurtleProgramRoundTripSpec extends FunSuite {
   }
 
   test("equal immutable states share conversion and turtle command sites across consumers") {
-    val source = ProgrammingState.fromRaw("forward(7)", Python, KnownDependencies.libraries)
+    val source = ProgramFixtures.python("forward(7)")
     assert(source.toBeExpression eq source.toBeExpression)
     assert(source.toJavaState eq source.toJavaState)
     assert(source.toSnapXml eq source.toSnapXml)
     assert(source.toBeExpression.turtleCommandSites eq source.toBeExpression.turtleCommandSites)
-    val other = ProgrammingState.fromRaw("forward(7)", Python, KnownDependencies.libraries)
+    val other = ProgramFixtures.python("forward(7)")
     assert(other.toBeExpression eq source.toBeExpression)
     assertEquals(other.toBeExpression.startupTurtleRun, source.toBeExpression.startupTurtleRun)
   }
@@ -132,7 +132,7 @@ class TurtleProgramRoundTripSpec extends FunSuite {
   }
 
   test("unsupported program arguments cannot disappear during conversion") {
-    val state = ProgrammingState.fromRaw("class Drawing { public static void main(String[] args) { print(args); } }", Java, KnownDependencies.libraries)
+    val state = ProgramFixtures.java("class Drawing { public static void main(String[] args) { print(args); } }")
     val before = state.toJavaCode
     intercept[IllegalArgumentException](state.toPythonState)
     intercept[IllegalArgumentException](state.toSnapXml)
@@ -140,7 +140,7 @@ class TurtleProgramRoundTripSpec extends FunSuite {
   }
 
   test("grouped arithmetic and boolean conditions keep their behavior through all target states") {
-    val original = ProgrammingState.fromRaw("distance = (2 + 3) * 4\nif distance == 20 and not False:\n    forward(distance)\n", Python, KnownDependencies.libraries)
+    val original = ProgramFixtures.python("distance = (2 + 3) * 4\nif distance == 20 and not False:\n    forward(distance)\n")
     val expected = drawing(original)
     assertEquals(expected.flatMap(_.args), List(20.0))
     val restored = Seq(original.toJavaState, original.toSnapStructured, original.toJavaState.toSnapStructured.toPythonState,
@@ -149,7 +149,7 @@ class TurtleProgramRoundTripSpec extends FunSuite {
   }
 
   test("user helpers and native turtle aliases retain distinct identities across languages") {
-    val original = ProgrammingState.fromRaw("def right(distance):\n    forward(distance)\nright(7)\nrt(90)\n", Python, KnownDependencies.libraries)
+    val original = ProgramFixtures.python("def right(distance):\n    forward(distance)\nright(7)\nrt(90)\n")
     val expected = drawing(original)
     assertEquals(expected.map(_.name.universalInterpretation()), List("forward", "right"))
     Seq(original.toJavaState, original.toSnapStructured, original.toSnapStructured.toPythonState).foreach { state =>
@@ -218,7 +218,7 @@ class TurtleProgramRoundTripSpec extends FunSuite {
         |        forward(20)
         |    i = i + 1
         |""".stripMargin
-    val original = ProgrammingState.fromRaw(source, Python, KnownDependencies.libraries)
+    val original = ProgramFixtures.python(source)
     val snap = original.toSnapStructured
     assert(snap.toSnapXml.contains("reportModulus"))
     val expected = drawing(original)
@@ -227,13 +227,13 @@ class TurtleProgramRoundTripSpec extends FunSuite {
   }
 
   test("negative turns and pen-up return distances retain their signs in Snap") {
-    val original = ProgrammingState.fromRaw("turn(-60)\npenup()\nlength = 30\nforward(-length)\npendown()\n", Python, KnownDependencies.libraries)
+    val original = ProgramFixtures.python("turn(-60)\npenup()\nlength = 30\nforward(-length)\npendown()\n")
     assertEquals(drawing(original.toSnapStructured), drawing(original))
   }
 
   test("supported Java method fragments still convert conditionals and loops to Snap") {
     val source = "void draw(int count) { int i = 0; while (i < count) { if (i % 2 == 0) { forward(10); } else { forward(20); } i = i + 1; } } draw(3);"
-    val state = ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries)
+    val state = ProgramFixtures.java(source)
     val fingerprint = reference(state)
     val expression = state.toBeExpression
     assert(SnapExpressionSupport.validateSubset(expression.expression).isRight, clue = source)
@@ -242,7 +242,7 @@ class TurtleProgramRoundTripSpec extends FunSuite {
     assertEquals(drawing(state.toSnapStructured), expected)
     assertEquals(reference(state), fingerprint)
     // Loose Java may call the turtle by its Python names; Snap gives them back as the Turtle class's methods.
-    val aliases = ProgrammingState.fromRaw("forward(10); turn_right(90); forward(5);", Java, KnownDependencies.libraries)
+    val aliases = ProgramFixtures.java("forward(10); turn_right(90); forward(5);")
     val restored = aliases.toSnapStructured.toJavaState
     assertEquals(drawing(restored), drawing(aliases))
     assert(restored.toJavaCode.contains("Turtle.turnRight(90)"), clue = restored.toJavaCode)
@@ -259,13 +259,13 @@ class TurtleProgramRoundTripSpec extends FunSuite {
         |}
         |draw(2);
         |""".stripMargin
-    val python = ProgrammingState.fromRaw(java, Java, KnownDependencies.libraries).toPythonCode
+    val python = ProgramFixtures.java(java).toPythonCode
     assert(python.contains("def draw(count: int):"), clue = python)
-    assertEquals(ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries).toBeExpression.startupRun.stdout, "!;{}\n!;{}\n", python)
+    assertEquals(ProgramFixtures.python(python).toBeExpression.startupRun.stdout, "!;{}\n!;{}\n", python)
   }
 
   test("full Java classes run through the shared expression and draw a parameterized square") {
-    val state = ProgrammingState.fromRaw(squareJava(), Java, KnownDependencies.libraries)
+    val state = ProgramFixtures.java(squareJava())
     val execution = executed(state)
     assertEquals(execution.status, ExecutionOutcome.Completed)
     assertEquals(execution.moduleCommands(BeModules.Turtle), squareCommands(25))
@@ -282,7 +282,7 @@ class TurtleProgramRoundTripSpec extends FunSuite {
       "public class Main {\r\n\tpublic static void main(String[] args) { missing(); }\r\n}\r\n"
     )
     cases.foreach { source =>
-      val state = ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries)
+      val state = ProgramFixtures.java(source)
       val result = ProgrammingStateConverter.convertToLanguage(state, Python)
       assert(result.losesFunctionality || state.toBeExpression.unknownDependency.nonEmpty, clue = source)
       assertEquals(ProgrammingState.serializer.deserialize(ProgrammingState.serializer.serialize(state)), state)
@@ -291,7 +291,7 @@ class TurtleProgramRoundTripSpec extends FunSuite {
 
   test("serialized full Java classes retain CRLF tabs and runnable helper methods") {
     val source = "\r\n" + squareJava().replace("    ", "\t").replace("\n", "\r\n")
-    val original = ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries)
+    val original = ProgramFixtures.java(source)
     val stored = ProgrammingState.serializer.serialize(original)
     val restored = ProgrammingState.serializer.deserialize(stored)
 
@@ -308,7 +308,7 @@ class TurtleProgramRoundTripSpec extends FunSuite {
       "class Main { public static void main(String[] args) { forward(10);",
       "this is unsupported Java"
     ).foreach { source =>
-      val state = ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries)
+      val state = ProgramFixtures.java(source)
       val stored = ProgrammingState.serializer.serialize(state)
       intercept[IllegalArgumentException](state.toSnapXml)
       assertEquals(ProgrammingState.serializer.serialize(state), stored)
@@ -316,8 +316,8 @@ class TurtleProgramRoundTripSpec extends FunSuite {
   }
 
   test("generated Java is a complete Main class without source-name hints") {
-    val state = ProgrammingState.fromRaw(
-      "def draw(distance):\n    forward(distance)\ndraw(12)\n", Python, KnownDependencies.libraries).toJavaState
+    val state = ProgramFixtures.python(
+      "def draw(distance):\n    forward(distance)\ndraw(12)\n").toJavaState
     val source = state.toJavaCode
 
     assert(!source.contains("EvaEntityName") && !source.contains("EvaParsingHint"), clue = source)
@@ -341,18 +341,18 @@ class TurtleProgramRoundTripSpec extends FunSuite {
       "String note = \"line\\\rnext\";"
     )
     sources.foreach { code =>
-      val state = ProgrammingState.fromRaw(code, Java, KnownDependencies.libraries)
+      val state = ProgramFixtures.java(code)
       val stored = ProgrammingState.serializer.serialize(state)
       intercept[IllegalArgumentException](state.toSnapXml)
       assertEquals(ProgrammingState.serializer.serialize(state), stored)
     }
-    val literal = ProgrammingState.fromRaw("String note = \"" + "(" * 2000 + "\"; forward(12);", Java, KnownDependencies.libraries)
+    val literal = ProgramFixtures.java("String note = \"" + "(" * 2000 + "\"; forward(12);")
     assertEquals(drawing(literal).flatMap(_.args), List(12.0))
   }
 
   test("full Java state programs enforce execution limits on endless loops") {
     val source = "class Main { public static void main(String[] args) { while (true) {} } }"
-    val execution = executed(ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries), ExecutionLimits(maxSteps = 20))
+    val execution = executed(ProgramFixtures.java(source), ExecutionLimits(maxSteps = 20))
     assertEquals(execution.status, ExecutionOutcome.LimitExceeded)
     assertEquals(execution.moduleCommands(BeModules.Turtle), Nil)
   }
@@ -360,8 +360,8 @@ class TurtleProgramRoundTripSpec extends FunSuite {
   test("Java integer arithmetic runs with the shared numeric semantics") {
     // Integer division and remainder keep Java's meaning; the shared numeric type has no fixed width, so int overflow
     // is not preserved (programming-conversions.md), which no conversion reports.
-    val state = ProgrammingState.fromRaw("class Main { public static void main(String[] args) { " +
-      "int big = 2147483647; Turtle.forward(big + 1); Turtle.forward(9 / 2); Turtle.forward(9 % 2); } }", Java, KnownDependencies.libraries)
+    val state = ProgramFixtures.java("class Main { public static void main(String[] args) { " +
+      "int big = 2147483647; Turtle.forward(big + 1); Turtle.forward(9 / 2); Turtle.forward(9 % 2); } }")
     assertEquals(drawn(state).map(_.args.head), List(2147483648.0, 4.0, 1.0))
     assertEquals(ProgrammingStateConverter.convertToLanguage(state, Python).messages, Vector.empty)
   }

@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.state.ProgramFixtures
+
 import it.evadid.vm.execution.StaticRuns.*
 
 import it.evadid.vm.diagnostics.{DiagnosticKind, UnsupportedReason}
@@ -98,7 +100,7 @@ class SetDictConversionSpec extends FunSuite {
 
   test("set and dictionary programs survive Python -> Java -> Python and Java -> Python -> Java, and run alike") {
     Seq(pythonSets -> setOutput, pythonDicts -> dictOutput).foreach { (source, output) =>
-      val viaJava = ProgrammingState.fromRaw(source.toJavaCode, Java, KnownDependencies.libraries)
+      val viaJava = ProgramFixtures.java(source.toJavaCode)
       assertEquals(unsupported(viaJava), Vector.empty, source.toJavaCode)
       assertEquals(viaJava.toBeExpression.startupRun.stdout, output)
       val back = python(viaJava.toPythonCode)
@@ -131,7 +133,7 @@ class SetDictConversionSpec extends FunSuite {
       "halves: dict[int, float] = {1: 0.5, 2: 1.0}", "if ((7 in primes) and (not (\"b\" in names))) and (\"a\" in scores):",
       "keys: list[int] = list(halves.keys())").foreach(line => assert(printed.contains(line), printed))
     val viaPython = python(printed)
-    val back = ProgrammingState.fromRaw(viaPython.toJavaCode, Java, KnownDependencies.libraries)
+    val back = ProgramFixtures.java(viaPython.toJavaCode)
     assertEquals(back.toBeExpression.toJavaCode, javaCollections.toBeExpression.toJavaCode)
     assertEquals(viaPython.toBeExpression.startupRun.stdout, "6\n[1, 2]\n{1: 0.5, 2: 1.0}\n")
   }
@@ -140,7 +142,7 @@ class SetDictConversionSpec extends FunSuite {
     val state = python("items = [1, 2]\nprint(2 in items)\nprint(5 not in items)\n")
     assertEquals(state.toBeExpression.startupRun.stdout, "True\nTrue\n")
     assert(state.toBeExpression.toJavaCode.contains("items.contains(2)"), state.toBeExpression.toJavaCode)
-    assertEquals(ProgrammingState.fromRaw(state.toJavaCode, Java, KnownDependencies.libraries).toBeExpression.toPythonCode, state.toBeExpression.toPythonCode)
+    assertEquals(ProgramFixtures.java(state.toJavaCode).toBeExpression.toPythonCode, state.toBeExpression.toPythonCode)
   }
 
   test("more than ten Java map entries print with Map.ofEntries and read back") {
@@ -148,7 +150,7 @@ class SetDictConversionSpec extends FunSuite {
     val state = python(s"squares = {$entries}\nprint(squares[11])\n")
     val printed = state.toBeExpression.toJavaCode
     assert(printed.contains("new LinkedHashMap<>(Map.ofEntries(Map.entry(1, 1), Map.entry(2, 4)"), printed)
-    assertEquals(ProgrammingState.fromRaw(printed, Java, KnownDependencies.libraries).toBeExpression.toPythonCode, state.toBeExpression.toPythonCode)
+    assertEquals(ProgramFixtures.java(printed).toBeExpression.toPythonCode, state.toBeExpression.toPythonCode)
     assertEquals(state.toBeExpression.startupRun.stdout, "121\n")
   }
 
@@ -203,7 +205,7 @@ class SetDictConversionSpec extends FunSuite {
   }
 
   test("loops survive Python -> Java -> Python and Java -> Python -> Java, and run alike") {
-    val viaJava = ProgrammingState.fromRaw(pythonLoops.toJavaCode, Java, KnownDependencies.libraries)
+    val viaJava = ProgramFixtures.java(pythonLoops.toJavaCode)
     assertEquals(unsupported(viaJava), Vector.empty, pythonLoops.toJavaCode)
     assertEquals(viaJava.toBeExpression.startupRun.stdout, loopOutput)
     val back = python(viaJava.toPythonCode)
@@ -243,7 +245,7 @@ class SetDictConversionSpec extends FunSuite {
       .foreach(line => assert(java.contains(line), java))
     val viaPython = python(printed)
     assertEquals(viaPython.toBeExpression.startupRun.stdout, "tea 1.5\n12 3 1 2\n")
-    assertEquals(ProgrammingState.fromRaw(viaPython.toJavaCode, Java, KnownDependencies.libraries).toBeExpression.toJavaCode, java)
+    assertEquals(ProgramFixtures.java(viaPython.toJavaCode).toBeExpression.toJavaCode, java)
   }
 
   test("Python copies a computed collection with list, set and dict; a dictionary gives its keys") {
@@ -272,7 +274,7 @@ class SetDictConversionSpec extends FunSuite {
     val java = state.toBeExpression.toJavaCode
     Seq("ys = new ArrayList<>(xs);", "s = new LinkedHashSet<>(xs);", "again = new ArrayList<>(s);", "e = new LinkedHashMap<>(d);",
       "keySet = new LinkedHashSet<>(new ArrayList<>(d.keySet()));").foreach(line => assert(java.contains(line), java))
-    assertEquals(python(ProgrammingState.fromRaw(java, Java, KnownDependencies.libraries).toPythonCode).toBeExpression.toPythonCode, printed)
+    assertEquals(python(ProgramFixtures.java(java).toPythonCode).toBeExpression.toPythonCode, printed)
   }
 
   test("del d[k] removes a dictionary entry like d.pop(k)") {

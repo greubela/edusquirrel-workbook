@@ -1,5 +1,6 @@
 package it.evadid.vm.execution.unittest
 
+import it.evadid.core.datastructures.language.MessageText
 import it.evadid.core.util.crypto.ContentIdentity
 import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.vm.execution.{ExecutionOutcome, ProgramEntry, RunnableProgram}
@@ -27,7 +28,7 @@ final case class ProgramTest(code: String, sharedProgram: Boolean = false, obser
           observeInvocation = observeInvocation, observeComparison = observeComparison, collectDrawing = collectDrawing,
           drawingOwner = drawingOwner, entry = entry)
         case Left(error) => Future.successful(ProgrammingTestRunner.Result(
-          BeTestResult.Failed(TestFailure.Program(ExecutionOutcome.Unrunnable(error)))))
+          BeTestResult.Failed(TestFailure.Program(ExecutionOutcome.Unrunnable(MessageText.Untranslated(error))))))
       }
 }
 

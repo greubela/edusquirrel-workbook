@@ -7,6 +7,7 @@ import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.robot.RobotW
 import it.evadid.workbook.interactions.programming.programmingExerciseRobot.RecreateWorldGrader
 import it.evadid.vm.execution.robot.RobotWorld
 import it.evadid.homepage.control.model.FullInfo
+import it.evadid.homepage.webElements.basic.LatestResultStatus
 import it.evadid.homepage.webElements.editor.code.eva.CodeView
 import it.evadid.homepage.webElements.editor.code.eva.EvaEditorLabels
 import it.evadid.vm.conversion.Consequence
@@ -100,6 +101,7 @@ object DerivedContentView {
   /** `view` named `name`, from `sources`; nothing where a source cannot be resolved. */
   def apply(sources: Sources, view: ContentView, name: Signal[String]): Element = {
     val fullInfo = sources.fullInfo
+    lazy val status = LatestResultStatus.Labels.fromContent(id => fullInfo.signals.textSignal(id), fullInfo.signals.messages)
     val shown: Option[Element] = view match {
       case ContentView.Program(source) => sources.program(source).map(resolved => program(fullInfo, resolved.state))
       case ContentView.Drawing(source, markedLine) => sources.drawing(source).map {
@@ -113,24 +115,24 @@ object DerivedContentView {
       } yield known(target.graphic)(CompareShapePreview(fullInfo, program.state, _, target.comparison, analyzer = sources.analyzer,
         entry = target.entry).getDomElement())
       case ContentView.Steps(program, frame) => sources.program(program).map { resolved =>
-        def panel(target: Option[TurtleGraphic], entry: ProgramEntry) = new TurtleStepPanel(resolved.state, id => fullInfo.signals.textSignal(id),
+        def panel(target: Option[TurtleGraphic], entry: ProgramEntry) = new TurtleStepPanel(resolved.state, id => fullInfo.signals.textSignal(id), status,
           analyzer = sources.analyzer, target = target, entry = entry).getDomElement()
         frame.flatMap(sources.graphic).fold(panel(None, ProgramEntry.start))(target => known(target.graphic)(graphic => panel(Some(graphic), target.entry)))
       }
       case ContentView.Console(program) => sources.program(program).flatMap(resolved =>
         resolved.exercise.map(exercise => console(fullInfo, exercise, resolved.state, sources.analyzer)))
       case ContentView.Data(program, dataView) => sources.program(program).map(resolved =>
-        new ProgramDataPreview(resolved.state, dataView, sources.runs(resolved), id => fullInfo.signals.textSignal(id)).getDomElement())
+        new ProgramDataPreview(resolved.state, dataView, sources.runs(resolved), id => fullInfo.signals.textSignal(id), status).getDomElement())
       case ContentView.DataSteps(program, dataView) => for {
         resolved <- sources.program(program)
         list <- dataView.startingList
-      } yield new SortStepPanel(resolved.state, dataView.run, list, sources.runs(resolved), id => fullInfo.signals.textSignal(id)).getDomElement()
+      } yield new SortStepPanel(resolved.state, dataView.run, list, sources.runs(resolved), id => fullInfo.signals.textSignal(id), status).getDomElement()
       case ContentView.World(source) => sources.world(source).map(world => known(world)(RobotWorldPicture(_, name)))
       case ContentView.WorldSteps(program, start) => for {
         resolved <- sources.program(program)
         grader <- sources.worldGrader.tupled(start.test)
       } yield known(grader.targetWorld(fullInfo.workbookContextInformation))(target =>
-        new RobotStepPanel(resolved.state, grader, target, sources.runs(resolved), id => fullInfo.signals.textSignal(id)).getDomElement())
+        new RobotStepPanel(resolved.state, grader, target, sources.runs(resolved), id => fullInfo.signals.textSignal(id), status).getDomElement())
     }
     shown.getOrElse(div(cls := "derived-content--unresolved"))
   }

@@ -2,6 +2,8 @@ package it.evadid.core.datastructures.file
 
 import it.evadid.core.datastructures.file.FileDescription.PathStructure
 
+import it.evadid.core.util.io.Base64Text
+
 import scala.concurrent.Future
 
 trait FileDescription {
@@ -55,6 +57,9 @@ object FileDescription {
 
     def dirElements: List[String] = locationStructure.dirElements
   }
+
+  /** A `data:` URL of `mediaType` holding `bytes` as Base64, e.g. an image's source; [[dataUrlMediaType]] reads it back. */
+  def dataUrl(mediaType: String, bytes: Array[Byte]): String = s"data:$mediaType;base64,${Base64Text.write(bytes)}"
 
   private def isDataUrl(url: String): Boolean = url.trim.take(5).equalsIgnoreCase("data:")
 

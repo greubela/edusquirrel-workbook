@@ -1,5 +1,7 @@
 package it.evadid.vm.editing.tree
 
+import it.evadid.vm.state.ProgramFixtures
+
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.ReadText
 
@@ -12,7 +14,7 @@ import it.evadid.vm.code.controlStructures.{BeRepeatNr, BeSequence, BeWhile}
 import it.evadid.vm.code.usage.{BeFunctionCall, BeUseValue}
 import it.evadid.vm.types.BeChildRole.{BodySequence, ConditionInControlStructure, ExpressionInSequence, FunctionParameter}
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
-import it.evadid.vm.state.{ProgrammingStateBeExpression, ProgrammingState}
+import it.evadid.vm.state.ProgrammingStateBeExpression
 import munit.FunSuite
 import it.evadid.vm.code.defining.BeDefineFunction
 
@@ -153,9 +155,9 @@ class BeProgramEditingSpec extends FunSuite {
   }
 
   test("expression states are edited in the block representation") {
-    val state = ProgrammingState.fromRaw("forward(10)\n", Python, KnownDependencies.libraries).toBeExpression
+    val state = ProgramFixtures.python("forward(10)\n").toBeExpression
     assertEquals(state.associatedLanguage, EvaLanguage)
-    val converted = ProgrammingStateConverter.convertToLanguage(ProgrammingState.fromRaw("forward(10)\n", Python, KnownDependencies.libraries), EvaLanguage).toOption
+    val converted = ProgrammingStateConverter.convertToLanguage(ProgramFixtures.python("forward(10)\n"), EvaLanguage).toOption
     assertEquals(converted, Some(state))
     assert(ProgrammingStateConverter.convertToLanguage(state, Python).toOption.get.toString.contains("forward(10)"))
   }

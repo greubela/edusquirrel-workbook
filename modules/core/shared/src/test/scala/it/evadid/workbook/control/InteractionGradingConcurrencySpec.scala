@@ -86,9 +86,8 @@ class InteractionGradingConcurrencySpec extends FunSuite {
   // A choice exercise graded only on request; its histories cross a destination.
   private def id(name: String) = LanguageMapContentId(s"test/$name")
 
-  private val choice = WorkbookContentChoiceInteraction(ElementId("choice"), ChoiceConfig(id("prompt"), Some(false), FeedbackRunningBehavior.RUN_ONLY_MANUALLY),
-    (0 to 1).map(i => ChoiceOptionWorkbookContent(WorkbookContent(id(s"option$i")),
-      Some(GradingForChoice(if i == 0 then Verdict.Correct else Verdict.Incorrect, id(s"feedback$i"))))))
+  private val choice = WorkbookContentChoiceInteraction.of(ElementId("choice"), id("prompt"), (0 to 1).map(i => id(s"option$i")),
+    expected = Some(Seq(0)), explanations = (0 to 1).map(i => i -> id(s"feedback$i")).toMap)
   private val right = choice.select(choice.defaultValue, 0, true)
   private val wrong = choice.select(choice.defaultValue, 1, true)
   private val grader = choice.gradingElements.head

@@ -26,7 +26,6 @@ import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
 import WorkbookContentChoiceInteraction.*
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.abstractions.grading.GradingImportance.OPTIONAL_TEST
-import it.evadid.workbook.abstractions.FeedbackRunningBehavior
 import it.evadid.workbook.interactions.neuron.*
 import it.evadid.workbook.interactions.table.*
 import it.evadid.workbook.abstractions.grading.AcceptedAnswer
@@ -87,7 +86,8 @@ object WorkbookElementSamples {
       SqlCommandExercise(ElementId("sql"), SqlDatabaseConfig("school_exercises"), s"SELECT '$special';"),
       CoordinatePlotInteraction(ElementId("plot"), content("plot/title"),
         content("plot/x"), content("plot/y"), PlotAxis(0, 3, 0.5), PlotAxis(0, 30, 10)),
-      WorkbookContentChoiceInteraction(ElementId("choice"), ChoiceConfig(content("choice/prompt"), Some(true), FeedbackRunningBehavior.RUN_ALWAYS), Seq("choice/a", "choice/b").map(key => ChoiceOptionWorkbookContent(WorkbookContent(content(key)), None))),
+      WorkbookContentChoiceInteraction.of(ElementId("choice"), content("choice/prompt"), Seq(content("choice/a"), content("choice/b")), multiple = true,
+        expected = Some(Seq(1)), explanations = Map(0 -> content("choice/why"))),
       ThresholdNeuronInteraction(ElementId("neuron"), List(content("neuron/input")),
         List(NeuronExample(content("neuron/row"), List(1), true)), NeuronParameters(List(1), 1)),
       AnswerTableInteraction(ElementId("table"), content("table/title"), List(content("table/row"), content("table/numberRow")),

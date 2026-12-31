@@ -132,5 +132,52 @@
   "caesarCipherHintLargeShift": "Shifts larger than 26 should still work by wrapping modulo 26.",
   "caesarCipherHintNegativeShiftDecode": "A negative shift decodes a previously encoded message.",
   "caesarCipherHintEmptyString": "An empty string should return an empty string.",
-  "caesarCipherHintRoundtrip": "Encoding and then decoding with the opposite shift must restore the original text."
+  "caesarCipherHintRoundtrip": "Encoding and then decoding with the opposite shift must restore the original text.",
+  "testExpected": "Expected",
+  "testActual": "Actual",
+  "testRunsWithoutError": "should run without error",
+  "testContains": {
+    "template": "contains _"
+  },
+  "testNotContains": {
+    "template": "does not contain _"
+  },
+  "testChecksEqual": {
+    "template": "Checks that _ equals _."
+  },
+  "testChecksIn": {
+    "template": "Checks that _ is in _."
+  },
+  "testChecksTrue": {
+    "template": "Checks that _ is true."
+  },
+  "testChecksResult": "Checks the expected result for this case.",
+  "testWithHint": {
+    "template": "_ Hint: _"
+  },
+  "uiSubtitle": "Select an exercise, edit the code, and run feedback to review results.",
+  "uiSession": "Session",
+  "uiEvaluating": "Evaluating…",
+  "uiReady": "ready",
+  "uiExercise": "Exercise",
+  "uiStatement": "Statement",
+  "uiRunning": "Running",
+  "uiRunFeedback": "Run feedback",
+  "uiPanels": "Panels",
+  "uiShowFeedback": "Show feedback",
+  "uiShowTests": "Show tests",
+  "uiShowEventLog": "Show event log",
+  "uiShowDebug": "Show debug",
+  "uiEventLog": "Event log",
+  "uiNoEvents": "No events yet",
+  "uiPythonEditor": "Python editor",
+  "uiNoFeedback": "No feedback",
+  "uiRunForResults": "Run feedback to see results",
+  "uiTests": "Tests",
+  "uiPassed": "Passed",
+  "uiFailed": "Failed",
+  "uiNoTests": "No tests",
+  "uiRunForTestResults": "Run feedback to see test results",
+  "uiDebug": "Debug",
+  "uiBack": "Back"
 }

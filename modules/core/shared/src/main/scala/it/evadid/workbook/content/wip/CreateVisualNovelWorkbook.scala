@@ -94,7 +94,7 @@ case class CreateVisualNovelWorkbook() extends WorkbookFactory {
       ExerciseContainer(ElementId("visualNovel-s4-values-box"), key("s4ValuesTitle"), List(
         ContentDisplay.text(ElementId("visualNovel-s4-values"), key("s4Values")),
         ContentDisplay.text(ElementId("visualNovel-s4-values-script"), key("s4ValuesScript")),
-        WorkbookContentChoiceInteraction.ticked(ElementId("visualNovel-s4-contains-choice"), key("s4Contains"), List(key("valueText"), key("valueNumber"), key("valueOneAtATime"), key("valueNeither")), List(), allowMultiple = true))),
+        WorkbookContentChoiceInteraction.ticked(ElementId("visualNovel-s4-contains-choice"), key("s4Contains"), List(key("valueText"), key("valueNumber"), key("valueOneAtATime"), key("valueNeither")), List(), multiple = true))),
       ExerciseContainer(ElementId("visualNovel-s4-change-box"), key("s4ChangeTitle"), List(ContentDisplay.text(ElementId("visualNovel-s4-change"), key("s4Change"))) ++ (ContentDisplay.text(ElementId("visualNovel-s4-change-script"), key("s4ChangeScript")) +: TextInteraction.question(key("s4ChangeBlock"), ElementId("visualNovel-s4-change-block-answer")))),
       ExerciseContainer(ElementId("visualNovel-s4-minus-box"), key("s4MinusTitle"), List(ContentDisplay.text(ElementId("visualNovel-s4-minus"), key("s4Minus"))) ++ TextInteraction.question(key("s4MinusDifference"), ElementId("visualNovel-s4-minus-difference-answer"))),
       ExerciseContainer(ElementId("visualNovel-s4-null-box"), key("s4NullTitle"), List(ContentDisplay.text(ElementId("visualNovel-s4-null"), key("s4Null"))) ++ TextInteraction.question(key("s4NullNotice"), ElementId("visualNovel-s4-null-notice-answer"))),

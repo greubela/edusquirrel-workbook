@@ -11,7 +11,7 @@ import upickle.implicits.key
   * `run_program()` and `run_function(name, arguments)`, which the test harness reports as entries.
   */
 enum ProgramEntry derives ReadWriter {
-  /** The program from its start: at its main method `main`, by default its first ([[ProgramAnalysis.startMain]]). */
+  /** The program from its start: at its main method `main`, by default its first ([[RunnableProgram.of]]). */
   @key("Startup")
   case Startup(main: Option[StructurePath] = None)
   /** A call of the program's function `function` with `arguments`, after the program's definitions; the startup code

@@ -1,11 +1,12 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.state.ProgramFixtures
+
 import it.evadid.vm.execution.StaticRuns.*
 
 import it.evadid.core.datastructures.language.MapTexts.english
 import it.evadid.vm.diagnostics.{DiagnosticKind, UnsupportedReason}
 import it.evadid.vm.state.ProgramFixtures.{javaMain, python}
-import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.code.defining.BeIntrinsic
@@ -84,7 +85,7 @@ class SetAlgebraConversionSpec extends FunSuite {
   }
 
   test("set algebra survives Python -> BeExpression -> Java -> Python and Java -> Python -> Java, and runs alike") {
-    val viaJava = ProgrammingState.fromRaw(pythonAlgebra.toJavaCode, Java, KnownDependencies.libraries)
+    val viaJava = ProgramFixtures.java(pythonAlgebra.toJavaCode)
     assertEquals(unsupported(viaJava), Vector.empty, pythonAlgebra.toJavaCode)
     assertEquals(viaJava.toBeExpression.startupRun.stdout, algebraOutput)
     val back = python(viaJava.toPythonCode)
@@ -113,7 +114,7 @@ class SetAlgebraConversionSpec extends FunSuite {
       .foreach(line => assert(printed.contains(line), printed))
     val viaPython = python(printed)
     assertEquals(viaPython.toBeExpression.startupRun.stdout, "{1, 2, 3, 4}\n{3}\nFalse\n{1, 2}\n")
-    val back = ProgrammingState.fromRaw(viaPython.toJavaCode, Java, KnownDependencies.libraries)
+    val back = ProgramFixtures.java(viaPython.toJavaCode)
     assertEquals(back.toBeExpression.toJavaCode, javaAlgebra.toBeExpression.toJavaCode)
     assertEquals(back.toBeExpression.expression, viaPython.toBeExpression.expression)
   }

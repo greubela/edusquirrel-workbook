@@ -1,7 +1,8 @@
 package it.evadid.vm.execution
 
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.conversion.layer.SourceIdentity
+import it.evadid.core.datastructures.language.MessageText
+import it.evadid.vm.conversion.layer.{Messages, SourceIdentity}
 import it.evadid.vm.conversion.printing.NumberText
 import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.vm.modules.{ArduinoCommand, ModuleCommand, RobotCommand, SystemCommand}
@@ -27,11 +28,14 @@ object ProgramRun {
     val runnable = RunnableProgram.of(state, request.entry)
     val run = runnable.request(request)
 
-    def unrunnable(reason: String) = ProgramRunRecord.Console(run, ExecutionOutcome.Unrunnable(reason))
+    def unrunnable(reason: MessageText) = ProgramRunRecord.Console(run, ExecutionOutcome.Unrunnable(reason))
+
+    // Reading the program and its inputs still give their reasons in English.
+    def unreadable(reason: String) = unrunnable(MessageText.Untranslated(reason))
 
     if run.recordSteps then unrunnable(stepsUnsupported)
     else runnable.expression match {
-      case Left(reason) => unrunnable(reason)
+      case Left(reason) => unreadable(reason)
       case Right(program) => run.inputs.missing(program.expression).fold {
         try {
           val execution = BeProgramInterpreter.run(program.expression, run.entry, run.limits, isCancelled, run.inputs)
@@ -39,9 +43,9 @@ object ProgramRun {
             log(execution, origin => runnable.sites.get(SourceIdentity(origin)))),
             RunObservations(execution.argumentLists, execution.listCommands, execution.returnValue, execution.executedCalls))
         } catch {
-          case NonFatal(error) => unrunnable(Option(error.getMessage).getOrElse(error.getClass.getSimpleName))
+          case NonFatal(error) => unreadable(Option(error.getMessage).getOrElse(error.getClass.getSimpleName))
         }
-      }(unrunnable)
+      }(unreadable)
     }
   }
 
@@ -54,7 +58,7 @@ object ProgramRun {
         ProgramLogEvent(Instant.EPOCH, ProgramLogEntry.Module(command, execution.origins.lift(at).flatMap(siteOf)))
     }.toVector
 
-  private val stepsUnsupported = "The static run records no steps."
+  private val stepsUnsupported = Messages("RunStepsUnsupported")
 
   /** A turtle command as Python's console shows its call: `forward(100)`, `color('red')`. */
   private[vm] def call(command: TurtleCommand[Double]): String =

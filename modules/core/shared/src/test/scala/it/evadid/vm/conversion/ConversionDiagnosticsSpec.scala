@@ -2,7 +2,6 @@ package it.evadid.vm.conversion
 
 import it.evadid.vm.diagnostics.DiagnosticKind
 import it.evadid.vm.state.ProgramFixtures.drawing
-import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.core.datastructures.language.AppLanguage.*
@@ -12,7 +11,7 @@ import munit.FunSuite
 
 class ConversionDiagnosticsSpec extends FunSuite {
   test("conversion failures retain diagnostic categories and positions as values") {
-    val result = ProgrammingStateConverter.convertToLanguage(ProgrammingState.fromRaw("class Main {\n public static void main(String[] args) {\n forward(;\n }\n}", Java, KnownDependencies.libraries), Python)
+    val result = ProgrammingStateConverter.convertToLanguage(ProgramFixtures.java("class Main {\n public static void main(String[] args) {\n forward(;\n }\n}"), Python)
     assertEquals(result.toOption, None)
     assert(result.losesFunctionality)
     val error = result.failure.getOrElse(fail("the failure is reported"))
@@ -21,7 +20,7 @@ class ConversionDiagnosticsSpec extends FunSuite {
   }
 
   test("a class defined again replaces the earlier definition, as in Python, when raw source is read") {
-    val source = ProgrammingState.fromRaw("class Counter:\n    value: float = 1\nclass Counter:\n    value: float = 2\n", Python, KnownDependencies.libraries)
+    val source = ProgramFixtures.python("class Counter:\n    value: float = 1\nclass Counter:\n    value: float = 2\n")
     val target = source.toBeExpression.toPythonState
     assertEquals(target.definedClasses.size, 1)
     assert(target.toString.contains("= 2"), target)
@@ -29,7 +28,7 @@ class ConversionDiagnosticsSpec extends FunSuite {
   }
 
   test("nested classes stay in their function and calls still bind to them") {
-    val source = ProgrammingState.fromRaw("def build() -> Inner:\n    class Inner:\n        def read(self) -> float:\n            return 3\n    return Inner()\ninstance = build()\nresult = instance.read()\n", Python, KnownDependencies.libraries)
+    val source = ProgramFixtures.python("def build() -> Inner:\n    class Inner:\n        def read(self) -> float:\n            return 3\n    return Inner()\ninstance = build()\nresult = instance.read()\n")
     val normalized = source.toBeExpression.toPythonState
     assert(normalized.toPythonCode.contains("    class Inner:"), normalized.toPythonCode)
     assert(normalized.toPythonCode.contains("return Inner()"), normalized.toPythonCode)
@@ -37,12 +36,12 @@ class ConversionDiagnosticsSpec extends FunSuite {
   }
 
   test("class signatures are available before any class body is bound") {
-    val source = ProgrammingState.fromRaw("class Factory:\n    @staticmethod\n    def make() -> Item:\n        return Item(3)\nclass Item:\n    def __init__(self, value: float):\n        self.value = value\nitem = Factory.make()\n", Python, KnownDependencies.libraries)
+    val source = ProgramFixtures.python("class Factory:\n    @staticmethod\n    def make() -> Item:\n        return Item(3)\nclass Item:\n    def __init__(self, value: float):\n        self.value = value\nitem = Factory.make()\n")
     val normalized = source.toBeExpression.toPythonState
     assertEquals(normalized.toJavaState.toPythonState, normalized)
   }
   test("Java Main preserves initialization order relative to other module statements") {
-    val source = ProgrammingState.fromRaw("x = 1\nforward(x)\nx = 5\ny = x + 1\nforward(y)\n", Python, KnownDependencies.libraries)
+    val source = ProgramFixtures.python("x = 1\nforward(x)\nx = 5\ny = x + 1\nforward(y)\n")
     val java = ProgrammingStateConverter.convertToLanguage(source, Java).toOption.get
     val expected = drawing(source)
     assertEquals(drawing(java), expected)
@@ -50,14 +49,14 @@ class ConversionDiagnosticsSpec extends FunSuite {
   }
 
   test("module helpers observe global assignments in source order") {
-    val source = ProgrammingState.fromRaw("x = 1\ndef report():\n    forward(x)\nx = 6\nreport()\n", Python, KnownDependencies.libraries)
+    val source = ProgramFixtures.python("x = 1\ndef report():\n    forward(x)\nx = 6\nreport()\n")
     val java = ProgrammingStateConverter.convertToLanguage(source, Java).toOption.get
     assertEquals(drawing(java),
       drawing(source))
   }
 
   test("a conversion reports reading's patterns by layer, each with its pattern id, and no loss for Java's integers") {
-    val source = ProgrammingState.fromRaw("class Main {\n  public static void main(String[] args) {\n    int i = 0;\n    i += 2;\n    i++;\n  }\n}", Java, KnownDependencies.libraries)
+    val source = ProgramFixtures.java("class Main {\n  public static void main(String[] args) {\n    int i = 0;\n    i += 2;\n    i++;\n  }\n}")
     val result = ProgrammingStateConverter.convertToLanguage(source, Python)
     val layers = result.byLayer.map((layer, steps) => layer -> steps.map(_.step.id.value))
     assert(layers.contains(PipelineLayer.Normalized -> Vector("java-normalize", "java-move-main-methods-to-global-code")), layers)
@@ -109,8 +108,8 @@ class ConversionDiagnosticsSpec extends FunSuite {
   }
 
   test("a Java for loop that does not count is reported where it stands as the while loop it becomes") {
-    val source = ProgrammingState.fromRaw("class Main {\n  public static void main(String[] args) {\n    for (int i = 0; i != 3; i++) {\n      forward(10);\n    }\n" +
-      "    for (int j = 0; j < 3; j++) {\n      forward(10);\n    }\n  }\n}", Java, KnownDependencies.libraries)
+    val source = ProgramFixtures.java("class Main {\n  public static void main(String[] args) {\n    for (int i = 0; i != 3; i++) {\n      forward(10);\n    }\n" +
+      "    for (int j = 0; j < 3; j++) {\n      forward(10);\n    }\n  }\n}")
     val python = ProgrammingStateConverter.convertToLanguage(source, Python)
     val reading = python.appliedPatterns.filter(_.patternId.value == "java-non-counting-for-to-while")
     assertEquals(reading.map(applied => applied.relevant -> applied.location.map(_.span.startLine)), Vector(true -> Some(3)), "only the loop that does not count")

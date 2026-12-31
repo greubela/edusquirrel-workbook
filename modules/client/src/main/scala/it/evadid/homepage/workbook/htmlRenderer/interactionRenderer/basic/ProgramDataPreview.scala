@@ -8,10 +8,9 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.state.Loadable
+import it.evadid.homepage.webElements.basic.LatestResultStatus
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.editor.code.eva.program.PreviewRuns
-import it.evadid.vm.execution.ProgramRunRecord
 import it.evadid.vm.execution.data.SudokuGrid
 import it.evadid.vm.execution.{ExecutionOutcome, ProgramValue}
 import it.evadid.vm.state.ProgrammingState
@@ -23,11 +22,10 @@ import scala.concurrent.ExecutionContext
   * central answer state. The call is a preview run of the answer ([[PreviewRuns]]), started once the answer has rested.
   */
 final class ProgramDataPreview(state: Signal[ProgrammingState], view: ExerciseDataView, runs: PreviewRuns,
-    label: LanguageMapContentId => Signal[String]) extends HtmlAppElement {
+    label: LanguageMapContentId => Signal[String], status: LatestResultStatus.Labels) extends HtmlAppElement {
   private given ExecutionContext = ExecutionContext.global
 
-  private val executions: Signal[Loadable[ProgramRunRecord]] =
-    runs.rendering(state, view.run).result.map(_.flatMap(PreviewRuns.outcome))
+  private val latest = runs.latest(state, view.run)
 
   private def listView(values: Vector[Double]): Element =
     ol(cls := "program-data-list", aria.label <-- label(InteractionEditorLabel.ProgramData("List")),
@@ -46,10 +44,11 @@ final class ProgramDataPreview(state: Signal[ProgrammingState], view: ExerciseDa
   private def problem(text: Signal[String]): Element = p(cls := "program-data-preview__problem", role := "status", child.text <-- text)
 
   override def getDomElement(): Element = div(cls := "program-data-preview",
-    child <-- executions.map {
-      case Loadable.Pending => p(cls := "program-data-preview__pending", child.text <-- label(InteractionEditorLabel.ProgramData("Running")))
-      case failed: Loadable.Failed => problem(PreviewRuns.problem(InteractionEditorLabel.ProgramData("Unavailable"), failed.message, label))
-      case Loadable.Ready(execution) => div(
+    LatestResultStatus.line(latest.map(Some(_)), status),
+    // Without a run yet, the status line alone says that it is computed or why there is none.
+    child <-- latest.map(_.value).distinct.map {
+      case None => emptyNode
+      case Some(execution) => div(LatestResultStatus.dimmed(latest.map(Some(_))),
         {
           val after = execution.observations.argumentLists.headOption.getOrElse(Vector.empty)
           view match {
@@ -61,11 +60,6 @@ final class ProgramDataPreview(state: Signal[ProgrammingState], view: ExerciseDa
                 puzzle.indices.filter(puzzle(_) != 0).toSet))
           }
         },
-        execution.outcome match {
-          case ExecutionOutcome.Failed(message) => problem(PreviewRuns.problem(InteractionEditorLabel.ProgramData("Failed"), message, label))
-          case ExecutionOutcome.LimitExceeded => problem(label(InteractionEditorLabel.ProgramData("Limit")))
-          // A run that cannot start shows as unavailable ([[PreviewRuns.outcome]]); a static run has no time limit.
-          case _ => emptyNode
-        })
+        PreviewRuns.incomplete(execution.outcome, label).fold(emptyNode)(problem))
     })
 }

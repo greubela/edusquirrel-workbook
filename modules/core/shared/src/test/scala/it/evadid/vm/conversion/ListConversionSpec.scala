@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.state.ProgramFixtures
+
 import it.evadid.vm.execution.StaticRuns.*
 
 import it.evadid.vm.diagnostics.DiagnosticPlaces.*
@@ -7,7 +9,6 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.diagnostics.{Diagnostic, DiagnosticKind}
 import it.evadid.vm.code.errors.BeExpressionUnsupported
-import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.vm.state.ProgramFixtures.javaMain
 import munit.FunSuite
@@ -92,7 +93,7 @@ class ListConversionSpec extends FunSuite {
 
   test("the sieve of Eratosthenes with boolean prime[] reads with only its redeclared p as a warning; its notices are the relevant patterns") {
     // As written, with the counter p redeclaring the local p, which javac rejects (SieveExecutionSpec compiles it renamed).
-    val sieve = ProgrammingState.fromRaw(
+    val sieve = ProgramFixtures.java(
       """class Main {
         |    public static void main(String[] args) {
         |        int n = 30;
@@ -116,7 +117,7 @@ class ListConversionSpec extends FunSuite {
         |                System.out.println(i);
         |    }
         |}
-        |""".stripMargin, Java, KnownDependencies.libraries)
+        |""".stripMargin)
     assertEquals(ProgramAnalysis.of(sieve).diagnostics.map(warning => (warning.kind, warning.subject, warning.startLine)),
       Seq((DiagnosticKind.Redeclared, "p", 9)))
     val notices = ProgrammingStateConverter.conversionAnalysis(sieve, Seq(Python)).reading.collect {

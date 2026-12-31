@@ -13,9 +13,8 @@ import it.evadid.core.datastructures.language.AppLanguage.{English, German, Huma
 import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp.fullInfo
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.choice.WorkbookContentChoiceInteractionRenderer
-import it.evadid.workbook.abstractions.grading.Verdict
 import it.evadid.workbook.reports.GradingSummary
-import it.evadid.workbook.abstractions.{ElementId, FeedbackRunningBehavior}
+import it.evadid.workbook.abstractions.ElementId
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
 import WorkbookContentChoiceInteraction.*
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
@@ -46,10 +45,10 @@ class ContentChoiceRendererSpec extends EditorDomSuite {
 
   test("content options localize without changing selections and use the shared grading panel") {
     val options = Seq("First" -> "Erste", "Second" -> "Zweite").map { (en, de) =>
-      ChoiceOptionWorkbookContent(WorkbookContent(LanguageMap.mapBasedLanguageMap[HumanLanguage](Map(English -> en, German -> de))),
-        Some(GradingForChoice(Verdict.Correct, LanguageMapContentId("digitalWorkbooks/correct"))))
+      ChoiceOption(WorkbookContent(LanguageMap.mapBasedLanguageMap[HumanLanguage](Map(English -> en, German -> de))))
     }
-    val exercise = WorkbookContentChoiceInteraction(ElementId("renderer-choice"), ChoiceConfig(LanguageMapContentId("test/prompt"), Some(true), FeedbackRunningBehavior.RUN_ALWAYS), options)
+    val exercise = WorkbookContentChoiceInteraction(ElementId("renderer-choice"), LanguageMapContentId("test/prompt"), options,
+      multiple = true, expected = Some(Seq(0, 1)))
     load(exercise)
     val element = WorkbookContentChoiceInteractionRenderer.renderAppElement(fullInfo, exercise).getDomElement()
     val close = mount(element)
@@ -59,14 +58,14 @@ class ContentChoiceRendererSpec extends EditorDomSuite {
       inputs(0).asInstanceOf[dom.html.Input].click()
       inputs(1).asInstanceOf[dom.html.Input].click()
       val answer = fullInfo.interactions.currentValue(exercise)
-      assertEquals(answer.selectedOptions.toSet, options.toSet)
+      assertEquals(answer.selected.toSet, options.map(_.content).toSet)
       fullInfo.displayControl.changeHumanLanguage(German)
       assert(element.ref.textContent.contains("Erste"), element.ref.textContent)
       assertEquals(fullInfo.interactions.currentValue(exercise), answer)
       assertEquals(element.ref.querySelectorAll(".choice-feedback").length, 0)
       element.ref.querySelector(".interaction-rail__entry[data-row='test']").asInstanceOf[dom.html.Button].click()
-      fullInfo.interactions.feedback(exercise).getOrCalculateGrading().map { graded =>
-        assert(graded.testsWithResults.forall(_.isCorrect))
+      OfflineController.checked(fullInfo.interactions.feedback(exercise)).map { graded =>
+        assert(graded.testsWithResults.nonEmpty && graded.testsWithResults.forall(_.isCorrect))
         assertEquals(element.ref.querySelectorAll(".interaction-drawer .feedback-entry").length, 1)
       }
     }.andThen { case _ => close() }
@@ -76,8 +75,8 @@ class ContentChoiceRendererSpec extends EditorDomSuite {
     val program = "```java\nint one() {\n    return 1;\n}\n```"
     val options = Seq(LanguageMapContent.plain("`plain`"), LanguageMapContent.Text(program, LanguageMapContent.TextFormat.Markdown),
       LanguageMapContent.Image("data:image/png;base64,iVBORw0KGgo=", None, CopyrightInfo.unknownCopyrightInfo)).map(content =>
-      ChoiceOptionWorkbookContent(WorkbookContent(LanguageMap.universal[HumanLanguage](content)), None))
-    val exercise = WorkbookContentChoiceInteraction(ElementId("content-choice"), ChoiceConfig(LanguageMapContentId("test/prompt"), Some(false), FeedbackRunningBehavior.RUN_ONLY_MANUALLY), options)
+      ChoiceOption(WorkbookContent(LanguageMap.universal[HumanLanguage](content))))
+    val exercise = WorkbookContentChoiceInteraction(ElementId("content-choice"), LanguageMapContentId("test/prompt"), options)
     load(exercise)
     val element = WorkbookContentChoiceInteractionRenderer.renderAppElement(fullInfo, exercise).getDomElement()
     val close = mount(element)
@@ -91,11 +90,8 @@ class ContentChoiceRendererSpec extends EditorDomSuite {
   }
 
   test("only a check grades; a failed check marks the wrong option until the next change and the required tests' result names the check that solved it") {
-    val options = Seq(true, false).zipWithIndex.map { (correct, index) =>
-      ChoiceOptionWorkbookContent(WorkbookContent(LanguageMap.universalMap[HumanLanguage](s"Option $index")),
-        Some(GradingForChoice(if correct then Verdict.Correct else Verdict.Incorrect, LanguageMapContentId("digitalWorkbooks/correct"))))
-    }
-    val exercise = WorkbookContentChoiceInteraction(ElementId("checked-choice"), ChoiceConfig(LanguageMapContentId("test/prompt"), Some(false), FeedbackRunningBehavior.RUN_ONLY_MANUALLY), options)
+    val options = (0 to 1).map(index => ChoiceOption(WorkbookContent(LanguageMap.universalMap[HumanLanguage](s"Option $index"))))
+    val exercise = WorkbookContentChoiceInteraction(ElementId("checked-choice"), LanguageMapContentId("test/prompt"), options, expected = Some(Seq(0)))
     load(exercise)
     val element = WorkbookContentChoiceInteractionRenderer.renderAppElement(fullInfo, exercise).getDomElement()
     val close = mount(element)

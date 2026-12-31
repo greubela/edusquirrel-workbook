@@ -1,8 +1,9 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.state.ProgramFixtures
+
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.vm.state.ProgrammingState
 import java.io.{ByteArrayOutputStream, File, PrintWriter}
 import java.nio.charset.StandardCharsets.UTF_8
 import java.nio.file.{Files, Path}
@@ -16,8 +17,7 @@ object JavaTestRuntime {
     * need (the printed program names them as dependencies only), unless it defines them itself.
     */
   def withLibraries(code: String): String = {
-    val program = ProgrammingState.fromRaw(code,
-        AppLanguage.Java, KnownDependencies.libraries)
+    val program = ProgramFixtures.java(code)
       .toBeExpression.expression
     val libraries = KnownDependencies.definitionsFor(program, AppLanguage.Java)
       .filterNot(library => code.contains(library.trim))

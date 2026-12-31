@@ -5,7 +5,8 @@ import it.evadid.core.datastructures.state.State
 import it.evadid.workbook.interactions.gpt.LlmHintLoop
 import it.evadid.workbook.interactions.gpt.chat.MessengerModel
 import it.evadid.workbook.interactions.programming.feedbackdemo.ai.QualityViolation
-import it.evadid.workbook.interactions.programming.feedbackdemo.model.{BlockFeedbackPythonTest, BlockFeedbackRequest, PythonRunStatus, PythonRuntimeOutcome, PythonTestResult}
+import it.evadid.workbook.interactions.programming.feedbackdemo.model.{BlockFeedbackPythonTest, BlockFeedbackRequest, PythonRuntimeOutcome, PythonTestResult, TestEnding}
+import it.evadid.vm.execution.unittest.{AssertionComparison, ComparisonOperator}
 import munit.FunSuite
 
 import scala.concurrent.Future
@@ -16,8 +17,8 @@ final class TutorFeedbackSpec extends FunSuite:
   private val test = BlockFeedbackPythonTest("unordered", "assert max_in_list([5, 1, 9, 2]) == 9")
   private val request = BlockFeedbackRequest("maxInList", "Implement `max_in_list(xs)` that returns the maximum value in a list.",
     source, AppLanguage.English, visibleTests = Seq(test))
-  private val failed = PythonRuntimeOutcome(Seq(PythonTestResult("unordered", false, "9", "1", None)), Some(PythonRunStatus.Failed),
-    Some(0.0), None, None, None)
+  private val failed = PythonRuntimeOutcome(Seq(PythonTestResult("unordered",
+    TestEnding.Mismatch(AssertionComparison(ComparisonOperator.Eq, "9", "1", expectedLeft = false)), "")))
 
   test("a failed test asks the LLM through the hint loop, rewriting with the quality gate's reasons, and shows its last answer") {
     val answer = "Your loop keeps the smaller value in the unordered case.\n1. Look at the comparison in the loop.\n2. Trace it for [5, 1, 9, 2]."
@@ -43,8 +44,7 @@ final class TutorFeedbackSpec extends FunSuite:
   }
 
   test("passed tests ask no LLM") {
-    val passed = PythonRuntimeOutcome(Seq(PythonTestResult("unordered", true, "9", "9", None)), Some(PythonRunStatus.Success),
-      Some(1.0), None, None, None)
+    val passed = PythonRuntimeOutcome(Seq(PythonTestResult("unordered", TestEnding.Passed, "")))
     BlockFeedbackService.generateFeedback(request.copy(pythonSource = source.replace("x < m", "x > m")), passed,
       _ => Future.failed(AssertionError("Unexpected LLM request"))).map { tutor =>
       assertEquals(tutor.aiHint, None)

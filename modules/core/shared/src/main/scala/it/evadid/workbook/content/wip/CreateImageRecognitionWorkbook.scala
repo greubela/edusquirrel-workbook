@@ -120,7 +120,7 @@ case class CreateImageRecognitionWorkbook() extends WorkbookFactory {
         poolExercise,
         WorkbookContentChoiceInteraction.of(ElementId("image-threshold-boundary"), key("boundaryPrompt"), List(key("active"), key("inactive")), expected = Some(List(0))),
         WorkbookContentChoiceInteraction.of(ElementId("image-weight-effects"), key("weightPrompt"), List(key("effectWeighted"), key("effectThreshold"),
-          key("effectAlwaysRight")), allowMultiple = true, expected = Some(List(0, 1))),
+          key("effectAlwaysRight")), multiple = true, expected = Some(List(0, 1))),
         ContentDisplay.text(ElementId("image-threshold-neuron-reflection"), key("reflection")),
         TextInteraction(ElementId("image-neuron-reflection")))),
       ContentDisplay.text(ElementId("image-threshold-neuron-network-summary"), key("networkSummary"))))
