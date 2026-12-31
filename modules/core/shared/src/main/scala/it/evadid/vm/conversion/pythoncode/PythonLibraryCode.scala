@@ -9,7 +9,8 @@ import it.evadid.vm.conversion.layer.SourceText
   */
 private[conversion] object PythonLibraryCode {
   /** Each library definition's first run of whole lines, ignoring indentation and blank lines, which ends there: a class
-    * or helper with further lines in its block is an edited copy, the program's own.
+    * or helper with further lines in its block (also after a comment at any indentation) is an edited copy, the program's
+    * own.
     */
   def ranges(source: String): Seq[(Int, Int)] = KnownDependencies.pythonLibraryDefinitions.flatMap(range(source, _))
 
@@ -24,7 +25,7 @@ private[conversion] object PythonLibraryCode {
     def indentation(line: (Int, Int)) = source.substring(line._1, line._2).takeWhile(_.isWhitespace).length
 
     code.indices.find(first => code.slice(first, first + wanted.size).map((start, end) => source.substring(start, end).trim) == wanted &&
-        code.lift(first + wanted.size).forall(next => indentation(next) <= indentation(code(first))))
+        code.drop(first + wanted.size).find(line => !source.substring(line._1, line._2).trim.startsWith("#")).forall(next => indentation(next) <= indentation(code(first))))
       .map(first => code(first)._1 -> math.min(source.length, code(first + wanted.size - 1)._2 + 1))
   }
 
@@ -43,7 +44,7 @@ private[conversion] object PythonLibraryCode {
     }
 
   /** `source` as a file of its own: with those of `classes` ([[KnownDependencies.pythonClass]]) it does not hold yet,
-    * after its leading imports, as `from __future__` comes first in a file.
+    * after its docstring and leading imports, as `from __future__` comes before other code.
     */
   def withClasses(source: String, classes: Seq[String]): String = classes.filter(range(source, _).isEmpty) match {
     case Seq() => source

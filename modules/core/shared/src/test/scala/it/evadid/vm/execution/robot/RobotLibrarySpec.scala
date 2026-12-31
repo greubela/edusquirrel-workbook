@@ -121,9 +121,15 @@ class RobotLibrarySpec extends FunSuite {
     val importingFile = downloaded(importing)
     assert(importingFile.startsWith("from __future__ import annotations\nimport time\n\n\nclass Arduino:"), importingFile)
     assertEquals(text(ProgrammingState.fromRaw(importingFile, Python)), text(importing))
+    // The class follows a docstring and imports of several lines.
+    Seq("from math import (\n    floor,\n    sqrt\n)", "from math import floor, \\\n    sqrt", "\"\"\"Eine\nSkizze\"\"\"\nfrom __future__ import annotations").foreach { start =>
+      val file = downloaded(ProgrammingState.fromRaw(s"$start\n\nArduino.delay(300)\n", Python, Set(KnownDependencies.arduino)))
+      assert(file.startsWith(s"$start\n\n\nclass Arduino:"), file)
+    }
     // A class with a method of the student's own is theirs, not the library's.
     val edited = "\n    @staticmethod\n    def dance():\n        Robot.move()\n"
     val library = KnownDependencies.robot.definition(Python).get
-    assert(text(ProgrammingState.fromRaw(library + "\n" + edited + "\nRobot.dance()\n", Python)).contains("class Robot:"))
+    Seq("", "# mein Tanz").foreach(comment =>
+      assert(text(ProgrammingState.fromRaw(s"$library\n$comment$edited\nRobot.dance()\n", Python)).contains("class Robot:"), comment))
   }
 }

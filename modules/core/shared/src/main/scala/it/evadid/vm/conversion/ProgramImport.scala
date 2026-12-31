@@ -94,8 +94,8 @@ object ProgramImport {
     }
 
   /** What importing `raw` into an answer in `target` depending on `answerLibraries` does: `raw` converted in its first module's
-    * language with the answer's libraries ([[ProgrammingStateConverter.convert]]: a module is read by converter 1, Java
-    * classes a library holds verbatim, a downloaded project's `Turtle`, are that library, a Java and a Python module
+    * language with the answer's libraries ([[ProgrammingStateConverter.convert]]: a module is read by converter 1, a
+    * library's classes, a downloaded Java project's `Turtle` or Python file's `Robot`, are that library, a Java and a Python module
     * stay text, several classes and `.jsh` are read to the shared tree), then made to depend on `allowed` only and
     * written in `target` ([[ProgrammingStateConverter.convertToLanguage]]). `allowed` also holds the libraries of the
     * program's languages ([[KnownDependencies.builtIn]]). Libraries the program holds or calls beyond `allowed` are
