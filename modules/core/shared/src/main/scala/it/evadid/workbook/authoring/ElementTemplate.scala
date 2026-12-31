@@ -1,5 +1,6 @@
 package it.evadid.workbook.authoring
 
+import it.evadid.workbook.interactions.ItemFeedback
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.core.datastructures.language.serialization.abstractions.LanguageMapEntry
 import it.evadid.core.datastructures.language.{LanguageMapContent, LanguageMapContentId, LanguageScope}
@@ -142,6 +143,13 @@ enum AuthoringField {
       remove: Int => Either[WorkbookEditProblem, WorkbookElement],
       move: (Int, Int) => Either[WorkbookEditProblem, WorkbookElement])
 
+  /** A text the element may have or not (an answer's explanation): `add` creates it with placeholder texts, which it
+    * returns with the changed element, `remove` drops it from the element.
+    */
+  case OptionalText(key: String, id: Option[LanguageMapContentId], kinds: Seq[TextKind],
+      add: WorkbookDraft => Either[WorkbookEditProblem, (WorkbookElement, Set[LanguageMapEntry])],
+      remove: Either[WorkbookEditProblem, WorkbookElement])
+
   /** A remark on the element's settings, no control (a choice with no right option is not checked). */
   case Note(key: String)
 
@@ -160,6 +168,33 @@ object AuthoringField {
   }
 
   private def attempt[T](make: => T): Either[WorkbookEditProblem, T] = Try(make).toEither.left.map(WorkbookEditProblem.failed)
+
+  private val Written = Seq(TextKind.Plain, TextKind.Markdown)
+
+  /** A new text of `draft` named after `stem`, with `placeholder` in every workbook language. */
+  private def newText(draft: WorkbookDraft, stem: String, placeholder: Placeholders.Placeholder): (LanguageMapContentId, Set[LanguageMapEntry]) = {
+    val id = draft.newTextId(stem)
+    id -> Placeholders.texts(id, draft.languages.availableHumanLanguages, placeholder)
+  }
+
+  /** The order of `size` parts after the part at `index` moved by `steps`, kept within the list: the one rule of
+    * moving a part ([[Parts]]).
+    */
+  def movedOrder(size: Int, index: Int, steps: Int): Seq[Int] = {
+    val to = (index + steps).max(0).min(size - 1)
+    (0 until size).filterNot(_ == index).patch(to, Seq(index), 0)
+  }
+
+  /** The author's hint cards of an element, shown one after another; `set` puts changed cards into the element. */
+  private def hintCards(cards: Seq[LanguageMapContentId], stem: String,
+      set: Seq[LanguageMapContentId] => Either[WorkbookEditProblem, WorkbookElement]): AuthoringField =
+    Parts("HintCards", cards.map(card => Seq(Text("Hint", card, Written))),
+      add = draft => {
+        val (card, texts) = newText(draft, s"$stem-hint", Placeholders.Hint)
+        set(cards :+ card).map(_ -> texts)
+      },
+      remove = index => set(cards.patch(index, Nil, 1)),
+      move = (index, steps) => set(movedOrder(cards.size, index, steps).map(cards)))
 
   /** The settings of `element` (its id is edited apart); none for types this version does not edit. */
   def of(element: WorkbookElement, draft: WorkbookDraft): Seq[AuthoringField] = element match {
@@ -192,17 +227,36 @@ object AuthoringField {
     case answer: TextInteraction =>
       val accepted = answer.check.fold(Seq.empty[AcceptedAnswer])(_.accepted)
       val spellings = accepted.collect { case AcceptedAnswer.Spelling(text) => text }
-      Lines("AcceptedAnswers", Option.when(spellings.size == accepted.size)(spellings), lines => {
+      val stem = answer.elementId.text
+      Seq(Lines("AcceptedAnswers", Option.when(spellings.size == accepted.size)(spellings), lines => {
         val written = lines.map(_.trim).filter(_.nonEmpty).distinct
         // No accepted answer leaves the text unchecked; an explanation belongs to the check.
         attempt(answer.copy(check = Option.when(written.nonEmpty)(TextCheck(AcceptedAnswer.spellings(written*), answer.check.flatMap(_.explanation)))))
-      }) +: answer.check.flatMap(_.explanation).map(Text("Explanation", _, Seq(TextKind.Plain, TextKind.Markdown))).toSeq
+      })) ++ answer.check.map(check => optionalText("Explanation", check.explanation, stem, Placeholders.Explanation,
+        id => attempt(answer.copy(check = Some(check.copy(explanation = id)))))) :+
+        hintCards(answer.hintCards, stem, cards => attempt(answer.copy(hintCards = cards)))
     case _ => Nil
   }
 
+  /** The optional text `id`, `set` into its element; a new one is named after `stem` and `key`. */
+  private def optionalText(key: String, id: Option[LanguageMapContentId], stem: String, placeholder: Placeholders.Placeholder,
+      set: Option[LanguageMapContentId] => Either[WorkbookEditProblem, WorkbookElement]): AuthoringField =
+    OptionalText(key, id, Written,
+      add = draft => {
+        val (added, texts) = newText(draft, s"$stem-${key.toLowerCase}", placeholder)
+        set(Some(added)).map(_ -> texts)
+      },
+      remove = set(None))
+
+  /** An item's two optional feedback texts, `set` into it; new ones named after `stem`. */
+  private def feedbackFields(feedback: ItemFeedback, stem: String, set: ItemFeedback => Either[WorkbookEditProblem, WorkbookElement]): Seq[AuthoringField] = Seq(
+    optionalText("WrongFeedback", feedback.wrongFeedback, stem, Placeholders.WrongFeedback, id => set(feedback.copy(wrongFeedback = id))),
+    optionalText("RightFeedback", feedback.explanation, stem, Placeholders.RightFeedback, id => set(feedback.copy(explanation = id))))
+
   /** A choice's settings. Marking options right sets its `expected` like an assignment's: none marked leaves it
     * ungraded. A single choice keeps one right option; making a choice single keeps only the first right option, which
-    * its flag warns of. Explanations and hint cards are kept, not edited: an explanation belongs to its option.
+    * its flag warns of. An option's feedback ([[feedbackFields]]) belongs to it and moves with it; hint
+    * cards are a list of texts.
     */
   private def choiceFields(choice: WorkbookContentChoiceInteraction): Seq[AuthoringField] = {
     val right = choice.expected.getOrElse(Nil)
@@ -216,30 +270,29 @@ object AuthoringField {
     def reordered(order: Seq[Int]): Either[WorkbookEditProblem, WorkbookElement] =
       changed(order.map(choice.options), order.zipWithIndex.collect { case (old, now) if right.contains(old) => now })
 
+    val stem = choice.elementId.text
+
     val parts = choice.options.zipWithIndex.map { (option, index) =>
       val label = option.content match {
-        case WorkbookContent.IdBasedContent(id) => Seq(Text("Option", id, Seq(TextKind.Plain, TextKind.Markdown)))
+        case WorkbookContent.IdBasedContent(id) => Seq(Text("Option", id, Written))
         case _ => Nil
       }
       // In a single choice, marking an option right marks the others wrong.
       label :+ Flag("Correct", right.contains(index), isRight => changed(choice.options,
-        if !isRight then right.filterNot(_ == index) else if choice.multiple then (right :+ index).distinct else Seq(index)))
+        if !isRight then right.filterNot(_ == index) else if choice.multiple then (right :+ index).distinct else Seq(index))) :++
+        feedbackFields(option.feedback, stem, feedback => changed(choice.options.updated(index, option.copy(feedback = feedback)), right))
     }
     Seq(
-      Text("Question", choice.instruction, Seq(TextKind.Plain, TextKind.Markdown)),
+      Text("Question", choice.instruction, Written),
       Flag("Multiple", choice.multiple, multiple => changed(choice.options, if multiple then right else right.sorted.take(1), multiple),
         warning = choice.multiple && right.size > 1),
       Parts("Options", parts,
         add = draft => {
-          val id = draft.newTextId(s"${choice.elementId.text}-option")
-          changed(choice.options :+ ChoiceOption(WorkbookContent(id)), right)
-            .map(_ -> Placeholders.texts(id, draft.languages.availableHumanLanguages, Placeholders.answer(choice.options.size + 1)))
+          val (id, texts) = newText(draft, s"$stem-option", Placeholders.answer(choice.options.size + 1))
+          changed(choice.options :+ ChoiceOption(WorkbookContent(id)), right).map(_ -> texts)
         },
         remove = index => reordered(choice.options.indices.filterNot(_ == index)),
-        move = (index, steps) => {
-          val to = (index + steps).max(0).min(choice.options.size - 1)
-          val order = choice.options.indices.filterNot(_ == index)
-          reordered(order.patch(to, Seq(index), 0))
-        })) ++ Option.when(right.isEmpty)(Note("Ungraded"))
+        move = (index, steps) => reordered(movedOrder(choice.options.size, index, steps)))) ++ Option.when(right.isEmpty)(Note("Ungraded")) :+
+      hintCards(choice.hintCards, stem, cards => attempt(choice.copy(hintCards = cards)))
   }
 }

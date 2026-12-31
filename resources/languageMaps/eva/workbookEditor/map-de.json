@@ -89,5 +89,10 @@
   "Field-Ungraded": "Keine Antwort ist als richtig markiert: Die Auswahl wird nicht geprüft.",
   "Field-AcceptedAnswers": "Akzeptierte Antworten (eine pro Zeile, leer: ungeprüft)",
   "Field-Explanation": "Erklärung",
+  "Field-HintCards": "Hinweiskarten",
+  "Field-Hint": "Hinweis",
+  "Field-WrongFeedback": "Rückmeldung bei falscher Zuordnung",
+  "Field-RightFeedback": "Rückmeldung (richtig zugeordnet)",
+  "AddLanguage": "Sprache",
   "File": "Datei"
 }

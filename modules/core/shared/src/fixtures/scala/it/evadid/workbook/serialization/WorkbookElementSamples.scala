@@ -1,5 +1,6 @@
 package it.evadid.workbook.serialization
 
+import it.evadid.workbook.interactions.ItemFeedback
 import it.evadid.workbook.interactions.qr.EncodedQrCodes.encoded
 import it.evadid.workbook.abstractions.WorkbookId
 
@@ -156,7 +157,7 @@ object WorkbookElementSamples {
       AssignmentInteraction.likert(ElementId("likert-1"), Some(content("survey/intro")), List(content("survey/one"), content("survey/two")),
         List(content("scale/no"), content("scale/neutral"), content("scale/yes"))),
       AssignmentInteraction.sortingImmediateFeedback(ElementId("sorting-1"), List(WorkbookContent(content("field/one"))), List((WorkbookContent.DerivedContent(WorkbookContent(content("item/one")), ContentView.Drawing(DrawingSource.Fixed(lineGraphic))), 0, content("feedback/wrong"))), content("button/open")),
-      AssignmentInteraction.sortingWithReason(ElementId("sorting-reason-1"), List(WorkbookContent(content("field/one"))), List((AssignmentItem(WorkbookContent(content("item/one")), Some(content("feedback/wrong")), Some(content("reason/prompt")), Some(content("explanation/right"))), 0)), immediateFeedback = false, openButtonLabel = content("button/open"))
+      AssignmentInteraction.sortingWithReason(ElementId("sorting-reason-1"), List(WorkbookContent(content("field/one"))), List((AssignmentItem(WorkbookContent(content("item/one")), ItemFeedback(Some(content("feedback/wrong")), Some(content("explanation/right"))), Some(content("reason/prompt"))), 0)), immediateFeedback = false, openButtonLabel = content("button/open"))
     )
   }
 }

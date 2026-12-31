@@ -5,6 +5,7 @@ import it.evadid.core.util.error.SerializedException
 import it.evadid.workbook.abstractions.ElementId
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.elements.WorkbookContent
+import it.evadid.workbook.interactions.ItemFeedback
 import it.evadid.workbook.abstractions.InteractionFormat.ChoiceInteractionFormat
 import it.evadid.workbook.abstractions.WorkbookInteractionElement
 import it.evadid.workbook.abstractions.scaffolding.HintCardScaffolder
@@ -20,7 +21,7 @@ import scala.util.Try
 
 /** A choice among `options`, one or, when `multiple`, several of them. Like an assignment's `expected`, `expected`
   * names the right options by index: with it a [[ChoiceGrader]] grades the choice, without it is ungraded, as a survey.
-  * An option's `explanation` says why it is right or wrong; `hintCards` are the author's hints, shown one after another
+  * An option carries its feedback ([[ChoiceOption]]); `hintCards` are the author's hints, shown one after another
   * ([[HintCardScaffolder]]).
   */
 case class WorkbookContentChoiceInteraction(elementId: ElementId, instruction: LanguageMapContentId, options: Seq[ChoiceOption],
@@ -74,14 +75,19 @@ object WorkbookContentChoiceInteraction {
     expected.nonEmpty && expected.distinct == expected && expected.forall((0 until optionCount).contains) && (multiple || expected.size == 1)
 
   /** A choice among the texts `options`, graded when the learner checks it, where `expected` names the right options
-    * by index; `explanations` (by option index) say why an option is right or wrong.
+    * by index; `explanations` (by option index) say why an option is right or wrong: a right option's is its
+    * `explanation`, shown once the choice is right, a wrong option's its `wrongFeedback`, shown when it is chosen.
     */
   def of(elementId: ElementId, instruction: LanguageMapContentId, options: Seq[LanguageMapContentId],
       multiple: Boolean = false, expected: Option[Seq[Int]] = None,
       explanations: Map[Int, LanguageMapContentId] = Map.empty, hintCards: Seq[LanguageMapContentId] = Nil): WorkbookContentChoiceInteraction = {
     require(explanations.keySet.forall(options.indices.contains), s"Explanations of $elementId must belong to its options")
     WorkbookContentChoiceInteraction(elementId, instruction,
-      options.zipWithIndex.map((id, index) => ChoiceOption(WorkbookContent(id), explanations.get(index))), multiple, expected, hintCards)
+      options.zipWithIndex.map { (id, index) =>
+        val text = explanations.get(index)
+        ChoiceOption(WorkbookContent(id),
+          if expected.exists(right => !right.contains(index)) then ItemFeedback(wrongFeedback = text) else ItemFeedback(explanation = text))
+      }, multiple, expected, hintCards)
   }
 
   /** [[of]] with the right options named instead of counted; a name that is not an option fails when the workbook is
@@ -93,8 +99,8 @@ object WorkbookContentChoiceInteraction {
     of(elementId, instruction, options, multiple, Option.when(expected.nonEmpty)(expected.map(options.indexOf)))
   }
 
-  /** One option: its text and, optionally, why it is right or wrong (as an assignment item's explanation). */
-  case class ChoiceOption(content: WorkbookContent, explanation: Option[LanguageMapContentId] = None) derives ReadWriter
+  /** One option: its text and its feedback, wrong when it is chosen wrongly ([[ChoiceGrader]]). */
+  case class ChoiceOption(content: WorkbookContent, feedback: ItemFeedback = ItemFeedback()) derives ReadWriter
 
   /** The learner (un)selected the option showing `selected`. */
   case class ChoiceSelectedEvent(timestamp: Instant, selected: WorkbookContent, isSelected: Boolean = true) derives ReadWriter

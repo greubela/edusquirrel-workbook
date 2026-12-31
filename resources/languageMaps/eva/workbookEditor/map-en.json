@@ -89,5 +89,10 @@
   "Field-Ungraded": "No answer is marked right: the choice is not checked.",
   "Field-AcceptedAnswers": "Accepted answers (one per line, empty: unchecked)",
   "Field-Explanation": "Explanation",
+  "Field-HintCards": "Hint cards",
+  "Field-Hint": "Hint",
+  "Field-WrongFeedback": "Feedback when chosen wrongly",
+  "Field-RightFeedback": "Feedback (chosen rightly)",
+  "AddLanguage": "Language",
   "File": "File"
 }
