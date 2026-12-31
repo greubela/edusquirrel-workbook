@@ -34,7 +34,7 @@ object FlowchartGutter {
     * without rows of their own, inside a graph and after it.
     */
   enum RowKind derives upickle.default.ReadWriter {
-    case Start, Stop, Process, Output, Return, If, Else, ElseIf, NextElseIf, EndIf, EndElseIf, Loop, EndLoop, Gap, After
+    case Start, Stop, Process, Return, If, Else, ElseIf, NextElseIf, EndIf, EndElseIf, Loop, EndLoop, Gap, After
   }
 
   /** A row of a flow plan; a `fixed` closing row lies on its structure's closing brace and stays there. */
@@ -55,15 +55,9 @@ object FlowchartGutter {
   /** Whether `item` is a `return` statement (Java's or Python's, with or without a value). */
   private def returns(item: FlowStatement): Boolean = "return\\b".r.findPrefixOf(item.text).nonEmpty
 
-  /** Whether `item` is a statement printing to the console (Python's `print(…)`, Java's `System.out.print(…)` or
-    * `println(…)`), which the gutter marks as output: otherwise it looks like any other call.
-    */
-  private def prints(item: FlowStatement): Boolean =
-    item.kind == FlowKind.Process && "(print|System\\.out\\.print(ln)?)\\s*\\(".r.findPrefixOf(item.text).nonEmpty
-
-  /** The kind of `item`'s node and row: a decision's or loop's own, else `return`, `output` or `process`. */
+  /** The kind of `item`'s node and row: a decision's or loop's own, else `return` or `process`. */
   private def kindOf(item: FlowStatement): FlowKind =
-    if returns(item) then FlowKind.Return else if prints(item) then FlowKind.Output else item.kind
+    if returns(item) then FlowKind.Return else item.kind
 
   /** The chart of a source's `statements`; empty without them or when two share a line, as the chart would not
     * describe the source exactly.
@@ -146,7 +140,6 @@ object FlowchartGutter {
         case FlowKind.Function | FlowKind.Class => Nil
         case _ => List(FlowLine(item.line, kindOf(item) match {
           case FlowKind.Return => RowKind.Return
-          case FlowKind.Output => RowKind.Output
           case _ => RowKind.Process
         }))
       }

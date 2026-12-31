@@ -40,7 +40,6 @@ class JavaFlowchartGutterSpec extends FunSuite {
     val result = chart(program)
     assertEquals(result.nodes.filter(_.kind == FlowKind.Decision).map(_.line), List(3, 5))
     assertEquals(result.nodes.filter(_.kind == FlowKind.Loop).map(_.line), List(16))
-    assertEquals(result.nodes.filter(_.kind == FlowKind.Output).map(_.line), List(19))
     assert(result.edges.exists(e => e.from == 3 && e.to == 4 && e.kind == EdgeKind.Yes))
     assert(result.edges.exists(e => e.from == 3 && e.to == 5 && e.kind == EdgeKind.No), "else if is the nested decision")
     assert(result.edges.exists(e => e.from == 5 && e.to == 8 && e.kind == EdgeKind.No))
