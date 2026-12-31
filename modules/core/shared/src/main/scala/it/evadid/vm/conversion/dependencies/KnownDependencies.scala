@@ -8,6 +8,8 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLang
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeDefineFunction, BeDependency, BeIntrinsic}
 import it.evadid.vm.code.usage.BeFunctionCall
+import it.evadid.vm.code.controlStructures.BeForEach
+import it.evadid.vm.types.BeDataType
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.modules.{ArduinoFunctionality, ListFunctionality, RobotFunctionality, SystemFunctionality}
 import it.evadid.vm.conversion.javacode.JavaProgramParser
@@ -87,6 +89,14 @@ object KnownDependencies {
       |            if (!Character.isLetter(text.codePointAt(i))) return false;
       |        }
       |        return !text.isEmpty();
+      |    }
+      |
+      |    static java.util.List<String> characters(String text) {
+      |        java.util.List<String> characters = new java.util.ArrayList<>();
+      |        for (int i = 0; i < text.length(); i += Character.charCount(text.codePointAt(i))) {
+      |            characters.add(Character.toString(text.codePointAt(i)));
+      |        }
+      |        return characters;
       |    }
       |}""".stripMargin))
   val randomInteger: BeDependency = BeDependency(BeEntityName.fromLiteral("WorkbookRandom"), Map(
@@ -204,12 +214,17 @@ object KnownDependencies {
     entries.filter(_.intrinsics.exists(used)).map(_.dependency)
   }
 
-  /** The dependencies a program calls into, in registry order: [[calledIn]] and the helpers its operators need. */
+  /** The dependencies a program calls into, in registry order: [[calledIn]] and the helpers its operators and loops need
+    * (Java loops over a text's characters with `WorkbookText.characters`).
+    */
   def requiredBy(expression: BeExpression): Seq[BeDependency] = {
     val calls = expression.subtree.collect { case call: BeFunctionCall => call }
     val operators = calls.flatMap(_.operatorSymbol).toSet
-    calledIn(expression) ++
-      Option.when(operators("fmod"))(signedRemainderImport)
+    val textLoops = expression.subtree.exists {
+      case loop: BeForEach => loop.collection.staticInformationExpression.staticType == BeDataType.String
+      case _ => false
+    }
+    (calledIn(expression) ++ Option.when(operators("fmod"))(signedRemainderImport) ++ Option.when(textLoops)(workbookText)).distinct
   }
 
   def definitionsFor(expression: BeExpression, language: ProgrammingLanguage): Seq[String] =

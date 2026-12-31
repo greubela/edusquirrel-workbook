@@ -173,7 +173,7 @@ object SnapControlFlow {
         if !isSupportedValue(forExpr.start, userFunctions) || !isSupportedValue(forExpr.end, userFunctions) then Some("for range")
         else bodyProblems(forExpr.body, userFunctions)
       case loop: BeForEach =>
-        if !iteratesList(loop) then Some("for each item of a set or dictionary")
+        if !iteratesList(loop) then Some("for each item of a set, dictionary or text")
         else if !isSupportedValue(loop.collection, userFunctions) then Some("for each list")
         else bodyProblems(loop.body, userFunctions)
       case defn: BeDefineFunction =>
@@ -427,7 +427,7 @@ object SnapControlFlow {
 
   /** Snap's `for each item in list` iterates lists only. */
   private def iteratesList(loop: BeForEach): Boolean = loop.collection.staticInformationExpression.staticType match {
-    case _: BeDataType.SetType | _: BeDataType.DictType => false
+    case _: BeDataType.SetType | _: BeDataType.DictType | BeDataType.String => false
     case _ => true
   }
 

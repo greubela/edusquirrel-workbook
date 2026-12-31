@@ -390,6 +390,8 @@ private[vm] object BeToJava {
       val collectionType = loop.collection.staticInformationExpression.staticType
       val collection = collectionType match {
         case _: BeDataType.DictType => s"${operand(loop.collection, scope)}.keySet()"
+        // Java has no loop over a text's characters; `text.split("")` would loop once over an empty text.
+        case BeDataType.String => s"WorkbookText.characters(${value(loop.collection, scope)})"
         case _ => value(loop.collection, scope)
       }
       if !scope.declared(name) then block(s"for (${javaType(loop.variable)} $name : $collection) {", loop.body, scope)

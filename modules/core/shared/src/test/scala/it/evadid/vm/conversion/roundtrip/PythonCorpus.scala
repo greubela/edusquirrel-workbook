@@ -149,10 +149,10 @@ object PythonCorpus {
     unsupported("raw text", py("print(r\"a\\n\")"), "r\"a\\n\""),
     unsupported("bytes", py("x = b\"a\""), "b\"a\""),
     unsupported("formatting", py("print(\"%d\" % 3)"), "\"%d\" % 3"),
-    unsupported("loop over text", py("for c in \"ab\":", "    print(c)"), "\"ab\"")
   )
 
   val control: Seq[RoundTripCase] = Seq(
+    supported("loop over text", py("for c in \"aÄ\":", "    print(ord(c))")),
     supported("if", py("x = 5", "if x > 3:", "    print(\"big\")")),
     supported("if else", py("x = 1", "if x > 3:", "    print(\"big\")", "else:", "    print(\"small\")")),
     supported("elif", py("x = 3", "if x > 3:", "    print(\"big\")", "elif x == 3:", "    print(\"three\")", "else:", "    print(\"small\")")),

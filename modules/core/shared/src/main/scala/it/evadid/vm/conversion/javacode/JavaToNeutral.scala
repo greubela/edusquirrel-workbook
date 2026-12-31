@@ -480,12 +480,14 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     }
   }
 
-  /** `for (T x : c)` iterates a list or set, `for (K k : d.keySet())` a dictionary's keys. A body that starts by copying
+  /** `for (T x : c)` iterates a list or set, `for (K k : d.keySet())` a dictionary's keys, `for (String c :
+    * WorkbookText.characters(t))` a text's characters (the `WorkbookText` library). A body that starts by copying
     * the item into a declared variable is the printer's form of a loop over a variable declared before it ([[copiedCounter]]).
     */
   private def forEach(loop: JavaForEach[Adjusted], scope: Scope): Seq[NeutralStatement] = {
     val collection = loop.iterable match {
       case JavaMethodCall(_, Some(dict), "keySet", Vector(), _, _) => expression(dict, scope)
+      case JavaMethodCall(_, Some(JavaName(_, "WorkbookText")), "characters", Vector(text), _, _) => expression(text, scope)
       case other => expression(other, scope)
     }
     copiedCounter(loop.variable.name, loop.body, scope) match {

@@ -109,9 +109,10 @@ structure `PrimmPythonCourse` with the checks of the programming tasks, and the 
   "unicode of"/"unicode as letter", no Snap block for letters).
 - Not migrated: Vigenère (the examples end with its make task, without a solution check), `03_Datentypen` and
   `07_Funktionen_Rechner` (not loaded by `index.htm`).
-- Open: looping over a text (`for char in text:`) is not representable in `BeExpression`, so the Caesar sheet's
-  editors stop at that loop when run and do not convert to Java or Snap (`PrimmPythonWorkbookSpec` exempts only this); hint cards show no pictures (Max's letter-frequency picture
-  became a link); the block editor has no templates for `ord`/`chr`.
+- Caesar loops over a text (`for char in text:`): a `BeForEach` over its characters, in Java over
+  `WorkbookText.characters(text)`; Snap has no such loop.
+- Open: hint cards show no pictures (Max's letter-frequency picture became a link); the block editor has no templates
+  for `ord`/`chr`.
 
 ## Evacuation: the original sports hall
 

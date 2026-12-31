@@ -2,8 +2,6 @@ package it.evadid.workbook.content.wip
 
 import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.vm.conversion.ProgrammingStateConverter
-import it.evadid.vm.diagnostics.{Diagnostic, DiagnosticKind, UnsupportedReason}
-import it.evadid.workbook.abstractions.ElementId
 import it.evadid.workbook.interactions.programming.ProgrammingExercise
 import it.evadid.workbook.abstractions.grading.Verdict
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{ProgramStructureGrader, RecreateShapeGrader, ShapeTarget}
@@ -47,16 +45,12 @@ class PrimmPythonWorkbookSpec extends FunSuite {
     }
   }
 
-  test("every program the editors start from can be represented in every language, but the Caesar sheet's loop over a text") {
+  test("every program the editors start from can be represented in every language") {
     val programs = workbooks.flatMap(_.allChildrenFullSubtree).collect { case exercise: ProgrammingExercise => exercise.elementId -> exercise.initProgram }
     assert(programs.nonEmpty)
-    // The shared model does not loop over a text's characters yet, so these editors do not run either (open point in the
-    // migration notes).
-    def textLoop(id: ElementId, messages: Seq[Diagnostic]) = id.text.startsWith("primm-caesar-") && messages.nonEmpty &&
-      messages.forall(_.kind == DiagnosticKind.Unsupported(UnsupportedReason.IterateCollections))
     val failures = programs.flatMap { (id, program) =>
       val result = ProgrammingStateConverter.convertToLanguage(program, Java)
-      Option.when((result.toOption.isEmpty || result.losesFunctionality) && !textLoop(id, result.messages))(s"$id: ${result.messages}")
+      Option.when(result.toOption.isEmpty || result.losesFunctionality)(s"$id: ${result.messages}")
     }
     assertEquals(failures, Nil)
   }
