@@ -18,7 +18,7 @@ test('all native workbook and shared UI maps have German and English entries', (
   for (const directory of ['monksWorkbook', 'embroideryWorkbook',
     'plantWorkshop', 'blockchainWorkbook', 'digitalWorkbooks', 'testWorkbook', 'basic',
     'login', 'workbookSelection', 'interactionEditor', 'primmPythonWorkbook', 'phishingWorkbook', 'phishingMails',
-    'trackingWorkbook', 'evacuationWorkbook', 'imageRecognitionWorkbook', 'faceRecognitionWorkbook']) {
+    'trackingWorkbook', 'evacuationWorkbook', 'imageRecognitionWorkbook', 'faceRecognitionWorkbook', 'autonomousWeaponsWorkbook']) {
     const german = normalized(load(directory, 'de'));
     const english = normalized(load(directory, 'en'));
     const universal = normalized(load(directory, 'universal'));

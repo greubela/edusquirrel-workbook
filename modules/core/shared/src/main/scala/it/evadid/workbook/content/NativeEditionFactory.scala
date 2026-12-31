@@ -5,7 +5,7 @@ import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
 import it.evadid.workbook.elements.structure.WorkbookSection
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.elements.display.ContentDisplay
-import it.evadid.workbook.elements.display.LabeledWorkbookElement.{LabelType, TermLabel}
+import it.evadid.workbook.elements.display.LabeledWorkbookElement.{LabelType, TeacherLabel, TermLabel}
 import it.evadid.workbook.interactions.assignment.{AssignmentInteraction, AssignmentItem, AssignmentLayout}
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.basic.TextInteraction.{LlmHelp, TextCheck}
@@ -43,12 +43,19 @@ trait NativeEditionFactory extends WorkbookFactory {
   /** The text `key` under the name `name`, for a text or figure shown more than once in a scope. */
   protected def textAs(scope: String, name: String, key: String): ContentDisplay = contentDisplay(eid(scope, name), group + "/" + key)
 
+  /** The text `key` under the name `name`, for a text shown more than once in a scope. */
+  protected def textAs(scope: String, name: String, key: String): ContentDisplay = contentDisplay(eid(scope, name), group + "/" + key)
+
   protected def box(scope: String, name: String, title: String, elements: WorkbookElement*): WorkbookElement =
     container(eid(scope, s"$name-box"), group + "/" + title, elements)
 
   /** An information box of the original: the text `key` under the heading `title`, coloured by `label`. */
   protected def info(scope: String, name: String, title: String, key: String, label: LabelType = TermLabel): WorkbookElement =
     labeledInstruction(eid(scope, s"$name-box"), group + "/" + title, group + "/" + key, label)
+
+  /** The teacher edition's solution sketch `<name>Solution` of the task `name`, which only teachers see. */
+  protected def solution(scope: String, name: String): WorkbookElement =
+    info(scope, s"$name-solution", "solutionTitle", s"${name}Solution", TeacherLabel)
 
   /** A term box of the original (a term, concept or example): its title `<key>Title` above the text `key`. */
   protected def term(scope: String, key: String): WorkbookElement = info(scope, key, s"${key}Title", key)

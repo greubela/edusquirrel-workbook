@@ -6,7 +6,7 @@ import it.evadid.workbook.abstractions.WorkbookElement
 
 import it.evadid.workbook.session.user.User
 import it.evadid.workbook.content.NativeEditionFactory
-import it.evadid.workbook.elements.display.LabeledWorkbookElement.{StoryLabel, TeacherLabel}
+import it.evadid.workbook.elements.display.LabeledWorkbookElement.StoryLabel
 import it.evadid.workbook.interactions.basic.TextInteraction.{ContentForLlmInteraction, LlmHelp, TextCheck}
 import it.evadid.workbook.interactions.blockchain.*
 import it.evadid.workbook.interactions.slideshow.Slideshow
@@ -56,7 +56,7 @@ case class CreateBlockchainWorkbook() extends NativeEditionFactory {
 
   /** A task followed by the source's suggested solution `<key>Solution`, which only teachers see. */
   private def solvedTask(scope: String, key: String, kind: String, content: List[WorkbookElement]): WorkbookElement =
-    kindBox(scope, key, kind, content :+ info(scope, s"$key-solution", "solutionTitle", s"${key}Solution", TeacherLabel))
+    kindBox(scope, key, kind, content :+ solution(scope, key))
 
   /** A story box of the source: a passage of the hut points story. */
   private def story(scope: String, key: String): WorkbookElement = info(scope, key, "storyTitle", key, StoryLabel)

@@ -24,6 +24,8 @@
   "faceRecognitionDescription": "Compare faces as points, assign them with k nearest neighbours and program the algorithm in Python.",
   "trackingTitle": "Tracking on the web",
   "trackingDescription": "Build advertising profiles, examine cookies and cookie banners and plan your protection against tracking.",
+  "autonomousWeaponsTitle": "Are autonomous weapon systems more objective than human soldiers?",
+  "autonomousWeaponsDescription": "Train and fool AI models, examine saliency maps and judge whether autonomous weapon systems are more objective than humans.",
   "scratchTitle": "Introduction to Scratch: Flappy Bird",
   "scratchDescription": "Program your own game step by step.",
   "caesarTitle": "Programming with Caesar ciphers",
