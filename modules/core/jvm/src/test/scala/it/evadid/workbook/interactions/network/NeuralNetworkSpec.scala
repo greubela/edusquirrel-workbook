@@ -4,6 +4,7 @@ import it.evadid.core.datastructures.color.RGBColor
 import it.evadid.core.datastructures.geometry.Point
 import it.evadid.core.util.io.JsonText
 import it.evadid.core.util.io.image.PngImage
+import it.evadid.core.util.io.zip.ZipArchive
 import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 import it.evadid.workbook.abstractions.grading.Verdict
@@ -69,12 +70,12 @@ class NeuralNetworkSpec extends FunSuite {
   }
 
   test("NetVisard's trained networks classify the test images as well as their names say") {
-    for ((name, dataset, atLeast) <- Seq(("2x2-tanh-96", NetworkDataset.Grayscale2x2, 0.95), ("2x2-log-95", NetworkDataset.Grayscale2x2, 0.94),
-        ("3x3-relu-99", NetworkDataset.Flags3x3, 0.98), ("3x3-tanh-94", NetworkDataset.Flags3x3, 0.94),
-        ("6x6-99", NetworkDataset.Flags6x6, 0.98), ("6x6-noise", NetworkDataset.Flags6x6Noise, 0.9))) {
+    for ((name, dataset, atLeast) <- Seq(("2x2-tanh-96", NetworkDataset.Grayscale2x2, 95), ("2x2-log-95", NetworkDataset.Grayscale2x2, 94),
+        ("3x3-relu-99", NetworkDataset.Flags3x3, 98), ("3x3-tanh-94", NetworkDataset.Flags3x3, 94),
+        ("6x6-99", NetworkDataset.Flags6x6, 98), ("6x6-noise", NetworkDataset.Flags6x6Noise, 90))) {
       val network = netVisard(name, dataset)
       assert(network.weights.tail.forall(_.last.forall(_ == 0)), s"$name has no hidden biases")
-      val accuracy = NetworkRuns.test(network, images(dataset)).fold(fail(s"$name does not fit"))(_.accuracy)
+      val accuracy = NetworkRuns.test(network, images(dataset)).fold(fail(s"$name does not fit"))(_.percent)
       assert(accuracy >= atLeast, s"$name: $accuracy")
     }
   }
@@ -126,9 +127,9 @@ class NeuralNetworkSpec extends FunSuite {
     val step = NetworkRuns.train(start, data, 2000, 0.1, seed = 2)
     assertEquals(step.images, 2000)
     assertEquals(NetworkRuns.train(start, data, 2000, 0.1, seed = 2), step)
-    val before = NetworkRuns.test(start, data).map(_.accuracy).getOrElse(0.0)
-    val after = NetworkRuns.test(step.network, data).map(_.accuracy).getOrElse(0.0)
-    assert(after >= 0.8 && after > before, s"$before → $after")
+    val before = NetworkRuns.test(start, data).map(_.percent).getOrElse(0)
+    val after = NetworkRuns.test(step.network, data).map(_.percent).getOrElse(0)
+    assert(after >= 80 && after > before, s"$before → $after")
   }
 
   test("The accuracy grader judges the test images of its data set, and fails without them") {
@@ -139,10 +140,10 @@ class NeuralNetworkSpec extends FunSuite {
     }
     val answer = NetworkAnswer(netVisard("2x2-tanh-96", NetworkDataset.Grayscale2x2), 0)
     def verdict(grader: NetworkAccuracyGrader) = Await.result(grader.gradeStateSafe(answer, context), 30.seconds).verdict
-    assertEquals(verdict(NetworkAccuracyGrader(NetworkDataset.Grayscale2x2, 0.9)), Verdict.Correct)
-    assertEquals(verdict(NetworkAccuracyGrader(NetworkDataset.Grayscale2x2, 0.99)), Verdict.Incorrect)
-    assertEquals(verdict(NetworkAccuracyGrader(NetworkDataset.Flags3x3, 0.1)), Verdict.Incorrect)
-    assert(Await.ready(NetworkAccuracyGrader(NetworkDataset.Grayscale2x2, 0.9).gradeStateSafe(answer, ExecutionContextInformation.default), 30.seconds)
+    assertEquals(verdict(NetworkAccuracyGrader(NetworkDataset.Grayscale2x2, 90)), Verdict.Correct)
+    assertEquals(verdict(NetworkAccuracyGrader(NetworkDataset.Grayscale2x2, 99)), Verdict.Incorrect)
+    assertEquals(verdict(NetworkAccuracyGrader(NetworkDataset.Flags3x3, 10)), Verdict.Incorrect)
+    assert(Await.ready(NetworkAccuracyGrader(NetworkDataset.Grayscale2x2, 90).gradeStateSafe(answer, ExecutionContextInformation.default), 30.seconds)
       .value.exists(_.isFailure))
   }
 
@@ -151,6 +152,14 @@ class NeuralNetworkSpec extends FunSuite {
     val network = NeuralNetwork.random(Seq(4, 3), Activation.ReLU, seed = 3)
     assertEquals(NetworkRuns.train(network, data, 10, 0.1, 1).network, network)
     assertEquals(NetworkRuns.test(network, data), None)
+  }
+
+  test("Files that name no image of the data set are left out before they are read") {
+    val image = ByteArrayOutputStream()
+    ImageIO.write(BufferedImage(2, 2, BufferedImage.TYPE_INT_RGB), "png", image)
+    val zip = ZipArchive.write(Seq("1_Train_a.png" -> image.toByteArray, "2_Test_b.png" -> image.toByteArray,
+      "__MACOSX/._1_Train_a.png" -> Array[Byte](1, 2), "preview.png" -> Array[Byte](3)), java.time.Instant.EPOCH).fold(error => fail(error.toString), identity)
+    assertEquals(Await.result(NetworkImages.load(zip), 10.seconds).map(_.labels), Right(Seq("a", "b")))
   }
 
   test("Image files that make no data set say why") {

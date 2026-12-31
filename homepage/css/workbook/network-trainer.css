@@ -25,7 +25,6 @@
 .network-trainer__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-md) var(--space-lg); }
 .network-trainer__row > :is(label, [role="group"]) { display: flex; align-items: center; gap: var(--space-sm); }
 .network-trainer__row select { padding: var(--space-xs) var(--space-sm); font: inherit; }
-.network-trainer__problem { color: var(--color-accent-error); }
 .network-trainer__hint { color: var(--color-text-secondary); }
 .network-weights { display: flex; flex-direction: column; gap: var(--space-sm); }
 .network-weights__fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--neuron-control-min-width), 1fr)); gap: var(--space-sm) var(--space-md); max-height: var(--network-controls-max-height); overflow: auto; }

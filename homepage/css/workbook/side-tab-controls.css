@@ -19,3 +19,6 @@
 .side-tab-tools.eva-editor__segments[role] { flex-wrap: wrap; overflow: visible; gap: var(--space-sm); }
 /* Buttons one below the other (SideTabControls.stacked). */
 :is(.side-tab-tools.eva-editor__segments[role], .side-tab-choices).side-tab-stacked { flex-direction: column; align-items: stretch; }
+/* What is wrong with an input or a file; without a message it takes no room. */
+.side-tab-error { color: var(--color-accent-error); }
+.side-tab-error:empty { display: none; }

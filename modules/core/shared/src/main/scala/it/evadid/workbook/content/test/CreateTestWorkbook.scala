@@ -70,12 +70,12 @@ case class CreateTestWorkbook() extends WorkbookFactory {
     ExerciseContainer(ElementId("network-weights-box"), key("networkWeightsTitle"), List(
       ContentDisplay.text(ElementId("network-weights-instructions"), key("networkWeightsTask")),
       NetworkTrainingInteraction(ElementId("network-weights-demo"), NetworkDataset.Grayscale2x2,
-        initial = Some(NetworkAnswer(NeuralNetwork.withoutWeights(Seq(4, 3), Activation.Tanh), 0)), minimumAccuracy = Some(0.7),
+        initial = Some(NetworkAnswer(NeuralNetwork.withoutWeights(Seq(4, 3), Activation.Tanh), 0)), minimumPercent = Some(70),
         modes = Seq(NetworkTrainerMode.Weights, NetworkTrainerMode.Test))
     )),
     ExerciseContainer(ElementId("network-training-box"), key("networkExerciseTitle"), List(
       ContentDisplay.text(ElementId("network-training-instructions"), key("networkTask")),
-      NetworkTrainingInteraction(ElementId("network-training-demo"), NetworkDataset.Grayscale2x2, minimumAccuracy = Some(0.7))
+      NetworkTrainingInteraction(ElementId("network-training-demo"), NetworkDataset.Grayscale2x2, minimumPercent = Some(70))
     ))
   ))
 
