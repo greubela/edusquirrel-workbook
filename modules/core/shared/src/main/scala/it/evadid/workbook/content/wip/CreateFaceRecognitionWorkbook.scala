@@ -4,6 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{Danish, English, Germ
 import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapContentId}
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement, WorkbookId}
+import it.evadid.core.datastructures.number.NumberMode
 import it.evadid.workbook.abstractions.grading.AcceptedAnswer.Number
 import it.evadid.workbook.content.NativeEditionFactory
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.{HintLabel, StoryLabel, TermLabel}
@@ -59,7 +60,7 @@ case class CreateFaceRecognitionWorkbook() extends NativeEditionFactory {
       text(s, "s3Intro"), text(s, "s3VectorImage"), text(s, "s3GridImage"),
       written(s, "s3Observe"),
       text(s, "s3Compare"), text(s, "s3TwoGrids"), text(s, "s3Points"), text(s, "s3PointsImage"), text(s, "s3PointsMeaning"),
-      task(s, "s3Count", Nil, textAs(s, "count-figure", "s3PointsImage"), answer(s, "s3Count", Some(TextCheck(List(Number(3)))))),
+      task(s, "s3Count", Nil, textAs(s, "count-figure", "s3PointsImage"), numberAnswer(s, "s3Count", NumberMode.Integer, TextCheck(List(Number(3))))),
       text(s, "s3NewPoint"),
       task(s, "s3Assign", Nil, text(s, "s3AssignImage"), tick(s, "s3Assign", "s3AssignChoice", List("red", "blue", "orange"), Some(2)),
         answer(s, "s3Assign")),

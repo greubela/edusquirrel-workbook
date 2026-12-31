@@ -8,7 +8,7 @@ import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.*
 import it.evadid.workbook.abstractions.InteractionFormat.*
-import it.evadid.workbook.abstractions.grading.{AcceptedAnswer, WorkbookInteractionGrader}
+import it.evadid.workbook.abstractions.grading.{AcceptedAnswer, AcceptedAnswers, WorkbookInteractionGrader}
 import it.evadid.workbook.abstractions.scaffolding.{AdditionalInfoLlmScaffolding, HintCardScaffolder, WorkbookInteractionScaffolder}
 import it.evadid.workbook.abstractions.{WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.interactions.gpt.{LlmChatScaffolder, TextInputLlmGrader}
@@ -17,7 +17,8 @@ import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElement
 import upickle.default.*
 
 
-/** A free text answer. With a `check`, the learner can check it as often as they like against the accepted spellings
+/** A free text answer; a number answer is a [[NumberInteraction]]. With a `check`, the learner can check it as often as
+  * they like against the accepted spellings
   * ([[TextAnswerGrader]]); with `llm`, an LLM grades it by criteria and answers the learner's questions about it in a
   * chat ([[LlmChatScaffolder]]); without either it is ungraded. Its `hintCards` are the author's hints, shown one after
   * another ([[HintCardScaffolder]]).
@@ -25,6 +26,8 @@ import upickle.default.*
 case class TextInteraction(override val elementId: ElementId, check: Option[TextInteraction.TextCheck] = None,
     llm: Option[TextInteraction.LlmHelp] = None, hintCards: Seq[LanguageMapContentId] = Nil)
   extends WorkbookInteractionElement[TextInteractionFormat.type] {
+  require(check.forall(c => !AcceptedAnswers.expectsNumber(c.accepted)), "A number answer is a NumberInteraction")
+
   override val associatedFactory = TextInteraction.factory
   override lazy val childrenOfThisElement: Seq[WorkbookElement] = List()
   override val defaultValue: String = ""

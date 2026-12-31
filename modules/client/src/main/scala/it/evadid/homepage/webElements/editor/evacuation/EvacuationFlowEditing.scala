@@ -12,7 +12,7 @@ import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.basic.{FileChoice, NumberSpinner, UiIcon}
 import it.evadid.core.util.browser.BrowserFiles
 import it.evadid.evacuation.core.io.instances.eva.evacuationFlow.{EvaFlowGraphBase64Converter, EvaGraphFlowJsonConverter}
-import it.evadid.workbook.interactions.basic.LabeledNumberInteraction
+import it.evadid.core.datastructures.number.NumberMode
 import it.evadid.workbook.interactions.evacuation.{EvacuationFlowBackground, EvacuationFlowInteraction, EvacuationFlowScenario}
 import org.scalajs.dom
 
@@ -79,7 +79,7 @@ final class EvacuationFlowEditing(fullInfo: FullInfo, answer: Var[EvacuationFlow
     def set(text: String): Unit = text.trim.toIntOption.map(_.max(min).min(max)).foreach(update)
 
     val field = input(typ := "text", inputMode := "numeric", value <-- current.map(_.toString), onChange.mapToValue --> set)
-    NumberSpinner(field, up => set(LabeledNumberInteraction.step(field.ref.value, if (up) 1 else -1, LabeledNumberInteraction.NumberType.IntegerLike)))
+    NumberSpinner(field, NumberMode.Integer, () => field.ref.value, set)
   }
 
   private def routerPanel(router: Router): HtmlElement = div(cls := "evacuation-card",

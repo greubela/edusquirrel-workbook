@@ -309,13 +309,15 @@
 .number-spinner { display: flex; align-items: stretch; gap: var(--space-sm); flex: 1 1 auto; min-width: 0; }
 .number-spinner > :first-child { flex: 1 1 auto; min-width: 0; }
 .number-spinner__buttons { display: inline-flex; flex-direction: column; flex: 0 0 auto; }
-.number-spinner__button {
+/* Two classes outrank the page's general button rules (generic/colors.css). */
+.number-spinner__buttons > .number-spinner__button {
     flex: 1 1 0;
     border: var(--interaction-border);
     background: var(--color-surface-muted);
     color: var(--color-text-primary);
     line-height: 1;
-    padding: var(--space-xs) var(--space-sm);
+    padding: 0 var(--space-sm);
+    font-size: var(--font-size-smaller);
     cursor: pointer;
 }
 .number-spinner__button:first-child { border-radius: var(--radius-sm) var(--radius-sm) 0 0; }

@@ -1,16 +1,25 @@
 package it.evadid.homepage.webElements.basic
 
 import com.raquo.laminar.api.L.*
+import it.evadid.core.datastructures.number.NumberMode
+import it.evadid.facades.Algebrite
+import scala.scalajs.concurrent.JSExecutionContext
 
-/** A number field with buttons beside it that step its number up and down: number tasks and the simulators' number
-  * fields use it.
+/** A number field with buttons beside it that step its number up and down by its mode's step
+  * ([[NumberMode.stepped]], simplified by Algebrite): number answers and the simulators' number fields use it. The
+  * buttons wait for Algebrite to load.
   */
 object NumberSpinner {
+  private lazy val ready: Signal[Boolean] = Signal.fromFuture(Algebrite.preload())(using JSExecutionContext.queue).map(_.nonEmpty)
 
-  /** `field` with the step buttons; `stepped(up)` steps the number one step up (`true`) or down. */
-  def apply(field: HtmlElement, stepped: Boolean => Unit): HtmlElement =
+  /** `field` with the step buttons; a step sets `set` to the stepped `text`. */
+  def apply(field: HtmlElement, mode: NumberMode, text: () => String, set: String => Unit): HtmlElement = {
+    def step(up: Boolean): Unit = set(mode.stepped(text(), up, Algebrite.loaded.run))
     span(cls := "number-spinner", field,
       span(cls := "number-spinner__buttons",
-        button(typ := "button", cls := "number-spinner__button", aria.label := "Increase number", "▲", onClick --> (_ => stepped(true))),
-        button(typ := "button", cls := "number-spinner__button", aria.label := "Decrease number", "▼", onClick --> (_ => stepped(false)))))
+        button(typ := "button", cls := "number-spinner__button", aria.label := "Increase number", "▲", disabled <-- ready.map(!_),
+          onClick --> (_ => step(true))),
+        button(typ := "button", cls := "number-spinner__button", aria.label := "Decrease number", "▼", disabled <-- ready.map(!_),
+          onClick --> (_ => step(false)))))
+  }
 }

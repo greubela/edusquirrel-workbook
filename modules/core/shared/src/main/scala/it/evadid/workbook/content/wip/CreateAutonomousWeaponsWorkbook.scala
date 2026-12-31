@@ -4,6 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{Danish, English, Germ
 import it.evadid.core.datastructures.language.LanguageConfig
 import it.evadid.workbook.content.NativeEditionFactory
 import it.evadid.workbook.abstractions.{WorkbookElement, WorkbookId}
+import it.evadid.core.datastructures.number.NumberMode
 import it.evadid.workbook.abstractions.grading.AcceptedAnswer.Number
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.{StoryLabel, TermLabel}
 import it.evadid.workbook.elements.structure.Workbook
@@ -103,7 +104,7 @@ case class CreateAutonomousWeaponsWorkbook() extends NativeEditionFactory {
         text(s, "effectErrorA"), answer(s, "effectErrorA"), text(s, "effectErrorB"),
         infoOf(s, "mountains", "effectMountainsTitle", TermLabel, text(s, "effectMountains"),
           text(s, "effectMountainsImage"), text(s, "effectMountainsEnd")),
-        text(s, "effectErrorC"), answer(s, "effectErrorC", Some(TextCheck(List(Number(BigDecimal("0.8")))))),
+        text(s, "effectErrorC"), numberAnswer(s, "effectErrorC", NumberMode.Decimal, TextCheck(List(Number(BigDecimal("0.8"))))),
         text(s, "effectChanges"), lines(s, "effectChanges", 2, "change"),
         text(s, "effectErrorE"), answer(s, "effectErrorE"),
         term(s, "effectBackpropagation"),

@@ -1,5 +1,6 @@
 package it.evadid.workbook.interactions.table
 
+import it.evadid.core.datastructures.number.NumberMode
 import it.evadid.core.util.error.SerializedException
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
@@ -108,7 +109,7 @@ case class AnswerTableInteraction(elementId: ElementId, caption: LanguageMapCont
   /** Indices of the filled editable cells whose value is not accepted. */
   override def wrongParts(answer: TableAnswer): Set[Int] =
     editableCells.zip(answer.values).zipWithIndex.collect { case ((cell, value), index)
-      if value.trim.nonEmpty && cell.expected.exists(expected => !AcceptedAnswers.accepts(expected, value)) => index
+      if value.trim.nonEmpty && cell.expected.exists(expected => !AcceptedAnswers.accepts(expected, value, NumberMode.Decimal)) => index
     }.toSet
 
 }

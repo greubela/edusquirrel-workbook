@@ -28,9 +28,6 @@ case class EvacuationSettings(neighbourhood: EvacuationNeighbourhood = Evacuatio
 }
 
 object EvacuationSettings {
-  /** How far the speed field's spinner steps the speed, in metres per second. */
-  val speedStep: BigDecimal = BigDecimal("0.1")
-
   def parseSpeed(value: String): Option[Double] = Try(value.trim.replace(',', '.').toDouble).toOption
     .filter(v => v.isFinite && v >= 0.01 && v <= 20)
 }

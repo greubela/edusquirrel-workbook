@@ -14,7 +14,7 @@ import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.elements.display.*
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.{LabelType, WorkbookLabel}
 import it.evadid.workbook.interactions.basic.*
-import it.evadid.workbook.interactions.basic.LabeledNumberInteraction.NumberType
+import it.evadid.core.datastructures.number.NumberMode
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
 import it.evadid.workbook.interactions.assignment.{AssignmentInteraction, AssignmentItem}
 import it.evadid.workbook.elements.structure.*
@@ -140,15 +140,9 @@ trait WorkbookFactory {
     LabeledCheckboxInteraction(elementId, LanguageMapContentId(langIdCheckboxLabel))
   }
 
-  protected def numberInput(
-      elementId: ElementId,
-      langIdNumberLabel: String,
-      numberType: NumberType,
-      defaultValue: String = "0",
-      diff: BigDecimal = BigDecimal(1)
-  ): WorkbookInteractionElement[TextInteractionFormat.type] = {
-    LabeledNumberInteraction(elementId, LanguageMapContentId(langIdNumberLabel), numberType, defaultValue, diff)
-  }
+  /** An unchecked whole-number field behind the label `langIdNumberLabel`. */
+  protected def numberInput(elementId: ElementId, langIdNumberLabel: String): WorkbookInteractionElement[TextInteractionFormat.type] =
+    NumberInteraction(elementId, NumberMode.Integer, label = Some(LanguageMapContentId(langIdNumberLabel)))
 
   /*
   Common Interactions

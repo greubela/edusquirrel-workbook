@@ -13,7 +13,7 @@ import it.evadid.workbook.interactions.slideshow.Slideshow
 import it.evadid.workbook.interactions.table.*
 import it.evadid.workbook.abstractions.grading.AcceptedAnswer
 import it.evadid.workbook.abstractions.grading.AcceptedAnswer.{Number, Spelling}
-import it.evadid.core.datastructures.number.{BaseUnit, MeasureUnit, SiPrefix}
+import it.evadid.core.datastructures.number.{BaseUnit, MeasureUnit, NumberMode, NumberUnit, SiPrefix}
 import it.evadid.workbook.interactions.flowChain.{FlowChainInteraction, FlowChainPart}
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.elements.structure.Workbook
@@ -48,7 +48,7 @@ case class CreateBlockchainWorkbook() extends NativeEditionFactory {
 
   /** The prompt `key` followed by its answer field, checked against `accepted`. */
   private def checkedAnswer(scope: String, key: String, accepted: AcceptedAnswer*): List[WorkbookElement] =
-    question(scope, key, Some(TextCheck(accepted)))
+    List(text(scope, key), numberAnswer(scope, key, NumberMode.Decimal, TextCheck(accepted)))
 
   /** A story box of the source: a passage of the hut points story. */
   private def story(scope: String, key: String): WorkbookElement = info(scope, key, "storyTitle", key, StoryLabel)
@@ -168,7 +168,7 @@ case class CreateBlockchainWorkbook() extends NativeEditionFactory {
       solvedTask(s, "difficulty", "task", text(s, "difficulty") :: gradedAnswer(s, "difficulty", "difficultyOld") ++ gradedAnswer(s, "difficulty", "difficultyPopularity") ++ gradedAnswer(s, "difficulty", "difficultyEnergy")*),
       solvedTask(s, "throughput", "task", text(s, "throughput") :: checkedAnswer(s, "throughputPerSecond", Number(7, 1)) ++ gradedAnswer(s, "throughput", "throughputProblem")*),
       box(s, "speedClaim", "task", List(text(s, "speedClaim"))*),
-      solvedTask(s, "transactionEnergy", "task", text(s, "transactionEnergy") :: checkedAnswer(s, "transactionEnergyEstimate", Number(820, 80, Some(MeasureUnit(Some(SiPrefix.Kilo), BaseUnit.WattHour)))) ++ gradedAnswer(s, "transactionEnergy", "transactionEnergyEveryday") ++ gradedAnswer(s, "transactionEnergy", "transactionEnergyClassic")*),
+      solvedTask(s, "transactionEnergy", "task", text(s, "transactionEnergy") :: checkedAnswer(s, "transactionEnergyEstimate", Number(820, 80, Some(NumberUnit.Measure(MeasureUnit(Some(SiPrefix.Kilo), BaseUnit.WattHour))))) ++ gradedAnswer(s, "transactionEnergy", "transactionEnergyEveryday") ++ gradedAnswer(s, "transactionEnergy", "transactionEnergyClassic")*),
       box(s, "energyJustified", "finalTask", question(s, "energyJustified")*))
   }
 
@@ -225,8 +225,8 @@ object CreateBlockchainWorkbook {
   val miningPracticeBlocks = 4
   /** Like the source's web simulation, the blocks start empty: the learners enter the hut points themselves. */
   val emptyChain: TeachingChain = TeachingChain(List.fill(5)(TeachingBlock("")))
-  /** 16⁴ hashes, as a number or a power. */
-  val averageAttempts: Seq[AcceptedAnswer] = Number(65536) +: AcceptedAnswer.spellings("16^4", "2^16")
+  /** 16⁴ hashes, written as a number or a power (`16^4`). */
+  val averageAttempts: Seq[AcceptedAnswer] = List(Number(65536))
   val participants = List("Anna", "Lukas", "Sara", "Tom")
   val sourceTransfers = List(
     LedgerTransfer("Anna", "Lukas", 4), LedgerTransfer("Lukas", "Sara", 6), LedgerTransfer("Sara", "Tom", 2),

@@ -9,7 +9,8 @@ import it.evadid.workbook.content.WorkbookFactory
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
 import it.evadid.workbook.elements.display.ColumnPanel
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
-import it.evadid.workbook.interactions.basic.TextInteraction
+import it.evadid.core.datastructures.number.NumberMode
+import it.evadid.workbook.interactions.basic.{NumberInteraction, TextInteraction}
 import it.evadid.workbook.interactions.basic.TextInteraction.{ContentForLlmInteraction, LlmHelp, TextCheck}
 import it.evadid.workbook.interactions.programming.{ExercisePreviews, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingGraders}
 import it.evadid.vm.state.ProgrammingState
@@ -89,7 +90,8 @@ case class CreatePrimmPythonWorkbook(edition: PrimmEdition) extends WorkbookFact
       case PrimmAnswer.Instruction(runsProgram) => taskText ++ Option.when(runsProgram)(editor(sheet, id, sheet.program, None, Nil, Nil))
       case PrimmAnswer.Text => taskText :+ TextInteraction(ElementId(id), hintCards = hints)
       case PrimmAnswer.Number(value) =>
-        taskText :+ TextInteraction(ElementId(id), Some(TextCheck(List(AcceptedAnswer.Number(value)), Some(lm(s"${s}Explanation")))), hintCards = hints)
+        taskText :+ NumberInteraction(ElementId(id), if value.isWhole then NumberMode.Integer else NumberMode.Decimal,
+          Some(TextCheck(List(AcceptedAnswer.Number(value)), Some(lm(s"${s}Explanation")))), hintCards = hints)
       case PrimmAnswer.Short =>
         taskText :+ TextInteraction(ElementId(id), llm = Some(LlmHelp(task, Some(lm(s"${s}Explanation")),
           criteria = List(ContentForLlmInteraction(lm("shortAnswerCriterion"), Map.empty)))), hintCards = hints)
@@ -172,7 +174,7 @@ object CreatePrimmPythonWorkbook {
     /** Text only; the editor follows where it asks to run code. */
     case Instruction(runsProgram: Boolean)
     case Text
-    /** A number, read as any answer that expects a number ([[AcceptedAnswer.Number]]), explained by `<key>Explanation`
+    /** A number field ([[NumberInteraction]]), whole unless `value` is not, explained by `<key>Explanation`
       * once it is right. */
     case Number(value: BigDecimal)
     /** A term or short phrase; an LLM grades it against the solution `<key>Explanation` by the worksheets' one criterion

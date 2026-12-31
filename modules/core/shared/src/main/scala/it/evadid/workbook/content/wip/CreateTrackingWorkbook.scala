@@ -5,6 +5,7 @@ import it.evadid.core.datastructures.language.LanguageConfig
 import it.evadid.workbook.content.NativeEditionFactory
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement, WorkbookId}
 import it.evadid.workbook.abstractions.grading.AcceptedAnswer
+import it.evadid.core.datastructures.number.NumberMode
 import it.evadid.workbook.abstractions.grading.AcceptedAnswer.Number
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.{StoryLabel, TermLabel, TodoLabel}
 import it.evadid.workbook.elements.structure.Workbook
@@ -117,9 +118,9 @@ case class CreateTrackingWorkbook() extends NativeEditionFactory {
         List.fill(3)(List.fill(3)(EditableTableCell())), Some(id("model")))),
       task(s, "s3Calc", Nil,
         text(s, "s3CalcSubscription"), textAs(s, "s3CalcSubscription-label", "calculation"), answer(s, "s3CalcSubscription"),
-        text(s, "s3SubscribersResult"), answer(s, "s3Subscribers", Some(TextCheck(List(Number(1440))))),
+        text(s, "s3SubscribersResult"), numberAnswer(s, "s3Subscribers", NumberMode.Integer, TextCheck(List(Number(1440)))),
         text(s, "s3CalcAds"), textAs(s, "s3CalcAds-label", "calculation"), answer(s, "s3CalcAds"),
-        text(s, "s3UsersResult"), answer(s, "s3Users", Some(TextCheck(List(Number(10000)), Some(id("s3UsersExplanation")))))),
+        text(s, "s3UsersResult"), numberAnswer(s, "s3Users", NumberMode.Integer, TextCheck(List(Number(10000)), Some(id("s3UsersExplanation"))))),
       written(s, "s3Pay", "s3PayLead"),
       written(s, "s3Choose"),
       term(s, "s3Tracking"),
@@ -183,7 +184,7 @@ case class CreateTrackingWorkbook() extends NativeEditionFactory {
         text(s, "s5Q2"), answer(s, "s5Q2", Some(TextCheck(AcceptedAnswer.spellings("375 x 812", "375x812", "375 × 812", "375×812")))),
         text(s, "s5Q3"), answer(s, "s5Q3", Some(TextCheck(AcceptedAnswer.spellings("Deutsch", "German", "Tysk")))),
         text(s, "s5Q4"), answer(s, "s5Q4")),
-      task(s, "s5Calc", Nil, text(s, "s5CalcResult"), answer(s, "s5Calc", Some(TextCheck(List(Number(1)))))),
+      task(s, "s5Calc", Nil, text(s, "s5CalcResult"), numberAnswer(s, "s5Calc", NumberMode.Integer, TextCheck(List(Number(1))))),
       written(s, "s5More"),
       term(s, "s5Fingerprinting"),
       task(s, "s5Gaps", Nil, gaps(s, "s5Gaps", fingerprintWords,

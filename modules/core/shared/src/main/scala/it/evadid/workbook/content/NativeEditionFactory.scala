@@ -7,7 +7,8 @@ import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.elements.display.ContentDisplay
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.{LabelType, TeacherLabel, TermLabel}
 import it.evadid.workbook.interactions.assignment.{AssignmentInteraction, AssignmentItem, AssignmentLayout}
-import it.evadid.workbook.interactions.basic.TextInteraction
+import it.evadid.core.datastructures.number.NumberMode
+import it.evadid.workbook.interactions.basic.{NumberInteraction, TextInteraction}
 import it.evadid.workbook.interactions.basic.TextInteraction.{LlmHelp, TextCheck}
 import it.evadid.workbook.interactions.table.{AnswerTableCell, AnswerTableInteraction, EditableTableCell}
 
@@ -75,6 +76,10 @@ trait NativeEditionFactory extends WorkbookFactory {
   protected def answer(scope: String, name: String, check: Option[TextCheck] = None, hints: Seq[String] = Nil,
       llm: Option[LlmHelp] = None): WorkbookElement =
     TextInteraction(eid(scope, s"$name-answer"), check, llm, hints.map(id))
+
+  /** A number answer read in `mode` and checked by `check`, with the original's help cards `hints`. */
+  protected def numberAnswer(scope: String, name: String, mode: NumberMode, check: TextCheck, hints: Seq[String] = Nil): WorkbookElement =
+    NumberInteraction(eid(scope, s"$name-answer"), mode, Some(check), hintCards = hints.map(id))
 
   /** A task box: a short title `<name>Title` over the task's text `name`, after the texts `lead` the original puts
     * before it.
