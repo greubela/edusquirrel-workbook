@@ -23,6 +23,7 @@ import it.evadid.workbook.support.TestExecutionContext
 import it.evadid.workbook.sync.UpdateImportance
 import it.evadid.workbook.model.InteractionEntry
 import it.evadid.workbook.sync.model.InteractionHistoryJson
+import it.evadid.workbook.support.LanguageMapUsage
 import munit.FunSuite
 
 import scala.concurrent.{ExecutionContext, Future}
@@ -44,12 +45,7 @@ class MonksWorkbookSpec extends FunSuite {
   private lazy val workbook = CreateMonksWorkbook().createWorkbook
 
   /** Language-map keys of the monk workbook in order of first use, read from the element constructors. */
-  private def usedKeys(value: Any): List[String] = value match {
-    case id: LanguageMapContentId => if id.languageMapId == "monksworkbook" then List(id.entryKey) else Nil
-    case values: IterableOnce[?] => values.iterator.toList.flatMap(usedKeys)
-    case product: Product => product.productIterator.toList.flatMap(usedKeys)
-    case _ => Nil
-  }
+  private def usedKeys(value: Any): List[String] = LanguageMapUsage.keys(value, "monksworkbook")
 
   /** Keys of a monk language map in file order, lowercased like [[LanguageMapContentId]]. */
   private def mapKeys(language: String): List[String] = {

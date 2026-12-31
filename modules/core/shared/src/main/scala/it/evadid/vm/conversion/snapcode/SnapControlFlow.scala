@@ -12,7 +12,7 @@ import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable, BeIntrins
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment}
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignVariable, BeCallTarget, BeFunctionCall, BeUseValue}
-import it.evadid.vm.modules.{ListFunctionality, SystemFunctionality}
+import it.evadid.vm.modules.{ListFunctionality, RobotFunctionality, SystemFunctionality}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeUseValueReference}
 import it.evadid.vm.state.snap.SnapBlockCatalog.SnapInputKind
@@ -460,7 +460,7 @@ object SnapControlFlow {
     else if call.funcDef.intrinsic.exists(SystemFunctionality.inline) then
       Some(s"$name(...) prints without ending the line; Snap has no block for it")
     else if !call.target.isInstanceOf[BeCallTarget.Function] &&
-      !TurtleOperations.isTurtleMethod(call.funcDef) &&
+      !TurtleOperations.isTurtleMethod(call.funcDef) && RobotFunctionality.operation(call.funcDef).isEmpty &&
       !SystemFunctionality.isOutput(call.funcDef) then
       Some("object methods and constructors have no Snap block representation")
     else if call.isOperator then Some(s"$name(...)")

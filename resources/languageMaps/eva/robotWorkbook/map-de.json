@@ -1,0 +1,121 @@
+{
+  "workbookTitle": "Roboter in der Ziegelwelt · Digitales Heft",
+  "overviewTitle": "Überblick",
+  "overviewText": {
+    "markdown": "Ein Roboter lebt in einer Welt aus Feldern. Er kann einen Schritt gehen, sich drehen, vor sich Ziegel hinlegen und aufheben und unter sich Marken setzen und löschen. Er kann höchstens einen Ziegel hoch steigen; Wände und Quader halten ihn auf.\n\nIn jeder Aufgabe siehst du die Startwelt und das Ziel. Schreibe ein Programm, das die Startwelt in das Ziel verwandelt. Hat eine Aufgabe mehrere Welten, muss dasselbe Programm in allen gelingen. Wo der Roboter am Ende steht, ist egal."
+  },
+  "credits": {
+    "markdown": "Die Welten der Aufgaben stammen aus den eingebauten Aufgaben von [Robot Karol Online](https://karol.arrrg.de) (© Entkenntnis, [MIT-Lizenz](https://github.com/Entkenntnis/robot-karol-online/blob/main/LICENSE))."
+  },
+  "sequenceTitle": "Befehle der Reihe nach",
+  "countingTitle": "Zählschleifen",
+  "conditionalTitle": "Bedingte Wiederholung",
+  "q1Title": "Start",
+  "q1Task": {
+    "markdown": "Gehe zwei Schritte und lege einen Ziegel an die gezeigte Stelle. `Schritt` geht ein Feld vor, `Hinlegen` legt einen Ziegel auf das Feld vor dem Roboter."
+  },
+  "q47Title": "Um die Ecke",
+  "q47Task": {
+    "markdown": "Gehe um die Ecke und lege einen Ziegel. Mit `links drehen` und `rechts drehen` dreht sich der Roboter."
+  },
+  "q48Title": "Aufräumen",
+  "q48Task": {
+    "markdown": "Hebe beide Ziegel wieder auf. `Aufheben` nimmt einen Ziegel vom Feld vor dem Roboter."
+  },
+  "q49Title": "Spiegelei",
+  "q49Task": {
+    "markdown": "Gehe in die Mitte der Welt und setze dort eine Marke. `Marke setzen` setzt eine Marke unter den Roboter."
+  },
+  "q39Title": "Verschieben",
+  "q39Task": {
+    "markdown": "Der Ziegel liegt an der falschen Stelle: Hebe ihn auf und lege ihn an die gezeigte Stelle."
+  },
+  "q41Title": "Zimmer aufräumen",
+  "q41Task": {
+    "markdown": "Lösche beide Marken. `Marke löschen` entfernt die Marke unter dem Roboter."
+  },
+  "q6Title": "Treppe",
+  "q6Task": {
+    "markdown": "Baue die Treppe. Der Roboter kann eine Stufe hinaufsteigen, aber nicht zwei auf einmal."
+  },
+  "q44Title": "Parkour",
+  "q44Task": {
+    "markdown": "Lege in beiden Welten die drei gezeigten Ziegel. Dasselbe Programm muss in beiden Welten gelingen."
+  },
+  "q43Title": "Streifen",
+  "q43Task": {
+    "markdown": "Fülle die fehlende Spalte mit Marken. Dein Programm macht in beiden Welten dieselben Schritte."
+  },
+  "q2Title": "Mittelstreifen",
+  "q2Task": {
+    "markdown": "Setze die drei Marken des Mittelstreifens. Eine Wiederholung mit fester Anzahl macht das Programm kürzer."
+  },
+  "q40Title": "Ecken",
+  "q40Task": {
+    "markdown": "Lege in jede der vier Ecken einen Ziegel."
+  },
+  "q31Title": "Muster",
+  "q31Task": {
+    "markdown": "Lege abwechselnd Ziegel und Marken wie gezeigt. Wiederhole, was sich wiederholt."
+  },
+  "q22Title": "Hoch hinaus",
+  "q22Task": {
+    "markdown": "Steige die fertige Treppe bis ganz nach oben und setze dort eine Marke."
+  },
+  "q42Title": "Stern",
+  "q42Task": {
+    "markdown": "Lege um den Roboter vier Ziegel. Dein Programm macht in allen drei Welten dieselben Schritte."
+  },
+  "q7Title": "Ziffer",
+  "q7Task": {
+    "markdown": "Zeichne die Ziffer 7 aus Ziegeln."
+  },
+  "q23Title": "Gelbes Quadrat",
+  "q23Task": {
+    "markdown": "Gehe einmal um die Welt und markiere jedes Randfeld."
+  },
+  "q10Title": "Burg",
+  "q10Task": {
+    "markdown": "Baue die Burgmauer mit ihren Zinnen."
+  },
+  "q9Title": "Wellen",
+  "q9Task": {
+    "markdown": "Baue an jeder Wand eine Treppe bis zur Höhe 3 und wieder hinunter."
+  },
+  "q32Title": "Umbau",
+  "q32Task": {
+    "markdown": "Trage die drei Ziegelstapel von der hinteren an die vordere Wand."
+  },
+  "q65Title": "Fußballfeld",
+  "q65Task": {
+    "markdown": "Baue das Fußballfeld aus Ziegeln."
+  },
+  "q29Title": "Stapel abbauen",
+  "q29Task": {
+    "markdown": "Baue den Stapel vor dem Roboter ganz ab. Er ist in jeder Welt anders hoch: Wiederhole, solange vor dem Roboter ein Ziegel liegt (`ist Ziegel`)."
+  },
+  "q35Title": "Abräumer",
+  "q35Task": {
+    "markdown": "Hebe alle Ziegel der Reihe auf. Die Reihe ist in jeder Welt anders lang."
+  },
+  "q36Title": "Spuren",
+  "q36Task": {
+    "markdown": "Gehe bis zur Wand und setze auf jedes Feld, auch das erste, eine Marke. `ist Wand` erkennt auch einen Quader."
+  },
+  "q25Title": "Sprint",
+  "q25Task": {
+    "markdown": "Laufe bis zur Marke und lösche sie. Wiederhole, solange der Roboter nicht auf einer Marke steht."
+  },
+  "q27Title": "Bis zur Wand",
+  "q27Task": {
+    "markdown": "Laufe bis zur Wand und setze dort eine Marke."
+  },
+  "q4Title": "Laufsteg",
+  "q4Task": {
+    "markdown": "Gehe bis zum Ende der Ziegelreihe und setze dort eine Marke."
+  },
+  "q24Title": "Beckenrand",
+  "q24Task": {
+    "markdown": "Baue einen Beckenrand aus Ziegeln entlang aller Wände. Ein Programm muss für alle Raumgrößen gelingen."
+  }
+}

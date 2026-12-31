@@ -44,7 +44,7 @@ final class SortStepPanel(state: Signal[ProgrammingState], run: ProgramRunReques
     val low = (values :+ 0).min
     val range = ((values :+ 0).max - low).max(1)
     val sortedAtEnd = step == replay.steps.size && values == values.sorted
-    ol(cls := s"sort-steps${if sortedAtEnd then " sort-steps--sorted" else ""}", aria.label <-- text(InteractionEditorLabel.ProgramData("List")),
+    ol(cls := s"sort-steps step-panel__frame${if sortedAtEnd then " step-panel__frame--correct" else ""}", aria.label <-- text(InteractionEditorLabel.ProgramData("List")),
       values.zipWithIndex.map { (value, index) =>
         val emphasis = if changed(index) then " sort-bar--changed" else if reads(index) then " sort-bar--read" else ""
         li(cls := s"sort-bar$emphasis",

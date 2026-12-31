@@ -84,13 +84,13 @@ class StepPanelsDomSpec extends EditorDomSuite {
       _ = assertEquals(values, Seq("3", "1", "2"), "the replay starts with the example list")
       _ = click(root, "stepnavigator-last")
       _ = assertEquals(values, Seq("1", "2", "3"))
-      _ = assert(root.querySelector(".sort-steps--sorted") != null)
+      _ = assert(root.querySelector(".step-panel__frame--correct") != null)
       _ = assertEquals(find(root, ".step-panel__caption"), "Swap 1 and 2")
       _ = assertEquals(root.querySelectorAll(".sort-bar--changed").length, 2)
       _ = assertEquals(find(root, ".step-panel__stats"), "2 swaps, 0 sets, 10 reads")
       _ = click(root, "stepnavigator-first")
       _ = assertEquals((values, find(root, ".step-panel__caption")), (Seq("3", "1", "2"), "sortsteps-start"))
-      _ = assert(root.querySelector(".sort-steps--sorted") == null)
+      _ = assert(root.querySelector(".step-panel__frame--correct") == null)
       toggle = root.querySelector("input[type='checkbox']").asInstanceOf[dom.HTMLInputElement]
       _ = toggle.click()
       // Two changes that exchange two values replay as one swap, after the reads of the helper.

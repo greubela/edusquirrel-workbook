@@ -72,6 +72,9 @@ object ProgrammingEditorConfig {
     allowedDependencies = KnownDependencies.libraries.toSeq.sortBy(_.structureName.universalInterpretation()))
   val java: ProgrammingEditorConfig = allLibraries.copy(allowedLanguages = Seq(Java))
 
+  /** A robot task's programs: the robot library and console output. */
+  val robot: ProgrammingEditorConfig = ProgrammingEditorConfig(allowedDependencies = Seq(KnownDependencies.robot, KnownDependencies.system))
+
   /** Output to the console (`print`, with or without ending the line; Snap's *say*), for `allowedCommands` of
     * exercises restricting commands: every workbook exercise offers it together with [[KnownDependencies.system]].
     * The error stream (Snap's *think*) stays out, so a small palette grows by one block only.

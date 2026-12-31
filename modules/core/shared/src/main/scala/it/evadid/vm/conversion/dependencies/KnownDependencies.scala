@@ -9,7 +9,7 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeDefineFunction, BeDependency, BeIntrinsic}
 import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.modules.{ArduinoFunctionality, ListFunctionality, SystemFunctionality}
+import it.evadid.vm.modules.{ArduinoFunctionality, ListFunctionality, RobotFunctionality, SystemFunctionality}
 import it.evadid.vm.conversion.javacode.JavaProgramParser
 import it.evadid.core.util.io.serializer.DefaultSerializer
 import upickle.default.ReadWriter
@@ -56,6 +56,12 @@ object KnownDependencies {
     */
   val arduino: BeDependency = BeDependency(BeEntityName.fromLiteral(ArduinoFunctionality.moduleName),
     Map(Python -> ArduinoLibrary.python, Java -> ArduinoLibrary.java), definedClasses = List(ArduinoFunctionality.library))
+
+  /** The robot library ([[it.evadid.vm.modules.RobotFunctionality]]): Python and Java add the class `Robot`
+    * ([[RobotLibrary]]).
+    */
+  val robot: BeDependency = BeDependency(BeEntityName.fromLiteral(RobotFunctionality.moduleName),
+    Map(Python -> RobotLibrary.python, Java -> RobotLibrary.java), definedClasses = List(RobotFunctionality.library))
 
   /** Python prints to the error stream with `print(..., file=sys.stderr)`: a detail of printing, not a module. */
   private val pythonErrorStreamImport = "import sys"
@@ -128,6 +134,7 @@ object KnownDependencies {
     Entry("SquareRoot", squareRoot, Seq(BeIntrinsic.SquareRoot), Seq("math"),
       stubs = Map(Java -> Seq(LibraryStub(LibraryStubs.javaMath)), Python -> Seq(LibraryStub(LibraryStubs.pythonMath, Some("math"))))),
     Entry("Arduino", arduino, Seq(BeIntrinsic.Arduino), optional = true),
+    Entry("Robot", robot, Seq(BeIntrinsic.Robot), optional = true),
     Entry("Random", random, Seq(BeIntrinsic.Random), Seq("random"),
       stubs = Map(Java -> Seq(LibraryStub(LibraryStubs.javaMath)), Python -> Seq(LibraryStub(LibraryStubs.pythonRandom, Some("random"))))),
   ))

@@ -4,7 +4,7 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.conversion.layer.SourceIdentity
 import it.evadid.vm.conversion.printing.NumberText
 import it.evadid.vm.execution.turtle.TurtleCommand
-import it.evadid.vm.modules.{ArduinoCommand, ModuleCommand, SystemCommand}
+import it.evadid.vm.modules.{ArduinoCommand, ModuleCommand, RobotCommand, SystemCommand}
 import it.evadid.vm.state.ProgrammingState
 
 import java.time.Instant
@@ -32,7 +32,7 @@ object ProgramRun {
     if run.recordSteps then unrunnable(stepsUnsupported)
     else runnable.expression match {
       case Left(reason) => unrunnable(reason)
-      case Right(program) =>
+      case Right(program) => run.inputs.missing(program.expression).fold {
         try {
           val execution = BeProgramInterpreter.run(program.expression, run.entry, run.limits, isCancelled, run.inputs)
           ProgramRunRecord.Console(run, execution.status, ProgramLog(runnable.startNotes(Instant.EPOCH) ++
@@ -41,6 +41,7 @@ object ProgramRun {
         } catch {
           case NonFatal(error) => unrunnable(Option(error.getMessage).getOrElse(error.getClass.getSimpleName))
         }
+      }(unrunnable)
     }
   }
 
@@ -49,7 +50,7 @@ object ProgramRun {
     execution.recorded.zipWithIndex.collect {
       case (command@ModuleCommand.System(text), at) if text.text.nonEmpty =>
         ProgramLogEvent(Instant.EPOCH, ProgramLogEntry.Module(command, execution.origins.lift(at).flatMap(siteOf)))
-      case (command@(_: ModuleCommand.Turtle | _: ModuleCommand.Arduino), at) =>
+      case (command@(_: ModuleCommand.Turtle | _: ModuleCommand.Arduino | _: ModuleCommand.Robot), at) =>
         ProgramLogEvent(Instant.EPOCH, ProgramLogEntry.Module(command, execution.origins.lift(at).flatMap(siteOf)))
     }.toVector
 

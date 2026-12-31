@@ -1,12 +1,12 @@
 package it.evadid.workbook.content.wip
 
 import it.evadid.core.datastructures.language.AppLanguage.Java
-import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.workbook.interactions.programming.ProgrammingExercise
 import it.evadid.workbook.abstractions.grading.Verdict
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{ProgramStructureGrader, RecreateShapeGrader, ShapeTarget}
 import it.evadid.workbook.support.TestExecutionContext
+import it.evadid.workbook.support.LanguageMapUsage
 import munit.FunSuite
 
 import scala.concurrent.ExecutionContext.Implicits.global
@@ -17,12 +17,7 @@ import it.evadid.core.util.io.TestFiles
 class PrimmPythonWorkbookSpec extends FunSuite {
   private lazy val workbook = CreatePrimmPythonWorkbook().createWorkbook
 
-  private def usedKeys(value: Any): List[String] = value match {
-    case id: LanguageMapContentId => if id.languageMapId == CreatePrimmPythonWorkbook.group.toLowerCase then List(id.entryKey) else Nil
-    case values: IterableOnce[?] => values.iterator.toList.flatMap(usedKeys)
-    case product: Product => product.productIterator.toList.flatMap(usedKeys)
-    case _ => Nil
-  }
+  private def usedKeys(value: Any): List[String] = LanguageMapUsage.keys(value, CreatePrimmPythonWorkbook.group)
 
   private def languageMap(name: String): ujson.Obj =
     ujson.read(TestFiles.read(s"resources/languageMaps/eva/${CreatePrimmPythonWorkbook.group}/map-$name.json")).obj

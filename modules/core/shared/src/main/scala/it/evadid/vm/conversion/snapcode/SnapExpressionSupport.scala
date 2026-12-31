@@ -15,7 +15,7 @@ import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.controlStructures.{BeForEach, BeSequence}
 import it.evadid.vm.code.errors.BeSingleLineComment
-import it.evadid.vm.modules.{DictFunctionality, SetFunctionality}
+import it.evadid.vm.modules.{DictFunctionality, RobotFunctionality, SetFunctionality}
 import it.evadid.vm.types.BeDataType
 
 /**
@@ -128,6 +128,7 @@ object SnapExpressionSupport {
     val intrinsic = call.funcDef.intrinsic.collect {
       case output if SystemIntrinsics.sharedName.contains(output) => Seq(FunctionNames.called(call))
       case BeIntrinsic.Turtle => Seq("turtle", call.funcDef.universalName)
+      case BeIntrinsic.Robot => Seq(RobotFunctionality.moduleName, call.funcDef.universalName)
       case _ => Seq(call.funcDef.universalName)
     }
     intrinsic.flatMap(IntrinsicSpellings.spelling(AppLanguage.SnapLanguage, _, call.arguments.size)).map(_.mkString("."))

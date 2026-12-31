@@ -14,7 +14,7 @@ class SnapLanguageSpec extends FunSuite {
     expected.foreach { (language, code) => assertEquals(language.localeCode, code) }
   }
 
-  test("switching locales refreshes block specs once and retains other loaded dictionaries") {
+  test("switching locales refreshes block specs once and retains other loaded dictionaries, with labels added to them") {
     val global = js.Dynamic.global.globalThis
     val previousTranslator = global.selectDynamic("SnapTranslator")
     val previousSprite = global.selectDynamic("SpriteMorph")
@@ -35,6 +35,10 @@ class SnapLanguageSpec extends FunSuite {
       assert(translator.dict == dictionary)
       assert(!js.isUndefined(dictionary.de))
       intercept[IllegalArgumentException](Snap.useLanguage(French))
+      Snap.addTranslation("de", "move", "schritt")
+      Snap.addTranslation("fr", "move", "pas")
+      assertEquals(dictionary.de.selectDynamic("move").asInstanceOf[String], "schritt")
+      assert(js.isUndefined(dictionary.selectDynamic("fr")))
       assertEquals(translator.language.asInstanceOf[String], "en")
     } finally {
       global.updateDynamic("SnapTranslator")(previousTranslator)

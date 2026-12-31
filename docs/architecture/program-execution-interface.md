@@ -110,16 +110,19 @@ The console and the tests use separate layouts on purpose, so that a trace shows
   It runs the program's execution Python
   ([`ExecutionRecording`](../../modules/core/shared/src/main/scala/it/evadid/vm/conversion/ExecutionRecording.scala),
   the pipeline step `ProgrammingStateConverter.executionModule` with the pattern `execution-recording`): each call of a
-  predefined module goes to a recording stub, generated from `TurtleOperations` and `ArduinoFunctionality.operations`,
-  which reports it to the runtime's `_eva_record`. The Arduino stubs are the class `Arduino` every prelude binds in
-  place of the class a converted program's Python defines; a read answers its pin's next value from the run's
-  `ModuleInputs` (`_eva_inputs`), as the interpreter does, and `millis` the delays so far. A converted program's calls are written as calls of the stubs (`_eva_turtle.forward(100)`); Python
+  predefined module goes to a recording stub, generated from `TurtleOperations`, `ArduinoFunctionality.operations` and
+  `RobotFunctionality.operations`, which reports it to the runtime's `_eva_record`. The Arduino and robot stubs are the
+  classes `Arduino` and `Robot` every prelude binds in place of the class a converted program's Python defines; an
+  Arduino read answers its pin's next value from the run's `ModuleInputs` (`_eva_inputs`), as the interpreter does, and
+  `millis` the delays so far. A robot call applies the world's rules through the JavaScript module `_eva_robot` the
+  worker registers (`RobotBridge`), starting from the run's world ([robot workbook](workbooks/robot.md)). A converted program's calls are written as calls of the stubs (`_eva_turtle.forward(100)`); Python
   as written keeps its text, as rewriting call sites cannot follow aliases (`from turtle import *`), and its prelude
   binds the stubs as the module `turtle` and as globals. The prelude runs apart, so the program keeps its line
   numbers.
 - **What Pyodide cannot run** is decided in one place, `ProgramTraceAnnotator.unsupported`: steps of anything but
-  Python as written (other languages' lines are not the student's), observations (`observe`) and a `Call` entry. Such
-  a request ends as `Unrunnable(reason)` without starting a worker.
+  Python as written (other languages' lines are not the student's), observations (`observe`), a `Call` entry and a
+  program missing a module input (`ModuleInputs.missing`: a robot program without a world, which the static run asks
+  as well). Such a request ends as `Unrunnable(reason)` without starting a worker.
 - **Fallback.** `PyodideOrStatic` runs statically when Pyodide cannot run the request or no worker is available (the
   server, the JVM); a program's error or exceeded limit stays the result. `Pyodide` never falls back: without a worker
   the run fails as a failure of the execution, and a forced request retries it.

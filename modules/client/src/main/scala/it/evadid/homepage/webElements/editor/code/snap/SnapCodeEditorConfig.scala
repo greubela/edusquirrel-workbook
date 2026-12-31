@@ -117,6 +117,7 @@ object SnapCodeEditorConfig:
     import it.evadid.workbook.interactions.programming.ProgramStructure
     import it.evadid.vm.code.defining.BeIntrinsic
     import it.evadid.vm.execution.turtle.TurtleOperations
+    import it.evadid.vm.modules.RobotFunctionality
     import it.evadid.vm.conversion.dependencies.KnownDependencies
     import it.evadid.vm.code.defining.{BeCallableReference, BeDefineFunction}
     val functions = config.availableFunctions
@@ -126,8 +127,9 @@ object SnapCodeEditorConfig:
       val turtle = SnapBlockCatalog.Primitives.filter(primitive =>
           primitive.operation.exists(operation => turtleNames(TurtleOperations.name(operation))))
         .map(_.snapSelector)
+      val robot = offered.flatMap(RobotFunctionality.operation).map(_.snapSelector)
       val system = offered.flatMap(_.intrinsic).toSet
-      turtle ++ Seq(
+      turtle ++ robot ++ Seq(
         Option.when(system(BeIntrinsic.Print))("bubble"),
         Option.when(system(BeIntrinsic.PrintErr))("doThink")
       ).flatten

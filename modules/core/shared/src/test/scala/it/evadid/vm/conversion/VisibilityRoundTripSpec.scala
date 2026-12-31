@@ -37,18 +37,18 @@ class VisibilityRoundTripSpec extends FunSuite {
   }
 
   private val python = ProgrammingState.fromRaw(
-    "class Robot:\n    def __init__(self):\n        self.__secret = 1\n        self._shared = 2\n        self.open = 3\n" +
+    "class Vault:\n    def __init__(self):\n        self.__secret = 1\n        self._shared = 2\n        self.open = 3\n" +
       "    def __hide(self):\n        return self.__secret\n    def _help(self):\n        return self._shared\n    def show(self):\n        return self.__hide()\n" +
-      "r = Robot()\nprint(r.show())\n", Python)
+      "r = Vault()\nprint(r.show())\n", Python)
   private val java = ProgrammingState.fromRaw(
-    "public class Main { public static void main(String[] args) { Robot r = new Robot(); System.out.println(r.show()); } }\n" +
-      "class Robot { private int secret = 1; protected int shared = 2; int near = 3; public int open = 4;\n" +
+    "public class Main { public static void main(String[] args) { Vault r = new Vault(); System.out.println(r.show()); } }\n" +
+      "class Vault { private int secret = 1; protected int shared = 2; int near = 3; public int open = 4;\n" +
       "  private int hide() { return secret; } int help() { return near; } public int show() { return hide(); } }", Java)
 
   test("Python's prefixes are the members' visibility; the names lose them") {
-    assertEquals(visibilities(python), Map("Robot.secret" -> BeVisibility.Private, "Robot.shared" -> BeVisibility.Protected,
-      "Robot.open" -> BeVisibility.Public, "Robot.hide" -> BeVisibility.Private, "Robot.help" -> BeVisibility.Protected,
-      "Robot.show" -> BeVisibility.Public, "Robot" -> BeVisibility.Package))
+    assertEquals(visibilities(python), Map("Vault.secret" -> BeVisibility.Private, "Vault.shared" -> BeVisibility.Protected,
+      "Vault.open" -> BeVisibility.Public, "Vault.hide" -> BeVisibility.Private, "Vault.help" -> BeVisibility.Protected,
+      "Vault.show" -> BeVisibility.Public, "Vault" -> BeVisibility.Package))
     val printed = convertedAllowingLoss(python, Python).toString
     assert(printed.contains("self.__secret = 1") && printed.contains("def __hide(self)") && printed.contains("self.__hide()") &&
       printed.contains("def _help(self)") && printed.contains("self._shared"), printed)
@@ -58,11 +58,11 @@ class VisibilityRoundTripSpec extends FunSuite {
   }
 
   test("Java's modifiers are the members' visibility, no modifier package-private") {
-    assertEquals(visibilities(java), Map("Robot.secret" -> BeVisibility.Private, "Robot.shared" -> BeVisibility.Protected,
-      "Robot.near" -> BeVisibility.Package, "Robot.open" -> BeVisibility.Public, "Robot.hide" -> BeVisibility.Private,
-      "Robot.help" -> BeVisibility.Package, "Robot.show" -> BeVisibility.Public, "Robot" -> BeVisibility.Package))
+    assertEquals(visibilities(java), Map("Vault.secret" -> BeVisibility.Private, "Vault.shared" -> BeVisibility.Protected,
+      "Vault.near" -> BeVisibility.Package, "Vault.open" -> BeVisibility.Public, "Vault.hide" -> BeVisibility.Private,
+      "Vault.help" -> BeVisibility.Package, "Vault.show" -> BeVisibility.Public, "Vault" -> BeVisibility.Package))
     val printed = convertedAllowingLoss(java, Java).toString
-    assert(printed.contains("class Robot") && !printed.contains("public class Robot"), printed)
+    assert(printed.contains("class Vault") && !printed.contains("public class Vault"), printed)
     assert(printed.contains("private int secret") && printed.contains("int near") && !printed.contains("public int near"), printed)
   }
 
@@ -75,8 +75,8 @@ class VisibilityRoundTripSpec extends FunSuite {
   test("Java → Python → Java: package-private members are lost with a warning and stay public") {
     assertEquals(visibilities(convertedAllowingLoss(convertedAllowingLoss(java, Python), Java)), lostInPython(visibilities(java)))
     assertEquals(warned(java, Python), Vector(
-      "python-package-members-public" -> "Python cannot show package-private members: Robot.near is written as a public member and stays public.",
-      "python-package-members-public" -> "Python cannot show package-private members: Robot.help() is written as a public member and stays public."))
+      "python-package-members-public" -> "Python cannot show package-private members: Vault.near is written as a public member and stays public.",
+      "python-package-members-public" -> "Python cannot show package-private members: Vault.help() is written as a public member and stays public."))
     // The Python text is all that is kept: nothing else remembers the members' former visibility.
     val asPython = convertedAllowingLoss(java, Python).asInstanceOf[ProgrammingStateTextBased]
     assertEquals(visibilities(asPython), visibilities(ProgrammingState.fromRaw(asPython.moduleTexts.head, Python)))
@@ -84,8 +84,8 @@ class VisibilityRoundTripSpec extends FunSuite {
 
   test("Java's global code is public class Main: public survives Python, also beside other classes") {
     val start = "public class Main {\n    public static void main(String[] args) {\n        System.out.println(1);\n    }\n}"
-    val beside = "public class Robot {\n    int x = 1;\n}\n\npublic class Main {\n    public static void main(String[] args) {\n" +
-      "        System.out.println(new Robot().x);\n    }\n}"
+    val beside = "public class Vault {\n    int x = 1;\n}\n\npublic class Main {\n    public static void main(String[] args) {\n" +
+      "        System.out.println(new Vault().x);\n    }\n}"
     for source <- Seq(start, beside, start.replace("public class Main", "class Main")) do {
       val java = ProgrammingState.fromRaw(source, Java)
       val asPython = ProgrammingStateConverter.convertToLanguage(java, Python)
@@ -99,7 +99,7 @@ class VisibilityRoundTripSpec extends FunSuite {
     assertEquals(warned(ProgrammingState.fromRaw(start, Java), Python), Vector.empty)
     assertEquals(warned(ProgrammingState.fromRaw(beside, Java), Python).map(_._1), Vector("python-package-members-public", "python-class-visibility-dropped"))
     assertEquals(warned(ProgrammingState.fromRaw(beside, Java), Python).last._2,
-      "Python cannot show a class's visibility: public class Robot is written without it and becomes package-private.")
+      "Python cannot show a class's visibility: public class Vault is written without it and becomes package-private.")
   }
 
   test("static members keep their visibility through Snap, which keeps it in its meta information") {

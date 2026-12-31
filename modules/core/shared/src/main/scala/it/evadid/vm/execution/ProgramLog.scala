@@ -3,7 +3,7 @@ package it.evadid.vm.execution
 import it.evadid.core.util.io.JsonText
 import it.evadid.core.util.io.serializer.DefaultSerializer.given
 import it.evadid.vm.execution.python.ProgramStep
-import it.evadid.vm.modules.{ArduinoFunctionality, ModuleCommand, SystemCommand}
+import it.evadid.vm.modules.{ArduinoFunctionality, ModuleCommand, RobotFunctionality, SystemCommand}
 import upickle.default.*
 import upickle.implicits.key
 
@@ -48,7 +48,7 @@ enum ProgramLogEntry {
   def kind: ProgramLogKind = this match {
     case Module(ModuleCommand.System(SystemCommand.PrintToOut(_)), _) => ProgramLogKind.Output
     case Module(ModuleCommand.System(SystemCommand.PrintToErr(_)), _) => ProgramLogKind.Error
-    case Module(ModuleCommand.Turtle(_) | ModuleCommand.Arduino(_), _) | Call(_) => ProgramLogKind.Call
+    case Module(ModuleCommand.Turtle(_) | ModuleCommand.Arduino(_) | ModuleCommand.Robot(_), _) | Call(_) => ProgramLogKind.Call
     case Warning(_) => ProgramLogKind.Warning
     case Step(_) => ProgramLogKind.Step
   }
@@ -58,6 +58,7 @@ enum ProgramLogEntry {
     case Module(ModuleCommand.System(command), _) => command.text
     case Module(ModuleCommand.Turtle(command), _) => ProgramLogEntry.callMessage("Turtle", ProgramRun.call(command))
     case Module(ModuleCommand.Arduino(command), _) => ProgramLogEntry.callMessage(ArduinoFunctionality.moduleName, ProgramRun.call(command))
+    case Module(ModuleCommand.Robot(command), _) => ProgramLogEntry.callMessage(RobotFunctionality.moduleName, command.call)
     case Call(text) => text
     case Warning(text) => text
     case Step(step) => JsonText.write(step)

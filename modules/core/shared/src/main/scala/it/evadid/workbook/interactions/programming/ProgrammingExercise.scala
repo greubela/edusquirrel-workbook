@@ -8,7 +8,9 @@ import it.evadid.vm.execution.turtle.{TurtleCommand, TurtleGraphic}
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage}
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.workbook.elements.{ContentView, ProgramSource, TestViews, WorkbookContent}
+import it.evadid.workbook.elements.{ContentView, ProgramSource, TestViews, WorkbookContent, WorldSource}
+import it.evadid.workbook.interactions.programming.programmingExerciseRobot.{RecreateWorldGrader, WorldTarget}
+import it.evadid.vm.execution.robot.RobotWorld
 import it.evadid.workbook.elements.DrawingSource.{DrawnBy, TargetOf}
 import it.evadid.workbook.elements.ProgramSource.OwnAnswer
 import it.evadid.workbook.elements.WorkbookContent.DerivedContent
@@ -75,20 +77,38 @@ final case class ProgrammingExercise(
   /** The shape grader `testId` ([[shapeGraders]]). */
   def shapeGrader(testId: String): Option[RecreateShapeGrader] = shapeGraders.find(_.testId == testId)
 
+  /** The graders whose robot worlds the exercise's answer recreates, in order, one per start world; the first is the
+    * world its line shows. A [[it.evadid.workbook.elements.WorldSource]] refers to one by
+    * its test ID.
+    */
+  lazy val worldGraders: Seq[RecreateWorldGrader] = gradingElements.collect { case grader: RecreateWorldGrader => grader }
+
+  /** The world grader `testId` ([[worldGraders]]). */
+  def worldGrader(testId: String): Option[RecreateWorldGrader] = worldGraders.find(_.testId == testId)
+
+  /** How the answer changes the start world of `grader`, ending against its target. */
+  private def worldSteps(grader: RecreateWorldGrader): DerivedContent = preview(InteractionEditorLabel.RobotWorld("Steps"),
+    ContentView.WorldSteps(OwnAnswer, WorldSource.StartOf(elementId, grader.testId)))
+
   private def preview(label: LanguageMapContentId, view: ContentView) = DerivedContent(WorkbookContent(label), view)
 
   /** The answer against the target of `grader`, run from the grader's entry. */
   private def comparison(grader: RecreateShapeGrader): DerivedContent = preview(InteractionEditorLabel.ProgrammingEditor("GradingPanel"),
     ContentView.Comparison(OwnAnswer, TargetOf(elementId, grader.testId)))
 
-  /** The previews derived from the exercise: in the line its answer against its first target (else its drawing); beside
-    * Eva, with the task, that target alone and its data. What its tests show of the answer is theirs ([[testViews]]).
+  /** The previews derived from the exercise: in the line its answer against its first target, else how it changes its
+    * first robot world, else its drawing; beside Eva, with the task, that target alone, or the first robot world's start
+    * and target, and its data. What its tests show of the answer is theirs ([[testViews]]).
     */
   lazy val previewsFromGraders: ExercisePreviews.Listed =
     ExercisePreviews.Listed(
-      Seq(shapeGraders.headOption.map(comparison).getOrElse(preview(InteractionEditorLabel.ProgrammingEditor("TurtleOutput"), ContentView.Drawing(DrawnBy(OwnAnswer))))),
+      Seq(shapeGraders.headOption.map(comparison).orElse(worldGraders.headOption.map(worldSteps))
+        .getOrElse(preview(InteractionEditorLabel.ProgrammingEditor("TurtleOutput"), ContentView.Drawing(DrawnBy(OwnAnswer))))),
       shapeGraders.headOption.map(grader => preview(InteractionEditorLabel.ProgrammingEditor("Template"),
         ContentView.Drawing(TargetOf(elementId, grader.testId)))).toSeq ++
+        worldGraders.headOption.toSeq.flatMap(grader => Seq(
+          preview(InteractionEditorLabel.RobotWorld("Start"), ContentView.World(WorldSource.StartOf(elementId, grader.testId))),
+          preview(InteractionEditorLabel.RobotWorld("Target"), ContentView.World(WorldSource.TargetOf(elementId, grader.testId))))) ++
         dataView.toSeq.map(view => preview(InteractionEditorLabel.ProgramData("Title"), ContentView.Data(OwnAnswer, view))))
 
   /** Each of the [[shapeGraders]] shows the answer against its target and how the answer draws from the grader's entry,
@@ -101,6 +121,7 @@ final case class ProgrammingExercise(
         Option.when(shape.entry.isInstanceOf[ProgramEntry.Startup])(
           preview(InteractionEditorLabel.ProgramExecution("Console"), ContentView.Console(OwnAnswer))).toSeq, Some(shape.entry))
     case data: ProgramDataTestGrader => TestViews(Nil, Nil, Some(data.entry))
+    case world: RecreateWorldGrader => TestViews(Seq(worldSteps(world)), Nil, Some(ProgramEntry.start))
     case _ => TestViews.none
   }
 
@@ -146,6 +167,18 @@ object ProgrammingExercise {
     ProgrammingExercise(elementId, initProgram.updateDependencies(_ ++ editorConfig.allowedDependencies.toSet), editorConfig,
       graders.copy(availableGraders = checks, hintTask = graders.hintTask.orElse(instructionText),
         sampleSolution = graders.sampleSolution.orElse(target.sampleSolution)), instructionText)
+  }
+
+  /** A robot task: the answer turns each start world into its target ([[RecreateWorldGrader]], one per world, tested
+    * `<elementId>-world-<n>` from 1); a target left by a sample solution is also the solution hints compare with.
+    */
+  def recreateRobotWorld(elementId: ElementId, initProgram: ProgrammingState, worlds: Seq[(RobotWorld, WorldTarget)],
+      editorConfig: ProgrammingEditorConfig = ProgrammingEditorConfig.robot,
+      instructionText: Option[LanguageMapContentId] = None): ProgrammingExercise = {
+    require(worlds.nonEmpty, "A robot task needs at least one world.")
+    val checks = worlds.zipWithIndex.map { case ((start, target), index) => RecreateWorldGrader(s"${elementId.text}-world-${index + 1}", start, target) }
+    ProgrammingExercise(elementId, initProgram.updateDependencies(_ ++ editorConfig.allowedDependencies.toSet), editorConfig,
+      ProgrammingGraders(checks, hintTask = instructionText, sampleSolution = worlds.flatMap(_._2.sampleSolution).headOption), instructionText)
   }
 
   def free(elementId: ElementId, editorConfig: ProgrammingEditorConfig = ProgrammingEditorConfig.allLibraries,

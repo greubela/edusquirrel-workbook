@@ -22,6 +22,8 @@ enum BeIntrinsic derives upickle.default.ReadWriter {
   @key("Turtle") case Turtle
   /** The Arduino library ([[it.evadid.vm.modules.ArduinoFunctionality]]): its operations by method name. */
   @key("Arduino") case Arduino
+  /** The robot library ([[it.evadid.vm.modules.RobotFunctionality]]): its operations by method name. */
+  @key("Robot") case Robot
   /** Console output ([[it.evadid.vm.modules.SystemFunctionality]]): a line to the output or the error stream, and the
     * same text without ending the line (Java `System.out.print`, Python `print(…, end="")`).
     */

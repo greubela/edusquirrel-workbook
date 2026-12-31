@@ -14,7 +14,7 @@ class BeModulesSpec extends FunSuite {
   private val mixed = ProgrammingState.fromRaw("forward(10)\nprint(1)\nright(90)\n", Python, KnownDependencies.libraries).toBeExpression
 
   test("the registry lists the predefined modules, each owning exactly its library's functions") {
-    assertEquals(BeModules.all.map(_.name), Seq("Turtle", "SystemFunctionality", "Arduino"))
+    assertEquals(BeModules.all.map(_.name), Seq("Turtle", "SystemFunctionality", "Arduino", "Robot"))
     BeModules.all.foreach { module =>
       assert(module.library.methods.nonEmpty, module.name)
       assert(module.library.methods.forall(module.owns), module.name)

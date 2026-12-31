@@ -1,6 +1,8 @@
 package it.evadid.vm.state.snap
 
 import it.evadid.vm.execution.turtle.{SnapTurtleBlock, TurtleOperation, TurtleOperations}
+import it.evadid.core.datastructures.language.AppLanguage.{English, German}
+import it.evadid.vm.modules.RobotFunctionality
 
 import upickle.default.ReadWriter
 import upickle.implicits.key
@@ -29,10 +31,15 @@ object SnapBlockCatalog {
     @key("Bool") case Bool
     @key("Color") case Color
 
+  /** A block the editor injects: its label, Snap category, default inputs, Snap block type (`command`, `predicate`) and
+    * its label in other Snap languages (by Snap's language code, `de`), which the editor adds to Snap's dictionary.
+    */
   final case class ExtraBlockSpec(
       spec: String,
       category: String,
-      defaults: Seq[ujson.Value] = Nil
+      defaults: Seq[ujson.Value] = Nil,
+      blockType: String = "command",
+      translations: Map[String, String] = Map.empty
   ) derives upickle.default.ReadWriter {
     require(defaults.forall {
       case ujson.Num(value) => value.isFinite
@@ -73,18 +80,22 @@ object SnapBlockCatalog {
     .sortBy(primitive => paletteOrder.indexOf(primitive.snapSelector))
 
   /** Library blocks with a shared intrinsic but no turtle semantics: printing becomes Snap's `say`
-    * bubble, printing to the error stream its `think` bubble and `fetch_text` its `url` reporter. They take no part in the
-    * turtle palette.
+    * bubble, printing to the error stream its `think` bubble and `fetch_text` its `url` reporter; each robot operation is
+    * a block of its own, which the editor injects (commands in Motion, queries as predicates in Sensing). They take no
+    * part in the turtle palette.
     */
   val LibraryPrimitives: Seq[Primitive] = List(
     Primitive("bubble", PaletteTab.Other, List(SnapInputKind.String)),
     Primitive("doThink", PaletteTab.Other, List(SnapInputKind.String)),
     Primitive("reportURL", PaletteTab.Other, List(SnapInputKind.String))
-  )
+  ) ++ RobotFunctionality.operations.map(operation => Primitive(operation.snapSelector, PaletteTab.Other, Nil,
+    Some(ExtraBlockSpec(operation.snapSpec(English), if operation.result.isEmpty then "motion" else "sensing",
+      blockType = if operation.result.isEmpty then "command" else "predicate", translations = Map("de" -> operation.snapSpec(German))))))
 
   private val SnapBlocks: Seq[Primitive] = Primitives ++ LibraryPrimitives
 
-  val ExtraPrimitives: Seq[Primitive] = Primitives.filter(_.extraSpec.nonEmpty)
+  /** The blocks vanilla Snap lacks, which the editor injects. */
+  val ExtraPrimitives: Seq[Primitive] = SnapBlocks.filter(_.extraSpec.nonEmpty)
 
   /** Snap's `change x by` and `change y by`, which the turtle API has no command for: they read as setting the
     * coordinate to itself plus the amount (`setx(xcor() + dx)`), and the writer shows that form as the block again.

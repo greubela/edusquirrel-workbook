@@ -10,7 +10,8 @@ import it.evadid.vm.conversion.pythoncode.PythonModuleWriter
 import it.evadid.vm.execution.ProgramFile
 import it.evadid.vm.execution.python.PythonRuntime
 import it.evadid.vm.execution.turtle.TurtleOperations
-import it.evadid.vm.modules.ArduinoFunctionality
+import it.evadid.vm.modules.{ArduinoFunctionality, RobotFunctionality}
+import it.evadid.vm.execution.robot.{RobotBridge, RobotWorld}
 import it.evadid.vm.modules.ArduinoFunctionality.{Kind, Operation}
 import it.evadid.vm.state.ProgrammingStateBeExpression
 import upickle.default.ReadWriter
@@ -85,7 +86,7 @@ object ExecutionRecording {
        |    return stubs
        |$module = _eva_stubs()
        |del _eva_stubs
-       |""".stripMargin + bound + arduino
+       |""".stripMargin + bound + arduino + robot
   }
 
   /** Python that binds the class `Arduino`, the stubs of the Arduino library, generated from its table
@@ -136,6 +137,50 @@ object ExecutionRecording {
        |    return $name
        |$name = _eva_arduino()
        |del _eva_arduino
+       |""".stripMargin
+  }
+
+  /** What the robot stubs report a call as: `Robot.turn_left`. */
+  def robotCall(operation: String): String = s"${RobotFunctionality.moduleName}.$operation"
+
+  /** Python that binds the class `Robot`, the stubs of the robot library, generated from its table
+    * ([[RobotFunctionality.operations]]): each spelling of an operation is a static method that applies the operation to
+    * the run's world through the worker's bridge ([[RobotBridge]], the module `_eva_robot`), which holds the world's
+    * rules, and reports the call, a query with its answer as 1 or 0. The world starts as the run's input
+    * (`_eva_inputs`), kept as its JSON text; a refused action raises the world's reason.
+    */
+  private[vm] lazy val robot: String = {
+    val spellings = ujson.Arr.from(RobotFunctionality.operations.flatMap(operation =>
+      operation.spellings.filter(SourceNames.validName(_, Python)).map(spelling => ujson.Arr(spelling, operation.canonical, robotCall(operation.canonical))))).render()
+    s"""def _eva_robot():
+       |    import json
+       |    state = {"world": $inputs.get("${RobotFunctionality.moduleName}")}
+       |
+       |    def operation(name, reported):
+       |        def run():
+       |            if state["world"] is None:
+       |                raise RuntimeError(${ujson.Str(RobotWorld.noWorld).render()})
+       |            import ${RobotBridge.module} as bridge
+       |            result = json.loads(bridge.${RobotBridge.function}(state["world"], name))
+       |            if "error" in result:
+       |                raise RuntimeError(result["error"])
+       |            state["world"] = result["world"]
+       |            answered = result.get("answered")
+       |            if answered is None:
+       |                $record(reported, (), {})
+       |                return None
+       |            $record(reported, (), {"answered": 1 if answered else 0})
+       |            return answered
+       |        return staticmethod(run)
+       |
+       |    class ${RobotFunctionality.moduleName}:
+       |        pass
+       |
+       |    for spelling, name, reported in $spellings:
+       |        setattr(${RobotFunctionality.moduleName}, spelling, operation(name, reported))
+       |    return ${RobotFunctionality.moduleName}
+       |${RobotFunctionality.moduleName} = _eva_robot()
+       |del _eva_robot
        |""".stripMargin
   }
 

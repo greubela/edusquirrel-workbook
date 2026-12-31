@@ -1,6 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.snap.execution
 
 import it.evadid.core.util.io.JsonText
+import it.evadid.facades.Snap
 
 import it.evadid.homepage.webElements.editor.code.snap.{SnapHeadingConvention, SnapJs}
 
@@ -8,7 +9,7 @@ import it.evadid.vm.state.snap.SnapBlockCatalog
 import scala.scalajs.js
 import scala.scalajs.js.JSConverters.*
 
-/** Turtle circle, home and backward primitives, which the bundled Snap lacks, and `point in direction` facing right
+/** The blocks the bundled Snap lacks ([[SnapBlockCatalog.ExtraPrimitives]]: turtle circle, home and backward, the robot's blocks), and `point in direction` facing right
   * by default ([[SnapHeadingConvention]]).
   *
   * Snap rebuilds its primitive table with `SpriteMorph.prototype.initBlocks()` whenever a loaded project
@@ -38,16 +39,23 @@ object SnapExtraPrimitives {
     else inject(prototype)
   }
 
+  /** Adds the block's labels in other languages to Snap's dictionary. Injection follows every primitive-table rebuild,
+    * including the one after a language is loaded ([[Snap.useLanguage]]), so the loaded language has its labels.
+    */
+  private def translate(spec: SnapBlockCatalog.ExtraBlockSpec): Unit =
+    spec.translations.foreach((language, label) => Snap.addTranslation(language, spec.spec, label))
+
   private def inject(prototype: js.Dynamic): Unit = {
     val blocks = prototype.selectDynamic("blocks")
     SnapHeadingConvention.faceRight(blocks)
     SnapBlockCatalog.ExtraPrimitives.foreach { primitive =>
       primitive.extraSpec.foreach { spec =>
-        val info = js.Dynamic.literal(`type` = "command", category = spec.category, spec = spec.spec,
+        val info = js.Dynamic.literal(`type` = spec.blockType, category = spec.category, spec = spec.spec,
           only = js.Dynamic.global.SpriteMorph)
         if spec.defaults.nonEmpty then
           info.updateDynamic("defaults")(spec.defaults.map(value => js.JSON.parse(JsonText.render(value))).toJSArray)
         blocks.updateDynamic(primitive.snapSelector)(info)
+        translate(spec)
       }
     }
   }

@@ -30,6 +30,8 @@
   "qrDescription": "Erkunde den Aufbau und die Erzeugung von QR-Codes.",
   "pythonTitle": "Programmiereinstieg mit Python",
   "pythonDescription": "Lerne Python mit Turtle-Beispielen und PRIMM-Aufgaben.",
+  "robotTitle": "Roboter in der Ziegelwelt",
+  "robotDescription": "Mit einem Roboter Ziegel und Marken legen: Sequenzen, Zählschleifen und bedingte Wiederholung in Snap, Python oder Java.",
   "primmPythonTitle": "Python-Einstieg mit PRIMM (digital)",
   "primmPythonDescription": "Max' Python-Kurs mit Editor: Code vorhersagen, ausführen, untersuchen, verändern und selbst schreiben.",
   "evacuationTitle": "Evakuierung mit Gitterautomaten",

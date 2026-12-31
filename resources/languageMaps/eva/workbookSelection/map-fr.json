@@ -30,6 +30,8 @@
   "qrDescription": "Découvre comment les codes QR sont structurés et générés.",
   "pythonTitle": "Introduction à la programmation avec Python",
   "pythonDescription": "Apprends Python avec des exemples de tortue et des activités PRIMM.",
+  "robotTitle": "Un robot dans un monde de briques",
+  "robotDescription": "Poser des briques et des marques avec un robot : séquences, boucles à compteur et boucles conditionnelles en Snap, Python ou Java.",
   "primmPythonTitle": "Débuter en Python avec PRIMM (numérique)",
   "primmPythonDescription": "Le cours Python de Max avec un éditeur : prédire, exécuter, examiner, modifier et écrire du code.",
   "evacuationTitle": "Évacuation avec des automates cellulaires",

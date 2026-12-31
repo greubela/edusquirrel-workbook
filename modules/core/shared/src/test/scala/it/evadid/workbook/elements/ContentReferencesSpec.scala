@@ -5,7 +5,7 @@ import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.Sha
 
 import it.evadid.core.datastructures.language.AppLanguage.English
 import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapContentId}
-import it.evadid.workbook.elements.{ContentView, DrawingSource, ProgramSource, WorkbookContent}
+import it.evadid.workbook.elements.{ContentView, DrawingSource, ProgramSource, WorkbookContent, WorldSource}
 import it.evadid.workbook.elements.WorkbookContent.DerivedContent
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
 import it.evadid.workbook.elements.display.ContentDisplay
@@ -46,10 +46,11 @@ class ContentReferencesSpec extends FunSuite {
       display("no-target", ContentView.Drawing(DrawingSource.TargetOf(ElementId("free"), "free-grader"))),
       display("own", ContentView.Drawing(DrawingSource.DrawnBy(ProgramSource.OwnAnswer))),
       display("compare-image", ContentView.Comparison(ProgramSource.AnswerOf(ElementId("free")), DrawingSource.Localized(LanguageMapContentId("test/image")))),
-      display("console", ContentView.Console(ProgramSource.Fixed(ProgrammingStateSnapStructured.mini)))))
+      display("console", ContentView.Console(ProgramSource.Fixed(ProgrammingStateSnapStructured.mini))),
+      display("world-steps", ContentView.WorldSteps(ProgramSource.AnswerOf(ElementId("free")), WorldSource.TargetOf(ElementId("free"), "free-world")))))
     Seq("missing: no programming exercise elsewhere", "no-target: no programming exercise free with the target shape free-grader",
       "own: only a programming exercise's previews show its own answer", "compare-image: only a turtle graphic can be compared with",
-      "console: a console runs an exercise's answer").foreach(problem => assert(failure.getMessage.contains(problem), failure.getMessage))
+      "console: a console runs an exercise's answer", "world-steps: robot steps start from a start world").foreach(problem => assert(failure.getMessage.contains(problem), failure.getMessage))
   }
 
   test("an exercise's previews and its shape tests' views derive from its graders unless listed, and show its own answer") {

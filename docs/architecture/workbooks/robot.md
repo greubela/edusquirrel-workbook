@@ -1,0 +1,54 @@
+# Robot workbook
+
+A robot walks a grid world, stacks bricks and sets marks; a task gives start worlds and their targets, and a program
+solves it when it turns every start world into its target. Looks and texts: [robot workbook](../../lookandfeel/workbooks/robot.md).
+
+## Rules
+
+- **Sources and licence.** The tasks are the built-in quests of Robot Karol Online (`lib/data/quests`, MIT, ©
+  Entkenntnis), stored as their JSON worlds in `RobotQuests` with the copyright notice; the workbook credits them. The
+  community gallery is not used (uploaded by teachers, not clearly under MIT). No images are taken over: the world is
+  drawn as SVG. The workbook does not carry the name "Robot Karol".
+- **A fourth module.** The robot is a `BeModule` like the Arduino library (`BeModules.Robot`): one operation table
+  (`RobotFunctionality.operations`) from which the library class `Robot`, the intrinsic `BeIntrinsic.Robot`, the
+  dependency `KnownDependencies.robot`, the recorded command `ModuleCommand.Robot` and the Snap blocks follow. The
+  world's rules (walls, cubes, climbing at most one brick, bricks ahead, marks below) live once, in `RobotWorld.apply`
+  and `RobotWorld.answer`.
+- **Both engines, one rule.** The interpreter applies each call to the run's world (`BeProgramInterpreter.robotCall`).
+  In Pyodide the recording stub (`ExecutionRecording`) calls the same rules through the JavaScript module `_eva_robot`
+  the worker registers (`RobotBridge`): Python keeps the world as its JSON text and passes it with each call, so the
+  bridge holds no state.
+- **The start world is an input.** `ModuleInputs` holds a typed input per module (`ModuleInput.Pins` for the Arduino
+  library's reads, `ModuleInput.World` for the start world). A program that calls the robot without a world is
+  unrunnable (`ModuleInputs.missing`), so a run outside a task's test, such as the console's, reports that instead of an
+  error.
+- **Grading.** `RecreateWorldGrader(testId, start, target)` runs the answer in `start`; the target is a written world
+  (`WorldTarget.Fixed`) or what a sample solution leaves (`WorldTarget.SampleSolution`). Worlds compare as Robot Karol
+  compares them (`RobotWorld.sameAs`): bricks, marks and cubes, not the robot. A task with several worlds has one
+  grader per world (`ProgrammingExercise.recreateRobotWorld`).
+- **Previews.** `ContentView.World(source)` shows a grader's start or target world (`WorldSource`);
+  `ContentView.WorldSteps(program, start)` replays the grader's run command by command and shows the grader's verdict on the last world
+  (`RecreateWorldGrader.evaluate`). A programming exercise derives them from its world graders (`previewsFromGraders`,
+  `testViews`).
+- **Drawing.** Core computes the isometric scene (`RobotWorldScene`: polygons in drawing order, each a part and face);
+  the client draws it as SVG (`RobotWorldPicture`, `RobotStepPanel`) and colours it through CSS
+  (`workbook-interactions.css`, `.robot-world__*`, with the `--color-robot-*` tokens of `colors.css`). Step panels share
+  their frame (`.step-panel__frame`, green when correct).
+- **Languages and names.** Snap, Python and Java; Robot Karol's own language is not supported. Python and Java call
+  static methods of `Robot` named like turtle commands: English canonical names (`Robot.turn_left()`,
+  `Robot.turnLeft()`), German as the second spelling of their `BeEntityName` (`Robot.links_drehen()`). Snap has one
+  injected block per operation (`robotTurnLeft`; queries are predicates), read and written through the intrinsic table
+  (`RobotIntrinsics`), labelled in German through Snap's dictionary (`ExtraBlockSpec.translations`).
+- **Robot Karol's world format.** A world reads and writes exactly Robot Karol's JSON world (`dimX`, `dimY`, `height`,
+  `karol`, compressed `bricks`, `marks`, `blocks`), so tasks are imported and exported without a second format.
+- **Workbook.** `CreateRobotWorkbook`, an experimental catalogue entry, one section per chapter (sequences, counting
+  loops, conditional loops), one exercise per quest. `RobotWorkbookSpec` solves every quest in all its worlds.
+
+## Open points
+
+- Commands with a count (`Schritt(3)`, `IstZiegel(2)`) and Robot Karol's negated conditions (`NichtIstWand`) are not
+  supported: programs repeat and negate with the language's own means.
+- The learner's own run (console, Run) has no world: the world shows only in the previews and tests.
+- The community gallery, after asking its authors.
+- `Robot` is a library class name, like `Turtle`: a Java program's own top-level class `Robot` is read as the library's
+  class (`KnownDependencies.ofJavaClass`), so a program cannot define its own `Robot`.

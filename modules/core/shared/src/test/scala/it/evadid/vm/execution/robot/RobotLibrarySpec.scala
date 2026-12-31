@@ -1,0 +1,92 @@
+package it.evadid.vm.execution.robot
+
+import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
+import it.evadid.core.util.io.JsonText
+import it.evadid.vm.conversion.ProgrammingStateConverter
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.vm.execution.{ExecutionOutcome, ModuleInputs, ProgramLogEntry, ProgramRun, ProgramRunRequest}
+import it.evadid.vm.modules.{ModuleCommand, RobotCommand, RobotFunctionality}
+import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
+import munit.FunSuite
+
+class RobotLibrarySpec extends FunSuite {
+  /** A world as Robot Karol saves it: 3 × 4 fields, a cube at (2, 1), a brick at (1, 0), the robot looking south. */
+  private val karolJson =
+    """{"dimX":3,"dimY":4,"height":6,"karol":{"x":0,"y":0,"dir":"south"},
+      |"bricks":{"offsetX":1,"offsetY":0,"dimX":1,"dimY":1,"data":[[1]]},
+      |"marks":{"offsetX":-1,"offsetY":-1,"dimX":0,"dimY":0,"data":[]},
+      |"blocks":{"offsetX":2,"offsetY":1,"dimX":1,"dimY":1,"data":[[true]]}}""".stripMargin
+
+  private val start = JsonText.read[RobotWorld](karolJson)
+
+  private val program =
+    """def zur_wand() -> None:
+      |    while not Robot.is_wall():
+      |        Robot.move()
+      |
+      |
+      |zur_wand()
+      |Robot.turn_left()
+      |for i in range(2):
+      |    Robot.put_brick()
+      |Robot.marke_setzen()
+      |if Robot.ist_marke() and Robot.is_east():
+      |    Robot.links_drehen()
+      |""".stripMargin
+
+  private val state = ProgrammingState.fromRaw(program, Python, Set(KnownDependencies.robot))
+
+  private def robotCommands(run: it.evadid.vm.execution.ProgramRunRecord) =
+    run.log.entries.map(_.entry).collect { case ProgramLogEntry.Module(ModuleCommand.Robot(command), _) => command }
+
+  private def text(state: ProgrammingState) = state.asInstanceOf[ProgrammingStateTextBased].modules.head.text
+
+  test("a world reads and writes Robot Karol's JSON world, its grids compressed to the rectangle around their content") {
+    assertEquals((start.width, start.depth, start.robot), (3, 4, RobotPosition(0, 0, Heading.South)))
+    assertEquals(start.bricks(0)(1), 1)
+    assert(start.cubes(1)(2))
+    assertEquals(JsonText.parse(JsonText.write(start)), JsonText.parse(karolJson))
+  }
+
+  test("a run applies each call to its start world by the world's rules and records actions and queries in order") {
+    val run = ProgramRun.of(state, ProgramRunRequest(inputs = ModuleInputs.none.withWorld(RobotFunctionality.moduleName, start)))
+    assertEquals(run.outcome, ExecutionOutcome.Completed)
+    val commands = robotCommands(run)
+    assertEquals(commands.take(3), Vector(RobotCommand("is_wall", Some(false)), RobotCommand("move"), RobotCommand("is_wall", Some(false))))
+    assertEquals(commands.takeRight(4), Vector(RobotCommand("set_mark"), RobotCommand("is_mark", Some(true)), RobotCommand("is_east", Some(true)),
+      RobotCommand("turn_left")))
+    val last = start.replay(commands).last
+    assertEquals(last.robot, RobotPosition(0, 3, Heading.North))
+    assertEquals(last.bricks(3)(1), 2)
+    assert(last.marks(3)(0))
+    assert(!last.sameAs(start))
+  }
+
+  test("an action the world refuses stops the run with the world's reason") {
+    val blocked = start.copy(robot = RobotPosition(2, 0, Heading.South))
+    val run = ProgramRun.of(state, ProgramRunRequest(inputs = ModuleInputs.none.withWorld(RobotFunctionality.moduleName, blocked)))
+    // The cube at (2, 1) is a wall: the robot turns east at once and lays bricks outside the grid.
+    assertEquals(run.outcome, ExecutionOutcome.Failed(RobotWorld.noPlaceForBrick))
+    assertEquals(ProgramRun.of(state, ProgramRunRequest()).outcome, ExecutionOutcome.Unrunnable(RobotWorld.noWorld))
+  }
+
+  test("Java and Python call the library through the class Robot, Snap through its blocks, and read back as the same program") {
+    val java = ProgrammingStateConverter.convertToLanguage(state, Java).orThrow
+    assert(text(java).contains("while (!Robot.isWall()) {"), text(java))
+    assert(text(java).contains("Robot.setMark();"), text(java))
+    val snap = ProgrammingStateConverter.convertToLanguage(java, SnapLanguage).orThrow
+    val python = ProgrammingStateConverter.convertToLanguage(snap, Python).orThrow
+    assert(text(python).contains("Robot.put_brick()"), text(python))
+    assertEquals(robotCommands(ProgramRun.of(python, ProgramRunRequest(inputs = ModuleInputs.none.withWorld(RobotFunctionality.moduleName, start)))),
+      robotCommands(ProgramRun.of(state, ProgramRunRequest(inputs = ModuleInputs.none.withWorld(RobotFunctionality.moduleName, start)))))
+  }
+
+  test("the bridge answers Pyodide's stubs with the world's rules: the next world, a query's answer or the reason") {
+    val moved = JsonText.parse(RobotBridge(karolJson, "move"))
+    assertEquals(JsonText.read[RobotWorld](moved("world").str).robot, RobotPosition(0, 1, Heading.South))
+    assertEquals(JsonText.parse(RobotBridge(karolJson, "is_brick"))("answered"), ujson.False)
+    assertEquals(JsonText.parse(RobotBridge(karolJson, "turn_left")).obj.get("answered"), None)
+    val blocked = JsonText.write(start.copy(robot = RobotPosition(0, 0, Heading.North)))
+    assertEquals(JsonText.parse(RobotBridge(blocked, "move"))("error").str, RobotWorld.wall)
+  }
+}
