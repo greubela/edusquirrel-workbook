@@ -75,3 +75,8 @@ switch. Conversions themselves are described in [programming conversions](progra
 
 - **Snap's own wording for kept source**: `SnapProfile.sourceSyntax` describes what Snap's reading keeps as written in
   Python, as Snap's blocks have no text of their own; a wording of Snap's own is a project of its own.
+- **Symmetric difference without a shared form**: Python's `symmetric_difference`, `symmetric_difference_update`, `^`
+  and `^=` on sets are read through `SetAlgebra.SymmetricDifference` in `SetIntrinsics`, as no other language has a
+  form of its own for it. This stays as it is; a shared intrinsic would follow only once another language needs one.
+- **To do: `len` beyond lists**: Python's `len` on texts, sets and dictionaries is placed in the list topic
+  (`ListIntrinsics.lengthFunction`). It moves to a topic of its own at the next recut of the topics.
