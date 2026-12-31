@@ -49,7 +49,10 @@ case class CreateImageRecognitionWorkbook() extends WorkbookFactory {
       LabeledWorkbookElement.group(ElementId("image-introduction-sensors-box"), key("sensorsTitle"), StoryLabel, List(ContentDisplay.text(ElementId("image-introduction-sensors"), key("sensors")))),
       ExerciseContainer(ElementId("image-introduction-video-box"), key("videoTitle"), List(
         ContentDisplay.text(ElementId("image-introduction-video"), key("video")),
-        AnswerTableInteraction(ElementId("image-introduction-video-table"), key("videoTitle"), List(key("lidar"), key("camera")), List(key("movement"), key("fog"), key("rain"), key("sun"), key("deception")), List.fill(2)(List.fill(5)(EditableTableCell.choice(List(key("mastered"), key("notMastered"))))), Some(key("situation"))))),
+        AnswerTableInteraction(ElementId("image-introduction-video-table"), key("videoTitle"), List(key("lidar"), key("camera")), List(key("movement"), key("fog"), key("rain"), key("sun"), key("deception")),
+          // As reported on the video: LiDAR mastered every situation, the camera car only movement and sun.
+          List(List.fill(5)(true), List(true, false, false, true, false)).map(_.map(mastered => EditableTableCell.binary(key("mastered"), key("notMastered"), Some(mastered)))),
+          Some(key("situation"))))),
       ContentDisplay.text(ElementId("image-introduction-tesla-decision"), key("teslaDecision")),
       ExerciseContainer(ElementId("image-introduction-safe-feeling-box"), key("safeFeelingTitle"), List(
         ContentDisplay.text(ElementId("image-introduction-safe-feeling"), key("safeFeeling")),
