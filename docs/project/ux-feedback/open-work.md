@@ -49,6 +49,19 @@ session before it is built.
 | **Step simulator for k-NN and k-means** (face recognition workbook, chapters 5 and 6, and 8.3 of the original): run the algorithms step by step, including k-NN on the real LFW face vectors, which needs the data and vector maths in the browser. Own design session. | larger |
 | **Autonomous weapons, chapters 2 and 3:** reuse the threshold neuron and the pixel canvas from the image recognition workbook (`CreateImageRecognitionWorkbook`) for the hand-computed neuron and the digit drawing; the native edition shows them as text and figures until then. | medium, design session |
 
+### Image recognition workbook
+
+The [image recognition workbook](../../lookandfeel/workbooks/image-recognition.md) adapts these tasks of the original
+with existing interactions; implementing them in full needs a new interaction, each with its own design session first; the video table waits for its solutions.
+
+| To-do | Effort |
+| --- | --- |
+| **Image hotspots.** Marking hazards in the street picture (part 1, chapter 1.1, task 1); today a table "Gefahr \| Beschreibung". Own design session. | medium |
+| **Picture choice.** Ticking the cat photos in the photo library (part 1, chapter 1.2, task 4); today a written answer. Own design session. | medium |
+| **Network editor.** Drawing hidden neurons and their connections (part 2, chapter 3, tasks 2, 5 and 6), including the simplified five-pixel network of option 2; today a detector table, a pixel canvas with fixed detectors and four threshold neurons. Own design session. | large |
+| **Guessing game with game state.** Guessing digits by naming fields, with rounds and score (part 2, chapter 3, task 3); today played on paper. Own design session. | medium |
+| **Solutions for camera versus LiDAR** (part 1, chapter 1.1, task 2): which car mastered movement, fog, rain, sun and deception in Mark Rober's video. With the solutions confirmed, the table cells get their expected values and are graded. | small, content |
+
 ## Unclear: ask before working on these
 
 - "Page margin like an artifact", Esc in the window, mouse-over when embedded.
