@@ -1,7 +1,7 @@
 package it.evadid.workbook.reports
 
 import it.evadid.workbook.abstractions.grading.AcceptedAnswer
-import it.evadid.workbook.abstractions.{ElementId, FeedbackRunningBehavior}
+import it.evadid.workbook.abstractions.ElementId
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.InteractionFormat.AssignmentInteractionFormat
 import it.evadid.workbook.abstractions.grading.*
@@ -54,16 +54,14 @@ class CheckReportSpec extends FunSuite {
       .addState(InteractionState(crashed, UpdateImportance.MAJOR, at(1)))
       .addGrading(GradingResult(grader, crashed, GradingFixtures.failed("crash", at(1)))))
     assertEquals(errored, CheckReport(tracked = true, 0, Set.empty))
-    val options = Seq(true, false).map(correct => ChoiceOptionWorkbookContent(WorkbookContent(id(correct.toString)),
-      Some(GradingForChoice(if correct then Verdict.Correct else Verdict.Incorrect, id("feedback")))))
-    val automatic = WorkbookContentChoiceInteraction(ElementId("auto-choice"), ChoiceConfig(id("q"), Some(false), FeedbackRunningBehavior.RUN_ALWAYS), options)
+    val automatic = AssignmentInteraction.sortingImmediateFeedback(ElementId("auto-sorting"), Seq(id("x"), id("y")).map(WorkbookContent(_)),
+      Seq((WorkbookContent(id("a")), 0, id("wrong"))))
     assertEquals(CheckReport(automatic, InteractionHistory.empty(automatic.interactionFormat)), CheckReport.untracked)
   }
 
   test("wrong parts name wrong options, filled wrong cells and misplaced items only") {
-    val options = Seq(true, false, false).zipWithIndex.map((correct, index) => ChoiceOptionWorkbookContent(WorkbookContent(id(s"o$index")),
-      Some(GradingForChoice(if correct then Verdict.Correct else Verdict.Incorrect, id("feedback")))))
-    val choice = WorkbookContentChoiceInteraction(ElementId("choice"), ChoiceConfig(id("q"), Some(true), FeedbackRunningBehavior.RUN_ONLY_MANUALLY), options)
+    val choice = WorkbookContentChoiceInteraction.of(ElementId("choice"), id("q"), (0 until 3).map(index => id(s"o$index")),
+      allowMultiple = true, expected = Some(Seq(0)))
     val selected = (0 until 3).foldLeft(choice.defaultValue)((state, index) => choice.select(state, index, index != 1))
     assertEquals(choice.wrongParts(selected), Set(2))
 

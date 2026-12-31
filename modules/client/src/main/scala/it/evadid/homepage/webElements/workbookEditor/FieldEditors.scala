@@ -79,17 +79,20 @@ final class FieldEditors(fullInfo: FullInfo, state: WorkbookEditorState) {
 
   /** The control of `field`, which belongs to an element of `draft`. */
   def field(draft: Signal[WorkbookDraft], field: AuthoringField): Element = field match {
-    case AuthoringField.Flag(_, current, set) => label(cls := "workbook-editor__field workbook-editor__choice",
-      // Controlled: a refused change (the last right option) shows the value kept.
+    case AuthoringField.Flag(_, current, set, warning) => label(cls := "workbook-editor__field workbook-editor__choice",
+      // Controlled: a refused change shows the value kept.
       input(typ := "checkbox", controlled(checked <-- Val(current), onClick.mapToChecked --> (value => commitElement(set(value))))),
-      span(cls := "workbook-editor__field-label", child.text <-- textOf(Labels.field(field))))
+      span(cls := "workbook-editor__field-label", child.text <-- textOf(Labels.field(field))),
+      Option.when(warning)(span(cls := "workbook-editor__warning", title <-- textOf(Labels.fieldWarning(field)),
+        aria.label <-- textOf(Labels.fieldWarning(field)), UiIcon.Warning.element)))
+    case AuthoringField.Note(_) => p(cls := "workbook-editor__note", child.text <-- textOf(Labels.field(field)))
     case _ => div(
       cls := "workbook-editor__field",
       span(cls := "workbook-editor__field-label", child.text <-- textOf(Labels.field(field))),
       field match {
         case AuthoringField.Text(_, id, kinds) => text(draft, id, kinds)
         case AuthoringField.Code(_, id) => code(draft, id)
-        case AuthoringField.Flag(_, _, _) => emptyNode
+        case AuthoringField.Flag(_, _, _, _) | AuthoringField.Note(_) => emptyNode
         case AuthoringField.Languages(_, chosen, offered, set) => div(cls := "workbook-editor__choices", offered.map(language =>
           label(cls := "workbook-editor__choice", input(typ := "checkbox", controlled(checked <-- Val(chosen.contains(language)),
             onClick.mapToChecked --> (on => commitElement(set(if on then (chosen :+ language).distinct else chosen.filterNot(_ == language)))))),
@@ -105,10 +108,12 @@ final class FieldEditors(fullInfo: FullInfo, state: WorkbookEditorState) {
   private def commitElement(set: => Either[WorkbookEditProblem, WorkbookElement]): Unit =
     state.edit(current => set.flatMap(WorkbookEdits.update(current, _)))
 
-  /** A button showing `icon`, named by the editor's label `caption`. */
-  def iconButton(icon: UiIcon, caption: String, action: () => Unit): Button = button(typ := "button",
-    cls := "workbook-editor__button", title <-- textOf(Labels(caption)), aria.label <-- textOf(Labels(caption)), icon.element,
-    onClick --> (_ => action()))
+  /** A button showing `icon`, named by the editor's label `caption`: the one look of the editor's actions on a row,
+    * element or part (moving, removing, undoing).
+    */
+  def iconButton(icon: UiIcon, caption: String, action: () => Unit, enabled: Signal[Boolean] = Val(true)): Button = button(typ := "button",
+    cls := "workbook-editor__button", disabled <-- enabled.map(!_), title <-- textOf(Labels(caption)), aria.label <-- textOf(Labels(caption)),
+    icon.element, onClick --> (_ => action()))
 
   /** Lines written into the element when the area is left, like [[committedInput]]; blank lines are dropped. */
   private def committedLines(lines: Seq[String], set: Seq[String] => Either[WorkbookEditProblem, WorkbookElement]): TextArea =

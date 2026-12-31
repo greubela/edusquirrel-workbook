@@ -1,64 +1,59 @@
 package it.evadid.workbook.interactions.choice
 
-
 import it.evadid.workbook.abstractions.FeedbackRunningBehavior
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.abstractions.grading.*
-import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction.*
+import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction.ChoiceState
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 import scala.concurrent.Future
 import upickle.default.ReadWriter
 
-/** Grades the selected options. `explanations` (by option index, optional) say why an option is right or wrong: a wrong
-  * single choice shows the chosen option's, a correct answer all of them; a multiple choice that is not yet correct
-  * shows only the general request to try again. Without explanations the chosen option's own feedback is shown.
+/** Grades the selected options against the right ones (`expected`, by index into `options`, the options' contents)
+  * when the learner checks. A right answer shows the general confirmation, or all `explanations` (by option index)
+  * where there are any, as a right assignment shows its items' explanations. A wrong single choice shows the chosen
+  * option's explanation, else the general request to try again; a multiple choice that is not yet right shows only that
+  * request, and only where the choice has explanations at all.
   */
-case class ChoiceGrader(options: Seq[ChoiceOptionWorkbookContent], allowMultiple: Boolean,
-    runningBehavior: FeedbackRunningBehavior, explanations: Map[Int, LanguageMapContentId] = Map.empty)
+case class ChoiceGrader(options: Seq[WorkbookContent], multiple: Boolean, expected: Seq[Int],
+    explanations: Map[Int, LanguageMapContentId] = Map.empty)
   extends WorkbookInteractionGrader[ChoiceState, Unit] derives ReadWriter {
   def persistedName: String = ChoiceGrader.codec.persistedName
 
-  // Explanations came later: without them a grader keeps its earlier identity (the deployed Monks workbook has saved checks).
-  override protected def identityContent: ujson.Value = identityWithoutEmpty("explanations")
-
   override val importance = GradingImportance.REQUIRED_TEST
+  override val runningBehavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY
   override val gradingEntity = FeedbackEntity.TestEntity
 
   override protected def handleGrading(state: ChoiceState, context: ExecutionContextInformation): Future[Assessment[Unit]] = Future {
-    require(state.selectionEvents.forall(event => options.contains(event.selected)), "Choice does not belong to this exercise")
-    val selected = state.selectedOptions
-    require(allowMultiple || selected.size <= 1, "Only one choice may be selected")
-    val grades = selected.flatMap(_.gradingForChoice)
-    val expected = options.filter(_.isCorrect).toSet
-    val status = if selected.isEmpty then Verdict.Incorrect
-    else if !allowMultiple then grades.head.answerCorrectness
-    else if ChoiceGrader.wrongSelections(options, state).nonEmpty then Verdict.Incorrect
-    else if selected.toSet == expected then Verdict.Correct
+    val selected = ChoiceGrader.selectedIndices(options, state)
+    val wrong = ChoiceGrader.wrongSelections(options, expected, state)
+    val status = if selected.isEmpty || wrong.nonEmpty then Verdict.Incorrect
+    else if selected.toSet == expected.toSet then Verdict.Correct
     else Verdict.PartiallyCorrect
-    val allExplanations = options.indices.flatMap(explanations.get).map(WorkbookContent(_))
     val feedback =
-      if explanations.isEmpty then Option.when(!allowMultiple)(grades.headOption.map(g => WorkbookContent(g.feedbackIfChosen))).flatten
-      else if status == Verdict.Correct then Some(WorkbookContent.CombinedContent(allExplanations))
-      else if allowMultiple || selected.isEmpty then Some(WorkbookContent(ChoiceGrader.tryAgain))
-      else explanations.get(options.indexOf(selected.head)).map(WorkbookContent(_))
-        .orElse(grades.headOption.map(g => WorkbookContent(g.feedbackIfChosen)))
+      if status == Verdict.Correct then
+        if explanations.nonEmpty then Some(WorkbookContent.CombinedContent(options.indices.flatMap(explanations.get).map(WorkbookContent(_))))
+        else Option.when(!multiple)(WorkbookContent(ChoiceGrader.correct))
+      else if multiple || selected.isEmpty then Option.when(explanations.nonEmpty)(WorkbookContent(ChoiceGrader.tryAgain))
+      else Some(WorkbookContent(selected.headOption.flatMap(explanations.get).getOrElse(ChoiceGrader.tryAgain)))
     Assessment(status, feedback, None)
   }(using context.futureExecutionContext)
 }
 
 object ChoiceGrader {
-  /** The general confirmation of a right option. */
+  /** The general confirmation of a right answer. */
   val correct: LanguageMapContentId = LanguageMapContentId("digitalWorkbooks/correct")
   /** The general request to try again. */
   val tryAgain: LanguageMapContentId = LanguageMapContentId("digitalWorkbooks/tryAgain")
   lazy val codec: WorkbookInteractionGrader.Codec[ChoiceGrader] = WorkbookInteractionGrader.codec("ChoiceGrader")
 
-  /** Indices of the selected options graded incorrect. A multiple choice with one of them is incorrect, and they are
-    * the options marked after a failed check ([[WorkbookContentChoiceInteraction.wrongParts]]). */
-  def wrongSelections(options: Seq[ChoiceOptionWorkbookContent], state: ChoiceState): Set[Int] =
-    options.zipWithIndex.collect { case (option, index) if state.selectedOptions.contains(option) &&
-      option.gradingForChoice.exists(_.answerCorrectness == Verdict.Incorrect) => index
-    }.toSet
+  /** Indices of the selected options among `options`, in the order they were selected. */
+  def selectedIndices(options: Seq[WorkbookContent], state: ChoiceState): Seq[Int] =
+    state.selected.map(options.indexOf).filter(_ >= 0)
+
+  /** Indices of the selected options that are not right. A choice with one of them is incorrect, and they are the
+    * options marked after a failed check ([[WorkbookContentChoiceInteraction.wrongParts]]). */
+  def wrongSelections(options: Seq[WorkbookContent], expected: Seq[Int], state: ChoiceState): Set[Int] =
+    selectedIndices(options, state).filterNot(expected.contains).toSet
 }

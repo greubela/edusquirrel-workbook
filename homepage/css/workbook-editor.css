@@ -117,7 +117,6 @@
 }
 
 .workbook-editor-page .workbook-editor__button--primary:hover:not(:disabled) { background: var(--color-accent-strong); }
-.workbook-editor-page .workbook-editor__button--danger { color: var(--color-accent-error); }
 
 .workbook-editor-page .workbook-editor__problem {
     display: flex;
@@ -398,3 +397,5 @@
     min-height: 2.5em;
 }
 .workbook-editor-page .workbook-editor__field.workbook-editor__choice { flex-direction: row; align-items: center; }
+/* A flag whose change drops something: its warning sign carries the explanation as tooltip. */
+.workbook-editor-page .workbook-editor__warning { color: var(--color-accent-warning); display: inline-flex; }

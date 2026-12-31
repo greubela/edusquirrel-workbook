@@ -67,7 +67,7 @@ investigate, modify, make, optional extra tasks), each split into subtasks with 
 | `none` | 25 / 4 | Instruction, mostly "run it in Thonny" | Display elements | Run in the embedded editor instead |
 | `textShort`, `text`, `textLong` | 62 / 28 | Free text, ungraded | `TextInteraction`, with `llm` where LLM feedback is wanted | Supported |
 | `textShortCheckable` | 34 / 7 | One check: trimmed exact match against accepted answers, then locked, shows the answer | A number: `NumberInteraction` with a `TextCheck` (`AcceptedAnswer.Number`); a term: `TextInteraction` graded by the LLM | Supported; checked as often as wanted, the explanation only once right |
-| `multipleChoice` | 9 / 2 | One correct option, feedback per option | `WorkbookContentChoiceInteraction` (`feedbackIfChosen`) | Supported |
+| `multipleChoice` | 9 / 2 | One correct option, feedback per option | `WorkbookContentChoiceInteraction` (an option's `explanation`) | Supported |
 | `code` | 62 / 8 | Plain textarea; not run or checked | `ProgrammingExercise`: editor, unit tests, turtle graders, hints | Main gain: run and test modify/make tasks |
 | `canvas` | 0 / 0 | Colour-filled canvas (prototype) | — | Drop |
 

@@ -82,9 +82,11 @@
   "Field-ReadOnly": "Skrivebeskyttet",
   "Field-Question": "Spørgsmål",
   "Field-Multiple": "Flere svar kan vælges",
+  "Field-MultipleWarning": "Markerer alle undtagen det første rigtige svar som forkerte",
   "Field-Options": "Svar",
   "Field-Option": "Svar",
   "Field-Correct": "Rigtigt",
+  "Field-Ungraded": "Intet svar er markeret som rigtigt: valget bliver ikke kontrolleret.",
   "Field-AcceptedAnswers": "Accepterede svar (ét pr. linje, tomt: ikke kontrolleret)",
   "Field-Explanation": "Forklaring",
   "File": "Filer"

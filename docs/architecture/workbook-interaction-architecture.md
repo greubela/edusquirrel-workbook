@@ -164,9 +164,11 @@ configuration. Usage-limit and permission graders follow the supplied task check
 
 Choice options and feedback carry `WorkbookContent` (a language-map ID, a translated map
 or literal content), resolved by `HomepageSignalInfo.contentSignal` without
-flattening the saved model to strings. Optional explanations say why an option is right or wrong
-(`WorkbookContentChoiceInteraction.explanations`, rules in `ChoiceGrader`); several show as one
-`WorkbookContent.CombinedContent`. A `TextInteraction` with a `TextCheck` is checked on request against accepted
+flattening the saved model to strings. Like an assignment's, a choice's `expected` names the right options by index;
+without it the choice is ungraded (a survey), single or `multiple`. An option's optional `explanation` says why it is
+right or wrong (`ChoiceOption`, rules in `ChoiceGrader`); several show as one `WorkbookContent.CombinedContent`. An
+answer holds the selected options' contents; answers the version deployed for the Monks workbook wrote, with whole
+options, are read by `GdpDeployedData.choiceState`. A `TextInteraction` with a `TextCheck` is checked on request against accepted
 spellings, a `NumberInteraction` against accepted numbers read in its mode, both by the rule of table cells
 (`AcceptedAnswers`, numbers read by `ReadNumber`). Grader codecs are registered in the
 interaction's `InteractionFormat`. Feedback is recorded per answer, independently of display language;

@@ -187,5 +187,8 @@ object WorkbookEditorState {
 
     /** Why a field's value cannot be edited here (`Field-<key>NotText`). */
     def fieldNotText(field: AuthoringField): LanguageMapContentId = apply(s"Field-${field.key}NotText")
+
+    /** What changing a flag drops (`Field-<key>Warning`, [[AuthoringField.Flag]]). */
+    def fieldWarning(field: AuthoringField): LanguageMapContentId = apply(s"Field-${field.key}Warning")
   }
 }

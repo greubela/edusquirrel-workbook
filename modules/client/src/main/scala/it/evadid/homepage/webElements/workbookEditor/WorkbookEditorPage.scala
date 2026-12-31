@@ -32,10 +32,6 @@ final class WorkbookEditorPage(fullInfo: FullInfo) extends HtmlAppElement {
 
   private def textOf(key: String): Signal[String] = textOf(Labels(key))
 
-  private def iconButton(icon: UiIcon, caption: String, enabled: Signal[Boolean], action: () => Unit): Button = button(
-    typ := "button", cls := "workbook-editor__button", disabled <-- enabled.map(!_), title <-- textOf(caption),
-    aria.label <-- textOf(caption), icon.element, onClick --> (_ => action()))
-
   private def textButton(caption: String, action: () => Unit, mods: Modifier[Button]*): Button = button(
     typ := "button", cls := "workbook-editor__button", child.text <-- textOf(caption), onClick --> (_ => action()), mods)
 
@@ -71,8 +67,8 @@ final class WorkbookEditorPage(fullInfo: FullInfo) extends HtmlAppElement {
   private val barContent: Seq[Modifier[HtmlElement]] = Seq(
     span(cls := "workbook-editor__workbook", child.text <-- draft.map(_.workbook.metadata.workbookTitle).flatMapSwitch(textOf),
       " · ", code(child.text <-- draft.map(_.workbook.elementId.text))),
-    iconButton(UiIcon.HistoryBack, "Undo", state.history.signal.map(_.canUndo), () => state.undo()),
-    iconButton(UiIcon.HistoryForward, "Redo", state.history.signal.map(_.canRedo), () => state.redo()),
+    fields.iconButton(UiIcon.HistoryBack, "Undo", () => state.undo(), state.history.signal.map(_.canUndo)),
+    fields.iconButton(UiIcon.HistoryForward, "Redo", () => state.redo(), state.history.signal.map(_.canRedo)),
     file,
     button(typ := "button", cls := "workbook-editor__button workbook-editor__button--primary", UiIcon.Download.element,
       span(child.text <-- textOf("Download")), onClick --> (_ => state.download())))
@@ -214,10 +210,10 @@ final class WorkbookEditorPage(fullInfo: FullInfo) extends HtmlAppElement {
             td(div(cls := "workbook-editor__choices", children <-- dependencyChoice(id, required = false))),
             td(section.sectionContent.size.toString),
             td(cls := "workbook-editor__actions",
-              iconButton(UiIcon.ArrowUp, "MoveUp", Val(index > 0), () => state.edit(WorkbookEdits.move(_, id, -1))),
-              iconButton(UiIcon.ArrowDown, "MoveDown", Val(true), () => state.edit(WorkbookEdits.move(_, id, 1))),
+              fields.iconButton(UiIcon.ArrowUp, "MoveUp", () => state.edit(WorkbookEdits.move(_, id, -1)), Val(index > 0)),
+              fields.iconButton(UiIcon.ArrowDown, "MoveDown", () => state.edit(WorkbookEdits.move(_, id, 1))),
               textButton("EditSection", () => state.editSection(id)),
-              iconButton(UiIcon.Close, "Remove", Val(true), () => state.remove(id))))
+              fields.iconButton(UiIcon.Close, "Remove", () => state.remove(id))))
         }))),
       button(typ := "button", cls := "workbook-editor__add workbook-editor__add--small", child.text <-- textOf("AddSection"),
         onClick --> (_ => state.addSection())))

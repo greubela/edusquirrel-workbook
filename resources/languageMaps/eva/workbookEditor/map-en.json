@@ -82,9 +82,11 @@
   "Field-ReadOnly": "Read only",
   "Field-Question": "Question",
   "Field-Multiple": "Several answers can be chosen",
+  "Field-MultipleWarning": "Marks all but the first right answer wrong",
   "Field-Options": "Answers",
   "Field-Option": "Answer",
   "Field-Correct": "Right",
+  "Field-Ungraded": "No answer is marked right: the choice is not checked.",
   "Field-AcceptedAnswers": "Accepted answers (one per line, empty: unchecked)",
   "Field-Explanation": "Explanation",
   "File": "File"

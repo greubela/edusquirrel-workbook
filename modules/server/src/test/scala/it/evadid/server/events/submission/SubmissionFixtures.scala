@@ -13,7 +13,7 @@ import it.evadid.workbook.sync.destination.DatabaseConfigWithCredentials
 import it.evadid.workbook.sync.destination.DatabaseHistoryFormat
 import it.evadid.workbook.abstractions.InteractionFormat.{ChoiceInteractionFormat, TextInteractionFormat}
 import it.evadid.workbook.abstractions.grading.{Assessment, GradingResult, Verdict}
-import it.evadid.workbook.abstractions.{ElementId, FeedbackRunningBehavior}
+import it.evadid.workbook.abstractions.ElementId
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction.*
@@ -35,10 +35,8 @@ object SubmissionFixtures {
   private val savedAt = LocalDateTime.of(2026, 11, 27, 10, 15, 30).toInstant(ZoneOffset.UTC)
 
   val essay: TextInteraction = TextInteraction(ElementId("essay"))
-  val quiz: WorkbookContentChoiceInteraction = WorkbookContentChoiceInteraction(ElementId("quiz"),
-    ChoiceConfig(id("prompt"), Some(false), FeedbackRunningBehavior.RUN_ALWAYS),
-    Seq(ChoiceOptionWorkbookContent(WorkbookContent(id("right")), Some(GradingForChoice(Verdict.Correct, id("yes")))),
-      ChoiceOptionWorkbookContent(WorkbookContent(id("wrong")), Some(GradingForChoice(Verdict.Incorrect, id("no"))))))
+  val quiz: WorkbookContentChoiceInteraction = WorkbookContentChoiceInteraction.of(ElementId("quiz"), id("prompt"), Seq(id("right"), id("wrong")),
+    expected = Some(Seq(0)), explanations = Map(0 -> id("yes"), 1 -> id("no")))
   val untouched: TextInteraction = TextInteraction(ElementId("untouched"))
 
   val workbook: Workbook = Workbook(WorkbookId("courses/submission-test"),

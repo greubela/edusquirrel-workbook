@@ -19,12 +19,14 @@ element there.
   section's elements and, inside the selected box, small ones between the box's children. A click selects the
   innermost element under the pointer (a solid frame in the accent colour); hovering only recolours a dashed outline,
   nothing moves. On the left a settings column, sticky while the page scrolls, edits the selection, or the section when
-  nothing is selected, and holds the actions up, down and remove. An element's generated id stays folded away.
+  nothing is selected, and holds the actions up, down and remove, as icon buttons like everywhere in the editor (the
+  section table's rows, a list's parts). An element's generated id stays folded away.
 - **Text fields**: one field per workbook language, with its kind (plain, Markdown) where several are allowed. Missing
   translations are marked; each change shows at once in the preview.
 - **Lists of parts** (a choice's answers): each part numbered, with up, down and remove, its fields below and soft
   lines between the parts; "Add" below the list. "Right" is a tick box; in a single choice ticking one answer unticks
-  the others. A text answer's accepted answers are written one per line.
+  the others. With no answer ticked a note says the choice is not checked. While several answers are right, a warning
+  sign beside "Several answers can be chosen" says in its tooltip that unticking it keeps only the first right answer. A text answer's accepted answers are written one per line.
 - A refused change shows its reason until the next change succeeds.
 - **Unreadable elements.** A draft or file whose elements partly cannot be read opens anyway; the problem line names
   the unreadable elements. Each shows, in the preview as in the workbook, as a note in the look of a to-do instruction
