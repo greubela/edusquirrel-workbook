@@ -457,7 +457,10 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   }
 
   test("console lines: calls end the line before them, a failure follows the entries") {
-    import ProgrammingExecutionPanel.{Line, lines}
+    import ProgrammingExecutionPanel.Line
+    // Reasons in their language-free form, as no language map is loaded.
+    def lines(annotation: FeedbackState[ProgramRunRecord], stoppedAt: String = ProgrammingExecutionPanel.raisedAt) =
+      ProgrammingExecutionPanel.lines(annotation, _.technical, stoppedAt)
     val trace = ProgramRunRecord.Console(ProgramRunRequest(), ExecutionOutcome.Completed, ProgramLog(Vector(entry(ProgramLogKind.Output, "a"),
       entry(ProgramLogKind.Call, "Turtle -> left(90)"), entry(ProgramLogKind.Call, "Turtle -> forward(1)"), entry(ProgramLogKind.Error, "warning\n"),
       entry(ProgramLogKind.Output, "b"))))
@@ -476,7 +479,10 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   }
 
   test("a run stopped at code that cannot run says so in the page's words, without the written Python's frames (D7)") {
-    import ProgrammingExecutionPanel.{Line, lines}
+    import ProgrammingExecutionPanel.Line
+    // Reasons in their language-free form, as no language map is loaded.
+    def lines(annotation: FeedbackState[ProgramRunRecord], stoppedAt: String = ProgrammingExecutionPanel.raisedAt) =
+      ProgrammingExecutionPanel.lines(annotation, _.technical, stoppedAt)
     def failed(log: Seq[ProgramLogEvent], message: String) =
       FeedbackState.Ended(FeedbackOutcome.Completed(ProgramRunRecord.of(ProgramRunRequest(), log, ExecutionOutcome.Failed(message))), Instant.EPOCH)
 

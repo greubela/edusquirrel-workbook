@@ -15,7 +15,8 @@ import it.evadid.homepage.webElements.editor.code.eva.program.PreviewRuns
 import it.evadid.homepage.control.analysis.ProgramAnalyzer
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.vm.state.ProgrammingState
-import it.evadid.vm.execution.ProgramEntry
+import it.evadid.vm.execution.{ProgramEntry, ProgramRunRecord}
+import it.evadid.core.datastructures.state.LatestResult
 
 import scala.concurrent.duration.FiniteDuration
 
@@ -55,11 +56,15 @@ final class TurtleStepPanel(source: Signal[ProgrammingState], text: LanguageMapC
       Some(if step == 0 then InteractionEditorLabel.TurtleSteps("Start") -> Nil
       else InteractionEditorLabel.TurtleSteps("Command") -> Seq(step.toString, TurtleStepPanel.describe(all(step - 1))))
     }),
-    child.maybe <-- latest.map(_.flatMap(shown => PreviewRuns.incomplete(shown.value.outcome, text))).distinct
-      .map(_.map(problem => p(cls := "step-panel__problem", child.text <-- problem))))
+    TurtleStepPanel.problem(latest, text))
 }
 
 object TurtleStepPanel {
+  /** Why the run a step panel shows is incomplete ([[PreviewRuns.incomplete]]), below the panel; nothing for a complete run. */
+  def problem(latest: Signal[Option[LatestResult[?, ProgramRunRecord]]], text: LanguageMapContentId => Signal[String]): Modifier[HtmlElement] =
+    child.maybe <-- latest.map(_.flatMap(shown => PreviewRuns.incomplete(shown.value.outcome, text))).distinct
+      .map(_.map(problem => p(cls := "step-panel__problem", child.text <-- problem)))
+
   /** Strokes of the first `step` commands, with the strokes of command `step` highlighted and later ones faint;
     * the marker shows the turtle's position and heading after them.
     */
