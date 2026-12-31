@@ -5,7 +5,7 @@ import it.evadid.core.util.browser.FetchFromRemote
 import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp
 import it.evadid.homepage.ultrichdemo.UltrichDemoStartup
 import it.evadid.homepage.webElements.editorPage.{EvaEditorPage, EvacuationFlowPage, EvacuationGridPage}
-import it.evadid.workbook.content.{CreateEvaEditorWorkbook, CreateEvacuationEditorWorkbook, SimulatorMode, SiteEditor, SiteRoute, SiteTool}
+import it.evadid.workbook.content.{CreateEvaEditorWorkbook, CreateEvacuationEditorWorkbook, SimulatorMode, SiteEditor, SiteRoute, SiteTool, WorkbookRegister}
 import org.scalajs.dom
 
 import scala.concurrent.{Future, Promise}
@@ -27,14 +27,12 @@ object SitePages {
   private final case class Page(stylesheets: Seq[String], title: Option[String] = None, bodyClass: Option[String] = None,
       turtle: Boolean = false, preload: Boolean = true)
 
-  private val turtleWorkbooks = Set("monks", "embroidery", "primm-python", SiteRoute.DesignWorkbook)
-
   private def page(route: SiteRoute): Page = route match {
     case SiteRoute.Catalogue => Page(Seq(Workbook), title = Some("Digital workbooks · EduSquirrel"))
     case SiteRoute.Workbook("monks") =>
       Page(Seq(Workbook, "homepage/css/workbook/monks-workbook.css", JsxGraph), bodyClass = Some("monks-workbook"), turtle = true)
     case SiteRoute.Workbook(id) =>
-      if turtleWorkbooks(id) then Page(Seq(Workbook, JsxGraph), turtle = true) else Page(Seq(Workbook))
+      if WorkbookRegister.named(id).exists(_.turtle) then Page(Seq(Workbook, JsxGraph), turtle = true) else Page(Seq(Workbook))
     case SiteRoute.Editor(SiteEditor.Eva | SiteEditor.EvacuationGrid | SiteEditor.EvacuationFlow) =>
       Page(Seq(Workbook, "homepage/css/editor-page.css", JsxGraph), bodyClass = Some("editor-page-body"), turtle = true)
     case SiteRoute.Editor(SiteEditor.Workbook) =>
@@ -75,7 +73,7 @@ object SitePages {
 
   private def launch(route: SiteRoute): Unit = route match {
     case SiteRoute.Catalogue => HomepageStartupLogic.initHomepage(None)
-    case SiteRoute.Workbook(id) => HomepageStartupLogic.initHomepage(SiteRoute.workbookFactory(id).map(_.createEverything))
+    case SiteRoute.Workbook(id) => HomepageStartupLogic.initHomepage(WorkbookRegister.named(id).map(_.factory().createEverything))
     case SiteRoute.Editor(SiteEditor.Eva) =>
       EditorPageStartup.start(SiteEditor.Eva, CreateEvaEditorWorkbook.createEverything, EvaEditorPage(_, _))
     case SiteRoute.Editor(SiteEditor.EvacuationGrid) => EditorPageStartup.start(SiteEditor.EvacuationGrid,
