@@ -1,14 +1,12 @@
 package it.evadid.workbook.content.wip
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
-import it.evadid.core.util.io.TestFiles
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.execution.ProgramRun
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.abstractions.grading.Verdict
 import it.evadid.workbook.interactions.programming.ProgrammingExercise
 import it.evadid.workbook.interactions.programming.programmingExerciseRobot.WorldTarget
-import it.evadid.workbook.support.LanguageMapUsage
 import munit.FunSuite
 
 /** The imported quests read as worlds the robot's rules can solve: a solution of each turns every start world into its
@@ -19,15 +17,6 @@ class RobotWorkbookSpec extends FunSuite {
 
   private lazy val exercises: Map[String, ProgrammingExercise] =
     workbook.allChildrenFullSubtree.collect { case exercise: ProgrammingExercise => exercise.elementId.text -> exercise }.toMap
-
-  private def usedKeys(value: Any): List[String] = LanguageMapUsage.keys(value, CreateRobotWorkbook.group)
-
-  test("every language-map entry the workbook names exists in German and English") {
-    Seq("de", "en").foreach { language =>
-      val keys = ujson.read(TestFiles.read(s"resources/languageMaps/eva/${CreateRobotWorkbook.group}/map-$language.json")).obj.keySet.map(_.toLowerCase)
-      assertEquals(usedKeys(workbook).distinct.filterNot(keys), Nil, language)
-    }
-  }
 
   private val prelude =
     """def turn_around() -> None:

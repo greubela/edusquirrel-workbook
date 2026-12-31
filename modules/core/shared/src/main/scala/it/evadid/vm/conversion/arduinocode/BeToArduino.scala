@@ -8,7 +8,7 @@ import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVari
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment, ProgrammingConversionException}
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, BeClassReference, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeUseValue}
-import it.evadid.vm.conversion.intrinsics.{IntrinsicSpellings, OperatorIntrinsics, SystemIntrinsics, TextIntrinsics}
+import it.evadid.vm.conversion.intrinsics.{ArduinoIntrinsics, IntrinsicSpellings, OperatorIntrinsics, SystemIntrinsics, TextIntrinsics}
 import it.evadid.vm.conversion.cfamily.{FlooredRemainder, CountingLoops, WholeDivision}
 import it.evadid.vm.conversion.layer.LayoutStyle
 import it.evadid.vm.conversion.layer.SourceText.indent
@@ -355,10 +355,10 @@ private[vm] object BeToArduino {
       case Some(intrinsic) if SystemFunctionality.intrinsics(intrinsic) => print(call, scope)
       case Some(intrinsic) if TextIntrinsics.intrinsics(intrinsic) => textOperation(call, scope)
       case _ if ListFunctionality.isListOperation(call.funcDef) => listOperation(call, scope)
+      case Some(BeIntrinsic.Arduino) if ArduinoIntrinsics.constant(ArduinoC, call.funcDef).nonEmpty => ArduinoIntrinsics.constant(ArduinoC, call.funcDef).mkString
       case Some(BeIntrinsic.Arduino) =>
         val spelled = ArduinoFunctionality.operation(call.funcDef).get
-        if spelled.isConstant then spelled.arduino.mkString(".")
-        else s"${spelled.arduino.mkString(".")}(${call.arguments.map(value(_, scope)).mkString(", ")})"
+        s"${spelled.arduino.mkString(".")}(${call.arguments.map(value(_, scope)).mkString(", ")})"
       case Some(BeIntrinsic.RandomInteger) => s"random(${value(call.arguments.head, scope)}, ${operandOf("+", 0, call.arguments(1), scope)} + 1)"
       case Some(intrinsic) if builtins(intrinsic) => builtin(intrinsic, call.funcDef.universalName, call.arguments, scope)
       case _ if call.isOperator => operator(call, scope)

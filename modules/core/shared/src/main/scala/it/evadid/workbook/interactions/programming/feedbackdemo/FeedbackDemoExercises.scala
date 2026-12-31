@@ -15,7 +15,7 @@ import it.evadid.workbook.interactions.programming.programmingExerciseRegular.Pr
   */
 object FeedbackDemoExercises {
 
-  private def lm(key: String): LanguageMapContentId = LanguageMapContentId("feedbackDemo/" + key)
+  private val lm = LanguageMapContentId.inGroup("feedbackDemo")
 
   /** The exercise's title in the language map. */
   def title(exercise: ProgrammingExercise): LanguageMapContentId = lm(exercise.elementId.text.stripPrefix(prefix) + "Title")
@@ -31,7 +31,7 @@ object FeedbackDemoExercises {
 
   private def exercise(id: String, start: String, tests: ProgrammingUnitTestGrader*): ProgrammingExercise =
     ProgrammingExercise(ElementId(prefix + id), ProgrammingState.fromRaw(start, Python),
-      ProgrammingEditorConfig.allLibraries.copy(allowedLanguages = Seq(Python)),
+      ProgrammingEditorConfig.python,
       ProgrammingGraders(tests, Some(lm(id + "Task")), hints = HintScaffolding.DemoTutor), Some(lm(id + "Task")))
 
   val addTwoNumbers: ProgrammingExercise = exercise("addTwoNumbers", "def add(a, b):\n    # Intentionally wrong example to see feedback:\n    return a - b\n",

@@ -3,16 +3,15 @@ package it.evadid.workbook.content.wip
 import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.core.datastructures.language.AppLanguage.{Danish, English, German, Python}
 import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapContentId}
-import it.evadid.workbook.elements.{ContentView, ProgramSource, WorkbookContent}
-import it.evadid.workbook.elements.WorkbookContent.DerivedContent
 import it.evadid.workbook.session.user.User
 import it.evadid.workbook.abstractions.grading.AcceptedAnswer
 import it.evadid.workbook.content.WorkbookFactory
-import it.evadid.workbook.abstractions.{ElementId, InteractionEditorLabel, WorkbookElement}
+import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
+import it.evadid.workbook.elements.display.ColumnPanel
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
-import it.evadid.workbook.interactions.assignment.AssignmentInteraction
-import it.evadid.workbook.interactions.basic.TextInteraction
-import it.evadid.workbook.interactions.basic.TextInteraction.TextCheck
+import it.evadid.core.datastructures.number.NumberMode
+import it.evadid.workbook.interactions.basic.{NumberInteraction, TextInteraction}
+import it.evadid.workbook.interactions.basic.TextInteraction.{ContentForLlmInteraction, LlmHelp, TextCheck}
 import it.evadid.workbook.interactions.programming.{ExercisePreviews, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingGraders}
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.vm.types.StringLiteral
@@ -20,85 +19,91 @@ import it.evadid.workbook.abstractions.grading.GradingImportance.REQUIRED_TEST
 import it.evadid.workbook.interactions.programming.ProgrammingTestGrader
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{ProgramStructureGrader, ProgramStructureRequirement, RecreateShapeGrader, ShapeComparison, ShapeTarget}
+import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
+import it.evadid.workbook.elements.structure.ExerciseContainer
+import it.evadid.workbook.elements.display.ContentDisplay
+import it.evadid.workbook.elements.display.CollapsibleInstructionElement
 
-/** The PRIMM Python course by Maximilian Droste, one section per worksheet: [[PrimmPythonCourse]] holds its structure and
-  * the language map `primmPythonWorkbook` its texts, both maintained here; see
-  * [the migration notes](docs/project/digital-workbook-migration.md).
+/** The PRIMM worksheets by Maximilian Droste, one workbook per [[PrimmEdition]] and one section per worksheet:
+  * [[PrimmPythonCourse]] and [[PrimmPythonExamples]] hold their structure and each edition's language map its texts, all maintained
+  * here; see [the migration notes](docs/project/digital-workbook-migration.md).
   *
-  * Everything stands in a box: a worksheet shows its introduction, its program with explanations of its parts, then
-  * its tasks in PRIMM order. Running code happens in the embedded editor, starting from the worksheet's program;
-  * programming tasks offer the editor's AI hints. Beside the program, the line shows the turtle drawing on turtle
-  * worksheets and the console on the others. Max's staged hints of a text or choice task are its hint cards, shown one
-  * after another. What the platform does not offer yet (the per-task survey, input) is marked by ToDo elements. Element
-  * IDs follow the worksheet stem and the task and subtask positions (`primm-turtleFor-t2-s1`).
+  * Everything stands in a box: a worksheet shows its introduction, its program in two columns (the program text, the
+  * explanations of its parts), then its tasks in PRIMM order. Running code happens in the embedded editor, starting
+  * from the worksheet's program; programming tasks offer the editor's AI hints. Beside the program, the line shows the
+  * turtle drawing on turtle worksheets and the console on the others. Max's staged hints of a text or choice task are
+  * its hint cards, shown one after another. Element IDs follow the worksheet stem and the task and subtask positions
+  * (`primm-turtleFor-t2-s1`).
   */
-case class CreatePrimmPythonWorkbook() extends WorkbookFactory {
+case class CreatePrimmPythonWorkbook(edition: PrimmEdition) extends WorkbookFactory {
 
   import CreatePrimmPythonWorkbook.*
 
-  override val workbookId: WorkbookId = WorkbookId("PrimmPythonWorkbook")
+  override val workbookId: WorkbookId = edition.workbookId
 
-  override val languages: LanguageConfig = LanguageConfig(List(German, English, Danish), Some(German), EditorConfig.allowedLanguages, Some(Python))
+  override val languages: LanguageConfig = LanguageConfig(List(German, English, Danish), Some(German), ProgrammingEditorConfig.python.allowedLanguages, Some(Python))
 
-  private def key(name: String): String = s"$group/$name"
+  override def preloadsTurtle: Boolean = edition.preloadsTurtle
 
-  private def lm(name: String): LanguageMapContentId = LanguageMapContentId(key(name))
+  private val key = LanguageMapContentId.inGroup(edition.group)
+
 
   /** Texts and hints are named `primm-<key>` after the language-map key of their text, which already names the sheet,
     * task and subtask they belong to. */
-  private def text(name: String): WorkbookElement = contentDisplay(ElementId("primm-" + nameFromKey(name)), key(name))
+  private def text(name: String): WorkbookElement = ContentDisplay.text(ElementId("primm-" + nameFromKey(name)), key(name))
 
   private def collapsible(title: String, body: String): WorkbookElement =
-    instructionCollapsibleHint(ElementId("primm-" + nameFromKey(body)), key(title), key(body))
+    CollapsibleInstructionElement(ElementId("primm-" + nameFromKey(body)), key(title), key(body))
 
   override def createWorkbook: Workbook = workbook(key("workbookTitle"),
-    section(ElementId("primm-overview"), key("overviewSection"),
-      List(container(ElementId("primm-overview-box"), key("overviewSection"), List(text("overviewText"), text("credits"))))) +:
-      PrimmPythonCourse.sheets.map(sheetSection), User.Anonymous)
+    WorkbookSection.titled(ElementId("primm-overview"), key("overviewSection"),
+      List(ExerciseContainer(ElementId("primm-overview-box"), key("overviewSection"), List(text("overviewText"))))) +:
+      edition.sheets.map(sheetSection), User.Anonymous)
 
   private def sheetSection(sheet: PrimmSheet): WorkbookSection = {
     val stem = sheet.stem
-    val introduction = container(ElementId(s"primm-${nameFromKey(stem)}-introduction-box"), key("introductionTitle"), List(
+    val introduction = ExerciseContainer(ElementId(s"primm-${nameFromKey(stem)}-introduction-box"), key("introductionTitle"), List(
       text(s"${stem}Description"),
-      contentDisplay(ElementId(s"primm-$stem-image"), key(s"${stem}Image"))))
-    val program = container(ElementId(s"primm-${nameFromKey(stem)}-program-box"), key("programTitle"), text(s"${stem}Program") +:
-      List.tabulate(sheet.helpers)(index => collapsible(s"${stem}Helper${index}Title", s"${stem}Helper${index}Text")))
+      ContentDisplay.text(ElementId(s"primm-$stem-image"), key(s"${stem}Image"))))
+    val p = s"primm-${nameFromKey(stem)}-program"
+    val columns = ColumnPanel(ElementId(s"$p-columns"), Seq(
+      ExerciseContainer(ElementId(s"$p-text-box"), key("programTextTitle"), List(text(s"${stem}Program"))),
+      ExerciseContainer(ElementId(s"$p-helpers-box"), key("codeHelpersTitle"),
+        List.tabulate(sheet.helpers)(index => collapsible(s"${stem}Helper${index}Title", s"${stem}Helper${index}Text")))))
+    val program = ExerciseContainer(ElementId(s"$p-box"), key("programTitle"),
+      Option.when(sheet.programIntro)(text(s"${stem}ProgramIntro")).toList :+ columns)
     val tasks = sheet.tasks.zipWithIndex.map((task, index) => taskContainer(sheet, task, index))
-    section(ElementId(s"primm-$stem"), key(s"${stem}Title"), introduction +: program +: tasks)
+    WorkbookSection.titled(ElementId(s"primm-$stem"), key(s"${stem}Title"), introduction +: program +: tasks)
   }
 
   private def taskContainer(sheet: PrimmSheet, task: PrimmTask, taskIndex: Int): WorkbookElement = {
     val t = s"${sheet.stem}T$taskIndex"
     val lead = Option.when(task.description)(text(s"${t}Description")).toList ++
       List.tabulate(task.helpers)(index => collapsible(s"${t}Helper${index}Title", s"${t}Helper${index}Text"))
-    container(ElementId("primm-" + nameFromKey(t)), key(s"${t}Title"), lead ++ task.subtasks.zipWithIndex.flatMap((subtask, index) =>
-      subtaskElements(sheet, s"primm-${sheet.stem}-t$taskIndex-s$index", s"${t}S$index", subtask)) ++
-      survey(s"primm-${sheet.stem}-t$taskIndex-survey"))
+    ExerciseContainer(ElementId("primm-" + nameFromKey(t)), key(s"${t}Title"), lead ++ task.subtasks.zipWithIndex.flatMap((subtask, index) =>
+      subtaskElements(sheet, s"primm-${sheet.stem}-t$taskIndex-s$index", s"${t}S$index", subtask)))
   }
 
-  /** The worksheets' optional feedback after each task: two ratings on five points and a text for problems. */
-  private def survey(id: String): List[WorkbookElement] = List(
-    contentDisplay(ElementId(s"$id-title"), key("surveyTitle")),
-    AssignmentInteraction.likert(ElementId(id), None, List(lm("surveyLiked"), lm("surveyConfident")),
-      List.tabulate(5)(index => lm(s"surveyScale$index"))),
-    contentDisplay(ElementId(s"$id-problems-prompt"), key("surveyProblems")),
-    TextInteraction(ElementId(s"$id-problems")))
-
   private def subtaskElements(sheet: PrimmSheet, id: String, s: String, subtask: PrimmSubtask): List[WorkbookElement] = {
-    val task = lm(s"${s}Task")
-    val hints = Option.when(subtask.phrasing)(lm(s"${s}Phrasing")).toList ++ List.tabulate(subtask.hints)(index => lm(s"${s}Hint$index"))
+    val task = key(s"${s}Task")
+    val hints = Option.when(subtask.phrasing)(key(s"${s}Phrasing")).toList ++ List.tabulate(subtask.hints)(index => key(s"${s}Hint$index")) ++
+      subtask.sharedHints.map(key)
     // The task's picture, below its text, or above the choice that shows the text as its question.
     val image = Option.when(subtask.image)(text(s"${s}Image")).toList
     val taskText = text(s"${s}Task") :: image
     subtask.answer match {
       case PrimmAnswer.Instruction(runsProgram) => taskText ++ Option.when(runsProgram)(editor(sheet, id, sheet.program, None, Nil, Nil))
       case PrimmAnswer.Text => taskText :+ TextInteraction(ElementId(id), hintCards = hints)
-      case PrimmAnswer.Checked(accepted, explained) =>
-        taskText :+ TextInteraction(ElementId(id), Some(TextCheck(AcceptedAnswer.spellings(accepted*), Option.when(explained)(lm(s"${s}Explanation")))),
-          hintCards = hints)
+      case PrimmAnswer.Number(value) =>
+        taskText :+ NumberInteraction(ElementId(id), if value.isWhole then NumberMode.Integer else NumberMode.Decimal,
+          Some(TextCheck(List(AcceptedAnswer.Number(value)), Some(key(s"${s}Explanation")))), hintCards = hints)
+      case PrimmAnswer.Short =>
+        taskText :+ TextInteraction(ElementId(id), llm = Some(LlmHelp(task, Some(key(s"${s}Explanation")),
+          criteria = List(ContentForLlmInteraction(key("shortAnswerCriterion"), Map.empty)))), hintCards = hints)
       case PrimmAnswer.Choice(options, correct, explained) =>
-        image :+ contentChoice(ElementId(id), task, List.tabulate(options)(index => lm(s"${s}Option$index")), expected = Some(correct),
-          explanations = explained.map(index => index -> lm(s"${s}Explanation$index")).toMap, hintCards = hints)
+        image :+ WorkbookContentChoiceInteraction.of(ElementId(id), task, List.tabulate(options)(index => key(s"${s}Option$index")), allowMultiple = correct.size > 1,
+          expected = Some(correct),
+          explanations = explained.map(index => index -> key(s"${s}Explanation$index")).toMap, hintCards = hints)
       case PrimmAnswer.Code(start, checks) => taskText :+ editor(sheet, id, start, Some(task), checks, hints)
     }
   }
@@ -109,7 +114,7 @@ case class CreatePrimmPythonWorkbook() extends WorkbookFactory {
   private def editor(sheet: PrimmSheet, id: String, start: String, task: Option[LanguageMapContentId], checks: Seq[PrimmCheck],
       hints: Seq[LanguageMapContentId]): ProgrammingExercise = {
     val sampleSolution = checks.collectFirst { case PrimmCheck.Draws(solution) => program(solution) }
-    ProgrammingExercise(ElementId(id), program(start), EditorConfig, ProgrammingGraders(checks.map(grader(id, _)), hintTask = task,
+    ProgrammingExercise(ElementId(id), program(start), ProgrammingEditorConfig.python, ProgrammingGraders(checks.map(grader(id, _)), hintTask = task,
       sampleSolution = sampleSolution, hintCards = hints), task, previews = sheet.preview)
   }
 
@@ -117,47 +122,71 @@ case class CreatePrimmPythonWorkbook() extends WorkbookFactory {
   private def grader(id: String, check: PrimmCheck): ProgrammingTestGrader = check match {
     case PrimmCheck.Draws(solution) =>
       RecreateShapeGrader(ShapeTarget.SampleSolution(program(solution)), REQUIRED_TEST, s"$id-shape", ShapeComparison(colors = true))
-    case PrimmCheck.UsesLoop => ProgramStructureGrader(ProgramStructureRequirement.UsesLoop, s"$id-loop", lm("checkLoop"))
+    case PrimmCheck.UsesLoop => ProgramStructureGrader(ProgramStructureRequirement.UsesLoop, s"$id-loop", key("checkLoop"))
     case PrimmCheck.Defines(function, parameters*) => ProgramStructureGrader(ProgramStructureRequirement.DefinesFunction(function, parameters),
-      s"$id-defines-$function", lm(s"checkDefines${function.split('_').map(_.capitalize).mkString}"))
-    case PrimmCheck.Passes(name, code) => ProgrammingUnitTestGrader(s"$id-$name", code, publicDescription = Some(lm(s"check${name.capitalize}")))
+      s"$id-defines-$function", key(s"checkDefines${function.split('_').map(_.capitalize).mkString}"))
+    case PrimmCheck.Passes(name, code) => ProgrammingUnitTestGrader(s"$id-$name", code, publicDescription = Some(key(s"check${name.capitalize}")))
     case PrimmCheck.Reads(name, code) =>
-      ProgrammingUnitTestGrader(s"$id-$name", code, publicDescription = Some(lm(s"check${name.capitalize}")), sharedProgram = true)
-    case PrimmCheck.Prints(name, expected) => ProgrammingUnitTestGrader.printing(s"$id-$name", expected, publicDescription = Some(lm(s"check${name.capitalize}")))
+      ProgrammingUnitTestGrader(s"$id-$name", code, publicDescription = Some(key(s"check${name.capitalize}")), sharedProgram = true)
+    case PrimmCheck.Prints(name, expected) => ProgrammingUnitTestGrader.printing(s"$id-$name", expected, publicDescription = Some(key(s"check${name.capitalize}")))
+  }
+}
+
+/** Max's two PRIMM workbooks, independent of each other: the course (his `index.htm`) and the examples
+  * (`examples.htm`), each with its own worksheets and its own language map `group`; they share only the worksheet
+  * format and this factory.
+  */
+/** `preloadsTurtle`: the course draws with turtle from its first sheet; the examples do not. */
+enum PrimmEdition(val workbookId: WorkbookId, val group: String, val preloadsTurtle: Boolean) {
+  case Course extends PrimmEdition(WorkbookId("PrimmPythonWorkbook"), "primmPythonWorkbook", preloadsTurtle = true)
+  case Examples extends PrimmEdition(WorkbookId("PrimmPythonExamplesWorkbook"), "primmPythonExamplesWorkbook", preloadsTurtle = false)
+
+  def sheets: Seq[CreatePrimmPythonWorkbook.PrimmSheet] = this match {
+    case Course => PrimmPythonCourse.sheets
+    case Examples => PrimmPythonExamples.sheets
   }
 }
 
 object CreatePrimmPythonWorkbook {
-  val group = "primmPythonWorkbook"
+  /** The hints of every comparison of a run with the prediction made before it. */
+  val comparePrediction: Seq[String] = Seq("comparePredictionHint0", "comparePredictionHint1")
 
-  /** Python only for now; the programs are language states, so further editor languages need no new content. */
-  val EditorConfig: ProgrammingEditorConfig = ProgrammingEditorConfig.allLibraries.copy(allowedLanguages = Seq(Python))
-
-  /** `code` as a program of the course's editors, with the libraries they offer. */
+  /** `code` as a program of the course's editors (Python only for now; the programs are language states, so further
+    * editor languages need no new content), with the libraries they offer.
+    */
   def program(code: String): ProgrammingState =
-    ProgrammingState.fromRaw(code, Python).updateDependencies(_ ++ EditorConfig.allowedDependencies.toSet)
+    ProgrammingState.fromRaw(code, Python).updateDependencies(_ ++ ProgrammingEditorConfig.python.allowedDependencies.toSet)
 
-  case class PrimmSheet(stem: String, program: String, helpers: Int, tasks: Seq[PrimmTask]) {
+  /** A worksheet: its `program` stands beside the explanations of its parts (`helpers` of them), after the text
+    * `<stem>ProgramIntro` where `programIntro` says so. */
+  case class PrimmSheet(stem: String, program: String, helpers: Int, tasks: Seq[PrimmTask], programIntro: Boolean = false) {
     /** What the sheet's editors show beside the program: the drawing of a turtle program, else what it prints. */
     def preview: ExercisePreviews = if program.contains("from turtle import") then ExercisePreviews.FromGraders
-    else ExercisePreviews.Listed(Seq(DerivedContent(WorkbookContent(InteractionEditorLabel.ProgramExecution("Console")),
-      ContentView.Console(ProgramSource.OwnAnswer))), Nil)
+    else ExercisePreviews.Listed(Seq(ExercisePreviews.console), Nil)
   }
 
   case class PrimmTask(description: Boolean, helpers: Int, subtasks: Seq[PrimmSubtask])
 
   /** `phrasing` adds Max's sentence starters (`<key>Phrasing`) and `hints` is the number of his staged hints
-    * (`<key>Hint<index>`), all shown as hint cards, the sentence starters first; `image` shows the task's picture (`<key>Image`) below its text.
+    * (`<key>Hint<index>`), all shown as hint cards, the sentence starters first, then the hints several subtasks share
+    * (`sharedHints`, keys of their own); `image` shows the task's picture (`<key>Image`) below its text.
     */
-  case class PrimmSubtask(answer: PrimmAnswer, phrasing: Boolean, hints: Int, image: Boolean = false)
+  case class PrimmSubtask(answer: PrimmAnswer, phrasing: Boolean, hints: Int, image: Boolean = false,
+      sharedHints: Seq[String] = Nil)
 
   enum PrimmAnswer {
     /** Text only; the editor follows where it asks to run code. */
     case Instruction(runsProgram: Boolean)
     case Text
-    /** A short answer checked against the accepted spellings, with the explanation `<key>Explanation` if `explained`. */
-    case Checked(accepted: Seq[String], explained: Boolean)
-    /** One correct option among `options`; `explained` options have an explanation `<key>Explanation<index>`. */
+    /** A number field ([[NumberInteraction]]), whole unless `value` is not, explained by `<key>Explanation`
+      * once it is right. */
+    case Number(value: BigDecimal)
+    /** A term or short phrase; an LLM grades it against the solution `<key>Explanation` by the worksheets' one criterion
+      * `shortAnswerCriterion`: the meaning counts, not the wording, spelling or language. */
+    case Short
+    /** The `correct` options among `options`, to be picked together where there are several; `explained` options have an
+      * explanation `<key>Explanation<index>`.
+      */
     case Choice(options: Int, correct: Seq[Int], explained: Set[Int])
     /** A programming task in the editor, starting from `start`, checked by `checks`; a task whose result is free (a
       * "similar pattern", random dots) or needs input has none. */

@@ -173,7 +173,7 @@ object SnapControlFlow {
         if !isSupportedValue(forExpr.start, userFunctions) || !isSupportedValue(forExpr.end, userFunctions) then Some("for range")
         else bodyProblems(forExpr.body, userFunctions)
       case loop: BeForEach =>
-        if !iteratesList(loop) then Some("for each item of a set or dictionary")
+        if !iteratesList(loop) then Some("for each item of a set, dictionary or text")
         else if !isSupportedValue(loop.collection, userFunctions) then Some("for each list")
         else bodyProblems(loop.body, userFunctions)
       case defn: BeDefineFunction =>
@@ -239,9 +239,10 @@ object SnapControlFlow {
             supportedOperator(call) &&
               call.arguments.forall(isSupportedValue(_, userFunctions))
           // Library reporters such as `url` produce a value in Snap as well.
-          case _ if isToText(call) || isNumberWidening(call) || isMathReporter(call) || TextIntrinsics.intrinsics.exists(call.funcDef.intrinsic.contains) => call.arguments.forall(isSupportedValue(_, userFunctions))
+          case _ if isToText(call) || isNumberWidening(call) || isMathReporter(call) || TextIntrinsics.intrinsics.exists(call.funcDef.intrinsic.contains) =>
+            !call.funcDef.intrinsic.exists(intrinsicsWithoutBlocks) && call.arguments.forall(isSupportedValue(_, userFunctions))
           case _ if ListFunctionality.isListOperation(call.funcDef) =>
-            (!call.funcDef.intrinsic.exists(listCommands) || call.funcDef.intrinsic.contains(BeIntrinsic.ListRemoveAt)) && !call.funcDef.intrinsic.exists(listsWithoutBlocks) &&
+            (!call.funcDef.intrinsic.exists(listCommands) || call.funcDef.intrinsic.contains(BeIntrinsic.ListRemoveAt)) && !call.funcDef.intrinsic.exists(intrinsicsWithoutBlocks) &&
               listInputs(call).forall(isSupportedValue(_, userFunctions))
           // The turtle's coordinates are Snap's `x position` and `y position` reporters.
           case _ if TurtleOperations.queryOf(call.funcDef).nonEmpty => call.arguments.isEmpty
@@ -419,14 +420,16 @@ object SnapControlFlow {
   /** List operations that are Snap commands (`replace item`, `add`); the others are reporters. */
   private val listCommands: Set[BeIntrinsic] = Set(BeIntrinsic.ListSet, BeIntrinsic.ListAppend, BeIntrinsic.ListRemoveAt, BeIntrinsic.ListInsert)
 
-  /** List operations Snap has no block for: copying a computed list or set into a new list. */
-  private val listsWithoutBlocks: Set[BeIntrinsic] = Set(BeIntrinsic.ListFrom)
+  /** Operations Snap has no block for: copying a computed list or set into a new list, and whether a text has only
+    * letters (Snap has no letter class).
+    */
+  private val intrinsicsWithoutBlocks: Set[BeIntrinsic] = Set(BeIntrinsic.ListFrom, BeIntrinsic.TextIsLetters)
 
   /** Snap's `for each item in list` iterates lists only. */
-  private def iteratesList(loop: BeForEach): Boolean = loop.collection.staticInformationExpression.staticType match {
+  private def iteratesList(loop: BeForEach): Boolean = !BeForEach.iteratesText(loop) && (loop.collection.staticInformationExpression.staticType match {
     case _: BeDataType.SetType | _: BeDataType.DictType => false
     case _ => true
-  }
+  })
 
   /** The list a list method is called on, then its arguments. */
   private def listInputs(call: BeFunctionCall): List[BeExpression] = call.target.receiver.toList ++ call.arguments

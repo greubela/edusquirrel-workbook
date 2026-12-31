@@ -7,6 +7,7 @@ import it.evadid.workbook.serialization.WorkbookElementFactory.constructorLayout
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.{ElementId, WorkbookDisplayElement, WorkbookElement}
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.WorkbookLabel
+import it.evadid.workbook.elements.structure.ExerciseGroup
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementReference, WorkbookElementSerializable}
 import upickle.default.*
 import upickle.implicits.key
@@ -18,6 +19,20 @@ case class LabeledWorkbookElement[T <: WorkbookElement](override val elementId: 
 }
 
 object LabeledWorkbookElement {
+
+  /** A labelled text: `body` under the heading `title`, coloured by `labelType`; the text itself is `<id>-body`. */
+  def text(elementId: ElementId, title: LanguageMapContentId, body: LanguageMapContentId, labelType: LabelType): LabeledWorkbookElement[WorkbookElement] =
+    LabeledWorkbookElement(elementId, ContentDisplay.text(ElementId(s"${elementId.text}-body"), body), WorkbookLabel(title, labelType))
+
+  /** A term box (a term, concept or example): its title `<term>Title` above the text `term`. */
+  def term(elementId: ElementId, term: LanguageMapContentId): LabeledWorkbookElement[WorkbookElement] =
+    text(elementId, LanguageMapContentId(term.languageMapId, s"${term.entryKey}title"), term, TermLabel)
+
+  /** A labelled box of several parts, e.g. a text with a picture or table between its paragraphs; the parts are the
+    * group `<id>-body`.
+    */
+  def group(elementId: ElementId, title: LanguageMapContentId, labelType: LabelType, parts: Seq[WorkbookElement]): LabeledWorkbookElement[WorkbookElement] =
+    LabeledWorkbookElement(elementId, ExerciseGroup(ElementId(s"${elementId.text}-body"), parts), WorkbookLabel(title, labelType))
 
   lazy val factory: WorkbookElementFactory[LabeledWorkbookElement[WorkbookElement]] = new WorkbookElementFactory[LabeledWorkbookElement[WorkbookElement]]() {
     override lazy val elementMapAndOrderForConstructorLike = constructorLayout("elementId", "baseElement", "label")

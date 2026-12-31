@@ -6,7 +6,6 @@ import it.evadid.evacuation.core.datastructures.matrix.{MatrixDimension, MatrixP
 import it.evadid.evacuation.core.graphic.spritemap.SpriteMapConfig.parseSpriteMapAnimLine
 import it.evadid.evacuation.core.graphic.sprites._
 import it.evadid.evacuation.core.graphic.sprites.traits.Sprite
-import it.evadid.evacuation.core.io.instances.eva.config.SpriteMapMetaConfig
 
 
 case class SpriteMapConfig(formatLines: Seq[String], config: SpriteMapMetaConfig) {

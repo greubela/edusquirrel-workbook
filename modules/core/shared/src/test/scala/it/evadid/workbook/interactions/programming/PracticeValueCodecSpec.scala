@@ -2,7 +2,6 @@ package it.evadid.workbook.interactions.programming
 
 
 import it.evadid.workbook.abstractions.WorkbookStructuringType
-import it.evadid.workbook.interactions.basic.LabeledNumberInteraction.{NumberType, NumberInteractionConfig}
 import it.evadid.workbook.abstractions.grading.Verdict
 import it.evadid.core.util.io.CodecLaws.assertRoundTrips
 import munit.FunSuite
@@ -18,11 +17,5 @@ class PracticeValueCodecSpec extends FunSuite {
   }
   test("workbook structure kinds round trip") {
     WorkbookStructuringType.values.foreach(assertRoundTrips(_))
-  }
-  test("number interaction configurations preserve every numeric policy") {
-    NumberType.values.foreach { kind =>
-      assertRoundTrips(kind)
-      assertRoundTrips(NumberInteractionConfig(kind))
-    }
   }
 }

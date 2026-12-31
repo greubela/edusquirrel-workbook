@@ -69,7 +69,7 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
     (rows.checks.map(_.tab).toSeq ++ rows.hints).find(_.tabKey == key).get.content(()).getDomElement()
 
   private def reporterOf[F <: it.evadid.workbook.abstractions.InteractionFormat](exercise: it.evadid.workbook.abstractions.WorkbookInteractionElement[F]) =
-    GradingReporter(GradedPart.whole(exercise), fullInfo.interactions)
+    GradingReporter(GradedPart.whole(exercise), fullInfo.interactions, () => ())
 
   test("the Test tab omits hidden tests, updates public feedback language and follows result updates") {
     val public = grader("public-description")
@@ -145,7 +145,7 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
     val tests = List(grader("first"), grader("second"), grader("secret", true))
     val exercise = ProgrammingExercise.free(ElementId("feedback-shared-source"), graders = ProgrammingGraders(tests))
     inOpenWorkbook(exercise) {
-      val reporter = GradingReporter(GradedPart.whole(exercise), fullInfo.interactions)
+      val reporter = GradingReporter(GradedPart.whole(exercise), fullInfo.interactions, () => ())
       val overview = rail(exercise, reporter)
       val tab = sideTab(exercise, reporter, "test")
       val close = mount(div(overview, tab))
@@ -213,7 +213,7 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
     val exercise = TextInteraction(ElementId("hint-cards"), hintCards = Seq(LanguageMapContentId("test/card0"), LanguageMapContentId("test/card1")))
     val cards = exercise.scaffoldingElements.head.reference
     inOpenWorkbook(exercise) {
-      val overview = rail(exercise, GradingReporter(GradedPart.whole(exercise), fullInfo.interactions))
+      val overview = rail(exercise, GradingReporter(GradedPart.whole(exercise), fullInfo.interactions, () => ()))
       val close = mount(overview)
       def shown = overview.ref.querySelector(".interaction-drawer .feedback-hint-text").textContent
       def request = overview.ref.querySelectorAll(".interaction-drawer__column")(2).querySelector("button").asInstanceOf[HTMLButtonElement]

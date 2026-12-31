@@ -17,8 +17,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLan
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.elements.display.{ContentDisplay, CollapsibleInstructionElement, WorkbookSubmissionElement}
-import it.evadid.workbook.interactions.basic.{LabeledCheckboxInteraction, LabeledNumberInteraction, TextInteraction}
-import it.evadid.workbook.interactions.basic.LabeledNumberInteraction.NumberType
+import it.evadid.workbook.interactions.basic.{LabeledCheckboxInteraction, NumberInteraction, TextInteraction}
 import it.evadid.workbook.elements.display.{MailPreview, MailSortingSolution, SketchDownload}
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
 import it.evadid.workbook.interactions.assignment.{AssignmentInteraction, AssignmentItem}
@@ -31,7 +30,7 @@ import it.evadid.workbook.abstractions.FeedbackRunningBehavior
 import it.evadid.workbook.interactions.neuron.*
 import it.evadid.workbook.interactions.table.*
 import it.evadid.workbook.abstractions.grading.AcceptedAnswer
-import it.evadid.core.datastructures.number.{BaseUnit, MeasureUnit, SiPrefix}
+import it.evadid.core.datastructures.number.{BaseUnit, MeasureUnit, NumberBound, NumberMode, NumberUnit, SiPrefix}
 import it.evadid.workbook.interactions.flowChain.{FlowChainInteraction, FlowChainPart}
 import it.evadid.workbook.interactions.pixel.*
 import it.evadid.workbook.interactions.blockchain.*
@@ -93,7 +92,7 @@ object WorkbookElementSamples {
       AnswerTableInteraction(ElementId("table"), content("table/title"), List(content("table/row"), content("table/numberRow")),
         List(content("table/a"), content("table/b")), List(List(
           FixedTableCell(content("table/given")), EditableTableCell(Some(AcceptedAnswer.spellings("table/zero", "table/one")), List(content("table/zero"), content("table/one")))),
-          List(FixedTableCell(content("table/given")), EditableTableCell(Some(List(AcceptedAnswer.Number(BigDecimal("2.4"), BigDecimal("0.5"), Some(MeasureUnit(Some(SiPrefix.Kilo), BaseUnit.WattHour))),
+          List(FixedTableCell(content("table/given")), EditableTableCell(Some(List(AcceptedAnswer.Number(BigDecimal("2.4"), BigDecimal("0.5"), Some(NumberUnit.Measure(MeasureUnit(Some(SiPrefix.Kilo), BaseUnit.WattHour)))),
             AcceptedAnswer.Spelling("2^1"))))))),
       FlowChainInteraction(ElementId("flow-chain"), List(FlowChainPart.Fixed(WorkbookContent(content("flow/sender"))), FlowChainPart.Gap,
         FlowChainPart.Fixed(WorkbookContent(content("flow/bank"))), FlowChainPart.Gap), List(content("flow/hint"))),
@@ -139,7 +138,8 @@ object WorkbookElementSamples {
       TextInteraction(ElementId("text-feedback"), llm = Some(TextInteraction.LlmHelp(content("text/task"), Some(content("text/solution")),
         Some(TextInteraction.ContentForLlmInteraction(content("text/hint"), Map.empty)), List(TextInteraction.ContentForLlmInteraction(content("text/criterion"), Map.empty))))),
       LabeledCheckboxInteraction(ElementId("checkbox-1"), content("label/checkbox")),
-      LabeledNumberInteraction(ElementId("number-1"), content("label/number"), NumberType.FractionLike, "1.5", BigDecimal("0.125")),
+      NumberInteraction(ElementId("number-1"), NumberMode.Decimal, Some(TextInteraction.TextCheck(List(AcceptedAnswer.Number(4, 1,
+        Some(NumberUnit.Custom("Äpfel")), NumberBound.AtLeast)), Some(content("number/explanation")))), Some(content("label/number")), List(content("number/hint"))),
       SketchDownload(ElementId("download-1"), content("label/download"), "sketch", SketchDownload.Source.Reference(special, ElementId("reorder-1"))),
       SketchDownload(ElementId("download-own"), content("label/download"), "own", SketchDownload.Source.OwnProgram(ElementId("java-stage"))),
       ContentDisplay(ElementId("display-1"), WorkbookContent(content("instruction/body"))),

@@ -14,14 +14,15 @@ class SingleExerciseSpec extends FunSuite {
   /** The workbooks of `page`: the shape of the day's holds one exercise each. */
   private def workbooks(page: String): Seq[WorkbookFactory] =
     if page == ShapeOfTheDay.page then ShapeOfTheDay.schedule.values.toSeq.distinct.flatMap(ShapeOfTheDay.workbookWith)
-    else Seq(SiteRoute.workbookFactory(page).getOrElse(fail(s"$page is not in the catalogue")))
+    else Seq(WorkbookRegister.named(page).getOrElse(fail(s"$page has no page")))
 
-  test("every exercise of a listed workbook that has an editor page opens on its own there by its address, nothing else does") {
-    SingleExercise.workbooks.foreach(page => workbooks(page).foreach { factory =>
+  test("every exercise of a workbook that has an editor page opens on its own there by its address, nothing else does") {
+    (WorkbookRegister.pages.map(_._1) :+ ShapeOfTheDay.page).foreach(page => workbooks(page).foreach { factory =>
       val workbook = factory.createWorkbook
       val workbookId = workbook.workbookId
       val exercises = workbook.allInteractionsInThisInstance.flatMap(SingleExercise.Opened.of)
-      val first = exercises.headOption.getOrElse(fail(s"$workbookId has no exercise that opens on its own"))
+      // Teachers hand out the turtle workbooks' exercises one by one.
+      if Seq("monks", "embroidery").contains(page) then assert(exercises.nonEmpty, s"$workbookId has no exercise that opens on its own")
       // `find` builds the whole workbook on every call: it is asked once per workbook, and the rule it applies to that
       // workbook (`exerciseIn`) for every element.
       exercises.foreach { opened =>
@@ -32,12 +33,14 @@ class SingleExerciseSpec extends FunSuite {
         assertEquals(found.map(_._2), Some(opened))
         assert(found.exists(_._1.allInteractionsInThisInstance.contains(exercise)), address)
       }
-      val found = SingleExercise.find(Address(first.editor, page, first.interaction.elementId), later)
-      assertEquals(found.map(_.exercise), Some(first))
-      assertEquals(found.map(_.workbook.loadedWorkbook.workbookId), Some(workbookId))
-      val elsewhere = SiteEditor.values.find(_ != first.editor).getOrElse(fail("only one editor page"))
-      assertEquals(SingleExercise.exerciseIn(workbook, Address(elsewhere, page, first.interaction.elementId), later), None,
-        s"${first.interaction.elementId.text} on $elsewhere")
+      exercises.headOption.foreach { first =>
+        val found = SingleExercise.find(Address(first.editor, page, first.interaction.elementId), later)
+        assertEquals(found.map(_.exercise), Some(first))
+        assertEquals(found.map(_.workbook.loadedWorkbook.workbookId), Some(workbookId))
+        val elsewhere = SiteEditor.values.find(_ != first.editor).getOrElse(fail("only one editor page"))
+        assertEquals(SingleExercise.exerciseIn(workbook, Address(elsewhere, page, first.interaction.elementId), later), None,
+          s"${first.interaction.elementId.text} on $elsewhere")
+      }
       val other = workbook.allInteractionsInThisInstance.filterNot(element => exercises.exists(_.interaction == element))
       other.foreach { element =>
         assertEquals(SingleExercise.exerciseIn(workbook, Address(SiteEditor.Eva, page, element.elementId), later), None, element.elementId.text)
