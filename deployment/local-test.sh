@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Local test setup: builds the server, client and worker, then runs the backend on port 9000 against a
-# disposable MySQL 8.4 in Docker and serves the pages at http://localhost:8000/homepage/ (tools/dev/serve-site.mjs,
+# disposable MySQL in Docker and serves the pages at http://localhost:8000/homepage/ (tools/dev/serve-site.mjs,
 # which delivers homepage/app.html for the page addresses as homepage.htaccess does on the webspace). Needs sbt,
 # Node, Java and a running Docker; on Windows it runs in Git Bash with Docker Desktop. Reads no secrets and sends no
 # mail (mail commands fail, as in any backend without mail settings). Ctrl-C stops everything it started.
@@ -81,10 +81,10 @@ start_dev_database() {
   fi
   if [[ "$keep_database" == true ]]; then data=(--volume edusquirrel-dev-mysql-data:/var/lib/mysql); fi
   export SQL_HOST=127.0.0.1 SQL_PORT="$database_port" SQL_DATABASE=edusquirrel SQL_USER=edusquirrel SQL_PW=local-dev
-  log "starting MySQL 8.4 in Docker on 127.0.0.1:$database_port"
+  log "starting $MYSQL_IMAGE in Docker on 127.0.0.1:$database_port"
   docker run --detach --rm --name "$container" --publish "127.0.0.1:$database_port:3306" "${data[@]}" \
     -e MYSQL_DATABASE="$SQL_DATABASE" -e MYSQL_USER="$SQL_USER" -e MYSQL_PASSWORD="$SQL_PW" \
-    -e MYSQL_RANDOM_ROOT_PASSWORD=yes mysql:8.4 > /dev/null || die "could not start the MySQL container"
+    -e MYSQL_RANDOM_ROOT_PASSWORD=yes "$MYSQL_IMAGE" > /dev/null || die "could not start the MySQL container"
   on_exit "docker rm -f $container > /dev/null 2>&1"
   # TCP answers only once the image's initialization is done (its temporary server has no network).
   local attempt

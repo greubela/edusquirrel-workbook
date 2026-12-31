@@ -2,7 +2,6 @@ package it.evadid.server.http
 
 import it.evadid.distribution.command.*
 import it.evadid.distribution.formats.ExecutionClientResponse
-import it.evadid.distribution.formats.ExecutionClientResponse.{AdditionalLoggingOutput, ExecutionClientResponseTimestamps}
 import it.evadid.server.ServerConfig
 import it.evadid.server.commands.BackendCommandHandler
 import it.evadid.core.util.logging.Logger
@@ -30,9 +29,10 @@ final class HttpApi(config: ServerConfig, commands: BackendCommandHandler, start
     val commandParser = BodyParser("execution command") { request =>
       parsers.tolerantText(maxLength = maxCommandBodyBytes)(request).map {
         case Left(result) if result.header.status == 413 =>
-          val response = fail(Instant.now(),
-            s"Execution command exceeds the $maxCommandBodyBytes byte request limit. Reduce the saved history or attached data.",
-            None, None, requestLogger("CommandBodyParser"))
+          val message =
+            s"Execution command exceeds the $maxCommandBodyBytes byte request limit. Reduce the saved history or attached data."
+          val response = ExecutionClientResponse.failure(Instant.now(), message, SerializedException(message), None,
+            requestLogger("CommandBodyParser"))
           // The rest of the body is not read: closing the connection stops a client that is still sending it.
           Left(EntityTooLarge(JsonText.write(response)).as("application/json")
             .withHeaders(cors(request) :+ (HeaderNames.CONNECTION -> "close") *))
@@ -66,10 +66,12 @@ final class HttpApi(config: ServerConfig, commands: BackendCommandHandler, start
       (ExecutionCommand.tryParse(body).get, verifiedToken)
     }.flatMap { (command, verifiedToken) =>
       commands.handleExecution(received, command, verifiedToken, remoteAddress, logger).recover { case NonFatal(error) =>
-        fail(received, "Could not handle ExecutionCommand: " + error.getMessage, Some(SerializedException(error)), Some(command), logger)
+        ExecutionClientResponse.failure(received, "Could not handle ExecutionCommand: " + error.getMessage,
+          SerializedException(error), Some(command), logger)
       }
     }.recover { case NonFatal(error) =>
-      fail(received, "Could not read ExecutionCommand: " + error.getMessage, Some(SerializedException(error)), None, logger)
+      ExecutionClientResponse.failure(received, "Could not read ExecutionCommand: " + error.getMessage,
+        SerializedException(error), None, logger)
     }
   }
 
@@ -87,15 +89,6 @@ object HttpApi {
   private[server] val maxCommandBodyBytes: Long = 100L * 1024 * 1024
 
   private def requestLogger(name: String): Logger = Logger.withNameAndPrefixes(Some(name), PrintToStdLogger.printEverything)
-
-  def fail(commandReceived: Instant, msg: String, cause: Option[SerializedException], command: Option[ExecutionCommand], logger: Logger): ExecutionClientResponse = {
-    logger.logError(msg)
-    ExecutionClientResponse(
-      ExecutionClientResponseTimestamps(commandReceived, commandReceived, Instant.now()),
-      Left(cause.getOrElse(SerializedException(msg))), command,
-      AdditionalLoggingOutput(logger.getOut(), logger.getErr())
-    )
-  }
 
   /** CORS headers for an allowed request origin; none otherwise, so browsers keep blocking other origins. */
   private[server] def corsHeaders(request: RequestHeader, allowedOrigins: Set[String]): Seq[(String, String)] =

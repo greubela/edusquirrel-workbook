@@ -123,8 +123,8 @@ final class WorkbookEditorState(fullInfo: FullInfo) {
   val catalogue: Seq[DigitalWorkbookCatalog.Entry] = DigitalWorkbookCatalog.entries.filter(_.native.nonEmpty)
 
   /** Opens a copy of the catalogue workbook of `entry`, with its loaded texts. */
-  def openCopy(entry: DigitalWorkbookCatalog.Entry): Unit = entry.native.foreach { native =>
-    scala.util.Try(native.factory().createWorkbook) match {
+  def openCopy(entry: DigitalWorkbookCatalog.Entry): Unit = entry.native.foreach { factory =>
+    scala.util.Try(factory().createWorkbook) match {
       case Success(workbook) => replace(WorkbookDraft.of(workbook, fullInfo.homepageInfoNow().languageMapStore.parsedTriples))
       case Failure(error) => problem.set(Some(WorkbookEditProblem.failed(error)))
     }

@@ -15,7 +15,6 @@ there. Check that a finding still holds before starting; remove it here once it 
 4. Snap adaptations in one way (section 9).
 5. CSS base layer and status tokens (section 10), together with the open line-height scale
    ([code-cleanup candidates](../code-cleanup/candidates.md)).
-6. One workbook register (section 12).
 
 ## 1. Language knowledge without one place
 
@@ -23,10 +22,8 @@ The rules per programming language live in one `LanguageProfile` per language, r
 ([language profile](../../architecture/language-profile.md)); its open points are listed there. Still deciding by
 `language == …` outside the profiles (about 80 comparisons in core and client main code):
 
-- **Intrinsics:** `IntrinsicSpellings.unsupportedCall` (hard-coded Python and Java sets), `ReadIntrinsicCalls` (`pi`),
-  `ArduinoIntrinsics`, `ListIntrinsics` (length attribute or function).
-- **Binding:** the per-language call cases of `CallBinding` and `ParsedProgramBuilder`
-  ([code-cleanup candidates](../code-cleanup/candidates.md)).
+- **Intrinsics and binding:** the remaining cases and the writers' hand-written spellings are listed in the
+  [code-cleanup candidates](../code-cleanup/candidates.md) ("What a library call means per language").
 - **Further places:** `MemberCompletion`, `WritingSteps` (empty Python module), `KnownDependencies`,
   `RunnableProgram`, `ElementTemplate` (start language).
 
@@ -109,10 +106,9 @@ layer order and the engine rules, then resolve the cycles.
 
 - The live evacuation floor editor and playback run on legacy grid classes with `var` state (`ScenarioEditorMode`,
   `ScenarioPlayerMode`).
-- `Var`s used as cells, read with `now()` and never observed (`HomepageStartupLogic.preheatingStarted`,
-  `ClientRuntimeConfig.pending`, `BlockchainMiningController`, `WorkbookJumpRail.lastJump`, hover vars, CodeMirror
-  runtime, several vars per Snap session against [Snap editor](../../architecture/snap-editor.md)).
-- `var` or mutable collections in the CodeMirror runtime, the QR encoder, `SnapCustomBlockRules`, the feedback demo's
+- `Var`s used as cells, read with `now()` and never observed (hover vars, CodeMirror runtime, `Workers.pools`,
+  several vars per Snap session against [Snap editor](../../architecture/snap-editor.md)).
+- `var` or mutable collections in the CodeMirror runtime, `SnapCustomBlockRules`, the feedback demo's
   prompt and quality-gate buffers, and `MultiHashMapList` inside seemingly immutable evacuation states (its `apply`
   inserts on read).
 - One answer travels as three vars (`answer`/`partialAnswer`/`temporaryAnswer`) instead of one type.
@@ -132,16 +128,14 @@ step.
   Java and Python structure dialogs solve the same task differently; three pointer-drag implementations; `Stepper` and
   `AnswerHistory.stepper`; several "after the next task" helpers (`NextTask`, `CodeMirror.inBackground`,
   `FullInfo.afterCurrentTask`, `DeferredRendering`, `PreviewTurns`); content HTML built in four ways, one sanitised;
-  data URLs and Base64 in four places; login and submission with two form state models.
+  login and submission with two form state models.
 
-## 9. Snap adapted in three ways
+## 9. Snap patches
 
-Full copies in `resources/programs/20260212TurtleStitch/adjusted/` (about 29,000 lines for about 13 and 100 changed
-lines), undocumented edits in the supposedly original `turtlestitchsrc/gui.js`, and runtime patches from Scala in four
-to five idioms beside `SnapPrototypePatch`. `SnapExtraPrimitives` can already add block specs and
-`SnapPrototypePatch.wrap` override the two `HandMorph` methods, so the copies could go. Ten of the eleven embroidery
-block specs are dead; mouse coordinates are corrected in three places; the script load list exists three times, the
-`embroidery` category four to five times; `turtlestitchsrc` is Snap 11.0.4.
+The bundled Snap is Snap 11.0.4 as published and every adaptation is a `SnapPrototypePatch`
+([Snap editor](../../architecture/snap-editor.md#presentation-and-execution)). `SnapHyperZipDefinition` still keeps
+Snap's original `initHyperZip` under a field of its own, as it calls the original from its cache;
+`SnapPrototypePatch` would need to hand out originals for it.
 
 ## 10. CSS
 
@@ -166,12 +160,10 @@ and main code only tests use (`successOrThrow`, `HtmlTabbedElement.selectable`, 
 
 ## 12. Infrastructure and embedded programs
 
-- No workbook register: `DigitalWorkbookCatalog`, `SiteRoute.formerFolders`, `SingleExercise` and the design
-  workbook map name ↔ id ↔ factory each.
 - MathWorld (React/TS/Vite) is built in every CI run but not by the webspace deploy; the standalone pages load
   `structure-editor.css` and with it the platform's global rules.
 - `CompressionExperiment` repeats the rules of the JS original with a different metadata rule; its generators depend on
-  fragile text positions. `import-phishing-mails.py` no longer produces the checked-in file.
+  fragile text positions.
 - Deployment: the MySQL version in five places, `server.env` validated twice, library versions split between
   `build.sbt` and `project/Dependencies.scala`, the MIME table three times in `tools/dev`, dev origins in the
   production CSP of `app.html`; worker and server build the error `ExecutionClientResponse` each themselves.

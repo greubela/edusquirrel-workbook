@@ -55,8 +55,8 @@ describe('startup loading', {concurrency:true}, () => {
         },
         wait:url=>{
           const relative=url.pathname.slice(prefix.length);
-          if(relative.startsWith('resources/languageMaps/') || relative.includes('/20260212TurtleStitch/adjusted/lang-'))return languages;
-          if(relative.endsWith('/adjusted/adjustedMorphic.js') || relative.endsWith('/jsxgraphcore.js'))return libraries;
+          if(relative.startsWith('resources/languageMaps/') || relative.includes('/20260212TurtleStitch/locale/lang-'))return languages;
+          if(relative.endsWith('/turtlestitchsrc/morphic.js') || relative.endsWith('/jsxgraphcore.js'))return libraries;
         }});
       workerRequest=page.waitForRequest(request=>request.url()===origin+prefix+'artifacts/newest/worker.js');
       workerRequest.catch(()=>{}); // An earlier failure closes the page; report that failure instead.
@@ -68,7 +68,7 @@ describe('startup loading', {concurrency:true}, () => {
     test('the shell renders and preheats the worker and optional scripts while configuration, translations and scripts are stalled',async()=>{
       await page.locator('.workbook-header').waitFor();
       await page.locator('.section-register').waitFor();
-      await page.waitForFunction(()=>document.querySelector('script[src$="adjusted/adjustedMorphic.js"]') && document.querySelector('script[src$="jsxgraphcore.js"]'));
+      await page.waitForFunction(()=>document.querySelector('script[src$="/turtlestitchsrc/morphic.js"]') && document.querySelector('script[src$="jsxgraphcore.js"]'));
       assert(requests.some(url=>url.includes('/languageMaps/')),'language loading has started independently');
       await page.waitForFunction(()=>performance.getEntriesByType('resource').some(entry=>entry.name.endsWith('/turtlestitchsrc/embroider.js')));
       assert.equal(await page.locator('dialog[open]').count(),0,'preheating does not construct an editor');
@@ -97,7 +97,7 @@ describe('startup loading', {concurrency:true}, () => {
 
     test('once the runtime has loaded, the preview draws its blocks and the closed editor stays closed',async()=>{
       releaseLibraries();releaseConfig();
-      await page.waitForFunction(()=>typeof window.SnapSerializer?.prototype.eduSquirrelOriginalLoadProjectModel === 'function' && !!window.EduSquirrelCodeMirror && !!window.JXG && !!window.Algebrite);
+      await page.waitForFunction(()=>typeof window.SnapSerializer?.prototype.__eduOriginal_appName_loadProjectModel === 'function' && !!window.EduSquirrelCodeMirror && !!window.JXG && !!window.Algebrite);
       await page.waitForFunction(hasBlocks,await preview().elementHandle());
       assert.equal(await page.locator('dialog[open]').count(),0,'late readiness cannot resurrect an unmounted editor');
     });
@@ -112,7 +112,7 @@ describe('startup loading', {concurrency:true}, () => {
       const scripts=await runtimeScripts();
       assert.deepEqual(scripts,initialScripts,'reopening reuses the loaded runtime');
       assert.equal(new Set(scripts).size,scripts.length,'the runtime is loaded once');
-      assert.equal(requests.filter(url=>url.endsWith('/adjusted/adjustedMorphic.js')).length,1,'preload is reused by the script and editor');
+      assert.equal(requests.filter(url=>url.endsWith('/turtlestitchsrc/morphic.js')).length,1,'preload is reused by the script and editor');
       assert(!requests.some(url=>url.endsWith('/fullturtle.js')),'the compatibility code is part of the Scala.js bundle');
       assert.deepEqual(errors,[]);
     });

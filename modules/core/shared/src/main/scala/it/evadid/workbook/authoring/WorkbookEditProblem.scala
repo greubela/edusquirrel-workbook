@@ -53,7 +53,7 @@ enum WorkbookEditProblem {
     case NotAllowedHere => Messages("WorkbookEdit-NotAllowedHere")
     case FixedChildren(id) => Messages("WorkbookEdit-FixedChildren", Messages.code(id.text))
     case NoWorkbookFile => Messages("WorkbookEdit-NoWorkbookFile", Messages.code(WorkbookArchive.Extension))
-    case UnreadableFile(path, detail) => Messages("WorkbookEdit-UnreadableFile", Messages.code(path), Messages.code(detail))
+    case UnreadableFile(path, detail) => Messages("ImportUnreadable", Messages.code(path), Messages.code(detail))
     case UnreadableArchive(detail) => Messages("WorkbookEdit-UnreadableArchive", Messages.code(detail))
     case UnreadableElements(ids) =>
       Messages("WorkbookEdit-UnreadableElements", Messages.number(ids.size), Messages.code(ids.map(_.text).mkString(", ")))

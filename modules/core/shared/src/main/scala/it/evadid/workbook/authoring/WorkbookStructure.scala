@@ -56,6 +56,7 @@ object WorkbookStructure {
     else workbook.sections.foldRight(Right(Nil): Either[WorkbookEditProblem, List[WorkbookSection]]) { (section, rest) =>
       rest.flatMap(done => inside(section).flatMap {
         case changed: WorkbookSection => Right(changed :: done)
+        // Only the editor's own code could replace a section by another element: a technical failure, not a refusal.
         case other => Left(WorkbookEditProblem.Failed(s"${other.elementId} replaces a section by another element."))
       })
     }.map(sections => relinked(workbook.copy(sections = sections)))

@@ -6,8 +6,8 @@ import it.evadid.workbook.abstractions.ElementId
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.session.user.User
 import it.evadid.workbook.elements.structure.Workbook
-import it.evadid.workbook.elements.structure.Workbook.WorkbookMetadata
 import it.evadid.workbook.interactions.evacuation.{EvacuationFlowInteraction, EvacuationSimulationInteraction}
+import it.evadid.workbook.elements.structure.WorkbookSection
 
 /** What the simulators' pages edit without an exercise: the grid simulator's page ([[SiteEditor.EvacuationGrid]]) one
   * free evacuation experiment on an empty floor, the flow simulator's page ([[SiteEditor.EvacuationFlow]]) one free flow
@@ -24,7 +24,8 @@ object CreateEvacuationEditorWorkbook extends WorkbookFactory {
   /** The network the flow simulator's page edits; its id names the saved answer. */
   val flow: EvacuationFlowInteraction = EvacuationFlowInteraction(ElementId("evacuation-editor-flow"))
 
-  override def createWorkbook: Workbook = Workbook(workbookId,
-    WorkbookMetadata(Set(User.AndreGreubel), Set(), LanguageMapContentId("editorPage/evacuationTitle"), languages),
-    List(section(ElementId("evacuation-editor"), "editorPage/evacuationTitle", List(experiment, flow))))
+  override def createWorkbook: Workbook = {
+    val title = LanguageMapContentId.inGroup("editorPage")("evacuationTitle")
+    workbook(title, List(WorkbookSection.titled(ElementId("evacuation-editor"), title, List(experiment, flow))), User.AndreGreubel)
+  }
 }

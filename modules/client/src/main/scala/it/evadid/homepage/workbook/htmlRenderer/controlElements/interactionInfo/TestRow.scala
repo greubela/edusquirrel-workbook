@@ -8,6 +8,7 @@ import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.FeedbackPresentation.*
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookLabel}
 import it.evadid.workbook.reports.{GradingAction, GradingSummary}
+import it.evadid.workbook.session.user.LearnedAction
 
 import java.time.Instant
 
@@ -26,9 +27,22 @@ private[interactionInfo] object TestRow {
   }
 
   def apply[F <: InteractionFormat](view: InteractionFeedbackView[F]): InteractionRow =
-    InteractionRow("test", view.grading.map(icon), WorkbookLabel.InteractionRow("Test"), summaryText(view, Group.Required), Val(None),
+    InteractionRow("test", InteractionRow.Entry(view.grading.map(icon), WorkbookLabel.InteractionRow("Test"), summaryText(view, Group.Required)),
       () => InteractionRow.Columns(column(view, Group.Required), column(view, Group.Optional), action(view)),
-      view.reporter.requestedCheckEnded)
+      InteractionRow.Calls(open = view.reporter.requestedCheckEnded, cue = cue(view)))
+
+  /** How long, in ms, a changed answer stays as it is before the Test entry asks to be noticed. */
+  val cueDelay = 10000
+
+  /** Whether the Test entry asks to be noticed: the answer changed on this page, then stayed as it is for [[cueDelay]]
+    * ms, waits for a check, and the user has never asked for one ([[LearnedAction.Checked]]).
+    */
+  private def cue[F <: InteractionFormat](view: InteractionFeedbackView[F]): Signal[Boolean] = {
+    val edits = view.reporter.report.map(_.answer).distinct.changes
+    val settled = EventStream.merge(edits.mapTo(false), edits.debounce(cueDelay).mapTo(true)).startWith(false)
+    settled.combineWith(view.gradingAction, view.fullInfo.signals.learned(LearnedAction.Checked))
+      .map((still, action, learned) => still && action == GradingAction.Check && !learned).distinct
+  }
 
   private[interactionInfo] def icon(summary: GradingSummary): UiIcon = {
     import GradingSummary.Level.*

@@ -1,0 +1,388 @@
+{
+  "title": "Programmieren lernen mit einer Visual Novel in Scratch",
+  "noteTitle": "Hinweis",
+  "storyTitle": "Geschichte",
+  "tip1Title": "Tipp 1",
+  "tip2Title": "Tipp 2",
+  "tip3Title": "Tipp 3",
+  "motion": "Bewegung",
+  "looks": "Aussehen",
+  "sound": "Klang",
+  "events": "Ereignisse",
+  "control": "Steuerung",
+  "sensing": "Fühlen",
+  "operators": "Operatoren",
+  "variables": "Variablen",
+  "myBlocks": "Meine Blöcke",
+  "s0Title": "Visual Novel",
+  "subtitle": "Ein Kurs für alle, die Geschichten lieben – Jahrgang 5–8",
+  "guidesTitle": "Wir begleiten dich",
+  "adaImage": {
+    "image": "visualNovel/ada-lovelace.jpg",
+    "caption": "Ada Lovelace",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "ada": "Mein Name ist Ada Lovelace. Manch einer würde sagen, ich bin die erste Programmiererin der Welt.",
+  "margaretImage": {
+    "image": "visualNovel/margaret-hamilton.jpg",
+    "caption": "Margaret Hamilton",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "margaret": "Mein Name ist Margaret Hamilton. Ich habe die Abteilung geleitet, die die Flugsoftware der NASA-Mission zum Mond entwickelt hat. Den geschriebenen Code der Software könnt ihr neben mir auf dem Bild sehen.",
+  "guidesEnd": "Wir werden dich durch das Arbeitsheft begleiten. Wenn du Fragen hast, kannst du auch gerne deine Lehrerin fragen.",
+  "s0CriteriaTitle": "Was ist eine Visual Novel?",
+  "s0Criteria": {
+    "markdown": "Nutze eine Suchmaschine, um herauszufinden, was eine Visual Novel ist. **Nenne** mir drei Kriterien einer Visual Novel."
+  },
+  "s1Title": "Scratch kennenlernen",
+  "s1OpenTitle": "Scratch öffnen",
+  "s1Open": {
+    "markdown": "Steuere folgende Internetseite an: [scratch.mit.edu](https://scratch.mit.edu/). Drücke anschließend oben links auf „Entwickeln“."
+  },
+  "s1Language": "Auf der Internetseite sind alle Wörter in Englisch? Dann drücke auf „Create“ und schaue dir anschließend die Anleitung im Anhang an, wie die Sprache auf Deutsch geändert wird.",
+  "s1Tutorial": "Schaue dir das erste Tutorial an, um Scratch kennenzulernen.",
+  "s1TutorialImage": {
+    "image": "visualNovel/tutorial.png",
+    "caption": "Wo finde ich das Tutorial?",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s1ExploreTitle": "Durch Scratch stöbern",
+  "s1Explore": "Nimm dir etwas Zeit und stöbere durch Scratch.",
+  "s1Categories": {
+    "markdown": "**Gib** mir an, welche Blockkategorien es gibt."
+  },
+  "s1Say": "Zu welcher Kategorie gehört der Block „sage …“?",
+  "s1Equals": "Zu welcher Kategorie gehört der Block „… = …“?",
+  "s1KeyPressed": "Zu welcher Kategorie gehört der Block „Wenn Taste … gedrückt wird“?",
+  "s1Motion": {
+    "markdown": "**Beschreibe**, was mit der Figur passiert, wenn ein Block aus der Kategorie „Bewegung“ ausgeführt wird."
+  },
+  "s1ChooseTitle": "Figuren und Hintergrund",
+  "s1Choose": "Entscheide dich beim Stöbern für drei Figuren und ein Hintergrundbild, die du für deine Visual Novel verwenden willst. Für welche Figuren und für welchen Hintergrund hast du dich entschieden?",
+  "character1": "Figur 1",
+  "character2": "Figur 2",
+  "character3": "Figur 3",
+  "background": "Hintergrund",
+  "yourChoice": "Deine Wahl",
+  "s2Title": "Visual Novel zeichnen",
+  "s2DrawTitle": "Auf Papier zeichnen",
+  "s2Draw": "Zeichne auf einem weißen Blatt Papier deine Visual Novel. Du hast dafür 30 Minuten Zeit. Auf einem Blatt sollten nicht mehr als 8 Szenen sein. Achte darauf, dass die Szenen zeilenweise angeordnet sind (so wie du ein Buch liest).",
+  "s2Paper": "Du findest weiße Blätter auf dem Lehrertisch.",
+  "s2Count": "Wie viele Szenen hast du in 30 Minuten geschafft?",
+  "s3Title": "Visual Novel in Scratch (1)",
+  "s3Intro": "In diesem Kapitel beginnen wir mit dem Programmieren deiner Visual Novel.",
+  "s3FirstTitle": "Die erste Szene",
+  "s3First": {
+    "markdown": "1. Erstelle deine erste Szene in Scratch.\n2. Speichere deine Szene. Du findest die Datei dann im Download-Ordner. Benenne die Datei in *Szene1_NachnameVorname.sb3* um und verschiebe sie anschließend in den Tauschordner."
+  },
+  "s3Longer": {
+    "markdown": "**Beschreibe** mir bitte, welche Probleme auftreten können, wenn das Skript immer länger wird."
+  },
+  "s3ThreeScenes": "Stelle dir vor, dass du nun drei Szenen in Scratch erstellst, die mit einem Klick auf die grüne Flagge hintereinander weg durchlaufen. Wie würde dein Skript dann aussehen?",
+  "s3KeysTitle": "Szenen mit Tasten starten",
+  "s3Keys": {
+    "markdown": "Erstelle zwei weitere Szenen in Scratch, die mit verschiedenen Tasten gestartet werden. Nutze beispielsweise die Tasten „1“ bis „3“. Speichere das Scratch-Projekt im Tauschordner unter dem Namen *StrukturierteSzenen_NachnameVorname.sb3*."
+  },
+  "s3Hundred": "Stelle dir vor, dass deine Visual Novel über 100 Szenen hat. Welches Problem entsteht dann?",
+  "s4Title": "Exkurs: Variablen",
+  "s4Intro": "Bevor wir dein Skript ändern, lernen wir etwas über Variablen.",
+  "s4ScopeTitle": "Zwei Variablen",
+  "s4Scope": "Erstelle zwei neue Variablen und nenne sie „a“ und „b“. Bei der Variable „a“ setzt du das Kreuz bei „Für alle Figuren“ und bei der Variable „b“ setzt du das Kreuz bei „Nur für diese Figur“. Klicke anschließend die verschiedenen Figuren an und betrachte die verfügbaren Variablen.",
+  "s4Notice": {
+    "markdown": "**Beschreibe**, was dir auffällt. Achte besonders auf Variable „b“."
+  },
+  "s4ValuesTitle": "Was steht in einer Variable?",
+  "s4Values": "Baue das Skript unten nach und führe es aus. Ändere anschließend die „10“ in „Hallo“ und führe auch dieses Skript aus.",
+  "s4ValuesScript": {
+    "image": "visualNovel/skript-setze-a.png",
+    "caption": "Skript: Wenn die grüne Flagge angeklickt wird, setze a auf 10",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s4Contains": "Kreuze an, was eine Variable beinhalten kann.",
+  "valueText": "Text",
+  "valueNumber": "Zahl",
+  "valueOneAtATime": "Nur Text oder nur Zahl zum gleichen Zeitpunkt",
+  "valueNeither": "Nichts von beiden",
+  "s4ChangeTitle": "Der Block „ändere … um …“",
+  "s4Change": "Erweitere dein Skript um das Skript unten und ändere „Hallo“ in „0“. Klicke nun auf die grüne Flagge und probiere anschließend aus, was passiert, wenn du die Leertaste drückst.",
+  "s4ChangeScript": {
+    "image": "visualNovel/skript-aendere-a.png",
+    "caption": "Skript: Wenn Taste Leertaste gedrückt wird, ändere a um 1",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s4ChangeBlock": {
+    "markdown": "**Beschreibe** die Funktion des Blocks „ändere … um …“."
+  },
+  "s4MinusTitle": "Minus eins",
+  "s4Minus": "Probiere statt der „1“ eine „-1“.",
+  "s4MinusDifference": {
+    "markdown": "**Beschreibe** den Unterschied zur vorigen Aufgabe."
+  },
+  "s4NullTitle": "Ein Wort statt einer Zahl",
+  "s4Null": "Probiere statt der „0“ das Wort „null“.",
+  "s4NullNotice": {
+    "markdown": "**Beschreibe**, was dir auffällt."
+  },
+  "s4PredictTitle": "Was passiert beim Drücken der Leertaste?",
+  "s4Predict": "Betrachte die Skripte unten, aber baue sie noch nicht nach.",
+  "s4PredictScript": {
+    "image": "visualNovel/skript-a-plus-1.png",
+    "caption": "Skripte: setze a auf 10; wenn Taste Leertaste gedrückt wird, setze a auf a + 1",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s4PredictSpace": "Ich habe die Skripte übernommen. Zuerst klicke ich die grüne Flagge an. Danach drücke ich mehrfach die Leertaste. Kreuze an, was jedes Mal passiert, wenn ich die Leertaste drücke.",
+  "predictSet11": "Die Variable „a“ wird jedes Mal auf 11 gesetzt.",
+  "predictChange1": "Die Variable „a“ ändert sich um 1.",
+  "predictError": "Es erscheint eine Fehlermeldung: „Das Skript ist nur für Text ausführbar.“",
+  "predictNotRunnable": "Das Skript ist nicht ausführbar.",
+  "s4Check": "Baue die Skripte nach und kontrolliere deine Antwort.",
+  "s5Title": "Exkurs: Listen",
+  "s5Intro": "Jetzt zeige ich dir noch „Listen“, die du später nutzen kannst, um dein Skript zu ändern.",
+  "s5CreateTitle": "Eine Liste erstellen",
+  "s5Create": "Gehe zu der Kategorie „Variablen“ und klicke auf „Neue Liste“. Erstelle nun eine Liste (ähnlich wie die Variablen). Probiere aus, der Liste Elemente hinzuzufügen.",
+  "s5Contains": "Kreuze an, was eine Liste enthalten kann (nur eine Antwort stimmt).",
+  "listOnlyText": "Nur Text, keine Zahlen",
+  "listOnlyNumbers": "Nur Zahlen, kein Text",
+  "listTextOrNumbers": "Entweder nur Text oder nur Zahlen in einer Liste",
+  "listBoth": "Sowohl Text als auch Zahlen in einer Liste",
+  "s5MenuTitle": "Das Menü der Liste",
+  "s5Menu": "Klicke mit der rechten Maustaste auf der Bühne auf die Liste.",
+  "s5Options": {
+    "markdown": "**Nenne** die Möglichkeiten, die dir gegeben werden."
+  },
+  "s5TermsTitle": "Importieren und Exportieren",
+  "s5Terms": "Nutze eine Suchmaschine, um die Bedeutung der Begriffe „Importieren“ und „Exportieren“ herauszufinden.",
+  "s5Import": {
+    "markdown": "**Erkläre** mit eigenen Worten, was „Importieren“ bedeutet."
+  },
+  "s5Export": {
+    "markdown": "**Erkläre** mit eigenen Worten, was „Exportieren“ bedeutet."
+  },
+  "s5ItemTitle": "Ein Element der Liste",
+  "s5Item": "Fülle deine Liste mit Zahlen und baue das Skript unten nach. Führe das Programm anschließend aus.",
+  "s5ItemScript": {
+    "image": "visualNovel/skript-gehe-element.png",
+    "caption": "Skript: Wenn Taste Leertaste gedrückt wird, gehe (Element 1 von Liste) er Schritt",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s5Values": "Ändere jetzt die „1“ und führe das Programm erneut aus. Probiere verschiedene Werte aus.",
+  "s5Observe": {
+    "markdown": "**Beschreibe**, was du beobachten kannst."
+  },
+  "s6Title": "Visual Novel in Scratch (2)",
+  "s6Intro": "Im Kapitel „Visual Novel in Scratch (1)“ haben wir festgestellt, dass lange Skripte und das Aufrufen jeder Szene über eine andere Taste problematisch sind. In diesem Kapitel wollen wir diese Probleme lösen.",
+  "s6Goal": {
+    "markdown": "**Ziel:** Die Szenen sollen durch das Drücken ein und derselben Taste wechseln."
+  },
+  "s6TableTitle": "Deine Szenen als Tabelle",
+  "s6Table": {
+    "markdown": "1. Lege in deinem Verzeichnis einen Ordner *VisualNovel_NachnameVorname* an.\n2. Erstelle für deine ersten drei Szenen deiner Visual Novel eine Tabelle wie im Beispiel unten in einem Tabellenkalkulationsprogramm (z. B. Microsoft Excel, OpenOffice Calc). Speichere die Tabelle als CSV-Datei in deinem neuen Ordner."
+  },
+  "s6TableExample": {
+    "image": "visualNovel/beispieltabelle.png",
+    "caption": "Beispieltabelle",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s6Csv": "Falls du nicht weißt, wie man eine Tabelle als CSV-Datei speichert, kannst du im Anhang nachschauen. Dort gibt es eine kurze Anleitung.",
+  "s6RowColumnImage": {
+    "image": "visualNovel/spalte-zeile.png",
+    "caption": "Spalte und Zeile",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s6Scene": "Was entspricht einer Szene in deiner Tabelle?",
+  "column": "Spalte",
+  "row": "Zeile",
+  "s6ListsTitle": "Eine Liste je Spalte",
+  "s6Lists": "Erzeuge für jede Spalte deiner Tabelle eine Liste und fülle sie mit den Inhalten deiner Tabelle. Importiere die CSV-Datei in deine Liste, indem du die Importier-Funktion nutzt.",
+  "s6Marked": {
+    "markdown": "**Beschreibe**, wodurch eine Szene in den verschiedenen Listen gekennzeichnet ist."
+  },
+  "s6ScriptTitle": "Szenen mit einer Taste wechseln",
+  "s6Script": {
+    "markdown": "1. Füge deinem Skript eine Variable hinzu, die zählt, in welcher Szene du dich befindest.\n2. Überlege dir, wie du das Ziel dieses Kapitels erreichen kannst.\n3. Erstelle ein Skript, welches das Ziel dieses Kapitels erfüllt. Speichere dein Skript im Tauschordner unter dem Namen *VisualNovel1_NachnameVorname.sb3*.\n\nWenn du Hilfe benötigst, öffne die Tipps unten."
+  },
+  "s6Tip1": "Du benötigst nur eine Figur. Probiere, alle deine Akteure als Kostüm für eine Figur hinzuzufügen.",
+  "s6Tip2": "Versuche, die Elemente der Listen in deine Blöcke einzusetzen.",
+  "s6Tip3": "Deine Zählvariable muss sich am Ende erhöhen.",
+  "s7Title": "Visual Novel in Scratch (3)",
+  "s7Goal": {
+    "markdown": "**Ziel:** Die Figuren können ihre Position auf der Bühne verändern."
+  },
+  "s7PositionsTitle": "Positionen",
+  "s7Positions": "Wodurch werden Positionen in Scratch angegeben?",
+  "s7ColumnsTitle": "Positionen in der Tabelle",
+  "s7Columns": {
+    "markdown": "1. Erweitere deine Tabelle um die Spalte „x-Position“ und die Spalte „y-Position“.\n2. Ergänze beide Listen in deinem Projekt.\n3. Passe dein Skript an, sodass die Figuren die Positionen wechseln können. Speichere dein Projekt im Tauschordner unter dem Namen *VisualNovel2_NachnameVorname.sb3*.\n4. Füge deiner Tabelle weitere Szenen hinzu. Du hast dafür 30 Minuten Zeit."
+  },
+  "s7Count": "Wie viele Szenen hast du in 30 Minuten geschafft?",
+  "s7CompareTitle": "Papier oder Scratch?",
+  "s7Compare": "Fülle die folgende Tabelle aus, indem du Vor- und Nachteile angibst.",
+  "advantages": "Vorteile",
+  "disadvantages": "Nachteile",
+  "onPaper": "Visual Novel auf Papier",
+  "inScratch": "Visual Novel in Scratch",
+  "s7StoryTitle": "Tanjas Visual Novel",
+  "s7Story": "Lies die folgende kurze Geschichte. Ergänze, falls nötig, deine Tabelle aus der vorigen Aufgabe.",
+  "s7Tanja": "Tanja hat eine Visual Novel gezeichnet, die 54 Seiten lang ist. Susanne, ihre Freundin, möchte sich eine Szene anschauen, die Tanja auf Seite 20 gezeichnet hat. Schnell blättert Tanja zu der gewünschten Szene. Dort angekommen stellt sie fest, dass sie vergessen hat, eine Szene zu zeichnen. „Ach man, jetzt muss ich alles ab Seite 20 noch einmal zeichnen“, sagt Tanja frustriert. Susanne rät ihr daraufhin: „Nutze doch ein Programm wie Scratch für deine Visual Novel.“",
+  "s7InformaticsTitle": "Was ist Informatik?",
+  "s7Informatics": "Lies dir die Definition von Informatik aufmerksam durch.",
+  "s7DefinitionTitle": "Begriff: Informatik",
+  "s7Definition": {
+    "markdown": "Informatik ist ein wissenschaftliches Gebiet. In diesem Gebiet sollen Informationen systematisch und automatisch verarbeitet, gespeichert und übertragen werden, am besten mithilfe eines Computers.\n\nEinen großen Teil nimmt dabei die Datenverarbeitung (DV) ein. DV gibt es aber schon länger als Computer. Man kann die DV daher unterteilen in „manuelle DV“ (mit Papier und Stift), „maschinenunterstützte DV“ (mit Hilfsmitteln wie Schreibmaschine oder Rechenmaschine) und „automatisierte DV“ (Programm/Skript übernimmt selbstständig die DV). Dabei folgt der Computer immer dem EVA-Prinzip (Eingabe – Verarbeitung – Ausgabe). Für eine bessere Verarbeitung können Programme/Skripte strukturierte Daten ausnutzen. Daten in Tabellenform bieten sich dafür besonders gut an.\n\nFür die Verarbeitung der Daten müssen Programme (bei Scratch: Skripte) geschrieben werden. Diese beinhalten genaue Arbeitsanweisungen für den Computer."
+  },
+  "s7Why": {
+    "markdown": "**Beschreibe** in eigenen Worten, warum du in diesem Arbeitsheft Aufgaben aus dem Bereich der Informatik erfüllt hast."
+  },
+  "s7Structuring": {
+    "markdown": "**Beschreibe** mithilfe deiner Visual Novel, wie Datenstrukturierung hilft, deine Visual Novel schneller weiterzuentwickeln. Vergleiche dabei die einzelnen Stufen in diesem Arbeitsheft."
+  },
+  "s7Optional": "Wenn du noch über eine Unterrichtsstunde Zeit hast, kannst du jetzt in das Kapitel „Visual Novel (4)*“ wechseln. Dort kannst du lernen, wie zwei Figuren gleichzeitig in einer Szene zu sehen sein können.",
+  "s7CompleteTitle": "Deine Visual Novel fertigstellen",
+  "s7Complete": "Vervollständige deine Visual Novel.",
+  "s8Title": "Visual Novel (4)*",
+  "s8Goal": {
+    "markdown": "**Ziel:** Zwei Figuren sind gleichzeitig in einer Szene zu sehen."
+  },
+  "s8TablesTitle": "Zwei Tabellen",
+  "s8Tables": {
+    "markdown": "Erstelle zwei Tabellen und speichere sie als CSV-Datei in deinem Projektordner.\n\n- Die erste Tabelle enthält die Informationen wie zuvor, ABER eine Zeile (eine Figur ist zu sehen) oder zwei Zeilen (zwei Figuren sind zu sehen) stellen jeweils eine Szene dar.\n- Die zweite Tabelle enthält nur eine Spalte, die für jede Szene die Anzahl der dazugehörigen Zeilen aus der ersten Tabelle angibt."
+  },
+  "s8ScenesExample": {
+    "image": "visualNovel/beispieltabelle-szenen.png",
+    "caption": "Beispiel für die erste Tabelle",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s8RowsExample": {
+    "image": "visualNovel/beispieltabelle-zeilen.png",
+    "caption": "Beispiel für die zweite Tabelle",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s8BroadcastTitle": "Nachrichten senden",
+  "s8Broadcast": "Bevor du die Listen erstellst, probiere aus, „sende … an alle“ in ein Skript im Hintergrund einzubauen und „Wenn ich … empfange“ bei einer Figur zu benutzen.",
+  "s8BroadcastScript": {
+    "image": "visualNovel/skript-nachricht.png",
+    "caption": "Die Blöcke „Wenn ich Nachricht empfange“ und „sende Nachricht an alle“",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s8BroadcastUse": {
+    "markdown": "**Beschreibe** in eigenen Worten, wie die beiden Blöcke eingesetzt werden."
+  },
+  "s8ScriptTitle": "Zwei Figuren in einer Szene",
+  "s8Script": {
+    "markdown": "1. Erstelle nun für jede Spalte in deinen beiden Tabellen eine Liste.\n2. Füge eine weitere Figur hinzu.\n3. Erstelle ein Skript, das das Ziel des Kapitels erreicht. Nutze dafür auch das Skript aus dem vorherigen Kapitel. Speichere die Datei als *VisualNovel3_NachnameVorname.sb3*.\n4. Vervollständige deine Visual Novel.\n\nWenn du Hilfe benötigst, öffne die Tipps unten."
+  },
+  "s8Tip1": "Du brauchst drei Skripte. Das erste Skript steuert deine Figuren. Die anderen beiden Skripte kannst du aus dem Kapitel „Visual Novel in Scratch (3)“ wiederverwenden.",
+  "s8Tip2": {
+    "markdown": "Du benötigst drei Variablen:\n\n1. eine Zählvariable für die Liste „Anzahl der Szenen“,\n2. eine Variable, die weiß, wie viele Zeilen zu einer Szene gehören,\n3. eine Zählvariable für die Listen, die Informationen zu deinen Szenen enthalten (wie im Kapitel „Visual Novel in Scratch (3)“)."
+  },
+  "s8Tip3": "Schaue dir die Blöcke „falls … dann“ an.",
+  "s9Title": "Anhang",
+  "s9LanguageTitle": "Anleitung zum Ändern der Sprache",
+  "s9Language": "Klicke oben auf das Zahnrad „Settings“, dann auf „Language“, und wähle deine Sprache aus.",
+  "s9Language1": {
+    "image": "visualNovel/sprache-1.png",
+    "caption": "Schritt 1: „Create“ anklicken",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s9Language2": {
+    "image": "visualNovel/sprache-2.png",
+    "caption": "Schritt 2: „Settings“ öffnen",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s9Language3": {
+    "image": "visualNovel/sprache-3.png",
+    "caption": "Schritt 3: „Language“ wählen",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s9Language4": {
+    "image": "visualNovel/sprache-4.png",
+    "caption": "Schritt 4: „Deutsch“ wählen",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s9CsvTitle": "Anleitung für das Speichern einer CSV-Datei",
+  "s9Csv": "So speicherst du eine Tabelle in Microsoft Excel als CSV-Datei.",
+  "s9Csv1": "1. Wähle „Datei“ aus.",
+  "s9CsvFile": {
+    "image": "visualNovel/csv-1.png",
+    "caption": "Menü „Datei“",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s9Csv2": "2. Gehe auf „Speichern unter“. Suche deinen gewünschten Ordner und öffne ihn.",
+  "s9CsvSaveAs": {
+    "image": "visualNovel/csv-2.png",
+    "caption": "„Speichern unter“",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s9Csv3": "3. Wähle einen anderen Dateityp.",
+  "s9CsvType": {
+    "image": "visualNovel/csv-3.png",
+    "caption": "Dateityp ändern",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s9Csv4": "4. Dein Dateityp sollte „CSV UTF-8 (durch Trennzeichen getrennt)“ heißen. Nach dem Auswählen sollte es dann so aussehen:",
+  "s9CsvTypeChosen": {
+    "image": "visualNovel/csv-4.png",
+    "caption": "Dateityp „CSV UTF-8“",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  }
+}

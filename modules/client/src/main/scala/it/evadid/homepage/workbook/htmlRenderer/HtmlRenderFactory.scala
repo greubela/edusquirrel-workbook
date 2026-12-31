@@ -32,7 +32,7 @@ import it.evadid.workbook.interactions.qr.CreateQrCodeInteraction
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.qr.CreateQrCodeInteractionRenderer
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.elements.display.*
-import it.evadid.workbook.interactions.basic.{LabeledCheckboxInteraction, LabeledNumberInteraction, TextInteraction}
+import it.evadid.workbook.interactions.basic.{LabeledCheckboxInteraction, NumberInteraction, TextInteraction}
 import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.{HtmlMailPreviewRenderer, HtmlMailSortingSolutionRenderer, HtmlSketchDownloadRenderer}
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
 import it.evadid.workbook.interactions.slideshow.Slideshow
@@ -163,7 +163,7 @@ object HtmlRenderFactory {
       case q: CreateQrCodeInteraction => Some(CreateQrCodeInteractionRenderer)
       case i: TextInteraction => Some(HtmlSimpleTextInteractionRenderer)
       case i: LabeledCheckboxInteraction => Some(HtmlBasicCheckboxRenderer)
-      case i: LabeledNumberInteraction => Some(HtmlBasicNumberRenderer)
+      case i: NumberInteraction => Some(HtmlNumberInteractionRenderer)
       case r: ReorderInteraction => Some(HtmlReorderInteractionRenderer)
       case i: AssignmentInteraction => Some(HtmlAssignmentRenderer)
       // plugins -- turtle

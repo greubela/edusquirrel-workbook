@@ -204,7 +204,7 @@ object AuthoringField {
     val multiple = choice.config.multiple
 
     /** The one rule of a choice's options in the editor: at least one; a graded choice has a right option, a single
-      * choice only one (as [[it.evadid.workbook.content.WorkbookFactory]] builds them).
+      * choice only one (as [[WorkbookContentChoiceInteraction.of]] builds them).
       */
     def checked(options: Seq[ChoiceOptionWorkbookContent], asMultiple: Boolean): Either[WorkbookEditProblem, Seq[ChoiceOptionWorkbookContent]] = {
       val graded = options.exists(_.gradingForChoice.isDefined)

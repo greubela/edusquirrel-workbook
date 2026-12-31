@@ -6,7 +6,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.*
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, ProgrammingLanguage}
 import it.evadid.workbook.elements.WorkbookContent
-import it.evadid.workbook.session.user.{AccountStatus, AllUserInfo}
+import it.evadid.workbook.session.user.{AccountStatus, AllUserInfo, LearnedAction}
 import it.evadid.homepage.control.model.*
 import it.evadid.workbook.abstractions.{InteractionEditorLabel, WorkbookLabel}
 import it.evadid.workbook.elements.structure.WorkbookSection
@@ -25,6 +25,9 @@ case class HomepageSignalInfo(fullInfo: FullInfo) {
   lazy val workbook: StrictSignal[Option[AllWorkbookInfo]] = baseSignal.mapLazy(_.workbookInfo)
 
   lazy val user: StrictSignal[Option[AllUserInfo]] = baseSignal.mapLazy(_.userInfo)
+
+  /** Whether the user has learned `action` ([[it.evadid.workbook.session.user.UserConfig.learned]]). */
+  def learned(action: LearnedAction): Signal[Boolean] = user.map(_.exists(_.config.learned(action))).distinct
 
   /** Whether the signed-in account is a confirmed teacher ([[AccountStatus.isVerifiedTeacher]]), which unlocks the
     * workbook's material for teachers. Evaluated when the user's information changes, as on the account page, not

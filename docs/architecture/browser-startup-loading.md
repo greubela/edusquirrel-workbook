@@ -10,7 +10,7 @@ language startup (`startLanguages`).
 
 `HomepageStartupLogic.preheat(turtle)` starts CodeMirror, Algebrite and configuration
 loading before rendering, independently of editor creation; a page that only goes on to another one
-([shape of the day](workbooks/shape-of-the-day.md)) preheats nothing. Turtle pages (`SitePages`) also
+([shape of the day](workbooks/shape-of-the-day.md)) preheats nothing. Turtle pages (`WorkbookFactory.preloadsTurtle`, read by `SitePages`) also
 preheat Snap and JSXGraph. Mounting never awaits these requests, language-cache
 restoration or remote refresh. CodeMirror keeps an editable textarea until ready.
 Dependency failures have bounded deadlines and remain local to their consumers.
@@ -48,8 +48,8 @@ the external browser API boundary.
 
 ## Configuration
 
-`ClientRuntimeConfig` reads the public `deployment/client/.env` relative to the
-site root; failure or its deadline selects defaults. A deployment may instead set
+`ClientRuntimeConfig.settings` reads the public `deployment/client/.env` relative to the
+site root, once per page; failure or its deadline selects defaults. A deployment may instead set
 `window.EDUSQUIRREL_CLIENT_CONFIG` before the client script runs.
 
 `EDUSQUIRREL_BACKEND_URL` (an `http(s)://host[:port]` origin) replaces the production

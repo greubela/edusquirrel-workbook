@@ -59,6 +59,29 @@ case class WorkbookContentChoiceInteraction(elementId: ElementId, config: Choice
 }
 
 object WorkbookContentChoiceInteraction {
+
+  /** A choice among the texts `options`, graded when the learner checks it, not on every selection, where `expected`
+    * names the right options by index; `explanations` (by option index) say why an option is right or wrong.
+    */
+  def of(elementId: ElementId, instruction: LanguageMapContentId, options: Seq[LanguageMapContentId],
+      allowMultiple: Boolean = false, expected: Option[Seq[Int]] = None,
+      explanations: Map[Int, LanguageMapContentId] = Map.empty, hintCards: Seq[LanguageMapContentId] = Nil): WorkbookContentChoiceInteraction = {
+    require(expected.forall(indices => indices.distinct == indices && indices.forall(options.indices.contains) && (allowMultiple || indices.size <= 1)),
+      "Expected choices must belong to the exercise")
+    WorkbookContentChoiceInteraction(elementId, ChoiceConfig(instruction, Some(allowMultiple), FeedbackRunningBehavior.RUN_ONLY_MANUALLY),
+      options.zipWithIndex.map { (id, index) =>
+        ChoiceOptionWorkbookContent(WorkbookContent(id), expected.map(indices => GradingForChoice.whether(indices.contains(index))))
+      }, explanations, hintCards)
+  }
+
+  /** [[of]] with the right options named instead of counted; a name that is not an option fails when the workbook is
+    * built.
+    */
+  def ticked(elementId: ElementId, instruction: LanguageMapContentId, options: Seq[LanguageMapContentId],
+      expected: Seq[LanguageMapContentId], allowMultiple: Boolean = false): WorkbookContentChoiceInteraction = {
+    require(expected.forall(options.contains), s"Expected choices of $elementId must be among its options")
+    of(elementId, instruction, options, allowMultiple, Option.when(expected.nonEmpty)(expected.map(options.indexOf)))
+  }
   case class ChoiceConfig(instruction: LanguageMapContentId, allowMultipleSelected: Option[Boolean], gradingBehavior: FeedbackRunningBehavior) derives ReadWriter {
     /** Whether several options may be selected; a choice without the setting is a single choice. */
     def multiple: Boolean = allowMultipleSelected.contains(true)

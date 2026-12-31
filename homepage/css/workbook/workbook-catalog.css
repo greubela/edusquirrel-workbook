@@ -91,7 +91,6 @@
 .workbook-catalog-owner { padding: var(--space-lg); border-radius: var(--radius-md); background: var(--color-surface-muted); color: var(--color-text-secondary); font-size: var(--font-size-sm); overflow-wrap: anywhere; }
 @media (max-width: 640px) {
     .workbook-catalog { width: calc(100% - 2 * var(--space-md)); }
-    .workbook-title-line { max-width: calc(100% - 100px); overflow-wrap: anywhere; }
 }
 @media (prefers-reduced-motion: reduce) {
     .workbook-catalog-link { transition: none; }

@@ -256,40 +256,74 @@ textarea.workbook-interaction {
     margin-bottom: var(--space-xl);
 }
 
-.simple-number-editor {
+/* ---- A number answer (HtmlNumberInteractionRenderer): label and field with spinner in one line, the reading below.
+   The marks layer lies under the transparent field with the same font, padding and text, so its red marks stand
+   under the ignored parts of the typed text. ---- */
+.number-answer__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
     width: 100%;
     box-sizing: border-box;
 }
 
-.simple-number-editor__body {
+.number-answer__line {
     display: flex;
     align-items: center;
     gap: var(--space-sm);
     width: 100%;
-    padding: var(--space-md);
-    background-color: var(--color-surface-base);
 }
 
-.simple-number-editor__label-text {
+.number-answer__label {
     color: var(--color-text-primary);
-    letter-spacing: 0.01em;
     flex: 0 0 auto;
 }
 
-.simple-number-editor__input {
-    min-width: 0;
-    flex: 1 1 auto;
+.number-answer__field {
+    position: relative;
+    display: flex;
     border: var(--interaction-border);
     border-radius: var(--radius-sm);
-    padding: var(--space-xs) var(--space-sm);
     background: var(--color-surface-base);
+}
+
+.number-answer__field:focus-within { border-color: var(--color-focus); }
+
+.number-answer__field > .number-answer__input,
+.number-answer__field > .number-answer__marks {
+    box-sizing: border-box;
+    margin: 0;
+    font: inherit;
+    line-height: normal;
+    letter-spacing: normal;
+    padding: var(--space-xs) var(--space-sm);
+    white-space: pre;
+}
+
+.number-answer__field > .number-answer__input {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+    border: none;
+    background: transparent;
     color: var(--color-text-primary);
 }
 
-.simple-number-editor__input:focus-visible {
-    outline: none;
-    border-color: var(--color-focus);
-    box-shadow: var(--shadow-focus);
+.number-answer__input:focus-visible { outline: none; }
+
+.number-answer__marks {
+    display: flex;
+    align-items: center;
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    color: transparent;
+    pointer-events: none;
+}
+
+.number-answer__ignored {
+    background: var(--color-number-ignored);
+    border-radius: var(--radius-sm);
 }
 
 /* ---- Find the statement drawing a highlighted line (HtmlFindLineRenderer) ---- */

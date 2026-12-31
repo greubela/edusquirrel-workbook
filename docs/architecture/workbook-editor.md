@@ -43,7 +43,7 @@ core (`it.evadid.workbook.authoring`) and are tested on the JVM; the client
   element's parts (a choice's answers) with their own fields; adding one returns its placeholder texts with the element
   (`WorkbookEdits.update(draft, element, texts)`, ids from `WorkbookDraft.newTextId`).
 - **Choice and text answer.** A choice's answers are graded all or none, a graded answer only right or wrong with the
-  general feedback (`GradingForChoice.whether`, as catalogue factories build them). The rule of its answers lives in
+  general feedback (`GradingForChoice.whether`, as `WorkbookContentChoiceInteraction.of` builds them). The rule of its answers lives in
   one place in `AuthoringField`: at least one answer, a graded choice has a right one, a single choice only one
   (marking one right marks the others wrong). Explanations and hint cards are kept and move with their answers, not
   edited. A text answer's accepted spellings are one per line, the same in every language; none leaves it unchecked.

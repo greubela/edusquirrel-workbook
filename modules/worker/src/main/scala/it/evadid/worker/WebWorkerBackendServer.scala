@@ -6,7 +6,7 @@ import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.distribution.command.{ExecutionCommand, ExecutionProgress}
 import it.evadid.core.util.error.SerializedException
 import it.evadid.distribution.formats.ExecutionClientResponse
-import it.evadid.distribution.formats.ExecutionClientResponse.{AdditionalLoggingOutput, ExecutionClientResponseTimestamps}
+import it.evadid.distribution.formats.ExecutionClientResponse.AdditionalLoggingOutput
 import it.evadid.distribution.formats.WorkerExecutionProtocol.{Progress, Reply, Request, Response, Started}
 import it.evadid.core.util.logging.Logger
 import it.evadid.core.util.logging.derived.{ConsoleLogger, PrintToStdLogger}
@@ -18,12 +18,6 @@ import scala.util.Try
 /** Message-based counterpart of BackendServer, using the ExecutionClient wire format. */
 object WebWorkerBackendServer {
   private given ExecutionContext = ExecutionContext.global
-
-  def fail(received: Instant, err: Throwable, command: Option[ExecutionCommand], logger: Logger): ExecutionClientResponse = {
-    logger.logError(Option(err.getMessage).getOrElse(err.getClass.getSimpleName))
-    ExecutionClientResponse(ExecutionClientResponseTimestamps(received, received, Instant.now()),
-      Left(SerializedException(err)), command, AdditionalLoggingOutput(logger.getOut(), logger.getErr()))
-  }
 
   /** The encoded response to `raw`; updates the command reports while it runs are posted through `post` first. Never
     * fails: whatever goes wrong while reading, executing or encoding the request is answered as a serialized error of
@@ -38,8 +32,11 @@ object WebWorkerBackendServer {
 
     def reply(response: ExecutionClientResponse): String = JsonText.write[Reply](Response(requestId, response))
 
-    def failed(err: Throwable): String =
-      Try(reply(fail(received, err, request.toOption.map(_.command), logger))).getOrElse(reply(fail(received, err, None, logger)))
+    def failed(err: Throwable): String = {
+      def failure(command: Option[ExecutionCommand]) = ExecutionClientResponse.failure(received,
+        Option(err.getMessage).getOrElse(err.getClass.getSimpleName), SerializedException(err), command, logger)
+      Try(reply(failure(request.toOption.map(_.command)))).getOrElse(reply(failure(None)))
+    }
 
     Try {
       val command = request.get.command

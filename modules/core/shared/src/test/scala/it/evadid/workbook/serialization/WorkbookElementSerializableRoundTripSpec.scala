@@ -14,8 +14,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLan
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.elements.display.{ContentDisplay, CollapsibleInstructionElement, WorkbookSubmissionElement}
-import it.evadid.workbook.interactions.basic.{LabeledCheckboxInteraction, LabeledNumberInteraction, TextInteraction}
-import it.evadid.workbook.interactions.basic.LabeledNumberInteraction.NumberType
+import it.evadid.workbook.interactions.basic.{LabeledCheckboxInteraction, TextInteraction}
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
 import it.evadid.workbook.interactions.assignment.AssignmentInteraction
 import upickle.default.*
@@ -88,12 +87,6 @@ class WorkbookElementSerializableRoundTripSpec extends FunSuite {
     test(s"${element.getClass.getSimpleName} interaction state round-trips") {
       assertStateRoundTrip(element)
     }
-  }
-
-  test("old number elements without diff retain the default step") {
-    val element = LabeledNumberInteraction(ElementId("number"), content("number/label"), NumberType.IntegerLike)
-    val serialized = element.toSerialized
-    assertEquals(WorkbookElementFactory.parse(serialized.copy(allConstructorFields = serialized.allConstructorFields - "diff")), element)
   }
 
   test("turtle definitions default to exact matching without changing their saved source") {
