@@ -59,12 +59,14 @@ final class EvacuationFlowPlayer(fullInfo: FullInfo, interaction: EvacuationFlow
     playback.pause()
     time.set(0)
     failed.set(None)
+    // Choosing another strategy stops this one's run, which is no failure of the other.
+    def fail(message: String): Unit = if (strategy.now() == chosen) failed.set(Some(message))
     // A completed result of the strategy is reused, a failed one computed again (FeedbackControl.getOrCalculateAnnotation).
     fullInfo.interactions.feedback(interaction).getOrCalculateAnnotation(format, force = true, request = AnnotationRequest.SimulateFlow(chosen))
       .foreach(record => record.outcome match {
         case FeedbackOutcome.Completed(value) => arrived.update(_.updated(chosen, value))
-        case FeedbackOutcome.Failed(failure, _) => failed.set(Some(failure.detail))
-        case stopped: FeedbackOutcome.Stopped[?] => failed.set(Some(stopped.toString))
+        case FeedbackOutcome.Failed(failure, _) => fail(failure.detail)
+        case stopped: FeedbackOutcome.Stopped[?] => fail(stopped.toString)
       })
     EvacuationFlowResult.simulation(scenario.graph, chosen).foreach(run => if (strategy.now() == chosen) simulation.set(Some(chosen -> run)))
   }
