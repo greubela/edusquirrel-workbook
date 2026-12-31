@@ -8,7 +8,6 @@ import it.evadid.homepage.webElements.editor.config.TextEditorConfig
 import it.evadid.homepage.workbook.htmlRenderer.{AnswerBinding, AnswerView}
 import it.evadid.workbook.abstractions.InteractionFormat.{State, TextInteractionFormat}
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.*
-import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.abstractions.grading.AcceptedAnswers
 import it.evadid.workbook.interactions.basic.TextInteraction
 
@@ -30,9 +29,7 @@ object HtmlSimpleTextInteractionRenderer extends AnswerView.Factory[TextInteract
       case None => AnswerView.Inline(editor.element, "simple-text-editor")
       case Some(help) =>
         editor.field.amend(aria.label <-- fullInfo.signals.textSignal(help.task))
-        AnswerView.Inline(div(cls := "text-input-feedback",
-          editor.element,
-          p(cls := "interaction-scaffolding__notice", child.text <-- fullInfo.signals.textSignal(InteractionEditorLabel.TextEditor("AiGradingNotice")))))
+        AnswerView.Inline(div(cls := "text-input-feedback", editor.element))
     }
   }
 }

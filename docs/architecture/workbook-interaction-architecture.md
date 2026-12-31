@@ -198,10 +198,14 @@ Feedback views derive everything from the history; nothing is stored separately:
   ([`InteractionRail`](../../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/controlElements/interactionInfo/InteractionRail.scala)),
   coloured by its progress, with an entry per row
   ([`InteractionRow`](../../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/controlElements/interactionInfo/InteractionRow.scala):
-  icon, short name, tooltip, optional badge, and three columns: state | complement | action). A click on an entry opens
+  its `Entry`: icon, short name, tooltip, optional badge; three `Columns`: state | complement | action; and its `Calls`
+  to the rail). A click on an entry opens
   its row below the line in the rail's colour until a second click; hovering an entry with a mouse opens it while the
-  pointer stays there, in place of a pinned one. A row can ask to be opened (`InteractionRow.attention`): the Test row
-  does when a check the user asked for ends (`GradingReporter.requestedCheckEnded`), unless another row is pinned. The
+  pointer stays there, in place of a pinned one. A row can ask to be opened (`Calls.open`): the Test row
+  does when a check the user asked for ends (`GradingReporter.requestedCheckEnded`), unless another row is pinned. A
+  closed row can ask to be noticed (`Calls.cue`, a pulsing ring on its entry): the Test row does once a changed answer
+  has stayed unchecked for `TestRow.cueDelay`, until the user has asked for a check once
+  (`LearnedAction.Checked` in the [user's configuration](user-configuration.md)). The
   rail takes the interaction's height; an entry with too little room shows only its icon (CSS size containers). At most one row is open; which one is client state of the line, not
   kept. `InteractionRows.of` is the one place of the rows and their order: Test (with graders: required tests |
   optional tests | check request or when it ran, from `GradingAction`), Tipp (with scaffolders: the chosen hint | the
