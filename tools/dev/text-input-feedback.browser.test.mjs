@@ -63,7 +63,7 @@ after(() => browser?.close());
 
 test('asking the AI opens the task chat, whose hint on the answer appears in the chat and below the exercise', async () => {
   await exercise.locator('.interaction-rail__entry[data-row="hint"]').click();
-  await feedback.locator('.interaction-drawer__column:nth-child(3) button').click();
+  await feedback.locator('.interaction-drawer__controls > :last-child button').click();
   const chat = page.getByRole('dialog');
   await chat.getByRole('button', {name: 'Hinweis zum aktuellen Stand', exact: true}).click();
   await chat.locator('.task-chat__bubble').getByText('Wann werden keine Karten mehr weitergegeben?', {exact: true}).waitFor();

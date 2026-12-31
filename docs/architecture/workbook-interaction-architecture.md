@@ -204,7 +204,7 @@ Feedback views derive everything from the history; nothing is stored separately:
   ([`InteractionRail`](../../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/controlElements/interactionInfo/InteractionRail.scala)),
   coloured by its progress, with an entry per row
   ([`InteractionRow`](../../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/controlElements/interactionInfo/InteractionRow.scala):
-  its `Entry`: icon, short name, tooltip, optional `Badge`: a count or the AI badge; three `Columns`: state | complement | action; and its `Calls`
+  its `Entry`: icon, short name, tooltip, optional `Badge`: a count or the AI badge; three `Columns`: state | complement | action, where a state wider than its third takes the whole width below the other two (CSS alone, `.interaction-drawer__row`); and its `Calls`
   to the rail). A test graded by an AI (`GradingSummary.Entry.byAi`, from the grader's `gradingEntity`) that passed
   has `Tone.CorrectByAi`; an answer that passed all tests with an AI taking part (`GradingSummary.correctByAi`) has it
   too, the progress `CorrectByAi` (`status-correct-ai`) and `Badge.Ai` on its Test entry
