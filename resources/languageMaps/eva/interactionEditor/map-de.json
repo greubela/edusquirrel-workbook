@@ -7,6 +7,7 @@
   "SortingEditor-SummaryPlaced": {"template": "_ zugeordnet"},
   "SortingEditor-SummaryWrong": {"template": "davon _ falsch"},
   "SortingEditor-SummaryOpen": {"template": "_ noch nicht zugeordnet"},
+  "SortingEditor-Unassigned": "Nicht zugeordnet",
   "SortingReasonEditor-Start": "Zuordnungsübung mit Begründung starten",
   "SortingReasonEditor-Confirm": "Begründung bestätigen",
   "ProgrammingEditor-Canvas": "Dein Programm",

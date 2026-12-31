@@ -25,6 +25,8 @@ How sharing and the teacher's overview look. Data and access: [workbook shares](
   learner's progress on the task. Per answered interaction it shows the results of its visible tests as the Test tab's
   overview does (required left, optional right), then the answer as the workbook's line shows it (controls or cards),
   or briefly where that tells more (a slideshow: the furthest slide the learner reached, shrunk, beside its number
-  n/N), or as text where the interaction has no such view; "Noch nicht bearbeitet" where the learner answered none. Controls
+  n/N), or as text where the interaction has no such view. The tile judges the answer itself by the interaction's rules,
+  so wrong parts are marked even where the learner never checked (a board: a box per category with a green or red
+  square per item); "Noch nicht bearbeitet" where the learner answered none. Controls
   in a tile work on a copy, and where the interaction has an editor, the line's button (or a click on the program card)
   opens the copy in full screen; nothing of it is saved.

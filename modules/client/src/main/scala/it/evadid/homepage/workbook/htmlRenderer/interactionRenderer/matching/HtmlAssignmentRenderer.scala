@@ -3,6 +3,7 @@ package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.matching
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.homepage.control.model.FullInfo
+import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.FeedbackPresentation.Tone
 import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.WorkbookContentPreview
 import it.evadid.homepage.workbook.htmlRenderer.{AnswerBinding, AnswerView}
 import it.evadid.workbook.abstractions.InteractionEditorLabel
@@ -10,8 +11,8 @@ import it.evadid.workbook.abstractions.InteractionFormat.{AssignmentInteractionF
 import it.evadid.workbook.interactions.assignment.{AssignmentInteraction, AssignmentLayout, AssignmentState}
 
 /** An assignment in its layout: lines ([[HtmlMatchingInteractionRenderer]]), a scale ([[HtmlLikertScaleRenderer]]) or a
-  * board: in the line the categories, each with how many items are placed on it and how many of them the last
-  * assessment found wrong, and how many are not placed yet; the button (named by the layout) opens the board
+  * board: in the line a box per category with a coloured square per item placed there, and one for the items not
+  * placed yet ([[boardSummary]]); the button (named by the layout) opens the board
   * ([[AssignmentBoard]]) in full screen.
   */
 object HtmlAssignmentRenderer extends AnswerView.Factory[AssignmentInteractionFormat.type, AssignmentInteraction] {
@@ -25,24 +26,36 @@ object HtmlAssignmentRenderer extends AnswerView.Factory[AssignmentInteractionFo
           Some(AnswerView.EditorButton(openButtonLabel, () => AssignmentBoard(fullInfo, interaction, answer))))
     }
 
+  /** The board in brief: a box per category, titled with it, holding a square per item placed there, coloured as
+    * judged ([[AnswerBinding.assessed]]: right, wrong, or neutral while not judged), and a box of neutral squares for
+    * the items not placed yet (`placed` false), which are neither right nor wrong. Each box names its counts for
+    * assistive technology and on hover.
+    */
   private def boardSummary(fullInfo: FullInfo, interaction: AssignmentInteraction, answer: AnswerBinding[AssignmentState]): Element = {
     def label(key: String): Signal[String] = fullInfo.signals.textSignal(InteractionEditorLabel.SortingEditor(key))
-    def count(field: Int): Signal[String] = answer.answer.signal.combineWith(answer.wrongParts, label("SummaryPlaced"), label("SummaryWrong")).map {
-      (state, wrong, placedText, wrongText) =>
-        val items = interaction.itemsIn(state, field)
-        val wrongCount = items.count(wrong)
-        (placedText.filledIn(Seq(items.size.toString)) +: Option.when(wrongCount > 0)(wrongText.filledIn(Seq(wrongCount.toString))).toSeq)
-          .mkString(", ")
+    def box(heading: Modifier[HtmlElement], items: Signal[Seq[Int]], placed: Boolean, name: Signal[String],
+        modifiers: Modifier[HtmlElement]*): Element = {
+      val marks = items.combineWith(answer.assessed, answer.wrongParts).map((shown, assessed, wrong) => shown.map(item =>
+        if wrong(item) then Tone.Incorrect else if placed && assessed then Tone.Correct else Tone.Neutral))
+      div(cls := "sorting-summary__field", role := "group", aria.label <-- name, title <-- name, modifiers,
+        div(cls := "sorting-summary__title", heading),
+        div(cls := "sorting-summary__items", aria.hidden := true,
+          children <-- marks.map(_.map(tone => span(cls := s"sorting-summary__item feedback-status--${tone.css}")))))
     }
-    val open = answer.answer.signal.map(interaction.unassignedItems(_).size)
+    def counted(items: Signal[Seq[Int]]): Signal[String] =
+      items.combineWith(answer.wrongParts, label("SummaryPlaced"), label("SummaryWrong")).map { (placed, wrong, placedText, wrongText) =>
+        val wrongCount = placed.count(wrong)
+        (placedText.filledIn(Seq(placed.size.toString)) +: Option.when(wrongCount > 0)(wrongText.filledIn(Seq(wrongCount.toString))).toSeq)
+          .mkString(", ")
+      }
+    val open = answer.answer.signal.map(interaction.unassignedItems)
     div(cls := "sorting-summary",
-      ul(cls := "sorting-summary__categories", interaction.categories.indices.map { field =>
-        val title = WorkbookContentPreview(fullInfo, interaction.categories(field))
-        li(cls := "sorting-summary__category",
-          div(cls := "sorting-summary__title", title.content),
-          span(cls := "sorting-summary__count", text <-- count(field)))
-      }),
-      p(cls := "sorting-summary__open", hidden <-- open.map(_ == 0),
-        text <-- open.combineWith(label("SummaryOpen")).map((count, template) => template.filledIn(Seq(count.toString)))))
+      interaction.categories.indices.map { field =>
+        val items = answer.answer.signal.map(interaction.itemsIn(_, field))
+        box(WorkbookContentPreview(fullInfo, interaction.categories(field)).content, items, placed = true, counted(items))
+      },
+      box(text <-- label("Unassigned"), open, placed = false,
+        open.combineWith(label("SummaryOpen")).map((items, template) => template.filledIn(Seq(items.size.toString))),
+        cls := "sorting-summary__field--open", hidden <-- open.map(_.isEmpty)))
   }
 }

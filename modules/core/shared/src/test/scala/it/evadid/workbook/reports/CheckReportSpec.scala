@@ -32,7 +32,7 @@ class CheckReportSpec extends FunSuite {
         .addGrading(GradingResult(grader, state, GradingFixtures.assessed(status, at(minute), data = Some(0))))
     }
 
-  test("failed checks are counted until the first passed one; only the current answer is marked") {
+  test("failed checks are counted until the first passed one; only the current answer is marked and counts as assessed") {
     val checks = Seq(
       (answer(Some(1), Some(1), None), Verdict.PartiallyCorrect, 1),
       (answer(Some(0), Some(0), Some(1)), Verdict.Incorrect, 2),
@@ -43,9 +43,11 @@ class CheckReportSpec extends FunSuite {
     assertEquals(report.failedChecks, 2)
     // Unconnected statements are no mistakes.
     assertEquals(report.wrongParts, Set(2))
+    assert(report.assessed)
     val changed = history(checks *).addState(InteractionState(answer(Some(0), None, None), UpdateImportance.MINOR, at(5)))
     assertEquals(CheckReport(matching, changed).wrongParts, Set.empty[Int])
     assertEquals(CheckReport(matching, changed).failedChecks, 2)
+    assert(!CheckReport(matching, changed).assessed)
   }
 
   test("execution errors are no checks; automatically graded interactions are not tracked, but their wrong parts are marked") {
@@ -53,7 +55,7 @@ class CheckReportSpec extends FunSuite {
     val errored = CheckReport(matching, InteractionHistory.empty(AssignmentInteractionFormat)
       .addState(InteractionState(crashed, UpdateImportance.MAJOR, at(1)))
       .addGrading(GradingResult(grader, crashed, GradingFixtures.failed("crash", at(1)))))
-    assertEquals(errored, CheckReport(tracked = true, 0, Set.empty))
+    assertEquals(errored, CheckReport(tracked = true, 0, assessed = false, Set.empty))
     val options = Seq(true, false).map(correct => ChoiceOptionWorkbookContent(WorkbookContent(id(correct.toString)),
       Some(GradingForChoice(if correct then Verdict.Correct else Verdict.Incorrect, id("feedback")))))
     val automatic = WorkbookContentChoiceInteraction(ElementId("auto-choice"), ChoiceConfig(id("q"), Some(false), FeedbackRunningBehavior.RUN_ALWAYS), options)
@@ -64,7 +66,7 @@ class CheckReportSpec extends FunSuite {
     val misplaced = AssignmentState(Seq(Some(1), None))
     val judged = InteractionHistory.empty(AssignmentInteractionFormat).addState(InteractionState(misplaced, UpdateImportance.MAJOR, at(1)))
       .addGrading(GradingResult(boardGrader, misplaced, GradingFixtures.assessed(Verdict.Incorrect, at(1), data = Some(0))))
-    assertEquals(CheckReport(board, judged), CheckReport(tracked = false, 0, Set(0)))
+    assertEquals(CheckReport(board, judged), CheckReport(tracked = false, 0, assessed = true, Set(0)))
   }
 
   test("wrong parts name wrong options, filled wrong cells and misplaced items only") {
@@ -107,7 +109,7 @@ class CheckReportSpec extends FunSuite {
         val stored = order.foldLeft(initial) { case (current, (value, entity, status, minute)) =>
           current.addGrading(GradingResult(entity, value, GradingFixtures.assessed(status, at(minute), data = Some(0))))
         }
-        assertEquals(CheckReport(multiple, stored), CheckReport(tracked = true, 1, Set(0, 1, 2)))
+        assertEquals(CheckReport(multiple, stored), CheckReport(tracked = true, 1, assessed = true, Set(0, 1, 2)))
       }
     }
   }
@@ -117,13 +119,13 @@ class CheckReportSpec extends FunSuite {
     val first = InteractionHistory.empty(AssignmentInteractionFormat)
       .addState(InteractionState(wrong, UpdateImportance.MAJOR, at(0)))
       .addGrading(GradingResult(grader, wrong, GradingFixtures.assessed(Verdict.Incorrect, at(1), data = Some(0))))
-    assertEquals(CheckReport(multiple, first), CheckReport(tracked = true, 0, Set.empty))
+    assertEquals(CheckReport(multiple, first), CheckReport(tracked = true, 0, assessed = false, Set.empty))
     Seq(GradingFixtures.NotRequested, GradingFixtures.pending(at(2)), GradingFixtures.failed("offline", at(2))).foreach { state =>
       val incomplete = first.addGrading(GradingResult(secondGrader, wrong, state))
-      assertEquals(CheckReport(multiple, incomplete), CheckReport(tracked = true, 0, Set.empty))
+      assertEquals(CheckReport(multiple, incomplete), CheckReport(tracked = true, 0, assessed = false, Set.empty))
     }
     val complete = first.addGrading(GradingResult(secondGrader, wrong, GradingFixtures.assessed(Verdict.Incorrect, at(2), data = Some(0))))
-    assertEquals(CheckReport(multiple, complete), CheckReport(tracked = true, 1, Set(0, 1, 2)))
+    assertEquals(CheckReport(multiple, complete), CheckReport(tracked = true, 1, assessed = true, Set(0, 1, 2)))
   }
 
   test("a failed check finishing at the first pass time is not a failure before that pass") {
@@ -134,6 +136,6 @@ class CheckReportSpec extends FunSuite {
       .addState(InteractionState(failed, UpdateImportance.MAJOR, at(1)))
       .addGrading(GradingResult(grader, passed, GradingFixtures.assessed(Verdict.Correct, at(4), data = Some(0))))
       .addGrading(GradingResult(grader, failed, GradingFixtures.assessed(Verdict.Incorrect, at(4), data = Some(0))))
-    assertEquals(CheckReport(matching, stored), CheckReport(tracked = true, 0, Set(0, 1)))
+    assertEquals(CheckReport(matching, stored), CheckReport(tracked = true, 0, assessed = true, Set(0, 1)))
   }
 }

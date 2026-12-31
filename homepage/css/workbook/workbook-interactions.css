@@ -690,34 +690,53 @@ textarea.workbook-interaction {
 
 /* Sorting exercise */
 
-.sorting-summary { padding: var(--space-md) 0; }
-
-/* A board's answer in its line: each category with its counts, then the items not placed yet. */
-.sorting-summary__categories {
-    margin: 0;
-    padding: 0;
-    list-style: none;
+/* A board's answer in its line: a box per category with a square per item placed there, in its judged tone
+   (feedback-status--*, interaction-feedback.css), and a box of the items not placed yet. */
+.sorting-summary {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-sm) var(--space-md);
+    gap: var(--space-sm);
+    padding: var(--space-md) 0;
 }
 
-.sorting-summary__category {
+.sorting-summary__field {
     display: flex;
     flex-direction: column;
     gap: var(--space-xs);
-    padding: var(--space-sm) var(--space-md);
+    min-width: 6rem;
+    max-width: 14rem;
+    padding: var(--space-xs) var(--space-sm);
     border: 1px solid var(--color-border-soft);
     border-radius: var(--radius-md);
     background: var(--color-surface-base);
 }
 
-.sorting-summary__title { font-weight: var(--font-weight-semibold); }
+.sorting-summary__field--open { border-style: dashed; }
+.sorting-summary__field[hidden] { display: none; }
 
-.sorting-summary__count,
-.sorting-summary__open { color: var(--color-text-secondary); }
+.sorting-summary__title {
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+}
 
-.sorting-summary__open { margin: var(--space-sm) 0 0; }
+.sorting-summary__field--open .sorting-summary__title { color: var(--color-text-secondary); }
+
+.sorting-summary__items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs);
+    min-height: var(--assignment-mark-size);
+}
+
+.sorting-summary__item {
+    width: var(--assignment-mark-size);
+    height: var(--assignment-mark-size);
+    border-radius: var(--radius-xs);
+    background: var(--tone);
+}
+
+/* Not judged: faint, so judged items' colours stand out. */
+.sorting-summary__item.feedback-status--neutral { background: var(--tone-faint); }
 
 .sorting-exercise-fullscreen {
     position: relative;
