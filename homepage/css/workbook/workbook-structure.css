@@ -186,9 +186,12 @@ dialog {
     --progress-color: var(--color-background-colored-required-correct);
 }
 
-.status-correct,
-.status-correct-ai {
+.status-correct {
     --progress-color: var(--color-background-colored-correct);
+}
+
+.status-correct-ai {
+    --progress-color: var(--color-background-colored-correct-ai);
 }
 
 .interaction-element-info {
