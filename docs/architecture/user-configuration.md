@@ -16,7 +16,9 @@ A setting can come from three places:
   the user has `learned` ([`LearnedAction`](../../modules/core/shared/src/main/scala/it/evadid/workbook/session/user/LearnedAction.scala)),
   recorded the first time they do them (`HomepageState.learn`) and read by hints that teach them, which then stop
   (`HomepageSignalInfo.learned`); the settings page does not show them. It never stores what a task or a workbook
-  decides.
+  decides. The teacher mode (`teacherMode`, on by default) shows the material for teachers
+  ([workbook boxes](../lookandfeel/workbook-boxes.md), [task chat](../project/interaction-consolidation.md)); it acts,
+  and the settings page shows it, only for a [confirmed teacher](authentication.md) (`AccountStatus.usesTeacherMode`).
 - **What a task prescribes**: the exercise's own configuration, such as a find-line task's fixed view or which part of
   a simulator an exercise shows ([`SingleExercise.Opened`](../../modules/core/shared/src/main/scala/it/evadid/workbook/content/SingleExercise.scala)).
 - **What an address prescribes**: query parameters of a page, such as a simulator page's `mode`

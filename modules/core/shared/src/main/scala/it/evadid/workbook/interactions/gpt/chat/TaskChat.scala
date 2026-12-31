@@ -19,7 +19,7 @@ import java.time.Instant
 final case class ChatEntry(time: Option[Instant], author: ChatParticipant, kind: ChatEntry.Kind, audience: ChatEntry.Audience)
 
 object ChatEntry {
-  /** Who sees an entry: learners see `Learner` entries; `Teacher` entries only show to confirmed teachers with every
+  /** Who sees an entry: learners see `Learner` entries; `Teacher` entries only show in the teacher mode with every
     * message shown. The LLM reads both.
     */
   enum Audience {

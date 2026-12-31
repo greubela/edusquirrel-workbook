@@ -21,7 +21,7 @@ import scala.util.{Random, Success}
 /** The task's chat with the LLM of `source`, a scaffolder that answers questions ([[InteractionFeedbackView.chats]]),
   * opened by "KI fragen": a modal dialog ([[ModalDialog]]) showing the task's chat ([[TaskChat]]) as bubbles of the learner,
   * the AI tutor and the teacher, and the workbook's events (answers, results, hints, languages) as cards between them.
-  * Learners see the entries meant for them; for confirmed teachers a switch shows every entry, the LLM's instruction, the
+  * Learners see the entries meant for them; in the teacher mode a switch shows every entry, the LLM's instruction, the
   * author's notes and the sample solution among them, dashed. Below, a question is sent, or a hint on the current answer
   * asked for. Requests wait in the dialog until their reply is in the chat; a failed one can be asked again. The
   * scaffolder asks them one after another ([[it.evadid.workbook.control.FeedbackControl]]).
@@ -39,7 +39,7 @@ private[interactionInfo] object TaskChatDialog {
     val question = Var("")
     val everything = Var(false)
     val titleId = s"task-chat-${Random.nextInt(Int.MaxValue)}"
-    val shownAll = view.fullInfo.signals.verifiedTeacher.combineWith(everything.signal).map(_ && _).distinct
+    val shownAll = view.fullInfo.signals.teacherMode.combineWith(everything.signal).map(_ && _).distinct
 
     def send(request: HintRequest, id: Int = Random.nextInt(Int.MaxValue)): Unit = {
       asked.update(current => current.filterNot(_.id == id) :+ Asked(id, request, Instant.now(), failed = false))
@@ -68,7 +68,7 @@ private[interactionInfo] object TaskChatDialog {
     dialogTag(cls := "modal-dialog task-chat", aria.labelledBy := titleId, ModalDialog.whileMounted(close),
       div(cls := "modal-dialog__head",
         h2(idAttr := titleId, cls := "modal-dialog__title", child.text <-- view.label(WorkbookLabel.InteractionRow("AskAi"))),
-        child.maybe <-- view.fullInfo.signals.verifiedTeacher.map(Option.when(_)(L.label(cls := "task-chat__switch",
+        child.maybe <-- view.fullInfo.signals.teacherMode.map(Option.when(_)(L.label(cls := "task-chat__switch",
           input(typ := "checkbox", controlled(checked <-- everything.signal, onInput.mapToChecked --> everything.writer)),
           span(child.text <-- view.label(WorkbookLabel.TaskChat("AllMessages")))))),
         button(typ := "button", cls := "modal-dialog__close", UiIcon.Close.element,
