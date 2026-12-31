@@ -23,8 +23,6 @@ final case class BlockFeedbackSignals(
     randomCallCount: Int = 0,
     hasPassStatement: Boolean = false,
     boundaryHintScore: Int = 0,
-    stdoutLineCount: Int,
-    stderrLineCount: Int,
     decision: Option[DecisionLayer.Decision] = None,
     templateId: Option[String] = None
 )
@@ -53,9 +51,6 @@ object BlockFeedbackSignals {
     val facts = PythonSourceFacts.of(normalized)
     val boundaryHintScore = computeBoundaryHintScore(runtimeOutcome)
 
-    val stdoutLines = countOutputLines(runtimeOutcome.stdout.getOrElse(""))
-    val stderrLines = countOutputLines(runtimeOutcome.stderr.getOrElse(""))
-
     BlockFeedbackSignals(
       rawPython = raw,
       pythonRules = pythonRules,
@@ -68,21 +63,14 @@ object BlockFeedbackSignals {
       inputCallCount = facts.inputCalls,
       randomCallCount = facts.randomUses,
       hasPassStatement = facts.passStatements > 0,
-      boundaryHintScore = boundaryHintScore,
-      stdoutLineCount = stdoutLines,
-      stderrLineCount = stderrLines
+      boundaryHintScore = boundaryHintScore
     )
-
-  private def countOutputLines(output: String): Int =
-    val normalized = Option(output).getOrElse("").replace("\r\n", "\n")
-    if normalized.isEmpty then 0
-    else normalized.split("\n", -1).count(_.nonEmpty)
 
   private def computeBoundaryHintScore(runtimeOutcome: PythonRuntimeOutcome): Int =
     val failing = runtimeOutcome.tests.filterNot(_.passed)
     if failing.isEmpty then 0
     else {
-      val texts = failing.flatMap(t => Seq(t.name, t.expected, t.actual) ++ t.message.toSeq).map(_.toLowerCase)
+      val texts = failing.flatMap(t => t.name +: t.runTexts).map(_.toLowerCase)
       val markers = Seq("empty", "single", "one", "edge", "boundary", "negative", "zero", "[]", "-", "0")
       markers.count(m => texts.exists(_.contains(m)))
     }

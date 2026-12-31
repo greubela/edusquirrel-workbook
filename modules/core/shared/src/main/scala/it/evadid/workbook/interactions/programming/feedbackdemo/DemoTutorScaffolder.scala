@@ -1,18 +1,16 @@
 package it.evadid.workbook.interactions.programming.feedbackdemo
 
-import it.evadid.core.datastructures.language.AppLanguage
-import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId, LanguageTexts}
 import it.evadid.core.util.error.{FailureCause, SerializedException}
-import it.evadid.vm.execution.unittest.{AssertionComparison, ComparisonOperator}
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackEntity}
-import it.evadid.workbook.abstractions.grading.{GradingImportance, GradingResult, Verdict}
+import it.evadid.workbook.abstractions.grading.{Assessment, GradingImportance, GradingResult, Verdict}
 import it.evadid.workbook.abstractions.scaffolding.{AdditionalInfoLlmScaffolding, Hint, HintRequest, ScaffoldingEvidence, WorkbookInteractionScaffolder}
 import it.evadid.workbook.interactions.gpt.LlmHintLoop
 import it.evadid.workbook.interactions.gpt.chat.{Message, MessengerModel}
 import it.evadid.workbook.interactions.programming.{AdditionalProgrammingTestInfo, ProgrammingTestGrader}
-import it.evadid.workbook.interactions.programming.feedbackdemo.model.{BlockFeedbackPythonTest, BlockFeedbackRequest, PythonRunStatus, PythonRuntimeOutcome, PythonTestResult}
+import it.evadid.workbook.interactions.programming.feedbackdemo.model.{BlockFeedbackPythonTest, BlockFeedbackRequest, PythonRuntimeOutcome, PythonTestResult, TestEnding}
+import it.evadid.workbook.interactions.programming.feedbackdemo.FeedbackDemoExercises.textIn
 import it.evadid.workbook.interactions.programming.feedbackdemo.service.BlockFeedbackService
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
 
@@ -89,77 +87,39 @@ object DemoTutorScaffolder {
   def testHint(test: ProgrammingUnitTestGrader, texts: LanguageTexts): Option[String] =
     test.publicDescription.flatMap(texts.contentOption).map(_.asString.trim).filter(_.nonEmpty)
 
-  /** How the unit tests `tests` ended for `state`, as `gradings` recorded them: each graded test with what it expected
-    * and what the run gave instead, and its description in the texts' language ([[describe]]). Tests not graded for
-    * `state`, such as hidden tests before the visible ones passed, are left out.
+  /** How the unit tests `tests` ended for `state`, as `gradings` recorded them: each graded test with its ending and
+    * its description in the texts' language ([[describe]]). Tests not graded for `state`, such as hidden tests before
+    * the visible ones passed, are left out.
     */
   def outcome(state: ProgrammingState, gradings: Seq[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]],
-      tests: Seq[ProgrammingUnitTestGrader], texts: LanguageTexts): PythonRuntimeOutcome = {
-    val language = texts.human
-    val graded = tests.flatMap { test =>
+      tests: Seq[ProgrammingUnitTestGrader], texts: LanguageTexts): PythonRuntimeOutcome =
+    PythonRuntimeOutcome(tests.flatMap { test =>
       gradings.filter(found => found.grader == test && found.gradedState == state).maxByOption(_.time).flatMap(found =>
-        found.assessment.map(assessment => test -> assessment))
-    }
-    val results = graded.map { (test, assessment) =>
-      val passed = assessment.verdict == Verdict.Correct
-      val failure = assessment.data.flatMap(_.programFailure)
-      val comparison = assessment.data.flatMap(_.comparison)
-      PythonTestResult(
-        name = test.testId,
-        passed = passed,
-        expected = comparison.filter(_ => !passed).fold("Test should pass")(expected(_, language)),
-        actual = if passed then "OK" else failure.map("Runtime error: " + _).orElse(comparison.map(_.actual)).getOrElse("Assertion failed"),
-        message = Some(describe(test, testHint(test, texts), language)))
-    }
-    val firstError = graded.iterator.flatMap(_._2.data.flatMap(_.programFailure)).nextOption()
-    PythonRuntimeOutcome(
-      tests = results,
-      runStatus = Option.when(results.nonEmpty)(
-        if firstError.nonEmpty then PythonRunStatus.RuntimeError
-        else if results.exists(!_.passed) then PythonRunStatus.Failed
-        else PythonRunStatus.Success),
-      normalizedScore = Option.when(results.nonEmpty)(results.count(_.passed).toDouble / results.size),
-      runtimeError = firstError,
-      stdout = None,
-      stderr = None)
-  }
+        found.assessment.map(assessment => PythonTestResult(test.testId, ending(assessment), describe(test, testHint(test, texts), texts))))
+    })
 
-  /** What a failed comparison expected of the actual value: the value itself for `==`, else the relation the actual
-    * value should have to it.
+  /** How a test ended by its assessment: the error the program stopped with before a failed comparison, as the
+    * grading publishes at most one of them.
     */
-  private def expected(comparison: AssertionComparison, language: HumanLanguage): String = {
-    val isGerman = language == AppLanguage.German
-    val left = comparison.expectedLeft
-    val relation = comparison.operator match {
-      case ComparisonOperator.Eq => ""
-      case ComparisonOperator.NotEq => "!= "
-      case ComparisonOperator.Lt => if left then "> " else "< "
-      case ComparisonOperator.LtE => if left then ">= " else "<= "
-      case ComparisonOperator.Gt => if left then "< " else "> "
-      case ComparisonOperator.GtE => if left then "<= " else ">= "
-      case ComparisonOperator.Is => "is "
-      case ComparisonOperator.IsNot => "is not "
-      case ComparisonOperator.In => if !left then "in " else if isGerman then "enthält " else "contains "
-      case ComparisonOperator.NotIn => if !left then "not in " else if isGerman then "enthält nicht " else "does not contain "
-    }
-    relation + comparison.expected
-  }
+  private def ending(assessment: Assessment[AdditionalProgrammingTestInfo]): TestEnding =
+    if assessment.verdict == Verdict.Correct then TestEnding.Passed
+    else assessment.data.flatMap(_.programFailure).map(TestEnding.Crashed(_))
+      .orElse(assessment.data.flatMap(_.comparison).map(TestEnding.Mismatch(_)))
+      .getOrElse(TestEnding.Failed)
 
-  /** What `test` checks, from its assert line, with its hint where it has one. */
-  def describe(test: ProgrammingUnitTestGrader, hint: Option[String], language: HumanLanguage): String = {
-    val code = test.pythonTestCode.trim
-    val isGerman = language == AppLanguage.German
+  /** What `test` checks, from its assert line, with its hint where it has one, in the texts' language. */
+  def describe(test: ProgrammingUnitTestGrader, hint: Option[String], texts: LanguageTexts): String = {
     val AssertEq = "(?i)^assert\\s+(.+?)\\s*==\\s*(.+)$".r
     val AssertIn = "(?i)^assert\\s+(.+?)\\s+in\\s+(.+)$".r
     val AssertRaw = "(?i)^assert\\s+(.+)$".r
-    val base = code match {
-      case AssertEq(left, right) => if isGerman then s"Prüft, dass $left gleich $right ist." else s"Checks that $left equals $right."
-      case AssertIn(left, right) => if isGerman then s"Prüft, dass $left in $right liegt." else s"Checks that $left is in $right."
-      case AssertRaw(expression) => if isGerman then s"Prüft, dass $expression wahr ist." else s"Checks that $expression is true."
-      case _ => if isGerman then "Prüft das erwartete Ergebnis für diesen Fall." else "Checks the expected result for this case."
+    val base = test.pythonTestCode.trim match {
+      case AssertEq(left, right) => textIn(texts, "testChecksEqual", left, right)
+      case AssertIn(left, right) => textIn(texts, "testChecksIn", left, right)
+      case AssertRaw(expression) => textIn(texts, "testChecksTrue", expression)
+      case _ => textIn(texts, "testChecksResult")
     }
     hint match {
-      case Some(found) if found != base => if isGerman then s"$base Hinweis: $found" else s"$base Hint: $found"
+      case Some(found) if found != base => textIn(texts, "testWithHint", base, found)
       case _ => base
     }
   }

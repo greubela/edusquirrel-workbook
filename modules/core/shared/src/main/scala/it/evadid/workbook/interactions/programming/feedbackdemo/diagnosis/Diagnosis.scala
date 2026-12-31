@@ -51,8 +51,6 @@ enum EvidenceKind:
   case VisibleTest
   case HiddenTest
   case RuntimeError
-  case Stdout
-  case Stderr
   case StaticRule
   case Signal
   case Heuristic

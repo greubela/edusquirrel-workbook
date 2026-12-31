@@ -4,7 +4,7 @@ import it.evadid.workbook.interactions.gpt.LlmHintLoop
 import it.evadid.workbook.interactions.programming.feedbackdemo.ai.{PromptTemplates, QualityGate, QualityViolation}
 import it.evadid.workbook.interactions.programming.feedbackdemo.diagnosis.{DiagnosisAdapters, DiagnosisEngine}
 import it.evadid.workbook.interactions.programming.feedbackdemo.decision.{BlockFeedbackSignals, DecisionLayer}
-import it.evadid.workbook.interactions.programming.feedbackdemo.model.{BlockFeedbackRequest, BlockFeedbackResult, PythonRunStatus, PythonRuntimeOutcome}
+import it.evadid.workbook.interactions.programming.feedbackdemo.model.{BlockFeedbackRequest, BlockFeedbackResult, PythonRuntimeOutcome}
 import it.evadid.vm.analysis.PythonSourceFacts
 import it.evadid.workbook.interactions.programming.feedbackdemo.rules.PythonStaticRules
 
@@ -57,10 +57,7 @@ object BlockFeedbackService:
     val diagnosis = DiagnosisAdapters.applyAdapters(diagnosis0, request, testPlan, signals, decision)
 
 
-    val hasRuntimeOrTestIssue =
-      outcome.runtimeError.exists(_.nonEmpty) ||
-        outcome.runStatus.exists(_ != PythonRunStatus.Success) ||
-        outcome.tests.exists(!_.passed)
+    val hasRuntimeOrTestIssue = outcome.tests.exists(!_.passed)
 
     // A submission the decision judges correct gets no LLM failure review.
     val judgedCorrect = decision.primaryIssue == DecisionLayer.IssueType.CORRECT
