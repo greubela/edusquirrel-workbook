@@ -36,6 +36,5 @@ blocks, menus, the example tables) stay German. Remaining source content:
 
 ## Open points
 
-- Content-equivalence review by the author, including the grading of the variable question.
-- Scratch is not embedded; a scene-table editor with CSV import and submission of the Scratch projects are open
-  (migration inventory).
+- Content-equivalence review by the author, including the grading of the variable question. Missing interactions:
+  [migration inventory](../../project/digital-workbook-migration.md).
