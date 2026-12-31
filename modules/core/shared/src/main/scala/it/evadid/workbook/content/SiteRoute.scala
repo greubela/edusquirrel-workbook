@@ -30,8 +30,8 @@ enum SiteRoute {
   /** The address relative to the site's root (the folder holding `homepage/`). */
   def href: String = SiteRoute.Folder + path
 
-  /** The page's own title, which its header or bar and the user menu's navigation show; none for a page titled by its
-    * workbook or by itself.
+  /** The page's own title, which its header or bar, the user menu's navigation and its catalogue card show; none for a
+    * page titled by its workbook or by itself.
     */
   def title: Option[LanguageMapContentId] = this match {
     case Catalogue => Some(SiteRoute.CatalogueTitle)

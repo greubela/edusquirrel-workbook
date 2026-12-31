@@ -51,7 +51,7 @@ final class WorkbookEditorPage(fullInfo: FullInfo) extends HtmlAppElement {
   private val fileMenu = HtmlDropdownMenu(fileMenuOpen,
     Seq(fileItem(textOf("New"), () => state.startNew()), fileItem(textOf("Open"), () => upload.ref.click()),
       HtmlDropdownMenu.menuLabel(textOf("OpenCopy"))) ++
-      state.catalogue.map(entry => fileItem(textOf(LanguageMapContentId(entry.titleKey)), () => state.openCopy(entry))))
+      state.catalogue.map(entry => fileItem(textOf(entry.title), () => state.openCopy(entry))))
 
   private val file = div(
     cls := "workbook-editor__file",

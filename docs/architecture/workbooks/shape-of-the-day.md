@@ -6,8 +6,8 @@ Eva page of that day's exercise, `homepage/editor/eva/?workbook=shape-of-the-day
 ([`SingleExercise`](../../../modules/core/shared/src/main/scala/it/evadid/workbook/content/SingleExercise.scala)).
 From there on the exercise behaves like any single exercise of a workbook: task, target, hints and checks, its answer
 kept under the workbook `ShapeOfTheDay` like a workbook answer.
-The catalogue (`homepage/workbook/`) links that address with an entry of `DigitalWorkbookCatalog` (section "Werkzeuge
-und Sonstiges"); the address that always opens the day's exercise is the point, the workbook only lets it resolve.
+The catalogue (`homepage/workbook/`) links that address with an entry of `DigitalWorkbookCatalog` (kind `Demo`);
+the address that always opens the day's exercise is the point, the workbook only lets it resolve.
 
 ## Rules
 
