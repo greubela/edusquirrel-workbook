@@ -1,6 +1,7 @@
 package it.evadid.workbook.control
 
 
+import it.evadid.vm.conversion.layer.Messages
 import it.evadid.core.datastructures.state.{Freshness, LatestResult, Loadable, State}
 import it.evadid.core.datastructures.language.MessageText
 import it.evadid.core.datastructures.storage.{AsyncCacheFunctionWithContext, EvaDataCacheWithContext}
@@ -503,10 +504,10 @@ object FeedbackControl {
     * otherwise none, with the reason: not run since the answer changed, or ended without any value.
     */
   private[control] def ownResult[A](state: FeedbackState[A]): Loadable[Either[MessageText, A]] = state match {
-    case FeedbackState.NotRequested => Loadable.Ready(Left(MessageText.Entry(MessageText.entryId("OutdatedChanged"))))
+    case FeedbackState.NotRequested => Loadable.Ready(Left(Messages("OutdatedChanged")))
     case FeedbackState.Requested(_) | FeedbackState.Running(None, _) => Loadable.Pending
     case FeedbackState.Running(Some(partial), _) => Loadable.Ready(Right(partial))
-    case FeedbackState.Ended(outcome, _) => Loadable.Ready(outcome.arrived.toRight(MessageText.Entry(MessageText.entryId("OutdatedNoResult"))))
+    case FeedbackState.Ended(outcome, _) => Loadable.Ready(outcome.arrived.toRight(Messages("OutdatedNoResult")))
   }
 
   /** The context of a feedback request: whether it is forced (a forced grading, hints that retry errors, a forced
