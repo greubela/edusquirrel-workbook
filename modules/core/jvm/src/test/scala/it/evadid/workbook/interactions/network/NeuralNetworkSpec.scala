@@ -187,7 +187,7 @@ class NeuralNetworkSpec extends FunSuite {
         assertEquals(fields.map(_._1), chosen)
         assertEquals(chosen, (0 to layers(layer - 1)).map(NeuralNetwork.Connection(layer - 1, _, neuron)))
         assert(fields.map(_._2.y).sliding(2).forall(pair => pair(1) - pair(0) >= 29))
-        assert(fields.forall((connection, field) => field.x - layout.start(connection).x >= 65))
+        assert(fields.forall((connection, field) => field.x - layout.start(connection).x >= 83))
       }
     }
     assertEquals(NetworkLayout.withFieldRoom(Seq(4, 8, 3)), NetworkLayout(Seq(4, 8, 3)))

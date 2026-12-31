@@ -12,7 +12,8 @@
 /* While weights are chosen, their connections are opaque and the others step back. */
 .network-drawing__background { opacity: 0.2; }
 .network-drawing__chosen > line { opacity: 1; }
-/* A weight's field on its connection, flat enough for the smallest drawing. */
+/* A weight's field on its connection, flat enough for the smallest drawing; NetworkLayout.fieldWidth
+   follows its width. */
 .network-weight { position: absolute; left: var(--x); top: var(--y); translate: -50% -50%; width: 9em; font-size: var(--font-size-sm); }
 .network-weight:not(.network-weight--single) .number-field > :is(input, .number-field__marks) { padding-block: 0; }
 .network-weight:not(.network-weight--single) .number-spinner__buttons > .number-spinner__button { min-height: 0; }
