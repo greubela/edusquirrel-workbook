@@ -143,8 +143,8 @@ object KnownDependencies {
       optional = true),
     Entry("FetchText", fetchText, Seq(BeIntrinsic.FetchText), javaFunction = Some(Seq("Web", "fetchText")),
       stubs = Map(Python -> Seq(LibraryStub(LibraryStubs.pythonFetchText, Some("fetch_text")))), optional = true),
-    // Persisted by the name of its first operation.
-    Entry("TextSplit", workbookText, Seq(BeIntrinsic.TextSplit, BeIntrinsic.TextIsLetters)),
+    // Its Java class also gives a text's characters, which Java loops over (requiredBy).
+    Entry("WorkbookText", workbookText, Seq(BeIntrinsic.TextSplit, BeIntrinsic.TextIsLetters)),
     Entry("RandomInteger", randomInteger, Seq(BeIntrinsic.RandomInteger),
       stubs = Map(Python -> Seq(LibraryStub(LibraryStubs.pythonRandom, Some("random"))))),
     Entry("ListIndexOf", listIndexOf, Seq(BeIntrinsic.ListIndexOf)),

@@ -113,9 +113,11 @@ structure `PrimmPythonCourse` with the checks of the programming tasks, and the 
   wait.
 - Max's "answer options" help makes the subtask a choice (`contentChoice`, several correct options allowed); a
   subtask that asks to run and compare becomes an instruction with an editor and a text for the comparison.
-- Two editions share this factory (`PrimmEdition`): `Course` (the eight sheets) and `Examples`
-  (`homepage/workbook/primm-python-examples/`, catalogue entry `primm-python-examples`) with Caesar and grades from
-  `examples.htm`; the examples' keys carry the prefix `examples` where they would clash (`examplesWorkbookTitle`).
+- Max's examples (`examples.htm`, Caesar and grades) are a workbook of their own, independent of the course
+  (`homepage/workbook/primm-python-examples/`, catalogue entry `primm-python-examples`): their structure
+  `PrimmPythonExamples`, their map `primmPythonExamplesWorkbook` and their pictures in
+  `workbookresources/primmPythonExamples/`. Both share only the worksheet format and the factory, one
+  `PrimmEdition` each (`Course`, `Examples`).
   Caesar needs Python's `ord`, `chr` and `isalpha`, which are text intrinsics (`TextCode`, `TextFromCode`,
   `TextIsLetters`; Java `Character.codePointAt`/`Character.toString` and the helper `WorkbookText.isLetters`, Snap
   "unicode of"/"unicode as letter", no Snap block for letters).
@@ -123,8 +125,8 @@ structure `PrimmPythonCourse` with the checks of the programming tasks, and the 
   `07_Funktionen_Rechner` (not loaded by `index.htm`).
 - Caesar loops over a text (`for char in text:`): a `BeForEach` over its characters, in Java over
   `WorkbookText.characters(text)`; Snap has no such loop.
-- Open: hint cards show no pictures (Max's letter-frequency picture became a link); the block editor has no templates
-  for `ord`/`chr`.
+- Max's letter-frequency picture is a hint card itself (an image entry with caption).
+- Open: the block editor has no templates for `ord`/`chr`.
 
 ## Evacuation: the original sports hall
 
