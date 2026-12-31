@@ -1,5 +1,7 @@
 # Visual novel workbook: the original edition, box by box
 
+Status: draft, not listed in the catalogue; why: [migration inventory](../../project/digital-workbook-migration.md#deferred-migrations).
+
 The native edition is Alina Verworn's `resources/workbookpdfs/20250330ArbeitsheftVisualNovel.pdf`, word for word in the
 language map `visualNovelWorkbook` (`CreateVisualNovelWorkbook`). English and Danish are translations of the German
 original. The pictures are cut from the PDF into `resources/workbookresources/visualNovel/`; their texts (Scratch

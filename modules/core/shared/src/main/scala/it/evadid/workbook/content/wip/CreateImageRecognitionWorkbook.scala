@@ -1,170 +1,215 @@
 package it.evadid.workbook.content.wip
 
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement, WorkbookId}
-import it.evadid.workbook.content.NativeEditionFactory
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.{StoryLabel, TermLabel}
 import it.evadid.workbook.elements.structure.Workbook
 import it.evadid.workbook.interactions.neuron.*
 import it.evadid.workbook.interactions.pixel.*
 import it.evadid.workbook.interactions.table.*
 import it.evadid.workbook.session.user.{User, UserId}
+import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.workbook.content.WorkbookFactory
+import it.evadid.workbook.elements.display.ContentDisplay
+import it.evadid.workbook.elements.display.LabeledWorkbookElement
+import it.evadid.workbook.elements.structure.ExerciseContainer
+import it.evadid.workbook.elements.structure.WorkbookSection
+import it.evadid.workbook.interactions.basic.TextInteraction
+import it.evadid.workbook.interactions.assignment.AssignmentInteraction
+import it.evadid.workbook.elements.WorkbookContent
+import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
 
 /** Dominic Schattka's workbook "Bilderkennung mit neuronalen Netzen" (`20260925Bilderkennung.zip`), texts in the
-  * language map `imageRecognitionWorkbook`. Chapters 1–3 follow the original box by box (scope = the section); chapter
-  * 4 and the school-chatbot activity are digital adaptations. Answers that predate the edition keep their IDs
-  * (`keptId`). What differs from the original: [image recognition workbook](docs/lookandfeel/workbooks/image-recognition.md).
+  * language map `imageRecognitionWorkbook`. Chapters 1–3 follow the original box by box; chapter 4 and the
+  * school-chatbot activity are digital adaptations. What differs from the original: [image recognition workbook](docs/lookandfeel/workbooks/image-recognition.md).
   */
-case class CreateImageRecognitionWorkbook() extends NativeEditionFactory {
+case class CreateImageRecognitionWorkbook() extends WorkbookFactory {
   import CreateImageRecognitionWorkbook.*
 
-  override protected def group: String = "imageRecognitionWorkbook"
+  private val group = "imageRecognitionWorkbook"
 
-  override protected def idPrefix: String = "image"
+  private val key = LanguageMapContentId.inGroup(group)
 
   override val workbookId = WorkbookId("workbookImageRecognition")
-
-  /** A reading box of the original: the text `key` (and the pictures `extra`) under the heading `<key>Title`. */
-  private def reading(scope: String, key: String, extra: String*): WorkbookElement =
-    infoOf(scope, key, s"${key}Title", StoryLabel, (key +: extra).map(text(scope, _))*)
 
   override def createWorkbook: Workbook = workbook(group + "/workbookTitle",
     List(introduction, everyday, thresholdNeuron, binaryPixels, generalization, schoolChatbots),
     User("Dominic Schattka", UserId("author-image-recognition-dominic-schattka"), ""))
 
   private def introduction = {
-    val s = "introduction"
-    section(s,
-      box(s, "modelAlwaysRight", "introTitle", text(s, "introText"),
-        contentChoice(keptId("prior-opinion"), id("opinionPrompt"), List(id("opinionYes"), id("opinionNo"), id("opinionUnsure"))),
-        keptAnswer("opinion-reason")),
-      reading(s, "carFuture"),
-      task(s, "hazards", Nil, text(s, "streetImage"), table(s, "hazards", Some("number"), numbers(5), List("hazard", "description"))),
-      reading(s, "sensors"),
-      task(s, "video", Nil, table(s, "video", Some("situation"), List("lidar", "camera"),
-        List("movement", "fog", "rain", "sun", "deception"),
-        List.fill(2)(List.fill(5)(choice(List("mastered", "notMastered")))))),
-      text(s, "teslaDecision"),
-      written(s, "safeFeeling"),
-      text(s, "camerasQuestion"))
+    WorkbookSection.titled(ElementId("image-introduction"), key("introductionTitle"), List(
+      ExerciseContainer(ElementId("image-introduction-model-always-right-box"), key("introTitle"), List(
+        ContentDisplay.text(ElementId("image-introduction-intro-text"), key("introText")),
+        WorkbookContentChoiceInteraction.of(ElementId("image-prior-opinion"), key("opinionPrompt"), List(key("opinionYes"), key("opinionNo"), key("opinionUnsure"))),
+        TextInteraction(ElementId("image-opinion-reason")))),
+      LabeledWorkbookElement.group(ElementId("image-introduction-car-future-box"), key("carFutureTitle"), StoryLabel, List(ContentDisplay.text(ElementId("image-introduction-car-future"), key("carFuture")))),
+      ExerciseContainer(ElementId("image-introduction-hazards-box"), key("hazardsTitle"), List(
+        ContentDisplay.text(ElementId("image-introduction-hazards"), key("hazards")),
+        ContentDisplay.text(ElementId("image-introduction-street-image"), key("streetImage")),
+        AnswerTableInteraction.editable(ElementId("image-introduction-hazards-table"), key("hazardsTitle"), (1 to 5).map(i => key(s"row$i")), List(key("hazard"), key("description")), Some(key("number"))))),
+      LabeledWorkbookElement.group(ElementId("image-introduction-sensors-box"), key("sensorsTitle"), StoryLabel, List(ContentDisplay.text(ElementId("image-introduction-sensors"), key("sensors")))),
+      ExerciseContainer(ElementId("image-introduction-video-box"), key("videoTitle"), List(
+        ContentDisplay.text(ElementId("image-introduction-video"), key("video")),
+        AnswerTableInteraction(ElementId("image-introduction-video-table"), key("videoTitle"), List(key("lidar"), key("camera")), List(key("movement"), key("fog"), key("rain"), key("sun"), key("deception")), List.fill(2)(List.fill(5)(EditableTableCell.choice(List(key("mastered"), key("notMastered"))))), Some(key("situation"))))),
+      ContentDisplay.text(ElementId("image-introduction-tesla-decision"), key("teslaDecision")),
+      ExerciseContainer(ElementId("image-introduction-safe-feeling-box"), key("safeFeelingTitle"), List(
+        ContentDisplay.text(ElementId("image-introduction-safe-feeling"), key("safeFeeling")),
+        TextInteraction(ElementId("image-introduction-safe-feeling-answer")))),
+      ContentDisplay.text(ElementId("image-introduction-cameras-question"), key("camerasQuestion"))))
   }
 
   private def everyday = {
-    val s = "everyday"
-    section(s,
-      reading(s, "photoStory"),
-      task(s, "findCats", Nil, text(s, "photoLibrary"), answer(s, "findCats")),
-      text(s, "searchApps"),
-      task(s, "ownSearch", Nil, table(s, "ownSearch", Some("number"), numbers(3), List("searchTerm", "searchWorked"))),
-      text(s, "searchQueries"),
-      task(s, "searchResults", Nil, text(s, "searchFoodImage"), text(s, "searchNatureImage"), text(s, "searchCatImage"),
-        text(s, "searchDogImage"),
-        table(s, "searchResults", Some("search"), List("searchFood", "searchNature", "searchCat", "searchDog"), List("noticed"))),
-      text(s, "searchErrors"),
-      written(s, "errorCause"),
-      text(s, "learnMore"))
+    WorkbookSection.titled(ElementId("image-everyday"), key("everydayTitle"), List(
+      LabeledWorkbookElement.group(ElementId("image-everyday-photo-story-box"), key("photoStoryTitle"), StoryLabel, List(ContentDisplay.text(ElementId("image-everyday-photo-story"), key("photoStory")))),
+      ExerciseContainer(ElementId("image-everyday-find-cats-box"), key("findCatsTitle"), List(
+        ContentDisplay.text(ElementId("image-everyday-find-cats"), key("findCats")),
+        ContentDisplay.text(ElementId("image-everyday-photo-library"), key("photoLibrary")),
+        TextInteraction(ElementId("image-everyday-find-cats-answer")))),
+      ContentDisplay.text(ElementId("image-everyday-search-apps"), key("searchApps")),
+      ExerciseContainer(ElementId("image-everyday-own-search-box"), key("ownSearchTitle"), List(
+        ContentDisplay.text(ElementId("image-everyday-own-search"), key("ownSearch")),
+        AnswerTableInteraction.editable(ElementId("image-everyday-own-search-table"), key("ownSearchTitle"), (1 to 3).map(i => key(s"row$i")), List(key("searchTerm"), key("searchWorked")), Some(key("number"))))),
+      ContentDisplay.text(ElementId("image-everyday-search-queries"), key("searchQueries")),
+      ExerciseContainer(ElementId("image-everyday-search-results-box"), key("searchResultsTitle"), List(
+        ContentDisplay.text(ElementId("image-everyday-search-results"), key("searchResults")),
+        ContentDisplay.text(ElementId("image-everyday-search-food-image"), key("searchFoodImage")),
+        ContentDisplay.text(ElementId("image-everyday-search-nature-image"), key("searchNatureImage")),
+        ContentDisplay.text(ElementId("image-everyday-search-cat-image"), key("searchCatImage")),
+        ContentDisplay.text(ElementId("image-everyday-search-dog-image"), key("searchDogImage")),
+        AnswerTableInteraction.editable(ElementId("image-everyday-search-results-table"), key("searchResultsTitle"), List(key("searchFood"), key("searchNature"), key("searchCat"), key("searchDog")), List(key("noticed")), Some(key("search"))))),
+      ContentDisplay.text(ElementId("image-everyday-search-errors"), key("searchErrors")),
+      ExerciseContainer(ElementId("image-everyday-error-cause-box"), key("errorCauseTitle"), List(
+        ContentDisplay.text(ElementId("image-everyday-error-cause"), key("errorCause")),
+        TextInteraction(ElementId("image-everyday-error-cause-answer")))),
+      ContentDisplay.text(ElementId("image-everyday-learn-more"), key("learnMore"))))
   }
 
   private def thresholdNeuron = {
-    val s = "thresholdNeuron"
     val days = List("monday", "tuesday", "wednesday", "thursday", "friday")
     val letters = List("A", "B", "C", "D", "E", "F").map(l => s"label$l")
     val terms = List("inputLayer", "weights", "outputLayer", "neurons", "thresholds", "hiddenLayer")
-    section(s,
-      text(s, "computersIntro"),
-      task(s, "computerUses", Nil, text(s, "computersImage"), answer(s, "computerUses")),
-      term(s, "algorithm"),
-      reading(s, "poolExample", "poolFlowchart", "poolDoubts"),
-      task(s, "poolAlgorithm", Nil, text(s, "linaWeek"),
+    WorkbookSection.titled(ElementId("image-threshold-neuron"), key("thresholdNeuronTitle"), List(
+      ContentDisplay.text(ElementId("image-threshold-neuron-computers-intro"), key("computersIntro")),
+      ExerciseContainer(ElementId("image-threshold-neuron-computer-uses-box"), key("computerUsesTitle"), List(
+        ContentDisplay.text(ElementId("image-threshold-neuron-computer-uses"), key("computerUses")),
+        ContentDisplay.text(ElementId("image-threshold-neuron-computers-image"), key("computersImage")),
+        TextInteraction(ElementId("image-threshold-neuron-computer-uses-answer")))),
+      LabeledWorkbookElement.term(ElementId("image-threshold-neuron-algorithm-box"), key("algorithm")),
+      LabeledWorkbookElement.group(ElementId("image-threshold-neuron-pool-example-box"), key("poolExampleTitle"), StoryLabel, List(
+        ContentDisplay.text(ElementId("image-threshold-neuron-pool-example"), key("poolExample")),
+        ContentDisplay.text(ElementId("image-threshold-neuron-pool-flowchart"), key("poolFlowchart")),
+        ContentDisplay.text(ElementId("image-threshold-neuron-pool-doubts"), key("poolDoubts")))),
+      ExerciseContainer(ElementId("image-threshold-neuron-pool-algorithm-box"), key("poolAlgorithmTitle"), List(
+        ContentDisplay.text(ElementId("image-threshold-neuron-pool-algorithm"), key("poolAlgorithm")),
+        ContentDisplay.text(ElementId("image-threshold-neuron-lina-week"), key("linaWeek")),
         // By the flowchart: only Friday is sunny, warm, with a friend and without homework.
-        table(s, "poolAlgorithm", None, List("pool"), days, List(days.map(day => yesNo(Some(day == "friday")))))),
-      text(s, "algorithmLimits"),
-      term(s, "neuralNetwork"),
-      task(s, "networkTerms", Nil, text(s, "networkTermsImage"),
-        matching(s, "networkTerms", letters, terms, expected = List(3, 1, 4, 0, 5, 2))),
-      text(s, "poolNetwork"),
-      box(s, "poolNeuron", "poolNeuronTitle",
-        text(s, "binaryTableTask"), binaryTable, text(s, "neuronTask"), poolExercise,
-        contentChoice(keptId("threshold-boundary"), id("boundaryPrompt"), List(id("active"), id("inactive")), expected = Some(List(0))),
-        contentChoice(keptId("weight-effects"), id("weightPrompt"), List(id("effectWeighted"), id("effectThreshold"),
-          id("effectAlwaysRight")), allowMultiple = true, expected = Some(List(0, 1))),
-        text(s, "reflection"), keptAnswer("neuron-reflection")),
-      text(s, "networkSummary"))
+        AnswerTableInteraction(ElementId("image-threshold-neuron-pool-algorithm-table"), key("poolAlgorithmTitle"), List(key("pool")), days.map(key), List(days.map(day => EditableTableCell.binary(key("yes"), key("no"), Some(day == "friday"))))))),
+      ContentDisplay.text(ElementId("image-threshold-neuron-algorithm-limits"), key("algorithmLimits")),
+      LabeledWorkbookElement.term(ElementId("image-threshold-neuron-neural-network-box"), key("neuralNetwork")),
+      ExerciseContainer(ElementId("image-threshold-neuron-network-terms-box"), key("networkTermsTitle"), List(
+        ContentDisplay.text(ElementId("image-threshold-neuron-network-terms"), key("networkTerms")),
+        ContentDisplay.text(ElementId("image-threshold-neuron-network-terms-image"), key("networkTermsImage")),
+        AssignmentInteraction.matching(ElementId("image-threshold-neuron-network-terms-matching"), None, letters.map(k => WorkbookContent(key(k))), terms.map(k => WorkbookContent(key(k))), Some(List(3, 1, 4, 0, 5, 2))))),
+      ContentDisplay.text(ElementId("image-threshold-neuron-pool-network"), key("poolNetwork")),
+      ExerciseContainer(ElementId("image-threshold-neuron-pool-neuron-box"), key("poolNeuronTitle"), List(
+        ContentDisplay.text(ElementId("image-threshold-neuron-binary-table-task"), key("binaryTableTask")),
+        binaryTable,
+        ContentDisplay.text(ElementId("image-threshold-neuron-neuron-task"), key("neuronTask")),
+        poolExercise,
+        WorkbookContentChoiceInteraction.of(ElementId("image-threshold-boundary"), key("boundaryPrompt"), List(key("active"), key("inactive")), expected = Some(List(0))),
+        WorkbookContentChoiceInteraction.of(ElementId("image-weight-effects"), key("weightPrompt"), List(key("effectWeighted"), key("effectThreshold"),
+          key("effectAlwaysRight")), allowMultiple = true, expected = Some(List(0, 1))),
+        ContentDisplay.text(ElementId("image-threshold-neuron-reflection"), key("reflection")),
+        TextInteraction(ElementId("image-neuron-reflection")))),
+      ContentDisplay.text(ElementId("image-threshold-neuron-network-summary"), key("networkSummary"))))
   }
 
   private def binaryPixels = {
-    val s = "binaryPixels"
-    section(s,
-      reading(s, "signIntro", "signScene"),
-      task(s, "signProblems", Nil, text(s, "signPictures"),
-        table(s, "signProblems", Some("picture"), List("picture1", "picture2", "picture3"), List("problems"))),
-      reading(s, "resolution", "signSharp", "signPixelated", "resolutionCost"),
-      box(s, "pixelsToFeatures", "pixelChapter",
-        text(s, "pixelRecreateTask"), pixelRecreation, text(s, "pixelNumbering"), text(s, "pixelNumberingImage"),
-        text(s, "pixelProbeTask"), text(s, "networkSixSevenImage"), pixelExperiment,
-        text(s, "outputGroups"),
-        table(s, "outputGroups", Some("digit"), digitKeys, List("outputNeuron"),
-          digitImages.map(image => List(choice(outputGroups, Some(outputGroup(image)))))),
-        contentChoice(keptId("pixel-uniqueness"), id("pixelUniqueness"), List(id("opinionYes"), id("opinionNo")), expected = Some(List(1))),
-        text(s, "pixelReflection"), keptAnswer("pixel-reflection")),
-      task(s, "guessingGame", Nil, answer(s, "guessingGame")),
-      term(s, "featureImportance"),
-      task(s, "networkRows", Nil,
-        table(s, "networkRows", Some("detector"), List("bottomProbe", "leftProbe", "rightProbe"),
-          List("detectorPixels", "detectorThreshold", "detectorDigits")),
-        text(s, "networkRowsCheck"),
-        BinaryPixelInteraction(eid(s, "network-rows-pixels"), id("networkRowsPixelsTitle"), digitImages(8),
-          probes = detectors, presets = digitPresets)),
-      task(s, "digitNeurons", Nil, outputDigits.flatMap(digit => List(text(s, s"digitNeuron$digit"), digitNeuron(s, digit)))*),
-      text(s, "networkDone"))
+    WorkbookSection.titled(ElementId("image-binary-pixels"), key("binaryPixelsTitle"), List(
+      LabeledWorkbookElement.group(ElementId("image-binary-pixels-sign-intro-box"), key("signIntroTitle"), StoryLabel, List(
+        ContentDisplay.text(ElementId("image-binary-pixels-sign-intro"), key("signIntro")),
+        ContentDisplay.text(ElementId("image-binary-pixels-sign-scene"), key("signScene")))),
+      ExerciseContainer(ElementId("image-binary-pixels-sign-problems-box"), key("signProblemsTitle"), List(
+        ContentDisplay.text(ElementId("image-binary-pixels-sign-problems"), key("signProblems")),
+        ContentDisplay.text(ElementId("image-binary-pixels-sign-pictures"), key("signPictures")),
+        AnswerTableInteraction.editable(ElementId("image-binary-pixels-sign-problems-table"), key("signProblemsTitle"), List(key("picture1"), key("picture2"), key("picture3")), List(key("problems")), Some(key("picture"))))),
+      LabeledWorkbookElement.group(ElementId("image-binary-pixels-resolution-box"), key("resolutionTitle"), StoryLabel, List(
+        ContentDisplay.text(ElementId("image-binary-pixels-resolution"), key("resolution")),
+        ContentDisplay.text(ElementId("image-binary-pixels-sign-sharp"), key("signSharp")),
+        ContentDisplay.text(ElementId("image-binary-pixels-sign-pixelated"), key("signPixelated")),
+        ContentDisplay.text(ElementId("image-binary-pixels-resolution-cost"), key("resolutionCost")))),
+      ExerciseContainer(ElementId("image-binary-pixels-pixels-to-features-box"), key("pixelChapter"), List(
+        ContentDisplay.text(ElementId("image-binary-pixels-pixel-recreate-task"), key("pixelRecreateTask")),
+        pixelRecreation,
+        ContentDisplay.text(ElementId("image-binary-pixels-pixel-numbering"), key("pixelNumbering")),
+        ContentDisplay.text(ElementId("image-binary-pixels-pixel-numbering-image"), key("pixelNumberingImage")),
+        ContentDisplay.text(ElementId("image-binary-pixels-pixel-probe-task"), key("pixelProbeTask")),
+        ContentDisplay.text(ElementId("image-binary-pixels-network-six-seven-image"), key("networkSixSevenImage")),
+        pixelExperiment,
+        ContentDisplay.text(ElementId("image-binary-pixels-output-groups"), key("outputGroups")),
+        AnswerTableInteraction(ElementId("image-binary-pixels-output-groups-table"), key("outputGroupsTitle"), digitKeys.map(key), List(key("outputNeuron")), digitImages.map(image => List(EditableTableCell.choice(outputGroups.map(key), Some(key(outputGroup(image)))))), Some(key("digit"))),
+        WorkbookContentChoiceInteraction.of(ElementId("image-pixel-uniqueness"), key("pixelUniqueness"), List(key("opinionYes"), key("opinionNo")), expected = Some(List(1))),
+        ContentDisplay.text(ElementId("image-binary-pixels-pixel-reflection"), key("pixelReflection")),
+        TextInteraction(ElementId("image-pixel-reflection")))),
+      ExerciseContainer(ElementId("image-binary-pixels-guessing-game-box"), key("guessingGameTitle"), List(
+        ContentDisplay.text(ElementId("image-binary-pixels-guessing-game"), key("guessingGame")),
+        TextInteraction(ElementId("image-binary-pixels-guessing-game-answer")))),
+      LabeledWorkbookElement.term(ElementId("image-binary-pixels-feature-importance-box"), key("featureImportance")),
+      ExerciseContainer(ElementId("image-binary-pixels-network-rows-box"), key("networkRowsTitle"), List(
+        ContentDisplay.text(ElementId("image-binary-pixels-network-rows"), key("networkRows")),
+        AnswerTableInteraction.editable(ElementId("image-binary-pixels-network-rows-table"), key("networkRowsTitle"), List(key("bottomProbe"), key("leftProbe"), key("rightProbe")), List(key("detectorPixels"), key("detectorThreshold"), key("detectorDigits")), Some(key("detector"))),
+        ContentDisplay.text(ElementId("image-binary-pixels-network-rows-check"), key("networkRowsCheck")),
+        BinaryPixelInteraction(ElementId("image-binary-pixels-network-rows-pixels"), key("networkRowsPixelsTitle"), digitImages(8),
+          probes = detectors, presets = digitPresets))),
+      ExerciseContainer(ElementId("image-binary-pixels-digit-neurons-box"), key("digitNeuronsTitle"), List(
+        ContentDisplay.text(ElementId("image-binary-pixels-digit-neurons"), key("digitNeurons"))) ++ outputDigits.flatMap(digit => List(ContentDisplay.text(ElementId(s"image-binary-pixels-digit-neuron$digit"), key(s"digitNeuron$digit")), digitNeuron(digit)))),
+      ContentDisplay.text(ElementId("image-binary-pixels-network-done"), key("networkDone"))))
   }
 
   private def generalization = {
-    val s = "generalization"
-    section(s, box(s, "robustnessGeneralization", "generalizationTitle",
-      (List(text(s, "robustnessTask"), pixelRobustness, text(s, "robustnessObservationTask"), robustnessObservations) ++
+    WorkbookSection.titled(ElementId("image-generalization"), key("generalizationTitle"), List(
+      ExerciseContainer(ElementId("image-generalization-robustness-generalization-box"), key("generalizationTitle"), (List(ContentDisplay.text(ElementId("image-generalization-robustness-task"), key("robustnessTask")), pixelRobustness, ContentDisplay.text(ElementId("image-generalization-robustness-observation-task"), key("robustnessObservationTask")), robustnessObservations) ++
         List("adversarialReflection", "generalizationReflection", "mnistReflection", "recognitionReassessment",
-          "roadSignReflection").flatMap(key => keptQuestion(s, key, key)))*))
+          "roadSignReflection").flatMap(name => TextInteraction.question(key(name), ElementId(s"image-$name")))))))
   }
 
   private def schoolChatbots = {
-    val s = "schoolChatbots"
-    section(s, box(s, "schoolChatbotAdvice", "schoolChatbotsTitle",
-      (List(text(s, "schoolChatbotScenario"), chatbotResearch, text(s, "schoolChatbotAssessmentTask"), chatbotAssessment) ++
-        keptQuestion(s, "schoolChatbotJudgment", "schoolChatbotJudgment"))*))
+    WorkbookSection.titled(ElementId("image-school-chatbots"), key("schoolChatbotsTitle"), List(
+      ExerciseContainer(ElementId("image-school-chatbots-school-chatbot-advice-box"), key("schoolChatbotsTitle"), (List(ContentDisplay.text(ElementId("image-school-chatbots-school-chatbot-scenario"), key("schoolChatbotScenario")), chatbotResearch, ContentDisplay.text(ElementId("image-school-chatbots-school-chatbot-assessment-task"), key("schoolChatbotAssessmentTask")), chatbotAssessment) ++
+        TextInteraction.question(key("schoolChatbotJudgment"), ElementId("image-schoolChatbotJudgment"))))))
   }
 
   // Binary encoding of the source's week: Lina available, a friend available,
   // homework finished, sunny/warm. Desired visits: Wednesday and Friday.
-  private lazy val binaryTable: AnswerTableInteraction = AnswerTableInteraction(keptId("binary-week"), id("binaryTableTitle"),
+  private lazy val binaryTable: AnswerTableInteraction = AnswerTableInteraction(ElementId("image-binary-week"), key("binaryTableTitle"),
     poolExercise.inputLabels, poolExercise.examples.map(_.label),
     poolExercise.inputLabels.indices.toList.map(input => poolExercise.examples.zipWithIndex.map { (example, day) =>
       val bit = example.inputs(input).toInt.toString
       // The first column is a worked example; learners complete the remaining days.
       val value = if bit == "1" then "one" else "zero"
-      if day == 0 then FixedTableCell(id(value))
-      else choice(List("zero", "one"), Some(value))
+      if day == 0 then FixedTableCell(key(value))
+      else EditableTableCell.choice(List(key("zero"), key("one")), Some(key(value)))
     }))
 
-  private lazy val poolExercise = ThresholdNeuronInteraction(keptId("pool-neuron"),
-    List(id("lina"), id("friends"), id("school"), id("weather")),
+  private lazy val poolExercise = ThresholdNeuronInteraction(ElementId("image-pool-neuron"),
+    List(key("lina"), key("friends"), key("school"), key("weather")),
     List(
-      NeuronExample(id("monday"), List(1, 0, 1, 1), false),
-      NeuronExample(id("tuesday"), List(0, 1, 0, 0), false),
-      NeuronExample(id("wednesday"), List(1, 1, 0, 1), true),
-      NeuronExample(id("thursday"), List(0, 1, 1, 0), false),
-      NeuronExample(id("friday"), List(1, 1, 1, 1), true)
+      NeuronExample(key("monday"), List(1, 0, 1, 1), false),
+      NeuronExample(key("tuesday"), List(0, 1, 0, 0), false),
+      NeuronExample(key("wednesday"), List(1, 1, 0, 1), true),
+      NeuronExample(key("thursday"), List(0, 1, 1, 0), false),
+      NeuronExample(key("friday"), List(1, 1, 1, 1), true)
     ), NeuronParameters(List(1, 1, 1, 1), 4))
 
   private def digitKeys: Seq[String] = digitImages.indices.map(digit => s"pixelDigit$digit")
 
   private def digitPresets: Seq[PixelPreset] =
-    digitImages.zip(digitKeys).map((image, key) => PixelPreset(id(key), image))
+    digitImages.zip(digitKeys).map((image, name) => PixelPreset(key(name), image))
 
-  private def pixelRecreation = BinaryPixelInteraction(keptId("pixel-recreation"), id("pixelRecreateTitle"),
+  private def pixelRecreation = BinaryPixelInteraction(ElementId("image-pixel-recreation"), key("pixelRecreateTitle"),
     BinaryPixelImage.blank(5, 3), expected = Some(digitImages(7)))
 
   /** The network of part 2 chapter 3, task 2: the top and the middle row. */
-  private def pixelExperiment = BinaryPixelInteraction(keptId("pixel-experiment"), id("pixelExperimentTitle"), digitImages(7),
+  private def pixelExperiment = BinaryPixelInteraction(ElementId("image-pixel-experiment"), key("pixelExperimentTitle"), digitImages(7),
     probes = List(topRow, middleRow), presets = digitPresets)
 
   /** The four groups of digits the network of the top and the middle row tells apart. */
@@ -177,7 +222,7 @@ case class CreateImageRecognitionWorkbook() extends NativeEditionFactory {
     case (false, false) => "groupNone"
   }
 
-  private def probe(key: String, cells: Seq[PixelPosition]) = PixelThresholdProbe(id(key), cells, cells.size)
+  private def probe(name: String, cells: Seq[PixelPosition]) = PixelThresholdProbe(key(name), cells, cells.size)
 
   private val topRow = probe("pixelTopProbe", (0 until 3).map(PixelPosition(0, _)))
   private val middleRow = probe("pixelMiddleProbe", (0 until 3).map(PixelPosition(2, _)))
@@ -187,26 +232,26 @@ case class CreateImageRecognitionWorkbook() extends NativeEditionFactory {
     middleRow, probe("rightProbe", (0 until 5).map(PixelPosition(_, 2))), probe("bottomProbe", (0 until 3).map(PixelPosition(4, _))))
 
   /** Task 6: an output neuron over the five detectors that is active for `digit` only. */
-  private def digitNeuron(scope: String, digit: Int) = ThresholdNeuronInteraction(eid(scope, s"digit-neuron-$digit"),
-    detectors.map(_.label), digitImages.zip(digitKeys).zipWithIndex.map { case ((image, key), d) =>
-      NeuronExample(id(key), detectors.map(p => if p.activates(image) then 1.0 else 0.0), d == digit)
+  private def digitNeuron(digit: Int) = ThresholdNeuronInteraction(ElementId(s"image-binary-pixels-digit-neuron-$digit"),
+    detectors.map(_.label), digitImages.zip(digitKeys).zipWithIndex.map { case ((image, name), d) =>
+      NeuronExample(key(name), detectors.map(p => if p.activates(image) then 1.0 else 0.0), d == digit)
     }, NeuronParameters(detectors.map(_ => 1.0), 3))
 
   // Part 2 chapter 4: the one-pixel detector recognizes 1 among the ten source templates.
   // Variants are explicitly digital counterfactuals, not transcriptions of every PDF illustration.
-  private def pixelRobustness = BinaryPixelInteraction(keptId("pixel-robustness"), id("robustnessTitle"), digitImages(1),
-    probes = List(PixelThresholdProbe(id("onePixelProbe"), List(PixelPosition(1, 1)), 1)),
-    presets = List(PixelPreset(id("originalOne"), digitImages(1)), PixelPreset(id("missingPixelOne"), oneWithoutFeature),
-      PixelPreset(id("invertedOne"), invertedOne)) ++ digitPresets)
+  private def pixelRobustness = BinaryPixelInteraction(ElementId("image-pixel-robustness"), key("robustnessTitle"), digitImages(1),
+    probes = List(PixelThresholdProbe(key("onePixelProbe"), List(PixelPosition(1, 1)), 1)),
+    presets = List(PixelPreset(key("originalOne"), digitImages(1)), PixelPreset(key("missingPixelOne"), oneWithoutFeature),
+      PixelPreset(key("invertedOne"), invertedOne)) ++ digitPresets)
 
-  private def robustnessObservations = AnswerTableInteraction.editable(keptId("robustness-observations"), group, "robustnessTable",
-    List("originalOne", "missingPixelOne", "invertedOne"), List("humanInterpretation", "detectorOutput", "robustnessReason"))
-  private def chatbotResearch = AnswerTableInteraction.editable(keptId("chatbot-research"), group, "chatbotResearchTitle",
-    List("transformerDefinition", "transformerStructure", "transformerInputOutput", "transformerGeneration", "transformerProblems"),
-    List("researchFinding", "researchSource"))
-  private def chatbotAssessment = AnswerTableInteraction.editable(keptId("chatbot-assessment"), group, "chatbotAssessmentTitle",
-    List("schoolHomework", "schoolExamPreparation", "schoolLessonPlanning", "schoolAssessment"),
-    List("schoolBenefit", "schoolRisk", "schoolCondition"))
+  private def robustnessObservations = AnswerTableInteraction.editable(ElementId("image-robustness-observations"), key("robustnessTable"),
+    List("originalOne", "missingPixelOne", "invertedOne").map(key), List("humanInterpretation", "detectorOutput", "robustnessReason").map(key))
+  private def chatbotResearch = AnswerTableInteraction.editable(ElementId("image-chatbot-research"), key("chatbotResearchTitle"),
+    List("transformerDefinition", "transformerStructure", "transformerInputOutput", "transformerGeneration", "transformerProblems").map(key),
+    List("researchFinding", "researchSource").map(key))
+  private def chatbotAssessment = AnswerTableInteraction.editable(ElementId("image-chatbot-assessment"), key("chatbotAssessmentTitle"),
+    List("schoolHomework", "schoolExamPreparation", "schoolLessonPlanning", "schoolAssessment").map(key),
+    List("schoolBenefit", "schoolRisk", "schoolCondition").map(key))
 }
 
 object CreateImageRecognitionWorkbook {

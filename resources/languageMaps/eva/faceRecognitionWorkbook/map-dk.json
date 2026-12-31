@@ -120,6 +120,9 @@
   "s5GuessChoice": "Det nye punkt har sandsynligvis farven:",
   "s5ColoursLead": "Vi betragter nu tilhørsforholdet til en klynge ved hjælp af farver.",
   "s5VotesTitle": "Tælle naboer",
+  "s5VotesK3K1Title": "k = 3 og k = 1",
+  "s5VotesK5Title": "k = 5",
+  "s5VotesK2Title": "k = 2",
   "s5Votes": {
     "markdown": "**Bestem** farverne på det sorte punkts k nærmeste naboer, og **bestem** derefter den farve, der forekommer oftest, og den tilsvarende tilordning.\n\nTip: k er antallet af naboer."
   },
@@ -287,7 +290,7 @@
     "caption": "George W. Bushs ansigt (LFW Dataset (2007))",
     "copyright": {
       "licence": "unknown",
-      "author": "Martin Jakobs"
+      "author": "LFW Dataset (2007)"
     }
   },
   "s3VectorImage": {

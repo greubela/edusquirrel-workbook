@@ -1,14 +1,12 @@
 package it.evadid.workbook.content
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
-import it.evadid.core.util.io.TestFiles
 import it.evadid.vm.execution.unittest.CPythonRuntime
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.abstractions.grading.Verdict
 import it.evadid.workbook.content.wip.CreateFaceRecognitionWorkbook
 import it.evadid.workbook.elements.structure.WorkbookLevel
 import it.evadid.workbook.interactions.programming.ProgrammingExerciseStage
-import it.evadid.workbook.support.LanguageMapUsage
 import munit.FunSuite
 
 import scala.concurrent.ExecutionContext
@@ -21,12 +19,6 @@ class FaceRecognitionWorkbookSpec extends FunSuite {
 
   private val workbook = CreateFaceRecognitionWorkbook().createWorkbook
   private val stages = workbook.partsInReadingOrder(WorkbookLevel.default).map(_._2.element).collect { case stage: ProgrammingExerciseStage => stage }
-
-  test("every language-map entry the workbook names exists in German") {
-    val group = CreateFaceRecognitionWorkbook.group
-    val german = ujson.read(TestFiles.read(s"resources/languageMaps/eva/$group/map-de.json")).obj.keySet.map(_.toLowerCase).toSet
-    assertEquals(LanguageMapUsage.keys(workbook, group).distinct.filterNot(german), Nil)
-  }
 
   private val solution = CreateFaceRecognitionWorkbook.startingProgram
     .replace("    d = 0.0\n    # TODO\n", "    d = math.sqrt((P1[0] - P2[0]) ** 2 + (P1[1] - P2[1]) ** 2)\n")

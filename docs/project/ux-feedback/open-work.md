@@ -38,6 +38,30 @@ Instead of many hints in task texts, the editors get a tutorial told as a pictur
 | **Snap, chapter 3, tasks 3 and 4** suddenly could no longer be edited. Investigate. | unclear |
 | **Attempt counter** as part of the interaction configuration. There is no "partly correct" result. | medium |
 
+## Migrated workbooks: own design sessions
+
+New interactions that a migrated workbook needs to reach the original's full functionality. Each needs its own design
+session with Andre before it is built or changed.
+
+| To-do | Effort |
+| --- | --- |
+| **Cluster editor** (face recognition workbook, p. 7): learners mark groups of points in a scatter plot. Own design session. | larger |
+| **Step simulator for k-NN and k-means** (face recognition workbook, chapters 5 and 6, and 8.3 of the original): run the algorithms step by step, including k-NN on the real LFW face vectors, which needs the data and vector maths in the browser. Own design session. | larger |
+| **Gradable format of the k-NN programming task** (face recognition workbook, chapter 7): the native edition stores points and labels in two parallel lists and gives the sorting, because the Python reader supports neither mixed lists nor lambdas. Review the expected solution's structure by hand with Andre; larger changes may be needed for a sensible, gradable format. | medium |
+
+### Image recognition workbook
+
+The [image recognition workbook](../../lookandfeel/workbooks/image-recognition.md) adapts these tasks of the original
+with existing interactions; implementing them in full needs a new interaction, each with its own design session first; the video table waits for its solutions.
+
+| To-do | Effort |
+| --- | --- |
+| **Image hotspots.** Marking hazards in the street picture (part 1, chapter 1.1, task 1); today a table "Gefahr \| Beschreibung". Own design session. | medium |
+| **Picture choice.** Ticking the cat photos in the photo library (part 1, chapter 1.2, task 4); today a written answer. Own design session. | medium |
+| **Network editor.** Drawing hidden neurons and their connections (part 2, chapter 3, tasks 2, 5 and 6), including the simplified five-pixel network of option 2; today a detector table, a pixel canvas with fixed detectors and four threshold neurons. Own design session. | large |
+| **Guessing game with game state.** Guessing digits by naming fields, with rounds and score (part 2, chapter 3, task 3); today played on paper. Own design session. | medium |
+| **Solutions for camera versus LiDAR** (part 1, chapter 1.1, task 2): which car mastered movement, fog, rain, sun and deception in Mark Rober's video. With the solutions confirmed, the table cells get their expected values and are graded. | small, content |
+
 ## Unclear: ask before working on these
 
 - "Page margin like an artifact", Esc in the window, mouse-over when embedded.

@@ -295,9 +295,7 @@
   "s6Careful": {
     "markdown": "**I should be careful with this kind of message:**"
   },
-  "s6Check": {
-    "markdown": "**This is how I can check whether a suspicious message really is phishing:**"
-  },
+  "s6CheckTitle": "This is how I can check whether a suspicious message really is phishing:",
   "s6Measure": "Measure",
   "s6Description": "Description",
   "s6Reason": "Justification",

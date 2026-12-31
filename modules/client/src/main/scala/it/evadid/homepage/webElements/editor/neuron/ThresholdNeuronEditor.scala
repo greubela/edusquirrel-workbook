@@ -2,7 +2,6 @@ package it.evadid.homepage.webElements.editor.neuron
 
 import it.evadid.homepage.webElements.editor.abstractions.Editor
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
-import it.evadid.workbook.abstractions.WorkbookContentLabel.DigitalWorkbooks
 import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
@@ -28,31 +27,31 @@ case class ThresholdNeuronEditor(fullInfo: FullInfo, answer: Var[NeuronParameter
   private def binary(value: Boolean): String = if value then "1" else "0"
 
   override def getDomElement(): Element = div(cls := "neuron-editor",
-    h2(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("neuronTitle"))), p(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("neuronExplanation"))),
+    h2(text <-- fullInfo.signals.textSignal(InteractionEditorLabel.NeuronEditor("Title"))), p(text <-- fullInfo.signals.textSignal(InteractionEditorLabel.NeuronEditor("Explanation"))),
     div(cls := "neuron-controls",
       labels.zipWithIndex.map { (labelId, i) =>
         label(
           span(text <-- fullInfo.signals.textSignal(labelId)),
           weights(i).withUncommittedMark(input(typ := "number", stepAttr := "any", weights(i).binders), fullInfo.signals.textSignal(InteractionEditorLabel.TextEditor("Uncommitted"))))
       },
-      label(span(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("threshold"))), threshold.withUncommittedMark(input(typ := "number", stepAttr := "any", threshold.binders), fullInfo.signals.textSignal(InteractionEditorLabel.TextEditor("Uncommitted")))),
-      reset.button(fullInfo.signals.textSignal(DigitalWorkbooks("reset")))
+      label(span(text <-- fullInfo.signals.textSignal(InteractionEditorLabel.NeuronEditor("Threshold"))), threshold.withUncommittedMark(input(typ := "number", stepAttr := "any", threshold.binders), fullInfo.signals.textSignal(InteractionEditorLabel.TextEditor("Uncommitted")))),
+      reset.button(fullInfo.signals.textSignal(InteractionEditorLabel.NeuronEditor("Reset")))
     ),
-    p(cls := "neuron-error", role := "alert", text <-- LabelSelection(invalid, Seq("invalidNumbers"), (key => fullInfo.signals.textSignal(DigitalWorkbooks(key))))(Option.when(_)("invalidNumbers"))),
+    p(cls := "neuron-error", role := "alert", text <-- LabelSelection(invalid, Seq(InteractionEditorLabel.NeuronEditor("InvalidNumbers")), fullInfo.signals.textSignal(_))(Option.when(_)(InteractionEditorLabel.NeuronEditor("InvalidNumbers")))),
     div(cls := "neuron-results", table(
-      caption(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("examples"))),
-      thead(tr(th(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("example"))), labels.map(id => th(text <-- fullInfo.signals.textSignal(id))),
-        th(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("sum"))), th(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("output"))), th(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("expected"))), th(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("result"))))),
+      caption(text <-- fullInfo.signals.textSignal(InteractionEditorLabel.NeuronEditor("Examples"))),
+      thead(tr(th(text <-- fullInfo.signals.textSignal(InteractionEditorLabel.NeuronEditor("Example"))), labels.map(id => th(text <-- fullInfo.signals.textSignal(id))),
+        th(text <-- fullInfo.signals.textSignal(InteractionEditorLabel.NeuronEditor("Sum"))), th(text <-- fullInfo.signals.textSignal(InteractionEditorLabel.NeuronEditor("Output"))), th(text <-- fullInfo.signals.textSignal(InteractionEditorLabel.NeuronEditor("Expected"))), th(text <-- fullInfo.signals.textSignal(InteractionEditorLabel.NeuronEditor("Result"))))),
       tbody(examples.map(e => tr(
         th(text <-- fullInfo.signals.textSignal(e.label)), e.inputs.map(x => td(x.toInt.toString)),
         td(text <-- answer.signal.map(_.weightedSum(e.inputs).toString)),
         td(text <-- answer.signal.map(p => binary(p.activates(e.inputs)))), td(binary(e.expected)),
-        td(text <-- LabelSelection(answer.signal.map(_.activates(e.inputs) == e.expected), Seq("matches", "differs"), (key => fullInfo.signals.textSignal(DigitalWorkbooks(key))))(b =>
-          Some(if b then "matches" else "differs")))
+        td(text <-- LabelSelection(answer.signal.map(_.activates(e.inputs) == e.expected), Seq(InteractionEditorLabel.NeuronEditor("Matches"), InteractionEditorLabel.NeuronEditor("Differs")),
+          fullInfo.signals.textSignal(_))(b => Some(if b then InteractionEditorLabel.NeuronEditor("Matches") else InteractionEditorLabel.NeuronEditor("Differs"))))
       )))
     )),
     p(role := "status", aria.live := "polite", text <-- answer.signal.map(p => examples.count(e => p.activates(e.inputs) == e.expected))
-      .combineWith(fullInfo.signals.textSignal(DigitalWorkbooks("neuronProgress"))).map((count, text) => text.filledIn(Seq(count.toString, examples.size.toString))))
+      .combineWith(fullInfo.signals.textSignal(InteractionEditorLabel.NeuronEditor("Progress"))).map((count, text) => text.filledIn(Seq(count.toString, examples.size.toString))))
   )
 
   override def dismissOnOutsideClick: Boolean = false

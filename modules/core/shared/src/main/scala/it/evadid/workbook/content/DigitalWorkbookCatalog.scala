@@ -1,6 +1,6 @@
 package it.evadid.workbook.content
 
-import it.evadid.workbook.content.wip.{CreateAutonomousWeaponsWorkbook, CreateBlockchainWorkbook, CreateCompressionWorkbook, CreateEvacuationWorkbook, CreateFaceRecognitionWorkbook, CreateImageRecognitionWorkbook, CreatePhishingWorkbook, CreatePrimmPythonWorkbook, CreateRobotWorkbook, PrimmEdition, CreateTrackingWorkbook, CreateVisualNovelWorkbook}
+import it.evadid.workbook.content.wip.{CreateAutonomousWeaponsWorkbook, CreateBlockchainWorkbook, CreateCompressionWorkbook, CreateEvacuationWorkbook, CreateFaceRecognitionWorkbook, CreateImageRecognitionWorkbook, CreatePhishingWorkbook, CreatePrimmPythonWorkbook, CreateRobotWorkbook, PrimmEdition, CreateTrackingWorkbook}
 
 import java.time.LocalDate
 
@@ -209,8 +209,6 @@ object DigitalWorkbookCatalog {
       Maturity.Experimental, topic(LowerSecondary)(Privacy)),
     workbook("autonomous-weapons", "Marcel Schwericke", "img/art/mockup/Autonom.png", NativeWorkbook(CreateAutonomousWeaponsWorkbook.apply),
       Maturity.Experimental, topic(UpperSecondary)(Ai, Society)),
-    workbook("visual-novel", "Alina Verworn", "img/art/mockup/Lovelace.jpg", NativeWorkbook(CreateVisualNovelWorkbook.apply),
-      Maturity.Experimental, topic(LowerSecondary)(Scratch)),
     workbook("robot", "André Greubel", "img/art/mockup/robot-workbook.svg", NativeWorkbook(CreateRobotWorkbook.apply),
       Maturity.Experimental, topic(LowerSecondary)(Programming)),
     workbook("primm-python", "Maximilian Droste", "workbookresources/primmPython/turtle-beispielgrafik.jpg",

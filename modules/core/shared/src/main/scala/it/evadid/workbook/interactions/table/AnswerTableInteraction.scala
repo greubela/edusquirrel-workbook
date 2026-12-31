@@ -44,6 +44,10 @@ object EditableTableCell {
   def choice(choices: Seq[LanguageMapContentId], expected: Option[LanguageMapContentId] = None): EditableTableCell =
     EditableTableCell(expected.map(right => List(AcceptedAnswer.Spelling(choiceValue(right)))), choices)
 
+  /** A choice between `yes` and `no` (e.g. a tick box: ticked or not), right where `expected` is given. */
+  def binary(yes: LanguageMapContentId, no: LanguageMapContentId, expected: Option[Boolean] = None): EditableTableCell =
+    choice(List(yes, no), expected.map(if _ then yes else no))
+
 }
 
 case class TableAnswer(values: Seq[String]) derives ReadWriter
@@ -115,14 +119,12 @@ case class AnswerTableInteraction(elementId: ElementId, caption: LanguageMapCont
 
 object AnswerTableInteraction {
 
-  /** A table whose every cell the learner fills in, without expected answers; caption and labels are the entries
-    * `<languageMapId>/<key>`.
+  /** A table whose every cell the learner fills in, without expected answers; without `rowHeader`, the row labels'
+    * column has the default heading.
     */
-  def editable(elementId: ElementId, languageMapId: String, caption: String, rowKeys: Seq[String], columnKeys: Seq[String]): AnswerTableInteraction = {
-    def id(key: String) = LanguageMapContentId(s"$languageMapId/$key")
-
-    AnswerTableInteraction(elementId, id(caption), rowKeys.map(id), columnKeys.map(id), rowKeys.map(_ => columnKeys.map(_ => EditableTableCell())))
-  }
+  def editable(elementId: ElementId, caption: LanguageMapContentId, rows: Seq[LanguageMapContentId], columns: Seq[LanguageMapContentId],
+      rowHeader: Option[LanguageMapContentId] = None): AnswerTableInteraction =
+    AnswerTableInteraction(elementId, caption, rows, columns, rows.map(_ => columns.map(_ => EditableTableCell())), rowHeader)
 
   val factory = new WorkbookElementFactory.SimpleWorkbookElementFactory[AnswerTableInteraction] {
     override protected val constructorFieldOrder = List("elementId", "caption", "rowLabels", "columnLabels", "rows", "rowHeader", "hintCards")

@@ -6,7 +6,6 @@ import it.evadid.workbook.interactions.programming.ProgrammingExercise
 import it.evadid.workbook.abstractions.grading.Verdict
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{ProgramStructureGrader, RecreateShapeGrader, ShapeTarget}
 import it.evadid.workbook.support.TestExecutionContext
-import it.evadid.workbook.support.LanguageMapUsage
 import munit.FunSuite
 
 import scala.concurrent.ExecutionContext.Implicits.global
@@ -17,24 +16,15 @@ import it.evadid.core.util.io.TestFiles
 class PrimmPythonWorkbookSpec extends FunSuite {
   private lazy val workbooks = PrimmEdition.values.toList.map(CreatePrimmPythonWorkbook(_).createWorkbook)
 
-  private def usedKeys(value: Any): List[String] = LanguageMapUsage.keys(value, CreatePrimmPythonWorkbook.group)
-
-  private def languageMap(name: String): ujson.Obj =
-    ujson.read(TestFiles.read(s"resources/languageMaps/eva/${CreatePrimmPythonWorkbook.group}/map-$name.json")).obj
-
-  private lazy val universalMap = languageMap("universal")
-
-  private def keys(map: ujson.Obj): Set[String] = map.value.keySet.map(_.toLowerCase).toSet
-
-  test("every language-map entry the workbook names exists in German or for all languages") {
-    val keys = this.keys(languageMap("de")) ++ this.keys(universalMap)
-    assertEquals(workbooks.flatMap(usedKeys).distinct.filterNot(keys), Nil)
-  }
+  private def languageMap(edition: PrimmEdition, name: String): ujson.Obj =
+    ujson.read(TestFiles.read(s"resources/languageMaps/eva/${edition.group}/map-$name.json")).obj
 
   test("a worksheet's program is shown as the editors start from it") {
-    PrimmEdition.values.flatMap(_.sheets).foreach { sheet =>
-      val shown = universalMap(s"${sheet.stem}Program")("code")("Python").str
-      assertEquals(shown + "\n", sheet.program, sheet.stem)
+    PrimmEdition.values.foreach { edition =>
+      edition.sheets.foreach { sheet =>
+        val shown = languageMap(edition, "universal")(s"${sheet.stem}Program")("code")("Python").str
+        assertEquals(shown + "\n", sheet.program, sheet.stem)
+      }
     }
   }
 

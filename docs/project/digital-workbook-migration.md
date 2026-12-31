@@ -20,24 +20,36 @@ Mons Komputarius has no classic edition in this repository, so none is linked.
 | Workbook / source | Observed activities | Reuse now | Missing specialized interactions/editors |
 | --- | --- | --- | --- |
 | [Bitcoin ZIP](../../resources/workbookpdfs/20260908WorkbookBitcoin.zip): learner PDF, 29 pages; help cards and solutions | Claim/research table (pp. 1–2), third-party advantages/disadvantages (p. 5), balances and signed transaction ledger (pp. 6–13), square-middle hashing (pp. 14–15), SHA-256 experiments (pp. 16–17), linked blocks/mining/tampering (pp. 18–24), energy arithmetic and final argument (pp. 25–29) | Text inputs, answer tables, hint cards, Hashq/SHA-256 interactions, linked-block editor with mining | Learner PDF, help cards and suggested solutions (teacher boxes) migrated task by task. Sentence starters (1.3) are hint cards; the payment flowchart (1.4) is a flowchart chain. |
-| [Autonomous systems ZIP](../../resources/workbookpdfs/20260907WorkbookAutonomeWaffensysteme.zip): learner PDF, 50 pages; teacher version | Train and fool a classification model (pp. 5–8); 2×2-pixel network configuration/training/test statistics (pp. 11–19); saliency/Clever Hans/overfitting (pp. 20–26); case analysis, criteria hierarchy and ethical argument (pp. 28–43) | All learner tasks, texts and figures, the help cards and the solution sketches ([autonomous weapons](../lookandfeel/workbooks/autonomous-weapons.md)): text fields, answer tables, a scale for the criteria hierarchy; Teachable Machine, NetVisard and the videos stay external links | Small inspectable network/training simulator with training/test split and confusion matrix (the single-neuron editor does not train multilayer networks or classify images); annotation/saliency comparison; content-equivalence review by the author. |
+| [Autonomous systems ZIP](../../resources/workbookpdfs/20260907WorkbookAutonomeWaffensysteme.zip): learner PDF, 50 pages; teacher version | Train and fool a classification model (pp. 5–8); 2×2-pixel network configuration/training/test statistics (pp. 11–19); saliency/Clever Hans/overfitting (pp. 20–26); case analysis, criteria hierarchy and ethical argument (pp. 28–43) | All learner tasks, texts and figures, the help cards and the solution sketches ([autonomous weapons](../lookandfeel/workbooks/autonomous-weapons.md)): text fields, answer tables, a scale for the criteria hierarchy; added: a threshold neuron over 2×2 pixels and a 6×6 flag canvas with fixed detectors; Teachable Machine, NetVisard and the videos stay external links | Small inspectable network/training simulator with training/test split and confusion matrix (the single-neuron editor does not train multilayer networks or classify images); annotation/saliency comparison; content-equivalence review by the author. |
 | [Image recognition ZIP](../../resources/workbookpdfs/20260925Bilderkennung.zip): `Workbook_Teil1.pdf`, 8 pages; `Workbook_Teil2.pdf`, 10 pages | Hazard marking (part 1 p. 2), technology comparison and searching images, flowchart/algorithm discussion; pool decision/binary encoding/weights and threshold (part 1 pp. 6–8); pixel/hidden-neuron recognition, grid game and network extension (part 2 pp. 1–5), MNIST/generalization and advisory argument (pp. 6–9) | Chapters 1–3 box by box ([image recognition](../lookandfeel/workbooks/image-recognition.md)): text, tables with choices, matching, binary pixel canvases and threshold neurons; robustness counterfactuals, generalization reflections and school-chatbot research/advice | Image hotspots (hazard marking, ticking photos); multilayer network editor (learners draw hidden neurons); local grid-game state; the simplified five-pixel network of chapter 3 (option 2); chapter 4 box by box; content-equivalence review by the author. |
 | [Face recognition ZIP](../../resources/workbookpdfs/20251117ArbeitsheftGesichtserkennung.zip): PDF, 29 pages; Python working material | Compare embeddings (p. 6), color clusters (p. 7), k-nearest-neighbor votes/ties (pp. 11–13), k-means and unknown faces (pp. 14–16), algorithm implementation (pp. 17–20), vary k on LFW examples (pp. 22–24), evidence and reflection (pp. 25–29) | All learner tasks, texts and figures except those below ([face recognition](../lookandfeel/workbooks/face-recognition.md)): text fields, choices, answer tables, reorder, a two-stage Python exercise | Scatter/cluster editor for marking areas (p. 7); running k-NN on the LFW vectors with a chosen k (8.3, needs numpy and the data files); deterministic k-NN/k-means step simulator; content-equivalence review by the author. |
 | [Phishing ZIP](../../resources/workbookpdfs/20260907WorkbookPhishing.zip): main workbook, warning/technical/deepening modules; Python mailbox | Inspect sender and hidden URLs, sort messages, compare attempts and explain judgments; domain spoofs/Unicode, network transmission, psychology, spearphishing, malware and espionage | All learner tasks, texts and figures of the main workbook, the ten modules and the opening slide ([phishing](../lookandfeel/workbooks/phishing.md)), lesson plan and mailbox solution for teachers: mailbox, text fields, scales, matching, reorder, answer tables, Unicode comparison | Content-equivalence review by the author. |
 | [Tracking ZIP](../../resources/workbookpdfs/20261012TrackingImNetz.zip): learner PDF, 45 pages; additional material, 7 pages | Advertising profiles from search histories (pp. 2–7), HTTP sessions and cookies (pp. 8–13), third-party cookies and the cost of websites (pp. 14–19), cookie banners, GDPR and dark patterns (pp. 20–25), fingerprinting (pp. 26–29), protection plan (pp. 30–37), reflection and glossary (pp. 38–43) | All learner tasks, texts and figures and the additional material ([tracking](../lookandfeel/workbooks/tracking.md)): text fields, tables with choices, matchings, scales, gap texts as choice tables | Underlining passages of a text in colours (persons B and C); content-equivalence review by the author. |
 | [Evacuation PDF](../../resources/workbookpdfs/20211110EvakuierungGitterautomat.pdf), 20 pages | Configure/run a grid automaton, record evacuation steps and convert to time (pp. 7–9); compare layouts, congestion and model realism (pp. 10–15) | Numeric/text inputs, saved floor construction and local simulation comparisons; locker/door experiments, budget selections and model critique | Missing source picture (p. 6 III) (see [Evacuation](#evacuation-the-original-sports-hall)). |
-| [Visual Novel PDF](../../resources/workbookpdfs/20250330ArbeitsheftVisualNovel.pdf), 19 pages | Scratch movement/variables/lists and code predictions (pp. 3–9); scene spreadsheet/CSV import with positions (pp. 10–11); data-structure comparison (pp. 12–14); nested scene tables/lists (pp. 15–16) | All learner tasks, texts, figures, help cards and the appendix ([visual novel](../lookandfeel/workbooks/visual-novel.md)): text fields, choices, answer tables, hints; the Scratch work itself stays in Scratch | Structured scene-table editor with validated CSV import/export and scene preview; Scratch inside the workbook and submission of the `.sb3` projects; list/nested-data inspector; content-equivalence review by the author. |
+| [Visual Novel PDF](../../resources/workbookpdfs/20250330ArbeitsheftVisualNovel.pdf), 19 pages | Scratch movement/variables/lists and code predictions (pp. 3–9); scene spreadsheet/CSV import with positions (pp. 10–11); data-structure comparison (pp. 12–14); nested scene tables/lists (pp. 15–16) | Deferred (see [below](#deferred-migrations)); a draft of all learner tasks, texts, figures, help cards and the appendix exists, not listed ([visual novel](../lookandfeel/workbooks/visual-novel.md)) | Structured scene-table editor with validated CSV import/export and scene preview; Scratch inside the workbook and submission of the `.sb3` projects; list/nested-data inspector; content-equivalence review by the author. |
 | [Embroidery PDF](../../resources/workbookpdfs/20250402StickmaschineArbeitsheft.pdf), 23 pages | Turtle primitives/coordinates (pp. 2–5), repetitions/pattern recreation (pp. 6–12), custom blocks/parameters (pp. 13–17), modulo table/conditions (pp. 18–20), recursion and creative design (pp. 21–23) | Existing turtle shape recreation, Eva/Snap editors, text/numeric inputs and answer tables | Further authored patterns and constraints; reliable execution/grading for recursion/custom blocks and design export. Existing visual previews do not imply complete automated pattern/command-limit grading. |
+
+## Deferred migrations
+
+Workbooks built around Scratch stay with Scratch for now: their tasks rely on Scratch's own interface and on several
+sprites interacting, which the workbook's programming editors (Snap included) deliberately leave out, so the existing
+interactions would carry only the questions around the Scratch work.
+
+- **Visual Novel PDF:** a native draft (`CreateVisualNovelWorkbook`, language map `visualNovelWorkbook`) is kept but not
+  listed in the catalogue, so it is not reachable and not covered by the workbook definition specs.
+- **Scratch workbook (Flappy Bird, standalone entry `scratch`):** no native edition is started; the entry stays a link
+  to its own site.
 
 ## Implementation structure
 
 Native adaptations follow the [interaction architecture](../architecture/workbook-interaction-architecture.md);
 workbook factories live under `modules/core/shared/.../workbook/content/` (a transcribed edition builds its
-boxes, tables and answers with `NativeEditionFactory`) and styles in
+boxes, tables and answers with the factory methods of their classes, e.g. `ExerciseContainer.solved` or
+`TextInteraction.question`, and writes every element ID out) and styles in
 `homepage/css/workbook/digital-workbooks.css`. Open research and judgments remain ungraded. What the adapted
 editions cover and where they deliberately differ from the source is in `lookandfeel/workbooks/` (for example
 [blockchain](../lookandfeel/workbooks/blockchain.md), [phishing](../lookandfeel/workbooks/phishing.md),
-[tracking](../lookandfeel/workbooks/tracking.md), [autonomous weapons](../lookandfeel/workbooks/autonomous-weapons.md), [face recognition](../lookandfeel/workbooks/face-recognition.md), [visual novel](../lookandfeel/workbooks/visual-novel.md), [image recognition](../lookandfeel/workbooks/image-recognition.md) and [evacuation](../lookandfeel/workbooks/evacuation.md));
+[tracking](../lookandfeel/workbooks/tracking.md), [autonomous weapons](../lookandfeel/workbooks/autonomous-weapons.md), [face recognition](../lookandfeel/workbooks/face-recognition.md), [image recognition](../lookandfeel/workbooks/image-recognition.md) and [evacuation](../lookandfeel/workbooks/evacuation.md));
 their languages: [native editions](../lookandfeel/workbooks/native-editions.md).
 
 ## PRIMM worksheets (Python course, examples)
@@ -101,9 +113,11 @@ structure `PrimmPythonCourse` with the checks of the programming tasks, and the 
   wait.
 - Max's "answer options" help makes the subtask a choice (`contentChoice`, several correct options allowed); a
   subtask that asks to run and compare becomes an instruction with an editor and a text for the comparison.
-- Two editions share this factory (`PrimmEdition`): `Course` (the eight sheets) and `Examples`
-  (`homepage/workbook/primm-python-examples/`, catalogue entry `primm-python-examples`) with Caesar and grades from
-  `examples.htm`; the examples' keys carry the prefix `examples` where they would clash (`examplesWorkbookTitle`).
+- Max's examples (`examples.htm`, Caesar and grades) are a workbook of their own, independent of the course
+  (`homepage/workbook/primm-python-examples/`, catalogue entry `primm-python-examples`): their structure
+  `PrimmPythonExamples`, their map `primmPythonExamplesWorkbook` and their pictures in
+  `workbookresources/primmPythonExamples/`. Both share only the worksheet format and the factory, one
+  `PrimmEdition` each (`Course`, `Examples`).
   Caesar needs Python's `ord`, `chr` and `isalpha`, which are text intrinsics (`TextCode`, `TextFromCode`,
   `TextIsLetters`; Java `Character.codePointAt`/`Character.toString` and the helper `WorkbookText.isLetters`, Snap
   "unicode of"/"unicode as letter", no Snap block for letters).
@@ -111,8 +125,8 @@ structure `PrimmPythonCourse` with the checks of the programming tasks, and the 
   `07_Funktionen_Rechner` (not loaded by `index.htm`).
 - Caesar loops over a text (`for char in text:`): a `BeForEach` over its characters, in Java over
   `WorkbookText.characters(text)`; Snap has no such loop.
-- Open: hint cards show no pictures (Max's letter-frequency picture became a link); the block editor has no templates
-  for `ord`/`chr`.
+- Max's letter-frequency picture is a hint card itself (an image entry with caption).
+- Open: the block editor has no templates for `ord`/`chr`.
 
 ## Evacuation: the original sports hall
 
