@@ -108,8 +108,8 @@
     "image": "imageRecognition/street-hazards.jpg",
     "caption": "Ein selbstfahrendes Auto in der Stadt",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "ai"
     }
   },
   "hazard": "Gefahr",
@@ -148,8 +148,8 @@
     "image": "imageRecognition/photo-library.jpg",
     "caption": "Foto-Bibliothek mit 30 Fotos",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Dominic Schattka"
     }
   },
   "searchApps": "Nun haben wir alle Bilder mit einer Katze per Hand rausgesucht, was bei dieser kleinen Anzahl von Bildern noch sehr gut machbar ist. Aber bei immer mehr Bildern, die über einen längeren Zeitraum aufgenommen wurden, wird dies immer schwieriger. Zum Glück hilft uns dabei die moderne Technik! Bei eigentlich allen heutzutage verfügbaren Apps können wir unsere Bilder gezielt nach Inhalten durchsuchen.",
@@ -168,32 +168,32 @@
     "image": "imageRecognition/search-food.jpg",
     "caption": "Gesucht wurde Essen: 11 Ergebnisse",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Dominic Schattka"
     }
   },
   "searchNatureImage": {
     "image": "imageRecognition/search-nature.jpg",
     "caption": "Gesucht wurde Natur: 2 Ergebnisse",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Dominic Schattka"
     }
   },
   "searchCatImage": {
     "image": "imageRecognition/search-cat.jpg",
     "caption": "Gesucht wurde Katze: 7 Ergebnisse",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Dominic Schattka"
     }
   },
   "searchDogImage": {
     "image": "imageRecognition/search-dog.jpg",
     "caption": "Gesucht wurde Hund: 3 Ergebnisse",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Dominic Schattka"
     }
   },
   "search": "Gesucht wurde",
@@ -215,8 +215,8 @@
     "image": "imageRecognition/computers-1957-2024.jpg",
     "caption": "1957: Ein riesiger Computer berechnet die Gehaltsabrechnungen für Tausende. 2024: Jessica scrollt durch Social Media auf ihrem Handy auf der Couch.",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "ai"
     }
   },
   "algorithmTitle": "Algorithmus",
@@ -229,8 +229,8 @@
     "image": "imageRecognition/pool-flowchart.png",
     "caption": "Algorithmus: Gehe ich ins Freibad?",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Dominic Schattka"
     }
   },
   "poolDoubts": "Dieser Algorithmus entspricht genau unseren Beschreibungen und berücksichtigt die Bedingungen, aber spiegelt er die Realität wider? Wahrscheinlich würden einige doch ins Freibad gehen, auch wenn sie Hausaufgaben haben, besonders wenn Freunde mitkommen. Andererseits würden wir wohl kaum gehen, wenn die Sonne nicht scheint. Schauen wir uns daher mal folgende Wochenübersicht von Lina an.",
@@ -253,8 +253,8 @@
     "image": "imageRecognition/network-terms.png",
     "caption": "Ein neuronales Netz mit den Markierungen A bis F",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Dominic Schattka"
     }
   },
   "labelA": "A",
@@ -278,8 +278,8 @@
     "image": "imageRecognition/sign-scene.jpg",
     "caption": "Ein Auto erfasst ein 30-km/h-Schild mit Zusatzschild",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "ai"
     }
   },
   "signProblemsTitle": "Ein Schild, drei Bilder",
@@ -290,8 +290,8 @@
     "image": "imageRecognition/sign-pictures.jpg",
     "caption": "Bild 1 bis 3: dasselbe Schild in drei Situationen",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "ai"
     }
   },
   "picture": "Bild",
@@ -305,16 +305,16 @@
     "image": "imageRecognition/sign-sharp.jpg",
     "caption": "Scharfes Bild mit über 4 Millionen Pixeln",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "ai"
     }
   },
   "signPixelated": {
     "image": "imageRecognition/sign-pixelated.jpg",
     "caption": "Verkleinertes Bild mit knapp über 10.000 Pixeln",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "ai"
     }
   },
   "resolutionCost": "Damit der Computer darin nun etwas erkennen kann, wie beispielsweise unser 30-km/h-Schild mit dem kleinen Zusatzschild darunter, muss er jedes einzelne Pixel betrachten. Das scharfe Bild hat beispielsweise über 4 Millionen Pixel, welche der Computer alle betrachten muss. Wenn wir so viele Pixel betrachten müssen, erfordert dies viel Rechenleistung. Lass uns das Bild doch einmal kleiner machen wie beim zweiten Bild. Dieses hat nur noch knapp über 10.000 Pixel, also 0,25 % der ursprünglichen Pixel. Hier können wir die 30 auf dem Schild noch erkennen, die kleine Beschreibung darunter aber kaum noch. Dies stellt ein Problem dar: Ist das Bild zu gut, brauchen wir lange für die Bearbeitung, ist es zu unscharf, erkennen wir nicht mehr alles. Wobei wir nun schauen möchten, wie dieses Erkennen eigentlich funktioniert.",
@@ -323,16 +323,16 @@
     "image": "imageRecognition/pixel-numbering.png",
     "caption": "Die Pixel von 11 (Zeile 1, Spalte 1) bis 53 (Zeile 5, Spalte 3)",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Dominic Schattka"
     }
   },
   "networkSixSevenImage": {
     "image": "imageRecognition/network-six-seven.png",
     "caption": "Das Netz für 6 und 7: zwei rote versteckte Neuronen mit dem Schwellenwert 3",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Dominic Schattka"
     }
   },
   "outputGroups": {

@@ -21,8 +21,8 @@
     "image": "visualNovel/ada-lovelace.jpg",
     "caption": "Ada Lovelace",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "public-domain",
+      "author": "Margaret Sarah Carpenter (1836)"
     }
   },
   "ada": "Mein Name ist Ada Lovelace. Manch einer würde sagen, ich bin die erste Programmiererin der Welt.",
@@ -30,8 +30,8 @@
     "image": "visualNovel/margaret-hamilton.jpg",
     "caption": "Margaret Hamilton",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "public-domain",
+      "author": "Draper Laboratory (1969)"
     }
   },
   "margaret": "Mein Name ist Margaret Hamilton. Ich habe die Abteilung geleitet, die die Flugsoftware der NASA-Mission zum Mond entwickelt hat. Den geschriebenen Code der Software könnt ihr neben mir auf dem Bild sehen.",
@@ -51,8 +51,8 @@
     "image": "visualNovel/tutorial.png",
     "caption": "Wo finde ich das Tutorial?",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Alina Verworn"
     }
   },
   "s1ExploreTitle": "Durch Scratch stöbern",
@@ -106,8 +106,8 @@
     "image": "visualNovel/skript-setze-a.png",
     "caption": "Skript: Wenn die grüne Flagge angeklickt wird, setze a auf 10",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Alina Verworn"
     }
   },
   "s4Contains": "Kreuze an, was eine Variable beinhalten kann.",
@@ -121,8 +121,8 @@
     "image": "visualNovel/skript-aendere-a.png",
     "caption": "Skript: Wenn Taste Leertaste gedrückt wird, ändere a um 1",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Alina Verworn"
     }
   },
   "s4ChangeBlock": {
@@ -144,8 +144,8 @@
     "image": "visualNovel/skript-a-plus-1.png",
     "caption": "Skripte: setze a auf 10; wenn Taste Leertaste gedrückt wird, setze a auf a + 1",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Alina Verworn"
     }
   },
   "s4PredictSpace": "Ich habe die Skripte übernommen. Zuerst klicke ich die grüne Flagge an. Danach drücke ich mehrfach die Leertaste. Kreuze an, was jedes Mal passiert, wenn ich die Leertaste drücke.",
@@ -182,8 +182,8 @@
     "image": "visualNovel/skript-gehe-element.png",
     "caption": "Skript: Wenn Taste Leertaste gedrückt wird, gehe (Element 1 von Liste) er Schritt",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Alina Verworn"
     }
   },
   "s5Values": "Ändere jetzt die „1“ und führe das Programm erneut aus. Probiere verschiedene Werte aus.",
@@ -203,8 +203,8 @@
     "image": "visualNovel/beispieltabelle.png",
     "caption": "Beispieltabelle",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Alina Verworn"
     }
   },
   "s6Csv": "Falls du nicht weißt, wie man eine Tabelle als CSV-Datei speichert, kannst du im Anhang nachschauen. Dort gibt es eine kurze Anleitung.",
@@ -212,8 +212,8 @@
     "image": "visualNovel/spalte-zeile.png",
     "caption": "Spalte und Zeile",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Alina Verworn"
     }
   },
   "s6Scene": "Was entspricht einer Szene in deiner Tabelle?",
@@ -278,16 +278,16 @@
     "image": "visualNovel/beispieltabelle-szenen.png",
     "caption": "Beispiel für die erste Tabelle",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Alina Verworn"
     }
   },
   "s8RowsExample": {
     "image": "visualNovel/beispieltabelle-zeilen.png",
     "caption": "Beispiel für die zweite Tabelle",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Alina Verworn"
     }
   },
   "s8BroadcastTitle": "Nachrichten senden",
@@ -296,8 +296,8 @@
     "image": "visualNovel/skript-nachricht.png",
     "caption": "Die Blöcke „Wenn ich Nachricht empfange“ und „sende Nachricht an alle“",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Alina Verworn"
     }
   },
   "s8BroadcastUse": {
@@ -319,32 +319,32 @@
     "image": "visualNovel/sprache-1.png",
     "caption": "Schritt 1: „Create“ anklicken",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Alina Verworn"
     }
   },
   "s9Language2": {
     "image": "visualNovel/sprache-2.png",
     "caption": "Schritt 2: „Settings“ öffnen",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Alina Verworn"
     }
   },
   "s9Language3": {
     "image": "visualNovel/sprache-3.png",
     "caption": "Schritt 3: „Language“ wählen",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Alina Verworn"
     }
   },
   "s9Language4": {
     "image": "visualNovel/sprache-4.png",
     "caption": "Schritt 4: „Deutsch“ wählen",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Alina Verworn"
     }
   },
   "s9CsvTitle": "Anleitung für das Speichern einer CSV-Datei",
@@ -354,8 +354,8 @@
     "image": "visualNovel/csv-1.png",
     "caption": "Menü „Datei“",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Alina Verworn"
     }
   },
   "s9Csv2": "2. Gehe auf „Speichern unter“. Suche deinen gewünschten Ordner und öffne ihn.",
@@ -363,8 +363,8 @@
     "image": "visualNovel/csv-2.png",
     "caption": "„Speichern unter“",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Alina Verworn"
     }
   },
   "s9Csv3": "3. Wähle einen anderen Dateityp.",
@@ -372,8 +372,8 @@
     "image": "visualNovel/csv-3.png",
     "caption": "Dateityp ändern",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Alina Verworn"
     }
   },
   "s9Csv4": "4. Dein Dateityp sollte „CSV UTF-8 (durch Trennzeichen getrennt)“ heißen. Nach dem Auswählen sollte es dann so aussehen:",
@@ -381,8 +381,8 @@
     "image": "visualNovel/csv-4.png",
     "caption": "Dateityp „CSV UTF-8“",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Alina Verworn"
     }
   }
 }

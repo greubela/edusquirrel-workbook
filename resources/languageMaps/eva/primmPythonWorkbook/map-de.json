@@ -198,9 +198,8 @@
     "image": "primmPython/turtle-beispielgrafik.jpg",
     "caption": "Beispielhaftes Muster, das mit Python Turtle erzeugt wurde.",
     "copyright": {
-      "licence": "unknown",
-      "author": "Python-Lernen.de",
-      "source": "https://www.python-lernen.de/python-turtle.htm"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Maximilian Droste"
     }
   },
   "turtleEinstiegHelper0Title": {
@@ -474,7 +473,7 @@
   "turtleWhileT4S3Image": {
     "image": "primmPython/turtle-schleife-dreiecke.png",
     "copyright": {
-      "licence": "cc",
+      "licence": "cc-by-nc-sa-4.0",
       "author": "Maximilian Droste"
     }
   },
@@ -489,8 +488,8 @@
     "image": "primmPython/treppe.jpg",
     "caption": "Eine Treppe.",
     "copyright": {
-      "licence": "unknown",
-      "author": "Reuben Hustler/Unsplash",
+      "licence": "unsplash",
+      "author": "Reuben Hustler",
       "source": "https://unsplash.com/de/fotos/graue-betontreppe-mit-grauem-stahlgriff-mP2GF2D8H-4"
     }
   },
@@ -654,7 +653,7 @@
     "image": "primmPython/turtle-schleife-spirale-for.png",
     "caption": "Eine quadratische Spirale in Magenta, die mit der Turtle-Grafik gezeichnet wurde. Die Spirale beginnt in der Mitte und wächst nach außen hin immer weiter.",
     "copyright": {
-      "licence": "cc",
+      "licence": "cc-by-nc-sa-4.0",
       "author": "Maximilian Droste"
     }
   },
@@ -677,9 +676,9 @@
     "image": "primmPython/verzweigung.jpg",
     "caption": "Manchmal benötigt man auch beim Programmieren die Option, verschiedene Wege zu gehen.",
     "copyright": {
-      "licence": "unknown",
-      "author": "uudux.org",
-      "source": "https://uudux.org/home-2-4/360_f_388001301_ek6xkbrbn5ldxeazvu2vsatbibxaz6m3/"
+      "licence": "unsplash",
+      "author": "skstrannik",
+      "source": "https://unsplash.com/photos/a-fork-in-a-forest-path-with-lush-green-trees-K-ql5WMEJxE"
     }
   },
   "turtleVerzweigungenHelper0Title": {
@@ -884,7 +883,7 @@
     "image": "primmPython/turtle-ifelse-spirale.png",
     "caption": "Beispiel einer Spirale, die aus vielen Linien besteht, die sich immer weiter nach außen drehen. Die inneren Linien sind blau, die äußeren orange.",
     "copyright": {
-      "licence": "cc",
+      "licence": "cc-by-nc-sa-4.0",
       "author": "Maximilian Droste"
     }
   },
@@ -897,7 +896,7 @@
     "image": "primmPython/turtle-ifelse-zufallspunkte.png",
     "caption": "Mehrere zufällig angeordnete Punkte. Die linken unteren Punkte sind grün, die oberen rechten rot.",
     "copyright": {
-      "licence": "cc",
+      "licence": "cc-by-nc-sa-4.0",
       "author": "Maximilian Droste"
     }
   },
@@ -908,7 +907,7 @@
     "image": "primmPython/turtle-ifelse-punkte.png",
     "caption": "Es werden viele Punkte in einem quadratischen Muster angezeigt. Die linke obere Hälfte ist dabei grün, die rechte untere rot.",
     "copyright": {
-      "licence": "cc",
+      "licence": "cc-by-nc-sa-4.0",
       "author": "Maximilian Droste"
     }
   },
@@ -1086,8 +1085,8 @@
     "image": "primmPython/automat.jpg",
     "caption": "Ein Snack- sowie ein Getränkeautomat.",
     "copyright": {
-      "licence": "unknown",
-      "author": "Kenny Eliason/Unsplash",
+      "licence": "unsplash",
+      "author": "Kenny Eliason",
       "source": "https://unsplash.com/de/fotos/coca-cola-und-coca-cola-flaschen-im-schwarzen-automaten-C0V7dWFVnec"
     }
   },

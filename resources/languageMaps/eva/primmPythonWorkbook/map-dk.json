@@ -198,9 +198,8 @@
     "image": "primmPython/turtle-beispielgrafik.jpg",
     "caption": "Eksempel på et mønster lavet med Python Turtle.",
     "copyright": {
-      "licence": "unknown",
-      "author": "Python-Lernen.de",
-      "source": "https://www.python-lernen.de/python-turtle.htm"
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Maximilian Droste"
     }
   },
   "turtleEinstiegHelper0Title": {
@@ -474,7 +473,7 @@
   "turtleWhileT4S3Image": {
     "image": "primmPython/turtle-schleife-dreiecke.png",
     "copyright": {
-      "licence": "cc",
+      "licence": "cc-by-nc-sa-4.0",
       "author": "Maximilian Droste"
     }
   },
@@ -489,8 +488,8 @@
     "image": "primmPython/treppe.jpg",
     "caption": "En trappe.",
     "copyright": {
-      "licence": "unknown",
-      "author": "Reuben Hustler/Unsplash",
+      "licence": "unsplash",
+      "author": "Reuben Hustler",
       "source": "https://unsplash.com/de/fotos/graue-betontreppe-mit-grauem-stahlgriff-mP2GF2D8H-4"
     }
   },
@@ -654,7 +653,7 @@
     "image": "primmPython/turtle-schleife-spirale-for.png",
     "caption": "En kvadratisk spiral i magenta tegnet med turtle-grafik. Spiralen begynder i midten og vokser hele tiden udad.",
     "copyright": {
-      "licence": "cc",
+      "licence": "cc-by-nc-sa-4.0",
       "author": "Maximilian Droste"
     }
   },
@@ -677,9 +676,9 @@
     "image": "primmPython/verzweigung.jpg",
     "caption": "Nogle gange har man også i programmering brug for at kunne gå forskellige veje.",
     "copyright": {
-      "licence": "unknown",
-      "author": "uudux.org",
-      "source": "https://uudux.org/home-2-4/360_f_388001301_ek6xkbrbn5ldxeazvu2vsatbibxaz6m3/"
+      "licence": "unsplash",
+      "author": "skstrannik",
+      "source": "https://unsplash.com/photos/a-fork-in-a-forest-path-with-lush-green-trees-K-ql5WMEJxE"
     }
   },
   "turtleVerzweigungenHelper0Title": {
@@ -884,7 +883,7 @@
     "image": "primmPython/turtle-ifelse-spirale.png",
     "caption": "Eksempel på en spiral af mange linjer, der drejer længere og længere udad. De inderste linjer er blå, de yderste orange.",
     "copyright": {
-      "licence": "cc",
+      "licence": "cc-by-nc-sa-4.0",
       "author": "Maximilian Droste"
     }
   },
@@ -897,7 +896,7 @@
     "image": "primmPython/turtle-ifelse-zufallspunkte.png",
     "caption": "Flere tilfældigt placerede prikker. Prikkerne nederst til venstre er grønne, dem øverst til højre røde.",
     "copyright": {
-      "licence": "cc",
+      "licence": "cc-by-nc-sa-4.0",
       "author": "Maximilian Droste"
     }
   },
@@ -908,7 +907,7 @@
     "image": "primmPython/turtle-ifelse-punkte.png",
     "caption": "Mange prikker vist i et kvadratisk mønster. Den øverste venstre halvdel er grøn, den nederste højre rød.",
     "copyright": {
-      "licence": "cc",
+      "licence": "cc-by-nc-sa-4.0",
       "author": "Maximilian Droste"
     }
   },
@@ -1086,8 +1085,8 @@
     "image": "primmPython/automat.jpg",
     "caption": "En snackautomat og en drikkevareautomat.",
     "copyright": {
-      "licence": "unknown",
-      "author": "Kenny Eliason/Unsplash",
+      "licence": "unsplash",
+      "author": "Kenny Eliason",
       "source": "https://unsplash.com/de/fotos/coca-cola-und-coca-cola-flaschen-im-schwarzen-automaten-C0V7dWFVnec"
     }
   },
