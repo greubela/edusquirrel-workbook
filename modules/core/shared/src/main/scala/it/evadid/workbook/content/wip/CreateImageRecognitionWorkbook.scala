@@ -27,10 +27,6 @@ case class CreateImageRecognitionWorkbook() extends NativeEditionFactory {
   private def reading(scope: String, key: String, extra: String*): WorkbookElement =
     infoOf(scope, key, s"${key}Title", StoryLabel, (key +: extra).map(text(scope, _))*)
 
-  /** The prompt `key` followed by its free text answer, which predates the edition and keeps the ID `image-<key>`. */
-  private def keptReflection(scope: String, key: String): List[WorkbookElement] =
-    List(text(scope, key), createTextInput(keptId(key)))
-
   override def createWorkbook: Workbook = workbook(group + "/workbookTitle",
     List(introduction, everyday, thresholdNeuron, binaryPixels, generalization, schoolChatbots),
     User("Dominic Schattka", UserId("author-image-recognition-dominic-schattka"), ""))
@@ -46,7 +42,7 @@ case class CreateImageRecognitionWorkbook() extends NativeEditionFactory {
       reading(s, "sensors"),
       task(s, "video", Nil, table(s, "video", Some("situation"), List("lidar", "camera"),
         List("movement", "fog", "rain", "sun", "deception"),
-        List.fill(2)(List.fill(5)(EditableTableCell.choice(List(id("mastered"), id("notMastered"))))))),
+        List.fill(2)(List.fill(5)(choice(List("mastered", "notMastered")))))),
       text(s, "teslaDecision"),
       written(s, "safeFeeling"),
       text(s, "camerasQuestion"))
@@ -107,7 +103,7 @@ case class CreateImageRecognitionWorkbook() extends NativeEditionFactory {
         text(s, "pixelProbeTask"), text(s, "networkSixSevenImage"), pixelExperiment,
         text(s, "outputGroups"),
         table(s, "outputGroups", Some("digit"), digitKeys, List("outputNeuron"),
-          digitImages.map(image => List(EditableTableCell.choice(outputGroups.map(id), Some(id(outputGroup(image))))))),
+          digitImages.map(image => List(choice(outputGroups, Some(outputGroup(image)))))),
         contentChoice(keptId("pixel-uniqueness"), id("pixelUniqueness"), List(id("opinionYes"), id("opinionNo")), expected = Some(List(1))),
         text(s, "pixelReflection"), createTextInput(keptId("pixel-reflection"))),
       task(s, "guessingGame", Nil, answer(s, "guessingGame")),
@@ -127,14 +123,14 @@ case class CreateImageRecognitionWorkbook() extends NativeEditionFactory {
     section(s, box(s, "robustnessGeneralization", "generalizationTitle",
       (List(text(s, "robustnessTask"), pixelRobustness, text(s, "robustnessObservationTask"), robustnessObservations) ++
         List("adversarialReflection", "generalizationReflection", "mnistReflection", "recognitionReassessment",
-          "roadSignReflection").flatMap(keptReflection(s, _)))*))
+          "roadSignReflection").flatMap(key => keptQuestion(s, key, key)))*))
   }
 
   private def schoolChatbots = {
     val s = "schoolChatbots"
     section(s, box(s, "schoolChatbotAdvice", "schoolChatbotsTitle",
       (List(text(s, "schoolChatbotScenario"), chatbotResearch, text(s, "schoolChatbotAssessmentTask"), chatbotAssessment) ++
-        keptReflection(s, "schoolChatbotJudgment"))*))
+        keptQuestion(s, "schoolChatbotJudgment", "schoolChatbotJudgment"))*))
   }
 
   // Binary encoding of the source's week: Lina available, a friend available,
@@ -144,9 +140,9 @@ case class CreateImageRecognitionWorkbook() extends NativeEditionFactory {
     poolExercise.inputLabels.indices.toList.map(input => poolExercise.examples.zipWithIndex.map { (example, day) =>
       val bit = example.inputs(input).toInt.toString
       // The first column is a worked example; learners complete the remaining days.
-      val value = id(if bit == "1" then "one" else "zero")
-      if day == 0 then FixedTableCell(value)
-      else EditableTableCell.choice(List(id("zero"), id("one")), Some(value))
+      val value = if bit == "1" then "one" else "zero"
+      if day == 0 then FixedTableCell(id(value))
+      else choice(List("zero", "one"), Some(value))
     }))
 
   private lazy val poolExercise = ThresholdNeuronInteraction(keptId("pool-neuron"),

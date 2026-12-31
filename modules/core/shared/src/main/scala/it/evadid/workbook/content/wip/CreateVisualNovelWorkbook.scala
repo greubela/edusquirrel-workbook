@@ -30,15 +30,9 @@ case class CreateVisualNovelWorkbook() extends NativeEditionFactory {
   /** A green note of the original beside or below a task. */
   private def note(scope: String, key: String): WorkbookElement = info(scope, key, "noteTitle", key, HintLabel)
 
-  /** A question ticked in a list of `options`; `expected` names the right ones, where the original has a single
-    * clear answer. */
-  private def tick(scope: String, key: String, options: Seq[String], expected: Option[Int] = None,
-      allowMultiple: Boolean = false): WorkbookElement =
-    contentChoice(eid(scope, s"$key-choice"), id(key), options.map(id), allowMultiple, expected.map(List(_)))
-
   /** To which block category a block belongs. */
   private def category(scope: String, key: String, expected: Int): WorkbookElement =
-    tick(scope, key, categories, Some(expected))
+    tick(scope, key, key, categories, Some(expected))
 
   /** The chapter's help cards from the teacher's desk (`<scope>Tip1` …), each a hint opened on demand. They are not
     * the hint cards of an answer ([[answer]]'s `hints`) because their tasks happen in Scratch and have no answer field. */
@@ -87,12 +81,12 @@ case class CreateVisualNovelWorkbook() extends NativeEditionFactory {
       text(s, "s4Intro"),
       task(s, "s4Scope", Nil, question(s, "s4Notice")*),
       task(s, "s4Values", Nil, text(s, "s4ValuesScript"),
-        tick(s, "s4Contains", List("valueText", "valueNumber", "valueOneAtATime", "valueNeither"), allowMultiple = true)),
+        tick(s, "s4Contains", "s4Contains", List("valueText", "valueNumber", "valueOneAtATime", "valueNeither"), allowMultiple = true)),
       task(s, "s4Change", Nil, (text(s, "s4ChangeScript") +: question(s, "s4ChangeBlock"))*),
       task(s, "s4Minus", Nil, question(s, "s4MinusDifference")*),
       task(s, "s4Null", Nil, question(s, "s4NullNotice")*),
       task(s, "s4Predict", Nil, text(s, "s4PredictScript"),
-        tick(s, "s4PredictSpace", List("predictSet11", "predictChange1", "predictError", "predictNotRunnable"), Some(1)),
+        tick(s, "s4PredictSpace", "s4PredictSpace", List("predictSet11", "predictChange1", "predictError", "predictNotRunnable"), Some(1)),
         text(s, "s4Check")))
   }
 
@@ -101,7 +95,7 @@ case class CreateVisualNovelWorkbook() extends NativeEditionFactory {
     section(s,
       text(s, "s5Intro"),
       task(s, "s5Create", Nil,
-        tick(s, "s5Contains", List("listOnlyText", "listOnlyNumbers", "listTextOrNumbers", "listBoth"), Some(3))),
+        tick(s, "s5Contains", "s5Contains", List("listOnlyText", "listOnlyNumbers", "listTextOrNumbers", "listBoth"), Some(3))),
       task(s, "s5Menu", Nil, question(s, "s5Options")*),
       task(s, "s5Terms", Nil, (question(s, "s5Import") ++ question(s, "s5Export"))*),
       task(s, "s5Item", Nil, (text(s, "s5ItemScript") +: text(s, "s5Values") +: question(s, "s5Observe"))*))
@@ -112,7 +106,7 @@ case class CreateVisualNovelWorkbook() extends NativeEditionFactory {
     section(s,
       text(s, "s6Intro"), text(s, "s6Goal"),
       task(s, "s6Table", Nil, text(s, "s6TableExample"), note(s, "s6Csv"), text(s, "s6RowColumnImage"),
-        tick(s, "s6Scene", List("column", "row"), Some(1))),
+        tick(s, "s6Scene", "s6Scene", List("column", "row"), Some(1))),
       task(s, "s6Lists", Nil, question(s, "s6Marked")*),
       task(s, "s6Script", Nil, helpCards(s, 3)*))
   }

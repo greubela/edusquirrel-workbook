@@ -86,6 +86,17 @@ trait NativeEditionFactory extends WorkbookFactory {
   protected def written(scope: String, name: String, lead: String*): WorkbookElement =
     task(scope, name, lead, answer(scope, name))
 
+  /** The prompt `key` followed by a free text answer that keeps the ID `<idPrefix>-<name>` ([[keptId]]). */
+  protected def keptQuestion(scope: String, key: String, name: String): List[WorkbookElement] =
+    List(text(scope, key), createTextInput(keptId(name)))
+
+  /** The question `prompt` answered by ticking among `options`; `expected` is the right option's index, where the
+    * original has a single clear answer.
+    */
+  protected def tick(scope: String, name: String, prompt: String, options: Seq[String], expected: Option[Int] = None,
+      allowMultiple: Boolean = false): WorkbookElement =
+    contentChoice(eid(scope, s"$name-choice"), id(prompt), options.map(id), allowMultiple, expected.map(List(_)))
+
   /** The prompt `key` followed by its answer. */
   protected def question(scope: String, key: String, check: Option[TextCheck] = None, hints: Seq[String] = Nil): List[WorkbookElement] =
     List(text(scope, key), answer(scope, key, check, hints))

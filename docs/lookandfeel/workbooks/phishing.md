@@ -38,7 +38,7 @@ PDFs into `resources/workbookresources/phishing/heft/`. Remaining source content
   7.2 lie in three mails shown above the table (`MailPreview`), since the original's accompanying material
   `W3_versteckte_URLs` is missing (the mails are written for this edition); the rows name the mail and its link text.
 - Tables Markdown cannot express are reshaped: the parts of a URL as a two-column table, the two look-alike domains as
-  two lines. The ASCII excerpt stays one table of three character/code pairs side by side, headed instead of captioned.
+  two lines. The ASCII excerpt is one table of three character/code pairs side by side, with a header row.
 - Tables written into texts take the shared style of Markdown tables (`digital-workbooks.css`): lines and spacing of the
   answer tables, as wide as their content.
 - Yes/no choices in tables are translated: a table cell stores the chosen entry's id, not its text.

@@ -22,9 +22,6 @@ case class CreateEvacuationWorkbook() extends NativeEditionFactory {
 
   private def input(name: String) = createTextInput(keptId(name))
 
-  /** The prompt `key` followed by the text answer `name`. */
-  private def prompted(scope: String, key: String, name: String): List[WorkbookElement] = List(text(scope, key), input(name))
-
   private def simulation(name: String, floor: EvacuationFloorPlan) =
     EvacuationSimulationInteraction(keptId(name), EvacuationExperiment(floor))
 
@@ -50,10 +47,10 @@ case class CreateEvacuationWorkbook() extends NativeEditionFactory {
   private def dryRuns: WorkbookSection = {
     val s = "dryRuns"
     section(s,
-      box(s, "orderly", "dryRunsTitle", prompted(s, "dryRunsOrderlyTask", "dry-orderly")*),
+      box(s, "orderly", "dryRunsTitle", keptQuestion(s, "dryRunsOrderlyTask", "dry-orderly")*),
       box(s, "factors", "dryRunsFactorsTitle", (text(s, "dryRunsFactorsTask") ::
         CreateEvacuationWorkbook.factors.map(factor => checklist(keptId(s"factor-${nameFromKey(factor)}"), group + s"/factor$factor")).toList :::
-        prompted(s, "dryRunsOwnFactorsTask", "own-factors"))*),
+        keptQuestion(s, "dryRunsOwnFactorsTask", "own-factors"))*),
       box(s, "decisive", "dryRunsDecisiveTitle",
         info(s, "longWalksTodo", "todoTitle", "dryRunsLongWalksMissing", TodoLabel),
         decisiveFactors("decisive-long-walks", "dryRunsLongWalksTask"),
@@ -68,10 +65,10 @@ case class CreateEvacuationWorkbook() extends NativeEditionFactory {
         text(s, "gridAutomatonClassroomTask"), EvacuationConstructFloorInteraction(keptId("own-floor"))),
       box(s, "sportsHall", "gridAutomatonSportsHallTitle", (
         List(text(s, "gridAutomatonSportsHallTask"), simulation("sports-hall-run", CreateEvacuationWorkbook.sportsHall)) ++
-          prompted(s, "gridAutomatonStepsMeaning", "steps-meaning") ++ prompted(s, "gridAutomatonStepsCount", "steps-count"))*),
-      box(s, "time", "gridAutomatonTimeTitle", prompted(s, "gridAutomatonTimeTask", "time-derivation")*),
+          keptQuestion(s, "gridAutomatonStepsMeaning", "steps-meaning") ++ keptQuestion(s, "gridAutomatonStepsCount", "steps-count"))*),
+      box(s, "time", "gridAutomatonTimeTitle", keptQuestion(s, "gridAutomatonTimeTask", "time-derivation")*),
       box(s, "assumptions", "gridAutomatonAssumptionsTitle", (
-        prompted(s, "gridAutomatonSpeedClaims", "speed-claims") ++ prompted(s, "gridAutomatonSportsHallTime", "sports-hall-time"))*))
+        keptQuestion(s, "gridAutomatonSpeedClaims", "speed-claims") ++ keptQuestion(s, "gridAutomatonSportsHallTime", "sports-hall-time"))*))
   }
 
   private def schoolImprovements: WorkbookSection = {
@@ -86,11 +83,11 @@ case class CreateEvacuationWorkbook() extends NativeEditionFactory {
         List(text(s, "lockersTask"), text(s, "lockersFigure"),
           contentChoice(keptId("lockers-choice"), id("lockersChoice"),
             List("TopLeft", "TopRight", "BottomLeft", "BottomRight").map(locker => id(s"lockers$locker")), allowMultiple = true)) ++
-          prompted(s, "lockersPredictionQuestion", "lockers-prediction") ++
+          keptQuestion(s, "lockersPredictionQuestion", "lockers-prediction") ++
           List(text(s, "lockersTest"), simulation("lockers-experiment", CreateEvacuationWorkbook.sportsHall)) ++
-          prompted(s, "lockersResultsTask", "lockers-results"))*),
+          keptQuestion(s, "lockersResultsTask", "lockers-results"))*),
       box(s, "gaps", "lockersGapsTitle", (
-        prompted(s, "lockersGapsPrediction", "gaps-prediction") ++ prompted(s, "lockersGapsResults", "gaps-results"))*))
+        keptQuestion(s, "lockersGapsPrediction", "gaps-prediction") ++ keptQuestion(s, "lockersGapsResults", "gaps-results"))*))
   }
 
   private def doorWidth: WorkbookSection = {
@@ -100,12 +97,12 @@ case class CreateEvacuationWorkbook() extends NativeEditionFactory {
         List(text(s, "doorWidthTask"),
           doorPlot("door-prediction-plot", "doorWidthPredictionPlot"),
           relationship("door-prediction-relationship", "doorWidthPredictedRelationship")) ++
-          prompted(s, "doorWidthPrediction", "door-prediction") ++
+          keptQuestion(s, "doorWidthPrediction", "door-prediction") ++
           List(text(s, "doorWidthTest"),
             simulation("door-experiment", CreateEvacuationWorkbook.sportsHall),
             doorPlot("door-observation-plot", "doorWidthObservationPlot"),
             relationship("door-observation-relationship", "doorWidthObservedRelationship")) ++
-          prompted(s, "doorWidthResults", "door-results"))*),
+          keptQuestion(s, "doorWidthResults", "door-results"))*),
       box(s, "faster", "doorWidthFasterTitle",
         text(s, "doorWidthFasterTask"), text(s, "doorWidthFasterDiagram"), input("faster-research")))
   }
@@ -115,7 +112,7 @@ case class CreateEvacuationWorkbook() extends NativeEditionFactory {
     section(s, box(s, "budget", "masterplanTitle", (
       List(text(s, "masterplanTask"), text(s, "masterplanQuote")) ++
         CreateEvacuationWorkbook.budgetMeasures.map(measure => checklist(keptId(s"budget-$measure"), group + s"/budget$measure")) ++
-        prompted(s, "masterplanJustification", "budget-plan"))*))
+        keptQuestion(s, "masterplanJustification", "budget-plan"))*))
   }
 
   private def modelAudit: WorkbookSection = {
@@ -134,11 +131,11 @@ case class CreateEvacuationWorkbook() extends NativeEditionFactory {
     }
 
     section(s,
-      box(s, "audit", "modelAuditTitle", (text(s, "modelAuditIntro") :: prompted(s, "modelAuditOrderTask", "order"))*),
+      box(s, "audit", "modelAuditTitle", (text(s, "modelAuditIntro") :: keptQuestion(s, "modelAuditOrderTask", "order"))*),
       box(s, "movement", "modelAuditMovementTitle", text(s, "modelAuditMovementTask"), text(s, "modelAuditFactor1Example")),
       movementFactor(2, List(text(s, "modelAuditNeighbourTask"),
         simulation("neighbours-experiment", CreateEvacuationWorkbook.diagonalRoom))),
-      movementFactor(3, prompted(s, "modelAuditFactorName", "factor3-name")))
+      movementFactor(3, keptQuestion(s, "modelAuditFactorName", "factor3-name")))
   }
 
   private def experts: WorkbookSection = {
@@ -146,20 +143,20 @@ case class CreateEvacuationWorkbook() extends NativeEditionFactory {
     section(s, box(s, "stumble", "expertsStumbleTitle", (
       List(text(s, "expertsStumbleTask"),
         contentChoice(keptId("stumble-possible"), id("expertsStumblePossible"), List(id("expertsStumbleYes"), id("expertsStumbleNo")))) ++
-        prompted(s, "expertsStumbleChange", "stumble-analysis"))*))
+        keptQuestion(s, "expertsStumbleChange", "stumble-analysis"))*))
   }
 
   private def further: WorkbookSection = {
     val s = "further"
     section(s,
-      box(s, "prediction", "furtherPredictionTitle", prompted(s, "furtherPrediction", "prediction")*),
+      box(s, "prediction", "furtherPredictionTitle", keptQuestion(s, "furtherPrediction", "prediction")*),
       // The simulator's card and the test workbook show the same title and task.
       container(eid(s, "corridor-box"), "digitalWorkbooks/evacuationSimulationTitle", List(
         contentDisplay(eid(s, "experiment-task"), "digitalWorkbooks/evacuationExperimentTask"),
-        simulation("layout-experiment", CreateEvacuationWorkbook.corridor)) ++ prompted(s, "furtherComparison", "comparison")),
+        simulation("layout-experiment", CreateEvacuationWorkbook.corridor)) ++ keptQuestion(s, "furtherComparison", "comparison")),
       box(s, "limits", "furtherLimitsTitle", (
-        prompted(s, "furtherLimitsTask", "model-limits") ++ prompted(s, "furtherTransferTask", "transfer"))*),
-      box(s, "proposals", "schoolImprovementsTitle", prompted(s, "furtherSchoolTask", "school-proposals")*))
+        keptQuestion(s, "furtherLimitsTask", "model-limits") ++ keptQuestion(s, "furtherTransferTask", "transfer"))*),
+      box(s, "proposals", "schoolImprovementsTitle", keptQuestion(s, "furtherSchoolTask", "school-proposals")*))
   }
 }
 

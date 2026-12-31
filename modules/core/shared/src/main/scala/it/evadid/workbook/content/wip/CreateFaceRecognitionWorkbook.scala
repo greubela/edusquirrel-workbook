@@ -30,10 +30,6 @@ case class CreateFaceRecognitionWorkbook() extends NativeEditionFactory {
 
   override val languages: LanguageConfig = LanguageConfig(List(German, English, Danish), Some(German))
 
-  /** A choice among the colours `colours` of a figure, right where `expected` is given. */
-  private def colour(scope: String, name: String, colours: Seq[String], expected: Option[String]): WorkbookElement =
-    contentChoice(eid(scope, s"$name-choice"), id(s"${name}Choice"), colours.map(id), expected = expected.map(c => List(colours.indexOf(c))))
-
   override def createWorkbook: Workbook = workbook(group + "/title", List(introduction, society, machines, vectors,
     neighbours, clustering, implementation, realImages, reflection), User("Martin Jakobs", UserId("author-face-recognition-martin-jakobs"), ""))
 
@@ -65,7 +61,7 @@ case class CreateFaceRecognitionWorkbook() extends NativeEditionFactory {
       text(s, "s3Compare"), text(s, "s3TwoGrids"), text(s, "s3Points"), text(s, "s3PointsImage"), text(s, "s3PointsMeaning"),
       task(s, "s3Count", Nil, textAs(s, "count-figure", "s3PointsImage"), answer(s, "s3Count", Some(TextCheck(List(Number(3)))))),
       text(s, "s3NewPoint"),
-      task(s, "s3Assign", Nil, text(s, "s3AssignImage"), colour(s, "s3Assign", List("red", "blue", "orange"), Some("orange")),
+      task(s, "s3Assign", Nil, text(s, "s3AssignImage"), tick(s, "s3Assign", "s3AssignChoice", List("red", "blue", "orange"), Some(2)),
         answer(s, "s3Assign")),
       text(s, "s3Steps"))
   }
@@ -94,7 +90,7 @@ case class CreateFaceRecognitionWorkbook() extends NativeEditionFactory {
       task(s, "s5Nearest", Nil, text(s, "s5NearestImage"),
         table(s, "s5Nearest", None, List("nearest", "secondNearest", "thirdNearest"), List("s5Number"),
           List("point3", "point2", "point4").map(expected => List(choice(points, Some(expected)))))),
-      task(s, "s5Guess", Nil, colour(s, "s5Guess", List("red", "green", "yellow"), Some("red")), answer(s, "s5Guess")),
+      task(s, "s5Guess", Nil, tick(s, "s5Guess", "s5GuessChoice", List("red", "green", "yellow"), Some(0)), answer(s, "s5Guess")),
       text(s, "s5ColoursLead"),
       task(s, "s5Votes", Nil, text(s, "s5VotesK3K1"), text(s, "s5VotesK5"), text(s, "s5VotesK2"),
         table(s, "s5Votes", Some("s5K"), List("k3", "k1", "k5", "k2"), List("s5NeighbourColours", "s5MostFrequent", "s5Assigned"),
