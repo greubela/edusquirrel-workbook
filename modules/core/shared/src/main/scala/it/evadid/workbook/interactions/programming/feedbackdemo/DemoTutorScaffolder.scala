@@ -10,6 +10,7 @@ import it.evadid.workbook.interactions.gpt.LlmHintLoop
 import it.evadid.workbook.interactions.gpt.chat.{Message, MessengerModel}
 import it.evadid.workbook.interactions.programming.{AdditionalProgrammingTestInfo, ProgrammingTestGrader}
 import it.evadid.workbook.interactions.programming.feedbackdemo.model.{BlockFeedbackPythonTest, BlockFeedbackRequest, PythonRuntimeOutcome, PythonTestResult, TestEnding}
+import it.evadid.workbook.interactions.programming.feedbackdemo.FeedbackDemoExercises.textIn
 import it.evadid.workbook.interactions.programming.feedbackdemo.service.BlockFeedbackService
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
 
@@ -108,7 +109,7 @@ object DemoTutorScaffolder {
 
   /** What `test` checks, from its assert line, with its hint where it has one, in the texts' language. */
   def describe(test: ProgrammingUnitTestGrader, hint: Option[String], texts: LanguageTexts): String = {
-    def text(key: String, values: String*) = texts.text(FeedbackDemoExercises.text(key), values)
+    def text(key: String, values: String*) = textIn(texts, key, values*)
     val AssertEq = "(?i)^assert\\s+(.+?)\\s*==\\s*(.+)$".r
     val AssertIn = "(?i)^assert\\s+(.+?)\\s+in\\s+(.+)$".r
     val AssertRaw = "(?i)^assert\\s+(.+)$".r

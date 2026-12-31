@@ -135,7 +135,6 @@
   "caesarCipherHintRoundtrip": "Kodieren und anschließendes Dekodieren mit der entgegengesetzten Verschiebung muss den Originaltext wiederherstellen.",
   "testExpected": "Erwartet",
   "testActual": "Tatsächlich",
-  "testError": "Fehler",
   "testRunsWithoutError": "sollte fehlerfrei laufen",
   "testContains": {
     "template": "enthält _"
@@ -161,7 +160,6 @@
   "uiEvaluating": "Bewertung läuft…",
   "uiReady": "bereit",
   "uiExercise": "Aufgabe",
-  "uiLanguage": "Sprache",
   "uiStatement": "Aufgabenstellung",
   "uiRunning": "Läuft...",
   "uiRunFeedback": "Feedback ausführen",
@@ -174,7 +172,6 @@
   "uiNoEvents": "Noch keine Ereignisse",
   "uiPythonEditor": "Python Editor",
   "uiFeedback": "Feedback",
-  "uiAi": "KI",
   "uiNoFeedback": "Kein Feedback",
   "uiRunForResults": "Feedback ausführen um Ergebnisse zu sehen",
   "uiTests": "Tests",

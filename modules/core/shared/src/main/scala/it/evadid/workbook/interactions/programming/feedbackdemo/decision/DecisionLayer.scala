@@ -52,7 +52,7 @@ object DecisionLayer {
 
   def route(signals: BlockFeedbackSignals): Decision = {
     // The error the program stopped with is among the tests' run texts.
-    val combinedError = signals.runtimeOutcome.tests.flatMap(t => t.runTexts :+ t.description).mkString("\n").toLowerCase
+    val combinedError = signals.runtimeOutcome.tests.flatMap(_.runTexts).mkString("\n").toLowerCase
 
     val hasRuntimeError = signals.runtimeOutcome.runtimeError.nonEmpty
 
@@ -124,7 +124,8 @@ object DecisionLayer {
       )
     }
 
-    val testTexts = signals.runtimeOutcome.tests.flatMap(t => (t.name +: t.runTexts) :+ t.description).map(_.toLowerCase)
+    // Names and run texts only: descriptions are in the learner's language.
+    val testTexts = signals.runtimeOutcome.tests.flatMap(t => t.name +: t.runTexts).map(_.toLowerCase)
     val mentionsFunctionMissing =
       testTexts.exists(s => s.contains("function missing") || s.contains("missing function") || s.contains("missing") && s.contains("function"))
 

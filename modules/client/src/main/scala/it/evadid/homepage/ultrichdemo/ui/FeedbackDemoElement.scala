@@ -11,7 +11,7 @@ import it.evadid.homepage.webElements.basic.IdleTask
 import it.evadid.homepage.webElements.editor.codemirror.CodeMirrorEditor
 import it.evadid.homepage.webElements.editor.commits.TextDraft
 import it.evadid.vm.state.ProgrammingState
-import it.evadid.workbook.abstractions.{InteractionEditorLabel, ScaffolderReference}
+import it.evadid.workbook.abstractions.{InteractionEditorLabel, ScaffolderReference, WorkbookLabel}
 import it.evadid.workbook.abstractions.feedback.{FeedbackOutcome, FeedbackState}
 import it.evadid.workbook.abstractions.grading.{GradingImportance, Verdict}
 import it.evadid.workbook.abstractions.scaffolding.{AdditionalInfoLlmScaffolding, Hint}
@@ -19,6 +19,7 @@ import it.evadid.workbook.control.InteractionController
 import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.workbook.interactions.programming.ProgrammingExercise
 import it.evadid.workbook.interactions.programming.feedbackdemo.{BlockFeedbackTestResultFormatter, DemoTutorScaffolder, FeedbackDemoExercises, RuntimeErrors}
+import it.evadid.workbook.interactions.programming.feedbackdemo.FeedbackDemoExercises.textIn
 import it.evadid.workbook.interactions.programming.feedbackdemo.model.{PythonRuntimeOutcome, PythonTestResult}
 import it.evadid.workbook.interactions.programming.feedbackdemo.rules.{PythonStaticRules, RuleFindings}
 import it.evadid.workbook.model.{InteractionInfo, InteractionScope}
@@ -164,8 +165,7 @@ object FeedbackDemoElement:
       diagnostics = editorDiagnostics
     )
 
-    /** The demo's text `key` ([[FeedbackDemoExercises.text]]) in `texts`, and as it follows the page's texts. */
-    def textIn(texts: LanguageTexts, key: String): String = texts.text(FeedbackDemoExercises.text(key))
+    /** The demo's text `key` ([[FeedbackDemoExercises.text]]) as it follows the page's texts. */
     def textOf(key: String): Signal[String] = fullInfo.signals.textSignal(FeedbackDemoExercises.text(key))
 
     def toggleL(labelSig: Signal[String], flag: Var[Boolean]): HtmlElement =
@@ -354,7 +354,7 @@ object FeedbackDemoElement:
             ),
             div(
               cls := "fd-field",
-              label(child.text <-- textOf("uiLanguage")),
+              label(child.text <-- fullInfo.signals.textSignal(WorkbookLabel.Settings("Language"))),
               select(
                 value <-- languageSignal.map(_.toString),
                 onChange.mapToValue.map {
@@ -448,12 +448,12 @@ object FeedbackDemoElement:
                       cls := "fd-card-title",
                       child.text <-- textOf("uiFeedback"),
                       child.maybe <-- shownHint.map { hint =>
-                        Option.when(hint.exists(_.writtenByLlm))(span(cls := "ai-badge", child.text <-- textOf("uiAi")))
+                        Option.when(hint.exists(_.writtenByLlm))(span(cls := "ai-badge", child.text <-- fullInfo.signals.textSignal(WorkbookLabel.FeedbackPanel("AiBadge"))))
                       }
                     )
                   ),
                   child.maybe <-- hintError.combineWith(fullInfo.signals.texts).map((error, texts) =>
-                    error.map(err => div(cls := "fd-list-item fd-list-item--fail", s"${textIn(texts, "testError")}: $err"))),
+                    error.map(err => div(cls := "fd-list-item fd-list-item--fail", s"${texts.text(WorkbookLabel.InteractionRow("Error"))}: $err"))),
                   child <-- shownHint.combineWith(typingDoneVar.signal, languageSignal, answerView).map {
                     case (Some(hint), done, lang, view) =>
                       val symbols = extractCodeSymbols(view.code)

@@ -135,7 +135,6 @@
   "caesarCipherHintRoundtrip": "Encoding and then decoding with the opposite shift must restore the original text.",
   "testExpected": "Expected",
   "testActual": "Actual",
-  "testError": "Error",
   "testRunsWithoutError": "should run without error",
   "testContains": {
     "template": "contains _"
@@ -161,7 +160,6 @@
   "uiEvaluating": "Evaluating…",
   "uiReady": "ready",
   "uiExercise": "Exercise",
-  "uiLanguage": "Language",
   "uiStatement": "Statement",
   "uiRunning": "Running",
   "uiRunFeedback": "Run feedback",
@@ -174,7 +172,6 @@
   "uiNoEvents": "No events yet",
   "uiPythonEditor": "Python editor",
   "uiFeedback": "Feedback",
-  "uiAi": "AI",
   "uiNoFeedback": "No feedback",
   "uiRunForResults": "Run feedback to see results",
   "uiTests": "Tests",

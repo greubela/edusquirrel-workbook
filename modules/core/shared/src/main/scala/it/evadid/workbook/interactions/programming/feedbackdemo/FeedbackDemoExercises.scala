@@ -1,7 +1,7 @@
 package it.evadid.workbook.interactions.programming.feedbackdemo
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
-import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.core.datastructures.language.{LanguageMapContentId, LanguageTexts}
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.abstractions.ElementId
 import it.evadid.workbook.abstractions.grading.GradingImportance
@@ -17,6 +17,9 @@ object FeedbackDemoExercises {
 
   /** The demo's text `key` in the language map `feedbackDemo`: its exercises' texts and those of its pages. */
   def text(key: String): LanguageMapContentId = LanguageMapContentId("feedbackDemo/" + key)
+
+  /** The demo's text `key` in `texts`, a template's places filled by `values`. */
+  def textIn(texts: LanguageTexts, key: String, values: String*): String = texts.text(text(key), values)
 
   /** The exercise's title in the language map. */
   def title(exercise: ProgrammingExercise): LanguageMapContentId = text(exercise.elementId.text.stripPrefix(prefix) + "Title")

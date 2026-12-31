@@ -29,16 +29,46 @@ final case class PythonTestResult(name: String, ending: TestEnding, description:
     case TestEnding.Passed | TestEnding.Failed => Nil
   }
 
-  /** What the run expected and observed, as the tutor tells the LLM: the compared values, with the operator where it
-    * is not `==`, or the error where none was expected; nothing where the run published neither.
+  /** What the run expected and observed, as the tutor tells the LLM: the compared values, with their relation where
+    * it is not equality, or the error where none was expected; nothing where the run published neither.
     */
   def expectedAndObserved: Option[(String, String)] = ending match {
     case TestEnding.Mismatch(comparison) =>
-      val expected = if comparison.operator == ComparisonOperator.Eq then comparison.expected
-        else s"${comparison.operator} ${comparison.expected}"
+      val expected = ExpectedRelation.of(comparison) match {
+        case ExpectedRelation.Equal => comparison.expected
+        case ExpectedRelation.Operator(symbol) => s"$symbol ${comparison.expected}"
+        case ExpectedRelation.Contains(negated) => s"${if negated then "does not contain" else "contains"} ${comparison.expected}"
+      }
       Some(expected -> comparison.actual)
     case TestEnding.Crashed(error) => Some("no error" -> error)
     case TestEnding.Passed | TestEnding.Failed => None
+  }
+}
+
+/** The relation a failed comparison wanted the actual value to have to the expected one, read from the actual value's
+  * side: equality, a Python operator, or containing the expected value, which no operator says from that side.
+  */
+enum ExpectedRelation {
+  case Equal
+  case Operator(symbol: String)
+  case Contains(negated: Boolean)
+}
+
+object ExpectedRelation {
+  def of(comparison: AssertionComparison): ExpectedRelation = {
+    val left = comparison.expectedLeft
+    comparison.operator match {
+      case ComparisonOperator.Eq => Equal
+      case ComparisonOperator.NotEq => Operator("!=")
+      case ComparisonOperator.Lt => Operator(if left then ">" else "<")
+      case ComparisonOperator.LtE => Operator(if left then ">=" else "<=")
+      case ComparisonOperator.Gt => Operator(if left then "<" else ">")
+      case ComparisonOperator.GtE => Operator(if left then "<=" else ">=")
+      case ComparisonOperator.Is => Operator("is")
+      case ComparisonOperator.IsNot => Operator("is not")
+      case ComparisonOperator.In => if left then Contains(negated = false) else Operator("in")
+      case ComparisonOperator.NotIn => if left then Contains(negated = true) else Operator("not in")
+    }
   }
 }
 

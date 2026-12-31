@@ -70,7 +70,7 @@ object BlockFeedbackSignals {
     val failing = runtimeOutcome.tests.filterNot(_.passed)
     if failing.isEmpty then 0
     else {
-      val texts = failing.flatMap(t => (t.name +: t.runTexts) :+ t.description).map(_.toLowerCase)
+      val texts = failing.flatMap(t => t.name +: t.runTexts).map(_.toLowerCase)
       val markers = Seq("empty", "single", "one", "edge", "boundary", "negative", "zero", "[]", "-", "0")
       markers.count(m => texts.exists(_.contains(m)))
     }

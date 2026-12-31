@@ -14,6 +14,9 @@ import it.evadid.workbook.interactions.programming.HintScaffolding
 import it.evadid.workbook.registry.Commands.given
 import it.evadid.workbook.support.{OfflineController, TestExecutionContext, TestLanguageMaps}
 import it.evadid.workbook.sync.UpdateImportance
+import it.evadid.vm.execution.unittest.{AssertionComparison, ComparisonOperator}
+import it.evadid.workbook.interactions.programming.feedbackdemo.BlockFeedbackTestResultFormatter.ExpectedActual
+import it.evadid.workbook.interactions.programming.feedbackdemo.model.{PythonTestResult, TestEnding}
 import munit.FunSuite
 
 import scala.concurrent.{ExecutionContext, Future}
@@ -38,6 +41,27 @@ class DemoTutorScaffolderSpec extends FunSuite {
       for id <- ids; language <- Seq(German, English) do
         assertNotEquals(MapTexts.text(language)(id).asString, id.fullId, s"$id in $language")
     }
+    val pageTexts = Seq("testExpected", "testActual", "testRunsWithoutError", "testContains", "testNotContains",
+      "testChecksEqual", "testChecksIn", "testChecksTrue", "testChecksResult", "testWithHint").map(FeedbackDemoExercises.text)
+    for id <- pageTexts; language <- Seq(German, English) do
+      assertNotEquals(MapTexts.text(language)(id).asString, id.fullId, s"$id in $language")
+  }
+
+  test("a failed test shows its compared values in their direction, or its error's headline, from its typed ending") {
+    val german = texts(German).now().getOrElse(fail("The texts follow the language at once."))
+    def text(key: String, values: String*) = FeedbackDemoExercises.textIn(german, key, values*)
+    def shown(ending: TestEnding) = BlockFeedbackTestResultFormatter.expectedActual(PythonTestResult("case", ending, ""), german)
+    def compared(operator: ComparisonOperator, expectedLeft: Boolean = false) =
+      TestEnding.Mismatch(AssertionComparison(operator, "9", "1", expectedLeft))
+    assertEquals(shown(compared(ComparisonOperator.Eq)), Some(ExpectedActual(text("testExpected"), "9", text("testActual"), "1")))
+    assertEquals(shown(compared(ComparisonOperator.Lt, expectedLeft = true)).map(_.expected), Some("> 9"))
+    assertEquals(shown(compared(ComparisonOperator.In, expectedLeft = true)).map(_.expected), Some(text("testContains", "9")))
+    assertEquals(PythonTestResult("case", compared(ComparisonOperator.Lt, expectedLeft = true), "").expectedAndObserved,
+      Some("> 9" -> "1"), "the LLM reads the same direction")
+    val crash = "Traceback (most recent call last):\n  File \"main.py\", line 3, in f\nZeroDivisionError: division by zero"
+    assertEquals(shown(TestEnding.Crashed(crash)).map(_.actual), Some("ZeroDivisionError: division by zero"))
+    assertEquals(shown(TestEnding.Passed), None)
+    assertEquals(shown(TestEnding.Failed), None)
   }
 
   test("a demo exercise's tests call the functions its starting program defines") {

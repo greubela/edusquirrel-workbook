@@ -135,7 +135,6 @@
   "caesarCipherHintRoundtrip": "At kode og derefter afkode med den modsatte forskydning skal give den oprindelige tekst igen.",
   "testExpected": "Forventet",
   "testActual": "Faktisk",
-  "testError": "Fejl",
   "testRunsWithoutError": "skal køre uden fejl",
   "testContains": {
     "template": "indeholder _"
@@ -161,7 +160,6 @@
   "uiEvaluating": "Evaluerer…",
   "uiReady": "klar",
   "uiExercise": "Opgave",
-  "uiLanguage": "Sprog",
   "uiStatement": "Opgavetekst",
   "uiRunning": "Kører...",
   "uiRunFeedback": "Kør feedback",
@@ -174,7 +172,6 @@
   "uiNoEvents": "Ingen hændelser endnu",
   "uiPythonEditor": "Python-editor",
   "uiFeedback": "Feedback",
-  "uiAi": "AI",
   "uiNoFeedback": "Ingen feedback",
   "uiRunForResults": "Kør feedback for at se resultater",
   "uiTests": "Tests",

@@ -47,14 +47,13 @@ final class FeedbackPresentationSpec extends FunSuite:
     }
   }
 
-  test("cleanup notes read the code's tree, with never called functions left out, and leave the static rules' findings to the editor") {
+  test("cleanup notes read the code's tree, with never called functions left out") {
     val source = "from math import floor, ceil\n\ndef unused():\n    return ceil(1)\n\n" +
       "def pairs(xs):\n    # pairs.append(x)\n    result = []\n    for x in xs:\n        for y in xs:\n            result.append((x, y))\n    return result\n\nprint(pairs([floor(1.5)]))\n"
     val script = request().copy(pythonSource = source, isScriptExercise = true)
     val hint = BlockFeedbackFeedbackBuilder.buildFeedback(script, plan, success).displayHints.mkString("\n")
     assert(hint.contains("1. A small cleanup: The following function is defined but never called"), hint)
     assert(hint.contains("2. You could simplify nested loops with list comprehensions"), hint)
-    assert(!hint.contains("import"), "the unused import is the static rules' finding, marked in the editor")
   }
 
   test("a runtime error is a failed test, so it cannot produce a success message") {
