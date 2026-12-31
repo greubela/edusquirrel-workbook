@@ -69,11 +69,12 @@ object NetworkLayout {
   private val labelWidth = 110.0
   private val maxSpacing = 42.0
   private val maxRadius = 13.0
-  /** Where on a connection its field stands, from 0 at its start to 1 at its end, and the distance between two layers
-    * that keeps the field clear of the neurons before it.
-    */
+  /** Where on a connection the middle of its field stands, from 0 at its start to 1 at its end. */
   private val fieldPlace = 0.3
-  private val fieldLayerDistance = 217.0
+  /** The width of a field in the smallest drawing the editor shows (network-trainer.css: 9em at 0.9 pixels a unit). */
+  private val fieldWidth = 140.0
+  /** The distance between two layers that keeps a field clear of the neurons before it, with a small gap. */
+  private val fieldLayerDistance = (maxRadius + 2 + fieldWidth / 2) / fieldPlace
 
   /** A layout as large as a field on each connection into a neuron needs, at least the usual size: no column draws its
     * neurons closer together.

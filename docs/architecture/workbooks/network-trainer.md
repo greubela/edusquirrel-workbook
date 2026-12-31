@@ -28,7 +28,7 @@ how many images trained it. Training makes a new answer; how it was reached is o
 
 [`NetworkTrainerEditor`](../../../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/network/NetworkTrainerEditor.scala)
 is built from the shared [`EditorModes` and `SideTabControls`](../editor-building-blocks.md#editormodes-and-sidetabcontrols):
-the drawing (`NetworkDrawing`) with the mode's controls below it, and `NetworkTrainerTabs` as side tabs, the same in every
+the drawing (`NetworkDrawing`) with the mode's controls below it (for weights its hint above it), and `NetworkTrainerTabs` as side tabs, the same in every
 mode. An interaction's `modes` (`NetworkTrainerMode`) are the ones its task offers, all unless it names fewer.
 `NetworkLayout` in core places the neurons and the weights' fields and finds the connection under the pointer; a
 `NetworkChoice` says whose weights are being changed. The fields are `NumberField`, the one of number answers. What the editor looks like and
