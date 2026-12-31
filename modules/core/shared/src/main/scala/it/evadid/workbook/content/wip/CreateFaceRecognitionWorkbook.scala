@@ -35,7 +35,7 @@ case class CreateFaceRecognitionWorkbook() extends WorkbookFactory {
 
   override val languages: LanguageConfig = LanguageConfig(List(German, English, Danish), Some(German))
 
-  override def createWorkbook: Workbook = workbook(group + "/title", List(introduction, society, machines, vectors,
+  override def createWorkbook: Workbook = workbook(key("title"), List(introduction, society, machines, vectors,
     neighbours, clustering, implementation, realImages, reflection), User("Martin Jakobs", UserId("author-face-recognition-martin-jakobs"), ""))
 
   private def introduction = {

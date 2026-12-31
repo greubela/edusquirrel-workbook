@@ -50,7 +50,7 @@ case class CreateAutonomousWeaponsWorkbook() extends WorkbookFactory {
   private def premises(tableId: ElementId, name: String, premiseKeys: String*): WorkbookElement =
     AnswerTableInteraction.editable(tableId, key(s"${name}Title"), premiseKeys.map(key), List(key("assessment")), Some(key("premise")))
 
-  override def createWorkbook: Workbook = workbook(group + "/title", List(intro, data, effectiveness, transparency,
+  override def createWorkbook: Workbook = workbook(key("title"), List(intro, data, effectiveness, transparency,
     neutrality, situation, objectivity, responsibility, outlook),
     User("Marcel Schwericke", UserId("author-autonomous-weapons-marcel-schwericke"), ""))
 

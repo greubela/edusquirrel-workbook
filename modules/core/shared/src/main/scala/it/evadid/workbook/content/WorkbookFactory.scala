@@ -4,23 +4,13 @@ import it.evadid.workbook.elements.structure.LevelConfig
 import it.evadid.core.datastructures.language.LanguageConfig
 
 import it.evadid.workbook.session.{AllWorkbookInfo, WorkbookConfig}
-import it.evadid.workbook.abstractions.InteractionFormat.{LabeledCheckboxInteractionFormat, TextInteractionFormat}
 
 import it.evadid.core.datastructures.language.*
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.workbook.session.user.User
 import it.evadid.workbook.abstractions.*
-import it.evadid.workbook.elements.WorkbookContent
-import it.evadid.workbook.elements.display.*
-import it.evadid.workbook.elements.display.LabeledWorkbookElement.{LabelType, WorkbookLabel}
-import it.evadid.workbook.interactions.basic.*
-import it.evadid.core.datastructures.number.NumberMode
-import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
-import it.evadid.workbook.interactions.assignment.{AssignmentInteraction, AssignmentItem}
 import it.evadid.workbook.elements.structure.*
 import it.evadid.workbook.elements.structure.Workbook.WorkbookMetadata
-import it.evadid.workbook.elements.structure.WorkbookSection.WorkbookSectionMetadata
-import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
 import it.evadid.workbook.review.ReviewScheme
 import it.evadid.vm.naming.NamingStyle
 
@@ -64,91 +54,8 @@ trait WorkbookFactory {
   protected def nameFromKey(key: String): String =
     key.split('.').toList.flatMap(NamingStyle.fromAnyNotationToParts).mkString("-")
 
-  /*
-  Control
-   */
-  protected def createTextInput(id: ElementId): WorkbookInteractionElement[TextInteractionFormat.type] = {
-    TextInteraction(id)
-  }
-
-  /*
-  Structure
-   */
-  protected def workbook(langIdWorkbookTitle: String, sections: Seq[WorkbookSection], user: User): Workbook = {
-    Workbook(
-      workbookId,
-      WorkbookMetadata(
-        Set(user),
-        Set(),
-        LanguageMapContentId(langIdWorkbookTitle),
-        languages,
-        levels),
-      sections)
-  }
-
-  protected def section(sectionId: ElementId, langIdSectionTitle: String, sectionContent: Seq[WorkbookElement]): WorkbookSection = {
-    WorkbookSection.titled(sectionId, LanguageMapContentId(langIdSectionTitle), sectionContent)
-  }
-
-  protected def container(id: ElementId, langIdContainerLabel: String, elements: Seq[WorkbookElement]): WorkbookStructureElement[WorkbookElement] = {
-    ExerciseContainer(id, LanguageMapContentId(langIdContainerLabel), elements)
-  }
-
-  /*
-  Basic Lines
-   */
-
-  /** Language-map text shown in the format its entries declare. */
-  protected def contentDisplay(id: ElementId, langIdContent: String): ContentDisplay = ContentDisplay(id, WorkbookContent(LanguageMapContentId(langIdContent)))
-
-  /** A labelled text; the text itself is `<id>-body`. */
-  protected def labeledInstruction(id: ElementId, titleMapId: String, bodyMapId: String, labelType: LabelType): LabeledWorkbookElement[WorkbookElement] =
-    LabeledWorkbookElement.text(id, LanguageMapContentId(titleMapId), LanguageMapContentId(bodyMapId), labelType)
-
-  protected def instructionCollapsibleHint(id: ElementId, titleMapId: String, bodyMapId: String, initiallyCollapsed: Boolean = true): CollapsibleInstructionElement =
-    CollapsibleInstructionElement(id, LanguageMapContentId(titleMapId), LanguageMapContentId(bodyMapId), initiallyCollapsed)
-
-  protected def checklist(elementId: ElementId, langIdCheckboxLabel: String): WorkbookInteractionElement[LabeledCheckboxInteractionFormat.type] = {
-    LabeledCheckboxInteraction(elementId, LanguageMapContentId(langIdCheckboxLabel))
-  }
-
-  /** An unchecked whole-number field behind the label `langIdNumberLabel`. */
-  protected def numberInput(elementId: ElementId, langIdNumberLabel: String): WorkbookInteractionElement[TextInteractionFormat.type] =
-    NumberInteraction(elementId, NumberMode.Integer, label = Some(LanguageMapContentId(langIdNumberLabel)))
-
-  /*
-  Common Interactions
-   */
-
-  protected def codeReorder(
-      baseId: ElementId,
-      snippets: Seq[String],
-      programmingLanguage: ProgrammingLanguage,
-      hints: Seq[LanguageMapContentId] = List.empty,
-      orderConstraints: Seq[(Int, Int)] = Nil
-  ): ReorderInteraction = {
-    ReorderInteraction.codeLines(baseId, snippets, programmingLanguage, hints = hints, orderConstraints = orderConstraints)
-  }
-
-  protected def sortingExercise(
-      id: ElementId,
-      fieldKeys: Seq[String],
-      items: Seq[(String, Int, String)]
-  ): AssignmentInteraction =
-    AssignmentInteraction.sortingImmediateFeedback(id, fieldKeys.map(key => WorkbookContent(LanguageMapContentId(key))),
-      items.map((labelKey, correctFieldIndex, errorKey) =>
-        (WorkbookContent(LanguageMapContentId(labelKey)), correctFieldIndex, LanguageMapContentId(errorKey))))
-
-  /** Items by their label, expected field, wrong feedback, reason prompt and optional explanation keys. */
-  protected def sortingReasonExercise(
-      id: ElementId,
-      fieldKeys: Seq[String],
-      items: Seq[(String, Int, String, String, Option[String])],
-      immediateFeedback: Boolean = true
-  ): AssignmentInteraction =
-    AssignmentInteraction.sortingWithReason(id, fieldKeys.map(key => WorkbookContent(LanguageMapContentId(key))),
-      items.map((labelKey, correctFieldIndex, errorKey, reasonPromptKey, explanationKey) => (AssignmentItem(WorkbookContent(LanguageMapContentId(labelKey)),
-        Some(LanguageMapContentId(errorKey)), Some(LanguageMapContentId(reasonPromptKey)), explanationKey.map(LanguageMapContentId(_))),
-        correctFieldIndex)), immediateFeedback)
+  /** The workbook titled `title` by `user`, of this factory's id, languages and levels. */
+  protected def workbook(title: LanguageMapContentId, sections: Seq[WorkbookSection], user: User): Workbook =
+    Workbook(workbookId, WorkbookMetadata(Set(user), Set(), title, languages, levels), sections)
 
 }

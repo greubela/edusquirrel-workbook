@@ -15,7 +15,7 @@ import it.evadid.workbook.interactions.programming.programmingExerciseRegular.Pr
   */
 object FeedbackDemoExercises {
 
-  private def lm(key: String): LanguageMapContentId = LanguageMapContentId("feedbackDemo/" + key)
+  private val lm = LanguageMapContentId.inGroup("feedbackDemo")
 
   /** The exercise's title in the language map. */
   def title(exercise: ProgrammingExercise): LanguageMapContentId = lm(exercise.elementId.text.stripPrefix(prefix) + "Title")

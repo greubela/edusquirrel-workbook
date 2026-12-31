@@ -1,5 +1,6 @@
 package it.evadid.workbook.content.test
 
+import it.evadid.workbook.elements.display.LabeledWorkbookElement
 import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.workbook.elements.structure.{ExerciseContainer, LevelConfig, LevelVariants, WorkbookLevel}
 import it.evadid.workbook.interactions.basic.TextInteraction
@@ -44,10 +45,10 @@ import it.evadid.workbook.interactions.evacuation.{
 }
 
 case class CreateTestWorkbook() extends WorkbookFactory {
+  private val key = LanguageMapContentId.inGroup("testWorkbook")
 
   override def createWorkbook: Workbook = {
-    workbook(
-      "testWorkbook/WorkbookTitle",
+    workbook(key("WorkbookTitle"),
       List(section1, section2, section3, section4, section5, section6, section7, section8, section9, section10, section11, section12),
       User.AndreGreubel
     )
@@ -62,9 +63,8 @@ case class CreateTestWorkbook() extends WorkbookFactory {
 
   /** A task offered per level: one text answer at entry level, two at advanced level. */
   lazy val section12: WorkbookSection = {
-    def key(name: String) = LanguageMapContentId(s"testWorkbook/$name")
 
-    section(ElementId("level-demo"), "testWorkbook/levelSection", List(
+    WorkbookSection.titled(ElementId("level-demo"), key("levelSection"), List(
       LevelVariants(ElementId("level-task"), List(
         LevelVariants.Variant(WorkbookLevel.Entry, ExerciseContainer(ElementId("level-entry"), key("levelEntry"), List(TextInteraction(ElementId("level-entry-text"))))),
         LevelVariants.Variant(WorkbookLevel.Advanced, ExerciseContainer(ElementId("level-advanced"), key("levelAdvanced"),
@@ -73,7 +73,6 @@ case class CreateTestWorkbook() extends WorkbookFactory {
 
   /** An exercise selection: draw at least two of six shapes, then an optional deepening with three more. */
   lazy val section11: WorkbookSection = {
-    def key(name: String) = LanguageMapContentId(s"testWorkbook/$name")
 
     def turns(corners: Int, step: Int) = TurtleGraphic(Seq.fill(corners)(Seq(TurtleCommand.Forward(60.0), TurtleCommand.Left(360.0 * step / corners))).flatten)
 
@@ -81,7 +80,7 @@ case class CreateTestWorkbook() extends WorkbookFactory {
       ProgrammingExercise.recreateTurtleShape(ElementId(id), ProgrammingStateSnapStructured.mini.toBeExpression, ShapeTarget.Drawing(graphic),
         editorConfig = ProgrammingEditorConfig.beginnerTurtle.copy(allowedLanguages = List(SnapLanguage, Python, Java, EvaLanguage))))
 
-    section(ElementId("selection-demo"), "testWorkbook/selectionSection", List(
+    WorkbookSection.titled(ElementId("selection-demo"), key("selectionSection"), List(
       ExerciseSelection(ElementId("selection-shapes"), key("selectionShapes"), 2, List(
         shape("selection-triangle", "selectionTriangle", turns(3, 1)), shape("selection-square", "selectionSquare", turns(4, 1)),
         shape("selection-pentagon", "selectionPentagon", turns(5, 1)), shape("selection-hexagon", "selectionHexagon", turns(6, 1)),
@@ -95,12 +94,11 @@ case class CreateTestWorkbook() extends WorkbookFactory {
     * whose items are a program, drawings and text.
     */
   lazy val section10: WorkbookSection = {
-    def key(name: String) = LanguageMapContentId(s"testWorkbook/$name")
 
     def polygon(corners: Int) = TurtleGraphic(Seq.fill(corners)(Seq(TurtleCommand.Forward(60.0), TurtleCommand.Left(360.0 / corners))).flatten)
 
     val squareProgram = ProgrammingState.fromRaw("for _ in range(4):\n    forward(60)\n    left(90)\n", Python, Set(KnownDependencies.turtle))
-    section(ElementId("sorting-content-demo"), "testWorkbook/sortingContentSection", List(
+    WorkbookSection.titled(ElementId("sorting-content-demo"), key("sortingContentSection"), List(
       ContentDisplay(ElementId("sorting-content-example"), WorkbookContent.DerivedContent(WorkbookContent(key("sortingExampleDrawing")), ContentView.Drawing(DrawingSource.Fixed(polygon(6))))),
       ContentDisplay(ElementId("derived-comparison-example"), WorkbookContent.DerivedContent(WorkbookContent(key("derivedComparison")),
         ContentView.Comparison(ProgramSource.AnswerOf(ElementId("turtle-recreate-1")), DrawingSource.TargetOf(ElementId("turtle-recreate-1"), "turtle-recreate-1-grader")))),
@@ -112,30 +110,30 @@ case class CreateTestWorkbook() extends WorkbookFactory {
   }
 
   /** Language-map code in the selected programming language. */
-  lazy val section9: WorkbookSection = section(ElementId("code-display-demo"), "testWorkbook/codeDisplaySection", List(
-    ContentDisplay(ElementId("caesar-intro"), WorkbookContent(LanguageMapContentId("testWorkbook/caesarIntro"))),
-    ContentDisplay(ElementId("caesar-code"), WorkbookContent(LanguageMapContentId("testWorkbook/caesarCipher")))))
+  lazy val section9: WorkbookSection = WorkbookSection.titled(ElementId("code-display-demo"), key("codeDisplaySection"), List(
+    ContentDisplay(ElementId("caesar-intro"), WorkbookContent(key("caesarIntro"))),
+    ContentDisplay(ElementId("caesar-code"), WorkbookContent(key("caesarCipher")))))
 
   lazy val section7: WorkbookSection = {
 
-    val instr = LanguageMapContentId("testWorkbook/sec7ex1Instr")
-    val solut = LanguageMapContentId("testWorkbook/sec7ex1Solution")
-    val scaff = LanguageMapContentId("testWorkbook/sec7ex1scaff1instr")
-    val grade = LanguageMapContentId("testWorkbook/sec7ex1grade1Instr")
+    val instr = key("sec7ex1Instr")
+    val solut = key("sec7ex1Solution")
+    val scaff = key("sec7ex1scaff1instr")
+    val grade = key("sec7ex1grade1Instr")
 
     val scaffData = ContentForLlmInteraction(
       scaff, Map(
-        LanguageMapContentId("testWorkbook/sec7ex1scaff1stud1") -> LanguageMapContentId("testWorkbook/sec7ex1scaff1resp1")
+        key("sec7ex1scaff1stud1") -> key("sec7ex1scaff1resp1")
       ))
     val gradeData1 = ContentForLlmInteraction(
       grade, Map(
-        LanguageMapContentId("testWorkbook/sec7ex1grade1stud1") -> LanguageMapContentId("testWorkbook/sec7ex1grade1resp1"),
-        LanguageMapContentId("testWorkbook/sec7ex1grade1stud2") -> LanguageMapContentId("testWorkbook/sec7ex1grade1resp2")
+        key("sec7ex1grade1stud1") -> key("sec7ex1grade1resp1"),
+        key("sec7ex1grade1stud2") -> key("sec7ex1grade1resp2")
       )
     )
 
-    section(ElementId("text-feedback-demo"), "testWorkbook/sec7", List(
-      container(ElementId("text-feedback-demo-box"), "testWorkbook/sec7cont1", List(
+    WorkbookSection.titled(ElementId("text-feedback-demo"), key("sec7"), List(
+      ExerciseContainer(ElementId("text-feedback-demo-box"), key("sec7cont1"), List(
         ContentDisplay(ElementId("demo-feedback-1-task"), WorkbookContent(instr)),
         TextInteraction(ElementId("demo-feedback-1"), llm = Some(LlmHelp(instr, Some(solut), Some(scaffData), List(gradeData1)))))
       )))
@@ -167,27 +165,27 @@ case class CreateTestWorkbook() extends WorkbookFactory {
         |}
         |""".stripMargin
 
-    val javaSquareInstructions = LanguageMapContentId("testWorkbook/javaSquareInstructions")
+    val javaSquareInstructions = key("javaSquareInstructions")
 
-    val cont1 = container(ElementId("turtle-recreate-tasks"), "testWorkbook/Sec1Cont1", List(
+    val cont1 = ExerciseContainer(ElementId("turtle-recreate-tasks"), key("Sec1Cont1"), List(
       // 1
       ContentDisplay(ElementId("instr-test-01"),
-        WorkbookContent(LanguageMapContentId("testWorkbook/sec1Instr1"))),
+        WorkbookContent(key("sec1Instr1"))),
       ProgrammingExercise.recreateTurtleShape(ElementId("turtle-recreate-1"), ProgrammingStateSnapStructured.mini.toBeExpression, ShapeTarget.Drawing(exp1), editorConfig = ProgrammingEditorConfig.beginnerTurtle.copy(allowedLanguages = List(SnapLanguage, Python, Java, EvaLanguage), maxCommandUsage = MaxCommandUsage(occurrencesInCode = Map(BeCallableReference.turtle("forward") -> 5)))),
       // 2
       ContentDisplay(ElementId("instr-test-02"),
-        WorkbookContent(LanguageMapContentId("testWorkbook/sec1Instr2"))),
+        WorkbookContent(key("sec1Instr2"))),
       ProgrammingExercise.recreateTurtleShape(ElementId("Turtle-Recreate-2"), ProgrammingStateSnapStructured.mini.toBeExpression, ShapeTarget.Drawing(exp2), editorConfig = ProgrammingEditorConfig.beginnerTurtle.copy(allowedLanguages = List(SnapLanguage, Python, Java, EvaLanguage), maxCommandUsage = MaxCommandUsage(occurrencesInCode = Map(BeCallableReference.turtle("forward") -> 2))))
     ))
-    val cont2 = container(ElementId("free-and-java-programs"), "testWorkbook/Sec1Cont1", List(
+    val cont2 = ExerciseContainer(ElementId("free-and-java-programs"), key("Sec1Cont1"), List(
       // 3
       ContentDisplay(ElementId("instr-test-03"),
-        WorkbookContent(LanguageMapContentId("testWorkbook/sec1Instr3"))),
+        WorkbookContent(key("sec1Instr3"))),
       ProgrammingExercise.free(ElementId("prog-1"), editorConfig = ProgrammingEditorConfig.beginnerTurtle),
 
       // 4
       ContentDisplay(ElementId("instr-test-04"),
-        WorkbookContent(LanguageMapContentId("testWorkbook/sec1Instr4"))),
+        WorkbookContent(key("sec1Instr4"))),
 
       ContentDisplay(ElementId("java-square-pilot-instructions"), WorkbookContent(javaSquareInstructions)),
       ProgrammingExercise.java(ElementId("java-square-pilot"), initProgram = ProgrammingState.fromRaw(startingProgramJava, Java), graders = ProgrammingGraders(Seq.empty, Some(javaSquareInstructions)))
@@ -195,7 +193,7 @@ case class CreateTestWorkbook() extends WorkbookFactory {
 
     // Comprehension: the statement drawing the highlighted line (the roof's left side) is clicked in the program.
     // The staged exercise stands between the containers: browser tests open the first and the last editor of this section.
-    section(ElementId("sec1Id"), "testWorkbook/Sec1", Seq[WorkbookElement](cont1) ++ stagedLimits :+ cont2)
+    WorkbookSection.titled(ElementId("sec1Id"), key("Sec1"), Seq[WorkbookElement](cont1) ++ stagedLimits :+ cont2)
 
   }
 
@@ -204,7 +202,6 @@ case class CreateTestWorkbook() extends WorkbookFactory {
     * one's tests too.
     */
   private lazy val stagedLimits: Seq[WorkbookElement] = {
-    def key(name: String) = LanguageMapContentId(s"testWorkbook/$name")
 
     def test(id: String, code: String) = ProgrammingUnitTestGrader(s"limits-$id", code, publicDescription = Some(key(s"limitsTest${id.capitalize}")),
       sharedProgram = true)
@@ -243,50 +240,48 @@ case class CreateTestWorkbook() extends WorkbookFactory {
     val limits = ProgrammingExercise(ElementId("limits"), ProgrammingState.fromRaw(startingProgram, Java), ProgrammingEditorConfig.java,
       ProgrammingGraders(firstTests ++ clampTests), previews = ExercisePreviews.Listed(console, console))
     Seq(
-      container(ElementId("limits-minimum-maximum-box"), "testWorkbook/limitsTitle1", List(
+      ExerciseContainer(ElementId("limits-minimum-maximum-box"), key("limitsTitle1"), List(
         ContentDisplay(ElementId("limits-task-1"), WorkbookContent(key("limitsTask1"))),
         ProgrammingExerciseStage(ElementId("limits-minimum-maximum"), limits, key("limitsTask1"), firstTests.map(_.testId)))),
-      container(ElementId("limits-clamp-box"), "testWorkbook/limitsTitle2", List(
+      ExerciseContainer(ElementId("limits-clamp-box"), key("limitsTitle2"), List(
         ContentDisplay(ElementId("limits-between"), WorkbookContent(key("limitsBetween"))),
         ContentDisplay(ElementId("limits-task-2"), WorkbookContent(key("limitsTask2"))),
         ProgrammingExerciseStage(ElementId("limits-clamp"), limits, key("limitsTask2"), (firstTests ++ clampTests).map(_.testId)))))
   }
 
   lazy val section2: WorkbookSection = {
-    section(
-      ElementId("sec2Id"),
-      "testWorkbook/sec2",
+    WorkbookSection.titled(ElementId("sec2Id"),
+      key("sec2"),
       List(
-        container(
-          ElementId("labelled-instructions"), "testWorkbook/sec2cont1",
+        ExerciseContainer(ElementId("labelled-instructions"), key("sec2cont1"),
           List(
-            labeledInstruction(ElementId("labelled-goal"), "testWorkbook/sec2cont1goalTitle", "testWorkbook/sec2cont1goalText", GoalLabel),
-            labeledInstruction(ElementId("labelled-task"), "testWorkbook/sec2cont1instTitle", "testWorkbook/sec2cont1instText", TaskLabel),
-            labeledInstruction(ElementId("labelled-hint"), "testWorkbook/sec2cont1hintTitle", "testWorkbook/sec2cont1hintText", HintLabel)
+            LabeledWorkbookElement.text(ElementId("labelled-goal"), key("sec2cont1goalTitle"), key("sec2cont1goalText"), GoalLabel),
+            LabeledWorkbookElement.text(ElementId("labelled-task"), key("sec2cont1instTitle"), key("sec2cont1instText"), TaskLabel),
+            LabeledWorkbookElement.text(ElementId("labelled-hint"), key("sec2cont1hintTitle"), key("sec2cont1hintText"), HintLabel)
           )
         )
       )
     )
   }
 
-  lazy val section3: WorkbookSection = section(ElementId("qr-summary"), InteractionEditorLabel.QrEditor("Title").fullId, List(
-    container(ElementId("qr-summary-box"), "interactionEditor/QrEditor-Title", List(
-      labeledInstruction(ElementId("qr-summary-task"), "interactionEditor/QrEditor-Title", "testWorkbook/qrTask", TaskLabel),
+  lazy val section3: WorkbookSection = WorkbookSection.titled(ElementId("qr-summary"), LanguageMapContentId(InteractionEditorLabel.QrEditor("Title").fullId), List(
+    ExerciseContainer(ElementId("qr-summary-box"), LanguageMapContentId("interactionEditor/QrEditor-Title"), List(
+      LabeledWorkbookElement.text(ElementId("qr-summary-task"), LanguageMapContentId("interactionEditor/QrEditor-Title"), key("qrTask"), TaskLabel),
       CreateQrCodeInteraction(ElementId("qr-summary-create"), QrCodeRequirements(minBytes = 32))
     ))
   ))
 
-  lazy val section4: WorkbookSection = section(ElementId("mail-simulator"), InteractionEditorLabel.MailEditor("Title").fullId, List(
-    container(ElementId("grandpa-inbox"), "digitalWorkbooks/phishingMailboxExerciseTitle", List(
-      contentDisplay(ElementId("grandpa-inbox-instructions"), "digitalWorkbooks/phishingMailboxInstructions"),
-      contentDisplay(ElementId("grandpa-inbox-practice"), "digitalWorkbooks/phishingMailboxPracticeInstructions"),
+  lazy val section4: WorkbookSection = WorkbookSection.titled(ElementId("mail-simulator"), LanguageMapContentId(InteractionEditorLabel.MailEditor("Title").fullId), List(
+    ExerciseContainer(ElementId("grandpa-inbox"), LanguageMapContentId("digitalWorkbooks/phishingMailboxExerciseTitle"), List(
+      ContentDisplay.text(ElementId("grandpa-inbox-instructions"), LanguageMapContentId("digitalWorkbooks/phishingMailboxInstructions")),
+      ContentDisplay.text(ElementId("grandpa-inbox-practice"), LanguageMapContentId("digitalWorkbooks/phishingMailboxPracticeInstructions")),
       PhishingMailboxData.mailbox(ElementId("mail-simulator-demo"), allowCompose = true)
     ))
   ))
 
-  lazy val section6: WorkbookSection = section(ElementId("sql-editor-demo"), "testWorkbook/sqlTitle", List(
-    container(ElementId("school-database"), "testWorkbook/sqlExerciseTitle", List(
-      contentDisplay(ElementId("school-database-instructions"), "testWorkbook/sqlInstructions"),
+  lazy val section6: WorkbookSection = WorkbookSection.titled(ElementId("sql-editor-demo"), key("sqlTitle"), List(
+    ExerciseContainer(ElementId("school-database"), key("sqlExerciseTitle"), List(
+      ContentDisplay.text(ElementId("school-database-instructions"), key("sqlInstructions")),
       SqlCommandExercise(
         elementId = ElementId("sql-students-demo"),
         databaseConfig = SqlDatabaseConfig("school_exercises"),
@@ -301,21 +296,21 @@ case class CreateTestWorkbook() extends WorkbookFactory {
   ))
 
   /** Hands in this workbook's answers by e-mail without creating an account. */
-  lazy val section8: WorkbookSection = section(ElementId("submission-demo"), "login/submissionTitle", List(
-    container(ElementId("submission-demo-box"), "login/submissionTitle", List(
+  lazy val section8: WorkbookSection = WorkbookSection.titled(ElementId("submission-demo"), LanguageMapContentId("login/submissionTitle"), List(
+    ExerciseContainer(ElementId("submission-demo-box"), LanguageMapContentId("login/submissionTitle"), List(
       WorkbookSubmissionElement(ElementId("submission-demo-form"))
     ))
   ))
 
   override def workbookId: WorkbookId = WorkbookId("workbookTest")
 
-  lazy val section5: WorkbookSection = section(ElementId("evacuation-construction"), "digitalWorkbooks/evacuationTitle", List(
-    container(ElementId("evacuation-construction-box"), "digitalWorkbooks/evacuationTitle", List(
-      contentDisplay(ElementId("evacuation-construct-floor-instructions"), "digitalWorkbooks/evacuationExampleTask"),
+  lazy val section5: WorkbookSection = WorkbookSection.titled(ElementId("evacuation-construction"), LanguageMapContentId("digitalWorkbooks/evacuationTitle"), List(
+    ExerciseContainer(ElementId("evacuation-construction-box"), LanguageMapContentId("digitalWorkbooks/evacuationTitle"), List(
+      ContentDisplay.text(ElementId("evacuation-construct-floor-instructions"), LanguageMapContentId("digitalWorkbooks/evacuationExampleTask")),
       EvacuationConstructFloorInteraction(ElementId("evacuation-construct-floor")),
-      contentDisplay(ElementId("evacuation-simulation-instructions"), "digitalWorkbooks/evacuationExperimentTask"),
+      ContentDisplay.text(ElementId("evacuation-simulation-instructions"), LanguageMapContentId("digitalWorkbooks/evacuationExperimentTask")),
       EvacuationSimulationInteraction(ElementId("evacuation-simulation"), EvacuationExperiment(CreateEvacuationWorkbook.corridor)),
-      contentDisplay(ElementId("evacuation-flow-instructions"), "digitalWorkbooks/evacuationFlowTask"),
+      ContentDisplay.text(ElementId("evacuation-flow-instructions"), LanguageMapContentId("digitalWorkbooks/evacuationFlowTask")),
       EvacuationFlowInteraction(ElementId("evacuation-flow"))
     ))
   ))

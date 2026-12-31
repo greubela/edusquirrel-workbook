@@ -15,6 +15,7 @@ import it.evadid.workbook.elements.display.ContentDisplay
 import it.evadid.workbook.elements.display.LabeledWorkbookElement
 import it.evadid.workbook.elements.structure.ExerciseContainer
 import it.evadid.workbook.interactions.basic.TextInteraction
+import it.evadid.workbook.interactions.basic.LabeledCheckboxInteraction
 
 /** The grid-automaton PDF as a digital workbook; how it follows the PDF: docs/lookandfeel/workbooks/evacuation.md. */
 case class CreateEvacuationWorkbook() extends WorkbookFactory {
@@ -37,7 +38,7 @@ case class CreateEvacuationWorkbook() extends WorkbookFactory {
   private def decisiveFactors(elementId: ElementId, prompt: String) = WorkbookContentChoiceInteraction.of(elementId, key(prompt),
     (CreateEvacuationWorkbook.factors :+ "Own").map(factor => key(s"factor$factor")), allowMultiple = true)
 
-  override def createWorkbook: Workbook = workbook(group + "/title", List(foreword, dryRuns, gridAutomaton,
+  override def createWorkbook: Workbook = workbook(key("title"), List(foreword, dryRuns, gridAutomaton,
     schoolImprovements, lockers, doorWidth, masterplan, modelAudit, experts, further), User.AndreGreubel)
 
   private def foreword: WorkbookSection = {
@@ -53,7 +54,7 @@ case class CreateEvacuationWorkbook() extends WorkbookFactory {
     WorkbookSection.titled(ElementId("evacuation-dry-runs"), key("dryRunsTitle"), List(
       ExerciseContainer(ElementId("evacuation-dry-runs-orderly-box"), key("dryRunsTitle"), TextInteraction.question(key("dryRunsOrderlyTask"), ElementId("evacuation-dry-orderly"))),
       ExerciseContainer(ElementId("evacuation-dry-runs-factors-box"), key("dryRunsFactorsTitle"), (ContentDisplay.text(ElementId("evacuation-dry-runs-factors-task"), key("dryRunsFactorsTask")) ::
-        CreateEvacuationWorkbook.factors.map(factor => checklist(ElementId(s"evacuation-factor-${nameFromKey(factor)}"), group + s"/factor$factor")).toList :::
+        CreateEvacuationWorkbook.factors.map(factor => LabeledCheckboxInteraction(ElementId(s"evacuation-factor-${nameFromKey(factor)}"), key(s"factor$factor"))).toList :::
         TextInteraction.question(key("dryRunsOwnFactorsTask"), ElementId("evacuation-own-factors")))),
       ExerciseContainer(ElementId("evacuation-dry-runs-decisive-box"), key("dryRunsDecisiveTitle"), List(
         LabeledWorkbookElement.text(ElementId("evacuation-dry-runs-long-walks-todo-box"), key("todoTitle"), key("dryRunsLongWalksMissing"), TodoLabel),
@@ -116,7 +117,7 @@ case class CreateEvacuationWorkbook() extends WorkbookFactory {
     WorkbookSection.titled(ElementId("evacuation-masterplan"), key("masterplanTitle"), List(
       ExerciseContainer(ElementId("evacuation-masterplan-budget-box"), key("masterplanTitle"), (
       List(ContentDisplay.text(ElementId("evacuation-masterplan-task"), key("masterplanTask")), ContentDisplay.text(ElementId("evacuation-masterplan-quote"), key("masterplanQuote"))) ++
-        CreateEvacuationWorkbook.budgetMeasures.map(measure => checklist(ElementId(s"evacuation-budget-$measure"), group + s"/budget$measure")) ++
+        CreateEvacuationWorkbook.budgetMeasures.map(measure => LabeledCheckboxInteraction(ElementId(s"evacuation-budget-$measure"), key(s"budget$measure"))) ++
         TextInteraction.question(key("masterplanJustification"), ElementId("evacuation-budget-plan"))))))
   }
 
@@ -156,8 +157,8 @@ case class CreateEvacuationWorkbook() extends WorkbookFactory {
     WorkbookSection.titled(ElementId("evacuation-further"), key("furtherTitle"), List(
       ExerciseContainer(ElementId("evacuation-further-prediction-box"), key("furtherPredictionTitle"), TextInteraction.question(key("furtherPrediction"), ElementId("evacuation-prediction"))),
       // The simulator's card and the test workbook show the same title and task.
-      container(ElementId("evacuation-further-corridor-box"), "digitalWorkbooks/evacuationSimulationTitle", List(
-        contentDisplay(ElementId("evacuation-further-experiment-task"), "digitalWorkbooks/evacuationExperimentTask"),
+      ExerciseContainer(ElementId("evacuation-further-corridor-box"), LanguageMapContentId("digitalWorkbooks/evacuationSimulationTitle"), List(
+        ContentDisplay.text(ElementId("evacuation-further-experiment-task"), LanguageMapContentId("digitalWorkbooks/evacuationExperimentTask")),
         simulation(ElementId("evacuation-layout-experiment"), CreateEvacuationWorkbook.corridor)) ++ TextInteraction.question(key("furtherComparison"), ElementId("evacuation-comparison"))),
       ExerciseContainer(ElementId("evacuation-further-limits-box"), key("furtherLimitsTitle"), (
         TextInteraction.question(key("furtherLimitsTask"), ElementId("evacuation-model-limits")) ++ TextInteraction.question(key("furtherTransferTask"), ElementId("evacuation-transfer")))),

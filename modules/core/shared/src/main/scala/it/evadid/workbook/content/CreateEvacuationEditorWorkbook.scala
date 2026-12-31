@@ -8,6 +8,7 @@ import it.evadid.workbook.session.user.User
 import it.evadid.workbook.elements.structure.Workbook
 import it.evadid.workbook.elements.structure.Workbook.WorkbookMetadata
 import it.evadid.workbook.interactions.evacuation.{EvacuationFlowInteraction, EvacuationSimulationInteraction}
+import it.evadid.workbook.elements.structure.WorkbookSection
 
 /** What the simulators' pages edit without an exercise: the grid simulator's page ([[SiteEditor.EvacuationGrid]]) one
   * free evacuation experiment on an empty floor, the flow simulator's page ([[SiteEditor.EvacuationFlow]]) one free flow
@@ -26,5 +27,5 @@ object CreateEvacuationEditorWorkbook extends WorkbookFactory {
 
   override def createWorkbook: Workbook = Workbook(workbookId,
     WorkbookMetadata(Set(User.AndreGreubel), Set(), LanguageMapContentId("editorPage/evacuationTitle"), languages),
-    List(section(ElementId("evacuation-editor"), "editorPage/evacuationTitle", List(experiment, flow))))
+    List(WorkbookSection.titled(ElementId("evacuation-editor"), LanguageMapContentId("editorPage/evacuationTitle"), List(experiment, flow))))
 }

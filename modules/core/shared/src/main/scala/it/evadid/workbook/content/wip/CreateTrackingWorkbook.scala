@@ -58,7 +58,7 @@ case class CreateTrackingWorkbook() extends WorkbookFactory {
     AnswerTableInteraction(elementId, key(s"${name}Title"), profileCategories.map(key), List(key("guesses"), key("certainty")),
       profileCategories.map(_ => List(EditableTableCell(), certainty)), Some(key("category")))
 
-  override def createWorkbook: Workbook = workbook(group + "/title", List(yourData, cookies, thirdParty, banners,
+  override def createWorkbook: Workbook = workbook(key("title"), List(yourData, cookies, thirdParty, banners,
     fingerprinting, protection, reflection, glossary), User("Marisa Breßler", UserId("author-tracking-marisa-bressler"), ""))
 
   private def yourData = {

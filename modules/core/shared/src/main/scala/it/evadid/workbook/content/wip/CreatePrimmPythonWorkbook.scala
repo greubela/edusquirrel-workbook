@@ -20,6 +20,9 @@ import it.evadid.workbook.interactions.programming.ProgrammingTestGrader
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{ProgramStructureGrader, ProgramStructureRequirement, RecreateShapeGrader, ShapeComparison, ShapeTarget}
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
+import it.evadid.workbook.elements.structure.ExerciseContainer
+import it.evadid.workbook.elements.display.ContentDisplay
+import it.evadid.workbook.elements.display.CollapsibleInstructionElement
 
 /** The PRIMM worksheets by Maximilian Droste, one workbook per [[PrimmEdition]] and one section per worksheet:
   * [[PrimmPythonCourse]] and [[PrimmPythonExamples]] hold their structure and each edition's language map its texts, all maintained
@@ -42,50 +45,49 @@ case class CreatePrimmPythonWorkbook(edition: PrimmEdition) extends WorkbookFact
 
   override def preloadsTurtle: Boolean = edition.preloadsTurtle
 
-  private def key(name: String): String = s"${edition.group}/$name"
+  private val key = LanguageMapContentId.inGroup(edition.group)
 
-  private def lm(name: String): LanguageMapContentId = LanguageMapContentId(key(name))
 
   /** Texts and hints are named `primm-<key>` after the language-map key of their text, which already names the sheet,
     * task and subtask they belong to. */
-  private def text(name: String): WorkbookElement = contentDisplay(ElementId("primm-" + nameFromKey(name)), key(name))
+  private def text(name: String): WorkbookElement = ContentDisplay.text(ElementId("primm-" + nameFromKey(name)), key(name))
 
   private def collapsible(title: String, body: String): WorkbookElement =
-    instructionCollapsibleHint(ElementId("primm-" + nameFromKey(body)), key(title), key(body))
+    CollapsibleInstructionElement(ElementId("primm-" + nameFromKey(body)), key(title), key(body))
 
   override def createWorkbook: Workbook = workbook(key("workbookTitle"),
-    section(ElementId("primm-overview"), key("overviewSection"),
-      List(container(ElementId("primm-overview-box"), key("overviewSection"), List(text("overviewText"))))) +:
+    WorkbookSection.titled(ElementId("primm-overview"), key("overviewSection"),
+      List(ExerciseContainer(ElementId("primm-overview-box"), key("overviewSection"), List(text("overviewText"))))) +:
       edition.sheets.map(sheetSection), User.Anonymous)
 
   private def sheetSection(sheet: PrimmSheet): WorkbookSection = {
     val stem = sheet.stem
-    val introduction = container(ElementId(s"primm-${nameFromKey(stem)}-introduction-box"), key("introductionTitle"), List(
+    val introduction = ExerciseContainer(ElementId(s"primm-${nameFromKey(stem)}-introduction-box"), key("introductionTitle"), List(
       text(s"${stem}Description"),
-      contentDisplay(ElementId(s"primm-$stem-image"), key(s"${stem}Image"))))
+      ContentDisplay.text(ElementId(s"primm-$stem-image"), key(s"${stem}Image"))))
     val p = s"primm-${nameFromKey(stem)}-program"
     val columns = ColumnPanel(ElementId(s"$p-columns"), Seq(
-      container(ElementId(s"$p-text-box"), key("programTextTitle"), List(text(s"${stem}Program"))),
-      container(ElementId(s"$p-helpers-box"), key("codeHelpersTitle"),
+      ExerciseContainer(ElementId(s"$p-text-box"), key("programTextTitle"), List(text(s"${stem}Program"))),
+      ExerciseContainer(ElementId(s"$p-helpers-box"), key("codeHelpersTitle"),
         List.tabulate(sheet.helpers)(index => collapsible(s"${stem}Helper${index}Title", s"${stem}Helper${index}Text")))))
-    val program = container(ElementId(s"$p-box"), key("programTitle"),
+    val program = ExerciseContainer(ElementId(s"$p-box"), key("programTitle"),
       Option.when(sheet.programIntro)(text(s"${stem}ProgramIntro")).toList :+ columns)
     val tasks = sheet.tasks.zipWithIndex.map((task, index) => taskContainer(sheet, task, index))
-    section(ElementId(s"primm-$stem"), key(s"${stem}Title"), introduction +: program +: tasks)
+    WorkbookSection.titled(ElementId(s"primm-$stem"), key(s"${stem}Title"), introduction +: program +: tasks)
   }
 
   private def taskContainer(sheet: PrimmSheet, task: PrimmTask, taskIndex: Int): WorkbookElement = {
     val t = s"${sheet.stem}T$taskIndex"
     val lead = Option.when(task.description)(text(s"${t}Description")).toList ++
       List.tabulate(task.helpers)(index => collapsible(s"${t}Helper${index}Title", s"${t}Helper${index}Text"))
-    container(ElementId("primm-" + nameFromKey(t)), key(s"${t}Title"), lead ++ task.subtasks.zipWithIndex.flatMap((subtask, index) =>
+    ExerciseContainer(ElementId("primm-" + nameFromKey(t)), key(s"${t}Title"), lead ++ task.subtasks.zipWithIndex.flatMap((subtask, index) =>
       subtaskElements(sheet, s"primm-${sheet.stem}-t$taskIndex-s$index", s"${t}S$index", subtask)))
   }
 
   private def subtaskElements(sheet: PrimmSheet, id: String, s: String, subtask: PrimmSubtask): List[WorkbookElement] = {
-    val task = lm(s"${s}Task")
-    val hints = Option.when(subtask.phrasing)(lm(s"${s}Phrasing")).toList ++ List.tabulate(subtask.hints)(index => lm(s"${s}Hint$index")) ++
-      subtask.sharedHints.map(lm)
+    val task = key(s"${s}Task")
+    val hints = Option.when(subtask.phrasing)(key(s"${s}Phrasing")).toList ++ List.tabulate(subtask.hints)(index => key(s"${s}Hint$index")) ++
+      subtask.sharedHints.map(key)
     // The task's picture, below its text, or above the choice that shows the text as its question.
     val image = Option.when(subtask.image)(text(s"${s}Image")).toList
     val taskText = text(s"${s}Task") :: image
@@ -94,14 +96,14 @@ case class CreatePrimmPythonWorkbook(edition: PrimmEdition) extends WorkbookFact
       case PrimmAnswer.Text => taskText :+ TextInteraction(ElementId(id), hintCards = hints)
       case PrimmAnswer.Number(value) =>
         taskText :+ NumberInteraction(ElementId(id), if value.isWhole then NumberMode.Integer else NumberMode.Decimal,
-          Some(TextCheck(List(AcceptedAnswer.Number(value)), Some(lm(s"${s}Explanation")))), hintCards = hints)
+          Some(TextCheck(List(AcceptedAnswer.Number(value)), Some(key(s"${s}Explanation")))), hintCards = hints)
       case PrimmAnswer.Short =>
-        taskText :+ TextInteraction(ElementId(id), llm = Some(LlmHelp(task, Some(lm(s"${s}Explanation")),
-          criteria = List(ContentForLlmInteraction(lm("shortAnswerCriterion"), Map.empty)))), hintCards = hints)
+        taskText :+ TextInteraction(ElementId(id), llm = Some(LlmHelp(task, Some(key(s"${s}Explanation")),
+          criteria = List(ContentForLlmInteraction(key("shortAnswerCriterion"), Map.empty)))), hintCards = hints)
       case PrimmAnswer.Choice(options, correct, explained) =>
-        image :+ WorkbookContentChoiceInteraction.of(ElementId(id), task, List.tabulate(options)(index => lm(s"${s}Option$index")), allowMultiple = correct.size > 1,
+        image :+ WorkbookContentChoiceInteraction.of(ElementId(id), task, List.tabulate(options)(index => key(s"${s}Option$index")), allowMultiple = correct.size > 1,
           expected = Some(correct),
-          explanations = explained.map(index => index -> lm(s"${s}Explanation$index")).toMap, hintCards = hints)
+          explanations = explained.map(index => index -> key(s"${s}Explanation$index")).toMap, hintCards = hints)
       case PrimmAnswer.Code(start, checks) => taskText :+ editor(sheet, id, start, Some(task), checks, hints)
     }
   }
@@ -120,13 +122,13 @@ case class CreatePrimmPythonWorkbook(edition: PrimmEdition) extends WorkbookFact
   private def grader(id: String, check: PrimmCheck): ProgrammingTestGrader = check match {
     case PrimmCheck.Draws(solution) =>
       RecreateShapeGrader(ShapeTarget.SampleSolution(program(solution)), REQUIRED_TEST, s"$id-shape", ShapeComparison(colors = true))
-    case PrimmCheck.UsesLoop => ProgramStructureGrader(ProgramStructureRequirement.UsesLoop, s"$id-loop", lm("checkLoop"))
+    case PrimmCheck.UsesLoop => ProgramStructureGrader(ProgramStructureRequirement.UsesLoop, s"$id-loop", key("checkLoop"))
     case PrimmCheck.Defines(function, parameters*) => ProgramStructureGrader(ProgramStructureRequirement.DefinesFunction(function, parameters),
-      s"$id-defines-$function", lm(s"checkDefines${function.split('_').map(_.capitalize).mkString}"))
-    case PrimmCheck.Passes(name, code) => ProgrammingUnitTestGrader(s"$id-$name", code, publicDescription = Some(lm(s"check${name.capitalize}")))
+      s"$id-defines-$function", key(s"checkDefines${function.split('_').map(_.capitalize).mkString}"))
+    case PrimmCheck.Passes(name, code) => ProgrammingUnitTestGrader(s"$id-$name", code, publicDescription = Some(key(s"check${name.capitalize}")))
     case PrimmCheck.Reads(name, code) =>
-      ProgrammingUnitTestGrader(s"$id-$name", code, publicDescription = Some(lm(s"check${name.capitalize}")), sharedProgram = true)
-    case PrimmCheck.Prints(name, expected) => ProgrammingUnitTestGrader.printing(s"$id-$name", expected, publicDescription = Some(lm(s"check${name.capitalize}")))
+      ProgrammingUnitTestGrader(s"$id-$name", code, publicDescription = Some(key(s"check${name.capitalize}")), sharedProgram = true)
+    case PrimmCheck.Prints(name, expected) => ProgrammingUnitTestGrader.printing(s"$id-$name", expected, publicDescription = Some(key(s"check${name.capitalize}")))
   }
 }
 

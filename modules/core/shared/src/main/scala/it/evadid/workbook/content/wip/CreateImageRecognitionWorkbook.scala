@@ -31,7 +31,7 @@ case class CreateImageRecognitionWorkbook() extends WorkbookFactory {
 
   override val workbookId = WorkbookId("workbookImageRecognition")
 
-  override def createWorkbook: Workbook = workbook(group + "/workbookTitle",
+  override def createWorkbook: Workbook = workbook(key("workbookTitle"),
     List(introduction, everyday, thresholdNeuron, binaryPixels, generalization, schoolChatbots),
     User("Dominic Schattka", UserId("author-image-recognition-dominic-schattka"), ""))
 

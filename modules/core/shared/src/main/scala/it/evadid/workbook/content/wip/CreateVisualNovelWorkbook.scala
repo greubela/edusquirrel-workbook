@@ -17,6 +17,7 @@ import it.evadid.workbook.elements.structure.WorkbookSection
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.table.AnswerTableInteraction
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
+import it.evadid.workbook.elements.display.CollapsibleInstructionElement
 
 /** DRAFT, not listed in the catalogue and not reachable as a page: the workbook relies on Scratch and its several
   * sprites, which the workbook's own programming editors (Snap included) deliberately do not offer, so its migration
@@ -43,9 +44,9 @@ case class CreateVisualNovelWorkbook() extends WorkbookFactory {
   /** The help cards of `chapter` from the teacher's desk (`<chapter>Tip1` …), each a hint opened on demand. They are
     * not the hint cards of an answer field because their tasks happen in Scratch and have no answer field. */
   private def helpCards(chapter: String, count: Int): Seq[WorkbookElement] =
-    (1 to count).map(i => instructionCollapsibleHint(ElementId(s"visualNovel-$chapter-tip$i-hint"), s"$group/tip${i}Title", s"$group/${chapter}Tip$i"))
+    (1 to count).map(i => CollapsibleInstructionElement(ElementId(s"visualNovel-$chapter-tip$i-hint"), LanguageMapContentId(s"$group/tip${i}Title"), LanguageMapContentId(s"$group/${chapter}Tip$i")))
 
-  override def createWorkbook: Workbook = workbook(group + "/title", List(visualNovel, scratch, drawing, scenes, variables,
+  override def createWorkbook: Workbook = workbook(key("title"), List(visualNovel, scratch, drawing, scenes, variables,
     lists, sceneTable, positions, twoCharacters, appendix), User("Alina Verworn", UserId("author-visual-novel-alina-verworn"), ""))
 
   private def visualNovel = {

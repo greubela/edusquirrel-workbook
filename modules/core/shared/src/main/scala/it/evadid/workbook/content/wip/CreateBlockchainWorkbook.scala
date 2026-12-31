@@ -58,7 +58,7 @@ case class CreateBlockchainWorkbook() extends WorkbookFactory {
   private def checkedAnswer(answerId: ElementId, prompt: String, accepted: AcceptedAnswer*): List[WorkbookElement] =
     NumberInteraction.question(key(prompt), answerId, NumberMode.Decimal, TextCheck(accepted))
 
-  override def createWorkbook: Workbook = workbook(group + "/title", List(intro, trust, ledger, privacy, hash, pow, energy, summary),
+  override def createWorkbook: Workbook = workbook(key("title"), List(intro, trust, ledger, privacy, hash, pow, energy, summary),
     User("Till Favier", UserId("author-blockchain-till-favier"), ""))
 
   private def intro = {
