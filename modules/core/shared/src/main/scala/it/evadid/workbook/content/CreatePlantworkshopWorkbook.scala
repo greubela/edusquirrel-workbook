@@ -70,7 +70,7 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
       ))
     } else {
       LabeledWorkbookElement.text(ElementId(s"wiring-slide-$i-note"),
-        LanguageMapContentId(if (i == 5) "plantWorkshop/wiringSlideCurrentStatus" else "plantWorkshop/wiringSlideHelp"),
+        key(if (i == 5) "wiringSlideCurrentStatus" else "wiringSlideHelp"),
         key(s"wiringSlideText$i"), HintLabel
       )
     }
@@ -195,30 +195,30 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
   /** A section's code task per level: beginners order its lines (with the instruction and the hint how), advanced
     * learners write its function (with the stage's task, which the editor shows too).
     */
-  private def codeTask(id: String, orderTitle: String, instruction: String, orderHint: String, reorder: ReorderInteraction,
+  private def codeTask(id: String, orderTitle: LanguageMapContentId, instruction: LanguageMapContentId, orderHint: LanguageMapContentId, reorder: ReorderInteraction,
       written: ProgrammingExerciseStage): LevelVariants =
     LevelVariants(ElementId(id), Seq(
-      LevelVariants.Variant(WorkbookLevel.Entry, ExerciseContainer(ElementId(s"$id-order"), LanguageMapContentId(orderTitle), List(
-        LabeledWorkbookElement.text(ElementId(s"$id-order-instructions"), key("instructionTitle"), LanguageMapContentId(instruction), TaskLabel),
-        CollapsibleInstructionElement(ElementId(s"$id-order-hint"), key("reorderHintTitle"), LanguageMapContentId(orderHint)),
+      LevelVariants.Variant(WorkbookLevel.Entry, ExerciseContainer(ElementId(s"$id-order"), orderTitle, List(
+        LabeledWorkbookElement.text(ElementId(s"$id-order-instructions"), key("instructionTitle"), instruction, TaskLabel),
+        CollapsibleInstructionElement(ElementId(s"$id-order-hint"), key("reorderHintTitle"), orderHint),
         reorder))),
       LevelVariants.Variant(WorkbookLevel.Advanced, ExerciseContainer(ElementId(s"$id-write"), key("codeWriteTitle"), List(
-        LabeledWorkbookElement.text(ElementId(s"$id-write-instructions"), key("instructionTitle"), LanguageMapContentId(written.instructionText.fullId), TaskLabel),
+        LabeledWorkbookElement.text(ElementId(s"$id-write-instructions"), key("instructionTitle"), written.instructionText, TaskLabel),
         written)))))
 
   /** The section's download per level, each button enabled once its level's part is solved
     * ([plant workshop](docs/architecture/workbooks/plant-workshop.md)).
     */
-  private def download(id: String, labelKey: String, name: String, entry: SketchDownload.Source,
+  private def download(id: String, label: LanguageMapContentId, name: String, entry: SketchDownload.Source,
       advanced: SketchDownload.Source): LevelVariants =
     LevelVariants(ElementId(id), Seq(
-      LevelVariants.Variant(WorkbookLevel.Entry, SketchDownload(ElementId(s"$id-entry"), LanguageMapContentId(labelKey), name, entry)),
-      LevelVariants.Variant(WorkbookLevel.Advanced, SketchDownload(ElementId(s"$id-advanced"), LanguageMapContentId(labelKey), name, advanced))))
+      LevelVariants.Variant(WorkbookLevel.Entry, SketchDownload(ElementId(s"$id-entry"), label, name, entry)),
+      LevelVariants.Variant(WorkbookLevel.Advanced, SketchDownload(ElementId(s"$id-advanced"), label, name, advanced))))
 
   /** The download of a section before the last: the section's reference sketch at both levels. */
-  private def referenceDownload(id: String, labelKey: String, name: String, reference: String, reorder: ReorderInteraction,
+  private def referenceDownload(id: String, label: LanguageMapContentId, name: String, reference: String, reorder: ReorderInteraction,
       written: ProgrammingExerciseStage): LevelVariants =
-    download(id, labelKey, name, SketchDownload.Source.Reference(reference, reorder.elementId),
+    download(id, label, name, SketchDownload.Source.Reference(reference, reorder.elementId),
       SketchDownload.Source.Reference(reference, written.elementId))
 
   private val sensorExploreSketch: String =
@@ -382,7 +382,7 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
       List(
         LabeledWorkbookElement.text(ElementId("sensor-read-upload-safety"), key("safetyTitle"), key("section6SafetyWarningText"), SafetyLabel),
         ContentDisplay.text(ElementId("sensor-read-upload-steps"), key("section2DownloadSteps")),
-        referenceDownload("plant-section2-download", "plantWorkshop/section2DownloadButton", "sensor-auslesen", sensorExploreSketch, reorder, written)
+        referenceDownload("plant-section2-download", key("section2DownloadButton"), "sensor-auslesen", sensorExploreSketch, reorder, written)
       )
     )
 
@@ -403,8 +403,8 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
             LabeledWorkbookElement.text(ElementId("sensor-read-hint"), key("hintTitle"), key("section2HintText"), HintLabel)
           )
         ),
-        codeTask("plant-section2-task", "plantWorkshop/section2Subtitle2", "plantWorkshop/section2InstructionText",
-          "plantWorkshop/section2ReorderHintBody", reorder, written),
+        codeTask("plant-section2-task", key("section2Subtitle2"), key("section2InstructionText"),
+          key("section2ReorderHintBody"), reorder, written),
         downloadContainer,
         measurementContainer,
         selfCheckContainer2
@@ -442,7 +442,7 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
       List(
         LabeledWorkbookElement.text(ElementId("pump-upload-safety"), key("safetyTitle"), key("section6SafetyWarningText"), SafetyLabel),
         ContentDisplay.text(ElementId("pump-upload-steps"), key("section4DownloadSteps")),
-        referenceDownload("plant-section4-download", "plantWorkshop/section4DownloadButton", "pumpe-test", pumpTestSketch, reorder, written)
+        referenceDownload("plant-section4-download", key("section4DownloadButton"), "pumpe-test", pumpTestSketch, reorder, written)
       )
     )
 
@@ -456,8 +456,8 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
             LabeledWorkbookElement.text(ElementId("pump-hint"), key("hintTitle"), key("section4HintText"), HintLabel)
           )
         ),
-        codeTask("plant-section4-task", "plantWorkshop/section4Subtitle2", "plantWorkshop/section4InstructionText",
-          "plantWorkshop/section4ReorderHintBody", reorder, written),
+        codeTask("plant-section4-task", key("section4Subtitle2"), key("section4InstructionText"),
+          key("section4ReorderHintBody"), reorder, written),
         downloadContainer,
         ExerciseContainer(ElementId("pump-self-check"), key("section4Subtitle3"), checklistItems)
       )
@@ -512,7 +512,7 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
       List(
         LabeledWorkbookElement.text(ElementId("moisture-upload-safety"), key("safetyTitle"), key("section6SafetyWarningText"), SafetyLabel),
         ContentDisplay.text(ElementId("moisture-upload-steps"), key("section3DownloadSteps")),
-        referenceDownload("plant-section3-download", "plantWorkshop/section3DownloadButton", "feuchtigkeit-messen", moistureTestSketch, reorder, written)
+        referenceDownload("plant-section3-download", key("section3DownloadButton"), "feuchtigkeit-messen", moistureTestSketch, reorder, written)
       )
     )
 
@@ -525,8 +525,8 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
             LabeledWorkbookElement.text(ElementId("moisture-hint"), key("hintTitle"), key("section3HintText"), HintLabel)
           )
         ),
-        codeTask("plant-section3-task", "plantWorkshop/section3Subtitle2", "plantWorkshop/section3InstructionText",
-          "plantWorkshop/section3ReorderHintBody", reorder, written),
+        codeTask("plant-section3-task", key("section3Subtitle2"), key("section3InstructionText"),
+          key("section3ReorderHintBody"), reorder, written),
         moistureDownloadContainer,
         ExerciseContainer(ElementId("moisture-self-check"), key("section3Subtitle3"), checklistItems)
       )
@@ -590,7 +590,7 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
       List(
         LabeledWorkbookElement.text(ElementId("watering-upload-safety"), key("safetyTitle"), key("section6SafetyWarningText"), SafetyLabel),
         ContentDisplay.text(ElementId("watering-upload-steps"), key("section6DownloadSteps")),
-        download("plant-section5-download", "plantWorkshop/section6DownloadButton", "plantworkshop",
+        download("plant-section5-download", key("section6DownloadButton"), "plantworkshop",
           SketchDownload.Source.Reference(combinedSketch, reorder.elementId), SketchDownload.Source.OwnProgram(written.elementId))
       )
     )
@@ -604,8 +604,8 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
             LabeledWorkbookElement.text(ElementId("watering-hint"), key("hintTitle"), key("section5HintText"), HintLabel)
           )
         ),
-        codeTask("plant-section5-task", "plantWorkshop/section5Subtitle2", "plantWorkshop/section5InstructionText",
-          "plantWorkshop/section5ReorderHintBody", reorder, written),
+        codeTask("plant-section5-task", key("section5Subtitle2"), key("section5InstructionText"),
+          key("section5ReorderHintBody"), reorder, written),
         combinedDownloadContainer,
         ExerciseContainer(ElementId("watering-self-check"), key("section5Subtitle3"), checklistItems)
       )

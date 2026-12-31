@@ -1,5 +1,6 @@
 package it.evadid.workbook.content.test
 
+import it.evadid.workbook.abstractions.WorkbookContentLabel
 import it.evadid.workbook.elements.display.LabeledWorkbookElement
 import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.workbook.elements.structure.{ExerciseContainer, LevelConfig, LevelVariants, WorkbookLevel}
@@ -264,17 +265,17 @@ case class CreateTestWorkbook() extends WorkbookFactory {
     )
   }
 
-  lazy val section3: WorkbookSection = WorkbookSection.titled(ElementId("qr-summary"), LanguageMapContentId(InteractionEditorLabel.QrEditor("Title").fullId), List(
-    ExerciseContainer(ElementId("qr-summary-box"), LanguageMapContentId("interactionEditor/QrEditor-Title"), List(
-      LabeledWorkbookElement.text(ElementId("qr-summary-task"), LanguageMapContentId("interactionEditor/QrEditor-Title"), key("qrTask"), TaskLabel),
+  lazy val section3: WorkbookSection = WorkbookSection.titled(ElementId("qr-summary"), InteractionEditorLabel.QrEditor("Title"), List(
+    ExerciseContainer(ElementId("qr-summary-box"), InteractionEditorLabel.QrEditor("Title"), List(
+      LabeledWorkbookElement.text(ElementId("qr-summary-task"), InteractionEditorLabel.QrEditor("Title"), key("qrTask"), TaskLabel),
       CreateQrCodeInteraction(ElementId("qr-summary-create"), QrCodeRequirements(minBytes = 32))
     ))
   ))
 
-  lazy val section4: WorkbookSection = WorkbookSection.titled(ElementId("mail-simulator"), LanguageMapContentId(InteractionEditorLabel.MailEditor("Title").fullId), List(
-    ExerciseContainer(ElementId("grandpa-inbox"), LanguageMapContentId("digitalWorkbooks/phishingMailboxExerciseTitle"), List(
-      ContentDisplay.text(ElementId("grandpa-inbox-instructions"), LanguageMapContentId("digitalWorkbooks/phishingMailboxInstructions")),
-      ContentDisplay.text(ElementId("grandpa-inbox-practice"), LanguageMapContentId("digitalWorkbooks/phishingMailboxPracticeInstructions")),
+  lazy val section4: WorkbookSection = WorkbookSection.titled(ElementId("mail-simulator"), InteractionEditorLabel.MailEditor("Title"), List(
+    ExerciseContainer(ElementId("grandpa-inbox"), WorkbookContentLabel.DigitalWorkbooks("phishingMailboxExerciseTitle"), List(
+      ContentDisplay.text(ElementId("grandpa-inbox-instructions"), WorkbookContentLabel.DigitalWorkbooks("phishingMailboxInstructions")),
+      ContentDisplay.text(ElementId("grandpa-inbox-practice"), WorkbookContentLabel.DigitalWorkbooks("phishingMailboxPracticeInstructions")),
       PhishingMailboxData.mailbox(ElementId("mail-simulator-demo"), allowCompose = true)
     ))
   ))
@@ -296,21 +297,23 @@ case class CreateTestWorkbook() extends WorkbookFactory {
   ))
 
   /** Hands in this workbook's answers by e-mail without creating an account. */
-  lazy val section8: WorkbookSection = WorkbookSection.titled(ElementId("submission-demo"), LanguageMapContentId("login/submissionTitle"), List(
-    ExerciseContainer(ElementId("submission-demo-box"), LanguageMapContentId("login/submissionTitle"), List(
+  private val submissionTitle = LanguageMapContentId.inGroup("login")("submissionTitle")
+
+  lazy val section8: WorkbookSection = WorkbookSection.titled(ElementId("submission-demo"), submissionTitle, List(
+    ExerciseContainer(ElementId("submission-demo-box"), submissionTitle, List(
       WorkbookSubmissionElement(ElementId("submission-demo-form"))
     ))
   ))
 
   override def workbookId: WorkbookId = WorkbookId("workbookTest")
 
-  lazy val section5: WorkbookSection = WorkbookSection.titled(ElementId("evacuation-construction"), LanguageMapContentId("digitalWorkbooks/evacuationTitle"), List(
-    ExerciseContainer(ElementId("evacuation-construction-box"), LanguageMapContentId("digitalWorkbooks/evacuationTitle"), List(
-      ContentDisplay.text(ElementId("evacuation-construct-floor-instructions"), LanguageMapContentId("digitalWorkbooks/evacuationExampleTask")),
+  lazy val section5: WorkbookSection = WorkbookSection.titled(ElementId("evacuation-construction"), WorkbookContentLabel.DigitalWorkbooks("evacuationTitle"), List(
+    ExerciseContainer(ElementId("evacuation-construction-box"), WorkbookContentLabel.DigitalWorkbooks("evacuationTitle"), List(
+      ContentDisplay.text(ElementId("evacuation-construct-floor-instructions"), WorkbookContentLabel.DigitalWorkbooks("evacuationExampleTask")),
       EvacuationConstructFloorInteraction(ElementId("evacuation-construct-floor")),
-      ContentDisplay.text(ElementId("evacuation-simulation-instructions"), LanguageMapContentId("digitalWorkbooks/evacuationExperimentTask")),
+      ContentDisplay.text(ElementId("evacuation-simulation-instructions"), WorkbookContentLabel.DigitalWorkbooks("evacuationExperimentTask")),
       EvacuationSimulationInteraction(ElementId("evacuation-simulation"), EvacuationExperiment(CreateEvacuationWorkbook.corridor)),
-      ContentDisplay.text(ElementId("evacuation-flow-instructions"), LanguageMapContentId("digitalWorkbooks/evacuationFlowTask")),
+      ContentDisplay.text(ElementId("evacuation-flow-instructions"), WorkbookContentLabel.DigitalWorkbooks("evacuationFlowTask")),
       EvacuationFlowInteraction(ElementId("evacuation-flow"))
     ))
   ))

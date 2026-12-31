@@ -7,7 +7,6 @@ import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Java, Py
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.session.user.User
 import it.evadid.workbook.elements.structure.Workbook
-import it.evadid.workbook.elements.structure.Workbook.WorkbookMetadata
 import it.evadid.workbook.interactions.programming.{ProgrammingEditorConfig, ProgrammingExercise}
 import it.evadid.workbook.elements.structure.WorkbookSection
 
@@ -22,7 +21,8 @@ object CreateEvaEditorWorkbook extends WorkbookFactory {
   val program: ProgrammingExercise = ProgrammingExercise.free(ElementId("eva-editor-program"),
     ProgrammingEditorConfig.allLibraries.copy(allowedLanguages = Seq(SnapLanguage, Python, Java, EvaLanguage)))
 
-  override def createWorkbook: Workbook = Workbook(workbookId,
-    WorkbookMetadata(Set(User.AndreGreubel), Set(), LanguageMapContentId("editorPage/evaTitle"), languages),
-    List(WorkbookSection.titled(ElementId("eva-editor"), LanguageMapContentId("editorPage/evaTitle"), List(program))))
+  override def createWorkbook: Workbook = {
+    val title = LanguageMapContentId.inGroup("editorPage")("evaTitle")
+    workbook(title, List(WorkbookSection.titled(ElementId("eva-editor"), title, List(program))), User.AndreGreubel)
+  }
 }

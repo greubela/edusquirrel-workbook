@@ -51,9 +51,9 @@ object ShapeOfTheDay {
     lazy val exercise: ProgrammingExercise = ProgrammingExercise.recreateTurtleShape(elementId, python("").toSnapStructured,
       ShapeTarget.SampleSolution(python(solution)), editorConfig = ProgrammingEditorConfig(), instructionText = Some(key("recreateTask")))
 
-    def titleKey: String = {
+    def title: LanguageMapContentId = {
       val words = name.split('-')
-      "shapeOfTheDay/" + words.head + words.tail.map(_.capitalize).mkString + "Title"
+      key(words.head + words.tail.map(_.capitalize).mkString + "Title")
     }
   }
 
@@ -578,6 +578,6 @@ object ShapeOfTheDay {
     override val workbookId: WorkbookId = ShapeOfTheDay.workbookId
 
     override def createWorkbook: Workbook = Workbook(workbookId, WorkbookMetadata(Set(User.AndreGreubel), Set(), key("title"), languages),
-      List(WorkbookSection.titled(ElementId(pattern.elementId.text + "-section"), LanguageMapContentId(pattern.titleKey), List(pattern.exercise))))
+      List(WorkbookSection.titled(ElementId(pattern.elementId.text + "-section"), pattern.title, List(pattern.exercise))))
   }
 }

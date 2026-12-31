@@ -23,15 +23,15 @@ import it.evadid.workbook.elements.display.ContentDisplay
 import it.evadid.workbook.interactions.assignment.AssignmentInteraction
 import it.evadid.workbook.interactions.assignment.AssignmentItem
 import it.evadid.workbook.elements.display.LabeledWorkbookElement
+import it.evadid.workbook.abstractions.WorkbookContentLabel
 
 /** Native reconstruction of every chapter and activity in the retained standalone workbook. */
 case class CreateCompressionWorkbook() extends WorkbookFactory {
   override val languages: LanguageConfig = LanguageConfig(List(German, English, Danish))
   override val workbookId = WorkbookId("CompressionWorkbook")
 
-  private val key = LanguageMapContentId.inGroup("compressionWorkbook")
+  private val key = WorkbookContentLabel.CompressionWorkbook
 
-  private def source(path: String): LanguageMapContentId = CompressionText.source(path)
 
   /** Files to sort into `fields`, each by its label, expected field, wrong feedback, reason prompt and explanation. */
   private def sortingWithReasons(elementId: ElementId, fields: Seq[LanguageMapContentId],
@@ -43,7 +43,7 @@ case class CreateCompressionWorkbook() extends WorkbookFactory {
 
   private def experiment(elementId: ElementId, title: String, initial: CompressionExperiment,
       challenges: Seq[CompressionChallenge] = Nil): WorkbookElement =
-    CompressionExperimentInteraction(elementId, source(title), initial, challenges)
+    CompressionExperimentInteraction(elementId, CompressionText.source(title), initial, challenges)
 
   private def activity(widget: String): WorkbookElement = widget match {
     case "calculator-video" => experiment(ElementId(widget), "section0.task1.title", VideoBudget())
@@ -53,10 +53,10 @@ case class CreateCompressionWorkbook() extends WorkbookFactory {
     case "widget-s1-rle-text" => experiment(ElementId(widget), "lossless.task3.title", RunLengthText(CreateCompressionWorkbook.sampleText))
     case "widget-s1-dict" => experiment(ElementId(widget), "widget.dict.dictTableLabel", DictionaryText(CreateCompressionWorkbook.sampleText))
     case "widget-s1-efficiency" => sortingWithReasons(ElementId(widget),
-      List("optionRle", "optionDict", "optionNone").map(k => source(s"widget.efficiency.$k")),
-      List(1, 2, 1, 0).zipWithIndex.map((correct, i) => (source(s"widget.efficiency.files.${i}.nativeLabel"), correct,
-        source(s"widget.efficiency.files.${i}.feedbackWrong"), source("widget.efficiency.reasonPrompt"),
-        Some(source(s"widget.efficiency.files.${i}.feedbackCorrect")))), immediateFeedback = false)
+      List("optionRle", "optionDict", "optionNone").map(k => CompressionText.source(s"widget.efficiency.$k")),
+      List(1, 2, 1, 0).zipWithIndex.map((correct, i) => (CompressionText.source(s"widget.efficiency.files.${i}.nativeLabel"), correct,
+        CompressionText.source(s"widget.efficiency.files.${i}.feedbackWrong"), CompressionText.source("widget.efficiency.reasonPrompt"),
+        Some(CompressionText.source(s"widget.efficiency.files.${i}.feedbackCorrect")))), immediateFeedback = false)
     case "widget-s2-bitflip" => experiment(ElementId(widget), "lossy.task1.title", BitComparison())
     case "widget-s2-jpeg-slideshow" => Slideshow(ElementId(widget),
       (0 until 6).map(i => ContentDisplay.text(ElementId(s"jpeg-image-$i"), key(s"jpegImage$i"))).toList)
@@ -67,10 +67,10 @@ case class CreateCompressionWorkbook() extends WorkbookFactory {
       imageWidth = CompressionSourceData.screenshotWidth, imageHeight = CompressionSourceData.screenshotHeight, comparison = Some(ImageFileComparison(
         CompressionSourceData.screenshotTextBytes, CompressionSourceData.screenshotBytes))))
     case "widget-s2-lossy-closing" => sortingWithReasons(ElementId(widget),
-      List("optionLossy", "optionLossless", "optionNone").map(k => source(s"widget.lossyClosing.$k")),
-      List(0, 0, 1, 2).zipWithIndex.map((correct, i) => (source(s"widget.lossyClosing.files.${i}.nativeLabel"), correct,
-        source(s"widget.lossyClosing.files.${i}.feedbackWrong"), source("widget.lossyClosing.reasonPrompt"),
-        Some(source(s"widget.lossyClosing.files.${i}.feedbackCorrect")))), immediateFeedback = false)
+      List("optionLossy", "optionLossless", "optionNone").map(k => CompressionText.source(s"widget.lossyClosing.$k")),
+      List(0, 0, 1, 2).zipWithIndex.map((correct, i) => (CompressionText.source(s"widget.lossyClosing.files.${i}.nativeLabel"), correct,
+        CompressionText.source(s"widget.lossyClosing.files.${i}.feedbackWrong"), CompressionText.source("widget.lossyClosing.reasonPrompt"),
+        Some(CompressionText.source(s"widget.lossyClosing.files.${i}.feedbackCorrect")))), immediateFeedback = false)
     case "widget-s3-fileinspector" => experiment(ElementId(widget), "filetypes.task1.title", FileInspection(CompressionSourceData.inspectorText, formattedContent = Some(key("inspectorFormattedLetter"))))
     case "widget-s3-zip" => experiment(ElementId(widget), "filetypes.task4.title", TransferSimulation(CompressionSourceData.archiveFiles))
     case "widget-s4-filesystem" => experiment(ElementId(widget), "final.task1.title", FileOverview(CompressionSourceData.scenarios.filterNot(_.tutorial)))
@@ -83,19 +83,19 @@ case class CreateCompressionWorkbook() extends WorkbookFactory {
   /** A text is named by its block and its dotted key: some texts, such as a challenge's title, recur
     * in several blocks. */
   private def element(block: CompressionSourceContent.Block, n: CompressionSourceContent.Node): WorkbookElement = n.kind match {
-    case "text" => ContentDisplay.text(ElementId(s"${nameFromKey(block.title)}-${nameFromKey(n.value)}"), source(n.value))
+    case "text" => ContentDisplay.text(ElementId(s"${nameFromKey(block.title)}-${nameFromKey(n.value)}"), CompressionText.source(n.value))
     // `value` names the answer's code skeleton, `extra` its hint cards (`key|...`).
-    case "answer" => CompressionExperimentInteraction(ElementId(n.id), source("common.answerPlaceholder"), WrittenAnswer(
-      if n.value.isEmpty then "" else CompressionSourceData.skeletons(n.value), n.value.nonEmpty), hintCards = n.extra.split('|').toList.filter(_.nonEmpty).map(source))
+    case "answer" => CompressionExperimentInteraction(ElementId(n.id), CompressionText.source("common.answerPlaceholder"), WrittenAnswer(
+      if n.value.isEmpty then "" else CompressionSourceData.skeletons(n.value), n.value.nonEmpty), hintCards = n.extra.split('|').toList.filter(_.nonEmpty).map(CompressionText.source))
     case "widget" => activity(n.id)
     case "materials" => ContentDisplay.text(ElementId(n.id), key(n.value))
-    case "details" => CollapsibleInstructionElement(ElementId(n.id), source(n.value), source(n.extra), initiallyCollapsed = false)
+    case "details" => CollapsibleInstructionElement(ElementId(n.id), CompressionText.source(n.value), CompressionText.source(n.extra), initiallyCollapsed = false)
     case "ethics" => experiment(ElementId(n.id), "intro.ethicsQuestion", EthicalReflection())
-    case "choice" => WorkbookContentChoiceInteraction.of(ElementId(n.id), source(n.value), n.extra.split('|').toList.map(source))
+    case "choice" => WorkbookContentChoiceInteraction.of(ElementId(n.id), CompressionText.source(n.value), n.extra.split('|').toList.map(CompressionText.source))
     case "columns" =>
       // `value` names each column's text and its heading (`text:heading`), `extra` the labels of the arrows between them.
       val columns = n.value.split('|').toList.map(_.split(':').toList).map {
-        case List(name, heading) => LabeledWorkbookElement.text(ElementId(s"${n.id}-${nameFromKey(name)}"), key(heading), source(name), HintLabel)
+        case List(name, heading) => LabeledWorkbookElement.text(ElementId(s"${n.id}-${nameFromKey(name)}"), key(heading), CompressionText.source(name), HintLabel)
         case malformed => throw IllegalArgumentException(s"Column of ${n.id} is not `text:heading`: ${malformed.mkString(":")}")
       }
       ColumnPanel(ElementId(n.id), columns,
@@ -116,8 +116,8 @@ case class CreateCompressionWorkbook() extends WorkbookFactory {
   }
 
   override lazy val createWorkbook: Workbook = workbook(key("workbookTitle"), CompressionSourceContent.sections.map { s =>
-    WorkbookSection.titled(ElementId(s.id), source(s.title), tasks(s).map { (title, blocks) =>
-      ExerciseContainer(ElementId(nameFromKey(title)), source(title), blocks.flatMap { b =>
+    WorkbookSection.titled(ElementId(s.id), CompressionText.source(s.title), tasks(s).map { (title, blocks) =>
+      ExerciseContainer(ElementId(nameFromKey(title)), CompressionText.source(title), blocks.flatMap { b =>
         b.nodes.filterNot(n => n.kind == "text" && n.value == b.title).map(element(b, _))
       })
     })

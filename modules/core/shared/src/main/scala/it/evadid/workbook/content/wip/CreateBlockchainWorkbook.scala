@@ -23,6 +23,7 @@ import it.evadid.core.datastructures.number.{BaseUnit, MeasureUnit, NumberMode, 
 import it.evadid.workbook.interactions.flowChain.{FlowChainInteraction, FlowChainPart}
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.elements.structure.Workbook
+import it.evadid.workbook.abstractions.WorkbookContentLabel
 
 /** The learner edition of Till Favier's Bitcoin workbook (`20260908WorkbookBitcoin.zip`), adopted one to one: one
   * section per chapter of the source (its introductory tasks are section 0, so the task numbers match the source's),
@@ -37,19 +38,17 @@ case class CreateBlockchainWorkbook() extends WorkbookFactory {
 
   override val workbookId = WorkbookId("workbookBlockchain")
 
-  private val group = "blockchainWorkbook"
-
-  private val key = LanguageMapContentId.inGroup(group)
+  private val key = WorkbookContentLabel.BlockchainWorkbook
 
   /** The prompt `prompt` followed by its answer field `answerId`, which an LLM grades by the criterion `<taskKey>Criterion`
     * of the solved task `taskKey` against the task's suggested solution. One criterion covers all parts of a task; the
     * prompt tells the LLM which part the field answers. */
   private def gradedAnswer(answerId: ElementId, taskKey: String, prompt: String, hints: String*): List[WorkbookElement] =
-    TextInteraction.question(key(prompt), answerId, hintCards = hints.map(key), llm = Some(llmHelp(taskKey, prompt)))
+    TextInteraction.question(key(prompt), answerId, hintCards = hints.map(key(_)), llm = Some(llmHelp(taskKey, prompt)))
 
   /** The answer field of `gradedAnswer`, for prompts with more than their text before the field. */
   private def gradedField(answerId: ElementId, taskKey: String, prompt: String, hints: String*): WorkbookElement =
-    TextInteraction(answerId, llm = Some(llmHelp(taskKey, prompt)), hintCards = hints.map(key))
+    TextInteraction(answerId, llm = Some(llmHelp(taskKey, prompt)), hintCards = hints.map(key(_)))
 
   private def llmHelp(taskKey: String, prompt: String): LlmHelp =
     LlmHelp(key(prompt), Some(key(taskKey + "Solution")), criteria = List(ContentForLlmInteraction(key(taskKey + "Criterion"), Map.empty)))
@@ -264,15 +263,15 @@ case class CreateBlockchainWorkbook() extends WorkbookFactory {
     List(FlowChainPart.Fixed(WorkbookContent(key("paymentSender"))), FlowChainPart.Gap, FlowChainPart.Fixed(WorkbookContent(key("paymentRecipient")))),
     List(key("lastPaymentHint1"), key("lastPaymentHint2")))
   private val claimsTable = AnswerTableInteraction(ElementId("blockchain-intro-claims-table"), key("claimsTableTitle"),
-    List("anonymous", "fast", "decentralized", "ownClaim", "ownClaim").map(key),
-    List("claimExplanation", "claimResearch", "claimLater").map(key),
+    List("anonymous", "fast", "decentralized", "ownClaim", "ownClaim").map(key(_)),
+    List("claimExplanation", "claimResearch", "claimLater").map(key(_)),
     List.fill(5)(List.fill(3)(EditableTableCell())), rowHeader = Some(key("claim")))
   private val paymentComparison = AnswerTableInteraction(ElementId("blockchain-trust-payment-comparison"), key("paymentComparisonTitle"),
     List(key("cash"), key("onlinePayment")), List(key("advantages"), key("disadvantages")), List.fill(2)(List.fill(2)(EditableTableCell())),
     hintCards = List(key("cashOrOnlineHint")))
   /** The source's example, buyer protection, is filled in. */
   private val paymentArguments = AnswerTableInteraction(ElementId("blockchain-trust-third-party-aspects"), key("paymentArgumentsTitle"),
-    List("buyerProtection", "privacy", "singleFailure", "terms", "forgottenPin").map(key), List(key("thirdPartyRating"), key("reason")),
+    List("buyerProtection", "privacy", "singleFailure", "terms", "forgottenPin").map(key(_)), List(key("thirdPartyRating"), key("reason")),
     List(FixedTableCell(key("advantage")), FixedTableCell(key("buyerProtectionReason"))) :: List.fill(4)(List.fill(2)(EditableTableCell())))
   /** Task 2.1 asks for Anna's and Tom's balances. */
   private val balanceTable = AnswerTableInteraction(ElementId("blockchain-ledger-balances-anna-tom"), key("balanceTitle"),
@@ -280,7 +279,7 @@ case class CreateBlockchainWorkbook() extends WorkbookFactory {
     balancePeople.map(person => List(EditableTableCell(Some(List(Number(BigDecimal(sourceBalances(person)))))))))
   private val storageComparison = AnswerTableInteraction(ElementId("blockchain-ledger-storage"), key("storageTitle"),
     List(key("proposalGuard"), key("proposalCopies")), List(key("advantages"), key("disadvantages")), List.fill(2)(List.fill(2)(EditableTableCell())),
-    rowHeader = Some(key("proposal")), hintCards = List("ledgerProposalsHint1", "ledgerProposalsHint2", "ledgerProposalsHint3").map(key))
+    rowHeader = Some(key("proposal")), hintCards = List("ledgerProposalsHint1", "ledgerProposalsHint2", "ledgerProposalsHint3").map(key(_)))
   private val bitcoinLedger = AnswerTableInteraction(ElementId("blockchain-ledger-bitcoin-ledger"), key("bitcoinLedgerTitle"),
     List(key("signing"), key("storing")), List(key("hutPoints"), key("bitcoin")),
     List("signingHut", "storingHut").map(name => List(FixedTableCell(key(name)), EditableTableCell())), hintCards = List(key("hutPointsVsBitcoinHint")))

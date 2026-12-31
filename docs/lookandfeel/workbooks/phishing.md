@@ -13,7 +13,7 @@ PDFs into `resources/workbookresources/phishing/heft/`. Remaining source content
   module table of section 4 lists them (warning signs 1–4, technical aspects 1–2, going deeper 1–4), followed by the
   main workbook's sections 5 and 6. Warning sign 4 and technical aspect 2 begin with the same tasks and use the same
   language-map entries.
-- Every box of the original is a box. An information box is a text with a heading (`labeledInstruction`): scenarios
+- Every box of the original is a box. An information box is a text with a heading (`LabeledWorkbookElement.text`): scenarios
   are stories (`StoryLabel`), background and definitions are terms (`TermLabel`), „Hinweis“ is a hint and „Achtung“ a
   safety note; pictures that stand in such a box follow it or sit in its text. A task box is titled by the task's first
   sentence, and the rest of the task follows inside; text leading to a task opens it. Numbering follows the

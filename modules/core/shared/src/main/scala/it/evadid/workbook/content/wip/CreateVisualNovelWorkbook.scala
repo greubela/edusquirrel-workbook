@@ -44,7 +44,7 @@ case class CreateVisualNovelWorkbook() extends WorkbookFactory {
   /** The help cards of `chapter` from the teacher's desk (`<chapter>Tip1` …), each a hint opened on demand. They are
     * not the hint cards of an answer field because their tasks happen in Scratch and have no answer field. */
   private def helpCards(chapter: String, count: Int): Seq[WorkbookElement] =
-    (1 to count).map(i => CollapsibleInstructionElement(ElementId(s"visualNovel-$chapter-tip$i-hint"), LanguageMapContentId(s"$group/tip${i}Title"), LanguageMapContentId(s"$group/${chapter}Tip$i")))
+    (1 to count).map(i => CollapsibleInstructionElement(ElementId(s"visualNovel-$chapter-tip$i-hint"), key(s"tip${i}Title"), key(s"${chapter}Tip$i")))
 
   override def createWorkbook: Workbook = workbook(key("title"), List(visualNovel, scratch, drawing, scenes, variables,
     lists, sceneTable, positions, twoCharacters, appendix), User("Alina Verworn", UserId("author-visual-novel-alina-verworn"), ""))

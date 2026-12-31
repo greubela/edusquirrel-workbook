@@ -16,6 +16,7 @@ import it.evadid.workbook.elements.display.LabeledWorkbookElement
 import it.evadid.workbook.elements.structure.ExerciseContainer
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.basic.LabeledCheckboxInteraction
+import it.evadid.workbook.abstractions.WorkbookContentLabel
 
 /** The grid-automaton PDF as a digital workbook; how it follows the PDF: docs/lookandfeel/workbooks/evacuation.md. */
 case class CreateEvacuationWorkbook() extends WorkbookFactory {
@@ -157,8 +158,8 @@ case class CreateEvacuationWorkbook() extends WorkbookFactory {
     WorkbookSection.titled(ElementId("evacuation-further"), key("furtherTitle"), List(
       ExerciseContainer(ElementId("evacuation-further-prediction-box"), key("furtherPredictionTitle"), TextInteraction.question(key("furtherPrediction"), ElementId("evacuation-prediction"))),
       // The simulator's card and the test workbook show the same title and task.
-      ExerciseContainer(ElementId("evacuation-further-corridor-box"), LanguageMapContentId("digitalWorkbooks/evacuationSimulationTitle"), List(
-        ContentDisplay.text(ElementId("evacuation-further-experiment-task"), LanguageMapContentId("digitalWorkbooks/evacuationExperimentTask")),
+      ExerciseContainer(ElementId("evacuation-further-corridor-box"), WorkbookContentLabel.DigitalWorkbooks("evacuationSimulationTitle"), List(
+        ContentDisplay.text(ElementId("evacuation-further-experiment-task"), WorkbookContentLabel.DigitalWorkbooks("evacuationExperimentTask")),
         simulation(ElementId("evacuation-layout-experiment"), CreateEvacuationWorkbook.corridor)) ++ TextInteraction.question(key("furtherComparison"), ElementId("evacuation-comparison"))),
       ExerciseContainer(ElementId("evacuation-further-limits-box"), key("furtherLimitsTitle"), (
         TextInteraction.question(key("furtherLimitsTask"), ElementId("evacuation-model-limits")) ++ TextInteraction.question(key("furtherTransferTask"), ElementId("evacuation-transfer")))),
