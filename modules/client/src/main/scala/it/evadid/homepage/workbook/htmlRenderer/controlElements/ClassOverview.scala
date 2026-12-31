@@ -92,7 +92,7 @@ final case class ClassOverview(fullInfo: FullInfo, workbook: Workbook) extends H
   }
 
   /** One row per learner and one column per section, headed by the section's number as in the section menu. */
-  private def progress: Element = div(cls := "class-overview__panel", child <-- withClass(learners => table(cls := "section-path class-overview__progress",
+  private def progress: Element = div(cls := "class-overview__panel", child <-- withClass(learners => table(cls := "section-path learner-table",
     thead(tr(td(), workbook.sections.map(section =>
       th(htmlAttr("scope", StringAsIsCodec) := "col", workbook.sectionNumbers(section.sectionId).toString)))),
     tbody(learners.map(learner => tr(
@@ -140,7 +140,7 @@ final case class ClassOverview(fullInfo: FullInfo, workbook: Workbook) extends H
     */
   private def answerView[F <: InteractionFormat](review: InteractionReview[F]): Element =
     Option.when(review.history.isSuccess)(AnswerPreview.of(fullInfo, review.interaction, review.answer, editable = true)).flatten
-      .getOrElse(pre(cls := "class-overview__answer", review.answerText.text))
+      .getOrElse(pre(cls := "answer-text", review.answerText.text))
 
   private val tabbed = new HtmlTabbedElement[Unit, Tab](Val(Tab.values.toSeq), (), tab.signal.map(Some(_)), tab.set, text(WorkbookLabel.ClassOverview("Title")))
 

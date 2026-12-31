@@ -7,7 +7,7 @@ import it.evadid.workbook.abstractions.{ElementId, WorkbookElement, WorkbookId}
 import it.evadid.workbook.abstractions.grading.AcceptedAnswer
 import it.evadid.workbook.abstractions.grading.AcceptedAnswer.Number
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.{StoryLabel, TermLabel, TodoLabel}
-import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
+import it.evadid.workbook.elements.structure.Workbook
 import it.evadid.workbook.interactions.assignment.AssignmentInteraction
 import it.evadid.workbook.interactions.basic.TextInteraction.TextCheck
 import it.evadid.workbook.interactions.table.*
@@ -42,9 +42,6 @@ case class CreateTrackingWorkbook() extends NativeEditionFactory {
   private val certainty: EditableTableCell =
     EditableTableCell.choice(List("certaintyHigh", "certaintyMedium", "certaintyLow").map(id))
 
-  /** A term box of the original: the text `key` under the heading `<key>Title`. */
-  private def term(scope: String, key: String): WorkbookElement = info(scope, key, s"${key}Title", key)
-
   /** The chapter's opening box, the scene its tasks start from. */
   private def intro(scope: String, key: String): WorkbookElement =
     info(scope, key, "introTitle", key, StoryLabel)
@@ -58,10 +55,6 @@ case class CreateTrackingWorkbook() extends NativeEditionFactory {
   private def written(scope: String, name: String, lead: String*): WorkbookElement =
     task(scope, name, lead, answer(scope, name))
 
-  /** Questions of one task, each followed by its answer. */
-  private def questions(scope: String, keys: String*): Seq[WorkbookElement] =
-    keys.flatMap(key => List(text(scope, key), answer(scope, key)))
-
   /** A gap text's gaps connected with the given `words`; `expected` is the right word of each gap. */
   private def gaps(scope: String, name: String, words: Seq[String], expected: Seq[String]): AssignmentInteraction =
     matching(scope, name, expected.indices.map(i => s"gap${i + 1}"), words, expected.map(words.indexOf))
@@ -73,9 +66,6 @@ case class CreateTrackingWorkbook() extends NativeEditionFactory {
 
   override def createWorkbook: Workbook = workbook(group + "/title", List(yourData, cookies, thirdParty, banners,
     fingerprinting, protection, reflection, glossary), User("Marisa Breßler", UserId("author-tracking-marisa-bressler"), ""))
-
-  private def section(name: String, elements: WorkbookElement*): WorkbookSection =
-    section(ElementId(s"tracking-$name"), group + "/" + s"${name}Title", elements)
 
   private def yourData = {
     val s = "s1"
@@ -92,7 +82,7 @@ case class CreateTrackingWorkbook() extends NativeEditionFactory {
       task(s, "s1Ads", Nil, text(s, "s1AdsImage"),
         table(s, "s1Ads", Some("ad"), (1 to 9).map(i => s"ad$i"), List("persons"))),
       task(s, "s1Reasons", Nil, table(s, "s1Reasons", Some("ad"), List("ad2", "ad6"), List("reason"))),
-      task(s, "s1Hide", Nil, (text(s, "s1HideText") +: questions(s, "s1HideQ1", "s1HideQ2", "s1HideQ3"))*))
+      task(s, "s1Hide", Nil, (text(s, "s1HideText") +: List("s1HideQ1", "s1HideQ2", "s1HideQ3").flatMap(question(s, _)))*))
   }
 
   private def cookies = {
@@ -165,7 +155,7 @@ case class CreateTrackingWorkbook() extends NativeEditionFactory {
     val criteria = List("criterionEasy", "criterionPreselected", "criterionPurposes", "criterionChoice")
     section(s,
       infoOf(s, "intro", "introTitle", StoryLabel, text(s, "s4Intro"), text(s, "s4BannerImage"), text(s, "s4IntroEnd")),
-      task(s, "s4Describe", Nil, questions(s, "s4Describe1", "s4Describe2", "s4Describe3", "s4Describe4")*),
+      task(s, "s4Describe", Nil, List("s4Describe1", "s4Describe2", "s4Describe3", "s4Describe4").flatMap(question(s, _))*),
       task(s, "s4TrueFalse", Nil,
         scale(s, "s4TrueFalse", (1 to 4).map(i => s"s4Statement$i"), List("true", "false"), Some(List(0, 0, 1, 1)))),
       written(s, "s4Easier"),
@@ -175,7 +165,7 @@ case class CreateTrackingWorkbook() extends NativeEditionFactory {
       term(s, "s4Kinds"),
       task(s, "s4Banners", List("s4BannersLead", "s4BannerA", "s4BannerB", "s4BannerC"),
         table(s, "s4Banners", None, criteria, List("bannerA", "bannerB", "bannerC"), criteria.map(_ => List.fill(3)(mark())))),
-      task(s, "s4Fair", Nil, questions(s, "s4Fairest", "s4Problematic")*),
+      task(s, "s4Fair", Nil, List("s4Fairest", "s4Problematic").flatMap(question(s, _))*),
       term(s, "s4Gdpr"),
       task(s, "s4Requirements", Nil, matching(s, "s4Requirements", (1 to 4).map(i => s"s4Req$i"),
         List("informed", "voluntary", "active", "revocable"), List(1, 0, 2, 3))),
@@ -237,7 +227,7 @@ case class CreateTrackingWorkbook() extends NativeEditionFactory {
       written(s, "s6Compare23"),
       task(s, "s6Setting", Nil, text(s, "s6SettingImage")),
       measure(4),
-      task(s, "s6Questions", Nil, questions(s, "s6Q1", "s6Q2")*),
+      task(s, "s6Questions", Nil, List("s6Q1", "s6Q2").flatMap(question(s, _))*),
       written(s, "s6Check"),
       task(s, "s6Rate", Nil, table(s, "s6Rate", Some("measure"), measures,
         List("effectiveness", "effort", "suitability"), measures.map(_ => List.fill(3)(rating)))),
@@ -256,7 +246,7 @@ case class CreateTrackingWorkbook() extends NativeEditionFactory {
 
   private def reflection = {
     val s = "s7"
-    section(s, task(s, "s7Reflect", Nil, questions(s, "s7Q1", "s7Q2", "s7Q3", "s7Q4")*))
+    section(s, task(s, "s7Reflect", Nil, List("s7Q1", "s7Q2", "s7Q3", "s7Q4").flatMap(question(s, _))*))
   }
 
   private def glossary = section(ElementId("tracking-glossary"), group + "/glossaryTitle",

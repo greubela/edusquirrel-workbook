@@ -2,11 +2,13 @@ package it.evadid.workbook.content
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
+import it.evadid.workbook.elements.structure.WorkbookSection
 import it.evadid.workbook.elements.WorkbookContent
+import it.evadid.workbook.elements.display.ContentDisplay
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.{LabelType, TermLabel}
 import it.evadid.workbook.interactions.assignment.{AssignmentInteraction, AssignmentItem, AssignmentLayout}
 import it.evadid.workbook.interactions.basic.TextInteraction
-import it.evadid.workbook.interactions.basic.TextInteraction.TextCheck
+import it.evadid.workbook.interactions.basic.TextInteraction.{LlmHelp, TextCheck}
 import it.evadid.workbook.interactions.table.{AnswerTableCell, AnswerTableInteraction, EditableTableCell}
 
 /** A native edition of a printed workbook, transcribed box by box: its texts are the entries of the language map
@@ -26,7 +28,7 @@ trait NativeEditionFactory extends WorkbookFactory {
   protected def eid(scope: String, name: String): ElementId =
     ElementId(s"$idPrefix-$scope-${nameFromKey(name).stripPrefix(s"$scope-")}")
 
-  protected def text(scope: String, key: String): WorkbookElement = contentDisplay(eid(scope, key), group + "/" + key)
+  protected def text(scope: String, key: String): ContentDisplay = contentDisplay(eid(scope, key), group + "/" + key)
 
   protected def box(scope: String, name: String, title: String, elements: WorkbookElement*): WorkbookElement =
     container(eid(scope, s"$name-box"), group + "/" + title, elements)
@@ -35,14 +37,27 @@ trait NativeEditionFactory extends WorkbookFactory {
   protected def info(scope: String, name: String, title: String, key: String, label: LabelType = TermLabel): WorkbookElement =
     labeledInstruction(eid(scope, s"$name-box"), group + "/" + title, group + "/" + key, label)
 
+  /** A term box of the original (a term, concept or example): its title `<key>Title` above the text `key`. */
+  protected def term(scope: String, key: String): WorkbookElement = info(scope, key, s"${key}Title", key)
+
   /** A box of several parts, e.g. an information box whose text has pictures, tables or columns between its parts:
     * `parts` in order under `title`, coloured by `label`.
     */
   protected def infoOf(scope: String, name: String, title: String, label: LabelType, parts: WorkbookElement*): WorkbookElement =
     labeledGroup(eid(scope, s"$name-box"), group + "/" + title, parts, label)
 
-  protected def answer(scope: String, name: String, check: Option[TextCheck] = None, hints: Seq[String] = Nil): WorkbookElement =
-    TextInteraction(eid(scope, s"$name-answer"), check, hintCards = hints.map(id))
+  /** The section `<idPrefix>-<scope>` under the heading `<scope>Title`. */
+  protected def section(scope: String, elements: WorkbookElement*): WorkbookSection =
+    section(ElementId(s"$idPrefix-${nameFromKey(scope)}"), group + "/" + s"${scope}Title", elements)
+
+  /** A free text answer with the original's help cards `hints`, checked by `check` or graded by `llm` where given. */
+  protected def answer(scope: String, name: String, check: Option[TextCheck] = None, hints: Seq[String] = Nil,
+      llm: Option[LlmHelp] = None): WorkbookElement =
+    TextInteraction(eid(scope, s"$name-answer"), check, llm, hints.map(id))
+
+  /** The prompt `key` followed by its answer. */
+  protected def question(scope: String, key: String, check: Option[TextCheck] = None, hints: Seq[String] = Nil): List[WorkbookElement] =
+    List(text(scope, key), answer(scope, key, check, hints))
 
   /** A table captioned by its box's title; without `rowHeader`, the row labels' column has the default heading. */
   protected def table(scope: String, name: String, rowHeader: Option[String], rows: Seq[String], columns: Seq[String],

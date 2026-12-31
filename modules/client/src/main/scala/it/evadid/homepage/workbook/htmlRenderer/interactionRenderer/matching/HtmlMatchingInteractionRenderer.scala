@@ -5,6 +5,7 @@ import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.control.InteractionSignals.*
 
 import it.evadid.homepage.control.model.FullInfo
+import it.evadid.homepage.webElements.basic.ElementSize
 
 import com.raquo.airstream.ownership.Subscription
 import com.raquo.laminar.api.L.*
@@ -201,13 +202,8 @@ object HtmlMatchingInteractionRenderer {
           val node = context.thisNode.ref
           board.set(Some(node))
           // Reports once the board is laid out and whenever the board or an item changes size.
-          val observer = new dom.ResizeObserver((_, _) => layoutTick.update(_ + 1))
-          observer.observe(node)
-          node.querySelectorAll(".matching-item").foreach(item => observer.observe(item))
-          new Subscription(context.owner, () => {
-            observer.disconnect()
-            board.set(None)
-          })
+          ElementSize.observe(context.owner, (node +: node.querySelectorAll(".matching-item").toSeq)*)(() => layoutTick.update(_ + 1))
+          new Subscription(context.owner, () => board.set(None))
         },
         documentEvents(_.onPointerMove) --> { event =>
           for {

@@ -121,7 +121,7 @@ final class SubmissionReviewPage(fullInfo: FullInfo) extends HtmlAppElement {
     child <-- reviewed.map(_.flatMap(_.submission.interaction(id))).distinct.map {
       case Some(answer) if answer.shown => div(
         cls := "submission-review-answer-views",
-        pre(cls := "submission-review-answer", answer.answerText.text),
+        pre(cls := "answer-text", answer.answerText.text),
         preview(answer).fold(emptyNode)(views => div(cls := "submission-review-preview", views))
       )
       case _ => div(text <-- label(Labels.NotAnswered))
@@ -178,7 +178,7 @@ final class SubmissionReviewPage(fullInfo: FullInfo) extends HtmlAppElement {
 
   private def overview(all: Vector[ReviewedSubmission], criteria: Vector[ReviewCriterion],
       decisions: ReviewDecisions, at: ReviewPosition): HtmlElement = table(
-    cls := "submission-review-overview",
+    cls := "learner-table",
     thead(tr(th(), criteria.map(criterion => th(text <-- label(criterion.label))), th(text <-- label(ReviewSheet.Labels.Total)))),
     tbody(all.zipWithIndex.map { (reviewed, row) =>
       tr(

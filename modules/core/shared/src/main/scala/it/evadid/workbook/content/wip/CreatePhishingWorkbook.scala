@@ -7,7 +7,7 @@ import it.evadid.workbook.abstractions.{ElementId, WorkbookElement, WorkbookId}
 import it.evadid.workbook.abstractions.grading.AcceptedAnswer
 import it.evadid.workbook.elements.display.{ColumnPanel, MailSortingSolution}
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.{HintLabel, SafetyLabel, StoryLabel, TeacherLabel, TermLabel}
-import it.evadid.workbook.elements.structure.{ExerciseGroup, Workbook, WorkbookSection}
+import it.evadid.workbook.elements.structure.{ExerciseGroup, Workbook}
 import it.evadid.workbook.interactions.basic.TextInteraction.TextCheck
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
 import it.evadid.workbook.interactions.table.*
@@ -66,9 +66,6 @@ case class CreatePhishingWorkbook() extends NativeEditionFactory {
   override def createWorkbook: Workbook = workbook(group + "/title", List(start, whatIsPhishing, dangers, whyItWorks,
     methods, lookAndFeel, displayName, hiddenUrls, domainSpoofing, network, unicodeSpoofing, psychology, spearPhishing,
     malware, espionage, unmasking, checklist), User("Marvin Kretschmer", UserId("author-phishing-marvin-kretschmer"), ""))
-
-  private def section(name: String, elements: WorkbookElement*): WorkbookSection =
-    section(ElementId(s"phishing-${nameFromKey(name)}"), group + "/" + s"${name}Title", elements)
 
   /** The sorting exercise at the start, whose solution the teacher box shows. */
   private val mailbox = ElementId("phishing-original-mailbox")

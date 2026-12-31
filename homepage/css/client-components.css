@@ -235,3 +235,44 @@ body > #morphic_keyboard { position: fixed !important; top: 0 !important; left: 
 .turtle-legend .turtle-line { stroke-linecap: butt; }
 .turtle-gradig-panel.turtle-legend .turtle-line--template { stroke-width: calc(var(--space-xs) * 2.5); }
 .turtle-legend__line { width: 1.5rem; height: 0.75rem; overflow: visible; }
+
+/* The teacher pages' tables of learners (the class overview's progress, the submission review's overview): a row per
+   learner, headed by the name on the left, a column per section or criterion; lines between the rows. A wide table
+   scrolls; `table.` outranks the class overview's `section-path`, which scopes its section ovals. */
+table.learner-table {
+    display: block;
+    overflow-x: auto;
+    border-collapse: collapse;
+}
+
+.learner-table th,
+.learner-table td {
+    padding: var(--space-xs) var(--space-sm);
+    text-align: center;
+}
+
+.learner-table th {
+    font-weight: var(--font-weight-semibold);
+    white-space: nowrap;
+}
+
+.learner-table thead th { color: var(--color-text-secondary); }
+
+.learner-table tbody th {
+    padding-left: 0;
+    text-align: left;
+}
+
+.learner-table tbody tr > * { border-top: 1px solid var(--color-border-soft); }
+
+/* A learner's answer as text, on the teacher pages: at most a preview's height, scrolling beyond. */
+.answer-text {
+    max-height: var(--preview-max-height);
+    overflow: auto;
+    margin: 0;
+    padding: var(--space-md);
+    background: var(--color-background-workarea-interactible);
+    font-family: var(--font-family-code);
+    font-size: var(--font-size-sm);
+    white-space: pre-wrap;
+}

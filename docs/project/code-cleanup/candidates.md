@@ -42,6 +42,10 @@ rule" ([AGENTS.md](../../../AGENTS.md#golden-rules)). Work with its own design l
   and the flow simulation (`evacuationFlow`, `FlowStrategy`/`EvacuationFlowStrategy`) each define a
   `ClosestGoalStrategy` and a `MultipleGoalStrategy` and their own routing map (`RoutingMap`, `FlowRoutingMap`). Both
   simulations stay; their shared strategies could be one, which needs a design.
+- **The evacuation workbook's own building blocks.** `CreateEvacuationWorkbook` writes its boxes and texts with its own
+  helpers (`t`, `lc`, `show`, `box`) instead of `NativeEditionFactory`, like the other transcribed editions. Its texts
+  live in `digitalWorkbooks` with an `evacuation` prefix, partly shared with the evacuation editors (the tabs' cards),
+  so moving them to an own map group needs sorting them first; its element IDs would change.
 
 ## Styles
 

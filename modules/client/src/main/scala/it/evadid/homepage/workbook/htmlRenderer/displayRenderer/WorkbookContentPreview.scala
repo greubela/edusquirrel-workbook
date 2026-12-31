@@ -1,8 +1,9 @@
 package it.evadid.homepage.workbook.htmlRenderer.displayRenderer
 
-import com.raquo.airstream.ownership.{Owner, Subscription}
+import com.raquo.airstream.ownership.Owner
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.control.model.FullInfo
+import it.evadid.homepage.webElements.basic.ElementSize
 import it.evadid.workbook.elements.{ContentView, WorkbookContent}
 import org.scalajs.dom
 
@@ -53,9 +54,6 @@ object WorkbookContentPreview {
   private def observeClipping(preview: dom.html.Element, clipped: Var[Boolean], owner: Owner): Unit = {
     def update(): Unit = clipped.set(preview.scrollHeight > preview.clientHeight + 1 || preview.scrollWidth > preview.clientWidth + 1)
 
-    val observer = new dom.ResizeObserver((_, _) => update())
-    observer.observe(preview)
-    Option(preview.firstElementChild).foreach(observer.observe)
-    new Subscription(owner, () => observer.disconnect())
+    ElementSize.observe(owner, (preview +: Option(preview.firstElementChild).toSeq)*)(() => update())
   }
 }
