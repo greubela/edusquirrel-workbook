@@ -5,6 +5,9 @@ explore clustering freely: a two-dimensional data set, k-means, k-medoids and hi
 exercise, so there is no interaction, no grader and no saved answer; an experiment lasts as long as the page is open, and
 its data set is kept by downloading it.
 
+The example data sets (`resources/workbookresources/clustering/`) are by Daniela Andres and André Greubel, licensed under
+CC BY-SA 4.0.
+
 ## Model (core, `workbook.interactions.clustering`)
 
 - `ClusterExperiment` is all the editor works on: the data set (`ClusterDataset.Example`, an example by name, or `Own`
