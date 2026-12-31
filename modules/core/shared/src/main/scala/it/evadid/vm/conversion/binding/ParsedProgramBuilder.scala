@@ -6,7 +6,7 @@ import it.evadid.vm.conversion.intrinsics.TextIntrinsics
 import it.evadid.vm.conversion.neutral.*
 import it.evadid.vm.conversion.{ReadLanguageProfile, SourceSyntax}
 import it.evadid.vm.conversion.snapcode.SnapProfile
-import it.evadid.vm.conversion.intrinsics.{CoreLibrary, ListIntrinsics}
+import it.evadid.vm.conversion.intrinsics.{CoreLibrary, IntrinsicSpellings, ListIntrinsics, TypedUse}
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.core.datastructures.language.LanguageMap
@@ -125,15 +125,9 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
     case S.Assign(name, None, E.CollectionOperation(NeutralCollectionOperation.Update(operator), target, Seq(change)), _) => for {
       first <- expression(target)
       second <- expression(change)
-      built <- (first.staticInformationExpression.staticType, second.staticInformationExpression.staticType) match {
-        case (_: SetType, _: SetType) => ParseStep.pure((operator match {
-          case NeutralOperator.BitOr => SetFunctionality.bound(BeIntrinsic.SetAddAll, first, List(second))
-          case NeutralOperator.BitAnd => SetFunctionality.bound(BeIntrinsic.SetRetainAll, first, List(second))
-          case NeutralOperator.Minus => SetFunctionality.bound(BeIntrinsic.SetRemoveAll, first, List(second))
-          case _ => Left(UnsupportedReason.SymmetricDifference)
-        }).fold(BeExpressionUnsupported(s"$name ${operator.symbol}= ${written(second)}", Some(language), _), identity))
-        case _ => binary(operator, first, second).flatMap(assigned(name, _))
-      }
+      built <- calls.resolution(TypedUse.Update(operator, first, second),
+        BeExpressionUnsupported(s"$name ${operator.symbol}= ${written(second)}", Some(language), _))
+        .getOrElse(binary(operator, first, second).flatMap(assigned(name, _)))
     } yield built
     case S.Assign(name, None, value, _) => expression(value).flatMap(assigned(name, _))
     case S.AssignMember(receiver, member, value, _) =>
@@ -347,7 +341,7 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
       (done :+ built, method.origin.fold(after.sources)(after.sources.function(_, built)))
     }
     val built = owner.copy(methods = methods.toList)
-    val reported = definition.origin.zip(ParsedProgramBuilder.classNameWritten(definition.name)).fold(sources)((span, pattern) => sources.appliedAt(pattern, span))
+    val reported = definition.origin.zip(ParsedProgramBuilder.classNameWritten(language, definition.name)).fold(sources)((span, pattern) => sources.appliedAt(pattern, span))
     (built, context.registerClass(definition.name, built).withSources(_ => reported))
   }
 
@@ -371,7 +365,7 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
   }
 
   /** Calls and member reads, bound to their definitions. */
-  private val calls = CallBinding(language, syntax, expression, describe, written, coerced, listOperation(_, _, _, _))
+  private val calls = CallBinding(language, syntax, expression, describe, written, coerced)
 
   /** `pattern` applied to the statement being built, which locates it ([[ParsedSources.applying]]). */
   private def applying(pattern: PatternInfo): ParseStep[Unit] = ParseStep.update(_.withSources(_.applying(pattern)))
@@ -559,7 +553,7 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
     } yield built
     // Java arrays count their items with `length`.
     case E.Member(receiver, name) if ListIntrinsics.lengthAttribute(language).contains(name) => expression(receiver).flatMap {
-      case list if list.staticInformationExpression.staticType.isInstanceOf[ListType] =>
+      case list if ListFunctionality.isList(list) =>
         ParseStep.pure(ListFunctionality.call(BeIntrinsic.ListLength, list, Nil))
       case _ => calls.memberAccess(receiver, name)
     }
@@ -597,17 +591,17 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
     } yield call
     case E.Member(receiver, name) => calls.memberAccess(receiver, name)
     case E.Construct(className, values) => arguments(values).flatMap(calls.construct(className, _))
-    case E.ListOperation(NeutralListOperation.Slice, receiver, Seq(start, end), written) => for {
+    case E.ListOperation(NeutralListOperation.Slice, receiver, Seq(start, end), written, fromEnd) => for {
       list <- expression(receiver)
-      from <- indexOf(list, receiver, start, fromEnd = language == Python)
-      to <- indexOf(list, receiver, end, fromEnd = language == Python)
+      from <- indexOf(list, receiver, start, fromEnd)
+      to <- indexOf(list, receiver, end, fromEnd)
       built <- listOperation(list, BeIntrinsic.ListSlice, List(from, to), written.fold(s"${describe(receiver)}[...:...]")(_._1),
         UnsupportedReason.SliceLists) match {
         case unsupported: BeExpressionUnsupported => located(unsupported, written.map(_._2))
         case call => ParseStep.pure(call)
       }
     } yield built
-    case E.ListOperation(operation, receiver, values, _) => for {
+    case E.ListOperation(operation, receiver, values, _, _) => for {
       list <- expression(receiver)
       bound <- arguments(values)
     } yield ListFunctionality.call(operation match {
@@ -633,30 +627,19 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
       case None => ParseStep.pure(first -> second)
     }
 
-  /** `operator` of two values that are no collections or of two sets (Python's set algebra, decided by their types:
-    * values of unknown type compute as before). Other collections (list concatenation `xs + ys`) have no shared form.
+  /** `operator` of two values that are no collections, or as their types resolve it ([[TypedUse.Operator]]: set
+    * algebra; values of unknown type keep the operator's ordinary meaning). Other collections (list concatenation `xs + ys`) have no shared form.
     */
   private def binary(operator: NeutralOperator, first: BeExpression, second: BeExpression): ParseStep[BeExpression] = {
     def unsupported(reason: UnsupportedReason) = BeExpressionUnsupported(s"${written(first)} ${operator.symbol} ${written(second)}", Some(language), reason)
 
     // Joining a collection's text to text (Java's `"items: " + xs`) stays the text `+`.
     val joinsText = operator == NeutralOperator.Plus && Seq(first, second).exists(_.staticInformationExpression.staticType == BeDataType.String)
-    val sets = language == Python && Seq(first, second).forall(_.staticInformationExpression.staticType.isInstanceOf[SetType])
-    if sets && (setOperators.contains(operator) || operator == NeutralOperator.LessEqual || operator == NeutralOperator.BitXor) then
-      ParseStep.pure((operator match {
-        case NeutralOperator.LessEqual => SetFunctionality.contained(first, second)
-        case NeutralOperator.BitXor => Left(UnsupportedReason.SymmetricDifference)
-        case other => SetFunctionality.bound(setOperators(other), first, List(second))
-      }).fold(unsupported, identity))
-    else if !joinsText && Seq(first, second).exists(value => CallBinding.isCollection(value.staticInformationExpression.staticType)) then
-      ParseStep.pure(unsupported(UnsupportedReason.CollectionOperator(operator.symbol)))
-    else ParseStep(_.resolveOperator(operator.symbol, 2, List(first, second))).flatMap(operatorCall(_, operator, List(first, second)))
+    calls.resolution(TypedUse.Operator(operator, first, second), unsupported).getOrElse(
+      if !joinsText && Seq(first, second).exists(value => CallBinding.isCollection(value.staticInformationExpression.staticType)) then
+        ParseStep.pure(unsupported(UnsupportedReason.CollectionOperator(operator.symbol)))
+      else ParseStep(_.resolveOperator(operator.symbol, 2, List(first, second))).flatMap(operatorCall(_, operator, List(first, second))))
   }
-
-  /** Python's operators on two sets, besides `<=` (the other set's `containsAll`) and `^` (no shared form). */
-  private val setOperators: Map[NeutralOperator, BeIntrinsic] = Map(NeutralOperator.BitOr -> BeIntrinsic.SetUnion,
-    NeutralOperator.BitAnd -> BeIntrinsic.SetIntersection, NeutralOperator.Minus -> BeIntrinsic.SetDifference,
-    NeutralOperator.GreaterEqual -> BeIntrinsic.SetContainsAll)
 
   /** An assignment to an attribute nothing defines (`Config.limit = 3`) keeps its source, like a read of one;
     * [[it.evadid.vm.conversion.dependencies.UnknownDependencies]] collects its target.
@@ -771,13 +754,15 @@ private[conversion] object ParsedProgramBuilder {
     */
   val classNameCapitalized: PatternInfo = PatternInfo("class-name-capitalized", relevant = true)
 
-  /** [[classNameCapitalized]] with the class's names, if the writers write the class `name` with other capitals
-    * (`math` as `Math`); a name a language keeps apart (`Math_`, [[it.evadid.vm.naming.SourceNames]]) is written as it is.
+  /** [[classNameCapitalized]] with the class's names, if the writers write the class `name`, read from `language`,
+    * with other capitals (`math` as `Math`); a name a language keeps apart (`Math_`, [[it.evadid.vm.naming.SourceNames]])
+    * is written as it is. The message names the class as the program wrote it ([[IntrinsicSpellings.asWritten]]).
     */
-  def classNameWritten(name: String): Option[PatternInfo] = {
+  def classNameWritten(language: ProgrammingLanguage, name: String): Option[PatternInfo] = {
     val written = BeDataType.ClassType(BeEntityName.fromCodeString(name)).capitalized
-    val keptApart = Seq(Java, Python).exists(language => SourceNames.identifier(written, language) == name)
-    Option.when(written != name && !keptApart)(classNameCapitalized.copy(description = Messages("ClassNameWritten", Messages.code(name), Messages.code(written))))
+    val keptApart = Seq(Java, Python).exists(target => SourceNames.identifier(written, target) == name)
+    Option.when(written != name && !keptApart)(classNameCapitalized.copy(description =
+      Messages("ClassNameWritten", Messages.code(IntrinsicSpellings.asWritten(language, name)), Messages.code(written))))
   }
 
   /** Relevant: written back, `(double) d` of a decimal reads `d`, Python's `int(n)` of a whole number `n` and `str(s)`

@@ -8,6 +8,7 @@ import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.FeedbackPresentation.*
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookLabel}
 import it.evadid.workbook.reports.{GradingAction, GradingSummary}
+import it.evadid.workbook.session.user.LearnedAction
 
 import java.time.Instant
 
@@ -26,9 +27,36 @@ private[interactionInfo] object TestRow {
   }
 
   def apply[F <: InteractionFormat](view: InteractionFeedbackView[F]): InteractionRow =
-    InteractionRow("test", view.grading.map(icon), WorkbookLabel.InteractionRow("Test"), summaryText(view, Group.Required), Val(None),
+    InteractionRow("test", InteractionRow.Entry(view.grading.map(icon), WorkbookLabel.InteractionRow("Test"), tooltip(view),
+        byAi(view).map(Option.when(_)(InteractionRow.Badge.Ai))),
       () => InteractionRow.Columns(column(view, Group.Required), column(view, Group.Optional), action(view)),
-      view.reporter.requestedCheckEnded)
+      InteractionRow.Calls(open = view.reporter.requestedCheckEnded, cue = cue(view)))
+
+  /** Whether the tests together judged the answer correct with an AI taking part ([[GradingSummary.correctByAi]]). */
+  private def byAi[F <: InteractionFormat](view: InteractionFeedbackView[F]): Signal[Boolean] =
+    view.grading.map(_.correctByAi).distinct
+
+  /** The required tests in short and, where an AI judged the answer correct, that it did, e.g. "1/1 required tests ·
+    * Correct per AI": the AI badge itself says nothing to assistive technology.
+    */
+  private def tooltip[F <: InteractionFormat](view: InteractionFeedbackView[F]): Signal[String] =
+    summaryText(view, Group.Required).combineWith(byAi(view), view.label(Tone.CorrectByAi.label)).map {
+      case (summary, true, ai) => s"$summary · $ai"
+      case (summary, false, _) => summary
+    }
+
+  /** How long, in ms, a changed answer stays as it is before the Test entry asks to be noticed. */
+  val cueDelay = 10000
+
+  /** Whether the Test entry asks to be noticed: the answer changed on this page, then stayed as it is for [[cueDelay]]
+    * ms, waits for a check, and the user has never asked for one ([[LearnedAction.Checked]]).
+    */
+  private def cue[F <: InteractionFormat](view: InteractionFeedbackView[F]): Signal[Boolean] = {
+    val edits = view.reporter.report.map(_.answer).distinct.changes
+    val settled = EventStream.merge(edits.mapTo(false), edits.debounce(cueDelay).mapTo(true)).startWith(false)
+    settled.combineWith(view.gradingAction, view.fullInfo.signals.learned(LearnedAction.Checked))
+      .map((still, action, learned) => still && action == GradingAction.Check && !learned).distinct
+  }
 
   private[interactionInfo] def icon(summary: GradingSummary): UiIcon = {
     import GradingSummary.Level.*

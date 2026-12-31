@@ -27,6 +27,10 @@ core (`it.evadid.workbook.authoring`) and are tested on the JVM; the client
   change of the workbook goes through `changed`, which builds the workbook anew (its constructor checks references) and
   saves it (rejecting two elements with one id); a refused change leaves nothing half applied. Texts and code cannot be
   refused.
+- **`WorkbookEditProblem`**: why a change is refused or a file opens only in part, for `WorkbookEdits`,
+  `AuthoringField`, `WorkbookArchive` and `WorkbookDraft.unreadableNote`. The client shows its `text`
+  (`Message-WorkbookEdit-<case>`, [messages](messages.md#translations)) in the problem bar; only `Failed`, a technical
+  failure (a thrown error, a broken invariant), stays untranslated.
 - **`WorkbookStructure`** is the one place that knows which elements hold children and how to copy them with other
   children: a section takes boxes, a box takes no boxes. Insert, move and remove use only it.
 - **`InsertionSlot(parentId, index)`** names an "add" field.

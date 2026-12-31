@@ -20,8 +20,12 @@
   "compressionDescription": "Explore lossless and lossy compression.",
   "phishingTitle": "Unmask phishing!",
   "phishingDescription": "Inspect messages, domains and attachments in a mail simulator.",
+  "faceRecognitionTitle": "How does a computer “recognize” faces?",
+  "faceRecognitionDescription": "Compare faces as points, assign them with k nearest neighbours and program the algorithm in Python.",
   "trackingTitle": "Tracking on the web",
   "trackingDescription": "Build advertising profiles, examine cookies and cookie banners and plan your protection against tracking.",
+  "autonomousWeaponsTitle": "Are autonomous weapon systems more objective than human soldiers?",
+  "autonomousWeaponsDescription": "Train and fool AI models, examine saliency maps and judge whether autonomous weapon systems are more objective than humans.",
   "scratchTitle": "Introduction to Scratch: Flappy Bird",
   "scratchDescription": "Program your own game step by step.",
   "caesarTitle": "Programming with Caesar ciphers",
@@ -34,6 +38,8 @@
   "robotDescription": "Lay bricks and marks with a robot: sequences, counting loops and conditional loops in Snap, Python or Java.",
   "primmPythonTitle": "Getting started with Python using PRIMM (digital)",
   "primmPythonDescription": "Max's Python course with an editor: predict, run, investigate, modify and write code.",
+  "primmPythonExamplesTitle": "PRIMM examples: Caesar and grades (digital)",
+  "primmPythonExamplesDescription": "Max's example worksheets with an editor: the Caesar cipher with ord and chr, and rating a grade average.",
   "evacuationTitle": "Evacuation with grid automata",
   "evacuationDescription": "Construct floors, compare locker and door layouts, and question evacuation models.",
   "shapeOfTheDayTitle": "Shape of the day",
@@ -48,12 +54,14 @@
   "downloadDescription": "Workbooks to download as PDF or ZIP, to print or with software for your own computer.",
   "offersTitle": "More resources",
   "offersDescription": "Collections and projects by other providers. They open in a new tab.",
+  "unfinishedMaterialTitle": "Unfinished material (preview)",
+  "unfinishedMaterialDescription": "Workbooks in which tasks are still missing or replaced by simpler ones. For trying out, not for class; until then the downloadable edition applies.",
   "statusNew": {
     "template": "New · since _"
   },
   "statusReady": "Ready",
-  "statusInProgress": "In progress",
-  "statusExperimental": "Experimental",
+  "statusUnstable": "Unstable",
+  "statusUnfinished": "Unfinished",
   "openingExternal": "external ↗",
   "openingDownload": {
     "template": "⤓ _"

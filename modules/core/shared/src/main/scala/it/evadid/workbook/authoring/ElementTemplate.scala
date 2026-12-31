@@ -98,13 +98,13 @@ enum AuthoringField {
     * projects, several modules), which this version cannot edit.
     */
   case Program(key: String, program: Option[(ProgrammingLanguage, String)],
-      set: (ProgrammingLanguage, String) => Either[String, WorkbookElement])
+      set: (ProgrammingLanguage, String) => Either[WorkbookEditProblem, WorkbookElement])
 
-  case Flag(key: String, value: Boolean, set: Boolean => Either[String, WorkbookElement])
+  case Flag(key: String, value: Boolean, set: Boolean => Either[WorkbookEditProblem, WorkbookElement])
 
   /** Programming languages chosen among `offered`, at least one. */
   case Languages(key: String, value: Seq[ProgrammingLanguage], offered: Seq[ProgrammingLanguage],
-      set: Seq[ProgrammingLanguage] => Either[String, WorkbookElement])
+      set: Seq[ProgrammingLanguage] => Either[WorkbookEditProblem, WorkbookElement])
 
   /** The label is `workbookEditor/Field-<key>`. */
   def key: String
@@ -120,8 +120,7 @@ object AuthoringField {
     case _ => "print(\"Hallo\")\n"
   }
 
-  private def attempt[T](make: => T): Either[String, T] =
-    Try(make).toEither.left.map(error => Option(error.getMessage).getOrElse(error.toString))
+  private def attempt[T](make: => T): Either[WorkbookEditProblem, T] = Try(make).toEither.left.map(WorkbookEditProblem.failed)
 
   /** The settings of `element` (its id is edited apart); none for types this version does not edit. */
   def of(element: WorkbookElement, draft: WorkbookDraft): Seq[AuthoringField] = element match {
@@ -146,7 +145,7 @@ object AuthoringField {
         Program("StartProgram", program, (language, text) => attempt(exercise.copy(initProgram =
           ProgrammingState.fromRaw(text, language).updateDependencies(_ => exercise.initProgram.availableDependencies)))),
         Languages("Languages", exercise.editorConfig.allowedLanguages, ExerciseLanguages, languages =>
-          if languages.isEmpty then Left("At least one language.")
+          if languages.isEmpty then Left(WorkbookEditProblem.NoProgrammingLanguage)
           else attempt(exercise.copy(editorConfig = exercise.editorConfig.copy(allowedLanguages = languages)))),
         Flag("ReadOnly", exercise.editorConfig.readOnly, value =>
           attempt(exercise.copy(editorConfig = exercise.editorConfig.copy(readOnly = value)))))

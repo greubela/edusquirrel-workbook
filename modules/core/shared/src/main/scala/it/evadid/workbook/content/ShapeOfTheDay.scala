@@ -8,9 +8,9 @@ import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.Sha
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.abstractions.ElementId
-import it.evadid.workbook.elements.structure.Workbook
-import it.evadid.workbook.elements.structure.Workbook.WorkbookMetadata
-import it.evadid.workbook.interactions.programming.{ProgrammingEditorConfig, ProgrammingExercise, ProgrammingGraders}
+import it.evadid.workbook.elements.display.ContentDisplay
+import it.evadid.workbook.elements.structure.{ExerciseSelection, Workbook, WorkbookSection}
+import it.evadid.workbook.interactions.programming.{ProgrammingEditorConfig, ProgrammingExercise}
 import it.evadid.workbook.session.user.User
 
 import java.time.LocalDate
@@ -18,26 +18,26 @@ import scala.collection.immutable.SortedMap
 import scala.util.Try
 
 /** The shape of the day ([[SiteRoute.ShapeOfTheDay]]): a turtle pattern to recreate for each day of the [[schedule]].
-  * The page only picks the day and goes on to the Eva page with that day's exercise ([[SingleExercise]]), which opens
-  * the workbook [[workbookWith]] that exercise without showing it, so that every day's answer is kept like a workbook
-  * answer. The workbook holds only the opened exercise, in a section whose title names the pattern in Eva's bar: each
-  * pattern's target is the drawing of its solution, run when its exercise is first needed, and running them all would
-  * slow the page down with every pattern. Answers are kept by element id, so they do not depend on what else it holds.
+  * The page only picks the day and goes on to the Eva page with that day's exercise ([[SingleExercise]]). Its exercises
+  * live in this one workbook, which is there so that their addresses resolve like any workbook's: a short text and a
+  * single optional selection of every pattern ([[ExerciseSelection]], "0 of n"). The catalogue does not list it, its
+  * card leads to the day's exercise; its page ([[WorkbookRegister]]) shows every pattern, and an exercise's bar leads
+  * back to it.
   *
   * Patterns and schedule are code for now (`docs/project/shape-of-the-day/`): once workbooks come from the server, it
   * keeps them and only this object changes.
   */
-object ShapeOfTheDay {
+object ShapeOfTheDay extends WorkbookFactory {
   /** The own id of the workbook holding the exercises. */
-  val workbookId: WorkbookId = WorkbookId("ShapeOfTheDay")
+  override val workbookId: WorkbookId = WorkbookId("ShapeOfTheDay")
 
-  /** The workbook's name in an exercise's address ([[SingleExercise.Address]]). */
-  val page = "shape-of-the-day"
+  /** The workbook's page id ([[WorkbookRegister]]), also its name in an exercise's address ([[SingleExercise.Address]]). */
+  final val page = "shape-of-the-day"
 
   /** The page's query parameter naming the day, an ISO date (`2027-01-05`). */
   val DayParameter = "day"
 
-  private def key(name: String) = LanguageMapContentId(s"shapeOfTheDay/$name")
+  private val key = LanguageMapContentId.inGroup("shapeOfTheDay")
 
   private def python(code: String): ProgrammingState = ProgrammingState.fromRaw(code, Python, Set(KnownDependencies.turtle))
 
@@ -50,9 +50,9 @@ object ShapeOfTheDay {
     lazy val exercise: ProgrammingExercise = ProgrammingExercise.recreateTurtleShape(elementId, python("").toSnapStructured,
       ShapeTarget.SampleSolution(python(solution)), editorConfig = ProgrammingEditorConfig(), instructionText = Some(key("recreateTask")))
 
-    def titleKey: String = {
+    def title: LanguageMapContentId = {
       val words = name.split('-')
-      "shapeOfTheDay/" + words.head + words.tail.map(_.capitalize).mkString + "Title"
+      key(words.head + words.tail.map(_.capitalize).mkString + "Title")
     }
   }
 
@@ -539,23 +539,8 @@ object ShapeOfTheDay {
 
   private val patterns: Seq[Pattern] = patternsByDay.values.toSeq.distinct
 
-  private val patternsById: Map[ElementId, Pattern] = patterns.map(pattern => pattern.elementId -> pattern).toMap
-
-  /** The exercises the schedule refers to; this runs every pattern's solution. */
-  lazy val exercises: Set[ProgrammingExercise] = patterns.map(_.exercise).toSet
-
   /** The exercise of each day, by its element id. */
   val schedule: SortedMap[LocalDate, ElementId] = patternsByDay.map((day, pattern) => day -> pattern.elementId)
-
-  /** The exercise of `day`, if the schedule has one. */
-  def exerciseOn(day: LocalDate): Option[ProgrammingExercise] =
-    schedule.get(day).flatMap(patternsById.get).map(_.exercise)
-
-  /** Whether the exercise `elementId` is due by `today`: some day up to `today` has it. This keeps a mistyped day or
-    * address from opening a future pattern; it protects nothing, as the ids are in the code.
-    */
-  def isDue(elementId: ElementId, today: LocalDate): Boolean =
-    schedule.exists((day, id) => id == elementId && !day.isAfter(today))
 
   /** The day the page shows for `requested` (its [[DayParameter]], if any): that day unless it is missing, unreadable
     * or after `today`, then `today`; a day without exercise gives way to the schedule's earliest day, the same for
@@ -570,13 +555,11 @@ object ShapeOfTheDay {
   def addressFor(requested: Option[String], today: LocalDate): Option[SingleExercise.Address] =
     dayShown(requested, today).flatMap(schedule.get).map(SingleExercise.Address(SiteEditor.Eva, page, _))
 
-  /** The workbook holding only the exercise `elementId`, if a pattern has it. */
-  def workbookWith(elementId: ElementId): Option[WorkbookFactory] = patternsById.get(elementId).map(Edition(_))
+  override def preloadsTurtle: Boolean = true
 
-  private final case class Edition(pattern: Pattern) extends WorkbookFactory {
-    override val workbookId: WorkbookId = ShapeOfTheDay.workbookId
-
-    override def createWorkbook: Workbook = Workbook(workbookId, WorkbookMetadata(Set(User.AndreGreubel), Set(), key("title"), languages),
-      List(section(ElementId(pattern.elementId.text + "-section"), pattern.titleKey, List(pattern.exercise))))
-  }
+  override def createWorkbook: Workbook = workbook(key("title"), List(WorkbookSection.titled(ElementId("shape-of-the-day-patterns"),
+    key("title"), List(
+      ContentDisplay.text(ElementId("shape-of-the-day-intro"), key("intro")),
+      ExerciseSelection(ElementId("shape-of-the-day-all-patterns"), key("allPatternsTitle"), 0,
+        patterns.map(pattern => ExerciseSelection.Choice(pattern.title, pattern.exercise)))))), User.AndreGreubel)
 }

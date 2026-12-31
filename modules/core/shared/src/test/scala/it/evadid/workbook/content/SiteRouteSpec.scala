@@ -3,7 +3,7 @@ package it.evadid.workbook.content
 import munit.FunSuite
 
 class SiteRouteSpec extends FunSuite {
-  private val workbookIds = DigitalWorkbookCatalog.entries.filter(_.native.nonEmpty).map(_.id) :+ SiteRoute.DesignWorkbook
+  private val workbookIds = WorkbookRegister.pages.map(_._1)
   private val workbookPages = workbookIds.map(SiteRoute.Workbook(_))
   private val routes = Seq(SiteRoute.Catalogue) ++ workbookPages ++ SiteEditor.values.map(SiteRoute.Editor(_)) ++
     SiteTool.values.map(SiteRoute.Tool(_)) :+ SiteRoute.ShapeOfTheDay
@@ -16,7 +16,6 @@ class SiteRouteSpec extends FunSuite {
       assertEquals(SiteRoute.resolve(route.path), Right(route))
       assertEquals(route.href, "homepage/" + route.path)
     }
-    workbookIds.foreach(id => assert(SiteRoute.workbookFactory(id).nonEmpty, id))
     DigitalWorkbookCatalog.entries.filter(_.native.nonEmpty).foreach(entry => assertEquals(entry.target.href, SiteRoute.Workbook(entry.id).href))
   }
 
@@ -31,12 +30,16 @@ class SiteRouteSpec extends FunSuite {
       .foreach(path => assertEquals(SiteRoute.resolve(path), Left(SiteRoute.Catalogue.path), path))
   }
 
-  test("the class overview's address names a catalogue workbook that its page opens again") {
-    val entry = DigitalWorkbookCatalog.entries.filter(_.native.nonEmpty).head
-    val workbookId = entry.native.map(_.factory().createEverything.loadedWorkbook.workbookId)
-    val href = workbookId.flatMap(ClassOverviewAddress.href)
-    assert(href.exists(_.startsWith(SiteRoute.Tool(SiteTool.ClassOverview).href + "?")), href)
-    val query = href.toSeq.flatMap(_.dropWhile(_ != '?').drop(1).split('&')).map(_.split("=", 2)).collect { case Array(k, v) => k -> v }.toMap
-    assertEquals(ClassOverviewAddress.workbook(query.get).map(_._1), Some(entry.id))
+  test("every workbook page has its own workbook id, by which the register and the class overview find it again") {
+    val workbookIds = WorkbookRegister.pages.map(_._2().workbookId)
+    assertEquals(workbookIds.distinct.size, workbookIds.size)
+    WorkbookRegister.pages.zip(workbookIds).foreach { case ((id, _), workbookId) =>
+      assertEquals(WorkbookRegister.idOf(workbookId), Some(id))
+      assertEquals(WorkbookRegister.factory(workbookId).map(_.workbookId), Some(workbookId))
+      val href = ClassOverviewAddress.href(workbookId)
+      assert(href.exists(_.startsWith(SiteRoute.Tool(SiteTool.ClassOverview).href + "?")), href)
+      val query = href.toSeq.flatMap(_.dropWhile(_ != '?').drop(1).split('&')).map(_.split("=", 2)).collect { case Array(k, v) => k -> v }.toMap
+      assertEquals(ClassOverviewAddress.workbook(query.get).map(_._1), Some(id))
+    }
   }
 }

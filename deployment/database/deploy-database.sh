@@ -33,7 +33,7 @@ for key in SQL_HOST SQL_PORT SQL_DATABASE SQL_USER SQL_PW; do
 done
 require_vars SQL_HOST SQL_DATABASE SQL_USER SQL_PW
 SQL_PORT="${SQL_PORT:-3306}"
-MYSQL_IMAGE="${DATABASE_MYSQL_IMAGE:-mysql:8.4}"
+MYSQL_IMAGE="${DATABASE_MYSQL_IMAGE:-$MYSQL_IMAGE}"
 SETUP_SQL="$DEPLOY_DIR/database/setup.sql"
 if [[ "${DATABASE_TOOLS_HOST:-server}" == server ]]; then ssh_init; fi
 

@@ -2,6 +2,7 @@ import {commandResult} from './command-request.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {routeSite} from './site-files.mjs';
+import {plainSnapPage} from './snap-page.mjs';
 import path from 'node:path';
 import {after, before, test} from 'node:test';
 import {chromium} from 'playwright';
@@ -38,21 +39,8 @@ function result(reply) {
   return value;
 }
 
-// Plain TurtleStitch as tools/dev/generate-native-snap-fixtures.mjs loads it: the original editor, not our
-// exercise-configured one. Each fixture loads it afresh in the host page's frame, since one editor reused across loads
-// alters later custom definitions; the host page keeps one worker for all fixtures.
-const base = '/resources/programs/20260212TurtleStitch/';
-const snapScripts = ['adjusted/adjustedMorphic.js', 'turtlestitchsrc/symbols.js', 'turtlestitchsrc/widgets.js',
-  'turtlestitchsrc/blocks.js', 'turtlestitchsrc/threads.js', 'adjusted/adjustedObjects.js',
-  'turtlestitchsrc/scenes.js', 'turtlestitchsrc/gui.js', 'turtlestitchsrc/paint.js',
-  'turtlestitchsrc/lists.js', 'turtlestitchsrc/byob.js', 'turtlestitchsrc/tables.js',
-  'turtlestitchsrc/sketch.js', 'turtlestitchsrc/video.js', 'turtlestitchsrc/maps.js',
-  'turtlestitchsrc/extensions.js', 'turtlestitchsrc/xml.js', 'turtlestitchsrc/store.js',
-  'turtlestitchsrc/locale.js', 'turtlestitchsrc/cloud.js', 'turtlestitchsrc/api.js',
-  'turtlestitchsrc/embroider.js'];
-const corpusPage = `<!doctype html><html><head><meta charset="utf-8"></head><body><canvas id="world" width="1200" height="800"></canvas>
-<script>window.base_prog_dir = '${base}';</script>
-${snapScripts.map(script => `<script src="${base}${script}"></script>`).join('\n')}</body></html>`;
+// Plain Snap (snap-page.mjs). Each fixture loads it afresh in the host page's frame, since one editor reused across
+// loads alters later custom definitions; the host page keeps one worker for all fixtures.
 
 // Native Snap! is the oracle: each fixture runs in plain TurtleStitch, and its export, read by our shared parsing and
 // converted to Python, must draw the same. One test per fixture, sharing one browser page.
@@ -62,7 +50,7 @@ before(async () => {
   page = await browser.newPage({permissions:['local-network-access']}); // see serveFile
   page.setDefaultTimeout(30000);
   await routeSite(page, root, {handle: (route, url) => {
-    if (url.pathname === '/corpus.html') return route.fulfill({contentType:'text/html; charset=utf-8', body:corpusPage});
+    if (url.pathname === '/corpus.html') return route.fulfill({contentType:'text/html; charset=utf-8', body:plainSnapPage});
     if (url.pathname === '/host.html') return route.fulfill({contentType:'text/html; charset=utf-8', body:'<!doctype html><iframe id="snap" width="1200" height="800"></iframe>'});
   }});
   await page.goto(origin + '/host.html');

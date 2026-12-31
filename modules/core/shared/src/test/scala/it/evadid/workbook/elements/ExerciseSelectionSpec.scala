@@ -39,6 +39,7 @@ class ExerciseSelectionSpec extends FunSuite {
     assertEquals(workbook.taskNumbers, Map(ElementId("box") -> "0.1", ElementId("shapes") -> "0.2", ElementId("more") -> "0.3"))
     assertEquals(section.selectionOf(shapes.choices(1).exercise).map(_.elementId), Some(ElementId("shapes")))
     assertEquals(section.selectionOf(box.containerContent.head), None)
+    assertEquals(section.choiceOf(shapes.choices(1).exercise), Some((shapes, shapes.choices(1))))
     assertEquals(workbook.partsInReadingOrder(WorkbookLevel.default).map(_._2.element.elementId), Seq(ElementId("text"), ElementId("a"), ElementId("b"), ElementId("c"), ElementId("d"), ElementId("free")))
   }
 

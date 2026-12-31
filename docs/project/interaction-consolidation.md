@@ -22,7 +22,8 @@ the stitching chapter, the design workbook and the other catalogue workbooks are
 
 ## Text
 
-- `TextInteraction` (with `TextCheck`) is the text interaction.
+- `TextInteraction` (with `TextCheck` of spellings) is the text interaction; `NumberInteraction` is the number
+  interaction (see below).
 - `TextInteraction.llm` (`LlmHelp`) adds LLM help to a text answer: criteria the LLM grades (`TextInputLlmGrader`)
   and a chat with the LLM (`LlmChatScaffolder`): a hint on the current answer or an answer to the learner's question,
   recorded as the task's hints. It replaces `GptInteractionElement`, `MessagingInteraction` and
@@ -33,8 +34,19 @@ the stitching chapter, the design workbook and the other catalogue workbooks are
   a question or a hint on the current answer below; requests wait in the dialog for their turn. For confirmed
   teachers (`HomepageSignalInfo.verifiedTeacher`) it adds the switch "Alle Nachrichten", which shows the entries only the LLM
   reads (instruction, notes, examples, starting program, sample solution) dashed. The hint row shows the latest reply.
-- `LabeledNumberInteraction` stays its own element with a +/− spinner. To do: step 1 for integers and 0.1 for decimals
-  by default; map the value to an Algebrite number (only the JS facade `Algebrite.scala` exists).
+- `NumberInteraction` is the one number interaction: the text the learner wrote, an optional label before the field,
+  a mode (`NumberMode`: whole numbers only (`2.9` reads as no number), stepped by 1; decimals stepped by 0.1), an optional `TextCheck`
+  of numbers and hint cards. A number in a `TextInteraction` is not allowed.
+- Every number is read by `ReadNumber.parse` (core, `datastructures/number`), for number fields and table cells
+  alike: an optional mark (`ca.`, `~`, `>=`, `mindestens`, … in any letter case; `NumberBound`), an expression of
+  literals, `+ - * / ^`, brackets, `pi`, `e` and functions (`3sin(2)+4`; implicit multiplication only before a
+  bracket, constant or function), and an optional unit after it (`NumberUnit`: a known unit by symbol or name in
+  de/en/dk/fr, else the learner's words, compared ignoring letter case). Whatever fits none of it is ignored; the field
+  marks it red, and shows the reading below (`NumberReading`). The grader decides whether a bound is fine
+  (`AcceptedAnswer.Number.bound`).
+- The spinner (`NumberSpinner`, also in the evacuation simulators) steps the number part through Algebrite
+  (`NumberMode.stepped`, exact fractions so that 0.2 + 0.1 is 0.3), keeping the mark and the unit; it waits for
+  Algebrite to load.
 
 ## Choosing, assigning, ordering
 
@@ -44,6 +56,8 @@ the stitching chapter, the design workbook and the other catalogue workbooks are
   without a solution) and the layout (lines or a board) are configuration, with companion factory methods for common
   ones (`matching`, `likert`, `sortingImmediateFeedback`, `sortingWithReason`). The grader decides, and shows the
   items' optional explanations once all are correct, as a choice does; the answer holds only placements and reasons.
+- To do: an assignment of an item to several categories (n:m, e.g. a search query that reveals interests and place of
+  residence); the answer holds one category per item.
 - `ReorderInteraction` is the one reorder interaction; its items are workbook content, code lines in the language map
   (`ReorderInteraction.codeLines`, `texts`).
 
@@ -61,7 +75,6 @@ overview and the submission review show other people's answers as the workbook d
 
 - To do: `ProgrammingExercise` and `ProgrammingExerciseStage`: the page's Eva writes partial answers into the page's
   answers; the overview previews programs through `AnswerPreview` with a detached Eva instead.
-- To do: `FindLineProgrammingExercise`: its line and fullscreen editor bind the page's answer and grading.
-- To do: `Slideshow`: it records its first view through the page's history.
-- To do: `AssignmentInteraction` with the board layout (`AssignmentBoard`): it judges each placement with the page's
-  grading.
+- To do: `FindLineProgrammingExercise`: its line and fullscreen editor bind the page's answer and grading. As an
+  `AnswerView.Card` it would need the task's cards (the drawing) in the line and the side panel, the check in the task's
+  tab and a program card cut to the preview height; programming exercises need the same, so both move together.

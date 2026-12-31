@@ -11,7 +11,7 @@ import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, BeClassReference, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeUseValue}
 import it.evadid.vm.conversion.cfamily.WholeDivision
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.vm.conversion.intrinsics.{IntrinsicSpellings, OperatorIntrinsics, SystemIntrinsics, TextIntrinsics}
+import it.evadid.vm.conversion.intrinsics.{ArduinoIntrinsics, IntrinsicSpellings, OperatorIntrinsics, SystemIntrinsics, TextIntrinsics}
 import it.evadid.vm.modules.{ArduinoFunctionality, DictFunctionality, ListFunctionality, RobotFunctionality, SetFunctionality, SystemFunctionality}
 import it.evadid.vm.naming.{BeEntityName, NamingStyle, SourceNames}
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference, StringLiteral}
@@ -102,8 +102,8 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
 
   private def call(call: BeFunctionCall, scope: JavaScope): String = call.funcDef.intrinsic match {
     case Some(intrinsic) if TextIntrinsics.intrinsics(intrinsic) => textOperation(call, scope)
-    case Some(BeIntrinsic.Pi) => "Math.PI"
-    case Some(BeIntrinsic.Arduino) if ArduinoFunctionality.operation(call.funcDef).exists(_.isConstant) => ArduinoFunctionality.qualified(call.funcDef).get
+    case Some(BeIntrinsic.Pi) if IntrinsicSpellings.fieldOf(Java, Seq("pi")).nonEmpty => IntrinsicSpellings.fieldOf(Java, Seq("pi")).mkString
+    case Some(BeIntrinsic.Arduino) if ArduinoIntrinsics.constant(Java, call.funcDef).nonEmpty => ArduinoIntrinsics.constant(Java, call.funcDef).mkString
     case Some(BeIntrinsic.RoundHalfUp) => s"(int) Math.round(${value(call.arguments.head, scope)})"
     case Some(BeIntrinsic.ReadLine) => s"WorkbookInput.readLine(${value(call.arguments.head, scope)})"
     case Some(BeIntrinsic.RandomInteger) => s"WorkbookRandom.between(${call.arguments.map(asNumber(_, BeDataType.Int, scope)).mkString(", ")})"
@@ -125,15 +125,14 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
   private def textOperation(call: BeFunctionCall, scope: JavaScope): String = {
     val receiver = operand(call.arguments.head, scope)
     val arguments = call.arguments.tail.map(value(_, scope))
-    call.funcDef.intrinsic.get match {
-      case BeIntrinsic.TextLength => s"$receiver.length()"
-      case BeIntrinsic.TextLetter => s"String.valueOf($receiver.charAt(${asNumber(call.arguments(1), BeDataType.Int, scope)}))"
-      case BeIntrinsic.TextUpper => s"$receiver.toUpperCase()"
-      case BeIntrinsic.TextLower => s"$receiver.toLowerCase()"
-      case BeIntrinsic.TextTrim => s"$receiver.trim()"
-      case BeIntrinsic.TextContains => s"$receiver.contains(${arguments.head})"
-      case BeIntrinsic.TextSplit => s"WorkbookText.split(${value(call.arguments.head, scope)}, ${arguments.head})"
-      case other => throw IllegalArgumentException(s"$other is not a text operation")
+    (call.funcDef.intrinsic.get, method(call, arguments.size)) match {
+      case (_, Some(name)) => s"$receiver.$name(${arguments.mkString(", ")})"
+      case (BeIntrinsic.TextLetter, _) => s"String.valueOf($receiver.charAt(${asNumber(call.arguments(1), BeDataType.Int, scope)}))"
+      case (BeIntrinsic.TextSplit, _) => s"WorkbookText.split(${value(call.arguments.head, scope)}, ${arguments.head})"
+      case (BeIntrinsic.TextCode, _) => s"Character.codePointAt(${value(call.arguments.head, scope)}, 0)"
+      case (BeIntrinsic.TextFromCode, _) => s"Character.toString(${asNumber(call.arguments.head, BeDataType.Int, scope)})"
+      case (BeIntrinsic.TextIsLetters, _) => s"WorkbookText.isLetters(${value(call.arguments.head, scope)})"
+      case (other, _) => throw IllegalArgumentException(s"$other is not a text operation")
     }
   }
 
@@ -228,6 +227,10 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
       if text != written && symbol == "not" then s"($text)" else text
     }
 
+    // Python's `s * n` (empty text for a negative count) as Java's repetition method ([[TextIntrinsics.repetitionMethod]]).
+    def repeated(text: BeExpression, count: BeExpression) =
+      s"${operand(text, scope)}.${TextIntrinsics.repetitionMethod(Java).mkString}(Math.max(0, ${asNumber(count, BeDataType.Int, scope)}))"
+
     // Java's `+` converts a value it joins to text itself, so `String.valueOf` is left out where another operand is text.
     def joinedText(index: Int) = symbol == "+" && values.zipWithIndex.exists((other, at) => at != index && isText(other) && !isToText(other))
 
@@ -256,8 +259,8 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
         arguments.mkString(" / ")
       case ("/", Seq(dividend, divisor)) =>
         WholeDivision.write(dividend -> arguments.head, divisor -> arguments(1), operand(_, scope))
-      case ("*", Seq(left, right)) if isText(left) => s"${operand(left, scope)}.repeat(Math.max(0, ${asNumber(right, BeDataType.Int, scope)}))"
-      case ("*", Seq(left, right)) if isText(right) => s"${operand(right, scope)}.repeat(Math.max(0, ${asNumber(left, BeDataType.Int, scope)}))"
+      case ("*", Seq(left, right)) if isText(left) => repeated(left, right)
+      case ("*", Seq(left, right)) if isText(right) => repeated(right, left)
       case ("<" | "<=" | ">" | ">=", Seq(left, right)) if isText(left) && isText(right) =>
         s"${arguments.head}.compareTo(${arguments(1)}) $symbol 0"
       case ("**", Seq(_, _)) =>
@@ -292,19 +295,13 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
     def index(expression: BeExpression) = asNumber(expression, BeDataType.Int, scope)
 
     (call.funcDef.intrinsic.get, call.arguments) match {
+      case (BeIntrinsic.ListSlice, Seq(start, end)) if method(call, 2).nonEmpty =>
+        s"new ArrayList<>($list.${method(call, 2).mkString}(${index(start)}, ${index(end)}))"
+      case (_, arguments) if method(call, arguments.size).nonEmpty => methodCall(call, list, scope)
       case (BeIntrinsic.ListOf, Nil) => "new ArrayList<>()"
       case (BeIntrinsic.ListOf, items) => s"new ArrayList<>(List.of(${items.map(item).mkString(", ")}))"
       case (BeIntrinsic.ListFilled, Seq(length, filler)) => s"new ArrayList<>(Collections.nCopies(${index(length)}, ${item(filler)}))"
-      case (BeIntrinsic.ListGet, Seq(position)) => s"$list.get(${index(position)})"
-      case (BeIntrinsic.ListSet, Seq(position, assigned)) => s"$list.set(${index(position)}, ${item(assigned)})"
-      case (BeIntrinsic.ListAppend, Seq(appended)) => s"$list.add(${item(appended)})"
-      case (BeIntrinsic.ListIndexOf, Seq(searched)) => s"$list.indexOf(${item(searched)})"
-      case (BeIntrinsic.ListRemoveAt, Seq(position)) => s"$list.remove(${index(position)})"
-      case (BeIntrinsic.ListInsert, Seq(position, inserted)) => s"$list.add(${index(position)}, ${item(inserted)})"
-      case (BeIntrinsic.ListLength, Nil) => s"$list.size()"
-      case (BeIntrinsic.ListContains, Seq(searched)) => s"$list.contains(${item(searched)})"
       case (BeIntrinsic.ListFrom, Seq(collection)) => s"new ArrayList<>(${value(collection, scope)})"
-      case (BeIntrinsic.ListSlice, Seq(start, end)) => s"new ArrayList<>($list.subList(${index(start)}, ${index(end)}))"
       case (other, _) => throw IllegalArgumentException(s"$other is not a list operation")
     }
   }
@@ -345,32 +342,30 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
       case (BeIntrinsic.SetOf, items) => s"new LinkedHashSet<>(List.of(${items.map(item).mkString(", ")}))"
       case (BeIntrinsic.SetFrom, Seq(collection)) => s"new LinkedHashSet<>(${value(collection, scope)})"
       case (BeIntrinsic.DictFrom, Seq(dict)) => s"new LinkedHashMap<>(${value(dict, scope)})"
-      case (BeIntrinsic.SetAdd, Seq(argument)) => s"$receiver.add(${item(argument)})"
-      case (BeIntrinsic.SetRemove, Seq(argument)) => s"$receiver.remove(${item(argument)})"
-      case (BeIntrinsic.SetContains, Seq(argument)) => s"$receiver.contains(${item(argument)})"
-      case (BeIntrinsic.SetSize, Nil) => s"$receiver.size()"
-      case (BeIntrinsic.SetAddAll, Seq(items)) => s"$receiver.addAll(${value(items, scope)})"
-      case (BeIntrinsic.SetRetainAll, Seq(items)) => s"$receiver.retainAll(${value(items, scope)})"
-      case (BeIntrinsic.SetRemoveAll, Seq(items)) => s"$receiver.removeAll(${value(items, scope)})"
-      case (BeIntrinsic.SetContainsAll, Seq(items)) => s"$receiver.containsAll(${value(items, scope)})"
       // Only an assignment's whole value, written by the statement writer as a copy and the in-place operation.
       case (operation, _) if SetFunctionality.algebra.contains(operation) => throw ProgrammingConversionException.unsupported(UnsupportedReason.SetAlgebraPlacement)
+      // A dictionary's keys and values as a new list.
+      case (BeIntrinsic.DictKeys | BeIntrinsic.DictValues, Nil) if method(call, 0).nonEmpty => s"new ArrayList<>($receiver.${method(call, 0).mkString}())"
+      case (_, arguments) if method(call, arguments.size).nonEmpty => methodCall(call, receiver, scope)
       case (BeIntrinsic.DictOf, Nil) => "new LinkedHashMap<>()"
       case (BeIntrinsic.DictOf, _) =>
         val entries = DictFunctionality.entries(call).map((entryKey, entryValue) => (keyed(entryKey), valued(entryValue)))
         if entries.size <= 10 then s"new LinkedHashMap<>(Map.of(${entries.map((k, v) => s"$k, $v").mkString(", ")}))"
         else s"new LinkedHashMap<>(Map.ofEntries(${entries.map((k, v) => s"Map.entry($k, $v)").mkString(", ")}))"
-      case (BeIntrinsic.DictGet, Seq(argument)) => s"$receiver.get(${keyed(argument)})"
-      case (BeIntrinsic.DictGetOrDefault, Seq(argument, fallback)) => s"$receiver.getOrDefault(${keyed(argument)}, ${valued(fallback)})"
-      case (BeIntrinsic.DictPut, Seq(argument, entryValue)) => s"$receiver.put(${keyed(argument)}, ${valued(entryValue)})"
-      case (BeIntrinsic.DictContainsKey, Seq(argument)) => s"$receiver.containsKey(${keyed(argument)})"
-      case (BeIntrinsic.DictRemove, Seq(argument)) => s"$receiver.remove(${keyed(argument)})"
-      case (BeIntrinsic.DictSize, Nil) => s"$receiver.size()"
-      case (BeIntrinsic.DictKeys, Nil) => s"new ArrayList<>($receiver.keySet())"
-      case (BeIntrinsic.DictValues, Nil) => s"new ArrayList<>($receiver.values())"
       case (other, _) => throw IllegalArgumentException(s"$other is not a set or dictionary operation")
     }
   }
+
+  /** The method Java writes `call`'s operation with `arity` arguments as, from the themes' tables
+    * ([[IntrinsicSpellings.methodName]]), as the binder reads it.
+    */
+  private def method(call: BeFunctionCall, arity: Int): Option[String] = call.funcDef.intrinsic.flatMap(IntrinsicSpellings.methodName(Java, _, arity))
+
+  /** `receiver.name(arguments)` for a collection operation Java writes as a [[method]]; each argument cast to its
+    * input's type like list items.
+    */
+  private def methodCall(call: BeFunctionCall, receiver: String, scope: JavaScope): String =
+    s"$receiver.${method(call, call.arguments.size).mkString}(${call.funcDef.inputs.map(input => asNumber(call.parameterValueMap(input), input.variableType, scope)).mkString(", ")})"
 
   /** Whether Java computes `expression` as an `int`: whole numbers, `int`s and loop counters, truncations and their
     * sums, differences and products.

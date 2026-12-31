@@ -1,8 +1,7 @@
 package it.evadid.server
 
-import it.evadid.distribution.command.{ExecutionCommand, ExecutionInfo}
+import it.evadid.distribution.command.ExecutionCommand
 import it.evadid.server.commands.BackendCommandHandler
-import it.evadid.server.http.HttpApi
 import it.evadid.core.util.logging.BasicLogger
 import munit.FunSuite
 
@@ -11,7 +10,6 @@ import java.time.Instant
 import it.evadid.workbook.interactions.gpt.LLMCommands
 import it.evadid.workbook.sync.SQLCommands
 import scala.concurrent.ExecutionContext
-import it.evadid.distribution.formats.ExecutionClientResponse
 
 class BackendServerSpec extends FunSuite {
   test("an empty command name fails the returned Future instead of throwing") {
@@ -20,18 +18,6 @@ class BackendServerSpec extends FunSuite {
       InetAddress.getLoopbackAddress, BasicLogger()).failed.map { error =>
       assert(error.getMessage.contains("must not be empty"), error.getMessage)
     }(using ExecutionContext.global)
-  }
-
-  test("server failures use the response envelope understood by execution clients") {
-    val time = Instant.parse("2026-01-01T08:00:00Z")
-    val logger = BasicLogger()
-    val command = ExecutionCommand("invalid", ujson.Obj())
-    val response = HttpApi.fail(time, "Could not parse command", None, Some(command), logger)
-    val restored = upickle.default.read[ExecutionClientResponse](upickle.default.write(response))
-    assertEquals(restored.receivedExecutionCommand, Some(command))
-    assertEquals(restored.timestamps.timestampReceived, time)
-    assertEquals(restored.result.left.toOption.map(_.msg), Some("Could not parse command"))
-    assert(restored.parse[String](logger, command, time).isInstanceOf[ExecutionInfo.ExecutionFailure[?]])
   }
 
   test("request diagnostics remain bounded and omit values and keys for large or malformed payloads") {

@@ -1,6 +1,7 @@
 package it.evadid.vm.conversion.intrinsics
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
+import it.evadid.vm.code.defining.BeIntrinsic
 import it.evadid.vm.conversion.Pipelines
 import it.evadid.vm.conversion.neutral.{NeutralCollectionOperation, NeutralExpression, NeutralOperator, NeutralProgram, NeutralType}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
@@ -55,9 +56,9 @@ class CollectionIntrinsicsSpec extends FunSuite {
     }, program.toString)
   }
 
-  test("a program's own set or dict function shadows the built-in") {
+  test("a program's own set or dict function is renamed, its calls with it") {
     val program = neutral(Python, "def set():\n    return 1\n\nx = set()\n")
-    assertEquals(assigned(program), Seq(E.Call(Seq("set"), Nil)))
+    assertEquals(assigned(program), Seq(E.Call(Seq("set_"), Nil)))
   }
 
   test("Java constructions: HashSet and HashMap, copied from List.of, Set.of and Map.of, and the immutable factories") {
@@ -76,5 +77,14 @@ class CollectionIntrinsicsSpec extends FunSuite {
       case S.Assign(_, Some(hint), _, _) => hint
     }.toSet
     assertEquals(hints, Set(NeutralType.SetOf(NeutralType.Integer), NeutralType.DictOf(NeutralType.Text, NeutralType.Integer)))
+  }
+
+  test("writers take a method's name and a set operator from the table the binder reads, the first name of several") {
+    assertEquals(IntrinsicSpellings.methodName(Python, BeIntrinsic.SetRemove, 1), Some("discard"))
+    assertEquals(IntrinsicSpellings.methodName(Java, BeIntrinsic.TextTrim, 0), Some("trim"))
+    assertEquals(IntrinsicSpellings.methodName(Python, BeIntrinsic.SetUnion, 1), Some("union"))
+    assertEquals(SetIntrinsics.operator(Python, BeIntrinsic.SetUnion), Some(NeutralOperator.BitOr))
+    assertEquals(SetIntrinsics.operator(Python, BeIntrinsic.SetAddAll), None)
+    assertEquals(SetIntrinsics.operator(Java, BeIntrinsic.SetUnion), None)
   }
 }

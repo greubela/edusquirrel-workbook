@@ -4,11 +4,15 @@ import it.evadid.vm.types.StringLiteral
 import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, Java, Python, ProgrammingLanguage, SnapLanguage}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeDefineFunction, BeIntrinsic}
-import it.evadid.vm.code.usage.BeFunctionCall
+import it.evadid.vm.code.usage.{BeFunctionCall, BeUseValue}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
-import it.evadid.vm.types.BeDataType
+import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
 
-/** Text operations share zero-based positions and literal (not regular-expression) separators. */
+import scala.collection.immutable.ListMap
+
+/** Text operations share zero-based positions and literal (not regular-expression) separators. A character's code is
+  * its Unicode code point; a letter is a character of Unicode's letter categories, as in Python and Java.
+  */
 private[vm] object TextIntrinsics extends IntrinsicTheme {
 
   import BeDataType.{String as Text, Int as Index, Boolean as Truth, ListType}
@@ -21,7 +25,10 @@ private[vm] object TextIntrinsics extends IntrinsicTheme {
     IntrinsicTheme.function("text_lower", Seq("text" -> Text), Text, TextLower),
     IntrinsicTheme.function("text_trim", Seq("text" -> Text), Text, TextTrim),
     IntrinsicTheme.function("text_contains", Seq("text" -> Text, "part" -> Text), Truth, TextContains),
-    IntrinsicTheme.function("text_split", Seq("text" -> Text, "separator" -> Text), ListType(Text), TextSplit))
+    IntrinsicTheme.function("text_split", Seq("text" -> Text, "separator" -> Text), ListType(Text), TextSplit),
+    IntrinsicTheme.function("text_code", Seq("text" -> Text), Index, TextCode),
+    IntrinsicTheme.function("text_from_code", Seq("code" -> Index), Text, TextFromCode),
+    IntrinsicTheme.function("text_is_letters", Seq("text" -> Text), Truth, TextIsLetters))
   private val byIntrinsic = definitions.map((_, definition) => definition.intrinsic.get -> definition).toMap
   val intrinsics: Set[BeIntrinsic] = byIntrinsic.keySet
 
@@ -34,15 +41,65 @@ private[vm] object TextIntrinsics extends IntrinsicTheme {
   override def signature(intrinsic: BeIntrinsic, receiver: BeDataType): Option[BeDefineFunction] =
     Option.when(receiver == Text)(byIntrinsic.get(intrinsic)).flatten.map(definition => definition.copy(inputs = definition.inputs.drop(1)))
 
-  override val methods: Map[(ProgrammingLanguage, String, Int), BeIntrinsic] = Map(
+  override val methods: ListMap[(ProgrammingLanguage, String, Int), BeIntrinsic] = ListMap(
     (Java, "length", 0) -> TextLength, (Java, "toUpperCase", 0) -> TextUpper,
     (Java, "toLowerCase", 0) -> TextLower, (Java, "trim", 0) -> TextTrim, (Java, "strip", 0) -> TextTrim, (Java, "contains", 1) -> TextContains,
     (Python, "upper", 0) -> TextUpper, (Python, "lower", 0) -> TextLower,
-    (Python, "strip", 0) -> TextTrim, (Python, "split", 1) -> TextSplit, (ArduinoC, "length", 0) -> TextLength)
+    (Python, "strip", 0) -> TextTrim, (Python, "split", 1) -> TextSplit, (Python, "isalpha", 0) -> TextIsLetters,
+    (ArduinoC, "length", 0) -> TextLength)
+
+  /** The count of a repetition `language` writes as the method `name` of a text with `arguments`, which the shared
+    * tree writes as the text operator `*`: Java's `s.repeat(n)`. Java's writer guards Python's empty text for a negative
+    * count as `s.repeat(Math.max(0, n))`, which is read back as `s * n`.
+    */
+  private def repetitionCount(language: ProgrammingLanguage, name: String, arguments: List[BeExpression]): Option[BeExpression] =
+    arguments match {
+      case List(count) if repetitionMethod(language).contains(name) => Some(count match {
+        case maximum: BeFunctionCall if maximum.funcDef.intrinsic.contains(Maximum) => maximum.arguments match {
+          case List(BeUseValue(BeDataValueLiteral("0"), _), guarded) => guarded
+          case _ => count
+        }
+        case other => other
+      })
+      case _ => None
+    }
+
+  /** The method of text `language` writes the text operator `*` as, read and written: Java's `repeat`. */
+  def repetitionMethod(language: ProgrammingLanguage): Option[String] = Option.when(language == Java)("repeat")
+
+  /** The text operator `*`: a text repeated a number of times. */
+  private val repetition: Option[BeDefineFunction] = CoreLibrary.operatorDefinitionsWithSymbols.collectFirst {
+    case ("*", function) if function.inputs.headOption.exists(_.variableType == Text) => function
+  }
+
+  /** `text` repeated `count` times ([[repetition]]). */
+  private def repeated(text: BeExpression, count: BeExpression): Option[BeExpression] =
+    repetition.map(definition => BeFunctionCall.fromDefinition(definition, definition.inputs.zip(List(text, count)).toMap))
+
+  /** A text's repetition ([[repetitionCount]]), then its methods. */
+  override private[conversion] val resolutions: Seq[TypedResolution] = Seq(
+    (language, use) => use match {
+      case TypedUse.Method(text, name, arguments, _) if text.staticInformationExpression.staticType == Text =>
+        repetitionCount(language, name, arguments).flatMap(count => repeated(text, count).map(Resolved.Bound(_)))
+      case _ => None
+    },
+    TypedResolution.methods(this, _ == Text)((intrinsic, text, arguments) => Right(call(intrinsic, text, arguments))))
+
+  override val unsupported: Seq[UnsupportedCall] =
+    Seq(Seq("String", "format"), Seq("String", "join")).map(UnsupportedCall(Java, _))
 
   override val spellings: Seq[IntrinsicSpelling] = Seq(
     IntrinsicSpelling(Java, Seq("WorkbookText", "split"), Some(2), Some("WorkbookText"), IntrinsicTheme.shared("text_split")),
-    IntrinsicSpelling(Java, Seq("String", "valueOf"), Some(1), Some("String"), {
+    IntrinsicSpelling(Java, Seq("WorkbookText", "isLetters"), Some(1), Some("WorkbookText"), IntrinsicTheme.shared("text_is_letters")),
+    IntrinsicSpelling(Python, Seq("ord"), Some(1), None, IntrinsicTheme.shared("text_code")),
+    IntrinsicSpelling(Python, Seq("chr"), Some(1), None, IntrinsicTheme.shared("text_from_code")),
+    // Java's code of the first character: the shared operation's text has only that one.
+    IntrinsicSpelling(Java, Seq("Character", "codePointAt"), Some(2), None, {
+      case Seq(text, E.Literal("0")) => Some(E.Call(Seq("text_code"), Seq(text)))
+      case _ => None
+    }),
+    IntrinsicSpelling(Java, Seq("Character", "toString"), Some(1), None, IntrinsicTheme.shared("text_from_code")),
+    IntrinsicSpelling(Java, Seq("String", "valueOf"), Some(1), None, {
       case Seq(E.MethodCall(receiver, "charAt", Seq(index))) => Some(E.Call(Seq("text_letter"), Seq(receiver, index)))
       case Seq(E.Call(path, Seq(index))) if path.size > 1 && path.last == "charAt" =>
         Some(E.Call(Seq("text_letter"), Seq(path.init.tail.foldLeft[E](E.Name(path.head))(E.Member(_, _)), index)))
@@ -52,8 +109,11 @@ private[vm] object TextIntrinsics extends IntrinsicTheme {
     IntrinsicSpelling(SnapLanguage, Seq("reportTextAttribute"), Some(1), None, IntrinsicTheme.shared("text_length"), options = Seq("length")),
     IntrinsicSpelling(SnapLanguage, Seq("reportTextAttribute"), Some(1), None, IntrinsicTheme.shared("text_upper"), options = Seq("upper case")),
     IntrinsicSpelling(SnapLanguage, Seq("reportTextAttribute"), Some(1), None, IntrinsicTheme.shared("text_lower"), options = Seq("lower case")),
+    // Snap has no letter class, so `text_is_letters` has no block (`SnapControlFlow.intrinsicsWithoutBlocks`).
+    IntrinsicSpelling(SnapLanguage, Seq("reportUnicode"), Some(1), None, IntrinsicTheme.shared("text_code")),
+    IntrinsicSpelling(SnapLanguage, Seq("reportUnicodeAsLetter"), Some(1), None, IntrinsicTheme.shared("text_from_code")),
     // Arduino C makes a text literal a `String` where C would add to its address; a letter is a `char` made a `String`.
-    IntrinsicSpelling(ArduinoC, Seq("String"), Some(1), Some("String"), {
+    IntrinsicSpelling(ArduinoC, Seq("String"), Some(1), None, {
       case Seq(literal@E.Literal(raw)) if StringLiteral.isQuoted(raw) => Some(literal)
       case Seq(E.MethodCall(receiver, "charAt", Seq(index))) => Some(E.Call(Seq("text_letter"), Seq(receiver, index)))
       case _ => None

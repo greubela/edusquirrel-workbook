@@ -7,7 +7,6 @@ import it.evadid.vm.execution.{FunctionReference, ProgramValue}
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage}
 import it.evadid.core.datastructures.language.{LanguageMap, LanguageMapContentId}
 import it.evadid.workbook.elements.WorkbookContent
-import it.evadid.workbook.content.test.CreateTestWorkbook
 import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookId, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.grading.{Assessment, Verdict}
 import it.evadid.workbook.abstractions.scaffolding.Hint
@@ -45,7 +44,7 @@ class PersistedHistorySnapshotSpec extends FunSuite {
 
   private def id(n: Int) = EventId(f"00000000-0000-4000-8000-$n%012d")
 
-  private lazy val workbooks = (CreateTestWorkbook() +: DigitalWorkbookCatalog.entries.flatMap(_.native.map(_.factory()))).map(_.createWorkbook)
+  private lazy val workbooks = WorkbookRegister.pages.map(_._2().createWorkbook)
   private lazy val published = workbooks.flatMap(_.allInteractionsInThisInstance)
   // Schema samples must not change when an authored questionnaire gains or loses statements.
   private val fixedSamples: Seq[WorkbookInteractionElement[? <: InteractionFormat]] = Seq(

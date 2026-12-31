@@ -134,9 +134,9 @@ dialog {
 
 }
 
-/* Texts placed between task boxes in a section line up with the boxes: as wide as a box (.container-exercise: the
-   work area and its --space-lg padding on each side), a term's bar included. */
-.workbook-body > .display-element {
+/* Texts and interactions (e.g. a slideshow) placed between task boxes in a section line up with the boxes: as wide as
+   a box (.container-exercise: the work area and its --space-lg padding on each side), a term's bar included. */
+.workbook-body > :is(.display-element, .interaction-element) {
     box-sizing: border-box;
     max-width: calc(var(--workarea-width) + 2 * var(--space-lg));
     margin: 0 auto;
@@ -186,9 +186,12 @@ dialog {
     --progress-color: var(--color-background-colored-required-correct);
 }
 
-.status-correct,
-.status-correct-ai {
+.status-correct {
     --progress-color: var(--color-background-colored-correct);
+}
+
+.status-correct-ai {
+    --progress-color: var(--color-background-colored-correct-ai);
 }
 
 .interaction-element-info {
@@ -733,7 +736,7 @@ dialog {
 
 /* Not yet checked: light, so the checked tests' colours stand out. */
 .test-overview .test-overview__dot.feedback-status--neutral:is(*, :hover, :focus) {
-    background: color-mix(in srgb, var(--tone) 35%, transparent);
+    background: var(--tone-faint);
 }
 
 .test-overview .test-overview__dot--views:is(*, :hover, :focus) {
@@ -1045,6 +1048,7 @@ button:disabled {
     justify-content: space-between;
     align-items: center;
     gap: var(--space-md);
+    box-sizing: border-box;
     width: min(100%, 980px);
     margin: var(--space-xl) auto;
     padding: 0 var(--space-xl);

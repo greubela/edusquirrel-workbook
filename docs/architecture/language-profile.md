@@ -47,6 +47,29 @@ switch. Conversions themselves are described in [programming conversions](progra
   [0, 1) and Arduino's exclusive `random` bound, Snap's 1-based positions and the custom reporters Snap lacks
   (`SnapIntrinsicBlocks`). Operators read through `OperatorIntrinsics` (`readCFamily` for Java and Arduino C); Snap's
   operator blocks are one table (`SnapControlFlow.OperatorToSnapReporter`) its reader reads back.
+- **The themes also hold what reading needs beyond calls**, so the binder has no case per language: constants written
+  as names or fields (`IntrinsicField`: `Math.PI`, `pi`, Arduino's `HIGH`), calls known to have no shared meaning
+  (`UnsupportedCall`), and how uses are resolved whose meaning needs the operands' types (`TypedResolution`, listed by
+  each theme: methods of texts and collections, set algebra on operators and `issubset`, `len`, `index_of(xs, v)`,
+  Python's `remove`/`pop`, Java's `repeat`). The binder asks them at one place (`IntrinsicSpellings.resolve`) and has
+  no case per language; what needs no types is resolved before binding (`ReadIntrinsicCalls`). A negative bound
+  counting from the end is said by the lowering (`fromEnd` on `Index` and `ListOperation`).
+- **Writers write from the same tables**: an operation a language writes as a method of its receiver takes its name
+  from the theme's `methods` (`IntrinsicSpellings.methodName`; where several names mean one operation, the first is
+  written: Python's `discard`, Java's `trim`), and Python's set operators from the table the binder reads them by
+  (`SetIntrinsics.operator`: `a | b`, `a >= b` of two sets). A writer keeps by hand only forms that are no such method:
+  subscripts, `len`, `in`, constructions and the wrappers around a method (`list(d.keys())`, `d.pop(k, None)`).
+- **Several spellings of one thing are unified once**: if a language has several spellings for the same thing, its
+  normalizer unifies them where that is unambiguous without types, otherwise the binder does through the intrinsics
+  tables. Each such resolution is a data type of its own (replacement pattern or typed resolution), not part of the
+  other reading or binding logic. Reader, binder and writer have no language cases.
+- **A built-in's name is the built-in's alone**: the names a language's library takes (`SourceNames.libraryNames`), its
+  constants' (`pi`) and console output's (`print`, `println`) are reserved on reading as keywords are
+  (`IntrinsicSpellings.reservedNames`). A function, class, variable or parameter a program names so is renamed with a
+  trailing underscore wherever it stands (`ReadIntrinsicCalls`: a function `len` and its calls become `len_`), as the
+  writers keep such names apart; naming styles read the underscore back, so a writer of another language writes the
+  plain name. Reading and binding therefore need no check whether the program shadows a built-in; only a library the
+  program holds as its own definitions (Java's `WorkbookText`, Python's `index_of`) still shadows its spellings.
 - **Snap has no Python names**: a block the table gives no meaning (`doWait`) is read as a call of its selector. The
   block catalogue is Snap's palette alone (selector, tab, slot kinds, injected blocks); a custom block's name follows
   from its spec (`SnapCustomBlockRules.functionName`).

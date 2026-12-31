@@ -20,8 +20,12 @@
   "compressionDescription": "Explore la compression sans perte et avec perte. Cahier en allemand.",
   "phishingTitle": "Démasquer l’hameçonnage !",
   "phishingDescription": "Examine des messages, des domaines et des pièces jointes dans un simulateur de messagerie.",
+  "faceRecognitionTitle": "Comment un ordinateur « reconnaît »-il les visages ?",
+  "faceRecognitionDescription": "Compare des visages comme des points, attribue-les avec les k plus proches voisins et programme l’algorithme en Python.",
   "trackingTitle": "Le pistage sur le web",
   "trackingDescription": "Crée des profils publicitaires, examine les cookies et les bannières de cookies et planifie ta protection contre le pistage.",
+  "autonomousWeaponsTitle": "Les systèmes d’armes autonomes sont-ils plus objectifs que les soldats humains ?",
+  "autonomousWeaponsDescription": "Entraîne et trompe des modèles d’IA, examine des cartes de saillance et juge si les systèmes d’armes autonomes sont plus objectifs que les humains.",
   "scratchTitle": "Introduction à Scratch : Flappy Bird",
   "scratchDescription": "Programme ton propre jeu pas à pas.",
   "caesarTitle": "Programmer avec le chiffre de César",
@@ -34,6 +38,8 @@
   "robotDescription": "Poser des briques et des marques avec un robot : séquences, boucles à compteur et boucles conditionnelles en Snap, Python ou Java.",
   "primmPythonTitle": "Débuter en Python avec PRIMM (numérique)",
   "primmPythonDescription": "Le cours Python de Max avec un éditeur : prédire, exécuter, examiner, modifier et écrire du code.",
+  "primmPythonExamplesTitle": "Exemples PRIMM : César et notes (numérique)",
+  "primmPythonExamplesDescription": "Les fiches d'exemple de Max avec un éditeur : le chiffre de César avec ord et chr, et l'évaluation d'une moyenne.",
   "evacuationTitle": "Évacuation avec des automates cellulaires",
   "evacuationDescription": "Construis des étages, compare des dispositions de casiers et de portes, et interroge les modèles d’évacuation.",
   "shapeOfTheDayTitle": "Motif du jour",
@@ -48,12 +54,14 @@
   "downloadDescription": "Cahiers à télécharger en PDF ou ZIP, à imprimer ou avec un logiciel pour ton propre ordinateur.",
   "offersTitle": "Autres ressources",
   "offersDescription": "Collections et projets d’autres fournisseurs. Ils s’ouvrent dans un nouvel onglet.",
+  "unfinishedMaterialTitle": "Matériel inachevé (aperçu)",
+  "unfinishedMaterialDescription": "Cahiers dans lesquels des tâches manquent encore ou sont remplacées par des tâches plus simples. Pour essayer, pas pour la classe ; d’ici là, la version à télécharger fait foi.",
   "statusNew": {
     "template": "Nouveau · depuis le _"
   },
   "statusReady": "Terminé",
-  "statusInProgress": "En cours",
-  "statusExperimental": "Expérimental",
+  "statusUnstable": "Instable",
+  "statusUnfinished": "Inachevé",
   "openingExternal": "externe ↗",
   "openingDownload": {
     "template": "⤓ _"

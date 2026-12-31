@@ -36,6 +36,7 @@ enum AssignmentLayout derives ReadWriter {
 /** Assigns each item one of the categories. A category may take several items or none, so categories can be
   * distractors. With `expected` (the correct category of every item) an [[AssignmentGrader]] grades it; without, it
   * is ungraded, as a survey. The companion's methods build the common configurations.
+  * To do (docs/project/interaction-consolidation.md): an item in several categories (n:m).
   */
 case class AssignmentInteraction(override val elementId: ElementId, instruction: Option[LanguageMapContentId],
     items: Seq[AssignmentItem], categories: Seq[WorkbookContent], expected: Option[Seq[Int]],
@@ -73,6 +74,13 @@ case class AssignmentInteraction(override val elementId: ElementId, instruction:
   /** The category of every item in `state`. */
   def categoriesOf(state: AssignmentState): Seq[Option[Int]] = clean(state).categoryByItem
 
+  /** The items `state` assigns to `category`, in item order. */
+  def itemsIn(state: AssignmentState, category: Int): Seq[Int] =
+    categoriesOf(state).zipWithIndex.collect { case (Some(`category`), item) => item }
+
+  /** The items `state` assigns to no category yet, in item order. */
+  def unassignedItems(state: AssignmentState): Seq[Int] = categoriesOf(state).zipWithIndex.collect { case (None, item) => item }
+
   /** The category of `item` in `state`. */
   def categoryOf(state: AssignmentState, item: Int): Option[Int] = categoriesOf(state).lift(item).flatten
 
@@ -97,13 +105,15 @@ case class AssignmentInteraction(override val elementId: ElementId, instruction:
   }
 
   /** The first item not yet assigned, which a board offers next. */
-  def nextItem(state: AssignmentState): Option[Int] = clean(state).categoryByItem.indexOf(None) match {
-    case -1 => None
-    case index => Some(index)
-  }
+  def nextItem(state: AssignmentState): Option[Int] = unassignedItems(state).headOption
 }
 
 object AssignmentInteraction {
+
+  /** Each statement rated on the same categories, graded where `expected` is given. */
+  def scale(elementId: ElementId, statements: Seq[WorkbookContent], categories: Seq[WorkbookContent],
+      expected: Option[Seq[Int]]): AssignmentInteraction =
+    AssignmentInteraction(elementId, None, statements.map(AssignmentItem(_)), categories, expected, layout = AssignmentLayout.Scale)
 
   /** Statements connected with categories by lines, graded on request. */
   def matching(elementId: ElementId, instruction: Option[LanguageMapContentId], items: Seq[WorkbookContent],

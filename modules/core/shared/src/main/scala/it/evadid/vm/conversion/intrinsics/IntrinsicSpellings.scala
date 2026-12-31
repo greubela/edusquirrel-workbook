@@ -3,10 +3,11 @@ package it.evadid.vm.conversion.intrinsics
 import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
-import it.evadid.vm.code.defining.BeDefineFunction
+import it.evadid.vm.code.defining.{BeDefineFunction, BeIntrinsic}
 import it.evadid.vm.conversion.neutral.NeutralExpression
 import it.evadid.vm.types.BeDataType
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
+import it.evadid.vm.naming.SourceNames
 
 /** Module 5: how Java and Python write the shared built-ins and library calls, by theme ([[IntrinsicTheme]]), read by
   * [[ReadIntrinsicCalls]] and the binder, and written by the writers ([[spelling]]). Where several spellings mean the
@@ -29,16 +30,49 @@ private[vm] object IntrinsicSpellings {
 
   private val written: Seq[IntrinsicSpelling] = themes.flatMap(_.spellings)
 
-  private val unsupportedPython = Set("round", "chr", "ord", "isinstance", "type", "sum", "sorted", "enumerate")
-  private val unsupportedPythonModules = Set("math", "random")
-  private val unsupportedJava = Set("System.out.printf", "System.err.printf", "String.format", "String.join",
-    "Integer.toString", "Long.toString", "Double.toString", "Collections.sort", "java.util.Collections.sort")
+  private val fields: Seq[IntrinsicField] = themes.flatMap(_.fields)
 
-  /** Standard calls known to have no shared semantics. User declarations take precedence in the front ends. */
+  private val unsupported: Seq[UnsupportedCall] = themes.flatMap(_.unsupported)
+
+  private val resolutions: Seq[TypedResolution] = themes.flatMap(_.resolutions)
+
+  /** The names built-ins take in `language`, which a program's own definitions do not share: its library's
+    * ([[SourceNames.libraryNames]]), its constants' ([[IntrinsicField]]: Python's `pi`) and the names the binder reads
+    * by name in every language: console output's ([[SystemIntrinsics.names]]: `print`, `println`) and the conversions'
+    * ([[ConversionIntrinsics.names]]: `str`). Reading renames a program's own definition of one ([[ReadIntrinsicCalls]]),
+    * so a call of such a name always means the built-in.
+    */
+  def reservedNames(language: ProgrammingLanguage): Set[String] =
+    SourceNames.libraryNames.getOrElse(language, Set.empty) ++ fields.filter(_.language == language).flatMap(_.path.headOption) ++
+      SystemIntrinsics.names ++ ConversionIntrinsics.names
+
+  /** `name` as a program written in `language` spells it: a name reading renamed as a built-in's ([[reservedNames]]:
+    * `len_`) without its underscore, as messages name it.
+    */
+  def asWritten(language: ProgrammingLanguage, name: String): String =
+    SourceNames.keptApartFrom(name).filter(reservedNames(language)).getOrElse(name)
+
+  /** What `use`, written in `language`, means by its operands' types: the first theme resolution that applies
+    * ([[TypedResolution]]); none when the binder binds it as it is.
+    */
+  def resolve(language: ProgrammingLanguage, use: TypedUse): Option[Resolved] =
+    resolutions.iterator.flatMap(_.resolve(language, use)).nextOption()
+
+  /** How `language` writes the shared constant `meaning` (`pi`): the path of its first field ([[IntrinsicTheme.fields]]). */
+  def fieldOf(language: ProgrammingLanguage, meaning: Seq[String]): Option[String] =
+    fields.find(field => field.language == language && field.meaning == meaning).map(_.path.mkString("."))
+
+  /** The constant `language` writes as the name or field `path`, if any ([[IntrinsicTheme.fields]]). */
+  def field(language: ProgrammingLanguage, path: Seq[String]): Option[IntrinsicField] =
+    fields.find(field => field.language == language && field.path == path)
+
+  /** Standard calls known to have no shared semantics ([[IntrinsicTheme.unsupported]]). User declarations take
+    * precedence in the front ends.
+    */
   def unsupportedCall(language: ProgrammingLanguage, path: Seq[String]): Option[UnsupportedReason] =
-    Option.when(language == AppLanguage.Python && (path.size == 1 && unsupportedPython(path.head) ||
-      path.headOption.exists(unsupportedPythonModules) && of(language, path).isEmpty) ||
-      language == AppLanguage.Java && unsupportedJava(path.mkString(".")))(UnsupportedReason.NoSharedCall(path.mkString(".")))
+    Option.when(unsupported.exists(call => call.language == language &&
+      (if call.wholeModule then path.headOption == call.path.headOption && of(language, path).isEmpty else call.path == path)))(
+      UnsupportedReason.NoSharedCall(path.mkString(".")))
 
   /** The methods a value of type `receiver` has in `language`, as the binder reads their calls by the themes' [[IntrinsicTheme.methods]]
     * (`CallBinding.instanceCall`): each name with its signature ([[IntrinsicTheme.signature]]), by name.
@@ -47,6 +81,12 @@ private[vm] object IntrinsicSpellings {
     themes.toVector.flatMap(theme => theme.methods.toVector.flatMap { case ((written, name, _), intrinsic) =>
       Option.when(written == language)(theme.signature(intrinsic, receiver).map(name -> _)).flatten
     }).sortBy((name, function) => (name, function.inputs.size))
+
+  /** The method `language` writes the operation `intrinsic` with `arity` arguments as, read by the binder and written
+    * by the writers ([[IntrinsicTheme.methodName]]).
+    */
+  def methodName(language: ProgrammingLanguage, intrinsic: BeIntrinsic, arity: Int): Option[String] =
+    themes.iterator.flatMap(_.methodName(language, intrinsic, arity)).nextOption()
 
   /** The attributes a value of type `receiver` has in `language`, with their types: Java's `length` of a list or array
     * ([[ListIntrinsics.lengthAttribute]]).

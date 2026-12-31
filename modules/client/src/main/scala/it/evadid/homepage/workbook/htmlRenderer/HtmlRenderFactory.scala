@@ -32,7 +32,7 @@ import it.evadid.workbook.interactions.qr.CreateQrCodeInteraction
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.qr.CreateQrCodeInteractionRenderer
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.elements.display.*
-import it.evadid.workbook.interactions.basic.{LabeledCheckboxInteraction, LabeledNumberInteraction, TextInteraction}
+import it.evadid.workbook.interactions.basic.{LabeledCheckboxInteraction, NumberInteraction, TextInteraction}
 import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.{HtmlMailPreviewRenderer, HtmlMailSortingSolutionRenderer, HtmlSketchDownloadRenderer}
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
 import it.evadid.workbook.interactions.slideshow.Slideshow
@@ -121,15 +121,12 @@ object HtmlRenderFactory {
     // The factory was chosen by the element's class, so it takes the element.
     lineFactoryOf(element).map(factory => fullInfo => factory.asInstanceOf[LineBasedRenderingFactory[WorkbookElement]].renderWorkbookElement(fullInfo, element))
 
-  /** The view of `answer` to `interaction` on a copy that nothing saves ([[AnswerBinding.copy]]), where its renderer
-    * shows any answer ([[AnswerView.Factory]]).
-    */
-  def answerViewOf[F <: InteractionFormat](fullInfo: FullInfo, interaction: WorkbookInteractionElement[F],
-      answer: InteractionFormat.State[F]): Option[AnswerView] =
+  /** The renderer of `interaction` where it builds its view on an answer ([[AnswerView.Factory]]). */
+  def answerViewFactoryOf[F <: InteractionFormat](interaction: WorkbookInteractionElement[F]): Option[AnswerView.Factory[F, WorkbookInteractionElement[F]]] =
     lineFactoryOf(interaction).collect { case factory: AnswerView.Factory[?, ?] =>
       // The factory was chosen by the interaction's class, so it takes the interaction and its answers.
       factory.asInstanceOf[AnswerView.Factory[F, WorkbookInteractionElement[F]]]
-    }.filter(_.showsAnyAnswer(interaction)).map(_.answerView(fullInfo, interaction, AnswerBinding.copy(interaction, answer)))
+    }
 
   /** The renderer of `element` as a line; none for a type without one. */
   private def lineFactoryOf(element: WorkbookElement): Option[LineBasedRenderingFactory[?]] =
@@ -163,7 +160,7 @@ object HtmlRenderFactory {
       case q: CreateQrCodeInteraction => Some(CreateQrCodeInteractionRenderer)
       case i: TextInteraction => Some(HtmlSimpleTextInteractionRenderer)
       case i: LabeledCheckboxInteraction => Some(HtmlBasicCheckboxRenderer)
-      case i: LabeledNumberInteraction => Some(HtmlBasicNumberRenderer)
+      case i: NumberInteraction => Some(HtmlNumberInteractionRenderer)
       case r: ReorderInteraction => Some(HtmlReorderInteractionRenderer)
       case i: AssignmentInteraction => Some(HtmlAssignmentRenderer)
       // plugins -- turtle

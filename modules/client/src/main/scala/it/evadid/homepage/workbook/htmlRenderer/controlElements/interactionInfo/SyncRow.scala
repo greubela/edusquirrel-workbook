@@ -22,7 +22,7 @@ private[interactionInfo] object SyncRow {
       case (Status.Disabled, _, _) => text(WorkbookLabel.InteractionRow("SyncOff"))
       case (_, confirmed, total) => text(WorkbookLabel.InteractionRow("Synced")).map(_.filledIn(Seq(confirmed.toString, total.toString)))
     }
-    InteractionRow("sync", summary.map(_.status).distinct.map(icon), WorkbookLabel.InteractionRow("Sync"), count, Val(None), () => InteractionRow.Columns(
+    InteractionRow("sync", InteractionRow.Entry(summary.map(_.status).distinct.map(icon), WorkbookLabel.InteractionRow("Sync"), count), () => InteractionRow.Columns(
       child <-- summary.map(_.status == Status.Disabled).distinct.map {
         case true => span(cls := "interaction-drawer__note", child.text <-- count)
         case false => ResultButton(summary.map(current => tone(current.status)), summary.map(_.places.map(place => placeTone(place.state))),
@@ -32,7 +32,7 @@ private[interactionInfo] object SyncRow {
             case PlaceState.Pending => FeedbackEntryRow(Tone.Pending.icon, Tone.Pending, text(place.definition.title),
               text(WorkbookLabel.InteractionRow("PlacePending")), None, None)
             case PlaceState.Failed(failure) => FeedbackEntryRow(UiIcon.SyncFailed, Tone.Error, text(place.definition.title),
-              text(WorkbookLabel.InteractionRow("PlaceFailed")), Some(failure.at), Some(text(WorkbookLabel.failure(failure.cause))))
+              text(WorkbookLabel.InteractionRow("PlaceFailed")), Some(failure.at), Some(FeedbackEntryRow.words(text(WorkbookLabel.failure(failure.cause)))))
           }))), count)
       },
       button(typ := "button", cls := "interaction-drawer__link", UiIcon.Settings.element,

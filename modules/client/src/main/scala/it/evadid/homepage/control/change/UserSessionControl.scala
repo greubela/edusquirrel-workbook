@@ -17,7 +17,7 @@ import it.evadid.homepage.control.model.*
 import com.raquo.laminar.api.L.{EventStream, Signal, Var}
 import scala.concurrent.*
 import scala.util.{Failure, Success}
-import it.evadid.workbook.content.DigitalWorkbookCatalog
+import it.evadid.workbook.content.WorkbookRegister
 import scala.util.control.NonFatal
 
 /** Authentication, session restoration and user transitions; navigation has its own control. */
@@ -110,10 +110,10 @@ final class UserSessionControl(val fullInfo: FullInfo) {
         Future.failed(error)
     }
 
-  /** The current definition of the workbook `id`: the open one, else the catalog's. */
+  /** The current definition of the workbook `id`: the open one, else the register's. */
   private def workbookOf(id: WorkbookId): Option[AllWorkbookInfo] =
     fullInfo.current.workbookInfo.filter(_.loadedWorkbook.workbookId == id).orElse(
-      DigitalWorkbookCatalog.factory(id).map(_.createEverything))
+      WorkbookRegister.factory(id).map(_.createEverything))
 
   /** Signs in as the session's user if needed, opens the session's workbook and restores its answers into it.
     * The returned future completes once the answers are restored.

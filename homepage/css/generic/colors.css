@@ -11,13 +11,14 @@
     --color-catalog-audience-text: var(--color-blue-8);
     --color-catalog-status-new: var(--color-green-0);
     --color-catalog-status-new-text: var(--color-green-7);
-    --color-catalog-status-in-progress: var(--color-yellow-1);
-    --color-catalog-status-in-progress-text: var(--color-yellow-12);
-    --color-catalog-status-experimental-text: var(--color-red-7);
-    --color-catalog-status-experimental-border: var(--color-red-3);
+    --color-catalog-status-unstable: var(--color-yellow-1);
+    --color-catalog-status-unstable-text: var(--color-yellow-12);
+    --color-catalog-status-unfinished-text: var(--color-red-7);
+    --color-catalog-status-unfinished-border: var(--color-red-3);
     --color-blockchain-invalid: var(--color-text-secondary);
     --color-blockchain-block-valid: color-mix(in srgb, var(--color-accent-success) 20%, transparent);
     --color-blockchain-block-invalid: color-mix(in srgb, var(--color-accent-error) 16%, transparent);
+    --color-number-ignored: color-mix(in srgb, var(--color-accent-error) 25%, transparent);
     --color-mail-border: var(--color-gray-3);
     --color-mail-selected: var(--color-background-colored);
     --color-mail-selected-border: var(--color-blue-6);
@@ -153,7 +154,8 @@
     --color-block-yellow-3: #C19554;
     --color-block-yellow-4: #C1A883;
     /* Snap's category colours for blocks drawn in Snap's look without Snap: SpriteMorph.prototype.blockColor of the
-       bundled editor (adjustedObjects.js), which the native editor reads itself. */
+       bundled editor (objects.js; embroidery: SnapBlockCatalog.ExtraCategories), which the native editor reads itself.
+       Snap draws on a canvas and cannot read CSS, so these repeat Snap's values. */
     --color-snap-motion: #4A6CD4;
     --color-snap-looks: #8F56E3;
     --color-snap-sound: #CF4AD9;
@@ -221,6 +223,8 @@
     --color-background-colored-accented-strong: var(--color-blue-4);
 
     --color-background-colored-correct: var(--color-green-5);
+    /* Judged correct by an AI, which may be mistaken: a lighter green. */
+    --color-background-colored-correct-ai: var(--color-green-2);
     --color-progress-open: var(--color-gray-3);
     --color-background-colored-incorrect: var(--color-red-2);
     --color-background-colored-partially-correct: var(--color-red-1);
@@ -237,6 +241,8 @@
     /* Feedback panel tones (interaction-feedback.css) */
     --feedback-correct: var(--color-green-7);
     --feedback-correct-surface: color-mix(in srgb, var(--color-green-5) 12%, var(--color-surface-base));
+    --feedback-correct-ai: var(--color-green-6);
+    --feedback-correct-ai-surface: color-mix(in srgb, var(--color-green-2) 14%, var(--color-surface-base));
     --feedback-partial: var(--color-yellow-8);
     --feedback-partial-surface: color-mix(in srgb, var(--color-yellow-5) 18%, var(--color-surface-base));
     --feedback-incorrect: var(--color-red-7);
@@ -517,11 +523,13 @@
     --color-taskbox-btn-bg: var(--editor-code-surface);
     --color-taskbox-btn-text: var(--editor-accent);
     --feedback-correct: var(--color-green-3);
+    --feedback-correct-ai: var(--color-green-1);
     --feedback-partial: var(--color-yellow-3);
     --feedback-incorrect: var(--color-red-3);
     --feedback-pending: var(--editor-accent);
     --feedback-neutral: var(--editor-muted);
     --feedback-correct-surface: color-mix(in srgb, var(--color-green-5) 18%, var(--editor-code-surface));
+    --feedback-correct-ai-surface: color-mix(in srgb, var(--color-green-2) 14%, var(--editor-code-surface));
     --feedback-partial-surface: color-mix(in srgb, var(--color-yellow-5) 18%, var(--editor-code-surface));
     --feedback-incorrect-surface: color-mix(in srgb, var(--color-red-5) 18%, var(--editor-code-surface));
     --feedback-pending-surface: color-mix(in srgb, var(--color-blue-4) 18%, var(--editor-code-surface));
