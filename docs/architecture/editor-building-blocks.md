@@ -93,7 +93,7 @@ utilities (`bytes`, `dataUrl` as `Future`s); `LoadedFile` is made from those byt
 ### EditorModes and SideTabControls
 
 Editors that show only a drawing area and keep their controls in side tabs (the evacuation simulators, the network
-trainer) build both with `webElements/editor/controls`. `EditorModes[M]` shows the modes as tabs above the drawing area
+trainer, the cluster lab) build both with `webElements/editor/controls`. `EditorModes[M]` shows the modes as tabs above the drawing area
 (none for a single mode) and can give each mode its own side tabs. `SideTabControls` builds a side tab: `panel` with
 titled `card`s, captioned `fields`, `Choices` for a value out of a few and `tools` for actions. Both are styled in
 `side-tab-controls.css`; the editors style only what they draw.
