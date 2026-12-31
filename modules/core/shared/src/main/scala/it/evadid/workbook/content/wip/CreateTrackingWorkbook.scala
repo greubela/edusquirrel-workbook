@@ -7,7 +7,7 @@ import it.evadid.workbook.abstractions.{ElementId, WorkbookElement, WorkbookId}
 import it.evadid.workbook.abstractions.grading.AcceptedAnswer
 import it.evadid.workbook.abstractions.grading.AcceptedAnswer.Number
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.{StoryLabel, TermLabel, TodoLabel}
-import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
+import it.evadid.workbook.elements.structure.Workbook
 import it.evadid.workbook.interactions.assignment.AssignmentInteraction
 import it.evadid.workbook.interactions.basic.TextInteraction.TextCheck
 import it.evadid.workbook.interactions.table.*
@@ -41,9 +41,6 @@ case class CreateTrackingWorkbook() extends NativeEditionFactory {
   /** The original's three faces of certainty, from sure to unsure. */
   private val certainty: EditableTableCell =
     EditableTableCell.choice(List("certaintyHigh", "certaintyMedium", "certaintyLow").map(id))
-
-  /** A term box of the original: the text `key` under the heading `<key>Title`. */
-  private def term(scope: String, key: String): WorkbookElement = info(scope, key, s"${key}Title", key)
 
   /** The chapter's opening box, the scene its tasks start from. */
   private def intro(scope: String, key: String): WorkbookElement =

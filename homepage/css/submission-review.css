@@ -78,7 +78,7 @@
 .submission-review-not-met { background: var(--color-background-colored-incorrect); }
 .submission-review-open { background: var(--color-background-neutral-accented); }
 .submission-review-marked { font-weight: var(--font-weight-bold); }
-.submission-review-selected { border-color: var(--color-background-colored-accented-strong); outline: 2px solid var(--color-background-colored-accented-strong); outline-offset: -2px; }
+.submission-review-selected { outline: 2px solid var(--color-background-colored-accented-strong); outline-offset: -2px; }
 
 /* The answer as text (left) beside the workbook's preview of it (right), where there is one. */
 .submission-review-answer-views {

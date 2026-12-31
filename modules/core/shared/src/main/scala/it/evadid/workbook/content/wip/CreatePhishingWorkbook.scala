@@ -7,7 +7,7 @@ import it.evadid.workbook.abstractions.{ElementId, WorkbookElement, WorkbookId}
 import it.evadid.workbook.abstractions.grading.AcceptedAnswer
 import it.evadid.workbook.elements.display.{ColumnPanel, MailSortingSolution}
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.{HintLabel, SafetyLabel, StoryLabel, TeacherLabel, TermLabel}
-import it.evadid.workbook.elements.structure.{ExerciseGroup, Workbook, WorkbookSection}
+import it.evadid.workbook.elements.structure.{ExerciseGroup, Workbook}
 import it.evadid.workbook.interactions.basic.TextInteraction.TextCheck
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
 import it.evadid.workbook.interactions.table.*

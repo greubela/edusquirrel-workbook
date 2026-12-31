@@ -37,6 +37,9 @@ trait NativeEditionFactory extends WorkbookFactory {
   protected def info(scope: String, name: String, title: String, key: String, label: LabelType = TermLabel): WorkbookElement =
     labeledInstruction(eid(scope, s"$name-box"), group + "/" + title, group + "/" + key, label)
 
+  /** A term box of the original (a term, concept or example): its title `<key>Title` above the text `key`. */
+  protected def term(scope: String, key: String): WorkbookElement = info(scope, key, s"${key}Title", key)
+
   /** A box of several parts, e.g. an information box whose text has pictures, tables or columns between its parts:
     * `parts` in order under `title`, coloured by `label`.
     */

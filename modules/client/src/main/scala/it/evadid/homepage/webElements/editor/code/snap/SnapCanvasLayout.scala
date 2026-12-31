@@ -1,8 +1,8 @@
 package it.evadid.homepage.webElements.editor.code.snap
 
 import com.raquo.airstream.state.Var
-import org.scalajs.dom
 import it.evadid.homepage.webElements.basic.ElementSize
+import org.scalajs.dom
 import org.scalajs.dom.html.Canvas
 
 /** Sizes the editor canvas to its container and follows container resizes.
