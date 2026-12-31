@@ -28,12 +28,8 @@ final case class ProgramAnalysis(
     diagnostics: Seq[Diagnostic],
     mains: Vector[MainEntry]
 ) derives ReadWriter {
-  /** The commands of a completed run, which graders compare. */
-  def completedCommands: Either[String, Seq[TurtleCommand[Double]]] = run.outcome match {
-    case ExecutionOutcome.Completed => Right(run.turtleCommands)
-    case ExecutionOutcome.Unrunnable(reason) => Left(reason)
-    case outcome => Left(s"Turtle execution did not complete: $outcome.")
-  }
+  /** The commands of a completed run, which graders compare, else why it did not complete ([[it.evadid.vm.execution.ProgramExecutionRecord.failure]]). */
+  def completedCommands: Either[String, Seq[TurtleCommand[Double]]] = run.failure.toLeft(run.turtleCommands)
 
   /** The startup run as a preview replays it, also an early stop; none for a program that cannot run or whose
     * unsupported or unfinished source it cannot represent.

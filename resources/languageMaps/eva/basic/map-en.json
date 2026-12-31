@@ -21,6 +21,8 @@
   "ContentDisplay-MissingContent": "[No Content Available]",
   "ContentDisplay-RenderingWaiting": "Waiting for rendering …",
   "ContentDisplay-RenderingInProgress": "Rendering …",
+  "ContentDisplay-ResultPending": "Updating …",
+  "ContentDisplay-ResultOutdated": {"template": "Outdated: _"},
   "UnreadableElement-Title": "Unreadable element",
   "UnreadableElement-Text": "This part of the workbook cannot be shown. Saving keeps it unchanged.",
   "UnreadableElement-Saved": "Saved content",

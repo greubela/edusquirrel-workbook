@@ -2,7 +2,8 @@ package it.evadid.homepage.webElements.editor.code.eva.program
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.util.logging.Logger
-import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.{InteractionFormat, StateReference, WorkbookInteractionElement}
+import it.evadid.core.datastructures.state.LatestResult
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest}
 import it.evadid.workbook.abstractions.feedback.FeedbackState
 import it.evadid.workbook.control.InteractionController
@@ -17,11 +18,13 @@ import scala.concurrent.ExecutionContext
   * [[it.evadid.vm.editing.commits.CommitSize]]) and requests a new annotation for the current answer, which reuses a
   * completed one of an unchanged answer ([[it.evadid.workbook.control.FeedbackControl.getOrCalculateAnnotation]]);
   * `stop` stops it. `annotation` is that answer's annotation for the latest request, running or recorded, `program` the
-  * answer, and `requested` when `run` was last called. Each request is completed (`completed` of
+  * answer, `requested` when `run` was last called, and `latest` the latest result for the latest request
+  * ([[InteractionSignals.latestAnnotation]]), which views of the result show while the answer has none. Each request is completed (`completed` of
   * [[RequestedAnnotation.of]], a run's engine), the first one too.
   */
 final case class RequestedAnnotation[A](annotation: Signal[FeedbackState[A]], program: Signal[Option[ProgrammingState]],
-    run: AnnotationRequest => Unit, stop: () => Unit, requested: Signal[Option[Instant]])
+    run: AnnotationRequest => Unit, stop: () => Unit, requested: Signal[Option[Instant]],
+    latest: Signal[Option[LatestResult[StateReference, A]]] = Val(None))
 
 object RequestedAnnotation {
   /** The annotation of `format` of `exercise`'s answer, in the feedback control of `interactions`' current session, for
@@ -45,6 +48,7 @@ object RequestedAnnotation {
 
     val program = interactions.historySignal(exercise).map(_.latestAnswer.map(answer => programs(answer.value)))
     RequestedAnnotation(request.signal.flatMapSwitch(asked => interactions.annotationSignal(exercise, typed, asked)), program, run,
-      () => interactions.feedback(exercise).stopAnnotation(typed, request.now()), requested.signal)
+      () => interactions.feedback(exercise).stopAnnotation(typed, request.now()), requested.signal,
+      request.signal.flatMapSwitch(asked => interactions.latestAnnotation(exercise, typed, asked)))
   }
 }

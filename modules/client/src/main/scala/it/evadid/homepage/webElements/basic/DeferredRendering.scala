@@ -43,20 +43,21 @@ final class DeferredRendering[S, R](source: Signal[S], prepare: S => Future[R], 
     else Phase.Waiting
   }
 
-  /** The status line shown while the visible drawing is outdated or being redrawn. */
+  /** The status line shown while the visible drawing is outdated or being redrawn, styled as [[LatestResultStatus]]'s. */
   def status(text: LanguageMapContentId => Signal[String]): Element =
-    p(cls := "deferred-rendering__status", role := "status", aria.live := "polite",
-      cls("deferred-rendering__status--hidden") <-- phase.map(_ == Phase.Ready),
+    p(cls := "latest-result__status", role := "status", aria.live := "polite",
+      cls("latest-result__status--hidden") <-- phase.map(_ == Phase.Ready),
       child.text <-- LabelSelection(phase, Phase.values.flatMap(statusText), text)(statusText))
 
-  /** Status line followed by the drawing. `view` is built once, when the first result is ready, and then follows
-    * the results, so a view can keep its board instead of being rebuilt.
+  /** Status line followed by the drawing, dimmed while it is outdated as [[LatestResultStatus]] dims. `view` is built
+    * once, when the first result is ready, and then follows the results, so a view can keep its board instead of being
+    * rebuilt.
     */
   def element(text: LanguageMapContentId => Signal[String])(view: Signal[Try[R]] => Element): Element =
     div(cls := "deferred-rendering",
-      cls("deferred-rendering--outdated") <-- phase.map(_ != Phase.Ready),
       status(text),
-      child.maybe <-- outcomes.map(_.isDefined).distinct.map(ready => Option.when(ready)(view(outcomes.map(_.get)))))
+      child.maybe <-- outcomes.map(_.isDefined).distinct.map(ready => Option.when(ready)(
+        div(cls("latest-result--outdated") <-- phase.map(_ != Phase.Ready), view(outcomes.map(_.get))))))
 }
 
 object DeferredRendering {

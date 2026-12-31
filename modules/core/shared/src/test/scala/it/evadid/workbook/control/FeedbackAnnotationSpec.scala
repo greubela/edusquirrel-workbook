@@ -6,7 +6,8 @@ import it.evadid.workbook.session.user.UserId
 import it.evadid.vm.execution.{ProgramEntry, ProgramRunRequest}
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
-import it.evadid.core.datastructures.state.State
+import it.evadid.core.datastructures.state.{Freshness, LatestResult, State}
+import it.evadid.core.datastructures.language.MessageText
 import it.evadid.vm.execution.{ProgramLogEvent, ProgramLogKind, ProgramRunRecord}
 import it.evadid.workbook.abstractions.annotation.*
 import it.evadid.workbook.abstractions.feedback.FeedbackRun
@@ -301,6 +302,25 @@ class FeedbackAnnotationSpec extends FunSuite {
       assertEquals(value.kept(first).map(_.value), Some(trace("old", "done")))
       value.answer(first)
       assert(value.state(first).isInstanceOf[FeedbackState.Ended[?]], "it returns with its answer")
+    }
+  }
+
+  test("while the answer has no run of its own, views keep the latest completed run of an earlier answer") {
+    val annotator = DrivenTrace()
+    val value = exercise(annotator)
+    def latest = value.control.latestAnnotation(ProgramRunFormat, second)
+    assertEquals(value.control.latestAnnotation(ProgramRunFormat, first), None, "before any run there is none")
+    val done = value.control.getOrCalculateAnnotation(ProgramRunFormat)
+    annotator.last.result.success(trace("old"))
+    done.flatMap { _ =>
+      value.answer(second)
+      assertEquals(latest, Some(LatestResult(trace("old"), value.history.referenceOf(first), Freshness.Outdated(MessageText.Entry(MessageText.entryId("OutdatedChanged"))))))
+      val failed = value.control.getOrCalculateAnnotation(ProgramRunFormat)
+      assertEquals(latest.map(_.from), Some(value.history.referenceOf(second)), "a started run is the answer's own, from its start")
+      annotator.last.partial(trace("new"))
+      assertEquals(latest, Some(LatestResult(trace("new"), value.history.referenceOf(second), Freshness.Current)), "a running run's parts are its own")
+      annotator.last.result.failure(IllegalStateException("worker lost"))
+      failed.map(_ => assertEquals(latest.map(_.value), Some(trace("new")), "what arrived before the failure stays its own"))
     }
   }
 

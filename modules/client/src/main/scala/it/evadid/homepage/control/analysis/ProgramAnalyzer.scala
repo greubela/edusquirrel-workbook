@@ -1,7 +1,8 @@
 package it.evadid.homepage.control.analysis
 
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.state.{Loadable, LoadableSignals}
+import it.evadid.core.datastructures.state.{LatestResult, Loadable, LoadableSignals}
+import it.evadid.core.datastructures.language.MessageText
 import it.evadid.vm.worker.WorkerCommands
 import it.evadid.homepage.control.singletons.PageWorkers
 import it.evadid.distribution.clients.SharedWorkerExecutionClient
@@ -31,6 +32,14 @@ final class ProgramAnalyzer(worker: SharedWorkerExecutionClient) {
   /** The analysis of `source`'s current state; a result for an earlier state is never shown. */
   def statusOf(source: Signal[ProgrammingState]): Signal[Loadable[ProgramAnalysis]] =
     LoadableSignals.latestOf(source)(analyse(_))
+
+  /** The latest result `view` reads from the analysis of `source`'s state run from `entry`
+    * ([[LoadableSignals.latestResultOf]]): the current state's once analysed, else the last earlier one, pending or
+    * outdated with the reason `view` gives (`Left`). Analysis starts once `source` has rested for `debounceMillis`.
+    */
+  def latestOf[A](source: Signal[ProgrammingState], entry: ProgramEntry = ProgramEntry.start, debounceMillis: Int = 0)
+    (view: ProgramAnalysis => Either[MessageText, A]): Signal[Option[LatestResult[ProgrammingState, A]]] =
+    LoadableSignals.latestResultOf(source, debounceMillis)(analyse(_, entry).map(view))
 
   /** What converting the requested state to the requested languages does
     * ([[it.evadid.vm.conversion.ProgrammingStateConverter.conversionAnalysis]]); a result for an earlier request is

@@ -21,6 +21,8 @@
   "ContentDisplay-MissingContent": "[Intet indhold]",
   "ContentDisplay-RenderingWaiting": "Venter på tegning …",
   "ContentDisplay-RenderingInProgress": "Tegner …",
+  "ContentDisplay-ResultPending": "Opdaterer …",
+  "ContentDisplay-ResultOutdated": {"template": "Forældet: _"},
   "UnreadableElement-Title": "Element kan ikke læses",
   "UnreadableElement-Text": "Denne del af hæftet kan ikke vises. Når der gemmes, bevares den uændret.",
   "UnreadableElement-Saved": "Gemt indhold",

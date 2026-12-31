@@ -109,7 +109,9 @@ A value that is loaded or computed asynchronously is a
 any other value; there is no separate container for asynchronous data.
 [`LoadableSignals`](../../modules/core/js/src/main/scala/it/evadid/core/datastructures/state/LoadableSignals.scala)
 builds it from a future (`fromFuture`), follows the latest of changing requests so that a superseded result is never
-shown (`latestOf`), and keeps the last ready view while the next is pending (`lastReady`). Feedback on answers has its
+shown (`latestOf`), and keeps the last ready view while the next is pending (`lastReady`). A view that keeps showing
+an earlier result while the current state has none reads a `LatestResult` instead (`latestResultOf`,
+[latest results while typing](../project/latest-results-while-typing.md)). Feedback on answers has its
 own recorded lifecycle (`FeedbackState`); it shares only the failure cause.
 
 ## Answer state and sessions
