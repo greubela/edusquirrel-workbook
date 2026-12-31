@@ -250,7 +250,7 @@ object DigitalWorkbookCatalog {
       EntryKind.Tool, Maturity.Unstable, topic(Teachers)()),
     Entry("review", "André Greubel", "img/art/mockup/review.webp", Target.Page(SiteRoute.Tool(SiteTool.Review)),
       EntryKind.Tool, Maturity.Unstable, topic(Teachers)()),
-    Entry("shape-of-the-day", "André Greubel", "img/art/mockup/shape-of-the-day.png", Target.Page(SiteRoute.ShapeOfTheDay),
+    Entry(ShapeOfTheDay.page, "André Greubel", "img/art/mockup/shape-of-the-day.png", Target.Page(SiteRoute.ShapeOfTheDay),
       EntryKind.Tool, Maturity.Unstable, topic(LowerSecondary)(Turtle)),
     Entry("workbook-features", "André Greubel", "img/art/mockup/BlockEditor.png", Target.Page(SiteRoute.Workbook(WorkbookRegister.Design)),
       EntryKind.Tool, Maturity.Unstable, topic(Teachers)(Programming)),
