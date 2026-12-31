@@ -56,6 +56,10 @@ case class WorkbookSection
 }
 
 object WorkbookSection {
+
+  /** The section `elementId` under the heading `title`. */
+  def titled(elementId: ElementId, title: LanguageMapContentId, elements: Seq[WorkbookElement]): WorkbookSection =
+    WorkbookSection(elementId, WorkbookSectionMetadata(title), elements)
   private def tasksIn(elements: Seq[WorkbookElement]): Seq[WorkbookElement] = elements.flatMap {
     case container: ExerciseContainer => Seq(container).filter(_.allInteractionsInThisInstance.nonEmpty)
     case selection: ExerciseSelection => Seq(selection)

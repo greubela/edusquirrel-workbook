@@ -24,6 +24,9 @@ object LanguageMapContentId {
   given ReadWriter[LanguageMapContentId] = serializerLangMapId.uPickleReadWrite
 
 
+  /** The entries of the language map `languageMapId`, by key: the one way a workbook names its texts. */
+  def inGroup(languageMapId: String): String => LanguageMapContentId = entryKey => apply(languageMapId, entryKey)
+
   def apply(languageMapId: String, entryKey: String): LanguageMapContentId =
     new LanguageMapContentId(languageMapId.toLowerCase.trim, entryKey.toLowerCase.trim)
 

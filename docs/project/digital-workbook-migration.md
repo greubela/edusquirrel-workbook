@@ -44,7 +44,8 @@ interactions would carry only the questions around the Scratch work.
 
 Native adaptations follow the [interaction architecture](../architecture/workbook-interaction-architecture.md);
 workbook factories live under `modules/core/shared/.../workbook/content/` (a transcribed edition builds its
-boxes, tables and answers with `NativeEditionFactory`) and styles in
+boxes, tables and answers with the factory methods of their classes, e.g. `ExerciseContainer.solved` or
+`TextInteraction.question`, and writes every element ID out) and styles in
 `homepage/css/workbook/digital-workbooks.css`. Open research and judgments remain ungraded. What the adapted
 editions cover and where they deliberately differ from the source is in `lookandfeel/workbooks/` (for example
 [blockchain](../lookandfeel/workbooks/blockchain.md), [phishing](../lookandfeel/workbooks/phishing.md),

@@ -2,12 +2,21 @@ package it.evadid.workbook.content.wip
 
 import it.evadid.core.datastructures.language.AppLanguage.{Danish, English, German}
 import it.evadid.core.datastructures.language.LanguageConfig
-import it.evadid.workbook.content.NativeEditionFactory
 import it.evadid.workbook.abstractions.{WorkbookElement, WorkbookId}
 import it.evadid.workbook.elements.display.ColumnPanel
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.{HintLabel, StoryLabel}
 import it.evadid.workbook.elements.structure.{ExerciseGroup, Workbook}
 import it.evadid.workbook.session.user.{User, UserId}
+import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.workbook.content.WorkbookFactory
+import it.evadid.workbook.abstractions.ElementId
+import it.evadid.workbook.elements.display.ContentDisplay
+import it.evadid.workbook.elements.display.LabeledWorkbookElement
+import it.evadid.workbook.elements.structure.ExerciseContainer
+import it.evadid.workbook.elements.structure.WorkbookSection
+import it.evadid.workbook.interactions.basic.TextInteraction
+import it.evadid.workbook.interactions.table.AnswerTableInteraction
+import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
 
 /** DRAFT, not listed in the catalogue and not reachable as a page: the workbook relies on Scratch and its several
   * sprites, which the workbook's own programming editors (Snap included) deliberately do not offer, so its migration
@@ -16,133 +25,142 @@ import it.evadid.workbook.session.user.{User, UserId}
   * Alina Verworn's workbook "Programmieren lernen mit einer Visual Novel in Scratch"
   * (`resources/workbookpdfs/20250330ArbeitsheftVisualNovel.pdf`), word for word in the language map
   * `visualNovelWorkbook`. Its chapters are sections, followed by the appendix. Learners build their visual novel in
-  * Scratch, outside the workbook; the workbook holds the tasks' steps, questions and help cards. The scope of an element
-  * ID names the chapter (`s0` … `s9`). What differs from the original:
+  * Scratch, outside the workbook; the workbook holds the tasks' steps, questions and help cards. Element IDs name the
+  * chapter (`s0` … `s9`). What differs from the original:
   * [visual novel workbook](docs/lookandfeel/workbooks/visual-novel.md).
   */
-case class CreateVisualNovelWorkbook() extends NativeEditionFactory {
+case class CreateVisualNovelWorkbook() extends WorkbookFactory {
   import CreateVisualNovelWorkbook.*
 
-  override protected def group: String = "visualNovelWorkbook"
+  private val group = "visualNovelWorkbook"
 
-  override protected def idPrefix: String = "visualNovel"
+  private val key = LanguageMapContentId.inGroup(group)
 
   override val workbookId: WorkbookId = WorkbookId("workbookVisualNovel")
 
   override val languages: LanguageConfig = LanguageConfig(List(German, English, Danish), Some(German))
 
-  /** A green note of the original beside or below a task. */
-  private def note(scope: String, key: String): WorkbookElement = info(scope, key, "noteTitle", key, HintLabel)
-
-  /** To which block category a block belongs. */
-  private def category(scope: String, key: String, expected: Int): WorkbookElement =
-    tick(scope, key, key, categories, Some(expected))
-
-  /** The chapter's help cards from the teacher's desk (`<scope>Tip1` …), each a hint opened on demand. They are not
-    * the hint cards of an answer ([[answer]]'s `hints`) because their tasks happen in Scratch and have no answer field. */
-  private def helpCards(scope: String, count: Int): Seq[WorkbookElement] =
-    (1 to count).map(i => instructionCollapsibleHint(eid(scope, s"tip$i-hint"), s"$group/tip${i}Title", s"$group/${scope}Tip$i"))
+  /** The help cards of `chapter` from the teacher's desk (`<chapter>Tip1` …), each a hint opened on demand. They are
+    * not the hint cards of an answer field because their tasks happen in Scratch and have no answer field. */
+  private def helpCards(chapter: String, count: Int): Seq[WorkbookElement] =
+    (1 to count).map(i => instructionCollapsibleHint(ElementId(s"visualNovel-$chapter-tip$i-hint"), s"$group/tip${i}Title", s"$group/${chapter}Tip$i"))
 
   override def createWorkbook: Workbook = workbook(group + "/title", List(visualNovel, scratch, drawing, scenes, variables,
     lists, sceneTable, positions, twoCharacters, appendix), User("Alina Verworn", UserId("author-visual-novel-alina-verworn"), ""))
 
   private def visualNovel = {
-    val s = "s0"
-    def guide(name: String) = ExerciseGroup(eid(s, s"$name-guide"), List(text(s, s"${name}Image"), text(s, name)))
-    section(s,
-      text(s, "subtitle"),
-      infoOf(s, "guides", "guidesTitle", StoryLabel, ColumnPanel(eid(s, "guides-columns"), List(guide("ada"), guide("margaret"))),
-        text(s, "guidesEnd")),
-      task(s, "s0Criteria", Nil, answer(s, "s0Criteria")))
+    def guide(name: String) = ExerciseGroup(ElementId(s"visualNovel-s0-$name-guide"), List(ContentDisplay.text(ElementId(s"visualNovel-s0-$name-image"), key(s"${name}Image")), ContentDisplay.text(ElementId(s"visualNovel-s0-$name"), key(name))))
+    WorkbookSection.titled(ElementId("visualNovel-s0"), key("s0Title"), List(
+      ContentDisplay.text(ElementId("visualNovel-s0-subtitle"), key("subtitle")),
+      LabeledWorkbookElement.group(ElementId("visualNovel-s0-guides-box"), key("guidesTitle"), StoryLabel, List(
+        ColumnPanel(ElementId("visualNovel-s0-guides-columns"), List(guide("ada"), guide("margaret"))),
+        ContentDisplay.text(ElementId("visualNovel-s0-guides-end"), key("guidesEnd")))),
+      ExerciseContainer(ElementId("visualNovel-s0-criteria-box"), key("s0CriteriaTitle"), List(
+        ContentDisplay.text(ElementId("visualNovel-s0-criteria"), key("s0Criteria")),
+        TextInteraction(ElementId("visualNovel-s0-criteria-answer"))))))
   }
 
   private def scratch = {
-    val s = "s1"
-    section(s,
-      task(s, "s1Open", Nil, note(s, "s1Language"), text(s, "s1Tutorial"), text(s, "s1TutorialImage")),
-      task(s, "s1Explore", Nil, (question(s, "s1Categories") ++ List(category(s, "s1Say", 1), category(s, "s1Equals", 6),
-        category(s, "s1KeyPressed", 3)) ++ question(s, "s1Motion"))*),
-      task(s, "s1Choose", Nil, table(s, "s1Choose", None, List("character1", "character2", "character3", "background"),
-        List("yourChoice"))))
+    WorkbookSection.titled(ElementId("visualNovel-s1"), key("s1Title"), List(
+      ExerciseContainer(ElementId("visualNovel-s1-open-box"), key("s1OpenTitle"), List(
+        ContentDisplay.text(ElementId("visualNovel-s1-open"), key("s1Open")),
+        LabeledWorkbookElement.text(ElementId("visualNovel-s1-language-box"), key("noteTitle"), key("s1Language"), HintLabel),
+        ContentDisplay.text(ElementId("visualNovel-s1-tutorial"), key("s1Tutorial")),
+        ContentDisplay.text(ElementId("visualNovel-s1-tutorial-image"), key("s1TutorialImage")))),
+      ExerciseContainer(ElementId("visualNovel-s1-explore-box"), key("s1ExploreTitle"), List(ContentDisplay.text(ElementId("visualNovel-s1-explore"), key("s1Explore"))) ++ (TextInteraction.question(key("s1Categories"), ElementId("visualNovel-s1-categories-answer")) ++ List(WorkbookContentChoiceInteraction.ticked(ElementId("visualNovel-s1-say-choice"), key("s1Say"), categories.map(key), List(key("looks"))), WorkbookContentChoiceInteraction.ticked(ElementId("visualNovel-s1-equals-choice"), key("s1Equals"), categories.map(key), List(key("operators"))),
+        WorkbookContentChoiceInteraction.ticked(ElementId("visualNovel-s1-key-pressed-choice"), key("s1KeyPressed"), categories.map(key), List(key("events")))) ++ TextInteraction.question(key("s1Motion"), ElementId("visualNovel-s1-motion-answer")))),
+      ExerciseContainer(ElementId("visualNovel-s1-choose-box"), key("s1ChooseTitle"), List(
+        ContentDisplay.text(ElementId("visualNovel-s1-choose"), key("s1Choose")),
+        AnswerTableInteraction.editable(ElementId("visualNovel-s1-choose-table"), key("s1ChooseTitle"), List(key("character1"), key("character2"), key("character3"), key("background")), List(key("yourChoice")))))))
   }
 
   private def drawing = {
-    val s = "s2"
-    section(s, task(s, "s2Draw", Nil, (note(s, "s2Paper") +: question(s, "s2Count"))*))
+    WorkbookSection.titled(ElementId("visualNovel-s2"), key("s2Title"), List(
+      ExerciseContainer(ElementId("visualNovel-s2-draw-box"), key("s2DrawTitle"), List(ContentDisplay.text(ElementId("visualNovel-s2-draw"), key("s2Draw"))) ++ (LabeledWorkbookElement.text(ElementId("visualNovel-s2-paper-box"), key("noteTitle"), key("s2Paper"), HintLabel) +: TextInteraction.question(key("s2Count"), ElementId("visualNovel-s2-count-answer"))))))
   }
 
   private def scenes = {
-    val s = "s3"
-    section(s,
-      text(s, "s3Intro"),
-      task(s, "s3First", Nil, (question(s, "s3Longer") ++ question(s, "s3ThreeScenes"))*),
-      task(s, "s3Keys", Nil, question(s, "s3Hundred")*))
+    WorkbookSection.titled(ElementId("visualNovel-s3"), key("s3Title"), List(
+      ContentDisplay.text(ElementId("visualNovel-s3-intro"), key("s3Intro")),
+      ExerciseContainer(ElementId("visualNovel-s3-first-box"), key("s3FirstTitle"), List(ContentDisplay.text(ElementId("visualNovel-s3-first"), key("s3First"))) ++ (TextInteraction.question(key("s3Longer"), ElementId("visualNovel-s3-longer-answer")) ++ TextInteraction.question(key("s3ThreeScenes"), ElementId("visualNovel-s3-three-scenes-answer")))),
+      ExerciseContainer(ElementId("visualNovel-s3-keys-box"), key("s3KeysTitle"), List(ContentDisplay.text(ElementId("visualNovel-s3-keys"), key("s3Keys"))) ++ TextInteraction.question(key("s3Hundred"), ElementId("visualNovel-s3-hundred-answer")))))
   }
 
   private def variables = {
-    val s = "s4"
-    section(s,
-      text(s, "s4Intro"),
-      task(s, "s4Scope", Nil, question(s, "s4Notice")*),
-      task(s, "s4Values", Nil, text(s, "s4ValuesScript"),
-        tick(s, "s4Contains", "s4Contains", List("valueText", "valueNumber", "valueOneAtATime", "valueNeither"), allowMultiple = true)),
-      task(s, "s4Change", Nil, (text(s, "s4ChangeScript") +: question(s, "s4ChangeBlock"))*),
-      task(s, "s4Minus", Nil, question(s, "s4MinusDifference")*),
-      task(s, "s4Null", Nil, question(s, "s4NullNotice")*),
-      task(s, "s4Predict", Nil, text(s, "s4PredictScript"),
-        tick(s, "s4PredictSpace", "s4PredictSpace", List("predictSet11", "predictChange1", "predictError", "predictNotRunnable"), Some(1)),
-        text(s, "s4Check")))
+    WorkbookSection.titled(ElementId("visualNovel-s4"), key("s4Title"), List(
+      ContentDisplay.text(ElementId("visualNovel-s4-intro"), key("s4Intro")),
+      ExerciseContainer(ElementId("visualNovel-s4-scope-box"), key("s4ScopeTitle"), List(ContentDisplay.text(ElementId("visualNovel-s4-scope"), key("s4Scope"))) ++ TextInteraction.question(key("s4Notice"), ElementId("visualNovel-s4-notice-answer"))),
+      ExerciseContainer(ElementId("visualNovel-s4-values-box"), key("s4ValuesTitle"), List(
+        ContentDisplay.text(ElementId("visualNovel-s4-values"), key("s4Values")),
+        ContentDisplay.text(ElementId("visualNovel-s4-values-script"), key("s4ValuesScript")),
+        WorkbookContentChoiceInteraction.ticked(ElementId("visualNovel-s4-contains-choice"), key("s4Contains"), List(key("valueText"), key("valueNumber"), key("valueOneAtATime"), key("valueNeither")), List(), allowMultiple = true))),
+      ExerciseContainer(ElementId("visualNovel-s4-change-box"), key("s4ChangeTitle"), List(ContentDisplay.text(ElementId("visualNovel-s4-change"), key("s4Change"))) ++ (ContentDisplay.text(ElementId("visualNovel-s4-change-script"), key("s4ChangeScript")) +: TextInteraction.question(key("s4ChangeBlock"), ElementId("visualNovel-s4-change-block-answer")))),
+      ExerciseContainer(ElementId("visualNovel-s4-minus-box"), key("s4MinusTitle"), List(ContentDisplay.text(ElementId("visualNovel-s4-minus"), key("s4Minus"))) ++ TextInteraction.question(key("s4MinusDifference"), ElementId("visualNovel-s4-minus-difference-answer"))),
+      ExerciseContainer(ElementId("visualNovel-s4-null-box"), key("s4NullTitle"), List(ContentDisplay.text(ElementId("visualNovel-s4-null"), key("s4Null"))) ++ TextInteraction.question(key("s4NullNotice"), ElementId("visualNovel-s4-null-notice-answer"))),
+      ExerciseContainer(ElementId("visualNovel-s4-predict-box"), key("s4PredictTitle"), List(
+        ContentDisplay.text(ElementId("visualNovel-s4-predict"), key("s4Predict")),
+        ContentDisplay.text(ElementId("visualNovel-s4-predict-script"), key("s4PredictScript")),
+        WorkbookContentChoiceInteraction.ticked(ElementId("visualNovel-s4-predict-space-choice"), key("s4PredictSpace"), List(key("predictSet11"), key("predictChange1"), key("predictError"), key("predictNotRunnable")), List(key("predictChange1"))),
+        ContentDisplay.text(ElementId("visualNovel-s4-check"), key("s4Check"))))))
   }
 
   private def lists = {
-    val s = "s5"
-    section(s,
-      text(s, "s5Intro"),
-      task(s, "s5Create", Nil,
-        tick(s, "s5Contains", "s5Contains", List("listOnlyText", "listOnlyNumbers", "listTextOrNumbers", "listBoth"), Some(3))),
-      task(s, "s5Menu", Nil, question(s, "s5Options")*),
-      task(s, "s5Terms", Nil, (question(s, "s5Import") ++ question(s, "s5Export"))*),
-      task(s, "s5Item", Nil, (text(s, "s5ItemScript") +: text(s, "s5Values") +: question(s, "s5Observe"))*))
+    WorkbookSection.titled(ElementId("visualNovel-s5"), key("s5Title"), List(
+      ContentDisplay.text(ElementId("visualNovel-s5-intro"), key("s5Intro")),
+      ExerciseContainer(ElementId("visualNovel-s5-create-box"), key("s5CreateTitle"), List(
+        ContentDisplay.text(ElementId("visualNovel-s5-create"), key("s5Create")),
+        WorkbookContentChoiceInteraction.ticked(ElementId("visualNovel-s5-contains-choice"), key("s5Contains"), List(key("listOnlyText"), key("listOnlyNumbers"), key("listTextOrNumbers"), key("listBoth")), List(key("listBoth"))))),
+      ExerciseContainer(ElementId("visualNovel-s5-menu-box"), key("s5MenuTitle"), List(ContentDisplay.text(ElementId("visualNovel-s5-menu"), key("s5Menu"))) ++ TextInteraction.question(key("s5Options"), ElementId("visualNovel-s5-options-answer"))),
+      ExerciseContainer(ElementId("visualNovel-s5-terms-box"), key("s5TermsTitle"), List(ContentDisplay.text(ElementId("visualNovel-s5-terms"), key("s5Terms"))) ++ (TextInteraction.question(key("s5Import"), ElementId("visualNovel-s5-import-answer")) ++ TextInteraction.question(key("s5Export"), ElementId("visualNovel-s5-export-answer")))),
+      ExerciseContainer(ElementId("visualNovel-s5-item-box"), key("s5ItemTitle"), List(ContentDisplay.text(ElementId("visualNovel-s5-item"), key("s5Item"))) ++ (ContentDisplay.text(ElementId("visualNovel-s5-item-script"), key("s5ItemScript")) +: ContentDisplay.text(ElementId("visualNovel-s5-values"), key("s5Values")) +: TextInteraction.question(key("s5Observe"), ElementId("visualNovel-s5-observe-answer"))))))
   }
 
   private def sceneTable = {
-    val s = "s6"
-    section(s,
-      text(s, "s6Intro"), text(s, "s6Goal"),
-      task(s, "s6Table", Nil, text(s, "s6TableExample"), note(s, "s6Csv"), text(s, "s6RowColumnImage"),
-        tick(s, "s6Scene", "s6Scene", List("column", "row"), Some(1))),
-      task(s, "s6Lists", Nil, question(s, "s6Marked")*),
-      task(s, "s6Script", Nil, helpCards(s, 3)*))
+    WorkbookSection.titled(ElementId("visualNovel-s6"), key("s6Title"), List(
+      ContentDisplay.text(ElementId("visualNovel-s6-intro"), key("s6Intro")),
+      ContentDisplay.text(ElementId("visualNovel-s6-goal"), key("s6Goal")),
+      ExerciseContainer(ElementId("visualNovel-s6-table-box"), key("s6TableTitle"), List(
+        ContentDisplay.text(ElementId("visualNovel-s6-table"), key("s6Table")),
+        ContentDisplay.text(ElementId("visualNovel-s6-table-example"), key("s6TableExample")),
+        LabeledWorkbookElement.text(ElementId("visualNovel-s6-csv-box"), key("noteTitle"), key("s6Csv"), HintLabel),
+        ContentDisplay.text(ElementId("visualNovel-s6-row-column-image"), key("s6RowColumnImage")),
+        WorkbookContentChoiceInteraction.ticked(ElementId("visualNovel-s6-scene-choice"), key("s6Scene"), List(key("column"), key("row")), List(key("row"))))),
+      ExerciseContainer(ElementId("visualNovel-s6-lists-box"), key("s6ListsTitle"), List(ContentDisplay.text(ElementId("visualNovel-s6-lists"), key("s6Lists"))) ++ TextInteraction.question(key("s6Marked"), ElementId("visualNovel-s6-marked-answer"))),
+      ExerciseContainer(ElementId("visualNovel-s6-script-box"), key("s6ScriptTitle"), List(ContentDisplay.text(ElementId("visualNovel-s6-script"), key("s6Script"))) ++ helpCards("s6", 3))))
   }
 
   private def positions = {
-    val s = "s7"
-    section(s,
-      text(s, "s7Goal"),
-      task(s, "s7Positions", Nil, answer(s, "s7Positions")),
-      task(s, "s7Columns", Nil, question(s, "s7Count")*),
-      task(s, "s7Compare", Nil, table(s, "s7Compare", None, List("advantages", "disadvantages"), List("onPaper", "inScratch"))),
-      task(s, "s7Story", Nil, info(s, "tanja", "storyTitle", "s7Tanja", StoryLabel)),
-      task(s, "s7Informatics", Nil, (term(s, "s7Definition") +: (question(s, "s7Why") ++ question(s, "s7Structuring")))*),
-      text(s, "s7Optional"),
-      task(s, "s7Complete", Nil))
+    WorkbookSection.titled(ElementId("visualNovel-s7"), key("s7Title"), List(
+      ContentDisplay.text(ElementId("visualNovel-s7-goal"), key("s7Goal")),
+      ExerciseContainer(ElementId("visualNovel-s7-positions-box"), key("s7PositionsTitle"), List(
+        ContentDisplay.text(ElementId("visualNovel-s7-positions"), key("s7Positions")),
+        TextInteraction(ElementId("visualNovel-s7-positions-answer")))),
+      ExerciseContainer(ElementId("visualNovel-s7-columns-box"), key("s7ColumnsTitle"), List(ContentDisplay.text(ElementId("visualNovel-s7-columns"), key("s7Columns"))) ++ TextInteraction.question(key("s7Count"), ElementId("visualNovel-s7-count-answer"))),
+      ExerciseContainer(ElementId("visualNovel-s7-compare-box"), key("s7CompareTitle"), List(
+        ContentDisplay.text(ElementId("visualNovel-s7-compare"), key("s7Compare")),
+        AnswerTableInteraction.editable(ElementId("visualNovel-s7-compare-table"), key("s7CompareTitle"), List(key("advantages"), key("disadvantages")), List(key("onPaper"), key("inScratch"))))),
+      ExerciseContainer(ElementId("visualNovel-s7-story-box"), key("s7StoryTitle"), List(
+        ContentDisplay.text(ElementId("visualNovel-s7-story"), key("s7Story")),
+        LabeledWorkbookElement.text(ElementId("visualNovel-s7-tanja-box"), key("storyTitle"), key("s7Tanja"), StoryLabel))),
+      ExerciseContainer(ElementId("visualNovel-s7-informatics-box"), key("s7InformaticsTitle"), List(ContentDisplay.text(ElementId("visualNovel-s7-informatics"), key("s7Informatics"))) ++ (LabeledWorkbookElement.term(ElementId("visualNovel-s7-definition-box"), key("s7Definition")) +: (TextInteraction.question(key("s7Why"), ElementId("visualNovel-s7-why-answer")) ++ TextInteraction.question(key("s7Structuring"), ElementId("visualNovel-s7-structuring-answer"))))),
+      ContentDisplay.text(ElementId("visualNovel-s7-optional"), key("s7Optional")),
+      ExerciseContainer(ElementId("visualNovel-s7-complete-box"), key("s7CompleteTitle"), List(ContentDisplay.text(ElementId("visualNovel-s7-complete"), key("s7Complete"))))))
   }
 
   private def twoCharacters = {
-    val s = "s8"
-    section(s,
-      text(s, "s8Goal"),
-      task(s, "s8Tables", Nil, ColumnPanel(eid(s, "s8Tables-examples"), List(text(s, "s8ScenesExample"), text(s, "s8RowsExample")))),
-      task(s, "s8Broadcast", Nil, (text(s, "s8BroadcastScript") +: question(s, "s8BroadcastUse"))*),
-      task(s, "s8Script", Nil, helpCards(s, 3)*))
+    WorkbookSection.titled(ElementId("visualNovel-s8"), key("s8Title"), List(
+      ContentDisplay.text(ElementId("visualNovel-s8-goal"), key("s8Goal")),
+      ExerciseContainer(ElementId("visualNovel-s8-tables-box"), key("s8TablesTitle"), List(
+        ContentDisplay.text(ElementId("visualNovel-s8-tables"), key("s8Tables")),
+        ColumnPanel(ElementId("visualNovel-s8-tables-examples"), List(ContentDisplay.text(ElementId("visualNovel-s8-scenes-example"), key("s8ScenesExample")), ContentDisplay.text(ElementId("visualNovel-s8-rows-example"), key("s8RowsExample")))))),
+      ExerciseContainer(ElementId("visualNovel-s8-broadcast-box"), key("s8BroadcastTitle"), List(ContentDisplay.text(ElementId("visualNovel-s8-broadcast"), key("s8Broadcast"))) ++ (ContentDisplay.text(ElementId("visualNovel-s8-broadcast-script"), key("s8BroadcastScript")) +: TextInteraction.question(key("s8BroadcastUse"), ElementId("visualNovel-s8-broadcast-use-answer")))),
+      ExerciseContainer(ElementId("visualNovel-s8-script-box"), key("s8ScriptTitle"), List(ContentDisplay.text(ElementId("visualNovel-s8-script"), key("s8Script"))) ++ helpCards("s8", 3))))
   }
 
   private def appendix = {
-    val s = "s9"
-    section(s,
-      task(s, "s9Language", Nil, (1 to 4).map(i => text(s, s"s9Language$i"))*),
-      task(s, "s9Csv", Nil, List("s9Csv1", "s9CsvFile", "s9Csv2", "s9CsvSaveAs", "s9Csv3", "s9CsvType", "s9Csv4",
-        "s9CsvTypeChosen").map(text(s, _))*))
+    WorkbookSection.titled(ElementId("visualNovel-s9"), key("s9Title"), List(
+      ExerciseContainer(ElementId("visualNovel-s9-language-box"), key("s9LanguageTitle"), List(ContentDisplay.text(ElementId("visualNovel-s9-language"), key("s9Language"))) ++ (1 to 4).map(i => ContentDisplay.text(ElementId(s"visualNovel-s9-language$i"), key(s"s9Language$i")))),
+      ExerciseContainer(ElementId("visualNovel-s9-csv-box"), key("s9CsvTitle"), List(ContentDisplay.text(ElementId("visualNovel-s9-csv"), key("s9Csv"))) ++ List(ContentDisplay.text(ElementId("visualNovel-s9-csv1"), key("s9Csv1")), ContentDisplay.text(ElementId("visualNovel-s9-csv-file"), key("s9CsvFile")), ContentDisplay.text(ElementId("visualNovel-s9-csv2"), key("s9Csv2")), ContentDisplay.text(ElementId("visualNovel-s9-csv-save-as"), key("s9CsvSaveAs")), ContentDisplay.text(ElementId("visualNovel-s9-csv3"), key("s9Csv3")), ContentDisplay.text(ElementId("visualNovel-s9-csv-type"), key("s9CsvType")), ContentDisplay.text(ElementId("visualNovel-s9-csv4"), key("s9Csv4")), ContentDisplay.text(ElementId("visualNovel-s9-csv-type-chosen"), key("s9CsvTypeChosen"))))))
   }
 }
 
