@@ -13,17 +13,18 @@ An `Entry` keeps four things apart, and the card shows them in separate places:
   Content-Security-Policy needs no image hosts); title and description come from `workbookSelection/<id in camelCase>…`.
 - **Topic** (`Topic`): `Audience` and `Tag`, enums with one language-map key per value (`audience…`, `tag…`), shown as
   chips. A new tag is a code change, so tags stay one spelling.
-- **Kind** (`EntryKind`): what the entry is (native workbook with its factory, standalone workbook, download, tool or
-  demo, offer of another provider).
+- **Kind** (`EntryKind`): what the entry is (native workbook with its factory, standalone workbook, download, tool
+  (an editor or tool to work with on its own), demo (this site's demos, the daily pattern and its source code), offer of
+  another provider). Every editor page (`SiteEditor`) has a tool card; a test checks it.
 - **Maturity** (`Maturity`), three stages: `Ready(since)` (finished), `Unstable` (complete, its content still under
   review or technically new) and `Unfinished` (tasks missing or replaced by simpler ones). A ready entry always has its
   date, so there is no "ready since unknown". The card's `Status` derives from it: ready entries count as new for
   `NewForDays`. Within a section, cards go new → ready → unstable → unfinished, and in catalogue order among equals.
 
 Kind and maturity give the entry's `Section`, one rule (`Entry.section`): digital workbooks, native or standalone, are
-finished (`Ready`), being migrated (`Unstable`) or unfinished material, a preview (`Unfinished`); downloads, tools and
-offers each have their own section. The page shows the sections in the enum's order (`sections`): finished workbooks,
-to print, being migrated, tools, offers, unfinished material. A workbook moves up on its own as its maturity changes.
+finished (`Ready`), being migrated (`Unstable`) or unfinished material, a preview (`Unfinished`); downloads, tools, demos
+and offers each have their own section. The page shows the sections in the enum's order (`sections`): finished workbooks,
+to print, being migrated, editors and tools, demos and more, offers, unfinished material. A workbook moves up on its own as its maturity changes.
 
 Where a card leads is a `Target`: a client page (`SiteRoute`), a file below the site's root, or another site. Another
 site and every standalone workbook (its own controls and storage, even below the site's root) open in a new tab

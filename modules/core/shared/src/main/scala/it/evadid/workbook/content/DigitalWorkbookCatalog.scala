@@ -18,18 +18,23 @@ object DigitalWorkbookCatalog {
     case Native(factory: () => WorkbookFactory)
     case Standalone
     case Download
+    /** An editor or tool to work with on its own, without a workbook. */
     case Tool
+    /** A demo, a daily exercise or anything else of this site's own that is neither a workbook nor a tool. */
+    case Demo
     case Offer
   }
 
   /** A section of the catalogue, in this order. Finished digital workbooks come first, then the printable ones, then the
-    * digital workbooks still being migrated, so that what is ready is apart from what is not; unfinished material last.
+    * digital workbooks still being migrated, so that what is ready is apart from what is not; then editors and tools, this
+    * site's demos and the offers of others; unfinished material last.
     */
   enum Section(stem: String) {
     case ReadyWorkbooks extends Section("readyWorkbooks")
     case Downloads extends Section("download")
     case MigratingWorkbooks extends Section("migratingWorkbooks")
     case Tools extends Section("tools")
+    case Demos extends Section("demos")
     case Offers extends Section("offers")
     case UnfinishedMaterial extends Section("unfinishedMaterial")
 
@@ -151,6 +156,7 @@ object DigitalWorkbookCatalog {
       case (EntryKind.Native(_) | EntryKind.Standalone, Maturity.Unfinished) => Section.UnfinishedMaterial
       case (EntryKind.Download, _) => Section.Downloads
       case (EntryKind.Tool, _) => Section.Tools
+      case (EntryKind.Demo, _) => Section.Demos
       case (EntryKind.Offer, _) => Section.Offers
     }
 
@@ -246,24 +252,27 @@ object DigitalWorkbookCatalog {
     download("tracking-pdf", "Marisa Breßler", "img/art/mockup/Tracking.png", "20261012TrackingImNetz.zip",
       ready(2026, 10, 12), topic(LowerSecondary)(Privacy)),
 
+    Entry("eva", "André Greubel", "img/art/mockup/eva-ide.png", Target.Page(SiteRoute.Editor(SiteEditor.Eva)),
+      EntryKind.Tool, Maturity.Unstable, topic(LowerSecondary)(Programming)),
     Entry("workbook-editor", "André Greubel", "img/art/mockup/workbook-editor.webp", Target.Page(SiteRoute.Editor(SiteEditor.Workbook)),
       EntryKind.Tool, Maturity.Unstable, topic(Teachers)()),
-    Entry("review", "André Greubel", "img/art/mockup/review.webp", Target.Page(SiteRoute.Tool(SiteTool.Review)),
-      EntryKind.Tool, Maturity.Unstable, topic(Teachers)()),
-    Entry(ShapeOfTheDay.page, "André Greubel", "img/art/mockup/shape-of-the-day.png", Target.Page(SiteRoute.ShapeOfTheDay),
-      EntryKind.Tool, Maturity.Unstable, topic(LowerSecondary)(Turtle)),
-    Entry("workbook-features", "André Greubel", "img/art/mockup/BlockEditor.png", Target.Page(SiteRoute.Workbook(WorkbookRegister.Design)),
-      EntryKind.Tool, Maturity.Unstable, topic(Teachers)(Programming)),
-    Entry("feedback-demo", "Ultrich Edima Edima", "img/art/mockup/testdemo.jpg", Target.Page(SiteRoute.Tool(SiteTool.FeedbackDemo)),
-      EntryKind.Tool, Maturity.Unstable, topic(Teachers)(Programming)),
     Entry("netvisard", "Daniela Andres", "img/art/mockup/netvisard.png", Target.Web("https://evadid.it/Netvisard/"),
       EntryKind.Tool, Maturity.Unstable, topic(UpperSecondary)(Ai)),
-    Entry("mathworld", "Stephan Schreck", "img/art/mockup/schulgarten.png", Target.File("resources/programs/20260907MathworldMain/dist/index.html"),
-      EntryKind.Tool, Maturity.Unstable, topic(Primary)(Mathematics)),
     Entry("evacuation-grid", "André Greubel", "img/art/mockup/eva2.png", Target.Page(SiteRoute.Editor(SiteEditor.EvacuationGrid)),
       EntryKind.Tool, Maturity.Unstable, topic(LowerSecondary)(Simulation)),
     Entry("evacuation-flow", "André Greubel", "img/art/mockup/eva2.png", Target.Page(SiteRoute.Editor(SiteEditor.EvacuationFlow)),
       EntryKind.Tool, Maturity.Unstable, topic(LowerSecondary)(Simulation)),
+
+    Entry(ShapeOfTheDay.page, "André Greubel", "img/art/mockup/shape-of-the-day.png", Target.Page(SiteRoute.ShapeOfTheDay),
+      EntryKind.Demo, Maturity.Unstable, topic(LowerSecondary)(Turtle)),
+    Entry("workbook-features", "André Greubel", "img/art/mockup/BlockEditor.png", Target.Page(SiteRoute.Workbook(WorkbookRegister.Design)),
+      EntryKind.Demo, Maturity.Unstable, topic(Teachers)(Programming)),
+    Entry("feedback-demo", "Ultrich Edima Edima", "img/art/mockup/testdemo.jpg", Target.Page(SiteRoute.Tool(SiteTool.FeedbackDemo)),
+      EntryKind.Demo, Maturity.Unstable, topic(Teachers)(Programming)),
+    Entry("mathworld", "Stephan Schreck", "img/art/mockup/schulgarten.png", Target.File("resources/programs/20260907MathworldMain/dist/index.html"),
+      EntryKind.Demo, Maturity.Unstable, topic(Primary)(Mathematics)),
+    Entry("github", "Das ganze Team", "img/art/mockup/github.png", Target.Web("https://github.com/greubela/edusquirrel-workbook"),
+      EntryKind.Demo, ready(2026, 4, 22), topic(Teachers)(Programming)),
 
     offer("blockly-games", "Google", "img/art/mockup/blockly-games.svg", "https://blockly.games/", ready(2026, 4, 22),
       topic(LowerSecondary)(Programming)),
@@ -285,9 +294,7 @@ object DigitalWorkbookCatalog {
     offer("spioncamp", "Universität Wuppertal", "img/art/mockup/spioncamp.jpg",
       "https://ddi.uni-wuppertal.de/web/website/materialien/spioncamp.html", ready(2026, 4, 22), topic(LowerSecondary)(Security)),
     offer("informatikzentrale", "Informatikzentrale", "img/art/mockup/informatikzentrale.gif",
-      "https://www.informatikzentrale.de/top-materialien-informatikunterricht.html", ready(2026, 4, 22), topic(UpperSecondary)(Programming)),
-    offer("github", "Das ganze Team", "img/art/mockup/github.png", "https://github.com/greubela/edusquirrel-workbook",
-      ready(2026, 4, 22), topic(Teachers)(Programming))
+      "https://www.informatikzentrale.de/top-materialien-informatikunterricht.html", ready(2026, 4, 22), topic(UpperSecondary)(Programming))
   )
 
   /** The catalogue's sections on `today`: each [[Section]] that has entries, in its order, with its cards from new to
