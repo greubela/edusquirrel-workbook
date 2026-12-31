@@ -142,13 +142,13 @@ object DigitalWorkbookCatalog {
       case Maturity.Unfinished => Status.Unfinished
     }
 
-    /** Unfinished material stands apart; other digital workbooks, native or standalone, are finished or being migrated;
-      * every other kind is its own section.
+    /** Digital workbooks, native or standalone, are finished, being migrated or unfinished material; every other kind is
+      * its own section.
       */
     def section: Section = (kind, maturity) match {
-      case (_, Maturity.Unfinished) => Section.UnfinishedMaterial
       case (EntryKind.Native(_) | EntryKind.Standalone, Maturity.Ready(_)) => Section.ReadyWorkbooks
-      case (EntryKind.Native(_) | EntryKind.Standalone, _) => Section.MigratingWorkbooks
+      case (EntryKind.Native(_) | EntryKind.Standalone, Maturity.Unstable) => Section.MigratingWorkbooks
+      case (EntryKind.Native(_) | EntryKind.Standalone, Maturity.Unfinished) => Section.UnfinishedMaterial
       case (EntryKind.Download, _) => Section.Downloads
       case (EntryKind.Tool, _) => Section.Tools
       case (EntryKind.Offer, _) => Section.Offers
@@ -291,7 +291,7 @@ object DigitalWorkbookCatalog {
   )
 
   /** The catalogue's sections on `today`: each [[Section]] that has entries, in its order, with its cards from new to
-    * experimental, and in the catalogue's order among equals.
+    * unfinished, and in the catalogue's order among equals.
     */
   def sections(today: LocalDate): Seq[(Section, Seq[Entry])] = {
     val ordered = entries.sortBy(entry => (entry.section.ordinal, entry.status(today).ordinal))
