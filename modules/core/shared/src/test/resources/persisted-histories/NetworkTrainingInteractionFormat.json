@@ -14,7 +14,7 @@
           "$type": "FeedbackRequestedEvent",
           "source": {
             "$type": "grading",
-            "grader": "GraderReference(sha256:89a3350b94aca7aa4d9ecde20e452827b4ce8913796f757eb434ed0ffb123d24)"
+            "grader": "GraderReference(sha256:9c45b643445fa8a982f3210d3e6afc6b633cab87431941ba5abbbd0de9253cea)"
           },
           "state": "StateReference(sha256:8f5f7a2b2bb62c0d50b81d334a14db4c1354119262a195f43091ef22f9d8c298)",
           "timestamp": "2026-11-28T12:00:00.123456790Z",
@@ -25,7 +25,7 @@
           "record": {
             "source": {
               "$type": "grading",
-              "grader": "GraderReference(sha256:89a3350b94aca7aa4d9ecde20e452827b4ce8913796f757eb434ed0ffb123d24)"
+              "grader": "GraderReference(sha256:9c45b643445fa8a982f3210d3e6afc6b633cab87431941ba5abbbd0de9253cea)"
             },
             "state": "StateReference(sha256:8f5f7a2b2bb62c0d50b81d334a14db4c1354119262a195f43091ef22f9d8c298)",
             "outcome": {

@@ -56,10 +56,17 @@ object NetworkImages {
   /** What a data set's ZIP may hold: its images, a few other files, a few MB. */
   private val limits = ZipArchive.Limits(maxFileBytes = 1024 * 1024, maxArchiveBytes = 32 * 1024 * 1024, maxEntries = maxImages + 16)
 
-  /** The data set a NetVisard ZIP holds ([[of]]): its PNG files decoded, other files left out. Why it holds none. */
+  /** The part of the data set (`Train` or `Test`) and the class an image file's name says; none for any other file. */
+  private def named(file: String): Option[(String, String)] =
+    file.split('/').last.split('.').headOption.toSeq.flatMap(_.split('_').toSeq.takeRight(2)) match {
+      case Seq(part @ ("Train" | "Test"), label) if label.nonEmpty => Some((part, label))
+      case _ => None
+    }
+
+  /** The data set a NetVisard ZIP holds ([[of]]): its PNG files named as such decoded, other files left out. Why it holds none. */
   def load(zip: Array[Byte])(using ExecutionContext): Future[Either[String, NetworkImages]] =
     ZipArchive.files(zip, limits).flatMap { files =>
-      Future.traverse(files.filter(_._1.toLowerCase.endsWith(".png"))) { (name, bytes) =>
+      Future.traverse(files.filter((name, _) => name.toLowerCase.endsWith(".png") && named(name).isDefined)) { (name, bytes) =>
         PngImage.decode(bytes, NeuralNetwork.maxOuterNeurons).map(_.left.map(reason => s"$name: $reason").map(name -> _))
       }
     }.map(decoded => decoded.collectFirst { case Left(reason) => reason }.toLeft(decoded.collect { case Right(file) => file }).flatMap(of))
@@ -69,16 +76,13 @@ object NetworkImages {
     * the labels sorted as NetVisard sorts them. Why the files make none.
     */
   def of(files: Seq[(String, PngImage)]): Either[String, NetworkImages] = {
-    val named = files.flatMap((name, file) => name.split('/').last.split('.').head.split('_').toSeq.takeRight(2) match {
-      case Seq(kind @ ("Train" | "Test"), label) if label.nonEmpty => Some((kind, label, file))
-      case _ => None
-    })
-    val sizes = named.map((_, _, file) => (file.width, file.height)).distinct
+    val images = files.flatMap((name, file) => named(name).map((part, label) => (part, label, file)))
+    val sizes = images.map((_, _, file) => (file.width, file.height)).distinct
     sizes match {
-      case Seq((width, height)) if named.size <= maxImages && width * height <= NeuralNetwork.maxOuterNeurons &&
-          named.forall((_, _, file) => file.colors.size == width * height) =>
-        val labels = named.map(_._2).distinct.sorted
-        def part(kind: String) = named.collect { case (`kind`, label, file) => NetworkImage(labels.indexOf(label), file.colors) }
+      case Seq((width, height)) if images.size <= maxImages && width * height <= NeuralNetwork.maxOuterNeurons &&
+          images.forall((_, _, file) => file.colors.size == width * height) =>
+        val labels = images.map(_._2).distinct.sorted
+        def part(kind: String) = images.collect { case (`kind`, label, file) => NetworkImage(labels.indexOf(label), file.colors) }
         Either.cond(labels.size >= 2 && labels.size <= NeuralNetwork.maxOuterNeurons,
           NetworkImages(width, height, labels, part("Train"), part("Test")), s"The images do not name 2 to ${NeuralNetwork.maxOuterNeurons} classes")
       case Seq() => Left("No file is named <number>_<Train|Test>_<class>.png")
