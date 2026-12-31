@@ -8,6 +8,7 @@ import com.raquo.laminar.api.L.*
 import com.raquo.laminar.nodes.ReactiveHtmlElement
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.webElements.HtmlAppElement
+import it.evadid.workbook.content.SiteRoute
 import org.scalajs.dom
 import org.scalajs.dom.HTMLDivElement
 
@@ -113,14 +114,14 @@ case class HtmlWorkbookDomElement(fullInfo: FullInfo) extends HtmlAppElement {
   lazy val headerChildren: Signal[Seq[Element]] =
     pageView.combineWith(fullInfo.signals.user).map((view, user) => view match {
       case WorkbookPageView.Catalogue =>
-        List(titleLine(LanguageMapContentId("workbookSelection/title")), DropdownMenuControl(fullInfo, None, user).getDomElement(),
+        List(titleLine(LanguageMapContentId("workbookSelection/title")), DropdownMenuControl(fullInfo, Some(SiteRoute.Catalogue), None, user).getDomElement(),
           LanguageSelectionLine(fullInfo).getDomElement())
       case WorkbookPageView.SigningIn(workbookInfo) => List(titleLine(workbookInfo.loadedWorkbook.metadata.workbookTitle))
       case WorkbookPageView.Login(workbookInfo) =>
-        List(titleLine(LanguageMapContentId("login/titleLoginPage")), DropdownMenuControl(fullInfo, Some(workbookInfo), user).getDomElement(),
+        List(titleLine(LanguageMapContentId("login/titleLoginPage")), DropdownMenuControl(fullInfo, None, Some(workbookInfo), user).getDomElement(),
           LanguageSelectionLine(fullInfo).getDomElement())
       case WorkbookPageView.Working(workbookInfo, _) =>
-        List(titleLine(workbookInfo.loadedWorkbook.metadata.workbookTitle), DropdownMenuControl(fullInfo, Some(workbookInfo), user).getDomElement())
+        List(titleLine(workbookInfo.loadedWorkbook.metadata.workbookTitle), DropdownMenuControl(fullInfo, None, Some(workbookInfo), user).getDomElement())
           ++ SectionPath(fullInfo, workbookInfo.loadedWorkbook).element.toList
     })
 

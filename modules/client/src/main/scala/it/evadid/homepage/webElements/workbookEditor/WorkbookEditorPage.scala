@@ -14,7 +14,7 @@ import it.evadid.homepage.webElements.editorPage.EditorPage
 import it.evadid.homepage.webElements.workbookEditor.WorkbookEditorState.{Labels, Tab}
 import it.evadid.homepage.workbook.htmlRenderer.LaminarRenderHelper
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.{LanguageSelectionLine, RailMenu, SectionMenu}
-import it.evadid.workbook.content.SiteRoute
+import it.evadid.workbook.content.{SiteEditor, SiteRoute}
 import org.scalajs.dom
 import it.evadid.workbook.authoring.{AuthoringField, TextKind, WorkbookDraft, WorkbookEdits}
 
@@ -223,7 +223,7 @@ final class WorkbookEditorPage(fullInfo: FullInfo) extends HtmlAppElement {
         onClick --> (_ => state.addSection())))
   )
 
-  val element: Element = EditorPage(fullInfo, SiteRoute.Catalogue.href, EditorPage.label(fullInfo, "back"), textOf("Title"), barContent,
+  val element: Element = EditorPage(fullInfo, Some(SiteRoute.Editor(SiteEditor.Workbook)), SiteRoute.Catalogue.href, EditorPage.label(fullInfo, "back"), textOf("Title"), barContent,
     div(
       cls := "workbook-editor",
       onMountCallback(context => state.start(context.owner)),

@@ -4,7 +4,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic.HtmlProgrammingExerciseRenderer
 import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.WorkbookEvaEditor
-import it.evadid.workbook.content.CreateEvaEditorWorkbook
+import it.evadid.workbook.content.{CreateEvaEditorWorkbook, SiteEditor}
 import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.workbook.sync.UpdateImportance
 
@@ -15,7 +15,7 @@ import it.evadid.workbook.sync.UpdateImportance
 object EvaEditorPage {
   def apply(fullInfo: FullInfo, missing: Boolean): HtmlElement = {
     val program = CreateEvaEditorWorkbook.program
-    EditorPage.free(fullInfo, "evaTitle", missing, WorkbookEvaEditor(fullInfo, program, fullInfo.interactions.boundVar(program, UpdateImportance.MAJOR),
+    EditorPage.free(fullInfo, SiteEditor.Eva, "evaTitle", missing, WorkbookEvaEditor(fullInfo, program, fullInfo.interactions.boundVar(program, UpdateImportance.MAJOR),
       HtmlProgrammingExerciseRenderer.config(program)))
   }
 }

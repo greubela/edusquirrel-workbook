@@ -1,5 +1,7 @@
 package it.evadid.workbook.content
 
+import it.evadid.core.datastructures.language.LanguageMapContentId
+
 /** A page of the client and its address: the one place that turns a path below `homepage/` into a page and a page into
   * its path. Every such page is the one document `homepage/app.html`, which the servers deliver for paths without a file
   * (`deployment/client/homepage.htaccess`, `tools/dev/site-files.mjs`, GitHub Pages' `404.html`); the client reads the
@@ -105,6 +107,15 @@ object SiteRoute {
     "workbookEditor" -> Editor(SiteEditor.Workbook),
     "submissionReview" -> Tool(SiteTool.Review),
     "ultrichdemo" -> Tool(SiteTool.FeedbackDemo))
+
+  /** The pages the user menu's navigation leads to, in this order, each named by its own title. The class overview needs
+    * a workbook, so the menu adds it beside these where a workbook is shown ([[ClassOverviewAddress]]).
+    */
+  val navigation: Seq[(SiteRoute, LanguageMapContentId)] = Seq(
+    Catalogue -> LanguageMapContentId("workbookSelection/title"),
+    ShapeOfTheDay -> LanguageMapContentId("shapeOfTheDay/title"),
+    Editor(SiteEditor.Eva) -> LanguageMapContentId("editorPage/evaTitle"),
+    Editor(SiteEditor.Workbook) -> LanguageMapContentId("workbookEditor/Title"))
 
   /** What the client does for `path` (below `homepage/`): start its page (`Right`), or go to another address relative to
     * `homepage/` (`Left`), the page a former folder now has or else the catalogue.

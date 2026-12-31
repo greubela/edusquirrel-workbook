@@ -1,13 +1,13 @@
-/* Grading page (homepage/submissionReview): SubmissionReviewPage. Hover only changes backgrounds. */
+/* Grading page (homepage/tool/review): SubmissionReviewPage, in the frame of the site's pages (editor-page.css). Hover only
+   changes backgrounds. */
 .submission-review {
     display: flex;
+    flex: 1;
     flex-direction: column;
     gap: var(--space-lg);
-    padding: var(--space-lg);
-    color: var(--color-text-primary);
+    min-width: 0;
 }
 
-.submission-review-title,
 .submission-review-actions,
 .submission-review-navigation,
 .submission-review-picker,
@@ -18,8 +18,6 @@
     align-items: center;
     gap: var(--space-md);
 }
-
-.submission-review-title { justify-content: space-between; }
 
 .submission-review-navigation {
     position: sticky;

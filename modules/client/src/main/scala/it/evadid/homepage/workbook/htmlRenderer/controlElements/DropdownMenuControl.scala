@@ -1,7 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.controlElements
 
 import it.evadid.workbook.abstractions.WorkbookLabel
-import it.evadid.workbook.content.ClassOverviewAddress
+import it.evadid.workbook.content.{ClassOverviewAddress, SiteRoute, SiteTool}
 import it.evadid.homepage.control.startup.SitePages
 
 import it.evadid.homepage.control.model.FullInfo
@@ -18,7 +18,11 @@ import org.scalajs.dom.HTMLInputElement
 
 import org.scalajs.dom
 
-case class DropdownMenuControl(fullInfo: FullInfo, curWorkbook: Option[AllWorkbookInfo], curUser: Option[AllUserInfo]) extends HtmlAppElement {
+/** The user menu: the navigation to the site's pages, the entries of the workbook the page shows (`curWorkbook`) and those
+  * of the signed-in user (`curUser`). The navigation leaves out `page`, the page the menu is on.
+  */
+case class DropdownMenuControl(fullInfo: FullInfo, page: Option[SiteRoute], curWorkbook: Option[AllWorkbookInfo], curUser: Option[AllUserInfo])
+    extends HtmlAppElement {
 
   private val isOpen: Var[Boolean] = Var(false)
   /** Rarely needed entries (session connections, full reset) are hidden unless the menu is opened with Shift. */
@@ -76,6 +80,18 @@ case class DropdownMenuControl(fullInfo: FullInfo, curWorkbook: Option[AllWorkbo
 
   private val uploadInput: ReactiveHtmlElement[HTMLInputElement] = laminarHelper(fullInfo).sessionFileUploadInput(logger, loadedFile => fullInfo.userSessionControl.tryContinueWithSessionFile(loadedFile))
 
+  /** The site's pages ([[SiteRoute.navigation]]) and, for a teacher, the class overview of the workbook shown: each leads
+    * to its page.
+    */
+  private val navigationSection: Seq[HtmlAppElement] = {
+    def link(label: Signal[String], href: String) = HtmlDropdownMenu.menuItem(label, _ => dom.window.location.assign(SitePages.url(href)))
+    val pages = SiteRoute.navigation.filterNot((route, _) => page.contains(route)).map((route, title) => link(fullInfo.signals.textSignal(title), route.href))
+    val classOverview = curWorkbook.filter(_ => teacher && !page.contains(SiteRoute.Tool(SiteTool.ClassOverview)))
+      .flatMap(workbook => ClassOverviewAddress.href(workbook.loadedWorkbook.workbookId))
+      .map(link(fullInfo.signals.textSignal(WorkbookLabel.UserMenu("ClassOverview")), _))
+    HtmlDropdownMenu.menuLabel(fullInfo.signals.textSignal(WorkbookLabel.UserMenu("Navigation"))) +: (pages ++ classOverview)
+  }
+
   /** The open workbook's entries under its title; without a workbook there is no such section. Downloading and resetting
     * need a user, uploading signs in as the file's user.
     */
@@ -87,13 +103,7 @@ case class DropdownMenuControl(fullInfo: FullInfo, curWorkbook: Option[AllWorkbo
         closeMenu()
         shareOpen.set(true)
       })).toSeq ++
-      ClassOverviewAddress.href(workbook.loadedWorkbook.workbookId).filter(_ => teacher).map(page =>
-        HtmlDropdownMenu.menuItem(fullInfo, WorkbookLabel.UserMenu("ClassOverview"), _ => dom.window.location.assign(SitePages.url(page)))).toSeq ++
-      Option.when(curUser.nonEmpty)(HtmlDropdownMenu.menuItem(resetLabel, _ => resetAllData(), showsHiddenOptions.signal)).toSeq ++
-      Seq(HtmlDropdownMenu.menuItem(fullInfo, WorkbookLabel.UserMenu("CloseWorkbook"), _ => {
-        fullInfo.workbookNavigationControl.changeWorkbook(None)
-        closeMenu()
-      }))
+      Option.when(curUser.nonEmpty)(HtmlDropdownMenu.menuItem(resetLabel, _ => resetAllData(), showsHiddenOptions.signal)).toSeq
 
   /** The signed-in user's entries under their name; without a user there is no such section. */
   private def userSection(user: AllUserInfo): Seq[HtmlAppElement] = Seq(
@@ -112,7 +122,7 @@ case class DropdownMenuControl(fullInfo: FullInfo, curWorkbook: Option[AllWorkbo
     }, showsHiddenOptions.signal),
     HtmlDropdownMenu.menuItem(fullInfo, WorkbookLabel.UserMenu("Logout"), _ => logout()))
 
-  private val entries: Seq[HtmlAppElement] = curWorkbook.toSeq.flatMap(workbookSection) ++ curUser.toSeq.flatMap(userSection)
+  private val entries: Seq[HtmlAppElement] = navigationSection ++ curWorkbook.toSeq.flatMap(workbookSection) ++ curUser.toSeq.flatMap(userSection)
 
   private val menu: HtmlDropdownMenu = HtmlDropdownMenu(isOpen, entries)
 
@@ -126,8 +136,6 @@ case class DropdownMenuControl(fullInfo: FullInfo, curWorkbook: Option[AllWorkbo
 
   private val domElement: Element = div(
     cls := "workbook-user-menu",
-    // Without a workbook and a user the menu has no entries, so it shows no button either.
-    hidden := entries.isEmpty,
     uploadInput,
     div(
       cls := "workbook-user-menu-button",

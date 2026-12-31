@@ -3,7 +3,7 @@ package it.evadid.homepage.webElements.editorPage
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.editor.evacuation.EvacuationSimulationEditor
-import it.evadid.workbook.content.{CreateEvacuationEditorWorkbook, SimulatorMode}
+import it.evadid.workbook.content.{CreateEvacuationEditorWorkbook, SimulatorMode, SiteEditor}
 import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.workbook.sync.UpdateImportance
 
@@ -14,7 +14,7 @@ import it.evadid.workbook.sync.UpdateImportance
 object EvacuationGridPage {
   def apply(fullInfo: FullInfo, missing: Boolean, mode: Option[SimulatorMode]): HtmlElement = {
     val experiment = CreateEvacuationEditorWorkbook.experiment
-    EditorPage.free(fullInfo, "evacuationGridTitle", missing,
+    EditorPage.free(fullInfo, SiteEditor.EvacuationGrid, "evacuationGridTitle", missing,
       EvacuationSimulationEditor(fullInfo, fullInfo.interactions.boundVar(experiment, UpdateImportance.MAJOR), experiment.initial, mode))
   }
 }

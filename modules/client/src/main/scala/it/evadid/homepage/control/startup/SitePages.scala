@@ -38,7 +38,8 @@ object SitePages {
       Page(Seq(Workbook, "homepage/css/editor-page.css", "homepage/css/workbook-editor.css", JsxGraph), bodyClass = Some("editor-page-body"),
         title = Some("Workbook-Editor · EduSquirrel"), turtle = true)
     case SiteRoute.Tool(SiteTool.Review) =>
-      Page(Seq(Workbook, "homepage/css/submission-review.css"), title = Some("Korrekturmodus · EduSquirrel"), turtle = true)
+      Page(Seq(Workbook, "homepage/css/editor-page.css", "homepage/css/submission-review.css"), title = Some("Korrekturmodus · EduSquirrel"),
+        bodyClass = Some("editor-page-body"), turtle = true)
     case SiteRoute.Tool(SiteTool.ClassOverview) =>
       Page(Seq(Workbook, "homepage/css/editor-page.css", JsxGraph), title = Some("Klassenübersicht · EduSquirrel"), turtle = true)
     case SiteRoute.Tool(SiteTool.FeedbackDemo) =>

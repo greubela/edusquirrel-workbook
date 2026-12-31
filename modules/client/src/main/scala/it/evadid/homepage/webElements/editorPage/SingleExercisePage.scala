@@ -18,7 +18,7 @@ import it.evadid.workbook.sync.UpdateImportance
   */
 object SingleExercisePage {
   def apply(fullInfo: FullInfo, found: Found): HtmlElement =
-    EditorPage(fullInfo, found.page.href, EditorPage.label(fullInfo, found.page match {
+    EditorPage(fullInfo, None, found.page.href, EditorPage.label(fullInfo, found.page match {
       case SiteRoute.Workbook(_) => "backToWorkbook"
       case _ => "back"
     }),
