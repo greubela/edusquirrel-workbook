@@ -14,7 +14,8 @@ import java.time.Instant
   * checked: their complete assessments stem from the check button, whereas automatically graded interactions
   * assess every edit. Assessments with execution errors are no checks, as the learner made no mistake. The parts
   * marked wrong follow the last complete assessment of the current answer either way: a failed check, or the
-  * automatic grading of every edit.
+  * automatic grading of every edit. This is the learner's page; a teacher's unsaved copy of an answer is judged
+  * whenever its interaction has graders, whether or not the learner checked (`AnswerBinding.copy` in the client).
   *
   * @param tracked      whether the interaction is checked on request
   * @param failedChecks failed checks before the first passed one (all failed checks while none passed)
