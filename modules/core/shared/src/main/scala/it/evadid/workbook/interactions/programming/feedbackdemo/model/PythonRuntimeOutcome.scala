@@ -34,11 +34,8 @@ final case class PythonTestResult(name: String, ending: TestEnding, description:
     */
   def expectedAndObserved: Option[(String, String)] = ending match {
     case TestEnding.Mismatch(comparison) =>
-      val expected = ExpectedRelation.of(comparison) match {
-        case ExpectedRelation.Equal => comparison.expected
-        case ExpectedRelation.Operator(symbol) => s"$symbol ${comparison.expected}"
-        case ExpectedRelation.Contains(negated) => s"${if negated then "does not contain" else "contains"} ${comparison.expected}"
-      }
+      // The LLM reads English; the page words containing from the language map.
+      val expected = ExpectedRelation.shown(comparison, (negated, value) => s"${if negated then "does not contain" else "contains"} $value")
       Some(expected -> comparison.actual)
     case TestEnding.Crashed(error) => Some("no error" -> error)
     case TestEnding.Passed | TestEnding.Failed => None
@@ -55,6 +52,15 @@ enum ExpectedRelation {
 }
 
 object ExpectedRelation {
+  /** What `comparison` expected, read from the actual value's side: the expected value, after its operator where that
+    * is not equality; `contains` words containing it (negated or not), as the page and the LLM word it differently.
+    */
+  def shown(comparison: AssertionComparison, contains: (Boolean, String) => String): String = of(comparison) match {
+    case Equal => comparison.expected
+    case Operator(symbol) => s"$symbol ${comparison.expected}"
+    case Contains(negated) => contains(negated, comparison.expected)
+  }
+
   def of(comparison: AssertionComparison): ExpectedRelation = {
     val left = comparison.expectedLeft
     comparison.operator match {

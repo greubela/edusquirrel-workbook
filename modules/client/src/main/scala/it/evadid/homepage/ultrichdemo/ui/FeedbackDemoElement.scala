@@ -446,7 +446,7 @@ object FeedbackDemoElement:
                     cls := "fd-card-header",
                     h3(
                       cls := "fd-card-title",
-                      child.text <-- textOf("uiFeedback"),
+                      child.text <-- fullInfo.signals.textSignal(WorkbookLabel.InteractionRow("Feedback")),
                       child.maybe <-- shownHint.map { hint =>
                         Option.when(hint.exists(_.writtenByLlm))(span(cls := "ai-badge", child.text <-- fullInfo.signals.textSignal(WorkbookLabel.FeedbackPanel("AiBadge"))))
                       }

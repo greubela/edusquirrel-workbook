@@ -21,12 +21,7 @@ object BlockFeedbackTestResultFormatter {
     */
   def expectedActual(test: PythonTestResult, texts: LanguageTexts): Option[ExpectedActual] = test.ending match {
     case TestEnding.Mismatch(comparison) =>
-      val value = comparison.expected
-      val expected = ExpectedRelation.of(comparison) match {
-        case ExpectedRelation.Equal => value
-        case ExpectedRelation.Operator(symbol) => s"$symbol $value"
-        case ExpectedRelation.Contains(negated) => textIn(texts, if negated then "testNotContains" else "testContains", value)
-      }
+      val expected = ExpectedRelation.shown(comparison, (negated, value) => textIn(texts, if negated then "testNotContains" else "testContains", value))
       Some(ExpectedActual(textIn(texts, "testExpected"), expected, textIn(texts, "testActual"), comparison.actual))
     case TestEnding.Crashed(error) =>
       Some(ExpectedActual(textIn(texts, "testExpected"), textIn(texts, "testRunsWithoutError"),
