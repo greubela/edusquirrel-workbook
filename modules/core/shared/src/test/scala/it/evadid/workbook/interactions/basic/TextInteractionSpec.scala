@@ -36,10 +36,10 @@ class TextInteractionSpec extends FunSuite {
       assertEquals(empty.verdict, Some(Verdict.Incorrect))
     }
   }
-  test("its explanation is the feedback of every check, right or wrong") {
+  test("its explanation is the feedback of a right answer only, since it gives the solution away") {
     for (right <- check("String"); wrong <- check("Zahl")) yield {
       assertEquals(right.feedbackInformation, Some(WorkbookContent(explanation)))
-      assertEquals(wrong.feedbackInformation, Some(WorkbookContent(explanation)))
+      assertEquals(wrong.feedbackInformation, None)
     }
   }
   test("a check is only run on request and may be repeated") {

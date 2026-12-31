@@ -2,11 +2,9 @@
   "workbookTitle": "Getting started with Python using PRIMM",
   "overviewSection": "Overview",
   "overviewText": {
-    "markdown": "Welcome to Python!\n\nPython is a very **high-level programming language**, which means: its commands are very close to natural language. Assembler, by comparison, is a programming language close to a machine language at the processor level and works with the basic commands. The advantage of assembler is that programming is incredibly efficient, because every bit can be moved and processed individually.\n\nAs we have already seen in Johnny, programs in assembler are extremely tedious to write and require a deep understanding of the individual commands and how they can be used. They are therefore unsuitable for getting started with extensive programming.\n\nThe worksheets introduce Python following the PRIMM principle: first you predict what a program does (*Predict*), run it (*Run*), investigate it (*Investigate*), change it (*Modify*) and finally write your own code (*Make*). You write and run programs right here in the editor."
+    "markdown": "Welcome to Python!\n\nPython is a very **high-level programming language**, which means: its commands are very close to natural language. Assembler, by comparison, is a programming language close to a machine language at the processor level and works with the basic commands. The advantage of assembler is that programming is incredibly efficient, because every bit can be moved and processed individually.\n\nAs we have already seen in Johnny, programs in assembler are extremely tedious to write and require a deep understanding of the individual commands and how they can be used. They are therefore unsuitable for getting started with extensive programming."
   },
-  "credits": {
-    "markdown": "Worksheets: Maximilian Droste, [Digitales Arbeitsblatt PRIMM](https://github.com/doktoroste/digitales-arbeitsblatt-primm)."
-  },
+  "shortAnswerCriterion": "The answer is right if its meaning matches the solution. Wording, spelling, capitalisation, articles, synonyms and the language (German, English or Danish) do not matter; a whole sentence is as right as a single word. For a wrong answer, do not give the solution away; say where in the code the learner should look again.",
   "introductionTitle": "Introduction",
   "programTitle": "The program",
   "programTextTitle": "The program text",
@@ -997,6 +995,9 @@
   },
   "verzweigungenT2S1Hint0": {
     "markdown": "Look at the condition of the `if` statement in line 2."
+  },
+  "verzweigungenT2S1Explanation": {
+    "markdown": "The operator `or` is used to combine several conditions in an `if` statement when at least one of them has to be true."
   },
   "verzweigungenT2S2Task": {
     "markdown": "Give the operator that combines several conditions in an `if` statement when all conditions are to be true."

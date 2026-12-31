@@ -39,7 +39,7 @@ case class TextInteraction(override val elementId: ElementId, check: Option[Text
 
 object TextInteraction {
 
-  /** The `accepted` answers of a short answer and an optional `explanation` shown with every check's result. */
+  /** The `accepted` answers of a short answer and an optional `explanation` shown when the answer is right. */
   case class TextCheck(accepted: Seq[AcceptedAnswer], explanation: Option[LanguageMapContentId] = None) derives ReadWriter {
     require(accepted.exists(_.isGiven), "A checked text needs an accepted answer")
   }

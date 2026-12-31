@@ -10,7 +10,7 @@ import upickle.default.ReadWriter
 import scala.concurrent.Future
 
 /** Checks a text on request against its accepted answers ([[AcceptedAnswers]]); the check's explanation, if any, is
-  * the feedback whether the text is right or wrong.
+  * the feedback of a right answer only, since it gives the solution away. A wrong answer gets the hint cards instead.
   */
 case class TextAnswerGrader(check: TextCheck) extends WorkbookInteractionGrader[String, MessengerModel] derives ReadWriter {
   def persistedName: String = TextAnswerGrader.codec.persistedName
@@ -22,8 +22,8 @@ case class TextAnswerGrader(check: TextCheck) extends WorkbookInteractionGrader[
   override val gradingEntity = FeedbackEntity.TestEntity
 
   override protected def handleGrading(state: String, context: ExecutionContextInformation) = Future {
-    val status = if AcceptedAnswers.accepts(check.accepted, state) then Verdict.Correct else Verdict.Incorrect
-    Assessment(status, check.explanation.map(WorkbookContent(_)), None)
+    val right = AcceptedAnswers.accepts(check.accepted, state)
+    Assessment(if right then Verdict.Correct else Verdict.Incorrect, check.explanation.filter(_ => right).map(WorkbookContent(_)), None)
   }(using context.futureExecutionContext)
 }
 

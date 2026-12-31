@@ -2,11 +2,9 @@
   "workbookTitle": "Python-Einstieg mit PRIMM",
   "overviewSection": "Überblick",
   "overviewText": {
-    "markdown": "Willkommen zu Python!\n\nPython ist eine sehr **hohe Programmiersprache**, das heißt: Die Befehle sind sehr nah an der natürlichen Sprache. Im Vergleich dazu ist Assembler eine Programmiersprache, die nah an einer Maschinensprache auf der Prozessorebene ist und mit den grundlegenden Befehlen arbeitet. Der Vorteil von Assembler ist, dass die Programmierung unglaublich effizient ist, da jedes Bit einzeln verschoben und bearbeitet werden kann.\n\nWie wir im Johnny bereits gesehen haben, sind Programme mit Assembler äußerst umständlich zu schreiben und verlangen hohes Verständnis der einzelnen Befehle und derer Anwendungsmöglichkeiten. Für den Einstieg in die umfangreiche Programmierung sind sie daher ungeeignet.\n\nDie Arbeitsblätter führen nach dem PRIMM-Prinzip in Python ein: Du sagst zuerst voraus, was ein Programm macht (*Predict*), führst es aus (*Run*), untersuchst es (*Investigate*), veränderst es (*Modify*) und schreibst schließlich eigenen Code (*Make*). Programme schreibst und führst du direkt hier im Editor aus."
+    "markdown": "Willkommen zu Python!\n\nPython ist eine sehr **hohe Programmiersprache**, das heißt: Die Befehle sind sehr nah an der natürlichen Sprache. Im Vergleich dazu ist Assembler eine Programmiersprache, die nah an einer Maschinensprache auf der Prozessorebene ist und mit den grundlegenden Befehlen arbeitet. Der Vorteil von Assembler ist, dass die Programmierung unglaublich effizient ist, da jedes Bit einzeln verschoben und bearbeitet werden kann.\n\nWie wir im Johnny bereits gesehen haben, sind Programme mit Assembler äußerst umständlich zu schreiben und verlangen hohes Verständnis der einzelnen Befehle und derer Anwendungsmöglichkeiten. Für den Einstieg in die umfangreiche Programmierung sind sie daher ungeeignet."
   },
-  "credits": {
-    "markdown": "Arbeitsblätter: Maximilian Droste, [Digitales Arbeitsblatt PRIMM](https://github.com/doktoroste/digitales-arbeitsblatt-primm)."
-  },
+  "shortAnswerCriterion": "Die Antwort ist richtig, wenn sie inhaltlich der Lösung entspricht. Wortlaut, Schreibweise, Groß- und Kleinschreibung, Artikel, Synonyme und die Sprache (Deutsch, Englisch oder Dänisch) spielen keine Rolle; ein ganzer Satz ist ebenso richtig wie ein einzelnes Wort. Verrate bei einer falschen Antwort nicht die Lösung, sondern sag, wo im Code die Lernenden noch einmal nachsehen sollten.",
   "introductionTitle": "Einführung",
   "programTitle": "Das Programm",
   "programTextTitle": "Der Programmtext",
@@ -997,6 +995,9 @@
   },
   "verzweigungenT2S1Hint0": {
     "markdown": "Guck dir die Bedingung in der `if`-Anweisung in Zeile 2 an."
+  },
+  "verzweigungenT2S1Explanation": {
+    "markdown": "Der Operator `or` wird verwendet, um mehrere Bedingungen in einer `if`-Anweisung zu verknüpfen, falls mindestens eine der Bedingungen wahr sein muss."
   },
   "verzweigungenT2S2Task": {
     "markdown": "Nenne den Operator, mit dem man mehrere Bedingungen in einer `if`-Anweisung verknüpfen kann, falls alle Bedingungen wahr sind."

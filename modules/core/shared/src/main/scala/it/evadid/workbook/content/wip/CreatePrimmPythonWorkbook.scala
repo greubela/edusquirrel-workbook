@@ -10,7 +10,7 @@ import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
 import it.evadid.workbook.elements.display.ColumnPanel
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import it.evadid.workbook.interactions.basic.TextInteraction
-import it.evadid.workbook.interactions.basic.TextInteraction.TextCheck
+import it.evadid.workbook.interactions.basic.TextInteraction.{ContentForLlmInteraction, LlmHelp, TextCheck}
 import it.evadid.workbook.interactions.programming.{ExercisePreviews, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingGraders}
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.vm.types.StringLiteral
@@ -51,7 +51,7 @@ case class CreatePrimmPythonWorkbook(edition: PrimmEdition) extends WorkbookFact
 
   override def createWorkbook: Workbook = workbook(key(edition.key("workbookTitle")),
     section(ElementId("primm-overview"), key("overviewSection"),
-      List(container(ElementId("primm-overview-box"), key("overviewSection"), List(text(edition.key("overviewText")), text("credits"))))) +:
+      List(container(ElementId("primm-overview-box"), key("overviewSection"), List(text(edition.key("overviewText")))))) +:
       edition.sheets.map(sheetSection), User.Anonymous)
 
   private def sheetSection(sheet: PrimmSheet): WorkbookSection = {
@@ -88,9 +88,11 @@ case class CreatePrimmPythonWorkbook(edition: PrimmEdition) extends WorkbookFact
     subtask.answer match {
       case PrimmAnswer.Instruction(runsProgram) => taskText ++ Option.when(runsProgram)(editor(sheet, id, sheet.program, None, Nil, Nil))
       case PrimmAnswer.Text => taskText :+ TextInteraction(ElementId(id), hintCards = hints)
-      case PrimmAnswer.Checked(accepted, explained) =>
-        taskText :+ TextInteraction(ElementId(id), Some(TextCheck(AcceptedAnswer.spellings(accepted*), Option.when(explained)(lm(s"${s}Explanation")))),
-          hintCards = hints)
+      case PrimmAnswer.Number(value) =>
+        taskText :+ TextInteraction(ElementId(id), Some(TextCheck(List(AcceptedAnswer.Number(value)), Some(lm(s"${s}Explanation")))), hintCards = hints)
+      case PrimmAnswer.Short =>
+        taskText :+ TextInteraction(ElementId(id), llm = Some(LlmHelp(task, Some(lm(s"${s}Explanation")),
+          criteria = List(ContentForLlmInteraction(lm("shortAnswerCriterion"), Map.empty)))), hintCards = hints)
       case PrimmAnswer.Choice(options, correct, explained) =>
         image :+ contentChoice(ElementId(id), task, List.tabulate(options)(index => lm(s"${s}Option$index")), allowMultiple = correct.size > 1,
           expected = Some(correct),
@@ -170,8 +172,12 @@ object CreatePrimmPythonWorkbook {
     /** Text only; the editor follows where it asks to run code. */
     case Instruction(runsProgram: Boolean)
     case Text
-    /** A short answer checked against the accepted spellings, with the explanation `<key>Explanation` if `explained`. */
-    case Checked(accepted: Seq[String], explained: Boolean)
+    /** A number, read as any answer that expects a number ([[AcceptedAnswer.Number]]), explained by `<key>Explanation`
+      * once it is right. */
+    case Number(value: BigDecimal)
+    /** A term or short phrase; an LLM grades it against the solution `<key>Explanation` by the worksheets' one criterion
+      * `shortAnswerCriterion`: the meaning counts, not the wording, spelling or language. */
+    case Short
     /** The `correct` options among `options`, to be picked together where there are several; `explained` options have an
       * explanation `<key>Explanation<index>`.
       */
