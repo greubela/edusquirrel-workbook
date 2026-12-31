@@ -62,6 +62,10 @@ class DemoTutorScaffolderSpec extends FunSuite {
     assertEquals(shown(TestEnding.Crashed(crash)).map(_.actual), Some("ZeroDivisionError: division by zero"))
     assertEquals(shown(TestEnding.Passed), None)
     assertEquals(shown(TestEnding.Failed), None)
+    val test = DemoTutorScaffolder.unitTests(FeedbackDemoExercises.maxInList.graders.availableGraders).head
+    val described = DemoTutorScaffolder.describe(test, None, german)
+    assertEquals(described, text("testChecksEqual", "max_in_list([1, 2, 3])", "3"), "the assert line fills the template")
+    assertEquals(DemoTutorScaffolder.describe(test, Some("tip"), german), text("testWithHint", described, "tip"))
   }
 
   test("a demo exercise's tests call the functions its starting program defines") {

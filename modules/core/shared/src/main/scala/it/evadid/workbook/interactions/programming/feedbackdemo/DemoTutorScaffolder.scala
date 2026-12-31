@@ -109,18 +109,17 @@ object DemoTutorScaffolder {
 
   /** What `test` checks, from its assert line, with its hint where it has one, in the texts' language. */
   def describe(test: ProgrammingUnitTestGrader, hint: Option[String], texts: LanguageTexts): String = {
-    def text(key: String, values: String*) = textIn(texts, key, values*)
     val AssertEq = "(?i)^assert\\s+(.+?)\\s*==\\s*(.+)$".r
     val AssertIn = "(?i)^assert\\s+(.+?)\\s+in\\s+(.+)$".r
     val AssertRaw = "(?i)^assert\\s+(.+)$".r
     val base = test.pythonTestCode.trim match {
-      case AssertEq(left, right) => text("testChecksEqual", left, right)
-      case AssertIn(left, right) => text("testChecksIn", left, right)
-      case AssertRaw(expression) => text("testChecksTrue", expression)
-      case _ => text("testChecksResult")
+      case AssertEq(left, right) => textIn(texts, "testChecksEqual", left, right)
+      case AssertIn(left, right) => textIn(texts, "testChecksIn", left, right)
+      case AssertRaw(expression) => textIn(texts, "testChecksTrue", expression)
+      case _ => textIn(texts, "testChecksResult")
     }
     hint match {
-      case Some(found) if found != base => text("testWithHint", base, found)
+      case Some(found) if found != base => textIn(texts, "testWithHint", base, found)
       case _ => base
     }
   }

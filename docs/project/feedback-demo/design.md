@@ -134,7 +134,8 @@ Entschieden, jede einzeln:
     Programmausgabe kennt die Demo nicht, weil die Bewertung sie nicht führt; Signale, Diagnose und Prompt haben daher
     keine Ausgabe und keine Art „Ausgabeformat“.
 14. Texte: Die Testanzeige (`BlockFeedbackTestResultFormatter`), die Beschreibung der Tests und die Beschriftungen der
-    Seite stehen in der Sprachdatei `feedbackDemo` (`FeedbackDemoExercises.text`).
+    Seite stehen in der Sprachdatei `feedbackDemo` (`FeedbackDemoExercises.text`); Beschriftungen, die es im Workbook
+    schon gibt (KI-Abzeichen, Fehler, Sprache), kommen aus `WorkbookLabel`.
 
 Offen: Prompt-, Hinweis- und Diagnosetexte (`PromptTemplates`, `QualityGate`, `BlockFeedbackFeedbackBuilder`,
 `DiagnosisEngine`, `FunctionNameChecker`) wählen im Code zwischen Deutsch und Englisch. Ob Anweisungen an das LLM in die Sprachdatei gehören,
