@@ -18,6 +18,8 @@
   "UserMenu-ResetAllData": "Alle Antworten zurücksetzen",
   "UserMenu-ResetAllDataConfirm": "Alle Antworten in diesem Workbook auf ihren Ausgangswert zurücksetzen? Deine bisherigen Antworten bleiben im Verlauf erhalten.",
   "ContentDisplay-ImageLoading": "[Bild wird geladen]",
+  "ContentDisplay-ImageCredit": "Bild:",
+  "ContentDisplay-ImageByAi": "KI-generiert",
   "ContentDisplay-MissingContent": "[Kein Inhalt vorhanden]",
   "ContentDisplay-ResultPending": "Wird aktualisiert …",
   "ContentDisplay-ResultOutdated": {"template": "Veraltet: _"},
