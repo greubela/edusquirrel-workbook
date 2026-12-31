@@ -1,8 +1,7 @@
 package it.evadid.vm.execution
 
 import it.evadid.core.datastructures.language.MessageText
-import it.evadid.core.util.io.JsonText
-import upickle.default.{ReadWriter, readwriter, writeJs}
+import upickle.default.ReadWriter
 import upickle.implicits.key
 
 /** How a run of a program ended, whatever engine ran it ([[ProgramExecutionRecord]]). Every outcome is the answer's
@@ -10,7 +9,7 @@ import upickle.implicits.key
   * harness that answers nonsense) fails the annotation instead, so that a forced request runs it again. Reasons are
   * texts core names ([[MessageText]]); a program's own error is as it raised it.
   */
-enum ExecutionOutcome {
+enum ExecutionOutcome derives ReadWriter {
   @key("Completed") case Completed
   /** The program cannot be read or started here, e.g. at a main method it does not have. */
   @key("Unrunnable") case Unrunnable(reason: MessageText)
@@ -21,19 +20,6 @@ enum ExecutionOutcome {
   /** The run did not finish within its engine's time limit and was stopped; `reason` says which. */
   @key("TimedOut") case TimedOut(reason: MessageText)
   @key("Cancelled") case Cancelled
-}
-
-object ExecutionOutcome {
-  /** Outcomes are stored with the runs that unit-test results keep ([[it.evadid.vm.execution.unittest.TestFailure.Program]]):
-    * a reason stored before reasons were texts is English words, read as untranslated.
-    */
-  given ReadWriter[ExecutionOutcome] = {
-    given ReadWriter[MessageText] = readwriter[ujson.Value].bimap[MessageText](writeJs(_)(using MessageText.derived$ReadWriter), {
-      case ujson.Str(words) => MessageText.Untranslated(words)
-      case json => JsonText.read[MessageText](json)(using MessageText.derived$ReadWriter)
-    })
-    ReadWriter.derived
-  }
 }
 
 /** All bounds of a run, part of what a run request asks ([[ProgramRunRequest]]), whatever engine runs it. A limit is a
