@@ -103,7 +103,7 @@ enum UiIcon(val file: String, val logo: Boolean = false) {
   case SyncPartial extends UiIcon("sync-partial")
   case SyncFailed extends UiIcon("sync-failed")
   case SyncOff extends UiIcon("sync-off")
-  // An answer's grading (a hand): thumbs up, thumbs down, partly, running, failed to test, not requested
+  // An answer's grading (a hand): thumbs up, thumbs down, partly, running, failed to test, not requested (a question mark)
   case GradingCorrect extends UiIcon("grading-correct")
   case GradingIncorrect extends UiIcon("grading-incorrect")
   case GradingPartial extends UiIcon("grading-partial")
