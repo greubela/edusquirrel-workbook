@@ -1,6 +1,7 @@
 package it.evadid.vm.state.snap
 
 import it.evadid.vm.execution.turtle.{SnapTurtleBlock, TurtleOperation, TurtleOperations}
+import it.evadid.core.datastructures.language.AppLanguage.{English, German}
 import it.evadid.vm.modules.RobotFunctionality
 
 import upickle.default.ReadWriter
@@ -30,12 +31,15 @@ object SnapBlockCatalog {
     @key("Bool") case Bool
     @key("Color") case Color
 
-  /** A block the editor injects: its label, Snap category, default inputs and Snap block type (`command`, `predicate`). */
+  /** A block the editor injects: its label, Snap category, default inputs, Snap block type (`command`, `predicate`) and
+    * its label in other Snap languages (by Snap's language code, `de`), which the editor adds to Snap's dictionary.
+    */
   final case class ExtraBlockSpec(
       spec: String,
       category: String,
       defaults: Seq[ujson.Value] = Nil,
-      blockType: String = "command"
+      blockType: String = "command",
+      translations: Map[String, String] = Map.empty
   ) derives upickle.default.ReadWriter {
     require(defaults.forall {
       case ujson.Num(value) => value.isFinite
@@ -85,8 +89,8 @@ object SnapBlockCatalog {
     Primitive("doThink", PaletteTab.Other, List(SnapInputKind.String)),
     Primitive("reportURL", PaletteTab.Other, List(SnapInputKind.String))
   ) ++ RobotFunctionality.operations.map(operation => Primitive(operation.snapSelector, PaletteTab.Other, Nil,
-    Some(ExtraBlockSpec(operation.snapSpec, if operation.result.isEmpty then "motion" else "sensing",
-      blockType = if operation.result.isEmpty then "command" else "predicate"))))
+    Some(ExtraBlockSpec(operation.snapSpec(English), if operation.result.isEmpty then "motion" else "sensing",
+      blockType = if operation.result.isEmpty then "command" else "predicate", translations = Map("de" -> operation.snapSpec(German))))))
 
   private val SnapBlocks: Seq[Primitive] = Primitives ++ LibraryPrimitives
 

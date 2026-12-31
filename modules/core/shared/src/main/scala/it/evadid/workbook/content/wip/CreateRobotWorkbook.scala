@@ -11,7 +11,7 @@ import it.evadid.workbook.interactions.programming.programmingExerciseRobot.Worl
 import it.evadid.workbook.session.user.User
 
 /** The robot workbook: a robot lays bricks and marks in a world of fields, in the order of Robot Karol Online's built-in
-  * quests ([[RobotQuests]]): sequences, counting loops, conditional loops. Each quest is one programming exercise whose
+  * quests ([[RobotQuests]]): sequences, counting loops, conditional loops. Each quest is its task text and one programming exercise whose
   * answer must turn every start world into its target; its texts are the language map `robotWorkbook`'s. Element IDs
   * follow the quest's ID (`robot-q47`).
   */
@@ -32,7 +32,8 @@ case class CreateRobotWorkbook() extends WorkbookFactory {
 
   private def chapter(chapter: RobotChapter): WorkbookSection =
     section(ElementId(s"robot-${chapter.key}"), key(s"${chapter.key}Title"), chapter.quests.map(quest =>
-      container(ElementId(s"robot-q${quest.id}-box"), key(s"q${quest.id}Title"), List(exercise(quest)))))
+      container(ElementId(s"robot-q${quest.id}-box"), key(s"q${quest.id}Title"),
+        List(contentDisplay(ElementId(s"robot-q${quest.id}-task"), key(s"q${quest.id}Task")), exercise(quest)))))
 
   private def exercise(quest: RobotQuest): ProgrammingExercise =
     ProgrammingExercise.recreateRobotWorld(ElementId(s"robot-q${quest.id}"), ProgrammingStateSnapStructured.empty,

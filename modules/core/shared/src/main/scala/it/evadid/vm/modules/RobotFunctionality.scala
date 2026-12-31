@@ -54,8 +54,8 @@ object RobotFunctionality {
     /** The selector of the operation's Snap block, which Snap lacks and the editor injects: `robotTurnLeft`. */
     def snapSelector: String = "robot" + spelled(English, NamingStyle.CamelCase).capitalize
 
-    /** The label of the operation's Snap block: `turn left`, a question for a query (`is wall?`). */
-    def snapSpec: String = spelled(English, NamingStyle.SnakeCase).replace("_", " ") + result.fold("")(_ => "?")
+    /** The label of the operation's Snap block in `language`: `turn left`, a question for a query (`is wall?`). */
+    def snapSpec(language: HumanLanguage): String = spelled(language, NamingStyle.SnakeCase).replace("_", " ") + result.fold("")(_ => "?")
 
     /** Every spelling a program may write, in any of the languages and styles. */
     def spellings: Seq[String] = Seq(English, German).flatMap(language =>

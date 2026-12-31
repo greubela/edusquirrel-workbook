@@ -26,8 +26,8 @@ object Heading {
 final case class RobotPosition(x: Int, y: Int, heading: Heading)
 
 /** A robot's world: a grid of `width` columns (`x`) and `depth` rows (`y`, from north to south), each field holding a
-  * stack of bricks, a mark or a cube; `height` is how high bricks are drawn. Grids are indexed by row, then column
-  * (`bricks(y)(x)`), as Robot Karol's are.
+  * stack of bricks, a mark or a cube; `height` is Robot Karol's world height, kept so that a world exports as read.
+  * Grids are indexed by row, then column (`bricks(y)(x)`), as Robot Karol's are.
   *
   * The world's rules live here and nowhere else ([[apply]], [[answer]], [[sameAs]]): the interpreter applies each call of
   * the robot library to the run's world, and a run in Pyodide reaches the same rules through the worker's bridge
@@ -105,8 +105,6 @@ final case class RobotWorld(width: Int, depth: Int, height: Int, robot: RobotPos
   def sameAs(other: RobotWorld): Boolean =
     width == other.width && depth == other.depth && bricks == other.bricks && marks == other.marks && cubes == other.cubes
 
-  /** The highest stack of bricks, at least the world's drawing height. */
-  def drawnHeight: Int = (height +: bricks.flatten).max
 
   private def withBricks(x: Int, y: Int, count: Int) = copy(bricks = bricks.updated(y, bricks(y).updated(x, count)))
 

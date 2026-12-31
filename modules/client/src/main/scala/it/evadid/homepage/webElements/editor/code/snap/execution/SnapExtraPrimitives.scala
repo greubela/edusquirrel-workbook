@@ -38,6 +38,15 @@ object SnapExtraPrimitives {
     else inject(prototype)
   }
 
+  /** Adds the block's labels in other languages to Snap's dictionary, which Snap reads when it shows a block. */
+  private def translate(spec: SnapBlockCatalog.ExtraBlockSpec): Unit = {
+    val dictionary = js.Dynamic.global.globalThis.selectDynamic("SnapTranslator")
+    if !SnapJs.isAbsent(dictionary) then spec.translations.foreach { (language, label) =>
+      val entries = dictionary.selectDynamic("dict").selectDynamic(language)
+      if !SnapJs.isAbsent(entries) then entries.updateDynamic(spec.spec)(label)
+    }
+  }
+
   private def inject(prototype: js.Dynamic): Unit = {
     val blocks = prototype.selectDynamic("blocks")
     SnapHeadingConvention.faceRight(blocks)
@@ -48,6 +57,7 @@ object SnapExtraPrimitives {
         if spec.defaults.nonEmpty then
           info.updateDynamic("defaults")(spec.defaults.map(value => js.JSON.parse(JsonText.render(value))).toJSArray)
         blocks.updateDynamic(primitive.snapSelector)(info)
+        translate(spec)
       }
     }
   }

@@ -31,12 +31,12 @@ object RobotWorldScene {
   private val halfDepth = 11.0
   private val brickHeight = 9.0
   private val cubeHeight = 2.4
-  private val robotHeight = 3.0
+  private val robotHeight = 1.8
   private val margin = 4.0
 
   /** The scene of `world`. */
   def of(world: RobotWorld): RobotWorldScene = {
-    val rise = (world.bricks.flatten.maxOption.getOrElse(0).max(world.height) + robotHeight) * brickHeight
+    val rise = (world.bricks.flatten.maxOption.getOrElse(0).toDouble.max(cubeHeight) + robotHeight) * brickHeight
     def point(x: Double, y: Double, z: Double): (Double, Double) =
       (margin + (world.depth + x - y) * halfWidth, margin + rise + (x + y) * halfDepth - z * brickHeight)
     def top(x: Double, y: Double, size: Double, z: Double): Vector[(Double, Double)] =
@@ -72,8 +72,8 @@ object RobotWorldScene {
       val heading = world.robot.heading
       val (cx, cy, z) = (x + 0.5, y + 0.5, stack + robotHeight)
       val (px, py) = (-heading.dy.toDouble, heading.dx.toDouble)
-      box(ScenePart.Robot, x + 0.25, y + 0.25, 0.5, stack, z) :+ SceneShape(ScenePart.Heading, SceneFace.Top, Vector(
-        point(cx + heading.dx * 0.25, cy + heading.dy * 0.25, z),
+      box(ScenePart.Robot, x + 0.2, y + 0.2, 0.6, stack, z) :+ SceneShape(ScenePart.Heading, SceneFace.Top, Vector(
+        point(cx + heading.dx * 0.28, cy + heading.dy * 0.25, z),
         point(cx - heading.dx * 0.1 + px * 0.18, cy - heading.dy * 0.1 + py * 0.18, z),
         point(cx - heading.dx * 0.1 - px * 0.18, cy - heading.dy * 0.1 - py * 0.18, z)))
     } else Vector.empty
