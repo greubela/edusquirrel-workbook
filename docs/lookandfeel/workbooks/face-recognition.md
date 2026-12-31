@@ -26,9 +26,9 @@ stay German. Remaining source content: [migration inventory](../../project/digit
 - The three press photos of failed recognitions are links to their sources, not pictures. The LFW portraits are shown
   as in the original.
 - The implementation chapter is one Python program written in two stages, `abstand()` and `knn()`, checked by the cases
-  of the original's `test()`. Points and labels are two lists with typed signatures (`punkte`, `kennzeichnungen`) and
-  the given `reihenfolge_nach_abstand` returns the points' numbers, because the original's mixed list
-  `[[x, y], label]` and its `sorted(key=lambda …)` have no shared form. The extra task on ties is a free-text answer.
+  of the original's `test()`. Points and labels are two lists (`punkte`, `kennzeichnungen`) and the sorting is given as
+  `reihenfolge_nach_abstand`, which returns the points' numbers (why: `CreateFaceRecognitionWorkbook.startingProgram`).
+  The extra task on ties is a free-text answer.
 - In the chapter on real image data, the five failed grids are pictures of each image beside its grid, as
   `Zeig_Bild_und_Gatter` showed them. Running k-nearest neighbours on the LFW vectors (`test(k)`) is not offered: it
   needs numpy and the data files.

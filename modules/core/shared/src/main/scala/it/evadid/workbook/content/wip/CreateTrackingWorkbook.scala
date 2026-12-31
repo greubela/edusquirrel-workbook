@@ -31,9 +31,6 @@ case class CreateTrackingWorkbook() extends NativeEditionFactory {
 
   override val languages: LanguageConfig = LanguageConfig(List(German, English, Danish), Some(German))
 
-  /** The text `key` under the name `name`, for a text shown more than once in a chapter. */
-  private def textAs(scope: String, name: String, key: String): WorkbookElement = contentDisplay(eid(scope, name), group + "/" + key)
-
   /** A rating by the faces of the original, from good to poor. */
   private val rating: EditableTableCell =
     EditableTableCell.choice(List("ratingGood", "ratingMedium", "ratingPoor").map(id))
@@ -45,15 +42,6 @@ case class CreateTrackingWorkbook() extends NativeEditionFactory {
   /** The chapter's opening box, the scene its tasks start from. */
   private def intro(scope: String, key: String): WorkbookElement =
     info(scope, key, "introTitle", key, StoryLabel)
-
-  /** A task box: a short title over the task's text `name` (which opens with the original task sentence), after the
-    * texts `lead` that the original puts before it. */
-  private def task(scope: String, name: String, lead: Seq[String], elements: WorkbookElement*): WorkbookElement =
-    box(scope, name, s"${name}Title", (lead.map(text(scope, _)) ++ (text(scope, name) +: elements))*)
-
-  /** A task answered in free text. */
-  private def written(scope: String, name: String, lead: String*): WorkbookElement =
-    task(scope, name, lead, answer(scope, name))
 
   /** A gap text's gaps connected with the given `words`; `expected` is the right word of each gap. */
   private def gaps(scope: String, name: String, words: Seq[String], expected: Seq[String]): AssignmentInteraction =

@@ -3,11 +3,9 @@ package it.evadid.workbook.content.wip
 import it.evadid.core.datastructures.language.AppLanguage.{Danish, English, German, Python}
 import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapContentId}
 import it.evadid.vm.state.ProgrammingState
-import it.evadid.workbook.abstractions.{ElementId, InteractionEditorLabel, WorkbookElement, WorkbookId}
+import it.evadid.workbook.abstractions.{ElementId, WorkbookElement, WorkbookId}
 import it.evadid.workbook.abstractions.grading.AcceptedAnswer.Number
 import it.evadid.workbook.content.NativeEditionFactory
-import it.evadid.workbook.elements.{ContentView, ProgramSource, WorkbookContent}
-import it.evadid.workbook.elements.WorkbookContent.DerivedContent
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.{HintLabel, StoryLabel, TermLabel}
 import it.evadid.workbook.elements.structure.Workbook
 import it.evadid.workbook.interactions.basic.TextInteraction.TextCheck
@@ -17,11 +15,9 @@ import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
 import it.evadid.workbook.interactions.table.{AnswerTableCell, EditableTableCell}
 import it.evadid.workbook.session.user.{User, UserId}
 
-/** Martin Jakobs' workbook "Wie „erkennt“ ein Computer Gesichter?" (`20251117ArbeitsheftGesichtserkennung.zip`), word
-  * for word in the language map `faceRecognitionWorkbook`. Its nine chapters are sections `s1` … `s9`; every box of the
-  * original is a box, a task box titled by its topic with the task sentence as its text. The point figures are graded
-  * where their answer is clear; the implementation chapter is one Python program written in two stages. What differs
-  * from the original: [face recognition workbook](docs/lookandfeel/workbooks/face-recognition.md).
+/** Martin Jakobs' workbook "Wie „erkennt“ ein Computer Gesichter?" (`20251117ArbeitsheftGesichtserkennung.zip`) in the
+  * language map `faceRecognitionWorkbook`, its chapters as sections `s1` … `s9`:
+  * [face recognition workbook](docs/lookandfeel/workbooks/face-recognition.md).
   */
 case class CreateFaceRecognitionWorkbook() extends NativeEditionFactory {
   import CreateFaceRecognitionWorkbook.*
@@ -34,23 +30,9 @@ case class CreateFaceRecognitionWorkbook() extends NativeEditionFactory {
 
   override val languages: LanguageConfig = LanguageConfig(List(German, English, Danish), Some(German))
 
-  /** The figure `key` under the name `name`, for a figure shown again in a later task. */
-  private def figureAs(scope: String, name: String, key: String): WorkbookElement = contentDisplay(eid(scope, name), group + "/" + key)
-
-  /** A task box: a short title over the task's text `name`, after the texts `lead` the original puts before it. */
-  private def task(scope: String, name: String, lead: Seq[String], elements: WorkbookElement*): WorkbookElement =
-    box(scope, name, s"${name}Title", (lead.map(text(scope, _)) ++ (text(scope, name) +: elements))*)
-
-  /** A task answered in free text. */
-  private def written(scope: String, name: String, lead: String*): WorkbookElement =
-    task(scope, name, lead, answer(scope, name))
-
   /** A choice among the colours `colours` of a figure, right where `expected` is given. */
   private def colour(scope: String, name: String, colours: Seq[String], expected: Option[String]): WorkbookElement =
     contentChoice(eid(scope, s"$name-choice"), id(s"${name}Choice"), colours.map(id), expected = expected.map(c => List(colours.indexOf(c))))
-
-  private def choice(options: Seq[String], expected: String): EditableTableCell =
-    EditableTableCell.choice(options.map(id), Some(id(expected)))
 
   override def createWorkbook: Workbook = workbook(group + "/title", List(introduction, society, machines, vectors,
     neighbours, clustering, implementation, realImages, reflection), User("Martin Jakobs", UserId("author-face-recognition-martin-jakobs"), ""))
@@ -81,7 +63,7 @@ case class CreateFaceRecognitionWorkbook() extends NativeEditionFactory {
       text(s, "s3Intro"), text(s, "s3VectorImage"), text(s, "s3GridImage"),
       written(s, "s3Observe"),
       text(s, "s3Compare"), text(s, "s3TwoGrids"), text(s, "s3Points"), text(s, "s3PointsImage"), text(s, "s3PointsMeaning"),
-      task(s, "s3Count", Nil, figureAs(s, "count-figure", "s3PointsImage"), answer(s, "s3Count", Some(TextCheck(List(Number(3)))))),
+      task(s, "s3Count", Nil, textAs(s, "count-figure", "s3PointsImage"), answer(s, "s3Count", Some(TextCheck(List(Number(3)))))),
       text(s, "s3NewPoint"),
       task(s, "s3Assign", Nil, text(s, "s3AssignImage"), colour(s, "s3Assign", List("red", "blue", "orange"), Some("orange")),
         answer(s, "s3Assign")),
@@ -105,13 +87,13 @@ case class CreateFaceRecognitionWorkbook() extends NativeEditionFactory {
     val assigned = List("red", "blue", "notUnique")
     // Measured on the figures: k = 3 finds blue, red, red; k = 5 blue, red, red, blue, red; k = 2 one of each.
     val voteCells: Seq[Seq[AnswerTableCell]] = List(("red", "red"), ("blue", "blue"), ("red", "red"), ("tie", "notUnique")).map {
-      (vote, assignment) => List(EditableTableCell(), choice(votes, vote), choice(assigned, assignment))
+      (vote, assignment) => List(EditableTableCell(), choice(votes, Some(vote)), choice(assigned, Some(assignment)))
     }
     section(s,
       text(s, "s5Intro"),
       task(s, "s5Nearest", Nil, text(s, "s5NearestImage"),
         table(s, "s5Nearest", None, List("nearest", "secondNearest", "thirdNearest"), List("s5Number"),
-          List("point3", "point2", "point4").map(expected => List(choice(points, expected))))),
+          List("point3", "point2", "point4").map(expected => List(choice(points, Some(expected)))))),
       task(s, "s5Guess", Nil, colour(s, "s5Guess", List("red", "green", "yellow"), Some("red")), answer(s, "s5Guess")),
       text(s, "s5ColoursLead"),
       task(s, "s5Votes", Nil, text(s, "s5VotesK3K1"), text(s, "s5VotesK5"), text(s, "s5VotesK2"),
@@ -235,7 +217,7 @@ object CreateFaceRecognitionWorkbook {
     test("knnThreeLabels", s"""assert run_function("knn", [$second, [5, 5], 3])["value"] == "C""""))
 
   private lazy val classifier: ProgrammingExercise = {
-    val console = Seq(DerivedContent(WorkbookContent(InteractionEditorLabel.ProgramExecution("Console")), ContentView.Console(ProgramSource.OwnAnswer)))
+    val console = Seq(ExercisePreviews.console)
     ProgrammingExercise(ElementId("face-s7-classifier"), ProgrammingState.fromRaw(startingProgram, Python), ProgrammingEditorConfig.python,
       ProgrammingGraders(abstandTests ++ knnTests), previews = ExercisePreviews.Listed(console, console))
   }

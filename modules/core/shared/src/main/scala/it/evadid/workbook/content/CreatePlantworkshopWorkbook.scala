@@ -11,9 +11,6 @@ import it.evadid.workbook.interactions.basic.LabeledCheckboxInteraction
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.state.ProgrammingState
-import it.evadid.workbook.abstractions.InteractionEditorLabel
-import it.evadid.workbook.elements.{ContentView, ProgramSource, WorkbookContent}
-import it.evadid.workbook.elements.WorkbookContent.DerivedContent
 import it.evadid.workbook.elements.display.SketchDownload
 import it.evadid.workbook.elements.structure.{LevelConfig, LevelVariants, WorkbookLevel}
 import it.evadid.workbook.interactions.programming.{ExercisePreviews, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingExerciseStage, ProgrammingGraders}
@@ -183,7 +180,7 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
     test("loopWet", s"""assert run_function("loop", pins={"A0": 700})["commands"] == [$measured, ["delay", 10000]]"""))
 
   private lazy val plantSketch: ProgrammingExercise = {
-    val console = Seq(DerivedContent(WorkbookContent(InteractionEditorLabel.ProgramExecution("Console")), ContentView.Console(ProgramSource.OwnAnswer)))
+    val console = Seq(ExercisePreviews.console)
     ProgrammingExercise(ElementId("plant-sketch"),
       ProgrammingState.fromRaw(startingSketch, AppLanguage.ArduinoC, Set(KnownDependencies.arduino, KnownDependencies.system)),
       ProgrammingEditorConfig(allowedLanguages = Seq(AppLanguage.ArduinoC), allowedDependencies = Seq(KnownDependencies.arduino, KnownDependencies.system)),

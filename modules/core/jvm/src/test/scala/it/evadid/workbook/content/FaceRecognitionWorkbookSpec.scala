@@ -8,11 +8,10 @@ import it.evadid.workbook.abstractions.grading.Verdict
 import it.evadid.workbook.content.wip.CreateFaceRecognitionWorkbook
 import it.evadid.workbook.elements.structure.WorkbookLevel
 import it.evadid.workbook.interactions.programming.ProgrammingExerciseStage
-import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
 import it.evadid.workbook.support.LanguageMapUsage
 import munit.FunSuite
 
-import scala.concurrent.{ExecutionContext, Future}
+import scala.concurrent.ExecutionContext
 
 /** The face recognition workbook names only entries its language map has, and its two stages of the k-nearest-neighbours
   * program fail the starting program and pass a solution, run in Python as Pyodide runs them (here a local CPython).
@@ -42,18 +41,13 @@ class FaceRecognitionWorkbookSpec extends FunSuite {
         |            kennzeichnung = kandidat
         |""".stripMargin)
 
-  /** Each test's verdict on `state`, by its id. */
-  private def verdicts(state: ProgrammingState): Future[Map[String, Verdict]] = Future.traverse(stages.last.exercise.graders.availableGraders.collect {
-    case grader: ProgrammingUnitTestGrader => grader
-  })(grader => grader.gradeState(state, CPythonRuntime.client).map(grader.testId -> _.verdict)).map(_.toMap)
-
   test("the starting program solves no stage, a solution solves them all") {
     assume(CPythonRuntime.available, "python3 is not installed")
     assertEquals(stages.size, 2)
     assertNotEquals(solution, CreateFaceRecognitionWorkbook.startingProgram)
     for {
-      failed <- verdicts(stages.head.exercise.initProgram)
-      passed <- verdicts(ProgrammingState.fromRaw(solution, Python))
+      failed <- UnitTestVerdicts.of(stages.last.exercise, stages.head.exercise.initProgram)
+      passed <- UnitTestVerdicts.of(stages.last.exercise, ProgrammingState.fromRaw(solution, Python))
     } yield {
       assert(stages.forall(_.checkedTests.exists(failed(_) != Verdict.Correct)), failed.toString)
       assert(passed.values.forall(_ == Verdict.Correct), passed.toString)

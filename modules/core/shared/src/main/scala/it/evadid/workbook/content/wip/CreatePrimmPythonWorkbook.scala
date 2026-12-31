@@ -3,12 +3,10 @@ package it.evadid.workbook.content.wip
 import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.core.datastructures.language.AppLanguage.{Danish, English, German, Python}
 import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapContentId}
-import it.evadid.workbook.elements.{ContentView, ProgramSource, WorkbookContent}
-import it.evadid.workbook.elements.WorkbookContent.DerivedContent
 import it.evadid.workbook.session.user.User
 import it.evadid.workbook.abstractions.grading.AcceptedAnswer
 import it.evadid.workbook.content.WorkbookFactory
-import it.evadid.workbook.abstractions.{ElementId, InteractionEditorLabel, WorkbookElement}
+import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import it.evadid.workbook.interactions.assignment.AssignmentInteraction
 import it.evadid.workbook.interactions.basic.TextInteraction
@@ -139,8 +137,7 @@ object CreatePrimmPythonWorkbook {
   case class PrimmSheet(stem: String, program: String, helpers: Int, tasks: Seq[PrimmTask]) {
     /** What the sheet's editors show beside the program: the drawing of a turtle program, else what it prints. */
     def preview: ExercisePreviews = if program.contains("from turtle import") then ExercisePreviews.FromGraders
-    else ExercisePreviews.Listed(Seq(DerivedContent(WorkbookContent(InteractionEditorLabel.ProgramExecution("Console")),
-      ContentView.Console(ProgramSource.OwnAnswer))), Nil)
+    else ExercisePreviews.Listed(Seq(ExercisePreviews.console), Nil)
   }
 
   case class PrimmTask(description: Boolean, helpers: Int, subtasks: Seq[PrimmSubtask])
