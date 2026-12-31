@@ -50,3 +50,5 @@ solves it when it turns every start world into its target. Looks and texts: [rob
   supported: programs repeat and negate with the language's own means.
 - The learner's own run (console, Run) has no world: the world shows only in the previews and tests.
 - The community gallery, after asking its authors.
+- `Robot` is a library class name, like `Turtle`: a Java program's own top-level class `Robot` is read as the library's
+  class (`KnownDependencies.ofJavaClass`), so a program cannot define its own `Robot`.
