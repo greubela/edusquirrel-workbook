@@ -2,6 +2,7 @@ package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.matching
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
+import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.FeedbackPresentation.Tone
 import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.WorkbookContentPreview
@@ -32,7 +33,7 @@ object HtmlAssignmentRenderer extends AnswerView.Factory[AssignmentInteractionFo
     * assistive technology and on hover.
     */
   private def boardSummary(fullInfo: FullInfo, interaction: AssignmentInteraction, answer: AnswerBinding[AssignmentState]): Element = {
-    def label(key: String): Signal[String] = fullInfo.signals.textSignal(InteractionEditorLabel.SortingEditor(key))
+    def label(id: LanguageMapContentId): Signal[String] = fullInfo.signals.textSignal(id)
     def box(heading: Modifier[HtmlElement], items: Signal[Seq[Int]], placed: Boolean, name: Signal[String],
         modifiers: Modifier[HtmlElement]*): Element = {
       val marks = items.combineWith(answer.assessed, answer.wrongParts).map((shown, assessed, wrong) => shown.map(item =>
@@ -43,7 +44,8 @@ object HtmlAssignmentRenderer extends AnswerView.Factory[AssignmentInteractionFo
           children <-- marks.map(_.map(tone => span(cls := s"sorting-summary__item feedback-status--${tone.css}")))))
     }
     def counted(items: Signal[Seq[Int]]): Signal[String] =
-      items.combineWith(answer.wrongParts, label("SummaryPlaced"), label("SummaryWrong")).map { (placed, wrong, placedText, wrongText) =>
+      items.combineWith(answer.wrongParts, label(InteractionEditorLabel.SortingEditor("SummaryPlaced")),
+          label(InteractionEditorLabel.SortingEditor("SummaryWrong"))).map { (placed, wrong, placedText, wrongText) =>
         val wrongCount = placed.count(wrong)
         (placedText.filledIn(Seq(placed.size.toString)) +: Option.when(wrongCount > 0)(wrongText.filledIn(Seq(wrongCount.toString))).toSeq)
           .mkString(", ")
@@ -54,8 +56,8 @@ object HtmlAssignmentRenderer extends AnswerView.Factory[AssignmentInteractionFo
         val items = answer.answer.signal.map(interaction.itemsIn(_, field))
         box(WorkbookContentPreview(fullInfo, interaction.categories(field)).content, items, placed = true, counted(items))
       },
-      box(text <-- label("Unassigned"), open, placed = false,
-        open.combineWith(label("SummaryOpen")).map((items, template) => template.filledIn(Seq(items.size.toString))),
+      box(text <-- label(InteractionEditorLabel.SortingEditor("Unassigned")), open, placed = false,
+        open.combineWith(label(InteractionEditorLabel.SortingEditor("SummaryOpen"))).map((items, template) => template.filledIn(Seq(items.size.toString))),
         cls := "sorting-summary__field--open", hidden <-- open.map(_.isEmpty)))
   }
 }
