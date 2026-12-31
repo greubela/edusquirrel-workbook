@@ -124,6 +124,13 @@ class InteractionController(store: State[InteractionInfo], schedule: (() => Unit
     store.update(current => orUnchanged(current, interaction, current.withAnswer(interaction, value, importance, timestamp)))
   }
 
+  /** Records the answer `interaction` shows as the learner's while they gave none ([[InteractionHistory.interacted]]):
+    * seeing it counts as giving it, as a slideshow's first slide counts as seen once shown.
+    */
+  def recordShownAnswer[F <: InteractionFormat](interaction: WorkbookInteractionElement[F], importance: UpdateImportance,
+      timestamp: Instant = Instant.now()): Unit =
+    if !currentHistory(interaction).interacted then setStateFromUserInteraction(interaction, currentValue(interaction), importance, timestamp)
+
   /** Starts every answer of the current scope over: each that is not at its exercise's default returns to it as the
     * history's reset ([[AnswerNavigation.reset]], a MINOR [[AnswerRestoredEvent]] without an origin, after its editors
     * committed what they hold), recorded in one change and stored like any other answer. An answer already at its
