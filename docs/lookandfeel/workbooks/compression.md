@@ -26,3 +26,5 @@ hints that only defend the model ("no measured values").
 
 Tips and sample solutions are hint cards on their answer, as described under
 [hints and hint cards](../../architecture/interaction-formats-and-histories.md).
+The two pseudocode tasks (run-length encoding 2b, dictionary method 3c) lead to their solution in steps: the idea in
+words, the steps of the encoding loop, how to reverse it, and the suggested solution as the last card.
