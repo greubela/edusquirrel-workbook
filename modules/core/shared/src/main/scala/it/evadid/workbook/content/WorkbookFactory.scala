@@ -94,13 +94,6 @@ trait WorkbookFactory {
     ExerciseContainer(id, LanguageMapContentId(langIdContainerLabel), elements)
   }
 
-  /** Text-choice authoring convenience; definitions and saved answers use WorkbookContent. Choices are graded when
-    * the learner checks them, not on every selection; `explanations` (by option index) say why an option is right or
-    * wrong. */
-  protected def contentChoice(elementId: ElementId, instruction: LanguageMapContentId, options: Seq[LanguageMapContentId],
-      allowMultiple: Boolean = false, expected: Option[Seq[Int]] = None,
-      explanations: Map[Int, LanguageMapContentId] = Map.empty, hintCards: Seq[LanguageMapContentId] = Nil): WorkbookContentChoiceInteraction =
-    WorkbookContentChoiceInteraction.of(elementId, instruction, options, allowMultiple, expected, explanations, hintCards)
 
 
   /*
@@ -109,12 +102,6 @@ trait WorkbookFactory {
 
   /** Language-map text shown in the format its entries declare. */
   protected def contentDisplay(id: ElementId, langIdContent: String): ContentDisplay = ContentDisplay(id, WorkbookContent(LanguageMapContentId(langIdContent)))
-
-  /** A labelled box of several parts, e.g. a text with a picture or table between its paragraphs; the parts are the
-    * group `<id>-body`.
-    */
-  protected def labeledGroup(id: ElementId, titleMapId: String, parts: Seq[WorkbookElement], labelType: LabelType): LabeledWorkbookElement[WorkbookElement] =
-    LabeledWorkbookElement.group(id, LanguageMapContentId(titleMapId), labelType, parts)
 
   /** A labelled text; the text itself is `<id>-body`. */
   protected def labeledInstruction(id: ElementId, titleMapId: String, bodyMapId: String, labelType: LabelType): LabeledWorkbookElement[WorkbookElement] =

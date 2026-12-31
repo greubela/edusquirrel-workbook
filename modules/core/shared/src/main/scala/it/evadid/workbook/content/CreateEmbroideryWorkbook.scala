@@ -1,5 +1,7 @@
 package it.evadid.workbook.content
 
+import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
+
 import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.workbook.elements.{ContentView, DrawingSource, ProgramSource}
 
@@ -242,7 +244,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
           prompt("square-repeat-instructions", "introRepeatInstruction"),
           squareExercise("embroidery-square-repeat", "introRepeatInstruction", withRepeat = true),
           polygonMatching,
-          contentChoice(ElementId("embroidery-repeat-benefits"), key("repeatBenefitsQuestion"),
+          WorkbookContentChoiceInteraction.of(ElementId("embroidery-repeat-benefits"), key("repeatBenefitsQuestion"),
             Seq("repeatBenefitTyping", "repeatBenefitChanges", "repeatBenefitReadable", "repeatBenefitSpeed",
               "repeatBenefitCount").map(key), allowMultiple = true, expected = Some(Seq(0, 1, 2, 4)))
         )),

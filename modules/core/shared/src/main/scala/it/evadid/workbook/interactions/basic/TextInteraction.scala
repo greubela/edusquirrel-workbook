@@ -27,7 +27,7 @@ import upickle.default.*
 case class TextInteraction(override val elementId: ElementId, check: Option[TextInteraction.TextCheck] = None,
     llm: Option[TextInteraction.LlmHelp] = None, hintCards: Seq[LanguageMapContentId] = Nil)
   extends WorkbookInteractionElement[TextInteractionFormat.type] {
-  require(check.forall(c => !AcceptedAnswers.expectsNumber(c.accepted)), "A number answer is a NumberInteraction")
+  require(check.forall(TextInteraction.textsOnly), "A number answer is a NumberInteraction")
 
   override val associatedFactory = TextInteraction.factory
   override lazy val childrenOfThisElement: Seq[WorkbookElement] = List()
@@ -46,7 +46,10 @@ object TextInteraction {
   /** The text `prompt`, shown as `<id>-prompt`, followed by its free text answer `elementId`. */
   def question(prompt: LanguageMapContentId, elementId: ElementId, check: Option[TextCheck] = None,
       hintCards: Seq[LanguageMapContentId] = Nil, llm: Option[LlmHelp] = None): List[WorkbookElement] =
-    List(ContentDisplay.text(ElementId(s"${elementId.text}-prompt"), prompt), TextInteraction(elementId, check, llm, hintCards))
+    List(ContentDisplay.prompt(elementId, prompt), TextInteraction(elementId, check, llm, hintCards))
+
+  /** Whether `check` expects no number, as a text answer's check must (numbers are a [[NumberInteraction]]). */
+  def textsOnly(check: TextCheck): Boolean = !AcceptedAnswers.expectsNumber(check.accepted)
 
   /** The `accepted` answers of a short answer and an optional `explanation` shown when the answer is right. */
   case class TextCheck(accepted: Seq[AcceptedAnswer], explanation: Option[LanguageMapContentId] = None) derives ReadWriter {
@@ -80,7 +83,7 @@ object TextInteraction {
         check <- element.getOptionalElementAs[Option[TextCheck]]("check", None)
         llm <- element.getOptionalElementAs[Option[LlmHelp]]("llm", None)
         hintCards <- element.getOptionalElementAs[Seq[LanguageMapContentId]]("hintCards", Nil)
-        texts <- Either.cond(check.forall(c => !AcceptedAnswers.expectsNumber(c.accepted)), check,
+        texts <- Either.cond(check.forall(textsOnly), check,
           SerializedException("A number answer is a NumberInteraction"))
       } yield TextInteraction(element.elementId, texts, llm, hintCards)
   }

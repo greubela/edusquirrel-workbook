@@ -553,7 +553,7 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
     } yield built
     // Java arrays count their items with `length`.
     case E.Member(receiver, name) if ListIntrinsics.lengthAttribute(language).contains(name) => expression(receiver).flatMap {
-      case list if list.staticInformationExpression.staticType.isInstanceOf[ListType] =>
+      case list if ListFunctionality.isList(list) =>
         ParseStep.pure(ListFunctionality.call(BeIntrinsic.ListLength, list, Nil))
       case _ => calls.memberAccess(receiver, name)
     }

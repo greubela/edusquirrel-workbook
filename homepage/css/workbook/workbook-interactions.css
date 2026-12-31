@@ -1225,5 +1225,3 @@ textarea.workbook-interaction {
 .robot-world__robot--east { fill: var(--color-robot-robot-east); }
 .robot-world__heading { fill: var(--color-robot-heading); }
 
-/* The reading over a number field's right end keeps clear of the uncommitted icon. */
-.number-answer__field > .number-reading { right: calc(2 * var(--text-draft-mark-inset) + var(--text-draft-mark-size)); }

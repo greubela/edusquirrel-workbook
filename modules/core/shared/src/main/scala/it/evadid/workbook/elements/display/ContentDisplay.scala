@@ -23,6 +23,9 @@ object ContentDisplay {
   /** The language map entry `content` on its own line. */
   def text(elementId: ElementId, content: LanguageMapContentId): ContentDisplay = ContentDisplay(elementId, WorkbookContent(content))
 
+  /** The text `prompt` of the answer `answerId`, shown above it as `<answerId>-prompt`. */
+  def prompt(answerId: ElementId, prompt: LanguageMapContentId): ContentDisplay = text(ElementId(s"${answerId.text}-prompt"), prompt)
+
   val factory: NoRefsElementFactory[ContentDisplay] = new NoRefsElementFactory[ContentDisplay]() {
 
     override lazy val elementMapAndOrderForConstructorLike: Map[Int, Seq[VariableDisplayConfig]] =

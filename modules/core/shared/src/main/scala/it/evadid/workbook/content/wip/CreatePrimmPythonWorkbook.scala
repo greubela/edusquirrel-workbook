@@ -1,5 +1,7 @@
 package it.evadid.workbook.content.wip
 
+import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
+
 import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.core.datastructures.language.AppLanguage.{Danish, English, German, Python}
 import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapContentId}
@@ -98,7 +100,7 @@ case class CreatePrimmPythonWorkbook(edition: PrimmEdition) extends WorkbookFact
         taskText :+ TextInteraction(ElementId(id), llm = Some(LlmHelp(task, Some(lm(s"${s}Explanation")),
           criteria = List(ContentForLlmInteraction(lm("shortAnswerCriterion"), Map.empty)))), hintCards = hints)
       case PrimmAnswer.Choice(options, correct, explained) =>
-        image :+ contentChoice(ElementId(id), task, List.tabulate(options)(index => lm(s"${s}Option$index")), allowMultiple = correct.size > 1,
+        image :+ WorkbookContentChoiceInteraction.of(ElementId(id), task, List.tabulate(options)(index => lm(s"${s}Option$index")), allowMultiple = correct.size > 1,
           expected = Some(correct),
           explanations = explained.map(index => index -> lm(s"${s}Explanation$index")).toMap, hintCards = hints)
       case PrimmAnswer.Code(start, checks) => taskText :+ editor(sheet, id, start, Some(task), checks, hints)

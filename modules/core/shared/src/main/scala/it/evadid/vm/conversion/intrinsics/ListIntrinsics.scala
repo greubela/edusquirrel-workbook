@@ -61,7 +61,7 @@ private[vm] object ListIntrinsics extends IntrinsicTheme {
       }
       case _ => None
     },
-    TypedResolution.methods(this, _.isInstanceOf[BeDataType.ListType])((intrinsic, list, arguments) => Right(ListFunctionality.call(intrinsic, list, arguments))),
+    TypedResolution.methods(this, ListFunctionality.isListType)((intrinsic, list, arguments) => Right(ListFunctionality.call(intrinsic, list, arguments))),
     (language, use) => use match {
       case TypedUse.Function(name, arguments) => function(language, name, arguments).orElse(length(language, name, arguments))
       case _ => None

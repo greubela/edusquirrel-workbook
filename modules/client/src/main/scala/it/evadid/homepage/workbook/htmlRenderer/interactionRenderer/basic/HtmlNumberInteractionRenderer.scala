@@ -1,7 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic
 
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.number.{ReadNumber, TextSpan}
+import it.evadid.core.datastructures.number.ReadNumber
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.basic.NumberSpinner
 import it.evadid.homepage.webElements.editor.NumberReadingView
@@ -37,12 +37,7 @@ object HtmlNumberInteractionRenderer extends AnswerView.Factory[TextInteractionF
         spinner)), "number-answer")
   }
 
-  /** `text` in pieces, the ignored ones ([[ReadNumber.ignoredIn]]) marked. */
-  private def marked(text: String): Seq[Node] = {
-    val ignored = ReadNumber.ignoredIn(text)
-    val ends = (0 +: ignored.flatMap(span => Seq(span.start, span.end)) :+ text.length).distinct
-    ends.zip(ends.drop(1)).filter(_ < _).map((start, end) =>
-      if ignored.contains(TextSpan(start, end)) then span(cls := "number-answer__ignored", text.substring(start, end))
-      else span(text.substring(start, end)))
-  }
+  /** `text` in pieces ([[ReadNumber.pieces]]), the ignored ones marked. */
+  private def marked(text: String): Seq[Node] =
+    ReadNumber.pieces(text).map((piece, ignored) => if ignored then span(cls := "number-answer__ignored", piece) else span(piece))
 }

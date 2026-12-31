@@ -76,7 +76,7 @@ object NumberUnit {
 }
 
 /** How a number is meant: exactly, approximately (`ca.`, `~`), or as a bound (`≥`, `<`, `mindestens`). */
-enum NumberBound derives ReadWriter {
+enum NumberBound {
   case Exact, Approximately, AtLeast, AtMost, Above, Below
 
   /** Whether this bounds the number instead of naming it, so only an answer asking for the same bound accepts it. */
@@ -200,6 +200,13 @@ object ReadNumber {
   /** The parts of `text` a number field marks as ignored: those [[parse]] ignores, or all of it where no number reads. */
   def ignoredIn(text: String): Seq[TextSpan] = parse(text).fold(
     Option.when(text.trim.nonEmpty)(TextSpan(text.indexWhere(!_.isWhitespace), text.lastIndexWhere(!_.isWhitespace) + 1)).toList)(_.ignored)
+
+  /** `text` in consecutive pieces, each with whether reading ignores it ([[ignoredIn]]). */
+  def pieces(text: String): Seq[(String, Boolean)] = {
+    val ignored = ignoredIn(text)
+    val ends = (0 +: ignored.flatMap(span => Seq(span.start, span.end)) :+ text.length).distinct
+    ends.zip(ends.drop(1)).filter(_ < _).map((start, end) => text.substring(start, end) -> ignored.contains(TextSpan(start, end)))
+  }
 
   /** `value` as Algebrite reads it exactly: a whole number, or a fraction in brackets (`(25/10)`), since Algebrite
     * calculates decimals as floating point numbers and writes `0.300000...` for 0.2 + 0.1. */

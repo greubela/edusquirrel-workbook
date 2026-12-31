@@ -34,7 +34,7 @@ object NumberInteraction {
   /** The text `prompt`, shown as `<id>-prompt`, followed by its number answer `elementId` in `mode`, checked by `check`. */
   def question(prompt: LanguageMapContentId, elementId: ElementId, mode: NumberMode, check: TextCheck,
       hintCards: Seq[LanguageMapContentId] = Nil): List[WorkbookElement] =
-    List(ContentDisplay.text(ElementId(s"${elementId.text}-prompt"), prompt), NumberInteraction(elementId, mode, Some(check), hintCards = hintCards))
+    List(ContentDisplay.prompt(elementId, prompt), NumberInteraction(elementId, mode, Some(check), hintCards = hintCards))
 
   /** Whether `check` accepts numbers only, as a number field's check must. */
   def numbersOnly(check: TextCheck): Boolean = check.accepted.forall(_.isInstanceOf[AcceptedAnswer.Number])

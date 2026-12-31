@@ -1,5 +1,7 @@
 package it.evadid.workbook.content.wip
 
+import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
+
 import it.evadid.workbook.abstractions.WorkbookId
 
 import it.evadid.core.datastructures.language.LanguageConfig
@@ -77,7 +79,7 @@ case class CreateCompressionWorkbook() extends WorkbookFactory {
     case "materials" => contentDisplay(ElementId(n.id), t(n.value))
     case "details" => CollapsibleInstructionElement(ElementId(n.id), id(n.value), id(n.extra), initiallyCollapsed = false)
     case "ethics" => experiment(ElementId(n.id), "intro.ethicsQuestion", EthicalReflection())
-    case "choice" => contentChoice(ElementId(n.id), id(n.value), n.extra.split('|').toList.map(id))
+    case "choice" => WorkbookContentChoiceInteraction.of(ElementId(n.id), id(n.value), n.extra.split('|').toList.map(id))
     case "columns" =>
       // `value` names each column's text and its heading (`text:heading`), `extra` the labels of the arrows between them.
       val columns = n.value.split('|').toList.map(_.split(':').toList).map {

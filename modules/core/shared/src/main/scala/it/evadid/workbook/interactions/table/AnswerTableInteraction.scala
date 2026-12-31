@@ -38,6 +38,9 @@ case class EditableTableCell(expected: Option[Seq[AcceptedAnswer]] = None, choic
 
 object EditableTableCell {
 
+  /** How a cell reads a number written into it. */
+  val numberMode: NumberMode = NumberMode.Decimal
+
   /** How an answer stores `choice`. */
   def choiceValue(choice: LanguageMapContentId): String = choice.fullId
 
@@ -113,7 +116,7 @@ case class AnswerTableInteraction(elementId: ElementId, caption: LanguageMapCont
   /** Indices of the filled editable cells whose value is not accepted. */
   override def wrongParts(answer: TableAnswer): Set[Int] =
     editableCells.zip(answer.values).zipWithIndex.collect { case ((cell, value), index)
-      if value.trim.nonEmpty && cell.expected.exists(expected => !AcceptedAnswers.accepts(expected, value, NumberMode.Decimal)) => index
+      if value.trim.nonEmpty && cell.expected.exists(expected => !AcceptedAnswers.accepts(expected, value, EditableTableCell.numberMode)) => index
     }.toSet
 
 }

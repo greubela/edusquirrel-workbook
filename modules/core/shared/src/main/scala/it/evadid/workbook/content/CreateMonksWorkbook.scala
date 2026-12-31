@@ -86,7 +86,7 @@ case class CreateMonksWorkbook() extends WorkbookFactory {
   /** Options are `<stem>Option0..n-1` unless explicit option keys are given. */
   private def choice(id: String, expected: List[Int], optionCount: Int, multiple: Boolean = false,
       optionKeys: Option[List[String]] = None): WorkbookContentChoiceInteraction =
-    contentChoice(ElementId("monks-" + id), lm(stem(id) + "Question"),
+    WorkbookContentChoiceInteraction.of(ElementId("monks-" + id), lm(stem(id) + "Question"),
       optionKeys.getOrElse(List.tabulate(optionCount)(i => s"${stem(id)}Option$i")).map(lm), multiple, Some(expected))
 
   /** Matching task with connection lines: the statements `<stem>Row<i>` on the left, the categories `recursionRole<C>` on

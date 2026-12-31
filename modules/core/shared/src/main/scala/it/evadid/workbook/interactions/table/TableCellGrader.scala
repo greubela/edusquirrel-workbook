@@ -1,6 +1,5 @@
 package it.evadid.workbook.interactions.table
 
-import it.evadid.core.datastructures.number.NumberMode
 import it.evadid.workbook.abstractions.FeedbackRunningBehavior
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.abstractions.grading.*
@@ -21,7 +20,7 @@ case class TableCellGrader(index: Int, expected: Seq[AcceptedAnswer]) extends Wo
 
   override protected def handleGrading(state: TableAnswer, context: ExecutionContextInformation) = Future {
     require(state.values.indices.contains(index), "Stored table dimensions do not match the exercise")
-    Assessment(if AcceptedAnswers.accepts(expected, state.values(index), NumberMode.Decimal) then Verdict.Correct else Verdict.Incorrect)
+    Assessment(if AcceptedAnswers.accepts(expected, state.values(index), EditableTableCell.numberMode) then Verdict.Correct else Verdict.Incorrect)
   }(using context.futureExecutionContext)
 }
 
