@@ -54,9 +54,10 @@ the chosen mode's tabs (how they look: [evacuation look and feel](../../lookandf
 Choosing Simulate runs the answer as it is; a change of the floor or its settings while simulating runs it again. A grid
 run is an annotation of the answer (`EvacuationGridAnnotator`, `EvacuationGridRunFormat`) holding what it measures. The
 history does not record it, as it is derived; the runs a learner records for comparison are part of the answer. Its
-simulation is kept per floor and neighbourhood (`EvacuationRun.of`), so the annotation and the player share it, and it
-starts in a later task (`NextTask`), so that the editor first shows that it is computing. Playback speed, whether the flow player starts over and the preferred flow strategy are
-the user's settings (`UserConfig.evacuationConfig`, `EditorSettings.Evacuation`), changed on the settings page or in the
+simulation is kept per floor and neighbourhood (`EvacuationRun`), so the annotation and the player share it. Both
+simulators' simulations start in a later task (`NextTask`), so that the editor first shows that it is computing.
+Playback speed, whether the flow player starts over and the preferred flow strategy are the user's settings
+(`UserConfig.evacuationConfig`, `EditorSettings.Evacuation`), changed on the settings page or in the
 settings tab; neighbourhood and walking speed belong to the simulation's answer.
 
 Animation state is transient. A grid run stops after `EvacuationExperiment.maxSteps` steps and retains an

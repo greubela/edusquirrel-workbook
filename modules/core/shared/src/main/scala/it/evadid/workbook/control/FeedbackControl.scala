@@ -286,7 +286,7 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
     val asked = canonicalOf(format, forState, request)
     val answers = Option.when(format.concurrentRequests)((value: A) => format.answers(forState, value, asked))
     // Two sources for one rule, as for an answer's own annotation ([[getCurrentStateOfAnnotation]]): the history records
-    // only persisted formats; the others (program runs) live in this session alone.
+    // only persisted formats; the others ([[AnnotationFormat.persisted]]) live in this session alone.
     val earlier =
       if format.persisted then history.latestCompleted(format, answers)
       else FeedbackRecord.latestCompleted(annotations.cacheCopy().values.flatMap(_.as(FeedbackSource.Annotation(format))), answers)

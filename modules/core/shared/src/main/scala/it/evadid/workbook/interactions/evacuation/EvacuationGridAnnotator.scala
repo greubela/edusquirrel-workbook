@@ -17,6 +17,6 @@ final case class EvacuationGridAnnotator() extends WorkbookInteractionAnnotator[
       partial: EvacuationMeasurement => Unit): FeedbackRun[EvacuationMeasurement] = {
     given ExecutionContext = execution.futureExecutionContext
 
-    FeedbackRun(EvacuationRun.of(state.floor, state.settings).map(_.result), () => ())
+    FeedbackRun(EvacuationRun.measured(state.floor, state.settings), () => ())
   }
 }

@@ -1,6 +1,7 @@
 package it.evadid.workbook.interactions.evacuation
 
-import it.evadid.core.datastructures.storage.{EvaDataCache, SyncCacheFunction}
+import it.evadid.core.datastructures.storage.{AsyncCacheFunction, EvaDataCache}
+import it.evadid.core.util.concurrent.NextTask
 import it.evadid.evacuation.evacuationFlow.algorithm.events.eventtypes.{PersonFinishedEvent, PersonSentEvent}
 import it.evadid.evacuation.evacuationFlow.algorithm.routing.EvacuationFlowSimulation
 import it.evadid.evacuation.evacuationFlow.algorithm.strategy.EvacuationFlowStrategy
@@ -29,10 +30,13 @@ object EvacuationFlowResult {
   def pending(strategy: EvacuationFlowStrategy, graph: EvaGraphModel): EvacuationFlowResult =
     EvacuationFlowResult(strategy, 0, graph.peopleCount, 0, Nil)
 
-  /** Simulations of recent graphs, so the annotation and the player that animates it simulate once. */
+  /** Simulations of recent graphs, so the annotation and the player that animates it simulate once. Each starts in a
+    * later task, so that the page can first draw that it is being computed.
+    */
   private val simulations = EvaDataCache[(EvaGraphModel, EvacuationFlowStrategy), EvacuationFlowSimulation](
     ConsoleLogger("EvacuationFlowSimulations"),
-    SyncCacheFunction((graph, strategy) => EvacuationFlowSimulation.simulateEvacuation(graph, strategy.flowStrategy)), capacity = Some(8))
+    AsyncCacheFunction((graph, strategy) =>
+      NextTask().map(_ => EvacuationFlowSimulation.simulateEvacuation(graph, strategy.flowStrategy))(using ExecutionContext.global)), capacity = Some(8))
 
   def simulation(graph: EvaGraphModel, strategy: EvacuationFlowStrategy)(using ExecutionContext): Future[EvacuationFlowSimulation] =
     simulations.loadAsFuture((graph, strategy))

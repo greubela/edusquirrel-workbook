@@ -59,8 +59,8 @@ final class EvacuationFlowPlayer(fullInfo: FullInfo, interaction: EvacuationFlow
     playback.pause()
     time.set(0)
     failed.set(None)
-    // A recorded result of the strategy is reused (FeedbackControl.getOrCalculateAnnotation).
-    fullInfo.interactions.feedback(interaction).getOrCalculateAnnotation(format, request = AnnotationRequest.SimulateFlow(chosen))
+    // A completed result of the strategy is reused, a failed one computed again (FeedbackControl.getOrCalculateAnnotation).
+    fullInfo.interactions.feedback(interaction).getOrCalculateAnnotation(format, force = true, request = AnnotationRequest.SimulateFlow(chosen))
       .foreach(record => record.outcome match {
         case FeedbackOutcome.Completed(value) => arrived.update(_.updated(chosen, value))
         case FeedbackOutcome.Failed(failure, _) => failed.set(Some(failure.detail))
