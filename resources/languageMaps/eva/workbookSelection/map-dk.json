@@ -30,6 +30,8 @@
   "qrDescription": "Undersøg QR-koders opbygning, og hvordan de dannes.",
   "pythonTitle": "Kom i gang med Python",
   "pythonDescription": "Lær Python med Turtle-eksempler og PRIMM-opgaver.",
+  "robotTitle": "En robot i en verden af mursten",
+  "robotDescription": "Læg mursten og mærker med en robot: sekvenser, tælleløkker og betingede løkker i Snap, Python eller Java.",
   "primmPythonTitle": "Kom i gang med Python med PRIMM (digital)",
   "primmPythonDescription": "Max' Python-kursus med editor: forudsig, kør, undersøg, ændr og skriv selv kode.",
   "evacuationTitle": "Evakuering med gitterautomater",

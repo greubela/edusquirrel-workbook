@@ -1,0 +1,121 @@
+{
+  "workbookTitle": "A robot in a world of bricks · Digital workbook",
+  "overviewTitle": "Overview",
+  "overviewText": {
+    "markdown": "A robot lives in a world of fields. It can take a step, turn, lay and pick up bricks in front of it and set and remove marks below it. It can climb at most one brick; walls and cubes stop it.\n\nEach task shows the start world and the target. Write a program that turns the start world into the target. If a task has several worlds, the same program must succeed in all of them. Where the robot stands at the end does not matter."
+  },
+  "credits": {
+    "markdown": "The worlds of the tasks come from the built-in tasks of [Robot Karol Online](https://karol.arrrg.de) (© Entkenntnis, [MIT licence](https://github.com/Entkenntnis/robot-karol-online/blob/main/LICENSE))."
+  },
+  "sequenceTitle": "Commands in order",
+  "countingTitle": "Counting loops",
+  "conditionalTitle": "Conditional loops",
+  "q1Title": "Start",
+  "q1Task": {
+    "markdown": "Take two steps and lay a brick where shown. `move` goes one field ahead, `put brick` lays a brick on the field in front of the robot."
+  },
+  "q47Title": "Round the corner",
+  "q47Task": {
+    "markdown": "Go round the corner and lay a brick. `turn left` and `turn right` turn the robot."
+  },
+  "q48Title": "Tidying up",
+  "q48Task": {
+    "markdown": "Pick up both bricks. `pick up brick` takes a brick from the field in front of the robot."
+  },
+  "q49Title": "Fried egg",
+  "q49Task": {
+    "markdown": "Go to the middle of the world and set a mark there. `set mark` sets a mark below the robot."
+  },
+  "q39Title": "Moving a brick",
+  "q39Task": {
+    "markdown": "The brick lies in the wrong place: pick it up and lay it where shown."
+  },
+  "q41Title": "Tidy the room",
+  "q41Task": {
+    "markdown": "Remove both marks. `remove mark` removes the mark below the robot."
+  },
+  "q6Title": "Stairs",
+  "q6Task": {
+    "markdown": "Build the stairs. The robot can climb one step, but not two at once."
+  },
+  "q44Title": "Parkour",
+  "q44Task": {
+    "markdown": "Lay the three bricks shown in both worlds. The same program has to succeed in both."
+  },
+  "q43Title": "Stripes",
+  "q43Task": {
+    "markdown": "Fill the missing column with marks. Your program takes the same steps in both worlds."
+  },
+  "q2Title": "Centre line",
+  "q2Task": {
+    "markdown": "Set the three marks of the centre line. Repeating a fixed number of times makes the program shorter."
+  },
+  "q40Title": "Corners",
+  "q40Task": {
+    "markdown": "Lay a brick in each of the four corners."
+  },
+  "q31Title": "Pattern",
+  "q31Task": {
+    "markdown": "Lay bricks and marks in turn as shown. Repeat what repeats."
+  },
+  "q22Title": "Up high",
+  "q22Task": {
+    "markdown": "Climb the finished stairs to the very top and set a mark there."
+  },
+  "q42Title": "Star",
+  "q42Task": {
+    "markdown": "Lay four bricks around the robot. Your program takes the same steps in all three worlds."
+  },
+  "q7Title": "Digit",
+  "q7Task": {
+    "markdown": "Draw the digit 7 with bricks."
+  },
+  "q23Title": "Yellow square",
+  "q23Task": {
+    "markdown": "Walk once round the world and mark every field on its edge."
+  },
+  "q10Title": "Castle",
+  "q10Task": {
+    "markdown": "Build the castle wall with its battlements."
+  },
+  "q9Title": "Waves",
+  "q9Task": {
+    "markdown": "Build stairs up to height 3 and down again along every wall."
+  },
+  "q32Title": "Rebuilding",
+  "q32Task": {
+    "markdown": "Carry the three stacks of bricks from the back wall to the front wall."
+  },
+  "q65Title": "Football pitch",
+  "q65Task": {
+    "markdown": "Build the football pitch with bricks."
+  },
+  "q29Title": "Clearing a stack",
+  "q29Task": {
+    "markdown": "Clear the stack in front of the robot. Its height differs in each world: repeat as long as there is a brick in front of the robot (`is brick`)."
+  },
+  "q35Title": "Clearing up",
+  "q35Task": {
+    "markdown": "Pick up every brick of the row. The row has a different length in each world."
+  },
+  "q36Title": "Tracks",
+  "q36Task": {
+    "markdown": "Walk to the wall and set a mark on every field, the first included. `is wall` also detects a cube."
+  },
+  "q25Title": "Sprint",
+  "q25Task": {
+    "markdown": "Run to the mark and remove it. Repeat as long as the robot does not stand on a mark."
+  },
+  "q27Title": "To the wall",
+  "q27Task": {
+    "markdown": "Run to the wall and set a mark there."
+  },
+  "q4Title": "Catwalk",
+  "q4Task": {
+    "markdown": "Walk to the end of the row of bricks and set a mark there."
+  },
+  "q24Title": "Pool edge",
+  "q24Task": {
+    "markdown": "Build a pool edge of bricks along all walls. One program has to succeed for every room size."
+  }
+}

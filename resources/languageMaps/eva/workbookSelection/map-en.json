@@ -30,6 +30,8 @@
   "qrDescription": "Explore how QR codes are structured and generated.",
   "pythonTitle": "Introduction to programming with Python",
   "pythonDescription": "Learn Python with turtle examples and PRIMM activities.",
+  "robotTitle": "A robot in a world of bricks",
+  "robotDescription": "Lay bricks and marks with a robot: sequences, counting loops and conditional loops in Snap, Python or Java.",
   "primmPythonTitle": "Getting started with Python using PRIMM (digital)",
   "primmPythonDescription": "Max's Python course with an editor: predict, run, investigate, modify and write code.",
   "evacuationTitle": "Evacuation with grid automata",
