@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion.intrinsics
 
+import it.evadid.vm.state.ProgramFixtures
+
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
@@ -78,7 +80,7 @@ class IntrinsicReceiverSpec extends FunSuite {
   }
 
   test("Java: a class's own get stays its method, get on a list field is the list operation") {
-    val gets = ProgrammingState.fromRaw(
+    val gets = ProgramFixtures.java(
       """import java.util.ArrayList;
         |import java.util.List;
         |
@@ -97,7 +99,7 @@ class IntrinsicReceiverSpec extends FunSuite {
         |        myList.get(0);
         |        myClass.get();
         |    }
-        |}""".stripMargin, Java, KnownDependencies.libraries).toBeExpression.expression.subtree.collect {
+        |}""".stripMargin).toBeExpression.expression.subtree.collect {
       case call: BeFunctionCall if call.funcDef.universalName == "get" =>
         call.funcDef.intrinsic -> call.target.getClass.getSimpleName
     }.toSeq

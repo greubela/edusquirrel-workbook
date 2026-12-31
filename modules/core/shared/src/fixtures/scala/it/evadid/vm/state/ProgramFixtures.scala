@@ -13,10 +13,10 @@ import scala.util.Try
 object ProgramFixtures extends Assertions {
 
   /** `source` read as Python with the known libraries. */
-  def python(source: String): ProgrammingState = ProgrammingState.fromRaw(source, Python, KnownDependencies.libraries)
+  def python(source: String): ProgrammingStateTextBased = ProgrammingStateTextBased.fromRaw(source, Python, KnownDependencies.libraries)
 
   /** `source` read as Java with the known libraries. */
-  def java(source: String): ProgrammingState = ProgrammingState.fromRaw(source, Java, KnownDependencies.libraries)
+  def java(source: String): ProgrammingStateTextBased = ProgrammingStateTextBased.fromRaw(source, Java, KnownDependencies.libraries)
 
   /** A Java class `Main` holding `members` (left out when empty) and a `main` method running the statements `main`. */
   def javaMainSource(main: String, members: String = ""): String = {
@@ -25,7 +25,7 @@ object ProgramFixtures extends Assertions {
   }
 
   /** [[javaMainSource]] read as Java with the known libraries. */
-  def javaMain(main: String, members: String = ""): ProgrammingState = java(javaMainSource(main, members))
+  def javaMain(main: String, members: String = ""): ProgrammingStateTextBased = java(javaMainSource(main, members))
 
   /** The block tree of the Python `source`, read without libraries. */
   def pythonProgram(source: String): BeProgram =

@@ -4,7 +4,8 @@ import it.evadid.core.util.error.FailureCause
 import it.evadid.workbook.abstractions.{InteractionEditorLabel, WorkbookLabel}
 
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.core.datastructures.language.{LanguageMapContentId, MessageText}
+import it.evadid.homepage.webElements.basic.LatestResultStatus
 import it.evadid.vm.execution.ProgramEngine
 
 /** UI strings of [[ProgrammingExecutionPanel]]. */
@@ -58,7 +59,10 @@ final case class ProgrammingExecutionLabels(
     stoppedAt: Signal[String],
 
     /** The status of a run that did not come about, by its cause, with whether trying again helps. */
-    failure: FailureCause => Signal[String]
+    failure: FailureCause => Signal[String],
+
+    /** The status line above a console showing an earlier run ([[LatestResultStatus]]). */
+    latest: LatestResultStatus.Labels
 ) {
   /** The name of the setting's option `runner`, which also captions the tab of its result. */
   def runnerOf(runner: ProgramEngine): Signal[String] = runner match {
@@ -69,7 +73,7 @@ final case class ProgrammingExecutionLabels(
 }
 
 object ProgrammingExecutionLabels {
-  def fromContent(text: LanguageMapContentId => Signal[String]): ProgrammingExecutionLabels = ProgrammingExecutionLabels(
+  def fromContent(text: LanguageMapContentId => Signal[String], messages: Signal[MessageText => String]): ProgrammingExecutionLabels = ProgrammingExecutionLabels(
     console = text(InteractionEditorLabel.ProgramExecution("Console")),
     run = text(InteractionEditorLabel.ProgramExecution("Run")),
     previousMain = text(InteractionEditorLabel.ProgramExecution("PreviousMain")),
@@ -94,5 +98,6 @@ object ProgrammingExecutionLabels {
     draftsLeft = text(InteractionEditorLabel.ProgramExecution("DraftsLeft")),
     stopsAt = text(InteractionEditorLabel.ProgramExecution("StopsAt")),
     stoppedAt = text(InteractionEditorLabel.ProgramExecution("StoppedAt")),
-    failure = cause => text(WorkbookLabel.failure(cause)))
+    failure = cause => text(WorkbookLabel.failure(cause)),
+    latest = LatestResultStatus.Labels.fromContent(text, messages))
 }

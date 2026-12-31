@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.block
 
+import it.evadid.vm.state.ProgramFixtures
+
 import it.evadid.vm.state.ProgramFixtures.pythonProgram
 import it.evadid.vm.conversion.ProgrammingStateConverter
 
@@ -16,7 +18,6 @@ import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression, Progr
 import org.scalajs.dom
 
 import scala.scalajs.js
-import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.types.BeDataType
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.code.usage.BeAssignVariable
@@ -208,7 +209,7 @@ class BlockProgramEditorSpec extends EditorDomSuite {
   test("the Eva tab edits the central answer's expression representation") {
     val tab = BlockProgramEditor.forEvaTab()
     assertEquals(tab.language, EvaLanguage)
-    val converted = tab.convert(ProgrammingState.fromRaw("forward(100)\n", Python, KnownDependencies.libraries)).toOption.get
+    val converted = tab.convert(ProgramFixtures.python("forward(100)\n")).toOption.get
     assertEquals(converted.associatedLanguage, EvaLanguage)
     val state = Var[ProgrammingState](converted)
     val unmount = mount(tab.content(eva.EvaEditorTab.Binding(state,

@@ -2,7 +2,6 @@ package it.evadid.vm.conversion.binding
 
 import it.evadid.vm.state.ProgramFixtures.drawing
 import it.evadid.vm.conversion.ProgrammingStateConverter
-import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.state.*
@@ -12,7 +11,7 @@ import munit.FunSuite
   * and keeps what the values compute.
   */
 class ParsedTypeInferenceSpec extends FunSuite {
-  private def java(python: String): String = ProgrammingStateConverter.convertToLanguage(ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries), Java).toOption
+  private def java(python: String): String = ProgrammingStateConverter.convertToLanguage(ProgramFixtures.python(python), Java).toOption
     .getOrElse(fail(s"No Java for:\n$python")).toString.linesIterator.takeWhile(!_.startsWith("class Turtle")).mkString("\n")
 
   private def signatures(python: String): List[String] = java(python).linesIterator.map(_.trim).filter(line =>
@@ -48,7 +47,7 @@ class ParsedTypeInferenceSpec extends FunSuite {
   test("untyped constructor and method parameters, and fields assigned from them, take their arguments' types") {
     val python = "class Walker:\n    def __init__(self, step):\n        self.step = step\n    def walk(self, times):\n        print(self.step * times)\n" +
       "    def label(self, name):\n        print(name)\nw = Walker(15)\nw.walk(3)\nw.label(1)\nw.label(\"one\")\n"
-    val java = ProgrammingStateConverter.convertToLanguage(ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries), Java).toOption.get.toString
+    val java = ProgrammingStateConverter.convertToLanguage(ProgramFixtures.python(python), Java).toOption.get.toString
     Seq("public int step;", "public Walker(int step) {", "public void walk(int times) {", "public void label(Object name) {")
       .foreach(line => assert(java.contains(line), clues(line, java)))
   }
@@ -61,7 +60,7 @@ class ParsedTypeInferenceSpec extends FunSuite {
 
   test("inferred Java draws what the Python program draws") {
     val python = "def side(length):\n    forward(length)\n    left(90)\n\ndef double(x):\n    return x * 2\n\nfor i in range(4):\n    side(double(i + 1))\n"
-    val source = ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries)
+    val source = ProgramFixtures.python(python)
     val converted = ProgrammingStateConverter.convertToLanguage(source, Java).toOption.get
     assertEquals(drawing(converted),
       drawing(source))

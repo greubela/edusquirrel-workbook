@@ -74,6 +74,8 @@ class FilePackageSpec extends FunSuite {
     assertEquals(dataUrlMediaType(" Data:text/plain; charset=UTF-8 ;base64,SGk="), Some("text/plain;charset=UTF-8"))
     assertEquals(dataUrlMediaType("data:image/svg+xml;charset=utf-8,%3Csvg%2F%3E"), Some("image/svg+xml;charset=utf-8"))
     assertEquals(dataUrlMediaType("data:,Hello"), Some("text/plain;charset=US-ASCII"))
+    assertEquals(FileDescription.dataUrl("image/png", Array[Byte](0, 1, 127, -128, -1)), "data:image/png;base64,AAF/gP8=")
+    assertEquals(dataUrlMediaType(FileDescription.dataUrl("image/png", Array[Byte](1))), Some("image/png"))
     assertEquals(dataUrlMediaType("data:;base64,SGk="), Some("text/plain;charset=US-ASCII"))
     assertEquals(dataUrlMediaType("data:;charset=utf-8,Hi"), Some("text/plain;charset=utf-8"))
     for (other <- List("https://example.org/data:x", "report.pdf", "", "dat:a")) assertEquals(dataUrlMediaType(other), None)

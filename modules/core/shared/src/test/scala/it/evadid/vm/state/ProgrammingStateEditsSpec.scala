@@ -14,7 +14,7 @@ import munit.FunSuite
 class ProgrammingStateEditsSpec extends FunSuite {
   private def module(java: ProgrammingStateTextBased) = java
 
-  private val java = module(ProgrammingStateTextBased.fromRaw(
+  private val java = module(ProgramFixtures.java(
     """class Main {
       |    static void step(double size) {
       |        Turtle.forward(size);
@@ -23,7 +23,7 @@ class ProgrammingStateEditsSpec extends FunSuite {
       |    public static void main(String[] args) {
       |        step(10);
       |    }
-      |}""".stripMargin, Java, KnownDependencies.libraries))
+      |}""".stripMargin))
 
   test("Java: mergeInto replaces a method of that name and parameters, or adds it, keeping the libraries") {
     val replaced = java.mergeInto("step", "static void step(double size) {\n    Turtle.forward(2 * size);\n}")
@@ -38,7 +38,7 @@ class ProgrammingStateEditsSpec extends FunSuite {
   }
 
   test("Java: replacing an overload matches parameter bindings rather than their source formatting") {
-    val source = ProgrammingStateTextBased.fromRaw("class Main { static int f(int value) { return 1; } static int f(String value) { return 2; } }", Java, KnownDependencies.libraries)
+    val source = ProgramFixtures.java("class Main { static int f(int value) { return 1; } static int f(String value) { return 2; } }")
     val replaced = source.mergeInto("f", "static int f(final int   value) { return 3; }")
     val methods = JavaMethodEditing.discover(replaced.toString).flatMap(_.functions).filter(_.name == "f")
     assertEquals(methods.size, 2)
@@ -93,7 +93,7 @@ class ProgrammingStateEditsSpec extends FunSuite {
   }
 
   test("Snap: an edit is read with the answer's meta information; new project variables are the program's") {
-    val python = ProgrammingState.fromRaw("from turtle import *\n\ndef step(times: int):\n    k: int = times * 2\n    forward(k)\n\ndef main():\n    count: int = 3\n    step(count)\n\nmain()\n", Python, KnownDependencies.libraries)
+    val python = ProgramFixtures.python("from turtle import *\n\ndef step(times: int):\n    k: int = times * 2\n    forward(k)\n\ndef main():\n    count: int = 3\n    step(count)\n\nmain()\n")
     val answer = python.toSnapStructured
     assertEquals(answer.metaInformation.variables("count").position, VariablePosition.LocalOf(BeEntityName.fromCodeString("main")))
     // In Snap, the learner adds a project variable k, set by the green flag: the block's own k becomes k2.
@@ -112,7 +112,7 @@ class ProgrammingStateEditsSpec extends FunSuite {
   }
 
   test("Snap: renaming a script variable reaches the types of each overload of its block") {
-    val java = ProgrammingState.fromRaw("public class Main {\n  static void step(int times) {\n    int k = times * 2;\n  }\n\n  static void step(int times, int extra) {\n    int k = times + extra;\n  }\n\n  public static void main(String[] args) {\n    step(1);\n    step(1, 2);\n  }\n}\n", Java, KnownDependencies.libraries)
+    val java = ProgramFixtures.java("public class Main {\n  static void step(int times) {\n    int k = times * 2;\n  }\n\n  static void step(int times, int extra) {\n    int k = times + extra;\n  }\n\n  public static void main(String[] args) {\n    step(1);\n    step(1, 2);\n  }\n}\n")
     val answer = java.toSnapStructured
     val overloads = answer.metaInformation.functions.keySet.filter(_.startsWith("step"))
     assertEquals(overloads, Set("step/1", "step/2"))
@@ -123,12 +123,12 @@ class ProgrammingStateEditsSpec extends FunSuite {
 
   test("edits of a lowered program (blocks, Snap's green flag) keep the entry function and its locals") {
     import it.evadid.vm.code.others.BeStartProgram
-    val python = ProgrammingState.fromRaw("from turtle import *\n\nsize: int = 2\n\ndef main():\n    step: int = 3\n    forward(size * step)\n\nmain()\n", Python, KnownDependencies.libraries)
+    val python = ProgramFixtures.python("from turtle import *\n\nsize: int = 2\n\ndef main():\n    step: int = 3\n    forward(size * step)\n\nmain()\n")
     val original = python.toBeExpression.expression.asInstanceOf[BeStartProgram]
     val lowered = ProgrammingStateConverter.withoutEntryFunction(original)
     assertEquals(ProgrammingStateConverter.entryFunction(lowered), None)
     // An edit appends a command to the body shown as startup.
-    val extra = ProgrammingState.fromRaw("forward(1)", Python, KnownDependencies.libraries).toBeExpression.expression.asInstanceOf[BeStartProgram]
+    val extra = ProgramFixtures.python("forward(1)").toBeExpression.expression.asInstanceOf[BeStartProgram]
       .startSequence.get.body.collect { case call: BeFunctionCall => call }
     val edited = BeStartProgram(lowered.startSequence.map(sequence => sequence.copy(body = sequence.body ++ extra)))
     val raised = ProgrammingStateBeExpression.of(ProgrammingStateConverter.withEntryFunction(original, edited))

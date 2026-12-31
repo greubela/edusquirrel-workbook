@@ -1,5 +1,6 @@
 package it.evadid.workbook.interactions.evacuation
 
+import it.evadid.core.datastructures.file.FileDescription
 import it.evadid.evacuation.evacuationFlow.model.evagraph.EvaGraphModel
 import upickle.default.ReadWriter
 
@@ -14,7 +15,7 @@ object EvacuationFlowBackground {
   val maxDataUrlLength = 700000
 
   def isValid(background: EvacuationFlowBackground): Boolean =
-    background.dataUrl.startsWith("data:image/") && background.dataUrl.length <= maxDataUrlLength &&
+    FileDescription.dataUrlMediaType(background.dataUrl).exists(_.startsWith("image/")) && background.dataUrl.length <= maxDataUrlLength &&
       background.alpha >= 0 && background.alpha <= 255
 }
 

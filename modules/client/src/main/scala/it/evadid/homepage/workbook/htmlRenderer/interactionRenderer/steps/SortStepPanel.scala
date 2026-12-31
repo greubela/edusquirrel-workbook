@@ -6,13 +6,11 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.state.Loadable
-import it.evadid.homepage.webElements.basic.LabelSelection
+import it.evadid.homepage.webElements.basic.{LabelSelection, LatestResultStatus}
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.editor.code.eva.program.PreviewRuns
-import it.evadid.vm.execution.{ProgramRunRecord, ProgramRunRequest}
+import it.evadid.vm.execution.ProgramRunRequest
 import it.evadid.vm.execution.data.ListCommand
-import it.evadid.vm.execution.ExecutionOutcome
 import it.evadid.vm.state.ProgrammingState
 
 import scala.concurrent.ExecutionContext
@@ -24,16 +22,15 @@ import scala.concurrent.ExecutionContext
   * answer ([[PreviewRuns]]), started once the answer has rested.
   */
 final class SortStepPanel(state: Signal[ProgrammingState], run: ProgramRunRequest, example: Seq[Int], runs: PreviewRuns,
-    text: LanguageMapContentId => Signal[String]) extends HtmlAppElement {
+    text: LanguageMapContentId => Signal[String], status: LatestResultStatus.Labels) extends HtmlAppElement {
   private given ExecutionContext = ExecutionContext.global
 
   private val showReads = Var(false)
 
-  private val executions: Signal[Loadable[ProgramRunRecord]] =
-    runs.rendering(state, run).result.map(_.flatMap(PreviewRuns.outcome))
+  private val latest = runs.latest(state, run)
 
-  private val replay: Signal[SortStepPanel.Replay] = executions.combineWith(showReads.signal).map { (execution, reads) =>
-    SortStepPanel.Replay(example.toVector, execution.toOption.fold(Nil)(run => ListCommand.withSwaps(example, run.observations.listCommands)), reads)
+  private val replay: Signal[SortStepPanel.Replay] = latest.combineWith(showReads.signal).map { (execution, reads) =>
+    SortStepPanel.Replay(example.toVector, execution.value.fold(Nil)(shown => ListCommand.withSwaps(example, shown.observations.listCommands)), reads)
   }.distinct
 
   private val navigator = new StepNavigator(replay.map(_.steps.size), text)
@@ -68,7 +65,8 @@ final class SortStepPanel(state: Signal[ProgrammingState], run: ProgramRunReques
     }
 
   override def getDomElement(): Element = div(cls := "step-panel sort-step-panel",
-    child <-- replay.combineWith(navigator.step).map(bars),
+    LatestResultStatus.line(latest.map(Some(_)), status),
+    div(LatestResultStatus.dimmed(latest.map(Some(_))), child <-- replay.combineWith(navigator.step).map(bars)),
     navigator.element,
     p(cls := "step-panel__caption", aria.live := "polite", child.text <-- LabelSelection.formatted(replay.combineWith(navigator.step),
       Seq(InteractionEditorLabel.SortSteps("Start"), InteractionEditorLabel.SortSteps("Get"), InteractionEditorLabel.SortSteps("Set"), InteractionEditorLabel.SortSteps("Swap"), InteractionEditorLabel.SortSteps("Length")), text)((replay, step) => Some(caption(replay, step)))),
@@ -79,15 +77,7 @@ final class SortStepPanel(state: Signal[ProgrammingState], run: ProgramRunReques
       span(cls := "step-panel__stats", child.text <-- replay.combineWith(text(InteractionEditorLabel.SortSteps("Stats"))).map { (value, template) =>
         template.filledIn(Seq(value.count(_.isInstanceOf[ListCommand.Swap]).toString, value.count(_.isInstanceOf[ListCommand.Set]).toString, value.count(command => command.isInstanceOf[ListCommand.Get]).toString))
       })),
-    child.maybe <-- executions.map {
-      case failed: Loadable.Failed => Some(p(cls := "step-panel__problem", child.text <-- PreviewRuns.problem(InteractionEditorLabel.ProgramData("Unavailable"), failed.message, text)))
-      case Loadable.Ready(execution) => execution.outcome match {
-        case ExecutionOutcome.Failed(message) => Some(p(cls := "step-panel__problem", child.text <-- PreviewRuns.problem(InteractionEditorLabel.ProgramData("Failed"), message, text)))
-        case ExecutionOutcome.LimitExceeded => Some(p(cls := "step-panel__problem", child.text <-- text(InteractionEditorLabel.ProgramData("Limit"))))
-        case _ => None
-      }
-      case Loadable.Pending => None
-    })
+    PreviewRuns.problemLine(latest, text))
 }
 
 object SortStepPanel {

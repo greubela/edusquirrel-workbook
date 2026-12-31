@@ -1,5 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer
 
+import it.evadid.homepage.webElements.basic.LatestResultStatus
 import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.core.util.browser.Polling.pollUntil
 import it.evadid.vm.execution.ProgramValue
@@ -33,6 +34,7 @@ import it.evadid.homepage.webElements.editor.code.eva.EvaEditorConfig
 import it.evadid.workbook.abstractions.WorkbookElement
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.vm.state.ProgrammingState
+import it.evadid.vm.state.ProgramFixtures.javaMain
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import org.scalajs.dom
 
@@ -57,35 +59,34 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
 
   private val runs = PreviewRuns.unrecorded(ExecutionContextInformation.default)
 
-  private def text(id: LanguageMapContentId): Signal[String] = Val(Map("programdata-failed" -> "Failed:", "programdata-unavailable" -> "Unavailable:").getOrElse(id.entryKey, id.entryKey))
+  private def text(id: LanguageMapContentId): Signal[String] = Val(Map("programdata-failed" -> "Failed:").getOrElse(id.entryKey, id.entryKey))
 
   private def all(root: dom.Element, selector: String): Seq[String] =
     (0 until root.querySelectorAll(selector).length).map(root.querySelectorAll(selector)(_).textContent)
 
-  private def java(main: String, methods: String = "") =
-    ProgrammingState.fromRaw(s"public class Main {\n$methods\n  public static void main(String[] args) {\n    $main\n  }\n}", Java)
-
   private def numbers(values: Int*) = ProgramValue.NumberList(values)
 
   private def number(value: Int) = ProgramValue.Number(value)
+
+  private val status = LatestResultStatus.Labels(Val("updating"), Val("outdated: _"), Val("none yet: _"), Val(_.technical))
 
   private val swapMethod = "  static void tausche(java.util.List<Integer> liste, int i, int j) {\n    int merke = liste.get(i);\n" +
     "    liste.set(i, liste.get(j));\n    liste.set(j, merke);\n  }"
   private val swapView = ExerciseDataView.NumberList("tausche", Seq(numbers(9, 3, 7, 1, 5), number(0), number(1)))
 
   test("the data preview shows the list after the exercise's call") {
-    val state: Var[ProgrammingState] = Var(java("", swapMethod))
-    val preview = new ProgramDataPreview(state.signal, swapView, runs, text).getDomElement()
+    val state: Var[ProgrammingState] = Var(javaMain("", swapMethod))
+    val preview = new ProgramDataPreview(state.signal, swapView, runs, text, status).getDomElement()
     val close = mount(preview)
     pollUntil(all(preview.ref, ".program-data-list__value") == Seq("3", "9", "7", "1", "5"), preview.ref.textContent)
       .andThen(_ => close())
   }
 
   test("the sudoku preview distinguishes givens, placed numbers and empty cells") {
-    val state: Var[ProgrammingState] = Var(java("", "  static void setze(java.util.List<Integer> feld) {\n    feld.set(2, 4);\n  }"))
+    val state: Var[ProgrammingState] = Var(javaMain("", "  static void setze(java.util.List<Integer> feld) {\n    feld.set(2, 4);\n  }"))
     val sudoku = ExerciseDataView.Sudoku("setze", Seq(ProgramValue.NumberList(
       SudokuGrid.default.cells)))
-    val preview = new ProgramDataPreview(state.signal, sudoku, runs, text).getDomElement()
+    val preview = new ProgramDataPreview(state.signal, sudoku, runs, text, status).getDomElement()
     val close = mount(preview)
     pollUntil(preview.ref.querySelectorAll(".program-data-sudoku__cell--placed").length == 1, preview.ref.textContent).map { _ =>
       assertEquals(preview.ref.querySelectorAll(".program-data-sudoku td").length, 81)
@@ -96,8 +97,8 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
   }
 
   test("the data preview explains failed runs, also of programs that cannot be read (they stop where reached, D7)") {
-    val state: Var[ProgrammingState] = Var(java("", "  static void tausche(java.util.List<Integer> liste, int i, int j) {\n    liste.get(99);\n  }"))
-    val preview = new ProgramDataPreview(state.signal, swapView, runs, text).getDomElement()
+    val state: Var[ProgrammingState] = Var(javaMain("", "  static void tausche(java.util.List<Integer> liste, int i, int j) {\n    liste.get(99);\n  }"))
+    val preview = new ProgramDataPreview(state.signal, swapView, runs, text, status).getDomElement()
     val close = mount(preview)
     (for {
       _ <- pollUntil(all(preview.ref, ".program-data-preview__problem").exists(_.startsWith("Failed:")), preview.ref.textContent)
@@ -111,7 +112,7 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
   test("full Java data exercises show the data with the task in its tab beside the editor instead of the drawing") {
     val element = ProgrammingExercise.java(ElementId("java-data"), instructionText = Some(LanguageMapContentId("test/task")), dataView = Some(swapView))
     load(element)
-    val state: Var[ProgrammingState] = Var(java("", swapMethod))
+    val state: Var[ProgrammingState] = Var(javaMain("", swapMethod))
     val side = HtmlProgrammingExerciseRenderer.editor(fullInfo, element, state).sidePanel
     val close = mount(side)
     try {
@@ -128,7 +129,7 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
   test("full Java exercises without a data view or shape grader do not invent a drawing panel") {
     val element = ProgrammingExercise.java(ElementId("java-drawing"))
     load(element)
-    val side = HtmlProgrammingExerciseRenderer.editor(fullInfo, element, Var(java(""))).sidePanel
+    val side = HtmlProgrammingExerciseRenderer.editor(fullInfo, element, Var(javaMain(""))).sidePanel
     val close = mount(side)
     try {
       assert(!side.ref.textContent.toLowerCase.contains("drawtitle"), side.ref.textContent)
@@ -188,7 +189,7 @@ class DataExerciseRenderersSpec extends EditorDomSuite {
     } finally close()
   }
   test("read-only inline projects load even when their Future completes before mounting") {
-    val source = java("System.out.println(7);")
+    val source = javaMain("System.out.println(7);")
     val exercise = ProgrammingExercise(ElementId("inline-read-only"), source,
       ProgrammingEditorConfig.java.copy(readOnly = true))
     load(exercise)

@@ -2,8 +2,10 @@ package it.evadid.homepage.webElements.editor.code.eva.program
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
+import it.evadid.core.datastructures.language.MessageText
 import it.evadid.homepage.webElements.HtmlAppElement
-import it.evadid.homepage.webElements.basic.{Stepper, UiIcon}
+import it.evadid.homepage.webElements.basic.{LatestResultStatus, Stepper, UiIcon}
+import it.evadid.core.datastructures.state.{Freshness, LatestResult}
 import it.evadid.vm.conversion.layer.{StructurePath, StructureType}
 import it.evadid.vm.execution.BeProgramInterpreter
 import it.evadid.vm.execution.{ProgramLog, ProgramLogKind, ProgramRunRecord}
@@ -98,8 +100,8 @@ final class ProgrammingExecutionPanel(
         case (FeedbackState.Ended(FeedbackOutcome.Stopped(_), _), _, _) => labels.stopped
         case (_, _, Some(reason)) => Val(reason)
         case (FeedbackState.Ended(FeedbackOutcome.Failed(failure, _), _), _, _) => labels.failure(failure.cause)
-        case (shownTrace@FeedbackState.Ended(FeedbackOutcome.Completed(trace), at), requestedAt, _) if trace.completed =>
-          val finished = if lines(shownTrace).isEmpty then labels.finishedWithoutOutput else labels.finished
+        case (FeedbackState.Ended(FeedbackOutcome.Completed(trace), at), requestedAt, _) if trace.completed =>
+          val finished = if trace.log.entries.isEmpty then labels.finishedWithoutOutput else labels.finished
           if requestedAt.exists(_.isAfter(at)) then labels.unchanged.combineWith(finished).map(_ + " " + _) else finished
         case _ => Val("")
       }
@@ -119,7 +121,8 @@ final class ProgrammingExecutionPanel(
           // (Not while the program cannot run at all: no kind of run helps then.)
           openSettings.filter(_ => trace.choosable).fold(emptyMod)(open => child.maybe <-- annotation.map(failureOf(_).nonEmpty).combineWith(run.map(_.runnable)).map(_ && _).distinct.map(Option.when(_)(span(cls := "programming-execution__settings",
             button(typ := "button", child.text <-- labels.chooseRunner, onClick.mapToUnit --> open)))))),
-        console(annotation, labels.console, labels.stoppedAt))
+        LatestResultStatus.line(kind.latest, labels.latest),
+        console(annotation, labels.console, labels.latest.messages, labels.stoppedAt, kind.latest))
     }
 
     // One result per kind of run, created once; the console shows the one the setting chooses.
@@ -148,13 +151,21 @@ object ProgrammingExecutionPanel {
   final case class Mains(all: Signal[Vector[StructurePath]], run: StructurePath => Unit)
 
   /** A read-only console of `annotation` ([[lines]]): output as printed, errors and traced calls in their own colours,
-    * named `label`, a run stopped at a part that cannot run worded by `stoppedAt`; also the debugger's output so far.
+    * named `label`, a run stopped at a part that cannot run worded by `stoppedAt`, other reasons by `messages`; also the
+    * debugger's output so far.
+    * While the `latest` run is not the answer's own (pending or outdated), it shows that one, dimmed while outdated
+    * ([[LatestResultStatus]]).
     */
-  def console(annotation: Signal[FeedbackState[ProgramRunRecord]], label: Signal[String],
-      stoppedAt: Signal[String] = Val(raisedAt)): Element =
+  def console(annotation: Signal[FeedbackState[ProgramRunRecord]], label: Signal[String], messages: Signal[MessageText => String],
+      stoppedAt: Signal[String] = Val(raisedAt), latest: Signal[Option[LatestResult[?, ProgramRunRecord]]] = Val(None)): Element =
     pre(cls := "program-console", role := "log", aria.live := "polite", aria.label <-- label, tabIndex := 0,
+      LatestResultStatus.dimmed(latest),
       // Each entry keeps its element while the run appends more; the recorded result may still correct it.
-      children <-- annotation.combineWith(stoppedAt).map(lines).split(_.index)((_, _, line) =>
+      children <-- annotation.combineWith(latest, stoppedAt, messages).map {
+        case (_, Some(LatestResult(Some(earlier), _, freshness)), stopped, message) if freshness != Freshness.Current =>
+          linesOf(Some(earlier), earlier.failure, stopped, message)
+        case (own, _, stopped, message) => lines(own, message, stopped)
+      }.split(_.index)((_, _, line) =>
         span(cls <-- line.map(entry => lineClass(entry.kind)), child.text <-- line.map(_.text))))
 
   /** `label Main.main()`: each class and function of `main` (Python's module code left out), a link to it with `reveal`;
@@ -193,16 +204,16 @@ object ProgrammingExecutionPanel {
   /** Why a recorded run failed: the program's error (it failed, could not start, timed out or exceeded its limits), or
     * the failure of the run itself in English ([[FeedbackFailure.detail]], its cause is the status).
     */
-  private def failureOf(annotation: FeedbackState[ProgramRunRecord]): Option[String] = annotation match {
+  private def failureOf(annotation: FeedbackState[ProgramRunRecord]): Option[MessageText] = annotation match {
     case FeedbackState.Ended(FeedbackOutcome.Completed(trace), _) => trace.failure
-    case FeedbackState.Ended(FeedbackOutcome.Failed(failure, _), _) => Some(failure.detail)
+    case FeedbackState.Ended(FeedbackOutcome.Failed(failure, _), _) => Some(MessageText.Untranslated(failure.detail))
     case _ => None
   }
 
   /** How a run's error reads when it reached a part that cannot run, `_` that part's first line: the written
     * Python's ([[it.evadid.vm.conversion.RunnableSource]]) or the static run's.
     */
-  private val raisedAt = "EvaNotSupported: _"
+  private[program] val raisedAt = "EvaNotSupported: _"
   private val stoppedPrefixes = Seq("EvaNotSupported: ", BeProgramInterpreter.stoppedAt)
 
   /** The part a run's error `message` stopped at, when it reached a part that cannot run (decision D7 of
@@ -216,11 +227,17 @@ object ProgrammingExecutionPanel {
   /** The console of an annotation: the log's entries, then the reason a
     * failed run gives. Output and errors appear as written; a traced call takes a line of its own, ending the line
     * printed before it. A line depends only on its entry and the one before. A run stopped at a part that cannot run gives
-    * that part as `stoppedAt` words it, without the frames of the written Python (decision D7 of docs/architecture/messages.md).
+    * that part as `stoppedAt` words it, without the frames of the written Python (decision D7 of docs/architecture/messages.md);
+    * `message` words any other reason.
     */
-  private[program] def lines(annotation: FeedbackState[ProgramRunRecord], stoppedAt: String = raisedAt): Vector[Line] = {
-    val trace = traceOf(annotation).fold(ProgramLog.empty)(_.log)
-    val failure = failureOf(annotation).map(message => stoppedPart(message).fold(message)(part => stoppedAt.filledIn(Seq(part))))
+  private[program] def lines(annotation: FeedbackState[ProgramRunRecord], message: MessageText => String,
+      stoppedAt: String = raisedAt): Vector[Line] =
+    linesOf(traceOf(annotation), failureOf(annotation), stoppedAt, message)
+
+  /** The console of the run `run` and the reason `failed` gives ([[lines]]). */
+  private def linesOf(run: Option[ProgramRunRecord], failed: Option[MessageText], stoppedAt: String, message: MessageText => String): Vector[Line] = {
+    val trace = run.fold(ProgramLog.empty)(_.log)
+    val failure = failed.map(message).map(words => stoppedPart(words).fold(words)(part => stoppedAt.filledIn(Seq(part))))
     val entries = trace.entries
 
     def endsLine(index: Int) = index < 0 || entries(index).kind == ProgramLogKind.Call || entries(index).message.endsWith("\n")
@@ -233,8 +250,8 @@ object ProgrammingExecutionPanel {
       }
       Line(index, event.kind, text)
     }
-    val reason = failure.map(message => Line(entries.size, ProgramLogKind.Error,
-      (if endsLine(entries.size - 1) then "" else "\n") + message))
+    val reason = failure.map(words => Line(entries.size, ProgramLogKind.Error,
+      (if endsLine(entries.size - 1) then "" else "\n") + words))
     (shown ++ reason).toVector
   }
 }

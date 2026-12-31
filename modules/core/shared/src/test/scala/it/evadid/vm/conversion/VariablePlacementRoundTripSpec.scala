@@ -2,7 +2,6 @@ package it.evadid.vm.conversion
 
 import it.evadid.core.datastructures.language.MapTexts.english
 import it.evadid.vm.state.ProgramFixtures.{converted, drawing}
-import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.vm.state.*
@@ -62,7 +61,7 @@ class VariablePlacementRoundTripSpec extends FunSuite {
     * are the program's variables.
     */
   private val java = {
-    val raw = ProgrammingStateTextBased.fromRaw(javaText, Java, KnownDependencies.libraries)
+    val raw = ProgramFixtures.java(javaText)
     raw
   }
 
@@ -114,19 +113,19 @@ class VariablePlacementRoundTripSpec extends FunSuite {
 
   test("char and byte variables are unsupported, as Python has neither type") {
     for declaration <- Seq("static char letter = 'x';", "static byte small = 2;") do {
-      val program = ProgrammingState.fromRaw(s"class Main {\n    $declaration\n    public static void main(String[] args) {\n        Turtle.forward(1);\n    }\n}\n", Java, KnownDependencies.libraries)
+      val program = ProgramFixtures.java(s"class Main {\n    $declaration\n    public static void main(String[] args) {\n        Turtle.forward(1);\n    }\n}\n")
       val result = ProgrammingStateConverter.convertToLanguage(program.toBeExpression, Python)
       assert(result.losesFunctionality && result.messages.exists(_.english.contains("is not supported")), s"$declaration: ${result.messages}")
     }
     for declaration <- Seq("char letter = 'x';", "byte small = 2;", "List<Character> letters = new ArrayList<>();") do {
-      val program = ProgrammingState.fromRaw(s"class Main {\n    public static void main(String[] args) {\n        $declaration\n    }\n}\n", Java, KnownDependencies.libraries)
+      val program = ProgramFixtures.java(s"class Main {\n    public static void main(String[] args) {\n        $declaration\n    }\n}\n")
       val result = ProgrammingStateConverter.convertToLanguage(program.toBeExpression, SnapLanguage)
       assert(result.losesFunctionality && result.messages.exists(_.english.contains("is not supported")), s"$declaration: ${result.messages}")
     }
   }
 
   test("Python declarations apart from their initialization keep their type hint through Snap and Java") {
-    val python = ProgrammingState.fromRaw(
+    val python = ProgramFixtures.python(
       """from turtle import *
         |
         |x: int
@@ -138,7 +137,7 @@ class VariablePlacementRoundTripSpec extends FunSuite {
         |    forward(y)
         |
         |main()
-        |""".stripMargin, Python, KnownDependencies.libraries)
+        |""".stripMargin)
     for languages <- Seq(Seq(Python), Seq(SnapLanguage, Python), Seq(Java, Python), Seq(SnapLanguage, Java, Python), Seq(Java, SnapLanguage, Python)) do {
       val text = route(python, languages).toPythonState.toString
       val clue = s"via ${languages.mkString(" -> ")}\n$text"
@@ -151,7 +150,7 @@ class VariablePlacementRoundTripSpec extends FunSuite {
   }
 
   test("read as raw Java, Main's static fields are the program's variables and main's locals its locals") {
-    val raw = ProgrammingState.fromRaw(javaText, Java, KnownDependencies.libraries)
+    val raw = ProgramFixtures.java(javaText)
     val expected = commands(raw)
     assertEquals(expected, commands(java))
     for languages <- Seq(Seq(Java), Seq(Python), Seq(SnapLanguage, Java), Seq(Python, Java), Seq(SnapLanguage, Python), Seq(Python, SnapLanguage, Java)) do {

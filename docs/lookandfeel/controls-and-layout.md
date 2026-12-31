@@ -54,8 +54,8 @@ A download that would change the program carries a warning sign and lists the ch
 
 An AI's verdict may be mistaken, so a test an AI judged correct, and an answer that passed all tests with an AI taking
 part, show a lighter green than correct (`--color-background-colored-correct-ai`, `--feedback-correct-ai`) in the
-rail, the test list, task points and exercise cards. The Test entry then carries the AI badge (as an AI hint does) at
-its corner; only its tooltip says "Korrekt laut KI" in words, the status word stays "Korrekt".
+rail, the test list, task points and exercise cards. The Test entry then carries the AI badge of AI hints, scaled down,
+on its lower edge; only its tooltip says "Korrekt laut KI" in words, the status word stays "Korrekt".
 
 ## Solved exercise
 

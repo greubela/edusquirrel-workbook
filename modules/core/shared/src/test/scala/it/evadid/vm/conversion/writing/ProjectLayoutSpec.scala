@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion.writing
 
+import it.evadid.vm.state.ProgramFixtures
+
 import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.dependencies.KnownDependencies
@@ -102,7 +104,7 @@ class ProjectLayoutSpec extends FunSuite {
   }
 
   /** Detached scripts, as converting Snap places them: the `unused_code` functions before the start. */
-  private val detached = ProgrammingState.fromRaw(
+  private val detached = ProgramFixtures.python(
     """count = 0
       |def helper():
       |    global count
@@ -114,7 +116,7 @@ class ProjectLayoutSpec extends FunSuite {
       |    forward(1)
       |    helper()
       |main()
-      |""".stripMargin, Python, KnownDependencies.libraries).toBeExpression
+      |""".stripMargin).toBeExpression
   private val fromSnap = ProgrammingStateSnapStructured.fromRaw(raw(ProgrammingProjectFormat.SingleFile(source(SourceKind.SnapProject)), detached)
     .modules.head.text).toBeExpression
 

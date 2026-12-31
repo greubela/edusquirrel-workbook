@@ -36,10 +36,13 @@ Workbooks built around Scratch stay with Scratch for now: their tasks rely on Sc
 sprites interacting, which the workbook's programming editors (Snap included) deliberately leave out, so the existing
 interactions would carry only the questions around the Scratch work.
 
+To do: migrate both once the platform can carry the Scratch work itself (several interacting sprites in an editor,
+or Scratch embedded in a workbook), which needs its own design first.
+
 - **Visual Novel PDF:** a native draft (`CreateVisualNovelWorkbook`, language map `visualNovelWorkbook`) is kept but not
   listed in the catalogue, so it is not reachable and not covered by the workbook definition specs.
 - **Scratch workbook (Flappy Bird, standalone entry `scratch`):** no native edition is started; the entry stays a link
-  to its own site.
+  to its own site, whose code lives in another repository and does not run on this platform.
 
 ## Implementation structure
 
