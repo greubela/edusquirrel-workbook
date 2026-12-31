@@ -1,10 +1,7 @@
 {
   "overviewSection": "Overview",
-  "credits": {
-    "markdown": "Worksheets: Maximilian Droste, [Digitales Arbeitsblatt PRIMM](https://github.com/doktoroste/digitales-arbeitsblatt-primm)."
-  },
   "introductionTitle": "Introduction",
-  "programTitle": "Program",
+  "programTitle": "The program",
   "surveyTitle": {
     "markdown": "**Feedback on the task**"
   },
@@ -87,15 +84,15 @@
   },
   "caesarT0S1Option0": "D",
   "caesarT0S1Explanation0": {
-    "markdown": "The shift `shift` is added to the Unicode value of the character `char`, so `H` (Unicode 72) is shifted by 3 and gives `K` (Unicode 75)."
+    "markdown": "`D` is four letters before `H`. Look at whether `shift` is added or subtracted in line 4 and by how many places the letter moves."
   },
   "caesarT0S1Option1": "E",
   "caesarT0S1Explanation1": {
-    "markdown": "The shift `shift` is added to the Unicode value of the character `char`, so `H` (Unicode 72) is shifted by 3 and gives `K` (Unicode 75)."
+    "markdown": "`E` is three letters before `H`. Look at whether `shift` is added or subtracted in line 4."
   },
   "caesarT0S1Option2": "J",
   "caesarT0S1Explanation2": {
-    "markdown": "The shift `shift` is added to the Unicode value of the character `char`, so `H` (Unicode 72) is shifted by 3 and gives `K` (Unicode 75)."
+    "markdown": "`J` is two letters after `H`. Count again by how many places the letter moves."
   },
   "caesarT0S1Option3": "K",
   "caesarT0S1Explanation3": {
@@ -129,11 +126,11 @@
   },
   "caesarT2S0Option2": "Integer",
   "caesarT2S0Explanation2": {
-    "markdown": "The data type `Integer` stores whole numbers. The text, however, is a sequence of characters and therefore a `String`."
+    "markdown": "The data type `Integer` stores whole numbers. Look at which value is passed as `text` in the call in line 17."
   },
   "caesarT2S0Option3": "Boolean",
   "caesarT2S0Explanation3": {
-    "markdown": "The data type `Boolean` stores only two values: `True` or `False`. The text, however, is a sequence of characters and therefore a `String`."
+    "markdown": "The data type `Boolean` only stores `True` or `False`. Look at which value is passed as `text` in the call in line 17."
   },
   "caesarT2S1Task": {
     "markdown": "Name the data type passed in the parameter `shift`."
@@ -148,15 +145,15 @@
   },
   "caesarT2S1Option1": "Float",
   "caesarT2S1Explanation1": {
-    "markdown": "Although it is possible to pass `shift` as a `Float`, it makes no sense. The code shifts letters, but there are no 'half' letters. `shift` should therefore always be a whole number and so an `Integer`."
+    "markdown": "A `Float` would be possible but makes no sense: there are no \"half\" letters. Think about which kind of number a shift by whole letters needs."
   },
   "caesarT2S1Option2": "String",
   "caesarT2S1Explanation2": {
-    "markdown": "Although it is possible to pass `shift` as a `String`, it makes no sense. In many programming languages certain calculations are only possible or correct when values are stored as whole numbers. `shift` should always be a whole number and so an `Integer`."
+    "markdown": "Python cannot add a text to `ord(char)` in line 4. Look at which value is set as `shift` in line 16."
   },
   "caesarT2S1Option3": "Char",
   "caesarT2S1Explanation3": {
-    "markdown": "Although it is possible to pass `shift` as a `Char`, it makes no sense. `shift` is a number that says by how many places the letters are to be shifted. `shift` should therefore always be a whole number and so an `Integer`."
+    "markdown": "A `Char` is a single character. But `shift` says by how many places letters move. Think about which data type fits that."
   },
   "caesarT2S2Task": {
     "markdown": "Name how many times the `for` loop in line 11 runs."
@@ -169,7 +166,7 @@
   },
   "caesarT2S2Option0": "Exactly 10 times",
   "caesarT2S2Explanation0": {
-    "markdown": "The loop does not run only 10 times but as often as the text `text` has characters. The text `text` has 13 characters, so here the loop runs 13 times."
+    "markdown": "The loop `for char in text` does not run a fixed number of times. Think about what the number of passes depends on."
   },
   "caesarT2S2Option1": "Exactly 13 times",
   "caesarT2S2Explanation1": {
@@ -181,7 +178,7 @@
   },
   "caesarT2S2Option3": "Exactly 3 times",
   "caesarT2S2Explanation3": {
-    "markdown": "The loop does not run only 3 times but as often as the text `text` has characters. Here these are 13 characters."
+    "markdown": "The `3` is the value of `shift`, not the number of passes. Think about what the number of passes of `for char in text` depends on."
   },
   "caesarT2S3Task": {
     "markdown": "Justify why the function `ord()` cannot be left out of the code."
@@ -189,11 +186,17 @@
   "caesarT2S3Hint0": "Which value is passed to the function as its parameter?",
   "caesarT2S3Hint1": "What is the name of the variable in which the result of this function is stored?",
   "caesarT2S3Option0": "Because this function first converts the characters of the text to upper case.",
-  "caesarT2S3Explanation0": "The function is used to find the Unicode value of the character, not to convert it to upper case. Without it the code cannot work correctly, as letters cannot simply be added.",
+  "caesarT2S3Explanation0": {
+    "markdown": "Another function in line 3 converts to capital letters. Look at what `ord()` does with the character and why that is needed for the addition in line 4."
+  },
   "caesarT2S3Option1": "The function returns the character of a Unicode value. Without it only numbers would be returned.",
-  "caesarT2S3Explanation1": "The function is used to find the Unicode value of the character. Without it the code cannot work correctly, as letters cannot simply be added.",
+  "caesarT2S3Explanation1": {
+    "markdown": "This description fits another function in the code. Look at whether `ord()` turns a character into a number or a number into a character."
+  },
   "caesarT2S3Option2": "The function is not relevant for the code; it can be left out.",
-  "caesarT2S3Explanation2": "The function is used to find the Unicode value of the character. Without it the code cannot work correctly, as letters cannot simply be added.",
+  "caesarT2S3Explanation2": {
+    "markdown": "Think about what line 4 would add without `ord()`: a letter and a number. Can Python do that?"
+  },
   "caesarT2S3Option3": "The function finds the Unicode value of a character. Without it the code would not work, as chars cannot simply be added.",
   "caesarT2S3Explanation3": {
     "markdown": "For example, the function returns the Unicode value of the character `H`, which is 72. With this number the shift by the value of `shift` can then take place."
@@ -204,15 +207,21 @@
   "caesarT2S4Hint0": "Which value is passed to the function as its parameter?",
   "caesarT2S4Hint1": "Which value would be returned without this function?",
   "caesarT2S4Option0": "The function is not relevant for the code; it can be left out.",
-  "caesarT2S4Explanation0": "The function returns the character that belongs to the Unicode code. Without it only numbers would be returned.",
+  "caesarT2S4Explanation0": {
+    "markdown": "Think about what line 5 would return without `chr()` and whether that is still an encrypted letter."
+  },
   "caesarT2S4Option1": "The function returns the character that belongs to the Unicode code. Without it only numbers would be returned.",
   "caesarT2S4Explanation1": {
     "markdown": "For example, the function returns the character that belongs to the Unicode code 72, that is `H`."
   },
   "caesarT2S4Option2": "The function finds the Unicode value of a character. Without it the code would not work, as chars cannot simply be added.",
-  "caesarT2S4Explanation2": "The function returns the character that belongs to the Unicode code. Without it only numbers would be returned.",
+  "caesarT2S4Explanation2": {
+    "markdown": "This description fits another function in the code. Look at whether `chr()` turns a character into a number or a number into a character."
+  },
   "caesarT2S4Option3": "Because this function first converts the characters of the text to upper case.",
-  "caesarT2S4Explanation3": "The function returns the character that belongs to the Unicode code. Without it only numbers would be returned.",
+  "caesarT2S4Explanation3": {
+    "markdown": "Another function in line 3 converts to capital letters. Look at what `chr()` does with `new_position` in line 5."
+  },
   "caesarT2S5Task": {
     "markdown": "Explain the code in line 4: `new_position = ord(char) + shift`"
   },
@@ -253,7 +262,7 @@
     "markdown": "Spaces and punctuation marks are shifted by the value of `shift` as well (line 4)."
   },
   "caesarT2S6Explanation0": {
-    "markdown": "As shifting spaces and punctuation marks would make no sense, the `if` check in line 2 tests whether the character is a letter. If not (`else`), it is taken over unchanged in line 7."
+    "markdown": "Look at when line 4 runs at all. The condition in line 2 decides that."
   },
   "caesarT2S6Option1": "Spaces and punctuation marks are taken over unchanged (line 7).",
   "caesarT2S6Explanation1": {
@@ -261,11 +270,11 @@
   },
   "caesarT2S6Option2": "An error message is shown (line 7).",
   "caesarT2S6Explanation2": {
-    "markdown": "The code shows no error message. The `if` check in line 2 tests whether the character is a letter. If not (`else`), it is taken over unchanged in line 7."
+    "markdown": "The code produces no error message anywhere. Look at what the condition in line 2 and the `else` branch do with these characters."
   },
   "caesarT2S6Option3": "Spaces and punctuation marks are removed from the text (line 3).",
   "caesarT2S6Explanation3": {
-    "markdown": "No characters are removed from the text entered. The `if` check in line 2 tests whether the character is a letter. If not (`else`), it is taken over unchanged in line 7."
+    "markdown": "Line 3 converts letters to capital letters; it removes no characters. Look at what the `else` branch does with spaces and punctuation."
   },
   "caesarT2S7Task": {
     "markdown": "Explain why the inputs `\"hello, world!\"` and `\"HELLO, WORLD!\"` lead to the same output."
@@ -276,12 +285,16 @@
   },
   "caesarT2S7Option0": "The code is faulty and should give different outputs.",
   "caesarT2S7Explanation0": {
-    "markdown": "The code is not faulty. With the function `upper()` in line 3 it converts all characters to upper case before encrypting them. That is why the output is the same for both inputs."
+    "markdown": "The identical output is intended. Look at line 3 and think about what happens to every letter there."
   },
   "caesarT2S7Option1": "As lower- and upper-case letters are always exactly 26 characters apart, the output is the same.",
-  "caesarT2S7Explanation1": "The Unicode values of upper- and lower-case letters differ, so this statement is not correct. That is why the code converts all characters to upper case in line 3 before encrypting them.",
+  "caesarT2S7Explanation1": {
+    "markdown": "Capital and small letters are 32 places apart in the Unicode table, and the code does not shift by that distance. Look at what happens in line 3."
+  },
   "caesarT2S7Option2": "The Unicode code of upper- and lower-case letters is the same, so the output is the same.",
-  "caesarT2S7Explanation2": "The Unicode values of upper- and lower-case letters differ. That is why the code converts all characters to upper case in line 3 before encrypting them.",
+  "caesarT2S7Explanation2": {
+    "markdown": "Capital and small letters have different Unicode values, e.g. `A` 65 and `a` 97. Look at what the code does with every letter in line 3."
+  },
   "caesarT2S7Option3": "The code converts all characters to upper case before encrypting them.",
   "caesarT2S7Explanation3": {
     "markdown": "With the function `upper()` in line 3 the code converts all characters to upper case before encrypting them."
@@ -504,11 +517,11 @@
   },
   "notenT0S1Option1": "😐",
   "notenT0S1Explanation1": {
-    "markdown": "Adding up the values `[1, 2, 1]` gives `4`. Dividing this value by the number of values, that is `3`, gives `1.33`. As this value is smaller than `2`, the emoji 🥳 is returned."
+    "markdown": "😐 only comes when the average is greater than `2` and at most `4`. Calculate the average of `[1, 2, 1]` again."
   },
   "notenT0S1Option2": "😭",
   "notenT0S1Explanation2": {
-    "markdown": "Adding up the values `[1, 2, 1]` gives `4`. Dividing this value by the number of values, that is `3`, gives `1.33`. As this value is smaller than `2`, the emoji 🥳 is returned."
+    "markdown": "😭 only comes when the average is greater than `4`. Calculate the average of `[1, 2, 1]` again."
   },
   "notenT0S2Task": {
     "markdown": "Name the expected output of the function `zeugnis_bewertung()` when all lines of code run, that is with the values `noten = [1, 4, 3, 5, 2]`."
@@ -720,5 +733,10 @@
   "checkDefinesAusgabenBewerten": {
     "markdown": "The code defines the function `ausgaben_bewerten`."
   },
-  "checkBudget": "Spending of 18, 25 and 50 euros gives \"Budget eingehalten\", \"Budget überschritten\" and \"Budget stark überschritten\"."
+  "checkBudget": "Spending of 18, 25 and 50 euros gives \"Budget eingehalten\", \"Budget überschritten\" and \"Budget stark überschritten\".",
+  "shortAnswerCriterion": "The answer is right if its meaning matches the solution. Wording, spelling, capitalisation, articles, synonyms and the language (German, English or Danish) do not matter; a whole sentence is as right as a single word. For a wrong answer, do not give the solution away; say where in the code the learner should look again.",
+  "programTextTitle": "The program text",
+  "comparePredictionHint0": "Look at your prediction from task 1 again and compare it step by step with what the program prints or draws.",
+  "comparePredictionHint1": "If the result differs, find the line from which your prediction no longer holds and think about what that command actually does.",
+  "codeHelpersTitle": "Further explanations"
 }

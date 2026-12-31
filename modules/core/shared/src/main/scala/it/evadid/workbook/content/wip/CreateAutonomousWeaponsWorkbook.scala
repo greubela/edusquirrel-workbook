@@ -1,5 +1,7 @@
 package it.evadid.workbook.content.wip
 
+import it.evadid.core.datastructures.number.NumberMode
+import it.evadid.workbook.interactions.basic.NumberInteraction
 import it.evadid.core.datastructures.language.AppLanguage.{Danish, English, German}
 import it.evadid.core.datastructures.language.LanguageConfig
 import it.evadid.core.datastructures.language.LanguageMapContentId
@@ -137,7 +139,7 @@ case class CreateAutonomousWeaponsWorkbook() extends WorkbookFactory {
         ContentDisplay.text(ElementId("aws-effect-mountains-image"), key("effectMountainsImage")),
         ContentDisplay.text(ElementId("aws-effect-mountains-end"), key("effectMountainsEnd")))),
         ContentDisplay.text(ElementId("aws-effect-error-c"), key("effectErrorC")),
-        TextInteraction(ElementId("aws-effect-error-c-answer"), check = Some(TextCheck(List(Number(BigDecimal("0.8")))))),
+        NumberInteraction(ElementId("aws-effect-error-c-answer"), NumberMode.Decimal, Some(TextCheck(List(Number(BigDecimal("0.8")))))),
         ContentDisplay.text(ElementId("aws-effect-changes"), key("effectChanges")),
         AnswerTableInteraction.editable(ElementId("aws-effect-changes-table"), key("effectChangesTitle"), (1 to 2).map(i => key(s"row$i")), List(key("change")), Some(key("nr"))),
         ContentDisplay.text(ElementId("aws-effect-error-e"), key("effectErrorE")),

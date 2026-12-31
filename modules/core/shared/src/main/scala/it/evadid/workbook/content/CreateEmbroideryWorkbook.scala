@@ -22,7 +22,6 @@ import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.session.user.User
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
-import it.evadid.workbook.interactions.basic.LabeledNumberInteraction
 import it.evadid.workbook.elements.structure.{ExerciseSelection, Workbook, WorkbookSection}
 
 case class CreateEmbroideryWorkbook() extends WorkbookFactory {
@@ -479,9 +478,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
 
   private lazy val fifthSection: WorkbookSection = section(ElementId("Section5"), "embroideryWorkbook/sec5Title", List(
     container(ElementId("division-remainder"), "embroideryWorkbook/sec5Ex1Title", List(prompt("division-remainder-intro", "sec5ModuloIntro")) ++
-      (1 to 7).toList.map(i => numberInput(ElementId("embroidery-modulo-" + i), "embroideryWorkbook/sec5Modulo" + i,
-        LabeledNumberInteraction.NumberType.IntegerLike,
-        defaultValue = ""))),
+      (1 to 7).toList.map(i => numberInput(ElementId("embroidery-modulo-" + i), "embroideryWorkbook/sec5Modulo" + i))),
     container(ElementId("explore-conditionals"), "embroideryWorkbook/sec5Ex2Title", List(
       prompt("condition-prediction-question", "sec5Predict"), answer("condition-prediction"),
       prompt("condition-example-instructions", "sec5Example"), recreate(ElementId("embroidery-condition-example"), EmbroideryTargets.alternatingShapes,

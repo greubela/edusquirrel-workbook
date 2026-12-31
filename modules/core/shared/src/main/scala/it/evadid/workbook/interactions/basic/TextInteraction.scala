@@ -9,7 +9,7 @@ import it.evadid.workbook.elements.display.ContentDisplay
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.*
 import it.evadid.workbook.abstractions.InteractionFormat.*
-import it.evadid.workbook.abstractions.grading.{AcceptedAnswer, WorkbookInteractionGrader}
+import it.evadid.workbook.abstractions.grading.{AcceptedAnswer, AcceptedAnswers, WorkbookInteractionGrader}
 import it.evadid.workbook.abstractions.scaffolding.{AdditionalInfoLlmScaffolding, HintCardScaffolder, WorkbookInteractionScaffolder}
 import it.evadid.workbook.abstractions.{WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.interactions.gpt.{LlmChatScaffolder, TextInputLlmGrader}
@@ -18,7 +18,8 @@ import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElement
 import upickle.default.*
 
 
-/** A free text answer. With a `check`, the learner can check it as often as they like against the accepted spellings
+/** A free text answer; a number answer is a [[NumberInteraction]]. With a `check`, the learner can check it as often as
+  * they like against the accepted spellings
   * ([[TextAnswerGrader]]); with `llm`, an LLM grades it by criteria and answers the learner's questions about it in a
   * chat ([[LlmChatScaffolder]]); without either it is ungraded. Its `hintCards` are the author's hints, shown one after
   * another ([[HintCardScaffolder]]).
@@ -26,6 +27,8 @@ import upickle.default.*
 case class TextInteraction(override val elementId: ElementId, check: Option[TextInteraction.TextCheck] = None,
     llm: Option[TextInteraction.LlmHelp] = None, hintCards: Seq[LanguageMapContentId] = Nil)
   extends WorkbookInteractionElement[TextInteractionFormat.type] {
+  require(check.forall(c => !AcceptedAnswers.expectsNumber(c.accepted)), "A number answer is a NumberInteraction")
+
   override val associatedFactory = TextInteraction.factory
   override lazy val childrenOfThisElement: Seq[WorkbookElement] = List()
   override val defaultValue: String = ""
@@ -45,7 +48,7 @@ object TextInteraction {
       hintCards: Seq[LanguageMapContentId] = Nil, llm: Option[LlmHelp] = None): List[WorkbookElement] =
     List(ContentDisplay.text(ElementId(s"${elementId.text}-prompt"), prompt), TextInteraction(elementId, check, llm, hintCards))
 
-  /** The `accepted` answers of a short answer and an optional `explanation` shown with every check's result. */
+  /** The `accepted` answers of a short answer and an optional `explanation` shown when the answer is right. */
   case class TextCheck(accepted: Seq[AcceptedAnswer], explanation: Option[LanguageMapContentId] = None) derives ReadWriter {
     require(accepted.exists(_.isGiven), "A checked text needs an accepted answer")
   }
@@ -77,6 +80,8 @@ object TextInteraction {
         check <- element.getOptionalElementAs[Option[TextCheck]]("check", None)
         llm <- element.getOptionalElementAs[Option[LlmHelp]]("llm", None)
         hintCards <- element.getOptionalElementAs[Seq[LanguageMapContentId]]("hintCards", Nil)
-      } yield TextInteraction(element.elementId, check, llm, hintCards)
+        texts <- Either.cond(check.forall(c => !AcceptedAnswers.expectsNumber(c.accepted)), check,
+          SerializedException("A number answer is a NumberInteraction"))
+      } yield TextInteraction(element.elementId, texts, llm, hintCards)
   }
 }

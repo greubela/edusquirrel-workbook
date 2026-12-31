@@ -306,21 +306,44 @@
 }
 
 /* A number field with step buttons beside it (NumberSpinner): number tasks and the simulators' fields. */
-.number-spinner { display: flex; align-items: stretch; gap: var(--space-sm); flex: 1 1 auto; min-width: 0; }
+/* Field and buttons touch and share their straight edge, so they read as one control. */
+.number-spinner { display: flex; align-items: stretch; gap: 0; flex: 1 1 auto; min-width: 0; }
+.number-spinner > input:first-child { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.number-spinner:has(:focus-visible, .number-answer__input:focus) { border-radius: var(--radius-sm); box-shadow: var(--shadow-focus); }
 .number-spinner > :first-child { flex: 1 1 auto; min-width: 0; }
-.number-spinner__buttons { display: inline-flex; flex-direction: column; flex: 0 0 auto; }
-.number-spinner__button {
-    flex: 1 1 0;
+/* The buttons form one column right of the field, rounded on the outside only and split by a line; each shows a
+   chevron (up turned over). */
+.number-spinner__buttons {
+    display: inline-flex;
+    flex-direction: column;
+    flex: 0 0 auto;
+    width: 28px;
     border: var(--interaction-border);
+    border-left: none;
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    overflow: hidden;
     background: var(--color-surface-muted);
-    color: var(--color-text-primary);
-    line-height: 1;
-    padding: var(--space-xs) var(--space-sm);
+}
+/* Two classes outrank the page's general button rules (generic/colors.css). */
+.number-spinner__buttons > .number-spinner__button {
+    flex: 1 1 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 14px;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    color: var(--color-text-secondary);
     cursor: pointer;
 }
-.number-spinner__button:first-child { border-radius: var(--radius-sm) var(--radius-sm) 0 0; }
-.number-spinner__button:last-child { border-top: none; border-radius: 0 0 var(--radius-sm) var(--radius-sm); }
-.number-spinner__button:focus-visible { outline: none; border-color: var(--color-focus); box-shadow: var(--shadow-focus); }
+.number-spinner__buttons > .number-spinner__button + .number-spinner__button { border-top: var(--interaction-border); }
+.number-spinner__buttons > .number-spinner__button:hover:not(:disabled) { background: var(--color-button-hover); color: var(--color-focus); }
+.number-spinner__buttons > .number-spinner__button:disabled { opacity: 0.4; cursor: default; }
+.number-spinner__buttons > .number-spinner__button:focus-visible { outline: none; box-shadow: inset var(--shadow-focus); }
+.number-spinner__button > .ui-icon { width: 14px; height: 14px; }
+.number-spinner__button:first-child > .ui-icon { transform: rotate(180deg); }
 
 /* A status shown as a pill (the catalogue's card status, the account page's status): the place sets the tone through
    --tone and --tone-surface (e.g. feedback-status--*, interaction-feedback.css) and the font size. */

@@ -1,10 +1,7 @@
 {
   "overviewSection": "Überblick",
-  "credits": {
-    "markdown": "Arbeitsblätter: Maximilian Droste, [Digitales Arbeitsblatt PRIMM](https://github.com/doktoroste/digitales-arbeitsblatt-primm)."
-  },
   "introductionTitle": "Einführung",
-  "programTitle": "Programm",
+  "programTitle": "Das Programm",
   "surveyTitle": {
     "markdown": "**Feedback zur Aufgabe**"
   },
@@ -18,7 +15,7 @@
   "surveyScale4": "++",
   "workbookTitle": "PRIMM-Beispiele: Caesar und Noten",
   "overviewText": {
-    "markdown": "Zwei Beispiel-Arbeitsblätter nach dem PRIMM-Prinzip: Sie sagen zuerst voraus, was ein Programm macht (*Predict*), führen es aus (*Run*), untersuchen es (*Investigate*), verändern es (*Modify*) und schreiben schließlich eigenen Code (*Make*). Programme schreiben und führen Sie direkt hier im Editor aus."
+    "markdown": "Zwei Beispiel-Arbeitsblätter nach dem PRIMM-Prinzip: Du sagst zuerst voraus, was ein Programm macht (*Predict*), führst es aus (*Run*), untersuchst es (*Investigate*), veränderst es (*Modify*) und schreibst schließlich eigenen Code (*Make*). Programme schreibst und führst du direkt hier im Editor aus."
   },
   "caesarTitle": "Wie schaffte es schon Caesar, geheime Botschaften zu übermitteln?",
   "caesarDescription": {
@@ -70,50 +67,50 @@
   "caesarHelper6Text": "Die Unicode-Tabelle ist eine standardisierte Zuordnung von Zeichen zu Zahlen. Sie stellt sicher, dass die als Zahl gespeicherten Zeichen auf jedem digitalen Gerät das gleiche Zeichen darstellen. In diesem Fall werden Buchstaben durch ihre Unicode-Werte dargestellt. Ein Ausschnitt der Unicode-Tabelle für Großbuchstaben ist in Aufgabe 1 zu finden.",
   "caesarT0Title": "Aufgabe 1: Den Code beschreiben",
   "caesarT0Description": {
-    "markdown": "In dieser Aufgabe sollen Sie den Code analysieren und verstehen, was er macht. Anschließend sollen Sie eine Prognose über die Ausgabe des Codes treffen. **Führen Sie den Code dazu noch nicht aus**, sondern versuchen Sie, die Ausgabe nur durch das Lesen des Codes zu ermitteln."
+    "markdown": "In dieser Aufgabe sollst du den Code analysieren und verstehen, was er macht. Anschließend sollst du eine Prognose über die Ausgabe des Codes treffen. **Führe den Code dazu noch nicht aus**, sondern versuche, die Ausgabe nur durch das Lesen des Codes zu ermitteln."
   },
   "caesarT0Helper0Title": "Unicode-Tabelle (Ausschnitt)",
   "caesarT0Helper0Text": {
     "markdown": "| Buchstabe | Unicode |\n| --- | --- |\n| A | 65 |\n| B | 66 |\n| C | 67 |\n| D | 68 |\n| E | 69 |\n| F | 70 |\n| G | 71 |\n| H | 72 |\n| I | 73 |\n| J | 74 |\n| K | 75 |\n| L | 76 |\n| M | 77 |\n| N | 78 |\n| O | 79 |\n| P | 80 |\n| Q | 81 |\n| R | 82 |\n| S | 83 |\n| T | 84 |\n| U | 85 |\n| V | 86 |\n| W | 87 |\n| X | 88 |\n| Y | 89 |\n| Z | 90 |\n\n([Wikipedia, 2025](https://en.wikipedia.org/w/index.php?title=List_of_Unicode_characters&oldid=1291316821))"
   },
   "caesarT0S0Task": {
-    "markdown": "Beschreiben Sie, was die Funktion `shift_character()` macht."
+    "markdown": "Beschreibe, was die Funktion `shift_character()` macht."
   },
   "caesarT0S0Phrasing": {
     "markdown": "- Die Funktion `shift_character()` erhält als Parameter ... übergeben.\n- Es wird zuerst überprüft, ob...\n- In der Variable ... wird ... gespeichert."
   },
   "caesarT0S1Task": {
-    "markdown": "Nennen Sie die erwartete Ausgabe der Funktion `shift_character()` mit den Eingabewerten `char = \"H\"` und `shift = 3`."
+    "markdown": "Nenne die erwartete Ausgabe der Funktion `shift_character()` mit den Eingabewerten `char = \"H\"` und `shift = 3`."
   },
   "caesarT0S1Option0": "D",
   "caesarT0S1Explanation0": {
-    "markdown": "Die Verschiebung `shift` wird auf den Unicode-Wert des Zeichens `char` addiert, so dass `H` (Unicode 72) um 3 verschoben wird und `K` (Unicode 75) ergibt."
+    "markdown": "`D` steht vier Buchstaben vor `H`. Schau dir an, ob `shift` in Zeile 4 addiert oder abgezogen wird und um wie viele Stellen verschoben wird."
   },
   "caesarT0S1Option1": "E",
   "caesarT0S1Explanation1": {
-    "markdown": "Die Verschiebung `shift` wird auf den Unicode-Wert des Zeichens `char` addiert, so dass `H` (Unicode 72) um 3 verschoben wird und `K` (Unicode 75) ergibt."
+    "markdown": "`E` steht drei Buchstaben vor `H`. Schau dir an, ob `shift` in Zeile 4 addiert oder abgezogen wird."
   },
   "caesarT0S1Option2": "J",
   "caesarT0S1Explanation2": {
-    "markdown": "Die Verschiebung `shift` wird auf den Unicode-Wert des Zeichens `char` addiert, so dass `H` (Unicode 72) um 3 verschoben wird und `K` (Unicode 75) ergibt."
+    "markdown": "`J` steht zwei Buchstaben hinter `H`. Zähle noch einmal nach, um wie viele Stellen verschoben wird."
   },
   "caesarT0S1Option3": "K",
   "caesarT0S1Explanation3": {
     "markdown": "Die Verschiebung `shift` wird auf den Unicode-Wert des Zeichens `char` addiert, so dass `H` (Unicode 72) um 3 verschoben wird und `K` (Unicode 75) ergibt."
   },
   "caesarT0S2Task": {
-    "markdown": "Beschreiben Sie, was der gezeigte Code beim Aufruf des gesamten Codes (inklusive der Zeilen 15 bis 18) macht. Sie müssen hier nicht noch einmal auf die Details der Funktion `shift_character()` eingehen."
+    "markdown": "Beschreibe, was der gezeigte Code beim Aufruf des gesamten Codes (inklusive der Zeilen 15 bis 18) macht. Du musst hier nicht noch einmal auf die Details der Funktion `shift_character()` eingehen."
   },
   "caesarT0S2Phrasing": {
     "markdown": "- Beim Aufruf des gesamten Codes wird zunächst ...\n- Zuerst wird der Text aus der Variable ...\n- ... wird in der Bedingung `if` überprüft, ob ...\n- Danach wird ...\n- ... innerhalb der Schleife ...\n- Am Ende wird das Ergebnis ...\n- Die Funktion `shift_character()` überprüft ...\n- In der Funktion `caesar_encrypt()` wird jeder Buchstabe ..."
   },
-  "caesarT0S3Task": "Nennen Sie die erwartete Ausgabe.",
+  "caesarT0S3Task": "Nenne die erwartete Ausgabe.",
   "caesarT1Title": "Aufgabe 2: Den Code ausführen",
-  "caesarT1S0Task": "Führen Sie den Code aus.",
-  "caesarT1S1Task": "Vergleichen Sie das Ergebnis mit Ihrer Vorhersage und erklären Sie, ob und warum Ihre Vorhersage korrekt war oder warum das Ergebnis abweicht.",
+  "caesarT1S0Task": "Führe den Code aus.",
+  "caesarT1S1Task": "Vergleiche das Ergebnis mit deiner Vorhersage und erkläre, ob und warum deine Vorhersage korrekt war oder warum das Ergebnis abweicht.",
   "caesarT2Title": "Aufgabe 3: Den Code analysieren",
   "caesarT2S0Task": {
-    "markdown": "Nennen Sie den Datentyp, der in der Funktion `caesar_encrypt()` im Parameter `text` übergeben wird."
+    "markdown": "Nenne den Datentyp, der in der Funktion `caesar_encrypt()` im Parameter `text` übergeben wird."
   },
   "caesarT2S0Hint0": "Gibt es in Programmiersprachen wie Python oder JavaScript einen spezifischen Datentypen für Textketten?",
   "caesarT2S0Hint1": {
@@ -129,14 +126,14 @@
   },
   "caesarT2S0Option2": "Integer",
   "caesarT2S0Explanation2": {
-    "markdown": "Im Datentyp `Integer` werden ganze Zahlen gespeichert. Der Text ist jedoch eine Zeichenkette und damit ein `String`."
+    "markdown": "Im Datentyp `Integer` werden ganze Zahlen gespeichert. Schau nach, welcher Wert beim Aufruf in Zeile 17 als `text` übergeben wird."
   },
   "caesarT2S0Option3": "Boolean",
   "caesarT2S0Explanation3": {
-    "markdown": "Der Datentyp `Boolean` speichert nur zwei Werte: `True` oder `False`. Der Text ist jedoch eine Zeichenkette und damit ein `String`."
+    "markdown": "Der Datentyp `Boolean` speichert nur `True` oder `False`. Schau nach, welcher Wert beim Aufruf in Zeile 17 als `text` übergeben wird."
   },
   "caesarT2S1Task": {
-    "markdown": "Nennen Sie den Datentyp, der im Parameter `shift` übergeben wird."
+    "markdown": "Nenne den Datentyp, der im Parameter `shift` übergeben wird."
   },
   "caesarT2S1Hint0": "Welcher Datentyp wird in Programmiersprachen wie Python oder JavaScript für ganze Zahlen verwendet?",
   "caesarT2S1Hint1": {
@@ -148,18 +145,18 @@
   },
   "caesarT2S1Option1": "Float",
   "caesarT2S1Explanation1": {
-    "markdown": "Obwohl es möglich ist, den `shift` als `Float` zu übergeben, ist es nicht sinnvoll. Der Code verschiebt Buchstaben, es gibt allerdings keine 'halben' Buchstaben. Der `shift` sollte entsprechend immer eine ganze Zahl und damit ein `Integer` sein."
+    "markdown": "Ein `Float` wäre möglich, aber nicht sinnvoll: Es gibt keine „halben“ Buchstaben. Überlege, welche Art von Zahl eine Verschiebung um ganze Buchstaben braucht."
   },
   "caesarT2S1Option2": "String",
   "caesarT2S1Explanation2": {
-    "markdown": "Obwohl es möglich ist, den `shift` als `String` zu übergeben, ist es nicht sinnvoll. Bestimmte Rechenoperationen sind in vielen Programmiersprachen erst möglich oder korrekt, wenn Werte als ganze Zahl gespeichert werden. Der `shift` sollte immer eine ganze Zahl und damit ein `Integer` sein."
+    "markdown": "Einen Text kann Python in Zeile 4 nicht zu `ord(char)` addieren. Schau nach, welcher Wert in Zeile 16 als `shift` festgelegt wird."
   },
   "caesarT2S1Option3": "Char",
   "caesarT2S1Explanation3": {
-    "markdown": "Obwohl es möglich ist, den `shift` als `Char` zu übergeben, ist es nicht sinnvoll. Der `shift` ist eine Zahl, die angibt, um wie viele Stellen die Buchstaben verschoben werden sollen. Der `shift` sollte entsprechend immer eine ganze Zahl und damit ein `Integer` sein."
+    "markdown": "Ein `Char` ist ein einzelnes Zeichen. `shift` gibt aber an, um wie viele Stellen verschoben wird. Überlege, welcher Datentyp dazu passt."
   },
   "caesarT2S2Task": {
-    "markdown": "Nennen Sie die Anzahl, wie häufig die `for`-Schleife in Zeile 11 durchlaufen wird."
+    "markdown": "Nenne die Anzahl, wie häufig die `for`-Schleife in Zeile 11 durchlaufen wird."
   },
   "caesarT2S2Hint0": {
     "markdown": "Welcher Wert wird in `text` gespeichert?"
@@ -169,7 +166,7 @@
   },
   "caesarT2S2Option0": "Genau 10 Mal",
   "caesarT2S2Explanation0": {
-    "markdown": "Die Schleife wird nicht nur 10 Mal durchlaufen, sondern so oft, wie der Text `text` Zeichen enthält. Der Text `text` hat 13 Zeichen, daher wird die Schleife in diesem Fall 13 Mal durchlaufen."
+    "markdown": "Die Schleife `for char in text` läuft nicht eine feste Anzahl von Malen. Überlege, wovon die Anzahl der Durchläufe abhängt."
   },
   "caesarT2S2Option1": "Genau 13 Mal",
   "caesarT2S2Explanation1": {
@@ -181,40 +178,52 @@
   },
   "caesarT2S2Option3": "Genau 3 Mal",
   "caesarT2S2Explanation3": {
-    "markdown": "Die Schleife wird nicht nur 3 Mal durchlaufen, sondern so oft, wie der Text `text` Zeichen enthält. In diesem Fall sind es 13 Zeichen."
+    "markdown": "Die `3` ist der Wert von `shift`, nicht die Anzahl der Durchläufe. Überlege, wovon die Anzahl der Durchläufe von `for char in text` abhängt."
   },
   "caesarT2S3Task": {
-    "markdown": "Begründen Sie, warum die Funktion `ord()` im Code nicht weggelassen werden kann."
+    "markdown": "Begründe, warum die Funktion `ord()` im Code nicht weggelassen werden kann."
   },
   "caesarT2S3Hint0": "Welcher Wert wird im Parameter der Funktionen übergeben?",
   "caesarT2S3Hint1": "Wie heißt die Variable, in der das Ergebnis dieser Funktion gespeichert wird?",
   "caesarT2S3Option0": "Da mit dieser Funktion die Zeichen des Textes erst in Großbuchstaben umgewandelt werden.",
-  "caesarT2S3Explanation0": "Die Funktion wird verwendet, um den Unicode-Wert des Zeichens zu ermitteln, nicht um es in Großbuchstaben umzuwandeln. Wird sie weggelassen, kann der Code nicht korrekt funktionieren, da Buchstaben nicht einfach addiert werden können.",
+  "caesarT2S3Explanation0": {
+    "markdown": "In Großbuchstaben wandelt eine andere Funktion in Zeile 3 um. Schau nach, was `ord()` mit dem Zeichen macht und warum das für die Addition in Zeile 4 nötig ist."
+  },
   "caesarT2S3Option1": "Die Funktion gibt das Zeichen eines Unicode-Wertes zurück. Ohne sie würden nur Zahlen zurückgegeben werden.",
-  "caesarT2S3Explanation1": "Die Funktion wird verwendet, um den Unicode-Wert des Zeichens zu ermitteln. Wird sie weggelassen, kann der Code nicht korrekt funktionieren, da Buchstaben nicht einfach addiert werden können.",
+  "caesarT2S3Explanation1": {
+    "markdown": "Diese Beschreibung passt zu einer anderen Funktion im Code. Schau nach, ob `ord()` aus einem Zeichen eine Zahl macht oder aus einer Zahl ein Zeichen."
+  },
   "caesarT2S3Option2": "Die Funktion ist nicht relevant für den Code, sie kann weggelassen werden.",
-  "caesarT2S3Explanation2": "Die Funktion wird verwendet, um den Unicode-Wert des Zeichens zu ermitteln. Wird sie weggelassen, kann der Code nicht korrekt funktionieren, da Buchstaben nicht einfach addiert werden können.",
+  "caesarT2S3Explanation2": {
+    "markdown": "Überlege, was in Zeile 4 ohne `ord()` addiert würde: ein Buchstabe und eine Zahl. Kann Python das?"
+  },
   "caesarT2S3Option3": "Mit der Funktion wird der Unicode-Wert eines Zeichens ermittelt. Ohne sie würde der Code nicht funktionieren, da Chars nicht einfach addiert werden können.",
   "caesarT2S3Explanation3": {
     "markdown": "Die Funktion gibt beispielsweise den Unicode-Wert des Zeichens `H` zurück, der 72 ist. Mit dieser Zahl kann dann die Verschiebung um den Wert von `shift` erfolgen."
   },
   "caesarT2S4Task": {
-    "markdown": "Begründen Sie, warum die Funktion `chr()` im Code nicht weggelassen werden kann."
+    "markdown": "Begründe, warum die Funktion `chr()` im Code nicht weggelassen werden kann."
   },
   "caesarT2S4Hint0": "Welcher Wert wird im Parameter der Funktion übergeben?",
   "caesarT2S4Hint1": "Welcher Wert würde ohne diese Funktion zurückgegeben?",
   "caesarT2S4Option0": "Die Funktion ist nicht relevant für den Code, sie kann weggelassen werden.",
-  "caesarT2S4Explanation0": "Die Funktion gibt das Zeichen zurück, das dem Unicode-Code zugeordnet ist. Ohne sie würden nur Zahlen zurückgegeben werden.",
+  "caesarT2S4Explanation0": {
+    "markdown": "Überlege, was Zeile 5 ohne `chr()` zurückgeben würde und ob das noch ein verschlüsselter Buchstabe ist."
+  },
   "caesarT2S4Option1": "Die Funktion gibt das Zeichen zurück, das dem Unicode-Code zugeordnet ist. Ohne sie würden nur Zahlen zurückgegeben werden.",
   "caesarT2S4Explanation1": {
     "markdown": "Die Funktion gibt beispielsweise das Zeichen zurück, das dem Unicode-Code 72 zugeordnet ist, also `H`."
   },
   "caesarT2S4Option2": "Mit der Funktion wird der Unicode-Wert eines Zeichens ermittelt. Ohne sie würde der Code nicht funktionieren, da Chars nicht einfach addiert werden können.",
-  "caesarT2S4Explanation2": "Die Funktion gibt das Zeichen zurück, das dem Unicode-Code zugeordnet ist. Ohne sie würden nur Zahlen zurückgegeben werden.",
+  "caesarT2S4Explanation2": {
+    "markdown": "Diese Beschreibung passt zu einer anderen Funktion im Code. Schau nach, ob `chr()` aus einem Zeichen eine Zahl macht oder aus einer Zahl ein Zeichen."
+  },
   "caesarT2S4Option3": "Da mit dieser Funktion die Zeichen des Textes erst in Großbuchstaben umgewandelt werden.",
-  "caesarT2S4Explanation3": "Die Funktion gibt das Zeichen zurück, das dem Unicode-Code zugeordnet ist. Ohne sie würden nur Zahlen zurückgegeben werden.",
+  "caesarT2S4Explanation3": {
+    "markdown": "In Großbuchstaben wandelt eine andere Funktion in Zeile 3 um. Schau nach, was `chr()` in Zeile 5 mit `new_position` macht."
+  },
   "caesarT2S5Task": {
-    "markdown": "Erklären Sie den Code in Zeile 4: `new_position = ord(char) + shift`"
+    "markdown": "Erkläre den Code in Zeile 4: `new_position = ord(char) + shift`"
   },
   "caesarT2S5Hint0": {
     "markdown": "Welchen Wert gibt die Funktion `ord()` für den Buchstaben `H` zurück?"
@@ -246,14 +255,14 @@
   "caesarT2S5Explanation3": {
     "markdown": "Die Variable `shift` ist eine Zahl, die angibt, um wie viele Stellen die Buchstaben verschoben werden sollen. Sie wird nicht als Zeichen in den Text eingefügt."
   },
-  "caesarT2S6Task": "Beschreiben Sie, was bei der Eingabe von Leer- oder Satzzeichen passieren würde. Nennen Sie auch die Zeilen des Codes, die hier relevant sind.",
+  "caesarT2S6Task": "Beschreibe, was bei der Eingabe von Leer- oder Satzzeichen passieren würde. Nenne auch die Zeilen des Codes, die hier relevant sind.",
   "caesarT2S6Hint0": "In welchen Codezeilen wird überprüft, ob ein Zeichen ein Buchstabe ist?",
   "caesarT2S6Hint1": "Gibt es eine weitere Codezeile, die das Zeichen unverändert übernimmt?",
   "caesarT2S6Option0": {
     "markdown": "Leer- und Satzzeichen werden ebenfalls um den Wert von `shift` verschoben (Zeile 4)."
   },
   "caesarT2S6Explanation0": {
-    "markdown": "Da eine Verschiebung von Leer- und Satzzeichen keinen Sinn ergeben würde, wird in der `if`-Abfrage in Zeile 2 überprüft, ob das Zeichen ein Buchstabe ist. Wenn nicht (`else`), wird es in Zeile 7 unverändert übernommen."
+    "markdown": "Schau dir an, in welchem Fall Zeile 4 überhaupt ausgeführt wird. Darüber entscheidet die Bedingung in Zeile 2."
   },
   "caesarT2S6Option1": "Leer- und Satzzeichen werden unverändert übernommen (Zeile 7).",
   "caesarT2S6Explanation1": {
@@ -261,27 +270,31 @@
   },
   "caesarT2S6Option2": "Es wird eine Fehlermeldung ausgegeben (Zeile 7).",
   "caesarT2S6Explanation2": {
-    "markdown": "Eine Fehlermeldung wird im Code nicht ausgegeben. In der `if`-Abfrage in Zeile 2 wird überprüft, ob das Zeichen ein Buchstabe ist. Wenn nicht (`else`), wird es in Zeile 7 unverändert übernommen."
+    "markdown": "Im Code wird nirgends eine Fehlermeldung erzeugt. Schau dir an, was die Bedingung in Zeile 2 und der `else`-Zweig mit diesen Zeichen machen."
   },
   "caesarT2S6Option3": "Leer- und Satzzeichen werden aus dem Text entfernt (Zeile 3).",
   "caesarT2S6Explanation3": {
-    "markdown": "Es werden keine Zeichen aus dem eingebenen Text entfernt. In der `if`-Abfrage in Zeile 2 wird überprüft, ob das Zeichen ein Buchstabe ist. Wenn nicht (`else`), wird es in Zeile 7 unverändert übernommen."
+    "markdown": "Zeile 3 wandelt Buchstaben in Großbuchstaben um, sie entfernt keine Zeichen. Schau dir an, was der `else`-Zweig mit Leer- und Satzzeichen macht."
   },
   "caesarT2S7Task": {
-    "markdown": "Erklären Sie, warum die Eingaben `\"hello, world!\"` und `\"HELLO, WORLD!\"` zu einer identischen Ausgabe führen."
+    "markdown": "Erkläre, warum die Eingaben `\"hello, world!\"` und `\"HELLO, WORLD!\"` zu einer identischen Ausgabe führen."
   },
   "caesarT2S7Hint0": "Wird im Code zwischen Groß- und Kleinbuchstaben unterschieden?",
   "caesarT2S7Hint1": {
-    "markdown": "Betrachten Sie Zeile 3, in der der Wert der Variable `char` verändert wird."
+    "markdown": "Betrachte Zeile 3, in der der Wert der Variable `char` verändert wird."
   },
   "caesarT2S7Option0": "Der Code ist fehlerhaft und sollte unterschiedliche Ausgaben liefern.",
   "caesarT2S7Explanation0": {
-    "markdown": "Der Code ist nicht fehlerhaft. Er wandelt mit der Funktion `upper()` in Zeile 3 alle Zeichen in Großbuchstaben um, bevor sie verschlüsselt werden. Daher ist die Ausgabe für beide Eingaben identisch."
+    "markdown": "Die gleiche Ausgabe ist beabsichtigt. Schau dir Zeile 3 an und überlege, was dort mit jedem Buchstaben passiert."
   },
   "caesarT2S7Option1": "Da Klein- und Großbuchstaben immer um genau 26 Zeichen verschoben sind, ist die Ausgabe gleich.",
-  "caesarT2S7Explanation1": "Die Unicode-Werte von Groß- und Kleinbuchstaben sind unterschiedlich, daher ist diese Aussage nicht korrekt. Der Code wandelt entsprechend in Zeile 3 alle Zeichen in Großbuchstaben um, bevor sie verschlüsselt werden.",
+  "caesarT2S7Explanation1": {
+    "markdown": "Groß- und Kleinbuchstaben liegen in der Unicode-Tabelle 32 Stellen auseinander, und der Code verschiebt nicht um diesen Abstand. Schau dir an, was in Zeile 3 passiert."
+  },
   "caesarT2S7Option2": "Der Unicode-Code von Groß- und Kleinbuchstaben ist identisch, daher ist die Ausgabe gleich.",
-  "caesarT2S7Explanation2": "Die Unicode-Werte von Groß- und Kleinbuchstaben sind unterschiedlich. Der Code wandelt daher in Zeile 3 alle Zeichen in Großbuchstaben um, bevor sie verschlüsselt werden.",
+  "caesarT2S7Explanation2": {
+    "markdown": "Groß- und Kleinbuchstaben haben unterschiedliche Unicode-Werte, z. B. `A` 65 und `a` 97. Schau dir an, was der Code in Zeile 3 mit jedem Buchstaben macht."
+  },
   "caesarT2S7Option3": "Der Code konvertiert alle Zeichen in Großbuchstaben, bevor er sie verschlüsselt.",
   "caesarT2S7Explanation3": {
     "markdown": "Der Code wandelt mit der Funktion `upper()` in Zeile 3 alle Zeichen in Großbuchstaben um, bevor sie verschlüsselt werden."
@@ -292,20 +305,20 @@
     "markdown": "| Position | Zeichen | Unicode |\n| --- | --- | --- |\n| ... | | |\n| 24 | X | 88 |\n| 25 | Y | 89 |\n| 26 | Z | 90 |\n| 27 | `[` | 91 |\n| 28 | `\\` | 92 |\n| 29 | `]` | 93 |\n| 30 | `^` | 94 |\n| 31 | `_` | 95 |\n| 32 | `` ` `` | 96 |\n| 33 | a | 97 |\n| 34 | b | 98 |\n| 35 | c | 99 |\n| 36 | d | 100 |\n| 37 | e | 101 |\n| 38 | f | 102 |\n| ... | | |"
   },
   "caesarT3S0Task": {
-    "markdown": "Nennen und begründen Sie, welche Ausgabe Sie beim Ausführen des Codes mit den Parametern `message = 'A'` und `shift = 26` (Zeilen 15 und 16) erwarten. Sie müssen keinen spezifischen Ausgabewert angeben. Führen Sie den Code noch nicht aus."
+    "markdown": "Nenne und begründe, welche Ausgabe du beim Ausführen des Codes mit den Parametern `message = 'A'` und `shift = 26` (Zeilen 15 und 16) erwartest. Du musst keinen spezifischen Ausgabewert angeben. Führe den Code noch nicht aus."
   },
   "caesarT3S0Phrasing": {
     "markdown": "- Bei einer Verschiebung um 26 Zeichen wird das Zeichen ...\n- Das Unicode-Zeichen an der Stelle ... wird ausgegeben.\n- Die Verschiebung um 26 Zeichen führt dazu, dass das Zeichen ... ausgegeben wird."
   },
-  "caesarT3S0Hint0": "Vermuten Sie, welche Zeichen noch auf der Unicode-Tabelle vorhanden sind. Großbuchstaben sind nur zwischen den Werten 65 und 90 zu finden.",
+  "caesarT3S0Hint0": "Vermute, welche Zeichen noch auf der Unicode-Tabelle vorhanden sind. Großbuchstaben sind nur zwischen den Werten 65 und 90 zu finden.",
   "caesarT3S0Hint1": {
     "markdown": "Der Unicode-Wert von `A` ist 65. Welcher Buchstabe wird bei der Verschiebung um 26 Zeichen ausgegeben?"
   },
   "caesarT3S1Task": {
-    "markdown": "Setzen Sie die Parameter `message = 'A'` und `shift = 26` und führen Sie den Code aus."
+    "markdown": "Setze die Parameter `message = 'A'` und `shift = 26` und führe den Code aus."
   },
-  "caesarT3S2Task": "Vergleichen Sie das Ergebnis mit Ihrer Vorhersage.",
-  "caesarT3S3Task": "Im verschlüsselten Text sollen weiterhin nur Buchstaben angezeigt werden. Erklären Sie das entsprechende Problem mit dem aktuellen Code. Beschreiben Sie, um was der Code ergänzt oder verändert werden müsste, damit der Code auch mit dem aufgezeigten Problem umgehen kann.",
+  "caesarT3S2Task": "Vergleiche das Ergebnis mit deiner Vorhersage.",
+  "caesarT3S3Task": "Im verschlüsselten Text sollen weiterhin nur Buchstaben angezeigt werden. Erkläre das entsprechende Problem mit dem aktuellen Code. Beschreibe, um was der Code ergänzt oder verändert werden müsste, damit der Code auch mit dem aufgezeigten Problem umgehen kann.",
   "caesarT3S3Hint0": {
     "markdown": "Welches Zeichen würde ausgegeben werden, wenn die neu errechnete Position eines verschobenen Buchstaben größer ist als die Position des Buchstabens `Z`?"
   },
@@ -315,62 +328,62 @@
   "caesarT3S3Hint2": {
     "markdown": "Es könnte in einer `if`-Verzweigung geprüft werden, ob der `shift` größer als 25 ist."
   },
-  "caesarT3S4Task": "Verändern Sie den Code so, dass das in der vorigen Teilaufgabe beschriebene Problem behoben wird.",
+  "caesarT3S4Task": "Verändere den Code so, dass das in der vorigen Teilaufgabe beschriebene Problem behoben wird.",
   "caesarT3S4Hint0": {
-    "markdown": "Überlegen Sie, wie Sie sicherstellen können, dass der Wert von `shift` immer kleiner ist als die Anzahl der Buchstaben im Alphabet."
+    "markdown": "Überlege, wie du sicherstellen kannst, dass der Wert von `shift` immer kleiner ist als die Anzahl der Buchstaben im Alphabet."
   },
   "caesarT3S4Hint1": {
     "markdown": "Wäre es sinnvoll, mit einer if-Abfrage überprüfen, ob der Wert von `shift` größer ist als 25?"
   },
   "caesarT3S4Hint2": {
-    "markdown": "Sie könnten den Wert von `shift` auf 25 begrenzen, wenn er größer ist. Das könnte so aussehen:\n\n```python\nif shift > 25:\n    shift = 25\n```"
+    "markdown": "Du könntest den Wert von `shift` auf 25 begrenzen, wenn er größer ist. Das könnte so aussehen:\n\n```python\nif shift > 25:\n    shift = 25\n```"
   },
   "caesarT3S5Task": {
-    "markdown": "Beschreiben Sie, welche Ausgabe Sie beim Ausführen des veränderten Codes mit den Parametern `message = 'A'` und `shift = 100` erwarten. Sie müssen keinen spezifischen Ausgabewert angeben."
+    "markdown": "Beschreibe, welche Ausgabe du beim Ausführen des veränderten Codes mit den Parametern `message = 'A'` und `shift = 100` erwartest. Du musst keinen spezifischen Ausgabewert angeben."
   },
   "caesarT3S5Hint0": {
-    "markdown": "Wie haben Sie den Code verändert? Gibt es jetzt eine Begrenzung für den Wert von `shift`?"
+    "markdown": "Wie hast du den Code verändert? Gibt es jetzt eine Begrenzung für den Wert von `shift`?"
   },
   "caesarT3S5Hint1": {
-    "markdown": "Deckt Ihr neuer Code auch Fälle ab, in denen `shift` deutlich größer als 25 ist?"
+    "markdown": "Deckt dein neuer Code auch Fälle ab, in denen `shift` deutlich größer als 25 ist?"
   },
   "caesarT3S6Task": {
-    "markdown": "Setzen Sie die Parameter `message = 'A'` und `shift = 104` und führen Sie den Code aus."
+    "markdown": "Setze die Parameter `message = 'A'` und `shift = 104` und führe den Code aus."
   },
-  "caesarT3S7Task": "Vergleichen Sie das Ergebnis mit Ihrer Vorhersage.",
-  "caesarT3S8Task": "Falls die Ausgabe nicht Ihrer Vorhersage entsprach: Verändern Sie den Code so, dass auch ein Fall wie in der letzten Teilaufgabe ohne Probleme ausgeführt werden kann.",
+  "caesarT3S7Task": "Vergleiche das Ergebnis mit deiner Vorhersage.",
+  "caesarT3S8Task": "Falls die Ausgabe nicht deiner Vorhersage entsprach: Verändere den Code so, dass auch ein Fall wie in der letzten Teilaufgabe ohne Probleme ausgeführt werden kann.",
   "caesarT3S8Hint0": {
     "markdown": "Der Modulo-Operator `%` gibt den Rest einer Division zurück.\n\nBeispiel: `31 % 26` ergibt `5`, weil 26 genau einmal in 31 passt, mit einem Rest von 5.\n\nSo können Werte wie 27, 52 oder 86 in einen Bereich zwischen 0 und 25 gebracht werden."
   },
   "caesarT3S8Hint1": {
-    "markdown": "Um das Verschieben auch für Werte größer als 25 zu ermöglichen, sollten Sie einen sogenannten *Wraparound* implementieren. Für einen solchen benötigen Sie:\n\n1. Die Position des Buchstabens im Alphabet (z. B. A = 0, B = 1, ..., Z = 25),\n2. Eine Addition des Shift-Werts zu dieser Position,\n3. Einen Modulo 26 auf das Ergebnis – damit Sie bei Z wieder auf A springen können.\n4. Am Ende müssen Sie diesen neuen Wert wieder in einen Buchstaben umwandeln."
+    "markdown": "Um das Verschieben auch für Werte größer als 25 zu ermöglichen, solltest du einen sogenannten *Wraparound* implementieren. Für einen solchen benötigst du:\n\n1. Die Position des Buchstabens im Alphabet (z. B. A = 0, B = 1, ..., Z = 25),\n2. Eine Addition des Shift-Werts zu dieser Position,\n3. Einen Modulo 26 auf das Ergebnis – damit du bei Z wieder auf A springen kannst.\n4. Am Ende musst du diesen neuen Wert wieder in einen Buchstaben umwandeln."
   },
   "caesarT3S8Hint2": {
-    "markdown": "Die zuvor genannten Schritte können Sie mit folgendem Code umsetzen:\n\n1. `position = ord(char) - ord('A')`\n2. `position = position + shift`\n3. `position = position % 26`"
+    "markdown": "Die zuvor genannten Schritte kannst du mit folgendem Code umsetzen:\n\n1. `position = ord(char) - ord('A')`\n2. `position = position + shift`\n3. `position = position % 26`"
   },
   "caesarT4Title": "Aufgabe 5: Den Code erweitern",
   "caesarT4Description": {
-    "markdown": "Sie konnten den verschlüsselten Text `\"EVZE, ZTY YRSV DVZE VJJVE MVIXVJJVE. VJ XZSK JGRVKVI ELUVCE LEU VZJ ZE UVI TRWVKVIZR!\"`, der zwischen zwei Mitschüler\\*innen ausgetauscht wurde, abfangen. Wie können Sie nun möglichst schnell erfahren, worum es in der Nachricht geht?"
+    "markdown": "Du konntest den verschlüsselten Text `\"EVZE, ZTY YRSV DVZE VJJVE MVIXVJJVE. VJ XZSK JGRVKVI ELUVCE LEU VZJ ZE UVI TRWVKVIZR!\"`, der zwischen zwei Mitschüler\\*innen ausgetauscht wurde, abfangen. Wie kannst du nun möglichst schnell erfahren, worum es in der Nachricht geht?"
   },
   "caesarT4S0Task": {
-    "markdown": "Ergänzen Sie den Code um eine Funktion `caesar_decrypt` zum Entschlüsseln eines Strings, der vorher mit dem Caesar-Chiffre verschlüsselt wurde. Die Funktion sollte wie bisher die Parameter `text` und `shift` als Eingabe erhalten. Nutzen Sie die bestehende Funktion `shift_character()`, ohne diese zu verändern."
+    "markdown": "Ergänze den Code um eine Funktion `caesar_decrypt` zum Entschlüsseln eines Strings, der vorher mit dem Caesar-Chiffre verschlüsselt wurde. Die Funktion sollte wie bisher die Parameter `text` und `shift` als Eingabe erhalten. Nutze die bestehende Funktion `shift_character()`, ohne diese zu verändern."
   },
-  "caesarT4S0Hint0": "Denken Sie darüber nach, wie Sie die Richtung der Verschiebung umkehren können.",
-  "caesarT4S0Hint1": "Kopieren Sie den ursprünglichen Code bzw. Ihre Version aus Aufgabe 4. An welcher Stelle können Sie die Richtung umkehren?",
+  "caesarT4S0Hint0": "Denk darüber nach, wie du die Richtung der Verschiebung umkehren kannst.",
+  "caesarT4S0Hint1": "Kopiere den ursprünglichen Code bzw. deine Version aus Aufgabe 4. An welcher Stelle kannst du die Richtung umkehren?",
   "caesarT4S0Hint2": {
     "markdown": "Ein möglicher Ansatz für die Funktion (noch mit Lücken):\n\n```python\ndef caesar_decrypt(text, shift):\n    result = \"\"\n    for char in text:\n        # TODO\n    return result\n```"
   },
-  "caesarT4S1Task": "Erklären Sie, wie häufig Sie nun den Code ausführen müssten, um den verschlüsselten Text lesen zu können und was das für die Sicherheit des Caesar-Chiffres bedeutet. Handelt es sich um ein sicheres Verfahren?",
+  "caesarT4S1Task": "Erkläre, wie häufig du nun den Code ausführen müsstest, um den verschlüsselten Text lesen zu können, und was das für die Sicherheit des Caesar-Chiffres bedeutet. Handelt es sich um ein sicheres Verfahren?",
   "caesarT4S1Hint0": "Wie viele Verschiebungen müssen ausprobiert werden, um den Text zu entschlüsseln?",
   "caesarT4S1Hint1": "Ist es sinnvoll, ein Verfahren zu verwenden, bei dem nur 25 mögliche Schlüssel ausprobiert werden müssen?",
   "caesarT4S2Task": {
-    "markdown": "*(Zusatzaufgabe)* Schreiben Sie eine Funktion, die alle möglichen Varianten für Verschiebungen ausprobiert."
+    "markdown": "*(Zusatzaufgabe)* Schreibe eine Funktion, die alle möglichen Varianten für Verschiebungen ausprobiert."
   },
   "caesarT4S2Hint0": {
-    "markdown": "Wie können Sie es schaffen, die bereits implementierte Funktion `caesar_decrypt()` mehrmals mit verschiedenen Parametern auszuführen?"
+    "markdown": "Wie kannst du es schaffen, die bereits implementierte Funktion `caesar_decrypt()` mehrmals mit verschiedenen Parametern auszuführen?"
   },
   "caesarT4S2Hint1": {
-    "markdown": "Sie können mit einer `for`-Schleife arbeiten."
+    "markdown": "Du kannst mit einer `for`-Schleife arbeiten."
   },
   "caesarT4S2Hint2": {
     "markdown": "`for shift in range(1, 26):`"
@@ -379,7 +392,7 @@
     "markdown": "Ein möglicher Ansatz für die Funktion (noch mit Lücken):\n\n```python\ndef caesar_all_variants(text):\n    for shift in range(1, 26):\n        # TODO\n```"
   },
   "caesarT4S3Task": {
-    "markdown": "*(Zusatzaufgabe)* Erläutern Sie mögliche Wege, wie die Anzahl der Prüfung auf mögliche Verschiebungen reduziert werden kann. Geben Sie auch an, welche Informationen Sie dafür benötigen würden."
+    "markdown": "*(Zusatzaufgabe)* Erläutere mögliche Wege, wie die Anzahl der Prüfung auf mögliche Verschiebungen reduziert werden kann. Gib auch an, welche Informationen du dafür benötigen würdest."
   },
   "caesarT4S3Hint0": "Wäre es sinnvoll, die Häufigkeit von Buchstaben im Text zu analysieren?",
   "caesarT4S3Hint1": {
@@ -395,10 +408,10 @@
   "caesarT4S3Hint2": "Wäre es möglich, den entschlüsselten Text auf bekannte und lesbare Wörter zu überprüfen?",
   "caesarT5Title": "Aufgabe 6: Neuen Code schreiben (Zusatzaufgabe)",
   "caesarT5Description": {
-    "markdown": "Es dauerte nicht lange, bis das Caesar-Verfahren einer breiteren Masse bekannt war und nicht mehr als sicher galt. Im 16. Jahrhundert begannen Mönche, das Verfahren um eine weitere Dimension zu erweitern: Statt einer einfachen Verschiebung des Alphabets wurde nun für jeden Buchstaben eine unterschiedliche Verschiebung genutzt. Wegen dieser für damalige Verhältnisse komplexen Methode galt sie lange Zeit als die „unentzifferbare Chiffre“ ([Schrödel, 2008](https://doi.org/10.1080/01611190802336097)).\n\nSpäter entwickelte Blaise de **Vigenère** das Verfahren weiter, weshalb es nach ihm benannt wurde.\n\nDie verschiedenen Caesar-Verschiebungen im Vigenère-Chiffre werden durch ein Schlüsselwort bestimmt. Dieser Schlüssel wird wiederholt, um die Länge des Klartextes zu erreichen. Der Vigenère-Chiffre ist deutlich sicherer als der Caesar-Chiffre, da die Verschiebung für jeden Buchstaben unterschiedlich ist. Macht ihn das wirklich unentzifferbar?\n\nIn der folgenden Aufgabe sollen Sie einen neuen Code schreiben, der dieses Verfahren umsetzt. Sie können dabei auf den bereits geschriebenen Code für den Caesar-Chiffre zurückgreifen."
+    "markdown": "Es dauerte nicht lange, bis das Caesar-Verfahren einer breiteren Masse bekannt war und nicht mehr als sicher galt. Im 16. Jahrhundert begannen Mönche, das Verfahren um eine weitere Dimension zu erweitern: Statt einer einfachen Verschiebung des Alphabets wurde nun für jeden Buchstaben eine unterschiedliche Verschiebung genutzt. Wegen dieser für damalige Verhältnisse komplexen Methode galt sie lange Zeit als die „unentzifferbare Chiffre“ ([Schrödel, 2008](https://doi.org/10.1080/01611190802336097)).\n\nSpäter entwickelte Blaise de **Vigenère** das Verfahren weiter, weshalb es nach ihm benannt wurde.\n\nDie verschiedenen Caesar-Verschiebungen im Vigenère-Chiffre werden durch ein Schlüsselwort bestimmt. Dieser Schlüssel wird wiederholt, um die Länge des Klartextes zu erreichen. Der Vigenère-Chiffre ist deutlich sicherer als der Caesar-Chiffre, da die Verschiebung für jeden Buchstaben unterschiedlich ist. Macht ihn das wirklich unentzifferbar?\n\nIn der folgenden Aufgabe sollst du einen neuen Code schreiben, der dieses Verfahren umsetzt. Du kannst dabei auf den bereits geschriebenen Code für den Caesar-Chiffre zurückgreifen."
   },
   "caesarT5S0Task": {
-    "markdown": "Schreiben Sie eine Funktion `vigenere_encrypt`, die einen Text mit dem Vigenère-Chiffre verschlüsselt. Die Funktion soll die Parameter `text` und `key` als Eingabe erhalten. Nutzen Sie die bestehende Funktion `shift_character()`, ohne diese zu verändern."
+    "markdown": "Schreibe eine Funktion `vigenere_encrypt`, die einen Text mit dem Vigenère-Chiffre verschlüsselt. Die Funktion soll die Parameter `text` und `key` als Eingabe erhalten. Nutze die bestehende Funktion `shift_character()`, ohne diese zu verändern."
   },
   "caesarT5S0Image": {
     "image": "primmPythonExamples/vigenere-chatgpt.jpg",
@@ -408,14 +421,14 @@
       "author": "ChatGPT"
     }
   },
-  "caesarT5S0Hint0": "Denken Sie darüber nach, wie Sie die Verschiebung für jeden Buchstaben des Textes anpassen können.",
-  "caesarT5S0Hint1": "Kopieren Sie den ursprünglichen Code bzw. Ihre Version aus Aufgabe 4. An welcher Stelle müssen Sie die Verschiebung anpassen?",
+  "caesarT5S0Hint0": "Denk darüber nach, wie du die Verschiebung für jeden Buchstaben des Textes anpassen kannst.",
+  "caesarT5S0Hint1": "Kopiere den ursprünglichen Code bzw. deine Version aus Aufgabe 4. An welcher Stelle musst du die Verschiebung anpassen?",
   "caesarT5S0Hint2": {
     "markdown": "Ein möglicher Ansatz für die Funktion (noch mit Lücken):\n\n```python\ndef vigenere_encrypt(text, key):\n    result = \"\"\n    key_length = len(key)\n    for i, char in enumerate(text):\n        # TODO\n    return result\n```"
   },
   "notenTitle": "Frust oder Freude: Wie fällt mein Zeugnis aus?",
   "notenDescription": {
-    "markdown": "Das Schuljahresende naht und damit auch der Termin, der entweder Grund zur Freude oder leider auch für Frust ist: Die Ausgabe der Zeugnisse.\n\nDoch auf welche Emotion können Sie sich einstellen? In dieser Lektion lernen Sie, wie Sie mit Python ein Programm schreiben können, das Ihren Notendurchschnitt bewertet."
+    "markdown": "Das Schuljahresende naht und damit auch der Termin, der entweder Grund zur Freude oder leider auch für Frust ist: Die Ausgabe der Zeugnisse.\n\nDoch auf welche Emotion kannst du dich einstellen? In dieser Lektion lernst du, wie du mit Python ein Programm schreiben kannst, das deinen Notendurchschnitt bewertet."
   },
   "notenImage": {
     "image": "primmPythonExamples/zeugnis_bearbeitet.jpg",
@@ -483,20 +496,20 @@
   },
   "notenT0Title": "Aufgabe 1: Den Code beschreiben",
   "notenT0Description": {
-    "markdown": "In dieser Aufgabe sollen Sie den Code analysieren und verstehen, was er macht. Anschließend sollen Sie eine Prognose über die Ausgabe des Codes treffen. **Führen Sie den Code dazu noch nicht aus**, sondern versuchen Sie, die Ausgabe nur durch das Lesen des Codes zu ermitteln."
+    "markdown": "In dieser Aufgabe sollst du den Code analysieren und verstehen, was er macht. Anschließend sollst du eine Prognose über die Ausgabe des Codes treffen. **Führe den Code dazu noch nicht aus**, sondern versuche, die Ausgabe nur durch das Lesen des Codes zu ermitteln."
   },
   "notenT0S0Task": {
-    "markdown": "Beschreiben Sie, was die Funktion `zeugnis_bewertung()` macht."
+    "markdown": "Beschreibe, was die Funktion `zeugnis_bewertung()` macht."
   },
   "notenT0S0Phrasing": {
     "markdown": "- Die Funktion `zeugnis_bewertung()` erhält als Parameter ... übergeben.\n- In einer Schleife werden ...\n- Es wird zuerst überprüft, ob...\n- Wenn der Wert der Variable ... ist, dann wird ... zurückgegeben.\n- In der Variable ... wird ... gespeichert.\n- Es wird eine Variable mit dem Namen ... erstellt, die ... enthält."
   },
-  "notenT0S0Hint0": "Gehen Sie den Code Zeile für Zeile durch und versuchen Sie, die Funktion der Zeilen nachzuvollziehen und zu beschreiben.",
+  "notenT0S0Hint0": "Geh den Code Zeile für Zeile durch und versuche, die Funktion der Zeilen nachzuvollziehen und zu beschreiben.",
   "notenT0S0Hint1": {
     "markdown": "Ein möglicher Start: *Die Funktion `zeugnis_bewertung()` erhält eine Liste von Noten als Parameter übergeben. Anschließend wird der Wert der Variable ... auf ... gesetzt. ...*"
   },
   "notenT0S1Task": {
-    "markdown": "Nennen Sie die erwartete Ausgabe der Funktion `zeugnis_bewertung()` beim Ausführen mit den Werten `noten = [1, 2, 1]`."
+    "markdown": "Nenne die erwartete Ausgabe der Funktion `zeugnis_bewertung()` beim Ausführen mit den Werten `noten = [1, 2, 1]`."
   },
   "notenT0S1Option0": "🥳",
   "notenT0S1Explanation0": {
@@ -504,21 +517,21 @@
   },
   "notenT0S1Option1": "😐",
   "notenT0S1Explanation1": {
-    "markdown": "Addiert man die Werte `[1, 2, 1]` zusammen, erhält man `4`. Teilt man diesen Wert durch die Anzahl der Werte, also `3`, erhält man einen Wert von `1.33`. Da dieser Wert kleiner als `2` ist, wird das Emoji 🥳 zurückgegeben."
+    "markdown": "😐 kommt nur, wenn der Durchschnitt größer als `2` und höchstens `4` ist. Berechne den Durchschnitt von `[1, 2, 1]` noch einmal."
   },
   "notenT0S1Option2": "😭",
   "notenT0S1Explanation2": {
-    "markdown": "Addiert man die Werte `[1, 2, 1]` zusammen, erhält man `4`. Teilt man diesen Wert durch die Anzahl der Werte, also `3`, erhält man einen Wert von `1.33`. Da dieser Wert kleiner als `2` ist, wird das Emoji 🥳 zurückgegeben."
+    "markdown": "😭 kommt nur, wenn der Durchschnitt größer als `4` ist. Berechne den Durchschnitt von `[1, 2, 1]` noch einmal."
   },
   "notenT0S2Task": {
-    "markdown": "Nennen Sie die erwartete Ausgabe der Funktion `zeugnis_bewertung()` beim Ausführen aller Code-Zeilen, also mit den Werten `noten = [1, 4, 3, 5, 2]`."
+    "markdown": "Nenne die erwartete Ausgabe der Funktion `zeugnis_bewertung()` beim Ausführen aller Code-Zeilen, also mit den Werten `noten = [1, 4, 3, 5, 2]`."
   },
   "notenT1Title": "Aufgabe 2: Den Code ausführen",
-  "notenT1S0Task": "Führen Sie den Code aus.",
-  "notenT1S1Task": "Vergleichen Sie das Ergebnis mit Ihrer Vorhersage und erklären Sie, ob und warum Ihre Vorhersage korrekt war oder warum das Ergebnis abweicht.",
+  "notenT1S0Task": "Führe den Code aus.",
+  "notenT1S1Task": "Vergleiche das Ergebnis mit deiner Vorhersage und erkläre, ob und warum deine Vorhersage korrekt war oder warum das Ergebnis abweicht.",
   "notenT2Title": "Aufgabe 3: Den Code analysieren",
   "notenT2S0Task": {
-    "markdown": "Nennen Sie die Anzahl, wie häufig die `for`-Schleife in Zeile 3 durchlaufen wird."
+    "markdown": "Nenne die Anzahl, wie häufig die `for`-Schleife in Zeile 3 durchlaufen wird."
   },
   "notenT2S0Explanation": {
     "markdown": "Die Schleife wird so häufig durchlaufen, wie es Elemente im Array `noten` gibt, in diesem Fall also fünf mal."
@@ -531,7 +544,7 @@
     "markdown": "Die Schleife wird so häufig durchlaufen, wie es Elemente im Array `noten` gibt."
   },
   "notenT2S1Task": {
-    "markdown": "Nennen Sie die Anzahl, wie oft die `if`-Bedingung in Zeile 7 durchlaufen wird."
+    "markdown": "Nenne die Anzahl, wie oft die `if`-Bedingung in Zeile 7 durchlaufen wird."
   },
   "notenT2S1Explanation": {
     "markdown": "Die `if`-Bedingung wird nur einmal durchlaufen, da sie sich außerhalb der Schleife befindet."
@@ -546,7 +559,7 @@
     "markdown": "Die `if`-Bedingung befindet sich außerhalb der Schleife."
   },
   "notenT2S2Task": {
-    "markdown": "Nennen Sie den Wert der Variable `gesamt` nach dem Durchlaufen der Schleife."
+    "markdown": "Nenne den Wert der Variable `gesamt` nach dem Durchlaufen der Schleife."
   },
   "notenT2S2Explanation": {
     "markdown": "Die Variable `gesamt` wird in der Schleife mit den Werten `1 + 4 + 3 + 5 + 2` addiert, was den Wert `15` ergibt."
@@ -562,7 +575,7 @@
   },
   "notenT2S2Hint3": "Wie häufig wird die Schleife durchlaufen?",
   "notenT2S3Task": {
-    "markdown": "Begründen Sie, warum die Funktion `len()` in Zeile 5 nicht weggelassen werden kann."
+    "markdown": "Begründe, warum die Funktion `len()` in Zeile 5 nicht weggelassen werden kann."
   },
   "notenT2S3Phrasing": {
     "markdown": "- Die Funktion `len()` wird benötigt, um ...\n- Ohne die Funktion `len()` würde ..."
@@ -572,7 +585,7 @@
   },
   "notenT2S3Hint1": "Wie wird der Notendurchschnitt berechnet?",
   "notenT2S4Task": {
-    "markdown": "Erklären Sie den Code in Zeile 5: `durchschnitt = gesamt / len(noten)`."
+    "markdown": "Erkläre den Code in Zeile 5: `durchschnitt = gesamt / len(noten)`."
   },
   "notenT2S4Phrasing": {
     "markdown": "- In dieser Zeile wird ...\n- ... um ... zu berechnen.\n- Der Wert der Variable ...\n- Die Variable ... wird erstellt, um ..."
@@ -585,7 +598,7 @@
   },
   "notenT2S4Hint2": "Welche mathematische Operation wird hier durchgeführt und warum?",
   "notenT2S5Task": {
-    "markdown": "Nennen Sie die Anzahl, wie viele `if`-Bedingungen bei einem Notendurchschnitt von `5` geprüft werden."
+    "markdown": "Nenne die Anzahl, wie viele `if`-Bedingungen bei einem Notendurchschnitt von `5` geprüft werden."
   },
   "notenT2S5Explanation": {
     "markdown": "Die `if`-Bedingung wird zwei Mal geprüft: Einmal für den Vergleich mit `2`. Da diese Bedingung falsch ist, wird in den `else`-Abschnitt gewechselt. Hier findet noch einmal ein Vergleich mit `4` statt."
@@ -600,7 +613,7 @@
     "markdown": "Im `else`-Abschnitt wird eine weitere `if`-Bedingung geprüft, die den Notendurchschnitt mit `4` vergleicht."
   },
   "notenT2S6Task": {
-    "markdown": "Begründen Sie, ob die `if`-Bedingung in Zeile 7 bei einem Notendurchschnitt von `2` zutrifft, also wahr ist."
+    "markdown": "Begründe, ob die `if`-Bedingung in Zeile 7 bei einem Notendurchschnitt von `2` zutrifft, also wahr ist."
   },
   "notenT2S6Phrasing": {
     "markdown": "- Die Bedingung `if` in Zeile 7 ist (nicht) wahr, wenn ...\n- Die Bedingung trifft (nicht) zu, weil ..."
@@ -615,7 +628,7 @@
     "markdown": "Beispiel: `5 <= 5` ist wahr, aber `5 < 5` ist falsch."
   },
   "notenT2S7Task": {
-    "markdown": "Beschreiben Sie, wie sich eine Änderung der Noten in der Variable `noten` auf die Ausgabe der Funktion `zeugnis_bewertung()` auswirkt. Gehen Sie auch darauf ein, was sich beim Ablauf der Schleife ändert."
+    "markdown": "Beschreibe, wie sich eine Änderung der Noten in der Variable `noten` auf die Ausgabe der Funktion `zeugnis_bewertung()` auswirkt. Geh auch darauf ein, was sich beim Ablauf der Schleife ändert."
   },
   "notenT2S7Phrasing": {
     "markdown": "- Wenn die Noten in der Variable `noten` geändert werden, dann ...\n- Die Schleife wird (nicht) mehr/weniger oft durchlaufen, weil ...\n- Die Ausgabe der Funktion könnte sich ändern/bleibt gleich/wird sich auf jeden Fall ändern, weil ..."
@@ -623,7 +636,7 @@
   "notenT2S7Hint0": "Welche Auswirkungen hat eine Änderung der Werte auf die Schleife und die Ausgabe der Funktion?",
   "notenT3Title": "Aufgabe 4: Den Code verbessern",
   "notenT3S0Task": {
-    "markdown": "Nennen und begründen Sie, welche Ausgaben Sie beim Ausführen des Codes erwarten, wenn der Notendurchschnitt entweder `2.1` oder `4` beträgt."
+    "markdown": "Nenne und begründe, welche Ausgaben du beim Ausführen des Codes erwartest, wenn der Notendurchschnitt entweder `2.1` oder `4` beträgt."
   },
   "notenT3S0Phrasing": {
     "markdown": "- Wenn der Notendurchschnitt `2.1` beträgt, dann ...\n- In beiden Fällen wird ...\n- Wenn der Notendurchschnitt `4` beträgt, dann ...\n- ... weil die if-Bedingung in Zeile ... für beide Fälle/für einen der beiden Fälle (nicht) zutrifft."
@@ -638,18 +651,18 @@
     "markdown": "Beispiel: `5 <= 5` ist wahr, aber `5 < 5` ist falsch."
   },
   "notenT3S1Task": {
-    "markdown": "Setzen Sie erst die Variable `noten` auf `noten = [1, 1, 2, 2, 4, 3]` (Notendurchschnitt 2.16) und führen Sie den Code aus. Setzen Sie anschließend die Variable `noten` auf `noten = [4, 4, 4, 4]` (Notendurchschnitt 4) und führen Sie den Code erneut aus."
+    "markdown": "Setze erst die Variable `noten` auf `noten = [1, 1, 2, 2, 4, 3]` (Notendurchschnitt 2.16) und führe den Code aus. Setze anschließend die Variable `noten` auf `noten = [4, 4, 4, 4]` (Notendurchschnitt 4) und führe den Code erneut aus."
   },
-  "notenT3S2Task": "Vergleichen Sie das Ergebnis mit Ihrer Vorhersage.",
+  "notenT3S2Task": "Vergleiche das Ergebnis mit deiner Vorhersage.",
   "notenT3S3Task": {
-    "markdown": "Erklären Sie, wie man für die Notendurchschnitte von `2.1` und `4` unterschiedliche Ausgaben zurückgeben lassen kann, zum Beispiel das Emoji 🤓 bei einem Durchschnitt von `2.1`."
+    "markdown": "Erkläre, wie man für die Notendurchschnitte von `2.1` und `4` unterschiedliche Ausgaben zurückgeben lassen kann, zum Beispiel das Emoji 🤓 bei einem Durchschnitt von `2.1`."
   },
   "notenT3S3Hint0": "Wie könnte man einen weiteren Vergleich hinzufügen, um die Ausgabe für einen Durchschnitt zwischen 2 und 3 abzubilden?",
   "notenT3S3Hint1": "An welcher Stelle im Code müsste dieser Vergleich eingefügt werden?",
   "notenT3S4Task": {
-    "markdown": "Schreiben Sie den Code so um, dass die Funktion `zeugnis_bewertung()` bei einem Notendurchschnitt zwischen 2 und 3 das Emoji 🤓 und bei einem Notendurchschnitt zwischen 3 und 4 das Emoji 😐 zurückgibt."
+    "markdown": "Schreibe den Code so um, dass die Funktion `zeugnis_bewertung()` bei einem Notendurchschnitt zwischen 2 und 3 das Emoji 🤓 und bei einem Notendurchschnitt zwischen 3 und 4 das Emoji 😐 zurückgibt."
   },
-  "notenT3S4Hint0": "Wenn Sie die Bedingung in Zeile 7 ändern, könnten Sie einen größeren Notenbereich abdecken.",
+  "notenT3S4Hint0": "Wenn du die Bedingung in Zeile 7 änderst, könntest du einen größeren Notenbereich abdecken.",
   "notenT3S4Hint1": {
     "markdown": "In der ersten `if`-Bedingung könnte nun eine weitere Bedingung hinzugefügt werden, ähnlich wie in der `else`-Bedingung."
   },
@@ -660,10 +673,10 @@
     "markdown": "Die zweite `if`-Bedingung könnte so aussehen: `if durchschnitt <= 4:`"
   },
   "notenT3S4Hint4": {
-    "markdown": "In folgendem Code-Ausschnitt müssen Sie noch die passenden Zahlenbereiche statt des `X` ergänzen:\n\n```python\nif durchschnitt <= X:\n    if durchschnitt <= X:\n        return \"🥳\"\n    else:\n        return \"🤓\"\nelse:\n    if durchschnitt <= X:\n        return \"😐\"\n    else:\n        return \"😭\"\n```"
+    "markdown": "In folgendem Code-Ausschnitt musst du noch die passenden Zahlenbereiche statt des `X` ergänzen:\n\n```python\nif durchschnitt <= X:\n    if durchschnitt <= X:\n        return \"🥳\"\n    else:\n        return \"🤓\"\nelse:\n    if durchschnitt <= X:\n        return \"😐\"\n    else:\n        return \"😭\"\n```"
   },
   "notenT3S5Task": {
-    "markdown": "*(Zusatzaufgabe)* Nennen und begründen Sie, welche Ausgabe Sie beim Ausführen des Codes mit den Werten `noten = [0]` erwarten."
+    "markdown": "*(Zusatzaufgabe)* Nenne und begründe, welche Ausgabe du beim Ausführen des Codes mit den Werten `noten = [0]` erwartest."
   },
   "notenT3S5Phrasing": {
     "markdown": "- Bei einem Notendurchschnitt von ... wird ...\n- Da die Bedingung in Zeile ... (nicht) zutrifft, wird ...\n- Bei einer Eingabe von einer Note mit dem Wert ..."
@@ -673,29 +686,29 @@
     "markdown": "Die einzige Note in der Liste ist `0`. Die Anzahl der Noten ist `1`."
   },
   "notenT3S6Task": {
-    "markdown": "*(Zusatzaufgabe)* Setzen Sie die Variable `noten` auf `noten = [0]` und führen Sie den Code aus."
+    "markdown": "*(Zusatzaufgabe)* Setze die Variable `noten` auf `noten = [0]` und führe den Code aus."
   },
   "notenT3S7Task": {
-    "markdown": "*(Zusatzaufgabe)* Vergleichen Sie das Ergebnis mit Ihrer Vorhersage."
+    "markdown": "*(Zusatzaufgabe)* Vergleiche das Ergebnis mit deiner Vorhersage."
   },
   "notenT3S8Task": {
-    "markdown": "*(Zusatzaufgabe)* Schreiben Sie den Code so um, dass die Funktion `zeugnis_bewertung()` nicht gültige Notenwerte nicht in die Durchschnittsberechnung einbezieht."
+    "markdown": "*(Zusatzaufgabe)* Schreibe den Code so um, dass die Funktion `zeugnis_bewertung()` nicht gültige Notenwerte nicht in die Durchschnittsberechnung einbezieht."
   },
   "notenT3S8Hint0": "Welche Notenwerte sind gültig?",
-  "notenT3S8Hint1": "An welcher Stelle sollten Sie die Prüfung auf gültige Notenwerte einfügen?",
+  "notenT3S8Hint1": "An welcher Stelle solltest du die Prüfung auf gültige Notenwerte einfügen?",
   "notenT3S8Hint2": {
-    "markdown": "Sie könnten die Prüfung auf gültige Notenwerte in der Schleife einfügen, bevor die Note zur Variable `gesamt` addiert wird."
+    "markdown": "Du könntest die Prüfung auf gültige Notenwerte in der Schleife einfügen, bevor die Note zur Variable `gesamt` addiert wird."
   },
-  "notenT3S8Hint3": "Denken Sie daran, dass Sie nicht gültige Notenwerte auch von der Anzahl der Noten abziehen müssen, um den Durchschnitt korrekt zu berechnen.",
+  "notenT3S8Hint3": "Denk daran, dass du nicht gültige Notenwerte auch von der Anzahl der Noten abziehen musst, um den Durchschnitt korrekt zu berechnen.",
   "notenT3S8Hint4": {
-    "markdown": "In folgendem Code-Ausschnitt müssen Sie noch die passenden Zahlenbereiche statt des `X` ergänzen:\n\n```python\nif X <= note <= X:\n    gesamt = gesamt + note\n```"
+    "markdown": "In folgendem Code-Ausschnitt musst du noch die passenden Zahlenbereiche statt des `X` ergänzen:\n\n```python\nif X <= note <= X:\n    gesamt = gesamt + note\n```"
   },
   "notenT4Title": "Aufgabe 5: Neuen Code schreiben",
   "notenT4S0Task": {
-    "markdown": "Schreiben Sie eine Funktion `ausgaben_bewerten()`, die eine Liste von Geldbeträgen als Parameter erhält und die Gesamtausgaben berechnet. Die Funktion soll anschließend eine Bewertung zurückgeben, die angibt, ob die Ausgaben im Rahmen des Budgets liegen oder ob sie zu hoch sind.\n\nEine beispielhafte Ausgabenliste könnte so aussehen: `beträge = [5, 10, 3, 2]`. Wurden insgesamt weniger als 20 Euro ausgegeben, soll die Funktion `\"Budget eingehalten\"` zurückgeben. Wurden zwischen 20 und 40 Euro ausgegeben, soll die Funktion `\"Budget überschritten\"` zurückgeben. Wurden mehr als 40 Euro ausgegeben, soll die Funktion `\"Budget stark überschritten\"` zurückgeben."
+    "markdown": "Schreibe eine Funktion `ausgaben_bewerten()`, die eine Liste von Geldbeträgen als Parameter erhält und die Gesamtausgaben berechnet. Die Funktion soll anschließend eine Bewertung zurückgeben, die angibt, ob die Ausgaben im Rahmen des Budgets liegen oder ob sie zu hoch sind.\n\nEine beispielhafte Ausgabenliste könnte so aussehen: `beträge = [5, 10, 3, 2]`. Wurden insgesamt weniger als 20 Euro ausgegeben, soll die Funktion `\"Budget eingehalten\"` zurückgeben. Wurden zwischen 20 und 40 Euro ausgegeben, soll die Funktion `\"Budget überschritten\"` zurückgeben. Wurden mehr als 40 Euro ausgegeben, soll die Funktion `\"Budget stark überschritten\"` zurückgeben."
   },
   "notenT4S0Hint0": "Die Funktion sollte eine Liste von Geldbeträgen als Parameter erhalten.",
-  "notenT4S0Hint1": "Sie sollten eine Schleife verwenden, um die Gesamtausgaben zu berechnen.",
+  "notenT4S0Hint1": "Du solltest eine Schleife verwenden, um die Gesamtausgaben zu berechnen.",
   "notenT4S0Hint2": "Die Funktion sollte eine Bewertung zurückgeben, die angibt, ob die Ausgaben im Rahmen des Budgets liegen oder ob sie zu hoch sind.",
   "notenT4S0Hint3": {
     "markdown": "Ein Beispiel für den Code könnte so aussehen:\n\n```python\ndef taschengeld_ausgaben(beträge):\n    gesamt = 0\n    for betrag in beträge:\n        gesamt += betrag\n    if gesamt <= budget:\n        return \"Budget eingehalten\"\n    else:\n        return \"Budget überschritten\"\n```"
@@ -720,5 +733,10 @@
   "checkDefinesAusgabenBewerten": {
     "markdown": "Der Code definiert die Funktion `ausgaben_bewerten`."
   },
-  "checkBudget": "Ausgaben von 18, 25 und 50 Euro ergeben „Budget eingehalten“, „Budget überschritten“ und „Budget stark überschritten“."
+  "checkBudget": "Ausgaben von 18, 25 und 50 Euro ergeben „Budget eingehalten“, „Budget überschritten“ und „Budget stark überschritten“.",
+  "shortAnswerCriterion": "Die Antwort ist richtig, wenn sie inhaltlich der Lösung entspricht. Wortlaut, Schreibweise, Groß- und Kleinschreibung, Artikel, Synonyme und die Sprache (Deutsch, Englisch oder Dänisch) spielen keine Rolle; ein ganzer Satz ist ebenso richtig wie ein einzelnes Wort. Verrate bei einer falschen Antwort nicht die Lösung, sondern sag, wo im Code die Lernenden noch einmal nachsehen sollten.",
+  "programTextTitle": "Der Programmtext",
+  "comparePredictionHint0": "Schau dir deine Vorhersage aus Aufgabe 1 noch einmal an und vergleiche sie Schritt für Schritt mit dem, was das Programm ausgibt oder zeichnet.",
+  "comparePredictionHint1": "Weicht das Ergebnis ab, such die Zeile, ab der deine Vorhersage nicht mehr stimmt, und überlege, was dieser Befehl tatsächlich macht.",
+  "codeHelpersTitle": "Weitere Erklärungen"
 }

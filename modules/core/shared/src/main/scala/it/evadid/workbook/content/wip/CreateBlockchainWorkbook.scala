@@ -1,5 +1,6 @@
 package it.evadid.workbook.content.wip
 
+import it.evadid.workbook.interactions.basic.NumberInteraction
 import it.evadid.workbook.session.user.UserId
 import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.workbook.abstractions.WorkbookElement
@@ -18,7 +19,7 @@ import it.evadid.workbook.interactions.slideshow.Slideshow
 import it.evadid.workbook.interactions.table.*
 import it.evadid.workbook.abstractions.grading.AcceptedAnswer
 import it.evadid.workbook.abstractions.grading.AcceptedAnswer.{Number, Spelling}
-import it.evadid.core.datastructures.number.{BaseUnit, MeasureUnit, SiPrefix}
+import it.evadid.core.datastructures.number.{BaseUnit, MeasureUnit, NumberMode, NumberUnit, SiPrefix}
 import it.evadid.workbook.interactions.flowChain.{FlowChainInteraction, FlowChainPart}
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.elements.structure.Workbook
@@ -55,7 +56,7 @@ case class CreateBlockchainWorkbook() extends WorkbookFactory {
 
   /** The prompt `prompt` followed by its answer field `answerId`, checked against `accepted`. */
   private def checkedAnswer(answerId: ElementId, prompt: String, accepted: AcceptedAnswer*): List[WorkbookElement] =
-    TextInteraction.question(key(prompt), answerId, check = Some(TextCheck(accepted)))
+    NumberInteraction.question(key(prompt), answerId, NumberMode.Decimal, TextCheck(accepted))
 
   override def createWorkbook: Workbook = workbook(group + "/title", List(intro, trust, ledger, privacy, hash, pow, energy, summary),
     User("Till Favier", UserId("author-blockchain-till-favier"), ""))
@@ -247,7 +248,7 @@ case class CreateBlockchainWorkbook() extends WorkbookFactory {
       ExerciseContainer(ElementId("blockchain-energy-speed-claim-box"), key("task"), List(ContentDisplay.text(ElementId("blockchain-energy-speed-claim"), key("speedClaim")))),
       ExerciseContainer.solved(ElementId("blockchain-energy-transaction-energy-box"), key("task"), key("solutionTitle"), key("transactionEnergySolution"),
         ContentDisplay.text(ElementId("blockchain-energy-transaction-energy"), key("transactionEnergy"))
-        :: checkedAnswer(ElementId("blockchain-energy-transaction-energy-estimate-answer"), "transactionEnergyEstimate", Number(820, 80, Some(MeasureUnit(Some(SiPrefix.Kilo), BaseUnit.WattHour))))
+        :: checkedAnswer(ElementId("blockchain-energy-transaction-energy-estimate-answer"), "transactionEnergyEstimate", Number(820, 80, Some(NumberUnit.Measure(MeasureUnit(Some(SiPrefix.Kilo), BaseUnit.WattHour)))))
         ++ gradedAnswer(ElementId("blockchain-energy-transaction-energy-everyday-answer"), "transactionEnergy", "transactionEnergyEveryday")
         ++ gradedAnswer(ElementId("blockchain-energy-transaction-energy-classic-answer"), "transactionEnergy", "transactionEnergyClassic")),
       ExerciseContainer(ElementId("blockchain-energy-justified-box"), key("finalTask"), TextInteraction.question(key("energyJustified"), ElementId("blockchain-energy-justified-answer")))))
@@ -307,8 +308,8 @@ object CreateBlockchainWorkbook {
   val miningPracticeBlocks = 4
   /** Like the source's web simulation, the blocks start empty: the learners enter the hut points themselves. */
   val emptyChain: TeachingChain = TeachingChain(List.fill(5)(TeachingBlock("")))
-  /** 16⁴ hashes, as a number or a power. */
-  val averageAttempts: Seq[AcceptedAnswer] = Number(65536) +: AcceptedAnswer.spellings("16^4", "2^16")
+  /** 16⁴ hashes, written as a number or a power (`16^4`). */
+  val averageAttempts: Seq[AcceptedAnswer] = List(Number(65536))
   val participants = List("Anna", "Lukas", "Sara", "Tom")
   val sourceTransfers = List(
     LedgerTransfer("Anna", "Lukas", 4), LedgerTransfer("Lukas", "Sara", 6), LedgerTransfer("Sara", "Tom", 2),

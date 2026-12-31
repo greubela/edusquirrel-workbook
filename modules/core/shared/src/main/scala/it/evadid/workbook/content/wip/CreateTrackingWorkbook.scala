@@ -1,5 +1,7 @@
 package it.evadid.workbook.content.wip
 
+import it.evadid.core.datastructures.number.NumberMode
+import it.evadid.workbook.interactions.basic.NumberInteraction
 import it.evadid.core.datastructures.language.AppLanguage.{Danish, English, German}
 import it.evadid.core.datastructures.language.LanguageConfig
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement, WorkbookId}
@@ -164,12 +166,12 @@ case class CreateTrackingWorkbook() extends WorkbookFactory {
         ContentDisplay.text(ElementId("tracking-s3-calc-subscription-label"), key("calculation")),
         TextInteraction(ElementId("tracking-s3-calc-subscription-answer")),
         ContentDisplay.text(ElementId("tracking-s3-subscribers-result"), key("s3SubscribersResult")),
-        TextInteraction(ElementId("tracking-s3-subscribers-answer"), check = Some(TextCheck(List(Number(1440))))),
+        NumberInteraction(ElementId("tracking-s3-subscribers-answer"), NumberMode.Integer, Some(TextCheck(List(Number(1440))))),
         ContentDisplay.text(ElementId("tracking-s3-calc-ads"), key("s3CalcAds")),
         ContentDisplay.text(ElementId("tracking-s3-calc-ads-label"), key("calculation")),
         TextInteraction(ElementId("tracking-s3-calc-ads-answer")),
         ContentDisplay.text(ElementId("tracking-s3-users-result"), key("s3UsersResult")),
-        TextInteraction(ElementId("tracking-s3-users-answer"), check = Some(TextCheck(List(Number(10000)), Some(key("s3UsersExplanation"))))))),
+        NumberInteraction(ElementId("tracking-s3-users-answer"), NumberMode.Integer, Some(TextCheck(List(Number(10000)), Some(key("s3UsersExplanation"))))))),
       ExerciseContainer(ElementId("tracking-s3-pay-box"), key("s3PayTitle"), List(
         ContentDisplay.text(ElementId("tracking-s3-pay-lead"), key("s3PayLead")),
         ContentDisplay.text(ElementId("tracking-s3-pay"), key("s3Pay")),
@@ -282,7 +284,7 @@ case class CreateTrackingWorkbook() extends WorkbookFactory {
       ExerciseContainer(ElementId("tracking-s5-calc-box"), key("s5CalcTitle"), List(
         ContentDisplay.text(ElementId("tracking-s5-calc"), key("s5Calc")),
         ContentDisplay.text(ElementId("tracking-s5-calc-result"), key("s5CalcResult")),
-        TextInteraction(ElementId("tracking-s5-calc-answer"), check = Some(TextCheck(List(Number(1))))))),
+        NumberInteraction(ElementId("tracking-s5-calc-answer"), NumberMode.Integer, Some(TextCheck(List(Number(1))))))),
       ExerciseContainer(ElementId("tracking-s5-more-box"), key("s5MoreTitle"), List(
         ContentDisplay.text(ElementId("tracking-s5-more"), key("s5More")),
         TextInteraction(ElementId("tracking-s5-more-answer")))),

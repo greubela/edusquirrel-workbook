@@ -2,13 +2,13 @@ package it.evadid.workbook.abstractions.grading
 
 import it.evadid.core.datastructures.language.LanguageTexts
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.core.datastructures.number.{BaseUnit, MeasureUnit, ReadNumber, SiPrefix}
+import it.evadid.core.datastructures.number.{BaseUnit, MeasureUnit, NumberBound, NumberUnit, ReadNumber, SiPrefix}
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 /** How a field that accepts a number shows the learner the number it read ([[ReadNumber]]), in the learner's language:
-  * „gelesen als: ca. 100 500,5 Tonnen“. The decimal mark and the names of units and prefixes are entries
+  * „gelesen als: ca. 100 500,5 Tonnen“. The decimal mark, the bounds and the names of units and prefixes are entries
   * `NumberReading-…` of the `interactionEditor` map; a prefixed unit's name is its prefix's name followed by its own
-  * (Kilo + wattstunden).
+  * (Kilo + wattstunden); a custom unit stands as the learner wrote it.
   */
 object NumberReading {
   /** Digits are grouped by a narrow no-break space in every language: [[ReadNumber]] reads spaces as grouping, while a
@@ -17,8 +17,11 @@ object NumberReading {
   private val groupSeparator = "\u202f"
 
   def text(read: ReadNumber, texts: LanguageTexts): String = {
-    val number = (formatted(read.value, texts) +: read.unit.map(unitName(_, texts)).toList).mkString(" ")
-    val shown = if read.approximate then texts.text(InteractionEditorLabel.NumberReading("Approximately"), List(number)) else number
+    val number = (formatted(read.value, texts) +: read.unit.map {
+      case NumberUnit.Measure(unit) => unitName(unit, texts)
+      case NumberUnit.Custom(words) => words
+    }.toList).mkString(" ")
+    val shown = name(read.bound).fold(number)(bound => texts.text(bound, List(number)))
     texts.text(InteractionEditorLabel.NumberReading("ReadAs"), List(shown))
   }
 
@@ -36,6 +39,15 @@ object NumberReading {
   private def unitName(unit: MeasureUnit, texts: LanguageTexts): String = {
     val own = texts.text(name(unit.base))
     unit.prefix.fold(own)(prefix => texts.text(name(prefix)) + own.take(1).toLowerCase + own.drop(1))
+  }
+
+  private def name(bound: NumberBound): Option[LanguageMapContentId] = bound match {
+    case NumberBound.Exact => None
+    case NumberBound.Approximately => Some(InteractionEditorLabel.NumberReading("Approximately"))
+    case NumberBound.AtLeast => Some(InteractionEditorLabel.NumberReading("AtLeast"))
+    case NumberBound.AtMost => Some(InteractionEditorLabel.NumberReading("AtMost"))
+    case NumberBound.Above => Some(InteractionEditorLabel.NumberReading("Above"))
+    case NumberBound.Below => Some(InteractionEditorLabel.NumberReading("Below"))
   }
 
   private def name(unit: BaseUnit): LanguageMapContentId = unit match {

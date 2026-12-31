@@ -1,5 +1,7 @@
 package it.evadid.workbook.content.wip
 
+import it.evadid.core.datastructures.number.NumberMode
+import it.evadid.workbook.interactions.basic.NumberInteraction
 import it.evadid.core.datastructures.language.AppLanguage.{Danish, English, German, Python}
 import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapContentId}
 import it.evadid.vm.state.ProgrammingState
@@ -82,7 +84,7 @@ case class CreateFaceRecognitionWorkbook() extends WorkbookFactory {
       ExerciseContainer(ElementId("face-s3-count-box"), key("s3CountTitle"), List(
         ContentDisplay.text(ElementId("face-s3-count"), key("s3Count")),
         ContentDisplay.text(ElementId("face-s3-count-figure"), key("s3PointsImage")),
-        TextInteraction(ElementId("face-s3-count-answer"), check = Some(TextCheck(List(Number(3))))))),
+        NumberInteraction(ElementId("face-s3-count-answer"), NumberMode.Integer, Some(TextCheck(List(Number(3))))))),
       ContentDisplay.text(ElementId("face-s3-new-point"), key("s3NewPoint")),
       ExerciseContainer(ElementId("face-s3-assign-box"), key("s3AssignTitle"), List(
         ContentDisplay.text(ElementId("face-s3-assign"), key("s3Assign")),

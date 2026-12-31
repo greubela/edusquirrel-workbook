@@ -21,7 +21,7 @@ object PrimmPythonExamples {
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Instruction(runsProgram = true), phrasing = false, hints = 0),
-          PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0))),
+          PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0, sharedHints = comparePrediction))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Choice(4, Seq(1), Set(0, 1, 2, 3)), phrasing = false, hints = 2),
           PrimmSubtask(PrimmAnswer.Choice(4, Seq(0), Set(0, 1, 2, 3)), phrasing = false, hints = 2),
@@ -60,14 +60,14 @@ object PrimmPythonExamples {
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Instruction(runsProgram = true), phrasing = false, hints = 0),
-          PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0))),
+          PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0, sharedHints = comparePrediction))),
         PrimmTask(description = false, helpers = 0, Seq(
-          PrimmSubtask(PrimmAnswer.Checked(Seq("5", "Fünf", "fünf", "5x", "5 mal", "Fünf mal"), explained = true), phrasing = false, hints = 3),
-          PrimmSubtask(PrimmAnswer.Checked(Seq("1", "Eins", "eins", "1x", "1 mal", "Einmal"), explained = true), phrasing = false, hints = 3),
-          PrimmSubtask(PrimmAnswer.Checked(Seq("15"), explained = true), phrasing = false, hints = 4),
+          PrimmSubtask(PrimmAnswer.Number(5), phrasing = false, hints = 3),
+          PrimmSubtask(PrimmAnswer.Number(1), phrasing = false, hints = 3),
+          PrimmSubtask(PrimmAnswer.Number(15), phrasing = false, hints = 4),
           PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 2),
           PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 3),
-          PrimmSubtask(PrimmAnswer.Checked(Seq("2", "Zwei", "zwei", "Zwei mal", "zwei mal", "Zwei Mal", "zwei Mal", "2x", "2 mal", "2 Mal"), explained = true),
+          PrimmSubtask(PrimmAnswer.Number(2),
             phrasing = false, hints = 3),
           PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 3),
           PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 1))),
