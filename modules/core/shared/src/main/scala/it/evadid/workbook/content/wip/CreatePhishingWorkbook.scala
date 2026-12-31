@@ -67,9 +67,6 @@ case class CreatePhishingWorkbook() extends NativeEditionFactory {
     methods, lookAndFeel, displayName, hiddenUrls, domainSpoofing, network, unicodeSpoofing, psychology, spearPhishing,
     malware, espionage, unmasking, checklist), User("Marvin Kretschmer", UserId("author-phishing-marvin-kretschmer"), ""))
 
-  private def section(name: String, elements: WorkbookElement*): WorkbookSection =
-    section(ElementId(s"phishing-${nameFromKey(name)}"), group + "/" + s"${name}Title", elements)
-
   /** The sorting exercise at the start, whose solution the teacher box shows. */
   private val mailbox = ElementId("phishing-original-mailbox")
 
