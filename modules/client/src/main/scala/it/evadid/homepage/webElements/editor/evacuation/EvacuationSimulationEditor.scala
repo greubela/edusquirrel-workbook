@@ -81,7 +81,7 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[Evacuation
           speed.flush()
         }), fullInfo.signals.textSignal(InteractionEditorLabel.TextEditor("Uncommitted"))))),
     SideTabControls.card(fullInfo, EvacuationTab.label("evacuationCardRun"),
-      p(cls := "evacuation-error", role := "alert", text <-- LabelSelection.formatted(speed.invalid,
+      p(cls := "side-tab-error", role := "alert", text <-- LabelSelection.formatted(speed.invalid,
         Seq("evacuationSpeedInvalid"), (key => t(key)))(invalid => Option.when(invalid)("evacuationSpeedInvalid" -> Nil))),
       child.maybe <-- playback.ready.signal.distinct.map(ready => Option.when(ready)(div(cls := "side-tab-card",
         AnswerHistory.group(t("evacuationCardRun"),

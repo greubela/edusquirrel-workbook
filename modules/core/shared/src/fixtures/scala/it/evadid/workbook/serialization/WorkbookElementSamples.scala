@@ -108,7 +108,7 @@ object WorkbookElementSamples {
       EvacuationConstructFloorInteraction(ElementId("evacuation")),
       EvacuationFlowInteraction(ElementId("evacuation-flow")),
       NetworkTrainingInteraction(ElementId("network"), NetworkDataset.Flags3x3,
-        Some(NetworkAnswer(NeuralNetwork.random(Seq(9, 4, 2), Activation.ReLU, seed = 3), 20)), Some(0.9),
+        Some(NetworkAnswer(NeuralNetwork.random(Seq(9, 4, 2), Activation.ReLU, seed = 3), 20)), Some(90),
         Seq(NetworkTrainerMode.Weights, NetworkTrainerMode.Test)),
       UnicodeComparisonInteraction(ElementId("unicode"), content("text/unicode"), UnicodeComparisonAnswer("paypal.com", "payраl.com")),
       BlockchainInteraction(ElementId("chain"), content("hash/chain"), TeachingChain(
