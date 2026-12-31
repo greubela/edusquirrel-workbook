@@ -41,7 +41,7 @@
 .cluster-curve__axes { stroke: var(--color-text-secondary); }
 .cluster-curve__line { stroke: var(--color-plot-data); }
 .cluster-curve__point { fill: var(--color-plot-data); r: var(--plot-point-radius); }
-.cluster-curve__point--current { fill: var(--color-accent-strong); }
+.cluster-curve__point--current { fill: var(--color-accent-strong); r: calc(1.5 * var(--plot-point-radius)); }
 .cluster-curve__tick { fill: var(--color-text-secondary); font-size: var(--font-size-sm); }
 .cluster-dendrogram { display: block; width: 100%; height: auto; }
 .cluster-dendrogram__branch { fill: none; stroke: var(--cluster-color, var(--color-text-secondary)); stroke-width: 1px; }
