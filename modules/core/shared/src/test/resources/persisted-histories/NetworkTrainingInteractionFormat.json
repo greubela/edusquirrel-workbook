@@ -1,0 +1,54 @@
+{
+  "format": "NetworkTrainingInteractionFormat",
+  "historyJson": {
+    "events": {
+      "values": [
+        {
+          "$type": "AnswerChangedEvent",
+          "newState": "0\n0.1\n5;8;3;\n0.461756;-0.799054;-0.179838;-0.18512;-0.58457;-0.927529;-0.334566;0.317734;0.935512;0.421479;-0.987766;-0.694528;0.92741;-0.680844;0.879731;0.108145;0.89439;0.821901;0.874164;-0.0258253;-0.205651;0.827926;-0.304964;-0.681321;-0.411886;-0.261995;0.0129672;0.728926;-0.768066;0.0785193;0.541072;0.166708;0.319785;-0.915403;-0.686506;0.523349;-0.243596;0.247945;-0.720475;0.758526;\n0.389896;-0.0995632;0.610456;-0.990295;-0.98995;0.704507;0.0462703;-0.953164;0.487969;0.41002;-0.715955;-0.44994;-0.0365434;-0.849224;0.0891096;0.221183;0.1542;0.909862;-0.590173;-0.451862;0.246728;-0.619596;-0.630586;-0.997403;\n-0.978631;0.367053;-0.677913;\n0",
+          "timestamp": "2026-11-28T12:00:00.123456789Z",
+          "updateImportance": "MAJOR",
+          "eventId": "00000000-0000-4000-8000-000000000001"
+        },
+        {
+          "$type": "FeedbackRequestedEvent",
+          "source": {
+            "$type": "grading",
+            "grader": "GraderReference(sha256:89a3350b94aca7aa4d9ecde20e452827b4ce8913796f757eb434ed0ffb123d24)"
+          },
+          "state": "StateReference(sha256:d9dffecc8b361500455a78bd230db00d348d3b0c36f09f7281b34d90bd24a3dd)",
+          "timestamp": "2026-11-28T12:00:00.123456790Z",
+          "eventId": "00000000-0000-4000-8000-000000000002"
+        },
+        {
+          "$type": "FeedbackEndedEvent",
+          "record": {
+            "source": {
+              "$type": "grading",
+              "grader": "GraderReference(sha256:89a3350b94aca7aa4d9ecde20e452827b4ce8913796f757eb434ed0ffb123d24)"
+            },
+            "state": "StateReference(sha256:d9dffecc8b361500455a78bd230db00d348d3b0c36f09f7281b34d90bd24a3dd)",
+            "outcome": {
+              "$type": "Completed",
+              "value": {
+                "verdict": "Incorrect",
+                "feedback": {
+                  "$type": "LanguageMapBasedContent",
+                  "languageMap": [
+                    [
+                      "English",
+                      "Feedback"
+                    ]
+                  ]
+                },
+                "data": null
+              }
+            },
+            "time": "2026-11-28T12:00:00.123456791Z"
+          },
+          "eventId": "00000000-0000-4000-8000-000000000003"
+        }
+      ]
+    }
+  }
+}

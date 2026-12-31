@@ -1,19 +1,28 @@
 package it.evadid.workbook.interactions.network
 
+import it.evadid.core.util.io.image.PngImage
+import it.evadid.core.util.io.zip.ZipArchive
 import upickle.default.ReadWriter
 import upickle.implicits.key
 
+import scala.concurrent.{ExecutionContext, Future}
+import scala.util.control.NonFatal
+
 /** The example data sets of NetVisard (Daniela Andres, Universität Würzburg, CC BY-NC-SA 4.0), each NetVisard's own ZIP
-  * file of images below `resources/workbookresources/networkTraining/` ([[NetworkImages.of]]).
+  * file of images below `resources/workbookresources/networkTraining/` ([[NetworkImages.load]]), with the pixels of its
+  * images and its number of classes, which a network for it reads and names.
   */
-enum NetworkDataset(val file: String) derives ReadWriter {
-  @key("grayscale-2x2") case Grayscale2x2 extends NetworkDataset("Graustufen2x2.zip")
-  @key("flags-3x3") case Flags3x3 extends NetworkDataset("Flaggen3x3.zip")
-  @key("flags-6x6") case Flags6x6 extends NetworkDataset("Flaggen6x6.zip")
-  @key("flags-6x6-noise") case Flags6x6Noise extends NetworkDataset("Flaggen6x6Rauschen.zip")
+enum NetworkDataset(val file: String, val pixels: Int, val classes: Int) derives ReadWriter {
+  @key("grayscale-2x2") case Grayscale2x2 extends NetworkDataset("Graustufen2x2.zip", 4, 3)
+  @key("flags-3x3") case Flags3x3 extends NetworkDataset("Flaggen3x3.zip", 9, 2)
+  @key("flags-6x6") case Flags6x6 extends NetworkDataset("Flaggen6x6.zip", 36, 2)
+  @key("flags-6x6-noise") case Flags6x6Noise extends NetworkDataset("Flaggen6x6Rauschen.zip", 36, 2)
 
   /** The ZIP file's path below the site's `resources` folder. */
   def resourcePath: String = s"workbookresources/networkTraining/$file"
+
+  /** An untrained network for these images: one hidden layer of 8 neurons, tanh, random weights from `seed`. */
+  def newNetwork(seed: Long = 1): NeuralNetwork = NeuralNetwork.random(Seq(pixels, 8, classes), Activation.Tanh, seed)
 }
 
 /** One image of a data set: the index of its class among the data set's labels and its pixels row by row, each colour
@@ -39,18 +48,27 @@ final case class NetworkImages(width: Int, height: Int, labels: Seq[String], tra
   def fits(network: NeuralNetwork): Boolean = network.inputs == pixels && network.outputs == labels.size
 }
 
-/** An image file of a data set as the browser decoded it: its name, size and colours row by row (`0xRRGGBB`). */
-final case class DecodedImage(name: String, width: Int, height: Int, colors: Seq[Int])
-
 object NetworkImages {
   val maxImages = 5000
   val maxPixels = 1024
 
+  /** What a data set's ZIP may hold: its images, a few other files, a few MB. */
+  private val limits = ZipArchive.Limits(maxFileBytes = 1024 * 1024, maxArchiveBytes = 32 * 1024 * 1024, maxEntries = maxImages + 16)
+
+  /** The data set a NetVisard ZIP holds ([[of]]): its PNG files decoded, other files left out. Why it holds none. */
+  def load(zip: Array[Byte])(using ExecutionContext): Future[Either[String, NetworkImages]] =
+    ZipArchive.files(zip, limits).flatMap { files =>
+      Future.traverse(files.filter(_._1.toLowerCase.endsWith(".png"))) { (name, bytes) =>
+        PngImage.decode(bytes, maxPixels).map(_.left.map(reason => s"$name: $reason").map(name -> _))
+      }
+    }.map(decoded => decoded.collectFirst { case Left(reason) => reason }.toLeft(decoded.collect { case Right(file) => file }).flatMap(of))
+      .recover { case NonFatal(error) => Left(Option(error.getMessage).getOrElse("The file is no ZIP archive")) }
+
   /** The data set NetVisard's image files make: each named `<anything>_<Train|Test>_<label>.<extension>`, all of one size;
     * the labels sorted as NetVisard sorts them. Why the files make none.
     */
-  def of(files: Seq[DecodedImage]): Either[String, NetworkImages] = {
-    val named = files.flatMap(file => file.name.split('/').last.split('.').head.split('_').toSeq.takeRight(2) match {
+  def of(files: Seq[(String, PngImage)]): Either[String, NetworkImages] = {
+    val named = files.flatMap((name, file) => name.split('/').last.split('.').head.split('_').toSeq.takeRight(2) match {
       case Seq(kind @ ("Train" | "Test"), label) if label.nonEmpty => Some((kind, label, file))
       case _ => None
     })

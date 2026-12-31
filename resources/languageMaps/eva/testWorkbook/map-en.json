@@ -78,5 +78,8 @@
   "limitsTestMinimum": "minimum returns the smaller number.",
   "limitsTestMaximum": "maximum returns the larger number.",
   "limitsTestClampInside": "clamp keeps a number within the range unchanged.",
-  "limitsTestClampOutside": "clamp moves a number outside the range to the nearest limit."
+  "limitsTestClampOutside": "clamp moves a number outside the range to the nearest limit.",
+  "networkSection": "Network trainer",
+  "networkExerciseTitle": "Train a network",
+  "networkTask": "Train a network that recognises at least 70 % of the greyscale test images correctly. The images are 2 × 2 pixels and are to be recognised as dark, grey or light."
 }

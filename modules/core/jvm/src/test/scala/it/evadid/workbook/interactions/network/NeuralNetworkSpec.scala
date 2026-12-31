@@ -1,25 +1,54 @@
 package it.evadid.workbook.interactions.network
 
 import it.evadid.core.util.io.JsonText
+import it.evadid.core.util.io.image.PngImage
+import it.evadid.distribution.clients.ExecutionClient
+import it.evadid.workbook.abstractions.ExecutionContextInformation
+import it.evadid.workbook.abstractions.grading.Verdict
 import munit.FunSuite
 
-import java.io.ByteArrayInputStream
+import java.awt.image.BufferedImage
+import java.io.{ByteArrayInputStream, ByteArrayOutputStream}
 import java.nio.file.{Files, Path}
 import java.util.zip.ZipInputStream
 import javax.imageio.ImageIO
+import scala.concurrent.duration.DurationInt
+import scala.concurrent.{Await, ExecutionContext}
 
 class NeuralNetworkSpec extends FunSuite {
   private val folder = Path.of(sys.props("user.dir"), "resources", "workbookresources", "networkTraining")
 
-  /** A data set's ZIP decoded as the browser decodes it. */
-  private def images(dataset: NetworkDataset): NetworkImages = {
-    val zip = ZipInputStream(Files.newInputStream(folder.resolve(dataset.file)))
-    val files = Iterator.continually(zip.getNextEntry).takeWhile(_ != null).filter(_.getName.endsWith(".png")).map { entry =>
-      val image = ImageIO.read(ByteArrayInputStream(zip.readAllBytes()))
-      DecodedImage(entry.getName, image.getWidth, image.getHeight,
-        for (y <- 0 until image.getHeight; x <- 0 until image.getWidth) yield image.getRGB(x, y) & 0xFFFFFF)
-    }.toVector
-    NetworkImages.of(files).fold(fail(_), identity)
+  private given ExecutionContext = ExecutionContext.global
+
+  private def images(dataset: NetworkDataset): NetworkImages =
+    Await.result(NetworkImages.load(Files.readAllBytes(folder.resolve(dataset.file))), 30.seconds).fold(fail(_), identity)
+
+  /** `bytes` decoded by the JVM's own PNG reader, to compare with [[PngImage]]. */
+  private def imageIo(bytes: Array[Byte]): PngImage = {
+    val image = ImageIO.read(ByteArrayInputStream(bytes))
+    // getRGB converts grey from linear to sRGB; a PNG's grey value is the colour's channels as stored.
+    def color(x: Int, y: Int) =
+      if image.getType == BufferedImage.TYPE_BYTE_GRAY then image.getRaster.getSample(x, y, 0) * 0x010101 else image.getRGB(x, y) & 0xFFFFFF
+    PngImage(image.getWidth, image.getHeight, (for (y <- 0 until image.getHeight; x <- 0 until image.getWidth) yield color(x, y)).toVector)
+  }
+
+  private def decoded(bytes: Array[Byte]): Either[String, PngImage] = Await.result(PngImage.decode(bytes, 4096), 10.seconds)
+
+  test("PNGs decode as the JVM decodes them: the data sets' images and images of every colour type") {
+    val zip = ZipInputStream(Files.newInputStream(folder.resolve(NetworkDataset.Flags6x6Noise.file)))
+    Iterator.continually(zip.getNextEntry).takeWhile(_ != null).filter(_.getName.endsWith(".png")).take(200).foreach { entry =>
+      val bytes = zip.readAllBytes()
+      assertEquals(decoded(bytes), Right(imageIo(bytes)), entry.getName)
+    }
+    val random = scala.util.Random(7)
+    for (kind <- Seq(BufferedImage.TYPE_INT_RGB, BufferedImage.TYPE_INT_ARGB, BufferedImage.TYPE_BYTE_GRAY, BufferedImage.TYPE_BYTE_INDEXED)) {
+      val image = BufferedImage(23, 17, kind)
+      for (y <- 0 until 17; x <- 0 until 23) image.setRGB(x, y, if random.nextBoolean() then random.nextInt() else (x * 11 << 16) | (y * 15 << 8) | 0xFF000000)
+      val out = ByteArrayOutputStream()
+      ImageIO.write(image, "png", out)
+      assertEquals(decoded(out.toByteArray), Right(imageIo(out.toByteArray)), s"type $kind")
+    }
+    assert(decoded(Array[Byte](1, 2, 3)).isLeft)
   }
 
   private def netVisard(name: String, dataset: NetworkDataset): NeuralNetwork =
@@ -44,9 +73,9 @@ class NeuralNetworkSpec extends FunSuite {
 
   test("A network saved as a NetVisard file reads back the same, hidden biases in extra lines") {
     val network = NeuralNetwork.random(Seq(4, 3, 2), Activation.Logistic, seed = 5)
-    val answer = NetworkAnswer(network, 0.02, 300)
+    val answer = NetworkAnswer(network, 300)
     val text = NetVisardFormat.write(answer)
-    assertEquals(text.linesIterator.toSeq.take(3), Seq("2", "0.02", "5;3;2;"))
+    assertEquals(text.linesIterator.toSeq.take(3), Seq("2", "0.1", "5;3;2;"))
     assertEquals(text.linesIterator.toSeq.last, "300")
     assertEquals(text.linesIterator.size, 7)
     assertEquals(NetVisardFormat.read(text), Right(answer))
@@ -89,6 +118,21 @@ class NeuralNetworkSpec extends FunSuite {
     assert(after >= 0.8 && after > before, s"$before → $after")
   }
 
+  test("The accuracy grader judges the test images of its data set, and fails without them") {
+    val context = new ExecutionContextInformation {
+      def executor: ExecutionClient = ExecutionClient(Nil)
+      def futureExecutionContext: ExecutionContext = ExecutionContext.global
+      override def networkImages(dataset: NetworkDataset) = scala.concurrent.Future.successful(Right(images(dataset)))
+    }
+    val answer = NetworkAnswer(netVisard("2x2-tanh-96", NetworkDataset.Grayscale2x2), 0)
+    def verdict(grader: NetworkAccuracyGrader) = Await.result(grader.gradeStateSafe(answer, context), 30.seconds).verdict
+    assertEquals(verdict(NetworkAccuracyGrader(NetworkDataset.Grayscale2x2, 0.9)), Verdict.Correct)
+    assertEquals(verdict(NetworkAccuracyGrader(NetworkDataset.Grayscale2x2, 0.99)), Verdict.Incorrect)
+    assertEquals(verdict(NetworkAccuracyGrader(NetworkDataset.Flags3x3, 0.1)), Verdict.Incorrect)
+    assert(Await.ready(NetworkAccuracyGrader(NetworkDataset.Grayscale2x2, 0.9).gradeStateSafe(answer, ExecutionContextInformation.default), 30.seconds)
+      .value.exists(_.isFailure))
+  }
+
   test("A network that does not fit the data set is neither trained nor tested") {
     val data = images(NetworkDataset.Flags3x3)
     val network = NeuralNetwork.random(Seq(4, 3), Activation.ReLU, seed = 3)
@@ -98,8 +142,8 @@ class NeuralNetworkSpec extends FunSuite {
 
   test("Image files that make no data set say why") {
     assert(NetworkImages.of(Nil).isLeft)
-    assert(NetworkImages.of(Seq(DecodedImage("1_Train_a.png", 1, 1, Seq(0)), DecodedImage("2_Test_b.png", 2, 1, Seq(0, 0)))).isLeft)
-    assertEquals(NetworkImages.of(Seq(DecodedImage("x/1_Train_a.png", 1, 1, Seq(0)), DecodedImage("2_Test_b.png", 1, 1, Seq(0xFFFFFF))))
+    assert(NetworkImages.of(Seq("1_Train_a.png" -> PngImage(1, 1, Vector(0)), "2_Test_b.png" -> PngImage(2, 1, Vector(0, 0)))).isLeft)
+    assertEquals(NetworkImages.of(Seq("x/1_Train_a.png" -> PngImage(1, 1, Vector(0)), "2_Test_b.png" -> PngImage(1, 1, Vector(0xFFFFFF))))
       .map(_.labels), Right(Seq("a", "b")))
   }
 

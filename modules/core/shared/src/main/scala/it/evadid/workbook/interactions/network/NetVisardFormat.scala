@@ -3,13 +3,17 @@ package it.evadid.workbook.interactions.network
 import upickle.default.{ReadWriter, readwriter}
 
 /** NetVisard's text files of a network, the one format of the network trainer's answers, imports and exports: the
-  * activation's number, a learning rate, the layers (`5;16;8;3;`), then per layer its weights row by row, each value
+  * activation's number, a learning rate (read past, written as [[learningRate]]), the layers (`5;16;8;3;`), then per layer its weights row by row, each value
   * followed by `;`, and last how many images it was trained with (NetVisard reads the last line for it; older files
   * leave it out). NetVisard has biases only in the input: an input layer with one neuron more than the image has pixels
   * feeds that neuron a constant 1. The other layers' biases follow the weights here as one more line each, their weights
   * to the next layer, which NetVisard's own loading does not read. A bias a file leaves out has weights 0.
   */
 object NetVisardFormat {
+  /** What the second line always says: NetVisard's parser expects a learning rate there, which is a setting of the
+    * trainer, not part of the network; NetVisard starts with this one.
+    */
+  val learningRate = "0.1"
 
   /** The answer a file holds; why it holds none. `pixels` is the images' size, which tells whether the input layer
     * holds the bias; without it the input layer holds it, as every file written here.
@@ -25,7 +29,6 @@ object NetVisardFormat {
         .toRight(s"Line ${line + 1} does not hold $rows × $columns weights")
     for {
       activation <- lines.headOption.flatMap(_.toIntOption).flatMap(Activation.ofNetVisard).toRight("The first line names no activation function")
-      learningRate <- lines.lift(1).flatMap(_.toDoubleOption).toRight("The second line holds no learning rate")
       sizes <- lines.lift(2).map(_.split(";").toSeq.map(_.trim).filter(_.nonEmpty).flatMap(_.toIntOption)).filter(_.size >= 2)
         .toRight("The third line names no layers")
       inputBias <- pixels.fold(Right(true))(count => sizes.head - count match {
@@ -43,7 +46,7 @@ object NetVisardFormat {
       first = if inputBias then inputWeights else inputWeights :+ Seq.fill(sizes(1))(0.0)
       network = NeuralNetwork(layers, activation, first +: laterWeights.zip(laterBiases).map(_ ++ _))
       valid <- Either.cond(NeuralNetwork.isValid(network), network, "The network does not fit the network trainer")
-    } yield NetworkAnswer(valid, learningRate, trainedImages.getOrElse(0))
+    } yield NetworkAnswer(valid, trainedImages.getOrElse(0))
   }
 
   /** `answer` as a file. */
@@ -51,7 +54,7 @@ object NetVisardFormat {
     import answer.network
     def line(values: Seq[Double]) = values.map(_.toString + ";").mkString
     val sizes = network.sources(0) +: network.layers.tail
-    (Seq(network.activation.netVisardNumber.toString, answer.learningRate.toString, sizes.map(_.toString + ";").mkString,
+    (Seq(network.activation.netVisardNumber.toString, learningRate, sizes.map(_.toString + ";").mkString,
       line(network.weights.head.flatten)) ++ network.weights.tail.map(matrix => line(matrix.init.flatten)) ++
       network.weights.tail.map(matrix => line(matrix.last)) :+ answer.trainedImages.toString).mkString("\n")
   }
@@ -60,11 +63,11 @@ object NetVisardFormat {
     results.foldLeft[Either[String, Seq[A]]](Right(Nil))((done, next) => done.flatMap(values => next.map(values :+ _)))
 }
 
-/** The network trainer's answer, as a NetVisard file holds it ([[NetVisardFormat]]): the network, the learning rate it
-  * was last trained with (which the trainer's setting starts with) and how many images it was trained with. The history
+/** The network trainer's answer, as a NetVisard file holds it ([[NetVisardFormat]]): the network and how many images it
+  * was trained with. The history
   * keeps it as that file's text.
   */
-final case class NetworkAnswer(network: NeuralNetwork, learningRate: Double, trainedImages: Int)
+final case class NetworkAnswer(network: NeuralNetwork, trainedImages: Int)
 
 object NetworkAnswer {
   given ReadWriter[NetworkAnswer] = readwriter[String].bimap[NetworkAnswer](NetVisardFormat.write,

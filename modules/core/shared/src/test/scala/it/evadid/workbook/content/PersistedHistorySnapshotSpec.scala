@@ -59,6 +59,7 @@ class PersistedHistorySnapshotSpec extends FunSuite {
     "workbookTest" -> "evacuation-flow",
     "workbookTest" -> "evacuation-simulation",
     "workbookTest" -> "mail-simulator-demo",
+    "workbookTest" -> "network-training-demo",
     "workbookTest" -> "qr-summary-create",
     "workbookTest" -> "sql-students-demo",
     "workbookEvacuation" -> "evacuation-budget-AddAssembly",

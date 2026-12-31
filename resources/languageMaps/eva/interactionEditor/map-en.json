@@ -933,5 +933,6 @@
   "PixelEditor-ProbeResult": {"template": "sum _, threshold _ → output _"},
   "PixelEditor-Progress": {"template": "_ of _ pixels match the target."},
   "PixelEditor-Ungraded": "Exploration saved. There is no correct target image for this experiment.",
-  "PixelEditor-TargetGraderDescription": "The image matches the target"
+  "PixelEditor-TargetGraderDescription": "The image matches the target",
+  "NetworkEditor-AccuracyGraderDescription": {"template": "At least _ % of the test images are recognised correctly"}
 }

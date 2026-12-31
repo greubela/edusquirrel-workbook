@@ -9,6 +9,7 @@ import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.execution.{ProgramEngine, ProgramRunRecord, ProgramRunRequest}
 import it.evadid.workbook.interactions.programming.ProgramRunAnnotator
+import it.evadid.workbook.interactions.network.{NetworkDataset, NetworkImages}
 import it.evadid.vm.state.ProgrammingState
 
 import scala.concurrent.{ExecutionContext, Future}
@@ -56,6 +57,12 @@ trait ExecutionContextInformation {
     */
   def run(state: ProgrammingState, request: ProgramRunRequest): Future[ProgramRunRecord] =
     ProgramRunAnnotator.result(state, request, this)
+
+  /** The images of the network trainer's data set `dataset` ([[NetworkImages.load]] of its ZIP file), or why there are
+    * none: a client loads the file from the site's resources and shares the images; none where no resources are reachable.
+    */
+  def networkImages(dataset: NetworkDataset): Future[Either[String, NetworkImages]] =
+    Future.successful(Left(s"The data set ${dataset.file} cannot be loaded here"))
 
 }
 

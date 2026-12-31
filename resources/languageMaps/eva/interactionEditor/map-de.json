@@ -933,5 +933,6 @@
   "PixelEditor-ProbeResult": {"template": "Summe _, Schwellenwert _ → Ausgabe _"},
   "PixelEditor-Progress": {"template": "_ von _ Pixeln stimmen mit dem Zielbild überein."},
   "PixelEditor-Ungraded": "Erkundung gespeichert. Für dieses Experiment gibt es kein richtiges Zielbild.",
-  "PixelEditor-TargetGraderDescription": "Das Bild stimmt mit dem Zielbild überein"
+  "PixelEditor-TargetGraderDescription": "Das Bild stimmt mit dem Zielbild überein",
+  "NetworkEditor-AccuracyGraderDescription": {"template": "Mindestens _ % der Testbilder werden richtig erkannt"}
 }

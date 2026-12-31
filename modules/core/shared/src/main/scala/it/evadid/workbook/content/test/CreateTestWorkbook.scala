@@ -40,6 +40,7 @@ import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.workbook.interactions.assignment.AssignmentInteraction
 import it.evadid.workbook.content.wip.CreateEvacuationWorkbook
+import it.evadid.workbook.interactions.network.{NetworkDataset, NetworkTrainingInteraction}
 import it.evadid.workbook.interactions.evacuation.{
   EvacuationConstructFloorInteraction, EvacuationExperiment, EvacuationFlowInteraction,
   EvacuationSimulationInteraction
@@ -50,7 +51,7 @@ case class CreateTestWorkbook() extends WorkbookFactory {
 
   override def createWorkbook: Workbook = {
     workbook(key("WorkbookTitle"),
-      List(section1, section2, section3, section4, section5, section6, section7, section8, section9, section10, section11, section12),
+      List(section1, section2, section3, section4, section5, section6, section7, section8, section9, section10, section11, section12, section13),
       User.AndreGreubel
     )
   }
@@ -63,6 +64,14 @@ case class CreateTestWorkbook() extends WorkbookFactory {
   override def preloadsTurtle: Boolean = true
 
   /** A task offered per level: one text answer at entry level, two at advanced level. */
+  /** The network trainer with a goal: at least 70 % of the greyscale test images. */
+  lazy val section13: WorkbookSection = WorkbookSection.titled(ElementId("network-training"), key("networkSection"), List(
+    ExerciseContainer(ElementId("network-training-box"), key("networkExerciseTitle"), List(
+      ContentDisplay.text(ElementId("network-training-instructions"), key("networkTask")),
+      NetworkTrainingInteraction(ElementId("network-training-demo"), NetworkDataset.Grayscale2x2, minimumAccuracy = Some(0.7))
+    ))
+  ))
+
   lazy val section12: WorkbookSection = {
 
     WorkbookSection.titled(ElementId("level-demo"), key("levelSection"), List(

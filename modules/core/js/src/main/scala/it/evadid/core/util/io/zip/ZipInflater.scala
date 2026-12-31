@@ -5,7 +5,7 @@ import scala.scalajs.js
 import scala.scalajs.js.typedarray.Uint8Array
 
 /** Browser/worker and modern Node runtimes supply raw DEFLATE without an extra JavaScript bundle. */
-private[zip] object ZipInflater {
+private[io] object ZipInflater {
   def inflate(bytes: Array[Byte], expectedSize: Int)(using ExecutionContext): Future[Array[Byte]] = {
     require(expectedSize >= 0)
     if js.typeOf(js.Dynamic.global.DecompressionStream) == "undefined" then
