@@ -24,6 +24,12 @@ object LanguageMapContentId {
   given ReadWriter[LanguageMapContentId] = serializerLangMapId.uPickleReadWrite
 
 
+  /** The entries of the language map `languageMapId`, by key: how a workbook names the texts of its own map
+    * (`private val key = LanguageMapContentId.inGroup(group)`). A map whose texts interactions and renderers read too has
+    * a label holder ([[it.evadid.workbook.abstractions.WorkbookContentLabel]], which core utilities cannot name), and
+    * its workbook names its texts through that holder instead. */
+  def inGroup(languageMapId: String): String => LanguageMapContentId = entryKey => apply(languageMapId, entryKey)
+
   def apply(languageMapId: String, entryKey: String): LanguageMapContentId =
     new LanguageMapContentId(languageMapId.toLowerCase.trim, entryKey.toLowerCase.trim)
 

@@ -13,7 +13,7 @@ PDFs into `resources/workbookresources/phishing/heft/`. Remaining source content
   module table of section 4 lists them (warning signs 1–4, technical aspects 1–2, going deeper 1–4), followed by the
   main workbook's sections 5 and 6. Warning sign 4 and technical aspect 2 begin with the same tasks and use the same
   language-map entries.
-- Every box of the original is a box. An information box is a text with a heading (`labeledInstruction`): scenarios
+- Every box of the original is a box. An information box is a text with a heading (`LabeledWorkbookElement.text`): scenarios
   are stories (`StoryLabel`), background and definitions are terms (`TermLabel`), „Hinweis“ is a hint and „Achtung“ a
   safety note; pictures that stand in such a box follow it or sit in its text. A task box is titled by the task's first
   sentence, and the rest of the task follows inside; text leading to a task opens it. Numbering follows the
@@ -37,8 +37,10 @@ PDFs into `resources/workbookresources/phishing/heft/`. Remaining source content
   sign 2 stand side by side, the button and QR code of warning sign 3 below the list as examples. The links of task
   7.2 lie in three mails shown above the table (`MailPreview`), since the original's accompanying material
   `W3_versteckte_URLs` is missing (the mails are written for this edition); the rows name the mail and its link text.
-- Tables Markdown cannot express are reshaped: the parts of a URL as a two-column table, the ASCII excerpt as three
-  tables side by side, the two look-alike domains as two lines.
+- Tables Markdown cannot express are reshaped: the parts of a URL as a two-column table, the two look-alike domains as
+  two lines. The ASCII excerpt is one table of three character/code pairs side by side, with a header row.
+- Tables written into texts take the shared style of Markdown tables (`digital-workbooks.css`): lines and spacing of the
+  answer tables, as wide as their content.
 - Yes/no choices in tables are translated: a table cell stores the chosen entry's id, not its text.
 - Clear spelling and grammar slips of the original are corrected in all languages.
 - Section 0 has a box for teachers (`TeacherLabel`, shown only to confirmed teachers) with the lesson plan of

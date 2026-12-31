@@ -1,0 +1,378 @@
+{
+  "active": "1 (active)",
+  "adversarialReflection": "Explain how small changes to an input can change a model's decision while a human interpretation stays similar. A well-known case is the panda/gibbon example from Goodfellow et al. (2014). Distinguish this engineered adversarial example from the simple one-pixel counterfactual here; matching behavior alone does not establish the same cause.",
+  "binaryTableTask": "Use 1 when a condition is true and 0 otherwise. Monday is filled in as an example. On Tuesday, Lina is unavailable, a friend is available, homework is unfinished and the weather is not sunny/warm. On Wednesday, Lina and a friend are available, homework is unfinished and it is sunny/warm. On Thursday, Lina is unavailable, a friend is available, homework is finished and the weather is not sunny/warm. On Friday, Lina and a friend are available, homework is finished and it is sunny/warm.",
+  "binaryTableTitle": "Encode the week as binary inputs",
+  "boundaryPrompt": "What is the output when the weighted sum equals the threshold?",
+  "chatbotAssessmentTitle": "Assess proposed school uses",
+  "chatbotResearchTitle": "Transformer research",
+  "detectorOutput": "Detector output",
+  "effectAlwaysRight": "Matching five examples guarantees correct decisions in every new situation.",
+  "effectThreshold": "The threshold determines when the output is active.",
+  "effectWeighted": "A weight changes how strongly its input affects the sum.",
+  "friday": "Friday",
+  "friends": "Friend available",
+  "generalizationReflection": "What additional examples would test whether recognition generalizes? Separate examples used to choose a rule from held-out tests. Discuss missing training coverage, overfitting and distribution changes. Our fixed detector has no training process, so its failure alone does not demonstrate training overfitting. A wrong class prediction is a misclassification, not automatically an LLM hallucination.",
+  "generalizationTitle": "Robustness and generalization",
+  "humanInterpretation": "Human interpretation",
+  "inactive": "0 (inactive)",
+  "introText": "A classifier follows its inputs and learned rules. Record your initial opinion and give a reason in the text field below. Return to it after the experiment.",
+  "introTitle": "Can a model always be right?",
+  "invertedOne": "1 with inverted colors",
+  "lina": "Lina available",
+  "missingPixelOne": "1 with its feature pixel removed",
+  "mnistReflection": "Research MNIST's handwritten digits and record a source and retrieval date. Explain why inverted colors, shifted strokes and different handwriting can challenge a recognizer. What preprocessing and held-out tests would you propose?",
+  "monday": "Monday",
+  "neuronTask": "Find weights and a threshold that predict visits on Wednesday and Friday only. Inputs use 1 for Lina being available, at least one friend being available, homework being finished, and sunny/warm weather. Try weights 0, 1 and 2. Several solutions may work.",
+  "one": "1",
+  "onePixelProbe": "Digit-1 feature: row 2, column 2",
+  "opinionNo": "No",
+  "opinionPrompt": "Can a model make the right decision in every situation?",
+  "opinionUnsure": "I am not sure",
+  "opinionYes": "Yes",
+  "originalOne": "Original digit 1",
+  "pixelChapter": "From pixels to features",
+  "pixelDigit0": "Digit 0",
+  "pixelDigit1": "Digit 1",
+  "pixelDigit2": "Digit 2",
+  "pixelDigit3": "Digit 3",
+  "pixelDigit4": "Digit 4",
+  "pixelDigit5": "Digit 5",
+  "pixelDigit6": "Digit 6",
+  "pixelDigit7": "Digit 7",
+  "pixelDigit8": "Digit 8",
+  "pixelDigit9": "Digit 9",
+  "pixelExperimentTitle": "Explore two row detectors",
+  "pixelMiddleProbe": "Middle row detector",
+  "pixelProbeTask": "Load each digit and compare the two outputs. Both detectors use unit weights and threshold 3: one checks the three top-row pixels, the other checks the three middle-row pixels. Try changing individual pixels. These are two fixed feature detectors, not a trained digit classifier.",
+  "pixelRecreateTask": "Recreate the target image. Each black pixel is 1 and each white pixel is 0. Coordinates start at row 1, column 1 in the top left.",
+  "pixelRecreateTitle": "Recreate the digit 7",
+  "pixelReflection": "Which digits share the same two outputs? Explain what information the detectors discard and suggest an additional feature.",
+  "pixelTopProbe": "Top row detector",
+  "pixelUniqueness": "Do these two detector outputs uniquely identify every digit?",
+  "recognitionReassessment": "Reassess your initial opinion. Explain possible reasons for false positives and missed images in a photo search, separating observations from assumptions about its model. Record a counterexample and what evidence would support your explanation.",
+  "reflection": "Explain your solution. What can five matching examples tell us, and what can they not tell us?",
+  "researchFinding": "Finding / uncertainty",
+  "researchSource": "Source and retrieval date",
+  "roadSignReflection": "The original chapter asks about a stop sign covered with stickers. Explain possible recognition difficulties and consequences for autonomous driving. What other sensors, uncertainty handling and independent safety checks could help? Do not infer the safety of an entire driving system from one image-classifier experiment.",
+  "robustnessObservationTask": "Record your interpretation, detector output and explanation for each variant. Can a clearly different image still activate the detector? Find an example.",
+  "robustnessReason": "Explanation / counterexample",
+  "robustnessTable": "Observed robustness",
+  "robustnessTask": "The pixel at row 2, column 2 distinguishes 1 from the other nine digits. This detector simply outputs that pixel's bit. Try the original, removed-pixel and inverted-color presets, then edit other pixels. The variants are counterexamples. No model is trained here. Success on ten templates does not imply reliable recognition of handwriting.",
+  "robustnessTitle": "A fragile one-pixel detector",
+  "school": "Homework finished",
+  "schoolAssessment": "Tests and marking",
+  "schoolBenefit": "Benefit",
+  "schoolChatbotAssessmentTask": "Compare practical benefits, risks and conditions for each proposed use. Include factual errors, learning effects, data protection, fairness and responsibility.",
+  "schoolChatbotJudgment": "Write a reasoned recommendation to the school, covering practical and social aspects. State a clear judgment, any conditions, a counterargument and how evidence could change your recommendation.",
+  "schoolChatbotScenario": "Part 2, chapter 5: a school asks your company to advise on an LLM with transformer architecture for homework, exam preparation, lesson planning, tests and marking. Research the five questions below with sources and dates. Describe what is known and uncertain; no external chatbot or account is needed to save your findings here.",
+  "schoolChatbotsTitle": "Advising a school about chatbots",
+  "schoolCondition": "Required condition",
+  "schoolExamPreparation": "Exam preparation",
+  "schoolHomework": "Homework support",
+  "schoolLessonPlanning": "Lesson planning",
+  "schoolRisk": "Risk",
+  "thursday": "Thursday",
+  "transformerDefinition": "What is a transformer model?",
+  "transformerGeneration": "How does it generate answers?",
+  "transformerInputOutput": "What inputs and outputs does it use?",
+  "transformerProblems": "What difficulties can arise?",
+  "transformerStructure": "How is it structured?",
+  "tuesday": "Tuesday",
+  "weather": "Sunny and warm",
+  "wednesday": "Wednesday",
+  "weightPrompt": "Which statements describe this neuron? Select all that apply.",
+  "workbookTitle": "Image recognition · Digital workbook",
+  "zero": "0",
+  "introductionTitle": "Autonomous driving",
+  "everydayTitle": "Image recognition in everyday life",
+  "thresholdNeuronTitle": "Getting to know neural networks",
+  "binaryPixelsTitle": "Building a neural network",
+  "number": "No.",
+  "row1": "1",
+  "row2": "2",
+  "row3": "3",
+  "row4": "4",
+  "row5": "5",
+  "yes": "Yes",
+  "no": "No",
+  "carFutureTitle": "The future of driving",
+  "carFuture": {
+    "markdown": "Movement and mobility have always occupied humankind, and in the truest sense of the word moved it. Our transport has kept developing over the last millennia. At first people had to cover every distance on foot; then the domestication of animals such as horses and camels shaped how our ancestors moved for thousands of years. Ships, too, were a decisive factor that took us to places we could never have reached on foot.\n\nLess than 200 years ago a new invention revolutionised movement: the first railway ran. It was so successful that an extensive rail network grew, especially in Europe. Several advantages were obvious: people reached distant places faster, travelled comparatively safely and could do other things during the journey. The drawback was the dependence on the railway, which only ran at certain times and only on lines already built. That was soon to change.\n\nA few decades after the railway, in the 1880s, the first carriages powered by a combustion engine were presented, called motor carriages or, better known today, cars. At first a luxury product, they spread steadily, and after the Second World War at the latest most people here could afford them. Their great individuality came with the drawback that the driver has to concentrate on driving, unlike on the train. Recently, though, a solution has appeared. Some manufacturers are working on autonomous, that is self-driving, cars. They are meant to work like a taxi: we get in, name a destination and can do other things during the ride. Once we have arrived safely, the car parks by itself and waits until it is needed again. But a ride is not that simple."
+  },
+  "hazardsTitle": "Spotting hazards",
+  "hazards": {
+    "markdown": "Look at the picture below. **Note** everything that could potentially endanger the ride. **Describe** how each could affect the ride."
+  },
+  "streetImage": {
+    "image": "imageRecognition/street-hazards.jpg",
+    "caption": "A self-driving car in town",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "hazard": "Hazard",
+  "description": "Description",
+  "sensorsTitle": "Cameras and LiDAR",
+  "sensors": {
+    "markdown": "So many hazards or conditions can arise that the ride almost turns into an obstacle course. Manufacturers have to react to them so that their customers arrive safely. To do so, the surroundings have to be watched continuously during the ride.\n\nTwo technologies have become established for this. The first are cameras, which capture the surroundings optically, that is in single pictures, much as we perceive them. The other is LiDAR (Light Detection and Ranging). It sends out thousands of light signals per second, each returning the distance to a measured point. From these, precise models of the surroundings can be built.\n\nHow this looks in practice and how the two systems compare was examined in 2025 by the engineer and YouTuber Mark Rober. A white car with cameras and a black car with LiDAR competed in several scenarios."
+  },
+  "videoTitle": "Camera versus LiDAR",
+  "video": {
+    "markdown": "Watch the [video](https://youtu.be/IQJL3htsDyQ?t=648) (from minute 10:48 to 16:21). **Enter** in the table which technology mastered which situation."
+  },
+  "situation": "Situation",
+  "lidar": "LiDAR",
+  "camera": "Camera",
+  "movement": "Movement",
+  "fog": "Fog",
+  "rain": "Rain",
+  "sun": "Sun",
+  "deception": "Deception",
+  "mastered": "mastered",
+  "notMastered": "not mastered",
+  "teslaDecision": "In the video you have seen several situations and how the cars react with their technology. Both cars drive on the roads as shown, and the white Tesla car also had LiDAR on board in addition to its cameras in an earlier version. It has since been dropped, in the confidence that cameras alone are enough for autonomous driving.",
+  "safeFeelingTitle": "Would you get in?",
+  "safeFeeling": {
+    "markdown": "What do you think of this decision? When would you feel safe in such a car, and when would you have concerns? **Justify** your view with information from the video!"
+  },
+  "camerasQuestion": "Now that we have looked a little at the basic technology, one question remains: how does the technology behind the cameras actually work, and why is it error-prone here? To find out, we look at another use case.",
+  "photoStoryTitle": "You vs. the algorithm: who finds the pictures?",
+  "photoStory": "Dominic meets his friend Julian again after a long time; as they live in different cities, that unfortunately does not happen often. Dominic really wants to show Julian photos of his new cat, which he has already told him a lot about, and opens his photo app.",
+  "findCatsTitle": "Finding cat photos",
+  "findCats": {
+    "markdown": "**Find** all photos with a cat in the photo library! **Note** how many you find and which other groups of similar pictures you find."
+  },
+  "photoLibrary": {
+    "image": "imageRecognition/photo-library.jpg",
+    "caption": "Photo library with 30 photos",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "searchApps": "We have now picked out all pictures with a cat by hand, which is quite doable with so few pictures. But with more and more pictures taken over a longer time, it gets harder and harder. Luckily, modern technology helps: practically every app available today lets us search our pictures for their content.",
+  "ownSearchTitle": "Search yourself",
+  "ownSearch": {
+    "markdown": "Try searching for pictures on your own phone! Open your photo app and look for a magnifier icon. Search for different terms such as pet, blackboard, book, … **Note** your results: does the search work as you hoped?"
+  },
+  "searchTerm": "Search term",
+  "searchWorked": "Did the search work as expected?",
+  "searchQueries": "Perhaps all your searches worked, perhaps there were problems. Let us look at the photo library above once more. Four searches were made in which the phone was to pick out the pictures showing a cat, food, nature or a dog.",
+  "searchResultsTitle": "Examining search results",
+  "searchResults": {
+    "markdown": "**Examine** the results the search returned for each term and **compare** them with your results from the two previous tasks. **Note** what you notice!"
+  },
+  "searchFoodImage": {
+    "image": "imageRecognition/search-food.jpg",
+    "caption": "Search for food: 11 results",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "searchNatureImage": {
+    "image": "imageRecognition/search-nature.jpg",
+    "caption": "Search for nature: 2 results",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "searchCatImage": {
+    "image": "imageRecognition/search-cat.jpg",
+    "caption": "Search for cat: 7 results",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "searchDogImage": {
+    "image": "imageRecognition/search-dog.jpg",
+    "caption": "Search for dog: 3 results",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "search": "Searched for",
+  "searchFood": "Food",
+  "searchNature": "Nature",
+  "searchCat": "Cat",
+  "searchDog": "Dog",
+  "noticed": "What do you notice?",
+  "searchErrors": "So the system makes some mistake in practically every search: it shows us either too few or too many pictures. But why does this happen with today's powerful systems?",
+  "errorCauseTitle": "Causes of the errors",
+  "errorCause": "What could cause the errors, or what does the system probably recognise here?",
+  "learnMore": "To understand why the system made mistakes here, we need to learn more. First we have to understand how such a system works. In what follows we explore image recognition and learn some basics of artificial intelligence along the way. Let's go!",
+  "computersIntro": "We have seen that it can be useful to automate searches on a larger scale, for example. With this background, the success of computers over the last decades is easy to explain. At first they did very specific tasks, such as producing the monthly payroll; over time they were used for ever more complex tasks.",
+  "computerUsesTitle": "Computers then and now",
+  "computerUses": {
+    "markdown": "Look at the two scenes. **Analyse** what use or purpose computers have in each scene."
+  },
+  "computersImage": {
+    "image": "imageRecognition/computers-1957-2024.jpg",
+    "caption": "1957: a huge computer calculates the payroll for thousands. 2024: Jessica scrolls through social media on her phone on the couch.",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "algorithmTitle": "Algorithm",
+  "algorithm": {
+    "markdown": "Then as now, computers need detailed instructions to fulfil a task. We call them an **algorithm**. As in a recipe, the computer is given the task step by step and follows it until it reaches the end."
+  },
+  "poolExampleTitle": "Am I going to the pool?",
+  "poolExample": "Let us look at the following example: we want to go to the outdoor pool. For that, several conditions must hold. The sun must shine, it must be warm, friends should come along and we have no homework left. From this we can build the following algorithm.",
+  "poolFlowchart": {
+    "image": "imageRecognition/pool-flowchart.png",
+    "caption": "Algorithm: am I going to the pool? (Sonne scheint: the sun shines, Ist es warm: is it warm, kommen Freunde: are friends coming, Hausaufgaben: homework)",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "poolDoubts": "This algorithm matches our description exactly and takes the conditions into account, but does it reflect reality? Some would probably go to the pool even with homework, especially if friends come along. On the other hand, we would hardly go if the sun is not shining. So let us look at Lina's week.",
+  "poolAlgorithmTitle": "Lina's week",
+  "poolAlgorithm": {
+    "markdown": "Look at the week from Lina's point of view: it shows you, your friends, schoolwork and the weather. **Determine** with the algorithm whether you go to the pool on each day.\n\nNote: homework has to be done on the day it is listed, and the condition is met as soon as one friend comes along."
+  },
+  "linaWeek": {
+    "markdown": "| | Monday | Tuesday | Wednesday | Thursday | Friday |\n|---|---|---|---|---|---|\n| Lina | | club | | tutoring | |\n| Sally | busy | | busy | busy | |\n| Tim | busy | busy | busy | | |\n| Jan | busy | | | busy | busy |\n| School | | homework | homework | | |\n| Weather | 25° ☀ | 19° 🌧 | 25° ☀ | 22° 🌧 | 26° ☀ |"
+  },
+  "pool": "Pool",
+  "algorithmLimits": "If we followed the algorithm correctly, Lina could go to the pool only once this week. But when we ask her the next week, she tells us she went twice. How come? She says she went on Wednesday and Friday; she quickly wrote up the homework in the evening. Our algorithm cannot capture that. We could build in exceptions, but the algorithm would get more and more complex. That may still work for this simple example, but think back to our car: all the exceptions would quickly become too complex. We need another solution.\n\nAn algorithm always works through its steps one after another. That is good for calculations, but we ourselves do not think like that. So how can a computer become intelligent and work like our brain? Scientists asked this question in the 1940s and 50s. In that time the foundations of today's artificial intelligence were laid, for example in the form of the first artificial neural networks. But what are they and how do they work?",
+  "neuralNetworkTitle": "Neural network",
+  "neuralNetwork": "A neural network usually consists of 3 layers: the input, the hidden and the output layer. A network does not always need a hidden layer. Each layer consists of single so-called neurons, named like their layers. The neurons are connected, and each connection has a direction, here from left to right. Each of these connections, also called edges, has a weight. It is a value showing how relevant the connection is: important neurons are weighted more strongly, so they have a higher weight. For a connection to become active, that is to pass on its value, its neuron has to become active. For that, a so-called threshold must be reached. It states from which value, made up of the incoming values of the active connections, the neuron becomes active. A neuron can only be either active or inactive. In the end the network reaches an output when an output neuron becomes active; that completes one pass.",
+  "networkTermsTitle": "Terms in the diagram",
+  "networkTerms": {
+    "markdown": "Using the text above, **match** the missing terms to the marks A to F in the diagram.\n\nTip: look closely at where the arrowheads point."
+  },
+  "networkTermsImage": {
+    "image": "imageRecognition/network-terms.png",
+    "caption": "A neural network with the marks A to F",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "labelA": "A",
+  "labelB": "B",
+  "labelC": "C",
+  "labelD": "D",
+  "labelE": "E",
+  "labelF": "F",
+  "inputLayer": "Input layer",
+  "weights": "Weights",
+  "outputLayer": "Output layer",
+  "neurons": "Neurons",
+  "thresholds": "Thresholds",
+  "hiddenLayer": "Hidden layer",
+  "poolNetwork": "But how does this help us decide whether to go to the pool? Let us first build a network that describes our problem. Our 4 conditions from the algorithm become input neurons. As we only want to know whether Lina goes to the pool, we have just 1 output neuron and no hidden layer. What is still missing are the weights and the threshold from which we go to the pool. For that we have to look at the week above again and bring it into a form the neural network can work with.",
+  "poolNeuronTitle": "A network for the pool visit",
+  "networkSummary": "Great! In this chapter we got to know neural networks and now know how they are built and how they work. In the next section we look at a more complex example that calls for your puzzling skills.",
+  "signIntroTitle": "Recognising numbers: (not) a simple problem?",
+  "signIntro": "Now that we have dealt with neural networks, the question remains: why does this matter for our car problem from the beginning? Imagine the following situation. Our car is driving in town and turns into a street. Instead of the usual 50 km/h in town, we may only drive 30 km/h there. But this limit applies only Monday to Friday between 7 am and 4 pm. The car's camera has to capture this sign, but how does the information get to the computer steering the car?\n\nA computer cannot interpret a picture as intuitively as we can. As it works with algorithms, we have to tell it step by step what to do. For the 30 km/h sign it would have to know that the sign is round, that from the outside in it consists of a narrow white, then a thicker red and in the middle a large white circle, and that a black 30 stands inside. But even that is not enough, as the following pictures show.",
+  "signScene": {
+    "image": "imageRecognition/sign-scene.jpg",
+    "caption": "A car captures a 30 km/h sign with an additional sign",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "signProblemsTitle": "One sign, three pictures",
+  "signProblems": {
+    "markdown": "Look at the three pictures and **compare** them with the criteria for a 30 km/h sign from the text. Which problems or difficulties could arise in recognising it? **Note** them.\n\nTip: how does shade affect colours, for example?"
+  },
+  "signPictures": {
+    "image": "imageRecognition/sign-pictures.jpg",
+    "caption": "Pictures 1 to 3: the same sign in three situations",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "picture": "Picture",
+  "picture1": "Picture 1",
+  "picture2": "Picture 2",
+  "picture3": "Picture 3",
+  "problems": "Possible problems",
+  "resolutionTitle": "Resolution",
+  "resolution": "There are many kinds of road signs, and besides the shape the lettering usually matters too. A computer can process the picture, but recognising something in it first has to be taught.\n\nYou may have come across terms like 1080p, 4K or 8K, or seen photos that were blurry or unclear. All this has to do with resolution, that is how many pixels the picture consists of. Pixels are really just coloured rectangles; put many of them together and a picture appears. A camera works the same way: for each pixel it looks which colour occurs most there, and the pixel gets that colour. The more pixels a picture has, the sharper and more realistic it looks to us.",
+  "signSharp": {
+    "image": "imageRecognition/sign-sharp.jpg",
+    "caption": "Sharp picture with more than 4 million pixels",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "signPixelated": {
+    "image": "imageRecognition/sign-pixelated.jpg",
+    "caption": "Reduced picture with just over 10,000 pixels",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "resolutionCost": "For the computer to recognise something, such as our 30 km/h sign with the small additional sign below, it has to look at every single pixel. The sharp picture has more than 4 million pixels, all of which the computer has to look at. That takes a lot of computing power. Let us make the picture smaller, as in the second picture. It has just over 10,000 pixels, that is 0.25 % of the original pixels. We can still recognise the 30 on the sign, but hardly the small text below. That is a problem: if the picture is too good, processing takes long; if it is too blurry, we no longer recognise everything. Now let us see how this recognising actually works.",
+  "pixelNumbering": "How does the computer recognise the numbers on the sign? We use our neural network! So that we need not work with thousands of input neurons, we use the digits in the 3-by-5 pixel field. Each pixel is a neuron. For each number we only have to look at 15 pixels and have 10 possible outputs. We label the pixels as in the following figure: the first number is the row, the second the column. Now a neural network can be built from them.",
+  "pixelNumberingImage": {
+    "image": "imageRecognition/pixel-numbering.png",
+    "caption": "The pixels from 11 (row 1, column 1) to 53 (row 5, column 3)",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "networkSixSevenImage": {
+    "image": "imageRecognition/network-six-seven.png",
+    "caption": "The network for 6 and 7: two red hidden neurons with threshold 3",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "outputGroups": {
+    "markdown": "At first the network only tells whether the input is a 6 or a 7. **Describe** for yourself what the two red hidden neurons have to recognise. **Run** the network with every digit and **enter** which output neurons become active. Four groups of results emerge."
+  },
+  "outputGroupsTitle": "Which output neurons become active?",
+  "digit": "Digit",
+  "outputNeuron": "Active output neurons",
+  "groupTop": "only the upper one (top row)",
+  "groupMiddle": "only the lower one (middle row)",
+  "groupBoth": "both",
+  "groupNone": "none",
+  "guessingGameTitle": "Guessing numbers",
+  "guessingGame": {
+    "markdown": "But are all pixels equally important, so that all of them must be looked at? To find out, let us play a little game: guessing numbers. It works like Battleship.\n\nFind a partner. Each of you picks a number from the digits in the 3-by-5 pixel field. Decide who starts guessing (rock, paper, scissors?). Then you take turns naming a field (e.g. field 42), and the other player has to say whether that field is filled or not. Whether you hit or not, it is then the other player's turn. When it is your turn and you are sure which number the other player has, you may call it once. If you are right you win, otherwise the other player wins automatically. Whoever first wins 3 rounds wins!\n\nAfterwards, talk with your partner: **note** which fields helped each of you most to narrow down the number."
+  },
+  "featureImportanceTitle": "Feature importance",
+  "featureImportance": {
+    "markdown": "You have hopefully noticed that some fields help you more than others because they narrow down the possible numbers more. That some fields are more important is called **feature importance**. It expresses that some inputs, or features, matter more than others for the decision. For our self-driving car, all pixels within a circle would probably matter more than others, as they could point to road signs. Or the pixels in the lower half of the picture are more relevant, as other road users appear there. We can use this for our number recognition.\n\nEven if single pixels are sometimes enough to tell one number from another, we can also use the rows and columns of our numbers. We have already seen how this looks for the top and the middle row. But there are other useful rows and columns."
+  },
+  "networkRowsTitle": "Extending the network",
+  "networkRows": {
+    "markdown": "**Extend** the network so that it recognises the following pixel patterns: 1. the bottom row of pixels, 2. the left column of pixels (top to bottom), 3. the right column of pixels (top to bottom). For each new hidden neuron, **enter** which pixels it is connected to, which threshold it needs and which digits it recognises.\n\nTip: label the hidden neurons, e.g. “top row”."
+  },
+  "detector": "Hidden neuron",
+  "detectorPixels": "Connected pixels",
+  "detectorThreshold": "Threshold",
+  "detectorDigits": "Recognised digits",
+  "bottomProbe": "Detector for the bottom row",
+  "leftProbe": "Detector for the left column",
+  "rightProbe": "Detector for the right column",
+  "networkRowsCheck": "Check your solution: the following network contains all five hidden neurons with weights of 1. Load the digits and compare which neurons become active. Some input neurons have not been used at all. Do we need them?",
+  "networkRowsPixelsTitle": "Five hidden neurons",
+  "digitNeuronsTitle": "Recognising digits reliably",
+  "digitNeurons": {
+    "markdown": "**Extend** the neural network so that it recognises single numbers reliably: build an output neuron for each of the digits 8, 7, 4 and 1. Its inputs are the five hidden neurons above (1 = active). Find weights and a threshold so that the neuron becomes active for its digit only.\n\nTip: weights can be negative, too; that way you can say that the input is by no means a certain digit if a certain hidden neuron is active."
+  },
+  "digitNeuron8": "Output neuron for the digit 8",
+  "digitNeuron7": "Output neuron for the digit 7",
+  "digitNeuron4": "Output neuron for the digit 4",
+  "digitNeuron1": "Output neuron for the digit 1",
+  "networkDone": "Great, you have now seen what a neural network for recognising numbers could look like. Compare your finished network with your classmates': what did they do differently, where did you proceed the same way? Next, we look at which difficulties the self-driving car can still have."
+}

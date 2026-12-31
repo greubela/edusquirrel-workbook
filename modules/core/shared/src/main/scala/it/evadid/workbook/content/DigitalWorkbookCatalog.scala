@@ -1,24 +1,21 @@
 package it.evadid.workbook.content
 
-import it.evadid.workbook.abstractions.WorkbookId
-
-import it.evadid.workbook.content.wip.{CreateBlockchainWorkbook, CreateCompressionWorkbook, CreateEvacuationWorkbook, CreateImageRecognitionWorkbook, CreatePhishingWorkbook, CreatePrimmPythonWorkbook, CreateRobotWorkbook, CreateTrackingWorkbook}
+import it.evadid.workbook.content.wip.{CreateAutonomousWeaponsWorkbook, CreateBlockchainWorkbook, CreateCompressionWorkbook, CreateEvacuationWorkbook, CreateFaceRecognitionWorkbook, CreateImageRecognitionWorkbook, CreatePhishingWorkbook, CreatePrimmPythonWorkbook, CreateRobotWorkbook, PrimmEdition, CreateTrackingWorkbook}
 
 import java.time.LocalDate
 
 /** Everything the start page (the catalogue, [[SiteRoute.Catalogue]]) offers, each entry as a card in its [[Section]].
-  * Native entries also supply the factories of their workbook pages ([[SiteRoute.Workbook]], addressed by the entry's id).
+  * Native entries also supply their workbook pages ([[SiteRoute.Workbook]], addressed by the entry's id), which
+  * [[WorkbookRegister]] looks up.
   *
   * An entry holds four separate things: who and what it is (id, author, image; title and description by its id), what it
   * is about ([[Topic]]), its [[EntryKind]] and its [[Maturity]] (its status; together they give its section), plus where
   * its card leads ([[Target]]).
   */
 object DigitalWorkbookCatalog {
-  case class NativeWorkbook(factory: () => WorkbookFactory)
-
-  /** What an entry is; [[Native]] carries its workbook. */
+  /** What an entry is; [[Native]] carries the factory of its workbook, built only when its page opens. */
   enum EntryKind {
-    case Native(workbook: NativeWorkbook)
+    case Native(factory: () => WorkbookFactory)
     case Standalone
     case Download
     case Tool
@@ -130,8 +127,9 @@ object DigitalWorkbookCatalog {
 
     def descriptionKey: String = s"workbookSelection/${keyStem}Description"
 
-    def native: Option[NativeWorkbook] = kind match {
-      case EntryKind.Native(workbook) => Some(workbook)
+    /** The factory of the entry's own workbook page, for a native entry. */
+    def native: Option[() => WorkbookFactory] = kind match {
+      case EntryKind.Native(factory) => Some(factory)
       case _ => None
     }
 
@@ -176,7 +174,7 @@ object DigitalWorkbookCatalog {
 
   private def workbook(id: String, author: String, image: String, factory: () => WorkbookFactory, maturity: Maturity,
       about: Topic): Entry =
-    Entry(id, author, image, Target.Page(SiteRoute.Workbook(id)), EntryKind.Native(NativeWorkbook(factory)), maturity, about)
+    Entry(id, author, image, Target.Page(SiteRoute.Workbook(id)), EntryKind.Native(factory), maturity, about)
 
   private def download(id: String, author: String, image: String, file: String, maturity: Maturity, about: Topic): Entry =
     Entry(id, author, image, Target.File(s"resources/workbookpdfs/$file"), EntryKind.Download, maturity, about)
@@ -193,6 +191,8 @@ object DigitalWorkbookCatalog {
       Maturity.Experimental, topic(UpperSecondary)(Blockchain, Society)),
     workbook("images", "Dominic Schattka", "img/art/mockup/Bilderkennung.png", CreateImageRecognitionWorkbook.apply,
       Maturity.Experimental, topic(UpperSecondary)(Ai)),
+    workbook("face-recognition", "Martin Jakobs", "img/art/mockup/gesichtserkennung.jpg", CreateFaceRecognitionWorkbook.apply,
+      Maturity.Experimental, topic(UpperSecondary)(Ai, Society)),
     workbook("monks", "André Greubel", "img/art/mockup/monks-workbook.png", CreateMonksWorkbook.apply,
       Maturity.InProgress, topic(UpperSecondary)(Recursion, Turtle)),
     workbook("embroidery", "André Greubel", "img/art/mockup/Stickmaschine.png", CreateEmbroideryWorkbook.apply,
@@ -203,10 +203,14 @@ object DigitalWorkbookCatalog {
       Maturity.Experimental, topic(LowerSecondary)(Security)),
     workbook("tracking", "Marisa Breßler", "img/art/mockup/Tracking.png", CreateTrackingWorkbook.apply,
       Maturity.Experimental, topic(LowerSecondary)(Privacy)),
+    workbook("autonomous-weapons", "Marcel Schwericke", "img/art/mockup/Autonom.png", CreateAutonomousWeaponsWorkbook.apply,
+      Maturity.Experimental, topic(UpperSecondary)(Ai, Society)),
     workbook("robot", "André Greubel", "img/art/mockup/robot-workbook.svg", CreateRobotWorkbook.apply,
       Maturity.Experimental, topic(LowerSecondary)(Programming)),
     workbook("primm-python", "Maximilian Droste", "workbookresources/primmPython/turtle-beispielgrafik.jpg",
-      CreatePrimmPythonWorkbook.apply, Maturity.InProgress, topic(LowerSecondary)(Python, Turtle)),
+      () => CreatePrimmPythonWorkbook(PrimmEdition.Course), Maturity.InProgress, topic(LowerSecondary)(Python, Turtle)),
+    workbook("primm-python-examples", "Maximilian Droste", "img/art/mockup/caesar-chatgpt.webp",
+      () => CreatePrimmPythonWorkbook(PrimmEdition.Examples), Maturity.Experimental, topic(LowerSecondary)(Python, Cryptography)),
     Entry("scratch", "Hoang Tang Griep", "img/art/mockup/scratch-flappy.gif",
       Target.Web("https://tanghoang.github.io/arbeitsheft-digital-scratch/chapter/einleitung"), EntryKind.Standalone,
       ready(2026, 4, 22), topic(LowerSecondary)(Scratch)),
@@ -244,7 +248,7 @@ object DigitalWorkbookCatalog {
       EntryKind.Tool, Maturity.InProgress, topic(Teachers)()),
     Entry("shape-of-the-day", "André Greubel", "img/art/mockup/shape-of-the-day.png", Target.Page(SiteRoute.ShapeOfTheDay),
       EntryKind.Tool, Maturity.InProgress, topic(LowerSecondary)(Turtle)),
-    Entry("workbook-features", "André Greubel", "img/art/mockup/BlockEditor.png", Target.Page(SiteRoute.Workbook(SiteRoute.DesignWorkbook)),
+    Entry("workbook-features", "André Greubel", "img/art/mockup/BlockEditor.png", Target.Page(SiteRoute.Workbook(WorkbookRegister.Design)),
       EntryKind.Tool, Maturity.Experimental, topic(Teachers)(Programming)),
     Entry("feedback-demo", "Ultrich Edima Edima", "img/art/mockup/testdemo.jpg", Target.Page(SiteRoute.Tool(SiteTool.FeedbackDemo)),
       EntryKind.Tool, Maturity.Experimental, topic(Teachers)(Programming)),
@@ -290,14 +294,6 @@ object DigitalWorkbookCatalog {
     Section.values.toSeq.map(section => section -> ordered.filter(_.section == section)).filter(_._2.nonEmpty)
   }
 
-  /** The native workbook of the entry `id`. */
-  def nativeWorkbook(id: String): Option[NativeWorkbook] = entries.find(_.id == id).flatMap(_.native)
-
-  /** The entry whose workbook is `workbookId`. */
-  def entryOf(workbookId: WorkbookId): Option[Entry] =
-    entries.find(_.native.exists(_.factory().workbookId == workbookId))
-
-  /** The factory of the native workbook `workbookId`, which gives its current definition. */
-  def factory(workbookId: WorkbookId): Option[WorkbookFactory] =
-    entries.flatMap(_.native).map(_.factory()).find(_.workbookId == workbookId)
+  /** The entry `id`. */
+  def entry(id: String): Option[Entry] = entries.find(_.id == id)
 }

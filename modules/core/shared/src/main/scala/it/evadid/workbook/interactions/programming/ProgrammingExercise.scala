@@ -119,7 +119,7 @@ final case class ProgrammingExercise(
     case shape: RecreateShapeGrader if shapeGraders.contains(shape) => TestViews(Seq(comparison(shape)),
       preview(InteractionEditorLabel.TurtleSteps("Title"), ContentView.Steps(OwnAnswer, Some(TargetOf(elementId, shape.testId)))) +:
         Option.when(shape.entry.isInstanceOf[ProgramEntry.Startup])(
-          preview(InteractionEditorLabel.ProgramExecution("Console"), ContentView.Console(OwnAnswer))).toSeq, Some(shape.entry))
+          ExercisePreviews.console).toSeq, Some(shape.entry))
     case data: ProgramDataTestGrader => TestViews(Nil, Nil, Some(data.entry))
     case world: RecreateWorldGrader => TestViews(Seq(worldSteps(world)), Nil, Some(ProgramEntry.start))
     case _ => TestViews.none

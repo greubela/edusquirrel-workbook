@@ -312,7 +312,8 @@ object BeProgramInterpreter {
           val (collection, evaluated) = resolveCalls(loop.collection, state)
           eval(collection, evaluated) match {
             case Value.Ref(reference) => forEachBody(loop, reference, evaluated.collections(reference).size, 0, evaluated)
-            case _ => throw IllegalArgumentException("Only a list, set or dictionary can be iterated.")
+            case Value.Text(text) => characterBody(loop, characters(text), evaluated)
+            case _ => throw IllegalArgumentException("Only a list, set, dictionary or text can be iterated.")
           }
         case branch: BeIfElse =>
           val (condition, evaluated) = resolveCalls(branch.condition.body.headOption.getOrElse(BeUseValue(BeDataValueLiteral("True"), None)), state)
@@ -353,6 +354,13 @@ object BeProgramInterpreter {
           forEachBody(loop, reference, size, position + 1, interpret(loop.body, state.bind(SnapControlFlow.variableName(loop.variable), item)))
         }
       }
+
+    /** Each of a text's characters in turn; a text does not change, so nothing is checked between passes. */
+    @tailrec private def characterBody(loop: BeForEach, remaining: List[String], state: State): State = remaining match {
+      case character :: rest if state.running =>
+        characterBody(loop, rest, interpret(loop.body, state.bind(SnapControlFlow.variableName(loop.variable), Value.Text(character))))
+      case _ => state
+    }
 
     @tailrec private def whileBody(loop: BeWhile, iterations: Int, state: State): State =
       if !state.running then state
@@ -715,6 +723,11 @@ object BeProgramInterpreter {
       }
   }
 
+  /** A text's characters, its code points as Python counts them (a loop over the text, `isalpha`). */
+  private def characters(text: String): List[String] =
+    Iterator.iterate(0)(i => i + Character.charCount(text.codePointAt(i))).takeWhile(_ < text.length)
+      .map(i => String(Character.toChars(text.codePointAt(i)))).toList
+
   /** Unfinished or unsupported source stops the run rather than being skipped. */
   private def cannotRun(placeholder: BeSourcePlaceholder): Nothing =
     throw IllegalArgumentException(s"$stoppedAt${placeholder.originalSource.trim.linesIterator.nextOption().getOrElse("")}")
@@ -834,7 +847,7 @@ object BeProgramInterpreter {
         truth(call.arguments.headOption.exists(evalBool(_, state)))
       case call: BeFunctionCall if TextIntrinsics.intrinsics.exists(call.funcDef.intrinsic.contains) =>
         val arguments = call.arguments.map(eval(_, state))
-        val receiver = text(arguments.head)
+        lazy val receiver = text(arguments.head)
         call.funcDef.intrinsic.get match {
           case BeIntrinsic.TextLength => Value.Num(receiver.length.toDouble)
           case BeIntrinsic.TextLetter =>
@@ -845,6 +858,14 @@ object BeProgramInterpreter {
           case BeIntrinsic.TextLower => Value.Text(receiver.toLowerCase)
           case BeIntrinsic.TextTrim => Value.Text(receiver.trim)
           case BeIntrinsic.TextContains => truth(receiver.contains(text(arguments(1))))
+          case BeIntrinsic.TextCode =>
+            require(receiver.codePointCount(0, receiver.length) == 1, "The text must be one character.")
+            Value.Num(receiver.codePointAt(0).toDouble)
+          case BeIntrinsic.TextFromCode =>
+            val code = number(arguments.head)
+            require(code == math.rint(code) && Character.isValidCodePoint(code.toInt), "The number is no character code.")
+            Value.Text(String(Character.toChars(code.toInt)))
+          case BeIntrinsic.TextIsLetters => truth(receiver.nonEmpty && characters(receiver).forall(c => Character.isLetter(c.codePointAt(0))))
           case other => throw IllegalArgumentException(s"Unresolved text operation: $other")
         }
       case call: BeFunctionCall if call.funcDef.intrinsic.contains(BeIntrinsic.Pi) => Value.Num(math.Pi)

@@ -1,0 +1,388 @@
+{
+  "title": "Learning to program with a visual novel in Scratch",
+  "noteTitle": "Note",
+  "storyTitle": "Story",
+  "tip1Title": "Tip 1",
+  "tip2Title": "Tip 2",
+  "tip3Title": "Tip 3",
+  "motion": "Motion",
+  "looks": "Looks",
+  "sound": "Sound",
+  "events": "Events",
+  "control": "Control",
+  "sensing": "Sensing",
+  "operators": "Operators",
+  "variables": "Variables",
+  "myBlocks": "My Blocks",
+  "s0Title": "Visual novel",
+  "subtitle": "A course for everyone who loves stories – grades 5–8",
+  "guidesTitle": "We will guide you",
+  "adaImage": {
+    "image": "visualNovel/ada-lovelace.jpg",
+    "caption": "Ada Lovelace",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "ada": "My name is Ada Lovelace. Some would say I am the world's first programmer.",
+  "margaretImage": {
+    "image": "visualNovel/margaret-hamilton.jpg",
+    "caption": "Margaret Hamilton",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "margaret": "My name is Margaret Hamilton. I led the department that developed the flight software for NASA's mission to the Moon. You can see the software's written code next to me in the picture.",
+  "guidesEnd": "We will guide you through the workbook. If you have questions, you are also welcome to ask your teacher.",
+  "s0CriteriaTitle": "What is a visual novel?",
+  "s0Criteria": {
+    "markdown": "Use a search engine to find out what a visual novel is. **Name** three criteria of a visual novel."
+  },
+  "s1Title": "Getting to know Scratch",
+  "s1OpenTitle": "Opening Scratch",
+  "s1Open": {
+    "markdown": "Go to the following website: [scratch.mit.edu](https://scratch.mit.edu/). Then click “Create” at the top left."
+  },
+  "s1Language": "Are all the words on the website in a language you do not want? Then click “Create” and look at the instructions in the appendix on how to change the language.",
+  "s1Tutorial": "Watch the first tutorial to get to know Scratch.",
+  "s1TutorialImage": {
+    "image": "visualNovel/tutorial.png",
+    "caption": "Where do I find the tutorial? (in German)",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s1ExploreTitle": "Browsing Scratch",
+  "s1Explore": "Take some time and browse through Scratch.",
+  "s1Categories": {
+    "markdown": "**List** the block categories there are."
+  },
+  "s1Say": "Which category does the block “say …” belong to?",
+  "s1Equals": "Which category does the block “… = …” belong to?",
+  "s1KeyPressed": "Which category does the block “when … key pressed” belong to?",
+  "s1Motion": {
+    "markdown": "**Describe** what happens to the sprite when a block from the category “Motion” is run."
+  },
+  "s1ChooseTitle": "Sprites and backdrop",
+  "s1Choose": "While browsing, choose three sprites and one backdrop that you want to use for your visual novel. Which sprites and which backdrop did you choose?",
+  "character1": "Sprite 1",
+  "character2": "Sprite 2",
+  "character3": "Sprite 3",
+  "background": "Backdrop",
+  "yourChoice": "Your choice",
+  "s2Title": "Drawing a visual novel",
+  "s2DrawTitle": "Drawing on paper",
+  "s2Draw": "Draw your visual novel on a white sheet of paper. You have 30 minutes. There should be no more than 8 scenes on one sheet. Make sure the scenes are arranged in rows (the way you read a book).",
+  "s2Paper": "You will find white sheets on the teacher's desk.",
+  "s2Count": "How many scenes did you manage in 30 minutes?",
+  "s3Title": "Visual novel in Scratch (1)",
+  "s3Intro": "In this chapter, we start programming your visual novel.",
+  "s3FirstTitle": "The first scene",
+  "s3First": {
+    "markdown": "1. Create your first scene in Scratch.\n2. Save your scene. You will then find the file in the downloads folder. Rename the file to *Scene1_LastnameFirstname.sb3* and then move it to the shared folder."
+  },
+  "s3Longer": {
+    "markdown": "Please **describe** which problems can arise when the script gets longer and longer."
+  },
+  "s3ThreeScenes": "Imagine you now create three scenes in Scratch that run one after the other with one click on the green flag. What would your script look like then?",
+  "s3KeysTitle": "Starting scenes with keys",
+  "s3Keys": {
+    "markdown": "Create two more scenes in Scratch that are started with different keys. For example, use the keys “1” to “3”. Save the Scratch project in the shared folder under the name *StructuredScenes_LastnameFirstname.sb3*."
+  },
+  "s3Hundred": "Imagine your visual novel has more than 100 scenes. What problem arises then?",
+  "s4Title": "Excursion: variables",
+  "s4Intro": "Before we change your script, we will learn something about variables.",
+  "s4ScopeTitle": "Two variables",
+  "s4Scope": "Create two new variables and name them “a” and “b”. For variable “a”, tick “For all sprites”, and for variable “b”, tick “For this sprite only”. Then click on the different sprites and look at the available variables.",
+  "s4Notice": {
+    "markdown": "**Describe** what you notice. Pay particular attention to variable “b”."
+  },
+  "s4ValuesTitle": "What is in a variable?",
+  "s4Values": "Build the script below and run it. Then change the “10” to “Hallo” and run this script too.",
+  "s4ValuesScript": {
+    "image": "visualNovel/skript-setze-a.png",
+    "caption": "Script: when green flag clicked, set a to 10 (in German)",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s4Contains": "Tick what a variable can contain.",
+  "valueText": "Text",
+  "valueNumber": "Number",
+  "valueOneAtATime": "Only text or only a number at the same time",
+  "valueNeither": "Neither",
+  "s4ChangeTitle": "The block “change … by …”",
+  "s4Change": "Add the script below to your script and change “Hallo” to “0”. Now click the green flag and then try out what happens when you press the space key.",
+  "s4ChangeScript": {
+    "image": "visualNovel/skript-aendere-a.png",
+    "caption": "Script: when space key pressed, change a by 1 (in German)",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s4ChangeBlock": {
+    "markdown": "**Describe** what the block “change … by …” does."
+  },
+  "s4MinusTitle": "Minus one",
+  "s4Minus": "Try “-1” instead of “1”.",
+  "s4MinusDifference": {
+    "markdown": "**Describe** the difference from the previous task."
+  },
+  "s4NullTitle": "A word instead of a number",
+  "s4Null": "Try the word “null” instead of “0”.",
+  "s4NullNotice": {
+    "markdown": "**Describe** what you notice."
+  },
+  "s4PredictTitle": "What happens when the space key is pressed?",
+  "s4Predict": "Look at the scripts below, but do not build them yet.",
+  "s4PredictScript": {
+    "image": "visualNovel/skript-a-plus-1.png",
+    "caption": "Scripts: set a to 10; when space key pressed, set a to a + 1 (in German)",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s4PredictSpace": "I have copied the scripts. First I click the green flag. Then I press the space key several times. Tick what happens each time I press the space key.",
+  "predictSet11": "The variable “a” is set to 11 each time.",
+  "predictChange1": "The variable “a” changes by 1.",
+  "predictError": "An error message appears: “The script can only be run for text.”",
+  "predictNotRunnable": "The script cannot be run.",
+  "s4Check": "Build the scripts and check your answer.",
+  "s5Title": "Excursion: lists",
+  "s5Intro": "Now I will show you “lists”, which you can use later to change your script.",
+  "s5CreateTitle": "Creating a list",
+  "s5Create": "Go to the category “Variables” and click “Make a List”. Now create a list (similar to the variables). Try adding items to the list.",
+  "s5Contains": "Tick what a list can contain (only one answer is right).",
+  "listOnlyText": "Only text, no numbers",
+  "listOnlyNumbers": "Only numbers, no text",
+  "listTextOrNumbers": "Either only text or only numbers in one list",
+  "listBoth": "Both text and numbers in one list",
+  "s5MenuTitle": "The list's menu",
+  "s5Menu": "Right-click the list on the stage.",
+  "s5Options": {
+    "markdown": "**Name** the options you are given."
+  },
+  "s5TermsTitle": "Importing and exporting",
+  "s5Terms": "Use a search engine to find out what the terms “import” and “export” mean.",
+  "s5Import": {
+    "markdown": "**Explain** in your own words what “import” means."
+  },
+  "s5Export": {
+    "markdown": "**Explain** in your own words what “export” means."
+  },
+  "s5ItemTitle": "An item of the list",
+  "s5Item": "Fill your list with numbers and build the script below. Then run the program.",
+  "s5ItemScript": {
+    "image": "visualNovel/skript-gehe-element.png",
+    "caption": "Script: when space key pressed, move (item 1 of list) steps (in German)",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s5Values": "Now change the “1” and run the program again. Try different values.",
+  "s5Observe": {
+    "markdown": "**Describe** what you can observe."
+  },
+  "s6Title": "Visual novel in Scratch (2)",
+  "s6Intro": "In the chapter “Visual novel in Scratch (1)”, we found that long scripts and starting each scene with a different key are problematic. In this chapter, we want to solve these problems.",
+  "s6Goal": {
+    "markdown": "**Goal:** The scenes should change by pressing one and the same key."
+  },
+  "s6TableTitle": "Your scenes as a table",
+  "s6Table": {
+    "markdown": "1. Create a folder *VisualNovel_LastnameFirstname* in your directory.\n2. For the first three scenes of your visual novel, create a table like the example below in a spreadsheet program (e.g. Microsoft Excel, OpenOffice Calc). Save the table as a CSV file in your new folder."
+  },
+  "s6TableExample": {
+    "image": "visualNovel/beispieltabelle.png",
+    "caption": "Example table (in German)",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s6Csv": "If you do not know how to save a table as a CSV file, you can look it up in the appendix. There is a short guide there.",
+  "s6RowColumnImage": {
+    "image": "visualNovel/spalte-zeile.png",
+    "caption": "Column and row (in German: Spalte, Zeile)",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s6Scene": "What corresponds to one scene in your table?",
+  "column": "Column",
+  "row": "Row",
+  "s6ListsTitle": "One list per column",
+  "s6Lists": "Create a list for each column of your table and fill it with the contents of your table. Import the CSV file into your list by using the import function.",
+  "s6Marked": {
+    "markdown": "**Describe** what marks a scene in the different lists."
+  },
+  "s6ScriptTitle": "Changing scenes with one key",
+  "s6Script": {
+    "markdown": "1. Add a variable to your script that counts which scene you are in.\n2. Think about how you can reach the goal of this chapter.\n3. Create a script that meets the goal of this chapter. Save your script in the shared folder under the name *VisualNovel1_LastnameFirstname.sb3*.\n\nIf you need help, open the tips below."
+  },
+  "s6Tip1": "You only need one sprite. Try adding all your characters as costumes of one sprite.",
+  "s6Tip2": "Try inserting the items of the lists into your blocks.",
+  "s6Tip3": "Your counting variable has to increase at the end.",
+  "s7Title": "Visual novel in Scratch (3)",
+  "s7Goal": {
+    "markdown": "**Goal:** The sprites can change their position on the stage."
+  },
+  "s7PositionsTitle": "Positions",
+  "s7Positions": "How are positions given in Scratch?",
+  "s7ColumnsTitle": "Positions in the table",
+  "s7Columns": {
+    "markdown": "1. Add the column “x position” and the column “y position” to your table.\n2. Add both lists to your project.\n3. Adapt your script so that the sprites can change their positions. Save your project in the shared folder under the name *VisualNovel2_LastnameFirstname.sb3*.\n4. Add more scenes to your table. You have 30 minutes."
+  },
+  "s7Count": "How many scenes did you manage in 30 minutes?",
+  "s7CompareTitle": "Paper or Scratch?",
+  "s7Compare": "Fill in the following table by giving advantages and disadvantages.",
+  "advantages": "Advantages",
+  "disadvantages": "Disadvantages",
+  "onPaper": "Visual novel on paper",
+  "inScratch": "Visual novel in Scratch",
+  "s7StoryTitle": "Tanja's visual novel",
+  "s7Story": "Read the following short story. If necessary, add to your table from the previous task.",
+  "s7Tanja": "Tanja has drawn a visual novel that is 54 pages long. Susanne, her friend, wants to look at a scene that Tanja drew on page 20. Tanja quickly turns to the scene. When she gets there, she notices that she forgot to draw a scene. “Oh no, now I have to draw everything from page 20 again,” Tanja says, frustrated. Susanne then advises her: “Why don't you use a program like Scratch for your visual novel?”",
+  "s7InformaticsTitle": "What is computer science?",
+  "s7Informatics": "Read the definition of computer science carefully.",
+  "s7DefinitionTitle": "Term: computer science",
+  "s7Definition": {
+    "markdown": "Computer science is a scientific field. In this field, information is to be processed, stored and transmitted systematically and automatically, ideally with the help of a computer.\n\nData processing (DP) makes up a large part of it. But DP has existed for longer than computers. DP can therefore be divided into “manual DP” (with paper and pen), “machine-assisted DP” (with aids such as a typewriter or calculating machine) and “automated DP” (a program/script does the DP on its own). The computer always follows the IPO principle (input – processing – output). For better processing, programs/scripts can make use of structured data. Data in table form is particularly well suited for this.\n\nTo process the data, programs (in Scratch: scripts) have to be written. They contain exact working instructions for the computer."
+  },
+  "s7Why": {
+    "markdown": "**Describe** in your own words why the tasks you did in this workbook belong to computer science."
+  },
+  "s7Structuring": {
+    "markdown": "Using your visual novel, **describe** how structuring data helps you develop your visual novel faster. Compare the individual stages in this workbook."
+  },
+  "s7Optional": "If you have more than one lesson left, you can now move on to the chapter “Visual novel (4)*”. There you can learn how two sprites can be seen in one scene at the same time.",
+  "s7CompleteTitle": "Completing your visual novel",
+  "s7Complete": "Complete your visual novel.",
+  "s8Title": "Visual novel (4)*",
+  "s8Goal": {
+    "markdown": "**Goal:** Two sprites can be seen in one scene at the same time."
+  },
+  "s8TablesTitle": "Two tables",
+  "s8Tables": {
+    "markdown": "Create two tables and save them as CSV files in your project folder.\n\n- The first table contains the information as before, BUT one row (one sprite can be seen) or two rows (two sprites can be seen) each make up one scene.\n- The second table has only one column, which gives for each scene the number of its rows in the first table."
+  },
+  "s8ScenesExample": {
+    "image": "visualNovel/beispieltabelle-szenen.png",
+    "caption": "Example of the first table (in German)",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s8RowsExample": {
+    "image": "visualNovel/beispieltabelle-zeilen.png",
+    "caption": "Example of the second table",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s8BroadcastTitle": "Sending messages",
+  "s8Broadcast": "Before you create the lists, try putting “broadcast …” into a script of the backdrop and using “when I receive …” in a sprite.",
+  "s8BroadcastScript": {
+    "image": "visualNovel/skript-nachricht.png",
+    "caption": "The blocks “when I receive message” and “broadcast message” (in German)",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s8BroadcastUse": {
+    "markdown": "**Describe** in your own words how the two blocks are used."
+  },
+  "s8ScriptTitle": "Two sprites in one scene",
+  "s8Script": {
+    "markdown": "1. Now create a list for each column in your two tables.\n2. Add another sprite.\n3. Create a script that reaches the goal of the chapter. Also use the script from the previous chapter for it. Save the file as *VisualNovel3_LastnameFirstname.sb3*.\n4. Complete your visual novel.\n\nIf you need help, open the tips below."
+  },
+  "s8Tip1": "You need three scripts. The first script controls your sprites. You can reuse the other two scripts from the chapter “Visual novel in Scratch (3)”.",
+  "s8Tip2": {
+    "markdown": "You need three variables:\n\n1. a counting variable for the list “number of scenes”,\n2. a variable that knows how many rows belong to a scene,\n3. a counting variable for the lists that hold information about your scenes (as in the chapter “Visual novel in Scratch (3)”)."
+  },
+  "s8Tip3": "Look at the blocks “if … then”.",
+  "s9Title": "Appendix",
+  "s9LanguageTitle": "How to change the language",
+  "s9Language": "Click the gear “Settings” at the top, then “Language”, and choose your language.",
+  "s9Language1": {
+    "image": "visualNovel/sprache-1.png",
+    "caption": "Step 1: click “Create”",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s9Language2": {
+    "image": "visualNovel/sprache-2.png",
+    "caption": "Step 2: open “Settings”",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s9Language3": {
+    "image": "visualNovel/sprache-3.png",
+    "caption": "Step 3: choose “Language”",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s9Language4": {
+    "image": "visualNovel/sprache-4.png",
+    "caption": "Step 4: choose your language",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s9CsvTitle": "How to save a CSV file",
+  "s9Csv": "This is how you save a table in Microsoft Excel as a CSV file.",
+  "s9Csv1": "1. Choose “File”.",
+  "s9CsvFile": {
+    "image": "visualNovel/csv-1.png",
+    "caption": "Menu “File” (in German: Datei)",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s9Csv2": "2. Go to “Save as”. Find the folder you want and open it.",
+  "s9CsvSaveAs": {
+    "image": "visualNovel/csv-2.png",
+    "caption": "“Save as” (in German: Speichern unter)",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s9Csv3": "3. Choose a different file type.",
+  "s9CsvType": {
+    "image": "visualNovel/csv-3.png",
+    "caption": "Changing the file type",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "s9Csv4": "4. Your file type should be called “CSV UTF-8 (Comma delimited)”. After choosing it, it should look like this:",
+  "s9CsvTypeChosen": {
+    "image": "visualNovel/csv-4.png",
+    "caption": "File type “CSV UTF-8”",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  }
+}

@@ -1,155 +1,170 @@
 package it.evadid.workbook.content.wip
 
-import it.evadid.workbook.abstractions.WorkbookId
-import it.evadid.workbook.abstractions.ElementId
-
-import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.workbook.abstractions.{WorkbookElement, WorkbookId}
 import it.evadid.workbook.session.user.User
-import it.evadid.workbook.content.WorkbookFactory
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
 import it.evadid.workbook.interactions.evacuation.*
-import it.evadid.workbook.interactions.plot.CoordinatePlotInteraction
-import it.evadid.workbook.elements.structure.Workbook
-import it.evadid.workbook.interactions.plot.PlotAxis
+import it.evadid.workbook.interactions.plot.{CoordinatePlotInteraction, PlotAxis}
+import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.TodoLabel
-import it.evadid.workbook.abstractions.WorkbookElement
 import it.evadid.evacuation.evacuationGrid.model.DefaultFloors
+import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.workbook.content.WorkbookFactory
+import it.evadid.workbook.abstractions.ElementId
+import it.evadid.workbook.elements.display.ContentDisplay
+import it.evadid.workbook.elements.display.LabeledWorkbookElement
+import it.evadid.workbook.elements.structure.ExerciseContainer
+import it.evadid.workbook.interactions.basic.TextInteraction
+import it.evadid.workbook.interactions.basic.LabeledCheckboxInteraction
+import it.evadid.workbook.abstractions.WorkbookContentLabel
 
 /** The grid-automaton PDF as a digital workbook; how it follows the PDF: docs/lookandfeel/workbooks/evacuation.md. */
 case class CreateEvacuationWorkbook() extends WorkbookFactory {
   override val workbookId = WorkbookId("workbookEvacuation")
 
-  private def t(key: String): String = s"digitalWorkbooks/$key"
+  private val group = "evacuationWorkbook"
 
-  private def lc(key: String): LanguageMapContentId = LanguageMapContentId(t(key))
+  private val key = LanguageMapContentId.inGroup(group)
 
-  private def show(id: String, key: String) = contentDisplay(ElementId(id), t(key))
+  private def simulation(elementId: ElementId, floor: EvacuationFloorPlan) =
+    EvacuationSimulationInteraction(elementId, EvacuationExperiment(floor))
 
-  private def input(id: String) = createTextInput(ElementId(id))
+  private def doorPlot(elementId: ElementId, title: String): CoordinatePlotInteraction = CoordinatePlotInteraction(elementId,
+    key(title), key("doorWidthAxis"), key("doorWidthTimeAxis"), PlotAxis(0, 3, 0.5), PlotAxis(0, 30, 10))
 
-  private def box(id: String, title: String, elements: WorkbookElement*) = container(ElementId(id), t(title), elements)
-
-  private def simulation(id: String, floor: EvacuationFloorPlan) =
-    EvacuationSimulationInteraction(ElementId(id), EvacuationExperiment(floor))
-
-  private def doorPlot(id: String, title: String): CoordinatePlotInteraction = CoordinatePlotInteraction(ElementId(id),
-    lc(title), lc("evacuationDoorWidth"), lc("evacuationDoorTime"), PlotAxis(0, 3, 0.5), PlotAxis(0, 30, 10))
-
-  private def relationship(id: String, prompt: String): WorkbookContentChoiceInteraction = contentChoice(ElementId(id),
-    lc(prompt), List("Linear", "Quadratic", "Exponential", "Inverse", "Direct", "Other").map(kind => lc(s"plotRelationship$kind")))
+  private def relationship(elementId: ElementId, prompt: String): WorkbookContentChoiceInteraction = WorkbookContentChoiceInteraction.of(elementId,
+    key(prompt), List("Linear", "Quadratic", "Exponential", "Inverse", "Direct", "Other").map(kind => key(s"relationship$kind")))
 
   /** p. 6 III and IV: the factors of p. 6 II (at most three) that decide a situation. */
-  private def decisiveFactors(id: String, prompt: String) = contentChoice(ElementId(id), lc(prompt),
-    (CreateEvacuationWorkbook.factors :+ "Own").map(factor => lc(s"evacuationFactor$factor")), allowMultiple = true)
+  private def decisiveFactors(elementId: ElementId, prompt: String) = WorkbookContentChoiceInteraction.of(elementId, key(prompt),
+    (CreateEvacuationWorkbook.factors :+ "Own").map(factor => key(s"factor$factor")), allowMultiple = true)
 
-  /** p. 18–19: one movement difference between the model's dots and real people. */
-  private def movementFactor(n: Int, extra: Seq[WorkbookElement]) = {
-    val id = s"evacuation-factor$n"
-    box(s"$id-box", s"evacuationFactor${n}Title", (extra ++ List(
-      show(s"$id-description-prompt", "evacuationFactorDescription"), input(s"$id-description"),
-      contentChoice(ElementId(s"$id-direction"), lc("evacuationFactorDirection"),
-        List(lc("evacuationFactorFaster"), lc("evacuationFactorSlower"))),
-      show(s"$id-amount-prompt", "evacuationFactorAmount"), input(s"$id-amount"),
-      show(s"$id-rating-prompt", "evacuationFactorRating"), input(s"$id-rating")))*)
+  override def createWorkbook: Workbook = workbook(key("title"), List(foreword, dryRuns, gridAutomaton,
+    schoolImprovements, lockers, doorWidth, masterplan, modelAudit, experts, further), User.AndreGreubel)
+
+  private def foreword: WorkbookSection = {
+    WorkbookSection.titled(ElementId("evacuation-foreword"), key("forewordTitle"), List(
+      ExerciseContainer(ElementId("evacuation-foreword-box"), key("forewordTitle"), List(
+        ContentDisplay.text(ElementId("evacuation-foreword-letter"), key("forewordLetter")),
+        ContentDisplay.text(ElementId("evacuation-foreword-motivation"), key("forewordMotivation")),
+        ContentDisplay.text(ElementId("evacuation-foreword-newspaper"), key("forewordNewspaper")),
+        ContentDisplay.text(ElementId("evacuation-foreword-first-steps"), key("forewordFirstSteps"))))))
   }
 
-  override def createWorkbook: Workbook = workbook(t("evacuationWorkbookTitle"), List(
-    section(ElementId("evacuation-foreword"), t("evacuationForewordTitle"), List(
-      box("evacuation-foreword-box", "evacuationForewordTitle",
-        show("evacuation-foreword-text", "evacuationForeword"),
-        show("evacuation-motivation", "evacuationMotivation"),
-        show("evacuation-newspaper", "evacuationNewspaper"),
-        show("evacuation-first-steps", "evacuationFirstSteps")))),
-    section(ElementId("evacuation-dry-runs"), t("evacuationDryRunsTitle"), List(
-      box("evacuation-dry-orderly-box", "evacuationDryRunsTitle",
-        show("evacuation-dry-orderly-task", "evacuationDryOrderlyTask"), input("evacuation-dry-orderly")),
-      box("evacuation-dry-factors-box", "evacuationDryFactorsTitle", (
-        show("evacuation-dry-factors-task", "evacuationDryFactorsTask") ::
-          CreateEvacuationWorkbook.factors.map(factor => checklist(ElementId(s"evacuation-factor-${nameFromKey(factor)}"), t(s"evacuationFactor$factor"))).toList :::
-          List(show("evacuation-own-factors-task", "evacuationOwnFactorsTask"), input("evacuation-own-factors")))*),
-      box("evacuation-decisive-box", "evacuationDecisiveTitle",
-        labeledInstruction(ElementId("evacuation-decisive-long-walks-todo"), t("evacuationTodoTitle"), t("evacuationLongWalksMissing"), TodoLabel),
-        decisiveFactors("evacuation-decisive-long-walks", "evacuationLongWalksTask"),
-        show("evacuation-sports-hall-sketch", "evacuationSportsHallSketch"),
-        decisiveFactors("evacuation-decisive-sports-hall", "evacuationSportsHallFactorsTask")))),
-    section(ElementId("evacuation-grid-automaton"), t("evacuationGridAutomatonTitle"), List(
-      box("evacuation-construct-floor-box", "evacuationClassroomTitle",
-        show("evacuation-construct-floor-instructions", "evacuationClassroomTask"),
-        EvacuationConstructFloorInteraction(ElementId("evacuation-own-floor"))),
-      box("evacuation-sports-hall-box", "evacuationSportsHallTitle",
-        show("evacuation-sports-hall-task", "evacuationSportsHallTask"),
-        simulation("evacuation-sports-hall-run", CreateEvacuationWorkbook.sportsHall),
-        show("evacuation-steps-meaning-prompt", "evacuationStepsMeaning"), input("evacuation-steps-meaning"),
-        show("evacuation-steps-count-prompt", "evacuationStepsCount"), input("evacuation-steps-count")),
-      box("evacuation-steps-to-time", "evacuationTimeTitle",
-        show("evacuation-time-derivation-task", "evacuationTimeTask"), input("evacuation-time-derivation")),
-      box("evacuation-assumptions", "evacuationAssumptionsTitle",
-        show("evacuation-speed-claims-task", "evacuationSpeedClaims"), input("evacuation-speed-claims"),
-        show("evacuation-sports-hall-time-task", "evacuationSportsHallTime"), input("evacuation-sports-hall-time")))),
-    section(ElementId("evacuation-school-improvements"), t("evacuationSchoolTitle"), List(
-      box("evacuation-safer-school", "evacuationSchoolTitle", show("evacuation-school-intro", "evacuationSchoolIntro")))),
-    section(ElementId("evacuation-lockers"), t("evacuationLockersTitle"), List(
-      box("evacuation-lockers-or-gaps", "evacuationLockersTitle",
-        show("evacuation-lockers-task", "evacuationLockersTask"),
-        show("evacuation-lockers-figure", "evacuationLockersFigure"),
-        contentChoice(ElementId("evacuation-lockers-choice"), lc("evacuationLockersChoice"),
-          List("TopLeft", "TopRight", "BottomLeft", "BottomRight").map(locker => lc(s"evacuationLocker$locker")), allowMultiple = true),
-        show("evacuation-lockers-prediction-question", "evacuationLockersPrediction"), input("evacuation-lockers-prediction"),
-        show("evacuation-lockers-test", "evacuationLockersTest"),
-        simulation("evacuation-lockers-experiment", CreateEvacuationWorkbook.sportsHall),
-        show("evacuation-lockers-results-task", "evacuationLockersResults"), input("evacuation-lockers-results")),
-      box("evacuation-gaps", "evacuationGapsTitle",
-        show("evacuation-gaps-prediction-question", "evacuationGapsPrediction"), input("evacuation-gaps-prediction"),
-        show("evacuation-gaps-results-task", "evacuationGapsResults"), input("evacuation-gaps-results")))),
-    section(ElementId("evacuation-door-width"), t("evacuationDoorTitle"), List(
-      box("evacuation-door-width-effect", "evacuationDoorTitle",
-        show("evacuation-door-task", "evacuationDoorTask"),
-        doorPlot("evacuation-door-prediction-plot", "evacuationDoorPredictionPlot"),
-        relationship("evacuation-door-prediction-relationship", "plotPredictedRelationship"),
-        show("evacuation-door-prediction-question", "evacuationDoorPrediction"), input("evacuation-door-prediction"),
-        show("evacuation-door-test", "evacuationDoorTest"),
-        simulation("evacuation-door-experiment", CreateEvacuationWorkbook.sportsHall),
-        doorPlot("evacuation-door-observation-plot", "evacuationDoorObservationPlot"),
-        relationship("evacuation-door-observation-relationship", "plotObservedRelationship"),
-        show("evacuation-door-results-task", "evacuationDoorResults"), input("evacuation-door-results")),
-      box("evacuation-faster", "evacuationFasterTitle",
-        show("evacuation-faster-task", "evacuationFasterTask"),
-        show("evacuation-faster-diagram", "evacuationFasterDiagram"), input("evacuation-faster-research")))),
-    section(ElementId("evacuation-masterplan"), t("evacuationBudgetTitle"), List(
-      container(ElementId("evacuation-budget"), t("evacuationBudgetTitle"), List(
-        show("evacuation-budget-task", "evacuationBudgetTask"), show("evacuation-budget-quote", "evacuationBudgetQuote")) ++
-        CreateEvacuationWorkbook.budgetMeasures.map { id =>
-          checklist(ElementId(s"evacuation-budget-$id"), t(s"evacuationBudget$id"))
-        } ++ List(show("evacuation-budget-justification-task", "evacuationBudgetJustification"), input("evacuation-budget-plan"))))),
-    section(ElementId("evacuation-model-audit"), t("evacuationAuditTitle"), List(
-      box("evacuation-audit", "evacuationAuditTitle",
-        show("evacuation-audit-intro", "evacuationAuditIntro"),
-        show("evacuation-order-question", "evacuationOrderTask"), input("evacuation-order")),
-      box("evacuation-movement", "evacuationMovementTitle",
-        show("evacuation-movement-task", "evacuationMovementTask"),
-        show("evacuation-factor1", "evacuationFactor1Example")),
-      movementFactor(2, List(show("evacuation-neighbours-task", "evacuationNeighbourTask"),
-        simulation("evacuation-neighbours-experiment", CreateEvacuationWorkbook.diagonalRoom))),
-      movementFactor(3, List(show("evacuation-factor3-name-prompt", "evacuationFactorName"), input("evacuation-factor3-name"))))),
-    section(ElementId("evacuation-experts"), t("evacuationExpertsTitle"), List(
-      box("evacuation-stumble", "evacuationStumbleTitle",
-        show("evacuation-stumble-question", "evacuationStumbleTask"),
-        contentChoice(ElementId("evacuation-stumble-possible"), lc("evacuationStumblePossible"),
-          List(lc("evacuationStumbleYes"), lc("evacuationStumbleNo"))),
-        show("evacuation-stumble-change-task", "evacuationStumbleChange"), input("evacuation-stumble-analysis")))),
-    section(ElementId("evacuation-further"), t("evacuationFurtherTitle"), List(
-      box("evacuation-model-prediction", "evacuationIntroduction",
-        show("evacuation-prediction-question", "evacuationPrediction"), input("evacuation-prediction")),
-      box("evacuation-corridor-experiment", "evacuationSimulationTitle",
-        show("evacuation-simulation-instructions", "evacuationExperimentTask"),
-        simulation("evacuation-layout-experiment", CreateEvacuationWorkbook.corridor),
-        show("evacuation-comparison-question", "evacuationComparison"), input("evacuation-comparison")),
-      box("evacuation-question-model", "evacuationLimitsTitle",
-        show("evacuation-model-limits-question", "evacuationLimitsTask"), input("evacuation-model-limits"),
-        show("evacuation-transfer-question", "evacuationTransferTask"), input("evacuation-transfer")),
-      box("evacuation-school-proposals-box", "evacuationSchoolTitle",
-        show("evacuation-school-proposals-task", "evacuationSchoolTask"), input("evacuation-school-proposals"))))
-  ), User.AndreGreubel)
+  private def dryRuns: WorkbookSection = {
+    WorkbookSection.titled(ElementId("evacuation-dry-runs"), key("dryRunsTitle"), List(
+      ExerciseContainer(ElementId("evacuation-dry-runs-orderly-box"), key("dryRunsTitle"), TextInteraction.question(key("dryRunsOrderlyTask"), ElementId("evacuation-dry-orderly"))),
+      ExerciseContainer(ElementId("evacuation-dry-runs-factors-box"), key("dryRunsFactorsTitle"), (ContentDisplay.text(ElementId("evacuation-dry-runs-factors-task"), key("dryRunsFactorsTask")) ::
+        CreateEvacuationWorkbook.factors.map(factor => LabeledCheckboxInteraction(ElementId(s"evacuation-factor-${nameFromKey(factor)}"), key(s"factor$factor"))).toList :::
+        TextInteraction.question(key("dryRunsOwnFactorsTask"), ElementId("evacuation-own-factors")))),
+      ExerciseContainer(ElementId("evacuation-dry-runs-decisive-box"), key("dryRunsDecisiveTitle"), List(
+        LabeledWorkbookElement.text(ElementId("evacuation-dry-runs-long-walks-todo-box"), key("todoTitle"), key("dryRunsLongWalksMissing"), TodoLabel),
+        decisiveFactors(ElementId("evacuation-decisive-long-walks"), "dryRunsLongWalksTask"),
+        ContentDisplay.text(ElementId("evacuation-dry-runs-sports-hall-sketch"), key("dryRunsSportsHallSketch")),
+        decisiveFactors(ElementId("evacuation-decisive-sports-hall"), "dryRunsSportsHallTask")))))
+  }
+
+  private def gridAutomaton: WorkbookSection = {
+    WorkbookSection.titled(ElementId("evacuation-grid-automaton"), key("gridAutomatonTitle"), List(
+      ExerciseContainer(ElementId("evacuation-grid-automaton-classroom-box"), key("gridAutomatonClassroomTitle"), List(
+        ContentDisplay.text(ElementId("evacuation-grid-automaton-classroom-task"), key("gridAutomatonClassroomTask")),
+        EvacuationConstructFloorInteraction(ElementId("evacuation-own-floor")))),
+      ExerciseContainer(ElementId("evacuation-grid-automaton-sports-hall-box"), key("gridAutomatonSportsHallTitle"), (
+        List(ContentDisplay.text(ElementId("evacuation-grid-automaton-sports-hall-task"), key("gridAutomatonSportsHallTask")), simulation(ElementId("evacuation-sports-hall-run"), CreateEvacuationWorkbook.sportsHall)) ++
+          TextInteraction.question(key("gridAutomatonStepsMeaning"), ElementId("evacuation-steps-meaning")) ++ TextInteraction.question(key("gridAutomatonStepsCount"), ElementId("evacuation-steps-count")))),
+      ExerciseContainer(ElementId("evacuation-grid-automaton-time-box"), key("gridAutomatonTimeTitle"), TextInteraction.question(key("gridAutomatonTimeTask"), ElementId("evacuation-time-derivation"))),
+      ExerciseContainer(ElementId("evacuation-grid-automaton-assumptions-box"), key("gridAutomatonAssumptionsTitle"), (
+        TextInteraction.question(key("gridAutomatonSpeedClaims"), ElementId("evacuation-speed-claims")) ++ TextInteraction.question(key("gridAutomatonSportsHallTime"), ElementId("evacuation-sports-hall-time"))))))
+  }
+
+  private def schoolImprovements: WorkbookSection = {
+    WorkbookSection.titled(ElementId("evacuation-school-improvements"), key("schoolImprovementsTitle"), List(
+      ExerciseContainer(ElementId("evacuation-school-improvements-safer-school-box"), key("schoolImprovementsTitle"), List(
+        ContentDisplay.text(ElementId("evacuation-school-improvements-intro"), key("schoolImprovementsIntro"))))))
+  }
+
+  private def lockers: WorkbookSection = {
+    WorkbookSection.titled(ElementId("evacuation-lockers"), key("lockersTitle"), List(
+      ExerciseContainer(ElementId("evacuation-lockers-box"), key("lockersTitle"), (
+        List(ContentDisplay.text(ElementId("evacuation-lockers-task"), key("lockersTask")), ContentDisplay.text(ElementId("evacuation-lockers-figure"), key("lockersFigure")),
+          WorkbookContentChoiceInteraction.of(ElementId("evacuation-lockers-choice"), key("lockersChoice"),
+            List("TopLeft", "TopRight", "BottomLeft", "BottomRight").map(locker => key(s"lockers$locker")), allowMultiple = true)) ++
+          TextInteraction.question(key("lockersPredictionQuestion"), ElementId("evacuation-lockers-prediction")) ++
+          List(ContentDisplay.text(ElementId("evacuation-lockers-test"), key("lockersTest")), simulation(ElementId("evacuation-lockers-experiment"), CreateEvacuationWorkbook.sportsHall)) ++
+          TextInteraction.question(key("lockersResultsTask"), ElementId("evacuation-lockers-results")))),
+      ExerciseContainer(ElementId("evacuation-lockers-gaps-box"), key("lockersGapsTitle"), (
+        TextInteraction.question(key("lockersGapsPrediction"), ElementId("evacuation-gaps-prediction")) ++ TextInteraction.question(key("lockersGapsResults"), ElementId("evacuation-gaps-results"))))))
+  }
+
+  private def doorWidth: WorkbookSection = {
+    WorkbookSection.titled(ElementId("evacuation-door-width"), key("doorWidthTitle"), List(
+      ExerciseContainer(ElementId("evacuation-door-width-effect-box"), key("doorWidthTitle"), (
+        List(ContentDisplay.text(ElementId("evacuation-door-width-task"), key("doorWidthTask")),
+          doorPlot(ElementId("evacuation-door-prediction-plot"), "doorWidthPredictionPlot"),
+          relationship(ElementId("evacuation-door-prediction-relationship"), "doorWidthPredictedRelationship")) ++
+          TextInteraction.question(key("doorWidthPrediction"), ElementId("evacuation-door-prediction")) ++
+          List(ContentDisplay.text(ElementId("evacuation-door-width-test"), key("doorWidthTest")),
+            simulation(ElementId("evacuation-door-experiment"), CreateEvacuationWorkbook.sportsHall),
+            doorPlot(ElementId("evacuation-door-observation-plot"), "doorWidthObservationPlot"),
+            relationship(ElementId("evacuation-door-observation-relationship"), "doorWidthObservedRelationship")) ++
+          TextInteraction.question(key("doorWidthResults"), ElementId("evacuation-door-results")))),
+      ExerciseContainer(ElementId("evacuation-door-width-faster-box"), key("doorWidthFasterTitle"), List(
+        ContentDisplay.text(ElementId("evacuation-door-width-faster-task"), key("doorWidthFasterTask")),
+        ContentDisplay.text(ElementId("evacuation-door-width-faster-diagram"), key("doorWidthFasterDiagram")),
+        TextInteraction(ElementId("evacuation-faster-research"))))))
+  }
+
+  private def masterplan: WorkbookSection = {
+    WorkbookSection.titled(ElementId("evacuation-masterplan"), key("masterplanTitle"), List(
+      ExerciseContainer(ElementId("evacuation-masterplan-budget-box"), key("masterplanTitle"), (
+      List(ContentDisplay.text(ElementId("evacuation-masterplan-task"), key("masterplanTask")), ContentDisplay.text(ElementId("evacuation-masterplan-quote"), key("masterplanQuote"))) ++
+        CreateEvacuationWorkbook.budgetMeasures.map(measure => LabeledCheckboxInteraction(ElementId(s"evacuation-budget-$measure"), key(s"budget$measure"))) ++
+        TextInteraction.question(key("masterplanJustification"), ElementId("evacuation-budget-plan"))))))
+  }
+
+  private def modelAudit: WorkbookSection = {
+
+    /** p. 18–19: one movement difference between the model's dots and real people. */
+    def movementFactor(n: Int, extra: Seq[WorkbookElement]) = {
+      val factor = s"factor$n"
+      def prompt(part: String) = ContentDisplay.text(ElementId(s"evacuation-model-audit-$factor-$part-prompt"), key(s"modelAuditFactor${part.capitalize}"))
+      ExerciseContainer(ElementId(s"evacuation-model-audit-$factor-box"), key(s"modelAuditFactor${n}Title"), extra ++ List(
+        prompt("description"), TextInteraction(ElementId(s"evacuation-$factor-description")),
+        WorkbookContentChoiceInteraction.of(ElementId(s"evacuation-$factor-direction"), key("modelAuditFactorDirection"),
+          List(key("modelAuditFaster"), key("modelAuditSlower"))),
+        prompt("amount"), TextInteraction(ElementId(s"evacuation-$factor-amount")),
+        prompt("rating"), TextInteraction(ElementId(s"evacuation-$factor-rating"))))
+    }
+
+    WorkbookSection.titled(ElementId("evacuation-model-audit"), key("modelAuditTitle"), List(
+      ExerciseContainer(ElementId("evacuation-model-audit-audit-box"), key("modelAuditTitle"), (ContentDisplay.text(ElementId("evacuation-model-audit-intro"), key("modelAuditIntro")) :: TextInteraction.question(key("modelAuditOrderTask"), ElementId("evacuation-order")))),
+      ExerciseContainer(ElementId("evacuation-model-audit-movement-box"), key("modelAuditMovementTitle"), List(
+        ContentDisplay.text(ElementId("evacuation-model-audit-movement-task"), key("modelAuditMovementTask")),
+        ContentDisplay.text(ElementId("evacuation-model-audit-factor1-example"), key("modelAuditFactor1Example")))),
+      movementFactor(2, List(ContentDisplay.text(ElementId("evacuation-model-audit-neighbour-task"), key("modelAuditNeighbourTask")),
+        simulation(ElementId("evacuation-neighbours-experiment"), CreateEvacuationWorkbook.diagonalRoom))),
+      movementFactor(3, TextInteraction.question(key("modelAuditFactorName"), ElementId("evacuation-factor3-name")))))
+  }
+
+  private def experts: WorkbookSection = {
+    WorkbookSection.titled(ElementId("evacuation-experts"), key("expertsTitle"), List(
+      ExerciseContainer(ElementId("evacuation-experts-stumble-box"), key("expertsStumbleTitle"), (
+      List(ContentDisplay.text(ElementId("evacuation-experts-stumble-task"), key("expertsStumbleTask")),
+        WorkbookContentChoiceInteraction.of(ElementId("evacuation-stumble-possible"), key("expertsStumblePossible"), List(key("expertsStumbleYes"), key("expertsStumbleNo")))) ++
+        TextInteraction.question(key("expertsStumbleChange"), ElementId("evacuation-stumble-analysis"))))))
+  }
+
+  private def further: WorkbookSection = {
+    WorkbookSection.titled(ElementId("evacuation-further"), key("furtherTitle"), List(
+      ExerciseContainer(ElementId("evacuation-further-prediction-box"), key("furtherPredictionTitle"), TextInteraction.question(key("furtherPrediction"), ElementId("evacuation-prediction"))),
+      // The simulator's card and the test workbook show the same title and task.
+      ExerciseContainer(ElementId("evacuation-further-corridor-box"), WorkbookContentLabel.DigitalWorkbooks("evacuationSimulationTitle"), List(
+        ContentDisplay.text(ElementId("evacuation-further-experiment-task"), WorkbookContentLabel.DigitalWorkbooks("evacuationExperimentTask")),
+        simulation(ElementId("evacuation-layout-experiment"), CreateEvacuationWorkbook.corridor)) ++ TextInteraction.question(key("furtherComparison"), ElementId("evacuation-comparison"))),
+      ExerciseContainer(ElementId("evacuation-further-limits-box"), key("furtherLimitsTitle"), (
+        TextInteraction.question(key("furtherLimitsTask"), ElementId("evacuation-model-limits")) ++ TextInteraction.question(key("furtherTransferTask"), ElementId("evacuation-transfer")))),
+      ExerciseContainer(ElementId("evacuation-further-proposals-box"), key("schoolImprovementsTitle"), TextInteraction.question(key("furtherSchoolTask"), ElementId("evacuation-school-proposals")))))
+  }
 }
 
 object CreateEvacuationWorkbook {

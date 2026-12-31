@@ -7,11 +7,10 @@ import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.abstractions.grading.Verdict
 import it.evadid.workbook.elements.structure.{LevelVariants, WorkbookLevel}
 import it.evadid.workbook.interactions.programming.ProgrammingExerciseStage
-import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
 import munit.FunSuite
 
-import scala.concurrent.{ExecutionContext, Future}
+import scala.concurrent.ExecutionContext
 
 /** The plant workshop on levels and stages (docs/architecture/workbooks/plant-workshop.md): each code section offers
   * ordering at the entry level and a stage of the one sketch at the advanced level; the stages' unit tests fail the
@@ -80,18 +79,13 @@ class PlantWorkshopStagesSpec extends FunSuite {
     assert(stages.zip(stages.drop(1)).forall((before, after) => before.checkedTests.toSet.subsetOf(after.checkedTests.toSet)))
   }
 
-  /** Each test's verdict on `state`, by its id. */
-  private def verdicts(state: ProgrammingState): Future[Map[String, Verdict]] = Future.traverse(stages.last.exercise.graders.availableGraders.collect {
-    case grader: ProgrammingUnitTestGrader => grader
-  })(grader => grader.gradeState(state, CPythonRuntime.client).map(grader.testId -> _.verdict)).map(_.toMap)
-
   test("the starting sketch solves no stage, a solution solves them all") {
     assume(CPythonRuntime.available, "python3 is not installed")
     val start = stages.head.exercise.initProgram
     val solved = ProgrammingState.fromRaw(solution, ArduinoC, Set(KnownDependencies.arduino, KnownDependencies.system))
     for {
-      failed <- verdicts(start)
-      passed <- verdicts(solved)
+      failed <- UnitTestVerdicts.of(stages.last.exercise, start)
+      passed <- UnitTestVerdicts.of(stages.last.exercise, solved)
     } yield {
       assert(stages.forall(_.checkedTests.exists(failed(_) != Verdict.Correct)), failed.toString)
       assert(passed.values.forall(_ == Verdict.Correct), passed.toString)

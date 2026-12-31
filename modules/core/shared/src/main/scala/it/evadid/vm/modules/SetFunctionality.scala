@@ -99,14 +99,15 @@ object SetFunctionality {
     case _ => false
   }
 
-  private def isSet(value: BeExpression) = value.staticInformationExpression.staticType.isInstanceOf[SetType]
+  /** Whether `value` is statically a set. */
+  def isSet(value: BeExpression): Boolean = value.staticInformationExpression.staticType.isInstanceOf[SetType]
 
   /** `intrinsic` called on `set` with `arguments`, or why their types do not fit: the set algebra takes a set, the
     * operations with items a list or set.
     */
   def bound(intrinsic: BeIntrinsic, set: BeExpression, arguments: List[BeExpression]): Either[UnsupportedReason, BeFunctionCall] = arguments match {
     case List(other) if algebra.contains(intrinsic) && !isSet(other) => Left(UnsupportedReason.SetArgument(methodNames(intrinsic)))
-    case List(other) if withItems(intrinsic) && !(isSet(other) || other.staticInformationExpression.staticType.isInstanceOf[BeDataType.ListType]) =>
+    case List(other) if withItems(intrinsic) && !(isSet(other) || ListFunctionality.isList(other)) =>
       Left(UnsupportedReason.SetItems(methodNames(intrinsic)))
     case _ => Right(call(intrinsic, set, arguments))
   }

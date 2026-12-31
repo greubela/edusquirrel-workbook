@@ -1,15 +1,12 @@
 package it.evadid.workbook.content
 
-import it.evadid.workbook.content.test.CreateTestWorkbook
-
 /** A page of the client and its address: the one place that turns a path below `homepage/` into a page and a page into
   * its path. Every such page is the one document `homepage/app.html`, which the servers deliver for paths without a file
   * (`deployment/client/homepage.htaccess`, `tools/dev/site-files.mjs`, GitHub Pages' `404.html`); the client reads the
   * route from its address and starts the page.
   *
-  * Addresses: `workbook/` (the catalogue), `workbook/<catalogue id>/` (a workbook, [[DigitalWorkbookCatalog]], and the
-  * developer's design workbook `workbook/design/`), `editor/<editor>/`, `tool/<tool>/` and `shapeOfTheDay/`
-  * ([[ShapeOfTheDay]]).
+  * Addresses: `workbook/` (the catalogue), `workbook/<page id>/` (a workbook, [[WorkbookRegister]]),
+  * `editor/<editor>/`, `tool/<tool>/` and `shapeOfTheDay/` ([[ShapeOfTheDay]]).
   */
 enum SiteRoute {
   case Catalogue
@@ -78,18 +75,10 @@ object SiteRoute {
   private val ToolSection = "tool"
   private val ShapeOfTheDaySection = "shapeOfTheDay"
 
-  /** The workbook for developers, which the catalogue does not list. */
-  val DesignWorkbook = "design"
-
-  /** The factory of the workbook page `id`. */
-  def workbookFactory(id: String): Option[WorkbookFactory] =
-    if id == DesignWorkbook then Some(CreateTestWorkbook())
-    else DigitalWorkbookCatalog.nativeWorkbook(id).map(_.factory())
-
   /** The page at `path` (below `homepage/`, with or without its final `/`, without query and fragment). */
   def parse(path: String): Option[SiteRoute] = path.stripSuffix("/").split('/').toList match {
     case List(WorkbookSection) => Some(Catalogue)
-    case List(WorkbookSection, id) => Option.when(workbookFactory(id).nonEmpty)(Workbook(id))
+    case List(WorkbookSection, id) => Option.when(WorkbookRegister.named(id).nonEmpty)(Workbook(id))
     case List(EditorSection, name) => SiteEditor.values.find(_.name == name).map(Editor(_))
     case List(ToolSection, name) => SiteTool.values.find(_.name == name).map(Tool(_))
     case List(ShapeOfTheDaySection) => Some(ShapeOfTheDay)
@@ -101,7 +90,7 @@ object SiteRoute {
     */
   val formerFolders: Map[String, SiteRoute] = Map(
     "workbooks" -> Catalogue,
-    "workbookDesign" -> Workbook(DesignWorkbook),
+    "workbookDesign" -> Workbook(WorkbookRegister.Design),
     "evacuationWorkbook" -> Workbook("evacuation"),
     "plantWorkshopWorkbook" -> Workbook("plant"),
     "blockchainWorkbook" -> Workbook("blockchain"),

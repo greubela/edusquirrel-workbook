@@ -10,7 +10,9 @@ import it.evadid.vm.code.abstractions.BeExpression
 
 /** How a language writes a call of a shared built-in or library function: the call `path` with `arity` arguments (any
   * arity when none) means `meaning` of its arguments in the neutral layer, unless the program defines `shadowedBy`
-  * itself. `meaning` gives none when the arguments do not fit (e.g. `Math.floor` of something other than a division).
+  * itself: a library it holds as its own definitions (Java's `WorkbookText`) or a Snap block. A name a built-in takes
+  * shadows nothing, as reading renames a program's own definition of it ([[IntrinsicSpellings.reservedNames]]).
+  * `meaning` gives none when the arguments do not fit (e.g. `Math.floor` of something other than a division).
   * A Snap block that names its function in a menu (`sqrt of`, `length of text`) has those `options` before its
   * arguments: written first, and read only where they stand ([[read]]).
   */
@@ -28,6 +30,17 @@ object IntrinsicSpelling {
   def option(name: String): NeutralExpression = E.Literal(StringLiteral.quote(name))
 }
 
+/** How a language writes a shared constant as a name or field: `path` (`pi`, `Math.PI`, `HIGH`, `Arduino.HIGH`) means
+  * the call of the shared function `meaning` without arguments, unless the program defines the path's first name
+  * itself ([[ReadIntrinsicCalls]]).
+  */
+final case class IntrinsicField(language: ProgrammingLanguage, path: Seq[String], meaning: Seq[String])
+
+/** A call a language writes that has no shared meaning ([[IntrinsicSpellings.unsupportedCall]]): the call of `path`,
+  * or with `wholeModule` every call into the module `path` names that no spelling reads (Python's `math.log`).
+  */
+final case class UnsupportedCall(language: ProgrammingLanguage, path: Seq[String], wholeModule: Boolean = false)
+
 /** One theme of intrinsics (operators, math, conversions, lists, …): how each language writes them. Themes are listed in
   * [[IntrinsicSpellings]].
   */
@@ -36,8 +49,20 @@ trait IntrinsicTheme {
 
   def definitions: Seq[(String, BeDefineFunction)] = Seq.empty
 
+  /** The shared constants a language writes as names or fields. */
+  def fields: Seq[IntrinsicField] = Seq.empty
+
+  /** The calls of this theme's kind a language writes that are known to have no shared meaning. */
+  def unsupported: Seq[UnsupportedCall] = Seq.empty
+
+  /** How the binder resolves uses of this theme's operations whose meaning depends on types, in the order they are
+    * tried.
+    */
+  private[conversion] def resolutions: Seq[TypedResolution] = Seq.empty
+
   /** Operations a language writes as methods of a value of this theme's type, by name and number of arguments. Which
-    * values have the type is known only when binding, so the binder reads these.
+    * values have the type is known only when binding, so the theme's resolutions read these
+    * ([[TypedResolution.methods]]).
     */
   def methods: Map[(ProgrammingLanguage, String, Int), BeIntrinsic] = Map.empty
 
