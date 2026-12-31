@@ -171,7 +171,7 @@ and main code only tests use (`successOrThrow`, `HtmlTabbedElement.selectable`, 
 - MathWorld (React/TS/Vite) is built in every CI run but not by the webspace deploy; the standalone pages load
   `structure-editor.css` and with it the platform's global rules.
 - `CompressionExperiment` repeats the rules of the JS original with a different metadata rule; its generators depend on
-  fragile text positions. `import-phishing-mails.py` no longer produces the checked-in file.
+  fragile text positions.
 - Deployment: the MySQL version in five places, `server.env` validated twice, library versions split between
   `build.sbt` and `project/Dependencies.scala`, the MIME table three times in `tools/dev`, dev origins in the
   production CSP of `app.html`; worker and server build the error `ExecutionClientResponse` each themselves.

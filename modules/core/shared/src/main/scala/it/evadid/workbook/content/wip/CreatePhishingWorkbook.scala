@@ -207,7 +207,7 @@ case class CreatePhishingWorkbook() extends NativeEditionFactory {
     section(s, (spoofingBasics(s) ++ List(
       written(s, "t2Lookalike", "t2LookalikeLead"),
       text(s, "t2CharactersLead"), infoOf(s, "characters", "t2CharactersBox", TermLabel, text(s, "t2Characters"),
-        text(s, "t2CharactersCaption"), columns(s, "t2CharactersTables", "t2CharactersTable1", "t2CharactersTable2", "t2CharactersTable3")),
+        text(s, "t2CharactersCaption"), text(s, "t2CharactersTable")),
       written(s, "t2Name"),
       task(s, "t2Decode", List("t2DecodeLead"), answer(s, "t2Decode", Some(TextCheck(AcceptedAnswer.spellings("Passwort", "PASSWORT"))))),
       info(s, "unicode", "t2UnicodeBox", "t2Unicode"),
