@@ -26,19 +26,11 @@ rule" ([AGENTS.md](../../../AGENTS.md#golden-rules)). Work with its own design l
   client's `LineResult`), and geometric tolerances from 1e-6 to 1e-12 are spread over seven files. Needs a design.
 - **Translatable text.** Messages are `MessageText`, but `ExecutionOutcome` (`Unrunnable`, `Failed`, `TimedOut`) still
   carries string reasons.
-- **Validation errors users see.** Core transitions report errors as `Either[String, …]` (mainly `workbook/authoring`
-  and `vm/editing`); the workbook editor shows these English sentences as they are (`WorkbookEditorState`), while the
-  block editor matches string codes (`BeProgramStructure.validName` returns `Left("taken")` / `Left("invalid")`, read
-  by `BlockVariableDialog`). Direction: `MessageText` or an enum for errors a user sees, strings only for technical ones.
 - **Tooltips.** Native `title` (about 55 places), the CSS tooltip of `LaminarRenderHelper.createTooltip`
   (`custom-tooltip-target`, `data-tooltip` in `client-components.css`) and own hover boxes
   (`workbook-interactions.css`, the run flags in CodeMirror) look and behave differently; the
   [controls guide](../../lookandfeel/controls-and-layout.md) names no way. Needs a look-and-feel decision first.
 
-- **Converters and codecs in the evacuation module.** `evacuation/core/io` keeps its own framework (`Converter`,
-  `Bijection`, `Encoder`, `Decoder`, `IO` and about 20 instances, Base64 among them) beside core's
-  `TypeConverter`/`Serializer` and the upickle codecs; Base64 is also written in `LoadedFile` and the browser helpers.
-  Direction: keep only what compression and sprite maps really need, on core's converters.
 - **Two evacuation engines with parallel strategies.** The grid simulation (`evacuationGrid`, `EvacuationStrategy`)
   and the flow simulation (`evacuationFlow`, `FlowStrategy`/`EvacuationFlowStrategy`) each define a
   `ClosestGoalStrategy` and a `MultipleGoalStrategy` and their own routing map (`RoutingMap`, `FlowRoutingMap`). Both

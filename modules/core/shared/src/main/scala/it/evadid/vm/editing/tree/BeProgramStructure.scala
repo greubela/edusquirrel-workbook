@@ -6,6 +6,7 @@ import it.evadid.vm.code.controlStructures.BeSequence
 import it.evadid.vm.code.defining.BeDefineFunction.Constructor
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable}
 import it.evadid.vm.code.usage.{BeAssignVariable, BeUseValue}
+import it.evadid.vm.editing.text.StructureEdits.Refusal
 import it.evadid.vm.naming.{BeEntityName, SourceNames}
 import it.evadid.vm.types.BeChildRole.{BodySequence, ExpressionInSequence, MethodInClass}
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
@@ -105,19 +106,20 @@ object BeProgramStructure {
   }
 
   /** A name usable in every language ([[SourceNames.isName]]; reserved words are kept apart when written), not yet
-    * taken among `taken`.
+    * taken among `taken`; else why not ([[Refusal.InvalidName]], [[Refusal.Exists]]), as the text editors' structure edits
+    * name it.
     */
-  def validName(name: String, taken: Seq[BeEntityName]): Either[String, BeEntityName] = {
+  def validName(name: String, taken: Seq[BeEntityName]): Either[Refusal, BeEntityName] = {
     val trimmed = name.trim
-    if !SourceNames.isName(trimmed) then Left("invalid")
+    if !SourceNames.isName(trimmed) then Left(Refusal.InvalidName)
     else {
       val entity = BeEntityName.fromCodeString(trimmed)
-      if taken.exists(_.universalInterpretation() == entity.universalInterpretation()) then Left("taken") else Right(entity)
+      if taken.exists(_.universalInterpretation() == entity.universalInterpretation()) then Left(Refusal.Exists) else Right(entity)
     }
   }
 
   /** A new variable of `dataType`, initialised with its default value. */
-  def newVariable(program: BeProgram, focus: BeFocus, name: String, dataType: BeDataType): Either[String, BeAssignVariable] =
+  def newVariable(program: BeProgram, focus: BeFocus, name: String, dataType: BeDataType): Either[Refusal, BeAssignVariable] =
     validName(name, knownVariables(program, focus).map(_.name))
       .map(entity => BeAssignVariable(BeDefineVariable(entity, dataType), defaultValue(dataType)))
 

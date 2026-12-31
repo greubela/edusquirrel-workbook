@@ -1,8 +1,7 @@
 package it.evadid.core.datastructures.file
 
+import it.evadid.core.util.io.Base64Text
 import upickle.default.*
-
-import java.util.Base64
 
 trait LoadedFile {
 
@@ -28,8 +27,8 @@ object LoadedFile {
 
   given ReadWriter[LoadedFile] = readwriter[LoadedFileJson].bimap[LoadedFile](
     file => LoadedFileJson(file.description.filenameWithExtension, file.description.mediaType, file.description.copyrightInfo,
-      Base64.getEncoder.encodeToString(file.data)),
-    json => NamedDataFileDescription(json.filename, Base64.getDecoder.decode(json.base64Data), json.copyrightInfo, json.mediaType)
+      Base64Text.write(file.data)),
+    json => NamedDataFileDescription(json.filename, Base64Text.read(json.base64Data), json.copyrightInfo, json.mediaType)
   )
 
   def apply(description: FileDescription, data: Array[Byte]): LoadedFile = BasicLoadedFile(description, data)
