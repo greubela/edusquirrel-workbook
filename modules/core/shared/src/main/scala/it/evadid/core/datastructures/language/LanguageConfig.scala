@@ -11,6 +11,8 @@ final case class LanguageConfig(
     availableProgrammingLanguages: Seq[ProgrammingLanguage] = Nil,
     defaultProgrammingLanguage: Option[ProgrammingLanguage] = None
 ) derives ReadWriter {
+  // Repeated as WorkbookEdits.setLanguages' refusal NoHumanLanguage, the editor's message to the author; this check
+  // guards decoding and every other construction, which have no one to tell.
   require(availableHumanLanguages.nonEmpty, "A workbook offers at least one human language")
   require(defaultHumanLanguage.forall(availableHumanLanguages.contains), s"Default $defaultHumanLanguage is not offered")
   require(defaultProgrammingLanguage.forall(availableProgrammingLanguages.contains), s"Default $defaultProgrammingLanguage is not offered")
