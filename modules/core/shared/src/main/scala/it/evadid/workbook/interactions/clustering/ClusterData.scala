@@ -11,9 +11,13 @@ final case class ClusterData(points: Seq[Point[Double]], xLabel: String, yLabel:
   /** After a click at `at` ([[ClusterData.toggled]]). */
   def toggled(at: Point[Double], reach: Double): ClusterData = copy(points = ClusterData.toggled(points, at, reach, ClusterData.maxPoints))
 
-  /** With other axis names; `;`, which separates the names in [[csv]], becomes a comma. */
-  def withNames(x: String = xLabel, y: String = yLabel): ClusterData =
-    copy(xLabel = x.replace(';', ',').trim, yLabel = y.replace(';', ',').trim)
+  /** With other axis names; `;`, which separates the names in [[csv]], becomes a comma. Unchanged where both would be
+    * numbers, as they would then be read as a point.
+    */
+  def withNames(x: String = xLabel, y: String = yLabel): ClusterData = {
+    val named = copy(xLabel = x.replace(';', ',').trim, yLabel = y.replace(';', ',').trim)
+    if Seq(named.xLabel, named.yLabel).forall(ClusterData.coordinate(_).nonEmpty) then this else named
+  }
 
   /** The data set as text: a header with the axes' names, then one point per line, separated by `;`. */
   def csv: String = (s"$xLabel;$yLabel" +: points.map(p => s"${p.x};${p.y}")).mkString("\n")
@@ -37,6 +41,8 @@ object ClusterData {
       case None => points
     }
 
+  private def coordinate(cell: String): Option[Double] = cell.replace(',', '.').toDoubleOption.filter(_.abs <= maxCoordinate)
+
   /** The data set a text in the form of [[ClusterData.csv]] holds (the example files' form); why it holds none. Values
     * may also be separated by tabs or commas; with `;` or tabs a decimal comma is read as a point. A first line
     * with two numbers is a point, any other the header. A byte order mark before it, as
@@ -46,7 +52,6 @@ object ClusterData {
     val lines = text.stripPrefix("\uFEFF").linesIterator.map(_.trim).filter(_.nonEmpty).toList
     def cells(line: String): List[String] =
       line.split(Seq(";", "\t").find(line.contains(_)).getOrElse(","), -1).toList.map(_.trim)
-    def coordinate(cell: String): Option[Double] = cell.replace(',', '.').toDoubleOption.filter(_.abs <= maxCoordinate)
     def point(line: String): Option[Point[Double]] = cells(line) match {
       case List(x, y) => for (px <- coordinate(x); py <- coordinate(y)) yield Point(px, py)
       case _ => None
