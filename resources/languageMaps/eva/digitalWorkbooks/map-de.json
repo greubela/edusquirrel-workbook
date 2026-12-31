@@ -30,6 +30,7 @@
   "evacuationPresetSportsHallDefault": "Sporthalle (DF120)",
   "evacuationPresetWhiteHouse": "Weißes Haus (Wohngeschoss)",
   "evacuationPresetDidacticsCentre": "Didaktik- und Sprachenzentrum (Uni Würzburg, EG)",
+  "evacuationPresetLibraryCentre": "Bibliotheks- und Sprachenzentrum (Uni Würzburg, EG)",
   "evacuationPreview": {"template": "_ × _ Zellen · _ Personen · _ Ausgänge"},
   "evacuationComplete": "Konstruktionskriterien erfüllt.",
   "evacuationIncomplete": "Konstruktionskriterien noch nicht erfüllt.",

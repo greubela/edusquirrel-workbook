@@ -45,6 +45,7 @@ object ScenarioEditor {
     "evacuationPresetSportsHallTopdown" -> DefaultFloors.tdSportsHall40,
     "evacuationPresetSportsHallDefault" -> DefaultFloors.dfSportsHall120,
     "evacuationPresetWhiteHouse" -> EvacuationBuildings.whiteHouse,
-    "evacuationPresetDidacticsCentre" -> EvacuationBuildings.didacticsCentre)
+    "evacuationPresetDidacticsCentre" -> EvacuationBuildings.didacticsCentre,
+    "evacuationPresetLibraryCentre" -> EvacuationBuildings.libraryCentre)
 
 }

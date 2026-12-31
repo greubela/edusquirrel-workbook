@@ -16,7 +16,7 @@ class EvacuationExperimentSpec extends FunSuite {
     for (speed <- List(Double.NaN, Double.PositiveInfinity, Double.NegativeInfinity, 0.0, -1.0, 0.001, 21.0))
       intercept[IllegalArgumentException](EvacuationSettings(speedMetresPerSecond = speed))
     intercept[IllegalArgumentException](EvacuationSettings().secondsFor(-1))
-    intercept[IllegalArgumentException](EvacuationSettings().secondsFor(251))
+    intercept[IllegalArgumentException](EvacuationSettings().secondsFor(EvacuationExperiment.maxSteps + 1))
   }
   test("speed drafts accept dot or comma decimals and reject incomplete/nonfinite values") {
     assertEquals(EvacuationSettings.parseSpeed(" 1,5 "), Some(1.5))
@@ -46,7 +46,7 @@ class EvacuationExperimentSpec extends FunSuite {
     intercept[IllegalArgumentException](base.copy(outcome = EvacuationOutcome.Evacuated))
     intercept[IllegalArgumentException](base.copy(remainingPeople = 0))
     intercept[IllegalArgumentException](base.copy(outcome = EvacuationOutcome.StepLimit))
-    assertEquals(base.copy(steps = 250, outcome = EvacuationOutcome.StepLimit).remainingPeople, 1)
+    assertEquals(base.copy(steps = EvacuationExperiment.maxSteps, outcome = EvacuationOutcome.StepLimit).remainingPeople, 1)
   }
   test("settings and named run snapshots survive learner-state serialization") {
     val settings = EvacuationSettings(EvacuationNeighbourhood.Eight, 3)

@@ -54,7 +54,19 @@ Choosing Simulate runs the answer as it is; a change of the answer while simulat
 the user's settings (`UserConfig.evacuationConfig`, `EditorSettings.Evacuation`), changed on the settings page or in the
 settings tab; neighbourhood and walking speed belong to the simulation's answer.
 
-Animation state is transient. Runs have finite budgets and retain
-explicit evacuated, blocked or step-limit outcomes. A blocked run must not be
+Animation state is transient. A grid run stops after `EvacuationExperiment.maxSteps` steps and retains an
+explicit evacuated, blocked or step-limit outcome; grids have no size limit. The closest-goal strategy finds every
+cell's shortest ways to its closest exits in one breadth-first search from all exits (`RoutingMap.toClosestExits`), so
+its cost does not grow with the number of exit cells. A blocked run must not be
 plotted as a successful evacuation. Later layout edits do not rewrite earlier
 measurements or predictions.
+
+The grid editors' presets include real buildings at 0.5 m per tile (`EvacuationBuildings`): thin walls between the
+tiles (`EvacuationFloorPlan.drawn`) and exits a few metres behind the doors.
+
+## Open
+
+- **Runs in a Web Worker.** A grid run is computed in the page's thread, so a large building freezes the page for
+  seconds while it runs. Showing "being calculated" first (a run as an annotation of the experiment) only lets the page
+  draw before it freezes; a run that does not block the page needs a Web Worker, with the floor and the result
+  serialized across. Floors stay bounded by what a run can compute in reasonable time.

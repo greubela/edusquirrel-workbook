@@ -14,7 +14,7 @@ class EvacuationPlaybackSpec extends FunSuite {
 
   private def controller = new EvacuationPlayback(Val(1))
 
-  private def simulate(plan: EvacuationFloorPlan, limit: Int = 250) = EvacuationStep.calculateEvacuation(
+  private def simulate(plan: EvacuationFloorPlan, limit: Int = EvacuationExperiment.maxSteps) = EvacuationStep.calculateEvacuation(
     plan.floorMap, Neighbourhood.neumann,
     ClosestGoalStrategy(PersonOrderSelector.getIdSelector[CGSimInfo, CGStepInfo], stableRoutes = true), limit)
 

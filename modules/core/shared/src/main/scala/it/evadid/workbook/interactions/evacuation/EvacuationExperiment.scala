@@ -55,7 +55,7 @@ case class EvacuationExperiment(floor: EvacuationFloorPlan, settings: Evacuation
 }
 
 object EvacuationExperiment {
-  val maxSteps = 250
+  val maxSteps = 512
   val maxMeasurements = 12
 
   def initial: EvacuationExperiment = EvacuationExperiment(EvacuationFloorPlan.empty())
