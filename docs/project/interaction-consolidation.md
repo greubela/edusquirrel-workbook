@@ -46,8 +46,11 @@ the stitching chapter, the design workbook and the other catalogue workbooks are
   (`AcceptedAnswer.Number.bound`).
 - The field with its marks, reading and spinner is `NumberField`, also for the network trainer's weights.
 - The spinner (`NumberSpinner`, also in the evacuation simulators) steps the number (`NumberMode.stepped`): a whole
-  one from the value read, a decimal one through Algebrite (exact fractions so that 0.2 + 0.1 is 0.3); it keeps the
-  mark and the unit. Only decimal steps wait for Algebrite to load.
+  one from the value read, a decimal one as Algebrite simplifies it with the step (exact fractions so that 0.2 + 0.1 is
+  0.3); it keeps the mark and the unit.
+- Reading, checking and stepping calculate with Algebrite in the browser (`SymbolicMath`), so `sqrt(3)^2` is exactly 3
+  in all of them. `ReadNumber`'s own floating point calculation covers what has no exact value (`sin(2)`), the time
+  until Algebrite has loaded, and the JVM.
 
 ## Choosing, assigning, ordering
 

@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.network
 
+import it.evadid.core.datastructures.geometry.Point
 import com.raquo.laminar.api.L.*
 import com.raquo.laminar.codecs.StringAsIsCodec
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn

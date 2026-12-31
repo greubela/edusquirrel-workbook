@@ -26,6 +26,9 @@ object Algebrite extends EvaExternalDependency[Algebrite.Api] {
 
   override def preload(): Future[Unit] = runtime.preload()
 
+  /** For synchronous calculations that have another way while Algebrite is not loaded. */
+  def ifLoaded: Option[Api] = Option.when(available)(Native)
+
   /** For synchronous calculations after preload/createInstance has completed. */
   def loaded: Api = {
     require(available, "Algebrite has not been preloaded")
