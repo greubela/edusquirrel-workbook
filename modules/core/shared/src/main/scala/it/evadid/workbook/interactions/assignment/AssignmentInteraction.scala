@@ -36,6 +36,7 @@ enum AssignmentLayout derives ReadWriter {
 /** Assigns each item one of the categories. A category may take several items or none, so categories can be
   * distractors. With `expected` (the correct category of every item) an [[AssignmentGrader]] grades it; without, it
   * is ungraded, as a survey. The companion's methods build the common configurations.
+  * To do (docs/project/interaction-consolidation.md): an item in several categories (n:m).
   */
 case class AssignmentInteraction(override val elementId: ElementId, instruction: Option[LanguageMapContentId],
     items: Seq[AssignmentItem], categories: Seq[WorkbookContent], expected: Option[Seq[Int]],
