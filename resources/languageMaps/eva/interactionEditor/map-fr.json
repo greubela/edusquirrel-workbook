@@ -625,6 +625,8 @@
   "Message-Intrinsic-PrintInlineErr": "afficher une erreur sans retour à la ligne",
   "Message-Intrinsic-Random": "nombre aléatoire",
   "Message-Intrinsic-RandomInteger": "nombre entier aléatoire",
+  "Message-Intrinsic-Robot": "commande de robot",
+  "Message-Intrinsic-RobotCommand": {"template": "commande de robot _"},
   "Message-Intrinsic-RoundHalfUp": "arrondir",
   "Message-Intrinsic-SetAdd": "ajouter à l’ensemble",
   "Message-Intrinsic-SetAddAll": "tout ajouter à l’ensemble",

@@ -637,6 +637,8 @@
   "Message-Intrinsic-PrintInlineErr": "Fehlerausgabe ohne Zeilenumbruch",
   "Message-Intrinsic-Random": "Zufallszahl",
   "Message-Intrinsic-RandomInteger": "zufällige ganze Zahl",
+  "Message-Intrinsic-Robot": "Roboter-Befehl",
+  "Message-Intrinsic-RobotCommand": {"template": "Roboter-Befehl _"},
   "Message-Intrinsic-RoundHalfUp": "runden",
   "Message-Intrinsic-SetAdd": "zur Menge hinzufügen",
   "Message-Intrinsic-SetAddAll": "alle zur Menge hinzufügen",

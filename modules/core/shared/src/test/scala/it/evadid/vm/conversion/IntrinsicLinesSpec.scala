@@ -1,18 +1,17 @@
 package it.evadid.vm.conversion
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, Java, ProgrammingLanguage, Python}
-import it.evadid.vm.code.defining.BeIntrinsic
+import it.evadid.vm.code.defining.{BeDependency, BeIntrinsic}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.vm.conversion.intrinsics.IntrinsicThemeId
+import it.evadid.vm.conversion.intrinsics.{IntrinsicMeanings, IntrinsicThemeId}
 import it.evadid.vm.state.ProgrammingStateTextBased
 import munit.FunSuite
 import it.evadid.core.datastructures.language.MapTexts.getInLanguage
 
 /** Where reading binds code to shared built-ins, per line ([[ConversionAnalysis.intrinsics]]). */
 class IntrinsicLinesSpec extends FunSuite {
-  private def lines(text: String, language: ProgrammingLanguage, turtle: Boolean = false): Map[Int, Vector[String]] =
-    ProgrammingStateConverter.conversionAnalysis(ProgrammingStateTextBased.fromRaw(text, language,
-        if turtle then Set(KnownDependencies.turtle) else Set.empty), Nil)
+  private def lines(text: String, language: ProgrammingLanguage, libraries: BeDependency*): Map[Int, Vector[String]] =
+    ProgrammingStateConverter.conversionAnalysis(ProgrammingStateTextBased.fromRaw(text, language, libraries.toSet), Nil)
       .intrinsics.map(line => line.location.span.startLine -> line.uses.map(_.meaning.getInLanguage(English))).toMap
 
   test("Java arrays mean the shared lists: creating, reading, setting and their length") {
@@ -49,10 +48,21 @@ class IntrinsicLinesSpec extends FunSuite {
   }
 
   test("turtle calls in Java and Python name their command; print is the system's") {
-    assertEquals(lines("forward(10);\nTurtle.turnLeft(90);\nSystem.out.println(1);", Java, turtle = true),
+    assertEquals(lines("forward(10);\nTurtle.turnLeft(90);\nSystem.out.println(1);", Java, KnownDependencies.turtle),
       Map(1 -> Vector("turtle command forward"), 2 -> Vector("turtle command left"), 3 -> Vector("print")))
-    assertEquals(lines("forward(10)\nturtle.penup()\nprint(1)\n", Python, turtle = true),
+    assertEquals(lines("forward(10)\nturtle.penup()\nprint(1)\n", Python, KnownDependencies.turtle),
       Map(1 -> Vector("turtle command forward"), 2 -> Vector("turtle command pen_up"), 3 -> Vector("print")))
+  }
+
+  test("every built-in has a meaning, so that analysing a program that calls it does not fail") {
+    BeIntrinsic.values.foreach(IntrinsicMeanings.of)
+  }
+
+  test("robot calls name their command by its canonical name, whichever spelling the program uses") {
+    assertEquals(lines("Robot.turn_left()\nRobot.schritt()\nwhile not Robot.is_wall():\n    Robot.move()\n", Python, KnownDependencies.robot),
+      Map(1 -> Vector("robot command turn_left"), 2 -> Vector("robot command move"), 3 -> Vector("robot command is_wall"),
+        4 -> Vector("robot command move")))
+    assertEquals(lines("Robot.turnLeft();", Java, KnownDependencies.robot), Map(1 -> Vector("robot command turn_left")))
   }
 
   test("a line with several built-ins lists each once, in the page's language, with its theme") {
@@ -80,7 +90,7 @@ class IntrinsicLinesSpec extends FunSuite {
   }
 
   test("a parameter named like a turtle command shadows it: its call is the program's own") {
-    assertEquals(lines("def apply(fd):\n    fd(2)\n\nforward(1)\n", Python, turtle = true), Map(4 -> Vector("turtle command forward")))
+    assertEquals(lines("def apply(fd):\n    fd(2)\n\nforward(1)\n", Python, KnownDependencies.turtle), Map(4 -> Vector("turtle command forward")))
   }
 
   test("without the turtle library a turtle command's call is no built-in") {
