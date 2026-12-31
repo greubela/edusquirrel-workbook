@@ -78,7 +78,6 @@
   "ProgramData-Title": "Daten nach main()",
   "ProgramData-List": "Zahlenliste",
   "ProgramData-Sudoku": "Sudoku",
-  "ProgramData-Running": "main() wird ausgeführt …",
   "ProgramData-Failed": "main() wurde mit einem Fehler beendet:",
   "ProgramData-Limit": "main() wurde nach zu vielen Schritten angehalten – vielleicht eine Endlosschleife?",
   "StepNavigator-Navigation": "Schritte",

@@ -78,7 +78,6 @@
   "ProgramData-Title": "Data after main()",
   "ProgramData-List": "List of numbers",
   "ProgramData-Sudoku": "Sudoku",
-  "ProgramData-Running": "Running main() …",
   "ProgramData-Failed": "main() stopped with an error:",
   "ProgramData-Limit": "main() was stopped after too many steps – perhaps an endless loop?",
   "StepNavigator-Navigation": "Steps",

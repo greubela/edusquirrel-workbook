@@ -23,6 +23,9 @@ object LatestResultStatus {
         text(WorkbookLabel.ContentDisplay("ResultNone")), messages)
   }
 
+  // `Option`: a console has a latest run only beside its own annotation (FeedbackControl.latestAnnotation), and some
+  // consoles (the debugger's) have none; analyses and preview runs always have one and pass it as `Some`.
+
   /** Dims the element showing `latest`'s value while it is outdated. */
   def dimmed(latest: Signal[Option[LatestResult[?, ?]]]): Modifier[HtmlElement] =
     cls("latest-result--outdated") <-- latest.map(_.exists(_.freshness.isInstanceOf[Freshness.Outdated])).distinct

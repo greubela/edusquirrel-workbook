@@ -82,7 +82,6 @@
   "ProgramData-Title": "Données après main()",
   "ProgramData-List": "Liste de nombres",
   "ProgramData-Sudoku": "Sudoku",
-  "ProgramData-Running": "Exécution de main() …",
   "ProgramData-Failed": "main() s’est arrêté sur une erreur :",
   "ProgramData-Limit": "main() a été arrêté après trop d’étapes – peut-être une boucle infinie ?",
   "StepNavigator-Navigation": "Étapes",
