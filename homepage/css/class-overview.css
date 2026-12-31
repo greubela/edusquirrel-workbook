@@ -2,6 +2,12 @@
    (modal-dialog.css; the button is a feedback action, interaction-feedback.css), then the tabs. Progress: one row per
    learner and one column per section, each cell the header's section oval (workbook-header.css). Tasks: the task
    stepper (Stepper, interaction-scaffolding.css), then one element card per learner, framed by the learner's progress. */
+/* The page fills the frame's work area (site-page.css), so that the tiles use its whole width. */
+.class-overview-page {
+    flex: 1;
+    min-width: 0;
+}
+
 .class-overview__panel {
     display: flex;
     flex-direction: column;
