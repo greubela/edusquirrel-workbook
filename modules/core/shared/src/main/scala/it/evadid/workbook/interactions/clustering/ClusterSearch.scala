@@ -4,7 +4,7 @@ package it.evadid.workbook.interactions.clustering
   * clustering. It runs every algorithm that differs from the one it was made for only in k and the start centres.
   */
 final case class ClusterSearch(data: ClusterData, dendrogram: Option[Dendrogram]) {
-  def run(algorithm: ClusterAlgorithm): ClusterRun = 
+  def run(algorithm: ClusterAlgorithm): ClusterRun =
     ClusterRun(data, algorithm, dendrogram, algorithm.run(data.points, dendrogram))
 
   /** The results for every number of clusters up to the most there are colours for. */
