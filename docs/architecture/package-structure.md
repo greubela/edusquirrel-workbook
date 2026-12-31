@@ -57,8 +57,8 @@ An engine is a large domain model with its own algorithms that serves interactio
 `vm` (programs) and `evacuation` (the evacuation simulation). Engines stay packages of the one `core` module, not sbt
 modules of their own: `InteractionFormat` is sealed and the client is one Scala.js application, so a module per engine
 would buy only compiler-checked imports, with no measured build gain, at the cost of more cross projects and moved
-tests; a slice module per area would unseal `InteractionFormat`. Reconsider a module if imports against the direction
-keep slipping through review.
+tests; a slice module per area would unseal `InteractionFormat`. Reconsider a module if the known exceptions of
+`PackageDirectionSpec` keep growing.
 
 - Code gets an engine root `it.evadid.<engine>` when it is large (several thousand lines), has its own model and
   algorithms and needs no workbook type. Below that it stays in `workbook.interactions.<kind>`.

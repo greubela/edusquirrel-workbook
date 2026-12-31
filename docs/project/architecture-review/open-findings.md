@@ -36,11 +36,11 @@ The rules per programming language live in one `LanguageProfile` per language, r
 ([package structure](../../architecture/package-structure.md#direction)); its lists of known exceptions are the cycles
 and misplacements still to resolve. Cycles inside `workbook` and the client are not checked yet.
 
-- **`vm`:** `state` ↔ `conversion` (`SnapPaletteCatalog`/`SnapBlockCatalog` ↔ `snapcode`), `conversion` ↔ `editing`
-  (`PythonMethodEditing.module` in the UML views, `BeProgramStructure` in `SnapWritingPatterns`), `diagnostics` ↔
-  `conversion.layer` (the general text factory `Messages` sits in `layer/PipelineResult.scala`), `analysis` ↔
-  `views`; `layer` imports the language packages through `Children`, `Declarations`,
-  `Scopes`.
+- **`vm`:** the cycles are the pairs in `PackageDirectionSpec.knownVmCycles`. Known causes: `state` ↔ `conversion`
+  (`SnapPaletteCatalog`/`SnapBlockCatalog` ↔ `snapcode`), `conversion` ↔ `editing` (`PythonMethodEditing.module` in
+  the UML views, `BeProgramStructure` in `SnapWritingPatterns`), `diagnostics` ↔ `conversion.layer` (the general text
+  factory `Messages` sits in `layer/PipelineResult.scala`), `analysis` ↔ `conversion` (`PythonSourceFacts` read in
+  `conversion.views`); `layer` imports the language packages through `Children`, `Declarations`, `Scopes`.
 - **`workbook`:** `elements.structure` ↔ `reports`, `elements` → `interactions.programming`, `control` ↔ `sync`
   (`SyncPhases`), `GdpDeployedData` in `interactions.programming` serves every format. `workbook.abstractions` imports
   concrete interactions beyond the documented `InteractionFormat` exception (grader and scaffolder registries,
