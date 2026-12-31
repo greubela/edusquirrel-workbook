@@ -31,10 +31,6 @@ rule" ([AGENTS.md](../../../AGENTS.md#golden-rules)). Work with its own design l
   (`workbook-interactions.css`, the run flags in CodeMirror) look and behave differently; the
   [controls guide](../../lookandfeel/controls-and-layout.md) names no way. Needs a look-and-feel decision first.
 
-- **Converters and codecs in the evacuation module.** `evacuation/core/io` keeps its own framework (`Converter`,
-  `Bijection`, `Encoder`, `Decoder`, `IO` and about 20 instances, Base64 among them) beside core's
-  `TypeConverter`/`Serializer` and the upickle codecs; Base64 is also written in `LoadedFile` and the browser helpers.
-  Direction: keep only what compression and sprite maps really need, on core's converters.
 - **Two evacuation engines with parallel strategies.** The grid simulation (`evacuationGrid`, `EvacuationStrategy`)
   and the flow simulation (`evacuationFlow`, `FlowStrategy`/`EvacuationFlowStrategy`) each define a
   `ClosestGoalStrategy` and a `MultipleGoalStrategy` and their own routing map (`RoutingMap`, `FlowRoutingMap`). Both

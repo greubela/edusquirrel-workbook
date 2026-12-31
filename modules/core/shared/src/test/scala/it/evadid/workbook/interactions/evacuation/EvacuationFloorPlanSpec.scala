@@ -15,7 +15,7 @@ class EvacuationFloorPlanSpec extends FunSuite {
       intercept[IllegalArgumentException](EvacuationFloorPlan(scenario))
     intercept[IllegalArgumentException](EvacuationFloorPlan.empty(EvacuationFloorPlan.maxDimension + 1, 2))
     val small = EvaSpriteMaps.load(SpriteMapResourceIdentifier.getFrom("default5").get).get
-    val unsupported = FloorMapIO(small).encode(EvacuationFloorPlan.sketched("P.E").floorMap)
+    val unsupported = FloorMapIO(small).serialize(EvacuationFloorPlan.sketched("P.E").floorMap)
     intercept[IllegalArgumentException](EvacuationFloorPlan(unsupported))
     assertEquals(EvacuationFloorPlan.fromScenario(unsupported).get, EvacuationFloorPlan.sketched("P.E"))
     assertEquals(EvacuationFloorPlan.empty(64, 64).cols * EvacuationFloorPlan.empty(64, 64).rows, 4096)

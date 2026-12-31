@@ -11,7 +11,10 @@ facilities (`ScenarioEditorMode`, its canvas floor map and sprite selection, pla
 application's global state. A saved floor (`EvacuationFloorPlan`) is evacuationGrid's scenario
 string; evacuationGrid's floor model (`EvaFloorMap`, `FloorMapIO`) and sprite map definitions
 (`SpriteMapDefinitions`) live in the shared core, so that answers are decoded and
-validated without the browser. `EvaFloorEditing` edits a floor answer with evacuationGrid's parts: the main canvas,
+validated without the browser. The scenario string and evacuationFlow's exported graph texts (`EvaFlowGraphText`, JSON
+or Base64) are core `Serializer`s built from `ByteFields` and `ByteCompression` (`core.util.io.binary`);
+`EvacuationTextsSnapshotSpec` holds them to the texts saved floors and exports were written in.
+`EvaFloorEditing` edits a floor answer with evacuationGrid's parts: the main canvas,
 the extension/removal controls, the selection of tiles to place, and the "Scenario as String" with its presets;
 `ScenarioEditor` and `EvacuationSimulationEditor` show them. A tile dragged from the selection with `PointerDrag` and
 released over the floor is placed by the floor canvas's own click at that point, as choosing it and clicking there would. The
