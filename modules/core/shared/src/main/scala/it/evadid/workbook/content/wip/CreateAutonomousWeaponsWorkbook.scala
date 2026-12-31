@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.language.LanguageConfig
 import it.evadid.workbook.content.NativeEditionFactory
 import it.evadid.workbook.abstractions.{WorkbookElement, WorkbookId}
 import it.evadid.workbook.abstractions.grading.AcceptedAnswer.Number
-import it.evadid.workbook.elements.display.LabeledWorkbookElement.{StoryLabel, TeacherLabel, TermLabel}
+import it.evadid.workbook.elements.display.LabeledWorkbookElement.{StoryLabel, TermLabel}
 import it.evadid.workbook.elements.structure.Workbook
 import it.evadid.workbook.interactions.basic.TextInteraction.TextCheck
 import it.evadid.workbook.session.user.{User, UserId}
@@ -28,14 +28,13 @@ case class CreateAutonomousWeaponsWorkbook() extends NativeEditionFactory {
 
   override val languages: LanguageConfig = LanguageConfig(List(German, English, Danish), Some(German))
 
-  /** Task `number` of a chapter, named `name`: its parts, then the teacher edition's solution sketch `<name>Solution`. */
+  /** Task `number` of a chapter, named `name`: its parts, then the teacher edition's solution sketch. */
   private def task(scope: String, name: String, number: Int, elements: WorkbookElement*): WorkbookElement =
-    box(scope, name, s"task$number", (elements :+ info(scope, s"$name-solution", "solutionTitle", s"${name}Solution",
-      TeacherLabel))*)
+    taskTitled(scope, name, s"task$number", elements*)
 
-  /** A task without a solution sketch, for tasks only done with an external tool. */
-  private def toolTask(scope: String, name: String, number: Int, elements: WorkbookElement*): WorkbookElement =
-    box(scope, name, s"task$number", elements*)
+  /** A task under the heading `title`, followed by its solution sketch. */
+  private def taskTitled(scope: String, name: String, title: String, elements: WorkbookElement*): WorkbookElement =
+    box(scope, name, title, (elements :+ solution(scope, name))*)
 
   /** Parts asked in free text, in order. */
   private def parts(scope: String, keys: String*): List[WorkbookElement] = keys.toList.flatMap(question(scope, _))
@@ -44,7 +43,7 @@ case class CreateAutonomousWeaponsWorkbook() extends NativeEditionFactory {
   private def lines(scope: String, name: String, count: Int, column: String): WorkbookElement =
     table(scope, name, Some("nr"), numbers(count), List(column))
 
-  /** A source passage or scenario of the original, under the heading `title`. */
+  /** A source passage or scenario of the original whose text has pictures between its parts, under the heading `title`. */
   private def story(scope: String, name: String, title: String, elements: WorkbookElement*): WorkbookElement =
     infoOf(scope, name, title, StoryLabel, elements*)
 
@@ -76,7 +75,7 @@ case class CreateAutonomousWeaponsWorkbook() extends NativeEditionFactory {
   private def data = {
     val s = "data"
     section(s,
-      toolTask(s, "dataModel", 1, text(s, "dataModel")),
+      box(s, "dataModel", "task1", text(s, "dataModel")),
       task(s, "dataTrain", 2, (text(s, "dataTrainA") :: text(s, "dataTrainB") :: parts(s, "dataTrainC"))*),
       task(s, "dataFool", 3, text(s, "dataFoolA"), text(s, "dataFoolB"),
         answer(s, "dataFoolB", hints = List("dataFoolHint1", "dataFoolHint2", "dataFoolHint3")),
@@ -118,8 +117,8 @@ case class CreateAutonomousWeaponsWorkbook() extends NativeEditionFactory {
       text(s, "effectBack"),
       task(s, "effectFactors", 6, (text(s, "effectFactors") :: parts(s, "effectFactorsA", "effectFactorsB",
         "effectFactorsC", "effectFactorsD"))*),
-      box(s, "effectFlags", "extraTask", text(s, "effectFlags"), text(s, "effectFlagsA"), text(s, "effectFlagsB"),
-        answer(s, "effectFlagsB"), info(s, "effectFlags-solution", "solutionTitle", "effectFlagsSolution", TeacherLabel)),
+      taskTitled(s, "effectFlags", "extraTask", text(s, "effectFlags"), text(s, "effectFlagsA"), text(s, "effectFlagsB"),
+        answer(s, "effectFlagsB")),
       text(s, "effectEnd"))
   }
 
