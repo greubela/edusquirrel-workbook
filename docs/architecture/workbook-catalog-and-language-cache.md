@@ -19,9 +19,8 @@ An `Entry` keeps four things apart, and the card shows them in separate places:
   date, so there is no "ready since unknown". The card's `Status` derives from it: ready entries count as new for
   `NewForDays`. Within a section, cards go new → ready → unstable → unfinished, and in catalogue order among equals.
 
-Kind and maturity give the entry's `Section`, one rule (`Entry.section`): unfinished entries stand apart as unfinished
-material (a preview); other digital workbooks, native or standalone, are finished (`Ready`) or being migrated
-(`Unstable`); downloads, tools and offers each have their own section. The page shows the sections in the enum's order
+Kind and maturity give the entry's `Section`, one rule (`Entry.section`): digital workbooks, native or standalone, are
+finished (`Ready`), being migrated (`Unstable`) or unfinished material, a preview (`Unfinished`); downloads, tools and offers each have their own section. The page shows the sections in the enum's order
 (`sections`): finished workbooks, to print, being migrated, tools, offers, unfinished material. A workbook moves up on its
 own as its maturity changes.
 
