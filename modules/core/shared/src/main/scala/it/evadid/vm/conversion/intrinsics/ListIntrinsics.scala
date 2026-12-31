@@ -50,11 +50,15 @@ private[vm] object ListIntrinsics extends IntrinsicTheme {
     */
   override private[conversion] val resolutions: Seq[TypedResolution] = Seq(
     (language, use) => use match {
-      case TypedUse.Method(list, "remove", List(value), Some(_)) if language == Python && ListFunctionality.isList(list) =>
-        Some(Resolved.Bound(ListFunctionality.removingFirst(list, value)))
-      case TypedUse.Method(list, "pop", Nil, Some(written)) if language == Python && ListFunctionality.isList(list) =>
-        Some(Resolved.Rewritten(E.MethodCall(written, "pop",
-          Seq(E.Binary(NeutralOperator.Minus, E.Call(Seq("len"), Seq(written)), E.Literal("1"))))))
+      case TypedUse.Method(list, name, arguments, Some(written)) if ListFunctionality.isList(list) => (arguments match {
+        case List(value) => Some(ListFunctionality.Removal.First(value))
+        case Nil => Some(ListFunctionality.Removal.Last)
+        case _ => None
+      }).filter(removal => removalMethod(language, removal).contains(name)).map {
+        case ListFunctionality.Removal.First(value) => Resolved.Bound(ListFunctionality.removingFirst(list, value))
+        case ListFunctionality.Removal.Last => Resolved.Rewritten(E.MethodCall(written, name,
+          Seq(E.Binary(NeutralOperator.Minus, E.Call(Seq("len"), Seq(written)), E.Literal("1")))))
+      }
       case _ => None
     },
     TypedResolution.methods(this, _.isInstanceOf[BeDataType.ListType])((intrinsic, list, arguments) => Right(ListFunctionality.call(intrinsic, list, arguments))),
@@ -79,6 +83,15 @@ private[vm] object ListIntrinsics extends IntrinsicTheme {
       case _: BeDataType.DictType => Some(DictFunctionality.call(BeIntrinsic.DictSize, counted, Nil))
       case _ => None
     }).map(Resolved.Bound(_))
+    case _ => None
+  }
+
+  /** The method `language` writes a removal without a position with ([[ListFunctionality.Removal]]), read and written:
+    * Python's `xs.remove(v)` and `xs.pop()`; none where a language writes the computed position.
+    */
+  def removalMethod(language: ProgrammingLanguage, removal: ListFunctionality.Removal): Option[String] = (language, removal) match {
+    case (Python, ListFunctionality.Removal.First(_)) => Some("remove")
+    case (Python, ListFunctionality.Removal.Last) => Some("pop")
     case _ => None
   }
 
