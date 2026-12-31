@@ -16,7 +16,7 @@ import it.evadid.vm.state.snap.SnapVocabulary.BlockCategory
 object SnapPalette {
 
   /** The category whose palette shows blocks of `category`: Snap shows list and other blocks under Variables
-    * (adjustedObjects.js: `if (cat === 'lists') {cat = 'variables'; }`).
+    * (objects.js: `if (cat === 'lists') {cat = 'variables'; }`).
     */
   def shownIn(category: BlockCategory): BlockCategory = category match {
     case BlockCategory.Lists | BlockCategory.Other => BlockCategory.Variables

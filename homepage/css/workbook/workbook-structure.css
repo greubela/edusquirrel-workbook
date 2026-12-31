@@ -186,9 +186,12 @@ dialog {
     --progress-color: var(--color-background-colored-required-correct);
 }
 
-.status-correct,
-.status-correct-ai {
+.status-correct {
     --progress-color: var(--color-background-colored-correct);
+}
+
+.status-correct-ai {
+    --progress-color: var(--color-background-colored-correct-ai);
 }
 
 .interaction-element-info {
@@ -733,7 +736,7 @@ dialog {
 
 /* Not yet checked: light, so the checked tests' colours stand out. */
 .test-overview .test-overview__dot.feedback-status--neutral:is(*, :hover, :focus) {
-    background: color-mix(in srgb, var(--tone) 35%, transparent);
+    background: var(--tone-faint);
 }
 
 .test-overview .test-overview__dot--views:is(*, :hover, :focus) {

@@ -40,6 +40,8 @@ object GradingSummary {
     lazy val hidden: Boolean = grader.importance == HIDDEN_TEST
     /** Hidden tests are required ones the learner does not see. */
     lazy val optional: Boolean = grader.importance == OPTIONAL_TEST
+    /** The test is graded by an AI ([[FeedbackEntity.LlmEntity]]), so its verdict may be mistaken. */
+    lazy val byAi: Boolean = grader.gradingEntity == FeedbackEntity.LlmEntity
     lazy val group: Group = result.map(_.state) match {
       case None | Some(FeedbackState.NotRequested) => Group.NotRequested
       case Some(FeedbackState.Requested(_) | FeedbackState.Running(_, _)) => Group.Pending
@@ -80,7 +82,6 @@ final case class GradingSummary(entries: Seq[GradingSummary.Entry]) {
   lazy val notRequested: Int = in(Group.NotRequested).size
   lazy val unfinished: Int = in(Group.Pending).size
   lazy val retries: Int = entries.count(_.result.exists(_.shouldRetry))
-  lazy val reliesOnLlm: Boolean = entries.exists(_.result.exists(_.grader.gradingEntity == FeedbackEntity.LlmEntity))
 
   /** The required tests, hidden ones included; all are checked together with the optional ones. */
   lazy val required: GradingSummary = GradingSummary(entries.filterNot(_.optional))
@@ -97,6 +98,11 @@ final case class GradingSummary(entries: Seq[GradingSummary.Entry]) {
       else if required.correct < required.total then GradingSummary.Level.PartiallyCorrect
       else if optional.correct < optional.total then GradingSummary.Level.RequiredCorrect
       else GradingSummary.Level.Correct)
+
+  /** Every test passed ([[GradingSummary.Level.Correct]]) with an AI taking part ([[GradingSummary.Entry.byAi]]): an
+    * AI's verdict may be mistaken, so this is told apart from correct.
+    */
+  lazy val correctByAi: Boolean = status == GradingSummary.Status.Assessed(GradingSummary.Level.Correct) && entries.exists(_.byAi)
 
   /** When the latest result of the answer arrived, if any did. */
   lazy val lastResultAt: Option[Instant] = entries.flatMap(_.result.flatMap(_.time)).reduceOption((a, b) => if a.isAfter(b) then a else b)

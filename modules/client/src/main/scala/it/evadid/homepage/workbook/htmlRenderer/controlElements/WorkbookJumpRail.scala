@@ -53,13 +53,13 @@ final case class WorkbookJumpRail(fullInfo: FullInfo, workbook: Workbook) extend
 
   private def goTo(target: Target): Unit = show(fullInfo, target)((from, to) => lastJump.set(Some(Jump(target, from, to))))
 
-  /** Where the reader is in the active section: on the last jump's target while the page is on its way there or has
-    * stayed there, otherwise on the last task whose top has passed the reading line at the window's top (where [[reveal]]
+  /** Where the reader is in the active section: on the target of `jump`, the last one, while the page is on its way there
+    * or has stayed there, otherwise on the last task whose top has passed the reading line at the window's top (where [[reveal]]
     * puts a target), or before the section's first task when none has.
     */
-  private def currentPlace(): Place = {
+  private def currentPlace(jump: Option[Jump]): Place = {
     val active = fullInfo.signals.activeSection.now().map(sectionIndex).getOrElse(0)
-    val jumped = lastJump.now().filter(_.covers(dom.window.scrollY)).map(jump => tasks.indexOf(jump.target))
+    val jumped = jump.filter(_.covers(dom.window.scrollY)).map(jump => tasks.indexOf(jump.target))
       .filter(index => index >= 0 && taskSections(index) == active)
 
     def passed = tasks.indices.filter(index => taskSections(index) == active &&
@@ -71,7 +71,7 @@ final case class WorkbookJumpRail(fullInfo: FullInfo, workbook: Workbook) extend
     }
   }
 
-  private def step(direction: Direction): Unit = neighbour(tasks, currentPlace(), direction).foreach(goTo)
+  private def step(direction: Direction, jump: Option[Jump]): Unit = neighbour(tasks, currentPlace(jump), direction).foreach(goTo)
 
   private def stepButton(direction: Direction): Element = {
     val name = label(direction.label)
@@ -80,7 +80,7 @@ final case class WorkbookJumpRail(fullInfo: FullInfo, workbook: Workbook) extend
       aria.label <-- name, title <-- name.map(text => s"$text (Alt+${direction.symbol})"),
       htmlAttr("aria-keyshortcuts", StringAsIsCodec) := s"Alt+${direction.key}",
       direction.icon.element,
-      onClick --> (_ => step(direction))
+      onClick.compose(_.withCurrentValueOf(lastJump.signal)) --> ((_, jump) => step(direction, jump))
     )
   }
 
@@ -124,10 +124,11 @@ final case class WorkbookJumpRail(fullInfo: FullInfo, workbook: Workbook) extend
     stepButton(Direction.Previous),
     stepButton(Direction.Next),
     nextOpenButton,
-    documentEvents(_.onKeyDown).map(event => Direction.shortcutOf(event).map(event -> _)) --> (_.foreach { (event, direction) =>
-      event.preventDefault()
-      step(direction)
-    })
+    documentEvents(_.onKeyDown).withCurrentValueOf(lastJump.signal).map((event, jump) => Direction.shortcutOf(event).map((event, _, jump))) -->
+      (_.foreach { (event, direction, jump) =>
+        event.preventDefault()
+        step(direction, jump)
+      })
   )
 
   override def getDomElement(): L.Element = domElement

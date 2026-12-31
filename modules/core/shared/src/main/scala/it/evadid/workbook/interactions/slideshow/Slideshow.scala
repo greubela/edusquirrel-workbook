@@ -5,7 +5,8 @@ import it.evadid.core.util.error.SerializedException
 import it.evadid.workbook.serialization.WorkbookElementFactory.constructorLayout
 
 import it.evadid.workbook.abstractions.InteractionFormat.SlideshowFormat
-import it.evadid.workbook.abstractions.grading.WorkbookInteractionGrader
+import it.evadid.workbook.abstractions.grading.{GradingEvidence, WorkbookInteractionGrader}
+import it.evadid.workbook.history.InteractionHistory
 import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookDisplayElement, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementReference, WorkbookElementSerializable}
 
@@ -34,6 +35,12 @@ case class Slideshow(
 
   /** The answer showing the slide at `index`; `None` outside the slideshow. */
   def showing(index: Int): Option[SlideshowState] = panels.lift(index).map(panel => SlideshowState(panel.asRef))
+
+  /** The index of the furthest slide `history` shows the learner reached: the highest one an answer they gave showed,
+    * read as the grader reads them ([[GradingEvidence.of]]); none before their first answer.
+    */
+  def furthestShown(history: InteractionHistory[SlideshowFormat.type]): Option[Int] =
+    GradingEvidence.of(history).answers.flatMap(answer => indexOf(answer.value.shownPanel)).maxOption
 
   /** The first slide. */
   override val defaultValue: SlideshowState = SlideshowState(panels.head.asRef)

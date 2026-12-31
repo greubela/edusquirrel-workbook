@@ -44,6 +44,15 @@ object ExecutionClientResponse {
     ExecutionClientResponse(timestamps, Left(err), Some(cmd), output)
   }
 
+  /** The answer of a server or worker to a request it could not read or run: logs `message`, then answers with `error`
+    * and everything `logger` recorded. `command` is absent when the request could not be read. */
+  def failure(received: Instant, message: String, error: SerializedException, command: Option[ExecutionCommand],
+      logger: Logger): ExecutionClientResponse = {
+    logger.logError(message)
+    ExecutionClientResponse(ExecutionClientResponseTimestamps(received, received, Instant.now()), Left(error), command,
+      AdditionalLoggingOutput(logger.getOut(), logger.getErr()))
+  }
+
 }
 
 case class ExecutionClientResponse(

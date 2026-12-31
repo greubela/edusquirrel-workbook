@@ -54,12 +54,14 @@
   "downloadDescription": "Arbeitshefte als PDF oder ZIP zum Herunterladen, zum Ausdrucken oder mit Software für den eigenen Rechner.",
   "offersTitle": "Weitere Angebote",
   "offersDescription": "Materialsammlungen und Projekte anderer Anbieter. Sie öffnen sich in einem neuen Tab.",
+  "unfinishedMaterialTitle": "Unfertiges Material (Vorschau)",
+  "unfinishedMaterialDescription": "Hefte, in denen noch Aufgaben fehlen oder durch einfachere ersetzt sind. Zum Ausprobieren, nicht für den Unterricht; bis dahin gilt die Fassung zum Herunterladen.",
   "statusNew": {
     "template": "Neu · seit _"
   },
   "statusReady": "Fertig",
-  "statusInProgress": "In Arbeit",
-  "statusExperimental": "Experimentell",
+  "statusUnstable": "Instabil",
+  "statusUnfinished": "Unfertig",
   "openingExternal": "extern ↗",
   "openingDownload": {
     "template": "⤓ _"

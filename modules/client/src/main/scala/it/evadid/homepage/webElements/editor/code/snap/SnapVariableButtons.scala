@@ -2,6 +2,7 @@ package it.evadid.homepage.webElements.editor.code.snap
 
 import it.evadid.facades.Snap
 import it.evadid.facades.Snap.*
+import it.evadid.facades.{SnapJs, SnapPrototypePatch}
 import scala.scalajs.js
 import scala.scalajs.js.JSConverters.*
 
@@ -108,18 +109,14 @@ private[snap] object SnapVariableButtons:
   def flushWithExerciseTabs(ide: IDEMorph, tabNames: Seq[String]): Unit =
     if tabNames.isEmpty then return
     val dyn = ide.asInstanceOf[js.Dynamic]
-    val stored = dyn.selectDynamic("__eduOriginalFlushBlocksCache")
-    val original =
-      if !SnapJs.isAbsent(stored) then stored
-      else
-        val orig = dyn.selectDynamic("flushBlocksCache")
-        dyn.updateDynamic("__eduOriginalFlushBlocksCache")(orig)
-        orig
-    val extra = tabNames.toJSArray
-    val wrapped: js.Function1[js.UndefOr[String], Unit] = (category: js.UndefOr[String]) => {
-      original.call(dyn, category)
-      val cat = category.toOption.filter(_.nonEmpty)
-      if cat.isEmpty || cat.contains("variables") || cat.contains("lists") then
-        extra.foreach { name => original.call(dyn, name) }
+    // Each palette brings its own tab names: replace the previous palette's wrapper.
+    SnapPrototypePatch.restore(dyn, "flushBlocksCache", "exerciseTabs")
+    SnapPrototypePatch.wrap(dyn, "flushBlocksCache", "exerciseTabs") { original =>
+      val wrapped: js.Function1[js.UndefOr[String], Unit] = (category: js.UndefOr[String]) => {
+        original.call(dyn, category)
+        val cat = category.toOption.filter(_.nonEmpty)
+        if cat.isEmpty || cat.contains("variables") || cat.contains("lists") then
+          tabNames.foreach { name => original.call(dyn, name) }
+      }
+      wrapped
     }
-    dyn.updateDynamic("flushBlocksCache")(wrapped)

@@ -52,6 +52,11 @@ class InteractionControllerSpec extends FunSuite {
     assertEquals(answers.info.entryOption(essay).map(_.history.events.values), Some(Set.empty), "nothing is recorded, so nothing is stored")
     assertEquals(controllerFor(essay).currentHistory(essay), answers.currentHistory(essay))
     assertEquals(answers.info.entryOption(essay).map(_.syncContext), Some(context.toSyncContext("essay_history")))
+    answers.recordShownAnswer(essay, MAJOR, at)
+    assert(answers.currentHistory(essay).interacted, "the shown default is recorded as the learner's while they gave none")
+    answers.setStateFromUserInteraction(essay, "typed", MAJOR, at.plusSeconds(1))
+    answers.recordShownAnswer(essay, MAJOR, at.plusSeconds(2))
+    assertEquals(answers.currentValue(essay), "typed", "once answered, showing records nothing")
   }
 
   test("user edits append states; repeating the same value and importance is ignored, a higher importance upgrades it") {

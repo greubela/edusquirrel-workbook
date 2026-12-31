@@ -10,6 +10,8 @@ import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.types.BeDataType
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 
+import scala.collection.immutable.ListMap
+
 /** Lists ([[it.evadid.vm.modules.ListFunctionality]]): constructing them and their methods. */
 private[vm] object ListIntrinsics extends IntrinsicTheme {
   override val spellings: Seq[IntrinsicSpelling] =
@@ -24,7 +26,7 @@ private[vm] object ListIntrinsics extends IntrinsicTheme {
     Seq("sum", "sorted", "enumerate").map(name => UnsupportedCall(Python, Seq(name))) ++
       Seq(Seq("Collections", "sort"), Seq("java", "util", "Collections", "sort")).map(UnsupportedCall(Java, _))
 
-  override val methods: Map[(ProgrammingLanguage, String, Int), BeIntrinsic] = Map(
+  override val methods: ListMap[(ProgrammingLanguage, String, Int), BeIntrinsic] = ListMap(
     (Java, "get", 1) -> BeIntrinsic.ListGet, (Java, "set", 2) -> BeIntrinsic.ListSet, (Java, "add", 1) -> BeIntrinsic.ListAppend,
     (Java, "size", 0) -> BeIntrinsic.ListLength, (Python, "append", 1) -> BeIntrinsic.ListAppend, (Java, "contains", 1) -> BeIntrinsic.ListContains,
     (Java, "indexOf", 1) -> BeIntrinsic.ListIndexOf, (Python, "index_of", 1) -> BeIntrinsic.ListIndexOf,

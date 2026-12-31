@@ -81,11 +81,11 @@
 }
 .workbook-catalog-status { font-size: var(--font-size-xs); }
 .workbook-catalog-status-new { --tone-surface: var(--color-catalog-status-new); --tone: var(--color-catalog-status-new-text); }
-.workbook-catalog-status-in-progress { --tone-surface: var(--color-catalog-status-in-progress); --tone: var(--color-catalog-status-in-progress-text); }
-.workbook-catalog-status-experimental {
+.workbook-catalog-status-unstable { --tone-surface: var(--color-catalog-status-unstable); --tone: var(--color-catalog-status-unstable-text); }
+.workbook-catalog-status-unfinished {
     --tone-surface: transparent;
-    --tone: var(--color-catalog-status-experimental-text);
-    outline: 1px dashed var(--color-catalog-status-experimental-border);
+    --tone: var(--color-catalog-status-unfinished-text);
+    outline: 1px dashed var(--color-catalog-status-unfinished-border);
 }
 .workbook-catalog-opening { color: var(--color-text-secondary); font-size: var(--font-size-sm); }
 .workbook-catalog-owner { padding: var(--space-lg); border-radius: var(--radius-md); background: var(--color-surface-muted); color: var(--color-text-secondary); font-size: var(--font-size-sm); overflow-wrap: anywhere; }

@@ -6,6 +6,9 @@ set -euo pipefail
 DEPLOY_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 REPO_ROOT="$(cd "$DEPLOY_DIR/.." && pwd)"
 SECRETS_DIR="${EDUSQUIRREL_SECRETS_DIR:-$DEPLOY_DIR/secrets}"
+# The MySQL of the disposable and reference databases, matching the server's. The CI service in
+# .github/workflows/tests.yml cannot read it and names the same image (tools/dev/repository-metadata.test.mjs).
+MYSQL_IMAGE=mysql:8.4
 
 # Colors only on a terminal, so log files stay plain text.
 if [[ -t 2 && -z "${NO_COLOR:-}" ]]; then

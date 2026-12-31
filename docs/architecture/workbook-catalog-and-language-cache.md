@@ -15,14 +15,15 @@ An `Entry` keeps four things apart, and the card shows them in separate places:
   chips. A new tag is a code change, so tags stay one spelling.
 - **Kind** (`EntryKind`): what the entry is (native workbook with its factory, standalone workbook, download, tool or
   demo, offer of another provider).
-- **Maturity** (`Maturity`): `Ready(since)`, `InProgress` or `Experimental`; a ready entry always has its date, so there
-  is no "ready since unknown". The card's `Status` derives from it: ready entries count as new for `NewForDays`. Within a
-  section, cards go new → ready → in progress → experimental, and in catalogue order among equals.
+- **Maturity** (`Maturity`), three stages: `Ready(since)` (finished), `Unstable` (complete, its content still under
+  review or technically new) and `Unfinished` (tasks missing or replaced by simpler ones). A ready entry always has its
+  date, so there is no "ready since unknown". The card's `Status` derives from it: ready entries count as new for
+  `NewForDays`. Within a section, cards go new → ready → unstable → unfinished, and in catalogue order among equals.
 
 Kind and maturity give the entry's `Section`, one rule (`Entry.section`): digital workbooks, native or standalone, are
-finished (`Ready`) or being migrated (the rest); downloads, tools and offers each have their own section. The page shows
-the sections in the enum's order (`sections`): finished workbooks, to print, being migrated, tools, offers. A workbook
-moves up on its own once it gets `Ready(since)`.
+finished (`Ready`), being migrated (`Unstable`) or unfinished material, a preview (`Unfinished`); downloads, tools and
+offers each have their own section. The page shows the sections in the enum's order (`sections`): finished workbooks,
+to print, being migrated, tools, offers, unfinished material. A workbook moves up on its own as its maturity changes.
 
 Where a card leads is a `Target`: a client page (`SiteRoute`), a file below the site's root, or another site. Another
 site and every standalone workbook (its own controls and storage, even below the site's root) open in a new tab

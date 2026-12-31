@@ -9,11 +9,7 @@ class BlockchainMiningControllerSpec extends FunSuite {
   private class Scheduler {
     val pending = Queue.empty[() => Unit]
 
-    // Deliberately allow cancelled callbacks to run to verify the generation guard.
-    def schedule(callback: () => Unit): () => Unit = {
-      pending.enqueue(callback);
-      () => ()
-    }
+    def schedule(callback: () => Unit): Unit = pending.enqueue(callback)
 
     def tick(): Unit = pending.dequeue()()
 
@@ -32,14 +28,14 @@ class BlockchainMiningControllerSpec extends FunSuite {
     val state = Var(TeachingChain(List(TeachingBlock("first"))))
     val c = new BlockchainMiningController(state, 1, scheduler.schedule, batchSize = 1)
     c.start(0)
-    assertEquals(c.attempts.now(), 0)
+    assertEquals(c.status.now().attempts, 0)
     scheduler.tick()
-    assert(c.running.now())
-    assertEquals(c.attempts.now(), 1)
+    assert(c.status.now().running)
+    assertEquals(c.status.now().attempts, 1)
     scheduler.tick()
-    assert(!c.running.now())
-    assertEquals(c.message.now(), "miningFound")
-    assertEquals(c.attempts.now(), 2)
+    assert(!c.status.now().running)
+    assertEquals(c.status.now().message, "miningFound")
+    assertEquals(c.status.now().attempts, 2)
     assertEquals(state.now().blocks.head.nonce, 1)
   }
   test("a search goes on over many chunks until a nonce fits") {
@@ -48,10 +44,10 @@ class BlockchainMiningControllerSpec extends FunSuite {
     val c = new BlockchainMiningController(state, 2, scheduler.schedule, batchSize = 2)
     c.start(0);
     scheduler.drain()
-    assertEquals(c.message.now(), "miningFound")
-    assert(c.attempts.now() > 2, "the nonce lies beyond the first chunk")
+    assertEquals(c.status.now().message, "miningFound")
+    assert(c.status.now().attempts > 2, "the nonce lies beyond the first chunk")
     assert(state.now().proofs(2).head)
-    assert(!c.running.now())
+    assert(!c.status.now().running)
   }
   test("stop and fullscreen close prevent queued work from writing") {
     val scheduler = new Scheduler
@@ -62,8 +58,8 @@ class BlockchainMiningControllerSpec extends FunSuite {
     c.cancel();
     scheduler.drain()
     assertEquals(state.now(), initial)
-    assertEquals(c.attempts.now(), 0)
-    assertEquals(c.message.now(), "miningStopped")
+    assertEquals(c.status.now().attempts, 0)
+    assertEquals(c.status.now().message, "miningStopped")
   }
   test("external edits or reset invalidate a queued snapshot") {
     val scheduler = new Scheduler
@@ -74,8 +70,8 @@ class BlockchainMiningControllerSpec extends FunSuite {
     state.set(changed);
     scheduler.drain()
     assertEquals(state.now(), changed)
-    assertEquals(c.message.now(), "miningChanged")
-    assertEquals(c.attempts.now(), 0)
+    assertEquals(c.status.now().message, "miningChanged")
+    assertEquals(c.status.now().attempts, 0)
   }
   test("starting another job invalidates the previous job") {
     val scheduler = new Scheduler
@@ -85,7 +81,7 @@ class BlockchainMiningControllerSpec extends FunSuite {
     c.start(1);
     scheduler.drain()
     assertEquals(state.now().blocks.head.nonce, 0)
-    assertEquals(c.message.now(), "miningFound")
+    assertEquals(c.status.now().message, "miningFound")
     assert(state.now().proofs(1)(1))
   }
   test("nonce exhaustion stops without wrapping or enqueuing another chunk") {
@@ -94,8 +90,8 @@ class BlockchainMiningControllerSpec extends FunSuite {
     val c = new BlockchainMiningController(state, 4, scheduler.schedule)
     c.start(0);
     scheduler.drain()
-    assertEquals(c.attempts.now(), 1)
+    assertEquals(c.status.now().attempts, 1)
     assertEquals(state.now().blocks.head.nonce, Int.MaxValue)
-    assert(!c.running.now())
+    assert(!c.status.now().running)
   }
 }
