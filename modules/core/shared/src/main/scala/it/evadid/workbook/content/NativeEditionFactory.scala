@@ -86,9 +86,12 @@ trait NativeEditionFactory extends WorkbookFactory {
   protected def written(scope: String, name: String, lead: String*): WorkbookElement =
     task(scope, name, lead, answer(scope, name))
 
-  /** The prompt `key` followed by a free text answer that keeps the ID `<idPrefix>-<name>` ([[keptId]]). */
+  /** A free text answer that keeps the ID `<idPrefix>-<name>` ([[keptId]]). */
+  protected def keptAnswer(name: String): WorkbookElement = createTextInput(keptId(name))
+
+  /** The prompt `key` followed by its [[keptAnswer]] `name`. */
   protected def keptQuestion(scope: String, key: String, name: String): List[WorkbookElement] =
-    List(text(scope, key), createTextInput(keptId(name)))
+    List(text(scope, key), keptAnswer(name))
 
   /** The question `prompt` answered by ticking among `options`; `expected` is the right option's index, where the
     * original has a single clear answer.

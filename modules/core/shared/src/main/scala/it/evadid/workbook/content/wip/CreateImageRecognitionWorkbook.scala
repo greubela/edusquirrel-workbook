@@ -36,7 +36,7 @@ case class CreateImageRecognitionWorkbook() extends NativeEditionFactory {
     section(s,
       box(s, "modelAlwaysRight", "introTitle", text(s, "introText"),
         contentChoice(keptId("prior-opinion"), id("opinionPrompt"), List(id("opinionYes"), id("opinionNo"), id("opinionUnsure"))),
-        createTextInput(keptId("opinion-reason"))),
+        keptAnswer("opinion-reason")),
       reading(s, "carFuture"),
       task(s, "hazards", Nil, text(s, "streetImage"), table(s, "hazards", Some("number"), numbers(5), List("hazard", "description"))),
       reading(s, "sensors"),
@@ -87,7 +87,7 @@ case class CreateImageRecognitionWorkbook() extends NativeEditionFactory {
         contentChoice(keptId("threshold-boundary"), id("boundaryPrompt"), List(id("active"), id("inactive")), expected = Some(List(0))),
         contentChoice(keptId("weight-effects"), id("weightPrompt"), List(id("effectWeighted"), id("effectThreshold"),
           id("effectAlwaysRight")), allowMultiple = true, expected = Some(List(0, 1))),
-        text(s, "reflection"), createTextInput(keptId("neuron-reflection"))),
+        text(s, "reflection"), keptAnswer("neuron-reflection")),
       text(s, "networkSummary"))
   }
 
@@ -105,7 +105,7 @@ case class CreateImageRecognitionWorkbook() extends NativeEditionFactory {
         table(s, "outputGroups", Some("digit"), digitKeys, List("outputNeuron"),
           digitImages.map(image => List(choice(outputGroups, Some(outputGroup(image)))))),
         contentChoice(keptId("pixel-uniqueness"), id("pixelUniqueness"), List(id("opinionYes"), id("opinionNo")), expected = Some(List(1))),
-        text(s, "pixelReflection"), createTextInput(keptId("pixel-reflection"))),
+        text(s, "pixelReflection"), keptAnswer("pixel-reflection")),
       task(s, "guessingGame", Nil, answer(s, "guessingGame")),
       term(s, "featureImportance"),
       task(s, "networkRows", Nil,

@@ -20,8 +20,6 @@ case class CreateEvacuationWorkbook() extends NativeEditionFactory {
 
   override protected def idPrefix: String = "evacuation"
 
-  private def input(name: String) = createTextInput(keptId(name))
-
   private def simulation(name: String, floor: EvacuationFloorPlan) =
     EvacuationSimulationInteraction(keptId(name), EvacuationExperiment(floor))
 
@@ -104,7 +102,7 @@ case class CreateEvacuationWorkbook() extends NativeEditionFactory {
             relationship("door-observation-relationship", "doorWidthObservedRelationship")) ++
           keptQuestion(s, "doorWidthResults", "door-results"))*),
       box(s, "faster", "doorWidthFasterTitle",
-        text(s, "doorWidthFasterTask"), text(s, "doorWidthFasterDiagram"), input("faster-research")))
+        text(s, "doorWidthFasterTask"), text(s, "doorWidthFasterDiagram"), keptAnswer("faster-research")))
   }
 
   private def masterplan: WorkbookSection = {
@@ -123,11 +121,11 @@ case class CreateEvacuationWorkbook() extends NativeEditionFactory {
       val factor = s"factor$n"
       def prompt(part: String) = textAs(s, s"$factor-$part-prompt", s"modelAuditFactor${part.capitalize}")
       box(s, factor, s"modelAuditFactor${n}Title", (extra ++ List(
-        prompt("description"), input(s"$factor-description"),
+        prompt("description"), keptAnswer(s"$factor-description"),
         contentChoice(keptId(s"$factor-direction"), id("modelAuditFactorDirection"),
           List(id("modelAuditFaster"), id("modelAuditSlower"))),
-        prompt("amount"), input(s"$factor-amount"),
-        prompt("rating"), input(s"$factor-rating")))*)
+        prompt("amount"), keptAnswer(s"$factor-amount"),
+        prompt("rating"), keptAnswer(s"$factor-rating")))*)
     }
 
     section(s,
