@@ -11,6 +11,9 @@ object CenterClustering {
   /** The most steps of a run; one that has not settled by then stops there. */
   val maxSteps = 100
 
+  /** The mean of `values`, of which there is at least one. */
+  def mean(values: Seq[Double]): Double = values.sum / values.size
+
   /** The index of the centre nearest to `point` (the first of equally near ones); none without centres. */
   def nearest(point: Point[Double], centers: Seq[Point[Double]], distance: DistanceRule): Option[Int] =
     centers.indices.minByOption(i => distance(point, centers(i)))
@@ -60,7 +63,7 @@ object CenterClustering {
 
   private object Members {
     def none(rule: CenterRule, distance: DistanceRule): Members = rule match {
-      case CenterRule.Mean => ByCoordinate(Vector.empty, Vector.empty, values => values.sum / values.size)
+      case CenterRule.Mean => ByCoordinate(Vector.empty, Vector.empty, mean)
       case CenterRule.Median => ByCoordinate(Vector.empty, Vector.empty, values => (values((values.size - 1) / 2) + values(values.size / 2)) / 2)
       case CenterRule.Medoid => ByDistance(Vector.empty, distance)
     }

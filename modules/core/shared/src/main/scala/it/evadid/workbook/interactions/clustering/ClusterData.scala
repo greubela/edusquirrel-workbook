@@ -8,9 +8,13 @@ import scala.util.Random
 
 /** A two-dimensional data set: its points and the names of its axes. */
 final case class ClusterData(points: Seq[Point[Double]], xLabel: String, yLabel: String) {
-  def withPoint(point: Point[Double]): ClusterData = copy(points = points :+ point)
-
-  def withoutPoint(point: Point[Double]): ClusterData = copy(points = points.filterNot(_ == point))
+  /** Without the point within `reach` of `at`, or with a new one at `at` where there is none; unchanged where that point
+    * would be one too many.
+    */
+  def toggled(at: Point[Double], reach: Double): ClusterData = {
+    val changed = points.find(_.distanceTo(at) <= reach).fold(copy(points = points :+ at))(hit => copy(points = points.filterNot(_ == hit)))
+    if changed.points.size <= ClusterData.maxPoints then changed else this
+  }
 
   /** The data set as text: a header with the axes' names, then one point per line, separated by `;`. */
   def csv: String = (s"$xLabel;$yLabel" +: points.map(p => s"${p.x};${p.y}")).mkString("\n")
@@ -19,26 +23,22 @@ final case class ClusterData(points: Seq[Point[Double]], xLabel: String, yLabel:
 object ClusterData {
   val maxPoints = 2000
 
+  /** The largest coordinate, which leaves room to compute with its square. */
+  val maxCoordinate = 1e9
+
   val empty: ClusterData = ClusterData(Nil, "x", "y")
 
-  /** The smallest and the largest coordinates of `points`; none without points. */
-  def bounds(points: Seq[Point[Double]]): Option[(Point[Double], Point[Double])] = Option.when(points.nonEmpty)(
-    (Point(points.map(_.x).min, points.map(_.y).min), Point(points.map(_.x).max, points.map(_.y).max)))
-
-  def isValid(data: ClusterData): Boolean =
-    data.points.size <= maxPoints && data.points.forall(p => p.x.isFinite && p.y.isFinite)
-
   /** The data set a text in the form of [[ClusterData.csv]] holds (the example files' form); why it holds none. Values
-    * may also be separated by tabs or commas; with `;` or tabs a decimal comma is read as a point.
+    * may also be separated by tabs or commas; with `;` or tabs a decimal comma is read as a point. A first line
+    * with two numbers is a point, any other the header.
     */
   def fromCsv(text: String): Either[String, ClusterData] = {
     val lines = text.linesIterator.map(_.trim).filter(_.nonEmpty).toList
     def cells(line: String): List[String] =
-      if line.contains(';') then line.split(';').toList.map(_.trim.replace(',', '.'))
-      else if line.contains('\t') then line.split('\t').toList.map(_.trim.replace(',', '.'))
-      else line.split(',').toList.map(_.trim)
+      line.split(Seq(";", "\t").find(line.contains(_)).getOrElse(","), -1).toList.map(_.trim)
+    def coordinate(cell: String): Option[Double] = cell.replace(',', '.').toDoubleOption.filter(_.abs <= maxCoordinate)
     def point(line: String): Option[Point[Double]] = cells(line) match {
-      case List(x, y) => for (px <- x.toDoubleOption.filter(_.isFinite); py <- y.toDoubleOption.filter(_.isFinite)) yield Point(px, py)
+      case List(x, y) => for (px <- coordinate(x); py <- coordinate(y)) yield Point(px, py)
       case _ => None
     }
     lines match {

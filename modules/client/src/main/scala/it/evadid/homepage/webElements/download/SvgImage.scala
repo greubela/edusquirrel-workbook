@@ -1,8 +1,9 @@
 package it.evadid.homepage.webElements.download
 
+import it.evadid.core.datastructures.file.FileDescription
+import it.evadid.core.util.io.Base64Text
 import org.scalajs.dom
 
-import java.util.Base64
 import scala.concurrent.{Future, Promise}
 
 /** A drawing on the page as a PNG image to download, looking as the page shows it. */
@@ -32,10 +33,10 @@ object SvgImage {
       context.fillStyle = "white"
       context.fillRect(0, 0, width, height)
       context.drawImage(image, 0, 0, width, height)
-      Base64.getDecoder.decode(canvas.toDataURL("image/png").split(',').last)
+      Base64Text.read(canvas.toDataURL("image/png").split(',').last)
     })
     image.addEventListener("error", (_: dom.Event) => done.tryFailure(IllegalStateException("The browser cannot draw this image")))
-    image.src = "data:image/svg+xml;base64," + Base64.getEncoder.encodeToString(new dom.XMLSerializer().serializeToString(copy).getBytes("UTF-8"))
+    image.src = FileDescription.dataUrl("image/svg+xml", new dom.XMLSerializer().serializeToString(copy).getBytes("UTF-8"))
     done.future
   }
 }

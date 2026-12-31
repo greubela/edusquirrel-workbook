@@ -1018,6 +1018,7 @@
   "ClusterLab-CenterColumn": "Zentrum",
   "ClusterLab-ElbowHint": "Summe der quadrierten Abstände zu den Zentren (WCSS) für jedes k. Wo die Kurve abknickt, ist k oft gut gewählt.",
   "ClusterLab-Loading": "Datensatz wird geladen …",
+  "ClusterLab-LoadFailed": {"template": "Der Datensatz lässt sich nicht lesen: _"},
   "ClusterLab-ExampleFlower": "Blume",
   "ClusterLab-ExampleOne": "Eins",
   "ClusterLab-ExampleIris": "Iris (Schwertlilien)",

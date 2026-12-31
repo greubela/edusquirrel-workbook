@@ -3,6 +3,7 @@ package it.evadid.homepage.webElements.editor.clustering
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.geometry.Point
 import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.core.datastructures.state.Loadable
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.basic.{HtmlTabElement, UiIcon}
 import it.evadid.homepage.webElements.editor.abstractions.Editor
@@ -24,38 +25,38 @@ final case class ClusterLabEditor(fullInfo: FullInfo, answer: Var[ClusterExperim
   private val display = Var(ClusterPlot.Display())
   private val tabs = ClusterLabTabs(fullInfo, answer, found, display)
 
-  private val modes: EditorModes[ClusterLabMode] = {
-    val (first, others) = mode.fold((ClusterLabMode.Data, Seq(ClusterLabMode.Cluster, ClusterLabMode.Analyze)))(only => (only, Nil))
-    EditorModes("cluster-lab", first, others, _.name, ClusterLabEditor.icon, mode => t(ClusterLabEditor.label(mode)), t(InteractionEditorLabel.ClusterLab("Modes")))
-  }
+  private val modes: EditorModes[ClusterLabMode] =
+    EditorModes("cluster-lab", ClusterLabMode.Data, Seq(ClusterLabMode.Cluster, ClusterLabMode.Analyze), _.name, ClusterLabEditor.icon,
+      mode => t(ClusterLabEditor.label(mode)), t(InteractionEditorLabel.ClusterLab("Modes")), mode)
 
-  /** `content` once the data set is there. */
-  private def withData[A](of: Signal[Option[A]])(content: A => HtmlElement): Element = div(cls := "cluster-lab__area",
-    child <-- of.map(_.fold(p(role := "status", text <-- t(InteractionEditorLabel.ClusterLab("Loading"))))(content)))
+  /** `content` once the data set is there; until then, or where it cannot be read, a line that says so. */
+  private def withData[A](of: Signal[Loadable[A]])(content: A => HtmlElement): Element = div(cls := "cluster-lab__area",
+    child <-- of.map {
+      case Loadable.Ready(found) => content(found)
+      case Loadable.Pending => p(role := "status", text <-- t(InteractionEditorLabel.ClusterLab("Loading")))
+      case failed: Loadable.Failed =>
+        p(role := "alert", text <-- fullInfo.signals.textSignal(InteractionEditorLabel.ClusterLab("LoadFailed"), Seq(failed.message)))
+    })
 
   /** A click on `data`: removes the point hit, else adds one there. */
-  private def togglePoint(data: ClusterData): ClusterPlot.Click = (at, perPixel) => {
-    val hit = data.points.find(_.distanceTo(at) <= 6 * perPixel)
-    val changed = hit.fold(data.withPoint(at))(data.withoutPoint)
-    if ClusterData.isValid(changed) then answer.update(_.on(dataset = ClusterDataset.Own(changed)))
+  private def togglePoint(data: ClusterData): ClusterPlot.Click = (at, perPixel) =>
+    answer.update(_.on(dataset = ClusterDataset.Own(data.toggled(at, 6 * perPixel))))
+
+  /** A click among the start `centers`: removes the centre hit, else adds one there; the centres are then chosen ones. */
+  private def toggleCenter(kMeans: ClusterAlgorithm.KMeans, centers: Seq[Point[Double]]): ClusterPlot.Click = (at, perPixel) =>
+    answer.update(_.copy(algorithm = kMeans.withCenterToggled(centers, at, 12 * perPixel)))
+
+  /** The data set with the part of it that shows, which stays in place while clicks change single points. */
+  private def dataPlot: Element = {
+    val viewed = found.data.scanLeft(_.map(data => (data, ClusterView.of(data.points))))((before, now) => now.map(data =>
+      (data, before.toOption.fold(ClusterView.of(data.points))((old, view) => view.following(old.points, data.points)))))
+    withData(viewed)((data, view) => tabs.figure("data", ClusterPlot(data, view, Val(None), DistanceRule.Euclidean,
+      withCenters = false, display.signal, Val(Some(togglePoint(data))))))
   }
 
-  /** A click among the start `centers`: removes the centre hit, else adds one there while there are fewer than the most;
-    * the centres are then chosen ones.
-    */
-  private def toggleCenter(kMeans: ClusterAlgorithm.KMeans, centers: Seq[Point[Double]]): ClusterPlot.Click = (at, perPixel) => {
-    val hit = centers.find(_.distanceTo(at) <= 12 * perPixel)
-    val changed = hit.fold(centers :+ at)(center => centers.filterNot(_ == center))
-    if changed.size <= ClusterAlgorithm.maxK then answer.update(_.copy(algorithm = kMeans.copy(start = CenterStart.Chosen(changed))))
-  }
-
-  private def dataPlot: Element = withData(found.data)(data =>
-    tabs.figure("data", ClusterPlot(data, ClusterPlot.view(data.points), Val(None), DistanceRule.Euclidean, withCenters = false, display.signal,
-      Val(Some(togglePoint(data))))))
-
-  private def plot(run: ClusterLabRun.Run, shown: Signal[Clustering], clicked: Signal[Option[ClusterPlot.Click]]): HtmlElement = {
+  private def plot(run: ClusterRun, shown: Signal[Clustering], clicked: Signal[Option[ClusterPlot.Click]]): HtmlElement = {
     val centers = run.steps.headOption.toSeq.flatMap(_.centers)
-    tabs.figure("clustering", ClusterPlot(run.data, ClusterPlot.view(run.data.points ++ centers), shown.map(Some(_)), run.algorithm.distance,
+    tabs.figure("clustering", ClusterPlot(run.data, ClusterView.of(run.data.points ++ centers), shown.map(Some(_)), run.algorithm.distance,
       withCenters = !run.algorithm.isInstanceOf[ClusterAlgorithm.Hierarchical], display.signal, clicked))
   }
 

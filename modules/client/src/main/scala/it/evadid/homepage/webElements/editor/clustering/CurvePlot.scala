@@ -21,7 +21,7 @@ object CurvePlot {
       svg.polyline(svg.cls := "cluster-curve__line", svg.points := points.map((k, value) => s"${x(k)},${y(value)}").mkString(" ")),
       points.map((k, value) => svg.g(
         svg.circle(svg.cls := "cluster-curve__point", svg.cls("cluster-curve__point--current") <-- current.map(_ == k),
-          svg.cx := x(k).toString, svg.cy := y(value).toString, svg.r := "4", svg.titleTag(s"k = $k: ${ClusterPlot.number(value)}")),
+          svg.cx := x(k).toString, svg.cy := y(value).toString, svg.titleTag(s"k = $k: ${ClusterPlot.number(value)}")),
         svg.text(svg.cls := "cluster-curve__tick", svg.x := x(k).toString, svg.y := (Height - 8).toString, svg.textAnchor := "middle", k.toString))))
   }
 }

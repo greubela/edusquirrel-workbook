@@ -63,7 +63,7 @@ enum SimulatorMode(val name: String) {
 
 object SimulatorMode {
   /** The mode the page's query names: none, the whole simulator, for no or an unknown value. */
-  def fromQuery(parameter: String => Option[String]): Option[SimulatorMode] = EditorMode.fromQuery(values.toSeq, _.name, parameter)
+  def fromQuery(parameter: String => Option[String]): Option[SimulatorMode] = ModeParameter.fromQuery(values.toSeq, _.name, parameter)
 }
 
 /** What the cluster lab's page ([[SiteEditor.ClusterLab]]) shows, named by its query's `mode` parameter: changing the
@@ -77,18 +77,18 @@ enum ClusterLabMode(val name: String) {
 
 object ClusterLabMode {
   /** The mode the page's query names: none, the whole cluster lab, for no or an unknown value. */
-  def fromQuery(parameter: String => Option[String]): Option[ClusterLabMode] = EditorMode.fromQuery(values.toSeq, _.name, parameter)
+  def fromQuery(parameter: String => Option[String]): Option[ClusterLabMode] = ModeParameter.fromQuery(values.toSeq, _.name, parameter)
 }
 
 /** The one query parameter `mode` of an editor's page that shows only one of the editor's modes. */
-object EditorMode {
-  val Parameter = "mode"
+object ModeParameter {
+  private val Name = "mode"
 
   /** The mode among `modes` that the page's query names (`parameter` reads one of its parameters); none for no or an
     * unknown value.
     */
   def fromQuery[M](modes: Seq[M], name: M => String, parameter: String => Option[String]): Option[M] =
-    parameter(Parameter).map(_.trim).flatMap(value => modes.find(name(_) == value))
+    parameter(Name).map(_.trim).flatMap(value => modes.find(name(_) == value))
 }
 
 /** The pages that are tools beside the workbooks. */

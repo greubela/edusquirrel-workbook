@@ -1018,6 +1018,7 @@
   "ClusterLab-CenterColumn": "Centrum",
   "ClusterLab-ElbowHint": "Summen af de kvadrerede afstande til centrene (WCSS) for hvert k. Hvor kurven knækker, er k ofte et godt valg.",
   "ClusterLab-Loading": "Datasættet indlæses …",
+  "ClusterLab-LoadFailed": {"template": "Datasættet kan ikke læses: _"},
   "ClusterLab-ExampleFlower": "Blomst",
   "ClusterLab-ExampleOne": "Et-tal",
   "ClusterLab-ExampleIris": "Iris",

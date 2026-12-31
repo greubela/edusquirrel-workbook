@@ -171,16 +171,16 @@
     --color-snap-embroidery: #007800;
     /* Categories told apart by colour, such as the clusters of the cluster lab (ClusterPlot, which also reads them for
        its regions): ten hues distinct for most kinds of colour blindness (Tableau 10). */
-    --cluster-color-0: #4E79A7;
-    --cluster-color-1: #F28E2B;
-    --cluster-color-2: #59A14F;
-    --cluster-color-3: #E15759;
-    --cluster-color-4: #B07AA1;
-    --cluster-color-5: #EDC948;
-    --cluster-color-6: #76B7B2;
-    --cluster-color-7: #FF9DA7;
-    --cluster-color-8: #9C755F;
-    --cluster-color-9: #BAB0AC;
+    --color-cluster-0: #4E79A7;
+    --color-cluster-1: #F28E2B;
+    --color-cluster-2: #59A14F;
+    --color-cluster-3: #E15759;
+    --color-cluster-4: #B07AA1;
+    --color-cluster-5: #EDC948;
+    --color-cluster-6: #76B7B2;
+    --color-cluster-7: #FF9DA7;
+    --color-cluster-8: #9C755F;
+    --color-cluster-9: #BAB0AC;
     /* Evacuation drawings on a canvas (EvacuationPalette), read by the client like the block colours. */
     --color-evacuation-background: #FFFFFF;
     --color-evacuation-ink: #000000;

@@ -2,6 +2,7 @@ package it.evadid.homepage.webElements.editor.clustering
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.storage.{AsyncCacheFunction, EvaDataCache}
+import it.evadid.core.datastructures.state.{Loadable, LoadableSignals}
 import it.evadid.core.util.browser.FetchFromRemote
 import it.evadid.core.util.logging.derived.ConsoleLogger
 import it.evadid.workbook.interactions.clustering.{ClusterData, ClusterDataset, ClusterExample}
@@ -15,10 +16,10 @@ object ClusterExamples {
     FetchFromRemote.singleton.fetchBytes(FetchFromRemote.resourceUrl(example.resource)).flatMap(bytes =>
       Future.fromTry(ClusterData.fromCsv(new String(bytes, "UTF-8")).left.map(IllegalArgumentException(_)).toTry))))
 
-  /** The points of `dataset`; none while an example's file loads or when it cannot be read. */
-  def data(dataset: ClusterDataset): Signal[Option[ClusterData]] = dataset match {
-    case ClusterDataset.Own(data) => Val(Some(data))
+  /** The points of `dataset`; an example's file is loaded, which may fail. */
+  def data(dataset: ClusterDataset): Signal[Loadable[ClusterData]] = dataset match {
+    case ClusterDataset.Own(data) => Val(Loadable.Ready(data))
     case ClusterDataset.Example(example) =>
-      EventStream.fromFuture(loaded.loadAsFuture(example), emitOnce = true).map(Some(_)).toSignal(loaded.tryLoadingSync(example).toOption)
+      loaded.tryLoadingSync(example).toOption.fold(LoadableSignals.fromFuture(loaded.loadAsFuture(example)))(data => Val(Loadable.Ready(data)))
   }
 }

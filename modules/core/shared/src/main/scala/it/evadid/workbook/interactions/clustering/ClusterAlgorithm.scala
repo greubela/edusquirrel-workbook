@@ -1,6 +1,6 @@
 package it.evadid.workbook.interactions.clustering
 
-import it.evadid.core.datastructures.geometry.Point
+import it.evadid.core.datastructures.geometry.{Bounds, Point}
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 
@@ -50,8 +50,9 @@ final case class RandomStart(k: Int, seed: Long) {
   /** Points anywhere in the area of `points`; none without points. */
   def anywhere(points: Seq[Point[Double]]): Seq[Point[Double]] = {
     val random = Random(seed)
-    ClusterData.bounds(points).toSeq.flatMap((low, high) =>
-      Seq.fill(k)(Point(low.x + random.nextDouble() * (high.x - low.x), low.y + random.nextDouble() * (high.y - low.y))))
+    val area = Bounds.thatContainsAll(points)
+    if points.isEmpty then Nil
+    else Seq.fill(k)(Point(area.startX + random.nextDouble() * area.width, area.startY + random.nextDouble() * area.height))
   }
 }
 
@@ -120,6 +121,14 @@ object ClusterAlgorithm {
     })
 
     override def withDistance(distance: DistanceRule): KMeans = copy(distance = distance)
+
+    /** Started from `centers` without the one within `reach` of `at`, or with a new one at `at` where there is none;
+      * unchanged where that centre would be one too many.
+      */
+    def withCenterToggled(centers: Seq[Point[Double]], at: Point[Double], reach: Double): KMeans = {
+      val changed = centers.find(_.distanceTo(at) <= reach).fold(centers :+ at)(hit => centers.filterNot(_ == hit))
+      if changed.size <= maxK then copy(start = CenterStart.Chosen(changed)) else this
+    }
 
     override def run(points: Seq[Point[Double]]): Seq[Clustering] = CenterClustering.run(points, start.centers(points), distance,
       CenterClustering.step(points, _, distance, center, update))

@@ -27,14 +27,15 @@ final case class Dendrogram(leaves: Int, merges: Seq[Dendrogram.Merge]) {
     val clusters = cut(k).map(members).sortBy(_.min)
     val clusterOf = clusters.zipWithIndex.flatMap((leaves, i) => leaves.map(_ -> i)).toMap
     val indexed = points.toIndexedSeq
-    Clustering(indexed.indices.map(clusterOf.get), clusters.map(leaves => Dendrogram.mean(leaves.map(indexed))))
+    Clustering(indexed.indices.map(clusterOf.get), clusters.map(leaves => {
+      val own = leaves.map(indexed)
+      Point(CenterClustering.mean(own.map(_.x)), CenterClustering.mean(own.map(_.y)))
+    }))
   }
 }
 
 object Dendrogram {
   final case class Merge(left: Int, right: Int, distance: Double)
-
-  private def mean(points: Seq[Point[Double]]): Point[Double] = Point(points.map(_.x).sum / points.size, points.map(_.y).sum / points.size)
 
   /** A cluster not merged yet: its number, how many points it has and their mean. */
   private final case class Open(id: Int, size: Int, center: Point[Double])

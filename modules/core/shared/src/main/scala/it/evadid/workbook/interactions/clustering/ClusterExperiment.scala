@@ -12,8 +12,8 @@ final case class Normalization(x: Boolean = false, y: Boolean = false) {
 
   /** Unchanged where all values are the same, as they have no spread to scale. */
   private def scale(chosen: Boolean, values: Seq[Double]): Double => Double = {
-    val mean = values.sum / values.size
-    val deviation = math.sqrt(values.map(value => (value - mean) * (value - mean)).sum / values.size)
+    val mean = CenterClustering.mean(values)
+    val deviation = math.sqrt(CenterClustering.mean(values.map(value => (value - mean) * (value - mean))))
     if chosen && deviation > 0 then value => (value - mean) / deviation else identity
   }
 }

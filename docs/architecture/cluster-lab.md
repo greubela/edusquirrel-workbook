@@ -14,8 +14,10 @@ its data set is kept by downloading it.
   anywhere, or chosen, where k is their number. k-medoids is k-means with the centre rule `Medoid`.
 - Everything else is derived: `run` gives the clusterings from the start to the result (`CenterClustering`), `results`
   one result per k, `Dendrogram` the merges, `ClusterQuality` the elbow (WCSS) and silhouette (ASW) figures.
-- Clusters are measured by the textbook formulas; two differ from kmeans.eu: average linkage divides by the number of
-  pairs, and the silhouette width uses the chosen distance (`ClusterLabRun.Comparison.silhouettes`).
+- Clusters are measured by the textbook formulas; two differ from kmeans.eu: average linkage divides the sum of
+  the distances by the number of pairs n1 · n2, where kmeans.eu divides it by n1 + n2, which makes large clusters seem
+  farther apart (two clusters of ten points each: 100 pairs, so 5 times as far); the silhouette width uses the chosen
+  distance (`ClusterComparison.silhouettes`).
 - `ClusterData.fromCsv`/`csv` is the one text form (`;`, a header with the axes' names) for the example files
   (`resources/workbookresources/clustering/<file>.csv`), files opened and saved, and the text field.
 
@@ -23,11 +25,11 @@ its data set is kept by downloading it.
 
 `ClusterLabEditor` shows the drawing (`ClusterPlot`) in the modes Data, Cluster and Analyze (`EditorModes` with
 `ClusterLabMode`); `ClusterLabTabs` holds its side tabs, `ClusterLabRun` the signals derived from the experiment. Data
-draws the points as they are and changes them by clicks; the other modes draw them normalised. Cluster moves through a
+draws the points as they are and changes them by clicks, while its view stays in place (`ClusterView.following`); the other modes draw them normalised. Cluster moves through a
 run with a `StepNavigator`; clicks change the start centres only at step 0, as only there they are what is drawn.
 Switching the data set or the normalised axes replaces chosen centres by drawn ones, as they had their place among the
 old points. The curves over k always use drawn start centres. Every drawing downloads as an image (`SvgImage`).
 
 The page is `homepage/editor/cluster-lab/` (`SiteEditor.ClusterLab`); `?mode=data|cluster|analyze` shows one mode. It
-starts through `EditorPageStartup.withoutAnswers`, which signs nobody in. Colours of the clusters: `--cluster-color-0` …
-`--cluster-color-9` in `generic/colors.css`; `ClusterAlgorithm.maxK` is their number.
+starts through `EditorPageStartup.withoutAnswers`, which signs nobody in. Colours of the clusters: `--color-cluster-0` …
+`--color-cluster-9` in `generic/colors.css`; `ClusterAlgorithm.maxK` is their number.

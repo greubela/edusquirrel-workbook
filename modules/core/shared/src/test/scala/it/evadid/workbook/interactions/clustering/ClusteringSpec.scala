@@ -79,9 +79,36 @@ class ClusteringSpec extends FunSuite {
     val read = ClusterData.fromCsv("Breite in mm;Hoehe in mm\n75.7;160.1 \n70,1;151.3\n")
     assertEquals(read, Right(ClusterData(Seq(p(75.7, 160.1), p(70.1, 151.3)), "Breite in mm", "Hoehe in mm")))
     assertEquals(read.flatMap(data => ClusterData.fromCsv(data.csv)), read)
+    val named = ClusterData(Seq(p(1, 2)), "Breite, Höhe", "")
+    assertEquals(ClusterData.fromCsv(named.csv), Right(named))
+    assert(ClusterData.fromCsv("x;y\n1e200;1").isLeft)
     assertEquals(ClusterData.fromCsv("1,2\n3,4").map(_.points), Right(Seq(p(1, 2), p(3, 4))))
     assert(ClusterData.fromCsv("x;y\n1;zwei").isLeft)
     assert(ClusterData.fromCsv("").isLeft)
+  }
+
+  test("a view shows all points with ticks at multiples of its step, also of one point or far from zero, and stays while single points change") {
+    val view = ClusterView.of(Seq(p(-0.7, -0.6), p(0.9, 0.5)))
+    assert(view.xTicks.contains(0.0) && view.xTicks.forall(x => (x / view.gridStep - (x / view.gridStep).round).abs < 1e-9))
+    Seq(Nil, Seq(p(5e6, 5e6)), Seq(p(1e9, 1), p(1e9, 1 + 1e-9)), points).foreach { all =>
+      val of = ClusterView.of(all)
+      assert(all.forall(of.contains) && of.xTicks.size.max(of.yTicks.size) <= 12, all)
+    }
+    val empty = ClusterView.of(Nil)
+    assertEquals(empty.following(Nil, Seq(p(3, 3))), empty)
+    assertEquals(empty.following(Seq(p(3, 3)), Seq(p(3, 3), p(4, 4))), empty)
+    assertEquals(empty.following(Nil, points), ClusterView.of(points))
+  }
+
+  test("a click removes the point or centre it hits and else adds one, up to the most") {
+    val data = ClusterData(points, "x", "y")
+    assertEquals(data.toggled(p(2.1, 0), 0.5).points, points.filterNot(_ == p(2, 0)))
+    assertEquals(data.toggled(p(5, 5), 0.5).points, points :+ p(5, 5))
+    val full = data.copy(points = Seq.tabulate(ClusterData.maxPoints)(p(_, 0)))
+    assertEquals(full.toggled(p(0, 9), 0.5), full)
+    val kMeans = KMeans(CenterStart.DataPoints(RandomStart(2, 0)))
+    assertEquals(kMeans.withCenterToggled(points.take(2), p(0.1, 0), 0.5).start, CenterStart.Chosen(points.slice(1, 2)))
+    assertEquals(kMeans.withCenterToggled(Seq.tabulate(maxK)(p(_, 0)), p(0, 9), 0.5), kMeans)
   }
 
   test("a normalised axis has mean 0 and deviation 1; an axis without spread and the other axis stay") {

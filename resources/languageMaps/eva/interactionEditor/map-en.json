@@ -1018,6 +1018,7 @@
   "ClusterLab-CenterColumn": "Centre",
   "ClusterLab-ElbowHint": "Sum of the squared distances to the centres (WCSS) for each k. Where the curve bends, k is often a good choice.",
   "ClusterLab-Loading": "Loading the data set …",
+  "ClusterLab-LoadFailed": {"template": "The data set cannot be read: _"},
   "ClusterLab-ExampleFlower": "Flower",
   "ClusterLab-ExampleOne": "One",
   "ClusterLab-ExampleIris": "Iris",
