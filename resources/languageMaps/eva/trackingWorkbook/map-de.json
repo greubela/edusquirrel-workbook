@@ -25,10 +25,6 @@
   "gap4": "Lücke 4",
   "gap5": "Lücke 5",
   "gap6": "Lücke 6",
-  "todoTitle": "ToDo",
-  "todoUnderline": {
-    "markdown": "Farbiges Unterstreichen ist im digitalen Heft noch nicht möglich. Notiere die Stellen, die du gefunden hast, direkt im Werbeprofil der nächsten Aufgabe."
-  },
   "s1Title": "Was verraten deine Daten über dich?",
   "s1Intro": {
     "markdown": "Wonach hast du in letzter Zeit im Internet gesucht? Und was hast du dabei über dich verraten? Suchmaschinen analysieren deine Suchanfragen, um herauszufinden, wer du bist, und dir besonders passende Werbung zu zeigen.\n\nSchlüpfe du nun in diesem Kapitel selber in die Rolle einer Suchmaschine. Analysiere Schritt für Schritt die Suchanfragen deiner Nutzer:innen und wähle passende Werbeanzeigen für sie aus."
@@ -50,12 +46,6 @@
   "s1ProfileBTitle": "Werbeprofil von Person B",
   "s1MarkCTitle": "Suchanfragen von Person C",
   "s1ProfileCTitle": "Werbeprofil von Person C",
-  "s1QueriesB": {
-    "markdown": "**Person B:**\n\n- Teilzeit und Vollzeit Gehalt Unterschied\n- Bauernhof Kinder Urlaub Wochenende\n- Internet langsam auf dem Land Lösung\n- Schulranzen Vergleich Grundschule\n- Wann Blumenkohl anpflanzen\n- Rezepte für Shabbat-Dinner\n- Wie Homeoffice mit Kind organisieren\n- schnelles Abendessen nach der Arbeit\n- Synagoge in der Nähe von Hofgeismar\n- Tipps gegen Schlafmangel"
-  },
-  "s1QueriesC": {
-    "markdown": "**Person C:**\n\n- Sneaker unter 80 Euro\n- Minecraft Server kostenlos erstellen\n- Praktikum Bewerbung Vorlage Schüler\n- Mathe Klassenarbeit Parabeln Übungen\n- Pickel schnell loswerden\n- Wie sage ich meinen Eltern schlechte Note\n- Kino Programm Freitag\n- Bin ich trans?\n- Youtube Kanal starten Tipps\n- Queerer Jugendclub Freiburg"
-  },
   "s1AdsTitle": "Werbeanzeigen zuordnen",
   "s1Ads": {
     "markdown": "Der Suchmaschine stehen verschiedene Werbeanzeigen zur Verfügung. **Wähle** für jede Anzeige, welcher Person (A, B oder C) du sie zeigen würdest, indem du die passenden Buchstaben in die Tabelle schreibst. Falls eine Anzeige für mehrere Personen passt, kannst du auch mehrere Buchstaben aufschreiben."
@@ -672,10 +662,10 @@
     }
   },
   "s1MarkB": {
-    "markdown": "Lies dir die gegebenen Suchanfragen von Person B genau durch. **Unterstreiche** in unterschiedlichen Farben mindestens zehn Stellen, an denen du Informationen zu Interessen, Kaufabsichten, Lebenssituation, Altersgruppe, Wohnort und Problemen findest."
+    "markdown": "Lies dir die gegebenen Suchanfragen von Person B genau durch. **Ordne** jeder Suchanfrage die Kategorie zu, über die sie am meisten verrät: Interessen, Kaufabsichten, Lebenssituation, Altersgruppe, Wohnort oder Probleme."
   },
   "s1MarkC": {
-    "markdown": "Lies dir die gegebenen Suchanfragen von Person C genau durch. **Unterstreiche** in unterschiedlichen Farben mindestens zehn Stellen, an denen du Informationen zu Interessen, Kaufabsichten, Lebenssituation, Altersgruppe, Wohnort und Problemen findest."
+    "markdown": "Lies dir die gegebenen Suchanfragen von Person C genau durch. **Ordne** jeder Suchanfrage die Kategorie zu, über die sie am meisten verrät: Interessen, Kaufabsichten, Lebenssituation, Altersgruppe, Wohnort oder Probleme."
   },
   "s1ProfileB": {
     "markdown": "Erstelle für Person B ein Werbeprofil in der gegebenen Tabelle. Schreibe zu jeder Kategorie mindestens eine Vermutung auf und gib zu jeder Vermutung an, wie sicher du dir bist."
@@ -716,5 +706,25 @@
   "s6QuestionsTitle": "Was Maßnahme 4 verhindert",
   "s6Questions": "Beantworte die Fragen.",
   "s6Terms": "Ordne die Möglichkeiten, sich vor Fingerprinting zu schützen, den passenden Fachbegriffen zu.",
-  "s6Disadvantages": "Wähle für jeden Nachteil, zu welcher der Schutzmaßnahmen er gehört."
+  "s6Disadvantages": "Wähle für jeden Nachteil, zu welcher der Schutzmaßnahmen er gehört.",
+  "s1QueryB1": "Teilzeit und Vollzeit Gehalt Unterschied",
+  "s1QueryB2": "Bauernhof Kinder Urlaub Wochenende",
+  "s1QueryB3": "Internet langsam auf dem Land Lösung",
+  "s1QueryB4": "Schulranzen Vergleich Grundschule",
+  "s1QueryB5": "Wann Blumenkohl anpflanzen",
+  "s1QueryB6": "Rezepte für Shabbat-Dinner",
+  "s1QueryB7": "Wie Homeoffice mit Kind organisieren",
+  "s1QueryB8": "schnelles Abendessen nach der Arbeit",
+  "s1QueryB9": "Synagoge in der Nähe von Hofgeismar",
+  "s1QueryB10": "Tipps gegen Schlafmangel",
+  "s1QueryC1": "Sneaker unter 80 Euro",
+  "s1QueryC2": "Minecraft Server kostenlos erstellen",
+  "s1QueryC3": "Praktikum Bewerbung Vorlage Schüler",
+  "s1QueryC4": "Mathe Klassenarbeit Parabeln Übungen",
+  "s1QueryC5": "Pickel schnell loswerden",
+  "s1QueryC6": "Wie sage ich meinen Eltern schlechte Note",
+  "s1QueryC7": "Kino Programm Freitag",
+  "s1QueryC8": "Bin ich trans?",
+  "s1QueryC9": "Youtube Kanal starten Tipps",
+  "s1QueryC10": "Queerer Jugendclub Freiburg"
 }
