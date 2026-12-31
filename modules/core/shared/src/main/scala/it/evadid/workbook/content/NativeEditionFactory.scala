@@ -37,7 +37,10 @@ trait NativeEditionFactory extends WorkbookFactory {
     */
   protected def keptId(name: String): ElementId = ElementId(s"$idPrefix-$name")
 
-  protected def text(scope: String, key: String): ContentDisplay = contentDisplay(eid(scope, key), group + "/" + key)
+  protected def text(scope: String, key: String): ContentDisplay = textAs(scope, key, key)
+
+  /** The text `key` under the name `name`, for a text shown more than once in a section. */
+  protected def textAs(scope: String, name: String, key: String): ContentDisplay = contentDisplay(eid(scope, name), group + "/" + key)
 
   protected def box(scope: String, name: String, title: String, elements: WorkbookElement*): WorkbookElement =
     container(eid(scope, s"$name-box"), group + "/" + title, elements)
