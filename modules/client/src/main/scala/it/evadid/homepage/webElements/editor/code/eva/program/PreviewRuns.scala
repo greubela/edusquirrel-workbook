@@ -1,10 +1,11 @@
 package it.evadid.homepage.webElements.editor.code.eva.program
 
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.state.Loadable
+import it.evadid.core.datastructures.state.{LatestResult, LoadableSignals}
+import it.evadid.core.datastructures.language.MessageText
+import it.evadid.homepage.control.analysis.ProgramAnalyzer
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.homepage.webElements.basic.DeferredRendering
 import it.evadid.vm.execution.{ExecutionOutcome, ProgramRunRecord, ProgramRunRequest}
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, InteractionEditorLabel, InteractionFormat, WorkbookInteractionElement}
@@ -24,10 +25,13 @@ final case class PreviewRuns(reader: ProgrammingState => AnnotationReader[Progra
   def run(state: ProgrammingState, run: ProgramRunRequest): Future[ProgramRunRecord] =
     reader(state).annotation(AnnotationFormat.ProgramRunFormat, AnnotationRequest.Run(run), force = true)
 
-  /** The run `run` of `source`'s state once it has rested ([[DeferredRendering]]), so typing stays responsive. */
-  def rendering(source: Signal[ProgrammingState], run: ProgramRunRequest, delay: FiniteDuration = DeferredRendering.defaultDelay)
-    (using ExecutionContext): DeferredRendering[ProgrammingState, ProgramRunRecord] =
-    new DeferredRendering[ProgrammingState, ProgramRunRecord](source, this.run(_, run), delay)
+  /** The latest run `run` of `source`'s state ([[LoadableSignals.latestResultOf]]), started once the state has rested
+    * for `delay`, so typing stays responsive: a run that cannot start keeps the previous one, outdated with the reason
+    * ([[PreviewRuns.outcome]]).
+    */
+  def latest(source: Signal[ProgrammingState], run: ProgramRunRequest, delay: FiniteDuration = ProgramAnalyzer.restingDelay)
+    (using ExecutionContext): Signal[Option[LatestResult[ProgrammingState, ProgramRunRecord]]] =
+    LoadableSignals.latestResultOf(source, delay.toMillis.toInt)(this.run(_, run).map(PreviewRuns.outcome))
 }
 
 object PreviewRuns {
@@ -42,12 +46,20 @@ object PreviewRuns {
   def unrecorded(execution: ExecutionContextInformation): PreviewRuns =
     PreviewRuns(state => AnnotationReader.unrecorded(state, List(ProgramRunAnnotator()), execution))
 
-  /** A run as previews show it: unavailable, with the reason, if the program cannot run. Combined with the preparation
-    * (`Loadable.flatMap`), a failed annotation is unavailable as well.
+  /** A run as previews show it: none, with the reason, if the program cannot run. */
+  def outcome(run: ProgramRunRecord): Either[MessageText, ProgramRunRecord] = run.outcome match {
+    case ExecutionOutcome.Unrunnable(reason) => Left(MessageText.Untranslated(reason))
+    case _ => Right(run)
+  }
+
+  /** Why the shown run `outcome` is incomplete, in page words: a failure after `ProgramData-Failed` ([[problem]]) or an
+    * exceeded limit; nothing for a completed run. A run that cannot start is never shown ([[outcome]]), and a static run
+    * has no time limit.
     */
-  def outcome(run: ProgramRunRecord): Loadable[ProgramRunRecord] = run.outcome match {
-    case ExecutionOutcome.Unrunnable(reason) => Loadable.unavailable(reason)
-    case _ => Loadable.Ready(run)
+  def incomplete(outcome: ExecutionOutcome, text: LanguageMapContentId => Signal[String]): Option[Signal[String]] = outcome match {
+    case ExecutionOutcome.Failed(message) => Some(problem(InteractionEditorLabel.ProgramData("Failed"), message, text))
+    case ExecutionOutcome.LimitExceeded => Some(text(InteractionEditorLabel.ProgramData("Limit")))
+    case _ => None
   }
 
   /** Why a preview shows no complete run, in page words: a run stopped at a part that cannot run as the console words

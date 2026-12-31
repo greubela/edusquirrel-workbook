@@ -4,6 +4,7 @@ import it.evadid.core.util.browser.Polling.pollUntil
 import com.raquo.airstream.ownership.ManualOwner
 import com.raquo.airstream.state.Var
 import it.evadid.core.util.browser.JsDomSuite
+import it.evadid.core.datastructures.language.MessageText
 
 import scala.concurrent.Promise
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
@@ -30,5 +31,27 @@ class LoadableSignalsSpec extends JsDomSuite {
       }
       owner.killSubscriptions()
     }
+  }
+
+  test("the latest result stays, pending while the next request loads and outdated where it yields none") {
+    val owner = new ManualOwner
+    val results = Map(1 -> Promise[Either[MessageText, String]](), 2 -> Promise[Either[MessageText, String]](),
+      3 -> Promise[Either[MessageText, String]]())
+    val requests = Var(1)
+    val latest = LoadableSignals.latestResultOf(requests.signal)(results(_).future).observe(using owner)
+    assertEquals(latest.now(), None, "nothing before the first result")
+    results(1).success(Right("first"))
+    (for {
+      _ <- pollUntil(latest.now().nonEmpty)
+      _ = assertEquals(latest.now(), Some(LatestResult("first", 1, Freshness.Current)))
+      _ = requests.set(2)
+      _ = assertEquals(latest.now(), Some(LatestResult("first", 1, Freshness.Pending)))
+      _ = results(2).success(Left(MessageText.Untranslated("unreadable")))
+      _ <- pollUntil(latest.now().exists(_.freshness != Freshness.Pending))
+      _ = assertEquals(latest.now(), Some(LatestResult("first", 1, Freshness.Outdated(MessageText.Untranslated("unreadable")))))
+      _ = requests.set(3)
+      _ = results(3).success(Right("third"))
+      _ <- pollUntil(latest.now().exists(_.from == 3))
+    } yield assertEquals(latest.now(), Some(LatestResult("third", 3, Freshness.Current)))).andThen(_ => owner.killSubscriptions())
   }
 }

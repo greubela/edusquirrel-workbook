@@ -5,7 +5,7 @@ import it.evadid.homepage.control.model.FullInfo
 import com.raquo.laminar.api.L
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.HtmlAppElement
-import it.evadid.homepage.webElements.basic.{DeferredRendering, LatestResultStatus}
+import it.evadid.homepage.webElements.basic.LatestResultStatus
 import it.evadid.homepage.control.analysis.ProgramAnalyzer
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.core.datastructures.language.MessageText
@@ -26,7 +26,7 @@ import scala.concurrent.duration.FiniteDuration
   * target runs here. All views of one preview share its latest assessment, each new one drawn on a fresh board.
   */
 final case class CompareShapePreview(fullInfo: FullInfo, source: Signal[ProgrammingState], expected: TurtleGraphic, comparison: ShapeComparison,
-    delay: FiniteDuration = DeferredRendering.defaultDelay, analyzer: ProgramAnalyzer = ProgramAnalyzer.shared,
+    delay: FiniteDuration = ProgramAnalyzer.restingDelay, analyzer: ProgramAnalyzer = ProgramAnalyzer.shared,
     entry: ProgramEntry = ProgramEntry.start) extends HtmlAppElement {
 
   /** The comparison of the analysed drawing with the target, or why there is none: core's problem with the drawing

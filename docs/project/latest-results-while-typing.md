@@ -1,6 +1,7 @@
 # Latest results and diagnostics while typing
 
-Status: **design**; steps 1 and 2 of the [plan](#plan) are implemented, steps 3 and 4 are open.
+Status: **design**; steps 1 and 2 of the [plan](#plan) and the move of the remaining views in step 3 are implemented;
+the debugger (step 3) and step 4 are open.
 
 While a student types, most intermediate program texts cannot be read, run or drawn. Views that show a result of the
 program (console run, debugger steps, turtle preview, analysis notes) therefore show **the latest result of an earlier
@@ -10,8 +11,10 @@ for all of them; problems in the text itself are one list of diagnostics with tw
 ## Decisions
 
 1. **One rule for "latest result".** `LatestResult` is computed in one place for analyses and annotations alike; no
-   view keeps its own last value. Still open: `LoadableSignals.lastReady` (code analysis, `EvaConversionController`,
-   which empty on a failure) and `DeferredRendering` (turtle step panel, run previews).
+   view keeps its own last value: the code analysis (`CodeComponentAnalysis`), the conversion notes
+   (`EvaConversionController.analysed`), the turtle, sort and robot step panels and the data previews
+   (`PreviewRuns.latest`) all select through it (`LoadableSignals.latest`, `latestResultOf`). A failing analysis keeps
+   the previous result, outdated, like any other state without its own result.
 2. **Results belong to states.** A result always names the state it was computed for (`StateReference` for
    annotations, the `ProgrammingState` for analyses). Whether it
    is current is derived by comparing that state with the editor's current one, never stored.
@@ -94,5 +97,6 @@ where it arises (parser, converter, run), not by the view.
 
 1. Implemented: `LatestResult`, `Freshness` in core; `FeedbackControl.latestAnnotation`; `ProgramAnalyzer.latestOf`.
 2. Implemented: turtle shape preview and console read `LatestResult` (`LatestResultStatus`).
-3. Debugger reads it, with `LineShift` for its positions; `lastReady` and `DeferredRendering` move onto it.
+3. Debugger reads it, with `LineShift` for its positions (open). Implemented: `lastReady` and `DeferredRendering` are
+   gone; their views read `LatestResult` and show `LatestResultStatus`.
 4. One diagnostics list with severities; silent warnings.

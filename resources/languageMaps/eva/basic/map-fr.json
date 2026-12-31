@@ -19,8 +19,6 @@
   "UserMenu-ResetAllDataConfirm": "Remettre toutes les réponses de ce cahier à leur valeur initiale ? Tes réponses précédentes restent dans l’historique.",
   "ContentDisplay-ImageLoading": "[chargement de l'image]",
   "ContentDisplay-MissingContent": "[Aucun contenu disponible]",
-  "ContentDisplay-RenderingWaiting": "En attente du rendu …",
-  "ContentDisplay-RenderingInProgress": "Rendu en cours …",
   "ContentDisplay-ResultPending": "Mise à jour …",
   "ContentDisplay-ResultOutdated": {"template": "Obsolète : _"},
   "UnreadableElement-Title": "Élément illisible",

@@ -5,23 +5,19 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.state.Loadable
-import it.evadid.homepage.webElements.basic.LabelSelection
+import it.evadid.core.datastructures.language.MessageText
+import it.evadid.homepage.webElements.basic.{LabelSelection, LatestResultStatus}
 import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.homepage.webElements.HtmlAppElement
-import it.evadid.homepage.webElements.basic.DeferredRendering
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.{TurtleJsxGraphRenderer, TurtleLegend}
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleScene
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleScene.{LineResult, RenderedAngle, RenderedLine}
 import it.evadid.homepage.webElements.editor.code.eva.program.PreviewRuns
 import it.evadid.homepage.control.analysis.ProgramAnalyzer
-import it.evadid.vm.execution.ProgramRunRecord
-import it.evadid.vm.execution.ExecutionOutcome
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.vm.execution.ProgramEntry
 
-import scala.concurrent.ExecutionContext
 import scala.concurrent.duration.FiniteDuration
 
 /**
@@ -32,19 +28,16 @@ import scala.concurrent.duration.FiniteDuration
   * run from `entry`, the program's start or a call such as a shape test makes.
   */
 final class TurtleStepPanel(source: Signal[ProgrammingState], text: LanguageMapContentId => Signal[String],
-    delay: FiniteDuration = DeferredRendering.defaultDelay, analyzer: ProgramAnalyzer = ProgramAnalyzer.shared, target: Option[TurtleGraphic] = None,
+    status: LatestResultStatus.Labels, delay: FiniteDuration = ProgramAnalyzer.restingDelay,
+    analyzer: ProgramAnalyzer = ProgramAnalyzer.shared, target: Option[TurtleGraphic] = None,
     entry: ProgramEntry = ProgramEntry.start) extends HtmlAppElement {
-  private given ExecutionContext = ExecutionContext.global
-
   // The shared analysis worker runs the program once the answer has rested; step navigation stays immediate.
-  private val rendering = new DeferredRendering[ProgrammingState, Either[String, ProgramRunRecord]](
-    source, value => analyzer.analyse(value, entry).map(_.drawingRun), delay)
+  private val latest = analyzer.latestOf(source, entry, delay.toMillis.toInt)(_.drawingRun.left.map(MessageText.Untranslated(_)))
 
-  private val executions: Signal[Loadable[ProgramRunRecord]] =
-    rendering.result.map(_.flatMap(_.fold(Loadable.unavailable, Loadable.Ready(_))))
+  private val freshness = latest.map(_.map(_.freshness))
 
   private val commands: Signal[Vector[TurtleCommand[Double]]] =
-    executions.map(_.toOption.fold(Vector.empty)(_.turtleCommands.toVector)).distinct
+    latest.map(_.fold(Vector.empty)(_.value.turtleCommands.toVector)).distinct
 
   private val navigator = new StepNavigator(commands.map(_.size), text)
 
@@ -54,24 +47,17 @@ final class TurtleStepPanel(source: Signal[ProgrammingState], text: LanguageMapC
     commands.combineWith(navigator.step).map((all, step) => TurtleStepPanel.scene(all, step).copy(template = template))
 
   override def getDomElement(): Element = div(cls := "step-panel turtle-step-panel",
-    rendering.status(text),
+    LatestResultStatus.line(freshness, status),
     // Each program and step gets a fresh board in its default view.
-    TurtleJsxGraphRenderer.render(scenes, "Turtle steps", text(TurtleJsxGraphRenderer.ResetViewLabel)),
+    div(LatestResultStatus.dimmed(freshness), TurtleJsxGraphRenderer.render(scenes, "Turtle steps", text(TurtleJsxGraphRenderer.ResetViewLabel))),
     TurtleLegend(scenes.map(TurtleLegend.steps), text, single = true),
     navigator.element,
     p(cls := "step-panel__caption", aria.live := "polite", child.text <-- LabelSelection.formatted(commands.combineWith(navigator.step), Seq(InteractionEditorLabel.TurtleSteps("Start"), InteractionEditorLabel.TurtleSteps("Command")), text) { (all, step) =>
       Some(if step == 0 then InteractionEditorLabel.TurtleSteps("Start") -> Nil
       else InteractionEditorLabel.TurtleSteps("Command") -> Seq(step.toString, TurtleStepPanel.describe(all(step - 1))))
     }),
-    child.maybe <-- executions.map {
-      case failed: Loadable.Failed => Some(p(cls := "step-panel__problem", child.text <-- PreviewRuns.problem(InteractionEditorLabel.ProgramData("Unavailable"), failed.message, text)))
-      case Loadable.Ready(run) => run.outcome match {
-        case ExecutionOutcome.Failed(message) => Some(p(cls := "step-panel__problem", child.text <-- PreviewRuns.problem(InteractionEditorLabel.ProgramData("Failed"), message, text)))
-        case ExecutionOutcome.LimitExceeded => Some(p(cls := "step-panel__problem", child.text <-- text(InteractionEditorLabel.ProgramData("Limit"))))
-        case _ => None
-      }
-      case Loadable.Pending => None
-    })
+    child.maybe <-- latest.map(_.flatMap(shown => PreviewRuns.incomplete(shown.value.outcome, text))).distinct
+      .map(_.map(problem => p(cls := "step-panel__problem", child.text <-- problem))))
 }
 
 object TurtleStepPanel {

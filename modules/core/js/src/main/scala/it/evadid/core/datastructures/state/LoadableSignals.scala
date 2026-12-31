@@ -26,24 +26,16 @@ object LoadableSignals {
     */
   def latestResultOf[K, A](requests: Signal[K], debounceMillis: Int = 0)(load: K => Future[Either[MessageText, A]])
     (using ExecutionContext): Signal[Option[LatestResult[K, A]]] =
-    withRequests(requests, debounceMillis)(load).scanLeft(first => LatestResult.after(None, first._1, first._2))(
-      (previous, next) => LatestResult.after(previous, next._1, next._2))
+    latest(withRequests(requests, debounceMillis)(load))
+
+  /** The latest result ([[LatestResult.after]]) of `statuses`: each a state with the status of its own result. */
+  def latest[K, A](statuses: Signal[(K, Loadable[Either[MessageText, A]])]): Signal[Option[LatestResult[K, A]]] =
+    statuses.scanLeft((state, own) => LatestResult.after(None, state, own))((previous, next) => LatestResult.after(previous, next._1, next._2))
 
   /** The current value of `requests` with the status of loading it ([[latestOf]]). */
   private def withRequests[K, R](requests: Signal[K], debounceMillis: Int)(load: K => Future[R])(using ExecutionContext): Signal[(K, Loadable[R])] = {
     val started = if debounceMillis > 0 then requests.composeChanges(_.debounce(debounceMillis)) else requests
     started.flatMapSwitch(request => fromFuture(load(request)).map(request -> _))
       .combineWith(requests).map((loaded, status, current) => current -> (if loaded == current then status else Loadable.Pending))
-  }
-
-  /** `view` of the latest ready result in `status`: kept while the next one is pending, `empty` after a failure. */
-  def lastReady[R, A](status: Signal[Loadable[R]], empty: A)(view: R => A): Signal[A] = {
-    def step(last: A, next: Loadable[R]): A = next match {
-      case Loadable.Ready(result) => view(result)
-      case Loadable.Pending => last
-      case Loadable.Failed(_) => empty
-    }
-
-    status.scanLeft(step(empty, _))(step)
   }
 }

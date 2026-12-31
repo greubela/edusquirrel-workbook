@@ -43,15 +43,12 @@ final class EvaConversionController(answer: Var[ProgrammingState], forced: Signa
   /** The analysis of what switching the current draft converts: pending until it has arrived. */
   val analysis: Signal[Loadable[ConversionAnalysis]] = analyzer.conversionStatusOf(requests)
 
-  /** The latest analysed answer (as a forced commit writes it) with its analysis, kept while the next one is pending,
-    * for the editors' notes.
+  /** The latest analysed answer (as a forced commit writes it) with its analysis ([[LoadableSignals.latest]]), kept
+    * while the next one is pending or fails, for the editors' notes.
     */
   val analysed: Signal[Option[Analysed]] =
-    LoadableSignals.lastReady(analysis.combineWith(requests).map[Loadable[Analysed]] {
-      case (Loadable.Ready(result), current) => Loadable.Ready(Analysed(current.state, result))
-      case (failed: Loadable.Failed, _) => failed
-      case _ => Loadable.Pending
-    }, Option.empty[Analysed])(Some(_)).distinct
+    LoadableSignals.latest(requests.combineWith(analysis).map((current, status) => current -> status.map(Right(_))))
+      .map(_.map(latest => Analysed(latest.from.state, latest.value))).distinct
 
   /** What switching to `language` does with the answer: pending while the current answer is analysed (every
     * re-analysis included, so the tabs offer only what the current answer converts to), then that analysis; the
