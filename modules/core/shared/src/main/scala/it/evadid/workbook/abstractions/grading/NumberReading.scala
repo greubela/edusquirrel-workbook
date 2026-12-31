@@ -21,7 +21,7 @@ object NumberReading {
       case NumberUnit.Measure(unit) => unitName(unit, texts)
       case NumberUnit.Custom(words) => words
     }.toList).mkString(" ")
-    val shown = if read.bound == NumberBound.Exact then number else texts.text(InteractionEditorLabel.NumberReading(read.bound.toString), List(number))
+    val shown = name(read.bound).fold(number)(bound => texts.text(bound, List(number)))
     texts.text(InteractionEditorLabel.NumberReading("ReadAs"), List(shown))
   }
 
@@ -39,6 +39,15 @@ object NumberReading {
   private def unitName(unit: MeasureUnit, texts: LanguageTexts): String = {
     val own = texts.text(name(unit.base))
     unit.prefix.fold(own)(prefix => texts.text(name(prefix)) + own.take(1).toLowerCase + own.drop(1))
+  }
+
+  private def name(bound: NumberBound): Option[LanguageMapContentId] = bound match {
+    case NumberBound.Exact => None
+    case NumberBound.Approximately => Some(InteractionEditorLabel.NumberReading("Approximately"))
+    case NumberBound.AtLeast => Some(InteractionEditorLabel.NumberReading("AtLeast"))
+    case NumberBound.AtMost => Some(InteractionEditorLabel.NumberReading("AtMost"))
+    case NumberBound.Above => Some(InteractionEditorLabel.NumberReading("Above"))
+    case NumberBound.Below => Some(InteractionEditorLabel.NumberReading("Below"))
   }
 
   private def name(unit: BaseUnit): LanguageMapContentId = unit match {
