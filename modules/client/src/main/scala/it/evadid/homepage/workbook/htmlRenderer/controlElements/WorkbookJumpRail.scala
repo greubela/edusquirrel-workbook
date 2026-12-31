@@ -80,7 +80,7 @@ final case class WorkbookJumpRail(fullInfo: FullInfo, workbook: Workbook) extend
       aria.label <-- name, title <-- name.map(text => s"$text (Alt+${direction.symbol})"),
       htmlAttr("aria-keyshortcuts", StringAsIsCodec) := s"Alt+${direction.key}",
       direction.icon.element,
-      onClick.compose(_.sample(lastJump.signal)) --> (step(direction, _))
+      onClick.compose(_.withCurrentValueOf(lastJump.signal)) --> ((_, jump) => step(direction, jump))
     )
   }
 

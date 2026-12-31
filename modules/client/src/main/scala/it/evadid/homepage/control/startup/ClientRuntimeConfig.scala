@@ -38,11 +38,8 @@ object ClientRuntimeConfig {
       }
     }.toMap
 
-  /** The defaults with the page's settings or, as in [[settings]], without them the ones it has read from `.env`. */
-  def current: Map[String, String] = defaults ++ Some(supplied).filter(_.nonEmpty).getOrElse(loaded)
-
-  /** The settings once [[settings]] has completed; empty before. */
-  private def loaded: Map[String, String] = settings.value.flatMap(_.toOption).getOrElse(Map.empty)
+  /** The [[settings]] once read; until then the defaults with the page's settings. */
+  def current: Map[String, String] = settings.value.flatMap(_.toOption).getOrElse(defaults ++ supplied)
 
   private[startup] def parseEnv(text: String): Map[String, String] = text.linesIterator.flatMap { line =>
     val trimmed = line.trim
@@ -55,7 +52,8 @@ object ClientRuntimeConfig {
   }.toMap
 
   /** The defaults with the page's settings or, without them, the ones read from `deployment/client/.env`; the defaults
-    * alone when that file is missing, unreadable or slower than 1.5 s. Read once per page.
+    * alone when that file is missing, unreadable or slower than 1.5 s. One value per page without input, so a
+    * `lazy val` rather than an `EvaDataCache`.
     */
   lazy val settings: Future[Map[String, String]] = {
     val explicit = supplied
