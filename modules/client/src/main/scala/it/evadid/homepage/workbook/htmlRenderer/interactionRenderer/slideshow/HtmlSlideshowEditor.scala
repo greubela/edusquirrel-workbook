@@ -33,7 +33,7 @@ object HtmlSlideshowEditor extends AnswerView.Factory[SlideshowFormat.type, Slid
         ),
         span(
           cls := "slide-deck-counter",
-          child.text <-- currentIndex.map(i => s"${i + 1}/$totalSlides")
+          child.text <-- currentIndex.map(counter(slideshow, _))
         ),
         button(
           child.text <-- fullInfo.signals.textSignal(LanguageMapContentId("plantWorkshop/slideshowNext")),
@@ -53,10 +53,13 @@ object HtmlSlideshowEditor extends AnswerView.Factory[SlideshowFormat.type, Slid
     ), "slide-deck")
   }
 
+  /** Slide `index` of `slideshow` as its counter names it: its number of all. */
+  private def counter(slideshow: Slideshow, index: Int): String = s"${index + 1}/${slideshow.panelSize}"
+
   /** How far the person got: the furthest slide they reached ([[Slideshow.furthestShown]]), small, with its number. */
   override def overview(fullInfo: FullInfo, slideshow: Slideshow, history: InteractionHistory[SlideshowFormat.type]): Option[Element] =
     slideshow.furthestShown(history).map(index => div(cls := "slide-deck-overview",
-      span(cls := "slide-deck-counter", s"${index + 1}/${slideshow.panelSize}"),
+      span(cls := "slide-deck-counter", counter(slideshow, index)),
       div(cls := "slide-deck-overview__slide", aria.hidden := true, createSlideshowPanelDom(fullInfo, slideshow, index))))
 
   /**

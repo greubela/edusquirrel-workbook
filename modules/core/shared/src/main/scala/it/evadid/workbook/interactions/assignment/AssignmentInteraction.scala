@@ -73,6 +73,13 @@ case class AssignmentInteraction(override val elementId: ElementId, instruction:
   /** The category of every item in `state`. */
   def categoriesOf(state: AssignmentState): Seq[Option[Int]] = clean(state).categoryByItem
 
+  /** The items `state` assigns to `category`, in item order. */
+  def itemsIn(state: AssignmentState, category: Int): Seq[Int] =
+    categoriesOf(state).zipWithIndex.collect { case (Some(`category`), item) => item }
+
+  /** The items `state` assigns to no category yet, in item order. */
+  def unassignedItems(state: AssignmentState): Seq[Int] = categoriesOf(state).zipWithIndex.collect { case (None, item) => item }
+
   /** The category of `item` in `state`. */
   def categoryOf(state: AssignmentState, item: Int): Option[Int] = categoriesOf(state).lift(item).flatten
 
@@ -97,10 +104,7 @@ case class AssignmentInteraction(override val elementId: ElementId, instruction:
   }
 
   /** The first item not yet assigned, which a board offers next. */
-  def nextItem(state: AssignmentState): Option[Int] = clean(state).categoryByItem.indexOf(None) match {
-    case -1 => None
-    case index => Some(index)
-  }
+  def nextItem(state: AssignmentState): Option[Int] = unassignedItems(state).headOption
 }
 
 object AssignmentInteraction {

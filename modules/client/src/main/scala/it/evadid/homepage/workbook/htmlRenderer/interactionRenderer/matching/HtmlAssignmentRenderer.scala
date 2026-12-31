@@ -27,15 +27,14 @@ object HtmlAssignmentRenderer extends AnswerView.Factory[AssignmentInteractionFo
 
   private def boardSummary(fullInfo: FullInfo, interaction: AssignmentInteraction, answer: AnswerBinding[AssignmentState]): Element = {
     def label(key: String): Signal[String] = fullInfo.signals.textSignal(InteractionEditorLabel.SortingEditor(key))
-    val placed = answer.answer.signal.map(interaction.categoriesOf)
-    def count(field: Int): Signal[String] = placed.combineWith(answer.wrongParts, label("SummaryPlaced"), label("SummaryWrong")).map {
-      (categories, wrong, placedText, wrongText) =>
-        val items = categories.zipWithIndex.collect { case (Some(`field`), item) => item }
+    def count(field: Int): Signal[String] = answer.answer.signal.combineWith(answer.wrongParts, label("SummaryPlaced"), label("SummaryWrong")).map {
+      (state, wrong, placedText, wrongText) =>
+        val items = interaction.itemsIn(state, field)
         val wrongCount = items.count(wrong)
         (placedText.filledIn(Seq(items.size.toString)) +: Option.when(wrongCount > 0)(wrongText.filledIn(Seq(wrongCount.toString))).toSeq)
           .mkString(", ")
     }
-    val open = placed.map(_.count(_.isEmpty))
+    val open = answer.answer.signal.map(interaction.unassignedItems(_).size)
     div(cls := "sorting-summary",
       ul(cls := "sorting-summary__categories", interaction.categories.indices.map { field =>
         val title = WorkbookContentPreview(fullInfo, interaction.categories(field))

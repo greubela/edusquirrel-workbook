@@ -40,7 +40,7 @@ makes the line from it. The page binds the view to its answers (`AnswerBinding.p
 submission review bind it to a copy of another person's answer that nothing saves (`AnswerBinding.copy`, through
 `AnswerPreview` and `HtmlRenderFactory.answerViewFactoryOf`), so every interaction shows such an answer as the workbook
 does. Where a brief view tells a reviewer more than the answer itself, the factory's `overview` builds it from the
-person's history instead (a slideshow: the furthest slide reached, small, with its number).
+person's history instead, without the editor (a slideshow: how far it got, [look](../lookandfeel/class-overview.md)).
 Renderers read nothing of the page's answers beside the binding. Exceptions: programs (`AnswerPreview` opens a detached
 Eva, since the page's Eva writes partial answers into the page) and find-line exercises, whose answers show as text
 there. A view where seeing the start answer is answering (a slideshow's first slide) records it through the binding
@@ -103,7 +103,7 @@ but running text lies in a [content frame](../lookandfeel/content-frame.md), the
 
 Assigning items to categories is one interaction, `AssignmentInteraction` (core `interactions/assignment`): its `flow`
 says whether every change is graded (`immediateFeedback`) and whether each item needs a reason first (`reasons`), its
-`layout` how it looks (`Lines` connected by lines, a `Board` of fields shown in the line and opened in full screen to place items, a `Scale` for surveys).
+`layout` how it looks (`Lines` connected by lines, a `Board` of fields opened in full screen to place items, its line summing up the answer per category, a `Scale` for surveys).
 The companion builds the common configurations (`matching`, `likert`, `sortingImmediateFeedback`, `sortingWithReason`).
 Several items can share a category and unused categories act as distractors. A wrong placement stays and is marked
 until moved; the answer holds only what the learner chose (categories and reasons by index), no attempts or error

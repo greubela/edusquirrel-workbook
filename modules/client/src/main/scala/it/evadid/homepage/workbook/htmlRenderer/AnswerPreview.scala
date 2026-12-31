@@ -13,10 +13,12 @@ import it.evadid.workbook.interactions.programming.ProgrammingExercise
   * review and the class overview show it.
   */
 object AnswerPreview {
-  /** The preview of `answer` to `interaction`, given in `history`: a program as its exercise's overview line shows it,
-    * any other answer as its renderer's brief view of the history ([[AnswerView.Factory.overview]]) or else its
-    * [[AnswerView]] on a copy ([[AnswerView.content]]); none where the renderer builds no such view. Where the interaction has an editor and the page shows fullscreen elements
-    * (`editable`), its button opens the editor on the copy above the page. Programs have their own way because the
+  /** The preview of `answer` to `interaction` (the answer a review reports) with the `history` it comes from: a
+    * program as its exercise's overview line shows it, any other answer as its renderer's brief view of the history
+    * ([[AnswerView.Factory.overview]], which takes the place of the line's view, editor button included) or else its
+    * [[AnswerView]] on a copy ([[AnswerView.content]]); none where the renderer builds no such view. Where the
+    * interaction has an editor and the page shows fullscreen elements (`editable`), its button opens the editor on the
+    * copy above the page. Programs have their own way because the
     * page's Eva editor writes partial answers into the page's answers; the copy opens in a detached one
     * ([[WorkbookEvaEditor.detached]]).
     */

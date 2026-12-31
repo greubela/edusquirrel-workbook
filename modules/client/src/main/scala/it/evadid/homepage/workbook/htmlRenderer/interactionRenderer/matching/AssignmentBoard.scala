@@ -90,7 +90,7 @@ final case class AssignmentBoard(fullInfo: FullInfo, interaction: AssignmentInte
       child.maybe <-- waiting.map(_.map(renderReasonForm)),
       div(cls := "sorting-source__items",
         children <-- current.combineWith(next).map { (state, active) =>
-          interaction.categoriesOf(state).zipWithIndex.collect { case (None, item) => item }.map(item => item -> active.contains(item))
+          interaction.unassignedItems(state).map(item => item -> active.contains(item))
         }.split(identity) { case ((item, isNext), _, _) =>
           val movable = current.map(activeItem(_).contains(item))
           AssignmentBoard.chip(fullInfo, interaction, item, movable.map(canMove =>
@@ -127,7 +127,7 @@ object AssignmentBoard {
     div(cls := "sorting-field-card", modifiers,
       title.withEnlarge(div(cls := "sorting-field-card__title", title.content)),
       div(cls := "sorting-field-card__drop",
-        children <-- answer.map(interaction.categoriesOf).map(_.zipWithIndex.collect { case (Some(`field`), item) => item })
+        children <-- answer.map(interaction.itemsIn(_, field))
           .split(identity)((item, _, _) =>
             chip(fullInfo, interaction, item, wrong.map(marked => if marked(item) then "sorting-item--wrong" else ""), itemModifier(item)))))
   }

@@ -44,7 +44,7 @@ object AnswerView {
 
     /** Another person's answers in brief, read from their `history`, where a compact view tells more than their answer
       * in [[answerView]] (how far a slideshow got); the class overview and the submission review show it
-      * ([[AnswerPreview]]). None by default: they show [[answerView]] on a copy.
+      * ([[AnswerPreview]]) in place of [[answerView]] on a copy, without its editor. None by default.
       */
     def overview(fullInfo: FullInfo, element: T, history: InteractionHistory[F]): Option[Element] = None
 
