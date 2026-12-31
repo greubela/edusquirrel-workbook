@@ -3,7 +3,6 @@ package it.evadid.homepage.workbook.htmlRenderer.workbookEditors
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.core.util.time.LocalZone
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.control.startup.SitePages
 import it.evadid.homepage.webElements.basic.{ConfirmingButton, UiIcon}
@@ -19,7 +18,7 @@ object ExerciseLinkButton {
   def apply(fullInfo: FullInfo, exercise: WorkbookInteractionElement[? <: InteractionFormat], caption: LanguageMapContentId,
       modifiers: Modifier[Button]*): Modifier[HtmlElement] =
     child.maybe <-- fullInfo.signals.workbook
-      .map(_.flatMap(info => SingleExercise.addressOf(info.loadedWorkbook.workbookId, exercise, LocalZone.today()))).distinct
+      .map(_.flatMap(info => SingleExercise.addressOf(info.loadedWorkbook.workbookId, exercise))).distinct
       .map(_.map(address => element(fullInfo, SitePages.url(address.href), caption, modifiers)))
 
   private def element(fullInfo: FullInfo, target: String, caption: LanguageMapContentId, modifiers: Seq[Modifier[Button]]): Element = {

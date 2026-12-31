@@ -2,6 +2,7 @@ package it.evadid.workbook.content
 
 import it.evadid.vm.execution.{ExecutionOutcome, ProgramRun}
 import it.evadid.workbook.content.SingleExercise.Address
+import it.evadid.workbook.interactions.programming.ProgrammingExercise
 import munit.FunSuite
 
 import java.time.LocalDate
@@ -10,9 +11,10 @@ class ShapeOfTheDaySpec extends FunSuite {
   private val schedule = ShapeOfTheDay.schedule
   private val (first, last) = (schedule.firstKey, schedule.lastKey)
 
-  test("every day's exercise resolves, and its sample solution runs to completion and draws its target") {
-    schedule.keys.foreach(day => assert(ShapeOfTheDay.exerciseOn(day).nonEmpty, day))
-    ShapeOfTheDay.exercises.foreach { exercise =>
+  test("the workbook offers every day's exercise once, and each sample solution runs to completion and draws its target") {
+    val exercises = ShapeOfTheDay.createWorkbook.allInteractionsInThisInstance.collect { case exercise: ProgrammingExercise => exercise }
+    assertEquals(exercises.map(_.elementId), schedule.values.toSeq.distinct)
+    exercises.foreach { exercise =>
       val solution = exercise.graders.sampleSolution.getOrElse(fail(exercise.elementId.text))
       val run = ProgramRun.of(solution)
       assertEquals(run.outcome, ExecutionOutcome.Completed, exercise.elementId.text)

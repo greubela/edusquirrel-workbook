@@ -8,22 +8,18 @@ import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.evacuation.{
 import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.TaskEditorShell
 import it.evadid.homepage.workbook.htmlRenderer.AnswerBinding
 import it.evadid.workbook.content.SingleExercise.{Found, Opened}
-import it.evadid.workbook.content.SiteRoute
 import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.workbook.sync.UpdateImportance
 
 /** An exercise on its own on its editor's page ([[Found]], whose workbook the page has opened): its editor exactly as
   * that workbook's fullscreen editor shows it, beside its task, on the workbook's own answer. The bar names the workbook
-  * and the section and leads back to the page the exercise names ([[Found.page]]).
+  * and the exercise ([[Found.title]]) and leads back to the page the exercise names ([[Found.page]]).
   */
 object SingleExercisePage {
   def apply(fullInfo: FullInfo, found: Found): HtmlElement =
-    EditorPage(fullInfo, found.page.href, EditorPage.label(fullInfo, found.page match {
-      case SiteRoute.Workbook(_) => "backToWorkbook"
-      case _ => "back"
-    }),
+    EditorPage(fullInfo, found.page.href, EditorPage.label(fullInfo, "backToWorkbook"),
       fullInfo.signals.textSignal(found.workbook.loadedWorkbook.metadata.workbookTitle),
-      Seq(span(cls := "editor-page__section", text <-- fullInfo.signals.textSignal(found.section.metadata.sectionTitle))),
+      Seq(span(cls := "editor-page__section", text <-- fullInfo.signals.textSignal(found.title))),
       editor(fullInfo, found.exercise).getDomElement())
 
   /** The exercise's fullscreen editor, as its renderer opens it. */
