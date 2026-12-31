@@ -70,18 +70,18 @@ class EvacuationRunSpec extends FunSuite {
     assertEquals(run(corridor).measurement("  Completed  ").label, "Completed")
   }
   test("thin walls drawn between cells block the way, also diagonally, and a gap lets people through") {
-    val walled = EvacuationFloorPlan.drawn(
+    val walled = DrawnFloor.drawn(
       "      ",
       " P|. E",
       "      ")
-    val door = EvacuationFloorPlan.drawn(
+    val door = DrawnFloor.drawn(
       " - -  ",
       " P . E",
       "      ")
     assertEquals(run(walled).result.outcome, EvacuationOutcome.Blocked)
     assertEquals(run(door).result.steps, 2)
     // Walls closing a corner also block the diagonal step past it.
-    val corner = EvacuationFloorPlan.drawn("      ", " P|.  ", " -    ", " . . E", "      ")
+    val corner = DrawnFloor.drawn("      ", " P|.  ", " -    ", " . . E", "      ")
     assertEquals(run(corner, EvacuationNeighbourhood.Eight).result.outcome, EvacuationOutcome.Blocked)
   }
   test("the real buildings decode as they are kept and evacuate everyone") {

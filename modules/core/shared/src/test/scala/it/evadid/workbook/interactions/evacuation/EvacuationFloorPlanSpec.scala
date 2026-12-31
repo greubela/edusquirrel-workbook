@@ -20,9 +20,9 @@ class EvacuationFloorPlanSpec extends FunSuite {
     assertEquals(EvacuationFloorPlan.empty(64, 64).cols * EvacuationFloorPlan.empty(64, 64).rows, 4096)
   }
   test("a drawing's walls on the right or bottom border are rejected instead of lost") {
-    intercept[IllegalArgumentException](EvacuationFloorPlan.drawn("   ", " .|", "   "))
-    intercept[IllegalArgumentException](EvacuationFloorPlan.drawn("   ", " .", " -"))
-    assertEquals(EvacuationFloorPlan.drawn("    ", " .|", " -", " .", "").cols, 2)
+    intercept[IllegalArgumentException](DrawnFloor.drawn("   ", " .|", "   "))
+    intercept[IllegalArgumentException](DrawnFloor.drawn("   ", " .", " -"))
+    assertEquals(DrawnFloor.drawn("    ", " .|", " -", " .", "").cols, 2)
   }
   test("people are written in position order, so equal floors have one scenario") {
     val plan = EvacuationFloorPlan.sketched("PP.", "P#E")
