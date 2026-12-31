@@ -113,19 +113,23 @@ structure `PrimmPythonCourse` with the checks of the programming tasks, and the 
   wait.
 - Max's "answer options" help makes the subtask a choice (`contentChoice`, several correct options allowed); a
   subtask that asks to run and compare becomes an instruction with an editor and a text for the comparison.
-- Max's examples (`examples.htm`, Caesar and grades) are a workbook of their own, independent of the course
-  (`homepage/workbook/primm-python-examples/`, catalogue entry `primm-python-examples`): their structure
-  `PrimmPythonExamples`, their map `primmPythonExamplesWorkbook` and their pictures in
-  `workbookresources/primmPythonExamples/`. Both share only the worksheet format and the factory, one
-  `PrimmEdition` each (`Course`, `Examples`).
-  Caesar needs Python's `ord`, `chr` and `isalpha`, which are text intrinsics (`TextCode`, `TextFromCode`,
+- Not migrated: `03_Datentypen` and `07_Funktionen_Rechner` (not loaded by `index.htm`).
+
+### Native PRIMM examples
+
+Max's examples (`examples.htm`, Caesar and grades) are a workbook of their own, independent of the course
+(`homepage/workbook/primm-python-examples/`, catalogue entry `primm-python-examples`): their structure
+`PrimmPythonExamples`, their map `primmPythonExamplesWorkbook` and their pictures in
+`workbookresources/primmPythonExamples/`. Both workbooks share only the worksheet format and the factory, one
+`PrimmEdition` each (`Course`, `Examples`); the rules above apply to both. Editors offer Python only.
+
+- Caesar needs Python's `ord`, `chr` and `isalpha`, which are text intrinsics (`TextCode`, `TextFromCode`,
   `TextIsLetters`; Java `Character.codePointAt`/`Character.toString` and the helper `WorkbookText.isLetters`, Snap
-  "unicode of"/"unicode as letter", no Snap block for letters).
-- Not migrated: Vigenère (the examples end with its make task, without a solution check), `03_Datentypen` and
-  `07_Funktionen_Rechner` (not loaded by `index.htm`).
-- Caesar loops over a text (`for char in text:`): a `BeForEach` over its characters, in Java over
-  `WorkbookText.characters(text)`; Snap has no such loop.
-- Max's letter-frequency picture is a hint card itself (an image entry with caption).
+  "unicode of"/"unicode as letter", no Snap block for letters), and loops over a text (`for char in text:`): a
+  `BeForEach` over its characters, in Java over `WorkbookText.characters(text)`; Snap has no such loop.
+- Max's letter-frequency picture (from Duden) is a hint card itself, an image entry with caption.
+- Not migrated: the Vigenère worksheet (`02_vigenere.js`), which no page loads and whose tasks 4 and 5 are still
+  Caesar's; only Caesar's closing make task (write a Vigenère encryption) is part of the workbook.
 - Open: the block editor has no templates for `ord`/`chr`.
 
 ## Evacuation: the original sports hall
