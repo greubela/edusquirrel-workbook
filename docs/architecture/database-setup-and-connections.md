@@ -1,6 +1,6 @@
 # Database setup and connections
 
-[setup.sql](../../deployment/database/setup.sql) is the single schema source for MySQL 8.4: account and login-token
+[setup.sql](../../deployment/database/setup.sql) is the single schema source for MySQL (`MYSQL_IMAGE` of [common.sh](../../deployment/lib/common.sh)): account and login-token
 tables, workbook shares ([workbook shares](workbook-shares.md)), command/sync/LLM-feedback/submission logs, both history layouts (they can share one database) and the anonymous
 logging identity. History storage: [interaction histories](history-storage-and-synchronization.md), including the
 [timestamp representation](history-storage-and-synchronization.md#timestamp-representation).

@@ -4,6 +4,7 @@ import it.evadid.vm.execution.turtle.{SnapTurtleBlock, TurtleOperation, TurtleOp
 import it.evadid.core.datastructures.language.AppLanguage.{English, German}
 import it.evadid.vm.modules.RobotFunctionality
 
+import it.evadid.core.datastructures.color.RGBColor
 import upickle.default.ReadWriter
 import upickle.implicits.key
 
@@ -96,6 +97,36 @@ object SnapBlockCatalog {
 
   /** The blocks vanilla Snap lacks, which the editor injects. */
   val ExtraPrimitives: Seq[Primitive] = SnapBlocks.filter(_.extraSpec.nonEmpty)
+
+  /** TurtleStitch's category, which the bundled Snap lacks, with its color; the editor adds it to Snap's categories.
+    * `--color-snap-embroidery` in `colors.css` repeats the color for blocks drawn without Snap, as CSS cannot read it.
+    */
+  val ExtraCategories: Map[SnapVocabulary.BlockCategory, RGBColor] = Map(SnapVocabulary.BlockCategory.Embroidery -> RGBColor(0, 120, 0))
+
+  /** TurtleStitch's stitch blocks by selector, which the bundled Snap lacks. The editor injects them so that TurtleStitch
+    * projects, such as those the embroidery workbook shows, display them; no palette offers them, as the bundled Snap
+    * cannot run them. Snap's translations of their labels are in its language files.
+    */
+  val StitchBlocks: Seq[(String, ExtraBlockSpec)] = {
+    def stitch(selector: String, spec: String, defaults: ujson.Value*) =
+      selector -> ExtraBlockSpec(spec, SnapVocabulary.BlockCategory.Embroidery.xml, defaults)
+    List(
+      stitch("stopRunning", "stop running"),
+      stitch("runningStitch", "running stitch by %n steps", 10),
+      stitch("beanStitch", "triple run by %n", 10),
+      stitch("crossStitch", "cross stitch in %n by %n center %b", 10, 10, true),
+      stitch("zigzagStitch", "zigzag with density %n width %n center %b", 20, 20, true),
+      stitch("ZStitch", "Z-stitch with density %n width %n center %b", 20, 10, true),
+      stitch("satinStitch", "satin stitch with width %n center %b", 20, true),
+      stitch("tatamiStitch", "tatami stitch width %n interval %n center %b", 100, 40, true),
+      stitch("tieStitch", "tie stitch"),
+      stitch("jumpStitch", "jump stitch %b", true),
+      stitch("trimStitch", "trim"))
+  }
+
+  /** Every block the editor injects by selector: [[ExtraPrimitives]] and [[StitchBlocks]]. */
+  val InjectedBlocks: Seq[(String, ExtraBlockSpec)] =
+    ExtraPrimitives.flatMap(primitive => primitive.extraSpec.map(primitive.snapSelector -> _)) ++ StitchBlocks
 
   /** Snap's `change x by` and `change y by`, which the turtle API has no command for: they read as setting the
     * coordinate to itself plus the amount (`setx(xcor() + dx)`), and the writer shows that form as the block again.

@@ -5,7 +5,7 @@ import {fileURLToPath, pathToFileURL} from 'node:url';
 import test from 'node:test';
 import {createHash} from 'node:crypto';
 import {runInNewContext} from 'node:vm';
-import {siteFile} from './site-files.mjs';
+import {siteFile, withLocalBackends} from './site-files.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const sitePages = 'modules/client/src/main/scala/it/evadid/homepage/control/startup/SitePages.scala';
@@ -57,6 +57,13 @@ test('the page document allows exactly its inline script, which finds the site r
     assert.equal(inserted.href,base,address);
   }
   assert(html.indexOf('<script>')<html.indexOf('data-eva-client'),'the base comes before the client');
+});
+
+test('only the local page server lets the page document reach a local backend', async () => {
+  const html=await readFile(path.join(root,'homepage/app.html'),'utf8');
+  const connectSrc=page=>page.match(/connect-src ([^;"]*)/)[1].split(' ');
+  assert(!connectSrc(html).some(origin=>/localhost|127\.0\.0\.1/.test(origin)),'the production policy names no local origin');
+  assert(connectSrc(withLocalBackends(html)).includes('http://localhost:9000'));
 });
 
 test('addresses below homepage/ without a file open the page document; files and other paths stay as they are', () => {

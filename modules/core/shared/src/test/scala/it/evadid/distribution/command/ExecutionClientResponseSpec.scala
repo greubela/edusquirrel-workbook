@@ -36,6 +36,17 @@ class ExecutionClientResponseSpec extends FunSuite {
     })
   }
 
+  test("server and worker failures use the response envelope understood by execution clients") {
+    val logger = BasicLogger()
+    val response = ExecutionClientResponse.failure(time, "Could not parse command",
+      SerializedException("Could not parse command"), Some(command), logger)
+    val restored = read[ExecutionClientResponse](write(response))
+    assertEquals(restored.receivedExecutionCommand, Some(command))
+    assertEquals(restored.timestamps.timestampReceived, time)
+    assertEquals(restored.result.left.toOption.map(_.msg), Some("Could not parse command"))
+    assert(restored.parse[String](logger, command, time).isInstanceOf[ExecutionInfo.ExecutionFailure[?]])
+  }
+
   private case class FailingResult()
 
   test("serialization failures return an error envelope with their cause") {

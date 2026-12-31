@@ -130,14 +130,12 @@ step.
   `FullInfo.afterCurrentTask`, `DeferredRendering`, `PreviewTurns`); content HTML built in four ways, one sanitised;
   login and submission with two form state models.
 
-## 9. Snap adapted in three ways
+## 9. Snap patches
 
-Full copies in `resources/programs/20260212TurtleStitch/adjusted/` (about 29,000 lines for about 13 and 100 changed
-lines), undocumented edits in the supposedly original `turtlestitchsrc/gui.js`, and runtime patches from Scala in four
-to five idioms beside `SnapPrototypePatch`. `SnapExtraPrimitives` can already add block specs and
-`SnapPrototypePatch.wrap` override the two `HandMorph` methods, so the copies could go. Ten of the eleven embroidery
-block specs are dead; mouse coordinates are corrected in three places; the script load list exists three times, the
-`embroidery` category four to five times; `turtlestitchsrc` is Snap 11.0.4.
+The bundled Snap is Snap 11.0.4 as published and every adaptation is a `SnapPrototypePatch`
+([Snap editor](../../architecture/snap-editor.md#presentation-and-execution)). `SnapHyperZipDefinition` still keeps
+Snap's original `initHyperZip` under a field of its own, as it calls the original from its cache;
+`SnapPrototypePatch` would need to hand out originals for it.
 
 ## 10. CSS
 
