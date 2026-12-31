@@ -19,10 +19,8 @@ case class BlockchainEditor(fullInfo: FullInfo, answer: Var[TeachingChain], rese
   /** Each block's nonce as typed; mining writes the answer, which the drafts follow. */
   private val nonces = answer.now().blocks.indices.map(index => TextDraft.ofValue[TeachingChain, Int](answer,
     _.blocks(index).nonce, (chain, nonce) => chain.update(index, chain.blocks(index).copy(nonce = nonce)), _.toString, TeachingChain.parseNonce))
-  private val mining = new BlockchainMiningController(answer, zeros, callback => {
-    val timer = dom.window.setTimeout(() => callback(), 0)
-    () => dom.window.clearTimeout(timer)
-  })
+  private val mining = new BlockchainMiningController(answer, zeros, callback => dom.window.setTimeout(() => callback(), 0))
+  private val miningRunning = mining.status.map(_.running)
 
 
   private def blockCard(index: Int): Element = {
@@ -50,7 +48,7 @@ case class BlockchainEditor(fullInfo: FullInfo, answer: Var[TeachingChain], rese
         (key => fullInfo.signals.textSignal(BlockchainWorkbook(key), Seq(zeros.toString))))(fit =>
         Some(if fit then "blockFits" else "blockMisses"))),
       button(typ := "button", text <-- fullInfo.signals.textSignal(BlockchainWorkbook("blockMine")),
-        disabled <-- mining.running.signal.combineWith(nonces(index).invalid).map(_ || _),
+        disabled <-- miningRunning.combineWith(nonces(index).invalid).map(_ || _),
         onClick --> (_ => mining.start(index))))
   }
 
@@ -59,11 +57,11 @@ case class BlockchainEditor(fullInfo: FullInfo, answer: Var[TeachingChain], rese
     h2(text <-- fullInfo.signals.textSignal(BlockchainWorkbook("blockEditorTitle"))),
     div(cls := "blockchain-actions",
       reset.button(fullInfo.signals.textSignal(BlockchainWorkbook("blockReset")), before = () => mining.cancel()),
-      button(typ := "button", text <-- fullInfo.signals.textSignal(BlockchainWorkbook("blockStop")), disabled <-- mining.running.signal.map(!_),
+      button(typ := "button", text <-- fullInfo.signals.textSignal(BlockchainWorkbook("blockStop")), disabled <-- miningRunning.map(!_),
         onClick --> (_ => mining.cancel()))),
     p(cls := "blockchain-mining-status", role := "status", aria.live := "polite",
-      text <-- LabelSelection.formatted(mining.message.signal.combineWith(mining.attempts.signal), BlockchainMiningController.messages, (key => fullInfo.signals.textSignal(BlockchainWorkbook(key))))(
-        (message, attempts) => Some(message -> Seq(attempts.toString)))),
+      text <-- LabelSelection.formatted(mining.status, BlockchainMiningController.messages, (key => fullInfo.signals.textSignal(BlockchainWorkbook(key))))(
+        search => Some(search.message -> Seq(search.attempts.toString)))),
     div(cls := "blockchain-blocks", answer.now().blocks.indices.toList.map(blockCard)))
 
   override def dismissOnOutsideClick: Boolean = false

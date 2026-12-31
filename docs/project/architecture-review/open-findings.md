@@ -106,10 +106,9 @@ layer order and the engine rules, then resolve the cycles.
 
 - The live evacuation floor editor and playback run on legacy grid classes with `var` state (`ScenarioEditorMode`,
   `ScenarioPlayerMode`).
-- `Var`s used as cells, read with `now()` and never observed (`HomepageStartupLogic.preheatingStarted`,
-  `ClientRuntimeConfig.pending`, `BlockchainMiningController`, `WorkbookJumpRail.lastJump`, hover vars, CodeMirror
-  runtime, several vars per Snap session against [Snap editor](../../architecture/snap-editor.md)).
-- `var` or mutable collections in the CodeMirror runtime, the QR encoder, `SnapCustomBlockRules`, the feedback demo's
+- `Var`s used as cells, read with `now()` and never observed (hover vars, CodeMirror runtime, `Workers.pools`,
+  several vars per Snap session against [Snap editor](../../architecture/snap-editor.md)).
+- `var` or mutable collections in the CodeMirror runtime, `SnapCustomBlockRules`, the feedback demo's
   prompt and quality-gate buffers, and `MultiHashMapList` inside seemingly immutable evacuation states (its `apply`
   inserts on read).
 - One answer travels as three vars (`answer`/`partialAnswer`/`temporaryAnswer`) instead of one type.
