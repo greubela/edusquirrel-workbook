@@ -60,10 +60,13 @@ object SingleExercise {
       } yield Address(editor, workbook, ElementId(exercise))
   }
 
-  /** An exercise found for an address: its workbook, the page leading back from it (`page`), and what names it there
-    * (`title`): the title of its card in a selection (`ExerciseSelection`), else of the section holding it.
+  /** The exercise found for `address`: its workbook and what names it there (`title`): the title of its card in a
+    * selection (`ExerciseSelection`), else of the section holding it.
     */
-  final case class Found(workbook: AllWorkbookInfo, page: SiteRoute, title: LanguageMapContentId, exercise: Opened)
+  final case class Found(address: Address, workbook: AllWorkbookInfo, title: LanguageMapContentId, exercise: Opened) {
+    /** The page leading back from the exercise: its workbook's. */
+    def page: SiteRoute = SiteRoute.Workbook(address.workbook)
+  }
 
   /** The address of `exercise` in the workbook whose own id is `workbookId`, if it opens on its own. */
   def addressOf(workbookId: WorkbookId, exercise: WorkbookInteractionElement[? <: InteractionFormat]): Option[Address] =
@@ -74,8 +77,7 @@ object SingleExercise {
     WorkbookRegister.named(address.workbook).flatMap { factory =>
       val info = factory.createEverything
       exerciseIn(info.loadedWorkbook, address).map { (section, exercise) =>
-        val card = section.selectionOf(exercise.interaction).flatMap(_.choices.find(_.exercise eq exercise.interaction))
-        Found(info, SiteRoute.Workbook(address.workbook), card.fold(section.metadata.sectionTitle)(_.title), exercise)
+        Found(address, info, section.choiceOf(exercise.interaction).fold(section.metadata.sectionTitle)(_._2.title), exercise)
       }
     }
 

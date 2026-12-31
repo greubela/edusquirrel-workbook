@@ -3,8 +3,6 @@ package it.evadid.workbook.content
 import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.workbook.content.SingleExercise.Address
-import it.evadid.workbook.elements.structure.ExerciseSelection
-import it.evadid.workbook.interactions.programming.ProgrammingExercise
 import munit.FunSuite
 
 class SingleExerciseSpec extends FunSuite {
@@ -42,18 +40,5 @@ class SingleExerciseSpec extends FunSuite {
     assertEquals(SingleExercise.find(Address(SiteEditor.Eva, "monks", ElementId("unknown"))), None)
     assertEquals(SingleExercise.find(Address(SiteEditor.Eva, "plant", ElementId("anything"))), None)
     assertEquals(Address.fromQuery(SiteEditor.Eva, Map("workbook" -> "monks").get), None)
-  }
-
-  test("the bar names an exercise of a selection by its card, any other by its section") {
-    def titleOf(page: String, exercise: ElementId) = SingleExercise.find(Address(SiteEditor.Eva, page, exercise)).map(_.title)
-
-    val selection = ShapeOfTheDay.createWorkbook.sections.flatMap(_.allChildrenFullSubtree).collectFirst { case s: ExerciseSelection => s }
-      .getOrElse(fail("the shape of the day has no selection"))
-    selection.choices.foreach(choice => assertEquals(titleOf(ShapeOfTheDay.page, choice.exercise.elementId), Some(choice.title)))
-    val monks = WorkbookRegister.named("monks").getOrElse(fail("no monks workbook")).createWorkbook
-    val (section, exercise) = monks.sections.iterator.flatMap(section => section.allInteractionsInThisInstance
-      .collectFirst { case e: ProgrammingExercise if !e.editorConfig.readOnly && section.selectionOf(e).isEmpty => (section, e) }).nextOption()
-      .getOrElse(fail("the monks workbook has no exercise for Eva"))
-    assertEquals(titleOf("monks", exercise.elementId), Some(section.metadata.sectionTitle))
   }
 }

@@ -45,9 +45,13 @@ case class WorkbookSection
     case _ => true
   }
 
+  /** The exercise selection offering `interaction`, if any, also as a level's variant, with the card offering it. */
+  def choiceOf(interaction: WorkbookElement): Option[(ExerciseSelection, ExerciseSelection.Choice)] =
+    allChildrenFullSubtree.iterator.collect { case selection: ExerciseSelection => selection }
+      .flatMap(selection => selection.choices.find(_.exercise eq interaction).map((selection, _))).nextOption()
+
   /** The exercise selection offering `interaction`, if any, also as a level's variant. */
-  def selectionOf(interaction: WorkbookElement): Option[ExerciseSelection] =
-    allChildrenFullSubtree.collectFirst { case selection: ExerciseSelection if selection.choices.exists(_.exercise eq interaction) => selection }
+  def selectionOf(interaction: WorkbookElement): Option[ExerciseSelection] = choiceOf(interaction).map(_._1)
 
   /** The innermost exercise container holding `element`, if any. */
   def containerOf(element: WorkbookElement): Option[ExerciseContainer] =

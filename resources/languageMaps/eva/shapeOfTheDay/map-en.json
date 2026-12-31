@@ -1,7 +1,7 @@
 {
   "title": "Shape of the day",
   "recreateTask": "Program the turtle so that it draws the pattern.",
-  "intro": "Every day brings a new pattern. Pick one and program the turtle so that it draws it.",
+  "intro": "Here are all patterns of the day. Pick one and program the turtle so that it draws it.",
   "allPatternsTitle": "All patterns",
   "triangleTitle": "Triangle",
   "squareTitle": "Square",

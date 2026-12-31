@@ -28,7 +28,8 @@ All in [`ShapeOfTheDay`](../../../modules/core/shared/src/main/scala/it/evadid/w
   `WorkbookRegister` like every workbook with a page, so that the exercises' addresses resolve like any workbook's
   (`homepage/workbook/shape-of-the-day/` shows the gallery). Every pattern can be opened there or by its address on any
   day: the ids are in the code anyway, and hiding later days would need a workbook that changes with the date.
-  Targets run when a card or exercise first needs them, not when the workbook is built.
+  Targets run when a card or exercise first needs them, not when the workbook is built: the Eva page builds the
+  workbook without running any but the opened exercise's, the gallery runs all of them.
 
 Open work: [shape of the day](../../project/shape-of-the-day/open-work.md).
 

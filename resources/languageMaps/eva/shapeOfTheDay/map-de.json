@@ -1,7 +1,7 @@
 {
   "title": "Muster des Tages",
   "recreateTask": "Programmiere die Turtle so, dass sie das Muster nachzeichnet.",
-  "intro": "Jeden Tag kommt ein Muster dazu. Wähle eines aus und programmiere die Turtle so, dass sie es nachzeichnet.",
+  "intro": "Hier sind alle Muster des Tages. Wähle eines aus und programmiere die Turtle so, dass sie es nachzeichnet.",
   "allPatternsTitle": "Alle Muster",
   "triangleTitle": "Dreieck",
   "squareTitle": "Quadrat",
