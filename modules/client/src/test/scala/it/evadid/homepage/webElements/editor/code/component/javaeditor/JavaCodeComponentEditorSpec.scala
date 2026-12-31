@@ -20,7 +20,7 @@ import com.raquo.airstream.core.AirstreamError
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, Java, Python}
 import it.evadid.homepage.webElements.UiDomSuite
-import it.evadid.homepage.webElements.basic.HtmlTabbedElement
+import it.evadid.homepage.webElements.basic.{HtmlTabbedElement, UiIcon}
 import it.evadid.homepage.webElements.editor.code.{component, EditorDomSuite}
 import it.evadid.homepage.webElements.editor.code.eva.EvaTestContext
 import it.evadid.homepage.webElements.editor.code.eva.{EvaEditor, EvaEditorConfig, EvaEditorLabels}
@@ -867,6 +867,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val information = marks.notes.observe(using owner).now().filter(_.severity == Severity.Info)
     assertEquals(information.map(note => note.line -> note.message), Seq(4 -> "Built-ins: New list of p items",
       5 -> "Built-ins: List item (set)", 6 -> "Built-ins: Turtle command forward"))
+    assertEquals(information.map(_.icon), Seq(None, None, Some(UiIcon.Turtle)), "only where a line acts has an icon of its own")
     val entries = marks.diagramInformation.observe(using owner).now()
     assertEquals(entries.values.toSeq, Seq(Seq("Built-ins: New list of p items, list item (set), turtle command forward")))
     owner.killSubscriptions()

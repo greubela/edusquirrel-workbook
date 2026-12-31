@@ -48,6 +48,7 @@ enum UiIcon(val file: String, val logo: Boolean = false) {
   case Instruction extends UiIcon("instruction")
   case Task extends UiIcon("task")
   case Settings extends UiIcon("settings")
+  /** The console: its tab, and a line of code that writes to it or reads from it. */
   case Console extends UiIcon("console")
   // Languages and editing modes
   case Java extends UiIcon("java")
@@ -82,6 +83,8 @@ enum UiIcon(val file: String, val logo: Boolean = false) {
   case Warning extends UiIcon("warning")
   /** Information that is no warning, such as the shared built-ins a line's code means. */
   case Info extends UiIcon("info")
+  /** A turtle: a line of code calls a turtle command. */
+  case Turtle extends UiIcon("turtle")
   /** A question mark in a circle: asks for help, such as the chat scaffolder. */
   case Help extends UiIcon("help")
   /** A 3×3 grid with arrows from its centre to the four or the eight cells around it: the evacuation grid's
