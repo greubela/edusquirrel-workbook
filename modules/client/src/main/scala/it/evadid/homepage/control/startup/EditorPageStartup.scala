@@ -1,7 +1,6 @@
 package it.evadid.homepage.control.startup
 
 import com.raquo.laminar.api.L.Element
-import it.evadid.core.util.time.LocalZone
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp
 import it.evadid.homepage.webElements.editorPage.SingleExercisePage
@@ -26,7 +25,7 @@ object EditorPageStartup {
     * whether the query named an exercise that was not found.
     */
   def start(editor: SiteEditor, free: => AllWorkbookInfo, freePage: (FullInfo, Boolean) => Element): Unit =
-    SingleExercise.ofPage(editor, parameter, LocalZone.today()) match {
+    SingleExercise.ofPage(editor, parameter) match {
       case Right(found) => init(found.workbook, SingleExercisePage(_, found))
       case Left(address) => init(free, freePage(_, address.nonEmpty))
     }
