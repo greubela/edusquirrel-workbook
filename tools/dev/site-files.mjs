@@ -1,5 +1,6 @@
 // Which file the site serves for an address: the rule homepage.htaccess applies on the webspace, for the local page
 // server (serve-site.mjs) and the browser tests' routes. Every page of the client is homepage/app.html (SiteRoute).
+// Also how these servers deliver it: the content type of each file and the local page server's policy additions.
 import {createReadStream, existsSync, statSync} from 'node:fs';
 import {readFile, stat} from 'node:fs/promises';
 import {createServer} from 'node:http';
@@ -12,6 +13,13 @@ const mime = {'.html': 'text/html', '.htm': 'text/html', '.js': 'text/javascript
 
 /** The content type of `file`, for every server and route of tools/dev. */
 export const contentType = file => mime[extname(file).toLowerCase()] || 'application/octet-stream';
+
+/** The backend of a local run on its default port (deployment/local-test.sh, which points the pages at it). The page document's policy names only
+  * the production origins; the local page server adds these to its connect-src. */
+const localBackends = ['http://localhost:9000', 'http://127.0.0.1:9000'];
+
+/** `html` with the local backends added to its Content-Security-Policy's connect-src; unchanged without one. */
+export const withLocalBackends = html => html.replace(/(connect-src [^;"]*)/, `$1 ${localBackends.join(' ')}`);
 
 /** The file below `root` that `relative` (a decoded path below the site's root, without query) names: a folder's
   * index.html, or for an address below homepage/ without file extension that names nothing, homepage/app.html.

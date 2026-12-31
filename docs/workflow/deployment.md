@@ -101,9 +101,10 @@ SERVER_ALLOWED_ORIGINS=http://localhost:8000 SERVER_SECRET=local-dev SQL_HOST=..
 ```
 
 Put `EDUSQUIRREL_BACKEND_URL=http://localhost:9000` into the served (git-ignored)
-`deployment/client/.env`. Keep the server's default port 9000: the pages' CSP `connect-src`
-allows `http://localhost:9000` and `http://127.0.0.1:9000`. Serve the pages from a local HTTP
-server, as browsers block public pages from reaching loopback addresses.
+`deployment/client/.env`. Keep the server's default port 9000 and serve the pages with
+[serve-site.mjs](../../tools/dev/serve-site.mjs): the production CSP names no local origins, and only this server adds
+`http://localhost:9000` and `http://127.0.0.1:9000` to its `connect-src`. Browsers also block public pages from
+reaching loopback addresses.
 `SERVER_ALLOWED_ORIGINS` lists exact page origins (comma-separated) that receive CORS
 headers; leave it unset behind Caddy, which sets them. Mail commands also need
 `MAIL_EMAIL` and `MAIL_PW` and send real mail; command logging needs the `SQL_*` database.
