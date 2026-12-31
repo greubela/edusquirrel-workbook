@@ -1,4 +1,4 @@
-package it.evadid.evacuation.core.io.instances.eva.config
+package it.evadid.evacuation.core.graphic.spritemap
 
 /** evacuationGrid's sprite map definitions, as the standalone application served them from `defs/` at https://evadid.it/eva2/.
   * Kept in the core so that saved scenarios can be decoded (and validated) without loading resources. */

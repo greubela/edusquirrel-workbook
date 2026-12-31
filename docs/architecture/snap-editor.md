@@ -42,6 +42,8 @@ project/bootstrap operations. Live handles and scheduling state belong to one `V
   fixture generator adds the same.
 - Exercise tabs are laid out by `SnapExerciseCategories` each time Snap rebuilds the category buttons: only the tabs,
   in their registration order (Snap sorts custom categories alphabetically), in one column without Snap's scroll frame.
+  Open design question: with many tabs in a low editor the column can run past the canvas and cut off the last tabs;
+  it is left so because only a grouped palette (`groupedPalette`) shows tabs and Snap has about ten categories.
 - Pointer positions need no correction: `SnapCanvasLayout` keeps the canvas's CSS and bitmap sizes equal.
 - Directions follow Python's turtle (0 = right, counterclockwise), as Eva runs them: `SnapHeadingConvention` gives
   `point in direction` the turtle's menu values, a mirrored dial and the default 0, without changing Snap's files.

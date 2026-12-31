@@ -6,7 +6,7 @@ import it.evadid.evacuation.evacuationFlow.algorithm.strategy.ClosestGoalStrateg
 import it.evadid.evacuation.evacuationFlow.model.evagraph.{ConnectionInfo, EvaGraphModel, Router}
 import it.evadid.evacuation.evacuationFlow.algorithm.strategy.EvacuationFlowStrategy
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest}
-import it.evadid.evacuation.core.io.instances.eva.evacuationFlow.{EvaFlowGraphBase64Converter, EvaGraphFlowJsonConverter}
+import it.evadid.evacuation.evacuationFlow.io.EvaFlowGraphText
 import munit.FunSuite
 
 import it.evadid.workbook.abstractions.{ElementId, ExecutionContextInformation}
@@ -90,8 +90,8 @@ class EvacuationFlowInteractionSpec extends FunSuite {
 
   test("a stored scenario reads back from JSON and from Base64; other text does not") {
     val graph = EvacuationFlowInteraction.sportsHall.graph
-    assertEquals(EvacuationFlowInteraction.readGraph(EvaGraphFlowJsonConverter.encode(graph)), Right(graph))
-    assertEquals(EvacuationFlowInteraction.readGraph(" " + EvaFlowGraphBase64Converter.encode(graph) + "\n").map(_.nodesList), Right(graph.nodesList))
+    assertEquals(EvacuationFlowInteraction.readGraph(EvaFlowGraphText.json.serialize(graph)), Right(graph))
+    assertEquals(EvacuationFlowInteraction.readGraph(" " + EvaFlowGraphText.base64.serialize(graph) + "\n").map(_.nodesList), Right(graph.nodesList))
     assert(EvacuationFlowInteraction.readGraph("no scenario").isLeft)
   }
 

@@ -1,17 +1,15 @@
-package it.evadid.evacuation.core.io.instances.eva.config
+package it.evadid.evacuation.core.graphic.spritemap
 
 import it.evadid.evacuation.core.datastructures.matrix.{MatrixDimension, MatrixPosition}
-import it.evadid.evacuation.core.graphic.spritemap.SpriteMap
 import it.evadid.evacuation.core.graphic.sprites.traits.{FloorSprite, Sprite}
 
-object TopDownMetaConfig extends SpriteMapMetaConfig {
+object DefaultMetaConfig extends SpriteMapMetaConfig {
 
-
-  private val encodingDim = MatrixDimension(7, 50)
+  private val encodingDim = MatrixDimension(16, 16)
 
   override def positionToId(matrixPosition: MatrixPosition): Int = {
     val pim = matrixPosition.in(encodingDim)
-    assert(pim.isInRange, "SpriteMap IO at the moment supports max. 7x36 (252) tiles (DefaultMetaConfig). Invalid positioin: " + matrixPosition + "!")
+    assert(pim.isInRange, "SpriteMap IO at the moment supports max. 16x16 (256) tiles (DefaultMetaConfig)!")
     pim.asIndex.get
   }
 
@@ -25,13 +23,20 @@ object TopDownMetaConfig extends SpriteMapMetaConfig {
     }
   }
 
-  override def spriteMapSourceDimension: MatrixDimension = MatrixDimension(7, 36)
-
-  override def getEmptySprite(sprites: Seq[Sprite]): FloorSprite = {
-    val emptySprite: Option[Sprite] = sprites.find(_.name == "tile_indoors_a")
-    assert(emptySprite.isDefined && emptySprite.get.isInstanceOf[FloorSprite], "No (empty) FloorSprite found with name 'singleempty'")
-    val emptyFloor = emptySprite.get.asInstanceOf[FloorSprite]
-    emptyFloor
+  override def spriteMapSourceDimension: MatrixDimension = {
+    MatrixDimension(9, 9)
   }
 
+  override def getEmptySprite(sprites: Seq[Sprite]): FloorSprite = {
+
+    val emptySprite: Option[Sprite] = sprites.find(_.name == "empty")
+    assert(emptySprite.isDefined && emptySprite.get.isInstanceOf[FloorSprite], "No (empty) FloorSprite found with name 'empty'")
+    val emptyFloor = emptySprite.get.asInstanceOf[FloorSprite]
+    emptyFloor
+
+  }
+
+  // override def directionSpriteName(dir: Direction): String = "arrow_" + dir.name
+
+  // override def personSpriteNames(): List[String] = List("person_male", "person_female", "person_robot")
 }
