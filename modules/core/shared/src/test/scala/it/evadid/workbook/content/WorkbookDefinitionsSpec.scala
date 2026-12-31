@@ -1,7 +1,6 @@
 package it.evadid.workbook.content
 
 import it.evadid.workbook.elements.display.MailSortingSolution
-import it.evadid.workbook.content.test.CreateTestWorkbook
 import munit.FunSuite
 import it.evadid.workbook.elements.structure.Workbook
 import it.evadid.workbook.serialization.WorkbookElementFactory
@@ -9,8 +8,7 @@ import it.evadid.workbook.session.AllWorkbookInfo
 import upickle.default.*
 
 class WorkbookDefinitionsSpec extends FunSuite {
-  private val factories = DigitalWorkbookCatalog.entries.flatMap(entry => entry.native.map(native => entry.id -> native.factory)) :+
-    ("design" -> (() => CreateTestWorkbook()))
+  private val factories = WorkbookRegister.pages.map((id, workbook) => id -> workbook.factory)
 
   test("catalogue identifiers are unique") {
     val entries = DigitalWorkbookCatalog.entries

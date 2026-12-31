@@ -14,10 +14,10 @@ class SingleExerciseSpec extends FunSuite {
   /** The workbooks of `page`: the shape of the day's holds one exercise each. */
   private def workbooks(page: String): Seq[WorkbookFactory] =
     if page == ShapeOfTheDay.page then ShapeOfTheDay.schedule.values.toSeq.distinct.flatMap(ShapeOfTheDay.workbookWith)
-    else Seq(SiteRoute.workbookFactory(page).getOrElse(fail(s"$page is not in the catalogue")))
+    else Seq(WorkbookRegister.named(page).map(_.factory()).getOrElse(fail(s"$page has no page")))
 
   test("every exercise of a listed workbook that has an editor page opens on its own there by its address, nothing else does") {
-    SingleExercise.workbooks.foreach(page => workbooks(page).foreach { factory =>
+    (WorkbookRegister.pages.map(_._1) :+ ShapeOfTheDay.page).filter(SingleExercise.opensExercises).foreach(page => workbooks(page).foreach { factory =>
       val workbook = factory.createWorkbook
       val workbookId = workbook.workbookId
       val exercises = workbook.allInteractionsInThisInstance.flatMap(SingleExercise.Opened.of)

@@ -9,7 +9,7 @@ import it.evadid.homepage.workbook.htmlRenderer.LaminarRenderHelper
 import it.evadid.workbook.abstractions.WorkbookLabel
 import it.evadid.workbook.session.user.{AccountStatus, AllUserInfo, User}
 
-import it.evadid.workbook.content.DigitalWorkbookCatalog
+import it.evadid.workbook.content.{DigitalWorkbookCatalog, WorkbookRegister}
 import it.evadid.workbook.session.share.WorkbookShare
 
 import java.time.Instant
@@ -119,7 +119,7 @@ final case class AccountPage(fullInfo: FullInfo) {
 
     def reload(): Unit = fullInfo.workbookShares.list().onComplete(result => listed.set(Some(result)))
 
-    def workbookTitle(share: WorkbookShare): Signal[String] = DigitalWorkbookCatalog.entryOf(share.workbookId)
+    def workbookTitle(share: WorkbookShare): Signal[String] = WorkbookRegister.idOf(share.workbookId).flatMap(DigitalWorkbookCatalog.entry)
       .fold(Val(share.workbookId.text))(entry => fullInfo.signals.textSignal(LanguageMapContentId(entry.titleKey)))
 
     def row(share: WorkbookShare): Element = tr(td(child.text <-- workbookTitle(share)), td(s"${share.teacher.name} (${share.teacher.mail})"),
