@@ -341,9 +341,11 @@ object CodeMirrorEditor {
       disabled = !run.runnable).asInstanceOf[js.Object]
   }
 
-  /** A mark CodeMirror shows: lines and characters (0-based) of the shown text, its explanation and severity. */
+  /** A mark CodeMirror shows: lines and characters (0-based) of the shown text, its explanation and severity; as a line
+    * note its sign shows `icon`, else its severity's.
+    */
   final case class Diagnostic(line: Int, endLine: Option[Int] = None, fromCh: Option[Int] = None, toCh: Option[Int] = None,
-      message: String = "", severity: Severity = Severity.Warning) {
+      message: String = "", severity: Severity = Severity.Warning, icon: Option[UiIcon] = None) {
     private def severityName: String = severity match {
       case Severity.Error => "error"
       case Severity.Warning => "warning"
@@ -354,9 +356,9 @@ object CodeMirrorEditor {
       fromCh = fromCh.fold[js.Any](js.undefined)(identity), toCh = toCh.fold[js.Any](js.undefined)(identity),
       message = message, severity = severityName).asInstanceOf[js.Object]
 
-    /** As a line gutter note: its line, message and severity, and its sign's icon (information or warning). */
+    /** As a line gutter note: its line, message and severity, and its sign's icon. */
     def toJsNote: js.Object = js.Dynamic.literal(line = line, message = message, severity = severityName,
-      icon = if severity == Severity.Info then UiIcon.Info.url else UiIcon.Warning.url).asInstanceOf[js.Object]
+      icon = icon.getOrElse(if severity == Severity.Info then UiIcon.Info else UiIcon.Warning).url).asInstanceOf[js.Object]
   }
 
 }

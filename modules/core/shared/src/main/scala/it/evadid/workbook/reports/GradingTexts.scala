@@ -9,6 +9,7 @@ import it.evadid.workbook.interactions.blockchain.{HashCollisionGrader, HashPrei
 import it.evadid.workbook.interactions.compression.CompressionChallengeGrader
 import it.evadid.workbook.interactions.mailbox.{MailLinkCheckGrader, MailSortingGrader, MailboxGradingInfo}
 import it.evadid.workbook.interactions.pixel.PixelTargetGrader
+import it.evadid.workbook.interactions.network.NetworkAccuracyGrader
 import it.evadid.workbook.interactions.programming.{ProgrammingPermissionsGrader, ProgrammingTestGrader, ProtectedFunctionsGrader}
 import it.evadid.workbook.interactions.programming.findLine.FindLineGrader
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.{ProgramDataTestGrader, ProgrammingUnitTestGrader}
@@ -66,6 +67,8 @@ object GradingTexts {
     case grader: MinedChainGrader => GradingTexts.entry(LanguageMapContentId("blockchainWorkbook/minedChainGrader"), MessageArg.Number(grader.filledBlocks))
     case grader: CompressionChallengeGrader => GradingTexts.entry(grader.challenge.description)
     case _: PixelTargetGrader => GradingTexts.entry(InteractionEditorLabel.PixelEditor("TargetGraderDescription"))
+    case grader: NetworkAccuracyGrader => GradingTexts.entry(InteractionEditorLabel.NetworkEditor("AccuracyGraderDescription"),
+      MessageArg.Number(grader.minimum))
     case _: MailSortingGrader => GradingTexts.entry(InteractionEditorLabel.MailEditor("SortingGraderDescription"))
     case _: MailLinkCheckGrader => GradingTexts.entry(InteractionEditorLabel.MailEditor("LinkCheckGraderDescription"))
     case grader: TurtleCommandUsageGrader =>

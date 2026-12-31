@@ -18,6 +18,8 @@
   "UserMenu-ResetAllData": "Reset all answers",
   "UserMenu-ResetAllDataConfirm": "Set every answer in this workbook back to its default? Your earlier answers stay in the history.",
   "ContentDisplay-ImageLoading": "[Image is loading!]",
+  "ContentDisplay-ImageCredit": "Picture:",
+  "ContentDisplay-ImageByAi": "AI-generated",
   "ContentDisplay-MissingContent": "[No Content Available]",
   "ContentDisplay-ResultPending": "Updating …",
   "ContentDisplay-ResultOutdated": {"template": "Outdated: _"},

@@ -22,8 +22,6 @@ case class EvacuationFloorPlan(scenario: String) derives ReadWriter {
   val floorMap: EvaFloorMap = decoded.get._2
   require(EvacuationFloorPlan.spriteMaps.contains(spriteMap.id), "The workbook supports the sprite maps " +
     EvacuationFloorPlan.spriteMaps.map(_.id).mkString(", "))
-  require(cols <= EvacuationFloorPlan.maxDimension && rows <= EvacuationFloorPlan.maxDimension,
-    s"Floor dimensions must be at most ${EvacuationFloorPlan.maxDimension}")
 
   def cols: Int = floorMap.floorMatrix.dim.cols
 
@@ -36,8 +34,6 @@ case class EvacuationFloorPlan(scenario: String) derives ReadWriter {
 }
 
 object EvacuationFloorPlan {
-  val maxDimension = 64
-
   /** The sprite maps answers are stored in, one per layout; editors draw them in any sprite map of the layout. */
   val spriteMaps: Seq[SpriteMapResourceIdentifier] = List("default16", "topdown32").flatMap(SpriteMapResourceIdentifier.getFrom)
   val defaultSpriteMap: SpriteMapResourceIdentifier = spriteMaps.head

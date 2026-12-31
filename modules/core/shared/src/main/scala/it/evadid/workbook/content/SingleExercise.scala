@@ -4,6 +4,7 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookId, WorkbookInteractionElement}
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import it.evadid.workbook.interactions.evacuation.{EvacuationConstructFloorInteraction, EvacuationFlowInteraction, EvacuationSimulationInteraction}
+import it.evadid.workbook.interactions.network.NetworkTrainingInteraction
 import it.evadid.workbook.interactions.programming.ProgrammingExercise
 import it.evadid.workbook.reports.GradedPart
 import it.evadid.workbook.session.AllWorkbookInfo
@@ -24,6 +25,7 @@ object SingleExercise {
     case EvacuationFloor(exercise: EvacuationConstructFloorInteraction) extends Opened(SiteEditor.EvacuationGrid, exercise)
     case EvacuationSimulation(exercise: EvacuationSimulationInteraction) extends Opened(SiteEditor.EvacuationGrid, exercise)
     case EvacuationFlow(exercise: EvacuationFlowInteraction) extends Opened(SiteEditor.EvacuationFlow, exercise)
+    case NetworkTraining(exercise: NetworkTrainingInteraction) extends Opened(SiteEditor.NetworkTrainer, exercise)
   }
 
   object Opened {
@@ -33,6 +35,7 @@ object SingleExercise {
       case floor: EvacuationConstructFloorInteraction => Some(EvacuationFloor(floor))
       case simulation: EvacuationSimulationInteraction => Some(EvacuationSimulation(simulation))
       case flow: EvacuationFlowInteraction => Some(EvacuationFlow(flow))
+      case training: NetworkTrainingInteraction => Some(NetworkTraining(training))
       case _ => None
     }
   }

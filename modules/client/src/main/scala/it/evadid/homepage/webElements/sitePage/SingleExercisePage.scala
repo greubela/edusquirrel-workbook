@@ -5,6 +5,7 @@ import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.editor.EditorShell
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic.HtmlProgrammingExerciseRenderer
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.evacuation.{EvacuationConstructFloorRenderer, EvacuationFlowRenderer, EvacuationSimulationRenderer}
+import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.network.NetworkTrainingRenderer
 import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.TaskEditorShell
 import it.evadid.homepage.workbook.htmlRenderer.AnswerBinding
 import it.evadid.workbook.content.SingleExercise.{Found, Opened}
@@ -33,6 +34,8 @@ object SingleExercisePage {
         TaskEditorShell.of(fullInfo, e, EvacuationSimulationRenderer.editor(fullInfo, e, AnswerBinding.page(fullInfo, e, UpdateImportance.MAJOR)))
       case Opened.EvacuationFlow(e) =>
         TaskEditorShell.of(fullInfo, e, EvacuationFlowRenderer.editor(fullInfo, e, AnswerBinding.page(fullInfo, e, UpdateImportance.MAJOR), None))
+      case Opened.NetworkTraining(e) =>
+        TaskEditorShell.of(fullInfo, e, NetworkTrainingRenderer.editor(fullInfo, e, AnswerBinding.page(fullInfo, e, UpdateImportance.MAJOR)))
     }
   }
 }

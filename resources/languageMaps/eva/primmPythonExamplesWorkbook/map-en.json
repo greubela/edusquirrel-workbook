@@ -23,10 +23,10 @@
   },
   "caesarImage": {
     "image": "primmPythonExamples/caesar-chatgpt.jpg",
-    "caption": "Emperor Caesar hands an encrypted message to a messenger. Picture: generated with ChatGPT, own editing.",
+    "caption": "Emperor Caesar hands an encrypted message to a messenger (edited).",
     "copyright": {
       "licence": "unknown",
-      "author": "ChatGPT"
+      "author": "ai"
     }
   },
   "caesarHelper0Title": {
@@ -397,12 +397,11 @@
   "caesarT4S3Hint0": "Would it make sense to analyse how often letters occur in the text?",
   "caesarT4S3Hint1": {
     "image": "primmPythonExamples/caesar-buchstabenhaeufigkeit.png",
-    "caption": {
-      "markdown": "Average letter frequency in German texts: E, N, I, R and S occur most often. Chart: [Duden, The most frequent letters in German words](https://www.duden.de/sprachwissen/sprachratgeber/Die-haufigsten-Buchstaben-deutschen-Wortern)."
-    },
+    "caption": "Average letter frequency in German texts: E, N, I, R and S occur most often.",
     "copyright": {
       "licence": "unknown",
-      "author": "Duden"
+      "author": "Duden",
+      "source": "https://www.duden.de/sprachwissen/sprachratgeber/Die-haufigsten-Buchstaben-deutschen-Wortern"
     }
   },
   "caesarT4S3Hint2": "Would it be possible to check the decrypted text for known, readable words?",
@@ -415,10 +414,10 @@
   },
   "caesarT5S0Image": {
     "image": "primmPythonExamples/vigenere-chatgpt.jpg",
-    "caption": "Abbot Blaise de Vigenère shows his encryption table. Picture: generated with ChatGPT, own editing.",
+    "caption": "Abbot Blaise de Vigenère shows his encryption table (edited).",
     "copyright": {
       "licence": "unknown",
-      "author": "ChatGPT"
+      "author": "ai"
     }
   },
   "caesarT5S0Hint0": "Think about how you can adjust the shift for each letter of the text.",
@@ -432,12 +431,11 @@
   },
   "notenImage": {
     "image": "primmPythonExamples/zeugnis_bearbeitet.jpg",
-    "caption": {
-      "markdown": "A school report with various grades from very good to satisfactory. Picture: [iStock/Bildungsministerium NRW](https://www.schulministerium.nrw/wie-kommt-eine-zeugnisnote-zustande), own editing."
-    },
+    "caption": "A school report with various grades from very good to satisfactory (edited).",
     "copyright": {
       "licence": "unknown",
-      "author": "iStock/Bildungsministerium NRW"
+      "author": "iStock/Bildungsministerium NRW",
+      "source": "https://www.schulministerium.nrw/wie-kommt-eine-zeugnisnote-zustande"
     }
   },
   "notenHelper0Title": {

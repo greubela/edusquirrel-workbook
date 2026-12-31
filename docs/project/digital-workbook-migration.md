@@ -167,6 +167,6 @@ npm run test:workbooks
 
 ## Demos to bring into the project
 
-- **NN-Simulator (Netvisard)**, linked from the catalogue at `evadid.it/Netvisard/` (`netvisard`, `Unstable`): its
-  source code is available and may be used here, so it moves into this project as a page of its own, like the
-  evacuation editors.
+- **NN-Simulator (Netvisard)**, linked from the catalogue at `evadid.it/Netvisard/` (`netvisard`, `Unstable`): the
+  [network trainer](../architecture/workbooks/network-trainer.md) is its counterpart in this project. The workbooks
+  still link to the original; moving their tasks to the network trainer is open.

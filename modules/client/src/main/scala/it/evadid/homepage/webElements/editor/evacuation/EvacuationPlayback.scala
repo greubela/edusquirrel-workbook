@@ -37,25 +37,23 @@ class EvacuationPlayback(speed: Signal[Int]) {
     step.set(0)
   }
 
-  /** Prepares playing `value`'s run ([[EvacuationRun.of]]); false if its floor exceeds the simulation budget. */
-  def prepare(value: EvacuationExperiment): Boolean = {
+  /** Prepares playing `value`'s run ([[EvacuationRun.of]]). */
+  def prepare(value: EvacuationExperiment): Unit = {
     clear()
-    EvacuationRun.of(value).exists { prepared =>
-      run.set(Some(prepared))
-      // The mode reports its own state: preparing may run inside a transaction, where `player` still holds the old mode.
-      lazy val mode: ScenarioPlayerMode = ScenarioPlayerMode(value.floor.floorMap, prepared.simulation,
-        EvacuationMetaData(prepared.simulation, 0, prepared.neighbourhood.name, EvacuationRun.strategyName),
-        next => {
-          floor.set(next)
-          step.set(prepared.stepsUntil(mode.currentStateIndex))
-          atEnd.set(prepared.isLastState(mode.currentStateIndex))
-        },
-        () => false, () => ShowMovementOption.SHOW_NO_MOVEMENTS, () => (), () => ())
-      player.set(Some(mode))
-      ready.set(true)
-      mode.changeStatus(_ => 0)
-      true
-    }
+    val prepared = EvacuationRun.of(value)
+    run.set(Some(prepared))
+    // The mode reports its own state: preparing may run inside a transaction, where `player` still holds the old mode.
+    lazy val mode: ScenarioPlayerMode = ScenarioPlayerMode(value.floor.floorMap, prepared.simulation,
+      EvacuationMetaData(prepared.simulation, 0, prepared.neighbourhood.name, EvacuationRun.strategyName),
+      next => {
+        floor.set(next)
+        step.set(prepared.stepsUntil(mode.currentStateIndex))
+        atEnd.set(prepared.isLastState(mode.currentStateIndex))
+      },
+      () => false, () => ShowMovementOption.SHOW_NO_MOVEMENTS, () => (), () => ())
+    player.set(Some(mode))
+    ready.set(true)
+    mode.changeStatus(_ => 0)
   }
 
   def next(): Unit = {

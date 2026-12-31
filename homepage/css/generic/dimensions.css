@@ -4,12 +4,15 @@
     --plot-stroke-width: 2px;
     --plot-point-radius: 5px;
     --evacuation-tile-min-size: 28px;
+    --side-tab-choice-icon-size: 28px;
     --evacuation-control-button-size: 2.5rem;
     --blockchain-card-width: 24rem;
     --unicode-table-min-width: 24rem;
     --pixel-cell-size: max(2.75rem, 44px);
     --answer-table-control-min-width: 6rem;
     --neuron-control-min-width: 10rem;
+    --network-test-image-size: 2rem;
+    --network-controls-max-height: 14rem;
     --choice-image-max-width: 20rem;
     --choice-image-max-height: 14rem;
     --mail-folder-width: 12rem;

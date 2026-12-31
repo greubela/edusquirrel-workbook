@@ -28,32 +28,6 @@ case class FlowDecorationPaths[T: Fractional](segmentSize: T) {
   val two: T = fromInt(2)
   val half: T = one / two
 
-  def controlArrowRight(centeredAround: Point[T]): SvgPathBuilder[T] = {
-    SvgPathBuilder(centeredAround)
-      .moveToRel(segDim(-3, 0))
-      .lineToRel(segDim(-one - half, one + half))
-      .horizontalLineWithWidth(intToSeg(6))
-      .verticalLineWithHeight(tToSeg(one + half))
-      .lineToRel(segDim(3, -3))
-      .lineToRel(segDim(-3, -3))
-      .verticalLineWithHeight(tToSeg(one + half))
-      .horizontalLineWithWidth(intToSeg(-6))
-      .lineToRel(segDim(one + half, one + half))
-  }
-
-  def controlArrowLeft(centeredAround: Point[T]): SvgPathBuilder[T] = {
-    SvgPathBuilder(centeredAround)
-      .moveToRel(segDim(3, 0))
-      .lineToRel(segDim(one + half, one + half))
-      .horizontalLineWithWidth(intToSeg(-6))
-      .verticalLineWithHeight(tToSeg(one + half))
-      .lineToRel(segDim(-3, -3))
-      .lineToRel(segDim(3, -3))
-      .verticalLineWithHeight(tToSeg(one + half))
-      .horizontalLineWithWidth(intToSeg(6))
-      .lineToRel(segDim(-one - half, one + half))
-  }
-
   def controlArrowDown(centeredAround: Point[T]): SvgPathBuilder[T] = {
     SvgPathBuilder(centeredAround)
       .moveToRel(segDim(0, -3))

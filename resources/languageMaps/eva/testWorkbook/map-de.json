@@ -79,5 +79,10 @@
   "limitsTestMinimum": "minimum gibt die kleinere Zahl zurück.",
   "limitsTestMaximum": "maximum gibt die größere Zahl zurück.",
   "limitsTestClampInside": "clamp lässt eine Zahl im Bereich unverändert.",
-  "limitsTestClampOutside": "clamp setzt eine Zahl außerhalb des Bereichs auf die nächste Grenze."
+  "limitsTestClampOutside": "clamp setzt eine Zahl außerhalb des Bereichs auf die nächste Grenze.",
+  "networkSection": "Netztrainer",
+  "networkExerciseTitle": "Ein Netz trainieren",
+  "networkTask": "Trainiere ein Netz, das mindestens 70 % der Graustufen-Testbilder richtig erkennt. Die Bilder sind 2 × 2 Pixel groß und sollen als dunkel, grau oder hell erkannt werden.",
+  "networkWeightsTitle": "Ein Netz von Hand einstellen",
+  "networkWeightsTask": "Dieses Netz hält jedes Bild für dunkel, denn alle Gewichte sind 0. Stelle sie von Hand so ein, dass es mindestens 70 % der Testbilder richtig erkennt."
 }

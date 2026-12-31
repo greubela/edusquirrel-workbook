@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.evacuation
 
+import it.evadid.homepage.webElements.editor.controls.SideTabControls
 import com.raquo.laminar.api.L.*
 import it.evadid.evacuation.core.datastructures.matrix.PositionInMatrix
 import it.evadid.evacuation.core.graphic.spritemap.{EvaSpriteMap, EvaSpriteMaps}
@@ -34,7 +35,7 @@ final class EvaFloorEditing(fullInfo: FullInfo, answer: Var[EvacuationFloorPlan]
     val floorMap = Var(answer.now().floorMap)
     val overlays = Var(List.empty[(PositionInMatrix, OverlaySprite)])
     lazy val mode: ScenarioEditorMode = ScenarioEditorMode(() => floorMap.now(), floorMap.set, () => spriteMap,
-      () => overlays.set(mode.getOverlays()), () => chosen.now().flatMap(selection.lift), maxDimension = Some(EvacuationFloorPlan.maxDimension))
+      () => overlays.set(mode.getOverlays()), () => chosen.now().flatMap(selection.lift))
     Session(spriteMap, selection, chosen, floorMap, overlays, mode)
   }
 
@@ -55,10 +56,10 @@ final class EvaFloorEditing(fullInfo: FullInfo, answer: Var[EvacuationFloorPlan]
   })
 
   /** The Edit tab: a card enlarging and shrinking the floor and one choosing the tile or person a click places. */
-  def controls: Element = div(cls := "evacuation-panel eva-control", child <-- session.map(current =>
-    div(cls := "evacuation-panel", sized(current.spriteMap),
-      EvacuationTab.card(fullInfo, "evacuationCardResize", foreignHtmlElement(current.mode.resizeControls.asInstanceOf[dom.html.Element])),
-      EvacuationTab.card(fullInfo, "evacuationCardPlaceTile", tileSelection(current)))))
+  def controls: Element = SideTabControls.panel(cls := "eva-control", child <-- session.map(current =>
+    SideTabControls.panel( sized(current.spriteMap),
+      SideTabControls.card(fullInfo, EvacuationTab.label("evacuationCardResize"), foreignHtmlElement(current.mode.resizeControls.asInstanceOf[dom.html.Element])),
+      SideTabControls.card(fullInfo, EvacuationTab.label("evacuationCardPlaceTile"), tileSelection(current)))))
 
   /** The tiles and persons to place: a click chooses one for the next click into the floor; dragging one chooses it and
     * drops it into the floor cell under the pointer, through the floor canvas's own click ([[PointerDrag]], so it works
@@ -102,18 +103,18 @@ final class EvaFloorEditing(fullInfo: FullInfo, answer: Var[EvacuationFloorPlan]
       draft.set(plan.scenario)
     })
 
-    div(cls := "evacuation-panel",
-      EvacuationTab.card(fullInfo, "evacuationCardPresets", EvacuationTab.tools(ScenarioEditor.presets.map((key, scenario) =>
+    SideTabControls.panel(
+      SideTabControls.card(fullInfo, EvacuationTab.label("evacuationCardPresets"), SideTabControls.tools(ScenarioEditor.presets.map((key, scenario) =>
         button(typ := "button", text <-- t(key), onClick --> (_ => load(scenario)))))),
-      EvacuationTab.card(fullInfo, "evacuationCardRestart", EvacuationTab.tools(
+      SideTabControls.card(fullInfo, EvacuationTab.label("evacuationCardRestart"), SideTabControls.tools(
         reset.button(t("evacuationReset"), after = () => draft.set(answer.now().scenario)))),
-      EvacuationTab.card(fullInfo, "evacuationScenarioString",
+      SideTabControls.card(fullInfo, EvacuationTab.label("evacuationScenarioString"),
         textArea(rows := 5, spellCheck := false, aria.label <-- t("evacuationScenarioString"), value <-- draft.signal, onInput.mapToValue --> draft),
         p(role := "status", aria.live := "polite", text <-- LabelSelection.formatted(parsed,
           Seq("evacuationScenarioSummary", "evacuationScenarioInvalid"), t)(plan => Some(plan.fold(_ => "evacuationScenarioInvalid" -> Nil,
           plan => "evacuationScenarioSummary" -> Seq(plan.cols.toString, plan.rows.toString, plan.peopleCount.toString, plan.exitCount.toString, plan.spriteMap.id.description))))),
-        EvacuationTab.tools(
-          EvacuationTab.iconButton(UiIcon.Upload, t("evacuationScenarioLoad"), disabled <-- parsed.map(_.isFailure), onClick --> (_ => load(draft.now()))),
-          EvacuationTab.iconButton(UiIcon.Download, t("evacuationScenarioStore"), onClick --> (_ => draft.set(answer.now().scenario))))))
+        SideTabControls.tools(
+          SideTabControls.iconButton(UiIcon.Upload, t("evacuationScenarioLoad"), disabled <-- parsed.map(_.isFailure), onClick --> (_ => load(draft.now()))),
+          SideTabControls.iconButton(UiIcon.Download, t("evacuationScenarioStore"), onClick --> (_ => draft.set(answer.now().scenario))))))
   }
 }

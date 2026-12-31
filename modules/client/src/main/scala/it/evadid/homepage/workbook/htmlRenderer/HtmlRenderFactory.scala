@@ -49,6 +49,8 @@ import it.evadid.workbook.interactions.plot.CoordinatePlotInteraction
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.plot.CoordinatePlotRenderer
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.table.AnswerTableRenderer
 import it.evadid.workbook.interactions.pixel.BinaryPixelInteraction
+import it.evadid.workbook.interactions.network.NetworkTrainingInteraction
+import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.network.NetworkTrainingRenderer
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.pixel.BinaryPixelRenderer
 import it.evadid.workbook.interactions.blockchain.SquareMiddleHashInteraction
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.blockchain.SquareMiddleHashRenderer
@@ -151,6 +153,7 @@ object HtmlRenderFactory {
       case e: EvacuationFlowInteraction => Some(EvacuationFlowRenderer)
       case h: UnicodeComparisonInteraction => Some(UnicodeComparisonRenderer)
       case p: BinaryPixelInteraction => Some(BinaryPixelRenderer)
+      case e: NetworkTrainingInteraction => Some(NetworkTrainingRenderer)
       case t: AnswerTableInteraction => Some(AnswerTableRenderer)
       case c: FlowChainInteraction => Some(FlowChainRenderer)
       case p: CoordinatePlotInteraction => Some(CoordinatePlotRenderer)

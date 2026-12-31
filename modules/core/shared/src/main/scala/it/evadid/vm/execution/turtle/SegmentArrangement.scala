@@ -3,7 +3,7 @@ package it.evadid.vm.execution.turtle
 import it.evadid.core.datastructures.vectorShapes.svg.*
 
 import it.evadid.core.datastructures.geometry.Point
-import it.evadid.vm.execution.turtle.TurtleDrawingComparison.{Segment, pointToSegment}
+import it.evadid.vm.execution.turtle.TurtleDrawingComparison.Segment
 
 /** Canonical pieces of straight segments: the one place where drawings are split for comparison.
   *
@@ -62,7 +62,7 @@ object SegmentArrangement {
         val touching = for {
           (on, other) <- List((a, b), (b, a))
           end <- List(ends(other)._1, ends(other)._2)
-          if pointToSegment(registry.points(end), lines(on)) <= tolerance
+          if Point.distanceToSegment(registry.points(end), lines(on).from, lines(on).to) <= tolerance
         } yield (on, end)
         val (crossed, crossings) = crossing(lines(a), lines(b)).fold((registry, Nil)) { point =>
           val (snapped, index) = registry.snap(point)

@@ -1,5 +1,7 @@
 {
   "WorkbookNavigation-NoSectionSelected": "[No section selected!]",
   "ContentDisplay-ImageLoading": "[Image is loading!]",
+  "ContentDisplay-ImageCredit": "Picture:",
+  "ContentDisplay-ImageByAi": "AI-generated",
   "ContentDisplay-MissingContent": "[No Content Available]"
 }

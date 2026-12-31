@@ -104,7 +104,7 @@ final case class ReadNumber(value: BigDecimal, bound: NumberBound, unit: Option[
     .fold(value)(own => value * own.factor / expected.factor)
 }
 
-/** How a number field reads its numbers: as decimals, or as whole numbers only; its spinner steps by `step`. */
+/** How a number field reads its numbers: as decimals, or as whole numbers, rounded down; its spinner steps by `step`. */
 enum NumberMode derives ReadWriter {
   case Integer, Decimal
 
@@ -113,18 +113,37 @@ enum NumberMode derives ReadWriter {
     case Decimal => BigDecimal("0.1")
   }
 
+  /** Whether [[stepped]] calculates with Algebrite, which has to be loaded for it. */
+  def stepsWithAlgebrite: Boolean = this == Decimal
+
   /** `text` with its number one `step` up or down, as the field's spinner changes it; the mark before the number and the
-    * unit after it stay. `simplify` is Algebrite, which writes the number as simply as it can (`3sin(2)+4` up is
-    * `5+3*sin(2)`); text without a number becomes the step itself. */
+    * unit after it stay. A whole number steps from the value read (`sin(0) + 0.5 t` up is `1 t`); a decimal one stays
+    * the expression it is, written as simply as `simplify`, Algebrite, can (`3sin(2)+4` up is `41/10+3*sin(2)`). Text
+    * without a number becomes the step itself. */
   def stepped(text: String, up: Boolean, simplify: String => String): String = {
     val delta = if up then step else -step
-    ReadNumber.parse(text).fold(delta.bigDecimal.toPlainString)(read =>
-      text.substring(0, read.number.start) + ReadNumber.written(simplify(s"${read.expression}+(${ReadNumber.exact(delta)})")) +
-        text.substring(read.number.end))
+    def next(number: ReadNumber): String = this match {
+      case Integer => (number.value + delta).bigDecimal.toPlainString
+      case Decimal => ReadNumber.written(simplify(s"${number.expression}+(${ReadNumber.exact(delta)})"))
+    }
+    read(text).fold(delta.bigDecimal.toPlainString)(number =>
+      text.substring(0, number.number.start) + next(number) + text.substring(number.number.end))
   }
 
-  /** The number `text` holds ([[ReadNumber.parse]]); in integer mode only a whole one, so `2.9` reads as no number. */
-  def read(text: String): Option[ReadNumber] = ReadNumber.parse(text).filter(read => this == Decimal || read.value.isWhole)
+  /** The number `text` holds ([[ReadNumber.parse]]), in integer mode rounded down (`4.9` is 4, `-4.1` is -5): what the
+    * field shows as read, checks and steps from. */
+  def read(text: String): Option[ReadNumber] = ReadNumber.parse(text).map(number => this match {
+    case Integer => number.copy(value = NumberMode.roundedDown(number.value))
+    case Decimal => number
+  })
+}
+
+object NumberMode {
+  /** Digits after which a value is an error of floating point functions: `sqrt(3)^2` is 2.9999999999999996, meant is 3. */
+  private val exactDigits = 12
+
+  private def roundedDown(value: BigDecimal): BigDecimal =
+    value.setScale(exactDigits, BigDecimal.RoundingMode.HALF_EVEN).setScale(0, BigDecimal.RoundingMode.FLOOR)
 }
 
 object ReadNumber {

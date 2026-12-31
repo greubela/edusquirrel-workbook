@@ -106,7 +106,7 @@ object TurtleDrawingComparison {
 
   /** Grading needs the uncovered strokes, without calculating the largest deviation. */
   def uncoveredSegments(segments: Seq[Segment], against: Seq[Segment], tolerance: Double): Seq[Segment] = {
-    def near(point: Point[Double], segment: Segment): Boolean = pointToSegment(point, segment) <= tolerance
+    def near(point: Point[Double], segment: Segment): Boolean = Point.distanceToSegment(point, segment.from, segment.to) <= tolerance
 
     def covered(point: Point[Double]): Boolean = against.exists(near(point, _))
 
@@ -148,18 +148,7 @@ object TurtleDrawingComparison {
 
   private def minDistance(point: Point[Double], segments: Seq[Segment]): Double =
     if segments.isEmpty then Double.PositiveInfinity
-    else segments.map(segment => pointToSegment(point, segment)).min
-
-  private[turtle] def pointToSegment(point: Point[Double], segment: Segment): Double = {
-    val dx = segment.to.x - segment.from.x
-    val dy = segment.to.y - segment.from.y
-    val len2 = dx * dx + dy * dy
-    if len2 < 1e-18 then point.distanceTo(segment.from)
-    else
-      val raw = ((point.x - segment.from.x) * dx + (point.y - segment.from.y) * dy) / len2
-      val t = math.max(0.0, math.min(1.0, raw))
-      point.distanceTo(Point(segment.from.x + t * dx, segment.from.y + t * dy))
-  }
+    else segments.map(segment => Point.distanceToSegment(point, segment.from, segment.to)).min
 
   private def finiteMax(a: Double, b: Double): Double =
     (a.isFinite, b.isFinite) match
