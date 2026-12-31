@@ -1202,14 +1202,15 @@
   },
   "listenTitle": "When a single value is not enough: lists in Python",
   "listenDescription": {
-    "markdown": "Whether storing a number, a text or a price in the drinks machine: so far we have used variables that can be overwritten but cannot store several values at once. Whether numbers, names or prices: in the real world we rarely get by with a single value.\n\nIn Python there are several ways to store several values in a single variable: **lists** (arrays), **tuples**, **sets** and **dictionaries**.\n\nThe simplest, at the same time most powerful and therefore probably most frequently used option are **lists**. Lists can store any number of values, which can be accessed by their **index**.\n\n```python\nflixtrain = [\"wagen0\", \"wagen1\", \"wagen2\", \"wagen3\"]\n```"
+    "markdown": "Whether storing a number, a text or a price in the drinks machine: so far we have used variables that can be overwritten but cannot store several values at once. Whether numbers, names or prices: in the real world we rarely get by with a single value.\n\nIn Python there are several ways to store several values in a single variable: **lists** (arrays), **tuples**, **sets** and **dictionaries**.\n\nThe simplest, at the same time most powerful and therefore probably most frequently used option are **lists**. Lists can store any number of values, which can be accessed by their **index**.\n\n```python\nzug = [\"wagen0\", \"wagen1\", \"wagen2\", \"wagen3\"]\n```"
   },
   "listenImage": {
-    "image": "primmPython/flixtrain.jpg",
+    "image": "primmPython/zug.jpg",
     "caption": "Lists in Python behave similarly to trains with carriages – you will see why in the code.",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "unsplash",
+      "author": "Andy Holmes",
+      "source": "https://unsplash.com/photos/red-and-white-train-on-rail-near-body-of-water-during-daytime-oEIFOoC3gi0"
     }
   },
   "listenHelper0Title": {

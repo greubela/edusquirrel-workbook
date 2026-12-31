@@ -110,8 +110,9 @@
   "responsibilityCaseImage": {
     "image": "autonomousWeapons/heft/abbildung-6-kapitulation.jpg",
     "copyright": {
-      "licence": "unknown",
-      "author": "merkur.de"
+      "licence": "public-domain",
+      "author": "48th Infantry Brigade Combat Team, DVIDS",
+      "source": "https://www.dvidshub.net/image/145"
     }
   }
 }
