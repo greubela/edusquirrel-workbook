@@ -11,6 +11,7 @@ its own moves into its own guide in `docs/project/` and is linked from here. Eff
 | **Class diagram of an unreadable draft.** With an unclosed bracket the parser no longer reads the class, so the UML view shows only an empty module box. Needs fault-tolerant structure recognition in the parser. | medium |
 | **More VS Code shortcuts.** Formatting and Ctrl+click exist; find out which others students miss. | small each |
 | **Java syntax coverage.** Not every Java construct is accepted; extend where students run into gaps. | ongoing |
+| **Objects from library modules, and inheritance.** A library (`BeDependency`) so far offers only static functions; it should also offer classes whose objects have methods, such as `Actor` of `strype.graphics`. Inheritance (`class Cat(Actor)`) is rejected as unsupported in Python and Java. Needs a design of its own: how the shared tree, the libraries and the runs represent both. | larger |
 | **Reproduce in the browser:** text selection errors other than an invisible selection; code missing after reopening a task; lines jumping when clicking through the code. Fix what still happens. | small |
 
 ## LLM hints
@@ -41,6 +42,7 @@ Instead of many hints in task texts, the editors get a tutorial told as a pictur
 | **Image editor for sketch tasks.** "Sketch the output, e.g. in Paint" (PRIMM 2.1 and similar) needs a drawing field instead of a text field. | medium to large |
 | **Feedback on a task:** a tile in the interaction panel (thumbs up/down and free text), or a "study mode" in the user config that shows the feedback section after every interaction. PRIMM's per-task survey would become this. | medium |
 | **The preview gives the result away:** the output is visible before the prediction task is done (PRIMM 2.2). Idea: a covered preview line with a button that shows the real preview full screen. | small to medium |
+| **Old sites point to the local editors.** Later, once both editors are live: kmeans.eu leads to the cluster lab (`/editor/cluster-lab`), netvisard.de to the network trainer (`/editor/network-trainer`). Keep these two addresses stable. | small, on the old sites |
 | **Author in the title bar.** A workbook's author (e.g. Maximilian Droste for PRIMM) shows in the workbook's title bar instead of a credits text in the overview. | small |
 | **Make the place of grading more obvious**, e.g. an arrow fading in beside the panel that points to the check button when nobody checks for 10 s after answering. Designed in its own thread. | medium |
 | **Low-threshold keyword check:** an accepted answer that counts when the text contains one of its words, ignoring case ("farb", "colo", "farve"), as a cheap alternative to LLM grading of short answers. | small |
