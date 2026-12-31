@@ -42,7 +42,9 @@ rejects malformed values.
   it was taken from) and optionally its caption (any text), which is shown below it and
   is its alternative text. The caption describes the image; author and licence are shown
   below it as a credit linked to the source, `unknown` ones left out
-  (`CopyrightInfo.credit`), so neither the caption nor the text around it repeats them. Every image in a workbook is such an entry, shown through a
+  (`CopyrightInfo.credit`), so neither the caption nor the text around it repeats them.
+  Open: the phishing and tracking workbooks still name the source of their screenshots
+  in the caption, since it comes with the date of access, for which a copyright has no field. Every image in a workbook is such an entry, shown through a
   `ContentDisplay` like any content. An image with a caption is written in each
   language's map, since the caption is translated; one without can be universal.
   Open question: captions referring to a text entry, so that a captioned image is
