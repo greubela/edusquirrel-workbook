@@ -9,7 +9,7 @@ import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, BeClassReference, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeUseValue}
 import it.evadid.vm.modules.{ArduinoFunctionality, BeModules, DictFunctionality, ListFunctionality, SetFunctionality, SystemFunctionality}
-import it.evadid.vm.conversion.intrinsics.{IntrinsicSpellings, ListIntrinsics, OperatorIntrinsics, TextIntrinsics}
+import it.evadid.vm.conversion.intrinsics.{ArduinoIntrinsics, IntrinsicSpellings, ListIntrinsics, OperatorIntrinsics, TextIntrinsics}
 import it.evadid.vm.naming.{BeEntityName, NamingStyle, SourceNames}
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference, StringLiteral}
 
@@ -109,8 +109,9 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
   private def call(call: BeFunctionCall, scope: PythonScope): String = {
     val definition = call.funcDef
     if TextIntrinsics.intrinsics.exists(definition.intrinsic.contains) then textOperation(call, scope)
-    else if definition.intrinsic.contains(BeIntrinsic.Pi) then "math.pi"
-    else if ArduinoFunctionality.operation(definition).exists(_.isConstant) then ArduinoFunctionality.qualified(definition).get
+    else if definition.intrinsic.contains(BeIntrinsic.Pi) && IntrinsicSpellings.fieldOf(Python, Seq("pi")).nonEmpty then
+      IntrinsicSpellings.fieldOf(Python, Seq("pi")).mkString
+    else if ArduinoIntrinsics.constant(Python, definition).nonEmpty then ArduinoIntrinsics.constant(Python, definition).mkString
     else if definition.intrinsic.contains(BeIntrinsic.RoundHalfUp) then s"math.floor(${value(call.arguments.head, scope)} + 0.5)"
     else if definition.intrinsic.contains(BeIntrinsic.ToBoolean) && Set(BeDataType.Int, BeDataType.Numeric)(call.arguments.head.staticInformationExpression.staticType) then s"${operand(call.arguments.head, scope)} != 0"
     else if definition.intrinsic.contains(BeIntrinsic.RandomInteger) then s"randint(${call.arguments.map(value(_, scope)).mkString(", ")})"
@@ -218,7 +219,8 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
       case BeIntrinsic.ListGet => s"$list[${arguments.head}]"
       case BeIntrinsic.ListSet => s"$list[${arguments.head}] = ${arguments(1)}"
       case BeIntrinsic.ListAppend => s"$list.append(${arguments.head})"
-      case BeIntrinsic.ListIndexOf => s"index_of($list, ${arguments.head})"
+      case BeIntrinsic.ListIndexOf if ListIntrinsics.functionName(Python, BeIntrinsic.ListIndexOf).nonEmpty =>
+        s"${ListIntrinsics.functionName(Python, BeIntrinsic.ListIndexOf).mkString}($list, ${arguments.head})"
       case BeIntrinsic.ListRemoveAt => ListFunctionality.removal(call).flatMap(removal =>
         ListIntrinsics.removalMethod(Python, removal).map(method => (removal, method))) match {
         case Some((ListFunctionality.Removal.First(value), method)) =>

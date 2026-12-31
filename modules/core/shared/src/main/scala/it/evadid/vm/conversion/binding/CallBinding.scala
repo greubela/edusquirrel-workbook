@@ -159,9 +159,7 @@ private[binding] final class CallBinding(language: ProgrammingLanguage, syntax: 
   /** A method text, a list, set or dictionary does not have. */
   private def noTypeMethod(instance: BeExpression, name: String, methodName: String, arguments: List[BeExpression]): BeExpression =
     instance.staticInformationExpression.staticType match {
-      case _: SetType => BeExpressionUnsupported(name, Some(language),
-        if methodName.startsWith("symmetric_difference") then UnsupportedReason.SymmetricDifference
-        else UnsupportedReason.SetMethod(methodName, arguments.size))
+      case _: SetType => BeExpressionUnsupported(name, Some(language), UnsupportedReason.SetMethod(methodName, arguments.size))
       case _: DictType => BeExpressionUnsupported(name, Some(language), UnsupportedReason.DictMethod(methodName, arguments.size))
       case _ => unsupportedMethod(instance, methodName, arguments)
     }

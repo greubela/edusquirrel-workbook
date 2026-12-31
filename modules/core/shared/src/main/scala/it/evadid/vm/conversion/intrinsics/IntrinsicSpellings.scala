@@ -41,6 +41,10 @@ private[vm] object IntrinsicSpellings {
   def resolve(language: ProgrammingLanguage, use: TypedUse): Option[Resolved] =
     resolutions.iterator.flatMap(_.resolve(language, use)).nextOption()
 
+  /** How `language` writes the shared constant `meaning` (`pi`): the path of its first field ([[IntrinsicTheme.fields]]). */
+  def fieldOf(language: ProgrammingLanguage, meaning: Seq[String]): Option[String] =
+    fields.find(field => field.language == language && field.meaning == meaning).map(_.path.mkString("."))
+
   /** The constant `language` writes as the name or field `path`, if any ([[IntrinsicTheme.fields]]). */
   def field(language: ProgrammingLanguage, path: Seq[String]): Option[IntrinsicField] =
     fields.find(field => field.language == language && field.path == path)

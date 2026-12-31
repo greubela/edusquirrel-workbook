@@ -73,8 +73,11 @@ private[vm] object SetIntrinsics extends IntrinsicTheme {
     (Python, NeutralOperator.BitOr) -> Operation(BeIntrinsic.SetAddAll), (Python, NeutralOperator.BitAnd) -> Operation(BeIntrinsic.SetRetainAll),
     (Python, NeutralOperator.Minus) -> Operation(BeIntrinsic.SetRemoveAll))
 
-  /** Python's `a.issubset(b)`, which [[methods]] cannot hold, as it is `b`'s operation. */
-  private val relations: Map[(ProgrammingLanguage, String), SetAlgebra] = Map((Python, "issubset") -> Subset)
+  /** Python's set methods taking one other set that [[methods]] cannot hold: `a.issubset(b)`, as it is `b`'s
+    * operation, and the symmetric difference, which has no shared form.
+    */
+  private val relations: Map[(ProgrammingLanguage, String), SetAlgebra] = Map((Python, "issubset") -> Subset,
+    (Python, "symmetric_difference") -> SymmetricDifference, (Python, "symmetric_difference_update") -> SymmetricDifference)
 
   /** A set's methods, then its relations; the operators and updates between two sets. */
   override private[conversion] val resolutions: Seq[TypedResolution] = Seq(

@@ -67,6 +67,10 @@ private[vm] object ListIntrinsics extends IntrinsicTheme {
       case _ => None
     })
 
+  /** The function `language` writes the list operation `intrinsic` as, taking the list first ([[functions]]). */
+  def functionName(language: ProgrammingLanguage, intrinsic: BeIntrinsic): Option[String] =
+    functions.collectFirst { case ((written, name, _), found) if written == language && found == intrinsic => name }
+
   /** A list operation `language` writes as the function `name` of a list ([[functions]]). */
   private def function(language: ProgrammingLanguage, name: String, arguments: List[BeExpression]): Option[Resolved] = arguments match {
     case list :: rest => functions.get((language, name, rest.size)).map(intrinsic =>
