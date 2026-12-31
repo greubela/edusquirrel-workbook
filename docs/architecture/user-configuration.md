@@ -12,8 +12,11 @@ A setting can come from three places:
   (e.g. whether flowcharts are shown, `structureEditorConfig`; the simulators' playback, `evacuationConfig`) and the
   user's preferences (preferred languages and level). A preference applies where the open workbook offers it: when the
   workbook opens, when it changes and when a user signs in (`HomepageControl.withUser`, for pages that open their
-  workbook before the login is restored, such as the editor pages and the class overview). It never stores what a task
-  or a workbook decides.
+  workbook before the login is restored, such as the editor pages and the class overview). It also holds the actions
+  the user has `learned` ([`LearnedAction`](../../modules/core/shared/src/main/scala/it/evadid/workbook/session/user/LearnedAction.scala)),
+  recorded the first time they do them (`HomepageState.learn`) and read by hints that teach them, which then stop
+  (`HomepageSignalInfo.learned`); the settings page does not show them. It never stores what a task or a workbook
+  decides.
 - **What a task prescribes**: the exercise's own configuration, such as a find-line task's fixed view or which part of
   a simulator an exercise shows ([`SingleExercise.Opened`](../../modules/core/shared/src/main/scala/it/evadid/workbook/content/SingleExercise.scala)).
 - **What an address prescribes**: query parameters of a page, such as a simulator page's `mode`

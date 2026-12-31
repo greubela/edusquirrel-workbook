@@ -74,8 +74,8 @@ object ProgrammingExerciseLine {
   private def codeRow[F <: InteractionFormat](fullInfo: FullInfo, part: GradedPart[F], answer: Var[ProgrammingState],
       config: EvaEditorConfig, editor: () => HtmlAppElement)(using InteractionFormat.State[F] =:= ProgrammingState): InteractionRow = {
     val exercise = part.interaction
-    InteractionRow("code", Val(UiIcon.Source), WorkbookLabel.InteractionRow("Code"),
-      fullInfo.signals.textSignal(WorkbookLabel.InteractionRow("CodeTooltip")), Val(None), () => InteractionRow.Columns(
+    InteractionRow("code", InteractionRow.Entry(Val(UiIcon.Source), WorkbookLabel.InteractionRow("Code"),
+      fullInfo.signals.textSignal(WorkbookLabel.InteractionRow("CodeTooltip"))), () => InteractionRow.Columns(
         div(cls := "code-transfers", EvaProjectControls.lineTransfers(answer, config.enabledLanguages.filter(CodeView.previewLanguages.contains),
           WorkbookEvaEditor.environment(fullInfo, exercise), Val(config),
           fullInfo.signals.textSignal(InteractionEditorLabel.ProgramExecution("DownloadAs")))),

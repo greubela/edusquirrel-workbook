@@ -1,6 +1,6 @@
 package it.evadid.homepage.control.change
 
-import it.evadid.workbook.session.user.{AllUserInfo, UserConfig, UserCredentials}
+import it.evadid.workbook.session.user.{AllUserInfo, LearnedAction, UserConfig, UserCredentials}
 import it.evadid.homepage.control.model.HomepageInfo
 import it.evadid.workbook.control.InteractionController
 import it.evadid.workbook.model.InteractionScope
@@ -28,6 +28,10 @@ final class HomepageState(homepage: HomepageControl, interactions: InteractionCo
     val destinations = homepage.now().userInfo.map(_.config).map(config => (config.syncDestinations, transition(config).syncDestinations))
     change(HomepageControl.withConfig(transition), reconnect = destinations.exists(_ != _))
   }
+
+  /** Records that the user has learned `action` ([[UserConfig.learned]]); changes the settings only the first time. */
+  def learn(action: LearnedAction): Future[Unit] =
+    if homepage.now().userInfo.exists(!_.config.learned(action)) then updateConfig(_.learning(action)) else Future.unit
 
   /** Another workbook instance gets its own answers and language defaults; selecting the open instance again only
     * updates its settings.
