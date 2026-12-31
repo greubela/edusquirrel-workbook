@@ -23,7 +23,6 @@ import it.evadid.workbook.session.user.{User, UserId}
   * [phishing workbook](docs/lookandfeel/workbooks/phishing.md).
   */
 case class CreatePhishingWorkbook() extends NativeEditionFactory {
-
   import CreatePhishingWorkbook.*
 
   override protected def group: String = "phishingWorkbook"
@@ -45,7 +44,7 @@ case class CreatePhishingWorkbook() extends NativeEditionFactory {
   /** A box titled by `<name>Title`, showing `lead` keys before and the task text `<name>` (where the original has
     * more than one sentence) after the title. */
   private def task(scope: String, name: String, lead: Seq[String], hasText: Boolean, elements: WorkbookElement*): WorkbookElement =
-    box(scope, name, s"${name}Title", (lead.map(text(scope, _)) ++ Option.when(hasText)(text(scope, name)) ++ elements) *)
+    box(scope, name, s"${name}Title", (lead.map(text(scope, _)) ++ Option.when(hasText)(text(scope, name)) ++ elements)*)
 
   /** A task answered in free text. */
   private def written(scope: String, name: String, lead: String*): WorkbookElement =
@@ -62,7 +61,7 @@ case class CreatePhishingWorkbook() extends NativeEditionFactory {
 
   private def mailbox(scope: String, name: String, mailboxId: ElementId, lead: String*): WorkbookElement =
     box(scope, name, "mailboxAgainTitle", (lead.map(text(scope, _)) ++ List(text(scope, "mailboxSteps"),
-      PhishingMailboxData.mailbox(mailboxId), text(scope, "mailboxCount"), answer(scope, s"$name-count"))) *)
+      PhishingMailboxData.mailbox(mailboxId), text(scope, "mailboxCount"), answer(scope, s"$name-count")))*)
 
   override def createWorkbook: Workbook = workbook(group + "/title", List(start, whatIsPhishing, dangers, whyItWorks,
     methods, lookAndFeel, displayName, hiddenUrls, domainSpoofing, network, unicodeSpoofing, psychology, spearPhishing,
@@ -139,9 +138,7 @@ case class CreatePhishingWorkbook() extends NativeEditionFactory {
 
   private def methods = {
     val s = "s4"
-
     def done(key: String) = checklist(eid(s, s"done-$key"), group + "/" + key)
-
     section(s, task(s, "s4Modules", List("s4Lead"), hasText = true,
       text(s, "s4Warnings"), done("s4LookFeel"), done("s4Sender"), done("s4HiddenLinks"), done("s4Spoofing1"),
       text(s, "s4Technical"), done("s4Network"), done("s4Spoofing2"),
@@ -152,7 +149,7 @@ case class CreatePhishingWorkbook() extends NativeEditionFactory {
   private def lookAndFeel = {
     val s = "w1"
     section(s,
-      task(s, "w1Real", Nil, hasText = false, (mailLead(s, "w1Mail") :+ answer(s, "w1Real")) *),
+      task(s, "w1Real", Nil, hasText = false, (mailLead(s, "w1Mail") :+ answer(s, "w1Real"))*),
       info(s, "explanation", "w1Box", "w1Explanation"),
       written(s, "w1How"), written(s, "w1Goal"), written(s, "w1Unforgeable"),
       measure(s))
@@ -161,7 +158,7 @@ case class CreatePhishingWorkbook() extends NativeEditionFactory {
   private def displayName = {
     val s = "w2"
     section(s,
-      task(s, "w2Grandpa", Nil, hasText = false, (mailLead(s, "w2Mail") ++ List(text(s, "w2Grandpa"), answer(s, "w2Grandpa"))) *),
+      task(s, "w2Grandpa", Nil, hasText = false, (mailLead(s, "w2Mail") ++ List(text(s, "w2Grandpa"), answer(s, "w2Grandpa")))*),
       infoOf(s, "explanation", "w2Box", TermLabel, text(s, "w2Explanation"),
         columns(s, "w2Images", "w2ImageWithAddress", "w2ImageWithoutAddress"), text(s, "w2ExplanationEnd")),
       writtenWithText(s, "w2Why"),
@@ -174,7 +171,7 @@ case class CreatePhishingWorkbook() extends NativeEditionFactory {
     val s = "w3"
     section(s,
       task(s, "w3Feature", Nil, hasText = false, (mailLead(s, "w3Mail") ++ List(text(s, "w3Lead"), text(s, "w3Feature"),
-        answer(s, "w3Feature"))) *),
+        answer(s, "w3Feature")))*),
       info(s, "links", "w3LinksBox", "w3Links"),
       infoOf(s, "hidden", "w3HiddenBox", TermLabel, text(s, "w3Hidden"), columns(s, "w3Examples", "w3ExampleButton", "w3ExampleQrCode")),
       task(s, "w3Find", Nil, hasText = false,
@@ -182,7 +179,7 @@ case class CreatePhishingWorkbook() extends NativeEditionFactory {
           ExerciseGroup(eid(s, s"w3Find-mail-${index + 1}"), List(text(s, s"w3FindMail${index + 1}"),
             PhishingMailboxData.preview(eid(s, s"w3Find-mail-${index + 1}-preview"), mail))))),
         table(s, "w3Find", Some("w3Anchors"), List("w3ClickHere", "w3Discount", "w3Google"), List("w3HiddenUrl"),
-          PhishingMailboxData.linkTargets.map(url => List(EditableTableCell(Some(AcceptedAnswer.spellings(urlSpellings(url) *))))))),
+          PhishingMailboxData.linkTargets.map(url => List(EditableTableCell(Some(AcceptedAnswer.spellings(urlSpellings(url)*))))))),
       written(s, "w3Goal"),
       measure(s))
   }
@@ -190,22 +187,22 @@ case class CreatePhishingWorkbook() extends NativeEditionFactory {
   /** The beginning shared by "Warnzeichen 4" and its extended version "Technische Aspekte 2"; learners do only one. */
   private def spoofingBasics(s: String): Seq[WorkbookElement] = List(
     task(s, "spoofSuspicious", Nil, hasText = false, (mailLead(s, "klarnaMail") ++ List(text(s, "spoofSuspicious"),
-      answer(s, "spoofSuspicious"))) *),
+      answer(s, "spoofSuspicious")))*),
     text(s, "domainsLead"), infoOf(s, "domains", "domainsBox", TermLabel, text(s, "domains"), text(s, "domainsUrlImage"),
       text(s, "domainsParts"), text(s, "domainsEnd")),
     task(s, "mainAddress", Nil, hasText = false, table(s, "mainAddress", Some("website"), List("urlPlanetarium", "urlDfb", "urlSparkasse"),
       List("mainAddress"), List("planetarium.berlin", "fanshop.io", "suport.ru").map(domain => List(EditableTableCell(Some(AcceptedAnswer.spellings(domain))))))),
-    task(s, "klarnaResearch", Nil, hasText = true, answer(s, "klarnaResearch", Some(TextCheck(AcceptedAnswer.spellings(urlSpellings("klarna.com") *))))),
+    task(s, "klarnaResearch", Nil, hasText = true, answer(s, "klarnaResearch", Some(TextCheck(AcceptedAnswer.spellings(urlSpellings("klarna.com")*))))),
     written(s, "klarnaDifference"),
     info(s, "spoofing", "spoofingBox", "spoofing"),
     task(s, "trust", Nil, hasText = true, table(s, "trust", Some("emailOrUrl"),
       List("addrGoogle", "addrApple", "addrYoutube", "addrPaypal", "addrInstagram"), List("trustYesNo", "original"),
-      imitated.map(original => List(yesNo(Some(original.isEmpty)), EditableTableCell(Option.when(original.nonEmpty)(AcceptedAnswer.spellings(original *))))))),
+      imitated.map(original => List(yesNo(Some(original.isEmpty)), EditableTableCell(Option.when(original.nonEmpty)(AcceptedAnswer.spellings(original*))))))),
     writtenWithText(s, "spoofWhy"))
 
   private def domainSpoofing = {
     val s = "w4"
-    section(s, (spoofingBasics(s) :+ measure(s)) *)
+    section(s, (spoofingBasics(s) :+ measure(s))*)
   }
 
   private def unicodeSpoofing = {
@@ -217,7 +214,7 @@ case class CreatePhishingWorkbook() extends NativeEditionFactory {
       writtenWithText(s, "t2Name"),
       task(s, "t2Decode", List("t2DecodeLead"), hasText = true, answer(s, "t2Decode", Some(TextCheck(AcceptedAnswer.spellings("Passwort", "PASSWORT"))))),
       info(s, "unicode", "t2UnicodeBox", "t2Unicode"),
-      task(s, "t2Sentence", List("t2ConverterLead"), hasText = true, answer(s, "t2Sentence", Some(TextCheck(AcceptedAnswer.spellings(codePointSpellings(unicodeSentence) *))))),
+      task(s, "t2Sentence", List("t2ConverterLead"), hasText = true, answer(s, "t2Sentence", Some(TextCheck(AcceptedAnswer.spellings(codePointSpellings(unicodeSentence)*))))),
       task(s, "t2Compare", List("t2CompareLead"), hasText = true,
         UnicodeComparisonInteraction(ElementId("phishing-unicode"), id("t2Converter"), UnicodeComparisonAnswer("goοɡle.com", "google.com")),
         answer(s, "t2Compare")),
@@ -227,7 +224,7 @@ case class CreatePhishingWorkbook() extends NativeEditionFactory {
       task(s, "t2UrlTrust", Nil, hasText = true, table(s, "t2UrlTrust", Some("urls"),
         List("urlPaypalCyrillic", "urlGoogle", "urlAmazon", "urlEbayCyrillic"), List("trustYesNo", "reason"),
         List(false, true, false, false).map(trusted => List(yesNo(Some(trusted)), EditableTableCell())))),
-      measure(s))) *)
+      measure(s)))*)
   }
 
   private def network = {
@@ -263,7 +260,7 @@ case class CreatePhishingWorkbook() extends NativeEditionFactory {
   private def psychology = {
     val s = "v1"
     section(s,
-      task(s, "v1Notice", Nil, hasText = false, (mailLead(s, "v1Mail") :+ answer(s, "v1Notice")) *),
+      task(s, "v1Notice", Nil, hasText = false, (mailLead(s, "v1Mail") :+ answer(s, "v1Notice"))*),
       written(s, "v1Method", "v1MethodLead"),
       writtenWithText(s, "v1Scenarios", "v1ScenariosLead"),
       info(s, "levers", "v1LeversBox", "v1Levers"),
@@ -278,7 +275,7 @@ case class CreatePhishingWorkbook() extends NativeEditionFactory {
   private def spearPhishing = {
     val s = "v2"
     section(s,
-      task(s, "v2Address", Nil, hasText = false, (mailLead(s, "tournamentMail") :+ answer(s, "v2Address")) *),
+      task(s, "v2Address", Nil, hasText = false, (mailLead(s, "tournamentMail") :+ answer(s, "v2Address"))*),
       info(s, "spear", "v2SpearBox", "v2Spear"),
       writtenWithText(s, "v2Known"),
       task(s, "v2Compare", Nil, hasText = true, table(s, "v2Compare", Some("nr"), List("row1Dot", "row2Dot", "row3Dot"),
@@ -292,7 +289,7 @@ case class CreatePhishingWorkbook() extends NativeEditionFactory {
   private def malware = {
     val s = "v3"
     section(s,
-      task(s, "v3Request", Nil, hasText = false, (mailLead(s, "tournamentMail") :+ answer(s, "v3Request")) *),
+      task(s, "v3Request", Nil, hasText = false, (mailLead(s, "tournamentMail") :+ answer(s, "v3Request"))*),
       written(s, "v3Deviation"),
       text(s, "v3MalwareLead"), info(s, "malware", "v3MalwareBox", "v3Malware"),
       task(s, "v3Risk", Nil, hasText = true, table(s, "v3Risk", Some("v3FileName"),

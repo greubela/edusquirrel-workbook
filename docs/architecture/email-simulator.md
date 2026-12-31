@@ -64,8 +64,8 @@ There is no mail transport.
 
 ## Teaching content boundary
 
-`PhishingMailboxData` holds the original's message records (`E-Mail-Simulation/skripts/mails.py`), transcribed once
-and maintained there since. The mails' texts are entries of `phishingMails` in German, English and Danish; translations keep each mail's warning
+`PhishingMailboxData` is the source of the mail records; they come from the original's
+`E-Mail-Simulation/skripts/mails.py` and are edited there, not in the original. The mails' texts are entries of `phishingMails` in German, English and Danish; translations keep each mail's warning
 signs (slips, pressure, impersonal greetings). Local images remain teaching
 assets in German.
 

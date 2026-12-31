@@ -6,9 +6,9 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.elements.display.MailPreview
 import it.evadid.workbook.interactions.mailbox.{Mail, MailFolder, MailText, MailboxInteraction}
 
-/** Grandpa Jürgen's mails, transcribed from the original's `E-Mail-Simulation/skripts/mails.py` and maintained here
-  * since their texts were translated, and those of [[linkMails]]. The sender's name, subject and body of each lie in the
-  * language map `phishingMails` ([[authored]]).
+/** Grandpa Jürgen's mails, whose records come from the original's `E-Mail-Simulation/skripts/mails.py` and are edited
+  * here, and those of [[linkMails]]. The sender's name, subject and body of each lie in the language map `phishingMails`
+  * ([[authored]]).
   */
 object PhishingMailboxData {
   /** Grandpa Jürgen's account, the addressee of every example. */
