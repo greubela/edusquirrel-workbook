@@ -5,7 +5,6 @@ import com.raquo.laminar.codecs.StringAsIsCodec
 import it.evadid.core.datastructures.geometry.Point
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.core.datastructures.geometry.Point
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.basic.DrawingPointer
 import it.evadid.workbook.abstractions.InteractionEditorLabel
