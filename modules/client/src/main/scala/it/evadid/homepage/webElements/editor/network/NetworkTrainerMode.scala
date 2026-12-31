@@ -9,6 +9,6 @@ import it.evadid.workbook.abstractions.InteractionEditorLabel
   */
 enum NetworkTrainerMode(val name: String, val icon: UiIcon, val label: LanguageMapContentId) {
   case Weights extends NetworkTrainerMode("weights", UiIcon.Edit, InteractionEditorLabel.NetworkEditor("ModeWeights"))
-  case Train extends NetworkTrainerMode("train", UiIcon.StepNext, InteractionEditorLabel.NetworkEditor("ModeTrain"))
-  case Test extends NetworkTrainerMode("test", UiIcon.Run, InteractionEditorLabel.NetworkEditor("ModeTest"))
+  case Train extends NetworkTrainerMode("train", UiIcon.Run, InteractionEditorLabel.NetworkEditor("ModeTrain"))
+  case Test extends NetworkTrainerMode("test", UiIcon.Zoom, InteractionEditorLabel.NetworkEditor("ModeTest"))
 }

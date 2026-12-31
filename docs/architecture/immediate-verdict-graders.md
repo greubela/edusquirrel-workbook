@@ -1,6 +1,6 @@
 # Immediate verdicts as graders
 
-Interactions that judge an answer at once (hash puzzles, pixel images) report their verdict through a grader like every
+Interactions that judge an answer at once (hash puzzles, pixel images, trained networks) report their verdict through a grader like every
 other task, so it reaches a `GradingResult` and with it `GradingReporter`, the jump bar, section colours, the score and
 the submission review. A renderer never decides correctness itself.
 
@@ -10,6 +10,7 @@ the submission review. A renderer never decides correctness itself.
 | `SquareMiddleHashInteraction` | `FindHashCollision` (`HashCollisionGrader`), `FindHashPreimage(target)` (`HashPreimageGrader`) | none |
 | `BlockchainInteraction` | `MineChain(n)`: the first `n` blocks hold data and every block is valid (`MinedChainGrader`) | `ExploreChain` |
 | `BinaryPixelInteraction` | with `expected`: image equals target (`PixelTargetGrader`) | without `expected` |
+| `NetworkTrainingInteraction` | with `minimumAccuracy`: the network classifies that share of its data set's test images correctly (`NetworkAccuracyGrader`) | without `minimumAccuracy` |
 
 1. **One grader per graded task, derived from the element** (like `FindLineProgrammingExercise.gradingElements`), not
    configured or persisted in the element definition. Ungraded tasks have no grader and stay outside score and jump bar.

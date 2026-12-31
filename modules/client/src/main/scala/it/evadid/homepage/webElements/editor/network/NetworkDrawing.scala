@@ -70,13 +70,13 @@ final class NetworkDrawing(fullInfo: FullInfo, network: Signal[NeuralNetwork], v
     val value = values.map(_.flatMap(_.lift(layer)).flatMap(_.lift(index)))
     val choosing = chosen.filter(_ => layer > 0 && !bias)
     svg.g(svg.cls := "network-neuron", svg.cls("network-neuron--bias") := bias,
-      svg.circle(svg.cls := "network-neuron__body", svg.cx := at.x.toString, svg.cy := at.y.toString, svg.r := layout.radius.toString),
-      svg.circle(svg.cx := at.x.toString, svg.cy := at.y.toString, svg.r := layout.radius.toString,
+      svg.circle(svg.cls := "network-neuron__body", svg.cx := at.x.toString, svg.cy := at.y.toString, svg.r := layout.radius(layer).toString),
+      svg.circle(svg.cx := at.x.toString, svg.cy := at.y.toString, svg.r := layout.radius(layer).toString,
         svg.cls <-- value.map(shown => s"network-neuron__value network-neuron__value--${sign(shown.getOrElse(0))}"),
         svg.opacity <-- value.map(_.fold(0.0)(_.abs.min(1)).toString)),
-      Option.when(bias && layout.radius >= biasTextRadius)(svg.text(svg.x := at.x.toString, svg.y := at.y.toString, "1")),
+      Option.when(bias && layout.radius(layer) >= biasTextRadius)(svg.text(svg.x := at.x.toString, svg.y := at.y.toString, "1")),
       Option.when(layer == layout.layers.size - 1)(svg.text(svg.cls := "network-neuron__class",
-        svg.x := (at.x + layout.radius + 6).toString, svg.y := at.y.toString, child.text <-- classes.map(_.lift(index).getOrElse("")))),
+        svg.x := (at.x + layout.radius(layer) + 6).toString, svg.y := at.y.toString, child.text <-- classes.map(_.lift(index).getOrElse("")))),
       choosing.map(target => Seq[Modifier[SvgElement]](
         svg.cls := "network-neuron--choice", svg.svgAttr("tabindex", StringAsIsCodec, None) := "0", svg.role := "button",
         svg.cls("network-neuron--chosen") <-- target.signal.map(_.contains(layer -> index)),
@@ -89,7 +89,7 @@ final class NetworkDrawing(fullInfo: FullInfo, network: Signal[NeuralNetwork], v
   /** The weight beside the middle of its connection. */
   private def weightLabel(layout: NetworkLayout, connection: Connection, weight: Double, name: (Int, Int) => String): HtmlElement = {
     val at = layout.start(connection).between(layout.end(connection), 0.5)
-    div(cls := "network-drawing__weight", role := "status",
+    div(cls := "network-drawing__weight",
       left := s"${100 * at.x / NetworkLayout.width}%", top := s"${100 * at.y / NetworkLayout.height}%",
       text <-- label(fullInfo, InteractionEditorLabel.NetworkEditor("WeightOf")).map(_.filledIn(Seq(shown(weight), name(connection.layer, connection.from),
         name(connection.layer + 1, connection.to)))))

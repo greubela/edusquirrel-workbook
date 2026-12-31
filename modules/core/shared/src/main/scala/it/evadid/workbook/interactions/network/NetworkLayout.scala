@@ -4,8 +4,8 @@ import it.evadid.core.datastructures.geometry.Point
 import it.evadid.workbook.interactions.network.NeuralNetwork.Connection
 
 /** Where a drawing of `width` × `height` shows the neurons of a network with these `layers`: a column per layer from
-  * the input to the output, each centred, the bias neuron last in every column but the output's. All columns share one
-  * distance between neurons, so the largest layer fits.
+  * the input to the output, each centred, the bias neuron last in every column but the output's. A column with
+  * many neurons draws them closer together and smaller, so that it fits.
   */
 final case class NetworkLayout(layers: Seq[Int]) {
   import NetworkLayout.*
@@ -15,14 +15,14 @@ final case class NetworkLayout(layers: Seq[Int]) {
 
   def isBias(layer: Int, neuron: Int): Boolean = neuron == layers(layer)
 
-  private val spacing: Double = math.min(maxSpacing, (height - 2 * margin) / math.max(1, layers.indices.map(neurons).max - 1))
+  private def spacing(layer: Int): Double = math.min(maxSpacing, (height - 2 * margin) / math.max(1, neurons(layer) - 1))
 
-  val radius: Double = math.min(maxRadius, spacing * 0.4)
+  def radius(layer: Int): Double = math.min(maxRadius, spacing(layer) * 0.4)
 
   def x(layer: Int): Double = margin + layer * (width - margin - labelWidth) / math.max(1, layers.size - 1)
 
   def position(layer: Int, neuron: Int): Point[Double] =
-    Point(x(layer), height / 2 + (neuron - (neurons(layer) - 1) / 2.0) * spacing)
+    Point(x(layer), height / 2 + (neuron - (neurons(layer) - 1) / 2.0) * spacing(layer))
 
   def start(connection: Connection): Point[Double] = position(connection.layer, connection.from)
 
@@ -34,7 +34,7 @@ final case class NetworkLayout(layers: Seq[Int]) {
 
   /** The connection closest to `pos` within `maxDistance`; none on a neuron. */
   def connectionNear(pos: Point[Double], maxDistance: Double): Option[Connection] =
-    if layers.indices.exists(layer => (0 until neurons(layer)).exists(neuron => position(layer, neuron).distanceTo(pos) <= radius)) then None
+    if layers.indices.exists(layer => (0 until neurons(layer)).exists(neuron => position(layer, neuron).distanceTo(pos) <= radius(layer))) then None
     else layers.indices.init.find(layer => pos.x >= x(layer) && pos.x <= x(layer + 1)).flatMap(connections(_)
       .map(connection => connection -> Point.distanceToSegment(pos, start(connection), end(connection)))
       .filter(_._2 <= maxDistance).minByOption(_._2).map(_._1))
