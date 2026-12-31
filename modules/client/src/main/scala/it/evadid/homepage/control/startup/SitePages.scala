@@ -30,10 +30,8 @@ object SitePages {
   private def page(route: SiteRoute): Page = route match {
     case SiteRoute.Catalogue => Page(Seq(Workbook), title = Some("Digital workbooks · EduSquirrel"))
     case SiteRoute.Workbook(id) =>
-      // The monks workbook alone has a stylesheet of its own, scoped by its body class.
-      val own = Option.when(id == "monks")("homepage/css/workbook/monks-workbook.css")
-      val turtle = WorkbookRegister.named(id).exists(_.turtle)
-      Page(Seq(Workbook) ++ own ++ Option.when(turtle)(JsxGraph), bodyClass = own.map(_ => "monks-workbook"), turtle = turtle)
+      val turtle = WorkbookRegister.named(id).exists(_.preloadsTurtle)
+      Page(Seq(Workbook) ++ Option.when(turtle)(JsxGraph), turtle = turtle)
     case SiteRoute.Editor(SiteEditor.Eva | SiteEditor.EvacuationGrid | SiteEditor.EvacuationFlow) =>
       Page(Seq(Workbook, "homepage/css/editor-page.css", JsxGraph), bodyClass = Some("editor-page-body"), turtle = true)
     case SiteRoute.Editor(SiteEditor.Workbook) =>
@@ -74,7 +72,7 @@ object SitePages {
 
   private def launch(route: SiteRoute): Unit = route match {
     case SiteRoute.Catalogue => HomepageStartupLogic.initHomepage(None)
-    case SiteRoute.Workbook(id) => HomepageStartupLogic.initHomepage(WorkbookRegister.named(id).map(_.factory().createEverything))
+    case SiteRoute.Workbook(id) => HomepageStartupLogic.initHomepage(WorkbookRegister.named(id).map(_.createEverything))
     case SiteRoute.Editor(SiteEditor.Eva) =>
       EditorPageStartup.start(SiteEditor.Eva, CreateEvaEditorWorkbook.createEverything, EvaEditorPage(_, _))
     case SiteRoute.Editor(SiteEditor.EvacuationGrid) => EditorPageStartup.start(SiteEditor.EvacuationGrid,

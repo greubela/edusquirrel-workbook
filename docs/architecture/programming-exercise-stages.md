@@ -48,6 +48,9 @@ Why not the alternatives:
 - *An "at least these tests" grader per stage*: a grader judges an answer and records its result with it; a stage
   grader would only aggregate other graders' results and be a second place deciding "solved".
 
+A stage's single-exercise link (`SingleExercise`) opens the whole shared exercise with all its tests: a stage is no
+exercise of its own.
+
 ## Graded parts, progress and tasks
 
 A [`GradedPart`](../../modules/core/shared/src/main/scala/it/evadid/workbook/reports/GradedPart.scala) is what is graded on
@@ -89,7 +92,6 @@ its own: an interaction with all its graders, or a stage with its exercise and t
   stage in the history).
 - **Submission review**: it lists the shared exercise once with all its tests, not per stage; open until a review scheme
   needs stages.
-- **Single-exercise links** (`SingleExercise`) are not offered for stages.
 - **Hint at the shared program** in a later stage's line ("Setzt dein Programm aus Aufgabe 3.1 fort"): left out
   until there is a subtle design for it (no obvious design option); the author says in the stage's text that
   it continues the program.

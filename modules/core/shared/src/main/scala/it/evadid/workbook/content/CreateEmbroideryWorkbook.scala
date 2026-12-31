@@ -34,6 +34,8 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
 
   override val workbookId: WorkbookId = WorkbookId("EmbroideryWorkbook") // todo: Lang map should automatically prefix this
 
+  override def preloadsTurtle: Boolean = true
+
   override lazy val createWorkbook: Workbook = {
     workbook(
       "embroideryWorkbook/workbookTitle",

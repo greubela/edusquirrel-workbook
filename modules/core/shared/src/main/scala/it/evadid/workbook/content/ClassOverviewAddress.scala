@@ -14,5 +14,5 @@ object ClassOverviewAddress {
 
   /** The workbook the page's query names (`parameter` reads one of its parameters): its page id and factory. */
   def workbook(parameter: String => Option[String]): Option[(String, WorkbookFactory)] =
-    parameter(SingleExercise.WorkbookParameter).map(_.trim).filter(_.nonEmpty).flatMap(id => WorkbookRegister.named(id).map(id -> _.factory()))
+    parameter(SingleExercise.WorkbookParameter).map(_.trim).filter(_.nonEmpty).flatMap(id => WorkbookRegister.named(id).map(id -> _))
 }

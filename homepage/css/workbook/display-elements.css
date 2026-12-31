@@ -126,6 +126,11 @@
     padding: var(--space-md);
 }
 
+.slide-deck-content .markdown-content {
+    font-size: var(--font-size-md);
+    line-height: 1.6;
+}
+
 /* Markdown lists and paragraphs inside labeled instruction bodies. */
 .workbook-element.exercise-instruction .labeled_container_content ul {
     margin: 0.5em 0;
@@ -190,6 +195,10 @@
 }
 
 .workbook-column-panel__arrow { font-size: var(--font-size-xl); line-height: 1; }
+
+@media (max-width: 768px) {
+    .slide-deck-container { margin: var(--space-sm); }
+}
 
 @media (max-width: 640px) {
     .workbook-column-panel {

@@ -10,7 +10,7 @@ import it.evadid.core.util.io.TestFiles
 import it.evadid.workbook.support.LanguageMapUsage
 
 class WorkbookDefinitionsSpec extends FunSuite {
-  private val factories = WorkbookRegister.pages.map((id, workbook) => id -> workbook.factory)
+  private val factories = WorkbookRegister.pages
 
   private val languageMaps = "resources/languageMaps/eva"
 

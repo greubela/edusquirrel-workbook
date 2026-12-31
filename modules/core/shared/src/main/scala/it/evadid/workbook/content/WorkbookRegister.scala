@@ -1,7 +1,6 @@
 package it.evadid.workbook.content
 
 import it.evadid.workbook.abstractions.WorkbookId
-import it.evadid.workbook.content.DigitalWorkbookCatalog.NativeWorkbook
 import it.evadid.workbook.content.test.CreateTestWorkbook
 
 /** Every workbook that has a page of its own ([[SiteRoute.Workbook]]), by the page's id: the catalogue's native workbooks
@@ -14,13 +13,12 @@ object WorkbookRegister {
   /** The design workbook's page id. */
   val Design = "design"
 
-  /** The workbooks by their page's id, in the catalogue's order and the design workbook last. */
-  val pages: Seq[(String, NativeWorkbook)] =
-    DigitalWorkbookCatalog.entries.flatMap(entry => entry.native.map(entry.id -> _)) :+
-      (Design -> NativeWorkbook(() => CreateTestWorkbook(), turtle = true))
+  /** The workbooks' factories by their page's id, in the catalogue's order and the design workbook last. */
+  val pages: Seq[(String, () => WorkbookFactory)] =
+    DigitalWorkbookCatalog.entries.flatMap(entry => entry.native.map(entry.id -> _)) :+ (Design -> (() => CreateTestWorkbook()))
 
-  /** The workbook of the page `id`. */
-  def named(id: String): Option[NativeWorkbook] = pages.collectFirst { case (`id`, workbook) => workbook }
+  /** The factory of the workbook of the page `id`. */
+  def named(id: String): Option[WorkbookFactory] = pages.collectFirst { case (`id`, factory) => factory() }
 
   /** The page id of the workbook whose own id is `workbookId`. */
   def idOf(workbookId: WorkbookId): Option[String] = byWorkbookId(workbookId).map(_._1)
@@ -29,5 +27,5 @@ object WorkbookRegister {
   def factory(workbookId: WorkbookId): Option[WorkbookFactory] = byWorkbookId(workbookId).map(_._2)
 
   private def byWorkbookId(workbookId: WorkbookId): Option[(String, WorkbookFactory)] =
-    pages.iterator.map((id, workbook) => id -> workbook.factory()).find(_._2.workbookId == workbookId)
+    pages.iterator.map((id, factory) => id -> factory()).find(_._2.workbookId == workbookId)
 }

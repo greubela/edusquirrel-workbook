@@ -49,6 +49,9 @@ trait WorkbookFactory {
   /** How submissions of this workbook are graded on the review page (the client's `SubmissionReviewPage`). */
   def reviewScheme: Option[ReviewScheme] = None
 
+  /** Whether the workbook draws with the turtle, so that its page preloads the turtle's editors (Snap, JSXGraph). */
+  def preloadsTurtle: Boolean = false
+
   /*
   Element IDs: every element is named by hand after what it shows or asks, never after its position, so inserting an
   element leaves the others' stored answers in place. Interaction IDs start with their type (`text-`, `check-`,

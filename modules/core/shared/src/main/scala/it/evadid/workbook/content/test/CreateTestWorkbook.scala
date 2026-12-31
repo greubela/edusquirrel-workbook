@@ -58,6 +58,8 @@ case class CreateTestWorkbook() extends WorkbookFactory {
 
   override val levels: LevelConfig = LevelConfig(Seq(WorkbookLevel.Entry, WorkbookLevel.Advanced), Some(WorkbookLevel.Entry))
 
+  override def preloadsTurtle: Boolean = true
+
   /** A task offered per level: one text answer at entry level, two at advanced level. */
   lazy val section12: WorkbookSection = {
     def key(name: String) = LanguageMapContentId(s"testWorkbook/$name")

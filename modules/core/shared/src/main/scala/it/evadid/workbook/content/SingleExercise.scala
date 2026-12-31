@@ -13,15 +13,11 @@ import java.time.LocalDate
   * exercise: addressed by their editor's page, their workbook's name (its catalogue id, as in [[SiteRoute.Workbook]], or
   * [[ShapeOfTheDay.page]]) and their element id, which together stay valid once workbooks come from the server. This is
   * the one place that resolves such an address (from [[WorkbookRegister]] and [[ShapeOfTheDay]] today, from the server
-  * later) and decides which exercises offer one and on which page ([[Opened]]): those of the workbooks marked
-  * `singleExercises` in the catalogue, of the shape of the day only those due by today ([[ShapeOfTheDay.isDue]]). Every
-  * line asks [[addressOf]] whether to offer the link.
+  * later) and decides which exercises offer one and on which page ([[Opened]]): those of every workbook with a page of
+  * its own, of the shape of the day only those due by today ([[ShapeOfTheDay.isDue]]). Every line asks [[addressOf]]
+  * whether to offer the link.
   */
 object SingleExercise {
-  /** Whether the exercises of the workbook named `name` open on their own. */
-  private[content] def opensExercises(name: String): Boolean =
-    name == ShapeOfTheDay.page || WorkbookRegister.named(name).exists(_.singleExercises)
-
   /** An exercise that opens on its own, by the editor that shows it: the one place that decides which exercises do and on
     * which page ([[editor]]). Pages show it by matching on its case.
     */
@@ -50,7 +46,7 @@ object SingleExercise {
     */
   private def workbookNamed(name: String, exerciseId: ElementId): Option[(WorkbookFactory, SiteRoute)] =
     if name == ShapeOfTheDay.page then ShapeOfTheDay.workbookWith(exerciseId).map((_, SiteRoute.Catalogue))
-    else WorkbookRegister.named(name).map(workbook => (workbook.factory(), SiteRoute.Workbook(name)))
+    else WorkbookRegister.named(name).map((_, SiteRoute.Workbook(name)))
 
   /** The name of the workbook whose own id is `workbookId`. */
   private def nameOf(workbookId: WorkbookId): Option[String] =
@@ -89,12 +85,11 @@ object SingleExercise {
 
   /** The address of `exercise` in the workbook whose own id is `workbookId`, if it opens on its own by `today`. */
   def addressOf(workbookId: WorkbookId, exercise: WorkbookInteractionElement[? <: InteractionFormat], today: LocalDate): Option[Address] =
-    nameOf(workbookId).filter(opensExercises).flatMap(name => openedBy(name, exercise, today).map(opened => Address(opened.editor, name, exercise.elementId)))
+    nameOf(workbookId).flatMap(name => openedBy(name, exercise, today).map(opened => Address(opened.editor, name, exercise.elementId)))
 
   /** The exercise `address` names, if its workbook offers it on the address's page by `today`. */
   def find(address: Address, today: LocalDate): Option[Found] =
-    if !opensExercises(address.workbook) then None
-    else workbookNamed(address.workbook, address.exerciseId).flatMap { (factory, page) =>
+    workbookNamed(address.workbook, address.exerciseId).flatMap { (factory, page) =>
       val info = factory.createEverything
       exerciseIn(info.loadedWorkbook, address, today).map((section, exercise) => Found(info, page, section, exercise))
     }
@@ -103,11 +98,11 @@ object SingleExercise {
     * page by `today`.
     */
   private[content] def exerciseIn(workbook: Workbook, address: Address, today: LocalDate): Option[(WorkbookSection, Opened)] =
-    // An exercise of any level's variant opens on its own; a stage of a shared exercise is no exercise of its own.
-    workbook.partsOfAllLevels.iterator.flatMap((section, part) => (part.element match {
-      case exercise: WorkbookInteractionElement[?] if exercise.elementId == address.exerciseId => openedBy(address.workbook, exercise, today)
-      case _ => None
-    }).filter(_.editor == address.editor).map((section, _))).nextOption()
+    // An exercise of any level's variant opens on its own; a stage of a shared exercise is no exercise of its own, its
+    // line links to the whole shared exercise, found in the section of its first stage.
+    workbook.partsOfAllLevels.iterator.filter(_._2.interaction.elementId == address.exerciseId)
+      .flatMap((section, part) => openedBy(address.workbook, part.interaction, today).filter(_.editor == address.editor).map((section, _)))
+      .nextOption()
 
   /** What the page of `editor` shows for its query (`parameter` reads one of its parameters) by `today`: the exercise it
     * names (`Right`), or else whether it named one that was not found (`Left(Some(...))`).

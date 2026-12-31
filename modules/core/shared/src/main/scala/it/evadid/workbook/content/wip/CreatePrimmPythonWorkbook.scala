@@ -38,6 +38,8 @@ case class CreatePrimmPythonWorkbook(edition: PrimmEdition) extends WorkbookFact
 
   override val languages: LanguageConfig = LanguageConfig(List(German, English, Danish), Some(German), ProgrammingEditorConfig.python.allowedLanguages, Some(Python))
 
+  override def preloadsTurtle: Boolean = edition.preloadsTurtle
+
   private def key(name: String): String = s"${edition.group}/$name"
 
   private def lm(name: String): LanguageMapContentId = LanguageMapContentId(key(name))
@@ -130,9 +132,10 @@ case class CreatePrimmPythonWorkbook(edition: PrimmEdition) extends WorkbookFact
   * (`examples.htm`), each with its own worksheets and its own language map `group`; they share only the worksheet
   * format and this factory.
   */
-enum PrimmEdition(val workbookId: WorkbookId, val group: String) {
-  case Course extends PrimmEdition(WorkbookId("PrimmPythonWorkbook"), "primmPythonWorkbook")
-  case Examples extends PrimmEdition(WorkbookId("PrimmPythonExamplesWorkbook"), "primmPythonExamplesWorkbook")
+/** `preloadsTurtle`: the course draws with turtle from its first sheet; the examples do not. */
+enum PrimmEdition(val workbookId: WorkbookId, val group: String, val preloadsTurtle: Boolean) {
+  case Course extends PrimmEdition(WorkbookId("PrimmPythonWorkbook"), "primmPythonWorkbook", preloadsTurtle = true)
+  case Examples extends PrimmEdition(WorkbookId("PrimmPythonExamplesWorkbook"), "primmPythonExamplesWorkbook", preloadsTurtle = false)
 
   def sheets: Seq[CreatePrimmPythonWorkbook.PrimmSheet] = this match {
     case Course => PrimmPythonCourse.sheets
