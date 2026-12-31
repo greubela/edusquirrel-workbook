@@ -25,10 +25,6 @@ rule" ([AGENTS.md](../../../AGENTS.md#golden-rules)). Work with its own design l
   client's `LineResult`), and geometric tolerances from 1e-6 to 1e-12 are spread over seven files. Needs a design.
 - **Translatable text.** Messages are `MessageText`, but `ExecutionOutcome` (`Unrunnable`, `Failed`, `TimedOut`) still
   carries string reasons.
-- **Validation errors users see.** Core transitions report errors as `Either[String, …]` (mainly `workbook/authoring`
-  and `vm/editing`); the workbook editor shows these English sentences as they are (`WorkbookEditorState`), while the
-  block editor matches string codes (`BeProgramStructure.validName` returns `Left("taken")` / `Left("invalid")`, read
-  by `BlockVariableDialog`). Direction: `MessageText` or an enum for errors a user sees, strings only for technical ones.
 - **Tooltips.** Native `title` (about 55 places), the CSS tooltip of `LaminarRenderHelper.createTooltip`
   (`custom-tooltip-target`, `data-tooltip` in `client-components.css`) and own hover boxes
   (`workbook-interactions.css`, the run flags in CodeMirror) look and behave differently; the

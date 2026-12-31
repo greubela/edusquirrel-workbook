@@ -36,8 +36,8 @@ final class WorkbookEditorState(fullInfo: FullInfo) {
   val selection: Var[Option[ElementId]] = Var(None)
   /** Where the open template dialog adds its element. */
   val dialog: Var[Option[InsertionSlot]] = Var(None)
-  /** Why the last change was refused, until the next one succeeds. */
-  val problem: Var[Option[String]] = Var(None)
+  /** Why the last change was refused or a file opened only in part, until the next change succeeds. */
+  val problem: Var[Option[WorkbookEditProblem]] = Var(None)
 
   /** The section being edited: the chosen one while it exists, else the first. */
   val section: Signal[Option[WorkbookSection]] = draft.combineWith(chosenSection.signal).map((current, chosen) =>
@@ -56,7 +56,7 @@ final class WorkbookEditorState(fullInfo: FullInfo) {
   private def present: WorkbookDraft = history.now().present
 
   /** Applies `change` to the draft, or shows why it is refused. */
-  def edit(change: WorkbookDraft => Either[String, WorkbookDraft]): Unit = change(present) match {
+  def edit(change: WorkbookDraft => Either[WorkbookEditProblem, WorkbookDraft]): Unit = change(present) match {
     case Right(next) =>
       problem.set(None)
       history.update(_.record(next))
@@ -116,7 +116,7 @@ final class WorkbookEditorState(fullInfo: FullInfo) {
   def open(file: LoadedFile): Unit = WorkbookArchive.read(file.data).onComplete {
     case Success(Right(opened)) => replace(opened)
     case Success(Left(reason)) => problem.set(Some(reason))
-    case Failure(error) => problem.set(Some(error.getMessage))
+    case Failure(error) => problem.set(Some(WorkbookEditProblem.failed(error)))
   }
 
   /** The catalogue's own workbooks, which can be opened as a copy. */
@@ -126,7 +126,7 @@ final class WorkbookEditorState(fullInfo: FullInfo) {
   def openCopy(entry: DigitalWorkbookCatalog.Entry): Unit = entry.native.foreach { native =>
     scala.util.Try(native.factory().createWorkbook) match {
       case Success(workbook) => replace(WorkbookDraft.of(workbook, fullInfo.homepageInfoNow().languageMapStore.parsedTriples))
-      case Failure(error) => problem.set(Some(error.getMessage))
+      case Failure(error) => problem.set(Some(WorkbookEditProblem.failed(error)))
     }
   }
 
@@ -134,7 +134,7 @@ final class WorkbookEditorState(fullInfo: FullInfo) {
   def download(): Unit = {
     val name = InfoUtil.downloadName("workbook " + present.workbook.elementId) + ".zip"
     WorkbookArchive.write(present, Instant.now()).fold(
-      failure => problem.set(Some(failure.message)),
+      failure => problem.set(Some(WorkbookEditProblem.Failed(failure.message))),
       archive => fullInfo.contentControl.downloadToDisc.downloadFile(name, archive, "application/zip"))
   }
 
@@ -153,7 +153,7 @@ final class WorkbookEditorState(fullInfo: FullInfo) {
       case Success(saved) if saved != null => replace(saved)
       case Success(_) | Failure(_: NoSuchElementException) => ()
       // A stored draft that cannot be read any more is reported, not dropped silently.
-      case Failure(error) => problem.set(Some(error.getMessage))
+      case Failure(error) => problem.set(Some(WorkbookEditProblem.failed(error)))
     }
     draft.map(_.workbook).distinct.foreach(workbook =>
       fullInfo.workbookNavigationControl.changeWorkbook(Some(AllWorkbookInfo(workbook, WorkbookConfig(None), Map()))))(using owner)

@@ -92,6 +92,7 @@ existing literal ids, so there is no second naming scheme:
 | Behavior difference | `Message-Difference-<BehaviorDifferenceId>` | `Message-Difference-java-int-division-overflow`: Division zweier unbekannter Variablen: … |
 | Normalized passage | `Message-NormalizedChanged`, `…Added`, `…LeftOut`, `…Spacing` | Geändert: _ |
 | Pipeline step | `Message-Step-<PipelineStepId>` | |
+| Workbook editor refusal | `Message-WorkbookEdit-<WorkbookEditProblem case>` | `Message-WorkbookEdit-IdTaken`: Die ID _ ist schon vergeben. |
 
 ```scala
 // core, where reading finds an unsupported statement

@@ -14,7 +14,7 @@ import munit.FunSuite
 class WorkbookEditsSpec extends FunSuite {
   private def template(key: String) = ElementTemplate.all.find(_.key == key).get
 
-  extension [T](edit: Either[String, T]) private def ok: T = edit.fold(problem => fail(problem), identity)
+  extension [T](edit: Either[WorkbookEditProblem, T]) private def ok: T = edit.fold(problem => fail(problem.text.technical), identity)
 
   /** A workbook with two sections; the second requires the first and holds a box with a text and a programming task. */
   private def built: (WorkbookDraft, ElementId, ElementId, ElementId) = {
@@ -59,9 +59,13 @@ class WorkbookEditsSpec extends FunSuite {
     val renamedSection = WorkbookEdits.rename(renamed, renamed.workbook.sections.head.elementId, "intro").ok
     assertEquals(renamedSection.workbook.sections(1).metadata.sectionsRequiredBefore.map(_.elementId), Seq(ElementId("intro")))
 
-    assert(WorkbookEdits.rename(renamedSection, ElementId("square-task"), "intro").isLeft, "ids stay unique")
-    assert(WorkbookEdits.insert(renamedSection, InsertionSlot(ElementId("square-task"), 0), template(ElementTemplate.BoxKey)).isLeft,
-      "no box inside a box")
+    assertEquals(WorkbookEdits.rename(renamedSection, ElementId("square-task"), "intro"),
+      Left(WorkbookEditProblem.IdTaken(ElementId("intro"))), "ids stay unique")
+    assertEquals(WorkbookEdits.rename(renamedSection, ElementId("square-task"), "a b"), Left(WorkbookEditProblem.InvalidId))
+    assertEquals(WorkbookEdits.insert(renamedSection, InsertionSlot(ElementId("square-task"), 0), template(ElementTemplate.BoxKey)).left.toOption,
+      Some(WorkbookEditProblem.NotAllowedHere), "no box inside a box")
+    assertEquals(WorkbookEdits.setLanguages(renamedSection, Nil, None, Seq(Python), None), Left(WorkbookEditProblem.NoHumanLanguage),
+      "a workbook keeps a language")
 
     val withoutFirst = WorkbookEdits.remove(renamedSection, ElementId("intro")).ok
     assertEquals(withoutFirst.workbook.sections.map(_.elementId), Seq(second))
