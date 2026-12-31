@@ -3,19 +3,16 @@ package it.evadid.vm.execution.turtle
 import it.evadid.vm.execution.StaticRuns.*
 
 import it.evadid.vm.execution.{ExecutionLimits, ExecutionOutcome}
-import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
-import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.execution.turtle.TurtleCommand
-import it.evadid.vm.state.ProgrammingState
-import it.evadid.vm.state.ProgramFixtures.javaMain
+import it.evadid.vm.state.ProgramFixtures.{java, javaMain, python}
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.core.datastructures.language.AppLanguage.{English, German}
 import munit.FunSuite
 
 class TurtleCommandExecutionInfoSpec extends FunSuite {
-  private def expression(code: String) = ProgrammingState.fromRaw(code, Python, KnownDependencies.libraries).toBeExpression.expression
+  private def expression(code: String) = python(code).toBeExpression.expression
 
   private def analyze(code: String, limits: ExecutionLimits = ExecutionLimits()) =
     staticTurtleRun(expression(code), limits)
@@ -170,9 +167,9 @@ class TurtleCommandExecutionInfoSpec extends FunSuite {
   }
 
   test("checked Java uses the same source and execution count API") {
-    val result = javaMain("draw(10); draw(20); Turtle.forward(10);",
-      "static void draw(double n) { Turtle.forward(n); } static void unused() { Turtle.forward(99); }")
-      .toBeExpression.startupTurtleRun
+    // Written after main (unlike javaMain's members), so the site order checks that the methods move before it.
+    val result = java("class Drawing { public static void main(String[] args) { draw(10); draw(20); Turtle.forward(10); } " +
+      "static void draw(double n) { Turtle.forward(n); } static void unused() { Turtle.forward(99); } }").toBeExpression.startupTurtleRun
     assertEquals(result.completedCommands, List(forward(10), forward(20), forward(10)))
     assertEquals(result.nrOfCommandExecuted(forward(10)), 2)
     // The class's static methods are global functions, which precede the entry function main.

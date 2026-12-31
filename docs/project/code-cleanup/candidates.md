@@ -61,3 +61,12 @@ rule" ([AGENTS.md](../../../AGENTS.md#golden-rules)). Work with its own design l
 - **Legacy evacuation code.** `DefaultFloors` except the sports halls (`dfSportsHall40` is the evacuation workbook's
   sports hall, `dfSportsHall120` the same hall with 120 people), the example graphs, pathfinding and the straight-line strategy have no caller on any page. They stay until the
   evacuation test workbook has taken over what it still needs from them; then they go.
+
+## Tests
+
+- Some specs still read programs through their own helper instead of `ProgramFixtures.python`/`java`:
+  `ReviewChecksSpec`, `RecreateShapeGraderSpec`, `BeProgramInterpreterSpec`, `ParsedTypeInferenceSpec`,
+  `JavaWritingRoundTripSpec`, `PythonWritingRoundTripSpec`, and inline in `JavaGlobalCodeSpec`, `DependencySpec`,
+  `ParsedStructureSpec`, `ReturningFunctionConversionSpec`, `ProgrammingStateEditsSpec`, `VariablePlacementRoundTripSpec`,
+  `IncompleteSourceConversionSpec`, `MainEntrySpec` and `CrossLanguageRoundTripSpec`. Specs of the static interpreter
+  itself and of block trees keep `StaticRuns`; drawings of a state go through `ProgramFixtures.drawing`.
