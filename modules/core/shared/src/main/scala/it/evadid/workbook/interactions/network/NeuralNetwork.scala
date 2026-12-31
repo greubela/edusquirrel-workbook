@@ -1,5 +1,6 @@
 package it.evadid.workbook.interactions.network
 
+import it.evadid.workbook.interactions.network.NeuralNetwork.Connection
 import upickle.default.ReadWriter
 
 /** A fully connected feed-forward network as NetVisard builds it: `layers` neurons per layer from the input (one per
@@ -50,9 +51,15 @@ final case class NeuralNetwork(layers: Seq[Int], activation: Activation, weights
       weights(k)(i)(j) - learningRate * (layerValues(k)._2 :+ 1.0)(i) * deltas(k)(j)))))
   }
 
-  /** This network with the weight from neuron `i` of layer `k` to neuron `j` of the next set to `weight`. */
-  def withWeight(k: Int, i: Int, j: Int, weight: Double): NeuralNetwork =
-    copy(weights = weights.updated(k, weights(k).updated(i, weights(k)(i).updated(j, weight))))
+  /** The weight of `connection`; none where this network does not have it. */
+  def weight(connection: Connection): Option[Double] =
+    weights.lift(connection.layer).flatMap(_.lift(connection.from)).flatMap(_.lift(connection.to))
+
+  /** This network with the weight of `connection` set to `weight`; unchanged where it does not have it. */
+  def withWeight(connection: Connection, weight: Double): NeuralNetwork = if this.weight(connection).isEmpty then this else {
+    import connection.{from, layer, to}
+    copy(weights = weights.updated(layer, weights(layer).updated(from, weights(layer)(from).updated(to, weight))))
+  }
 
   /** The weights rounded to six significant digits, as an answer stores them: far finer than training needs, and the
     * history keeps a whole network per step.
@@ -61,6 +68,11 @@ final case class NeuralNetwork(layers: Seq[Int], activation: Activation, weights
 }
 
 object NeuralNetwork {
+  /** The connection from neuron `from` of `layer` (its bias neuron last) to neuron `to` of the next layer, as
+    * [[NeuralNetwork.weights]] orders them.
+    */
+  final case class Connection(layer: Int, from: Int, to: Int)
+
   val maxLayers = 6
   val maxNeuronsPerLayer = 100
 

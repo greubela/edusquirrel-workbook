@@ -1,7 +1,5 @@
 package it.evadid.workbook.interactions.network
 
-import upickle.default.ReadWriter
-
 /** A training step: the network after training on `images` training images in an order drawn from a seed, how many
   * of them it classified correctly just before learning from each (NetVisard's training statistic), and the last
   * image with the class it chose for it.
@@ -10,10 +8,23 @@ final case class TrainingStep(network: NeuralNetwork, images: Int, hits: Int, la
   def hitRate: Double = if images == 0 then 0 else hits.toDouble / images
 }
 
-/** A test of a network on a data set's test images: the class it chooses for each, in the images' order. An annotation
-  * of the network ([[it.evadid.workbook.abstractions.annotation.AnnotationFormat.NetworkTestFormat]]), never stored.
+/** How many of the training images a training step takes, as NetVisard offers them. */
+enum TrainingAmount {
+  case Images(number: Int)
+  case Half, All
+
+  /** The number of images where a data set has `total` to train with. */
+  def of(total: Int): Int = this match {
+    case Images(number) => number
+    case Half => total / 2
+    case All => total
+  }
+}
+
+/** A test of a network on a data set's test images: the class it chooses for each, in the images' order. Derived from
+  * the network whenever it is shown or graded, never stored.
   */
-final case class NetworkTest(chosen: Seq[Int], expected: Seq[Int]) derives ReadWriter {
+final case class NetworkTest(chosen: Seq[Int], expected: Seq[Int]) {
   def correct: Int = chosen.zip(expected).count(_ == _)
   def total: Int = expected.size
   def accuracy: Double = if total == 0 then 0 else correct.toDouble / total

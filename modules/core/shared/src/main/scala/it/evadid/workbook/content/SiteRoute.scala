@@ -45,6 +45,7 @@ enum SiteEditor(val name: String, val title: LanguageMapContentId) {
   case Eva extends SiteEditor("eva", LanguageMapContentId("sitePage", "evaTitle"))
   case EvacuationGrid extends SiteEditor("evacuation-grid", LanguageMapContentId("sitePage", "evacuationGridTitle"))
   case EvacuationFlow extends SiteEditor("evacuation-flow", LanguageMapContentId("sitePage", "evacuationFlowTitle"))
+  case NetworkTrainer extends SiteEditor("network-trainer", LanguageMapContentId("sitePage", "networkTrainerTitle"))
   case Workbook extends SiteEditor("workbook", LanguageMapContentId("workbookEditor", "Title"))
 }
 

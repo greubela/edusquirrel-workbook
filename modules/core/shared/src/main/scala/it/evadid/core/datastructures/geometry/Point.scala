@@ -37,6 +37,13 @@ final case class Point[T: Fractional](x: T, y: T) {
 }
 
 object Point {
+  /** How far `pos` is from the line between `start` and `end`. */
+  def distanceToSegment(pos: Point[Double], start: Point[Double], end: Point[Double]): Double = {
+    val lengthSquared = start.distanceToSquared(end)
+    val t = if (lengthSquared == 0) 0.0
+    else (((pos.x - start.x) * (end.x - start.x) + (pos.y - start.y) * (end.y - start.y)) / lengthSquared).max(0).min(1)
+    pos.distanceTo(start.between(end, t))
+  }
 
   given [T: Fractional](using rw: ReadWriter[T]): ReadWriter[Point[T]] = summon[ReadWriter[(String, String)]].bimap[Point[T]](
     p => (JsonText.write(p.x)(using rw), JsonText.write(p.y)(using rw)),

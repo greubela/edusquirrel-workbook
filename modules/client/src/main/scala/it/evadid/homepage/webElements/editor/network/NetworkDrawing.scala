@@ -1,0 +1,120 @@
+package it.evadid.homepage.webElements.editor.network
+
+import com.raquo.laminar.api.L.*
+import com.raquo.laminar.codecs.StringAsIsCodec
+import it.evadid.core.datastructures.geometry.Point
+import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
+import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.homepage.control.model.FullInfo
+import it.evadid.workbook.abstractions.InteractionEditorLabel
+import it.evadid.workbook.interactions.network.NeuralNetwork.Connection
+import it.evadid.workbook.interactions.network.{NetworkLayout, NeuralNetwork}
+import org.scalajs.dom
+
+/** A network drawn as NetVisard draws it ([[NetworkLayout]]): blue connections carry positive weights, red ones negative
+  * weights, the stronger the larger. Pointing at a connection shows its weight. `values` colours the neurons by their
+  * values for an image, `classes` names the output neurons; with `chosen`, a click on a neuron behind the input chooses
+  * it (layer and place in it).
+  */
+final class NetworkDrawing(fullInfo: FullInfo, network: Signal[NeuralNetwork], values: Signal[Option[Seq[Seq[Double]]]] = Val(None),
+    classes: Signal[Seq[String]] = Val(Nil), chosen: Option[Var[Option[(Int, Int)]]] = None) {
+
+  import NetworkDrawing.*
+
+  private val pointed = Var(Option.empty[Connection])
+
+  private val names = NetworkDrawing.names(fullInfo)
+
+  /** The connection pointed at with its weight, while the network has it. */
+  private val pointedWeight: Signal[Option[(Connection, Double)]] =
+    pointed.signal.combineWith(network).map((connection, current) => connection.flatMap(at => current.weight(at).map(at -> _))).distinct
+
+  private def point(layout: NetworkLayout, event: dom.MouseEvent): Unit = {
+    val area = event.currentTarget.asInstanceOf[dom.Element].getBoundingClientRect()
+    val scale = if area.width == 0 then 1.0 else NetworkLayout.width / area.width
+    pointed.set(layout.connectionNear(Point((event.clientX - area.left) * scale, (event.clientY - area.top) * scale), pointerReach * scale))
+  }
+
+  def element: HtmlElement = div(cls := "network-drawing",
+    child <-- network.map(_.layers).distinct.map(layers => drawing(NetworkLayout(layers))),
+    child.maybe <-- pointedWeight.combineWith(network, names).map((pointedAt, current, name) => pointedAt.map((connection, weight) =>
+      weightLabel(NetworkLayout(current.layers), connection, weight, name(current.layers, _, _)))))
+
+  private def drawing(layout: NetworkLayout): Element = svg.svg(svg.cls := "network-drawing__graph",
+    svg.viewBox := s"0 0 ${NetworkLayout.width} ${NetworkLayout.height}",
+    svg.role := "group", svg.svgAttr("aria-label", StringAsIsCodec, None) <-- label(fullInfo, InteractionEditorLabel.NetworkEditor("Drawing")),
+    onMouseMove --> (event => point(layout, event)),
+    onMouseLeave --> (_ => pointed.set(None)),
+    svg.g(children <-- network.map(connections(layout, _))),
+    svg.g(children <-- pointedWeight.map(_.toSeq.map((connection, weight) => line(layout, connection, weight, strength = 1, "network-edge--pointed")))),
+    layout.layers.indices.flatMap(layer => (0 until layout.neurons(layer)).map(neuron(layout, layer, _))))
+
+  private def connections(layout: NetworkLayout, network: NeuralNetwork): Seq[SvgElement] =
+    if network.layers != layout.layers then Nil
+    else {
+      val strongest = network.weights.flatMap(_.flatten).map(_.abs).maxOption.filter(_ > 0).getOrElse(1.0)
+      layout.layers.indices.init.flatMap(layout.connections).flatMap(connection =>
+        network.weight(connection).map(weight => line(layout, connection, weight, weight.abs / strongest)))
+    }
+
+  private def line(layout: NetworkLayout, connection: Connection, weight: Double, strength: Double, extra: String = ""): SvgElement = {
+    val (start, end) = (layout.start(connection), layout.end(connection))
+    svg.line(svg.cls := s"network-edge network-edge--${sign(weight)} $extra",
+      svg.x1 := start.x.toString, svg.y1 := start.y.toString, svg.x2 := end.x.toString, svg.y2 := end.y.toString,
+      svg.opacity := (0.1 + 0.9 * strength).toString, svg.strokeWidth := (1 + 1.5 * strength).toString)
+  }
+
+  private def neuron(layout: NetworkLayout, layer: Int, index: Int): SvgElement = {
+    val at = layout.position(layer, index)
+    val bias = layout.isBias(layer, index)
+    val value = values.map(_.flatMap(_.lift(layer)).flatMap(_.lift(index)))
+    val choosing = chosen.filter(_ => layer > 0 && !bias)
+    svg.g(svg.cls := "network-neuron", svg.cls("network-neuron--bias") := bias,
+      svg.circle(svg.cls := "network-neuron__body", svg.cx := at.x.toString, svg.cy := at.y.toString, svg.r := layout.radius.toString),
+      svg.circle(svg.cx := at.x.toString, svg.cy := at.y.toString, svg.r := layout.radius.toString,
+        svg.cls <-- value.map(shown => s"network-neuron__value network-neuron__value--${sign(shown.getOrElse(0))}"),
+        svg.opacity <-- value.map(_.fold(0.0)(_.abs.min(1)).toString)),
+      Option.when(bias && layout.radius >= biasTextRadius)(svg.text(svg.x := at.x.toString, svg.y := at.y.toString, "1")),
+      Option.when(layer == layout.layers.size - 1)(svg.text(svg.cls := "network-neuron__class",
+        svg.x := (at.x + layout.radius + 6).toString, svg.y := at.y.toString, child.text <-- classes.map(_.lift(index).getOrElse("")))),
+      choosing.map(target => Seq[Modifier[SvgElement]](
+        svg.cls := "network-neuron--choice", svg.svgAttr("tabindex", StringAsIsCodec, None) := "0", svg.role := "button",
+        svg.cls("network-neuron--chosen") <-- target.signal.map(_.contains(layer -> index)),
+        svg.svgAttr("aria-pressed", StringAsIsCodec, None) <-- target.signal.map(_.contains(layer -> index).toString),
+        svg.svgAttr("aria-label", StringAsIsCodec, None) <-- names.map(_(layout.layers, layer, index)),
+        onClick --> (_ => target.set(Some(layer -> index))),
+        onKeyDown.filter(event => event.key == "Enter" || event.key == " ").preventDefault --> (_ => target.set(Some(layer -> index))))))
+  }
+
+  /** The weight beside the middle of its connection. */
+  private def weightLabel(layout: NetworkLayout, connection: Connection, weight: Double, name: (Int, Int) => String): HtmlElement = {
+    val at = layout.start(connection).between(layout.end(connection), 0.5)
+    div(cls := "network-drawing__weight", role := "status",
+      left := s"${100 * at.x / NetworkLayout.width}%", top := s"${100 * at.y / NetworkLayout.height}%",
+      text <-- label(fullInfo, InteractionEditorLabel.NetworkEditor("WeightOf")).map(_.filledIn(Seq(shown(weight), name(connection.layer, connection.from),
+        name(connection.layer + 1, connection.to)))))
+  }
+}
+
+object NetworkDrawing {
+  /** How close to a connection, in screen pixels, the pointer has to be. */
+  private val pointerReach = 6.0
+  /** The smallest neuron that has room for the bias's 1. */
+  private val biasTextRadius = 8.0
+
+  private def sign(value: Double): String = if value < 0 then "negative" else "positive"
+
+  private def label(fullInfo: FullInfo, id: LanguageMapContentId): Signal[String] = fullInfo.signals.textSignal(id)
+
+  /** A weight as the drawing and the editor name it. */
+  def shown(weight: Double): String = f"$weight%.3f".replace('-', '−')
+
+  /** What a neuron (its layer and place in it) of a network with these layers is called. */
+  def names(fullInfo: FullInfo): Signal[(Seq[Int], Int, Int) => String] =
+    Signal.combine(label(fullInfo, InteractionEditorLabel.NetworkEditor("Input")), label(fullInfo, InteractionEditorLabel.NetworkEditor("Layer")), label(fullInfo, InteractionEditorLabel.NetworkEditor("Output")),
+      label(fullInfo, InteractionEditorLabel.NetworkEditor("Bias"))).map((input, layerName, output, bias) => (layers, layer, neuron) =>
+      if layer < layers.size - 1 && neuron == layers(layer) then bias
+      else if layer == 0 then input.filledIn(Seq((neuron + 1).toString))
+      else if layer == layers.size - 1 then output.filledIn(Seq((neuron + 1).toString))
+      else layerName.filledIn(Seq(layer.toString, (neuron + 1).toString)))
+}

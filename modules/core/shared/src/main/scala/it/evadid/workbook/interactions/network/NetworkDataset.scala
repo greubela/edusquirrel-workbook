@@ -21,6 +21,9 @@ enum NetworkDataset(val file: String, val pixels: Int, val classes: Int) derives
   /** The ZIP file's path below the site's `resources` folder. */
   def resourcePath: String = s"workbookresources/networkTraining/$file"
 
+  /** Whether `network` reads these images and names their classes. */
+  def fits(network: NeuralNetwork): Boolean = network.inputs == pixels && network.outputs == classes
+
   /** An untrained network for these images: one hidden layer of 8 neurons, tanh, random weights from `seed`. */
   def newNetwork(seed: Long = 1): NeuralNetwork = NeuralNetwork.random(Seq(pixels, 8, classes), Activation.Tanh, seed)
 }

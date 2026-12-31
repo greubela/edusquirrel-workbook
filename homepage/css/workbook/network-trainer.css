@@ -1,0 +1,38 @@
+/* The network trainer: the network's drawing (NetworkDrawing), shared by the line's preview and the editor, and the
+   controls of the editor's mode below it (NetworkTrainerEditor). The side tabs use side-tab-controls.css. */
+.network-drawing { position: relative; min-width: 0; }
+.network-drawing__graph { display: block; box-sizing: border-box; width: 100%; height: auto; background: var(--color-surface-base); border: 1px solid var(--color-border-soft); border-radius: var(--radius-xs); }
+.network-edge--positive { stroke: var(--color-network-positive); }
+.network-edge--negative { stroke: var(--color-network-negative); }
+.network-edge--pointed { stroke-width: 4; }
+.network-neuron__body { fill: var(--color-surface-base); stroke: var(--textcolor-regular); }
+.network-neuron__value { pointer-events: none; }
+.network-neuron__value--positive { fill: var(--color-network-positive); }
+.network-neuron__value--negative { fill: var(--color-network-negative); }
+.network-neuron--bias .network-neuron__body { fill: var(--color-surface-muted); stroke-dasharray: 3 2; }
+.network-neuron text { fill: var(--textcolor-regular); font-size: var(--font-size-sm); dominant-baseline: central; }
+.network-neuron--bias text { text-anchor: middle; }
+.network-neuron--choice { cursor: pointer; }
+.network-neuron--choice:focus { outline: none; }
+.network-neuron--choice:is(:hover, :focus-visible, .network-neuron--chosen) .network-neuron__body { stroke: var(--control-accent, var(--color-accent-primary)); stroke-width: 4; }
+.network-drawing__weight { position: absolute; translate: -50% calc(-100% - var(--space-md)); padding: var(--space-xs) var(--space-md); background: var(--color-surface-base); border: 1px solid var(--color-border-soft); border-radius: var(--radius-sm); box-shadow: var(--shadow-soft); font-size: var(--font-size-sm); white-space: pre-line; text-align: center; pointer-events: none; }
+.network-preview { display: flex; flex-direction: column; gap: var(--space-sm); min-width: 0; }
+.network-preview p { margin: 0; color: var(--color-text-secondary); }
+
+.network-trainer { display: flex; flex-direction: column; gap: var(--space-md); min-width: 0; }
+.network-trainer__controls { display: flex; flex-direction: column; gap: var(--space-md); min-width: 0; }
+.network-trainer__controls p { margin: 0; }
+.network-trainer__controls p:empty { display: none; }
+.network-trainer__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-md) var(--space-lg); }
+.network-trainer__row > label { display: flex; align-items: center; gap: var(--space-sm); }
+.network-trainer__problem { color: var(--color-accent-error); }
+.network-trainer__hint { color: var(--color-text-secondary); }
+.network-weights { display: flex; flex-direction: column; gap: var(--space-sm); }
+.network-weights__fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--neuron-control-min-width), 1fr)); gap: var(--space-sm) var(--space-md); max-height: var(--network-controls-max-height); overflow: auto; }
+.network-weights__fields label { display: flex; flex-direction: column; gap: var(--space-xs); min-width: 0; font-size: var(--font-size-sm); }
+.network-weights__fields input { box-sizing: border-box; width: 100%; min-width: 0; padding: var(--space-xs) var(--space-sm); }
+.network-tests { display: flex; flex-wrap: wrap; gap: var(--space-xs); max-height: var(--network-controls-max-height); margin-top: var(--space-sm); overflow: auto; }
+.network-test:is(*, :hover, :focus) { display: flex; flex-direction: column; align-items: center; gap: var(--space-xs); padding: var(--space-xs); border: 2px solid transparent; border-radius: var(--radius-xs); background: transparent; color: inherit; font-size: var(--font-size-xs); cursor: pointer; }
+.network-test canvas { width: var(--network-test-image-size); height: var(--network-test-image-size); border: 1px solid var(--color-border-soft); image-rendering: pixelated; }
+.network-test.network-test--wrong { border-color: var(--color-accent-error); }
+.network-test[aria-pressed="true"] { background: var(--control-selected, var(--color-background-colored)); }

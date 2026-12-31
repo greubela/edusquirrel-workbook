@@ -67,7 +67,10 @@ object NetVisardFormat {
   * was trained with. The history
   * keeps it as that file's text.
   */
-final case class NetworkAnswer(network: NeuralNetwork, trainedImages: Int)
+final case class NetworkAnswer(network: NeuralNetwork, trainedImages: Int) {
+  /** The answer after a training step ([[NetworkRuns.train]]). */
+  def after(step: TrainingStep): NetworkAnswer = NetworkAnswer(step.network, trainedImages + step.images)
+}
 
 object NetworkAnswer {
   given ReadWriter[NetworkAnswer] = readwriter[String].bimap[NetworkAnswer](NetVisardFormat.write,

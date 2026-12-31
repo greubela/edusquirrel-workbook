@@ -1,5 +1,6 @@
 package it.evadid.workbook.interactions.network
 
+import it.evadid.core.datastructures.geometry.Point
 import it.evadid.core.util.io.JsonText
 import it.evadid.core.util.io.image.PngImage
 import it.evadid.distribution.clients.ExecutionClient
@@ -52,7 +53,7 @@ class NeuralNetworkSpec extends FunSuite {
   }
 
   private def netVisard(name: String, dataset: NetworkDataset): NeuralNetwork =
-    NetVisardFormat.read(Files.readString(folder.resolve("networks").resolve(s"$name.txt")), Some(images(dataset).pixels)).fold(fail(_), _.network)
+    NetVisardFormat.read(String(getClass.getResourceAsStream(s"/netvisard/$name.txt").readAllBytes(), "UTF-8"), Some(images(dataset).pixels)).fold(fail(_), _.network)
 
   test("The data sets hold NetVisard's images and classes") {
     val gray = images(NetworkDataset.Grayscale2x2)
@@ -100,7 +101,7 @@ class NeuralNetworkSpec extends FunSuite {
       for (k <- network.weights.indices; i <- network.weights(k).indices; j <- network.weights(k)(i).indices) {
         val h = 1e-6
         val w = network.weights(k)(i)(j)
-        val numeric = (error(network.withWeight(k, i, j, w + h)) - error(network.withWeight(k, i, j, w - h))) / (2 * h)
+        val numeric = (error(network.withWeight(NeuralNetwork.Connection(k, i, j), w + h)) - error(network.withWeight(NeuralNetwork.Connection(k, i, j), w - h))) / (2 * h)
         val step = (w - stepped.weights(k)(i)(j)) / rate
         assertEqualsDouble(step, numeric, 1e-4, s"$activation weight $k/$i/$j")
       }
@@ -122,7 +123,7 @@ class NeuralNetworkSpec extends FunSuite {
     val context = new ExecutionContextInformation {
       def executor: ExecutionClient = ExecutionClient(Nil)
       def futureExecutionContext: ExecutionContext = ExecutionContext.global
-      override def networkImages(dataset: NetworkDataset) = scala.concurrent.Future.successful(Right(images(dataset)))
+      override def networkImages(dataset: NetworkDataset) = scala.concurrent.Future.successful(images(dataset))
     }
     val answer = NetworkAnswer(netVisard("2x2-tanh-96", NetworkDataset.Grayscale2x2), 0)
     def verdict(grader: NetworkAccuracyGrader) = Await.result(grader.gradeStateSafe(answer, context), 30.seconds).verdict
@@ -145,6 +146,15 @@ class NeuralNetworkSpec extends FunSuite {
     assert(NetworkImages.of(Seq("1_Train_a.png" -> PngImage(1, 1, Vector(0)), "2_Test_b.png" -> PngImage(2, 1, Vector(0, 0)))).isLeft)
     assertEquals(NetworkImages.of(Seq("x/1_Train_a.png" -> PngImage(1, 1, Vector(0)), "2_Test_b.png" -> PngImage(1, 1, Vector(0xFFFFFF))))
       .map(_.labels), Right(Seq("a", "b")))
+  }
+
+  test("The layout finds the connection under the pointer, but none on a neuron") {
+    val layout = NetworkLayout(Seq(4, 8, 3))
+    val connection = NeuralNetwork.Connection(1, 8, 2)
+    val middle = layout.start(connection).between(layout.end(connection), 0.4)
+    assertEquals(layout.connectionNear(middle, 1).map(found => Point.distanceToSegment(middle, layout.start(found), layout.end(found)) < 1e-6), Some(true))
+    assertEquals(layout.connectionNear(layout.position(1, 3), 5), None)
+    assertEquals(layout.connections(1).size, 27)
   }
 
   test("Seeded permutations hold every index once") {
