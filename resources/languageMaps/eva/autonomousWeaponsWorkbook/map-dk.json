@@ -1,0 +1,583 @@
+{
+  "title": "Er autonome våbensystemer mere objektive end menneskelige soldater?",
+  "task1": "Opgave 1",
+  "task2": "Opgave 2",
+  "task3": "Opgave 3",
+  "task4": "Opgave 4",
+  "task5": "Opgave 5",
+  "task6": "Opgave 6",
+  "task7": "Opgave 7",
+  "extraTask": "Ekstraopgave",
+  "solutionTitle": "Løsningsskitse",
+  "scenarioTitle": "Scenarie",
+  "nr": "Nr.",
+  "premise": "Præmis",
+  "assessment": "underbygget eller tilbagevist, fordi …",
+  "dudenTitle": "Ordbogsopslag for “objektiv” (Duden)",
+  "duden": {
+    "markdown": "1. faktisk (fx objektive kendsgerninger);\n2. ikke bestemt af følelser eller fordomme; saglig, upartisk, uvildig"
+  },
+  "introTitle": "Indledning om autonome våbensystemer (AWS)",
+  "introVideos": {
+    "markdown": "Se følgende videoer i denne rækkefølge:\n\n1. [Merry Christmas Buddy – scene fra Iron Man 3](https://www.youtube.com/watch?v=QikeFMAbiJk)\n2. [Sci-Fi Short Film “Slaughterbots” | DUST](https://www.youtube.com/watch?v=O-2tpwW0kmU)"
+  },
+  "introAwsTitle": "Begreb: autonome våbensystemer",
+  "introAws": {
+    "markdown": "**Autonome våbensystemer (AWS)** er smarte AI-droner, der kan genkende og uskadeliggøre mål uden menneskelig kontrol. Droner kan have meget forskellige former."
+  },
+  "introIronMan": {
+    "markdown": "**Fortolk**, hvordan autonome våbensystemer (AWS) fremstilles i Iron Man-scenen."
+  },
+  "introIronManSolution": {
+    "markdown": "Helte, der redder Iron Man og hans ven og eliminerer “de onde”; effektiv og hurtig støtte til menneskelige soldater."
+  },
+  "introSlaughterbots": {
+    "markdown": "**Fortolk**, hvordan autonome våbensystemer (AWS) fremstilles i kortfilmen Slaughterbots."
+  },
+  "introSlaughterbotsSolution": {
+    "markdown": "- først præcise, meget effektive våben uden unødvendige følelser, der holder dem fra at kæmpe;\n- til sidst uhyggelige/afskrækkende: dræber aktivister/studerende på grund af et hashtag; politikere med andre holdninger (dårligt for det fælles bedste i de forkerte hænder)"
+  },
+  "introCompareA": {
+    "markdown": "a) **Sammenlign**, hvordan autonome våbensystemer (AWS) fremstilles i de to videoer."
+  },
+  "introCompareB": {
+    "markdown": "b) **Tjek**, om du i a) er kommet ind på følgende kriterier:\n\n- nytte for det fælles bedste\n- videoernes tilsigtede virkning\n\nSupplér dit svar om nødvendigt."
+  },
+  "introCompareSolution": {
+    "markdown": "Video 1:\n- helte, hjælpere (godt for det fælles bedste)\n- seerne lever med Tony Stark og glæder sig over, at AWS dukker op\n\nVideo 2:\n- seerne skal først følge den fiktive vært, derefter afskrækkes af de fiktive nyhedsscener, så forvirres af det fiktive publikums bifald og til sidst følge den kritiske udtalelse fra en AI-professor, der er imod helt autonome AWS\n\n➔ forskellige formater: heroisk filmscene vs. kortfilm med en udtalelse, der skal afskrække"
+  },
+  "introQuote": {
+    "markdown": "“Processoren kan reagere 100 gange hurtigere end et menneske. Den [rystende] bevægelse er en anti-snigskytte-funktion. […] Før sagde man: Det er ikke våben, der dræber mennesker, men mennesker. Men mennesker gør det ikke. De bliver følelsesladede, nægter at adlyde ordrer og sætter sig ophøjede mål.” (Slaughterbots: 1:36 – 1:45)"
+  },
+  "introPosition": {
+    "markdown": "Hvad tænker du lige nu om AWS: Er de mere objektive end menneskelige soldater? **Tag stilling**, og giv mindst 2 argumenter for dit standpunkt."
+  },
+  "introPositionSolution": {
+    "markdown": "Mindst 2 af disse eller 2 ligeværdige andre argumenter:\n\n- Autonome våbensystemer har ingen følelser, der slører deres dømmekraft → præcise/effektive, men målene afhænger af de mennesker, der sætter dem ind (det fælles bedste vs. misbrug til ideologiske formål eller af et diktatur)\n- Maskiner bør ikke selv bestemme over liv og død: Hashtags siger ikke nok om mennesker til sikkert at identificere terrorister ud fra deres ideologi; uskyldige kunne blive dræbt\n- At mennesker nægter, kan også være meget positivt; ophøjede mål er etiske principper og bør aldrig ignoreres → ifølge undersøgelser skød mange soldater også i krige med vilje forbi eller brugte meget tid på unødvendigt at lade våbnene igen, så der i alt var færre døde og sårede; AWS ville dræbe, ødelægge og såre mere effektivt og mere"
+  },
+  "introEnd": {
+    "markdown": "I løbet af hæftet skal du se nærmere på, hvordan den AI, der står bag et AWS, egentlig fungerer, og hvad man skal tage hensyn til, når man designer et AWS. Derfor skal du i de næste to afsnit selv lave og træne enkle AI-modeller. Du lærer de tekniske grundlag, der skal til, for at et AWS kan skelne ven fra fjende. I det følgende afsnit handler det først om at vælge de data, der bruges til træningen, godt. De kaldes “træningsdata”."
+  },
+  "dataTitle": "Hvad er gode træningsdata?",
+  "dataModel": {
+    "markdown": "- Åbn webapplikationen [Teachable Machine](https://teachablemachine.withgoogle.com/train/image) på en bærbar, en tablet eller i nødstilfælde på en mobil.\n- Opret 2–3 klasser. De kunne fx hedde “smartphone”, “stol” og “menneske”. Det er vigtigt, at der er genstande i rummet, som hører til dine klasser, så du senere kan teste din model på dem.\n- Brug licensfrie billeder. Dem kan du selv tage eller fx finde og downloade på [Pixabay](https://pixabay.com/de/). Find mindst 5 billeder til hver klasse, og upload dem til den pågældende klasse.\n\n**Bemærk:** Billeder med filendelsen .webp kan ikke indlæses. Brug derfor andre billedformater!"
+  },
+  "dataTrainA": {
+    "markdown": "a) Træn nu din egen AI-model ved at klikke på knappen “Train Model”. Test derefter med forskellige genstande i rummet, der svarer til dine klasser, hvor godt din model fungerer. Brug dit kamera til det."
+  },
+  "dataTrainB": {
+    "markdown": "b) Klik derefter på knappen “Advanced”. Her finder du parametrene “Epochs” og “Batch Size”. Varier de to parametre, og prøv, hvilke værdier der giver de bedste resultater."
+  },
+  "dataTrainC": {
+    "markdown": "c) **Forklar** kort, hvad de to parametre bruges til."
+  },
+  "dataTrainSolution": {
+    "markdown": "c)\n- Batch size: træningseksempler (en delmængde af træningsbillederne) pr. læringstrin\n- Epochs: antal gentagelser af alle træningsbilleder under læringen"
+  },
+  "dataFoolA": {
+    "markdown": "a) Prøv nu at snyde den AI-model, du har trænet. Find mindst 4 strategier, som man kan snyde AI-modellen med, så den igen og igen laver forkerte forudsigelser."
+  },
+  "dataFoolB": {
+    "markdown": "b) **Beskriv** i stikord mindst 4 strategier til at snyde din AI-model."
+  },
+  "dataFoolHint1": "Ændr afstanden mellem genstand og kamera.",
+  "dataFoolHint2": "Prøv forskelligt udseende genstande fra samme klasse.",
+  "dataFoolHint3": "Test en genstand, som ikke hører til nogen af dine klasser.",
+  "dataCriteria": {
+    "markdown": "c) **Udarbejd** ud fra det, du fandt i b), 4–5 kriterier for gode træningsdata, der forhindrer, at disse strategier virker."
+  },
+  "dataCriteriaTitle": "Kriterier for gode træningsdata",
+  "criterion": "Kriterium",
+  "dataPurpose": {
+    "markdown": "d) **Nævn** et andet formål, som kriterier for gode træningsdata har ud over at forhindre aktive forsøg på at snyde."
+  },
+  "dataFoolSolution": {
+    "markdown": "b)\n- varier genstandes afstand\n- skift perspektiv/vinkel\n- skygge på genstanden\n- andet lys\n- dæk en del af genstandene (også uvæsentlige detaljer)\n- vælg en genstand fra en af dine egne klasser, der adskiller sig meget fra træningsbillederne (fx for klassen stol: en kontorstol)\n- lad den genkende en genstand, der ikke hører til nogen klasse → den genkender fejlagtigt en af klasserne med stor sikkerhed\n- flere genstande på billedet forvirrer AI-modellen\n\nc)\n1. så mange billeder som muligt (så uvæsentlige detaljer ikke spiller for stor en rolle: fx låseskærmen for at genkende en mobil)\n2. så forskellige billeder som muligt (diversitet): varier perspektiv, varier afstand, alle meget forskellige undertyper, medtag lys/skygge\n3. en særskilt fejlklasse med træningsbilleder for genstande, der ikke hører til nogen klasse\n\nd)\n- forkerte forudsigelser på grund af forkert lærte mønstre, især: mønstre ufuldstændige i træningsdata; irrelevante fællestræk i data bliver uforholdsmæssigt vigtige"
+  },
+  "dataRepresentativeTitle": "Gode træningsdata ⇒ repræsentative træningsdata",
+  "dataRepresentative": {
+    "markdown": "Kriterier for gode træningsdata sørger for, at AI-modellen stadig fungerer, når den bruges i den virkelige, komplekse verden, og at den stadig placerer genstande i den rigtige klasse, også under ugunstige forhold. Kriterier for gode træningsdata opfylder dermed målet om, at træningsdata **repræsenterer** (dækker) den virkelige verden godt."
+  },
+  "dataScenarios": {
+    "markdown": "**Forklar**, hvilke konsekvenser det kunne få for brugen af autonome våbensystemer, hvis træningsdata ikke var repræsentative nok. Tag udgangspunkt i følgende scenarier."
+  },
+  "dataScenarioA": {
+    "markdown": "a) AWS’ets AI er kun trænet med militære data, altså med militære radaranlæg, kampvogne og soldater. Dem kan den skelne fra hinanden."
+  },
+  "dataScenarioB": {
+    "markdown": "b) AWS’ets AI er trænet med 90 % militære data og 10 % civile data. Der optræder altså nogle civile mobilantenner, biler og civile. Men i træningsdata er der ingen antenner på civile bygninger, kun ved militære radaranlæg."
+  },
+  "dataScenarioC": {
+    "markdown": "c) AWS’ets AI er trænet med 50 % civile og 50 % militære data. Men de militære data er noget begrænsede, fordi man ikke har fotos af andre staters nye militærteknologi. Derfor må man hovedsageligt træne AI’en med gamle kampvogne, fly osv. og pixelerede satellitovervågningsbilleder taget på stor afstand."
+  },
+  "dataScenariosSolution": {
+    "markdown": "a) 100 % militære data: AWS’et kan fx skelne forskellige kampvognstyper fra hinanden, men ikke genkende biler → kunne tage en bil for en kampvogn eller en politibetjent for en soldat (out-of-distribution-problem) og skyde: civile eller politibetjente dræbes\n\nb) 90 % militære data, 10 % civile data uden antenner på civile bygninger: En antenne på en civil bygning kunne tolkes som et militært radaranlæg og beskydes, hvorved mange civile kunne dø\n\nc) 50 % : 50 %, hvor de militære data om ny teknologi hovedsageligt er pixelerede satellitbilleder fra stor afstand: bedre end de foregående scenarier, men ikke ideelt; især ved pixelerede billeder er det uklart, hvilke mønstre der læres → pixeleret betyder ofte tab af detaljer, altså dårligere læring af mønstre → fare for manglende genkendelse eller fejlgenkendelse; mindre problematisk, hvis civile bygninger, køretøjer og personer genkendes pålideligt (fx genkendt med 99,3 % som civilt fly og med 99,98 % som nyt russisk kampfly: bør alligevel ikke skydes ned)"
+  },
+  "dataAccuracyTitle": "Begreb: accuracy",
+  "dataAccuracy": {
+    "markdown": "Målet med træningen er, at AI-modellen til sidst laver rigtige forudsigelser så ofte som muligt og forkerte så sjældent som muligt, ikke kun på træningsdata, men også på testdata. Den enkleste måde at angive en AI-models kvalitet på er dens **accuracy** (nøjagtighed). Den beregnes sådan:\n\n**accuracy = korrekte forudsigelser ÷ alle forudsigelser**"
+  },
+  "dataDiagramsLegend": {
+    "markdown": "Figur 1: diagram A (til venstre), figur 2: diagram B (til højre)\n\n- acc: accuracy på træningsdata\n- test: accuracy på testdata"
+  },
+  "dataOverfittingA": {
+    "markdown": "a) **Begrund** forløbet af acc og test i diagram A."
+  },
+  "dataOverfittingB": {
+    "markdown": "b) **Opstil en hypotese** om, hvorfor acc og test forløber anderledes i diagram B."
+  },
+  "dataOverfittingC": {
+    "markdown": "c) **Undersøg** begrebet “overfitting” i forbindelse med AI-billedgenkendelse, og tjek din hypotese med det. Skriv det rigtige svar, hvis du havde en anden hypotese."
+  },
+  "dataOverfittingD": {
+    "markdown": "d) **Nævn** ud fra diagrammet en måde at modvirke overfitting på."
+  },
+  "dataOverfittingHint1": "Under træningen kan man efter hver epoch tjekke AI-modellen på testdata og sammenligne acc og test acc. Så ser man forløbet af det højre diagram frem til den aktuelle epoch.",
+  "dataOverfittingHint2": "Kan man på en eller anden måde se, hvornår AI-modellen begynder at overfitte?",
+  "dataOverfittingHint3": "Bliver AI-modellen bedre for evigt, jo længere man træner den på træningsdata?",
+  "dataOverfittingE": {
+    "markdown": "e) **Forklar**, hvilke konsekvenser overfitting kunne have for autonome våbensystemer."
+  },
+  "dataOverfittingSolution": {
+    "markdown": "a) Accuracy til venstre: Jo flere epochs, desto bedre lærer AI-modellen mønstre.\n\nb) mulige svar:\n- bliver midlertidigt dårligere, fordi den afprøver forskellige mønstre, så de rigtige, og bliver kun tilfældigt ekstremt god på træningsdata, hvilket så korrigeres\n- lærer på et tidspunkt flere uvigtige mønstre i træningsdata, når data ikke giver mere\n\nc) Overfitting: udenadslære af træningsdata (tilfældige, egentlig uvigtige mønstre læres med, jo længere der læres på de begrænsede træningsdata)\n\nd) Sammenlign kurverne for forudsigelser på træningsdata og testdata: Stop, når den ikke længere bliver bedre på testdata.\n\ne)\n- AWS ville rette sig for meget efter træningsdata og være overvældede i komplekse, uforudsete situationer på slagmarken\n- eksempel: ville kun genkende civile, hvis de har hår eller er børn, eller alle kvinder er civile, i stedet for at holde øje med våben"
+  },
+  "dataEnd": {
+    "markdown": "Du har nu beskæftiget dig med, hvad repræsentative træningsdata er, og hvorfor AI-modeller, især AWS, har brug for dem. Det næste afsnit handler om, hvordan man kan implementere en AI-model, så den bliver så effektiv som muligt. Det skal AWS være for kun at skade fjendtlige soldater og helst ingen civile. En betingelse for effektivitet er repræsentative træningsdata og undgåelse af overfitting. Hvad der ellers spiller en rolle, opdager du i det næste afsnit."
+  },
+  "effectTitle": "Effektivitet – Hvilke faktorer afhænger kunstige neurale netværks (KNN) effektivitet af?",
+  "effectVideo": {
+    "markdown": "Om lidt skal du se YouTube-videoen [“Aber was ist ein neuronales Netz?”](https://www.youtube.com/watch?v=aircAruvnKk) fra begyndelsen frem til **12:42**. Se først følgende opgaver, så du kan besvare dem i stikord samtidig. Tag noter til spørgsmålene under videoen.\n\n**Beskriv**, …"
+  },
+  "effectInput": "a) … hvad input til det neurale netværk er, og hvordan neuroner hænger sammen med det.",
+  "effectOutput": "b) … hvad output fra det neurale netværk er, og hvordan klasser hænger sammen med det.",
+  "effectHidden": "c) … groft sagt hvad de skjulte lag (hidden layers) bruges til.",
+  "effectBias": "d) … hvad bias bruges til.",
+  "effectWeights": "e) … hvad vægtene bruges til.",
+  "effectActivation": "f) … hvad aktiveringsfunktionen (her sigmoid-funktionen) bruges til.",
+  "effectVideoSolution": {
+    "markdown": "a) Input: farve- eller lysstyrkeværdier for hver pixel i det billede, der skal klassificeres\n\nb) Output: klasse (i dette tilfælde 0, 1, 2, 3, 4, 5, 6, 7, 8 eller 9)\n\nc) Skjulte lag: bearbejdning af billedet, genkendelse af mønstre\n\nd) Bias: påvirkning af outputværdien\n\ne) Vægte: forstærke/svække bestemte neuroners relevans\n\nf) Aktiveringsfunktion: bestemmer den tærskel, over hvilken en neuron giver sin værdi videre"
+  },
+  "effectGreyscale": {
+    "markdown": "Nu skal du selv lave og træne et enkelt kunstigt neuralt netværk (KNN). Datasættet består af billeder på 2×2 pixels. Netværket skal klassificere billederne som enten mørke, grå eller lyse."
+  },
+  "effectClassifyTitle": "Begreb: klassificere",
+  "effectClassify": "et billede tildeles en klasse",
+  "effectGreyscaleSteps": {
+    "markdown": "- Åbn webapplikationen [NetVisard](https://evadid.it/Netvisard/).\n- Vælg datasættet “Graustufen 2x2” (gråtoner 2x2),\n- download det,\n- pak zip-filen ud\n- og upload det til NetVisard."
+  },
+  "effectGreyscaleA": {
+    "markdown": "a) Opret et nyt neuralt netværk ved at klikke på “neues Netzwerk erstellen” (opret nyt netværk). Nu vises et vindue, hvor du kan angive antallet af neuroner pr. lag. Hvert tal, du angiver, står for et lag. Overvej, hvor mange neuroner input- og outputlaget skal have, og hvor mange og hvor store skjulte lag KNN’et har brug for for at klassificere 2×2-pixel-billederne som mørke, grå og lyse."
+  },
+  "effectGreyscaleB": {
+    "markdown": "b) Træn dit netværk, indtil træningsstatistikken når 70 %. Varier om nødvendigt aktiveringsfunktionen, læringsraten og antallet af billeder, der skal trænes på. Prøv, hvilket valg der giver de bedste resultater.\n\n**Bemærk:** Opret altid et nyt netværk, når du ændrer disse indstillinger."
+  },
+  "effectGreyscaleC": {
+    "markdown": "c) Test AI-modellen ved at klikke på “Teste X Bilder” (test X billeder). **Notér** trænings- og teststatistikken for de sidste 5 kørsler (i %)."
+  },
+  "effectStatisticsTitle": "Statistik for de sidste 5 kørsler (i %)",
+  "trainingStatistics": "Træningsstatistik",
+  "testStatistics": "Teststatistik",
+  "effectGreyscaleSolution": {
+    "markdown": "c) for eksempel\n- træningsstatistik: 72 %, 65 %, 69 %, 71 %, 70 %\n- teststatistik: 75 %, 69 %, 74 %, 74 %, 73 %"
+  },
+  "effectNeurons": {
+    "markdown": "Stærkt positive vægte er vist særlig blå, mens stærkt negative vægte omvendt er vist særlig røde. Jo tættere en vægt er på nul, positiv eller negativ, desto mere gennemsigtig vises den. Det samme gælder for neuroners aktiveringer i testkørsler."
+  },
+  "effectNeuronsA": {
+    "markdown": "a) **Angiv**, hvilke neuroner i dit netværk der svarer til hvilke pixels på billedet, og **forklar**, hvordan man kan se det."
+  },
+  "effectNeuronsB": {
+    "markdown": "b) **Angiv**, hvilke neuroner i dit netværk der svarer til hvilken klasse (lys, mørk, grå), og **forklar**, hvordan man kan se det."
+  },
+  "effectNeuronsHint": {
+    "markdown": "**Bemærk:** Brug et fortrænet netværk med en god teststatistik, ellers kan netværket oftere lave forkerte forudsigelser."
+  },
+  "effectNeuronsSolution": {
+    "markdown": "a) 1. inputneuron øverst til venstre, 2. inputneuron øverst til højre, 3. inputneuron nederst til venstre, 4. inputneuron nederst til højre.\nForklaring: Sort-hvid-værdierne hænger sammen med inputlagets neuroner, billederne består af 4 pixels: Jo lysere eller mere gennemsigtig en neuron er, desto mørkere er farven (farveinformation 0), og jo mørkere en neuron er (farveinformation tættere på 1), desto lysere er farven.\n\nb) 1. outputneuron: mørk, 2. outputneuron: grå, 3. outputneuron: lys.\nJo blåere outputneuronen er, desto højere er dens værdi og omvendt. Hvis billedet er lyst, vil neuronen for klassen lys altså være mest blå. Det samme gælder de to andre outputneuroner for mørk og grå."
+  },
+  "effectError": {
+    "markdown": "På billedet nedenfor ser du det kunstige neurale netværk (KNN) fra videoen. Det skal genkende håndskrevne cifre."
+  },
+  "effectLabelTitle": "Begreb: label",
+  "effectLabel": {
+    "markdown": "Bjælken til højre står for det håndskrevne ciffers **faktiske klasse**. Hvert trænings- og testbillede gemmes sammen med denne information. Den kaldes **label**."
+  },
+  "effectErrorA": {
+    "markdown": "a) **Beskriv**, hvad der sker her."
+  },
+  "effectErrorB": "b) Læs følgende infotekst om fejl.",
+  "effectMountainsTitle": "Fejlen som bjerglandskab",
+  "effectMountains": {
+    "markdown": "*Denne og følgende infotekster i dette afsnit er AI-genererede (redigeret): ChatGPT baseret på https://databasecamp.de/ki/backpropagation-grundlagen*\n\nMan kan forestille sig fejlen som et kæmpestort tredimensionelt bjerglandskab.\n\n- Højt oppe på bjergene er fejlen stor.\n- Dybt nede i dalen er fejlen lille."
+  },
+  "effectMountainsEnd": {
+    "markdown": "Figur 3: fejlbjerge og dale\n\nMålet med træningen er klart: Netværket skal så hurtigt som muligt ned i den dybe dal. Men hvor går det hurtigst nedad? Det er præcis det, **gradientnedstigning** besvarer. Den præcise definition af begrebet “gradient” er kompliceret og ikke så vigtig for os. Det vigtige er, at gradienten viser netværket retningen for den **stejleste nedstigning** – altså den hurtigste vej ned til færre fejl. Efter hvert træningstrin kommer det nærmere en dal – altså en bedre forudsigelse."
+  },
+  "effectErrorC": {
+    "markdown": "c) **Angiv**, hvor stor fejlen (fejlbjerget) er for klassen “2” i vores eksempel."
+  },
+  "effectChanges": {
+    "markdown": "d) **Nævn** muligheder for, hvad man kan ændre i KNN’et efter et træningstrin for at få en mindre fejl."
+  },
+  "effectChangesTitle": "Hvad man kan ændre",
+  "change": "Mulighed",
+  "effectErrorE": {
+    "markdown": "e) **Forklar**, hvorfor det ikke er let at finde ud af, hvor i KNN’et fejlen ligger."
+  },
+  "effectBackpropagationTitle": "Derfor arbejder KNN’et baglæns under træningen",
+  "effectBackpropagation": {
+    "markdown": "For at finde ud af, hvilke vægte og bias der virkelig var ansvarlige, begynder netværket bagfra – ved outputlaget, hvor fejlen bliver synlig.\n\nDerfra sendes fejlen trin for trin baglæns gennem netværket:\n\n- Hvilke neuroner påvirkede den forkerte beslutning?\n- Hvilke forbindelser var særlig vigtige?\n- Hvilke blev næsten ignoreret?\n\n➔ Hvilke vægte og bias skal ændres?\n\nDette baglæns gennemløb af netværket kaldes **backpropagation** (“tilbageføring af fejlen”). Netværket beregner for hvert lag, hvordan parametrene skal ændres, så fejlen bliver mindre."
+  },
+  "effectSteps": {
+    "markdown": "f) **Sammenfat** nu træningsprocessen i stikord i 4–5 trin. Brug begreberne “label”, “bias”, “vægte”, “forudsigelse”, “backpropagation” og “gradientnedstigning”."
+  },
+  "effectStepsTitle": "Træningsprocessen",
+  "step": "Trin",
+  "effectErrorSolution": {
+    "markdown": "a) Det neurale netværk ser på et håndskrevet 2-tal. Billedet består af 784 pixels, som gives videre som tal til netværkets første lag. Derfra vandrer informationen gennem mange neuroner og lag. Hver neuron bearbejder værdierne med sine vægte, bias og aktiveringsfunktionen. Til sidst laver outputlaget sin forudsigelse: “Det er sandsynligvis et 3- eller et 6-tal.” Men det rigtige svar var egentlig 2. Netværket tog altså tydeligt fejl.\n\nc) 0,8\n\nd) bias, vægte\n\ne) Men hvor præcis opstod fejlen? Netværket har mange lag med utallige forbindelser. Når det forkerte tal kommer ud til sidst, er det klart, at netværket har lavet en fejl, og også hvor stor den er (for vores 2-tal med en forudsigelse på 0,2 ville det være 0,8 ved siden af). Men det er ikke straks klart: Hvor præcis er fejlen? Hvilken neuron forårsagede den? Måske genkendte et tidligt lag allerede formen på “2” forkert. Måske opstod fejlen først helt til sidst. Og noget andet gør det kompliceret: Selv hvis en neuron “regner forkert”, behøver det slet ikke at være vigtigt. Det næste lag kunne næsten ignorere værdien – fx fordi forbindelsen har en vægt tæt på 0. Hvor meget en neuron bidrager til fejlen, afhænger altså også af, hvordan de efterfølgende lag behandler dens resultat.\n\nf) Netværket\n1. laver en forudsigelse,\n2. tjekker label og måler fejlen,\n3. følger fejlen baglæns gennem netværket ved hjælp af backpropagation,\n4. finder ud af, hvilke vægte og bias der var ansvarlige og hvor meget,\n5. og ændrer dem i retning af den stejleste nedstigning (gradientnedstigning).\n\n3. og 4. kan også slås sammen.\n\n*Tekster til a), e) og f) AI-genererede (redigeret): ChatGPT baseret på https://databasecamp.de/ki/backpropagation-grundlagen*"
+  },
+  "effectEpochs": {
+    "markdown": "a) **Begrund**, hvordan antallet af epochs og overfitting hænger sammen."
+  },
+  "effectSplit": {
+    "markdown": "b) Under “Netzkonfiguration” (netværkskonfiguration) ser du, at datasættet er delt i træningsbilleder og testbilleder. Det neurale netværk trænes kun på træningsbilleder, mens testbilleder kun bruges til at teste. **Forklar**, hvorfor det er vigtigt."
+  },
+  "effectSplitHint1": "Overvej, hvilket problem der ville opstå, hvis man også trænede et KNN med testbillederne.",
+  "effectSplitHint2": "Prøv, hvad der sker, hvis man træner et KNN med testbilleder. Kopiér alle testbilleder over i mappen med træningsbilleder, træn så en ny model med dem, og test den.",
+  "effectSplitHint3": "Hvorfor er dette bedre resultat et problem, når modellen nu bruges i den virkelige verden på endnu andre nye billeder?",
+  "effectDataSolution": {
+    "markdown": "a) Overfitting: Jo flere epochs netværket trænes på træningsdata, desto flere irrelevante detaljer fra dem lærer det udenad.\n\nb) Adskillelsen af træningsdata og testdata er vigtig, for at man overhovedet kan se, hvornår netværket er overfittet, altså kun lærer udenad. Normalt bliver netværket på et tidspunkt ikke længere bedre på testdata, mens det stadig bliver bedre på træningsdata. Men hvis man træner det på testdata, bliver det også ved med at blive bedre på testdata, fordi det også lærer dem udenad. Flere data kan godt hjælpe med at genkende mønstre bedre, men så kan man ikke længere se, hvornår netværket er overfittet og derfor i virkeligheden igen forudsiger dårligere."
+  },
+  "effectBack": {
+    "markdown": "Lad os vende tilbage til AWS. Her betyder KNN’ets effektivitet især, hvor godt det skelner mellem civile og militære mål. Det kan fx betyde, om AWS’et kan skelne en boligblok fra en militærbase. I det sidste afsnit fandt du allerede ud af, at et KNN’s effektivitet afhænger meget af repræsentative træningsdata. I dette afsnit har du lært flere tekniske faktorer, som et KNN’s effektivitet afhænger af."
+  },
+  "effectFactors": {
+    "markdown": "**Forklar**, hvordan et AWS’s effektivitet (test-accuracy) hænger sammen med følgende faktorer. Brug eksempler, hvor AWS’et skal skelne mellem *boligblok* og *militærbase*."
+  },
+  "effectFactorsA": "a) antal neuroner og skjulte lag",
+  "effectFactorsB": "b) egnede bias og vægte (gennem backpropagation og gradientnedstigning)",
+  "effectFactorsC": "c) antal epochs",
+  "effectFactorsD": "d) opdeling af data i separate trænings- og testdata",
+  "effectFactorsSolution": {
+    "markdown": "a) Antal neuroner og skjulte lag: nok neuroner og lag til overhovedet teoretisk at kunne gengive komplekse mønstre i form af bias og vægte: Et enkelt hus er måske ikke altid nok til at afgøre, om det er en boligblok eller en militærbase, måske først samspillet mellem flere bygninger og anlæg.\n\nb) Bias og vægte (gennem træning): egnede bias og vægte til konkrete mønstre → jo mere egnede, desto mere effektivt er KNN’et → pigtrådshegn, skydebane osv. skal kunne genkendes som sådan.\n\nc) Antal epochs: Jo flere epochs, desto flere detaljer læres → bedre mønstre, fx pigtrådshegn, vagttårne, kørende kampvogne, skydebaner, men også overfitting ved læring af irrelevante mønstre i træningsdata (mindre ved repræsentative træningsdata).\n\nd) Opdeling af data i separate trænings- og testdata: Med en opdeling kan datas repræsentativitet bedømmes bedre bagefter. Ingen opdeling → flere data og mønstre at lære af, men ingen meningsfuld kontrol mulig: Kan pigtråd fx genkendes, hvis den ikke ser 1:1 ud som på træningsbilledet eller er fastgjort anderledes, eller hvis skydebanen ligger et andet sted i forhold til indgangene?"
+  },
+  "effectFlags": {
+    "markdown": "Vælg nu datasættet “Flaggen 6x6 Rauschen” (flag 6x6 støj) i [NetVisard](https://evadid.it/Netvisard/), download det, pak zip-filen ud, og upload det til NetVisard. Datasættet består af flaglignende billeder, der er tilsat støj, altså pixelerede. Netværket skal senere genkende dem som enten lodrette (v) eller vandrette (h)."
+  },
+  "effectFlagsA": "a) Opret et nyt neuralt netværk, der egner sig til formålet, og træn det, så det opnår de bedst mulige resultater.",
+  "effectFlagsB": {
+    "markdown": "b) **Forklar**, hvilken virkning læringsraten har på KNN’ets effektivitet og hvorfor.\n\n**Tip:** Tænk igen på metaforen med fejlbjergene."
+  },
+  "effectFlagsSolution": {
+    "markdown": "b)\n- For lille læringsrate: Netværket forbedrer sig efter et stykke tid ikke længere; det kommer ikke ud af en højtliggende dal og længere ned.\n- For stor læringsrate: Netværket bliver ustabilt, forbedres og forværres hele tiden pludseligt og finder oftest ikke den dybe dal, men en eller anden tilfældig dal, der passer bedre til den aktuelle, til tider meget specifikke batch."
+  },
+  "effectEnd": {
+    "markdown": "Du kender nu de tekniske grundlag for AWS. Først beskæftigede du dig med træningsdata og derefter med KNN’ers opbygning, inklusive læringsprocessen i de skjulte lag. Men indtil videre er det uklart, hvad et KNN egentlig lærer i de skjulte lag. Det næste afsnit handler om gennemsigtighed. Her kaster vi lys ind i de skjulte lag for at forstå grundene til klassifikationer."
+  },
+  "transparencyTitle": "Gennemsigtighed – Hvorfor bør grundene til AWS’ers klassifikationer være gennemsigtige?",
+  "transparencyLrpTitle": "Begreb: Layerwise-Relevance-Propagation (LRP)",
+  "transparencyLrp": {
+    "markdown": "**Layerwise-Relevance-Propagation (LRP)** er en metode til at **gøre grundene til AI-klassifikationer synlige**. Et eksempel til illustration: Billedet nederst til venstre genkendes som et slot. Med LRP beregnes det for hver pixel i billedet, hvor relevant den var for klassifikationen som slot. Billedet nederst til højre viser denne beregnede relevans for alle pixels, et såkaldt *saliency map* (relevanskort). Særlig relevante pixels er vist stærkt røde, mens pixels, der taler stærkt imod klassifikationen, er vist stærkt blå."
+  },
+  "transparencyReasons": {
+    "markdown": "**Angiv** grunden til følgende klassifikationer."
+  },
+  "transparencyReasonsSolution": {
+    "markdown": "Begge klassifikationer er mere eller mindre rigtige:\n\n1. Huset genkendes på huset, plateauet og hegnet ved bredden (hovedsageligt, selvom billedets hjørner af uforklarlige grunde også var relevante).\n2. Bilen genkendes på bilerne (mellemrummene imellem havde åbenbart også en vis relevans)."
+  },
+  "transparencyProblem": {
+    "markdown": "Her er klassifikationen rigtig, og saliency maps viser grundene til den. På husbilledet er det hovedsageligt huset, der er markeret rødt, og på bilbilledet bilerne. Men to andre slags tilfælde er problematiske: For det første, når klassifikationen og dens grunde er forkerte. Og for det andet, når KNN’ets klassifikation er rigtig, men sker af de forkerte grunde."
+  },
+  "transparencyWrong": {
+    "markdown": "Følgende billeder er klassificeret rigtigt af et KNN, men af de forkerte grunde. **Forklar**, hvilke grunde KNN’et havde til følgende klassifikationer, og hvordan det kan være kommet dertil.\n\n**Bemærk:** Her er neutrale pixels vist grønne."
+  },
+  "transparencyWrongSolution": {
+    "markdown": "a) Vandmærke fra hesteelskere → oftest hestefotos\n\nb) Hav med bølger omkring krydstogtskibet → sandsynligvis skib (billeder af hav med bølger uden skib er sjældnere i databasen)"
+  },
+  "transparencyHans": {
+    "markdown": "Se følgende video: [Kluger Hans – Das Pferd, das rechnen konnte](https://www.youtube.com/watch?v=OlhR1pGfGY0) (Kloge Hans – hesten, der kunne regne)."
+  },
+  "transparencyHansA": {
+    "markdown": "a) **Beskriv**, hvad Kloge Hans’ trick var til at løse matematikopgaver for det meste rigtigt, men af de forkerte grunde."
+  },
+  "transparencyHansB": {
+    "markdown": "b) **Forklar**, hvad Kloge Hans-tricks har med KNN’er at gøre."
+  },
+  "transparencyHansSolution": {
+    "markdown": "a) Kloge Hans var en hest, som alle troede kunne regne; i virkeligheden aflæste den kun spørgerens mimik og gestik og vidste derfor, hvornår den skulle holde op med at stampe med hovene → den havde ingen anelse om regning.\n\nb) KNN’er kan også udnytte sådanne tricks og dermed hurtigt finde formodede mønstre, der ikke længere virker eller er upålidelige på rigtige data (heuristiske metoder)."
+  },
+  "transparencyFaces": {
+    "markdown": "Et KNN er trænet til at skelne mænd og kvinder. Nedenfor ser du testbilleder med KNN’ets forudsigelser. Relevante pixels er vist gule, mens neutrale er turkise og modsatrettede blå."
+  },
+  "transparencyTricks": {
+    "markdown": "a) **Nævn** Kloge Hans-tricks, der bruges til klassifikationen."
+  },
+  "transparencyTricksTitle": "Kloge Hans-tricks",
+  "trick": "Trick",
+  "transparencyStereotypes": {
+    "markdown": "b) **Forklar**, hvilke af Kloge Hans-tricksene der hænger sammen med stereotyper, og hvorfor stereotyper pludselig dukker op i en AI-model."
+  },
+  "transparencyLabels": {
+    "markdown": "c) **Begrund**, hvordan stereotyper selv med helt korrekte labels kan komme ind i et KNN alene gennem valget af træningsdata."
+  },
+  "transparencyFacesSolution": {
+    "markdown": "a)\n- små briller taler for klassifikationen “mand” og imod “kvinde”\n- store briller taler for “kvinde”\n- skinnende eller farverige læber taler for “kvinde”\n- kort hår og skæg taler for “mand”\n\nb)\n- stereotyper: “kvinder har langt hår og mænd kort hår” og “kvinder bruger læbestift og mænd ikke”\n- AI-modellen bygger på et datasæt, som mennesker har labelet, og som andre mennesker igen har anset for repræsentativt nok.\n\nc) Selv med perfekte labels kan valget af træningsdata og valget af tilgængelige labels repræsentere stereotyper:\n- Også kvinder kan have kort hår eller små briller (forekom nok ikke eller for sjældent i træningsdata for “kvinde”).\n- Mænd kan også have skinnende eller farverige læber (forekom nok ikke eller for sjældent i træningsdata for “mand”).\n- Transpersoner tages sandsynligvis ikke i betragtning og ville så ofte blive genkendt forkert.\n- Ikke-binære personer ud over labelsene “mand” og “kvinde” mangler."
+  },
+  "transparencyLearning": {
+    "markdown": "**Placér** Kloge Hans-problemet og overfitting i KNN’ers læringsproces. Brug begreberne “gradientnedstigning”, “første den bedste dal”, “laveste dal i omegnen”, “træningsdata” og “testdata”."
+  },
+  "transparencyLearningSolution": {
+    "markdown": "- Overfitting: Efter lang tid, når der ikke er mere at hente i træningsdata, og de rigtige mønstre allerede er lært, læres flere og flere uvigtige detaljer udenad.\n- Kloge Hans-problemet: hurtig, relativt høj sikkerhed hos KNN’et, som dog måske helt ignorerer de rigtige mønstre (som ved skibet), især når data er så begrænsede, at de ikke giver noget bedre, fordi der er tilfældige fællestræk i træningsdata.\n- teknisk med bjerglandskabet:\n  - Kloge Hans-problemet: første den bedste dal (relativt lav fejl)\n  - overfitting: søger i nærheden efter den laveste dal, men retter sig for meget efter træningsdata og finder en stadig lavere dal for dem ved at lære stadig mere irrelevante mønstre, som ikke er den laveste for testdata"
+  },
+  "transparencyScenarioTitle": "Lad os nu vende tilbage til AWS!",
+  "transparencyScenario": {
+    "markdown": "**AWS-design og AWS-indsats:** Forestil dig, at det amerikanske militær indsætter en autonom drone. Den træffer selvstændigt beslutninger om, hvilke mål den eliminerer. Dens test-accuracy ved genkendelse af civile er 99,4 % og ved fjendtlige soldater 99,1 %. Der er dog en menneskelig operatør, der overvåger den hele tiden via en live-videostream og kunne stoppe den i en nødsituation. For at gøre det muligt for operatøren at gribe ind informerer AWS’et operatøren 5 sekunder før eliminering af målene om den planlagte eliminering og målenes klasser.\n\n**Scenarie:** AWS’et genkender to kvindelige oprørere. Målene er faktisk meget langt væk, så operatøren kan se meget lidt på livestreamen. Men da han zoomer ind, synes han vagt at se et fremadrettet geværløb og griber ikke ind, også fordi AWS’et ellers altid har ret. I virkeligheden er det to vandrere, hvoraf den ene pegede med en vandrestav mod det næste bjerg. For AWS’et var det derimod afgørende, at de begge bar rygsække i camouflagefarver og var kvinder, fordi sådanne civile ikke forekom i træningen."
+  },
+  "transparencyDroneA": {
+    "markdown": "a) **Forklar**, hvorfor der her er tale om et Kloge Hans-problem."
+  },
+  "transparencyDroneB": {
+    "markdown": "b) **Begrund** ud fra dette scenarie, hvorfor grundene til AWS’ers klassifikationer bør være gennemsigtige."
+  },
+  "transparencyDroneC": {
+    "markdown": "c) **Forklar** ud fra scenariet, hvorfor selv saliency maps nogle gange ikke kunne være nok til at forhindre, at et AWS sigter på og dræber civile."
+  },
+  "transparencyDroneSolution": {
+    "markdown": "a)\n- AWS’et lærer ud fra begrænsede træningsdata, at kvinder kun bærer rygsække i camouflagefarver, hvis de er oprørere/soldater, og at civile kvinder ikke kan bære rygsække i camouflagefarver → genvej med hurtig, oftest god forudsigelse,\n- som dog ikke er en passende grund til at klassificere dem som oprørere (ingen logisk eller empirisk nødvendig sammenhæng).\n\nb)\n- AWS’et lærer mønstre og har derfor grunde til sine klassifikationer; at holde operatøren i uvished om grundene skaber unødig forvirring.\n- Klassifikationerne afgør her menneskers liv og død: Civile, der fejlagtigt klassificeres som soldater/oprørere, bliver dræbt, hvilket er en krigsforbrydelse.\n- AWS’et har ikke 100 % test-accuracy for civile, så der er fare for fejlgenkendelse → det kan kun operatøren forhindre, og bedst, hvis vedkommende kan forstå grundene til klassifikationen.\n\nc)\n- En live-videostream indeholder tusindvis af enkeltbilleder, og de relevante mønstre kan måske kun ses på nogle af dem → der er for lidt tid til at analysere dem alle.\n- Forkerte mønstre kan ikke altid ses på et enkelt billede, men nogle gange først, når man ser på flere forkert klassificerede billeder.\n- De mønstre, KNN’et genkender, kunne endda være rigtige, men mennesker kan nogle gange ikke bruge saliency map’et til noget (for uskarpt eller et ukendt, men rigtigt mønster) → de kunne på et tidspunkt stole blindt på KNN’et, hvis det viser sig oftest at have ret i disse tilfælde.\n- Bekræftelsesbias: søgning efter yderligere indicier, der bekræfter AWS-klassifikationen, fordi man blot ikke kunne se det formodede geværløb ordentligt."
+  },
+  "transparencyEnd": {
+    "markdown": "I dette afsnit har du undersøgt grundene til KNN’ers klassifikationer. Du har fundet ud af, at AWS bør være gennemsigtige, så Kloge Hans-tricks kan opdages i stedet for at føre til tragiske fejl, der koster civile livet. Disse fejl kan opstå tilfældigt gennem dårligt lærte mønstre. Men de kan også opstå gennem menneskelige stereotyper ved valget af træningsdata. Det rejser spørgsmålet, om AWS’ers KNN’er virkelig er mere neutrale end menneskelige soldater."
+  },
+  "neutralityTitle": "Neutralitet – Er et AWS mere neutralt end menneskelige soldater?",
+  "neutralityObjectiveTitle": "Begreb: neutral ≠ objektiv",
+  "neutralityObjective": "En neutral påstand behøver ikke at være faktuelt rigtig, kun upartisk og uafhængig af følelser; en objektiv påstand skal være begge dele.",
+  "neutralityLead": {
+    "markdown": "For at besvare spørgsmålet ovenfor har vi først brug for et forslag til et så neutralt AWS som muligt. For at man kan afgøre, om det overhovedet er neutralt, skal det desuden være gennemsigtigt."
+  },
+  "neutralityProposal": {
+    "markdown": "**Udarbejd** et groft forslag til, hvordan man kan designe eller indsætte et AWS så gennemsigtigt og neutralt som muligt for at undgå, at menneskelige stereotyper påvirker klassifikationen, eller i det mindste at det ikke kommer til krigsforbrydelser. Tag højde for problemer som fx overfitting, Kloge Hans-tricks og den begrænsede adgang til militært repræsentative data."
+  },
+  "neutralityProposalTitle": "Forslag til et gennemsigtigt og neutralt AWS",
+  "proposal": "Punkt i forslaget",
+  "neutralityProposalSolution": {
+    "markdown": "fx 5 fra følgende liste:\n\n**Indsats**\n- Et menneske overvåger alle beslutninger om at dræbe og ødelægge.\n- AWS’et foreslår, og et menneske skal bekræfte ELLER har i det mindste mulighed for at gøre indsigelse.\n- undgå civile omgivelser (indsats kun på åbent hav eller ubeboede steder)\n- definér et begrænset indsatsområde\n- opklar konkrete mål på forhånd og få dem bekræftet af mennesker, så målene kun skal bekræftes under indsatsen\n\n**Implementering/design**\n- Grundene til enhver beslutning om at dræbe og ødelægge skal være gennemsigtige og forståelige, fx saliency map med de mest sigende true positive- og false positive-billeder.\n- Et etikmodul, hvor alle gængse stereotyper er lagt ind, tjekker, om beslutningen i den aktuelle situation kan være kompromitteret af stereotyper → udføres ikke, medmindre et menneske aktivt tilsidesætter AWS’ets kommando.\n- stor indsats for god opklaring: flyve tættere på for nærbilleder, udnytte de tekniske muligheder, især bruge information fra databaser, infrarød osv.\n- kun bruge vold ved ekstremt høj forudsigelsesværdi eller eksplicit valg fra mennesker\n- indhente mange mulige svære kampsituationer fra eksperter og tage højde for dem i designet"
+  },
+  "neutralitySurveyLead": {
+    "markdown": "For at finde ud af, om et AWS er mere neutralt end menneskelige soldater, har du først brug for information om menneskelige soldaters neutralitet. Her er derfor som eksempel resultaterne af en meget citeret undersøgelse fra det amerikanske militær:"
+  },
+  "neutralitySurveyTitle": "Resultater af en undersøgelse fra det amerikanske militær under den anden Golfkrig",
+  "neutralitySurvey": {
+    "markdown": "| Område | Resultater |\n| --- | --- |\n| Overbevisninger | Kun 47 % af soldaterne og 38 % af marinesoldaterne er overbevist om, at civile bør behandles med værdighed og respekt. Langt over en tredjedel af soldaterne og marinesoldaterne sagde, at tortur burde være tilladt, enten for at redde en kammerats liv eller for at få vigtige oplysninger om oprørere. 17 % af soldaterne og marinesoldaterne var enige eller helt enige i, at alle civile burde behandles som oprørere. |\n| Adfærd | Omkring 10 % af soldaterne og marinesoldaterne angiver at have behandlet civile forkert (unødig ødelæggelse af ejendom, unødige slag og spark mod civile). |\n| Indberetning af forseelser | 45 % af soldaterne og 60 % af marinesoldaterne ville ikke indberette kammerater, hvis de havde såret eller dræbt en uskyldig civil. Under 50 % ville indberette et teammedlem for uetisk adfærd. |\n| Beslutningsevne | Trods etikundervisning rapporterede 28 % af soldaterne og 31 % af marinesoldaterne, at de havde stået i etiske situationer, hvor de ikke vidste, hvordan de skulle reagere. |\n| Følelser | Et højt aggressionsniveau, intense kamperfaringer eller psykiske problemer fordoblede sandsynligheden for forkert behandling af civile. I vrede var de mere tilbøjelige til at mishandle irakiske civile og generelt dobbelt så tilbøjelige til uetisk adfærd. Kamperfaring, især tabet af et teammedlem, hang sammen med en stigning i etiske overtrædelser. |\n\n*Arkin, Ronald (2007): Governing Lethal Behavior: Embedding Ethics in a Hybrid Deliberative/Reactive Robot Architecture, Atlanta: Georgia Institute of Technology Mobile Robot Laboratory, Technical Report GIT-GVU-07-11, https://sites.cc.gatech.edu/ai/robot-lab/online-publications/formalizationv35.pdf, s. 7f. (sammenfattet).*"
+  },
+  "neutralityTroops": {
+    "markdown": "**Fremstil** i stikord, hvor neutrale de amerikanske tropper var, eller ikke var, i den anden Golfkrig."
+  },
+  "neutralityTroopsTitle": "De amerikanske troppers neutralitet",
+  "observation": "Stikord",
+  "neutralityTroopsSolution": {
+    "markdown": "- Rigtig mange behandlede ikke civile med respekt: De brugte meningsløs vold eller ødelagde meningsløst deres ejendom og ville torturere dem for at få oplysninger; nogle gjorde det også helt uden nytte.\n- Rigtig mange dækkede over hinanden i stedet for at indberette etiske overtrædelser.\n- Erfaring på slagmarken og tabet af teammedlemmer førte hyppigt til vredesudbrud og endnu mere uetisk adfærd: følelsesmæssig ustabilitet."
+  },
+  "neutralityBookTitle": "Det gode i mennesket",
+  "neutralityBook": {
+    "markdown": "I årene efter Anden Verdenskrig blev Samuel Marshall en af sin generations vigtigste historikere. […] [Han fandt ud af, at] mange soldater, der ikke affyrede et eneste skud, netop havde udmærket sig under uddannelsen. Marshall kunne heller ikke finde forskelle mellem friske og erfarne tropper, når det gjaldt viljen til at skyde. […] Den amerikanske hær tog hans arbejde alvorligt. […] “Det sunde gennemsnitsmenneske”, skrev Marshall, “har en indre og usædvanlig uerkendt hæmning mod at dræbe et medmenneske.” […]\n\nEfter Anden Verdenskrig begyndte historikere at interviewe veteraner og fandt ud af, at mere end halvdelen af dem aldrig havde dræbt nogen. […] Under indtryk af disse resultater begyndte historikerne også at se på andre krige fra dette nye perspektiv. Tag slaget ved Gettysburg (1863) under den amerikanske borgerkrig. Efter kampene blev der fundet 27.574 musketter. Men mere end 90 procent af disse våben var stadig ladt. Det var ret mærkeligt. En soldat ville nemlig skulle bruge 95 % af tiden på at lade og 5 % på at skyde. […] Omkring 12.000 musketter var dobbelt ladt, halvdelen af dem tredobbelt. Der blev endda fundet et gevær med 23 kugler i løbet. Det giver overhovedet ingen mening. Musketterne [kunne kun] affyre én kugle […]. Hvad foregik der? […] At overlade våbnet var en perfekt undskyldning for ikke at skyde. Og hvis våbnet allerede var ladt, ladede man det bare en gang til. Og en gang til.\n\n*Bregman, Rutger (2023): Im Grunde gut. Eine neue Geschichte der Menschheit, 12. udgave, Hamburg: Rororo (Rowohlt Taschenbuch Verlag), s. 103–106 (oversat).*"
+  },
+  "neutralityCore": {
+    "markdown": "a) **Angiv** de 3 hovedudsagn om soldater fra den anden fremstilling."
+  },
+  "neutralityCoreTitle": "Hovedudsagn fra “Det gode i mennesket”",
+  "statement": "Hovedudsagn",
+  "neutralityContradictions": {
+    "markdown": "b) **Nævn** de 3 centrale modsigelser mellem det amerikanske militærs undersøgelse og fremstillingen i bogen “Det gode i mennesket”."
+  },
+  "neutralityContradictionsTitle": "Centrale modsigelser",
+  "survey": "Det amerikanske militærs undersøgelse",
+  "book": "vs. “Det gode i mennesket”",
+  "neutralityExplain": {
+    "markdown": "c) Lad os antage, at begge fremstillinger af soldater bygger på virkelige begivenheder. **Begrund**, hvordan man kan forklare disse tilsyneladende modsigelser."
+  },
+  "neutralityContradictionsSolution": {
+    "markdown": "a)\n- Følelser hæmmer drab.\n- Erfarne og uerfarne tropper har samme hæmning mod at dræbe.\n- Soldater forsøger endda at undgå vold trods ordrer ved at bruge tiden på meningsløs ladning i stedet for at skyde.\n\nb)\n- Følelser (vrede, psykiske problemer) fører til dobbelt så mange drab vs. følelser hæmmer drab (uerkendt hæmning)\n- Erfarne tropper har mindre hæmning mod at dræbe (oplevede tab → hævn) vs. erfarne og uerfarne tropper har samme hæmning mod at dræbe\n- Mange soldater sårer unødigt civile og beskadiger deres ejendom, og endnu flere dækker over andres krigsforbrydelser vs. soldater gør alt for at undgå at bruge vold\n\nc) Hvordan begge fremstillinger kan være sande på samme tid, eksempler:\n- Det amerikanske militær tog historikerens forskning så alvorligt, at det greb ind og under uddannelsen brød soldaterne ned og konfronterede dem med meningsløs vold, så de har langt færre hæmninger mod at dræbe og også mister respekten for civile og deres ejendom.\n- Her sammenlignes æbler med pærer: Tidligere krige blev for det meste ikke udkæmpet mellem professionelle soldater, men mellem værnepligtige borgere med en større modvilje mod vold. En almindelig krig og oprørsbekæmpelse er helt forskellige, fordi soldater i sidstnævnte konditioneres til at mistro enhver civil og anse dem for en potentielt farlig oprører: De ser faktisk ens ud, når de ikke bærer våben, for de har ingen uniform og ingen kendetegn.\n- Det amerikanske militærs rapport er sand, men fortolket skævt: Soldater dækker over hinanden → sympati, kammeratskab, pligtfølelse over for ens eget hold, som måske ofte har reddet ens liv, medlidenhed; soldater ved i nogle situationer ikke, hvordan de skal opføre sig etisk → kunne også være noget godt, hvis de overhovedet kan se kompleksiteten i et moralsk dilemma.\n- Oprørsbekæmpelsen har gennem faldne teammedlemmer skabt så meget vrede mod formodede civile, at hæmningen mod at dræbe ikke længere spiller nogen rolle (ikke repræsentativt)."
+  },
+  "neutralityCompare": {
+    "markdown": "**Sammenlign** menneskelige soldater med et AWS efter dit forslag ved at skitsere de centrale ligheder og forskelle."
+  },
+  "neutralityCompareSolution": {
+    "markdown": "**Mennesker**\n- kan have fordomme baseret på stereotyper\n- følelsesmæssige: kan blive følelsesmæssigt ustabile ved tab af teammedlemmer eller venner → flere etiske overtrædelser mulige\n- i normaltilstand oftest modvilje mod at bruge vold\n- kammeratlige på godt og ondt\n- ved i det mindste, når de går amok\n- tvivler på, hvordan man opfører sig etisk rigtigt\n- får før eller siden egne kamperfaringer, når de sættes ind i kamp\n\n**AWS**\n- følelsesløs maskine: kan være kompromitteret af stereotyper fra træningsdata eller valget af data, men det kan udlignes gennem overvågning\n- ingen hæmninger over for vold: ved ikke, når det går amok → overvåges af et menneske, der er i sikkerhed og ikke risikerer at miste kammerater, kun et udskifteligt AWS\n- tvivler ikke på, hvordan man opfører sig etisk rigtigt\n- intet motiv til grusomheder\n- ingen egen kamperfaring, kun færdigklassificerede data fra andres kampscenarier\n- forsigtigt: bruger kun vold ved meget høj forudsigelsesgrad; kun tilladt i bestemte omgivelser (fx ikke ved oprørsbekæmpelse i byer)\n\n**Ligheder**\n- stereotyper kan påvirke beslutninger\n- kan ubevidst begå fejl\n- kan gå amok"
+  },
+  "neutralityPosition": {
+    "markdown": "**Tag stilling** til, om et AWS efter dit forslag er mere neutralt end menneskelige soldater. Begrund det med forskellene mellem menneskelige soldater og et AWS efter dit forslag."
+  },
+  "neutralityPositionSolution": {
+    "markdown": "Ja,\n- hvis AWS er mere begrænsede med hensyn til omgivelser,\n- mere forsigtige,\n- bliver ikke følelsesmæssigt ustabile, men har ingen hæmninger over for vold,\n- kan overvåges og kontrolleres gennemsigtigt af mennesker → mennesket er så ikke i fare og mister heller ingen teammedlemmer, hvilket ofte kunne forhindre følelsesmæssig ustabilitet, og mennesket kan se, når AWS’et går amok, og stoppe det.\n- Mennesker er mere nyttige som operatører: De kan stadig sætte spørgsmålstegn ved, hvad der er etisk rigtigt, og bidrage med deres modvilje mod vold og deres kamperfaring."
+  },
+  "situationTitle": "Situationsforståelse – Kan et AWS forstå en situation lige så godt som menneskelige soldater?",
+  "situationLead": {
+    "markdown": "I dette afsnit lærer du den sidste brik at kende for at kunne tage stilling til dette hæftes hovedspørgsmål. Som påmindelse lyder det: Er et AWS mere objektivt end menneskelige soldater? Du har beskæftiget dig med KNN’ers effektivitet, gennemsigtighed og neutralitet for AWS. Men på den kaotiske slagmark kræver det mere end at genkende enkelte genstande. Også den større situation kan gøre en forskel. Spørgsmålet er stadig, om AWS er i stand til det."
+  },
+  "situationVillage": {
+    "markdown": "Forestil dig en operation til oprørsbekæmpelse i en sikh-landsby. [Et AWS] har modtaget et tip om, at eftersøgte oprørere muligvis gemmer sig i et beboelseshus. Tippet er forkert, men [AWS’et] til oprørsbekæmpelse ved det ikke.\n\nLad os se på en realistisk fortolkning foretaget af det autonome våbensystem. Der er to mulige mål, der hurtigt nærmer sig, og som begge bærer et våben. Et tredje muligt mål følger efter de to første og laver lyde, der kan forbindes med voldelig eller truende adfærd."
+  },
+  "situationVillageSource": {
+    "markdown": "Figur 4: symbolbillede af AWS’ets fortolkning af situationen (AI-genereret)\n\n*Guarini/Bello (2011): Robotic Warfare: Some Challenges in Moving from Noncivilian to Civilian Theaters, i: Lin, Patrick (red.)/Abney, Keith (red.)/Bekey, George (red.), Robot Ethics. The Ethical and Social Implications of Robotics, Cambridge/London: MIT Press, s. 130.*"
+  },
+  "situationProcedure": {
+    "markdown": "Lad os antage, at personerne med stor sikkerhed er genkendt som oprørere. **Nævn**, hvad AWS’et gør derefter."
+  },
+  "situationProcedureSolution": "Det eliminerer alle potentielle mål, der med stor sikkerhed er forudsagt som oprørere, hvis de ikke overgiver sig i tide.",
+  "situationSaliency": {
+    "markdown": "**Beskriv**, hvordan saliency map’et for AWS’ets synsfelt ville se ud. Figuren er kun en illustration. Tag udgangspunkt i teksten."
+  },
+  "situationSaliencySolution": "Våben særlig røde, ligesom eventuelt bestemt genkendelig påklædning/kendetegn.",
+  "situationHouse": {
+    "markdown": "[Forestil dig nu menneskelige landtropper i stedet for et AWS.] I huset er der tre børn og deres to forældre. To af drengene er stadig små og leger med en bold. Begge bærer desuden sikhernes kirpan (nogle gange også kaldet sikh-“dolk”). Den er et religiøst symbol og bruges ikke som våben.\n\nLige før et medlem af enheden til oprørsbekæmpelse sparker døren ind, sparker en af drengene sin bold mod døren, og begge løber efter den. Da styrkerne kommer ind i huset, ser de to unge drenge løbe hen imod dem og en chokeret mor skrige. Hun løber efter drengene og råber til dem, at de skal holde sig væk fra mændene ved døren; tropperne ved ikke, hvad hun råber, da de ikke forstår hendes sprog. Det er meget muligt, at de pågældende styrker hurtigt opfatter dette som en situation, hvor to små børn leger, og en mor, der frygter for sine børn, skriger og løber efter dem. […] Med denne fortolkning kunne vi endda forestille os, at en soldat med en gestus signalerer til børnene, at de skal holde sig væk. (Smst.)\n\nFigur 5: virkelighed (AI-genereret, ikke genkendt af AI)"
+  },
+  "situationFacts": {
+    "markdown": "**Forklar**, hvilke fakta og sammenhænge de menneskelige landtropper skal genkende for at genkende personerne i huset som civile."
+  },
+  "situationFactsSolution": {
+    "markdown": "- De potentielle mål er børn → meget unge.\n- De leger → bold.\n- Det andet potentielle mål er moren → slags interaktion (bekymret for børnene).\n- Børnenes og morens mimik → følelser → hensigter ikke fjendtlige.\n- Kirpan som religiøst symbol → dolken er ikke et våben → en kirpan-bærer er ikke et mål.\n\n⇒ Der kræves en enorm mængde baggrunds- og kontekstviden om børn, familier, bolde og sikher."
+  },
+  "situationEmotions": {
+    "markdown": "**Begrund**, hvorfor følelser er afgørende for at genkende disse fakta og sammenhænge i den menneskelige fortolkning af situationen."
+  },
+  "situationEmotionsSolution": {
+    "markdown": "- Moren ved siden af sine børn vil bare beskytte dem og ville normalt ikke angribe nogen for øjnene af sine børn af andre grunde.\n- Børn er næsten altid harmløse over for soldater eller AWS: De fleste menneskelige soldater ville aldrig kunne tilgive sig selv at have dræbt børn (selv med børnesoldater ville de nok have problemer).\n\n→ intuitiv tilbageholdenhed"
+  },
+  "situationIsotropyTitle": "Ekskurs: isotropi",
+  "situationIsotropy": {
+    "markdown": "Isotropi betegner, at alt potentielt kan være relevant for alt.\n\nHvad kunne prisen på te i Kina have med Habibs hjerteanfald at gøre? Tja, det kommer an på. Hvis Habib har investeret meget i virksomheder, der eksporterer te fra Kina, og Habib lider af en hjertesygdom, der gør ham udsat for hjerteanfald, når han er under enormt følelsesmæssigt stress, og han erfarer, at prisen på te i Kina er faldet markant, hvilket fører til betydelige tab i hans portefølje og udløser et højt niveau af stress og angst hos ham, så kunne det sagtens være, at prisen på te i Kina er relevant for at forklare Habibs hjerteanfald.\n\nDet er svært på forhånd, uden at kende detaljerne i en situation, at sige, hvilke oplysninger der kunne være relevante for at begrunde en påstand eller en handling, og hvilke der ikke er.\n\n*Guarini & Bello 2011: s. 132*"
+  },
+  "situationIsotropyProblem": {
+    "markdown": "**Forklar**, hvorfor isotropi er et problem for AWS’et i sikh-huset og ikke altid kan undgås på forhånd gennem yderligere oplysninger."
+  },
+  "situationIsotropyProblemSolution": {
+    "markdown": "- Det centrale punkt er: Hvordan ved jeg, hvilke oplysninger der er relevante, og hvilke der ikke er?\n- Er en dolk relevant for at være oprører? Normalt ja, men ikke nødvendigvis; en kirpan taler imod, medmindre en sikh går amok og bruger sin kirpan som våben; heller ikke en jagtkniv behøver at tale for, men kan, især hos oprørere sammenlignet med professionelle soldater.\n- Børnesoldater findes, men oftest taler det, at det er et barn, imod, at det er en soldat.\n- Hvilke oplysninger der er relevante for at genkende nogen fx som oprører, må et menneske ofte bedømme på ny ud fra detaljerne i situationen; det er ikke almengyldigt og altid det samme; AWS kan (endnu) ikke det."
+  },
+  "situationCompareA": {
+    "markdown": "a) **Sammenlign** situationsforståelsen hos et AWS efter dit forslag med menneskelige soldaters ved at komme ind på begges styrker og svagheder."
+  },
+  "situationCompareB": {
+    "markdown": "b) **Tag stilling** til, om situationsforståelsen hos et AWS efter dit forslag kommer på højde med menneskelige soldaters."
+  },
+  "situationCompareSolution": {
+    "markdown": "a)\n- Isotropi rammer begge – både AWS og menneskelige soldater: Også mennesker kan fejlagtigt tolke kirpaner som farlige våben hos børnesoldater.\n- Men for AWS er isotropi endnu mere problematisk på grund af fraværet af følelser og den dermed forbundne følelsesmæssige intelligens med social kontekstviden → intuitiv tilbageholdenhed; en styrke hos mennesker (overstiger ren billedklassifikations evner).\n- Mennesker er stressede og kan derfor begå fejl, det kan AWS ikke.\n\nb) Nej: Mennesker kan godt være stressede, men som regel er de alligevel så øvede i og gennem følelser konditioneret til at opfatte situationer og forstå dem med social kontekstviden, at de samlet set forstår situationer bedre end AWS."
+  },
+  "situationImproved": {
+    "markdown": "**Udarbejd** et forbedret forslag til, hvordan man kunne implementere eller indsætte AWS, så også isotropi så vidt muligt undgås."
+  },
+  "situationImprovedTitle": "Forbedret forslag",
+  "situationImprovedSolution": {
+    "markdown": "Mulige tilgange:\n\n**Indsats**\n- lade det overvåge af mennesker (begrænse autonomi): Et menneske skal bekræfte eller kan gribe ind (muliggøre høj gennemsigtighed ud over saliency maps)\n\n**Implementering**\n- sikre, at mennesker også ved fejlinformation fra databaser har ret til at tilsidesætte drabsbeslutninger\n- integrere et social encoder-modul: tolker mimik, gestik og mellemmenneskelige sammenhænge; inddrager psykologisk, kulturel, religiøs og etnisk kontekstviden\n- træne AI’en med almen viden (en blanding af noget som ChatGPT og AWS)\n- tjekke/filtrere træningsdata for stereotyper\n- hukommelse til at lære af fejl (ikke nødvendigvis drab, kan også bare være en operatørs indsigelse mod et drab); indsigelser skulle dog begrundes bagefter\n- sørge for lav forudsigelsessikkerhed for genstande uden for fordelingen (out of distribution, kan ikke placeres i nogen kendt klasse)"
+  },
+  "objectivityTitle": "Objektivitet – Er et AWS mere objektivt end menneskelige soldater?",
+  "objectivityLead": {
+    "markdown": "Nu har du fået nok baggrundsviden om KNN’ers og AWS’ers muligheder og problemer til at kunne besvare dette hæftes hovedspørgsmål ordentligt!"
+  },
+  "objectivityHierarchy": {
+    "markdown": "De behandlede afsnit er alle kriterier for et objektivt AWS. **Placér** følgende begreber i hierarkiet: “repræsentative træningsdata”, “effektivitet”, “gennemsigtighed”, “neutralitet”, “situationsforståelse”. Hierarkiet har to hovedkriterier; det første har tre underpunkter, det andet to."
+  },
+  "termRepresentative": "repræsentative træningsdata",
+  "termEffectiveness": "effektivitet",
+  "termTransparency": "gennemsigtighed",
+  "termNeutrality": "neutralitet",
+  "termSituation": "situationsforståelse",
+  "mainCriterion": "hovedkriterium",
+  "partOfEffectiveness": "underpunkt til effektivitet",
+  "partOfNeutrality": "underpunkt til neutralitet",
+  "objectivityFurther": {
+    "markdown": "**Supplér** de underpunkter, der stadig mangler i hierarkiet."
+  },
+  "objectivityHierarchySolution": {
+    "markdown": "Objektivitet kræver:\n- **effektivitet** i at skelne mellem fjendtlige soldater og civile → objektiv konstatering af fakta\n  - repræsentative træningsdata\n  - god træning\n  - situationsforståelse\n- **neutralitet** (upartiskhed)\n  - som kræver gennemsigtighed"
+  },
+  "objectivityQuestions": {
+    "markdown": "For at besvare, om AWS er mere objektive end menneskelige soldater, skal du altså besvare to delspørgsmål:\n\n1. Er AWS mere effektive end menneskelige soldater?\n2. Er AWS mere neutrale end menneskelige soldater?"
+  },
+  "objectivityEffectivenessA": {
+    "markdown": "a) **Diskutér** i stikord styrker og svagheder ved AWS og menneskelige soldater med hensyn til effektivitet. Tag udgangspunkt i underpunkterne til effektivitet fra hierarkiet i opgave 1."
+  },
+  "objectivityEffectivenessTitle": "Effektivitet: styrker og svagheder",
+  "awsMoreEffective": "AWS mere effektive",
+  "soldiersMoreEffective": "menneskelige soldater mere effektive",
+  "objectivityEffectivenessB": {
+    "markdown": "b) **Tag stilling** til spørgsmålet, om AWS er mere effektive end menneskelige soldater."
+  },
+  "objectivityEffectivenessSolution": {
+    "markdown": "For og imod-liste som sammenfatning af resultaterne fra de foregående afsnit:\n\n**AWS mere effektive**\n- \\+ Med så repræsentative træningsdata som muligt og god træning kan AWS’ers KNN’er genkende mere subtile mønstre, eventuelt også i pixelerede billeder → flere true positives.\n- − Men det kan også være forkerte mønstre ved overfitting eller mangel på bestemte data.\n\n**Mennesket mere effektivt**\n- \\+ Situationsforståelse takket være følelser ekstremt pålidelig sammenlignet med AWS; skulle først efterlignes; kun i en fjern fremtid kunne et AWS overgå mennesket her → færre false positives.\n- − Men stress kan påvirke dem.\n\n→ Mennesket og AWS er hver især bedre på forskellige områder; ingen er klart overlegen (i den nærmeste fremtid)."
+  },
+  "objectivityNeutralityA": {
+    "markdown": "a) **Diskutér** i stikord styrker og svagheder ved AWS og menneskelige soldater med hensyn til neutralitet. Inddrag også gennemsigtighed som underpunkt."
+  },
+  "objectivityNeutralityTitle": "Neutralitet: styrker og svagheder",
+  "awsMoreNeutral": "AWS mere neutrale",
+  "soldiersMoreNeutral": "menneskelige soldater mere neutrale",
+  "objectivityNeutralityB": {
+    "markdown": "b) **Tag stilling** til spørgsmålet, om AWS er mere neutrale end menneskelige soldater."
+  },
+  "objectivityNeutralitySolution": {
+    "markdown": "**AWS mere neutrale**\n- \\+ fravær af følelser eller bevidste stereotyper → ingen bevidste grusomheder\n- − men heller ingen hæmninger mod at dræbe\n- − Valget af træningsdata kan alligevel gøre menneskelige stereotyper relevante for klassifikationen og kompromittere den.\n\n**Mennesket mere neutralt**\n- \\+ har en følelsesmæssig hæmning mod at dræbe, medmindre den er trænet væk\n- \\+ kan modvirke bevidste stereotyper, hvis vedkommende vil; har evnen til refleksion\n- − På grund af ubevidste stereotyper og vrede ved tab af teammedlemmer kan de skade civile unødigt.\n\n→ KNN’er er ikke automatisk neutrale eller mere neutrale end menneskelige soldater; på grund af skjulte stereotyper i træningsdata og Kloge Hans-problemet skal de igen og igen tjekkes af udviklere og også operatører; disse oplever ingen tab af teammedlemmer på grund af den sikre afstand til slagmarken → behov for gennemsigtighed og menneskelig overvågning ved indsatser (i hvert fald så længe KNN’er ikke leverer mere neutrale resultater end mennesker)."
+  },
+  "objectivityJudgement": {
+    "markdown": "**Vurdér** nu, om AWS er mere objektive end menneskelige soldater. Gå ud fra et realistisk muligt AWS. Du må også argumentere for en kombination af AWS og operatør i indsatsen. Det vigtige er, at du begrunder dit standpunkt."
+  },
+  "objectivityJudgementSolution": {
+    "markdown": "- AWS kunne på et tidspunkt blive mere objektive end menneskelige soldater, men på grund af problemerne er det ikke til at forudse.\n- Effektivitet (som test-accuracy):\n  - højere, hvis fejlgenkendelser (false positives) kan undgås;\n  - Kloge Hans-problemer er et alvorligt indhug i effektiviteten, fordi de ikke ville ske for mennesker på den måde (åbenlyse fejl) → måske undgåelige gennem mere rationel, logisk tænkning;\n  - situationsforståelse er svær uden et ekstremt godt social encoding-modul: uklart, hvornår noget sådant bliver muligt;\n  - mennesker kan gennem følelser vige tilbage fra forkerte, men også legitime drab, men de kan også føle vrede gennem tab og begå grusomheder, fx mod civilbefolkningen.\n- Neutralitet:\n  - ens for AWS og mennesker: hos AWS er kompromitterede træningsdata mulige, hos mennesker følelser og stereotyper, der begrænser neutraliteten;\n  - kompromitterede data skulle på en eller anden måde genkendes og filtreres fra → endda ud over Kloge Hans-problemet, når data slet ikke længere giver objektive kriterier for genkendelse.\n- AWS er endnu ikke mere objektive: De skal overvinde de nævnte problemer."
+  },
+  "responsibilityTitle": "Ansvar – Hvem bærer det moralske ansvar for krigsforbrydelser begået af AWS?",
+  "responsibilityLead": {
+    "markdown": "Selv hvis du mener, at AWS er mere objektive end menneskelige soldater, betyder det ikke automatisk, at man bør indsætte AWS. Der er nemlig nogle tungtvejende modargumenter. Et af dem handler om det moralske ansvar for drab begået af AWS. Det kommer vi til nu."
+  },
+  "responsibilityCase": {
+    "markdown": "Forestil dig, at en drone styret af en højt udviklet kunstig intelligens målrettet bomber soldater, der tydeligt har givet til kende, at de vil overgive sig. Disse fjendtlige soldater har lagt deres våben og udgør ingen umiddelbar trussel mod venligtsindede styrker eller civile."
+  },
+  "responsibilityCaseEnd": {
+    "markdown": "Figur 6: soldater overgiver sig til en drone – skærmbillede af en virkelig droneindsats i krigen i Ukraine\n\nDet skal også påpeges, at dette bombeangreb ikke var en fejl; der var ingen fejl i målvalget, ingen forvirring i maskinens ordrer osv. Det var en beslutning, som AWS’et traf med fuld viden om situationen og de sandsynlige følger. Vi bør inddrage i beskrivelsen af sagen, at AWS’et havde grunde til sin handling; måske dræbte det dem, fordi det anså den militære indsats ved at tage dem til fange for at være for stor, måske for at sætte skræk i modstanderne, måske for at teste sine våbensystemer […]. Hvad grundene end var, var de ikke af en art, der moralsk retfærdiggjorde handlingen. Havde et menneske begået handlingen, ville vedkommende straks være blevet anklaget for en krigsforbrydelse.\n\nHvem bør vi i et sådant tilfælde anklage for en krigsforbrydelse? [AWS’et] selv? Den eller de personer, der har udviklet det? Operatøren, der beordrede indsatsen? Ingen? […]\n\n*Sparrow, Robert (2007): Killer Robots, i: Journal of Applied Philosophy, Vol. 24, No. 1, s. 66–67 (gengivet).*"
+  },
+  "responsibilitySparrowTitle": "Sparrows argumentation",
+  "responsibilitySparrow": {
+    "markdown": "*Bemærk: Hvis præmisserne (P) her er sande, må konklusionen (K) også være sand.*\n\n**P4:** Ingen – hverken udviklerne, den befalingshavende officer eller AWS’et – kan tilskrives det moralske ansvar for en krigsforbrydelse begået af et AWS.\n\n**P5:** Hvis ingen kan tilskrives det moralske ansvar for krigsforbrydelser begået af et AWS, er brugen af AWS etisk uforsvarlig.\n\n**K:** Altså er brugen af AWS etisk uforsvarlig."
+  },
+  "responsibilityArgument": {
+    "markdown": "**Begrund**, hvorfor du er enig eller uenig i argumentet, ved at undersøge præmisserne."
+  },
+  "responsibilityArgumentSolution": {
+    "markdown": "- P4: Ansvar kan alligevel tilskrives, med følgende muligheder:\n  - udviklere: har fremstillet en fejlbehæftet autonom dræbermaskine\n  - officer: var ikke opmærksom og tillod, at AWS’et dræbte soldater, der allerede havde overgivet sig\n  - AWS: handlede autonomt og er alene kausalt ansvarligt for drabet, altså også etisk; burde aldrig indsættes så frit\n- P5 er svær at modsige.\n- → uenighed i argumentet eller alternativt enighed i, at AWS bør forbydes"
+  },
+  "responsibilityDevelopersTitle": "Imod udviklernes ansvar",
+  "responsibilityDevelopers": {
+    "markdown": "**P1a:** Et AWS lærer ud over sin oprindelige implementering af sine omgivelser og egne erfaringer.\n\n**P1b:** Hvis et AWS ud over sin oprindelige implementering lærer af sine omgivelser og egne erfaringer, er et AWS ikke fuldt forudsigeligt.\n\n**P1c:** Udviklerne oplyser militæret om AWS’ets pålidelighed ved salget. (Metodisk antagelse: Fx kunne de oplyse, at KNN’et i AWS’et genkender civile med 99,3 %.)\n\n**P1d:** Hvis et AWS ikke er fuldt forudsigeligt, eller udviklerne oplyser militæret om AWS’ets pålidelighed ved salget, kan udviklerne ikke tilskrives det moralske ansvar for krigsforbrydelser begået af deres AWS.\n\n**K1:** Altså kan udviklerne ikke tilskrives det moralske ansvar for krigsforbrydelser begået af deres AWS."
+  },
+  "premisesA": {
+    "markdown": "a) **Underbyg eller tilbagevis** hver af de tre præmisser ved hjælp af det, du har lært."
+  },
+  "premisesB": {
+    "markdown": "b) **Begrund** i stikord, om du dermed kan tilbagevise argumentet, eller om Sparrow overbevisende kunne forsvare sig mod dine indvendinger."
+  },
+  "responsibilityDevelopersTaskSolution": {
+    "markdown": "a)\n- P1a → Et AWS kan leveres færdigt, uden at det lærer og ændrer sin adfærd under indsatsen; det kunne vedligeholdes af udviklerne for yderligere læring og tilpasning til indsatsforholdene, så det ikke lærer under indsatsen.\n- P1b → Selv hvis det ikke lærer af sin erfaring, er det ikke rigtig forudsigeligt, hvad der sker i det enkelte tilfælde med et inputbillede. Et uopdaget Kloge Hans-trick eller en genstand fra en ukendt klasse, manglende situationsforståelse på grund af isotropi eller let overfitting kunne være årsager.\n- P1d → Man kunne gøre indsigelse og hævde: Hvis der er risiko for, at civile dør, må udviklerne slet ikke sælge AWS’et og er ellers altid medansvarlige. Men det er en meget stærk egen forudsætning, ifølge hvilken man gør alle våbenproducenter medansvarlige for de døde, inklusive producenter af køkkenknive, alkohol, medicinalvirksomheder osv., medmindre man afgrænser (u)berettiget risiko nærmere. ELLER: Man kunne her skelne mellem moralsk ansvar og skyld og hævde, at de var moralsk ansvarlige, men ikke skyldige, fordi risikoen var meget lille, og AWS’et skulle overvåges af menneskeligt militærpersonel. → Det er dog tvivlsomt, hvordan det skal tilbagevise kernen i argumentet. Man skulle bare erstatte moralsk ansvar med skyld for alle involverede og ville så have et problem med at tilskrive skyld.\n\nb)\n- P1a kan tilbagevises, men det rækker ikke på grund af “eller” i P1d; P1b er svær at tilbagevise, P1d måske med lidt besvær\n- → Argumentet vil sandsynligvis blive accepteret af de fleste, selv hvis P1a ikke bliver."
+  },
+  "responsibilityOperatorTitle": "Imod den befalingshavende operatørs ansvar",
+  "responsibilityOperator": {
+    "markdown": "**P2a:** Reaktionstiderne for at gribe ind er efterhånden for korte for mennesker. (Overlydsmissiler når 5 km på 7 s, hyperlydsmissiler når 5 km på under 1 s.)\n\n**P2b:** Hvis reaktionstiderne for at gribe ind efterhånden er for korte for mennesker, må beslutningen om at dræbe træffes af AWS’et uden den befalingshavende operatør.\n\n**P2c:** Hvis beslutningen om at dræbe må træffes af AWS’et uden den befalingshavende operatør, kan den befalingshavende operatør ikke tilskrives det moralske ansvar for krigsforbrydelser begået af et AWS under vedkommendes kommando.\n\n**K2:** Altså kan den befalingshavende operatør ikke tilskrives det moralske ansvar for krigsforbrydelser begået af et AWS under vedkommendes kommando."
+  },
+  "responsibilityOperatorTaskSolution": {
+    "markdown": "a)\n- P2a → Reaktionstiderne er åbenbart meget korte ved missiler, og KNN’er kan være meget hurtige, men ved soldater med skydevåben er der stadig tid, især hvis dronen er lille, stille eller langt væk, og soldaterne ikke ser den komme; AWS’ers anvendelser er forskellige, og for krigsforbrydelsen ovenfor gælder det ikke → mindst medansvar for officerer. Dog kunne der også opstå krigsforbrydelser gennem missilforsvar (fx hvis et stadion med hundredvis af civile bliver ramt).\n- P2b → svær at tilbagevise\n- P2c → endnu sværere at tilbagevise\n\nb) P2a kan tilbagevises i hvert fald for mange anvendelser; men tilskrivning af ansvar ved autonomt missilforsvar forbliver et problem."
+  },
+  "responsibilityAwsTitle": "Imod AWS’ets ansvar",
+  "responsibilityAws": {
+    "markdown": "**P3a:** AWS’et føler ingen lidelse.\n\n**P3b:** Hvis AWS’et ikke føler lidelse, kan det ikke straffes. (Hvis man som straf forsøgte at beskadige AWS’et, give det færre indsatser eller ødelægge det, ville det ikke føle lidelse. Det ville være mærkeligt at kalde det straf.)\n\n**P3c:** Hvis AWS’et ikke kan straffes, kan det ikke tilskrives det moralske ansvar for krigsforbrydelser, som det selv har begået.\n\n**K3:** Altså kan AWS’et ikke tilskrives det moralske ansvar for krigsforbrydelser, som det selv har begået."
+  },
+  "responsibilityAwsTaskSolution": {
+    "markdown": "a)\n- P3a → Tvivl ville i hvert fald med den nuværende teknologi ikke være overbevisende.\n- P3b → virker ret overbevisende\n- P3c → analogt med P1d: Skyld kan skelnes fra moralsk ansvar; AWS’et kunne bære moralsk ansvar, fordi det handlede autonomt og var kausalt ansvarligt for krigsforbrydelsen, uden dog at være skyldigt; men så bliver tilskrivning af skyld i stedet for ansvar problematisk: løser ikke problemet, flytter det kun\n\nb) vil sandsynligvis blive accepteret"
+  },
+  "responsibilityJudgement": {
+    "markdown": "**Vurdér**, hvem der kunne bære ansvaret for krigsforbrydelsen at dræbe soldater, der havde overgivet sig. Inddrag de præmisser fra opgave 2–4, der er afgørende for din vurdering."
+  },
+  "responsibilityJudgementSolution": {
+    "markdown": "Individuel løsning, hver med de konkrete angrebne præmisser, baseret på løsningen af 2.–4.:\n\n- Mulighed 1: En af de 2 parter er ansvarlig/skyldig: udviklere eller officer.\n- Mulighed 2: Flere parter er skyldige, ansvaret fordeles efter situationen: udviklere kun, hvis fejlen ikke ligger inden for det på forhånd oplyste område; officer.\n- Mulighed 3: En anden part er ansvarlig/skyldig, fx regeringen, der tillader/tolererer brugen af AWS.\n- Mulighed 4: Ingen kan tilskrives moralsk ansvar/skyld → AWS bør sandsynligvis ikke indsættes."
+  },
+  "outlookTitle": "Udblik til videre etiske debatter",
+  "outlook": {
+    "markdown": "**Forhindre et våbenkapløb om AWS – en fare for den globale sikkerhed:** afvæbningsangreb mod taktiske atomvåben (jf. J. Altmann 2019) og hangarskibe mulige (jf. Hans Krech, droneekspert og kaptajn i reserven, 2023 i et ZDF-interview)\n\n> “Og evnen til fra starten at designe det ind […] Man vil helt sikkert med tiden lære, hvordan man så at sige optimerer tærsklerne. Så man til sidst ikke kun er den gode, der så taber hver kamp, der er automatiseret. […] Men hvordan man samtidig opretholder sine folkeretlige og også sine etiske standarder.” (Michael Schöllhorn fra våbenvirksomheden Airbus Defence and Space 2023 i et ZDF-interview)\n\n**AWS – et følelsesløst våben til systematisk masseødelæggelse?** Aldrig mere ulydighed over for ordrer. Hvad minder det om …? (jf. Renic & Schwarz 2023)\n\n**Aldrig mere krigsdøde!** AWS på begge sider for den ideelle krigsførelse!!! (jf. Madock 2025)\n\n**Vores soldater beskytter os, men hvem beskytter vores soldaters krop og sjæl?** (jf. Burri 2017)\n\n> “Og man må tænke på, at en kunstig intelligens, der jo så styrer disse droneflokke, ikke ser mennesker som mennesker, men som datamønstre. Og sådanne systemer kender fx heller ingen skrupler. […] Eller hvis der sniger sig en fejl ind i en drone, overføres den så fx til hele flokken?” (Thomas Küchenmeister fra kampagnen Stop Killer Robots 2023 i et ZDF-interview)\n\n**Kilder**\n\n- Altmann, Jürgen (2019): Stellungnahme zur öffentlichen Sitzung des Unterausschusses Abrüstung, Rüstungskontrolle und Nichtverbreitung des Deutschen Bundestages am 6. November 2019, Experimentelle Physik III, Technische Universität Dortmund.\n- Burri, Susanne (2017): What Is the Moral Problem with Killer Robots?, i: Strawser, Jay (red.)/Jenkins, Ryan (red.)/Robillard, Michael (red.), Who Should Die? The Ethics of Killing in War, Oxford: Oxford University Press, s. 163–185.\n- Madock, Jack (2025): Robot warfare: the (im)permissibility of autonomous weapons systems, i: AI & Ethics, 5(3), s. 2409–2417.\n- Renic, Neil/Schwarz, Elke (2023): Crimes of Dispassion: Autonomous Weapons and the Moral Challenge of Systematic Killing, i: Ethics & International Affairs, 37(3), s. 321–343.\n- ZDF (27.07.2023): [Autonome Kriegsmaschinen: Wo Drohnen mit Künstlicher Intelligenz im Einsatz sind](https://www.youtube.com/watch?v=XbKemARz8vo)."
+  }
+}

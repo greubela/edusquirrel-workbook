@@ -22,6 +22,8 @@
   "phishingDescription": "Undersøg beskeder, domæner og vedhæftninger i en e-mailsimulator.",
   "trackingTitle": "Sporing på nettet",
   "trackingDescription": "Lav reklameprofiler, undersøg cookies og cookiebannere, og planlæg din beskyttelse mod tracking.",
+  "autonomousWeaponsTitle": "Er autonome våbensystemer mere objektive end menneskelige soldater?",
+  "autonomousWeaponsDescription": "Træn og snyd AI-modeller, undersøg saliency maps, og vurder, om autonome våbensystemer er mere objektive end mennesker.",
   "scratchTitle": "Introduktion til Scratch: Flappy Bird",
   "scratchDescription": "Programmér dit eget spil trin for trin.",
   "caesarTitle": "Programmering med Cæsar-kryptering",

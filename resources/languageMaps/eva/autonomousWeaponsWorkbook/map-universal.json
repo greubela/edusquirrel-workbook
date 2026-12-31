@@ -1,0 +1,112 @@
+{
+  "signs": "+ / −",
+  "p1a": "P1a",
+  "p1b": "P1b",
+  "p1d": "P1d",
+  "p2a": "P2a",
+  "p2b": "P2b",
+  "p2c": "P2c",
+  "p3a": "P3a",
+  "p3b": "P3b",
+  "p3c": "P3c",
+  "run1": "1.",
+  "run2": "2.",
+  "run3": "3.",
+  "run4": "4.",
+  "run5": "5.",
+  "plusMinus1": "+ | −",
+  "plusMinus2": "+ | −",
+  "minusPlus1": "− | +",
+  "minusPlus2": "− | +",
+  "effectNetworkImage": {
+    "image": "autonomousWeapons/heft/knn-ziffern.png",
+    "copyright": {
+      "licence": "unknown",
+      "author": "3Blue1Brown, „Aber was ist ein neuronales Netz?“ (Videostandbild)"
+    }
+  },
+  "effectMountainsImage": {
+    "image": "autonomousWeapons/heft/fehlerberge.png",
+    "copyright": {
+      "licence": "unknown",
+      "author": "ISB Bayern, Handreichung Künstliche Intelligenz in Jgst. 13, S. 100"
+    }
+  },
+  "dataDiagrams": {
+    "image": "autonomousWeapons/heft/accuracy-diagramme.png",
+    "copyright": {
+      "licence": "unknown",
+      "author": "Screenshot aus Teachable Machine"
+    }
+  },
+  "transparencyCastle": {
+    "image": "autonomousWeapons/heft/saliency-schloss.jpg",
+    "copyright": {
+      "licence": "unknown",
+      "author": "Eisert, Peter (2024): Deep Learning for Visual Computing, Humboldt-Universität"
+    }
+  },
+  "transparencyHouse": {
+    "image": "autonomousWeapons/heft/saliency-haus.jpg",
+    "copyright": {
+      "licence": "unknown",
+      "author": "Eisert, Peter (2024): Deep Learning for Visual Computing, Humboldt-Universität"
+    }
+  },
+  "transparencyCar": {
+    "image": "autonomousWeapons/heft/saliency-auto.jpg",
+    "copyright": {
+      "licence": "unknown",
+      "author": "Eisert, Peter (2024): Deep Learning for Visual Computing, Humboldt-Universität"
+    }
+  },
+  "transparencyHorse": {
+    "image": "autonomousWeapons/heft/saliency-pferd.jpg",
+    "copyright": {
+      "licence": "unknown",
+      "author": "Eisert, Peter (2024): Deep Learning for Visual Computing, Humboldt-Universität"
+    }
+  },
+  "transparencyShip": {
+    "image": "autonomousWeapons/heft/saliency-schiff.jpg",
+    "copyright": {
+      "licence": "unknown",
+      "author": "Eisert, Peter (2024): Deep Learning for Visual Computing, Humboldt-Universität"
+    }
+  },
+  "transparencyHansImage": {
+    "image": "autonomousWeapons/heft/kluger-hans.jpg",
+    "copyright": {
+      "licence": "unknown",
+      "author": "unknown"
+    }
+  },
+  "transparencyFacesImage": {
+    "image": "autonomousWeapons/heft/saliency-gesichter.jpg",
+    "copyright": {
+      "licence": "unknown",
+      "author": "Eisert, Peter (2024): Deep Learning for Visual Computing, Übung, Humboldt-Universität"
+    }
+  },
+  "situationInterpretationImage": {
+    "image": "autonomousWeapons/heft/abbildung-4-interpretation.jpg",
+    "copyright": {
+      "licence": "unknown",
+      "author": "ai"
+    }
+  },
+  "situationRealityImage": {
+    "image": "autonomousWeapons/heft/abbildung-5-realitaet.jpg",
+    "copyright": {
+      "licence": "unknown",
+      "author": "ai"
+    }
+  },
+  "responsibilityCaseImage": {
+    "image": "autonomousWeapons/heft/abbildung-6-kapitulation.jpg",
+    "copyright": {
+      "licence": "unknown",
+      "author": "merkur.de"
+    }
+  }
+}

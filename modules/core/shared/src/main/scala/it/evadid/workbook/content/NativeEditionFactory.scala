@@ -30,6 +30,9 @@ trait NativeEditionFactory extends WorkbookFactory {
 
   protected def text(scope: String, key: String): ContentDisplay = contentDisplay(eid(scope, key), group + "/" + key)
 
+  /** The text `key` under the name `name`, for a text shown more than once in a scope. */
+  protected def textAs(scope: String, name: String, key: String): ContentDisplay = contentDisplay(eid(scope, name), group + "/" + key)
+
   protected def box(scope: String, name: String, title: String, elements: WorkbookElement*): WorkbookElement =
     container(eid(scope, s"$name-box"), group + "/" + title, elements)
 
