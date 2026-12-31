@@ -118,11 +118,10 @@ final class ClusterLabTabs(fullInfo: FullInfo, answer: Var[ClusterExperiment], f
   def cluster: Element = {
     def newStart(): RandomStart = RandomStart(answer.now().algorithm.k.max(1), Random.nextLong())
 
-    val drawAgain = SideTabControls.tools(button(typ := "button", text <-- t(InteractionEditorLabel.ClusterLab("DrawAgain")),
+    def drawAgain: Element = SideTabControls.tools(button(typ := "button", text <-- t(InteractionEditorLabel.ClusterLab("DrawAgain")),
       onClick --> (_ => configure {
         case current @ ClusterAlgorithm.KMeans(CenterStart.RandomPoints(_), _, _, _) => current.copy(start = CenterStart.RandomPoints(newStart()))
         case current: ClusterAlgorithm.KMeans => current.copy(start = CenterStart.DataPoints(newStart()))
-        case current: ClusterAlgorithm.KMedoids => current.copy(start = newStart())
         case current: ClusterAlgorithm.Hierarchical => current
       })))
 
@@ -165,8 +164,6 @@ final class ClusterLabTabs(fullInfo: FullInfo, answer: Var[ClusterExperiment], f
           t(InteractionEditorLabel.ClusterLab("Algorithm")) -> SideTabControls.Choices(Seq(
             choice(InteractionEditorLabel.ClusterLab("KMeans"), algorithm.map(_.isInstanceOf[ClusterAlgorithm.KMeans]),
               () => configure(old => ClusterAlgorithm.KMeans(CenterStart.DataPoints(newStart()), old.distance))),
-            choice(InteractionEditorLabel.ClusterLab("KMedoids"), algorithm.map(_.isInstanceOf[ClusterAlgorithm.KMedoids]),
-              () => configure(old => ClusterAlgorithm.KMedoids(newStart(), old.distance))),
             choice(InteractionEditorLabel.ClusterLab("Hierarchical"), algorithm.map(_.isInstanceOf[ClusterAlgorithm.Hierarchical]),
               () => configure(old => ClusterAlgorithm.Hierarchical(old.k.max(1), old.distance))))),
           t(InteractionEditorLabel.ClusterLab("K")) -> number(algorithm.map(_.k), 1, ClusterAlgorithm.maxK, k => configure(_.withK(k))),
@@ -175,7 +172,6 @@ final class ClusterLabTabs(fullInfo: FullInfo, answer: Var[ClusterExperiment], f
           case current: ClusterAlgorithm.KMeans => Some(current)
           case _ => None
         }.splitOption((_, current) => kMeansFields(current)),
-        child.maybe <-- algorithm.map(_.isInstanceOf[ClusterAlgorithm.KMedoids]).distinct.map(Option.when(_)(drawAgain)),
         child.maybe <-- algorithm.map {
           case current: ClusterAlgorithm.Hierarchical => Some(current)
           case _ => None
@@ -199,7 +195,8 @@ final class ClusterLabTabs(fullInfo: FullInfo, answer: Var[ClusterExperiment], f
         td(s"(${ClusterPlot.number(center.x)}; ${ClusterPlot.number(center.y)})"))
       })))))
 
-  /** The Analyze tab: the figures over k, the merges of a hierarchical clustering, and the result. */
+  /** The Analyze tab: the figures over k, the merges of a hierarchical clustering or the distances of k-means compared, and
+    * the result. */
   def analyze: Element = {
     val k = algorithm.map(_.k)
 
@@ -218,9 +215,17 @@ final class ClusterLabTabs(fullInfo: FullInfo, answer: Var[ClusterExperiment], f
         case hierarchical: ClusterAlgorithm.Hierarchical => Some(SideTabControls.card(fullInfo, InteractionEditorLabel.ClusterLab("CardDendrogram"),
           p(text <-- t(InteractionEditorLabel.ClusterLab("DendrogramHint"))),
           figure("dendrogram", DendrogramPlot(hierarchical.dendrogram(run.data.points), run.result))))
-        case _ => None
+        case _: ClusterAlgorithm.KMeans => Some(distancesCard(run))
       })),
       resultCard)
+  }
+
+  /** How many points would belong to another of the found centres by the other distance. */
+  private def distancesCard(run: ClusterLabRun.Run): Element = {
+    val changed = DistanceRule.values.filter(_ != run.algorithm.distance).map(other =>
+      CenterClustering.assign(run.data.points, run.result.centers, other).clusters.zip(run.result.clusters).count(_ != _)).sum
+    SideTabControls.card(fullInfo, InteractionEditorLabel.ClusterLab("CardDistances"),
+      p(text <-- fullInfo.signals.textSignal(InteractionEditorLabel.ClusterLab("OtherDistance"), Seq(changed.toString))))
   }
 
   /** What the drawing shows beside the points. */

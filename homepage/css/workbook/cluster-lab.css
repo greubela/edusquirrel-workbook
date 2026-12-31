@@ -1,12 +1,15 @@
 /* The cluster lab (ClusterLabEditor): its plot (ClusterPlot) fills the drawing area as a square; the clusters' colours
    come from --cluster-color-<n> (generic/colors.css) through the class cluster-color-<n>. */
 .cluster-lab__area { display: flex; justify-content: center; min-width: 0; min-height: 0; }
-.cluster-lab__run { display: flex; flex-direction: column; align-items: center; gap: var(--space-sm); min-width: 0; }
+.cluster-lab__run { display: flex; flex-direction: column; align-items: center; gap: var(--space-sm); width: 100%; min-width: 0; }
 /* A drawing with its download button in the corner. */
-.cluster-lab__figure { position: relative; min-width: 0; }
-.cluster-lab__download { position: absolute; inset-block-start: 0; inset-inline-end: 0; border: 0; background: none; color: var(--color-text-secondary); cursor: pointer; }
-.cluster-lab__download:is(:hover, :focus-visible) { color: var(--color-text-primary); }
-.cluster-plot { display: block; width: min(100%, 70vh); height: auto; aspect-ratio: 1; background: var(--color-surface-base); }
+.cluster-lab__figure { position: relative; width: 100%; min-width: 0; }
+.cluster-lab__area .cluster-lab__figure { width: min(100%, 68vh); }
+.side-tab-card .cluster-lab__figure { padding-block-start: var(--space-xl); }
+.cluster-lab__figure .cluster-lab__download { position: absolute; inset-block-start: 0; inset-inline-end: 0; border: 0; box-shadow: none; outline-width: 0; padding: var(--space-xs); background: none; color: var(--color-text-secondary); cursor: pointer; }
+.cluster-lab__figure .cluster-lab__download:hover { color: var(--color-text-primary); }
+.cluster-lab__figure .cluster-lab__download:focus-visible { box-shadow: var(--shadow-focus); }
+.cluster-plot { display: block; width: 100%; height: auto; aspect-ratio: 1; background: var(--color-surface-base); }
 .cluster-plot--clickable { cursor: crosshair; }
 .cluster-plot text { fill: var(--color-text-secondary); font: inherit; }
 .cluster-plot__tick { font-size: var(--font-size-sm); }

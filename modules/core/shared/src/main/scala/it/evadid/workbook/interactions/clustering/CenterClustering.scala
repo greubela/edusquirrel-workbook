@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.geometry.Point
 import scala.collection.Searching.search
 
 /** Clustering around centres, as pure functions: every point belongs to its nearest centre, and a step moves the centres
-  * until they stay ([[ClusterAlgorithm.KMeans]], [[ClusterAlgorithm.KMedoids]]).
+  * until they stay ([[ClusterAlgorithm.KMeans]]).
   */
 object CenterClustering {
   /** The most steps of a run; one that has not settled by then stops there. */
@@ -28,37 +28,58 @@ object CenterClustering {
     (start +: moves).map(assign(points, _, distance))
   }
 
-  /** The centres after a step of k-means. Lloyd assigns all points to the centres, then moves each centre to its
-    * cluster's. MacQueen goes through the points in order and moves the centre a point joins to that of the points that
-    * joined it so far in this step. A centre without points stays where it is.
+  /** The centres after a step. Lloyd assigns all points to the centres, then moves each centre to its cluster's. MacQueen
+    * goes through the points in order and moves the centre a point joins to that of the points that joined it so far in
+    * this step. A centre without points stays where it is.
     */
-  def kMeansStep(points: Seq[Point[Double]], centers: Seq[Point[Double]], distance: DistanceRule, rule: CenterRule,
-      update: UpdateRule): Seq[Point[Double]] = update match {
-    case UpdateRule.Lloyd => moved(points, centers, distance)(members =>
-      Point(rule.of(members.map(_.x).toIndexedSeq.sorted), rule.of(members.map(_.y).toIndexedSeq.sorted)))
-    case UpdateRule.MacQueen =>
-      points.foldLeft((centers.toVector, Vector.fill(centers.size)(Sorted(Vector.empty, Vector.empty)))) { case ((moving, joined), point) =>
-        nearest(point, moving, distance).fold((moving, joined)) { i =>
-          val members = joined(i).withPoint(point)
-          (moving.updated(i, Point(rule.of(members.xs), rule.of(members.ys))), joined.updated(i, members))
-        }
-      }._1
+  def step(points: Seq[Point[Double]], centers: Seq[Point[Double]], distance: DistanceRule, rule: CenterRule,
+      update: UpdateRule): Seq[Point[Double]] = {
+    val empty = Members.none(rule, distance)
+    update match {
+      case UpdateRule.Lloyd => centers.zip(assign(points, centers, distance).members(points)).map((old, members) =>
+        if members.isEmpty then old else members.foldLeft(empty)(_.withPoint(_)).center)
+      case UpdateRule.MacQueen =>
+        points.foldLeft((centers.toVector, Vector.fill(centers.size)(empty))) { case ((moving, joined), point) =>
+          nearest(point, moving, distance).fold((moving, joined)) { i =>
+            val members = joined(i).withPoint(point)
+            (moving.updated(i, members.center), joined.updated(i, members))
+          }
+        }._1
+    }
   }
 
-  /** The coordinates of points, each in ascending order. */
-  private final case class Sorted(xs: Vector[Double], ys: Vector[Double]) {
-    def withPoint(point: Point[Double]): Sorted = Sorted(inserted(xs, point.x), inserted(ys, point.y))
+  /** The points of a cluster, added one by one, with what their centre is found by, so that one more point needs no new
+    * sorting or measuring of the others.
+    */
+  private sealed trait Members {
+    def withPoint(point: Point[Double]): Members
 
-    private def inserted(sorted: Vector[Double], value: Double): Vector[Double] =
-      sorted.patch(sorted.search(value).insertionPoint, Seq(value), 0)
+    /** The centre; only of a cluster with points. */
+    def center: Point[Double]
   }
 
-  /** The centres after a step of k-medoids: each moves to the point of its cluster nearest to all others. */
-  def kMedoidsStep(points: Seq[Point[Double]], centers: Seq[Point[Double]], distance: DistanceRule): Seq[Point[Double]] =
-    moved(points, centers, distance)(members => members.minBy(candidate => members.iterator.map(distance(candidate, _)).sum))
+  private object Members {
+    def none(rule: CenterRule, distance: DistanceRule): Members = rule match {
+      case CenterRule.Mean => ByCoordinate(Vector.empty, Vector.empty, values => values.sum / values.size)
+      case CenterRule.Median => ByCoordinate(Vector.empty, Vector.empty, values => (values((values.size - 1) / 2) + values(values.size / 2)) / 2)
+      case CenterRule.Medoid => ByDistance(Vector.empty, distance)
+    }
 
-  /** Each centre at `center` of the points nearest to it; one without points stays where it is. */
-  private def moved(points: Seq[Point[Double]], centers: Seq[Point[Double]], distance: DistanceRule)
-      (center: Seq[Point[Double]] => Point[Double]): Seq[Point[Double]] =
-    centers.zip(assign(points, centers, distance).members(points)).map((old, members) => if members.isEmpty then old else center(members))
+    /** The points' coordinates, each in ascending order. */
+    private final case class ByCoordinate(xs: Vector[Double], ys: Vector[Double], middle: Vector[Double] => Double) extends Members {
+      override def withPoint(point: Point[Double]): Members = copy(xs = inserted(xs, point.x), ys = inserted(ys, point.y))
+
+      override def center: Point[Double] = Point(middle(xs), middle(ys))
+
+      private def inserted(sorted: Vector[Double], value: Double): Vector[Double] = sorted.patch(sorted.search(value).insertionPoint, Seq(value), 0)
+    }
+
+    /** Each point with the sum of its distances to the others. */
+    private final case class ByDistance(points: Vector[(Point[Double], Double)], distance: DistanceRule) extends Members {
+      override def withPoint(point: Point[Double]): Members =
+        copy(points.map((other, sum) => (other, sum + distance(other, point))) :+ (point, points.map((other, _) => distance(other, point)).sum))
+
+      override def center: Point[Double] = points.minBy(_._2)._1
+    }
+  }
 }

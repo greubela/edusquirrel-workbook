@@ -17,16 +17,13 @@ enum DistanceRule(val label: LanguageMapContentId) {
   }
 }
 
-/** Where k-means puts a cluster's centre: at the mean or at the median of its coordinates. */
+/** Where k-means puts a cluster's centre: at the mean or at the median of its coordinates, or at its medoid, the point of
+  * the cluster nearest to all others (k-means is then k-medoids).
+  */
 enum CenterRule(val label: LanguageMapContentId) {
   case Mean extends CenterRule(InteractionEditorLabel.ClusterLab("CenterMean"))
   case Median extends CenterRule(InteractionEditorLabel.ClusterLab("CenterMedian"))
-
-  /** The centre's coordinate among its cluster's `sorted` ones, of which there is at least one. */
-  def of(sorted: IndexedSeq[Double]): Double = this match {
-    case Mean => sorted.sum / sorted.size
-    case Median => (sorted((sorted.size - 1) / 2) + sorted(sorted.size / 2)) / 2
-  }
+  case Medoid extends CenterRule(InteractionEditorLabel.ClusterLab("CenterMedoid"))
 }
 
 /** When a step of k-means moves the centres: once all points are assigned (Lloyd) or after each point (MacQueen). */
@@ -125,19 +122,7 @@ object ClusterAlgorithm {
     override def withDistance(distance: DistanceRule): KMeans = copy(distance = distance)
 
     override def run(points: Seq[Point[Double]]): Seq[Clustering] = CenterClustering.run(points, start.centers(points), distance,
-      CenterClustering.kMeansStep(points, _, distance, center, update))
-  }
-
-  /** k-means whose centres are points of the data set, each cluster's medoid. */
-  final case class KMedoids(start: RandomStart, distance: DistanceRule = DistanceRule.Euclidean) extends ClusterAlgorithm {
-    override def k: Int = start.k
-
-    override def withK(k: Int): KMedoids = copy(start = start.copy(k = k))
-
-    override def withDistance(distance: DistanceRule): KMedoids = copy(distance = distance)
-
-    override def run(points: Seq[Point[Double]]): Seq[Clustering] = CenterClustering.run(points, start.onDataPoints(points), distance,
-      CenterClustering.kMedoidsStep(points, _, distance))
+      CenterClustering.step(points, _, distance, center, update))
   }
 
   /** Merges the two nearest clusters, at first single points, until `k` are left. */

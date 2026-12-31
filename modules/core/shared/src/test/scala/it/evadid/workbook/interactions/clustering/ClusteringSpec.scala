@@ -16,18 +16,18 @@ class ClusteringSpec extends FunSuite {
   test("a step moves each centre to its cluster's mean, median or medoid; a centre without points stays") {
     val centers = Seq(p(1, 1), p(9, 1), p(50, 50))
     assertEquals(CenterClustering.assign(points, centers, euclidean).clusters, Seq(Some(0), Some(0), Some(1), Some(1), Some(1)))
-    assertEquals(CenterClustering.kMeansStep(points, centers, euclidean, CenterRule.Mean, UpdateRule.Lloyd), Seq(p(1, 0), p(11, 2), p(50, 50)))
-    assertEquals(CenterClustering.kMeansStep(points, centers, euclidean, CenterRule.Median, UpdateRule.Lloyd), Seq(p(1, 0), p(10, 0), p(50, 50)))
-    assertEquals(CenterClustering.kMedoidsStep(points, centers, euclidean), Seq(p(0, 0), p(10, 0), p(50, 50)))
+    assertEquals(CenterClustering.step(points, centers, euclidean, CenterRule.Mean, UpdateRule.Lloyd), Seq(p(1, 0), p(11, 2), p(50, 50)))
+    assertEquals(CenterClustering.step(points, centers, euclidean, CenterRule.Median, UpdateRule.Lloyd), Seq(p(1, 0), p(10, 0), p(50, 50)))
+    assertEquals(CenterClustering.step(points, centers, euclidean, CenterRule.Medoid, UpdateRule.Lloyd), Seq(p(0, 0), p(10, 0), p(50, 50)))
   }
 
   test("MacQueen moves a centre as each point joins it, so later points see the moved centre") {
     val line = Seq(p(0, 0), p(4, 0), p(5, 0))
     val centers = Seq(p(1, 0), p(8.9, 0))
     // (0,0) pulls the first centre onto itself and (4,0) to (2,0); (5,0) is then nearer to it (3) than to (8.9,0) (3.9).
-    assertEquals(CenterClustering.kMeansStep(line, centers, euclidean, CenterRule.Mean, UpdateRule.MacQueen), Seq(p(3, 0), p(8.9, 0)))
+    assertEquals(CenterClustering.step(line, centers, euclidean, CenterRule.Mean, UpdateRule.MacQueen), Seq(p(3, 0), p(8.9, 0)))
     // Lloyd assigns (5,0) to the unmoved centres, where (8.9,0) is nearer (3.9) than (1,0) (4).
-    assertEquals(CenterClustering.kMeansStep(line, centers, euclidean, CenterRule.Mean, UpdateRule.Lloyd), Seq(p(2, 0), p(5, 0)))
+    assertEquals(CenterClustering.step(line, centers, euclidean, CenterRule.Mean, UpdateRule.Lloyd), Seq(p(2, 0), p(5, 0)))
   }
 
   test("a run goes from the start centres to where a step changes nothing, the same for the same seed") {
@@ -36,7 +36,7 @@ class ClusteringSpec extends FunSuite {
     assertEquals(steps.last.centers, Seq(p(1, 0), p(11, 2)))
     assertEquals(steps.map(_.centers).distinct.size, steps.size)
     assertEquals(KMeans(CenterStart.Chosen(Nil)).run(points), Seq(Clustering(Seq.fill(5)(None), Nil)))
-    val medoids = KMedoids(RandomStart(2, 7), DistanceRule.Manhattan)
+    val medoids = KMeans(CenterStart.DataPoints(RandomStart(2, 7)), DistanceRule.Manhattan, CenterRule.Medoid, UpdateRule.MacQueen)
     assertEquals(medoids.run(points), medoids.run(points))
     assert(medoids.run(points).last.centers.forall(points.contains))
   }

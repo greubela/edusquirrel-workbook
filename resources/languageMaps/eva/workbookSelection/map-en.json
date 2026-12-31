@@ -133,6 +133,7 @@
   "informatikzentraleTitle": "Informatikzentrale",
   "informatikzentraleDescription": "Varied material, especially on networks.",
   "githubTitle": "Code on GitHub",
+  "clusterLabDescription": "Load or draw points and watch k-means, k-medoids and hierarchical clustering split them into groups.",
   "githubDescription": "The source code of this site.",
   "audienceUniversity": "University",
   "workbookFeaturesTitle": "Workbook features in development",

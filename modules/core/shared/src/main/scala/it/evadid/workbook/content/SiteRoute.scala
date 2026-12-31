@@ -65,9 +65,8 @@ object SimulatorMode {
   def fromQuery(parameter: String => Option[String]): Option[SimulatorMode] = EditorMode.fromQuery(values.toSeq, _.name, parameter)
 }
 
-/** What the cluster lab's page ([[SiteEditor.ClusterLab]]) shows of its one free answer, named by its query's `mode`
-  * parameter: changing the data set, changing the clustering, or analysing it without a change. Without a mode the page
-  * shows all three; as with [[SimulatorMode]], an exercise decides itself what its page shows.
+/** What the cluster lab's page ([[SiteEditor.ClusterLab]]) shows, named by its query's `mode` parameter: changing the
+  * data set, running the algorithm on it, or analysing its result. Without a mode the page shows all three.
   */
 enum ClusterLabMode(val name: String) {
   case Data extends ClusterLabMode("data")

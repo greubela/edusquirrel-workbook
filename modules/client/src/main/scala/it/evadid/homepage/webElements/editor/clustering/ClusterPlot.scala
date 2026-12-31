@@ -11,7 +11,7 @@ import org.scalajs.dom
 object ClusterPlot {
   private val Size = 600.0
   private val Margin = 36.0
-  private val RegionResolution = 120
+  private val RegionResolution = 240
 
   /** What shows beside the points: the area nearest to each centre (its Voronoi region) and the convex hull of each
     * cluster; the grid, the numbers along the axes and the axes' names.
