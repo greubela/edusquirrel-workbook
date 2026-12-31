@@ -295,9 +295,7 @@
   "s6Careful": {
     "markdown": "**Bei dieser Art von Nachricht sollte ich vorsichtig sein:**"
   },
-  "s6Check": {
-    "markdown": "**So kann ich überprüfen, ob eine verdächtige Nachricht tatsächlich Phishing ist:**"
-  },
+  "s6CheckTitle": "So kann ich überprüfen, ob eine verdächtige Nachricht tatsächlich Phishing ist:",
   "s6Measure": "Maßnahme",
   "s6Description": "Beschreibung",
   "s6Reason": "Begründung",

@@ -337,7 +337,7 @@ case class CreatePhishingWorkbook() extends NativeEditionFactory {
       task(s, "s6Flyer", List("s6Knowledge")),
       box(s, "template", "s6TemplateTitle",
         text(s, "s6Careful"), answer(s, "s6Careful"),
-        text(s, "s6Check"), table(s, "s6Check", Some("nr"), numbers(5), List("s6Measure", "s6Description", "s6Reason")),
+        table(s, "s6Check", Some("nr"), numbers(5), List("s6Measure", "s6Description", "s6Reason")),
         text(s, "s6Unsure"), answer(s, "s6Unsure")))
   }
 }
