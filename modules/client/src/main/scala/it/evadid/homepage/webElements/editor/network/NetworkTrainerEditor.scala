@@ -55,17 +55,16 @@ final case class NetworkTrainerEditor(fullInfo: FullInfo, interaction: NetworkTr
 
   private def t(id: LanguageMapContentId): Signal[String] = fullInfo.signals.textSignal(id)
 
-  override def getDomElement(): Element = div(cls := "editor-drawing-area",
+  override def getDomElement(): Element = modes.area(
     data.binder,
     data.source.signal.changes --> (_ => {
       shownImage.set(None)
       lastStep.set(None)
-    }),
-    modes.area {
+    })) {
       case NetworkTrainerMode.Weights => mode(Some(neuron), weightControls)
       case NetworkTrainerMode.Train => mode(None, trainingControls)
       case NetworkTrainerMode.Test => mode(None, testControls)
-    })
+    }
 
   private def mode(chosen: Option[Var[Option[(Int, Int)]]], controls: HtmlElement): HtmlElement =
     div(cls := "network-trainer", NetworkDrawing(fullInfo, network, values, classes, chosen).element, controls)

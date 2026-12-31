@@ -32,19 +32,26 @@ object SideTabControls {
 
   /** Choice buttons named by `caption`, which stands before them. */
   def choiceGroup(caption: Signal[String], choices: Choices): HtmlElement =
-    div(role := "group", aria.label <-- caption, span(text <-- caption), div(cls := "side-tab-choices", choices.buttons))
+    div(role := "group", aria.label <-- caption, span(text <-- caption), div(cls := "side-tab-choices", choices.layout, choices.buttons))
 
   /** A row of buttons, outlined as Eva's toolbar and console buttons are (`eva-editor__segments`); a pressed one is
     * accented.
     */
   def tools(content: Modifier[HtmlElement]*): Element = div(cls := "side-tab-tools eva-editor__segments", role := "toolbar", content)
 
+  /** Sets buttons one below the other, all equally wide: what an editor offers to load, such as its presets ([[tools]])
+    * or datasets ([[Choices]]).
+    */
+  val stacked: Modifier[HtmlElement] = cls := "side-tab-stacked"
+
   /** A button of [[tools]] showing `icon` before `caption`. */
   def iconButton(icon: UiIcon, caption: Signal[String], content: Modifier[HtmlElement]*): HtmlElement =
     button(typ := "button", icon.element, span(text <-- caption), content)
 
-  /** Choice buttons side by side, one of them chosen, as a row of [[fields]] or a [[choiceGroup]]. */
-  final case class Choices(buttons: Seq[HtmlElement])
+  /** Choice buttons side by side or as `layout` sets them ([[stacked]]), one of them chosen, as a row of [[fields]] or a
+    * [[choiceGroup]].
+    */
+  final case class Choices(buttons: Seq[HtmlElement], layout: Modifier[HtmlElement] = emptyMod)
 
   object Choices {
     /** The choice among `options`, each shown by its `name`. */

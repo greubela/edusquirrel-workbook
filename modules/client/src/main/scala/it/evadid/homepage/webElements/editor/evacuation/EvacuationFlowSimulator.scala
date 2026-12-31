@@ -26,13 +26,12 @@ final case class EvacuationFlowSimulator(fullInfo: FullInfo, interaction: Evacua
   private def prepare(): Unit = player.set(Option.when(modes.chosen.now() == SimulatorMode.Simulate)(
     EvacuationFlowPlayer(fullInfo, interaction, answer.now(), config)))
 
-  override def getDomElement(): Element = div(cls := "editor-drawing-area",
+  override def getDomElement(): Element = modes.area(
     answer.signal.changes --> (_ => prepare()),
-    modes.chosen.distinct --> (_ => prepare()),
-    modes.area {
+    modes.chosen.distinct --> (_ => prepare())) {
       case SimulatorMode.Build => editing.canvas
       case SimulatorMode.Simulate => div(child.maybe <-- player.signal.map(_.map(_.canvas)))
-    })
+    }
 
   /** The Simulate tab: playing the prepared network. The strategy is the user's setting, chosen in the settings tab. */
   private def simulation: Element = SideTabControls.panel(

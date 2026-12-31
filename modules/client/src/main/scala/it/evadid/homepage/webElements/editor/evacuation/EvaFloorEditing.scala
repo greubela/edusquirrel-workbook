@@ -104,7 +104,7 @@ final class EvaFloorEditing(fullInfo: FullInfo, answer: Var[EvacuationFloorPlan]
     })
 
     SideTabControls.panel(
-      SideTabControls.card(fullInfo, EvacuationTab.label("evacuationCardPresets"), SideTabControls.tools(ScenarioEditor.presets.map((key, scenario) =>
+      SideTabControls.card(fullInfo, EvacuationTab.label("evacuationCardPresets"), SideTabControls.tools(SideTabControls.stacked, ScenarioEditor.presets.map((key, scenario) =>
         button(typ := "button", text <-- t(key), onClick --> (_ => load(scenario)))))),
       SideTabControls.card(fullInfo, EvacuationTab.label("evacuationCardRestart"), SideTabControls.tools(
         reset.button(t("evacuationReset"), after = () => draft.set(answer.now().scenario)))),

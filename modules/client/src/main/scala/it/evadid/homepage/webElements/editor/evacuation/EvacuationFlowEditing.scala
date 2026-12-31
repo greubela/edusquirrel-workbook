@@ -152,7 +152,7 @@ final class EvacuationFlowEditing(fullInfo: FullInfo, answer: Var[EvacuationFlow
 
   /** The Scenario tab, in cards: presets, starting over, the area, the background image and the text form. */
   def scenario: Element = SideTabControls.panel(
-    SideTabControls.card(fullInfo, EvacuationTab.label("evacuationCardPresets"), SideTabControls.tools(EvacuationFlowInteraction.presets.map((key, preset) =>
+    SideTabControls.card(fullInfo, EvacuationTab.label("evacuationCardPresets"), SideTabControls.tools(SideTabControls.stacked, EvacuationFlowInteraction.presets.map((key, preset) =>
       button(typ := "button", text <-- t(key), onClick --> (_ => {
         chosen.set(None);
         changeScenario(_ => preset)
