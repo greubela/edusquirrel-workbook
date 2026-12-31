@@ -63,14 +63,15 @@ final case class NetworkTrainerEditor(fullInfo: FullInfo, interaction: NetworkTr
       shownImage.set(None)
       lastStep.set(None)
     })) {
-      case NetworkTrainerMode.Weights => mode(Some(NetworkDrawing.Editing(choice, weightField)),
-        p(cls := "network-trainer__hint", text <-- t(InteractionEditorLabel.NetworkEditor("WeightsHint"))))
-      case NetworkTrainerMode.Train => mode(None, trainingControls)
-      case NetworkTrainerMode.Test => mode(None, testControls)
+      case NetworkTrainerMode.Weights => div(cls := "network-trainer",
+        p(cls := "network-trainer__hint", text <-- t(InteractionEditorLabel.NetworkEditor("WeightsHint"))),
+        NetworkDrawing(fullInfo, network, values, classes, Some(NetworkDrawing.Editing(choice, weightField))).element)
+      case NetworkTrainerMode.Train => mode(trainingControls)
+      case NetworkTrainerMode.Test => mode(testControls)
     }
 
-  private def mode(editing: Option[NetworkDrawing.Editing], controls: HtmlElement): HtmlElement =
-    div(cls := "network-trainer", NetworkDrawing(fullInfo, network, values, classes, editing).element, controls)
+  private def mode(controls: HtmlElement): HtmlElement =
+    div(cls := "network-trainer", NetworkDrawing(fullInfo, network, values, classes).element, controls)
 
   /* Weights */
 
