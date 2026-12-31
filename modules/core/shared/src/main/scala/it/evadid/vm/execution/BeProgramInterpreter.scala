@@ -564,10 +564,10 @@ object BeProgramInterpreter {
     }
 
     /** `state` with `command` of a library module recorded with `origin`, the call as the program holds it; a run that has
-      * recorded as many commands of that module as its limits allow stops instead.
+      * recorded as many commands of that module (`ofModule`) as its limits allow stops instead.
       */
-    private def recordModule(command: ModuleCommand, origin: BeFunctionCall, state: State): State =
-      if state.recorded.count(_.getClass == command.getClass) >= limits.maxCommands then state.copy(status = ExecutionOutcome.LimitExceeded)
+    private def recordModule(command: ModuleCommand, ofModule: ModuleCommand => Boolean, origin: BeFunctionCall, state: State): State =
+      if state.recorded.count(ofModule) >= limits.maxCommands then state.copy(status = ExecutionOutcome.LimitExceeded)
       else state.copy(recorded = state.recorded :+ command, origins = state.origins :+ origin)
 
     /** Runs the Arduino operation `call` (its arguments resolved) calls: a command and a read are recorded with `origin`,
@@ -580,7 +580,7 @@ object BeProgramInterpreter {
       val arguments = call.arguments.map(evalNumber(_, state))
       val earlier = state.recorded.collect { case ModuleCommand.Arduino(command) => command }
 
-      def recorded(command: ArduinoCommand) = recordModule(ModuleCommand.Arduino(command), origin, state)
+      def recorded(command: ArduinoCommand) = recordModule(ModuleCommand.Arduino(command), _.isInstanceOf[ModuleCommand.Arduino], origin, state)
 
       operation.kind match {
         case Kind.Constant(value) => (Value.Num(value.toDouble), state)
@@ -602,7 +602,8 @@ object BeProgramInterpreter {
       import RobotFunctionality.Kind
       val operation = RobotFunctionality.operation(call.funcDef).get
 
-      def recorded(command: RobotCommand, world: RobotWorld) = recordModule(ModuleCommand.Robot(command), origin, state.copy(robot = Some(world)))
+      def recorded(command: RobotCommand, world: RobotWorld) = recordModule(ModuleCommand.Robot(command), _.isInstanceOf[ModuleCommand.Robot], origin,
+        state.copy(robot = Some(world)))
 
       state.robot match {
         case None => (Value.Nothing, state.copy(status = ExecutionOutcome.Failed(RobotWorld.noWorld)))

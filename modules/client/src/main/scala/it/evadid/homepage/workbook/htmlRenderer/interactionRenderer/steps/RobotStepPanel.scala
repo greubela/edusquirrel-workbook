@@ -52,6 +52,7 @@ final class RobotStepPanel(state: Signal[ProgrammingState], grader: RecreateWorl
     child.maybe <-- executions.combineWith(assessed).map {
       case (failed: Loadable.Failed, _) => Some(p(cls := "step-panel__problem", child.text <-- PreviewRuns.problem(InteractionEditorLabel.ProgramData("Unavailable"), failed.message, text)))
       case (_, Some((ExecutionOutcome.Failed(reason), _, Some(message)))) => Some(p(cls := "step-panel__problem", child.text <-- PreviewRuns.problem(message, reason, text)))
+      case (_, Some((ExecutionOutcome.Unrunnable(reason), _, Some(message)))) => Some(p(cls := "step-panel__problem", child.text <-- PreviewRuns.problem(message, reason, text)))
       case (_, Some((_, Verdict.Correct, _))) => Some(p(cls := "step-panel__stats", child.text <-- text(InteractionEditorLabel.RobotWorld("Matches"))))
       case (_, Some((_, _, Some(message)))) => Some(p(cls := "step-panel__problem", child.text <-- text(message)))
       case _ => None
