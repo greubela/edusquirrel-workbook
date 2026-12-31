@@ -11,6 +11,7 @@ its own moves into its own guide in `docs/project/` and is linked from here. Eff
 | **Class diagram of an unreadable draft.** With an unclosed bracket the parser no longer reads the class, so the UML view shows only an empty module box. Needs fault-tolerant structure recognition in the parser. | medium |
 | **More VS Code shortcuts.** Formatting and Ctrl+click exist; find out which others students miss. | small each |
 | **Java syntax coverage.** Not every Java construct is accepted; extend where students run into gaps. | ongoing |
+| **Objects from library modules, and inheritance.** A library (`BeDependency`) so far offers only static functions; it should also offer classes whose objects have methods, such as `Actor` of `strype.graphics`. Inheritance (`class Cat(Actor)`) is rejected as unsupported in Python and Java. Needs a design of its own: how the shared tree, the libraries and the runs represent both. | larger |
 | **Reproduce in the browser:** text selection errors other than an invisible selection; code missing after reopening a task; lines jumping when clicking through the code. Fix what still happens. | small |
 
 ## LLM hints
