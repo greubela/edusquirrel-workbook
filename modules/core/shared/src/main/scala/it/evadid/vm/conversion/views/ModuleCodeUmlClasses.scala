@@ -36,7 +36,7 @@ private[conversion] object ModuleCodeUmlClasses {
     val paths = StructurePath.definitions(declarations, language)
     val boxes = classes.map(owner => box(owner.name, owner.span.text(read.source).trim, owner.attributes, owner.functions, paths,
       StructurePath.find(paths, StructureType.Class, owner.name, owner.span))
-      .copy(generatedParameters = owner.generatedParameters))
+      .copy(generated = owner.generated))
     val relations = classes.flatMap(owner => owner.baseTypes.filterNot(_ == "object")
       .map(base => UmlRelation(owner.name, base, UmlRelation.Kind.Inheritance)))
     ModuleCodeUml(box("", read.source.trim, declarations.attributes, declarations.functions, paths, Some(StructurePath.moduleCode)),

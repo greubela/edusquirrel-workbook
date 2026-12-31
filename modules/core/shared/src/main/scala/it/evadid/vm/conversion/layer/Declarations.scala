@@ -67,13 +67,23 @@ final case class OtherMemberDeclaration(owner: Option[String], span: SourceSpan,
   val modifiers = DeclarationModifiers(BeVisibility.Package)
 }
 
-/** `outer` names the immediately enclosing class or function; `None` is module scope. `generatedParameters` are those of
-  * the constructor Python writes for the class itself, from the fields of a `@dataclass`.
+/** The constructor Python writes for a `@dataclass`. */
+enum GeneratedConstructor {
+  /** One taking the class's `fields`, after those of its bases. */
+  case Of(fields: Vector[ParameterDeclaration])
+  /** One whose parameters options of the class or its fields choose (`init=False`, `kw_only=True`, `field(…)`), which are
+    * not read.
+    */
+  case Unread
+}
+
+/** `outer` names the immediately enclosing class or function; `None` is module scope. `generated` is the constructor
+  * Python writes for the class itself, if it does.
   */
 final case class ClassDeclaration(name: String, span: SourceSpan, body: SourceSpan, outer: Option[String],
     members: Vector[MemberDeclaration], modifiers: DeclarationModifiers, isInterface: Boolean = false,
     library: Boolean = false, baseTypes: Vector[String] = Vector.empty, interfaces: Vector[String] = Vector.empty,
-    supertypes: Vector[NeutralType] = Vector.empty, generatedParameters: Vector[ParameterDeclaration] = Vector.empty) {
+    supertypes: Vector[NeutralType] = Vector.empty, generated: Option[GeneratedConstructor] = None) {
   def functions: Vector[FunctionDeclaration] = members.collect { case member: FunctionDeclaration => member }
 
   def attributes: Vector[AttributeDeclaration] = members.collect { case member: AttributeDeclaration => member }

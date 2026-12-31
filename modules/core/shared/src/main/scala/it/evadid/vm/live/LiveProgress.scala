@@ -29,9 +29,12 @@ final case class LiveProgress(program: LiveProgram = LiveProgram(LiveProgram.emp
   /** Whether a click can be tried. */
   def ready: Boolean = !busy && broken.isEmpty
 
-  /** The same script after `answer`, which the learner may have changed meanwhile; a click tried on another is dropped. */
+  /** The same script after `answer`, which the learner may have changed meanwhile; a click tried on another is dropped. An
+    * unchanged program runs again where its last run failed for reasons of its own, such as a stopped worker.
+    */
   def showing(answer: ProgrammingStateTextBased): LiveProgress =
-    if answer == program.answer then this else copy(program = program.copy(answer = answer), trying = None, refused = None)
+    if answer == program.answer then copy(ended = ended.filter(_._2.toOption.exists(!_.outcome.mayChange)))
+    else copy(program = program.copy(answer = answer), trying = None, refused = None)
 
   /** Tries `line`, while nothing else runs. */
   def clicked(line: String): LiveProgress =

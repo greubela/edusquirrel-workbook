@@ -134,7 +134,8 @@ final class FullInfo(private[control] val defaultInfo: HomepageInfo, val loggerS
   def workbookContextInformation: ExecutionContextInformation = executionContextFor(homepageInfoNow())
 
   /** The page's runs of programs that are no answer (sample solutions, find-the-line programs), shared by all who read
-    * them ([[ExecutionContextInformation.run]]); run in the current user's context. Bounded, as drafts are unbounded.
+    * them ([[ExecutionContextInformation.run]]); run in the current user's context. Bounded, as drafts are unbounded;
+    * a run past its time is forgotten, so that the next request tries it again.
     */
   private lazy val programRuns = EvaDataCache[(ProgrammingState, ProgramRunRequest), ProgramRunRecord](ConsoleLogger("ProgramRuns"),
     AsyncCacheFunction((state, request) => ProgramRunAnnotator.result(state, request, workbookContextInformation)), capacity = Some(64))
@@ -142,6 +143,7 @@ final class FullInfo(private[control] val defaultInfo: HomepageInfo, val loggerS
   /** The network trainer's data sets, loaded from the site's resources, shared by editors and graders. */
   private lazy val networkImages = EvaDataCache[NetworkDataset, NetworkImages](ConsoleLogger("NetworkImages"), AsyncCacheFunction(dataset => {
     given ExecutionContext = ExecutionContext.global
+
     contentControl.fetchFromRemote.fetchBytes(FetchFromRemote.resourceUrl(dataset.resourcePath)).flatMap(NetworkImages.load)
       .flatMap(_.fold(reason => Future.failed(SerializedException.failed(FailureCause.Unreadable, reason)), Future.successful))
   }))
@@ -164,7 +166,10 @@ final class FullInfo(private[control] val defaultInfo: HomepageInfo, val loggerS
       override def preferredEngine: ProgramEngine = homepage.structureEditorConfig.now().runner
 
       override def run(state: ProgrammingState, request: ProgramRunRequest): Future[ProgramRunRecord] =
-        programRuns.loadAsFuture((state, request))(using futureExecutionContext)
+        programRuns.loadAsFuture((state, request))(using futureExecutionContext).map { run =>
+          if run.outcome.mayChange then programRuns.removeFromCache(Seq((state, request)))
+          run
+        }(using futureExecutionContext)
 
       override def networkImages(dataset: NetworkDataset): Future[NetworkImages] =
         FullInfo.this.networkImages.loadAsFuture(dataset)(using futureExecutionContext)
