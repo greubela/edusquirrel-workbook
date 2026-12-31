@@ -59,7 +59,8 @@ trait IntrinsicTheme {
   private[conversion] def resolutions: Seq[TypedResolution] = Seq.empty
 
   /** Operations a language writes as methods of a value of this theme's type, by name and number of arguments. Which
-    * values have the type is known only when binding, so the binder reads these.
+    * values have the type is known only when binding, so the theme's resolutions read these
+    * ([[TypedResolution.methods]]).
     */
   def methods: Map[(ProgrammingLanguage, String, Int), BeIntrinsic] = Map.empty
 

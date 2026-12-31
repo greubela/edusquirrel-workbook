@@ -61,19 +61,28 @@ private[vm] object ListIntrinsics extends IntrinsicTheme {
     },
     TypedResolution.methods(this, _.isInstanceOf[BeDataType.ListType])((intrinsic, list, arguments) => Right(ListFunctionality.call(intrinsic, list, arguments))),
     (language, use) => use match {
-      case TypedUse.Function(name, list :: rest) if functions.contains((language, name, rest.size)) =>
-        functions.get((language, name, rest.size)).map(intrinsic =>
-          if isList(list) then Resolved.Bound(ListFunctionality.call(intrinsic, list, rest)) else Resolved.Unsupported(UnsupportedReason.IndexLists))
-      case TypedUse.Function(name, List(counted)) if lengthFunction(language).contains(name) =>
-        (counted.staticInformationExpression.staticType match {
-          case BeDataType.String => Some(TextIntrinsics.call(BeIntrinsic.TextLength, counted, Nil))
-          case _: BeDataType.ListType => Some(ListFunctionality.call(BeIntrinsic.ListLength, counted, Nil))
-          case _: BeDataType.SetType => Some(SetFunctionality.call(BeIntrinsic.SetSize, counted, Nil))
-          case _: BeDataType.DictType => Some(DictFunctionality.call(BeIntrinsic.DictSize, counted, Nil))
-          case _ => None
-        }).map(Resolved.Bound(_))
+      case TypedUse.Function(name, arguments) => function(language, name, arguments).orElse(length(language, name, arguments))
       case _ => None
     })
+
+  /** A list operation `language` writes as the function `name` of a list ([[functions]]). */
+  private def function(language: ProgrammingLanguage, name: String, arguments: List[BeExpression]): Option[Resolved] = arguments match {
+    case list :: rest => functions.get((language, name, rest.size)).map(intrinsic =>
+      if isList(list) then Resolved.Bound(ListFunctionality.call(intrinsic, list, rest)) else Resolved.Unsupported(UnsupportedReason.IndexLists))
+    case Nil => None
+  }
+
+  /** A text's letters or a collection's items counted by `language`'s length function ([[lengthFunction]]). */
+  private def length(language: ProgrammingLanguage, name: String, arguments: List[BeExpression]): Option[Resolved] = arguments match {
+    case List(counted) if lengthFunction(language).contains(name) => (counted.staticInformationExpression.staticType match {
+      case BeDataType.String => Some(TextIntrinsics.call(BeIntrinsic.TextLength, counted, Nil))
+      case _: BeDataType.ListType => Some(ListFunctionality.call(BeIntrinsic.ListLength, counted, Nil))
+      case _: BeDataType.SetType => Some(SetFunctionality.call(BeIntrinsic.SetSize, counted, Nil))
+      case _: BeDataType.DictType => Some(DictFunctionality.call(BeIntrinsic.DictSize, counted, Nil))
+      case _ => None
+    }).map(Resolved.Bound(_))
+    case _ => None
+  }
 
   /** How a language counts a list's items when that is no method: Java's array attribute `xs.length`. */
   def lengthAttribute(language: ProgrammingLanguage): Option[String] = Option.when(language == AppLanguage.Java)("length")
