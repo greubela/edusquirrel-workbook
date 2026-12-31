@@ -8,13 +8,17 @@ import it.evadid.homepage.webElements.editor.code.eva.program.ProgramTraceSource
 import it.evadid.homepage.webElements.editor.code.eva.debug.SteppedRuns
 import it.evadid.core.util.logging.Logger
 import it.evadid.homepage.webElements.editor.AnswerHistory
+import it.evadid.vm.execution.{ProgramRunRecord, ProgramRunRequest}
 import it.evadid.vm.state.ProgrammingState
+
+import scala.concurrent.Future
 
 /** What the surrounding page supplies to Eva and, through [[EvaEditorContext]], to every language editor: logging,
   * labels and the display language; the answer carries its libraries itself. `mode` says whether Eva edits the answer
   * of a configured exercise or stands alone ([[EditorMode]]); project downloads are named after the exercise's id (or
   * `program`) and the date. `trace` runs the answer for the program output tab; without it, Eva
   * has no such tab. `steps` runs it line by line for the debugger ([[debug.ProgramDebugger]]); without it, no editor
+  * offers one. `runProgram` runs a program that is no answer, the live mode's ([[live.LiveBench]]); without it, no editor
   * offers one. `history` is the answer's history in the interaction controller, which owns the exercise's default
   * answer: the toolbar's history buttons restore earlier answers through it; `startingAnswer` is that
   * default answer, whose libraries are the ones an import may depend
@@ -31,6 +35,7 @@ final case class EvaEditorEnvironment(logger: Logger, labels: EvaEditorLabels, h
     mode: EditorMode = EditorMode.Standalone(),
     trace: Option[ProgramTraceSource] = None,
     steps: Option[SteppedRuns] = None,
+    runProgram: Option[(ProgrammingState, ProgramRunRequest) => Future[ProgramRunRecord]] = None,
     history: Option[AnswerHistory[ProgrammingState]] = None,
     startingAnswer: Option[ProgrammingState] = None,
     partialAnswer: Option[Var[ProgrammingState]] = None,

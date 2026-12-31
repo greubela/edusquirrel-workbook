@@ -74,8 +74,8 @@ object RunObservations {
   val none: RunObservations = RunObservations()
 }
 
-/** A recorded run of a program, by any engine: a run with its console log, or a run that also recorded each line it ran
-  * with the program's calls and their variables ([[ProgramRunRequest.recordSteps]]). A running run's parts are
+/** A recorded run of a program, by any engine: a run with its console log, or a run that also recorded states
+  * of the program's calls and variables ([[ProgramRunRequest.recording]]). A running run's parts are
   * [[ExecutionOutcome.Cancelled]] until it ends.
   */
 sealed trait ProgramRunRecord extends ProgramExecutionRecord {
@@ -123,16 +123,16 @@ object ProgramRunRecord {
       ProgramLog(logBefore(index)).moduleCommands.flatMap(BeModules.Turtle.command)
   }
 
-  /** The record of a run of `request` before anything arrived: stepped where the request records steps. */
+  /** The record of a run of `request` before anything arrived: stepped where the request records states. */
   def empty(request: ProgramRunRequest): ProgramRunRecord =
-    if request.recordSteps then Stepped(request) else Console(request)
+    if request.recording == ProgramRecording.Log then Console(request) else Stepped(request)
 
   /** The record of a run of `request` that logged `log` and ended with `outcome`: a stepped run's [[ProgramLogEntry.Step]]
     * entries start its steps, which the entries after them belong to.
     */
   def of(request: ProgramRunRequest, log: Seq[ProgramLogEvent], outcome: ExecutionOutcome = ExecutionOutcome.Completed,
       ranOn: ProgramEngine = ProgramEngine.Static): ProgramRunRecord =
-    if !request.recordSteps then Console(request, outcome, ProgramLog(log.toVector), ranOn = ranOn)
+    if request.recording == ProgramRecording.Log then Console(request, outcome, ProgramLog(log.toVector), ranOn = ranOn)
     else {
       val (start, steps) = log.foldLeft((Vector.empty[ProgramLogEvent], Vector.empty[ProgramStep])) {
         case ((start, steps), ProgramLogEvent(_, ProgramLogEntry.Step(step))) => (start, steps :+ step)

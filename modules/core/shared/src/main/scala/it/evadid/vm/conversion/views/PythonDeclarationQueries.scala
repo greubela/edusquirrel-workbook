@@ -21,11 +21,21 @@ private[conversion] object PythonDeclarationQueries extends Declarations[PythonA
       lines.span(SourceText.indentationStart(source, span.start), if lineBreak < 0 then source.length else lineBreak + 1)
     }
 
+    /** Whether a function's body returns a value other than `None`, not counting nested definitions. */
+    def returnsValue(nodes: Seq[PythonAstElement[Parsed]]): Boolean = nodes.exists {
+      case PythonReturn(_, value) => value.exists {
+        case PythonLiteral(_, PythonLiteralKind.NoneValue, _) => false
+        case _ => true
+      }
+      case _: PythonFunctionDef[Parsed] | _: PythonClassDef[Parsed] => false
+      case other => returnsValue(children.children(other))
+    }
+
     def function(value: PythonFunctionDef[Parsed], owner: Option[String]): FunctionDeclaration = {
       val span = wholeLines(value.span)
       val decorators = value.decorators.map("@" + _)
       val parameters = value.parameters.map(parameter => ParameterDeclaration(parameter.name, parameter.typeHint.map(_.spelling),
-        parameter.typeHint.map(PythonTypeLowering.lowered), parameter.span.text(source), Set(PythonParameterKind.PositionalOnlyMarker, PythonParameterKind.KeywordOnlyMarker)(parameter.kind)))
+        parameter.typeHint.map(PythonTypeLowering.lowered), parameter.span.text(source), Set(PythonParameterKind.PositionalOnlyMarker, PythonParameterKind.KeywordOnlyMarker)(parameter.kind), parameter.default.nonEmpty))
 
       def nested(nodes: Seq[PythonAstElement[Parsed]]): Vector[FunctionDeclaration] = nodes.toVector.flatMap {
         case definition: PythonFunctionDef[Parsed] => Vector(function(definition, None))
@@ -35,7 +45,7 @@ private[conversion] object PythonDeclarationQueries extends Declarations[PythonA
 
       FunctionDeclaration(value.name, owner, DeclarationModifiers(visibility(value.name),
         owner.isEmpty || decorators.exists(Set("@staticmethod", "@classmethod")), decorators.contains("@abstractmethod")),
-        value.returnType.map(_.spelling), value.returnType.map(PythonTypeLowering.lowered), parameters, true, value.name == "__init__" && owner.nonEmpty, value.span, span,
+        value.returnType.map(_.spelling), value.returnType.map(PythonTypeLowering.lowered), returnsValue(value.body.statements), parameters, true, value.name == "__init__" && owner.nonEmpty, value.span, span,
         SourceText.dedent(span.text(source)), Some(value.body.span), decorators, nested(value.body.statements))
     }
 

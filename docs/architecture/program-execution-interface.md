@@ -13,7 +13,7 @@ Every run differs from another only along three axes:
 | Axis | Values | Chosen by |
 | --- | --- | --- |
 | **Engine** | static, Pyodide, Pyodide or else static | the request (`ProgramRunRequest.engine`, `ProgramEngine`) |
-| **Steps** | without, or each line with the program's calls and variables | the request (`ProgramRunRequest.recordSteps`) |
+| **Recording** | the log, also each line with the program's calls and variables, or also the variables at the end | the request (`ProgramRunRequest.recording`, `ProgramRecording`) |
 | **Driver** | the program's own entry, or a unit test calling entries | the request (`AnnotationRequest.Run` or `RunTest`) |
 
 Every run also records what it called, as a `ProgramEntry`.
@@ -34,8 +34,9 @@ Every run also records what it called, as a `ProgramEntry`.
   unit test's) also counts executed lines (`maxSteps`), and the debugger's records at most `maxRecordedSteps` steps.
   A unit test runs on the shared worker, which no time limit may stop, so its lines bound it
   (`ExecutionLimits.unitTest`). A step is an executed line, when counted as when recorded.
-- **`ProgramRunRequest(entry, limits, recordSteps, recordCalls, engine, observe)`**: what a run asks for, the engine
-  included. `resolved(state)` names the main method the run starts at (`RunnableProgram.request`), so equal runs have
+- **`ProgramRunRequest(entry, limits, recording, recordCalls, engine, observe, …)`**: what a run asks for, the engine
+  included. `recording` is `Log` (a console run), `Steps` (the debugger's) or `End` (the live mode's: the variables the
+  run ends with, as one last step). `randomSeed` makes Python's `random` give the same numbers in every run. `resolved(state)` names the main method the run starts at (`RunnableProgram.request`), so equal runs have
   equal requests and share one annotation record. `observe` asks for `RunObservations`, which only the interpreter
   collects.
 - **`ProgramEngine`**: `Static`, `Pyodide`, or `PyodideOrStatic` (Pyodide where it can run the request, else static,
@@ -160,7 +161,8 @@ included, share one run. The learner's own runs use the engine the user prefers
 (`ExecutionContextInformation.preferredEngine`, from the setting): `OfAnswer`, the run after a change, becomes
 `ProgramRunFormat.ownRequest`, the whole program traced for the console; Eva's Run and green flags complete their
 requests with the setting's engine (`ProgramTraceSource.engineOf`). The debugger asks for
-`Run(ProgramRunRequest(recordSteps = true, recordCalls = true, engine = Pyodide))` (`SteppedRuns`). Graders judging
+`Run(ProgramRunRequest(recording = Steps, recordCalls = true, engine = Pyodide))` (`SteppedRuns`), the live mode runs
+`LiveProgram.request` ([live mode](program-analysis-and-execution.md#live-mode)). Graders judging
 what a run draws or calls ask for `ProgramRunRequest.graded` (`PyodideOrStatic`, `ProgramStop.Limits`, on the shared
 worker); those that read observations (`CommandUsageGrader`, `ProgramDataTestGrader`) ask with `observe`, which
 Pyodide refuses, so they run statically. Requests run side by side (`concurrentRequests`); at most

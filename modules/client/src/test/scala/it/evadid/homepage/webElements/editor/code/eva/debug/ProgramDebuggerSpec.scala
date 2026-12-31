@@ -1,6 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.eva.debug
 
-import it.evadid.vm.execution.{ExecutionOutcome, ProgramLine, ProgramRunRequest, RunnableProgram}
+import it.evadid.vm.execution.{ExecutionOutcome, ProgramLine, ProgramRecording, ProgramRunRequest, RunnableProgram}
 
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.core.util.browser.Polling.pollUntil
@@ -11,7 +11,7 @@ import it.evadid.workbook.session.user.{FractionalCodeEditorConfig, FractionalEd
 import it.evadid.homepage.webElements.InteractionEditorTexts
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.homepage.webElements.editor.code.component.pythoneditor.PythonComponentLanguage
-import it.evadid.homepage.webElements.editor.code.eva.{EvaEditorContext, EvaEditorLabels, EvaEditorTab, EvaTestContext, EvaToolbarControls}
+import it.evadid.homepage.webElements.editor.code.eva.{EditorView, EditorViews, EvaEditorContext, EvaEditorLabels, EvaEditorTab, EvaTestContext, EvaToolbarControls}
 import it.evadid.homepage.webElements.editor.code.eva.program.{ProgrammingExecutionLabels, RequestedAnnotation}
 import it.evadid.homepage.control.analysis.LocalWorker
 import it.evadid.vm.execution.python.{ProgramStep, StepFrame, StepVariable}
@@ -39,7 +39,7 @@ class ProgramDebuggerSpec extends EditorDomSuite {
   private def line(number: Int): ProgramLine = ProgramLine(file, number)
 
   /** The recorded run of `program`: lines 1, 4, 2 (in `twice`), 5 and 6, which fails, then its final state. */
-  private val steps = ProgramRunRecord.Stepped(ProgramRunRequest(recordSteps = true),
+  private val steps = ProgramRunRecord.Stepped(ProgramRunRequest(recording = ProgramRecording.Steps),
     ExecutionOutcome.Failed("NameError: name 'missing' is not defined"), Vector.empty, Vector(
       ProgramStep(line(1), Vector(StepFrame(None, line(1), Vector.empty))),
       ProgramStep(line(4), Vector(StepFrame(None, line(4), Vector.empty))),
@@ -56,7 +56,7 @@ class ProgramDebuggerSpec extends EditorDomSuite {
     module("Box.py", "def twice(x):\n    return 2 * x\n")), Set.empty)
 
   /** Its recorded run: Box.py's line 1, main.py's lines 1 and 3, Box.py's line 2 (in `twice`), then its final state. */
-  private val filesSteps = ProgramRunRecord.Stepped(ProgramRunRequest(recordSteps = true), ExecutionOutcome.Completed, Vector.empty, Vector(
+  private val filesSteps = ProgramRunRecord.Stepped(ProgramRunRequest(recording = ProgramRecording.Steps), ExecutionOutcome.Completed, Vector.empty, Vector(
     ProgramStep(ProgramLine("Box.py", 1), Vector(StepFrame(None, ProgramLine("Box.py", 1), Vector.empty))),
     ProgramStep(ProgramLine("main.py", 1), Vector(StepFrame(None, ProgramLine("main.py", 1), Vector.empty))),
     ProgramStep(ProgramLine("main.py", 3), Vector(StepFrame(None, ProgramLine("main.py", 3), Vector.empty))),
@@ -120,12 +120,12 @@ class ProgramDebuggerSpec extends EditorDomSuite {
 
   test("Python's Debug tab shows the debugger instead of the editor, and a mode tab shows the editor again in that mode") {
     val recorded = Recorded()
-    val debugging = Var(false)
+    val view = Var(EditorView.Edit)
     val config = Var(FractionalCodeEditorConfig(mode = FractionalEditorMode.Class))
-    val context = EvaTestContext(labels).copy(debugger = Some(EvaEditorContext.Debugger(debugging.signal, debugging.set, recorded.annotation)),
+    val context = EvaTestContext(labels).copy(views = EvaEditorContext.Views(view.signal, view.set, Some(recorded.annotation)),
       analyzer = LocalWorker.analyzer())
     val views = PythonComponentLanguage.forEvaTab.content(EvaEditorTab.Binding(Var(program), config, context)) match {
-      case found: DebuggableEditor => found
+      case found: EditorViews => found
       case other => fail(s"Python's tab shows no debugger: $other")
     }
     val element = div(child <-- views.shown.map(_.asInstanceOf[EvaToolbarControls].toolbarControls), views.getDomElement())

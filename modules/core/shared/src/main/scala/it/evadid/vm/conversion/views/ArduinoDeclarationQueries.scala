@@ -20,7 +20,7 @@ private[conversion] object ArduinoDeclarationQueries extends Declarations[Arduin
       Some(ArduinoTypeLowering.lowered(value.arduinoType)), value.value.map(code), value.span, code(value).trim)
 
     def function(value: ArduinoFunctionDef[Parsed]) = FunctionDeclaration(value.name, None, modifiers, Some(value.returnType.spelling),
-      ArduinoTypeLowering.result(value.returnType), value.parameters.map(parameter => ParameterDeclaration(parameter.name,
+      ArduinoTypeLowering.result(value.returnType), value.returnType.spelling != "void", value.parameters.map(parameter => ParameterDeclaration(parameter.name,
         Some(parameter.arduinoType.spelling), Some(ArduinoTypeLowering.lowered(parameter.arduinoType)), code(parameter))),
       value.body.nonEmpty, isConstructor = false, value.span, value.span, code(value), value.body.map(_.span))
 

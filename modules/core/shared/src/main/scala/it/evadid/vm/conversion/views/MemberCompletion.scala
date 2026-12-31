@@ -115,17 +115,8 @@ private[conversion] object MemberCompletion {
     private def named(name: String): Option[Owner] = ofClass(BeDataType.ClassType(BeEntityName.fromCodeString(name)))
 
     /** A class and the classes it extends and implements, nearest first, each once. */
-    private def lineage(owner: Owner): Vector[Owner] = {
-      def bases(of: Owner): List[Owner] = of.declaration.supertypes.toList.collect { case NeutralType.Named(name) => name }.flatMap(named)
-
-      @tailrec def walk(pending: List[Owner], seen: Vector[Owner]): Vector[Owner] = pending match {
-        case Nil => seen
-        case next :: rest if seen.exists(_.declaration.name == next.declaration.name) => walk(rest, seen)
-        case next :: rest => walk(rest ++ bases(next), seen :+ next)
-      }
-
-      walk(List(owner), Vector.empty)
-    }
+    private def lineage(owner: Owner): Vector[Owner] = Lineage.of(owner, _.declaration.name,
+      _.declaration.supertypes.collect { case NeutralType.Named(name) => name }.flatMap(named))
 
     /** The outermost class of the place's text that holds `owner`'s class. */
     private def outermost(owner: Owner): ClassDeclaration = {

@@ -43,6 +43,7 @@ private[conversion] object JavaDeclarationQueries extends Declarations[JavaAstEl
         case method: JavaMethodDef[Parsed] => Vector(FunctionDeclaration(method.name, ownerName,
           flags(if isInterface then (method.modifiers ++ Vector(JavaModifier.Public) ++ Option.when(method.body.isEmpty)(JavaModifier.Abstract)).distinct else method.modifiers),
           method.returnType.map(_.spelling + "[]" * method.bracketsAfterName), method.returnType.map(returned => read(JavaType.arrayOf(returned, method.bracketsAfterName))),
+          method.returnType.exists(_.spelling != "void"),
           method.parameters.map(parameter), method.body.nonEmpty,
           method.returnType.isEmpty, span, span, code, method.body.map(_.span)))
         case value: JavaVariableDeclaration[Parsed] => Vector(field(value))

@@ -56,5 +56,5 @@ object PythonComponentLanguage {
   private val module = UmlEntityKey(PythonMethodEditing.module.spelling(), None)
 
   val forEvaTab: EvaEditorTab = CodeComponentEvaTab(Python, "",
-    context => PythonComponentLanguage(context.labels.python), debuggable = true)
+    context => PythonComponentLanguage(context.labels.python), runnable = true)
 }

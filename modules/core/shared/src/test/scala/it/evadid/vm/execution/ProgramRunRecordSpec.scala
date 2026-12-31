@@ -10,7 +10,7 @@ import java.time.Instant
 
 class ProgramRunRecordSpec extends FunSuite {
   private val at = Instant.EPOCH
-  private val stepped = ProgramRunRequest(recordSteps = true)
+  private val stepped = ProgramRunRequest(recording = ProgramRecording.Steps)
 
   /** A turtle call as the recording stubs report it. */
   private def call(name: String, numbers: Seq[Double] = Nil, texts: Seq[String] = Nil) =

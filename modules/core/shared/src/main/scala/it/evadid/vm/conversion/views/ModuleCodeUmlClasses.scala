@@ -51,13 +51,14 @@ private[conversion] object ModuleCodeUmlClasses {
         attribute.code, path = StructurePath.find(paths, StructureType.Variable, attribute.name, attribute.span))
     }
     val functionMembers = functions.foldLeft(Vector.empty[UmlMember]) { (done, function) =>
-      val parameters = function.parameters.filterNot(parameter => Set("self", "cls")(parameter.name)).map(_.text).mkString(", ")
+      val parameters = function.parameters.filterNot(parameter => Set("self", "cls")(parameter.name))
       val result = function.returnType.filterNot(_ == "None").fold("")(": " + _)
       val visible = DeclarationUml.visibility(function.modifiers.visibility)
       done :+ UmlMember(UmlEntityKey(name, Some(UmlMemberKey(UmlEntityKind.Function, function.name, done.count(_.name == function.name)))),
-        s"${visible.symbol}${function.name}($parameters)$result", visible,
+        s"${visible.symbol}${function.name}(${parameters.map(_.text).mkString(", ")})$result", visible,
         function.modifiers.isStatic,
-        function.modifiers.isAbstract, function.code, path = StructurePath.find(paths, StructureType.Function, function.name, function.span))
+        function.modifiers.isAbstract, function.code, path = StructurePath.find(paths, StructureType.Function, function.name, function.span), parameters = parameters,
+        returnsValue = function.returnsValue)
     }
     UmlClass(BeEntityName.fromCodeString(name), name, code, isAbstract = false, attributeMembers, functionMembers, UmlClassOrigin.Program,
       path = path)

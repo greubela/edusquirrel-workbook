@@ -58,28 +58,8 @@
     position: absolute;
     top: calc(100% + var(--space-xs));
     right: 0;
-    z-index: 2000;
-    display: flex;
-    flex-direction: column;
     min-width: 16rem;
-    max-height: 70vh;
-    overflow: auto;
-    padding: var(--space-xs) 0;
-    border: 1px solid var(--color-border-soft);
-    border-radius: var(--radius-sm);
-    background: var(--color-surface-base);
-    box-shadow: var(--shadow-button);
 }
-
-.workbook-editor-page .workbook-editor__file .dropdown-menu-element { padding: var(--space-xs) var(--space-md); white-space: nowrap; }
-.workbook-editor-page .workbook-editor__file .dropdown-menu-label {
-    margin-top: var(--space-xs);
-    border-top: 1px solid var(--color-border-soft);
-    color: var(--color-text-secondary);
-    font-size: var(--font-size-sm);
-}
-.workbook-editor-page .workbook-editor__file .dropdown-menu-item { cursor: pointer; }
-.workbook-editor-page .workbook-editor__file .dropdown-menu-item:hover { background: var(--color-button-hover); }
 
 /* In the bar: back link and title stay on one line; the workbook's name takes the free space and is cut short. */
 .workbook-editor-page .site-page__back,

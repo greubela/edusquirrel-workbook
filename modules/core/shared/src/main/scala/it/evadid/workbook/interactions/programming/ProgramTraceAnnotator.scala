@@ -11,7 +11,7 @@ import it.evadid.vm.execution.python.PythonConsoleProgram
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, ExecutionWorker, FeedbackRunningBehavior}
 import it.evadid.workbook.abstractions.annotation.WorkbookInteractionAnnotator
 import it.evadid.workbook.abstractions.feedback.FeedbackRun
-import it.evadid.vm.execution.{ExecutionOutcome, ProgramEngine, ProgramEntry, ProgramLogEntry, ProgramLogEvent, ProgramRunRecord, ProgramRunRequest, RunnableProgram}
+import it.evadid.vm.execution.{ExecutionOutcome, ProgramEngine, ProgramEntry, ProgramLogEntry, ProgramLogEvent, ProgramRecording, ProgramRunRecord, ProgramRunRequest, RunnableProgram}
 import it.evadid.vm.state.ProgrammingState
 
 import scala.concurrent.{ExecutionContext, Future}
@@ -20,7 +20,7 @@ import java.time.Instant
 
 object ProgramTraceAnnotator {
   /** The runs a programming exercise offers ([[ProgramRunAnnotator]]): by any engine, the learner's own run also after
-    * each change of at least MINOR importance; a run in Pyodide records steps when its request asks.
+    * each change of at least MINOR importance; a run in Pyodide records states when its request asks.
     */
   def all: List[WorkbookInteractionAnnotator[ProgrammingState, ?]] =
     List(ProgramRunAnnotator(runningBehavior = FeedbackRunningBehavior.RUN_ON_AT_LEAST_MINOR))
@@ -29,13 +29,13 @@ object ProgramTraceAnnotator {
   private[programming] val noObservations = Messages("RunNoObservations")
   private[programming] val noCalls = Messages("RunNoCalls")
 
-  /** Why Pyodide cannot run `run` of `state`, none where it can: steps only of Python as written, whose lines are the
+  /** Why Pyodide cannot run `run` of `state`, none where it can: states only of Python as written, whose lines are the
     * student's ([[RunnableProgram.runsAsWritten]]); no observations ([[ProgramRunRequest.observe]]); no call of a single function;
     * no program without the inputs it needs ([[it.evadid.vm.execution.ModuleInputs.missing]]), which the static run
     * refuses as well.
     */
   def unsupported(state: ProgrammingState, run: ProgramRunRequest): Option[MessageText] =
-    if run.recordSteps && !RunnableProgram.runsAsWritten(state) then Some(onlyPythonSteps)
+    if run.recording != ProgramRecording.Log && !RunnableProgram.runsAsWritten(state) then Some(onlyPythonSteps)
     else if run.observe then Some(noObservations)
     else run.entry match {
       case _: ProgramEntry.Call => Some(noCalls)
@@ -55,45 +55,45 @@ object ProgramTraceAnnotator {
     */
   private[programming] def runInPyodide(state: ProgrammingState, run: ProgramRunRequest, execution: ExecutionContextInformation,
       worker: ExecutionWorker, partial: ProgramRunRecord => Unit): FeedbackRun[ProgramRunRecord] = {
-        given ExecutionContext = execution.futureExecutionContext
+    given ExecutionContext = execution.futureExecutionContext
 
-        val asWritten = RunnableProgram.runsAsWritten(state)
-        val written = RunnableProgram.writtenFiles(state)
+    val asWritten = RunnableProgram.runsAsWritten(state)
+    val written = RunnableProgram.writtenFiles(state)
 
-        // A call's line is the learner's only in Python as written; other programs run as printed Python.
-        def sited(event: ProgramLogEvent) = event.entry match {
-          case ProgramLogEntry.Module(command, Some(_)) if !asWritten => event.copy(entry = ProgramLogEntry.Module(command))
-          case _ => event
+    // A call's line is the learner's only in Python as written; other programs run as printed Python.
+    def sited(event: ProgramLogEvent) = event.entry match {
+      case ProgramLogEntry.Module(command, Some(_)) if !asWritten => event.copy(entry = ProgramLogEntry.Module(command))
+      case _ => event
+    }
+
+    def of(log: Seq[ProgramLogEvent], outcome: ExecutionOutcome) = ProgramRunRecord.of(run, log.map(sited), outcome, ProgramEngine.Pyodide)
+
+    val notes = RunnableProgram.of(state, run.entry).startNotes(Instant.now())
+    val running = ExecutionOutcome.Cancelled
+    // The notes are the first part, so that each part holds only what arrived since the one before.
+    if notes.nonEmpty then partial(of(notes, running))
+    val ran = WorkerCommands.runProgram.sendCommandTo(worker.client,
+      RunProgramRequest(state, run),
+      progress = ExecutionProgress.of[Seq[ProgramLogEvent]](entries => partial(of(entries, running)))).map(_.result).flatMap {
+      case RunProgramResult.Unrunnable(reason) => Future.failed(FeedbackRun.Ended(of(Nil, ExecutionOutcome.Unrunnable(MessageText.Untranslated(reason)))))
+      case RunProgramResult.Ran(log, ExecutionOutcome.Completed) => Future.successful(of(notes ++ log, ExecutionOutcome.Completed))
+      case RunProgramResult.Ran(log, ExecutionOutcome.Failed(traceback)) =>
+        Future.failed(FeedbackRun.Ended(of(Nil, ExecutionOutcome.Failed(programError(traceback, written).getOrElse(traceback)))))
+      case RunProgramResult.Ran(_, outcome) => Future.failed(FeedbackRun.Ended(of(Nil, outcome)))
+    }
+    val result = ran.transform { outcome =>
+      // The worker is released before the result is known.
+      worker.release()
+      outcome.recover {
+        case ended: FeedbackRun.Ended[?] => throw ended
+        case stopped: ExecutionTimedOut => throw FeedbackRun.Ended(of(Nil, ExecutionOutcome.TimedOut(timedOut(stopped.limit))))
+        case failure => programError(failure, written) match {
+          case Some(error) => throw FeedbackRun.Ended(of(Nil, ExecutionOutcome.Failed(error)))
+          case None => throw SerializedException(failed(failure, written), failure)
         }
-
-        def of(log: Seq[ProgramLogEvent], outcome: ExecutionOutcome) = ProgramRunRecord.of(run, log.map(sited), outcome, ProgramEngine.Pyodide)
-
-        val notes = RunnableProgram.of(state, run.entry).startNotes(Instant.now())
-        val running = ExecutionOutcome.Cancelled
-        // The notes are the first part, so that each part holds only what arrived since the one before.
-        if notes.nonEmpty then partial(of(notes, running))
-        val ran = WorkerCommands.runProgram.sendCommandTo(worker.client,
-          RunProgramRequest(state, run),
-          progress = ExecutionProgress.of[Seq[ProgramLogEvent]](entries => partial(of(entries, running)))).map(_.result).flatMap {
-          case RunProgramResult.Unrunnable(reason) => Future.failed(FeedbackRun.Ended(of(Nil, ExecutionOutcome.Unrunnable(MessageText.Untranslated(reason)))))
-          case RunProgramResult.Ran(log, ExecutionOutcome.Completed) => Future.successful(of(notes ++ log, ExecutionOutcome.Completed))
-          case RunProgramResult.Ran(log, ExecutionOutcome.Failed(traceback)) =>
-            Future.failed(FeedbackRun.Ended(of(Nil, ExecutionOutcome.Failed(programError(traceback, written).getOrElse(traceback)))))
-          case RunProgramResult.Ran(_, outcome) => Future.failed(FeedbackRun.Ended(of(Nil, outcome)))
-        }
-        val result = ran.transform { outcome =>
-          // The worker is released before the result is known.
-          worker.release()
-          outcome.recover {
-            case ended: FeedbackRun.Ended[?] => throw ended
-            case stopped: ExecutionTimedOut => throw FeedbackRun.Ended(of(Nil, ExecutionOutcome.TimedOut(timedOut(stopped.limit))))
-            case failure => programError(failure, written) match {
-              case Some(error) => throw FeedbackRun.Ended(of(Nil, ExecutionOutcome.Failed(error)))
-              case None => throw SerializedException(failed(failure, written), failure)
-            }
-          }
-        }
-        FeedbackRun(result, worker.release)
+      }
+    }
+    FeedbackRun(result, worker.release)
   }
 
   /** The reason recorded for a run stopped at its time limit, in whole seconds, rounded up. */

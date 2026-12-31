@@ -4,10 +4,12 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.HtmlAppElement
+import org.scalajs.dom
 import org.scalajs.dom.MouseEvent
 
 /**
-  * Generic floating menu surface for dropdown content.
+  * Generic floating menu surface for dropdown content; an ancestor with the class `dropdown-list` gives it the look of a
+  * plain list of actions (generic/controls.css).
   *
   * To make the overlay appear above neighbouring components, render this element only while a trigger-owned
   * open-state is true, place it inside a parent container that has `position: relative`, and let the menu keep
@@ -58,8 +60,10 @@ object HtmlDropdownMenu {
       cls := "dropdown-menu-element dropdown-menu-item",
       role := "menuitem",
       typ := "button",
+      tabIndex := 0,
       hidden <-- visible.map(!_),
       onClick --> { event => onAction(event) },
+      onKeyDown.filter(event => event.key == "Enter" || event.key == " ").preventDefault --> (_.target.asInstanceOf[dom.HTMLElement].click()),
       child.text <-- label
     )
 

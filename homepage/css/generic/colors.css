@@ -289,6 +289,10 @@
     --color-code-statement-called: color-mix(in srgb, var(--color-accent-primary) 26%, transparent);
     --color-debugger-changed: color-mix(in srgb, #f5c542 16%, transparent);
     --color-debugger-changed-mark: #f5c542;
+    /* An object of the live mode, after BlueJ's red object cards (live-mode.css). */
+    --color-object-card: var(--color-red-6);
+    --color-object-card-hover: var(--color-red-7);
+    --color-object-card-text: white;
     /* Over coloured Snap blocks the marks need more strength than over code. */
     --color-snap-block-hovered: color-mix(in srgb, var(--color-accent-primary) 14%, transparent);
     --color-snap-block-chosen: color-mix(in srgb, var(--color-accent-primary) 22%, transparent);
