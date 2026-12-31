@@ -36,9 +36,10 @@ rule" ([AGENTS.md](../../../AGENTS.md#golden-rules)). Work with its own design l
   `ClosestGoalStrategy` and a `MultipleGoalStrategy` and their own routing map (`RoutingMap`, `FlowRoutingMap`). Both
   simulations stay; their shared strategies could be one, which needs a design.
 - **Simulator labels among workbook texts.** The evacuation simulators' labels (tabs, cards, buttons, the simulation
-  card's title `evacuationSimulationTitle`; about 105 entries) live in the workbook map `digitalWorkbooks`, read through
-  `WorkbookContentLabel.DigitalWorkbooks`. Editor labels belong in `interactionEditor` (`InteractionEditorLabel`); they
-  move there together, not one by one. Task texts such as `evacuationExperimentTask` are workbook content and stay.
+  card's title `evacuationSimulationTitle`) live in the workbook map `digitalWorkbooks`, read through
+  `WorkbookContentLabel.DigitalWorkbooks`. They belong in `interactionEditor`
+  ([language maps](../../architecture/language-maps.md#interaction-editor-labels)) and move there together, not one by
+  one; task texts such as `evacuationExperimentTask` stay.
 
 ## Styles
 
