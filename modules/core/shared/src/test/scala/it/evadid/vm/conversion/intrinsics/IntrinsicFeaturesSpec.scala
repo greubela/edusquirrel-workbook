@@ -34,6 +34,14 @@ class IntrinsicFeaturesSpec extends FunSuite {
   test("text containment and literal splitting preserve empty and trailing pieces") {
     check("t = 'a..b.'\nif '.' in t:\n    print(len(t.split('.')))\nif '' in t:\n    print('empty')\n", "4\nempty\n")
   }
+  test("character codes survive the language routes, and Python's isalpha those but Snap, which has no letter class") {
+    check("print(chr(ord('a') + 1))\nprint(ord('Ä'))\n", "b\n196\n")
+    val letters = "def shift(c, n):\n    if c.isalpha():\n        return chr(ord(c.upper()) + n)\n    return c\n" +
+      "print(shift('h', 3) + shift('!', 3))\nif 'äb'.isalpha():\n    print('letters')\nif not ''.isalpha() and not 'a1'.isalpha():\n    print('none')\n"
+    check(letters, "K!\nletters\nnone\n", snap = false)
+    val snap = ProgrammingStateConverter.convertToLanguage(ProgrammingState.fromRaw(letters, Python, KnownDependencies.libraries).toBeExpression, SnapLanguage)
+    assert(snap.losesFunctionality, snap.toString)
+  }
   test("list searching and editing use zero-based positions") {
     check("items = [2, 4, 6]\nitems.insert(1, 3)\nitems.pop(2)\nprint(index_of(items, 6))\nprint(index_of(items, 9))\nprint(items[1])\n", "2\n-1\n3\n")
   }

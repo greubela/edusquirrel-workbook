@@ -834,7 +834,7 @@ object BeProgramInterpreter {
         truth(call.arguments.headOption.exists(evalBool(_, state)))
       case call: BeFunctionCall if TextIntrinsics.intrinsics.exists(call.funcDef.intrinsic.contains) =>
         val arguments = call.arguments.map(eval(_, state))
-        val receiver = text(arguments.head)
+        lazy val receiver = text(arguments.head)
         call.funcDef.intrinsic.get match {
           case BeIntrinsic.TextLength => Value.Num(receiver.length.toDouble)
           case BeIntrinsic.TextLetter =>
@@ -845,6 +845,14 @@ object BeProgramInterpreter {
           case BeIntrinsic.TextLower => Value.Text(receiver.toLowerCase)
           case BeIntrinsic.TextTrim => Value.Text(receiver.trim)
           case BeIntrinsic.TextContains => truth(receiver.contains(text(arguments(1))))
+          case BeIntrinsic.TextCode =>
+            require(receiver.codePointCount(0, receiver.length) == 1, "The text must be one character.")
+            Value.Num(receiver.codePointAt(0).toDouble)
+          case BeIntrinsic.TextFromCode =>
+            val code = number(arguments.head)
+            require(code == math.rint(code) && Character.isValidCodePoint(code.toInt), "The number is no character code.")
+            Value.Text(String(Character.toChars(code.toInt)))
+          case BeIntrinsic.TextIsLetters => truth(receiver.nonEmpty && receiver.codePoints().allMatch(Character.isLetter(_)))
           case other => throw IllegalArgumentException(s"Unresolved text operation: $other")
         }
       case call: BeFunctionCall if call.funcDef.intrinsic.contains(BeIntrinsic.Pi) => Value.Num(math.Pi)

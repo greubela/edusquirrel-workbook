@@ -72,11 +72,21 @@ object KnownDependencies {
 
   val signedRemainderImport: BeDependency = BeDependency(BeEntityName.fromCodeString("math"), Map(Python -> "import math"))
 
-  val textSplit: BeDependency = BeDependency(BeEntityName.fromLiteral("WorkbookText"), Map(Java ->
+  /** Java's text operations without a method of `String` of the same meaning: splitting at a literal separator, and
+    * Python's `isalpha`.
+    */
+  val workbookText: BeDependency = BeDependency(BeEntityName.fromLiteral("WorkbookText"), Map(Java ->
     """class WorkbookText {
       |    static java.util.List<String> split(String text, String separator) {
       |        if (separator.isEmpty()) throw new IllegalArgumentException("The separator must not be empty.");
       |        return new java.util.ArrayList<>(java.util.Arrays.asList(text.split(java.util.regex.Pattern.quote(separator), -1)));
+      |    }
+      |
+      |    static boolean isLetters(String text) {
+      |        for (int i = 0; i < text.length(); i += Character.charCount(text.codePointAt(i))) {
+      |            if (!Character.isLetter(text.codePointAt(i))) return false;
+      |        }
+      |        return !text.isEmpty();
       |    }
       |}""".stripMargin))
   val randomInteger: BeDependency = BeDependency(BeEntityName.fromLiteral("WorkbookRandom"), Map(
@@ -121,7 +131,8 @@ object KnownDependencies {
       optional = true),
     Entry("FetchText", fetchText, Seq(BeIntrinsic.FetchText), javaFunction = Some(Seq("Web", "fetchText")),
       stubs = Map(Python -> Seq(LibraryStub(LibraryStubs.pythonFetchText, Some("fetch_text")))), optional = true),
-    Entry("TextSplit", textSplit, Seq(BeIntrinsic.TextSplit)),
+    // Persisted by the name of its first operation.
+    Entry("TextSplit", workbookText, Seq(BeIntrinsic.TextSplit, BeIntrinsic.TextIsLetters)),
     Entry("RandomInteger", randomInteger, Seq(BeIntrinsic.RandomInteger),
       stubs = Map(Python -> Seq(LibraryStub(LibraryStubs.pythonRandom, Some("random"))))),
     Entry("ListIndexOf", listIndexOf, Seq(BeIntrinsic.ListIndexOf)),
