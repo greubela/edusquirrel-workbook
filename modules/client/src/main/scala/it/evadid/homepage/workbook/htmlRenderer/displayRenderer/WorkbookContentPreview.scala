@@ -75,7 +75,8 @@ object WorkbookContentPreview {
     def update(): Unit = {
       focus(preview).foreach { shown =>
         val (frame, place) = (preview.getBoundingClientRect(), shown.getBoundingClientRect())
-        preview.scrollTop += place.top + place.height / 2 - frame.top - frame.height / 2
+        // In the middle; one higher than the preview from its top.
+        preview.scrollTop += place.top - frame.top - math.max(0, (frame.height - place.height) / 2)
       }
       val wider = preview.scrollWidth > preview.clientWidth + 1
       Var.set(clipped -> (wider || preview.scrollHeight > preview.clientHeight + 1),

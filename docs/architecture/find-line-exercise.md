@@ -13,7 +13,7 @@ mark on mouse-over), then checks.
 | --- | --- |
 | `program: ProgrammingState` | The program, in any language; shown, never changed |
 | `lineIndex: Int` | The highlighted line: index into the drawing's pen-down lines in drawing order (`TurtleGraphic.renderLines`, 0-based); an arc's chords count one by one |
-| `languages: Seq[ProgrammingLanguage]` | The languages offered as tabs, Snap, Python and Java (default all three); the workbook's language is shown where offered, else the first |
+| `languages: Seq[ProgrammingLanguage]` | The languages offered, Snap, Python and Java (default all three); the workbook's language is shown where offered, else the first |
 
 The task text is a `ContentDisplay` before it. Example: the embroidery workbook's functions section (`find-line-roof`).
 
@@ -64,7 +64,7 @@ line numbers differ.
 is an `AnswerView.Card` ([renderer boundary](workbook-interaction-architecture.md#renderer-and-editor-boundary)) with the
 drawing as its module. It shows two cards: the drawing (`TurtleDrawingScenes.highlightedLineScene`, the line as `LineResult.Current`) and the
 program in [`CodeView`](../../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/eva/CodeView.scala),
-Eva's read-only view with its language tabs, which set the workbook's language. `CodeView` passes a `StatementPicking`
+Eva's read-only view in the workbook's language where offered, else the first. `CodeView` passes a `StatementPicking`
 per language to its `CodeMirrorEditor`, which shows the code read-only (`Content.Shown`): the pointer's line
 (`CodeMirrorHandle.lineAt`) gives the hovered statement, a click writes the answer to the bound answer Var, and hovered
 and chosen statements are line decorations (`setStatementMarks`, background only). Check button and feedback come from the shared interaction line.
