@@ -74,11 +74,9 @@ QR code stay separate. To do: mark what is unfinished and order the demo workboo
 
 Renderers build an interaction's view on an `AnswerBinding` (`AnswerView.Factory`, see the
 [renderer boundary](../architecture/workbook-interaction-architecture.md#renderer-and-editor-boundary)), so the class
-overview and the submission review show other people's answers as the workbook does. Documented exceptions, still
-`LineBasedRenderingFactory`, whose answers show there as text:
+overview and the submission review show other people's answers as the workbook does. Documented exception, still
+`LineBasedRenderingFactory`:
 
 - To do: `ProgrammingExercise` and `ProgrammingExerciseStage`: the page's Eva writes partial answers into the page's
-  answers; the overview previews programs through `AnswerPreview` with a detached Eva instead.
-- To do: `FindLineProgrammingExercise`: its line and fullscreen editor bind the page's answer and grading. As an
-  `AnswerView.Card` it would need the task's cards (the drawing) in the line and the side panel, the check in the task's
-  tab and a program card cut to the preview height; programming exercises need the same, so both move together.
+  answers; the overview previews programs through `AnswerPreview` with a detached Eva instead. As an `AnswerView.Card`
+  they also need the Code row in the rail and a stage's own checks.

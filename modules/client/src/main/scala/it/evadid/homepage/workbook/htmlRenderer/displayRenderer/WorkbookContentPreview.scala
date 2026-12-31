@@ -30,7 +30,7 @@ object WorkbookContentPreview {
       val parts = derived.view match {
         case _: ContentView.Program =>
           val clipped = Var(false)
-          ContentFrame.detached(fullInfo, name, programFrame(() => view, clipped), clipped.signal)
+          ContentFrame.detached(fullInfo, name, programFrame(() => view, clipped, _ => None), clipped.signal)
         case other => ContentFrame.detached(fullInfo, name, div(cls := s"content-preview__${WorkbookContentView.boxOf(other)}", view))
       }
       View(div(cls := "content-preview", span(cls := "content-preview__label", child.text <-- name), parts.frame), Some(parts.button))
@@ -41,18 +41,46 @@ object WorkbookContentPreview {
     * [[ContentFrame]] that offers enlarging once it is cut off.
     */
   def program(fullInfo: FullInfo, name: Signal[String], program: () => Element): Element = {
-    val clipped = Var(false)
-    div(cls := "content-preview content-preview--program", ContentFrame(fullInfo, name, programFrame(program, clipped), clipped.signal))
+    val preview = unframedProgram(program)
+    div(cls := "content-preview content-preview--program", ContentFrame(fullInfo, name, preview.content, preview.clipped))
   }
 
-  /** The program at most a preview's height; one it cuts off (then `clipped`) fades out at the end. */
-  private def programFrame(program: () => Element, clipped: Var[Boolean]): Element =
-    div(cls := "content-preview__program", cls("content-preview__program--clipped") <-- clipped.signal,
-      onMountCallback(context => observeClipping(context.thisNode.ref, clipped, context.owner)), program())
+  /** A program's preview for a card that frames it with more ([[ContentFrame]]), and whether it is cut off: only then
+    * the frame offers enlarging.
+    */
+  final case class ProgramPreview(content: Element, clipped: Signal[Boolean])
 
-  /** Sets `clipped` whenever the preview or its content changes size; the content arrives after mounting. */
-  private def observeClipping(preview: dom.html.Element, clipped: Var[Boolean], owner: Owner): Unit = {
-    def update(): Unit = clipped.set(preview.scrollHeight > preview.clientHeight + 1 || preview.scrollWidth > preview.clientWidth + 1)
+  /** A program's preview without a frame. Where the program is cut off, it shows the part around the element `focus`
+    * finds in it, such as the chosen statement; else its start.
+    */
+  def unframedProgram(program: () => Element, focus: dom.Element => Option[dom.Element] = _ => None): ProgramPreview = {
+    val clipped = Var(false)
+    ProgramPreview(programFrame(program, clipped, focus), clipped.signal)
+  }
+
+  /** The program at most a preview's height, around what `focus` finds in it; one it cuts off is `clipped` and fades
+    * out where it goes on below.
+    */
+  private def programFrame(program: () => Element, clipped: Var[Boolean], focus: dom.Element => Option[dom.Element]): Element = {
+    val continues = Var(false)
+    div(cls := "content-preview__program", cls("content-preview__program--clipped") <-- continues.signal,
+      onMountCallback(context => observeClipping(context.thisNode.ref, clipped, continues, focus, context.owner)), program())
+  }
+
+  /** Scrolls to the focus and sets `clipped` and `continues` whenever the preview or its content changes size; the
+    * content arrives after mounting.
+    */
+  private def observeClipping(preview: dom.html.Element, clipped: Var[Boolean], continues: Var[Boolean],
+      focus: dom.Element => Option[dom.Element], owner: Owner): Unit = {
+    def update(): Unit = {
+      focus(preview).foreach { shown =>
+        val (frame, place) = (preview.getBoundingClientRect(), shown.getBoundingClientRect())
+        preview.scrollTop += place.top + place.height / 2 - frame.top - frame.height / 2
+      }
+      val wider = preview.scrollWidth > preview.clientWidth + 1
+      Var.set(clipped -> (wider || preview.scrollHeight > preview.clientHeight + 1),
+        continues -> (wider || preview.scrollHeight > preview.scrollTop + preview.clientHeight + 1))
+    }
 
     ElementSize.observe(owner, (preview +: Option(preview.firstElementChild).toSeq)*)(() => update())
   }

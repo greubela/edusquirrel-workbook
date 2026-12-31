@@ -18,6 +18,9 @@ import scala.util.Try
 import org.scalajs.dom.html.Div
 
 object CodeMirror {
+  /** The class of the lines [[CodeMirrorHandle.setStatementMarks]] marks as `kind` (such as `chosen`). */
+  def statementMarkClass(kind: String): String = s"cm-edusquirrel-statement--$kind"
+
   private[evadid] object Api {
     type Extension = js.Any
 

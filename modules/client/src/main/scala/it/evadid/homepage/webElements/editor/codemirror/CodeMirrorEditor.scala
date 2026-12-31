@@ -22,10 +22,10 @@ import scala.concurrent.Future
 
 /** Choosing a statement of the shown code by pointer: the statement covering the hovered line is marked, a click on it
   * chooses it. `statementOn` gives the statement a line belongs to, `chosen` the first line of the chosen statement;
-  * `choose` receives that first line.
+  * `choose` receives that first line; without it the chosen statement is only shown.
   */
 final case class StatementPicking(statementOn: Signal[Int => Option[SourceSpan]], chosen: Signal[Option[Int]],
-    choose: Int => Unit)
+    choose: Option[Int => Unit])
 
 /** CodeMirror showing `content` highlighted as `language`: an answer the reader edits or code only shown
   * ([[CodeMirrorEditor.Content]]). The native editor follows the text and the overlays below and is released on unmount.
@@ -143,13 +143,13 @@ case class CodeMirrorEditor(
 
   private def lineAt(event: dom.MouseEvent): Option[Int] = handle.now().flatMap(_.lineAt(event.clientX, event.clientY).toOption)
 
-  private def pickingModifiers(picking: StatementPicking): Seq[Modifier[HtmlElement]] = Seq(
+  private def pickingModifiers(picking: StatementPicking): Seq[Modifier[HtmlElement]] = picking.choose.toSeq.flatMap(choose => Seq(
     cls := "code-mirror-display--picking",
     onMouseMove --> (event => hoveredLine.set(lineAt(event))),
     onMouseLeave --> (_ => hoveredLine.set(None)),
     onClick.compose(_.withCurrentValueOf(picking.statementOn)) --> { (event, statementOn) =>
-      lineAt(event).flatMap(statementOn).foreach(span => picking.choose(span.startLine))
-    })
+      lineAt(event).flatMap(statementOn).foreach(span => choose(span.startLine))
+    }))
 
   private def mark(startLine: Int, endLine: Int, kind: String): js.Object = js.Dynamic.literal(startLine = startLine, endLine = endLine, kind = kind)
 

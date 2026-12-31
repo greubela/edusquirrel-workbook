@@ -2,10 +2,8 @@
    changes backgrounds. */
 .submission-review {
     display: flex;
-    flex: 1;
     flex-direction: column;
     gap: var(--space-lg);
-    min-width: 0;
 }
 
 .submission-review-actions,
