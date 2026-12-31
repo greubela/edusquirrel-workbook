@@ -723,12 +723,12 @@ object BeProgramInterpreter {
       }
   }
 
-  /** Unfinished or unsupported source stops the run rather than being skipped. */
   /** A text's characters, its code points as Python counts them (a loop over the text, `isalpha`). */
   private def characters(text: String): List[String] =
     Iterator.iterate(0)(i => i + Character.charCount(text.codePointAt(i))).takeWhile(_ < text.length)
       .map(i => String(Character.toChars(text.codePointAt(i)))).toList
 
+  /** Unfinished or unsupported source stops the run rather than being skipped. */
   private def cannotRun(placeholder: BeSourcePlaceholder): Nothing =
     throw IllegalArgumentException(s"$stoppedAt${placeholder.originalSource.trim.linesIterator.nextOption().getOrElse("")}")
 

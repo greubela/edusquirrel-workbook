@@ -39,6 +39,9 @@ case class BeForEach(variable: BeDefineVariable, collection: BeExpression, body:
 }
 
 object BeForEach {
+  /** Whether `loop` iterates a text's characters ([[itemType]]). */
+  def iteratesText(loop: BeForEach): Boolean = loop.collection.staticInformationExpression.staticType == BeDataType.String
+
   /** The type of the values a loop over a value of `collection` type gives: a list's or set's items, a dictionary's keys,
     * a text's characters (texts); `None` for values not known to be collections or texts.
     */

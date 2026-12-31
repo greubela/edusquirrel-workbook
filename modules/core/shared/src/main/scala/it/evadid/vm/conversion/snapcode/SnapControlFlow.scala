@@ -426,10 +426,10 @@ object SnapControlFlow {
   private val intrinsicsWithoutBlocks: Set[BeIntrinsic] = Set(BeIntrinsic.ListFrom, BeIntrinsic.TextIsLetters)
 
   /** Snap's `for each item in list` iterates lists only. */
-  private def iteratesList(loop: BeForEach): Boolean = loop.collection.staticInformationExpression.staticType match {
-    case _: BeDataType.SetType | _: BeDataType.DictType | BeDataType.String => false
+  private def iteratesList(loop: BeForEach): Boolean = !BeForEach.iteratesText(loop) && (loop.collection.staticInformationExpression.staticType match {
+    case _: BeDataType.SetType | _: BeDataType.DictType => false
     case _ => true
-  }
+  })
 
   /** The list a list method is called on, then its arguments. */
   private def listInputs(call: BeFunctionCall): List[BeExpression] = call.target.receiver.toList ++ call.arguments

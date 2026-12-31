@@ -85,8 +85,8 @@ object KnownDependencies {
       |    }
       |
       |    static boolean isLetters(String text) {
-      |        for (int i = 0; i < text.length(); i += Character.charCount(text.codePointAt(i))) {
-      |            if (!Character.isLetter(text.codePointAt(i))) return false;
+      |        for (String character : characters(text)) {
+      |            if (!Character.isLetter(character.codePointAt(0))) return false;
       |        }
       |        return !text.isEmpty();
       |    }
@@ -99,6 +99,8 @@ object KnownDependencies {
       |        return characters;
       |    }
       |}""".stripMargin))
+  /** The Java call that gives a text's characters, which Java loops over ([[BeForEach]]). */
+  val textCharacters: Seq[String] = Seq("WorkbookText", "characters")
   val randomInteger: BeDependency = BeDependency(BeEntityName.fromLiteral("WorkbookRandom"), Map(
     Python -> "from random import randint",
     Java ->
@@ -221,7 +223,7 @@ object KnownDependencies {
     val calls = expression.subtree.collect { case call: BeFunctionCall => call }
     val operators = calls.flatMap(_.operatorSymbol).toSet
     val textLoops = expression.subtree.exists {
-      case loop: BeForEach => loop.collection.staticInformationExpression.staticType == BeDataType.String
+      case loop: BeForEach => BeForEach.iteratesText(loop)
       case _ => false
     }
     (calledIn(expression) ++ Option.when(operators("fmod"))(signedRemainderImport) ++ Option.when(textLoops)(workbookText)).distinct

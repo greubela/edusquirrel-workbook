@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.javacode
 
+import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.naming.SourceNames
 import it.evadid.vm.diagnostics.{Diagnostic, UnsupportedReason}
 import it.evadid.vm.BeProgram
@@ -391,7 +392,7 @@ private[vm] object BeToJava {
       val collection = collectionType match {
         case _: BeDataType.DictType => s"${operand(loop.collection, scope)}.keySet()"
         // Java has no loop over a text's characters; `text.split("")` would loop once over an empty text.
-        case BeDataType.String => s"WorkbookText.characters(${value(loop.collection, scope)})"
+        case _ if BeForEach.iteratesText(loop) => s"${KnownDependencies.textCharacters.mkString(".")}(${value(loop.collection, scope)})"
         case _ => value(loop.collection, scope)
       }
       if !scope.declared(name) then block(s"for (${javaType(loop.variable)} $name : $collection) {", loop.body, scope)

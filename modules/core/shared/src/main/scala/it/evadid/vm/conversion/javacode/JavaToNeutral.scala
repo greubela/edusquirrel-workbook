@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.javacode
 
+import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.naming.SourceNames
 import it.evadid.vm.conversion.cfamily.NumericWidth
 import it.evadid.vm.diagnostics.UnsupportedReason
@@ -487,7 +488,8 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
   private def forEach(loop: JavaForEach[Adjusted], scope: Scope): Seq[NeutralStatement] = {
     val collection = loop.iterable match {
       case JavaMethodCall(_, Some(dict), "keySet", Vector(), _, _) => expression(dict, scope)
-      case JavaMethodCall(_, Some(JavaName(_, "WorkbookText")), "characters", Vector(text), _, _) => expression(text, scope)
+      case JavaMethodCall(_, Some(JavaName(_, owner)), method, Vector(text), _, _) if Seq(owner, method) == KnownDependencies.textCharacters =>
+        expression(text, scope)
       case other => expression(other, scope)
     }
     copiedCounter(loop.variable.name, loop.body, scope) match {
