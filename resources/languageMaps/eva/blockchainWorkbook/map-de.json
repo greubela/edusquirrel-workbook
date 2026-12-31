@@ -150,7 +150,7 @@
   "anonymityClaim": "Gehe zurück zur Tabelle aus 0.2 und fülle die letzte Spalte zum Aspekt der Anonymität aus.",
   "section3End": "Du solltest jetzt verstanden haben, wie das Prinzip eines Hauptbuchs mit der Anonymität von Transaktionen zusammenhängt. In den nächsten Abschnitten widmen wir uns einigen technischen Grundlagen, damit wir die eigentlich besondere Idee von Bitcoin erklären können.",
   "hashTitle": "Technische Grundlage: Kryptographische Hashfunktionen",
-  "hashOpeningTitle": "Grundlage für Abschnitt 5",
+  "hashOpeningTitle": "Grundlage für Proof of Work",
   "hashIntro": "In den nächsten zwei Abschnitten soll es darum gehen, wie Bitcoin technisch die Idee des dezentralen Hauptbuches umsetzt, sodass keiner Drittpartei vertraut werden muss. Um den Mechanismus dafür zu erklären, brauchen wir jedoch ein wenig Vorwissen zum Thema kryptographische Hashfunktionen:",
   "termHashTitle": "📖 Begriff: Hashfunktion",
   "termHash": {"markdown": "Eine Hashfunktion nimmt einen beliebigen Eingabewert und berechnet daraus einen Wert aus einem festen Wertebereich (bspw. könnte das Ergebnis immer zwei Ziffern haben). Dabei ergibt die gleiche Eingabe immer das gleiche Ergebnis."},

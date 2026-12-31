@@ -150,7 +150,7 @@
   "anonymityClaim": "Go back to the table from 0.2 and fill in the last column on anonymity.",
   "section3End": "You should now have understood how the principle of a ledger relates to the anonymity of transactions. In the next sections we turn to some technical basics so that we can explain Bitcoin's actual special idea.",
   "hashTitle": "Technical basics: cryptographic hash functions",
-  "hashOpeningTitle": "Basis for section 5",
+  "hashOpeningTitle": "Basis for proof of work",
   "hashIntro": "The next two sections are about how Bitcoin technically implements the idea of the decentralized ledger, so that no third party has to be trusted. To explain the mechanism for this, however, we need a little prior knowledge about cryptographic hash functions:",
   "termHashTitle": "📖 Term: Hash function",
   "termHash": {"markdown": "A hash function takes any input value and computes from it a value from a fixed range of values (e.g. the result could always have two digits). The same input always gives the same result."},

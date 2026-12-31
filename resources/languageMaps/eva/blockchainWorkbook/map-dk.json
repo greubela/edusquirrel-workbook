@@ -150,7 +150,7 @@
   "anonymityClaim": "Gå tilbage til tabellen fra 0.2 og udfyld den sidste kolonne om anonymitet.",
   "section3End": "Du burde nu have forstået, hvordan princippet i en hovedbog hænger sammen med transaktioners anonymitet. I de næste afsnit ser vi på nogle tekniske grundlag, så vi kan forklare Bitcoins egentlige særlige idé.",
   "hashTitle": "Teknisk grundlag: kryptografiske hashfunktioner",
-  "hashOpeningTitle": "Grundlag for afsnit 5",
+  "hashOpeningTitle": "Grundlag for proof of work",
   "hashIntro": "De næste to afsnit handler om, hvordan Bitcoin teknisk realiserer idéen om den decentrale hovedbog, så ingen tredjepart skal have tillid. For at forklare mekanismen bag har vi dog brug for lidt forhåndsviden om kryptografiske hashfunktioner:",
   "termHashTitle": "📖 Begreb: Hashfunktion",
   "termHash": {"markdown": "En hashfunktion tager en vilkårlig inputværdi og beregner ud fra den en værdi fra et fast værdiområde (fx kunne resultatet altid have to cifre). Det samme input giver altid det samme resultat."},
