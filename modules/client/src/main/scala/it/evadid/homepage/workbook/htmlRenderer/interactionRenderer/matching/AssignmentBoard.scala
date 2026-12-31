@@ -83,7 +83,7 @@ final case class AssignmentBoard(fullInfo: FullInfo, interaction: AssignmentInte
         place(item, Some(field)))
     },
     waiting --> (item => reasonDraft.set(item.map(interaction.reasonOf(answer.now(), _)).getOrElse(""))),
-    AssignmentBoard.fields(interaction, (0 until interaction.categories.size).map(renderField)),
+    AssignmentBoard.fields(interaction, renderField),
     // Once every item is placed, nothing is left to show here.
     div(cls := "sorting-source", hidden <-- next.map(_.isEmpty),
       div(cls := "sorting-source__label", child.text <-- text(InteractionEditorLabel.SortingEditor("CurrentTerm"))),
@@ -113,9 +113,10 @@ final case class AssignmentBoard(fullInfo: FullInfo, interaction: AssignmentInte
 }
 
 object AssignmentBoard {
-  /** The fields of `interaction`'s board, `fields` in its grid. */
-  def fields(interaction: AssignmentInteraction, fields: Seq[Element]): Element =
-    div(cls := s"sorting-fields sorting-fields--cols-${AssignmentBoardLayout.resolvedColumns(interaction.categories.size)}", fields)
+  /** The fields of `interaction`'s board in their grid, each category's built by `field`. */
+  def fields(interaction: AssignmentInteraction, field: Int => Element): Element =
+    div(cls := s"sorting-fields sorting-fields--cols-${AssignmentBoardLayout.resolvedColumns(interaction.categories.size)}",
+      interaction.categories.indices.map(field))
 
   /** The field of category `field` with the items `answer` places on it, those in `wrong` marked; `itemModifier` binds
     * each item, `modifiers` the field (the board's dragging and choosing).

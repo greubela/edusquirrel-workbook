@@ -101,7 +101,7 @@ but running text lies in a [content frame](../lookandfeel/content-frame.md), the
 
 Assigning items to categories is one interaction, `AssignmentInteraction` (core `interactions/assignment`): its `flow`
 says whether every change is graded (`immediateFeedback`) and whether each item needs a reason first (`reasons`), its
-`layout` how it looks (`Lines` connected by lines, a `Board` of fields opened in fullscreen, a `Scale` for surveys).
+`layout` how it looks (`Lines` connected by lines, a `Board` of fields shown in the line and opened in full screen to place items, a `Scale` for surveys).
 The companion builds the common configurations (`matching`, `likert`, `sortingImmediateFeedback`, `sortingWithReason`).
 Several items can share a category and unused categories act as distractors. A wrong placement stays and is marked
 until moved; the answer holds only what the learner chose (categories and reasons by index), no attempts or error
@@ -187,7 +187,8 @@ Feedback views derive everything from the history; nothing is stored separately:
   whether an answer is solved (`finished`, `InteractionProgress.correct`), and the progress mirrors the level between
   interacted and correct, so strips and task points turn red, light red, yellow or green.
   [`CheckReport`](../../modules/core/shared/src/main/scala/it/evadid/workbook/reports/CheckReport.scala)
-  derives the learner's checks and the `wrongParts` that renderers mark.
+  derives the learner's checks and the `wrongParts` that renderers mark: those the last complete assessment of the
+  current answer found wrong, a check or the automatic grading of every edit.
 - `fullInfo.reporters.reportersFor(element)` returns the shared `grading` and `sync` reporters of
   one loaded workbook instance. Components consume them rather than constructing their own;
   lookups reject elements of another instance. Reporter signals observe history only while observed.

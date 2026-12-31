@@ -19,17 +19,19 @@ import it.evadid.workbook.sync.UpdateImportance
   * the class overview to a copy of a learner's answer that nothing saves ([[AnswerPreview]]).
   */
 enum AnswerView {
-  /** Controls shown in the line itself; `lineClass` styles the line around them. With an `editor`, its button, named
-    * `editorLabel`, follows the controls, for more room than the line gives.
+  /** Controls shown in the line itself; `lineClass` styles the line around them. With an `editor`, its button follows
+    * the controls, for more room than the line gives.
     */
-  case Inline(content: DomElementCollection, lineClass: String = "", editor: Option[() => Editor[?]] = None,
-      editorLabel: LanguageMapContentId = AtomarLineRendering.OpenEditorLabel)
+  case Inline(content: DomElementCollection, lineClass: String = "", editor: Option[AnswerView.EditorButton] = None)
 
   /** A card headed `headline` with `preview`, whose button opens `editor` in full screen. */
   case Card(headline: LanguageMapContentId, preview: DomElementCollection, editor: () => Editor[?])
 }
 
 object AnswerView {
+  /** The button named `label` that opens `open`'s editor in full screen. */
+  final case class EditorButton(label: LanguageMapContentId, open: () => Editor[?])
+
   /** A renderer whose line is its [[AnswerView]] on the page's answer to the interaction: inline controls as a basic
     * line, a card as an editor card line. Renderers of interactions whose answer has a view of its own implement this.
     */
@@ -43,7 +45,7 @@ object AnswerView {
       val view = answerView(fullInfo, element, AnswerBinding.page(fullInfo, element, importance))
       AtomarLineRendering.basicLine(fullInfo, element, content(fullInfo, element, view, Some(TaskEditorShell.of(fullInfo, element, _))),
         view match {
-          case Inline(_, lineClass, _, _) => lineClass
+          case Inline(_, lineClass, _) => lineClass
           case Card(_, _, _) => AtomarLineRendering.CardLineClass
         })
     }
@@ -56,8 +58,8 @@ object AnswerView {
     */
   def content(fullInfo: FullInfo, interaction: WorkbookInteractionElement[? <: InteractionFormat], view: AnswerView,
       shell: Option[Editor[?] => HtmlAppElement]): DomElementCollection = view match {
-    case Inline(controls, _, editor, editorLabel) => editor.zip(shell).fold(controls)((open, inShell) => div(children <-- controls.allElementsSignal,
-      AtomarLineRendering.editorActions(fullInfo, interaction, () => inShell(open()), editorLabel)))
+    case Inline(controls, _, editor) => editor.zip(shell).fold(controls)((button, inShell) => div(children <-- controls.allElementsSignal,
+      AtomarLineRendering.editorActions(fullInfo, interaction, () => inShell(button.open()), button.label)))
     case Card(headline, preview, editor) => AtomarLineRendering.cardLineContent(interaction, List(shell.fold(
       ElementCard.preview(fullInfo, WorkbookContent(headline), preview))(inShell =>
       AtomarLineRendering.editorCard(fullInfo, interaction, headline, preview, () => inShell(editor())))))

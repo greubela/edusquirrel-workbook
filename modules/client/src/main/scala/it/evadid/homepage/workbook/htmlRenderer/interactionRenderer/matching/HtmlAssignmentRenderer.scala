@@ -18,8 +18,8 @@ object HtmlAssignmentRenderer extends AnswerView.Factory[AssignmentInteractionFo
       case AssignmentLayout.Scale => HtmlLikertScaleRenderer.view(fullInfo, interaction, answer)
       case AssignmentLayout.Board(openButtonLabel) =>
         AnswerView.Inline(div(cls := "sorting-interaction sorting-interaction--inline",
-          AssignmentBoard.fields(interaction, interaction.categories.indices.map(field =>
-            AssignmentBoard.field(fullInfo, interaction, field, answer.answer.signal, answer.wrongParts, _ => emptyMod)))),
-          "sorting-interaction", Some(() => AssignmentBoard(fullInfo, interaction, answer)), openButtonLabel)
+          AssignmentBoard.fields(interaction, field =>
+            AssignmentBoard.field(fullInfo, interaction, field, answer.answer.signal, answer.wrongParts, _ => emptyMod))),
+          "sorting-interaction", Some(AnswerView.EditorButton(openButtonLabel, () => AssignmentBoard(fullInfo, interaction, answer))))
     }
 }
