@@ -3,7 +3,7 @@ package it.evadid.homepage.webElements.editor.network
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.core.datastructures.number.NumberMode
+import it.evadid.core.datastructures.number.{DecimalText, NumberMode}
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.basic.{HtmlTabElement, UiIcon}
 import it.evadid.homepage.webElements.editor.{AnswerReset, NumberField}
@@ -76,7 +76,7 @@ final case class NetworkTrainerEditor(fullInfo: FullInfo, interaction: NetworkTr
   private def weightField(connection: NeuralNetwork.Connection, name: Signal[String]): HtmlElement =
     NumberField(fullInfo, TextDraft.ofValue[NetworkAnswer, Double](answer, _.network.weight(connection).getOrElse(0.0),
       (current, weight) => current.copy(network = current.network.withWeight(connection, weight)),
-      BigDecimal(_).bigDecimal.stripTrailingZeros.toPlainString,
+      DecimalText(_),
       NumberMode.Decimal.read(_).map(_.value.toDouble).filter(_.isFinite)), NumberMode.Decimal, Some(name))
 
   /* Training */
@@ -101,7 +101,7 @@ final case class NetworkTrainerEditor(fullInfo: FullInfo, interaction: NetworkTr
     div(cls := "network-trainer__controls",
       div(cls := "network-trainer__row",
         label(span(text <-- t(InteractionEditorLabel.NetworkEditor("LearningRate"))),
-          select(NetworkTrainerEditor.learningRates.map(rate => option(value := rate.toString, BigDecimal(rate).bigDecimal.toPlainString)),
+          select(NetworkTrainerEditor.learningRates.map(rate => option(value := rate.toString, DecimalText(rate))),
             controlled(value <-- learningRate.signal.map(_.toString), onChange.mapToValue.map(_.toDoubleOption).collect { case Some(rate) => rate } --> learningRate))),
         SideTabControls.choiceGroup(t(InteractionEditorLabel.NetworkEditor("Images")),
           SideTabControls.Choices.named(NetworkTrainerEditor.amounts, amountText, amount.signal, amount.set)),

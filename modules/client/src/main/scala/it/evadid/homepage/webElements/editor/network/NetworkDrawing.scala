@@ -5,6 +5,7 @@ import com.raquo.laminar.codecs.StringAsIsCodec
 import it.evadid.core.datastructures.geometry.Point
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.core.datastructures.geometry.Point
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.basic.DrawingPointer
 import it.evadid.workbook.abstractions.InteractionEditorLabel
@@ -40,7 +41,8 @@ final class NetworkDrawing(fullInfo: FullInfo, network: Signal[NeuralNetwork], v
     .combineWith(network.map(_.layers).distinct).map((choice, layers) => choice.toSeq.flatMap(NetworkLayout(layers).chosen)).distinct)
 
   def element: HtmlElement = div(cls := "network-drawing",
-    editing.map(edit => onKeyDown.filter(_.key == "Escape").stopPropagation --> (_ => edit.choice.set(None))),
+    editing.map(edit => onKeyDown.filter(event => event.key == "Escape" && edit.choice.now().nonEmpty)
+      .preventDefault.stopPropagation --> (_ => edit.choice.set(None))),
     child <-- network.map(_.layers).distinct.map(layers => drawing(NetworkLayout(layers))),
     child.maybe <-- pointedWeight.combineWith(network, names, chosen).map((pointedAt, current, name, open) =>
       pointedAt.filter((connection, _) => open != Seq(connection)).map((connection, weight) =>
