@@ -21,8 +21,7 @@ object RuntimeErrors {
     * exception's headline as message; none where no frame of the program lies within `text`.
     */
   def of(message: String, text: String): Option[Diagnostic] = {
-    val lines = Option(message).getOrElse("").replace("\r\n", "\n").linesIterator.toVector
-    val block = lines.drop(lines.lastIndexWhere(ChainSeparators.contains) + 1)
+    val block = lastException(message)
     val headlineIndex = block.indexWhere(isExceptionHeadline)
     val source = SourceLines(text)
     // The program runs as its module, a file of Python as written named as the module is.
@@ -35,6 +34,17 @@ object RuntimeErrors {
       val span = SourceSpan(start, SourceLines.lineEnd(text, start), line, line)
       Diagnostic.runtimeError(MessageText.Untranslated(block(headlineIndex)), Some(CodeLocation(module, span)))
     }
+  }
+
+  /** The headline of the last exception traceback `message` names, such as `ZeroDivisionError: division by zero`;
+    * `message` itself where it names none.
+    */
+  def headline(message: String): String = lastException(message).find(isExceptionHeadline).getOrElse(message.trim)
+
+  /** The lines of the last exception in traceback `message`, after any chained ones. */
+  private def lastException(message: String): Vector[String] = {
+    val lines = Option(message).getOrElse("").replace("\r\n", "\n").linesIterator.toVector
+    lines.drop(lines.lastIndexWhere(ChainSeparators.contains) + 1)
   }
 
   private def isExceptionHeadline(line: String): Boolean = {
