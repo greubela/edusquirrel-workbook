@@ -8,7 +8,7 @@ import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.Rec
 
 /** What the derived content of one workbook refers to. A reference names a programming exercise of the same workbook:
   * its answer ([[ProgramSource.AnswerOf]]), its recreate-shape target ([[DrawingSource.TargetOf]]) or one of its robot
-  * worlds ([[it.evadid.workbook.elements.WorldSource]], [[it.evadid.workbook.elements.ContentView.WorldSteps]]). The own answer
+  * worlds ([[it.evadid.workbook.elements.WorldSource]]). The own answer
   * ([[ProgramSource.OwnAnswer]]) exists only in a programming exercise's previews. [[problems]] lists every reference
   * that does not hold and every view that cannot show its sources; a workbook with any fails to load.
   */

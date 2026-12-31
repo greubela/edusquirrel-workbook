@@ -94,10 +94,10 @@ enum ContentView derives ReadWriter {
   @key("DataSteps") case DataSteps(program: ProgramSource, view: ExerciseDataView)
   /** A robot world. */
   @key("World") case World(source: WorldSource)
-  /** How `program` changes the start world of the recreate-world grader `testId` of the exercise `elementId`, one robot
-    * command per step, ending with the world it leaves against the grader's target.
+  /** How `program` changes the world `start`, one robot command per step, ending with the world it leaves judged by the
+    * grader whose start world `start` is.
     */
-  @key("WorldSteps") case WorldSteps(program: ProgramSource, elementId: ElementId, testId: String)
+  @key("WorldSteps") case WorldSteps(program: ProgramSource, start: WorldSource)
 
   /** The programs the view shows or runs, directly or through what they draw. */
   def programs: Seq[ProgramSource] = this match {
@@ -109,7 +109,7 @@ enum ContentView derives ReadWriter {
     case Data(program, _) => Seq(program)
     case DataSteps(program, _) => Seq(program)
     case World(_) => Nil
-    case WorldSteps(program, _, _) => Seq(program)
+    case WorldSteps(program, _) => Seq(program)
   }
 
   /** This view of `answer` where it shows the own answer, e.g. of an answer of the history ([[ProgramSource.answeredBy]]). */
@@ -122,7 +122,7 @@ enum ContentView derives ReadWriter {
     case Data(program, view) => Data(program.answeredBy(answer), view)
     case DataSteps(program, view) => DataSteps(program.answeredBy(answer), view)
     case World(source) => World(source)
-    case WorldSteps(program, elementId, testId) => WorldSteps(program.answeredBy(answer), elementId, testId)
+    case WorldSteps(program, start) => WorldSteps(program.answeredBy(answer), start)
   }
 
   /** The drawings the view shows. */
@@ -130,18 +130,19 @@ enum ContentView derives ReadWriter {
     case Drawing(source, _) => Seq(source)
     case Comparison(_, target) => Seq(target)
     case Steps(_, frame) => frame.toSeq
-    case Program(_) | Console(_) | Data(_, _) | DataSteps(_, _) | World(_) | WorldSteps(_, _, _) => Nil
+    case Program(_) | Console(_) | Data(_, _) | DataSteps(_, _) | World(_) | WorldSteps(_, _) => Nil
   }
 
   /** The recreate-world graders the view shows, by exercise and test ID. */
   def worldTests: Seq[(ElementId, String)] = this match {
     case World(source) => Seq(source.test)
-    case WorldSteps(_, elementId, testId) => Seq(elementId -> testId)
+    case WorldSteps(_, start) => Seq(start.test)
     case _ => Nil
   }
 
   /** Why the view cannot show its sources as they are given, whatever they refer to: comparisons, marked lines and step
-    * frames need a turtle graphic known without running a program, and a console runs an exercise's answer.
+    * frames need a turtle graphic known without running a program, a console runs an exercise's answer, and robot steps
+    * start from a start world.
     */
   def problems: Seq[String] = this match {
     case Drawing(source, Some(_)) if !source.isGraphic => Seq("only a turtle graphic can mark a line")
@@ -149,6 +150,7 @@ enum ContentView derives ReadWriter {
     case Steps(_, Some(frame)) if !frame.isGraphic => Seq("only a turtle graphic can frame steps")
     case Console(ProgramSource.Fixed(_) | ProgramSource.Localized(_)) => Seq("a console runs an exercise's answer")
     case DataSteps(_, ExerciseDataView.Sudoku(_, _)) => Seq("only a number list is shown step by step")
+    case WorldSteps(_, WorldSource.TargetOf(_, _)) => Seq("robot steps start from a start world")
     case _ => Nil
   }
 }

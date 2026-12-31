@@ -27,7 +27,7 @@ solves it when it turns every start world into its target. Looks and texts: [rob
   compares them (`RobotWorld.sameAs`): bricks, marks and cubes, not the robot. A task with several worlds has one
   grader per world (`ProgrammingExercise.recreateRobotWorld`).
 - **Previews.** `ContentView.World(source)` shows a grader's start or target world (`WorldSource`);
-  `ContentView.WorldSteps(program, elementId, testId)` replays the grader's run command by command and shows the grader's verdict on the last world
+  `ContentView.WorldSteps(program, start)` replays the grader's run command by command and shows the grader's verdict on the last world
   (`RecreateWorldGrader.evaluate`). A programming exercise derives them from its world graders (`previewsFromGraders`,
   `testViews`).
 - **Drawing.** Core computes the isometric scene (`RobotWorldScene`: polygons in drawing order, each a part and face);

@@ -10,6 +10,7 @@ or sorting item, a choice option, a programming exercise's line or Eva's side pa
 | --- | --- |
 | `ProgramSource` | `Fixed(state)`, `Localized(id)` (code from the language map), `OwnAnswer`, `AnswerOf(elementId)` |
 | `DrawingSource` | `Fixed(graphic)`, `Localized(id)` (an image or SVG), `TargetOf(elementId, testId)`, `DrawnBy(program)` |
+| `WorldSource` | `StartOf(elementId, testId)`, `TargetOf(elementId, testId)` (a recreate-world grader's worlds) |
 
 | View | Shows |
 | --- | --- |
@@ -20,6 +21,8 @@ or sorting item, a choice option, a programming exercise's line or Eva's side pa
 | `Console(program)` | the console of an exercise's run, with Run and Stop |
 | `Data(program, view)` | the list or sudoku the program leaves |
 | `DataSteps(program, view)` | how the program changes the number list of the view's call, one list operation per step |
+| `World(source)` | a robot world |
+| `WorldSteps(program, start)` | how the program changes the start world, one robot command per step, ending with its grader's verdict |
 
 Rules:
 

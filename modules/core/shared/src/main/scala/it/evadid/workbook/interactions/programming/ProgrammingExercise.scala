@@ -78,7 +78,7 @@ final case class ProgrammingExercise(
   def shapeGrader(testId: String): Option[RecreateShapeGrader] = shapeGraders.find(_.testId == testId)
 
   /** The graders whose robot worlds the exercise's answer recreates, in order, one per start world; the first is the
-    * world its line shows. [[it.evadid.workbook.elements.WorldSource]] and [[ContentView.WorldSteps]] refer to one by
+    * world its line shows. A [[it.evadid.workbook.elements.WorldSource]] refers to one by
     * its test ID.
     */
   lazy val worldGraders: Seq[RecreateWorldGrader] = gradingElements.collect { case grader: RecreateWorldGrader => grader }
@@ -88,7 +88,7 @@ final case class ProgrammingExercise(
 
   /** How the answer changes the start world of `grader`, ending against its target. */
   private def worldSteps(grader: RecreateWorldGrader): DerivedContent = preview(InteractionEditorLabel.RobotWorld("Steps"),
-    ContentView.WorldSteps(OwnAnswer, elementId, grader.testId))
+    ContentView.WorldSteps(OwnAnswer, WorldSource.StartOf(elementId, grader.testId)))
 
   private def preview(label: LanguageMapContentId, view: ContentView) = DerivedContent(WorkbookContent(label), view)
 

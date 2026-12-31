@@ -126,9 +126,9 @@ object DerivedContentView {
         list <- dataView.startingList
       } yield new SortStepPanel(resolved.state, dataView.run, list, sources.runs(resolved), id => fullInfo.signals.textSignal(id)).getDomElement()
       case ContentView.World(source) => sources.world(source).map(world => known(world)(RobotWorldPicture(_, name)))
-      case ContentView.WorldSteps(program, elementId, testId) => for {
+      case ContentView.WorldSteps(program, start) => for {
         resolved <- sources.program(program)
-        grader <- sources.worldGrader(elementId, testId)
+        grader <- sources.worldGrader.tupled(start.test)
       } yield known(grader.targetWorld(fullInfo.workbookContextInformation))(target =>
         new RobotStepPanel(resolved.state, grader, target, sources.runs(resolved), id => fullInfo.signals.textSignal(id)).getDomElement())
     }
