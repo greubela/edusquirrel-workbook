@@ -44,7 +44,8 @@ class EvacuationPlaybackSpec extends FunSuite {
   }
   test("playback records only at the end and independently supports reset/back/forward") {
     val player = controller
-    player.prepare(EvacuationExperiment(corridor))
+    val settings = EvacuationSettings()
+    player.prepare(EvacuationRun.of(corridor, settings, EvacuationRun.simulate(corridor, settings.neighbourhood)))
     intercept[IllegalArgumentException](player.measurement("Too early"))
     player.next();
     assertEquals(player.step.now(), 1)
@@ -59,7 +60,9 @@ class EvacuationPlaybackSpec extends FunSuite {
     player.reset();
     assertEquals(player.step.now(), 0)
     assert(!player.atEnd.now())
-    player.clear();
+    player.next()
+    player.clear(corridor)
     assert(!player.ready.now())
+    assertEquals(player.floor.now(), corridor.floorMap)
   }
 }

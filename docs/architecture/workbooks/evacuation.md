@@ -51,7 +51,11 @@ the shared `EditorModes` of `editor/controls` over `SimulatorMode`, an editor sh
 and no tabs). Its controls are side tabs (`EvacuationTab`), each belonging to one `SimulatorMode`, built from the shared
 side tab controls (`SideTabControls`: titled cards, captioned fields, choices, toolbars); `Editor.sideTabs` is a signal, so the side panel shows
 the chosen mode's tabs (how they look: [evacuation look and feel](../../lookandfeel/workbooks/evacuation.md#simulator-pages)).
-Choosing Simulate runs the answer as it is; a change of the answer while simulating runs it again. Playback speed, whether the flow player starts over and the preferred flow strategy are
+Choosing Simulate runs the answer as it is; a change of the floor or its settings while simulating runs it again. A grid
+run is an annotation of the answer (`EvacuationGridAnnotator`, `EvacuationGridRunFormat`) holding what it measures. The
+history does not record it, as it is derived; the runs a learner records for comparison are part of the answer. Its
+simulation is kept per floor and neighbourhood (`EvacuationRun.of`), so the annotation and the player share it, and it
+starts in a later task (`NextTask`), so that the editor first shows that it is computing. Playback speed, whether the flow player starts over and the preferred flow strategy are
 the user's settings (`UserConfig.evacuationConfig`, `EditorSettings.Evacuation`), changed on the settings page or in the
 settings tab; neighbourhood and walking speed belong to the simulation's answer.
 
@@ -68,6 +72,6 @@ tiles (the sprite map's border tiles) and exits a few metres behind the doors.
 ## Open
 
 - **Runs in a Web Worker.** A grid run is computed in the page's thread, so a large building freezes the page for
-  seconds while it runs. Showing "being calculated" first (a run as an annotation of the experiment) only lets the page
-  draw before it freezes; a run that does not block the page needs a Web Worker, with the floor and the result
+  seconds while it runs. The editor shows "Computing the evacuation …" before that, which only lets the page draw before it
+  freezes; a run that does not block the page needs a Web Worker, with the floor and the result
   serialized across.

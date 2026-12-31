@@ -336,7 +336,8 @@ object InteractionFormat {
   case object ProgrammingExerciseFormat extends Typed[ProgrammingState, AdditionalProgrammingTestInfo, AdditionalInfoLlmScaffolding]("ProgrammingExerciseFormat", programAnnotations, ownReference = programReference,
     plain = program => Some(PlainAnswer.ofProgram(program)))
 
-  case object EvacuationExperimentFormat extends Typed[EvacuationExperiment, Unit, Unit]("EvacuationExperimentFormat")
+  case object EvacuationExperimentFormat extends Typed[EvacuationExperiment, Unit, Unit]("EvacuationExperimentFormat",
+    annotations = Seq(AnnotationFormat.EvacuationGridRunFormat))
 
   /** evacuationFlow's graph scenario. */
   case object EvacuationFlowInteractionFormat extends Typed[EvacuationFlowScenario, Unit, Unit]("EvacuationFlowInteractionFormat",

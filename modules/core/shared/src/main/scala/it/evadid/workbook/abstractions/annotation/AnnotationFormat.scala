@@ -4,7 +4,7 @@ import it.evadid.vm.execution.{ProgramEngine, ProgramRunRecord, ProgramRunReques
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 import it.evadid.vm.execution.unittest.{ProgramTest, ProgramTestRun}
 import it.evadid.vm.state.ProgrammingState
-import it.evadid.workbook.interactions.evacuation.{EvacuationFlowAnnotator, EvacuationFlowResult, EvacuationFlowScenario}
+import it.evadid.workbook.interactions.evacuation.{EvacuationExperiment, EvacuationFlowAnnotator, EvacuationFlowResult, EvacuationFlowScenario, EvacuationMeasurement, EvacuationRun}
 import it.evadid.core.util.io.serializer.{Persisted, PersistedNames}
 import upickle.default.*
 
@@ -109,6 +109,21 @@ object AnnotationFormat {
       value.strategy == EvacuationFlowAnnotator.strategyOf(request)
 
     override def sameRequest(first: EvacuationFlowResult, second: EvacuationFlowResult): Boolean = first.strategy == second.strategy
+  }
+
+  /** What the run of an evacuation experiment's floor with its settings measures; it arrives as one part. The runs the
+    * learner records for comparison are part of the answer ([[EvacuationExperiment.measurements]]).
+    */
+  case object EvacuationGridRunFormat extends Typed[EvacuationExperiment, EvacuationMeasurement]("EvacuationGridRun") {
+    def empty(state: EvacuationExperiment, request: AnnotationRequest): EvacuationMeasurement = EvacuationRun.pending(state.floor, state.settings)
+
+    def append(current: EvacuationMeasurement, part: EvacuationMeasurement): EvacuationMeasurement = part
+
+    def answers(state: EvacuationExperiment, value: EvacuationMeasurement, request: AnnotationRequest): Boolean =
+      value.floor == state.floor && value.settings == state.settings
+
+    /** Runs are derived, one per change of the floor while simulating, and read only in the session (the editor). */
+    override def persisted: Boolean = false
   }
 
   /** A unit-test run of the program ([[it.evadid.workbook.interactions.programming.ProgramTestAnnotator]]), one per

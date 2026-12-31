@@ -13,6 +13,48 @@
           "timestamp": "2026-11-28T12:00:00.123456789Z",
           "updateImportance": "MAJOR",
           "eventId": "00000000-0000-4000-8000-000000000001"
+        },
+        {
+          "$type": "FeedbackRequestedEvent",
+          "source": {
+            "$type": "annotation",
+            "format": "EvacuationGridRun"
+          },
+          "state": "StateReference(sha256:2733b5b00448b1088912a0dad0b9108a2a998c193df5f1b1fb5a93c07eaf1b3c)",
+          "timestamp": "2026-11-28T12:00:00.123456793Z",
+          "eventId": "00000000-0000-4000-8000-000000000005"
+        },
+        {
+          "$type": "FeedbackEndedEvent",
+          "record": {
+            "source": {
+              "$type": "annotation",
+              "format": "EvacuationGridRun"
+            },
+            "state": "StateReference(sha256:2733b5b00448b1088912a0dad0b9108a2a998c193df5f1b1fb5a93c07eaf1b3c)",
+            "outcome": {
+              "$type": "Failed",
+              "failure": {
+                "cause": "Unreachable",
+                "detail": "Error"
+              },
+              "partial": {
+                "label": "Run",
+                "floor": {
+                  "scenario": "default16:AAAAAAQAAAABAAAABAERERFi:DgcAAQEOAAJz"
+                },
+                "settings": {
+                  "neighbourhood": "Eight",
+                  "speedMetresPerSecond": 1.5
+                },
+                "steps": 3,
+                "remainingPeople": 0,
+                "outcome": "Evacuated"
+              }
+            },
+            "time": "2026-11-28T12:00:00.123456794Z"
+          },
+          "eventId": "00000000-0000-4000-8000-000000000006"
         }
       ]
     }
