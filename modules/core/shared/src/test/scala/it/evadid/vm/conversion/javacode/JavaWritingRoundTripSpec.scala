@@ -1,12 +1,12 @@
 package it.evadid.vm.conversion.javacode
 
+import it.evadid.vm.state.ProgramFixtures
+
 import it.evadid.vm.state.ProgramFixtures.converted
-import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, SnapLanguage}
 import it.evadid.vm.conversion.Pipelines
 import it.evadid.vm.conversion.views.LayoutFreeProgram
-import it.evadid.vm.state.ProgrammingState
 import munit.FunSuite
 
 /** Writing Java through Snap: after one route through Snap, a further round trip of the written text gives the same
@@ -18,10 +18,10 @@ class JavaWritingRoundTripSpec extends FunSuite {
   private def normalized(text: String): LayoutFreeProgram =
     Pipelines.java.comparable(JavaFrontend.single(text)).toEither.fold(error => fail(error.getMessage), identity)
 
-  private def written(text: String): String = converted(ProgrammingState.fromRaw(text, Java, KnownDependencies.libraries).toBeExpression, Java).toJavaState.toString
+  private def written(text: String): String = converted(ProgramFixtures.java(text).toBeExpression, Java).toJavaState.toString
 
   private def through(text: String, language: ProgrammingLanguage): String =
-    converted(converted(ProgrammingState.fromRaw(text, Java, KnownDependencies.libraries).toBeExpression, language).toBeExpression, Java).toJavaState.toString
+    converted(converted(ProgramFixtures.java(text).toBeExpression, language).toBeExpression, Java).toJavaState.toString
 
   private val programs: Seq[(String, String)] = Seq(
     ("loops and module variables",

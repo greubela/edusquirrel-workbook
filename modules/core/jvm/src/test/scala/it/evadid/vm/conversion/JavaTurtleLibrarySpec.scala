@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion
 
-import it.evadid.vm.conversion.dependencies.{JavaTurtleLibrary, KnownDependencies}
+import it.evadid.vm.conversion.dependencies.JavaTurtleLibrary
 
 import it.evadid.vm.execution.turtle.TurtleOperations
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
@@ -77,7 +77,7 @@ class JavaTurtleLibrarySpec extends FunSuite {
   /** Every program's Java, by its Python source, compiled in one run. */
   private lazy val compiled = JavaTestRuntime.Batch(
     (programs.map(_._2) ++ arcs ++ List("circle(30, 90)\n", "circle(20)\n")).map(python => python -> (() =>
-      ProgrammingStateConverter.convertToLanguage(ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries), Java).toOption
+      ProgrammingStateConverter.convertToLanguage(ProgramFixtures.python(python), Java).toOption
         .getOrElse(fail(s"No Java for:\n$python")).asInstanceOf[ProgrammingStateTextBased].toString)) :+
       ("stroke" -> (() => strokeProgram)))
 

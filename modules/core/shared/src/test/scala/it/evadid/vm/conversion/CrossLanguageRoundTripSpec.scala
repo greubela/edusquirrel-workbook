@@ -118,7 +118,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
   private val all = Seq(SnapLanguage, Python, Java)
 
   test("locals of main stay locals in every language; variables a function shares stay module variables") {
-    val python = ProgrammingState.fromRaw(
+    val python = ProgramFixtures.python(
       """from turtle import *
         |
         |speed: float = 2
@@ -135,7 +135,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
         |    square(width)
         |
         |main()
-        |""".stripMargin, Python, KnownDependencies.libraries)
+        |""".stripMargin)
     for language <- all do {
       val back = through(python, language, Python).toPythonState.toString
       // Snap saves every variable with a value, so `width` may gain an initial 0 there.
@@ -149,7 +149,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
   }
 
   test("a local of main and a local of a helper with the same name stay two separate locals") {
-    val python = ProgrammingState.fromRaw(
+    val python = ProgramFixtures.python(
       """from turtle import *
         |
         |def square(size: float):
@@ -162,8 +162,8 @@ class CrossLanguageRoundTripSpec extends FunSuite {
         |    forward(step)
         |
         |main()
-        |""".stripMargin, Python, KnownDependencies.libraries)
-    val java = ProgrammingState.fromRaw(
+        |""".stripMargin)
+    val java = ProgramFixtures.java(
       """class Main {
         |    static void square(double size) {
         |        double step = size * 2;
@@ -175,7 +175,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
         |        Turtle.forward(step);
         |    }
         |}
-        |""".stripMargin, Java, KnownDependencies.libraries)
+        |""".stripMargin)
     // Raw Java's Main holds global code: its main is the entry function, as Python's.
     for (source, main) <- Seq(python -> "def main():\n    step: ", java -> "def main():\n    step: "); language <- all do {
       val back = through(source, language, Python).toPythonState.toString
@@ -187,7 +187,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
   }
 
   test("every variable keeps its type through Snap in the header of its scope, and int + int stays numeric") {
-    val python = ProgrammingState.fromRaw(
+    val python = ProgramFixtures.python(
       """from turtle import *
         |
         |shared: int = 1
@@ -218,7 +218,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
         |        draw(looped, total)
         |
         |main()
-        |""".stripMargin, Python, KnownDependencies.libraries)
+        |""".stripMargin)
     val xml = converted(python.toBeExpression, SnapLanguage).toSnapXml
     // The meta information places and types every project variable and types every block's slots and own variables.
     val meta = snapMeta(python)
@@ -246,7 +246,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
   }
 
   test("a variable first assigned after other statements is assigned once, also after a route through Snap") {
-    val java = ProgrammingStateTextBased.fromRaw(
+    val java = ProgramFixtures.java(
       """class Main {
         |    static void f(int n) {
         |        Turtle.forward(n);
@@ -261,7 +261,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
         |        f(1);
         |    }
         |}
-        |""".stripMargin, Java, KnownDependencies.libraries)
+        |""".stripMargin)
     val normalized = converted(java.toBeExpression, Java)
     val expected = normalized.toJavaState.toString
     for language <- all do {
@@ -275,7 +275,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
   }
 
   test("global code may overload main with a helper; Python may not define it twice") {
-    val overloaded = ProgrammingState.fromRaw(
+    val overloaded = ProgramFixtures.java(
       """class Main {
         |    static void main() {
         |        Turtle.forward(1);
@@ -285,19 +285,19 @@ class CrossLanguageRoundTripSpec extends FunSuite {
         |        main();
         |    }
         |}
-        |""".stripMargin, Java, KnownDependencies.libraries)
+        |""".stripMargin)
     // In global code, main() is a helper function main and main(String[] args) the start, run as startup code.
     val module = overloaded.asInstanceOf[ProgrammingStateTextBased]
     val asModule = module
     assertEquals(commands(asModule), Seq(forward(1)))
     val python = converted(asModule.toBeExpression, Python).toPythonState.toString
     assert(python.contains("def main():\n    turtle.forward(1)") && python.trim.endsWith("main()"), python)
-    val twice = ProgrammingState.fromRaw("def main():\n    forward(1)\n\ndef main():\n    forward(2)\n\nmain()\n", Python, KnownDependencies.libraries)
+    val twice = ProgramFixtures.python("def main():\n    forward(1)\n\ndef main():\n    forward(2)\n\nmain()\n")
     assert(ProgrammingStateConverter.convertToLanguage(twice.toBeExpression, Java).losesFunctionality, ProgrammingStateConverter.convertToLanguage(twice.toBeExpression, Java).messages)
   }
 
   test("Snap's project variables keep their place through the meta information; without it they are the program's") {
-    val python = ProgrammingState.fromRaw(
+    val python = ProgramFixtures.python(
       """from turtle import *
         |
         |size: int = 2
@@ -310,13 +310,13 @@ class CrossLanguageRoundTripSpec extends FunSuite {
         |    step(count)
         |
         |main()
-        |""".stripMargin, Python, KnownDependencies.libraries)
+        |""".stripMargin)
     val expected = converted(python.toBeExpression, Python).toPythonState.toString
     // size is used by the block step, so it stays the program's variable; count is a local of main.
     assertEquals(through(python, SnapLanguage, Python).toPythonState.toString, expected)
     // Snap keeps every program variable as a project variable; the meta information places each, so a global that
     // only startup uses stays global and main's local stays local.
-    val onlyMain = ProgrammingState.fromRaw("from turtle import *\n\nx: int = 3\n\ndef main():\n    y: int = x + 1\n    forward(y)\n\nmain()\n", Python, KnownDependencies.libraries)
+    val onlyMain = ProgramFixtures.python("from turtle import *\n\nx: int = 3\n\ndef main():\n    y: int = x + 1\n    forward(y)\n\nmain()\n")
     val normalized = converted(onlyMain.toBeExpression, Python).toPythonState.toString
     val xml = converted(onlyMain.toBeExpression, SnapLanguage).toSnapXml
     assertEquals(snapMeta(onlyMain).variables, Map("x" -> VariableConfig(name("x"), int, VariablePosition.Program),
@@ -334,7 +334,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
   }
 
   test("a Java list survives Java -> Python -> Java and Java -> Snap -> Java") {
-    val java = ProgrammingState.fromRaw(
+    val java = ProgramFixtures.java(
       """class Main {
         |  public static void main(String[] args) {
         |    List<Integer> myList = new ArrayList(5);
@@ -344,7 +344,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
         |    myList.set(2, 3);
         |    System.out.println("myList: " + myList + ", size: " + myList.size());
         |  }
-        |}""".stripMargin, Java, KnownDependencies.libraries)
+        |}""".stripMargin)
     assertRoundTrips(java, Seq(Python, SnapLanguage), None)
     // `new ArrayList(5)` is an empty list with room for five items, as in Java; the items are added.
     val printed = converted(java.toBeExpression, Java).toString
@@ -357,7 +357,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
   }
 
   test("lists with items run alike after Java -> Python -> Java and Java -> Snap -> Java") {
-    val java = ProgrammingState.fromRaw(
+    val java = ProgramFixtures.java(
       """class Main {
         |  public static void main(String[] args) {
         |    List<Integer> myList = new ArrayList<>(Collections.nCopies(5, 0));
@@ -367,7 +367,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
         |    myList.add(other[1]);
         |    System.out.println("myList: " + myList + ", size: " + myList.size());
         |  }
-        |}""".stripMargin, Java, KnownDependencies.libraries)
+        |}""".stripMargin)
     assertRoundTrips(java, Seq(Python, SnapLanguage), None)
     val expected = "myList: [0, 0, 3, 0, 0, 3], size: 6\n"
     assertEquals(java.toBeExpression.startupRun.stdout, expected)
@@ -406,11 +406,11 @@ class CrossLanguageRoundTripSpec extends FunSuite {
         |    }
         |}
         |""".stripMargin
-    assertRoundTrips(ProgrammingStateTextBased.fromRaw(java, Java, KnownDependencies.libraries), all, Some(calculationCommands))
+    assertRoundTrips(ProgramFixtures.java(java), all, Some(calculationCommands))
   }
 
   test("shared variables and nested calculations survive every language pair, starting in Snap") {
-    assertRoundTrips(ProgrammingState.fromRaw(calculationPython, Python, KnownDependencies.libraries).toSnapStructured, all, Some(calculationCommands))
+    assertRoundTrips(ProgramFixtures.python(calculationPython).toSnapStructured, all, Some(calculationCommands))
   }
 
   test("formatting does not matter: tabs, two-space indentation, CRLF and spacing normalise identically") {
@@ -419,13 +419,13 @@ class CrossLanguageRoundTripSpec extends FunSuite {
       calculationPython.replace("    ", "\t"),
       calculationPython.replace("    ", "  ").replace(" = ", "=").replace("\n", "\r\n"),
       calculationPython.replace("(side + gap) * factor", "( side+gap )*factor"))
-    val normalized = variants.map(variant => ProgrammingState.fromRaw(variant, Python, KnownDependencies.libraries).toBeExpression.toPythonState.toString)
+    val normalized = variants.map(variant => ProgramFixtures.python(variant).toBeExpression.toPythonState.toString)
     assertEquals(normalized.distinct.size, 1, normalized.mkString("\n---\n"))
     // All variants normalise to the same text, so one of them stands for the rest.
-    assertRoundTrips(ProgrammingState.fromRaw(variants.head, Python, KnownDependencies.libraries), all, Some(calculationCommands))
-    val java = ProgrammingState.fromRaw(calculationPython, Python, KnownDependencies.libraries).toJavaState.toString
+    assertRoundTrips(ProgramFixtures.python(variants.head), all, Some(calculationCommands))
+    val java = ProgramFixtures.python(calculationPython).toJavaState.toString
     val compactJava = java.linesIterator.map(line => line + (if line.contains("//") then "\n" else " ")).mkString.replaceAll(" +", " ").trim
-    assertEquals(ProgrammingStateTextBased.fromRaw(compactJava, Java, KnownDependencies.libraries).toBeExpression.toJavaState.toString, java)
+    assertEquals(ProgramFixtures.java(compactJava).toBeExpression.toJavaState.toString, java)
   }
 
   test("scenario A: the basic turtle script with a helper survives every language pair") {
@@ -441,7 +441,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
         |main()
         |""".stripMargin
     val expected = Seq(forward(20), forward(20), forward(20), forward(100))
-    assertRoundTripsFromEachLanguage(ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries), Some(expected))
+    assertRoundTripsFromEachLanguage(ProgramFixtures.python(python), Some(expected))
   }
 
   test("the __main__ guard runs its body, so a guarded main() is the entry point") {
@@ -452,26 +452,26 @@ class CrossLanguageRoundTripSpec extends FunSuite {
         |if __name__ == "__main__":
         |    main()
         |""".stripMargin
-    val state = ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries)
+    val state = ProgramFixtures.python(python)
     assertEquals(commands(state), List(forward(20)))
-    assertEquals(state.toJavaState.toString, ProgrammingState.fromRaw("forward(20)", Python, KnownDependencies.libraries).toJavaState.toString)
+    assertEquals(state.toJavaState.toString, ProgramFixtures.python("forward(20)").toJavaState.toString)
     assertRoundTrips(state, all, Some(Seq(forward(20))))
   }
 
   test("a Python main() that is not the program's start stays a helper; Java keeps it as an overload of its start") {
-    val python = ProgrammingState.fromRaw(
+    val python = ProgramFixtures.python(
       """def main():
         |    forward(20)
         |
         |main()
         |left(90)
         |main()
-        |""".stripMargin, Python, KnownDependencies.libraries)
+        |""".stripMargin)
     assertRoundTrips(python, all, Some(Seq(forward(20), left(90), forward(20))))
     val java = converted(python.toBeExpression, Java).toString
     assert(java.contains("    public static void main() {\n        Turtle.forward(20);") && java.contains("public static void main(String[] unusableArgs) {\n        main();"), java)
     // A main the program never calls yet, as while typing, is kept the same way.
-    val uncalled = ProgrammingState.fromRaw("import turtle\n\ndef main():\n    turtle.forward(60)\n    if 1 > 0:\n        pass\n", Python, KnownDependencies.libraries)
+    val uncalled = ProgramFixtures.python("import turtle\n\ndef main():\n    turtle.forward(60)\n    if 1 > 0:\n        pass\n")
     assert(converted(uncalled.toBeExpression, Java).toString.contains("if (1 > 0)"))
     assertEquals(converted(converted(uncalled.toBeExpression, Java).toBeExpression, Python).toPythonState.toString,
       converted(uncalled.toBeExpression, Python).toPythonState.toString)
@@ -486,13 +486,13 @@ class CrossLanguageRoundTripSpec extends FunSuite {
         |forward(10)
         |""".stripMargin
     val expected = Seq(forward(10), "PenUp" -> Seq.empty[Double], forward(5), "PenDown" -> Seq.empty[Double], forward(10))
-    assertRoundTripsFromEachLanguage(ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries), Some(expected))
+    assertRoundTripsFromEachLanguage(ProgramFixtures.python(python), Some(expected))
   }
 
   test("Snap's repeat until with and without a negation survives the route through Python") {
     Seq("x < 30", "not x < 30").foreach { condition =>
       val python = s"x = 0\nwhile not ($condition):\n    forward(10)\n    x = x + 10\n"
-      val state = ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries).toSnapStructured
+      val state = ProgramFixtures.python(python).toSnapStructured
       val expected = if condition.startsWith("not") then Seq(forward(10), forward(10), forward(10)) else Nil
       assertRoundTrips(state, all, Some(expected))
       assert(!state.toPythonState.toString.contains("not (not"), state.toPythonState.toString)
@@ -522,7 +522,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
         |    forward(5)
         |""".stripMargin
     val expected = Seq(forward(10), forward(10), forward(10), right(90), right(90), forward(1), left(30), forward(4))
-    assertRoundTripsFromEachLanguage(ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries), Some(expected))
+    assertRoundTripsFromEachLanguage(ProgramFixtures.python(python), Some(expected))
   }
 
   test("a Java for loop that does not count by one becomes an initialisation and a while loop in every language") {
@@ -536,7 +536,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
         |}
         |""".stripMargin
     val expected = Seq(forward(10), forward(7), forward(4), forward(1))
-    assertRoundTripsFromEachLanguage(ProgrammingStateTextBased.fromRaw(java, Java, KnownDependencies.libraries), Some(expected))
+    assertRoundTripsFromEachLanguage(ProgramFixtures.java(java), Some(expected))
   }
 
   test("Python ranges with a step count with that step in every language") {
@@ -547,7 +547,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
         |    turn_right(angle)
         |""".stripMargin
     val expected = Seq(forward(10), forward(7), forward(4), forward(1), right(0), right(20), right(40))
-    assertRoundTripsFromEachLanguage(ProgrammingState.fromRaw(python, Python, KnownDependencies.libraries), Some(expected))
+    assertRoundTripsFromEachLanguage(ProgramFixtures.python(python), Some(expected))
   }
 
   test("whole-number and floating-point types keep their kind in every round trip: Java int is Python int, double is float") {
@@ -558,7 +558,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
         |    }
         |}
         |""".stripMargin
-    val state = ProgrammingStateTextBased.fromRaw(java, Java, KnownDependencies.libraries)
+    val state = ProgramFixtures.java(java)
     assertRoundTrips(state, Seq(Python, Java), None)
     assertRoundTrips(state.toPythonState, Seq(Python, Java), None)
     val python = state.toPythonState.toString
@@ -566,7 +566,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     assert(python.contains("def koch(laenge: float, tiefe: int):"), python)
     val back = state.toPythonState.toJavaState.toString
     assert(back.contains("static void koch(double laenge, int tiefe)"), back)
-    val annotated = ProgrammingState.fromRaw("def koch(laenge: float, tiefe: int):\n    forward(laenge)\n", Python, KnownDependencies.libraries)
+    val annotated = ProgramFixtures.python("def koch(laenge: float, tiefe: int):\n    forward(laenge)\n")
     assert(annotated.toJavaState.toString.contains("koch(double laenge, int tiefe)"), annotated.toJavaState.toString)
   }
 
@@ -593,7 +593,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
         |    }
         |}
         |""".stripMargin
-    val state = ProgrammingStateTextBased.fromRaw(java, Java, KnownDependencies.libraries)
+    val state = ProgramFixtures.java(java)
     val expected = Seq(forward(30), left(60), forward(30), forward(35))
     // Snap has no types: routes through it keep the behaviour, including whole-number and true division.
     assertRoundTripsFromEachLanguage(state, Some(expected))
@@ -617,7 +617,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
         |    }
         |}
         |""".stripMargin
-    val state = ProgrammingStateTextBased.fromRaw(java, Java, KnownDependencies.libraries)
+    val state = ProgramFixtures.java(java)
     // 7 / 2 is 3 as whole-number division and 3.5 as true division; -7 / 2 truncates towards zero to -3, not -4.
     val expected = Seq(forward(30), forward(35), forward(30))
     assertRoundTripsFromEachLanguage(state, Some(expected))
@@ -652,7 +652,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
         |    }
         |}
         |""".stripMargin
-    val state = ProgrammingStateTextBased.fromRaw(java, Java, KnownDependencies.libraries)
+    val state = ProgramFixtures.java(java)
     val normalizedJava = converted(state.toBeExpression, Java).toJavaState.toString
     val viaSnap = converted(converted(state.toBeExpression, SnapLanguage).toBeExpression, Java).toJavaState.toString
     Seq("int count = 3;", "double size = 2.5;", "static int twice(int n)", "static boolean big(double x)",
@@ -676,7 +676,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
   }
 
   test("a Snap project without type headers reads numbers as float, as from Snap's own editor") {
-    val typed = ProgrammingStateTextBased.fromRaw("class Main {\n    static int twice(int n) {\n        return n * 2;\n    }\n\n    public static void main(String[] args) {\n        Turtle.forward(twice(3));\n    }\n}\n", Java, KnownDependencies.libraries).toSnapXml
+    val typed = ProgramFixtures.java("class Main {\n    static int twice(int n) {\n        return n * 2;\n    }\n\n    public static void main(String[] args) {\n        Turtle.forward(twice(3));\n    }\n}\n").toSnapXml
     val plain = withoutMeta(typed)
     val python = ProgrammingState.fromRaw(plain, SnapLanguage, KnownDependencies.libraries).toPythonState.toString
     assert(python.contains("def twice(n: float) -> float:"), python)
@@ -685,7 +685,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
   }
 
   test("bool of a number has no Java conversion, so it comes back as the comparison Java uses") {
-    val python = ProgrammingState.fromRaw("size = 3\nif bool(size):\n    forward(size)\n", Python, KnownDependencies.libraries)
+    val python = ProgramFixtures.python("size = 3\nif bool(size):\n    forward(size)\n")
     val java = converted(python.toBeExpression, Java)
     assert(java.toString.contains("if ((size != 0)) {") || java.toString.contains("if (size != 0) {"), java.toString)
     val back = converted(java.toBeExpression, Python)
@@ -710,10 +710,10 @@ class CrossLanguageRoundTripSpec extends FunSuite {
       |""".stripMargin
 
   test("strings with quotes, math functions and precedence survive every language pair, starting in Python") {
-    assertRoundTrips(ProgrammingState.fromRaw(mathPython, Python, KnownDependencies.libraries), all, None)
+    assertRoundTrips(ProgramFixtures.python(mathPython), all, None)
 
     def renderedIn(language: ProgrammingLanguage) =
-      rendered(converted(ProgrammingState.fromRaw(mathPython, Python, KnownDependencies.libraries).toBeExpression, language), language)
+      rendered(converted(ProgramFixtures.python(mathPython).toBeExpression, language), language)
 
     val python = renderedIn(Python)
     assert(python.contains("print(\"hai'\")") && python.contains("print(\"\\\"hai\\\"\")"), python)
@@ -731,7 +731,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
   }
 
   test("an expression statement Snap has no block for is refused, never dropped on the way through Snap") {
-    val python = ProgrammingState.fromRaw("def do_stuff(x: int):\n    float(x)\n", Python, KnownDependencies.libraries)
+    val python = ProgramFixtures.python("def do_stuff(x: int):\n    float(x)\n")
     val normalized = rendered(converted(python.toBeExpression, Python), Python)
     val snap = ProgrammingStateConverter.convertToLanguage(converted(python.toBeExpression, Python).toBeExpression, SnapLanguage)
     snap.toOption.filterNot(_ => snap.losesFunctionality).foreach(state => assertEquals(rendered(converted(state.toBeExpression, Python), Python), normalized))
@@ -872,8 +872,8 @@ class CrossLanguageRoundTripSpec extends FunSuite {
   }
 
   test("a Python program converts to Java as expected, reporting the loop variable it keeps and the call nothing defines") {
-    val python = ProgrammingState.fromRaw("from turtle import *\n\n\ndef main():\n    i: int = 5\n    for i in range(3):\n        print(i)\n" +
-      "    print(i)\n    print(7.5 // 2.0)\n    forward(heading())\n\n\nmain()\n", Python, KnownDependencies.libraries)
+    val python = ProgramFixtures.python("from turtle import *\n\n\ndef main():\n    i: int = 5\n    for i in range(3):\n        print(i)\n" +
+      "    print(i)\n    print(7.5 // 2.0)\n    forward(heading())\n\n\nmain()\n")
     val java = ProgrammingStateConverter.convertToLanguage(python, Java)
     assertEquals(rendered(java.orThrow, Java),
       """public class Main {
@@ -908,7 +908,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
         |
         |main()
         |""".stripMargin
-    val python = ProgrammingState.fromRaw(source, Python, KnownDependencies.libraries)
+    val python = ProgramFixtures.python(source)
     assertEquals(python.toBeExpression.startupRun.stdout,
       "2.5\nFläche: 5.0 m², {fest}\t!\nohne Feld!\nHallo Ada, du bist 36 Jahre alt.\n")
     assertRoundTrips(python, all, None)
@@ -991,7 +991,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
 
   javaCorpus.foreach { (label, java, expected) =>
     test(s"Java $label draws the same after every route back and every chain through two other languages") {
-      val parsed = ProgrammingStateTextBased.fromRaw(java, Java, KnownDependencies.libraries)
+      val parsed = ProgramFixtures.java(java)
       assertRoundTrips(parsed, all, Some(expected))
       val source = converted(parsed.toBeExpression, Java)
       chains.foreach { (origin, first, second) =>

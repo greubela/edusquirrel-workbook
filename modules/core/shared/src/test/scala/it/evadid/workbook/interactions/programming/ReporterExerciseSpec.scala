@@ -5,7 +5,6 @@ import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.Sha
 import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.vm.conversion.ProgrammingStateConverter
-import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.workbook.support.OfflineController
 
@@ -29,7 +28,7 @@ class ReporterExerciseSpec extends FunSuite {
     drawing(python("for _ in range(4):\n    forward(20)\n    left(90)\n")))
   private val reporters = "def side(n: float) -> float:\n    return n * 4\n\ndef more(i: float) -> bool:\n    return i < 4\n\n" +
     "i = 0\nwhile more(i):\n    forward(side(5))\n    left(90)\n    i = i + 1\n"
-  private val answer = ProgrammingState.fromRaw(reporters, Python, KnownDependencies.libraries)
+  private val answer = ProgramFixtures.python(reporters)
 
   private def grade(source: ProgrammingState): Future[Verdict] =
     RecreateShapeGrader(ShapeTarget.Drawing(square), GradingImportance.REQUIRED_TEST).resultFor(source, TestExecutionContext()).map(_.verdict.get)
@@ -43,14 +42,14 @@ class ReporterExerciseSpec extends FunSuite {
   }
 
   test("a reporter returning the wrong value grades incorrect, also after the Snap round trip") {
-    val wrong = ProgrammingState.fromRaw(reporters.replace("n * 4", "n * 3"), Python, KnownDependencies.libraries)
+    val wrong = ProgramFixtures.python(reporters.replace("n * 4", "n * 3"))
     Future.traverse(List[ProgrammingState](wrong, wrong.toSnapStructured, wrong.toJavaState))(grade).map { results =>
       assert(results.forall(_ != Verdict.Correct), results.toString)
     }
   }
 
   test("the exercise interaction grades a student's reporter answer from its history") {
-    val interaction = ProgrammingExercise.recreateTurtleShape(ElementId("reporter-square"), ProgrammingState.fromRaw("pass\n", Python, KnownDependencies.libraries), ShapeTarget.Drawing(square))
+    val interaction = ProgrammingExercise.recreateTurtleShape(ElementId("reporter-square"), ProgramFixtures.python("pass\n"), ShapeTarget.Drawing(square))
     val answers = OfflineController.of(interaction)
     answers.setStateFromUserInteraction(interaction, answer.toSnapStructured, MAJOR)
     // The edit's automatic grading skips the shape grader; the requested one after it runs it.

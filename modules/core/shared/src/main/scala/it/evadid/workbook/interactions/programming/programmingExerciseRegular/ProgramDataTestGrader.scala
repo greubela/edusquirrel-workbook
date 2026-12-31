@@ -112,7 +112,9 @@ case class ProgramDataTestGrader(
   def evaluate(recorded: ProgramExecutionRecord): (Verdict, Option[LanguageMap[HumanLanguage]]) = {
     import ProgramDataTestGrader.text
     recorded.outcome match {
-      case ExecutionOutcome.Unrunnable(problem) =>
+      // Feedback is written in words: a reason core names as an entry reads in its language-free form.
+      case ExecutionOutcome.Unrunnable(reason) =>
+        val problem = reason.technical
         (Verdict.Incorrect, Some(text(s"Das Programm kann so noch nicht ausgeführt werden: $problem",
           s"The program cannot be run yet: $problem", s"Le programme ne peut pas encore être exécuté : $problem")))
       case ExecutionOutcome.Completed =>

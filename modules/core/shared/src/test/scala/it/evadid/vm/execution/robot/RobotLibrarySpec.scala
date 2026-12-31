@@ -1,5 +1,6 @@
 package it.evadid.vm.execution.robot
 
+import it.evadid.core.datastructures.language.MessageText
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.core.util.io.JsonText
 import it.evadid.vm.conversion.ProgrammingStateConverter
@@ -67,7 +68,7 @@ class RobotLibrarySpec extends FunSuite {
     val run = ProgramRun.of(state, ProgramRunRequest(inputs = ModuleInputs.none.withWorld(RobotFunctionality.moduleName, blocked)))
     // The cube at (2, 1) is a wall: the robot turns east at once and lays bricks outside the grid.
     assertEquals(run.outcome, ExecutionOutcome.Failed(RobotWorld.noPlaceForBrick))
-    assertEquals(ProgramRun.of(state, ProgramRunRequest()).outcome, ExecutionOutcome.Unrunnable(RobotWorld.noWorld))
+    assertEquals(ProgramRun.of(state, ProgramRunRequest()).outcome, ExecutionOutcome.Unrunnable(MessageText.Untranslated(RobotWorld.noWorld)))
   }
 
   test("Java and Python call the library through the class Robot, Snap through its blocks, and read back as the same program") {

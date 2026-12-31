@@ -24,8 +24,11 @@ rule" ([AGENTS.md](../../../AGENTS.md#golden-rules)). Work with its own design l
   `SvgToTurtleProgram`; a drawing as `TurtlePathBuilder` and as `TurtleGraphic`. Two algorithms compare drawings
   (`TurtleDrawingComparison`, `TurtleGradingLogic.compareLines`), line status exists twice (`TurtleLineStatus`, the
   client's `LineResult`), and geometric tolerances from 1e-6 to 1e-12 are spread over seven files. Needs a design.
-- **Translatable text.** Messages are `MessageText`, but `ExecutionOutcome` (`Unrunnable`, `Failed`, `TimedOut`) still
-  carries string reasons.
+- **Translatable text.** Messages are `MessageText`, and so are `ExecutionOutcome`'s reasons (`Unrunnable`,
+  `TimedOut`); the texts runs write themselves are entries `Message-Run…`. Still English words, as `Untranslated`: why
+  `RunnableProgram` cannot read or start a program (`Either[String, …]`), what the unit-test harness reports, the test
+  error a unit-test result keeps (`AdditionalProgrammingTestInfo.programFailure`) and grader feedback written in three
+  languages (`ProgramDataTestGrader`), which shows an entry in its language-free form (`MessageText.technical`).
 - **Tooltips.** Native `title` (about 55 places), the CSS tooltip of `LaminarRenderHelper.createTooltip`
   (`custom-tooltip-target`, `data-tooltip` in `client-components.css`) and own hover boxes
   (`workbook-interactions.css`, the run flags in CodeMirror) look and behave differently; the
@@ -55,11 +58,3 @@ rule" ([AGENTS.md](../../../AGENTS.md#golden-rules)). Work with its own design l
 - **Legacy evacuation code.** `DefaultFloors` except the sports halls (`dfSportsHall40` is the evacuation workbook's
   sports hall, `dfSportsHall120` the same hall with 120 people), the example graphs, pathfinding and the straight-line strategy have no caller on any page. They stay until the
   evacuation test workbook has taken over what it still needs from them; then they go.
-
-## Tests
-
-- `MonksWorkbookSpec` (with a local `drawing`), `SessionFileJourneySpec`, `TurtleJsxGraphRendererSpec`,
-  `ProgrammingStateSerializationSpec` and the specs that read a `BeProgram` or pipeline result directly still read
-  `turtleCommandExecutionInfo.completedCommands` by hand; the shared helper is `ProgramFixtures.drawing`.
-- `TurtleCommandExecutionInfoSpec`, `SemanticConsistencySpec` and the client's `DataExerciseRenderersSpec` still wrap
-  Java statements in a class of their own; the shared form is `ProgramFixtures.javaMain`/`javaMainSource`.

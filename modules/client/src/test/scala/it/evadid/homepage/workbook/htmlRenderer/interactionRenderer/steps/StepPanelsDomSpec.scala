@@ -1,5 +1,8 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps
 
+import it.evadid.vm.state.ProgramFixtures
+
+import it.evadid.homepage.webElements.basic.LatestResultStatus
 import it.evadid.core.util.browser.Polling.pollUntil
 import it.evadid.vm.execution.{FunctionReference, ProgramValue}
 
@@ -16,7 +19,6 @@ import org.scalajs.dom
 
 import scala.concurrent.ExecutionContext
 import scala.concurrent.duration.*
-import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 class StepPanelsDomSpec extends EditorDomSuite {
   private given ExecutionContext = ExecutionContext.global
@@ -24,9 +26,11 @@ class StepPanelsDomSpec extends EditorDomSuite {
   private val templates = Map(
     "turtlesteps-command" -> "Step _: _", "sortsteps-swap" -> "Swap _ and _",
     "sortsteps-get" -> "Read _: _", "sortsteps-stats" -> "_ swaps, _ sets, _ reads",
-    "programdata-failed" -> "Failed:", "programdata-unavailable" -> "Unavailable:")
+    "programdata-failed" -> "Failed:")
 
   private val runs = PreviewRuns.unrecorded(ExecutionContextInformation.default)
+
+  private val status = LatestResultStatus.Labels(Val("updating"), Val("outdated: _"), Val("none yet: _"), Val(_.technical))
 
   private def sortRun(example: Seq[Int]) = ProgramRunRequest(ProgramEntry.Call(FunctionReference("sortiere"), Seq(ProgramValue.NumberList(example))))
 
@@ -37,8 +41,8 @@ class StepPanelsDomSpec extends EditorDomSuite {
   private def click(root: dom.Element, key: String): Unit = root.querySelector(s"button[title='$key']").asInstanceOf[dom.HTMLButtonElement].click()
 
   test("the turtle panel replays the commands of the bound answer and follows changes") {
-    val state: Var[ProgrammingState] = Var(ProgrammingState.fromRaw("forward(100)\nright(90)\nforward(50)\n", Python, KnownDependencies.libraries))
-    val panel = new TurtleStepPanel(state.signal, text, 50.millis, it.evadid.homepage.control.analysis.LocalWorker.analyzer()).getDomElement()
+    val state: Var[ProgrammingState] = Var(ProgramFixtures.python("forward(100)\nright(90)\nforward(50)\n"))
+    val panel = new TurtleStepPanel(state.signal, text, status, 50.millis, it.evadid.homepage.control.analysis.LocalWorker.analyzer()).getDomElement()
     val close = mount(panel)
     val root = panel.ref
     (for {
@@ -50,10 +54,12 @@ class StepPanelsDomSpec extends EditorDomSuite {
       _ = assertEquals(find(root, ".step-panel__caption"), "Step 2: right(90)")
       _ = click(root, "stepnavigator-first")
       _ = assertEquals(find(root, ".step-panel__caption"), "turtlesteps-start")
-      _ = state.set(ProgrammingState.fromRaw("forward(10)\n", Python, KnownDependencies.libraries))
+      _ = state.set(ProgramFixtures.python("forward(10)\n"))
       _ <- pollUntil(find(root, ".step-navigator__position") == "0 / 1", "debounced update")
       _ = state.set(ProgrammingState.fromRaw("public class Main { void broken( }", Java))
-      _ <- pollUntil(find(root, ".step-panel__problem").startsWith("Unavailable:"), find(root, ".step-panel"))
+      // A program that cannot be read keeps the last drawing, outdated with the reason.
+      _ <- pollUntil(find(root, ".latest-result__status").startsWith("outdated:"), find(root, ".step-panel"))
+      _ = assertEquals(find(root, ".step-navigator__position"), "0 / 1")
     } yield ()).andThen(_ => close())
   }
 
@@ -73,7 +79,7 @@ class StepPanelsDomSpec extends EditorDomSuite {
 
   test("the sort panel replays changes as bars, can include reads and marks the sorted result") {
     val state: Var[ProgrammingState] = Var(bubble)
-    val panel = new SortStepPanel(state.signal, sortRun(Seq(3, 1, 2)), Seq(3, 1, 2), runs, text).getDomElement()
+    val panel = new SortStepPanel(state.signal, sortRun(Seq(3, 1, 2)), Seq(3, 1, 2), runs, text, status).getDomElement()
     val close = mount(panel)
     val root = panel.ref
 
@@ -104,7 +110,7 @@ class StepPanelsDomSpec extends EditorDomSuite {
 
   test("the sort panel explains a missing sort function") {
     val state: Var[ProgrammingState] = Var(ProgrammingState.fromRaw("def andere():\n    pass\n", Python))
-    val panel = new SortStepPanel(state.signal, sortRun(Seq(2, 1)), Seq(2, 1), runs, text).getDomElement()
+    val panel = new SortStepPanel(state.signal, sortRun(Seq(2, 1)), Seq(2, 1), runs, text, status).getDomElement()
     val close = mount(panel)
     pollUntil(find(panel.ref, ".step-panel__problem").contains("does not define sortiere"), find(panel.ref, ".step-panel"))
       .map(_ => assertEquals(find(panel.ref, ".step-navigator__position"), "0 / 0"))

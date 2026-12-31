@@ -1,9 +1,10 @@
 package it.evadid.vm.conversion.writing
 
+import it.evadid.vm.state.ProgramFixtures
+
 import it.evadid.core.datastructures.language.AppLanguage.{English, EvaLanguage, Java, ProgrammingLanguage, Python}
 import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, ProgrammingProjectFormat, SourceKind}
 import it.evadid.vm.conversion.{Pipelines, ProgrammingStateConverter}
-import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.layer.PipelineResult
 import it.evadid.vm.conversion.snapcode.SnapFrontend
 import it.evadid.vm.conversion.layer.AppliedPattern
@@ -99,8 +100,8 @@ class WritingRoundTripLawSpec extends FunSuite {
       written.parts.map(part => writer.module(written, Vector(part))).foreach(text => assertEquals(rewrites(text, writer.kind), Vector.empty, text))
     }
 
-  private val detached = ProgrammingState.fromRaw("count = 0\ndef helper():\n    global count\n    count = count + 1\n" +
-    "def unused_code():\n    helper()\n    right(count)\ndef main():\n    forward(1)\n    helper()\nmain()\n", Python, KnownDependencies.libraries)
+  private val detached = ProgramFixtures.python("count = 0\ndef helper():\n    global count\n    count = count + 1\n" +
+    "def unused_code():\n    helper()\n    right(count)\ndef main():\n    forward(1)\n    helper()\nmain()\n")
 
   /** `.jsh` holds Java's global code as loose code: it reads back as the program `.java` gives, and a program read from
     * Java as that program.

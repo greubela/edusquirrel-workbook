@@ -1,5 +1,6 @@
 package it.evadid.vm.execution.unittest
 
+import it.evadid.core.datastructures.language.MessageText
 import it.evadid.distribution.clients.ScriptedClient
 import it.evadid.workbook.registry.Commands.given
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
@@ -41,10 +42,10 @@ class ProgrammingTestRunnerSpec extends FunSuite {
     val cases = Seq[((String, String), Either[String, BeTestResult])](
       ("passed", "") -> Right(BeTestResult.Passed),
       ("failed", "assertion") -> Right(BeTestResult.Failed(TestFailure.Assertion)),
-      ("failed", "student-syntax") -> fault(ExecutionOutcome.Unrunnable("The program cannot be read.")),
+      ("failed", "student-syntax") -> fault(ExecutionOutcome.Unrunnable(MessageText.Untranslated("The program cannot be read."))),
       ("failed", "student-runtime") -> fault(ExecutionOutcome.Failed("The program raised an error.")),
       ("error", "execution-limit") -> fault(ExecutionOutcome.LimitExceeded),
-      ("error", "java-execution") -> fault(ExecutionOutcome.Unrunnable("The program cannot be started as the test calls it.")),
+      ("error", "java-execution") -> fault(ExecutionOutcome.Unrunnable(MessageText.Untranslated("The program cannot be started as the test calls it."))),
       ("error", "invalid-tests") -> Left("The unit-test definition is invalid."),
       ("error", "test-runtime") -> Left("The unit tests could not be evaluated."),
       ("passed", "assertion") -> invalid)
