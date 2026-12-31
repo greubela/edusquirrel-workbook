@@ -61,11 +61,3 @@ rule" ([AGENTS.md](../../../AGENTS.md#golden-rules)). Work with its own design l
 - **Legacy evacuation code.** `DefaultFloors` except the sports halls (`dfSportsHall40` is the evacuation workbook's
   sports hall, `dfSportsHall120` the same hall with 120 people), the example graphs, pathfinding and the straight-line strategy have no caller on any page. They stay until the
   evacuation test workbook has taken over what it still needs from them; then they go.
-
-## Tests
-
-- `MonksWorkbookSpec` (with a local `drawing`), `SessionFileJourneySpec`, `TurtleJsxGraphRendererSpec`,
-  `ProgrammingStateSerializationSpec` and the specs that read a `BeProgram` or pipeline result directly still read
-  `turtleCommandExecutionInfo.completedCommands` by hand; the shared helper is `ProgramFixtures.drawing`.
-- `TurtleCommandExecutionInfoSpec`, `SemanticConsistencySpec` and the client's `DataExerciseRenderersSpec` still wrap
-  Java statements in a class of their own; the shared form is `ProgramFixtures.javaMain`/`javaMainSource`.

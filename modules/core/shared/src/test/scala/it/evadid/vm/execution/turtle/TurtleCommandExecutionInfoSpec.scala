@@ -6,9 +6,10 @@ import it.evadid.vm.execution.{ExecutionLimits, ExecutionOutcome}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
-import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
+import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.vm.state.ProgrammingState
+import it.evadid.vm.state.ProgramFixtures.javaMain
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.core.datastructures.language.AppLanguage.{English, German}
 import munit.FunSuite
@@ -20,9 +21,6 @@ class TurtleCommandExecutionInfoSpec extends FunSuite {
     staticTurtleRun(expression(code), limits)
 
   private def forward(distance: Double): TurtleCommand[Double] = TurtleCommand.Forward(distance)
-
-  private def java(body: String, helpers: String = "") = ProgrammingState.fromRaw(
-    s"class Drawing { public static void main(String[] args) { $body } $helpers }", Java, KnownDependencies.libraries).toBeExpression
 
   test("source occurrences and executed frequencies retain their distinct parameter semantics") {
     val result = analyze("for i in range(3):\n    forward(i * 10)\nforward(10)")
@@ -172,9 +170,9 @@ class TurtleCommandExecutionInfoSpec extends FunSuite {
   }
 
   test("checked Java uses the same source and execution count API") {
-    val result = java("draw(10); draw(20); Turtle.forward(10);",
+    val result = javaMain("draw(10); draw(20); Turtle.forward(10);",
       "static void draw(double n) { Turtle.forward(n); } static void unused() { Turtle.forward(99); }")
-      .startupTurtleRun
+      .toBeExpression.startupTurtleRun
     assertEquals(result.completedCommands, List(forward(10), forward(20), forward(10)))
     assertEquals(result.nrOfCommandExecuted(forward(10)), 2)
     // The class's static methods are global functions, which precede the entry function main.
@@ -186,7 +184,7 @@ class TurtleCommandExecutionInfoSpec extends FunSuite {
   }
 
   test("checked Java signed and widened literals remain exact source matches") {
-    val result = java("Turtle.forward(-10); Turtle.forward(+20); Turtle.forward((30));").startupTurtleRun
+    val result = javaMain("Turtle.forward(-10); Turtle.forward(+20); Turtle.forward((30));").toBeExpression.startupTurtleRun
     List(-10.0, 20.0, 30.0).foreach { distance =>
       assertEquals(result.nrOfLiteralCommandInCode(forward(distance)), 1)
       assertEquals(result.nrOfCommandExecuted(forward(distance)), 1)
@@ -194,14 +192,14 @@ class TurtleCommandExecutionInfoSpec extends FunSuite {
   }
 
   test("checked Java preserves limit, cancellation and failure statuses with its source sites") {
-    val infinite = java("while(true) { Turtle.forward(1); }")
+    val infinite = javaMain("while(true) { Turtle.forward(1); }").toBeExpression
     val limited = staticTurtleRun(infinite.expression, ExecutionLimits(maxSteps = 20))
     assertEquals(limited.executionStatus, ExecutionOutcome.LimitExceeded)
     assertEquals(limited.turtleCommandSitesInCodeOrder.size, 1)
     intercept[IllegalArgumentException](limited.completedCommands)
     val cancelled = staticTurtleRun(infinite.expression, isCancelled = () => true)
     assertEquals(cancelled.executionStatus, ExecutionOutcome.Cancelled)
-    val failed = java("Turtle.forward(1); int bad = 4 / 0;").startupTurtleRun
+    val failed = javaMain("Turtle.forward(1); int bad = 4 / 0;").toBeExpression.startupTurtleRun
     assert(failed.executionStatus.isInstanceOf[ExecutionOutcome.Failed])
     assertEquals(failed.executedTurtleCommandsInOrder, List(forward(1)))
   }
