@@ -19,8 +19,9 @@ class AcceptedAnswerSpec extends FunSuite {
     assertEquals(accepted(atLeast, "mindestens 5", ">=5", "5", "> 5"), List(true, true, false, false))
   }
 
-  test("a number field in integer mode reads whole numbers, rounded down") {
-    assertEquals(AcceptedAnswer.Number(4).accepts("4,9", NumberMode.Integer), true)
+  test("a number field in integer mode reads whole numbers only") {
+    assertEquals(AcceptedAnswer.Number(4).accepts("4", NumberMode.Integer), true)
+    assertEquals(AcceptedAnswer.Number(4).accepts("4,9", NumberMode.Integer), false)
     assertEquals(AcceptedAnswer.Number(4).accepts("4,9", NumberMode.Decimal), false)
   }
 }

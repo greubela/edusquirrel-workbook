@@ -35,7 +35,7 @@ the stitching chapter, the design workbook and the other catalogue workbooks are
   teachers (`HomepageSignalInfo.verifiedTeacher`) it adds the switch "Alle Nachrichten", which shows the entries only the LLM
   reads (instruction, notes, examples, starting program, sample solution) dashed. The hint row shows the latest reply.
 - `NumberInteraction` is the one number interaction: the text the learner wrote, an optional label before the field,
-  a mode (`NumberMode`: whole numbers, rounded down, stepped by 1; decimals stepped by 0.1), an optional `TextCheck`
+  a mode (`NumberMode`: whole numbers only (`2.9` reads as no number), stepped by 1; decimals stepped by 0.1), an optional `TextCheck`
   of numbers and hint cards. A number in a `TextInteraction` is not allowed.
 - Every number is read by `ReadNumber.parse` (core, `datastructures/number`), for number fields and table cells
   alike: an optional mark (`ca.`, `~`, `>=`, `mindestens`, … in any letter case; `NumberBound`), an expression of
