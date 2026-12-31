@@ -30,7 +30,6 @@ import it.evadid.workbook.interactions.compression.CompressionExperiment
 import it.evadid.workbook.interactions.evacuation.{EvacuationExperiment, EvacuationFloorPlan, EvacuationFlowScenario}
 import it.evadid.workbook.interactions.pixel.BinaryPixelImage
 import it.evadid.workbook.interactions.plot.PlotAnswer
-import it.evadid.workbook.interactions.clustering.ClusteringAnswer
 import it.evadid.workbook.interactions.qr.QrCode
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction.ChoiceState
 import it.evadid.workbook.interactions.assignment.AssignmentState
@@ -341,9 +340,6 @@ object InteractionFormat {
   /** evacuationFlow's graph scenario. */
   case object EvacuationFlowInteractionFormat extends Typed[EvacuationFlowScenario, Unit, Unit]("EvacuationFlowInteractionFormat",
     annotations = Seq(AnnotationFormat.EvacuationFlowResultFormat))
-
-  /** The cluster lab's clustering: data set, centres and distance rule. */
-  case object ClusteringInteractionFormat extends Typed[ClusteringAnswer, Unit, Unit]("ClusteringInteractionFormat")
 
   /** The statement chosen as the one drawing a highlighted line. */
   case object FindLineInteractionFormat extends Typed[FindLineAnswer, Unit, Unit]("FindLineInteractionFormat")

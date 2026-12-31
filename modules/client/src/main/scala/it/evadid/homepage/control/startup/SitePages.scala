@@ -4,8 +4,9 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.util.browser.FetchFromRemote
 import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp
 import it.evadid.homepage.ultrichdemo.UltrichDemoStartup
+import it.evadid.homepage.webElements.workbookEditor.WorkbookEditorPage
 import it.evadid.homepage.webElements.sitePage.{ClusterLabPage, EvaEditorPage, EvacuationFlowPage, EvacuationGridPage}
-import it.evadid.workbook.content.{ClusterLabMode, CreateClusterLabEditorWorkbook, CreateEvaEditorWorkbook, CreateEvacuationEditorWorkbook, SimulatorMode, SiteEditor, SiteRoute, SiteTool, WorkbookRegister}
+import it.evadid.workbook.content.{ClusterLabMode, CreateEvaEditorWorkbook, CreateEvacuationEditorWorkbook, SimulatorMode, SiteEditor, SiteRoute, SiteTool, WorkbookRegister}
 import org.scalajs.dom
 
 import scala.concurrent.{Future, Promise}
@@ -81,9 +82,9 @@ object SitePages {
       CreateEvacuationEditorWorkbook.createEverything, EvacuationGridPage(_, _, SimulatorMode.fromQuery(EditorPageStartup.parameter)))
     case SiteRoute.Editor(SiteEditor.EvacuationFlow) => EditorPageStartup.start(SiteEditor.EvacuationFlow,
       CreateEvacuationEditorWorkbook.createEverything, EvacuationFlowPage(_, _, SimulatorMode.fromQuery(EditorPageStartup.parameter)))
-    case SiteRoute.Editor(SiteEditor.ClusterLab) => EditorPageStartup.start(SiteEditor.ClusterLab,
-      CreateClusterLabEditorWorkbook.createEverything, ClusterLabPage(_, _, ClusterLabMode.fromQuery(EditorPageStartup.parameter)))
-    case SiteRoute.Editor(SiteEditor.Workbook) => WorkbookEditorStartup.init()
+    case SiteRoute.Editor(SiteEditor.ClusterLab) => EditorPageStartup.withoutAnswers(
+      ClusterLabPage(_, ClusterLabMode.fromQuery(EditorPageStartup.parameter)))
+    case SiteRoute.Editor(SiteEditor.Workbook) => EditorPageStartup.withoutAnswers(new WorkbookEditorPage(_).getDomElement())
     case SiteRoute.Tool(SiteTool.Review) => SubmissionReviewStartup.init()
     case SiteRoute.Tool(SiteTool.FeedbackDemo) => UltrichDemoStartup.init()
     case SiteRoute.Tool(SiteTool.ClassOverview) => ClassOverviewStartup.init()

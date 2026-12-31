@@ -2,19 +2,14 @@ package it.evadid.homepage.webElements.sitePage
 
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.control.model.FullInfo
-import it.evadid.homepage.workbook.htmlRenderer.AnswerBinding
-import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.clustering.ClusteringRenderer
-import it.evadid.workbook.content.{ClusterLabMode, CreateClusterLabEditorWorkbook, SiteEditor}
-import it.evadid.workbook.sync.UpdateImportance
+import it.evadid.homepage.webElements.editor.clustering.ClusterLabEditor
+import it.evadid.workbook.content.{ClusterLabMode, SiteEditor}
+import it.evadid.workbook.interactions.clustering.ClusterExperiment
 
-/** The cluster lab as a tool of its own without an exercise ([[SitePage.free]]): change a data set, cluster it with
-  * k-means and analyse the result, on the clustering of [[CreateClusterLabEditorWorkbook]], so that it keeps it as in a
-  * workbook. `mode` shows only one of its modes.
+/** The cluster lab ([[SitePage.free]]): change a data set, cluster it and analyse the result, on one experiment that
+  * lasts as long as the page is open. `mode` shows only one of its modes.
   */
 object ClusterLabPage {
-  def apply(fullInfo: FullInfo, missing: Boolean, mode: Option[ClusterLabMode]): HtmlElement = {
-    val clustering = CreateClusterLabEditorWorkbook.clustering
-    SitePage.free(fullInfo, SiteEditor.ClusterLab, missing,
-      ClusteringRenderer.editor(fullInfo, AnswerBinding.page(fullInfo, clustering, UpdateImportance.MAJOR), mode))
-  }
+  def apply(fullInfo: FullInfo, mode: Option[ClusterLabMode]): HtmlElement =
+    SitePage.free(fullInfo, SiteEditor.ClusterLab, missing = false, ClusterLabEditor(fullInfo, Var(ClusterExperiment.initial), mode))
 }

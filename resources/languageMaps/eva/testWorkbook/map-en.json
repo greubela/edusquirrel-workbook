@@ -78,8 +78,5 @@
   "limitsTestMinimum": "minimum returns the smaller number.",
   "limitsTestMaximum": "maximum returns the larger number.",
   "limitsTestClampInside": "clamp keeps a number within the range unchanged.",
-  "limitsTestClampOutside": "clamp moves a number outside the range to the nearest limit.",
-  "clusterLabSection": "Cluster lab (k-means)",
-  "clusterLabFreeTask": "Explore the cluster lab: load a data set, place centres and run k-means step by step.",
-  "clusterLabMoonsTask": "Two moons with two centres: does k-means find the two moons? Try different start centres and rules."
+  "limitsTestClampOutside": "clamp moves a number outside the range to the nearest limit."
 }

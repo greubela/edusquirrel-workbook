@@ -7,7 +7,6 @@ import it.evadid.workbook.interactions.compression.CompressionExperimentInteract
 import it.evadid.workbook.interactions.evacuation.EvacuationSimulationInteraction
 import it.evadid.workbook.interactions.evacuation.EvacuationConstructFloorInteraction
 import it.evadid.workbook.interactions.evacuation.EvacuationFlowInteraction
-import it.evadid.workbook.interactions.clustering.ClusteringInteraction
 import it.evadid.core.util.io.Serializer
 import it.evadid.core.util.io.serializer.{ConstructorLikeSerializer, Persisted, PersistedNames}
 import it.evadid.core.util.io.serializer.ConstructorLikeSerializer.VariableDisplayConfig
@@ -144,7 +143,6 @@ object WorkbookElementFactory {
     ElementType("EvacuationSimulationInteraction", EvacuationSimulationInteraction.factory),
     ElementType("EvacuationConstructFloorInteraction", EvacuationConstructFloorInteraction.factory),
     ElementType("EvacuationFlowInteraction", EvacuationFlowInteraction.factory),
-    ElementType("ClusteringInteraction", ClusteringInteraction.factory),
     ElementType("UnicodeComparisonInteraction", UnicodeComparisonInteraction.factory),
     ElementType("ThresholdNeuronInteraction", ThresholdNeuronInteraction.factory),
     ElementType("Workbook", Workbook.factory),

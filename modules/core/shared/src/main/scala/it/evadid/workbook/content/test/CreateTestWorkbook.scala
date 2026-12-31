@@ -45,15 +45,12 @@ import it.evadid.workbook.interactions.evacuation.{
   EvacuationSimulationInteraction
 }
 
-import it.evadid.core.datastructures.geometry.Point
-import it.evadid.workbook.interactions.clustering.{ClusterDataset, ClusterExample, ClusteringAnswer, ClusteringInteraction}
-
 case class CreateTestWorkbook() extends WorkbookFactory {
   private val key = LanguageMapContentId.inGroup("testWorkbook")
 
   override def createWorkbook: Workbook = {
     workbook(key("WorkbookTitle"),
-      List(section1, section2, section3, section4, section5, section6, section7, section8, section9, section10, section11, section12, section13),
+      List(section1, section2, section3, section4, section5, section6, section7, section8, section9, section10, section11, section12),
       User.AndreGreubel
     )
   }
@@ -309,19 +306,6 @@ case class CreateTestWorkbook() extends WorkbookFactory {
   ))
 
   override def workbookId: WorkbookId = WorkbookId("workbookTest")
-
-  /** The cluster lab: a free clustering and one on the two moons with two centres, where k-means does not find the
-    * moons.
-    */
-  lazy val section13: WorkbookSection = WorkbookSection.titled(ElementId("cluster-lab-demo"), key("clusterLabSection"), List(
-    ExerciseContainer(ElementId("cluster-lab-demo-box"), key("clusterLabSection"), List(
-      ContentDisplay.text(ElementId("cluster-lab-free-instructions"), key("clusterLabFreeTask")),
-      ClusteringInteraction(ElementId("cluster-lab-free")),
-      ContentDisplay.text(ElementId("cluster-lab-moons-instructions"), key("clusterLabMoonsTask")),
-      ClusteringInteraction(ElementId("cluster-lab-moons"), ClusteringAnswer(ClusterDataset.Example(ClusterExample.TwoMoons),
-        List(Point(-5.0, 5.0), Point(5.0, -5.0))))
-    ))
-  ))
 
   lazy val section5: WorkbookSection = WorkbookSection.titled(ElementId("evacuation-construction"), WorkbookContentLabel.DigitalWorkbooks("evacuationTitle"), List(
     ExerciseContainer(ElementId("evacuation-construction-box"), WorkbookContentLabel.DigitalWorkbooks("evacuationTitle"), List(

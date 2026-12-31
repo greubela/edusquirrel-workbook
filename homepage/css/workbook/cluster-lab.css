@@ -1,7 +1,12 @@
 /* The cluster lab (ClusterLabEditor): its plot (ClusterPlot) fills the drawing area as a square; the clusters' colours
    come from --cluster-color-<n> (generic/colors.css) through the class cluster-color-<n>. */
 .cluster-lab__area { display: flex; justify-content: center; min-width: 0; min-height: 0; }
-.cluster-plot { display: block; width: min(100%, 75vh); height: auto; aspect-ratio: 1; background: var(--color-surface-base); }
+.cluster-lab__run { display: flex; flex-direction: column; align-items: center; gap: var(--space-sm); min-width: 0; }
+/* A drawing with its download button in the corner. */
+.cluster-lab__figure { position: relative; min-width: 0; }
+.cluster-lab__download { position: absolute; inset-block-start: 0; inset-inline-end: 0; border: 0; background: none; color: var(--color-text-secondary); cursor: pointer; }
+.cluster-lab__download:is(:hover, :focus-visible) { color: var(--color-text-primary); }
+.cluster-plot { display: block; width: min(100%, 70vh); height: auto; aspect-ratio: 1; background: var(--color-surface-base); }
 .cluster-plot--clickable { cursor: crosshair; }
 .cluster-plot text { fill: var(--color-text-secondary); font: inherit; }
 .cluster-plot__tick { font-size: var(--font-size-sm); }
@@ -9,6 +14,7 @@
 .cluster-plot__grid { stroke: var(--color-border-soft); stroke-width: 1px; }
 .cluster-plot__axis { stroke: var(--color-text-secondary); stroke-width: var(--plot-stroke-width); }
 .cluster-plot__regions { opacity: 0.16; image-rendering: auto; }
+.cluster-plot__hull { fill: var(--cluster-color); fill-opacity: 0.2; stroke: var(--cluster-color); stroke-width: 1.5px; stroke-linejoin: round; }
 .cluster-plot__point { fill: var(--cluster-color); stroke: var(--color-text-primary); stroke-width: 0.6px; }
 .cluster-plot__point--none { --cluster-color: var(--color-gray-6); }
 .cluster-plot__center circle { fill: var(--color-surface-base); stroke: var(--cluster-color); stroke-width: 4px; }
@@ -28,15 +34,13 @@
 .cluster-lab__swatch { display: inline-block; width: 0.8em; height: 0.8em; margin-inline-end: var(--space-sm); border-radius: var(--radius-pill); background: var(--cluster-color); }
 .cluster-lab__error:empty { display: none; }
 .cluster-lab__error { color: var(--color-accent-error); }
-/* The elbow curve in the Analyze tab. */
-.cluster-elbow { display: block; width: 100%; height: auto; }
-.cluster-elbow__axes, .cluster-elbow__curve { fill: none; stroke-width: 1.5px; }
-.cluster-elbow__axes { stroke: var(--color-text-secondary); }
-.cluster-elbow__curve { stroke: var(--cluster-color-0); }
-.cluster-elbow__point { fill: var(--cluster-color-0); }
-.cluster-elbow__point--current { fill: var(--cluster-color-3); }
-.cluster-elbow__tick { fill: var(--color-text-secondary); font-size: var(--font-size-sm); }
-/* The workbook line's preview. */
-.cluster-lab-preview { display: flex; flex-direction: column; gap: var(--space-sm); min-width: 0; }
-.cluster-lab-preview .cluster-plot { width: min(100%, 22rem); }
-.cluster-lab-preview p { margin: 0; color: var(--color-text-secondary); }
+/* The curves over k and the dendrogram in the Analyze tab. */
+.cluster-curve { display: block; width: 100%; height: auto; }
+.cluster-curve__axes, .cluster-curve__line { fill: none; stroke-width: 1.5px; }
+.cluster-curve__axes { stroke: var(--color-text-secondary); }
+.cluster-curve__line { stroke: var(--cluster-color-0); }
+.cluster-curve__point { fill: var(--cluster-color-0); }
+.cluster-curve__point--current { fill: var(--cluster-color-3); }
+.cluster-curve__tick { fill: var(--color-text-secondary); font-size: var(--font-size-sm); }
+.cluster-dendrogram { display: block; width: 100%; height: auto; }
+.cluster-dendrogram__branch { fill: none; stroke: var(--cluster-color, var(--color-text-secondary)); stroke-width: 1px; }

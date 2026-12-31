@@ -79,8 +79,5 @@
   "limitsTestMinimum": "minimum gibt die kleinere Zahl zurück.",
   "limitsTestMaximum": "maximum gibt die größere Zahl zurück.",
   "limitsTestClampInside": "clamp lässt eine Zahl im Bereich unverändert.",
-  "limitsTestClampOutside": "clamp setzt eine Zahl außerhalb des Bereichs auf die nächste Grenze.",
-  "clusterLabSection": "ClusterLabor (k-Means)",
-  "clusterLabFreeTask": "Erkunde das ClusterLabor: Lade einen Datensatz, setze Zentren und lass k-Means Schritt für Schritt laufen.",
-  "clusterLabMoonsTask": "Zwei Monde mit zwei Zentren: Findet k-Means die beiden Monde? Probiere verschiedene Startzentren und Regeln."
+  "limitsTestClampOutside": "clamp setzt eine Zahl außerhalb des Bereichs auf die nächste Grenze."
 }

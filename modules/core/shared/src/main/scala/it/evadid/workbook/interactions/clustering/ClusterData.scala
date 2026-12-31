@@ -3,16 +3,11 @@ package it.evadid.workbook.interactions.clustering
 import it.evadid.core.datastructures.geometry.Point
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import upickle.default.*
 
 import scala.util.Random
 
 /** A two-dimensional data set: its points and the names of its axes. */
-final case class ClusterData(points: Seq[Point[Double]], xLabel: String, yLabel: String) derives ReadWriter {
-  /** The smallest and the largest coordinates of the points; none without points. */
-  def bounds: Option[(Point[Double], Point[Double])] = Option.when(points.nonEmpty)(
-    (Point(points.map(_.x).min, points.map(_.y).min), Point(points.map(_.x).max, points.map(_.y).max)))
-
+final case class ClusterData(points: Seq[Point[Double]], xLabel: String, yLabel: String) {
   def withPoint(point: Point[Double]): ClusterData = copy(points = points :+ point)
 
   def withoutPoint(point: Point[Double]): ClusterData = copy(points = points.filterNot(_ == point))
@@ -25,6 +20,10 @@ object ClusterData {
   val maxPoints = 2000
 
   val empty: ClusterData = ClusterData(Nil, "x", "y")
+
+  /** The smallest and the largest coordinates of `points`; none without points. */
+  def bounds(points: Seq[Point[Double]]): Option[(Point[Double], Point[Double])] = Option.when(points.nonEmpty)(
+    (Point(points.map(_.x).min, points.map(_.y).min), Point(points.map(_.x).max, points.map(_.y).max)))
 
   def isValid(data: ClusterData): Boolean =
     data.points.size <= maxPoints && data.points.forall(p => p.x.isFinite && p.y.isFinite)
@@ -58,12 +57,15 @@ object ClusterData {
     }
   }
 
-  /** `groups` clearly separated groups of points, each scattered around its own middle. */
+  /** `groups` clearly separated groups of points, each scattered around its own middle; the area grows with their
+    * number, so that there is always room for all.
+    */
   def separatedGroups(groups: Int, random: Random): ClusterData = {
-    val middles = Iterator.continually(Point(random.between(-8.0, 8.0), random.between(-8.0, 8.0)))
+    val reach = 8.0 * math.sqrt(groups / 6.0).max(1)
+    val middles = Iterator.continually(Point(random.between(-reach, reach), random.between(-reach, reach)))
       .scanLeft(List.empty[Point[Double]])((chosen, next) => if chosen.forall(_.distanceTo(next) > 5) then next :: chosen else chosen)
       .find(_.size == groups).getOrElse(Nil)
-    ClusterData(middles.flatMap(middle => Seq.fill(40)(Point(middle.x + random.nextGaussian() * 1.0, middle.y + random.nextGaussian() * 1.0))), "x", "y")
+    ClusterData(middles.flatMap(middle => Seq.fill(40)(Point(middle.x + random.nextGaussian(), middle.y + random.nextGaussian()))), "x", "y")
   }
 
   /** `count` points scattered evenly over the square from -10 to 10. */
@@ -72,7 +74,7 @@ object ClusterData {
 }
 
 /** The example data sets of the cluster lab, as the files `resources/workbookresources/clustering/<file>.csv`. */
-enum ClusterExample(val file: String, val label: LanguageMapContentId) derives ReadWriter {
+enum ClusterExample(val file: String, val label: LanguageMapContentId) {
   case Flower extends ClusterExample("blume", InteractionEditorLabel.ClusterLab("ExampleFlower"))
   case One extends ClusterExample("eins", InteractionEditorLabel.ClusterLab("ExampleOne"))
   case Iris extends ClusterExample("iris", InteractionEditorLabel.ClusterLab("ExampleIris"))
@@ -89,10 +91,10 @@ enum ClusterExample(val file: String, val label: LanguageMapContentId) derives R
   def resource: String = s"workbookresources/clustering/$file.csv"
 }
 
-/** Where an answer's points come from: an unchanged example, named so that the answer stays small, or a data set of its
-  * own, which every change of the points makes of it.
+/** Where an experiment's points come from: an unchanged example, whose file is loaded when it is shown, or a data set of
+  * its own, which every change of the points makes of it.
   */
-enum ClusterDataset derives ReadWriter {
+enum ClusterDataset {
   case Example(example: ClusterExample)
   case Own(data: ClusterData)
 }
