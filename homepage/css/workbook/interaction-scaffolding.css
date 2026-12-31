@@ -83,12 +83,13 @@
 }
 
 /* An entry asking to be noticed (InteractionRow.Calls.cue, e.g. an answer waiting for its check) looks like an open one
-   and wears a ring whose opacity pulses, in the colour that outlines a revealed exercise (workbook-header.css). */
+   and wears a ring whose opacity pulses, in the colour that outlines a revealed exercise (workbook-header.css); the
+   ring is ::before, since the entry's tooltip takes ::after (client-components.css). */
 .interaction-info__icons button.interaction-rail__entry.interaction-rail__entry--cue {
     background: var(--color-surface-base);
 }
 
-.interaction-info__icons button.interaction-rail__entry.interaction-rail__entry--cue::after {
+.interaction-info__icons button.interaction-rail__entry.interaction-rail__entry--cue::before {
     content: "";
     position: absolute;
     inset: -3px;
@@ -104,7 +105,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .interaction-info__icons button.interaction-rail__entry.interaction-rail__entry--cue::after { animation: none; }
+    .interaction-info__icons button.interaction-rail__entry.interaction-rail__entry--cue::before { animation: none; }
 }
 
 .interaction-info__icons button.interaction-rail__entry:focus-visible {
