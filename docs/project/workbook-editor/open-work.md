@@ -19,12 +19,9 @@ lists of items reuse `AuthoringField.Parts`. New field kinds (a number, one of s
 
 Open in the two interaction templates, each needing a decision:
 
-- Next step for the choice (decided): editing each answer's explanation (a field of the answer, `ChoiceOption`), its
-  optional own feedback, editable hint cards, and a layout proposal for the whole choice editor with screenshots
-  (answers stacked or a table with one row per answer).
-- Hint cards for the text answer.
-- A text answer's explanation can be edited where it exists but not added; accepted numbers (`AcceptedAnswer.Number`)
-  cannot be edited.
+- The preview takes a third of the width; where a wide element (a programming exercise) is too narrow there, a
+  3/4 to 1/4 split with the preview at half size (full size on hover) is the decided fallback.
+- Accepted numbers (`AcceptedAnswer.Number`) cannot be edited.
 - A text answer has no task text of its own: the task stands as a text element before it. A template adding both
   would need templates that create several elements.
 

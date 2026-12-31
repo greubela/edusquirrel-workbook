@@ -1,5 +1,6 @@
 package it.evadid.workbook.content.wip
 
+import it.evadid.workbook.interactions.ItemFeedback
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.abstractions.WorkbookId
 
@@ -39,7 +40,7 @@ case class CreateCompressionWorkbook() extends WorkbookFactory {
       immediateFeedback: Boolean): AssignmentInteraction =
     AssignmentInteraction.sortingWithReason(elementId, fields.map(WorkbookContent(_)),
       items.map((label, field, wrong, reasonPrompt, explanation) =>
-        AssignmentItem(WorkbookContent(label), Some(wrong), Some(reasonPrompt), explanation) -> field), immediateFeedback)
+        AssignmentItem(WorkbookContent(label), ItemFeedback(Some(wrong), explanation), Some(reasonPrompt)) -> field), immediateFeedback)
 
   private def experiment(elementId: ElementId, title: String, initial: CompressionExperiment,
       challenges: Seq[CompressionChallenge] = Nil): WorkbookElement =

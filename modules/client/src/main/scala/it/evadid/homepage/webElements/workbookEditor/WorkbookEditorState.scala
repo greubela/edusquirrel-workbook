@@ -57,11 +57,17 @@ final class WorkbookEditorState(fullInfo: FullInfo) {
   private def present: WorkbookDraft = history.now().present
 
   /** Applies `change` to the draft, or shows why it is refused. */
-  def edit(change: WorkbookDraft => Either[WorkbookEditProblem, WorkbookDraft]): Unit = change(present) match {
-    case Right(next) =>
+  def edit(change: WorkbookDraft => Either[WorkbookEditProblem, WorkbookDraft]): Unit = editWith(change(_).map(_ -> ()))
+
+  /** [[edit]] with what the change says about itself besides the draft (the texts it added), none where it is refused. */
+  def editWith[A](change: WorkbookDraft => Either[WorkbookEditProblem, (WorkbookDraft, A)]): Option[A] = change(present) match {
+    case Right((next, result)) =>
       problem.set(None)
       history.update(_.record(next))
-    case Left(reason) => problem.set(Some(reason))
+      Some(result)
+    case Left(reason) =>
+      problem.set(Some(reason))
+      None
   }
 
   /** A change that cannot be refused, such as a text. */
@@ -72,31 +78,20 @@ final class WorkbookEditorState(fullInfo: FullInfo) {
   def redo(): Unit = history.update(_.redo)
 
   /** Adds an element from `template` at `slot` and selects it. */
-  def insert(slot: InsertionSlot, template: ElementTemplate): Unit = WorkbookEdits.insert(present, slot, template) match {
-    case Right((next, id)) =>
-      problem.set(None)
-      history.update(_.record(next))
-      selection.set(Some(id))
-      dialog.set(None)
-    case Left(reason) => problem.set(Some(reason))
+  def insert(slot: InsertionSlot, template: ElementTemplate): Unit = editWith(WorkbookEdits.insert(_, slot, template)).foreach { id =>
+    selection.set(Some(id))
+    dialog.set(None)
   }
 
-  def addSection(): Unit = WorkbookEdits.addSection(present, present.workbook.sections.size) match {
-    case Right((next, id)) =>
-      history.update(_.record(next))
-      chooseSection(id)
-    case Left(reason) => problem.set(Some(reason))
-  }
+  def addSection(): Unit =
+    editWith(current => WorkbookEdits.addSection(current, current.workbook.sections.size)).foreach(chooseSection)
 
   /** Renames element `oldId`, keeping it selected or chosen. */
-  def rename(oldId: ElementId, newId: String): Unit = WorkbookEdits.rename(present, oldId, newId) match {
-    case Right(next) =>
-      problem.set(None)
-      history.update(_.record(next))
-      if selection.now().contains(oldId) then selection.set(Some(ElementId(newId.trim)))
-      if chosenSection.now().contains(oldId) then chosenSection.set(Some(ElementId(newId.trim)))
-    case Left(reason) => problem.set(Some(reason))
-  }
+  def rename(oldId: ElementId, newId: String): Unit =
+    editWith(WorkbookEdits.rename(_, oldId, newId).map(_ -> ElementId(newId.trim))).foreach { id =>
+      if selection.now().contains(oldId) then selection.set(Some(id))
+      if chosenSection.now().contains(oldId) then chosenSection.set(Some(id))
+    }
 
   def remove(id: ElementId): Unit = {
     edit(WorkbookEdits.remove(_, id))

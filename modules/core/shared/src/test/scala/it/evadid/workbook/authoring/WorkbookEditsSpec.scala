@@ -1,7 +1,8 @@
 package it.evadid.workbook.authoring
 
 import it.evadid.workbook.abstractions.WorkbookId
-import it.evadid.workbook.abstractions.ElementId
+import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
+import it.evadid.core.datastructures.language.serialization.abstractions.LanguageMapEntry
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, Python}
 import it.evadid.core.datastructures.language.{LanguageMapContent, LanguageScope}
@@ -139,5 +140,47 @@ class WorkbookEditsSpec extends FunSuite {
     assertEquals(answer(spelled).check.map(_.accepted), Some(AcceptedAnswer.spellings("Schleife", "loop")))
     val unchecked = WorkbookEdits.update(spelled, lines(spelled).set(Seq("  ")).ok).ok
     assertEquals(answer(unchecked).check, None, "no accepted answer leaves the text unchecked")
+  }
+
+  test("an answer's explanation and an element's hint cards are added with placeholders, moved and removed") {
+    val (draft, _, box, _) = built
+    val (withChoice, choiceId) = WorkbookEdits.insert(draft, InsertionSlot(box, 0), template("Choice")).ok
+    def choice(d: WorkbookDraft) = d.workbook.allChildrenFullSubtree.collectFirst { case c: WorkbookContentChoiceInteraction if c.elementId == choiceId => c }.get
+    def fields(d: WorkbookDraft) = AuthoringField.of(choice(d), d)
+    def explanation(d: WorkbookDraft, part: Int) = fields(d).collectFirst { case parts: AuthoringField.Parts if parts.key == "Options" => parts }.get
+      .parts(part).collectFirst { case field: AuthoringField.OptionalText if field.key == "RightFeedback" => field }.get
+    def hints(d: WorkbookDraft) = fields(d).collectFirst { case parts: AuthoringField.Parts if parts.key == "HintCards" => parts }.get
+    def added(d: WorkbookDraft, result: Either[WorkbookEditProblem, (WorkbookElement, Set[LanguageMapEntry])]) =
+      WorkbookEdits.update(d, result.ok._1, result.ok._2).ok
+
+    assertEquals(explanation(withChoice, 1).id, None)
+    val explained = added(withChoice, explanation(withChoice, 1).add(withChoice))
+    val id = choice(explained).options(1).feedback.explanation.get
+    assert(explained.entries(id).nonEmpty, "the explanation starts with placeholder texts")
+    assertEquals(explanation(explained, 1).id, Some(id))
+    val moved = WorkbookEdits.update(explained, fields(explained).collectFirst { case parts: AuthoringField.Parts if parts.key == "Options" => parts }
+      .get.move(1, -1).ok).ok
+    assertEquals(choice(moved).options.head.feedback.explanation, Some(id), "an explanation moves with its answer")
+    val unexplained = WorkbookEdits.update(moved, explanation(moved, 0).remove.ok).ok
+    assertEquals(choice(unexplained).options.map(_.feedback.explanation), Seq(None, None))
+    val wrongFeedback = fields(withChoice).collectFirst { case parts: AuthoringField.Parts if parts.key == "Options" => parts }.get
+      .parts(1).collectFirst { case field: AuthoringField.OptionalText if field.key == "WrongFeedback" => field }.get
+    assert(choice(added(withChoice, wrongFeedback.add(withChoice))).options(1).feedback.wrongFeedback.nonEmpty, "an answer's feedback when chosen wrongly is its own text")
+
+    val one = added(withChoice, hints(withChoice).add(withChoice))
+    val two = added(one, hints(one).add(one))
+    val cards = choice(two).hintCards
+    assertEquals(cards.size, 2)
+    assertEquals(choice(WorkbookEdits.update(two, hints(two).move(1, -1).ok).ok).hintCards, cards.reverse)
+    assertEquals(choice(WorkbookEdits.update(two, hints(two).remove(0).ok).ok).hintCards, cards.drop(1))
+
+    val (withAnswer, answerId) = WorkbookEdits.insert(draft, InsertionSlot(box, 0), template("TextAnswer")).ok
+    def answer(d: WorkbookDraft) = d.workbook.allChildrenFullSubtree.collectFirst { case t: TextInteraction if t.elementId == answerId => t }.get
+    def answerExplanation(d: WorkbookDraft) = AuthoringField.of(answer(d), d).collectFirst { case field: AuthoringField.OptionalText => field }
+    val withExplanation = added(withAnswer, answerExplanation(withAnswer).get.add(withAnswer))
+    assert(answer(withExplanation).check.flatMap(_.explanation).nonEmpty, "a checked text answer's explanation can be added")
+    assertEquals(answerExplanation(withAnswer).map(_.id), Some(None))
+    val unchecked = WorkbookEdits.update(withAnswer, answer(withAnswer).copy(check = None)).ok
+    assertEquals(answerExplanation(unchecked), None, "an explanation belongs to the check")
   }
 }
