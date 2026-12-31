@@ -63,87 +63,86 @@ case class CreateBlockchainWorkbook() extends WorkbookFactory {
 
   private def intro = {
     WorkbookSection.titled(ElementId("blockchain-intro"), key("introTitle"), List(
-      ExerciseContainer(ElementId("blockchain-intro-video-box"), key("entryTask"),
+      ExerciseContainer(ElementId("blockchain-intro-video-box"), key("videoTitle"),
         ContentDisplay.text(ElementId("blockchain-intro-video"), key("video"))
         :: TextInteraction.question(key("videoCore"), ElementId("blockchain-intro-video-core-answer"))
         ++ TextInteraction.question(key("videoConvincing"), ElementId("blockchain-intro-video-convincing-answer"))),
       ContentDisplay.text(ElementId("blockchain-intro-claims-intro"), key("claimsIntro")),
-      ExerciseContainer.solved(ElementId("blockchain-intro-claims-box"), key("entryTask"), key("solutionTitle"), key("claimsSolution"), List(ContentDisplay.text(ElementId("blockchain-intro-claims"), key("claims")), claimsTable))))
+      ExerciseContainer.solved(ElementId("blockchain-intro-claims-box"), key("claimsTitle"), key("solutionTitle"), key("claimsSolution"), List(ContentDisplay.text(ElementId("blockchain-intro-claims"), key("claims")), claimsTable))))
   }
 
   private def trust = {
     WorkbookSection.titled(ElementId("blockchain-trust"), key("trustTitle"), List(
-      ContentDisplay.text(ElementId("blockchain-trust-subtitle"), key("trustSubtitle")),
-      ExerciseContainer(ElementId("blockchain-trust-photo-storage-box"), key("task"), TextInteraction.question(key("photoStorage"), ElementId("blockchain-trust-photo-storage-answer"), hintCards = List(key("photoStorageHint")))),
-      ExerciseContainer(ElementId("blockchain-trust-cloud-bankruptcy-box"), key("task"),
+      ExerciseContainer(ElementId("blockchain-trust-photo-storage-box"), key("photoStorageTitle"), TextInteraction.question(key("photoStorage"), ElementId("blockchain-trust-photo-storage-answer"), hintCards = List(key("photoStorageHint")))),
+      ExerciseContainer(ElementId("blockchain-trust-cloud-bankruptcy-box"), key("cloudBankruptcyTitle"),
         ContentDisplay.text(ElementId("blockchain-trust-cloud-bankruptcy"), key("cloudBankruptcy"))
         :: TextInteraction.question(key("cloudBankruptcyPhotos"), ElementId("blockchain-trust-cloud-bankruptcy-photos-answer"))
         ++ TextInteraction.question(key("cloudBankruptcyRealistic"), ElementId("blockchain-trust-cloud-bankruptcy-realistic-answer"))),
-      ExerciseContainer(ElementId("blockchain-trust-cloud-trust-box"), key("task"), TextInteraction.question(key("cloudTrust"), ElementId("blockchain-trust-cloud-trust-answer"), hintCards = List(key("cloudTrustReliance"), key("cloudTrustAdvantages")))),
+      ExerciseContainer(ElementId("blockchain-trust-cloud-trust-box"), key("cloudTrustTitle"), TextInteraction.question(key("cloudTrust"), ElementId("blockchain-trust-cloud-trust-answer"), hintCards = List(key("cloudTrustReliance"), key("cloudTrustAdvantages")))),
       ContentDisplay.text(ElementId("blockchain-trust-money-question"), key("moneyQuestion")),
       ContentDisplay.text(ElementId("blockchain-trust-money-text"), key("moneyText")),
-      ExerciseContainer.solved(ElementId("blockchain-trust-last-payment-box"), key("task"), key("solutionTitle"), key("lastPaymentSolution"),
+      ExerciseContainer.solved(ElementId("blockchain-trust-last-payment-box"), key("lastPaymentTitle"), key("solutionTitle"), key("lastPaymentSolution"),
         ContentDisplay.text(ElementId("blockchain-trust-last-payment"), key("lastPayment"))
         :: TextInteraction.question(key("lastPaymentHow"), ElementId("blockchain-trust-last-payment-how-answer"))
         ++ List(ContentDisplay.text(ElementId("blockchain-trust-last-payment-flow"), key("lastPaymentFlow")), paymentFlow)),
-      ExerciseContainer.solved(ElementId("blockchain-trust-cash-or-online-box"), key("task"), key("solutionTitle"), key("cashOrOnlineSolution"), List(ContentDisplay.text(ElementId("blockchain-trust-cash-or-online"), key("cashOrOnline")), paymentComparison)),
+      ExerciseContainer.solved(ElementId("blockchain-trust-cash-or-online-box"), key("cashOrOnlineTitle"), key("solutionTitle"), key("cashOrOnlineSolution"), List(ContentDisplay.text(ElementId("blockchain-trust-cash-or-online"), key("cashOrOnline")), paymentComparison)),
       ContentDisplay.text(ElementId("blockchain-trust-third-party-text"), key("thirdPartyText")),
       LabeledWorkbookElement.term(ElementId("blockchain-trust-term-third-party-box"), key("termThirdParty")),
       LabeledWorkbookElement.term(ElementId("blockchain-trust-third-party-example-box"), key("thirdPartyExample")),
-      ExerciseContainer.solved(ElementId("blockchain-trust-third-party-pros-cons-box"), key("finalTask"), key("solutionTitle"), key("thirdPartyProsConsSolution"), List(ContentDisplay.text(ElementId("blockchain-trust-third-party-pros-cons"), key("thirdPartyProsCons")), paymentArguments)),
+      ExerciseContainer.solved(ElementId("blockchain-trust-third-party-pros-cons-box"), key("thirdPartyProsConsTitle"), key("solutionTitle"), key("thirdPartyProsConsSolution"), List(ContentDisplay.text(ElementId("blockchain-trust-third-party-pros-cons"), key("thirdPartyProsCons")), paymentArguments)),
       ContentDisplay.text(ElementId("blockchain-trust-section1-end"), key("section1End"))))
   }
 
   private def ledger = {
     WorkbookSection.titled(ElementId("blockchain-ledger"), key("ledgerTitle"), List(
-      ContentDisplay.text(ElementId("blockchain-ledger-subtitle"), key("ledgerSubtitle")),
-      ContentDisplay.text(ElementId("blockchain-ledger-intro"), key("ledgerIntro")),
-      LabeledWorkbookElement.text(ElementId("blockchain-ledger-story-box"), key("storyTitle"), key("ledgerStory"), StoryLabel),
-      LabeledWorkbookElement.term(ElementId("blockchain-ledger-term-ledger-box"), key("termLedger")),
-      ExerciseContainer.solved(ElementId("blockchain-ledger-hut-balances-box"), key("task"), key("solutionTitle"), key("hutBalancesSolution"), List(ContentDisplay.text(ElementId("blockchain-ledger-hut-balances"), key("hutBalances")), balanceTable)),
-      ExerciseContainer.solved(ElementId("blockchain-ledger-implicit-totals-box"), key("task"), key("solutionTitle"), key("implicitTotalsSolution"), gradedAnswer(ElementId("blockchain-ledger-implicit-totals-answer"), "implicitTotals", "implicitTotals")),
-      ExerciseContainer.solved(ElementId("blockchain-ledger-overspending-box"), key("task"), key("solutionTitle"), key("overspendingSolution"), gradedAnswer(ElementId("blockchain-ledger-overspending-answer"), "overspending", "overspending", "overspendingHint")),
-      ExerciseContainer.solved(ElementId("blockchain-ledger-cheating-box"), key("task"), key("solutionTitle"), key("ledgerCheatingSolution"),
+      ExerciseContainer(ElementId("blockchain-ledger-opening-box"), key("ledgerOpeningTitle"), List(
+        ContentDisplay.text(ElementId("blockchain-ledger-intro"), key("ledgerIntro")),
+        LabeledWorkbookElement.text(ElementId("blockchain-ledger-story-box"), key("storyTitle"), key("ledgerStory"), StoryLabel),
+        LabeledWorkbookElement.term(ElementId("blockchain-ledger-term-ledger-box"), key("termLedger")))),
+      ExerciseContainer.solved(ElementId("blockchain-ledger-hut-balances-box"), key("hutBalancesTitle"), key("solutionTitle"), key("hutBalancesSolution"), List(ContentDisplay.text(ElementId("blockchain-ledger-hut-balances"), key("hutBalances")), balanceTable)),
+      ExerciseContainer.solved(ElementId("blockchain-ledger-implicit-totals-box"), key("implicitTotalsTitle"), key("solutionTitle"), key("implicitTotalsSolution"), gradedAnswer(ElementId("blockchain-ledger-implicit-totals-answer"), "implicitTotals", "implicitTotals")),
+      ExerciseContainer.solved(ElementId("blockchain-ledger-overspending-box"), key("overspendingTitle"), key("solutionTitle"), key("overspendingSolution"), gradedAnswer(ElementId("blockchain-ledger-overspending-answer"), "overspending", "overspending", "overspendingHint")),
+      ExerciseContainer.solved(ElementId("blockchain-ledger-cheating-box"), key("ledgerCheatingTitle"), key("solutionTitle"), key("ledgerCheatingSolution"),
         ContentDisplay.text(ElementId("blockchain-ledger-cheating"), key("ledgerCheating"))
         :: ContentDisplay.text(ElementId("blockchain-ledger-cheating-reminder"), key("ledgerCheatingReminder"))
         :: gradedField(ElementId("blockchain-ledger-cheating-answer"), "ledgerCheating", "ledgerCheating", "ledgerCheatingHint")
         :: Nil),
-      ExerciseContainer.solved(ElementId("blockchain-ledger-signed-cheating-box"), key("task"), key("solutionTitle"), key("signedCheatingSolution"), gradedAnswer(ElementId("blockchain-ledger-signed-cheating-answer"), "signedCheating", "signedCheating", "signedCheatingHint")),
-      ExerciseContainer.solved(ElementId("blockchain-ledger-proposals-box"), key("task"), key("solutionTitle"), key("ledgerProposalsSolution"), List(ContentDisplay.text(ElementId("blockchain-ledger-proposals"), key("ledgerProposals")), storageComparison)),
-      ExerciseContainer(ElementId("blockchain-ledger-central-or-decentral-box"), key("task"), TextInteraction.question(key("centralOrDecentral"), ElementId("blockchain-ledger-central-or-decentral-answer"), hintCards = List(key("centralOrDecentralHint")))),
-      ExerciseContainer(ElementId("blockchain-ledger-decentralized-claim-box"), key("task"), List(ContentDisplay.text(ElementId("blockchain-ledger-decentralized-claim"), key("decentralizedClaim")))),
-      ExerciseContainer.solved(ElementId("blockchain-ledger-hut-points-vs-bitcoin-box"), key("finalTask"), key("solutionTitle"), key("hutPointsVsBitcoinSolution"), List(ContentDisplay.text(ElementId("blockchain-ledger-hut-points-vs-bitcoin"), key("hutPointsVsBitcoin")), bitcoinLedger)),
+      ExerciseContainer.solved(ElementId("blockchain-ledger-signed-cheating-box"), key("signedCheatingTitle"), key("solutionTitle"), key("signedCheatingSolution"), gradedAnswer(ElementId("blockchain-ledger-signed-cheating-answer"), "signedCheating", "signedCheating", "signedCheatingHint")),
+      ExerciseContainer.solved(ElementId("blockchain-ledger-proposals-box"), key("ledgerProposalsTitle"), key("solutionTitle"), key("ledgerProposalsSolution"), List(ContentDisplay.text(ElementId("blockchain-ledger-proposals"), key("ledgerProposals")), storageComparison)),
+      ExerciseContainer(ElementId("blockchain-ledger-central-or-decentral-box"), key("centralOrDecentralTitle"), TextInteraction.question(key("centralOrDecentral"), ElementId("blockchain-ledger-central-or-decentral-answer"), hintCards = List(key("centralOrDecentralHint")))),
+      ExerciseContainer(ElementId("blockchain-ledger-decentralized-claim-box"), key("decentralizedClaimTitle"), List(ContentDisplay.text(ElementId("blockchain-ledger-decentralized-claim"), key("decentralizedClaim")))),
+      ExerciseContainer.solved(ElementId("blockchain-ledger-hut-points-vs-bitcoin-box"), key("hutPointsVsBitcoinTitle"), key("solutionTitle"), key("hutPointsVsBitcoinSolution"), List(ContentDisplay.text(ElementId("blockchain-ledger-hut-points-vs-bitcoin"), key("hutPointsVsBitcoin")), bitcoinLedger)),
       ContentDisplay.text(ElementId("blockchain-ledger-section2-end"), key("section2End"))))
   }
 
   private def privacy = {
     WorkbookSection.titled(ElementId("blockchain-privacy"), key("privacyTitle"), List(
-      ContentDisplay.text(ElementId("blockchain-privacy-subtitle"), key("privacySubtitle")),
-      LabeledWorkbookElement.text(ElementId("blockchain-privacy-story-box"), key("storyTitle"), key("privacyStory"), StoryLabel),
-      ExerciseContainer(ElementId("blockchain-privacy-pseudonym-sense-box"), key("task"), TextInteraction.question(key("pseudonymSense"), ElementId("blockchain-privacy-pseudonym-sense-answer"))),
+      ExerciseContainer(ElementId("blockchain-privacy-opening-box"), key("privacyOpeningTitle"), List(
+        LabeledWorkbookElement.text(ElementId("blockchain-privacy-story-box"), key("storyTitle"), key("privacyStory"), StoryLabel))),
+      ExerciseContainer(ElementId("blockchain-privacy-pseudonym-sense-box"), key("pseudonymSenseTitle"), TextInteraction.question(key("pseudonymSense"), ElementId("blockchain-privacy-pseudonym-sense-answer"))),
       ContentDisplay.text(ElementId("blockchain-privacy-pseudonym-ledger"), key("pseudonymLedger")),
-      ExerciseContainer.solved(ElementId("blockchain-privacy-timon-joins-box"), key("task"), key("solutionTitle"), key("timonJoinsSolution"), List(ContentDisplay.text(ElementId("blockchain-privacy-timon-joins"), key("timonJoins")), ContentDisplay.text(ElementId("blockchain-privacy-timon-joins-reminder"), key("timonJoinsReminder")),
+      ExerciseContainer.solved(ElementId("blockchain-privacy-timon-joins-box"), key("timonJoinsTitle"), key("solutionTitle"), key("timonJoinsSolution"), List(ContentDisplay.text(ElementId("blockchain-privacy-timon-joins"), key("timonJoins")), ContentDisplay.text(ElementId("blockchain-privacy-timon-joins-reminder"), key("timonJoinsReminder")),
         gradedField(ElementId("blockchain-privacy-timon-joins-answer"), "timonJoins", "timonJoins", "timonJoinsHint"), timonEntries)),
-      ExerciseContainer.solved(ElementId("blockchain-privacy-timon-anonymity-box"), key("task"), key("solutionTitle"), key("timonAnonymitySolution"), gradedAnswer(ElementId("blockchain-privacy-timon-anonymity-answer"), "timonAnonymity", "timonAnonymity", "timonAnonymityHint")),
-      ExerciseContainer.solved(ElementId("blockchain-privacy-bitcoin-pseudonyms-box"), key("task"), key("solutionTitle"), key("bitcoinPseudonymsSolution"), List(ContentDisplay.text(ElementId("blockchain-privacy-bitcoin-pseudonyms"), key("bitcoinPseudonyms")), ContentDisplay.text(ElementId("blockchain-privacy-bitcoin-pseudonyms-research"), key("bitcoinPseudonymsResearch")), bitcoinPrivacy)),
-      ExerciseContainer.solved(ElementId("blockchain-privacy-wallet-anonymity-box"), key("task"), key("solutionTitle"), key("walletAnonymitySolution"), gradedAnswer(ElementId("blockchain-privacy-wallet-anonymity-answer"), "walletAnonymity", "walletAnonymity")),
-      ExerciseContainer.solved(ElementId("blockchain-privacy-bank-privacy-box"), key("task"), key("solutionTitle"), key("bankPrivacySolution"), gradedAnswer(ElementId("blockchain-privacy-bank-privacy-answer"), "bankPrivacy", "bankPrivacy")),
-      ExerciseContainer(ElementId("blockchain-privacy-anonymity-claim-box"), key("finalTask"), List(ContentDisplay.text(ElementId("blockchain-privacy-anonymity-claim"), key("anonymityClaim")))),
+      ExerciseContainer.solved(ElementId("blockchain-privacy-timon-anonymity-box"), key("timonAnonymityTitle"), key("solutionTitle"), key("timonAnonymitySolution"), gradedAnswer(ElementId("blockchain-privacy-timon-anonymity-answer"), "timonAnonymity", "timonAnonymity", "timonAnonymityHint")),
+      ExerciseContainer.solved(ElementId("blockchain-privacy-bitcoin-pseudonyms-box"), key("bitcoinPseudonymsTitle"), key("solutionTitle"), key("bitcoinPseudonymsSolution"), List(ContentDisplay.text(ElementId("blockchain-privacy-bitcoin-pseudonyms"), key("bitcoinPseudonyms")), ContentDisplay.text(ElementId("blockchain-privacy-bitcoin-pseudonyms-research"), key("bitcoinPseudonymsResearch")), bitcoinPrivacy)),
+      ExerciseContainer.solved(ElementId("blockchain-privacy-wallet-anonymity-box"), key("walletAnonymityTitle"), key("solutionTitle"), key("walletAnonymitySolution"), gradedAnswer(ElementId("blockchain-privacy-wallet-anonymity-answer"), "walletAnonymity", "walletAnonymity")),
+      ExerciseContainer.solved(ElementId("blockchain-privacy-bank-privacy-box"), key("bankPrivacyTitle"), key("solutionTitle"), key("bankPrivacySolution"), gradedAnswer(ElementId("blockchain-privacy-bank-privacy-answer"), "bankPrivacy", "bankPrivacy")),
+      ExerciseContainer(ElementId("blockchain-privacy-anonymity-claim-box"), key("anonymityClaimTitle"), List(ContentDisplay.text(ElementId("blockchain-privacy-anonymity-claim"), key("anonymityClaim")))),
       ContentDisplay.text(ElementId("blockchain-privacy-section3-end"), key("section3End"))))
   }
 
   private def hash = {
     WorkbookSection.titled(ElementId("blockchain-hash"), key("hashTitle"), List(
-      ContentDisplay.text(ElementId("blockchain-hash-subtitle"), key("hashSubtitle")),
-      ContentDisplay.text(ElementId("blockchain-hash-intro"), key("hashIntro")),
-      LabeledWorkbookElement.term(ElementId("blockchain-hash-term-hash-box"), key("termHash")),
-      ContentDisplay.text(ElementId("blockchain-hash-simpler"), key("hashSimpler")),
-      LabeledWorkbookElement.term(ElementId("blockchain-hash-square-middle-example-box"), key("squareMiddleExample")),
-      ExerciseContainer.solved(ElementId("blockchain-hash-input-size-box"), key("task"), key("solutionTitle"), key("hashInputSizeSolution"), gradedAnswer(ElementId("blockchain-hash-input-size-answer"), "hashInputSize", "hashInputSize")),
-      ExerciseContainer.solved(ElementId("blockchain-hash-square-middle-practice-box"), key("task"), key("solutionTitle"), key("squareMiddlePracticeSolution"), List(ContentDisplay.text(ElementId("blockchain-hash-square-middle-practice"), key("squareMiddlePractice")), hashTable)),
-      ExerciseContainer.solved(ElementId("blockchain-hash-collision-search-box"), key("task"), key("solutionTitle"), key("collisionSearchSolution"), List(ContentDisplay.text(ElementId("blockchain-hash-collision-search"), key("collisionSearch")),
+      ExerciseContainer(ElementId("blockchain-hash-opening-box"), key("hashOpeningTitle"), List(
+        ContentDisplay.text(ElementId("blockchain-hash-intro"), key("hashIntro")),
+        LabeledWorkbookElement.term(ElementId("blockchain-hash-term-hash-box"), key("termHash")),
+        ContentDisplay.text(ElementId("blockchain-hash-simpler"), key("hashSimpler")),
+        LabeledWorkbookElement.term(ElementId("blockchain-hash-square-middle-example-box"), key("squareMiddleExample")))),
+      ExerciseContainer.solved(ElementId("blockchain-hash-input-size-box"), key("hashInputSizeTitle"), key("solutionTitle"), key("hashInputSizeSolution"), gradedAnswer(ElementId("blockchain-hash-input-size-answer"), "hashInputSize", "hashInputSize")),
+      ExerciseContainer.solved(ElementId("blockchain-hash-square-middle-practice-box"), key("squareMiddlePracticeTitle"), key("solutionTitle"), key("squareMiddlePracticeSolution"), List(ContentDisplay.text(ElementId("blockchain-hash-square-middle-practice"), key("squareMiddlePractice")), hashTable)),
+      ExerciseContainer.solved(ElementId("blockchain-hash-collision-search-box"), key("collisionSearchTitle"), key("solutionTitle"), key("collisionSearchSolution"), List(ContentDisplay.text(ElementId("blockchain-hash-collision-search"), key("collisionSearch")),
         SquareMiddleHashInteraction(ElementId("blockchain-hash-collision"), key("collisionTitle"), FindHashCollision()))),
-      ExerciseContainer.solved(ElementId("blockchain-hash-preimage-search-box"), key("task"), key("solutionTitle"), key("preimageSearchSolution"),
+      ExerciseContainer.solved(ElementId("blockchain-hash-preimage-search-box"), key("preimageSearchTitle"), key("solutionTitle"), key("preimageSearchSolution"),
         ContentDisplay.text(ElementId("blockchain-hash-preimage-search"), key("preimageSearch"))
         :: List("22", "77").map(target =>
         SquareMiddleHashInteraction(ElementId(s"blockchain-hash-preimage-$target"), key(s"preimage${target}Title"), FindHashPreimage(target))) ++
@@ -151,14 +150,14 @@ case class CreateBlockchainWorkbook() extends WorkbookFactory {
       ContentDisplay.text(ElementId("blockchain-hash-sha-intro"), key("shaIntro")),
       LabeledWorkbookElement.term(ElementId("blockchain-hash-term-crypto-hash-box"), key("termCryptoHash")),
       LabeledWorkbookElement.term(ElementId("blockchain-hash-term-sha256-box"), key("termSha256")),
-      ExerciseContainer.solved(ElementId("blockchain-hash-sha256-experiments-box"), key("task"), key("solutionTitle"), key("sha256ExperimentsSolution"),
+      ExerciseContainer.solved(ElementId("blockchain-hash-sha256-experiments-box"), key("sha256ExperimentsTitle"), key("solutionTitle"), key("sha256ExperimentsSolution"),
         ContentDisplay.text(ElementId("blockchain-hash-sha256-experiments"), key("sha256Experiments"))
         :: Sha256Interaction(ElementId("blockchain-hash-sha-compare"), key("shaCompareTitle")) ::
         gradedAnswer(ElementId("blockchain-hash-sha256-experiments-text-answer"), "sha256Experiments", "sha256ExperimentsText", "sha256ExperimentsTextHint")
         ++ gradedAnswer(ElementId("blockchain-hash-sha256-experiments-letters-answer"), "sha256Experiments", "sha256ExperimentsLetters", "sha256ExperimentsLettersHint")
         ++ gradedAnswer(ElementId("blockchain-hash-sha256-experiments-similar-answer"), "sha256Experiments", "sha256ExperimentsSimilar")),
-      ExerciseContainer.solved(ElementId("blockchain-hash-sha256-count-box"), key("task"), key("solutionTitle"), key("sha256CountSolution"), List(ContentDisplay.text(ElementId("blockchain-hash-sha256-count"), key("sha256Count")), TextInteraction(ElementId("blockchain-hash-sha256-count-answer"), check = Some(TextCheck(AcceptedAnswer.spellings("2^256", "2**256", "2²⁵⁶", BigInt(2).pow(256).toString))), hintCards = List(key("sha256CountHint"))))),
-      ExerciseContainer.solved(ElementId("blockchain-hash-sha-zero-prefix-box"), key("finalTask"), key("solutionTitle"), key("shaZeroPrefixSolution"),
+      ExerciseContainer.solved(ElementId("blockchain-hash-sha256-count-box"), key("sha256CountTitle"), key("solutionTitle"), key("sha256CountSolution"), List(ContentDisplay.text(ElementId("blockchain-hash-sha256-count"), key("sha256Count")), TextInteraction(ElementId("blockchain-hash-sha256-count-answer"), check = Some(TextCheck(AcceptedAnswer.spellings("2^256", "2**256", "2²⁵⁶", BigInt(2).pow(256).toString))), hintCards = List(key("sha256CountHint"))))),
+      ExerciseContainer.solved(ElementId("blockchain-hash-sha-zero-prefix-box"), key("shaZeroPrefixTitle"), key("solutionTitle"), key("shaZeroPrefixSolution"),
         ContentDisplay.text(ElementId("blockchain-hash-sha-zero-prefix"), key("shaZeroPrefix")) ::
         Sha256Interaction(ElementId("blockchain-hash-sha-prefix-one"), key("shaPrefixOneTitle"), FindSha256Prefix(1))
         :: gradedAnswer(ElementId("blockchain-hash-sha-zero-prefix-longer-answer"), "shaZeroPrefix", "shaZeroPrefixLonger")),
@@ -167,26 +166,26 @@ case class CreateBlockchainWorkbook() extends WorkbookFactory {
 
   private def pow = {
     WorkbookSection.titled(ElementId("blockchain-pow"), key("powTitle"), List(
-      ContentDisplay.text(ElementId("blockchain-pow-subtitle"), key("powSubtitle")),
-      LabeledWorkbookElement.text(ElementId("blockchain-pow-story-box"), key("storyTitle"), key("powStory"), StoryLabel),
-      ExerciseContainer.solved(ElementId("blockchain-pow-anna-deletes-box"), key("task"), key("solutionTitle"), key("annaDeletesSolution"),
+      ExerciseContainer(ElementId("blockchain-pow-opening-box"), key("powOpeningTitle"), List(
+        LabeledWorkbookElement.text(ElementId("blockchain-pow-story-box"), key("storyTitle"), key("powStory"), StoryLabel))),
+      ExerciseContainer.solved(ElementId("blockchain-pow-anna-deletes-box"), key("annaDeletesTitle"), key("solutionTitle"), key("annaDeletesSolution"),
         ContentDisplay.text(ElementId("blockchain-pow-anna-deletes"), key("annaDeletes"))
         :: gradedAnswer(ElementId("blockchain-pow-anna-deletes-problem-answer"), "annaDeletes", "annaDeletesProblem")
         ++ gradedAnswer(ElementId("blockchain-pow-anna-deletes-other-answer"), "annaDeletes", "annaDeletesOther")),
-      ExerciseContainer.solved(ElementId("blockchain-pow-copies-proposals-box"), key("task"), key("solutionTitle"), key("copiesProposalsSolution"), gradedAnswer(ElementId("blockchain-pow-copies-proposals-answer"), "copiesProposals", "copiesProposals")),
+      ExerciseContainer.solved(ElementId("blockchain-pow-copies-proposals-box"), key("copiesProposalsTitle"), key("solutionTitle"), key("copiesProposalsSolution"), gradedAnswer(ElementId("blockchain-pow-copies-proposals-answer"), "copiesProposals", "copiesProposals")),
       ContentDisplay.text(ElementId("blockchain-pow-problem"), key("powProblem")),
       LabeledWorkbookElement.term(ElementId("blockchain-pow-concept-pow-box"), key("conceptPow")),
       ContentDisplay.text(ElementId("blockchain-pow-analogy"), key("powAnalogy")),
       LabeledWorkbookElement.text(ElementId("blockchain-pow-blocks-story-box"), key("storyTitle"), key("powBlocksStory"), StoryLabel),
-      ExerciseContainer.solved(ElementId("blockchain-pow-bitcoin-block-size-box"), key("task"), key("solutionTitle"), key("bitcoinBlockSizeSolution"), checkedAnswer(ElementId("blockchain-pow-bitcoin-block-size-answer"), "bitcoinBlockSize", Number(4000, 1000))),
+      ExerciseContainer.solved(ElementId("blockchain-pow-bitcoin-block-size-box"), key("bitcoinBlockSizeTitle"), key("solutionTitle"), key("bitcoinBlockSizeSolution"), checkedAnswer(ElementId("blockchain-pow-bitcoin-block-size-answer"), "bitcoinBlockSize", Number(4000, 1000))),
       LabeledWorkbookElement.text(ElementId("blockchain-pow-structure-box"), key("storyTitle"), key("powStructure"), StoryLabel),
       Slideshow(ElementId("blockchain-pow-chain-slides"), (1 to ChainSlides).map(i => ContentDisplay.text(ElementId(f"blockchain-pow-chain-slide$i%02d"), key(f"chainSlide$i%02d")))),
       LabeledWorkbookElement.term(ElementId("blockchain-pow-term-blockchain-box"), key("termBlockchain")),
-      ExerciseContainer.solved(ElementId("blockchain-pow-genesis-previous-box"), key("task"), key("solutionTitle"), key("genesisPreviousSolution"), gradedAnswer(ElementId("blockchain-pow-genesis-previous-answer"), "genesisPrevious", "genesisPrevious")),
+      ExerciseContainer.solved(ElementId("blockchain-pow-genesis-previous-box"), key("genesisPreviousTitle"), key("solutionTitle"), key("genesisPreviousSolution"), gradedAnswer(ElementId("blockchain-pow-genesis-previous-answer"), "genesisPrevious", "genesisPrevious")),
       ContentDisplay.text(ElementId("blockchain-pow-nonce-intro"), key("nonceIntro")),
       LabeledWorkbookElement.term(ElementId("blockchain-pow-term-nonce-box"), key("termNonce")),
       LabeledWorkbookElement.text(ElementId("blockchain-pow-nonce-rule-box"), key("storyTitle"), key("nonceRule"), StoryLabel),
-      ExerciseContainer.solved(ElementId("blockchain-pow-simulation-questions-box"), key("task"), key("solutionTitle"), key("simulationQuestionsSolution"),
+      ExerciseContainer.solved(ElementId("blockchain-pow-simulation-questions-box"), key("simulationQuestionsTitle"), key("solutionTitle"), key("simulationQuestionsSolution"),
         ContentDisplay.text(ElementId("blockchain-pow-simulation-questions"), key("simulationQuestions"))
         :: BlockchainInteraction(ElementId("blockchain-pow-simulation"), key("powSimulatorTitle"), emptyChain, sourceZeros) ::
         gradedAnswer(ElementId("blockchain-pow-simulation-questions-fields-answer"), "simulationQuestions", "simulationQuestionsFields")
@@ -195,8 +194,8 @@ case class CreateBlockchainWorkbook() extends WorkbookFactory {
         ++ TextInteraction.question(key("simulationQuestionsMine"), ElementId("blockchain-pow-simulation-questions-mine-answer"))),
       ContentDisplay.text(ElementId("blockchain-pow-mining-intro"), key("miningIntro")),
       LabeledWorkbookElement.term(ElementId("blockchain-pow-term-mining-box"), key("termMining")),
-      ExerciseContainer.solved(ElementId("blockchain-pow-mining-and-hashes-box"), key("task"), key("solutionTitle"), key("miningAndHashesSolution"), gradedAnswer(ElementId("blockchain-pow-mining-and-hashes-answer"), "miningAndHashes", "miningAndHashes")),
-      ExerciseContainer.solved(ElementId("blockchain-pow-mining-practice-box"), key("task"), key("solutionTitle"), key("miningPracticeSolution"),
+      ExerciseContainer.solved(ElementId("blockchain-pow-mining-and-hashes-box"), key("miningAndHashesTitle"), key("solutionTitle"), key("miningAndHashesSolution"), gradedAnswer(ElementId("blockchain-pow-mining-and-hashes-answer"), "miningAndHashes", "miningAndHashes")),
+      ExerciseContainer.solved(ElementId("blockchain-pow-mining-practice-box"), key("miningPracticeTitle"), key("solutionTitle"), key("miningPracticeSolution"),
         ContentDisplay.text(ElementId("blockchain-pow-mining-practice"), key("miningPractice"))
         :: BlockchainInteraction(ElementId("blockchain-pow-mining-lab"), key("powSimulatorTitle"), emptyChain, sourceZeros,
         MineChain(miningPracticeBlocks)) ::
@@ -205,13 +204,13 @@ case class CreateBlockchainWorkbook() extends WorkbookFactory {
         checkedAnswer(ElementId("blockchain-pow-mining-practice-average-answer"), "miningPracticeAverage", averageAttempts*)
         ++ TextInteraction.question(key("miningPracticeAnna"), ElementId("blockchain-pow-mining-practice-anna-answer"))),
       LabeledWorkbookElement.text(ElementId("blockchain-pow-analogy-breaks-box"), key("storyTitle"), key("powAnalogyBreaks"), StoryLabel),
-      ExerciseContainer.solved(ElementId("blockchain-pow-pages-per-day-box"), key("task"), key("solutionTitle"), key("pagesPerDaySolution"), checkedAnswer(ElementId("blockchain-pow-pages-per-day-answer"), "pagesPerDay", Number(BigDecimal("2.4"), BigDecimal("0.6")))),
-      ExerciseContainer.solved(ElementId("blockchain-pow-average-only-box"), key("task"), key("solutionTitle"), key("averageOnlySolution"), gradedAnswer(ElementId("blockchain-pow-average-only-answer"), "averageOnly", "averageOnly")),
+      ExerciseContainer.solved(ElementId("blockchain-pow-pages-per-day-box"), key("pagesPerDayTitle"), key("solutionTitle"), key("pagesPerDaySolution"), checkedAnswer(ElementId("blockchain-pow-pages-per-day-answer"), "pagesPerDay", Number(BigDecimal("2.4"), BigDecimal("0.6")))),
+      ExerciseContainer.solved(ElementId("blockchain-pow-average-only-box"), key("averageOnlyTitle"), key("solutionTitle"), key("averageOnlySolution"), gradedAnswer(ElementId("blockchain-pow-average-only-answer"), "averageOnly", "averageOnly")),
       LabeledWorkbookElement.text(ElementId("blockchain-pow-longest-rule-box"), key("storyTitle"), key("longestRule"), StoryLabel),
-      ExerciseContainer.solved(ElementId("blockchain-pow-longest-ledger-box"), key("task"), key("solutionTitle"), key("longestLedgerSolution"), gradedAnswer(ElementId("blockchain-pow-longest-ledger-answer"), "longestLedger", "longestLedger")),
-      ExerciseContainer.solved(ElementId("blockchain-pow-anna-tampering-box"), key("task"), key("solutionTitle"), key("annaTamperingSolution"), gradedAnswer(ElementId("blockchain-pow-anna-tampering-answer"), "annaTampering", "annaTampering")),
+      ExerciseContainer.solved(ElementId("blockchain-pow-longest-ledger-box"), key("longestLedgerTitle"), key("solutionTitle"), key("longestLedgerSolution"), gradedAnswer(ElementId("blockchain-pow-longest-ledger-answer"), "longestLedger", "longestLedger")),
+      ExerciseContainer.solved(ElementId("blockchain-pow-anna-tampering-box"), key("annaTamperingTitle"), key("solutionTitle"), key("annaTamperingSolution"), gradedAnswer(ElementId("blockchain-pow-anna-tampering-answer"), "annaTampering", "annaTampering")),
       ContentDisplay.text(ElementId("blockchain-pow-summary"), key("powSummary")),
-      ExerciseContainer.solved(ElementId("blockchain-pow-majority-attack-box"), key("finalTask"), key("solutionTitle"), key("majorityAttackSolution"),
+      ExerciseContainer.solved(ElementId("blockchain-pow-majority-attack-box"), key("majorityAttackTitle"), key("solutionTitle"), key("majorityAttackSolution"),
         ContentDisplay.text(ElementId("blockchain-pow-majority-attack"), key("majorityAttack"))
         :: TextInteraction.question(key("majorityAttackGuess"), ElementId("blockchain-pow-majority-attack-guess-answer"))
         ++ gradedAnswer(ElementId("blockchain-pow-majority-attack-research-answer"), "majorityAttack", "majorityAttackResearch")),
@@ -220,38 +219,38 @@ case class CreateBlockchainWorkbook() extends WorkbookFactory {
 
   private def energy = {
     WorkbookSection.titled(ElementId("blockchain-energy"), key("energyTitle"), List(
-      ExerciseContainer.solved(ElementId("blockchain-energy-block-explorer-box"), key("task"), key("solutionTitle"), key("blockExplorerSolution"),
+      ExerciseContainer.solved(ElementId("blockchain-energy-block-explorer-box"), key("blockExplorerTitle"), key("solutionTitle"), key("blockExplorerSolution"),
         ContentDisplay.text(ElementId("blockchain-energy-block-explorer"), key("blockExplorer"))
         :: TextInteraction.question(key("blockExplorerLatest"), ElementId("blockchain-energy-block-explorer-latest-answer"))
         ++ gradedAnswer(ElementId("blockchain-energy-block-explorer-genesis-answer"), "blockExplorer", "blockExplorerGenesis")),
       LabeledWorkbookElement.term(ElementId("blockchain-energy-term-reward-box"), key("termReward")),
-      ExerciseContainer.solved(ElementId("blockchain-energy-block-reward-box"), key("task"), key("solutionTitle"), key("blockRewardSolution"),
+      ExerciseContainer.solved(ElementId("blockchain-energy-block-reward-box"), key("blockRewardTitle"), key("solutionTitle"), key("blockRewardSolution"),
         TextInteraction.question(key("blockReward"), ElementId("blockchain-energy-block-reward-answer"))
         ++ (LabeledWorkbookElement.term(ElementId("blockchain-energy-term-coinbase-box"), key("termCoinbase")) :: gradedAnswer(ElementId("blockchain-energy-block-reward-difference-answer"), "blockReward", "blockRewardDifference"))
         ++ gradedAnswer(ElementId("blockchain-energy-block-reward-exact-answer"), "blockReward", "blockRewardExact")),
-      ExerciseContainer.solved(ElementId("blockchain-energy-reward-purpose-box"), key("task"), key("solutionTitle"), key("rewardPurposeSolution"), gradedAnswer(ElementId("blockchain-energy-reward-purpose-answer"), "rewardPurpose", "rewardPurpose")),
+      ExerciseContainer.solved(ElementId("blockchain-energy-reward-purpose-box"), key("rewardPurposeTitle"), key("solutionTitle"), key("rewardPurposeSolution"), gradedAnswer(ElementId("blockchain-energy-reward-purpose-answer"), "rewardPurpose", "rewardPurpose")),
       ContentDisplay.text(ElementId("blockchain-energy-mining-energy"), key("miningEnergy")),
-      ExerciseContainer.solved(ElementId("blockchain-energy-comparison-box"), key("task"), key("solutionTitle"), key("energyComparisonSolution"),
+      ExerciseContainer.solved(ElementId("blockchain-energy-comparison-box"), key("energyComparisonTitle"), key("solutionTitle"), key("energyComparisonSolution"),
         ContentDisplay.text(ElementId("blockchain-energy-comparison"), key("energyComparison"))
         :: gradedAnswer(ElementId("blockchain-energy-comparison-electricity-answer"), "energyComparison", "energyComparisonElectricity")
         ++ gradedAnswer(ElementId("blockchain-energy-comparison-carbon-answer"), "energyComparison", "energyComparisonCarbon")
         ++ gradedAnswer(ElementId("blockchain-energy-comparison-water-answer"), "energyComparison", "energyComparisonWater")),
-      ExerciseContainer.solved(ElementId("blockchain-energy-difficulty-box"), key("task"), key("solutionTitle"), key("difficultySolution"),
+      ExerciseContainer.solved(ElementId("blockchain-energy-difficulty-box"), key("difficultyTitle"), key("solutionTitle"), key("difficultySolution"),
         ContentDisplay.text(ElementId("blockchain-energy-difficulty"), key("difficulty"))
         :: gradedAnswer(ElementId("blockchain-energy-difficulty-old-answer"), "difficulty", "difficultyOld")
         ++ gradedAnswer(ElementId("blockchain-energy-difficulty-popularity-answer"), "difficulty", "difficultyPopularity")
         ++ gradedAnswer(ElementId("blockchain-energy-difficulty-energy-answer"), "difficulty", "difficultyEnergy")),
-      ExerciseContainer.solved(ElementId("blockchain-energy-throughput-box"), key("task"), key("solutionTitle"), key("throughputSolution"),
+      ExerciseContainer.solved(ElementId("blockchain-energy-throughput-box"), key("throughputTitle"), key("solutionTitle"), key("throughputSolution"),
         ContentDisplay.text(ElementId("blockchain-energy-throughput"), key("throughput"))
         :: checkedAnswer(ElementId("blockchain-energy-throughput-per-second-answer"), "throughputPerSecond", Number(7, 1))
         ++ gradedAnswer(ElementId("blockchain-energy-throughput-problem-answer"), "throughput", "throughputProblem")),
-      ExerciseContainer(ElementId("blockchain-energy-speed-claim-box"), key("task"), List(ContentDisplay.text(ElementId("blockchain-energy-speed-claim"), key("speedClaim")))),
-      ExerciseContainer.solved(ElementId("blockchain-energy-transaction-energy-box"), key("task"), key("solutionTitle"), key("transactionEnergySolution"),
+      ExerciseContainer(ElementId("blockchain-energy-speed-claim-box"), key("speedClaimTitle"), List(ContentDisplay.text(ElementId("blockchain-energy-speed-claim"), key("speedClaim")))),
+      ExerciseContainer.solved(ElementId("blockchain-energy-transaction-energy-box"), key("transactionEnergyTitle"), key("solutionTitle"), key("transactionEnergySolution"),
         ContentDisplay.text(ElementId("blockchain-energy-transaction-energy"), key("transactionEnergy"))
         :: checkedAnswer(ElementId("blockchain-energy-transaction-energy-estimate-answer"), "transactionEnergyEstimate", Number(820, 80, Some(NumberUnit.Measure(MeasureUnit(Some(SiPrefix.Kilo), BaseUnit.WattHour)))))
         ++ gradedAnswer(ElementId("blockchain-energy-transaction-energy-everyday-answer"), "transactionEnergy", "transactionEnergyEveryday")
         ++ gradedAnswer(ElementId("blockchain-energy-transaction-energy-classic-answer"), "transactionEnergy", "transactionEnergyClassic")),
-      ExerciseContainer(ElementId("blockchain-energy-justified-box"), key("finalTask"), TextInteraction.question(key("energyJustified"), ElementId("blockchain-energy-justified-answer")))))
+      ExerciseContainer(ElementId("blockchain-energy-justified-box"), key("energyJustifiedTitle"), TextInteraction.question(key("energyJustified"), ElementId("blockchain-energy-justified-answer")))))
   }
 
   private def summary = {
@@ -264,7 +263,7 @@ case class CreateBlockchainWorkbook() extends WorkbookFactory {
   private val paymentFlow = FlowChainInteraction(ElementId("blockchain-trust-last-payment-flow-chain"),
     List(FlowChainPart.Fixed(WorkbookContent(key("paymentSender"))), FlowChainPart.Gap, FlowChainPart.Fixed(WorkbookContent(key("paymentRecipient")))),
     List(key("lastPaymentHint1"), key("lastPaymentHint2")))
-  private val claimsTable = AnswerTableInteraction(ElementId("blockchain-intro-claims-table"), key("claimsTitle"),
+  private val claimsTable = AnswerTableInteraction(ElementId("blockchain-intro-claims-table"), key("claimsTableTitle"),
     List("anonymous", "fast", "decentralized", "ownClaim", "ownClaim").map(key),
     List("claimExplanation", "claimResearch", "claimLater").map(key),
     List.fill(5)(List.fill(3)(EditableTableCell())), rowHeader = Some(key("claim")))
