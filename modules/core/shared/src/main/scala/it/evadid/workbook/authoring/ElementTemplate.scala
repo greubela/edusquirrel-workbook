@@ -232,29 +232,26 @@ object AuthoringField {
         val written = lines.map(_.trim).filter(_.nonEmpty).distinct
         // No accepted answer leaves the text unchecked; an explanation belongs to the check.
         attempt(answer.copy(check = Option.when(written.nonEmpty)(TextCheck(AcceptedAnswer.spellings(written*), answer.check.flatMap(_.explanation)))))
-      })) ++ answer.check.map(check => OptionalText("Explanation", check.explanation, Written,
-        add = draft => {
-          val (id, texts) = newText(draft, s"$stem-explanation", Placeholders.Explanation)
-          attempt(answer.copy(check = Some(check.copy(explanation = Some(id))))).map(_ -> texts)
-        },
-        remove = attempt(answer.copy(check = Some(check.copy(explanation = None)))))) :+
+      })) ++ answer.check.map(check => optionalText("Explanation", check.explanation, stem, Placeholders.Explanation,
+        id => attempt(answer.copy(check = Some(check.copy(explanation = id)))))) :+
         hintCards(answer.hintCards, stem, cards => attempt(answer.copy(hintCards = cards)))
     case _ => Nil
   }
 
+  /** The optional text `id`, `set` into its element; a new one is named after `stem` and `key`. */
+  private def optionalText(key: String, id: Option[LanguageMapContentId], stem: String, placeholder: Placeholders.Placeholder,
+      set: Option[LanguageMapContentId] => Either[WorkbookEditProblem, WorkbookElement]): AuthoringField =
+    OptionalText(key, id, Written,
+      add = draft => {
+        val (added, texts) = newText(draft, s"$stem-${key.toLowerCase}", placeholder)
+        set(Some(added)).map(_ -> texts)
+      },
+      remove = set(None))
+
   /** An item's two optional feedback texts, `set` into it; new ones named after `stem`. */
-  private def feedbackFields(feedback: ItemFeedback, stem: String, set: ItemFeedback => Either[WorkbookEditProblem, WorkbookElement]): Seq[AuthoringField] = {
-    def text(key: String, id: Option[LanguageMapContentId], placeholder: Placeholders.Placeholder,
-        written: Option[LanguageMapContentId] => ItemFeedback): AuthoringField =
-      OptionalText(key, id, Written,
-        add = draft => {
-          val (added, texts) = newText(draft, s"$stem-${key.toLowerCase}", placeholder)
-          set(written(Some(added))).map(_ -> texts)
-        },
-        remove = set(written(None)))
-    Seq(text("WrongFeedback", feedback.wrongFeedback, Placeholders.WrongFeedback, id => feedback.copy(wrongFeedback = id)),
-      text("RightFeedback", feedback.explanation, Placeholders.RightFeedback, id => feedback.copy(explanation = id)))
-  }
+  private def feedbackFields(feedback: ItemFeedback, stem: String, set: ItemFeedback => Either[WorkbookEditProblem, WorkbookElement]): Seq[AuthoringField] = Seq(
+    optionalText("WrongFeedback", feedback.wrongFeedback, stem, Placeholders.WrongFeedback, id => set(feedback.copy(wrongFeedback = id))),
+    optionalText("RightFeedback", feedback.explanation, stem, Placeholders.RightFeedback, id => set(feedback.copy(explanation = id))))
 
   /** A choice's settings. Marking options right sets its `expected` like an assignment's: none marked leaves it
     * ungraded. A single choice keeps one right option; making a choice single keeps only the first right option, which
