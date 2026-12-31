@@ -50,7 +50,7 @@ Instead of many hints in task texts, the editors get a tutorial told as a pictur
 | **Old sites point to the local editors.** Later, once both editors are live: kmeans.eu leads to the cluster lab (`/editor/cluster-lab`), netvisard.de to the network trainer (`/editor/network-trainer`). Keep these two addresses stable. | small, on the old sites |
 | **Licenses.** Decided: our code AGPLv3 or later, like the bundled Snap; workbook texts and our own images CC BY-NC-SA 4.0 for now. Not in effect yet: Andre puts them in place in person, with legal advice. Until then add no license files, neither ours nor the AGPL text for Snap. | legal, not a coding task |
 | **Half points in the correction CSV.** The teachers' CSV (`ReviewSheet`) writes "2.5", which German Excel does not read as a number. | small |
-| **Workbook pictures without a clear licence.** Three entries still say `unknown` and get a replacement picture: the surrender photo (autonomous weapons), the traffic signs and the train (PRIMM). Pictures marked `third-party` by Peter Eisert (saliency maps) wait for his permission. | small each |
+| **Workbook pictures without a clear licence.** Two entries still say `unknown` and get a replacement picture: the surrender photo (autonomous weapons) and the train (PRIMM). Pictures marked `third-party` by Peter Eisert (saliency maps) wait for his permission. | small each |
 | **Author in the title bar.** A workbook's author (e.g. Maximilian Droste for PRIMM) shows in the workbook's title bar instead of a credits text in the overview. | small |
 | **Make the place of grading more obvious**, e.g. an arrow fading in beside the panel that points to the check button when nobody checks for 10 s after answering. Designed in its own thread. | medium |
 | **Low-threshold keyword check:** an accepted answer that counts when the text contains one of its words, ignoring case ("farb", "colo", "farve"), as a cheap alternative to LLM grading of short answers. | small |
@@ -83,7 +83,7 @@ with existing interactions; implementing them in full needs a new interaction, e
 ## Ideas for new workbooks
 
 - Islamic patterns and tilings (#89); puzzle tilings (#90)
-- Navigation at sea in former times (#91): trigonometry through navigation, with GeoGebra-like tasks and calculations. Andre is especially keen on this one.
+- Navigation at sea in former times (#91): trigonometry through navigation, with GeoGebra-like tasks and calculations
 - Naive questions of pupils, lower secondary (#92)
 - "What does my filter bubble look like, and yours?" (#93)
 - Series: fundamental ideas of computer science (#94)
