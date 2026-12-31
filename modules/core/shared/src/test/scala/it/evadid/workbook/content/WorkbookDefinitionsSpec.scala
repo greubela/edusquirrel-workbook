@@ -8,7 +8,7 @@ import it.evadid.workbook.session.AllWorkbookInfo
 import upickle.default.*
 
 class WorkbookDefinitionsSpec extends FunSuite {
-  private val factories = WorkbookRegister.pages.map((id, workbook) => id -> workbook.factory)
+  private val factories = WorkbookRegister.pages
 
   test("catalogue identifiers are unique") {
     val entries = DigitalWorkbookCatalog.entries

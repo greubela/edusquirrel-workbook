@@ -13,12 +13,9 @@ import java.time.LocalDate
   * its card leads ([[Target]]).
   */
 object DigitalWorkbookCatalog {
-  /** A workbook with a page of its own, by its factory. */
-  case class NativeWorkbook(factory: () => WorkbookFactory)
-
-  /** What an entry is; [[Native]] carries its workbook. */
+  /** What an entry is; [[Native]] carries the factory of its workbook, built only when its page opens. */
   enum EntryKind {
-    case Native(workbook: NativeWorkbook)
+    case Native(factory: () => WorkbookFactory)
     case Standalone
     case Download
     case Tool
@@ -130,8 +127,9 @@ object DigitalWorkbookCatalog {
 
     def descriptionKey: String = s"workbookSelection/${keyStem}Description"
 
-    def native: Option[NativeWorkbook] = kind match {
-      case EntryKind.Native(workbook) => Some(workbook)
+    /** The factory of the entry's own workbook page, for a native entry. */
+    def native: Option[() => WorkbookFactory] = kind match {
+      case EntryKind.Native(factory) => Some(factory)
       case _ => None
     }
 
@@ -174,9 +172,9 @@ object DigitalWorkbookCatalog {
 
   private def ready(year: Int, month: Int, day: Int): Maturity = Maturity.Ready(LocalDate.of(year, month, day))
 
-  private def workbook(id: String, author: String, image: String, native: NativeWorkbook, maturity: Maturity,
+  private def workbook(id: String, author: String, image: String, factory: () => WorkbookFactory, maturity: Maturity,
       about: Topic): Entry =
-    Entry(id, author, image, Target.Page(SiteRoute.Workbook(id)), EntryKind.Native(native), maturity, about)
+    Entry(id, author, image, Target.Page(SiteRoute.Workbook(id)), EntryKind.Native(factory), maturity, about)
 
   private def download(id: String, author: String, image: String, file: String, maturity: Maturity, about: Topic): Entry =
     Entry(id, author, image, Target.File(s"resources/workbookpdfs/$file"), EntryKind.Download, maturity, about)
@@ -185,34 +183,34 @@ object DigitalWorkbookCatalog {
     Entry(id, author, image, Target.Web(url), EntryKind.Offer, maturity, about)
 
   val entries: Seq[Entry] = List(
-    workbook("evacuation", "André Greubel", "img/art/mockup/Evakuierung.jpg", NativeWorkbook(CreateEvacuationWorkbook.apply),
+    workbook("evacuation", "André Greubel", "img/art/mockup/Evakuierung.jpg", CreateEvacuationWorkbook.apply,
       Maturity.Experimental, topic(LowerSecondary)(Simulation, Society)),
-    workbook("plant", "Yanneck Dimitrov", "img/art/mockup/pflanzengiessen.jpg", NativeWorkbook(() => CreatePlantworkshopWorkbook()),
+    workbook("plant", "Yanneck Dimitrov", "img/art/mockup/pflanzengiessen.jpg", () => CreatePlantworkshopWorkbook(),
       ready(2026, 5, 28), topic(LowerSecondary)(PhysicalComputing)),
-    workbook("blockchain", "Till Favier", "img/art/mockup/Bitcoin.png", NativeWorkbook(CreateBlockchainWorkbook.apply),
+    workbook("blockchain", "Till Favier", "img/art/mockup/Bitcoin.png", CreateBlockchainWorkbook.apply,
       Maturity.Experimental, topic(UpperSecondary)(Blockchain, Society)),
-    workbook("images", "Dominic Schattka", "img/art/mockup/Bilderkennung.png", NativeWorkbook(CreateImageRecognitionWorkbook.apply),
+    workbook("images", "Dominic Schattka", "img/art/mockup/Bilderkennung.png", CreateImageRecognitionWorkbook.apply,
       Maturity.Experimental, topic(UpperSecondary)(Ai)),
-    workbook("face-recognition", "Martin Jakobs", "img/art/mockup/gesichtserkennung.jpg", NativeWorkbook(CreateFaceRecognitionWorkbook.apply),
+    workbook("face-recognition", "Martin Jakobs", "img/art/mockup/gesichtserkennung.jpg", CreateFaceRecognitionWorkbook.apply,
       Maturity.Experimental, topic(UpperSecondary)(Ai, Society)),
-    workbook("monks", "André Greubel", "img/art/mockup/monks-workbook.png", NativeWorkbook(CreateMonksWorkbook.apply),
+    workbook("monks", "André Greubel", "img/art/mockup/monks-workbook.png", CreateMonksWorkbook.apply,
       Maturity.InProgress, topic(UpperSecondary)(Recursion, Turtle)),
-    workbook("embroidery", "André Greubel", "img/art/mockup/Stickmaschine.png", NativeWorkbook(CreateEmbroideryWorkbook.apply),
+    workbook("embroidery", "André Greubel", "img/art/mockup/Stickmaschine.png", CreateEmbroideryWorkbook.apply,
       Maturity.InProgress, topic(LowerSecondary)(Turtle, PhysicalComputing)),
-    workbook("compression", "Yanneck Dimitrov", "img/art/mockup/compression-chatgpt.png", NativeWorkbook(CreateCompressionWorkbook.apply),
+    workbook("compression", "Yanneck Dimitrov", "img/art/mockup/compression-chatgpt.png", CreateCompressionWorkbook.apply,
       Maturity.Experimental, topic(UpperSecondary)(Compression, Society)),
-    workbook("phishing", "Marvin Kretschmer", "img/art/mockup/Phishing.png", NativeWorkbook(CreatePhishingWorkbook.apply),
+    workbook("phishing", "Marvin Kretschmer", "img/art/mockup/Phishing.png", CreatePhishingWorkbook.apply,
       Maturity.Experimental, topic(LowerSecondary)(Security)),
-    workbook("tracking", "Marisa Breßler", "img/art/mockup/Tracking.png", NativeWorkbook(CreateTrackingWorkbook.apply),
+    workbook("tracking", "Marisa Breßler", "img/art/mockup/Tracking.png", CreateTrackingWorkbook.apply,
       Maturity.Experimental, topic(LowerSecondary)(Privacy)),
-    workbook("autonomous-weapons", "Marcel Schwericke", "img/art/mockup/Autonom.png", NativeWorkbook(CreateAutonomousWeaponsWorkbook.apply),
+    workbook("autonomous-weapons", "Marcel Schwericke", "img/art/mockup/Autonom.png", CreateAutonomousWeaponsWorkbook.apply,
       Maturity.Experimental, topic(UpperSecondary)(Ai, Society)),
-    workbook("visual-novel", "Alina Verworn", "img/art/mockup/Lovelace.jpg", NativeWorkbook(CreateVisualNovelWorkbook.apply),
+    workbook("visual-novel", "Alina Verworn", "img/art/mockup/Lovelace.jpg", CreateVisualNovelWorkbook.apply,
       Maturity.Experimental, topic(LowerSecondary)(Scratch)),
-    workbook("robot", "André Greubel", "img/art/mockup/robot-workbook.svg", NativeWorkbook(CreateRobotWorkbook.apply),
+    workbook("robot", "André Greubel", "img/art/mockup/robot-workbook.svg", CreateRobotWorkbook.apply,
       Maturity.Experimental, topic(LowerSecondary)(Programming)),
     workbook("primm-python", "Maximilian Droste", "workbookresources/primmPython/turtle-beispielgrafik.jpg",
-      NativeWorkbook(CreatePrimmPythonWorkbook.apply), Maturity.InProgress, topic(LowerSecondary)(Python, Turtle)),
+      CreatePrimmPythonWorkbook.apply, Maturity.InProgress, topic(LowerSecondary)(Python, Turtle)),
     Entry("scratch", "Hoang Tang Griep", "img/art/mockup/scratch-flappy.gif",
       Target.Web("https://tanghoang.github.io/arbeitsheft-digital-scratch/chapter/einleitung"), EntryKind.Standalone,
       ready(2026, 4, 22), topic(LowerSecondary)(Scratch)),

@@ -44,7 +44,7 @@ class PersistedHistorySnapshotSpec extends FunSuite {
 
   private def id(n: Int) = EventId(f"00000000-0000-4000-8000-$n%012d")
 
-  private lazy val workbooks = WorkbookRegister.pages.map(_._2.factory().createWorkbook)
+  private lazy val workbooks = WorkbookRegister.pages.map(_._2().createWorkbook)
   private lazy val published = workbooks.flatMap(_.allInteractionsInThisInstance)
   // Schema samples must not change when an authored questionnaire gains or loses statements.
   private val fixedSamples: Seq[WorkbookInteractionElement[? <: InteractionFormat]] = Seq(

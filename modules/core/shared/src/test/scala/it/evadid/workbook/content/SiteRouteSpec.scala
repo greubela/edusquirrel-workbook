@@ -31,7 +31,7 @@ class SiteRouteSpec extends FunSuite {
   }
 
   test("every workbook page has its own workbook id, by which the register and the class overview find it again") {
-    val workbookIds = WorkbookRegister.pages.map(_._2.factory().workbookId)
+    val workbookIds = WorkbookRegister.pages.map(_._2().workbookId)
     assertEquals(workbookIds.distinct.size, workbookIds.size)
     WorkbookRegister.pages.zip(workbookIds).foreach { case ((id, _), workbookId) =>
       assertEquals(WorkbookRegister.idOf(workbookId), Some(id))

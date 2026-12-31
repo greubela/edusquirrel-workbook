@@ -46,7 +46,7 @@ object SingleExercise {
     */
   private def workbookNamed(name: String, exerciseId: ElementId): Option[(WorkbookFactory, SiteRoute)] =
     if name == ShapeOfTheDay.page then ShapeOfTheDay.workbookWith(exerciseId).map((_, SiteRoute.Catalogue))
-    else WorkbookRegister.named(name).map(workbook => (workbook.factory(), SiteRoute.Workbook(name)))
+    else WorkbookRegister.named(name).map((_, SiteRoute.Workbook(name)))
 
   /** The name of the workbook whose own id is `workbookId`. */
   private def nameOf(workbookId: WorkbookId): Option[String] =

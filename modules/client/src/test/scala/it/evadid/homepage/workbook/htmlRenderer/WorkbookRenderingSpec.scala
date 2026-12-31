@@ -17,7 +17,7 @@ class WorkbookRenderingSpec extends EditorDomSuite {
     "MouseEvent", "KeyboardEvent", "CustomEvent", "DOMParser", "XMLSerializer", "MutationObserver", "getComputedStyle",
     "localStorage", "sessionStorage")
 
-  private val factories = WorkbookRegister.pages.map((id, workbook) => id -> workbook.factory)
+  private val factories = WorkbookRegister.pages
   private val placeholders = List("Cannot render Element", "cannot yet render")
 
   // jsdom has no 2D canvas; previews that draw (evacuationFlow's graph, compression's pixel images) get a context whose settings
