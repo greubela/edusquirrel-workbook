@@ -5,6 +5,7 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.workbook.htmlRenderer.{AnswerBinding, AnswerView, HtmlRenderFactory}
 import it.evadid.workbook.abstractions.InteractionFormat.{SlideshowFormat, State}
+import it.evadid.workbook.history.InteractionHistory
 import it.evadid.workbook.interactions.slideshow.*
 
 /** The answer is the shown slide; which slides were seen is read from its history by the shared slideshow grader.
@@ -51,6 +52,12 @@ object HtmlSlideshowEditor extends AnswerView.Factory[SlideshowFormat.type, Slid
       navigation()
     ), "slide-deck")
   }
+
+  /** How far the person got: the furthest slide they reached ([[Slideshow.furthestShown]]), small, with its number. */
+  override def overview(fullInfo: FullInfo, slideshow: Slideshow, history: InteractionHistory[SlideshowFormat.type]): Option[Element] =
+    slideshow.furthestShown(history).map(index => div(cls := "slide-deck-overview",
+      span(cls := "slide-deck-counter", s"${index + 1}/${slideshow.panelSize}"),
+      div(cls := "slide-deck-overview__slide", aria.hidden := true, createSlideshowPanelDom(fullInfo, slideshow, index))))
 
   /**
     * Converts a core slideshow panel into the corresponding slide-deck DOM subtree.

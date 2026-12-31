@@ -13,6 +13,7 @@ import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.TaskEditorShell
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.control.InteractionSignals.*
+import it.evadid.workbook.history.InteractionHistory
 import it.evadid.workbook.sync.UpdateImportance
 
 /** How an interaction shows an answer, built on an [[AnswerBinding]]: the workbook line binds it to the page's answers,
@@ -40,6 +41,12 @@ object AnswerView {
     protected def importance: UpdateImportance = UpdateImportance.MAJOR
 
     def answerView(fullInfo: FullInfo, element: T, answer: AnswerBinding[InteractionFormat.State[F]]): AnswerView
+
+    /** Another person's answers in brief, read from their `history`, where a compact view tells more than their answer
+      * in [[answerView]] (how far a slideshow got); the class overview and the submission review show it
+      * ([[AnswerPreview]]). None by default: they show [[answerView]] on a copy.
+      */
+    def overview(fullInfo: FullInfo, element: T, history: InteractionHistory[F]): Option[Element] = None
 
     override protected def createRendering(fullInfo: FullInfo, element: T): AtomarLineRendering = {
       val view = answerView(fullInfo, element, AnswerBinding.page(fullInfo, element, importance))

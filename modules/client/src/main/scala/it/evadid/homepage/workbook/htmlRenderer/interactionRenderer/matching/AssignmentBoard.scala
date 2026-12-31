@@ -114,14 +114,14 @@ final case class AssignmentBoard(fullInfo: FullInfo, interaction: AssignmentInte
 
 object AssignmentBoard {
   /** The fields of `interaction`'s board in their grid, each category's built by `field`. */
-  def fields(interaction: AssignmentInteraction, field: Int => Element): Element =
+  private def fields(interaction: AssignmentInteraction, field: Int => Element): Element =
     div(cls := s"sorting-fields sorting-fields--cols-${AssignmentBoardLayout.resolvedColumns(interaction.categories.size)}",
       interaction.categories.indices.map(field))
 
   /** The field of category `field` with the items `answer` places on it, those in `wrong` marked; `itemModifier` binds
     * each item, `modifiers` the field (the board's dragging and choosing).
     */
-  def field(fullInfo: FullInfo, interaction: AssignmentInteraction, field: Int, answer: Signal[AssignmentState],
+  private def field(fullInfo: FullInfo, interaction: AssignmentInteraction, field: Int, answer: Signal[AssignmentState],
       wrong: Signal[Set[Int]], itemModifier: Int => Modifier[HtmlElement], modifiers: Modifier[HtmlElement]*): Element = {
     val title = WorkbookContentPreview(fullInfo, interaction.categories(field))
     div(cls := "sorting-field-card", modifiers,
@@ -133,7 +133,7 @@ object AssignmentBoard {
   }
 
   /** Item `item` of `interaction`, styled by `extraClass`. */
-  def chip(fullInfo: FullInfo, interaction: AssignmentInteraction, item: Int, extraClass: Signal[String],
+  private def chip(fullInfo: FullInfo, interaction: AssignmentInteraction, item: Int, extraClass: Signal[String],
       modifier: Modifier[HtmlElement]): Element = {
     val view = WorkbookContentPreview(fullInfo, interaction.items(item).content)
     view.withEnlarge(div(cls := "sorting-item", cls <-- extraClass, modifier, view.content))

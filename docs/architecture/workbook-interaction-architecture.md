@@ -38,7 +38,9 @@ The renderer registers with `HtmlRenderFactory` and builds the interaction's vie
 controls inline (`Inline`, optionally with an editor button) or a card with preview and editor (`Card`); the factory
 makes the line from it. The page binds the view to its answers (`AnswerBinding.page`); the class overview and the
 submission review bind it to a copy of another person's answer that nothing saves (`AnswerBinding.copy`, through
-`AnswerPreview` and `HtmlRenderFactory.answerViewOf`), so every interaction shows such an answer as the workbook does.
+`AnswerPreview` and `HtmlRenderFactory.answerViewFactoryOf`), so every interaction shows such an answer as the workbook
+does. Where a brief view tells a reviewer more than the answer itself, the factory's `overview` builds it from the
+person's history instead (a slideshow: the furthest slide reached, small, with its number).
 Renderers read nothing of the page's answers beside the binding. Exceptions: programs (`AnswerPreview` opens a detached
 Eva, since the page's Eva writes partial answers into the page) and find-line exercises, whose answers show as text
 there. A view where seeing the start answer is answering (a slideshow's first slide) records it through the binding

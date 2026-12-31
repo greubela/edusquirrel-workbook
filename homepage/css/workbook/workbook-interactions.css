@@ -656,7 +656,34 @@ textarea.workbook-interaction {
 
 /* Sorting exercise */
 
-.sorting-interaction--inline { padding: var(--space-md) 0; }
+.sorting-summary { padding: var(--space-md) 0; }
+
+/* A board's answer in its line: each category with its counts, then the items not placed yet. */
+.sorting-summary__categories {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm) var(--space-md);
+}
+
+.sorting-summary__category {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+    padding: var(--space-sm) var(--space-md);
+    border: 1px solid var(--color-border-soft);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-base);
+}
+
+.sorting-summary__title { font-weight: var(--font-weight-semibold); }
+
+.sorting-summary__count,
+.sorting-summary__open { color: var(--color-text-secondary); }
+
+.sorting-summary__open { margin: var(--space-sm) 0 0; }
 
 .sorting-exercise-fullscreen {
     position: relative;
