@@ -26,7 +26,7 @@ object ClassOverviewStartup {
         fullInfo.workbookNavigationControl.changeWorkbook(Some(workbook))
         HomepageStartupLogic.renderElementIntoApp(logger, SitePage(fullInfo, None, SiteRoute.Workbook(id).href,
           SitePage.label(fullInfo, "backToWorkbook"), fullInfo.signals.textSignal(workbook.loadedWorkbook.metadata.workbookTitle), Nil,
-          div(cls := "class-overview-page", ClassOverview(fullInfo, workbook.loadedWorkbook).getDomElement(), FullscreenDialog.ofPage(fullInfo))))
+          div(ClassOverview(fullInfo, workbook.loadedWorkbook).getDomElement(), FullscreenDialog.ofPage(fullInfo))))
         HomepageStartupLogic.startLanguages()
         fullInfo.userSessionControl.tryAutoLogin().failed.foreach(err => logger.logWarn(s"Class overview without login: ${err.getMessage}"))
     }

@@ -35,16 +35,16 @@ initializes the answer; it is not another live state. See [state and serializati
 The renderer registers with `HtmlRenderFactory` and builds the interaction's view on an
 [`AnswerBinding`](../../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/AnswerView.scala): the answer
 `Var`, whether its parts are judged and which of them are wrong, Reset and text drafts. As an `AnswerView.Factory` it returns an `AnswerView`,
-controls inline (`Inline`, optionally with an editor button) or a card with preview and editor (`Card`); the factory
+controls inline (`Inline`, optionally with an editor button) or a card with preview and editor (`Card`, optionally with
+modules, views of the task that stand beside it in the line and in the editor's task tab, as find-line's drawing); the factory
 makes the line from it. The page binds the view to its answers (`AnswerBinding.page`); the class overview and the
 submission review bind it to a copy of another person's answer that nothing saves and that the interaction's own
 rules judge, whether or not the person checked it (`AnswerBinding.copy`, through
 `AnswerPreview` and `HtmlRenderFactory.answerViewFactoryOf`), so every interaction shows such an answer as the workbook
 does. Where a brief view tells a reviewer more than the answer itself, the factory's `overview` builds it from the
-person's history instead, without the editor (a slideshow: how far it got, [look](../lookandfeel/class-overview.md)).
-Renderers read nothing of the page's answers beside the binding. Exceptions: programs (`AnswerPreview` opens a detached
-Eva, since the page's Eva writes partial answers into the page) and find-line exercises, whose answers show as text
-there. A view where seeing the start answer is answering (a slideshow's first slide) records it through the binding
+person's history instead, without the editor (slideshows, find-line exercises, [look](../lookandfeel/class-overview.md)).
+Renderers read nothing of the page's answers beside the binding. Exception: programs (`AnswerPreview` opens a detached
+Eva, since the page's Eva writes partial answers into the page). A view where seeing the start answer is answering (a slideshow's first slide) records it through the binding
 (`AnswerBinding.recordShown`); a copy records nothing.
 For example, the [QR renderer](../../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/interactionRenderer/qr/CreateQrCodeInteractionRenderer.scala)
 shares one value between preview and fullscreen editor:

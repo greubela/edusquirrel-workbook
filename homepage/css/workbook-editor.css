@@ -8,8 +8,6 @@
 
 .workbook-editor {
     display: flex;
-    flex: 1;
-    min-width: 0;
     min-height: 0;
     color: var(--color-text-primary);
     background: var(--color-background-neutral);
