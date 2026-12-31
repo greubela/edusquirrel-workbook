@@ -120,7 +120,7 @@ final case class AccountPage(fullInfo: FullInfo) {
     def reload(): Unit = fullInfo.workbookShares.list().onComplete(result => listed.set(Some(result)))
 
     def workbookTitle(share: WorkbookShare): Signal[String] = WorkbookRegister.idOf(share.workbookId).flatMap(DigitalWorkbookCatalog.entry)
-      .fold(Val(share.workbookId.text))(entry => fullInfo.signals.textSignal(LanguageMapContentId(entry.titleKey)))
+      .fold(Val(share.workbookId.text))(entry => fullInfo.signals.textSignal(entry.title))
 
     def row(share: WorkbookShare): Element = tr(td(child.text <-- workbookTitle(share)), td(s"${share.teacher.name} (${share.teacher.mail})"),
       td(button(typ := "button", cls := "modal-dialog__close", UiIcon.Close.element,
