@@ -4,12 +4,11 @@ import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.core.datastructures.language.AppLanguage.{Danish, English, German, Python}
 import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapContentId}
 import it.evadid.workbook.session.user.User
-import it.evadid.workbook.abstractions.grading.AcceptedAnswer
+import it.evadid.workbook.abstractions.grading.{AcceptedAnswer, NumberMode}
 import it.evadid.workbook.content.WorkbookFactory
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
 import it.evadid.workbook.elements.display.ColumnPanel
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
-import it.evadid.core.datastructures.number.NumberMode
 import it.evadid.workbook.interactions.basic.{NumberInteraction, TextInteraction}
 import it.evadid.workbook.interactions.basic.TextInteraction.{ContentForLlmInteraction, LlmHelp, TextCheck}
 import it.evadid.workbook.interactions.programming.{ExercisePreviews, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingGraders}

@@ -59,8 +59,9 @@ final case class InteractionRail(fullInfo: FullInfo, rows: Seq[InteractionRow], 
       onPointerLeave.filter(byMouse).mapTo(None) --> hoverIntent,
       div(cls := "interaction-drawer__row",
         div(cls := "interaction-drawer__column", columns.state),
-        div(cls := "interaction-drawer__column", columns.complement),
-        div(cls := "interaction-drawer__column", columns.action)))
+        div(cls := "interaction-drawer__controls",
+          div(cls := "interaction-drawer__column", columns.complement),
+          div(cls := "interaction-drawer__column", columns.action))))
   }
 
   lazy val element: Element =

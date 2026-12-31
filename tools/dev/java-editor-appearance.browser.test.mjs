@@ -68,7 +68,7 @@ before(async () => {
   await page.getByRole('heading', {name: 'Ein Quadrat in Java', exact: true}).waitFor();
   // The hint row stays open below the exercise; its last column opens the task's chat, which asks for a hint.
   await page.locator('.interaction-rail__entry[data-row="hint"]').first().click();
-  const askAi = page.locator('.interaction-drawer .interaction-drawer__column:nth-child(3) button').first();
+  const askAi = page.locator('.interaction-drawer .interaction-drawer__controls > :last-child button').first();
   inlineHint = {click: async () => {
     await askAi.click();
     await page.getByRole('dialog').getByRole('button', {name: 'Hinweis zum aktuellen Stand', exact: true}).click();

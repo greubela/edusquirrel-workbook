@@ -3,13 +3,15 @@ package it.evadid.homepage.webElements.editor.network
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.core.datastructures.number.DecimalText
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.basic.{HtmlTabElement, UiIcon}
-import it.evadid.homepage.webElements.editor.AnswerReset
+import it.evadid.homepage.webElements.editor.{AnswerReset, NumberField}
 import it.evadid.homepage.webElements.editor.abstractions.Editor
 import it.evadid.homepage.webElements.editor.commits.TextDraft
 import it.evadid.homepage.webElements.editor.controls.{EditorModes, SideTabControls}
 import it.evadid.workbook.abstractions.InteractionEditorLabel
+import it.evadid.workbook.abstractions.grading.NumberMode
 import it.evadid.workbook.interactions.network.*
 import org.scalajs.dom
 
@@ -38,8 +40,8 @@ final case class NetworkTrainerEditor(fullInfo: FullInfo, interaction: NetworkTr
       mode => t(NetworkTrainerEditor.label(mode)), t(InteractionEditorLabel.NetworkEditor("Modes")))
   }
 
-  /** The neuron whose incoming weights are changed: its layer and its place in it. */
-  private val neuron = Var(Option.empty[(Int, Int)])
+  /** The weights being changed. */
+  private val choice = Var(Option.empty[NetworkChoice])
   /** The image whose way through the network the drawing shows. */
   private val shownImage = Var(Option.empty[NetworkImage])
   private val values: Signal[Option[Seq[Seq[Double]]]] = shownImage.signal.combineWith(network).map((image, current) =>
@@ -55,41 +57,28 @@ final case class NetworkTrainerEditor(fullInfo: FullInfo, interaction: NetworkTr
 
   private def t(id: LanguageMapContentId): Signal[String] = fullInfo.signals.textSignal(id)
 
-  override def getDomElement(): Element = div(cls := "editor-drawing-area",
+  override def getDomElement(): Element = modes.area(
     data.binder,
     data.source.signal.changes --> (_ => {
       shownImage.set(None)
       lastStep.set(None)
-    }),
-    modes.area {
-      case NetworkTrainerMode.Weights => mode(Some(neuron), weightControls)
+    })) {
+      case NetworkTrainerMode.Weights => mode(Some(NetworkDrawing.Editing(choice, weightField)),
+        p(cls := "network-trainer__hint", text <-- t(InteractionEditorLabel.NetworkEditor("WeightsHint"))))
       case NetworkTrainerMode.Train => mode(None, trainingControls)
       case NetworkTrainerMode.Test => mode(None, testControls)
-    })
+    }
 
-  private def mode(chosen: Option[Var[Option[(Int, Int)]]], controls: HtmlElement): HtmlElement =
-    div(cls := "network-trainer", NetworkDrawing(fullInfo, network, values, classes, chosen).element, controls)
+  private def mode(editing: Option[NetworkDrawing.Editing], controls: HtmlElement): HtmlElement =
+    div(cls := "network-trainer", NetworkDrawing(fullInfo, network, values, classes, editing).element, controls)
 
   /* Weights */
 
-  /** The chosen neuron's incoming weights, one field each. */
-  private def weightControls: HtmlElement = div(cls := "network-trainer__controls",
-    child <-- neuron.signal.combineWith(network.map(_.layers).distinct).map((chosen, layers) =>
-      chosen.filter((layer, index) => layers.lift(layer).exists(index < _)).fold(p(text <-- t(InteractionEditorLabel.NetworkEditor("ChooseNeuron"))))((layer, index) =>
-        incomingWeights(layers, layer, index))))
-
-  private def incomingWeights(layers: Seq[Int], layer: Int, index: Int): HtmlElement = {
-    val name = NetworkDrawing.names(fullInfo)
-    div(cls := "network-weights", role := "group",
-      p(text <-- name.combineWith(t(InteractionEditorLabel.NetworkEditor("IncomingWeights"))).map((nameOf, template) => template.filledIn(Seq(nameOf(layers, layer, index))))),
-      div(cls := "network-weights__fields", (0 to layers(layer - 1)).map { from =>
-        val connection = NeuralNetwork.Connection(layer - 1, from, index)
-        val draft = TextDraft.ofValue[NetworkAnswer, Double](answer, current => current.network.weight(connection).getOrElse(0.0),
-          (current, weight) => current.copy(network = current.network.withWeight(connection, weight)), _.toString, _.toDoubleOption.filter(_.isFinite))
-        label(span(text <-- name.map(_(layers, layer - 1, from))),
-          draft.withUncommittedMark(input(typ := "number", stepAttr := "any", draft.binders), t(InteractionEditorLabel.TextEditor("Uncommitted"))))
-      }))
-  }
+  private def weightField(connection: NeuralNetwork.Connection, name: Signal[String]): HtmlElement =
+    NumberField(fullInfo, TextDraft.ofValue[NetworkAnswer, Double](answer, _.network.weight(connection).getOrElse(0.0),
+      (current, weight) => current.copy(network = current.network.withWeight(connection, weight)),
+      DecimalText(_),
+      NumberMode.Decimal.read(_).map(_.value.toDouble).filter(_.isFinite)), NumberMode.Decimal, Some(name))
 
   /* Training */
 
@@ -113,7 +102,7 @@ final case class NetworkTrainerEditor(fullInfo: FullInfo, interaction: NetworkTr
     div(cls := "network-trainer__controls",
       div(cls := "network-trainer__row",
         label(span(text <-- t(InteractionEditorLabel.NetworkEditor("LearningRate"))),
-          select(NetworkTrainerEditor.learningRates.map(rate => option(value := rate.toString, BigDecimal(rate).bigDecimal.toPlainString)),
+          select(NetworkTrainerEditor.learningRates.map(rate => option(value := rate.toString, DecimalText(rate))),
             controlled(value <-- learningRate.signal.map(_.toString), onChange.mapToValue.map(_.toDoubleOption).collect { case Some(rate) => rate } --> learningRate))),
         SideTabControls.choiceGroup(t(InteractionEditorLabel.NetworkEditor("Images")),
           SideTabControls.Choices.named(NetworkTrainerEditor.amounts, amountText, amount.signal, amount.set)),

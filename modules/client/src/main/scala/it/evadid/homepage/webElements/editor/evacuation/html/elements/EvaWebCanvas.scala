@@ -3,7 +3,7 @@ package it.evadid.homepage.webElements.editor.evacuation.html.elements
 import it.evadid.core.datastructures.color.RGBColor
 import it.evadid.evacuation.core.graphic.model.{EvaFont, EvaImage}
 import it.evadid.evacuation.shared.traits.graphic.{EvaCanvas, EvaMouseListener, EvacuationPalette}
-import it.evadid.homepage.webElements.basic.CssColors
+import it.evadid.homepage.webElements.basic.{CssColors, DrawingPointer}
 import org.scalajs.dom
 import org.scalajs.dom.html.{Canvas, Image}
 
@@ -28,10 +28,8 @@ class EvaWebCanvas(width: Double, height: Double) extends EvaCanvas[Canvas] {
 
     // Passes each listener the event position in canvas pixels, also where CSS shows the canvas scaled.
     def relayPosition(event: dom.MouseEvent)(notify: (EvaMouseListener, Double, Double) => Unit): Unit = {
-      val bounds = canvas.getBoundingClientRect()
-      val scaleX = if (bounds.width > 0) canvas.width / bounds.width else 1.0
-      val scaleY = if (bounds.height > 0) canvas.height / bounds.height else 1.0
-      listener.foreach(mL => notify(mL, (event.clientX - bounds.left) * scaleX, (event.clientY - bounds.top) * scaleY))
+      val at = DrawingPointer.of(event, canvas, canvas.width, canvas.height).at
+      listener.foreach(notify(_, at.x, at.y))
     }
 
     canvas.onclick = event => relayPosition(event)(_.onMouseClicked(_, _, event.button == 0))

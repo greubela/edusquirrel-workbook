@@ -133,6 +133,7 @@
   "informatikzentraleTitle": "Informatikzentrale",
   "informatikzentraleDescription": "Vielfältiges Material, besonders zu Netzwerken.",
   "githubTitle": "Code auf GitHub",
+  "clusterLabDescription": "Lade oder zeichne Punkte und sieh zu, wie k-Means, k-Medoids und hierarchisches Clustering sie in Gruppen teilen.",
   "githubDescription": "Der Quellcode dieser Seite.",
   "audienceUniversity": "Universität",
   "workbookFeaturesTitle": "Workbook-Features in Entwicklung",

@@ -4,9 +4,14 @@ The model behind it: [network trainer architecture](../../architecture/workbooks
 
 - **Drawing.** Layers stand from the input on the left to the classes on the right, the bias neuron last in its layer,
   dashed, with its value 1. Blue is positive and red negative, for weights and neuron values; a stronger weight is a
-  thicker, more opaque line. A crowded layer draws its neurons smaller and closer. Pointing at a line shows its weight and
-  the two neurons it connects.
-- **Weights.** Clicking a neuron shows its incoming weights as number fields.
+  thicker, more opaque line. A crowded layer draws its neurons smaller and closer. Pointing at a line thickens it
+  and shows its weight and the two neurons it connects.
+- **Weights.** Weights are changed where they are drawn, in the number field of number tasks. Clicking a line opens its
+  field on it, named by its two neurons. Clicking a neuron opens a field on every line into it, near the layer the lines
+  come from, because they run together towards the neuron. The other lines fade. Where the fields would overlap (a
+  crowded layer or a narrow drawing), only the lines stand out, and each opens its own field. Escape or a click beside
+  the lines closes the fields. Known limit: a line is no tab stop, so where a neuron opens no fields, its weights can
+  only be changed with a pointer.
 - **Train.** Learning rate and number of images, then one button that names how many images it trains. Below it stand
   the last image's class, what the network took it for, and the share of right answers before learning from each. Where
   the weights grow beyond all numbers, the network stays and a message suggests a smaller learning rate.

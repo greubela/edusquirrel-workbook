@@ -1,6 +1,5 @@
 package it.evadid.workbook.abstractions.grading
 
-import it.evadid.core.datastructures.number.{MeasureUnit, NumberBound, NumberMode, NumberUnit}
 import munit.FunSuite
 
 class AcceptedAnswerSpec extends FunSuite {

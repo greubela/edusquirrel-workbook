@@ -13,7 +13,6 @@ import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.basic.{FileChoice, NumberSpinner, UiIcon}
 import it.evadid.core.util.browser.BrowserFiles
 import it.evadid.evacuation.evacuationFlow.io.EvaFlowGraphText
-import it.evadid.core.datastructures.number.NumberMode
 import it.evadid.workbook.interactions.evacuation.{EvacuationFlowBackground, EvacuationFlowInteraction, EvacuationFlowScenario}
 import org.scalajs.dom
 
@@ -75,20 +74,12 @@ final class EvacuationFlowEditing(fullInfo: FullInfo, answer: Var[EvacuationFlow
     }
   }
 
-  /** A whole number from `min` to `max`, typed or stepped by one with the spinner; out of range it is clamped. */
-  private def numberInput(current: Signal[Int], min: Int, max: Int, update: Int => Unit): HtmlElement = {
-    def set(text: String): Unit = NumberMode.Integer.read(text).map(_.value.toInt.max(min).min(max)).foreach(update)
-
-    val field = input(typ := "text", inputMode := "numeric", value <-- current.map(_.toString), onChange.mapToValue --> set)
-    NumberSpinner(field, NumberMode.Integer, () => field.ref.value, set)
-  }
-
   private def routerPanel(router: Router): HtmlElement = div(cls := "side-tab-card",
     p(text <-- t("evacuationFlowRouter")),
     SideTabControls.fields(
-      Val("X") -> numberInput(Val(router.pos.x.round.toInt), 0, answer.now().width, x => replace(router, router.changeX(x))),
-      Val("Y") -> numberInput(Val(router.pos.y.round.toInt), 0, answer.now().height, y => replace(router, router.changeY(y))),
-      t("evacuationFlowPeople") -> numberInput(Val(router.initCapacity), 0, EvacuationFlowInteraction.maxPeoplePerRouter,
+      Val("X") -> NumberSpinner.whole(Val(router.pos.x.round.toInt), 0, answer.now().width, x => replace(router, router.changeX(x))),
+      Val("Y") -> NumberSpinner.whole(Val(router.pos.y.round.toInt), 0, answer.now().height, y => replace(router, router.changeY(y))),
+      t("evacuationFlowPeople") -> NumberSpinner.whole(Val(router.initCapacity), 0, EvacuationFlowInteraction.maxPeoplePerRouter,
         people => replace(router, router.changeInit(people))),
       t("evacuationFlowExit") -> input(typ := "checkbox", checked := router.isExit, onChange.mapToChecked --> (exit => replace(router, router.setExit(exit))))),
     SideTabControls.tools(button(typ := "button", text <-- t("evacuationFlowDelete"), onClick --> (_ => change(_.deleteNodeAndEdges(router))))))
@@ -108,11 +99,11 @@ final class EvacuationFlowEditing(fullInfo: FullInfo, answer: Var[EvacuationFlow
     div(cls := "side-tab-card",
       p(text <-- fullInfo.signals.textSignal(DigitalWorkbooks("evacuationFlowConnection"), Seq(a.distTo(b).round.toString))),
       SideTabControls.fields(
-        t("evacuationFlowWidth") -> numberInput(info.map(_.fold(1)(_.maxParallelism)), 1, EvacuationFlowInteraction.maxParallelism,
+        t("evacuationFlowWidth") -> NumberSpinner.whole(info.map(_.fold(1)(_.maxParallelism)), 1, EvacuationFlowInteraction.maxParallelism,
           width => update(_.changeParallelism(width))),
-        t("evacuationFlowDelay") -> numberInput(info.map(_.fold(1)(_.delayInMs)), 1, EvacuationFlowInteraction.maxDelayInMs,
+        t("evacuationFlowDelay") -> NumberSpinner.whole(info.map(_.fold(1)(_.delayInMs)), 1, EvacuationFlowInteraction.maxDelayInMs,
           delay => update(_.changeDelay(delay))),
-        t("evacuationFlowSpeed") -> numberInput(info.map(_.fold(1)(connection => connection.pxSpeedPerSecond(length).round.toInt.max(1))),
+        t("evacuationFlowSpeed") -> NumberSpinner.whole(info.map(_.fold(1)(connection => connection.pxSpeedPerSecond(length).round.toInt.max(1))),
           1, EvacuationFlowEditing.maxSpeed, speed => update(_.changeSpeed(length, speed)))),
       p(text <-- t("evacuationFlowCapacity").combineWith(info).map((template, connection) =>
         template.filledIn(Seq(connection.fold("–")(c => f"${c.capacityPerSecond}%.2f"))))),
@@ -152,7 +143,7 @@ final class EvacuationFlowEditing(fullInfo: FullInfo, answer: Var[EvacuationFlow
 
   /** The Scenario tab, in cards: presets, starting over, the area, the background image and the text form. */
   def scenario: Element = SideTabControls.panel(
-    SideTabControls.card(fullInfo, EvacuationTab.label("evacuationCardPresets"), SideTabControls.tools(EvacuationFlowInteraction.presets.map((key, preset) =>
+    SideTabControls.card(fullInfo, EvacuationTab.label("evacuationCardPresets"), SideTabControls.tools(SideTabControls.stacked, EvacuationFlowInteraction.presets.map((key, preset) =>
       button(typ := "button", text <-- t(key), onClick --> (_ => {
         chosen.set(None);
         changeScenario(_ => preset)
@@ -171,9 +162,9 @@ final class EvacuationFlowEditing(fullInfo: FullInfo, answer: Var[EvacuationFlow
 
   /** The size of the scenario's area; a size that would leave routers outside is not taken. */
   private def areaFields: Element = SideTabControls.fields(
-    t("evacuationFlowAreaWidth") -> numberInput(answer.signal.map(_.width), EvacuationFlowScenario.minSize,
+    t("evacuationFlowAreaWidth") -> NumberSpinner.whole(answer.signal.map(_.width), EvacuationFlowScenario.minSize,
       EvacuationFlowScenario.maxWidth, width => changeScenario(_.copy(width = width))),
-    t("evacuationFlowAreaHeight") -> numberInput(answer.signal.map(_.height), EvacuationFlowScenario.minSize,
+    t("evacuationFlowAreaHeight") -> NumberSpinner.whole(answer.signal.map(_.height), EvacuationFlowScenario.minSize,
       EvacuationFlowScenario.maxHeight, height => changeScenario(_.copy(height = height))))
 
   private def backgroundControls: Seq[Element] = {

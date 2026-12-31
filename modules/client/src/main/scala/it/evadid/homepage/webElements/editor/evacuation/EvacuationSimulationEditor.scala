@@ -15,7 +15,7 @@ import it.evadid.homepage.webElements.editor.evacuation.grid.control.traits.Tile
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.abstractions.WorkbookContentLabel.DigitalWorkbooks
 import it.evadid.workbook.content.SimulatorMode
-import it.evadid.core.datastructures.number.NumberMode
+import it.evadid.workbook.abstractions.grading.NumberMode
 import it.evadid.workbook.interactions.evacuation.*
 
 /** The evacuation experiment: building its floor and simulating and measuring it, the two modes of the drawing area
@@ -58,17 +58,16 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[Evacuation
     div(child <-- answer.signal.map(_.floor.spriteMap.id.layout).distinct.map(layout => EvaFloorCanvas(
       fullInfo, layout, floor, Val(Nil), TileMapController.noopController)))
 
-  override def getDomElement(): Element = div(cls := "editor-drawing-area",
+  override def getDomElement(): Element = modes.area(
     onMountCallback(ctx => {
       plan.signal.changes.foreach(floor => if (answer.now().floor != floor) answer.update(_.copy(floor = floor)))(using ctx.owner)
       answer.signal.changes.foreach(value => if (plan.now() != value.floor) plan.set(value.floor))(using ctx.owner)
     }), playback.timer.binder,
-    answer.signal.map(value => (value.floor, value.settings)).distinct.combineWith(modes.chosen.distinct) --> (_ => resetPlayback()),
-    modes.area {
+    answer.signal.map(value => (value.floor, value.settings)).distinct.combineWith(modes.chosen.distinct) --> (_ => resetPlayback())) {
       case SimulatorMode.Build => floorEditing.canvas
       case SimulatorMode.Simulate => div(child <-- playback.ready.signal.distinct.map(ready =>
         if (ready) floorCanvas(playback.floor.signal) else floorCanvas(plan.signal.mapLazy(_.floorMap))))
-    })
+    }
 
   /** The Simulate tab, in cards: the run's settings, preparing and playing it, recording it and the recorded runs. */
   private def simulation: Element = SideTabControls.panel(

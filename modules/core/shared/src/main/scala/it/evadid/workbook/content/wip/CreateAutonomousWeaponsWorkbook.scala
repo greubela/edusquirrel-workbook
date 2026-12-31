@@ -1,6 +1,6 @@
 package it.evadid.workbook.content.wip
 
-import it.evadid.core.datastructures.number.NumberMode
+import it.evadid.workbook.abstractions.grading.NumberMode
 import it.evadid.workbook.interactions.basic.NumberInteraction
 import it.evadid.core.datastructures.language.AppLanguage.{Danish, English, German}
 import it.evadid.core.datastructures.language.LanguageConfig

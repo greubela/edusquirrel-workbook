@@ -47,8 +47,12 @@ object PreviewTurns {
       }, js.Dynamic.literal(rootMargin = nearMargin).asInstanceOf[dom.IntersectionObserverInit])
     }
 
-  // A closed dialog uncovers the page behind it (`close` does not bubble, so it is caught on its way down).
-  dom.document.addEventListener("close", (_: dom.Event) => schedule(), useCapture = true)
+  /** Schedules when a dialog closes, which uncovers the page behind it (`close` does not bubble, so it is caught on its
+    * way down). It starts with the first turn asked for, not with this object: in tests that turn may come after the
+    * page's document is gone, and an object that fails to start is kept without its listener.
+    */
+  private lazy val scheduleOnClose: Unit =
+    dom.document.addEventListener("close", (_: dom.Event) => schedule(), useCapture = true)
 
   /** Completes with `element`'s size when it may draw; never while `owner` is killed first (e.g. it unmounted). */
   def turnFor(element: dom.Element, owner: Owner): Future[Size] = enqueue(element, owner, improving = false)
@@ -59,6 +63,7 @@ object PreviewTurns {
   def idleTurnFor(element: dom.Element, owner: Owner): Future[Size] = enqueue(element, owner, improving = true)
 
   private def enqueue(element: dom.Element, owner: Owner, improving: Boolean): Future[Size] = {
+    scheduleOnClose
     val waiting = Waiting(element, Promise[Size](), improving)
     queue.update(state => state.copy(waiting = state.waiting :+ waiting, observed = state.observed + element))
     observer.foreach(_.observe(element))

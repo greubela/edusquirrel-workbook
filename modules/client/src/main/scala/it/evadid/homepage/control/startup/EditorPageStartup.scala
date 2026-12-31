@@ -30,12 +30,21 @@ object EditorPageStartup {
       case Left(address) => init(free, freePage(_, address.nonEmpty))
     }
 
+  /** Starts a page whose editor saves nothing (the workbook editor, the cluster lab): it opens no workbook and signs
+    * nobody in.
+    */
+  def withoutAnswers(page: FullInfo => Element): Unit = show(HtmlFullWorkbookApp.fullInfo, page)
+
+  private def show(fullInfo: FullInfo, page: FullInfo => Element): Unit = {
+    HomepageStartupLogic.renderElementIntoApp(fullInfo.loggerSystemInfo.contentControlLogger, page(fullInfo))
+    HomepageStartupLogic.startLanguages()
+  }
+
   private def init(workbook: AllWorkbookInfo, page: FullInfo => Element): Unit = {
     val fullInfo = HtmlFullWorkbookApp.fullInfo
     val logger = fullInfo.loggerSystemInfo.contentControlLogger
     fullInfo.workbookNavigationControl.changeWorkbook(Some(workbook))
-    HomepageStartupLogic.renderElementIntoApp(logger, page(fullInfo))
-    HomepageStartupLogic.startLanguages()
+    show(fullInfo, page)
     val sessions = fullInfo.userSessionControl
     sessions.tryAutoLogin().recoverWith { case _ if sessions.loginIdentity.now().isEmpty =>
       sessions.tryLocalRegistration(None, None)
