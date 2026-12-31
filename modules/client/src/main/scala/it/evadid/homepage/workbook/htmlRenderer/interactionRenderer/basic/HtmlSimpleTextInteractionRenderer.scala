@@ -8,12 +8,9 @@ import it.evadid.homepage.webElements.editor.config.TextEditorConfig
 import it.evadid.homepage.workbook.htmlRenderer.{AnswerBinding, AnswerView}
 import it.evadid.workbook.abstractions.InteractionFormat.{State, TextInteractionFormat}
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.*
-import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.interactions.basic.TextInteraction
 
-/** A text answer; with LLM help
-  * ([[TextInteraction.llm]]) it notes below the field that an AI gives the feedback and names the field after the LLM's
-  * task. The workbook shows the question itself, as for any other answer. The shared feedback panel (results and hints)
+/** A text answer; with LLM help ([[TextInteraction.llm]]) it names the field after the LLM's task. The workbook shows the question itself, as for any other answer. The shared feedback panel (results and hints)
   * follows from the line ([[AnswerView.Inline]]).
   */
 object HtmlSimpleTextInteractionRenderer extends AnswerView.Factory[TextInteractionFormat.type, TextInteraction] {
@@ -27,9 +24,7 @@ object HtmlSimpleTextInteractionRenderer extends AnswerView.Factory[TextInteract
       case None => AnswerView.Inline(editor.element, "simple-text-editor")
       case Some(help) =>
         editor.field.amend(aria.label <-- fullInfo.signals.textSignal(help.task))
-        AnswerView.Inline(div(cls := "text-input-feedback",
-          editor.element,
-          p(cls := "interaction-scaffolding__notice", child.text <-- fullInfo.signals.textSignal(InteractionEditorLabel.TextEditor("AiGradingNotice")))))
+        AnswerView.Inline(div(cls := "text-input-feedback", editor.element))
     }
   }
 }
