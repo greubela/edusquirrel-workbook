@@ -26,7 +26,7 @@
     "caption": "Kejser Cæsar giver en budbringer en krypteret besked (egen bearbejdning).",
     "copyright": {
       "licence": "unknown",
-      "author": "ChatGPT"
+      "author": "ai"
     }
   },
   "caesarHelper0Title": {
@@ -417,7 +417,7 @@
     "caption": "Abbeden Blaise de Vigenère viser sin krypteringstabel (egen bearbejdning).",
     "copyright": {
       "licence": "unknown",
-      "author": "ChatGPT"
+      "author": "ai"
     }
   },
   "caesarT5S0Hint0": "Tænk over, hvordan du kan tilpasse forskydningen for hvert bogstav i teksten.",
