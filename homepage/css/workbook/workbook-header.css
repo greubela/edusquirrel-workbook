@@ -34,6 +34,7 @@
         box-sizing: border-box;
         width: 100%;
         padding: var(--space-md) calc(var(--space-3xl) + var(--space-lg)) 0 var(--space-md);
+        overflow-wrap: anywhere;
     }
 
     .workbook-title-line h1 {
