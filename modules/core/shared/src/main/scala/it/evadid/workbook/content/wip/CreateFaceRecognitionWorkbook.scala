@@ -12,7 +12,7 @@ import it.evadid.workbook.interactions.basic.TextInteraction.TextCheck
 import it.evadid.workbook.interactions.programming.{ExercisePreviews, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingExerciseStage, ProgrammingGraders}
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
-import it.evadid.workbook.interactions.table.{AnswerTableCell, EditableTableCell}
+import it.evadid.workbook.interactions.table.EditableTableCell
 import it.evadid.workbook.session.user.{User, UserId}
 
 /** Martin Jakobs' workbook "Wie „erkennt“ ein Computer Gesichter?" (`20251117ArbeitsheftGesichtserkennung.zip`) in the
@@ -82,9 +82,10 @@ case class CreateFaceRecognitionWorkbook() extends NativeEditionFactory {
     val votes = List("red", "blue", "tie")
     val assigned = List("red", "blue", "notUnique")
     // Measured on the figures: k = 3 finds blue, red, red; k = 5 blue, red, red, blue, red; k = 2 one of each.
-    val voteCells: Seq[Seq[AnswerTableCell]] = List(("red", "red"), ("blue", "blue"), ("red", "red"), ("tie", "notUnique")).map {
-      (vote, assignment) => List(EditableTableCell(), choice(votes, Some(vote)), choice(assigned, Some(assignment)))
-    }
+    // Each figure of the original is followed by the table rows it answers, so that figure and answer stay together.
+    def votesFor(figure: String, rows: (String, String, String)*): Seq[WorkbookElement] = List(text(s, figure),
+      table(s, figure, Some("s5K"), rows.map(_._1), List("s5NeighbourColours", "s5MostFrequent", "s5Assigned"),
+        rows.map((_, vote, assignment) => List(EditableTableCell(), choice(votes, Some(vote)), choice(assigned, Some(assignment))))))
     section(s,
       text(s, "s5Intro"),
       task(s, "s5Nearest", Nil, text(s, "s5NearestImage"),
@@ -92,9 +93,8 @@ case class CreateFaceRecognitionWorkbook() extends NativeEditionFactory {
           List("point3", "point2", "point4").map(expected => List(choice(points, Some(expected)))))),
       task(s, "s5Guess", Nil, tick(s, "s5Guess", "s5GuessChoice", List("red", "green", "yellow"), Some(0)), answer(s, "s5Guess")),
       text(s, "s5ColoursLead"),
-      task(s, "s5Votes", Nil, text(s, "s5VotesK3K1"), text(s, "s5VotesK5"), text(s, "s5VotesK2"),
-        table(s, "s5Votes", Some("s5K"), List("k3", "k1", "k5", "k2"), List("s5NeighbourColours", "s5MostFrequent", "s5Assigned"),
-          voteCells)),
+      task(s, "s5Votes", Nil, (votesFor("s5VotesK3K1", ("k3", "red", "red"), ("k1", "blue", "blue")) ++
+        votesFor("s5VotesK5", ("k5", "red", "red")) ++ votesFor("s5VotesK2", ("k2", "tie", "notUnique")))*),
       written(s, "s5Unique"),
       written(s, "s5Tie"),
       text(s, "s5Outlook"))

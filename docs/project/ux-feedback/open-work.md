@@ -38,16 +38,17 @@ Instead of many hints in task texts, the editors get a tutorial told as a pictur
 | **Snap, chapter 3, tasks 3 and 4** suddenly could no longer be edited. Investigate. | unclear |
 | **Attempt counter** as part of the interaction configuration. There is no "partly correct" result. | medium |
 
-## Migrated workbooks
+## Migrated workbooks: own design sessions
 
-New interactions that a migrated workbook needs to reach the original's full functionality. Each gets its own design
-session before it is built.
+New interactions that a migrated workbook needs to reach the original's full functionality. Each needs its own design
+session with Andre before it is built or changed.
 
 | To-do | Effort |
 | --- | --- |
 | **Cluster editor** (face recognition workbook, p. 7): learners mark groups of points in a scatter plot. Own design session. | larger |
 | **Step simulator for k-NN and k-means** (face recognition workbook, chapters 5 and 6, and 8.3 of the original): run the algorithms step by step, including k-NN on the real LFW face vectors, which needs the data and vector maths in the browser. Own design session. | larger |
 | **Autonomous weapons, chapters 2 and 3:** reuse the threshold neuron and the pixel canvas from the image recognition workbook (`CreateImageRecognitionWorkbook`) for the hand-computed neuron and the digit drawing; the native edition shows them as text and figures until then. | medium, design session |
+| **Gradable format of the k-NN programming task** (face recognition workbook, chapter 7): the native edition stores points and labels in two parallel lists and gives the sorting, because the Python reader supports neither mixed lists nor lambdas. Review the expected solution's structure by hand with Andre; larger changes may be needed for a sensible, gradable format. | medium |
 
 ### Image recognition workbook
 

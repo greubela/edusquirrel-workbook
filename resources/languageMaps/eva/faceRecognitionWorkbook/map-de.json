@@ -120,6 +120,9 @@
   "s5GuessChoice": "Der neue Punkt hat vermutlich die Farbe:",
   "s5ColoursLead": "Wir betrachten jetzt die Angehörigkeit zu einem Cluster mithilfe von Farben.",
   "s5VotesTitle": "Nachbarn zählen",
+  "s5VotesK3K1Title": "k = 3 und k = 1",
+  "s5VotesK5Title": "k = 5",
+  "s5VotesK2Title": "k = 2",
   "s5Votes": {
     "markdown": "**Bestimme** die Farbe der k nächsten Nachbarn des schwarzen Punktes, anschließend **bestimme** die dabei am häufigsten vorkommende Farbe und die entsprechende Zuordnung.\n\nHinweis: k entspricht der Anzahl der Nachbarn."
   },
@@ -287,7 +290,7 @@
     "caption": "Gesicht von George W. Bush (LFW Dataset (2007))",
     "copyright": {
       "licence": "unknown",
-      "author": "Martin Jakobs"
+      "author": "LFW Dataset (2007)"
     }
   },
   "s3VectorImage": {
