@@ -1,0 +1,121 @@
+{
+  "workbookTitle": "En robot i en verden af mursten · Digitalt hæfte",
+  "overviewTitle": "Overblik",
+  "overviewText": {
+    "markdown": "En robot lever i en verden af felter. Den kan gå et skridt, dreje, lægge og samle mursten op foran sig og sætte og fjerne mærker under sig. Den kan højst klatre én mursten op; vægge og kvadre stopper den.\n\nHver opgave viser startverdenen og målet. Skriv et program, der forvandler startverdenen til målet. Har en opgave flere verdener, skal det samme program lykkes i dem alle. Hvor robotten står til sidst, er ligegyldigt."
+  },
+  "credits": {
+    "markdown": "Opgavernes verdener stammer fra de indbyggede opgaver i [Robot Karol Online](https://karol.arrrg.de) (© Entkenntnis, [MIT-licens](https://github.com/Entkenntnis/robot-karol-online/blob/main/LICENSE))."
+  },
+  "sequenceTitle": "Kommandoer i rækkefølge",
+  "countingTitle": "Tælleløkker",
+  "conditionalTitle": "Betingede løkker",
+  "q1Title": "Start",
+  "q1Task": {
+    "markdown": "Gå to skridt og læg en mursten, hvor det er vist. `move` går et felt frem, `put brick` lægger en mursten på feltet foran robotten."
+  },
+  "q47Title": "Om hjørnet",
+  "q47Task": {
+    "markdown": "Gå om hjørnet og læg en mursten. `turn left` og `turn right` drejer robotten."
+  },
+  "q48Title": "Oprydning",
+  "q48Task": {
+    "markdown": "Saml begge mursten op. `pick up brick` tager en mursten fra feltet foran robotten."
+  },
+  "q49Title": "Spejlæg",
+  "q49Task": {
+    "markdown": "Gå til midten af verdenen og sæt et mærke der. `set mark` sætter et mærke under robotten."
+  },
+  "q39Title": "Flytning",
+  "q39Task": {
+    "markdown": "Murstenen ligger forkert: saml den op og læg den, hvor det er vist."
+  },
+  "q41Title": "Ryd værelset op",
+  "q41Task": {
+    "markdown": "Fjern begge mærker. `remove mark` fjerner mærket under robotten."
+  },
+  "q6Title": "Trappe",
+  "q6Task": {
+    "markdown": "Byg trappen. Robotten kan klatre ét trin op, men ikke to på én gang."
+  },
+  "q44Title": "Parkour",
+  "q44Task": {
+    "markdown": "Læg de tre viste mursten i begge verdener. Det samme program skal lykkes i begge."
+  },
+  "q43Title": "Striber",
+  "q43Task": {
+    "markdown": "Fyld den manglende søjle med mærker. Dit program tager de samme skridt i begge verdener."
+  },
+  "q2Title": "Midterstribe",
+  "q2Task": {
+    "markdown": "Sæt midterstribens tre mærker. En gentagelse med fast antal gør programmet kortere."
+  },
+  "q40Title": "Hjørner",
+  "q40Task": {
+    "markdown": "Læg en mursten i hvert af de fire hjørner."
+  },
+  "q31Title": "Mønster",
+  "q31Task": {
+    "markdown": "Læg skiftevis mursten og mærker som vist. Gentag det, der gentager sig."
+  },
+  "q22Title": "Højt oppe",
+  "q22Task": {
+    "markdown": "Gå op ad den færdige trappe helt til toppen og sæt et mærke der."
+  },
+  "q42Title": "Stjerne",
+  "q42Task": {
+    "markdown": "Læg fire mursten omkring robotten. Dit program tager de samme skridt i alle tre verdener."
+  },
+  "q7Title": "Ciffer",
+  "q7Task": {
+    "markdown": "Tegn cifferet 7 med mursten."
+  },
+  "q23Title": "Gult kvadrat",
+  "q23Task": {
+    "markdown": "Gå én gang rundt om verdenen og marker hvert felt på kanten."
+  },
+  "q10Title": "Borg",
+  "q10Task": {
+    "markdown": "Byg borgmuren med dens tinder."
+  },
+  "q9Title": "Bølger",
+  "q9Task": {
+    "markdown": "Byg langs hver væg en trappe op til højde 3 og ned igen."
+  },
+  "q32Title": "Ombygning",
+  "q32Task": {
+    "markdown": "Bær de tre murstensstabler fra den bageste væg til den forreste."
+  },
+  "q65Title": "Fodboldbane",
+  "q65Task": {
+    "markdown": "Byg fodboldbanen af mursten."
+  },
+  "q29Title": "Fjern stablen",
+  "q29Task": {
+    "markdown": "Fjern hele stablen foran robotten. Den er forskellig høj i hver verden: gentag, så længe der ligger en mursten foran robotten (`is brick`)."
+  },
+  "q35Title": "Rydning",
+  "q35Task": {
+    "markdown": "Saml alle mursten i rækken op. Rækken er forskellig lang i hver verden."
+  },
+  "q36Title": "Spor",
+  "q36Task": {
+    "markdown": "Gå hen til væggen og sæt et mærke på hvert felt, også det første. `is wall` genkender også en kvader."
+  },
+  "q25Title": "Sprint",
+  "q25Task": {
+    "markdown": "Løb hen til mærket og fjern det. Gentag, så længe robotten ikke står på et mærke."
+  },
+  "q27Title": "Hen til væggen",
+  "q27Task": {
+    "markdown": "Løb hen til væggen og sæt et mærke der."
+  },
+  "q4Title": "Catwalk",
+  "q4Task": {
+    "markdown": "Gå til enden af murstensrækken og sæt et mærke der."
+  },
+  "q24Title": "Bassinkant",
+  "q24Task": {
+    "markdown": "Byg en bassinkant af mursten langs alle vægge. Ét program skal lykkes for alle rumstørrelser."
+  }
+}
