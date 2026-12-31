@@ -75,9 +75,9 @@ Compose names the project after its directory (`server`), so a backend previousl
 ## Local backend
 
 For development, [local-test.sh](../../deployment/local-test.sh) builds the server, client and worker and runs
-them without secrets: the backend on port 9000 against a disposable MySQL 8.4 in Docker (from
-`setup.sql`, on `127.0.0.1:3307`), the pages at `http://localhost:8000/homepage/` (127.0.0.1 only). Mail and LLM
-settings stay unset, so those commands fail. It needs sbt, Node.js, Java and a running Docker; on Windows it runs in
+them without secrets: the backend on port 9000 against a disposable MySQL in Docker (`MYSQL_IMAGE` of
+[common.sh](../../deployment/lib/common.sh), from `setup.sql`, on `127.0.0.1:3307`), the pages at
+`http://localhost:8000/homepage/` (127.0.0.1 only). Mail and LLM settings stay unset, so those commands fail. It needs sbt, Node.js, Java and a running Docker; on Windows it runs in
 Git Bash with Docker Desktop. It generates the page configuration `deployment/client/.env` from `client.env`.
 
 ```sh
