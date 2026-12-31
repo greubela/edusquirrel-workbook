@@ -40,7 +40,7 @@ editions cover and where they deliberately differ from the source is in `lookand
 [tracking](../lookandfeel/workbooks/tracking.md), [image recognition](../lookandfeel/workbooks/image-recognition.md) and [evacuation](../lookandfeel/workbooks/evacuation.md));
 their languages: [native editions](../lookandfeel/workbooks/native-editions.md).
 
-## PRIMM worksheets (Python course, Caesar)
+## PRIMM worksheets (Python course, examples)
 
 Compared with the [PRIMM repository](https://github.com/doktoroste/digitales-arbeitsblatt-primm)
 (Git submodule `resources/programs/20260223MaxDrostePrimm`, published in its newest version, see [deployment](../workflow/deployment.md#website)):
@@ -99,8 +99,19 @@ structure `PrimmPythonCourse` with the checks of the programming tasks, and the 
 - Max's sentence starters (`<subtask>Phrasing`) and staged hints (`<subtask>Hint<n>`) are a subtask's hint cards,
   the sentence starters first, as they reveal least; the next one is asked for at once, without the original's 10 s
   wait.
-- Not migrated: Caesar and grades (`examples.htm`), `03_Datentypen` and `07_Funktionen_Rechner` (not loaded by
-  `index.htm`).
+- Max's "answer options" help makes the subtask a choice (`contentChoice`, several correct options allowed); a
+  subtask that asks to run and compare becomes an instruction with an editor and a text for the comparison.
+- Two editions share this factory (`PrimmEdition`): `Course` (the eight sheets) and `Examples`
+  (`homepage/workbook/primm-python-examples/`, catalogue entry `primm-python-examples`) with Caesar and grades from
+  `examples.htm`; the examples' keys carry the prefix `examples` where they would clash (`examplesWorkbookTitle`).
+  Caesar needs Python's `ord`, `chr` and `isalpha`, which are text intrinsics (`TextCode`, `TextFromCode`,
+  `TextIsLetters`; Java `Character.codePointAt`/`Character.toString` and the helper `WorkbookText.isLetters`, Snap
+  "unicode of"/"unicode as letter", no Snap block for letters).
+- Not migrated: Vigenère (the examples end with its make task, without a solution check), `03_Datentypen` and
+  `07_Funktionen_Rechner` (not loaded by `index.htm`).
+- Open: looping over a text (`for char in text:`) is not representable in `BeExpression`, so the Caesar program
+  runs in Python but does not convert to Java or Snap; hint cards show no pictures (Max's letter-frequency picture
+  became a link); the block editor has no templates for `ord`/`chr`.
 
 ## Evacuation: the original sports hall
 
