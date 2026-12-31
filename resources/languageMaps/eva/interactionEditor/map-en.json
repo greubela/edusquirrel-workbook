@@ -637,6 +637,8 @@
   "Message-Intrinsic-PrintInlineErr": "print error without line break",
   "Message-Intrinsic-Random": "random number",
   "Message-Intrinsic-RandomInteger": "random whole number",
+  "Message-Intrinsic-Robot": "robot command",
+  "Message-Intrinsic-RobotCommand": {"template": "robot command _"},
   "Message-Intrinsic-RoundHalfUp": "round",
   "Message-Intrinsic-SetAdd": "add to set",
   "Message-Intrinsic-SetAddAll": "add all to set",

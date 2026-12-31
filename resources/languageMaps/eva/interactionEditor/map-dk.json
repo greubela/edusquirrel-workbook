@@ -637,6 +637,8 @@
   "Message-Intrinsic-PrintInlineErr": "udskriv fejl uden linjeskift",
   "Message-Intrinsic-Random": "tilfældigt tal",
   "Message-Intrinsic-RandomInteger": "tilfældigt heltal",
+  "Message-Intrinsic-Robot": "robotkommando",
+  "Message-Intrinsic-RobotCommand": {"template": "robotkommando _"},
   "Message-Intrinsic-RoundHalfUp": "afrund",
   "Message-Intrinsic-SetAdd": "tilføj til mængde",
   "Message-Intrinsic-SetAddAll": "tilføj alle til mængde",

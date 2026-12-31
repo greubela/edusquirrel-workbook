@@ -156,7 +156,7 @@ is `setPosition`), while Python keeps its turtle module's names (`setheading`, `
   is unsupported, Snap has no inline output.
 - The gutter shows calls bound to built-ins (`ConversionAnalysis.intrinsics`, meanings from `IntrinsicMeanings`, e.g.
   `forward(10)` → "turtle command forward"), from the binder's records, not the text. The sign is a
-  console or a turtle where the line acts on one (`UncommittedMarks.themeIcon`), else the information sign; the
+  console, a turtle or a robot where the line acts on one (`UncommittedMarks.themeIcon`), else the information sign; the
   flowchart gutter shows control flow only.
 - Unresolved paths bind to `BeUnknownDependency` (`System.out2.println(x)`).
 
