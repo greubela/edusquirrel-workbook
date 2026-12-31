@@ -7,7 +7,10 @@ import it.evadid.evacuation.evacuationFlow.model.evagraph.{ConnectionInfo, EvaGr
 import it.evadid.evacuation.evacuationFlow.algorithm.strategy.EvacuationFlowStrategy
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest}
 import it.evadid.evacuation.core.io.instances.eva.evacuationFlow.{EvaFlowGraphBase64Converter, EvaGraphFlowJsonConverter}
+import it.evadid.core.util.io.Spreadsheet
 import munit.FunSuite
+
+import java.nio.charset.StandardCharsets.UTF_8
 
 import it.evadid.workbook.abstractions.{ElementId, ExecutionContextInformation}
 
@@ -33,6 +36,18 @@ class EvacuationFlowInteractionSpec extends FunSuite {
     val graph = EvaGraphModel.emptyGraph().+=(room, Router.at(200, 100), 1)
     val simulation = EvacuationFlowSimulation.simulateEvacuation(graph, ClosestGoalStrategy)
     assertEquals(simulation.evacuatedAt(simulation.durationInMs), 0)
+  }
+
+  test("a run downloads as CSV: where the people are before anyone sets off, then after each moment, each row adding up to everyone") {
+    val room = Router.at(100, 100, 2)
+    val exit = Router.at(300, 100, isExit = true)
+    val graph = EvaGraphModel.emptyGraph().+=(room, exit, ConnectionInfo(1, 1000))
+    val labels = Map(EvacuationFlowRunSheet.Labels.Time -> "Zeit", EvacuationFlowRunSheet.Labels.Router -> "Knoten",
+      EvacuationFlowRunSheet.Labels.Exit -> "Ausgang", EvacuationFlowRunSheet.Labels.OnTheWay -> "Unterwegs")
+    val rows = EvacuationFlowRunSheet.rows(graph, EvacuationFlowSimulation.simulateEvacuation(graph, ClosestGoalStrategy),
+      (id, values) => (labels(id) +: values.headOption.map(_ => values.mkString("|")).toSeq).mkString(" "))
+    assertEquals(new String(Spreadsheet.csv(rows), UTF_8),
+      "\uFEFFZeit;Knoten 100|100;Ausgang 300|100;Unterwegs\r\n0;2;0;0\r\n0;1;0;1\r\n1000;0;1;1\r\n2000;0;2;0\r\n")
   }
 
   test("editing replaces connections in both directions and finds them near their line") {

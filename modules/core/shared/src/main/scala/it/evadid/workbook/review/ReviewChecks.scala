@@ -1,6 +1,6 @@
 package it.evadid.workbook.review
 
-import it.evadid.vm.conversion.printing.NumberText
+import it.evadid.core.util.text.NumberText
 import it.evadid.vm.execution.{ProgramEntry, ProgramValue}
 import it.evadid.vm.execution.turtle.TurtleOperations
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader

@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.review
 
+import it.evadid.core.util.io.Spreadsheet
 import it.evadid.workbook.abstractions.ElementId
 
 import com.raquo.laminar.api.L.*
@@ -82,8 +83,8 @@ final class SubmissionReviewState(fullInfo: FullInfo) {
   def download(ods: Boolean): Unit = workbook.now().foreach { reviewed =>
     val rows = ReviewSheet.rows(reviewed.scheme, submissions.now(), decisions.now(), fullInfo.signals.texts.now().text)
     val name = InfoUtil.downloadName("review " + reviewed.workbookId)
-    if ods then fullInfo.contentControl.downloadToDisc.downloadFile(name + ".ods", ReviewSheet.ods(rows, Instant.now()))
-    else fullInfo.contentControl.downloadToDisc.downloadFile(name + ".csv", ReviewSheet.csv(rows))
+    if ods then fullInfo.contentControl.downloadToDisc.downloadFile(name + ".ods", Spreadsheet.ods(rows, ReviewSheet.sheetName, ReviewSheet.headerRows, Instant.now()))
+    else fullInfo.contentControl.downloadToDisc.downloadFile(name + ".csv", Spreadsheet.csv(rows))
   }
 
   /** The review so far as a [[ReviewArchive]], to continue it later by loading it again. */

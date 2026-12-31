@@ -15,7 +15,8 @@ import it.evadid.homepage.webElements.basic.{Playback, UiIcon}
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest}
 import it.evadid.workbook.abstractions.feedback.{FeedbackOutcome, FeedbackRecord}
 import it.evadid.workbook.control.InteractionSignals.*
-import it.evadid.workbook.interactions.evacuation.{EvacuationFlowAnnotator, EvacuationFlowInteraction, EvacuationFlowResult, EvacuationFlowScenario}
+import it.evadid.workbook.interactions.evacuation.{EvacuationFlowAnnotator, EvacuationFlowInteraction, EvacuationFlowResult, EvacuationFlowRunSheet, EvacuationFlowScenario}
+import it.evadid.core.util.io.Spreadsheet
 
 import scala.concurrent.ExecutionContext.Implicits.global
 import scala.concurrent.duration.DurationInt
@@ -24,7 +25,8 @@ import scala.concurrent.duration.DurationInt
   * evacuates with the chosen strategy, in the parts the flow simulator shows: the drawing area ([[canvas]]) and its
   * controls in the Simulate tab ([[controls]]). Its figures are that strategy's annotation ([[EvacuationFlowAnnotator]]),
   * recorded or requested. The animation plays the same simulation ([[EvacuationFlowResult.simulation]]); playback is not
-  * part of the answer. The strategy, the speed and whether it starts over are the user's settings (`config`).
+  * part of the answer. The strategy, the speed and whether it starts over are the user's settings (`config`). The shown
+  * run downloads as a CSV table.
   */
 final class EvacuationFlowPlayer(fullInfo: FullInfo, interaction: EvacuationFlowInteraction, scenario: EvacuationFlowScenario,
     config: Var[EvacuationEditorConfig]) {
@@ -86,6 +88,13 @@ final class EvacuationFlowPlayer(fullInfo: FullInfo, interaction: EvacuationFlow
 
   private val ready: Signal[Boolean] = shown.map(_.isDefined)
 
+  /** The shown run as a CSV table ([[EvacuationFlowRunSheet]]), labelled in the current language. */
+  private def download(value: EvacuationFlowResult, run: EvacuationFlowSimulation): Unit = {
+    val texts = fullInfo.signals.texts.now()
+    fullInfo.contentControl.downloadToDisc.downloadFile(EvacuationFlowRunSheet.fileName(value.strategy, texts.text) + ".csv",
+      Spreadsheet.csv(EvacuationFlowRunSheet.rows(scenario.graph, run, texts.text)))
+  }
+
   private def t(key: String): Signal[String] = EvacuationTab.textOf(fullInfo, key)
 
   /** The scenario as it evacuates; it runs the player while it is shown. */
@@ -108,7 +117,9 @@ final class EvacuationFlowPlayer(fullInfo: FullInfo, interaction: EvacuationFlow
         })),
       AnswerHistory.button(UiIcon.Run, t("evacuationPlay"),
         disabled <-- ready.combineWith(playback.playing).map((isReady, isRunning) => !isReady || isRunning), onClick --> (_ => play())),
-      AnswerHistory.button(UiIcon.Pause, t("evacuationPause"), disabled <-- playback.playing.map(!_), onClick --> (_ => playback.pause()))),
+      AnswerHistory.button(UiIcon.Pause, t("evacuationPause"), disabled <-- playback.playing.map(!_), onClick --> (_ => playback.pause())),
+      AnswerHistory.button(UiIcon.Download, t("evacuationFlowDownload"), disabled <-- ready.map(!_),
+        onClick.compose(_.sample(shown)) --> (_.foreach(download)))),
     EvacuationTab.fields(t("evacuationFlowTime") -> input(typ := "range", minAttr := "0", stepAttr := "10", disabled <-- ready.map(!_),
         maxAttr <-- shown.map(_.fold("0")(_._2.durationInMs.toString)), value <-- time.signal.map(_.toString),
         onInput.mapToValue --> (value => value.toLongOption.foreach(ms => {

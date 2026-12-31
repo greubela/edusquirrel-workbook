@@ -26,5 +26,6 @@ come last. Simulating runs the floor or network as it is at once, and again afte
 controls in collapsible cards like the task tab, and captioned inputs stand as a table, caption beside input; number
 fields have the number task's step buttons, a choice of a few options is a row of framed choices (the neighbourhood as
 icons), buttons are outlined like Eva's toolbar, with an icon where there is one, and the buttons
-that move through a run (start, step back, play, pause, step forward) are icons like the answer's history. A tile can be dragged from
+that move through a run (start, step back, play, pause, step forward) are icons like the answer's history; the flow
+simulator's download of the shown run as CSV is one more icon among them. A tile can be dragged from
 "Place a tile" onto the floor; it lands where a click would place it.

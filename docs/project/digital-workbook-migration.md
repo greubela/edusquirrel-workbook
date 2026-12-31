@@ -112,9 +112,9 @@ its locker corridor is the figure on p. 11 (four lockers, the dividing wall, the
 41 steps, 20.5 s at the default 1 m/s, the 20 s the PDF marks for the current door on p. 13. The WueCampus load code
 itself is not available; its 40 people are inferred from that time (`dfSportsHall120` takes 79 steps).
 
-**To do: export a flow run.** The original flow network simulator (eva1) could download a run as an Excel file.
-Nothing of it is in this repository; port it once the old code is found, or else offer the run as CSV (time and people
-per node), which Excel opens.
+A flow run downloads as CSV (time and people per node, [evacuation architecture](../architecture/workbooks/evacuation.md)),
+which Excel opens. The original flow network simulator (eva1) wrote an Excel file of its own; nothing of it is in this
+repository, so its columns may differ.
 
 ## Verification
 

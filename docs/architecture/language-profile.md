@@ -35,7 +35,7 @@ switch. Conversions themselves are described in [programming conversions](progra
   (`SourceNames.entryFunction`). The token scans also keep Java's `$` inside a word, so laying out a text the readers
   reject never splits a name. The name a function has in the shared program is `FunctionNames`.
 - **A computed number reads as `NumberText`** wherever it is shown as Python's `str` would: `print`, turtle `write`,
-  run logs, Arduino's pin names, review sheets and the program data preview.
+  run logs, Arduino's pin names, spreadsheets and the program data preview.
 - **Which programs run as written is a rule of execution**: `RunnableProgram.runsAsWritten` (Python of one module, the
   language Pyodide runs); runs, traces, the worker and the editor's conversion hint ask it.
 - **Two ways to runnable Python, the reason at both**: the Python students see and the Python that runs come from one

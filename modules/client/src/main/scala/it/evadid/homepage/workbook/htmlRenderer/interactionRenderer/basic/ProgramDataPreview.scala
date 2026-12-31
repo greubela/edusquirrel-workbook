@@ -1,6 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic
 
-import it.evadid.vm.conversion.printing.NumberText
+import it.evadid.core.util.text.NumberText
 import it.evadid.workbook.interactions.programming.ExerciseDataView
 
 import it.evadid.core.datastructures.language.LanguageMapContentId

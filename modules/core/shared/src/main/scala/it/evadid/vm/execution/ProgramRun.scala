@@ -2,7 +2,7 @@ package it.evadid.vm.execution
 
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.conversion.layer.SourceIdentity
-import it.evadid.vm.conversion.printing.NumberText
+import it.evadid.core.util.text.NumberText
 import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.vm.modules.{ArduinoCommand, ModuleCommand, RobotCommand, SystemCommand}
 import it.evadid.vm.state.ProgrammingState

@@ -1,7 +1,7 @@
 package it.evadid.vm.execution.turtle
 
 import it.evadid.vm.execution.turtle.TurtleCommand.*
-import it.evadid.vm.conversion.printing.NumberText
+import it.evadid.core.util.text.NumberText
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeIntrinsic}
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.vm.state.snap.SnapBlockCatalog.{ExtraBlockSpec, PaletteTab, SnapInputKind}

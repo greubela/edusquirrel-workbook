@@ -10,6 +10,7 @@ import it.evadid.workbook.abstractions.ElementId
 import it.evadid.core.datastructures.language.AppLanguage.{English, Java}
 import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapContentId}
 import it.evadid.workbook.session.user.User
+import it.evadid.core.util.io.Spreadsheet
 import it.evadid.core.util.io.zip.ZipArchive
 import it.evadid.workbook.abstractions.InteractionFormat.AssignmentInteractionFormat
 import it.evadid.workbook.abstractions.grading.{Assessment, GradingFixtures, GradingResult, Verdict}
@@ -119,7 +120,7 @@ class SubmissionReviewSpec extends FunSuite {
 
     val labels = Map("story" -> "Mönche", "done" -> "Erledigt", "tries" -> "Versuche", "style" -> "Stil", "first" -> "Erste")
     val rows = ReviewSheet.rows(scheme, Seq(reviewed), decisions, content => labels.getOrElse(content.entryKey, content.fullId))
-    assertEquals(new String(ReviewSheet.csv(rows), UTF_8),
+    assertEquals(new String(Spreadsheet.csv(rows), UTF_8),
       "\uFEFFsubmissionreview/columnname;submissionreview/columnmail;submissionreview/columnsubmitted;submissionreview/columnupdate;" +
         "submissionreview/columntotal;Mönche;;;submissionreview/columndetails;submissionreview/columnnote;submissionreview/columnfile\r\n" +
         ";;;;;Erledigt;Versuche;Stil;Erste\r\n" +
@@ -127,7 +128,7 @@ class SubmissionReviewSpec extends FunSuite {
         s"Alex Muster;alex@example.invalid;${InfoUtil.datetimeFormattedInFull(at(30))};submissionreview/afterupdate;" +
         "4;2;1;1;1;\"Rekursion; sauber\";alex.eva\r\n")
 
-    ZipArchive.files(ReviewSheet.ods(rows, at(30)), ZipArchive.Limits.Projects).map { files =>
+    ZipArchive.files(Spreadsheet.ods(rows, ReviewSheet.sheetName, ReviewSheet.headerRows, at(30)), ZipArchive.Limits.Projects).map { files =>
       assertEquals(files.map(_._1), Vector("mimetype", "META-INF/manifest.xml", "content.xml"), "the media type comes first")
       val content = new String(files.last._2, UTF_8)
       assert(content.contains("""table:formula="of:=SUM([.F4:.H4])" office:value-type="float" office:value="4""""), content)

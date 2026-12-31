@@ -2,7 +2,7 @@ package it.evadid.vm.execution
 
 import it.evadid.vm.conversion.FunctionNames
 import it.evadid.vm.execution.turtle.{TurtleCommand, TurtleOperations, TurtleQuery}
-import it.evadid.vm.conversion.printing.NumberText
+import it.evadid.core.util.text.NumberText
 import it.evadid.vm.code.defining.BeCallableReference
 import it.evadid.vm.execution.turtle.TurtlePathBuilder
 import it.evadid.core.datastructures.geometry.Point

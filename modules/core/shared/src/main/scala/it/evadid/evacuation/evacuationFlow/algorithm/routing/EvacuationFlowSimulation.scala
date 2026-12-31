@@ -4,7 +4,7 @@ import it.evadid.evacuation.core.algorithm.routing.RoutingOptionsToDestinationCa
 import it.evadid.evacuation.core.algorithm.routing.model.RoutingOption
 import it.evadid.evacuation.core.datastructures.graph.{PositionableEdge, WeightedNeighbourStructure}
 import it.evadid.evacuation.core.datastructures.maps.MultiHashMapList
-import it.evadid.evacuation.evacuationFlow.algorithm.events.eventtypes.{PersonFinishedEvent, PersonInsertedEvent}
+import it.evadid.evacuation.evacuationFlow.algorithm.events.eventtypes.{PersonFinishedEvent, PersonInsertedEvent, PersonReceivedEvent, PersonSentEvent}
 import it.evadid.evacuation.evacuationFlow.algorithm.events.traits.PersonEvent
 import it.evadid.evacuation.evacuationFlow.algorithm.routing.FlowRoutingMap.FlowRoutingMap
 import it.evadid.evacuation.evacuationFlow.algorithm.strategy.ClosestGoalStrategy
@@ -28,10 +28,38 @@ class EvacuationFlowSimulation(states: List[EvacuationState]) {
 
   /** How many people have reached an exit by `timeInMs`. */
   def evacuatedAt(timeInMs: Long): Int = getStateAt(timeInMs).handledEvents.count(_.isInstanceOf[PersonFinishedEvent])
+
+  /** Where the people are over the run: first where they wait before anyone sets off, then after all that happened at
+    * each later moment, in order. Who reaches an exit stays counted there.
+    */
+  def occupancy: Vector[EvacuationFlowSimulation.Occupancy] = {
+    val (inserted, moves) = states.last.handledEvents.partition(_.isInstanceOf[PersonInsertedEvent])
+    val start = inserted.foldLeft(EvacuationFlowSimulation.Occupancy(0, Map.empty, 0))(_.after(_))
+    val (earlier, last) = moves.foldLeft((Vector.empty[EvacuationFlowSimulation.Occupancy], start)) { case ((done, current), event) =>
+      if done.nonEmpty && current.timeInMs == event.eventStartTimestamp then (done, current.after(event))
+      else (done :+ current, current.after(event))
+    }
+    earlier :+ last
+  }
 }
 
 
 object EvacuationFlowSimulation {
+
+  /** How many people are at each router ([[at]]) and how many are on their way along a connection at `timeInMs`. */
+  case class Occupancy(timeInMs: Long, atRouter: Map[Router, Int], onTheWay: Int) {
+    def at(router: Router): Int = atRouter.getOrElse(router, 0)
+
+    private def moved(router: Router, by: Int): Map[Router, Int] = atRouter.updated(router, at(router) + by)
+
+    /** After `event`; reaching an exit changes nothing, as who arrives there stays. */
+    def after(event: PersonEvent): Occupancy = event match {
+      case inserted: PersonInsertedEvent => Occupancy(inserted.eventStartTimestamp, moved(inserted.router, 1), onTheWay)
+      case sent: PersonSentEvent => Occupancy(sent.eventStartTimestamp, moved(sent.edge.start, -1), onTheWay + 1)
+      case received: PersonReceivedEvent => Occupancy(received.eventStartTimestamp, moved(received.edge.dest, 1), onTheWay - 1)
+      case other => copy(timeInMs = other.eventStartTimestamp)
+    }
+  }
 
 
   def simulateEvacuation(graph: EvaGraph, flowStrategy: FlowStrategy): EvacuationFlowSimulation =
