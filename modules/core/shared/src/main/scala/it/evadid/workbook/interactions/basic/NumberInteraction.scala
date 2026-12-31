@@ -5,6 +5,7 @@ import it.evadid.core.datastructures.number.NumberMode
 import it.evadid.core.util.error.SerializedException
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.InteractionFormat.TextInteractionFormat
+import it.evadid.workbook.elements.display.ContentDisplay
 import it.evadid.workbook.abstractions.grading.{AcceptedAnswer, WorkbookInteractionGrader}
 import it.evadid.workbook.abstractions.scaffolding.{AdditionalInfoLlmScaffolding, HintCardScaffolder, WorkbookInteractionScaffolder}
 import it.evadid.workbook.interactions.basic.TextInteraction.TextCheck
@@ -30,6 +31,11 @@ case class NumberInteraction(override val elementId: ElementId, mode: NumberMode
 }
 
 object NumberInteraction {
+  /** The text `prompt`, shown as `<id>-prompt`, followed by its number answer `elementId` in `mode`, checked by `check`. */
+  def question(prompt: LanguageMapContentId, elementId: ElementId, mode: NumberMode, check: TextCheck,
+      hintCards: Seq[LanguageMapContentId] = Nil): List[WorkbookElement] =
+    List(ContentDisplay.text(ElementId(s"${elementId.text}-prompt"), prompt), NumberInteraction(elementId, mode, Some(check), hintCards = hintCards))
+
   /** Whether `check` accepts numbers only, as a number field's check must. */
   def numbersOnly(check: TextCheck): Boolean = check.accepted.forall(_.isInstanceOf[AcceptedAnswer.Number])
 

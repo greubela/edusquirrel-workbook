@@ -1,31 +1,35 @@
 package it.evadid.workbook.content.wip
 
+import it.evadid.core.datastructures.number.NumberMode
+import it.evadid.workbook.interactions.basic.NumberInteraction
 import it.evadid.core.datastructures.language.AppLanguage.{Danish, English, German, Python}
 import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapContentId}
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement, WorkbookId}
-import it.evadid.core.datastructures.number.NumberMode
 import it.evadid.workbook.abstractions.grading.AcceptedAnswer.Number
-import it.evadid.workbook.content.NativeEditionFactory
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.{HintLabel, StoryLabel, TermLabel}
 import it.evadid.workbook.elements.structure.Workbook
 import it.evadid.workbook.interactions.basic.TextInteraction.TextCheck
 import it.evadid.workbook.interactions.programming.{ExercisePreviews, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingExerciseStage, ProgrammingGraders}
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
-import it.evadid.workbook.interactions.table.{AnswerTableCell, EditableTableCell}
+import it.evadid.workbook.interactions.table.EditableTableCell
 import it.evadid.workbook.session.user.{User, UserId}
+import it.evadid.workbook.content.WorkbookFactory
+import it.evadid.workbook.elements.display.ContentDisplay
+import it.evadid.workbook.elements.display.LabeledWorkbookElement
+import it.evadid.workbook.elements.structure.ExerciseContainer
+import it.evadid.workbook.elements.structure.WorkbookSection
+import it.evadid.workbook.interactions.basic.TextInteraction
+import it.evadid.workbook.interactions.table.AnswerTableInteraction
+import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
 
 /** Martin Jakobs' workbook "Wie „erkennt“ ein Computer Gesichter?" (`20251117ArbeitsheftGesichtserkennung.zip`) in the
   * language map `faceRecognitionWorkbook`, its chapters as sections `s1` … `s9`:
   * [face recognition workbook](docs/lookandfeel/workbooks/face-recognition.md).
   */
-case class CreateFaceRecognitionWorkbook() extends NativeEditionFactory {
+case class CreateFaceRecognitionWorkbook() extends WorkbookFactory {
   import CreateFaceRecognitionWorkbook.*
-
-  override protected def group: String = CreateFaceRecognitionWorkbook.group
-
-  override protected def idPrefix: String = "face"
 
   override val workbookId: WorkbookId = WorkbookId("workbookFaceRecognition")
 
@@ -35,126 +39,188 @@ case class CreateFaceRecognitionWorkbook() extends NativeEditionFactory {
     neighbours, clustering, implementation, realImages, reflection), User("Martin Jakobs", UserId("author-face-recognition-martin-jakobs"), ""))
 
   private def introduction = {
-    val s = "s1"
-    section(s, text(s, "s1TitleImage"), text(s, "s1Question"), text(s, "s1Goal"), text(s, "s1Influence"))
+    WorkbookSection.titled(ElementId("face-s1"), key("s1Title"), List(
+      ContentDisplay.text(ElementId("face-s1-title-image"), key("s1TitleImage")),
+      ContentDisplay.text(ElementId("face-s1-question"), key("s1Question")),
+      ContentDisplay.text(ElementId("face-s1-goal"), key("s1Goal")),
+      ContentDisplay.text(ElementId("face-s1-influence"), key("s1Influence"))))
   }
 
   private def society = {
-    val s = "s2"
-    section(s,
-      text(s, "s2Examples"),
-      written(s, "s2Everyday"),
-      task(s, "s2Problems", Nil,
-        table(s, "s2Problems", Some("s2Field"), List("discrimination", "misclassification", "surveillance", "privacy", "manipulation"),
-          List("s2Example"))),
-      text(s, "s2Controversial"),
-      task(s, "s2Cases", Nil,
-        info(s, "case1", "s2Case1Title", "s2Case1", StoryLabel), text(s, "s2Case1Question"), answer(s, "s2Case1"),
-        info(s, "case2", "s2Case2Title", "s2Case2", StoryLabel), text(s, "s2Case2Security"), answer(s, "s2Case2Security"),
-        text(s, "s2Case2Concerns"), answer(s, "s2Case2Concerns")))
+    WorkbookSection.titled(ElementId("face-s2"), key("s2Title"), List(
+      ContentDisplay.text(ElementId("face-s2-examples"), key("s2Examples")),
+      ExerciseContainer(ElementId("face-s2-everyday-box"), key("s2EverydayTitle"), List(
+        ContentDisplay.text(ElementId("face-s2-everyday"), key("s2Everyday")),
+        TextInteraction(ElementId("face-s2-everyday-answer")))),
+      ExerciseContainer(ElementId("face-s2-problems-box"), key("s2ProblemsTitle"), List(
+        ContentDisplay.text(ElementId("face-s2-problems"), key("s2Problems")),
+        AnswerTableInteraction.editable(ElementId("face-s2-problems-table"), key("s2ProblemsTitle"), List(key("discrimination"), key("misclassification"), key("surveillance"), key("privacy"), key("manipulation")), List(key("s2Example")), Some(key("s2Field"))))),
+      ContentDisplay.text(ElementId("face-s2-controversial"), key("s2Controversial")),
+      ExerciseContainer(ElementId("face-s2-cases-box"), key("s2CasesTitle"), List(
+        ContentDisplay.text(ElementId("face-s2-cases"), key("s2Cases")),
+        LabeledWorkbookElement.text(ElementId("face-s2-case1-box"), key("s2Case1Title"), key("s2Case1"), StoryLabel),
+        ContentDisplay.text(ElementId("face-s2-case1-question"), key("s2Case1Question")),
+        TextInteraction(ElementId("face-s2-case1-answer")),
+        LabeledWorkbookElement.text(ElementId("face-s2-case2-box"), key("s2Case2Title"), key("s2Case2"), StoryLabel),
+        ContentDisplay.text(ElementId("face-s2-case2-security"), key("s2Case2Security")),
+        TextInteraction(ElementId("face-s2-case2-security-answer")),
+        ContentDisplay.text(ElementId("face-s2-case2-concerns"), key("s2Case2Concerns")),
+        TextInteraction(ElementId("face-s2-case2-concerns-answer"))))))
   }
 
   private def machines = {
-    val s = "s3"
-    section(s,
-      text(s, "s3Intro"), text(s, "s3VectorImage"), text(s, "s3GridImage"),
-      written(s, "s3Observe"),
-      text(s, "s3Compare"), text(s, "s3TwoGrids"), text(s, "s3Points"), text(s, "s3PointsImage"), text(s, "s3PointsMeaning"),
-      task(s, "s3Count", Nil, textAs(s, "count-figure", "s3PointsImage"), numberAnswer(s, "s3Count", NumberMode.Integer, TextCheck(List(Number(3))))),
-      text(s, "s3NewPoint"),
-      task(s, "s3Assign", Nil, text(s, "s3AssignImage"), tick(s, "s3Assign", "s3AssignChoice", List("red", "blue", "orange"), Some(2)),
-        answer(s, "s3Assign")),
-      text(s, "s3Steps"))
+    WorkbookSection.titled(ElementId("face-s3"), key("s3Title"), List(
+      ContentDisplay.text(ElementId("face-s3-intro"), key("s3Intro")),
+      ContentDisplay.text(ElementId("face-s3-vector-image"), key("s3VectorImage")),
+      ContentDisplay.text(ElementId("face-s3-grid-image"), key("s3GridImage")),
+      ExerciseContainer(ElementId("face-s3-observe-box"), key("s3ObserveTitle"), List(
+        ContentDisplay.text(ElementId("face-s3-observe"), key("s3Observe")),
+        TextInteraction(ElementId("face-s3-observe-answer")))),
+      ContentDisplay.text(ElementId("face-s3-compare"), key("s3Compare")),
+      ContentDisplay.text(ElementId("face-s3-two-grids"), key("s3TwoGrids")),
+      ContentDisplay.text(ElementId("face-s3-points"), key("s3Points")),
+      ContentDisplay.text(ElementId("face-s3-points-image"), key("s3PointsImage")),
+      ContentDisplay.text(ElementId("face-s3-points-meaning"), key("s3PointsMeaning")),
+      ExerciseContainer(ElementId("face-s3-count-box"), key("s3CountTitle"), List(
+        ContentDisplay.text(ElementId("face-s3-count"), key("s3Count")),
+        ContentDisplay.text(ElementId("face-s3-count-figure"), key("s3PointsImage")),
+        NumberInteraction(ElementId("face-s3-count-answer"), NumberMode.Integer, Some(TextCheck(List(Number(3))))))),
+      ContentDisplay.text(ElementId("face-s3-new-point"), key("s3NewPoint")),
+      ExerciseContainer(ElementId("face-s3-assign-box"), key("s3AssignTitle"), List(
+        ContentDisplay.text(ElementId("face-s3-assign"), key("s3Assign")),
+        ContentDisplay.text(ElementId("face-s3-assign-image"), key("s3AssignImage")),
+        WorkbookContentChoiceInteraction.ticked(ElementId("face-s3-assign-choice"), key("s3AssignChoice"), List(key("red"), key("blue"), key("orange")), List(key("orange"))),
+        TextInteraction(ElementId("face-s3-assign-answer")))),
+      ContentDisplay.text(ElementId("face-s3-steps"), key("s3Steps"))))
   }
 
   private def vectors = {
-    val s = "s4"
-    section(s,
-      text(s, "s4Intro"), text(s, "s4Portraits"),
-      written(s, "s4Common"),
-      written(s, "s4Similar"),
-      text(s, "s4Condition"),
-      written(s, "s4Failed"))
+    WorkbookSection.titled(ElementId("face-s4"), key("s4Title"), List(
+      ContentDisplay.text(ElementId("face-s4-intro"), key("s4Intro")),
+      ContentDisplay.text(ElementId("face-s4-portraits"), key("s4Portraits")),
+      ExerciseContainer(ElementId("face-s4-common-box"), key("s4CommonTitle"), List(
+        ContentDisplay.text(ElementId("face-s4-common"), key("s4Common")),
+        TextInteraction(ElementId("face-s4-common-answer")))),
+      ExerciseContainer(ElementId("face-s4-similar-box"), key("s4SimilarTitle"), List(
+        ContentDisplay.text(ElementId("face-s4-similar"), key("s4Similar")),
+        TextInteraction(ElementId("face-s4-similar-answer")))),
+      ContentDisplay.text(ElementId("face-s4-condition"), key("s4Condition")),
+      ExerciseContainer(ElementId("face-s4-failed-box"), key("s4FailedTitle"), List(
+        ContentDisplay.text(ElementId("face-s4-failed"), key("s4Failed")),
+        TextInteraction(ElementId("face-s4-failed-answer"))))))
   }
 
   private def neighbours = {
-    val s = "s5"
     val points = List("point1", "point2", "point3", "point4")
     val votes = List("red", "blue", "tie")
     val assigned = List("red", "blue", "notUnique")
     // Measured on the figures: k = 3 finds blue, red, red; k = 5 blue, red, red, blue, red; k = 2 one of each.
-    val voteCells: Seq[Seq[AnswerTableCell]] = List(("red", "red"), ("blue", "blue"), ("red", "red"), ("tie", "notUnique")).map {
-      (vote, assignment) => List(EditableTableCell(), choice(votes, Some(vote)), choice(assigned, Some(assignment)))
-    }
-    section(s,
-      text(s, "s5Intro"),
-      task(s, "s5Nearest", Nil, text(s, "s5NearestImage"),
-        table(s, "s5Nearest", None, List("nearest", "secondNearest", "thirdNearest"), List("s5Number"),
-          List("point3", "point2", "point4").map(expected => List(choice(points, Some(expected)))))),
-      task(s, "s5Guess", Nil, tick(s, "s5Guess", "s5GuessChoice", List("red", "green", "yellow"), Some(0)), answer(s, "s5Guess")),
-      text(s, "s5ColoursLead"),
-      task(s, "s5Votes", Nil, text(s, "s5VotesK3K1"), text(s, "s5VotesK5"), text(s, "s5VotesK2"),
-        table(s, "s5Votes", Some("s5K"), List("k3", "k1", "k5", "k2"), List("s5NeighbourColours", "s5MostFrequent", "s5Assigned"),
-          voteCells)),
-      written(s, "s5Unique"),
-      written(s, "s5Tie"),
-      text(s, "s5Outlook"))
+    // Each figure of the original is followed by the table rows it answers, so that figure and answer stay together.
+    def votesFor(figureId: ElementId, figure: String, rows: (String, String, String)*): Seq[WorkbookElement] = List(ContentDisplay.text(figureId, key(figure)),
+      AnswerTableInteraction(ElementId(s"${figureId.text}-table"), key(s"${figure}Title"), rows.map(row => key(row._1)),
+        List(key("s5NeighbourColours"), key("s5MostFrequent"), key("s5Assigned")), rows.map((_, vote, assignment) => List(EditableTableCell(), EditableTableCell.choice(votes.map(key), Some(key(vote))), EditableTableCell.choice(assigned.map(key), Some(key(assignment))))), Some(key("s5K"))))
+    WorkbookSection.titled(ElementId("face-s5"), key("s5Title"), List(
+      ContentDisplay.text(ElementId("face-s5-intro"), key("s5Intro")),
+      ExerciseContainer(ElementId("face-s5-nearest-box"), key("s5NearestTitle"), List(
+        ContentDisplay.text(ElementId("face-s5-nearest"), key("s5Nearest")),
+        ContentDisplay.text(ElementId("face-s5-nearest-image"), key("s5NearestImage")),
+        AnswerTableInteraction(ElementId("face-s5-nearest-table"), key("s5NearestTitle"), List(key("nearest"), key("secondNearest"), key("thirdNearest")), List(key("s5Number")), List("point3", "point2", "point4").map(expected => List(EditableTableCell.choice(points.map(key), Some(key(expected)))))))),
+      ExerciseContainer(ElementId("face-s5-guess-box"), key("s5GuessTitle"), List(
+        ContentDisplay.text(ElementId("face-s5-guess"), key("s5Guess")),
+        WorkbookContentChoiceInteraction.ticked(ElementId("face-s5-guess-choice"), key("s5GuessChoice"), List(key("red"), key("green"), key("yellow")), List(key("red"))),
+        TextInteraction(ElementId("face-s5-guess-answer")))),
+      ContentDisplay.text(ElementId("face-s5-colours-lead"), key("s5ColoursLead")),
+      ExerciseContainer(ElementId("face-s5-votes-box"), key("s5VotesTitle"), List(ContentDisplay.text(ElementId("face-s5-votes"), key("s5Votes"))) ++ (votesFor(ElementId("face-s5-votes-k3-k1"), "s5VotesK3K1", ("k3", "red", "red"), ("k1", "blue", "blue")) ++
+        votesFor(ElementId("face-s5-votes-k5"), "s5VotesK5", ("k5", "red", "red")) ++ votesFor(ElementId("face-s5-votes-k2"), "s5VotesK2", ("k2", "tie", "notUnique")))),
+      ExerciseContainer(ElementId("face-s5-unique-box"), key("s5UniqueTitle"), List(
+        ContentDisplay.text(ElementId("face-s5-unique"), key("s5Unique")),
+        TextInteraction(ElementId("face-s5-unique-answer")))),
+      ExerciseContainer(ElementId("face-s5-tie-box"), key("s5TieTitle"), List(
+        ContentDisplay.text(ElementId("face-s5-tie"), key("s5Tie")),
+        TextInteraction(ElementId("face-s5-tie-answer")))),
+      ContentDisplay.text(ElementId("face-s5-outlook"), key("s5Outlook"))))
   }
 
   private def clustering = {
-    val s = "s6"
-    section(s,
-      text(s, "s6Intro"),
-      infoOf(s, "advanced", "s6AdvancedTitle", HintLabel,
-        text(s, "s6KMeans"), text(s, "s6KMeansImage"), text(s, "s6Pseudocode"), text(s, "s6Stop"), answer(s, "s6Stop"),
-        text(s, "s6KMeansNote")),
-      text(s, "s6Known"),
-      written(s, "s6Unknown"),
-      task(s, "s6Unequal", Nil, text(s, "s6UnequalImage"), answer(s, "s6Unequal")),
-      written(s, "s6Database"))
+    WorkbookSection.titled(ElementId("face-s6"), key("s6Title"), List(
+      ContentDisplay.text(ElementId("face-s6-intro"), key("s6Intro")),
+      LabeledWorkbookElement.group(ElementId("face-s6-advanced-box"), key("s6AdvancedTitle"), HintLabel, List(
+        ContentDisplay.text(ElementId("face-s6-k-means"), key("s6KMeans")),
+        ContentDisplay.text(ElementId("face-s6-k-means-image"), key("s6KMeansImage")),
+        ContentDisplay.text(ElementId("face-s6-pseudocode"), key("s6Pseudocode")),
+        ContentDisplay.text(ElementId("face-s6-stop"), key("s6Stop")),
+        TextInteraction(ElementId("face-s6-stop-answer")),
+        ContentDisplay.text(ElementId("face-s6-k-means-note"), key("s6KMeansNote")))),
+      ContentDisplay.text(ElementId("face-s6-known"), key("s6Known")),
+      ExerciseContainer(ElementId("face-s6-unknown-box"), key("s6UnknownTitle"), List(
+        ContentDisplay.text(ElementId("face-s6-unknown"), key("s6Unknown")),
+        TextInteraction(ElementId("face-s6-unknown-answer")))),
+      ExerciseContainer(ElementId("face-s6-unequal-box"), key("s6UnequalTitle"), List(
+        ContentDisplay.text(ElementId("face-s6-unequal"), key("s6Unequal")),
+        ContentDisplay.text(ElementId("face-s6-unequal-image"), key("s6UnequalImage")),
+        TextInteraction(ElementId("face-s6-unequal-answer")))),
+      ExerciseContainer(ElementId("face-s6-database-box"), key("s6DatabaseTitle"), List(
+        ContentDisplay.text(ElementId("face-s6-database"), key("s6Database")),
+        TextInteraction(ElementId("face-s6-database-answer"))))))
   }
 
   private def implementation = {
-    val s = "s7"
-    section(s,
-      text(s, "s7Intro"),
-      info(s, "format", "s7FormatTitle", "s7Format"),
-      info(s, "distance", "s7DistanceTitle", "s7Distance"),
-      box(s, "s7Abstand", "s7AbstandTitle", text(s, "s7AbstandTask"), abstandStage),
-      text(s, "s7KnnLead"),
-      box(s, "s7Knn", "s7KnnTitle", text(s, "s7KnnTask"), knnStage),
-      written(s, "s7Tie"))
+    WorkbookSection.titled(ElementId("face-s7"), key("s7Title"), List(
+      ContentDisplay.text(ElementId("face-s7-intro"), key("s7Intro")),
+      LabeledWorkbookElement.text(ElementId("face-s7-format-box"), key("s7FormatTitle"), key("s7Format"), TermLabel),
+      LabeledWorkbookElement.text(ElementId("face-s7-distance-box"), key("s7DistanceTitle"), key("s7Distance"), TermLabel),
+      ExerciseContainer(ElementId("face-s7-abstand-box"), key("s7AbstandTitle"), List(
+        ContentDisplay.text(ElementId("face-s7-abstand-task"), key("s7AbstandTask")),
+        abstandStage)),
+      ContentDisplay.text(ElementId("face-s7-knn-lead"), key("s7KnnLead")),
+      ExerciseContainer(ElementId("face-s7-knn-box"), key("s7KnnTitle"), List(ContentDisplay.text(ElementId("face-s7-knn-task"), key("s7KnnTask")), knnStage)),
+      ExerciseContainer(ElementId("face-s7-tie-box"), key("s7TieTitle"), List(
+        ContentDisplay.text(ElementId("face-s7-tie"), key("s7Tie")),
+        TextInteraction(ElementId("face-s7-tie-answer"))))))
   }
 
   private def realImages = {
-    val s = "s8"
     val failures = List("person0", "person1", "person2", "person3", "person5")
-    section(s,
-      text(s, "s8Image"), text(s, "s8Intro"), text(s, "s8VectorsLead"),
-      task(s, "s8Failures", Nil, (failures.map(person => text(s, s"s8${person.capitalize}Image")) :+
-        table(s, "s8Failures", Some("s8Picture"), failures, List("s8Cause")))*),
-      written(s, "s8More"))
+    WorkbookSection.titled(ElementId("face-s8"), key("s8Title"), List(
+      ContentDisplay.text(ElementId("face-s8-image"), key("s8Image")),
+      ContentDisplay.text(ElementId("face-s8-intro"), key("s8Intro")),
+      ContentDisplay.text(ElementId("face-s8-vectors-lead"), key("s8VectorsLead")),
+      ExerciseContainer(ElementId("face-s8-failures-box"), key("s8FailuresTitle"), List(ContentDisplay.text(ElementId("face-s8-failures"), key("s8Failures"))) ++ (failures.map(person => ContentDisplay.text(ElementId(s"face-s8-$person-image"), key(s"s8${person.capitalize}Image"))) :+
+        AnswerTableInteraction.editable(ElementId("face-s8-failures-table"), key("s8FailuresTitle"), failures.map(key), List(key("s8Cause")), Some(key("s8Picture"))))),
+      ExerciseContainer(ElementId("face-s8-more-box"), key("s8MoreTitle"), List(
+        ContentDisplay.text(ElementId("face-s8-more"), key("s8More")),
+        TextInteraction(ElementId("face-s8-more-answer"))))))
   }
 
   private def reflection = {
-    val s = "s9"
-    section(s,
-      text(s, "s9Uses"),
-      task(s, "s9Order", List("s9OrderLead"), ReorderInteraction.texts(eid(s, "s9Order-reorder"), (1 to 5).map(i => id(s"s9Step$i")), seed = 2)),
-      written(s, "s9Causes"),
-      written(s, "s9Databases"),
-      info(s, "material-a", "s9MaterialATitle", "s9MaterialA", TermLabel),
-      info(s, "material-b", "s9MaterialBTitle", "s9MaterialB", TermLabel),
-      written(s, "s9Compare"),
-      written(s, "s9Judge"),
-      text(s, "s9End"))
+    WorkbookSection.titled(ElementId("face-s9"), key("s9Title"), List(
+      ContentDisplay.text(ElementId("face-s9-uses"), key("s9Uses")),
+      ExerciseContainer(ElementId("face-s9-order-box"), key("s9OrderTitle"), List(
+        ContentDisplay.text(ElementId("face-s9-order-lead"), key("s9OrderLead")),
+        ContentDisplay.text(ElementId("face-s9-order"), key("s9Order")),
+        ReorderInteraction.texts(ElementId("face-s9-order-reorder"), (1 to 5).map(i => key(s"s9Step$i")), seed = 2))),
+      ExerciseContainer(ElementId("face-s9-causes-box"), key("s9CausesTitle"), List(
+        ContentDisplay.text(ElementId("face-s9-causes"), key("s9Causes")),
+        TextInteraction(ElementId("face-s9-causes-answer")))),
+      ExerciseContainer(ElementId("face-s9-databases-box"), key("s9DatabasesTitle"), List(
+        ContentDisplay.text(ElementId("face-s9-databases"), key("s9Databases")),
+        TextInteraction(ElementId("face-s9-databases-answer")))),
+      LabeledWorkbookElement.text(ElementId("face-s9-material-a-box"), key("s9MaterialATitle"), key("s9MaterialA"), TermLabel),
+      LabeledWorkbookElement.text(ElementId("face-s9-material-b-box"), key("s9MaterialBTitle"), key("s9MaterialB"), TermLabel),
+      ExerciseContainer(ElementId("face-s9-compare-box"), key("s9CompareTitle"), List(
+        ContentDisplay.text(ElementId("face-s9-compare"), key("s9Compare")),
+        TextInteraction(ElementId("face-s9-compare-answer")))),
+      ExerciseContainer(ElementId("face-s9-judge-box"), key("s9JudgeTitle"), List(
+        ContentDisplay.text(ElementId("face-s9-judge"), key("s9Judge")),
+        TextInteraction(ElementId("face-s9-judge-answer")))),
+      ContentDisplay.text(ElementId("face-s9-end"), key("s9End"))))
   }
 }
 
 object CreateFaceRecognitionWorkbook {
   val group = "faceRecognitionWorkbook"
 
-  private def key(name: String) = LanguageMapContentId(s"$group/$name")
+  private val key = LanguageMapContentId.inGroup(group)
 
   /** The two functions learners complete. The original's data, a list of `[[x, y], label]`, mixes lists and texts in
     * one list, and its sorting uses a lambda, neither of which the shared program can represent: points and labels are

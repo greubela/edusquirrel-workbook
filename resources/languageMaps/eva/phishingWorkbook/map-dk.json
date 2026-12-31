@@ -295,9 +295,7 @@
   "s6Careful": {
     "markdown": "**Ved denne slags beskeder bør jeg være forsigtig:**"
   },
-  "s6Check": {
-    "markdown": "**Sådan kan jeg kontrollere, om en mistænkelig besked faktisk er phishing:**"
-  },
+  "s6CheckTitle": "Sådan kan jeg kontrollere, om en mistænkelig besked faktisk er phishing:",
   "s6Measure": "Tiltag",
   "s6Description": "Beskrivelse",
   "s6Reason": "Begrundelse",

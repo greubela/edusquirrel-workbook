@@ -4,6 +4,7 @@ import it.evadid.core.util.error.SerializedException
 
 import it.evadid.workbook.interactions.gpt.chat.TaskBriefing
 import it.evadid.workbook.elements.WorkbookContent
+import it.evadid.workbook.elements.display.ContentDisplay
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.*
@@ -41,6 +42,11 @@ case class TextInteraction(override val elementId: ElementId, check: Option[Text
 }
 
 object TextInteraction {
+
+  /** The text `prompt`, shown as `<id>-prompt`, followed by its free text answer `elementId`. */
+  def question(prompt: LanguageMapContentId, elementId: ElementId, check: Option[TextCheck] = None,
+      hintCards: Seq[LanguageMapContentId] = Nil, llm: Option[LlmHelp] = None): List[WorkbookElement] =
+    List(ContentDisplay.text(ElementId(s"${elementId.text}-prompt"), prompt), TextInteraction(elementId, check, llm, hintCards))
 
   /** The `accepted` answers of a short answer and an optional `explanation` shown when the answer is right. */
   case class TextCheck(accepted: Seq[AcceptedAnswer], explanation: Option[LanguageMapContentId] = None) derives ReadWriter {

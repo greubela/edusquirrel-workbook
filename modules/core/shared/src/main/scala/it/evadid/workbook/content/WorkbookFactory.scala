@@ -84,7 +84,7 @@ trait WorkbookFactory {
   }
 
   protected def section(sectionId: ElementId, langIdSectionTitle: String, sectionContent: Seq[WorkbookElement]): WorkbookSection = {
-    WorkbookSection(sectionId, WorkbookSectionMetadata(LanguageMapContentId(langIdSectionTitle)), sectionContent)
+    WorkbookSection.titled(sectionId, LanguageMapContentId(langIdSectionTitle), sectionContent)
   }
 
   protected def container(id: ElementId, langIdContainerLabel: String, elements: Seq[WorkbookElement]): WorkbookStructureElement[WorkbookElement] = {
@@ -96,22 +96,9 @@ trait WorkbookFactory {
     * wrong. */
   protected def contentChoice(elementId: ElementId, instruction: LanguageMapContentId, options: Seq[LanguageMapContentId],
       allowMultiple: Boolean = false, expected: Option[Seq[Int]] = None,
-      explanations: Map[Int, LanguageMapContentId] = Map.empty, hintCards: Seq[LanguageMapContentId] = Nil): WorkbookContentChoiceInteraction = {
-    import it.evadid.workbook.elements.WorkbookContent
-    import it.evadid.workbook.interactions.choice.{ChoiceGrader, WorkbookContentChoiceInteraction}
-    import WorkbookContentChoiceInteraction.*
-    import it.evadid.workbook.abstractions.grading.*
-    require(expected.forall(indices => indices.distinct == indices && indices.forall(options.indices.contains) && (allowMultiple || indices.size <= 1)),
-      "Expected choices must belong to the exercise")
-    WorkbookContentChoiceInteraction(elementId, ChoiceConfig(instruction, Some(allowMultiple), FeedbackRunningBehavior.RUN_ONLY_MANUALLY),
-      options.zipWithIndex.map { (id, index) =>
-        ChoiceOptionWorkbookContent(WorkbookContent(id), expected.map { indices =>
-          val correct = indices.contains(index)
-          GradingForChoice(if correct then Verdict.Correct else Verdict.Incorrect,
-            if correct then LanguageMapContentId("digitalWorkbooks/correct") else ChoiceGrader.tryAgain)
-        })
-      }, explanations, hintCards)
-  }
+      explanations: Map[Int, LanguageMapContentId] = Map.empty, hintCards: Seq[LanguageMapContentId] = Nil): WorkbookContentChoiceInteraction =
+    WorkbookContentChoiceInteraction.of(elementId, instruction, options, allowMultiple, expected, explanations, hintCards)
+
 
   /*
   Basic Lines
@@ -124,13 +111,11 @@ trait WorkbookFactory {
     * group `<id>-body`.
     */
   protected def labeledGroup(id: ElementId, titleMapId: String, parts: Seq[WorkbookElement], labelType: LabelType): LabeledWorkbookElement[WorkbookElement] =
-    LabeledWorkbookElement(id, ExerciseGroup(ElementId(s"${id.text}-body"), parts), WorkbookLabel(LanguageMapContentId(titleMapId), labelType))
+    LabeledWorkbookElement.group(id, LanguageMapContentId(titleMapId), labelType, parts)
 
   /** A labelled text; the text itself is `<id>-body`. */
-  protected def labeledInstruction(id: ElementId, titleMapId: String, bodyMapId: String, labelType: LabelType): LabeledWorkbookElement[WorkbookElement] = {
-    val instruction: WorkbookElement = contentDisplay(ElementId(s"${id.text}-body"), bodyMapId)
-    LabeledWorkbookElement(id, instruction, WorkbookLabel(LanguageMapContentId(titleMapId), labelType))
-  }
+  protected def labeledInstruction(id: ElementId, titleMapId: String, bodyMapId: String, labelType: LabelType): LabeledWorkbookElement[WorkbookElement] =
+    LabeledWorkbookElement.text(id, LanguageMapContentId(titleMapId), LanguageMapContentId(bodyMapId), labelType)
 
   protected def instructionCollapsibleHint(id: ElementId, titleMapId: String, bodyMapId: String, initiallyCollapsed: Boolean = true): CollapsibleInstructionElement =
     CollapsibleInstructionElement(id, LanguageMapContentId(titleMapId), LanguageMapContentId(bodyMapId), initiallyCollapsed)

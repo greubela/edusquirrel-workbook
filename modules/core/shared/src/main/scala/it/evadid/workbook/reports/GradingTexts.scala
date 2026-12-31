@@ -65,7 +65,7 @@ object GradingTexts {
     case grader: HashPreimageGrader => GradingTexts.entry(LanguageMapContentId("blockchainWorkbook/preimageGrader"), MessageArg.Code(grader.target))
     case grader: MinedChainGrader => GradingTexts.entry(LanguageMapContentId("blockchainWorkbook/minedChainGrader"), MessageArg.Number(grader.filledBlocks))
     case grader: CompressionChallengeGrader => GradingTexts.entry(grader.challenge.description)
-    case _: PixelTargetGrader => GradingTexts.entry(LanguageMapContentId("digitalWorkbooks/pixelTargetGrader"))
+    case _: PixelTargetGrader => GradingTexts.entry(InteractionEditorLabel.PixelEditor("TargetGraderDescription"))
     case _: MailSortingGrader => GradingTexts.entry(InteractionEditorLabel.MailEditor("SortingGraderDescription"))
     case _: MailLinkCheckGrader => GradingTexts.entry(InteractionEditorLabel.MailEditor("LinkCheckGraderDescription"))
     case grader: TurtleCommandUsageGrader =>

@@ -21,7 +21,7 @@ import it.evadid.workbook.interactions.programming.programmingExerciseRegular.Pr
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{ProgramStructureGrader, ProgramStructureRequirement, RecreateShapeGrader, ShapeComparison, ShapeTarget}
 
 /** The PRIMM worksheets by Maximilian Droste, one workbook per [[PrimmEdition]] and one section per worksheet:
-  * [[PrimmPythonCourse]] holds their structure and the language map `primmPythonWorkbook` their texts, both maintained
+  * [[PrimmPythonCourse]] and [[PrimmPythonExamples]] hold their structure and each edition's language map its texts, all maintained
   * here; see [the migration notes](docs/project/digital-workbook-migration.md).
   *
   * Everything stands in a box: a worksheet shows its introduction, its program in two columns (the program text, the
@@ -39,7 +39,7 @@ case class CreatePrimmPythonWorkbook(edition: PrimmEdition) extends WorkbookFact
 
   override val languages: LanguageConfig = LanguageConfig(List(German, English, Danish), Some(German), ProgrammingEditorConfig.python.allowedLanguages, Some(Python))
 
-  private def key(name: String): String = s"$group/$name"
+  private def key(name: String): String = s"${edition.group}/$name"
 
   private def lm(name: String): LanguageMapContentId = LanguageMapContentId(key(name))
 
@@ -50,9 +50,9 @@ case class CreatePrimmPythonWorkbook(edition: PrimmEdition) extends WorkbookFact
   private def collapsible(title: String, body: String): WorkbookElement =
     instructionCollapsibleHint(ElementId("primm-" + nameFromKey(body)), key(title), key(body))
 
-  override def createWorkbook: Workbook = workbook(key(edition.key("workbookTitle")),
+  override def createWorkbook: Workbook = workbook(key("workbookTitle"),
     section(ElementId("primm-overview"), key("overviewSection"),
-      List(container(ElementId("primm-overview-box"), key("overviewSection"), List(text(edition.key("overviewText")))))) +:
+      List(container(ElementId("primm-overview-box"), key("overviewSection"), List(text("overviewText"))))) +:
       edition.sheets.map(sheetSection), User.Anonymous)
 
   private def sheetSection(sheet: PrimmSheet): WorkbookSection = {
@@ -127,25 +127,23 @@ case class CreatePrimmPythonWorkbook(edition: PrimmEdition) extends WorkbookFact
   }
 }
 
-/** A page of Max's worksheets as a workbook of its own: the course (his `index.htm`) and the examples
-  * (`examples.htm`). Each has its own title and overview text, `<prefix>WorkbookTitle` and `<prefix>OverviewText`
-  * (the course's without a prefix), and shares the rest of the language map.
+/** Max's two PRIMM workbooks, independent of each other: the course (his `index.htm`) and the examples
+  * (`examples.htm`), each with its own worksheets and its own language map `group`; they share only the worksheet
+  * format and this factory.
   */
-enum PrimmEdition(val workbookId: WorkbookId, prefix: String) {
-  case Course extends PrimmEdition(WorkbookId("PrimmPythonWorkbook"), "")
-  case Examples extends PrimmEdition(WorkbookId("PrimmPythonExamplesWorkbook"), "examples")
+enum PrimmEdition(val workbookId: WorkbookId, val group: String) {
+  case Course extends PrimmEdition(WorkbookId("PrimmPythonWorkbook"), "primmPythonWorkbook")
+  case Examples extends PrimmEdition(WorkbookId("PrimmPythonExamplesWorkbook"), "primmPythonExamplesWorkbook")
 
   def sheets: Seq[CreatePrimmPythonWorkbook.PrimmSheet] = this match {
     case Course => PrimmPythonCourse.sheets
-    case Examples => PrimmPythonCourse.examples
+    case Examples => PrimmPythonExamples.sheets
   }
-
-  /** The language-map key `name` of this edition, `name` with its prefix. */
-  def key(name: String): String = if prefix.isEmpty then name else prefix + name.capitalize
 }
 
 object CreatePrimmPythonWorkbook {
-  val group = "primmPythonWorkbook"
+  /** The hints of every comparison of a run with the prediction made before it. */
+  val comparePrediction: Seq[String] = Seq("comparePredictionHint0", "comparePredictionHint1")
 
   /** `code` as a program of the course's editors (Python only for now; the programs are language states, so further
     * editor languages need no new content), with the libraries they offer.

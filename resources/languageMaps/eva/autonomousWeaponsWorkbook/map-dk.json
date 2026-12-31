@@ -154,6 +154,25 @@
   "effectBias": "d) … hvad bias bruges til.",
   "effectWeights": "e) … hvad vægtene bruges til.",
   "effectActivation": "f) … hvad aktiveringsfunktionen (her sigmoid-funktionen) bruges til.",
+  "effectNeuronTry": {
+    "markdown": "Før du træner et helt netværk i NetVisard, indstiller du en enkelt neuron i hånden. Dens fire input er de fire pixels i et 2×2-billede: 1 står for en lys pixel, 0 for en mørk. Neuronen giver 1 som output, hvis summen af input gange vægt er mindst lige så stor som tærskelværdien.\n\n**Find** vægte og en tærskelværdi, så neuronen genkender netop de billeder med mindst tre lyse pixels som „lyse“."
+  },
+  "effectNeuronTryExplain": {
+    "markdown": "**Forklar**, hvilken rolle vægtene og tærskelværdien spiller, og hvad tærskelværdien har med bias fra videoen at gøre."
+  },
+  "effectNeuronTryTitle": "Indstil en neuron i hånden",
+  "pixelTopLeft": "Pixel øverst til venstre",
+  "pixelTopRight": "Pixel øverst til højre",
+  "pixelBottomLeft": "Pixel nederst til venstre",
+  "pixelBottomRight": "Pixel nederst til højre",
+  "imageA": "Billede A",
+  "imageB": "Billede B",
+  "imageC": "Billede C",
+  "imageD": "Billede D",
+  "imageE": "Billede E",
+  "effectNeuronTrySolution": {
+    "markdown": "*Tilføjet i den digitale udgave, ikke i originalen.*\n\nFor eksempel alle vægte 1 og tærskelværdi 3: Så tæller neuronen de lyse pixels og giver 1 fra tre lyse pixels. Alle vægte 2 og tærskelværdi 6 passer også. Vægtene bestemmer, hvor meget hver pixel tæller, tærskelværdien, fra hvornår neuronen „fyrer“. Den svarer til en negativ bias: I stedet for at sammenligne summen med tærskelværdien kan man lægge bias til og sammenligne med 0."
+  },
   "effectVideoSolution": {
     "markdown": "a) Input: farve- eller lysstyrkeværdier for hver pixel i det billede, der skal klassificeres\n\nb) Output: klasse (i dette tilfælde 0, 1, 2, 3, 4, 5, 6, 7, 8 eller 9)\n\nc) Skjulte lag: bearbejdning af billedet, genkendelse af mønstre\n\nd) Bias: påvirkning af outputværdien\n\ne) Vægte: forstærke/svække bestemte neuroners relevans\n\nf) Aktiveringsfunktion: bestemmer den tærskel, over hvilken en neuron giver sin værdi videre"
   },
@@ -268,8 +287,16 @@
   "effectFlagsB": {
     "markdown": "b) **Forklar**, hvilken virkning læringsraten har på KNN’ets effektivitet og hvorfor.\n\n**Tip:** Tænk igen på metaforen med fejlbjergene."
   },
+  "effectFlagsCanvas": {
+    "markdown": "c) Til sammenligning: Det følgende lærred har to faste detektorer, hvis vægte alle er 1. Den ene tjekker de seks pixels i venstre kolonne, den anden de seks pixels i øverste række. Hver giver 1, hvis alle seks pixels er sorte. Indlæs de to flag, skift derefter enkelte pixels, som om billedet var støjfyldt, og iagttag outputtene.\n\n**Forklar**, hvorfor dit trænede netværk klarer støjfyldte flag bedre end disse faste detektorer."
+  },
+  "effectFlagsCanvasTitle": "Flag med faste detektorer",
+  "flagVertical": "Lodret flag (v)",
+  "flagHorizontal": "Vandret flag (h)",
+  "probeLeftColumn": "Detektor venstre kolonne (v)",
+  "probeTopRow": "Detektor øverste række (h)",
   "effectFlagsSolution": {
-    "markdown": "b)\n- For lille læringsrate: Netværket forbedrer sig efter et stykke tid ikke længere; det kommer ikke ud af en højtliggende dal og længere ned.\n- For stor læringsrate: Netværket bliver ustabilt, forbedres og forværres hele tiden pludseligt og finder oftest ikke den dybe dal, men en eller anden tilfældig dal, der passer bedre til den aktuelle, til tider meget specifikke batch."
+    "markdown": "b)\n- For lille læringsrate: Netværket forbedrer sig efter et stykke tid ikke længere; det kommer ikke ud af en højtliggende dal og længere ned.\n- For stor læringsrate: Netværket bliver ustabilt, forbedres og forværres hele tiden pludseligt og finder oftest ikke den dybe dal, men en eller anden tilfældig dal, der passer bedre til den aktuelle, til tider meget specifikke batch.\n\nc) *Tilføjet i den digitale udgave, ikke i originalen.* Allerede én skiftet pixel i venstre kolonne eller øverste række får den faste detektor til at fejle. Et trænet netværk vægter alle 36 pixels og har set mange støjfyldte eksempler under træningen. Derfor stoler det ikke på enkelte pixels, men på det samlede mønster."
   },
   "effectEnd": {
     "markdown": "Du kender nu de tekniske grundlag for AWS. Først beskæftigede du dig med træningsdata og derefter med KNN’ers opbygning, inklusive læringsprocessen i de skjulte lag. Men indtil videre er det uklart, hvad et KNN egentlig lærer i de skjulte lag. Det næste afsnit handler om gennemsigtighed. Her kaster vi lys ind i de skjulte lag for at forstå grundene til klassifikationer."
