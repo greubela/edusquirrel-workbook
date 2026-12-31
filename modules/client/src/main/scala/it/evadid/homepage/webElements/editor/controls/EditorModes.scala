@@ -6,15 +6,15 @@ import it.evadid.homepage.webElements.editor.code.eva.EditorAppearance
 
 /** The modes of an editor as tabs above its drawing area, in the same shell as Eva's language tabs: the editor's modes in the order of
   * their tabs, `first` (chosen at first) and the `others`, each with its `name` (the tab's id after `id`), `icon` and
-  * `text`; `label` names the group. A single mode shows no tabs, as a single language does. The side tabs
+  * `text`; `label` names the group. With `only`, just that mode is there. A single mode shows no tabs, as a single language does. The side tabs
   * ([[sideTabs]]) follow the chosen mode. Each editor brings its own modes and texts, e.g. the evacuation simulators'
   * [[it.evadid.workbook.content.SimulatorMode]].
   */
 final class EditorModes[M](id: String, first: M, others: Seq[M], name: M => String, icon: M => UiIcon, text: M => Signal[String],
-    label: Signal[String]) {
-  private val modes: Seq[M] = first +: others
+    label: Signal[String], only: Option[M] = None) {
+  private val modes: Seq[M] = only.fold(first +: others)(Seq(_))
 
-  private val current = Var(first)
+  private val current = Var(only.getOrElse(first))
 
   /** The chosen mode: at first the first one; the tabs choose it. */
   val chosen: StrictSignal[M] = current.signal

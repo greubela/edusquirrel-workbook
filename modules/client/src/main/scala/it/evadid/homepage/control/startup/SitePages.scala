@@ -4,8 +4,9 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.util.browser.FetchFromRemote
 import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp
 import it.evadid.homepage.ultrichdemo.UltrichDemoStartup
-import it.evadid.homepage.webElements.sitePage.{EvaEditorPage, EvacuationFlowPage, EvacuationGridPage, NetworkTrainerPage}
-import it.evadid.workbook.content.{CreateEvaEditorWorkbook, CreateEvacuationEditorWorkbook, CreateNetworkTrainerWorkbook, SimulatorMode, SiteEditor, SiteRoute, SiteTool, WorkbookRegister}
+import it.evadid.homepage.webElements.workbookEditor.WorkbookEditorPage
+import it.evadid.homepage.webElements.sitePage.{ClusterLabPage, EvaEditorPage, EvacuationFlowPage, EvacuationGridPage, NetworkTrainerPage}
+import it.evadid.workbook.content.{ClusterLabMode, CreateEvaEditorWorkbook, CreateEvacuationEditorWorkbook, CreateNetworkTrainerWorkbook, SimulatorMode, SiteEditor, SiteRoute, SiteTool, WorkbookRegister}
 import org.scalajs.dom
 
 import scala.concurrent.{Future, Promise}
@@ -32,7 +33,7 @@ object SitePages {
     case SiteRoute.Workbook(id) =>
       val turtle = WorkbookRegister.named(id).exists(_.preloadsTurtle)
       Page(Seq(Workbook) ++ Option.when(turtle)(JsxGraph), turtle = turtle)
-    case SiteRoute.Editor(SiteEditor.Eva | SiteEditor.EvacuationGrid | SiteEditor.EvacuationFlow | SiteEditor.NetworkTrainer) =>
+    case SiteRoute.Editor(SiteEditor.Eva | SiteEditor.EvacuationGrid | SiteEditor.EvacuationFlow | SiteEditor.NetworkTrainer | SiteEditor.ClusterLab) =>
       Page(Seq(Workbook, "homepage/css/site-page.css", JsxGraph), bodyClass = Some("site-page-body"), turtle = true)
     case SiteRoute.Editor(SiteEditor.Workbook) =>
       Page(Seq(Workbook, "homepage/css/site-page.css", "homepage/css/workbook-editor.css", JsxGraph), bodyClass = Some("site-page-body"),
@@ -83,7 +84,9 @@ object SitePages {
       CreateEvacuationEditorWorkbook.createEverything, EvacuationFlowPage(_, _, SimulatorMode.fromQuery(EditorPageStartup.parameter)))
     case SiteRoute.Editor(SiteEditor.NetworkTrainer) =>
       EditorPageStartup.start(SiteEditor.NetworkTrainer, CreateNetworkTrainerWorkbook.createEverything, NetworkTrainerPage(_, _))
-    case SiteRoute.Editor(SiteEditor.Workbook) => WorkbookEditorStartup.init()
+    case SiteRoute.Editor(SiteEditor.ClusterLab) => EditorPageStartup.withoutAnswers(
+      ClusterLabPage(_, ClusterLabMode.fromQuery(EditorPageStartup.parameter)))
+    case SiteRoute.Editor(SiteEditor.Workbook) => EditorPageStartup.withoutAnswers(new WorkbookEditorPage(_).getDomElement())
     case SiteRoute.Tool(SiteTool.Review) => SubmissionReviewStartup.init()
     case SiteRoute.Tool(SiteTool.FeedbackDemo) => UltrichDemoStartup.init()
     case SiteRoute.Tool(SiteTool.ClassOverview) => ClassOverviewStartup.init()

@@ -2,10 +2,10 @@ package it.evadid.homepage.webElements.editor.network
 
 import com.raquo.laminar.api.L.*
 import com.raquo.laminar.codecs.StringAsIsCodec
-import it.evadid.core.datastructures.geometry.Point
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
+import it.evadid.homepage.webElements.basic.DrawingPointer
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.interactions.network.NeuralNetwork.Connection
 import it.evadid.workbook.interactions.network.{NetworkChoice, NetworkLayout, NeuralNetwork}
@@ -30,9 +30,8 @@ final class NetworkDrawing(fullInfo: FullInfo, network: Signal[NeuralNetwork], v
     pointed.signal.combineWith(network).map((connection, current) => connection.flatMap(at => current.weight(at).map(at -> _))).distinct
 
   private def point(layout: NetworkLayout, event: dom.MouseEvent): Unit = {
-    val area = event.currentTarget.asInstanceOf[dom.Element].getBoundingClientRect()
-    val scale = if area.width == 0 then 1.0 else NetworkLayout.width / area.width
-    pointed.set(layout.connectionNear(Point((event.clientX - area.left) * scale, (event.clientY - area.top) * scale), pointerReach * scale))
+    val pointer = DrawingPointer.of(event, event.currentTarget.asInstanceOf[dom.Element], NetworkLayout.width, NetworkLayout.height)
+    pointed.set(layout.connectionNear(pointer.at, pointerReach * pointer.perPixel))
   }
 
   /** The chosen connections. */

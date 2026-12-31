@@ -39,10 +39,9 @@ object EvacuationTab {
   /** The modes of an evacuation simulator, building and simulating ([[SimulatorMode]]), as tabs with their texts; `only`
     * shows only one of them.
     */
-  def modes(fullInfo: FullInfo, only: Option[SimulatorMode]): EditorModes[SimulatorMode] = {
-    val (first, others) = only.fold((SimulatorMode.Build, SimulatorMode.values.toSeq.filterNot(_ == SimulatorMode.Build)))(mode => (mode, Nil))
-    EditorModes("evacuation", first, others, _.name, icon, mode => textOf(fullInfo, s"evacuationMode$mode"), textOf(fullInfo, "evacuationModes"))
-  }
+  def modes(fullInfo: FullInfo, only: Option[SimulatorMode]): EditorModes[SimulatorMode] =
+    EditorModes("evacuation", SimulatorMode.Build, SimulatorMode.values.toSeq.filterNot(_ == SimulatorMode.Build), _.name, icon,
+      mode => textOf(fullInfo, s"evacuationMode$mode"), textOf(fullInfo, "evacuationModes"), only)
 
   private def icon(mode: SimulatorMode): UiIcon = mode match {
     case SimulatorMode.Build => UiIcon.Edit
