@@ -16,16 +16,16 @@ private[conversion] object ArduinoLibrary {
     val fields = constants.map((name, value) => s"    $name = $value")
     val methods = functions.map { operation =>
       val body = operation.kind match {
-        case Kind.Command if operation.name == "delay" => "time.sleep(milliseconds / 1000)"
+        case Kind.Command if operation.name == "delay" => "Arduino.time.sleep(milliseconds / 1000)"
         case Kind.Command => "pass"
-        case Kind.Clock => "return int((time.monotonic() - Arduino._start) * 1000)"
+        case Kind.Clock => "return int((Arduino.time.monotonic() - Arduino._start) * 1000)"
         case _ => "return 0"
       }
       s"""    @staticmethod
          |    def ${operation.name}(${operation.parameters.mkString(", ")}):
          |        $body""".stripMargin
     }
-    (Seq("import time", "", "", s"class ${ArduinoFunctionality.moduleName}:", "    _start = time.monotonic()") ++ fields ++
+    (Seq(s"class ${ArduinoFunctionality.moduleName}:", "    import time", "    _start = time.monotonic()") ++ fields ++
       methods.flatMap(Seq("", _))).mkString("\n")
   }
 

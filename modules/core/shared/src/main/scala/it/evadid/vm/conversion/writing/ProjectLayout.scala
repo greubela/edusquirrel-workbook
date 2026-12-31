@@ -27,7 +27,8 @@ import java.time.Instant
   * names writes the program's shared tree ([[LanguageWriter]]), then the layout selects their parts as modules — one
   * module for a single file; one per class or per part (classes of one format, global code) for an archive, each class
   * in the format its [[ArchiveLayout.classOverrides]] entry names. The result is Layer 0 ([[RawProgram]]), which
-  * [[it.evadid.vm.conversion.ProgrammingStateConverter.writeProject]] packs.
+  * [[it.evadid.vm.conversion.ProgrammingStateConverter.writeProject]] packs. Python modules, also those as written, get
+  * the libraries' classes they name ([[withPythonClasses]]).
   *
   * An archive's writers write the unused code (detached scripts, the `unused_code` functions) apart
   * ([[LanguageWriter.writeWithUnusedCodeApart]]): it is the last module, in the format [[ArchiveLayout.unusedCode]]
@@ -60,8 +61,8 @@ private[conversion] object ProjectLayout {
   }
 
   /** `raw` with the classes of the libraries `program` calls that no Python module provides
-    * ([[KnownDependencies.pythonClass]]) in each Python module naming them, as [[blueJ]] adds Java's: the program's own
-    * text never holds them, and outside the workbook nothing else defines them.
+    * ([[KnownDependencies.pythonClass]]) in each Python module naming them, as [[blueJ]] adds Java's: outside the
+    * workbook nothing else defines them.
     */
   private def withPythonClasses(program: ProgrammingState)(raw: RawProgram): RawProgram =
     raw.modules.filter(_.format.kind == SourceKind.PythonModule) match {
