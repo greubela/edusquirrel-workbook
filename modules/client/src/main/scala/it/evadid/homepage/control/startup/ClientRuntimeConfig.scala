@@ -4,7 +4,6 @@ import it.evadid.distribution.clients.RemoteExecutionConfig
 import it.evadid.core.util.browser.FetchFromRemote
 import it.evadid.homepage.control.info.HomepageLoggerInfo
 import it.evadid.core.util.logging.Logger
-import com.raquo.airstream.state.Var
 import org.scalajs.dom
 import scala.concurrent.{Future, Promise}
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
@@ -13,7 +12,6 @@ import scala.scalajs.js.timers.{clearTimeout, setTimeout}
 import scala.util.Try
 
 object ClientRuntimeConfig {
-  private val pending = Var(Option.empty[Future[Map[String, String]]])
   private val defaults = Map("EDUSQUIRREL_BACKEND_MODULE_WORKERS" -> "1")
 
   private def logger: Logger = HomepageLoggerInfo.singleton.contentControlLogger
@@ -40,11 +38,11 @@ object ClientRuntimeConfig {
       }
     }.toMap
 
-  /** The defaults with the page's settings or, as in [[load]], without them the ones it has read from `.env`. */
+  /** The defaults with the page's settings or, as in [[settings]], without them the ones it has read from `.env`. */
   def current: Map[String, String] = defaults ++ Some(supplied).filter(_.nonEmpty).getOrElse(loaded)
 
-  /** The settings of a completed [[load]]; empty before it completes. */
-  private def loaded: Map[String, String] = pending.now().flatMap(_.value).flatMap(_.toOption).getOrElse(Map.empty)
+  /** The settings once [[settings]] has completed; empty before. */
+  private def loaded: Map[String, String] = settings.value.flatMap(_.toOption).getOrElse(Map.empty)
 
   private[startup] def parseEnv(text: String): Map[String, String] = text.linesIterator.flatMap { line =>
     val trimmed = line.trim
@@ -56,12 +54,14 @@ object ClientRuntimeConfig {
     }
   }.toMap
 
-  def load(): Future[Map[String, String]] = pending.now().getOrElse {
-    val result = Promise[Map[String, String]]()
-    pending.set(Some(result.future))
+  /** The defaults with the page's settings or, without them, the ones read from `deployment/client/.env`; the defaults
+    * alone when that file is missing, unreadable or slower than 1.5 s. Read once per page.
+    */
+  lazy val settings: Future[Map[String, String]] = {
     val explicit = supplied
-    if explicit.nonEmpty then result.success(defaults ++ explicit)
+    if explicit.nonEmpty then Future.successful(defaults ++ explicit)
     else {
+      val result = Promise[Map[String, String]]()
       val url = new dom.URL("deployment/client/.env", FetchFromRemote.siteRoot).href
       val timeout = setTimeout(1500) {
         result.trySuccess(defaults)
@@ -74,8 +74,8 @@ object ClientRuntimeConfig {
           defaults
         }.onComplete(result.tryComplete)
       result.future.onComplete(_ => clearTimeout(timeout))
+      result.future
     }
-    result.future
   }
 
   /** The production backend, used unless `EDUSQUIRREL_BACKEND_URL` names another `http(s)://host[:port]`. */
@@ -85,7 +85,7 @@ object ClientRuntimeConfig {
     config.get("EDUSQUIRREL_BACKEND_URL").map(_.trim).filter(_.nonEmpty).fold(productionBackend)(RemoteExecutionConfig.fromUrl)
 
   /** The configured backend once the runtime configuration has loaded; an invalid address fails every backend command. */
-  lazy val backend: Future[RemoteExecutionConfig] = load().map(backendFrom)
+  lazy val backend: Future[RemoteExecutionConfig] = settings.map(backendFrom)
 
   def workerUrl: String = current.get("EDUSQUIRREL_BACKEND_MODULE_WORKER_SCRIPT")
     .filter(_.nonEmpty).map(path => new dom.URL(path, dom.document.baseURI).href).getOrElse(FetchFromRemote.workerUrl)

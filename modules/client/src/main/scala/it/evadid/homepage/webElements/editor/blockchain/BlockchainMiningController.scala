@@ -3,65 +3,53 @@ package it.evadid.homepage.webElements.editor.blockchain
 import com.raquo.laminar.api.L.*
 import it.evadid.workbook.interactions.blockchain.TeachingChain
 
-/** Searches in scheduled chunks until a nonce fits, the nonces run out or the search is cancelled; each chunk checks its
-  * snapshot, preventing cancelled or stale jobs from writing. */
+/** Searches in scheduled chunks until a nonce fits, the nonces run out or the search is cancelled; each chunk checks that
+  * its search is still the running one and that the chain is still its snapshot, so cancelled or stale chunks write
+  * nothing. */
 class BlockchainMiningController(state: Var[TeachingChain], zeros: Int,
-    schedule: (() => Unit) => (() => Unit), batchSize: Int = 500) {
+    schedule: (() => Unit) => Unit, batchSize: Int = 500) {
+
+  import BlockchainMiningController.Search
+
   require(batchSize >= 1 && batchSize <= 1000)
   TeachingChain.validateDifficulty(zeros)
-  val running = Var(false)
-  val attempts = Var(0)
-  val message = Var("miningIdle")
-  /** Chunks of an earlier job see a newer generation and stop. */
-  private val generation = Var(0)
-  private val cancelScheduled = Var[() => Unit](() => ())
+  private val search = Var(Search(job = 0, running = false, attempts = 0, message = "miningIdle"))
 
-  def cancel(): Unit = {
-    generation.update(_ + 1)
-    cancelScheduled.now()()
-    cancelScheduled.set(() => ())
-    if running.now() then message.set("miningStopped")
-    running.set(false)
-  }
+  /** The search's state for the view. */
+  val status: StrictSignal[Search] = search.signal
+
+  def cancel(): Unit = search.update(current => current.copy(job = current.job + 1, running = false,
+    message = if current.running then "miningStopped" else current.message))
 
   def start(index: Int): Unit = {
     require(index >= 0 && index < state.now().blocks.size)
-    cancel()
-    val job = generation.now()
-    attempts.set(0)
-    running.set(true)
-    message.set("miningRunning")
+    search.update(current => Search(job = current.job + 1, running = true, attempts = 0, message = "miningRunning"))
+    val job = search.now().job
 
-    def enqueue(snapshot: TeachingChain, startNonce: Int): Unit = {
-      cancelScheduled.set(schedule(() => {
-        if generation.now() == job && running.now() then {
-          if state.now() != snapshot then {
-            running.set(false)
-            message.set("miningChanged")
-          } else {
-            val result = snapshot.mine(index, zeros, startNonce, batchSize)
-            val updated = snapshot.update(index, snapshot.blocks(index).copy(nonce = result.nonce))
-            state.set(updated)
-            attempts.update(_ + result.attempts)
-            if result.found then {
-              running.set(false);
-              message.set("miningFound")
-            }
-            else if result.nextNonce.isEmpty then {
-              running.set(false);
-              message.set("miningExhausted")
-            }
-            else enqueue(updated, result.nextNonce.get)
-          }
+    def stop(message: String): Unit = search.update(_.copy(running = false, message = message))
+
+    def enqueue(snapshot: TeachingChain, startNonce: Int): Unit = schedule(() =>
+      if search.now().job == job && search.now().running then {
+        if state.now() != snapshot then stop("miningChanged")
+        else {
+          val result = snapshot.mine(index, zeros, startNonce, batchSize)
+          val updated = snapshot.update(index, snapshot.blocks(index).copy(nonce = result.nonce))
+          state.set(updated)
+          search.update(current => current.copy(attempts = current.attempts + result.attempts))
+          if result.found then stop("miningFound")
+          else result.nextNonce.fold(stop("miningExhausted"))(enqueue(updated, _))
         }
-      }))
-    }
+      })
 
     enqueue(state.now(), state.now().blocks(index).nonce)
   }
 }
 
 object BlockchainMiningController {
+  /** A search: `job` counts the searches started or cancelled, so that chunks of an earlier one stop; `message` is a
+    * label key of [[messages]]. */
+  final case class Search(job: Int, running: Boolean, attempts: Int, message: String)
+
   /** The label keys `message` takes. */
   val messages: Seq[String] = Seq("miningIdle", "miningStopped", "miningRunning", "miningChanged", "miningFound", "miningExhausted")
 }

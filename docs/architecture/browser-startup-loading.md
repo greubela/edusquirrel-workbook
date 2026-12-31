@@ -48,8 +48,9 @@ the external browser API boundary.
 
 ## Configuration
 
-`ClientRuntimeConfig` reads the public `deployment/client/.env` relative to the
-site root; failure or its deadline selects defaults. A deployment may instead set
+`ClientRuntimeConfig.settings` reads the public `deployment/client/.env` relative to the
+site root, once per page (a `lazy val`, as it is one value without input, not a cache per input);
+failure or its deadline selects defaults. A deployment may instead set
 `window.EDUSQUIRREL_CLIENT_CONFIG` before the client script runs.
 
 `EDUSQUIRREL_BACKEND_URL` (an `http(s)://host[:port]` origin) replaces the production
