@@ -25,7 +25,7 @@
     "image": "primmPythonExamples/caesar-chatgpt.jpg",
     "caption": "Emperor Caesar hands an encrypted message to a messenger (edited).",
     "copyright": {
-      "licence": "unknown",
+      "licence": "cc",
       "author": "ai"
     }
   },
@@ -416,7 +416,7 @@
     "image": "primmPythonExamples/vigenere-chatgpt.jpg",
     "caption": "Abbot Blaise de Vigenère shows his encryption table (edited).",
     "copyright": {
-      "licence": "unknown",
+      "licence": "cc",
       "author": "ai"
     }
   },

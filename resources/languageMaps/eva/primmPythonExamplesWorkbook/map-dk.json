@@ -25,7 +25,7 @@
     "image": "primmPythonExamples/caesar-chatgpt.jpg",
     "caption": "Kejser Cæsar giver en budbringer en krypteret besked (egen bearbejdning).",
     "copyright": {
-      "licence": "unknown",
+      "licence": "cc",
       "author": "ai"
     }
   },
@@ -416,7 +416,7 @@
     "image": "primmPythonExamples/vigenere-chatgpt.jpg",
     "caption": "Abbeden Blaise de Vigenère viser sin krypteringstabel (egen bearbejdning).",
     "copyright": {
-      "licence": "unknown",
+      "licence": "cc",
       "author": "ai"
     }
   },

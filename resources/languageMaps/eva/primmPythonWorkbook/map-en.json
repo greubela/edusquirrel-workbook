@@ -474,8 +474,8 @@
   "turtleWhileT4S3Image": {
     "image": "primmPython/turtle-schleife-dreiecke.png",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc",
+      "author": "Maximilian Droste"
     }
   },
   "turtleWhileT4S3Hint0": "The turtle draws equilateral triangles: the first triangle has the side length s = 300, the second 290, the third 280, and so on.",
@@ -654,8 +654,8 @@
     "image": "primmPython/turtle-schleife-spirale-for.png",
     "caption": "A square spiral in magenta drawn with turtle graphics. The spiral starts in the middle and keeps growing outwards.",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc",
+      "author": "Maximilian Droste"
     }
   },
   "turtleForT4S1Hint0": {
@@ -884,8 +884,8 @@
     "image": "primmPython/turtle-ifelse-spirale.png",
     "caption": "Example of a spiral made of many lines that keep turning outwards. The inner lines are blue, the outer ones orange.",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc",
+      "author": "Maximilian Droste"
     }
   },
   "turtleVerzweigungenT4S1Hint0": "Use your solutions from the previous worksheets and add a branch to them.",
@@ -897,8 +897,8 @@
     "image": "primmPython/turtle-ifelse-zufallspunkte.png",
     "caption": "Several randomly placed dots. The lower left dots are green, the upper right ones red.",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc",
+      "author": "Maximilian Droste"
     }
   },
   "turtleVerzweigungenT5S1Task": {
@@ -908,8 +908,8 @@
     "image": "primmPython/turtle-ifelse-punkte.png",
     "caption": "Many dots shown in a square pattern. The upper left half is green, the lower right half red.",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc",
+      "author": "Maximilian Droste"
     }
   },
   "turtleVerzweigungenT5S1Hint0": "Add a condition to the starter code that checks whether the sum of i and j is less than or greater than 0.",
