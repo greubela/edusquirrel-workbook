@@ -1,0 +1,227 @@
+/* The live mode an Eva tab shows instead of its editor (LiveBench), after BlueJ: the class diagram over the object
+   bench, beside them the clicked lines and the output. Design: docs/lookandfeel/live-mode.md. */
+.structure-editor.live-mode {
+    grid-template-areas: none;
+    grid-template-columns: minmax(0, 3fr) minmax(16rem, 2fr);
+    gap: 0;
+}
+
+.live-mode__world,
+.live-mode__program {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    overflow: auto;
+}
+
+.live-mode__program { border-inline-start: 1px solid var(--editor-border); }
+
+.live-mode__section { padding: var(--space-md) var(--space-lg); }
+
+.live-mode__section + .live-mode__section { border-top: 1px solid var(--editor-border); }
+
+.live-mode__heading {
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+}
+
+.live-mode__classes { flex: 1 0 auto; }
+
+.live-mode__classes .uml-structure-selector {
+    flex-wrap: wrap;
+    overflow: visible;
+    padding: var(--space-md) 0;
+}
+
+.live-mode__empty { color: var(--editor-muted); }
+
+.live-mode__bench { background: var(--editor-chrome-surface); }
+
+.live-mode__objects {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-lg);
+    min-height: 5rem;
+    padding: var(--space-sm) 0;
+}
+
+.live-mode button.live-object,
+.live-mode button.live-object:is(:hover, :focus, :active) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-xs);
+    min-width: 7rem;
+    min-height: 4rem;
+    padding: var(--space-sm) var(--space-lg);
+    border: 1px solid var(--color-shadow-ink);
+    border-radius: var(--radius-lg);
+    background: var(--color-object-card);
+    box-shadow: var(--shadow-button);
+    color: var(--color-object-card-text);
+    font: inherit;
+    transform: none;
+    cursor: pointer;
+}
+
+.live-mode button.live-object:hover { background: var(--color-object-card-hover); }
+
+.live-mode button.live-object:focus-visible {
+    outline: 2px solid var(--editor-focus);
+    outline-offset: 2px;
+}
+
+/* UML notation: an object's name and class are underlined. */
+.live-object__name {
+    font-weight: var(--font-weight-semibold);
+    text-decoration: underline;
+}
+
+.live-object__same { font-size: var(--font-size-smaller); }
+
+.live-mode__values {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs) var(--space-lg);
+    font-family: var(--font-family-code);
+    overflow-wrap: anywhere;
+}
+
+.live-mode__inspectors {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--space-lg);
+    padding: 0 var(--space-lg) var(--space-md);
+    background: var(--editor-chrome-surface);
+}
+
+.live-mode__inspector { display: contents; }
+
+.live-inspector {
+    min-width: 14rem;
+    overflow: hidden;
+    border: 1px solid var(--color-object-card);
+    border-radius: var(--radius-lg);
+    background: var(--editor-code-surface);
+}
+
+.live-inspector > p { padding: var(--space-sm) var(--space-md); }
+
+.live-inspector__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-md);
+    padding: var(--space-xs) var(--space-md);
+    background: var(--color-object-card);
+    color: var(--color-object-card-text);
+}
+
+.live-mode button.live-inspector__close,
+.live-mode button.live-inspector__close:is(:hover, :focus, :active) {
+    min-width: 0;
+    min-height: 0;
+    padding: var(--space-xs);
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: inherit;
+    transform: none;
+    cursor: pointer;
+}
+
+.live-inspector__attributes {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: baseline;
+    gap: var(--space-xs) var(--space-md);
+    margin: 0;
+    padding: var(--space-sm) var(--space-md);
+}
+
+.live-inspector__attributes dt { font-family: var(--font-family-code); }
+
+.live-inspector__attributes dd {
+    margin: 0;
+    padding: var(--space-xs) var(--space-sm);
+    border: 1px solid var(--editor-border);
+    border-radius: var(--radius-xs);
+    background: var(--editor-chrome-surface);
+    overflow-wrap: anywhere;
+}
+
+.live-mode button.live-inspector__reference,
+.live-mode button.live-inspector__reference:is(:hover, :focus, :active) {
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--editor-accent);
+    font: inherit;
+    text-decoration: underline;
+    transform: none;
+    cursor: pointer;
+}
+
+.live-mode__script .code-mirror-editor {
+    height: auto;
+    max-height: 14rem;
+    margin: var(--space-sm) 0;
+}
+
+.live-mode__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-sm);
+    margin-top: var(--space-sm);
+}
+
+.live-mode__status { color: var(--editor-muted); }
+
+.live-mode__refused {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+    margin-top: var(--space-sm);
+    padding: var(--space-sm) var(--space-md);
+    border: 1px solid var(--editor-warning-border);
+    border-radius: var(--radius-sm);
+    background: var(--editor-warning-surface);
+    color: var(--editor-warning-ink);
+    overflow-wrap: anywhere;
+}
+
+.live-mode .program-console { min-height: 5rem; max-height: 16rem; }
+
+/* Beside the pointer or below what was clicked (LiveMenu), always inside the window. */
+.live-menu .dropdown-menu {
+    position: fixed;
+    top: min(var(--live-menu-y), calc(100vh - 16rem));
+    left: min(var(--live-menu-x), calc(100vw - 18rem));
+    min-width: 12rem;
+    max-height: 15rem;
+    color: var(--color-text-primary);
+}
+
+.live-dialog {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-lg);
+}
+
+.live-dialog__call,
+.live-dialog__line code { font-family: var(--font-family-code); overflow-wrap: anywhere; }
+
+@media (max-width: 760px) {
+    .structure-editor.live-mode { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; overflow: auto; }
+    .live-mode__world,
+    .live-mode__program { overflow: visible; }
+    .live-mode__program { border-inline-start: 0; border-top: 1px solid var(--editor-border); }
+}

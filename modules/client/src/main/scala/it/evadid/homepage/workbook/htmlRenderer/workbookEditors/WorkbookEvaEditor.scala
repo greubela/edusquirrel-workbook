@@ -37,13 +37,14 @@ object WorkbookEvaEditor {
       EditorMode.InExercise(exercise),
       ProgramTraceSource.of(fullInfo.interactions, exercise, fullInfo.loggerSystemInfo.uiAndDomLogger,
         fullInfo.homepage.structureEditorConfig.runnerVar),
-      Option.when(exercise.annotators.exists(_.format == AnnotationFormat.ProgramRunFormat))(SteppedRuns(
+      Option.when(runs(exercise))(SteppedRuns(
         RequestedAnnotation.of(fullInfo.interactions, exercise, AnnotationFormat.ProgramRunFormat, fullInfo.loggerSystemInfo.uiAndDomLogger,
           ProgramTraceSource.engineOf(ProgramEngine.Pyodide)),
         exercise match {
           case programming: ProgrammingExercise => programming.editorConfig.debugSteps
           case _ => ExecutionLimits.defaultRecordedSteps
         })),
+      Option.when(runs(exercise))((state, request) => fullInfo.workbookContextInformation.run(state, request)),
       Some(programs.substituteCo[AnswerHistory](AnswerHistory.of(fullInfo.interactions, exercise))),
       Some(programs(exercise.defaultValue)),
       partialAnswer = Some(programs.substituteCo[Var](fullInfo.interactions.boundVar(exercise, UpdateImportance.MINOR))),
@@ -51,6 +52,10 @@ object WorkbookEvaEditor {
       commitRequests = fullInfo.interactions.commitRequests(exercise),
       structureEditorConfig = fullInfo.homepage.structureEditorConfig,
       openSettings = Some(Observer(_ => fullInfo.displayControl.showSettings(true))))
+
+  /** Whether the learner runs their answers of `exercise`. */
+  private def runs(exercise: WorkbookInteractionElement[?]): Boolean =
+    exercise.annotators.exists(_.format == AnnotationFormat.ProgramRunFormat)
 
   def apply[F <: InteractionFormat](fullInfo: FullInfo, exercise: WorkbookInteractionElement[F], answer: Var[ProgrammingState], config: EvaEditorConfig)
                                    (using InteractionFormat.State[F] =:= ProgrammingState): EvaEditor =

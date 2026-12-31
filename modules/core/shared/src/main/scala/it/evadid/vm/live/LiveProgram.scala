@@ -18,8 +18,7 @@ final case class LiveProgram(answer: ProgrammingStateTextBased, script: Programm
   /** The program's own classes and functions with what the live mode can call of them. */
   lazy val diagram: UmlClassDiagram = ProgrammingStateConverter.umlDiagram(answer).editable
 
-  /** The script's lines, one per action. */
-  def lines: Vector[String] = script.moduleTexts.flatMap(_.linesIterator)
+  private def lines: Vector[String] = LiveProgram.linesOf(script)
 
   /** The program that runs: the answer's modules, the call of a main method the answer does not call itself, then the
     * script as the last module.
@@ -32,12 +31,7 @@ final case class LiveProgram(answer: ProgrammingStateTextBased, script: Programm
   }
 
   /** `line` added to the script. */
-  def adding(line: String): LiveProgram = withLines(lines :+ line)
-
-  /** The script without its last line. */
-  def undone: LiveProgram = withLines(lines.dropRight(1))
-
-  private def withLines(lines: Vector[String]): LiveProgram = copy(script = LiveProgram.scriptOf(lines))
+  def adding(line: String): LiveProgram = copy(script = LiveProgram.scriptOf(lines :+ line))
 
   /** The call creating an object of `umlClass`; none for module code and for a class with abstract methods. */
   def creation(umlClass: UmlClass): Option[LiveCall] =
@@ -110,6 +104,12 @@ object LiveProgram {
     */
   def request(randomSeed: Int): ProgramRunRequest = ProgramRunRequest(limits = ExecutionLimits.shared, recording = ProgramRecording.End,
     engine = ProgramEngine.Pyodide, stop = ProgramStop.Limits, randomSeed = Some(randomSeed))
+
+  /** The lines of `script`, one per action. */
+  def linesOf(script: ProgrammingStateTextBased): Vector[String] = script.moduleTexts.flatMap(_.linesIterator)
+
+  /** `script` without its last action. */
+  def undone(script: ProgrammingStateTextBased): ProgrammingStateTextBased = scriptOf(linesOf(script).dropRight(1))
 
   private def scriptOf(lines: Vector[String]): ProgrammingStateTextBased =
     ProgrammingStateTextBased(Vector(module("live", lines.map(_ + "\n").mkString)), Set.empty)

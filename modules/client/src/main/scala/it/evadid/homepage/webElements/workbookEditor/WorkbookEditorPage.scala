@@ -54,7 +54,7 @@ final class WorkbookEditorPage(fullInfo: FullInfo) extends HtmlAppElement {
       state.catalogue.map(entry => fileItem(textOf(entry.title), () => state.openCopy(entry))))
 
   private val file = div(
-    cls := "workbook-editor__file",
+    cls := "workbook-editor__file dropdown-list",
     upload,
     button(typ := "button", cls := "workbook-editor__button", aria.hasPopup := true, aria.expanded <-- fileMenuOpen.signal,
       span(child.text <-- textOf("File")), " ▾", onClick --> (_ => fileMenuOpen.update(!_))),

@@ -87,7 +87,7 @@ class LiveProgramSpec extends FunSuite {
       .foldLeft(program)(_.adding(_))
     for {
       ran <- run(clicked)
-      again <- run(clicked.adding("abc.roll()").undone.adding("y = 1"))
+      again <- run(LiveProgram(answer, LiveProgram.undone(clicked.adding("abc.roll()").script)).adding("y = 1"))
       failed <- run(clicked.adding("abc.missing()"))
     } yield {
       assertEquals(ran.outcome, ExecutionOutcome.Completed)

@@ -18,6 +18,8 @@ enum UiIcon(val file: String, val logo: Boolean = false) {
   case Pause extends UiIcon("pause")
   /** A bug: debugging a program. */
   case Debug extends UiIcon("debug")
+  /** An object card with a pointer: working with a program's objects. */
+  case Live extends UiIcon("live")
   case Download extends UiIcon("download")
   /** Imports a program into the answer. */
   case Upload extends UiIcon("upload")

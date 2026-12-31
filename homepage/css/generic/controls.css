@@ -360,3 +360,26 @@
 }
 .status-badge:has(.ui-icon) { padding-inline-start: var(--space-sm); }
 .status-badge .ui-icon { width: 1.4em; height: 1.4em; }
+
+/* A dropdown menu (HtmlDropdownMenu) as a plain list of actions under headings; its anchor places it. */
+.dropdown-list .dropdown-menu {
+    z-index: 2000;
+    display: flex;
+    flex-direction: column;
+    max-height: 70vh;
+    overflow: auto;
+    padding: var(--space-xs) 0;
+    border: 1px solid var(--color-border-soft);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-base);
+    box-shadow: var(--shadow-button);
+}
+.dropdown-list .dropdown-menu-element { padding: var(--space-xs) var(--space-md); white-space: nowrap; }
+.dropdown-list .dropdown-menu-label {
+    margin-top: var(--space-xs);
+    border-top: 1px solid var(--color-border-soft);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+}
+.dropdown-list .dropdown-menu-item { cursor: pointer; }
+.dropdown-list .dropdown-menu-item:is(:hover, :focus-visible) { background: var(--color-button-hover); outline: none; }
