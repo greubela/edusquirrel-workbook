@@ -38,24 +38,28 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 object HtmlFindLineRenderer extends AnswerView.Factory[FindLineInteractionFormat.type, FindLineProgrammingExercise] {
 
   override def answerView(fullInfo: FullInfo, e: FindLineProgrammingExercise, answer: AnswerBinding[FindLineAnswer]): AnswerView = {
-    val program = ProgramToPick(fullInfo, e, answer.answer.signal, CodeView.shownLanguage(fullInfo.homepage.programmingLanguage.signal, Val(e.languages)),
+    val program = ProgramToPick(fullInfo, e, answer.answer.signal, workbookLanguage(fullInfo, e),
       Some(chosen => answer.answer.set(FindLineAnswer(Some(chosen)))))
     val preview = WorkbookContentPreview.unframedProgram(program.code)
     AnswerView.Card(Heading, program.content(preview.content),
       () => FindLineEditor(answer.answer, () => program.content(program.code())), () => Seq(drawingCard(fullInfo, e)), TaskSidePanel.Checks.InTask, preview.clipped)
   }
 
-  /** The program alone, in the language of the last choice and around the chosen statement, which cannot be changed
+  /** The program alone, in the language of the last choice (without one, the workbook's) and around the chosen statement, which cannot be changed
     * there: the drawing is the same for everyone.
     */
   override def overview(fullInfo: FullInfo, e: FindLineProgrammingExercise,
       history: InteractionHistory[FindLineInteractionFormat.type]): Option[Element] = {
     val answer = history.latestAnswer.fold(FindLineAnswer.empty)(_.value)
-    val program = ProgramToPick(fullInfo, e, Val(answer), answer.chosen.fold(CodeView.shownLanguage(fullInfo.homepage.programmingLanguage.signal, Val(e.languages)))(chosen => Val(chosen.language)), None)
+    val program = ProgramToPick(fullInfo, e, Val(answer), answer.chosen.fold(workbookLanguage(fullInfo, e))(chosen => Val(chosen.language)), None)
     val preview = WorkbookContentPreview.unframedProgram(program.code, CodeView.chosenMark)
     Some(AtomarLineRendering.cardLineContent(e, Seq(ElementCard.preview(fullInfo, WorkbookContent(Heading),
       program.content(preview.content), preview.clipped))))
   }
+
+  /** The workbook's programming language where `e` offers it, else the first `e` offers. */
+  private def workbookLanguage(fullInfo: FullInfo, e: FindLineProgrammingExercise): Signal[ProgrammingLanguage] =
+    CodeView.shownLanguage(fullInfo.homepage.programmingLanguage.signal, Val(e.languages))
 
   private val Heading = InteractionEditorLabel.FindLineEditor("Program")
 

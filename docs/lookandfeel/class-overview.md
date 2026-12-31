@@ -21,14 +21,14 @@ How sharing and the teacher's overview look. Data and access: [workbook shares](
   and on refresh only; anyone else reads who the page is for.
 - **Fortschritt:** a table with one row per learner, ordered by name, and one column per section headed by its number:
   the name, then per section the oval of the section path with its task points, coloured by the learner's progress. A point opens its task in the other tab.
-- **Aufgaben:** one task at a time, chosen with the stepper (‹ task name (n/N) ›, as in the hint and test panels), and one
-  tile per learner: an element card as the editors' categories use, headed by the name and framed in the colour of the
-  learner's progress on the task. Per answered interaction it shows the results of its visible tests as the Test tab's
-  overview does (required left, optional right), then the answer as the workbook's line shows it (controls or cards),
-  or briefly where that tells more (a slideshow: the furthest slide the learner reached, shrunk, beside its number
-  n/N; a find-line exercise: the program alone, in the language the learner chose in and scrolled to the marked choice),
-  or as text where the interaction has no such view or its history cannot be read. The tile judges the answer itself by the interaction's rules,
-  so wrong parts are marked even where the learner never checked (a board: a box per category with a green or red
-  square per item); "Noch nicht bearbeitet" where the learner answered none. Such
-  brief views are only shown; the controls of the others work on a copy, and where the interaction has an editor, the line's button (or a click on the program card)
-  opens the copy in full screen; nothing of it is saved.
+- **Aufgaben:** one task at a time, chosen with the stepper (‹ task name (n/N) ›, as in the hint and test panels), and
+  one tile per learner: an element card as the editors' categories use, headed by the name and framed in the colour of
+  the learner's progress on the task. Per answered interaction it shows the results of its visible tests as the Test
+  tab's overview does (required left, optional right), then the answer as the workbook's line shows it (controls or
+  cards), or briefly where that tells more (a slideshow: the furthest slide the learner reached, shrunk, beside its
+  number n/N; a find-line exercise: the program alone, in the language the learner chose in and scrolled to the marked
+  choice), or as text where the interaction has no such view or its history cannot be read. The tile judges the answer
+  itself by the interaction's rules, so wrong parts are marked even where the learner never checked (a board: a box
+  per category with a green or red square per item); "Noch nicht bearbeitet" where the learner answered none. The
+  brief views are only shown; the controls of the others work on a copy, and where the interaction has an editor, the
+  line's button (or a click on the program card) opens the copy in full screen; nothing of it is saved.
