@@ -128,17 +128,18 @@
     text-align: center;
 }
 
-/* The AI badge (ai-badge.css) as a corner badge: its pill at the badge's size, without its sparkles. */
+/* The AI badge (ai-badge.css, as at an AI hint) at an entry: unchanged but scaled to the rail's width and centred on
+   the entry's lower edge, so that it leaves the icon free. */
 .interaction-rail__badge.ai-badge {
-    padding: 0 var(--space-xs);
+    top: auto;
+    right: auto;
+    bottom: 0;
+    left: 50%;
+    min-width: 0;
+    height: auto;
     border: 0;
-    border-radius: var(--radius-pill);
-    letter-spacing: 0.04em;
-}
-
-.interaction-rail__badge.ai-badge::before,
-.interaction-rail__badge.ai-badge::after {
-    content: none;
+    transform: translate(-50%, 55%) scale(0.75);
+    z-index: 1;
 }
 
 .interaction-element > .interaction-element-info > .interaction-drawer {
