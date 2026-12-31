@@ -17,7 +17,7 @@ case object WorkbookContentChoiceInteractionRenderer extends AnswerView.Factory[
       e.options.zipWithIndex.map { (option, index) =>
         label(
           cls("answer-part--wrong") <-- wrong.map(_.contains(index)),
-          input(typ := (if e.config.allowMultipleSelected.contains(true) then "checkbox" else "radio"), nameAttr := answer.radioGroup(e.elementId.text),
+          input(typ := (if e.config.multiple then "checkbox" else "radio"), nameAttr := answer.radioGroup(e.elementId.text),
             checked <-- state.signal.map(_.selectedOptions.contains(option)),
             onChange.mapToChecked --> (selected => state.update(e.select(_, index, selected)))),
           WorkbookContentView(fullInfo, option.content))

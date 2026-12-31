@@ -31,7 +31,7 @@ case class ChoiceGrader(options: Seq[ChoiceOptionWorkbookContent], allowMultiple
     val selected = state.selectedOptions
     require(allowMultiple || selected.size <= 1, "Only one choice may be selected")
     val grades = selected.flatMap(_.gradingForChoice)
-    val expected = options.filter(_.gradingForChoice.exists(_.answerCorrectness.isCorrect)).toSet
+    val expected = options.filter(_.isCorrect).toSet
     val status = if selected.isEmpty then Verdict.Incorrect
     else if !allowMultiple then grades.head.answerCorrectness
     else if ChoiceGrader.wrongSelections(options, state).nonEmpty then Verdict.Incorrect

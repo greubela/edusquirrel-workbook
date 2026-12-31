@@ -174,7 +174,7 @@ object WorkbookEditorState {
   private val StoreDelayMs = 500
 
   /** The editor's own labels (`resources/languageMaps/eva/workbookEditor`); templates and settings name theirs as
-    * `Template-<key>`, `Template-<key>Info` and `Field-<key>`.
+    * `Template-<key>`, `Template-<key>Info`, `Field-<key>` and `Field-<key>NotText`.
     */
   object Labels {
     def apply(key: String): LanguageMapContentId = LanguageMapContentId("workbookEditor", key)
@@ -184,5 +184,8 @@ object WorkbookEditorState {
     def templateInfo(template: ElementTemplate): LanguageMapContentId = apply(s"Template-${template.key}Info")
 
     def field(field: AuthoringField): LanguageMapContentId = apply(s"Field-${field.key}")
+
+    /** Why a field's value cannot be edited here (`Field-<key>NotText`). */
+    def fieldNotText(field: AuthoringField): LanguageMapContentId = apply(s"Field-${field.key}NotText")
   }
 }

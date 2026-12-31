@@ -89,7 +89,8 @@ object ElementTemplate {
     }),
     ElementTemplate("TextAnswer", TemplateCategory.Interaction, draft => {
       val languages = draft.languages
-      val accepted = Placeholders.Answer.in(languages.defaultHumanLanguage.getOrElse(languages.availableHumanLanguages.head))
+      // Accepted spellings are the same in every language: the placeholder in the workbook's first language.
+      val accepted = languages.defaultHumanLanguage.orElse(languages.availableHumanLanguages.headOption).fold(Placeholders.Answer.english)(Placeholders.Answer.in)
       (TextInteraction(draft.newId("answer"), Some(TextCheck(AcceptedAnswer.spellings(accepted)))), Set.empty)
     }),
     ElementTemplate("Programming", TemplateCategory.Interaction, draft => {
@@ -200,18 +201,17 @@ object AuthoringField {
     * cards are kept, not edited: explanations move with their options.
     */
   private def choiceFields(choice: WorkbookContentChoiceInteraction): Seq[AuthoringField] = {
-    val multiple = choice.config.allowMultipleSelected.contains(true)
-    def correct(option: ChoiceOptionWorkbookContent) = option.gradingForChoice.exists(_.answerCorrectness.isCorrect)
+    val multiple = choice.config.multiple
 
     /** The one rule of a choice's options in the editor: at least one; a graded choice has a right option, a single
       * choice only one (as [[it.evadid.workbook.content.WorkbookFactory]] builds them).
       */
-    def checked(options: Seq[ChoiceOptionWorkbookContent], multiple: Boolean): Either[WorkbookEditProblem, Seq[ChoiceOptionWorkbookContent]] = {
+    def checked(options: Seq[ChoiceOptionWorkbookContent], asMultiple: Boolean): Either[WorkbookEditProblem, Seq[ChoiceOptionWorkbookContent]] = {
       val graded = options.exists(_.gradingForChoice.isDefined)
-      val right = options.count(correct)
+      val right = options.count(_.isCorrect)
       if options.isEmpty then Left(WorkbookEditProblem.NoOption)
       else if graded && right == 0 then Left(WorkbookEditProblem.NoCorrectOption)
-      else if graded && !multiple && right > 1 then Left(WorkbookEditProblem.SeveralCorrectOptions)
+      else if graded && !asMultiple && right > 1 then Left(WorkbookEditProblem.SeveralCorrectOptions)
       else Right(options)
     }
 
@@ -229,7 +229,7 @@ object AuthoringField {
         case _ => Nil
       }
       // A single choice has one right option: marking one right marks the others wrong.
-      label ++ option.gradingForChoice.map(_ => Flag("Correct", correct(option), right => withOptions(choice.options.zipWithIndex.map {
+      label ++ option.gradingForChoice.map(_ => Flag("Correct", option.isCorrect, right => withOptions(choice.options.zipWithIndex.map {
         case (other, at) if at == index => other.copy(gradingForChoice = Some(GradingForChoice.whether(right)))
         case (other, _) if right && !multiple => other.copy(gradingForChoice = Some(GradingForChoice.whether(false)))
         case (other, _) => other

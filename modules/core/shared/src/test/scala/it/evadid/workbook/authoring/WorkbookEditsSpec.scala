@@ -100,7 +100,7 @@ class WorkbookEditsSpec extends FunSuite {
     val (withChoice, choiceId) = WorkbookEdits.insert(draft, InsertionSlot(box, 0), template("Choice")).ok
     def choice(d: WorkbookDraft) = d.workbook.allChildrenFullSubtree.collectFirst { case c: WorkbookContentChoiceInteraction if c.elementId == choiceId => c }.get
     def options(d: WorkbookDraft) = AuthoringField.of(choice(d), d).collectFirst { case parts: AuthoringField.Parts => parts }.get
-    def right(d: WorkbookDraft) = choice(d).options.map(_.gradingForChoice.exists(_.answerCorrectness.isCorrect))
+    def right(d: WorkbookDraft) = choice(d).options.map(_.isCorrect)
     def flag(d: WorkbookDraft, part: Int) = options(d).parts(part).collectFirst { case flag: AuthoringField.Flag => flag }.get
     assertEquals(right(withChoice), Seq(true, false))
 

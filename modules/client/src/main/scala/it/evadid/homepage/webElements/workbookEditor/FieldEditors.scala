@@ -91,12 +91,12 @@ final class FieldEditors(fullInfo: FullInfo, state: WorkbookEditorState) {
         case AuthoringField.Code(_, id) => code(draft, id)
         case AuthoringField.Flag(_, _, _) => emptyNode
         case AuthoringField.Languages(_, chosen, offered, set) => div(cls := "workbook-editor__choices", offered.map(language =>
-          label(cls := "workbook-editor__choice", input(typ := "checkbox", checked := chosen.contains(language),
-            onChange.mapToChecked --> (on => commitElement(set(if on then (chosen :+ language).distinct else chosen.filterNot(_ == language))))),
+          label(cls := "workbook-editor__choice", input(typ := "checkbox", controlled(checked <-- Val(chosen.contains(language)),
+            onClick.mapToChecked --> (on => commitElement(set(if on then (chosen :+ language).distinct else chosen.filterNot(_ == language)))))),
             UiIcon.of(language).element, LanguageProfile.displayName(language))))
-        case AuthoringField.Program(_, None, _) => p(cls := "workbook-editor__note", child.text <-- textOf(Labels("ProgramNotText")))
+        case AuthoringField.Program(_, None, _) => p(cls := "workbook-editor__note", child.text <-- textOf(Labels.fieldNotText(field)))
         case AuthoringField.Program(_, Some((language, text)), set) => program(language, text, set)
-        case AuthoringField.Lines(_, None, _) => p(cls := "workbook-editor__note", child.text <-- textOf(Labels("LinesNotText")))
+        case AuthoringField.Lines(_, None, _) => p(cls := "workbook-editor__note", child.text <-- textOf(Labels.fieldNotText(field)))
         case AuthoringField.Lines(_, Some(lines), set) => committedLines(lines, set)
         case AuthoringField.Parts(_, parts, add, remove, move) => partsList(draft, parts, add, remove, move)
       })
@@ -110,13 +110,11 @@ final class FieldEditors(fullInfo: FullInfo, state: WorkbookEditorState) {
     cls := "workbook-editor__button", title <-- textOf(Labels(caption)), aria.label <-- textOf(Labels(caption)), icon.element,
     onClick --> (_ => action()))
 
-  /** Lines written into the element when the area is left; blank lines are dropped. */
-  private def committedLines(lines: Seq[String], set: Seq[String] => Either[WorkbookEditProblem, WorkbookElement]): TextArea = {
-    val written = Var(lines.mkString("\n"))
+  /** Lines written into the element when the area is left, like [[committedInput]]; blank lines are dropped. */
+  private def committedLines(lines: Seq[String], set: Seq[String] => Either[WorkbookEditProblem, WorkbookElement]): TextArea =
     textArea(cls := "workbook-editor__area", rows := (lines.size + 1).max(3), spellCheck := false,
-      controlled(value <-- written.signal, onInput.mapToValue --> written.writer),
-      onBlur --> (_ => commitElement(set(written.now().split("\n").toSeq))))
-  }
+      value := lines.mkString("\n"),
+      onBlur.mapToValue --> (text => commitElement(set(text.split("\n").toSeq))))
 
   /** Each part numbered, with its fields and buttons to move or remove it, then a button adding one. */
   private def partsList(draft: Signal[WorkbookDraft], parts: Seq[Seq[AuthoringField]],
@@ -130,7 +128,7 @@ final class FieldEditors(fullInfo: FullInfo, state: WorkbookEditorState) {
           iconButton(UiIcon.ArrowDown, "MoveDown", () => commitElement(move(index, 1))),
           iconButton(UiIcon.Close, "Remove", () => commitElement(remove(index)))),
         fields.map(field(draft, _)))),
-      button(typ := "button", cls := "workbook-editor__button", span("+ ", child.text <-- textOf(Labels("AddPart"))),
+      button(typ := "button", cls := "workbook-editor__button", span("+ ", child.text <-- textOf(Labels("Add"))),
         onClick --> (_ => state.edit(current => add(current).flatMap((element, texts) => WorkbookEdits.update(current, element, texts))))))
 
   /** A start program: its language and its text, written into the exercise when it is left; a program that cannot be

@@ -32,14 +32,14 @@ case class WorkbookContentChoiceInteraction(elementId: ElementId, config: Choice
   override def shownContents: Seq[WorkbookContent] = options.map(_.content)
 
   override val gradingElements = Option.when(options.forall(_.gradingForChoice.nonEmpty))(
-    ChoiceGrader(options, config.allowMultipleSelected.contains(true), config.gradingBehavior, explanations)).toSeq
+    ChoiceGrader(options, config.multiple, config.gradingBehavior, explanations)).toSeq
 
   override val scaffoldingElements = Option.when(hintCards.nonEmpty)(
     HintCardScaffolder[ChoiceState, Unit, Unit](hintCards)).toSeq
 
   override def validateState(state: ChoiceState): Unit = {
     require(state.selectionEvents.forall(event => options.contains(event.selected)), "Stored choice does not belong to this exercise")
-    require(config.allowMultipleSelected.contains(true) || state.selectedOptions.size <= 1, "Only one choice may be selected")
+    require(config.multiple || state.selectedOptions.size <= 1, "Only one choice may be selected")
   }
 
   /** Indices of the selected options that are graded incorrect. */
@@ -51,7 +51,7 @@ case class WorkbookContentChoiceInteraction(elementId: ElementId, config: Choice
     val option = options(index)
     if state.selectedOptions.contains(option) == selected then state
     else {
-      val removed = if selected && !config.allowMultipleSelected.contains(true) then state.selectedOptions else Seq.empty
+      val removed = if selected && !config.multiple then state.selectedOptions else Seq.empty
       state.copy(selectionEvents = state.selectionEvents ++ removed.map(ChoiceSelectedEvent(timestamp, _, false)) :+
         ChoiceSelectedEvent(timestamp, option, selected))
     }
@@ -59,7 +59,10 @@ case class WorkbookContentChoiceInteraction(elementId: ElementId, config: Choice
 }
 
 object WorkbookContentChoiceInteraction {
-  case class ChoiceConfig(instruction: LanguageMapContentId, allowMultipleSelected: Option[Boolean], gradingBehavior: FeedbackRunningBehavior) derives ReadWriter
+  case class ChoiceConfig(instruction: LanguageMapContentId, allowMultipleSelected: Option[Boolean], gradingBehavior: FeedbackRunningBehavior) derives ReadWriter {
+    /** Whether several options may be selected; a choice without the setting is a single choice. */
+    def multiple: Boolean = allowMultipleSelected.contains(true)
+  }
 
   case class GradingForChoice(answerCorrectness: Verdict, feedbackIfChosen: LanguageMapContentId) derives ReadWriter
 
@@ -70,7 +73,10 @@ object WorkbookContentChoiceInteraction {
       if correct then GradingForChoice(Verdict.Correct, ChoiceGrader.correct) else GradingForChoice(Verdict.Incorrect, ChoiceGrader.tryAgain)
   }
 
-  case class ChoiceOptionWorkbookContent(content: WorkbookContent, gradingForChoice: Option[GradingForChoice]) derives ReadWriter
+  case class ChoiceOptionWorkbookContent(content: WorkbookContent, gradingForChoice: Option[GradingForChoice]) derives ReadWriter {
+    /** Whether the option is graded right. */
+    def isCorrect: Boolean = gradingForChoice.exists(_.answerCorrectness.isCorrect)
+  }
 
   case class ChoiceSelectedEvent(timestamp: Instant, selected: ChoiceOptionWorkbookContent, isSelected: Boolean = true) derives ReadWriter
 
