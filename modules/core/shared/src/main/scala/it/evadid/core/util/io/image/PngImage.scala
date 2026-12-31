@@ -1,13 +1,14 @@
 package it.evadid.core.util.io.image
 
+import it.evadid.core.datastructures.color.RGBColor
 import it.evadid.core.util.io.zip.{ZipArchive, ZipInflater}
 
 import java.nio.charset.StandardCharsets.US_ASCII
 import scala.concurrent.{ExecutionContext, Future}
 import scala.util.control.NonFatal
 
-/** A decoded PNG image: its size and its colours row by row, each as `0xRRGGBB` (transparency is dropped). */
-final case class PngImage(width: Int, height: Int, colors: Vector[Int])
+/** A decoded PNG image: its size and its colours row by row (transparency is dropped). */
+final case class PngImage(width: Int, height: Int, colors: Vector[RGBColor])
 
 /** PNG files without dependencies, so the browser and the JVM decode alike: 8 bits per channel, grey, grey with alpha,
   * palette, RGB or RGBA, not interlaced. Other PNGs are refused with a reason rather than read half. User: the network
@@ -26,7 +27,7 @@ object PngImage {
       chunks <- chunks(bytes)
       header <- chunks.find(_.kind == "IHDR").toRight("The PNG has no header").flatMap(chunk => header(chunk.data))
       _ <- Either.cond(header.width.toLong * header.height <= maxPixels, (), s"The image has more than $maxPixels pixels")
-      palette = chunks.find(_.kind == "PLTE").map(_.data.grouped(3).collect { case Array(r, g, b) => rgb(r & 255, g & 255, b & 255) }.toVector)
+      palette = chunks.find(_.kind == "PLTE").map(_.data.grouped(3).collect { case Array(r, g, b) => RGBColor(r & 255, g & 255, b & 255) }.toVector)
       _ <- Either.cond(!header.palette || palette.nonEmpty, (), "The PNG has no palette")
       zlib = Array.concat(chunks.filter(_.kind == "IDAT").map(_.data) *)
       _ <- Either.cond(zlib.length > 6 && (zlib(0) & 0x0F) == 8, (), "The PNG's image data is no zlib stream")
@@ -44,12 +45,10 @@ object PngImage {
     }
   }
 
-  private def rgb(r: Int, g: Int, b: Int): Int = (r << 16) | (g << 8) | b
-
-  private def color(channels: Vector[Int], header: Header, palette: Vector[Int]): Int =
-    if header.palette then palette.lift(channels(0)).getOrElse(0)
-    else if header.channels <= 2 then rgb(channels(0), channels(0), channels(0))
-    else rgb(channels(0), channels(1), channels(2))
+  private def color(channels: Vector[Int], header: Header, palette: Vector[RGBColor]): RGBColor =
+    if header.palette then palette.lift(channels(0)).getOrElse(RGBColor.black)
+    else if header.channels <= 2 then RGBColor(channels(0), channels(0), channels(0))
+    else RGBColor(channels(0), channels(1), channels(2))
 
   private def u32(bytes: Array[Byte], at: Int): Long =
     (0 until 4).foldLeft(0L)((value, i) => (value << 8) | (bytes(at + i) & 255))

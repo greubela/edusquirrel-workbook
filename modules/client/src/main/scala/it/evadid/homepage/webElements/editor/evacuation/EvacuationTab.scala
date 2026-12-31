@@ -40,7 +40,7 @@ object EvacuationTab {
     * shows only one of them.
     */
   def modes(fullInfo: FullInfo, only: Option[SimulatorMode]): EditorModes[SimulatorMode] = {
-    val (first, others) = only.fold((SimulatorMode.Build, Seq(SimulatorMode.Simulate)))(mode => (mode, Nil))
+    val (first, others) = only.fold((SimulatorMode.Build, SimulatorMode.values.toSeq.filterNot(_ == SimulatorMode.Build)))(mode => (mode, Nil))
     EditorModes("evacuation", first, others, _.name, icon, mode => textOf(fullInfo, s"evacuationMode$mode"), textOf(fullInfo, "evacuationModes"))
   }
 

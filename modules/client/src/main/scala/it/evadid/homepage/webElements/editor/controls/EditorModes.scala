@@ -11,8 +11,7 @@ import it.evadid.homepage.webElements.basic.{HtmlTabElement, HtmlTabbedElement, 
   */
 final class EditorModes[M](id: String, first: M, others: Seq[M], name: M => String, icon: M => UiIcon, text: M => Signal[String],
     label: Signal[String]) {
-  /** The modes there are, in the order of their tabs. */
-  val modes: Seq[M] = first +: others
+  private val modes: Seq[M] = first +: others
 
   private val current = Var(first)
 
@@ -24,7 +23,7 @@ final class EditorModes[M](id: String, first: M, others: Seq[M], name: M => Stri
     val tabs = modes.map(mode => mode -> HtmlTabElement.of(s"$id-mode-${name(mode)}", icon(mode), text(mode), () => content(mode)))
     HtmlTabbedElement[Any, HtmlTabElement[Any]](Val(tabs.map(_._2)), (), chosen.map(mode => tabs.collectFirst { case (`mode`, tab) => tab }),
       tab => tabs.collectFirst { case (mode, `tab`) => mode }.foreach(current.set), label)
-      .element(root = Seq(cls := "editor-modes"), onlyWithChoice = true)
+      .element(onlyWithChoice = true)
   }
 
   /** The side tabs of the chosen mode among `tabs`, each given with the mode it serves. */

@@ -1,11 +1,18 @@
 package it.evadid.workbook.interactions.network
 
+import it.evadid.core.util.text.Percent
+
+import scala.util.Random
+
 /** A training step: the network after training on `images` training images in an order drawn from a seed, how many
   * of them it classified correctly just before learning from each (NetVisard's training statistic), and the last
   * image with the class it chose for it.
   */
 final case class TrainingStep(network: NeuralNetwork, images: Int, hits: Int, last: Option[(NetworkImage, Int)]) {
-  def hitRate: Double = if images == 0 then 0 else hits.toDouble / images
+  def hitPercent: Int = Percent.roundedDown(hits, images)
+
+  /** Whether the weights grew beyond all numbers, so that [[network]] is of no use. */
+  def diverged: Boolean = !NeuralNetwork.isValid(network)
 }
 
 /** How many of the training images a training step takes, as NetVisard offers them. */
@@ -27,6 +34,7 @@ enum TrainingAmount {
 final case class NetworkTest(chosen: Seq[Int], expected: Seq[Int]) {
   def correct: Int = chosen.zip(expected).count(_ == _)
   def total: Int = expected.size
+  def percent: Int = Percent.roundedDown(correct, total)
   def accuracy: Double = if total == 0 then 0 else correct.toDouble / total
 }
 
@@ -39,7 +47,7 @@ object NetworkRuns {
     val pool = images.training
     if (!images.fits(network) || pool.isEmpty || count <= 0) TrainingStep(network, 0, 0, None)
     else {
-      val order = LazyList.from(0).flatMap(round => Seeded(seed + round).permutation(pool.size)).take(count).map(pool)
+      val order = LazyList.from(0).flatMap(round => Random(seed + round).shuffle(pool.indices.toVector)).take(count).map(pool)
       val trained = order.foldLeft(TrainingStep(network, 0, 0, None)) { (step, image) =>
         val input = image.input
         val chosen = step.network.classify(input)

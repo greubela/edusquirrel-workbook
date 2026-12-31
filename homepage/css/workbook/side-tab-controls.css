@@ -12,5 +12,6 @@
 .side-tab-panel textarea { box-sizing: border-box; width: 100%; font-family: var(--font-family-code); word-break: break-all; }
 .side-tab-choices { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
 .side-tab-choices > .framed-choice { display: flex; padding: var(--space-xs); }
+.side-tab-choices > .framed-choice > .ui-icon { width: var(--side-tab-choice-icon-size); height: var(--side-tab-choice-icon-size); }
 /* Toolbars in a side tab wrap instead of scrolling like Eva's. */
 .side-tab-tools.eva-editor__segments[role] { flex-wrap: wrap; overflow: visible; gap: var(--space-sm); }

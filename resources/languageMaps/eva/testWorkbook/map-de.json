@@ -82,5 +82,7 @@
   "limitsTestClampOutside": "clamp setzt eine Zahl außerhalb des Bereichs auf die nächste Grenze.",
   "networkSection": "Netztrainer",
   "networkExerciseTitle": "Ein Netz trainieren",
-  "networkTask": "Trainiere ein Netz, das mindestens 70 % der Graustufen-Testbilder richtig erkennt. Die Bilder sind 2 × 2 Pixel groß und sollen als dunkel, grau oder hell erkannt werden."
+  "networkTask": "Trainiere ein Netz, das mindestens 70 % der Graustufen-Testbilder richtig erkennt. Die Bilder sind 2 × 2 Pixel groß und sollen als dunkel, grau oder hell erkannt werden.",
+  "networkWeightsTitle": "Ein Netz von Hand einstellen",
+  "networkWeightsTask": "Dieses Netz erkennt noch nichts, alle Gewichte sind 0. Stelle sie von Hand so ein, dass es mindestens 70 % der Testbilder richtig erkennt."
 }

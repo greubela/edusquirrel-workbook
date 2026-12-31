@@ -11,9 +11,9 @@ final case class NetworkLayout(layers: Seq[Int]) {
   import NetworkLayout.*
 
   /** The neurons drawn for `layer`, its bias neuron included. */
-  def neurons(layer: Int): Int = if layer == layers.size - 1 then layers(layer) else layers(layer) + 1
+  def neurons(layer: Int): Int = if layer == layers.size - 1 then layers(layer) else NeuralNetwork.sources(layers, layer)
 
-  def isBias(layer: Int, neuron: Int): Boolean = neuron == layers(layer)
+  def isBias(layer: Int, neuron: Int): Boolean = layer < layers.size - 1 && neuron == layers(layer)
 
   private def spacing(layer: Int): Double = math.min(maxSpacing, (height - 2 * margin) / math.max(1, neurons(layer) - 1))
 

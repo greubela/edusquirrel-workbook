@@ -979,7 +979,7 @@
   "NetworkEditor-ActivationLogistic": "logistisk",
   "NetworkEditor-Progress": "Træning",
   "NetworkEditor-Trained": {"template": "Trænet med _ billeder."},
-  "NetworkEditor-Reset": "Nulstil",
+  "NetworkEditor-BuiltIn": "Indbygget",
   "NetworkEditor-DatasetInfo": {"template": "_ træningsbilleder, _ testbilleder. Klasser: _"},
   "NetworkEditor-DatasetGrayscale": "Gråtoner 2 × 2",
   "NetworkEditor-DatasetSmallFlags": "Flag 3 × 3",

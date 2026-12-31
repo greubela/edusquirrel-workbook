@@ -3,8 +3,8 @@ package it.evadid.workbook.interactions.network
 import upickle.default.{ReadWriter, readwriter}
 
 /** NetVisard's text files of a network, the one format of the network trainer's answers, imports and exports: the
-  * activation's number, a learning rate (read past, written as [[learningRate]]), the layers (`5;16;8;3;`), then per layer its weights row by row, each value
-  * followed by `;`, and last how many images it was trained with (NetVisard reads the last line for it; older files
+  * activation's number, a learning rate (read past, written as [[learningRate]]), the layers (`5;16;8;3;`),
+  * then per layer its weights row by row, each value followed by `;`, and last how many images it was trained with (NetVisard reads the last line for it; older files
   * leave it out). NetVisard has biases only in the input: an input layer with one neuron more than the image has pixels
   * feeds that neuron a constant 1. The other layers' biases follow the weights here as one more line each, their weights
   * to the next layer, which NetVisard's own loading does not read. A bias a file leaves out has weights 0.
@@ -29,7 +29,8 @@ object NetVisardFormat {
         .toRight(s"Line ${line + 1} does not hold $rows × $columns weights")
     for {
       activation <- lines.headOption.flatMap(_.toIntOption).flatMap(Activation.ofNetVisard).toRight("The first line names no activation function")
-      sizes <- lines.lift(2).map(_.split(";").toSeq.map(_.trim).filter(_.nonEmpty).flatMap(_.toIntOption)).filter(_.size >= 2)
+      sizes <- lines.lift(2).map(_.split(";").toSeq.map(_.trim).filter(_.nonEmpty).map(_.toIntOption.filter(_ > 0)))
+        .filter(_.size >= 2).filterNot(_.contains(None)).map(_.flatten)
         .toRight("The third line names no layers")
       inputBias <- pixels.fold(Right(true))(count => sizes.head - count match {
         case 0 => Right(false)
@@ -64,8 +65,7 @@ object NetVisardFormat {
 }
 
 /** The network trainer's answer, as a NetVisard file holds it ([[NetVisardFormat]]): the network and how many images it
-  * was trained with. The history
-  * keeps it as that file's text.
+  * was trained with. The history keeps it as that file's text.
   */
 final case class NetworkAnswer(network: NeuralNetwork, trainedImages: Int) {
   /** The answer after a training step ([[NetworkRuns.train]]). */

@@ -87,7 +87,7 @@ case class EvacuationSimulationEditor(fullInfo: FullInfo, answer: Var[Evacuation
         Seq("evacuationSpeedInvalid", "evacuationRunLimit"), (key => t(key)))((key, invalid) =>
         if (invalid) Some("evacuationSpeedInvalid" -> Nil) else Option.when(key.nonEmpty)(key ->
           Seq(EvacuationRun.maxCells.toString, EvacuationRun.maxPeople.toString)))),
-      child.maybe <-- playback.ready.signal.distinct.map(ready => Option.when(ready)(div(cls := "evacuation-card",
+      child.maybe <-- playback.ready.signal.distinct.map(ready => Option.when(ready)(div(cls := "side-tab-card",
         AnswerHistory.group(t("evacuationCardRun"),
           AnswerHistory.button(UiIcon.Reset, t("evacuationRestart"), disabled <-- playback.step.signal.map(_ == 0), onClick --> (_ => playback.reset())),
           AnswerHistory.button(UiIcon.HistoryBack, t("evacuationPrevious"), disabled <-- playback.step.signal.map(_ == 0), onClick --> (_ => playback.previous())),

@@ -40,7 +40,7 @@ final class NetworkTrainerTabs(fullInfo: FullInfo, answer: Var[NetworkAnswer], d
     val hidden = Var(hiddenLayers(answer.now().network))
     val images = data.images.map(_.toOption)
 
-    def renew(): Unit = for (set <- data.images.now().toOption; layers <- readLayers(hidden.now()))
+    def renew(): Unit = for (set <- data.images.now().toOption; layers <- NeuralNetwork.readHiddenLayers(hidden.now()))
       answer.update(current => NetworkAnswer(NeuralNetwork.random(set.pixels +: layers :+ set.labels.size, current.network.activation, Random.nextLong()), 0))
 
     SideTabControls.panel(
@@ -48,27 +48,24 @@ final class NetworkTrainerTabs(fullInfo: FullInfo, answer: Var[NetworkAnswer], d
         answer.signal.map(current => hiddenLayers(current.network)).distinct.changes --> hidden.writer,
         SideTabControls.fields(
           t(InteractionEditorLabel.NetworkEditor("HiddenLayers")) -> input(typ := "text", placeholder := "8, 4", controlled(value <-- hidden.signal, onInput.mapToValue --> hidden.writer),
-            aria.invalid <-- hidden.signal.map(readLayers(_).isEmpty.toString))),
+            aria.invalid <-- hidden.signal.map(NeuralNetwork.readHiddenLayers(_).isEmpty.toString))),
         p(text <-- fullInfo.signals.textSignal(InteractionEditorLabel.NetworkEditor("HiddenLayersHint"),
-          Seq((NeuralNetwork.maxLayers - 2).toString, NeuralNetwork.maxNeuronsPerLayer.toString))),
+          Seq(NeuralNetwork.maxHiddenLayers.toString, NeuralNetwork.maxHiddenNeurons.toString))),
         SideTabControls.tools(SideTabControls.iconButton(UiIcon.Reset, t(InteractionEditorLabel.NetworkEditor("NewNetwork")),
-          disabled <-- hidden.signal.combineWith(images).map((typed, set) => readLayers(typed).isEmpty || set.isEmpty), onClick --> (_ => renew())))),
-      SideTabControls.card(fullInfo, InteractionEditorLabel.NetworkEditor("Activation"), SideTabControls.tools(role := "group", aria.label <-- t(InteractionEditorLabel.NetworkEditor("Activation")),
-        Activation.values.toSeq.map(option => button(typ := "button", text <-- t(activationName(option)),
-          aria.pressed <-- answer.signal.map(current => (current.network.activation == option).toString),
-          onClick --> (_ => answer.update(current => current.copy(network = current.network.copy(activation = option)))))))),
+          disabled <-- hidden.signal.combineWith(images).map((typed, set) => NeuralNetwork.readHiddenLayers(typed).isEmpty || set.isEmpty), onClick --> (_ => renew()))),
+        SideTabControls.fields(t(InteractionEditorLabel.NetworkEditor("Activation")) -> SideTabControls.Choices.named[Activation](Activation.values.toSeq,
+          option => t(activationName(option)), answer.signal.map(_.network.activation),
+          option => answer.update(current => current.copy(network = current.network.copy(activation = option)))))),
       SideTabControls.card(fullInfo, InteractionEditorLabel.NetworkEditor("Progress"),
         p(text <-- fullInfo.signals.textSignal(InteractionEditorLabel.NetworkEditor("Trained"), answer.signal.map(current => Seq(current.trainedImages.toString)))),
-        SideTabControls.tools(reset.button(t(InteractionEditorLabel.NetworkEditor("Reset"))))))
+        SideTabControls.tools(reset.button(t(InteractionEditorLabel.Editor("Reset"))))))
   }
 
   private def dataset: Element = {
     val problem = Var(Option.empty[String])
 
     def upload(chosen: dom.File): Unit = BrowserFiles.bytes(chosen).flatMap(NetworkImages.load).onComplete {
-      case Success(Right(images)) =>
-        problem.set(None)
-        data.source.set(Source.Uploaded(chosen.name, images))
+      case Success(Right(images)) => data.source.set(Source.Uploaded(chosen.name, images))
       case Success(Left(reason)) => problem.set(Some(reason))
       case Failure(error) => problem.set(Some(error.getMessage))
     }
@@ -76,9 +73,11 @@ final class NetworkTrainerTabs(fullInfo: FullInfo, answer: Var[NetworkAnswer], d
     val choice = FileChoice(".zip,application/zip", multiple = false, _.headOption.foreach(upload), hidden = true)
     SideTabControls.panel(
       SideTabControls.card(fullInfo, InteractionEditorLabel.NetworkEditor("TabDataset"),
-        if data.free then SideTabControls.tools(role := "group", aria.label <-- t(InteractionEditorLabel.NetworkEditor("TabDataset")), NetworkDataset.values.toSeq.map(option =>
-          button(typ := "button", text <-- t(datasetName(option)), aria.pressed <-- data.source.signal.map(current => (current == Source.BuiltIn(option)).toString),
-            onClick --> (_ => data.source.set(Source.BuiltIn(option))))))
+        data.source.signal.changes --> (_ => problem.set(None)),
+        if data.free then SideTabControls.fields(t(InteractionEditorLabel.NetworkEditor("BuiltIn")) -> SideTabControls.Choices.named[Source](NetworkDataset.values.toSeq.map(Source.BuiltIn(_)), {
+          case Source.BuiltIn(option) => t(datasetName(option))
+          case Source.Uploaded(name, _) => Val(name)
+        }, data.source.signal, data.source.set))
         else p(child.maybe <-- data.source.signal.map {
           case Source.BuiltIn(option) => Some(span(text <-- t(datasetName(option))))
           case Source.Uploaded(name, _) => Some(span(name))
@@ -100,25 +99,25 @@ final class NetworkTrainerTabs(fullInfo: FullInfo, answer: Var[NetworkAnswer], d
 
   /** Why the network cannot work with the images now: they are loading, failed to load, or are made for another network. */
   def imagesStatus: HtmlElement = p(role := "status", cls := "network-trainer__problem",
-    child.text <-- data.images.combineWith(answer.signal.map(_.network.layers).distinct, t(InteractionEditorLabel.NetworkEditor("DatasetLoading")), t(InteractionEditorLabel.NetworkEditor("DatasetFailed")),
+    child.text <-- data.images.combineWith(answer.signal.map(_.network).distinct, t(InteractionEditorLabel.NetworkEditor("DatasetLoading")), t(InteractionEditorLabel.NetworkEditor("DatasetFailed")),
       t(InteractionEditorLabel.NetworkEditor("DatasetMisfit"))).map {
       case (Loadable.Pending, _, loading, _, _) => loading
       case (failed: Loadable.Failed, _, _, template, _) => template.filledIn(Seq(failed.message))
-      case (Loadable.Ready(set), layers, _, _, template) =>
-        if layers.headOption.contains(set.pixels) && layers.lastOption.contains(set.labels.size) then ""
+      case (Loadable.Ready(set), current, _, _, template) =>
+        if set.fits(current) then ""
         else template.filledIn(Seq(set.pixels.toString, set.labels.size.toString))
     })
 
   private def file: Element = {
     val invalid = Var(false)
 
-    def open(chosen: dom.File): Unit = BrowserFiles.bytes(chosen).foreach(bytes =>
-      NetVisardFormat.read(String(bytes, UTF_8), data.images.now().toOption.map(_.pixels)) match {
-        case Right(read) =>
-          invalid.set(false)
-          answer.set(read)
-        case Left(_) => invalid.set(true)
-      })
+    def open(chosen: dom.File): Unit = BrowserFiles.bytes(chosen).map(bytes =>
+      NetVisardFormat.read(String(bytes, UTF_8), data.images.now().toOption.map(_.pixels))).onComplete {
+      case Success(Right(read)) =>
+        invalid.set(false)
+        answer.set(read)
+      case _ => invalid.set(true)
+    }
 
     val choice = FileChoice(".txt,text/plain", multiple = false, _.headOption.foreach(open), hidden = true)
     SideTabControls.panel(SideTabControls.card(fullInfo, InteractionEditorLabel.NetworkEditor("File"),
@@ -133,13 +132,6 @@ final class NetworkTrainerTabs(fullInfo: FullInfo, answer: Var[NetworkAnswer], d
 
 object NetworkTrainerTabs {
   private val fileName = "network.txt"
-
-  /** The hidden layers typed as numbers with commas between them; none where they make no network ([[NeuralNetwork.isValid]]). */
-  private def readLayers(text: String): Option[Seq[Int]] = {
-    val parts = text.split("[,;\\s]+").toSeq.filter(_.nonEmpty)
-    Some(parts.flatMap(_.toIntOption)).filter(layers => layers.size == parts.size && layers.size <= NeuralNetwork.maxLayers - 2 &&
-      layers.forall(neurons => neurons >= 1 && neurons <= NeuralNetwork.maxNeuronsPerLayer))
-  }
 
   private def activationName(activation: Activation): LanguageMapContentId = activation match {
     case Activation.Tanh => InteractionEditorLabel.NetworkEditor("ActivationTanh")

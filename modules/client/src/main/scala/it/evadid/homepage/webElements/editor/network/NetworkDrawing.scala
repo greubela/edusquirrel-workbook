@@ -59,7 +59,7 @@ final class NetworkDrawing(fullInfo: FullInfo, network: Signal[NeuralNetwork], v
 
   private def line(layout: NetworkLayout, connection: Connection, weight: Double, strength: Double, extra: String = ""): SvgElement = {
     val (start, end) = (layout.start(connection), layout.end(connection))
-    svg.line(svg.cls := s"network-edge network-edge--${sign(weight)} $extra",
+    svg.line(svg.cls := s"network-edge--${sign(weight)} $extra",
       svg.x1 := start.x.toString, svg.y1 := start.y.toString, svg.x2 := end.x.toString, svg.y2 := end.y.toString,
       svg.opacity := (0.1 + 0.9 * strength).toString, svg.strokeWidth := (1 + 1.5 * strength).toString)
   }
@@ -75,8 +75,7 @@ final class NetworkDrawing(fullInfo: FullInfo, network: Signal[NeuralNetwork], v
         svg.cls <-- value.map(shown => s"network-neuron__value network-neuron__value--${sign(shown.getOrElse(0))}"),
         svg.opacity <-- value.map(_.fold(0.0)(_.abs.min(1)).toString)),
       Option.when(bias && layout.radius(layer) >= biasTextRadius)(svg.text(svg.x := at.x.toString, svg.y := at.y.toString, "1")),
-      Option.when(layer == layout.layers.size - 1)(svg.text(svg.cls := "network-neuron__class",
-        svg.x := (at.x + layout.radius(layer) + 6).toString, svg.y := at.y.toString, child.text <-- classes.map(_.lift(index).getOrElse("")))),
+      Option.when(layer == layout.layers.size - 1)(svg.text(svg.x := (at.x + layout.radius(layer) + 6).toString, svg.y := at.y.toString, child.text <-- classes.map(_.lift(index).getOrElse("")))),
       choosing.map(target => Seq[Modifier[SvgElement]](
         svg.cls := "network-neuron--choice", svg.svgAttr("tabindex", StringAsIsCodec, None) := "0", svg.role := "button",
         svg.cls("network-neuron--chosen") <-- target.signal.map(_.contains(layer -> index)),
@@ -111,9 +110,10 @@ object NetworkDrawing {
 
   /** What a neuron (its layer and place in it) of a network with these layers is called. */
   def names(fullInfo: FullInfo): Signal[(Seq[Int], Int, Int) => String] =
-    Signal.combine(label(fullInfo, InteractionEditorLabel.NetworkEditor("Input")), label(fullInfo, InteractionEditorLabel.NetworkEditor("Layer")), label(fullInfo, InteractionEditorLabel.NetworkEditor("Output")),
+    Signal.combine(label(fullInfo, InteractionEditorLabel.NetworkEditor("Input")), label(fullInfo, InteractionEditorLabel.NetworkEditor("Layer")),
+      label(fullInfo, InteractionEditorLabel.NetworkEditor("Output")),
       label(fullInfo, InteractionEditorLabel.NetworkEditor("Bias"))).map((input, layerName, output, bias) => (layers, layer, neuron) =>
-      if layer < layers.size - 1 && neuron == layers(layer) then bias
+      if NetworkLayout(layers).isBias(layer, neuron) then bias
       else if layer == 0 then input.filledIn(Seq((neuron + 1).toString))
       else if layer == layers.size - 1 then output.filledIn(Seq((neuron + 1).toString))
       else layerName.filledIn(Seq(layer.toString, (neuron + 1).toString)))

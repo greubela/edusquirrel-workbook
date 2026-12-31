@@ -979,7 +979,7 @@
   "NetworkEditor-ActivationLogistic": "logistic",
   "NetworkEditor-Progress": "Training",
   "NetworkEditor-Trained": {"template": "Trained on _ images."},
-  "NetworkEditor-Reset": "Reset",
+  "NetworkEditor-BuiltIn": "Built in",
   "NetworkEditor-DatasetInfo": {"template": "_ training images, _ test images. Classes: _"},
   "NetworkEditor-DatasetGrayscale": "Greyscale 2 × 2",
   "NetworkEditor-DatasetSmallFlags": "Flags 3 × 3",

@@ -1,5 +1,6 @@
 package it.evadid.workbook.interactions.network
 
+import it.evadid.core.datastructures.color.RGBColor
 import it.evadid.core.util.io.image.PngImage
 import it.evadid.core.util.io.zip.ZipArchive
 import upickle.default.ReadWriter
@@ -22,19 +23,17 @@ enum NetworkDataset(val file: String, val pixels: Int, val classes: Int) derives
   def resourcePath: String = s"workbookresources/networkTraining/$file"
 
   /** Whether `network` reads these images and names their classes. */
-  def fits(network: NeuralNetwork): Boolean = network.inputs == pixels && network.outputs == classes
+  def fits(network: NeuralNetwork): Boolean = network.fits(pixels, classes)
 
-  /** An untrained network for these images: one hidden layer of 8 neurons, tanh, random weights from `seed`. */
-  def newNetwork(seed: Long = 1): NeuralNetwork = NeuralNetwork.random(Seq(pixels, 8, classes), Activation.Tanh, seed)
+  /** An untrained network for these images: one hidden layer of 8 neurons, tanh, the same random weights every time. */
+  def newNetwork: NeuralNetwork = NeuralNetwork.random(Seq(pixels, 8, classes), Activation.Tanh, seed = 1)
 }
 
-/** One image of a data set: the index of its class among the data set's labels and its pixels row by row, each colour
-  * as `0xRRGGBB`.
-  */
-final case class NetworkImage(label: Int, colors: Seq[Int]) {
+/** One image of a data set: the index of its class among the data set's labels and its pixels row by row. */
+final case class NetworkImage(label: Int, colors: Seq[RGBColor]) {
   /** What the network reads: each pixel's brightness from 0 to 1, weighted as NetVisard (and the eye) weighs colours. */
   def input: Seq[Double] =
-    colors.map(rgb => (0.2126 * ((rgb >> 16) & 0xFF) + 0.7152 * ((rgb >> 8) & 0xFF) + 0.0722 * (rgb & 0xFF)) / 255)
+    colors.map(color => (0.2126 * color.red + 0.7152 * color.green + 0.0722 * color.blue) / 255)
 }
 
 /** A data set's images: their size, the class names (`labels`, an output neuron each, in this order) and the images to
@@ -47,13 +46,12 @@ final case class NetworkImages(width: Int, height: Int, labels: Seq[String], tra
   def target(image: NetworkImage, activation: Activation): Seq[Double] =
     labels.indices.map(i => if i == image.label then 1.0 else activation.low)
 
-  /** Whether `network` reads these images and names their classes: one input per pixel, one output per class. */
-  def fits(network: NeuralNetwork): Boolean = network.inputs == pixels && network.outputs == labels.size
+  /** Whether `network` reads these images and names their classes. */
+  def fits(network: NeuralNetwork): Boolean = network.fits(pixels, labels.size)
 }
 
 object NetworkImages {
   val maxImages = 5000
-  val maxPixels = 1024
 
   /** What a data set's ZIP may hold: its images, a few other files, a few MB. */
   private val limits = ZipArchive.Limits(maxFileBytes = 1024 * 1024, maxArchiveBytes = 32 * 1024 * 1024, maxEntries = maxImages + 16)
@@ -62,7 +60,7 @@ object NetworkImages {
   def load(zip: Array[Byte])(using ExecutionContext): Future[Either[String, NetworkImages]] =
     ZipArchive.files(zip, limits).flatMap { files =>
       Future.traverse(files.filter(_._1.toLowerCase.endsWith(".png"))) { (name, bytes) =>
-        PngImage.decode(bytes, maxPixels).map(_.left.map(reason => s"$name: $reason").map(name -> _))
+        PngImage.decode(bytes, NeuralNetwork.maxOuterNeurons).map(_.left.map(reason => s"$name: $reason").map(name -> _))
       }
     }.map(decoded => decoded.collectFirst { case Left(reason) => reason }.toLeft(decoded.collect { case Right(file) => file }).flatMap(of))
       .recover { case NonFatal(error) => Left(Option(error.getMessage).getOrElse("The file is no ZIP archive")) }
@@ -77,13 +75,14 @@ object NetworkImages {
     })
     val sizes = named.map((_, _, file) => (file.width, file.height)).distinct
     sizes match {
-      case Seq((width, height)) if named.size <= maxImages && width * height <= maxPixels &&
+      case Seq((width, height)) if named.size <= maxImages && width * height <= NeuralNetwork.maxOuterNeurons &&
           named.forall((_, _, file) => file.colors.size == width * height) =>
         val labels = named.map(_._2).distinct.sorted
         def part(kind: String) = named.collect { case (`kind`, label, file) => NetworkImage(labels.indexOf(label), file.colors) }
-        Either.cond(labels.size >= 2, NetworkImages(width, height, labels, part("Train"), part("Test")), "The images name fewer than two classes")
+        Either.cond(labels.size >= 2 && labels.size <= NeuralNetwork.maxOuterNeurons,
+          NetworkImages(width, height, labels, part("Train"), part("Test")), s"The images do not name 2 to ${NeuralNetwork.maxOuterNeurons} classes")
       case Seq() => Left("No file is named <number>_<Train|Test>_<class>.png")
-      case Seq(_) => Left(s"A data set holds at most $maxImages images of at most $maxPixels pixels")
+      case Seq(_) => Left(s"A data set holds at most $maxImages images of at most $NeuralNetwork.maxOuterNeurons pixels")
       case _ => Left("The images are not all of one size")
     }
   }

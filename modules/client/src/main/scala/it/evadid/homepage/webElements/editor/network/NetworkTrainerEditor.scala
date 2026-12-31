@@ -3,7 +3,6 @@ package it.evadid.homepage.webElements.editor.network
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.core.datastructures.state.Loadable
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.basic.{HtmlTabElement, UiIcon}
 import it.evadid.homepage.webElements.editor.AnswerReset
@@ -32,8 +31,12 @@ final case class NetworkTrainerEditor(fullInfo: FullInfo, interaction: NetworkTr
   private val fitting: Signal[Option[NetworkImages]] = images.combineWith(network).map((found, current) => found.filter(_.fits(current)))
   private val classes: Signal[Seq[String]] = fitting.map(_.fold(Nil)(_.labels)).distinct
 
-  private val modes = EditorModes[NetworkTrainerMode]("network", NetworkTrainerMode.Weights, Seq(NetworkTrainerMode.Train, NetworkTrainerMode.Test),
-    _.name, _.icon, mode => t(mode.label), t(InteractionEditorLabel.NetworkEditor("Modes")))
+  private val modes = {
+    // At least one, which the interaction makes sure of.
+    val offered = NetworkTrainerMode.values.toSeq.filter(interaction.modes.contains)
+    EditorModes[NetworkTrainerMode]("network", offered.head, offered.tail, _.toString.toLowerCase, NetworkTrainerEditor.icon,
+      mode => t(NetworkTrainerEditor.label(mode)), t(InteractionEditorLabel.NetworkEditor("Modes")))
+  }
 
   /** The neuron whose incoming weights are changed: its layer and its place in it. */
   private val neuron = Var(Option.empty[(Int, Int)])
@@ -44,9 +47,11 @@ final case class NetworkTrainerEditor(fullInfo: FullInfo, interaction: NetworkTr
 
   private val learningRate = Var(NetworkTrainerEditor.learningRates.last)
   private val amount = Var[TrainingAmount](TrainingAmount.Images(100))
-  private val lastStep = Var(Option.empty[TrainingStep])
-  /** Whether the last step's weights grew beyond all numbers, so that the network stayed as it was. */
-  private val diverged = Var(false)
+  /** The last training step with the network it left as the answer: its own, or the one before where it diverged. */
+  private val lastStep = Var(Option.empty[(NeuralNetwork, TrainingStep)])
+  /** The last step while the answer still is the network it left. */
+  private val currentStep: Signal[Option[TrainingStep]] =
+    lastStep.signal.combineWith(network).map((last, current) => last.collect { case (left, step) if left == current => step })
 
   private def t(id: LanguageMapContentId): Signal[String] = fullInfo.signals.textSignal(id)
 
@@ -90,10 +95,8 @@ final case class NetworkTrainerEditor(fullInfo: FullInfo, interaction: NetworkTr
 
   private def train(): Unit = data.images.now().toOption.filter(_.fits(answer.now().network)).foreach { images =>
     val step = NetworkRuns.train(answer.now().network, images, amount.now().of(images.training.size), learningRate.now(), Random.nextLong())
-    val usable = NeuralNetwork.isValid(step.network)
-    diverged.set(!usable)
-    if usable then {
-      lastStep.set(Some(step))
+    lastStep.set(Some((if step.diverged then answer.now().network else step.network) -> step))
+    if !step.diverged then {
       shownImage.set(step.last.map(_._1))
       answer.update(_.after(step))
     }
@@ -112,16 +115,15 @@ final case class NetworkTrainerEditor(fullInfo: FullInfo, interaction: NetworkTr
         label(span(text <-- t(InteractionEditorLabel.NetworkEditor("LearningRate"))),
           select(NetworkTrainerEditor.learningRates.map(rate => option(value := rate.toString, BigDecimal(rate).bigDecimal.toPlainString)),
             controlled(value <-- learningRate.signal.map(_.toString), onChange.mapToValue.map(_.toDoubleOption).collect { case Some(rate) => rate } --> learningRate))),
-        SideTabControls.tools(role := "group", aria.label <-- t(InteractionEditorLabel.NetworkEditor("Images")), NetworkTrainerEditor.amounts.map(option =>
-          button(typ := "button", text <-- amountText(option), aria.pressed <-- amount.signal.map(current => (current == option).toString),
-            onClick --> (_ => amount.set(option))))),
+        SideTabControls.choiceGroup(t(InteractionEditorLabel.NetworkEditor("Images")),
+          SideTabControls.Choices.named(NetworkTrainerEditor.amounts, amountText, amount.signal, amount.set)),
         SideTabControls.tools(SideTabControls.iconButton(UiIcon.Run, fullInfo.signals.textSignal(InteractionEditorLabel.NetworkEditor("Train"), count.map(number => Seq(number.toString))),
           disabled <-- fitting.map(_.isEmpty), onClick --> (_ => train())))),
       tabs.imagesStatus,
-      p(role := "status", child.text <-- diverged.signal.combineWith(lastStep.signal, classes, t(InteractionEditorLabel.NetworkEditor("StepResult")), t(InteractionEditorLabel.NetworkEditor("Diverged"))).map {
-        case (true, _, _, _, message) => message
-        case (_, Some(step), labels, template, _) => step.last.fold("")((image, chosen) => template.filledIn(Seq(
-          labels.lift(image.label).getOrElse(""), labels.lift(chosen).getOrElse(""), NetworkTrainerEditor.percent(step.hitRate))))
+      p(role := "status", child.text <-- currentStep.combineWith(classes, t(InteractionEditorLabel.NetworkEditor("StepResult")), t(InteractionEditorLabel.NetworkEditor("Diverged"))).map {
+        case (Some(step), _, _, message) if step.diverged => message
+        case (Some(step), labels, template, _) => step.last.fold("")((image, chosen) => template.filledIn(Seq(
+          labels.lift(image.label).getOrElse(""), labels.lift(chosen).getOrElse(""), step.hitPercent.toString)))
         case _ => ""
       }))
   }
@@ -136,7 +138,7 @@ final case class NetworkTrainerEditor(fullInfo: FullInfo, interaction: NetworkTr
     div(cls := "network-trainer__controls",
       tabs.imagesStatus,
       p(role := "status", child.text <-- result.combineWith(t(InteractionEditorLabel.NetworkEditor("TestResult"))).map((test, template) => test.fold("")(found =>
-        template.filledIn(Seq(NetworkTrainerEditor.percent(found.accuracy), found.correct.toString, found.total.toString))))),
+        template.filledIn(Seq(found.percent.toString, found.correct.toString, found.total.toString))))),
       child.maybe <-- fitting.distinct.map(_.map(set => div(
         p(cls := "network-trainer__hint", text <-- t(InteractionEditorLabel.NetworkEditor("TestHint"))),
         div(cls := "network-tests", set.test.zipWithIndex.map((image, i) => testImage(set, image, result.map(_.flatMap(_.chosen.lift(i))).distinct)))))))
@@ -163,7 +165,17 @@ object NetworkTrainerEditor {
   private val amounts: Seq[TrainingAmount] =
     Seq(TrainingAmount.Images(1), TrainingAmount.Images(10), TrainingAmount.Images(100), TrainingAmount.Half, TrainingAmount.All)
 
-  private def percent(share: Double): String = math.floor(share * 100).toInt.toString
+  private def icon(mode: NetworkTrainerMode): UiIcon = mode match {
+    case NetworkTrainerMode.Weights => UiIcon.Edit
+    case NetworkTrainerMode.Train => UiIcon.Run
+    case NetworkTrainerMode.Test => UiIcon.Zoom
+  }
+
+  private def label(mode: NetworkTrainerMode): LanguageMapContentId = mode match {
+    case NetworkTrainerMode.Weights => InteractionEditorLabel.NetworkEditor("ModeWeights")
+    case NetworkTrainerMode.Train => InteractionEditorLabel.NetworkEditor("ModeTrain")
+    case NetworkTrainerMode.Test => InteractionEditorLabel.NetworkEditor("ModeTest")
+  }
 
   /** `image` pixel by pixel; the style sheet scales it. */
   private def picture(set: NetworkImages, image: NetworkImage): HtmlElement = canvasTag(aria.hidden := true, inContext { canvas =>
@@ -172,7 +184,7 @@ object NetworkTrainerEditor {
     onMountCallback(_ => Option(canvas.ref.getContext("2d")).foreach { found =>
       val context = found.asInstanceOf[dom.CanvasRenderingContext2D]
       image.colors.zipWithIndex.foreach { (color, i) =>
-        context.fillStyle = f"#$color%06x"
+        context.fillStyle = color.toHex()
         context.fillRect(i % set.width, i / set.width, 1, 1)
       }
     })

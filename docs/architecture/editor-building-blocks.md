@@ -88,7 +88,15 @@ Back, forward and latest come to every task editor through its shell ([editor ar
 zone (`dropZone`, `dragging`; the import dialog's area). Reading goes through one `BrowserFiles` in core's browser
 utilities (`bytes`, `dataUrl` as `Future`s); `LoadedFile` is made from those bytes by the content control.
 `LaminarRenderHelper.fileUploadInput` (sessions, submission review), `ProjectImportDialog`,
-`HtmlTurtleStitchFileUploadCard` and `EvacuationFlowEditing` use it.
+`HtmlTurtleStitchFileUploadCard`, `EvacuationFlowEditing` and `NetworkTrainerTabs` use it.
+
+### EditorModes and SideTabControls
+
+Editors that show only a drawing area and keep their controls in side tabs (the evacuation simulators, the network
+trainer) build both with `webElements/editor/controls`. `EditorModes[M]` shows the modes as tabs above the drawing area
+(none for a single mode) and can give each mode its own side tabs. `SideTabControls` builds a side tab: `panel` with
+titled `card`s, captioned `fields`, `Choices` for a value out of a few and `tools` for actions. Both are styled in
+`side-tab-controls.css`; the editors style only what they draw.
 
 ### ModalDialog
 

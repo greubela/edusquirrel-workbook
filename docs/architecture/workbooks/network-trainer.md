@@ -18,6 +18,8 @@ how many images trained it. Training makes a new answer; how it was reached is o
   bias neurons gives them the weight 0.
 - **Runs.** `NetworkRuns` trains and tests without the browser; a step's image order comes from its seed. Weights that
   grow beyond all numbers make no answer (`NeuralNetwork.isValid`): the editor keeps the network and says so.
+- **Size.** `NeuralNetwork.areValid` limits the layers, so that a network can be drawn and trained while one waits; a
+  step trains in one go.
 - **Images.** `NetworkImages` reads a ZIP of PNG images named `<number>_Train_<class>.png` or
   `<number>_Test_<class>.png`. Editors and graders get the built-in sets from
   `ExecutionContextInformation.networkImages`, which `FullInfo` loads once per page.
@@ -25,13 +27,14 @@ how many images trained it. Training makes a new answer; how it was reached is o
 ## Editor
 
 [`NetworkTrainerEditor`](../../../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/network/NetworkTrainerEditor.scala)
-shows the network's drawing with its modes as tabs above (`EditorModes` over `NetworkTrainerMode`) and the mode's
-controls below: change the weights into a neuron, train, or test. `NetworkLayout` in core places the neurons and finds
-the connection under the pointer, whose weight the drawing shows. The side tabs (`NetworkTrainerTabs`, built from
-`SideTabControls`) are the same in every mode: structure and activation, data set, and file. A graded task fixes the data
-set; otherwise any built-in set or an uploaded ZIP can be chosen, which is not saved.
+is built from the shared [`EditorModes` and `SideTabControls`](../editor-building-blocks.md#editormodes-and-sidetabcontrols):
+the drawing (`NetworkDrawing`) with the mode's controls below it, and `NetworkTrainerTabs` as side tabs, the same in every
+mode. An interaction's `modes` (`NetworkTrainerMode`) are the ones its task offers, all unless it names fewer.
+`NetworkLayout` in core places the neurons and finds the connection under the pointer. What the editor looks like and
+says: [look and feel](../../lookandfeel/workbooks/network-trainer.md).
 
 The page `homepage/editor/network-trainer/` shows the editor on its free answer, an interaction of the hidden
 `CreateNetworkTrainerWorkbook`; with `?workbook=<id>&exercise=<id>` it shows that exercise beside its task
 ([`SingleExercise`](../../../modules/core/shared/src/main/scala/it/evadid/workbook/content/SingleExercise.scala)). The test
-workbook holds a graded example (`network-training-demo`).
+workbook holds two graded examples: weights set by hand without training (`network-weights-demo`) and all modes
+(`network-training-demo`).

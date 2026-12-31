@@ -81,5 +81,7 @@
   "limitsTestClampOutside": "clamp moves a number outside the range to the nearest limit.",
   "networkSection": "Network trainer",
   "networkExerciseTitle": "Train a network",
-  "networkTask": "Train a network that recognises at least 70 % of the greyscale test images correctly. The images are 2 × 2 pixels and are to be recognised as dark, grey or light."
+  "networkTask": "Train a network that recognises at least 70 % of the greyscale test images correctly. The images are 2 × 2 pixels and are to be recognised as dark, grey or light.",
+  "networkWeightsTitle": "Set a network by hand",
+  "networkWeightsTask": "This network recognises nothing yet, all its weights are 0. Set them by hand so that it recognises at least 70 % of the test images correctly."
 }

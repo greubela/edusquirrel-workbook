@@ -40,7 +40,7 @@ import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.workbook.interactions.assignment.AssignmentInteraction
 import it.evadid.workbook.content.wip.CreateEvacuationWorkbook
-import it.evadid.workbook.interactions.network.{NetworkDataset, NetworkTrainingInteraction}
+import it.evadid.workbook.interactions.network.{Activation, NetworkAnswer, NetworkDataset, NetworkTrainerMode, NetworkTrainingInteraction, NeuralNetwork}
 import it.evadid.workbook.interactions.evacuation.{
   EvacuationConstructFloorInteraction, EvacuationExperiment, EvacuationFlowInteraction,
   EvacuationSimulationInteraction
@@ -63,15 +63,23 @@ case class CreateTestWorkbook() extends WorkbookFactory {
 
   override def preloadsTurtle: Boolean = true
 
-  /** A task offered per level: one text answer at entry level, two at advanced level. */
-  /** The network trainer with a goal: at least 70 % of the greyscale test images. */
+  /** The network trainer with a goal, 70 % of the greyscale test images: weights set by hand without training, then all
+    * modes.
+    */
   lazy val section13: WorkbookSection = WorkbookSection.titled(ElementId("network-training"), key("networkSection"), List(
+    ExerciseContainer(ElementId("network-weights-box"), key("networkWeightsTitle"), List(
+      ContentDisplay.text(ElementId("network-weights-instructions"), key("networkWeightsTask")),
+      NetworkTrainingInteraction(ElementId("network-weights-demo"), NetworkDataset.Grayscale2x2,
+        initial = Some(NetworkAnswer(NeuralNetwork.withoutWeights(Seq(4, 3), Activation.Tanh), 0)), minimumAccuracy = Some(0.7),
+        modes = Seq(NetworkTrainerMode.Weights, NetworkTrainerMode.Test))
+    )),
     ExerciseContainer(ElementId("network-training-box"), key("networkExerciseTitle"), List(
       ContentDisplay.text(ElementId("network-training-instructions"), key("networkTask")),
       NetworkTrainingInteraction(ElementId("network-training-demo"), NetworkDataset.Grayscale2x2, minimumAccuracy = Some(0.7))
     ))
   ))
 
+  /** A task offered per level: one text answer at entry level, two at advanced level. */
   lazy val section12: WorkbookSection = {
 
     WorkbookSection.titled(ElementId("level-demo"), key("levelSection"), List(

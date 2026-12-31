@@ -1,6 +1,5 @@
 /* The evacuation simulators: the drawing area and side tab controls are shared (side-tab-controls.css); the floor,
    tiles and flow network are styled here. Geometry and colors belong here, not in Laminar. */
-.side-tab-choices > .framed-choice > .ui-icon { width: var(--evacuation-tile-min-size); height: var(--evacuation-tile-min-size); }
 .eva-tile[aria-checked="true"] { border-color: var(--control-accent); background: var(--control-selected); }
 /* evacuationGrid's scenario editor: the main area (canvas floor map) on the left, its control area in the Edit tab, as in
    evacuationGrid (#eva-main, #eva-control). --eva-tile-size and --eva-selection-cols come from the sprite map. */

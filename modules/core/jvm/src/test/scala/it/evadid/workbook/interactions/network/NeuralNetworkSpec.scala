@@ -1,5 +1,6 @@
 package it.evadid.workbook.interactions.network
 
+import it.evadid.core.datastructures.color.RGBColor
 import it.evadid.core.datastructures.geometry.Point
 import it.evadid.core.util.io.JsonText
 import it.evadid.core.util.io.image.PngImage
@@ -24,13 +25,15 @@ class NeuralNetworkSpec extends FunSuite {
   private def images(dataset: NetworkDataset): NetworkImages =
     Await.result(NetworkImages.load(Files.readAllBytes(folder.resolve(dataset.file))), 30.seconds).fold(fail(_), identity)
 
+  private def fromInt(rgb: Int): RGBColor = RGBColor((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255)
+
   /** `bytes` decoded by the JVM's own PNG reader, to compare with [[PngImage]]. */
   private def imageIo(bytes: Array[Byte]): PngImage = {
     val image = ImageIO.read(ByteArrayInputStream(bytes))
     // getRGB converts grey from linear to sRGB; a PNG's grey value is the colour's channels as stored.
-    def color(x: Int, y: Int) =
+    def rgb(x: Int, y: Int) =
       if image.getType == BufferedImage.TYPE_BYTE_GRAY then image.getRaster.getSample(x, y, 0) * 0x010101 else image.getRGB(x, y) & 0xFFFFFF
-    PngImage(image.getWidth, image.getHeight, (for (y <- 0 until image.getHeight; x <- 0 until image.getWidth) yield color(x, y)).toVector)
+    PngImage(image.getWidth, image.getHeight, (for (y <- 0 until image.getHeight; x <- 0 until image.getWidth) yield fromInt(rgb(x, y))).toVector)
   }
 
   private def decoded(bytes: Array[Byte]): Either[String, PngImage] = Await.result(PngImage.decode(bytes, 4096), 10.seconds)
@@ -55,7 +58,11 @@ class NeuralNetworkSpec extends FunSuite {
   private def netVisard(name: String, dataset: NetworkDataset): NeuralNetwork =
     NetVisardFormat.read(String(getClass.getResourceAsStream(s"/netvisard/$name.txt").readAllBytes(), "UTF-8"), Some(images(dataset).pixels)).fold(fail(_), _.network)
 
-  test("The data sets hold NetVisard's images and classes") {
+  test("The data sets hold NetVisard's images and classes, as many as each names") {
+    for (dataset <- NetworkDataset.values) {
+      val loaded = images(dataset)
+      assertEquals((dataset.pixels, dataset.classes), (loaded.pixels, loaded.labels.size), dataset.file)
+    }
     val gray = images(NetworkDataset.Grayscale2x2)
     assertEquals((gray.width, gray.height, gray.labels, gray.training.size, gray.test.size), (2, 2, Seq("dunkel", "grau", "hell"), 519, 99))
     assertEquals(images(NetworkDataset.Flags6x6Noise).labels, Seq("h", "v"))
@@ -89,6 +96,11 @@ class NeuralNetworkSpec extends FunSuite {
     val answer = NetVisardFormat.read("1\n0.1\n2;1;\n0.5;-0.5;\n", Some(2)).fold(fail(_), identity)
     assertEquals(answer.network.weights, Seq(Seq(Seq(0.5), Seq(-0.5), Seq(0.0))))
     assertEquals(answer.trainedImages, 0)
+  }
+
+  test("A text that is no NetVisard file says why") {
+    for (layers <- Seq("5;0;3;", "5;x;3;", "-5;-3;", "3;", ""))
+      assert(NetVisardFormat.read(s"0\n0.1\n$layers\n\n\n0").isLeft, layers)
   }
 
   test("A training step follows the gradient of the quadratic error") {
@@ -143,8 +155,8 @@ class NeuralNetworkSpec extends FunSuite {
 
   test("Image files that make no data set say why") {
     assert(NetworkImages.of(Nil).isLeft)
-    assert(NetworkImages.of(Seq("1_Train_a.png" -> PngImage(1, 1, Vector(0)), "2_Test_b.png" -> PngImage(2, 1, Vector(0, 0)))).isLeft)
-    assertEquals(NetworkImages.of(Seq("x/1_Train_a.png" -> PngImage(1, 1, Vector(0)), "2_Test_b.png" -> PngImage(1, 1, Vector(0xFFFFFF))))
+    assert(NetworkImages.of(Seq("1_Train_a.png" -> PngImage(1, 1, Vector(RGBColor.black)), "2_Test_b.png" -> PngImage(2, 1, Vector(RGBColor.black, RGBColor.black)))).isLeft)
+    assertEquals(NetworkImages.of(Seq("x/1_Train_a.png" -> PngImage(1, 1, Vector(RGBColor.black)), "2_Test_b.png" -> PngImage(1, 1, Vector(RGBColor.white))))
       .map(_.labels), Right(Seq("a", "b")))
   }
 
@@ -155,11 +167,5 @@ class NeuralNetworkSpec extends FunSuite {
     assertEquals(layout.connectionNear(middle, 1).map(found => Point.distanceToSegment(middle, layout.start(found), layout.end(found)) < 1e-6), Some(true))
     assertEquals(layout.connectionNear(layout.position(1, 3), 5), None)
     assertEquals(layout.connections(1).size, 27)
-  }
-
-  test("Seeded permutations hold every index once") {
-    val order = Seeded(42).permutation(50)
-    assertEquals(order.sorted, (0 until 50).toVector)
-    assertNotEquals(order, (0 until 50).toVector)
   }
 }
