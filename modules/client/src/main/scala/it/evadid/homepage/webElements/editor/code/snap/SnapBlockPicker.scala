@@ -21,10 +21,10 @@ object SnapBlockRegion {
 
 /** Choosing a block of a Snap project by pointer: the blocks whose comments' last line `numberIn` names
   * ([[SnapPreviewRenderer.renderBlocks]]); the block under the pointer is marked, a click chooses its number. `chosen`
-  * is the chosen block's number.
+  * is the chosen block's number. Without `choose` the chosen block is only shown.
   */
 final case class BlockPicking(numberIn: String => Option[Int], withoutNumber: String => String, chosen: Signal[Option[Int]],
-    choose: Int => Unit)
+    choose: Option[Int => Unit])
 
 /** The project `xml` as an image of its scripts and custom block definitions whose blocks are chosen by clicking them
   * (`picking`); the hovered block is marked by a background over it, the chosen one by a band across the image and an arrow at
@@ -49,7 +49,7 @@ final case class SnapBlockPicker(xml: Signal[String], picking: BlockPicking, con
 
   /** The hovered block's own box; the chosen block's rows across the whole image (`fullWidth`). */
   private def mark(region: SnapBlockRegion, kind: String, fullWidth: Boolean = false): Element = div(
-    cls := s"snap-block-picker__mark snap-block-picker__mark--$kind", aria.hidden := true,
+    cls := s"snap-block-picker__mark ${SnapBlockPicker.markClass(kind)}", aria.hidden := true,
     styleAttr := (if fullWidth then "left: 0; width: 100%; " else f"left: ${region.left * 100}%.3f%%; width: ${region.width * 100}%.3f%%; ") +
       f"top: ${region.top * 100}%.3f%%; height: ${region.height * 100}%.3f%%")
 
@@ -76,14 +76,19 @@ final case class SnapBlockPicker(xml: Signal[String], picking: BlockPicking, con
     SnapPreviewEditor.reserving(reservedHeight, drawn.signal),
     child.maybe <-- renderingError.signal.map(_.map(message => p(role := "alert", message))),
     div(cls := "snap-block-picker__surface",
-      cls := "snap-block-picker__surface--picking",
-      onMouseMove --> (event => hovered.set(regionAt(event))),
-      onMouseLeave --> (_ => hovered.set(None)),
-      onClick --> (event => regionAt(event).foreach(region => picking.choose(region.number))),
+      picking.choose.toSeq.flatMap(choose => Seq[Modifier[HtmlElement]](cls := "snap-block-picker__surface--picking",
+        onMouseMove --> (event => hovered.set(regionAt(event))),
+        onMouseLeave --> (_ => hovered.set(None)),
+        onClick --> (event => regionAt(event).foreach(region => choose(region.number))))),
       child <-- xml.combineWith(humanLanguage).distinct.map(image),
       children <-- regions.signal.combineWith(picking.chosen, hovered.signal).map { (all, chosen, pointed) =>
         pointed.map(mark(_, "hovered")).toSeq ++
           chosen.flatMap(number => all.find(_.number == number)).toSeq.flatMap(region => Seq(mark(region, "chosen", fullWidth = true), pointer(region)))
       })
   )
+}
+
+object SnapBlockPicker {
+  /** The class of a mark of `kind` (`hovered`, `chosen`) over a block. */
+  def markClass(kind: String): String = s"snap-block-picker__mark--$kind"
 }

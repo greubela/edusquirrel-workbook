@@ -6,6 +6,7 @@ import it.evadid.workbook.elements.{ContentView, DrawingSource, WorkbookContent}
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{ProgrammingLanguage, SnapLanguage}
+import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.editor.codemirror.StatementPicking
 import it.evadid.homepage.webElements.editor.code.eva.CodeView
@@ -37,10 +38,11 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 object HtmlFindLineRenderer extends AnswerView.Factory[FindLineInteractionFormat.type, FindLineProgrammingExercise] {
 
   override def answerView(fullInfo: FullInfo, e: FindLineProgrammingExercise, answer: AnswerBinding[FindLineAnswer]): AnswerView = {
-    val offered = fullInfo.homepage.programmingLanguage.signal.map(language => if e.languages.contains(language) then language else e.languages.head).distinct
-    val program = ProgramToPick(fullInfo, e, answer.answer.signal, offered, chosen => answer.answer.set(FindLineAnswer(Some(chosen))))
-    AnswerView.Card(Heading, program.content(WorkbookContentPreview.unframedProgram(program.code)),
-      () => FindLineEditor(answer.answer, () => program.content(program.code())), () => Seq(drawingCard(fullInfo, e)), TaskSidePanel.Checks.InTask)
+    val program = ProgramToPick(fullInfo, e, answer.answer.signal, CodeView.shownLanguage(fullInfo.homepage.programmingLanguage.signal, Val(e.languages)),
+      Some(chosen => answer.answer.set(FindLineAnswer(Some(chosen)))))
+    val preview = WorkbookContentPreview.unframedProgram(program.code)
+    AnswerView.Card(Heading, program.content(preview.content),
+      () => FindLineEditor(answer.answer, () => program.content(program.code())), () => Seq(drawingCard(fullInfo, e)), TaskSidePanel.Checks.InTask, preview.clipped)
   }
 
   /** The program alone, in the language of the last choice and around the chosen statement, which cannot be changed
@@ -49,9 +51,10 @@ object HtmlFindLineRenderer extends AnswerView.Factory[FindLineInteractionFormat
   override def overview(fullInfo: FullInfo, e: FindLineProgrammingExercise,
       history: InteractionHistory[FindLineInteractionFormat.type]): Option[Element] = {
     val answer = history.latestAnswer.fold(FindLineAnswer.empty)(_.value)
-    val program = ProgramToPick(fullInfo, e, Val(answer), Val(answer.chosen.fold(e.languages.head)(_.language)), _ => ())
+    val program = ProgramToPick(fullInfo, e, Val(answer), answer.chosen.fold(CodeView.shownLanguage(fullInfo.homepage.programmingLanguage.signal, Val(e.languages)))(chosen => Val(chosen.language)), None)
+    val preview = WorkbookContentPreview.unframedProgram(program.code, CodeView.chosenMark)
     Some(AtomarLineRendering.cardLineContent(e, Seq(ElementCard.preview(fullInfo, WorkbookContent(Heading),
-      program.content(WorkbookContentPreview.unframedProgram(program.code, CodeView.chosenMark)).amend(cls := "find-line-program--shown")))))
+      program.content(preview.content), preview.clipped))))
   }
 
   private val Heading = InteractionEditorLabel.FindLineEditor("Program")
@@ -65,10 +68,10 @@ object HtmlFindLineRenderer extends AnswerView.Factory[FindLineInteractionFormat
   }
 
   /** `e`'s program written in `language`, with the statement chosen in `answer` marked; a click passes the statement
-    * under the pointer to `choose`.
+    * under the pointer to `choose`, without which the choice is only shown.
     */
   private final class ProgramToPick(fullInfo: FullInfo, e: FindLineProgrammingExercise, answer: Signal[FindLineAnswer],
-      language: Signal[ProgrammingLanguage], choose: ChosenStatement => Unit) {
+      language: Signal[ProgrammingLanguage], choose: Option[ChosenStatement => Unit]) {
     // Written off the rendering path, once per shown language; the previous language stays until the next is ready.
     private val written: Signal[Option[WrittenStatements]] = language
       .flatMapSwitch(shown => EventStream.fromFuture(Future(WrittenStatements.of(e.program, shown).toOption)))
@@ -79,25 +82,28 @@ object HtmlFindLineRenderer extends AnswerView.Factory[FindLineInteractionFormat
       case blocks: WrittenStatements.Blocks => CodeView.Shown.Blocks(blocks.project)
     })
 
-    private def label(name: String): Signal[String] = fullInfo.signals.textSignal(InteractionEditorLabel.FindLineEditor(name))
+    private def label(id: LanguageMapContentId): Signal[String] = fullInfo.signals.textSignal(id)
 
     private def chosenIn(language: ProgrammingLanguage): Signal[Option[Int]] =
       answer.map(_.chosen.filter(_.language == language).map(_.place))
 
+    private def choosing(language: ProgrammingLanguage): Option[Int => Unit] =
+      choose.map(chosen => place => chosen(ChosenStatement(language, place)))
+
     private def picking(language: ProgrammingLanguage): Option[StatementPicking] = Some(StatementPicking(
       written.map(found => (line: Int) => found.collect { case source: WrittenStatements.Source if source.language == language => source }
         .flatMap(_.statementOn(line))),
-      chosenIn(language), place => choose(ChosenStatement(language, place))))
+      chosenIn(language), choosing(language)))
 
     /** The program, built anew for each place that shows it: the line and the fullscreen editor do so at the same time. */
     def code(): Element = CodeView(shown, fullInfo.signals.currentLanguage, fullInfo.signals.flowchartShown, SnapCodeEditorConfig(),
-      picking, Some(BlockPicking(SnapBlockMarks.numberIn, SnapBlockMarks.withoutMark, chosenIn(SnapLanguage),
-        place => choose(ChosenStatement(SnapLanguage, place)))))
+      picking, Some(BlockPicking(SnapBlockMarks.numberIn, SnapBlockMarks.withoutMark, chosenIn(SnapLanguage), choosing(SnapLanguage))))
 
     /** `program` with the choice in words below it. */
     def content(program: Element): HtmlElement = div(cls := "find-line-program", program,
       p(cls := "find-line-choice", aria.live := "polite",
-        text <-- answer.map(_.chosen).combineWith(label("Chosen"), label("ChosenBlock"), label("NoChoice")).map {
+        text <-- answer.map(_.chosen).combineWith(label(InteractionEditorLabel.FindLineEditor("Chosen")),
+          label(InteractionEditorLabel.FindLineEditor("ChosenBlock")), label(InteractionEditorLabel.FindLineEditor("NoChoice"))).map {
           case (Some(chosen), _, block, _) if LanguageProfile.view(chosen.language) == ProgramView.SnapBlocks => block.filledIn(Seq(chosen.language.name))
           case (Some(chosen), line, _, _) => line.filledIn(Seq(chosen.place.toString, chosen.language.name))
           case (None, _, _, none) => none

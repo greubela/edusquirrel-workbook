@@ -68,8 +68,9 @@ Eva's read-only view with its language tabs, which set the workbook's language. 
 per language to its `CodeMirrorEditor`, which shows the code read-only (`Content.Shown`): the pointer's line
 (`CodeMirrorHandle.lineAt`) gives the hovered statement, a click writes the answer to the bound answer Var, and hovered
 and chosen statements are line decorations (`setStatementMarks`, background only). Check button and feedback come from the shared interaction line.
-Its `overview` for reviewers shows the program alone in the language of the choice, since a choice is not shown in
-another language, and scrolls the preview to it (`WorkbookContentPreview.unframedProgram`, `CodeView.chosenMark`).
+Its `overview` for reviewers ([look](../lookandfeel/class-overview.md)) uses the same view without choosing, scrolled by
+`WorkbookContentPreview.unframedProgram` to `CodeView.chosenMark`; it takes the language of the choice, since another
+language does not show it.
 
 The Snap tab shows the marked project in a [`SnapBlockPicker`](../../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/snap/SnapBlockPicker.scala)
 instead of the plain preview: `SnapPreviewRenderer.renderBlocks` opens it in a temporary Snap world, as previews do, adds

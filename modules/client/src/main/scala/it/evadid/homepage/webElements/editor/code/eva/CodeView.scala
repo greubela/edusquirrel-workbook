@@ -3,6 +3,7 @@ package it.evadid.homepage.webElements.editor.code.eva
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.core.datastructures.language.LanguageMapContent
+import it.evadid.facades.internal.CodeMirrorStatementMarks
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.editor.code.snap.{BlockPicking, SnapBlockPicker, SnapCodeEditorConfig, SnapMorphicSession, SnapPreviewEditor}
 import it.evadid.homepage.webElements.editor.codemirror.{CodeMirrorEditor, StatementPicking}
@@ -127,7 +128,7 @@ object CodeView {
 
   /** The mark of the chosen statement or block in a rendered code view (`view` or an element around it), if one shows. */
   def chosenMark(view: org.scalajs.dom.Element): Option[org.scalajs.dom.Element] =
-    Option(view.querySelector(".cm-edusquirrel-statement--chosen, .snap-block-picker__mark--chosen"))
+    Option(view.querySelector(s".${CodeMirrorStatementMarks.lineClass("chosen")}, .${SnapBlockPicker.markClass("chosen")}"))
 
   private def view(language: ProgrammingLanguage, panel: Panel): HtmlAppElement =
     if blocks(language) then {

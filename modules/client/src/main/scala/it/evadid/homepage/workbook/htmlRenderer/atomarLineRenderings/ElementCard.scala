@@ -38,9 +38,12 @@ case class ElementCard(fullInfo: FullInfo, headline: WorkbookContent, content: D
 }
 
 object ElementCard {
-  /** A card showing `content` as a preview: in a [[ContentFrame]] named after the card, so it can be shown large. */
-  def preview(fullInfo: FullInfo, headline: WorkbookContent, content: DomElementCollection): ElementCard =
-    ElementCard(fullInfo, headline, ContentFrame(fullInfo, fullInfo.signals.textSignal(headline), content))
+  /** A card showing `content` as a preview: in a [[ContentFrame]] named after the card, so it can be shown large while
+    * `enlargeable`.
+    */
+  def preview(fullInfo: FullInfo, headline: WorkbookContent, content: DomElementCollection,
+      enlargeable: Signal[Boolean] = Val(true)): ElementCard =
+    ElementCard(fullInfo, headline, ContentFrame(fullInfo, fullInfo.signals.textSignal(headline), content, enlargeable))
 
   /** A card showing `content` from `sources` as a preview under its label. */
   def derived(sources: DerivedContentView.Sources, content: DerivedContent): ElementCard = {

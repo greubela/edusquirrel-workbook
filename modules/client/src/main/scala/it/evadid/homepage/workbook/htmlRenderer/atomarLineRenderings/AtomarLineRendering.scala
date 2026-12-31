@@ -59,10 +59,10 @@ object AtomarLineRendering {
   def cardLine(fullInfo: FullInfo, workbookElement: WorkbookElement, cards: Seq[ElementCard]): AtomarLineRendering =
     basicLine(fullInfo, workbookElement, cardLineContent(workbookElement, cards), CardLineClass)
 
-  /** A card with `preview` on top of `interaction`'s [[editorActions]]. */
+  /** A card with `preview`, shown large while `enlargeable`, on top of `interaction`'s [[editorActions]]. */
   def editorCard(fullInfo: FullInfo, interaction: WorkbookInteractionElement[? <: InteractionFormat], headline: LanguageMapContentId,
-      preview: DomElementCollection, openEditor: () => HtmlAppElement): ElementCard =
-    ElementCard(fullInfo, WorkbookContent(headline), div(cls := "editor-card", ContentFrame(fullInfo, fullInfo.signals.textSignal(headline), preview),
+      preview: DomElementCollection, openEditor: () => HtmlAppElement, enlargeable: Signal[Boolean] = Val(true)): ElementCard =
+    ElementCard(fullInfo, WorkbookContent(headline), div(cls := "editor-card", ContentFrame(fullInfo, fullInfo.signals.textSignal(headline), preview, enlargeable),
       editorActions(fullInfo, interaction, openEditor)))
 
   /** What a line does with `interaction`, below its preview: the button opening the fullscreen editor

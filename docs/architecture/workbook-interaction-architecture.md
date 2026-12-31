@@ -42,8 +42,7 @@ submission review bind it to a copy of another person's answer that nothing save
 rules judge, whether or not the person checked it (`AnswerBinding.copy`, through
 `AnswerPreview` and `HtmlRenderFactory.answerViewFactoryOf`), so every interaction shows such an answer as the workbook
 does. Where a brief view tells a reviewer more than the answer itself, the factory's `overview` builds it from the
-person's history instead, without the editor (a slideshow: how far it got; a find-line exercise: the program around the
-chosen statement, [look](../lookandfeel/class-overview.md)).
+person's history instead, without the editor (slideshows, find-line exercises, [look](../lookandfeel/class-overview.md)).
 Renderers read nothing of the page's answers beside the binding. Exception: programs (`AnswerPreview` opens a detached
 Eva, since the page's Eva writes partial answers into the page). A view where seeing the start answer is answering (a slideshow's first slide) records it through the binding
 (`AnswerBinding.recordShown`); a copy records nothing.

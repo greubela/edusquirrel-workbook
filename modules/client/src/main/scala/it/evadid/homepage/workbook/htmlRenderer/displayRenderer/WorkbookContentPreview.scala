@@ -41,16 +41,22 @@ object WorkbookContentPreview {
     * [[ContentFrame]] that offers enlarging once it is cut off.
     */
   def program(fullInfo: FullInfo, name: Signal[String], program: () => Element): Element = {
-    val clipped = Var(false)
-    div(cls := "content-preview content-preview--program", ContentFrame(fullInfo, name, programFrame(program, clipped, _ => None), clipped.signal))
+    val preview = unframedProgram(program)
+    div(cls := "content-preview content-preview--program", ContentFrame(fullInfo, name, preview.content, preview.clipped))
   }
 
-  /** A program's preview without a frame of its own, for a card that frames its whole preview
-    * ([[it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.ElementCard.preview]]). Where the program is cut
-    * off, it shows the part around the element `focus` finds in it, such as the chosen statement; else its start.
+  /** A program's preview for a card that frames it with more ([[ContentFrame]]), and whether it is cut off: only then
+    * the frame offers enlarging.
     */
-  def unframedProgram(program: () => Element, focus: dom.Element => Option[dom.Element] = _ => None): Element =
-    div(cls := "content-preview content-preview--program", programFrame(program, Var(false), focus))
+  final case class ProgramPreview(content: Element, clipped: Signal[Boolean])
+
+  /** A program's preview without a frame. Where the program is cut off, it shows the part around the element `focus`
+    * finds in it, such as the chosen statement; else its start.
+    */
+  def unframedProgram(program: () => Element, focus: dom.Element => Option[dom.Element] = _ => None): ProgramPreview = {
+    val clipped = Var(false)
+    ProgramPreview(programFrame(program, clipped, focus), clipped.signal)
+  }
 
   /** The program at most a preview's height, around what `focus` finds in it; one it cuts off is `clipped` and fades
     * out where it goes on below.
