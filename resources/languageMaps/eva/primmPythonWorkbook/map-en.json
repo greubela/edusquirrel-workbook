@@ -1722,7 +1722,14 @@
   },
   "caesarT4S3Hint0": "Would it make sense to analyse how often letters occur in the text?",
   "caesarT4S3Hint1": {
-    "markdown": "In German texts the letters E, N, I, R and S occur most often ([The most frequent letters in German words, DUDEN](https://www.duden.de/sprachwissen/sprachratgeber/Die-haufigsten-Buchstaben-deutschen-Wortern))."
+    "image": "primmPython/caesar-buchstabenhaeufigkeit.png",
+    "caption": {
+      "markdown": "Average letter frequency in German texts: E, N, I, R and S occur most often ([The most frequent letters in German words, DUDEN](https://www.duden.de/sprachwissen/sprachratgeber/Die-haufigsten-Buchstaben-deutschen-Wortern))."
+    },
+    "copyright": {
+      "licence": "unknown",
+      "author": "Maximilian Droste"
+    }
   },
   "caesarT4S3Hint2": "Would it be possible to check the decrypted text for known, readable words?",
   "caesarT5Title": "Write new code (extra task)",

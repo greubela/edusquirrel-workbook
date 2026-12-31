@@ -122,8 +122,8 @@ structure `PrimmPythonCourse` with the checks of the programming tasks, and the 
   `07_Funktionen_Rechner` (not loaded by `index.htm`).
 - Caesar loops over a text (`for char in text:`): a `BeForEach` over its characters, in Java over
   `WorkbookText.characters(text)`; Snap has no such loop.
-- Open: hint cards show no pictures (Max's letter-frequency picture became a link); the block editor has no templates
-  for `ord`/`chr`.
+- Max's letter-frequency picture is a hint card itself (an image entry with caption).
+- Open: the block editor has no templates for `ord`/`chr`.
 
 ## Evacuation: the original sports hall
 
