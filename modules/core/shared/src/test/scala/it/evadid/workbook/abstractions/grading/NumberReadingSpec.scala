@@ -12,6 +12,7 @@ class NumberReadingSpec extends FunSuite {
   private val entries = Map(
     "NumberReading-ReadAs" -> ("gelesen als: _", "read as: _"),
     "NumberReading-Approximately" -> ("ca. _", "approx. _"),
+    "NumberReading-AtLeast" -> ("mindestens _", "at least _"),
     "NumberReading-DecimalMark" -> (",", "."),
     "NumberReading-UnitTonne" -> ("Tonnen", "tonnes"),
     "NumberReading-UnitWattHour" -> ("Wattstunden", "watt hours"),
@@ -29,6 +30,7 @@ class NumberReadingSpec extends FunSuite {
     assertEquals(reading(English, "~100 500.5t"), Some("read as: approx. 100\u202f500.5 tonnes"))
     assertEquals(reading(German, "820 kWh"), Some("gelesen als: 820 Kilowattstunden"))
     assertEquals(reading(German, "-1234"), Some("gelesen als: -1\u202f234"))
+    assertEquals(reading(English, ">= 3 Äpfel"), Some("read as: at least 3 Äpfel"), "a word of the learner's stays as written")
     assertEquals(ReadNumber.parse("65\u202f536").map(_.value), Some(BigDecimal(65536)), "a shown number reads the same")
   }
 

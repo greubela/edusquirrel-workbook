@@ -5,7 +5,11 @@ Remaining source content: [migration inventory](../../project/digital-workbook-m
 The workbook follows the learner PDF task by task, with the source's wording, tables
 and help cards (as hint cards on text answers and tables). Task numbers come from
 `Workbook.taskNumbers`, so boxes without an answer field (text-only tasks) carry no
-number and the text references point to the generated numbers. Blue boxes (terms,
+number and the text references point to the generated numbers. Each task box has a short title of its own
+(`<task>Title`), which the source does not have; the source's starter and final tasks keep that word in front of their
+title (“Abschlussaufgabe: Wie anonym ist Bitcoin?”). A section's opening (its texts, story and term boxes
+before the first task) stands in a box titled with the source's chapter subtitle (`<section>OpeningTitle`). Sections
+that start with a task have no such box, and the closing summary has no subtitle in the source. Blue boxes (terms,
 concepts, examples) are `TermLabel` elements ([text boxes](../workbook-boxes.md)) and the green story boxes are
 `StoryLabel` elements titled “Hütten-Geschichte”. The sentence starters of
 1.3 are hint cards (“Tipp: Satzanfang”). The payment flowchart (1.4) is a

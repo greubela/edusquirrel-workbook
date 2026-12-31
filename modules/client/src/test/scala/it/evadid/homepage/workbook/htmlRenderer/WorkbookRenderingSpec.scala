@@ -4,8 +4,7 @@ import com.raquo.airstream.core.AirstreamError
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.control.singletons.HtmlFullWorkbookApp
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
-import it.evadid.workbook.content.DigitalWorkbookCatalog
-import it.evadid.workbook.content.test.CreateTestWorkbook
+import it.evadid.workbook.content.WorkbookRegister
 import scala.scalajs.js
 import scala.util.Try
 
@@ -18,8 +17,7 @@ class WorkbookRenderingSpec extends EditorDomSuite {
     "MouseEvent", "KeyboardEvent", "CustomEvent", "DOMParser", "XMLSerializer", "MutationObserver", "getComputedStyle",
     "localStorage", "sessionStorage")
 
-  private val factories = DigitalWorkbookCatalog.entries.flatMap(entry => entry.native.map(native => entry.id -> native.factory)) :+
-    ("design" -> (() => CreateTestWorkbook()))
+  private val factories = WorkbookRegister.pages
   private val placeholders = List("Cannot render Element", "cannot yet render")
 
   // jsdom has no 2D canvas; previews that draw (evacuationFlow's graph, compression's pixel images) get a context whose settings

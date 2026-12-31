@@ -1,6 +1,6 @@
 package it.evadid.workbook.interactions.evacuation
 
-import scala.util.Try
+import it.evadid.core.datastructures.number.NumberMode
 import upickle.default.*
 import upickle.implicits.key
 
@@ -28,10 +28,7 @@ case class EvacuationSettings(neighbourhood: EvacuationNeighbourhood = Evacuatio
 }
 
 object EvacuationSettings {
-  /** How far the speed field's spinner steps the speed, in metres per second. */
-  val speedStep: BigDecimal = BigDecimal("0.1")
-
-  def parseSpeed(value: String): Option[Double] = Try(value.trim.replace(',', '.').toDouble).toOption
+  def parseSpeed(value: String): Option[Double] = NumberMode.Decimal.read(value).map(_.value.toDouble)
     .filter(v => v.isFinite && v >= 0.01 && v <= 20)
 }
 

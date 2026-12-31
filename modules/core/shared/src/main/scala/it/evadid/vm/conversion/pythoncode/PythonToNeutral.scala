@@ -405,10 +405,11 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
       }
     case PythonAttribute(_, receiver, name) => E.Member(expression(receiver), name)
     case node: PythonUnsupportedExpression => E.Unsupported(text(node), reason = node.reason)
-    // A slice's missing bounds are the list's start and end.
+    // A slice's missing bounds are the list's start and end; a negative bound counts from its end.
     case PythonSubscript(_, receiver, Vector(PythonSlice(_, lower, upper, None))) =>
       val list = expression(receiver)
-      E.ListOperation(NeutralListOperation.Slice, list, Seq(lower.fold(E.Literal("0"))(expression), upper.fold(E.Call(Seq("len"), Seq(list)))(expression)))
+      E.ListOperation(NeutralListOperation.Slice, list, Seq(lower.fold(E.Literal("0"))(expression), upper.fold(E.Call(Seq("len"), Seq(list)))(expression)),
+        fromEnd = true)
     // Python counts a negative index of a list from its end; the binder knows whether the receiver is one.
     // One index, as the adjusting step leaves no other subscript (PythonUnsupported).
     case PythonSubscript(_, receiver, indices) => E.Index(expression(receiver), expression(indices.head), fromEnd = true)

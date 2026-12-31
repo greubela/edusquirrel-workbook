@@ -1,16 +1,28 @@
 package it.evadid.workbook.content
 
 import it.evadid.workbook.elements.display.MailSortingSolution
-import it.evadid.workbook.content.test.CreateTestWorkbook
 import munit.FunSuite
 import it.evadid.workbook.elements.structure.Workbook
 import it.evadid.workbook.serialization.WorkbookElementFactory
 import it.evadid.workbook.session.AllWorkbookInfo
 import upickle.default.*
+import it.evadid.core.util.io.TestFiles
+import it.evadid.workbook.support.LanguageMapUsage
 
 class WorkbookDefinitionsSpec extends FunSuite {
-  private val factories = DigitalWorkbookCatalog.entries.flatMap(entry => entry.native.map(native => entry.id -> native.factory)) :+
-    ("design" -> (() => CreateTestWorkbook()))
+  private val factories = WorkbookRegister.pages
+
+  private val languageMaps = "resources/languageMaps/eva"
+
+  /** Each language map's directory by the map's id as a [[it.evadid.core.datastructures.language.LanguageMapContentId]]
+    * writes it (lowercase).
+    */
+  private lazy val mapDirectories: Map[String, String] = TestFiles.list(languageMaps).map(name => name.toLowerCase -> name).toMap
+
+  /** The keys of a map's German and language-independent entries, lowercase like a content id. */
+  private def germanOrUniversal(directory: String): Set[String] =
+    List("de", "universal").map(language => s"$languageMaps/$directory/map-$language.json").filter(TestFiles.exists)
+      .flatMap(file => ujson.read(TestFiles.read(file)).obj.keySet.map(_.toLowerCase)).toSet
 
   test("catalogue identifiers are unique") {
     val entries = DigitalWorkbookCatalog.entries
@@ -38,6 +50,12 @@ class WorkbookDefinitionsSpec extends FunSuite {
       assertEquals(readBinary[Workbook](writeBinary[Workbook](workbook)), workbook, workbook.workbookId)
       for serializer <- List(WorkbookElementFactory.serializerRefBasedJson, WorkbookElementFactory.serializerConstructorLike) do
         assertEquals(serializer.deserialize(serializer.serialize(workbook)), workbook, workbook.workbookId)
+    }
+
+    test(s"$name workbook names only language-map entries that exist in German or for all languages") {
+      val named = LanguageMapUsage.ids(factory().createWorkbook).distinct
+      val keys = named.map(_.languageMapId).distinct.map(map => map -> mapDirectories.get(map).fold(Set.empty[String])(germanOrUniversal)).toMap
+      assertEquals(named.filterNot(id => keys(id.languageMapId).contains(id.entryKey)).map(_.toString), Nil)
     }
 
     test(s"$name workbook info keeps its active section, which belongs to the restored workbook") {

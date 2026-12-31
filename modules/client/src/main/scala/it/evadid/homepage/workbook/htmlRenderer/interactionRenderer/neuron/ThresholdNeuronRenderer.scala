@@ -6,7 +6,7 @@ import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 import it.evadid.homepage.webElements.editor.neuron.ThresholdNeuronEditor
 import it.evadid.homepage.workbook.htmlRenderer.{AnswerBinding, AnswerView}
@@ -17,9 +17,9 @@ case object ThresholdNeuronRenderer extends AnswerView.Factory[ThresholdNeuronIn
   override def answerView(fullInfo: FullInfo, e: ThresholdNeuronInteraction, answer: AnswerBinding[State[ThresholdNeuronInteractionFormat.type]]): AnswerView = {
     val state = answer.answer
     val summary = p(cls := "neuron-preview", role := "status", text <-- state.signal.map(p => e.matches(p).count(identity))
-      .combineWith(fullInfo.signals.textSignal(LanguageMapContentId("digitalWorkbooks/neuronProgress")))
+      .combineWith(fullInfo.signals.textSignal(InteractionEditorLabel.NeuronEditor("Progress")))
       .map((count, text) => text.filledIn(Seq(count.toString, e.examples.size.toString))))
-    AnswerView.Card(LanguageMapContentId("digitalWorkbooks/neuronTitle"), summary,
+    AnswerView.Card(InteractionEditorLabel.NeuronEditor("Title"), summary,
       () => ThresholdNeuronEditor(fullInfo, state, e.inputLabels, e.examples, answer.reset))
   }
 }

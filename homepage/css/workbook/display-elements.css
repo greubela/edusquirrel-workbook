@@ -126,6 +126,11 @@
     padding: var(--space-md);
 }
 
+.slide-deck-content .markdown-content {
+    font-size: var(--font-size-md);
+    line-height: 1.6;
+}
+
 /* Markdown lists and paragraphs inside labeled instruction bodies. */
 .workbook-element.exercise-instruction .labeled_container_content ul {
     margin: 0.5em 0;
@@ -164,11 +169,12 @@
     gap: var(--space-lg);
 }
 
-/* Columns share the width equally and are centred on each other; a transition arrow is only as wide as its label. */
+/* Columns share the width equally and start at the same top, so their boxes' titles line up; a transition arrow is
+   only as wide as its label and centred between them. */
 .workbook-column-panel {
     display: flex;
     gap: var(--space-lg);
-    align-items: center;
+    align-items: flex-start;
 }
 
 .workbook-column-panel__column { flex: 1 1 0; }
@@ -180,6 +186,7 @@
 }
 
 .workbook-column-panel__transition {
+    align-self: center;
     max-width: 10rem;
     display: flex;
     flex-direction: column;
@@ -190,6 +197,10 @@
 }
 
 .workbook-column-panel__arrow { font-size: var(--font-size-xl); line-height: 1; }
+
+@media (max-width: 768px) {
+    .slide-deck-container { margin: var(--space-sm); }
+}
 
 @media (max-width: 640px) {
     .workbook-column-panel {

@@ -300,10 +300,11 @@ private[conversion] object NeutralExpression {
 
   /** `operation` on `list`, which the source's construct makes a list (Snap's `item … of`); `Get` and `Set` take an
     * index (counted from 0) first. `written` is the operation as written and where, kept where the binder finds that
-    * `list` is no list.
+    * `list` is no list. With `fromEnd` (Python's slices), a negative whole-number bound counts from the end, as for
+    * [[Index]].
     */
   final case class ListOperation(operation: NeutralListOperation, list: NeutralExpression, arguments: Seq[NeutralExpression],
-      written: Option[(String, CodeLocation)] = None) extends NeutralExpression
+      written: Option[(String, CodeLocation)] = None, fromEnd: Boolean = false) extends NeutralExpression
 
   /** A new set of `items`: Python `{a, b}` and `set()`, Java `new HashSet<>(List.of(a, b))` and `Set.of(a, b)`. */
   final case class SetOf(items: Seq[NeutralExpression], element: Option[NeutralType] = None) extends NeutralExpression

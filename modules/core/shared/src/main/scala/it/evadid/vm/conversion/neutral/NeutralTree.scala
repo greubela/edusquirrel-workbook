@@ -35,7 +35,7 @@ private[conversion] object NeutralTree {
     case E.ListOf(items, _) => items
     case E.ListFilled(length, value, _) => Seq(length, value)
     case E.Index(receiver, index, _, _) => Seq(receiver, index)
-    case E.ListOperation(_, list, arguments, _) => list +: arguments
+    case E.ListOperation(_, list, arguments, _, _) => list +: arguments
     case E.SetOf(items, _) => items
     case E.DictOf(entries, _) => entries.flatMap((key, value) => Seq(key, value))
     case E.CollectionOperation(_, collection, arguments) => collection +: arguments
