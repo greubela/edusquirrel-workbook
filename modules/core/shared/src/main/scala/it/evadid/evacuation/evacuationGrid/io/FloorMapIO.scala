@@ -48,7 +48,7 @@ case class FloorMapIO(spriteMap: EvaSpriteMap) extends Serializer[EvaFloorMap] {
       ByteFields.writeInt(person.pos.cPos.x) ++ ByteFields.writeInt(person.pos.cPos.y) ++ ByteFields.writeInt(person.sprite.id))
 
   // Broken people are refused like broken tiles: a length that is no multiple of a person and an unknown sprite both
-  // throw, as Serializer decoders do; callers read through tryDeserialize.
+  // throw, as Serializer decoders do; callers wrap decoding in Try or the scenario cache.
   private def personsOf(bytes: Array[Byte], dim: MatrixDimension): Set[Person] = {
     require(bytes.length % FloorMapIO.bytesPerPerson == 0, s"A person has ${FloorMapIO.bytesPerPerson} bytes")
     bytes.grouped(FloorMapIO.bytesPerPerson).zipWithIndex.map((person, index) => {
