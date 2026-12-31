@@ -10,11 +10,11 @@ class SpriteMapConfigSpec extends FunSuite {
   test("blank lines and both comment styles are ignored") {
     val parsed = config("", "  ", " # comment", " // comment", "s 1 1 exit")
     assertEquals(parsed.basicSprites.size, 1)
-    assertEquals(parsed.getShowDimension(), Some(MatrixDimension(9, 9)))
+    assertEquals(parsed.showDimension, MatrixDimension(9, 9))
   }
   test("variables allow surrounding spaces and preserve their entire value") {
     val parsed = SpriteMapConfig(Seq(" cols = 9 ", " rows = 8 ", "title = Room=One", "empty="), DefaultMetaConfig)
-    assertEquals(parsed.getShowDimension(), Some(MatrixDimension(9, 8)))
+    assertEquals(parsed.showDimension, MatrixDimension(9, 8))
     assertEquals(parsed.getVariable("title"), Some("Room=One"))
     assertEquals(parsed.getVariable("empty"), Some(""))
     assertEquals(parsed.getVariable("missing"), None)

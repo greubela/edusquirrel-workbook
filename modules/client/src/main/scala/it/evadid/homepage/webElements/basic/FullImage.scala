@@ -3,7 +3,6 @@ package it.evadid.homepage.webElements.basic
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.canvas.AppImage
 import it.evadid.core.datastructures.file.*
-import it.evadid.core.util.io.Base64Text
 
 sealed trait FullImage extends AppImage {
   def newDomImage: HtmlElement
@@ -21,7 +20,7 @@ object FullImage {
         case "jpg" => "jpeg"
         case other => other
       }
-      Base64Text.dataUrl("image/" + subtype, loadedFile.data)
+      FileDescription.dataUrl("image/" + subtype, loadedFile.data)
     }
 
     override def newDomImage: HtmlElement = img(

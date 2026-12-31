@@ -1,6 +1,6 @@
 package it.evadid.core.util.browser
 
-import it.evadid.core.util.io.Base64Text
+import it.evadid.core.datastructures.file.FileDescription
 import org.scalajs.dom
 
 import scala.concurrent.{ExecutionContext, Future, Promise}
@@ -21,5 +21,5 @@ object BrowserFiles {
 
   /** The file as a `data:` URL of its type, for an image to show. */
   def dataUrl(file: dom.File)(using ExecutionContext): Future[String] = bytes(file).map(content =>
-    Base64Text.dataUrl(Option(file.`type`).filter(_.nonEmpty).getOrElse("application/octet-stream"), content))
+    FileDescription.dataUrl(Option(file.`type`).filter(_.nonEmpty).getOrElse("application/octet-stream"), content))
 }

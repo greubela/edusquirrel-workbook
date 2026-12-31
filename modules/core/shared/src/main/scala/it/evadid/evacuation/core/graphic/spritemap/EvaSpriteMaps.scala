@@ -19,7 +19,7 @@ object EvaSpriteMaps {
   private def decode(id: SpriteMapResourceIdentifier, config: SpriteMapMetaConfig, definition: String, resourceRoot: String): EvaSpriteMap = {
     val spriteMapConfig = SpriteMapConfig(definition.split("\n").toList, config)
     // SpriteMapConfig requires its columns and rows, so it always has a dimension to show.
-    EvaSpriteMap(id, spriteMapConfig.sprites, config.getEmptySprite(spriteMapConfig.sprites), config, spriteMapConfig.getShowDimension().get, resourceRoot)
+    EvaSpriteMap(id, spriteMapConfig.sprites, config.getEmptySprite(spriteMapConfig.sprites), config, spriteMapConfig.showDimension, resourceRoot)
   }
 
   /** The sprite map whose images lie below `resourceRoot` (the standalone application's directory is "./"). */

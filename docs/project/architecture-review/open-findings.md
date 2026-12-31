@@ -130,6 +130,10 @@ step.
   `FullInfo.afterCurrentTask`, `DeferredRendering`, `PreviewTurns`); content HTML built in four ways, one sanitised;
   login and submission with two form state models.
 
+- **To do: typed refusals in `vm/editing/tree`.** `BeProgramStructure` and `BeFreeScripts` refuse with
+  `Either[String, …]`; the strings are technical and no one sees them, so they stay for now. Once an enum-based
+  system for edit refusals fits there (as `WorkbookEditProblem` does for the workbook editor), they move to it.
+
 ## 9. Snap patches
 
 The bundled Snap is Snap 11.0.4 as published and every adaptation is a `SnapPrototypePatch`

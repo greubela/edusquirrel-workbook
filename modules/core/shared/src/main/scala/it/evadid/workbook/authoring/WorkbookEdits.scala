@@ -42,6 +42,7 @@ object WorkbookEdits {
 
   def setLanguages(draft: WorkbookDraft, human: Seq[HumanLanguage], defaultHuman: Option[HumanLanguage],
       programming: Seq[ProgrammingLanguage], defaultProgramming: Option[ProgrammingLanguage]): Edit =
+    // LanguageConfig requires a human language too; refusing here first gives the author a message instead of a throw.
     if human.isEmpty then Left(WorkbookEditProblem.NoHumanLanguage)
     else setLanguages(draft, LanguageConfig(human, defaultHuman.filter(human.contains), programming, defaultProgramming.filter(programming.contains)))
 

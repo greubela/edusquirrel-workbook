@@ -1,7 +1,7 @@
 package it.evadid.homepage.webElements.editor.evacuation.html.elements
 
 import it.evadid.core.datastructures.storage.{AsyncCacheFunction, EvaDataCache}
-import it.evadid.core.util.io.Base64Text
+import it.evadid.core.datastructures.file.FileDescription
 import it.evadid.core.util.logging.derived.ConsoleLogger
 import it.evadid.evacuation.core.graphic.model.EvaImage
 import it.evadid.evacuation.core.graphic.model.EvaImage.{DataBasedEvaImage, PathBasedEvaImage}
@@ -30,7 +30,7 @@ object ImageDrawer {
 
   private def source(image: EvaImage): String = image match {
     case PathBasedEvaImage(fullFilePath) => fullFilePath
-    case DataBasedEvaImage(_, fileType, fileData) => Base64Text.dataUrl("image/" + fileType, fileData)
+    case DataBasedEvaImage(_, fileType, fileData) => FileDescription.dataUrl("image/" + fileType, fileData)
   }
 
   /** Draws `image` at once if it has loaded, so that it keeps its place among the canvas's drawings, else once it has. */
