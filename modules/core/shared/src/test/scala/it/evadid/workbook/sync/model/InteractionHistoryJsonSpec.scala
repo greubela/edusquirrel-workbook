@@ -88,7 +88,7 @@ class InteractionHistoryJsonSpec extends FunSuite {
     val checkbox = InteractionHistory.empty(LabeledCheckboxInteractionFormat)
       .addEvent(AnswerChangedEvent[LabeledCheckboxInteractionFormat.type](true, time, UpdateImportance.MAJOR))
     val choice = InteractionHistory.empty(ChoiceInteractionFormat)
-      .addEvent(AnswerChangedEvent[ChoiceInteractionFormat.type](ChoiceState(Seq(ChoiceSelectedEvent(time, ChoiceOptionWorkbookContent(WorkbookContent(LanguageMapContentId("custom/option")), None)))), time, UpdateImportance.MAJOR))
+      .addEvent(AnswerChangedEvent[ChoiceInteractionFormat.type](ChoiceState(Seq(ChoiceSelectedEvent(time, WorkbookContent(LanguageMapContentId("custom/option"))))), time, UpdateImportance.MAJOR))
     assertRoundTrips(LabeledCheckboxInteractionFormat, checkbox)
     assertRoundTrips(ChoiceInteractionFormat, choice)
   }

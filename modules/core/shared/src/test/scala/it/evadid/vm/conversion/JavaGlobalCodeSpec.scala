@@ -32,8 +32,8 @@ class JavaGlobalCodeSpec extends FunSuite {
       |        Turtle.forward(y + count);
       |    }
       |}""".stripMargin
-  private val python = ProgrammingState.fromRaw("from turtle import *\n\ncount: int = 3\n\ndef twice(n: int) -> int:\n    return 2 * n\n\n" +
-    "def main():\n    global count\n    y: int = twice(count)\n    count = count + 1\n    forward(y + count)\n\nmain()\n", Python, KnownDependencies.libraries)
+  private val python = ProgramFixtures.python("from turtle import *\n\ncount: int = 3\n\ndef twice(n: int) -> int:\n    return 2 * n\n\n" +
+    "def main():\n    global count\n    y: int = twice(count)\n    count = count + 1\n    forward(y + count)\n\nmain()\n")
 
   private def program(state: ProgrammingState) = state.toBeExpression.expression.asInstanceOf[BeStartProgram]
 
@@ -41,15 +41,15 @@ class JavaGlobalCodeSpec extends FunSuite {
     .asInstanceOf[BeStartProgram]
 
   test("a class's start, static fields and static methods are global code, with main as the entry function") {
-    val start = program(ProgrammingStateTextBased.fromRaw(classText, Java, KnownDependencies.libraries))
+    val start = program(ProgramFixtures.java(classText))
     assertEquals(EntryFunction.entryClass(start), None)
     assert(EntryFunction.of(start).nonEmpty)
     assert(!start.subtree.exists(_.isInstanceOf[BeDefineClass]), start.toString)
-    assertEquals(distances(ProgrammingStateTextBased.fromRaw(classText, Java, KnownDependencies.libraries)), List(10.0))
+    assertEquals(distances(ProgramFixtures.java(classText)), List(10.0))
   }
 
   test("Java prints global code as Main, and every language keeps the program") {
-    val raw = ProgrammingStateTextBased.fromRaw(classText, Java, KnownDependencies.libraries)
+    val raw = ProgramFixtures.java(classText)
     assertEquals(ProgrammingStateTextBased.of(raw.toBeExpression, Java).toString, classText)
     for language <- Seq(Python, SnapLanguage, Java) do {
       val back = converted(converted(raw, language), Java)
@@ -61,8 +61,8 @@ class JavaGlobalCodeSpec extends FunSuite {
   }
 
   test("references through the class name global code; a hidden field keeps no shared form") {
-    assertEquals(distances(ProgrammingState.fromRaw("class Main {\n    static int n = 7;\n    static void draw(int size) {\n" +
-      "        Turtle.forward(Main.n + size);\n    }\n\n    public static void main(String[] args) {\n        Main.draw(1);\n    }\n}", Java, KnownDependencies.libraries)), List(8.0))
+    assertEquals(distances(ProgramFixtures.java("class Main {\n    static int n = 7;\n    static void draw(int size) {\n" +
+      "        Turtle.forward(Main.n + size);\n    }\n\n    public static void main(String[] args) {\n        Main.draw(1);\n    }\n}")), List(8.0))
     val hidden = ReadText.javaProgram("class Main {\n    static int n = 7;\n    static void draw(int n) {\n        Turtle.forward(Main.n + n);\n    }\n\n" +
       "    public static void main(String[] args) {\n        draw(1);\n    }\n}", KnownDependencies.libraries).expression
     assert(hidden.subtree.exists {
@@ -84,7 +84,7 @@ class JavaGlobalCodeSpec extends FunSuite {
   test("several classes with a start: the first one runs, later ones are uncalled functions") {
     val java = "class First {\n    public static void main(String[] args) {\n        Turtle.forward(1);\n    }\n}\n\n" +
       "class Second {\n    public static void main(String[] args) {\n        Turtle.forward(2);\n    }\n}"
-    val state = ProgrammingState.fromRaw(java, Java, KnownDependencies.libraries)
+    val state = ProgramFixtures.java(java)
     assertEquals(distances(state), List(1.0))
     assertEquals(ProgrammingStateConverter.mainEntries(state.asInstanceOf[ProgrammingStateTextBased]).orThrow.map(_.owner.label),
       Vector("First", "Second"))
@@ -111,8 +111,8 @@ class JavaGlobalCodeSpec extends FunSuite {
   }
 
   test("a static field read through a list method keeps its meaning") {
-    val java = ProgrammingState.fromRaw("import java.util.ArrayList;\nimport java.util.List;\n\nclass Main {\n    static List<Integer> items = new ArrayList<>(List.of(1, 2));\n\n" +
-      "    public static void main(String[] unusableArgs) {\n        items.add(3);\n        Turtle.forward(items.size());\n    }\n}", Java, KnownDependencies.libraries)
+    val java = ProgramFixtures.java("import java.util.ArrayList;\nimport java.util.List;\n\nclass Main {\n    static List<Integer> items = new ArrayList<>(List.of(1, 2));\n\n" +
+      "    public static void main(String[] unusableArgs) {\n        items.add(3);\n        Turtle.forward(items.size());\n    }\n}")
     assertEquals(distances(java), List(3.0))
     assert(converted(java, Python).toString.contains("items.append(3)"), converted(java, Python).toString)
   }

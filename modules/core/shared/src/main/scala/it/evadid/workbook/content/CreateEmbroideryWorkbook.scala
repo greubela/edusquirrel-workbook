@@ -249,7 +249,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
           polygonMatching,
           WorkbookContentChoiceInteraction.of(ElementId("embroidery-repeat-benefits"), key("repeatBenefitsQuestion"),
             Seq("repeatBenefitTyping", "repeatBenefitChanges", "repeatBenefitReadable", "repeatBenefitSpeed",
-              "repeatBenefitCount").map(key), allowMultiple = true, expected = Some(Seq(0, 1, 2, 4)))
+              "repeatBenefitCount").map(key), multiple = true, expected = Some(Seq(0, 1, 2, 4)))
         )),
         ExerciseContainer(ElementId("diagonal-tower"), key("diagonalTowerTitle"), List(
           prompt("diagonal-tower-instructions", "diagonalTowerInstruction"), diagonalTowerExercise, spacingMatching)),

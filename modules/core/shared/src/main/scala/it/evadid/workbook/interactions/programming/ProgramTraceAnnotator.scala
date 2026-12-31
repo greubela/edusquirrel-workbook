@@ -1,6 +1,8 @@
 package it.evadid.workbook.interactions.programming
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
+import it.evadid.core.datastructures.language.MessageText
+import it.evadid.vm.conversion.layer.Messages
 import it.evadid.distribution.command.{ExecutionProgress, ExecutionTimedOut}
 import it.evadid.core.util.error.{FailureCause, SerializedException}
 import it.evadid.vm.worker.WorkerCommands
@@ -23,21 +25,22 @@ object ProgramTraceAnnotator {
   def all: List[WorkbookInteractionAnnotator[ProgrammingState, ?]] =
     List(ProgramRunAnnotator(runningBehavior = FeedbackRunningBehavior.RUN_ON_AT_LEAST_MINOR))
 
-  private[programming] val onlyPythonSteps = "Only Python programs run line by line."
-  private[programming] val noObservations = "Pyodide observes no argument lists, list operations or calls."
-  private[programming] val noCalls = "Pyodide runs a program from its start only, not a single function."
+  private[programming] val onlyPythonSteps = Messages("RunOnlyPythonSteps")
+  private[programming] val noObservations = Messages("RunNoObservations")
+  private[programming] val noCalls = Messages("RunNoCalls")
 
   /** Why Pyodide cannot run `run` of `state`, none where it can: steps only of Python as written, whose lines are the
     * student's ([[RunnableProgram.runsAsWritten]]); no observations ([[ProgramRunRequest.observe]]); no call of a single function;
     * no program without the inputs it needs ([[it.evadid.vm.execution.ModuleInputs.missing]]), which the static run
     * refuses as well.
     */
-  def unsupported(state: ProgrammingState, run: ProgramRunRequest): Option[String] =
+  def unsupported(state: ProgrammingState, run: ProgramRunRequest): Option[MessageText] =
     if run.recordSteps && !RunnableProgram.runsAsWritten(state) then Some(onlyPythonSteps)
     else if run.observe then Some(noObservations)
     else run.entry match {
       case _: ProgramEntry.Call => Some(noCalls)
       case _ => RunnableProgram.of(state, run.entry).expression.toOption.flatMap(program => run.inputs.missing(program.expression))
+        .map(MessageText.Untranslated(_))
     }
 
   /** A Pyodide run where no worker of its own is available, a failure of the execution itself. */
@@ -72,7 +75,7 @@ object ProgramTraceAnnotator {
         val ran = WorkerCommands.runProgram.sendCommandTo(worker.client,
           RunProgramRequest(state, run),
           progress = ExecutionProgress.of[Seq[ProgramLogEvent]](entries => partial(of(entries, running)))).map(_.result).flatMap {
-          case RunProgramResult.Unrunnable(reason) => Future.failed(FeedbackRun.Ended(of(Nil, ExecutionOutcome.Unrunnable(reason))))
+          case RunProgramResult.Unrunnable(reason) => Future.failed(FeedbackRun.Ended(of(Nil, ExecutionOutcome.Unrunnable(MessageText.Untranslated(reason)))))
           case RunProgramResult.Ran(log, ExecutionOutcome.Completed) => Future.successful(of(notes ++ log, ExecutionOutcome.Completed))
           case RunProgramResult.Ran(log, ExecutionOutcome.Failed(traceback)) =>
             Future.failed(FeedbackRun.Ended(of(Nil, ExecutionOutcome.Failed(programError(traceback, written).getOrElse(traceback)))))
@@ -93,8 +96,8 @@ object ProgramTraceAnnotator {
         FeedbackRun(result, worker.release)
   }
 
-  /** The reason recorded for a run stopped at its time limit. */
-  def timedOut(limit: FiniteDuration): String = s"The program did not finish within ${limit.toCoarsest} and was stopped."
+  /** The reason recorded for a run stopped at its time limit, in whole seconds, rounded up. */
+  def timedOut(limit: FiniteDuration): MessageText = Messages("RunTimedOut", Messages.number(((limit.toMillis + 999) / 1000).toInt))
 
   /** The reason recorded for a run that failed with `failure`: what failed underneath the execution clients that passed
     * it on ([[SerializedException.rootCauseOf]]), a Python error as far as it concerns the program ([[programError]]).

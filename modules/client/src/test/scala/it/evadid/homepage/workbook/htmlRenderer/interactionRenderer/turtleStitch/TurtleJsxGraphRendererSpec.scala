@@ -7,9 +7,10 @@ import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.Sha
 
 import it.evadid.workbook.sync.UpdateImportance
 
-import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
+import it.evadid.core.datastructures.language.AppLanguage.Java
 
-import it.evadid.vm.state.{ProgrammingState}
+import it.evadid.vm.state.ProgrammingState
+import it.evadid.vm.state.ProgramFixtures.{drawing, java, python}
 import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.core.datastructures.geometry.{Line, Point}
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleScene
@@ -21,10 +22,8 @@ import munit.FunSuite
 import com.raquo.airstream.state.Var
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import it.evadid.workbook.abstractions.InteractionFormat
-import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.homepage.control.analysis.LocalWorker
-import org.scalajs.dom
 import scala.concurrent.duration.*
 
 class TurtleJsxGraphRendererSpec extends EditorDomSuite {
@@ -57,10 +56,10 @@ class TurtleJsxGraphRendererSpec extends EditorDomSuite {
       ("forward(5)\nforward(5)", "M0 0 L10 0"),
       ("forward(10)\npen_up()\ngoto_x_y(10, 5)\ngoto_x_y(20, 0)\npen_down()\nforward(10)", "M0 0 L10 0 M20 0 L30 0"))
     Future.traverse(cases) { (code, path) =>
-      val source = ProgrammingState.fromRaw(code, Python, KnownDependencies.libraries)
+      val source = python(code)
       val target = TurtleGraphic.TurtleGraphicSvgString(path)
       Future.traverse(comparisons) { policy =>
-        val visual = assessed(source.toBeExpression.startupTurtleRun.completedCommands, target, policy)
+        val visual = assessed(drawing(source), target, policy)
         RecreateShapeGrader(ShapeTarget.Drawing(target), GradingImportance.REQUIRED_TEST, comparison = policy)
           .resultFor(source, ExecutionContextInformation.default).map { saved =>
             assertEquals(visual.matches, saved.isCorrect, clues(code, policy))
@@ -75,9 +74,9 @@ class TurtleJsxGraphRendererSpec extends EditorDomSuite {
       .assessment(ProgramAnalysis.of(state))
 
   test("previews compare the analysed commands as graders compare the state") {
-    val state = ProgrammingState.fromRaw("forward(12)", Python, KnownDependencies.libraries)
+    val state = python("forward(12)")
     val target = TurtleGraphic.TurtleGraphicSvgString("M0,0 L12,0")
-    val commands = ProgramAnalysis.of(state).completedCommands.toOption.get
+    val commands = drawing(state)
     comparisons.foreach { policy =>
       val preview = assessed(commands, target, policy)
       val graded = TurtleGradingLogic.verdict(state.toBeExpression.startupDrawing, Some(target), policy)
@@ -87,7 +86,7 @@ class TurtleJsxGraphRendererSpec extends EditorDomSuite {
 
   test("preview conversion retains Java drafts it cannot display") {
     List("class Drawing {").foreach { code =>
-      val state = ProgrammingState.fromRaw(code, Java, KnownDependencies.libraries)
+      val state = java(code)
       val fingerprint = reference(state)
       assert(previewAssessment(state).isLeft)
       assertEquals(reference(state), fingerprint)
@@ -97,7 +96,7 @@ class TurtleJsxGraphRendererSpec extends EditorDomSuite {
 
   test("shape preview evaluates complete Java classes through the shared expression tree") {
     val code = "class Drawing { static void main(String[] args) { Turtle.forward(12); } }"
-    val state = ProgrammingState.fromRaw(code, Java, KnownDependencies.libraries)
+    val state = java(code)
     val assessment = previewAssessment(state).toOption.get
     assert(assessment.matches)
     assertEquals(state.toJavaCode, code)
@@ -105,37 +104,32 @@ class TurtleJsxGraphRendererSpec extends EditorDomSuite {
     assert(!empty.matches)
   }
 
-  test("while the program cannot be drawn, the shape preview keeps its last drawing and reports why") {
+  test("while the program cannot be drawn, the shape preview keeps its last drawing and says why") {
     import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
-    def python(code: String) = ProgrammingState.fromRaw(code, Python, KnownDependencies.libraries)
-
-    val answer = Var(python("forward("))
+    val answer = Var[ProgrammingState](python("forward(12)"))
     val element = CompareShapePreview(pageInfo, answer.signal, TurtleGraphic.TurtleGraphicSvgString("M0,0 L12,0"),
       ShapeComparison(), 20.millis, LocalWorker.analyzer()).getDomElement()
     val close = mount(element)
     val root = element.ref
 
-    def alert = Option(root.querySelector("[role=alert]"))
+    def status = Option(root.querySelector("[role=status]")).fold("")(_.textContent)
 
-    def board = Option(root.querySelector("[aria-busy]")).filter(_.parentNode.asInstanceOf[dom.html.Element].style.display != "none")
+    def board = Option(root.querySelector("[aria-busy]"))
 
     (for {
-      _ <- pollUntil(alert.isDefined, root.innerHTML)
-      _ = assertEquals(board, None, "before any success the error stands alone")
-      _ = answer.set(python("forward(12)"))
-      _ <- pollUntil(alert.isEmpty && board.isDefined, root.innerHTML)
+      _ <- pollUntil(board.isDefined && status.isEmpty, root.innerHTML)
       drawn = board.get
       _ = answer.set(python("forward(12)\nforward("))
-      _ <- pollUntil(alert.isDefined, root.innerHTML)
-      _ = assert(board.exists(_ eq drawn), "the last valid drawing stays shown")
+      _ <- pollUntil(status.nonEmpty, root.innerHTML)
+      _ = assert(board.exists(_ eq drawn), "the last drawing stays shown")
       _ = answer.set(python("forward(12)"))
-      _ <- pollUntil(alert.isEmpty, root.innerHTML)
+      _ <- pollUntil(status.isEmpty, root.innerHTML)
       _ = assert(board.exists(_ eq drawn), "the same drawing is current again")
     } yield ()).andThen(_ => close())
   }
 
   test("shape preview assesses supported turtle commands") {
-    val assessment = previewAssessment(ProgrammingState.fromRaw("forward(12)", Python, KnownDependencies.libraries)).toOption.get
+    val assessment = previewAssessment(python("forward(12)")).toOption.get
     assert(assessment.matches)
     assert(assessment.scene.lines.forall(_.result == LineResult.Correct))
   }

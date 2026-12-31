@@ -100,6 +100,12 @@ Entschieden: Ein Laufzeitfehler mit Zeile wird ein `Diagnostic` der neuen Art `D
 (`RuntimeErrors` liest den Traceback); die Demo markiert ihn über die core→CodeMirror-Umwandlung
 (`CodeMirrorEditor.mark`). Kein Editor stellt Laufzeitfehler bisher im Code dar, die Konsole zeigt sie als Text.
 
+## To-do: Prompt- und Hinweistexte in die Sprachdatei
+
+`PromptTemplates`, `QualityGate`, `BlockFeedbackFeedbackBuilder`, `DiagnosisEngine` und `FunctionNameChecker` wählen
+ihre Texte noch im Code zwischen Deutsch und Englisch (rund 45 Stellen). Sie ziehen in die Sprachdatei `feedbackDemo`,
+über `FeedbackDemoExercises.textIn`, wie die Testanzeige; Dänisch und weitere Sprachen folgen damit von selbst.
+
 ## To-do: Laufzeitfehler in den Editoren markieren
 
 Die Editoren könnten `RuntimeError` im Code markieren wie die Demo. Dafür ist ein UI-Design nötig, das abgenommen
@@ -126,11 +132,22 @@ Entschieden, jede einzeln:
     `DemoTutor` (`DemoTutorScaffolder`). Der Hinweis speichert als `AdditionalInfoLlmScaffolding` nur die gezeigte
     LLM-Antwort, nicht den Prompt, weil er Musterlösung und verborgene Tests enthalten kann.
 11. Regeln: Die statischen Regeln laufen live auf dem Code und markieren jede Fundstelle im Editor, wie die
-    Lese-Diagnosen; der Hinweis wiederholt sie nicht.
+    Lese-Diagnosen; der Hinweis wiederholt sie nicht. Der Hinweis nach bestandenen Tests nennt weder Debug-Ausgaben noch
+    ungenutzte Importe; beides melden die statischen Regeln live im Editor, und die Schwelle für zu viele `print` steht
+    nur in `PythonStaticRules`. Unterstrich-Variablen, nie aufgerufene Funktionen und verschachtelte Schleifen bleiben
+    im Hinweis, weil keine Regel sie meldet.
 12. Anzeige: Die Demo behält ihr Aussehen und liest den Verlauf (`FeedbackState`, `Assessment`, `Hint`).
+13. Testergebnisse: `DemoTutorScaffolder.outcome` leitet jeden bewerteten Test einmal aus seiner Bewertung ab, als
+    `PythonTestResult` mit `TestEnding` (bestanden, fehlgeschlagener Vergleich mit `AssertionComparison`, Absturz mit
+    Fehlertext, ohne Angabe). Gesamtstatus, Anteil und erster Fehler leitet `PythonRuntimeOutcome` daraus ab. Die
+    Programmausgabe kennt die Demo nicht, weil die Bewertung sie nicht führt; Signale, Diagnose und Prompt haben daher
+    keine Ausgabe und keine Art „Ausgabeformat“.
+14. Texte: Die Testanzeige (`BlockFeedbackTestResultFormatter`), die Beschreibung der Tests und die Beschriftungen der
+    Seite stehen in der Sprachdatei `feedbackDemo` (`FeedbackDemoExercises.text`); Beschriftungen, die es im Workbook
+    schon gibt (KI-Abzeichen, Fehler, Sprache), kommen aus `WorkbookLabel`.
 
-Offen: Die Demo kennt die Programmausgabe der Tests nicht mehr (`stdout`/`stderr` der Signale bleiben leer), weil die
-Bewertung sie nicht führt.
+Entschieden: Auch die Anweisungen an das LLM und die Hinweis- und Diagnosetexte stehen in den Sprachdateien, wie alle
+anderen Texte (siehe To-do unten).
 
 ### Anforderungen der TextInteraction an `LlmHintLoop`
 

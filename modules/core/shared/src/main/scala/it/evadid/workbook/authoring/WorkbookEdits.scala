@@ -42,6 +42,7 @@ object WorkbookEdits {
 
   def setLanguages(draft: WorkbookDraft, human: Seq[HumanLanguage], defaultHuman: Option[HumanLanguage],
       programming: Seq[ProgrammingLanguage], defaultProgramming: Option[ProgrammingLanguage]): Edit =
+    // LanguageConfig requires a human language too; refusing here first gives the author a message instead of a throw.
     if human.isEmpty then Left(WorkbookEditProblem.NoHumanLanguage)
     else setLanguages(draft, LanguageConfig(human, defaultHuman.filter(human.contains), programming, defaultProgramming.filter(programming.contains)))
 
@@ -151,6 +152,10 @@ object WorkbookEdits {
   /** The element `id` changed by a setting ([[AuthoringField]]): `changedElement` must keep its id. */
   def update(draft: WorkbookDraft, changedElement: WorkbookElement): Edit =
     replace(draft, changedElement.elementId)(_ => changedElement)
+
+  /** `changedElement` in place of its element, with the texts it adds (a new part's placeholders, [[AuthoringField.Parts]]). */
+  def update(draft: WorkbookDraft, changedElement: WorkbookElement, added: Set[LanguageMapEntry]): Edit =
+    update(withTexts(draft, added), changedElement)
 
   private def replace(draft: WorkbookDraft, id: ElementId)(change: WorkbookElement => WorkbookElement): Edit =
     Try(WorkbookStructure.replace(draft.workbook, id)(change)).toEither.left.map(WorkbookEditProblem.failed).flatten.flatMap(changed(draft, _))

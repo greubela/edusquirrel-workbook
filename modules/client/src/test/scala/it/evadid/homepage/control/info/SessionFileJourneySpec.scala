@@ -4,7 +4,6 @@ import it.evadid.core.util.TestResults.orFail
 import it.evadid.workbook.abstractions.WorkbookId
 
 import it.evadid.workbook.support.OfflineController
-import it.evadid.vm.execution.StaticRuns.*
 
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.ShapeTarget
 
@@ -31,6 +30,7 @@ import it.evadid.workbook.abstractions.grading.Verdict
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.vm.state.ProgrammingState
+import it.evadid.vm.state.ProgramFixtures.{drawing, python}
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import it.evadid.workbook.elements.structure.Workbook.WorkbookMetadata
 import it.evadid.workbook.elements.structure.WorkbookSection.WorkbookSectionMetadata
@@ -45,7 +45,7 @@ class SessionFileJourneySpec extends EditorDomSuite {
 
   private val user = AllUserInfo.createNewUser("Student", "journey@example.invalid", UserConfig(Nil, false))
   private val square = TurtleGraphic.TurtleGraphicProgram(
-    ProgrammingState.fromRaw("for _ in range(4):\n    forward(20)\n    left(90)\n", Python, ProgrammingExercise.defaultDependencies).toBeExpression.startupTurtleRun.completedCommands)
+    drawing(python("for _ in range(4):\n    forward(20)\n    left(90)\n")))
   /** A square drawn by a reporter and a predicate. */
   private val program = ProgrammingState.fromRaw("def side(n: float) -> float:\n    return n * 4\n\ndef more(i: float) -> bool:\n" +
     "    return i < 4\n\ni = 0\nwhile more(i):\n    forward(side(5))\n    left(90)\n    i = i + 1\n", Python,
@@ -120,7 +120,7 @@ class SessionFileJourneySpec extends EditorDomSuite {
             assertEquals(graded.testsWithResults.head.verdict, Some(Verdict.Correct), "the restored reporter answer still draws the square")
             List(Python, Java).foreach { language =>
               val converted = ProgrammingStateConverter.convertToLanguage(second.interactions.currentValue(restored), language).toOption.get
-              assertEquals(converted.toBeExpression.startupTurtleRun.completedCommands, square.toTurtleProgram.toList, language.toString)
+              assertEquals(drawing(converted), square.toTurtleProgram.toList, language.toString)
             }
           }
       }

@@ -35,11 +35,20 @@ core (`it.evadid.workbook.authoring`) and are tested on the JVM; the client
   children: a section takes boxes, a box takes no boxes. Insert, move and remove use only it.
 - **`InsertionSlot(parentId, index)`** names an "add" field.
 - **`ElementTemplate`**: one per offered kind of element (box, collapsible instruction, text, image, code display,
-  programming exercise), listed in `ElementTemplate.all` in the dialog's order. Its label and description are
+  choice, text answer, programming exercise), listed in `ElementTemplate.all` in the dialog's order. Its label and description are
   `workbookEditor/Template-<key>` and `…-<key>Info`; `create` makes a new element with fresh ids and placeholder texts
   in every workbook language. Other element types load, move and keep their configuration but show only their id.
-- **`AuthoringField`**: one setting of an element bound to it (`Text`, `Code`, `Program`, `Languages`). Each kind has
-  one control in the client (`FieldEditors`), used for every element.
+- **`AuthoringField`**: one setting of an element bound to it (`Text`, `Code`, `Program`, `Flag`, `Languages`,
+  `Lines`, `Parts`), or a remark without control (`Note`). Each kind has one control in the client (`FieldEditors`), used for every element. `Parts` lists an
+  element's parts (a choice's answers) with their own fields; adding one returns its placeholder texts with the element
+  (`WorkbookEdits.update(draft, element, texts)`, ids from `WorkbookDraft.newTextId`).
+- **Choice and text answer.** Marking a choice's answers right sets its `expected`, as in an assignment; none marked
+  is no `expected` (ungraded, noted below the answers), never an empty one. The rule of its answers lives in one place
+  in `AuthoringField`: at least one answer, a single choice only one right one (marking one right marks the others
+  wrong). Making a choice single keeps only its first right answer; the flag warns of that while several are right
+  (`Flag.warning`, label `Field-<key>Warning`). Explanations belong to their answers and move with them; they and hint
+  cards are kept, not edited. A text answer's accepted spellings are one per line, the same in every language; none leaves it unchecked.
+  Accepted numbers and LLM help are kept, not edited.
 - **Ids.** New ids are generated from the workbook id and a stem, can be edited and are checked for uniqueness.
   Renaming an element updates every reference; answers are stored by element id, so renaming an element of a used
   workbook loses its answers.

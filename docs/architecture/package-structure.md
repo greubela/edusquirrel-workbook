@@ -2,8 +2,26 @@
 
 Packages are layered, and dependencies run downwards only: `homepage` (client) → `workbook` → `vm` → `core`.
 `distribution` carries commands between browser, worker and backend and knows no domain. `vm` and `evacuation` are
-engines: large domain models below `workbook` that serve interactions ([engines](#engines)). This guide is the reference for where code belongs; the structure is
-documented and reviewed, not checked by tests.
+engines: large domain models below `workbook` that serve interactions ([engines](#engines)). This guide is the
+reference for where code belongs.
+
+## Direction
+
+Each root package has a rank and depends only on roots of a lower rank; roots of one rank depend on none of each other:
+
+| Rank | Roots |
+| --- | --- |
+| 5 | `homepage`, `server`, `worker` (applications) |
+| 4 | `workbook` |
+| 3 | `vm`, `evacuation` (engines) |
+| 2 | `distribution` |
+| 1 | `facades` |
+| 0 | `core` |
+
+`PackageDirectionSpec` checks the ranks over every mention of `it.evadid.<root>` in main code (imports and qualified
+names), and that `vm` sub-packages form no new pair that depends on each other. Its lists of known exceptions
+(dependencies against the rank, with their reason, and `vm` cycles) are the places still to resolve; it fails when
+one is resolved but still listed.
 
 ## Roots
 
@@ -39,8 +57,8 @@ An engine is a large domain model with its own algorithms that serves interactio
 `vm` (programs) and `evacuation` (the evacuation simulation). Engines stay packages of the one `core` module, not sbt
 modules of their own: `InteractionFormat` is sealed and the client is one Scala.js application, so a module per engine
 would buy only compiler-checked imports, with no measured build gain, at the cost of more cross projects and moved
-tests; a slice module per area would unseal `InteractionFormat`. Reconsider a module if imports against the direction
-keep slipping through review.
+tests; a slice module per area would unseal `InteractionFormat`. Reconsider a module if the known exceptions of
+`PackageDirectionSpec` keep growing.
 
 - Code gets an engine root `it.evadid.<engine>` when it is large (several thousand lines), has its own model and
   algorithms and needs no workbook type. Below that it stays in `workbook.interactions.<kind>`.

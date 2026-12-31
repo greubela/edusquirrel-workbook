@@ -168,9 +168,12 @@ configuration. Usage-limit and permission graders follow the supplied task check
 
 Choice options and feedback carry `WorkbookContent` (a language-map ID, a translated map
 or literal content), resolved by `HomepageSignalInfo.contentSignal` without
-flattening the saved model to strings. Optional explanations say why an option is right or wrong
-(`WorkbookContentChoiceInteraction.explanations`, rules in `ChoiceGrader`); several show as one
-`WorkbookContent.CombinedContent`. A `TextInteraction` with a `TextCheck` is checked on request against accepted
+flattening the saved model to strings. Like an assignment's, a choice's `expected` names the right options by index;
+without it the choice is ungraded (a survey), single or `multiple`. An option's optional `explanation` says why it is
+right or wrong (`ChoiceOption`, rules in `ChoiceGrader`); several show as one `WorkbookContent.CombinedContent`. An
+answer holds the selected options' contents; answers written before, with whole options (by the version deployed for
+the Monks workbook and by main until this model), are read by `GdpDeployedData.choiceState`. Saved check results of
+the earlier `ChoiceGrader` no longer match its identity and are computed again; check results need not persist. A `TextInteraction` with a `TextCheck` is checked on request against accepted
 spellings, a `NumberInteraction` against accepted numbers read in its mode, both by the rule of table cells
 (`AcceptedAnswers`, numbers read by `ReadNumber`). Grader codecs are registered in the
 interaction's `InteractionFormat`. Feedback is recorded per answer, independently of display language;
@@ -255,9 +258,10 @@ val score = reporters.grading.summary.map(_.score)
 val syncStatus = reporters.sync.report.map(_.status)
 ```
 
-Costly drawings use [`DeferredRendering`](../../modules/client/src/main/scala/it/evadid/homepage/webElements/basic/DeferredRendering.scala):
-they redraw shortly after the answer changes (answers already change only after a pause in typing) and keep the
-previous drawing, dimmed, meanwhile.
+Costly drawings and previews show the latest result ([`LatestResult`](../../modules/core/shared/src/main/scala/it/evadid/core/datastructures/state/LatestResult.scala),
+[latest results while typing](../project/latest-results-while-typing.md)): they redraw shortly after the answer changes
+(`ProgramAnalyzer.restingDelay`; answers already change only after a pause in typing) and keep the previous drawing,
+dimmed below a status line ([`LatestResultStatus`](../../modules/client/src/main/scala/it/evadid/homepage/webElements/basic/LatestResultStatus.scala)), meanwhile.
 
 Content shown in cards (overview lines, the editor side panel and its tabs) lies in a [content frame](../lookandfeel/content-frame.md)
 (`ElementCard.preview`); cards themselves have no enlarge button. Step replays (`htmlRenderer/interactionRenderer/steps/`) keep only the selected step in

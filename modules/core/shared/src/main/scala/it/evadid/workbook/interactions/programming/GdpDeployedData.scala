@@ -5,6 +5,8 @@ import it.evadid.core.util.io.JsonText
 import it.evadid.core.util.crypto.ContentIdentity
 import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, StateReference, WorkbookId}
 import it.evadid.workbook.interactions.assignment.AssignmentState
+import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction.{ChoiceSelectedEvent, ChoiceState}
+import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteractionState
 import it.evadid.workbook.session.{AllWorkbookInfo, SessionData}
 import it.evadid.workbook.interactions.slideshow.SlideshowState
@@ -31,7 +33,7 @@ import scala.util.Try
   * ([[writtenReference]], [[it.evadid.workbook.history.events.AnswerChangedEvent.gdpDeployedReference]]); a slideshow's
   * answer is the slide it showed ([[slideshowState]]). Its reorder histories name the formats merged
   * since ([[format]]), their answers list items beside the order ([[reorderState]]); its matching, scale and sorting histories name the
-  * formats merged into assignments, their answers keep attempt counts ([[assignmentState]]). A session file is continued in the current
+  * formats merged into assignments, their answers keep attempt counts ([[assignmentState]]); a choice's answer holds whole options ([[choiceState]]). A session file is continued in the current
   * definition of its workbook ([[session]]).
   */
 object GdpDeployedData {
@@ -80,6 +82,17 @@ object GdpDeployedData {
     */
   def reorderState(json: ujson.Value): Option[ReorderInteractionState] =
     json.objOpt.flatMap(_.get("currentOrder")).flatMap(order => Try(JsonText.read[Seq[Int]](order)).toOption).map(ReorderInteractionState(_))
+
+  /** A choice's answer as that version wrote it, each event holding the whole option it (un)selected
+    * (`{"content": …, "gradingForChoice": …}`): the option's content is what is selected.
+    */
+  def choiceState(json: ujson.Value): Option[ChoiceState] = Try {
+    ChoiceState(json("selectionEvents").arr.toSeq.map { event =>
+      val fields = event.obj
+      ChoiceSelectedEvent(JsonText.read[Instant](fields("timestamp")), JsonText.read[WorkbookContent](fields("selected")("content")),
+        fields.get("isSelected").forall(_.bool))
+    })
+  }.toOption
 
   /** An assignment answer `json` the deployed version wrote: a matching or scale answer (`selectedRightIndicesByLeftIndex`)
     * or a sorting answer (`placedFieldIndexByItem`, with `reasonsByItem` where it asked for reasons) beside its attempt

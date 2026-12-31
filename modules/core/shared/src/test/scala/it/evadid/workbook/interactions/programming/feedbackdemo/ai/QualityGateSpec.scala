@@ -4,7 +4,8 @@ import it.evadid.workbook.interactions.programming.feedbackdemo.ai.{PromptTempla
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.workbook.interactions.programming.feedbackdemo.diagnosis.{Diagnosis, DiagnosisCategory, TaskProfile}
 import it.evadid.workbook.interactions.programming.feedbackdemo.decision.{BlockFeedbackSignals, DecisionLayer}
-import it.evadid.workbook.interactions.programming.feedbackdemo.model.{PythonRuntimeOutcome, PythonTestResult}
+import it.evadid.workbook.interactions.programming.feedbackdemo.model.{PythonRuntimeOutcome, PythonTestResult, TestEnding}
+import it.evadid.vm.execution.unittest.{AssertionComparison, ComparisonOperator}
 import munit.FunSuite
 
 final class QualityGateSpec extends FunSuite {
@@ -162,12 +163,13 @@ final class QualityGateSpec extends FunSuite {
       passed <- Seq(false, true)
     do
       val tests = Seq("positive", "mixed", "negative").map(name =>
-        PythonTestResult(name, passed, "9", if passed then "9" else "1", None))
+        PythonTestResult(name,
+          if passed then TestEnding.Passed else TestEnding.Mismatch(AssertionComparison(ComparisonOperator.Eq, "9", "1", expectedLeft = false)), ""))
       val signals = BlockFeedbackSignals(
         rawPython = simpleSource, pythonRules = Nil,
-        runtimeOutcome = PythonRuntimeOutcome.empty.copy(tests = tests),
+        runtimeOutcome = PythonRuntimeOutcome(tests),
         linesOfCode = 6, nonEmptyLineCount = 6, commentLineCount = 0, blankLineCount = 0,
-        printCount = 0, stdoutLineCount = 0, stderrLineCount = 0)
+        printCount = 0)
       val decision = DecisionLayer.route(signals)
       val diagnosis = Diagnosis(DiagnosisCategory.Logic, decision.primaryIssue, Nil,
         decision.severity, decision.confidence, Nil, Nil, TaskProfile.Empty, Nil)

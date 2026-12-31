@@ -32,18 +32,6 @@ object PromptTemplates {
       else
         Seq("Focus: narrow down the concrete cause and give 1–4 evidenced steps. One relevant step is enough.")
 
-    private val FormatOutput: IssueModule = (humanLanguage, signals) =>
-      if humanLanguage == AppLanguage.German then
-        Seq(
-          "Fokus: Ausgabe/Format (Whitespace, Zeilenumbrüche, zusätzliche Prints).",
-          s"Hinweis: printCount=${signals.printCount}, stdoutLines=${signals.stdoutLineCount}."
-        )
-      else
-        Seq(
-          "Focus: output/format (whitespace, newlines, extra prints).",
-          s"Hint: printCount=${signals.printCount}, stdoutLines=${signals.stdoutLineCount}."
-        )
-
     private val IoContract: IssueModule = (humanLanguage, signals) =>
       if humanLanguage == AppLanguage.German then
         Seq(
@@ -123,7 +111,6 @@ object PromptTemplates {
         )
 
     def forIssue(issueType: DecisionLayer.IssueType): IssueModule = issueType match {
-      case DecisionLayer.IssueType.FORMAT_OUTPUT => FormatOutput
       case DecisionLayer.IssueType.IO_CONTRACT => IoContract
       case DecisionLayer.IssueType.BOUNDARY_CONDITION => Boundary
       case DecisionLayer.IssueType.EXCEPTION_TYPE => ExceptionType
@@ -155,19 +142,6 @@ object PromptTemplates {
   )
 
   private def isGerman(lang: HumanLanguage): Boolean = lang == AppLanguage.German
-
-  private def extractFunctionNameHint(signals: BlockFeedbackSignals, visibleFailingTestNames: Seq[String]): Option[String] = {
-    val visibleFailing =
-      signals.runtimeOutcome.tests
-        .filterNot(_.passed)
-        .filter(t => visibleFailingTestNames.contains(t.name))
-
-    val re = "(?i)assert\\s+([a-zA-Z_]\\w*)\\s*\\(".r
-    visibleFailing
-      .flatMap(_.expected.split("\n").toSeq)
-      .flatMap(line => re.findFirstMatchIn(line).map(_.group(1)))
-      .headOption
-  }
 
   // Known third-party modules unavailable in Pyodide and their built-in alternatives.
   private val moduleAlternatives: Map[String, Option[String]] = Map(
@@ -308,7 +282,6 @@ object PromptTemplates {
     val testNames = failedTests.map(_.name).distinct.take(5)
     val primaryTestName = testNames.headOption
 
-    val functionNameHint = extractFunctionNameHint(signals, testNames)
     val baseConstraints = OutputConstraints(
       maxWords = 80,
       requireMentionedTestName = false,
@@ -332,7 +305,6 @@ object PromptTemplates {
       val issueBoost = issue match
         case DecisionLayer.IssueType.COMPILE_ERROR => 10
         case DecisionLayer.IssueType.EXCEPTION_TYPE => 10
-        case DecisionLayer.IssueType.FORMAT_OUTPUT => 6
         case DecisionLayer.IssueType.IO_CONTRACT => 6
         case _ => 0
 
@@ -352,11 +324,13 @@ object PromptTemplates {
         failedTests
           .take(2)
           .map { t =>
-            val exp = t.expected.replace("\r\n", "\n")
-            val expShort = if exp.length <= 120 then exp else exp.take(120) + "…"
-            val act = t.actual.replace("\r\n", "\n")
-            val actShort = if act.length <= 80 then act else act.take(80) + "…"
-            s"- expected=${expShort} observed=${actShort}"
+            t.expectedAndObserved.fold(s"- ${t.name} failed") { (expected, observed) =>
+              val exp = expected.replace("\r\n", "\n")
+              val expShort = if exp.length <= 120 then exp else exp.take(120) + "…"
+              val act = observed.replace("\r\n", "\n")
+              val actShort = if act.length <= 80 then act else act.take(80) + "…"
+              s"- expected=${expShort} observed=${actShort}"
+            }
           }
           .mkString("\n")
 
@@ -365,7 +339,6 @@ object PromptTemplates {
       if obs.isEmpty then "<none>" else obs.map(o => s"- $o").mkString("\n")
 
     val contextHints = {
-      val stdoutInfo = if signals.stdoutLineCount > 0 then s"stdout lines: ${signals.stdoutLineCount}" else "stdout empty"
       val printInfo = s"printCount: ${signals.printCount}"
       val runtimeErr = signals.runtimeOutcome.runtimeError.getOrElse("")
       val runtimeErrShort = if runtimeErr.length <= 200 then runtimeErr else runtimeErr.take(200) + "…"
@@ -388,27 +361,12 @@ object PromptTemplates {
           s"\n\nFAILED HIDDEN CHECKS (use to understand what else is wrong — do NOT tell the student about 'hidden tests' or quote test names):\n$lines"
         else ""
 
-      val wrongFunctionNameNote: String =
-        if isScriptExercise then ""
-        else
-          functionNameHint match
-            case Some(expected) =>
-              val DefPat = """^def\s+([a-zA-Z_]\w*)\s*\(""".r
-              val studentDefs = code.split("\n", -1).toSeq
-                .flatMap(l => DefPat.findFirstMatchIn(l.trim).map(_.group(1)))
-              if studentDefs.nonEmpty && !studentDefs.contains(expected) then
-                val definedStr = studentDefs.mkString(", ")
-                s"\n\nCRITICAL — WRONG FUNCTION NAME: The test harness (code the student cannot see or change) calls `$expected`. The student defined `$definedStr` instead. The ONLY fix is: rename the function from `$definedStr` to `$expected`. Do NOT tell the student to change any test calls, references, or imports — those are fixed. Do NOT say the tests need updating."
-              else ""
-            case None => ""
-
-      Seq(stdoutInfo, printInfo, s"runtimeError: ${if runtimeErrShort.isEmpty then "<none>" else runtimeErrShort}")
+      Seq(printInfo, s"runtimeError: ${if runtimeErrShort.isEmpty then "<none>" else runtimeErrShort}")
         .mkString("\n") +
         "\n\nExercise statement (for requirements):\n" + (if exTextShort.isEmpty then "<empty>" else exTextShort) +
         "\n\nStudent code excerpt (do NOT quote or rewrite code; use it only to reason about behavior):\n" +
         (if codeShort.isEmpty then "<empty>" else codeShort) +
         orphanedDefsNote +
-        wrongFunctionNameNote +
         failedHiddenNote
     }
 
@@ -448,10 +406,10 @@ object PromptTemplates {
       else "no \"Test your function with ...\", \"Verify that your function returns ...\""
     val functionHintDE =
       if isScript then "Hinweis zum Code:\n- Skript-Aufgabe (kein Funktionsname)"
-      else s"Hinweis zur Funktion:\n- functionName: ${functionNameHint.getOrElse("<unknown>")}"
+      else ""
     val functionHintEN =
       if isScript then "Code hint:\n- Script exercise (no function name)"
-      else s"Function hint:\n- functionName: ${functionNameHint.getOrElse("<unknown>")}"
+      else ""
 
     val stepRuleDE =
       if constraints.minSteps <= 0 then
@@ -610,21 +568,10 @@ object PromptTemplates {
   ): String = {
     val failing = signals.runtimeOutcome.tests.filterNot(_.passed)
     val firstTestName = failing.headOption.map(_.name).getOrElse(if isGerman(humanLanguage) then "deine Abgabe" else "your submission")
-    val functionNameHint = extractFunctionNameHint(signals, failing.map(_.name).distinct.take(5))
     val hasDef = pythonFunctions(signals.rawPython).nonEmpty
     val isScript = isScriptExercise && !hasDef
     val noFunctionYet = !isScriptExercise && !hasDef
     val trivialScriptSubmission = isScriptExercise && PythonSourceFacts.of(signals.rawPython).statementLines < 2
-    // Wrong function name: student has a function but it doesn't match the expected name.
-    val wrongFunctionName: Option[(String, String)] =
-      if isScriptExercise || !hasDef then None
-      else
-        functionNameHint.flatMap { expected =>
-          val defined = pythonFunctions(signals.rawPython).map(_.name)
-          if defined.nonEmpty && !defined.contains(expected) then Some((defined.head, expected))
-          else None
-        }
-
     if trivialScriptSubmission then
       if isGerman(humanLanguage) then
         s"""Deine Abgabe ist noch zu kurz, um die Aufgabe zu lösen.
@@ -638,18 +585,6 @@ object PromptTemplates {
            |2. Start with the actual logic, e.g. a variable assignment or a loop.
            |3. Build the script step by step and check that it does the right thing.
            |""".stripMargin
-    else if wrongFunctionName.isDefined then
-      val (defined, expected) = wrongFunctionName.get
-      if isGerman(humanLanguage) then
-        s"""Deine Funktion heißt `$defined`, aber der Test erwartet den Namen `$expected`.
-           |1. Ändere den Funktionskopf zu: def $expected(...):
-           |2. Der Rest deiner Logik kann so bleiben.
-           |""".stripMargin
-      else
-        s"""Your function is named `$defined`, but the test expects the name `$expected`.
-           |1. Rename the function header to: def $expected(...):
-           |2. The rest of your logic can stay as-is.
-           |""".stripMargin
     else if noFunctionYet then
       val nameErrorRe = """NameError: name '([a-zA-Z_]\w*)' is not defined""".r
       val allTests = signals.runtimeOutcome.tests
@@ -658,11 +593,10 @@ object PromptTemplates {
         .map(_.takeWhile(c => c != '_' && c != '-'))
         .filter(n => n.length >= 2 && n.forall(c => c.isLetterOrDigit || c == '_'))
       val fnFromError = failing
-        .flatMap(t => t.actual.split("\n").toSeq)
+        .flatMap(_.runTexts.flatMap(_.split("\n")))
         .flatMap(line => nameErrorRe.findFirstMatchIn(line).map(_.group(1)))
         .find(n => fnFromTestName.forall(prefix => n.startsWith(prefix) || prefix.startsWith(n.take(3))))
-      val fnName = functionNameHint
-        .orElse(fnFromTestName)
+      val fnName = fnFromTestName
         .orElse(fnFromError)
         .getOrElse(if isGerman(humanLanguage) then "deine_funktion" else "your_function")
       if isGerman(humanLanguage) then
@@ -679,12 +613,6 @@ object PromptTemplates {
            |""".stripMargin
     else if isGerman(humanLanguage) then
       decision.primaryIssue match {
-        case DecisionLayer.IssueType.FORMAT_OUTPUT =>
-          s"""Okay, das wirkt wie ein Ausgabe/Format-Thema bei "$firstTestName".
-             |1. Schau dir im Test expected vs actual an (Whitespace/Zeilenumbrüche sind oft der Grund).
-             |2. Entferne zusätzliche Prints oder mache die Ausgabe exakt passend (printCount=${signals.printCount}).
-             |3. Prüfe, dass du wirklich nur das ausgibst, was der Test erwartet.
-             |""".stripMargin
         case DecisionLayer.IssueType.IO_CONTRACT =>
           val pureHintDE = if isScript then "Tests erwarten oft reinen Code ohne input()-Aufruf." else "Tests erwarten oft eine pure Funktion ohne Eingabe."
           val returnHintDE = if isScript then "Wenn du etwas ausgibst: stelle sicher, dass der Code stattdessen den Wert liefert (oder dass die Ausgabe exakt passt)." else "Wenn du etwas ausgibst: stelle sicher, dass die Funktion stattdessen den Wert zurückgibt (oder dass die Ausgabe exakt passt)."
@@ -708,7 +636,7 @@ object PromptTemplates {
              |""".stripMargin
         case DecisionLayer.IssueType.EXCEPTION_TYPE =>
           val runtimeErr = signals.runtimeOutcome.runtimeError.getOrElse("")
-          val testErr = signals.runtimeOutcome.tests.flatMap(t => Seq(t.actual)).mkString("\n")
+          val testErr = signals.runtimeOutcome.tests.flatMap(_.runTexts).mkString("\n")
           detectUnavailableModule(runtimeErr + "\n" + testErr) match
             case Some((mod, Some(alt))) =>
               s"""Das Modul '$mod' ist in dieser Lernumgebung nicht verf\u00fcgbar.
@@ -735,7 +663,7 @@ object PromptTemplates {
              |3. Teste dann erneut und prüfe, ob der Timeout verschwindet.
              |""".stripMargin
         case _ =>
-          s"""Okay, lass uns "$firstTestName" eingrenzen${functionNameHint.map(fn => s" (Fokus: $fn)").getOrElse("")}.
+          s"""Okay, lass uns "$firstTestName" eingrenzen.
              |1. Prüfe, wie du das Ergebnis initialisierst (z.B. erstes Element vs. fester Startwert).
              |2. Geh alle Elemente durch und aktualisiere das Ergebnis nur, wenn du einen besseren Kandidaten findest.
              |3. Teste kurz Grenzfälle und vergleiche mit expected.
@@ -743,12 +671,6 @@ object PromptTemplates {
       }
     else
       decision.primaryIssue match {
-        case DecisionLayer.IssueType.FORMAT_OUTPUT =>
-          s"""Ok, this looks like an output/format mismatch in "$firstTestName".
-             |1. Check expected vs actual (whitespace/newlines are common culprits).
-             |2. Remove extra prints or make output match exactly (printCount=${signals.printCount}).
-             |3. Make sure you don't print anything beyond what the test expects.
-             |""".stripMargin
         case DecisionLayer.IssueType.IO_CONTRACT =>
           val pureHintEN = if isScript then "many tests expect no input() calls — keep the code self-contained." else "many tests expect a pure function without reading input."
           val returnHintEN = if isScript then "If you print anything, confirm the task expects printing; otherwise make the code produce the value directly." else "If you print anything, confirm the task expects printing; otherwise return the value."
@@ -772,7 +694,7 @@ object PromptTemplates {
              |""".stripMargin
         case DecisionLayer.IssueType.EXCEPTION_TYPE =>
           val runtimeErr = signals.runtimeOutcome.runtimeError.getOrElse("")
-          val testErr = signals.runtimeOutcome.tests.flatMap(t => Seq(t.actual)).mkString("\n")
+          val testErr = signals.runtimeOutcome.tests.flatMap(_.runTexts).mkString("\n")
           detectUnavailableModule(runtimeErr + "\n" + testErr) match
             case Some((mod, Some(alt))) =>
               s"""The module '$mod' is not available in this learning environment.
@@ -799,7 +721,7 @@ object PromptTemplates {
              |3. Re-run and confirm the timeout is gone.
              |""".stripMargin
         case _ =>
-          s"""Ok, let's narrow down "$firstTestName"${functionNameHint.map(fn => s" (focus: $fn)").getOrElse("")}.
+          s"""Ok, let's narrow down "$firstTestName".
              |1. Check how you initialize the result (e.g., first element vs a fixed starting value).
              |2. Iterate over all elements and update the result only when you find a better candidate.
              |3. Quickly sanity-check edge cases against expected.

@@ -15,7 +15,7 @@ import munit.FunSuite
 
 class PythonTypeHintConversionSpec extends FunSuite {
   private def converted(source: String): ProgrammingState =
-    ProgrammingState.fromRaw(source, Python, KnownDependencies.libraries).toBeExpression.toPythonState
+    ProgramFixtures.python(source).toBeExpression.toPythonState
 
   /** Three successive conversions, each also restored from storage, reproduce the same Python. */
   private def assertStablePython(state: ProgrammingState): Unit = {
@@ -32,12 +32,12 @@ class PythonTypeHintConversionSpec extends FunSuite {
   }
 
   test("Java declared types take precedence over initializer inference and survive reassignment") {
-    val python = ProgrammingState.fromRaw(
+    val python = ProgramFixtures.java(
       """final double distance = 12;
         |Object value = 1;
         |distance = distance + 5;
         |value = "text";
-        |""".stripMargin, Java, KnownDependencies.libraries).toPythonState
+        |""".stripMargin).toPythonState
     // Loose Java code is a snippet of `main`, so its declarations are typed locals of `main`.
     assert(python.toPythonCode.contains("    distance: float = 12.0\n"), clue = python.toPythonCode)
     assert(python.toPythonCode.contains("    value: Any = 1\n"), clue = python.toPythonCode)
@@ -102,8 +102,8 @@ class PythonTypeHintConversionSpec extends FunSuite {
   }
 
   test("multiple uninitialized declarations survive reparsing without metadata comments") {
-    val python = ProgrammingState.fromRaw(
-      "double distance; boolean enabled; String label; Date day; Object value;", Java, KnownDependencies.libraries).toPythonState
+    val python = ProgramFixtures.java(
+      "double distance; boolean enabled; String label; Date day; Object value;").toPythonState
     List("distance: float", "enabled: bool", "label: str", "day: date", "value: Any").foreach { hint =>
       assert(python.toPythonCode.contains(hint), clue = python.toPythonCode)
     }
@@ -120,7 +120,7 @@ class PythonTypeHintConversionSpec extends FunSuite {
   }
 
   test("a Java class with an instance method converts to a Python class") {
-    val source = ProgrammingState.fromRaw("class Line { void draw() { forward(12); } }", Java, KnownDependencies.libraries)
+    val source = ProgramFixtures.java("class Line { void draw() { forward(12); } }")
     assert(source.toPythonCode.contains("def draw(self)"))
     assertEquals(source.toJavaCode, "class Line { void draw() { forward(12); } }")
   }
@@ -137,7 +137,7 @@ class PythonTypeHintConversionSpec extends FunSuite {
         |    def label(self, text: str) -> str:
         |        return text
         |""".stripMargin
-    val original = ProgrammingState.fromRaw(source, Python, KnownDependencies.libraries).toBeExpression
+    val original = ProgramFixtures.python(source).toBeExpression
     val java = original.toJavaState
     val roundTripped = java.toPythonState
 
@@ -174,14 +174,14 @@ class PythonTypeHintConversionSpec extends FunSuite {
   }
 
   test("Java parameter, return and local types survive conversion to Python") {
-    val java = ProgrammingState.fromRaw(
+    val java = ProgramFixtures.java(
       """double distance(double length, boolean enabled, String label) {
         |  double result = length;
         |  return result;
         |}
         |boolean active = true;
         |String title = "path";
-        |""".stripMargin, Java, KnownDependencies.libraries)
+        |""".stripMargin)
     val converted = java.toPythonState
     assert(converted.toPythonCode.contains("def distance(length: float, enabled: bool, label: str) -> float:"), clue = converted.toPythonCode)
     assert(converted.toPythonCode.contains("result: float = length"), clue = converted.toPythonCode)
@@ -191,7 +191,7 @@ class PythonTypeHintConversionSpec extends FunSuite {
   }
 
   test("Python int hints convert without a warning and stay whole numbers in Java and through Snap") {
-    val hinted = ProgrammingState.fromRaw("def side(length: int) -> int:\n    forward(length)\n    return length\n\nprint(side(10))\n", Python, KnownDependencies.libraries)
+    val hinted = ProgramFixtures.python("def side(length: int) -> int:\n    forward(length)\n    return length\n\nprint(side(10))\n")
     Seq(Java, SnapLanguage).foreach(target => ProgramFixtures.converted(hinted, target))
     assert(hinted.toJavaState.toString.contains("static int side(int length)"), hinted.toJavaState.toString)
     val viaSnap = hinted.toSnapStructured.toPythonState.toString
@@ -199,14 +199,14 @@ class PythonTypeHintConversionSpec extends FunSuite {
   }
 
   test("unannotated parameters take the type their uses agree on and round trip to Snap") {
-    val converted = ProgrammingState.fromRaw("def line(length):\n    forward(length)\nline(10)", Python, KnownDependencies.libraries).toBeExpression.toPythonState
+    val converted = ProgramFixtures.python("def line(length):\n    forward(length)\nline(10)").toBeExpression.toPythonState
     assert(converted.toPythonCode.contains("def line(length: int):"), clue = converted.toPythonCode)
     assert(snapOf(converted.toPythonCode).isRight, clue = converted.toPythonCode)
     assertEquals(converted.toBeExpression.toPythonCode.trim, converted.toPythonCode.trim)
   }
 
   test("parameters without evidence have usable Any hints") {
-    val converted = ProgrammingState.fromRaw("def show(value):\n    print(value)\n", Python, KnownDependencies.libraries).toBeExpression.toPythonState
+    val converted = ProgramFixtures.python("def show(value):\n    print(value)\n").toBeExpression.toPythonState
     assert(converted.toPythonCode.contains("from typing import Any\n"), clue = converted.toPythonCode)
     assert(converted.toPythonCode.contains("def show(value: Any):"), clue = converted.toPythonCode)
     assertEquals(converted.toBeExpression.toPythonCode.trim, converted.toPythonCode.trim)

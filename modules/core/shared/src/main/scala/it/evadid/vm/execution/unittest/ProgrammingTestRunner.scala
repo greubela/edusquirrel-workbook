@@ -1,5 +1,6 @@
 package it.evadid.vm.execution.unittest
 
+import it.evadid.core.datastructures.language.MessageText
 import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.vm.worker.WorkerCommands
 import it.evadid.vm.execution.turtle.TurtleCommand
@@ -114,7 +115,7 @@ private[evadid] object ProgrammingTestRunner {
     if tests == null || size > 32768 || tests.trim.isEmpty || tests.length > 8192 then
       executionFailed("The unit-test input is empty or exceeds its limits.")
     else HarnessEntry.of(entry, program).fold(error => Future.successful(Result(
-      BeTestResult.Failed(TestFailure.Program(ExecutionOutcome.Unrunnable(error))))), defaultEntry => {
+      BeTestResult.Failed(TestFailure.Program(ExecutionOutcome.Unrunnable(MessageText.Untranslated(error)))))), defaultEntry => {
       val harness = HarnessRequest(PythonRuntime.fileList(program.files), tests, turtleOperations, observeProgram, observeInvocation,
         observeComparison && observeInvocation, program.shared.map(module => HarnessModule(module.startup, module.functions.toSeq.sorted)),
         collectDrawing, drawingOwner, HarnessLimits(limits.maxSteps, limits.maxOutput, limits.maxCommands),
@@ -150,13 +151,14 @@ private[evadid] object ProgrammingTestRunner {
     * outcome (it could not be read, raised an error, or exceeded its limits); `None` where the run reached no verdict.
     */
   private def verdict(status: String, reason: String): Option[BeTestResult] = (status, reason) match {
+    // The reasons stay English words, as the test's error (AdditionalProgrammingTestInfo.programFailure) keeps them.
     case ("passed", "") => Some(BeTestResult.Passed)
     case ("failed", "assertion") => Some(BeTestResult.Failed(TestFailure.Assertion))
-    case ("failed", "student-syntax") => Some(BeTestResult.Failed(TestFailure.Program(ExecutionOutcome.Unrunnable("The program cannot be read."))))
+    case ("failed", "student-syntax") => Some(BeTestResult.Failed(TestFailure.Program(ExecutionOutcome.Unrunnable(MessageText.Untranslated("The program cannot be read.")))))
     case ("failed", "student-runtime") => Some(BeTestResult.Failed(TestFailure.Program(ExecutionOutcome.Failed("The program raised an error."))))
     case ("error", "execution-limit") => Some(BeTestResult.Failed(TestFailure.Program(ExecutionOutcome.LimitExceeded)))
     case ("error", "program-execution" | "java-execution") =>
-      Some(BeTestResult.Failed(TestFailure.Program(ExecutionOutcome.Unrunnable("The program cannot be started as the test calls it."))))
+      Some(BeTestResult.Failed(TestFailure.Program(ExecutionOutcome.Unrunnable(MessageText.Untranslated("The program cannot be started as the test calls it.")))))
     case _ => None
   }
 

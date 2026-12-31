@@ -5,6 +5,7 @@ import it.evadid.workbook.abstractions.{ElementId, WorkbookId}
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.file.LoadedFile
 import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.workbook.abstractions.WorkbookContentLabel
 import it.evadid.core.util.time.InfoUtil
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.workbook.syncDestination.LocalIndexedDbStorageSyncHandler
@@ -174,15 +175,21 @@ object WorkbookEditorState {
   private val StoreDelayMs = 500
 
   /** The editor's own labels (`resources/languageMaps/eva/workbookEditor`); templates and settings name theirs as
-    * `Template-<key>`, `Template-<key>Info` and `Field-<key>`.
+    * `Template-<key>`, `Template-<key>Info`, `Field-<key>`, `Field-<key>NotText` and `Field-<key>Warning`.
     */
   object Labels {
-    def apply(key: String): LanguageMapContentId = LanguageMapContentId("workbookEditor", key)
+    def apply(key: String): LanguageMapContentId = WorkbookContentLabel.WorkbookEditor(key)
 
     def template(template: ElementTemplate): LanguageMapContentId = apply(s"Template-${template.key}")
 
     def templateInfo(template: ElementTemplate): LanguageMapContentId = apply(s"Template-${template.key}Info")
 
     def field(field: AuthoringField): LanguageMapContentId = apply(s"Field-${field.key}")
+
+    /** Why a field's value cannot be edited here (`Field-<key>NotText`). */
+    def fieldNotText(field: AuthoringField): LanguageMapContentId = apply(s"Field-${field.key}NotText")
+
+    /** What changing a flag drops (`Field-<key>Warning`, [[AuthoringField.Flag]]). */
+    def fieldWarning(field: AuthoringField): LanguageMapContentId = apply(s"Field-${field.key}Warning")
   }
 }

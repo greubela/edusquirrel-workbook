@@ -1,6 +1,7 @@
 package it.evadid.workbook.content
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.workbook.abstractions.WorkbookContentLabel
 
 /** A page of the client and its address: the one place that turns a path below `homepage/` into a page and a page into
   * its path. Every such page is the one document `homepage/app.html`, which the servers deliver for paths without a file
@@ -42,11 +43,11 @@ enum SiteRoute {
 
 /** The pages that show one editor on its own, each with its title. */
 enum SiteEditor(val name: String, val title: LanguageMapContentId) {
-  case Eva extends SiteEditor("eva", LanguageMapContentId("sitePage", "evaTitle"))
-  case EvacuationGrid extends SiteEditor("evacuation-grid", LanguageMapContentId("sitePage", "evacuationGridTitle"))
-  case EvacuationFlow extends SiteEditor("evacuation-flow", LanguageMapContentId("sitePage", "evacuationFlowTitle"))
-  case ClusterLab extends SiteEditor("cluster-lab", LanguageMapContentId("sitePage", "clusterLabTitle"))
-  case Workbook extends SiteEditor("workbook", LanguageMapContentId("workbookEditor", "Title"))
+  case Eva extends SiteEditor("eva", WorkbookContentLabel.SitePage("evaTitle"))
+  case EvacuationGrid extends SiteEditor("evacuation-grid", WorkbookContentLabel.SitePage("evacuationGridTitle"))
+  case EvacuationFlow extends SiteEditor("evacuation-flow", WorkbookContentLabel.SitePage("evacuationFlowTitle"))
+  case ClusterLab extends SiteEditor("cluster-lab", WorkbookContentLabel.SitePage("clusterLabTitle"))
+  case Workbook extends SiteEditor("workbook", WorkbookContentLabel.WorkbookEditor("Title"))
 }
 
 /** What a simulator's page ([[SiteEditor.EvacuationGrid]], [[SiteEditor.EvacuationFlow]]) shows of its one free
@@ -140,7 +141,8 @@ object SiteRoute {
   /** The catalogue's title. */
   val CatalogueTitle: LanguageMapContentId = LanguageMapContentId("workbookSelection", "title")
 
-  /** The pages the user menu's navigation leads to, in this order, each named by its [[SiteRoute.title]]. The class
+  /** The pages the user menu's navigation leads to, in this order, each named by its [[SiteRoute.title]] (so each has
+    * one). The class
     * overview needs a workbook, so the menu adds it beside these where a workbook is shown ([[ClassOverviewAddress]]).
     */
   val navigation: Seq[SiteRoute] = Seq(Catalogue, ShapeOfTheDay, Editor(SiteEditor.Eva), Editor(SiteEditor.Workbook))

@@ -1,7 +1,8 @@
 package it.evadid.vm.execution
 
 import it.evadid.vm.code.defining.BeCallableReference
-import it.evadid.vm.conversion.layer.StructurePath
+import it.evadid.core.datastructures.language.MessageText
+import it.evadid.vm.conversion.layer.{Messages, StructurePath}
 import it.evadid.vm.execution.data.ListCommand
 import it.evadid.vm.execution.python.ProgramStep
 import it.evadid.vm.execution.turtle.TurtleCommand
@@ -34,7 +35,7 @@ trait ProgramExecutionRecord {
   def completed: Boolean = outcome == ExecutionOutcome.Completed
 
   /** Why the run did not complete, none for a completed run. */
-  def failure: Option[String] = ProgramExecutionRecord.failure(outcome)
+  def failure: Option[MessageText] = ProgramExecutionRecord.failure(outcome)
 
   /** Every call of `module` the log holds, typed: `commands(BeModules.Turtle)` gives the turtle commands. */
   def commands[C](module: BeModule[C]): Vector[C] = log.moduleCommands.flatMap(module.command)
@@ -43,20 +44,23 @@ trait ProgramExecutionRecord {
 
   /** The turtle commands of a completed run; grading callers must not silently accept a partial execution. */
   def completedTurtleCommands: List[TurtleCommand[Double]] = {
-    require(completed, s"Program execution did not complete: ${failure.getOrElse("")}")
+    require(completed, s"Program execution did not complete: ${failure.fold("")(_.technical)}")
     turtleCommands
   }
 }
 
 object ProgramExecutionRecord {
-  /** The reason a run that ended with `outcome` did not complete, in words for any engine. */
-  def failure(outcome: ExecutionOutcome): Option[String] = outcome match {
+  /** The reason a run that ended with `outcome` did not complete, for any engine: the program's error as it raised it.
+    * Previews word an incomplete run their own way, naming the call they ran
+    * (the client's `PreviewRuns.incomplete`).
+    */
+  def failure(outcome: ExecutionOutcome): Option[MessageText] = outcome match {
     case ExecutionOutcome.Completed => None
     case ExecutionOutcome.Unrunnable(reason) => Some(reason)
-    case ExecutionOutcome.Failed(reason) => Some(reason)
+    case ExecutionOutcome.Failed(error) => Some(MessageText.Untranslated(error))
     case ExecutionOutcome.TimedOut(reason) => Some(reason)
-    case ExecutionOutcome.LimitExceeded => Some("The program exceeded its limits and was stopped.")
-    case ExecutionOutcome.Cancelled => Some("The run was stopped.")
+    case ExecutionOutcome.LimitExceeded => Some(Messages("RunLimitExceeded"))
+    case ExecutionOutcome.Cancelled => Some(Messages("RunCancelled"))
   }
 }
 

@@ -1,13 +1,12 @@
 package it.evadid.homepage.webElements.sitePage
 
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.control.startup.SitePages
 import it.evadid.homepage.webElements.editor.EditorShell
 import it.evadid.homepage.webElements.editor.abstractions.Editor
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.{DropdownMenuControl, LanguageSelectionLine, SettingsSideTab, UserPageDialogs}
-import it.evadid.workbook.abstractions.InteractionEditorLabel
+import it.evadid.workbook.abstractions.{InteractionEditorLabel, WorkbookContentLabel}
 import it.evadid.workbook.content.{SiteEditor, SiteRoute}
 
 /** The frame of the site's pages besides the catalogue and the workbooks ([[SitePages]]): the editor pages, the class
@@ -17,7 +16,7 @@ import it.evadid.workbook.content.{SiteEditor, SiteRoute}
   */
 object SitePage {
   /** A text of the site pages' own language map (`resources/languageMaps/eva/sitePage`). */
-  def label(fullInfo: FullInfo, key: String): Signal[String] = fullInfo.signals.textSignal(LanguageMapContentId("sitePage/" + key))
+  def label(fullInfo: FullInfo, key: String): Signal[String] = fullInfo.signals.textSignal(WorkbookContentLabel.SitePage(key))
 
   /** The page: `back` leads to the address `backHref` (relative to the site's root); `title` and `rest` follow it, `main` fills the area below. `page`
     * is the page itself where it is one the user menu's navigation names ([[SiteRoute.navigation]]), which then leaves it out.

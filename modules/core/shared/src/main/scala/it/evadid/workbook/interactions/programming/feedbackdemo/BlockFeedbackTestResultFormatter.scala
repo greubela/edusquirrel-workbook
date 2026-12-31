@@ -1,12 +1,11 @@
 package it.evadid.workbook.interactions.programming.feedbackdemo
 
-import it.evadid.core.datastructures.language.AppLanguage
-import it.evadid.core.datastructures.language.AppLanguage.*
-import it.evadid.workbook.interactions.programming.feedbackdemo.model.PythonTestResult
+import it.evadid.core.datastructures.language.LanguageTexts
+import it.evadid.workbook.abstractions.WorkbookLabel
+import it.evadid.workbook.interactions.programming.feedbackdemo.FeedbackDemoExercises.textIn
+import it.evadid.workbook.interactions.programming.feedbackdemo.model.{ExpectedRelation, PythonTestResult, TestEnding}
 
-/**
-  * Central formatting helper for test result presentation.
-  */
+/** How the demo shows a failed test: what it expected and what the run gave instead, in the texts' language. */
 object BlockFeedbackTestResultFormatter {
 
   final case class ExpectedActual(
@@ -16,60 +15,17 @@ object BlockFeedbackTestResultFormatter {
       actual: String
   )
 
-  def expectedActual(
-      test: PythonTestResult,
-      humanLanguage: HumanLanguage,
-      onlyWhenFailed: Boolean = true
-  ): Option[ExpectedActual] = {
-    if (onlyWhenFailed && test.passed) return None
-
-    val expected = Option(test.expected).map(_.trim).filter(_.nonEmpty)
-    val actual = Option(test.actual).map(_.trim).filter(_.nonEmpty)
-
-    if (expected.isEmpty || actual.isEmpty) return None
-
-    val isGerman = humanLanguage == AppLanguage.German
-
-    if (isGenericExpected(expected.get) && isGenericActual(actual.get)) return None
-    if (isGenericActual(actual.get)) return None
-
-    val genericExp = isGenericExpected(expected.get)
-
-    val displayExpected =
-      if genericExp then
-        if isGerman then "sollte fehlerfrei laufen" else "should run without error"
-      else expected.get
-
-    val displayActual = condensedError(actual.get)
-
-    val expectedLabel = if isGerman then "Erwartet" else "Expected"
-    val actualLabel =
-      if genericExp then (if isGerman then "Fehler" else "Error")
-      else (if isGerman then "Tatsächlich" else "Actual")
-
-    Some(ExpectedActual(expectedLabel, displayExpected, actualLabel, displayActual))
-  }
-
-  private def isGenericExpected(expected: String): Boolean =
-    expected.trim == "Test should pass"
-
-  private def isGenericActual(actual: String): Boolean = {
-    val a = actual.trim
-    a == "Assertion failed" || a.startsWith("Assertion failed")
-  }
-
-  /** Reduces a multi-line Python traceback to its final exception line. */
-  private def condensedError(actual: String): String = {
-    val hasTraceback = actual.contains("Traceback") || actual.contains("Error:")
-    if (!hasTraceback) return actual
-    val lines = actual.replace("\r\n", "\n").split("\n").map(_.trim).filter(_.nonEmpty)
-    val exceptionLine = lines.reverseIterator.find { l =>
-      !l.startsWith("File \"") &&
-        !l.startsWith("Traceback") &&
-        !l.startsWith("During handling") &&
-        !l.startsWith("The above exception") &&
-        l.nonEmpty
-    }
-    exceptionLine.getOrElse(lines.lastOption.getOrElse(actual))
+  /** What `test` expected and what its run gave instead: the values of a failed comparison, with their relation
+    * ([[ExpectedRelation]]), or the error the program stopped with ([[RuntimeErrors.headline]]); nothing for a passed
+    * test or a failure that published neither.
+    */
+  def expectedActual(test: PythonTestResult, texts: LanguageTexts): Option[ExpectedActual] = test.ending match {
+    case TestEnding.Mismatch(comparison) =>
+      val expected = ExpectedRelation.shown(comparison, (negated, value) => textIn(texts, if negated then "testNotContains" else "testContains", value))
+      Some(ExpectedActual(textIn(texts, "testExpected"), expected, textIn(texts, "testActual"), comparison.actual))
+    case TestEnding.Crashed(error) =>
+      Some(ExpectedActual(textIn(texts, "testExpected"), textIn(texts, "testRunsWithoutError"),
+        texts.text(WorkbookLabel.InteractionRow("Error")), RuntimeErrors.headline(error)))
+    case TestEnding.Passed | TestEnding.Failed => None
   }
 }

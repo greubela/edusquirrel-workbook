@@ -1,13 +1,14 @@
 package it.evadid.vm.conversion.writing
 
+import it.evadid.vm.state.ProgramFixtures
+
 import it.evadid.core.datastructures.language.AppLanguage.{EvaLanguage, Python}
 import it.evadid.vm.BeProgram
 import it.evadid.vm.conversion.ProgrammingStateConverter
-import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.layer.PipelineResult
 import it.evadid.vm.conversion.project.*
 import it.evadid.vm.editing.tree.BeFreeScripts
-import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression}
+import it.evadid.vm.state.ProgrammingStateBeExpression
 import munit.FunSuite
 import scala.concurrent.ExecutionContext.Implicits.global
 import it.evadid.core.datastructures.language.MapTexts.english
@@ -26,7 +27,7 @@ class UnusedCodeLayoutSpec extends FunSuite {
     ProgrammingProjectFormat.Archive(ArchiveLayout(format, Map.empty, format, unused, ModuleSplitting.OneModulePerClass))
 
   /** Detached scripts where converting Snap places them: after the other definitions, before the start. */
-  private val detached: ProgrammingStateBeExpression = ProgrammingState.fromRaw(
+  private val detached: ProgrammingStateBeExpression = ProgramFixtures.python(
     """count = 0
       |def helper():
       |    global count
@@ -40,7 +41,7 @@ class UnusedCodeLayoutSpec extends FunSuite {
       |    forward(1)
       |    helper()
       |main()
-      |""".stripMargin, Python, KnownDependencies.libraries).toBeExpression
+      |""".stripMargin).toBeExpression
 
   private def written(format: ProgrammingProjectFormat): PipelineResult[RawProgram] = ProgrammingStateConverter.toRaw(detached, format)
 

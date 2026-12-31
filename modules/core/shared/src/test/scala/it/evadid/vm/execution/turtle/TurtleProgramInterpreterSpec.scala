@@ -1,20 +1,20 @@
 package it.evadid.vm.execution.turtle
 
+import it.evadid.vm.state.ProgramFixtures
+
 import it.evadid.vm.execution.StaticRuns.*
 
 import it.evadid.vm.execution.{ExecutionLimits, ExecutionOutcome}
-import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.vm.code.controlStructures.{BeIfElse, BeSequence, BeWhile}
 import it.evadid.vm.code.others.BeStartProgram
-import it.evadid.vm.state.ProgrammingState
 import munit.FunSuite
 
 class TurtleProgramInterpreterSpec extends FunSuite {
   private def run(code: String, limits: ExecutionLimits = ExecutionLimits()) =
-    staticTurtleRun(ProgrammingState.fromRaw(code, Python, KnownDependencies.libraries).toBeExpression.expression, limits)
+    staticTurtleRun(ProgramFixtures.python(code).toBeExpression.expression, limits)
 
   private def distances(code: String): List[Double] = run(code).completedCommands.map(_.args.head)
 
@@ -57,7 +57,7 @@ class TurtleProgramInterpreterSpec extends FunSuite {
     assertEquals((many.executedTurtleCommandsInOrder.size, many.executionStatus), (4, ExecutionOutcome.LimitExceeded))
     val steps = run("for _ in range(10):\n    forward(1)", ExecutionLimits(maxSteps = 5))
     assertEquals(steps.executionStatus, ExecutionOutcome.LimitExceeded)
-    val cancelled = staticTurtleRun(ProgrammingState.fromRaw("forward(1)", Python, KnownDependencies.libraries).toBeExpression.expression, isCancelled = () => true)
+    val cancelled = staticTurtleRun(ProgramFixtures.python("forward(1)").toBeExpression.expression, isCancelled = () => true)
     assertEquals((cancelled.executedTurtleCommandsInOrder, cancelled.executionStatus), (Nil, ExecutionOutcome.Cancelled))
   }
 
@@ -68,7 +68,7 @@ class TurtleProgramInterpreterSpec extends FunSuite {
     val emptyWhile = BeWhile(BeSequence.conditionalBody(Nil), BeSequence.optionalBody(Nil))
     assertEquals(staticTurtleRun(emptyWhile).executionStatus, ExecutionOutcome.Completed)
     assertEquals(run("forward(1e308 * 10)").executionStatus, ExecutionOutcome.Failed("A drawing command needs finite numbers."))
-    val path = staticPath(ProgrammingState.fromRaw("forward(10)", Python, KnownDependencies.libraries).toBeExpression.expression)
+    val path = staticPath(ProgramFixtures.python("forward(10)").toBeExpression.expression)
     assertEquals(path.turtleCommands, List(TurtleCommand.Forward(10.0)))
   }
 

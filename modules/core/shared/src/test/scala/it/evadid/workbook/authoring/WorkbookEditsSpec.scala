@@ -6,8 +6,12 @@ import it.evadid.workbook.abstractions.ElementId
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, Python}
 import it.evadid.core.datastructures.language.{LanguageMapContent, LanguageScope}
 import it.evadid.core.util.io.JsonText
+import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.elements.display.ContentDisplay
 import it.evadid.workbook.elements.structure.{ExerciseContainer, Workbook}
+import it.evadid.workbook.abstractions.grading.AcceptedAnswer
+import it.evadid.workbook.interactions.basic.TextInteraction
+import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
 import it.evadid.workbook.interactions.programming.ProgrammingExercise
 import munit.FunSuite
 
@@ -89,5 +93,51 @@ class WorkbookEditsSpec extends FunSuite {
     val again = changed.workbook.allChildrenFullSubtree.collectFirst { case exercise: ProgrammingExercise => exercise }.get
     assertEquals(AuthoringField.of(again, changed).collectFirst { case field: AuthoringField.Program => field.program }.flatten,
       Some(Python -> "print(42)"))
+  }
+
+  test("a choice's answers are added, moved and removed with their rules; a text's accepted answers set its check") {
+    val (draft, _, box, _) = built
+    val (withChoice, choiceId) = WorkbookEdits.insert(draft, InsertionSlot(box, 0), template("Choice")).ok
+    def choice(d: WorkbookDraft) = d.workbook.allChildrenFullSubtree.collectFirst { case c: WorkbookContentChoiceInteraction if c.elementId == choiceId => c }.get
+    def options(d: WorkbookDraft) = AuthoringField.of(choice(d), d).collectFirst { case parts: AuthoringField.Parts => parts }.get
+    def right(d: WorkbookDraft) = choice(d).expected
+    def flag(d: WorkbookDraft, part: Int) = options(d).parts(part).collectFirst { case flag: AuthoringField.Flag => flag }.get
+    def multipleFlag(d: WorkbookDraft) = AuthoringField.of(choice(d), d).collectFirst { case flag: AuthoringField.Flag if flag.key == "Multiple" => flag }.get
+    def ungraded(d: WorkbookDraft) = AuthoringField.of(choice(d), d).contains(AuthoringField.Note("Ungraded"))
+    assertEquals(right(withChoice), Some(Seq(0)))
+
+    val (added, texts) = options(withChoice).add(withChoice).ok
+    val three = WorkbookEdits.update(withChoice, added, texts).ok
+    val newText = choice(three).options(2).content
+    assert(WorkbookArchive.usedTextIds(three.workbook).map(WorkbookContent(_)).contains(newText), "the new answer's text is saved with the workbook")
+    val moved = WorkbookEdits.update(three, options(three).move(2, -2).ok).ok
+    assertEquals(choice(moved).options.head.content, newText)
+    assertEquals(right(moved), Some(Seq(1)), "the right answer moves with its option")
+
+    val switched = WorkbookEdits.update(moved, flag(moved, 0).set(true).ok).ok
+    assertEquals(right(switched), Some(Seq(0)), "a single choice keeps one right answer")
+    val none = WorkbookEdits.update(switched, flag(switched, 0).set(false).ok).ok
+    assertEquals(right(none), None, "no right answer leaves the choice ungraded")
+    assert(ungraded(none) && !ungraded(switched))
+    assertEquals(right(WorkbookEdits.update(switched, options(switched).remove(0).ok).ok), None)
+
+    val multiple = WorkbookEdits.update(switched, multipleFlag(switched).set(true).ok).ok
+    assert(!multipleFlag(multiple).warning, "one right answer: nothing to drop")
+    val two = WorkbookEdits.update(multiple, flag(multiple, 2).set(true).ok).ok
+    assertEquals(right(two), Some(Seq(0, 2)))
+    assert(multipleFlag(two).warning)
+    val single = WorkbookEdits.update(two, multipleFlag(two).set(false).ok).ok
+    assertEquals(right(single), Some(Seq(0)), "a choice made single keeps its first right answer")
+    assertEquals(options(single).parts.size, 3)
+    val alone = Iterator.iterate(single)(d => WorkbookEdits.update(d, options(d).remove(0).ok).ok).drop(2).next()
+    assertEquals(options(alone).remove(0), Left(WorkbookEditProblem.NoOption))
+
+    val (withAnswer, answerId) = WorkbookEdits.insert(draft, InsertionSlot(box, 0), template("TextAnswer")).ok
+    def answer(d: WorkbookDraft) = d.workbook.allChildrenFullSubtree.collectFirst { case t: TextInteraction if t.elementId == answerId => t }.get
+    def lines(d: WorkbookDraft) = AuthoringField.of(answer(d), d).collectFirst { case field: AuthoringField.Lines => field }.get
+    val spelled = WorkbookEdits.update(withAnswer, lines(withAnswer).set(Seq(" Schleife ", "", "loop")).ok).ok
+    assertEquals(answer(spelled).check.map(_.accepted), Some(AcceptedAnswer.spellings("Schleife", "loop")))
+    val unchecked = WorkbookEdits.update(spelled, lines(spelled).set(Seq("  ")).ok).ok
+    assertEquals(answer(unchecked).check, None, "no accepted answer leaves the text unchecked")
   }
 }

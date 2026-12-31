@@ -1,11 +1,13 @@
 package it.evadid.workbook.control
 
 
-import it.evadid.core.datastructures.state.State
+import it.evadid.vm.conversion.layer.Messages
+import it.evadid.core.datastructures.state.{Freshness, LatestResult, Loadable, State}
+import it.evadid.core.datastructures.language.MessageText
 import it.evadid.core.datastructures.storage.{AsyncCacheFunctionWithContext, EvaDataCacheWithContext}
 import it.evadid.core.util.logging.derived.ConsoleLogger
 import it.evadid.core.util.error.SerializedException
-import it.evadid.workbook.abstractions.{InteractionFormat, ScaffolderReference, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.{InteractionFormat, ScaffolderReference, StateReference, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.grading.{Assessment, GradedState, GradingEvidence, GradingResult, WorkbookInteractionGrader}
 import it.evadid.workbook.abstractions.scaffolding.{HintRequest, Hint as HintValue, ScaffoldingEvidence}
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationReader, AnnotationRequest, WorkbookInteractionAnnotator}
@@ -272,6 +274,26 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
     annotations.cacheCopy().get((forState, format, request)).flatMap(_.as(FeedbackSource.Annotation(format)))
       .fold(FeedbackState.NotRequested)(record => FeedbackState.Ended(record.outcome, record.time))
 
+  /** The latest annotation of `format` that `request` asks for, as a view of `forState` shows it ([[LatestResult.after]]):
+    * `forState`'s own where it has a value (completed, or the parts of a run so far), else the latest completed one of
+    * any answer ([[FeedbackRecord.latestCompleted]], from the history or, for formats it does not record, from this
+    * session), pending while `forState`'s is requested and outdated where `forState` has none. `None` while no answer
+    * has a value, unlike an analysis' value-less [[LatestResult]]: there is nothing else to show then, and the view shows
+    * `forState`'s own annotation, whose state already says whether it runs, failed or was not run.
+    */
+  def latestAnnotation[A](format: AnnotationFormat[InteractionStateType, A], forState: InteractionStateType,
+      request: AnnotationRequest = AnnotationRequest.OfAnswer): Option[LatestResult[StateReference, A]] = {
+    val asked = canonicalOf(format, forState, request)
+    val answers = Option.when(format.concurrentRequests)((value: A) => format.answers(forState, value, asked))
+    // Two sources for one rule, as for an answer's own annotation ([[getCurrentStateOfAnnotation]]): the history records
+    // only persisted formats; the others (program runs) live in this session alone.
+    val earlier =
+      if format.persisted then history.latestCompleted(format, answers)
+      else FeedbackRecord.latestCompleted(annotations.cacheCopy().values.flatMap(_.as(FeedbackSource.Annotation(format))), answers)
+    Some(LatestResult.after(earlier.flatMap(record => record.outcome.arrived.map(value => LatestResult(Some(value), record.state, Freshness.Current))),
+      history.referenceOf(forState), FeedbackControl.ownResult(getCurrentStateOfAnnotation(format, forState, request)))).filter(_.value.nonEmpty)
+  }
+
   /** Joins a running annotation of `format` for the current answer and `request`, returns its recorded one when that
     * answers `request` ([[AnnotationFormat.answers]]: e.g. a run of the requested main method), or generates it: the
     * request is recorded, parts are buffered while it runs, and the result is recorded. Like a forced grading, `force`
@@ -479,6 +501,17 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
 }
 
 object FeedbackControl {
+  /** An answer's own annotation as [[LatestResult.after]] reads it: a value where one arrived (a completed one, or the
+    * parts of a running, stopped or failed one, which the console shows as they are), pending while requested, and
+    * otherwise none, with the reason: not run since the answer changed, or ended without any value.
+    */
+  private[control] def ownResult[A](state: FeedbackState[A]): Loadable[Either[MessageText, A]] = state match {
+    case FeedbackState.NotRequested => Loadable.Ready(Left(Messages("OutdatedChanged")))
+    case FeedbackState.Requested(_) | FeedbackState.Running(None, _) => Loadable.Pending
+    case FeedbackState.Running(Some(partial), _) => Loadable.Ready(Right(partial))
+    case FeedbackState.Ended(outcome, _) => Loadable.Ready(outcome.arrived.toRight(Messages("OutdatedNoResult")))
+  }
+
   /** The context of a feedback request: whether it is forced (a forced grading, hints that retry errors, a forced
     * annotation) and the feedback computed for its key in this session.
     */

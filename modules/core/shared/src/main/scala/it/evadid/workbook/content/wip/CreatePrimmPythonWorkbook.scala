@@ -101,7 +101,7 @@ case class CreatePrimmPythonWorkbook(edition: PrimmEdition) extends WorkbookFact
         taskText :+ TextInteraction(ElementId(id), llm = Some(LlmHelp(task, Some(key(s"${s}Explanation")),
           criteria = List(ContentForLlmInteraction(key("shortAnswerCriterion"), Map.empty)))), hintCards = hints)
       case PrimmAnswer.Choice(options, correct, explained) =>
-        image :+ WorkbookContentChoiceInteraction.of(ElementId(id), task, List.tabulate(options)(index => key(s"${s}Option$index")), allowMultiple = correct.size > 1,
+        image :+ WorkbookContentChoiceInteraction.of(ElementId(id), task, List.tabulate(options)(index => key(s"${s}Option$index")), multiple = correct.size > 1,
           expected = Some(correct),
           explanations = explained.map(index => index -> key(s"${s}Explanation$index")).toMap, hintCards = hints)
       case PrimmAnswer.Code(start, checks) => taskText :+ editor(sheet, id, start, Some(task), checks, hints)

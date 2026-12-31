@@ -9,7 +9,7 @@ there. Check that a finding still holds before starting; remove it here once it 
 
 ## Recommended order
 
-1. Import check and package cycles (section 2): a cheap check first, then the cycles one by one.
+1. Package cycles (section 2), one by one.
 2. Language rules (section 1): the comparisons left outside the language profiles.
 3. One verdict pattern for interactions (section 4).
 4. Snap adaptations in one way (section 9).
@@ -29,15 +29,15 @@ The rules per programming language live in one `LanguageProfile` per language, r
 
 ## 2. Package boundaries and cycles
 
-[Package structure](../../architecture/package-structure.md) says to reconsider a module if imports against the
-direction keep slipping through review; they do. Direction: a static import check (like `JsonTextUsageSpec`) for the
-layer order and the engine rules, then resolve the cycles.
+`PackageDirectionSpec` checks the rank of the root packages and the cycles between `vm` sub-packages
+([package structure](../../architecture/package-structure.md#direction)); its lists of known exceptions are the cycles
+and misplacements still to resolve. Cycles inside `workbook` and the client are not checked yet.
 
-- **`vm`:** `state` ↔ `conversion` (`SnapPaletteCatalog`/`SnapBlockCatalog` ↔ `snapcode`), `conversion` ↔ `editing`
-  (`PythonMethodEditing.module` in the UML views, `BeProgramStructure` in `SnapWritingPatterns`), `diagnostics` ↔
-  `conversion.layer` (the general text factory `Messages` sits in `layer/PipelineResult.scala`), `execution` ↔
-  `analysis`, `analysis` ↔ `views`; `layer` imports the language packages through `Children`, `Declarations`,
-  `Scopes`.
+- **`vm`:** the cycles are the pairs in `PackageDirectionSpec.knownVmCycles`. Known causes: `state` ↔ `conversion`
+  (`SnapPaletteCatalog`/`SnapBlockCatalog` ↔ `snapcode`), `conversion` ↔ `editing` (`PythonMethodEditing.module` in
+  the UML views, `BeProgramStructure` in `SnapWritingPatterns`), `diagnostics` ↔ `conversion.layer` (the general text
+  factory `Messages` sits in `layer/PipelineResult.scala`), `analysis` ↔ `conversion` (`PythonSourceFacts` read in
+  `conversion.views`); `layer` imports the language packages through `Children`, `Declarations`, `Scopes`.
 - **`workbook`:** `elements.structure` ↔ `reports`, `elements` → `interactions.programming`, `control` ↔ `sync`
   (`SyncPhases`), `GdpDeployedData` in `interactions.programming` serves every format. `workbook.abstractions` imports
   concrete interactions beyond the documented `InteractionFormat` exception (grader and scaffolder registries,
@@ -83,10 +83,9 @@ layer order and the engine rules, then resolve the cycles.
 - Every interaction has a hand-written element factory; `HtmlRenderFactory` is a second type list beside
   `workbook.registry`.
 - `TextInputLlmGrader` keeps its own retry loop beside `LlmHintLoop`.
-- **Feedback demo.** `DemoTutorScaffolder` turns grader results into strings ("OK", "Assertion failed") that builders
-  and `FunctionNameChecker` parse back, against variant A of its [design](../feedback-demo/design.md); stdout and stderr
-  are always empty, so `FORMAT_OUTPUT` and several signals are dead; code-smell thresholds differ in two places; about
-  60 hard-coded de/en switches.
+- **Feedback demo.** Prompt, hint and diagnosis texts switch between German and English in code (about 45 places in
+  `PromptTemplates`, `QualityGate`, `BlockFeedbackFeedbackBuilder`, `DiagnosisEngine`, `FunctionNameChecker`); they move
+  to the language map, a to-do of its [design](../feedback-demo/design.md).
 
 ## 5. Saved formats
 
@@ -121,14 +120,18 @@ step.
 
 ## 8. Texts and UI building blocks
 
-- Hard-coded texts: SQL editor, `SessionCredentialsEditor`, feedback demo (`tx(en, de)`), `CompressionExperiment`.
+- Hard-coded texts: SQL editor, `SessionCredentialsEditor`, `CompressionExperiment`.
   Language-map texts are fetched through six to eleven forms of label holders; each workbook factory has its own key
   prefix helper; generic renderers use one workbook's texts (`plantWorkshop/slideshowBack`).
 - About 120 raw buttons beside `HtmlButtonElement`; block popups and `SessionCredentialsEditor` without `ModalDialog`;
   Java and Python structure dialogs solve the same task differently; three pointer-drag implementations; `Stepper` and
   `AnswerHistory.stepper`; several "after the next task" helpers (`NextTask`, `CodeMirror.inBackground`,
-  `FullInfo.afterCurrentTask`, `DeferredRendering`, `PreviewTurns`); content HTML built in four ways, one sanitised;
+  `FullInfo.afterCurrentTask`, `PreviewTurns`); content HTML built in four ways, one sanitised;
   login and submission with two form state models.
+
+- **To do: typed refusals in `vm/editing/tree`.** `BeProgramStructure` and `BeFreeScripts` refuse with
+  `Either[String, …]`; the strings are technical and no one sees them, so they stay for now. Once an enum-based
+  system for edit refusals fits there (as `WorkbookEditProblem` does for the workbook editor), they move to it.
 
 ## 9. Snap patches
 
