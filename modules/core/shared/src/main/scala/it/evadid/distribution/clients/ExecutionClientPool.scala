@@ -31,9 +31,12 @@ case class ExecutionClientPool(clients: Seq[ExecutionClient]) extends ExecutionC
         // Capture handlers that throw before returning their Future as well as asynchronous failures.
         Future.unit.flatMap(_ => handler.handleCommandExecution(logger, command, progress))
           .map(_.fixReceived(received).throwIfContainsError)
-          .recoverWith { case NonFatal(error) =>
-            logger.logError(s"Execution Client $handler failed execution at ${Instant.now()}, trying next handler!\n${error.getMessage}")
-            attempt(remaining, Some(SerializedException(error)), tried + 1)
+          .recoverWith {
+            // Its client had the request's whole time: the caller learns that, and no other handler starts it over.
+            case timedOut: ExecutionTimedOut => Future.failed(timedOut)
+            case NonFatal(error) =>
+              logger.logError(s"Execution Client $handler failed execution at ${Instant.now()}, trying next handler!\n${error.getMessage}")
+              attempt(remaining, Some(SerializedException(error)), tried + 1)
           }
     }
 

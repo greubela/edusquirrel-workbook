@@ -35,7 +35,8 @@ private[conversion] object ModuleCodeUmlClasses {
     val classes = declarations.topLevelClasses
     val paths = StructurePath.definitions(declarations, language)
     val boxes = classes.map(owner => box(owner.name, owner.span.text(read.source).trim, owner.attributes, owner.functions, paths,
-      StructurePath.find(paths, StructureType.Class, owner.name, owner.span)))
+      StructurePath.find(paths, StructureType.Class, owner.name, owner.span))
+      .copy(generatedParameters = owner.generatedParameters))
     val relations = classes.flatMap(owner => owner.baseTypes.filterNot(_ == "object")
       .map(base => UmlRelation(owner.name, base, UmlRelation.Kind.Inheritance)))
     ModuleCodeUml(box("", read.source.trim, declarations.attributes, declarations.functions, paths, Some(StructurePath.moduleCode)),
@@ -58,7 +59,7 @@ private[conversion] object ModuleCodeUmlClasses {
         s"${visible.symbol}${function.name}(${parameters.map(_.text).mkString(", ")})$result", visible,
         function.modifiers.isStatic,
         function.modifiers.isAbstract, function.code, path = StructurePath.find(paths, StructureType.Function, function.name, function.span), parameters = parameters,
-        returnsValue = function.returnsValue)
+        returnsValue = function.returnsValue, isProperty = function.isProperty)
     }
     UmlClass(BeEntityName.fromCodeString(name), name, code, isAbstract = false, attributeMembers, functionMembers, UmlClassOrigin.Program,
       path = path)

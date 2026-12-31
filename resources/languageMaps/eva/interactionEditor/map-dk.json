@@ -297,6 +297,7 @@
   "LiveMode-Undo": "Fortryd",
   "LiveMode-Restart": "Genstart",
   "LiveMode-Refused": "Denne linje gav en fejl og blev ikke beholdt:",
+  "LiveMode-Outdated": "Denne linje passer ikke længere til dit program:",
   "LiveMode-Unavailable": "Programmet kunne ikke køres:",
   "ProgramExecution-Running": "Kører…",
   "ProgramExecution-Stopped": "Stoppet.",

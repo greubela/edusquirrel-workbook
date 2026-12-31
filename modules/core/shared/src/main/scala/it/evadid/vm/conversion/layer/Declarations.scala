@@ -49,7 +49,11 @@ sealed trait MemberDeclaration {
 final case class FunctionDeclaration(name: String, owner: Option[String], modifiers: DeclarationModifiers,
     returnType: Option[String], returnedType: Option[NeutralType], returnsValue: Boolean, parameters: Vector[ParameterDeclaration], hasBody: Boolean, isConstructor: Boolean,
     syntaxSpan: SourceSpan, span: SourceSpan, code: String, body: Option[SourceSpan] = None, decorators: Vector[String] = Vector.empty,
-    nestedFunctions: Vector[FunctionDeclaration] = Vector.empty) extends MemberDeclaration
+    nestedFunctions: Vector[FunctionDeclaration] = Vector.empty) extends MemberDeclaration {
+  /** Whether Python reads or sets it like an attribute (`@property`, `@size.setter`), never calls it. */
+  def isProperty: Boolean = decorators.exists(decorator =>
+    Set("@property", "@cached_property", "@functools.cached_property")(decorator) || Seq(".getter", ".setter", ".deleter").exists(decorator.endsWith))
+}
 
 final case class AttributeDeclaration(name: String, owner: Option[String], modifiers: DeclarationModifiers,
     typeText: Option[String], declaredType: Option[NeutralType], initializer: Option[String], span: SourceSpan, code: String) extends MemberDeclaration
@@ -63,11 +67,13 @@ final case class OtherMemberDeclaration(owner: Option[String], span: SourceSpan,
   val modifiers = DeclarationModifiers(BeVisibility.Package)
 }
 
-/** `outer` names the immediately enclosing class or function; `None` is module scope. */
+/** `outer` names the immediately enclosing class or function; `None` is module scope. `generatedParameters` are those of
+  * the constructor Python writes for the class itself, from the fields of a `@dataclass`.
+  */
 final case class ClassDeclaration(name: String, span: SourceSpan, body: SourceSpan, outer: Option[String],
     members: Vector[MemberDeclaration], modifiers: DeclarationModifiers, isInterface: Boolean = false,
     library: Boolean = false, baseTypes: Vector[String] = Vector.empty, interfaces: Vector[String] = Vector.empty,
-    supertypes: Vector[NeutralType] = Vector.empty) {
+    supertypes: Vector[NeutralType] = Vector.empty, generatedParameters: Vector[ParameterDeclaration] = Vector.empty) {
   def functions: Vector[FunctionDeclaration] = members.collect { case member: FunctionDeclaration => member }
 
   def attributes: Vector[AttributeDeclaration] = members.collect { case member: AttributeDeclaration => member }

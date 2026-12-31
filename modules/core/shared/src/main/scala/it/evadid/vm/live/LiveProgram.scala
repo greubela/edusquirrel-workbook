@@ -1,13 +1,11 @@
 package it.evadid.vm.live
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
-import it.evadid.vm.analysis.PythonSourceFacts
 import it.evadid.vm.conversion.ProgrammingStateConverter
-import it.evadid.vm.conversion.layer.Lineage
+import it.evadid.vm.conversion.layer.{Lineage, ParameterDeclaration}
 import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, ModuleIdPathBased, SourceKind, TextBasedProgramModule}
 import it.evadid.vm.editing.text.PythonMethodEditing
-import it.evadid.vm.execution.{ExecutionLimits, ProgramEngine, ProgramRecording, ProgramRunRequest, ProgramStop, RunnableProgram}
-import it.evadid.vm.naming.SourceNames
+import it.evadid.vm.execution.{ExecutionLimits, ProgramEngine, ProgramRecording, ProgramRunRecord, ProgramRunRequest, ProgramStop, RunnableProgram}
 import it.evadid.vm.state.ProgrammingStateTextBased
 import it.evadid.vm.uml.{UmlClass, UmlClassDiagram, UmlMember, UmlRelation, UmlVisibility}
 
@@ -29,18 +27,23 @@ final case class LiveProgram(answer: ProgrammingStateTextBased, script: Programm
     // A run calls such a main after the last file; here that would be after the script.
     val main = RunnableProgram.mainsOf(answer).headOption.filterNot(_.called)
     val modules = main.fold(answer.modules)(entry => answer.modules :+ LiveProgram.module(freeModule("start"), entry.calledAfter("")))
-    answer.copy(modules = if lines.isEmpty then modules else modules :+ LiveProgram.module(freeModule("live"), script.moduleTexts.mkString))
+    answer.copy(modules = if lines.isEmpty then modules else modules :+ scriptModule)
   }
+
+  /** The script as the module that runs last. */
+  private lazy val scriptModule: TextBasedProgramModule = LiveProgram.module(freeModule("live"), script.moduleTexts.mkString)
 
   /** `line` added to the script. */
   def adding(line: String): LiveProgram = copy(script = LiveProgram.scriptOf(lines :+ line))
 
-  /** The call creating an object of `umlClass`; none for module code and for a class with abstract methods. */
+  /** The call creating an object of `umlClass`, by the nearest constructor it has or inherits, written or generated;
+    * none for module code and for a class with abstract methods.
+    */
   def creation(umlClass: UmlClass): Option[LiveCall] =
     Option.unless(isModule(umlClass) || methods(umlClass).exists(_._2.isAbstract)) {
-      val constructor = lineage(umlClass).flatMap(_.functions).find(_.name == "__init__")
-      val call = constructor.fold(LiveCall(umlClass.name, "", Vector.empty, LiveCall.Gives.Object))(LiveCall.of(umlClass.name, _))
-      call.copy(label = call.declared.map(_.text).mkString(s"${umlClass.name}(", ", ", ")"), gives = LiveCall.Gives.Object)
+      val declared = lineage(umlClass).iterator.flatMap(owner => owner.functions.find(_.name == "__init__").map(_.parameters)
+        .orElse(Option.when(owner.generatedParameters.nonEmpty)(generatedParameters(owner)))).nextOption().getOrElse(Vector.empty)
+      LiveCall(umlClass.name, declared.map(_.text).mkString(s"${umlClass.name}(", ", ", ")"), declared, LiveCall.Gives.Object)
     }
 
   /** The calls `umlClass` offers without an object: a class's static methods, module code's functions. */
@@ -61,24 +64,22 @@ final case class LiveProgram(answer: ProgrammingStateTextBased, script: Programm
   /** The line taking the object `found` off the bench: its name, not the object other names may still hold. */
   def removal(found: LiveState.LiveObject): String = s"del ${found.name}"
 
-  /** The name of a new variable the learner wishes to call `wished`: with a number where `state` or the program has the
-    * name already or an import or Python's library would be hidden; none for a name Python does not allow.
-    */
-  def freeName(wished: String, state: LiveState): Option[String] = Option.when(SourceNames.validName(wished, Python)) {
-    LiveProgram.numbered(wished, state.names ++ diagram.classes.map(_.name) ++ diagram.classes.filter(isModule).flatMap(_.functions.map(_.name)) ++
-      imported ++ SourceNames.libraryNames.getOrElse(Python, Set.empty))
+  /** The line of the script that stopped `run`, a run of this program: one that fits the answer no more after a change. */
+  def failedLine(run: ProgramRunRecord): Option[String] = run match {
+    case stepped: ProgramRunRecord.Stepped if !run.completed =>
+      stepped.steps.lastOption.flatMap(_.frames.headOption).map(_.at).filter(_.file == scriptModule.id.name).flatMap(at => lines.lift(at.line - 1))
+    case _ => None
   }
 
-  /** The name the live mode suggests for a new object of `umlClass`: `point1`, as BlueJ does. */
-  def suggestedName(umlClass: UmlClass, state: LiveState): String =
-    LiveProgram.numbered(umlClass.name.take(1).toLowerCase + umlClass.name.drop(1) + "1", state.names)
-
-  /** The names the answer's imports bind, which a run's final state leaves out. */
-  private lazy val imported: Set[String] = answer.moduleTexts.flatMap(PythonSourceFacts.of(_).imports.flatMap(_.names)).toSet
+  /** The parameters of the constructor Python generates for `umlClass`: its bases' fields first. */
+  private def generatedParameters(umlClass: UmlClass): Vector[ParameterDeclaration] =
+    lineage(umlClass).reverse.flatMap(_.generatedParameters).foldLeft(Vector.empty[ParameterDeclaration]) { (found, next) =>
+      if found.exists(_.name == next.name) then found.map(known => if known.name == next.name then next else known) else found :+ next
+    }
 
   private def isModule(umlClass: UmlClass): Boolean = umlClass.sourceKey == PythonMethodEditing.module
 
-  private def offered(member: UmlMember): Boolean = member.visibility == UmlVisibility.Public && !member.name.startsWith("__")
+  private def offered(member: UmlMember): Boolean = member.visibility == UmlVisibility.Public && !member.isProperty && !member.name.startsWith("__")
 
   /** `umlClass` and the program's classes it inherits from, nearest first. */
   private def lineage(umlClass: UmlClass): Vector[UmlClass] = Lineage.of(umlClass, _.name, next =>
@@ -91,15 +92,15 @@ final case class LiveProgram(answer: ProgrammingStateTextBased, script: Programm
 
   /** A module name that no module of the answer has. */
   private def freeModule(wished: String): String =
-    LiveProgram.numbered(wished, answer.modules.flatMap(_.id.importedAs).toSet)
+    LiveState.numbered(wished, answer.modules.flatMap(_.id.importedAs).toSet)
 }
 
 object LiveProgram {
   /** The script before the first click. */
   val emptyScript: ProgrammingStateTextBased = scriptOf(Vector.empty)
 
-  /** The run that gives a live program's state: on the page's shared worker, which keeps Python loaded, recording only
-    * the final state. `randomSeed` repeats the program's random numbers at each click, so what the learner sees changes
+  /** The run that gives a live program's state: on the page's shared worker, which keeps Python loaded, so that a
+    * click is answered at once; an endless loop ends there by its time limit. It records only the final state. `randomSeed` repeats the program's random numbers at each click, so what the learner sees changes
     * only by what they clicked.
     */
   def request(randomSeed: Int): ProgramRunRequest = ProgramRunRequest(limits = ExecutionLimits.shared, recording = ProgramRecording.End,
@@ -116,12 +117,4 @@ object LiveProgram {
 
   private def module(name: String, text: String): TextBasedProgramModule =
     TextBasedProgramModule(ModuleIdPathBased(s"$name.${SourceKind.PythonModule.extension}"), ModuleFormat(SourceKind.PythonModule, ModuleEncoding.Source), text)
-
-  /** `wished`, or its first numbering no name of `taken` has: `abc2` after `abc`, `point2` after `point1`. */
-  private def numbered(wished: String, taken: Set[String]): String =
-    if !taken(wished) then wished
-    else {
-      val stem = wished.reverse.dropWhile(_.isDigit).reverse
-      Iterator.from(2).map(number => s"$stem$number").dropWhile(taken).next()
-    }
 }

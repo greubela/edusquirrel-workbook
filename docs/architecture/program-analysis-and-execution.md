@@ -120,17 +120,22 @@ the end state of running the answer followed by the script, anew after every cli
 - [`LiveProgram(answer, script)`](../../modules/core/shared/src/main/scala/it/evadid/vm/live/LiveProgram.scala) in core
   joins the two `ProgrammingState`s to one program (`state`): the answer's modules, its main where the text does not
   call it, then the script as a module of its own. It offers what a class or an object can do (`creation`,
-  `staticCalls`, `callsOn`: public methods, inherited ones by class) and chooses free names (`freeName`: a taken `abc`
-  becomes `abc2`). A `LiveCall` writes its line.
+  `staticCalls`, `callsOn`: public methods without properties, inherited ones by class). A `LiveCall` writes its line.
 - `LiveState.of(run)` reads the end state (`ProgramRecording.End`): an object is a global whose value is an instance of
   one of the program's classes (`StepVariable.instance`: class and identity, so a field can point to the card of the
-  object it holds and two names of one object are recognised).
+  object it holds and two names of one object are recognised). It also knows every name in use (`ProgramStep.names`), so a new object never
+  hides a function, an import or a built-in (`freeName`: a taken `abc` becomes `abc2`).
+- [`LiveProgress`](../../modules/core/shared/src/main/scala/it/evadid/vm/live/LiveProgress.scala) is where the mode is:
+  the program, its last run, the click being tried and the last one refused, changed only by its transitions. A line
+  whose run does not complete is reported and not added.
 - [`LiveSession`](../../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/eva/live/LiveSession.scala)
-  holds the script in a `Var` of its own beside the answer, which it never changes. Eva keeps it while the reader looks
-  at other views and resets it when the editor closes. A line whose run does not complete is reported and not added.
+  holds that progress beside the answer, which it never changes, and starts the runs. Eva keeps it while the reader looks
+  at other views, so a running click still arrives, and resets it when the editor closes.
 - Since every click repeats all lines, a run must repeat itself: random numbers are seeded once per session
   (`LiveProgram.request`). The runs go through `EvaEditorEnvironment.runProgram`
-  (`ExecutionContextInformation.run`), so they are never part of the answer's record.
+  (`ExecutionContextInformation.run`), so they are never part of the answer's record, on the shared worker
+  (`ProgramStop.Limits`): a worker of its own would load Python at every click. An endless loop ends there after
+  `ExecutionLimits.shared`'s time and is reported as a refused line.
 
 Java can follow by running as converted Python; the script then needs Java's notation.
 

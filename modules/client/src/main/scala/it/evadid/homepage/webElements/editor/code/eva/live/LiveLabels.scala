@@ -45,6 +45,9 @@ final case class LiveLabels(text: LanguageMapContentId => Signal[String]) {
 
   /** Before a line that raised an error and is not kept, and its error. */
   val refused: Signal[String] = text(InteractionEditorLabel.LiveMode("Refused"))
+
+  /** Before a line of the script that no longer runs after the answer changed, and its error. */
+  val outdated: Signal[String] = text(InteractionEditorLabel.LiveMode("Outdated"))
   val unavailable: Signal[String] = text(InteractionEditorLabel.LiveMode("Unavailable"))
   val close: Signal[String] = text(InteractionEditorLabel.Editor("CloseEnlarged"))
   val output: Signal[String] = text(InteractionEditorLabel.ProgramDebugger("Output"))

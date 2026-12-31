@@ -3,19 +3,19 @@ package it.evadid.homepage.webElements.editor.code.eva.live
 import com.raquo.laminar.api.L.{label as labelTag, *}
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.homepage.webElements.basic.ModalDialog
-import it.evadid.vm.live.{LiveCall, LiveProgram, LiveState}
+import it.evadid.vm.live.{LiveCall, LiveState}
 
 /** Asks for what a [[LiveCall]] needs, as BlueJ does: a new object's name or, optionally, the returned value's, and an
   * expression per parameter; below them the line of the program the entries make, which `run` gets. A name already
-  * taken gets a number ([[LiveProgram.freeName]]).
+  * taken gets a number ([[LiveState.freeName]]).
   */
 final class LiveCallDialog(labels: LiveLabels, run: Observer[String]) {
   private val request = Var(Option.empty[LiveCallDialog.Request])
 
   /** Runs `call` at once where it needs no entry, else asks for them; `name` is suggested for a new object. */
-  def open(call: LiveCall, program: LiveProgram, state: LiveState, name: String = ""): Unit =
+  def open(call: LiveCall, state: LiveState, name: String = ""): Unit =
     if call.parameters.isEmpty && call.gives == LiveCall.Gives.Nothing then run.onNext(call.line(Nil, None))
-    else request.set(Some(LiveCallDialog.Request(call, program, state, Var(LiveCallDialog.Entered(name, call.parameters.map(_ => ""))))))
+    else request.set(Some(LiveCallDialog.Request(call, state, Var(LiveCallDialog.Entered(name, call.parameters.map(_ => ""))))))
 
   private def close(): Unit = request.set(None)
 
@@ -57,14 +57,14 @@ final class LiveCallDialog(labels: LiveLabels, run: Observer[String]) {
 object LiveCallDialog {
   private final case class Entered(name: String, arguments: Vector[String])
 
-  private final case class Request(call: LiveCall, program: LiveProgram, state: LiveState, entered: Var[Entered]) {
+  private final case class Request(call: LiveCall, state: LiveState, entered: Var[Entered]) {
     private def name(now: Entered): Option[String] = Some(now.name.trim).filter(_.nonEmpty)
 
     /** Whether the name is one Python does not allow, or a new object's is missing. */
-    def badName(now: Entered): Boolean = name(now).fold(call.gives == LiveCall.Gives.Object)(program.freeName(_, state).isEmpty)
+    def badName(now: Entered): Boolean = name(now).fold(call.gives == LiveCall.Gives.Object)(state.freeName(_).isEmpty)
 
     /** The line the entries make, once they are complete. */
     def line(now: Entered): Option[String] = Option.unless(badName(now) || call.missing(now.arguments).nonEmpty)(
-      call.line(now.arguments, name(now).flatMap(program.freeName(_, state))))
+      call.line(now.arguments, name(now).flatMap(state.freeName)))
   }
 }

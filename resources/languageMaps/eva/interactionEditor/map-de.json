@@ -297,6 +297,7 @@
   "LiveMode-Undo": "Rückgängig",
   "LiveMode-Restart": "Neu starten",
   "LiveMode-Refused": "Diese Zeile hat einen Fehler ausgelöst und wurde nicht übernommen:",
+  "LiveMode-Outdated": "Diese Zeile passt nicht mehr zu deinem Programm:",
   "LiveMode-Unavailable": "Das Programm konnte nicht ausgeführt werden:",
   "ProgramExecution-Running": "Läuft…",
   "ProgramExecution-Stopped": "Angehalten.",
