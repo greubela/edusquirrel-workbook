@@ -1,9 +1,8 @@
 package it.evadid.workbook.content
 
-import it.evadid.workbook.abstractions.WorkbookId
+import it.evadid.workbook.abstractions.{WorkbookContentLabel, WorkbookId}
 import it.evadid.workbook.abstractions.ElementId
 
-import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.session.user.User
 import it.evadid.workbook.elements.structure.Workbook
 import it.evadid.workbook.interactions.evacuation.{EvacuationFlowInteraction, EvacuationSimulationInteraction}
@@ -25,7 +24,7 @@ object CreateEvacuationEditorWorkbook extends WorkbookFactory {
   val flow: EvacuationFlowInteraction = EvacuationFlowInteraction(ElementId("evacuation-editor-flow"))
 
   override def createWorkbook: Workbook = {
-    val title = LanguageMapContentId.inGroup("sitePage")("evacuationTitle")
+    val title = WorkbookContentLabel.SitePage("evacuationTitle")
     workbook(title, List(WorkbookSection.titled(ElementId("evacuation-editor"), title, List(experiment, flow))), User.AndreGreubel)
   }
 }
