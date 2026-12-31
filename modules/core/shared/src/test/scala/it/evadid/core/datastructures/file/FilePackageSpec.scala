@@ -37,14 +37,23 @@ class FilePackageSpec extends FunSuite {
     val path = PathStructure(LocationStructure(Some("https"), List("example", "org"), Some(443), List("a")), filename)
   }
   test("copyright codecs preserve each licence and author variant") {
-    for (licence <- List[LicenceInfo](UnknownLicence, CC_LICENCE); author <- List[AuthorInfo](UnknownAuthorInfo(), AuthorNameInfo("Ada"))) {
-      val copyright = CopyrightInfo(licence, author)
+    for (licence <- List[LicenceInfo](UnknownLicence, CC_LICENCE, CC_BY_SA_2, CC_BY_SA_3); author <- List[AuthorInfo](UnknownAuthorInfo(), AuthorNameInfo("Ada")); source <- List(None, Some("https://example.org"))) {
+      val copyright = CopyrightInfo(licence, author, source)
       assertEquals(read[CopyrightInfo](write(copyright)), copyright)
       assertEquals(read[LicenceInfo](write(licence)), licence)
       assertEquals(read[AuthorInfo](write(author)), author)
     }
     assertEquals(plattformCopyrightInfo("Ada").authorInfo.getName, Some("Ada"))
     assertEquals(unknownCopyrightInfo.authorInfo.getName, None)
+  }
+  test("a credit names author and licence only where they are known, else the source") {
+    val source = Some("https://example.org")
+    def credit(copyright: CopyrightInfo) = copyright.credit(aiGenerated = "by AI")
+    assertEquals(credit(CopyrightInfo(CC_BY_SA_2, AuthorNameInfo("Ada"), source)), Some("Ada, CC BY-SA 2.0"))
+    assertEquals(credit(CopyrightInfo(UnknownLicence, AiGenerated())), Some("by AI"))
+    assertEquals(credit(CopyrightInfo(CC_LICENCE, UnknownAuthorInfo())), Some("CC"))
+    assertEquals(credit(unknownCopyrightInfo.copy(source = source)), source)
+    assertEquals(credit(unknownCopyrightInfo), None)
   }
   test("loaded files decode UTF-8 and retain their description and bytes") {
     val description = new FileDescription {

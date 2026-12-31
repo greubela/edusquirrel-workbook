@@ -23,7 +23,7 @@
   },
   "caesarImage": {
     "image": "primmPythonExamples/caesar-chatgpt.jpg",
-    "caption": "Kejser Cæsar giver en budbringer en krypteret besked. Billede: Genereret med ChatGPT, egen bearbejdning.",
+    "caption": "Kejser Cæsar giver en budbringer en krypteret besked (egen bearbejdning).",
     "copyright": {
       "licence": "unknown",
       "author": "ChatGPT"
@@ -397,12 +397,11 @@
   "caesarT4S3Hint0": "Ville det give mening at analysere, hvor ofte bogstaverne forekommer i teksten?",
   "caesarT4S3Hint1": {
     "image": "primmPythonExamples/caesar-buchstabenhaeufigkeit.png",
-    "caption": {
-      "markdown": "Gennemsnitlig bogstavhyppighed i tyske tekster: E, N, I, R og S forekommer oftest. Diagram: [Duden, De hyppigste bogstaver i tyske ord](https://www.duden.de/sprachwissen/sprachratgeber/Die-haufigsten-Buchstaben-deutschen-Wortern)."
-    },
+    "caption": "Gennemsnitlig bogstavhyppighed i tyske tekster: E, N, I, R og S forekommer oftest.",
     "copyright": {
       "licence": "unknown",
-      "author": "Duden"
+      "author": "Duden",
+      "source": "https://www.duden.de/sprachwissen/sprachratgeber/Die-haufigsten-Buchstaben-deutschen-Wortern"
     }
   },
   "caesarT4S3Hint2": "Ville det være muligt at tjekke den dekrypterede tekst for kendte, læsbare ord?",
@@ -415,7 +414,7 @@
   },
   "caesarT5S0Image": {
     "image": "primmPythonExamples/vigenere-chatgpt.jpg",
-    "caption": "Abbeden Blaise de Vigenère viser sin krypteringstabel. Billede: Genereret med ChatGPT, egen bearbejdning.",
+    "caption": "Abbeden Blaise de Vigenère viser sin krypteringstabel (egen bearbejdning).",
     "copyright": {
       "licence": "unknown",
       "author": "ChatGPT"
@@ -432,12 +431,11 @@
   },
   "notenImage": {
     "image": "primmPythonExamples/zeugnis_bearbeitet.jpg",
-    "caption": {
-      "markdown": "Et tysk karakterblad med forskellige karakterer fra meget godt til tilfredsstillende. Billede: [iStock/Bildungsministerium NRW](https://www.schulministerium.nrw/wie-kommt-eine-zeugnisnote-zustande), egen bearbejdning."
-    },
+    "caption": "Et tysk karakterblad med forskellige karakterer fra meget godt til tilfredsstillende (egen bearbejdning).",
     "copyright": {
       "licence": "unknown",
-      "author": "iStock/Bildungsministerium NRW"
+      "author": "iStock/Bildungsministerium NRW",
+      "source": "https://www.schulministerium.nrw/wie-kommt-eine-zeugnisnote-zustande"
     }
   },
   "notenHelper0Title": {

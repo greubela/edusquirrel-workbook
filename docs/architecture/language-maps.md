@@ -37,9 +37,12 @@ rejects malformed values.
   methods and `main`; texts that read the same everywhere stay one value.
 - A template's runs of underscores are filled in order by the caller's values.
 - An image is an absolute URL (`https:`, `data:`, …) or a path in the workbook
-  resources, with its copyright (`licence`: `cc` or `unknown`; `author`: a name, `ai`
-  or `unknown`) and optionally its caption (any text), which is shown below it and is
-  its alternative text. Every image in a workbook is such an entry, shown through a
+  resources, with its copyright (`licence`: `cc`, `cc-by-sa-2.0`, `cc-by-sa-3.0` or
+  `unknown`; `author`: a name, `ai` or `unknown`; optionally `source`: the web address
+  it was taken from) and optionally its caption (any text), which is shown below it and
+  is its alternative text. The caption describes the image; author and licence are shown
+  below it as a credit linked to the source, `unknown` ones left out
+  (`CopyrightInfo.credit`), so neither the caption nor the text around it repeats them. Every image in a workbook is such an entry, shown through a
   `ContentDisplay` like any content. An image with a caption is written in each
   language's map, since the caption is translated; one without can be universal.
   Open question: captions referring to a text entry, so that a captioned image is

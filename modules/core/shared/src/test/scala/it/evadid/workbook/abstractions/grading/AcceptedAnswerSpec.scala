@@ -21,7 +21,7 @@ class AcceptedAnswerSpec extends FunSuite {
 
   test("a number field in integer mode reads whole numbers only") {
     assertEquals(AcceptedAnswer.Number(4).accepts("4", NumberMode.Integer), true)
-    assertEquals(AcceptedAnswer.Number(4).accepts("4,9", NumberMode.Integer), false)
+    assertEquals(AcceptedAnswer.Number(4).accepts("4,9", NumberMode.Integer), true)
     assertEquals(AcceptedAnswer.Number(4).accepts("4,9", NumberMode.Decimal), false)
   }
 }

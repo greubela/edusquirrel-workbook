@@ -15,7 +15,6 @@ class FlowDecorationPathsSpec extends FunSuite {
 
   test("opposite arrows have mirrored footprints and retain their requested center") {
     val pairs = Seq(
-      paths.controlArrowLeft(origin) -> paths.controlArrowRight(origin),
       paths.controlArrowUp(origin) -> paths.controlArrowDown(origin),
       paths.dataArrowLeft(origin) -> paths.dataArrowRight(origin))
     pairs.foreach { (left, right) =>
@@ -24,9 +23,9 @@ class FlowDecorationPathsSpec extends FunSuite {
       assertEqualsDouble(left.bounds.startPoint.x + left.bounds.width / 2, 0.0, 1e-9)
       assertEqualsDouble(right.bounds.startPoint.y + right.bounds.height / 2, 0.0, 1e-9)
     }
-    val translated = paths.controlArrowRight(Point(30.0, 40.0)).bounds
-    assertEqualsDouble(translated.startPoint.x - paths.controlArrowRight(origin).bounds.startPoint.x, 30.0, 1e-9)
-    assertEqualsDouble(translated.startPoint.y - paths.controlArrowRight(origin).bounds.startPoint.y, 40.0, 1e-9)
+    val translated = paths.controlArrowDown(Point(30.0, 40.0)).bounds
+    assertEqualsDouble(translated.startPoint.x - paths.controlArrowDown(origin).bounds.startPoint.x, 30.0, 1e-9)
+    assertEqualsDouble(translated.startPoint.y - paths.controlArrowDown(origin).bounds.startPoint.y, 40.0, 1e-9)
   }
 
   test("split, cross and union junctions close for both origin treatments and directions") {
@@ -74,15 +73,13 @@ class FlowDecorationPathsSpec extends FunSuite {
       FlowDecorationKind.UnionSymbol(true), FlowDecorationKind.UnionSymbol(false)) ++
       (for {direction <- Seq(false, true); active <- Seq(false, true)} yield
         FlowDecorationKind.UpDownArrow(direction, active)) ++
-      (for {direction <- Seq(false, true); active <- Seq(false, true)} yield
-        FlowDecorationKind.LeftRightArrow(direction, active)) ++
       Seq(FlowDecorationKind.DataArrow(false), FlowDecorationKind.DataArrow(true))
     kinds.foreach { kind =>
       val size = kind.size(5.0)
       assert(size.width > 0 && size.height > 0)
       assert(kind.path(origin, 5.0).pathPoints.nonEmpty)
       val expected = kind match {
-        case FlowDecorationKind.UpDownArrow(_, false) | FlowDecorationKind.LeftRightArrow(_, false) => paints.inactiveDecoration
+        case FlowDecorationKind.UpDownArrow(_, false) => paints.inactiveDecoration
         case FlowDecorationKind.SplitSymbol | FlowDecorationKind.UnionSymbol(true) => paints.flowSymbol
         case FlowDecorationKind.UnionSymbol(false) => paints.inactiveFlowSymbol
         case _ => paints.activeDecoration
