@@ -3,6 +3,7 @@ package it.evadid.workbook.interactions.choice
 import it.evadid.workbook.abstractions.FeedbackRunningBehavior
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.elements.WorkbookContent
+import it.evadid.workbook.interactions.ItemFeedback
 import it.evadid.workbook.abstractions.FeedbackEntity
 import it.evadid.workbook.abstractions.grading.*
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction.{ChoiceOption, ChoiceState}
@@ -11,11 +12,10 @@ import scala.concurrent.Future
 import upickle.default.ReadWriter
 
 /** Grades the selected options against the right ones (`expected`, by index into `options`) when the learner checks.
-  * Feedback, as the choice showed it before: a right answer shows all options' explanations where there are any (as a
-  * right assignment shows its items'), else a single choice the general confirmation and a multiple choice nothing. A
-  * wrong single choice shows the chosen option's explanation, else the general request to try again. A multiple choice
-  * that is not yet right, or a choice with nothing selected, shows that request only where its options have
-  * explanations, else nothing.
+  * Feedback, as an assignment's ([[ItemFeedback]]): a right answer shows all options' explanations where there are any,
+  * else a single choice the general confirmation and a multiple choice nothing. An answer that is not right shows the
+  * `wrongFeedback` of its wrongly chosen options; where they have none, a single choice with a chosen option shows the
+  * general request to try again, and any other only where its options have feedback at all.
   */
 case class ChoiceGrader(options: Seq[ChoiceOption], multiple: Boolean, expected: Seq[Int])
   extends WorkbookInteractionGrader[ChoiceState, Unit] derives ReadWriter {
@@ -31,13 +31,13 @@ case class ChoiceGrader(options: Seq[ChoiceOption], multiple: Boolean, expected:
     val status = if selected.isEmpty || wrong.nonEmpty then Verdict.Incorrect
     else if selected.toSet == expected.toSet then Verdict.Correct
     else Verdict.PartiallyCorrect
-    val explanations = options.zipWithIndex.flatMap((option, index) => option.explanation.map(index -> _)).toMap
+    val hasFeedback = options.exists(_.feedback != ItemFeedback())
     val feedback =
       if status == Verdict.Correct then
-        if explanations.nonEmpty then Some(WorkbookContent.CombinedContent(options.indices.flatMap(explanations.get).map(WorkbookContent(_))))
-        else Option.when(!multiple)(WorkbookContent(ChoiceGrader.correct))
-      else if multiple || selected.isEmpty then Option.when(explanations.nonEmpty)(WorkbookContent(ChoiceGrader.tryAgain))
-      else Some(WorkbookContent(selected.headOption.flatMap(explanations.get).getOrElse(ChoiceGrader.tryAgain)))
+        ItemFeedback.shown(options.flatMap(_.feedback.explanation))
+          .orElse(Option.when(!multiple)(WorkbookContent(ChoiceGrader.correct)))
+      else ItemFeedback.shown(ItemFeedback.ofWrong(options.map(_.feedback), wrong))
+        .orElse(Option.when(hasFeedback || (!multiple && selected.nonEmpty))(WorkbookContent(ChoiceGrader.tryAgain)))
     Assessment(status, feedback, None)
   }(using context.futureExecutionContext)
 }
@@ -47,6 +47,7 @@ object ChoiceGrader {
   val correct: LanguageMapContentId = LanguageMapContentId("digitalWorkbooks/correct")
   /** The general request to try again. */
   val tryAgain: LanguageMapContentId = LanguageMapContentId("digitalWorkbooks/tryAgain")
+
   lazy val codec: WorkbookInteractionGrader.Codec[ChoiceGrader] = WorkbookInteractionGrader.codec("ChoiceGrader")
 
   /** Indices of the selected options among `options`, in the order they were selected. */

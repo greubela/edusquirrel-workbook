@@ -133,8 +133,7 @@ final class WorkbookEditorPage(fullInfo: FullInfo) extends HtmlAppElement {
       onClick --> (_ => state.edit(d => {
         val human = d.languages.availableHumanLanguages
         // A chosen language becomes the default on a second click; a chosen default is removed.
-        if !human.contains(language) then WorkbookEdits.setLanguages(d, human :+ language, d.languages.defaultHumanLanguage,
-          d.languages.availableProgrammingLanguages, d.languages.defaultProgrammingLanguage)
+        if !human.contains(language) then WorkbookEdits.addHumanLanguage(d, language)
         else if !d.languages.defaultHumanLanguage.contains(language) then WorkbookEdits.setLanguages(d, human, Some(language),
           d.languages.availableProgrammingLanguages, d.languages.defaultProgrammingLanguage)
         else WorkbookEdits.setLanguages(d, human.filterNot(_ == language), None, d.languages.availableProgrammingLanguages,
@@ -185,7 +184,7 @@ final class WorkbookEditorPage(fullInfo: FullInfo) extends HtmlAppElement {
       row("WorkbookId", fields.committedInput(draft.map(_.workbook.elementId.text), id => state.rename(state.history.now().present.workbook.elementId, id),
         cls := "workbook-editor__input--code")),
       row("TextGroup", code(child.text <-- draft.map(_.textGroup))),
-      row("WorkbookTitle", child <-- draft.map(_.workbook.metadata.workbookTitle).distinct.map(fields.text(draft, _, Seq(TextKind.Plain)))),
+      row("WorkbookTitle", child <-- draft.map(_.workbook.metadata.workbookTitle).distinct.map(id => fields.textTable(draft, Seq(FieldEditors.TextRow(None, id, Seq(TextKind.Plain)))))),
       row("Authors", fields.committedInput(draft.map(_.workbook.metadata.author.map(_.name).filter(_.nonEmpty).toSeq.sorted.mkString(", ")),
         names => state.edit(WorkbookEdits.setAuthors(_, names.split(",").toSeq))))),
     div(cls := "workbook-editor__card",
