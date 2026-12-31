@@ -998,7 +998,6 @@ textarea.workbook-interaction {
 /* PROGRAM DATA PREVIEW: number list or sudoku after running main (full Java exercises) */
 
 .program-data-preview { display: grid; gap: var(--space-sm); font-size: var(--font-size-sm); }
-.program-data-preview__pending { margin: 0; color: var(--color-text-muted-light); }
 .program-data-preview__problem { margin: 0; color: var(--feedback-incorrect); overflow-wrap: anywhere; }
 
 .program-data-list {

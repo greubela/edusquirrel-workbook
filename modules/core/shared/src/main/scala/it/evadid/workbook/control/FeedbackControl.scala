@@ -278,7 +278,8 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
     * `forState`'s own where it has a value (completed, or the parts of a run so far), else the latest completed one of
     * any answer ([[FeedbackRecord.latestCompleted]], from the history or, for formats it does not record, from this
     * session), pending while `forState`'s is requested and outdated where `forState` has none. `None` while no answer
-    * has a value: a view then shows `forState`'s own annotation, whose state says the rest.
+    * has a value, unlike an analysis' value-less [[LatestResult]]: there is nothing else to show then, and the view shows
+    * `forState`'s own annotation, whose state already says whether it runs, failed or was not run.
     */
   def latestAnnotation[A](format: AnnotationFormat[InteractionStateType, A], forState: InteractionStateType,
       request: AnnotationRequest = AnnotationRequest.OfAnswer): Option[LatestResult[StateReference, A]] = {

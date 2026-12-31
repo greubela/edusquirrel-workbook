@@ -45,8 +45,9 @@ final class ProgramDataPreview(state: Signal[ProgrammingState], view: ExerciseDa
 
   override def getDomElement(): Element = div(cls := "program-data-preview",
     LatestResultStatus.line(latest.map(Some(_)), status),
+    // Without a run yet, the status line alone says that it is computed or why there is none.
     child <-- latest.map(_.value).distinct.map {
-      case None => p(cls := "program-data-preview__pending", child.text <-- label(InteractionEditorLabel.ProgramData("Running")))
+      case None => emptyNode
       case Some(execution) => div(LatestResultStatus.dimmed(latest.map(Some(_))),
         {
           val after = execution.observations.argumentLists.headOption.getOrElse(Vector.empty)

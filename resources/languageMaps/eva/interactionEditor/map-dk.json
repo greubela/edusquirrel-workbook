@@ -78,7 +78,6 @@
   "ProgramData-Title": "Data efter main()",
   "ProgramData-List": "Talliste",
   "ProgramData-Sudoku": "Sudoku",
-  "ProgramData-Running": "Kører main() …",
   "ProgramData-Failed": "main() stoppede med en fejl:",
   "ProgramData-Limit": "main() blev stoppet efter for mange skridt – måske en uendelig løkke?",
   "StepNavigator-Navigation": "Trin",
