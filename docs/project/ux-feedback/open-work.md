@@ -12,6 +12,7 @@ its own moves into its own guide in `docs/project/` and is linked from here. Eff
 | **More VS Code shortcuts.** Formatting and Ctrl+click exist; find out which others students miss. | small each |
 | **Java syntax coverage.** Not every Java construct is accepted; extend where students run into gaps. | ongoing |
 | **Objects from library modules, and inheritance.** A library (`BeDependency`) so far offers only static functions; it should also offer classes whose objects have methods, such as `Actor` of `strype.graphics`. Inheritance (`class Cat(Actor)`) is rejected as unsupported in Python and Java. Needs a design of its own: how the shared tree, the libraries and the runs represent both. | larger |
+| **Frame view of Python like [Strype](https://strype.org)** (low priority). Recommended if it comes up again: rebuild it on our syntax tree as a third mode of the Python tab beside code and diagram, with the text as the stored state; do not embed the original (a fork with Vue, it rejects type hints and rewrites the text). Then open `.spy` projects as Python; a stage for `strype.graphics` needs a design of its own. | larger |
 | **Reproduce in the browser:** text selection errors other than an invisible selection; code missing after reopening a task; lines jumping when clicking through the code. Fix what still happens. | small |
 
 ## LLM hints
