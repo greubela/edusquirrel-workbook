@@ -474,8 +474,8 @@
   "turtleWhileT4S3Image": {
     "image": "primmPython/turtle-schleife-dreiecke.png",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc",
+      "author": "Maximilian Droste"
     }
   },
   "turtleWhileT4S3Hint0": "Die Turtle zeichnet regelmässige Dreiecke, wobei das erste Dreieck die Seitenlänge s = 300 hat, das zweite 290, das dritte 280, und so weiter.",
@@ -654,8 +654,8 @@
     "image": "primmPython/turtle-schleife-spirale-for.png",
     "caption": "Eine quadratische Spirale in Magenta, die mit der Turtle-Grafik gezeichnet wurde. Die Spirale beginnt in der Mitte und wächst nach außen hin immer weiter.",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc",
+      "author": "Maximilian Droste"
     }
   },
   "turtleForT4S1Hint0": {
@@ -884,8 +884,8 @@
     "image": "primmPython/turtle-ifelse-spirale.png",
     "caption": "Beispiel einer Spirale, die aus vielen Linien besteht, die sich immer weiter nach außen drehen. Die inneren Linien sind blau, die äußeren orange.",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc",
+      "author": "Maximilian Droste"
     }
   },
   "turtleVerzweigungenT4S1Hint0": "Nutze deine bisherigen Lösungen aus den vorherigen Arbeitsblättern und ergänze diese um eine Verzweigung.",
@@ -897,8 +897,8 @@
     "image": "primmPython/turtle-ifelse-zufallspunkte.png",
     "caption": "Mehrere zufällig angeordnete Punkte. Die linken unteren Punkte sind grün, die oberen rechten rot.",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc",
+      "author": "Maximilian Droste"
     }
   },
   "turtleVerzweigungenT5S1Task": {
@@ -908,8 +908,8 @@
     "image": "primmPython/turtle-ifelse-punkte.png",
     "caption": "Es werden viele Punkte in einem quadratischen Muster angezeigt. Die linke obere Hälfte ist dabei grün, die rechte untere rot.",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc",
+      "author": "Maximilian Droste"
     }
   },
   "turtleVerzweigungenT5S1Hint0": "Ergänze in der Starthilfe eine Bedingung, die überprüft, ob die Summe von `i` und `j` kleiner oder größer als 0 ist.",

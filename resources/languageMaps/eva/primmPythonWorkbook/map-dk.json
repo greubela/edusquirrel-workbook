@@ -474,8 +474,8 @@
   "turtleWhileT4S3Image": {
     "image": "primmPython/turtle-schleife-dreiecke.png",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc",
+      "author": "Maximilian Droste"
     }
   },
   "turtleWhileT4S3Hint0": "Turtlen tegner ligesidede trekanter: den første trekant har sidelængden s = 300, den anden 290, den tredje 280 og så videre.",
@@ -654,8 +654,8 @@
     "image": "primmPython/turtle-schleife-spirale-for.png",
     "caption": "En kvadratisk spiral i magenta tegnet med turtle-grafik. Spiralen begynder i midten og vokser hele tiden udad.",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc",
+      "author": "Maximilian Droste"
     }
   },
   "turtleForT4S1Hint0": {
@@ -884,8 +884,8 @@
     "image": "primmPython/turtle-ifelse-spirale.png",
     "caption": "Eksempel på en spiral af mange linjer, der drejer længere og længere udad. De inderste linjer er blå, de yderste orange.",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc",
+      "author": "Maximilian Droste"
     }
   },
   "turtleVerzweigungenT4S1Hint0": "Brug dine løsninger fra de tidligere arbejdsark, og tilføj en forgrening til dem.",
@@ -897,8 +897,8 @@
     "image": "primmPython/turtle-ifelse-zufallspunkte.png",
     "caption": "Flere tilfældigt placerede prikker. Prikkerne nederst til venstre er grønne, dem øverst til højre røde.",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc",
+      "author": "Maximilian Droste"
     }
   },
   "turtleVerzweigungenT5S1Task": {
@@ -908,8 +908,8 @@
     "image": "primmPython/turtle-ifelse-punkte.png",
     "caption": "Mange prikker vist i et kvadratisk mønster. Den øverste venstre halvdel er grøn, den nederste højre rød.",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "cc",
+      "author": "Maximilian Droste"
     }
   },
   "turtleVerzweigungenT5S1Hint0": "Tilføj en betingelse i starthjælpen, der kontrollerer, om summen af i og j er mindre eller større end 0.",
