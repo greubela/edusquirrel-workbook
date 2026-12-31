@@ -38,7 +38,7 @@ interactions would carry only the questions around the Scratch work.
 - **Visual Novel PDF:** a native draft (`CreateVisualNovelWorkbook`, language map `visualNovelWorkbook`) is kept but not
   listed in the catalogue, so it is not reachable and not covered by the workbook definition specs.
 - **Scratch workbook (Flappy Bird, standalone entry `scratch`):** no native edition is started; the entry stays a link
-  to its own site.
+  to its own site, whose code lives in another repository and does not run on this platform.
 
 ## Implementation structure
 
