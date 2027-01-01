@@ -32,6 +32,8 @@ enum WorkbookLabel {
   case Share
   /** A teacher's overview of the answers their class shared for the open workbook. */
   case ClassOverview
+  /** The study mode's questions after a task ([[it.evadid.workbook.elements.structure.TaskSurvey]]). */
+  case StudyMode
 
   /** This component's label `key`. */
   def apply(key: String): LanguageMapContentId = LanguageMapContentId(WorkbookLabel.languageMapId, s"$this-$key")

@@ -69,6 +69,18 @@ case class Workbook(
     }
   }.toMap
 
+  /** The study mode's questions on each numbered task, by the element id of its box: a container, a selection, or each
+    * level's variant of a task per level.
+    */
+  lazy val taskSurveys: Map[ElementId, TaskSurvey] = sections.flatMap(_.tasks).flatMap {
+    case levels: LevelVariants => levels.variants.map(_.element)
+    case task => Seq(task)
+  }.collect { case box: (ExerciseContainer | ExerciseSelection) => box.elementId -> TaskSurvey.on(box.elementId) }.toMap
+
+  /** Every interaction whose answers are kept for this workbook: its own and those of its [[taskSurveys]]. */
+  lazy val interactionsWithAnswers: Seq[WorkbookInteractionElement[? <: InteractionFormat]] =
+    allContainedInteractionsById.values.toSeq ++ taskSurveys.values.flatMap(_.interactions)
+
   override val associatedFactory: WorkbookElementFactory[? <: WorkbookElement] = Workbook.factory
 
   /** Every task offered per level has one variant for each level the workbook offers, and only such a workbook has any. */

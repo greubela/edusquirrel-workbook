@@ -14,7 +14,8 @@ import upickle.default.*
   * the languages and the level they prefer, which a workbook opens in where it offers them
   * (`LanguageConfig.selectionOpening`, `LevelConfig.opening`; `None`: no preference), and whether a
   * confirmed teacher works in the teacher mode (`teacherMode`; without effect for anyone else,
-  * [[AccountStatus.usesTeacherMode]]). The settings page (`SettingsPage`) shows and changes all of them, except the actions the user has `learned` ([[LearnedAction]]),
+  * [[AccountStatus.usesTeacherMode]]), and whether the workbook asks the study mode's questions after each task
+  * (`studyMode`, [[it.evadid.workbook.elements.structure.TaskSurvey]]). The settings page (`SettingsPage`) shows and changes all of them, except the actions the user has `learned` ([[LearnedAction]]),
   * which hints read and which nobody sets by hand.
   * Every field defaults to the default configuration of a local (offline) account ([[UserConfig.defaults]]), so a
   * saved configuration missing some of them reads as that default in their place (and writing leaves them out).
@@ -27,7 +28,8 @@ case class UserConfig(syncDestinations: Seq[SyncInformation] = UserConfig.defaul
     preferredProgrammingLanguage: Option[ProgrammingLanguage] = None,
     preferredLevel: Option[WorkbookLevel] = None,
     learned: Set[LearnedAction] = Set.empty,
-    teacherMode: Boolean = true) derives ReadWriter {
+    teacherMode: Boolean = true,
+    studyMode: Boolean = false) derives ReadWriter {
   def withoutCredentials: UserConfig = copy(syncDestinations = syncDestinations.map(_.withoutCredentials))
 
   /** Whether answers are synchronized to `destination` (compared without credentials). */
