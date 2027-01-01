@@ -13,7 +13,7 @@ from pathlib import Path
 SANS = "system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif"
 MONO = "ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"
 INK, LINE, PAPER = "#1f2937", "#9aa1ad", "#ffffff"
-ACTIVE, DONE, GONE = "#2424d6", "#2e7d4f", "#e5e7eb"
+ACTIVE, COUNTED, DONE, SET_DEAD = "#2424d6", "#d3d3f8", "#2e7d4f", "#b91c1c"
 
 
 def svg(width, height, parts):
@@ -38,7 +38,7 @@ def cell(x, y, width, height, content, colour=None):
 
 
 def sorting(values):
-    """The unsorted list, one slide per pass with the numbers it swaps, and the sorted list."""
+    """The unsorted list, per pass one slide with the largest number and one after swapping it to its place, and the sorted list."""
     size, gap, left, top = 76, 14, 30, 24
 
     def row(numbers, largest=None, done_from=None):
@@ -58,8 +58,9 @@ def sorting(values):
     slides = [row(numbers)]
     for end in range(len(numbers) - 1, 0, -1):
         largest = numbers.index(max(numbers[:end + 1]))
-        slides.append(row(numbers, largest, end + 1) + (swap(largest, end) if largest != end else []))
+        slides.append(row(numbers, largest, end + 1))
         numbers[largest], numbers[end] = numbers[end], numbers[largest]
+        slides.append(row(numbers, done_from=end) + (swap(largest, end) if largest != end else []))
     slides.append(row(numbers, done_from=0))
     return [svg(2 * left + len(values) * (size + gap) - gap, 160, slide) for slide in slides]
 
@@ -78,7 +79,7 @@ def calculating(inputs):
             sign = "·" if entered == "*" else entered
             parts.append(text(180, 160, f"{first} {sign} {second} = {stack[-1]}", size=26, fill=ACTIVE, weight="bold"))
         else:
-            stack.append(float(entered))
+            stack.append(int(entered))
         parts.append(f'<path d="M 400 30 V 226 H 540 V 30" fill="none" stroke="{INK}" stroke-width="4" stroke-linejoin="round"/>')
         for height, number in enumerate(stack):
             parts += cell(410, 162 - height * 62, 120, 54, number, ACTIVE if height == len(stack) - 1 else None)
@@ -87,33 +88,39 @@ def calculating(inputs):
 
 
 def generations(start, count):
-    """The world `start` and its next `count` generations: born cells are green, died ones grey."""
+    """The world `start`, then per generation one slide with every cell's living neighbours and what it is set to (a
+    green number with a plus: alive, a red one with a cross: dead) and one with the new world.
+    """
     size, rows, columns = 44, len(start), len(start[0])
 
     def neighbours(world, row, column):
         return sum(world[r][c] for r in range(max(0, row - 1), min(rows, row + 2))
                    for c in range(max(0, column - 1), min(columns, column + 2)) if (r, c) != (row, column))
 
-    def picture(world, before):
+    def picture(world, following=None):
         parts = []
         for row in range(rows):
             for column in range(columns):
-                alive, lived = world[row][column], before[row][column]
-                fill = (ACTIVE if lived else DONE) if alive else GONE if lived else PAPER
-                parts.append(f'<rect x="{20 + column * size}" y="{20 + row * size}" width="{size}" height="{size}" fill="{fill}" stroke="{LINE}" stroke-width="2"/>')
-                if lived and not alive:
-                    x, y = 20 + column * size, 20 + row * size
-                    parts.append(f'<path d="M {x + 13} {y + 13} L {x + size - 13} {y + size - 13} M {x + size - 13} {y + 13} L {x + 13} {y + size - 13}" stroke="{INK}" stroke-width="3"/>')
+                x, y, alive = 20 + column * size, 20 + row * size, world[row][column]
+                fill = (ACTIVE if following is None else COUNTED) if alive else PAPER
+                parts.append(f'<rect x="{x}" y="{y}" width="{size}" height="{size}" fill="{fill}" stroke="{LINE}" stroke-width="2"/>')
+                if following is not None:
+                    changes = following[row][column] != alive
+                    colour = (SET_DEAD if alive else DONE) if changes else INK
+                    parts.append(text(x + size / 2, y + 30, neighbours(world, row, column), size=24 if changes else 20, fill=colour, weight="bold" if changes else "normal"))
+                    if changes:
+                        sign = "M -4 -4 L 4 4 M 4 -4 L -4 4" if alive else "M -5 0 H 5 M 0 -5 V 5"
+                        parts.append(f'<path d="{sign}" transform="translate({x + size - 8} {y + 9})" stroke="{colour}" stroke-width="2.5"/>')
         return svg(40 + columns * size, 40 + rows * size, parts)
 
     world = [[int(character) for character in row] for row in start]
-    slides = [picture(world, world)]
+    slides = [picture(world)]
     for generation in range(count):
         following = [[int(neighbours(world, r, c) == 3 or world[r][c] and neighbours(world, r, c) == 2) for c in range(columns)] for r in range(rows)]
         print(f"generation {generation + 1}: {sum(map(sum, following))} live, "
-              f"{sum(following[r][c] > world[r][c] for r in range(rows) for c in range(columns))} born, "
-              f"{sum(following[r][c] < world[r][c] for r in range(rows) for c in range(columns))} died")
-        slides.append(picture(following, world))
+              f"{sum(following[r][c] > world[r][c] for r in range(rows) for c in range(columns))} set alive, "
+              f"{sum(following[r][c] < world[r][c] for r in range(rows) for c in range(columns))} set dead")
+        slides += [picture(world, following), picture(following)]
         world = following
     return slides
 
@@ -122,7 +129,7 @@ def main(target):
     for name, slides in {
         "sorting": sorting([5, 3, 7, 4]),
         "stack": calculating(["3", "4", "+", "5", "*"]),
-        "life": generations(["0000000", "0000000", "0011100", "0001000", "0000000", "0000000"], 4),
+        "life": generations(["0000000", "0000000", "0011100", "0001000", "0000000", "0000000"], 3),
     }.items():
         for number, slide in enumerate(slides, 1):
             (target / f"{name}-{number}.svg").write_text(slide, encoding="utf-8")

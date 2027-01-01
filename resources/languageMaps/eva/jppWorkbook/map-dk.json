@@ -32,11 +32,14 @@
   "listsSortBeforeTitle": "Selection sort",
   "listsSortBefore": {"markdown": "Med dette værktøj kan du sortere en liste:\n\n1. Find det største tal, og byt det med det sidste tal i listen. Nu står det på den rigtige plads.\n2. Gør det samme med resten af listen, uden det sidste tal, indtil der kun er ét tal tilbage.\n\nDenne fremgangsmåde hedder **selection sort**. På billederne er det største tal i resten blåt. Tal på den rigtige plads er grønne."},
   "listsSortBeforeSlide1": {"image": "jpp/sorting-1.svg", "caption": "Listen er endnu ikke sorteret", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
-  "listsSortBeforeSlide2": {"image": "jpp/sorting-2.svg", "caption": "7 er det største tal og byttes med det sidste", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
-  "listsSortBeforeSlide3": {"image": "jpp/sorting-3.svg", "caption": "5 er det største tal i resten", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
-  "listsSortBeforeSlide4": {"image": "jpp/sorting-4.svg", "caption": "4 er det største tal i resten", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
-  "listsSortBeforeSlide5": {"image": "jpp/sorting-5.svg", "caption": "Der er kun ét tal tilbage: Listen er sorteret", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
-  "listsSortTitle": "Sortér en liste",
+  "listsSortBeforeSlide2": {"image": "jpp/sorting-2.svg", "caption": "7 er det største tal", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "listsSortBeforeSlide3": {"image": "jpp/sorting-3.svg", "caption": "7 byttes med det sidste tal og står nu på den rigtige plads", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "listsSortBeforeSlide4": {"image": "jpp/sorting-4.svg", "caption": "5 er det største tal i resten", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "listsSortBeforeSlide5": {"image": "jpp/sorting-5.svg", "caption": "5 byttes med det sidste tal i resten", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "listsSortBeforeSlide6": {"image": "jpp/sorting-6.svg", "caption": "4 er det største tal i resten", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "listsSortBeforeSlide7": {"image": "jpp/sorting-7.svg", "caption": "4 byttes med det sidste tal i resten", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "listsSortBeforeSlide8": {"image": "jpp/sorting-8.svg", "caption": "Der er kun ét tal tilbage: Listen er sorteret", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "listsSortTitle": "Sortering af en liste",
   "listsSortTask": {"byProgrammingLanguage": {
     "Java": {"markdown": "Udfyld metoden `sortValues`. Brug `maxPositionUpTo`."},
     "Python": {"markdown": "Udfyld funktionen `sort_values`. Brug `max_position_up_to`."}
@@ -112,7 +115,7 @@
     "Java": {"markdown": "Sådan skriver du det i Java:\n\n- Gennemgå alle nøgler i en ordbog: `for (String character : codes.keySet())`"},
     "Python": {"markdown": "Sådan skriver du det i Python:\n\n- Gennemgå alle nøgler i en ordbog: `for character in codes:`"}
   }},
-  "morseDecodeTitle": "Afkod en besked",
+  "morseDecodeTitle": "Afkodning af en besked",
   "morseDecodeTask": {"byProgrammingLanguage": {
     "Java": {"markdown": "Udfyld metoden `decode`. Brug `characterOf`."},
     "Python": {"markdown": "Udfyld funktionen `decode`. Brug `character_of`."}
@@ -141,7 +144,7 @@
   "isbnIntro": {"markdown": "Hver bog har sit eget nummer, **ISBN**. Det består af 13 cifre og står som regel på bagsiden:"},
   "isbnIntroImage": {"image": "jpp/isbn.svg", "caption": "Bagsiden af en bog med forstørret ISBN", "copyright": {"licence": "cc-by-sa-3.0", "author": "Thomas Schmidt (NetAction)", "source": "https://commons.wikimedia.org/wiki/File:Wikipedia-Buch-Rueckseite-Barcode-OhneBall.jpg"}},
   "isbnIntroEnd": {"markdown": "Det sidste ciffer er et **kontrolciffer**. Med det kan en computer opdage de fleste tastefejl. I dette afsnit skriver du et program, der kontrollerer et ISBN og siger, hvad der er galt med det."},
-  "isbnSumTitle": "Kontrollér og læg cifre sammen",
+  "isbnSumTitle": "Kontrol og sum af cifre",
   "isbnSumTask": {"byProgrammingLanguage": {
     "Java": {"markdown": "Udfyld metoderne `onlyDigits` og `weightedSum`."},
     "Python": {"markdown": "Udfyld funktionerne `only_digits` og `weighted_sum`."}
@@ -156,14 +159,14 @@
     "Java": {"markdown": "Sådan skriver du det i Java:\n\n- Ciffer på position `i` som tal: `Integer.parseInt(String.valueOf(digits.charAt(i)))`\n- Kontrollér, om et tegn findes i en tekst: `\"0123456789\".contains(character)`"},
     "Python": {"markdown": "Sådan skriver du det i Python:\n\n- Ciffer på position `i` som tal: `int(digits[i])`\n- Kontrollér, om et tegn findes i en tekst: `character in \"0123456789\"`"}
   }},
-  "isbnPlainTitle": "Kontrollér kontrolcifferet",
+  "isbnPlainTitle": "Kontrol af kontrolcifferet",
   "isbnPlainTask": {"byProgrammingLanguage": {
     "Java": {"markdown": "Udfyld metoden `checkIsbn`."},
     "Python": {"markdown": "Udfyld funktionen `check_isbn`."}
   }},
   "isbnPlainDescription": {"markdown": "Det ISBN, der skal kontrolleres, har 13 cifre. Det er gyldigt, hvis dets vægtede sum kan deles med 10. Resultatet er den første tekst, der passer:\n\n1. `\"invalid length\"`, hvis teksten ikke er 13 tegn lang\n2. `\"invalid character\"`, hvis den indeholder andet end cifre\n3. `\"invalid checksum\"`, hvis den vægtede sum ikke kan deles med 10\n4. ellers `\"valid\"`"},
   "isbnPlainExample": {"markdown": "`9783897214774` er gyldigt, `9783897214775` er ikke."},
-  "isbnPrefixTitle": "Genkend præfikser",
+  "isbnPrefixTitle": "Genkendelse af præfikser",
   "isbnPrefixTask": {"byProgrammingLanguage": {
     "Java": {"markdown": "Udvid `checkIsbn` til numre med `ISBN` foran."},
     "Python": {"markdown": "Udvid `check_isbn` til numre med `ISBN` foran."}
@@ -191,7 +194,7 @@
     "Java": {"markdown": "Sådan skriver du det i Java:\n\n- Del en tekst ved bindestregerne: `WorkbookHelper.split(isbn, \"-\")`"},
     "Python": {"markdown": "Sådan skriver du det i Python:\n\n- Del en tekst ved bindestregerne: `isbn.split(\"-\")`"}
   }},
-  "isbnDialogTitle": "Kontrollér flere ISBN-numre",
+  "isbnDialogTitle": "Kontrol af flere ISBN-numre",
   "isbnDialogTask": {"markdown": "Skriv hovedprogrammet `main` om, så man kan kontrollere vilkårligt mange numre."},
   "isbnDialogDescription": {"markdown": "1. Skriv `Please insert ISBN:`, og læs en linje.\n2. Hvis linjen er `exit`, slutter programmet.\n3. Skriv ellers resultatet af kontrollen, og begynd igen ved 1.\n\nDu kan ikke taste noget ind i hæftet. Testene giver inputtene."},
   "isbnDialogExample": {"markdown": "Efter indtastningerne `9783897214774`, `9783897214775` og `exit` står der i konsollen:\n\n```\nPlease insert ISBN:\nvalid\nPlease insert ISBN:\ninvalid checksum\nPlease insert ISBN:\n```"},
@@ -240,7 +243,7 @@
   "rpnIntroSlide3": {"image": "jpp/stack-3.svg", "caption": "4 og 3 tages af, resultatet 7 lægges på stakken", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
   "rpnIntroSlide4": {"image": "jpp/stack-4.svg", "caption": "5 lægges øverst", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
   "rpnIntroSlide5": {"image": "jpp/stack-5.svg", "caption": "5 og 7 tages af, resultatet 35 lægges på stakken", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
-  "rpnIntroEnd": {"markdown": "Hovedprogrammet er allerede færdigt. Det læser input, indtil der kommer `exit`. Det giver hvert input videre til `calculate` og viser derefter stakken. Du kan ikke taste noget ind i hæftet. Testene giver inputtene."},
+  "rpnIntroEnd": {"markdown": "Hovedprogrammet er allerede færdigt. Det læser input, indtil der kommer `exit`. Det giver hvert input videre til `calculate` og viser derefter stakken. Det regner med decimaltal, så 7 bliver til `7.0`. Du kan ikke taste noget ind i hæftet. Testene giver inputtene."},
   "rpnNumberTitle": "Er det et tal?",
   "rpnNumberTask": {"byProgrammingLanguage": {
     "Java": {"markdown": "Udfyld metoden `isNumber`."},
@@ -255,7 +258,7 @@
   }},
   "rpnPushBeforeTitle": "Klassen Stack",
   "rpnPushBefore": {"markdown": "Stakken er sin egen **klasse** `Stack`. Dens attribut `numbers` er en liste med alle tal på stakken. I starten er den tom. Det nyeste tal skal stå i **slutningen** af listen, det er øverst på stakken.\n\nEditoren viser først hovedprogrammet. Du kommer til klassen `Stack` via **Diagram**: Klik på `Stack` der."},
-  "rpnPushTitle": "Læg tal på stakken",
+  "rpnPushTitle": "Tal på stakken",
   "rpnPushTask": {"markdown": "Udfyld metoderne `push` og `text` i klassen `Stack`."},
   "rpnPushDescription": {"markdown": "- `push` lægger et tal øverst på stakken.\n- `text` returnerer stakken som tekst, det **øverste** tal først. Mellem to tal står der et komma og et mellemrum, og rundt om det hele står der parenteser. En tom stak giver `()`."},
   "rpnPushExample": {"markdown": "Efter inputtene `3` og `4.5` viser programmet `(4.5, 3.0)`."},
@@ -264,7 +267,7 @@
     "Java": {"markdown": "Sådan skriver du det i Java:\n\n- Listen i en metode i klassen: `this.numbers`"},
     "Python": {"markdown": "Sådan skriver du det i Python:\n\n- Listen i en metode i klassen: `self.numbers`"}
   }},
-  "rpnPopTitle": "Tag tal af stakken",
+  "rpnPopTitle": "Tal fra stakken",
   "rpnPopTask": {"markdown": "Udfyld metoderne `size`, `top`, `pop` og `clear` i klassen `Stack`. Udvid derefter `calculate` med indtastningerne `clear` og `pop`."},
   "rpnPopDescription": {"markdown": "- `size` returnerer, hvor mange tal der ligger på stakken.\n- `top` returnerer det øverste tal uden at ændre stakken.\n- `pop` fjerner det øverste tal og returnerer det.\n- `clear` fjerner alle tal.\n\n`top` og `pop` må kun kaldes, når stakken ikke er tom.\n\nI `calculate` tømmer indtastningen `clear` stakken, og `pop` fjerner det øverste tal. Er stakken tom ved `pop`, er resultatet `\"Too few numbers!\"`. Gik alt godt, er det som før en tom tekst."},
   "rpnPopExample": {"markdown": "Er stakken `(4.5, 3.0)`, er der efter `pop` kun `(3.0)` tilbage og efter `clear` kun `()`."},
@@ -304,21 +307,23 @@
   "testRpnSquareRoot": "Input sqrt: kvadratrod, med besked ved negative tal",
   "testRpnDivideWrong": "Input / og sqrt: beskeder ved for få tal og ved 0",
   "lifeTitle": "Game of Life",
-  "lifeIntro": {"markdown": "**Game of Life** blev fundet på af matematikeren John Conway. Det kører af sig selv: På en spilleplade lever der celler, og enkle regler bestemmer, hvilke af dem der lever i den næste generation. Sådan opstår der mønstre, som blinker eller vandrer hen over pladen.\n\nHer er et eksempel. Blå celler lever videre, grønne er lige opstået, grå med kryds er lige døde."},
+  "lifeIntro": {"markdown": "**Game of Life** blev fundet på af matematikeren John Conway. Det kører af sig selv: På en spilleplade lever der celler, og enkle regler bestemmer, hvilke af dem der lever i den næste generation. Sådan opstår der mønstre, som blinker eller vandrer hen over pladen.\n\nHer er et eksempel. Blå celler lever. For hver ny generation tælles først, hvor mange levende naboer hver celle har. Er tallet grønt med plus, sættes cellen derefter til levende. Er det rødt med kryds, sættes cellen til død."},
   "lifeIntroSlide1": {"image": "jpp/life-1.svg", "caption": "Generation 0: Sådan begynder det", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
-  "lifeIntroSlide2": {"image": "jpp/life-2.svg", "caption": "Generation 1: tre nye celler", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
-  "lifeIntroSlide3": {"image": "jpp/life-3.svg", "caption": "Generation 2: tre nye celler, fire døde", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
-  "lifeIntroSlide4": {"image": "jpp/life-4.svg", "caption": "Generation 3: fire nye celler, fire døde", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
-  "lifeIntroSlide5": {"image": "jpp/life-5.svg", "caption": "Generation 4: fire nye celler, to døde", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "lifeIntroSlide2": {"image": "jpp/life-2.svg", "caption": "Naboerne tælles: Tre celler sættes til levende", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "lifeIntroSlide3": {"image": "jpp/life-3.svg", "caption": "Generation 1", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "lifeIntroSlide4": {"image": "jpp/life-4.svg", "caption": "Naboerne tælles: Tre celler sættes til levende, fire til døde", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "lifeIntroSlide5": {"image": "jpp/life-5.svg", "caption": "Generation 2", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "lifeIntroSlide6": {"image": "jpp/life-6.svg", "caption": "Naboerne tælles: Fire celler sættes til levende, fire til døde", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "lifeIntroSlide7": {"image": "jpp/life-7.svg", "caption": "Generation 3", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
   "lifeIntroEnd": {"markdown": "I programmet er verdenen en **liste af rækker**, og hver række er en liste af tal: `1` er en levende celle, `0` en død."},
-  "lifeShowTitle": "Vis verdenen",
+  "lifeShowTitle": "Visning af verdenen",
   "lifeShowTask": {"byProgrammingLanguage": {
     "Java": {"markdown": "Udfyld metoden `worldText`."},
     "Python": {"markdown": "Udfyld funktionen `world_text`."}
   }},
   "lifeShowDescription": {"markdown": "Resultatet er en verden som tekst. En levende celle bliver til `o`, en død til `-`. Efter hver række står der et linjeskift `\"\\n\"`, også efter den sidste."},
   "lifeShowExample": {"markdown": "Verdenen fra hovedprogrammet ser sådan ud:\n\n```\n-o-\n--o\nooo\n```"},
-  "lifeNeighboursTitle": "Tæl naboer",
+  "lifeNeighboursTitle": "Optælling af naboer",
   "lifeNeighboursTask": {"byProgrammingLanguage": {
     "Java": {"markdown": "Udfyld metoden `countNeighbours`."},
     "Python": {"markdown": "Udfyld funktionen `count_neighbours`."}
@@ -338,7 +343,7 @@
   "lifeNextDescription": {"markdown": "Resultatet er den verden, der følger efter den givne:\n\n- En **død** celle bliver levende, hvis den har præcis tre levende naboer.\n- En **levende** celle forbliver i live, hvis den har to eller tre levende naboer. Ellers dør den.\n\nAlle celler skifter samtidig. Lav derfor en ny verden i stedet for at ændre den gamle."},
   "lifeNextExample": {"markdown": "Tre levende celler ved siden af hinanden står derefter over hinanden:\n\n```\n---      -o-\nooo  →   -o-\n---      -o-\n```"},
   "lifeNextHint": {"markdown": "Lav for hver række i den gamle verden en tom liste, tilføj de nye celler en efter en, og tilføj så den færdige række til den nye verden.\n\nHvis du ændrede den gamle verden, ville senere celler allerede tælle de nye naboer."},
-  "lifeReadTitle": "Læs en verden",
+  "lifeReadTitle": "Indlæsning af en verden",
   "lifeReadTask": {"byProgrammingLanguage": {
     "Java": {"markdown": "Udfyld metoden `readWorld`."},
     "Python": {"markdown": "Udfyld funktionen `read_world`."}
@@ -354,7 +359,7 @@
     "Java": {"markdown": "Sådan skriver du det i Java:\n\n- Del en tekst ved bindestregerne: `WorkbookHelper.split(text, \"-\")`\n- Kontrollér, om en del kun består af cifre: `consistsOf(part, \"0123456789\")`"},
     "Python": {"markdown": "Sådan skriver du det i Python:\n\n- Del en tekst ved bindestregerne: `text.split(\"-\")`\n- Kontrollér, om en del kun består af cifre: `consists_of(part, \"0123456789\")`"}
   }},
-  "lifeDialogTitle": "Start spillet",
+  "lifeDialogTitle": "Spillets start",
   "lifeDialogTask": {"markdown": "Skriv hovedprogrammet `main` om, så man kan indtaste en verden og se dens generationer."},
   "lifeDialogDescription": {"markdown": "1. Skriv `Please enter a game world:`, og læs en verden.\n2. Skriv `How many generations?`, og læs et antal. Det må kun bestå af cifre.\n3. Skriv den indlæste verden som generation 0 og derefter så mange generationer mere som ønsket. Før hver verden står dens nummer med et kolon, for eksempel `0:`.\n\nHvis et input er ugyldigt, skriver du `Invalid input. Please try again.` og læser det igen.\n\nDu kan ikke skrive noget i hæftet. Testene giver inputtene. Når du vil prøve det af, kan du midlertidigt erstatte dem med faste værdier."},
   "lifeDialogExample": {"markdown": "Dette mønster hedder en glider. Hvad gør det i 4 generationer?\n\n```\n5-6-010000-001000-111000-000000-000000\n```"},
@@ -440,7 +445,7 @@
   "cardCardDescription": {"markdown": "Begge linjer kontrolleres. Resultatet er den første tekst, der passer:\n\n1. `\"INVALID_FORMAT\"`, hvis en af linjerne er forkert opbygget\n2. `\"INVALID_CHECKSUM\"`, hvis et af de fire kontrolcifre ikke passer\n3. ellers `\"VALID\"`\n\nDet sidste kontrolciffer hører til alle cifre foran i linjen tilsammen, også til de andre kontrolcifre."},
   "cardCardExample": {"markdown": "De to linjer fra afsnittets start giver `\"VALID\"`. Med et 1 i stedet for 0 helt til sidst er resultatet `\"INVALID_CHECKSUM\"`."},
   "cardCardHint": {"markdown": "Gem serienummer, fødselsdato og gyldighed med hver sit kontrolciffer i hver sin variabel. Så kan du kontrollere hver af dem direkte.\n\nTil det sidste kontrolciffer sætter du alle tre og cifferet på position 35 sammen."},
-  "cardDialogTitle": "Kontrollér kort",
+  "cardDialogTitle": "Kontrol af kort",
   "cardDialogTask": {"markdown": "Skriv hovedprogrammet `main` om, så man kan indtaste et identitetskort."},
   "cardDialogDescription": {"markdown": "1. Udskriv `Name line:`, og læs den første linje.\n2. Udskriv `Data line:`, og læs den anden linje.\n3. Udskriv resultatet af kontrollen.\n\nDu kan ikke skrive noget i hæftet. Testene giver inputtene. Når du vil prøve det af, kan du midlertidigt erstatte dem med linjerne fra afsnittets start. Ændr så et ciffer."},
   "testCardChecksum": "checksum: kontrolcifferet for et nummer",

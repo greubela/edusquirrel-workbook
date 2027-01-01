@@ -1,12 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 406 160" width="406" height="160" role="img">
 <defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#2424d6"/></marker></defs>
 <rect x="30" y="24" width="76" height="76" rx="6" fill="#2424d6" stroke="#2424d6" stroke-width="2"/>
-<text x="68.0" y="73.0" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="30" font-weight="bold" fill="#ffffff" text-anchor="middle" xml:space="preserve">4</text>
+<text x="68.0" y="73.0" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="30" font-weight="bold" fill="#ffffff" text-anchor="middle" xml:space="preserve">5</text>
 <rect x="120" y="24" width="76" height="76" rx="6" fill="#ffffff" stroke="#9aa1ad" stroke-width="2"/>
 <text x="158.0" y="73.0" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="30" font-weight="normal" fill="#1f2937" text-anchor="middle" xml:space="preserve">3</text>
-<rect x="210" y="24" width="76" height="76" rx="6" fill="#2e7d4f" stroke="#2e7d4f" stroke-width="2"/>
-<text x="248.0" y="73.0" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="30" font-weight="bold" fill="#ffffff" text-anchor="middle" xml:space="preserve">5</text>
+<rect x="210" y="24" width="76" height="76" rx="6" fill="#ffffff" stroke="#9aa1ad" stroke-width="2"/>
+<text x="248.0" y="73.0" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="30" font-weight="normal" fill="#1f2937" text-anchor="middle" xml:space="preserve">4</text>
 <rect x="300" y="24" width="76" height="76" rx="6" fill="#2e7d4f" stroke="#2e7d4f" stroke-width="2"/>
 <text x="338.0" y="73.0" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="30" font-weight="bold" fill="#ffffff" text-anchor="middle" xml:space="preserve">7</text>
-<path d="M 68.0 108 C 68.0 154, 158.0 154, 158.0 108" fill="none" stroke="#2424d6" stroke-width="3" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
 </svg>

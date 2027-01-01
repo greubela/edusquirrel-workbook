@@ -158,7 +158,7 @@ object CreateJppWorkbook {
       "[[4, 5, 3, 6, 2, 1], 2]" -> "1", "[[4, 5, 3, 6, 2, 1], 3]" -> "3", "[[4, 5, 3, 6, 2, 1], 0]" -> "0")), description = true, example = true),
     Task("sort", Seq(
       returns("lists-sort", "sort_values", "[[4, 5, 3, 6, 2, 1]]" -> "[1, 2, 3, 4, 5, 6]", "[[5, 3, 4, 2, 7, 9]]" -> "[2, 3, 4, 5, 7, 9]"),
-      returns("lists-sort-special", "sort_values", "[[]]" -> "[]", "[[3]]" -> "[3]", "[[2, 1, 2]]" -> "[1, 2, 2]", "[[0, -5, 3]]" -> "[-5, 0, 3]")), before = Seq(shown("listsSortBefore"), slides("listsSortBeforeSlide", 5)), description = true, example = true, hint = true)))
+      returns("lists-sort-special", "sort_values", "[[]]" -> "[]", "[[3]]" -> "[3]", "[[2, 1, 2]]" -> "[1, 2, 2]", "[[0, -5, 3]]" -> "[-5, 0, 3]")), before = Seq(shown("listsSortBefore"), slides("listsSortBeforeSlide", 8)), description = true, example = true, hint = true)))
 
   /** The table is given, so that the tasks are about using it. */
   private val morseStart: String =
@@ -401,7 +401,7 @@ object CreateJppWorkbook {
       |}
       |""".stripMargin
 
-  private val life = Program("life", Seq(shown("lifeIntro"), slides("lifeIntroSlide", 5), shown("lifeIntroEnd")), lifeStart, Seq(
+  private val life = Program("life", Seq(shown("lifeIntro"), slides("lifeIntroSlide", 7), shown("lifeIntroEnd")), lifeStart, Seq(
     Task("show", Seq(returns("life-world-text", "world_text",
       "[[[0, 0, 1], [1, 0, 1], [1, 0, 0]]]" -> "'--o\\no-o\\no--\\n'",
       "[[[1]]]" -> "'o\\n'",
