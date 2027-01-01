@@ -78,7 +78,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
       allowedStructures = if withRepeat then Set(ProgramStructure.Repeat) else Set.empty,
       allowedCommands = Some(Set("forward", "turnLeft").map(BeReference.turtle) ++ ProgrammingEditorConfig.consoleOutput),
       newStructures = if withRepeat then Set(ProgramStructure.Repeat) else Set.empty)
-    val start = EmbroideryExplorations.program("forward(100)\nleft(90)\nforward(100)\n")
+    val start = EmbroideryExplorations.program("turtle.forward(100)\nturtle.left(90)\nturtle.forward(100)\n")
     val target = ShapeTarget.Drawing(TurtleGraphic(Seq.fill(4)(Seq(TurtleCommand.Forward(100.0), TurtleCommand.Left(90.0))).flatten))
     val instructionId = key(instruction)
     val checks = Option.when(withRepeat)(ProgramStructureGrader(
