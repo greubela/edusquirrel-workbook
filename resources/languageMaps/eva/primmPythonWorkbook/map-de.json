@@ -7,8 +7,8 @@
   "shortAnswerCriterion": "Die Antwort ist richtig, wenn sie inhaltlich der Lösung entspricht. Wortlaut, Schreibweise, Groß- und Kleinschreibung, Artikel, Synonyme und die Sprache (Deutsch, Englisch oder Dänisch) spielen keine Rolle; ein ganzer Satz ist ebenso richtig wie ein einzelnes Wort. Verrate bei einer falschen Antwort nicht die Lösung, sondern sag, wo im Code die Lernenden noch einmal nachsehen sollten.",
   "introductionTitle": "Einführung",
   "programTitle": "Das Programm",
-  "comparePredictionHint0": "Schau dir deine Vorhersage aus „Den Code beschreiben“ noch einmal an und vergleiche sie Schritt für Schritt mit dem, was das Programm ausgibt oder zeichnet.",
-  "comparePredictionHint1": "Weicht das Ergebnis ab, such die Zeile, ab der deine Vorhersage nicht mehr stimmt, und überlege, was dieser Befehl tatsächlich macht.",
+  "comparePredictionHint0": "Schau dir deine Vermutung aus „Den Code beschreiben“ noch einmal an und vergleiche sie Schritt für Schritt mit dem, was das Programm ausgibt oder zeichnet.",
+  "comparePredictionHint1": "Weicht das Ergebnis ab, such die Zeile, ab der deine Vermutung nicht mehr stimmt, und überlege, was dieser Befehl tatsächlich macht.",
   "codeHelpersTitle": "Weitere Erklärungen",
   "runEditorTitle": "Code ausführen",
   "checkLoop": "Der Code verwendet eine Schleife.",
@@ -122,7 +122,7 @@
   },
   "einstiegT1Title": "Den Code ausführen",
   "einstiegT1S0Task": "Führe den Code aus.",
-  "einstiegT1S1Task": "Vergleiche das Ergebnis mit deiner Vorhersage und erkläre, ob und warum deine Vorhersage korrekt war oder warum das Ergebnis abweicht.",
+  "einstiegT1S1Task": "Vergleiche das Ergebnis mit deiner Vermutung und erkläre, ob und warum deine Vermutung korrekt war oder warum das Ergebnis abweicht.",
   "einstiegT2Title": "Den Code analysieren",
   "einstiegT2S0Task": "Vergleiche den Python-Code mit dem Assembler-Code im Bild oben. Nenne mindestens zwei Unterschiede zwischen den beiden Codes.",
   "einstiegT2S0Hint0": "Betrachte die Anzahl der Zeilen in beiden Codes.",
@@ -158,7 +158,7 @@
     "markdown": "- Bei der Ausführung des Codes wird ...\n- Da der Variable c direkt ein Ergebnis einer ... zugewiesen wird, ..."
   },
   "einstiegT3S1Hint0": "Additionen können auch direkt mit Zahlenwerten durchgeführt werden, ohne dass diese vorher in Variablen gespeichert werden müssen.",
-  "einstiegT3S2Task": "Führe die beiden vorherigen Änderungen nacheinander durch und überprüfe deine Vorhersagen, indem du den Code jeweils ausführst.",
+  "einstiegT3S2Task": "Führe die beiden vorherigen Änderungen nacheinander durch und überprüfe deine Vermutungen, indem du den Code jeweils ausführst.",
   "einstiegT3S3Task": {
     "markdown": "Füge wieder den ursprünglichen Code ein. Ändere den Code so ab, dass statt der Buchstaben `a` und `b` die Variablen `x` und `y` verwendet werden. Beschreibe anschließend, was du geändert hast und warum der Code weiterhin funktioniert."
   },
@@ -233,7 +233,7 @@
   "turtleEinstiegT0S0Hint1": "Betrachte die Befehle im Code und überlege, welche Bewegungen die Turtle ausführt.",
   "turtleEinstiegT1Title": "Den Code ausführen",
   "turtleEinstiegT1S0Task": "Führe den Code in „Den Code beschreiben“ aus.",
-  "turtleEinstiegT1S1Task": "Vergleiche das Ergebnis mit deiner Vorhersage und erkläre, ob und warum deine Vorhersage korrekt war oder warum das Ergebnis abweicht.",
+  "turtleEinstiegT1S1Task": "Vergleiche das Ergebnis mit deiner Vermutung und erkläre, ob und warum deine Vermutung korrekt war oder warum das Ergebnis abweicht.",
   "turtleEinstiegT2Title": "Den Code analysieren",
   "turtleEinstiegT2S0Task": {
     "markdown": "Welchen Wert erwartet der Code in der Funktion `turtle.pencolor()` (z. B. in Zeile 3) zwischen den beiden runden Klammern?"
@@ -283,7 +283,7 @@
   "turtleEinstiegT3S1Hint0": {
     "markdown": "Der Befehl `turtle.right(45)` dreht die Turtle um 45 Grad nach rechts, während `turtle.right(90)` sie um 90 Grad nach rechts dreht."
   },
-  "turtleEinstiegT3S2Task": "Führe die beiden vorherigen Änderungen nacheinander durch und überprüfe deine Vorhersagen, indem du den Code jeweils ausführst.",
+  "turtleEinstiegT3S2Task": "Führe die beiden vorherigen Änderungen nacheinander durch und überprüfe deine Vermutungen, indem du den Code jeweils ausführst.",
   "turtleEinstiegT4Title": "Neuen Code schreiben",
   "turtleEinstiegT4S0Task": "Schreibe nun Code, der die gleiche Grafik zeichnet wie der ursprüngliche Code, aber die Farben in umgekehrter Reihenfolge verwendet (also zuerst gelb, dann grün, dann blau, dann rot).",
   "turtleEinstiegT4S0Hint0": {
@@ -388,7 +388,7 @@
   },
   "turtleWhileT1Title": "Den Code ausführen",
   "turtleWhileT1S0Task": "Führe den Code in „Den Code beschreiben“ aus.",
-  "turtleWhileT1S1Task": "Vergleiche das Ergebnis mit deiner Vorhersage und erkläre, ob und warum deine Vorhersage korrekt war oder warum das Ergebnis abweicht.",
+  "turtleWhileT1S1Task": "Vergleiche das Ergebnis mit deiner Vermutung und erkläre, ob und warum deine Vermutung korrekt war oder warum das Ergebnis abweicht.",
   "turtleWhileT2Title": "Den Code analysieren",
   "turtleWhileT2S0Task": {
     "markdown": "Nenne die Bezeichnung des Code-Elements mit dem Namen `laenge` in Zeile 5, in dem ein Wert gespeichert werden kann."
@@ -455,7 +455,7 @@
   "turtleWhileT3S2Hint0": {
     "markdown": "Überlege, wie sich die Erhöhung der Variable `laenge` um 10 anstatt um 2 auf die grafische Ausgabe auswirkt."
   },
-  "turtleWhileT3S3Task": "Führe die vorherige Änderung durch und überprüfe deine Vorhersage, indem du den Code ausführst.",
+  "turtleWhileT3S3Task": "Führe die vorherige Änderung durch und überprüfe deine Vermutung, indem du den Code ausführst.",
   "turtleWhileT3S4Task": "Erkläre, inwiefern sich die Anzahl der Schleifendurchläufe verändern würde, wenn der Code in Zeile 9 ausgelassen wird.",
   "turtleWhileT3S4Hint0": "Überlege, wie sich das Weglassen der Zeile 9 auf die Bedingung der Schleife auswirkt.",
   "turtleWhileT3S4Hint1": {
@@ -564,7 +564,7 @@
   },
   "turtleForT1Title": "Den Code ausführen",
   "turtleForT1S0Task": "Führe den Code in „Den Code beschreiben“ aus.",
-  "turtleForT1S1Task": "Vergleiche das Ergebnis mit deiner Vorhersage und erkläre, ob und warum deine Vorhersage korrekt war oder warum das Ergebnis abweicht.",
+  "turtleForT1S1Task": "Vergleiche das Ergebnis mit deiner Vermutung und erkläre, ob und warum deine Vermutung korrekt war oder warum das Ergebnis abweicht.",
   "turtleForT2Title": "Den Code analysieren",
   "turtleForT2S0Task": {
     "markdown": "Nenne, welche Art von Wert in den Klammern der Funktion `turtle.pencolor()` in Zeile 3 übergeben werden kann."
@@ -622,7 +622,7 @@
     "markdown": "Beschreibe die Auswirkungen auf die grafische Ausgabe, wenn in der Funktion `range()` in Zeile 6 der Wert von `10` auf `5` geändert wird."
   },
   "turtleForT3S0Hint0": "Überlege, wie sich die Änderung des Endwerts auf die Anzahl der gezeichneten Formen auswirkt.",
-  "turtleForT3S1Task": "Passe den Code so an, dass die Schleife in Zeile 6 nur zwei Mal ausgeführt wird, und führe den Code anschließend aus, um deine Vorhersage zu überprüfen.",
+  "turtleForT3S1Task": "Passe den Code so an, dass die Schleife in Zeile 6 nur zwei Mal ausgeführt wird, und führe den Code anschließend aus, um deine Vermutung zu überprüfen.",
   "turtleForT3S1Hint0": {
     "markdown": "Ändere einen Wert in der Funktion `range()` in Zeile 6."
   },
@@ -633,9 +633,9 @@
   "turtleForT3S2Hint0": {
     "markdown": "Überlege, welche Werte die Variable `i` bei `range(5,10)` annimmt, wie oft die Schleife dadurch durchlaufen wird und welche Zahlen `turtle.write(i)` schreibt."
   },
-  "turtleForT3S3Task": "Führe die vorherige Änderung durch und überprüfe deine Vorhersage, indem du den Code ausführst. Beschreibe anschließend, ob deine Vorhersage korrekt war oder warum das Ergebnis abweicht.",
+  "turtleForT3S3Task": "Führe die vorherige Änderung durch und überprüfe deine Vermutung, indem du den Code ausführst. Beschreibe anschließend, ob deine Vermutung korrekt war oder warum das Ergebnis abweicht.",
   "turtleForT3S3Phrasing": {
-    "markdown": "- Meine Vorhersage war korrekt, weil ...\n- Meine Vorhersage war nicht korrekt, weil ..."
+    "markdown": "- Meine Vermutung war korrekt, weil ...\n- Meine Vermutung war nicht korrekt, weil ..."
   },
   "turtleForT3S4Task": "Passe den Code so an, dass die Aufzählung an den Treppenstufen an der ersten Stufe bei 3 beginnt und bei 8 endet.",
   "turtleForT3S4Hint0": {
@@ -731,7 +731,7 @@
   },
   "turtleVerzweigungenT1Title": "Den Code ausführen",
   "turtleVerzweigungenT1S0Task": "Führe den Code in „Den Code beschreiben“ aus.",
-  "turtleVerzweigungenT1S1Task": "Vergleiche das Ergebnis mit deiner Vorhersage und erkläre, ob und warum deine Vorhersage korrekt war oder warum das Ergebnis abweicht.",
+  "turtleVerzweigungenT1S1Task": "Vergleiche das Ergebnis mit deiner Vermutung und erkläre, ob und warum deine Vermutung korrekt war oder warum das Ergebnis abweicht.",
   "turtleVerzweigungenT2Title": "Den Code analysieren",
   "turtleVerzweigungenT2S0Task": "Nenne die Anzahl an Wiederholungen, die die Schleife in Zeile 7 ausführt.",
   "turtleVerzweigungenT2S0Hint0": {
@@ -836,9 +836,9 @@
   "turtleVerzweigungenT3S2Hint1": {
     "markdown": "Ob eine Zahl kleiner als 5 ist, kannst du mit dem Vergleichsoperator `<` überprüfen."
   },
-  "turtleVerzweigungenT3S3Task": "Führe den Code nun aus und überprüfe deine Vorhersage. Beschreibe anschließend, ob deine Vorhersage korrekt war oder warum das Ergebnis abweicht.",
+  "turtleVerzweigungenT3S3Task": "Führe den Code nun aus und überprüfe deine Vermutung. Beschreibe anschließend, ob deine Vermutung korrekt war oder warum das Ergebnis abweicht.",
   "turtleVerzweigungenT3S3Phrasing": {
-    "markdown": "- Meine Vorhersage war korrekt, weil ...\n- Meine Vorhersage war nicht korrekt, weil ..."
+    "markdown": "- Meine Vermutung war korrekt, weil ...\n- Meine Vermutung war nicht korrekt, weil ..."
   },
   "turtleVerzweigungenT3S4Task": {
     "markdown": "Verändere den ursprünglichen Code so, dass nur dann rot gezeichnet wird, wenn der Wert der Variable `i` nicht durch zwei teilbar ist. *Hinweis: Es gibt explizit mehrere Möglichkeiten, dies zu erreichen. Du findest alle Varianten in den Hinweisen.*"
@@ -973,7 +973,7 @@
   "verzweigungenT1S0Task": {
     "markdown": "Führe den Code mit der Eingabe `Freitag` aus."
   },
-  "verzweigungenT1S1Task": "Vergleiche das Ergebnis mit deiner Vorhersage und erkläre, ob und warum deine Vorhersage korrekt war oder warum das Ergebnis abweicht.",
+  "verzweigungenT1S1Task": "Vergleiche das Ergebnis mit deiner Vermutung und erkläre, ob und warum deine Vermutung korrekt war oder warum das Ergebnis abweicht.",
   "verzweigungenT2Title": "Den Code analysieren",
   "verzweigungenT2S0Task": {
     "markdown": "Nenne den Namen der Funktion, mit der Eingaben von Benutzer*innen abgefragt werden können."
@@ -1125,7 +1125,7 @@
   "funktionenT0S2Hint1": "Berechne die Ausgabe für jeden Funktionsaufruf einzeln und notiere diese.",
   "funktionenT1Title": "Den Code ausführen",
   "funktionenT1S0Task": "Führe den Code aus.",
-  "funktionenT1S1Task": "Vergleiche das Ergebnis mit deiner Vorhersage und erkläre, ob und warum deine Vorhersage korrekt war oder warum das Ergebnis abweicht.",
+  "funktionenT1S1Task": "Vergleiche das Ergebnis mit deiner Vermutung und erkläre, ob und warum deine Vermutung korrekt war oder warum das Ergebnis abweicht.",
   "funktionenT2Title": "Den Code analysieren",
   "funktionenT2S0Task": "Nenne das Schlüsselwort, mit dem eine Funktion in Python definiert wird.",
   "funktionenT2S0Hint0": "Guck dir die erste Zeile des Codes an.",
@@ -1284,7 +1284,7 @@
   "listenT0S1Hint0": "Wenn du nicht weißt, was die einzelnen Methoden machen, schau dir die weiteren Erklärungen neben dem Code an.",
   "listenT1Title": "Den Code ausführen",
   "listenT1S0Task": "Führe den Code aus.",
-  "listenT1S1Task": "Vergleiche das Ergebnis mit deiner Vorhersage und erkläre, ob und warum deine Vorhersage korrekt war oder warum das Ergebnis abweicht.",
+  "listenT1S1Task": "Vergleiche das Ergebnis mit deiner Vermutung und erkläre, ob und warum deine Vermutung korrekt war oder warum das Ergebnis abweicht.",
   "listenT2Title": "Den Code analysieren",
   "listenT2S0Task": "Nenne die Art der Klammern, die verwendet werden, um eine Liste in Python zu erstellen.",
   "listenT2S0Hint0": "Guck dir die erste Zeile des Codes an.",
