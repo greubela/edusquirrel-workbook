@@ -30,6 +30,16 @@ private[vm] object DefinitionOrder {
     def all: Vector[A] = imports ++ definitions ++ rest
   }
 
+  /** The statements a run of the module's definitions alone leaves out: the script statements, and each definition whose
+    * definition-time names only left-out statements bind (`doubled = n * 2` after `n = int(input())`). Every other
+    * definition stays, in source order, so the last one of a name counts.
+    */
+  def leftOut[A](statements: Seq[Statement[A]]): Vector[A] =
+    statements.foldLeft((Vector.empty[A], Set.empty[String], Set.empty[String])) { case ((out, bound, missing), statement) =>
+      if statement.kind == Kind.Script || statement.needs.exists(missing) then (out :+ statement.value, bound, missing ++ (statement.binds -- bound))
+      else (out, bound ++ statement.binds, missing -- statement.binds)
+    }._1
+
   def of[A](statements: Seq[Statement[A]]): Ordered[A] = {
     final case class Pass(ordered: Ordered[A] = Ordered[A](Vector.empty, Vector.empty, Vector.empty),
         script: Set[String] = Set.empty, bound: Set[String] = Set.empty, imported: Set[String] = Set.empty) {

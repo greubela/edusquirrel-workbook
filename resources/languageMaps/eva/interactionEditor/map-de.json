@@ -797,7 +797,6 @@
   "Message-RunStepsUnsupported": "Dieser Lauf kann keine Einzelschritte aufzeichnen.",
   "Message-RunOnlyPythonSteps": "Nur Python-Programme laufen Zeile für Zeile.",
   "Message-RunNoObservations": "Der Python-Lauf beobachtet keine Listen und Aufrufe.",
-  "Message-RunNoCalls": "Der Python-Lauf startet nur am Programmanfang, nicht bei einer einzelnen Funktion.",
   "Message-RunUnsupportedSource": {"template": "Teile des Programms können noch nicht laufen: _"},
   "Message-NothingToWrite": "Das Programm enthält nichts zu schreiben.",
   "Message-Pattern-arduino-compound-assignment": "Eine Zuweisung x op= y wird x = x op y.",

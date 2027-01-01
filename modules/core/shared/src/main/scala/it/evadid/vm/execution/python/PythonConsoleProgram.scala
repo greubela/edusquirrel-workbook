@@ -1,6 +1,6 @@
 package it.evadid.vm.execution.python
 
-import it.evadid.vm.execution.{ExecutionLimits, ExecutionOutcome, ModuleInputs, ProgramFile, ProgramRecording}
+import it.evadid.vm.execution.{ExecutionLimits, ExecutionOutcome, ModuleInputs, ProgramEntry, ProgramFile, ProgramRecording}
 
 
 /** Runs a program's Python files with console-only turtle methods, restoring the interpreter's module afterward. */
@@ -24,11 +24,11 @@ object PythonConsoleProgram {
     * also by an error, it logs its final state as a last step ([[ProgramStep.ended]]): at the line of the step before
     * it, with the calls the error left, or the module's variables; a run recording only its end logs that step alone, at the program's last line. With a
     * `randomSeed` the program's random numbers are the same in each run. Any run counts what it writes and the calls it
-    * records against `limits`. Reads of a module answer from `inputs`. The job's value is how the run ended
+    * records against `limits`. Reads of a module answer from `inputs`. A run with a `call` calls that function after the files. The job's value is how the run ended
     * ([[outcome]]).
     */
   def wrap(files: Vector[ProgramFile], prelude: String, limits: ExecutionLimits, recording: ProgramRecording = ProgramRecording.Log,
-      recordCalls: Boolean = false, inputs: ModuleInputs = ModuleInputs.none, randomSeed: Option[Int] = None): String = {
+      recordCalls: Boolean = false, inputs: ModuleInputs = ModuleInputs.none, randomSeed: Option[Int] = None, call: Option[ProgramEntry.Call] = None): String = {
     val steps = if recording == ProgramRecording.Steps then limits.maxRecordedSteps.toString else "None"
     val report = s"runtime.Streamed(__import__(${ujson.Str(traceModule).render()}), ${if recordCalls then "True" else "False"})"
     s"""def __edusquirrel_run_program():
@@ -36,7 +36,7 @@ object PythonConsoleProgram {
        |    run = runtime.Run(${ujson.Str(prelude).render()}, ${PythonRuntime.budget("runtime", limits)}, $report,
        |                      steps=$steps, lines=False, inputs=${inputs.python},
        |                      end=${if recording == ProgramRecording.End then "True" else "False"}, seed=${randomSeed.fold("None")(_.toString)})
-       |    return run.main(${PythonRuntime.files(files)})
+       |    return run.main(${PythonRuntime.files(files)}, ${PythonRuntime.call(call)})
        |__edusquirrel_run_program()
        |""".stripMargin
   }

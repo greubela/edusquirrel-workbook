@@ -81,7 +81,6 @@
 .mail-simulator .mail-compose :is(input, textarea):is(:hover, :focus) { font: inherit; width: 100%; box-sizing: border-box; padding: var(--space-md); border: 1px solid var(--color-mail-border); border-radius: var(--radius-sm); color: inherit; background: var(--color-background-workarea-interactible); }
 .mail-compose textarea { min-height: 15rem; resize: vertical; }
 .mail-compose > div { display: flex; gap: var(--space-md); }
-.mail-preview ul { padding-left: var(--space-xl); }
 @media (max-width: 850px) {
     .mail-workspace { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); grid-template-rows: auto minmax(0, 1fr); }
     .mail-folders { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--space-sm); }
@@ -94,6 +93,24 @@
     .mail-list { max-height: 14rem; }
     .mail-reading-pane { min-height: 18rem; }
     .mail-status { flex-direction: column; }
+}
+
+/* The mailbox small in its task's line (MailboxLists.preview): the folders and, as high as these, the first messages in
+   one line each; enlarged, all messages. */
+.mail-preview { height: auto; padding: 0; font-size: var(--font-size-sm); text-align: start; }
+.mail-preview .mail-workspace { grid-template-columns: var(--mail-folder-width) minmax(0, 1fr); }
+.mail-preview .mail-list { box-sizing: border-box; overflow: hidden; }
+.content-frame:not(:popover-open) .mail-preview .mail-list { height: 0; min-height: 100%; }
+.mail-simulator.mail-preview .mail-workspace button { padding: var(--space-xs) var(--space-md); }
+.mail-simulator.mail-preview .mail-list button { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto; gap: var(--space-md); }
+.mail-preview .mail-list button > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 850px) {
+    .mail-preview .mail-workspace { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; }
+    .content-frame:not(:popover-open) .mail-preview .mail-list { height: 6rem; min-height: 0; }
+}
+@media (max-width: 550px) {
+    .mail-preview .mail-list time { display: none; }
+    .mail-simulator.mail-preview .mail-list button { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
 
 /* A mail shown alone (MailPreview): its reading pane and status line, cut to a card until its frame is enlarged. */
