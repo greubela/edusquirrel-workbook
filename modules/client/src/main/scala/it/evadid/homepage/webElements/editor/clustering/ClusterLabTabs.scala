@@ -194,7 +194,7 @@ final class ClusterLabTabs(fullInfo: FullInfo, answer: Var[ClusterExperiment], f
       thead(tr(th(text <-- t(InteractionEditorLabel.ClusterLab("Cluster"))), th(text <-- t(InteractionEditorLabel.ClusterLab("Points"))),
         th(text <-- t(InteractionEditorLabel.ClusterLab("CenterColumn"))))),
       tbody(run.result.centers.zip(run.result.members(run.data.points)).zipWithIndex.map { case ((center, members), i) => tr(
-        td(span(cls := s"cluster-lab__swatch cluster-color-$i"), (i + 1).toString),
+        td(span(cls := s"cluster-lab__swatch ${PointFigure.colorClass(i)}"), (i + 1).toString),
         td(members.size.toString),
         td(s"(${ClusterPlot.number(center.x)}; ${ClusterPlot.number(center.y)})"))
       })))))
