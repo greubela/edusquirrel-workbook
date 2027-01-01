@@ -7,7 +7,8 @@
 /* Turtle drawings (docs/lookandfeel/turtle-drawings.md): the colours of every layer, in one place. A comparison
    colours its lines by result (green correct, red not in the target, orange drawn twice, pink in the place of a target
    line but not in the colour it prescribes); a missing line is the
-   dashed centre of the empty template band. The steps draw what is done in the step navigator's colour. */
+   dashed centre of the empty template band. --turtle-own is ink, unless a line or text brings the colour its program drew
+   it in (TurtleScene.penColor). The steps draw what is done in the step navigator's colour. */
 :root, .editor-appearance {
     --turtle-own: var(--color-text-primary);
     --turtle-drawn: var(--color-accent-strong);
@@ -85,10 +86,9 @@
 /* The board pans when dragged. */
 .turtle-gradig-panel.jxgbox { cursor: grab; }
 .turtle-gradig-panel.jxgbox:active { cursor: grabbing; }
-.turtle-gradig-panel .turtle-text { color: var(--color-text-primary); font-size: var(--font-size-sm); pointer-events: none; }
-/* The static image (TurtleSceneSvg) until the board is built: its texts are SVG text, its axes plain lines with arrows. */
+.turtle-gradig-panel svg text.turtle-text { fill: var(--turtle-own); font-size: var(--font-size-sm); pointer-events: none; }
+/* The static image (TurtleSceneSvg) until the board is built: its axes are plain lines with arrows. */
 .turtle-gradig-panel .turtle-static { display: block; }
-.turtle-gradig-panel svg text.turtle-text { fill: var(--color-text-primary); }
 .turtle-gradig-panel .turtle-axis { stroke: var(--turtle-axis-text); stroke-width: 1px; }
 .turtle-gradig-panel .turtle-axis-arrow { fill: var(--turtle-axis-text); }
 .turtle-gradig-panel .turtle-static .turtle-axis-name { font-size: var(--font-size-xs); }
@@ -235,6 +235,12 @@ body > #morphic_keyboard { position: fixed !important; top: 0 !important; left: 
 .turtle-legend .turtle-line { stroke-linecap: butt; }
 .turtle-gradig-panel.turtle-legend .turtle-line--template { stroke-width: calc(var(--space-xs) * 2.5); }
 .turtle-legend__line { width: 1.5rem; height: 0.75rem; overflow: visible; }
+/* Below a comparison: its legend and, beside it so that the preview grows no taller, the button that shows the drawing in
+   the program's own colours while hovered or focused (CompareShapePreview). The legend explains only the check colours. */
+.turtle-preview__key { display: flex; align-items: center; justify-content: center; gap: var(--space-md); margin-top: var(--space-xs); }
+.turtle-preview__key > .turtle-gradig-panel.turtle-legend { margin-top: 0; }
+.turtle-preview__key--own-colors > .turtle-legend { visibility: hidden; }
+.turtle-preview__key > .turtle-colors-button { padding: 0 var(--space-sm); border: 1px solid var(--color-border-soft); border-radius: var(--radius-sm); font-size: var(--font-size-xs); white-space: nowrap; }
 
 /* The teacher pages' tables of learners (the class overview's progress, the submission review's overview): a row per
    learner, headed by the name on the left, a column per section or criterion; lines between the rows. A wide table

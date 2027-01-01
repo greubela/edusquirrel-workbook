@@ -1,7 +1,7 @@
 package it.evadid.workbook.interactions.programming
 
 import it.evadid.core.datastructures.geometry.Point
-import it.evadid.vm.execution.turtle.TurtleGraphic
+import it.evadid.vm.execution.turtle.{TurtleCommand, TurtleGraphic}
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleScene, TurtleSceneSvg}
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleScene.{LineResult, RenderedLine}
 import munit.FunSuite
@@ -27,9 +27,11 @@ class TurtleSceneSvgSpec extends FunSuite {
 
     // The view of the board: the scene's bounds fitted to the view's shape, positive y upwards.
     val bounds = TurtleScene.fitToRatio(TurtleScene.displayBounds(scene).fold(fail(_), identity), 1.0)
+
     def pixel(x: Double, y: Double) =
       (TurtleScene.format(math.rint((x - bounds(0)) / (bounds(2) - bounds(0)) * 200 * 100) / 100),
         TurtleScene.format(math.rint((bounds(1) - y) / (bounds(1) - bounds(3)) * 200 * 100) / 100))
+
     val (x1, y1) = pixel(100, 0)
     val (x2, y2) = pixel(100, 20)
     assert(svg.contains(s"""<line class="turtle-line turtle-line--correct" x1="$x1" y1="$y1" x2="$x2" y2="$y2"/>"""), svg)
@@ -41,6 +43,17 @@ class TurtleSceneSvgSpec extends FunSuite {
 
     assert(svg.contains(">&lt;b&gt;&quot;Tom&quot; &amp; &apos;Jerry&apos;&lt;/b&gt;</text>"), svg)
     assert(!svg.contains("<b>"))
+  }
+
+  test("lines and texts appear in the color the program drew them in, black and no color in ink") {
+    val drawn = TurtleGraphic.TurtleGraphicProgram(List(TurtleCommand.Forward(10.0), TurtleCommand.Color("red"), TurtleCommand.Forward(20.0),
+      TurtleCommand.Write("here"), TurtleCommand.Color("black"), TurtleCommand.Forward(30.0)))
+    val lines = drawn.renderMovements.map(move => RenderedLine(move.start, move.end, LineResult.Neutral, move.jump, move.color))
+    val svg = image(TurtleScene(lines, Nil, texts = drawn.renderLabels), 200, 200)
+    val red = s"""style="${TurtleScene.PenColorVariable}: #ff0000""""
+    val elements = svg.split("(?=<)").filter(element => element.contains("turtle-line") || element.contains("turtle-text"))
+    assertEquals(elements.map(_.contains(red)).toList, List(false, true, false, true), svg)
+    assertEquals(elements.count(_.contains("style=")), 2, svg)
   }
 
   test("a scene no view can display has no image") {

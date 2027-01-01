@@ -69,10 +69,11 @@ object TurtleGradingLogic {
       linesOfExpected.zipWithIndex.filterNot(_._1.jump).map { (movement, index) =>
         val segment = Segment(movement.start, movement.end)
         GradingLine(movement.line, if missing.contains(segment) then TurtleLineStatus.EXPECTED_BUT_MISSING
-          else if wrongColor.contains(segment) then TurtleLineStatus.WRONG_COLOR else TurtleLineStatus.CORRECT,
+        else if wrongColor.contains(segment) then TurtleLineStatus.WRONG_COLOR else TurtleLineStatus.CORRECT,
           expectedIndex = Some(index))
       }.toList ++ extra.map(segment => GradingLine(Line(segment.from, segment.to), TurtleLineStatus.EXISTING_BUT_UNEXPECTED))
     }
+
     lazy val verdict: Verdict = {
       val graded = difference.filter(line => gradeJumps || !line.jump)
       if graded.forall(_.status == TurtleLineStatus.CORRECT) then Verdict.Correct
@@ -110,10 +111,12 @@ object TurtleGradingLogic {
     case OutsideDisplayRange extends TurtleDrawingProblem(Messages("TurtleDrawingOutsideDisplayRange"))
   }
 
-  /** A drawing within the limits ([[checked]]): its drawn lines without pen-up travel and zero-length moves, and for
-    * each kept movement of [[TurtleGraphic.renderMovements]] its index among `lines`.
+  /** A drawing within the limits ([[checked]]): the movements it draws, without pen-up travel and zero-length moves, and
+    * for each of them its index among [[TurtleGraphic.renderMovements]] with its index among `drawn`.
     */
-  final case class CheckedDrawing(graphic: TurtleGraphic, lines: Seq[Segment], lineIndexes: Map[Int, Int])
+  final case class CheckedDrawing(graphic: TurtleGraphic, drawn: Seq[Movement], lineIndexes: Map[Int, Int]) {
+    lazy val lines: Seq[Segment] = drawn.map(movement => Segment(movement.start, movement.end))
+  }
 
   private val maxCommands = 10000
   private val maxSamples = 20000L
@@ -180,10 +183,9 @@ object TurtleGradingLogic {
         val selected = movements.zipWithIndex.filter { (movement, _) =>
           !movement.jump && math.hypot(movement.end.x - movement.start.x, movement.end.y - movement.start.y) > 1e-9
         }
-        val lines = selected.map((movement, _) => Segment(movement.start, movement.end))
         val lineIndexes = selected.zipWithIndex.map { case ((_, original), rendered) => original -> rendered }.toMap
         Either.cond(displayable(movements.flatMap(movement => List(movement.start, movement.end)) :+ Point(0.0, 0.0)),
-          CheckedDrawing(graphic, lines, lineIndexes), TurtleDrawingProblem.OutsideDisplayRange)
+          CheckedDrawing(graphic, selected.map(_._1), lineIndexes), TurtleDrawingProblem.OutsideDisplayRange)
       }
     }
   }
@@ -258,6 +260,7 @@ object TurtleGradingLogic {
     val occurrences = targetPieces.flatMap { case ((movement, index), pieces) =>
       pieces.map(piece => key(piece, movement) -> index)
     }.groupMap(_._1)(_._2).view.mapValues(_.toList).toMap
+
     // Each drawn piece takes the first target occurrence still open; once all are taken, it is a duplicate or, where
     // repeats are allowed, matches the first occurrence again.
     def matched(piece: Piece, movement: Movement, index: Int) =

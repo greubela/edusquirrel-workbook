@@ -43,7 +43,6 @@ Instead of many hints in task texts, the editors get a tutorial told as a pictur
 | **Safari:** submitting failed, students had to switch to Chrome. Reproduce. | unclear |
 | **Snap, chapter 3, tasks 3 and 4** suddenly could no longer be edited. Investigate. | unclear |
 | **Attempt counter** as part of the interaction configuration. There is no "partly correct" result. | medium |
-| **Turtle drawings in their own colours.** `ShapeComparison(colors = true)` lets a test check the pen colours, but no view shows them: a drawing without a target is black, a comparison has the colours of its result. PRIMM 2.2 therefore contradicts a correct prediction (red, blue, green, yellow). Ideas: a drawing without a target always in its own colours, and a comparison while the pointer is on a button or area below it. To be decided with Andre. | medium |
 | **Image editor for sketch tasks.** "Sketch the output, e.g. in Paint" (PRIMM 2.1 and similar) needs a drawing field instead of a text field. | medium to large |
 | **Feedback on a task:** a tile in the interaction panel (thumbs up/down and free text), or a "study mode" in the user config that shows the feedback section after every interaction. PRIMM's per-task survey would become this. | medium |
 | **Old sites point to the local editors.** Later, once both editors are live: kmeans.eu leads to the cluster lab (`/editor/cluster-lab`), netvisard.de to the network trainer (`/editor/network-trainer`). Keep these two addresses stable. | small, on the old sites |

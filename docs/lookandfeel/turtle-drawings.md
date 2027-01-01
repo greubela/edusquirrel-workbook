@@ -15,7 +15,12 @@ both look the same without hover. What a board shows comes from its
   not in the colour it prescribes pink, and a missing line is
   a thin dashed line in the empty band. The steps draw what is done in the step navigator's colour (the accent), the
   current step and the turtle violet, later steps thin and dashed like missing lines; pen-up travel is pale and dotted.
-  Drawings without a comparison or steps stay in the ink colour.
+  A drawing without a comparison or steps appears in the pen colours its program set (`TurtleScene.penColor`), in the ink
+  colour before it set one; black is ink too, so that it stays visible in the dark editor. Texts the turtle wrote follow
+  the same rule, also in the steps.
+- **Own colours of a comparison** (`CompareShapePreview`): where the program set pen colours, a button beside the legend shows
+  the drawing in them over the template, without legend, while it is hovered or focused (a tap focuses it). Then the
+  colours of the results return, with the board in its initial view.
 - **Legend** (`TurtleLegend`): centred below the drawing, only for layers the scene shows; two columns for a comparison,
   one for the steps.
 - **Angles** come only from turn commands (`TurtleGraphic.renderAngles`): an arc's own turns and a graphic given as lines
