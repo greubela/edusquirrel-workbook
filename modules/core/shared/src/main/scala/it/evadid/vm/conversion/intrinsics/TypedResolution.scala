@@ -40,9 +40,9 @@ private[conversion] enum Resolved {
   /** No shared form, for `reason`. */
   case Unsupported(reason: UnsupportedReason)
   /** The same as `source`, another way of writing it, which the binder binds instead (Python's `xs.pop()` is
-    * `xs.pop(len(xs) - 1)`).
+    * `xs.pop(len(xs) - 1)`); `otherwise` reports it as in [[Bound]].
     */
-  case Rewritten(source: NeutralExpression)
+  case Rewritten(source: NeutralExpression, otherwise: Option[PatternInfo] = None)
 }
 
 private[conversion] object Resolved {

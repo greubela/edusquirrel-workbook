@@ -6,7 +6,7 @@ import it.evadid.vm.conversion.intrinsics.TextIntrinsics
 import it.evadid.vm.conversion.neutral.*
 import it.evadid.vm.conversion.{ReadLanguageProfile, SourceSyntax}
 import it.evadid.vm.conversion.snapcode.SnapProfile
-import it.evadid.vm.conversion.intrinsics.{CoreLibrary, EmptyCheck, SharedOperations, TypedUse}
+import it.evadid.vm.conversion.intrinsics.{CoreLibrary, EmptyCheck, ListIntrinsics, SharedOperations, TypedUse}
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.core.datastructures.language.LanguageMap
@@ -498,14 +498,14 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
     }
 
   /** The position or key `index` of `receiver` (built as `collection`): with `fromEnd` (Python), a negative whole-number
-    * literal index of a list counts from its end, `xs[-1]` is `xs[len(xs) - 1]`, unless the receiver would have to be
-    * computed twice. Other positions stay as written and count from the end in the shared tree too; the writers of other
+    * literal index of a list counts from its end, `xs[-1]` is `xs[len(xs) - 1]`, which it reports, unless the receiver would
+    * have to be computed twice. Other positions stay as written and count from the end in the shared tree too; the writers of other
     * languages report them ([[it.evadid.vm.conversion.writing.PositionsFromEnd]]). A dictionary's key stays as it is.
     */
   private def indexOf(collection: BeExpression, receiver: NeutralExpression, index: NeutralExpression, fromEnd: Boolean): ParseStep[BeExpression] =
     (collection.staticInformationExpression.staticType, E.wholeNumber(index)) match {
       case (_: ListType | BeDataType.String, Some(position)) if fromEnd && position < 0 && repeatable(receiver) =>
-        expression(E.Binary(NeutralOperator.Minus, E.Call(Seq("len"), Seq(receiver)), E.Literal((-position).toString)))
+        applying(ListIntrinsics.writtenWithLength(position)).flatMap(_ => expression(ListIntrinsics.beforeEnd(receiver, -position)))
       case _ => expression(index)
     }
 

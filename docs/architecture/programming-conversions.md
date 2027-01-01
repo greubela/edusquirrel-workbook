@@ -217,7 +217,8 @@ Built-in classes `List`, `Set`, `Dict` (`vm/modules/ListFunctionality`, `SetFunc
 
 - Indices count from 0 (Snap's shifted); negative ones count from the end of lists and texts, as in Python. Reading
   Python writes a literal one of a variable or attribute with the length (`xs[-1]` → `xs[len(xs) - 1]`, `xs.pop(-1)`
-  alike; `NeutralExpression.Index.fromEnd`). Any other (`make()[-1]`, `xs[-n]`, `xs.insert(-1, v)`) stays in the tree, and
+  alike; `NeutralExpression.Index.fromEnd`) and reports it, as the result may differ for a receiver that is too short:
+  `xs[-5:]` of three items is all of them, `xs[len(xs) - 5:]` the last two in Python, and a stop in Java and the interpreter. Any other (`make()[-1]`, `xs[-n]`, `xs.insert(-1, v)`) stays in the tree, and
   the writers of the other languages write it as it stands and report it (`PositionsFromEnd`). Java source's `xs.get(-1)`
   counts from the end in a run too. A part's negative bound that cannot be written with the length (`t[-n:]`,
   `words[0][-2:]`) is unsupported. Collections are mutable, insertion-ordered, shared by reference; reading a missing key or resizing
@@ -350,7 +351,7 @@ the output or the failing step, with each step's [diagnostics](messages.md#model
 | all | Language independent | `intrinsics-read-<language>`, `neutral-while-to-counting-for` | yes |
 | | Shared tree (binding) | `whole-literal-to-decimal-literal` (`3` → `3.0`), `conversion-to-own-type-left-out` (`float(d)` → `d`, Python's `str(s)` of a text → `s`), `class-name-capitalized` (`class math` → `class Math`), `super-constructor-written` (`super().__init__()` where a Python constructor leaves it out) | yes |
 | Arduino C | Shared tree (binding) | `arduino-counting-loop-bound`, `arduino-whole-division-written-otherwise` (as Java's) | yes |
-| Python | Shared tree (binding) | `python-variable-type-written` (`x = 5` → `x: int = 5`), `python-signature-types-written` (`def twice(n)` → `def twice(n: int) -> int`), `python-attribute-type-written` (`self.name = name` adds `name: str`) | yes |
+| Python | Shared tree (binding) | `python-variable-type-written` (`x = 5` → `x: int = 5`), `python-signature-types-written` (`def twice(n)` → `def twice(n: int) -> int`), `python-attribute-type-written` (`self.name = name` adds `name: str`), `python-position-written-with-length` (`xs[-1]` → `xs[len(xs) - 1]`) | yes |
 
 A C-family form that depends on types (`cfamily.CountingLoops`, `cfamily.WholeDivision`, Java's `JavaImplicitWidening`)
 has one rule, used by the writer and by binding, which reports a source written otherwise at its statement (`ParsedSources.applying`). The
