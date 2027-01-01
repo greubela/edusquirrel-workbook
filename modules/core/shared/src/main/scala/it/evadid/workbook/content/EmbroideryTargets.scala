@@ -177,6 +177,8 @@ object EmbroideryTargets {
       |""".stripMargin
 
   /** A first recursion, with one call of itself; it is none of the curves the chapter's later exercises show. */
+  val squareExample: String = "for edge in range(4):\n    forward(100)\n    turn(90)\n"
+
   val spiralExample: String =
     """def spiral(length):
       |    if length > 0:

@@ -733,10 +733,7 @@
   "turtleVerzweigungenT0Description": {
     "markdown": "In this task you analyse the code and understand what it does. Then you predict the code's output. **Do not run the code yet**; try to work out the output just by reading the code."
   },
-  "turtleVerzweigungenT0S0Task": "Describe or sketch the graphical output you expect from the code. You can also make a rough drawing, e.g. in Paint.",
-  "turtleVerzweigungenT0S0Phrasing": {
-    "markdown": "- The code draws ...\n- For exactly ... repetitions, the code draws ...\n- In the end, a picture is created that shows ...\n- The final result looks like ...\n- The graphic is drawn in the colour ..."
-  },
+  "turtleVerzweigungenT0S0Task": "Think about which graphical output you expect from the code. You can also make a rough sketch for this, e.g. in Paint. Then choose the matching drawing and run the program.",
   "turtleVerzweigungenT0S0Hint0": "Go through the code line by line and try to draw what each line does in Paint.",
   "turtleVerzweigungenT0S0Hint1": "Look at the commands in the code and think about which movements the turtle makes.",
   "turtleVerzweigungenT0S0Hint2": {

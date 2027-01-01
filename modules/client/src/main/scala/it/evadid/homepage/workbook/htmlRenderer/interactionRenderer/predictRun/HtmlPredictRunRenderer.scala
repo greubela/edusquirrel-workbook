@@ -22,11 +22,11 @@ import it.evadid.workbook.reports.GradedPart
   * ([[AnswerView]]), and the result, which the button that runs the program covers until then. Once it ran, the
   * prediction is shown, but nothing in it can be used. The prediction's hints stand in the line's rail.
   */
-object HtmlPredictRunRenderer extends AnswerView.Factory[PredictRunInteractionFormat.type, PredictRunInteraction] {
+class HtmlPredictRunRenderer(analyzer: => ProgramAnalyzer) extends AnswerView.Factory[PredictRunInteractionFormat.type, PredictRunInteraction] {
 
   override protected def createRendering(fullInfo: FullInfo, element: PredictRunInteraction): AtomarLineRendering =
     AtomarLineRendering.partCardLine(fullInfo, GradedPart.whole(element),
-      cards(fullInfo, element, AnswerBinding.page(fullInfo, element, importance)), hintRow(fullInfo, element.prediction).toSeq)
+      cards(fullInfo, element, AnswerBinding.page(fullInfo, element, importance)), embedded = Some(element.prediction))
 
   override def answerView(fullInfo: FullInfo, element: PredictRunInteraction,
       answer: AnswerBinding[State[PredictRunInteractionFormat.type]]): AnswerView =
@@ -40,8 +40,10 @@ object HtmlPredictRunRenderer extends AnswerView.Factory[PredictRunInteractionFo
       else div(cls := "predict-run__cover", p(text <-- fullInfo.signals.textSignal(InteractionEditorLabel.PredictRun("NotRun"))))))))
 
   private def cards(fullInfo: FullInfo, element: PredictRunInteraction, answer: AnswerBinding[PredictRunProgress]): Seq[ElementCard] = {
+    // Widened: a view is built for an interaction of some format, which the union of kinds does not show.
+    val prediction: WorkbookInteractionElement[? <: InteractionFormat] = element.prediction
     val progress = answer.answer
-    val predicted = fullInfo.reporters.reportersFor(element.prediction).grading.report.map(_.interacted).distinct
+    val predicted = fullInfo.reporters.reportersFor(prediction).grading.report.map(_.interacted).distinct
     val wasRun = progress.signal.map(_ == PredictRunProgress.ResultGenerated).distinct
 
     def change(next: PredictRunProgress => PredictRunProgress): Unit = {
@@ -52,13 +54,13 @@ object HtmlPredictRunRenderer extends AnswerView.Factory[PredictRunInteractionFo
     // The prediction's own answer decides: nothing runs while it is at its start.
     def run(): Unit =
       if progress.now() == PredictRunProgress.Predicted then
-        ProgramAnalyzer.shared.analyse(element.program).foreach(_ => change(_.withResult))
+        analyzer.analyse(element.program).foreach(_ => change(_.withResult))
 
     Seq(programCard(fullInfo, element),
       ElementCard(fullInfo, WorkbookContent(InteractionEditorLabel.PredictRun("Prediction")), div(cls := "predict-run__prediction",
         predicted --> (ready => change(_.withPrediction(ready))),
         htmlAttr("inert", BooleanAsAttrPresenceCodec) <-- wasRun,
-        predictionView(fullInfo, element.prediction).map(view => children <-- view.allElementsSignal))),
+        predictionView(fullInfo, prediction).map(view => children <-- view.allElementsSignal))),
       resultCard(fullInfo, element, div(child <-- wasRun.map(
         if _ then resultView(fullInfo, element) else runCover(fullInfo, predicted, () => run())))))
   }
@@ -73,15 +75,12 @@ object HtmlPredictRunRenderer extends AnswerView.Factory[PredictRunInteractionFo
     ElementCard(fullInfo, element.result.label, div(cls := "predict-run__result", result))
 
   private def resultView(fullInfo: FullInfo, element: PredictRunInteraction): Element =
-    ElementCard.derived(DerivedContentView.Sources(fullInfo), element.result).contentElement
+    ElementCard.derived(DerivedContentView.Sources(fullInfo, analyzer = analyzer), element.result).contentElement
 
   /** The view of the prediction's own answer, whatever its kind. */
   private def predictionView[F <: InteractionFormat](fullInfo: FullInfo, prediction: WorkbookInteractionElement[F]): Option[DomElementCollection] =
     HtmlRenderFactory.answerViewFactoryOf(prediction).map(factory => AnswerView.content(fullInfo, prediction,
       factory.answerView(fullInfo, prediction, AnswerBinding.page(fullInfo, prediction, importance)), None))
-
-  private def hintRow[F <: InteractionFormat](fullInfo: FullInfo, prediction: WorkbookInteractionElement[F]) =
-    InteractionRows.hints(fullInfo, prediction, fullInfo.reporters.gradingFor(GradedPart.whole(prediction)))
 
   /** What covers the result: the button running the program, once there is a prediction, and what it waits for or does. */
   private def runCover(fullInfo: FullInfo, predicted: Signal[Boolean], run: () => Unit): Element =
@@ -91,3 +90,6 @@ object HtmlPredictRunRenderer extends AnswerView.Factory[PredictRunInteractionFo
       p(text <-- predicted.flatMapSwitch(ready => fullInfo.signals.textSignal(
         if ready then InteractionEditorLabel.PredictRun("FinalHint") else InteractionEditorLabel.PredictRun("PredictFirst")))))
 }
+
+/** The one renderer of the page, which runs programs with the page's shared analyses. */
+object HtmlPredictRunRenderer extends HtmlPredictRunRenderer(ProgramAnalyzer.shared)

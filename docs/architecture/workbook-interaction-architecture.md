@@ -121,14 +121,21 @@ beside it; Mermaid text would suit it as an exchange format.
 Looks: [flowchart chain](../lookandfeel/flow-chain.md).
 
 Predicting what a program does before running it is one interaction, `PredictRunInteraction` (core
-`interactions/predictRun`), with another inside: its `prediction`, an interaction of any kind and its child as a slide is
-a slideshow's, saved by reference. So every kind of question exists once, with its own answer, format and editor; the
-companion has a factory method for each kind in use (`withTextPrediction`). The run holds the `program` and its `result`
-as [derived content](derived-content.md); its own answer is only whether the program was run. The result is not rendered
-until then. Running needs a prediction, any answer other than the prediction's start, and is final: the run offers no
-earlier answers (`WorkbookInteractionElement.offersEarlierAnswers`), and the prediction's card becomes `inert`. That lock
-is a matter of display; `InteractionController` accepts answers as before. `HtmlPredictRunRenderer` shows the prediction
-in the `AnswerView` its renderer builds and its hints in the line's rail; neither knows the kind.
+`interactions/predictRun`), with another inside: its `prediction`, its child as a slide is a slideshow's, saved by
+reference. So every kind of question exists once, with its own answer, format and editor. The kinds allowed are one
+union type, `PredictRunInteraction.Prediction` (text, number, choice, places in a picture), and ungraded, as a check
+would tell the result (`asPrediction`); the companion has a factory method for each kind in use (`withTextPrediction`,
+`withDrawingChoice`). The run holds the `program` and its `result` as [derived content](derived-content.md), rendered
+only once it is there. The result is not saved, as it follows from the program.
+
+Its own answer is its `PredictRunProgress`: `Open`, `Predicted` or `ResultGenerated`, so that a result without a
+prediction cannot be written. `HtmlPredictRunRenderer` follows the prediction with it: whether there is one is its
+report's `interacted`, the one check of an answer against its start. The button runs the program only from `Predicted`
+and records `ResultGenerated` when the analysis is there; if that fails, it can be pressed again. Running is final: the
+run offers no earlier answers (`WorkbookInteractionElement.offersEarlierAnswers`), and the prediction's card becomes
+`inert`. That lock is a matter of display; `InteractionController` accepts answers as before. The prediction is shown in
+the `AnswerView` its renderer builds; as the line's `embedded` interaction (`InteractionRows`) it adds its hints to the
+rail, and the rail's sync row stands for both answers. The renderer knows no kind.
 Looks: [predict and run](../lookandfeel/predict-run.md).
 
 Marking places in a picture is one interaction, `ImageMarksInteraction` (core `interactions/imageMarks`): the answer

@@ -1156,6 +1156,40 @@ textarea.workbook-interaction {
     min-height: var(--preview-max-height);
 }
 
+/* A choice among drawings: each small beside its name, all of them about as high as the other cards. */
+.predict-run__prediction .choice-interaction {
+    min-width: 0;
+    margin: 0;
+    padding: var(--space-sm) var(--space-md);
+}
+
+.predict-run__prediction .choice-interaction label {
+    align-items: center;
+    margin-block: 0;
+}
+
+.predict-run__prediction .choice-interaction .workbook-content--derived {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: var(--space-sm);
+    min-width: 0;
+    margin: 0;
+}
+
+.predict-run__prediction .choice-interaction .content-frame {
+    flex: 1;
+}
+
+.predict-run__prediction .choice-interaction .workbook-content__drawing {
+    height: calc(var(--preview-max-height) / 3.4);
+}
+
+/* Too small for the axes' names, which their edge would cut off. */
+.predict-run__prediction .choice-interaction .turtle-axis-name {
+    display: none;
+}
+
 /* Once the program ran, the prediction is shown, no longer usable. */
 .predict-run__prediction[inert] {
     opacity: 0.65;

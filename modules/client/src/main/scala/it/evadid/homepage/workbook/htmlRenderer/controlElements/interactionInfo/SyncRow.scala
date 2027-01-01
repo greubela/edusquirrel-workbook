@@ -10,14 +10,16 @@ import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionEl
 import it.evadid.workbook.reports.InteractionSyncReport
 import it.evadid.workbook.reports.InteractionSyncReport.{PlaceState, Status}
 
-/** The row of where an interaction's answer is kept: how many places confirmed it, as a [[ResultButton]] with a dot per
+/** The row of where the answers to `interactions` are kept, as one ([[InteractionSyncReport.Summary.and]]): how many places confirmed it, as a [[ResultButton]] with a dot per
   * place whose list names each place and where it stands (confirmed, pending, or its last write failed, when and why) |
   * the settings choosing the places | the request to sync now. With no place, sync is off.
   */
 private[interactionInfo] object SyncRow {
-  def apply[F <: InteractionFormat](fullInfo: FullInfo, interaction: WorkbookInteractionElement[F]): InteractionRow = {
-    val summary = fullInfo.reporters.reportersFor(interaction).sync.report
+  def apply(fullInfo: FullInfo, interactions: Seq[WorkbookInteractionElement[? <: InteractionFormat]]): InteractionRow = {
+    val summary = Signal.combineSeq(interactions.map(fullInfo.reporters.reportersFor(_).sync.report)).map(_.reduce(_ and _))
+
     def text(id: LanguageMapContentId) = fullInfo.signals.textSignal(id)
+
     val count = summary.map(current => (current.status, current.confirmed, current.total)).distinct.flatMapSwitch {
       case (Status.Disabled, _, _) => text(WorkbookLabel.InteractionRow("SyncOff"))
       case (_, confirmed, total) => text(WorkbookLabel.InteractionRow("Synced")).map(_.filledIn(Seq(confirmed.toString, total.toString)))
@@ -38,9 +40,11 @@ private[interactionInfo] object SyncRow {
       button(typ := "button", cls := "interaction-drawer__link", UiIcon.Settings.element,
         span(child.text <-- text(WorkbookLabel.InteractionRow("ChangePlaces"))), onClick --> (_ => fullInfo.displayControl.showSettings(true))),
       HtmlButtonElement(summary.map(current => ButtonState(Some(UiIcon.SyncPartial),
-          enabled = current.status == Status.Unsynced || current.status == Status.Failed || current.status == Status.Partial)), _.element, None, _ => {
-        fullInfo.interactions.commitCurrentState(interaction)
-        fullInfo.interactions.sync.synchronize(interaction)
+        enabled = current.status == Status.Unsynced || current.status == Status.Failed || current.status == Status.Partial)), _.element, None, _ => {
+        interactions.foreach { interaction =>
+          fullInfo.interactions.commitCurrentState(interaction)
+          fullInfo.interactions.sync.synchronize(interaction)
+        }
       }, cls := "feedback-action", span(cls := "feedback-button-label", child.text <-- text(WorkbookLabel.InteractionRow("StartSync")))).getDomElement()))
   }
 

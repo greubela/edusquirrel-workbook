@@ -285,6 +285,11 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
   private def answer(id: String): WorkbookElement = TextInteraction(ElementId("embroidery-" + id))
 
   /** Predicts in words what `program`, typed in Python, draws, then runs it. */
+
+  /** Predicts what `program` draws by picking among the drawings of `programs`. */
+  private def predictDrawing(id: String, program: String, programs: Seq[String]): WorkbookElement =
+    PredictRunInteraction.withDrawingChoice(ElementId(s"embroidery-$id-run"), pythonTurtle(program), ElementId(s"embroidery-$id-choice"), programs.map(pythonTurtle))
+
   private def predictRun(id: String, program: String): WorkbookElement =
     PredictRunInteraction.withTextPrediction(ElementId(s"embroidery-$id-run"), pythonTurtle(program), ElementId(s"embroidery-$id-prediction"))
 
@@ -515,7 +520,8 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
       prompt("condition-example-instructions", "sec5Example"),
       changed(ElementId("embroidery-condition-example"), EmbroideryTargets.conditionExample, key("sec5Original")))),
     ExerciseContainer(ElementId("nested-conditionals"), key("sec5NestedTitle"), List(
-      prompt("nested-condition-prediction-question", "sec5NestedPredict"), predictRun("nested-condition", EmbroideryTargets.nestedExample),
+      prompt("nested-condition-prediction-question", "sec5NestedPredict"), predictDrawing("nested-condition", EmbroideryTargets.nestedExample,
+        Seq(EmbroideryTargets.nestedExample.replace("% 3", "% 2"), EmbroideryTargets.nestedExample, EmbroideryTargets.nestedExample.replace("% 3", "% 1"))),
       prompt("nested-condition-explanation-question", "sec5NestedExplain"), answer("nested-condition-explanation"))),
     ExerciseContainer(ElementId("conditions-in-patterns"), key("sec5Ex3Title"), List(
       prompt("alternate-instructions", "sec5Alternate"), recreate(ElementId("embroidery-alternate"), EmbroideryTargets.housePattern(2)),
@@ -526,7 +532,9 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
   private lazy val sixthSection: WorkbookSection = WorkbookSection.titled(ElementId("Section6"), key("sec6Title"), List(
     ExerciseContainer(ElementId("block-calls-itself"), key("sec6Ex1Title"), List(
       prompt("recursion-intro", "sec6Introduction"), prompt("spiral-prediction-question", "sec6Predict"),
-      predictRun("spiral", EmbroideryTargets.spiralExample), prompt("spiral-compare-instructions", "sec6Compare"))),
+      predictDrawing("spiral", EmbroideryTargets.spiralExample,
+        Seq(EmbroideryTargets.squareExample, EmbroideryTargets.spiralExample, EmbroideryTargets.spiralExample.replace("turn(90)", "turn(120)"))),
+      prompt("spiral-compare-instructions", "sec6Compare"), answer("spiral-explanation"))),
     CreateSharedSections.kochCurve,
     CreateSharedSections.kochSnowflake(),
     ExerciseContainer(ElementId("branching-star"), key("sec6Ex5Title"), List(
