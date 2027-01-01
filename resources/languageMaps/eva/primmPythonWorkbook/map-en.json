@@ -8,7 +8,7 @@
   "introductionTitle": "Introduction",
   "programTitle": "The program",
   "programTextTitle": "The program text",
-  "comparePredictionHint0": "Look at your prediction from task 1 again and compare it step by step with what the program prints or draws.",
+  "comparePredictionHint0": "Look at your prediction from “Describe the code” again and compare it step by step with what the program prints or draws.",
   "comparePredictionHint1": "If the result differs, find the line from which your prediction no longer holds and think about what that command actually does.",
   "codeHelpersTitle": "Further explanations",
   "runEditorTitle": "Run the code",
