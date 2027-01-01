@@ -1,7 +1,7 @@
 package it.evadid.vm.modules
 
 import it.evadid.vm.conversion.printing.NumberText
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeIntrinsic}
+import it.evadid.vm.code.defining.{BeDefineClass, BeDefineVariable, BeFunctionKind, BeFunctionSignature, BeIntrinsic, BeReference}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.BeDataType
 
@@ -60,7 +60,7 @@ object ArduinoFunctionality {
   def named(name: String): Option[Operation] = byName.get(name)
 
   /** The operation `definition` calls, if it is one of the library's. */
-  def operation(definition: BeDefineFunction): Option[Operation] =
+  def operation(definition: BeFunctionSignature): Option[Operation] =
     Option.when(definition.intrinsic.contains(BeIntrinsic.Arduino))(definition.universalName).flatMap(byName.get)
 
   /** The input a read of `pin` takes its value from: the pin's Arduino C name (`A0` for 14), else its number. */
@@ -69,21 +69,20 @@ object ArduinoFunctionality {
       .getOrElse(NumberText(pin))
 
   lazy val library: BeDefineClass = {
-    val signatures = operations.map(operation => BeDefineClass.MethodSignature(BeEntityName.fromLiteral(operation.name),
+    val name = BeEntityName.fromLiteral(moduleName)
+    BeDefineClass(name, methods = operations.map(operation => BeFunctionSignature(
+      BeFunctionKind.StaticMethod(BeReference.OfClass(name), BeEntityName.fromLiteral(operation.name)),
       operation.parameters.map(name => BeDefineVariable(BeEntityName.fromLiteral(name), BeDataType.Int)).toList,
-      operation.result.map(BeDefineVariable(BeEntityName.fromLiteral("result"), _)))).toList
-    val definition = BeDefineClass.withMethods(BeEntityName.fromLiteral(moduleName), Nil, signatures)
-    definition.copy(methods = definition.methods.map(method => method.copy(
-      functionTypeInfo = method.functionTypeInfo.copy(funcType = BeDefineFunction.StaticMethod), intrinsic = Some(BeIntrinsic.Arduino))))
+      operation.result.map(BeDefineVariable(BeEntityName.fromLiteral("result"), _)), Some(BeIntrinsic.Arduino)).defined()).toList)
   }
 
   /** How Python and Java write a call of `definition`, an operation of the library: `Arduino.HIGH` for a constant,
     * `Arduino.pinMode` for a function (its arguments follow).
     */
-  def qualified(definition: BeDefineFunction): Option[String] = operation(definition).map(found => s"$moduleName.${found.name}")
+  def qualified(definition: BeFunctionSignature): Option[String] = operation(definition).map(found => s"$moduleName.${found.name}")
 
   /** The library's method for `operation`. */
-  def method(operation: Operation): BeDefineFunction = library.methods.find(_.universalName == operation.name).get
+  def method(operation: Operation): BeFunctionSignature = library.methods.map(_.signature).find(_.universalName == operation.name).get
 }
 
 /** One recorded call of an Arduino operation that changes the board or reads it: the operation's name, its arguments and,

@@ -88,12 +88,12 @@ private[snapcode] object SnapRendering {
   def planFor(defs: List[BeDefineFunction], newBlockCategory: BlockCategory = DefaultNewBlockCategory,
       spelling: SnapSpelling = SnapSpelling.universal): CustomBlockPlans =
     new CustomBlockPlans(defs.map { defn =>
-      freshPlan(FunctionNames.defined(defn), defn.inputs.map(SnapControlFlow.variableName), newBlockCategory, spelling)
+      freshPlan(FunctionNames.defined(defn), defn.signature.inputs.map(SnapControlFlow.variableName), newBlockCategory, spelling)
         .copy(blockType = blockTypeOf(defn))
     })
 
   /** Snap's block type for a definition: one returning a truth value is a predicate, any other value a reporter. */
-  def blockTypeOf(defn: BeDefineFunction): BlockType = defn.outputs match {
+  def blockTypeOf(defn: BeDefineFunction): BlockType = defn.signature.output match {
     case None => BlockType.Command
     case Some(output) if output.variableType == BeDataType.Boolean => BlockType.Predicate
     case Some(_) => BlockType.Reporter
@@ -169,8 +169,8 @@ private[snapcode] object SnapReporters {
     else if SnapControlFlow.isToText(call) then renderJoin(call.arguments)
     else if SnapControlFlow.isMathReporter(call) then renderMath(call)
     else if call.isOperator then renderOperator(call)
-    else if TextIntrinsics.intrinsics.exists(call.funcDef.intrinsic.contains) then renderText(call)
-    else if ListFunctionality.isListOperation(call.funcDef) then renderList(call)
+    else if TextIntrinsics.intrinsics.exists(call.signature.intrinsic.contains) then renderText(call)
+    else if ListFunctionality.isListOperation(call.signature) then renderList(call)
     else renderOrdinaryCall(call)
   }
 
@@ -179,8 +179,8 @@ private[snapcode] object SnapReporters {
     val arguments = call.arguments
     val kinds = SnapBlockCatalog.inputKindsForSelector(selector)
     // The block of the overload the call binds to.
-    val plan = context.plans.get(FunctionNames.called(call), call.funcDef.inputs.size)
-    if SnapExpressionSupport.isPrimitiveSelector(selector) && (TurtleOperations.isTurtleMethod(call.funcDef) || plan.isEmpty) then
+    val plan = context.plans.get(FunctionNames.called(call), call.signature.inputs.size)
+    if SnapExpressionSupport.isPrimitiveSelector(selector) && (TurtleOperations.isTurtleMethod(call.signature) || plan.isEmpty) then
       block(selector)(arguments.zipWithIndex.map((argument, index) =>
         renderShown(call, argument, renderArgument(_, kinds.lift(index).getOrElse(SnapInputKind.String)))) *)
     else
@@ -200,7 +200,7 @@ private[snapcode] object SnapReporters {
   private def renderText(call: BeFunctionCall)(using RenderContext): SnapElement = {
     val receiver = renderArgument(call.arguments.head)
 
-    spelledBlock(call, renderArgument(_)).getOrElse(call.funcDef.intrinsic.get match {
+    spelledBlock(call, renderArgument(_)).getOrElse(call.signature.intrinsic.get match {
       case BeIntrinsic.TextLetter => block("reportLetter")(renderArgument(SnapControlFlow.listPosition(call.arguments(1)), SnapInputKind.Numeric), receiver)
       case BeIntrinsic.TextSplit => SnapIntrinsicBlocks.call(BeIntrinsic.TextSplit, Seq(receiver, renderArgument(call.arguments(1))))
       case intrinsic => SnapIntrinsicBlocks.call(intrinsic, call.arguments.map(renderArgument(_)))
@@ -211,16 +211,16 @@ private[snapcode] object SnapReporters {
     * menu choice first and its arguments rendered by `render`; none where the table has no Snap block for it.
     */
   private def spelledBlock(call: BeFunctionCall, render: BeExpression => Node): Option[SnapElement] =
-    IntrinsicSpellings.spelled(AppLanguage.SnapLanguage, Seq(call.funcDef.universalName), call.arguments.size).map(spelling =>
+    IntrinsicSpellings.spelled(AppLanguage.SnapLanguage, Seq(call.signature.universalName), call.arguments.size).map(spelling =>
       block(spelling.path.mkString("."))((spelling.options.map(option) ++ call.arguments.map(render)) *))
 
   /** Snap's list blocks. Snap counts positions from 1, so an index `i` shows as `i + 1` (and `n - 1` as `n`). */
   private def renderList(call: BeFunctionCall)(using RenderContext): SnapElement = {
-    def items = renderArgument(call.target.receiver.get)
+    def items = renderArgument(call.receiver.get)
 
     def position(index: BeExpression) = renderArgument(SnapControlFlow.listPosition(index), SnapInputKind.Numeric)
 
-    (call.funcDef.intrinsic.get, call.arguments) match {
+    (call.signature.intrinsic.get, call.arguments) match {
       case (BeIntrinsic.ListOf, values) => block("reportNewList")(list(values.map(renderArgument(_)).toVector))
       case (BeIntrinsic.ListFilled, Seq(length, value)) =>
         block("reportReshape")(renderArgument(value), list(Vector(renderArgument(length, SnapInputKind.Numeric))))
@@ -287,11 +287,11 @@ private[snapcode] object SnapReporters {
       val value = renderConditionValue(call.arguments.head)
       block("reportVariadicProduct")(list(Vector(monadic("sign", value), monadic("floor", monadic("abs", value)))))
     }
-    else if call.funcDef.intrinsic.contains(BeIntrinsic.Pi) then SnapIntrinsicBlocks.call(BeIntrinsic.Pi, Nil)
+    else if call.signature.intrinsic.contains(BeIntrinsic.Pi) then SnapIntrinsicBlocks.call(BeIntrinsic.Pi, Nil)
     // `random()` is `pick random` over [0, 1), which the table cannot spell as a call of its own.
-    else if call.funcDef.intrinsic.contains(BeIntrinsic.Random) then
+    else if call.signature.intrinsic.contains(BeIntrinsic.Random) then
       block("reportRandom")(literal("0"), literal(SnapControlFlow.RandomUpperBound.toString))
-    else spelledBlock(call, renderConditionValue).getOrElse(throw IllegalArgumentException(s"${call.funcDef.universalName} has no Snap block"))
+    else spelledBlock(call, renderConditionValue).getOrElse(throw IllegalArgumentException(s"${call.signature.universalName} has no Snap block"))
 
   /** Snap's `join`, which converts its items to text; `str(value)` items are their value, and a join's items are this
     * join's.
@@ -344,7 +344,7 @@ private[snapcode] object SnapReporters {
   }
 
   private def renderOperator(call: BeFunctionCall)(using RenderContext): SnapElement = {
-    val op = call.funcDef.universalName
+    val op = call.signature.universalName
     val args = call.arguments
     if op == "%" || op == "fmod" then checkLiteralRemainder(op, args)
     op match {

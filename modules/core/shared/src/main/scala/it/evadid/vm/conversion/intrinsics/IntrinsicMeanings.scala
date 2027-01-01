@@ -114,11 +114,11 @@ private[conversion] object IntrinsicMeanings {
   /** What `call` of a shared built-in means, if it calls one: a turtle or robot command names its command
     * (`turtle command forward`), a new filled list its length as `language` writes it (`new list of p items`).
     */
-  def use(call: BeFunctionCall, language: ProgrammingLanguage): Option[IntrinsicUse] = call.funcDef.intrinsic.map { intrinsic =>
+  def use(call: BeFunctionCall, language: ProgrammingLanguage): Option[IntrinsicUse] = call.signature.intrinsic.map { intrinsic =>
     val (theme, meaning) = of(intrinsic)
     val detailed = intrinsic match {
-      case Turtle => Messages("Intrinsic-TurtleCommand", Messages.code(call.funcDef.universalName))
-      case Robot => Messages("Intrinsic-RobotCommand", Messages.code(call.funcDef.universalName))
+      case Turtle => Messages("Intrinsic-TurtleCommand", Messages.code(call.signature.universalName))
+      case Robot => Messages("Intrinsic-RobotCommand", Messages.code(call.signature.universalName))
       case ListFilled => call.arguments.headOption.flatMap(length => Try(
           ProgrammingStateConverter.fragment(length, language)).toOption.flatten).filter(_.nonEmpty)
         .fold(meaning)(length => Messages("Intrinsic-ListFilledOf", Messages.code(length)))

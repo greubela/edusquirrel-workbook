@@ -1,12 +1,12 @@
 package it.evadid.vm.conversion.printing
 
+import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable}
 import it.evadid.core.datastructures.language.AppLanguage.English
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeFor, BeForEach}
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable}
 import it.evadid.vm.code.errors.{BeSingleLineComment, BeExpressionUnsupported}
 import it.evadid.vm.code.others.BeStartProgram
-import it.evadid.vm.code.usage.{BeAssignVariable, BeCallTarget, BeFunctionCall, BeUseValue}
+import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
 import it.evadid.vm.conversion.DefinitionOrder
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.vm.types.{BeDataValueLiteral, BeUseValueReference}
@@ -48,9 +48,9 @@ private[conversion] object ModuleLayout {
     // A definition that stays among the script statements: a variable's value runs in `main`; classes and functions
     // have no place there and keep theirs in the module.
     val (stayingDefinitions, mainItems) = ordered.rest.map(item => item.last match {
-      case BeDefineVariable(_, _, None, _) | _: BeDefineFunction | _: BeDefineClass => Left(item)
+      case BeDefineVariable(_, _, None) | _: BeDefineFunction | _: BeDefineClass => Left(item)
       case source: BeExpressionUnsupported if source.definition.nonEmpty => Left(item)
-      case variable@BeDefineVariable(_, _, Some(value), _) => Right(item.init :+ BeAssignVariable(variable.copy(initValue = None), value))
+      case variable@BeDefineVariable(_, _, Some(value)) => Right(item.init :+ BeAssignVariable(variable.copy(initValue = None), value))
       case _ => Right(item)
     }).partitionMap(identity)
     val module = ordered.definitions ++ stayingDefinitions
@@ -81,7 +81,7 @@ private[conversion] object ModuleLayout {
 
     item.last match {
       case owner: BeDefineClass =>
-        val values = (owner.attributes ++ owner.staticAttributes).flatMap(_.initValue)
+        val values = owner.allAttributes.flatMap(_.initValue)
         DefinitionOrder.Statement(item, DefinitionOrder.Kind.Definition, used(values), Set(entityName(owner.name)), calls(values))
       case BeExpressionUnsupported.OfClass(className) =>
         DefinitionOrder.Statement(item, DefinitionOrder.Kind.Definition, Set.empty, Set(entityName(className)), opaque = true)
@@ -89,7 +89,7 @@ private[conversion] object ModuleLayout {
         DefinitionOrder.Statement(item, DefinitionOrder.Kind.Definition, Set.empty, source.definition.map(definition => entityName(definition.name)).toSet,
           opaque = true)
       case function: BeDefineFunction =>
-        DefinitionOrder.Statement(item, DefinitionOrder.Kind.Definition, Set.empty, Set(entityName(function.functionTypeInfo.displayName)))
+        DefinitionOrder.Statement(item, DefinitionOrder.Kind.Definition, Set.empty, Set(entityName(function.signature.name)))
       case variable: BeDefineVariable =>
         val values = variable.initValue.toSeq
         DefinitionOrder.Statement(item, DefinitionOrder.Kind.Definition, used(values), Set(name(variable)), calls(values))
@@ -103,11 +103,7 @@ private[conversion] object ModuleLayout {
 
   private def entityName(entity: BeEntityName): String = entity.getNameIn(English, NamingStyle.SnakeCase)
 
-  private def callName(call: BeFunctionCall): String = call.target match {
-    case BeCallTarget.Constructor(definition) => definition.functionTypeInfo.isMethodInClass.fold(entityName(definition.functionTypeInfo.displayName))(owner =>
-      entityName(owner.name))
-    case target => entityName(target.definition.functionTypeInfo.displayName)
-  }
+  private def callName(call: BeFunctionCall): String = entityName(call.signature.name)
 
   def name(variable: BeDefineVariable): String = variable.name.getNameIn(English, NamingStyle.SnakeCase)
 

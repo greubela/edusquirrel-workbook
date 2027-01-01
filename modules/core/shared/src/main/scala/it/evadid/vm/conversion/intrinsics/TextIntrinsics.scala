@@ -3,7 +3,7 @@ package it.evadid.vm.conversion.intrinsics
 import it.evadid.vm.types.StringLiteral
 import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, Java, Python, ProgrammingLanguage, SnapLanguage}
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.defining.{BeDefineFunction, BeIntrinsic}
+import it.evadid.vm.code.defining.{BeFunctionSignature, BeIntrinsic}
 import it.evadid.vm.code.usage.{BeFunctionCall, BeUseValue}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
@@ -35,17 +35,17 @@ private[vm] object TextIntrinsics extends IntrinsicTheme {
 
   def call(intrinsic: BeIntrinsic, receiver: BeExpression, arguments: Seq[BeExpression]): BeFunctionCall = {
     val definition = byIntrinsic(intrinsic)
-    BeFunctionCall.fromDefinition(definition, definition.inputs.zip(receiver +: arguments).toMap)
+    BeFunctionCall(definition, receiver +: arguments)
   }
 
   /** `text` from `start` to its end: Java's `s.substring(a)`, Python's `s[a:]`. */
   def toEnd(text: BeExpression, start: BeExpression): BeFunctionCall = call(TextSlice, text, Seq(start, call(TextLength, text, Nil)))
 
   /** Whether `call` is a part [[toEnd]] makes: the writers leave its end out, and the text is computed only once. */
-  def isToEnd(call: BeFunctionCall): Boolean = call.funcDef.intrinsic.contains(TextSlice) && call == toEnd(call.arguments.head, call.arguments(1))
+  def isToEnd(call: BeFunctionCall): Boolean = call.signature.intrinsic.contains(TextSlice) && call == toEnd(call.arguments.head, call.arguments(1))
 
   /** A text operation without its first input, the text it is called on. */
-  override def signature(intrinsic: BeIntrinsic, receiver: BeDataType): Option[BeDefineFunction] =
+  override def signature(intrinsic: BeIntrinsic, receiver: BeDataType): Option[BeFunctionSignature] =
     Option.when(receiver == Text)(byIntrinsic.get(intrinsic)).flatten.map(definition => definition.copy(inputs = definition.inputs.drop(1)))
 
   override val methods: ListMap[(ProgrammingLanguage, String, Int), BeIntrinsic] = ListMap(
@@ -63,7 +63,7 @@ private[vm] object TextIntrinsics extends IntrinsicTheme {
   private def repetitionCount(language: ProgrammingLanguage, name: String, arguments: List[BeExpression]): Option[BeExpression] =
     arguments match {
       case List(count) if repetitionMethod(language).contains(name) => Some(count match {
-        case maximum: BeFunctionCall if maximum.funcDef.intrinsic.contains(Maximum) => maximum.arguments match {
+        case maximum: BeFunctionCall if maximum.signature.intrinsic.contains(Maximum) => maximum.arguments match {
           case List(BeUseValue(BeDataValueLiteral("0"), _), guarded) => guarded
           case _ => count
         }
@@ -76,13 +76,13 @@ private[vm] object TextIntrinsics extends IntrinsicTheme {
   def repetitionMethod(language: ProgrammingLanguage): Option[String] = Option.when(language == Java)("repeat")
 
   /** The text operator `*`: a text repeated a number of times. */
-  private val repetition: Option[BeDefineFunction] = CoreLibrary.operatorDefinitionsWithSymbols.collectFirst {
+  private val repetition: Option[BeFunctionSignature] = CoreLibrary.operatorDefinitionsWithSymbols.collectFirst {
     case ("*", function) if function.inputs.headOption.exists(_.variableType == Text) => function
   }
 
   /** `text` repeated `count` times ([[repetition]]). */
   private def repeated(text: BeExpression, count: BeExpression): Option[BeExpression] =
-    repetition.map(definition => BeFunctionCall.fromDefinition(definition, definition.inputs.zip(List(text, count)).toMap))
+    repetition.map(definition => BeFunctionCall(definition, List(text, count)))
 
   /** A text's repetition ([[repetitionCount]]) and its part without an end ([[toEnd]]), then its methods. */
   override private[conversion] val resolutions: Seq[TypedResolution] = Seq(

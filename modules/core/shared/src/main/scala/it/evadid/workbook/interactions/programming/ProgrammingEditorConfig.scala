@@ -1,6 +1,6 @@
 package it.evadid.workbook.interactions.programming
 
-import it.evadid.vm.code.defining.BeCallableReference
+import it.evadid.vm.code.defining.BeReference
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.vm.code.defining.{BeDefineFunction, BeDependency}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
@@ -42,14 +42,14 @@ final case class ProgrammingEditorConfig(
     allowedDependencies: Seq[BeDependency] = Seq(KnownDependencies.turtle, KnownDependencies.system),
     allowedStructures: Set[ProgramStructure] = ProgramStructure.values.toSet,
     maxCommandUsage: MaxCommandUsage = MaxCommandUsage.noBounds,
-    allowedCommands: Option[Set[BeCallableReference]] = None,
+    allowedCommands: Option[Set[BeReference.OfFunction]] = None,
     readOnly: Boolean = false,
     groupedPalette: Boolean = false,
     projectUpload: Boolean = true,
     projectDownload: Boolean = true,
     allowedChanges: AllowedChanges = AllowedChanges.Everything,
     keepGivenFunctions: Boolean = true,
-    newCommands: Set[BeCallableReference] = Set.empty,
+    newCommands: Set[BeReference.OfFunction] = Set.empty,
     newStructures: Set[ProgramStructure] = Set.empty,
     debugSteps: Int = ExecutionLimits.defaultRecordedSteps
 ) derives ReadWriter {
@@ -61,7 +61,7 @@ final case class ProgrammingEditorConfig(
 
   /** Library methods available for native block construction, in dependency/declaration order. */
   def availableFunctions: Seq[BeDefineFunction] = allowedDependencies.flatMap(ProgrammingEditorConfig.functions)
-    .distinctBy(BeCallableReference.of).filter(definition => allowedCommands.forall(_(BeCallableReference.of(definition))))
+    .distinctBy(_.signature.reference).filter(definition => allowedCommands.forall(_(definition.signature.reference)))
 }
 
 object ProgrammingEditorConfig {
@@ -80,13 +80,13 @@ object ProgrammingEditorConfig {
     * exercises restricting commands: every workbook exercise offers it together with [[KnownDependencies.system]].
     * The error stream (Snap's *think*) stays out, so a small palette grows by one block only.
     */
-  val consoleOutput: Set[BeCallableReference] = SystemFunctionality.outputs.filterNot(_.toErrorStream)
-    .map(output => BeCallableReference.of(SystemFunctionality.function(output.intrinsic, 1))).toSet
+  val consoleOutput: Set[BeReference.OfFunction] = SystemFunctionality.outputs.filterNot(_.toErrorStream)
+    .map(output => SystemFunctionality.function(output.intrinsic, 1).reference).toSet
 
   val beginnerTurtle: ProgrammingEditorConfig = ProgrammingEditorConfig(
     allowedStructures = Set(ProgramStructure.Repeat),
     allowedCommands = Some(Set("forward", "right", "goto", "setheading", "clear", "penup", "pendown")
-      .map(BeCallableReference.turtle) ++ consoleOutput))
+      .map(BeReference.turtle) ++ consoleOutput))
 
   val embroidery: ProgrammingEditorConfig = ProgrammingEditorConfig(
     allowedDependencies = Seq(KnownDependencies.turtle, KnownDependencies.system),

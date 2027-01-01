@@ -120,7 +120,7 @@ private[snapcode] object SnapIntrinsicBlocks {
 
   def definitions(program: BeExpression): Vector[Node] = program.subtree.collect {
     case call: BeFunctionCall if call.arguments.exists(SnapControlFlow.shownWidening(call, _)) => Some(float)
-    case call: BeFunctionCall if !call.funcDef.intrinsic.contains(BeIntrinsic.ToNumber) => call.funcDef.intrinsic.flatMap(reporters.get)
+    case call: BeFunctionCall if !call.signature.intrinsic.contains(BeIntrinsic.ToNumber) => call.signature.intrinsic.flatMap(reporters.get)
   }.flatten.toVector.flatMap(reporter => if reporter == contains then Vector(split, reporter) else Vector(reporter)).distinct.map(_.definition)
 
   def call(intrinsic: BeIntrinsic, arguments: Seq[Node]): SnapElement =

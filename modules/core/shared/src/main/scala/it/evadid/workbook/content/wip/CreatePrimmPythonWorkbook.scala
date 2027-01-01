@@ -3,7 +3,7 @@ package it.evadid.workbook.content.wip
 import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.core.datastructures.language.AppLanguage.{Danish, English, German, Python}
 import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapContentId}
-import it.evadid.workbook.session.user.User
+import it.evadid.workbook.session.user.{User, UserId}
 import it.evadid.workbook.abstractions.grading.{AcceptedAnswer, NumberMode}
 import it.evadid.workbook.content.WorkbookFactory
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
@@ -18,6 +18,8 @@ import it.evadid.workbook.abstractions.grading.GradingImportance.REQUIRED_TEST
 import it.evadid.workbook.interactions.programming.ProgrammingTestGrader
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{ProgramStructureGrader, ProgramStructureRequirement, RecreateShapeGrader, ShapeComparison, ShapeTarget}
+import it.evadid.workbook.interactions.table.{AnswerTableInteraction, EditableTableCell}
+import it.evadid.workbook.interactions.predictRun.PredictRunInteraction
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
 import it.evadid.workbook.elements.structure.ExerciseContainer
 import it.evadid.workbook.elements.display.ContentDisplay
@@ -57,7 +59,7 @@ case class CreatePrimmPythonWorkbook(edition: PrimmEdition) extends WorkbookFact
   override def createWorkbook: Workbook = workbook(key("workbookTitle"),
     WorkbookSection.titled(ElementId("primm-overview"), key("overviewSection"),
       List(ExerciseContainer(ElementId("primm-overview-box"), key("overviewSection"), List(text("overviewText"))))) +:
-      edition.sheets.map(sheetSection), User.Anonymous)
+      edition.sheets.map(sheetSection), User("Maximilian Droste", UserId("author-primm-python-maximilian-droste"), ""))
 
   private def sheetSection(sheet: PrimmSheet): WorkbookSection = {
     val stem = sheet.stem
@@ -92,10 +94,16 @@ case class CreatePrimmPythonWorkbook(edition: PrimmEdition) extends WorkbookFact
     val taskText = text(s"${s}Task") :: image
     subtask.answer match {
       case PrimmAnswer.Instruction(runsProgram) => taskText ++ Option.when(runsProgram)(editor(sheet, id, sheet.program, None, Nil, Nil))
+      case PrimmAnswer.PredictedRun(prediction) => taskText :+ PredictRunInteraction.drawing(ElementId(s"$id-run"), program(sheet.program),
+        ElementId(s"primm-${sheet.stem}-t0-s$prediction"))
       case PrimmAnswer.Text => taskText :+ TextInteraction(ElementId(id), hintCards = hints)
       case PrimmAnswer.Number(value) =>
         taskText :+ NumberInteraction(ElementId(id), if value.isWhole then NumberMode.Integer else NumberMode.Decimal,
           Some(TextCheck(List(AcceptedAnswer.Number(value)), Some(key(s"${s}Explanation")))), hintCards = hints)
+      case PrimmAnswer.Table(expected) =>
+        image :+ AnswerTableInteraction(ElementId(id), task, expected.indices.map(row => key(s"${s}Row$row")),
+          expected.transpose.indices.map(column => key(s"${s}Column$column")),
+          expected.map(_.map(answers => EditableTableCell(Some(answers)))), rowHeader = Some(key(s"${s}RowHeader")), hintCards = hints)
       case PrimmAnswer.Short =>
         taskText :+ TextInteraction(ElementId(id), llm = Some(LlmHelp(task, Some(key(s"${s}Explanation")),
           criteria = List(ContentForLlmInteraction(key("shortAnswerCriterion"), Map.empty)))), hintCards = hints)
@@ -113,8 +121,13 @@ case class CreatePrimmPythonWorkbook(edition: PrimmEdition) extends WorkbookFact
   private def editor(sheet: PrimmSheet, id: String, start: String, task: Option[LanguageMapContentId], checks: Seq[PrimmCheck],
       hints: Seq[LanguageMapContentId]): ProgrammingExercise = {
     val sampleSolution = checks.collectFirst { case PrimmCheck.Draws(solution) => program(solution) }
-    ProgrammingExercise(ElementId(id), program(start), ProgrammingEditorConfig.python, ProgrammingGraders(checks.map(grader(id, _)), hintTask = task,
+    val exercise = ProgrammingExercise(ElementId(id), program(start), ProgrammingEditorConfig.python, ProgrammingGraders(checks.map(grader(id, _)), hintTask = task,
       sampleSolution = sampleSolution, hintCards = hints), task, previews = sheet.preview)
+    // The line of an editor starting from a program whose drawing is to be predicted would give the drawing away: it
+    // shows at most the drawing to recreate, and the editor what the answer draws.
+    if sheet.predictsRun && start == sheet.program then
+      exercise.copy(previews = ExercisePreviews.Listed(exercise.previewsFromGraders.side, exercise.previewsFromGraders.side))
+    else exercise
   }
 
   /** The test of `check` in the editor `id`; its key names the editor and the check. */
@@ -135,6 +148,7 @@ case class CreatePrimmPythonWorkbook(edition: PrimmEdition) extends WorkbookFact
   * (`examples.htm`), each with its own worksheets and its own language map `group`; they share only the worksheet
   * format and this factory.
   */
+
 /** `preloadsTurtle`: the course draws with turtle from its first sheet; the examples do not. */
 enum PrimmEdition(val workbookId: WorkbookId, val group: String, val preloadsTurtle: Boolean) {
   case Course extends PrimmEdition(WorkbookId("PrimmPythonWorkbook"), "primmPythonWorkbook", preloadsTurtle = true)
@@ -159,6 +173,9 @@ object CreatePrimmPythonWorkbook {
   /** A worksheet: its `program` stands beside the explanations of its parts (`helpers` of them), after the text
     * `<stem>ProgramIntro` where `programIntro` says so. */
   case class PrimmSheet(stem: String, program: String, helpers: Int, tasks: Seq[PrimmTask], programIntro: Boolean = false) {
+    /** Whether the sheet covers what its program does until it is predicted. */
+    def predictsRun: Boolean = tasks.exists(_.subtasks.exists(_.answer.isInstanceOf[PrimmAnswer.PredictedRun]))
+
     /** What the sheet's editors show beside the program: the drawing of a turtle program, else what it prints. */
     def preview: ExercisePreviews = if program.contains("from turtle import") then ExercisePreviews.FromGraders
     else ExercisePreviews.Listed(Seq(ExercisePreviews.console), Nil)
@@ -176,10 +193,15 @@ object CreatePrimmPythonWorkbook {
   enum PrimmAnswer {
     /** Text only; the editor follows where it asks to run code. */
     case Instruction(runsProgram: Boolean)
+    /** Runs the sheet's turtle program to see what it draws, once the subtask `prediction` of the first task has predicted it. */
+    case PredictedRun(prediction: Int)
     case Text
     /** A number field ([[NumberInteraction]]), whole unless `value` is not, explained by `<key>Explanation`
       * once it is right. */
     case Number(value: BigDecimal)
+    /** A table to fill in ([[AnswerTableInteraction]]) with the accepted answers `expected` of each cell, row by row;
+      * the task's text is its caption, the labels are `<key>RowHeader`, `<key>Row<index>` and `<key>Column<index>`. */
+    case Table(expected: Seq[Seq[Seq[AcceptedAnswer]]])
     /** A term or short phrase; an LLM grades it against the solution `<key>Explanation` by the worksheets' one criterion
       * `shortAnswerCriterion`: the meaning counts, not the wording, spelling or language. */
     case Short
@@ -190,6 +212,15 @@ object CreatePrimmPythonWorkbook {
     /** A programming task in the editor, starting from `start`, checked by `checks`; a task whose result is free (a
       * "similar pattern", random dots) or needs input has none. */
     case Code(start: String, checks: Seq[PrimmCheck] = Nil)
+  }
+
+  object PrimmAnswer {
+    /** A table of numbers, given row by row. */
+    def numberTable(rows: Seq[BigDecimal]*): Table = Table(rows.map(_.map(value => List(AcceptedAnswer.Number(value)))))
+
+    /** The output of a printed Python list, with Python's spaces after the commas or without any. */
+    def printedList(values: Int*): Seq[AcceptedAnswer] =
+      AcceptedAnswer.spellings(values.mkString("[", ", ", "]"), values.mkString("[", ",", "]"))
   }
 
   /** What a programming task checks. A drawing follows the start the worksheet's program uses (right turns, starting at
@@ -222,8 +253,9 @@ object CreatePrimmPythonWorkbook {
       */
     def printsOfList(name: String, result: String): Passes = {
       val wholeNumbers = "builtins.len(values) >= 5 and builtins.all(builtins.type(value) is builtins.int for value in values)"
-      Passes(name, s"""assert ${programLists("values", wholeNumbers)}
-                      |assert run_program()["output"].rstrip("\\n") in ${programLists(s"builtins.str($result)", wholeNumbers)}""".stripMargin)
+      Passes(name,
+        s"""assert ${programLists("values", wholeNumbers)}
+           |assert run_program()["output"].rstrip("\\n") in ${programLists(s"builtins.str($result)", wholeNumbers)}""".stripMargin)
     }
 
     /** The program holds a list of strings equal to `stops`, whatever its name (`checkStops`). */

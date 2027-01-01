@@ -6,7 +6,7 @@ import org.scalajs.dom
 
 import scala.concurrent.{Future, Promise}
 
-/** A drawing on the page as a PNG image to download, looking as the page shows it. */
+/** SVG drawings as PNG images to download. */
 object SvgImage {
   /** The style properties the drawings take from the page's style sheets. */
   private val Styles = Seq("r", "fill", "fill-opacity", "stroke", "stroke-width", "stroke-linejoin", "opacity", "font-family", "font-size", "font-weight", "text-anchor")
@@ -17,7 +17,9 @@ object SvgImage {
       .takeWhile(_.nonEmpty).flatten
       .map(dom.window.getComputedStyle(_).backgroundColor).find(color => !Seq("", "transparent", "rgba(0, 0, 0, 0)").contains(color))
 
-  /** `drawing`, `width` pixels wide on its background on the page; fails where the browser cannot draw it. */
+  /** `drawing`, shown on the page, as the page shows it: `width` pixels wide on its background there; fails where the
+    * browser cannot draw it.
+    */
   def png(drawing: dom.svg.SVG, width: Int = 1200): Future[Array[Byte]] = {
     val copy = drawing.cloneNode(true).asInstanceOf[dom.svg.SVG]
     val height = (width * drawing.viewBox.baseVal.height / drawing.viewBox.baseVal.width).round.toInt
@@ -29,7 +31,11 @@ object SvgImage {
     copy.setAttribute("xmlns", "http://www.w3.org/2000/svg")
     copy.setAttribute("width", width.toString)
     copy.setAttribute("height", height.toString)
-    val behind = background(drawing).getOrElse("white")
+    png(new dom.XMLSerializer().serializeToString(copy), width, height, background(drawing).getOrElse("white"))
+  }
+
+  /** The SVG document `svg`, `width` by `height` pixels on `behind` (a CSS color); fails where the browser cannot draw it. */
+  def png(svg: String, width: Int, height: Int, behind: String): Future[Array[Byte]] = {
     val done = Promise[Array[Byte]]()
     val image = dom.document.createElement("img").asInstanceOf[dom.html.Image]
     image.onload = _ => done.complete(scala.util.Try {
@@ -43,7 +49,7 @@ object SvgImage {
       Base64Text.read(canvas.toDataURL("image/png").split(',').last)
     })
     image.addEventListener("error", (_: dom.Event) => done.tryFailure(IllegalStateException("The browser cannot draw this image")))
-    image.src = FileDescription.dataUrl("image/svg+xml", new dom.XMLSerializer().serializeToString(copy).getBytes("UTF-8"))
+    image.src = FileDescription.dataUrl("image/svg+xml", svg.getBytes("UTF-8"))
     done.future
   }
 }

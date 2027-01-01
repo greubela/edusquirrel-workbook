@@ -117,8 +117,16 @@
   "dataAccuracy": {
     "markdown": "Das Ziel vom Training ist es, dass das KI-Modell am Ende nicht nur auf den Trainingsdaten, sondern auch auf den Testdaten möglichst häufig die richtigen Vorhersagen und möglichst selten falsche Vorhersagen trifft. Die einfachste Möglichkeit, die Qualität eines KI-Modells anzugeben, ist die **Accuracy**. Sie gibt die Genauigkeit eines KI-Modells an und ergibt sich so:\n\n**Accuracy = korrekte Vorhersagen ÷ alle Vorhersagen**"
   },
+  "dataDiagrams": {
+    "image": "autonomousWeapons/heft/accuracy-diagramme.png",
+    "caption": "Abbildung 1 und 2: Genauigkeit pro Epoche, links Diagramm A, rechts Diagramm B",
+    "copyright": {
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Marcel Schwericke (Teachable Machine)"
+    }
+  },
   "dataDiagramsLegend": {
-    "markdown": "Abbildung 1: Diagramm A (links), Abbildung 2: Diagramm B (rechts)\n\n- acc: Accuracy auf den Trainingsdaten\n- test: Accuracy auf den Testdaten"
+    "markdown": "- acc: Accuracy auf den Trainingsdaten\n- test: Accuracy auf den Testdaten"
   },
   "dataOverfittingA": {
     "markdown": "a) **Begründe** den Verlauf von acc und test im Diagramm A."
@@ -147,6 +155,14 @@
   "effectTitle": "Effektivität – Von welchen Faktoren hängt die Effektivität von Künstlichen Neuronalen Netzen (KNNs) ab?",
   "effectVideo": {
     "markdown": "Du wirst dir gleich das YouTube-Video [„Aber was ist ein neuronales Netz?“](https://www.youtube.com/watch?v=aircAruvnKk) vom Beginn bis zum Zeitpunkt **12:42** ansehen. Sieh dir vorher folgende Aufgaben an, damit du sie parallel stichpunktartig bearbeiten kannst. Mache dir während des Videos Notizen zu den Fragen.\n\n**Beschreibe**, …"
+  },
+  "effectNetworkImage": {
+    "image": "autonomousWeapons/heft/knn-ziffern.png",
+    "caption": "Ein neuronales Netz verarbeitet eine handgeschriebene Ziffer",
+    "copyright": {
+      "licence": "third-party",
+      "author": "3Blue1Brown, „Aber was ist ein neuronales Netz?“ (Videostandbild)"
+    }
   },
   "effectInput": "a) … was der Input für das neuronale Netz ist und wie Neuronen damit zusammenhängen.",
   "effectOutput": "b) … was der Output des neuronalen Netzes ist und wie Klassen damit zusammenhängen.",
@@ -229,8 +245,16 @@
   "effectMountains": {
     "markdown": "*Dieser und folgende Infotexte in diesem Abschnitt sind KI-generiert (bearbeitet): ChatGPT basierend auf https://databasecamp.de/ki/backpropagation-grundlagen*\n\nDen Fehler kann man sich wie eine riesige dreidimensionale Berglandschaft vorstellen.\n\n- Hoch oben auf den Bergen ist der Fehler groß.\n- Tief unten im Tal ist der Fehler klein."
   },
+  "effectMountainsImage": {
+    "image": "autonomousWeapons/heft/fehlerberge.png",
+    "caption": "Abbildung 3: Fehlerberge und Täler",
+    "copyright": {
+      "licence": "third-party",
+      "author": "ISB Bayern, Handreichung Künstliche Intelligenz in Jgst. 13, S. 100"
+    }
+  },
   "effectMountainsEnd": {
-    "markdown": "Abbildung 3: Fehlerberge und Täler\n\nDas Ziel des Trainings ist klar: Das Netz soll möglichst schnell ins tiefe Tal gelangen. Doch wo geht es am schnellsten bergab? Genau das beantwortet der **Gradientenabstieg**. Die genaue Definition des Begriffs „Gradient“ ist kompliziert und für uns nicht so wichtig. Wichtig ist, dass der Gradient dem Netz die Richtung des **steilsten Abstiegs** zeigt – also den schnellsten Weg hinunter zu weniger Fehlern. Nach jedem Trainingsschritt kommt es einem Tal – also einer besseren Vorhersage – näher."
+    "markdown": "Das Ziel des Trainings ist klar: Das Netz soll möglichst schnell ins tiefe Tal gelangen. Doch wo geht es am schnellsten bergab? Genau das beantwortet der **Gradientenabstieg**. Die genaue Definition des Begriffs „Gradient“ ist kompliziert und für uns nicht so wichtig. Wichtig ist, dass der Gradient dem Netz die Richtung des **steilsten Abstiegs** zeigt – also den schnellsten Weg hinunter zu weniger Fehlern. Nach jedem Trainingsschritt kommt es einem Tal – also einer besseren Vorhersage – näher."
   },
   "effectErrorC": {
     "markdown": "c) **Gib an**, wie groß der Fehler(-berg) in unserem Beispiel für die Klasse „2“ ist."
@@ -306,8 +330,32 @@
   "transparencyLrp": {
     "markdown": "**Layerwise-Relevance-Propagation (LRP)** ist ein Verfahren, um die **Gründe von KI-Klassifikationen sichtbar zu machen**. Zur Veranschaulichung ein Beispiel: Das linke untere Bild wird als Schloss erkannt. Mithilfe von LRP wird für jeden Pixel des Bildes berechnet, wie relevant er für die Klassifizierung als Schloss war. Diese berechnete Relevanz aller Pixel zeigt das rechte untere Bild, eine sogenannte *Saliency Map* (deutsch: *Relevanz-Karte*). Besonders relevante Pixel sind stark rot dargestellt, während Pixel, die stark gegen die Klassifizierung sprechen, stark blau dargestellt sind."
   },
+  "transparencyCastle": {
+    "image": "autonomousWeapons/heft/saliency-schloss.jpg",
+    "caption": "Foto einer Burgruine mit Saliency Map",
+    "copyright": {
+      "licence": "third-party",
+      "author": "Eisert, Peter (2024): Deep Learning for Visual Computing, Humboldt-Universität"
+    }
+  },
   "transparencyReasons": {
     "markdown": "**Gib** den Grund für die folgenden Klassifikationen **an**."
+  },
+  "transparencyHouse": {
+    "image": "autonomousWeapons/heft/saliency-haus.jpg",
+    "caption": "Foto eines Hauses am Wasser mit Saliency Map",
+    "copyright": {
+      "licence": "third-party",
+      "author": "Eisert, Peter (2024): Deep Learning for Visual Computing, Humboldt-Universität"
+    }
+  },
+  "transparencyCar": {
+    "image": "autonomousWeapons/heft/saliency-auto.jpg",
+    "caption": "Foto von Autos mit Saliency Map",
+    "copyright": {
+      "licence": "third-party",
+      "author": "Eisert, Peter (2024): Deep Learning for Visual Computing, Humboldt-Universität"
+    }
   },
   "transparencyReasonsSolution": {
     "markdown": "Beide Klassifikationen sind mehr oder weniger richtig:\n\n1. Das Haus wird am Haus erkannt, an Plateau und Zaun am Ufer (hauptsächlich, wobei aus unerfindlichen Gründen die Ecken des Bildes auch relevant waren).\n2. Das Auto wird an den Autos erkannt (auch die Leerräume dazwischen hatten anscheinend eine gewisse Relevanz)."
@@ -318,11 +366,35 @@
   "transparencyWrong": {
     "markdown": "Folgende Bilder sind von einem KNN richtig klassifiziert worden, aber aus den falschen Gründen. **Erkläre**, welche Gründe das KNN für folgende Klassifikationen hatte und wie es dazu gekommen sein könnte.\n\n**Hinweis:** Hier sind neutrale Pixel grün dargestellt."
   },
+  "transparencyHorse": {
+    "image": "autonomousWeapons/heft/saliency-pferd.jpg",
+    "caption": "Foto eines Pferdes mit Saliency Map",
+    "copyright": {
+      "licence": "third-party",
+      "author": "Eisert, Peter (2024): Deep Learning for Visual Computing, Humboldt-Universität"
+    }
+  },
+  "transparencyShip": {
+    "image": "autonomousWeapons/heft/saliency-schiff.jpg",
+    "caption": "Foto eines Schiffes mit Saliency Map",
+    "copyright": {
+      "licence": "third-party",
+      "author": "Eisert, Peter (2024): Deep Learning for Visual Computing, Humboldt-Universität"
+    }
+  },
   "transparencyWrongSolution": {
     "markdown": "a) Wasserzeichen von Pferdeliebhabenden → meistens Pferdefotos\n\nb) Meer um das Kreuzfahrtschiff mit Wellen → wahrscheinlich Schiff (Bilder vom Meer mit Wellen ohne Schiff sind in der Datenbank seltener)"
   },
   "transparencyHans": {
     "markdown": "Sieh dir folgendes Video an: [Kluger Hans – Das Pferd, das rechnen konnte](https://www.youtube.com/watch?v=OlhR1pGfGY0)."
+  },
+  "transparencyHansImage": {
+    "image": "autonomousWeapons/heft/kluger-hans.jpg",
+    "caption": "Der Kluge Hans und sein Mathelehrer",
+    "copyright": {
+      "licence": "public-domain",
+      "author": "unknown"
+    }
   },
   "transparencyHansA": {
     "markdown": "a) **Beschreibe**, was der Trick vom Klugen Hans war, um mathematische Aufgaben zwar aus den falschen Gründen, aber meist richtig zu lösen."
@@ -335,6 +407,14 @@
   },
   "transparencyFaces": {
     "markdown": "Ein KNN wurde darauf trainiert, Männer und Frauen zu unterscheiden. Unten siehst du Testbilder mit Vorhersagen des KNN. Relevante Pixel sind gelb dargestellt, während neutrale türkis und gegenteilige Pixel blau dargestellt sind."
+  },
+  "transparencyFacesImage": {
+    "image": "autonomousWeapons/heft/saliency-gesichter.jpg",
+    "caption": "Zwölf Porträts mit Vorhersage und Saliency Map",
+    "copyright": {
+      "licence": "third-party",
+      "author": "Eisert, Peter (2024): Deep Learning for Visual Computing, Übung, Humboldt-Universität"
+    }
   },
   "transparencyTricks": {
     "markdown": "a) **Nenne** Clever-Hans-Tricks, die für die Klassifikation benutzt werden."
@@ -444,8 +524,16 @@
   "situationVillage": {
     "markdown": "Stelle dir eine Operation zur Aufstandsbekämpfung in einem Sikh-Dorf vor. [Ein AWS] hat einen Hinweis erhalten, nach dem sich gesuchte Aufständische möglicherweise in einem Wohnhaus verstecken. Der Hinweis ist falsch, doch das [AWS] zur Aufstandsbekämpfung weiß das nicht.\n\nBetrachten wir eine realistische Interpretation des Autonomen Waffensystems. Es gibt zwei sich schnell nähernde mögliche Ziele, die beide eine Waffe tragen. Ein drittes mögliches Ziel folgt den ersten beiden und verursacht Geräusche, die mit gewalttätigem oder bedrohlichem Verhalten verbunden werden können."
   },
+  "situationInterpretationImage": {
+    "image": "autonomousWeapons/heft/abbildung-4-interpretation.jpg",
+    "caption": "Abbildung 4: Symbolbild für die Interpretation der Situation durch das AWS",
+    "copyright": {
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "ai"
+    }
+  },
   "situationVillageSource": {
-    "markdown": "Abbildung 4: Symbolbild für die Interpretation der Situation durch das AWS\n\n*Guarini/Bello (2011): Robotic Warfare: Some Challenges in Moving from Noncivilian to Civilian Theaters, in: Lin, Patrick (Hrsg.)/Abney, Keith (Hrsg.)/Bekey, George (Hrsg.), Robot Ethics. The Ethical and Social Implications of Robotics, Cambridge/London: MIT Press, S. 130. (KI-Übersetzung mit DeepL (bearbeitet))*"
+    "markdown": "*Guarini/Bello (2011): Robotic Warfare: Some Challenges in Moving from Noncivilian to Civilian Theaters, in: Lin, Patrick (Hrsg.)/Abney, Keith (Hrsg.)/Bekey, George (Hrsg.), Robot Ethics. The Ethical and Social Implications of Robotics, Cambridge/London: MIT Press, S. 130. (KI-Übersetzung mit DeepL (bearbeitet))*"
   },
   "situationProcedure": {
     "markdown": "Nehmen wir an, die Personen wurden mit hoher Sicherheit als Aufständische erkannt. **Nenne** das weitere Vorgehen des AWS."
@@ -456,7 +544,15 @@
   },
   "situationSaliencySolution": "Waffen besonders rot, ebenso ggf. bestimmte Erkennungskleidung/Abzeichen.",
   "situationHouse": {
-    "markdown": "[Stelle dir nun statt eines AWS menschliche Bodentruppen vor.] In dem Haus befinden sich drei Kinder und ihre beiden Eltern. Zwei der männlichen Kinder sind noch klein und spielen mit einem Ball. Beide tragen zudem den Sikh-Kirpan (manchmal auch als Sikh-„Dolch“ bezeichnet). Dieser ist ein religiöses Symbol und wird nicht als Waffe verwendet.\n\nKurz bevor ein Mitglied der Aufstandsbekämpfungseinheit die Tür eintritt, kickt einer der Jungen seinen Ball in Richtung der Tür, und beide rennen ihm hinterher. Als die Streitkräfte das Haus betreten, sehen sie zwei junge Jungen auf sich zulaufen und eine schockierte Mutter schreien. Sie jagt den Jungen hinterher und schreit sie an, sich von den Männern an der Tür fernzuhalten; die Truppen wissen nicht, was sie schreit, da sie ihre Sprache nicht verstehen. Es ist durchaus möglich, dass die betreffenden Kräfte dies schnell als eine Situation wahrnehmen, in der zwei kleine Kinder spielen und eine Mutter, die um ihre Kinder fürchtet, schreit und ihnen nachläuft. […] Bei dieser Interpretation könnten wir uns sogar vorstellen, dass ein Soldat den Kindern mit einer Geste signalisiert, sich fernzuhalten. (Ebd.)\n\nAbbildung 5: Realität (nicht erkannt per KI)"
+    "markdown": "[Stelle dir nun statt eines AWS menschliche Bodentruppen vor.] In dem Haus befinden sich drei Kinder und ihre beiden Eltern. Zwei der männlichen Kinder sind noch klein und spielen mit einem Ball. Beide tragen zudem den Sikh-Kirpan (manchmal auch als Sikh-„Dolch“ bezeichnet). Dieser ist ein religiöses Symbol und wird nicht als Waffe verwendet.\n\nKurz bevor ein Mitglied der Aufstandsbekämpfungseinheit die Tür eintritt, kickt einer der Jungen seinen Ball in Richtung der Tür, und beide rennen ihm hinterher. Als die Streitkräfte das Haus betreten, sehen sie zwei junge Jungen auf sich zulaufen und eine schockierte Mutter schreien. Sie jagt den Jungen hinterher und schreit sie an, sich von den Männern an der Tür fernzuhalten; die Truppen wissen nicht, was sie schreit, da sie ihre Sprache nicht verstehen. Es ist durchaus möglich, dass die betreffenden Kräfte dies schnell als eine Situation wahrnehmen, in der zwei kleine Kinder spielen und eine Mutter, die um ihre Kinder fürchtet, schreit und ihnen nachläuft. […] Bei dieser Interpretation könnten wir uns sogar vorstellen, dass ein Soldat den Kindern mit einer Geste signalisiert, sich fernzuhalten. (Ebd.)"
+  },
+  "situationRealityImage": {
+    "image": "autonomousWeapons/heft/abbildung-5-realitaet.jpg",
+    "caption": "Abbildung 5: Realität (nicht erkannt per KI)",
+    "copyright": {
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "ai"
+    }
   },
   "situationFacts": {
     "markdown": "**Erkläre**, welche Fakten und Zusammenhänge die menschlichen Bodentruppen erkennen müssen, um die Personen im Haus als Zivilpersonen zu erkennen."
@@ -557,8 +653,17 @@
   "responsibilityCase": {
     "markdown": "Stellen wir uns vor, eine von einer hochentwickelten künstlichen Intelligenz gesteuerte Drohne bombardiert gezielt Soldat(inn)en, die eindeutig zu erkennen gegeben haben, dass sie sich ergeben wollen. Diese feindlichen Soldat(inn)en haben ihre Waffen niedergelegt und stellen keine unmittelbare Bedrohung für befreundete Streitkräfte oder Zivilpersonen dar."
   },
+  "responsibilityCaseImage": {
+    "image": "autonomousWeapons/heft/abbildung-6-kapitulation.jpg",
+    "caption": "Abbildung 6: Irakische Soldaten ergeben sich 1991 im Golfkrieg, erstmals auch einer Drohne",
+    "copyright": {
+      "licence": "public-domain",
+      "author": "48th Infantry Brigade Combat Team, DVIDS",
+      "source": "https://www.dvidshub.net/image/145"
+    }
+  },
   "responsibilityCaseEnd": {
-    "markdown": "Abbildung 6: Irakische Soldaten warten 1991 im Golfkrieg auf ihre Gefangennahme. Im selben Krieg ergaben sich erstmals Soldaten einer Drohne.\n\nEs sei auch darauf hingewiesen, dass es sich bei diesem Bombenangriff nicht um einen Irrtum handelte; es gab keinen Zielfehler, keine Verwirrung bei den Befehlen der Maschine usw. Es war eine Entscheidung, die vom AWS in voller Kenntnis der Situation und der wahrscheinlichen Folgen getroffen wurde. Wir sollten in die Beschreibung des Falles einbeziehen, dass das AWS Gründe für sein Handeln hatte; vielleicht tötete es sie, weil es den militärischen Aufwand des Gefangennehmens als zu hoch ansah, vielleicht um die Gegner*innen in Angst und Schrecken zu versetzen, vielleicht um seine Waffensysteme zu testen […]. Was auch immer die Gründe waren, sie waren nicht von der Art, dass sie die Tat moralisch rechtfertigten. Hätte ein Mensch die Tat begangen, wäre er sofort wegen eines Kriegsverbrechens angeklagt worden.\n\nWen sollten wir in einem solchen Fall wegen eines Kriegsverbrechens anklagen? Das [AWS] selbst? Die Person(en), die sie entwickelt haben? Den Operator, der ihren Einsatz befohlen hat? Niemanden? […]\n\n*Sparrow, Robert (2007): Killer Robots, in: Journal of Applied Philosophy, Vol. 24, No. 1, S. 66–67 (KI-Übersetzung mit DeepL (bearbeitet)).*"
+    "markdown": "Es sei auch darauf hingewiesen, dass es sich bei diesem Bombenangriff nicht um einen Irrtum handelte; es gab keinen Zielfehler, keine Verwirrung bei den Befehlen der Maschine usw. Es war eine Entscheidung, die vom AWS in voller Kenntnis der Situation und der wahrscheinlichen Folgen getroffen wurde. Wir sollten in die Beschreibung des Falles einbeziehen, dass das AWS Gründe für sein Handeln hatte; vielleicht tötete es sie, weil es den militärischen Aufwand des Gefangennehmens als zu hoch ansah, vielleicht um die Gegner*innen in Angst und Schrecken zu versetzen, vielleicht um seine Waffensysteme zu testen […]. Was auch immer die Gründe waren, sie waren nicht von der Art, dass sie die Tat moralisch rechtfertigten. Hätte ein Mensch die Tat begangen, wäre er sofort wegen eines Kriegsverbrechens angeklagt worden.\n\nWen sollten wir in einem solchen Fall wegen eines Kriegsverbrechens anklagen? Das [AWS] selbst? Die Person(en), die sie entwickelt haben? Den Operator, der ihren Einsatz befohlen hat? Niemanden? […]\n\n*Sparrow, Robert (2007): Killer Robots, in: Journal of Applied Philosophy, Vol. 24, No. 1, S. 66–67 (KI-Übersetzung mit DeepL (bearbeitet)).*"
   },
   "responsibilitySparrowTitle": "Sparrows Argumentation",
   "responsibilitySparrow": {

@@ -8,7 +8,7 @@
     written by Jens Mönig
     jens@moenig.org
 
-    Copyright (C) 2010-2025 by Jens Mönig
+    Copyright (C) 2010-2026 by Jens Mönig
 
     This file is part of Snap!.
 
@@ -62,8 +62,9 @@
         (6) development and user modes
         (7) turtle graphics
         (8) supporting high-resolution "retina" screens
-        (9 animations
-        (10) minifying morphic.js
+        (9) global zoom
+        (10) animations
+        (11) minifying morphic.js
     VIII. acknowledgements
     IX. contributors
 
@@ -1226,7 +1227,22 @@
     stage (high-resolution) into a sprite-costume (normal resolution).
 
 
-    (9) animations
+    (9) global zoom
+    ----------------
+    For better accessibility it can be useful to support magnifying a morphic
+    application to different, individual zoom levels. By default the global
+    
+        ZOOM
+    
+    factor is set to the number 1. It can be changed using the Wold's
+
+        zoom(factor)
+
+    method. The zoom level can only be used for magnification, i.e. it only
+    supports levels greater than or equals 1.
+
+
+    (10) animations
     ---------------
     Animations handle gradual transitions between one state and another over a
     period of time. Transition effects can be specified using easing functions.
@@ -1273,8 +1289,17 @@
 
     method.
 
+    Animations can further be used to schedule a function execution dynamically
+    once a condition has been met, avoiding the need to specify an event or
+    a promise. A syntactic shortcut for single-time conditional scheduling
+    exists in the WorldMorph's
 
-    (10) minifying morphic.js
+        once()
+
+    method.
+
+
+    (11) minifying morphic.js
     -------------------------
     Coming from Smalltalk and being a Squeaker at heart I am a huge fan
     of browsing the code itself to make sense of it. Therefore I have
@@ -1351,9 +1376,10 @@
 
 /*jshint esversion: 11, bitwise: false*/
 
-var morphicVersion = '2025-September-15';
+var morphicVersion = '2026-November-10';
 var modules = {}; // keep track of additional loaded modules
 var useBlurredShadows = true;
+var ZOOM = 1;
 
 const ZERO = new Point();
 const BLACK = new Color();
@@ -1524,13 +1550,16 @@ function newCanvas(extentPoint, nonRetina, recycleMe) {
     // being shared among Morphs (dataset property "morphicShare")
     var canvas, ext;
     nonRetina = nonRetina || false;
-    ext = (extentPoint ||
-            (recycleMe ? new Point(recycleMe.width, recycleMe.height)
-                : new Point(0, 0))).ceil();
+    if (extentPoint) {
+        ext = extentPoint.ceil();
+    } else {
+        ext = recycleMe ? new Point(recycleMe.width, recycleMe.height)
+            : new Point();
+    }
     if (recycleMe &&
-            !recycleMe.dataset.morphicShare &&
-            (recycleMe.isRetinaEnabled || false) !== nonRetina &&
-            ext.x === recycleMe.width && ext.y === recycleMe.height
+        !recycleMe.dataset.morphicShare &&
+        (recycleMe.isRetinaEnabled || false) !== nonRetina &&
+        ext.x === recycleMe.width && ext.y === recycleMe.height
     ) {
         canvas = recycleMe;
         canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
@@ -1756,6 +1785,17 @@ function enableRetinaSupport() {
     // support retina mode as implemented here).
     // therefore - to ensure crisp fonts - use the ceiling of whatever
     // the devicePixelRatio is. This needs more memory, but looks nicer.
+
+    // [Jens]: As of winter 2025 non-integer devicePixelRatios are handled
+    // gracefully by all browsers tested, but now I'm adding global Morphic
+    // ZOOM, which requires avoiding subpixel antialiasing blitting artifacts
+    // by snapping clip rectangles to integer coordinates representing physical
+    // pixels in the "rectangle >> spread()" method. We could take the "retina"
+    // scaling ratio into account, but since we want to support both hi-res
+    // and normal canvasses inside a morphic world, we would need to check
+    // each canvas surface for its particular ratio property whenever we're
+    // rendering something else onto it, which would slow things down
+    // significantly. Hence I'm leaving the ratio-clipping to the ceiling in.
 
         originalDevicePixelRatio = Math.ceil(window.devicePixelRatio),
 
@@ -2937,9 +2977,11 @@ Rectangle.prototype.round = function () {
 };
 
 Rectangle.prototype.spread = function () {
-    // round me by applying floor() to my origin and ceil() to my corner
-    // avoids artefacts on retina displays
-    return this.origin.floor().corner(this.corner.ceil());
+    // tweak me so rendering me on the world canvas avoids subpixel
+    // artifacts from antialiasing by making sure my measurements
+    // snap to physical pixels and not in between
+    return this.origin.multiplyBy(ZOOM).floor().divideBy(ZOOM)
+        .corner(this.corner.multiplyBy(ZOOM).ceil().divideBy(ZOOM));
 };
 
 Rectangle.prototype.amountToTranslateWithin = function (aRect) {
@@ -5548,6 +5590,8 @@ GrayPaletteMorph.prototype.render = function (ctx) {
     this.choice = BLACK;
     gradient = ctx.createLinearGradient(0, 0, ext.x, ext.y);
     gradient.addColorStop(0, 'black');
+    gradient.addColorStop(0.1, 'black');
+    gradient.addColorStop(0.9, 'white');
     gradient.addColorStop(1, 'white');
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, ext.x, ext.y);
@@ -6509,17 +6553,18 @@ DialMorph.prototype = new Morph();
 DialMorph.prototype.constructor = DialMorph;
 DialMorph.uber = Morph.prototype;
 
-function DialMorph(min, max, value, tick, radius) {
-    this.init(min, max, value, tick, radius);
+function DialMorph(min, max, value, tick, radius, bearings = 'compass') {
+    this.init(min, max, value, tick, radius, bearings);
 }
 
-DialMorph.prototype.init = function (min, max, value, tick, radius) {
+DialMorph.prototype.init = function (min, max, value, tick, radius, bearings) {
     this.target = null;
     this.action = null;
     this.min = min || 0;
     this.max = max || 360;
     this.value = Math.max(this.min, (value || 0) % this.max);
     this.tick = tick || 15;
+    this.bearings = bearings || 'compass'; // or: 'math'
     this.fillColor = null;
 
     DialMorph.uber.init.call(this);
@@ -6550,16 +6595,17 @@ DialMorph.prototype.setValue = function (value, snapToTick, noUpdate) {
 };
 
 DialMorph.prototype.getValueOf = function (point) {
-    var range = this.max - this.min,
+    var isCompass = (this.bearings === 'compass'),
+        range = this.max - this.min,
     	center = this.center(),
         deltaX = point.x - center.x,
-        deltaY = center.y - point.y,
+        deltaY = isCompass ? center.y - point.y : point.y - center.y,
         angle = Math.abs(deltaX) < 0.001 ? (deltaY < 0 ? 90 : 270)
-                : Math.round(
+            : Math.round(
                 (deltaX >= 0 ? 0 : 180)
                     - (Math.atan(deltaY / deltaX) * 57.2957795131)
-        		),
-        value = angle + 90 % 360,
+            ),
+        value = isCompass ? angle + 90 % 360 : angle % 360,
         ratio = value / 360;
     return range * ratio + this.min;
 };
@@ -6571,13 +6617,19 @@ DialMorph.prototype.setExtent = function (aPoint) {
 };
 
 DialMorph.prototype.render = function (ctx) {
-    var i, angle, x1, y1, x2, y2,
+    var i, angle, x1, y1, x2, y2, ta,
         light = this.color.lighter().toString(),
         range = this.max - this.min,
         ticks = range / this.tick,
         face = this.radius * 0.75,
         inner = face * 0.85,
         outer = face * 0.95;
+
+    if (this.bearings === 'compass') {
+        angle = (this.value - this.min) * (Math.PI * 2) / range - Math.PI / 2;
+    } else { // 'math'
+        angle = (this.value - this.min) * (Math.PI * -2) / range;
+    }
 
     // draw a light border:
     ctx.fillStyle = light;
@@ -6608,16 +6660,15 @@ DialMorph.prototype.render = function (ctx) {
     ctx.fill();
 
     // fill value
-    angle = (this.value - this.min) * (Math.PI * 2) / range - Math.PI / 2;
     ctx.fillStyle = (this.fillColor || this.color.darker()).toString();
     ctx.beginPath();
     ctx.arc(
         this.radius,
         this.radius,
         face,
-        Math.PI / -2,
+        this.bearings === 'compass' ? Math.PI / -2 : 0,
         angle,
-        false
+        this.bearings === 'math'
     );
     ctx.lineTo(this.radius, this.radius);
     ctx.closePath();
@@ -6627,12 +6678,12 @@ DialMorph.prototype.render = function (ctx) {
     ctx.strokeStyle = new Color(35, 35, 35).toString();
     ctx.lineWidth = 1;
     for (i = 0; i < ticks; i += 1) {
-        angle = (i - 3) * (Math.PI * 2) / ticks - Math.PI / 2;
+        ta = (i - 3) * (Math.PI * 2) / ticks - Math.PI / 2;
         ctx.beginPath();
-        x1 = this.radius + Math.cos(angle) * inner;
-        y1 = this.radius + Math.sin(angle) * inner;
-        x2 = this.radius + Math.cos(angle) * outer;
-        y2 = this.radius + Math.sin(angle) * outer;
+        x1 = this.radius + Math.cos(ta) * inner;
+        y1 = this.radius + Math.sin(ta) * inner;
+        x2 = this.radius + Math.cos(ta) * outer;
+        y2 = this.radius + Math.sin(ta) * outer;
         ctx.moveTo(x1, y1);
         ctx.lineTo(x2, y2);
         ctx.stroke();
@@ -6656,7 +6707,6 @@ DialMorph.prototype.render = function (ctx) {
     // draw the inner hand:
     ctx.strokeStyle = 'black';
     ctx.lineWidth = 1;
-    angle = (this.value - this.min) * (Math.PI * 2) / range - Math.PI / 2;
     outer = face * 0.8;
     x1 = this.radius + Math.cos(angle) * inner;
     y1 = this.radius + Math.sin(angle) * inner;
@@ -6685,7 +6735,6 @@ DialMorph.prototype.render = function (ctx) {
     ctx.stroke();
 
     // draw the outer hand:
-    angle = (this.value - this.min) * (Math.PI * 2) / range - Math.PI / 2;
     x1 = this.radius + Math.cos(angle) * face;
     y1 = this.radius + Math.sin(angle) * face;
     x2 = this.radius + Math.cos(angle) * (this.radius - 1);
@@ -7510,7 +7559,7 @@ InspectorMorph.prototype.init = function (target) {
     // override inherited properties:
     this.isDraggable = true;
     this.border = 1;
-    this.edge = MorphicPreferences.isFlat ? 1 : 5;
+    this.edge = MorphicPreferences.isFlat ? 3 : 5;
     this.color = new Color(60, 60, 60);
     this.borderColor = new Color(95, 95, 95);
     this.fps = 25;
@@ -8079,6 +8128,21 @@ MenuMorph.prototype.addLine = function (width) {
     this.items.push([0, width || 1]);
 };
 
+MenuMorph.prototype.addSectionLabel = function (labelText) {
+    this.items.push(new StringMorph(
+        localize(labelText),
+        (this.fontSize || MorphicPreferences.menuFontSize) * 0.85,
+        null, // fontStyle
+        true, // bold
+        null, // italic
+        null, // isNumeric
+        null, // shadowOffset
+        null, // shadowColor
+        new Color(170, 170, 170),
+        null // fontName
+    ));
+};
+
 MenuMorph.prototype.createLabel = function () {
     var text;
     if (this.label !== null) {
@@ -8117,7 +8181,7 @@ MenuMorph.prototype.createItems = function () {
     this.children.forEach(m => m.destroy());
     this.children = [];
     if (!this.isListContents) {
-        this.edge = MorphicPreferences.isFlat ? 0 : 5;
+        this.edge = MorphicPreferences.isFlat ? 3 : 5;
         this.border = MorphicPreferences.isFlat ? 1 : 2;
     }
     this.color = WHITE;
@@ -8140,6 +8204,7 @@ MenuMorph.prototype.createItems = function () {
     this.items.forEach(tuple => {
         isLine = false;
         if (tuple instanceof StringFieldMorph ||
+                tuple instanceof StringMorph ||
                 tuple instanceof ColorPickerMorph ||
                 tuple instanceof SliderMorph ||
                 tuple instanceof DialMorph) {
@@ -8167,8 +8232,13 @@ MenuMorph.prototype.createItems = function () {
         }
         if (isLine) {
             y += 1;
+        } else if (item instanceof StringMorph) {
+            y += item.height() / 4;
         }
-        item.setPosition(new Point(x, y));
+        item.setPosition(new Point(
+            item instanceof StringMorph ? x + 4 : x,
+            y
+        ));
         this.add(item);
         y = y + item.height();
         if (isLine) {
@@ -8197,6 +8267,7 @@ MenuMorph.prototype.maxWidth = function () {
                     (item.shortcut ? item.shortcut.width() + 4 : 0)
             );
         } else if ((item instanceof StringFieldMorph) ||
+                (item instanceof StringMorph) ||
                 (item instanceof ColorPickerMorph) ||
                 (item instanceof SliderMorph) ||
                 (item instanceof DialMorph)) {
@@ -8677,7 +8748,7 @@ StringMorph.prototype.render = function (ctx) {
     stop = Math.max(this.startMark, this.endMark);
     for (i = start; i < stop; i += 1) {
         p = this.slotPosition(i).subtract(this.position());
-        c = txt.charAt(i);
+        c = String.fromCodePoint(txt.codePointAt(i));
         ctx.fillStyle = this.markedBackgoundColor.toString();
         ctx.fillRect(p.x, p.y, ctx.measureText(c).width + 1 + x,
             fontHeight(this.fontSize) + y);
@@ -9446,7 +9517,7 @@ TextMorph.prototype.render = function (ctx) {
     stop = Math.max(this.startMark, this.endMark);
     for (i = start; i < stop; i += 1) {
         p = this.slotPosition(i).subtract(this.position());
-        c = this.text.charAt(i);
+        c = String.fromCodePoint(this.text.codePointAt(i));
         ctx.fillStyle = this.markedBackgoundColor.toString();
         ctx.fillRect(p.x, p.y, ctx.measureText(c).width + 1,
             fontHeight(this.fontSize));
@@ -11399,7 +11470,7 @@ HandMorph.prototype.processMouseDown = function (event) {
         this.setPosition(new Point(
             event.pageX - posInDocument.x,
             event.pageY - posInDocument.y
-        ));
+        ).divideBy(ZOOM));
     }
 
     // process the actual event
@@ -11462,7 +11533,7 @@ HandMorph.prototype.processTouchStart = function (event) {
         this.touchStartPosition = new Point(
             event.touches[0].pageX,
             event.touches[0].pageY
-        );
+        ).divideBy(ZOOM);
         this.touchHoldTimeout = setInterval( // simulate mouseRightClick
             () => {
                 this.processMouseDown({button: 2});
@@ -11479,7 +11550,10 @@ HandMorph.prototype.processTouchStart = function (event) {
 };
 
 HandMorph.prototype.processTouchMove = function (event) {
-    var pos = new Point(event.touches[0].pageX, event.touches[0].pageY);
+    var pos = new Point(
+            event.touches[0].pageX,
+            event.touches[0].pageY
+        ).divideBy(ZOOM);
     MorphicPreferences.isTouchDevice = true;
     if (this.touchStartPosition.distanceTo(pos) <
             MorphicPreferences.grabThreshold) {
@@ -11571,7 +11645,7 @@ HandMorph.prototype.processMouseMove = function (event) {
     pos = new Point(
         event.pageX - posInDocument.x,
         event.pageY - posInDocument.y
-    );
+    ).divideBy(ZOOM);
 
     this.setPosition(pos);
 
@@ -11754,7 +11828,6 @@ HandMorph.prototype.processDrop = function (event) {
             trg.droppedSVG(pic, aFile.name);
             bulkDrop();
         };
-        frd = new FileReader();
         frd.onloadend = (e) => pic.src = e.target.result;
         frd.readAsDataURL(aFile);
     }
@@ -11794,7 +11867,6 @@ HandMorph.prototype.processDrop = function (event) {
             })();
         };
 
-        frd = new FileReader();
         frd.onloadend = (e) => pic.src = e.target.result;
         frd.readAsDataURL(aFile);
     }
@@ -12062,13 +12134,20 @@ WorldMorph.prototype.fullDrawOn = function (aContext, aRect) {
 };
 
 WorldMorph.prototype.updateBroken = function () {
-    var ctx = this.worldCanvas.getContext('2d');
+    var ctx = this.worldCanvas.getContext('2d'),
+        i;
     this.condenseDamages();
+    for (i = 0; i < 4; i += 1) { // kludge alert:
+        ctx.restore(); // make sure to hit rock-bottom scale
+    }
+    ctx.save();
+    ctx.scale(ZOOM, ZOOM);
     this.broken.forEach(rect => {
         if (rect.extent().gt(ZERO)) {
             this.fullDrawOn(ctx, rect);
         }
     });
+    ctx.restore();
     this.broken = [];
 };
 
@@ -12164,15 +12243,14 @@ WorldMorph.prototype.fillPage = function () {
     }
     if (this.worldCanvas.width !== clientWidth) {
         this.worldCanvas.width = clientWidth;
-        this.setWidth(clientWidth);
     }
     if (this.worldCanvas.height !== clientHeight) {
         this.worldCanvas.height = clientHeight;
-        this.setHeight(clientHeight);
     }
+    this.setExtent(new Point(clientWidth, clientHeight).divideBy(ZOOM));
     this.children.forEach(child => {
         if (child.reactToWorldResize) {
-            child.reactToWorldResize(this.bounds.copy());
+            child.reactToWorldResize(this.bounds);
         }
     });
 };
@@ -12186,6 +12264,11 @@ WorldMorph.prototype.initRetina = function () {
     this.worldCanvas.style.height = canvasHeight + 'px';
     this.worldCanvas.height = canvasHeight;
     this.setHeight(canvasHeight);
+};
+
+WorldMorph.prototype.zoom = function (factor = 1) {
+    ZOOM = Math.max(factor, 1);
+    this.fillPage();
 };
 
 // WorldMorph scheduling:
@@ -12205,6 +12288,33 @@ WorldMorph.prototype.schedule = function (callback, timeout) {
     );
     this.animations.push(schedule);
     return schedule;
+};
+
+WorldMorph.prototype.once = function (
+    conditionCallback,
+    actionCallback
+) {
+    // run a function - the actionCallback - once the given condition
+    // has been met, answer an Animation object
+    var condition = new Animation(
+        nop, // setter
+        nop, // getter
+        0, // delta
+        0, // duration msecs
+        nop, // easing
+        nop // onComplete
+    );
+
+    condition.step = function () {
+        if (!this.isActive) {return; }
+        if (conditionCallback()) {
+            this.isActive = false;
+            actionCallback();
+        }
+    };
+
+    this.animations.push(condition);
+    return condition;
 };
 
 // WorldMorph global pixel access:
@@ -12528,6 +12638,22 @@ WorldMorph.prototype.contextMenu = function () {
     if (this.isDevMode) {
         menu.addItem("demo...", 'userCreateMorph', 'sample morphs');
         menu.addLine();
+        menu.addItem(
+            "zoom...",
+            () => {
+                this.prompt(
+                    menu.title + '\nzoom:',
+                    num => this.zoom(num / 100),
+                    this,
+                    Math.round(ZOOM * 100).toString(),
+                    null,
+                    100,
+                    500,
+                    true
+                );
+            },
+            'set the global\nmagnification'
+        );
         menu.addItem("hide all...", 'hideAll');
         menu.addItem("show all...", 'showAllHiddens');
         menu.addItem(

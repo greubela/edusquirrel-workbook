@@ -30,7 +30,7 @@ case class CreateRobotWorkbook() extends WorkbookFactory {
   override def createWorkbook: Workbook = workbook(key("workbookTitle"),
     WorkbookSection.titled(ElementId("robot-overview"), key("overviewTitle"), List(ExerciseContainer(ElementId("robot-overview-box"), key("overviewTitle"),
       List(ContentDisplay.text(ElementId("robot-overview-text"), key("overviewText")), ContentDisplay.text(ElementId("robot-credits"), key("credits")))))) +:
-      RobotQuests.chapters.map(chapter), User.Anonymous)
+      RobotQuests.chapters.map(chapter), User.AndreGreubel)
 
   private def chapter(chapter: RobotChapter): WorkbookSection =
     WorkbookSection.titled(ElementId(s"robot-${chapter.key}"), key(s"${chapter.key}Title"), chapter.quests.map(quest =>

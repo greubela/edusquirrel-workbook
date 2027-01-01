@@ -4,7 +4,6 @@ import it.evadid.workbook.elements.{ContentView, DrawingSource}
 
 import it.evadid.workbook.interactions.programming.{MaxCommandUsage, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingExerciseStage, ProgrammingGraders}
 
-import it.evadid.vm.code.defining.BeCallableReference
 import it.evadid.workbook.elements.display.ColumnPanel
 
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageConfig}

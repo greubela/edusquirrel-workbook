@@ -325,8 +325,9 @@
   },
   "s4StepsTitle": "Cookie banners step by step",
   "s4Steps": {
-    "markdown": "Look at the following cookie banners, which are shown one after another on a website. **Describe** for each step which dark patterns you notice."
+    "markdown": "Look at the following cookie banners, which are shown one after another on a website. **Mark** for each step where you notice dark patterns, and **describe** them."
   },
+  "darkPatternHow": "Which trick is used here?",
   "s4AfterHere": "After clicking “here”:",
   "s4AfterNext": "After clicking “Next”:",
   "s4ResearchTitle": "Investigating cookie banners",

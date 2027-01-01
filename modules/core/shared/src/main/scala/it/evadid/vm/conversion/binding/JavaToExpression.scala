@@ -2,7 +2,7 @@ package it.evadid.vm.conversion.binding
 
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable}
-import it.evadid.vm.code.usage.{BeCallTarget, BeFunctionCall}
+import it.evadid.vm.code.usage.{BeFunctionCall}
 
 /** Java's part of binding ([[ParsedProgramBuilder.arranged]]): the neutral program of
   * [[it.evadid.vm.conversion.javacode.JavaToNeutral]] bound as Java runs it. Constructs without a shared form stay
@@ -14,10 +14,10 @@ private[conversion] object JavaToExpression {
     * all static methods already in scope, so the methods come before the first field whose initializer calls one.
     */
   def arranged(statements: List[BeExpression]): List[BeExpression] = {
-    val methods = statements.collect { case definition: BeDefineFunction => definition.functionTypeInfo.displayName }.toSet
+    val methods = statements.collect { case definition: BeDefineFunction => definition.signature.reference }.toSet
     val (beforeInitializer, fromInitializer) = statements.span {
-      case BeDefineVariable(_, _, Some(value), _) => !value.subtree.exists {
-        case BeFunctionCall(BeCallTarget.Function(definition), _) => methods(definition.functionTypeInfo.displayName)
+      case BeDefineVariable(_, _, Some(value)) => !value.subtree.exists {
+        case call: BeFunctionCall => methods(call.signature.reference)
         case _ => false
       }
       case _ => true

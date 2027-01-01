@@ -36,6 +36,15 @@ site and every standalone workbook (its own controls and storage, even below the
 See [migration scope](../project/digital-workbook-migration.md) for remaining content and
 [startup loading](browser-startup-loading.md) for runtime preheating.
 
+## Exercises shared between workbooks
+
+An exercise that several workbooks contain is built once in
+[CreateSharedSections](../../modules/core/shared/src/main/scala/it/evadid/workbook/content/CreateSharedSections.scala),
+as an `ExerciseContainer` each workbook puts into one of its sections; a part only one workbook adds (the Monks'
+farewell below the snowflake) is passed in. Its texts are the language-map group `sharedSections`, which has every human
+language of these workbooks (`SharedSectionsSpec`). The element IDs are the same in every workbook: answers are stored
+per workbook, and the workbook the exercise came from keeps its saved answers.
+
 ## Language cache
 
 Startup mounts before restoring cached translations; labels update through

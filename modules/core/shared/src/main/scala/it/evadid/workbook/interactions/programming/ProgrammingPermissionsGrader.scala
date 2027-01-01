@@ -1,11 +1,10 @@
 package it.evadid.workbook.interactions.programming
 
-import it.evadid.vm.code.defining.BeCallableReference
+import it.evadid.vm.code.defining.{BeDefineAttribute, BeDefineClass, BeDefineFunction, BeDefineVariable, BeIntrinsic}
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.*
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeIntrinsic}
 import it.evadid.vm.code.errors.BeSourcePlaceholder
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
@@ -74,17 +73,17 @@ final case class ProgrammingPermissionsGrader(
       case _: BeWhile => forbidden(ProgramStructure.WhileLoop)
       case _: BeFor => forbidden(ProgramStructure.ForLoop)
       case _: BeForEach => forbidden(ProgramStructure.ForEachLoop)
-      case _: BeDefineVariable | _: BeAssignVariable => forbidden(ProgramStructure.Variables)
+      case _: BeDefineVariable | _: BeDefineAttribute | _: BeAssignVariable => forbidden(ProgramStructure.Variables)
       case function: BeDefineFunction if !entry.contains(function) && !BeProgram.isUnusedCode(function) =>
         forbidden(ProgramStructure.Functions)
       case _: BeDefineClass => forbidden(ProgramStructure.Classes)
       case _: BeReturn => forbidden(ProgramStructure.Return)
-      case call: BeFunctionCall if ListFunctionality.isListOperation(call.funcDef) ||
-        SetFunctionality.isSetOperation(call.funcDef) || DictFunctionality.isDictOperation(call.funcDef) ||
-        call.funcDef.intrinsic.contains(BeIntrinsic.TextSplit) =>
+      case call: BeFunctionCall if ListFunctionality.isListOperation(call.signature) ||
+        SetFunctionality.isSetOperation(call.signature) || DictFunctionality.isDictOperation(call.signature) ||
+        call.signature.intrinsic.contains(BeIntrinsic.TextSplit) =>
         forbidden(ProgramStructure.Collections)
       case call: BeFunctionCall if ProgrammingPermissionsGrader.isNegativeNumber(call) => Nil
-      case call: BeFunctionCall if call.isOperator || call.funcDef.intrinsic.exists {
+      case call: BeFunctionCall if call.isOperator || call.signature.intrinsic.exists {
         case BeIntrinsic.Turtle | BeIntrinsic.Print | BeIntrinsic.PrintErr | BeIntrinsic.PrintInline | BeIntrinsic.PrintInlineErr | BeIntrinsic.FetchText => false
         case _ => true // Numeric/text built-ins are operators, independently of their source spelling.
       } => forbidden(ProgramStructure.Operators)
@@ -94,9 +93,9 @@ final case class ProgrammingPermissionsGrader(
     val dependencies = (state.availableDependencies ++ KnownDependencies.libraries).toSeq
     val calls = nodes.collect { case call: BeFunctionCall if !call.isOperator => call }
     val commands = calls.flatMap { call =>
-      val reference = BeCallableReference.of(call.funcDef)
+      val reference = call.signature.reference
       val providers = dependencies.filter(dependency => ProgrammingEditorConfig.functions(dependency)
-        .exists(definition => BeCallableReference.of(definition) == reference)) ++ call.funcDef.intrinsic.flatMap {
+        .exists(definition => definition.signature.reference == reference)) ++ call.signature.intrinsic.flatMap {
         case BeIntrinsic.Turtle => Some(KnownDependencies.turtle)
         case BeIntrinsic.Print | BeIntrinsic.PrintErr | BeIntrinsic.PrintInline | BeIntrinsic.PrintInlineErr => Some(KnownDependencies.system)
         case BeIntrinsic.FetchText => Some(KnownDependencies.fetchText)
@@ -116,7 +115,7 @@ object ProgrammingPermissionsGrader {
     * operator. A minus before anything else (`-x`) is the negation operator.
     */
   def isNegativeNumber(call: BeFunctionCall): Boolean =
-    call.operatorSymbol.contains("-") && call.funcDef.inputs.size == 1 && (call.parameterValueMap.values.toSeq match {
+    call.operatorSymbol.contains("-") && call.signature.inputs.size == 1 && (call.parameterValueMap.values.toSeq match {
       case Seq(BeUseValue(BeDataValueLiteral(literal), _)) => literal.trim.toDoubleOption.isDefined
       case _ => false
     })

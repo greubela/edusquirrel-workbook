@@ -52,6 +52,23 @@ class ParsedTypeInferenceSpec extends FunSuite {
       .foreach(line => assert(java.contains(line), clues(line, java)))
   }
 
+  test("an attribute that starts as None takes the type of the objects assigned to it; a number's keeps none, as Java's cannot be empty") {
+    val node = "class Node:\n    def __init__(self, value):\n        self.value = value\n        self.next = None\n        self.count = None\n"
+    Seq(node + "    def append(self, other):\n        self.next = other\na = Node(3)\na.append(Node(4))\na.count = 1\n",
+      node + "a = Node(3)\na.next = Node(4)\na.count = 1\n").foreach { python =>
+      val code = java(python)
+      Seq("public Node next;", "public Object count;", "this.next = null;").foreach(line => assert(code.contains(line), clues(line, code)))
+    }
+  }
+
+  test("methods returning a value take its type: an attribute's, another method's, an argument's that is passed on") {
+    val code = java("class Box:\n    def __init__(self, size):\n        self.size = size\n    def get(self):\n        return self.size\n" +
+      "    def double(self):\n        return self.get() * 2\n    def same(self):\n        return self\n\ndef boxed(n):\n    return Box(n)\n\n" +
+      "print(boxed(3).same().double())\n")
+    Seq("public int size;", "public int get() {", "public int double_() {", "public Box same() {", "public static Box boxed(int n) {")
+      .foreach(line => assert(code.contains(line), clues(line, code)))
+  }
+
   test("a variable takes the type all its values agree on, numbers widening, in the module and in functions") {
     val code = java("x = 0\nx = x + 0.5\nprint(x)\n\ndef half():\n    y = 1\n    y = y / 2\n    return y\n\nprint(half())\n")
     Seq("static double x = 0.0;", "double y = 1.0;", "static double half() {").foreach(line => assert(code.contains(line), clues(line, code)))

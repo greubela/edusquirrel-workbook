@@ -6,10 +6,9 @@ import it.evadid.vm.types.{BeChildRole, BeScope}
 import munit.FunSuite
 
 class BeUnknownDependencySpec extends FunSuite {
-  private def clazz(name: String) = BeDefineClass(BeEntityName.fromCodeString(name), Nil, Nil)
+  private def clazz(name: String) = BeDefineClass(BeEntityName.fromCodeString(name))
 
-  private def function(name: String) = BeDefineFunction(Nil, None, BeExpression.pass,
-    BeDefineFunction.functionInfo(BeEntityName.fromCodeString(name)))
+  private def function(name: String) = BeFunctionSignature.function(BeEntityName.fromCodeString(name), Nil).defined()
 
   private val original = BeUnknownDependency(List(clazz("Root")), List(clazz("Member")), List(function("helper")))
 

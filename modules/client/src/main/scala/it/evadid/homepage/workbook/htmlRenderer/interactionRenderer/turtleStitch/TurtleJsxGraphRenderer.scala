@@ -3,6 +3,7 @@ package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitc
 import com.raquo.airstream.web.DomEventStream
 import com.raquo.laminar.api.L
 import com.raquo.laminar.api.L.*
+import it.evadid.core.datastructures.color.RGBColor
 import it.evadid.core.datastructures.geometry.Point
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.datastructures.state.{Loadable, LoadableSignals}
@@ -221,6 +222,9 @@ object TurtleJsxGraphRenderer:
           cssClass = "turtle-point", highlightCssClass = "turtle-point is-emphasized"))
       }.toMap
 
+    def showColor(drawn: js.Dynamic, color: Option[RGBColor]): Unit =
+      penColor(color).foreach(css => drawn.rendNode.style.setProperty(PenColorVariable, css))
+
     // The template lies beneath everything and takes no part in hovering.
     scene.template.foreach { line =>
       board.create("segment", js.Array(js.Array(line.start.x, -line.start.y), js.Array(line.end.x, -line.end.y)), js.Dynamic.literal(
@@ -230,8 +234,10 @@ object TurtleJsxGraphRenderer:
 
     val segments: Map[Int, js.Dynamic] = scene.lines.zipWithIndex.map { (line, index) =>
       val classes = lineClasses(line)
-      index -> board.create("segment", js.Array(pointObjects(line.start), pointObjects(line.end)), js.Dynamic.literal(
+      val segment = board.create("segment", js.Array(pointObjects(line.start), pointObjects(line.end)), js.Dynamic.literal(
         cssClass = classes, highlightCssClass = classes, fixed = true, layer = layer(line)))
+      showColor(segment, line.color)
+      index -> segment
     }.toMap
 
     val sectors: Map[Int, (js.Dynamic, AngleSector, Double)] = visibleAngles(scene.angles).map { case (angle, index) =>
@@ -260,9 +266,10 @@ object TurtleJsxGraphRenderer:
         cssClass = "turtle-marker", highlightCssClass = "turtle-marker"))
     }
 
+    // SVG text standing on its position, like the static image's: JSXGraph writes its own colour into the style of HTML text.
     scene.texts.foreach { text =>
-      board.create("text", js.Array(text.position.x, -text.position.y, text.text), js.Dynamic.literal(
-        fixed = true, layer = Layer.Texts, cssClass = "turtle-text", highlightCssClass = "turtle-text"))
+      showColor(board.create("text", js.Array(text.position.x, -text.position.y, text.text), js.Dynamic.literal(
+        fixed = true, display = "internal", anchorY = "bottom", layer = Layer.Texts, cssClass = "turtle-text", highlightCssClass = "turtle-text")), text.color)
     }
 
     def angleLabel(index: Int, sector: AngleSector, radius: Double, classes: String): js.Dynamic = {

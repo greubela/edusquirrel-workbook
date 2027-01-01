@@ -146,10 +146,8 @@ object AnswerText {
   /** Java and Python as written, a deployed answer as that version held it, Snap and trees as their Java conversion. */
   private def programText(program: ProgrammingState): AnswerText = program match {
     case text: ProgrammingStateTextBased => AnswerText(text.toString, Some(text.associatedLanguage))
-    case PseudoProgrammingState(legacy: ConvertibleToProgrammingState.LegacyProgrammingState, _) => legacy.source match {
-      case ConvertibleToProgrammingState.LegacySource.Text(text, language) => AnswerText(text, Some(language))
-      case ConvertibleToProgrammingState.LegacySource.Tree(_) => converted(program)
-    }
+    case PseudoProgrammingState(legacy: ConvertibleToProgrammingState.LegacyProgrammingState, _) =>
+      AnswerText(legacy.text, Some(legacy.associatedLanguage))
     case snap: ProgrammingStateSnapStructured => Try(converted(snap)).getOrElse(AnswerText(snap.projectXml, Some(snap.associatedLanguage)))
     case other => converted(other)
   }

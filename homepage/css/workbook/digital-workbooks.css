@@ -150,8 +150,27 @@ button.pixel-cell { cursor: pointer; }
 /* `:is(*, :hover, :focus):not(:disabled)` outranks the page's general button rules (generic/colors.css), as framed choices do. */
 .flow-chain__remove:is(*, :hover, :focus):not(:disabled) { display: inline-flex; padding: var(--space-xs); border: none; border-radius: var(--radius-pill); background: transparent; color: var(--color-text-secondary); cursor: pointer; }
 .flow-chain__remove:is(:hover, :focus-visible):not(:disabled) { color: var(--color-text-primary); background: var(--color-surface-muted); }
-.flow-chain__add:is(*, :hover, :focus):not(:disabled) { font: inherit; color: var(--textcolor-colored-strong); border: 2px dashed var(--color-background-colored-accented); background: transparent; cursor: pointer; }
-.flow-chain__add:is(:hover, :focus-visible):not(:disabled) { background: var(--color-background-colored); }
+:is(.flow-chain__add, .image-marks__add):is(*, :hover, :focus):not(:disabled) { font: inherit; color: var(--textcolor-colored-strong); border: 2px dashed var(--color-background-colored-accented); background: transparent; cursor: pointer; }
+:is(.flow-chain__add, .image-marks__add):is(:hover, :focus-visible):not(:disabled) { background: var(--color-background-colored); }
 /* Where a dragged station would land: a bar left of the box it would come before; the reorder list's bar
    (.reorder-item--insert-before) stands above its items, as that list runs downwards. */
 .flow-chain__box--insert-before { box-shadow: calc(-1 * var(--space-sm)) 0 0 0 var(--color-accent-primary); }
+
+/* Places marked in a picture (ImageMarksRenderer): numbered pins whose tip is the place, over the picture at any size. */
+.image-marks { --preview-max-height: 75vh; display: flex; flex-direction: column; gap: var(--space-md); }
+.image-marks .workbook-image__overlaid { cursor: crosshair; }
+.image-marks__marks { position: absolute; inset: 0; }
+.image-marks__marks .image-marks__mark { position: absolute; width: 0; height: 0; outline: none; box-shadow: none; --image-mark: var(--color-accent-strong); }
+.image-marks__marks .image-marks__mark--wrong { --image-mark: var(--feedback-incorrect); }
+.image-marks__marks .image-marks__mark:is(:hover, :focus, :focus-within) { z-index: 1; }
+/* A dragged mark keeps the pointer, so that the click that ends the drag is its own and not one on the picture. */
+.image-marks__marks .pointer-drag--active { pointer-events: auto; }
+.image-marks__pin { position: absolute; left: -0.8em; bottom: 0.33em; box-sizing: border-box; width: 1.6em; height: 1.6em; display: grid; place-items: center; border: 2px solid var(--color-text-inverse); border-radius: 50% 50% 50% 0; rotate: -45deg; background: var(--image-mark); color: var(--color-text-inverse); font-weight: var(--font-weight-bold); line-height: 1; }
+.image-marks__pin > span { rotate: 45deg; font-size: var(--font-size-smaller); }
+.image-marks__mark:focus-visible .image-marks__pin { box-shadow: var(--shadow-focus); }
+.image-marks__remove:is(*, :hover, :focus):not(:disabled) { position: absolute; left: 0.6em; bottom: 1.5em; display: none; padding: var(--space-xs); border: 1px solid var(--color-border-soft); border-radius: var(--radius-pill); background: var(--color-surface-base); color: var(--color-text-primary); cursor: pointer; }
+.image-marks__mark:is(:hover, :focus, :focus-within) .image-marks__remove:not(:disabled) { display: inline-flex; }
+/* Enlarged, the picture leaves room for its caption and the button. */
+.image-marks .content-frame:popover-open { --preview-max-height: calc(var(--enlarged-frame-height) - 11rem); }
+.image-marks__controls { margin-top: var(--space-md); align-self: stretch; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-md); }
+.image-marks__hint { flex: 1 1 20ch; color: var(--color-text-secondary); font-size: var(--font-size-sm); }

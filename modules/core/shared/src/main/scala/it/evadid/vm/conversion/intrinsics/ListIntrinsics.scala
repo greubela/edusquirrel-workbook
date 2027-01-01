@@ -3,7 +3,7 @@ package it.evadid.vm.conversion.intrinsics
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, ProgrammingLanguage}
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.defining.{BeDefineFunction, BeIntrinsic}
+import it.evadid.vm.code.defining.{BeFunctionSignature, BeIntrinsic}
 import it.evadid.vm.modules.{DictFunctionality, ListFunctionality, SetFunctionality}
 import it.evadid.vm.conversion.neutral.NeutralOperator
 import it.evadid.vm.diagnostics.UnsupportedReason
@@ -38,7 +38,7 @@ private[vm] object ListIntrinsics extends IntrinsicTheme {
     (Java, "add", 2) -> BeIntrinsic.ListInsert, (Python, "insert", 2) -> BeIntrinsic.ListInsert,
     (Java, "subList", 2) -> BeIntrinsic.ListSlice)
 
-  override def signature(intrinsic: BeIntrinsic, receiver: BeDataType): Option[BeDefineFunction] = receiver match {
+  override def signature(intrinsic: BeIntrinsic, receiver: BeDataType): Option[BeFunctionSignature] = receiver match {
     case BeDataType.ListType(element) => Some(ListFunctionality.method(intrinsic, element))
     case _ => None
   }
@@ -52,7 +52,7 @@ private[vm] object ListIntrinsics extends IntrinsicTheme {
   /** Python's removals without a position from a list whose receiver can be read twice ([[ListFunctionality.Removal]],
     * which defines them and reads them back for the writer): `xs.remove(v)` is [[ListFunctionality.removingFirst]],
     * `xs.pop()` is `xs.pop(len(xs) - 1)`. Then a list's methods; its
-    * functions (`index_of`) and the length function of texts and collections ([[lengthFunction]]).
+    * functions (`index_of`), the length function of texts and collections ([[lengthFunction]]) and their [[EmptyCheck]].
     */
   override private[conversion] val resolutions: Seq[TypedResolution] = Seq(
     (language, use) => use match {
@@ -71,7 +71,8 @@ private[vm] object ListIntrinsics extends IntrinsicTheme {
     (language, use) => use match {
       case TypedUse.Function(name, arguments) => function(language, name, arguments).orElse(length(language, name, arguments))
       case _ => None
-    })
+    },
+    EmptyCheck.resolution)
 
   /** The function `language` writes the list operation `intrinsic` as, taking the list first ([[functions]]). */
   def functionName(language: ProgrammingLanguage, intrinsic: BeIntrinsic): Option[String] =
@@ -86,13 +87,16 @@ private[vm] object ListIntrinsics extends IntrinsicTheme {
 
   /** A text's letters or a collection's items counted by `language`'s length function ([[lengthFunction]]). */
   private def length(language: ProgrammingLanguage, name: String, arguments: List[BeExpression]): Option[Resolved] = arguments match {
-    case List(counted) if lengthFunction(language).contains(name) => (counted.staticInformationExpression.staticType match {
-      case BeDataType.String => Some(TextIntrinsics.call(BeIntrinsic.TextLength, counted, Nil))
-      case _: BeDataType.ListType => Some(ListFunctionality.call(BeIntrinsic.ListLength, counted, Nil))
-      case _: BeDataType.SetType => Some(SetFunctionality.call(BeIntrinsic.SetSize, counted, Nil))
-      case _: BeDataType.DictType => Some(DictFunctionality.call(BeIntrinsic.DictSize, counted, Nil))
-      case _ => None
-    }).map(Resolved.Bound(_))
+    case List(value) if lengthFunction(language).contains(name) => counted(value).map(Resolved.Bound(_))
+    case _ => None
+  }
+
+  /** The number of letters of the text or items of the collection `value`. */
+  private[intrinsics] def counted(value: BeExpression): Option[BeExpression] = value.staticInformationExpression.staticType match {
+    case BeDataType.String => Some(TextIntrinsics.call(BeIntrinsic.TextLength, value, Nil))
+    case _: BeDataType.ListType => Some(ListFunctionality.call(BeIntrinsic.ListLength, value, Nil))
+    case _: BeDataType.SetType => Some(SetFunctionality.call(BeIntrinsic.SetSize, value, Nil))
+    case _: BeDataType.DictType => Some(DictFunctionality.call(BeIntrinsic.DictSize, value, Nil))
     case _ => None
   }
 

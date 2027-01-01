@@ -6,7 +6,7 @@ import it.evadid.vm.execution.turtle.TurtleOperations
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.defining.{BeDefineFunction, BeDependency, BeIntrinsic}
+import it.evadid.vm.code.defining.{BeDependency, BeFunctionSignature, BeIntrinsic}
 import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.code.controlStructures.BeForEach
 import it.evadid.vm.types.BeDataType
@@ -218,14 +218,14 @@ object KnownDependencies {
   def provides(dependencies: Set[BeDependency], intrinsic: BeIntrinsic): Boolean = libraryOf(intrinsic).forall(dependencies.contains)
 
   /** Whether a program depending on `dependencies` has `function` ([[provides]] for its intrinsic). */
-  def provides(dependencies: Set[BeDependency], function: BeDefineFunction): Boolean = function.intrinsic.forall(provides(dependencies, _))
+  def provides(dependencies: Set[BeDependency], function: BeFunctionSignature): Boolean = function.intrinsic.forall(provides(dependencies, _))
 
   /** The libraries whose functions `expression`'s calls bind to, in registry order. */
   def calledIn(expression: BeExpression): Seq[BeDependency] = {
     val calls = expression.subtree.collect { case call: BeFunctionCall => call }
     // The search inside a removal of the first equal item is Python's `xs.remove(v)`, written without `index_of`.
     val removalSearches = calls.flatMap(call => ListFunctionality.removal(call).collect { case ListFunctionality.Removal.First(_) => call.arguments.head })
-    val used = calls.filterNot(call => removalSearches.exists(_ eq call)).flatMap(_.funcDef.intrinsic).toSet
+    val used = calls.filterNot(call => removalSearches.exists(_ eq call)).flatMap(_.signature.intrinsic).toSet
     entries.filter(_.intrinsics.exists(used)).map(_.dependency)
   }
 
@@ -256,7 +256,7 @@ object KnownDependencies {
     */
   def definitionsFor(expression: BeExpression, language: ProgrammingLanguage): Seq[String] =
     requiredBy(expression).filter(language != Python || pythonClass(_).isEmpty).flatMap(_.definition(language)) ++ Option.when(language == Python && expression.subtree.exists {
-      case call: BeFunctionCall => call.funcDef.intrinsic.exists(SystemFunctionality.toErrorStream)
+      case call: BeFunctionCall => call.signature.intrinsic.exists(SystemFunctionality.toErrorStream)
       case _ => false
     })(pythonErrorStreamImport)
 

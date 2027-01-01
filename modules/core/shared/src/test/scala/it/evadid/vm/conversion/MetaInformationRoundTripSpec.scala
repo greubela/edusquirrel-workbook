@@ -31,15 +31,15 @@ class MetaInformationRoundTripSpec extends FunSuite {
     def name(entity: BeEntityName) = entity.universalInterpretation()
 
     def locals(owner: String, function: BeDefineFunction) = SnapMetaHeader.variableTypes(function.body.body)
-      .filterNot((variable, _) => function.inputs.exists(input => name(input.name) == variable))
-      .map((variable, dataType) => (variable, s"local of $owner${name(function.functionTypeInfo.displayName)}", dataType.toString))
+      .filterNot((variable, _) => function.signature.inputs.exists(input => name(input.name) == variable))
+      .map((variable, dataType) => (variable, s"local of $owner${name(function.signature.name)}", dataType.toString))
 
     val body = start.startSequence.toSeq.flatMap(_.body)
     (SnapMetaHeader.programVariables(start).map((variable, dataType) => (variable, "program", dataType.toString)) ++
       body.collect { case function: BeDefineFunction => locals("", function) }.flatten ++
       body.collect { case owner: BeDefineClass =>
-        owner.staticAttributes.map(attribute => (name(attribute.name), s"static of ${name(owner.name)}", attribute.variableType.toString)) ++
-          owner.methods.flatMap(locals(s"${name(owner.name)}.", _))
+        owner.staticAttributes.map(attribute => (name(attribute.signature.name), s"static of ${name(owner.name)}", attribute.signature.attributeType.toString)) ++
+          owner.functions.flatMap(locals(s"${name(owner.name)}.", _))
       }.flatten).toSet
   }
 

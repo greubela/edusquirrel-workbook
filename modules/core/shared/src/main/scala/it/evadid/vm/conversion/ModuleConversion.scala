@@ -138,8 +138,8 @@ private[conversion] object ModuleConversion {
       val name = definition.name.spelling(English)
       (name, -1) -> name
     case definition: BeDefineFunction =>
-      val name = definition.functionTypeInfo.displayName.spelling(English)
-      (name, definition.inputs.size) -> s"$name()"
+      val name = definition.signature.name.spelling(English)
+      (name, definition.signature.inputs.size) -> s"$name()"
   }.toMap
 
   /** Whether a read program holds only definitions (classes, functions, comments) at its top level. */

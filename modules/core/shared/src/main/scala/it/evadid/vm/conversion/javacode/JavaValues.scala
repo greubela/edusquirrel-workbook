@@ -1,14 +1,17 @@
 package it.evadid.vm.conversion.javacode
 
+import it.evadid.vm.code.defining.{
+  BeAttributeSignature, BeDefineClass, BeDefineFunction, BeDefineVariable, BeDependency, BeFunctionKind,
+  BeIntrinsic, BeReference
+}
 import it.evadid.vm.conversion.cfamily.FlooredRemainder
 import it.evadid.vm.diagnostics.{Diagnostic, UnsupportedReason}
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Java}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeDependency, BeIntrinsic}
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment, ProgrammingConversionException}
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
-import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, BeClassReference, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeUseValue}
+import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeClassReference, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeUseValue}
 import it.evadid.vm.conversion.cfamily.WholeDivision
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.intrinsics.{ArduinoIntrinsics, IntrinsicSpellings, OperatorIntrinsics, SystemIntrinsics, TextIntrinsics}
@@ -21,7 +24,7 @@ import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUs
   * (which hide those members), how deeply repetitions nest, and the changes it reported so far, in writing order
   * ([[JavaWritingPatterns]]).
   */
-private[javacode] final case class JavaScope(declared: Set[String], insideMain: Boolean, ownClass: Option[BeEntityName], localNames: Set[String],
+private[javacode] final case class JavaScope(declared: Set[String], insideMain: Boolean, ownClass: Option[BeReference.OfClass], localNames: Set[String],
     repeatDepth: Int, entryClass: Option[BeDefineClass], returnType: Option[BeDataType] = None, reported: Vector[Diagnostic] = Vector.empty) {
   def declaring(name: String): JavaScope = copy(declared = declared + name)
 
@@ -49,8 +52,8 @@ private[javacode] final class JavaNames(humanLanguage: HumanLanguage) {
 
   def className(name: BeEntityName): String = typeName(BeDataType.ClassType(name))
 
-  def isOwnStatic(scope: JavaScope, owner: BeEntityName, member: BeDefineVariable): Boolean =
-    scope.ownClass.exists(_.universalInterpretation() == owner.universalInterpretation()) && !scope.localNames(javaName(member))
+  def isOwnStatic(scope: JavaScope, owner: BeReference.OfClass, member: BeAttributeSignature): Boolean =
+    scope.ownClass.contains(owner) && !scope.localNames(entityName(member.name))
 }
 
 /** Java values: literals, variables, members, calls of functions and intrinsics, operators, text and collection
@@ -83,10 +86,10 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
     case source: BeExpressionUnsupported => source.sourceFor(Java)
     case BeSingleLineComment(text) => s"// ${text.getInLanguage(humanLanguage)}"
     case BeCurrentInstance(_) => "this"
-    case BeClassReference(name) => className(name)
-    case BeMemberAccess(BeClassReference(owner), member) if isOwnStatic(scope, owner, member) => javaName(member)
+    case BeClassReference(owner) => className(owner.name)
+    case BeMemberAccess(BeClassReference(owner), member) if isOwnStatic(scope, owner, member) => entityName(member.name)
     case BeMemberAccess(receiver, member) => s"${operand(receiver, scope)}.${entityName(member.name)}"
-    case BeAssignMember(BeClassReference(owner), member, assigned) if isOwnStatic(scope, owner, member) => s"${javaName(member)} = ${value(assigned, scope)}"
+    case BeAssignMember(BeClassReference(owner), member, assigned) if isOwnStatic(scope, owner, member) => s"${entityName(member.name)} = ${value(assigned, scope)}"
     case BeAssignMember(receiver, member, assigned) => s"${operand(receiver, scope)}.${entityName(member.name)} = ${value(assigned, scope)}"
     case BeUseValue(BeDataValueUnit(), _) => "null"
     case BeUseValue(BeUseValueReference(variable), _) => javaName(variable)
@@ -100,15 +103,15 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
     case other => throw UnsupportedOperationException(s"${other.getClass.getSimpleName} has no Java form.")
   }
 
-  private def call(call: BeFunctionCall, scope: JavaScope): String = call.funcDef.intrinsic match {
+  private def call(call: BeFunctionCall, scope: JavaScope): String = call.signature.intrinsic match {
     case Some(intrinsic) if TextIntrinsics.intrinsics(intrinsic) => textOperation(call, scope)
     case Some(BeIntrinsic.Pi) if IntrinsicSpellings.fieldOf(Java, Seq("pi")).nonEmpty => IntrinsicSpellings.fieldOf(Java, Seq("pi")).mkString
-    case Some(BeIntrinsic.Arduino) if ArduinoIntrinsics.constant(Java, call.funcDef).nonEmpty => ArduinoIntrinsics.constant(Java, call.funcDef).mkString
+    case Some(BeIntrinsic.Arduino) if ArduinoIntrinsics.constant(Java, call.signature).nonEmpty => ArduinoIntrinsics.constant(Java, call.signature).mkString
     case Some(BeIntrinsic.RoundHalfUp) => s"(int) Math.round(${value(call.arguments.head, scope)})"
     case Some(BeIntrinsic.ReadLine) => s"WorkbookInput.readLine(${value(call.arguments.head, scope)})"
     case Some(BeIntrinsic.RandomInteger) => s"WorkbookRandom.between(${call.arguments.map(asNumber(_, BeDataType.Int, scope)).mkString(", ")})"
-    case _ if ListFunctionality.isListOperation(call.funcDef) => listOperation(call, scope)
-    case _ if SetFunctionality.isSetOperation(call.funcDef) || DictFunctionality.isDictOperation(call.funcDef) => setOrDictOperation(call, scope)
+    case _ if ListFunctionality.isListOperation(call.signature) => listOperation(call, scope)
+    case _ if SetFunctionality.isSetOperation(call.signature) || DictFunctionality.isDictOperation(call.signature) => setOrDictOperation(call, scope)
     case Some(intrinsic) if SystemFunctionality.intrinsics(intrinsic) && call.arguments.isEmpty => s"${printer(call)}(\"\")"
     case _ if joinsPrinted(call) =>
       // Joining is left-associative, just like the shared text + operator read from this source.
@@ -116,16 +119,13 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
       s"${printer(call)}(${terms.mkString(" + \" \" + ")})"
     case Some(intrinsic) if builtins(intrinsic) => builtin(call, scope)
     case _ if call.isOperator => operator(call, scope)
-    case _ =>
-      if call.funcDef.functionTypeInfo.isNamed.isEmpty && !call.target.isInstanceOf[BeCallTarget.Constructor] then
-        throw UnsupportedOperationException("Anonymous function calls have no Java form.")
-      s"${callName(call, scope)}(${call.funcDef.inputs.map(input => value(call.parameterValueMap(input), scope)).mkString(", ")})"
+    case _ => s"${callName(call, scope)}(${call.signature.inputs.map(input => value(call.parameterValueMap(input), scope)).mkString(", ")})"
   }
 
   private def textOperation(call: BeFunctionCall, scope: JavaScope): String = {
     val receiver = operand(call.arguments.head, scope)
     val arguments = call.arguments.tail.map(value(_, scope))
-    (call.funcDef.intrinsic.get, method(call, arguments.size)) match {
+    (call.signature.intrinsic.get, method(call, arguments.size)) match {
       case (BeIntrinsic.TextSlice, Some(name)) =>
         val bounds = if TextIntrinsics.isToEnd(call) then Seq(call.arguments(1)) else call.arguments.tail
         s"$receiver.$name(${bounds.map(asNumber(_, BeDataType.Int, scope)).mkString(", ")})"
@@ -160,13 +160,13 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
     val arguments = call.arguments
 
     def spelled = {
-      val name = call.funcDef.universalName
+      val name = call.signature.universalName
       val path = IntrinsicSpellings.spelling(Java, Seq(name), arguments.size)
         .getOrElse(throw ProgrammingConversionException.unsupported(UnsupportedReason.JavaValueCount(name)))
       s"${path.mkString(".")}(${arguments.map(value(_, scope)).mkString(", ")})"
     }
 
-    (call.funcDef.intrinsic.get, arguments) match {
+    (call.signature.intrinsic.get, arguments) match {
       case (BeIntrinsic.ToInteger, Seq(argument)) if !isText(argument) => s"(int) ${operand(argument, scope)}"
       case (BeIntrinsic.ToNumber, Seq(argument)) if !isText(argument) => s"(double) ${operand(argument, scope)}"
       case (BeIntrinsic.ToBoolean, Seq(argument)) => argument.staticInformationExpression.staticType match {
@@ -179,48 +179,45 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
   }
 
   /** Whether `call` prints several values, which Java joins into one text ([[JavaWritingPatterns.PrintedValuesJoined]]). */
-  def joinsPrinted(call: BeFunctionCall): Boolean = call.funcDef.intrinsic.exists(SystemFunctionality.intrinsics) && call.arguments.size > 1
+  def joinsPrinted(call: BeFunctionCall): Boolean = call.signature.intrinsic.exists(SystemFunctionality.intrinsics) && call.arguments.size > 1
 
   /** `System.out.println`, `System.err.print`, …, as the intrinsic table spells console output. */
-  private def printer(call: BeFunctionCall): String = spelled(Seq(SystemIntrinsics.sharedName(call.funcDef.intrinsic.get)), 1)
+  private def printer(call: BeFunctionCall): String = spelled(Seq(SystemIntrinsics.sharedName(call.signature.intrinsic.get)), 1)
 
   /** The Java path of the shared function `path`, from the intrinsic table. */
   private def spelled(path: Seq[String], arity: Int): String = IntrinsicSpellings.spelling(Java, path, arity).map(_.mkString("."))
     .getOrElse(throw ProgrammingConversionException.unsupported(UnsupportedReason.NoJavaForm(path.mkString("."))))
 
   private def callName(call: BeFunctionCall, scope: JavaScope): String = {
-    val definition = call.funcDef
+    val definition = call.signature
     // A library function is named by the library, not kept apart as the program's names are (`SourceNames`).
-    val name = if definition.intrinsic.nonEmpty then styled(definition.functionTypeInfo.displayName) else entityName(definition.functionTypeInfo.displayName)
-
-    def owner = definition.functionTypeInfo.isMethodInClass.getOrElse(throw IllegalArgumentException("Method or constructor has no owning class."))
+    val name = if definition.intrinsic.nonEmpty then styled(definition.name) else entityName(definition.name)
 
     definition.intrinsic match {
-      case None if call.target.isInstanceOf[BeCallTarget.StaticMethod] && scope.ownClass.exists(own =>
-        definition.functionTypeInfo.isMethodInClass.exists(_.name.universalInterpretation() == own.universalInterpretation())) => name
+      case None if call.signature.kind.isInstanceOf[BeFunctionKind.StaticMethod] && definition.owner == scope.ownClass => name
       case Some(intrinsic) if SystemFunctionality.intrinsics(intrinsic) => printer(call)
       case Some(BeIntrinsic.Turtle) => spelled(Seq("turtle", definition.universalName), call.arguments.size)
       case Some(BeIntrinsic.Arduino) => ArduinoFunctionality.qualified(definition).get
       case Some(BeIntrinsic.Robot) => s"${RobotFunctionality.moduleName}.$name"
       case Some(intrinsic) if KnownDependencies.javaCall(intrinsic).nonEmpty => KnownDependencies.javaCall(intrinsic).get
-      case _ if call.target.isInstanceOf[BeCallTarget.Function] && !scope.insideMain &&
+      case _ if call.signature.owner.isEmpty && !scope.insideMain &&
         moduleFunctions(definition.universalName) => "Main." + name
-      case _ => call.target match {
-        case BeCallTarget.Function(_) => name
-        case BeCallTarget.InstanceMethod(receiver, _) => operand(receiver, scope) + "." + name
-        case BeCallTarget.StaticMethod(_) => className(owner.name) + "." + name
-        case BeCallTarget.Constructor(_) => "new " + className(owner.name)
+      case _ => definition.kind match {
+        case BeFunctionKind.Method(_, _) => call.receiver.map(operand(_, scope)).mkString + "." + name
+        case BeFunctionKind.StaticMethod(owner, _) => className(owner.name) + "." + name
+        case BeFunctionKind.Constructor(owner) => "new " + className(owner.name)
+        case BeFunctionKind.Function(_) | BeFunctionKind.Operator(_, _) => name
       }
     }
   }
 
   private def isToText(expression: BeExpression): Boolean = expression match {
-    case call: BeFunctionCall => call.funcDef.intrinsic.contains(BeIntrinsic.ToText) && call.arguments.size == 1
+    case call: BeFunctionCall => call.signature.intrinsic.contains(BeIntrinsic.ToText) && call.arguments.size == 1
     case _ => false
   }
 
   private def operator(call: BeFunctionCall, scope: JavaScope): String = {
-    val symbol = call.funcDef.universalName
+    val symbol = call.signature.universalName
     val values = call.arguments
 
     // Java compares text by content with equals, and only booleans are truth values.
@@ -283,21 +280,21 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
     * widen or narrow, so values of another number type are cast to the item type.
     */
   private def listOperation(call: BeFunctionCall, scope: JavaScope): String = {
-    val element = call.funcDef.intrinsic match {
-      case Some(BeIntrinsic.ListOf | BeIntrinsic.ListFilled | BeIntrinsic.ListTable | BeIntrinsic.ListFrom) => call.funcDef.outputs.get.variableType match {
+    val element = call.signature.intrinsic match {
+      case Some(BeIntrinsic.ListOf | BeIntrinsic.ListFilled | BeIntrinsic.ListTable | BeIntrinsic.ListFrom) => call.signature.output.get.variableType match {
         case BeDataType.ListType(item) => item
         case _ => BeDataType.AnyType
       }
-      case _ => ListFunctionality.elementOf(call.target.receiver.get)
+      case _ => ListFunctionality.elementOf(call.receiver.get)
     }
 
-    def list = operand(call.target.receiver.get, scope)
+    def list = operand(call.receiver.get, scope)
 
     def item(expression: BeExpression) = asNumber(expression, element, scope)
 
     def index(expression: BeExpression) = asNumber(expression, BeDataType.Int, scope)
 
-    (call.funcDef.intrinsic.get, call.arguments) match {
+    (call.signature.intrinsic.get, call.arguments) match {
       case (BeIntrinsic.ListSlice, Seq(start, end)) if method(call, 2).nonEmpty =>
         s"new ArrayList<>($list.${method(call, 2).mkString}(${index(start)}, ${index(end)}))"
       case (_, arguments) if method(call, arguments.size).nonEmpty => methodCall(call, list, scope)
@@ -305,7 +302,7 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
       case (BeIntrinsic.ListOf, items) => s"new ArrayList<>(List.of(${items.map(item).mkString(", ")}))"
       case (BeIntrinsic.ListFilled, Seq(length, filler)) => s"new ArrayList<>(Collections.nCopies(${index(length)}, ${item(filler)}))"
       case (BeIntrinsic.ListTable, Seq(rows, columns, filler)) =>
-        s"WorkbookLists.table(${index(rows)}, ${index(columns)}, ${asNumber(filler, call.funcDef.inputs.last.variableType, scope)})"
+        s"WorkbookLists.table(${index(rows)}, ${index(columns)}, ${asNumber(filler, call.signature.inputs.last.variableType, scope)})"
       case (BeIntrinsic.ListFrom, Seq(collection)) => s"new ArrayList<>(${value(collection, scope)})"
       case (other, _) => throw IllegalArgumentException(s"$other is not a list operation")
     }
@@ -321,20 +318,20 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
     * `new LinkedHashSet<>(c)`, `new LinkedHashMap<>(d)`. Items, keys and values are cast to the boxed type like list items.
     */
   private def setOrDictOperation(call: BeFunctionCall, scope: JavaScope): String = {
-    val (element, key, entryType) = call.funcDef.intrinsic.get match {
-      case BeIntrinsic.SetOf | BeIntrinsic.DictOf | BeIntrinsic.SetFrom | BeIntrinsic.DictFrom => call.funcDef.outputs.get.variableType match {
+    val (element, key, entryType) = call.signature.intrinsic.get match {
+      case BeIntrinsic.SetOf | BeIntrinsic.DictOf | BeIntrinsic.SetFrom | BeIntrinsic.DictFrom => call.signature.output.get.variableType match {
         case BeDataType.SetType(item) => (item, BeDataType.AnyType, BeDataType.AnyType)
         case BeDataType.DictType(keyType, valueType) => (BeDataType.AnyType, keyType, valueType)
         case _ => (BeDataType.AnyType, BeDataType.AnyType, BeDataType.AnyType)
       }
-      case _ if SetFunctionality.isSetOperation(call.funcDef) =>
-        (SetFunctionality.elementOf(call.target.receiver.get), BeDataType.AnyType, BeDataType.AnyType)
+      case _ if SetFunctionality.isSetOperation(call.signature) =>
+        (SetFunctionality.elementOf(call.receiver.get), BeDataType.AnyType, BeDataType.AnyType)
       case _ =>
-        val (keyType, valueType) = DictFunctionality.typesOf(call.target.receiver.get)
+        val (keyType, valueType) = DictFunctionality.typesOf(call.receiver.get)
         (BeDataType.AnyType, keyType, valueType)
     }
 
-    def receiver = operand(call.target.receiver.get, scope)
+    def receiver = operand(call.receiver.get, scope)
 
     def item(argument: BeExpression) = asNumber(argument, element, scope)
 
@@ -342,7 +339,7 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
 
     def valued(argument: BeExpression) = asNumber(argument, entryType, scope)
 
-    (call.funcDef.intrinsic.get, call.arguments) match {
+    (call.signature.intrinsic.get, call.arguments) match {
       case (BeIntrinsic.SetOf, Nil) => "new LinkedHashSet<>()"
       case (BeIntrinsic.SetOf, items) => s"new LinkedHashSet<>(List.of(${items.map(item).mkString(", ")}))"
       case (BeIntrinsic.SetFrom, Seq(collection)) => s"new LinkedHashSet<>(${value(collection, scope)})"
@@ -364,13 +361,13 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
   /** The method Java writes `call`'s operation with `arity` arguments as, from the themes' tables
     * ([[IntrinsicSpellings.methodName]]), as the binder reads it.
     */
-  private def method(call: BeFunctionCall, arity: Int): Option[String] = call.funcDef.intrinsic.flatMap(IntrinsicSpellings.methodName(Java, _, arity))
+  private def method(call: BeFunctionCall, arity: Int): Option[String] = call.signature.intrinsic.flatMap(IntrinsicSpellings.methodName(Java, _, arity))
 
   /** `receiver.name(arguments)` for a collection operation Java writes as a [[method]]; each argument cast to its
     * input's type like list items.
     */
   private def methodCall(call: BeFunctionCall, receiver: String, scope: JavaScope): String =
-    s"$receiver.${method(call, call.arguments.size).mkString}(${call.funcDef.inputs.map(input => asNumber(call.parameterValueMap(input), input.variableType, scope)).mkString(", ")})"
+    s"$receiver.${method(call, call.arguments.size).mkString}(${call.signature.inputs.map(input => asNumber(call.parameterValueMap(input), input.variableType, scope)).mkString(", ")})"
 
   /** Whether Java computes `expression` as an `int`: whole numbers, `int`s and loop counters, truncations and their
     * sums, differences and products.
@@ -378,9 +375,9 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
   def isJavaInt(expression: BeExpression, wholeRemainder: Boolean = false): Boolean = expression match {
     case literal@BeUseValue(_: BeDataValueLiteral, _) => BeUseValue.wholeNumber(literal).nonEmpty
     case BeUseValue(BeUseValueReference(variable), _) => loopCounters(variable) || variable.variableType == BeDataType.Int
-    case call: BeFunctionCall if call.funcDef.intrinsic.contains(BeIntrinsic.ToInteger) => true
+    case call: BeFunctionCall if call.signature.intrinsic.contains(BeIntrinsic.ToInteger) => true
     case call: BeFunctionCall if call.isOperator =>
-      val operator = call.funcDef.universalName
+      val operator = call.signature.universalName
       (Set("+", "-", "*")(operator) || wholeRemainder && operator == "fmod") &&
         call.arguments.nonEmpty && call.arguments.forall(isJavaInt(_, wholeRemainder))
     case other => other.staticInformationExpression.staticType == BeDataType.Int

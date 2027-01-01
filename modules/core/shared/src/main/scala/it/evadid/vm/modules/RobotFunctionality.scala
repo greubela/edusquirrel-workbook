@@ -1,7 +1,7 @@
 package it.evadid.vm.modules
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, HumanLanguage}
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeIntrinsic}
+import it.evadid.vm.code.defining.{BeDefineClass, BeDefineVariable, BeFunctionKind, BeFunctionSignature, BeIntrinsic, BeReference}
 import it.evadid.vm.execution.robot.Heading
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.vm.types.BeDataType
@@ -93,19 +93,18 @@ object RobotFunctionality {
   def canonical(name: String): Option[Operation] = byCanonical.get(name)
 
   /** The operation `definition` calls, if it is one of the library's. */
-  def operation(definition: BeDefineFunction): Option[Operation] =
+  def operation(definition: BeFunctionSignature): Option[Operation] =
     Option.when(definition.intrinsic.contains(BeIntrinsic.Robot))(definition.universalName).flatMap(byCanonical.get)
 
   lazy val library: BeDefineClass = {
-    val signatures = operations.map(operation => BeDefineClass.MethodSignature(operation.name, Nil,
-      operation.result.map(BeDefineVariable(BeEntityName.fromLiteral("result"), _)))).toList
-    val definition = BeDefineClass.withMethods(BeEntityName.fromLiteral(moduleName), Nil, signatures)
-    definition.copy(methods = definition.methods.map(method => method.copy(
-      functionTypeInfo = method.functionTypeInfo.copy(funcType = BeDefineFunction.StaticMethod), intrinsic = Some(BeIntrinsic.Robot))))
+    val name = BeEntityName.fromLiteral(moduleName)
+    BeDefineClass(name, methods = operations.map(operation => BeFunctionSignature(
+      BeFunctionKind.StaticMethod(BeReference.OfClass(name), operation.name), Nil,
+      operation.result.map(BeDefineVariable(BeEntityName.fromLiteral("result"), _)), Some(BeIntrinsic.Robot)).defined()).toList)
   }
 
   /** The library's method for `operation`; every operation has one, by construction of [[library]]. */
-  def method(operation: Operation): BeDefineFunction = library.methods.find(_.universalName == operation.canonical).get
+  def method(operation: Operation): BeFunctionSignature = library.methods.map(_.signature).find(_.universalName == operation.canonical).get
 }
 
 /** One recorded call of a robot operation: its canonical name and, for a query, what it answered. */

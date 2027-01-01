@@ -104,6 +104,7 @@ case object HtmlProgrammingExerciseRenderer extends LineBasedRenderingFactory[Pr
     val answer = fullInfo.interactions.boundVar(element, UpdateImportance.MAJOR)
     ProgrammingExerciseLine(fullInfo, part, answer, config(element), task,
       overviewCards = previewCards(fullInfo, element, answer.signal, element.overviewPreviews),
+      offersDrawing = element.lineShowsDrawing,
       modules = () => previewCards(fullInfo, element, answer.signal, element.sidePreviews),
       sources = DerivedContentView.Sources(fullInfo, Some(element -> answer.signal)))
   }

@@ -5,8 +5,7 @@ import it.evadid.vm.conversion.intrinsics.{CoreLibrary, IntrinsicSpellings}
 import it.evadid.vm.types.BeDataType.AnyType
 
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.controlStructures.BeSequence
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeDependency, BeIntrinsic}
+import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeDependency, BeFunctionKind, BeFunctionSignature}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.modules.SystemFunctionality
 import it.evadid.vm.conversion.layer.{BehaviorDifference, PatternInfo, SourceIdentity}
@@ -22,9 +21,9 @@ private[conversion] object SymbolTable {
   object KnownStructure {
     final case class Variable(name: String, variable: BeDefineVariable) extends KnownStructure
 
-    final case class Function(name: String, function: BeDefineFunction) extends KnownStructure
+    final case class Function(name: String, function: BeFunctionSignature) extends KnownStructure
 
-    final case class Operator(name: String, function: BeDefineFunction) extends KnownStructure
+    final case class Operator(name: String, function: BeFunctionSignature) extends KnownStructure
 
     final case class Class(name: String, clazz: BeDefineClass) extends KnownStructure
   }
@@ -50,18 +49,18 @@ private[conversion] object SymbolTable {
     */
   final case class CurrentlyKnownStructures(
       variables: Map[String, BeDefineVariable],
-      functions: Map[String, BeDefineFunction],
-      operators: Map[(String, Int), List[BeDefineFunction]],
+      functions: Map[String, BeFunctionSignature],
+      operators: Map[(String, Int), List[BeFunctionSignature]],
       classes: Map[String, BeDefineClass],
-      overloads: Map[(String, Int), BeDefineFunction] = Map.empty
+      overloads: Map[(String, Int), BeFunctionSignature] = Map.empty
   ) {
     def addVariable(name: String, variable: BeDefineVariable): CurrentlyKnownStructures =
       copy(variables = variables.updated(name, variable))
 
-    def addFunction(name: String, function: BeDefineFunction): CurrentlyKnownStructures =
+    def addFunction(name: String, function: BeFunctionSignature): CurrentlyKnownStructures =
       copy(functions = functions.updated(name, function), overloads = overloads.updated(name -> function.inputs.size, function))
 
-    def addOperator(name: String, function: BeDefineFunction): CurrentlyKnownStructures = {
+    def addOperator(name: String, function: BeFunctionSignature): CurrentlyKnownStructures = {
       val key = name -> function.inputs.length
       val existing = operators.getOrElse(key, List.empty)
       val updatedList =
@@ -73,7 +72,7 @@ private[conversion] object SymbolTable {
       )
     }
 
-    def removeOperator(key: (String, Int), function: BeDefineFunction): CurrentlyKnownStructures =
+    def removeOperator(key: (String, Int), function: BeFunctionSignature): CurrentlyKnownStructures =
       copy(operators = operators.updatedWith(key)(_.map(_.filterNot(_ eq function))))
 
     def addClass(name: String, clazz: BeDefineClass): CurrentlyKnownStructures =
@@ -89,7 +88,7 @@ private[conversion] object SymbolTable {
 
   object CurrentlyKnownStructures {
     val empty: CurrentlyKnownStructures =
-      CurrentlyKnownStructures(Map.empty, Map.empty, Map.empty[(String, Int), List[BeDefineFunction]], Map.empty)
+      CurrentlyKnownStructures(Map.empty, Map.empty, Map.empty[(String, Int), List[BeFunctionSignature]], Map.empty)
 
     def fromKnown(structures: Seq[KnownStructure]): CurrentlyKnownStructures =
       structures.foldLeft(empty)(_ + _)
@@ -117,10 +116,10 @@ private[conversion] object SymbolTable {
   final case class ParseContext(
       structures: CurrentlyKnownStructures,
       scopes: List[Map[String, BeDefineVariable]],
-      functionsByName: Map[String, BeDefineFunction],
+      functionsByName: Map[String, BeFunctionSignature],
       declaredCallableNames: Set[String],
       definedVariables: List[BeDefineVariable],
-      definedFunctions: List[BeDefineFunction],
+      definedFunctions: List[BeFunctionSignature],
       definedClasses: List[BeDefineClass],
       currentClass: Option[BeDefineClass],
       dependencies: Set[BeDependency],
@@ -188,10 +187,10 @@ private[conversion] object SymbolTable {
     /** Binds a function's signature before its body is read, so recursive calls know its parameters and
       * result; [[registerFunction]] then replaces it with the built definition.
       */
-    def declareFunction(name: String, signature: BeDefineFunction): ParseContext =
+    def declareFunction(name: String, signature: BeFunctionSignature): ParseContext =
       copy(functionsByName = functionsByName.updated(name, signature), structures = structures.addFunction(name, signature))
 
-    def registerFunction(name: String, function: BeDefineFunction, isOperator: Boolean = false): ParseContext =
+    def registerFunction(name: String, function: BeFunctionSignature, isOperator: Boolean = false): ParseContext =
       copy(functionsByName = functionsByName.updated(name, function), definedFunctions = withAdded(definedFunctions, function),
         structures = if isOperator then structures.addOperator(name, function) else structures.addFunction(name, function))
 
@@ -211,7 +210,7 @@ private[conversion] object SymbolTable {
       * A callable parameter/local shadows a cached builtin or turtle alias in this scope and is not cached.
       * An [[overloaded]] name binds to its overload of `arity` parameters, declared so far or later.
       */
-    def resolveFunction(name: String, arity: Int): (BeDefineFunction, ParseContext) = {
+    def resolveFunction(name: String, arity: Int): (BeFunctionSignature, ParseContext) = {
       val (resolved, next) =
         if lookupVariable(name.takeWhile(_ != '.')).nonEmpty then (newFunction(name, arity), this)
         else if overloaded(name) then (structures.overloads.getOrElse(name -> arity, newFunction(name, arity)), this)
@@ -234,13 +233,13 @@ private[conversion] object SymbolTable {
       * binder reads by name ([[IntrinsicSpellings.named]]) unless the source binds `name` itself; one of a library the
       * program does not depend on stays the written, undefined name.
       */
-    private def newFunction(name: String, arity: Int): BeDefineFunction = {
+    private def newFunction(name: String, arity: Int): BeFunctionSignature = {
       val named = Option.unless(hasSourceBinding(name))(libraryNamed(name)).flatten
       named.flatMap(_.definition).map { method =>
         // Preserve the class signature while binding only the arguments supplied by this call.
         if arity < method.inputs.size then method.copy(inputs = method.inputs.take(arity)) else method
-      }.getOrElse(BeDefineFunction(positionalParameters(0, arity), None, BeSequence.optionalBody(Nil),
-        BeDefineFunction.functionInfo(named.fold(BeEntityName.fromCodeString(name))(_.name)), named.flatMap(_.intrinsic)))
+      }.getOrElse(BeFunctionSignature.function(named.fold(BeEntityName.fromCodeString(name))(_.name), positionalParameters(0, arity), None,
+        named.flatMap(_.intrinsic)))
     }
 
     /** The intrinsic a call of `name` binds to by name, from a library the program depends on. */
@@ -255,7 +254,7 @@ private[conversion] object SymbolTable {
     /** `function`, widened with untyped parameters when a call passes more than `arity` arguments. A widened
       * operator moves from its old arity to the new one.
       */
-    def ensureFunctionArity(name: String, function: BeDefineFunction, arity: Int): (BeDefineFunction, ParseContext) =
+    def ensureFunctionArity(name: String, function: BeFunctionSignature, arity: Int): (BeFunctionSignature, ParseContext) =
       if arity <= function.inputs.length then (function, this)
       else {
         val updated = function.copy(inputs = function.inputs ++ positionalParameters(function.inputs.length, arity))
@@ -274,7 +273,7 @@ private[conversion] object SymbolTable {
     // Operators
 
     /** The operator overload whose parameters fit the arguments best; an untyped operator is made for unknown ones. */
-    def resolveOperator(symbol: String, arity: Int, arguments: List[BeExpression]): (BeDefineFunction, ParseContext) =
+    def resolveOperator(symbol: String, arity: Int, arguments: List[BeExpression]): (BeFunctionSignature, ParseContext) =
       structures.operators.get(symbol -> arity).filter(_.nonEmpty) match {
         case Some(candidates) => (CoreLibrary.specializedOperator(symbol, bestCandidate(candidates, arguments), arguments), this)
         case None =>
@@ -283,14 +282,14 @@ private[conversion] object SymbolTable {
             case 1 => "right"
             case other => s"arg$other"
           }.map(newVariable(_, AnyType)).toList
-          val function = BeDefineFunction(parameters, Some(newVariable("result", AnyType)), BeExpression.pass, BeDefineFunction.operatorInfo(symbol, 1))
+          val function = BeFunctionSignature(BeFunctionKind.Operator(BeEntityName.fromLiteral(symbol), 1), parameters, Some(newVariable("result", AnyType)))
           (function, registerFunction(symbol, function, isOperator = true))
       }
 
     /** The overload whose parameters fit the arguments best: an exact type costs 0, a conversion 1, and an `Any`
       * parameter taking a value of a known type 2, so `int + int` is numeric addition rather than `str + Any`.
       */
-    private def bestCandidate(candidates: List[BeDefineFunction], arguments: List[BeExpression]): BeDefineFunction = {
+    private def bestCandidate(candidates: List[BeFunctionSignature], arguments: List[BeExpression]): BeFunctionSignature = {
       val scored = candidates.zipWithIndex.flatMap { case (candidate, index) =>
         val assignmentResults = candidate.inputs.zip(arguments).map { case (param, argument) =>
           val argumentType = argument.staticInformationExpression.staticType
@@ -335,7 +334,7 @@ private[conversion] object SymbolTable {
 
   object ParseContext {
     /** The built-in functions of libraries, by name ([[KnownDependencies.libraryOf]]): what a program calls without them. */
-    private val libraryFunctions: Map[String, BeDefineFunction] = defaultKnownStructures.collect {
+    private val libraryFunctions: Map[String, BeFunctionSignature] = defaultKnownStructures.collect {
       case KnownStructure.Function(name, function) if function.intrinsic.exists(KnownDependencies.libraryOf(_).nonEmpty) => name -> function
     }.toMap
 
@@ -352,7 +351,7 @@ private[conversion] object SymbolTable {
         },
         declaredCallableNames = declaredNames,
         definedVariables = known.variables.values.toList,
-        definedFunctions = functions.foldLeft(List.empty[BeDefineFunction])((defined, function) =>
+        definedFunctions = functions.foldLeft(List.empty[BeFunctionSignature])((defined, function) =>
           if defined.exists(_ eq function) then defined else defined :+ function),
         definedClasses = known.classes.values.toList,
         currentClass = currentClass,

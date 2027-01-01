@@ -22,7 +22,7 @@ import munit.FunSuite
   */
 class SetDictConversionSpec extends FunSuite {
   private def intrinsics(state: ProgrammingState): Set[BeIntrinsic] =
-    state.toBeExpression.expression.subtree.collect { case call: BeFunctionCall => call.funcDef.intrinsic }.flatten.toSet
+    state.toBeExpression.expression.subtree.collect { case call: BeFunctionCall => call.signature.intrinsic }.flatten.toSet
 
   private def unsupported(state: ProgrammingState) =
     state.toBeExpression.expression.subtree.collect { case value: BeExpressionUnsupported => value }

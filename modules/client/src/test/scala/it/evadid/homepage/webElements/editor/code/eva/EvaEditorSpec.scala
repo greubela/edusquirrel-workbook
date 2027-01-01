@@ -517,7 +517,7 @@ class EvaEditorSpec extends EditorDomSuite {
     val libraries = KnownDependencies.libraries
     val text = "import turtle\n\ndef main():\n    turtle.forward(10)\nmain()"
     val deployed = PseudoProgrammingState.of(GdpDeployedProgram.DeployedAnswer(
-      ConvertibleToProgrammingState.LegacySource.Text(text, Python), libraries, "sha256:deployed"))
+      text, Python, libraries, "sha256:deployed"))
     // The workbook's language is Java, which a pseudo answer does not follow; converting it keeps Python.
     val workbook = Var[ProgrammingLanguage](Java)
     val f = new Fixture(deployed, List(Java, Python), analyzer = LocalWorker.analyzer(), workbookLanguage = Some(workbook))

@@ -41,7 +41,7 @@ object SnapPalette {
     case _: BeForEach => BlockCategory.Lists
     case _: BeIfElse | _: BeWhile | _: BeRepeatNr | _: BeFor => BlockCategory.Control
     case _: BeAssignVariable | _: BeDefineVariable | BeUseValue(_: BeUseValueReference, _) => BlockCategory.Variables
-    case call: BeFunctionCall => call.funcDef.intrinsic.fold(BlockCategory.Other)(intrinsicCategory(call, _))
+    case call: BeFunctionCall => call.signature.intrinsic.fold(BlockCategory.Other)(intrinsicCategory(call, _))
     case _ => BlockCategory.Other
   }
 
@@ -49,7 +49,7 @@ object SnapPalette {
     * offers Snap's `length of`), otherwise its own.
     */
   def offeredIn(statement: BeExpression): BlockCategory = statement match {
-    case call: BeFunctionCall if call.funcDef.intrinsic.contains(BeIntrinsic.Print) => call.arguments match {
+    case call: BeFunctionCall if call.signature.intrinsic.contains(BeIntrinsic.Print) => call.arguments match {
       case Seq(shown@(_: BeFunctionCall | BeUseValue(_: BeUseValueReference, _))) => categoryOf(shown)
       case _ => categoryOf(call)
     }
@@ -60,7 +60,7 @@ object SnapPalette {
     import BeIntrinsic.*
     intrinsic match {
       case Turtle =>
-        val name = call.funcDef.functionTypeInfo.displayName
+        val name = call.signature.name
         SnapBlockCatalog.Primitives.find(_.operation.exists(operation => TurtleOperations.name(operation) == name))
           .fold(BlockCategory.Pen)(_.tab.category)
       case Print | PrintErr | PrintInline | PrintInlineErr => BlockCategory.Looks

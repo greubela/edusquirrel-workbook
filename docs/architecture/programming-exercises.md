@@ -16,14 +16,14 @@ the interaction itself accepts `ProgrammingState`.
 
 ```scala
 import it.evadid.workbook.interactions.programming.*
-import it.evadid.vm.code.defining.BeCallableReference
+import it.evadid.vm.code.defining.BeReference
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 val rules = ProgrammingEditorConfig(
   allowedDependencies = Seq(KnownDependencies.turtle),
   allowedStructures = Set(ProgramStructure.Repeat),
   maxCommandUsage = MaxCommandUsage(
-    occurrencesInCode = Map(BeCallableReference.turtle("forward") -> 1)
+    occurrencesInCode = Map(BeReference.turtle("forward") -> 1)
   )
 )
 
@@ -96,7 +96,7 @@ palette labels the blocks they offer with a small, faded "new" beside the block 
 `SnapPaletteInstaller`). They allow nothing themselves, and the text editors ignore them:
 
 ```scala
-rules.copy(newCommands = Set(BeCallableReference.turtle("penup")), newStructures = Set(ProgramStructure.Repeat))
+rules.copy(newCommands = Set(BeReference.turtle("penup")), newStructures = Set(ProgramStructure.Repeat))
 ```
 
 ## Allowed changes
@@ -104,7 +104,7 @@ rules.copy(newCommands = Set(BeCallableReference.turtle("penup")), newStructures
 `editorConfig.allowedChanges` ([`AllowedChanges`](../../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/AllowedChanges.scala))
 says which parts of the starting program students may change: `WhitelistedMethods` (only these functions; all others,
 `main` included, are locked), `BlacklistedMethods` (all but these) or `NonModuleMethods` (the program's own code; what its
-dependencies define is locked). New functions are always allowed. Functions are `BeCallableReference`s, as for command
+dependencies define is locked). New functions are always allowed. Functions are `BeReference.OfFunction`s, as for command
 limits, so the rule holds after a language switch; `AllowedChanges.functionsNamed` finds them in the starting program
 by name (`"main"`, `"Main.draw"`):
 
@@ -137,11 +137,11 @@ number of parameters. Other code, such as an uncalled function or Snap scripts w
 nor violates them; without the entry's function nothing is reached. The permission check and protected functions
 judge the whole program.
 
-`maxCommandUsage` has independent maps keyed by resolved callables (`BeCallableReference`, also of user-defined
-functions through `BeCallableReference.of`):
+`maxCommandUsage` has independent maps keyed by resolved functions (`BeReference.OfFunction`, also of user-defined
+functions through `BeFunctionSignature.reference`):
 
 ```scala
-val forward = BeCallableReference.turtle("forward")
+val forward = BeReference.turtle("forward")
 val limits = MaxCommandUsage(occurrencesInCode = Map(forward -> 1), callsDuringExecution = Map(forward -> 4))
 ```
 
