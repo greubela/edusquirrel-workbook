@@ -111,7 +111,7 @@ class JavaToExpressionSpec extends FunSuite {
     val letter = expression(program("char letter = 'a';")).expression.toString
     assert(letter.contains("BeExpressionUnsupported") && letter.contains("CharType"), letter)
     val inheritance = expression("class Box extends Base { }").expression.toString
-    assert(inheritance.contains("BeExpressionUnsupported(class Box") && inheritance.contains("Inheritance"), inheritance)
+    assert(inheritance.contains("BeExpressionUnsupported(class Box") && inheritance.contains("SuperclassUnknown(Base)"), inheritance)
     assert(expression(program("Turtle.forward(1")).expression.subtree.exists(_.isInstanceOf[BeExpressionUnparsable]))
   }
 

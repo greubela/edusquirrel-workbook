@@ -1,0 +1,490 @@
+{
+  "title": "Aufbauende Programmierübungen",
+  "introTitle": "Einleitung",
+  "welcomeTitle": "Willkommen",
+  "introText": {"markdown": "Willkommen! In jeder Sektion dieses Heftes schreibst du **ein Programm**, das Aufgabe für Aufgabe wächst. Was du in einer Aufgabe schreibst, steht dir in der nächsten zur Verfügung.\n\nDu kannst in **Java** oder in **Python** programmieren und jederzeit wechseln. Die Texte nennen immer die Namen der gewählten Sprache.\n\nDie Aufgaben stammen aus den Programmierkursen der Universität Würzburg."},
+  "listsTitle": "Werkzeuge für Listen",
+  "listsIntro": {"markdown": "In dieser Sektion baust du dir einen kleinen Werkzeugkasten für Listen von ganzen Zahlen. Am Anfang berechnen deine Werkzeuge eine Summe, am Ende sortieren sie eine ganze Liste."},
+  "listsSumTitle": "Summe und Mittelwert",
+  "listsSumTask": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Ergänze die Methoden `total` und `average`."},
+    "Python": {"markdown": "Ergänze die Funktionen `total` und `average`."}
+  }},
+  "listsSumDescription": {"markdown": "- `total` gibt die Summe aller Zahlen der Liste zurück. Die Summe einer leeren Liste ist 0.\n- `average` gibt den Mittelwert aller Zahlen der Liste zurück. Der Mittelwert einer leeren Liste soll hier 0 sein. Verwende `total`."},
+  "listsSumExample": {"markdown": "Für die Liste `4, 5, 3, 6, 2, 1` ist die Summe 21 und der Mittelwert 3.5."},
+  "listsMaximumTitle": "Die größte Zahl",
+  "listsMaximumTask": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Ergänze die Methoden `maxPosition` und `maximum`."},
+    "Python": {"markdown": "Ergänze die Funktionen `max_position` und `maximum`."}
+  }},
+  "listsMaximumDescription": {"byProgrammingLanguage": {
+    "Java": {"markdown": "- `maxPosition` gibt die **Position** der größten Zahl zurück. Die erste Position ist 0. Kommt die größte Zahl mehrmals vor, zählt die erste Stelle.\n- `maximum` gibt die **größte Zahl** selbst zurück. Verwende `maxPosition`.\n\nDie Liste enthält immer mindestens eine Zahl."},
+    "Python": {"markdown": "- `max_position` gibt die **Position** der größten Zahl zurück. Die erste Position ist 0. Kommt die größte Zahl mehrmals vor, zählt die erste Stelle.\n- `maximum` gibt die **größte Zahl** selbst zurück. Verwende `max_position`.\n\nDie Liste enthält immer mindestens eine Zahl."}
+  }},
+  "listsMaximumExample": {"markdown": "Für die Liste `4, 5, 3, 6, 2, 1` ist die Position 3 und die größte Zahl 6."},
+  "listsRangeTitle": "Nur ein Teil der Liste",
+  "listsRangeTask": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Ergänze die Methode `maxPositionUpTo`. Vereinfache danach `maxPosition`, indem du dort `maxPositionUpTo` aufrufst."},
+    "Python": {"markdown": "Ergänze die Funktion `max_position_up_to`. Vereinfache danach `max_position`, indem du dort `max_position_up_to` aufrufst."}
+  }},
+  "listsRangeDescription": {"markdown": "Gesucht ist die Position der größten Zahl, aber nur unter den Zahlen von Position 0 bis einschließlich `end`."},
+  "listsRangeExample": {"markdown": "Für die Liste `4, 5, 3, 6, 2, 1` und `end = 2` ist das Ergebnis 1, denn unter `4, 5, 3` ist die 5 am größten."},
+  "listsSortBeforeTitle": "Sortieren durch Auswählen",
+  "listsSortBefore": {"markdown": "Mit diesem Werkzeug kannst du eine Liste sortieren:\n\n1. Suche die größte Zahl und vertausche sie mit der letzten Zahl der Liste. Sie steht jetzt an der richtigen Stelle.\n2. Mache mit dem Rest der Liste, also ohne die letzte Zahl, genauso weiter, bis nur noch eine Zahl übrig ist.\n\nDieses Verfahren heißt **Sortieren durch Auswählen** (Selection Sort). In den Bildern ist die größte Zahl im Rest blau. Die Zahl, mit der sie vertauscht wurde, ist grau. Zahlen an der richtigen Stelle sind grün."},
+  "listsSortBeforeSlide1": {"image": "jpp/sorting-1.svg", "caption": "Die Liste ist noch unsortiert", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "listsSortBeforeSlide2": {"image": "jpp/sorting-2.svg", "caption": "7 ist die größte Zahl", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "listsSortBeforeSlide3": {"image": "jpp/sorting-3.svg", "caption": "7 wird mit der letzten Zahl vertauscht und steht jetzt richtig", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "listsSortBeforeSlide4": {"image": "jpp/sorting-4.svg", "caption": "Im Rest ist 5 die größte Zahl", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "listsSortBeforeSlide5": {"image": "jpp/sorting-5.svg", "caption": "5 wird mit der letzten Zahl im Rest vertauscht", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "listsSortBeforeSlide6": {"image": "jpp/sorting-6.svg", "caption": "Im Rest ist 4 die größte Zahl", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "listsSortBeforeSlide7": {"image": "jpp/sorting-7.svg", "caption": "4 wird mit der letzten Zahl im Rest vertauscht", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "listsSortBeforeSlide8": {"image": "jpp/sorting-8.svg", "caption": "Nur noch eine Zahl ist übrig: Die Liste ist sortiert", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "listsSortTitle": "Eine Liste sortieren",
+  "listsSortTask": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Ergänze die Methode `sortValues`. Verwende `maxPositionUpTo`."},
+    "Python": {"markdown": "Ergänze die Funktion `sort_values`. Verwende `max_position_up_to`."}
+  }},
+  "listsSortDescription": {"markdown": "Die Liste wird mit dem beschriebenen Verfahren aufsteigend sortiert und dann zurückgegeben."},
+  "listsSortExample": {"markdown": "Aus `4, 5, 3, 6, 2, 1` wird `1, 2, 3, 4, 5, 6`."},
+  "listsSortHint": {"markdown": "Zähle mit einer Schleife rückwärts: `end` beginnt bei der letzten Position und geht bis 1. Zum Vertauschen zweier Zahlen brauchst du eine Variable, in der du dir eine der beiden Zahlen merkst."},
+  "testListsTotal": "total: die Summe der Zahlen, bei einer leeren Liste 0",
+  "testListsAverage": "average: der Mittelwert der Zahlen, bei einer leeren Liste 0",
+  "testListsMaxPosition": {"byProgrammingLanguage": {
+    "Java": "maxPosition: die erste Position der größten Zahl",
+    "Python": "max_position: die erste Position der größten Zahl"
+  }},
+  "testListsMaximum": "maximum: die größte Zahl, auch wenn alle negativ sind",
+  "testListsMaxPositionUpTo": {"byProgrammingLanguage": {
+    "Java": "maxPositionUpTo: die Position der größten Zahl bis end",
+    "Python": "max_position_up_to: die Position der größten Zahl bis end"
+  }},
+  "testListsSort": {"byProgrammingLanguage": {
+    "Java": "sortValues: sortiert eine Liste aufsteigend",
+    "Python": "sort_values: sortiert eine Liste aufsteigend"
+  }},
+  "testListsSortSpecial": {"byProgrammingLanguage": {
+    "Java": "sortValues: auch leere Listen, einzelne, doppelte und negative Zahlen",
+    "Python": "sort_values: auch leere Listen, einzelne, doppelte und negative Zahlen"
+  }},
+  "morseTitle": "Morse-Code",
+  "morseIntro": {"markdown": "Früher wurden Nachrichten mit **Morse-Code** übertragen, und im Amateurfunk wird er bis heute verwendet. Jedes Zeichen besteht aus kurzen und langen Tönen, geschrieben als `.` und `-`. In dieser Sektion schreibst du ein Programm, das Texte in Morse-Code umwandelt und wieder zurück.\n\n| | | | | |\n| --- | --- | --- | --- | --- |\n| A `.-` | B `-...` | C `-.-.` | D `-..` | E `.` |\n| F `..-.` | G `--.` | H `....` | I `..` | J `.---` |\n| K `-.-` | L `.-..` | M `--` | N `-.` | O `---` |\n| P `.--.` | Q `--.-` | R `.-.` | S `...` | T `-` |\n| U `..-` | V `...-` | W `.--` | X `-..-` | Y `-.--` |\n| Z `--..` | 0 `-----` | 1 `.----` | 2 `..---` | 3 `...--` |\n| 4 `....-` | 5 `.....` | 6 `-....` | 7 `--...` | 8 `---..` |\n| 9 `----.` | . `.-.-.-` | ? `..--..` | @ `.--.-.` | |\n\nSo sehen ganze Wörter aus:\n\n| Wort | Morse-Code |\n| --- | --- |\n| SOS | `... --- ...` |\n| HALLO | `.... .- .-.. .-.. ---` |\n| FUNK | `..-. ..- -. -.-` |"},
+  "morseLetterTitle": "Ein einzelnes Zeichen",
+  "morseLetterTask": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Ergänze die Methode `morseCode`."},
+    "Python": {"markdown": "Ergänze die Funktion `morse_code`."}
+  }},
+  "morseLetterDescription": {"markdown": "Das Ergebnis ist der Morse-Code zu einem Zeichen.\n\n- Kleinbuchstaben werden wie Großbuchstaben behandelt.\n- Steht das Zeichen nicht in der Tabelle, ist das Ergebnis ein leerer Text."},
+  "morseLetterGiven": {"markdown": "`table` gibt dir die Tabelle von oben als Wörterbuch zurück: Zu jedem Zeichen ist sein Morse-Code gespeichert."},
+  "morseLetterExample": {"markdown": "Für `q` und `Q` ist `--.-` das Ergebnis."},
+  "morseLetterSyntax": {"byProgrammingLanguage": {
+    "Java": {"markdown": "So geht es in Java:\n\n- Text in Großbuchstaben: `text.toUpperCase()`\n- Wert aus einem Wörterbuch, mit Ersatz für fehlende Schlüssel: `table().getOrDefault(schluessel, ersatz)`"},
+    "Python": {"markdown": "So geht es in Python:\n\n- Text in Großbuchstaben: `text.upper()`\n- Wert aus einem Wörterbuch, mit Ersatz für fehlende Schlüssel: `table().get(schluessel, ersatz)`"}
+  }},
+  "morseWordTitle": "Ein ganzes Wort",
+  "morseWordTask": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Ergänze die Methode `encodeWord`. Verwende `morseCode`."},
+    "Python": {"markdown": "Ergänze die Funktion `encode_word`. Verwende `morse_code`."}
+  }},
+  "morseWordDescription": {"markdown": "Das Ergebnis ist ein Wort in Morse-Code.\n\n- Zwischen zwei Zeichen steht **ein** Leerzeichen, am Anfang und am Ende keines.\n- Zeichen, die nicht in der Tabelle stehen, werden ausgelassen."},
+  "morseWordExample": {"markdown": "Für `SOS` ist `... --- ...` das Ergebnis."},
+  "morseWordHint": {"markdown": "Füge das Leerzeichen **vor** einem neuen Zeichen ein, aber nur, wenn dein Ergebnis noch nicht leer ist."},
+  "morseWordSyntax": {"byProgrammingLanguage": {
+    "Java": {"markdown": "So geht es in Java:\n\n- Alle Zeichen eines Textes durchgehen: `for (String zeichen : WorkbookHelper.characters(wort))`"},
+    "Python": {"markdown": "So geht es in Python:\n\n- Alle Zeichen eines Textes durchgehen: `for zeichen in wort:`"}
+  }},
+  "morseTextTitle": "Mehrere Wörter",
+  "morseTextTask": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Ergänze die Methode `encode`. Verwende `encodeWord`. Probiere danach im Hauptprogramm eigene Texte aus."},
+    "Python": {"markdown": "Ergänze die Funktion `encode`. Verwende `encode_word`. Probiere danach im Hauptprogramm eigene Texte aus."}
+  }},
+  "morseTextDescription": {"markdown": "Das Ergebnis ist ein Text aus mehreren Wörtern in Morse-Code. Zwischen zwei Wörtern stehen **drei** Leerzeichen."},
+  "morseTextExample": {"markdown": "Aus `Wo bist du?` wird:\n\n```\n.-- ---   -... .. ... -   -.. ..- ..--..\n```"},
+  "morseTextSyntax": {"byProgrammingLanguage": {
+    "Java": {"markdown": "So geht es in Java:\n\n- Text in eine Liste seiner Wörter zerlegen: `WorkbookHelper.split(text, \" \")`"},
+    "Python": {"markdown": "So geht es in Python:\n\n- Text in eine Liste seiner Wörter zerlegen: `text.split(\" \")`"}
+  }},
+  "morseReverseTitle": "Vom Morse-Code zum Zeichen",
+  "morseReverseTask": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Ergänze die Methode `characterOf`."},
+    "Python": {"markdown": "Ergänze die Funktion `character_of`."}
+  }},
+  "morseReverseDescription": {"markdown": "Jetzt geht es in die andere Richtung: Das Ergebnis ist das Zeichen zu einem Morse-Code, bei Buchstaben der Großbuchstabe. Gibt es den Code nicht, ist das Ergebnis `$`."},
+  "morseReverseExample": {"markdown": "Aus `...` wird `S`, aus `......` wird `$`."},
+  "morseReverseHint": {"markdown": "In der Tabelle findest du nur vom Zeichen zum Code. Gehe deshalb alle Zeichen durch und vergleiche ihren Code."},
+  "morseReverseSyntax": {"byProgrammingLanguage": {
+    "Java": {"markdown": "So geht es in Java:\n\n- Alle Schlüssel eines Wörterbuchs durchgehen: `for (String zeichen : codes.keySet())`"},
+    "Python": {"markdown": "So geht es in Python:\n\n- Alle Schlüssel eines Wörterbuchs durchgehen: `for zeichen in codes:`"}
+  }},
+  "morseDecodeTitle": "Eine Nachricht dekodieren",
+  "morseDecodeTask": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Ergänze die Methode `decode`. Verwende `characterOf`."},
+    "Python": {"markdown": "Ergänze die Funktion `decode`. Verwende `character_of`."}
+  }},
+  "morseDecodeDescription": {"markdown": "Das Ergebnis ist der Text zu einem Morse-Code. Die Wörter sind durch drei Leerzeichen getrennt, die Zeichen eines Wortes durch eines. Im Ergebnis steht zwischen zwei Wörtern ein Leerzeichen."},
+  "morseDecodeExample": {"markdown": "Aus diesem Code wird `WO BIST DU?`:\n\n```\n.-- ---   -... .. ... -   -.. ..- ..--..\n```"},
+  "testMorseCode": {"byProgrammingLanguage": {
+    "Java": "morseCode: Großbuchstaben, Ziffern und Satzzeichen",
+    "Python": "morse_code: Großbuchstaben, Ziffern und Satzzeichen"
+  }},
+  "testMorseCodeSpecial": {"byProgrammingLanguage": {
+    "Java": "morseCode: Kleinbuchstaben und unbekannte Zeichen",
+    "Python": "morse_code: Kleinbuchstaben und unbekannte Zeichen"
+  }},
+  "testMorseWord": {"byProgrammingLanguage": {
+    "Java": "encodeWord: ein Wort, mit je einem Leerzeichen zwischen den Zeichen",
+    "Python": "encode_word: ein Wort, mit je einem Leerzeichen zwischen den Zeichen"
+  }},
+  "testMorseText": "encode: mehrere Wörter, mit je drei Leerzeichen dazwischen",
+  "testMorseCharacter": {"byProgrammingLanguage": {
+    "Java": "characterOf: das Zeichen zu einem Code, sonst $",
+    "Python": "character_of: das Zeichen zu einem Code, sonst $"
+  }},
+  "testMorseDecode": "decode: Morse-Code zurück in Text",
+  "isbnTitle": "ISBN-Prüfer",
+  "isbnIntro": {"markdown": "Jedes Buch hat eine eigene Nummer, die **ISBN**. Sie besteht aus 13 Ziffern und steht meistens auf der Rückseite:"},
+  "isbnIntroImage": {"image": "jpp/isbn.svg", "caption": "Rückseite eines Buches, die ISBN vergrößert", "copyright": {"licence": "cc-by-sa-3.0", "author": "Thomas Schmidt (NetAction)", "source": "https://commons.wikimedia.org/wiki/File:Wikipedia-Buch-Rueckseite-Barcode-OhneBall.jpg"}},
+  "isbnIntroEnd": {"markdown": "Die letzte Ziffer ist eine **Prüfziffer**. Mit ihr erkennt ein Computer die meisten Tippfehler. In dieser Sektion schreibst du ein Programm, das eine ISBN prüft und sagt, was an ihr falsch ist."},
+  "isbnSumTitle": "Ziffern prüfen und addieren",
+  "isbnSumTask": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Ergänze die Methoden `onlyDigits` und `weightedSum`."},
+    "Python": {"markdown": "Ergänze die Funktionen `only_digits` und `weighted_sum`."}
+  }},
+  "isbnSumDescription": {"byProgrammingLanguage": {
+    "Java": {"markdown": "- `onlyDigits` gibt zurück, ob ein Text nur aus den Ziffern 0 bis 9 besteht.\n- `weightedSum` addiert alle Ziffern eines Textes. Jede **zweite** Ziffer, also die 2., 4., 6. und so weiter, zählt dabei dreifach."},
+    "Python": {"markdown": "- `only_digits` gibt zurück, ob ein Text nur aus den Ziffern 0 bis 9 besteht.\n- `weighted_sum` addiert alle Ziffern eines Textes. Jede **zweite** Ziffer, also die 2., 4., 6. und so weiter, zählt dabei dreifach."}
+  }},
+  "isbnSumExample": {"markdown": "Für `123` ist die Summe 1 + 3 · 2 + 3 = 10."},
+  "isbnSumHint": {"markdown": "Die 2. Ziffer steht an Position 1, die 4. an Position 3. Dreifach zählen also die ungeraden Positionen."},
+  "isbnSumSyntax": {"byProgrammingLanguage": {
+    "Java": {"markdown": "So geht es in Java:\n\n- Ziffer an Position `i` als Zahl: `Integer.parseInt(String.valueOf(digits.charAt(i)))`\n- Prüfen, ob ein Zeichen in einem Text vorkommt: `\"0123456789\".contains(zeichen)`"},
+    "Python": {"markdown": "So geht es in Python:\n\n- Ziffer an Position `i` als Zahl: `int(digits[i])`\n- Prüfen, ob ein Zeichen in einem Text vorkommt: `zeichen in \"0123456789\"`"}
+  }},
+  "isbnPlainTitle": "Prüfziffer kontrollieren",
+  "isbnPlainTask": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Ergänze die Methode `checkIsbn`."},
+    "Python": {"markdown": "Ergänze die Funktion `check_isbn`."}
+  }},
+  "isbnPlainDescription": {"markdown": "Geprüft wird eine ISBN aus 13 Ziffern. Sie ist gültig, wenn ihre gewichtete Summe durch 10 teilbar ist. Das Ergebnis ist der erste passende Text:\n\n1. `\"invalid length\"`, wenn der Text nicht 13 Zeichen lang ist\n2. `\"invalid character\"`, wenn er etwas anderes als Ziffern enthält\n3. `\"invalid checksum\"`, wenn die gewichtete Summe nicht durch 10 teilbar ist\n4. sonst `\"valid\"`"},
+  "isbnPlainExample": {"markdown": "`9783897214774` ist gültig, `9783897214775` nicht."},
+  "isbnPrefixTitle": "Präfixe erkennen",
+  "isbnPrefixTask": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Erweitere `checkIsbn` um Nummern mit `ISBN` davor."},
+    "Python": {"markdown": "Erweitere `check_isbn` um Nummern mit `ISBN` davor."}
+  }},
+  "isbnPrefixDescription": {"markdown": "- Vor der Nummer darf jetzt auch `ISBN` und ein Leerzeichen stehen. Dann ist der Text 18 Zeichen lang, auch das ist eine gültige Länge.\n- Beginnt ein Text mit 18 Zeichen nicht mit `\"ISBN \"`, ist das Ergebnis `\"invalid prefix\"`. Diese Prüfung kommt direkt nach der Länge.\n- Sonst wird der Rest hinter `\"ISBN \"` geprüft wie bisher."},
+  "isbnPrefixExample": {"markdown": "`ISBN 9783897214774` ergibt `\"valid\"`, `ISBX 9783897214774` ergibt `\"invalid prefix\"`."},
+  "isbnPrefixSyntax": {"byProgrammingLanguage": {
+    "Java": {"markdown": "So geht es in Java:\n\n- Teil eines Textes, hier die Zeichen an den Positionen 0 bis 4: `text.substring(0, 5)`\n- Alles ab Position 5: `text.substring(5)`\n- Zwei Texte vergleichen: `a.equals(b)`, nicht `a == b`"},
+    "Python": {"markdown": "So geht es in Python:\n\n- Teil eines Textes, hier die Zeichen an den Positionen 0 bis 4: `text[0:5]`\n- Alles ab Position 5: `text[5:]`\n- Zwei Texte vergleichen: `a == b`"}
+  }},
+  "isbnBlocksBeforeTitle": "Nummern in Blöcken",
+  "isbnBlocksBefore": {"markdown": "Meistens ist eine ISBN in fünf Blöcke geteilt, zum Beispiel `978-3-89721-477-4`. Zwischen den Blöcken stehen entweder **nur Bindestriche** oder **nur Leerzeichen**. Der erste Block hat immer 3 Ziffern, der letzte immer 1. Die anderen Blöcke haben mindestens eine Ziffer.\n\nMit den vier Trennzeichen ist die Nummer 17 Zeichen lang, mit `ISBN` davor 22."},
+  "isbnBlocksTitle": "Blöcke und Trennzeichen",
+  "isbnBlocksTask": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Ergänze die Methode `validBlocks`. Erweitere dann `checkIsbn` um Nummern in Blöcken. Prüfe im Hauptprogramm auch die ISBN eines Buches, das du zu Hause hast."},
+    "Python": {"markdown": "Ergänze die Funktion `valid_blocks`. Erweitere dann `check_isbn` um Nummern in Blöcken. Prüfe im Hauptprogramm auch die ISBN eines Buches, das du zu Hause hast."}
+  }},
+  "isbnBlocksDescription": {"byProgrammingLanguage": {
+    "Java": {"markdown": "`validBlocks` bekommt die Liste der Blöcke und gibt zurück, ob ihre Anzahl und ihre Längen stimmen.\n\nFür `checkIsbn` gilt jetzt:\n\n- Auch 17 und 22 Zeichen sind jetzt gültige Längen. Bei 22 Zeichen muss `\"ISBN \"` davor stehen.\n- Ist die Nummer in Blöcke geteilt und stimmen diese nicht, ist das Ergebnis `\"invalid delimiter\"`. Diese Prüfung kommt nach dem Anfang und vor den Zeichen.\n- Nach dem Entfernen von `\"ISBN \"` und den Trennzeichen müssen genau 13 Zeichen übrig sein. Sonst ist das Ergebnis ebenfalls `\"invalid delimiter\"`.\n- Sonst werden die Ziffern aller Blöcke zusammen geprüft wie bisher."},
+    "Python": {"markdown": "`valid_blocks` bekommt die Liste der Blöcke und gibt zurück, ob ihre Anzahl und ihre Längen stimmen.\n\nFür `check_isbn` gilt jetzt:\n\n- Auch 17 und 22 Zeichen sind jetzt gültige Längen. Bei 22 Zeichen muss `\"ISBN \"` davor stehen.\n- Ist die Nummer in Blöcke geteilt und stimmen diese nicht, ist das Ergebnis `\"invalid delimiter\"`. Diese Prüfung kommt nach dem Anfang und vor den Zeichen.\n- Nach dem Entfernen von `\"ISBN \"` und den Trennzeichen müssen genau 13 Zeichen übrig sein. Sonst ist das Ergebnis ebenfalls `\"invalid delimiter\"`.\n- Sonst werden die Ziffern aller Blöcke zusammen geprüft wie bisher."}
+  }},
+  "isbnBlocksExample": {"markdown": "`978-3-89721-477-4` ergibt `\"valid\"`, `97-83-89721-477-4` ergibt `\"invalid delimiter\"`."},
+  "isbnBlocksHint": {"markdown": "Zerlege die Nummer zuerst an den Bindestrichen. Kommt nur ein Block heraus, versuche es mit Leerzeichen. Bleibt es bei einem Block, ist die Nummer nicht geteilt.\n\nMischt jemand Bindestriche und Leerzeichen, stimmt die Anzahl der Blöcke nicht."},
+  "isbnBlocksSyntax": {"byProgrammingLanguage": {
+    "Java": {"markdown": "So geht es in Java:\n\n- Text an den Bindestrichen zerlegen: `WorkbookHelper.split(isbn, \"-\")`"},
+    "Python": {"markdown": "So geht es in Python:\n\n- Text an den Bindestrichen zerlegen: `isbn.split(\"-\")`"}
+  }},
+  "isbnDialogTitle": "Mehrere ISBNs prüfen",
+  "isbnDialogTask": {"markdown": "Schreibe das Hauptprogramm `main` neu, sodass man beliebig viele Nummern prüfen kann."},
+  "isbnDialogDescription": {"markdown": "1. Gib `Please insert ISBN:` aus und lies eine Zeile ein.\n2. Ist die Zeile `exit`, endet das Programm.\n3. Sonst gib das Ergebnis der Prüfung aus und beginne wieder bei 1.\n\nIm Heft kannst du nichts eintippen. Die Eingaben machen die Tests."},
+  "isbnDialogExample": {"markdown": "Nach den Eingaben `9783897214774`, `9783897214775` und `exit` steht in der Konsole:\n\n```\nPlease insert ISBN:\nvalid\nPlease insert ISBN:\ninvalid checksum\nPlease insert ISBN:\n```"},
+  "isbnDialogHint": {"markdown": "Lies die erste Zeile vor der Schleife ein und jede weitere am Ende der Schleife."},
+  "isbnDialogSyntax": {"byProgrammingLanguage": {
+    "Java": {"markdown": "So geht es in Java:\n\n- Eine Zeile einlesen: `WorkbookHelper.readLine(\"\")`"},
+    "Python": {"markdown": "So geht es in Python:\n\n- Eine Zeile einlesen: `input()`"}
+  }},
+  "testIsbnOnlyDigits": {"byProgrammingLanguage": {
+    "Java": "onlyDigits: erkennt Texte aus Ziffern",
+    "Python": "only_digits: erkennt Texte aus Ziffern"
+  }},
+  "testIsbnWeightedSum": {"byProgrammingLanguage": {
+    "Java": "weightedSum: jede zweite Ziffer zählt dreifach",
+    "Python": "weighted_sum: jede zweite Ziffer zählt dreifach"
+  }},
+  "testIsbnPlain": {"byProgrammingLanguage": {
+    "Java": "checkIsbn: gültige Nummern aus 13 Ziffern",
+    "Python": "check_isbn: gültige Nummern aus 13 Ziffern"
+  }},
+  "testIsbnPlainWrong": {"byProgrammingLanguage": {
+    "Java": "checkIsbn: falsche Länge, falsches Zeichen, falsche Summe",
+    "Python": "check_isbn: falsche Länge, falsches Zeichen, falsche Summe"
+  }},
+  "testIsbnPrefix": {"byProgrammingLanguage": {
+    "Java": "checkIsbn: Nummern mit „ISBN“ davor",
+    "Python": "check_isbn: Nummern mit „ISBN“ davor"
+  }},
+  "testIsbnPrefixWrong": {"byProgrammingLanguage": {
+    "Java": "checkIsbn: falscher Anfang",
+    "Python": "check_isbn: falscher Anfang"
+  }},
+  "testIsbnBlocks": {"byProgrammingLanguage": {
+    "Java": "checkIsbn: Nummern in Blöcken",
+    "Python": "check_isbn: Nummern in Blöcken"
+  }},
+  "testIsbnBlocksWrong": {"byProgrammingLanguage": {
+    "Java": "checkIsbn: falsche Blöcke",
+    "Python": "check_isbn: falsche Blöcke"
+  }},
+  "testIsbnDialog": "main: fragt nach Nummern, bis „exit“ eingegeben wird",
+  "rpnTitle": "RPN-Taschenrechner",
+  "rpnIntro": {"markdown": "Normalerweise steht ein Rechenzeichen zwischen den Zahlen: `3 + 4`. In der **umgekehrten polnischen Notation** (kurz RPN) steht es dahinter: `3 4 +`. So braucht man keine Klammern: Aus `(3 + 4) * 5` wird `3 4 + 5 *`.\n\nEin Computer rechnet so mit einem **Stapel**. Zahlen legt er oben drauf. Kommt ein Rechenzeichen, nimmt er die beiden obersten Zahlen herunter und legt das Ergebnis wieder auf den Stapel.\n\nSo rechnet der Computer `3 4 + 5 *` aus:"},
+  "rpnIntroSlide1": {"image": "jpp/stack-1.svg", "caption": "3 kommt auf den Stapel", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "rpnIntroSlide2": {"image": "jpp/stack-2.svg", "caption": "4 kommt oben drauf", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "rpnIntroSlide3": {"image": "jpp/stack-3.svg", "caption": "4 und 3 kommen herunter, das Ergebnis 7 kommt auf den Stapel", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "rpnIntroSlide4": {"image": "jpp/stack-4.svg", "caption": "5 kommt oben drauf", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "rpnIntroSlide5": {"image": "jpp/stack-5.svg", "caption": "5 und 7 kommen herunter, das Ergebnis 35 kommt auf den Stapel", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "rpnIntroEnd": {"markdown": "Das Hauptprogramm ist schon fertig. Es liest Eingaben, bis die Eingabe `exit` kommt. Jede Eingabe gibt es an `calculate` weiter und zeigt danach den Stapel an. Dabei rechnet es mit Kommazahlen, aus der 7 wird also `7.0`. Im Heft kannst du nichts eintippen. Die Eingaben machen die Tests."},
+  "rpnNumberTitle": "Ist das eine Zahl?",
+  "rpnNumberTask": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Ergänze die Methode `isNumber`."},
+    "Python": {"markdown": "Ergänze die Funktion `is_number`."}
+  }},
+  "rpnNumberDescription": {"markdown": "Das Ergebnis sagt, ob ein Text eine Zahl ist. Eine Zahl besteht aus:\n\n- einem Minuszeichen, das auch fehlen darf,\n- mindestens einer Ziffer,\n- und vielleicht einem Punkt mit mindestens einer weiteren Ziffer dahinter.\n\nEin leerer Text kommt nicht vor."},
+  "rpnNumberExample": {"markdown": "`7`, `-3` und `2.5` sind Zahlen, `2.`, `.5`, `-` und `abc` nicht."},
+  "rpnNumberHint": {"markdown": "Schneide zuerst ein Minuszeichen am Anfang ab. Zerlege den Rest dann am Punkt. Es dürfen höchstens zwei Teile sein, und jeder muss aus mindestens einer Ziffer bestehen."},
+  "rpnNumberSyntax": {"byProgrammingLanguage": {
+    "Java": {"markdown": "So geht es in Java:\n\n- Alles ab Position 1: `text.substring(1)`\n- Text am Punkt zerlegen: `WorkbookHelper.split(text, \".\")`"},
+    "Python": {"markdown": "So geht es in Python:\n\n- Alles ab Position 1: `text[1:]`\n- Text am Punkt zerlegen: `text.split(\".\")`"}
+  }},
+  "rpnPushBeforeTitle": "Die Klasse Stack",
+  "rpnPushBefore": {"markdown": "Der Stapel ist eine eigene **Klasse** `Stack`. Ihr Attribut `numbers` ist eine Liste mit allen Zahlen auf dem Stapel. Am Anfang ist sie leer. Die neueste Zahl soll am **Ende** der Liste stehen, das ist oben auf dem Stapel.\n\nDer Editor zeigt zuerst das Hauptprogramm. Zur Klasse `Stack` kommst du über **Diagramm**: Klicke dort auf `Stack`."},
+  "rpnPushTitle": "Zahlen auf den Stapel legen",
+  "rpnPushTask": {"markdown": "Ergänze in der Klasse `Stack` die Methoden `push` und `text`."},
+  "rpnPushDescription": {"markdown": "- `push` legt eine Zahl oben auf den Stapel.\n- `text` gibt den Stapel als Text zurück, die **oberste** Zahl zuerst. Zwischen zwei Zahlen stehen ein Komma und ein Leerzeichen, um alles herum stehen Klammern. Ein leerer Stapel ergibt `()`."},
+  "rpnPushExample": {"markdown": "Nach den Eingaben `3` und `4.5` zeigt das Programm `(4.5, 3.0)` an."},
+  "rpnPushHint": {"markdown": "Gehe die Liste von vorne durch und füge jede Zahl **vor** dem bisherigen Ergebnis ein. Dann steht die neueste am Ende ganz links."},
+  "rpnPushSyntax": {"byProgrammingLanguage": {
+    "Java": {"markdown": "So geht es in Java:\n\n- Die Liste in einer Methode der Klasse: `this.numbers`"},
+    "Python": {"markdown": "So geht es in Python:\n\n- Die Liste in einer Methode der Klasse: `self.numbers`"}
+  }},
+  "rpnPopTitle": "Zahlen vom Stapel nehmen",
+  "rpnPopTask": {"markdown": "Ergänze in der Klasse `Stack` die Methoden `size`, `top`, `pop` und `clear`. Erweitere dann `calculate` um die Eingaben `clear` und `pop`."},
+  "rpnPopDescription": {"markdown": "- `size` gibt zurück, wie viele Zahlen auf dem Stapel liegen.\n- `top` gibt die oberste Zahl zurück, ohne den Stapel zu ändern.\n- `pop` entfernt die oberste Zahl und gibt sie zurück.\n- `clear` entfernt alle Zahlen.\n\n`top` und `pop` dürfen nur aufgerufen werden, wenn der Stapel nicht leer ist.\n\nIn `calculate` leert die Eingabe `clear` den Stapel, und `pop` entfernt die oberste Zahl. Ist der Stapel bei `pop` leer, ist das Ergebnis `\"Too few numbers!\"`. Hat alles geklappt, ist es wie bisher ein leerer Text."},
+  "rpnPopExample": {"markdown": "Steht auf dem Stapel `(4.5, 3.0)`, bleibt nach der Eingabe `pop` noch `(3.0)` und nach `clear` nur `()`."},
+  "rpnPopHint": {"markdown": "Die oberste Zahl steht an der letzten Position der Liste, also an der Länge minus 1. Merke sie dir in `pop` in einer Variablen, bevor du sie entfernst."},
+  "rpnPopSyntax": {"byProgrammingLanguage": {
+    "Java": {"markdown": "So geht es in Java:\n\n- Ein Element aus der Liste entfernen: `this.numbers.remove(position)`"},
+    "Python": {"markdown": "So geht es in Python:\n\n- Ein Element aus der Liste entfernen: `self.numbers.pop(position)`"}
+  }},
+  "rpnCalculateTitle": "Plus, Minus und Mal",
+  "rpnCalculateTask": {"markdown": "Erweitere `calculate` um die Rechenzeichen `+`, `-` und `*`."},
+  "rpnCalculateDescription": {"markdown": "Nimm zwei Zahlen vom Stapel, berechne das Ergebnis und lege es auf den Stapel. Achte auf die Reihenfolge der beiden Zahlen.\n\nLiegen weniger als zwei Zahlen auf dem Stapel, bleibt er, wie er ist, und das Ergebnis ist `\"Too few numbers!\"`."},
+  "rpnCalculateExample": {"markdown": "Die Eingaben `5`, `3` und `-` bedeuten `5 - 3`. Auf dem Stapel steht danach `(2.0)`."},
+  "rpnCalculateHint": {"markdown": "Prüfe zuerst die Größe des Stapels. Die Zahl, die du als **erste** herunternimmst, ist die **zweite** der Rechnung."},
+  "rpnDivideTitle": "Teilen und Wurzel ziehen",
+  "rpnDivideTask": {"markdown": "Erweitere `calculate` um `/` und `sqrt`. Überlege danach: Mit welchen Eingaben rechnet dein Taschenrechner `(1 + 2) * (3 + 4)` aus?"},
+  "rpnDivideDescription": {"markdown": "- `/` teilt die beiden obersten Zahlen.\n- `sqrt` ersetzt die oberste Zahl durch ihre Wurzel.\n\nAuch hier gibt es `\"Too few numbers!\"`, wenn Zahlen fehlen. Dazu kommen zwei weitere Meldungen. Der Stapel bleibt dabei unverändert:\n\n- `\"Division by zero!\"`, wenn durch 0 geteilt werden soll\n- `\"Number is negative!\"`, wenn die Wurzel aus einer negativen Zahl gezogen werden soll"},
+  "rpnDivideExample": {"markdown": "`7 2 /` ergibt `3.5`, `9 sqrt` ergibt `3.0`."},
+  "rpnDivideSyntax": {"byProgrammingLanguage": {
+    "Java": {"markdown": "So geht es in Java:\n\n- Wurzel einer Zahl: `Math.sqrt(zahl)`"},
+    "Python": {"markdown": "So geht es in Python:\n\n- Wurzel einer Zahl: `math.sqrt(zahl)`\n- Dafür ganz oben im Programm: `import math`"}
+  }},
+  "testRpnIsNumber": {"byProgrammingLanguage": {
+    "Java": "isNumber: erkennt Zahlen",
+    "Python": "is_number: erkennt Zahlen"
+  }},
+  "testRpnIsNumberWrong": {"byProgrammingLanguage": {
+    "Java": "isNumber: erkennt, was keine Zahl ist",
+    "Python": "is_number: erkennt, was keine Zahl ist"
+  }},
+  "testRpnPush": "Eingaben 3, 4.5, -2: liegen auf dem Stapel, die neueste links",
+  "testRpnPop": "Eingabe pop: entfernt die oberste Zahl",
+  "testRpnClear": "Eingabe clear: leert den Stapel",
+  "testRpnPopEmpty": "Eingabe pop bei leerem Stapel: eine Meldung",
+  "testRpnCalculate": "Eingaben +, - und *: rechnen in der richtigen Reihenfolge",
+  "testRpnCalculateFew": "Eingaben +, - und * mit zu wenigen Zahlen: eine Meldung",
+  "testRpnDivide": "Eingabe /: teilt",
+  "testRpnSquareRoot": "Eingabe sqrt: Wurzel, mit Meldung bei negativen Zahlen",
+  "testRpnDivideWrong": "Eingaben / und sqrt: Meldungen bei zu wenigen Zahlen und bei 0",
+  "lifeTitle": "Game of Life",
+  "lifeIntro": {"markdown": "Das **Game of Life** hat sich der Mathematiker John Conway ausgedacht. Es läuft von selbst: Auf einem Spielfeld leben Zellen, und einfache Regeln bestimmen, welche davon in der nächsten Generation leben. So entstehen Muster, die blinken oder über das Feld wandern.\n\nHier siehst du ein Beispiel. Blaue Zellen leben. Für jede neue Generation wird zuerst gezählt, wie viele lebende Nachbarn jede Zelle hat. Ist die Zahl grün mit Plus, wird die Zelle danach auf lebend gesetzt. Ist sie rot mit Kreuz, wird die Zelle auf tot gesetzt."},
+  "lifeIntroSlide1": {"image": "jpp/life-1.svg", "caption": "Generation 0: So geht es los", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "lifeIntroSlide2": {"image": "jpp/life-2.svg", "caption": "Nachbarn zählen: Drei Zellen werden auf lebend gesetzt", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "lifeIntroSlide3": {"image": "jpp/life-3.svg", "caption": "Generation 1", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "lifeIntroSlide4": {"image": "jpp/life-4.svg", "caption": "Nachbarn zählen: Drei Zellen werden auf lebend gesetzt, vier auf tot", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "lifeIntroSlide5": {"image": "jpp/life-5.svg", "caption": "Generation 2", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "lifeIntroSlide6": {"image": "jpp/life-6.svg", "caption": "Nachbarn zählen: Vier Zellen werden auf lebend gesetzt, vier auf tot", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "lifeIntroSlide7": {"image": "jpp/life-7.svg", "caption": "Generation 3", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "lifeIntroEnd": {"markdown": "Im Programm ist die Welt eine **Liste von Zeilen**, und jede Zeile ist eine Liste von Zahlen: `1` ist eine lebende Zelle, `0` eine tote."},
+  "lifeShowTitle": "Die Welt anzeigen",
+  "lifeShowTask": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Ergänze die Methode `worldText`."},
+    "Python": {"markdown": "Ergänze die Funktion `world_text`."}
+  }},
+  "lifeShowDescription": {"markdown": "Das Ergebnis ist eine Welt als Text. Eine lebende Zelle wird zu `o`, eine tote zu `-`. Nach jeder Zeile steht ein Zeilenumbruch `\"\\n\"`, auch nach der letzten."},
+  "lifeShowExample": {"markdown": "Die Welt aus dem Hauptprogramm sieht so aus:\n\n```\n-o-\n--o\nooo\n```"},
+  "lifeNeighboursTitle": "Nachbarn zählen",
+  "lifeNeighboursTask": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Ergänze die Methode `countNeighbours`."},
+    "Python": {"markdown": "Ergänze die Funktion `count_neighbours`."}
+  }},
+  "lifeNeighboursDescription": {"markdown": "Das Ergebnis sagt, wie viele Nachbarn einer Zelle leben. Nachbarn sind alle Zellen, die sie berühren, auch schräg. Die Zelle selbst zählt nicht mit."},
+  "lifeNeighboursExample": {"markdown": "In der Mitte einer Welt hat eine Zelle acht Nachbarn, am Rand weniger und in einer Ecke nur drei."},
+  "lifeNeighboursHint": {"markdown": "Gehe mit zwei Schleifen die Zeilen von `row - 1` bis `row + 1` und darin die Spalten von `column - 1` bis `column + 1` durch.\n\nPrüfe vor jedem Zugriff, ob es die Zeile und die Spalte gibt."},
+  "lifeNeighboursSyntax": {"byProgrammingLanguage": {
+    "Java": {"markdown": "So geht es in Java:\n\n- Zelle in Zeile `r` und Spalte `c`: `world.get(r).get(c)`"},
+    "Python": {"markdown": "So geht es in Python:\n\n- Zelle in Zeile `r` und Spalte `c`: `world[r][c]`"}
+  }},
+  "lifeNextTitle": "Die nächste Generation",
+  "lifeNextTask": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Ergänze die Methode `nextGeneration`."},
+    "Python": {"markdown": "Ergänze die Funktion `next_generation`."}
+  }},
+  "lifeNextDescription": {"markdown": "Das Ergebnis ist die Welt, die auf die übergebene folgt:\n\n- Eine **tote** Zelle wird lebendig, wenn sie genau drei lebende Nachbarn hat.\n- Eine **lebende** Zelle bleibt am Leben, wenn sie zwei oder drei lebende Nachbarn hat. Sonst stirbt sie.\n\nAlle Zellen wechseln gleichzeitig. Lege deshalb eine neue Welt an, statt die alte zu ändern."},
+  "lifeNextExample": {"markdown": "Drei lebende Zellen nebeneinander stehen danach übereinander:\n\n```\n---      -o-\nooo  →   -o-\n---      -o-\n```"},
+  "lifeNextHint": {"markdown": "Lege für jede Zeile der alten Welt eine leere Liste an, hänge nacheinander die neuen Zellen an und füge die fertige Zeile dann an die neue Welt an.\n\nWürdest du die alte Welt ändern, würden spätere Zellen schon die neuen Nachbarn zählen."},
+  "lifeReadTitle": "Eine Welt einlesen",
+  "lifeReadTask": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Ergänze die Methode `readWorld`."},
+    "Python": {"markdown": "Ergänze die Funktion `read_world`."}
+  }},
+  "lifeReadDescription": {"markdown": "Eine Welt lässt sich auch als Text schreiben: zuerst die Anzahl der Zeilen, dann die Anzahl der Spalten, dann jede Zeile. Dazwischen stehen Bindestriche. Das Ergebnis ist die Welt zu so einem Text. Passt er nicht zu diesem Aufbau, ist es eine **leere Liste**. Prüfe:\n\n- Sind die beiden Anzahlen Zahlen?\n- Gibt es so viele Zeilen wie angegeben?\n- Ist jede Zeile so lang wie angegeben, und besteht sie nur aus `0` und `1`?"},
+  "lifeReadGiven": {"byProgrammingLanguage": {
+    "Java": {"markdown": "`consistsOf` gibt zurück, ob ein Text nur aus erlaubten Zeichen besteht und nicht leer ist."},
+    "Python": {"markdown": "`consists_of` gibt zurück, ob ein Text nur aus erlaubten Zeichen besteht und nicht leer ist."}
+  }},
+  "lifeReadExample": {"markdown": "`3-4-0100-0010-1110` ist eine Welt mit 3 Zeilen und 4 Spalten."},
+  "lifeReadHint": {"markdown": "Zerlege den Text an den Bindestrichen. Die Zeilen der Welt beginnen dann an Position 2."},
+  "lifeReadSyntax": {"byProgrammingLanguage": {
+    "Java": {"markdown": "So geht es in Java:\n\n- Text an den Bindestrichen zerlegen: `WorkbookHelper.split(text, \"-\")`\n- Prüfen, ob ein Teil nur aus Ziffern besteht: `consistsOf(teil, \"0123456789\")`"},
+    "Python": {"markdown": "So geht es in Python:\n\n- Text an den Bindestrichen zerlegen: `text.split(\"-\")`\n- Prüfen, ob ein Teil nur aus Ziffern besteht: `consists_of(teil, \"0123456789\")`"}
+  }},
+  "lifeDialogTitle": "Das Spiel starten",
+  "lifeDialogTask": {"markdown": "Schreibe das Hauptprogramm `main` neu, sodass man eine Welt eingeben und ihre Generationen ansehen kann."},
+  "lifeDialogDescription": {"markdown": "1. Gib `Please enter a game world:` aus und lies eine Welt ein.\n2. Gib `How many generations?` aus und lies eine Anzahl ein. Sie darf nur aus Ziffern bestehen.\n3. Gib die eingegebene Welt als Generation 0 aus, danach so viele weitere Generationen wie gewünscht. Vor jeder Welt steht ihre Nummer mit einem Doppelpunkt, zum Beispiel `0:`.\n\nIst eine Eingabe ungültig, gib `Invalid input. Please try again.` aus und lies sie noch einmal ein.\n\nIm Heft kannst du nichts eintippen. Die Eingaben machen die Tests. Zum Ausprobieren kannst du sie vorübergehend durch feste Werte ersetzen."},
+  "lifeDialogExample": {"markdown": "Dieses Muster heißt Gleiter. Was macht es in 4 Generationen?\n\n```\n5-6-010000-001000-111000-000000-000000\n```"},
+  "lifeDialogHint": {"markdown": "Lies jede Eingabe zuerst einmal vor einer Schleife ein. Solange sie ungültig ist, gibst du in der Schleife die Meldung aus und liest neu ein. Bei der Welt erkennst du das an der leeren Liste."},
+  "testLifeWorldText": {"byProgrammingLanguage": {
+    "Java": "worldText: Zeilen aus o und -",
+    "Python": "world_text: Zeilen aus o und -"
+  }},
+  "testLifeNeighbours": {"byProgrammingLanguage": {
+    "Java": "countNeighbours: Zellen in der Mitte",
+    "Python": "count_neighbours: Zellen in der Mitte"
+  }},
+  "testLifeNeighboursEdge": {"byProgrammingLanguage": {
+    "Java": "countNeighbours: Zellen am Rand",
+    "Python": "count_neighbours: Zellen am Rand"
+  }},
+  "testLifeNextGeneration": {"byProgrammingLanguage": {
+    "Java": "nextGeneration: die Regeln für alle Zellen",
+    "Python": "next_generation: die Regeln für alle Zellen"
+  }},
+  "testLifeReadWorld": {"byProgrammingLanguage": {
+    "Java": "readWorld: gültige Welten",
+    "Python": "read_world: gültige Welten"
+  }},
+  "testLifeReadWorldWrong": {"byProgrammingLanguage": {
+    "Java": "readWorld: eine leere Liste bei ungültigem Text",
+    "Python": "read_world: eine leere Liste bei ungültigem Text"
+  }},
+  "testLifeDialog": "main: fragt bei ungültigen Eingaben nach und zeigt die Generationen",
+  "cardTitle": "Personalausweis",
+  "cardIntro": {"markdown": "Auf deutschen Personalausweisen stehen die wichtigsten Daten auch in einer Form, die Maschinen lesen können. Bis 2010 waren das zwei Zeilen mit je 36 Zeichen:"},
+  "cardIntroImage": {"image": "jpp/card.svg", "caption": "Muster eines Personalausweises, die beiden Zeilen vergrößert", "copyright": {"licence": "public-domain", "author": "Bundesministerium des Innern", "source": "https://commons.wikimedia.org/wiki/File:Deutscher_Personalausweis_(1987_Version).jpg"}},
+  "cardIntroEnd": {"markdown": "In dieser Sektion schreibst du ein Programm, das prüft, ob zwei solche Zeilen stimmen können. Die Beispiele in den Aufgaben sind erfunden."},
+  "cardChecksumBeforeTitle": "So entsteht eine Prüfziffer",
+  "cardChecksumBefore": {"markdown": "Hinter jeder Nummer auf dem Ausweis steht eine **Prüfziffer**. Sie wird so berechnet:\n\n1. Multipliziere die erste Ziffer mit 7, die zweite mit 3, die dritte mit 1, die vierte wieder mit 7 und so weiter.\n2. Nimm von jedem Ergebnis nur die Einerstelle und addiere sie.\n3. Die Einerstelle der Summe ist die Prüfziffer.\n\nFür `590526` sind die Ergebnisse 35, 27, 0, 35, 6 und 6. Die Einerstellen ergeben 5 + 7 + 0 + 5 + 6 + 6 = 29, die Prüfziffer ist also 9."},
+  "cardChecksumTitle": "Die Prüfziffer",
+  "cardChecksumTask": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Ergänze die Methoden `checksum` und `checkBlock`."},
+    "Python": {"markdown": "Ergänze die Funktionen `checksum` und `check_block`."}
+  }},
+  "cardChecksumDescription": {"byProgrammingLanguage": {
+    "Java": {"markdown": "- `checksum` gibt die Prüfziffer zu einem Text aus Ziffern zurück.\n- `checkBlock` bekommt einen Text, dessen **letzte** Ziffer die Prüfziffer ist, und gibt zurück, ob sie zu den Ziffern davor passt."},
+    "Python": {"markdown": "- `checksum` gibt die Prüfziffer zu einem Text aus Ziffern zurück.\n- `check_block` bekommt einen Text, dessen **letzte** Ziffer die Prüfziffer ist, und gibt zurück, ob sie zu den Ziffern davor passt."}
+  }},
+  "cardChecksumExample": {"markdown": "Die Prüfziffer zu `590526` ist 9. Also ist `5905269` richtig und `5905268` falsch."},
+  "cardChecksumHint": {"markdown": "Die Einerstelle einer Zahl ist ihr Rest beim Teilen durch 10: `zahl % 10`.\n\nLege die Faktoren 7, 3 und 1 in eine Liste. Zur Ziffer an Position `i` gehört der Faktor an Position `i % 3`."},
+  "cardDataBeforeTitle": "Die zweite Zeile",
+  "cardDataBefore": {"markdown": "Die zweite Zeile enthält die Nummern. Lücken sind mit dem Füllzeichen `<` aufgefüllt:\n\n| Positionen | Inhalt |\n| --- | --- |\n| 0 bis 9 | Seriennummer mit Prüfziffer |\n| 10 bis 12 | Staatsangehörigkeit, 1 bis 3 Großbuchstaben, der Rest `<` |\n| 13 bis 19 | Geburtsdatum mit Prüfziffer |\n| 20 | `<` |\n| 21 bis 27 | letzter gültiger Tag mit Prüfziffer |\n| 28 bis 34 | siebenmal `<` |\n| 35 | Prüfziffer für die ganze Zeile |"},
+  "cardDataTitle": "Die Zeile mit den Nummern",
+  "cardDataTask": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Ergänze die Methoden `withoutFiller` und `validDataLine`."},
+    "Python": {"markdown": "Ergänze die Funktionen `without_filler` und `valid_data_line`."}
+  }},
+  "cardDataDescription": {"byProgrammingLanguage": {
+    "Java": {"markdown": "- `withoutFiller` entfernt alle `<` am **Ende** eines Textes.\n- `validDataLine` gibt zurück, ob eine Zeile so aufgebaut ist wie in der Tabelle. Ob die Prüfziffern stimmen, ist hier noch egal."},
+    "Python": {"markdown": "- `without_filler` entfernt alle `<` am **Ende** eines Textes.\n- `valid_data_line` gibt zurück, ob eine Zeile so aufgebaut ist wie in der Tabelle. Ob die Prüfziffern stimmen, ist hier noch egal."}
+  }},
+  "cardDataGiven": {"byProgrammingLanguage": {
+    "Java": {"markdown": "`consistsOf` gibt zurück, ob ein Text nur aus erlaubten Zeichen besteht und nicht leer ist."},
+    "Python": {"markdown": "`consists_of` gibt zurück, ob ein Text nur aus erlaubten Zeichen besteht und nicht leer ist."}
+  }},
+  "cardDataExample": {"markdown": "Aus `HANS<PETER<<<` wird `HANS<PETER`."},
+  "cardDataHint": {"markdown": "Zähle zum Entfernen der Füllzeichen vom Ende aus zurück, solange dort ein `<` steht, und schneide den Text dann ab.\n\nPrüfe die Länge der Zeile zuerst. Bei der Staatsangehörigkeit dürfen ohne die Füllzeichen am Ende nur noch Buchstaben übrig sein."},
+  "cardDataSyntax": {"byProgrammingLanguage": {
+    "Java": {"markdown": "So geht es in Java:\n\n- Die Zeichen an den Positionen 10 bis 12: `line.substring(10, 13)`\n- Prüfen, ob ein Teil nur aus Ziffern besteht: `consistsOf(teil, \"0123456789\")`"},
+    "Python": {"markdown": "So geht es in Python:\n\n- Die Zeichen an den Positionen 10 bis 12: `line[10:13]`\n- Prüfen, ob ein Teil nur aus Ziffern besteht: `consists_of(teil, \"0123456789\")`"}
+  }},
+  "cardNameBeforeTitle": "Die erste Zeile",
+  "cardNameBefore": {"markdown": "Die erste Zeile enthält den Namen. Sie besteht aus drei Blöcken, getrennt durch `<<`: `IDD` (die Art des Ausweises), der Nachname und der Vorname. Ein Name kann mehrere Teile haben, die durch ein einzelnes `<` getrennt sind. Erlaubt sind nur Großbuchstaben, aus `Ü` wird zum Beispiel `UE`. Hinter dem Vornamen ist die Zeile mit `<` aufgefüllt."},
+  "cardNameTitle": "Die Zeile mit dem Namen",
+  "cardNameTask": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Ergänze die Methode `validNameLine`."},
+    "Python": {"markdown": "Ergänze die Funktion `valid_name_line`."}
+  }},
+  "cardNameDescription": {"markdown": "Das Ergebnis sagt, ob eine Zeile so aufgebaut ist:\n\n- Sie ist 36 Zeichen lang.\n- Ohne die Füllzeichen am Ende besteht sie aus genau drei Blöcken, der erste ist `IDD`.\n- Nachname und Vorname bestehen aus einem oder mehreren Teilen, jeder nur aus Großbuchstaben. Kein Teil ist leer."},
+  "cardNameExample": {"markdown": "Richtig ist `IDD<<MUSTERMANN<<HEINZ`, mit `<` auf 36 Zeichen aufgefüllt. Mit `IDF` am Anfang ist die Zeile falsch."},
+  "cardNameHint": {"markdown": "Entferne zuerst die Füllzeichen am Ende und zerlege den Rest an `<<`. Zerlege dann jeden Namen noch einmal an `<` und prüfe die einzelnen Teile. Auch ein leerer Teil ist ein Fehler."},
+  "cardCardTitle": "Der ganze Ausweis",
+  "cardCardTask": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Ergänze die Methode `checkCard`."},
+    "Python": {"markdown": "Ergänze die Funktion `check_card`."}
+  }},
+  "cardCardDescription": {"markdown": "Geprüft werden beide Zeilen. Das Ergebnis ist der erste passende Text:\n\n1. `\"INVALID_FORMAT\"`, wenn eine der Zeilen falsch aufgebaut ist\n2. `\"INVALID_CHECKSUM\"`, wenn eine der vier Prüfziffern nicht stimmt\n3. sonst `\"VALID\"`\n\nDie letzte Prüfziffer gehört zu allen Ziffern der Zeile davor zusammen, auch zu den anderen Prüfziffern."},
+  "cardCardExample": {"markdown": "Die beiden Zeilen vom Anfang der Sektion ergeben `\"VALID\"`. Mit einer 1 statt der 0 ganz am Ende ist das Ergebnis `\"INVALID_CHECKSUM\"`."},
+  "cardCardHint": {"markdown": "Speichere Seriennummer, Geburtsdatum und Gültigkeit jeweils mit ihrer Prüfziffer in einer eigenen Variablen. So kannst du jede davon direkt prüfen.\n\nFür die letzte Prüfziffer hängst du alle drei und die Ziffer an Position 35 aneinander."},
+  "cardDialogTitle": "Ausweise prüfen",
+  "cardDialogTask": {"markdown": "Schreibe das Hauptprogramm `main` neu, sodass man einen Ausweis eingeben kann."},
+  "cardDialogDescription": {"markdown": "1. Gib `Name line:` aus und lies die erste Zeile ein.\n2. Gib `Data line:` aus und lies die zweite Zeile ein.\n3. Gib das Ergebnis der Prüfung aus.\n\nIm Heft kannst du nichts eintippen. Die Eingaben machen die Tests. Zum Ausprobieren kannst du sie vorübergehend durch die Zeilen vom Anfang der Sektion ersetzen. Ändere dann eine Ziffer."},
+  "testCardChecksum": "checksum: die Prüfziffer zu einer Nummer",
+  "testCardCheckBlock": {"byProgrammingLanguage": {
+    "Java": "checkBlock: passt die letzte Ziffer?",
+    "Python": "check_block: passt die letzte Ziffer?"
+  }},
+  "testCardWithoutFiller": {"byProgrammingLanguage": {
+    "Java": "withoutFiller: entfernt < am Ende",
+    "Python": "without_filler: entfernt < am Ende"
+  }},
+  "testCardDataLine": {"byProgrammingLanguage": {
+    "Java": "validDataLine: richtig aufgebaute Zeilen",
+    "Python": "valid_data_line: richtig aufgebaute Zeilen"
+  }},
+  "testCardDataLineWrong": {"byProgrammingLanguage": {
+    "Java": "validDataLine: falsch aufgebaute Zeilen",
+    "Python": "valid_data_line: falsch aufgebaute Zeilen"
+  }},
+  "testCardNameLine": {"byProgrammingLanguage": {
+    "Java": "validNameLine: richtig aufgebaute Zeilen",
+    "Python": "valid_name_line: richtig aufgebaute Zeilen"
+  }},
+  "testCardNameLineWrong": {"byProgrammingLanguage": {
+    "Java": "validNameLine: falsch aufgebaute Zeilen",
+    "Python": "valid_name_line: falsch aufgebaute Zeilen"
+  }},
+  "testCardCheck": {"byProgrammingLanguage": {
+    "Java": "checkCard: gültige Ausweise",
+    "Python": "check_card: gültige Ausweise"
+  }},
+  "testCardCheckFormat": {"byProgrammingLanguage": {
+    "Java": "checkCard: falscher Aufbau",
+    "Python": "check_card: falscher Aufbau"
+  }},
+  "testCardCheckChecksum": {"byProgrammingLanguage": {
+    "Java": "checkCard: falsche Prüfziffern",
+    "Python": "check_card: falsche Prüfziffern"
+  }},
+  "testCardDialog": "main: liest zwei Zeilen ein und gibt VALID aus",
+  "testCardDialogWrong": "main: meldet eine falsche Prüfziffer"
+}

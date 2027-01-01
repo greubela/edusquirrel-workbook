@@ -138,7 +138,7 @@ class CodeComponentEditorStateSpec extends FunSuite {
 
     def key(name: String) = UmlEntityKey(name, None)
 
-    assertEquals(state.diagram.classes.map(found => found.name -> found.module).toSet,
+    assertEquals(state.diagram.classes.map(found => found.name -> found.origin.definingModule).toSet,
       Set[(String, Option[it.evadid.vm.conversion.project.ModuleId])]("__main__" -> Some(path("main.py")), "tools" -> Some(path("lib/tools.py")), "Box" -> Some(path("Box.py"))))
     assertEquals(state.diagram.moduleOf(key("tools")), Some(path("lib/tools.py")))
     val focused = state.focusedOn(path("lib/tools.py"))
@@ -184,7 +184,7 @@ class CodeComponentEditorStateSpec extends FunSuite {
     val text = "static int count = 0;\n\nint twice(int x) {\n    count = count + 1;\n    return 2 * x;\n}\n\nSystem.out.println(Helper.twice(twice(3)));"
     val state = CodeComponentEditorState.of(program(helper("Helper"), module(path("draw.jsh"), statements, text))).focusedOn(path("draw.jsh"))
     assertEquals((state.definedClasses.keys.toVector, state.mainScript), (Vector.empty, text))
-    val box = state.diagram.classes.find(_.module.contains(path("draw.jsh"))).get
+    val box = state.diagram.classes.find(_.origin.definingModule.contains(path("draw.jsh"))).get
     assertEquals((box.name, box.sourceKey, box.path), ("Main", PythonMethodEditing.module, Some(StructurePath.moduleCode)))
     assertEquals((box.attributes.map(_.name), box.functions.map(_.name)), (Vector("count"), Vector("twice")))
     val twice = StructurePath.moduleCode / StructureDefinition(StructureType.Function, "twice", Some(Vector("int")))

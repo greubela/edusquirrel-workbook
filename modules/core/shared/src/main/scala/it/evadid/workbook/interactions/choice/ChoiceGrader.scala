@@ -50,9 +50,9 @@ object ChoiceGrader {
 
   lazy val codec: WorkbookInteractionGrader.Codec[ChoiceGrader] = WorkbookInteractionGrader.codec("ChoiceGrader")
 
-  /** Indices of the selected options among `options`, in the order they were selected. */
+  /** Indices of the selected options among `options`. */
   def selectedIndices(options: Seq[ChoiceOption], state: ChoiceState): Seq[Int] =
-    state.selected.map(selected => options.indexWhere(_.content == selected)).filter(_ >= 0)
+    options.indices.filter(index => state.selected(options(index).content))
 
   /** Indices of the selected options that are not right. A choice with one of them is incorrect, and they are the
     * options marked after a failed assessment ([[WorkbookContentChoiceInteraction.wrongParts]],

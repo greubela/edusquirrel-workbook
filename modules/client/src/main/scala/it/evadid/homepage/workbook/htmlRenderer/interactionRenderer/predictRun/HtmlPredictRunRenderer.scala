@@ -1,69 +1,85 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.predictRun
 
 import com.raquo.laminar.api.L.*
+import com.raquo.laminar.codecs.BooleanAsAttrPresenceCodec
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.basic.{ButtonState, HtmlButtonElement}
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.{AtomarLineRendering, ElementCard}
-import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.{DerivedContentView, WorkbookContentPreview, WorkbookContentView}
-import it.evadid.homepage.workbook.htmlRenderer.{AnswerBinding, AnswerView}
+import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.InteractionRows
+import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.{DerivedContentView, WorkbookContentPreview}
+import it.evadid.homepage.workbook.htmlRenderer.{AnswerBinding, AnswerView, DomElementCollection, HtmlRenderFactory}
 import it.evadid.workbook.abstractions.InteractionFormat.{PredictRunInteractionFormat, State}
 import it.evadid.workbook.abstractions.{InteractionEditorLabel, InteractionFormat, WorkbookInteractionElement}
-import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.history.InteractionHistory
+import it.evadid.homepage.control.singletons.PageWorkers
+import it.evadid.workbook.interactions.programming.forms.ProgramForms
 import it.evadid.workbook.interactions.predictRun.PredictRunInteraction
+import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
+import it.evadid.workbook.reports.GradedPart
 
-/** The program beside its result ([[PredictRunInteraction]]), which the button that runs it covers until then. The
-  * prediction is read from the page's answers, so it stands below the result on the page only: another person's
-  * prediction is shown with their answers ([[overview]]).
+/** Three cards ([[PredictRunInteraction]]): the program, the prediction in the view its interaction has anywhere else
+  * ([[AnswerView]]), and the result, which the button that runs the program covers until then. Once it ran, the
+  * prediction is shown, but nothing in it can be used. The prediction's hints stand in the line's rail.
   */
-object HtmlPredictRunRenderer extends AnswerView.Factory[PredictRunInteractionFormat.type, PredictRunInteraction] {
+class HtmlPredictRunRenderer(forms: => ProgramForms) extends AnswerView.Factory[PredictRunInteractionFormat.type, PredictRunInteraction] {
+
+  override protected def createRendering(fullInfo: FullInfo, element: PredictRunInteraction): AtomarLineRendering =
+    AtomarLineRendering.partCardLine(fullInfo, GradedPart.whole(element),
+      cards(fullInfo, element, AnswerBinding.page(fullInfo, element, importance)), embedded = Some(element.prediction))
 
   override def answerView(fullInfo: FullInfo, element: PredictRunInteraction,
-      answer: AnswerBinding[State[PredictRunInteractionFormat.type]]): AnswerView = {
-    val predicted = prediction(fullInfo, element)
-    val result = div(child <-- answer.answer.signal.distinct.map {
-      case true => div(resultView(fullInfo, element), predicted.map(shownPrediction(fullInfo, _)))
-      case false => cover(fullInfo, predicted, () => answer.answer.set(true))
-    })
-    AnswerView.Inline(cards(fullInfo, element, result), AtomarLineRendering.CardLineClass)
-  }
+      answer: AnswerBinding[State[PredictRunInteractionFormat.type]]): AnswerView =
+    AnswerView.Inline(AtomarLineRendering.cardLineContent(element, cards(fullInfo, element, answer)), AtomarLineRendering.CardLineClass)
 
+  /** Another person's run: the program and its result. Their prediction is an answer of its own, shown beside it. */
   override def overview(fullInfo: FullInfo, element: PredictRunInteraction,
       history: InteractionHistory[PredictRunInteractionFormat.type]): Option[Element] =
-    Some(cards(fullInfo, element, if history.latestAnswer.exists(_.value) then resultView(fullInfo, element)
-    else div(cls := "predict-run__cover", p(text <-- fullInfo.signals.textSignal(InteractionEditorLabel.PredictRun("NotRun"))))))
+    Some(AtomarLineRendering.cardLineContent(element, Seq(programCard(fullInfo, element), resultCard(fullInfo, element,
+      if history.latestAnswer.exists(_.value) then resultView(fullInfo, element)
+      else div(cls := "predict-run__cover", p(text <-- fullInfo.signals.textSignal(InteractionEditorLabel.PredictRun("NotRun"))))))))
 
-  private def cards(fullInfo: FullInfo, element: PredictRunInteraction, result: Element): Element = {
-    val programLabel = InteractionEditorLabel.PredictRun("Program")
-    AtomarLineRendering.cardLineContent(element, Seq(
-      ElementCard(fullInfo, WorkbookContent(programLabel), WorkbookContentPreview.program(fullInfo, fullInfo.signals.textSignal(programLabel),
-        () => DerivedContentView.program(fullInfo, Val(element.program)))),
-      ElementCard(fullInfo, element.result.label, div(cls := "predict-run__result", result))))
+  private def cards(fullInfo: FullInfo, element: PredictRunInteraction, answer: AnswerBinding[Boolean]): Seq[ElementCard] = {
+    // Widened: a view is built for an interaction of some format, which the union of kinds does not show.
+    val prediction: WorkbookInteractionElement[? <: InteractionFormat] = element.prediction
+    val predicted = fullInfo.reporters.reportersFor(prediction).grading.report.map(_.interacted).distinct
+    val wasRun = answer.answer.signal.distinct
+
+    Seq(programCard(fullInfo, element),
+      ElementCard(fullInfo, WorkbookContent(InteractionEditorLabel.PredictRun("Prediction")), div(cls := "predict-run__prediction",
+        dataAttr("element-id") := prediction.elementId.text,
+        htmlAttr("inert", BooleanAsAttrPresenceCodec) <-- wasRun,
+        predictionView(fullInfo, prediction).map(view => children <-- view.allElementsSignal))),
+      resultCard(fullInfo, element, div(child <-- wasRun.map(
+        if _ then resultView(fullInfo, element)
+        else runCover(fullInfo, predicted, () => forms.analysis(element.program).foreach(_ => answer.answer.set(true)))))))
   }
 
-  private def resultView(fullInfo: FullInfo, element: PredictRunInteraction): Element =
-    ElementCard.derived(DerivedContentView.Sources(fullInfo), element.result).contentElement
+  private def programCard(fullInfo: FullInfo, element: PredictRunInteraction): ElementCard = {
+    val label = InteractionEditorLabel.PredictRun("Program")
+    ElementCard(fullInfo, WorkbookContent(label), WorkbookContentPreview.program(fullInfo, fullInfo.signals.textSignal(label),
+      () => DerivedContentView.program(fullInfo, Val(element.program))))
+  }
 
-  private def prediction(fullInfo: FullInfo, element: PredictRunInteraction): Option[WorkbookInteractionElement[? <: InteractionFormat]] =
-    fullInfo.current.workbookInfo.flatMap(_.loadedWorkbook.allContainedInteractionsById.get(element.prediction))
+  private def resultCard(fullInfo: FullInfo, element: PredictRunInteraction, result: Element): ElementCard =
+    ElementCard(fullInfo, element.result.label, div(cls := "predict-run__result", result))
+
+  private def resultView(fullInfo: FullInfo, element: PredictRunInteraction): Element =
+    ElementCard.derived(DerivedContentView.Sources(fullInfo, forms = forms), element.result).contentElement
+
+  /** The view of the prediction's own answer, whatever its kind. */
+  private def predictionView[F <: InteractionFormat](fullInfo: FullInfo, prediction: WorkbookInteractionElement[F]): Option[DomElementCollection] =
+    HtmlRenderFactory.answerViewFactoryOf(prediction).map(factory => AnswerView.content(fullInfo, prediction,
+      factory.answerView(fullInfo, prediction, AnswerBinding.page(fullInfo, prediction, importance)), None))
 
   /** What covers the result: the button running the program, once there is a prediction, and what it waits for or does. */
-  private def cover(fullInfo: FullInfo, prediction: Option[WorkbookInteractionElement[? <: InteractionFormat]], run: () => Unit): Element = {
-    val predicted = prediction.fold[Signal[Boolean]](Val(false))(hasAnswer(fullInfo, _))
+  private def runCover(fullInfo: FullInfo, predicted: Signal[Boolean], run: () => Unit): Element =
     div(cls := "predict-run__cover",
       HtmlButtonElement.withTextLabel(fullInfo, InteractionEditorLabel.ProgramExecution("Run"), _ => run(),
         predicted.map(ready => ButtonState(enabled = ready))).getDomElement(),
       p(text <-- predicted.flatMapSwitch(ready => fullInfo.signals.textSignal(
         if ready then InteractionEditorLabel.PredictRun("FinalHint") else InteractionEditorLabel.PredictRun("PredictFirst")))))
-  }
-
-  private def hasAnswer[F <: InteractionFormat](fullInfo: FullInfo, prediction: WorkbookInteractionElement[F]): Signal[Boolean] =
-    fullInfo.interactions.answerSignal(prediction).map(_ != prediction.defaultValue).distinct
-
-  private def shownPrediction[F <: InteractionFormat](fullInfo: FullInfo, prediction: WorkbookInteractionElement[F]): Element =
-    div(cls := "predict-run__prediction",
-      h4(text <-- fullInfo.signals.textSignal(InteractionEditorLabel.PredictRun("Prediction"))),
-      children <-- fullInfo.interactions.answerSignal(prediction)
-        .map(prediction.answerContent(_).map(WorkbookContentView(fullInfo, _))))
 }
+
+/** The one renderer of the page, which runs programs in the page's program forms. */
+object HtmlPredictRunRenderer extends HtmlPredictRunRenderer(PageWorkers.programForms)

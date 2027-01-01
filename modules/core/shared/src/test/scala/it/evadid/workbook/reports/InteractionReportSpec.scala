@@ -50,6 +50,10 @@ class InteractionReportSpec extends FunSuite {
     assertEquals(report.answer, matching.defaultValue)
     assert(!report.interacted && !report.finished)
     assertEquals(report.progress, InteractionProgress.NotInteracted)
+    // Given, judged and taken back: the page shows it as untouched, its history stays.
+    val takenBack = InteractionReport.of(matching, answered.addState(InteractionState(matching.defaultValue, UpdateImportance.MAJOR, at(3))))
+    assert(!takenBack.interacted && !takenBack.finished)
+    assertEquals((takenBack.progress, takenBack.gradingAction), (InteractionProgress.NotInteracted, GradingAction.Unavailable))
     val failure = IllegalStateException("unreadable")
     val unreadable = InteractionReport.of(matching, Failure(failure))
     assertEquals(unreadable.unreadable, Some(failure))

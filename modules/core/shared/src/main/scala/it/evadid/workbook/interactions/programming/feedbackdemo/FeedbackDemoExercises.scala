@@ -2,7 +2,7 @@ package it.evadid.workbook.interactions.programming.feedbackdemo
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.core.datastructures.language.{LanguageMapContentId, LanguageTexts}
-import it.evadid.vm.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingStateTextBased
 import it.evadid.workbook.abstractions.ElementId
 import it.evadid.workbook.abstractions.grading.GradingImportance
 import it.evadid.workbook.interactions.programming.{HintScaffolding, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingGraders}
@@ -34,7 +34,7 @@ object FeedbackDemoExercises {
     ProgrammingUnitTestGrader(name, code, GradingImportance.HIDDEN_TEST, Option.when(hint.nonEmpty)(text(hint)))
 
   private def exercise(id: String, start: String, tests: ProgrammingUnitTestGrader*): ProgrammingExercise =
-    ProgrammingExercise(ElementId(prefix + id), ProgrammingState.fromRaw(start, Python),
+    ProgrammingExercise(ElementId(prefix + id), ProgrammingStateTextBased.single(Python, start.trim, Set.empty),
       ProgrammingEditorConfig.python,
       ProgrammingGraders(tests, Some(text(id + "Task")), hints = HintScaffolding.DemoTutor), Some(text(id + "Task")))
 

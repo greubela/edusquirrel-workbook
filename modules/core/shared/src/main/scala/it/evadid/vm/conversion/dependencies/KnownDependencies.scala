@@ -8,7 +8,6 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLang
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeDependency, BeFunctionSignature, BeIntrinsic}
 import it.evadid.vm.code.usage.BeFunctionCall
-import it.evadid.vm.code.controlStructures.BeForEach
 import it.evadid.vm.types.BeDataType
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.modules.{ArduinoFunctionality, ListFunctionality, RobotFunctionality, SystemFunctionality}
@@ -129,8 +128,6 @@ object KnownDependencies {
       |        return table;
       |    }
       |}""".stripMargin))
-  /** The Java call that gives a text's characters, which Java loops over ([[BeForEach]]). */
-  val textCharacters: Seq[String] = Seq("WorkbookHelper", "characters")
   /** Python imports `randint`; Java has it in [[workbookHelper]]. */
   val randomInteger: BeDependency = BeDependency(BeEntityName.fromLiteral("RandomInteger"), Map(Python -> "from random import randint"))
   val listIndexOf: BeDependency = BeDependency(BeEntityName.fromLiteral("ListIndexOf"), Map(Python ->
@@ -155,9 +152,8 @@ object KnownDependencies {
     Entry("Turtle", turtle, Seq(BeIntrinsic.Turtle), Seq("turtle"), stubs = Map(Python -> Seq(LibraryStub(LibraryStubs.pythonTurtle, Some("turtle")))),
       optional = true),
     Entry("FetchText", fetchText, Seq(BeIntrinsic.FetchText), javaFunction = Some(Seq("Web", "fetchText")),
-      stubs = Map(Python -> Seq(LibraryStub(LibraryStubs.pythonFetchText, Some("fetch_text")))), optional = true),
-    // Its Java class also gives a text's characters, which Java loops over (requiredBy).
-    Entry("WorkbookHelper", workbookHelper, Seq(BeIntrinsic.TextSplit, BeIntrinsic.TextIsLetters, BeIntrinsic.ListTable, BeIntrinsic.ReadLine, BeIntrinsic.RandomInteger)),
+      stubs = Map(Python -> Seq(LibraryStub(LibraryStubs.pythonFetchText, Some("fetch_text"), calledAlone = true))), optional = true),
+    Entry("WorkbookHelper", workbookHelper, Seq(BeIntrinsic.TextSplit, BeIntrinsic.TextCharacters, BeIntrinsic.TextIsLetters, BeIntrinsic.ListTable, BeIntrinsic.ReadLine, BeIntrinsic.RandomInteger)),
     Entry("RandomInteger", randomInteger, Seq(BeIntrinsic.RandomInteger),
       stubs = Map(Python -> Seq(LibraryStub(LibraryStubs.pythonRandom, Some("random"))))),
     Entry("ListIndexOf", listIndexOf, Seq(BeIntrinsic.ListIndexOf)),
@@ -165,7 +161,7 @@ object KnownDependencies {
     Entry("SignedRemainder", signedRemainderImport, Seq(BeIntrinsic.Pi, BeIntrinsic.RoundHalfUp),
       stubs = Map(Java -> Seq(LibraryStub(LibraryStubs.javaMath)), Python -> Seq(LibraryStub(LibraryStubs.pythonMath, Some("math"))))),
     Entry("System", system, Seq(BeIntrinsic.Print, BeIntrinsic.PrintErr, BeIntrinsic.PrintInline, BeIntrinsic.PrintInlineErr), Seq("sys"),
-      stubs = Map(Java -> Seq(LibraryStub(LibraryStubs.javaSystem)), Python -> Seq(LibraryStub(LibraryStubs.pythonBuiltins, Some("builtins"))))),
+      stubs = Map(Java -> Seq(LibraryStub(LibraryStubs.javaSystem)), Python -> Seq(LibraryStub(LibraryStubs.pythonBuiltins, Some("builtins"), calledAlone = true)))),
     Entry("SquareRoot", squareRoot, Seq(BeIntrinsic.SquareRoot), Seq("math"),
       stubs = Map(Java -> Seq(LibraryStub(LibraryStubs.javaMath)), Python -> Seq(LibraryStub(LibraryStubs.pythonMath, Some("math"))))),
     Entry("Arduino", arduino, Seq(BeIntrinsic.Arduino), optional = true),
@@ -228,17 +224,11 @@ object KnownDependencies {
     entries.filter(_.intrinsics.exists(used)).map(_.dependency)
   }
 
-  /** The dependencies a program calls into, in registry order: [[calledIn]] and the helpers its operators and loops need
-    * (Java loops over a text's characters with `WorkbookHelper.characters`).
-    */
+  /** The dependencies a program calls into, in registry order: [[calledIn]] and the helper its operators need. */
   def requiredBy(expression: BeExpression): Seq[BeDependency] = {
     val calls = expression.subtree.collect { case call: BeFunctionCall => call }
     val operators = calls.flatMap(_.operatorSymbol).toSet
-    val textLoops = expression.subtree.exists {
-      case loop: BeForEach => BeForEach.iteratesText(loop)
-      case _ => false
-    }
-    (calledIn(expression) ++ Option.when(operators("fmod"))(signedRemainderImport) ++ Option.when(textLoops)(workbookHelper)).distinct
+    (calledIn(expression) ++ Option.when(operators("fmod"))(signedRemainderImport)).distinct
   }
 
   /** The class `dependency` is in Python when no Python module provides it (`Arduino`, `Robot`; the turtle is the module

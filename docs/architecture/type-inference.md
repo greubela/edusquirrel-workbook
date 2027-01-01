@@ -45,6 +45,10 @@ each round only re-evaluates expression types.
 **Agreeing.** Unknown evidence is ignored; one type wins; numbers only widen `Integer` → `Numeric`; anything else is a
 conflict. A declared type is not voted on: evidence it cannot take is a contradiction.
 
+**Inheritance.** Objects of several classes agree on the nearest superclass they share (`[Cat(), Dog()]` is a list of
+`Animal`s). A method and the methods overriding it agree on one type for each parameter and the result, as a call reaches
+any of them (`ParsedTypeInference.overriddenAlike`).
+
 **Numbers.** One rule for every language: whole literals and integer-preserving operations are `Integer`, true division
 and decimals `Numeric`, mixing widens. There is no Snap policy and no separate "any number" type: Snap's lowering says
 what its blocks mean (Snap's division is a true division). So a counter converts to Java `int` from Python and Snap

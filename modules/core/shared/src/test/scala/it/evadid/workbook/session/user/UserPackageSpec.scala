@@ -1,6 +1,7 @@
 package it.evadid.workbook.session.user
 
 
+import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.workbook.session.user.UserId
 import it.evadid.workbook.elements.structure.WorkbookLevel
 import munit.FunSuite
@@ -122,7 +123,7 @@ class UserPackageSpec extends FunSuite {
     assertEquals(read[UserConfig]("""{"isOnlineAccount": true, "structureEditorConfig": {"mode": "uml"}}"""),
       local.copy(isOnlineAccount = true, structureEditorConfig = FractionalCodeEditorConfig(mode = FractionalEditorMode.Uml)))
     val changed = UserConfig.defaults(isLocalAccount = false).copy(structureEditorConfig =
-      FractionalCodeEditorConfig(FractionalEditorMode.Class, UmlDisplayConfig(true, true), showFlowchartGutter = false))
+      FractionalCodeEditorConfig(FractionalEditorMode.Class, UmlDisplayConfig(true, true, Set(KnownDependencies.turtle, KnownDependencies.workbookHelper)), showFlowchartGutter = false))
       .learning(LearnedAction.Checked).copy(teacherMode = false, studyMode = true)
     assertEquals(read[UserConfig](changed.toJson), changed)
     // Keys of settings that no longer exist are ignored.

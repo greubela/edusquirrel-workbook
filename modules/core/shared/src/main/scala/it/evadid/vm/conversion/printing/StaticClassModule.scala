@@ -15,7 +15,7 @@ import it.evadid.vm.types.{BeDataType, BeUseValueReference}
   */
 private[conversion] object StaticClassModule {
   def isStaticOnly(owner: BeDefineClass): Boolean =
-    owner.attributes.isEmpty && owner.constructor.isEmpty && owner.methods.forall(_.signature.kind.isInstanceOf[BeFunctionKind.StaticMethod])
+    owner.superclass.isEmpty && owner.attributes.isEmpty && owner.constructor.isEmpty && owner.methods.forall(_.signature.kind.isInstanceOf[BeFunctionKind.StaticMethod])
 
   /** A call's arguments, keyed by the inputs of the definition it now calls, matched by position. */
   def positional(called: BeFunctionSignature, target: BeFunctionSignature, arguments: Map[BeDefineVariable, BeExpression],
@@ -29,9 +29,10 @@ private[conversion] object StaticClassModule {
   def flattened(program: BeStartProgram, flatten: BeDefineClass => Boolean, name: (BeEntityName, BeEntityName) => BeEntityName)
   : BeStartProgram = program.startSequence match {
     case Some(sequence) =>
-      // A class without members, or one the program constructs or types a variable with, stays a class.
+      // A class without members, or one the program constructs, derives from or types a variable with, stays a class.
       def usedAsClass(owner: BeDefineClass) = program.subtree.exists {
         case call: BeFunctionCall => call.signature.kind == BeFunctionKind.Constructor(owner.reference)
+        case other: BeDefineClass => other.superclass.contains(owner.reference)
         case attribute: BeDefineAttribute => attribute.signature.attributeType.classes(owner.name)
         case variable: BeDefineVariable => variable.variableType.classes(owner.name)
         case _ => false

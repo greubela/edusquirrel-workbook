@@ -4,7 +4,7 @@ import it.evadid.workbook.abstractions.grading.NumberMode
 import it.evadid.workbook.interactions.basic.NumberInteraction
 import it.evadid.core.datastructures.language.AppLanguage.{Danish, English, German, Python}
 import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapContentId}
-import it.evadid.vm.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingStateTextBased
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement, WorkbookId}
 import it.evadid.workbook.abstractions.grading.AcceptedAnswer.Number
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.{HintLabel, StoryLabel, TermLabel}
@@ -281,7 +281,7 @@ object CreateFaceRecognitionWorkbook {
 
   private lazy val classifier: ProgrammingExercise = {
     val console = Seq(ExercisePreviews.console)
-    ProgrammingExercise(ElementId("face-s7-classifier"), ProgrammingState.fromRaw(startingProgram, Python), ProgrammingEditorConfig.python,
+    ProgrammingExercise(ElementId("face-s7-classifier"), ProgrammingStateTextBased.single(Python, startingProgram.trim, Set.empty), ProgrammingEditorConfig.python,
       ProgrammingGraders(abstandTests ++ knnTests), previews = ExercisePreviews.Listed(console, console))
   }
 

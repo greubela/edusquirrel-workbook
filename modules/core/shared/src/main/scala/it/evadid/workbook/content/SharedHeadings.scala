@@ -12,6 +12,10 @@ object SharedHeadings {
   val overview: LanguageMapContentId = key("overviewTitle")
   /** What to do. */
   val task: LanguageMapContentId = key("instructionTitle")
+  /** How it works exactly. */
+  val description: LanguageMapContentId = key("descriptionTitle")
+  /** What the program to complete already contains. */
+  val alreadyGiven: LanguageMapContentId = key("givenTitle")
   val example: LanguageMapContentId = key("exampleTitle")
   /** A section's closing text on what the learner knows after it. */
   val learned: LanguageMapContentId = key("learnedTitle")

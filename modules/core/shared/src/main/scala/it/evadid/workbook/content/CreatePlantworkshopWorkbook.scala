@@ -11,7 +11,7 @@ import it.evadid.workbook.elements.display.LabeledWorkbookElement.{GoalLabel, Hi
 import it.evadid.workbook.interactions.basic.LabeledCheckboxInteraction
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.vm.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingStateTextBased
 import it.evadid.workbook.elements.display.SketchDownload
 import it.evadid.workbook.elements.structure.{LevelConfig, LevelVariants, WorkbookLevel}
 import it.evadid.workbook.interactions.programming.{ExercisePreviews, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingExerciseStage, ProgrammingGraders}
@@ -183,7 +183,7 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
   private lazy val plantSketch: ProgrammingExercise = {
     val console = Seq(ExercisePreviews.console)
     ProgrammingExercise(ElementId("plant-sketch"),
-      ProgrammingState.fromRaw(startingSketch, AppLanguage.ArduinoC, Set(KnownDependencies.arduino, KnownDependencies.system)),
+      ProgrammingStateTextBased.single(AppLanguage.ArduinoC, startingSketch.trim, Set(KnownDependencies.arduino, KnownDependencies.system)),
       ProgrammingEditorConfig(allowedLanguages = Seq(AppLanguage.ArduinoC), allowedDependencies = Seq(KnownDependencies.arduino, KnownDependencies.system)),
       ProgrammingGraders(messenTests ++ istTrockenTests ++ giessenTests ++ loopTests), previews = ExercisePreviews.Listed(console, console))
   }

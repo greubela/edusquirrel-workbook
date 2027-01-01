@@ -206,6 +206,7 @@ private[snapcode] object SnapReporters {
     spelledBlock(call, renderArgument(_)).getOrElse(call.signature.intrinsic.get match {
       case BeIntrinsic.TextLetter => block("reportLetter")(renderArgument(SnapControlFlow.listPosition(call.arguments(1)), SnapInputKind.Numeric), receiver)
       case BeIntrinsic.TextSplit => SnapIntrinsicBlocks.call(BeIntrinsic.TextSplit, Seq(receiver, renderArgument(call.arguments(1))))
+      case BeIntrinsic.TextCharacters => block("reportTextSplit")(receiver, option(SnapControlFlow.SplitByLetter))
       case intrinsic => SnapIntrinsicBlocks.call(intrinsic, call.arguments.map(renderArgument(_)))
     })
   }
