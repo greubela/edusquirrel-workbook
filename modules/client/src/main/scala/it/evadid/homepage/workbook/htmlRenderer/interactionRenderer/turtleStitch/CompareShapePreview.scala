@@ -13,7 +13,7 @@ import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.ShapeComparison
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.vm.state.ProgrammingState
-import it.evadid.vm.execution.ProgramEntry
+import it.evadid.vm.execution.{ProgramEntry, ProgramRunRequest}
 
 import scala.concurrent.duration.FiniteDuration
 
@@ -39,7 +39,7 @@ final case class CompareShapePreview(fullInfo: FullInfo, source: Signal[Programm
     analysis.completedCommands.flatMap(commands =>
       TurtleDrawingScenes.assess(commands, expected, comparison).left.map(_.text))
 
-  private lazy val latest = analyzer.latestOf(source, entry, delay.toMillis.toInt)(assessment)
+  private lazy val latest = analyzer.latestOf(source, ProgramRunRequest(entry), delay.toMillis.toInt)(assessment)
 
   override def getDomElement(): L.Element = {
     val shown = latest.map(Some(_))

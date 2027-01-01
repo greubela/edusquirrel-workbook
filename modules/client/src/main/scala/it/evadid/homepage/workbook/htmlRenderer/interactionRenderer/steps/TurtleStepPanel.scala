@@ -15,7 +15,7 @@ import it.evadid.homepage.webElements.editor.code.eva.program.PreviewRuns
 import it.evadid.homepage.control.analysis.ProgramAnalyzer
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.vm.state.ProgrammingState
-import it.evadid.vm.execution.ProgramEntry
+import it.evadid.vm.execution.ProgramRunRequest
 
 import scala.concurrent.duration.FiniteDuration
 
@@ -24,14 +24,14 @@ import scala.concurrent.duration.FiniteDuration
   * same JSXGraph board as the comparison panel: earlier strokes are drawn, the current step's strokes are
   * highlighted, later strokes stay faint (so the view keeps its bounds), and a marker with an arrow shows where the
   * turtle stands and which way it looks. A `target` lies beneath as the template and stays in view. The drawing is the
-  * run from `entry`, the program's start or a call such as a shape test makes.
+  * run `run` asks for, from the program's start or a call such as a shape test makes.
   */
 final class TurtleStepPanel(source: Signal[ProgrammingState], text: LanguageMapContentId => Signal[String],
     status: LatestResultStatus.Labels, delay: FiniteDuration = ProgramAnalyzer.restingDelay,
     analyzer: ProgramAnalyzer = ProgramAnalyzer.shared, target: Option[TurtleGraphic] = None,
-    entry: ProgramEntry = ProgramEntry.start) extends HtmlAppElement {
+    run: ProgramRunRequest = ProgramRunRequest()) extends HtmlAppElement {
   // The shared analysis worker runs the program once the answer has rested; step navigation stays immediate.
-  private val latest = analyzer.latestOf(source, entry, delay.toMillis.toInt)(_.drawingRun)
+  private val latest = analyzer.latestOf(source, run, delay.toMillis.toInt)(_.drawingRun)
 
   private val shown = latest.map(Some(_))
 

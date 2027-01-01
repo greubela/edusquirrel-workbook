@@ -3,7 +3,7 @@ package it.evadid.workbook.interactions.programming
 import it.evadid.core.util.error.SerializedException
 
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgramDataTestGrader
-import it.evadid.vm.execution.ProgramEntry
+import it.evadid.vm.execution.{ModuleInputs, ProgramEntry}
 import it.evadid.vm.execution.turtle.{TurtleCommand, TurtleGraphic}
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage}
@@ -32,6 +32,9 @@ import upickle.default.*
   * program may change or must be kept ([[ProtectedFunctionsGrader]]); it never rewrites an answer.
   * The deployed recreate-shape format remains the history contract, including its answer and grader reference codecs.
   * `previews` are what the workbook line and Eva's side panel show of the answer ([[ExercisePreviews]]).
+  * `inputs` are what the answer reads when the learner runs or debugs it and in the previews of such a run: the lines
+  * `input()` takes, the world a robot starts in. Tests, and the previews showing what a test judges, have inputs of
+  * their own.
   */
 final case class ProgrammingExercise(
     override val elementId: ElementId,
@@ -41,7 +44,8 @@ final case class ProgrammingExercise(
     instructionText: Option[LanguageMapContentId] = None,
     dataView: Option[ExerciseDataView] = None,
     providedProject: Option[String] = None,
-    previews: ExercisePreviews = ExercisePreviews.FromGraders
+    previews: ExercisePreviews = ExercisePreviews.FromGraders,
+    inputs: ModuleInputs = ModuleInputs.none
 ) extends WorkbookInteractionElement[ProgrammingExerciseFormat.type] {
   require(providedProject.isEmpty || editorConfig.readOnly, "A provided project must be opened read-only.")
   editorConfig.allowedChanges.named.foreach(function => require(
@@ -57,7 +61,7 @@ final case class ProgrammingExercise(
         editorConfig.allowedChanges.givenIn(initProgram.toBeExpression.expression).nonEmpty)(
         ProtectedFunctionsGrader(editorConfig.allowedChanges, initProgram, elementId.text + "-protected",
           keepGivenFunctions = editorConfig.keepGivenFunctions))
-  override val annotationElements = ProgramTraceAnnotator.all
+  override val annotationElements = ProgramTraceAnnotator.all(inputs)
   // Palette and protection diagnostics are not task-completion evidence: a valid program alone does not solve a task.
   override val scaffoldingElements = graders.copy(availableGraders = gradingElements.filterNot {
     case _: ProgrammingPermissionsGrader | _: ProtectedFunctionsGrader => true
@@ -173,7 +177,8 @@ object ProgrammingExercise {
   }
 
   /** A robot task: the answer turns each start world into its target ([[RecreateWorldGrader]], one per world, tested
-    * `<elementId>-world-<n>` from 1); a target left by a sample solution is also the solution hints compare with.
+    * `<elementId>-world-<n>` from 1); a target left by a sample solution is also the solution hints compare with. The
+    * learner's own runs start in the first world.
     */
   def recreateRobotWorld(elementId: ElementId, initProgram: ProgrammingState, worlds: Seq[(RobotWorld, WorldTarget)],
       editorConfig: ProgrammingEditorConfig = ProgrammingEditorConfig.robot,
@@ -181,7 +186,8 @@ object ProgrammingExercise {
     require(worlds.nonEmpty, "A robot task needs at least one world.")
     val checks = worlds.zipWithIndex.map { case ((start, target), index) => RecreateWorldGrader(s"${elementId.text}-world-${index + 1}", start, target) }
     ProgrammingExercise(elementId, initProgram.updateDependencies(_ ++ editorConfig.allowedDependencies.toSet), editorConfig,
-      ProgrammingGraders(checks, hintTask = instructionText, sampleSolution = worlds.flatMap(_._2.sampleSolution).headOption), instructionText)
+      ProgrammingGraders(checks, hintTask = instructionText, sampleSolution = worlds.flatMap(_._2.sampleSolution).headOption), instructionText,
+      inputs = RecreateWorldGrader.inputs(worlds.head._1))
   }
 
   def free(elementId: ElementId, editorConfig: ProgrammingEditorConfig = ProgrammingEditorConfig.allLibraries,
@@ -232,7 +238,7 @@ object ProgrammingExercise {
       providedProject = Some(projectPathRelToResources))
 
   val factory: WorkbookElementFactory[ProgrammingExercise] = new WorkbookElementFactory.SimpleWorkbookElementFactory[ProgrammingExercise] {
-    override protected val constructorFieldOrder = List("elementId", "initProgram", "editorConfig", "graders", "instructionText", "dataView", "providedProject", "previews")
+    override protected val constructorFieldOrder = List("elementId", "initProgram", "editorConfig", "graders", "instructionText", "dataView", "providedProject", "previews", "inputs")
 
     override def finishSerialization(base: WorkbookElementSerializable, element: ProgrammingExercise): WorkbookElementSerializable =
       base.withElementAddedAs("initProgram", element.initProgram)
@@ -242,6 +248,7 @@ object ProgrammingExercise {
         .withElementAddedAs("dataView", element.dataView)
         .withElementAddedAs("providedProject", element.providedProject)
         .withElementAddedAs("previews", element.previews)
+        .withElementAddedAs("inputs", element.inputs)
 
     override def finishDeserialization(element: WorkbookElementSerializable): Either[SerializedException, ProgrammingExercise] =
       for {
@@ -252,6 +259,7 @@ object ProgrammingExercise {
         dataView <- element.getElementAs[Option[ExerciseDataView]]("dataView")
         providedProject <- element.getElementAs[Option[String]]("providedProject")
         previews <- element.getElementAs[ExercisePreviews]("previews")
-      } yield ProgrammingExercise(element.elementId, initProgram, editorConfig, graders, instructionText, dataView, providedProject, previews)
+        inputs <- element.getElementAs[ModuleInputs]("inputs")
+      } yield ProgrammingExercise(element.elementId, initProgram, editorConfig, graders, instructionText, dataView, providedProject, previews, inputs)
   }
 }

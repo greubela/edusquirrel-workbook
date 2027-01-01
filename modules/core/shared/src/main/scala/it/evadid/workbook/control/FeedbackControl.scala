@@ -305,11 +305,12 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
     currentAnswer.fold(noAnswer)(forState => annotationOf(format, forState, request, force))
 
   /** The one form of `request` for the annotation of `format` for `forState` ([[AnnotationFormat.canonical]]), the
-    * answer's own annotation ([[AnnotationRequest.OfAnswer]]) as this session asks for it ([[AnnotationFormat.ownRequest]]).
+    * answer's own annotation ([[AnnotationRequest.OfAnswer]]) as this session asks for it ([[WorkbookInteractionAnnotator.ownRequest]]).
     */
   private def canonicalOf[A](format: AnnotationFormat[InteractionStateType, A], forState: InteractionStateType,
       request: AnnotationRequest): AnnotationRequest =
-    format.canonical(forState, if request == AnnotationRequest.OfAnswer then format.ownRequest(target.execution) else request)
+    format.canonical(forState, if request == AnnotationRequest.OfAnswer then
+      annotatorOf(format).fold(request)(_._1.ownRequest(target.execution)) else request)
 
   /** The shared request for the annotation of `format` for `forState`; the key's format is the record's source. */
   private def annotationOf[A](format: AnnotationFormat[InteractionStateType, A], forState: InteractionStateType,

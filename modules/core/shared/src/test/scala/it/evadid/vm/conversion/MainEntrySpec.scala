@@ -6,7 +6,7 @@ import it.evadid.vm.state.ProgramFixtures.drawing
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.execution.turtle.TurtleCommand
-import it.evadid.vm.execution.ProgramEntry
+import it.evadid.vm.execution.{ProgramEntry, ProgramRunRequest}
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}
@@ -114,16 +114,16 @@ class MainEntrySpec extends FunSuite {
 
   test("the analysis of a chosen main draws and runs that main; Python runs as written") {
     val state = ProgramFixtures.java(twoMains)
-    val chosen = ProgramAnalysis.of(state, ProgramEntry.Startup(Some(javaMain("Second"))))
+    val chosen = ProgramAnalysis.of(state, ProgramRunRequest(ProgramEntry.Startup(Some(javaMain("Second")))))
     assertEquals(chosen.drawing, Right(List(TurtleCommand.Forward(2.0))))
     assert(chosen.python.map(_.map(_.text).mkString).toOption.exists(_.trim.endsWith("main2()")), chosen.python.map(_.map(_.text).mkString).toString)
     assertEquals(ProgramAnalysis.of(state).drawing, Right(List(TurtleCommand.Forward(1.0))))
     assertEquals(chosen.mains, mains(twoMains, Java), "the analysis lists every main method, whichever runs")
-    assert(ProgramAnalysis.of(state, ProgramEntry.Startup(Some(javaMain("Third")))).python.isLeft)
+    assert(ProgramAnalysis.of(state, ProgramRunRequest(ProgramEntry.Startup(Some(javaMain("Third"))))).python.isLeft)
     val python = ProgramFixtures.python("def main():\n    print(1)\n\nmain()\n")
-    assertEquals(ProgramAnalysis.of(python, ProgramEntry.Startup(Some(path((StructureType.Module, "__main__", None), (StructureType.Function, "main", None))))).python.map(_.map(_.text).mkString),
+    assertEquals(ProgramAnalysis.of(python, ProgramRunRequest(ProgramEntry.Startup(Some(path((StructureType.Module, "__main__", None), (StructureType.Function, "main", None)))))).python.map(_.map(_.text).mkString),
       Right(python.moduleTexts.head))
-    assert(ProgramAnalysis.of(python, ProgramEntry.Startup(Some(javaMain("Main")))).python.isLeft)
+    assert(ProgramAnalysis.of(python, ProgramRunRequest(ProgramEntry.Startup(Some(javaMain("Main"))))).python.isLeft)
     assertEquals(ProgramAnalysis.of(python).mains.map(_.path), Vector(path((StructureType.Module, "__main__", None), (StructureType.Function, "main", None))))
     assertEquals(ProgramAnalysis.of(ProgrammingStateTextBased.fromRaw("class {", Java)).mains, Vector.empty, "text that does not parse has none")
     val uncalledText = "import turtle\n\ndef main():\n    turtle.forward(3)\n    print(1)\n\nprint(0)\n"
