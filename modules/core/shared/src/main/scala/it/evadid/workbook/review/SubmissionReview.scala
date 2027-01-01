@@ -61,11 +61,11 @@ final case class InteractionReview[F <: InteractionFormat](submitted: SubmittedI
 
   def answer: InteractionFormat.State[F] = report.answer
 
-  def answered: Boolean = report.interacted
+  def answered: Boolean = report.progress.started
 
   def recordedGrading: GradingSummary = report.grading
 
-  /** Answered and judged correct by every authored grader, as the page reports it. */
+  /** As the page reports it ([[InteractionReport.finished]]). */
   def finished: Boolean = report.finished
 
   def failedChecks: Int = report.checks.failedChecks

@@ -10,6 +10,7 @@ import it.evadid.workbook.history.InteractionState
 import it.evadid.workbook.support.{OfflineController, TestExecutionContext}
 import it.evadid.workbook.sync.UpdateImportance.MAJOR
 import java.time.Instant
+import it.evadid.workbook.reports.InteractionReport
 import munit.FunSuite
 
 import scala.concurrent.{ExecutionContext, Future}
@@ -39,10 +40,12 @@ class SlideshowGraderSpec extends FunSuite {
       // The first slide was recorded as graded before; that result held for the history it read.
       again <- show(1)
       all <- show(0)
+      atStart = InteractionReport.of(deck, answers.currentHistory(deck))
       back <- show(1)
     } yield {
       assertEquals(Seq(first, second, again, all, back), Seq(Verdict.PartiallyCorrect, Verdict.PartiallyCorrect,
         Verdict.PartiallyCorrect, Verdict.Correct, Verdict.Correct))
+      assert(atStart.finished && atStart.progress.correct, "back on its first slide, the start, it stays complete")
       val history = answers.currentHistory(deck)
       assertEquals((unanswered, deck.furthestShown(history)), (None, Some(2)), "the furthest slide, not the one shown now")
       assertEquals(history.gradingForState(deck.gradingElements, showing(1)).graderResultMap(grader).verdict, Some(Verdict.Correct))

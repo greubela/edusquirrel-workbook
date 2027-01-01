@@ -122,7 +122,7 @@
     "markdown": "Wenn die Werte der Variablen `a` und `b` auf `24` bzw. `18` gesetzt werden, ergibt die Addition den Wert `42`, der in der Variable `c` gespeichert und am Ende ausgegeben wird."
   },
   "einstiegT1Title": "Den Code ausführen",
-  "einstiegT1S0Task": "Führe den Code in „Den Code beschreiben“ aus.",
+  "einstiegT1S0Task": "Führe den Code aus.",
   "einstiegT1S1Task": "Vergleiche das Ergebnis mit deiner Vorhersage und erkläre, ob und warum deine Vorhersage korrekt war oder warum das Ergebnis abweicht.",
   "einstiegT2Title": "Den Code analysieren",
   "einstiegT2S0Task": "Vergleiche den Python-Code mit dem Assembler-Code im Bild oben. Nenne mindestens zwei Unterschiede zwischen den beiden Codes.",
@@ -1001,7 +1001,7 @@
     "markdown": "- Der Code fragt die Benutzer*innen nach ...\n- Der Wert aus der Eingabe wird ...\n- Anschließend wird überprüft, ob ...\n- Ist dies nicht der Fall, wird überprüft, ob ...\n- Trifft das auch nicht zu, dann ...\n- ... wird ... ausgegeben."
   },
   "verzweigungenT1Title": "Den Code ausführen",
-  "verzweigungenT1S0Task": "Führe den Code in „Den Code beschreiben“ aus.",
+  "verzweigungenT1S0Task": "Führe den Code aus.",
   "verzweigungenT1S1Task": "Vergleiche das Ergebnis mit deiner Vorhersage und erkläre, ob und warum deine Vorhersage korrekt war oder warum das Ergebnis abweicht.",
   "verzweigungenT2Title": "Den Code analysieren",
   "verzweigungenT2S0Task": {
@@ -1151,7 +1151,7 @@
   },
   "funktionenT0S2Hint1": "Berechne die Ausgabe für jeden Funktionsaufruf einzeln und notiere diese.",
   "funktionenT1Title": "Den Code ausführen",
-  "funktionenT1S0Task": "Führe den Code in „Den Code beschreiben“ aus.",
+  "funktionenT1S0Task": "Führe den Code aus.",
   "funktionenT1S1Task": "Vergleiche das Ergebnis mit deiner Vorhersage und erkläre, ob und warum deine Vorhersage korrekt war oder warum das Ergebnis abweicht.",
   "funktionenT2Title": "Den Code analysieren",
   "funktionenT2S0Task": "Nenne das Schlüsselwort, mit dem eine Funktion in Python definiert wird.",
@@ -1310,7 +1310,7 @@
   "listenT0S1Column0": "Ausgabe",
   "listenT0S1Hint0": "Wenn du nicht weißt, was die einzelnen Methoden machen, schau dir die weiteren Erklärungen neben dem Code an.",
   "listenT1Title": "Den Code ausführen",
-  "listenT1S0Task": "Führe den Code in „Den Code beschreiben“ aus.",
+  "listenT1S0Task": "Führe den Code aus.",
   "listenT1S1Task": "Vergleiche das Ergebnis mit deiner Vorhersage und erkläre, ob und warum deine Vorhersage korrekt war oder warum das Ergebnis abweicht.",
   "listenT2Title": "Den Code analysieren",
   "listenT2S0Task": "Nenne die Art der Klammern, die verwendet werden, um eine Liste in Python zu erstellen.",
