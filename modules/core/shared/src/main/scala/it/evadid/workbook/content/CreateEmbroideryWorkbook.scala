@@ -67,7 +67,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
 
   /** The pattern `shape` ([[EmbroideryTargets.shape]]) to program with own blocks and counting loops. */
   private def countingPattern(id: String, shape: String): ProgrammingExercise =
-    ProgrammingExercise.recreateTurtleShape(ElementId(id), pythonTurtle("").toSnapStructured, ShapeTarget.Drawing(EmbroideryTargets.shape(shape)),
+    ProgrammingExercise.recreateTurtleShape(ElementId(id), ProgrammingState.fromRaw("", Python, Set(KnownDependencies.turtle)).toSnapStructured, ShapeTarget.Drawing(EmbroideryTargets.shape(shape)),
       editorConfig = EmbroideryExplorations.editorConfig, graders = ProgrammingGraders(Seq(ProgramStructureGrader(
         ProgramStructureRequirement.UsesLoop, id + "-loop", key("repeatRequired")))),
       instructionText = Some(key("recreateShapeWithCountingTask")))
@@ -93,15 +93,13 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
     * C; `expected` gives each program's drawing.
     */
   private def matching(id: String, programs: Seq[String], drawings: Seq[String], expected: Seq[Int]): AssignmentInteraction = {
-    def state(code: String) = ProgrammingState.fromRaw(code, Python, Set(KnownDependencies.turtle))
-
     val shownPrograms = programs.zipWithIndex.map { (code, position) =>
       WorkbookContent.DerivedContent(WorkbookContent(key(s"matchingProgram${position + 1}")),
-        ContentView.Program(ProgramSource.Fixed(state(code))))
+        ContentView.Program(ProgramSource.Fixed(EmbroideryExplorations.program(code))))
     }
     val shownDrawings = drawings.zip(Seq("A", "B", "C")).map { (code, letter) =>
       WorkbookContent.DerivedContent(WorkbookContent(key("matchingDrawing" + letter)), ContentView.Drawing(
-        DrawingSource.DrawnBy(ProgramSource.Fixed(state(code)))))
+        DrawingSource.DrawnBy(ProgramSource.Fixed(EmbroideryExplorations.program(code)))))
     }
     AssignmentInteraction.matching(ElementId(id), Some(key("matchingInstruction")), shownPrograms, shownDrawings, Some(expected))
   }
@@ -138,7 +136,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
 
   /** An M of four 100-step lines, standing on its left foot; its second line is the first that goes down. */
   private def mFindLineExercise: FindLineProgrammingExercise =
-    FindLineProgrammingExercise(ElementId("embroidery-find-line-m"), pythonTurtle(
+    FindLineProgrammingExercise(ElementId("embroidery-find-line-m"), EmbroideryExplorations.program(
       "left(90)\nforward(100)\nright(150)\nforward(100)\nleft(120)\nforward(100)\nright(150)\nforward(100)\n"), lineIndex = 1)
 
   private def diagonalTowerRules(newCommands: Set[String]) = ProgrammingEditorConfig(
@@ -167,7 +165,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
     val stairs = "    for _ in range(5):\n        forward(25)\n        left(90)\n        forward(25)\n        right(90)\n"
     val solution = "for _ in range(2):\n    forward(25)\n" + stairs + "    left(90)\n    forward(25)\n    left(90)\n"
     ProgrammingExercise.recreateTurtleShape(ElementId("embroidery-tower-outline"),
-      pythonTurtle("forward(50)\nleft(90)\nforward(25)\n").toSnapStructured, ShapeTarget.SampleSolution(pythonTurtle(solution)),
+      EmbroideryExplorations.program("forward(50)\nleft(90)\nforward(25)\n").toSnapStructured, ShapeTarget.SampleSolution(EmbroideryExplorations.program(solution)),
       editorConfig = diagonalTowerRules(Set.empty),
       instructionText = Some(key("outlineInstruction")))
   }
@@ -286,22 +284,19 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
 
   /** Runs `program`, typed in Python, once the answer `prediction` ([[answer]]) says what it will draw. */
   private def run(id: String, program: String, prediction: String): WorkbookElement =
-    PredictRunInteraction.drawing(ElementId("embroidery-" + id), pythonTurtle(program), ElementId("embroidery-" + prediction))
+    PredictRunInteraction.drawing(ElementId("embroidery-" + id), EmbroideryExplorations.program(program), ElementId("embroidery-" + prediction))
 
   /** A program, typed in Python, to change freely. Its line shows no drawing, which would give away what a run of
     * `program` above it covers ([[run]]); the editor shows it beside what `program` draws unchanged, named `original`.
     */
   private def changed(id: ElementId, program: String, original: LanguageMapContentId): ProgrammingExercise =
-    ProgrammingExercise(id, pythonTurtle(program), ProgrammingEditorConfig.embroidery, previews = ExercisePreviews.Listed(Nil,
-      Seq(DerivedContent(WorkbookContent(original), ContentView.Drawing(DrawingSource.DrawnBy(ProgramSource.Fixed(pythonTurtle(program))))))))
+    ProgrammingExercise(id, EmbroideryExplorations.program(program), ProgrammingEditorConfig.embroidery, previews = ExercisePreviews.Listed(Nil,
+      Seq(DerivedContent(WorkbookContent(original), ContentView.Drawing(DrawingSource.DrawnBy(ProgramSource.Fixed(EmbroideryExplorations.program(program))))))))
 
   /** A task to recreate `target`, typed in Python from `initialCode`, compared by its strokes. */
   private def recreate(id: ElementId, target: TurtleGraphic, initialCode: String = ""): ProgrammingExercise =
     ProgrammingExercise.recreateTurtleShape(id, ProgrammingState.fromRaw(initialCode, Python), ShapeTarget.Drawing(target),
       editorConfig = ProgrammingEditorConfig.embroidery)
-
-  private def pythonTurtle(code: String): ProgrammingState =
-    ProgrammingState.fromRaw(code, Python, Set(KnownDependencies.turtle))
 
   /** A recreation task whose target is the drawing of `solution`, which hints also compare the answer with; both
     * programs are typed Python. The palette marks
@@ -320,11 +315,11 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
       allowedCommands = Some(commands.map(BeReference.turtle) ++ ProgrammingEditorConfig.consoleOutput),
       newCommands = newCommands.map(BeReference.turtle),
       newStructures = newStructures)
-    val target = ShapeTarget.SampleSolution(pythonTurtle(solution))
+    val target = ShapeTarget.SampleSolution(EmbroideryExplorations.program(solution))
     val callShapes = calls.zipWithIndex.map { case ((call, description), index) => RecreateShapeGrader(target,
       GradingImportance.REQUIRED_TEST, s"$id-call-${index + 1}", entry = call, publicDescription = Some(key(description)))
     }
-    ProgrammingExercise.recreateTurtleShape(ElementId(id), pythonTurtle(start).toSnapStructured, target, editorConfig = rules,
+    ProgrammingExercise.recreateTurtleShape(ElementId(id), EmbroideryExplorations.program(start).toSnapStructured, target, editorConfig = rules,
       graders = ProgrammingGraders(callShapes), instructionText = Some(key(task)))
   }
 
@@ -384,7 +379,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
           program(squareWithLength, fourSquares(25, 50, 75, 100))(heart), functionStructures, moves + "goto", newCommands = Set("goto"))),
         ExerciseContainer(ElementId("find-drawing-statement"), key("findLineTitle"), List(
           prompt("find-line-roof-instructions", "findLineInstruction"),
-          FindLineProgrammingExercise(ElementId("find-line-roof"), pythonTurtle(
+          FindLineProgrammingExercise(ElementId("find-line-roof"), EmbroideryExplorations.program(
             """from turtle import *
               |
               |def square(side: float):

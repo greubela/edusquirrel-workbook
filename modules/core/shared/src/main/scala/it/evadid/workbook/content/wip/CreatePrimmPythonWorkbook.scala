@@ -12,7 +12,7 @@ import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import it.evadid.workbook.interactions.basic.{NumberInteraction, TextInteraction}
 import it.evadid.workbook.interactions.basic.TextInteraction.{ContentForLlmInteraction, LlmHelp, TextCheck}
 import it.evadid.workbook.interactions.programming.{ExercisePreviews, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingGraders}
-import it.evadid.vm.state.ProgrammingState
+import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
 import it.evadid.vm.types.StringLiteral
 import it.evadid.workbook.abstractions.grading.GradingImportance.REQUIRED_TEST
 import it.evadid.workbook.interactions.programming.ProgrammingTestGrader
@@ -165,10 +165,11 @@ object CreatePrimmPythonWorkbook {
   val comparePrediction: Seq[String] = Seq("comparePredictionHint0", "comparePredictionHint1")
 
   /** `code` as a program of the course's editors (Python only for now; the programs are language states, so further
-    * editor languages need no new content), with the libraries they offer.
+    * editor languages need no new content), with the libraries they offer. The code is taken as written: nothing is
+    * read while the workbook is built.
     */
   def program(code: String): ProgrammingState =
-    ProgrammingState.fromRaw(code, Python).updateDependencies(_ ++ ProgrammingEditorConfig.python.allowedDependencies.toSet)
+    ProgrammingStateTextBased.single(Python, code.trim, ProgrammingEditorConfig.python.allowedDependencies.toSet)
 
   /** A worksheet: its `program` stands beside the explanations of its parts (`helpers` of them), after the text
     * `<stem>ProgramIntro` where `programIntro` says so. */

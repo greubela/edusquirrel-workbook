@@ -7,6 +7,7 @@ import it.evadid.workbook.elements.structure.Workbook
 import it.evadid.workbook.serialization.WorkbookElementFactory
 import it.evadid.workbook.session.AllWorkbookInfo
 import upickle.default.*
+import it.evadid.vm.state.ProgrammingStateTextBased
 import it.evadid.core.util.io.TestFiles
 import it.evadid.workbook.support.LanguageMapUsage
 
@@ -56,6 +57,21 @@ class WorkbookDefinitionsSpec extends FunSuite {
       assertEquals(readBinary[Workbook](writeBinary[Workbook](workbook)), workbook, workbook.workbookId)
       for serializer <- List(WorkbookElementFactory.serializerRefBasedJson, WorkbookElementFactory.serializerConstructorLike) do
         assertEquals(serializer.deserialize(serializer.serialize(workbook)), workbook, workbook.workbookId)
+    }
+
+    // Workbooks hold their programs as written, unread (`ProgrammingStateTextBased.single`); typed text is read
+    // (`fromRaw`). A program that reading would change, or cannot read, would differ from the same program typed.
+    test(s"$name workbook's written programs are the programs they would be read as") {
+      def programs(json: ujson.Value): Seq[ProgrammingStateTextBased] = json match {
+        case ujson.Obj(fields) if fields.contains("modules") && fields.contains("dependencies") => Seq(read[ProgrammingStateTextBased](json))
+        case ujson.Obj(fields) => fields.values.toSeq.flatMap(programs)
+        case ujson.Arr(items) => items.toSeq.flatMap(programs)
+        case _ => Nil
+      }
+      for
+        program <- programs(writeJs[Workbook](factory().createWorkbook)).distinct
+        module <- program.singleModules
+      do assertEquals(ProgrammingStateTextBased.readModule(module.text, module.associatedLanguage, program.availableDependencies), module)
     }
 
     test(s"$name workbook names only language-map entries that exist in German or for all languages") {
