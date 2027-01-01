@@ -1,7 +1,7 @@
 package it.evadid.workbook.content.wip
 
-import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
-import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.core.datastructures.language.AppLanguage.{Danish, English, German, Java, Python}
+import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapContentId}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.vm.types.StringLiteral
@@ -15,13 +15,16 @@ import it.evadid.workbook.session.user.User
 
 /** Programming exercises of the University of Würzburg's former submission system PABS, each a section with one program
   * that grows in stages ([programming exercise stages](docs/architecture/programming-exercise-stages.md)). Every
-  * program can be written in Java or Python; the texts name a function in both spellings (`maxPosition`,
+  * program can be written in Java or Python: the texts name a function as the chosen language spells it (`maxPosition`,
   * `max_position`), the tests by its Python name.
   */
 case class CreateJppWorkbook() extends WorkbookFactory {
   import CreateJppWorkbook.*
 
   override val workbookId: WorkbookId = WorkbookId("workbookJpp")
+
+  override val languages: LanguageConfig =
+    LanguageConfig(List(German, English, Danish), Some(German), javaOrPython.allowedLanguages, Some(Java))
 
   override def createWorkbook: Workbook = workbook(key("title"), introduction +: programs.map(_.section), User.AndreGreubel)
 

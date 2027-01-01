@@ -1,94 +1,229 @@
 {
   "title": "JPP Migration Workbook",
   "introTitle": "Introduction",
-  "introText": {"markdown": "Welcome! In each section of this workbook you write **one program** that grows from task to task. What you write in one task is available in the next.\n\nYou can program in **Java** or in **Python** and switch at any time. Where names differ, the text gives both, for example `maxPosition` (Python: `max_position`).\n\nThe tasks come from the programming courses of the University of Würzburg."},
+  "introText": {"markdown": "Welcome! In each section of this workbook you write **one program** that grows from task to task. What you write in one task is available in the next.\n\nYou can program in **Java** or in **Python** and switch at any time. The texts always give the names of the chosen language.\n\nThe tasks come from the programming courses of the University of Würzburg."},
   "hintTitle": "Hint",
   "listsTitle": "Tools for lists",
   "listsIntro": {"markdown": "In this section you build a small toolbox for lists of whole numbers. At first your tools compute a sum, in the end they sort a whole list."},
   "listsSumTitle": "Sum and average",
-  "listsSumTask": {"markdown": "Complete two functions:\n\n- `total` returns the sum of all numbers in the list. The sum of an empty list is 0.\n- `average` returns the average of all numbers in the list. Here, the average of an empty list is 0. Use `total`.\n\nFor the list `4, 5, 3, 6, 2, 1` the sum is 21 and the average is 3.5."},
+  "listsSumTask": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Complete two methods:\n\n- `total` returns the sum of all numbers in the list. The sum of an empty list is 0.\n- `average` returns the average of all numbers in the list. Here, the average of an empty list is 0. Use `total`.\n\nFor the list `4, 5, 3, 6, 2, 1` the sum is 21 and the average is 3.5."},
+    "Python": {"markdown": "Complete two functions:\n\n- `total` returns the sum of all numbers in the list. The sum of an empty list is 0.\n- `average` returns the average of all numbers in the list. Here, the average of an empty list is 0. Use `total`.\n\nFor the list `4, 5, 3, 6, 2, 1` the sum is 21 and the average is 3.5."}
+  }},
   "listsMaximumTitle": "The largest number",
-  "listsMaximumTask": {"markdown": "Complete two functions. The list always holds at least one number.\n\n- `maxPosition` (Python: `max_position`) returns the **position** of the largest number. The first position is 0. If the largest number occurs several times, the first one counts.\n- `maximum` returns the **largest number** itself. Use the position you can already find.\n\nFor the list `4, 5, 3, 6, 2, 1` the position is 3 and the largest number is 6."},
+  "listsMaximumTask": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Complete two methods. The list always holds at least one number.\n\n- `maxPosition` returns the **position** of the largest number. The first position is 0. If the largest number occurs several times, the first one counts.\n- `maximum` returns the **largest number** itself. Use the position you can already find.\n\nFor the list `4, 5, 3, 6, 2, 1` the position is 3 and the largest number is 6."},
+    "Python": {"markdown": "Complete two functions. The list always holds at least one number.\n\n- `max_position` returns the **position** of the largest number. The first position is 0. If the largest number occurs several times, the first one counts.\n- `maximum` returns the **largest number** itself. Use the position you can already find.\n\nFor the list `4, 5, 3, 6, 2, 1` the position is 3 and the largest number is 6."}
+  }},
   "listsRangeTitle": "Only part of the list",
-  "listsRangeTask": {"markdown": "Complete the function `maxPositionUpTo` (Python: `max_position_up_to`). It looks for the position of the largest number, but only at the positions from 0 up to and including `end`.\n\nFor the list `4, 5, 3, 6, 2, 1` and `end = 2` the result is 1, because 5 is the largest of `4, 5, 3`.\n\nThen simplify `maxPosition` (Python: `max_position`) by calling your new function there."},
-  "listsSortBefore": {"markdown": "With this tool you can sort a list:\n\n1. Find the largest number and swap it with the last number of the list. It is now in the right place.\n2. Do the same with the rest of the list, without the last number, until only one number is left.\n\n| List | largest number in the rest |\n| --- | --- |\n| 5, 3, 7, 4 | 7 |\n| 5, 3, 4, **7** | 5 |\n| 4, 3, **5, 7** | 4 |\n| 3, **4, 5, 7** | done |\n\nThis method is called **selection sort**."},
+  "listsRangeTask": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Complete the method `maxPositionUpTo`. It looks for the position of the largest number, but only at the positions from 0 up to and including `end`.\n\nFor the list `4, 5, 3, 6, 2, 1` and `end = 2` the result is 1, because 5 is the largest of `4, 5, 3`.\n\nThen simplify `maxPosition` by calling your new method there."},
+    "Python": {"markdown": "Complete the function `max_position_up_to`. It looks for the position of the largest number, but only at the positions from 0 up to and including `end`.\n\nFor the list `4, 5, 3, 6, 2, 1` and `end = 2` the result is 1, because 5 is the largest of `4, 5, 3`.\n\nThen simplify `max_position` by calling your new function there."}
+  }},
+  "listsSortBefore": {"markdown": "With this tool you can sort a list:\n\n1. Find the largest number and swap it with the last number of the list. It is now in the right place.\n2. Do the same with the rest of the list, without the last number, until only one number is left.\n\n| List | largest number in the rest |\n| --- | --- |\n| 5, 3, 7, 4 | 7 |\n| 5, 3, 4, **7** | 5 |\n| 4, 3, **5, 7** | 4 |\n| 3, **4, 5, 7** | done |\n\nThis procedure is called **selection sort**."},
   "listsSortTitle": "Sorting a list",
-  "listsSortTask": {"markdown": "Complete the function `sortValues` (Python: `sort_values`). It sorts the list in ascending order with the method described above and returns it. Use `maxPositionUpTo` (Python: `max_position_up_to`).\n\n`4, 5, 3, 6, 2, 1` becomes `1, 2, 3, 4, 5, 6`."},
+  "listsSortTask": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Complete the method `sortValues`. It sorts the list in ascending order with the procedure described above and returns it. Use `maxPositionUpTo`.\n\n`4, 5, 3, 6, 2, 1` becomes `1, 2, 3, 4, 5, 6`."},
+    "Python": {"markdown": "Complete the function `sort_values`. It sorts the list in ascending order with the procedure described above and returns it. Use `max_position_up_to`.\n\n`4, 5, 3, 6, 2, 1` becomes `1, 2, 3, 4, 5, 6`."}
+  }},
   "listsSortHint": {"markdown": "Count backwards with a loop: `end` starts at the last position and goes down to 1. To swap two numbers you need a variable that remembers one of them."},
   "testListsTotal": "total: the sum of the numbers, 0 for an empty list",
   "testListsAverage": "average: the average of the numbers, 0 for an empty list",
-  "testListsMaxPosition": "maxPosition / max_position: the first position of the largest number",
+  "testListsMaxPosition": {"byProgrammingLanguage": {
+    "Java": "maxPosition: the first position of the largest number",
+    "Python": "max_position: the first position of the largest number"
+  }},
   "testListsMaximum": "maximum: the largest number, even if all are negative",
-  "testListsMaxPositionUpTo": "maxPositionUpTo / max_position_up_to: the position of the largest number up to end",
-  "testListsSort": "sortValues / sort_values: sorts a list in ascending order",
-  "testListsSortSpecial": "sortValues / sort_values: also empty lists and single, repeated and negative numbers",
+  "testListsMaxPositionUpTo": {"byProgrammingLanguage": {
+    "Java": "maxPositionUpTo: the position of the largest number up to end",
+    "Python": "max_position_up_to: the position of the largest number up to end"
+  }},
+  "testListsSort": {"byProgrammingLanguage": {
+    "Java": "sortValues: sorts a list in ascending order",
+    "Python": "sort_values: sorts a list in ascending order"
+  }},
+  "testListsSortSpecial": {"byProgrammingLanguage": {
+    "Java": "sortValues: also empty lists and single, repeated and negative numbers",
+    "Python": "sort_values: also empty lists and single, repeated and negative numbers"
+  }},
   "morseTitle": "Morse code",
-  "morseIntro": {"markdown": "Messages used to be sent in **Morse code**, and amateur radio still uses it today. Each character consists of short and long tones, written as `.` and `-`. In this section you write a program that turns texts into Morse code and back.\n\n| | | | | |\n| --- | --- | --- | --- | --- |\n| A `.-` | B `-...` | C `-.-.` | D `-..` | E `.` |\n| F `..-.` | G `--.` | H `....` | I `..` | J `.---` |\n| K `-.-` | L `.-..` | M `--` | N `-.` | O `---` |\n| P `.--.` | Q `--.-` | R `.-.` | S `...` | T `-` |\n| U `..-` | V `...-` | W `.--` | X `-..-` | Y `-.--` |\n| Z `--..` | 0 `-----` | 1 `.----` | 2 `..---` | 3 `...--` |\n| 4 `....-` | 5 `.....` | 6 `-....` | 7 `--...` | 8 `---..` |\n| 9 `----.` | . `.-.-.-` | ? `..--..` | @ `.--.-.` | |\n\nThe function `table` is already complete. It returns this table as a dictionary: it stores the Morse code of each character."},
+  "morseIntro": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Messages used to be sent in **Morse code**, and amateur radio still uses it today. Each character consists of short and long tones, written as `.` and `-`. In this section you write a program that turns texts into Morse code and back.\n\n| | | | | |\n| --- | --- | --- | --- | --- |\n| A `.-` | B `-...` | C `-.-.` | D `-..` | E `.` |\n| F `..-.` | G `--.` | H `....` | I `..` | J `.---` |\n| K `-.-` | L `.-..` | M `--` | N `-.` | O `---` |\n| P `.--.` | Q `--.-` | R `.-.` | S `...` | T `-` |\n| U `..-` | V `...-` | W `.--` | X `-..-` | Y `-.--` |\n| Z `--..` | 0 `-----` | 1 `.----` | 2 `..---` | 3 `...--` |\n| 4 `....-` | 5 `.....` | 6 `-....` | 7 `--...` | 8 `---..` |\n| 9 `----.` | . `.-.-.-` | ? `..--..` | @ `.--.-.` | |\n\nThe method `table` is already complete. It returns this table as a dictionary: it stores the Morse code of each character."},
+    "Python": {"markdown": "Messages used to be sent in **Morse code**, and amateur radio still uses it today. Each character consists of short and long tones, written as `.` and `-`. In this section you write a program that turns texts into Morse code and back.\n\n| | | | | |\n| --- | --- | --- | --- | --- |\n| A `.-` | B `-...` | C `-.-.` | D `-..` | E `.` |\n| F `..-.` | G `--.` | H `....` | I `..` | J `.---` |\n| K `-.-` | L `.-..` | M `--` | N `-.` | O `---` |\n| P `.--.` | Q `--.-` | R `.-.` | S `...` | T `-` |\n| U `..-` | V `...-` | W `.--` | X `-..-` | Y `-.--` |\n| Z `--..` | 0 `-----` | 1 `.----` | 2 `..---` | 3 `...--` |\n| 4 `....-` | 5 `.....` | 6 `-....` | 7 `--...` | 8 `---..` |\n| 9 `----.` | . `.-.-.-` | ? `..--..` | @ `.--.-.` | |\n\nThe function `table` is already complete. It returns this table as a dictionary: it stores the Morse code of each character."}
+  }},
   "morseLetterTitle": "A single character",
-  "morseLetterTask": {"markdown": "Complete the function `morseCode` (Python: `morse_code`). It returns the Morse code of a character.\n\n- Lower-case letters are treated like capitals: `q` and `Q` both give `--.-`.\n- If the character is not in the table, the function returns an empty text."},
-  "morseLetterHint": {"markdown": "You get a text in capitals with `text.toUpperCase()` (Python: `text.upper()`).\n\nA dictionary can give you a substitute if a key is missing: `table().getOrDefault(key, substitute)` (Python: `table().get(key, substitute)`)."},
+  "morseLetterTask": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Complete the method `morseCode`. It returns the Morse code of a character.\n\n- Lower-case letters are treated like capitals: `q` and `Q` both give `--.-`.\n- If the character is not in the table, the method returns an empty text."},
+    "Python": {"markdown": "Complete the function `morse_code`. It returns the Morse code of a character.\n\n- Lower-case letters are treated like capitals: `q` and `Q` both give `--.-`.\n- If the character is not in the table, the function returns an empty text."}
+  }},
+  "morseLetterHint": {"byProgrammingLanguage": {
+    "Java": {"markdown": "You get a text in capitals with `text.toUpperCase()`.\n\nA dictionary can give you a substitute if a key is missing: `table().getOrDefault(key, substitute)`."},
+    "Python": {"markdown": "You get a text in capitals with `text.upper()`.\n\nA dictionary can give you a substitute if a key is missing: `table().get(key, substitute)`."}
+  }},
   "morseWordTitle": "A whole word",
-  "morseWordTask": {"markdown": "Complete the function `encodeWord` (Python: `encode_word`). It turns a word into Morse code. Use `morseCode` (Python: `morse_code`).\n\n- There is **one** space between two characters, and none at the start or the end.\n- Characters that are not in the table are left out.\n\n`SOS` becomes `... --- ...`."},
-  "morseWordHint": {"markdown": "In Java you go through all characters of a text like this: `for (String character : WorkbookText.characters(word))`. In Python, `for character in word:` is enough.\n\nAdd the space **before** a new character, but only if your result is not empty yet."},
+  "morseWordTask": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Complete the method `encodeWord`. It turns a word into Morse code. Use `morseCode`.\n\n- There is **one** space between two characters, and none at the start or the end.\n- Characters that are not in the table are left out.\n\n`SOS` becomes `... --- ...`."},
+    "Python": {"markdown": "Complete the function `encode_word`. It turns a word into Morse code. Use `morse_code`.\n\n- There is **one** space between two characters, and none at the start or the end.\n- Characters that are not in the table are left out.\n\n`SOS` becomes `... --- ...`."}
+  }},
+  "morseWordHint": {"byProgrammingLanguage": {
+    "Java": {"markdown": "You go through all characters of a text like this: `for (String character : WorkbookText.characters(word))`.\n\nAdd the space **before** a new character, but only if your result is not empty yet."},
+    "Python": {"markdown": "You go through all characters of a text like this: `for character in word:`.\n\nAdd the space **before** a new character, but only if your result is not empty yet."}
+  }},
   "morseTextTitle": "Several words",
-  "morseTextTask": {"markdown": "Complete the function `encode`. It converts a text of several words. Use `encodeWord` (Python: `encode_word`). There are **three** spaces between two words.\n\n`Wo bist du?` becomes:\n\n```\n.-- ---   -... .. ... -   -.. ..- ..--..\n```\n\nThen try texts of your own in the main program."},
-  "morseTextHint": {"markdown": "You split a text into a list of its words with `WorkbookText.split(text, \" \")` (Python: `text.split(\" \")`)."},
+  "morseTextTask": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Complete the method `encode`. It converts a text of several words. Use `encodeWord`. There are **three** spaces between two words.\n\n`Wo bist du?` becomes:\n\n```\n.-- ---   -... .. ... -   -.. ..- ..--..\n```\n\nThen try texts of your own in the main program."},
+    "Python": {"markdown": "Complete the function `encode`. It converts a text of several words. Use `encode_word`. There are **three** spaces between two words.\n\n`Wo bist du?` becomes:\n\n```\n.-- ---   -... .. ... -   -.. ..- ..--..\n```\n\nThen try texts of your own in the main program."}
+  }},
+  "morseTextHint": {"byProgrammingLanguage": {
+    "Java": {"markdown": "You split a text into a list of its words with `WorkbookText.split(text, \" \")`."},
+    "Python": {"markdown": "You split a text into a list of its words with `text.split(\" \")`."}
+  }},
   "morseReverseTitle": "From Morse code to the character",
-  "morseReverseTask": {"markdown": "Now the other way round. Complete the function `characterOf` (Python: `character_of`). It returns the character of a Morse code, letters as capitals. If the code does not exist, the result is `$`.\n\n`...` becomes `S`, `......` becomes `$`."},
-  "morseReverseHint": {"markdown": "The table only leads from a character to its code. So go through all characters and compare their codes: `for (String character : codes.keySet())` (Python: `for character in codes:`)."},
+  "morseReverseTask": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Now the other way round. Complete the method `characterOf`. It returns the character of a Morse code, letters as capitals. If the code does not exist, the result is `$`.\n\n`...` becomes `S`, `......` becomes `$`."},
+    "Python": {"markdown": "Now the other way round. Complete the function `character_of`. It returns the character of a Morse code, letters as capitals. If the code does not exist, the result is `$`.\n\n`...` becomes `S`, `......` becomes `$`."}
+  }},
+  "morseReverseHint": {"byProgrammingLanguage": {
+    "Java": {"markdown": "The table only leads from a character to its code. So go through all characters and compare their codes: `for (String character : codes.keySet())`."},
+    "Python": {"markdown": "The table only leads from a character to its code. So go through all characters and compare their codes: `for character in codes:`."}
+  }},
   "morseDecodeTitle": "Decoding a message",
-  "morseDecodeTask": {"markdown": "Complete the function `decode`. It turns Morse code back into text. Use `characterOf` (Python: `character_of`). Words are separated by three spaces, the characters of a word by one. In the result there is one space between two words.\n\nThis code becomes `WO BIST DU?`:\n\n```\n.-- ---   -... .. ... -   -.. ..- ..--..\n```"},
-  "testMorseCode": "morseCode / morse_code: capitals, digits and punctuation",
-  "testMorseCodeSpecial": "morseCode / morse_code: lower-case letters and unknown characters",
-  "testMorseWord": "encodeWord / encode_word: a word, with one space between the characters",
+  "morseDecodeTask": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Complete the method `decode`. It turns Morse code back into text. Use `characterOf`. Words are separated by three spaces, the characters of a word by one. In the result there is one space between two words.\n\nThis code becomes `WO BIST DU?`:\n\n```\n.-- ---   -... .. ... -   -.. ..- ..--..\n```"},
+    "Python": {"markdown": "Complete the function `decode`. It turns Morse code back into text. Use `character_of`. Words are separated by three spaces, the characters of a word by one. In the result there is one space between two words.\n\nThis code becomes `WO BIST DU?`:\n\n```\n.-- ---   -... .. ... -   -.. ..- ..--..\n```"}
+  }},
+  "testMorseCode": {"byProgrammingLanguage": {
+    "Java": "morseCode: capitals, digits and punctuation",
+    "Python": "morse_code: capitals, digits and punctuation"
+  }},
+  "testMorseCodeSpecial": {"byProgrammingLanguage": {
+    "Java": "morseCode: lower-case letters and unknown characters",
+    "Python": "morse_code: lower-case letters and unknown characters"
+  }},
+  "testMorseWord": {"byProgrammingLanguage": {
+    "Java": "encodeWord: a word, with one space between the characters",
+    "Python": "encode_word: a word, with one space between the characters"
+  }},
   "testMorseText": "encode: several words, with three spaces between them",
-  "testMorseCharacter": "characterOf / character_of: the character of a code, otherwise $",
+  "testMorseCharacter": {"byProgrammingLanguage": {
+    "Java": "characterOf: the character of a code, otherwise $",
+    "Python": "character_of: the character of a code, otherwise $"
+  }},
   "testMorseDecode": "decode: Morse code back into text",
   "isbnTitle": "ISBN checker",
   "isbnIntro": {"markdown": "Every book has a number of its own, the **ISBN**. It consists of 13 digits and is often printed on the back like this:\n\n`ISBN 978-3-89721-477-4`\n\nThe last digit is a **check digit**. It lets a computer detect most typing errors. In this section you write a program that checks an ISBN and tells what is wrong with it."},
   "isbnSumTitle": "Checking and adding digits",
-  "isbnSumTask": {"markdown": "Complete two functions:\n\n- `onlyDigits` (Python: `only_digits`) returns true exactly if the text consists only of the digits 0 to 9.\n- `weightedSum` (Python: `weighted_sum`) adds all digits of the text. Every **second** digit, that is the 2nd, 4th, 6th and so on, counts three times.\n\nFor `123` the sum is 1 + 3 · 2 + 3 = 10."},
-  "isbnSumHint": {"markdown": "You turn a single digit into a number like this: `Integer.parseInt(String.valueOf(digits.charAt(i)))` (Python: `int(digits[i])`).\n\nThe 2nd digit is at position 1, the 4th at position 3. So the odd positions count three times.\n\nYou check whether a character occurs in a text with `\"0123456789\".contains(character)` (Python: `character in \"0123456789\"`)."},
+  "isbnSumTask": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Complete two methods:\n\n- `onlyDigits` returns true exactly if the text consists only of the digits 0 to 9.\n- `weightedSum` adds all digits of the text. Every **second** digit, that is the 2nd, 4th, 6th and so on, counts three times.\n\nFor `123` the sum is 1 + 3 · 2 + 3 = 10."},
+    "Python": {"markdown": "Complete two functions:\n\n- `only_digits` returns true exactly if the text consists only of the digits 0 to 9.\n- `weighted_sum` adds all digits of the text. Every **second** digit, that is the 2nd, 4th, 6th and so on, counts three times.\n\nFor `123` the sum is 1 + 3 · 2 + 3 = 10."}
+  }},
+  "isbnSumHint": {"byProgrammingLanguage": {
+    "Java": {"markdown": "You turn a single digit into a number like this: `Integer.parseInt(String.valueOf(digits.charAt(i)))`.\n\nThe 2nd digit is at position 1, the 4th at position 3. So the odd positions count three times.\n\nYou check whether a character occurs in a text with `\"0123456789\".contains(character)`."},
+    "Python": {"markdown": "You turn a single digit into a number like this: `int(digits[i])`.\n\nThe 2nd digit is at position 1, the 4th at position 3. So the odd positions count three times.\n\nYou check whether a character occurs in a text with `character in \"0123456789\"`."}
+  }},
   "isbnPlainTitle": "13 digits in a row",
-  "isbnPlainTask": {"markdown": "An ISBN is valid if its weighted sum can be divided by 10.\n\nComplete the function `checkIsbn` (Python: `check_isbn`). It checks an ISBN of just 13 digits in this order and returns the first text that applies:\n\n1. `\"invalid length\"` if the text is not 13 characters long\n2. `\"invalid character\"` if it contains anything but digits\n3. `\"invalid checksum\"` if the weighted sum cannot be divided by 10\n4. otherwise `\"valid\"`\n\n`9783897214774` is valid, `9783897214775` is not."},
+  "isbnPlainTask": {"byProgrammingLanguage": {
+    "Java": {"markdown": "An ISBN is valid if its weighted sum can be divided by 10.\n\nComplete the method `checkIsbn`. It checks an ISBN of just 13 digits in this order and returns the first text that applies:\n\n1. `\"invalid length\"` if the text is not 13 characters long\n2. `\"invalid character\"` if it contains anything but digits\n3. `\"invalid checksum\"` if the weighted sum cannot be divided by 10\n4. otherwise `\"valid\"`\n\n`9783897214774` is valid, `9783897214775` is not."},
+    "Python": {"markdown": "An ISBN is valid if its weighted sum can be divided by 10.\n\nComplete the function `check_isbn`. It checks an ISBN of just 13 digits in this order and returns the first text that applies:\n\n1. `\"invalid length\"` if the text is not 13 characters long\n2. `\"invalid character\"` if it contains anything but digits\n3. `\"invalid checksum\"` if the weighted sum cannot be divided by 10\n4. otherwise `\"valid\"`\n\n`9783897214774` is valid, `9783897214775` is not."}
+  }},
   "isbnPrefixTitle": "With “ISBN” in front",
-  "isbnPrefixTask": {"markdown": "The number may have `ISBN` and a space in front. The text is then 18 characters long.\n\nExtend `checkIsbn` (Python: `check_isbn`):\n\n- 18 characters are now a valid length, too.\n- If a text of 18 characters does not start with `\"ISBN \"`, the result is `\"invalid prefix\"`. This check comes right after the length.\n- Otherwise the rest after `\"ISBN \"` is checked as before."},
-  "isbnPrefixHint": {"markdown": "You get a part of a text with `text.substring(0, 5)` (Python: `text[0:5]`). These are the characters at positions 0 to 4. Without an end it goes up to the last character: `text.substring(5)` (Python: `text[5:]`).\n\nIn Java you compare texts with `equals`, not with `==`."},
+  "isbnPrefixTask": {"byProgrammingLanguage": {
+    "Java": {"markdown": "The number may have `ISBN` and a space in front. The text is then 18 characters long.\n\nExtend `checkIsbn`:\n\n- 18 characters are now a valid length, too.\n- If a text of 18 characters does not start with `\"ISBN \"`, the result is `\"invalid prefix\"`. This check comes right after the length.\n- Otherwise the rest after `\"ISBN \"` is checked as before."},
+    "Python": {"markdown": "The number may have `ISBN` and a space in front. The text is then 18 characters long.\n\nExtend `check_isbn`:\n\n- 18 characters are now a valid length, too.\n- If a text of 18 characters does not start with `\"ISBN \"`, the result is `\"invalid prefix\"`. This check comes right after the length.\n- Otherwise the rest after `\"ISBN \"` is checked as before."}
+  }},
+  "isbnPrefixHint": {"byProgrammingLanguage": {
+    "Java": {"markdown": "You get a part of a text with `text.substring(0, 5)`. These are the characters at positions 0 to 4. Without an end it goes up to the last character: `text.substring(5)`.\n\nYou compare texts with `equals`, not with `==`."},
+    "Python": {"markdown": "You get a part of a text with `text[0:5]`. These are the characters at positions 0 to 4. Without an end it goes up to the last character: `text[5:]`."}
+  }},
   "isbnBlocksBefore": {"markdown": "An ISBN is usually split into five blocks, for example `978-3-89721-477-4`. The blocks are separated either **only by hyphens** or **only by spaces**. The first block always has 3 digits, the last one always 1. The other blocks have at least one digit.\n\nWith the four separators the number is 17 characters long, with `ISBN` in front 22."},
   "isbnBlocksTitle": "Split into blocks",
-  "isbnBlocksTask": {"markdown": "First complete `validBlocks` (Python: `valid_blocks`). The function gets the list of blocks and returns whether their number and their lengths are right.\n\nThen extend `checkIsbn` (Python: `check_isbn`):\n\n- 17 and 22 characters are now valid lengths, too. With 22 characters, `\"ISBN \"` must be in front.\n- If the number is split into blocks and these are not right, the result is `\"invalid delimiter\"`. This check comes after the prefix and before the characters.\n- After removing `\"ISBN \"` and the separators, exactly 13 characters must be left. Otherwise the result is `\"invalid delimiter\"`, too.\n- Otherwise the digits of all blocks together are checked as before.\n\nIn the main program, also check the ISBN of a book you have at home."},
-  "isbnBlocksHint": {"markdown": "First split the number at the hyphens: `WorkbookText.split(isbn, \"-\")` (Python: `isbn.split(\"-\")`). If this gives only one block, try spaces. If there is still one block, the number is not split.\n\nIf someone mixes hyphens and spaces, the number of blocks is not right."},
+  "isbnBlocksTask": {"byProgrammingLanguage": {
+    "Java": {"markdown": "First complete `validBlocks`. The method gets the list of blocks and returns whether their number and their lengths are right.\n\nThen extend `checkIsbn`:\n\n- 17 and 22 characters are now valid lengths, too. With 22 characters, `\"ISBN \"` must be in front.\n- If the number is split into blocks and these are not right, the result is `\"invalid delimiter\"`. This check comes after the prefix and before the characters.\n- After removing `\"ISBN \"` and the separators, exactly 13 characters must be left. Otherwise the result is `\"invalid delimiter\"`, too.\n- Otherwise the digits of all blocks together are checked as before.\n\nIn the main program, also check the ISBN of a book you have at home."},
+    "Python": {"markdown": "First complete `valid_blocks`. The function gets the list of blocks and returns whether their number and their lengths are right.\n\nThen extend `check_isbn`:\n\n- 17 and 22 characters are now valid lengths, too. With 22 characters, `\"ISBN \"` must be in front.\n- If the number is split into blocks and these are not right, the result is `\"invalid delimiter\"`. This check comes after the prefix and before the characters.\n- After removing `\"ISBN \"` and the separators, exactly 13 characters must be left. Otherwise the result is `\"invalid delimiter\"`, too.\n- Otherwise the digits of all blocks together are checked as before.\n\nIn the main program, also check the ISBN of a book you have at home."}
+  }},
+  "isbnBlocksHint": {"byProgrammingLanguage": {
+    "Java": {"markdown": "First split the number at the hyphens: `WorkbookText.split(isbn, \"-\")`. If this gives only one block, try spaces. If there is still one block, the number is not split.\n\nIf someone mixes hyphens and spaces, the number of blocks is not right."},
+    "Python": {"markdown": "First split the number at the hyphens: `isbn.split(\"-\")`. If this gives only one block, try spaces. If there is still one block, the number is not split.\n\nIf someone mixes hyphens and spaces, the number of blocks is not right."}
+  }},
   "isbnDialogTitle": "A program for many numbers",
   "isbnDialogTask": {"markdown": "Rewrite the main program `main` so that any number of ISBNs can be checked:\n\n1. Print `Please insert ISBN:` and read a line.\n2. If the line is `exit`, the program ends.\n3. Otherwise print the result of the check and start again at 1.\n\nYou cannot type anything in the workbook. The tests make the inputs."},
-  "isbnDialogHint": {"markdown": "You read a line with `WorkbookInput.readLine(\"\")` (Python: `input()`). Read the first line before the loop and each further one at the end of the loop."},
-  "testIsbnOnlyDigits": "onlyDigits / only_digits: recognises texts of digits",
-  "testIsbnWeightedSum": "weightedSum / weighted_sum: every second digit counts three times",
-  "testIsbnPlain": "checkIsbn / check_isbn: valid numbers of 13 digits",
-  "testIsbnPlainWrong": "checkIsbn / check_isbn: wrong length, wrong character, wrong sum",
-  "testIsbnPrefix": "checkIsbn / check_isbn: numbers with “ISBN” in front",
-  "testIsbnPrefixWrong": "checkIsbn / check_isbn: wrong prefix",
-  "testIsbnBlocks": "checkIsbn / check_isbn: numbers in blocks",
-  "testIsbnBlocksWrong": "checkIsbn / check_isbn: wrong blocks",
+  "isbnDialogHint": {"byProgrammingLanguage": {
+    "Java": {"markdown": "You read a line with `WorkbookInput.readLine(\"\")`. Read the first line before the loop and each further one at the end of the loop."},
+    "Python": {"markdown": "You read a line with `input()`. Read the first line before the loop and each further one at the end of the loop."}
+  }},
+  "testIsbnOnlyDigits": {"byProgrammingLanguage": {
+    "Java": "onlyDigits: recognises texts of digits",
+    "Python": "only_digits: recognises texts of digits"
+  }},
+  "testIsbnWeightedSum": {"byProgrammingLanguage": {
+    "Java": "weightedSum: every second digit counts three times",
+    "Python": "weighted_sum: every second digit counts three times"
+  }},
+  "testIsbnPlain": {"byProgrammingLanguage": {
+    "Java": "checkIsbn: valid numbers of 13 digits",
+    "Python": "check_isbn: valid numbers of 13 digits"
+  }},
+  "testIsbnPlainWrong": {"byProgrammingLanguage": {
+    "Java": "checkIsbn: wrong length, wrong character, wrong sum",
+    "Python": "check_isbn: wrong length, wrong character, wrong sum"
+  }},
+  "testIsbnPrefix": {"byProgrammingLanguage": {
+    "Java": "checkIsbn: numbers with “ISBN” in front",
+    "Python": "check_isbn: numbers with “ISBN” in front"
+  }},
+  "testIsbnPrefixWrong": {"byProgrammingLanguage": {
+    "Java": "checkIsbn: wrong prefix",
+    "Python": "check_isbn: wrong prefix"
+  }},
+  "testIsbnBlocks": {"byProgrammingLanguage": {
+    "Java": "checkIsbn: numbers in blocks",
+    "Python": "check_isbn: numbers in blocks"
+  }},
+  "testIsbnBlocksWrong": {"byProgrammingLanguage": {
+    "Java": "checkIsbn: wrong blocks",
+    "Python": "check_isbn: wrong blocks"
+  }},
   "testIsbnDialog": "main: asks for numbers until “exit” is entered",
   "rpnTitle": "RPN calculator",
   "rpnIntro": {"markdown": "Usually an operator stands between the numbers: `3 + 4`. In **reverse Polish notation** (RPN for short) it comes after them: `3 4 +`. This needs no brackets: `(3 + 4) * 5` becomes `3 4 + 5 *`.\n\nA computer calculates this with a **stack**. It puts numbers on top. When an operator comes, it takes the two topmost numbers off and puts the result back on the stack.\n\n| Input | Stack afterwards, topmost number on the left |\n| --- | --- |\n| `3` | `(3.0)` |\n| `4` | `(4.0, 3.0)` |\n| `+` | `(7.0)` |\n| `5` | `(5.0, 7.0)` |\n| `*` | `(35.0)` |\n\nThe main program is already complete. It reads inputs until the input is `exit`. It passes each input to `calculate` and then shows the stack. You cannot type anything in the workbook. The tests make the inputs."},
   "rpnNumberTitle": "Is this a number?",
-  "rpnNumberTask": {"markdown": "Complete the function `isNumber` (Python: `is_number`). It returns whether a text is a number. A number consists of:\n\n- a minus sign, which may be missing,\n- at least one digit,\n- and possibly a point followed by at least one more digit.\n\nSo `7`, `-3` and `2.5` are numbers, `2.`, `.5`, `-` and `abc` are not. The function is never called with an empty text."},
-  "rpnNumberHint": {"markdown": "First cut off a minus sign at the start. Then split the rest at the point: `WorkbookText.split(text, \".\")` (Python: `text.split(\".\")`). There may be at most two parts, and each must consist of at least one digit."},
+  "rpnNumberTask": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Complete the method `isNumber`. It returns whether a text is a number. A number consists of:\n\n- a minus sign, which may be missing,\n- at least one digit,\n- and possibly a point followed by at least one more digit.\n\nSo `7`, `-3` and `2.5` are numbers, `2.`, `.5`, `-` and `abc` are not. The method is never called with an empty text."},
+    "Python": {"markdown": "Complete the function `is_number`. It returns whether a text is a number. A number consists of:\n\n- a minus sign, which may be missing,\n- at least one digit,\n- and possibly a point followed by at least one more digit.\n\nSo `7`, `-3` and `2.5` are numbers, `2.`, `.5`, `-` and `abc` are not. The function is never called with an empty text."}
+  }},
+  "rpnNumberHint": {"byProgrammingLanguage": {
+    "Java": {"markdown": "First cut off a minus sign at the start. Then split the rest at the point: `WorkbookText.split(text, \".\")`. There may be at most two parts, and each must consist of at least one digit."},
+    "Python": {"markdown": "First cut off a minus sign at the start. Then split the rest at the point: `text.split(\".\")`. There may be at most two parts, and each must consist of at least one digit."}
+  }},
   "rpnPushBefore": {"markdown": "The stack is a **class** of its own, `Stack`. Its attribute `numbers` is a list of all numbers on the stack. It is empty at first. The newest number is to be at the **end** of the list, which is the top of the stack.\n\nThe editor shows the main program first. You get to the class `Stack` through **Diagram**: click `Stack` there."},
   "rpnPushTitle": "Putting numbers on the stack",
   "rpnPushTask": {"markdown": "Complete two methods of the class `Stack`:\n\n- `push` puts a number on top of the stack.\n- `text` returns the stack as a text, the **topmost** number first. There are a comma and a space between two numbers and brackets around everything. An empty stack gives `()`.\n\nAfter the inputs `3` and `4.5` the program shows `(4.5, 3.0)`."},
-  "rpnPushHint": {"markdown": "Inside a method you reach the list with `this.numbers` (Python: `self.numbers`).\n\nGo through the list from the start and add each number **before** the result so far. The newest one then ends up on the far left."},
+  "rpnPushHint": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Inside a method you reach the list with `this.numbers`.\n\nGo through the list from the start and add each number **before** the result so far. The newest one then ends up on the far left."},
+    "Python": {"markdown": "Inside a method you reach the list with `self.numbers`.\n\nGo through the list from the start and add each number **before** the result so far. The newest one then ends up on the far left."}
+  }},
   "rpnPopTitle": "Taking numbers off the stack",
   "rpnPopTask": {"markdown": "Complete the other methods of `Stack`:\n\n- `size` returns how many numbers are on the stack.\n- `top` returns the topmost number without changing the stack.\n- `pop` removes the topmost number and returns it.\n- `clear` removes all numbers.\n\n`top` and `pop` may only be called if the stack is not empty.\n\nThen extend `calculate` by two inputs: `clear` empties the stack, `pop` removes the topmost number. If the stack is empty on `pop`, `calculate` returns the text `\"Too few numbers!\"`. If everything went well, it returns an empty text as before."},
-  "rpnPopHint": {"markdown": "The topmost number is at the last position of the list, which is its length minus 1. In `pop`, keep it in a variable before you remove it.\n\nYou remove an element with `this.numbers.remove(position)` (Python: `self.numbers.pop(position)`)."},
+  "rpnPopHint": {"byProgrammingLanguage": {
+    "Java": {"markdown": "The topmost number is at the last position of the list, which is its length minus 1. In `pop`, keep it in a variable before you remove it.\n\nYou remove an element with `this.numbers.remove(position)`."},
+    "Python": {"markdown": "The topmost number is at the last position of the list, which is its length minus 1. In `pop`, keep it in a variable before you remove it.\n\nYou remove an element with `self.numbers.pop(position)`."}
+  }},
   "rpnCalculateTitle": "Plus, minus and times",
   "rpnCalculateTask": {"markdown": "Extend `calculate` by `+`, `-` and `*`. Take two numbers off the stack, calculate the result and put it on the stack.\n\nMind the order: `5 3 -` means `5 - 3`. If there are fewer than two numbers on the stack, it stays as it is and `calculate` returns `\"Too few numbers!\"`."},
   "rpnCalculateHint": {"markdown": "Check the size of the stack first. The number you take off **first** is the **second** one of the calculation."},
   "rpnDivideTitle": "Division and square root",
-  "rpnDivideTask": {"markdown": "Extend `calculate` by the last two calculations:\n\n- `/` divides the two topmost numbers. `7 2 /` gives `3.5`.\n- `sqrt` replaces the topmost number by its square root. You calculate it with `Math.sqrt(number)` (Python: `math.sqrt(number)`, with `import math` at the very top).\n\nAgain the result is `\"Too few numbers!\"` if numbers are missing. `calculate` also returns these texts, without changing the stack:\n\n- `\"Division by zero!\"` for a division by 0\n- `\"Number is negative!\"` for the square root of a negative number\n\nThen think about this: with which inputs does your calculator work out `(1 + 2) * (3 + 4)`?"},
-  "testRpnIsNumber": "isNumber / is_number: recognises numbers",
-  "testRpnIsNumberWrong": "isNumber / is_number: recognises what is not a number",
+  "rpnDivideTask": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Extend `calculate` by the last two calculations:\n\n- `/` divides the two topmost numbers. `7 2 /` gives `3.5`.\n- `sqrt` replaces the topmost number by its square root. You calculate it with `Math.sqrt(number)`.\n\nAgain the result is `\"Too few numbers!\"` if numbers are missing. `calculate` also returns these texts, without changing the stack:\n\n- `\"Division by zero!\"` for a division by 0\n- `\"Number is negative!\"` for the square root of a negative number\n\nThen think about this: with which inputs does your calculator work out `(1 + 2) * (3 + 4)`?"},
+    "Python": {"markdown": "Extend `calculate` by the last two calculations:\n\n- `/` divides the two topmost numbers. `7 2 /` gives `3.5`.\n- `sqrt` replaces the topmost number by its square root. You calculate it with `math.sqrt(number)`. This needs `import math` at the very top.\n\nAgain the result is `\"Too few numbers!\"` if numbers are missing. `calculate` also returns these texts, without changing the stack:\n\n- `\"Division by zero!\"` for a division by 0\n- `\"Number is negative!\"` for the square root of a negative number\n\nThen think about this: with which inputs does your calculator work out `(1 + 2) * (3 + 4)`?"}
+  }},
+  "testRpnIsNumber": {"byProgrammingLanguage": {
+    "Java": "isNumber: recognises numbers",
+    "Python": "is_number: recognises numbers"
+  }},
+  "testRpnIsNumberWrong": {"byProgrammingLanguage": {
+    "Java": "isNumber: recognises what is not a number",
+    "Python": "is_number: recognises what is not a number"
+  }},
   "testRpnPush": "Inputs 3, 4.5, -2: are on the stack, the newest on the left",
   "testRpnPop": "Input pop: removes the topmost number",
   "testRpnClear": "Input clear: empties the stack",
@@ -99,57 +234,147 @@
   "testRpnSquareRoot": "Input sqrt: square root, with a message for negative numbers",
   "testRpnDivideWrong": "Inputs / and sqrt: messages for too few numbers and for 0",
   "lifeTitle": "Game of Life",
-  "lifeIntro": {"markdown": "The **Game of Life** was invented by the mathematician John Conway. It runs by itself: cells live on a board, and simple rules decide which of them live in the next generation. This creates patterns that blink or wander across the board.\n\nIn the program the world is a **list of rows**, and each row is a list of numbers: `1` is a living cell, `0` a dead one.\n\nThe function `consistsOf` (Python: `consists_of`) is already complete. It returns whether a text consists only of allowed characters and is not empty. You need it from the fourth task on."},
+  "lifeIntro": {"byProgrammingLanguage": {
+    "Java": {"markdown": "The **Game of Life** was invented by the mathematician John Conway. It runs by itself: cells live on a board, and simple rules decide which of them live in the next generation. This creates patterns that blink or wander across the board.\n\nIn the program the world is a **list of rows**, and each row is a list of numbers: `1` is a living cell, `0` a dead one.\n\nThe method `consistsOf` is already complete. It returns whether a text consists only of allowed characters and is not empty. You need it from the fourth task on."},
+    "Python": {"markdown": "The **Game of Life** was invented by the mathematician John Conway. It runs by itself: cells live on a board, and simple rules decide which of them live in the next generation. This creates patterns that blink or wander across the board.\n\nIn the program the world is a **list of rows**, and each row is a list of numbers: `1` is a living cell, `0` a dead one.\n\nThe function `consists_of` is already complete. It returns whether a text consists only of allowed characters and is not empty. You need it from the fourth task on."}
+  }},
   "lifeShowTitle": "Showing the world",
-  "lifeShowTask": {"markdown": "Complete the function `worldText` (Python: `world_text`). It returns a world as a text. A living cell becomes `o`, a dead one `-`. Each row is followed by a line break `\"\\n\"`, including the last.\n\nThe world of the main program then looks like this:\n\n```\n-o-\n--o\nooo\n```"},
+  "lifeShowTask": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Complete the method `worldText`. It returns a world as a text. A living cell becomes `o`, a dead one `-`. Each row is followed by a line break `\"\\n\"`, including the last.\n\nThe world of the main program then looks like this:\n\n```\n-o-\n--o\nooo\n```"},
+    "Python": {"markdown": "Complete the function `world_text`. It returns a world as a text. A living cell becomes `o`, a dead one `-`. Each row is followed by a line break `\"\\n\"`, including the last.\n\nThe world of the main program then looks like this:\n\n```\n-o-\n--o\nooo\n```"}
+  }},
   "lifeNeighboursTitle": "Counting neighbours",
-  "lifeNeighboursTask": {"markdown": "Complete the function `countNeighbours` (Python: `count_neighbours`). It counts how many neighbours of a cell are alive. Neighbours are all cells that touch it, also diagonally. So a cell in the middle has eight neighbours, one at the edge fewer.\n\nThe cell itself does not count."},
-  "lifeNeighboursHint": {"markdown": "Use two loops: one for the rows from `row - 1` to `row + 1` and, inside it, one for the columns from `column - 1` to `column + 1`.\n\nBefore each access, check that the row and the column exist. You read the cell with `world.get(r).get(c)` (Python: `world[r][c]`)."},
+  "lifeNeighboursTask": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Complete the method `countNeighbours`. It counts how many neighbours of a cell are alive. Neighbours are all cells that touch it, also diagonally. So a cell in the middle has eight neighbours, one at the edge fewer.\n\nThe cell itself does not count."},
+    "Python": {"markdown": "Complete the function `count_neighbours`. It counts how many neighbours of a cell are alive. Neighbours are all cells that touch it, also diagonally. So a cell in the middle has eight neighbours, one at the edge fewer.\n\nThe cell itself does not count."}
+  }},
+  "lifeNeighboursHint": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Use two loops: one for the rows from `row - 1` to `row + 1` and, inside it, one for the columns from `column - 1` to `column + 1`.\n\nBefore each access, check that the row and the column exist. You read the cell with `world.get(r).get(c)`."},
+    "Python": {"markdown": "Use two loops: one for the rows from `row - 1` to `row + 1` and, inside it, one for the columns from `column - 1` to `column + 1`.\n\nBefore each access, check that the row and the column exist. You read the cell with `world[r][c]`."}
+  }},
   "lifeNextTitle": "The next generation",
-  "lifeNextTask": {"markdown": "Complete the function `nextGeneration` (Python: `next_generation`). It returns the world that follows the given one:\n\n- A **dead** cell comes alive if it has exactly three living neighbours.\n- A **living** cell stays alive if it has two or three living neighbours. Otherwise it dies.\n\nAll cells change at the same time. So create a new world instead of changing the old one."},
+  "lifeNextTask": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Complete the method `nextGeneration`. It returns the world that follows the given one:\n\n- A **dead** cell comes alive if it has exactly three living neighbours.\n- A **living** cell stays alive if it has two or three living neighbours. Otherwise it dies.\n\nAll cells change at the same time. So create a new world instead of changing the old one."},
+    "Python": {"markdown": "Complete the function `next_generation`. It returns the world that follows the given one:\n\n- A **dead** cell comes alive if it has exactly three living neighbours.\n- A **living** cell stays alive if it has two or three living neighbours. Otherwise it dies.\n\nAll cells change at the same time. So create a new world instead of changing the old one."}
+  }},
   "lifeNextHint": {"markdown": "For each row of the old world, create an empty list, append the new cells one by one and then append the finished row to the new world.\n\nIf you changed the old world, later cells would already count the new neighbours."},
   "lifeReadTitle": "Reading a world",
-  "lifeReadTask": {"markdown": "A world can also be written as a text: first the number of rows, then the number of columns, then each row. They are separated by hyphens. `3-4-0100-0010-1110` is a world with 3 rows and 4 columns.\n\nComplete the function `readWorld` (Python: `read_world`). It turns such a text into a world. If the text does not have this structure, it returns an **empty list**. Check:\n\n- Are the first two parts numbers?\n- Are there as many rows as stated?\n- Is each row as long as stated, and does it consist only of `0` and `1`?"},
-  "lifeReadHint": {"markdown": "Split the text with `WorkbookText.split(text, \"-\")` (Python: `text.split(\"-\")`). The rows then start at position 2.\n\n`consistsOf(part, \"0123456789\")` (Python: `consists_of(part, \"0123456789\")`) helps with the checks."},
+  "lifeReadTask": {"byProgrammingLanguage": {
+    "Java": {"markdown": "A world can also be written as a text: first the number of rows, then the number of columns, then each row. They are separated by hyphens. `3-4-0100-0010-1110` is a world with 3 rows and 4 columns.\n\nComplete the method `readWorld`. It turns such a text into a world. If the text does not have this structure, it returns an **empty list**. Check:\n\n- Are the first two parts numbers?\n- Are there as many rows as stated?\n- Is each row as long as stated, and does it consist only of `0` and `1`?"},
+    "Python": {"markdown": "A world can also be written as a text: first the number of rows, then the number of columns, then each row. They are separated by hyphens. `3-4-0100-0010-1110` is a world with 3 rows and 4 columns.\n\nComplete the function `read_world`. It turns such a text into a world. If the text does not have this structure, it returns an **empty list**. Check:\n\n- Are the first two parts numbers?\n- Are there as many rows as stated?\n- Is each row as long as stated, and does it consist only of `0` and `1`?"}
+  }},
+  "lifeReadHint": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Split the text with `WorkbookText.split(text, \"-\")`. The rows then start at position 2.\n\n`consistsOf(part, \"0123456789\")` helps with the checks."},
+    "Python": {"markdown": "Split the text with `text.split(\"-\")`. The rows then start at position 2.\n\n`consists_of(part, \"0123456789\")` helps with the checks."}
+  }},
   "lifeDialogTitle": "Starting the game",
   "lifeDialogTask": {"markdown": "Rewrite the main program `main`:\n\n1. Print `Please enter a game world:` and read a world.\n2. Print `How many generations?` and read a number. It may consist of digits only.\n3. Print the world entered as generation 0, then as many further generations as requested. Each world is preceded by its number and a colon, for example `0:`.\n\nIf an input is invalid, print `Invalid input. Please try again.` and read it again.\n\nYou cannot type anything in the workbook. The tests make the inputs. To try the program, you can replace them by fixed values for a while, for example by 4 generations and this world. This pattern is called a glider. What does it do?\n\n```\n5-6-010000-001000-111000-000000-000000\n```"},
   "lifeDialogHint": {"markdown": "First read each input once before a loop. As long as it is invalid, print the message and read again inside the loop. For the world, an empty list tells you that it is invalid."},
-  "testLifeWorldText": "worldText / world_text: rows of o and -",
-  "testLifeNeighbours": "countNeighbours / count_neighbours: cells in the middle",
-  "testLifeNeighboursEdge": "countNeighbours / count_neighbours: cells at the edge",
-  "testLifeNextGeneration": "nextGeneration / next_generation: the rules for all cells",
-  "testLifeReadWorld": "readWorld / read_world: valid worlds",
-  "testLifeReadWorldWrong": "readWorld / read_world: an empty list for an invalid text",
+  "testLifeWorldText": {"byProgrammingLanguage": {
+    "Java": "worldText: rows of o and -",
+    "Python": "world_text: rows of o and -"
+  }},
+  "testLifeNeighbours": {"byProgrammingLanguage": {
+    "Java": "countNeighbours: cells in the middle",
+    "Python": "count_neighbours: cells in the middle"
+  }},
+  "testLifeNeighboursEdge": {"byProgrammingLanguage": {
+    "Java": "countNeighbours: cells at the edge",
+    "Python": "count_neighbours: cells at the edge"
+  }},
+  "testLifeNextGeneration": {"byProgrammingLanguage": {
+    "Java": "nextGeneration: the rules for all cells",
+    "Python": "next_generation: the rules for all cells"
+  }},
+  "testLifeReadWorld": {"byProgrammingLanguage": {
+    "Java": "readWorld: valid worlds",
+    "Python": "read_world: valid worlds"
+  }},
+  "testLifeReadWorldWrong": {"byProgrammingLanguage": {
+    "Java": "readWorld: an empty list for an invalid text",
+    "Python": "read_world: an empty list for an invalid text"
+  }},
   "testLifeDialog": "main: asks again after invalid input and shows the generations",
   "cardTitle": "Identity card",
-  "cardIntro": {"markdown": "German identity cards also show the most important data in a form that machines can read. Until 2010 this was two lines of 36 characters each:\n\n```\nIDD<<MUSTERMANN<<HEINZ<<<<<<<<<<<<<<\n3240141131D<<5905269<0705039<<<<<<<0\n```\n\nIn this section you write a program that checks whether two such lines can be right. The examples are made up.\n\nThe function `consistsOf` (Python: `consists_of`) is already complete. It returns whether a text consists only of allowed characters and is not empty."},
+  "cardIntro": {"byProgrammingLanguage": {
+    "Java": {"markdown": "German identity cards also show the most important data in a form that machines can read. Until 2010 this was two lines of 36 characters each:\n\n```\nIDD<<MUSTERMANN<<HEINZ<<<<<<<<<<<<<<\n3240141131D<<5905269<0705039<<<<<<<0\n```\n\nIn this section you write a program that checks whether two such lines can be right. The examples are made up.\n\nThe method `consistsOf` is already complete. It returns whether a text consists only of allowed characters and is not empty."},
+    "Python": {"markdown": "German identity cards also show the most important data in a form that machines can read. Until 2010 this was two lines of 36 characters each:\n\n```\nIDD<<MUSTERMANN<<HEINZ<<<<<<<<<<<<<<\n3240141131D<<5905269<0705039<<<<<<<0\n```\n\nIn this section you write a program that checks whether two such lines can be right. The examples are made up.\n\nThe function `consists_of` is already complete. It returns whether a text consists only of allowed characters and is not empty."}
+  }},
   "cardChecksumBefore": {"markdown": "Each number on the card is followed by a **check digit**. It is calculated like this:\n\n1. Multiply the first digit by 7, the second by 3, the third by 1, the fourth by 7 again and so on.\n2. Take only the last digit of each result and add them up.\n3. The last digit of the sum is the check digit.\n\nFor `590526` the results are 35, 27, 0, 35, 6 and 6. Their last digits add up to 5 + 7 + 0 + 5 + 6 + 6 = 29, so the check digit is 9."},
   "cardChecksumTitle": "The check digit",
-  "cardChecksumTask": {"markdown": "Complete two functions:\n\n- `checksum` calculates the check digit of a text of digits.\n- `checkBlock` (Python: `check_block`) gets a text whose **last** digit is the check digit. It returns whether this digit fits the digits before it. For `5905269` the result is true."},
+  "cardChecksumTask": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Complete two methods:\n\n- `checksum` calculates the check digit of a text of digits.\n- `checkBlock` gets a text whose **last** digit is the check digit. It returns whether this digit fits the digits before it. For `5905269` the result is true."},
+    "Python": {"markdown": "Complete two functions:\n\n- `checksum` calculates the check digit of a text of digits.\n- `check_block` gets a text whose **last** digit is the check digit. It returns whether this digit fits the digits before it. For `5905269` the result is true."}
+  }},
   "cardChecksumHint": {"markdown": "The last digit of a number is its remainder when divided by 10: `number % 10`.\n\nPut the factors 7, 3 and 1 into a list. The digit at position `i` goes with the factor at position `i % 3`."},
   "cardDataBefore": {"markdown": "The second line contains the numbers. Gaps are filled with the filler `<`:\n\n| Positions | Content |\n| --- | --- |\n| 0 to 9 | serial number with check digit |\n| 10 to 12 | nationality, 1 to 3 capital letters, the rest `<` |\n| 13 to 19 | date of birth with check digit |\n| 20 | `<` |\n| 21 to 27 | last valid day with check digit |\n| 28 to 34 | seven times `<` |\n| 35 | check digit for the whole line |"},
   "cardDataTitle": "The line with the numbers",
-  "cardDataTask": {"markdown": "Complete two functions:\n\n- `withoutFiller` (Python: `without_filler`) removes all `<` at the **end** of a text. `HANS<PETER<<<` becomes `HANS<PETER`.\n- `validDataLine` (Python: `valid_data_line`) returns whether a line has the structure of the table. Whether the check digits are right does not matter yet."},
-  "cardDataHint": {"markdown": "In `withoutFiller`, count back from the end as long as there is a `<`, then cut the text off.\n\nCheck the length of the line first. You get the parts with `line.substring(10, 13)` (Python: `line[10:13]`). The end is not included.\n\n`withoutFiller` helps with the nationality: without the fillers, only letters may be left."},
+  "cardDataTask": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Complete two methods:\n\n- `withoutFiller` removes all `<` at the **end** of a text. `HANS<PETER<<<` becomes `HANS<PETER`.\n- `validDataLine` returns whether a line has the structure of the table. Whether the check digits are right does not matter yet."},
+    "Python": {"markdown": "Complete two functions:\n\n- `without_filler` removes all `<` at the **end** of a text. `HANS<PETER<<<` becomes `HANS<PETER`.\n- `valid_data_line` returns whether a line has the structure of the table. Whether the check digits are right does not matter yet."}
+  }},
+  "cardDataHint": {"byProgrammingLanguage": {
+    "Java": {"markdown": "In `withoutFiller`, count back from the end as long as there is a `<`, then cut the text off.\n\nCheck the length of the line first. You get the parts with `line.substring(10, 13)`. The end is not included.\n\n`withoutFiller` helps with the nationality: without the fillers, only letters may be left."},
+    "Python": {"markdown": "In `without_filler`, count back from the end as long as there is a `<`, then cut the text off.\n\nCheck the length of the line first. You get the parts with `line[10:13]`. The end is not included.\n\n`without_filler` helps with the nationality: without the fillers, only letters may be left."}
+  }},
   "cardNameBefore": {"markdown": "The first line contains the name. It consists of three blocks separated by `<<`: `IDD` (the kind of card), the last name and the first name. A name can have several parts, separated by a single `<`. Only capital letters are allowed; `Ü`, for example, becomes `UE`. After the first name the line is filled with `<`."},
   "cardNameTitle": "The line with the name",
-  "cardNameTask": {"markdown": "Complete the function `validNameLine` (Python: `valid_name_line`). It returns whether a line has this structure:\n\n- It is 36 characters long.\n- Without the fillers at the end it consists of exactly three blocks, the first being `IDD`.\n- Last name and first name consist of one or more parts, each of capital letters only. No part is empty."},
-  "cardNameHint": {"markdown": "First remove the fillers with `withoutFiller` (Python: `without_filler`) and split the rest at `\"<<\"`. Then split each name again at `\"<\"` and check its parts with `consistsOf` (Python: `consists_of`). It also detects empty parts."},
+  "cardNameTask": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Complete the method `validNameLine`. It returns whether a line has this structure:\n\n- It is 36 characters long.\n- Without the fillers at the end it consists of exactly three blocks, the first being `IDD`.\n- Last name and first name consist of one or more parts, each of capital letters only. No part is empty."},
+    "Python": {"markdown": "Complete the function `valid_name_line`. It returns whether a line has this structure:\n\n- It is 36 characters long.\n- Without the fillers at the end it consists of exactly three blocks, the first being `IDD`.\n- Last name and first name consist of one or more parts, each of capital letters only. No part is empty."}
+  }},
+  "cardNameHint": {"byProgrammingLanguage": {
+    "Java": {"markdown": "First remove the fillers with `withoutFiller` and split the rest at `\"<<\"`. Then split each name again at `\"<\"` and check its parts with `consistsOf`. It also detects empty parts."},
+    "Python": {"markdown": "First remove the fillers with `without_filler` and split the rest at `\"<<\"`. Then split each name again at `\"<\"` and check its parts with `consists_of`. It also detects empty parts."}
+  }},
   "cardCardTitle": "The whole card",
-  "cardCardTask": {"markdown": "Complete the function `checkCard` (Python: `check_card`). It gets both lines and returns the first text that applies:\n\n1. `\"INVALID_FORMAT\"` if one of the lines has the wrong structure\n2. `\"INVALID_CHECKSUM\"` if one of the four check digits is wrong\n3. otherwise `\"VALID\"`\n\nThe last check digit belongs to all digits of the line before it together, including the other check digits."},
-  "cardCardHint": {"markdown": "Store serial number, date of birth and last valid day, each with its check digit, in a variable of its own. You can check each of them directly with `checkBlock` (Python: `check_block`).\n\nFor the last check digit, join all three and the digit at position 35."},
+  "cardCardTask": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Complete the method `checkCard`. It gets both lines and returns the first text that applies:\n\n1. `\"INVALID_FORMAT\"` if one of the lines has the wrong structure\n2. `\"INVALID_CHECKSUM\"` if one of the four check digits is wrong\n3. otherwise `\"VALID\"`\n\nThe last check digit belongs to all digits of the line before it together, including the other check digits."},
+    "Python": {"markdown": "Complete the function `check_card`. It gets both lines and returns the first text that applies:\n\n1. `\"INVALID_FORMAT\"` if one of the lines has the wrong structure\n2. `\"INVALID_CHECKSUM\"` if one of the four check digits is wrong\n3. otherwise `\"VALID\"`\n\nThe last check digit belongs to all digits of the line before it together, including the other check digits."}
+  }},
+  "cardCardHint": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Store serial number, date of birth and last valid day, each with its check digit, in a variable of its own. You can check each of them directly with `checkBlock`.\n\nFor the last check digit, join all three and the digit at position 35."},
+    "Python": {"markdown": "Store serial number, date of birth and last valid day, each with its check digit, in a variable of its own. You can check each of them directly with `check_block`.\n\nFor the last check digit, join all three and the digit at position 35."}
+  }},
   "cardDialogTitle": "Checking cards",
   "cardDialogTask": {"markdown": "Rewrite the main program `main`. Print `Name line:` and read the first line, then print `Data line:` and read the second. Then print the result of the check.\n\nYou cannot type anything in the workbook. The tests make the inputs. To try the program, you can replace them by the lines from the start of the section for a while. Then change a digit."},
   "testCardChecksum": "checksum: the check digit of a number",
-  "testCardCheckBlock": "checkBlock / check_block: does the last digit fit?",
-  "testCardWithoutFiller": "withoutFiller / without_filler: removes < at the end",
-  "testCardDataLine": "validDataLine / valid_data_line: lines with the right structure",
-  "testCardDataLineWrong": "validDataLine / valid_data_line: lines with a wrong structure",
-  "testCardNameLine": "validNameLine / valid_name_line: lines with the right structure",
-  "testCardNameLineWrong": "validNameLine / valid_name_line: lines with a wrong structure",
-  "testCardCheck": "checkCard / check_card: valid cards",
-  "testCardCheckFormat": "checkCard / check_card: wrong structure",
-  "testCardCheckChecksum": "checkCard / check_card: wrong check digits",
+  "testCardCheckBlock": {"byProgrammingLanguage": {
+    "Java": "checkBlock: does the last digit fit?",
+    "Python": "check_block: does the last digit fit?"
+  }},
+  "testCardWithoutFiller": {"byProgrammingLanguage": {
+    "Java": "withoutFiller: removes < at the end",
+    "Python": "without_filler: removes < at the end"
+  }},
+  "testCardDataLine": {"byProgrammingLanguage": {
+    "Java": "validDataLine: lines with the right structure",
+    "Python": "valid_data_line: lines with the right structure"
+  }},
+  "testCardDataLineWrong": {"byProgrammingLanguage": {
+    "Java": "validDataLine: lines with a wrong structure",
+    "Python": "valid_data_line: lines with a wrong structure"
+  }},
+  "testCardNameLine": {"byProgrammingLanguage": {
+    "Java": "validNameLine: lines with the right structure",
+    "Python": "valid_name_line: lines with the right structure"
+  }},
+  "testCardNameLineWrong": {"byProgrammingLanguage": {
+    "Java": "validNameLine: lines with a wrong structure",
+    "Python": "valid_name_line: lines with a wrong structure"
+  }},
+  "testCardCheck": {"byProgrammingLanguage": {
+    "Java": "checkCard: valid cards",
+    "Python": "check_card: valid cards"
+  }},
+  "testCardCheckFormat": {"byProgrammingLanguage": {
+    "Java": "checkCard: wrong structure",
+    "Python": "check_card: wrong structure"
+  }},
+  "testCardCheckChecksum": {"byProgrammingLanguage": {
+    "Java": "checkCard: wrong check digits",
+    "Python": "check_card: wrong check digits"
+  }},
   "testCardDialog": "main: reads two lines and prints VALID",
   "testCardDialogWrong": "main: reports a wrong check digit"
 }
