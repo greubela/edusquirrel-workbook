@@ -78,7 +78,7 @@ object SingleExercise {
   /** The exercise `address` names, if its workbook offers it on the address's page. */
   def find(address: Address): Option[Found] =
     WorkbookRegister.named(address.workbook).flatMap { factory =>
-      val info = factory.createEverything
+      val info = factory.createEverythingFor(address.exerciseId)
       exerciseIn(info.loadedWorkbook, address).map { (section, exercise) =>
         Found(address, info, section.choiceOf(exercise.interaction).fold(section.metadata.sectionTitle)(_._2.title), exercise)
       }

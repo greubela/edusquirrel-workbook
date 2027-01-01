@@ -12,6 +12,8 @@ import it.evadid.workbook.abstractions.{ExecutionContextInformation, ExecutionWo
 import it.evadid.workbook.abstractions.annotation.WorkbookInteractionAnnotator
 import it.evadid.workbook.abstractions.feedback.FeedbackRun
 import it.evadid.vm.execution.{ExecutionOutcome, ProgramEngine, ProgramEntry, ProgramLogEntry, ProgramLogEvent, ProgramRecording, ProgramRunRecord, ProgramRunRequest, RunnableProgram}
+import it.evadid.vm.execution.turtle.TurtleOperations
+import it.evadid.vm.modules.BeModules
 import it.evadid.vm.state.ProgrammingState
 
 import scala.concurrent.{ExecutionContext, Future}
@@ -28,10 +30,12 @@ object ProgramTraceAnnotator {
   private[programming] val onlyPythonSteps = Messages("RunOnlyPythonSteps")
   private[programming] val noObservations = Messages("RunNoObservations")
   private[programming] val noCalls = Messages("RunNoCalls")
+  private[programming] val noTurtleQueries = Messages("RunNoTurtleQueries")
 
   /** Why Pyodide cannot run `run` of `state`, none where it can: states only of Python as written, whose lines are the
     * student's ([[RunnableProgram.runsAsWritten]]); no observations ([[ProgramRunRequest.observe]]); no call of a single function;
-    * no program without the inputs it needs ([[it.evadid.vm.execution.ModuleInputs.missing]]), which the static run
+    * no program that asks the turtle where it is ([[TurtleOperations.queryOf]]), as the recording stubs draw nothing and
+    * hold no position; no program without the inputs it needs ([[it.evadid.vm.execution.ModuleInputs.missing]]), which the static run
     * refuses as well.
     */
   def unsupported(state: ProgrammingState, run: ProgramRunRequest): Option[MessageText] =
@@ -39,8 +43,10 @@ object ProgramTraceAnnotator {
     else if run.observe then Some(noObservations)
     else run.entry match {
       case _: ProgramEntry.Call => Some(noCalls)
-      case _ => RunnableProgram.of(state, run.entry).expression.toOption.flatMap(program => run.inputs.missing(program.expression))
-        .map(MessageText.Untranslated(_))
+      case _ => RunnableProgram.of(state, run.entry).expression.toOption.flatMap { program =>
+        Option.when(program.expression.moduleCalls(BeModules.Turtle).exists(call => TurtleOperations.queryOf(call.funcDef).nonEmpty))(noTurtleQueries)
+          .orElse(run.inputs.missing(program.expression).map(MessageText.Untranslated(_)))
+      }
     }
 
   /** A Pyodide run where no worker of its own is available, a failure of the execution itself. */

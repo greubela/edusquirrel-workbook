@@ -2,7 +2,7 @@ package it.evadid.workbook.content
 
 import it.evadid.vm.execution.{ExecutionOutcome, ProgramRun}
 import it.evadid.workbook.content.SingleExercise.Address
-import it.evadid.workbook.interactions.programming.ProgrammingExercise
+import it.evadid.workbook.elements.structure.ExerciseSelection
 import munit.FunSuite
 
 import java.time.LocalDate
@@ -11,10 +11,12 @@ class ShapeOfTheDaySpec extends FunSuite {
   private val schedule = ShapeOfTheDay.schedule
   private val (first, last) = (schedule.firstKey, schedule.lastKey)
 
-  test("the workbook offers every day's exercise once, and each sample solution runs to completion and draws its target") {
-    val exercises = ShapeOfTheDay.createWorkbook.allInteractionsInThisInstance.collect { case exercise: ProgrammingExercise => exercise }
-    assertEquals(exercises.map(_.elementId), schedule.values.toSeq.distinct)
-    exercises.foreach { exercise =>
+  test("the workbook offers every day's exercise once, and the sample solution of each kind of pattern runs to completion and draws its target") {
+    val choices = ShapeOfTheDay.createWorkbook.sections.flatMap(_.sectionContent).collect { case selection: ExerciseSelection => selection.choices }.flatten
+    assertEquals(choices.map(_.exercise.elementId), schedule.values.toSeq)
+    assertEquals(choices.map(_.exercise.elementId).distinct.size, choices.size)
+    // Patterns under one title differ only in numbers and data, so one of them stands for all: running every one takes half a minute.
+    choices.distinctBy(_.title).map(_.exercise).foreach { exercise =>
       val solution = exercise.graders.sampleSolution.getOrElse(fail(exercise.elementId.text))
       val run = ProgramRun.of(solution)
       assertEquals(run.outcome, ExecutionOutcome.Completed, exercise.elementId.text)

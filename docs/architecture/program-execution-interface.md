@@ -123,8 +123,8 @@ The console and the tests use separate layouts on purpose, so that a trace shows
   binds the stubs as the module `turtle` and as globals. The prelude runs apart, so the program keeps its line
   numbers.
 - **What Pyodide cannot run** is decided in one place, `ProgramTraceAnnotator.unsupported`: steps of anything but
-  Python as written (other languages' lines are not the student's), observations (`observe`), a `Call` entry and a
-  program missing a module input (`ModuleInputs.missing`: a robot program without a world, which the static run asks
+  Python as written (other languages' lines are not the student's), observations (`observe`), a `Call` entry, a
+  program that asks for the turtle's position (the stubs draw nothing and hold none) and a program missing a module input (`ModuleInputs.missing`: a robot program without a world, which the static run asks
   as well). Such a request ends as `Unrunnable(reason)` without starting a worker.
 - **Fallback.** `PyodideOrStatic` runs statically when Pyodide cannot run the request or no worker is available (the
   server, the JVM); a program's error or exceeded limit stays the result. `Pyodide` never falls back: without a worker

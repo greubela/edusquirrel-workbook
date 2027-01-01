@@ -161,6 +161,7 @@ object BeProgramInterpreter {
       /** Calls of module functions in program order; the counts bound each kind separately. */
       recorded: Vector[ModuleCommand] = Vector.empty,
       turtleCount: Int = 0,
+
       /** How many lines of the input the program has read. */
       linesRead: Int = 0,
       steps: Int = 0,
@@ -642,7 +643,7 @@ object BeProgramInterpreter {
 
     /** Where the turtle is after the drawing commands recorded so far, as a query reports it. */
     private def turtleCoordinate(query: TurtleQuery, state: State): Double = {
-      val turtle = TurtlePathBuilder(Point(0.0, 0.0), state.recorded.toList.collect { case ModuleCommand.Turtle(command) => command })
+      val turtle = TurtlePathBuilder.turtleAfter(Point(0.0, 0.0), state.recorded.toList.collect { case ModuleCommand.Turtle(command) => command })
       query match {
         case TurtleQuery.X => turtle.getX()
         case TurtleQuery.Y => turtle.getY()

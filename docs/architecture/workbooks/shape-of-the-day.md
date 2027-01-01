@@ -16,20 +16,27 @@ All in [`ShapeOfTheDay`](../../../modules/core/shared/src/main/scala/it/evadid/w
 - **Schedule.** `schedule: SortedMap[LocalDate, ElementId]` gives each day its exercise; the ids resolve in
   the workbook ("One workbook" below). A day is a calendar date, not an `Instant`: today is the viewer's date
   (`LocalZone.today`, the browser's own zone, so no time zone database is bundled).
+- **Order of the days.** `content/shapes/` holds the patterns, one file per month (`JanuaryShapes`, …) in the order of
+  their days; moving a pattern in its list moves its day and all following ones. Neighbouring days differ in kind
+  (polygons and stars, curves and spirals, fractals, tilings and pixel pictures), and patterns that look alike are weeks
+  apart; five drawings occur twice, half a year apart.
 - **Day shown.** `?day=2027-01-05` (ISO) asks for a day. A missing or unreadable day, or one after today, gives today;
   a day without exercise gives the schedule's earliest day, the same for everyone and cheap to find (`dayShown`).
 - **Bar.** The bar reads "Muster des Tages · <pattern>": an exercise of a selection is named by its card
   (`SingleExercise.Found.title`). Its back link leads to the workbook's page, as for every single exercise.
 - **Patterns.** Every pattern is recreated in any language with any turtle command; its target is the drawing of its
-  Python sample solution, which hints compare with, too. All share one task text (`shapeOfTheDay/recreateTask`); titles
-  are `shapeOfTheDay/<pattern>Title` (`resources/languageMaps/eva/shapeOfTheDay/`).
+  Python sample solution (`ShapePattern.solution`, each a complete program of its own), which hints compare with, too.
+  All share one task text (`shapeOfTheDay/recreateTask`); titles
+  are `shapeOfTheDay/<titleName>Title` (`resources/languageMaps/eva/shapeOfTheDay/`), shared by patterns that look alike,
+  so that no title gives away an angle or a number of repetitions.
 - **One workbook.** `ShapeOfTheDay` is the factory of one workbook holding every pattern: a short text and one optional
   selection ("0 of n", [exercise selection](../exercise-selection.md)). It is not in the catalogue, but in
   `WorkbookRegister` like every workbook with a page, so that the exercises' addresses resolve like any workbook's
   (`homepage/workbook/shape-of-the-day/` shows the gallery). Every pattern can be opened there or by its address on any
   day: the ids are in the code anyway, and hiding later days would need a workbook that changes with the date.
-  Targets run when a card or exercise first needs them, not when the workbook is built: the Eva page builds the
-  workbook without running any but the opened exercise's, the gallery runs all of them.
+  The Eva page builds the workbook with the opened exercise only (`WorkbookFactory.createWorkbookFor`), as reading a
+  year's solutions takes seconds; the gallery builds all of them. Targets run when a card or exercise first needs them,
+  not when the workbook is built.
 
 Open work: [shape of the day](../../project/shape-of-the-day/open-work.md).
 
