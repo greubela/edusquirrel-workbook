@@ -79,9 +79,10 @@ case class CreateBlockchainWorkbook() extends WorkbookFactory {
         :: TextInteraction.question(key("cloudBankruptcyPhotos"), ElementId("blockchain-trust-cloud-bankruptcy-photos-answer"))
         ++ TextInteraction.question(key("cloudBankruptcyRealistic"), ElementId("blockchain-trust-cloud-bankruptcy-realistic-answer"))),
       ExerciseContainer(ElementId("blockchain-trust-cloud-trust-box"), key("cloudTrustTitle"), TextInteraction.question(key("cloudTrust"), ElementId("blockchain-trust-cloud-trust-answer"), hintCards = List(key("cloudTrustReliance"), key("cloudTrustAdvantages")))),
-      ExerciseContainer(ElementId("blockchain-trust-money-box"), key("moneyQuestion"), List(ContentDisplay.text(ElementId("blockchain-trust-money-text"), key("moneyText")))),
       ExerciseContainer.solved(ElementId("blockchain-trust-last-payment-box"), key("lastPaymentTitle"), key("solutionTitle"), key("lastPaymentSolution"),
-        ContentDisplay.text(ElementId("blockchain-trust-last-payment"), key("lastPayment"))
+        ContentDisplay.text(ElementId("blockchain-trust-money-question"), key("moneyQuestion"))
+        :: ContentDisplay.text(ElementId("blockchain-trust-money-text"), key("moneyText"))
+        :: ContentDisplay.text(ElementId("blockchain-trust-last-payment"), key("lastPayment"))
         :: TextInteraction.question(key("lastPaymentHow"), ElementId("blockchain-trust-last-payment-how-answer"))
         ++ List(ContentDisplay.text(ElementId("blockchain-trust-last-payment-flow"), key("lastPaymentFlow")), paymentFlow)),
       ExerciseContainer.solved(ElementId("blockchain-trust-cash-or-online-box"), key("cashOrOnlineTitle"), key("solutionTitle"), key("cashOrOnlineSolution"), List(ContentDisplay.text(ElementId("blockchain-trust-cash-or-online"), key("cashOrOnline")), paymentComparison)),
