@@ -113,6 +113,7 @@ private[conversion] object JavaUnsupported {
     * lowering's to decide (a loop's update is one).
     */
   def expression[P](expression: JavaExpression[P]): Option[Reason] = expression match {
+    case _: JavaCharValue => Some(Reason.CharType)
     case _: JavaInstanceOf[?] => Some(Reason.Construct("instanceof"))
     case JavaConstructorCall(_, false, _) => Some(Reason.Construct("this(...)"))
     case _: JavaClassLiteral[?] => Some(Reason.Construct("....class"))
@@ -131,14 +132,12 @@ private[conversion] object JavaUnsupported {
     case _: JavaUpdate[?] => Some(Reason.NestedIncrement)
     case JavaArrayCreation(_, JavaType.Text, _, None) => Some(Reason.StringArrayItems)
     case JavaArrayCreation(_, element, _, _) if unsupportedType(element).nonEmpty => unsupportedType(element)
-    // `new int[n]` holds n items of the type's default ([[JavaTypeLowering.defaultItem]]); arrays of arrays (nested
-    // initializers, several dimensions) have no shared form yet.
-    case JavaArrayCreation(_, element, Vector(_), None) if !element.isInstanceOf[JavaType.ArrayOf] =>
+    // `new int[n]` holds n items of the type's default ([[JavaTypeLowering.defaultItem]]), `new int[n][m]` n such rows;
+    // more dimensions and rows Java leaves `null` (`new int[n][]`) have no shared form.
+    case JavaArrayCreation(_, element, Vector(_) | Vector(_, _), None) if !element.isInstanceOf[JavaType.ArrayOf] =>
       Option.when(JavaTypeLowering.defaultItem(JavaTypeLowering.erased(element)).isEmpty)(Reason.ArrayItemsNeeded)
-    case JavaArrayCreation(_, JavaType.ArrayOf(element), Vector(), Some(JavaArrayInitializer(_, values)))
-      if !element.isInstanceOf[JavaType.ArrayOf] && !values.exists(_.isInstanceOf[JavaArrayInitializer[?]]) => None
+    case JavaArrayCreation(_, _: JavaType.ArrayOf, Vector(), Some(_)) => None
     case JavaArrayCreation(_, element, _, _) => Some(Reason.Construct(s"new ${element.spelling}[...]"))
-    case JavaArrayInitializer(_, values) if values.exists(_.isInstanceOf[JavaArrayInitializer[?]]) => Some(Reason.Construct("{...}"))
     case JavaNew(_, JavaType.Named("StringBuilder" | "StringBuffer"), _, _) => Some(Reason.TextBuilders)
     case JavaNew(_, javaType, _, _) if unsupportedType(javaType).nonEmpty => unsupportedType(javaType)
     case JavaCast(_, javaType, _) if ConversionIntrinsics.javaCast(JavaTypeLowering.castName(javaType)).isEmpty =>

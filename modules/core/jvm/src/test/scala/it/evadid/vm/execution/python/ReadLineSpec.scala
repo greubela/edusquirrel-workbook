@@ -11,7 +11,7 @@ import scala.concurrent.ExecutionContext
 
 /** `input()` reads the run's lines, one per call, after writing its prompt, in the interpreter as in Python (here a
   * local CPython, [[CPythonRuntime]]); reading past the last line fails the run. Java reads through
-  * `WorkbookInput.readLine`; Snap does not read input.
+  * `WorkbookHelper.readLine`; Snap does not read input.
   */
 class ReadLineSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
@@ -55,10 +55,10 @@ class ReadLineSpec extends FunSuite {
     ProgramTest(tests, sharedProgram = true).run(state, CPythonRuntime.client).map(result => assertEquals(result.result, BeTestResult.Passed))
   }
 
-  test("Java writes input() as WorkbookInput.readLine and reads it back") {
+  test("Java writes input() as WorkbookHelper.readLine and reads it back") {
     val java = ProgrammingStateConverter.convertToLanguage(state, Java).orThrow
-    assert(java.toString.contains("""tag = WorkbookInput.readLine("Gib hier einen Wochentag ein:");"""), java.toString)
-    assert(java.toString.contains("""System.out.println(WorkbookInput.readLine(""));"""), java.toString)
+    assert(java.toString.contains("""tag = WorkbookHelper.readLine("Gib hier einen Wochentag ein:");"""), java.toString)
+    assert(java.toString.contains("""System.out.println(WorkbookHelper.readLine(""));"""), java.toString)
     val back = ProgrammingStateConverter.convertToLanguage(java, Python).orThrow.toString
     assert(back.contains("""tag = input("Gib hier einen Wochentag ein:")""") && back.contains("print(input())"), back)
     assertEquals(ProgramRun.of(java, request("Montag", "x")).log.entries.map(_.entry.message).mkString,

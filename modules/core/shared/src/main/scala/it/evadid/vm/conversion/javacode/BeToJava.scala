@@ -1,7 +1,6 @@
 package it.evadid.vm.conversion.javacode
 
 import it.evadid.vm.conversion.ClassHierarchy
-import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.naming.SourceNames
 import it.evadid.vm.diagnostics.{Diagnostic, UnsupportedReason}
 import it.evadid.vm.BeProgram
@@ -232,7 +231,7 @@ private[vm] object BeToJava {
           case (done, (true, field)) if done.lastOption.exists(_._1) => done.init :+ (true -> (done.last._2 + "\n" + field))
           case (done, member) => done :+ member
         }.map(_._2)
-        // Libraries (Turtle, WorkbookText, …) are dependencies, not classes of the program: the state lists them in its
+        // Libraries (Turtle, WorkbookHelper, …) are dependencies, not classes of the program: the state lists them in its
         // `availableDependencies`, and a BlueJ project adds their files (ProjectLayout).
         val unusedCode = Option.when(parts.unused.nonEmpty) {
           val name = className(BeProgram.unusedCodeName(1))
@@ -400,8 +399,6 @@ private[vm] object BeToJava {
       val collectionType = loop.collection.staticInformationExpression.staticType
       val collection = collectionType match {
         case _: BeDataType.DictType => s"${operand(loop.collection, scope)}.keySet()"
-        // Java has no loop over a text's characters; `text.split("")` would loop once over an empty text.
-        case _ if BeForEach.iteratesText(loop) => s"${KnownDependencies.textCharacters.mkString(".")}(${value(loop.collection, scope)})"
         case _ => value(loop.collection, scope)
       }
       if !scope.declared(name) then block(s"for (${javaType(loop.variable)} $name : $collection) {", loop.body, scope)

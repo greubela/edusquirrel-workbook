@@ -2,6 +2,7 @@ package it.evadid.vm.conversion.intrinsics
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.code.abstractions.BeExpression
+import it.evadid.vm.code.defining.BeIntrinsic
 import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.conversion.neutral.NeutralOperator
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
@@ -41,23 +42,26 @@ private[vm] object OperatorIntrinsics extends IntrinsicTheme {
   import IntrinsicTheme.binary
 
   /** These APIs always return a decimal value, even with whole arguments. */
-  private def decimalBinary(operator: NeutralOperator): Seq[E] => Option[E] = {
-    case Seq(left, right) => Some(E.Binary(operator, E.Call(Seq("float"), Seq(left)), right))
+  private def decimalBinary(operator: NeutralOperator): IntrinsicMeaning = binary(operator).copy(of = {
+    case Seq(left, right) => Some(E.Binary(operator, IntrinsicTheme.call(BeIntrinsic.ToNumber, left), right))
     case _ => None
-  }
+  })
+
+  /** `meaning` of a call that the language also writes as an operator, which programs use instead. */
+  private def ownOperator(meaning: IntrinsicMeaning): IntrinsicMeaning = meaning.copy(functions = Set.empty)
 
   override val spellings: Seq[IntrinsicSpelling] = Seq(
     IntrinsicSpelling(Java, Seq("Math", "floorDiv"), Some(2), None, binary(NeutralOperator.FloorDivide)),
     IntrinsicSpelling(Java, Seq("Math", "floorMod"), Some(2), None, binary(NeutralOperator.Remainder)),
     // The Java printer spells Python's floor division and power with java.lang.Math.
-    IntrinsicSpelling(Java, Seq("Math", "floor"), Some(1), None, {
+    IntrinsicSpelling(Java, Seq("Math", "floor"), Some(1), None, binary(NeutralOperator.FloorDivide).copy(of = {
       case Seq(E.Binary(NeutralOperator.Divide, left, right)) => Some(E.Binary(NeutralOperator.FloorDivide, left, right))
       case Seq(truncated@E.Call(Seq("int"), Seq(_))) => Some(truncated)
       case _ => None
-    }),
+    })),
     IntrinsicSpelling(Java, Seq("Math", "pow"), Some(2), None, decimalBinary(NeutralOperator.Power)),
-    IntrinsicSpelling(Python, Seq("pow"), Some(2), None, binary(NeutralOperator.Power)),
-    IntrinsicSpelling(Python, Seq("math", "pow"), Some(2), None, decimalBinary(NeutralOperator.Power)),
+    IntrinsicSpelling(Python, Seq("pow"), Some(2), None, ownOperator(binary(NeutralOperator.Power))),
+    IntrinsicSpelling(Python, Seq("math", "pow"), Some(2), None, ownOperator(decimalBinary(NeutralOperator.Power))),
     IntrinsicSpelling(Python, Seq("math", "fmod"), Some(2), None, decimalBinary(NeutralOperator.Fmod))
   )
 }

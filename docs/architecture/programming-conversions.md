@@ -212,16 +212,32 @@ Built-in classes `List`, `Set`, `Dict` (`vm/modules/ListFunctionality`, `SetFunc
 | list | `[1, 2]`, `[0] * n`, `xs[i]`, `xs.append(v)`, `len(xs)`, `xs[a:b]` | `new ArrayList<>(List.of(1, 2))`, `new int[n]`, `xs.get(i)`, `xs[i]`, `xs.add(v)`, `xs.size()`, `new ArrayList<>(xs.subList(a, b))` | `list`, `item (i + 1) of`, `add … to`, `list slice` |
 | set | `{1, 2}`, `s.add(x)`, `x in s`, `a \| b`, `a.update(b)` | `new LinkedHashSet<>(…)`, `s.contains(x)`, `c = new LinkedHashSet<>(a); c.addAll(b);` | — |
 | dict | `{"a": 1}`, `d[k]`, `d.get(k, v)`, `d.pop(k, None)` | `new LinkedHashMap<>(Map.of("a", 1))`, `d.get(k)`, `d.getOrDefault(k, v)`, `d.remove(k)` | — |
-| loop | `for x in xs:`, `for c in text:` | `for (int x : xs)`, `for (String c : WorkbookText.characters(text))` | `for each item in list` |
+| a text's characters | `list(text)` | `WorkbookHelper.characters(text)` | `split text by letter` |
+| loop | `for x in xs:`, `for c in text:` | `for (int x : xs)`, `for (String c : WorkbookHelper.characters(text))` | `for each item in list` |
 
-- Indices count from 0 (Snap's shifted); Python's literal negative indices count from the end of lists only
-  (`NeutralExpression.Index.fromEnd`). Collections are mutable, insertion-ordered, shared by reference; reading a missing
-  key or resizing while iterating stops the run.
+- Indices count from 0 (Snap's shifted); Python's literal negative indices count from the end of lists and texts only
+  (`NeutralExpression.Index.fromEnd`); a part's negative bound that cannot be rewritten so (`t[-n:]`, `words[0][-2:]`)
+  is unsupported. Collections are mutable, insertion-ordered, shared by reference; reading a missing key or resizing
+  while iterating stops the run.
+- A loop over a text iterates the list of its characters (`BeIntrinsic.TextCharacters`, added when the loop is bound), so
+  no writer, interpreter or dependency treats such loops as a case of their own. Python's writer leaves `list(…)` out there.
+- Java's `for (char c : text.toCharArray())` and `for (String c : text.split(""))` are read as
+  `for (String c : WorkbookHelper.characters(text))` (`LoopsOverCharacters`), since the shared model has no type for a
+  character. In a `char` loop's body, comparisons with character literals, printing, joining to a text,
+  `String.valueOf(c)`, `Character.toString(c)` and `Character.isLetter(c)` mean the same for a text of one character;
+  every other use of `c` (`c + 1`, `(int) c`, `c = 'x'`, an argument) is unsupported where it stands.
 - New-set operations (`a | b`) are only the whole right side of an assignment (`SetFunctionality.placed`); Java writes a
   copy plus the in-place operation, which the binder joins (`SetAlgebraStatements`).
 - Python's `xs.remove(v)` and `xs.pop()` are the removal at a computed position (`ListFunctionality.Removal`); the
   other languages write that position (`xs.remove(xs.indexOf(v))`).
-- Not supported: arrays of arrays, slices with a step, symmetric difference, strict subsets, `del xs[i]`, `d.get(k)`
+- A part of a text (`BeIntrinsic.TextSlice`) follows a list's: Python `t[a:b]`, Java `t.substring(a, b)`, Snap `text slice`. A part up to
+  the text's end (`t[a:]`, `t.substring(a)`) is `TextIntrinsics.toEnd`; bounds outside the text stop the run in Java and in the
+  interpreter, while Python, in which graded answers of every language run, cuts them to the text.
+- A table (`BeIntrinsic.ListTable`) is a list of new rows, changed on their own: Java `new int[n][m]` (written
+  `WorkbookHelper.table(n, m, 0)`), Python `[[0] * m for _ in range(n)]` (the only comprehension read), Snap `reshape`. Its sizes
+  and value call no functions (`ListFunctionality.recomputable`). `[[0] * m] * n` stays one row held n times. Snap has no form
+  for that, as `reshape` flattens a repeated list.
+- Not supported: more than two dimensions made by their sizes, `new int[n][]`, slices with a step, symmetric difference, strict subsets, `del xs[i]`, `d.get(k)`
   without default. Snap has no sets or dictionaries: converting them to Snap fails with a reason.
 
 `ListConversionSpec`, `SetDictConversionSpec`, `SetAlgebraConversionSpec`, `CollectionIntrinsicsSpec`.
@@ -321,7 +337,7 @@ the output or the failing step, with each step's [diagnostics](messages.md#model
 | --- | --- | --- | --- |
 | Java | Normalized | `java-compound-assignment`, `java-increment`, `java-array-brackets-after-name`, `java-redundant-parentheses-left-out`, `java-implicit-super-call-left-out` (`super();`), `java-lift-nested-methods` | yes |
 | | | `java-move-main-methods-to-global-code` | no (the user's decision) |
-| | Adjusted | `java-text-comparisons-to-operators`, `java-non-counting-for-to-while` (`i != 3` and other loops that do not count, reported only), `java-unsupported-statement`, `java-unsupported-expression` | yes |
+| | Adjusted | `java-loop-over-characters` (`toCharArray()` and `split("")`), `java-text-comparisons-to-operators`, `java-non-counting-for-to-while` (`i != 3` and other loops that do not count, reported only), `java-unsupported-statement`, `java-unsupported-expression` | yes |
 | | Shared tree (binding) | `java-counting-loop-bound`, `java-widening-cast-left-out`, `java-whole-division-written-otherwise`, `java-empty-check-to-comparison` (`s.isEmpty()` → `s == ""`, `xs.isEmpty()` → `xs.size() == 0`), `java-override-written` (`@Override`) | yes |
 | Python | Normalized | `python-augmented-assignment`, `python-comparison-chain`, `python-f-string-to-concatenation` (`f"Hi {name}"` → `"Hi " + str(name)`; with `!r`, a format or `=` unsupported), `python-redundant-parentheses-left-out`, `python-remove-main-guard`, `python-method-without-self-is-static` | yes |
 | | | `python-print-to-error-stream` | no (written back) |

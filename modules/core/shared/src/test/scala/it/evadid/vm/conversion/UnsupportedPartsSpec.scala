@@ -57,6 +57,23 @@ class UnsupportedPartsSpec extends FunSuite {
       "static int count(char c) { return 1; }" -> "char", "new String[2]" -> "explicit initial items")
   }
 
+  test("a loop over toCharArray converts; what its variable needs Java's char for is unsupported where it stands") {
+    val loop = module("    static int code(int c) { return c; }", """        int n = 0;
+      |        for (char c : "ab".toCharArray()) {
+      |            System.out.println(c + 1);
+      |            n = (int) c;
+      |            int digit = c - '0';
+      |            if (c == 97) System.out.println(c + 'b');
+      |            n = code(c);
+      |            c = 'x';
+      |            c++;
+      |            System.out.println("" + c);
+      |        }""".stripMargin)
+    assertParts(java(loop), Seq("c", "c", "c", "c", "c", "c", "'x'", "c++").map(_ -> "char")*)
+    val own = "class Box {\n    String toCharArray() { return \"\"; }\n}\n" + module("", "        for (char c : \"a\".toCharArray()) { System.out.println(c); }")
+    assertParts(java(own), "for (char c : \"a\".toCharArray()) { System.out.println(c); }" -> "char")
+  }
+
   test("calls that cannot be bound keep their source") {
     val classes = "class Box {\n    int size;\n    void grow() { }\n    static Box make() { return new Box(); }\n}\n"
     val found = java(classes + module("", "        Box box = Box.make();\n        box.shrink();\n        Box.grow();\n" +

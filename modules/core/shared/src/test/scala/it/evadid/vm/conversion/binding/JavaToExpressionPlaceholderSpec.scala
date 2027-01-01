@@ -39,9 +39,8 @@ class JavaToExpressionPlaceholderSpec extends FunSuite {
     val outcomes = cases.map((source, expected) => source -> Try(placeholders(source)).fold(error => s"rejected: ${error.getMessage}",
       found => if found.exists(_.contains(expected)) then "ok" else s"placeholders $found"))
     assertEquals(outcomes.filterNot(_._2 == "ok").toList, Nil)
-    // Arrays of arrays have no shared form; their creation stays a visible placeholder.
-    assert(placeholders(program("double[][] v = new double[2][2];")).exists(_.contains("new double[...]")))
-    assert(placeholders(program("double[][] v = {{1}, {2}};")).exists(_.contains("{...}")))
+    // Arrays whose rows Java leaves null have no shared form; their creation stays a visible placeholder.
+    assert(placeholders(program("double[][] v = new double[2][];")).exists(_.contains("new double[][...]")))
   }
 
   test("class bodies with initializer blocks are placeholders; an entry class may mix static and instance members") {
@@ -57,8 +56,8 @@ class JavaToExpressionPlaceholderSpec extends FunSuite {
     assert(emptiness.contains("s == \"\""), emptiness)
   }
 
-  test("multidimensional arrays stay unsupported, while following executable statements survive") {
-    Seq("new int[2][3]", "new int[][] {{1}, {2}}").foreach { array =>
+  test("arrays of three dimensions or rows left null stay unsupported, while following executable statements survive") {
+    Seq("new int[2][3][4]", "new int[2][]").foreach { array =>
       val source = program(s"Object data = $array;\nTurtle.forward(5);")
       assert(ProgrammingStateConverter.source(source, Java).unreadable.isEmpty, source)
       val expression = ReadText.javaProgram(source, KnownDependencies.libraries)

@@ -1,6 +1,5 @@
 package it.evadid.vm.conversion.javacode
 
-import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.naming.SourceNames
 import it.evadid.vm.conversion.cfamily.NumericWidth
 import it.evadid.vm.diagnostics.UnsupportedReason
@@ -519,15 +518,12 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     }
   }
 
-  /** `for (T x : c)` iterates a list or set, `for (K k : d.keySet())` a dictionary's keys, `for (String c :
-    * WorkbookText.characters(t))` a text's characters (the `WorkbookText` library). A body that starts by copying
+  /** `for (T x : c)` iterates a list or set, `for (K k : d.keySet())` a dictionary's keys. A body that starts by copying
     * the item into a declared variable is the printer's form of a loop over a variable declared before it ([[copiedCounter]]).
     */
   private def forEach(loop: JavaForEach[Adjusted], scope: Scope): Seq[NeutralStatement] = {
     val collection = loop.iterable match {
       case JavaMethodCall(_, Some(dict), "keySet", Vector(), _, _) => expression(dict, scope)
-      case JavaMethodCall(_, Some(JavaName(_, owner)), method, Vector(text), _, _) if Seq(owner, method) == KnownDependencies.textCharacters =>
-        expression(text, scope)
       case other => expression(other, scope)
     }
     copiedCounter(loop.variable.name, loop.body, scope) match {
@@ -646,6 +642,9 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     case JavaArrayCreation(_, elementType, Vector(length), None) =>
       val element = parsedType(elementType)
       E.ListFilled(expression(length, scope), E.Literal(JavaTypeLowering.defaultItem(element).get), Some(element))
+    case JavaArrayCreation(_, elementType, Vector(rows, columns), None) =>
+      val element = parsedType(elementType)
+      E.ListTable(expression(rows, scope), expression(columns, scope), E.Literal(JavaTypeLowering.defaultItem(element).get), Some(element))
     case JavaArrayCreation(_, JavaType.ArrayOf(element), _, Some(JavaArrayInitializer(_, values))) =>
       E.ListOf(values.map(expression(_, scope)), Some(parsedType(element)))
     // The adjusting step leaves no other array creation (JavaUnsupported).

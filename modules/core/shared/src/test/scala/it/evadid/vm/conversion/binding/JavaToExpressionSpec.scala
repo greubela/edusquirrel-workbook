@@ -133,8 +133,8 @@ class JavaToExpressionSpec extends FunSuite {
   test("array reads, chained calls and parenthesised values translate") {
     assert(python(program("double x = (1 + 2) * 3;")).contains("x: float = float((1 + 2) * 3)"), python(program("double x = (1 + 2) * 3;")))
     assert(python(program("double[] v = new double[2];\nTurtle.forward(v[0]);")).contains("turtle.forward(v[0])"))
-    assert(expression(program("int[][] grid = new int[2][2];")).expression.toString.contains("BeExpressionUnsupported(new int"),
-      "arrays of arrays stay placeholders")
+    assert(expression(program("int[][] grid = new int[2][];")).expression.toString.contains("BeExpressionUnsupported(new int"),
+      "arrays of rows Java leaves null stay placeholders")
     val chained = python(
       """class Pen { Pen self() { return this; } void draw() { Turtle.forward(1); } }
         |class Main { public static void main(String[] args) { Pen pen = new Pen(); pen.self().draw(); } }""".stripMargin)

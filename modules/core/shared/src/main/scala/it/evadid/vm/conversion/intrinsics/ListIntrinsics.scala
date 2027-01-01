@@ -16,9 +16,13 @@ import scala.collection.immutable.ListMap
 private[vm] object ListIntrinsics extends IntrinsicTheme {
   override val spellings: Seq[IntrinsicSpelling] =
     Seq(Seq("List", "of"), Seq("Arrays", "asList"), Seq("java", "util", "List", "of"))
-      .map(path => IntrinsicSpelling(Java, path, None, None, items => Some(E.ListOf(items)))) :+
-      IntrinsicSpelling(Java, Seq("Collections", "nCopies"), Some(2), None, {
+      .map(path => IntrinsicSpelling(Java, path, None, None, IntrinsicMeaning(BeIntrinsic.ListOf)(items => Some(E.ListOf(items))))) :+
+      IntrinsicSpelling(Java, Seq("Collections", "nCopies"), Some(2), None, IntrinsicMeaning(BeIntrinsic.ListFilled) {
         case Seq(length, value) => Some(E.ListFilled(length, value))
+        case _ => None
+      }) :+
+      IntrinsicSpelling(Java, Seq("WorkbookHelper", "table"), Some(3), Some("WorkbookHelper"), IntrinsicMeaning(BeIntrinsic.ListTable) {
+        case Seq(rows, columns, value) => Some(E.ListTable(rows, columns, value))
         case _ => None
       })
 

@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.intrinsics
 
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
-import it.evadid.vm.code.defining.{BeDefineVariable, BeFunctionSignature, BeIntrinsic}
+import it.evadid.vm.code.defining.{BeDefineVariable, BeFunctionSignature, BeIntrinsic, SharedFunction}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.{BeDataType, StringLiteral}
 import it.evadid.vm.conversion.neutral.{NeutralExpression, NeutralOperator}
@@ -11,19 +11,30 @@ import scala.collection.immutable.ListMap
 
 /** How a language writes a call of a shared built-in or library function: the call `path` with `arity` arguments (any
   * arity when none) means `meaning` of its arguments in the neutral layer, unless the program defines `shadowedBy`
-  * itself: a library it holds as its own definitions (Java's `WorkbookText`) or a Snap block. A name a built-in takes
+  * itself: a library it holds as its own definitions (Java's `WorkbookHelper`) or a Snap block. A name a built-in takes
   * shadows nothing, as reading renames a program's own definition of it ([[IntrinsicSpellings.reservedNames]]).
-  * `meaning` gives none when the arguments do not fit (e.g. `Math.floor` of something other than a division).
+  * The meaning is none when the arguments do not fit (e.g. `Math.floor` of something other than a division).
   * A Snap block that names its function in a menu (`sqrt of`, `length of text`) has those `options` before its
   * arguments: written first, and read only where they stand ([[read]]).
   */
 final case class IntrinsicSpelling(language: ProgrammingLanguage, path: Seq[String], arity: Option[Int], shadowedBy: Option[String],
-    meaning: Seq[NeutralExpression] => Option[NeutralExpression], options: Seq[String] = Nil) {
+    meaning: IntrinsicMeaning, options: Seq[String] = Nil) {
   /** What a call of `path` with `arguments`, the [[options]] first, means; none where it is not this spelling's call. */
   def read(arguments: Seq[NeutralExpression]): Option[NeutralExpression] = {
     val (chosen, values) = arguments.splitAt(options.size)
-    Option.when(chosen == options.map(IntrinsicSpelling.option) && arity.forall(_ == values.size))(values).flatMap(meaning)
+    Option.when(chosen == options.map(IntrinsicSpelling.option) && arity.forall(_ == values.size))(values).flatMap(meaning.of)
   }
+}
+
+/** What a spelling's call means: the shared `functions` it may call, and that call of its arguments in the neutral layer.
+  * Most spellings mean one function; Python's `print` means each console output, by its options. None are named where
+  * the language has an operator for the meaning (Python's `pow(a, b)` is `a ** b`).
+  */
+final case class IntrinsicMeaning(functions: Set[SharedFunction], of: Seq[NeutralExpression] => Option[NeutralExpression])
+
+object IntrinsicMeaning {
+  def apply(intrinsic: BeIntrinsic)(of: Seq[NeutralExpression] => Option[NeutralExpression]): IntrinsicMeaning =
+    IntrinsicMeaning(Set(SharedFunction.BuiltIn(intrinsic)), of)
 }
 
 object IntrinsicSpelling {
@@ -104,14 +115,19 @@ private[intrinsics] object IntrinsicTheme {
       Some(BeDefineVariable(BeEntityName.fromLiteral("result"), output)), Some(intrinsic))
   }
 
-  def binary(operator: NeutralOperator): Seq[NeutralExpression] => Option[NeutralExpression] = {
+  /** The operator `operator` of the two arguments, which the language writes as this call. */
+  def binary(operator: NeutralOperator): IntrinsicMeaning = IntrinsicMeaning(Set(SharedFunction.Operator(operator.symbol)), {
     case Seq(left, right) => Some(E.Binary(operator, left, right))
     case _ => None
-  }
+  })
 
-  /** The shared function `name` with the same arguments. */
-  def shared(name: String): Seq[NeutralExpression] => Option[NeutralExpression] = shared(Seq(name))
+  /** The built-in `intrinsic` with the same arguments. */
+  def shared(intrinsic: BeIntrinsic): IntrinsicMeaning = IntrinsicMeaning(intrinsic)(arguments => Some(call(intrinsic, arguments*)))
 
-  /** The shared function of the (qualified) `path` with the same arguments. */
-  def shared(path: Seq[String]): Seq[NeutralExpression] => Option[NeutralExpression] = arguments => Some(E.Call(path, arguments))
+  /** The operation `name` of the library `library`, the shared `owner.name`, with the same arguments. */
+  def operation(library: BeIntrinsic, owner: String, name: String): IntrinsicMeaning =
+    IntrinsicMeaning(Set(SharedFunction.Operation(library, name)), arguments => Some(E.Call(Seq(owner, name), arguments)))
+
+  /** The call of the built-in `intrinsic` by its shared name ([[CoreLibrary.nameOf]]). */
+  def call(intrinsic: BeIntrinsic, arguments: NeutralExpression*): NeutralExpression = E.Call(Seq(CoreLibrary.nameOf(intrinsic)), arguments)
 }

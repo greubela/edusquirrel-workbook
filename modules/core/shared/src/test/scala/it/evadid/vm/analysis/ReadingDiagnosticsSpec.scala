@@ -22,7 +22,7 @@ class ReadingDiagnosticsSpec extends FunSuite {
   test("unreadable Python and adapter-unsupported expressions are marked at their occurrences") {
     val bad = ProgramAnalysis.of(ProgrammingState.fromRaw("def f():\n    broken =\n    broken =\n", Python))
     assertEquals(bad.diagnostics.filter(_.kind == DiagnosticKind.Unreadable).map(_.startLine), Seq(2, 3))
-    val unsupported = ProgramAnalysis.of(ProgrammingState.fromRaw("values = \"abc\"\na = values[0:1]\nb = values[0:1]\n", Python))
+    val unsupported = ProgramAnalysis.of(ProgrammingState.fromRaw("values = 5\na = values[0:1]\nb = values[0:1]\n", Python))
     assertEquals(unsupported.diagnostics.filter(_.kind.isUnsupported).map(_.startLine), Seq(2, 3))
     // Each unsupported part says why it has no shared form.
     assert(unsupported.diagnostics.filter(_.kind.isUnsupported).forall(_.message.getInLanguage(English).contains("slices")), unsupported.diagnostics)
@@ -31,11 +31,11 @@ class ReadingDiagnosticsSpec extends FunSuite {
   test("valid Java the model cannot represent is unsupported, malformed Java is unreadable") {
     def kinds(statement: String) = ProgramAnalysis.of(ProgrammingState.fromRaw(
       s"class Main {\n    public static void main(String[] args) {\n        $statement\n    }\n}\n", Java)).diagnostics.map(_.kind).filterNot(_ == DiagnosticKind.UnknownName).distinct
-    // Arrays are lists; arrays of arrays are not.
-    Seq("int[] values = new int[3];", "int[] values = {1, 2};", "String[] names = new String[] {\"a\"};").foreach { statement =>
+    // Arrays are lists; arrays whose rows Java leaves null are not.
+    Seq("int[] values = new int[3];", "int[] values = {1, 2};", "int[][] grid = {{1}, {2}};", "String[] names = new String[] {\"a\"};").foreach { statement =>
       assertEquals(kinds(statement), Nil, statement)
     }
-    Seq("int[][] grid = new int[2][3];", "int[][] grid = {{1}, {2}};",
+    Seq("int[][] grid = new int[2][];",
       "int sign = 1 > 0 ? 1 : -1;", "do { tick(); } while (running);", "for (int value : values) { tick(); }",
       "switch (day) { case 1, 2: tick(); break; default: tick(); }", "switch (day) { case 1 -> tick(); default -> { tick(); } }",
       "Runnable task = () -> tick();", "apply((a, b) -> { return a; });", "String text = (String) value;",

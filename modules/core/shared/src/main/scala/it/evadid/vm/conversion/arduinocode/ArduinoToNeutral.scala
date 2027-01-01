@@ -254,6 +254,7 @@ private final class ArduinoToNeutral(texts: Map[ModuleId, String], program: Prog
     case ArduinoType.Primitive.Float | ArduinoType.Primitive.Double => E.Literal("0.0")
     case Named(struct) => structs.get(struct).fold[NeutralExpression](E.Unsupported(struct, reason = UnsupportedReason.Construct(struct)))(fields =>
       E.Construct(struct, fields.map(field => zero(field.arduinoType))))
+    case ArrayOf(ArrayOf(element, Some(columns)), Some(rows)) => E.ListTable(E.Literal(rows), E.Literal(columns), zero(element), Some(lowered(element)))
     // Of a written size, as the adjusting step leaves no other array without a value (ArduinoUnsupported).
     case ArrayOf(element, size) => E.ListFilled(E.Literal(size.flatMap(_.toIntOption).get.toString), zero(element), Some(lowered(element)))
     case PointerTo(_) | ReferenceTo(_) => E.NoneValue

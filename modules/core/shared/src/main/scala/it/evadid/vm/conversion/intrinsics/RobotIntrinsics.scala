@@ -21,7 +21,7 @@ private[evadid] object RobotIntrinsics extends NamedIntrinsicTheme {
   }
 
   override val spellings: Seq[IntrinsicSpelling] = RobotFunctionality.operations.flatMap { operation =>
-    val meaning = IntrinsicTheme.shared(Seq(RobotFunctionality.moduleName, operation.canonical))
+    val meaning = IntrinsicTheme.operation(BeIntrinsic.Robot, RobotFunctionality.moduleName, operation.canonical)
     Seq(Python -> NamingStyle.SnakeCase, Java -> NamingStyle.CamelCase).map((language, style) =>
       IntrinsicSpelling(language, Seq(RobotFunctionality.moduleName, operation.spelled(English, style)), Some(0), None, meaning)) :+
       // A custom block of the same selector is the program's own, as a definition shadows a name.

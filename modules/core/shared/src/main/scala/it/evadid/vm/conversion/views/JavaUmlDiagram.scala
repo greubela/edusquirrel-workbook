@@ -20,8 +20,8 @@ private[conversion] object JavaUmlDiagram {
       .distinctBy(_._1).map { (sourceKey, code, id) =>
         val read = diagram(code)
         if read.classes.isEmpty then UmlClassDiagram(Seq(UmlClass(sourceKey, sourceKey.universalInterpretation(), code.trim, isAbstract = false,
-          Nil, Nil, UmlClassOrigin.Program, module = Some(id))))
-        else read.copy(classes = read.classes.map(_.copy(sourceKey = sourceKey, module = Some(id))))
+          Nil, Nil, UmlClassOrigin.Program(Some(id)))))
+        else read.copy(classes = read.classes.map(_.copy(sourceKey = sourceKey).definedIn(id)))
       }
     val classes = modules.flatMap(_.classes)
     val scripts = state.singleModules.filter(_.holdsModuleCode).foldLeft(Vector.empty[UmlClass]) { (done, single) =>
@@ -38,7 +38,7 @@ private[conversion] object JavaUmlDiagram {
     val code = single.mainScript
     val view = ProgrammingStateConverter.source(code, Java)
     val name = if !taken("Main") then "Main" else moduleName(id, taken)
-    JavaUmlClasses.moduleBox(PythonMethodEditing.module, name, code, view.declarations, view.moduleCodeDefinitions).copy(module = Some(id))
+    JavaUmlClasses.moduleBox(PythonMethodEditing.module, name, code, view.declarations, view.moduleCodeDefinitions).definedIn(id)
   }
 
   /** The file's stem (`scripts/draw.jsh` gives `draw`), else, when a box has that name, the module's id. */

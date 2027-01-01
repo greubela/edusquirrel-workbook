@@ -18,9 +18,11 @@ import it.evadid.vm.conversion.neutral.NeutralOperator
 private[conversion] object PythonUnsupported {
   private val yieldReason = Reason.Construct("yield")
 
-  /** A target the shared tree assigns: a name, a dotted name (`self.size`) or one subscript of either (`items[0]`). */
+  /** A target the shared tree assigns: a name, a dotted name (`self.size`) or one entry of either (`items[0]`), also
+    * inside another one (`grid[0][1]`).
+    */
   private def assignable(target: PythonExpression[Normalized]): Boolean = target match {
-    case PythonSubscript(_, receiver, Vector(index)) => dotted(receiver) && !index.isInstanceOf[PythonSlice[?]]
+    case PythonSubscript(_, receiver, Vector(index)) => assignable(receiver) && !index.isInstanceOf[PythonSlice[?]]
     case other => dotted(other)
   }
 
@@ -107,6 +109,7 @@ private[conversion] object PythonUnsupported {
   /** Why an expression has no shared form, as far as its own syntax tells. */
   def expression(expression: PythonExpression[Normalized]): Option[Reason] = expression match {
     case _: PythonConditional[?] => Some(Reason.ConditionalExpressions)
+    case PythonTable(_, _, _) => None
     case _: PythonComprehension[?] => Some(Reason.Comprehensions)
     case _: PythonLambda[?] => Some(Reason.Lambdas)
     case _: PythonAwait[?] => Some(Reason.Construct("await"))
