@@ -183,7 +183,7 @@ object LayeredLayout {
   /** The nodes in layers: each one below the lowest of those with an edge to it, the first layer those without any,
     * within a layer in the given order. An edge that would close a cycle with those before it counts the other way round.
     */
-  def layers[N](nodes: Seq[N], edges: Seq[(N, N)]): Seq[Seq[N]] = {
+  private def layers[N](nodes: Seq[N], edges: Seq[(N, N)]): Seq[Seq[N]] = {
     val down = edges.filter(_ != _).distinct.foldLeft(Map.empty[N, Set[N]]) { case (next, (source, target)) =>
       @annotation.tailrec
       def reaches(from: Set[N], seen: Set[N]): Boolean =

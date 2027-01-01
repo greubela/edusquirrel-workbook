@@ -64,6 +64,15 @@ class ElkGraphSpec extends FunSuite {
     }
   }
 
+  test("a rightward drawing leads lines from a box's right side to the left side of a box further right") {
+    val drawing = RightwardLayout(compact).draw(problem.copy(edges = problem.edges.take(6)), 100)
+    for { edge <- drawing.edges; section <- edge.section; source <- drawing.nodeAt(edge.source).bounds; target <- drawing.nodeAt(edge.target).bounds } do {
+      assertEqualsDouble(section.startPoint.x, source.endX, 0.01)
+      assertEqualsDouble(section.endPoint.x, target.startX, 0.01)
+      assert(source.endX < target.startX, edge)
+    }
+  }
+
   test("a linear program is solved, from an invalid start too, and has no solution where its bounds contradict or leave no greatest") {
     import LinearProgram.Bound
     // At most 4 in sum, the second at least 1 and at most 3, twice the second worth more than the first.
