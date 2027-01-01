@@ -163,7 +163,7 @@ class GdpDeployedDataSpec extends FunSuite {
     }
     // Answers written by the current version have none.
     val codec = InteractionFormat.codecsFor(InteractionFormat.ProgrammingExerciseFormat).eventSerializer
-    val current = AnswerChangedEvent[Program](ProgrammingState.fromRaw("forward(1)", Python, turtle), Instant.EPOCH,
+    val current = AnswerChangedEvent[Program](ProgrammingState.fromRaw("from turtle import *\n\nforward(1)", Python, turtle), Instant.EPOCH,
       UpdateImportance.MAJOR)
     assertEquals(codec.deserialize(codec.serialize(current)), current)
   }
@@ -253,7 +253,7 @@ class GdpDeployedDataSpec extends FunSuite {
 
     Seq("snap", "snap-empty").foreach(name => assertEquals(withoutHeaders(ProgrammingState.readable(saved(name)._1.newState).asInstanceOf[ProgrammingStateSnapStructured].projectXml),
       withoutHeaders(answers.find(_.name == name).get.fingerprint.stripPrefix("snap:")), name))
-    assertEquals(drawing(snap), drawing(ProgrammingState.fromRaw("def quadrat(distanz: int):\n    for i in range(4):\n        forward(distanz)\n" +
+    assertEquals(drawing(snap), drawing(ProgrammingState.fromRaw("from turtle import *\n\ndef quadrat(distanz: int):\n    for i in range(4):\n        forward(distanz)\n" +
       "        right(90)\n\nquadrat(50)\n", Python, turtle)))
     val empty = saved("snap-empty")._1.newState
     assertEquals(empty.availableDependencies, turtle)

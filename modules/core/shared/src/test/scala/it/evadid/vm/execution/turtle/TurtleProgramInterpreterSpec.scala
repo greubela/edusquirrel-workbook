@@ -57,7 +57,7 @@ class TurtleProgramInterpreterSpec extends FunSuite {
     assertEquals((many.executedTurtleCommandsInOrder.size, many.executionStatus), (4, ExecutionOutcome.LimitExceeded))
     val steps = run("for _ in range(10):\n    forward(1)", ExecutionLimits(maxSteps = 5))
     assertEquals(steps.executionStatus, ExecutionOutcome.LimitExceeded)
-    val cancelled = staticTurtleRun(ProgramFixtures.python("forward(1)").toBeExpression.expression, isCancelled = () => true)
+    val cancelled = staticTurtleRun(ProgramFixtures.python("from turtle import *\n\nforward(1)").toBeExpression.expression, isCancelled = () => true)
     assertEquals((cancelled.executedTurtleCommandsInOrder, cancelled.executionStatus), (Nil, ExecutionOutcome.Cancelled))
   }
 
@@ -68,7 +68,7 @@ class TurtleProgramInterpreterSpec extends FunSuite {
     val emptyWhile = BeWhile(BeSequence.conditionalBody(Nil), BeSequence.optionalBody(Nil))
     assertEquals(staticTurtleRun(emptyWhile).executionStatus, ExecutionOutcome.Completed)
     assertEquals(run("forward(1e308 * 10)").executionStatus, ExecutionOutcome.Failed("A drawing command needs finite numbers."))
-    val path = staticPath(ProgramFixtures.python("forward(10)").toBeExpression.expression)
+    val path = staticPath(ProgramFixtures.python("from turtle import *\n\nforward(10)").toBeExpression.expression)
     assertEquals(path.turtleCommands, List(TurtleCommand.Forward(10.0)))
   }
 

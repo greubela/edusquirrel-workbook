@@ -55,7 +55,7 @@ class ProgrammingStateDependenciesSpec extends FunSuite {
   }
 
   test("dependencies persist with the state, by name") {
-    val state = ProgrammingState.fromRaw("forward(1)\nprint(2)", Python, Set(turtle, system))
+    val state = ProgrammingState.fromRaw("from turtle import *\n\nforward(1)\nprint(2)", Python, Set(turtle, system))
     assertEquals(ProgrammingState.serializer.deserialize(ProgrammingState.serializer.serialize(state)).availableDependencies, Set(turtle, system))
     val snap = state.toSnapStructured
     assertEquals(ProgrammingState.serializer.deserialize(ProgrammingState.serializer.serialize(snap)).availableDependencies, snap.availableDependencies)

@@ -39,7 +39,7 @@ class SemanticConsistencySpec extends FunSuite {
       "    static double count = 0;\n    static void step() {\n        count = count + 1;\n        Turtle.forward(count);\n    }")
     val python = convertedAllowingLoss(fromJava, Python)
     assert(text(python).contains("def step():\n    global count\n    count = count + 1"), text(python))
-    val fromPython = ProgramFixtures.python("count = 0\ndef step():\n    global count\n    count = count + 1\n    forward(count)\nstep()\nstep()\n")
+    val fromPython = ProgramFixtures.python("from turtle import *\n\ncount = 0\ndef step():\n    global count\n    count = count + 1\n    forward(count)\nstep()\nstep()\n")
     Seq(fromJava, fromPython).foreach { source =>
       assertEquals(distances(source), List(1.0, 2.0))
       everyLanguage(source).foreach(state => assertEquals(distances(state), List(1.0, 2.0), state.toString))
@@ -47,15 +47,15 @@ class SemanticConsistencySpec extends FunSuite {
   }
 
   test("a Python local that hides a module variable is reported, as the shared tree has no such shadowing") {
-    val source = ProgramFixtures.python("size = 100\ndef draw():\n    size = 10\n    forward(size)\ndraw()\nforward(size)\n")
+    val source = ProgramFixtures.python("from turtle import *\n\nsize = 100\ndef draw():\n    size = 10\n    forward(size)\ndraw()\nforward(size)\n")
     val result = ProgrammingStateConverter.convertToLanguage(source, Java)
     val error = result.messages.head
     assert(error.english.contains("assigning size makes it a local variable that hides the module variable"), error.english)
-    assertEquals((error.kind.isUnsupported, error.startLine), (true, 2))
+    assertEquals((error.kind.isUnsupported, error.startLine), (true, 4))
   }
 
   test("text is compared by content in Java and read back as equality") {
-    val python = ProgramFixtures.python("name = \"ab\"\nif name == \"ab\":\n    forward(10)\nif name != \"x\":\n    forward(1)\n")
+    val python = ProgramFixtures.python("from turtle import *\n\nname = \"ab\"\nif name == \"ab\":\n    forward(10)\nif name != \"x\":\n    forward(1)\n")
     val javaText = text(convertedAllowingLoss(python, Java))
     assert(javaText.contains("if (name.equals(\"ab\")) {") && javaText.contains("if (!name.equals(\"x\")) {"), javaText)
     assert(text(convertedAllowingLoss(convertedAllowingLoss(python, Java), Python)).contains("if name == \"ab\":"))
@@ -65,20 +65,20 @@ class SemanticConsistencySpec extends FunSuite {
   }
 
   test("numbers used as conditions compare with zero in Java") {
-    val python = ProgramFixtures.python("count = 3\nwhile count:\n    forward(count)\n    count = count - 1\nif not count:\n    forward(9)\n")
+    val python = ProgramFixtures.python("from turtle import *\n\ncount = 3\nwhile count:\n    forward(count)\n    count = count - 1\nif not count:\n    forward(9)\n")
     val javaText = text(convertedAllowingLoss(python, Java))
     assert(javaText.contains("while (count != 0) {") && javaText.contains("if (!(count != 0)) {"), javaText)
     everyLanguage(python).foreach(state => assertEquals(distances(state), List(3.0, 2.0, 1.0, 9.0), state.toString))
   }
 
   test("chained comparisons mean each pair holds") {
-    val python = ProgramFixtures.python("x = 5\nif 0 < x < 10:\n    forward(x)\nif 0 < x < 3:\n    forward(1)\n")
+    val python = ProgramFixtures.python("from turtle import *\n\nx = 5\nif 0 < x < 10:\n    forward(x)\nif 0 < x < 3:\n    forward(1)\n")
     assert(text(convertedAllowingLoss(python, Java)).contains("if ((0 < x) && (x < 10)) {"), text(convertedAllowingLoss(python, Java)))
     everyLanguage(python).foreach(state => assertEquals(distances(state), List(5.0), state.toString))
   }
 
   test("names reserved in the target language get a trailing underscore and read back") {
-    val python = ProgramFixtures.python("new = 5\ndouble = 2\nforward(new * double)\n")
+    val python = ProgramFixtures.python("from turtle import *\n\nnew = 5\ndouble = 2\nforward(new * double)\n")
     assert(text(convertedAllowingLoss(python, Java)).contains("int new_ = 5;"), text(convertedAllowingLoss(python, Java)))
     assert(text(convertedAllowingLoss(convertedAllowingLoss(python, Java), Python)).contains("new: int = 5"))
     val fromJava = javaMain("        double lambda = 3;\n        double pass = 2;\n        Turtle.forward(lambda * pass);")
@@ -94,13 +94,13 @@ class SemanticConsistencySpec extends FunSuite {
   }
 
   test("Unicode names are ordinary names in Python and Java") {
-    val python = ProgramFixtures.python("länge = 30\ngrößeX = 2\nforward(länge * größeX)\n")
+    val python = ProgramFixtures.python("from turtle import *\n\nlänge = 30\ngrößeX = 2\nforward(länge * größeX)\n")
     assert(text(convertedAllowingLoss(python, Java)).contains("int länge = 30;"), text(convertedAllowingLoss(python, Java)))
     everyLanguage(python).foreach(state => assertEquals(distances(state), List(60.0), state.toString))
   }
 
   test("remainders retain the original language's sign through Python, Java and Snap") {
-    val python = ProgramFixtures.python("forward(-7 % 3)\nforward(7 % -3)\nforward(-7.5 % 3.0)\n")
+    val python = ProgramFixtures.python("from turtle import *\n\nforward(-7 % 3)\nforward(7 % -3)\nforward(-7.5 % 3.0)\n")
     val native = javaMain("Turtle.forward(-7 % 3); Turtle.forward(7 % -3); Turtle.forward(-7.5 % 3.0);")
     Seq(python -> List(2.0, -2.0, 1.5), native -> List(-1.0, 1.0, -1.5)).foreach { (source, expected) =>
       everyLanguage(source).foreach(state => assertEquals(distances(state), expected, state.toString))
@@ -108,7 +108,7 @@ class SemanticConsistencySpec extends FunSuite {
   }
 
   test("switching to Snap reports a literal remainder its native block rounds away") {
-    val source = ProgramFixtures.python("forward(1.0 % 100000000000000000000.0)\n")
+    val source = ProgramFixtures.python("from turtle import *\n\nforward(1.0 % 100000000000000000000.0)\n")
     val snap = ProgrammingStateConverter.convertToLanguage(source, SnapLanguage)
     assertEquals(snap.toOption, None)
     assert(snap.messages.exists(_.english.contains("cannot represent the remainder")), snap.toString)
@@ -141,15 +141,15 @@ class SemanticConsistencySpec extends FunSuite {
         assert(!run.completed && run.status.toString.contains("zero"), s"$op: ${run.status}")
       }
     }
-    val python = ProgramFixtures.python("def f(a: float, b: float):\n    forward(a / b)\n    forward(a // b)\n    forward(a % b)\n\nf(7.5, 2.0)\n")
+    val python = ProgramFixtures.python("from turtle import *\n\ndef f(a: float, b: float):\n    forward(a / b)\n    forward(a // b)\n    forward(a % b)\n\nf(7.5, 2.0)\n")
     assertEquals(distances(convertedAllowingLoss(python, Java)), distances(python))
   }
 
   test("Python's floor division keeps decimal rounding and both division operators stop at zero") {
-    val decimal = ProgramFixtures.python("forward(1.0 // 0.1)\nforward(-7.0 // 2.0)\n")
+    val decimal = ProgramFixtures.python("from turtle import *\n\nforward(1.0 // 0.1)\nforward(-7.0 // 2.0)\n")
     Seq(decimal, convertedAllowingLoss(decimal, Java)).foreach(state => assertEquals(distances(state), List(9.0, -4.0)))
     for op <- Seq("/", "//", "%") do {
-      val zero = ProgramFixtures.python(s"n = 0\nforward(2 $op n)\nforward(99)\n")
+      val zero = ProgramFixtures.python(s"from turtle import *\n\nn = 0\nforward(2 $op n)\nforward(99)\n")
       Seq(zero, convertedAllowingLoss(zero, Java)).foreach { state =>
         val run = state.toBeExpression.startupRun
         assert(!run.completed && run.status.toString.contains("zero"), run.status.toString)
@@ -158,7 +158,7 @@ class SemanticConsistencySpec extends FunSuite {
   }
 
   test("Java programs carrying the generated Turtle class convert without a loss") {
-    val generated = convertedAllowingLoss(ProgramFixtures.python("for _ in range(4):\n    forward(10)\n    right(90)\n"), Java)
+    val generated = convertedAllowingLoss(ProgramFixtures.python("from turtle import *\n\nfor _ in range(4):\n    forward(10)\n    right(90)\n"), Java)
     val result = ProgrammingStateConverter.convertToLanguage(generated, Python)
     assert(!result.losesFunctionality, result.messages.toString)
   }
@@ -265,11 +265,11 @@ class SemanticConsistencySpec extends FunSuite {
   }
 
   test("the drawing simulation computes with text, floor division and powers instead of reading them as 0") {
-    val python = ProgramFixtures.python("word = \"ab\" + str(3)\nif word == \"ab3\" and word:\n    forward(7 // 2)\nforward(2 ** 3)\nforward(int(\"4\"))\n")
+    val python = ProgramFixtures.python("from turtle import *\n\nword = \"ab\" + str(3)\nif word == \"ab3\" and word:\n    forward(7 // 2)\nforward(2 ** 3)\nforward(int(\"4\"))\n")
     // Snap has no blocks for text joining, floor division or powers, so only Python and Java run it.
     Seq(python, convertedAllowingLoss(python, Java)).foreach(state => assertEquals(distances(state), List(3.0, 8.0, 4.0), state.toString))
     assert(ProgrammingStateConverter.convertToLanguage(python, SnapLanguage).losesFunctionality)
-    val failed = ProgramFixtures.python("distance = \"far\"\nforward(distance)\n").toBeExpression.startupTurtleRun.executionStatus
+    val failed = ProgramFixtures.python("from turtle import *\n\ndistance = \"far\"\nforward(distance)\n").toBeExpression.startupTurtleRun.executionStatus
     assert(failed.toString.contains("is not a number"), failed.toString)
   }
 

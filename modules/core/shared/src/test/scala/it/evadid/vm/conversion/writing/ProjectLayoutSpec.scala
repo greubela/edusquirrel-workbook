@@ -105,7 +105,9 @@ class ProjectLayoutSpec extends FunSuite {
 
   /** Detached scripts, as converting Snap places them: the `unused_code` functions before the start. */
   private val detached = ProgramFixtures.python(
-    """count = 0
+    """from turtle import *
+      |
+      |count = 0
       |def helper():
       |    global count
       |    count = count + 1

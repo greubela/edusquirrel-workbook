@@ -141,7 +141,7 @@ class CanonicalFunctionResolutionSpec extends FunSuite {
     assert(builtin.toJavaCode.contains("System.out.println(3);"), builtin.toJavaCode)
     assertEquals(builtin.toJavaState.toPythonCode.trim, builtin.toBeExpression.toPythonCode.trim)
     val user = ProgramFixtures.python(
-      "def print(value: float):\n    forward(value)\nprint(3)\n")
+      "from turtle import *\n\ndef print(value: float):\n    forward(value)\nprint(3)\n")
     assert(!user.toJavaCode.contains("System.out.println"), user.toJavaCode)
     assertEquals(user.toJavaState.toPythonCode.trim, user.toBeExpression.toPythonCode.trim)
   }

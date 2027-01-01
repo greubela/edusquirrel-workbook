@@ -95,7 +95,7 @@ class AssignmentInteractionSpec extends FunSuite {
     import it.evadid.vm.execution.turtle.{TurtleCommand, TurtleGraphic}
     import it.evadid.vm.state.ProgrammingState
     import it.evadid.workbook.serialization.WorkbookElementFactory
-    val program = ProgrammingState.fromRaw("forward(25)\n", Python, Set(KnownDependencies.turtle))
+    val program = ProgrammingState.fromRaw("from turtle import *\n\nforward(25)\n", Python, Set(KnownDependencies.turtle))
     val graphic = TurtleGraphic(Seq(TurtleCommand.Forward(25.0)))
     val rich = AssignmentInteraction.matching(ElementId("rich"), None,
       Seq(WorkbookContent.DerivedContent(id("program"), ContentView.Program(ProgramSource.Fixed(program))), id("text")),

@@ -292,7 +292,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     assertEquals(commands(asModule), Seq(forward(1)))
     val python = converted(asModule.toBeExpression, Python).toPythonState.toString
     assert(python.contains("def main():\n    turtle.forward(1)") && python.trim.endsWith("main()"), python)
-    val twice = ProgramFixtures.python("def main():\n    forward(1)\n\ndef main():\n    forward(2)\n\nmain()\n")
+    val twice = ProgramFixtures.python("from turtle import *\n\ndef main():\n    forward(1)\n\ndef main():\n    forward(2)\n\nmain()\n")
     assert(ProgrammingStateConverter.convertToLanguage(twice.toBeExpression, Java).losesFunctionality, ProgrammingStateConverter.convertToLanguage(twice.toBeExpression, Java).messages)
   }
 
@@ -454,13 +454,15 @@ class CrossLanguageRoundTripSpec extends FunSuite {
         |""".stripMargin
     val state = ProgramFixtures.python(python)
     assertEquals(commands(state), List(forward(20)))
-    assertEquals(state.toJavaState.toString, ProgramFixtures.python("forward(20)").toJavaState.toString)
+    assertEquals(state.toJavaState.toString, ProgramFixtures.python("from turtle import *\n\nforward(20)").toJavaState.toString)
     assertRoundTrips(state, all, Some(Seq(forward(20))))
   }
 
   test("a Python main() that is not the program's start stays a helper; Java keeps it as an overload of its start") {
     val python = ProgramFixtures.python(
-      """def main():
+      """from turtle import *
+        |
+        |def main():
         |    forward(20)
         |
         |main()
@@ -566,7 +568,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     assert(python.contains("def koch(laenge: float, tiefe: int):"), python)
     val back = state.toPythonState.toJavaState.toString
     assert(back.contains("static void koch(double laenge, int tiefe)"), back)
-    val annotated = ProgramFixtures.python("def koch(laenge: float, tiefe: int):\n    forward(laenge)\n")
+    val annotated = ProgramFixtures.python("from turtle import *\n\ndef koch(laenge: float, tiefe: int):\n    forward(laenge)\n")
     assert(annotated.toJavaState.toString.contains("koch(double laenge, int tiefe)"), annotated.toJavaState.toString)
   }
 
@@ -685,7 +687,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
   }
 
   test("bool of a number has no Java conversion, so it comes back as the comparison Java uses") {
-    val python = ProgramFixtures.python("size = 3\nif bool(size):\n    forward(size)\n")
+    val python = ProgramFixtures.python("from turtle import *\n\nsize = 3\nif bool(size):\n    forward(size)\n")
     val java = converted(python.toBeExpression, Java)
     assert(java.toString.contains("if ((size != 0)) {") || java.toString.contains("if (size != 0) {"), java.toString)
     val back = converted(java.toBeExpression, Python)

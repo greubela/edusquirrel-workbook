@@ -32,8 +32,7 @@ class UmlClassDiagramSpec extends FunSuite {
 
   test("a library class, also an edited copy, is a read-only library box, not a class of the program") {
     // As in a downloaded project, which adds the library's class after the program.
-    val source = ProgrammingState.fromRaw("forward(10)", Python, Set(turtle)).toJavaCode + "\n\n" + turtle.delivered(Java).head.text
-
+    val source = ProgrammingState.fromRaw("from turtle import *\n\nforward(10)", Python, Set(turtle)).toJavaCode + "\n\n" + turtle.delivered(Java).head.text
     val module = ProgrammingStateTextBased.fromRaw(source, Java).modules.head.id
 
     def origins(code: String) = JavaUmlDiagram(ProgrammingStateTextBased.fromRaw(code, Java)).classes.map(value => value.name -> value.origin)
@@ -79,7 +78,7 @@ class UmlClassDiagramSpec extends FunSuite {
   }
 
   test("a program without unknown uses has no unknown dependency") {
-    val program = ProgrammingState.fromRaw("forward(10)", Python, Set(turtle)).toJavaState
+    val program = ProgrammingState.fromRaw("from turtle import *\n\nforward(10)", Python, Set(turtle)).toJavaState
     assertEquals(ProgramAnalysis.of(program).unknownDependency, None)
     assertEquals(ExternalUmlClasses.libraries(Java, program.availableDependencies).classes.map(value => value.name -> value.origin),
       Seq("Turtle" -> UmlClassOrigin.Library(Set(turtle))))

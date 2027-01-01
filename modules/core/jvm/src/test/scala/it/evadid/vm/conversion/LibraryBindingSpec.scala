@@ -30,7 +30,7 @@ class LibraryBindingSpec extends FunSuite {
     assertEquals(intrinsics(turtleOnly), Set(BeIntrinsic.Turtle, BeIntrinsic.Print))
     assertEquals(unknown(turtleOnly).get.definedFunctions.map(_.signature.name.spelling()).toSet, Set("fetch_text"))
     // Text read without a context depends on nothing: `forward` is an unknown function.
-    assertEquals(unknown(ProgrammingState.fromRaw("forward(10)\n", Python)).get.definedFunctions.map(_.signature.name.spelling()),
+    assertEquals(unknown(ProgrammingState.fromRaw("from turtle import *\n\nforward(10)\n", Python)).get.definedFunctions.map(_.signature.name.spelling()),
       List("forward"))
   }
 
@@ -51,11 +51,11 @@ class LibraryBindingSpec extends FunSuite {
     import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.*
     import it.evadid.vm.execution.turtle.TurtleGraphic
     import it.evadid.workbook.interactions.programming.programmingExerciseRegular.SortListTests
-    val shape = ProgrammingExercise.recreateTurtleShape(ElementId("shape"), ProgrammingState.fromRaw("forward(10)", Python), ShapeTarget.Drawing(TurtleGraphic.TurtleGraphicSvgString("M0,0 L10,0")))
+    val shape = ProgrammingExercise.recreateTurtleShape(ElementId("shape"), ProgrammingState.fromRaw("from turtle import *\n\nforward(10)", Python), ShapeTarget.Drawing(TurtleGraphic.TurtleGraphicSvgString("M0,0 L10,0")))
     assertEquals(shape.defaultValue.availableDependencies, ProgrammingExercise.defaultDependencies)
     val sort = ProgrammingExercise.sortList(ElementId("sort"), ProgrammingState.fromRaw("def s():\n    pass", Python), "s")
     assertEquals(sort.defaultValue.availableDependencies, SortListTests.defaultDependencies.toSet)
-    assertEquals(ProgrammingExercise.recreateTurtleShape(ElementId("system-shape"), ProgrammingState.fromRaw("forward(10)", Python), ShapeTarget.Drawing(TurtleGraphic.TurtleGraphicSvgString("M0,0 L10,0")), editorConfig = ProgrammingEditorConfig.beginnerTurtle.copy(allowedDependencies = Set(system).toSeq)).defaultValue.availableDependencies, Set(system))
+    assertEquals(ProgrammingExercise.recreateTurtleShape(ElementId("system-shape"), ProgrammingState.fromRaw("from turtle import *\n\nforward(10)", Python), ShapeTarget.Drawing(TurtleGraphic.TurtleGraphicSvgString("M0,0 L10,0")), editorConfig = ProgrammingEditorConfig.beginnerTurtle.copy(allowedDependencies = Set(system).toSeq)).defaultValue.availableDependencies, Set(system))
   }
 
   test("graders read the program with the state's own dependencies") {
@@ -69,8 +69,8 @@ class LibraryBindingSpec extends FunSuite {
     def grade(state: ProgrammingState) = Await.result(grader.resultFor(state,
       ExecutionContextInformation.default), 10.seconds).verdict
 
-    assertEquals(grade(python("forward(10)\n", Set(turtle))), Some(Verdict.Correct))
+    assertEquals(grade(python("from turtle import *\n\nforward(10)\n", Set(turtle))), Some(Verdict.Correct))
     // Without the turtle library, `forward` is undefined code: the program fails and the grader gives no verdict.
-    assertEquals(grade(python("forward(10)\n", Set(system, fetchText))), None)
+    assertEquals(grade(python("from turtle import *\n\nforward(10)\n", Set(system, fetchText))), None)
   }
 }

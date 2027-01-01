@@ -98,7 +98,7 @@ class ExecutionCommandRoundTripSpec extends FunSuite {
   private val qr = QrCode.fromText("https://example.invalid/?q=1", QrErrorCorrection.Q, None, None).encoded
   private val snapElement = ProgrammingStateConverter.snapDocument("""<project name="demo"><scripts><script x="1"/></scripts></project>""")
     .toOption.get.root.element
-  private val pythonProgram = ProgrammingState.fromRaw("helper(1)\nforward(10)\n", AppLanguage.Python,
+  private val pythonProgram = ProgrammingState.fromRaw("from turtle import *\n\nhelper(1)\nforward(10)\n", AppLanguage.Python,
     Set(KnownDependencies.turtle))
   private val session = SessionData(at, Map(key -> history), user.user, Some(user.config), AllWorkbookInfo(
     Workbook(WorkbookId("workbook"), WorkbookMetadata(Set(user.user), Set.empty, LanguageMapContentId("workbook/title"), LanguageConfig(List(AppLanguage.English))), Seq.empty),

@@ -58,7 +58,7 @@ class SnapDetachedRoundTripSpec extends FunSuite {
 
   test("custom calls nested in branches and their reporter arguments are not replayed as startup") {
     val python = ProgramFixtures.python(
-      "def step(distance):\n    forward(distance)\nfor i in range(2):\n    if i == 0:\n        step(-10)\n    else:\n        step(20)\n")
+      "from turtle import *\n\ndef step(distance):\n    forward(distance)\nfor i in range(2):\n    if i == 0:\n        step(-10)\n    else:\n        step(20)\n")
     val snap = python.toSnapStructured
     val expected = drawing(python)
     assertEquals(drawing(snap), expected)
@@ -67,6 +67,6 @@ class SnapDetachedRoundTripSpec extends FunSuite {
 
   test("the reserved detached-code function cannot become a callable Snap block") {
     for name <- Seq("unused_code", "unused_code_2") do
-      intercept[Exception](ProgramFixtures.python(s"def $name():\n    forward(3)\n$name()\n").toSnapXml)
+      intercept[Exception](ProgramFixtures.python(s"from turtle import *\n\ndef $name():\n    forward(3)\n$name()\n").toSnapXml)
   }
 }

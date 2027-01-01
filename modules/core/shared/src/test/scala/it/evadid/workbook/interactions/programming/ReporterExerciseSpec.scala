@@ -25,7 +25,7 @@ import scala.concurrent.Future
   */
 class ReporterExerciseSpec extends FunSuite {
   private val square = TurtleGraphic.TurtleGraphicProgram(
-    drawing(python("for _ in range(4):\n    forward(20)\n    left(90)\n")))
+    drawing(python("from turtle import *\n\nfor _ in range(4):\n    forward(20)\n    left(90)\n")))
   private val reporters = "def side(n: float) -> float:\n    return n * 4\n\ndef more(i: float) -> bool:\n    return i < 4\n\n" +
     "i = 0\nwhile more(i):\n    forward(side(5))\n    left(90)\n    i = i + 1\n"
   private val answer = ProgramFixtures.python(reporters)

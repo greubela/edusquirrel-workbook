@@ -84,21 +84,23 @@ class StructuredProgrammingStateSpec extends FunSuite {
   }
 
   test("Python's called main idiom is the program's entry function, which keeps its locals; a script is module code") {
-    val idiom = ProgramFixtures.python("x = 100\ndef main():\n    y = x\n    forward(y)\n\nmain()")
+    val idiom = ProgramFixtures.python("from turtle import *\n\nx = 100\ndef main():\n    y = x\n    forward(y)\n\nmain()")
     val entry = idiom.toBeExpression.expression match {
       case start: BeStartProgram => EntryFunction.of(start)
       case _ => None
     }
     assertEquals(entry.map(_.body.body.size), Some(2), "main's body, with its local y, stays the entry function's")
-    assertEquals(distances(idiom), distances(ProgramFixtures.python("x = 100\nforward(x)")))
-    val helper = ProgramFixtures.python("def main():\n    forward(1)\n\nmain()\nmain()")
-    assertNotEquals(helper.toBeExpression, ProgramFixtures.python("forward(1)\nforward(1)").toBeExpression,
+    assertEquals(distances(idiom), distances(ProgramFixtures.python("from turtle import *\n\nx = 100\nforward(x)")))
+    val helper = ProgramFixtures.python("from turtle import *\n\ndef main():\n    forward(1)\n\nmain()\nmain()")
+    assertNotEquals(helper.toBeExpression, ProgramFixtures.python("from turtle import *\n\nforward(1)\nforward(1)").toBeExpression,
       "a main called twice stays an ordinary function")
   }
 
   test("Python's top-level classes are its owners; nested classes stay where they are written") {
     val state = ProgramFixtures.python(
-      """x = 1
+      """from turtle import *
+        |
+        |x = 1
         |def build():
         |    class Nested:
         |        def hello(self):
@@ -198,7 +200,7 @@ class StructuredProgrammingStateSpec extends FunSuite {
   }
 
   test("ordinary Python classes are retained in Java and precede startup in BeExpression") {
-    val state = ProgramFixtures.python("class Shape:\n    def draw(self, n: float):\n        forward(n)\n\nx = 100\nforward(x)")
+    val state = ProgramFixtures.python("from turtle import *\n\nclass Shape:\n    def draw(self, n: float):\n        forward(n)\n\nx = 100\nforward(x)")
     val java = state.toJavaState
     assert(java.definedClasses.contains(name("Shape")))
     assert(java.toString.contains("class Main"))
@@ -208,7 +210,7 @@ class StructuredProgrammingStateSpec extends FunSuite {
   }
 
   test("Snap export rejects unsupported classes rather than dropping them") {
-    val state = ProgramFixtures.python("class Shape:\n    pass\n\nforward(10)")
+    val state = ProgramFixtures.python("from turtle import *\n\nclass Shape:\n    pass\n\nforward(10)")
     val before = state.toString
     intercept[IllegalArgumentException](state.toSnapXml)
     assertEquals(state.toString, before)
@@ -242,7 +244,7 @@ class StructuredProgrammingStateSpec extends FunSuite {
   }
 
   test("module assignments stay executable statements: Java updates the static field, Snap keeps each value") {
-    val state = ProgramFixtures.python("x = 1\nx = 100\nforward(x)\nx = 200\nforward(x)")
+    val state = ProgramFixtures.python("from turtle import *\n\nx = 1\nx = 100\nforward(x)\nx = 200\nforward(x)")
     val java = state.toJavaState
     assert(java.toString.contains("x = 200;"), java.toString)
     assert(!java.toString.contains("double x = 200"), java.toString)

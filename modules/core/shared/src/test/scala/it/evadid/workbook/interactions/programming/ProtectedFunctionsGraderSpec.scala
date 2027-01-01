@@ -15,14 +15,14 @@ class ProtectedFunctionsGraderSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
 
   private val template = ProgrammingStateTextBased.fromRaw(
-    "def quadrat(distanz):\n    for i in range(4):\n        forward(distanz)\n        right(90)\n\ndef main():\n    quadrat(100)\n\nmain()", Python)
+    "from turtle import *\n\ndef quadrat(distanz):\n    for i in range(4):\n        forward(distanz)\n        right(90)\n\ndef main():\n    quadrat(100)\n\nmain()", Python)
   // Reordered, reformatted, a comment and a new helper; quadrat's body changed.
   private val reformatted = ProgrammingStateTextBased.fromRaw(
-    "# Hauptprogramm\ndef main():\n    quadrat( 100 )\n\ndef quadrat(distanz):\n    for i in range(4):\n        forward(distanz)\n        right(90)\n        forward(0)\n\ndef helfer():\n    pass\n\nmain()", Python)
+    "from turtle import *\n\n# Hauptprogramm\ndef main():\n    quadrat( 100 )\n\ndef quadrat(distanz):\n    for i in range(4):\n        forward(distanz)\n        right(90)\n        forward(0)\n\ndef helfer():\n    pass\n\nmain()", Python)
   private val changedMain = ProgrammingStateTextBased.fromRaw(
-    "def quadrat(distanz):\n    for i in range(4):\n        forward(distanz)\n        right(90)\n\ndef main():\n    quadrat(50)\n\nmain()", Python)
+    "from turtle import *\n\ndef quadrat(distanz):\n    for i in range(4):\n        forward(distanz)\n        right(90)\n\ndef main():\n    quadrat(50)\n\nmain()", Python)
   private val renamedParameter = ProgrammingStateTextBased.fromRaw(
-    "def quadrat(laenge):\n    for i in range(4):\n        forward(laenge)\n        right(90)\n\ndef main():\n    quadrat(100)\n\nmain()", Python)
+    "from turtle import *\n\ndef quadrat(laenge):\n    for i in range(4):\n        forward(laenge)\n        right(90)\n\ndef main():\n    quadrat(100)\n\nmain()", Python)
 
   private def changed(allowed: AllowedChanges, state: ProgrammingState, reference: ProgrammingState = template): Future[(Verdict, Seq[String])] = {
     val grader = ProtectedFunctionsGrader(allowed, reference, "protected")
@@ -70,11 +70,11 @@ class ProtectedFunctionsGraderSpec extends FunSuite {
     assertEquals(restricted.gradingElements.collect { case grader: ProtectedFunctionsGrader => grader.testId }, Seq("protected-protected"))
     assert(ProgrammingExercise(ElementId("free"), template, ProgrammingEditorConfig(keepGivenFunctions = false)).gradingElements
       .forall(!_.isInstanceOf[ProtectedFunctionsGrader]))
-    val onlyMain = ProgrammingStateTextBased.fromRaw("def main():\n    forward(10)\n\nmain()", Python)
+    val onlyMain = ProgrammingStateTextBased.fromRaw("from turtle import *\n\ndef main():\n    forward(10)\n\nmain()", Python)
     assert(ProgrammingExercise(ElementId("main only"), onlyMain).gradingElements.forall(!_.isInstanceOf[ProtectedFunctionsGrader]),
       "main alone is no given function: it only runs the program")
     intercept[IllegalArgumentException](functionsNamed(template, "fehlt"))
-    val elsewhere = functionsNamed(ProgrammingStateTextBased.fromRaw("def fehlt():\n    forward(1)\n\nfehlt()", Python), "fehlt")
+    val elsewhere = functionsNamed(ProgrammingStateTextBased.fromRaw("from turtle import *\n\ndef fehlt():\n    forward(1)\n\nfehlt()", Python), "fehlt")
     intercept[IllegalArgumentException](ProgrammingExercise(ElementId("missing"), template,
       ProgrammingEditorConfig(allowedChanges = WhitelistedMethods(elsewhere))))
     val config = upickle.default.read[ProgrammingEditorConfig](upickle.default.write(restricted.editorConfig))
@@ -85,9 +85,9 @@ class ProtectedFunctionsGraderSpec extends FunSuite {
   test("given functions stay by name and number of parameters in every language, unless the exercise frees them") {
     val exercise = ProgrammingExercise(ElementId("given"), template)
     val grader = exercise.gradingElements.collectFirst { case grader: ProtectedFunctionsGrader => grader }.get
-    val removed = ProgrammingStateTextBased.fromRaw("def main():\n    for i in range(4):\n        forward(100)\n        right(90)\n\nmain()", Python)
+    val removed = ProgrammingStateTextBased.fromRaw("from turtle import *\n\ndef main():\n    for i in range(4):\n        forward(100)\n        right(90)\n\nmain()", Python)
     val extraParameter = ProgrammingStateTextBased.fromRaw(
-      "def quadrat(distanz, winkel):\n    for i in range(4):\n        forward(distanz)\n        right(winkel)\n\ndef main():\n    quadrat(100, 90)\n\nmain()", Python)
+      "from turtle import *\n\ndef quadrat(distanz, winkel):\n    for i in range(4):\n        forward(distanz)\n        right(winkel)\n\ndef main():\n    quadrat(100, 90)\n\nmain()", Python)
     val javaKept = ProgrammingStateTextBased.fromRaw("public class Main {\n  static void quadrat(int laenge) {\n    forward(laenge);\n  }\n\n" +
       "  public static void main(String[] args) {\n    quadrat(10);\n  }\n}\n", Java)
 

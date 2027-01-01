@@ -31,7 +31,7 @@ class TurtleCommandUsageGraderSpec extends FunSuite {
   private def unforced(testGrader: ProgrammingTestGrader, state: ProgrammingState): Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] =
     testGrader.resultFor(state, TestExecutionContext())
 
-  private val loop = ProgramFixtures.python("for i in range(4):\n    forward(10)")
+  private val loop = ProgramFixtures.python("from turtle import *\n\nfor i in range(4):\n    forward(10)")
   private val target = TurtleGraphic(List.fill(4)(TurtleCommand.Forward(10.0)))
 
   private def exercise(limits: MaxCommandUsage): ProgrammingExercise =
@@ -88,7 +88,7 @@ class TurtleCommandUsageGraderSpec extends FunSuite {
   }
 
   test("aliases share counts while absent commands remain unlimited") {
-    val state = ProgramFixtures.python("fd(10)\nforward(20)\nrt(90)\nturn_right(90)\nright(90)")
+    val state = ProgramFixtures.python("from turtle import *\n\nfd(10)\nforward(20)\nrt(90)\nturn_right(90)\nright(90)")
     val constraints = exercise(MaxCommandUsage(callsDuringExecution = Map(BeReference.turtle("forward") -> 2))).gradingElements
       .collect { case g: TurtleCommandUsageGrader => g }
     assertEquals(constraints.size, 1)
@@ -103,7 +103,7 @@ class TurtleCommandUsageGraderSpec extends FunSuite {
   }
 
   test("uncalled definitions do not count; untaken branches count in source but not as executed calls") {
-    val state = ProgramFixtures.python("def unused():\n    forward(1)\nif False:\n    fd(2)")
+    val state = ProgramFixtures.python("from turtle import *\n\ndef unused():\n    forward(1)\nif False:\n    fd(2)")
     for {
       source <- unforced(grader("forward", 0, CommandUsageMeasure.OccurrencesInCode), state)
       runtime <- unforced(grader("forward", 0, CommandUsageMeasure.CallsDuringExecution), state)
@@ -118,7 +118,7 @@ class TurtleCommandUsageGraderSpec extends FunSuite {
     for {
       source <- unforced(grader("forward", 0, CommandUsageMeasure.OccurrencesInCode), infinite)
       runtime <- unforced(grader("forward", 0, CommandUsageMeasure.CallsDuringExecution), infinite)
-      invalid <- unforced(grader("forward", 0, CommandUsageMeasure.OccurrencesInCode), ProgramFixtures.python("forward("))
+      invalid <- unforced(grader("forward", 0, CommandUsageMeasure.OccurrencesInCode), ProgramFixtures.python("from turtle import *\n\nforward("))
     } yield {
       assertEquals(source.verdict, Some(Verdict.Correct))
       assert(runtime.failure.nonEmpty)
