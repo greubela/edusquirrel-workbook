@@ -49,7 +49,6 @@ final case class CompareShapePreview(fullInfo: FullInfo, source: Signal[Programm
     val inOwnColors = colorsHovered.signal.combineWithFn(colorsFocused.signal)(_ || _)
     val scenes = assessments.combineWithFn(inOwnColors)((assessment, own) =>
       assessment.map(shown => shown.ownColors.filter(_ => own).getOrElse(shown.scene))).distinct
-    val label = (key: String) => fullInfo.signals.textSignal(InteractionEditorLabel.TurtleStitch(key))
     div(cls := "turtle-preview",
       LatestResultStatus.line(shown, LatestResultStatus.Labels.fromContent(id => fullInfo.signals.textSignal(id), fullInfo.signals.messages)),
       div(cls := "turtle-preview__drawing", LatestResultStatus.dimmed(shown),
@@ -59,7 +58,9 @@ final case class CompareShapePreview(fullInfo: FullInfo, source: Signal[Programm
         div(cls := "turtle-preview__key", cls("turtle-preview__key--own-colors") <-- inOwnColors,
           TurtleLegend(assessments.map(_.fold(Nil)(shown => TurtleLegend.comparison(shown.scene))), id => fullInfo.signals.textSignal(id), single = false),
           child.maybe <-- assessments.map(_.exists(_.ownColors.nonEmpty)).distinct.map(Option.when(_)(
-            button(typ := "button", cls := "turtle-colors-button", text <-- label("OwnColors"), L.title <-- label("OwnColorsHint"),
+            button(typ := "button", cls := "turtle-colors-button",
+              text <-- fullInfo.signals.textSignal(InteractionEditorLabel.TurtleStitch("OwnColors")),
+              L.title <-- fullInfo.signals.textSignal(InteractionEditorLabel.TurtleStitch("OwnColorsHint")),
               onMouseEnter.mapTo(true) --> colorsHovered, onMouseLeave.mapTo(false) --> colorsHovered,
               onFocus.mapTo(true) --> colorsFocused, onBlur.mapTo(false) --> colorsFocused,
               onUnmountCallback(_ => Var.set(colorsHovered -> false, colorsFocused -> false))))))))
