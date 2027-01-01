@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.intrinsics
 
 import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, Java, Python, SnapLanguage}
-import it.evadid.vm.code.defining.BeIntrinsic
+import it.evadid.vm.code.defining.{BeIntrinsic, SharedFunction}
 import it.evadid.vm.modules.SystemFunctionality
 import it.evadid.vm.naming.BeEntityName
 
@@ -74,9 +74,11 @@ private[vm] object SystemIntrinsics extends NamedIntrinsicTheme {
     Seq(Seq("System", "out", "printf"), Seq("System", "err", "printf")).map(UnsupportedCall(Java, _))
 
   override val spellings: Seq[IntrinsicSpelling] =
-    spelled.map(output => IntrinsicSpelling(Java, output.java, None, None, IntrinsicTheme.shared(output.shared))) ++
-      spelled.flatMap(output => output.arduino.map(IntrinsicSpelling(ArduinoC, _, None, None, IntrinsicTheme.shared(output.shared)))) ++ Seq(
-      IntrinsicSpelling(Python, Seq("print"), None, None, IntrinsicTheme.shared("print")),
-      IntrinsicSpelling(SnapLanguage, Seq("bubble"), None, Some("bubble"), IntrinsicTheme.shared("print")),
-      IntrinsicSpelling(SnapLanguage, Seq("doThink"), None, Some("doThink"), IntrinsicTheme.shared("print_to_err")))
+    spelled.map(output => IntrinsicSpelling(Java, output.java, None, None, IntrinsicTheme.shared(output.output.intrinsic))) ++
+      spelled.flatMap(output => output.arduino.map(IntrinsicSpelling(ArduinoC, _, None, None, IntrinsicTheme.shared(output.output.intrinsic)))) ++ Seq(
+      // Python's `print` ends the line and goes to the error stream or not by its options.
+      IntrinsicSpelling(Python, Seq("print"), None, None,
+        IntrinsicTheme.shared(BeIntrinsic.Print).copy(functions = spelled.map(output => SharedFunction.BuiltIn(output.output.intrinsic)).toSet)),
+      IntrinsicSpelling(SnapLanguage, Seq("bubble"), None, Some("bubble"), IntrinsicTheme.shared(BeIntrinsic.Print)),
+      IntrinsicSpelling(SnapLanguage, Seq("doThink"), None, Some("doThink"), IntrinsicTheme.shared(BeIntrinsic.PrintErr)))
 }

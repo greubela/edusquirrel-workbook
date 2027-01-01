@@ -1,6 +1,7 @@
 package it.evadid.vm.conversion.intrinsics
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, Java, Python, SnapLanguage}
+import it.evadid.vm.code.defining.BeIntrinsic
 import it.evadid.vm.execution.turtle.{TurtleOperation, TurtleOperations}
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 
@@ -28,7 +29,7 @@ private[evadid] object TurtleIntrinsics extends NamedIntrinsicTheme {
   }
 
   override val spellings: Seq[IntrinsicSpelling] = TurtleOperations.operations.filter(_.method.nonEmpty).flatMap { operation =>
-    val meaning = IntrinsicTheme.shared(Seq("turtle", operation.name))
+    val meaning = IntrinsicTheme.operation(BeIntrinsic.Turtle, "turtle", operation.name)
     Seq(IntrinsicSpelling(Python, Seq("turtle", pythonName(operation)), None, None, meaning),
       IntrinsicSpelling(Java, Seq("Turtle", javaName(operation)), None, None, meaning)) ++
       // A custom block of the same label word (`forward`) is the program's own, as a definition shadows a name.

@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.intrinsics
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, SnapLanguage}
-import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.vm.code.defining.BeIntrinsic
 
 /** Library functions Java calls as static methods of the class their dependency adds (`Web.fetchText`), and Snap's
   * `url` reporter, which fetches a text. Turtle commands
@@ -9,6 +9,6 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
   */
 private[vm] object LibraryIntrinsics extends IntrinsicTheme {
   override val spellings: Seq[IntrinsicSpelling] =
-    KnownDependencies.javaFunctionNames.toSeq.map((path, function) => IntrinsicSpelling(Java, path, None, None, IntrinsicTheme.shared(function))) :+
-      IntrinsicSpelling(SnapLanguage, Seq("reportURL"), Some(1), None, IntrinsicTheme.shared("fetch_text"))
+    Seq(IntrinsicSpelling(Java, Seq("Web", "fetchText"), None, None, IntrinsicTheme.shared(BeIntrinsic.FetchText)),
+      IntrinsicSpelling(SnapLanguage, Seq("reportURL"), Some(1), None, IntrinsicTheme.shared(BeIntrinsic.FetchText)))
 }
