@@ -8,7 +8,6 @@ import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Progra
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.session.user.{AccountStatus, AllUserInfo, LearnedAction}
 import it.evadid.homepage.control.model.*
-import it.evadid.workbook.abstractions.{InteractionEditorLabel, WorkbookLabel}
 import it.evadid.workbook.elements.structure.WorkbookSection
 
 import java.time.Instant
@@ -51,13 +50,11 @@ case class HomepageSignalInfo(fullInfo: FullInfo) {
 
   lazy val availableLanguages: StrictSignal[Seq[HumanLanguage]] = languageConfig.mapLazy(_.availableHumanLanguages)
 
-  /** How completely each human language is translated in the language maps the page shows: the workbook chrome's,
-    * the editors', the login's and the open workbook's own (that of its title).
-    */
+  /** How completely each human language is translated in the language maps the page shows ([[HomepageInfo.shownLanguageMaps]]). */
   lazy val translationCoverage: Signal[Map[HumanLanguage, TranslationCoverage]] =
-    baseSignal.map(info => (info.languageMapStore.parsedTriples, info.workbookInfo.map(_.loadedWorkbook.metadata.workbookTitle.languageMapId)))
-      .distinctByFn { case ((triples, area), (otherTriples, otherArea)) => (triples eq otherTriples) && area == otherArea }
-      .map((triples, area) => TranslationCoverage.of(triples, Set(WorkbookLabel.languageMapId, InteractionEditorLabel.languageMapId, "login") ++ area))
+    baseSignal.map(info => (info.languageMapStore.parsedTriples, info.shownLanguageMaps))
+      .distinctByFn { case ((triples, areas), (otherTriples, otherAreas)) => (triples eq otherTriples) && areas == otherAreas }
+      .map(TranslationCoverage.of)
 
   /** Empty without an open workbook, so no programming language can be chosen there. */
   lazy val availableProgrammingLanguages: StrictSignal[Seq[ProgrammingLanguage]] =

@@ -8,7 +8,7 @@
   "introductionTitle": "Introduction",
   "programTitle": "The program",
   "programTextTitle": "The program text",
-  "comparePredictionHint0": "Look at your prediction from task 1 again and compare it step by step with what the program prints or draws.",
+  "comparePredictionHint0": "Look at your prediction from “Describe the code” again and compare it step by step with what the program prints or draws.",
   "comparePredictionHint1": "If the result differs, find the line from which your prediction no longer holds and think about what that command actually does.",
   "codeHelpersTitle": "Further explanations",
   "runEditorTitle": "Run the code",
@@ -58,7 +58,7 @@
   },
   "einstiegImage": {
     "image": "primmPython/01_python_maschinencode.jpg",
-    "caption": "Assembly code that performs an addition (edited).",
+    "caption": "Assembly code that performs an addition (edited)",
     "copyright": {
       "licence": "cc-by-sa-2.0",
       "author": "Pablo BD/Flickr",
@@ -196,7 +196,7 @@
   "turtleEinstiegDescription": "In the first worksheet you learned the basics of Python and analysed a simple Python program. In this tutorial we will look at turtle graphics in Python. With them you can create graphics using simple commands, which makes code directly visible.",
   "turtleEinstiegImage": {
     "image": "primmPython/turtle-beispielgrafik.jpg",
-    "caption": "Example pattern created with Python Turtle.",
+    "caption": "Example pattern created with Python Turtle",
     "copyright": {
       "licence": "cc-by-nc-sa-4.0",
       "author": "Maximilian Droste"
@@ -305,7 +305,7 @@
   },
   "turtleWhileImage": {
     "image": "primmPython/kreisverkehr.jpg",
-    "caption": "A typical roundabout.",
+    "caption": "A typical roundabout",
     "copyright": {
       "licence": "cc-by-sa-3.0",
       "author": "Arne Müseler/Wikimedia Commons",
@@ -499,7 +499,7 @@
   },
   "turtleForImage": {
     "image": "primmPython/treppe.jpg",
-    "caption": "A staircase.",
+    "caption": "A staircase",
     "copyright": {
       "licence": "unsplash",
       "author": "Reuben Hustler",
@@ -673,7 +673,7 @@
   },
   "turtleForT4S1Image": {
     "image": "primmPython/turtle-schleife-spirale-for.png",
-    "caption": "A square spiral in magenta drawn with turtle graphics. The spiral starts in the middle and keeps growing outwards.",
+    "caption": "A square spiral in magenta drawn with turtle graphics. The spiral starts in the middle and keeps growing outwards",
     "copyright": {
       "licence": "cc-by-nc-sa-4.0",
       "author": "Maximilian Droste"
@@ -696,7 +696,7 @@
   },
   "turtleVerzweigungenImage": {
     "image": "primmPython/verzweigung.jpg",
-    "caption": "Sometimes programming also needs the option to go different ways.",
+    "caption": "Sometimes programming also needs the option to go different ways",
     "copyright": {
       "licence": "unsplash",
       "author": "skstrannik",
@@ -903,20 +903,20 @@
   "turtleVerzweigungenT4S1Task": "Write code that draws a spiral using any loop. The spiral is to be blue for side lengths below 100 pixels and orange otherwise.",
   "turtleVerzweigungenT4S1Image": {
     "image": "primmPython/turtle-ifelse-spirale.png",
-    "caption": "Example of a spiral made of many lines that keep turning outwards. The inner lines are blue, the outer ones orange.",
+    "caption": "Example of a spiral made of many lines that keep turning outwards. The inner lines are blue, the outer ones orange",
     "copyright": {
       "licence": "cc-by-nc-sa-4.0",
       "author": "Maximilian Droste"
     }
   },
   "turtleVerzweigungenT4S1Hint0": "Use your solutions from the previous worksheets and add a branch to them.",
-  "turtleVerzweigungenT5Title": "Extra tasks",
+  "turtleVerzweigungenT5Title": "Extra tasks: patterns of dots",
   "turtleVerzweigungenT5S0Task": {
     "markdown": "Write code that draws random dots similar to the picture. Each dot is to be green if the sum of its x and y coordinates is less than 0, and red otherwise. Use the library `from random import *` and the function `randint()` as well as a simple for loop. *Note: The editor already contains a starting point.*"
   },
   "turtleVerzweigungenT5S0Image": {
     "image": "primmPython/turtle-ifelse-zufallspunkte.png",
-    "caption": "Several randomly placed dots. The lower left dots are green, the upper right ones red.",
+    "caption": "Several randomly placed dots. The lower left dots are green, the upper right ones red",
     "copyright": {
       "licence": "cc-by-nc-sa-4.0",
       "author": "Maximilian Droste"
@@ -927,7 +927,7 @@
   },
   "turtleVerzweigungenT5S1Image": {
     "image": "primmPython/turtle-ifelse-punkte.png",
-    "caption": "Many dots shown in a square pattern. The upper left half is green, the lower right half red.",
+    "caption": "Many dots shown in a square pattern. The upper left half is green, the lower right half red",
     "copyright": {
       "licence": "cc-by-nc-sa-4.0",
       "author": "Maximilian Droste"
@@ -940,7 +940,7 @@
   },
   "verzweigungenImage": {
     "image": "primmPython/bedingungen.jpg",
-    "caption": "Conditions do not only exist in programming: here, certain traffic rules are extended by special cases.",
+    "caption": "Conditions do not only exist in programming: here, certain traffic rules are extended by special cases",
     "copyright": {
       "licence": "public-domain",
       "author": "Bernd.sluka",
@@ -1105,7 +1105,7 @@
   },
   "funktionenImage": {
     "image": "primmPython/automat.jpg",
-    "caption": "A snack machine and a drinks machine.",
+    "caption": "A snack machine and a drinks machine",
     "copyright": {
       "licence": "unsplash",
       "author": "Kenny Eliason",
@@ -1228,7 +1228,7 @@
   },
   "listenImage": {
     "image": "primmPython/zug.jpg",
-    "caption": "Lists in Python behave similarly to trains with carriages – you will see why in the code.",
+    "caption": "Lists in Python behave similarly to trains with carriages – you will see why in the code",
     "copyright": {
       "licence": "unsplash",
       "author": "Andy Holmes",

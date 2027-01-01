@@ -4,7 +4,8 @@ Open work: what of the classic PDF/ZIP workbooks is not yet native. The inventor
 
 ## Intentional classic/digital coexistence
 
-Every classic PDF/ZIP stays downloadable, in the catalogue's section **Lokal oder zum Ausdrucken** (`EntryKind.Download`).
+Every classic PDF/ZIP stays downloadable, in the catalogue's section **Lokal oder zum Ausdrucken** (`EntryKind.Download`),
+until everything in the native workbooks is finished and accepted. Only then are the PDFs deleted.
 Titles keep both forms
 until content equivalence (tasks, explanations, figures, hints, teacher resources) has been reviewed; a working
 simulator or passing tests do not establish it. Until then do not replace classic links or call a migration finished.
@@ -106,7 +107,8 @@ structure `PrimmPythonCourse` with the checks of the programming tasks, and the 
 - Every element stands in a box: the sheet's introduction, its program (a `ColumnPanel` of the program text and the
   explanations of its parts), then one box per task.
 - Texts stay word for word, as Markdown, except where they did not fit their program; they address learners with
-  "du" throughout. Every instruction to run code
+  "du" throughout. Task titles carry no number, since the workbook numbers its tasks; texts refer to a task of their
+  sheet by its title. Every instruction to run code
   gets an editor starting from the sheet's program (`mainloop()` dropped; starter code from a hint becomes the
   editor's start).
 - Free text → `TextInteraction`; a checkable number → `NumberInteraction` with a `TextCheck`; a checkable term →

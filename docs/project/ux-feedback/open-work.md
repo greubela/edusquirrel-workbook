@@ -12,13 +12,15 @@ its own moves into its own guide in `docs/project/` and is linked from here. Eff
 | **More VS Code shortcuts.** Formatting and Ctrl+click exist; find out which others students miss. | small each |
 | **Java syntax coverage.** Not every Java construct is accepted; extend where students run into gaps. | ongoing |
 | **Objects from library modules, and classes deriving from them.** A library (`BeDependency`) so far offers only static functions; it should also offer classes whose objects have methods, such as `Actor` of `strype.graphics`. A class deriving from one (`class Held(Actor)`) is rejected as unsupported in Python and Java, which support superclasses of the program only. Needs a design of its own: how the libraries and the runs represent them. | larger |
-| **Single negative positions from the end.** `words[0][-1]`, `make()[-1]` and `t[-n]` are kept as written: Python counts from the end, while the other languages and the interpreter stop there. Parts of texts and lists refuse such bounds (`ParsedProgramBuilder.staysFromEnd`). Refusing them here too would also stop conversions and drawings of working Python programs, so either that is accepted or the position is computed from a stored receiver. | small, decision |
+| **Other negative bounds of parts.** `t[-2:]` of a variable is written with the length; `t[-n:]` and `words[0][-2:]` are refused (`UnsupportedReason.SliceFromEnd`). Counting bounds from the end in a run as single positions do would silently give wrong parts of short lists (`xs[len(xs) - 5:]` of three items), so supporting them needs a design for bounds before the start. | medium |
+| **A part of a called list up to its end** (`xs()[2:]`) calls `xs()` twice after a conversion, since the end is written as its length. Parts of texts leave the end out or are refused (`TextIntrinsics.toEnd`, `SnapTextPart`); lists need the same. | small |
 | **Frame view of Python like [Strype](https://strype.org)** (low priority). Recommended if it comes up again: rebuild it on our syntax tree as a third mode of the Python tab beside code and diagram, with the text as the stored state; do not embed the original (a fork with Vue, it rejects type hints and rewrites the text). Then open `.spy` projects as Python; a stage for `strype.graphics` needs a design of its own. | larger |
 | **Reproduce in the browser:** text selection errors other than an invisible selection; code missing after reopening a task; lines jumping when clicking through the code. Fix what still happens. | small |
 | **Structogram (Nassi-Shneiderman) as another view** beside the flowchart. (#83) | medium |
 | **Block editor: pick values from a list.** The value popup takes typed text; offer the known variables and typical literals to choose from. (#84) | small to medium |
 | **Block editor: shape for several possible types.** Every type without a shape of its own (union, list, class, any) is drawn as the same "duck"; mark the possible types with small symbols. (#81) | medium |
 | **`requests` library for Python programs**, for workbook tasks with real web data. Runs with Pyodide only. Design needed: which addresses are allowed, CORS. (#86) | larger |
+| **Robot and Arduino that run outside the workbook.** A downloaded program's `Robot` and `Arduino` classes only declare their commands, which do nothing or answer a fixed value (`RobotLibrary`, `ArduinoLibrary`). They should simulate the world and the board on their own, in Java and Python, as the downloaded Java `Turtle` draws on its own. Their sources then lie beside `Turtle.java` as files. | larger |
 
 ## LLM hints
 
@@ -44,6 +46,8 @@ Instead of many hints in task texts, the editors get a tutorial told as a pictur
 | **Snap, chapter 3, tasks 3 and 4** suddenly could no longer be edited. Investigate. | unclear |
 | **Image editor for sketch tasks.** "Sketch the output, e.g. in Paint" (PRIMM 2.1 and similar) needs a drawing field instead of a text field. | medium to large |
 | **Evaluating the study mode's answers.** They are [saved only](../../architecture/workbook-interaction-architecture.md#the-study-modes-questions); showing them to teachers would name who disliked a task, so an evaluation without names fits a study better. Needs a design of its own. | medium |
+| **Every text in a box.** Go through the existing workbooks for texts and pictures that stand loose in a section, and give each a box with a heading ([rule](../../lookandfeel/workbook-boxes.md)). Show each change before and after. | medium, content |
+| **More pictures of real bags in the embroidery workbook**, as motivation: bags that learners stitched, near the masterpiece (8.1) for example. | small, content, needs photos |
 | **Old sites point to the local editors.** Later, once both editors are live: kmeans.eu leads to the cluster lab (`/editor/cluster-lab`), netvisard.de to the network trainer (`/editor/network-trainer`). Keep these two addresses stable. | small, on the old sites |
 | **Licenses.** Decided: our code AGPLv3 or later, like the bundled Snap; workbook texts and our own images CC BY-NC-SA 4.0 for now. Not in effect yet: Andre puts them in place in person, with legal advice. Until then add no license files, neither ours nor the AGPL text for Snap. | legal, not a coding task |
 | **Half points in the correction CSV.** The teachers' CSV (`ReviewSheet`) writes "2.5", which German Excel does not read as a number. | small |
@@ -51,6 +55,8 @@ Instead of many hints in task texts, the editors get a tutorial told as a pictur
 | **Make the place of grading more obvious**, e.g. an arrow fading in beside the panel that points to the check button when nobody checks for 10 s after answering. Designed in its own thread. | medium |
 | **Read sample solutions only when needed.** Opening a workbook reads every sample solution in it, which takes seconds for the 365 programs of the shape of the day. The shape of the day avoids it by building only the opened shape; reading on demand would help every workbook with sample solutions, and the gallery. Changes `ShapeTarget` and the graders with their saved format. Needs a design of its own. | larger |
 | **Teachers adapt a workbook for their class:** leave out sections or tasks (or put a text in their place), switch hints on or off (privacy). The workbook editor can already remove elements from a copy, but learners cannot open the copy ([workbook editor: open work](../workbook-editor/open-work.md)). Needs a design of its own. (#97) | larger |
+| **Exceptions, second step** (Java and Python), after the first step and inheritance: exception classes of the learner's own and `finally`. The first step knows only built-in kinds of errors. | larger |
+| **Unused worker commands.** Only tests call `worker.parseSnapXml` and `worker.calculateQrCode`; the QR editor calculates on the page. Use them or remove them, apart from the `ProgramForms` work. | small |
 
 ## Migrated workbooks: own design sessions
 
@@ -70,7 +76,7 @@ From the review of all migrated workbooks. Andre wants all three; the open quest
 | To-do | Effort |
 | --- | --- |
 | **Predictions by drawing.** Predicting what a program draws ([predict and run](../../lookandfeel/predict-run.md)) is done in words so far. A small drawing tool (the image editor for sketch tasks above), or a choice of drawings until then, would suit it better; a choice needs an `answerContent` of its own. The compression workbook's `PreviousAnswer` could become a predicted run's sibling or be replaced by it. | medium |
-| **Value tables instead of free text.** Questions about values while a program runs, such as `i mod 2` in embroidery 5.1 (seven number fields) and the Koch curve's lines and width per level in embroidery 6.1, become an `AnswerTableInteraction` with expected values. No new type; values computed from a run are left out. | small, content |
+| **Value tables instead of free text.** Questions about values while a program runs, such as `i mod 2` in embroidery 5.1 (seven number fields), become an `AnswerTableInteraction` with expected values. No new type; values computed from a run are left out. | small, content |
 
 ### Image recognition workbook
 

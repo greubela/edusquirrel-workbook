@@ -45,7 +45,9 @@ sealed trait WorkbookElement {
   val associatedFactory: WorkbookElementFactory[? <: WorkbookElement]
 
   /** The content this element itself shows (not that of its children), whose references the workbook checks
-    * ([[it.evadid.workbook.elements.structure.ContentReferences]]).
+    * ([[it.evadid.workbook.elements.structure.ContentReferences]]) and
+    * whose language maps load first ([[it.evadid.workbook.elements.structure.Workbook.languageMapIds]]), so it names
+    * every text from another map than the workbook's own.
     */
   def shownContents: Seq[WorkbookContent] = Nil
 

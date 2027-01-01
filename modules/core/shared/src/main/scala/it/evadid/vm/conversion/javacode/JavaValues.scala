@@ -127,8 +127,7 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
     val arguments = call.arguments.tail.map(value(_, scope))
     (call.signature.intrinsic.get, method(call, arguments.size)) match {
       case (BeIntrinsic.TextSlice, Some(name)) =>
-        val bounds = if TextIntrinsics.isToEnd(call) then Seq(call.arguments(1)) else call.arguments.tail
-        s"$receiver.$name(${bounds.map(asNumber(_, BeDataType.Int, scope)).mkString(", ")})"
+        s"$receiver.$name(${TextIntrinsics.writtenArguments(call).map(asNumber(_, BeDataType.Int, scope)).mkString(", ")})"
       case (_, Some(name)) => s"$receiver.$name(${arguments.mkString(", ")})"
       case (BeIntrinsic.TextLetter, _) => s"String.valueOf($receiver.charAt(${asNumber(call.arguments(1), BeDataType.Int, scope)}))"
       case (BeIntrinsic.TextSplit, _) => s"WorkbookHelper.split(${value(call.arguments.head, scope)}, ${arguments.head})"

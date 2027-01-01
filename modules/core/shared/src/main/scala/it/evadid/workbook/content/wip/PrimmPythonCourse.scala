@@ -142,11 +142,11 @@ object PrimmPythonCourse {
           PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 3),
           PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 4))),
         PrimmTask(description = false, helpers = 0, Seq(
-          PrimmSubtask(PrimmAnswer.Code("from turtle import *\n\nfor i in range(4):\n    # Fügen Sie hier Ihre Bedingung ein\n    \n    forward(100)\n    right(90)\n"), phrasing = false, hints = 2),
+          PrimmSubtask(PrimmAnswer.Code("from turtle import *\n\nfor i in range(4):\n    # Füge hier deine Bedingung ein\n    \n    forward(100)\n    right(90)\n"), phrasing = false, hints = 2),
           PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 1, image = true))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Code("from turtle import *\nfrom random import *\npenup()\nspeed(1000)\n\nfor i in range(100):\n    x = randint(-300, 300)\n    y = randint(-300, 300)\n    goto(x, y)\n\n    #...\n"), phrasing = false, hints = 0, image = true),
-          PrimmSubtask(PrimmAnswer.Code("from turtle import *\n\nfor i in range(-200, 200, 20):\n    for j in range(-200, 200, 20):\n        goto(i, j)\n        #Fügen Sie hier Ihre Bedingung ein\n        pendown()\n        dot(15)\n        penup()\n"), phrasing = false, hints = 1, image = true)))))
+          PrimmSubtask(PrimmAnswer.Code("from turtle import *\n\nfor i in range(-200, 200, 20):\n    for j in range(-200, 200, 20):\n        goto(i, j)\n        #Füge hier deine Bedingung ein\n        pendown()\n        dot(15)\n        penup()\n"), phrasing = false, hints = 1, image = true)))))
     },
     {
       val program = "a = input(\"Gib hier einen Wochentag ein:\")\nif a == \"Samstag\" or a == \"Sonntag\":\n    print(\"Wochenende!\")\nelif a == \"Freitag\":\n    print(\"Fast Wochenende!\")\nelse:\n    print(\"Noch ein Arbeitstag.\")\n"

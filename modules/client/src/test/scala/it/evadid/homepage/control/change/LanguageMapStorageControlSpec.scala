@@ -17,6 +17,7 @@ import it.evadid.homepage.control.model.{AllDisplayInfo, FullInfo, HomepageInfo}
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import scala.concurrent.{ExecutionContext, Future}
 import com.raquo.airstream.ownership.ManualOwner
+import com.raquo.airstream.state.Var
 
 /** Language maps load from the site's resource files into the page state, which the text signals then show. */
 class LanguageMapStorageControlSpec extends EditorDomSuite {
@@ -45,6 +46,19 @@ class LanguageMapStorageControlSpec extends EditorDomSuite {
       assert(requested.contains("/resources/languageMaps/eva/interactionEditor/map-de.json"), requested.take(5).toString)
       assert(requested.exists(_.endsWith("/locale/lang-de.js")), "Snap's own translations are loaded too")
       assert(info.homepageInfoNow().languageMapStore.loadedSources.nonEmpty)
+    }
+  }
+
+  test("the texts the page shows appear before the other language maps are loaded") {
+    val info = page()
+    val stores = Var(Vector.empty[LanguageMapStorage])
+    info.homepage.signal.map(_.languageMapStore).distinct.foreach(store => stores.update(_ :+ store))(using ManualOwner())
+    info.contentControl.languageStorage.ensureStartup().map { _ =>
+      def groups(store: LanguageMapStorage) = store.languageMaps.keySet.map(_.languageMapId)
+      val loaded = stores.now().map(groups).filter(_.nonEmpty)
+      val shown = info.homepageInfoNow().shownLanguageMaps.map(_.toLowerCase)
+      assertEquals(loaded.headOption, Some(shown))
+      assert(loaded.last.size > shown.size, "the other maps follow")
     }
   }
 

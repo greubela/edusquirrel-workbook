@@ -1,6 +1,6 @@
 package it.evadid.workbook.content
 
-import it.evadid.workbook.content.wip.{CreateAutonomousWeaponsWorkbook, CreateBlockchainWorkbook, CreateCompressionWorkbook, CreateEvacuationWorkbook, CreateFaceRecognitionWorkbook, CreateImageRecognitionWorkbook, CreateJppWorkbook, CreatePhishingWorkbook, CreatePrimmPythonWorkbook, CreateRobotWorkbook, PrimmEdition, CreateTrackingWorkbook}
+import it.evadid.workbook.content.wip.{CreateAutonomousWeaponsWorkbook, CreateBlockchainWorkbook, CreateCompressionWorkbook, CreateEvacuationWorkbook, CreateFaceRecognitionWorkbook, CreateImageRecognitionWorkbook, CreatePhishingWorkbook, CreatePrimmPythonWorkbook, CreateRobotWorkbook, PrimmEdition, CreateTrackingWorkbook}
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
 
@@ -227,8 +227,6 @@ object DigitalWorkbookCatalog {
       () => CreatePrimmPythonWorkbook(PrimmEdition.Course), Maturity.Unstable, topic(LowerSecondary)(Python, Turtle)),
     workbook("primm-python-examples", "Maximilian Droste", "img/art/mockup/caesar-chatgpt.webp",
       () => CreatePrimmPythonWorkbook(PrimmEdition.Examples), Maturity.Unstable, topic(LowerSecondary)(Python, Cryptography)),
-    workbook("jpp", "André Greubel", "img/art/mockup/eva-ide.png", CreateJppWorkbook.apply,
-      Maturity.Unfinished, topic(University)(Programming, Python)),
     Entry("scratch", "Hoang Tang Griep", "img/art/mockup/scratch-flappy.gif",
       Target.Web("https://tanghoang.github.io/arbeitsheft-digital-scratch/chapter/einleitung"), EntryKind.Standalone,
       ready(2026, 4, 22), topic(LowerSecondary)(Scratch)),

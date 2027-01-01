@@ -3,12 +3,14 @@ package it.evadid.vm.conversion.pythoncode
 import it.evadid.core.datastructures.language.AppLanguage.English
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.conversion.binding.WrittenForms
+import it.evadid.vm.conversion.intrinsics.ListIntrinsics
 import it.evadid.vm.conversion.layer.{Messages, PatternInfo}
 import it.evadid.vm.conversion.neutral.NeutralCountingHead
 import it.evadid.vm.types.BeDataType
 
 /** The forms Python's writer writes otherwise than a Python source may, by the types binding knows: it writes every
-  * type (a variable's where it is first assigned, a function's parameters and result, a class's attributes). Binding
+  * type (a variable's where it is first assigned, a function's parameters and result, a class's attributes) and a literal
+  * negative position with the length. Binding
   * reports each at the source it changes, so normalizing and converting say what they add.
   */
 private[conversion] object PythonWrittenForms extends WrittenForms {
@@ -21,7 +23,8 @@ private[conversion] object PythonWrittenForms extends WrittenForms {
   /** Relevant: written back, a constructor of a subclass has `super().__init__()` first, which Python does not call silently. */
   val superConstructorWritten: PatternInfo = PatternInfo("python-super-constructor-written", relevant = true)
 
-  override val patterns: Vector[PatternInfo] = Vector(variableTypeWritten, signatureTypesWritten, attributeTypeWritten, superConstructorWritten)
+  override val patterns: Vector[PatternInfo] = Vector(variableTypeWritten, signatureTypesWritten, attributeTypeWritten, superConstructorWritten,
+    ListIntrinsics.positionWrittenWithLength)
 
   override def taken(value: BeExpression, wanted: BeDataType): Option[PatternInfo] = None
 

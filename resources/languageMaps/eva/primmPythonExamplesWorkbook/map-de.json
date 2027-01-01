@@ -23,7 +23,7 @@
   },
   "caesarImage": {
     "image": "primmPythonExamples/caesar-chatgpt.jpg",
-    "caption": "Kaiser Caesar übergibt einem Boten eine verschlüsselte Nachricht (eigene Bearbeitung).",
+    "caption": "Kaiser Caesar übergibt einem Boten eine verschlüsselte Nachricht (eigene Bearbeitung)",
     "copyright": {
       "licence": "cc-by-nc-sa-4.0",
       "author": "ai"
@@ -64,8 +64,8 @@
     "markdown": "Eine `for`-Schleife in dieser Form wiederholt den unter ihr eingerückten Code so oft, wie es Werte in der Variable `b` gibt. Dabei wird der jeweils aktuell aufgerufene Wert in der Variable `a` gespeichert.\n\nHandelt es sich bei Variable `b` um einen String, so wird die Schleife für jedes Zeichen im String durchlaufen. Beispiel: `for char in \"Hallo\":` gibt nacheinander `H`, `a`, `l`, `l`, `o` zurück."
   },
   "caesarHelper6Title": "Unicode-Tabelle",
-  "caesarHelper6Text": "Die Unicode-Tabelle ist eine standardisierte Zuordnung von Zeichen zu Zahlen. Sie stellt sicher, dass die als Zahl gespeicherten Zeichen auf jedem digitalen Gerät das gleiche Zeichen darstellen. In diesem Fall werden Buchstaben durch ihre Unicode-Werte dargestellt. Ein Ausschnitt der Unicode-Tabelle für Großbuchstaben ist in Aufgabe 1 zu finden.",
-  "caesarT0Title": "Aufgabe 1: Den Code beschreiben",
+  "caesarHelper6Text": "Die Unicode-Tabelle ist eine standardisierte Zuordnung von Zeichen zu Zahlen. Sie stellt sicher, dass die als Zahl gespeicherten Zeichen auf jedem digitalen Gerät das gleiche Zeichen darstellen. In diesem Fall werden Buchstaben durch ihre Unicode-Werte dargestellt. Ein Ausschnitt der Unicode-Tabelle für Großbuchstaben ist in „Den Code beschreiben“ zu finden.",
+  "caesarT0Title": "Den Code beschreiben",
   "caesarT0Description": {
     "markdown": "In dieser Aufgabe sollst du den Code analysieren und verstehen, was er macht. Anschließend sollst du eine Prognose über die Ausgabe des Codes treffen. **Führe den Code dazu noch nicht aus**, sondern versuche, die Ausgabe nur durch das Lesen des Codes zu ermitteln."
   },
@@ -105,10 +105,10 @@
     "markdown": "- Beim Aufruf des gesamten Codes wird zunächst ...\n- Zuerst wird der Text aus der Variable ...\n- ... wird in der Bedingung `if` überprüft, ob ...\n- Danach wird ...\n- ... innerhalb der Schleife ...\n- Am Ende wird das Ergebnis ...\n- Die Funktion `shift_character()` überprüft ...\n- In der Funktion `caesar_encrypt()` wird jeder Buchstabe ..."
   },
   "caesarT0S3Task": "Nenne die erwartete Ausgabe.",
-  "caesarT1Title": "Aufgabe 2: Den Code ausführen",
+  "caesarT1Title": "Den Code ausführen",
   "caesarT1S0Task": "Führe den Code aus.",
   "caesarT1S1Task": "Vergleiche das Ergebnis mit deiner Vorhersage und erkläre, ob und warum deine Vorhersage korrekt war oder warum das Ergebnis abweicht.",
-  "caesarT2Title": "Aufgabe 3: Den Code analysieren",
+  "caesarT2Title": "Den Code analysieren",
   "caesarT2S0Task": {
     "markdown": "Nenne den Datentyp, der in der Funktion `caesar_encrypt()` im Parameter `text` übergeben wird."
   },
@@ -299,7 +299,7 @@
   "caesarT2S7Explanation3": {
     "markdown": "Der Code wandelt mit der Funktion `upper()` in Zeile 3 alle Zeichen in Großbuchstaben um, bevor sie verschlüsselt werden."
   },
-  "caesarT3Title": "Aufgabe 4: Den Code verbessern",
+  "caesarT3Title": "Den Code verbessern",
   "caesarT3Helper0Title": "Unicode-Tabelle (Zeichen 88 bis 102)",
   "caesarT3Helper0Text": {
     "markdown": "| Position | Zeichen | Unicode |\n| --- | --- | --- |\n| ... | | |\n| 24 | X | 88 |\n| 25 | Y | 89 |\n| 26 | Z | 90 |\n| 27 | `[` | 91 |\n| 28 | `\\` | 92 |\n| 29 | `]` | 93 |\n| 30 | `^` | 94 |\n| 31 | `_` | 95 |\n| 32 | `` ` `` | 96 |\n| 33 | a | 97 |\n| 34 | b | 98 |\n| 35 | c | 99 |\n| 36 | d | 100 |\n| 37 | e | 101 |\n| 38 | f | 102 |\n| ... | | |"
@@ -361,7 +361,7 @@
   "caesarT3S8Hint2": {
     "markdown": "Die zuvor genannten Schritte kannst du mit folgendem Code umsetzen:\n\n1. `position = ord(char) - ord('A')`\n2. `position = position + shift`\n3. `position = position % 26`"
   },
-  "caesarT4Title": "Aufgabe 5: Den Code erweitern",
+  "caesarT4Title": "Den Code erweitern",
   "caesarT4Description": {
     "markdown": "Du konntest den verschlüsselten Text `\"EVZE, ZTY YRSV DVZE VJJVE MVIXVJJVE. VJ XZSK JGRVKVI ELUVCE LEU VZJ ZE UVI TRWVKVIZR!\"`, der zwischen zwei Mitschüler\\*innen ausgetauscht wurde, abfangen. Wie kannst du nun möglichst schnell erfahren, worum es in der Nachricht geht?"
   },
@@ -369,7 +369,7 @@
     "markdown": "Ergänze den Code um eine Funktion `caesar_decrypt` zum Entschlüsseln eines Strings, der vorher mit dem Caesar-Chiffre verschlüsselt wurde. Die Funktion sollte wie bisher die Parameter `text` und `shift` als Eingabe erhalten. Nutze die bestehende Funktion `shift_character()`, ohne diese zu verändern."
   },
   "caesarT4S0Hint0": "Denk darüber nach, wie du die Richtung der Verschiebung umkehren kannst.",
-  "caesarT4S0Hint1": "Kopiere den ursprünglichen Code bzw. deine Version aus Aufgabe 4. An welcher Stelle kannst du die Richtung umkehren?",
+  "caesarT4S0Hint1": "Kopiere den ursprünglichen Code bzw. deine Version aus „Den Code verbessern“. An welcher Stelle kannst du die Richtung umkehren?",
   "caesarT4S0Hint2": {
     "markdown": "Ein möglicher Ansatz für die Funktion (noch mit Lücken):\n\n```python\ndef caesar_decrypt(text, shift):\n    result = \"\"\n    for char in text:\n        # TODO\n    return result\n```"
   },
@@ -397,7 +397,7 @@
   "caesarT4S3Hint0": "Wäre es sinnvoll, die Häufigkeit von Buchstaben im Text zu analysieren?",
   "caesarT4S3Hint1": {
     "image": "primmPythonExamples/caesar-buchstabenhaeufigkeit.png",
-    "caption": "Durchschnittliche Buchstabenhäufigkeit in deutschen Texten: E, N, I, R und S kommen am häufigsten vor.",
+    "caption": "Durchschnittliche Buchstabenhäufigkeit in deutschen Texten: E, N, I, R und S kommen am häufigsten vor",
     "copyright": {
       "licence": "cc-by-nc-sa-4.0",
       "author": "Maximilian Droste, Daten: Duden",
@@ -405,7 +405,7 @@
     }
   },
   "caesarT4S3Hint2": "Wäre es möglich, den entschlüsselten Text auf bekannte und lesbare Wörter zu überprüfen?",
-  "caesarT5Title": "Aufgabe 6: Neuen Code schreiben (Zusatzaufgabe)",
+  "caesarT5Title": "Neuen Code schreiben (Zusatzaufgabe)",
   "caesarT5Description": {
     "markdown": "Es dauerte nicht lange, bis das Caesar-Verfahren einer breiteren Masse bekannt war und nicht mehr als sicher galt. Im 16. Jahrhundert begannen Mönche, das Verfahren um eine weitere Dimension zu erweitern: Statt einer einfachen Verschiebung des Alphabets wurde nun für jeden Buchstaben eine unterschiedliche Verschiebung genutzt. Wegen dieser für damalige Verhältnisse komplexen Methode galt sie lange Zeit als die „unentzifferbare Chiffre“ ([Schrödel, 2008](https://doi.org/10.1080/01611190802336097)).\n\nSpäter entwickelte Blaise de **Vigenère** das Verfahren weiter, weshalb es nach ihm benannt wurde.\n\nDie verschiedenen Caesar-Verschiebungen im Vigenère-Chiffre werden durch ein Schlüsselwort bestimmt. Dieser Schlüssel wird wiederholt, um die Länge des Klartextes zu erreichen. Der Vigenère-Chiffre ist deutlich sicherer als der Caesar-Chiffre, da die Verschiebung für jeden Buchstaben unterschiedlich ist. Macht ihn das wirklich unentzifferbar?\n\nIn der folgenden Aufgabe sollst du einen neuen Code schreiben, der dieses Verfahren umsetzt. Du kannst dabei auf den bereits geschriebenen Code für den Caesar-Chiffre zurückgreifen."
   },
@@ -414,14 +414,14 @@
   },
   "caesarT5S0Image": {
     "image": "primmPythonExamples/vigenere-chatgpt.jpg",
-    "caption": "Der Abt Blaise de Vigenère zeigt seine Verschlüsselungstabelle (eigene Bearbeitung).",
+    "caption": "Der Abt Blaise de Vigenère zeigt seine Verschlüsselungstabelle (eigene Bearbeitung)",
     "copyright": {
       "licence": "cc-by-nc-sa-4.0",
       "author": "ai"
     }
   },
   "caesarT5S0Hint0": "Denk darüber nach, wie du die Verschiebung für jeden Buchstaben des Textes anpassen kannst.",
-  "caesarT5S0Hint1": "Kopiere den ursprünglichen Code bzw. deine Version aus Aufgabe 4. An welcher Stelle musst du die Verschiebung anpassen?",
+  "caesarT5S0Hint1": "Kopiere den ursprünglichen Code bzw. deine Version aus „Den Code verbessern“. An welcher Stelle musst du die Verschiebung anpassen?",
   "caesarT5S0Hint2": {
     "markdown": "Ein möglicher Ansatz für die Funktion (noch mit Lücken):\n\n```python\ndef vigenere_encrypt(text, key):\n    result = \"\"\n    key_length = len(key)\n    for i, char in enumerate(text):\n        # TODO\n    return result\n```"
   },
@@ -431,7 +431,7 @@
   },
   "notenImage": {
     "image": "primmPythonExamples/zeugnis_bearbeitet.jpg",
-    "caption": "Ein Zeugnis mit verschiedenen Schulnoten von sehr gut bis befriedigend (eigene Bearbeitung).",
+    "caption": "Ein Zeugnis mit verschiedenen Schulnoten von sehr gut bis befriedigend (eigene Bearbeitung)",
     "copyright": {
       "licence": "third-party",
       "author": "iStock/Bildungsministerium NRW",
@@ -492,7 +492,7 @@
   "notenHelper8Text": {
     "markdown": "Mit dem Code `print()` wird das Ergebnis der Funktion `zeugnis_bewertung` ausgegeben. In diesem Fall wird die Variable `noten` an die Funktion übergeben, um den Notendurchschnitt zu berechnen."
   },
-  "notenT0Title": "Aufgabe 1: Den Code beschreiben",
+  "notenT0Title": "Den Code beschreiben",
   "notenT0Description": {
     "markdown": "In dieser Aufgabe sollst du den Code analysieren und verstehen, was er macht. Anschließend sollst du eine Prognose über die Ausgabe des Codes treffen. **Führe den Code dazu noch nicht aus**, sondern versuche, die Ausgabe nur durch das Lesen des Codes zu ermitteln."
   },
@@ -524,10 +524,10 @@
   "notenT0S2Task": {
     "markdown": "Nenne die erwartete Ausgabe der Funktion `zeugnis_bewertung()` beim Ausführen aller Code-Zeilen, also mit den Werten `noten = [1, 4, 3, 5, 2]`."
   },
-  "notenT1Title": "Aufgabe 2: Den Code ausführen",
+  "notenT1Title": "Den Code ausführen",
   "notenT1S0Task": "Führe den Code aus.",
   "notenT1S1Task": "Vergleiche das Ergebnis mit deiner Vorhersage und erkläre, ob und warum deine Vorhersage korrekt war oder warum das Ergebnis abweicht.",
-  "notenT2Title": "Aufgabe 3: Den Code analysieren",
+  "notenT2Title": "Den Code analysieren",
   "notenT2S0Task": {
     "markdown": "Nenne die Anzahl, wie häufig die `for`-Schleife in Zeile 3 durchlaufen wird."
   },
@@ -632,7 +632,7 @@
     "markdown": "- Wenn die Noten in der Variable `noten` geändert werden, dann ...\n- Die Schleife wird (nicht) mehr/weniger oft durchlaufen, weil ...\n- Die Ausgabe der Funktion könnte sich ändern/bleibt gleich/wird sich auf jeden Fall ändern, weil ..."
   },
   "notenT2S7Hint0": "Welche Auswirkungen hat eine Änderung der Werte auf die Schleife und die Ausgabe der Funktion?",
-  "notenT3Title": "Aufgabe 4: Den Code verbessern",
+  "notenT3Title": "Den Code verbessern",
   "notenT3S0Task": {
     "markdown": "Nenne und begründe, welche Ausgaben du beim Ausführen des Codes erwartest, wenn der Notendurchschnitt entweder `2.1` oder `4` beträgt."
   },
@@ -701,7 +701,7 @@
   "notenT3S8Hint4": {
     "markdown": "In folgendem Code-Ausschnitt musst du noch die passenden Zahlenbereiche statt des `X` ergänzen:\n\n```python\nif X <= note <= X:\n    gesamt = gesamt + note\n```"
   },
-  "notenT4Title": "Aufgabe 5: Neuen Code schreiben",
+  "notenT4Title": "Neuen Code schreiben",
   "notenT4S0Task": {
     "markdown": "Schreibe eine Funktion `ausgaben_bewerten()`, die eine Liste von Geldbeträgen als Parameter erhält und die Gesamtausgaben berechnet. Die Funktion soll anschließend eine Bewertung zurückgeben, die angibt, ob die Ausgaben im Rahmen des Budgets liegen oder ob sie zu hoch sind.\n\nEine beispielhafte Ausgabenliste könnte so aussehen: `beträge = [5, 10, 3, 2]`. Wurden insgesamt weniger als 20 Euro ausgegeben, soll die Funktion `\"Budget eingehalten\"` zurückgeben. Wurden zwischen 20 und 40 Euro ausgegeben, soll die Funktion `\"Budget überschritten\"` zurückgeben. Wurden mehr als 40 Euro ausgegeben, soll die Funktion `\"Budget stark überschritten\"` zurückgeben."
   },
@@ -734,7 +734,7 @@
   "checkBudget": "Ausgaben von 18, 25 und 50 Euro ergeben „Budget eingehalten“, „Budget überschritten“ und „Budget stark überschritten“.",
   "shortAnswerCriterion": "Die Antwort ist richtig, wenn sie inhaltlich der Lösung entspricht. Wortlaut, Schreibweise, Groß- und Kleinschreibung, Artikel, Synonyme und die Sprache (Deutsch, Englisch oder Dänisch) spielen keine Rolle; ein ganzer Satz ist ebenso richtig wie ein einzelnes Wort. Verrate bei einer falschen Antwort nicht die Lösung, sondern sag, wo im Code die Lernenden noch einmal nachsehen sollten.",
   "programTextTitle": "Der Programmtext",
-  "comparePredictionHint0": "Schau dir deine Vorhersage aus Aufgabe 1 noch einmal an und vergleiche sie Schritt für Schritt mit dem, was das Programm ausgibt oder zeichnet.",
+  "comparePredictionHint0": "Schau dir deine Vorhersage aus „Den Code beschreiben“ noch einmal an und vergleiche sie Schritt für Schritt mit dem, was das Programm ausgibt oder zeichnet.",
   "comparePredictionHint1": "Weicht das Ergebnis ab, such die Zeile, ab der deine Vorhersage nicht mehr stimmt, und überlege, was dieser Befehl tatsächlich macht.",
   "codeHelpersTitle": "Weitere Erklärungen"
 }

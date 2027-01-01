@@ -40,8 +40,8 @@ rejects malformed values.
   resources, with its copyright (`licence`: `cc`, `cc-by-sa-2.0`, `cc-by-sa-3.0`,
   `cc-by-nc-sa-4.0`, `public-domain`, `unsplash`, `third-party` or `unknown`; `author`: a name, `ai` or `unknown`; optionally `source`: the web address
   it was taken from) and optionally its caption (any text), which is shown below it and
-  is its alternative text. The caption describes the image in a few words; author and
-  licence follow it in brackets, linked to the source, `unknown` ones left out (`CopyrightInfo.credit`): “A tower
+  is its alternative text. The caption describes the image in a few words, without a
+  closing full stop, as author and licence follow it in brackets, linked to the source, `unknown` ones left out (`CopyrightInfo.credit`): “A tower
   (AI-generated, CC BY-NC-SA 4.0)”. So neither the caption nor the text around it repeats them.
   Pictures the team made are `cc-by-nc-sa-4.0` with their maker as the author; logos and
   trademarks shown in them stay their owners'. `third-party` is someone else's work
@@ -137,8 +137,10 @@ a selection field, a key type and its `LanguageKey`.
 - The flags offer only languages with some translation; a partly translated one is
   greyed out and names its share. [TranslationCoverage](../../modules/core/shared/src/main/scala/it/evadid/core/datastructures/language/TranslationCoverage.scala)
   defines this once: a language's entries among English's (the fallback) in the
-  groups the page shows (`HomepageSignalInfo.translationCoverage`: `basic`,
-  `interactionEditor`, `login` and the open workbook's title group); complete
+  groups the page shows (`HomepageInfo.shownLanguageMaps`: `basic`,
+  `interactionEditor`, `login` and the groups of the open workbook's title and contents
+  (`Workbook.languageMapIds`), or the catalogue's without a workbook; not those only some
+  pages name in code, such as `workbookEditor` and `sitePage`); complete
   from 95 %.
 - Read content with `HomepageSignalInfo.contentSignal(id)` or its text with
   `textSignal(id)` (`textSignal(id, values)` fills a template). All of them, and core

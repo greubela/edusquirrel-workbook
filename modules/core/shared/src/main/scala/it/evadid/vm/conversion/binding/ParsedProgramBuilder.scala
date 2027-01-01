@@ -362,10 +362,10 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
 
   private def arguments(parsed: Seq[NeutralExpression]): ParseStep[List[BeExpression]] = ParseStep.traverse(parsed)(expression)
 
-  /** A table of `element`s, or of what its value is. */
+  /** A table of `element`s, or of what its value is. Every language computes the number of rows once. */
   private def table(made: E.ListTable, element: Option[BeDataType]): ParseStep[BeExpression] =
     arguments(Seq(made.rows, made.columns, made.value)).map { parts =>
-      if parts.forall(ListFunctionality.recomputable) then
+      if parts.tail.forall(ListFunctionality.recomputable) then
         ListFunctionality.table(parts.head, parts(1), parts(2), element.getOrElse(ListFunctionality.commonType(parts.drop(2))))
       else BeExpressionUnsupported(parts.map(written).mkString("[", "][", "]"), Some(language), UnsupportedReason.TableParts)
     }
@@ -506,13 +506,14 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
     }
 
   /** The position or key `index` of `receiver` (built as `collection`): with `fromEnd` (Python), a negative whole-number
-    * literal index of a list counts from its end, `xs[-1]` is `xs[len(xs) - 1]`, unless the receiver would have to be
-    * computed twice; a dictionary's key stays as it is.
+    * literal index of a list counts from its end, `xs[-1]` is `xs[len(xs) - 1]`, which it reports, unless the receiver would
+    * have to be computed twice. Other positions stay as written and count from the end in the shared tree too; the writers of other
+    * languages report them ([[it.evadid.vm.conversion.writing.PositionsFromEnd]]). A dictionary's key stays as it is.
     */
   private def indexOf(collection: BeExpression, receiver: NeutralExpression, index: NeutralExpression, fromEnd: Boolean): ParseStep[BeExpression] =
     (collection.staticInformationExpression.staticType, E.wholeNumber(index)) match {
       case (_: ListType | BeDataType.String, Some(position)) if fromEnd && position < 0 && repeatable(receiver) =>
-        expression(E.Binary(NeutralOperator.Minus, E.Call(Seq("len"), Seq(receiver)), E.Literal((-position).toString)))
+        applying(ListIntrinsics.writtenWithLength(position)).flatMap(_ => expression(ListIntrinsics.beforeEnd(receiver, -position)))
       case _ => expression(index)
     }
 
@@ -520,22 +521,6 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
     case _: E.Name | E.Self => true
     case E.Member(inner, _) => repeatable(inner)
     case _ => false
-  }
-
-  /** Whether [[indexOf]] leaves `bound` (Python) a negative number, which counts from the end in Python alone. A
-    * calculation that starts with a minus (`-n - 1`, `-2 * n`) is taken for one, unless it adds the length
-    * (`-n + len(t)`) or adds to a number (`-1 + n`).
-    */
-  private def staysFromEnd(receiver: NeutralExpression, bound: NeutralExpression): Boolean = {
-    def startsNegative(value: NeutralExpression): Boolean = value match {
-      case E.Binary(NeutralOperator.Plus, _, E.Call(Seq("len"), _)) => false
-      case E.Binary(NeutralOperator.Plus, left, _) => E.wholeNumber(left).isEmpty && startsNegative(left)
-      case E.Binary(NeutralOperator.Minus | NeutralOperator.Times | NeutralOperator.FloorDivide, left, _) => startsNegative(left)
-      case E.Unary(NeutralOperator.Minus, _) => true
-      case _ => false
-    }
-
-    E.wholeNumber(bound).fold(startsNegative(bound))(position => position < 0 && !repeatable(receiver))
   }
 
   /** Operators that also take lists, sets and dictionaries as they did before collections were typed: comparing them and
@@ -650,15 +635,15 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
     case E.Member(receiver, name) => calls.memberAccess(receiver, name)
     case E.Construct(className, values) => arguments(values).flatMap(calls.construct(className, _))
     case E.ConstructSuper(values) => arguments(values).flatMap(calls.constructSuper)
-    case E.ListOperation(NeutralListOperation.Slice, receiver, Seq(start, end), written, true) if Seq(start, end).exists(staysFromEnd(receiver, _)) =>
-      located(BeExpressionUnsupported(written.fold(s"${describe(receiver)}[...:...]")(_._1), Some(language), UnsupportedReason.SliceFromEnd), written.map(_._2))
     case E.ListOperation(NeutralListOperation.Slice, receiver, Seq(start, end), written, fromEnd) => for {
       list <- expression(receiver)
       from <- indexOf(list, receiver, start, fromEnd)
       to <- indexOf(list, receiver, end, fromEnd)
+      source = written.fold(s"${describe(receiver)}[...:...]")(_._1)
       built <- (list.staticInformationExpression.staticType match {
+        case _: ListType | BeDataType.String if fromEnd && Seq(from, to).exists(BeUseValue.startsNegative) => BeExpressionUnsupported(source, Some(language), UnsupportedReason.SliceFromEnd)
         case BeDataType.String => TextIntrinsics.call(BeIntrinsic.TextSlice, list, List(from, to))
-        case _ => listOperation(list, BeIntrinsic.ListSlice, List(from, to), written.fold(s"${describe(receiver)}[...:...]")(_._1),
+        case _ => listOperation(list, BeIntrinsic.ListSlice, List(from, to), source,
           UnsupportedReason.SliceLists)
       }) match {
         case unsupported: BeExpressionUnsupported => located(unsupported, written.map(_._2))
