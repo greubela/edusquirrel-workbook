@@ -5,7 +5,6 @@ import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.conversion.layer.{SourceIdentity, StructurePath}
 import it.evadid.vm.conversion.{CallDefinitions, ExecutionModule, ExecutionRecording, MainEntry, ProgrammingStateConverter, ReadState, UnitTestModule}
-import it.evadid.vm.diagnostics.DiagnosticKind
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateSnapStructured, ProgrammingStateTextBased}
 import it.evadid.vm.state.snap.SnapBlockMarks
 import it.evadid.vm.execution.python.PythonRuntime
