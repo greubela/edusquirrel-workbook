@@ -8,7 +8,7 @@ import it.evadid.vm.conversion.javacode.JavaProfile
 import it.evadid.vm.conversion.pythoncode.PythonProfile
 import it.evadid.vm.conversion.snapcode.SnapProfile
 import it.evadid.vm.code.defining.BeDependency
-import it.evadid.vm.conversion.layer.{PipelineResult, SyncPipeline}
+import it.evadid.vm.conversion.layer.{BehaviorDifference, PipelineResult, SyncPipeline}
 import it.evadid.vm.conversion.project.ProgrammingProjectFormat
 import it.evadid.vm.conversion.writing.LanguageWriter
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression}
@@ -85,6 +85,12 @@ trait ReadLanguageProfile extends LanguageProfile {
     * ([[it.evadid.vm.conversion.binding.WrittenForms]]).
     */
   private[conversion] def writtenForms: WrittenForms
+
+  /** What reading reports where a source of the language writes a negative position in a list or text
+    * ([[it.evadid.vm.code.usage.BeFunctionCall.positionFromEnd]]), which counts from the end in the shared tree; none
+    * where the language means it so or nothing is reported.
+    */
+  private[conversion] def positionFromEnd: Option[BehaviorDifference]
 
   /** A program's bound top-level statements in the order and form the language runs them. */
   private[conversion] def arranged(statements: List[BeExpression]): List[BeExpression]

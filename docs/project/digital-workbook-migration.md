@@ -4,7 +4,8 @@ Open work: what of the classic PDF/ZIP workbooks is not yet native. The inventor
 
 ## Intentional classic/digital coexistence
 
-Every classic PDF/ZIP stays downloadable, in the catalogue's section **Lokal oder zum Ausdrucken** (`EntryKind.Download`).
+Every classic PDF/ZIP stays downloadable, in the catalogue's section **Lokal oder zum Ausdrucken** (`EntryKind.Download`),
+until everything in the native workbooks is finished and accepted. Only then are the PDFs deleted.
 Titles keep both forms
 until content equivalence (tasks, explanations, figures, hints, teacher resources) has been reviewed; a working
 simulator or passing tests do not establish it. Until then do not replace classic links or call a migration finished.
@@ -135,9 +136,9 @@ Max's examples (`examples.htm`, Caesar and grades) are a workbook of their own, 
 `PrimmEdition` each (`Course`, `Examples`); the rules above apply to both. Editors offer Python only.
 
 - Caesar needs Python's `ord`, `chr` and `isalpha`, which are text intrinsics (`TextCode`, `TextFromCode`,
-  `TextIsLetters`; Java `Character.codePointAt`/`Character.toString` and the helper `WorkbookText.isLetters`, Snap
+  `TextIsLetters`; Java `Character.codePointAt`/`Character.toString` and the helper `WorkbookHelper.isLetters`, Snap
   "unicode of"/"unicode as letter", no Snap block for letters), and loops over a text (`for char in text:`): a
-  `BeForEach` over its characters, in Java over `WorkbookText.characters(text)`; Snap has no such loop.
+  `BeForEach` over its characters, in Java over `WorkbookHelper.characters(text)`; Snap has no such loop.
 - Max's letter-frequency picture (from Duden) is a hint card itself, an image entry with caption.
 - Not migrated: the Vigenère worksheet (`02_vigenere.js`), which no page loads and whose tasks 4 and 5 are still
   Caesar's; only Caesar's closing make task (write a Vigenère encryption) is part of the workbook.

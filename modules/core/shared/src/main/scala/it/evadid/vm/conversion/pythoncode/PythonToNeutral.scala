@@ -383,6 +383,8 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
     // `[value] * length` repeats one item; longer lists repeated have no shared form.
     case PythonBinary(_, PythonList(_, Vector(item)), PythonBinaryOperator.Times, length) => E.ListFilled(expression(length), expression(item))
     case PythonBinary(_, length, PythonBinaryOperator.Times, PythonList(_, Vector(item))) => E.ListFilled(expression(length), expression(item))
+    case PythonTable(rows, columns, item) => E.ListTable(expression(rows), expression(columns), expression(item))
+    case comprehension: PythonComprehension[Adjusted] => throw IllegalStateException(s"The comprehension ${text(comprehension)} reached the lowering.")
     case PythonName(_, "self") => E.Self
     case PythonName(_, name) => E.Name(name)
     case PythonUnary(_, operator, operand) => E.Unary(NeutralOperator.bySymbol(operator.symbol).get, expression(operand))

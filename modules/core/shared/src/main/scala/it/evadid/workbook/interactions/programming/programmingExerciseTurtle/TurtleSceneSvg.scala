@@ -21,6 +21,12 @@ object TurtleSceneSvg:
 
   /** `scene` drawn in a view of `width` by `height` CSS pixels (a square where unmeasured), filling its container; or
     * why no view can display it ([[TurtleScene.displayBounds]]). Texts the turtle wrote are escaped.
+    *
+    * The size serves the look alone: texts, marker and axis names keep their size in pixels in every view, and the axes
+    * fill the container, as on the board that replaces the image. Its cost for the architecture: core needs a size only
+    * the browser can measure, so the caller waits for layout before it draws, and the image suits that one size (in
+    * another it is scaled as a whole). This is nice to have, not essential: where the size gets in the way, a fixed
+    * `viewBox` scaled by CSS may replace it, with texts and marker that scale along and margins beside the drawing.
     */
   def svg(scene: TurtleScene, width: Double, height: Double): Either[String, String] =
     // `ratio` decides what counts as measured: it treats any other view as square.

@@ -7,6 +7,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLan
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.vm.state.*
 import it.evadid.vm.conversion.layer.PipelineLayer
+import it.evadid.core.datastructures.language.MapTexts.getInLanguage
 import munit.FunSuite
 
 class ConversionDiagnosticsSpec extends FunSuite {
@@ -106,12 +107,23 @@ class ConversionDiagnosticsSpec extends FunSuite {
       "snap-unsupported-block" -> true, "snap-green-flag-scripts-in-order" -> true, "intrinsics-read-snap" -> true,
       "neutral-while-to-counting-for" -> true, "whole-literal-to-decimal-literal" -> true, "conversion-to-own-type-left-out" -> true,
       "class-name-capitalized" -> true, "python-variable-type-written" -> true, "python-signature-types-written" -> true,
-      "python-attribute-type-written" -> true))
+      "python-attribute-type-written" -> true, "python-position-written-with-length" -> true))
     val applied = ProgrammingStateConverter.convertToLanguage(
         ProgrammingState.fromRaw("class Main {\n  public static void main(String[] args) {\n    int i = 0;\n    i++;\n  }\n}", Java), Python)
       .appliedPatterns.filter(_.patternId.value.startsWith("java-"))
     assertEquals(applied.map(pattern => pattern.patternId.value -> pattern.relevant),
       Vector("java-increment" -> true, "java-move-main-methods-to-global-code" -> false), "applications carry their pattern's flag")
+  }
+
+  test("a negative position of a variable is reported as written with the length, each where it stands") {
+    val python = ProgrammingState.fromRaw("xs = [1, 2]\nt = 'ISBN'\nprint(xs[-1])\nprint(t[-3:-1], [1, 2][-1])\nxs.pop(-2)\n", Python)
+    val reported = ProgrammingStateConverter.convertToLanguage(python, Java).diagnostics.filter(_.kind match {
+      case DiagnosticKind.AppliedPattern(pattern, _) => pattern.value == "python-position-written-with-length"
+      case _ => false
+    })
+    assertEquals(reported.map(report => report.location.map(_.span.startLine) -> report.message.getInLanguage(English).takeWhile(_ != '.')), Vector(
+      Some(3) -> "The position -1 is written with the length: len(…) - 1", Some(4) -> "The position -3 is written with the length: len(…) - 3",
+      Some(4) -> "The position -1 is written with the length: len(…) - 1", Some(5) -> "The position -2 is written with the length: len(…) - 2"))
   }
 
   test("a Java for loop that does not count is reported where it stands as the while loop it becomes") {

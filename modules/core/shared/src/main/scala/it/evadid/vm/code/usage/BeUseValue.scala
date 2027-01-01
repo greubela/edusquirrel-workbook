@@ -1,7 +1,7 @@
 package it.evadid.vm.code.usage
 
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.defining.BeDefineVariable
+import it.evadid.vm.code.defining.{BeDefineVariable, BeIntrinsic}
 import it.evadid.vm.code.tree.BeExpressionNode
 import it.evadid.vm.io.BeExpressionStructureInfo
 import it.evadid.vm.static.BeExpressionStaticInformation
@@ -36,5 +36,24 @@ object BeUseValue {
     case BeUseValue(BeDataValueLiteral(raw), _) => raw.trim.toIntOption
     case call: BeFunctionCall if call.operatorSymbol.contains("-") && call.arguments.size == 1 => wholeNumber(call.arguments.head).map(-_)
     case _ => None
+  }
+
+  /** Whether the position `value` is taken for a negative number: a negative literal, or a calculation that starts with a
+    * minus (`-n - 1`, `-2 * n`) unless it adds a length (`-n + len(t)`) or adds to a number (`-1 + n`). Whether another
+    * one (`i - 1`) gets negative only running the program shows.
+    */
+  def startsNegative(value: BeExpression): Boolean = wholeNumber(value).fold(value match {
+    case call: BeFunctionCall => (call.operatorSymbol, call.arguments) match {
+      case (Some("-"), Seq(_)) => true
+      case (Some("+"), Seq(left, right)) => !isLength(right) && wholeNumber(left).isEmpty && startsNegative(left)
+      case (Some("-" | "*" | "//"), Seq(left, _)) => startsNegative(left)
+      case _ => false
+    }
+    case _ => false
+  })(_ < 0)
+
+  private def isLength(value: BeExpression): Boolean = value match {
+    case call: BeFunctionCall => call.signature.intrinsic.exists(Set(BeIntrinsic.ListLength, BeIntrinsic.TextLength))
+    case _ => false
   }
 }

@@ -31,7 +31,8 @@ The programs come from `EmbroideryExplorations`; the TurtleStitch projects they 
   chapter of its own before the masterpiece. There the programs keep their stitch blocks and stay TurtleStitch
   downloads (`exploreProject`), since only TurtleStitch shows stitches.
 - The masterpiece is designed in the workbook's editor (`ProgrammingExercise.free`) without a target pattern; the
-  learner then transfers it to TurtleStitch and checks scale, colour and stitch spacing with a supervisor.
+  learner downloads the drawing for the embroidery machine as a DST file and checks scale, colour and
+  stitch spacing with a supervisor.
 
 ## Conditionals and recursion
 

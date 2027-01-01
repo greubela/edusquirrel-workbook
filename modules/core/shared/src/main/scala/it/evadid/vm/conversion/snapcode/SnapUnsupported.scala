@@ -150,6 +150,8 @@ private[vm] object SnapUnsupported {
       case Some("reportListItem" | "doReplaceInList") =>
         arity(if primitive.selector.contains("doReplaceInList") then 3 else 2).orElse(position(0))
       case Some("reportRandom") if primitive.inputs.size != 2 => Some(UnsupportedReason.SnapRandomBounds)
+      // The value and one or two sizes: a list of copies or a table.
+      case Some("reportReshape") if arguments.size == 3 => None
       case Some("reportReshape" | "doAddToList" | "reportRandom" | "reportLetter" | "reportTextSplit" | "reportListContainsItem" | "reportListIndex") => arity(2)
       case Some("doDeleteFromList") => arity(2).orElse(position(0))
       case Some("doInsertInList") => arity(3).orElse(position(1))

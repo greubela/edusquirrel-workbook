@@ -133,10 +133,10 @@
   "sec6Ex1Instr1": "El cuaderno digital aún no está del todo terminado. Por favor, pide a una de las personas supervisoras el cuaderno impreso.",
   "sec7Title": "Sección 7: Cierre",
   "sec7Ex1Title": "Tu obra maestra",
-  "sec7Ex1Instr1": {"html": "Ahora te toca ser creativo (tarea 6 del PDF): diseña tu propio patrón de un solo color en el editor. Usa bucles, funciones, parámetros y, si te ayuda, condiciones o recursión. Esta tarea no tiene un patrón objetivo dado."},
+  "sec7Ex1Instr1": {"html": "Ahora te toca ser creativo: diseña tu propio patrón de un solo color en el editor. Usa bucles, funciones, parámetros y, si te ayuda, condiciones o recursión. Esta tarea no tiene un patrón objetivo dado."},
   "sec7Ex1Instr2": {"html": "Para que el patrón pueda bordarse, debe cumplir las siguientes condiciones:"},
   "sec7Ex1Instr3": {"html": "<ol><li>Como máximo 20 × 20 cm sobre la tela.</li><li>Un solo color (negro, rojo, verde o azul).</li><li>Distancias de puntada adecuadas; la vista previa de la tortuga comprueba la geometría, no si se puede bordar.</li></ol>"},
-  "sec7Ex1Instr4": {"html": "Tu programa se guarda en el cuaderno. Para bordarlo, pásalo a TurtleStitch y guarda allí el proyecto. Revisa la escala, la distancia de puntada y el formato de la máquina con una persona responsable antes de bordar."},
+  "sec7Ex1Instr4": {"html": "Tu programa se guarda en el cuaderno. Descarga tu dibujo para la máquina de bordar como archivo DST. Revisa la escala y la distancia de puntada con una persona responsable antes de bordar."},
   "sec5ModuloIntro": {"byProgrammingLanguage": {
     "Snap": {"markdown": "`i mod 2` es el resto al dividir i entre 2. Escribe el resto para i = 1 hasta 7. ¿Qué restos aparecen en los números pares e impares?"},
     "other": {"markdown": "`i % 2` (se lee «i módulo 2») es el resto al dividir i entre 2. Escribe el resto para i = 1 hasta 7. ¿Qué restos aparecen en los números pares e impares?"}
