@@ -1,9 +1,4 @@
 {
-  "overviewTitle": "Det handler det om",
-  "instructionTitle": "Opgave",
-  "descriptionTitle": "Beskrivelse",
-  "givenTitle": "Allerede færdig",
-  "exampleTitle": "Eksempel",
   "kochCurveTitle": "Koch-kurven",
   "kochExplain0": {"markdown": "Koch-kurven med **rekursionsdybde 0** er et ret linjestykke. På billedet er det 270 langt, så kurven har bredde 270."},
   "kochImage0": {"image": "monks/koch/koch-0.svg", "caption": {"markdown": "Koch-kurve med rekursionsdybde 0 (bredde 270)"}, "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "André Greubel"}},

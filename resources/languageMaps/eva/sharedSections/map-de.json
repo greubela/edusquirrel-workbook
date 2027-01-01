@@ -1,9 +1,4 @@
 {
-  "overviewTitle": "Darum geht es",
-  "instructionTitle": "Aufgabe",
-  "descriptionTitle": "Beschreibung",
-  "givenTitle": "Schon fertig",
-  "exampleTitle": "Beispiel",
   "kochCurveTitle": "Die Koch-Kurve",
   "kochExplain0": {"markdown": "Die Koch-Kurve der **Rekursionstiefe 0** ist eine gerade Strecke. Im Bild ist sie 270 lang, die Kurve hat also die Breite 270."},
   "kochImage0": {"image": "monks/koch/koch-0.svg", "caption": {"markdown": "Koch-Kurve der Rekursionstiefe 0 (Breite 270)"}, "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "André Greubel"}},

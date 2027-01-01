@@ -6,7 +6,7 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
   * the parts of a task's text in their order (docs/lookandfeel/workbook-boxes.md).
   */
 object SharedHeadings {
-  private val key = LanguageMapContentId.inGroup("sharedSections")
+  private val key = LanguageMapContentId.inGroup("sharedHeadings")
 
   val overview: LanguageMapContentId = key("overviewTitle")
   val task: LanguageMapContentId = key("instructionTitle")
