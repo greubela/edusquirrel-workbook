@@ -36,11 +36,11 @@ private[conversion] sealed abstract class JavaTreePattern(override val id: Strin
 /** The text comparisons Java writes as methods are the shared operators: `a.equals(b)` is `a == b`, `!a.equals(b)`
   * is `a != b`. Relevant: written back, `equals` on what is not known as text reads `==`.
   *
-  * Where a class of the program defines `compareTo` itself, its calls stay calls. Read module by module, `comparedElsewhere`
-  * tells whether one of the program's other modules does ([[TextComparisonsToOperators.definesCompareTo]]). A class with
+  * Where a class of the program defines `compareTo` itself, its calls stay calls. Read module by module, `elsewhere`
+  * has the methods of texts the program's other modules define ([[JavaTextMethods]]). A class with
   * its own `equals` has no shared form ([[JavaUnsupported]]).
   */
-private[conversion] final case class TextComparisonsToOperators(comparedElsewhere: Boolean = false)
+private[conversion] final case class TextComparisonsToOperators(elsewhere: Set[(String, Int)] = Set.empty)
   extends JavaTreePattern("java-text-comparisons-to-operators", relevant = true) {
   private def comparison(value: JavaExpression[Normalized]): Option[(JavaExpression[Normalized], JavaExpression[Normalized])] = value match {
     case JavaMethodCall(_, Some(receiver), "equals", Vector(other), _, _) => Some(receiver -> other)
@@ -50,7 +50,7 @@ private[conversion] final case class TextComparisonsToOperators(comparedElsewher
   // The rewrite runs bottom-up: a negation sees its comparison already rewritten. Source cannot negate an unparenthesized
   // comparison (`!a == b` negates `a`), so a negated comparison here was a negated method call.
   override protected def rewrite(program: Program[JavaCompilationUnit[Normalized]]): PartialFunction[JavaAstElement[Normalized], JavaAstElement[Normalized]] =
-    operators(comparedElsewhere || TextComparisonsToOperators.definesCompareTo(program))
+    operators((elsewhere ++ JavaTextMethods.defined(program))("compareTo" -> 1))
 
   /** The rewrite, leaving `compareTo` as calls where it is the program's `own`. */
   private def operators(own: Boolean): PartialFunction[JavaAstElement[Normalized], JavaAstElement[Normalized]] = {
@@ -65,10 +65,13 @@ private[conversion] final case class TextComparisonsToOperators(comparedElsewher
   }
 }
 
-private[conversion] object TextComparisonsToOperators {
-  /** Whether a class of `program` has its own method `compareTo`. */
-  def definesCompareTo(program: Program[JavaCompilationUnit[Normalized]]): Boolean =
-    JavaProgramFacts.of(program).methods.exists((owner, name, arity, _) => owner.nonEmpty && name == "compareTo" && arity == 1)
+/** The methods of texts the patterns read as another form, by name and number of parameters. */
+private[conversion] object JavaTextMethods {
+  private val read = Set("compareTo" -> 1, "toCharArray" -> 0, "split" -> 1)
+
+  /** Those a class of `program` defines itself, whose calls may mean the class's own. */
+  def defined(program: Program[JavaCompilationUnit[Normalized]]): Set[(String, Int)] =
+    JavaProgramFacts.of(program).methods.collect { case (owner, name, arity, _) if owner.nonEmpty && read(name -> arity) => name -> arity }.toSet
 }
 
 /** Parentheses the writers leave out: around a name, literal, call or other primary, around a whole value (an
