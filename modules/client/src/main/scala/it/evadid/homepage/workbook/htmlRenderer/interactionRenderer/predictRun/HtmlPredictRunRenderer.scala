@@ -46,7 +46,7 @@ object HtmlPredictRunRenderer extends AnswerView.Factory[PredictRunInteractionFo
     ElementCard.derived(DerivedContentView.Sources(fullInfo), element.result).contentElement
 
   private def prediction(fullInfo: FullInfo, element: PredictRunInteraction): Option[WorkbookInteractionElement[? <: InteractionFormat]] =
-    fullInfo.current.workbookInfo.flatMap(_.loadedWorkbook.contentReferences.interaction(element.prediction))
+    fullInfo.current.workbookInfo.flatMap(_.loadedWorkbook.allContainedInteractionsById.get(element.prediction))
 
   /** What covers the result: the button running the program, once there is a prediction, and what it waits for or does. */
   private def cover(fullInfo: FullInfo, prediction: Option[WorkbookInteractionElement[? <: InteractionFormat]], run: () => Unit): Element = {

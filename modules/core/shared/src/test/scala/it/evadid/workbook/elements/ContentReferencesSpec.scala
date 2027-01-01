@@ -60,7 +60,6 @@ class ContentReferencesSpec extends FunSuite {
 
     val guess = TextInteraction(ElementId("guess"))
     val references = workbook(guess, run("guess")).contentReferences
-    assertEquals(references.interaction(ElementId("guess")), Some(guess))
     assertEquals(references.runsPredictedBy(ElementId("guess")), Seq(run("guess")))
     assertEquals(references.runsPredictedBy(ElementId("run-guess")), Nil)
     val failure = intercept[IllegalArgumentException](workbook(guess, run("elsewhere"), display("note", ContentView.Drawing(DrawingSource.Fixed(square))), run("note")))

@@ -108,7 +108,7 @@ case class Workbook(
   require(downloadProblems.isEmpty, s"Workbook $elementId has sketch downloads it cannot resolve: ${downloadProblems.mkString("; ")}")
 
   /** What the workbook's derived content refers to; every reference holds. */
-  lazy val contentReferences: ContentReferences = ContentReferences(allChildrenFullSubtree)
+  lazy val contentReferences: ContentReferences = ContentReferences(allChildrenFullSubtree, allContainedInteractionsById)
   require(contentReferences.problems.isEmpty, s"Workbook $elementId shows content it cannot resolve: ${contentReferences.problems.mkString("; ")}")
 
 

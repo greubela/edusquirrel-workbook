@@ -72,7 +72,7 @@ object TurtleStepPanel {
     val all = TurtleGraphic.TurtleGraphicProgram(commands).renderMovements
     val upcoming = if all.startsWith(drawn) then all.drop(drawn.size) else Nil
     val lines = drawn.zipWithIndex.map { (movement, index) =>
-      RenderedLine(movement.start, movement.end, if index >= newFrom then LineResult.Current else LineResult.Neutral, movement.jump, movement.color)
+      RenderedLine(movement.start, movement.end, if index >= newFrom then LineResult.Current else LineResult.Neutral, movement.jump)
     } ++ upcoming.map(movement => RenderedLine(movement.start, movement.end, LineResult.Upcoming, movement.jump))
     val angles = done.renderAngles.map(angle =>
       RenderedAngle(angle.vertex, angle.fromHeading, angle.degrees, angle.lineBefore, angle.lineAfter))

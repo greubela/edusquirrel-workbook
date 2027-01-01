@@ -10,3 +10,5 @@ question and prediction, then the program with its result.
   compared one above the other; the program does not move.
 - The prediction's own line stays where it is, faded and unusable, its rail included.
 - The task text before the prediction asks to read the program without running it and does not say what it draws.
+- No other line of the page shows what the program draws: an exercise that starts from the same program shows its
+  program only, or beside it the drawing to recreate; what the answer draws is seen in its editor.

@@ -23,7 +23,7 @@ import it.evadid.core.datastructures.language.LanguageConfig
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.session.user.User
-import it.evadid.workbook.abstractions.{ElementId, InteractionEditorLabel, WorkbookElement}
+import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
 import it.evadid.workbook.elements.structure.{ExerciseSelection, Workbook, WorkbookSection}
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
 import it.evadid.workbook.elements.structure.ExerciseContainer
@@ -273,16 +273,12 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
   private def run(id: String, program: String, prediction: String): WorkbookElement =
     PredictRunInteraction.drawing(ElementId("embroidery-" + id), pythonTurtle(program), ElementId("embroidery-" + prediction))
 
-  /** A program, typed in Python, to change freely: what it draws stands beside what `program` draws unchanged, named `original`. */
-  private def changed(id: ElementId, program: String, original: LanguageMapContentId): ProgrammingExercise = {
-    def drawing(label: LanguageMapContentId, source: ProgramSource) =
-      DerivedContent(WorkbookContent(label), ContentView.Drawing(DrawingSource.DrawnBy(source)))
-
-    val drawings = Seq(drawing(InteractionEditorLabel.ProgrammingEditor("TurtleOutput"), ProgramSource.OwnAnswer),
-      drawing(original, ProgramSource.Fixed(pythonTurtle(program))))
-    ProgrammingExercise(id, pythonTurtle(program), ProgrammingEditorConfig.embroidery,
-      previews = ExercisePreviews.Listed(drawings, drawings.drop(1)))
-  }
+  /** A program, typed in Python, to change freely. Its line shows no drawing, which would give away what a run of
+    * `program` above it covers ([[run]]); the editor shows it beside what `program` draws unchanged, named `original`.
+    */
+  private def changed(id: ElementId, program: String, original: LanguageMapContentId): ProgrammingExercise =
+    ProgrammingExercise(id, pythonTurtle(program), ProgrammingEditorConfig.embroidery, previews = ExercisePreviews.Listed(Nil,
+      Seq(DerivedContent(WorkbookContent(original), ContentView.Drawing(DrawingSource.DrawnBy(ProgramSource.Fixed(pythonTurtle(program))))))))
 
   /** A task to recreate `target`, typed in Python from `initialCode`, compared by its strokes. */
   private def recreate(id: ElementId, target: TurtleGraphic, initialCode: String = ""): ProgrammingExercise =
