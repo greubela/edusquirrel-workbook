@@ -36,11 +36,14 @@ test('the pages\' stylesheets and their local imports all resolve to existing CS
       if (imported) await check(imported);
     }
   }
-  // The pages' stylesheets, relative to the site's root, are listed where the client starts them.
-  const pages=await readFile(path.join(root,sitePages),'utf8');
-  const stylesheets=[...pages.matchAll(/"((?:homepage|resources)\/[^"]+\.css)"/g)].map(match=>match[1]);
-  assert(stylesheets.length>0, 'discover the pages\' stylesheets');
-  for (const stylesheet of stylesheets) await check(path.join(root,stylesheet));
+  // The stylesheets, relative to the site's root: the start image's in the page document, the pages' own where the client
+  // starts them.
+  for (const source of ['homepage/app.html',sitePages]) {
+    const text=await readFile(path.join(root,source),'utf8');
+    const stylesheets=[...text.matchAll(/"((?:homepage|resources)\/[^"]+\.css)"/g)].map(match=>match[1]);
+    assert(stylesheets.length>0, `discover the stylesheets of ${source}`);
+    for (const stylesheet of stylesheets) await check(path.join(root,stylesheet));
+  }
 });
 
 test('the page document allows exactly its inline script, which finds the site root before anything loads', async () => {
