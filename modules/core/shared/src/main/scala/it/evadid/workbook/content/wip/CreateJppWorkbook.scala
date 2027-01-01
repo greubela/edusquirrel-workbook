@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.state.ProgrammingState
-import it.evadid.workbook.abstractions.{ElementId, WorkbookId}
+import it.evadid.workbook.abstractions.{ElementId, WorkbookElement, WorkbookId}
 import it.evadid.workbook.content.WorkbookFactory
 import it.evadid.workbook.elements.display.{CollapsibleInstructionElement, ContentDisplay}
 import it.evadid.workbook.elements.structure.{ExerciseContainer, Workbook, WorkbookSection}
@@ -22,34 +22,62 @@ case class CreateJppWorkbook() extends WorkbookFactory {
 
   override val workbookId: WorkbookId = WorkbookId("workbookJpp")
 
-  override def createWorkbook: Workbook = workbook(key("title"), List(introduction, listTools), User.AndreGreubel)
+  override def createWorkbook: Workbook = workbook(key("title"), introduction +: programs.map(_.section), User.AndreGreubel)
 
   private def introduction: WorkbookSection = WorkbookSection.titled(ElementId("jpp-introduction"), key("introTitle"), List(
     ContentDisplay.text(ElementId("jpp-introduction-text"), key("introText"))))
-
-  private def listTools: WorkbookSection = {
-    def task(name: String, stage: ProgrammingExerciseStage, hint: Boolean = false) =
-      ExerciseContainer(ElementId(s"jpp-lists-$name-box"), key(s"lists${name.capitalize}Title"),
-        ContentDisplay.text(ElementId(s"jpp-lists-$name"), stage.instructionText) +:
-          Option.when(hint)(CollapsibleInstructionElement(ElementId(s"jpp-lists-$name-hint"), key("hintTitle"), key(s"lists${name.capitalize}Hint"))).toList :+ stage)
-
-    WorkbookSection.titled(ElementId("jpp-lists"), key("listsTitle"), List(
-      ContentDisplay.text(ElementId("jpp-lists-intro"), key("listsIntro")),
-      task("sum", sumStage),
-      task("maximum", maximumStage),
-      task("range", rangeStage),
-      ContentDisplay.text(ElementId("jpp-lists-sort-idea"), key("listsSortIdea")),
-      task("sort", sortStage, hint = true)))
-  }
 }
 
 object CreateJppWorkbook {
   private val key = LanguageMapContentId.inGroup("jppWorkbook")
 
+  private val javaOrPython: ProgrammingEditorConfig =
+    ProgrammingEditorConfig(allowedLanguages = Seq(Java, Python), allowedDependencies = Seq(KnownDependencies.system))
+
+  /** One task of a section, a stage of its program checked by `tests` and those of the tasks before it. `explained`: a
+    * text before the task leads to it (`…Before`), `hint`: it has a hint to open (`…Hint`).
+    */
+  private final case class Task(name: String, tests: Seq[ProgrammingUnitTestGrader], explained: Boolean = false, hint: Boolean = false)
+
+  /** A section with the one program its tasks build, from `start` on. Its texts are the language map's entries starting
+    * with `name`: `listsTitle`, `listsIntro` and each task's, `listsSumTitle` and `listsSumTask`.
+    */
+  private[content] final case class Program private[CreateJppWorkbook] (name: String, start: String, private val tasks: Seq[Task]) {
+    private def id(part: String) = ElementId(s"jpp-$name-$part")
+
+    private def text(part: String) = key(name + part.capitalize)
+
+    private[content] lazy val exercise: ProgrammingExercise = {
+      val console = Seq(ExercisePreviews.console)
+      ProgrammingExercise(ElementId(s"program-jpp-$name"), ProgrammingState.fromRaw(start, Java), javaOrPython,
+        ProgrammingGraders(tasks.flatMap(_.tests)), previews = ExercisePreviews.Listed(console, console))
+    }
+
+    def section: WorkbookSection = WorkbookSection.titled(ElementId(s"jpp-$name"), text("title"),
+      ContentDisplay.text(id("intro"), text("intro")) +: tasks.indices.flatMap(index => elements(tasks(index), tasks.take(index + 1).flatMap(_.tests))))
+
+    private def elements(task: Task, tests: Seq[ProgrammingUnitTestGrader]): Seq[WorkbookElement] = {
+      val stage = ProgrammingExerciseStage(id(s"${task.name}-stage"), exercise, text(s"${task.name}Task"), tests.map(_.testId))
+      val hint = Option.when(task.hint)(CollapsibleInstructionElement(id(s"${task.name}-hint"), key("hintTitle"), text(s"${task.name}Hint")))
+      Option.when(task.explained)(ContentDisplay.text(id(s"${task.name}-before"), text(s"${task.name}Before"))).toSeq :+
+        ExerciseContainer(id(s"${task.name}-box"), text(s"${task.name}Title"),
+          ContentDisplay.text(id(task.name), stage.instructionText) +: hint.toList :+ stage)
+    }
+  }
+
+  /** The test `id` of the language map's description `test<Id>`, in the program's shared form. */
+  private def test(id: String, code: String): ProgrammingUnitTestGrader =
+    ProgrammingUnitTestGrader(s"jpp-$id", code, publicDescription = Some(key(s"test${id.split('-').map(_.capitalize).mkString}")), sharedProgram = true)
+
+  /** A test that `function` returns each case's second value for its arguments, both as Python writes them. */
+  private def returns(id: String, function: String, cases: (String, String)*): ProgrammingUnitTestGrader =
+    test(id, s"assert [run_function(\"$function\", arguments)[\"value\"] for arguments in " +
+      s"[${cases.map(_._1).mkString(", ")}]] == [${cases.map(_._2).mkString(", ")}]")
+
   /** With lists and the class `Main`, as Java's writer writes them: the editor marks arrays and another class name as
     * written otherwise in every line.
     */
-  val listToolsProgram: String =
+  private val listsStart: String =
     """import java.util.ArrayList;
       |import java.util.List;
       |
@@ -85,39 +113,134 @@ object CreateJppWorkbook {
       |}
       |""".stripMargin
 
-  /** A test that `function` returns each case's second value for its arguments, both as Python writes them. */
-  private def returns(id: String, function: String, cases: (String, String)*): ProgrammingUnitTestGrader =
-    ProgrammingUnitTestGrader(s"jpp-$id", s"assert [run_function(\"$function\", arguments)[\"value\"] for arguments in " +
-      s"[${cases.map(_._1).mkString(", ")}]] == [${cases.map(_._2).mkString(", ")}]",
-      publicDescription = Some(key(s"test${id.split('-').map(_.capitalize).mkString}")), sharedProgram = true)
+  private val lists = Program("lists", listsStart, Seq(
+    Task("sum", Seq(
+      returns("lists-total", "total", "[[4, 5, 3, 6, 2, 1]]" -> "21", "[[7]]" -> "7", "[[-4, 4, -1]]" -> "-1", "[[]]" -> "0"),
+      returns("lists-average", "average", "[[4, 5, 3, 6, 2, 1]]" -> "3.5", "[[2, 3]]" -> "2.5", "[[-1, -2]]" -> "-1.5", "[[]]" -> "0"))),
+    Task("maximum", Seq(
+      returns("lists-max-position", "max_position", "[[4, 5, 3, 6, 2, 1]]" -> "3", "[[9, 1]]" -> "0", "[[1, 9]]" -> "1", "[[3, 8, 8]]" -> "1"),
+      returns("lists-maximum", "maximum", "[[4, 5, 3, 6, 2, 1]]" -> "6", "[[-4, -2, -9]]" -> "-2"))),
+    Task("range", Seq(returns("lists-max-position-up-to", "max_position_up_to",
+      "[[4, 5, 3, 6, 2, 1], 2]" -> "1", "[[4, 5, 3, 6, 2, 1], 3]" -> "3", "[[4, 5, 3, 6, 2, 1], 0]" -> "0"))),
+    Task("sort", Seq(
+      returns("lists-sort", "sort_values", "[[4, 5, 3, 6, 2, 1]]" -> "[1, 2, 3, 4, 5, 6]", "[[5, 3, 4, 2, 7, 9]]" -> "[2, 3, 4, 5, 7, 9]"),
+      returns("lists-sort-special", "sort_values", "[[]]" -> "[]", "[[3]]" -> "[3]", "[[2, 1, 2]]" -> "[1, 2, 2]", "[[0, -5, 3]]" -> "[-5, 0, 3]")),
+      explained = true, hint = true)))
 
-  private val sumTests = Seq(
-    returns("lists-total", "total", "[[4, 5, 3, 6, 2, 1]]" -> "21", "[[7]]" -> "7", "[[-4, 4, -1]]" -> "-1", "[[]]" -> "0"),
-    returns("lists-average", "average", "[[4, 5, 3, 6, 2, 1]]" -> "3.5", "[[2, 3]]" -> "2.5", "[[-1, -2]]" -> "-1.5", "[[]]" -> "0"))
-  private val maximumTests = Seq(
-    returns("lists-max-position", "max_position", "[[4, 5, 3, 6, 2, 1]]" -> "3", "[[9, 1]]" -> "0", "[[1, 9]]" -> "1", "[[3, 8, 8]]" -> "1"),
-    returns("lists-maximum", "maximum", "[[4, 5, 3, 6, 2, 1]]" -> "6", "[[-4, -2, -9]]" -> "-2"))
-  private val rangeTests = Seq(returns("lists-max-position-up-to", "max_position_up_to",
-    "[[4, 5, 3, 6, 2, 1], 2]" -> "1", "[[4, 5, 3, 6, 2, 1], 3]" -> "3", "[[4, 5, 3, 6, 2, 1], 0]" -> "0"))
-  private val sortTests = Seq(
-    returns("lists-sort", "sort_values", "[[4, 5, 3, 6, 2, 1]]" -> "[1, 2, 3, 4, 5, 6]", "[[5, 3, 4, 2, 7, 9]]" -> "[2, 3, 4, 5, 7, 9]"),
-    returns("lists-sort-special", "sort_values", "[[]]" -> "[]", "[[3]]" -> "[3]", "[[2, 1, 2]]" -> "[1, 2, 2]", "[[0, -5, 3]]" -> "[-5, 0, 3]"))
+  /** The table is given, so that the tasks are about using it. */
+  private val morseStart: String =
+    """import java.util.ArrayList;
+      |import java.util.LinkedHashMap;
+      |import java.util.List;
+      |import java.util.Map;
+      |
+      |public class Main {
+      |    public static Map<String, String> table() {
+      |        String characters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.?@";
+      |        List<String> codes = WorkbookText.split(".- -... -.-. -.. . ..-. --. .... .. .--- -.- .-.. -- -. --- .--. --.- .-. ... - ..- ...- .-- -..- -.-- --.. ----- .---- ..--- ...-- ....- ..... -.... --... ---.. ----. .-.-.- ..--.. .--.-.", " ");
+      |        Map<String, String> result = new LinkedHashMap<>();
+      |        for (int i = 0; i < codes.size(); i++) {
+      |            result.put(String.valueOf(characters.charAt(i)), codes.get(i));
+      |        }
+      |        return result;
+      |    }
+      |
+      |    public static String morseCode(String character) {
+      |        return "";
+      |    }
+      |
+      |    public static String characterOf(String code) {
+      |        return "$";
+      |    }
+      |
+      |    public static String encodeWord(String word) {
+      |        return "";
+      |    }
+      |
+      |    public static String encode(String text) {
+      |        return "";
+      |    }
+      |
+      |    public static String decode(String text) {
+      |        return "";
+      |    }
+      |
+      |    public static void main(String[] args) {
+      |        System.out.println(encode("SOS"));
+      |    }
+      |}
+      |""".stripMargin
 
-  private val javaOrPython: ProgrammingEditorConfig =
-    ProgrammingEditorConfig(allowedLanguages = Seq(Java, Python), allowedDependencies = Seq(KnownDependencies.system))
+  private val morse = Program("morse", morseStart, Seq(
+    Task("letter", Seq(
+      returns("morse-code", "morse_code", "['A']" -> "'.-'", "['S']" -> "'...'", "['7']" -> "'--...'", "['@']" -> "'.--.-.'"),
+      returns("morse-code-special", "morse_code", "['q']" -> "'--.-'", "['z']" -> "'--..'", "['#']" -> "''", "[' ']" -> "''")), hint = true),
+    Task("word", Seq(returns("morse-word", "encode_word",
+      "['SOS']" -> "'... --- ...'",
+      "['Wort']" -> "'.-- --- .-. -'",
+      "['A']" -> "'.-'",
+      "['a#b']" -> "'.- -...'",
+      "['']" -> "''")), hint = true),
+    Task("text", Seq(returns("morse-text", "encode",
+      "['SOS']" -> "'... --- ...'",
+      "['Java macht Spass.']" -> "'.--- .- ...- .-   -- .- -.-. .... -   ... .--. .- ... ... .-.-.-'",
+      "['Wo bist du?']" -> "'.-- ---   -... .. ... -   -.. ..- ..--..'")), hint = true),
+    Task("reverse", Seq(returns("morse-character", "character_of", "['.-']" -> "'A'", "['...']" -> "'S'", "['----.']" -> "'9'", "['......']" -> "'$'")), hint = true),
+    Task("decode", Seq(returns("morse-decode", "decode",
+      "['... --- ...']" -> "'SOS'",
+      "['.--- .- ...- .-   -- .- -.-. .... -   ... .--. .- ... ... .-.-.-']" -> "'JAVA MACHT SPASS.'",
+      "['.- ...... -...']" -> "'A$B'")))))
 
-  private lazy val listToolsExercise: ProgrammingExercise = {
-    val console = Seq(ExercisePreviews.console)
-    ProgrammingExercise(ElementId("program-jpp-list-tools"), ProgrammingState.fromRaw(listToolsProgram, Java), javaOrPython,
-      ProgrammingGraders(sumTests ++ maximumTests ++ rangeTests ++ sortTests), previews = ExercisePreviews.Listed(console, console))
+  private val isbnStart: String =
+    """import java.util.List;
+      |
+      |public class Main {
+      |    public static int weightedSum(String digits) {
+      |        return 0;
+      |    }
+      |
+      |    public static boolean onlyDigits(String text) {
+      |        return false;
+      |    }
+      |
+      |    public static boolean validBlocks(List<String> blocks) {
+      |        return false;
+      |    }
+      |
+      |    public static String checkIsbn(String text) {
+      |        return "";
+      |    }
+      |
+      |    public static void main(String[] args) {
+      |        System.out.println(checkIsbn("9783897214774"));
+      |    }
+      |}
+      |""".stripMargin
+
+  private val isbn = Program("isbn", isbnStart, Seq(
+    Task("sum", Seq(
+      returns("isbn-only-digits", "only_digits", "['0123456789']" -> "True", "['97838972147X4']" -> "False", "['12 3']" -> "False", "['-5']" -> "False"),
+      returns("isbn-weighted-sum", "weighted_sum", "['123']" -> "10", "['9783897214774']" -> "140", "['9780321525659']" -> "110")), hint = true),
+    Task("plain", Seq(
+      returns("isbn-plain", "check_isbn", "['9783897214774']" -> "'valid'", "['9780321525659']" -> "'valid'"),
+      returns("isbn-plain-wrong", "check_isbn", "['978']" -> "'invalid length'", "['97838972147741']" -> "'invalid length'", "['978389721477X']" -> "'invalid character'",
+        "['9783897214775']" -> "'invalid checksum'", "['9783987214774']" -> "'invalid checksum'"))),
+    Task("prefix", Seq(
+      returns("isbn-prefix", "check_isbn", "['ISBN 9783897214774']" -> "'valid'", "['ISBN 9783897214775']" -> "'invalid checksum'"),
+      returns("isbn-prefix-wrong", "check_isbn", "['ISBX 9783897214774']" -> "'invalid prefix'", "['isbn 9783897214774']" -> "'invalid prefix'", "['ISBN-9783897214774']" -> "'invalid prefix'")), hint = true),
+    Task("blocks", Seq(
+      returns("isbn-blocks", "check_isbn", "['978-3-89721-477-4']" -> "'valid'", "['978 3 89721 477 4']" -> "'valid'", "['ISBN 978 0 321 52565 9']" -> "'valid'",
+        "['ISBN 978-0-19-861425-8']" -> "'valid'", "['ISBN 979-3-89721-497-4']" -> "'invalid checksum'"),
+      returns("isbn-blocks-wrong", "check_isbn", "['978-3-89721 477-4']" -> "'invalid delimiter'", "['97-83-89721-477-4']" -> "'invalid delimiter'", "['978-3-89721-47-74']" -> "'invalid delimiter'",
+        "['978--389721-477-4']" -> "'invalid delimiter'", "['ISBN 97 83 89721 477 4']" -> "'invalid delimiter'")), explained = true, hint = true),
+    Task("dialog", Seq(test("isbn-dialog", isbnDialog)), hint = true)))
+
+  /** Spaces and line ends do not count, so the prompt may also be the one of reading the line. */
+  private lazy val isbnDialog: String = {
+    val shown = "Please insert ISBN: valid Please insert ISBN: invalid checksum Please insert ISBN:"
+    s"assert run_program(lines=[\"978-3-89721-477-4\", \"9783897214775\", \"exit\"])[\"output\"].replace(\":\", \": \").split() == \"$shown\".split()"
   }
 
-  /** A stage with the tests of the stages before it, which it builds on. */
-  private def stage(name: String, tests: Seq[ProgrammingUnitTestGrader]*): ProgrammingExerciseStage =
-    ProgrammingExerciseStage(ElementId(s"jpp-lists-$name-stage"), listToolsExercise, key(s"lists${name.capitalize}Task"), tests.flatten.map(_.testId))
-
-  private lazy val sumStage = stage("sum", sumTests)
-  private lazy val maximumStage = stage("maximum", sumTests, maximumTests)
-  private lazy val rangeStage = stage("range", sumTests, maximumTests, rangeTests)
-  private lazy val sortStage = stage("sort", sumTests, maximumTests, rangeTests, sortTests)
+  /** The sections' programs, in the workbook's order. */
+  private[content] val programs: Seq[Program] = Seq(lists, morse, isbn)
 }
