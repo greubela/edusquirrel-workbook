@@ -56,7 +56,7 @@ object LabeledWorkbookElement {
   @key("WorkbookLabel")
   case class WorkbookLabel(contentId: LanguageMapContentId, labelType: LabelType) derives ReadWriter
 
-  /** `teachersOnly`: the box is shown only to confirmed teachers ([[it.evadid.workbook.session.user.AccountStatus.isVerifiedTeacher]]). */
+  /** `teachersOnly`: the box is shown only in the teacher mode ([[it.evadid.workbook.session.user.AccountStatus.usesTeacherMode]]). */
   sealed trait LabelType(val associatedCssString: String, val teachersOnly: Boolean = false) derives ReadWriter
 
   @key("SafetyLabel")
@@ -83,7 +83,7 @@ object LabeledWorkbookElement {
   @key("TodoLabel")
   case object TodoLabel extends LabelType("instruction-todo")
 
-  /** Material for teachers, such as a suggested solution: shown only to confirmed teachers, but the workbook reaches
+  /** Material for teachers, such as a suggested solution: shown only in the teacher mode, but the workbook reaches
     * every browser, so it is a convenience and no protection. */
   @key("TeacherLabel")
   case object TeacherLabel extends LabelType("instruction-teacher", teachersOnly = true)

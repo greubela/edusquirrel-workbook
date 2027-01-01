@@ -920,9 +920,9 @@
     "image": "primmPython/bedingungen.jpg",
     "caption": "Betingelser findes ikke kun i programmering: Her suppleres bestemte færdselsregler med særtilfælde.",
     "copyright": {
-      "licence": "unknown",
-      "author": "Eckhard Stengel/IMAGO",
-      "source": "https://www.tz.de/verbraucher/auto-fahrer-verkehr-stvo-falschparken-halteverbot-bussgeld-strafe-koblenz-fall-zr-93334068.html"
+      "licence": "public-domain",
+      "author": "Bernd.sluka",
+      "source": "https://commons.wikimedia.org/wiki/File:Schilderwald_in_Passau.jpg"
     }
   },
   "verzweigungenHelper0Title": {
@@ -1202,14 +1202,15 @@
   },
   "listenTitle": "Når én værdi ikke er nok: Lister i Python",
   "listenDescription": {
-    "markdown": "Uanset om det gælder et tal, en tekst eller en pris i drikkevareautomaten: Hidtil har vi brugt variabler, der godt kan overskrives, men ikke kan gemme flere værdier på én gang. Uanset om det er tal, navne eller priser: I den virkelige verden klarer vi os sjældent med én enkelt værdi.\n\nI Python er der flere måder at gemme flere værdier i én variabel på: **lister** (arrays), **tupler**, **sets** og **dictionaries**.\n\nDen enkleste, samtidig mest kraftfulde og derfor nok mest brugte mulighed er **lister**. Lister kan gemme et vilkårligt antal værdier, som man kan tilgå via deres **indeks**.\n\n```python\nflixtrain = [\"wagen0\", \"wagen1\", \"wagen2\", \"wagen3\"]\n```"
+    "markdown": "Uanset om det gælder et tal, en tekst eller en pris i drikkevareautomaten: Hidtil har vi brugt variabler, der godt kan overskrives, men ikke kan gemme flere værdier på én gang. Uanset om det er tal, navne eller priser: I den virkelige verden klarer vi os sjældent med én enkelt værdi.\n\nI Python er der flere måder at gemme flere værdier i én variabel på: **lister** (arrays), **tupler**, **sets** og **dictionaries**.\n\nDen enkleste, samtidig mest kraftfulde og derfor nok mest brugte mulighed er **lister**. Lister kan gemme et vilkårligt antal værdier, som man kan tilgå via deres **indeks**.\n\n```python\nzug = [\"wagen0\", \"wagen1\", \"wagen2\", \"wagen3\"]\n```"
   },
   "listenImage": {
-    "image": "primmPython/flixtrain.jpg",
+    "image": "primmPython/zug.jpg",
     "caption": "Lister i Python opfører sig ligesom tog med vogne – hvorfor, vil du se i koden.",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "unsplash",
+      "author": "Andy Holmes",
+      "source": "https://unsplash.com/photos/red-and-white-train-on-rail-near-body-of-water-during-daytime-oEIFOoC3gi0"
     }
   },
   "listenHelper0Title": {

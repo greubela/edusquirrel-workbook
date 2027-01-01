@@ -920,9 +920,9 @@
     "image": "primmPython/bedingungen.jpg",
     "caption": "Bedingungen gibt es nicht nur beim Programmieren: Hier werden bestimmte Verkehrsregeln um Besonderheiten ergänzt.",
     "copyright": {
-      "licence": "unknown",
-      "author": "Eckhard Stengel/IMAGO",
-      "source": "https://www.tz.de/verbraucher/auto-fahrer-verkehr-stvo-falschparken-halteverbot-bussgeld-strafe-koblenz-fall-zr-93334068.html"
+      "licence": "public-domain",
+      "author": "Bernd.sluka",
+      "source": "https://commons.wikimedia.org/wiki/File:Schilderwald_in_Passau.jpg"
     }
   },
   "verzweigungenHelper0Title": {
@@ -1202,14 +1202,15 @@
   },
   "listenTitle": "Wenn ein einzelner Wert nicht ausreicht: Listen in Python",
   "listenDescription": {
-    "markdown": "Ob zum Speichern einer Zahl, eines Textes oder eines Preises im Getränkeautomaten: Bisher haben wir Variablen genutzt, die zwar überschrieben werden können, aber nicht mehrere Werte gleichzeitig speichern können. Ob nun Zahlen, Namen oder Preise: In der echten Welt kommen wir nur selten mit einem einzigen Wert aus.\n\nIn Python gibt es mehrere Möglichkeiten, um mehrere Werte in einer einzigen Variable zu speichern: **Listen** (Arrays), **Tupel**, **Sets** und **Dictionaries**.\n\nDie einfachste, gleichzeitig mächtigste und deshalb wohl am häufigsten genutzte Möglichkeit sind **Listen**. Listen können beliebig viele Werte speichern, die über ihren **Index** angesprochen werden können.\n\n```python\nflixtrain = [\"wagen0\", \"wagen1\", \"wagen2\", \"wagen3\"]\n```"
+    "markdown": "Ob zum Speichern einer Zahl, eines Textes oder eines Preises im Getränkeautomaten: Bisher haben wir Variablen genutzt, die zwar überschrieben werden können, aber nicht mehrere Werte gleichzeitig speichern können. Ob nun Zahlen, Namen oder Preise: In der echten Welt kommen wir nur selten mit einem einzigen Wert aus.\n\nIn Python gibt es mehrere Möglichkeiten, um mehrere Werte in einer einzigen Variable zu speichern: **Listen** (Arrays), **Tupel**, **Sets** und **Dictionaries**.\n\nDie einfachste, gleichzeitig mächtigste und deshalb wohl am häufigsten genutzte Möglichkeit sind **Listen**. Listen können beliebig viele Werte speichern, die über ihren **Index** angesprochen werden können.\n\n```python\nzug = [\"wagen0\", \"wagen1\", \"wagen2\", \"wagen3\"]\n```"
   },
   "listenImage": {
-    "image": "primmPython/flixtrain.jpg",
+    "image": "primmPython/zug.jpg",
     "caption": "Listen in Python verhalten sich ähnlich wie Züge mit Waggons – warum, das wirst du im Code sehen.",
     "copyright": {
-      "licence": "unknown",
-      "author": "unknown"
+      "licence": "unsplash",
+      "author": "Andy Holmes",
+      "source": "https://unsplash.com/photos/red-and-white-train-on-rail-near-body-of-water-during-daytime-oEIFOoC3gi0"
     }
   },
   "listenHelper0Title": {

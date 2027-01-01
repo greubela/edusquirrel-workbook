@@ -14,6 +14,10 @@ its own moves into its own guide in `docs/project/` and is linked from here. Eff
 | **Objects from library modules, and inheritance.** A library (`BeDependency`) so far offers only static functions; it should also offer classes whose objects have methods, such as `Actor` of `strype.graphics`. Inheritance (`class Cat(Actor)`) is rejected as unsupported in Python and Java. Needs a design of its own: how the shared tree, the libraries and the runs represent both. | larger |
 | **Frame view of Python like [Strype](https://strype.org)** (low priority). Recommended if it comes up again: rebuild it on our syntax tree as a third mode of the Python tab beside code and diagram, with the text as the stored state; do not embed the original (a fork with Vue, it rejects type hints and rewrites the text). Then open `.spy` projects as Python; a stage for `strype.graphics` needs a design of its own. | larger |
 | **Reproduce in the browser:** text selection errors other than an invisible selection; code missing after reopening a task; lines jumping when clicking through the code. Fix what still happens. | small |
+| **Structogram (Nassi-Shneiderman) as another view** beside the flowchart. (#83) | medium |
+| **Block editor: pick values from a list.** The value popup takes typed text; offer the known variables and typical literals to choose from. (#84) | small to medium |
+| **Block editor: shape for several possible types.** Every type without a shape of its own (union, list, class, any) is drawn as the same "duck"; mark the possible types with small symbols. (#81) | medium |
+| **`requests` library for Python programs**, for workbook tasks with real web data. Runs with Pyodide only. Design needed: which addresses are allowed, CORS. (#86) | larger |
 
 ## LLM hints
 
@@ -46,10 +50,12 @@ Instead of many hints in task texts, the editors get a tutorial told as a pictur
 | **Old sites point to the local editors.** Later, once both editors are live: kmeans.eu leads to the cluster lab (`/editor/cluster-lab`), netvisard.de to the network trainer (`/editor/network-trainer`). Keep these two addresses stable. | small, on the old sites |
 | **Licenses.** Decided: our code AGPLv3 or later, like the bundled Snap; workbook texts and our own images CC BY-NC-SA 4.0 for now. Not in effect yet: Andre puts them in place in person, with legal advice. Until then add no license files, neither ours nor the AGPL text for Snap. | legal, not a coding task |
 | **Half points in the correction CSV.** The teachers' CSV (`ReviewSheet`) writes "2.5", which German Excel does not read as a number. | small |
-| **Workbook pictures without a clear licence.** Three entries still say `unknown` and get a replacement picture: the surrender photo (autonomous weapons), the traffic signs and the train (PRIMM). Pictures marked `third-party` by Peter Eisert (saliency maps) wait for his permission. | small each |
+| **Permission for the saliency maps** by Peter Eisert (autonomous weapons, marked `third-party`): ask him; Andre does this in person. | small, not a coding task |
 | **Author in the title bar.** A workbook's author (e.g. Maximilian Droste for PRIMM) shows in the workbook's title bar instead of a credits text in the overview. | small |
 | **Make the place of grading more obvious**, e.g. an arrow fading in beside the panel that points to the check button when nobody checks for 10 s after answering. Designed in its own thread. | medium |
 | **Low-threshold keyword check:** an accepted answer that counts when the text contains one of its words, ignoring case ("farb", "colo", "farve"), as a cheap alternative to LLM grading of short answers. | small |
+| **Embroidery file of a turtle drawing (DST)**, so that a drawing can be stitched on a machine; reference: [turtleShepherd.js](https://github.com/backface/turtlestitch/blob/master/stitchcode/turtleShepherd.js). In the same place, the drawing as PNG (`SvgImage.png` exists, used only by the cluster lab). (#85, #71) | medium |
+| **Teachers adapt a workbook for their class:** leave out sections or tasks (or put a text in their place), switch hints on or off (privacy). The workbook editor can already remove elements from a copy, but learners cannot open the copy ([workbook editor: open work](../workbook-editor/open-work.md)). Needs a design of its own. (#97) | larger |
 
 ## Migrated workbooks: own design sessions
 
@@ -73,6 +79,14 @@ with existing interactions; implementing them in full needs a new interaction, e
 | **Picture choice.** Ticking the cat photos in the photo library (part 1, chapter 1.2, task 4); today a written answer. Own design session. | medium |
 | **Network editor.** Drawing hidden neurons and their connections (part 2, chapter 3, tasks 2, 5 and 6), including the simplified five-pixel network of option 2; today a detector table, a pixel canvas with fixed detectors and four threshold neurons. Own design session. | large |
 | **Guessing game with game state.** Guessing digits by naming fields, with rounds and score (part 2, chapter 3, task 3); today played on paper. Own design session. | medium |
+
+## Ideas for new workbooks
+
+- Islamic patterns and tilings (#89); puzzle tilings (#90)
+- Navigation at sea in former times (#91): trigonometry through navigation, with GeoGebra-like tasks and calculations
+- Naive questions of pupils, lower secondary (#92)
+- "What does my filter bubble look like, and yours?" (#93)
+- Series: fundamental ideas of computer science (#94)
 
 ## Unclear: ask before working on these
 

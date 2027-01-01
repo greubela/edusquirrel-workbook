@@ -84,6 +84,11 @@ class UserPackageSpec extends FunSuite {
     assertEquals(AccountStatus.of(info(online = true, token(live, mail = true, teacher = false)), now), AccountStatus.Verified)
     assert(AccountStatus.isVerifiedTeacher(info(online = true, token(live, mail = false, teacher = true)), now))
     assert(!AccountStatus.isVerifiedTeacher(info(online = true, token(now, mail = true, teacher = true)), now))
+    // The teacher mode needs both the confirmation and the setting.
+    val teacher = info(online = true, token(live, mail = true, teacher = true))
+    assert(AccountStatus.usesTeacherMode(teacher, now))
+    assert(!AccountStatus.usesTeacherMode(teacher.copy(config = teacher.config.copy(teacherMode = false)), now))
+    assert(!AccountStatus.usesTeacherMode(info(online = true, token(live, mail = true, teacher = false)), now))
     // Tokens issued before the claims existed read as unverified.
     val legacy = """{"user":{"name":"Ada","id":"id","mail":"ada@example.org"},"createdAt":"2026-01-01T12:00:00Z","expiresAt":"2027-01-01T12:00:00Z"}"""
     assert(!read[UserTokenInfo](legacy).mailVerified && !read[UserTokenInfo](legacy).teacherVerified)
@@ -118,10 +123,10 @@ class UserPackageSpec extends FunSuite {
       local.copy(isOnlineAccount = true, structureEditorConfig = FractionalCodeEditorConfig(mode = FractionalEditorMode.Uml)))
     val changed = UserConfig.defaults(isLocalAccount = false).copy(structureEditorConfig =
       FractionalCodeEditorConfig(FractionalEditorMode.Class, UmlDisplayConfig(true, true), showFlowchartGutter = false))
-      .learning(LearnedAction.Checked)
+      .learning(LearnedAction.Checked).copy(teacherMode = false)
     assertEquals(read[UserConfig](changed.toJson), changed)
-    // Keys of settings that no longer exist (the former `teacherMode`) are ignored.
-    assertEquals(read[UserConfig]("""{"teacherMode": true}"""), local)
+    // Keys of settings that no longer exist are ignored.
+    assertEquals(read[UserConfig]("""{"formerSetting": true}"""), local)
   }
 
   test("each standard destination is switched on and off on its own, compared without credentials") {

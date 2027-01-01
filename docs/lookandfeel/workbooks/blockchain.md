@@ -14,7 +14,7 @@ concepts, examples) are `TermLabel` elements ([text boxes](../workbook-boxes.md)
 `StoryLabel` elements titled “Hütten-Geschichte”. The sentence starters of
 1.3 are hint cards (“Tipp: Satzanfang”). The payment flowchart (1.4) is a
 [flowchart chain](../flow-chain.md) from “Ich (Sender)” to “Empfänger”. The suggested solutions close their task as `TeacherLabel` boxes
-(“Lösungsvorschlag (Lehrkräfte)”), visible only to confirmed teachers; tasks without one in
+(“Lösungsvorschlag (Lehrkräfte)”), visible only in the teacher mode; tasks without one in
 the source have none.
 
 Free text answers of tasks with a suggested solution are graded by an LLM on request
