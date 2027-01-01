@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.writing
 
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, ProgrammingLanguage, Python}
-import it.evadid.core.datastructures.language.MessageText
+import it.evadid.core.datastructures.language.{MessageArg, MessageText}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.BeIntrinsic
 import it.evadid.vm.code.usage.{BeFunctionCall, BeUseValue}
@@ -14,9 +14,9 @@ import it.evadid.vm.conversion.layer.Messages
   * `xs[-n]`) is reported here. The bounds of a part (`t[-n:]`) are no such positions: a bound the length takes before
   * the start (`xs[len(xs) - 5:]` of three items) must not count from the end again, so the reader rejects them.
   *
-  * @param outcome the entry (`Message-<outcome>`) saying what `language` does at such a position
+  * @param outcome what `language` does at such a position, given as its code
   */
-private[conversion] final class PositionsFromEnd(language: ProgrammingLanguage, prefix: String, outcome: String) extends WritingRewrite {
+private[conversion] final class PositionsFromEnd(language: ProgrammingLanguage, prefix: String, outcome: MessageArg => MessageText) extends WritingRewrite {
   override val id: String = s"$prefix-positions-from-end"
   override val relevant = true
 
@@ -27,7 +27,7 @@ private[conversion] final class PositionsFromEnd(language: ProgrammingLanguage, 
 
     WritingPattern.Rewritten(expression, expression.subtree.toVector.collect {
       case call: BeFunctionCall if PositionsFromEnd.position(call).exists(BeUseValue.startsNegative) =>
-        Messages(outcome, Messages.code(written(call).trim.stripSuffix(";")))
+        outcome(Messages.code(written(call).trim.stripSuffix(";")))
     }.distinct)
   }
 }

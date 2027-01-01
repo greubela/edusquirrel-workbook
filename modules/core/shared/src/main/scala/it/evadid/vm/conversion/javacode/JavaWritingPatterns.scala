@@ -62,7 +62,7 @@ private[conversion] object JavaWritingPatterns {
   }
 
   /** Java stops the program at a negative position (`xs.get(-1)`). */
-  val PositionsFromEnd: PositionsFromEnd = new PositionsFromEnd(Java, "java", "PositionFromEndStops")
+  val PositionsFromEnd: PositionsFromEnd = new PositionsFromEnd(Java, "java", Messages("PositionFromEndStops", _))
 
   /** Java's patterns, in the order the catalogue lists them. */
   val all: Vector[WritingPattern] = Vector(PrintedValuesJoined, LoopVariablesKept, NamesKeptApart, UntypedAsObject, InheritedConstructorWritten, PositionsFromEnd)
