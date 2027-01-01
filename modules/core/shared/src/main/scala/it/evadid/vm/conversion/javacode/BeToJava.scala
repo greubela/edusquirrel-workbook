@@ -305,13 +305,16 @@ private[vm] object BeToJava {
       */
     private def madeInside(statement: BeExpression, later: Seq[BeExpression], scope: JavaScope): Seq[BeDefineVariable] = statement match {
       case _: BeDefineClass | _: BeDefineFunction => Nil
-      case _ => statement.subtree.collect {
-        case inner: BeSequence => inner.body.flatMap(assigned)
-        case loop: BeFor => Seq(loop.variable)
-        case loop: BeForEach => Seq(loop.variable)
-      }.flatten.toSeq.distinctBy(javaName).filter(variable => !scope.declared(javaName(variable)) &&
+      case _ => setInside(statement).distinctBy(javaName).filter(variable => !scope.declared(javaName(variable)) &&
         (needs(statement, javaName(variable)) || needs(BeSequence.optionalBody(later.toList), javaName(variable))))
     }
+
+    /** The variables the blocks of `statement` set, a loop's own too. */
+    private def setInside(statement: BeExpression): Seq[BeDefineVariable] = statement.subtree.collect {
+      case inner: BeSequence => inner.body.flatMap(assigned)
+      case loop: BeFor => Seq(loop.variable)
+      case loop: BeForEach => Seq(loop.variable)
+    }.flatten.toSeq
 
     /** Whether every way through `expression` gives the variable `name` a value or leaves what stands around it. */
     private def always(expression: BeExpression, name: String): Boolean = expression match {
@@ -433,7 +436,8 @@ private[vm] object BeToJava {
 
     /** The counter keeps its type (`for (double d = 0; …)`; an untyped one counts as `double`). Java scopes a loop's own
       * counter to the loop, so a variable declared before it, which keeps its last value afterwards as in Python, is
-      * counted with a fresh counter copied into it at the start of each pass; the reader reads that form back. Reported
+      * counted with a fresh counter copied into it at the start of each pass; the reader reads that form back. So is one
+      * the loop's body sets (an inner loop over it), which does not change how often the loop runs. Reported
       * as [[JavaWritingPatterns.LoopVariablesKept]].
       */
     private def countingLoop(loop: BeFor, scope: JavaScope): (String, JavaScope) = {
@@ -446,7 +450,7 @@ private[vm] object BeToJava {
         loopBlock(s"for ($counterType $counter = $start; $counter $bound; $counter = $counter ${if down then "-" else "+"} 1) {", counter, body, inner)
       }
 
-      if !scope.declared(name) then {
+      if !scope.declared(name) && !setInside(loop.body).exists(javaName(_) == name) then {
         val counterType = loop.variable.variableType match {
           case BeDataType.Int => "int"
           case _ => "double"

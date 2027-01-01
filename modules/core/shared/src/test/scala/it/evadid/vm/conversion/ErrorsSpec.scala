@@ -175,6 +175,14 @@ class ErrorsSpec extends FunSuite {
       "} catch (IllegalArgumentException e2) {", "println(\"bad \" + e);")
   }
 
+  test("what a Python try assigns counts like in any other block") {
+    def inTry(first: String, statement: String) = s"$first\n\ndef f():\n    try:\n        $statement\n    except ValueError as e:\n        print(1)\n\nf()\nprint(x)\n"
+    assertEquals(reasons(inTry("x = 1", "x = 5"), Python, Java).toList, List(UnsupportedReason.HiddenModuleVariable("f", "x")))
+    assertEquals(run(inTry("x = 1", "global x\n        x = 5")).stdout, "5\n")
+    assertEquals(reasons("e = 1\ndef f():\n    try:\n        print(1)\n    except ValueError as error:\n        print(2)\n", Python, Java).toList, Nil)
+    assertHas(written("class A:\n    def __init__(self):\n        try:\n            self.n = int(\"1\")\n        except ValueError:\n            self.n = 0\n", Python, Java), "int n;")
+  }
+
   test("the shared runtime runs the first handler of the kind and keeps what ran before") {
     val program = run(python)
     assertEquals(program.stdout -> program.status, "3\nnegative: -1\n" -> ExecutionOutcome.Completed)

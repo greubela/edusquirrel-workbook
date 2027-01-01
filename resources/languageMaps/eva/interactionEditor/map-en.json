@@ -422,7 +422,7 @@
   "Message-ReasonRepeatedHandler": {"template": "Two branches here both catch _, so the second never runs. Leave one of them out."},
   "Message-ReasonCoveredHandlerIn": {"template": "The branch for _ does not fit beside the branch for _ before it: _ catches _ there instead, and so these errors too."},
   "Message-ReasonHandlerVariableTaken": {"template": "The variable _ already exists here. Give the caught error another name."},
-  "Message-ReasonVariableOfBlock": {"template": "The variable _ is made in a block and used after it. In Java it exists only in the block: give it a value before."},
+  "Message-ReasonVariableOfBlock": {"template": "The variable _ is made in a block and needed outside it. In Java it exists only in the block: give it a value before."},
   "Message-ReasonExplicitTypeArguments": "Explicit type arguments are not supported.",
   "Message-ReasonAnonymousClasses": "Anonymous classes are not supported.",
   "Message-ReasonGenericConstruction": "Constructing generic types other than lists, sets and maps is not supported.",

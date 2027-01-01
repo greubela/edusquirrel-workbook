@@ -422,7 +422,7 @@
   "Message-ReasonRepeatedHandler": {"template": "Zwei Zweige fangen hier beide _, der zweite läuft nie. Lass einen davon weg."},
   "Message-ReasonCoveredHandlerIn": {"template": "Der Zweig für _ passt nicht neben den Zweig für _ davor: _ fängt dort stattdessen _ und damit auch diese Fehler."},
   "Message-ReasonHandlerVariableTaken": {"template": "Die Variable _ gibt es hier schon. Gib dem gefangenen Fehler einen anderen Namen."},
-  "Message-ReasonVariableOfBlock": {"template": "Die Variable _ entsteht in einem Block und wird danach gebraucht. In Java gibt es sie nur im Block: Gib ihr schon davor einen Wert."},
+  "Message-ReasonVariableOfBlock": {"template": "Die Variable _ entsteht in einem Block und wird außerhalb davon gebraucht. In Java gibt es sie nur im Block: Gib ihr schon davor einen Wert."},
   "Message-ReasonExplicitTypeArguments": "Ausdrückliche Typargumente werden nicht unterstützt.",
   "Message-ReasonAnonymousClasses": "Anonyme Klassen werden nicht unterstützt.",
   "Message-ReasonGenericConstruction": "Generische Typen außer Listen, Mengen und Maps zu erzeugen wird nicht unterstützt.",
