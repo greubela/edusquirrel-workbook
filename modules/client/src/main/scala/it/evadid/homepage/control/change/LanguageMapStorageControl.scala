@@ -69,6 +69,9 @@ case class LanguageMapStorageControl(fullInfo: FullInfo, contentControlLogger: L
     }
   }
 
+  /** Loads every default source: the language maps the page shows ([[HomepageInfo.shownLanguageMaps]]) as one load, so that
+    * their texts appear as soon as they are there, and all others as a second one, requested right after them.
+    */
   private def ensureDefaultLanguageSourcesLoaded(): Future[?] = {
     val snapFiles: Set[LanguageMapInputSource] = Set(
       // The translations the bundled Snap editor itself shows (Snap's, extended by TurtleStitch).
@@ -79,10 +82,14 @@ case class LanguageMapStorageControl(fullInfo: FullInfo, contentControlLogger: L
     def evaLangDir(dirName: String, suffixes: Set[String]): EvaDirectorySource =
       EvaDirectorySource(dirName, fullInfo.contentControl.fileFactory.relativeToTechnicalResources(s"/languageMaps/eva/${dirName}"), suffixes)
 
-    val defaultEvaFiles: Set[LanguageMapInputSource] = Set(
-      LanguageMapInputSource.forEvaLanguageMapFiles(contentControlLogger, AvailableLanguageMaps.suffixesByDirectory.map((name, suffixes) => evaLangDir(name, suffixes)).toSet)
-    )
-    ensureLanguageSourcesLoaded(snapFiles ++ defaultEvaFiles)
+    def evaFiles(directories: Map[String, Set[String]]): Set[LanguageMapInputSource] =
+      Set(LanguageMapInputSource.forEvaLanguageMapFiles(contentControlLogger, directories.map(evaLangDir(_, _)).toSet))
+
+    val shown = fullInfo.homepageInfoNow().shownLanguageMaps.map(_.toLowerCase)
+    val (shownDirectories, otherDirectories) = AvailableLanguageMaps.suffixesByDirectory.partition((name, _) => shown.contains(name.toLowerCase))
+    val shownLoaded = ensureLanguageSourcesLoaded(evaFiles(shownDirectories))
+    val othersLoaded = ensureLanguageSourcesLoaded(snapFiles ++ evaFiles(otherDirectories))
+    shownLoaded.flatMap(_ => othersLoaded)
   }
 
   /** Shows `triples` as the texts of `group`, without caching them: the workbook editor's texts while they are written. */

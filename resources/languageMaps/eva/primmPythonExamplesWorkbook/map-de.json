@@ -23,7 +23,7 @@
   },
   "caesarImage": {
     "image": "primmPythonExamples/caesar-chatgpt.jpg",
-    "caption": "Kaiser Caesar übergibt einem Boten eine verschlüsselte Nachricht (eigene Bearbeitung).",
+    "caption": "Kaiser Caesar übergibt einem Boten eine verschlüsselte Nachricht (eigene Bearbeitung)",
     "copyright": {
       "licence": "cc-by-nc-sa-4.0",
       "author": "ai"
@@ -397,7 +397,7 @@
   "caesarT4S3Hint0": "Wäre es sinnvoll, die Häufigkeit von Buchstaben im Text zu analysieren?",
   "caesarT4S3Hint1": {
     "image": "primmPythonExamples/caesar-buchstabenhaeufigkeit.png",
-    "caption": "Durchschnittliche Buchstabenhäufigkeit in deutschen Texten: E, N, I, R und S kommen am häufigsten vor.",
+    "caption": "Durchschnittliche Buchstabenhäufigkeit in deutschen Texten: E, N, I, R und S kommen am häufigsten vor",
     "copyright": {
       "licence": "cc-by-nc-sa-4.0",
       "author": "Maximilian Droste, Daten: Duden",
@@ -414,7 +414,7 @@
   },
   "caesarT5S0Image": {
     "image": "primmPythonExamples/vigenere-chatgpt.jpg",
-    "caption": "Der Abt Blaise de Vigenère zeigt seine Verschlüsselungstabelle (eigene Bearbeitung).",
+    "caption": "Der Abt Blaise de Vigenère zeigt seine Verschlüsselungstabelle (eigene Bearbeitung)",
     "copyright": {
       "licence": "cc-by-nc-sa-4.0",
       "author": "ai"
@@ -431,7 +431,7 @@
   },
   "notenImage": {
     "image": "primmPythonExamples/zeugnis_bearbeitet.jpg",
-    "caption": "Ein Zeugnis mit verschiedenen Schulnoten von sehr gut bis befriedigend (eigene Bearbeitung).",
+    "caption": "Ein Zeugnis mit verschiedenen Schulnoten von sehr gut bis befriedigend (eigene Bearbeitung)",
     "copyright": {
       "licence": "third-party",
       "author": "iStock/Bildungsministerium NRW",
