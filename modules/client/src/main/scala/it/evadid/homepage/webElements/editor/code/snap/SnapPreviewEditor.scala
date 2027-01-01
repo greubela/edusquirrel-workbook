@@ -1,12 +1,10 @@
 package it.evadid.homepage.webElements.editor.code.snap
 
 
-import com.raquo.laminar.api.L.{canvasTag, *}
+import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage}
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.vm.state.*
-import org.scalajs.dom
-import org.scalajs.dom.html.Canvas
 import scala.util.{Failure, Success, Try}
 
 object SnapPreviewEditor {
@@ -16,6 +14,10 @@ object SnapPreviewEditor {
     */
   private[snap] def reserving(reservedHeight: Option[Double], drawn: Signal[Boolean]): Modifier[HtmlElement] =
     minHeight <-- drawn.map(done => reservedHeight.filterNot(_ => done).fold("")(height => s"${height}px"))
+
+  /** The `img` element of a block image, one pixel large until [[SnapBlockImage.showIn]]. */
+  private[snap] val imageLook: Modifier[HtmlElement] = Seq(
+    cls := "be-program-snap-renderer__image", aria.label := "Block program preview", draggable := false, widthAttr := 1, heightAttr := 1)
 
   def apply(state: Var[ProgrammingState], config: SnapCodeEditorConfig,
       humanLanguage: Signal[HumanLanguage]): SnapPreviewEditor =
@@ -42,35 +44,29 @@ case class SnapPreviewEditor(
   /** Whether an image (or its error) has been drawn, which ends the reservation. */
   private val drawn = Var(false)
 
-  private def createCanvas(xml: String, language: HumanLanguage): Element = {
-    canvasTag(
-      cls := "be-program-snap-renderer__canvas",
-      aria.label := "Block program preview",
-      widthAttr := 1,
-      heightAttr := 1,
+  private def image(xml: String, language: HumanLanguage): Element =
+    img(
+      SnapPreviewEditor.imageLook,
       onMountCallback { ctx =>
-        val canvas: Canvas = ctx.thisNode.ref.asInstanceOf[dom.HTMLCanvasElement]
         SnapCodeEditorImpl.whileMounted(impl.readyToPreview(language, ctx.thisNode.ref, ctx.owner), ctx.owner) {
           case Success(_) =>
             renderingError.set(None)
             impl.changeLanguage(language)
-            impl.renderPreviewInto(xml, canvas, config)
+            impl.previewImage(xml, config).foreach(_.showIn(ctx.thisNode.ref))
             drawn.set(true)
           case Failure(error) => Var.set(renderingError -> Some(s"Block preview unavailable: ${error.getMessage}"), drawn -> true)
         }
-      }
-    )
-  }
+      })
 
-  private lazy val previewCanvas: Element = {
+  private lazy val preview: Element = {
     div(
       cls := "be-program-snap-renderer",
       SnapPreviewEditor.reserving(reservedHeight, drawn.signal),
       child.maybe <-- renderingError.signal.map(_.map(message => p(role := "alert", message))),
       child <-- stateSignal.map(state => Try(state.toSnapXml)).combineWith(humanLanguage).distinctByFn { (previous, next) =>
         previous._1.isSuccess && previous == next && renderingError.now().isEmpty
-      }.map { (preview, language) =>
-        preview.map(xml => createCanvas(xml, language)).getOrElse {
+      }.map { (project, language) =>
+        project.map(xml => image(xml, language)).getOrElse {
           renderingError.set(None)
           div("Preview unavailable for this draft.")
         }
@@ -78,5 +74,5 @@ case class SnapPreviewEditor(
     )
   }
 
-  override def getDomElement(): Element = previewCanvas
+  override def getDomElement(): Element = preview
 }

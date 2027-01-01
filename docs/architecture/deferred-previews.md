@@ -28,6 +28,10 @@ Edited code never waits for a turn.
   `reservedHeight`), shows only its frame and stays `aria-busy`.
 - **A section shown again draws anew**: keeping sections mounted would retain hidden editors, which the editor
   architecture rules out. Snap images come from `SnapPreviewRenderer`'s cache.
+- **Snap images are SVG text** (`SnapBlockImage`): Snap draws its blocks itself, on a canvas context that records the
+  drawing commands (`SvgRecordingContext`, core `CanvasSvg`) instead of pixels. The cache so holds data, no DOM element,
+  and who shows an image does not depend on Snap. After a Snap update, check that its blocks still draw the same: the
+  recorder knows the commands Snap's blocks use and leaves out images (`drawImage`).
 
 A changed scene replaces the panel (`render(scenes)`); its image takes the next turn.
 
