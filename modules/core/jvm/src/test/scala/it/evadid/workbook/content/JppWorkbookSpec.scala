@@ -21,8 +21,11 @@ class JppWorkbookSpec extends FunSuite {
   }
 
   private val javaSolution =
-    """public class ListTools {
-      |    static int total(int[] values) {
+    """import java.util.ArrayList;
+      |import java.util.List;
+      |
+      |public class Main {
+      |    public static int total(List<Integer> values) {
       |        int sum = 0;
       |        for (int value : values) {
       |            sum += value;
@@ -30,43 +33,43 @@ class JppWorkbookSpec extends FunSuite {
       |        return sum;
       |    }
       |
-      |    static double average(int[] values) {
-      |        if (values.length == 0) {
+      |    public static double average(List<Integer> values) {
+      |        if (values.size() == 0) {
       |            return 0.0;
       |        }
-      |        return (double) total(values) / values.length;
+      |        return (double) total(values) / values.size();
       |    }
       |
-      |    static int maxPosition(int[] values) {
-      |        return maxPositionUpTo(values, values.length - 1);
+      |    public static int maxPosition(List<Integer> values) {
+      |        return maxPositionUpTo(values, values.size() - 1);
       |    }
       |
-      |    static int maximum(int[] values) {
-      |        return values[maxPosition(values)];
+      |    public static int maximum(List<Integer> values) {
+      |        return values.get(maxPosition(values));
       |    }
       |
-      |    static int maxPositionUpTo(int[] values, int end) {
+      |    public static int maxPositionUpTo(List<Integer> values, int end) {
       |        int best = 0;
       |        for (int i = 1; i <= end; i++) {
-      |            if (values[i] > values[best]) {
+      |            if (values.get(i) > values.get(best)) {
       |                best = i;
       |            }
       |        }
       |        return best;
       |    }
       |
-      |    static int[] sortValues(int[] values) {
-      |        for (int end = values.length - 1; end > 0; end--) {
+      |    public static List<Integer> sortValues(List<Integer> values) {
+      |        for (int end = values.size() - 1; end > 0; end--) {
       |            int position = maxPositionUpTo(values, end);
-      |            int temp = values[end];
-      |            values[end] = values[position];
-      |            values[position] = temp;
+      |            int temp = values.get(end);
+      |            values.set(end, values.get(position));
+      |            values.set(position, temp);
       |        }
       |        return values;
       |    }
       |
       |    public static void main(String[] args) {
-      |        int[] values = {5, 3, 4, 2, 7, 6};
+      |        List<Integer> values = new ArrayList<>(List.of(5, 3, 4, 2, 7, 6));
       |        System.out.println(total(values));
       |    }
       |}

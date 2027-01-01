@@ -22,7 +22,10 @@ case class CreateJppWorkbook() extends WorkbookFactory {
 
   override val workbookId: WorkbookId = WorkbookId("workbookJpp")
 
-  override def createWorkbook: Workbook = workbook(key("title"), List(listTools), User.AndreGreubel)
+  override def createWorkbook: Workbook = workbook(key("title"), List(introduction, listTools), User.AndreGreubel)
+
+  private def introduction: WorkbookSection = WorkbookSection.titled(ElementId("jpp-introduction"), key("introTitle"), List(
+    ContentDisplay.text(ElementId("jpp-introduction-text"), key("introText"))))
 
   private def listTools: WorkbookSection = {
     def task(name: String, stage: ProgrammingExerciseStage, hint: Boolean = false) =
@@ -43,34 +46,40 @@ case class CreateJppWorkbook() extends WorkbookFactory {
 object CreateJppWorkbook {
   private val key = LanguageMapContentId.inGroup("jppWorkbook")
 
+  /** With lists and the class `Main`, as Java's writer writes them: the editor marks arrays and another class name as
+    * written otherwise in every line.
+    */
   val listToolsProgram: String =
-    """public class ListTools {
-      |    static int total(int[] values) {
+    """import java.util.ArrayList;
+      |import java.util.List;
+      |
+      |public class Main {
+      |    public static int total(List<Integer> values) {
       |        return 0;
       |    }
       |
-      |    static double average(int[] values) {
+      |    public static double average(List<Integer> values) {
       |        return 0.0;
       |    }
       |
-      |    static int maxPosition(int[] values) {
+      |    public static int maxPosition(List<Integer> values) {
       |        return 0;
       |    }
       |
-      |    static int maximum(int[] values) {
+      |    public static int maximum(List<Integer> values) {
       |        return 0;
       |    }
       |
-      |    static int maxPositionUpTo(int[] values, int end) {
+      |    public static int maxPositionUpTo(List<Integer> values, int end) {
       |        return 0;
       |    }
       |
-      |    static int[] sortValues(int[] values) {
+      |    public static List<Integer> sortValues(List<Integer> values) {
       |        return values;
       |    }
       |
       |    public static void main(String[] args) {
-      |        int[] values = {5, 3, 4, 2, 7, 6};
+      |        List<Integer> values = new ArrayList<>(List.of(5, 3, 4, 2, 7, 6));
       |        System.out.println(total(values));
       |    }
       |}

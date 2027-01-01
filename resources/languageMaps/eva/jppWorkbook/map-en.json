@@ -1,8 +1,10 @@
 {
   "title": "JPP Migration Workbook",
+  "introTitle": "Introduction",
+  "introText": {"markdown": "Welcome! In each section of this workbook you write **one program** that grows from task to task. What you write in one task is available in the next.\n\nYou can program in **Java** or in **Python** and switch at any time. Where names differ, the text gives both, for example `maxPosition` (Python: `max_position`).\n\nThe tasks come from the programming courses of the University of Würzburg."},
   "hintTitle": "Hint",
   "listsTitle": "Tools for lists",
-  "listsIntro": {"markdown": "In this section you build a small toolbox for lists of whole numbers. At first your tools compute a sum, in the end they sort a whole list.\n\nAll four tasks work on the **same program**: what you write in one task is available in the next. You can program in Java or in Python. Where the names differ, both are given, for example `maxPosition` (Java) and `max_position` (Python)."},
+  "listsIntro": {"markdown": "In this section you build a small toolbox for lists of whole numbers. At first your tools compute a sum, in the end they sort a whole list."},
   "listsSumTitle": "Sum and average",
   "listsSumTask": {"markdown": "Complete two functions:\n\n- `total` returns the sum of all numbers in the list. The sum of an empty list is 0.\n- `average` returns the average of all numbers in the list. Here, the average of an empty list is 0. Use `total`.\n\nFor the list `4, 5, 3, 6, 2, 1` the sum is 21 and the average is 3.5."},
   "listsMaximumTitle": "The largest number",

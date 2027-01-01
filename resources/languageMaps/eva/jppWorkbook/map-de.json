@@ -1,8 +1,10 @@
 {
   "title": "JPP Migration Workbook",
+  "introTitle": "Einleitung",
+  "introText": {"markdown": "Willkommen! In jeder Sektion dieses Heftes schreibst du **ein Programm**, das Aufgabe für Aufgabe wächst. Was du in einer Aufgabe schreibst, steht dir in der nächsten zur Verfügung.\n\nDu kannst in **Java** oder in **Python** programmieren und jederzeit wechseln. Wo sich Namen unterscheiden, stehen beide im Text, zum Beispiel `maxPosition` (Python: `max_position`).\n\nDie Aufgaben stammen aus den Programmierkursen der Universität Würzburg."},
   "hintTitle": "Hinweis",
   "listsTitle": "Werkzeuge für Listen",
-  "listsIntro": {"markdown": "In dieser Sektion baust du dir einen kleinen Werkzeugkasten für Listen von ganzen Zahlen. Am Anfang berechnen deine Werkzeuge eine Summe, am Ende sortieren sie eine ganze Liste.\n\nAlle vier Aufgaben arbeiten am **selben Programm**: Was du in einer Aufgabe schreibst, steht dir in der nächsten zur Verfügung. Du kannst in Java oder in Python programmieren. Wo sich die Namen unterscheiden, stehen beide da, zum Beispiel `maxPosition` (Java) und `max_position` (Python)."},
+  "listsIntro": {"markdown": "In dieser Sektion baust du dir einen kleinen Werkzeugkasten für Listen von ganzen Zahlen. Am Anfang berechnen deine Werkzeuge eine Summe, am Ende sortieren sie eine ganze Liste."},
   "listsSumTitle": "Summe und Mittelwert",
   "listsSumTask": {"markdown": "Ergänze zwei Funktionen:\n\n- `total` gibt die Summe aller Zahlen der Liste zurück. Die Summe einer leeren Liste ist 0.\n- `average` gibt den Mittelwert aller Zahlen der Liste zurück. Der Mittelwert einer leeren Liste soll hier 0 sein. Verwende `total`.\n\nFür die Liste `4, 5, 3, 6, 2, 1` ist die Summe 21 und der Mittelwert 3.5."},
   "listsMaximumTitle": "Die größte Zahl",
