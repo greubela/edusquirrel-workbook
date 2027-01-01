@@ -35,7 +35,7 @@ project/bootstrap operations. Live handles and scheduling state belong to one `V
   rely on its exact API; `locale/` holds Snap's translations with TurtleStitch's labels added. Do not edit Snap's files:
   every adaptation is a [`SnapPrototypePatch`](../../modules/core/js/src/main/scala/it/evadid/facades/SnapPrototypePatch.scala),
   so upgrading Snap means replacing the files and checking the patches. The facade patches the whole runtime once
-  (no cloud, project app names, English serialization) and passes Snap its resource `path`; the client patches the rest.
+  (project app names, English serialization) and passes Snap its resource `path`; the client patches the rest.
 - What the bundled Snap lacks is data in core ([`SnapBlockCatalog`](../../modules/core/shared/src/main/scala/it/evadid/vm/state/snap/SnapBlockCatalog.scala)):
   the extra primitives, TurtleStitch's `embroidery` category and its stitch blocks, which only display TurtleStitch
   projects (no palette offers them; this Snap cannot run them). `SnapExtraPrimitives` installs them, and the native
@@ -69,8 +69,9 @@ Menu entries no case names stay hidden, a menu left empty does not open, esc alw
 feature names count as running scripts ("when key pressed"). `SnapInteractionGuard` enforces this per Morphic world on
 Snap's shared prototypes, so previews behave natively.
 The IDE's parts, such as the headline's green flag, belong to `SnapEditorParts`. The exercise sets them, not the
-opened project, and Snap's zoom buttons are left out (`SnapEditorPanes`); Eva offers no
-switches for them, as the editor shows only what editing the program needs (no headline, stage or sprite controls).
+opened project, and Snap's zoom buttons and zoom gestures are left out (`SnapEditorPanes`, `hideSettings`); Eva offers no
+switches for them, as the editor shows only what editing the program needs (no headline, stage or sprite controls). A project's other
+settings of Snap 12 (`empty`, `strict`, `locked`, a `<template>`'s language or zoom) still apply; no project of ours has them.
 
 ## Function tiles
 

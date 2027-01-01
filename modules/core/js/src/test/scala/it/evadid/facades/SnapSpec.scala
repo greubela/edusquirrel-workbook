@@ -48,7 +48,7 @@ private object SnapSpec {
 }
 
 class SnapSpec extends JsDomSuite {
-  private val runtimeGlobals = List("SnapSerializer", "SnapTranslator", "SpriteMorph", "Cloud", "WorldMorph",
+  private val runtimeGlobals = List("SnapSerializer", "SnapTranslator", "SpriteMorph", "WorldMorph",
     "IDE_Morph", "PushButtonMorph", "DialogBoxMorph", "MenuMorph")
   private val previousRuntime = Var(List.empty[(String, js.Any)])
   private val globals = js.Dynamic.global.globalThis
@@ -80,9 +80,6 @@ class SnapSpec extends JsDomSuite {
             globals.updateDynamic(name)(js.constructorOf[FakeMorph]))
         case "turtlestitchsrc/objects.js" => globals.SpriteMorph = js.constructorOf[FakeSprite]
         case "turtlestitchsrc/gui.js" => globals.IDE_Morph = js.constructorOf[FakeIde]
-        case "turtlestitchsrc/cloud.js" => globals.Cloud = js.eval(
-          "(function () { function Cloud() { this.init(); } Cloud.prototype.init = function () { this.disabled = false; };" +
-            " Cloud.prototype.disable = function () { this.disabled = true; }; return Cloud; })()").asInstanceOf[js.Any]
         case "turtlestitchsrc/store.js" => globals.SnapSerializer = js.constructorOf[FakeSnapSerializer]
         case "turtlestitchsrc/locale.js" =>
           globals.SnapTranslator = js.Dynamic.literal(language = "en", dict = js.Dynamic.literal(en = js.Dynamic.literal()))
@@ -109,7 +106,6 @@ class SnapSpec extends JsDomSuite {
         tick().flatMap(_ => Snap.preload()).flatMap(_ => Snap.preload()).map(_ => scripts.scripts)
       }.map { inserted =>
         assertEquals(inserted.count(_ == base + "turtlestitchsrc/morphic.js"), 1, "loaded scripts are reused")
-        assert(js.Dynamic.newInstance(globals.Cloud)().disabled.asInstanceOf[Boolean], "the runtime has no cloud")
         assertEquals(inserted.count(_ == base + "turtlestitchsrc/xml.js"), 2)
         assertEquals(inserted.last, base + "turtlestitchsrc/embroider.js")
         assertEquals(inserted.size, 23, "a successful runtime load is shared")

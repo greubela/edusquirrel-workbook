@@ -1,6 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.snap
 
 import it.evadid.facades.SnapPrototypePatch
+import it.evadid.facades.Snap.SnapPoint
 import scala.scalajs.js
 
 /** The exercise's [[SnapEditorParts]] alone decide which panes an editor shows. Snap decides it again for every project
@@ -18,8 +19,12 @@ private[snap] object SnapEditorPanes:
         self.fixLayout()
         ): js.ThisFunction0[js.Dynamic, js.Any]
     }
-    // Snap lays the bar out and shows it again with the other panes, so it stays, without buttons.
+    // Snap lays the bar out and shows it again with the other panes, so it stays, without buttons and without an extent,
+    // as it lies in front of the scripts and would take their clicks.
     SnapPrototypePatch.wrap(ide, "createZoomBar", PatchKey) { _ =>
-      ((self: js.Dynamic) => self.zoomBar = js.Dynamic.newInstance(js.Dynamic.global.AlignmentMorph)("row")
+      ((self: js.Dynamic) =>
+        val bar = js.Dynamic.newInstance(js.Dynamic.global.AlignmentMorph)("row")
+        bar.setExtent(new SnapPoint(0, 0))
+        self.zoomBar = bar
         ): js.ThisFunction0[js.Dynamic, Unit]
     }
