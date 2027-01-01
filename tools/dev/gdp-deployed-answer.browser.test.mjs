@@ -60,6 +60,6 @@ test('closing and reopening the editor does not convert the answer: the dialog a
 test('Convert converts the Snap project, whose editor opens', async () => {
   await page.locator('dialog[open] .eva-state-dialog__convert').click();
   await dialog().waitFor({state:'detached'});
-  await page.waitForFunction(() => document.querySelector('.eva-editor [role=tab][aria-label="Snap"]')?.getAttribute('aria-selected') === 'true');
+  await page.waitForFunction(() => document.querySelector('.eva-editor [role=tab][aria-label="Snap!"]')?.getAttribute('aria-selected') === 'true');
   assert.deepEqual(errors, []);
 });
