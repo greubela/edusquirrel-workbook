@@ -233,7 +233,7 @@
   "turtleEinstiegT0S0Hint0": "Go through the code line by line and try to draw what each line does in Paint.",
   "turtleEinstiegT0S0Hint1": "Look at the commands in the code and think about which movements the turtle makes.",
   "turtleEinstiegT1Title": "Run the code",
-  "turtleEinstiegT1S0Task": "Run the code.",
+  "turtleEinstiegT1S0Task": "Run the code in “Describe the code”.",
   "turtleEinstiegT1S1Task": "Compare the result with your prediction and explain whether and why your prediction was correct, or why the result differs.",
   "turtleEinstiegT2Title": "Analyse the code",
   "turtleEinstiegT2S0Task": {
@@ -389,7 +389,7 @@
     "markdown": "Pay particular attention to the loop and how the variable `laenge` changes."
   },
   "turtleWhileT1Title": "Run the code",
-  "turtleWhileT1S0Task": "Run the code.",
+  "turtleWhileT1S0Task": "Run the code in “Describe the code”.",
   "turtleWhileT1S1Task": "Compare the result with your prediction and explain whether and why your prediction was correct, or why the result differs.",
   "turtleWhileT2Title": "Analyse the code",
   "turtleWhileT2S0Task": {
@@ -570,7 +570,7 @@
     "markdown": "Pay particular attention to the loop and to what `write(i)` writes in each pass."
   },
   "turtleForT1Title": "Run the code",
-  "turtleForT1S0Task": "Run the code.",
+  "turtleForT1S0Task": "Run the code in “Describe the code”.",
   "turtleForT1S1Task": "Compare the result with your prediction and explain whether and why your prediction was correct, or why the result differs.",
   "turtleForT2Title": "Analyse the code",
   "turtleForT2S0Task": "State which kind of value can be passed in the brackets of the function pencolor in line 3.",
@@ -733,17 +733,14 @@
   "turtleVerzweigungenT0Description": {
     "markdown": "In this task you analyse the code and understand what it does. Then you predict the code's output. **Do not run the code yet**; try to work out the output just by reading the code."
   },
-  "turtleVerzweigungenT0S0Task": "Describe or sketch the graphical output you expect from the code. You can also make a rough drawing, e.g. in Paint.",
-  "turtleVerzweigungenT0S0Phrasing": {
-    "markdown": "- The code draws ...\n- For exactly ... repetitions, the code draws ...\n- In the end, a picture is created that shows ...\n- The final result looks like ...\n- The graphic is drawn in the colour ..."
-  },
+  "turtleVerzweigungenT0S0Task": "Think about which graphical output you expect from the code. You can also make a rough sketch for this, e.g. in Paint. Then choose the matching drawing and run the program.",
   "turtleVerzweigungenT0S0Hint0": "Go through the code line by line and try to draw what each line does in Paint.",
   "turtleVerzweigungenT0S0Hint1": "Look at the commands in the code and think about which movements the turtle makes.",
   "turtleVerzweigungenT0S0Hint2": {
     "markdown": "Pay particular attention to the loop and to how the condition in line 8 sets the pen colour in each pass."
   },
   "turtleVerzweigungenT1Title": "Run the code",
-  "turtleVerzweigungenT1S0Task": "Run the code.",
+  "turtleVerzweigungenT1S0Task": "Run the code in “Describe the code”.",
   "turtleVerzweigungenT1S1Task": "Compare the result with your prediction and explain whether and why your prediction was correct, or why the result differs.",
   "turtleVerzweigungenT2Title": "Analyse the code",
   "turtleVerzweigungenT2S0Task": "State how many times the loop in line 7 repeats.",

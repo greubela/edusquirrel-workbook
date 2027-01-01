@@ -25,9 +25,20 @@ private[conversion] final class ClassHierarchy(definition: BeReference.OfClass =
   def methods(owner: BeDefineClass): Vector[BeFunctionSignature] =
     Lineage.members(lineage(owner), _.methods.map(_.signature), _.visibility)
 
+  /** The static attributes `owner` has, as [[attributes]]. */
+  def staticAttributes(owner: BeDefineClass): Vector[BeAttributeSignature] =
+    Lineage.members(lineage(owner), _.staticAttributes.map(_.signature), _.visibility)
+
   /** Whether `method` of `owner` overrides one it would inherit. */
   def overrides(owner: BeDefineClass, method: BeFunctionSignature): Boolean = method.kind.isInstanceOf[BeFunctionKind.Method] &&
-    methods(owner).exists(other => !other.owner.contains(owner.reference) && other.universalName == method.universalName)
+    Lineage.overridden(lineage(owner), _.methods.map(_.signature), _.visibility, other => (other.universalName, other.inputs.size))(method).nonEmpty
+
+  /** The class whose methods of `method`'s name those of its class belong to, as they override them: the farthest superclass
+    * that hands one on, else its own; none for a function.
+    */
+  def family(method: BeFunctionSignature): Option[BeReference.OfClass] = method.owner.map(owner => definition(owner).flatMap(defined =>
+      Lineage.inherited(lineage(defined), _.methods.map(_.signature), _.visibility).filter(_.universalName == method.universalName).lastOption.flatMap(_.owner))
+    .getOrElse(owner))
 
   /** How an object of `owner` is made: by its constructor, else as its superclass's objects are. */
   def construction(owner: BeDefineClass): BeFunctionSignature =
@@ -49,10 +60,10 @@ private[conversion] final class ClassHierarchy(definition: BeReference.OfClass =
     value == expected || definition(value).exists(lineage(_).exists(_.reference == expected))
 
   /** The nearest class all of `types` are, if they are classes. */
-  def commonClass(types: Seq[BeDataType]): Option[BeDataType] = types.distinct.map {
+  def commonClass(types: Seq[BeDataType]): Option[BeDataType] = Lineage.nearestCommon(types.distinct.map {
     case BeDataType.ClassType(name) => definition(BeReference.OfClass(name)).fold(Vector.empty)(lineage(_).map(_.reference))
     case _ => Vector.empty
-  }.reduceOption(_.intersect(_)).flatMap(_.headOption).map(common => BeDataType.ClassType(common.name))
+  }).map(common => BeDataType.ClassType(common.name))
 
   /** Whether a variable of type `expected` takes a value of type `value`, as far as the types tell: also an object of a
     * subclass.

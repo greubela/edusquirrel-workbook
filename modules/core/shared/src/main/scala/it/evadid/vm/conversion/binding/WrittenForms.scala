@@ -45,10 +45,10 @@ private[conversion] trait WrittenForms {
     */
   def overriding(owner: String, method: String): Option[PatternInfo] = None
 
-  /** The pattern reporting the constructor of the class `owner`, whose source does not call the superclass's, as written
-    * with that call; `runs` is the superclass whose constructor then runs.
+  /** The pattern reporting a constructor whose source does not call the superclass's, as written with that call; `runs` is
+    * the superclass whose constructor then runs, where it would not without the call.
     */
-  def superConstructorCalled(owner: String, runs: Option[String]): Option[PatternInfo] = None
+  def superConstructorCalled(runs: Option[String]): Option[PatternInfo] = None
 
 }
 

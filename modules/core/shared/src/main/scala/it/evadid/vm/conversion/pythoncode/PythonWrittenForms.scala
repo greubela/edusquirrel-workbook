@@ -49,11 +49,11 @@ private[conversion] object PythonWrittenForms extends WrittenForms {
         Messages("PythonAttributeTypeWritten", Messages.code(name), Messages.code(owner), Messages.code(s"$name: $spelled")))
     }
 
-  override def superConstructorCalled(owner: String, runs: Option[String]): Option[PatternInfo] = {
+  override def superConstructorCalled(runs: Option[String]): Option[PatternInfo] = {
     // An argument, since a template reads each `_` as a place for one.
     val call = Messages.code("super().__init__()")
-    Some(superConstructorWritten.copy(description = runs.fold(Messages("PythonSuperConstructorWritten", Messages.code(owner), call))(superclass =>
-      Messages("PythonSuperConstructorRuns", Messages.code(owner), call, Messages.code(superclass)))))
+    Some(superConstructorWritten.copy(description = runs.fold(Messages("SuperConstructorWritten", call))(superclass =>
+      Messages("SuperConstructorRuns", call, Messages.code(superclass)))))
   }
 
   private val names = PythonNames(English)
