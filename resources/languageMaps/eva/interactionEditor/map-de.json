@@ -840,7 +840,7 @@
   "Message-Pattern-whole-literal-to-decimal-literal": "Ein ganzzahliges Literal, wo eine Dezimalzahl erwartet wird, wird durch ein Dezimalliteral ersetzt: Aus 3 wird 3.0.",
   "Message-PrintedValuesJoined": {"template": "Java gibt je Aufruf einen Wert aus: Die _ ausgegebenen Werte werden als ein mit Leerzeichen verbundener Text geschrieben und bleiben es."},
   "Message-UntypedAsObject": {"template": "_ hat keinen eindeutigen Typ; Java schreibt es als Object."},
-  "Message-JavaSuperConstructorWritten": {"template": "Der Konstruktor von _ ruft den der Oberklasse jetzt sichtbar mit _ auf. Java tut das auch ohne diese Zeile, das Programm verhält sich also wie vorher."},
+  "Message-JavaSuperConstructorWritten": {"template": "Ein Aufruf mit _ wird automatisch ergänzt. Das Verhalten ändert sich nicht."},
   "Message-PythonSuperConstructorWritten": {"template": "Der Konstruktor von _ beginnt mit _."},
   "Message-PythonSuperConstructorRuns": {"template": "Der Konstruktor von _ beginnt jetzt mit _. Dadurch läuft auch der Konstruktor von _, und das Programm kann sich anders verhalten."},
   "Message-JavaOverrideWritten": {"template": "_ überschreibt eine Methode der Oberklasse und wird mit @Override geschrieben."},

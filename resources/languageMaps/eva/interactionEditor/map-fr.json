@@ -820,7 +820,7 @@
   "Message-Pattern-whole-literal-to-decimal-literal": "Un littéral entier là où un décimal est attendu est remplacé par un littéral décimal : 3 devient 3.0.",
   "Message-PrintedValuesJoined": {"template": "Java affiche une valeur par appel : les _ valeurs affichées sont écrites comme un seul texte joint par des espaces et le restent."},
   "Message-UntypedAsObject": {"template": "_ n’a pas de type unique ; Java l’écrit comme Object."},
-  "Message-JavaSuperConstructorWritten": {"template": "Le constructeur de _ appelle maintenant visiblement celui de la superclasse avec _. Java le fait aussi sans cette ligne, le programme se comporte donc comme avant."},
+  "Message-JavaSuperConstructorWritten": {"template": "Un appel avec _ est ajouté automatiquement. Le comportement ne change pas."},
   "Message-PythonSuperConstructorWritten": {"template": "Le constructeur de _ commence par _."},
   "Message-PythonSuperConstructorRuns": {"template": "Le constructeur de _ commence maintenant par _. Le constructeur de _ s'exécute donc aussi, et le programme peut se comporter autrement."},
   "Message-JavaOverrideWritten": {"template": "_ redéfinit une méthode de la superclasse et est écrite avec @Override."},
