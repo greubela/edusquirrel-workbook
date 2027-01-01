@@ -1,6 +1,6 @@
 package it.evadid.workbook.content.wip
-import it.evadid.core.datastructures.geometry.{Bounds, Point}
 
+import it.evadid.core.datastructures.geometry.{Bounds, Point}
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement, WorkbookId}
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.{StoryLabel, TermLabel}
 import it.evadid.workbook.elements.structure.Workbook
