@@ -393,6 +393,14 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
   /** The forms the language's writer writes otherwise, which binding reports. */
   private val forms = profile.writtenForms
 
+  /** `sources` with the constructor of the class `read`, if [[Inheritance.read]] `completed` it, reported as written so. */
+  private[binding] def superCallReported(read: NeutralStatement, completed: Map[String, Inheritance.CompletedConstructor], sources: ParsedSources): ParsedSources =
+    read match {
+      case owner: S.ClassDef => completed.get(owner.name).flatMap(added => forms.superConstructorCalled(owner.name, added.runs).map(_ -> added.constructor))
+        .fold(sources)((pattern, location) => sources.appliedAt(pattern, location))
+      case _ => sources
+    }
+
   /** `sources` with what [[ParsedTypeInference]] typed in the top-level statement `read` (as `typed`) reported as written
     * with the types the source leaves out: functions' parameters and results ([[WrittenForms.signatureTyped]]),
     * variables at their first assignment ([[WrittenForms.variableTyped]]) and attributes ([[WrittenForms.attributeTyped]]).
@@ -793,8 +801,7 @@ private[conversion] object ParsedProgramBuilder {
     * and the forms the language's writer writes otherwise ([[ReadLanguageProfile.writtenForms]]); none of its own for a
     * language binding does not read.
     */
-  def patterns(profile: Option[ReadLanguageProfile]): Vector[PatternInfo] = Vector(decimalLiteral, sameTypeConversion, classNameCapitalized,
-    Inheritance.superConstructorWritten) ++
+  def patterns(profile: Option[ReadLanguageProfile]): Vector[PatternInfo] = Vector(decimalLiteral, sameTypeConversion, classNameCapitalized) ++
     profile.toVector.flatMap(_.writtenForms.patterns)
 
   /** Relevant: written back, a class `math` reads `class Math`, its uses too. Java and Python write a class's name in
@@ -850,7 +857,9 @@ private[conversion] object ParsedProgramBuilder {
     // Signatures and variables the source leaves untyped and inference typed, as their writers write them.
     val sources = read.statements.zip(inferred).zip(bounds.zip(bounds.tail).zip(parts.map(_._1))
         .flatMap { case ((from, to), builder) => Seq.fill(to - from)(builder) })
-      .foldLeft(read.reported.foldLeft(reserved.sources)((sources, report) => sources.appliedAt(report._1, report._2))) { case (sources, ((read, typed), builder)) => builder.typesReported(read, typed, sources) }
+      .foldLeft(reserved.sources) { case (sources, ((source, typed), builder)) =>
+        builder.superCallReported(source, read.completed, builder.typesReported(source, typed, sources))
+      }
     val (blocks, context) = ParseStep.traverse(bound.toList)((builder, statements) =>
       builder.block(statements).map(block => block -> builder.arranged(block))).run(reserved.withSources(_ => sources))
     // A definition a language's arrangement leaves out (Python's empty entry function) is no source function.

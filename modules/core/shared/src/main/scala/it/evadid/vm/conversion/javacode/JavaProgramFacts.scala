@@ -31,15 +31,15 @@ private[conversion] final case class JavaProgramFacts(classes: Vector[String], g
       inheriting ++ later.inheriting)
 }
 
-/** What a class hands on to a class deriving from it: its own superclass, and its members that are not private, each with
+/** What a class hands on to a class deriving from it: its own superclass, and its members it hands on ([[Lineage.handsOn]]), each with
   * whether it is static, the methods by name and number of parameters.
   */
 private[conversion] final case class JavaInheritance(superclass: Option[String], fields: Map[String, Boolean], methods: Map[(String, Int), Boolean])
 
 private[conversion] object JavaInheritance {
   def of(owner: JavaClassDef[?]): JavaInheritance = JavaInheritance(owner.superclass,
-    owner.members.collect { case field: JavaVariableDeclaration[?] if !field.modifiers.contains(JavaModifier.Private) => field.name -> field.isStatic }.toMap,
-    owner.members.collect { case method: JavaMethodDef[?] if !method.isConstructor && !method.modifiers.contains(JavaModifier.Private) =>
+    owner.members.collect { case field: JavaVariableDeclaration[?] if Lineage.handsOn(JavaModifier.visibility(field.modifiers)) => field.name -> field.isStatic }.toMap,
+    owner.members.collect { case method: JavaMethodDef[?] if !method.isConstructor && Lineage.handsOn(JavaModifier.visibility(method.modifiers)) =>
       (method.name, method.parameters.size) -> method.isStatic
     }.toMap)
 }
