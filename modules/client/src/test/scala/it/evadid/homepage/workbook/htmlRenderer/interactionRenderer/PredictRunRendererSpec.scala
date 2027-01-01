@@ -47,7 +47,7 @@ class PredictRunRendererSpec extends UiDomSuite {
   test("another person's run shows its result and offers neither to change nor to run it") {
     inOpenWorkbook(run) {
       pageInfo.interactions.setStateFromUserInteraction(guess, "meine", UpdateImportance.MAJOR)
-      mounted(div(AnswerPreview.of(pageInfo, run, false, InteractionHistory.empty(run.interactionFormat), editable = false).toSeq)) { root =>
+      mounted(div(AnswerPreview.of(pageInfo, run, PredictRunProgress.Predicted, InteractionHistory.empty(run.interactionFormat), editable = false).toSeq)) { root =>
         assertEquals((all(root, "button.button-labeled").size, all(root, ".static-turtle-drawing").size, all(root, "textarea").size), (0, 0, 0))
         assert(!root.textContent.contains("meine"), "the page's own prediction stays out")
       }
