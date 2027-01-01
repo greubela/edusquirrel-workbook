@@ -230,7 +230,7 @@ private[vm] object BeToJava {
           case (done, (true, field)) if done.lastOption.exists(_._1) => done.init :+ (true -> (done.last._2 + "\n" + field))
           case (done, member) => done :+ member
         }.map(_._2)
-        // Libraries (Turtle, WorkbookText, …) are dependencies, not classes of the program: the state lists them in its
+        // Libraries (Turtle, WorkbookHelper, …) are dependencies, not classes of the program: the state lists them in its
         // `availableDependencies`, and a BlueJ project adds their files (ProjectLayout).
         val unusedCode = Option.when(parts.unused.nonEmpty) {
           val name = className(BeProgram.unusedCodeName(1))

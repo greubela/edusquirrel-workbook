@@ -43,7 +43,7 @@ private[conversion] enum NeutralCountDirection {
 /** The operations on a value the source knows to be a list, whatever type is known for it (Snap's list blocks). */
 private[conversion] enum NeutralListOperation {
   case Get, Set, Append, Length, IndexOf, RemoveAt, Insert
-  /** A new list of the items from a start up to an end position: Python `xs[a:b]` (bounds counted from the end when
+  /** A new list of the items from a start up to an end position, or that part of a text: Python `xs[a:b]` (bounds counted from the end when
     * negative, as indices), Snap's own `list slice` block.
     */
   case Slice
@@ -291,6 +291,12 @@ private[conversion] object NeutralExpression {
     */
   final case class ListFilled(length: NeutralExpression, value: NeutralExpression, element: Option[NeutralType] = None) extends NeutralExpression
 
+  /** A new list of `rows` new lists, each of `columns` copies of `value`: Java `new int[n][m]` (with the type's default),
+    * Python `[[v] * m for _ in range(n)]`.
+    */
+  final case class ListTable(rows: NeutralExpression, columns: NeutralExpression, value: NeutralExpression, element: Option[NeutralType] = None)
+    extends NeutralExpression
+
   /** An item of a list, Python and Java arrays `xs[i]`, or a dictionary's value (Python `d[k]`). With `fromEnd` (Python),
     * a negative whole-number index of a list counts from its end: the binder, which knows the receiver's type, makes
     * `xs[-1]` the item at `len(xs) - 1`, while a dictionary's key stays the key.
@@ -331,6 +337,7 @@ private[conversion] object NeutralExpression {
       case Construct(className, arguments) => Construct(className, arguments.map(go))
       case ListOf(items, element) => ListOf(items.map(go), element)
       case ListFilled(length, item, element) => ListFilled(go(length), go(item), element)
+      case ListTable(rows, columns, item, element) => ListTable(go(rows), go(columns), go(item), element)
       case value: Index => value.copy(receiver = go(value.receiver), index = go(value.index))
       case value: ListOperation => value.copy(list = go(value.list), arguments = value.arguments.map(go))
       case SetOf(items, element) => SetOf(items.map(go), element)

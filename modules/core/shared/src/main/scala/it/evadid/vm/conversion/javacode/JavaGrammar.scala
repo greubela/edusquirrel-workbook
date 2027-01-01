@@ -518,12 +518,12 @@ private[javacode] final class JavaGrammar(source: String, module: ModuleId) {
       case (range, Some(name)) => JavaName(range, name)
     }
 
-  /** An assignment target: a name, `this`, members of them and an optional index, e.g. `this.items[i]`. */
+  /** An assignment target: a name, `this`, members of them and indices, e.g. `this.items[i]` or `grid[i][j]`. */
   private def target[$: P]: P[JavaExpression[Parsed]] =
-    P(nameAtom ~ captured(P(ws ~ DOT ~ ws ~ NAME)).rep ~ captured(P(ws ~ LSQB ~ ws ~ expression ~ ws ~ RSQB)).?).map {
-      case (base, members, index) =>
+    P(nameAtom ~ captured(P(ws ~ DOT ~ ws ~ NAME)).rep ~ subscriptTrailer.rep).map {
+      case (base, members, subscripts) =>
         val receiver = members.foldLeft(base) { case (owner, (range, name)) => JavaFieldAccess(joined(owner, range), owner, name) }
-        index.fold(receiver)((range, value) => JavaSubscript(joined(receiver, range), receiver, value))
+        subscripts.foldLeft(receiver)((value, subscript) => subscript(value))
     }
 
   /** `new Walker(…)`, `new ArrayList<>(…)`, or an anonymous class `new Runnable() { … }`. Anonymous class bodies restart

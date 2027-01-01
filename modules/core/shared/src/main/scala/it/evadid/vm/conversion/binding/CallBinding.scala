@@ -10,6 +10,7 @@ import it.evadid.vm.code.errors.BeExpressionUnsupported
 import it.evadid.vm.code.usage.{BeClassReference, BeFunctionCall, BeMemberAccess, BeUseValue}
 import it.evadid.vm.conversion.binding.SymbolTable.ParseContext
 import it.evadid.vm.conversion.intrinsics.{CoreLibrary, IntrinsicSpellings, Resolved, TypedUse}
+import it.evadid.vm.conversion.layer.PatternInfo
 import it.evadid.vm.conversion.neutral.NeutralExpression
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
@@ -120,11 +121,13 @@ private[binding] final class CallBinding(language: ProgrammingLanguage, syntax: 
 
   /** What a [[TypedResolution]] resolved a use to, bound; `unsupported` builds the part without a shared form. */
   private def applied(resolved: Resolved, unsupported: UnsupportedReason => BeExpression): ParseStep[BeExpression] = resolved match {
-    case Resolved.Bound(value, otherwise) =>
-      ParseStep.update(context => otherwise.fold(context)(pattern => context.withSources(_.applying(pattern)))).map(_ => value)
+    case Resolved.Bound(value, otherwise) => reporting(otherwise).map(_ => value)
     case Resolved.Unsupported(reason) => ParseStep.pure(unsupported(reason))
-    case Resolved.Rewritten(source) => expression(source)
+    case Resolved.Rewritten(source, otherwise) => reporting(otherwise).flatMap(_ => expression(source))
   }
+
+  private def reporting(otherwise: Option[PatternInfo]): ParseStep[Unit] =
+    ParseStep.update(context => otherwise.fold(context)(pattern => context.withSources(_.applying(pattern))))
 
   /** `use` resolved by its operands' types ([[IntrinsicSpellings.resolve]]), bound; none when nothing resolves it. */
   def resolution(use: TypedUse, unsupported: UnsupportedReason => BeExpression): Option[ParseStep[BeExpression]] =

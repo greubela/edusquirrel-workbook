@@ -74,6 +74,14 @@ private[snapcode] object SnapIntrinsicBlocks {
       increment("index", "1")),
     report(variable("part"))))
 
+  private val textSlice = Reporter("text slice %'text' %'start' %'end'", Seq("text", "start", "end"), false, Vector(
+    block("doDeclareVariables")(element("list")(Seq("part", "index").map(literal) *)),
+    assign("part", literal("")), assign("index", variable("start")),
+    until(block("reportNot")(variadic("reportVariadicLessThan")(variable("index"), variable("end"))),
+      assign("part", join(variable("part"), block("reportLetter")(sum(variable("index"), literal("1")), variable("text")))),
+      increment("index", "1")),
+    report(variable("part"))))
+
   private val contains = Reporter("text contains %'text' %'part'", Seq("text", "part"), true, Vector(
     report(variadic("reportVariadicOr")(
       variadic("reportVariadicEquals")(variable("part"), literal("")),
@@ -106,7 +114,7 @@ private[snapcode] object SnapIntrinsicBlocks {
   private val float = Reporter("float %'value'", Seq("value"), false, Vector(report(variable("value"))))
 
   private val reporters = Map(BeIntrinsic.TextTrim -> trim, BeIntrinsic.TextContains -> contains, BeIntrinsic.TextSplit -> split, BeIntrinsic.ListRemoveAt -> removeAt,
-    BeIntrinsic.ListSlice -> slice, BeIntrinsic.Pi -> pi, BeIntrinsic.ToNumber -> float)
+    BeIntrinsic.ListSlice -> slice, BeIntrinsic.TextSlice -> textSlice, BeIntrinsic.Pi -> pi, BeIntrinsic.ToNumber -> float)
 
   def owns(spec: String): Boolean = reporters.values.exists(_.spec == spec)
 

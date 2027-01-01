@@ -108,8 +108,8 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
     case Some(BeIntrinsic.Pi) if IntrinsicSpellings.fieldOf(Java, Seq("pi")).nonEmpty => IntrinsicSpellings.fieldOf(Java, Seq("pi")).mkString
     case Some(BeIntrinsic.Arduino) if ArduinoIntrinsics.constant(Java, call.signature).nonEmpty => ArduinoIntrinsics.constant(Java, call.signature).mkString
     case Some(BeIntrinsic.RoundHalfUp) => s"(int) Math.round(${value(call.arguments.head, scope)})"
-    case Some(BeIntrinsic.ReadLine) => s"WorkbookInput.readLine(${value(call.arguments.head, scope)})"
-    case Some(BeIntrinsic.RandomInteger) => s"WorkbookRandom.between(${call.arguments.map(asNumber(_, BeDataType.Int, scope)).mkString(", ")})"
+    case Some(BeIntrinsic.ReadLine) => s"WorkbookHelper.readLine(${value(call.arguments.head, scope)})"
+    case Some(BeIntrinsic.RandomInteger) => s"WorkbookHelper.randomBetween(${call.arguments.map(asNumber(_, BeDataType.Int, scope)).mkString(", ")})"
     case _ if ListFunctionality.isListOperation(call.signature) => listOperation(call, scope)
     case _ if SetFunctionality.isSetOperation(call.signature) || DictFunctionality.isDictOperation(call.signature) => setOrDictOperation(call, scope)
     case Some(intrinsic) if SystemFunctionality.intrinsics(intrinsic) && call.arguments.isEmpty => s"${printer(call)}(\"\")"
@@ -126,12 +126,14 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
     val receiver = operand(call.arguments.head, scope)
     val arguments = call.arguments.tail.map(value(_, scope))
     (call.signature.intrinsic.get, method(call, arguments.size)) match {
+      case (BeIntrinsic.TextSlice, Some(name)) =>
+        s"$receiver.$name(${TextIntrinsics.writtenArguments(call).map(asNumber(_, BeDataType.Int, scope)).mkString(", ")})"
       case (_, Some(name)) => s"$receiver.$name(${arguments.mkString(", ")})"
       case (BeIntrinsic.TextLetter, _) => s"String.valueOf($receiver.charAt(${asNumber(call.arguments(1), BeDataType.Int, scope)}))"
-      case (BeIntrinsic.TextSplit, _) => s"WorkbookText.split(${value(call.arguments.head, scope)}, ${arguments.head})"
+      case (BeIntrinsic.TextSplit, _) => s"WorkbookHelper.split(${value(call.arguments.head, scope)}, ${arguments.head})"
       case (BeIntrinsic.TextCode, _) => s"Character.codePointAt(${value(call.arguments.head, scope)}, 0)"
       case (BeIntrinsic.TextFromCode, _) => s"Character.toString(${asNumber(call.arguments.head, BeDataType.Int, scope)})"
-      case (BeIntrinsic.TextIsLetters, _) => s"WorkbookText.isLetters(${value(call.arguments.head, scope)})"
+      case (BeIntrinsic.TextIsLetters, _) => s"WorkbookHelper.isLetters(${value(call.arguments.head, scope)})"
       case (other, _) => throw IllegalArgumentException(s"$other is not a text operation")
     }
   }
@@ -278,7 +280,7 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
     */
   private def listOperation(call: BeFunctionCall, scope: JavaScope): String = {
     val element = call.signature.intrinsic match {
-      case Some(BeIntrinsic.ListOf | BeIntrinsic.ListFilled | BeIntrinsic.ListFrom) => call.signature.output.get.variableType match {
+      case Some(BeIntrinsic.ListOf | BeIntrinsic.ListFilled | BeIntrinsic.ListTable | BeIntrinsic.ListFrom) => call.signature.output.get.variableType match {
         case BeDataType.ListType(item) => item
         case _ => BeDataType.AnyType
       }
@@ -298,6 +300,8 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
       case (BeIntrinsic.ListOf, Nil) => "new ArrayList<>()"
       case (BeIntrinsic.ListOf, items) => s"new ArrayList<>(List.of(${items.map(item).mkString(", ")}))"
       case (BeIntrinsic.ListFilled, Seq(length, filler)) => s"new ArrayList<>(Collections.nCopies(${index(length)}, ${item(filler)}))"
+      case (BeIntrinsic.ListTable, Seq(rows, columns, filler)) =>
+        s"WorkbookHelper.table(${index(rows)}, ${index(columns)}, ${asNumber(filler, call.signature.inputs.last.variableType, scope)})"
       case (BeIntrinsic.ListFrom, Seq(collection)) => s"new ArrayList<>(${value(collection, scope)})"
       case (other, _) => throw IllegalArgumentException(s"$other is not a list operation")
     }
