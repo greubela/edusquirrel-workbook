@@ -2,7 +2,7 @@ package it.evadid.homepage.workbook.htmlRenderer.controlElements
 
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.control.info.interaction.ProgressStyle.cssClass
-import it.evadid.core.datastructures.graph.{ArrowHead, CompactLayout, GraphLayout, GraphSpacing, LayeredLayout}
+import it.evadid.core.datastructures.graph.{CompactLayout, GraphLayout, GraphSpacing, LayeredLayout}
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.basic.UiIcon
@@ -52,7 +52,7 @@ private[controlElements] case class SectionGraph(fullInfo: FullInfo, workbook: W
       span(text <-- label(WorkbookLabel.WorkbookNavigation("SectionGraph"))),
       button(typ := "button", cls := "section-graph__close", aria.label <-- label(WorkbookLabel.WorkbookNavigation("HideGraph")), title <-- label(WorkbookLabel.WorkbookNavigation("HideGraph")),
         UiIcon.Close.element, onClick --> (_ => setHidden(true)))),
-    SectionGraphPane(fullInfo, workbook, layout, cornerRadius = 10, Some(ArrowHead.Filled))(node).getDomElement()
+    SectionGraphPane(fullInfo, workbook, layout, cornerRadius = 10, headSize = 12)(node).getDomElement()
   )
 
   private def showButton: Element = button(

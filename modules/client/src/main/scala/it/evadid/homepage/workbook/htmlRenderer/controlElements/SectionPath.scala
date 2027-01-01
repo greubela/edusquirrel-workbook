@@ -12,8 +12,8 @@ import it.evadid.workbook.elements.structure.{SectionDependencies, Workbook, Wor
   * (for teachers, docs/lookandfeel/workbook-navigation.md): each section an oval with its task points
   * ([[SectionMenu.taskPoints]]), below it the section's number, for the current section followed by as much of its
   * title as fits, the whole title on hover or focus. Sections stand side by side in reading order or, where their
-  * [[SectionDependencies]] are not linear, as the [[SectionGraph]] turned to run rightwards, its lines without heads. A
-  * small chevron below collapses it; the page's display settings keep that state. A workbook with one section has no path.
+  * [[SectionDependencies]] are not linear, as the [[SectionGraph]] turned to run rightwards. A small
+  * chevron below collapses it; the page's display settings keep that state. A workbook with one section has no path.
   */
 private[controlElements] case class SectionPath(fullInfo: FullInfo, workbook: Workbook) {
 
@@ -63,7 +63,7 @@ private[controlElements] case class SectionPath(fullInfo: FullInfo, workbook: Wo
 
   private def sections: Seq[Element] =
     if SectionDependencies(workbook.sections).isLinear then workbook.sections.map(slot)
-    else Seq(SectionGraphPane(fullInfo, workbook, SectionPath.layout, cornerRadius = 8, head = None)(slot).getDomElement())
+    else Seq(SectionGraphPane(fullInfo, workbook, SectionPath.layout, cornerRadius = 8, headSize = 8)(slot).getDomElement())
 
   private val label: Signal[String] = fullInfo.signals.textSignal(WorkbookLabel.WorkbookNavigation("Sections"))
 
@@ -82,7 +82,7 @@ private[controlElements] case class SectionPath(fullInfo: FullInfo, workbook: Wo
 }
 
 private object SectionPath {
-  /** A line passes an oval half a gap away, below the oval's label. */
-  private val spacing = GraphSpacing(gap = 44, headRoom = 12, trackGap = 6)
+  /** A line passes an oval half a gap away, below the oval's label; two heads fit beside an oval. */
+  private val spacing = GraphSpacing(gap = 44, headRoom = 15, trackGap = 6)
   private val layout: GraphLayout = RightwardLayout(CompactLayout(LayeredLayout(spacing), spacing))
 }
