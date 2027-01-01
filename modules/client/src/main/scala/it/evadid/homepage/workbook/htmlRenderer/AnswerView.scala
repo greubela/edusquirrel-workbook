@@ -7,7 +7,7 @@ import it.evadid.homepage.webElements.editor.AnswerReset
 import it.evadid.homepage.webElements.editor.abstractions.Editor
 import it.evadid.homepage.webElements.editor.commits.TextDraft
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
-import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.{AtomarLineRendering, ElementCard}
+import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.{AtomarLineRendering, ClickToEdit, ElementCard}
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.{TaskEditorShell, TaskSidePanel}
@@ -20,8 +20,9 @@ import it.evadid.workbook.sync.UpdateImportance
   * the class overview to a copy of a learner's answer that nothing saves ([[AnswerPreview]]).
   */
 enum AnswerView {
-  /** Controls shown in the line itself; `lineClass` styles the line around them. With an `editor`, its button follows
-    * the controls, for more room than the line gives.
+  /** Controls shown in the line itself; `lineClass` styles the line around them. With an `editor`, the
+    * content only shows the answer, such as an assignment board in brief: a click on it opens the editor, as does the
+    * editor's button after it.
     */
   case Inline(content: DomElementCollection, lineClass: String = "", editor: Option[AnswerView.EditorButton] = None)
 
@@ -74,8 +75,11 @@ object AnswerView {
     */
   def content(fullInfo: FullInfo, interaction: WorkbookInteractionElement[? <: InteractionFormat], view: AnswerView,
       shell: Option[Editor[?] => HtmlAppElement]): DomElementCollection = view match {
-    case Inline(controls, _, editor) => editor.zip(shell).fold(controls)((button, inShell) => div(children <-- controls.allElementsSignal,
-      AtomarLineRendering.editorActions(fullInfo, interaction, () => inShell(button.open()), button.label)))
+    case Inline(controls, _, editor) => editor.zip(shell).fold(controls)((button, inShell) => {
+      val open = () => inShell(button.open())
+      div(cls := "editor-card", ClickToEdit(fullInfo, children <-- controls.allElementsSignal, open),
+        AtomarLineRendering.editorActions(fullInfo, interaction, open, button.label))
+    })
     case Card(headline, preview, editor, modules, _, enlargeable, operatedPreview) => AtomarLineRendering.cardLineContent(interaction, modules() :+ shell.fold(
       ElementCard.preview(fullInfo, WorkbookContent(headline), preview, enlargeable))(inShell =>
       AtomarLineRendering.editorCard(fullInfo, interaction, headline, preview, () => inShell(editor()), clickToEdit = !operatedPreview, enlargeable)))
