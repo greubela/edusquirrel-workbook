@@ -8,6 +8,9 @@ import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.Tur
   * it, in its view, layers and CSS classes, without what that board shows only then (angle sectors, coordinates,
   * the axes' ticks and numbers). Drawing it costs a fraction of building the board, so a page shows its drawings at
   * once and builds a board only for the drawing a learner turns to (`TurtleJsxGraphRenderer` in the client).
+  *
+  * Lines drawn alike, one after the other, are one path: a drawing can have thousands of lines, and the browser styles
+  * every element of the page anew when a dialog opens over it or closes.
   */
 object TurtleSceneSvg:
 
@@ -54,9 +57,20 @@ object TurtleSceneSvg:
         text(pixel(Point(0, top)), "y", "turtle-axis-name", dx = -16, dy = 12)))
       val axes = (xAxis.toList ++ yAxis.toList).flatten.map(Layer.Axes -> _)
 
-      val template = scene.template.map(line =>
-        Layer.Template -> segment(toBoard(line.start), toBoard(line.end), "turtle-line turtle-line--template"))
-      val lines = scene.lines.map(line => layer(line) -> segment(toBoard(line.start), toBoard(line.end), lineClasses(line)))
+      def stroke(line: TurtleScene.RenderedLine): String =
+        val (start, end) = (pixel(toBoard(line.start)), pixel(toBoard(line.end)))
+        s"M${number(start.x)} ${number(start.y)}L${number(end.x)} ${number(end.y)}"
+
+      /** `lines` from the lowest layer to the highest, a run of lines of one layer with the same classes as one path. */
+      def paths(lines: Seq[TurtleScene.RenderedLine], look: TurtleScene.RenderedLine => (Int, String)): Seq[(Int, String)] =
+        lines.map(line => look(line) -> stroke(line)).sortBy(_._1._1)
+          .foldLeft(List.empty[((Int, String), Vector[String])]) {
+            case ((drawn, strokes) :: earlier, (next, stroke)) if drawn == next => (drawn, strokes :+ stroke) :: earlier
+            case (runs, (next, stroke)) => (next, Vector(stroke)) :: runs
+          }.reverse.map { case ((layer, classes), strokes) => layer -> s"""<path class="$classes" d="${strokes.mkString}"/>""" }
+
+      val template = paths(scene.template, _ => (Layer.Template, "turtle-line turtle-line--template"))
+      val lines = paths(scene.lines, line => (layer(line), lineClasses(line)))
       val texts = scene.texts.map(label => Layer.Texts -> text(pixel(toBoard(label.position)), label.text, "turtle-text"))
       val heading = for {
         position <- scene.marker.toList

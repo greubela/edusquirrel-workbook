@@ -1,6 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.structureRenderer
 
 import com.raquo.laminar.api.L.*
+import com.raquo.laminar.codecs.BooleanAsAttrPresenceCodec
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.info.interaction.ProgressStyle.cssClass
 import it.evadid.homepage.control.model.FullInfo
@@ -56,7 +57,8 @@ object HtmlExerciseSelectionRenderer extends HtmlRenderFactory[ExerciseSelection
     val open = () => fullInfo.displayControl.setFullscreen(
       HtmlProgrammingExerciseRenderer.editor(fullInfo, exercise, fullInfo.interactions.boundVar(exercise, UpdateImportance.MAJOR)))
     div(cls := "exercise-selection__card", cls <-- progress.map(_.cssClass.toSeq), dataAttr("element-id") := exercise.elementId.text,
-      div(cls := "exercise-selection__preview", aria.hidden := true,
+      // Only the card takes clicks: its inert preview stays an image and off the keyboard's path.
+      div(cls := "exercise-selection__preview", htmlAttr("inert", BooleanAsAttrPresenceCodec) := true,
         choice.preview.map(content => DerivedContentView(
           DerivedContentView.Sources(fullInfo, Some(exercise -> fullInfo.interactions.answerSignal(exercise))), content.view, name))),
       button(typ := "button", cls := "exercise-selection__open",
