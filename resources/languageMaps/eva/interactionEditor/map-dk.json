@@ -422,7 +422,7 @@
   "Message-ReasonRepeatedHandler": {"template": "To grene fanger begge _ her, så den anden kører aldrig. Udelad en af dem."},
   "Message-ReasonCoveredHandlerIn": {"template": "Grenen for _ passer ikke ved siden af grenen for _ før den: _ fanger _ dér i stedet og dermed også disse fejl."},
   "Message-ReasonHandlerVariableTaken": {"template": "Variablen _ findes allerede her. Giv den fangede fejl et andet navn."},
-  "Message-ReasonVariableOfBlock": {"template": "Variablen _ oprettes i en blok og bruges efter den. I Java findes den kun i blokken: Giv den en værdi før."},
+  "Message-ReasonVariableOfBlock": {"template": "Variablen _ oprettes i en blok og skal bruges uden for den. I Java findes den kun i blokken: Giv den en værdi før."},
   "Message-ReasonExplicitTypeArguments": "Udtrykkelige typeargumenter understøttes ikke.",
   "Message-ReasonAnonymousClasses": "Anonyme klasser understøttes ikke.",
   "Message-ReasonGenericConstruction": "At konstruere generiske typer ud over lister, mængder og maps understøttes ikke.",
