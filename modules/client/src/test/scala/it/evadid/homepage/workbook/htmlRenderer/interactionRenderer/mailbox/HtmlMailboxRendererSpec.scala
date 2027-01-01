@@ -41,7 +41,7 @@ class HtmlMailboxRendererSpec extends UiDomSuite {
           // The first example is phishing: archiving it is wrong.
           click(all(root, ".mail-list-item").head)
           click(buttonNamed(one(root, ".mail-toolbar"), loadingText("interactionEditor/MailEditor-Archive")))
-          assertEquals(fullInfo.interactions.currentValue(exercise).folderOf(misplaced.id), MailFolder.ARCHIVE)
+          assertEquals(fullInfo.interactions.currentValue(exercise).movedTo, Map(misplaced.id -> MailFolder.ARCHIVE))
           click(withText(one(root, ".mail-folders"), "button", loadingText(MailFolder.ARCHIVE.label.fullId)).head)
           click(one(root, ".editor-side-panel .feedback-action--primary"))
           pollUntil(all(root, ".mail-list-item").exists(_.classList.contains("answer-part--wrong")), "the misplaced message is marked")

@@ -55,7 +55,7 @@ object GradingTexts {
     */
   def description(summary: GradingSummary, entry: GradingSummary.Entry): MessageText = entry.grader match {
     case grader: ProgramStructureGrader => GradingTexts.entry(grader.publicDescription)
-    case grader: ProgramDataTestGrader => GradingTexts.entry(grader.publicDescription, grader.descriptionValues.map(MessageArg.Code(_))*)
+    case grader: ProgramDataTestGrader => GradingTexts.entry(grader.publicDescription, grader.descriptionValues.map(MessageArg.Code(_)) *)
     case grader: ProgrammingUnitTestGrader => grader.publicDescription.fold(MessageText.Untranslated(grader.testId))(GradingTexts.entry(_))
     case grader: RecreateShapeGrader => GradingTexts.entry(
       if !grader.target.hasDrawing then InteractionEditorLabel.ProgrammingEditor("DrawingGraderDescription")
@@ -106,10 +106,10 @@ object GradingTexts {
       case (_: PointGroupsGrader, _) =>
         entry.result.map(_.gradedState).collect { case answer: PointGroupsAnswer => GradingText.named(GradingTexts.entry(InteractionEditorLabel.PointGroups("GraderCount"),
           MessageArg.Number(answer.members.count(_.nonEmpty)), MessageArg.Number(answer.count), MessageArg.Number(answer.withoutGroup))) }
-      case (_: MailSortingGrader, Some(MailboxGradingInfo(sorting, _))) =>
+      case (_: MailSortingGrader, Some(MailboxGradingInfo.Sorting(sorting))) =>
         Some(GradingText.named(if sorting.completed then GradingTexts.entry(InteractionEditorLabel.MailEditor("SortingGraderCount"), MessageArg.Number(sorting.correct), MessageArg.Number(sorting.total))
         else GradingTexts.entry(InteractionEditorLabel.MailEditor("SortingGraderIncomplete"), MessageArg.Number(sorting.sorted), MessageArg.Number(sorting.total))))
-      case (_: MailLinkCheckGrader, Some(MailboxGradingInfo(_, unchecked))) =>
+      case (_: MailLinkCheckGrader, Some(MailboxGradingInfo.UncheckedLinks(unchecked))) =>
         Some(GradingText.named(GradingTexts.entry(if unchecked == 0 then InteractionEditorLabel.MailEditor("LinkCheckGraderPassed")
         else InteractionEditorLabel.MailEditor("LinkCheckGraderFailed"), MessageArg.Number(unchecked))))
       // The elements the graded program uses but may not, listed by their labels or as written in code.
