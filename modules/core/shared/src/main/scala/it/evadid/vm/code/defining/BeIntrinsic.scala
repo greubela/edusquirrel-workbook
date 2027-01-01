@@ -65,7 +65,7 @@ enum BeIntrinsic derives upickle.default.ReadWriter {
   /** The square root (Python `math.sqrt`, Java `Math.sqrt`, Snap `sqrt of`). */
   @key("SquareRoot")
   case SquareRoot
-  /** A random number in [0, 1) (Python `random.random()`, Java `Math.random()`); not computed statically. */
+  /** A random number in [0, 1) (Python `random.random()`, Java `Math.random()`). */
   @key("Random")
   case Random
   /** List objects ([[it.evadid.vm.modules.ListFunctionality]]): constructing one from its items or with `length` copies
@@ -121,9 +121,12 @@ enum BeIntrinsic derives upickle.default.ReadWriter {
   /** A new dictionary of another's entries (Python `dict(d)`, Java `new LinkedHashMap<>(d)`). */
   @key("DictFrom") case DictFrom
 
-  /** Whether the intrinsic stands for a whole library, whose operations are told apart by name. */
+  /** Errors ([[it.evadid.vm.modules.ErrorFunctionality]]): making one of a kind, by its class's name, and its message. */
+  @key("Error") case Error
+
+  /** Whether the intrinsic stands for a whole library or a family of operations, which are told apart by name. */
   def namesOperations: Boolean = this match {
-    case Turtle | Arduino | Robot => true
+    case Turtle | Arduino | Robot | Error => true
     case _ => false
   }
 }

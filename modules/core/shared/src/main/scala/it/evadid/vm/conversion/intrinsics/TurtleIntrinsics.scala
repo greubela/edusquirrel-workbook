@@ -6,7 +6,7 @@ import it.evadid.vm.conversion.dependencies.LibraryTexts
 import it.evadid.vm.execution.behaviour.{Behaviour, RuntimeValue, WorldStep}
 import it.evadid.vm.execution.turtle.{TurtleCommand, TurtleOperation, TurtleOperations, TurtlePathBuilder, TurtleQuery}
 import it.evadid.vm.modules.ModuleCommand
-import it.evadid.vm.naming.BeEntityName
+import it.evadid.vm.naming.{BeEntityName, ErrorKind}
 import it.evadid.vm.types.BeDataType
 
 /** Turtle commands ([[TurtleOperations.operations]]), the shared `turtle.<command>` (`turtle.pen_up`): Python's
@@ -51,9 +51,10 @@ private[evadid] object TurtleIntrinsics extends IntrinsicTheme {
       case ((value, kind), _) => Right(call.operands.shown(value, kind))
     }
     TurtleCommand.fromCall(BeEntityName.fromCodeString(operation.python), numbers, texts) match {
-      case _ if !numbers.forall(_.isFinite) => WorldStep(failure = Some("A drawing command needs finite numbers."))
+      case _ if !numbers.forall(_.isFinite) => WorldStep(failure = Some(RuntimeValue.Error(ErrorKind.InvalidArgument, "A drawing command needs finite numbers.")))
       // A number of steps that is none, which no turtle can draw.
-      case TurtleCommand.Circle(_, _, Some(steps)) if TurtlePathBuilder.stepCount(steps).isEmpty => WorldStep(failure = Some(TurtlePathBuilder.invalidSteps))
+      case TurtleCommand.Circle(_, _, Some(steps)) if TurtlePathBuilder.stepCount(steps).isEmpty => WorldStep(
+        failure = Some(RuntimeValue.Error(ErrorKind.InvalidArgument, TurtlePathBuilder.invalidSteps)))
       case command => WorldStep(command = Some(ModuleCommand.Turtle(command)))
     }
   }

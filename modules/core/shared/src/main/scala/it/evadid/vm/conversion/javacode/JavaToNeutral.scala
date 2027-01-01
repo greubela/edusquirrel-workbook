@@ -447,6 +447,9 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     case JavaReturn(_, returned) => Seq(S.Return(returned.map(expression(_, scope))))
     case unreadable: JavaUnparsable[Adjusted] => Seq(S.Unsupported(text(unreadable), UnsupportedReason.UnfinishedSyntax, unparsable = true))
     case loop: JavaForEach[Adjusted] => forEach(loop, scope)
+    case JavaThrow(_, error) => Seq(S.Throw(expression(error, scope)))
+    case attempt: JavaTry[Adjusted] => Seq(S.Try(block(attempt.body, scope), attempt.catches.map(clause => S.Handler(clause.parameter.javaType.spelling,
+      Some(clause.parameter.name), block(clause.body, scope.withLocals(JavaLocals.inCatch(clause)))))))
   }
 
   /** An expression used as a statement: increments and assignments assign, other expressions are evaluated. */

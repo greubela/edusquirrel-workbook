@@ -9,11 +9,12 @@ import it.evadid.vm.conversion.layer.{Messages, PatternInfo}
 import it.evadid.vm.conversion.neutral.{NeutralCollectionOperation, NeutralOperator}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.diagnostics.UnsupportedReason
-import it.evadid.vm.execution.behaviour.{Behaviour, CollectionOperands, CollectionResult, Operands, RuntimeValue}
+import it.evadid.vm.execution.behaviour.{Behaviour, CollectionOperands, CollectionResult, Operands, ProgramError, RuntimeValue}
 import it.evadid.vm.execution.behaviour.CollectionResult.{Answers, Changes, Creates, CreatesRows, TooLarge}
 import it.evadid.vm.execution.behaviour.StoredCollection.ListItems
 import it.evadid.vm.modules.ListFunctionality
 import it.evadid.vm.types.BeDataType
+import it.evadid.vm.naming.ErrorKind
 
 /** Lists ([[it.evadid.vm.modules.ListFunctionality]]): constructing them and their methods. Indices count from 0; Snap's count
   * from 1, which its lowering and writer shift, so Snap's blocks are its own syntax.
@@ -38,14 +39,14 @@ private[vm] object ListIntrinsics extends IntrinsicTheme {
     SharedOperation.construction(ListFilled)(Java -> syntax, Python -> syntax, ArduinoC -> syntax, SnapLanguage -> syntax)(
       Behaviour.OnCollections { call =>
         val length = call.argument(0).number
-        if length != math.rint(length) || length < 0 then throw IllegalArgumentException(s"A list cannot have ${call.argument(0).text} items.")
+        if length != math.rint(length) || length < 0 then ProgramError.raise(ErrorKind.General, s"A list cannot have ${call.argument(0).text} items.")
         if length > call.room() then TooLarge else Creates(ListItems(Vector.fill(length.toInt)(call.argument(1))))
       }),
     SharedOperation.construction(ListTable)(Java -> call("WorkbookHelper", "table"), Python -> syntax, SnapLanguage -> syntax)(
       Behaviour.OnCollections { call =>
         val sizes = Seq(call.argument(0), call.argument(1)).map(_.number)
         if sizes.exists(size => size != math.rint(size) || size < 0) then
-          throw IllegalArgumentException(s"A table cannot have ${call.argument(0).text} rows and ${call.argument(1).text} columns.")
+          ProgramError.raise(ErrorKind.General, s"A table cannot have ${call.argument(0).text} rows and ${call.argument(1).text} columns.")
         val Seq(rows, columns) = sizes: @unchecked
         if rows * (columns + 1) > call.room() then TooLarge
         else CreatesRows(Vector.fill(rows.toInt)(ListItems(Vector.fill(columns.toInt)(call.argument(2)))))
@@ -79,7 +80,7 @@ private[vm] object ListIntrinsics extends IntrinsicTheme {
       val size = call.items.size
       // Before the start is the start, as in Python.
       val at = math.max(0, Operands.fromEnd(call.argument(0).number, size))
-      require(at == math.rint(at) && at <= size, "The insertion position is outside the list.")
+      ProgramError.unless(at == math.rint(at) && at <= size)(ErrorKind.IndexOutOfRange, "The insertion position is outside the list.")
       Changes(ListItems(call.items.patch(at.toInt, Vector(call.argument(1)), 0)))
     },
     listMethod(ListSlice)(

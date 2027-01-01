@@ -5,7 +5,8 @@ import it.evadid.vm.code.defining.BeIntrinsic
 import it.evadid.vm.conversion.dependencies.LibraryTexts
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralOperator
-import it.evadid.vm.execution.behaviour.Behaviour
+import it.evadid.vm.execution.behaviour.{Behaviour, ProgramError, RuntimeValue}
+import it.evadid.vm.naming.ErrorKind
 import it.evadid.vm.types.BeDataType.{Int as Whole, Numeric}
 
 /** Numeric functions. Python's `abs`, `max` and `min` are the shared names. */
@@ -17,8 +18,6 @@ private[vm] object MathIntrinsics extends IntrinsicTheme {
 
   /** The functions whose result is whole where their operands are. */
   val integerPreserving: Set[BeIntrinsic] = Set(BeIntrinsic.Absolute, BeIntrinsic.Maximum, BeIntrinsic.Minimum)
-
-  private val random: Behaviour = Behaviour.NotSimulated("A random number cannot be computed in advance.")
 
   override val operations: Seq[SharedOperation] = Seq(
     fixed(namedFunction(BeIntrinsic.Absolute, "abs", "value" -> Numeric)(Numeric))(
@@ -39,12 +38,18 @@ private[vm] object MathIntrinsics extends IntrinsicTheme {
     fixed(declared(BeIntrinsic.Pi, LibraryTexts.Python.math, "pi"))(
       Java -> field("Math", "PI"), Python -> field("math", "pi"), SnapLanguage -> syntax)(number(_ => math.Pi)),
     fixed(declared(BeIntrinsic.Random, LibraryTexts.Python.random, "random"))(
-      Java -> call("Math", "random"), Python -> call("random", "random"), SnapLanguage -> syntax)(random),
+      Java -> call("Math", "random"), Python -> call("random", "random"), SnapLanguage -> syntax)(
+      Behaviour.Drawn((_, drawn) => RuntimeValue.Num(drawn))),
     // Both bounds included, as in Snap; Arduino's `random(a, b)` leaves its upper bound out.
     fixed(declared(BeIntrinsic.RandomInteger, LibraryTexts.Python.random, "randint"))(
       Java -> call("WorkbookHelper", "randomBetween"), Python -> call("random", "randint"),
       ArduinoC -> shape(E.Call(Seq("random"), Seq(operand(0), E.Binary(NeutralOperator.Plus, operand(1), E.Literal("1"))))),
-      SnapLanguage -> call("reportRandom"))(random))
+      SnapLanguage -> call("reportRandom"))(
+      Behaviour.Drawn { (operands, drawn) =>
+        val (start, end) = (operands.number(0), operands.number(1))
+        if start > end then ProgramError.raise(ErrorKind.InvalidArgument, "A random number needs a start that is not above its end.")
+        RuntimeValue.Num(start + math.floor(drawn * (end - start + 1)))
+      }))
 
   override val patterns: Seq[CallPattern] = Seq(
     CallPattern(ArduinoC, Seq("random"), {

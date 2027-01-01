@@ -42,6 +42,8 @@ object ArduinoProfile extends ReadLanguageProfile {
     override def construction(className: String, arguments: Seq[String]): String = s"$className(${arguments.mkString(", ")})"
 
     override def forEachHead(variable: String, collection: String): String = s"for (... $variable : $collection)"
+
+    override def handlerHead(caught: String): String = s"catch ($caught ...)"
   }
 
   override private[conversion] def writtenForms: WrittenForms = ArduinoWrittenForms

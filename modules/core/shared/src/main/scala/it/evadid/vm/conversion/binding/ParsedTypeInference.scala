@@ -302,7 +302,7 @@ private[conversion] object ParsedTypeInference {
         val retyped = definition.methods.map(_.parameters).zip(methods.map(_.parameters)).toMap
         definition.copy(methods = methods, fields = definition.fields.map(field =>
           field.copy(assigned = field.assigned.map((value, parameters) => (value, retyped.getOrElse(parameters, parameters))))))
-      case other => mapBodies(other, rewrite(_, code, calls, fallback, moduleTypes))
+      case other => NeutralTree.withBodies(other)(_.map(rewrite(_, code, calls, fallback, moduleTypes)))
     }
 
   /** `definition`, which returns a value without declaring a result, with the type its returned values share. */
@@ -499,6 +499,8 @@ private[conversion] object ParsedTypeInference {
     case S.ForEach(_, collection, body, _) => subexpressions(collection) ++ expressionsIn(body)
     case S.Return(value, _) => value.toSeq.flatMap(subexpressions)
     case S.Evaluate(value, _) => subexpressions(value)
+    case S.Throw(error, _) => subexpressions(error)
+    case S.Try(body, handlers, _) => expressionsIn(body) ++ handlers.flatMap(handler => expressionsIn(handler.body))
     case _ => Nil
   }
 
@@ -527,6 +529,7 @@ private[conversion] object ParsedTypeInference {
     case S.Repeat(_, body, _, _) => Seq(body)
     case S.For(_, _, _, body, _, _, _, _) => Seq(body)
     case S.ForEach(_, _, body, _) => Seq(body)
+    case S.Try(body, handlers, _) => body +: handlers.map(_.body)
     case _ => Nil
   }
 
@@ -537,15 +540,7 @@ private[conversion] object ParsedTypeInference {
     case loop: S.Repeat => loop.copy(body = replaced(0))
     case loop: S.For => loop.copy(body = replaced(0))
     case loop: S.ForEach => loop.copy(body = replaced(0))
-    case other => other
-  }
-
-  private def mapBodies(statement: NeutralStatement, update: NeutralStatement => NeutralStatement): NeutralStatement = statement match {
-    case branch: S.If => branch.copy(thenBody = branch.thenBody.map(update), elseBody = branch.elseBody.map(update))
-    case loop: S.While => loop.copy(body = loop.body.map(update))
-    case loop: S.Repeat => loop.copy(body = loop.body.map(update))
-    case loop: S.For => loop.copy(body = loop.body.map(update))
-    case loop: S.ForEach => loop.copy(body = loop.body.map(update))
+    case attempt: S.Try => attempt.copy(body = replaced(0), handlers = attempt.handlers.zip(replaced.drop(1)).map((handler, body) => handler.copy(body = body)))
     case other => other
   }
 }

@@ -94,6 +94,8 @@ private[conversion] object NeutralStatement {
       case value: ForEach if value.origin.isEmpty => value.copy(origin = at)
       case value: Return if value.origin.isEmpty => value.copy(origin = at)
       case value: Evaluate if value.origin.isEmpty => value.copy(origin = at)
+      case value: Throw if value.origin.isEmpty => value.copy(origin = at)
+      case value: Try if value.origin.isEmpty => value.copy(origin = at)
       case other => other
     }
   }
@@ -112,6 +114,8 @@ private[conversion] object NeutralStatement {
     case value: ForEach => value.origin
     case value: Return => value.origin
     case value: Evaluate => value.origin
+    case value: Throw => value.origin
+    case value: Try => value.origin
     case value: FunctionDef => value.origin
     case value: Unsupported => value.origin
     case _: ClassDef | _: Global | _: Comment | Pass => None
@@ -235,6 +239,15 @@ private[conversion] object NeutralStatement {
   final case class Return(value: Option[NeutralExpression], origin: Option[CodeLocation] = None) extends NeutralStatement
 
   final case class Evaluate(expression: NeutralExpression, origin: Option[CodeLocation] = None) extends NeutralStatement
+
+  /** Java `throw e;`, Python `raise e`. */
+  final case class Throw(error: NeutralExpression, origin: Option[CodeLocation] = None) extends NeutralStatement
+
+  /** Java `try { … } catch (X e) { … }`, Python `try: … except X as e: …`, with its handlers in order. */
+  final case class Try(body: Seq[NeutralStatement], handlers: Seq[Handler], origin: Option[CodeLocation] = None) extends NeutralStatement
+
+  /** What runs when an error of the class `caught` is thrown, which `variable` names there. */
+  final case class Handler(caught: String, variable: Option[String], body: Seq[NeutralStatement])
 
   final case class Comment(text: String) extends NeutralStatement
 

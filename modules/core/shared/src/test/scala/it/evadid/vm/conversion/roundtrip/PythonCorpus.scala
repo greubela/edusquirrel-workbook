@@ -181,10 +181,8 @@ object PythonCorpus {
     unsupported("for else", py("for i in range(1):", "    pass", "else:", "    print(1)"), "else"),
     unsupported("enumerate", py("for i, v in enumerate([1]):", "    print(v)"), "enumerate"),
     unsupported("conditional expression", py("x = 1 if True else 2"), "1 if True else 2"),
-    unsupported("try", py("try:", "    x = 1", "except ValueError:", "    x = 2"), "try:"),
     unsupported("with", py("with open(\"f\") as f:", "    pass"), "with open"),
     unsupported("match", py("match 3:", "    case 3:", "        pass"), "match 3"),
-    unsupported("raise", py("raise ValueError(\"x\")"), "raise"),
     unsupported("assert", py("assert 1 == 1"), "assert")
   )
 
@@ -292,6 +290,25 @@ object PythonCorpus {
     unsupported("constructor without self", py("class Box:", "    def __init__(size):", "        pass"), "def __init__(size)")
   )
 
+  val errors: Seq[RoundTripCase] = Seq(
+    supported("raise and except", py("def checked(value: int) -> int:", "    if value < 0:", "        raise ValueError(\"negative\")", "    return value",
+      "try:", "    print(checked(3))", "    print(checked(-1))", "except ValueError as e:", "    print(str(e))", "except Exception as error:", "    print(\"other\")")),
+    supported("errors of the language", py("values = [1, 2]", "try:", "    print(values[5])", "except IndexError as e:", "    print(\"no such item\")",
+      "try:", "    print(int(\"z\"))", "except ValueError as e:", "    print(\"no number\")")),
+    // Java declares a variable before the block that makes it.
+    supported("variables made in blocks", py("def price(drink: str) -> float:", "    if drink == \"water\":", "        cost = 1.0", "    elif drink == \"juice\":",
+      "        cost = 1.5", "    else:", "        raise ValueError(drink)", "    return cost", "def amount(text: str) -> int:", "    try:", "        number = int(text)", "    except ValueError as e:", "        number = 3", "    return number",
+      "print(price(\"juice\") * amount(\"z\"))")).copy(
+      normalizedThroughJava = Some(py("def price(drink: str) -> float:", "    cost: float", "    if drink == \"water\":", "        cost = 1.0", "    elif drink == \"juice\":",
+        "        cost = 1.5", "    else:", "        raise ValueError(drink)", "    return cost", "def amount(text: str) -> int:", "    number: int", "    try:", "        number = int(text)", "    except ValueError as e:", "        number = 3", "    return number",
+        "print(price(\"juice\") * amount(\"z\"))"))),
+    // Java names every caught error.
+    supported("except without a name", py("try:", "    raise KeyError(\"x\")", "except Exception:", "    print(1)")).copy(
+      normalizedThroughJava = Some(py("try:", "    raise Exception(\"x\")", "except Exception as e:", "    print(1)"))),
+    unsupported("finally", py("try:", "    print(1)", "finally:", "    print(2)"), "finally"),
+    unsupported("bare except", py("try:", "    print(1)", "except:", "    print(2)"), "except")
+  )
+
   val turtle: Seq[RoundTripCase] = Seq(
     supportedInternal("turtle star import", py("from turtle import *", "forward(100)", "right(90)")),
     supportedInternal("turtle module", py("import turtle", "turtle.forward(50)", "turtle.left(45)")),
@@ -308,5 +325,5 @@ object PythonCorpus {
 
   val cases: Seq[RoundTripCase] =
     literals ++ printing ++ arithmetic ++ comparisons ++ bitwise ++ variables ++ conversions ++ maths ++ texts ++ control ++
-      functions ++ lists ++ classes ++ turtle ++ broken
+      functions ++ lists ++ classes ++ errors ++ turtle ++ broken
 }

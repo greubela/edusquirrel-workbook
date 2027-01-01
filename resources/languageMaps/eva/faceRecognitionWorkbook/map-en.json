@@ -215,7 +215,7 @@
   "testKnnThreeLabels": "knn() assigns [5, 5] with k = 3 correctly among three labels: C.",
   "s8Title": "Applying it to real image data",
   "s8Intro": {
-    "markdown": "We are now done with the technical basics and have already met some sources of error that can make something go wrong in the process of face recognition. Now we look at some of these things on real image data and will see that it mostly works, but not always."
+    "markdown": "We are now done with the technical basics and have already met some sources of error that can make something go wrong in the process of face recognition. Now we look at some of these things on real image data and will see that some of it works, but by no means all of it."
   },
   "s8VectorsLead": {
     "markdown": "**Pictures to value vectors:** For most faces, creating the value vectors worked without problems, but there were also a few cases where it failed."
@@ -275,7 +275,7 @@
   },
   "s8ReasonsTitle": "Reasons for wrong assignments",
   "s8Reasons": {
-    "markdown": "One of the main reasons why the algorithm works only partly well here is the choice of the distance function. The distance between the grids was determined with the Euclidean distance between each pair of points. Another distance function would raise the hit rate, yet wrong assignments would still happen. One of the main reasons for this is that the data set used is relatively small and contains little variation."
+    "markdown": "One of the main reasons why the algorithm works only partly well here is the choice of the distance function. The distance between the grids was determined with the Euclidean distance between each pair of points. A better suited distance function could raise the hit rate, yet wrong assignments would still happen. One of the main reasons for this is that the data set used is relatively small and contains little variation."
   },
   "s9Title": "Reflecting on society",
   "s9Uses": {

@@ -58,6 +58,11 @@ class ReadIntrinsicCallsSpec extends FunSuite {
       .foreach(source => assertEquals(unsupported(Python, source), List(NameTaken("len")), source))
     Seq("date" -> "def fill(self):\n        self.date = 1", "print" -> "def print(self):\n        return 2").foreach((name, member) =>
       assertEquals(unsupported(Python, s"class Box:\n    $member"), List(NameTaken(name))))
+    // The classes of errors and a caught error's variable, too.
+    assertEquals(unsupported(Python, "class ValueError:\n    pass"), List(NameTaken("ValueError")))
+    assertEquals(unsupported(Python, "try:\n    print(1)\nexcept ValueError as len:\n    print(2)"), List(NameTaken("len")))
+    assertEquals(unsupported(Java, "class NullPointerException { }\nclass Main { public static void main(String[] args) { try { int a = 1; } catch (RuntimeException Math) { int b = 2; } } }"),
+      List(NameTaken("NullPointerException"), NameTaken("Math")))
     assertEquals(unsupported(Java, "class List { }\nclass Main { public static void main(String[] args) { int Math = 3; } }"), List(NameTaken("List"), NameTaken("Math")))
     assertEquals(unsupported(AppLanguage.ArduinoC, "int delay = 3;\nvoid setup() { }\nvoid loop() { }"), List(NameTaken("delay")))
     assertEquals(unsupported(Python, "def f(g):\n    return g(2)"), List(CalledValue))

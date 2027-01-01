@@ -7,7 +7,7 @@ import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.conversion.neutral.NeutralExpression
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.diagnostics.UnsupportedReason
-import it.evadid.vm.naming.SourceNames
+import it.evadid.vm.naming.{BeEntityName, ErrorKind, ErrorNames, SourceNames}
 import it.evadid.vm.types.BeDataType
 
 /** Module 5: the operations the languages share ([[SharedOperation]]), by theme ([[IntrinsicTheme]]), found by what a
@@ -16,7 +16,7 @@ import it.evadid.vm.types.BeDataType
   */
 private[vm] object SharedOperations {
   val themes: Seq[IntrinsicTheme] = Seq(OperatorIntrinsics, MathIntrinsics, TextIntrinsics, ConversionIntrinsics, ListIntrinsics, SetIntrinsics, DictIntrinsics,
-    InputIntrinsics, TurtleIntrinsics, SystemIntrinsics, ArduinoIntrinsics, RobotIntrinsics)
+    ErrorIntrinsics, InputIntrinsics, TurtleIntrinsics, SystemIntrinsics, ArduinoIntrinsics, RobotIntrinsics)
 
   private val operations: Seq[SharedOperation] = themes.flatMap(_.operations)
 
@@ -149,10 +149,12 @@ private[vm] object SharedOperations {
     */
   val reservedNames: Set[String] = operations.flatMap(_.path).collect { case Seq(name) => name }.toSet
 
-  /** `name` as a program spells it: a name reading renamed as a built-in's ([[reservedNames]]: `str_`) without its
-    * underscore, as messages name it.
+  /** `name` as a program written in `language` spells it: a name reading renamed as a built-in's ([[reservedNames]]:
+    * `str_`) without its underscore, the shared class of an error by the language's, as messages name it.
     */
-  def asWritten(name: String): String = SourceNames.keptApartFrom(name).filter(reservedNames).getOrElse(name)
+  def asWritten(language: ProgrammingLanguage, name: String): String =
+    ErrorKind.named(BeEntityName.fromCodeString(name)).flatMap(ErrorNames.nameIn(_, language))
+      .getOrElse(SourceNames.keptApartFrom(name).filter(reservedNames).getOrElse(name))
 
   // What a language writes, by type
 
