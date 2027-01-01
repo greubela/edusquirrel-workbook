@@ -137,6 +137,11 @@ graded as a multiple choice: a mark beside all areas is wrong, several in one ar
 they are the complete solution; other tasks stay open. Every language's picture shows the same places, since they are
 stored once. Looks: [marks in a picture](../lookandfeel/image-marks.md).
 
+Dividing drawn points into groups is `PointGroupsInteraction` (core `interactions/clustering`): the element holds the
+points by their group, the answer (`PointGroupsAnswer`) the number of groups and the group of each point. The grader
+compares which points are together, never the colours. It is no `AssignmentInteraction`, whose categories are given:
+here the learner decides how many there are. Looks: [groups of points](../lookandfeel/point-groups.md).
+
 Items are dragged with pointer events through the client's `PointerDrag` (reorder tasks, the assignment board, marks in
 a picture, SQL blocks), so mouse, touch and pen work alike; matching lines and the block editor have their own pointer
 gestures.

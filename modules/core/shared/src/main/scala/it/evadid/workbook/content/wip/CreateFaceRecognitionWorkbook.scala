@@ -1,21 +1,20 @@
 package it.evadid.workbook.content.wip
 
-import it.evadid.workbook.abstractions.grading.NumberMode
-import it.evadid.workbook.interactions.basic.NumberInteraction
+import it.evadid.core.datastructures.geometry.Point
 import it.evadid.core.datastructures.language.AppLanguage.{Danish, English, German, Python}
 import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapContentId}
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement, WorkbookId}
-import it.evadid.workbook.abstractions.grading.AcceptedAnswer.Number
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.{HintLabel, StoryLabel, TermLabel}
 import it.evadid.workbook.elements.structure.Workbook
-import it.evadid.workbook.interactions.basic.TextInteraction.TextCheck
 import it.evadid.workbook.interactions.programming.{ExercisePreviews, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingExerciseStage, ProgrammingGraders}
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
 import it.evadid.workbook.interactions.table.EditableTableCell
 import it.evadid.workbook.session.user.{User, UserId}
 import it.evadid.workbook.content.WorkbookFactory
+import it.evadid.workbook.elements.{ContentView, WorkbookContent}
+import it.evadid.workbook.interactions.clustering.{NearestNeighbours, NeighbourGroup, PointGroupsInteraction}
 import it.evadid.workbook.elements.display.ContentDisplay
 import it.evadid.workbook.elements.display.LabeledWorkbookElement
 import it.evadid.workbook.elements.structure.ExerciseContainer
@@ -83,8 +82,7 @@ case class CreateFaceRecognitionWorkbook() extends WorkbookFactory {
       ContentDisplay.text(ElementId("face-s3-points-meaning"), key("s3PointsMeaning")),
       ExerciseContainer(ElementId("face-s3-count-box"), key("s3CountTitle"), List(
         ContentDisplay.text(ElementId("face-s3-count"), key("s3Count")),
-        ContentDisplay.text(ElementId("face-s3-count-figure"), key("s3PointsImage")),
-        NumberInteraction(ElementId("face-s3-count-answer"), NumberMode.Integer, Some(TextCheck(List(Number(3))))))),
+        PointGroupsInteraction(ElementId("face-s3-count-groups"), people))),
       ContentDisplay.text(ElementId("face-s3-new-point"), key("s3NewPoint")),
       ExerciseContainer(ElementId("face-s3-assign-box"), key("s3AssignTitle"), List(
         ContentDisplay.text(ElementId("face-s3-assign"), key("s3Assign")),
@@ -134,6 +132,7 @@ case class CreateFaceRecognitionWorkbook() extends WorkbookFactory {
         votesFor(ElementId("face-s5-votes-k5"), "s5VotesK5", ("k5", "red", "red")) ++ votesFor(ElementId("face-s5-votes-k2"), "s5VotesK2", ("k2", "tie", "notUnique")))),
       ExerciseContainer(ElementId("face-s5-unique-box"), key("s5UniqueTitle"), List(
         ContentDisplay.text(ElementId("face-s5-unique"), key("s5Unique")),
+        ContentDisplay(ElementId("face-s5-unique-steps"), WorkbookContent.DerivedContent(WorkbookContent(key("s5Steps")), ContentView.NeighbourSteps(colouredNeighbours))),
         TextInteraction(ElementId("face-s5-unique-answer")))),
       ExerciseContainer(ElementId("face-s5-tie-box"), key("s5TieTitle"), List(
         ContentDisplay.text(ElementId("face-s5-tie"), key("s5Tie")),
@@ -189,7 +188,12 @@ case class CreateFaceRecognitionWorkbook() extends WorkbookFactory {
         AnswerTableInteraction.editable(ElementId("face-s8-failures-table"), key("s8FailuresTitle"), failures.map(key), List(key("s8Cause")), Some(key("s8Picture"))))),
       ExerciseContainer(ElementId("face-s8-more-box"), key("s8MoreTitle"), List(
         ContentDisplay.text(ElementId("face-s8-more"), key("s8More")),
-        TextInteraction(ElementId("face-s8-more-answer"))))))
+        TextInteraction(ElementId("face-s8-more-answer")))),
+      ContentDisplay.text(ElementId("face-s8-assign-lead"), key("s8AssignLead")),
+      ContentDisplay.text(ElementId("face-s8-assign-table"), key("s8AssignTable")),
+      ExerciseContainer(ElementId("face-s8-assign-box"), key("s8AssignTitle"), List(
+        ContentDisplay.text(ElementId("face-s8-assign"), key("s8Assign")),
+        TextInteraction(ElementId("face-s8-assign-answer"))))))
   }
 
   private def reflection = {
@@ -221,6 +225,19 @@ object CreateFaceRecognitionWorkbook {
   val group = "faceRecognitionWorkbook"
 
   private val key = LanguageMapContentId.inGroup(group)
+
+  private def at(places: (Int, Int)*): Seq[Point[Double]] = places.map((x, y) => Point(x.toDouble, y.toDouble))
+
+  /** The points of the figure `punkte-2d.png` by the person they belong to, measured in its pixels. */
+  private val people: Seq[Seq[Point[Double]]] = Seq(
+    at((145, 24), (71, 55), (134, 90), (62, 126)),
+    at((801, 426), (871, 432), (762, 473), (836, 488)),
+    at((307, 469), (240, 471), (151, 489), (291, 532), (223, 534)))
+
+  /** The red and blue points and the black one of the figure `knn-k5.png`, measured in its pixels. */
+  private val colouredNeighbours: NearestNeighbours = NearestNeighbours(Seq(
+    NeighbourGroup(key("red"), 3, at((843, 47), (727, 55), (582, 94), (949, 96), (830, 126), (584, 151), (897, 200), (735, 214), (554, 238))),
+    NeighbourGroup(key("blue"), 0, at((252, 57), (99, 75), (201, 151), (344, 158), (120, 164), (172, 227), (342, 239), (68, 262)))), Point(458.0, 161.0))
 
   /** The two functions learners complete. The original's data, a list of `[[x, y], label]`, mixes lists and texts in
     * one list, and its sorting uses a lambda, neither of which the shared program can represent: points and labels are
