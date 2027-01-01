@@ -415,7 +415,20 @@
   "turtleWhileT2S2Explanation": {
     "markdown": "Den matematiske sammenligningsoperator, der bruges i løkkens betingelse i linje 6, er `<`, som står for 'mindre end'. Betingelsen `laenge < 200` betyder, at løkken udføres, så længe værdien af variablen `laenge` er mindre end `200`."
   },
-  "turtleWhileT2S3Task": "Beskriv, hvad kodelinje 9 gør.",
+  "turtleWhileT2S3Task": {
+    "markdown": "Udfyld tabellen: Hvilken værdi har `laenge` i det enkelte gennemløb før og efter linje 9?"
+  },
+  "turtleWhileT2S3RowHeader": "Gennemløb",
+  "turtleWhileT2S3Row0": "1.",
+  "turtleWhileT2S3Row1": "2.",
+  "turtleWhileT2S3Row2": "3.",
+  "turtleWhileT2S3Row3": "sidste",
+  "turtleWhileT2S3Column0": {
+    "markdown": "`laenge` før linje 9"
+  },
+  "turtleWhileT2S3Column1": {
+    "markdown": "`laenge` efter linje 9"
+  },
   "turtleWhileT2S3Hint0": "Hvilken matematisk operation udføres her?",
   "turtleWhileT2S3Hint1": "Hvilken variabel ændres i denne linje?",
   "turtleWhileT2S3Hint2": {
@@ -1280,8 +1293,15 @@
     "markdown": "Udskriften fra `print`-funktionen i linje 3 er `24`, da det er den første værdi i listen `reservierungen` (reservationer), som tilgås via indeks `0`."
   },
   "listenT0S1Task": {
-    "markdown": "Kom med et bud på de følgende udskrifter i linje 5, 8, 11, 14 og 17. Angiv udskriften fra hver `print`-funktion."
+    "markdown": "Kom med et bud: Hvad udskriver `print`-funktionen i linje 5, 8, 11, 14 og 17? Skriv lister, som Python udskriver dem, f.eks. `[1, 2, 3]`."
   },
+  "listenT0S1RowHeader": "Linje",
+  "listenT0S1Row0": "5",
+  "listenT0S1Row1": "8",
+  "listenT0S1Row2": "11",
+  "listenT0S1Row3": "14",
+  "listenT0S1Row4": "17",
+  "listenT0S1Column0": "Udskrift",
   "listenT0S1Hint0": "Hvis du ikke ved, hvad de enkelte metoder gør, så se på forklaringerne til højre for koden.",
   "listenT1Title": "Kør koden",
   "listenT1S0Task": "Kør koden.",

@@ -100,7 +100,7 @@ case class CreatePrimmPythonWorkbook(edition: PrimmEdition) extends WorkbookFact
       case PrimmAnswer.Table(expected) =>
         image :+ AnswerTableInteraction(ElementId(id), task, expected.indices.map(row => key(s"${s}Row$row")),
           expected.transpose.indices.map(column => key(s"${s}Column$column")),
-          expected.map(_.map(value => EditableTableCell(Some(List(AcceptedAnswer.Number(value)))))), rowHeader = Some(key(s"${s}RowHeader")), hintCards = hints)
+          expected.map(_.map(answers => EditableTableCell(Some(answers)))), rowHeader = Some(key(s"${s}RowHeader")), hintCards = hints)
       case PrimmAnswer.Short =>
         taskText :+ TextInteraction(ElementId(id), llm = Some(LlmHelp(task, Some(key(s"${s}Explanation")),
           criteria = List(ContentForLlmInteraction(key("shortAnswerCriterion"), Map.empty)))), hintCards = hints)
@@ -185,9 +185,9 @@ object CreatePrimmPythonWorkbook {
     /** A number field ([[NumberInteraction]]), whole unless `value` is not, explained by `<key>Explanation`
       * once it is right. */
     case Number(value: BigDecimal)
-    /** A table of number fields ([[AnswerTableInteraction]]) with the right values `expected`, row by row; the task's
-      * text is its caption, the labels are `<key>RowHeader`, `<key>Row<index>` and `<key>Column<index>`. */
-    case Table(expected: Seq[Seq[BigDecimal]])
+    /** A table to fill in ([[AnswerTableInteraction]]) with the accepted answers `expected` of each cell, row by row;
+      * the task's text is its caption, the labels are `<key>RowHeader`, `<key>Row<index>` and `<key>Column<index>`. */
+    case Table(expected: Seq[Seq[Seq[AcceptedAnswer]]])
     /** A term or short phrase; an LLM grades it against the solution `<key>Explanation` by the worksheets' one criterion
       * `shortAnswerCriterion`: the meaning counts, not the wording, spelling or language. */
     case Short
@@ -198,6 +198,15 @@ object CreatePrimmPythonWorkbook {
     /** A programming task in the editor, starting from `start`, checked by `checks`; a task whose result is free (a
       * "similar pattern", random dots) or needs input has none. */
     case Code(start: String, checks: Seq[PrimmCheck] = Nil)
+  }
+
+  object PrimmAnswer {
+    /** A table of numbers, given row by row. */
+    def numberTable(rows: Seq[BigDecimal]*): Table = Table(rows.map(_.map(value => List(AcceptedAnswer.Number(value)))))
+
+    /** The output of a printed Python list, with Python's spaces after the commas or without any. */
+    def printedList(values: Int*): Seq[AcceptedAnswer] =
+      AcceptedAnswer.spellings(values.mkString("[", ", ", "]"), values.mkString("[", ",", "]"))
   }
 
   /** What a programming task checks. A drawing follows the start the worksheet's program uses (right turns, starting at
