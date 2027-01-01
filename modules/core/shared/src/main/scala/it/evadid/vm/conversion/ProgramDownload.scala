@@ -3,7 +3,7 @@ package it.evadid.vm.conversion
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.conversion.layer.{Pipeline, PipelineResult}
 import it.evadid.vm.conversion.project.ProgrammingProjectFormat
-import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
+import it.evadid.vm.state.{ProgrammingState, ProgrammingStateSnapStructured, ProgrammingStateTextBased}
 
 import java.time.Instant
 
@@ -11,7 +11,7 @@ import java.time.Instant
   * runs it, in its own language normalized ([[ProgrammingStateConverter.normalization]]) or, of several modules, written
   * as one program ([[ProgrammingStateConverter.mergeModules]], as modules use each other's names and only read together);
   * in another language converted ([[ProgrammingStateConverter.convertToLanguage]]). A program of its own language that
-  * does not read is saved as typed. With it go the files of the libraries it uses, in the language's format
+  * does not read is saved as typed, a Snap project as it is, with its generated images. With it go the files of the libraries it uses, in the language's format
   * ([[LanguageProfile.download]]).
   */
 object ProgramDownload {
@@ -52,6 +52,7 @@ object ProgramDownload {
   private def own(state: ProgrammingState, language: ProgrammingLanguage): Boolean = state.associatedLanguages == Set(language)
 
   private def written(state: ProgrammingState, language: ProgrammingLanguage): PipelineResult[ProgrammingState] = (converted(state, language), state) match {
+    case (_, project: ProgrammingStateSnapStructured) if own(state, language) => PipelineResult.Succeeded(project)
     case (_: PipelineResult.Failed, typed: ProgrammingStateTextBased) if own(state, language) => PipelineResult.Succeeded(typed)
     case (done, _) => done.map {
       case text: ProgrammingStateTextBased if own(state, language) => ProgrammingStateConverter.normalization(text).fold(text)(_.state)

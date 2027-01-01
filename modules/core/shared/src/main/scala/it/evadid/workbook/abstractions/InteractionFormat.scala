@@ -16,6 +16,7 @@ import it.evadid.workbook.interactions.reorderExercise.ReorderInteractionState
 import it.evadid.workbook.interactions.slideshow.SlideshowState
 import it.evadid.workbook.interactions.table.TableAnswer
 import it.evadid.workbook.interactions.flowChain.FlowChainAnswer
+import it.evadid.workbook.interactions.clustering.PointGroupsAnswer
 import it.evadid.workbook.interactions.imageMarks.ImageMarksAnswer
 import it.evadid.workbook.interactions.text.UnicodeComparisonAnswer
 import it.evadid.workbook.history.InteractionHistory
@@ -312,6 +313,8 @@ object InteractionFormat {
   case object FlowChainInteractionFormat extends Typed[FlowChainAnswer, Unit, Unit]("FlowChainInteractionFormat")
 
   case object ImageMarksInteractionFormat extends Typed[ImageMarksAnswer, Int, Unit]("ImageMarksInteractionFormat")
+
+  case object PointGroupsInteractionFormat extends Typed[PointGroupsAnswer, Unit, Unit]("PointGroupsInteractionFormat")
 
   case object UnicodeComparisonInteractionFormat extends Typed[UnicodeComparisonAnswer, Unit, Unit]("UnicodeComparisonInteractionFormat") {
     val maxTextLength = 256

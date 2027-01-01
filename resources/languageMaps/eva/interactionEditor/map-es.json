@@ -32,6 +32,7 @@
   "EvaEditor-Unavailable": "Este borrador no está disponible en los lenguajes configurados.",
   "EvaEditor-Languages": "Lenguajes de programación",
   "EvaEditor-SwitchFailed": "No se pudo cambiar de lenguaje",
+  "EvaEditor-DownloadFailed": "No se pudo descargar",
   "EvaEditor-DismissNotice": "Cerrar aviso",
   "EvaEditor-Loading": "Cargando el editor…",
   "EvaEditor-NewBlock": "nuevo",

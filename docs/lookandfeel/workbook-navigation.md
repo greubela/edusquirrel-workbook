@@ -48,8 +48,8 @@ text, so it takes little room; the page keeps that choice for the session (`sect
 ## Section graph (right edge)
 
 When the workbook's section dependencies (`requiredBefore`, `recommendedBefore`) differ from the plain reading order,
-a panel at the right edge draws them as a graph: sections in rows by dependency depth, arrows from each prerequisite,
-recommended ones dashed, arrows from finished sections and finished sections green, the current section framed. A
+a panel at the right edge draws them as a graph: sections in rows by dependency depth, arrows with rounded corners
+from each prerequisite around the sections between, recommended ones dashed, arrows from finished sections and finished sections green, the current section framed. A
 node selects its section and names it on hover. The panel can be closed to a rail button on the right; the page keeps
 that choice for the session.
 

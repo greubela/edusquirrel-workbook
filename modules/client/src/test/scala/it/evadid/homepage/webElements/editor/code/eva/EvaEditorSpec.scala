@@ -450,6 +450,52 @@ class EvaEditorSpec extends EditorDomSuite {
     }.andThen { case _ => f.close() }
   }
 
+  test("a download commits the editor's drafts first; drafts that stay behind save nothing and say so in the notices row") {
+    val drafted = ProgrammingState.fromRaw("print(2)\n", Python)
+    val state = Var[ProgrammingState](ProgrammingState.fromRaw("print(1)\n", Python))
+    val committable = Var(false)
+    val pending = Var(true)
+    val drafting = new EvaEditorTab {
+      override val language = Python
+
+      override def icon: UiIcon = UiIcon.Source
+
+      override def content(binding: EvaEditorTab.Binding): HtmlAppElement = new HtmlAppElement with EvaCommitControls {
+        override val commitPreview: Signal[CommitPreview] = pending.signal.combineWith(binding.answer.signal)
+          .map((left, answer) => CommitPreview(left, analysed = true, if left then drafted else answer, Seq.empty))
+
+        override def getDomElement(): Element = div(binding.context.commitRequests.filter(_ => committable.now()) --> { _ =>
+          binding.answer.set(drafted)
+          pending.set(false)
+        })
+      }
+    }
+    val saved = Var(Vector.empty[String])
+    val listener: js.Function1[dom.Event, Unit] = event =>
+      Option(event.target.asInstanceOf[dom.Element].getAttribute("download")).foreach { name =>
+        saved.update(_ :+ name.split('.').last)
+        event.preventDefault()
+      }
+    dom.document.addEventListener("click", listener, useCapture = true)
+    val labels = EvaEditorLabels.fromContent(id => Val(InteractionEditorTexts(id)), InteractionEditorTexts.messages)
+    val close = mount(EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(Python))), EvaTestContext.environment(labels), Some(Seq(drafting))).getDomElement())
+
+    def notice = Option(dom.document.querySelector(".eva-editor__notices [role=alert]"))
+
+    click(dom.document.querySelector(".eva-editor__download"))
+    pollUntil(notice.nonEmpty, "a draft that cannot commit is reported").flatMap { _ =>
+      assertEquals(saved.now(), Vector.empty)
+      committable.set(true)
+      click(dom.document.querySelector(".eva-editor__download"))
+      pollUntil(saved.now().nonEmpty, "the committed answer is saved")
+    }.map { _ =>
+      assertEquals((saved.now(), state.now(), notice), (Vector("py"), drafted, None))
+    }.andThen { case _ =>
+      dom.document.removeEventListener("click", listener, useCapture = true)
+      close()
+    }
+  }
+
   test("a tab blocked by an overload names it, in the page's language") {
     val source = ProgrammingState.fromRaw(
       """class Main {

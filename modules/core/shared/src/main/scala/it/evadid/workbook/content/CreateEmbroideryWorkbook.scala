@@ -301,9 +301,9 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
       Seq(DerivedContent(WorkbookContent(original),
         ContentView.Drawing(DrawingSource.DrawnBy(ProgramSource.Fixed(EmbroideryExplorations.program(program))))))))
 
-  /** A task to recreate `target`, typed in Python from `initialCode`, compared by its strokes. */
-  private def recreate(id: ElementId, target: TurtleGraphic, initialCode: String = ""): ProgrammingExercise =
-    ProgrammingExercise.recreateTurtleShape(id, ProgrammingState.fromRaw(initialCode, Python), ShapeTarget.Drawing(target),
+  /** A task to recreate `target`, typed in Python from the start, compared by its strokes. */
+  private def recreate(id: ElementId, target: TurtleGraphic): ProgrammingExercise =
+    ProgrammingExercise.recreateTurtleShape(id, EmbroideryExplorations.program(""), ShapeTarget.Drawing(target),
       editorConfig = ProgrammingEditorConfig.embroidery)
 
   /** A recreation task whose target is the drawing of `solution`, which hints also compare the answer with; both

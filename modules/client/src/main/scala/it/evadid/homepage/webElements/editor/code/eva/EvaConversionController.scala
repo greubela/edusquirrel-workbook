@@ -4,10 +4,11 @@ import it.evadid.vm.diagnostics.Diagnostic
 import it.evadid.vm.execution.RunnableProgram
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{ProgrammingLanguage, Python}
+import it.evadid.core.datastructures.language.MessageText
 import it.evadid.vm.worker.WorkerCommands.ConversionAnalysisRequest
 import it.evadid.homepage.control.analysis.ProgramAnalyzer
 import it.evadid.core.datastructures.state.{Loadable, LoadableSignals}
-import it.evadid.vm.conversion.{ConversionAnalysis, ConversionChange, Consequence, Normalization, ProgrammingStateConverter}
+import it.evadid.vm.conversion.{ConversionAnalysis, ConversionChange, Consequence, Normalization, ProgramDownload, ProgrammingStateConverter}
 import it.evadid.vm.conversion.layer.PipelineResult
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
 
@@ -34,7 +35,7 @@ final class EvaConversionController(answer: Var[ProgrammingState], forced: Signa
   private val mounted = Var(false)
   private val commits = new EventBus[Unit]
 
-  /** Asks the selected editor to commit its drafts (forced) before a switch converts the answer. */
+  /** Asks the selected editor to commit its drafts (forced) before a switch converts the answer or a download saves it. */
   val commitRequests: EventStream[Unit] = commits.events
 
   private val requests: Signal[ConversionAnalysisRequest] = forced.distinct.combineWith(languages.map(_.distinct).distinct)
@@ -58,10 +59,14 @@ final class EvaConversionController(answer: Var[ProgrammingState], forced: Signa
     analysis.combineWith(answer.signal.map(_.associatedLanguages).distinct).map(targetOf(language, _, _)).distinct
 
 
+  /** What downloading the answer in `language` does, its drafts committed as [[committed]] does. */
+  def download(language: ProgrammingLanguage): Signal[Loadable[Consequence]] =
+    requests.combineWith(analysis).map((request, found) => downloadOf(language, found, request.state)).distinct
+
   /** Whether a requested switch is still converting. */
   val switching: Signal[Boolean] = request.signal.map(_.nonEmpty).distinct
 
-  /** The outcome of the last requested switch or normalization until the answer changes. */
+  /** The outcome of the last requested switch, normalization or failed download until the answer changes. */
   val lastOutcome: Signal[Option[Outcome]] = lastSwitch.signal
 
   /** Why and where the last switch failed, for the editor to mark in its source. */
@@ -71,12 +76,29 @@ final class EvaConversionController(answer: Var[ProgrammingState], forced: Signa
 
   private def failure(outcome: Outcome): Option[Diagnostic] = outcome match {
     case switched: Switched => switched.result.failure
-    case _: Normalized => None
+    case _: Normalized | _: NotDownloaded => None
   }
 
   /** Records that an editor normalized `source` as `done`, after writing it, for the notices row (decision D4). */
   def normalized(source: ProgrammingState, done: Normalization): Unit =
     if mounted.now() then lastSwitch.set(Some(Normalized(source, done)))
+
+  /** Records what saving `source` as a download did, for the notices row: why nothing was saved, or that it was, which
+    * ends an earlier failure's notice.
+    */
+  def downloaded(source: ProgrammingState, failure: Option[MessageText]): Unit =
+    if mounted.now() then lastSwitch.update(last => failure.map(NotDownloaded(source, _)).orElse(last.filter {
+      case _: NotDownloaded => false
+      case _ => true
+    }))
+
+  /** The answer once the editor's drafts are committed as a forced commit commits them (drafts that cannot commit stay
+    * behind): what a switch converts and a download saves, read after the current transaction.
+    */
+  def committed(): Future[ProgrammingState] = {
+    commits.emit(())
+    Future.unit.map(_ => answer.now())
+  }
 
   /** Converts the answer to `tab`'s language; the converted answer then selects that tab's editor. The editor's
     * drafts are committed first, up to unreadable statements (drafts that cannot commit stay behind); the answer
@@ -90,12 +112,11 @@ final class EvaConversionController(answer: Var[ProgrammingState], forced: Signa
       Future.unit
     } else {
       val token = Request()
-      commits.emit(())
+      val committing = committed()
       request.set(Some(token))
-      Future.unit.flatMap { _ =>
+      committing.flatMap { source =>
         if !request.now().contains(token) then Future.unit
         else {
-          val source = answer.now()
           Future(tab.convert(source)).map { outcome =>
             if mounted.now() && request.now().contains(token) && answer.now() == source then {
               // One transaction: no observer sees the switch finished while the answer is still the old one.
@@ -124,7 +145,7 @@ final class EvaConversionController(answer: Var[ProgrammingState], forced: Signa
 
 object EvaConversionController {
   /** What converting an answer with modules of the languages `current` to `language` does, by one `analysis` of it
-    * ([[EvaConversionController.target]], the workbook's downloads): the answer's own languages are lossless.
+    * ([[EvaConversionController.target]]): the answer's own languages are lossless.
     */
   def targetOf(language: ProgrammingLanguage, analysis: Loadable[ConversionAnalysis], current: Set[ProgrammingLanguage]): Loadable[Consequence] =
     (analysis, current) match {
@@ -135,10 +156,17 @@ object EvaConversionController {
       case (Loadable.Pending, _) => Loadable.Pending
     }
 
+  /** What downloading `state` in `language` does, by one `analysis` of it ([[ProgramDownload.consequence]]). */
+  def downloadOf(language: ProgrammingLanguage, analysis: Loadable[ConversionAnalysis], state: ProgrammingState): Loadable[Consequence] = analysis match {
+    case Loadable.Ready(found) => ProgramDownload.consequence(state, language, found).fold[Loadable[Consequence]](Loadable.Pending)(Loadable.Ready(_))
+    case failed: Loadable.Failed => failed
+    case Loadable.Pending => Loadable.Pending
+  }
+
   /** Identifies one requested switch; a newer request supersedes it. */
   private final class Request
 
-  /** What an action that rewrites the answer did, which the notices row shows until the answer changes. */
+  /** What an action on the answer did, which the notices row shows until the answer changes. */
   sealed trait Outcome {
     /** The answer before the action, which the changes' places and quoted code refer to. */
     def source: ProgrammingState
@@ -148,6 +176,9 @@ object EvaConversionController {
 
   /** The commit button's normalization of `source`, `done` ([[Normalization]]). */
   final case class Normalized(source: ProgrammingState, done: Normalization) extends Outcome
+
+  /** A requested download of the answer `source` that saved nothing, and why. */
+  final case class NotDownloaded(source: ProgrammingState, reason: MessageText) extends Outcome
 
   /** A requested switch of the answer `source` to `language` and its `result`. */
   final case class Switched(source: ProgrammingState, language: ProgrammingLanguage, result: PipelineResult[ProgrammingState]) extends Outcome {

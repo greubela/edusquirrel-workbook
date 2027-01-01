@@ -1,15 +1,14 @@
 package it.evadid.homepage.webElements.download
 
 import it.evadid.homepage.webElements.basic.HtmlTabbedElement.Availability
-import it.evadid.homepage.webElements.basic.LatestResultStatus
+import it.evadid.core.datastructures.language.MessageText
 import it.evadid.vm.execution.turtle.{TurtleCommand, TurtleGraphic}
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGradingLogic
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGradingLogic.CheckedDrawing
-import it.evadid.core.datastructures.language.AppLanguage.{English, EvaLanguage, German, HumanLanguage, Java, ProgrammingLanguage, Python, Rust, SnapLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, English, EvaLanguage, German, HumanLanguage, Java, ProgrammingLanguage, Python, Rust, SnapLanguage}
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
-import com.raquo.laminar.api.L.{Val, Var}
-import it.evadid.homepage.webElements.editor.code.eva.program.ProgrammingExecutionLabels
-import it.evadid.vm.conversion.ProgrammingStateConverter
+import com.raquo.laminar.api.L.{Signal, Val, Var}
+import it.evadid.vm.conversion.{Consequence, LanguageProfile, ProgrammingStateConverter}
 import it.evadid.vm.conversion.project.ProgrammingProjectFormat
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateSnapStructured}
@@ -125,40 +124,50 @@ class ProjectDownloadSpec extends EditorDomSuite {
     assertEquals(recorder.saved.map(entry => (entry._1, entry._2)), Vector(("Hallo_Welt.xml", "application/xml")))
   }
 
-  private val labels = ProgrammingExecutionLabels(Val("console"), Val("run"), Val("previous main"), Val("next main"), Val("runner"), Val("statically"), Val("in Pyodide"), Val("in Pyodide, else statically"), Val("choose runner"), Val("stop"), Val("debug"), Val("no debugging yet"), Val("running"), Val("stopped"), Val("finished"), Val("finished silently"), Val("unchanged:"), Val("unavailable"),
-    Val("Download"), Val("executed:"), Val("no main found"), Val("drafts left:"), Val("stops at:"), Val("not supported: _"), cause => Val(s"failed: $cause"),
-    LatestResultStatus.Labels(Val("updating"), Val("outdated: _"), Val("none yet: _"), Val(_.technical)))
+  /** The buttons of `languages` for `state`, as a programming exercise's line offers them. */
+  private def buttons(state: Signal[ProgrammingState], languages: Seq[ProgrammingLanguage], recorder: Recorder, messages: Signal[MessageText => String]) =
+    ProjectDownloadButton.perLanguage(state, languages, _ => Val(Availability.Available), Val("Download"), Val("as _"), messages, "brick-task",
+      downloader = recorder, now = () => LocalZone.instantOf(LocalDateTime.of(2026, 11, 27, 13, 5, 9)))
 
-  test("the download button saves the program in the language it is given, such as the one a preview shows") {
+  private def button(language: ProgrammingLanguage) =
+    dom.document.querySelector(s"button[aria-label='as ${LanguageProfile.displayName(language)}']").asInstanceOf[dom.html.Button]
+
+  test("each language's button saves the program converted to it, named after the time and the exercise id") {
     val recorder = Recorder()
-    val state = Var[ProgrammingState](ProgrammingState.fromRaw("print(1)\n", Python))
-    val language = Var[ProgrammingLanguage](Python)
-    val close = mount(ProjectDownloadButton(state.signal, language.signal, Val(Availability.Available), labels, InteractionEditorTexts.messages, "brick-task", recorder,
-      () => LocalZone.instantOf(LocalDateTime.of(2026, 11, 27, 13, 5, 9))))
-    val button = dom.document.querySelector("button[title=Download]").asInstanceOf[dom.html.Button]
+    val close = mount(buttons(Val(ProgrammingState.fromRaw("print(1)\n", Python)), Seq(Python, SnapLanguage, EvaLanguage), recorder, InteractionEditorTexts.messages))
     try {
-      button.click()
-      assertEquals(recorder.saved.map(_._1), Vector("2026-11-27_13-05-09_brick-task.py"), "named after the time and the exercise id")
-      language.set(SnapLanguage)
-      button.click()
-      assertEquals(recorder.saved.map(_._1).last, "2026-11-27_13-05-09_brick-task.xml", "the Python program is saved as a Snap project")
-      assertEquals(recorder.saved.last._2, "application/xml")
-      language.set(EvaLanguage)
-      button.click()
-      assertEquals(recorder.saved.map(_._1).last, "2026-11-27_13-05-09_brick-task.evacode", "the Eva expression is saved as an evacode file")
-      assertEquals(recorder.saved.last._2, "application/json")
+      Seq(Python, SnapLanguage, EvaLanguage).foreach(button(_).click())
+      assertEquals(recorder.saved.map(file => (file._1, file._2)).tail, Vector("2026-11-27_13-05-09_brick-task.xml" -> "application/xml",
+        "2026-11-27_13-05-09_brick-task.evacode" -> "application/json"))
+      assertEquals(recorder.saved.head._1, "2026-11-27_13-05-09_brick-task.py")
     } finally close()
   }
 
-  test("the button shows why nothing was saved, in the page's language, until the program changes") {
+  test("a program that cannot be converted to a language is not saved in it, for the reason its conversion is blocked") {
+    val recorder = Recorder()
+    val languages = Seq(Python, Java, SnapLanguage, EvaLanguage, ArduinoC)
+    Seq("class B(Elsewhere):\n    pass\n" -> Python, "xs = [x * x for x in range(5)]\nprint(xs)\n" -> Python,
+      "for i in range(3)\n    print(i)\n" -> Python, "class B extends Elsewhere { }" -> Java,
+      "int *p;\nvoid setup() {\n  p = 0;\n}\n\nvoid loop() {\n}\n" -> ArduinoC).foreach { (text, own) =>
+      val state = ProgrammingState.fromRaw(text, own)
+      val analysis = ProgrammingStateConverter.conversionAnalysis(state, languages)
+      languages.filter(_ != own).foreach(language => (analysis.targets(language), ProjectDownload.download(state, language, "x", recorder)) match {
+        case (Consequence.Blocked(errors), Left(reason)) => assert(errors.exists(_.message == reason), s"$text in $language: $reason, not one of $errors")
+        case other => fail(s"$text in $language: $other")
+      })
+    }
+    assertEquals(recorder.saved, Vector.empty)
+  }
+
+  test("the buttons show why nothing was saved, in the page's language, until the program changes") {
     val recorder = Recorder()
     val human = Var[HumanLanguage](German)
     val state = Var[ProgrammingState](ProgrammingState.fromRaw("x = = 3\n", Python))
-    val close = mount(ProjectDownloadButton(state.signal, Val(Java), Val(Availability.Available), labels, human.signal.map(InteractionEditorTexts.messagesIn), "x", recorder))
+    val close = mount(buttons(state.signal, Seq(Java), recorder, human.signal.map(InteractionEditorTexts.messagesIn)))
     try {
-      val alert = dom.document.querySelector(".eva-editor__download [role=alert]").asInstanceOf[dom.html.Element]
+      val alert = dom.document.querySelector(".project-downloads [role=alert]").asInstanceOf[dom.html.Element]
       assert(alert.hasAttribute("hidden"))
-      dom.document.querySelector("button[title=Download]").asInstanceOf[dom.html.Button].click()
+      button(Java).click()
       assertEquals(recorder.saved, Vector.empty)
       assertEquals((alert.hasAttribute("hidden"), alert.textContent), (false, "Dieser Code kann nicht gelesen werden.: x = = 3"))
       human.set(English)

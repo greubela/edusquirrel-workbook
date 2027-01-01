@@ -49,6 +49,7 @@
   "s3Observe": {
     "markdown": "**Describe** briefly what you can observe in the two figures above."
   },
+  "s3CompareTitle": "Comparing faces",
   "s3Compare": {
     "markdown": "Now we have values that can be compared with one another. For example, a person A and a person B should be different people if values such as the distance between the eyes and the size of the nose differ greatly. Likewise, point grids that belong together should be similar.\n\nNow we want to look further at how faces can be matched to one another with the help of such values. To do this, these values have to be compared."
   },
@@ -60,7 +61,7 @@
   },
   "s3CountTitle": "Recognizing people",
   "s3Count": {
-    "markdown": "**Think about** which areas of the figure belong to different people, and **answer** the question: “How many different people do the faces (points) belong to?”"
+    "markdown": "**Mark** in colour the areas that belong to different people, and **answer** with the number of groups the question: “How many different people do the faces (points) belong to?”"
   },
   "s3NewPoint": {
     "markdown": "Now we have a new point (black) that is to be assigned to one of these clusters (groups)."
@@ -137,15 +138,17 @@
   "tie": "tie",
   "notUnique": "not unique",
   "s5UniqueTitle": "Choosing k",
+  "s5Steps": "Neighbours step by step",
   "s5Unique": {
-    "markdown": "What did you notice about the choice of a value for k and whether the assignment is unique? **Describe** your thoughts briefly."
+    "markdown": "**Try out** different values for k in the picture. What do you notice about the choice of a value for k and whether the assignment is unique? **Describe** your thoughts briefly."
   },
   "s5TieTitle": "Tie",
   "s5Tie": {
     "markdown": "Besides choosing the value of k, we as developers also have to decide what to do when there are several most frequent colours. **Design** one or more proposals for how an assignment can still be made, and **justify** them briefly."
   },
+  "s5OutlookTitle": "How reliable is the method?",
   "s5Outlook": {
-    "markdown": "Here, the k-nearest-neighbours algorithm worked correctly in about 9 out of 10 cases. There are also more complicated methods, for example based on deep learning. They work better, but because of the variation in face pictures, possible data bias and the similarity of faces, no method always works perfectly. In addition, the success of these methods is limited by the many requirements a face database has to meet for a correct assignment to be possible at all."
+    "markdown": "Suppose the k-nearest-neighbours algorithm assigns faces correctly in about 9 out of 10 cases. Then about every tenth assignment is still wrong. There are also more complicated methods, for example based on deep learning. They work better, but because of the variation in face pictures, possible data bias and the similarity of faces, no method always works perfectly. In addition, the success of these methods is limited by the many requirements a face database has to meet for a correct assignment to be possible at all."
   },
   "s6Title": "Clustering",
   "s6Intro": {
@@ -232,6 +235,48 @@
   "s8More": {
     "markdown": "You can do this task now or later. **Name** some further properties of faces or of how pictures are taken that could make creating a value vector go wrong."
   },
+  "s8AssignTitle": "Assigning real faces",
+  "s8AssignLead": {
+    "markdown": "As every face in the LFW face database is already assigned to a person, we do not create clusters now but assume that they already exist.\n\nThe database holds the value vectors of up to 40 pictures of each of the eight people. One further picture of each person, which is not in the database, is assigned to a person with the k-nearest-neighbours algorithm."
+  },
+  "s8AssignK1": {
+    "markdown": "**k = 1: 2 of 8 correct**\n\n| Picture of | assigned to | Result |\n| --- | --- | --- |\n| Ariel Sharon | Hugo Chávez | wrong |\n| Colin Powell | Tony Blair | wrong |\n| Donald Rumsfeld | Gerhard Schröder | wrong |\n| George W. Bush | Colin Powell | wrong |\n| Gerhard Schröder | Gerhard Schröder | correct |\n| Hugo Chávez | Tony Blair | wrong |\n| Junichiro Koizumi | Junichiro Koizumi | correct |\n| Tony Blair | Donald Rumsfeld | wrong |"
+  },
+  "s8AssignK3": {
+    "markdown": "**k = 3: 3 of 8 correct**\n\n| Picture of | assigned to | Result |\n| --- | --- | --- |\n| Ariel Sharon | Hugo Chávez | wrong |\n| Colin Powell | Junichiro Koizumi | wrong |\n| Donald Rumsfeld | Gerhard Schröder | wrong |\n| George W. Bush | George W. Bush | correct |\n| Gerhard Schröder | Gerhard Schröder | correct |\n| Hugo Chávez | Tony Blair | wrong |\n| Junichiro Koizumi | Junichiro Koizumi | correct |\n| Tony Blair | Donald Rumsfeld | wrong |"
+  },
+  "s8AssignK5": {
+    "markdown": "**k = 5: 3 of 8 correct**\n\n| Picture of | assigned to | Result |\n| --- | --- | --- |\n| Ariel Sharon | Hugo Chávez | wrong |\n| Colin Powell | Junichiro Koizumi | wrong |\n| Donald Rumsfeld | Gerhard Schröder | wrong |\n| George W. Bush | George W. Bush | correct |\n| Gerhard Schröder | Gerhard Schröder | correct |\n| Hugo Chávez | Gerhard Schröder | wrong |\n| Junichiro Koizumi | Junichiro Koizumi | correct |\n| Tony Blair | Donald Rumsfeld | wrong |"
+  },
+  "s8AssignK9": {
+    "markdown": "**k = 9: 4 of 8 correct**\n\n| Picture of | assigned to | Result |\n| --- | --- | --- |\n| Ariel Sharon | Ariel Sharon | correct |\n| Colin Powell | Junichiro Koizumi | wrong |\n| Donald Rumsfeld | Tony Blair | wrong |\n| George W. Bush | George W. Bush | correct |\n| Gerhard Schröder | Gerhard Schröder | correct |\n| Hugo Chávez | Junichiro Koizumi | wrong |\n| Junichiro Koizumi | Junichiro Koizumi | correct |\n| Tony Blair | Donald Rumsfeld | wrong |"
+  },
+  "s8AssignK15": {
+    "markdown": "**k = 15: 5 of 8 correct**\n\n| Picture of | assigned to | Result |\n| --- | --- | --- |\n| Ariel Sharon | Ariel Sharon | correct |\n| Colin Powell | Junichiro Koizumi | wrong |\n| Donald Rumsfeld | Donald Rumsfeld | correct |\n| George W. Bush | George W. Bush | correct |\n| Gerhard Schröder | Gerhard Schröder | correct |\n| Hugo Chávez | Junichiro Koizumi | wrong |\n| Junichiro Koizumi | Junichiro Koizumi | correct |\n| Tony Blair | Donald Rumsfeld | wrong |"
+  },
+  "s8AssignK25": {
+    "markdown": "**k = 25: 4 of 8 correct**\n\n| Picture of | assigned to | Result |\n| --- | --- | --- |\n| Ariel Sharon | Ariel Sharon | correct |\n| Colin Powell | Tony Blair | wrong |\n| Donald Rumsfeld | Tony Blair | wrong |\n| George W. Bush | George W. Bush | correct |\n| Gerhard Schröder | Gerhard Schröder | correct |\n| Hugo Chávez | Tony Blair | wrong |\n| Junichiro Koizumi | Junichiro Koizumi | correct |\n| Tony Blair | Donald Rumsfeld | wrong |"
+  },
+  "s8AssignK50": {
+    "markdown": "**k = 50: 3 of 8 correct**\n\n| Picture of | assigned to | Result |\n| --- | --- | --- |\n| Ariel Sharon | Tony Blair | wrong |\n| Colin Powell | Tony Blair | wrong |\n| Donald Rumsfeld | Tony Blair | wrong |\n| George W. Bush | George W. Bush | correct |\n| Gerhard Schröder | Gerhard Schröder | correct |\n| Hugo Chávez | Tony Blair | wrong |\n| Junichiro Koizumi | Junichiro Koizumi | correct |\n| Tony Blair | Donald Rumsfeld | wrong |"
+  },
+  "s8AssignK100": {
+    "markdown": "**k = 100: 1 of 8 correct**\n\n| Picture of | assigned to | Result |\n| --- | --- | --- |\n| Ariel Sharon | Tony Blair | wrong |\n| Colin Powell | Junichiro Koizumi | wrong |\n| Donald Rumsfeld | Colin Powell | wrong |\n| George W. Bush | Tony Blair | wrong |\n| Gerhard Schröder | Donald Rumsfeld | wrong |\n| Hugo Chávez | Junichiro Koizumi | wrong |\n| Junichiro Koizumi | Junichiro Koizumi | correct |\n| Tony Blair | Gerhard Schröder | wrong |"
+  },
+  "s8AssignK300": {
+    "markdown": "**k = 300: 2 of 8 correct**\n\n| Picture of | assigned to | Result |\n| --- | --- | --- |\n| Ariel Sharon | Ariel Sharon | correct |\n| Colin Powell | Ariel Sharon | wrong |\n| Donald Rumsfeld | Ariel Sharon | wrong |\n| George W. Bush | Ariel Sharon | wrong |\n| Gerhard Schröder | Tony Blair | wrong |\n| Hugo Chávez | Ariel Sharon | wrong |\n| Junichiro Koizumi | Ariel Sharon | wrong |\n| Tony Blair | Tony Blair | correct |"
+  },
+  "s8AssignOverview": {
+    "markdown": "**Overview**\n\n| k | assigned correctly |\n| --- | --- |\n| 1 | 2 of 8 |\n| 3 | 3 of 8 |\n| 5 | 3 of 8 |\n| 9 | 4 of 8 |\n| 15 | 5 of 8 |\n| 25 | 4 of 8 |\n| 50 | 3 of 8 |\n| 100 | 1 of 8 |\n| 300 | 2 of 8 |"
+  },
+  "s8ObserveTitle": "Observations about k",
+  "s8Observe": {
+    "markdown": "**Describe** what you can observe for different values of k. How well does the algorithm work?\n\nThe slides show, for different values of k, to which person each of the eight pictures was assigned. The last slide is an overview.\n\nLook at which values of k the algorithm works very well or badly for."
+  },
+  "s8ReasonsTitle": "Reasons for wrong assignments",
+  "s8Reasons": {
+    "markdown": "One of the main reasons why the algorithm works only partly well here is the choice of the distance function. The distance between the grids was determined with the Euclidean distance between each pair of points. Another distance function would raise the hit rate, yet wrong assignments would still happen. One of the main reasons for this is that the data set used is relatively small and contains little variation."
+  },
   "s9Title": "Reflecting on society",
   "s9Uses": {
     "markdown": "Face recognition is used in many areas. For example:\n\n- to unlock smartphones\n- at borders and airports\n- in police surveillance\n- in marketing\n- in automatic photo organization\n\nDespite high accuracy, many systems are not neutral; they reflect the data they were trained on."
@@ -282,6 +327,7 @@
   "s9Judge": {
     "markdown": "**Assess** whether the benefits of face recognition outweigh the risks. Also refer to the problem of possible discrimination, and to technical weaknesses of face recognition systems."
   },
+  "s9EndTitle": "To finish",
   "s9End": {
     "markdown": "You have now reached the end of the workbook. If other students have finished, you can discuss the following question together:\n\n“Where do you draw the line? In which areas would you support face recognition, and in which areas do you see its use critically?”\n\nOtherwise, you can now work on extra tasks you skipped, or explore the following sources on your own.\n\n**Good luck!**\n\nSources for further reading (in German):\n\n- technical: [Automatische Gesichtserkennung: Methoden und Anwendungen](http://www.medien.ifi.lmu.de/fileadmin/mimuc/hs_ws0506/papers/Automatische_Gesichtserkennung.pdf)\n- social: [Gesichtserkennung – Technologie zwischen Unterstützung und Unterdrückung](https://www.fotomuseum.ch/wp-content/uploads/2023/12/Gesichtserkennung_DE.pdf)\n- legal: [Gesichtserkennung – Ein Diskussionsbeitrag zur Regulierung der Technologie](https://www.bidt.digital/wp-content/uploads/sites/2/2022/08/bidt-Reihe-Impulse-3-Gesichtserkennung_Online.pdf)"
   },

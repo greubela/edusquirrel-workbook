@@ -4,7 +4,8 @@ Static presentation belongs in dedicated files under `homepage/css/`, using `gen
 shadow ink), `generic/dimensions.css` (sizes, spacing, radii, shadows) and `generic/typography.css` (font families, the
 font-size scale `--font-size-xs` … `--font-size-xl`, `--font-size-smaller` for text inside text, and font weights; rules
 use these instead of literal font values, except the feedback demo's own fonts (`tools/dev/typography.test.mjs` checks
-this). Laminar binds semantic state and classes. Every workbook page and editor page loads `workbook/workbook.css`
+this). Laminar binds semantic state and classes. The page document itself links only
+`page-start.css`, the image every page starts with. Every workbook page and editor page loads `workbook/workbook.css`
 (`SitePages`), which only imports, in cascade order, the page frame and navigation (`workbook-structure.css`,
 `workbook-header.css`, `workbook-catalog.css`) and then workbook content (`display-elements.css`, editors and
 interaction files); keep page-level and interaction-specific rules in separate files. Workbooks have no sheets of their

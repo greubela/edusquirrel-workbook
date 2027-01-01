@@ -31,6 +31,7 @@ import it.evadid.workbook.interactions.neuron.*
 import it.evadid.workbook.interactions.table.*
 import it.evadid.workbook.abstractions.grading.{AcceptedAnswer, BaseUnit, MeasureUnit, NumberBound, NumberMode, NumberUnit, SiPrefix}
 import it.evadid.workbook.interactions.predictRun.PredictRunInteraction
+import it.evadid.workbook.interactions.clustering.PointGroupsInteraction
 import it.evadid.workbook.interactions.imageMarks.ImageMarksInteraction
 import it.evadid.core.datastructures.geometry.{Bounds, Point}
 import it.evadid.workbook.interactions.flowChain.{FlowChainInteraction, FlowChainPart}
@@ -102,6 +103,7 @@ object WorkbookElementSamples {
         FlowChainPart.Fixed(WorkbookContent(content("flow/bank"))), FlowChainPart.Gap), List(content("flow/hint"))),
       ImageMarksInteraction(ElementId("image-marks"), content("marks/image"), Some(content("marks/question")),
         List(Bounds.fromPoints(Point(0.1, 0.2), Point(0.3, 0.7)))),
+      PointGroupsInteraction(ElementId("point-groups"), List(List(Point(1.5, 2.0), Point(2.0, 2.0)), List(Point(9.0, 7.0)))),
       BinaryPixelInteraction(ElementId("pixels"), content("pixels/title"), BinaryPixelImage.blank(1, 2),
         Some(BinaryPixelImage.fromRows(List("01"))),
         List(PixelThresholdProbe(content("pixels/probe"), List(PixelPosition(0, 1)), 1)),

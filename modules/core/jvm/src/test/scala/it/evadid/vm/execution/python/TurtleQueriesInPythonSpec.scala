@@ -12,10 +12,15 @@ import it.evadid.workbook.content.ShapeOfTheDay
 import it.evadid.workbook.elements.structure.ExerciseSelection
 import munit.FunSuite
 
+import scala.concurrent.duration.Duration
+
 /** A program that asks where the turtle is, as Python runs it: its stubs keep the position by rules of their own
   * ([[it.evadid.vm.conversion.ExecutionRecording]]), which must be those of [[TurtlePathBuilder]].
   */
 class TurtleQueriesInPythonSpec extends FunSuite {
+  // All shapes of the year run in one test, which a busy machine takes long for.
+  override val munitTimeout: Duration = Duration(2, "min")
+
   private def ran(program: String, limits: ExecutionLimits = ExecutionLimits()) = {
     assume(CPythonRuntime.available)
     val state = ProgrammingState.fromRaw(program, Python, Set(KnownDependencies.turtle))

@@ -7,7 +7,6 @@ import it.evadid.homepage.webElements.basic.HtmlTabbedElement.Availability
 import it.evadid.homepage.webElements.download.{ProjectDownloadButton, ProjectImportDialog}
 import it.evadid.homepage.control.analysis.ProgramAnalyzer
 import it.evadid.core.datastructures.state.Loadable
-import it.evadid.vm.conversion.ProgramDownload
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGradingLogic
@@ -18,27 +17,32 @@ import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.Tur
   * ([[lineTransfers]]).
   */
 object EvaProjectControls {
-  /** The history and the transfers `config` offers, in one quiet group of icons; the download in `downloadLanguage`. */
+  /** The history and the transfers `config` offers, in one quiet group of icons; `download` receives
+    * `downloadLanguage`, marked with what downloading changes (`downloadable`).
+    */
   def apply(answer: Var[ProgrammingState], downloadLanguage: Signal[ProgrammingLanguage], environment: EvaEditorEnvironment,
-      config: Signal[EvaEditorConfig]): Element =
+      config: Signal[EvaEditorConfig], downloadable: Signal[Availability], download: Observer[ProgrammingLanguage]): Element =
     div(cls := "eva-editor__project", environment.history.map(_.buttons(environment.labels.history)),
-      transfers(answer, downloadLanguage, environment, config))
+      transfers(answer, downloadLanguage, environment, config, downloadable, download))
 
   /** The project upload (import) and download of `answer` in Eva, each where `config` offers it. The download is in
-    * `downloadLanguage`, the language Eva shows, and warns as each of [[lineTransfers]] does.
+    * `downloadLanguage`, the language Eva shows, which `download` receives, and marked as `downloadable` says.
     */
   def transfers(answer: Var[ProgrammingState], downloadLanguage: Signal[ProgrammingLanguage], environment: EvaEditorEnvironment, config: Signal[EvaEditorConfig],
-      analyzer: ProgramAnalyzer = ProgramAnalyzer.shared): Seq[Modifier[HtmlElement]] =
+      downloadable: Signal[Availability], download: Observer[ProgrammingLanguage]): Seq[Modifier[HtmlElement]] =
     Seq(offered(config, _.projectUpload, upload(answer, environment)),
-      offered(config, _.projectDownload, ProjectDownloadButton(answer.signal, downloadLanguage,
-        downloads(answer.signal, downloadLanguage.map(Seq(_)), environment, analyzer).combineWith(downloadLanguage).map(_(_)).distinct, environment.labels.execution, environment.labels.messages, environment.mode.projectName)))
+      offered(config, _.projectDownload, ProjectDownloadButton(downloadLanguage, environment.labels.execution, downloadable, download)))
 
   /** The download of `answer` in each of `languages` and its upload, as a programming exercise's Code row offers them where
-    * `config` does. Each download warns of what it changes, or names why it cannot be written ([[downloads]]). With `offersDrawing`, a program that draws lines also offers its drawing.
+    * `config` does. Each download warns of what it changes, or names why it cannot be written ([[EvaConversionController.downloadOf]]). With `offersDrawing`, a program that draws lines also offers its drawing.
     */
   def lineTransfers(answer: Var[ProgrammingState], languages: Seq[ProgrammingLanguage], environment: EvaEditorEnvironment,
       config: Signal[EvaEditorConfig], downloadAs: Signal[String], offersDrawing: Boolean, analyzer: ProgramAnalyzer = ProgramAnalyzer.shared): Seq[Modifier[HtmlElement]] = {
-    lazy val available = downloads(answer.signal, Val(languages), environment, analyzer)
+    lazy val requests = answer.signal.distinct.map(ConversionAnalysisRequest(_, languages, normalize = true))
+    lazy val analysis = requests.combineWith(analyzer.conversionStatusOf(requests), environment.labels.conversion)
+
+    def availability(language: ProgrammingLanguage): Signal[Availability] = analysis.map((request, found, texts) =>
+      texts.download(EvaConversionController.downloadOf(language, found, request.state))).distinct
 
     lazy val drawing = if !offersDrawing then Val(None) else analyzer.statusOf(answer.signal.distinct).map {
       case Loadable.Ready(analysis) =>
@@ -46,21 +50,9 @@ object EvaProjectControls {
       case _ => None
     }
 
-    Seq(offered(config, _.projectDownload, ProjectDownloadButton.perLanguage(answer.signal, languages, language => available.map(_(language)).distinct, environment.labels.execution.download,
+    Seq(offered(config, _.projectDownload, ProjectDownloadButton.perLanguage(answer.signal, languages, availability, environment.labels.execution.download,
       downloadAs, environment.labels.messages, environment.mode.projectName, drawing)),
       offered(config, _.projectUpload, upload(answer, environment)))
-  }
-
-  /** What downloading `answer` in each of `languages` does, by its analysis ([[ProgramDownload.consequence]]). */
-  private def downloads(answer: Signal[ProgrammingState], languages: Signal[Seq[ProgrammingLanguage]], environment: EvaEditorEnvironment,
-      analyzer: ProgramAnalyzer): Signal[ProgrammingLanguage => Availability] = {
-    val requests = answer.distinct.combineWith(languages.distinct).map(ConversionAnalysisRequest(_, _, normalize = true))
-    requests.combineWith(analyzer.conversionStatusOf(requests), environment.labels.conversion).map((request, status, texts) =>
-      language => texts.download(status match {
-        case Loadable.Ready(analysis) => ProgramDownload.consequence(request.state, language, analysis).fold(Loadable.Pending)(Loadable.Ready(_))
-        case Loadable.Pending => Loadable.Pending
-        case failed: Loadable.Failed => failed
-      }))
   }
 
   /** The import; it may depend on the libraries of the starting answer (the exercise's), else on those of `answer`. */
