@@ -107,7 +107,7 @@
   "caesarT0S3Task": "Nenne die erwartete Ausgabe.",
   "caesarT1Title": "Den Code ausführen",
   "caesarT1S0Task": "Führe den Code aus.",
-  "caesarT1S1Task": "Vergleiche das Ergebnis mit deiner Vorhersage und erkläre, ob und warum deine Vorhersage korrekt war oder warum das Ergebnis abweicht.",
+  "caesarT1S1Task": "Vergleiche das Ergebnis mit deiner Vermutung und erkläre, ob und warum deine Vermutung korrekt war oder warum das Ergebnis abweicht.",
   "caesarT2Title": "Den Code analysieren",
   "caesarT2S0Task": {
     "markdown": "Nenne den Datentyp, der in der Funktion `caesar_encrypt()` im Parameter `text` übergeben wird."
@@ -317,7 +317,7 @@
   "caesarT3S1Task": {
     "markdown": "Setze die Parameter `message = 'A'` und `shift = 26` und führe den Code aus."
   },
-  "caesarT3S2Task": "Vergleiche das Ergebnis mit deiner Vorhersage.",
+  "caesarT3S2Task": "Vergleiche das Ergebnis mit deiner Vermutung.",
   "caesarT3S3Task": "Im verschlüsselten Text sollen weiterhin nur Buchstaben angezeigt werden. Erkläre das entsprechende Problem mit dem aktuellen Code. Beschreibe, um was der Code ergänzt oder verändert werden müsste, damit der Code auch mit dem aufgezeigten Problem umgehen kann.",
   "caesarT3S3Hint0": {
     "markdown": "Welches Zeichen würde ausgegeben werden, wenn die neu errechnete Position eines verschobenen Buchstaben größer ist als die Position des Buchstabens `Z`?"
@@ -350,8 +350,8 @@
   "caesarT3S6Task": {
     "markdown": "Setze die Parameter `message = 'A'` und `shift = 104` und führe den Code aus."
   },
-  "caesarT3S7Task": "Vergleiche das Ergebnis mit deiner Vorhersage.",
-  "caesarT3S8Task": "Falls die Ausgabe nicht deiner Vorhersage entsprach: Verändere den Code so, dass auch ein Fall wie in der letzten Teilaufgabe ohne Probleme ausgeführt werden kann.",
+  "caesarT3S7Task": "Vergleiche das Ergebnis mit deiner Vermutung.",
+  "caesarT3S8Task": "Falls die Ausgabe nicht deiner Vermutung entsprach: Verändere den Code so, dass auch ein Fall wie in der letzten Teilaufgabe ohne Probleme ausgeführt werden kann.",
   "caesarT3S8Hint0": {
     "markdown": "Der Modulo-Operator `%` gibt den Rest einer Division zurück.\n\nBeispiel: `31 % 26` ergibt `5`, weil 26 genau einmal in 31 passt, mit einem Rest von 5.\n\nSo können Werte wie 27, 52 oder 86 in einen Bereich zwischen 0 und 25 gebracht werden."
   },
@@ -526,7 +526,7 @@
   },
   "notenT1Title": "Den Code ausführen",
   "notenT1S0Task": "Führe den Code aus.",
-  "notenT1S1Task": "Vergleiche das Ergebnis mit deiner Vorhersage und erkläre, ob und warum deine Vorhersage korrekt war oder warum das Ergebnis abweicht.",
+  "notenT1S1Task": "Vergleiche das Ergebnis mit deiner Vermutung und erkläre, ob und warum deine Vermutung korrekt war oder warum das Ergebnis abweicht.",
   "notenT2Title": "Den Code analysieren",
   "notenT2S0Task": {
     "markdown": "Nenne die Anzahl, wie häufig die `for`-Schleife in Zeile 3 durchlaufen wird."
@@ -651,7 +651,7 @@
   "notenT3S1Task": {
     "markdown": "Setze erst die Variable `noten` auf `noten = [1, 1, 2, 2, 4, 3]` (Notendurchschnitt 2.16) und führe den Code aus. Setze anschließend die Variable `noten` auf `noten = [4, 4, 4, 4]` (Notendurchschnitt 4) und führe den Code erneut aus."
   },
-  "notenT3S2Task": "Vergleiche das Ergebnis mit deiner Vorhersage.",
+  "notenT3S2Task": "Vergleiche das Ergebnis mit deiner Vermutung.",
   "notenT3S3Task": {
     "markdown": "Erkläre, wie man für die Notendurchschnitte von `2.1` und `4` unterschiedliche Ausgaben zurückgeben lassen kann, zum Beispiel das Emoji 🤓 bei einem Durchschnitt von `2.1`."
   },
@@ -687,7 +687,7 @@
     "markdown": "*(Zusatzaufgabe)* Setze die Variable `noten` auf `noten = [0]` und führe den Code aus."
   },
   "notenT3S7Task": {
-    "markdown": "*(Zusatzaufgabe)* Vergleiche das Ergebnis mit deiner Vorhersage."
+    "markdown": "*(Zusatzaufgabe)* Vergleiche das Ergebnis mit deiner Vermutung."
   },
   "notenT3S8Task": {
     "markdown": "*(Zusatzaufgabe)* Schreibe den Code so um, dass die Funktion `zeugnis_bewertung()` nicht gültige Notenwerte nicht in die Durchschnittsberechnung einbezieht."
@@ -734,7 +734,7 @@
   "checkBudget": "Ausgaben von 18, 25 und 50 Euro ergeben „Budget eingehalten“, „Budget überschritten“ und „Budget stark überschritten“.",
   "shortAnswerCriterion": "Die Antwort ist richtig, wenn sie inhaltlich der Lösung entspricht. Wortlaut, Schreibweise, Groß- und Kleinschreibung, Artikel, Synonyme und die Sprache (Deutsch, Englisch oder Dänisch) spielen keine Rolle; ein ganzer Satz ist ebenso richtig wie ein einzelnes Wort. Verrate bei einer falschen Antwort nicht die Lösung, sondern sag, wo im Code die Lernenden noch einmal nachsehen sollten.",
   "programTextTitle": "Der Programmtext",
-  "comparePredictionHint0": "Schau dir deine Vorhersage aus „Den Code beschreiben“ noch einmal an und vergleiche sie Schritt für Schritt mit dem, was das Programm ausgibt oder zeichnet.",
-  "comparePredictionHint1": "Weicht das Ergebnis ab, such die Zeile, ab der deine Vorhersage nicht mehr stimmt, und überlege, was dieser Befehl tatsächlich macht.",
+  "comparePredictionHint0": "Schau dir deine Vermutung aus „Den Code beschreiben“ noch einmal an und vergleiche sie Schritt für Schritt mit dem, was das Programm ausgibt oder zeichnet.",
+  "comparePredictionHint1": "Weicht das Ergebnis ab, such die Zeile, ab der deine Vermutung nicht mehr stimmt, und überlege, was dieser Befehl tatsächlich macht.",
   "codeHelpersTitle": "Weitere Erklärungen"
 }
