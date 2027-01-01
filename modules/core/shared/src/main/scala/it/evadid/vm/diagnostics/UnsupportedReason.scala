@@ -15,6 +15,8 @@ enum UnsupportedReason derives ReadWriter {
   case OneSuperclass
   /** A class deriving from one that is no supported class of the program. */
   case SuperclassUnknown(superclass: String)
+  /** A program's own error class, deriving from one of the language's. */
+  case OwnErrorClass
   /** An attribute the superclass has already, declared again. */
   case AttributeRedeclared(attribute: String)
   /** Two attributes or two methods a class has, its own or inherited, that the shared tree or another language spells alike
@@ -73,7 +75,6 @@ enum UnsupportedReason derives ReadWriter {
   /** A generic type other than the collections'. */
   case GenericType(spelling: String)
   case GenericMethods
-  case ThrowsClauses
   case VariableArguments
   case CompactConstructors
   case MethodsWithoutBody
@@ -100,7 +101,22 @@ enum UnsupportedReason derives ReadWriter {
   case NestedBlocks
   case LabeledStatements
   case LabeledJumps
+  /** One handler of several error classes. */
   case MultiCatch
+  /** A handler without an error class: Python's `except:`. */
+  case CatchWithoutClass
+  /** A thrown value that is not known to be an error. */
+  case ThrownValue
+  /** A handler of the error class `covered` after one of `earlier`, which catches everything it would. */
+  case CoveredHandler(covered: String, earlier: String)
+  /** Two handlers of the error class `caught`, as both are read. */
+  case RepeatedHandler(caught: String)
+  /** A handler of `covered` that never runs in `language`, where the one of `earlier` before it catches `instead`. */
+  case CoveredHandlerIn(covered: String, earlier: String, language: String, instead: String)
+  /** A handler naming its error like a variable of the same scope. */
+  case HandlerVariableTaken(variable: String)
+  /** A variable made inside a block and needed outside it, where the language ends it with the block (Java). */
+  case VariableOfBlock(variable: String)
   case ExplicitTypeArguments
   case AnonymousClasses
   case GenericConstruction

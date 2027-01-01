@@ -7,9 +7,9 @@ import it.evadid.vm.code.defining.{
 import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, HumanLanguage}
 import it.evadid.core.util.text.CodeStringBuilderMutable
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
+import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeTry, BeWhile}
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment, ProgrammingConversionException}
-import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
+import it.evadid.vm.code.others.{BeReturn, BeStartProgram, BeThrow}
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeClassReference, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeUseValue}
 import it.evadid.vm.conversion.intrinsics.{OperatorIntrinsics, SharedOperations, TextIntrinsics}
 import it.evadid.vm.conversion.writing.FormWriter
@@ -155,6 +155,8 @@ private[vm] object BeToArduino {
         block(s"for (int $counter = 0; $counter < ${value(amount, scope)}; $counter = $counter + 1) {", body, scope.declaring(counter))
       case loop: BeFor => countingLoop(loop, scope)
       case _: BeForEach => noForm("for each")
+      case _: BeThrow => noForm("throw")
+      case _: BeTry => noForm("try")
       case _: BeDependency => ""
       case function: BeDefineFunction => this.function(function, scope)
       case owner: BeDefineClass =>

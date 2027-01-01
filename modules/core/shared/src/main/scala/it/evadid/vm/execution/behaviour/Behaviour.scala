@@ -4,6 +4,7 @@ import it.evadid.vm.execution.ModuleInputs
 import it.evadid.vm.execution.robot.RobotWorld
 import it.evadid.vm.modules.ModuleCommand
 import it.evadid.vm.types.BeDataType
+import it.evadid.vm.naming.ErrorKind
 
 /** What a shared operation does when the shared runtime ([[it.evadid.vm.execution.BeProgramInterpreter]]) calls it, independent of
   * every language. The runtime evaluates the operands first, innermost and left to right, and applies the result.
@@ -27,16 +28,19 @@ enum Behaviour {
 
 /** The evaluated operands of an operation with their static types; `shown` is a value as `print` and `str` show it. */
 final case class Operands(values: List[RuntimeValue], types: List[BeDataType], shown: (RuntimeValue, BeDataType) => String) {
+  /** The operands of a method of `receiver`, which comes first. */
+  def on(receiver: RuntimeValue, dataType: BeDataType): Operands = copy(receiver +: values, dataType +: types)
+
   def numbers: List[Double] = values.map(_.number)
 
   def number(index: Int): Double = values(index).number
 
   def text(index: Int): String = values(index).text
 
-  /** Operand `index` as a whole number `within` a range; `otherwise` says what is wrong with any other one. */
-  def whole(index: Int, otherwise: String)(within: Double => Boolean): Int = {
+  /** Operand `index` as a whole number `within` a range; `otherwise` says what is wrong with any other one, an error of `kind`. */
+  def whole(index: Int, otherwise: String, kind: ErrorKind = ErrorKind.IndexOutOfRange)(within: Double => Boolean): Int = {
     val value = number(index)
-    require(value == math.rint(value) && within(value), otherwise)
+    ProgramError.unless(value == math.rint(value) && within(value))(kind, otherwise)
     value.toInt
   }
 
@@ -61,31 +65,31 @@ final case class CollectionOperands(receiver: Option[RuntimeValue], arguments: O
   /** The collection the operation is called on. */
   def called: StoredCollection = receiver match {
     case Some(RuntimeValue.Ref(index)) => content(index)
-    case _ => throw IllegalArgumentException("Only a list, set or dictionary has items.")
+    case _ => ProgramError.raise(ErrorKind.General, "Only a list, set or dictionary has items.")
   }
 
   def argument(index: Int): RuntimeValue = arguments.values(index)
 
   def items: Vector[RuntimeValue] = called match {
     case ListItems(items) => items
-    case _ => throw IllegalArgumentException("Only a list has positions.")
+    case _ => ProgramError.raise(ErrorKind.General, "Only a list has positions.")
   }
 
   def members: Vector[RuntimeValue] = called match {
     case SetItems(items) => items
-    case _ => throw IllegalArgumentException("Only a set has members.")
+    case _ => ProgramError.raise(ErrorKind.General, "Only a set has members.")
   }
 
   def entries: Vector[(RuntimeValue, RuntimeValue)] = called match {
     case DictEntries(entries) => entries
-    case _ => throw IllegalArgumentException("Only a dictionary has keys.")
+    case _ => ProgramError.raise(ErrorKind.General, "Only a dictionary has keys.")
   }
 
   /** Argument `index` as the position of an item of the list. */
   def position(index: Int): Int = {
     val value = Operands.fromEnd(argument(index).number, items.size)
     if value != math.rint(value) || value < 0 || value >= items.size then
-      throw IndexOutOfBoundsException(s"The list has no item at position ${argument(index).text}; it holds ${items.size} items.")
+      ProgramError.raise(ErrorKind.IndexOutOfRange, s"The list has no item at position ${argument(index).text}; it holds ${items.size} items.")
     value.toInt
   }
 
@@ -101,7 +105,7 @@ final case class CollectionOperands(receiver: Option[RuntimeValue], arguments: O
   /** The collection argument `index` is. */
   def collection(index: Int): StoredCollection = argument(index) match {
     case RuntimeValue.Ref(reference) => content(reference)
-    case _ => throw IllegalArgumentException("Only a list, set or dictionary has items.")
+    case _ => ProgramError.raise(ErrorKind.General, "Only a list, set or dictionary has items.")
   }
 
   /** The value of the key `key` of the dictionary. */
@@ -111,7 +115,7 @@ final case class CollectionOperands(receiver: Option[RuntimeValue], arguments: O
 object CollectionOperands {
   /** `value` as a set's item or a dictionary's key: compared by value, like Python, which hashes them. */
   def key(value: RuntimeValue): RuntimeValue = value match {
-    case _: RuntimeValue.Ref => throw IllegalArgumentException("Only numbers and text can be set items or dictionary keys.")
+    case _: RuntimeValue.Ref => ProgramError.raise(ErrorKind.General, "Only numbers and text can be set items or dictionary keys.")
     case other => other
   }
 
@@ -146,7 +150,7 @@ enum CollectionResult {
 final case class WorldOperands(operands: Operands, recorded: Vector[ModuleCommand], inputs: ModuleInputs, linesRead: Int, robot: Option[RobotWorld])
 
 /** What an operation on the world did: the value it answers, the command it issued, the lines it read, the robot's world
-  * afterwards (none: unchanged), and why the run stops here, if it does.
+  * afterwards (none: unchanged), and the error it ends in, if it does, which the program can catch.
   */
 final case class WorldStep(answers: RuntimeValue = RuntimeValue.Nothing, command: Option[ModuleCommand] = None, linesRead: Int = 0,
-    robot: Option[RobotWorld] = None, failure: Option[String] = None)
+    robot: Option[RobotWorld] = None, failure: Option[RuntimeValue.Error] = None)

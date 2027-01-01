@@ -6,8 +6,8 @@ import it.evadid.vm.code.defining.{BeDefineVariable, BeFunctionKind, BeFunctionS
 import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralOperator
-import it.evadid.vm.execution.behaviour.{Behaviour, Operands, RuntimeValue}
-import it.evadid.vm.naming.BeEntityName
+import it.evadid.vm.execution.behaviour.{Behaviour, Operands, ProgramError, RuntimeValue}
+import it.evadid.vm.naming.{BeEntityName, ErrorKind}
 import it.evadid.vm.types.BeDataType
 import it.evadid.vm.types.BeDataType.{AnyType, Boolean as Truth, Int as Whole, Numeric, String as Text}
 
@@ -75,11 +75,11 @@ private[vm] object OperatorIntrinsics extends IntrinsicTheme {
   private def differ(values: List[Any]): Boolean = values.size >= 2 && values.head != values(1)
 
   private def divided(dividend: Double, divisor: Double): Double =
-    if divisor == 0 then throw ArithmeticException("Division by zero.") else dividend / divisor
+    if divisor == 0 then ProgramError.raise(ErrorKind.Arithmetic, "Division by zero.") else dividend / divisor
 
   /** Python's floor of the quotient. */
   private def floorDivided(dividend: Double, divisor: Double): Double = {
-    if divisor == 0 then throw ArithmeticException("Division by zero.")
+    if divisor == 0 then ProgramError.raise(ErrorKind.Arithmetic, "Division by zero.")
     val rest = dividend % divisor
     val quotient = (dividend - rest) / divisor - (if rest != 0 && (rest < 0) != (divisor < 0) then 1 else 0)
     val floor = math.floor(quotient)
@@ -88,13 +88,13 @@ private[vm] object OperatorIntrinsics extends IntrinsicTheme {
 
   /** Python's remainder, whose sign follows the divisor. */
   private def remainder(dividend: Double, divisor: Double): Double = {
-    if divisor == 0 then throw ArithmeticException("Remainder by zero.")
+    if divisor == 0 then ProgramError.raise(ErrorKind.Arithmetic, "Remainder by zero.")
     val rest = dividend % divisor
     if rest == 0.0 then math.copySign(0.0, divisor) else if (rest < 0) == (divisor < 0) then rest else rest + divisor
   }
 
   private def signedRemainder(dividend: Double, divisor: Double): Double =
-    if divisor == 0 then throw ArithmeticException("Remainder by zero.") else dividend % divisor
+    if divisor == 0 then ProgramError.raise(ErrorKind.Arithmetic, "Remainder by zero.") else dividend % divisor
 
   private val arithmeticOperations: Seq[SharedOperation] = Seq(
     entry("+", signed("+") *)(symbols("+") :+ block("reportVariadicSum") *)(number(_.sum)),
@@ -109,7 +109,7 @@ private[vm] object OperatorIntrinsics extends IntrinsicTheme {
         case List(RuntimeValue.Text(content), count) => (content, count.number)
         case values => (values(1).text, values.head.number)
       }
-      require(count == math.rint(count), "Text repetition needs a whole count.")
+      ProgramError.unless(count == math.rint(count))(ErrorKind.General, "Text repetition needs a whole count.")
       require(content.length.toDouble * count.max(0) <= RuntimeValue.maxItems, "The repeated text is too large.")
       RuntimeValue.Text(content * count.toInt.max(0))
     }),
@@ -206,13 +206,13 @@ private[vm] object OperatorIntrinsics extends IntrinsicTheme {
 
   private def whole(symbol: String, value: Double): Long =
     if value == math.rint(value) && value.abs <= exactWhole then value.toLong
-    else throw IllegalArgumentException(s"The operator $symbol computes with whole numbers, not ${RuntimeValue.Num(value).text}.")
+    else ProgramError.raise(ErrorKind.General, s"The operator $symbol computes with whole numbers, not ${RuntimeValue.Num(value).text}.")
 
   private def exact(symbol: String, result: Long): Double =
     if result.abs > exactWhole then throw ArithmeticException(s"The result of $symbol is too large for the shared numbers.") else result.toDouble
 
   private def shift(symbol: String, count: Long): Int =
-    if count < 0 then throw IllegalArgumentException(s"The operator $symbol cannot shift by a negative count ($count).") else count.min(63).toInt
+    if count < 0 then ProgramError.raise(ErrorKind.InvalidArgument, s"The operator $symbol cannot shift by a negative count ($count).") else count.min(63).toInt
 
   private def shiftedLeft(value: Long, by: Long): Long = {
     val count = shift("<<", by)
