@@ -545,7 +545,6 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
           prompt("stitches-intro", "stitchIntro"),
           createExploreExerciseDownloadInteraction(ElementId("program-explore-simple-forward"), "simple_forward"),
           prompt("first-stitch-program-instructions", "sec1Ex1Instr3"),
-          LabeledCheckboxInteraction(ElementId("check-first-stitch-program-run"), key("confirmTaskDone")),
           prompt("stitch-count-question", "sec1Ex1Instr4"),
           TextInteraction(ElementId("text-stitch-count")),
           prompt("run-again-question", "sec1Ex1Instr5"),
