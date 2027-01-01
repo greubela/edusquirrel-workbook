@@ -244,6 +244,100 @@ object CreateJppWorkbook {
     Task("dialog", Seq(dialog("isbn-dialog", Seq("978-3-89721-477-4", "9783897214775", "exit"),
       "Please insert ISBN: valid Please insert ISBN: invalid checksum Please insert ISBN:")), hint = true)))
 
+  private val rpnStart: String =
+    """import java.util.ArrayList;
+      |import java.util.List;
+      |
+      |class Stack {
+      |    public List<Double> numbers;
+      |
+      |    public Stack() {
+      |        this.numbers = new ArrayList<>();
+      |    }
+      |
+      |    public void push(double number) {
+      |    }
+      |
+      |    public String text() {
+      |        return "()";
+      |    }
+      |
+      |    public int size() {
+      |        return 0;
+      |    }
+      |
+      |    public double top() {
+      |        return 0.0;
+      |    }
+      |
+      |    public double pop() {
+      |        return 0.0;
+      |    }
+      |
+      |    public void clear() {
+      |    }
+      |}
+      |
+      |public class Main {
+      |    public static boolean isNumber(String text) {
+      |        return false;
+      |    }
+      |
+      |    public static String calculate(Stack stack, String command) {
+      |        if (isNumber(command)) {
+      |            stack.push(Double.parseDouble(command));
+      |        } else {
+      |            return "Invalid input!";
+      |        }
+      |        return "";
+      |    }
+      |
+      |    public static void main(String[] args) {
+      |        Stack stack = new Stack();
+      |        System.out.println(stack.text());
+      |        String command = WorkbookInput.readLine("");
+      |        while (!command.equals("exit")) {
+      |            String message = calculate(stack, command);
+      |            if (!message.equals("")) {
+      |                System.out.println(message);
+      |            }
+      |            System.out.println(stack.text());
+      |            command = WorkbookInput.readLine("");
+      |        }
+      |    }
+      |}
+      |""".stripMargin
+
+  /** The stack is a class of its own, observed through the program's dialog: it is given and shows the stack after every
+    * input.
+    */
+  private val rpn = Program("rpn", rpnStart, Seq(
+    Task("number", Seq(
+      returns("rpn-is-number", "is_number", "['7']" -> "True", "['120']" -> "True", "['2.5']" -> "True", "['-3']" -> "True", "['-0.25']" -> "True"),
+      returns("rpn-is-number-wrong", "is_number", "['abc']" -> "False", "['+']" -> "False", "['-']" -> "False", "['2.']" -> "False", "['.5']" -> "False", "['1.2.3']" -> "False", "['4a']" -> "False", "['--3']" -> "False")), hint = true),
+    Task("push", Seq(
+      dialog("rpn-push", Seq("3", "4.5", "-2", "exit"),
+        "() (3.0) (4.5, 3.0) (-2.0, 4.5, 3.0)")), explained = true, hint = true),
+    Task("pop", Seq(
+      dialog("rpn-pop", Seq("3", "4", "pop", "5", "pop", "pop", "exit"),
+        "() (3.0) (4.0, 3.0) (3.0) (5.0, 3.0) (3.0) ()"),
+      dialog("rpn-clear", Seq("3", "4", "5", "clear", "6", "exit"),
+        "() (3.0) (4.0, 3.0) (5.0, 4.0, 3.0) () (6.0)"),
+      dialog("rpn-pop-empty", Seq("pop", "1", "exit"),
+        "() Too few numbers! () (1.0)")), hint = true),
+    Task("calculate", Seq(
+      dialog("rpn-calculate", Seq("3", "4", "+", "5", "-", "2.5", "*", "exit"),
+        "() (3.0) (4.0, 3.0) (7.0) (5.0, 7.0) (2.0) (2.5, 2.0) (5.0)"),
+      dialog("rpn-calculate-few", Seq("+", "3", "-", "*", "exit"),
+        "() Too few numbers! () (3.0) Too few numbers! (3.0) Too few numbers! (3.0)")), hint = true),
+    Task("divide", Seq(
+      dialog("rpn-divide", Seq("3", "4", "+", "2", "/", "exit"),
+        "() (3.0) (4.0, 3.0) (7.0) (2.0, 7.0) (3.5)"),
+      dialog("rpn-square-root", Seq("9", "sqrt", "-4", "sqrt", "exit"),
+        "() (9.0) (3.0) (-4.0, 3.0) Number is negative! (-4.0, 3.0)"),
+      dialog("rpn-divide-wrong", Seq("sqrt", "5", "/", "0", "/", "exit"),
+        "() Too few numbers! () (5.0) Too few numbers! (5.0) (0.0, 5.0) Division by zero! (0.0, 5.0)")))))
+
   private val lifeStart: String =
     """import java.util.ArrayList;
       |import java.util.List;
@@ -432,5 +526,5 @@ object CreateJppWorkbook {
       dialog("card-dialog-wrong", Seq("IDD<<MUSTERMANN<<HEINZ<<<<<<<<<<<<<<", "3250141131D<<5905269<0705039<<<<<<<0"), "Name line: Data line: INVALID_CHECKSUM")))))
 
   /** The sections' programs, in the workbook's order. */
-  private[content] val programs: Seq[Program] = Seq(lists, morse, isbn, life, card)
+  private[content] val programs: Seq[Program] = Seq(lists, morse, isbn, rpn, life, card)
 }

@@ -174,6 +174,100 @@ class JppWorkbookSpec extends FunSuite {
       |if __name__ == "__main__":
       |    main()
       |""".stripMargin,
+    "rpn" ->
+      """import math
+      |
+      |class Stack:
+      |    def __init__(self):
+      |        self.numbers: list[float] = []
+      |
+      |    def push(self, number: float) -> None:
+      |        self.numbers.append(number)
+      |
+      |    def text(self) -> str:
+      |        result = ""
+      |        for number in self.numbers:
+      |            if result != "":
+      |                result = ", " + result
+      |            result = str(number) + result
+      |        return "(" + result + ")"
+      |
+      |    def size(self) -> int:
+      |        return len(self.numbers)
+      |
+      |    def top(self) -> float:
+      |        return self.numbers[len(self.numbers) - 1]
+      |
+      |    def pop(self) -> float:
+      |        number = self.top()
+      |        self.numbers.pop(len(self.numbers) - 1)
+      |        return number
+      |
+      |    def clear(self) -> None:
+      |        self.numbers = []
+      |
+      |def is_number(text: str) -> bool:
+      |    if text[0:1] == "-":
+      |        text = text[1:]
+      |    parts = text.split(".")
+      |    if len(parts) > 2:
+      |        return False
+      |    for part in parts:
+      |        if part == "":
+      |            return False
+      |        for character in part:
+      |            if character not in "0123456789":
+      |                return False
+      |    return True
+      |
+      |def calculate(stack: Stack, command: str) -> str:
+      |    if command == "clear":
+      |        stack.clear()
+      |    elif command == "pop":
+      |        if stack.size() < 1:
+      |            return "Too few numbers!"
+      |        stack.pop()
+      |    elif command == "sqrt":
+      |        if stack.size() < 1:
+      |            return "Too few numbers!"
+      |        if stack.top() < 0:
+      |            return "Number is negative!"
+      |        stack.push(math.sqrt(stack.pop()))
+      |    elif command == "+" or command == "-" or command == "*" or command == "/":
+      |        if stack.size() < 2:
+      |            return "Too few numbers!"
+      |        if command == "/" and stack.top() == 0:
+      |            return "Division by zero!"
+      |        second = stack.pop()
+      |        first = stack.pop()
+      |        if command == "+":
+      |            stack.push(first + second)
+      |        elif command == "-":
+      |            stack.push(first - second)
+      |        elif command == "*":
+      |            stack.push(first * second)
+      |        else:
+      |            stack.push(first / second)
+      |    elif is_number(command):
+      |        stack.push(float(command))
+      |    else:
+      |        return "Invalid input!"
+      |    return ""
+      |
+      |def main():
+      |    stack = Stack()
+      |    print(stack.text())
+      |    command = input()
+      |    while command != "exit":
+      |        message = calculate(stack, command)
+      |        if message != "":
+      |            print(message)
+      |        print(stack.text())
+      |        command = input()
+      |
+      |if __name__ == "__main__":
+      |    main()
+      |""".stripMargin,
     "life" ->
       """def consists_of(text: str, allowed: str) -> bool:
       |    for character in text:
