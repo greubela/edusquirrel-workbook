@@ -10,7 +10,7 @@ import scala.concurrent.Future
 /** Grades marks against the `areas` to find when the learner checks, as a multiple choice is graded
   * ([[it.evadid.workbook.interactions.choice.ChoiceGrader]]): a mark outside all areas is wrong and makes the answer
   * incorrect; without one the answer is correct once every area is found, and partially correct before. Several marks in
-  * one area count once. The additional data is the number of areas found, for the feedback text.
+  * one area count once, and a mark on the edge of two counts for the first. The additional data is the number of areas found, for the feedback text.
   */
 case class ImageMarksGrader(areas: Seq[Bounds[Double]]) extends WorkbookInteractionGrader[ImageMarksAnswer, Int] derives ReadWriter {
   def persistedName: String = ImageMarksGrader.codec.persistedName
@@ -20,7 +20,7 @@ case class ImageMarksGrader(areas: Seq[Bounds[Double]]) extends WorkbookInteract
   override val gradingEntity = FeedbackEntity.TestEntity
 
   override protected def handleGrading(answer: ImageMarksAnswer, context: ExecutionContextInformation): Future[Assessment[Int]] = Future {
-    val found = areas.count(area => answer.marks.exists(mark => area.contains(mark.place)))
+    val found = answer.marks.map(mark => areas.indexWhere(_.contains(mark.place))).filter(_ >= 0).distinct.size
     val verdict = if answer.marks.isEmpty || ImageMarksGrader.wrongMarks(areas, answer).nonEmpty then Verdict.Incorrect
     else if found == areas.size then Verdict.Correct
     else Verdict.PartiallyCorrect

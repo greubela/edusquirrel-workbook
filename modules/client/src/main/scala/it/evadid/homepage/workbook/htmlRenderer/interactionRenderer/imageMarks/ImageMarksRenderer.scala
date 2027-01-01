@@ -4,7 +4,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.geometry.Point
 import it.evadid.core.datastructures.language.LanguageMapContent
 import it.evadid.homepage.control.model.FullInfo
-import it.evadid.homepage.webElements.basic.{PointerDrag, UiIcon}
+import it.evadid.homepage.webElements.basic.{DrawingPointer, PointerDrag, UiIcon}
 import it.evadid.homepage.workbook.htmlRenderer.{AnswerBinding, AnswerView, InlineMarkdown}
 import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.{ContentFrame, HtmlImageElement}
 import it.evadid.workbook.abstractions.InteractionEditorLabel
@@ -34,15 +34,19 @@ case object ImageMarksRenderer extends AnswerView.Factory[ImageMarksInteractionF
 
     lazy val addButton: HtmlElement = button(typ := "button", cls := "image-marks__add", text <-- fullInfo.signals.textSignal(InteractionEditorLabel.ImageMarks("Add")), onClick --> { _ =>
       state.update(_.mark(Point(0.5, 0.5)))
-      view.ref.querySelector(s".image-marks__mark[data-index='${state.now().marks.size - 1}']") match {
-        case added: dom.html.Element => added.focus()
-        case _ => ()
-      }
+      shownMark(state.now().marks.size - 1).foreach(_.focus())
     })
 
+    def shownMark(index: Int): Option[dom.html.Element] = Option(view.ref.querySelector(s".image-marks__mark[data-index='$index']")).collect {
+      case shown: dom.html.Element => shown
+    }
+
+    /** Removes a mark and focuses the one that takes its number, else the last, else the button, without scrolling. */
     def remove(index: Int): Unit = {
       state.update(_.remove(index))
-      addButton.ref.focus()
+      shownMark(index.min(state.now().marks.size - 1)).getOrElse(addButton.ref).focus(new dom.FocusOptions {
+        preventScroll = true
+      })
     }
 
     def pin(index: Int, mark: Signal[ImageMark]): HtmlElement = {
@@ -67,21 +71,19 @@ case object ImageMarksRenderer extends AnswerView.Factory[ImageMarksInteractionF
         },
         span(cls := "image-marks__pin", span((index + 1).toString)),
         button(typ := "button", cls := "image-marks__remove", tabIndex := -1, aria.label <-- fullInfo.signals.textSignal(InteractionEditorLabel.ImageMarks("Remove")), title <-- fullInfo.signals.textSignal(InteractionEditorLabel.ImageMarks("Remove")),
-          UiIcon.Close.element, onClick --> (_ => remove(index))))
+          UiIcon.Close.element,
+          // Stopped here too: removing the mark drops its own stop before the click reaches it.
+          onClick.stopPropagation --> (_ => remove(index))))
     }
 
     def pins: Element = div(cls := "image-marks__marks",
       children <-- marks.map(_.zipWithIndex).split(_._2)((index, _, entry) => pin(index, entry.map(_._1))))
 
-    lazy val picture: Element = ContentFrame(fullInfo, Val(""), HtmlImageElement(fullInfo,
-      fullInfo.signals.contentSignal(e.image).map(LanguageMapContent.Image.of),
-      Some(HtmlImageElement.Overlay(() => pins, (x, y) => state.update(_.mark(Point(x, y)))))).getDomElement())
-
-    /** The client point in fractions of the picture. */
-    def inPicture(x: Double, y: Double): Option[Point[Double]] = Option(view.ref.querySelector(".image-marks__marks")).map { shown =>
-      val rect = shown.getBoundingClientRect()
-      Point((x - rect.left) / rect.width, (y - rect.top) / rect.height)
-    }
+    // The button lies in the frame, so that the enlarged picture can be marked without a mouse too.
+    lazy val picture: Element = ContentFrame(fullInfo, Val(""), List(
+      HtmlImageElement(fullInfo, fullInfo.signals.contentSignal(e.image).map(LanguageMapContent.Image.of),
+        Some(HtmlImageElement.Overlay(() => pins, place => state.update(_.mark(place))))).getDomElement(),
+      div(cls := "image-marks__controls", addButton, span(cls := "image-marks__hint", text <-- fullInfo.signals.textSignal(InteractionEditorLabel.ImageMarks("Hint"))))))
 
     def texts(question: Signal[String]): Element = div(cls := "answer-table image-marks__texts", div(cls := "answer-table__scroll", table(
       thead(tr(th(text <-- fullInfo.signals.textSignal(InteractionEditorLabel.ImageMarks("Number"))), th(InlineMarkdown.element(question)))),
@@ -93,10 +95,12 @@ case object ImageMarksRenderer extends AnswerView.Factory[ImageMarksInteractionF
 
     lazy val view: HtmlElement = div(cls := "workbook-interaction image-marks",
       drag.documentBindings((index, event) =>
-        inPicture(event.clientX - grip.now().x, event.clientY - grip.now().y).foreach(place => state.update(_.move(index, place)))),
+        Option(view.ref.querySelector(".image-marks__marks")).foreach { shown =>
+          val tip = Point(event.clientX - grip.now().x, event.clientY - grip.now().y)
+          state.update(_.move(index, DrawingPointer.of(tip, shown, 1, 1).at))
+        }),
       picture,
-      e.question.map(asked => child.maybe <-- marks.map(_.nonEmpty).distinct.map(Option.when(_)(texts(fullInfo.signals.textSignal(asked))))),
-      div(cls := "image-marks__controls", addButton, span(cls := "image-marks__hint", text <-- fullInfo.signals.textSignal(InteractionEditorLabel.ImageMarks("Hint")))))
+      e.question.map(asked => child.maybe <-- marks.map(_.nonEmpty).distinct.map(Option.when(_)(texts(fullInfo.signals.textSignal(asked))))))
     AnswerView.Inline(view)
   }
 }

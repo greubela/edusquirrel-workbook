@@ -1,6 +1,6 @@
 package it.evadid.workbook.content.wip
-
 import it.evadid.core.datastructures.geometry.{Bounds, Point}
+
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement, WorkbookId}
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.{StoryLabel, TermLabel}
 import it.evadid.workbook.elements.structure.Workbook
@@ -216,7 +216,6 @@ case class CreateImageRecognitionWorkbook() extends WorkbookFactory {
   private def pixelExperiment = BinaryPixelInteraction(ElementId("image-pixel-experiment"), key("pixelExperimentTitle"), digitImages(7),
     probes = List(topRow, middleRow), presets = digitPresets)
 
-  /** The four groups of digits the network of the top and the middle row tells apart. */
   /** The photos with cats in the photo library, whose grid of five columns fills the picture below its header. */
   private val catPhotos: Seq[Bounds[Double]] = {
     val (firstRowTop, rowHeight, pictureHeight) = (141.0, 138.0, 970.0)
@@ -227,6 +226,7 @@ case class CreateImageRecognitionWorkbook() extends WorkbookFactory {
     }
   }
 
+  /** The four groups of digits the network of the top and the middle row tells apart. */
   private val outputGroups = List("groupTop", "groupMiddle", "groupBoth", "groupNone")
 
   private def outputGroup(image: BinaryPixelImage): String = (topRow.activates(image), middleRow.activates(image)) match {
@@ -239,7 +239,6 @@ case class CreateImageRecognitionWorkbook() extends WorkbookFactory {
   private def probe(name: String, cells: Seq[PixelPosition]) = PixelThresholdProbe(key(name), cells, cells.size)
 
   private val topRow = probe("pixelTopProbe", (0 until 3).map(PixelPosition(0, _)))
-
   private val middleRow = probe("pixelMiddleProbe", (0 until 3).map(PixelPosition(2, _)))
 
   /** The hidden neurons of part 2 chapter 3 after task 5, in the original's order. */
@@ -251,18 +250,19 @@ case class CreateImageRecognitionWorkbook() extends WorkbookFactory {
     detectors.map(_.label), digitImages.zip(digitKeys).zipWithIndex.map { case ((image, name), d) =>
       NeuronExample(key(name), detectors.map(p => if p.activates(image) then 1.0 else 0.0), d == digit)
     }, NeuronParameters(detectors.map(_ => 1.0), 3))
+
   // Part 2 chapter 4: the one-pixel detector recognizes 1 among the ten source templates.
   // Variants are explicitly digital counterfactuals, not transcriptions of every PDF illustration.
   private def pixelRobustness = BinaryPixelInteraction(ElementId("image-pixel-robustness"), key("robustnessTitle"), digitImages(1),
     probes = List(PixelThresholdProbe(key("onePixelProbe"), List(PixelPosition(1, 1)), 1)),
     presets = List(PixelPreset(key("originalOne"), digitImages(1)), PixelPreset(key("missingPixelOne"), oneWithoutFeature),
       PixelPreset(key("invertedOne"), invertedOne)) ++ digitPresets)
+
   private def robustnessObservations = AnswerTableInteraction.editable(ElementId("image-robustness-observations"), key("robustnessTable"),
     List("originalOne", "missingPixelOne", "invertedOne").map(key), List("humanInterpretation", "detectorOutput", "robustnessReason").map(key))
   private def chatbotResearch = AnswerTableInteraction.editable(ElementId("image-chatbot-research"), key("chatbotResearchTitle"),
     List("transformerDefinition", "transformerStructure", "transformerInputOutput", "transformerGeneration", "transformerProblems").map(key),
     List("researchFinding", "researchSource").map(key))
-
   private def chatbotAssessment = AnswerTableInteraction.editable(ElementId("image-chatbot-assessment"), key("chatbotAssessmentTitle"),
     List("schoolHomework", "schoolExamPreparation", "schoolLessonPlanning", "schoolAssessment").map(key),
     List("schoolBenefit", "schoolRisk", "schoolCondition").map(key))

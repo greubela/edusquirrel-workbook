@@ -47,6 +47,12 @@ class ImageMarksInteractionSpec extends FunSuite {
     }
   }
 
+  test("a mark on the edge two areas share finds only one of them") {
+    val grader = ImageMarksGrader(Seq(Bounds.fromPoints(Point(0.0, 0.0), Point(0.6, 1.0)), Bounds.fromPoints(Point(0.6, 0.0), Point(1.0, 1.0))))
+    grader.gradeStateSafe(at((0.6, 0.5)), ExecutionContextInformation.default).map(assessment =>
+      assertEquals((assessment.verdict, assessment.data), (Verdict.PartiallyCorrect, Some(1))))
+  }
+
   test("answers round-trip, and stored ones must fit the exercise") {
     val asking = task.copy(question = Some(image), areas = Nil)
     val serializer = asking.interactionFormat.stateSerializer

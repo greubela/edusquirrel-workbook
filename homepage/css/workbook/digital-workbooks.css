@@ -170,5 +170,7 @@ button.pixel-cell { cursor: pointer; }
 .image-marks__mark:focus-visible .image-marks__pin { box-shadow: var(--shadow-focus); }
 .image-marks__remove:is(*, :hover, :focus):not(:disabled) { position: absolute; left: 0.6em; bottom: 1.5em; display: none; padding: var(--space-xs); border: 1px solid var(--color-border-soft); border-radius: var(--radius-pill); background: var(--color-surface-base); color: var(--color-text-primary); cursor: pointer; }
 .image-marks__mark:is(:hover, :focus, :focus-within) .image-marks__remove:not(:disabled) { display: inline-flex; }
-.image-marks__controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-md); }
+/* Enlarged, the picture leaves room for its caption and the button. */
+.image-marks .content-frame:popover-open { --preview-max-height: calc(var(--enlarged-frame-height) - 11rem); }
+.image-marks__controls { margin-top: var(--space-md); align-self: stretch; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-md); }
 .image-marks__hint { flex: 1 1 20ch; color: var(--color-text-secondary); font-size: var(--font-size-sm); }
