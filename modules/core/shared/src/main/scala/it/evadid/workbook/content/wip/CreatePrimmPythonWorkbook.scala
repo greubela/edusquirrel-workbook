@@ -3,7 +3,7 @@ package it.evadid.workbook.content.wip
 import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.core.datastructures.language.AppLanguage.{Danish, English, German, Python}
 import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapContentId}
-import it.evadid.workbook.session.user.User
+import it.evadid.workbook.session.user.{User, UserId}
 import it.evadid.workbook.abstractions.grading.{AcceptedAnswer, NumberMode}
 import it.evadid.workbook.content.WorkbookFactory
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
@@ -57,7 +57,7 @@ case class CreatePrimmPythonWorkbook(edition: PrimmEdition) extends WorkbookFact
   override def createWorkbook: Workbook = workbook(key("workbookTitle"),
     WorkbookSection.titled(ElementId("primm-overview"), key("overviewSection"),
       List(ExerciseContainer(ElementId("primm-overview-box"), key("overviewSection"), List(text("overviewText"))))) +:
-      edition.sheets.map(sheetSection), User.Anonymous)
+      edition.sheets.map(sheetSection), User("Maximilian Droste", UserId("author-primm-python-maximilian-droste"), ""))
 
   private def sheetSection(sheet: PrimmSheet): WorkbookSection = {
     val stem = sheet.stem
