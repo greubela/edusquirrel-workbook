@@ -45,5 +45,8 @@ replaces the image in the same view, and its reset button appears with it. A new
   [`TurtleScene`](../../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/programmingExerciseTurtle/TurtleScene.scala)
   with the same bounds (`displayBounds`, `fitToRatio`), layers and CSS classes; the image leaves out what the board
   shows only while explored (angle sectors, the axes' ticks and numbers, labels near the pointer).
+- **Few elements.** The image draws lines of one look as one path, and a drawing inside an `inert` element (the preview
+  on an [exercise selection](exercise-selection.md)'s card) never becomes a board. The browser styles every element of
+  the page anew when a dialog opens over it or closes, so thousands of elements per drawing delay every editor.
 - **Without JSXGraph** (it failed to load) a drawing stays an image: whole, only not explorable.
 - **No image cache**: writing an image costs less than caching it would save.

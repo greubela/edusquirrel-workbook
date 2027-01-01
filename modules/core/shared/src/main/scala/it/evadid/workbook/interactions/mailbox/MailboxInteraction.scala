@@ -1,5 +1,6 @@
 package it.evadid.workbook.interactions.mailbox
 
+import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.core.util.error.SerializedException
 
 import it.evadid.workbook.abstractions.InteractionFormat.MailboxFormat
@@ -13,6 +14,10 @@ import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElement
   */
 case class MailboxInteraction(elementId: ElementId, mails: Seq[Mail], account: String, allowCompose: Boolean = false,
     imageDirectory: Option[String] = None) extends WorkbookInteractionElement[MailboxFormat.type] {
+  /** The language-map texts of its mails. */
+  override def shownContents: Seq[WorkbookContent] = mails.flatMap(mail => Seq(mail.senderName, mail.subject, mail.body))
+    .collect { case MailText.Entry(id) => WorkbookContent(id) }
+
   override val associatedFactory = MailboxInteraction.factory
   override lazy val childrenOfThisElement: Seq[WorkbookElement] = Nil
   override val defaultValue = MailboxState.initial(mails)
