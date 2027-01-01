@@ -176,7 +176,6 @@
   "s3Intro": {
     "markdown": "Din veninde læser en artikel i avisen. Hun har købt avisen i kiosken for 5 €.\n\nDu åbner en nyhedshjemmeside. Der læser du en artikel, ser en video og klikker så på endnu en artikel. Alt det kan du gøre uden at betale for det, selvom det koster penge at drive hjemmesiden."
   },
-  "exampleTitle": "Eksempel",
   "s3Example": {
     "markdown": "Hjemmesiden betaler medarbejdere for programmering, tekster, redaktion, videoer og meget mere. Den skal betale for servere og teknik og for hjemmesidens domæne. Det giver månedlige udgifter på omkring 7.200 €."
   },
@@ -412,6 +411,7 @@
     "markdown": "Vurder din vens udsagn. Hvad ville du svare ham?"
   },
   "s6Title": "Din beskyttelsesplan: Hvordan kan du beskytte dit privatliv?",
+  "s6PersonsTitle": "Tre unge på nettet",
   "s6Lead": "Tre unge fortæller om, hvordan de opfører sig på internettet:",
   "s6Mira": {
     "markdown": "Mira fortæller: „Jeg er tit inde på mange forskellige hjemmesider, nogle gange også sider, jeg kun skal bruge én gang. Cookiebannere irriterer mig enormt. Når jeg har tid, kigger jeg på indstillingerne, men for det meste klikker jeg hurtigt på den knap, der ser nemmest ud. Jeg vil gerne trackes mindre, men jeg gider ikke lede længe på hver eneste hjemmeside efter, hvor man kan afvise cookies.“"
@@ -488,6 +488,7 @@
   "s6Plan": {
     "markdown": "Lav din personlige databeskyttelsesplan. Vælg til det formål mindst én af de beskyttelsesforanstaltninger, der passer godt til den måde, du bruger internettet på, og beskriv, hvordan du vil bruge den i hverdagen.\n\n*For at beskytte mig mod tracking vil jeg …*"
   },
+  "s6ExtraTitle": "Ekstra: fingerprinting",
   "s6Extra": {
     "markdown": "**Ekstra for alle, der har arbejdet med kapitlet om fingerprinting:**"
   },
@@ -576,7 +577,7 @@
   },
   "s2WikiImage": {
     "image": "tracking/heft/wikipedia-cookies.png",
-    "caption": "Eksempel på visningen af cookies for wikipedia.org i Firefox-browseren.",
+    "caption": "Eksempel på visningen af cookies for wikipedia.org i Firefox-browseren",
     "copyright": {
       "licence": "cc-by-nc-sa-4.0",
       "author": "Marisa Breßler"
@@ -648,7 +649,7 @@
   },
   "s6DeleteImage": {
     "image": "tracking/heft/firefox-cookies-loeschen.png",
-    "caption": "Vejledning i at slette cookies i Firefox-browseren.",
+    "caption": "Vejledning i at slette cookies i Firefox-browseren",
     "copyright": {
       "licence": "cc-by-nc-sa-4.0",
       "author": "Marisa Breßler"
@@ -656,7 +657,7 @@
   },
   "s6SettingImage": {
     "image": "tracking/heft/firefox-cookies-automatisch-loeschen.png",
-    "caption": "Vejledning i automatisk sletning af cookies i Firefox-browseren.",
+    "caption": "Vejledning i automatisk sletning af cookies i Firefox-browseren",
     "copyright": {
       "licence": "cc-by-nc-sa-4.0",
       "author": "Marisa Breßler"

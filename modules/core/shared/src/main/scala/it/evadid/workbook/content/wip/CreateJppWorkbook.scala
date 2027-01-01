@@ -7,7 +7,7 @@ import it.evadid.vm.state.ProgrammingState
 import it.evadid.vm.types.StringLiteral
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement, WorkbookId}
 import it.evadid.workbook.content.{SharedHeadings, WorkbookFactory}
-import it.evadid.workbook.elements.display.{ContentDisplay, LabeledWorkbookElement}
+import it.evadid.workbook.elements.display.LabeledWorkbookElement
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.{HintLabel, TaskLabel, TermLabel}
 import it.evadid.workbook.elements.structure.{ExerciseContainer, Workbook, WorkbookSection}
 import it.evadid.workbook.interactions.programming.{ExercisePreviews, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingExerciseStage, ProgrammingGraders}
@@ -30,7 +30,7 @@ case class CreateJppWorkbook() extends WorkbookFactory {
   override def createWorkbook: Workbook = workbook(key("title"), introduction +: programs.map(_.section), User.AndreGreubel)
 
   private def introduction: WorkbookSection = WorkbookSection.titled(ElementId("jpp-introduction"), key("introTitle"), List(
-    textBox(ElementId("jpp-introduction-text"), key("welcomeTitle"), key("introText"))))
+    ExerciseContainer.text(ElementId("jpp-introduction-text"), key("welcomeTitle"), key("introText"))))
 }
 
 object CreateJppWorkbook {
@@ -38,10 +38,6 @@ object CreateJppWorkbook {
 
   private val javaOrPython: ProgrammingEditorConfig =
     ProgrammingEditorConfig(allowedLanguages = Seq(Java, Python), allowedDependencies = Seq(KnownDependencies.system))
-
-  /** The text `body` in a box of its own under the heading `title`. */
-  private def textBox(id: ElementId, title: LanguageMapContentId, body: LanguageMapContentId): ExerciseContainer =
-    ExerciseContainer(ElementId(s"${id.text}-box"), title, Seq(ContentDisplay.text(id, body)))
 
   /** One task of a section, a stage of its program checked by `tests` and those of the tasks before it. What to do is
     * `…Task`, per programming language where it names a function. The texts it may have besides: `explained`, a box
@@ -70,7 +66,7 @@ object CreateJppWorkbook {
     }
 
     def section: WorkbookSection = WorkbookSection.titled(ElementId(s"jpp-$name"), text("title"),
-      textBox(id("intro"), SharedHeadings.overview, text("intro")) +: tasks.indices.flatMap(index => elements(tasks(index), tasks.take(index + 1).flatMap(_.tests))))
+      ExerciseContainer.text(id("intro"), SharedHeadings.overview, text("intro")) +: tasks.indices.flatMap(index => elements(tasks(index), tasks.take(index + 1).flatMap(_.tests))))
 
     private def elements(task: Task, tests: Seq[ProgrammingUnitTestGrader]): Seq[WorkbookElement] = {
       val stage = ProgrammingExerciseStage(id(s"${task.name}-stage"), exercise, text(s"${task.name}Task"), tests.map(_.testId),
@@ -81,7 +77,7 @@ object CreateJppWorkbook {
       val instruction = LabeledWorkbookElement.text(id(task.name), SharedHeadings.task, stage.instructionText, TaskLabel)
       val details = stage.details.map(detail => LabeledWorkbookElement.text(ElementId(s"jpp-${detail.text.entryKey}"), detail.title, detail.text,
         if detail.title == SharedHeadings.example then TermLabel else HintLabel))
-      Option.when(task.explained)(textBox(id(s"${task.name}-before"), text(s"${task.name}BeforeTitle"), text(s"${task.name}Before"))).toSeq :+
+      Option.when(task.explained)(ExerciseContainer.text(id(s"${task.name}-before"), text(s"${task.name}BeforeTitle"), text(s"${task.name}Before"))).toSeq :+
         ExerciseContainer(id(s"${task.name}-box"), text(s"${task.name}Title"),
           (instruction +: details) :+ stage)
     }

@@ -52,6 +52,7 @@
   "s1What": {
     "markdown": "Der Begriff ***Phishing*** leitet sich aus den Wörtern „Passwort“ und „fishing“ (angeln) ab. Es meint so viel wie „angeln nach Passwörtern“. Es ist eine Masche von Betrüger\\*innen, die versuchen durch bspw. gefälschte E-Mails an persönliche und sensible Daten wie Zugangsdaten, Passwörter oder Kontodaten zu gelangen. Sie versuchen dabei die Opfer dazu zu bringen, ihre Daten selbst auf einer ebenfalls gefälschten Webseite einzugeben, um diese dann missbräuchlich zu verwenden.\n\nPhishing ist eine Form von Cyberkriminalität. 62% der Deutschen haben schon mal wissentlich eine Phishing Nachricht erhalten."
   },
+  "s1ExampleTitle": "Ein Phishing-Angriff als Beispiel",
   "s1ExampleLead": "Hier ist ein Beispiel einer E-Mail und Webseite eines Phishing-Angriffes:",
   "exampleMail": {
     "image": "phishing/heft/beispiel-mail-office365.png",
@@ -80,6 +81,7 @@
   "s1Statement4": "Phisher haben es nicht nur auf Passwörter, sondern auch auf andere Zugangs- und Kontodaten abgesehen.",
   "s1Statement5": "Wer niemals Passwörter per Nachricht versendet, kann kein Opfer von Phishing werden",
   "s1ProcessBox": "Ablauf Phishing",
+  "s1ProcessTitle": "So gehen Betrüger*innen vor",
   "s1ProcessLead": "Ein klassischer Phishing-Angriff folgt meistens einem bestimmten Muster:",
   "s1Process": {
     "markdown": "**1. Massenversand**\n\nBetrüger\\*innen versenden gefälschte E-Mail-Nachrichten an unzählige von Adressen, in der Hoffnung, dass ein Opfer darauf reinfällt.\n\n**2. Vertrauen herstellen**\n\nMit den gefälschten E-Mails wird versucht, durch ihr Aussehen und ihre Ansprache, Vertrauen bei den Empfängern herzustellen. Darin wird das Opfer zu einer Handlung aufgefordert.\n\n**3. Weiterleitung**\n\nDie Nachricht enthält einen Link, der zu einer gefälschten Webseite führt.\n\n**4. Daten erhalten**\n\nAuf der Webseite befindet sich ein Formular, in dem die Opfer sensible Daten wie Nutzernamen, Passwörter oder Kreditkartennummern eingeben soll. Diese werden direkt an die Betrüger\\*innen gesendet.\n\n**5. Ausführung**\n\nDie Betrüger\\*innen verwenden die erhaltenen Daten für ihre (meist) kriminellen Ziele, bspw. Betrug oder Identitätsdiebstahl."
@@ -100,6 +102,7 @@
   "s1SubjectsTitle": "Benenne je genanntem Erkennungsmerkmal den Betreff einer E-Mail aus dem Postfach, die dieses Merkmal aufweist.",
   "s1Subject": "Betreff einer E-Mail mit (eigenem) Erkennungsmerkmal",
   "s1SimpleFeaturesBox": "Einfache Phishing-Erkennungsmerkmale",
+  "s1SimpleFeaturesTitle": "Woran du Phishing erkennst",
   "s1SimpleFeaturesLead": "Viele Phishing-Nachrichten verraten sich durch typische Merkmale:",
   "s1SimpleFeatures": {
     "markdown": "| Merkmal | Beschreibung |\n| --- | --- |\n| unpersönliche Ansprache | Da die Nachricht an möglichst viele Menschen versendet wird, werden zu Beginn allgemeine Anreden wie „Liebe/r Kunde/in“ gewählt. |\n| ungewohnte Absender | Da die Mail von einem Betrüger kommt, hat die einen anderen Absender-Namen und E-Mail-Adresse, z.B. „gewinnspiel@gmx.de“ |\n| verdächtige Links | Auch die Links führen nicht zu Webseiten mit komischen Namen, z.B. „lotto123.ru/gewinn“ |\n| Aufforderung zur Preisgabe sensibler Daten | In der E-Mail bzw. auf der Webseite wird man aufgefordert, sensible Daten wie Passwort oder Kontonummer anzugeben. |\n| emotionaler Druck | Um die Opfer zum Handeln zu bewegen, wird in den Nachrichten oft Druck aufgebaut: „Konto gesperrt“ oder „Gewinn abholen“ |\n| Rechtschreib- und Grammatikfehler | Häufig werden Phishing-Nachrichten aus anderen Sprachen übersetzt. Deshalb können sprachliche Fehler ein Indiz für betrügerische Nachrichten sein. |"
@@ -107,7 +110,7 @@
   "s1MatchTitle": "Ordne die Merkmale den Elementen der E-Mail zu.",
   "s1MatchMail": {
     "image": "phishing/heft/mail-merkmale.png",
-    "caption": "Die Kästen 1 bis 6 zeigen auf Elemente der E-Mail.",
+    "caption": "Die Kästen 1 bis 6 zeigen auf Elemente der E-Mail",
     "copyright": {
       "licence": "cc-by-nc-sa-4.0",
       "author": "Marvin Kretschmer"
@@ -212,6 +215,7 @@
   "s3Definition": {
     "markdown": "Verwende dabei die Begriffe *Cyber-Angriff*, *Credentials* und *Social Engineering*."
   },
+  "s3MatsTitle": "Zurück zu Julian",
   "s3MatsLead": "Kommen wir nun nochmal zurück zum Fall von Julian:",
   "s3Mats": {
     "markdown": "Julian konnte den Betrug bei der Spieleplattform melden und hat seinen Account wiederbekommen. Seitdem ist er sehr vorsichtig und versucht auch, seine Freunde zu warnen. Seinen Kumpel Mats konnte er nicht überzeugen. Als er ihm von dem Vorfall berichtet, sagt er nur:\n\n„Man muss auch nicht zu vorsichtig sein. Ja, in deinem Fall ist es blöd gelaufen, aber du hast deinen Account ja wieder. Aber wenn die Nachricht echt gewesen wäre, wäre das echt cool. Die Chance will man doch nicht verpassen!“"
@@ -269,6 +273,7 @@
   "s5CautionBox": "Achtung",
   "s5Caution": "Wenn man auf diese Merkmale achtet, hat man gute Voraussetzungen, sich vor vielen Phishing-Angriffen zu schützen. Dennoch entwickeln sich die Methoden der Betrüger*innen immer weiter. Bleibe daher weiterhin vorsichtig, wenn dir eine Nachricht komisch vorkommt, auch wenn du keine bekannten Merkmale feststellst.",
   "s5ContactBox": "An das Unternehmen/ die Person wenden",
+  "s5ContactTitle": "Wenn du dir nicht sicher bist",
   "s5ContactLead": "Nicht immer sind die Merkmale offensichtlich. Manchmal ist man sich auch nach umfangreicher Prüfung nicht sicher, ob es sich um eine seriöse oder betrügerische Nachricht handelt.",
   "s5Contact": "Digitale Kommunikation birgt viele potenzielle Gefahren. Manchmal ist die sicherste Möglichkeit bei Unsicherheit, die Nachricht nicht zu beantworten und sich direkt an die „vermeintlichen“ Absender auf einen analogen Weg zu wenden – selbst wenn es dringend ist.",
   "s5ActionsTitle": "Beschreibe mögliche konkrete Handlungen, die man tun kann, wenn man nicht sicher ist, ob es sich um eine seriöse Nachricht handelt.",
@@ -402,6 +407,7 @@
     "markdown": "**Markiere** verdächtige Stellen und **notiere** jeweils eine **Vermutung**."
   },
   "domainsBox": "Hintergrund: Domains und URLs",
+  "domainsTitle": "Eine Adresse, die täuscht",
   "domainsLead": "Diese Nachricht wurde von einer E-Mail gesendet, die auf den ersten Blick plausibel aussieht. Auch der darin enthaltene Link ergibt zunächst Sinn. Doch bei genauerem Hinsehen, fällt etwas auf. Die URL www.klarna.einloggen.ru zeigt auf eine russische Webseite, obwohl Klarna ein schwedisches Unternehmen ist. Um dies zu verstehen, benötigen wir zunächst etwas Wissen über Domains und URLs.",
   "domains": {
     "html": "<p>Eine Domain bezeichnet den menschenlesbaren Namen eines Servers. Sie ist eindeutig, d.h. jeder Name kann nur einmal vergeben werden. Eine URL (Uniform Resource Locator) ist eine eindeutige Adresse, die auf eine konkrete Ressource im Internet (bspw. eine Webseite) verweist. Sie hat eine feste Struktur:</p>"
@@ -456,6 +462,7 @@
     "markdown": "**Beschreibe** deinen Eindruck."
   },
   "t2CharactersBox": "Hintergrund: Zeichendarstellung im Computer",
+  "t2CharactersTitle": "Gleich aussehende Zeichen",
   "t2CharactersLead": "Obwohl die beiden Domains auf den ersten Blick identisch aussehen, handelt es sich um unterschiedliche Texte. Doch wie kann das sein? Um dies zu verstehen, müssen wir die Darstellung von Zeichen im Computer genauer betrachten.",
   "t2Characters": {
     "html": "<p>Vielleicht hast du schonmal gehört, dass ein Computer nur aus „Einsen und Nullen“ besteht. Er arbeitet mit nur mit Zahlen, die er im binären System als 1 für „an“ oder 0 für „aus“ speichert. Aus diesem Grund kennt er keine Buchstaben. Um trotzdem Wörter und Sätze darstellen zu können, bedient man sich einen Trick:</p><p>Man legt ein festes Zahlensystem fest, bei dem jeder Buchstabe und jedes Zeichen eine feste Zahl bekommt. Ein bekanntes System hierfür ist ASCII. Dadurch, dass jedes Zeichen einer eindeutigen Zahl zugeordnet wird, lassen sich Texte einheitlich darstellen und austauschen.</p>"
@@ -519,6 +526,7 @@
     "markdown": "**Beschreibe**, wie dein Browser dich vor ihr warnt. (Du musst das Quiz nicht bearbeiten)\n\n[http://www.paul-orzessek.de/einbuergerungstest/test.htm](http://www.paul-orzessek.de/einbuergerungstest/test.htm)"
   },
   "t1HttpBox": "Hintergrund: HTTP und Netzwerkübertragung",
+  "t1HttpTitle": "Woran der Browser das erkennt",
   "t1HttpLead": "Doch woran erkennt dein Browser das? Das kann er u.a. an dem Beginn der URL erkennen. Das hängt damit zusammen, wie die Webseiten-Daten versendet werden.",
   "t1Http": {
     "markdown": "Jede Webseiten-Adresse beginnt mit **http**. Das steht für ***H**ypertext **T**ransfer **P**rotocol* und beschreibt den Standard im Internet zur Übertragung von Daten. Es regelt, wie und in welcher Form dein Browser die Daten der Webseiten (Aufbau und Inhalt) von einem Server anfordert und erhält und zurücksendet."
@@ -565,6 +573,7 @@
   "t1NotEncrypted": "Nicht verschlüsselt",
   "t1SaferTitle": "Erkläre, warum die Eingabe von sensiblen Daten bei Seiten mit https:// sicherer ist als bei Seiten mit einfachem http://.",
   "t1CertificatesBox": "Digitale Zertifikate",
+  "t1CertificatesTitle": "Mit wem kommunizierst du?",
   "t1CertificatesLead": {
     "markdown": "Jedoch gibt es hierbei ein Problem: Eine verschlüsselte Netzwerkkommunikation kann nicht nur bei seriösen, sondern auch bei betrügerischen Webseiten eingerichtet sein. Zwar können Man-in-the-Middle-Angriffe verhindert werden, jedoch bringt das nichts, wenn die Webseite an sich von einem Phisher ist, der sich z.B. als deine Bank ausgibt.\n\nUm sicherzugehen, ob eine Seite sicher ist, benötigt man nicht nur einen Beweis dafür, ob sondern auch **mit wem** man verschlüsselt kommuniziert. Hierfür gibt es eine Lösung:"
   },
@@ -581,6 +590,7 @@
   "t1Authority": "Name der Zertifizierungsstelle",
   "t1MoreInfo": "Weitere Informationen",
   "t1Certificate": "Zertifikat",
+  "t1RomyTitle": "Romy prüft ein Zertifikat",
   "t1RomyLead": "Zertifikate ermöglichen es, die Echtheit einer Webseite zu überprüfen:",
   "t1Romy": "Romy hat einen Link zu einer Seite bekommen, um sich zu verifizieren. Sie ist sich der Gefahr von Phishing bewusst und unsicher, ob sie der Webseite vertrauen kann. Um die Echtheit zu prüfen, öffnet sie das SSL-Zertifikat der Seite.",
   "t1RomyTrustTitle": "Begründe, ob Romy der Webseite vertrauen kann.",
@@ -676,6 +686,7 @@
   "v3RequestTitle": "Beschreibe, wozu dein Opa in der Phishing-Nachricht aufgefordert wurde.",
   "v3DeviationTitle": "Erkläre, inwieweit diese Nachricht vom dir bekannten typischen Ablauf von Phishing-Angriffen abweicht.",
   "v3MalwareBox": "Schadsoftware",
+  "v3MalwareTitle": "Angriffe mit Schadsoftware",
   "v3MalwareLead": {
     "markdown": "Phishing-Betrüger\\*innen setzen nämlich nicht ausschließlich darauf, dass du deine sensiblen Daten selbst preisgibst. Manche Betrüger\\*innen greifen zu härteren Mitteln und versenden sogenannte **Schadsoftware.**"
   },

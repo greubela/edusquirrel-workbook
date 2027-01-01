@@ -23,7 +23,7 @@
   },
   "caesarImage": {
     "image": "primmPythonExamples/caesar-chatgpt.jpg",
-    "caption": "Kejser Cæsar giver en budbringer en krypteret besked (egen bearbejdning).",
+    "caption": "Kejser Cæsar giver en budbringer en krypteret besked (egen bearbejdning)",
     "copyright": {
       "licence": "cc-by-nc-sa-4.0",
       "author": "ai"
@@ -397,7 +397,7 @@
   "caesarT4S3Hint0": "Ville det give mening at analysere, hvor ofte bogstaverne forekommer i teksten?",
   "caesarT4S3Hint1": {
     "image": "primmPythonExamples/caesar-buchstabenhaeufigkeit.png",
-    "caption": "Gennemsnitlig bogstavhyppighed i tyske tekster: E, N, I, R og S forekommer oftest.",
+    "caption": "Gennemsnitlig bogstavhyppighed i tyske tekster: E, N, I, R og S forekommer oftest",
     "copyright": {
       "licence": "cc-by-nc-sa-4.0",
       "author": "Maximilian Droste, data: Duden",
@@ -414,7 +414,7 @@
   },
   "caesarT5S0Image": {
     "image": "primmPythonExamples/vigenere-chatgpt.jpg",
-    "caption": "Abbeden Blaise de Vigenère viser sin krypteringstabel (egen bearbejdning).",
+    "caption": "Abbeden Blaise de Vigenère viser sin krypteringstabel (egen bearbejdning)",
     "copyright": {
       "licence": "cc-by-nc-sa-4.0",
       "author": "ai"
@@ -431,7 +431,7 @@
   },
   "notenImage": {
     "image": "primmPythonExamples/zeugnis_bearbeitet.jpg",
-    "caption": "Et tysk karakterblad med forskellige karakterer fra meget godt til tilfredsstillende (egen bearbejdning).",
+    "caption": "Et tysk karakterblad med forskellige karakterer fra meget godt til tilfredsstillende (egen bearbejdning)",
     "copyright": {
       "licence": "third-party",
       "author": "iStock/Bildungsministerium NRW",

@@ -14,6 +14,7 @@ import it.evadid.workbook.interactions.table.*
 import it.evadid.workbook.interactions.text.{UnicodeComparisonAnswer, UnicodeComparisonInteraction, UnicodeText}
 import it.evadid.workbook.session.user.{User, UserId}
 import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.workbook.content.SharedHeadings
 import it.evadid.workbook.content.WorkbookFactory
 import it.evadid.workbook.elements.display.ContentDisplay
 import it.evadid.workbook.elements.display.LabeledWorkbookElement
@@ -53,7 +54,7 @@ case class CreatePhishingWorkbook() extends WorkbookFactory {
 
   private def start = {
     WorkbookSection.titled(ElementId("phishing-start"), key("startTitle"), List(
-      ContentDisplay.text(ElementId("phishing-start-subtitle"), key("subtitle")),
+      ExerciseContainer.text(ElementId("phishing-start-subtitle"), SharedHeadings.overview, key("subtitle")),
       LabeledWorkbookElement.text(ElementId("phishing-start-scenario-box"), key("scenario"), key("startScenario"), StoryLabel),
       ExerciseContainer(ElementId("phishing-start-task-box"), key("startTaskTitle"), List(
         ContentDisplay.text(ElementId("phishing-start-mailbox-steps"), key("mailboxSteps")),
@@ -70,13 +71,15 @@ case class CreatePhishingWorkbook() extends WorkbookFactory {
         ContentDisplay.text(ElementId("phishing-s1-intro"), key("s1Intro")),
         TextInteraction(ElementId("phishing-s1-count-answer")))),
       LabeledWorkbookElement.text(ElementId("phishing-s1-what-box"), key("s1WhatBox"), key("s1What"), TermLabel),
-      ContentDisplay.text(ElementId("phishing-s1-example-lead"), key("s1ExampleLead")),
-      ContentDisplay.text(ElementId("phishing-s1-example-mail"), key("exampleMail")),
-      ContentDisplay.text(ElementId("phishing-s1-example-website"), key("exampleWebsite")),
+      ExerciseContainer(ElementId("phishing-s1-example-box"), key("s1ExampleTitle"), List(
+        ContentDisplay.text(ElementId("phishing-s1-example-lead"), key("s1ExampleLead")),
+        ContentDisplay.text(ElementId("phishing-s1-example-mail"), key("exampleMail")),
+        ContentDisplay.text(ElementId("phishing-s1-example-website"), key("exampleWebsite")))),
       ExerciseContainer(ElementId("phishing-s1-true-false-box"), key("s1TrueFalseTitle"), List(
         AssignmentInteraction.scale(ElementId("phishing-s1-true-false-scale"), (1 to 5).map(i => s"s1Statement$i").map(k => WorkbookContent(key(k))), List(WorkbookContent(key("true")), WorkbookContent(key("false"))), Some(List(1, 1, 0, 0, 1))))),
-      ContentDisplay.text(ElementId("phishing-s1-process-lead"), key("s1ProcessLead")),
-      LabeledWorkbookElement.text(ElementId("phishing-s1-process-box"), key("s1ProcessBox"), key("s1Process"), TermLabel),
+      ExerciseContainer(ElementId("phishing-s1-process-lead-box"), key("s1ProcessTitle"), List(
+        ContentDisplay.text(ElementId("phishing-s1-process-lead"), key("s1ProcessLead")),
+        LabeledWorkbookElement.text(ElementId("phishing-s1-process-box"), key("s1ProcessBox"), key("s1Process"), TermLabel))),
       ExerciseContainer(ElementId("phishing-s1-order-box"), key("s1OrderTitle"), List(
         ContentDisplay.text(ElementId("phishing-s1-order-lead"), key("s1OrderLead")),
         ReorderInteraction.texts(ElementId("phishing-s1-order-reorder"), (1 to 5).map(i => key(s"s1Step$i")), seed = 3))),
@@ -86,8 +89,9 @@ case class CreatePhishingWorkbook() extends WorkbookFactory {
         AnswerTableInteraction.editable(ElementId("phishing-s1-features-table"), key("s1FeaturesTitle"), (1 to 3).map(i => key(s"row$i")), List(key("s1OwnFeature")), Some(key("nr"))))),
       ExerciseContainer(ElementId("phishing-s1-subjects-box"), key("s1SubjectsTitle"), List(
         AnswerTableInteraction.editable(ElementId("phishing-s1-subjects-table"), key("s1SubjectsTitle"), (1 to 3).map(i => key(s"row$i")), List(key("s1Subject")), Some(key("nr"))))),
-      ContentDisplay.text(ElementId("phishing-s1-simple-features-lead"), key("s1SimpleFeaturesLead")),
-      LabeledWorkbookElement.text(ElementId("phishing-s1-simple-features-box"), key("s1SimpleFeaturesBox"), key("s1SimpleFeatures"), TermLabel),
+      ExerciseContainer(ElementId("phishing-s1-simple-features-lead-box"), key("s1SimpleFeaturesTitle"), List(
+        ContentDisplay.text(ElementId("phishing-s1-simple-features-lead"), key("s1SimpleFeaturesLead")),
+        LabeledWorkbookElement.text(ElementId("phishing-s1-simple-features-box"), key("s1SimpleFeaturesBox"), key("s1SimpleFeatures"), TermLabel))),
       ExerciseContainer(ElementId("phishing-s1-match-box"), key("s1MatchTitle"), List(
         ContentDisplay.text(ElementId("phishing-s1-match-mail"), key("s1MatchMail")),
         AssignmentInteraction.matching(ElementId("phishing-s1-match-matching"), None, features.map(k => WorkbookContent(key(k))), (1 to 6).map(i => s"box$i").map(k => WorkbookContent(key(k))), Some(featureBoxes)))),
@@ -152,8 +156,9 @@ case class CreatePhishingWorkbook() extends WorkbookFactory {
         ContentDisplay.text(ElementId("phishing-s3-definition-lead"), key("s3DefinitionLead")),
         ContentDisplay.text(ElementId("phishing-s3-definition"), key("s3Definition")),
         TextInteraction(ElementId("phishing-s3-definition-answer")))),
-      ContentDisplay.text(ElementId("phishing-s3-mats-lead"), key("s3MatsLead")),
-      LabeledWorkbookElement.text(ElementId("phishing-s3-scenario-box"), key("scenario"), key("s3Mats"), StoryLabel),
+      ExerciseContainer(ElementId("phishing-s3-mats-box"), key("s3MatsTitle"), List(
+        ContentDisplay.text(ElementId("phishing-s3-mats-lead"), key("s3MatsLead")),
+        LabeledWorkbookElement.text(ElementId("phishing-s3-scenario-box"), key("scenario"), key("s3Mats"), StoryLabel))),
       ExerciseContainer(ElementId("phishing-s3-answer-box"), key("s3AnswerTitle"), List(
         ContentDisplay.text(ElementId("phishing-s3-answer"), key("s3Answer")),
         TextInteraction(ElementId("phishing-s3-answer-answer"))))))
@@ -243,11 +248,13 @@ case class CreatePhishingWorkbook() extends WorkbookFactory {
     List(
     ExerciseContainer(ElementId(s"phishing-$chapter-spoof-suspicious-box"), key("spoofSuspiciousTitle"), List(ContentDisplay.text(ElementId(s"phishing-$chapter-mail-lead"), key("mailLead")), ContentDisplay.text(ElementId(s"phishing-$chapter-spoof-suspicious"), key("spoofSuspicious")),
       ImageMarksInteraction(ElementId(s"phishing-$chapter-spoof-suspicious-marks"), key("klarnaMail"), Some(key("suspiciousWhy"))))),
-    ContentDisplay.text(ElementId(s"phishing-$chapter-domains-lead"), key("domainsLead")), LabeledWorkbookElement.group(ElementId(s"phishing-$chapter-domains-box"), key("domainsBox"), TermLabel, List(
-      ContentDisplay.text(ElementId(s"phishing-$chapter-domains"), key("domains")),
-      ContentDisplay.text(ElementId(s"phishing-$chapter-domains-url-image"), key("domainsUrlImage")),
-      ContentDisplay.text(ElementId(s"phishing-$chapter-domains-parts"), key("domainsParts")),
-      ContentDisplay.text(ElementId(s"phishing-$chapter-domains-end"), key("domainsEnd")))),
+    ExerciseContainer(ElementId(s"phishing-$chapter-domains-lead-box"), key("domainsTitle"), List(
+      ContentDisplay.text(ElementId(s"phishing-$chapter-domains-lead"), key("domainsLead")),
+      LabeledWorkbookElement.group(ElementId(s"phishing-$chapter-domains-box"), key("domainsBox"), TermLabel, List(
+        ContentDisplay.text(ElementId(s"phishing-$chapter-domains"), key("domains")),
+        ContentDisplay.text(ElementId(s"phishing-$chapter-domains-url-image"), key("domainsUrlImage")),
+        ContentDisplay.text(ElementId(s"phishing-$chapter-domains-parts"), key("domainsParts")),
+        ContentDisplay.text(ElementId(s"phishing-$chapter-domains-end"), key("domainsEnd")))))),
     ExerciseContainer(ElementId(s"phishing-$chapter-main-address-box"), key("mainAddressTitle"), List(
       AnswerTableInteraction(ElementId(s"phishing-$chapter-main-address-table"), key("mainAddressTitle"), List(key("urlPlanetarium"), key("urlDfb"), key("urlSparkasse")), List(key("mainAddress")), List("planetarium.berlin", "fanshop.io", "suport.ru").map(domain => List(EditableTableCell(Some(AcceptedAnswer.spellings(domain))))), Some(key("website"))))),
     ExerciseContainer(ElementId(s"phishing-$chapter-klarna-research-box"), key("klarnaResearchTitle"), List(
@@ -275,10 +282,12 @@ case class CreatePhishingWorkbook() extends WorkbookFactory {
         ContentDisplay.text(ElementId("phishing-t2-lookalike-lead"), key("t2LookalikeLead")),
         ContentDisplay.text(ElementId("phishing-t2-lookalike"), key("t2Lookalike")),
         TextInteraction(ElementId("phishing-t2-lookalike-answer")))),
-      ContentDisplay.text(ElementId("phishing-t2-characters-lead"), key("t2CharactersLead")), LabeledWorkbookElement.group(ElementId("phishing-t2-characters-box"), key("t2CharactersBox"), TermLabel, List(
-        ContentDisplay.text(ElementId("phishing-t2-characters"), key("t2Characters")),
-        ContentDisplay.text(ElementId("phishing-t2-characters-caption"), key("t2CharactersCaption")),
-        ContentDisplay.text(ElementId("phishing-t2-characters-table"), key("t2CharactersTable")))),
+      ExerciseContainer(ElementId("phishing-t2-characters-lead-box"), key("t2CharactersTitle"), List(
+        ContentDisplay.text(ElementId("phishing-t2-characters-lead"), key("t2CharactersLead")),
+        LabeledWorkbookElement.group(ElementId("phishing-t2-characters-box"), key("t2CharactersBox"), TermLabel, List(
+          ContentDisplay.text(ElementId("phishing-t2-characters"), key("t2Characters")),
+          ContentDisplay.text(ElementId("phishing-t2-characters-caption"), key("t2CharactersCaption")),
+          ContentDisplay.text(ElementId("phishing-t2-characters-table"), key("t2CharactersTable")))))),
       ExerciseContainer(ElementId("phishing-t2-name-box"), key("t2NameTitle"), List(
         ContentDisplay.text(ElementId("phishing-t2-name"), key("t2Name")),
         TextInteraction(ElementId("phishing-t2-name-answer")))),
@@ -318,8 +327,9 @@ case class CreatePhishingWorkbook() extends WorkbookFactory {
         ContentDisplay.text(ElementId("phishing-t1-open"), key("t1Open")),
         ContentDisplay.text(ElementId("phishing-t1-qr-code"), key("t1QrCode")),
         TextInteraction(ElementId("phishing-t1-open-answer")))),
-      ContentDisplay.text(ElementId("phishing-t1-http-lead"), key("t1HttpLead")),
-      LabeledWorkbookElement.text(ElementId("phishing-t1-http-box"), key("t1HttpBox"), key("t1Http"), TermLabel),
+      ExerciseContainer(ElementId("phishing-t1-http-lead-box"), key("t1HttpTitle"), List(
+        ContentDisplay.text(ElementId("phishing-t1-http-lead"), key("t1HttpLead")),
+        LabeledWorkbookElement.text(ElementId("phishing-t1-http-box"), key("t1HttpBox"), key("t1Http"), TermLabel))),
       ExerciseContainer(ElementId("phishing-t1-exchange-box"), key("t1ExchangeTitle"), List(
         ContentDisplay.text(ElementId("phishing-t1-exchange"), key("t1Exchange")),
         TextInteraction(ElementId("phishing-t1-exchange-answer")))),
@@ -334,15 +344,17 @@ case class CreatePhishingWorkbook() extends WorkbookFactory {
         ContentDisplay.text(ElementId("phishing-t1-address-bar4"), key("t1AddressBar4")),
         AssignmentInteraction.scale(ElementId("phishing-t1-encrypted-scale"), List(WorkbookContent(key("t1UrlTelekon")), WorkbookContent(key("t1UrlDuden")), WorkbookContent(key("t1Url3")), WorkbookContent(key("t1Url4"))), List(WorkbookContent(key("t1Encrypted")), WorkbookContent(key("t1NotEncrypted"))), Some(List(1, 0, 0, 1))))),
       ExerciseContainer(ElementId("phishing-t1-safer-box"), key("t1SaferTitle"), List(TextInteraction(ElementId("phishing-t1-safer-answer")))),
-      ContentDisplay.text(ElementId("phishing-t1-certificates-lead"), key("t1CertificatesLead")),
-      LabeledWorkbookElement.text(ElementId("phishing-t1-certificates-box"), key("t1CertificatesBox"), key("t1Certificates"), TermLabel),
+      ExerciseContainer(ElementId("phishing-t1-certificates-lead-box"), key("t1CertificatesTitle"), List(
+        ContentDisplay.text(ElementId("phishing-t1-certificates-lead"), key("t1CertificatesLead")),
+        LabeledWorkbookElement.text(ElementId("phishing-t1-certificates-box"), key("t1CertificatesBox"), key("t1Certificates"), TermLabel))),
       ExerciseContainer(ElementId("phishing-t1-paypal-box"), key("t1PaypalTitle"), List(
         ContentDisplay.text(ElementId("phishing-t1-paypal"), key("t1Paypal")),
         AnswerTableInteraction.editable(ElementId("phishing-t1-paypal-table"), key("t1PaypalTitle"), List(key("t1DomainName"), key("t1Owner"), key("t1ValidUntil"), key("t1Authority"), key("t1MoreInfo")), List(key("t1Certificate"))))),
-      ContentDisplay.text(ElementId("phishing-t1-romy-lead"), key("t1RomyLead")),
-      LabeledWorkbookElement.text(ElementId("phishing-t1-scenario-box"), key("scenario"), key("t1Romy"), StoryLabel),
-      ContentDisplay.text(ElementId("phishing-t1-romy-website"), key("t1RomyWebsite")),
-      ContentDisplay.text(ElementId("phishing-t1-romy-certificate"), key("t1RomyCertificate")),
+      ExerciseContainer(ElementId("phishing-t1-romy-box"), key("t1RomyTitle"), List(
+        ContentDisplay.text(ElementId("phishing-t1-romy-lead"), key("t1RomyLead")),
+        LabeledWorkbookElement.text(ElementId("phishing-t1-scenario-box"), key("scenario"), key("t1Romy"), StoryLabel),
+        ContentDisplay.text(ElementId("phishing-t1-romy-website"), key("t1RomyWebsite")),
+        ContentDisplay.text(ElementId("phishing-t1-romy-certificate"), key("t1RomyCertificate")))),
       ExerciseContainer(ElementId("phishing-t1-romy-trust-box"), key("t1RomyTrustTitle"), List(
         ContentDisplay.text(ElementId("phishing-t1-romy-trust"), key("t1RomyTrust")),
         TextInteraction(ElementId("phishing-t1-romy-trust-answer")))),
@@ -414,8 +426,9 @@ case class CreatePhishingWorkbook() extends WorkbookFactory {
     WorkbookSection.titled(ElementId("phishing-v3"), key("v3Title"), List(
       ExerciseContainer(ElementId("phishing-v3-request-box"), key("v3RequestTitle"), (List(ContentDisplay.text(ElementId("phishing-v3-mail-lead"), key("mailLead")), ContentDisplay.text(ElementId("phishing-v3-tournament-mail"), key("tournamentMail"))) :+ TextInteraction(ElementId("phishing-v3-request-answer")))),
       ExerciseContainer(ElementId("phishing-v3-deviation-box"), key("v3DeviationTitle"), List(TextInteraction(ElementId("phishing-v3-deviation-answer")))),
-      ContentDisplay.text(ElementId("phishing-v3-malware-lead"), key("v3MalwareLead")),
-      LabeledWorkbookElement.text(ElementId("phishing-v3-malware-box"), key("v3MalwareBox"), key("v3Malware"), TermLabel),
+      ExerciseContainer(ElementId("phishing-v3-malware-lead-box"), key("v3MalwareTitle"), List(
+        ContentDisplay.text(ElementId("phishing-v3-malware-lead"), key("v3MalwareLead")),
+        LabeledWorkbookElement.text(ElementId("phishing-v3-malware-box"), key("v3MalwareBox"), key("v3Malware"), TermLabel))),
       ExerciseContainer(ElementId("phishing-v3-risk-box"), key("v3RiskTitle"), List(
         ContentDisplay.text(ElementId("phishing-v3-risk"), key("v3Risk")),
         AnswerTableInteraction(ElementId("phishing-v3-risk-table"), key("v3RiskTitle"), List(key("v3FileJpg"), key("v3FileExe"), key("v3FileZip"), key("v3FileDocx"), key("v3FileDocm"), key("v3FilePdf")), List(key("v3Risky"), key("v3HowToTell")), List(false, true, true, false, true, false).map(risky =>
@@ -477,8 +490,9 @@ case class CreatePhishingWorkbook() extends WorkbookFactory {
         ContentDisplay.text(ElementId("phishing-s5-revisit"), key("s5Revisit")),
         TextInteraction(ElementId("phishing-s5-revisit-answer")))),
       LabeledWorkbookElement.text(ElementId("phishing-s5-caution-box"), key("s5CautionBox"), key("s5Caution"), SafetyLabel),
-      ContentDisplay.text(ElementId("phishing-s5-contact-lead"), key("s5ContactLead")),
-      LabeledWorkbookElement.text(ElementId("phishing-s5-contact-box"), key("s5ContactBox"), key("s5Contact"), TermLabel),
+      ExerciseContainer(ElementId("phishing-s5-contact-lead-box"), key("s5ContactTitle"), List(
+        ContentDisplay.text(ElementId("phishing-s5-contact-lead"), key("s5ContactLead")),
+        LabeledWorkbookElement.text(ElementId("phishing-s5-contact-box"), key("s5ContactBox"), key("s5Contact"), TermLabel))),
       ExerciseContainer(ElementId("phishing-s5-actions-box"), key("s5ActionsTitle"), List(TextInteraction(ElementId("phishing-s5-actions-answer")))),
       ExerciseContainer(ElementId("phishing-s5-strategy-box"), key("s5StrategyTitle"), List(TextInteraction(ElementId("phishing-s5-strategy-answer"))))))
   }

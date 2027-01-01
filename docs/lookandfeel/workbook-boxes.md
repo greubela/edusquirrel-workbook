@@ -8,6 +8,17 @@ for and sets the colour of the bar and the heading
 learners recognise a kind of box across workbooks.
 Tasks themselves are task boxes (containers), not text boxes.
 
+**Nothing stands loose in a section.** Every text, picture and task stands in a box with a heading, also the
+introduction at the start of a section. Where the content suggests no heading of its own, a generic one will do
+([`SharedHeadings`](../../modules/core/shared/src/main/scala/it/evadid/workbook/content/SharedHeadings.scala), e.g.
+"Darum geht es" for an introduction, "Das weißt du jetzt" for a section's closing text).
+
+- **A text or picture between boxes** goes into the task box it leads to. One that leads to a text box shares a box
+  with it: an `ExerciseContainer` with a heading, which without an answer has no number and is no task. One that
+  stands for itself gets such a box of its own.
+- **Close to the original.** The box adds only the heading: the texts of a migrated workbook keep their wording and are
+  not split up, and no examples are added.
+
 | Label type | Use it for | Colour | Typical heading |
 | --- | --- | --- | --- |
 | `TermLabel` | A term, concept or worked example to keep: the glossary or definition boxes of printed workbooks | dark grey | "📖 Begriff: Hashfunktion", "Beispiel" |

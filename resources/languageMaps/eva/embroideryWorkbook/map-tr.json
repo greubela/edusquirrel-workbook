@@ -171,9 +171,9 @@
     "other": {"markdown": "Deseni değiştirin: yalnızca her dördüncü şekil büyük bir üçgen olsun; diğerleri küçük evler. `i % 4` kullanın. Boyutları ve başlangıç noktalarını aynı bırakın."}
   }},
   "sec5Reflect": {"markdown": "Hangi koşulu seçtiniz? Yalnızca her üçüncü şeklin üçgen olması için neyi değiştirirdiniz?"},
-  "sec6Introduction": {"markdown": "Özyineleme, bir fonksiyonun kendini çağırması demektir. Aşağıdaki Koch fonksiyonu 0. seviyede 50 adımlık bir çizgi çizer. Aksi halde kendini `level - 1` ile dört kez çağırır ve çağrılar arasında 60° sola, 120° sağa ve 60° sola döner. Negatif `turn` açıları sola, pozitif açılar sağa döndürür."},
-  "sec6Run": {"markdown": "Programı çalıştırın ve çizimi tahmininizle karşılaştırın. Programdaki temel durumu ve özyinelemeli çağrıları bulun."},
-  "sec6Predict": {"markdown": "Aşağıdaki programı çalıştırmadan okuyun: Program `koch(2)` çağrısını yapar. Çizim kaç çizgi parçasından oluşur ve toplam genişliği ne kadardır? Fonksiyon neden sona erer?"},
+  "sec6Introduction": {"markdown": "Özyineleme, bir fonksiyonun kendini çağırması demektir. Bunun bir noktada bitmesi için fonksiyon önce bir koşulu kontrol eder: Koşul artık sağlanmıyorsa kendini çağırmaz."},
+  "sec6Run": {"markdown": "Programı çalıştırın ve çizimi tahmininizle karşılaştırın. Programdaki özyinelemeli çağrıyı ve onu bitiren koşulu bulun."},
+  "sec6Predict": {"markdown": "Aşağıdaki programı çalıştırmadan okuyun: Program `spiral(100)` çağrısını yapar. Hangi şekli çizer ve bu şekil kaç çizgiden oluşur? Fonksiyon neden sona erer?"},
   "sec6Ex5Title": "Özyinelemeli dallanan yıldız",
   "sec6Branches": {"markdown": "Gösterilen dallanan yıldızı yeniden oluşturun. Başlangıç noktasından, aralarında 60° dönerek altı dal çizin. Bir dal 90 adım ileri gider; ucunda üç küçük dal 60° sola döner, düz gider ve 60° sağa döner. Her seferinde uzunluğu 3'e bölün ve 0. seviyeye kadar dallanın (başlangıç seviyesi 2). Hiçbir parçanın iki kez işlenmemesi için her dalın başına kalem kalkık olarak dönün."},
   "sec6Termination": {"markdown": "Yıldızınızın temel durumunu açıklayın. Temel durum olmazsa ne olur? Programınızın her daldan sonra konumu ve yönü nasıl geri getirdiğini açıklayın."},

@@ -176,7 +176,6 @@
   "s3Intro": {
     "markdown": "Your friend reads an article in the newspaper. She bought the newspaper at the kiosk for €5.\n\nYou open a news website. There you read an article, watch a video and then click on another article. You can do all this without paying any money, even though it costs money to run the website."
   },
-  "exampleTitle": "Example",
   "s3Example": {
     "markdown": "The website pays employees for programming, texts, editing, videos and much more. It has to pay for servers and technology and for the website's domain. This adds up to monthly costs of about €7,200."
   },
@@ -412,6 +411,7 @@
     "markdown": "Judge your friend's statement. What would you answer him?"
   },
   "s6Title": "Your protection plan: how can you protect your privacy?",
+  "s6PersonsTitle": "Three teenagers online",
   "s6Lead": "Three young people talk about how they behave on the internet:",
   "s6Mira": {
     "markdown": "Mira says: “I'm often on lots of different websites, sometimes pages I only need once. Cookie banners annoy me enormously. When I have time, I look at the settings, but mostly I quickly click the button that looks easiest. I'd like to be tracked less, but I don't want to have to search for ages on every single website for where to reject cookies.”"
@@ -488,6 +488,7 @@
   "s6Plan": {
     "markdown": "Create your personal data protection plan. To do so, choose at least one of the protective measures that suit the way you use the internet and describe how you will put it into practice in everyday life.\n\n*To protect myself against tracking, I will …*"
   },
+  "s6ExtraTitle": "Extra: fingerprinting",
   "s6Extra": {
     "markdown": "**Extra for everyone who has worked through the chapter on fingerprinting:**"
   },
@@ -576,7 +577,7 @@
   },
   "s2WikiImage": {
     "image": "tracking/heft/wikipedia-cookies.png",
-    "caption": "Example of the cookies shown for wikipedia.org in the Firefox browser.",
+    "caption": "Example of the cookies shown for wikipedia.org in the Firefox browser",
     "copyright": {
       "licence": "cc-by-nc-sa-4.0",
       "author": "Marisa Breßler"
@@ -648,7 +649,7 @@
   },
   "s6DeleteImage": {
     "image": "tracking/heft/firefox-cookies-loeschen.png",
-    "caption": "Instructions for deleting cookies in the Firefox browser.",
+    "caption": "Instructions for deleting cookies in the Firefox browser",
     "copyright": {
       "licence": "cc-by-nc-sa-4.0",
       "author": "Marisa Breßler"
@@ -656,7 +657,7 @@
   },
   "s6SettingImage": {
     "image": "tracking/heft/firefox-cookies-automatisch-loeschen.png",
-    "caption": "Instructions for deleting cookies automatically in the Firefox browser.",
+    "caption": "Instructions for deleting cookies automatically in the Firefox browser",
     "copyright": {
       "licence": "cc-by-nc-sa-4.0",
       "author": "Marisa Breßler"

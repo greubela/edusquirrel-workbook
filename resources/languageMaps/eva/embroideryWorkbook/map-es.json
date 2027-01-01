@@ -171,9 +171,9 @@
     "other": {"markdown": "Cambia el patrón: solo cada cuarta figura es un triángulo grande; las demás son casas pequeñas. Usa `i % 4`. Mantén los mismos tamaños y puntos de inicio."}
   }},
   "sec5Reflect": {"markdown": "¿Qué condición elegiste? ¿Qué cambiarías para que solo cada tercera figura sea un triángulo?"},
-  "sec6Introduction": {"markdown": "Recursión significa que una función se llama a sí misma. La función de Koch de abajo dibuja una línea de 50 pasos en el nivel 0. Si no, se llama a sí misma cuatro veces con `level - 1`, girando 60° a la izquierda, 120° a la derecha y 60° a la izquierda entre las llamadas. Los ángulos negativos de `turn` giran a la izquierda; los positivos, a la derecha."},
-  "sec6Run": {"markdown": "Ejecuta el programa y compara el dibujo con tu predicción. Encuentra en el programa el caso base y las llamadas recursivas."},
-  "sec6Predict": {"markdown": "Lee el programa de abajo sin ejecutarlo: llama a `koch(2)`. ¿Cuántos segmentos tiene el dibujo y qué anchura total tiene? ¿Por qué termina la función?"},
+  "sec6Introduction": {"markdown": "Recursión significa que una función se llama a sí misma. Para que esto termine en algún momento, antes comprueba una condición: cuando ya no se cumple, deja de llamarse."},
+  "sec6Run": {"markdown": "Ejecuta el programa y compara el dibujo con tu predicción. Encuentra en el programa la llamada recursiva y la condición que la termina."},
+  "sec6Predict": {"markdown": "Lee el programa de abajo sin ejecutarlo: llama a `spiral(100)`. ¿Qué figura dibuja y de cuántas líneas consta? ¿Por qué termina la función?"},
   "sec6Ex5Title": "Una estrella ramificada recursiva",
   "sec6Branches": {"markdown": "Reproduce la estrella ramificada de la imagen. Dibuja seis ramas desde el origen, girando 60° entre ellas. Una rama avanza 90 pasos; en su punta, tres ramas más pequeñas giran 60° a la izquierda, siguen recto y giran 60° a la derecha. Divide la longitud entre 3 cada vez y ramifica hasta el nivel 0 (nivel inicial 2). Vuelve al inicio de cada rama con el lápiz levantado para que ningún segmento se borde dos veces."},
   "sec6Termination": {"markdown": "Describe el caso base de tu estrella. ¿Qué pasa sin caso base? Explica cómo tu programa recupera la posición y la dirección después de cada rama."},

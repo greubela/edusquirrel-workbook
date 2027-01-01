@@ -3,5 +3,7 @@
   "instructionTitle": "Aufgabe",
   "descriptionTitle": "Beschreibung",
   "givenTitle": "Schon fertig",
-  "exampleTitle": "Beispiel"
+  "exampleTitle": "Beispiel",
+  "learnedTitle": "Das weißt du jetzt",
+  "nextTitle": "So geht es weiter"
 }

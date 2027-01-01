@@ -210,7 +210,7 @@
   },
   "computersImage": {
     "image": "imageRecognition/computers-1957-2024.jpg",
-    "caption": "1957: En kæmpe computer beregner lønnen for tusinder. 2024: Jessica scroller gennem sociale medier på sin telefon i sofaen.",
+    "caption": "1957: En kæmpe computer beregner lønnen for tusinder. 2024: Jessica scroller gennem sociale medier på sin telefon i sofaen",
     "copyright": {
       "licence": "cc-by-nc-sa-4.0",
       "author": "ai"
@@ -239,6 +239,7 @@
     "markdown": "| | Mandag | Tirsdag | Onsdag | Torsdag | Fredag |\n|---|---|---|---|---|---|\n| Lina | | forening | | lektiehjælp | |\n| Sally | forhindret | | forhindret | forhindret | |\n| Tim | forhindret | forhindret | forhindret | | |\n| Jan | forhindret | | | forhindret | forhindret |\n| Skole | | lektier | lektier | | |\n| Vejr | 25° ☀ | 19° 🌧 | 25° ☀ | 22° 🌧 | 26° ☀ |"
   },
   "pool": "Friluftsbad",
+  "algorithmLimitsTitle": "Algoritmens grænser",
   "algorithmLimits": "Hvis vi har fulgt algoritmen rigtigt, kunne Lina kun tage i friluftsbad én gang i denne uge. Men spørger vi hende ugen efter, fortæller hun, at hun var der to gange. Hvordan kan det være? Hun siger, at hun var der onsdag og fredag; lektierne skrev hun hurtigt om aftenen. Det kan algoritmen ikke fange. Vi kunne indbygge undtagelser, men så ville algoritmen blive stadig mere kompleks. Det går måske i dette enkle eksempel, men tænk tilbage på bilen: Alle undtagelserne ville hurtigt blive for komplekse. Vi har brug for en anden løsning.\n\nEn algoritme arbejder altid sine trin igennem ét efter ét. Det er godt til beregninger, men vi tænker ikke selv sådan. Hvordan skal en computer så blive intelligent og arbejde som vores hjerne? Det spørgsmål stillede forskere sig i 1940'erne og 50'erne. Dengang blev grundlaget for nutidens kunstige intelligens lagt, for eksempel i form af de første kunstige neurale netværk. Men hvad er de, og hvordan fungerer de?",
   "neuralNetworkTitle": "Neuralt netværk",
   "neuralNetwork": "Et neuralt netværk består som regel af 3 lag: input-, det skjulte og output-laget. Et netværk behøver ikke altid have et skjult lag. Hvert lag består af enkelte såkaldte neuroner, som er navngivet som deres lag. Neuronerne er forbundet med hinanden, og hver forbindelse har en retning, her fra venstre mod højre. Hver forbindelse, også kaldet kant, har en vægt. Det er en værdi, som viser forbindelsens betydning: Vigtige neuroner vægtes stærkere og har altså en højere vægt. For at en forbindelse bliver aktiv, altså overfører sin værdi, skal dens neuron blive aktiv. Til det skal en såkaldt tærskelværdi nås. Den angiver, fra hvilken værdi, sammensat af de indkomne værdier fra de aktive forbindelser, neuronen bliver aktiv. En neuron kan kun være enten aktiv eller inaktiv. Til sidst når netværket et output, når en output-neuron bliver aktiv; så er en gennemkørsel slut.",
