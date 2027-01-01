@@ -69,7 +69,7 @@ switch. Conversions themselves are described in [programming conversions](progra
   trailing underscore wherever it stands (`ReadIntrinsicCalls`: a function `len` and its calls become `len_`), as the
   writers keep such names apart; naming styles read the underscore back, so a writer of another language writes the
   plain name. Reading and binding therefore need no check whether the program shadows a built-in; only a library the
-  program holds as its own definitions (Java's `WorkbookText`, Python's `index_of`) still shadows its spellings.
+  program holds as its own definitions (Java's `WorkbookHelper`, Python's `index_of`) still shadows its spellings.
 - **Snap has no Python names**: a block the table gives no meaning (`doWait`) is read as a call of its selector. The
   block catalogue is Snap's palette alone (selector, tab, slot kinds, injected blocks); a custom block's name follows
   from its spec (`SnapCustomBlockRules.functionName`).

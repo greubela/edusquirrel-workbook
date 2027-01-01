@@ -69,6 +69,11 @@ final class CodeComponentAnalysis(state: Signal[CodeComponentEditorState], analy
     (current, latest, ready) => current -> readable(latest, ready)(_.mains.map(_.path).toSet)))
     .map(_.value.getOrElse(Set.empty[StructurePath])).distinct
 
+  /** The library members the program uses ([[ProgramAnalysis.usedPaths]]): the last ones stay as [[located]]'s do. */
+  val usedPaths: Signal[Set[Seq[String]]] = LoadableSignals.latest(program.combineWith(analysis, structureReady).map(
+    (current, latest, ready) => current -> readable(latest, ready)(_.usedPaths)))
+    .map(_.value.getOrElse(Set.empty[Seq[String]])).distinct
+
   /** The status of `view` of the current program's analysis while its sources can be read: pending while they cannot,
     * since no declarations are found in them then, so that the last result stays.
     */

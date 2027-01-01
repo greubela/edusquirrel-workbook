@@ -27,8 +27,8 @@ object SnapInteractions:
     menuEntries = Set(
       SnapMenuEntry.Duplicate, SnapMenuEntry.DuplicateThisBlock, SnapMenuEntry.Extract, SnapMenuEntry.Delete,
       SnapMenuEntry.RenameVariable, SnapMenuEntry.ScriptVariableSlots, SnapMenuEntry.InputSlots,
-      SnapMenuEntry.EditBlockDefinition, SnapMenuEntry.DuplicateBlockDefinition, SnapMenuEntry.DeleteBlockDefinition,
-      SnapMenuEntry.MakeBlock, SnapMenuEntry.CleanUp),
+      SnapMenuEntry.DuplicateBlockDefinition, SnapMenuEntry.DeleteBlockDefinition, SnapMenuEntry.MakeBlock,
+      SnapMenuEntry.CleanUp),
     features = Set(SnapFeature.BlockSearch, SnapFeature.UndoRedo, SnapFeature.KeyboardEntry))
 
   /** Every interaction named here; menu entries Snap offers beyond them stay hidden. */
@@ -67,6 +67,7 @@ enum SnapMenuEntry(val labels: Seq[String], val hints: Seq[String] = Nil) extend
   case RenameVariable extends SnapMenuEntry(Nil, Seq("rename only\nthis reporter", "rename all blocks that\naccess this variable"))
   case ScriptVariableSlots extends SnapMenuEntry(Seq("insert a variable", "delete variable"))
   case InputSlots extends SnapMenuEntry(Seq("insert a slot", "delete slot"))
+  /** Snap also offers this on its own blocks, where it opens an editor that redefines them. */
   case EditBlockDefinition extends SnapMenuEntry(Seq("edit..."))
   case DuplicateBlockDefinition extends SnapMenuEntry(Seq("duplicate block definition..."))
   case DeleteBlockDefinition extends SnapMenuEntry(Seq("delete block definition..."))

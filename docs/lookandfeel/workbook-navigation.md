@@ -59,7 +59,8 @@ graph nor button. The rule lives in core: `SectionDependencies`.
 ## Rules
 
 - A task's point shows partial progress: interacted once any of its interactions is answered, correct only once all
-  are (otherwise a task with one solved interaction looks untouched).
+  are (otherwise a task with one solved interaction looks untouched). An interaction whose answer is back at its start
+  counts as untouched, on its rail too.
 
 ## Open
 

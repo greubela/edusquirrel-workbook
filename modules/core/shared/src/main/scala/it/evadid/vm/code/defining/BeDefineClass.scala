@@ -7,14 +7,15 @@ import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.static.BeExpressionStaticInformation
 import it.evadid.vm.types.*
 
-/** A class: instance `attributes` (one per object), its `constructor`, if it declares one (without, its objects are made
-  * without values), `methods` (instance and static methods) and `staticAttributes`, one variable each for the whole class
+/** A class, which inherits the members of its `superclass`, if it has one: instance `attributes` (one per object), its `constructor`, if it declares one (without, its objects are made as
+  * its superclass's are, [[it.evadid.vm.conversion.ClassHierarchy.construction]]), `methods` (instance and static methods) and `staticAttributes`, one variable each for the whole class
   * (Java `static int count = 3;`, a Python class attribute that no method assigns through `self`). Code reads and assigns
   * a static attribute through the class, as `BeMemberAccess(BeClassReference(owner), attribute)`, also inside the class. A
   * class is package-visible unless declared otherwise (Java's `public class`).
   */
 case class BeDefineClass(
     name: BeEntityName,
+    superclass: Option[BeReference.OfClass] = None,
     attributes: List[BeDefineAttribute] = Nil,
     constructor: Option[BeDefineFunction] = None,
     methods: List[BeDefineFunction] = Nil,
@@ -35,10 +36,6 @@ case class BeDefineClass(
 
   /** Its attributes, those of its objects and its own. */
   def allAttributes: List[BeDefineAttribute] = attributes ++ staticAttributes
-
-  /** How an object of this class is made. */
-  def construction: BeFunctionSignature =
-    constructor.map(_.signature).getOrElse(BeFunctionSignature(BeFunctionKind.Constructor(reference), Nil, None))
 
   override def definedClasses: List[BeDefineClass] = List(this)
 

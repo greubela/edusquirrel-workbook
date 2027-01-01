@@ -8,7 +8,7 @@
   "introductionTitle": "Introduktion",
   "programTitle": "Programmet",
   "programTextTitle": "Programteksten",
-  "comparePredictionHint0": "Se på din forudsigelse fra opgave 1 igen, og sammenlign den trin for trin med det, programmet udskriver eller tegner.",
+  "comparePredictionHint0": "Se på din forudsigelse fra “Beskriv koden” igen, og sammenlign den trin for trin med det, programmet udskriver eller tegner.",
   "comparePredictionHint1": "Hvis resultatet afviger, så find den linje, hvorfra din forudsigelse ikke længere passer, og overvej, hvad den kommando faktisk gør.",
   "codeHelpersTitle": "Yderligere forklaringer",
   "runEditorTitle": "Kør koden",
@@ -58,7 +58,7 @@
   },
   "einstiegImage": {
     "image": "primmPython/01_python_maschinencode.jpg",
-    "caption": "En assemblerkode, der udfører en addition (egen bearbejdning).",
+    "caption": "En assemblerkode, der udfører en addition (egen bearbejdning)",
     "copyright": {
       "licence": "cc-by-sa-2.0",
       "author": "Pablo BD/Flickr",
@@ -196,7 +196,7 @@
   "turtleEinstiegDescription": "I det første arbejdsark lærte du grundlaget for Python og analyserede en enkel Python-kode. I denne vejledning skal vi arbejde med turtle-grafik i Python. Med den kan man lave grafik med enkle kommandoer. Sådan bliver koden direkte synlig.",
   "turtleEinstiegImage": {
     "image": "primmPython/turtle-beispielgrafik.jpg",
-    "caption": "Eksempel på et mønster lavet med Python Turtle.",
+    "caption": "Eksempel på et mønster lavet med Python Turtle",
     "copyright": {
       "licence": "cc-by-nc-sa-4.0",
       "author": "Maximilian Droste"
@@ -233,7 +233,7 @@
   "turtleEinstiegT0S0Hint0": "Gå koden igennem linje for linje, og prøv at tegne, hvad hver linje gør, i Paint.",
   "turtleEinstiegT0S0Hint1": "Se på kommandoerne i koden, og overvej, hvilke bevægelser turtlen udfører.",
   "turtleEinstiegT1Title": "Kør koden",
-  "turtleEinstiegT1S0Task": "Kør koden.",
+  "turtleEinstiegT1S0Task": "Kør koden i “Beskriv koden”.",
   "turtleEinstiegT1S1Task": "Sammenlign resultatet med din forudsigelse, og forklar, om og hvorfor din forudsigelse var korrekt, eller hvorfor resultatet afviger.",
   "turtleEinstiegT2Title": "Analysér koden",
   "turtleEinstiegT2S0Task": {
@@ -305,7 +305,7 @@
   },
   "turtleWhileImage": {
     "image": "primmPython/kreisverkehr.jpg",
-    "caption": "En typisk rundkørsel.",
+    "caption": "En typisk rundkørsel",
     "copyright": {
       "licence": "cc-by-sa-3.0",
       "author": "Arne Müseler/Wikimedia Commons",
@@ -389,7 +389,7 @@
     "markdown": "Læg især mærke til løkken, og hvordan variablen `laenge` ændrer sig."
   },
   "turtleWhileT1Title": "Kør koden",
-  "turtleWhileT1S0Task": "Kør koden.",
+  "turtleWhileT1S0Task": "Kør koden i “Beskriv koden”.",
   "turtleWhileT1S1Task": "Sammenlign resultatet med din forudsigelse, og forklar, om og hvorfor din forudsigelse var korrekt, eller hvorfor resultatet afviger.",
   "turtleWhileT2Title": "Analysér koden",
   "turtleWhileT2S0Task": {
@@ -499,7 +499,7 @@
   },
   "turtleForImage": {
     "image": "primmPython/treppe.jpg",
-    "caption": "En trappe.",
+    "caption": "En trappe",
     "copyright": {
       "licence": "unsplash",
       "author": "Reuben Hustler",
@@ -570,7 +570,7 @@
     "markdown": "Læg især mærke til løkken, og til hvad `write(i)` skriver i hvert gennemløb."
   },
   "turtleForT1Title": "Kør koden",
-  "turtleForT1S0Task": "Kør koden.",
+  "turtleForT1S0Task": "Kør koden i “Beskriv koden”.",
   "turtleForT1S1Task": "Sammenlign resultatet med din forudsigelse, og forklar, om og hvorfor din forudsigelse var korrekt, eller hvorfor resultatet afviger.",
   "turtleForT2Title": "Analysér koden",
   "turtleForT2S0Task": "Angiv, hvilken slags værdi der kan gives i parenteserne til funktionen pencolor i linje 3.",
@@ -673,7 +673,7 @@
   },
   "turtleForT4S1Image": {
     "image": "primmPython/turtle-schleife-spirale-for.png",
-    "caption": "En kvadratisk spiral i magenta tegnet med turtle-grafik. Spiralen begynder i midten og vokser hele tiden udad.",
+    "caption": "En kvadratisk spiral i magenta tegnet med turtle-grafik. Spiralen begynder i midten og vokser hele tiden udad",
     "copyright": {
       "licence": "cc-by-nc-sa-4.0",
       "author": "Maximilian Droste"
@@ -696,7 +696,7 @@
   },
   "turtleVerzweigungenImage": {
     "image": "primmPython/verzweigung.jpg",
-    "caption": "Nogle gange har man også i programmering brug for at kunne gå forskellige veje.",
+    "caption": "Nogle gange har man også i programmering brug for at kunne gå forskellige veje",
     "copyright": {
       "licence": "unsplash",
       "author": "skstrannik",
@@ -733,17 +733,14 @@
   "turtleVerzweigungenT0Description": {
     "markdown": "I denne opgave skal du analysere koden og forstå, hvad den gør. Derefter skal du forudsige, hvad koden udskriver. **Kør ikke koden endnu**, men prøv at finde frem til udskriften alene ved at læse koden."
   },
-  "turtleVerzweigungenT0S0Task": "Beskriv eller skitsér, hvilken grafik du forventer af koden. Du kan også lave en grov tegning, f.eks. i Paint.",
-  "turtleVerzweigungenT0S0Phrasing": {
-    "markdown": "- Koden tegner ...\n- I præcis ... gentagelser tegner koden ...\n- Til sidst opstår et billede, der viser ...\n- Slutresultatet ser ud som ...\n- Grafikken er tegnet i farven ..."
-  },
+  "turtleVerzweigungenT0S0Task": "Overvej, hvilken grafik du forventer af koden. Du kan også lave en grov skitse til det, f.eks. i Paint. Vælg derefter den tegning, der passer, og kør programmet.",
   "turtleVerzweigungenT0S0Hint0": "Gå koden igennem linje for linje, og prøv at tegne, hvad hver linje gør, i Paint.",
   "turtleVerzweigungenT0S0Hint1": "Se på kommandoerne i koden, og overvej, hvilke bevægelser turtlen udfører.",
   "turtleVerzweigungenT0S0Hint2": {
     "markdown": "Læg især mærke til løkken, og til hvordan betingelsen i linje 8 bestemmer pennens farve i hvert gennemløb."
   },
   "turtleVerzweigungenT1Title": "Kør koden",
-  "turtleVerzweigungenT1S0Task": "Kør koden.",
+  "turtleVerzweigungenT1S0Task": "Kør koden i “Beskriv koden”.",
   "turtleVerzweigungenT1S1Task": "Sammenlign resultatet med din forudsigelse, og forklar, om og hvorfor din forudsigelse var korrekt, eller hvorfor resultatet afviger.",
   "turtleVerzweigungenT2Title": "Analysér koden",
   "turtleVerzweigungenT2S0Task": "Angiv, hvor mange gange løkken i linje 7 gentages.",
@@ -903,20 +900,20 @@
   "turtleVerzweigungenT4S1Task": "Skriv kode, der tegner en spiral ved hjælp af en vilkårlig løkke. Spiralen skal være blå ved sidelængder under 100 pixels og ellers orange.",
   "turtleVerzweigungenT4S1Image": {
     "image": "primmPython/turtle-ifelse-spirale.png",
-    "caption": "Eksempel på en spiral af mange linjer, der drejer længere og længere udad. De inderste linjer er blå, de yderste orange.",
+    "caption": "Eksempel på en spiral af mange linjer, der drejer længere og længere udad. De inderste linjer er blå, de yderste orange",
     "copyright": {
       "licence": "cc-by-nc-sa-4.0",
       "author": "Maximilian Droste"
     }
   },
   "turtleVerzweigungenT4S1Hint0": "Brug dine løsninger fra de tidligere arbejdsark, og tilføj en forgrening til dem.",
-  "turtleVerzweigungenT5Title": "Ekstraopgaver",
+  "turtleVerzweigungenT5Title": "Ekstraopgaver: mønstre af prikker",
   "turtleVerzweigungenT5S0Task": {
     "markdown": "Skriv kode, der tegner tilfældige prikker som på billedet. Hver prik skal være grøn, hvis summen af dens x- og y-koordinat er mindre end 0, og ellers rød. Brug biblioteket `from random import *` og funktionen `randint()` samt en enkel for-løkke. *Bemærk: Editoren indeholder allerede en starthjælp.*"
   },
   "turtleVerzweigungenT5S0Image": {
     "image": "primmPython/turtle-ifelse-zufallspunkte.png",
-    "caption": "Flere tilfældigt placerede prikker. Prikkerne nederst til venstre er grønne, dem øverst til højre røde.",
+    "caption": "Flere tilfældigt placerede prikker. Prikkerne nederst til venstre er grønne, dem øverst til højre røde",
     "copyright": {
       "licence": "cc-by-nc-sa-4.0",
       "author": "Maximilian Droste"
@@ -927,7 +924,7 @@
   },
   "turtleVerzweigungenT5S1Image": {
     "image": "primmPython/turtle-ifelse-punkte.png",
-    "caption": "Mange prikker vist i et kvadratisk mønster. Den øverste venstre halvdel er grøn, den nederste højre rød.",
+    "caption": "Mange prikker vist i et kvadratisk mønster. Den øverste venstre halvdel er grøn, den nederste højre rød",
     "copyright": {
       "licence": "cc-by-nc-sa-4.0",
       "author": "Maximilian Droste"
@@ -940,7 +937,7 @@
   },
   "verzweigungenImage": {
     "image": "primmPython/bedingungen.jpg",
-    "caption": "Betingelser findes ikke kun i programmering: Her suppleres bestemte færdselsregler med særtilfælde.",
+    "caption": "Betingelser findes ikke kun i programmering: Her suppleres bestemte færdselsregler med særtilfælde",
     "copyright": {
       "licence": "public-domain",
       "author": "Bernd.sluka",
@@ -1105,7 +1102,7 @@
   },
   "funktionenImage": {
     "image": "primmPython/automat.jpg",
-    "caption": "En snackautomat og en drikkevareautomat.",
+    "caption": "En snackautomat og en drikkevareautomat",
     "copyright": {
       "licence": "unsplash",
       "author": "Kenny Eliason",
@@ -1228,7 +1225,7 @@
   },
   "listenImage": {
     "image": "primmPython/zug.jpg",
-    "caption": "Lister i Python opfører sig ligesom tog med vogne – hvorfor, vil du se i koden.",
+    "caption": "Lister i Python opfører sig ligesom tog med vogne – hvorfor, vil du se i koden",
     "copyright": {
       "licence": "unsplash",
       "author": "Andy Holmes",

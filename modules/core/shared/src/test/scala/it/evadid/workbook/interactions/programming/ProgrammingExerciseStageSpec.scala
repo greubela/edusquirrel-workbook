@@ -58,6 +58,16 @@ class ProgrammingExerciseStageSpec extends FunSuite {
       text("task"), Seq("first")))
   }
 
+  test("a stage offers its own hint cards, which the shared exercise holds") {
+    val cards = Seq(Seq(text("card-1")), Seq(text("card-2"), text("card-3")))
+    val hinted = exercise.copy(graders = exercise.graders.copy(stageHintCards = cards))
+    val scaffolders = cards.map(row => ProgrammingExerciseStage(ElementId("hinted"), hinted, text("task"), Seq("first"), hintCards = row).part.scaffolders)
+    assertEquals(scaffolders.map(_.size), Seq(1, 1))
+    assertEquals(scaffolders.flatten, hinted.scaffoldingElements.map(_.reference))
+    assertEquals(stage1.part.scaffolders, Nil)
+    intercept[IllegalArgumentException](ProgrammingExerciseStage(ElementId("unknown"), hinted, text("task"), Seq("first"), hintCards = Seq(text("card-4"))))
+  }
+
   test("each stage reports the one answer on its own graders") {
     val answer = ProgrammingState.fromRaw("public class A {\n  static int first() {\n    return 1;\n  }\n}\n", Java)
     val passed = exercise.gradingElements.filterNot(_ == second)

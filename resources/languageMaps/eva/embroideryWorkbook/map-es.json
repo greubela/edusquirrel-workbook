@@ -90,7 +90,6 @@
   "stitchSectionTitle": "Bordar con TurtleStitch",
   "stitchTatamiTitle": "Puntadas en un programa",
   "stitchIntro": {"html": "Hasta ahora la tortuga ha dibujado líneas. Al bordar se convierten en puntadas: TurtleStitch tiene sus propias instrucciones para ello, como la puntada recta, el punto de cruz o la puntada tatami. Descarga estos programas y ejecútalos en TurtleStitch."},
-  "confirmTaskDone": "Tarea completada.",
   "workbookTitle": "Aprende a programar con la máquina de bordar",
   "sec0Title": "Sección 0: Introducción",
   "sec0Ex1Title": "Objetivo del taller",
@@ -133,10 +132,10 @@
   "sec6Ex1Instr1": "El cuaderno digital aún no está del todo terminado. Por favor, pide a una de las personas supervisoras el cuaderno impreso.",
   "sec7Title": "Sección 7: Cierre",
   "sec7Ex1Title": "Tu obra maestra",
-  "sec7Ex1Instr1": {"html": "Ahora te toca ser creativo (tarea 6 del PDF): diseña tu propio patrón de un solo color en el editor. Usa bucles, funciones, parámetros y, si te ayuda, condiciones o recursión. Esta tarea no tiene un patrón objetivo dado."},
+  "sec7Ex1Instr1": {"html": "Ahora te toca ser creativo: diseña tu propio patrón de un solo color en el editor. Usa bucles, funciones, parámetros y, si te ayuda, condiciones o recursión. Esta tarea no tiene un patrón objetivo dado."},
   "sec7Ex1Instr2": {"html": "Para que el patrón pueda bordarse, debe cumplir las siguientes condiciones:"},
   "sec7Ex1Instr3": {"html": "<ol><li>Como máximo 20 × 20 cm sobre la tela.</li><li>Un solo color (negro, rojo, verde o azul).</li><li>Distancias de puntada adecuadas; la vista previa de la tortuga comprueba la geometría, no si se puede bordar.</li></ol>"},
-  "sec7Ex1Instr4": {"html": "Tu programa se guarda en el cuaderno. Para bordarlo, pásalo a TurtleStitch y guarda allí el proyecto. Revisa la escala, la distancia de puntada y el formato de la máquina con una persona responsable antes de bordar."},
+  "sec7Ex1Instr4": {"html": "Tu programa se guarda en el cuaderno. Descarga tu dibujo para la máquina de bordar como archivo DST. Revisa la escala y la distancia de puntada con una persona responsable antes de bordar."},
   "sec5ModuloIntro": {"byProgrammingLanguage": {
     "Snap": {"markdown": "`i mod 2` es el resto al dividir i entre 2. Escribe el resto para i = 1 hasta 7. ¿Qué restos aparecen en los números pares e impares?"},
     "other": {"markdown": "`i % 2` (se lee «i módulo 2») es el resto al dividir i entre 2. Escribe el resto para i = 1 hasta 7. ¿Qué restos aparecen en los números pares e impares?"}
@@ -149,8 +148,7 @@
   "sec5Modulo6": "6 módulo 2 =",
   "sec5Modulo7": "7 módulo 2 =",
   "sec5Ex2Title": "Explorar condicionales",
-  "sec5Predict": {"markdown": "Lee el programa de abajo sin ejecutarlo. ¿Qué figuras dibuja y en qué orden? Escribe tu predicción."},
-  "sec5Run": {"markdown": "Ejecuta el programa y compara el dibujo con tu predicción."},
+  "sec5Predict": {"markdown": "Lee el programa de abajo sin ejecutarlo. ¿Qué figuras dibuja y en qué orden? Escribe tu predicción y después ejecuta el programa."},
   "sec5Example": {"byProgrammingLanguage": {
     "Snap": {"markdown": "Abre el editor y cambia la condición a `i mod 2 = 1`. ¿Qué cambia respecto al dibujo original?"},
     "other": {"markdown": "Abre el editor y cambia la condición a `i % 2 == 1`. ¿Qué cambia respecto al dibujo original?"}
@@ -161,9 +159,8 @@
     "other": {"markdown": "Explica qué hace `if … else …` y por qué `i % 2 == 0` reconoce los números pares. Compara el resultado con tu predicción."}
   }},
   "sec5NestedTitle": "Condicionales anidados",
-  "sec5NestedPredict": {"markdown": "Lee el siguiente programa sin ejecutarlo. Cuenta i de 0 a 10 y comprueba i módulo 3. ¿Qué figuras esperas y en qué orden? Escribe tu predicción."},
-  "sec5NestedRun": {"markdown": "Ejecuta el programa y compara el dibujo con tu predicción."},
-  "sec5NestedExplain": {"markdown": "¿Por qué la segunda condición solo se comprueba dentro de la rama else? ¿Qué restos puede tener i módulo 3 y cuándo se ejecuta cada rama?"},
+  "sec5NestedPredict": {"markdown": "Lee el siguiente programa sin ejecutarlo. Cuenta i de 0 a 10 y comprueba i módulo 3. Piensa qué figuras aparecen y en qué orden. Elige el dibujo correspondiente y después ejecuta el programa."},
+  "sec5NestedExplain": {"markdown": "Compara el dibujo con tu predicción. ¿Por qué la segunda condición solo se comprueba dentro de la rama else? ¿Qué restos puede tener i módulo 3 y cuándo se ejecuta cada rama?"},
   "sec5Ex3Title": "Usar condiciones en patrones",
   "sec5Alternate": {"markdown": "Dibuja once figuras: las posiciones impares contienen una casa (cuadrado y tejado, ambos de lado 30); las posiciones pares contienen un triángulo equilátero apuntando hacia arriba de lado 60. Los puntos de inicio son x = 0, 80, …, 800 en y = 0. Usa un bucle y una condición."},
   "sec5EveryFourth": {"byProgrammingLanguage": {
@@ -171,11 +168,11 @@
     "other": {"markdown": "Cambia el patrón: solo cada cuarta figura es un triángulo grande; las demás son casas pequeñas. Usa `i % 4`. Mantén los mismos tamaños y puntos de inicio."}
   }},
   "sec5Reflect": {"markdown": "¿Qué condición elegiste? ¿Qué cambiarías para que solo cada tercera figura sea un triángulo?"},
-  "sec6Introduction": {"markdown": "Recursión significa que una función se llama a sí misma. La función de Koch de abajo dibuja una línea de 50 pasos en el nivel 0. Si no, se llama a sí misma cuatro veces con `level - 1`, girando 60° a la izquierda, 120° a la derecha y 60° a la izquierda entre las llamadas. Los ángulos negativos de `turn` giran a la izquierda; los positivos, a la derecha."},
-  "sec6Run": {"markdown": "Ejecuta el programa y compara el dibujo con tu predicción. Encuentra en el programa el caso base y las llamadas recursivas."},
-  "sec6Predict": {"markdown": "Lee el programa de abajo sin ejecutarlo: llama a `koch(2)`. ¿Cuántos segmentos tiene el dibujo y qué anchura total tiene? ¿Por qué termina la función?"},
+  "sec6Introduction": {"markdown": "Recursión significa que una función se llama a sí misma. Para que esto termine en algún momento, antes comprueba una condición: cuando ya no se cumple, deja de llamarse. Ese es el **caso base**."},
+  "sec6Compare": {"markdown": "Compara el dibujo con tu predicción. Encuentra en el programa la llamada recursiva y la condición que la termina. ¿De cuántas líneas consta el dibujo y por qué termina la función?"},
+  "sec6Predict": {"markdown": "Lee el programa de abajo sin ejecutarlo: llama a `spiral(100)`. Piensa cómo cambian las líneas de una llamada a otra. Elige el dibujo correspondiente y después ejecuta el programa."},
   "sec6Ex5Title": "Una estrella ramificada recursiva",
-  "sec6Branches": {"markdown": "Reproduce la estrella ramificada de la imagen. Dibuja seis ramas desde el origen, girando 60° entre ellas. Una rama avanza 90 pasos; en su punta, tres ramas más pequeñas giran 60° a la izquierda, siguen recto y giran 60° a la derecha. Divide la longitud entre 3 cada vez y ramifica hasta el nivel 0 (nivel inicial 2). Vuelve al inicio de cada rama con el lápiz levantado para que ningún segmento se borde dos veces."},
+  "sec6Branches": {"markdown": "Reproduce la estrella ramificada de la imagen. Dibuja seis ramas desde el origen, girando 60° entre ellas. Una rama avanza 90 pasos; en su punta, tres ramas más pequeñas giran 60° a la izquierda, siguen recto y giran 60° a la derecha. Los ángulos negativos giran a la izquierda; los positivos, a la derecha. Divide la longitud entre 3 cada vez y ramifica hasta el nivel 0 (nivel inicial 2). Vuelve al inicio de cada rama con el lápiz levantado para que ningún segmento se borde dos veces."},
   "sec6Termination": {"markdown": "Describe el caso base de tu estrella. ¿Qué pasa sin caso base? Explica cómo tu programa recupera la posición y la dirección después de cada rama."},
   "stitchFirstTitle": "El primer programa en TurtleStitch",
   "sec7DesignReflection": {"markdown": "¿Qué técnicas usaste? Describe cómo ajustar el tamaño y la separación de tu patrón."},

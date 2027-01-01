@@ -48,8 +48,17 @@ object InteractionSyncReport {
 
   /** The places an answer syncs to; no place means sync is off. */
   final case class Summary(places: Seq[Place]) {
+    /** This answer's and another's as one: a place confirmed both, else failed one, else one is pending. */
+    def and(other: Summary): Summary = Summary((places ++ other.places).groupBy(_.definition).values.map(_.maxBy(_.state match {
+      case PlaceState.Confirmed => 0
+      case PlaceState.Pending => 1
+      case PlaceState.Failed(_) => 2
+    })).toSeq.sortBy(place => (places ++ other.places).indexWhere(_.definition == place.definition)))
+
     def total: Int = places.size
+
     def confirmed: Int = places.count(_.confirmed)
+
     def status: Status =
       if total == 0 then Status.Disabled
       else if confirmed == total then Status.Synced

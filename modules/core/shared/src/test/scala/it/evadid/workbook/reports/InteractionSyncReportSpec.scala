@@ -12,6 +12,7 @@ class InteractionSyncReportSpec extends FunSuite {
   private val places = Map("history" -> SyncDestinationDefinition.defaultBrowserHistory, "latest" -> SyncDestinationDefinition.defaultBrowserLatest,
     "database" -> SyncDestinationDefinition.defaultDatabase, "obsolete" -> SyncDestinationDefinition.defaultBlobDatabase)
   private val failure = WriteFailure(Instant.parse("2026-12-28T12:00:00Z"), FailureCause.Unreachable)
+
   private def summary(all: Set[String], confirmed: Set[String], failed: Set[String] = Set.empty) =
     InteractionSyncReport(all, confirmed, failed.map(_ -> failure).toMap).summary(places)
 
@@ -36,5 +37,12 @@ class InteractionSyncReportSpec extends FunSuite {
     assertEquals(current.status, Status.Failed)
     assertEquals(summary(Set("history", "database"), Set("history"), Set("database")).status, Status.Partial)
     assertEquals(summary(Set("database"), Set("database"), Set("database")).places.map(_.state), Seq(PlaceState.Confirmed))
+  }
+
+  test("two answers kept as one: a place counts once it confirmed both, and names a failure of either") {
+    val places = Set("history", "database")
+    val both = summary(places, places).and(summary(places, Set("history"), Set("database")))
+    assertEquals(both.places.map(_.state), Seq(PlaceState.Confirmed, PlaceState.Failed(failure)))
+    assertEquals(summary(places, places).and(summary(places, Set.empty)).status, Status.Unsynced)
   }
 }

@@ -12,6 +12,8 @@ import it.evadid.workbook.sync.destination.SyncDestinationDefinition.{LocalIndex
 import it.evadid.workbook.sync.destination.{BufferedSyncDestinationHandler, SyncDestinationDefinition, SyncDestinationHistoryHandler}
 import it.evadid.workbook.sync.destination.BufferedSyncDestinationHandler.Flushing
 import it.evadid.workbook.sync.{Application, SyncInformationWithContext, UsageContext}
+import it.evadid.workbook.abstractions.{InteractionEditorLabel, WorkbookLabel}
+import it.evadid.workbook.content.SiteRoute
 import it.evadid.workbook.model.InteractionInfo
 import it.evadid.workbook.sync.model.InteractionHistoryJson
 
@@ -25,6 +27,7 @@ case class HomepageInfo(
     userInfo: Option[AllUserInfo],
     displayInfo: AllDisplayInfo,
     languageMapStore: LanguageMapStorage,
+
     /** The open workbook's chosen level ([[it.evadid.workbook.elements.structure.LevelConfig.opening]]); the default
       * for workbooks offering none.
       */
@@ -32,7 +35,16 @@ case class HomepageInfo(
 ) {
 
 
-  override val toString: String = s"HomepageInfo(userInfo: $userInfo, workbookInfo: $workbookInfo)"
+  // Written only when asked: a workbook is large, and every change of the page makes a new state.
+  override def toString: String = s"HomepageInfo(userInfo: $userInfo, workbookInfo: $workbookInfo)"
+
+  /** The language maps whose texts the page shows first: the workbook chrome's, the editors', the login's and the open
+    * workbook's own ([[it.evadid.workbook.elements.structure.Workbook.languageMapIds]]), or the catalogue's without a
+    * workbook. Maps only some pages and renderers name in code (`WorkbookContentLabel`, e.g. the workbook editor's) are
+    * not among them: the page state does not know that page.
+    */
+  def shownLanguageMaps: Set[String] = Set(WorkbookLabel.languageMapId, InteractionEditorLabel.languageMapId, "login") ++
+    workbookInfo.fold(Set(SiteRoute.CatalogueTitle.languageMapId))(_.loadedWorkbook.languageMapIds)
 
   lazy val toContext = UsageContext(Application.Edusquirrel, workbookInfo.map(_.loadedWorkbook.workbookId), userInfo.map(_.user.id).getOrElse(UserId("[no user]")))
 

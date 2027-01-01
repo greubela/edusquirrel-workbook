@@ -206,7 +206,8 @@ object TurtleGradingLogic {
       case Circle(_, extent, None) => arc(extent.getOrElse(360.0))
       case ArcLeft(_, extent) => arc(extent)
       case ArcRight(_, extent) => arc(extent)
-      case Dot(_) => Right(256L)
+      // A dot's outline is traced as a full circle of ten-degree lines.
+      case Dot(_) => arc(360.0)
       case Forward(_) | Backward(_) | TurnLeft(_) | TurnRight(_) | SetHeading(_) | SetX(_) | SetY(_) | Goto(_, _) | PenUp | PenDown |
            Home | Clear | Reset => Right(1L)
       case PenSize(_) | Speed(_) | ShowTurtle | HideTurtle | Color(_) | Write(_) => Right(0L)

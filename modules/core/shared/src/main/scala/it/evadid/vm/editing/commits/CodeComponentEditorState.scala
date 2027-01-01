@@ -79,7 +79,7 @@ final case class CodeComponentEditorState(fullProgram: ProgrammingStateTextBased
 
   /** The box of the focused module's owner `owner` in [[diagram]] (a class several modules define: the first's). */
   def boxOf(owner: BeEntityName): Option[UmlClass] =
-    diagram.classes.find(box => box.sourceKey == owner && box.module.contains(focus)).orElse(diagram.classes.find(_.sourceKey == owner))
+    diagram.classes.find(box => box.sourceKey == owner && box.origin.definingModule.contains(focus)).orElse(diagram.classes.find(_.sourceKey == owner))
 
   /** The functions the source `code` of the focused module's owner `owner` declares (as shown, drafts included), each
     * with its entry in [[diagram]]: the box's functions are keyed by name and occurrence in declaration order, so the
@@ -235,7 +235,7 @@ final case class CodeComponentEditorState(fullProgram: ProgrammingStateTextBased
   /** Where the entry `key` of [[diagram]] is defined. */
   private def located(key: UmlEntityKey): Option[TemplateFunctions.Location] = for {
     box <- diagram.classes.find(_.name == key.className)
-    module <- box.module
+    module <- box.origin.definingModule
     path <- diagram.pathOf(key)
   } yield TemplateFunctions.Location(module, path)
 

@@ -6,6 +6,7 @@ import it.evadid.workbook.serialization.WorkbookElementFactory.constructorLayout
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.abstractions.{ElementId, WorkbookDisplayElement, WorkbookElement}
+import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.WorkbookLabel
 import it.evadid.workbook.elements.structure.ExerciseGroup
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementReference, WorkbookElementSerializable}
@@ -14,6 +15,8 @@ import upickle.implicits.key
 
 case class LabeledWorkbookElement[T <: WorkbookElement](override val elementId: ElementId, baseElement: T, label: WorkbookLabel) extends WorkbookDisplayElement {
   override lazy val childrenOfThisElement: Seq[WorkbookElement] = List(baseElement)
+
+  override def shownContents: Seq[WorkbookContent] = Seq(WorkbookContent(label.contentId))
 
   override val associatedFactory: WorkbookElementFactory[? <: WorkbookElement] = LabeledWorkbookElement.factory
 }

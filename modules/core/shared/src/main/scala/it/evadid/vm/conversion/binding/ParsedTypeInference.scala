@@ -1,12 +1,13 @@
 package it.evadid.vm.conversion.binding
 
+import it.evadid.vm.conversion.layer.Lineage
 import it.evadid.vm.conversion.neutral.*
 import it.evadid.vm.conversion.intrinsics.MathIntrinsics
 
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
 import it.evadid.vm.types.BeDataType
-import it.evadid.vm.conversion.binding.TypeEvidence.{agreed, arithmetic, isNumber, logic}
+import it.evadid.vm.conversion.binding.TypeEvidence.{arithmetic, isNumber, logic}
 
 /** Fills in the types an untyped source leaves out, before the shared tree is built, so that typed targets
   * such as Java receive compilable signatures.
@@ -21,15 +22,28 @@ import it.evadid.vm.conversion.binding.TypeEvidence.{agreed, arithmetic, isNumbe
   *    share, otherwise `AnyValue`; it never stays a function returning nothing.
   *  - An untyped module variable or local takes, at its declaration or else its first assignment, the one type all values
   *    assigned to it in its scope agree on ([[withVariableTypes]]).
+  *  - Objects of several classes agree on the nearest superclass they share, and a method and those overriding it on one
+  *    type for each parameter and the result ([[overriddenAlike]]).
   *  - A starting value that is the default of the variable's type ([[NeutralExpression.TypeDefault]]) is no evidence.
   *
   * Annotations in the source are kept; conflicting or missing evidence leaves a parameter untyped. Whole literals and integer-preserving operations infer `Integer`; mixed numeric evidence widens to `Numeric`.
   */
 private[conversion] object ParsedTypeInference {
+  /** What a round does about results it finds no type for. */
+  private enum Missing {
+    /** A method waits with its result for the results of those overriding it. */
+    case Awaited
+    /** A method takes the result those overriding it have so far. */
+    case Ignored
+    /** The result is any value. */
+    case AnyValue
+  }
+
   def infer(program: NeutralProgram): NeutralProgram = {
     // Signatures depend on each other through calls: rounds settle chains of helper functions before the
-    // remaining results fall back to `AnyValue`.
-    withVariableTypes(round(settled(program)(round(_, fallback = false)), fallback = true))
+    // remaining results fall back to `AnyValue`; methods wait for those overriding them as long as others settle.
+    val agreeing = settled(program)(round(_, Missing.Awaited))
+    withVariableTypes(round(settled(agreeing)(round(_, Missing.Ignored)), Missing.AnyValue))
   }
 
   /** `program` with each untyped variable typed at its untyped declaration, or else its first assignment, in its scope (the module, or a function or
@@ -84,7 +98,7 @@ private[conversion] object ParsedTypeInference {
     val values = assigned.filterNot((name, _) => excluded(name)).groupMap(_._1)(_._2)
 
     def step(known: Map[String, NeutralType]): Map[String, NeutralType] =
-      values.flatMap((name, assignedValues) => agreed(assignedValues.map(typeOf(_, outer ++ known, code))).filterNot(_ == NeutralType.AnyValue).map(name -> _))
+      values.flatMap((name, assignedValues) => code.agreed(assignedValues.map(typeOf(_, outer ++ known, code))).filterNot(_ == NeutralType.AnyValue).map(name -> _))
 
     settled(Map.empty[String, NeutralType])(step)
   }
@@ -114,16 +128,16 @@ private[conversion] object ParsedTypeInference {
     case other => bodies(other).flatMap(untypedDeclarations)
   }.toSet
 
-  private def round(program: NeutralProgram, fallback: Boolean): NeutralProgram = {
+  private def round(program: NeutralProgram, missing: Missing): NeutralProgram = {
     // Overloads differ in their number of parameters; a call reaches the one of its number of arguments.
     val code = KnownCode.of(program.statements)
     val moduleTypes = variableTypes(program.statements, Map.empty, code)
     val scopes = scopesOf(program.statements, moduleTypes, code)
-    val calls = scopes.flatMap(scope => expressionsIn(scope.statements).flatMap(call => argumentsOf(call).map(arguments => TypedCall(call, arguments.map(scope.typeOf)))))
+    val calls = scopes.flatMap(scope => expressionsIn(scope.statements).flatMap(call => argumentsOf(call).map(arguments => TypedCall(call, arguments.map(scope.typeOf), scope.code.self))))
     val assigned = scopes.flatMap(attributeAssignments)
-    NeutralProgram(program.statements.map(rewrite(_, code, calls, fallback, moduleTypes)).map {
+    NeutralProgram(overriddenAlike(program.statements, program.statements.map(rewrite(_, code, calls, missing == Missing.AnyValue, moduleTypes)), missing).map {
       case owner: S.ClassDef => owner.copy(fields = owner.fields.map(field =>
-        if field.typeHint.nonEmpty || !startsAsNone(field) then field else field.copy(typeHint = attributeType(owner.name, field.name, assigned))))
+        if field.typeHint.nonEmpty || !startsAsNone(field) then field else field.copy(typeHint = attributeType(owner.name, field.name, assigned, code))))
       case other => other
     })
   }
@@ -139,15 +153,33 @@ private[conversion] object ParsedTypeInference {
   private final case class KnownCode(callables: Map[(String, Int), S.FunctionDef], classes: Map[String, S.ClassDef],
       attributes: Map[(String, String), NeutralType] = Map.empty, self: Option[String] = None) {
     def in(owner: S.ClassDef): KnownCode = copy(self = Some(owner.name))
+
+    /** The class `name` and those it inherits from, nearest first. */
+    def lineage(name: String): Vector[S.ClassDef] = classes.get(name).fold(Vector.empty)(Inheritance.lineage(_, classes))
+
+    /** What `found` gives for the class `name` or else for the nearest superclass it gives something for. */
+    def inherited[T](name: String)(found: S.ClassDef => Option[T]): Option[T] = lineage(name).flatMap(found(_)).headOption
+
+    /** [[TypeEvidence.agreed]]; objects of several classes agree on the nearest superclass all of them have. */
+    def agreed(evidence: Seq[Option[NeutralType]]): Option[NeutralType] = TypeEvidence.agreed(evidence).orElse {
+      Lineage.nearestCommon(evidence.flatten.distinct.map {
+        case NeutralType.Named(name) => lineage(name).map(_.name)
+        case _ => Vector.empty
+      }).map(NeutralType.Named(_))
+    }
+
+    /** The class whose constructor makes an object of the class `name`, as far as one declares it. */
+    def constructing(name: String): Option[S.ClassDef] = Inheritance.constructing(lineage(name)).map(_._1)
   }
 
   private object KnownCode {
     def of(statements: Seq[NeutralStatement]): KnownCode = {
       val owners = statements.collect { case owner: S.ClassDef => owner }
-      val constructed = owners.map(owner => S.FunctionDef(owner.name, owner.methods.find(_.kind == NeutralFunctionKind.Constructor).fold(Nil)(_.parameters),
+      val classes = owners.map(owner => owner.name -> owner).toMap
+      val constructed = owners.map(owner => S.FunctionDef(owner.name, Inheritance.constructing(Inheritance.lineage(owner, classes)).fold(Nil)(_._2.parameters),
         Some(NeutralType.Named(owner.name)), Nil, NeutralFunctionKind.Constructor))
       val code = KnownCode((constructed ++ definitions(statements)).map(definition => (definition.name, definition.parameters.size) -> definition).toMap,
-        owners.map(owner => owner.name -> owner).toMap)
+        classes)
 
       // Attributes start with values of each other.
       def step(attributes: Map[(String, String), NeutralType]): Map[(String, String), NeutralType] = owners.flatMap { owner =>
@@ -159,6 +191,43 @@ private[conversion] object ParsedTypeInference {
       }.toMap
 
       code.copy(attributes = settled(Map.empty[(String, String), NeutralType])(step))
+    }
+  }
+
+  /** `typed`, the statements `read` with the types this round found, where a method and those overriding it agree on each
+    * type the source leaves out, as calls reach any of them.
+    */
+  private def overriddenAlike(read: Seq[NeutralStatement], typed: Seq[NeutralStatement], missing: Missing): Seq[NeutralStatement] = {
+    val code = KnownCode.of(typed)
+
+    def key(owner: String, method: S.FunctionDef) = (owner, method.name, method.parameters.size)
+
+    // Each overriding method with the class at the start of its family.
+    val families = code.classes.values.filter(_.superclass.nonEmpty).flatMap(owner => Inheritance.overriding(owner, code.classes).map((method, _) =>
+      key(owner.name, method) -> code.lineage(owner.name).filter(_.methods.exists(other => key("", other) == key("", method))).last.name)).toMap
+    if families.isEmpty then typed else {
+      def family(owner: String, method: S.FunctionDef) = key(families.getOrElse(key(owner, method), owner), method)
+
+      val members = code.classes.values.toSeq.flatMap(owner => owner.methods.map(method => family(owner.name, method) -> method))
+        .groupMap(_._1)(_._2)
+
+      read.zip(typed).map {
+        case (source: S.ClassDef, found: S.ClassDef) => found.copy(methods = source.methods.zip(found.methods).map { (declared, method) =>
+          members.getOrElse(family(source.name, method), Nil) match {
+            case alike if alike.size > 1 && method.kind == NeutralFunctionKind.Method => method.copy(
+              parameters = declared.parameters.zip(method.parameters).zipWithIndex.map { case ((source, parameter), index) =>
+                if source.typeHint.nonEmpty then parameter else parameter.copy(typeHint = code.agreed(alike.map(_.parameters.lift(index).flatMap(_.typeHint))))
+              },
+              // One that returns nothing has no result, and is none to wait for.
+              returnType = if declared.returnType.nonEmpty || !returnsValue(method.body) then declared.returnType else {
+                val results = alike.filter(other => other.returnType.nonEmpty || returnsValue(other.body)).map(_.returnType)
+                Option.when(missing != Missing.Awaited || results.forall(_.nonEmpty))(code.agreed(results)).flatten
+              })
+            case _ => method
+          }
+        })
+        case (_, other) => other
+      }
     }
   }
 
@@ -184,12 +253,13 @@ private[conversion] object ParsedTypeInference {
       statements.collect { case owner: S.ClassDef => functions(owner.methods, code.in(owner)) }.flatten)
   }
 
-  /** A call with the types of its arguments, as far as known. */
-  private final case class TypedCall(call: NeutralExpression, arguments: Seq[Option[NeutralType]])
+  /** A call in the code of the class `self`, if it is a class's, with the types of its arguments, as far as known. */
+  private final case class TypedCall(call: NeutralExpression, arguments: Seq[Option[NeutralType]], self: Option[String])
 
   private def argumentsOf(expression: NeutralExpression): Option[Seq[NeutralExpression]] = expression match {
     case E.Call(_, arguments) => Some(arguments)
     case E.Construct(_, arguments) => Some(arguments)
+    case E.ConstructSuper(arguments) => Some(arguments)
     case E.MethodCall(_, _, arguments) => Some(arguments)
     case _ => None
   }
@@ -208,8 +278,10 @@ private[conversion] object ParsedTypeInference {
   /** The type of the attribute `name` of `owner`, which starts as `None`: the one its `assigned` values agree on, if a
     * variable of that type can be empty in every language (Java's numbers and truth values cannot).
     */
-  private def attributeType(owner: String, name: String, assigned: Seq[AttributeAssignment]): Option[NeutralType] =
-    agreed(assigned.collect { case AttributeAssignment(receiver, `name`, valueType) if receiver.forall(_ == owner) => valueType })
+  private def attributeType(owner: String, name: String, assigned: Seq[AttributeAssignment], code: KnownCode): Option[NeutralType] =
+    code.agreed(assigned.collect { case AttributeAssignment(receiver, `name`, valueType)
+        if receiver.forall(found => found == owner || code.lineage(found).exists(_.name == owner)) => valueType
+      })
       .filterNot(found => isNumber(found) || found == NeutralType.Boolean)
 
   private def rewrite(statement: NeutralStatement, code: KnownCode, calls: Seq[TypedCall], fallback: Boolean,
@@ -257,25 +329,29 @@ private[conversion] object ParsedTypeInference {
     def reached(arguments: Seq[Option[NeutralType]]) = Option.when(reaches(arguments.size, index, method.parameters.size, overloaded))(arguments(index))
 
     val constructs = method.kind == NeutralFunctionKind.Constructor
+
+    def madeHere(name: String) = constructs && code.constructing(name).exists(_.name == owner)
+
     val passed = calls.flatMap {
-      case TypedCall(E.Construct(`owner`, _), arguments) if constructs => arguments.lift(index)
-      case TypedCall(E.Call(Seq(`owner`), _), arguments) if constructs => arguments.lift(index)
-      case TypedCall(E.Call(path, _), arguments) if !constructs && path.size > 1 && path.last == method.name => reached(arguments)
-      case TypedCall(E.MethodCall(_, method.name, _), arguments) if !constructs => reached(arguments)
+      case TypedCall(E.Construct(name, _), arguments, _) if madeHere(name) => arguments.lift(index)
+      case TypedCall(E.Call(Seq(name), _), arguments, _) if madeHere(name) => arguments.lift(index)
+      case TypedCall(E.ConstructSuper(_), arguments, self) if self.flatMap(code.classes.get).flatMap(_.superclass).exists(madeHere) => arguments.lift(index)
+      case TypedCall(E.Call(path, _), arguments, _) if !constructs && path.size > 1 && path.last == method.name => reached(arguments)
+      case TypedCall(E.MethodCall(_, method.name, _), arguments, _) if !constructs => reached(arguments)
       case _ => None
     }
     val used = expressionsIn(method.body).flatMap(usesAs(name, _, code))
-    agreed(passed).orElse(agreed(used))
+    code.agreed(passed).orElse(code.agreed(used))
   }
 
   private def parameterType(definition: S.FunctionDef, name: String, index: Int, code: KnownCode,
       calls: Seq[TypedCall]): Option[NeutralType] = {
     val overloaded = code.callables.keys.count(_._1 == definition.name) > 1
-    val passed = calls.collect { case TypedCall(E.Call(Seq(definition.name), _), arguments)
+    val passed = calls.collect { case TypedCall(E.Call(Seq(definition.name), _), arguments, _)
       if reaches(arguments.size, index, definition.parameters.size, overloaded) => arguments(index)
     }
     val used = expressionsIn(definition.body).flatMap(usesAs(name, _, code))
-    agreed(passed).orElse(agreed(used))
+    code.agreed(passed).orElse(code.agreed(used))
   }
 
   /** The types a direct use of `name` requires: an argument of a typed function, or an arithmetic operand. */
@@ -283,6 +359,8 @@ private[conversion] object ParsedTypeInference {
     expression match {
       case E.Call(Seq(callee), arguments) =>
         arguments.zipWithIndex.collect { case (E.Name(`name`), index) => argumentType(callee, arguments.size, index, code) }
+      case E.ConstructSuper(arguments) => code.self.flatMap(code.classes.get).flatMap(_.superclass).toSeq.flatMap(superclass =>
+        arguments.zipWithIndex.collect { case (E.Name(`name`), index) => argumentType(superclass, arguments.size, index, code) })
       case E.Binary(operator, E.Name(`name`), other) if arithmetic(operator) =>
         Seq(typeOf(other, Map.empty, code).filter(isNumber))
       case E.Binary(operator, other, E.Name(`name`)) if arithmetic(operator) =>
@@ -296,7 +374,7 @@ private[conversion] object ParsedTypeInference {
 
   private def returnedType(definition: S.FunctionDef, code: KnownCode, moduleTypes: Map[String, NeutralType]): Option[NeutralType] = {
     val locals = variableTypes(definition.body, moduleTypes ++ hinted(definition.parameters), code)
-    agreed(returns(definition.body).map(typeOf(_, locals, code)))
+    code.agreed(returns(definition.body).map(typeOf(_, locals, code)))
   }
 
   /** Source-order evidence for values passed through module variables and locals. Functions own their scopes. */
@@ -319,7 +397,9 @@ private[conversion] object ParsedTypeInference {
       case E.Literal(raw) => parsedType(TypeEvidence.literal(raw))
       case E.Name(name) => locals.get(name)
       case E.Self => code.self.map(NeutralType.Named(_))
-      case E.Member(receiver, name) => typeOf(receiver, locals, code).collect { case NeutralType.Named(owner) => owner -> name }.flatMap(code.attributes.get)
+      case E.Super => code.self.flatMap(code.classes.get).flatMap(_.superclass).map(NeutralType.Named(_))
+      case E.Member(receiver, name) => typeOf(receiver, locals, code).collect { case NeutralType.Named(owner) => owner }
+        .flatMap(code.inherited(_)(owner => code.attributes.get(owner.name -> name)))
       case E.MethodCall(receiver, name, arguments) => typeOf(receiver, locals, code).collect { case NeutralType.Named(owner) => owner }
         .flatMap(methodResult(_, name, arguments.size, code))
       case E.Unary(operator, _) if logic(operator) => Some(NeutralType.Boolean)
@@ -338,15 +418,16 @@ private[conversion] object ParsedTypeInference {
           case _ => None
         }
       case E.ListOf(_, Some(element)) => Some(NeutralType.ListOf(element))
-      case E.ListOf(items, None) if items.nonEmpty => agreed(items.map(typeOf(_, locals, code))).map(NeutralType.ListOf(_))
+      case E.ListOf(items, None) if items.nonEmpty => code.agreed(items.map(typeOf(_, locals, code))).map(NeutralType.ListOf(_))
       case E.ListFilled(_, value, element) => element.orElse(typeOf(value, locals, code)).map(NeutralType.ListOf(_))
+      case E.ListTable(_, _, value, element) => element.orElse(typeOf(value, locals, code)).map(item => NeutralType.ListOf(NeutralType.ListOf(item)))
       case E.SetOf(_, Some(element)) => Some(NeutralType.SetOf(element))
-      case E.SetOf(items, None) if items.nonEmpty => agreed(items.map(typeOf(_, locals, code))).map(NeutralType.SetOf(_))
+      case E.SetOf(items, None) if items.nonEmpty => code.agreed(items.map(typeOf(_, locals, code))).map(NeutralType.SetOf(_))
       case E.DictOf(_, Some((key, value))) => Some(NeutralType.DictOf(key, value))
       case E.DictOf(entries, None) if entries.nonEmpty =>
         for {
-          key <- agreed(entries.map((key, _) => typeOf(key, locals, code)))
-          value <- agreed(entries.map((_, value) => typeOf(value, locals, code)))
+          key <- code.agreed(entries.map((key, _) => typeOf(key, locals, code)))
+          value <- code.agreed(entries.map((_, value) => typeOf(value, locals, code)))
         } yield NeutralType.DictOf(key, value)
       case E.CollectionOperation(NeutralCollectionOperation.Contains, _, _) => Some(NeutralType.Boolean)
       case E.CollectionOperation(NeutralCollectionOperation.Update(operator), target, Seq(change)) => typeOf(E.Binary(operator, target, change), locals, code)
@@ -354,6 +435,7 @@ private[conversion] object ParsedTypeInference {
         case NeutralType.ListOf(item) if operation == NeutralCollectionOperation.ToList => NeutralType.ListOf(item)
         case NeutralType.SetOf(item) if operation == NeutralCollectionOperation.ToList => NeutralType.ListOf(item)
         case NeutralType.DictOf(key, _) if operation == NeutralCollectionOperation.ToList => NeutralType.ListOf(key)
+        case NeutralType.Text if operation == NeutralCollectionOperation.ToList => NeutralType.ListOf(NeutralType.Text)
         case NeutralType.ListOf(item) if operation == NeutralCollectionOperation.ToSet => NeutralType.SetOf(item)
         case NeutralType.SetOf(item) if operation == NeutralCollectionOperation.ToSet => NeutralType.SetOf(item)
         case NeutralType.DictOf(key, _) if operation == NeutralCollectionOperation.ToSet => NeutralType.SetOf(key)
@@ -373,7 +455,7 @@ private[conversion] object ParsedTypeInference {
 
   /** The result type of the method `name` of the class `owner` that a call with `arity` arguments reaches. */
   private def methodResult(owner: String, name: String, arity: Int, code: KnownCode): Option[NeutralType] =
-    code.classes.get(owner).flatMap(_.methods.find(method => method.name == name && method.parameters.size == arity)).flatMap(_.returnType)
+    code.inherited(owner)(_.methods.find(method => method.name == name && method.parameters.size == arity)).flatMap(_.returnType)
       .filterNot(_ == NeutralType.AnyValue)
 
   /** A type as evidence: only numbers, truth values and text are; other types give none. */
@@ -423,8 +505,10 @@ private[conversion] object ParsedTypeInference {
     case E.MethodCall(receiver, _, arguments) => subexpressions(receiver) ++ arguments.flatMap(subexpressions)
     case E.Member(receiver, _) => subexpressions(receiver)
     case E.Construct(_, arguments) => arguments.flatMap(subexpressions)
+    case E.ConstructSuper(arguments) => arguments.flatMap(subexpressions)
     case E.ListOf(items, _) => items.flatMap(subexpressions)
     case E.ListFilled(length, value, _) => subexpressions(length) ++ subexpressions(value)
+    case E.ListTable(rows, columns, value, _) => Seq(rows, columns, value).flatMap(subexpressions)
     case E.Index(receiver, index, _, _) => subexpressions(receiver) ++ subexpressions(index)
     case E.ListOperation(_, list, arguments, _, _) => subexpressions(list) ++ arguments.flatMap(subexpressions)
     case E.SetOf(items, _) => items.flatMap(subexpressions)

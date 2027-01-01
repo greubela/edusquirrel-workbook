@@ -43,7 +43,7 @@ private[conversion] enum NeutralCountDirection {
 /** The operations on a value the source knows to be a list, whatever type is known for it (Snap's list blocks). */
 private[conversion] enum NeutralListOperation {
   case Get, Set, Append, Length, IndexOf, RemoveAt, Insert
-  /** A new list of the items from a start up to an end position: Python `xs[a:b]` (bounds counted from the end when
+  /** A new list of the items from a start up to an end position, or that part of a text: Python `xs[a:b]` (bounds counted from the end when
     * negative, as indices), Snap's own `list slice` block.
     */
   case Slice
@@ -117,11 +117,13 @@ private[conversion] object NeutralStatement {
     case _: ClassDef | _: Global | _: Comment | Pass => None
   }
 
-  /** `source` is retained so that unsupported classes can be reported with their text; `origin` is the definition's span
+  /** A class, deriving from the class `superclass` if it has one. `source` is retained so that unsupported classes can be
+    * reported with their text; `origin` is the definition's span
     * in a text, where reading knows one (Snap's classes have none).
     */
   final case class ClassDef(name: String, fields: Seq[Field], methods: Seq[FunctionDef], source: String,
-      visibility: BeVisibility = BeVisibility.Package, origin: Option[CodeLocation] = None) extends NeutralStatement
+      visibility: BeVisibility = BeVisibility.Package, origin: Option[CodeLocation] = None, superclass: Option[String] = None)
+    extends NeutralStatement
 
   /** A class attribute. A class-level default has `initial`; an instance field assigned in a method
     * keeps that `assigned` value with the method's parameters, which only determine the field type.
@@ -130,10 +132,12 @@ private[conversion] object NeutralStatement {
       assigned: Option[(NeutralExpression, Seq[NeutralParameter])] = None, isStatic: Boolean = false,
       visibility: BeVisibility = BeVisibility.Public, origin: Option[CodeLocation] = None)
 
-  /** `visibility` applies to methods and constructors. */
+  /** `visibility` applies to methods and constructors; `marksOverriding` tells that the source says the method overrides one
+    * (Java's `@Override`).
+    */
   final case class FunctionDef(name: String, parameters: Seq[NeutralParameter], returnType: Option[NeutralType],
       body: Seq[NeutralStatement], kind: NeutralFunctionKind, origin: Option[CodeLocation] = None,
-      visibility: BeVisibility = BeVisibility.Public) extends NeutralStatement
+      visibility: BeVisibility = BeVisibility.Public, marksOverriding: Boolean = false) extends NeutralStatement
 
   /** Python `global a, b`: the enclosing function assigns these module variables. */
   final case class Global(names: Seq[String]) extends NeutralStatement
@@ -254,6 +258,9 @@ private[conversion] object NeutralExpression {
   /** Python `self`, Java `this`. */
   case object Self extends NeutralExpression
 
+  /** The current object seen as one of its superclass, as the receiver of a method: Python `super()`, Java `super`. */
+  case object Super extends NeutralExpression
+
   final case class Unary(operator: NeutralOperator, operand: NeutralExpression) extends NeutralExpression
 
   final case class Binary(operator: NeutralOperator, left: NeutralExpression, right: NeutralExpression) extends NeutralExpression
@@ -265,6 +272,9 @@ private[conversion] object NeutralExpression {
   final case class MethodCall(receiver: NeutralExpression, name: String, arguments: Seq[NeutralExpression]) extends NeutralExpression
 
   final case class Member(receiver: NeutralExpression, name: String) extends NeutralExpression
+
+  /** The superclass's constructor setting up its part of the current object: Python `super().__init__(…)`, Java `super(…)`. */
+  final case class ConstructSuper(arguments: Seq[NeutralExpression]) extends NeutralExpression
 
   /** Explicit construction, Java `new Walker(…)`; Python constructs by calling the class. */
   final case class Construct(className: String, arguments: Seq[NeutralExpression]) extends NeutralExpression
@@ -290,6 +300,12 @@ private[conversion] object NeutralExpression {
     * `Collections.nCopies(n, v)`.
     */
   final case class ListFilled(length: NeutralExpression, value: NeutralExpression, element: Option[NeutralType] = None) extends NeutralExpression
+
+  /** A new list of `rows` new lists, each of `columns` copies of `value`: Java `new int[n][m]` (with the type's default),
+    * Python `[[v] * m for _ in range(n)]`.
+    */
+  final case class ListTable(rows: NeutralExpression, columns: NeutralExpression, value: NeutralExpression, element: Option[NeutralType] = None)
+    extends NeutralExpression
 
   /** An item of a list, Python and Java arrays `xs[i]`, or a dictionary's value (Python `d[k]`). With `fromEnd` (Python),
     * a negative whole-number index of a list counts from its end: the binder, which knows the receiver's type, makes
@@ -329,8 +345,10 @@ private[conversion] object NeutralExpression {
       case MethodCall(receiver, name, arguments) => MethodCall(go(receiver), name, arguments.map(go))
       case Member(receiver, name) => Member(go(receiver), name)
       case Construct(className, arguments) => Construct(className, arguments.map(go))
+      case ConstructSuper(arguments) => ConstructSuper(arguments.map(go))
       case ListOf(items, element) => ListOf(items.map(go), element)
       case ListFilled(length, item, element) => ListFilled(go(length), go(item), element)
+      case ListTable(rows, columns, item, element) => ListTable(go(rows), go(columns), go(item), element)
       case value: Index => value.copy(receiver = go(value.receiver), index = go(value.index))
       case value: ListOperation => value.copy(list = go(value.list), arguments = value.arguments.map(go))
       case SetOf(items, element) => SetOf(items.map(go), element)

@@ -19,7 +19,7 @@ import it.evadid.vm.naming.SourceNames
   * program defines so at module level is renamed with a trailing underscore wherever it stands (a function `len` and
   * its calls become `len_`), as writers keep such names apart ([[SourceNames.identifier]]). A method or field keeps
   * its name, as it is reached through its class or instance. Only a library the program holds as its own
-  * definitions (Java's `WorkbookText`) shadows the spellings that name it ([[IntrinsicSpelling.shadowedBy]]).
+  * definitions (Java's `WorkbookHelper`) shadows the spellings that name it ([[IntrinsicSpelling.shadowedBy]]).
   */
 private[conversion] final case class ReadIntrinsicCalls(language: ProgrammingLanguage) extends SameTypePattern[NeutralProgram] {
   override val id = s"intrinsics-read-${PipelineSteps.languagePrefix(language)}"

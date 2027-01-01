@@ -111,6 +111,14 @@ each:
   as written; entries carry their `StructurePath` and a warning sign for conversion changes (`UmlClassDiagram.entityOf`);
   «library» boxes from dependencies (`libraryUmlDiagram`), dashed «unknown» boxes from the analysis
   (`unknownUmlDiagram`).
+- **Unused commands:** a «library» box lists what the program uses (`ProgramAnalysis.usedPaths`, compared with
+  `UmlMember.paths`); its last row shows or hides the rest, when that is at least two members (`LibraryMembers`).
+  The opened libraries are `UmlDisplayConfig.showUnusedDetails`, saved with the profile. Besides the answer's own
+  dependencies, any library the program uses has a box (`UmlClassDiagram.ofProgram`), so `WorkbookHelper` and `Math`
+  appear with their first use. The paths are searched in the normalized program of all its modules
+  (`ProgrammingStateConverter.libraryUses`), which writes every spelling of a command as the boxes name it: `fd(10)`
+  counts as `turtle.forward`, and Python's `math.pow`, normalized to `**`, as no use. A Python name alone counts only
+  when the normalized program imports it, so the program's own `forward` is not the turtle's.
 - **Green flags:** each [main method](programming-conversions.md#main-methods) has a flag in its diagram row
   (`UmlStructureSelector.MainFlags`, the accessible one) and in the gutter (`CodeMirrorEditor.RunFlag`). A click
   force-commits and runs that main (`EvaEditorContext.runMain`, `AnnotationRequest.Run` from `ProgramEntry.Startup(main)`), following Run's
