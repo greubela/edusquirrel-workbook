@@ -122,9 +122,9 @@ case class CreatePrimmPythonWorkbook(edition: PrimmEdition) extends WorkbookFact
     val sampleSolution = checks.collectFirst { case PrimmCheck.Draws(solution) => program(solution) }
     val exercise = ProgrammingExercise(ElementId(id), program(start), ProgrammingEditorConfig.python, ProgrammingGraders(checks.map(grader(id, _)), hintTask = task,
       sampleSolution = sampleSolution, hintCards = hints), task, previews = sheet.preview)
-    // The line of an editor starting from a program whose drawing is to be predicted would give the drawing away: it
-    // shows at most the drawing to recreate, and the editor what the answer draws.
-    if sheet.predictsRun && start == sheet.program then
+    // The line shows the drawing to recreate in its own colours rather than compared with the answer, and no drawing
+    // where the start's would give away what is to be predicted; the editor shows what the answer draws.
+    if sampleSolution.nonEmpty || sheet.predictsRun && start == sheet.program then
       exercise.copy(previews = ExercisePreviews.Listed(exercise.previewsFromGraders.side, exercise.previewsFromGraders.side))
     else exercise
   }

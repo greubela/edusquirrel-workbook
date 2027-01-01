@@ -284,9 +284,6 @@
     "markdown": "Der Befehl `turtle.right(45)` dreht die Turtle um 45 Grad nach rechts, während `turtle.right(90)` sie um 90 Grad nach rechts dreht."
   },
   "turtleEinstiegT3S2Task": "Führe die beiden vorherigen Änderungen nacheinander durch und überprüfe deine Vorhersagen, indem du den Code jeweils ausführst.",
-  "turtleEinstiegT3S3Task": {
-    "markdown": "Füge wieder den ursprünglichen Code ein. Ändere den Code so ab, dass statt der Buchstaben `a` und `b` die Variablen `x` und `y` verwendet werden. Beschreibe anschließend, was du geändert hast und warum der Code weiterhin funktioniert."
-  },
   "turtleEinstiegT4Title": "Neuen Code schreiben",
   "turtleEinstiegT4S0Task": "Schreibe nun Code, der die gleiche Grafik zeichnet wie der ursprüngliche Code, aber die Farben in umgekehrter Reihenfolge verwendet (also zuerst gelb, dann grün, dann blau, dann rot).",
   "turtleEinstiegT4S0Hint0": {
@@ -465,7 +462,7 @@
     "markdown": "Denk daran, dass die Schleife so lange ausgeführt wird, wie die Bedingung `laenge < 200` erfüllt ist."
   },
   "turtleWhileT3S5Task": {
-    "markdown": "Verändere den ursprünglichen Code so, dass in der Bedingung der Schleife in Zeile 6 der Vergleichsoperator größer als (`>`) verwendet wird. Das Endergebnis soll dabei unverändert bleiben."
+    "markdown": "Verändere den ursprünglichen Code so, dass in der Bedingung der Schleife in Zeile 6 der Vergleichsoperator größer als (`>`) verwendet wird. Die Spirale soll dieselben Seitenlängen behalten, aber von außen nach innen gezeichnet werden."
   },
   "turtleWhileT3S5Hint0": "Die Reihenfolge, in der die Zielgrafik gezeichnet wird, ändert sich durch diese Anpassung.",
   "turtleWhileT3S5Hint1": {
@@ -475,21 +472,16 @@
     "markdown": "Greife statt auf eine Addition auf eine Subtraktion der Variable `laenge` zurück."
   },
   "turtleWhileT4Title": "Neuen Code schreiben",
-  "turtleWhileT4S0Task": "Schreibe Code, der ein ähnliches Muster wie in den vorherigen Aufgaben für ein Dreieck erzeugt.",
+  "turtleWhileT4S0Task": "Schreibe Code, der ein ähnliches Muster wie in den vorherigen Aufgaben für ein Dreieck erzeugt. Jede Seite soll 10 Pixel länger sein als die vorherige.",
   "turtleWhileT4S0Hint0": "Kopiere die Struktur des ursprünglichen Codes und passe unter anderem den Winkel an.",
   "turtleWhileT4S1Task": "Schreibe Code, der ein ähnliches Muster wie in den vorherigen Aufgaben für ein Sechseck erzeugt.",
   "turtleWhileT4S1Hint0": "Kopiere die Struktur des ursprünglichen Codes und passe unter anderem den Winkel an.",
-  "turtleWhileT4S2Task": "Schreibe Code, der die Turtle in einer Endlosschleife im Kreis laufen lässt.",
-  "turtleWhileT4S2Hint0": {
-    "markdown": "Eine Endlosschleife kann mit einer `while`-Schleife erzeugt werden, deren Bedingung immer wahr ist, z. B. `while True:`."
+  "turtleWhileT4S2Task": {
+    "markdown": "Schreibe Code, der die Turtle mit einer `while`-Schleife einmal im Kreis laufen lässt: in Schritten von 5 Pixeln und Drehungen von 5 Grad nach rechts."
   },
-  "turtleWhileT4S3Task": "Schreibe Code, der das folgende Bildmuster erzeugt:",
-  "turtleWhileT4S3Image": {
-    "image": "primmPython/turtle-schleife-dreiecke.png",
-    "copyright": {
-      "licence": "cc-by-nc-sa-4.0",
-      "author": "Maximilian Droste"
-    }
+  "turtleWhileT4S2Hint0": "Zähle in einer Variablen mit, um wie viel Grad sich die Turtle schon gedreht hat. Nach 360 Grad ist der Kreis geschlossen.",
+  "turtleWhileT4S3Task": {
+    "markdown": "Schreibe Code, der die Vorlage in der Farbe `magenta` nachzeichnet."
   },
   "turtleWhileT4S3Hint0": "Die Turtle zeichnet regelmässige Dreiecke, wobei das erste Dreieck die Seitenlänge s = 300 hat, das zweite 290, das dritte 280, und so weiter.",
   "turtleWhileT4S3Hint1": "Nach jedem Dreieck folgt eine Drehung um 10° nach rechts.",
@@ -672,15 +664,7 @@
     "markdown": "Nutze deine bisherigen Lösungen aus den vorherigen Arbeitsblättern mit der `while`-Schleife als Vorlage."
   },
   "turtleForT4S1Task": {
-    "markdown": "Schreibe Code, der mithilfe einer `for`-Schleife eine immer größer werdende quadratische Spirale wie auf dem Bild erzeugt. Die `turtle.pencolor` wurde auf `magenta` gesetzt, die erste Seitenlänge ist 10 Pixel lang, die längste Seitenlänge soll nicht größer als 220 Pixel lang sein und die Länge soll immer 10 Pixel länger werden. Greif auf die Tipps unter der Aufgabe zurück, um dir Lösungsteile vorgeben zu lassen."
-  },
-  "turtleForT4S1Image": {
-    "image": "primmPython/turtle-schleife-spirale-for.png",
-    "caption": "Eine quadratische Spirale in Magenta, die mit der Turtle-Grafik gezeichnet wurde. Die Spirale beginnt in der Mitte und wächst nach außen hin immer weiter",
-    "copyright": {
-      "licence": "cc-by-nc-sa-4.0",
-      "author": "Maximilian Droste"
-    }
+    "markdown": "Schreibe Code, der mithilfe einer `for`-Schleife die immer größer werdende quadratische Spirale der Vorlage zeichnet, in der Farbe `magenta`. Die erste Seite ist 10 Pixel lang, jede weitere 10 Pixel länger und die längste 210 Pixel lang. Greif auf die Tipps unter der Aufgabe zurück, um dir Lösungsteile vorgeben zu lassen."
   },
   "turtleForT4S1Hint0": {
     "markdown": "Gib in der `range`-Funktion drei Parameter an: den Startwert (10), den Endwert (220) und die Schrittweite (10)."
@@ -897,21 +881,15 @@
   },
   "turtleVerzweigungenT4Title": "Neuen Code schreiben",
   "turtleVerzweigungenT4S0Task": {
-    "markdown": "Schreibe Code, der mithilfe einer `for`-Schleife ein Quadrat zeichnet. Dabei sollen die ungeraden Seiten des Quadrats rot und die geraden Seiten grün sein. *Hinweis: Der Editor enthält bereits eine Starthilfe.*"
+    "markdown": "Schreibe Code, der mithilfe einer `for`-Schleife ein Quadrat zeichnet. Ist `i` gerade, soll die Seite grün sein, sonst rot. *Hinweis: Der Editor enthält bereits eine Starthilfe.*"
   },
-  "turtleVerzweigungenT4S0Hint0": "Ergänze in der Starthilfe eine Bedingung, die überprüft, ob die Seite gerade oder ungerade ist.",
+  "turtleVerzweigungenT4S0Hint0": {
+    "markdown": "Ergänze in der Starthilfe eine Bedingung, die überprüft, ob `i` gerade oder ungerade ist."
+  },
   "turtleVerzweigungenT4S0Hint1": {
     "markdown": "Nutze den Modulo-Operator `%`, um zu überprüfen, ob die Zahl in der Variable `i` gerade oder ungerade ist."
   },
-  "turtleVerzweigungenT4S1Task": "Schreibe Code, der mithilfe einer beliebigen Schleife eine Spirale zeichnet. Dabei soll die Spirale bei Seitenlängen unter 100 Pixel blau sein, ansonsten orange.",
-  "turtleVerzweigungenT4S1Image": {
-    "image": "primmPython/turtle-ifelse-spirale.png",
-    "caption": "Beispiel einer Spirale, die aus vielen Linien besteht, die sich immer weiter nach außen drehen. Die inneren Linien sind blau, die äußeren orange",
-    "copyright": {
-      "licence": "cc-by-nc-sa-4.0",
-      "author": "Maximilian Droste"
-    }
-  },
+  "turtleVerzweigungenT4S1Task": "Schreibe Code, der mithilfe einer beliebigen Schleife die Spirale der Vorlage zeichnet. Die erste Seite ist 10 Pixel lang und jede weitere 5 Pixel länger, solange sie kürzer als 200 Pixel ist. Seiten unter 100 Pixel sollen blau sein, alle anderen orange.",
   "turtleVerzweigungenT4S1Hint0": "Nutze deine bisherigen Lösungen aus den vorherigen Arbeitsblättern und ergänze diese um eine Verzweigung.",
   "turtleVerzweigungenT5Title": "Zusatzaufgaben: Muster aus Punkten",
   "turtleVerzweigungenT5S0Task": {
@@ -926,18 +904,10 @@
     }
   },
   "turtleVerzweigungenT5S1Task": {
-    "markdown": "Schreibe Code, der das folgende Bild erzeugt. Nutze dazu zwei ineinander verschachtelte `for`-Schleifen und eine Verzweigung. *Hinweis: Der Editor enthält bereits eine Starthilfe.*"
-  },
-  "turtleVerzweigungenT5S1Image": {
-    "image": "primmPython/turtle-ifelse-punkte.png",
-    "caption": "Es werden viele Punkte in einem quadratischen Muster angezeigt. Die linke obere Hälfte ist dabei grün, die rechte untere rot",
-    "copyright": {
-      "licence": "cc-by-nc-sa-4.0",
-      "author": "Maximilian Droste"
-    }
+    "markdown": "Schreibe Code, der die grünen und roten Punkte der Vorlage zeichnet. Nutze dazu zwei ineinander verschachtelte `for`-Schleifen und eine Verzweigung. *Hinweis: Der Editor enthält bereits eine Starthilfe.*"
   },
   "turtleVerzweigungenT5S1Hint0": {
-    "markdown": "Ergänze in der Starthilfe eine Bedingung, die überprüft, ob die Summe von `i` und `j` kleiner oder größer als 0 ist."
+    "markdown": "Ergänze in der Starthilfe eine Bedingung, die überprüft, ob `i` größer als `j` ist."
   },
   "verzweigungenTitle": "Wenn es nicht nur eine Option gibt: Komplexe Verzweigungen in Python",
   "verzweigungenDescription": {

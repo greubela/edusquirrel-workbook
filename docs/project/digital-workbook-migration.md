@@ -116,6 +116,11 @@ structure `PrimmPythonCourse` with the checks of the programming tasks, and the 
   answers ("die zu setzende Farbe", English or Danish answers); choices →
   `contentChoice` with per-option `explanations`; code → Python `ProgrammingExercise`, showing the console beside the
   editor unless it draws, with the editor's AI hints beside Max's hint cards (`ProgrammingGraders.hintCards`).
+- Drawing tasks are shape recreation with colours (`PrimmCheck.Draws`): the line shows the target, which replaces Max's
+  picture, and the editor compares the answer with it. Texts give the numbers and colours the target needs. Without a
+  target stay drawings at random, and the tasks that change only the labels (`turtle.write`), which are not compared.
+  An endless loop cannot be run to its end, so the turtle walks around the circle once. The grid of dots has 7 × 7 dots
+  instead of 20 × 20, which would exceed the comparison's limit (`TurtleGradingLogic`).
 - A question about values while the program runs → `AnswerTableInteraction` with expected answers instead of
   free text, which could not be checked (`PrimmAnswer.Table`, `i` and `laenge` in each pass of
   their loops, the outputs of the list sheet); its task text is our own.

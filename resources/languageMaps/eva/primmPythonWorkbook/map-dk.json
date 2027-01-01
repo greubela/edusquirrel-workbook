@@ -274,7 +274,9 @@
   "turtleEinstiegT3S0Hint0": {
     "markdown": "Kommandoen `turtle.left(90)` drejer turtlen 90 grader til venstre, mens `turtle.right(90)` drejer den 90 grader til højre."
   },
-  "turtleEinstiegT3S1Task": {"markdown": "Beskriv, hvilken udskrift du forventer, når koden køres, hvis du erstatter kommandoerne `turtle.right(90)` med `turtle.right(45)`."},
+  "turtleEinstiegT3S1Task": {
+    "markdown": "Beskriv, hvilken udskrift du forventer, når koden køres, hvis du erstatter kommandoerne `turtle.right(90)` med `turtle.right(45)`."
+  },
   "turtleEinstiegT3S1Phrasing": {
     "markdown": "- Koden tegner ...\n- I modsætning til den oprindelige kode ..."
   },
@@ -282,9 +284,6 @@
     "markdown": "Kommandoen `turtle.right(45)` drejer turtlen 45 grader til højre, mens `turtle.right(90)` drejer den 90 grader til højre."
   },
   "turtleEinstiegT3S2Task": "Foretag de to foregående ændringer efter hinanden, og kontrollér dine forudsigelser ved at køre koden hver gang.",
-  "turtleEinstiegT3S3Task": {
-    "markdown": "Indsæt den oprindelige kode igen. Ændr koden, så variablerne `x` og `y` bruges i stedet for bogstaverne `a` og `b`. Beskriv derefter, hvad du har ændret, og hvorfor koden stadig virker."
-  },
   "turtleEinstiegT4Title": "Skriv ny kode",
   "turtleEinstiegT4S0Task": "Skriv nu kode, der tegner den samme grafik som den oprindelige kode, men bruger farverne i omvendt rækkefølge (altså først gul, så grøn, så blå, så rød).",
   "turtleEinstiegT4S0Hint0": {
@@ -463,7 +462,7 @@
     "markdown": "Husk, at løkken udføres, så længe betingelsen `laenge < 200` er opfyldt."
   },
   "turtleWhileT3S5Task": {
-    "markdown": "Ændr den oprindelige kode, så løkkens betingelse i linje 6 bruger sammenligningsoperatoren større end (`>`). Slutresultatet skal forblive uændret."
+    "markdown": "Ændr den oprindelige kode, så løkkens betingelse i linje 6 bruger sammenligningsoperatoren større end (`>`). Spiralen skal beholde de samme sidelængder, men tegnes udefra og indad."
   },
   "turtleWhileT3S5Hint0": "Denne ændring ændrer rækkefølgen, som målgrafikken tegnes i.",
   "turtleWhileT3S5Hint1": {
@@ -473,21 +472,16 @@
     "markdown": "Brug en subtraktion fra variablen `laenge` i stedet for en addition."
   },
   "turtleWhileT4Title": "Skriv ny kode",
-  "turtleWhileT4S0Task": "Skriv kode, der laver et lignende mønster som i de foregående opgaver for en trekant.",
+  "turtleWhileT4S0Task": "Skriv kode, der laver et lignende mønster som i de foregående opgaver for en trekant. Hver side skal være 10 pixels længere end den forrige.",
   "turtleWhileT4S0Hint0": "Kopiér strukturen fra den oprindelige kode, og tilpas blandt andet vinklen.",
   "turtleWhileT4S1Task": "Skriv kode, der laver et lignende mønster som i de foregående opgaver for en sekskant.",
   "turtleWhileT4S1Hint0": "Kopiér strukturen fra den oprindelige kode, og tilpas blandt andet vinklen.",
-  "turtleWhileT4S2Task": "Skriv kode, der lader turtlen gå rundt i en cirkel i en uendelig løkke.",
-  "turtleWhileT4S2Hint0": {
-    "markdown": "En uendelig løkke kan laves med en `while`-løkke, hvis betingelse altid er sand, f.eks. `while True:`."
+  "turtleWhileT4S2Task": {
+    "markdown": "Skriv kode, der med en `while`-løkke lader turtlen gå én gang rundt i en cirkel: i skridt på 5 pixels og drejninger på 5 grader til højre."
   },
-  "turtleWhileT4S3Task": "Skriv kode, der laver følgende mønster:",
-  "turtleWhileT4S3Image": {
-    "image": "primmPython/turtle-schleife-dreiecke.png",
-    "copyright": {
-      "licence": "cc-by-nc-sa-4.0",
-      "author": "Maximilian Droste"
-    }
+  "turtleWhileT4S2Hint0": "Hold styr på i en variabel, hvor mange grader turtlen allerede har drejet. Efter 360 grader er cirklen lukket.",
+  "turtleWhileT4S3Task": {
+    "markdown": "Skriv kode, der tegner forlægget efter i farven `magenta`."
   },
   "turtleWhileT4S3Hint0": "Turtlen tegner ligesidede trekanter: den første trekant har sidelængden s = 300, den anden 290, den tredje 280 og så videre.",
   "turtleWhileT4S3Hint1": "Efter hver trekant drejer turtlen 10° til højre.",
@@ -572,7 +566,9 @@
   "turtleForT1S0Task": "Kør koden i “Beskriv koden”.",
   "turtleForT1S1Task": "Sammenlign resultatet med din forudsigelse, og forklar, om og hvorfor din forudsigelse var korrekt, eller hvorfor resultatet afviger.",
   "turtleForT2Title": "Analysér koden",
-  "turtleForT2S0Task": {"markdown": "Angiv, hvilken slags værdi der kan gives i parenteserne til funktionen `turtle.pencolor()` i linje 3."},
+  "turtleForT2S0Task": {
+    "markdown": "Angiv, hvilken slags værdi der kan gives i parenteserne til funktionen `turtle.pencolor()` i linje 3."
+  },
   "turtleForT2S0Hint0": "Overvej, hvilke andre værdier der blev brugt i denne funktion i de foregående arbejdsark.",
   "turtleForT2S0Hint1": "Hvad skal ordet 'red' stå for?",
   "turtleForT2S0Explanation": {
@@ -668,15 +664,7 @@
     "markdown": "Brug dine løsninger med `while`-løkken fra de tidligere arbejdsark som skabelon."
   },
   "turtleForT4S1Task": {
-    "markdown": "Skriv kode, der ved hjælp af en `for`-løkke laver en stadigt voksende kvadratisk spiral som på billedet. `turtle.pencolor` er sat til `magenta`, den første side er 10 pixels lang, den længste side må ikke være længere end 220 pixels, og længden skal hver gang vokse med 10 pixels. Brug hintene under opgaven for at få dele af løsningen."
-  },
-  "turtleForT4S1Image": {
-    "image": "primmPython/turtle-schleife-spirale-for.png",
-    "caption": "En kvadratisk spiral i magenta tegnet med turtle-grafik. Spiralen begynder i midten og vokser hele tiden udad",
-    "copyright": {
-      "licence": "cc-by-nc-sa-4.0",
-      "author": "Maximilian Droste"
-    }
+    "markdown": "Skriv kode, der ved hjælp af en `for`-løkke tegner forlæggets stadigt voksende kvadratiske spiral i farven `magenta`. Den første side er 10 pixels lang, hver af de næste 10 pixels længere og den længste 210 pixels lang. Brug hintene under opgaven for at få dele af løsningen."
   },
   "turtleForT4S1Hint0": {
     "markdown": "Angiv tre parametre i `range`-funktionen: startværdien (10), slutværdien (220) og skridtlængden (10)."
@@ -893,21 +881,15 @@
   },
   "turtleVerzweigungenT4Title": "Skriv ny kode",
   "turtleVerzweigungenT4S0Task": {
-    "markdown": "Skriv kode, der tegner et kvadrat ved hjælp af en `for`-løkke. Kvadratets ulige sider skal være røde og de lige sider grønne. *Bemærk: Editoren indeholder allerede en starthjælp.*"
+    "markdown": "Skriv kode, der tegner et kvadrat ved hjælp af en `for`-løkke. Hvis `i` er lige, skal siden være grøn, ellers rød. *Bemærk: Editoren indeholder allerede en starthjælp.*"
   },
-  "turtleVerzweigungenT4S0Hint0": "Tilføj en betingelse i starthjælpen, der kontrollerer, om siden er lige eller ulige.",
+  "turtleVerzweigungenT4S0Hint0": {
+    "markdown": "Tilføj en betingelse i starthjælpen, der kontrollerer, om `i` er lige eller ulige."
+  },
   "turtleVerzweigungenT4S0Hint1": {
     "markdown": "Brug modulo-operatoren `%` til at kontrollere, om tallet i variablen `i` er lige eller ulige."
   },
-  "turtleVerzweigungenT4S1Task": "Skriv kode, der tegner en spiral ved hjælp af en vilkårlig løkke. Spiralen skal være blå ved sidelængder under 100 pixels og ellers orange.",
-  "turtleVerzweigungenT4S1Image": {
-    "image": "primmPython/turtle-ifelse-spirale.png",
-    "caption": "Eksempel på en spiral af mange linjer, der drejer længere og længere udad. De inderste linjer er blå, de yderste orange",
-    "copyright": {
-      "licence": "cc-by-nc-sa-4.0",
-      "author": "Maximilian Droste"
-    }
-  },
+  "turtleVerzweigungenT4S1Task": "Skriv kode, der tegner forlæggets spiral ved hjælp af en vilkårlig løkke. Den første side er 10 pixels lang, og hver af de næste er 5 pixels længere, så længe den er kortere end 200 pixels. Sider under 100 pixels skal være blå, alle andre orange.",
   "turtleVerzweigungenT4S1Hint0": "Brug dine løsninger fra de tidligere arbejdsark, og tilføj en forgrening til dem.",
   "turtleVerzweigungenT5Title": "Ekstraopgaver: mønstre af prikker",
   "turtleVerzweigungenT5S0Task": {
@@ -922,17 +904,11 @@
     }
   },
   "turtleVerzweigungenT5S1Task": {
-    "markdown": "Skriv kode, der laver følgende billede. Brug to indlejrede `for`-løkker og en forgrening. *Bemærk: Editoren indeholder allerede en starthjælp.*"
+    "markdown": "Skriv kode, der tegner forlæggets grønne og røde prikker. Brug to indlejrede `for`-løkker og en forgrening. *Bemærk: Editoren indeholder allerede en starthjælp.*"
   },
-  "turtleVerzweigungenT5S1Image": {
-    "image": "primmPython/turtle-ifelse-punkte.png",
-    "caption": "Mange prikker vist i et kvadratisk mønster. Den øverste venstre halvdel er grøn, den nederste højre rød",
-    "copyright": {
-      "licence": "cc-by-nc-sa-4.0",
-      "author": "Maximilian Droste"
-    }
+  "turtleVerzweigungenT5S1Hint0": {
+    "markdown": "Tilføj en betingelse i starthjælpen, der kontrollerer, om `i` er større end `j`."
   },
-  "turtleVerzweigungenT5S1Hint0": "Tilføj en betingelse i starthjælpen, der kontrollerer, om summen af i og j er mindre eller større end 0.",
   "verzweigungenTitle": "Når der ikke kun er én mulighed: Komplekse forgreninger i Python",
   "verzweigungenDescription": {
     "markdown": "Præcis som for eksempel ved parkeringszoner i trafikken er der også i programmering nogle gange ikke kun én eller to muligheder, men flere forgreninger.\n\nFor at tilføje flere betingelser til en `if`-sætning bruger man i Python nøgleordet `elif` (forkortelse for *else if*)."
