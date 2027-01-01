@@ -25,7 +25,7 @@ object MailNotice {
   */
 class MailboxEditorController(val state: Var[MailboxState], val allowCompose: Boolean, now: () => Instant = () => Instant.now(),
     hoverDwellMillis: Int = HoveredOverLinkInMailEvent.checkMillis) {
-  val folder = Var(MailFolder.INBOX)
+  val folder = Var(state.now().openingFolder)
   val selection = Var(Option.empty[String])
   val draft = Var(Option.empty[MailDraft])
   val notice = Var(MailNotice.Simulation)

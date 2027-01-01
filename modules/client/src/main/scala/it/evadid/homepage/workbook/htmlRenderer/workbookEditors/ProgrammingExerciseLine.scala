@@ -9,8 +9,7 @@ import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.webElements.editor.code.eva.{CodeView, EvaEditorConfig, EvaProjectControls}
-import org.scalajs.dom
-import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.{AtomarLineRendering, ElementCard}
+import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.{AtomarLineRendering, ClickToEdit, ElementCard}
 import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.{DerivedContentView, WorkbookContentPreview}
 import it.evadid.workbook.abstractions.{InteractionEditorLabel, InteractionFormat, WorkbookLabel}
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.InteractionRow
@@ -22,7 +21,7 @@ import it.evadid.workbook.reports.GradedPart
   *
   * The overview line starts with the program card: the whole answer in the configured languages
   * ([[CodeView.selectedProgram]]), previewed like the programs of matching and sorting items
-  * ([[WorkbookContentPreview.program]]), which opens the fullscreen editor when clicked (hovering it says so). The
+  * ([[WorkbookContentPreview.program]]), which opens the fullscreen editor when clicked ([[ClickToEdit]]). The
   * `overviewCards` (such as the turtle preview) follow. The line adds the Code row to its rail ([[codeRow]]). Eva shows
   * the answer beside the [[TaskSidePanel]]: the task with the `modules` as the first tab, then the tests and hints, whose views
   * draw on the answer through `sources`. The editor and its modules are created on opening, so they start from the
@@ -58,13 +57,7 @@ object ProgrammingExerciseLine {
     val preview = WorkbookContentPreview.program(fullInfo, fullInfo.signals.textSignal(InteractionEditorLabel.ProgrammingEditor("Canvas")),
       () => programView(fullInfo, answer, config))
     ElementCard(fullInfo, WorkbookContent(InteractionEditorLabel.ProgrammingEditor("Canvas")), div(cls := "program-card",
-      editor.fold(div(cls := "program-card__preview", preview))(open => div(cls := "program-card__preview", preview,
-        span(cls := "program-card__overlay", aria.hidden := true,
-          span(cls := "program-card__overlay-label", UiIcon.Edit.element,
-            span(child.text <-- fullInfo.signals.textSignal(InteractionEditorLabel.Editor("ClickToEdit"))))),
-        // The preview's own controls (enlarging it) act as they are; a click anywhere else edits.
-        onClick.filter(event => Option(event.target.asInstanceOf[dom.Element].closest("button, a, [role=button]")).isEmpty) -->
-          (_ => fullInfo.displayControl.setFullscreen(open()))))))
+      div(cls := "program-card__preview", editor.fold[Modifier[HtmlElement]](preview)(ClickToEdit(fullInfo, preview, _)))))
   }
 
   /** The row of the answer as a program: its download per language, with `offersDrawing` also of its drawing, and upload
