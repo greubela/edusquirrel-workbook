@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 348 304" width="348" height="304" role="img">
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#2424d6"/></marker></defs>
+<rect x="20" y="20" width="44" height="44" fill="#ffffff" stroke="#9aa1ad" stroke-width="2"/>
+<text x="42.0" y="50" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="20" font-weight="normal" fill="#1f2937" text-anchor="middle" xml:space="preserve">0</text>
+<rect x="64" y="20" width="44" height="44" fill="#ffffff" stroke="#9aa1ad" stroke-width="2"/>
+<text x="86.0" y="50" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="20" font-weight="normal" fill="#1f2937" text-anchor="middle" xml:space="preserve">0</text>
+<rect x="108" y="20" width="44" height="44" fill="#ffffff" stroke="#9aa1ad" stroke-width="2"/>
+<text x="130.0" y="50" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="20" font-weight="normal" fill="#1f2937" text-anchor="middle" xml:space="preserve">1</text>
+<rect x="152" y="20" width="44" height="44" fill="#ffffff" stroke="#9aa1ad" stroke-width="2"/>
+<text x="174.0" y="50" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="20" font-weight="normal" fill="#1f2937" text-anchor="middle" xml:space="preserve">1</text>
+<rect x="196" y="20" width="44" height="44" fill="#ffffff" stroke="#9aa1ad" stroke-width="2"/>
+<text x="218.0" y="50" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="20" font-weight="normal" fill="#1f2937" text-anchor="middle" xml:space="preserve">1</text>
+<rect x="240" y="20" width="44" height="44" fill="#ffffff" stroke="#9aa1ad" stroke-width="2"/>
+<text x="262.0" y="50" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="20" font-weight="normal" fill="#1f2937" text-anchor="middle" xml:space="preserve">0</text>
+<rect x="284" y="20" width="44" height="44" fill="#ffffff" stroke="#9aa1ad" stroke-width="2"/>
+<text x="306.0" y="50" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="20" font-weight="normal" fill="#1f2937" text-anchor="middle" xml:space="preserve">0</text>
+<rect x="20" y="64" width="44" height="44" fill="#ffffff" stroke="#9aa1ad" stroke-width="2"/>
+<text x="42.0" y="94" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="20" font-weight="normal" fill="#1f2937" text-anchor="middle" xml:space="preserve">0</text>
+<rect x="64" y="64" width="44" height="44" fill="#ffffff" stroke="#9aa1ad" stroke-width="2"/>
+<text x="86.0" y="94" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="20" font-weight="normal" fill="#1f2937" text-anchor="middle" xml:space="preserve">1</text>
+<rect x="108" y="64" width="44" height="44" fill="#ffffff" stroke="#9aa1ad" stroke-width="2"/>
+<text x="130.0" y="94" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d4f" text-anchor="middle" xml:space="preserve">3</text>
+<path d="M -5 0 H 5 M 0 -5 V 5" transform="translate(144 73)" stroke="#2e7d4f" stroke-width="2.5"/>
+<rect x="152" y="64" width="44" height="44" fill="#d3d3f8" stroke="#9aa1ad" stroke-width="2"/>
+<text x="174.0" y="94" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="20" font-weight="normal" fill="#1f2937" text-anchor="middle" xml:space="preserve">3</text>
+<rect x="196" y="64" width="44" height="44" fill="#ffffff" stroke="#9aa1ad" stroke-width="2"/>
+<text x="218.0" y="94" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d4f" text-anchor="middle" xml:space="preserve">3</text>
+<path d="M -5 0 H 5 M 0 -5 V 5" transform="translate(232 73)" stroke="#2e7d4f" stroke-width="2.5"/>
+<rect x="240" y="64" width="44" height="44" fill="#ffffff" stroke="#9aa1ad" stroke-width="2"/>
+<text x="262.0" y="94" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="20" font-weight="normal" fill="#1f2937" text-anchor="middle" xml:space="preserve">1</text>
+<rect x="284" y="64" width="44" height="44" fill="#ffffff" stroke="#9aa1ad" stroke-width="2"/>
+<text x="306.0" y="94" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="20" font-weight="normal" fill="#1f2937" text-anchor="middle" xml:space="preserve">0</text>
+<rect x="20" y="108" width="44" height="44" fill="#ffffff" stroke="#9aa1ad" stroke-width="2"/>
+<text x="42.0" y="138" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="20" font-weight="normal" fill="#1f2937" text-anchor="middle" xml:space="preserve">0</text>
+<rect x="64" y="108" width="44" height="44" fill="#ffffff" stroke="#9aa1ad" stroke-width="2"/>
+<text x="86.0" y="138" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="20" font-weight="normal" fill="#1f2937" text-anchor="middle" xml:space="preserve">2</text>
+<rect x="108" y="108" width="44" height="44" fill="#d3d3f8" stroke="#9aa1ad" stroke-width="2"/>
+<text x="130.0" y="138" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="24" font-weight="bold" fill="#b91c1c" text-anchor="middle" xml:space="preserve">4</text>
+<path d="M -4 -4 L 4 4 M 4 -4 L -4 4" transform="translate(144 117)" stroke="#b91c1c" stroke-width="2.5"/>
+<rect x="152" y="108" width="44" height="44" fill="#d3d3f8" stroke="#9aa1ad" stroke-width="2"/>
+<text x="174.0" y="138" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="24" font-weight="bold" fill="#b91c1c" text-anchor="middle" xml:space="preserve">6</text>
+<path d="M -4 -4 L 4 4 M 4 -4 L -4 4" transform="translate(188 117)" stroke="#b91c1c" stroke-width="2.5"/>
+<rect x="196" y="108" width="44" height="44" fill="#d3d3f8" stroke="#9aa1ad" stroke-width="2"/>
+<text x="218.0" y="138" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="24" font-weight="bold" fill="#b91c1c" text-anchor="middle" xml:space="preserve">4</text>
+<path d="M -4 -4 L 4 4 M 4 -4 L -4 4" transform="translate(232 117)" stroke="#b91c1c" stroke-width="2.5"/>
+<rect x="240" y="108" width="44" height="44" fill="#ffffff" stroke="#9aa1ad" stroke-width="2"/>
+<text x="262.0" y="138" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="20" font-weight="normal" fill="#1f2937" text-anchor="middle" xml:space="preserve">2</text>
+<rect x="284" y="108" width="44" height="44" fill="#ffffff" stroke="#9aa1ad" stroke-width="2"/>
+<text x="306.0" y="138" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="20" font-weight="normal" fill="#1f2937" text-anchor="middle" xml:space="preserve">0</text>
+<rect x="20" y="152" width="44" height="44" fill="#ffffff" stroke="#9aa1ad" stroke-width="2"/>
+<text x="42.0" y="182" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="20" font-weight="normal" fill="#1f2937" text-anchor="middle" xml:space="preserve">0</text>
+<rect x="64" y="152" width="44" height="44" fill="#ffffff" stroke="#9aa1ad" stroke-width="2"/>
+<text x="86.0" y="182" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="20" font-weight="normal" fill="#1f2937" text-anchor="middle" xml:space="preserve">2</text>
+<rect x="108" y="152" width="44" height="44" fill="#d3d3f8" stroke="#9aa1ad" stroke-width="2"/>
+<text x="130.0" y="182" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="20" font-weight="normal" fill="#1f2937" text-anchor="middle" xml:space="preserve">3</text>
+<rect x="152" y="152" width="44" height="44" fill="#d3d3f8" stroke="#9aa1ad" stroke-width="2"/>
+<text x="174.0" y="182" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="24" font-weight="bold" fill="#b91c1c" text-anchor="middle" xml:space="preserve">5</text>
+<path d="M -4 -4 L 4 4 M 4 -4 L -4 4" transform="translate(188 161)" stroke="#b91c1c" stroke-width="2.5"/>
+<rect x="196" y="152" width="44" height="44" fill="#d3d3f8" stroke="#9aa1ad" stroke-width="2"/>
+<text x="218.0" y="182" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="20" font-weight="normal" fill="#1f2937" text-anchor="middle" xml:space="preserve">3</text>
+<rect x="240" y="152" width="44" height="44" fill="#ffffff" stroke="#9aa1ad" stroke-width="2"/>
+<text x="262.0" y="182" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="20" font-weight="normal" fill="#1f2937" text-anchor="middle" xml:space="preserve">2</text>
+<rect x="284" y="152" width="44" height="44" fill="#ffffff" stroke="#9aa1ad" stroke-width="2"/>
+<text x="306.0" y="182" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="20" font-weight="normal" fill="#1f2937" text-anchor="middle" xml:space="preserve">0</text>
+<rect x="20" y="196" width="44" height="44" fill="#ffffff" stroke="#9aa1ad" stroke-width="2"/>
+<text x="42.0" y="226" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="20" font-weight="normal" fill="#1f2937" text-anchor="middle" xml:space="preserve">0</text>
+<rect x="64" y="196" width="44" height="44" fill="#ffffff" stroke="#9aa1ad" stroke-width="2"/>
+<text x="86.0" y="226" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="20" font-weight="normal" fill="#1f2937" text-anchor="middle" xml:space="preserve">1</text>
+<rect x="108" y="196" width="44" height="44" fill="#ffffff" stroke="#9aa1ad" stroke-width="2"/>
+<text x="130.0" y="226" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="20" font-weight="normal" fill="#1f2937" text-anchor="middle" xml:space="preserve">2</text>
+<rect x="152" y="196" width="44" height="44" fill="#ffffff" stroke="#9aa1ad" stroke-width="2"/>
+<text x="174.0" y="226" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="24" font-weight="bold" fill="#2e7d4f" text-anchor="middle" xml:space="preserve">3</text>
+<path d="M -5 0 H 5 M 0 -5 V 5" transform="translate(188 205)" stroke="#2e7d4f" stroke-width="2.5"/>
+<rect x="196" y="196" width="44" height="44" fill="#ffffff" stroke="#9aa1ad" stroke-width="2"/>
+<text x="218.0" y="226" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="20" font-weight="normal" fill="#1f2937" text-anchor="middle" xml:space="preserve">2</text>
+<rect x="240" y="196" width="44" height="44" fill="#ffffff" stroke="#9aa1ad" stroke-width="2"/>
+<text x="262.0" y="226" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="20" font-weight="normal" fill="#1f2937" text-anchor="middle" xml:space="preserve">1</text>
+<rect x="284" y="196" width="44" height="44" fill="#ffffff" stroke="#9aa1ad" stroke-width="2"/>
+<text x="306.0" y="226" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="20" font-weight="normal" fill="#1f2937" text-anchor="middle" xml:space="preserve">0</text>
+<rect x="20" y="240" width="44" height="44" fill="#ffffff" stroke="#9aa1ad" stroke-width="2"/>
+<text x="42.0" y="270" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="20" font-weight="normal" fill="#1f2937" text-anchor="middle" xml:space="preserve">0</text>
+<rect x="64" y="240" width="44" height="44" fill="#ffffff" stroke="#9aa1ad" stroke-width="2"/>
+<text x="86.0" y="270" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="20" font-weight="normal" fill="#1f2937" text-anchor="middle" xml:space="preserve">0</text>
+<rect x="108" y="240" width="44" height="44" fill="#ffffff" stroke="#9aa1ad" stroke-width="2"/>
+<text x="130.0" y="270" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="20" font-weight="normal" fill="#1f2937" text-anchor="middle" xml:space="preserve">0</text>
+<rect x="152" y="240" width="44" height="44" fill="#ffffff" stroke="#9aa1ad" stroke-width="2"/>
+<text x="174.0" y="270" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="20" font-weight="normal" fill="#1f2937" text-anchor="middle" xml:space="preserve">0</text>
+<rect x="196" y="240" width="44" height="44" fill="#ffffff" stroke="#9aa1ad" stroke-width="2"/>
+<text x="218.0" y="270" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="20" font-weight="normal" fill="#1f2937" text-anchor="middle" xml:space="preserve">0</text>
+<rect x="240" y="240" width="44" height="44" fill="#ffffff" stroke="#9aa1ad" stroke-width="2"/>
+<text x="262.0" y="270" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="20" font-weight="normal" fill="#1f2937" text-anchor="middle" xml:space="preserve">0</text>
+<rect x="284" y="240" width="44" height="44" fill="#ffffff" stroke="#9aa1ad" stroke-width="2"/>
+<text x="306.0" y="270" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="20" font-weight="normal" fill="#1f2937" text-anchor="middle" xml:space="preserve">0</text>
+</svg>

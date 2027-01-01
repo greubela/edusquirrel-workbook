@@ -17,7 +17,7 @@ instead of keeping an answer of its own.
 
 ## Model: stages share one exercise
 
-[`ProgrammingExerciseStage(elementId, exercise, instructionText, checkedTests)`](../../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/ProgrammingExerciseStage.scala)
+[`ProgrammingExerciseStage(elementId, exercise, instructionText, checkedTests, details, hintCards)`](../../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/ProgrammingExerciseStage.scala)
 (persisted type `ProgrammingExerciseStage`) is a structure element holding the shared exercise as its child, as an
 exercise selection holds its exercises.
 
@@ -26,13 +26,15 @@ exercise selection holds its exercises.
   (`ProgrammingExerciseFormat`): no new persisted history data. It is not placed in the workbook
   itself; every stage refers to it, and a saved workbook restores one instance for all of them.
 - A **stage** is placed like any interaction, with a line of its own. It has no answer, history or graders of its own:
-  its own task text, and the tests it checks.
+  its own task text with further texts under headings (`details`, such as a description and an example, which the
+  editor shows below the task), the tests it checks, and its hint cards.
 - `ProgrammingExerciseStage.part` is the one place deciding what a stage checks: its `checkedTests` plus the exercise's
   checks that hold in every stage (permissions, protected functions, usage limits). The author lists the tests
   explicitly, usually including those of earlier stages, so a stage does not count as solved while it breaks what came
   before; a stage means the same with or without the others in the workbook.
 - Validation at load: `checkedTests` nonempty and each names a test of the exercise; the exercise is not read-only and
-  has no task text or hint task of its own (the stages carry the texts).
+  has no task text, hint task or hint cards of its own (the stages carry them); a stage's hint
+  cards are one of the exercise's `graders.stageHintCards`.
 - A workbook element's subtree lists each instance once (`WorkbookElement.allInteractionsInThisInstance`,
   `allChildrenFullSubtree`), so the shared exercise is one interaction with one answer entry, however many stages show
   it.
@@ -72,8 +74,9 @@ its own: an interaction with all its graders, or a stage with its exercise and t
   and answer in the one history, so a stage reuses results another stage recorded for the same answer.
 - The client keeps one `GradingReporter` per part (`InteractionReporterRegistry.gradingFor`): a stage's line, rail,
   check button and editor side panel read its report and request its graders.
-- Stages offer **no hints**: the history keeps one hint per answer, not one per stage, so a hint asked in one stage
-  would show in the others.
+- A stage offers its own **hint cards**: the shared exercise holds a row of cards per stage (`graders.stageHintCards`),
+  each a scaffolder of its own, and hints are recorded per scaffolder, so a stage shows only its own. There are no
+  other hints: the LLM's chat belongs to the whole answer, not to a stage.
 - The attempts a stage's Test row shows count the checks of the shared answer, from every stage.
 
 ## Code locations
@@ -88,8 +91,8 @@ its own: an interaction with all its graders, or a stage with its exercise and t
 
 ## Open points
 
-- **Hints in stages**: left out, as the history keeps one hint per answer (no obvious design option without hints per
-  stage in the history).
+- **LLM hints in stages**: left out, as the task's chat is one per answer (no obvious design option without a chat per
+  stage).
 - **Submission review**: it lists the shared exercise once with all its tests, not per stage; open until a review scheme
   needs stages.
 - **Hint at the shared program** in a later stage's line ("Setzt dein Programm aus Aufgabe 3.1 fort"): left out
