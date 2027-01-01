@@ -66,7 +66,7 @@
   },
   "caesarHelper6Title": "Unicode table",
   "caesarHelper6Text": "The Unicode table is a standardised mapping of characters to numbers. It ensures that characters stored as numbers show the same character on every digital device. Here, letters are represented by their Unicode values. An excerpt of the Unicode table for upper-case letters is in “Describe the code”.",
-  "caesarT0Title": "Describe the code",
+  "caesarT0Title": "Describe and run the code",
   "caesarT0Description": {
     "markdown": "In this task you analyse the code and understand what it does. Then you predict the code's output. **Do not run the code yet**; try to work out the output just by reading the code."
   },
@@ -105,297 +105,292 @@
   "caesarT0S2Phrasing": {
     "markdown": "- When the whole code runs, first ...\n- First the text from the variable ...\n- ... the `if` condition checks whether ...\n- Then ...\n- ... inside the loop ...\n- Finally the result ...\n- The function `shift_character()` checks ...\n- In the function `caesar_encrypt()` each letter ..."
   },
-  "caesarT0S3Task": "Name the expected output.",
-  "caesarT1Title": "Run the code",
-  "caesarT1S0Task": "Run the code.",
-  "caesarT1S1Task": "Compare the result with your prediction and explain whether and why your prediction was correct, or why the result differs.",
-  "caesarT2Title": "Analyse the code",
-  "caesarT2S0Task": {
+  "caesarT0S3Task": "Make a guess what the code prints, then run it.",
+  "caesarT0S4Task": "Compare the result with your prediction and explain whether and why your prediction was correct, or why the result differs.",
+  "caesarT1Title": "Analyse the code",
+  "caesarT1S0Task": {
     "markdown": "Name the data type passed in the parameter `text` of the function `caesar_encrypt()`."
   },
-  "caesarT2S0Hint0": "Do programming languages such as Python or JavaScript have a specific data type for strings of text?",
-  "caesarT2S0Hint1": {
+  "caesarT1S0Hint0": "Do programming languages such as Python or JavaScript have a specific data type for strings of text?",
+  "caesarT1S0Hint1": {
     "markdown": "| Data type | Example |\n| --- | --- |\n| String | `\"Hallo Welt\"` |\n| Char | `'H'` |\n| Integer | `42` |\n| Float | `3.1415` |"
   },
-  "caesarT2S0Option0": "Char",
-  "caesarT2S0Option1": "String",
-  "caesarT2S0Option2": "Integer",
-  "caesarT2S0Option3": "Boolean",
-  "caesarT2S0Explanation0": {
+  "caesarT1S0Option0": "Char",
+  "caesarT1S0Option1": "String",
+  "caesarT1S0Option2": "Integer",
+  "caesarT1S0Option3": "Boolean",
+  "caesarT1S0Explanation0": {
     "markdown": "As the text can consist of several characters, the data type `Char` is not suitable for it."
   },
-  "caesarT2S0Explanation1": {
+  "caesarT1S0Explanation1": {
     "markdown": "The text to be encrypted is a sequence of characters and therefore a `String`."
   },
-  "caesarT2S0Explanation2": {
+  "caesarT1S0Explanation2": {
     "markdown": "The data type `Integer` stores whole numbers. Look at which value is passed as `text` in the call in line 17."
   },
-  "caesarT2S0Explanation3": {
+  "caesarT1S0Explanation3": {
     "markdown": "The data type `Boolean` only stores `True` or `False`. Look at which value is passed as `text` in the call in line 17."
   },
-  "caesarT2S1Task": {
+  "caesarT1S1Task": {
     "markdown": "Name the data type passed in the parameter `shift`."
   },
-  "caesarT2S1Hint0": "Which data type do programming languages such as Python or JavaScript use for whole numbers?",
-  "caesarT2S1Hint1": {
+  "caesarT1S1Hint0": "Which data type do programming languages such as Python or JavaScript use for whole numbers?",
+  "caesarT1S1Hint1": {
     "markdown": "| Data type | Example |\n| --- | --- |\n| String | `\"Hallo Welt\"` |\n| Char | `'H'` |\n| Integer | `42` |\n| Float | `3.1415` |"
   },
-  "caesarT2S1Option0": "Integer",
-  "caesarT2S1Option1": "Float",
-  "caesarT2S1Option2": "String",
-  "caesarT2S1Option3": "Char",
-  "caesarT2S1Explanation0": {
+  "caesarT1S1Option0": "Integer",
+  "caesarT1S1Option1": "Float",
+  "caesarT1S1Option2": "String",
+  "caesarT1S1Option3": "Char",
+  "caesarT1S1Explanation0": {
     "markdown": "The number of places by which the letters are shifted is always a whole number and therefore an `Integer`."
   },
-  "caesarT2S1Explanation1": {
+  "caesarT1S1Explanation1": {
     "markdown": "A `Float` would be possible but makes no sense: there are no \"half\" letters. Think about which kind of number a shift by whole letters needs."
   },
-  "caesarT2S1Explanation2": {
+  "caesarT1S1Explanation2": {
     "markdown": "Python cannot add a text to `ord(char)` in line 4. Look at which value is set as `shift` in line 16."
   },
-  "caesarT2S1Explanation3": {
+  "caesarT1S1Explanation3": {
     "markdown": "A `Char` is a single character. But `shift` says by how many places letters move. Think about which data type fits that."
   },
-  "caesarT2S2Task": {
+  "caesarT1S2Task": {
     "markdown": "Name how many times the `for` loop in line 11 runs."
   },
-  "caesarT2S2Hint0": {
+  "caesarT1S2Hint0": {
     "markdown": "Which value is stored in `text`?"
   },
-  "caesarT2S2Hint1": {
+  "caesarT1S2Hint1": {
     "markdown": "How many characters does the text `text` have?"
   },
-  "caesarT2S2Option0": "Exactly 10 times",
-  "caesarT2S2Option1": "Exactly 13 times",
-  "caesarT2S2Option2": "As often as the text has characters",
-  "caesarT2S2Option3": "Exactly 3 times",
-  "caesarT2S2Explanation0": {
+  "caesarT1S2Option0": "Exactly 10 times",
+  "caesarT1S2Option1": "Exactly 13 times",
+  "caesarT1S2Option2": "As often as the text has characters",
+  "caesarT1S2Option3": "Exactly 3 times",
+  "caesarT1S2Explanation0": {
     "markdown": "The loop `for char in text` does not run a fixed number of times. Think about what the number of passes depends on."
   },
-  "caesarT2S2Explanation1": {
+  "caesarT1S2Explanation1": {
     "markdown": "The loop runs as often as the text `text` has characters. The text `text` has 13 characters, so here the loop runs 13 times."
   },
-  "caesarT2S2Explanation2": {
+  "caesarT1S2Explanation2": {
     "markdown": "The loop runs as often as the text `text` has characters. Here these are 13 characters."
   },
-  "caesarT2S2Explanation3": {
+  "caesarT1S2Explanation3": {
     "markdown": "The `3` is the value of `shift`, not the number of passes. Think about what the number of passes of `for char in text` depends on."
   },
-  "caesarT2S3Task": {
+  "caesarT1S3Task": {
     "markdown": "Justify why the function `ord()` cannot be left out of the code."
   },
-  "caesarT2S3Hint0": "Which value is passed to the function as its parameter?",
-  "caesarT2S3Hint1": "What is the name of the variable in which the result of this function is stored?",
-  "caesarT2S3Option0": "Because this function first converts the characters of the text to upper case.",
-  "caesarT2S3Option1": "The function returns the character of a Unicode value. Without it only numbers would be returned.",
-  "caesarT2S3Option2": "The function is not relevant for the code; it can be left out.",
-  "caesarT2S3Option3": "The function finds the Unicode value of a character. Without it the code would not work, as chars cannot simply be added.",
-  "caesarT2S3Explanation0": {
+  "caesarT1S3Hint0": "Which value is passed to the function as its parameter?",
+  "caesarT1S3Hint1": "What is the name of the variable in which the result of this function is stored?",
+  "caesarT1S3Option0": "Because this function first converts the characters of the text to upper case.",
+  "caesarT1S3Option1": "The function returns the character of a Unicode value. Without it only numbers would be returned.",
+  "caesarT1S3Option2": "The function is not relevant for the code; it can be left out.",
+  "caesarT1S3Option3": "The function finds the Unicode value of a character. Without it the code would not work, as chars cannot simply be added.",
+  "caesarT1S3Explanation0": {
     "markdown": "Another function in line 3 converts to capital letters. Look at what `ord()` does with the character and why that is needed for the addition in line 4."
   },
-  "caesarT2S3Explanation1": {
+  "caesarT1S3Explanation1": {
     "markdown": "This description fits another function in the code. Look at whether `ord()` turns a character into a number or a number into a character."
   },
-  "caesarT2S3Explanation2": {
+  "caesarT1S3Explanation2": {
     "markdown": "Think about what line 4 would add without `ord()`: a letter and a number. Can Python do that?"
   },
-  "caesarT2S3Explanation3": {
+  "caesarT1S3Explanation3": {
     "markdown": "For example, the function returns the Unicode value of the character `H`, which is 72. With this number the shift by the value of `shift` can then take place."
   },
-  "caesarT2S4Task": {
+  "caesarT1S4Task": {
     "markdown": "Justify why the function `chr()` cannot be left out of the code."
   },
-  "caesarT2S4Hint0": "Which value is passed to the function as its parameter?",
-  "caesarT2S4Hint1": "Which value would be returned without this function?",
-  "caesarT2S4Option0": "The function is not relevant for the code; it can be left out.",
-  "caesarT2S4Option1": "The function returns the character that belongs to the Unicode code. Without it only numbers would be returned.",
-  "caesarT2S4Option2": "The function finds the Unicode value of a character. Without it the code would not work, as chars cannot simply be added.",
-  "caesarT2S4Option3": "Because this function first converts the characters of the text to upper case.",
-  "caesarT2S4Explanation0": {
+  "caesarT1S4Hint0": "Which value is passed to the function as its parameter?",
+  "caesarT1S4Hint1": "Which value would be returned without this function?",
+  "caesarT1S4Option0": "The function is not relevant for the code; it can be left out.",
+  "caesarT1S4Option1": "The function returns the character that belongs to the Unicode code. Without it only numbers would be returned.",
+  "caesarT1S4Option2": "The function finds the Unicode value of a character. Without it the code would not work, as chars cannot simply be added.",
+  "caesarT1S4Option3": "Because this function first converts the characters of the text to upper case.",
+  "caesarT1S4Explanation0": {
     "markdown": "Think about what line 5 would return without `chr()` and whether that is still an encrypted letter."
   },
-  "caesarT2S4Explanation1": {
+  "caesarT1S4Explanation1": {
     "markdown": "For example, the function returns the character that belongs to the Unicode code 72, that is `H`."
   },
-  "caesarT2S4Explanation2": {
+  "caesarT1S4Explanation2": {
     "markdown": "This description fits another function in the code. Look at whether `chr()` turns a character into a number or a number into a character."
   },
-  "caesarT2S4Explanation3": {
+  "caesarT1S4Explanation3": {
     "markdown": "Another function in line 3 converts to capital letters. Look at what `chr()` does with `new_position` in line 5."
   },
-  "caesarT2S5Task": {
+  "caesarT1S5Task": {
     "markdown": "Explain the code in line 4: `new_position = ord(char) + shift`"
   },
-  "caesarT2S5Hint0": {
+  "caesarT1S5Hint0": {
     "markdown": "Which value does the function `ord()` return for the letter `H`?"
   },
-  "caesarT2S5Hint1": {
+  "caesarT1S5Hint1": {
     "markdown": "What is done with the value of the variable `shift`?"
   },
-  "caesarT2S5Option0": {
+  "caesarT1S5Option0": {
     "markdown": "The function `ord(char)` finds the Unicode value of the character `char`. The Unicode value of the character `char` is then decreased by the value of `shift`."
   },
-  "caesarT2S5Option1": {
+  "caesarT1S5Option1": {
     "markdown": "The function `ord(char)` finds the Unicode value of the character `char`. The Unicode value of the character `char` is then increased by the value of `shift`."
   },
-  "caesarT2S5Option2": {
+  "caesarT1S5Option2": {
     "markdown": "The function `ord(char)` finds the character with the Unicode value `char`. The character `shift` is then inserted at the new position in `text`."
   },
-  "caesarT2S5Option3": {
+  "caesarT1S5Option3": {
     "markdown": "The function `ord(char)` finds the character with the Unicode value `char`. The previous keyword is then extended by the newly shifted letter `shift`."
   },
-  "caesarT2S5Explanation0": {
+  "caesarT1S5Explanation0": {
     "markdown": "The operator `+` adds the value of `shift`; it does not subtract it."
   },
-  "caesarT2S5Explanation1": {
+  "caesarT1S5Explanation1": {
     "markdown": "For example, if `H` (Unicode 72) is increased by 3, the result is `K` (Unicode 75)."
   },
-  "caesarT2S5Explanation2": {
+  "caesarT1S5Explanation2": {
     "markdown": "The variable `shift` is a number that says by how many places the letters are to be shifted. It is not inserted into the text as a character."
   },
-  "caesarT2S5Explanation3": {
+  "caesarT1S5Explanation3": {
     "markdown": "The variable `shift` is a number that says by how many places the letters are to be shifted. It is not inserted into the text as a character."
   },
-  "caesarT2S6Task": "Describe what would happen with spaces or punctuation marks as input. Also name the lines of the code that matter here.",
-  "caesarT2S6Hint0": "In which lines of code is it checked whether a character is a letter?",
-  "caesarT2S6Hint1": "Is there another line of code that takes over the character unchanged?",
-  "caesarT2S6Option0": {
+  "caesarT1S6Task": "Describe what would happen with spaces or punctuation marks as input. Also name the lines of the code that matter here.",
+  "caesarT1S6Hint0": "In which lines of code is it checked whether a character is a letter?",
+  "caesarT1S6Hint1": "Is there another line of code that takes over the character unchanged?",
+  "caesarT1S6Option0": {
     "markdown": "Spaces and punctuation marks are shifted by the value of `shift` as well (line 4)."
   },
-  "caesarT2S6Option1": "Spaces and punctuation marks are taken over unchanged (line 7).",
-  "caesarT2S6Option2": "An error message is shown (line 7).",
-  "caesarT2S6Option3": "Spaces and punctuation marks are removed from the text (line 3).",
-  "caesarT2S6Explanation0": {
+  "caesarT1S6Option1": "Spaces and punctuation marks are taken over unchanged (line 7).",
+  "caesarT1S6Option2": "An error message is shown (line 7).",
+  "caesarT1S6Option3": "Spaces and punctuation marks are removed from the text (line 3).",
+  "caesarT1S6Explanation0": {
     "markdown": "Look at when line 4 runs at all. The condition in line 2 decides that."
   },
-  "caesarT2S6Explanation1": {
+  "caesarT1S6Explanation1": {
     "markdown": "The `if` check in line 2 tests whether the character is a letter. If not (`else`), it is taken over unchanged in line 7."
   },
-  "caesarT2S6Explanation2": {
+  "caesarT1S6Explanation2": {
     "markdown": "The code produces no error message anywhere. Look at what the condition in line 2 and the `else` branch do with these characters."
   },
-  "caesarT2S6Explanation3": {
+  "caesarT1S6Explanation3": {
     "markdown": "Line 3 converts letters to capital letters; it removes no characters. Look at what the `else` branch does with spaces and punctuation."
   },
-  "caesarT2S7Task": {
+  "caesarT1S7Task": {
     "markdown": "Explain why the inputs `\"hello, world!\"` and `\"HELLO, WORLD!\"` lead to the same output."
   },
-  "caesarT2S7Hint0": "Does the code distinguish between upper- and lower-case letters?",
-  "caesarT2S7Hint1": {
+  "caesarT1S7Hint0": "Does the code distinguish between upper- and lower-case letters?",
+  "caesarT1S7Hint1": {
     "markdown": "Look at line 3, in which the value of the variable `char` is changed."
   },
-  "caesarT2S7Option0": "The code is faulty and should give different outputs.",
-  "caesarT2S7Option1": "As lower- and upper-case letters are always exactly 26 characters apart, the output is the same.",
-  "caesarT2S7Option2": "The Unicode code of upper- and lower-case letters is the same, so the output is the same.",
-  "caesarT2S7Option3": "The code converts all characters to upper case before encrypting them.",
-  "caesarT2S7Explanation0": {
+  "caesarT1S7Option0": "The code is faulty and should give different outputs.",
+  "caesarT1S7Option1": "As lower- and upper-case letters are always exactly 26 characters apart, the output is the same.",
+  "caesarT1S7Option2": "The Unicode code of upper- and lower-case letters is the same, so the output is the same.",
+  "caesarT1S7Option3": "The code converts all characters to upper case before encrypting them.",
+  "caesarT1S7Explanation0": {
     "markdown": "The identical output is intended. Look at line 3 and think about what happens to every letter there."
   },
-  "caesarT2S7Explanation1": {
+  "caesarT1S7Explanation1": {
     "markdown": "Capital and small letters are 32 places apart in the Unicode table, and the code does not shift by that distance. Look at what happens in line 3."
   },
-  "caesarT2S7Explanation2": {
+  "caesarT1S7Explanation2": {
     "markdown": "Capital and small letters have different Unicode values, e.g. `A` 65 and `a` 97. Look at what the code does with every letter in line 3."
   },
-  "caesarT2S7Explanation3": {
+  "caesarT1S7Explanation3": {
     "markdown": "With the function `upper()` in line 3 the code converts all characters to upper case before encrypting them."
   },
-  "caesarT3Title": "Improve the code",
-  "caesarT3Helper0Title": "Unicode table (characters 88 to 102)",
-  "caesarT3Helper0Text": {
+  "caesarT2Title": "Improve the code",
+  "caesarT2Helper0Title": "Unicode table (characters 88 to 102)",
+  "caesarT2Helper0Text": {
     "markdown": "| Position | Character | Unicode |\n| --- | --- | --- |\n| ... | | |\n| 24 | X | 88 |\n| 25 | Y | 89 |\n| 26 | Z | 90 |\n| 27 | `[` | 91 |\n| 28 | `\\` | 92 |\n| 29 | `]` | 93 |\n| 30 | `^` | 94 |\n| 31 | `_` | 95 |\n| 32 | `` ` `` | 96 |\n| 33 | a | 97 |\n| 34 | b | 98 |\n| 35 | c | 99 |\n| 36 | d | 100 |\n| 37 | e | 101 |\n| 38 | f | 102 |\n| ... | | |"
   },
-  "caesarT3S0Task": {
-    "markdown": "Name and justify which output you expect when running the code with the parameters `message = 'A'` and `shift = 26` (lines 15 and 16). You need not give a specific output value. Do not run the code yet."
+  "caesarT2S0Task": {
+    "markdown": "Here the parameters are set to `message = \"A\"` and `shift = 26` (lines 15 and 16). Make a guess what the code prints, justify it, then run it. You need not give a specific output value."
   },
-  "caesarT3S0Phrasing": {
+  "caesarT2S0Phrasing": {
     "markdown": "- With a shift of 26 characters the character ...\n- The Unicode character at position ... is output.\n- The shift of 26 characters means that the character ... is output."
   },
-  "caesarT3S0Hint0": "Guess which characters there are on the Unicode table. Upper-case letters are found only between the values 65 and 90.",
-  "caesarT3S0Hint1": {
+  "caesarT2S0Hint0": "Guess which characters there are on the Unicode table. Upper-case letters are found only between the values 65 and 90.",
+  "caesarT2S0Hint1": {
     "markdown": "The Unicode value of `A` is 65. Which letter is output with a shift of 26 characters?"
   },
-  "caesarT3S1Task": {
-    "markdown": "Set the parameters `message = 'A'` and `shift = 26` and run the code."
-  },
-  "caesarT3S2Task": "Compare the result with your prediction.",
-  "caesarT3S3Task": "The encrypted text should still show only letters. Explain the problem with the current code. Describe what the code would have to be extended by or how it would have to be changed so that it can also deal with the problem shown.",
-  "caesarT3S3Hint0": {
+  "caesarT2S1Task": "Compare the result with your prediction.",
+  "caesarT2S2Task": "The encrypted text should still show only letters. Explain the problem with the current code. Describe what the code would have to be extended by or how it would have to be changed so that it can also deal with the problem shown.",
+  "caesarT2S2Hint0": {
     "markdown": "Which character would be output if the newly calculated position of a shifted letter is greater than the position of the letter `Z`?"
   },
-  "caesarT3S3Hint1": {
+  "caesarT2S2Hint1": {
     "markdown": "How can you make sure that `shift` is always smaller than the number of letters in the alphabet?"
   },
-  "caesarT3S3Hint2": {
+  "caesarT2S2Hint2": {
     "markdown": "An `if` branch could check whether `shift` is greater than 25."
   },
-  "caesarT3S4Task": "Change the code so that the problem described in the previous subtask is solved.",
-  "caesarT3S4Hint0": {
+  "caesarT2S3Task": "Change the code so that the problem described in the previous subtask is solved.",
+  "caesarT2S3Hint0": {
     "markdown": "Think about how you can make sure that the value of `shift` is always smaller than the number of letters in the alphabet."
   },
-  "caesarT3S4Hint1": {
+  "caesarT2S3Hint1": {
     "markdown": "Would it make sense to check with an if statement whether the value of `shift` is greater than 25?"
   },
-  "caesarT3S4Hint2": {
+  "caesarT2S3Hint2": {
     "markdown": "You could limit the value of `shift` to 25 if it is greater. That could look like this:\n\n```python\nif shift > 25:\n    shift = 25\n```"
   },
-  "caesarT3S5Task": {
+  "caesarT2S4Task": {
     "markdown": "Describe which output you expect when running the changed code with the parameters `message = 'A'` and `shift = 104`. You need not give a specific output value."
   },
-  "caesarT3S5Hint0": {
+  "caesarT2S4Hint0": {
     "markdown": "How did you change the code? Is there a limit for the value of `shift` now?"
   },
-  "caesarT3S5Hint1": {
+  "caesarT2S4Hint1": {
     "markdown": "Does your new code also cover cases in which `shift` is much greater than 25?"
   },
-  "caesarT3S6Task": {
+  "caesarT2S5Task": {
     "markdown": "In your program, set the parameters `message = 'A'` and `shift = 104` and run it. Compare the result with your prediction."
   },
-  "caesarT3S7Task": "If the output did not match your prediction: change the code so that a case like the one in the last subtask also runs without problems.",
-  "caesarT3S7Hint0": {
+  "caesarT2S6Task": "If the output did not match your prediction: change the code so that a case like the one in the last subtask also runs without problems.",
+  "caesarT2S6Hint0": {
     "markdown": "The modulo operator `%` returns the remainder of a division.\n\nExample: `31 % 26` gives `5`, because 26 fits into 31 exactly once with a remainder of 5.\n\nThis way values such as 27, 52 or 86 can be brought into a range between 0 and 25."
   },
-  "caesarT3S7Hint1": {
+  "caesarT2S6Hint1": {
     "markdown": "To allow shifting by values greater than 25 as well, you should implement a so-called *wraparound*. For it you need:\n\n1. The position of the letter in the alphabet (e.g. A = 0, B = 1, ..., Z = 25),\n2. An addition of the shift value to this position,\n3. A modulo 26 of the result – so that after Z you can jump back to A.\n4. Finally you have to convert this new value back into a letter."
   },
-  "caesarT3S7Hint2": {
+  "caesarT2S6Hint2": {
     "markdown": "You can implement the steps above with the following code:\n\n1. `position = ord(char) - ord('A')`\n2. `position = position + shift`\n3. `position = position % 26`"
   },
-  "caesarT4Title": "Extend the code",
-  "caesarT4Description": {
+  "caesarT3Title": "Extend the code",
+  "caesarT3Description": {
     "markdown": "You managed to intercept the encrypted text `\"EVZE, ZTY YRSV DVZE VJJVE MVIXVJJVE. VJ XZSK JGRVKVI ELUVCE LEU VZJ ZE UVI TRWVKVIZR!\"`, which two classmates exchanged. How can you find out as quickly as possible what the message is about?"
   },
-  "caesarT4S0Task": {
+  "caesarT3S0Task": {
     "markdown": "Add a function `caesar_decrypt` to the code that decrypts a string previously encrypted with the Caesar cipher. As before, the function should take the parameters `text` and `shift`. Use the existing function `shift_character()` without changing it."
   },
-  "caesarT4S0Hint0": "Think about how you can reverse the direction of the shift.",
-  "caesarT4S0Hint1": "The editor already holds your version from “Improve the code”. Where can you reverse the direction?",
-  "caesarT4S0Hint2": {
+  "caesarT3S0Hint0": "Think about how you can reverse the direction of the shift.",
+  "caesarT3S0Hint1": "The editor already holds your version from “Improve the code”. Where can you reverse the direction?",
+  "caesarT3S0Hint2": {
     "markdown": "A possible approach for the function (still with gaps):\n\n```python\ndef caesar_decrypt(text, shift):\n    result = \"\"\n    for char in text:\n        # TODO\n    return result\n```"
   },
-  "caesarT4S1Task": "Explain how many times you would now have to run the code to be able to read the encrypted text, and what that means for the security of the Caesar cipher. Is it a secure method?",
-  "caesarT4S1Hint0": "How many shifts have to be tried to decrypt the text?",
-  "caesarT4S1Hint1": "Does it make sense to use a method for which only 25 possible keys have to be tried?",
-  "caesarT4S2Task": {
+  "caesarT3S1Task": "Explain how many times you would now have to run the code to be able to read the encrypted text, and what that means for the security of the Caesar cipher. Is it a secure method?",
+  "caesarT3S1Hint0": "How many shifts have to be tried to decrypt the text?",
+  "caesarT3S1Hint1": "Does it make sense to use a method for which only 25 possible keys have to be tried?",
+  "caesarT3S2Task": {
     "markdown": "*(Extra task)* Write a function `caesar_all_variants(text)` that tries all possible shifts and prints the results."
   },
-  "caesarT4S2Hint0": {
+  "caesarT3S2Hint0": {
     "markdown": "How can you run the function `caesar_decrypt()` you already implemented several times with different parameters?"
   },
-  "caesarT4S2Hint1": {
+  "caesarT3S2Hint1": {
     "markdown": "You can work with a `for` loop."
   },
-  "caesarT4S2Hint2": {
+  "caesarT3S2Hint2": {
     "markdown": "`for shift in range(1, 26):`"
   },
-  "caesarT4S2Hint3": {
+  "caesarT3S2Hint3": {
     "markdown": "A possible approach for the function (still with gaps):\n\n```python\ndef caesar_all_variants(text):\n    for shift in range(1, 26):\n        # TODO\n```"
   },
-  "caesarT4S3Task": {
+  "caesarT3S3Task": {
     "markdown": "*(Extra task)* Discuss possible ways to reduce the number of shifts that have to be checked. Also say which information you would need for this."
   },
-  "caesarT4S3Hint0": "Would it make sense to analyse how often letters occur in the text?",
-  "caesarT4S3Hint1": {
+  "caesarT3S3Hint0": "Would it make sense to analyse how often letters occur in the text?",
+  "caesarT3S3Hint1": {
     "image": "primmPythonExamples/caesar-buchstabenhaeufigkeit.png",
     "caption": "Average letter frequency in German texts: E, N, I, R and S occur most often",
     "copyright": {
@@ -404,15 +399,15 @@
       "source": "https://www.duden.de/sprachwissen/sprachratgeber/Die-haufigsten-Buchstaben-deutschen-Wortern"
     }
   },
-  "caesarT4S3Hint2": "Would it be possible to check the decrypted text for known, readable words?",
-  "caesarT5Title": "Write new code (extra task)",
-  "caesarT5Description": {
+  "caesarT3S3Hint2": "Would it be possible to check the decrypted text for known, readable words?",
+  "caesarT4Title": "Write new code (extra task)",
+  "caesarT4Description": {
     "markdown": "It did not take long until the Caesar method was known more widely and no longer counted as secure. In the 16th century, monks began to extend the method by another dimension: instead of a single shift of the alphabet, each letter now got a different shift. Because of this method, complex for its time, it was long considered the \"indecipherable cipher\" ([Schrödel, 2008](https://doi.org/10.1080/01611190802336097)).\n\nLater Blaise de **Vigenère** developed the method further, which is why it is named after him.\n\nThe different Caesar shifts of the Vigenère cipher are determined by a keyword. This key is repeated to reach the length of the plain text. The Vigenère cipher is much more secure than the Caesar cipher, as the shift differs for each letter. Does that really make it indecipherable?\n\nIn the following task you write new code that implements this method. You can build on the code you already wrote for the Caesar cipher."
   },
-  "caesarT5S0Task": {
+  "caesarT4S0Task": {
     "markdown": "Write a function `vigenere_encrypt` that encrypts a text with the Vigenère cipher. The function should take the parameters `text` and `key`. Use the existing function `shift_character()` without changing it."
   },
-  "caesarT5S0Image": {
+  "caesarT4S0Image": {
     "image": "primmPythonExamples/vigenere-chatgpt.jpg",
     "caption": "Abbot Blaise de Vigenère shows his encryption table (edited)",
     "copyright": {
@@ -420,9 +415,9 @@
       "author": "ai"
     }
   },
-  "caesarT5S0Hint0": "Think about how you can adjust the shift for each letter of the text.",
-  "caesarT5S0Hint1": "Copy the original code or your version from “Improve the code”. Where do you have to adjust the shift?",
-  "caesarT5S0Hint2": {
+  "caesarT4S0Hint0": "Think about how you can adjust the shift for each letter of the text.",
+  "caesarT4S0Hint1": "Copy the original code or your version from “Improve the code”. Where do you have to adjust the shift?",
+  "caesarT4S0Hint2": {
     "markdown": "A possible approach for the function (still with gaps):\n\n```python\ndef vigenere_encrypt(text, key):\n    result = \"\"\n    key_length = len(key)\n    for i, char in enumerate(text):\n        # TODO\n    return result\n```"
   },
   "notenTitle": "Frustration or joy: what will my school report look like?",
@@ -492,7 +487,7 @@
   "notenHelper8Text": {
     "markdown": "The code `print()` outputs the result of the function `zeugnis_bewertung`. Here the variable `noten` is passed to the function to calculate the grade average."
   },
-  "notenT0Title": "Describe the code",
+  "notenT0Title": "Describe and run the code",
   "notenT0Description": {
     "markdown": "In this task you analyse the code and understand what it does. Then you predict the code's output. **Do not run the code yet**; try to work out the output just by reading the code."
   },
@@ -521,191 +516,190 @@
   "notenT0S1Explanation2": {
     "markdown": "😭 only comes when the average is greater than `4`. Calculate the average of `[1, 2, 1]` again."
   },
-  "notenT0S2Task": {
-    "markdown": "Name the expected output of the function `zeugnis_bewertung()` when all lines of code run, that is with the values `noten = [1, 4, 3, 5, 2]`."
-  },
-  "notenT1Title": "Run the code",
-  "notenT1S0Task": "Run the code.",
-  "notenT1S1Task": "Compare the result with your prediction and explain whether and why your prediction was correct, or why the result differs.",
-  "notenT2Title": "Analyse the code",
-  "notenT2S0Task": {
+  "notenT0S2Task": "Make a guess what the code prints, then run it.",
+  "notenT0S3Task": "Compare the result with your prediction and explain whether and why your prediction was correct, or why the result differs.",
+  "notenT1Title": "Analyse the code",
+  "notenT1S0Task": {
     "markdown": "Name how many times the `for` loop in line 3 runs."
   },
-  "notenT2S0Hint0": "Which variable is used in the loop?",
-  "notenT2S0Hint1": {
+  "notenT1S0Hint0": "Which variable is used in the loop?",
+  "notenT1S0Hint1": {
     "markdown": "How many values are stored in the variable `noten`?"
   },
-  "notenT2S0Hint2": {
+  "notenT1S0Hint2": {
     "markdown": "The loop runs as many times as there are elements in the array `noten`."
   },
-  "notenT2S0Explanation": {
+  "notenT1S0Explanation": {
     "markdown": "The loop runs as many times as there are elements in the array `noten`, here five times."
   },
-  "notenT2S1Task": {
+  "notenT1S1Task": {
     "markdown": "Name how many times the `if` condition in line 7 is evaluated."
   },
-  "notenT2S1Hint0": {
+  "notenT1S1Hint0": {
     "markdown": "Where is the `if` condition placed in the code?"
   },
-  "notenT2S1Hint1": {
+  "notenT1S1Hint1": {
     "markdown": "The `for` loop runs only the indented lines after the colon."
   },
-  "notenT2S1Hint2": {
+  "notenT1S1Hint2": {
     "markdown": "The `if` condition is outside the loop."
   },
-  "notenT2S1Explanation": {
+  "notenT1S1Explanation": {
     "markdown": "The `if` condition is evaluated only once, as it is outside the loop."
   },
-  "notenT2S2Task": {
+  "notenT1S2Task": {
     "markdown": "Name the value of the variable `gesamt` after the loop has finished."
   },
-  "notenT2S2Hint0": {
+  "notenT1S2Hint0": {
     "markdown": "The input values are `noten = [1, 4, 3, 5, 2]`."
   },
-  "notenT2S2Hint1": {
+  "notenT1S2Hint1": {
     "markdown": "Inside the loop each number of the array `noten` is available as the variable `note`."
   },
-  "notenT2S2Hint2": {
+  "notenT1S2Hint2": {
     "markdown": "What happens to the variable `gesamt` in the loop?"
   },
-  "notenT2S2Hint3": "How many times does the loop run?",
-  "notenT2S2Explanation": {
+  "notenT1S2Hint3": "How many times does the loop run?",
+  "notenT1S2Explanation": {
     "markdown": "In the loop the values `1 + 4 + 3 + 5 + 2` are added to the variable `gesamt`, which gives the value `15`."
   },
-  "notenT2S3Task": {
+  "notenT1S3Task": {
     "markdown": "Justify why the function `len()` in line 5 cannot be left out."
   },
-  "notenT2S3Phrasing": {
+  "notenT1S3Phrasing": {
     "markdown": "- The function `len()` is needed to ...\n- Without the function `len()` ..."
   },
-  "notenT2S3Hint0": {
+  "notenT1S3Hint0": {
     "markdown": "The function `len()` returns the number of values in an array."
   },
-  "notenT2S3Hint1": "How is the grade average calculated?",
-  "notenT2S4Task": {
+  "notenT1S3Hint1": "How is the grade average calculated?",
+  "notenT1S4Task": {
     "markdown": "Explain the code in line 5: `durchschnitt = gesamt / len(noten)`."
   },
-  "notenT2S4Phrasing": {
+  "notenT1S4Phrasing": {
     "markdown": "- This line ...\n- ... to calculate ...\n- The value of the variable ...\n- The variable ... is created to ..."
   },
-  "notenT2S4Hint0": {
+  "notenT1S4Hint0": {
     "markdown": "What value does the variable `gesamt` have at this point?"
   },
-  "notenT2S4Hint1": {
+  "notenT1S4Hint1": {
     "markdown": "What does the function `len()` return?"
   },
-  "notenT2S4Hint2": "Which mathematical operation is performed here, and why?",
-  "notenT2S5Task": {
+  "notenT1S4Hint2": "Which mathematical operation is performed here, and why?",
+  "notenT1S5Task": {
     "markdown": "Name how many `if` conditions are checked for a grade average of `5`."
   },
-  "notenT2S5Hint0": {
+  "notenT1S5Hint0": {
     "markdown": "The `if` condition in line 7 is true if the grade average is less than or equal to `2`."
   },
-  "notenT2S5Hint1": {
+  "notenT1S5Hint1": {
     "markdown": "If the condition is false, the `else` part runs."
   },
-  "notenT2S5Hint2": {
+  "notenT1S5Hint2": {
     "markdown": "In the `else` part another `if` condition is checked, which compares the grade average with `4`."
   },
-  "notenT2S5Explanation": {
+  "notenT1S5Explanation": {
     "markdown": "The `if` condition is checked twice: once for the comparison with `2`. As this condition is false, the code continues in the `else` part. There another comparison with `4` takes place."
   },
-  "notenT2S6Task": {
+  "notenT1S6Task": {
     "markdown": "Justify whether the `if` condition in line 7 applies, that is is true, for a grade average of `2`."
   },
-  "notenT2S6Phrasing": {
+  "notenT1S6Phrasing": {
     "markdown": "- The `if` condition in line 7 is (not) true if ...\n- The condition does (not) apply because ..."
   },
-  "notenT2S6Hint0": {
+  "notenT1S6Hint0": {
     "markdown": "Which condition does the `if` condition check?"
   },
-  "notenT2S6Hint1": {
+  "notenT1S6Hint1": {
     "markdown": "The operator `<=` means that the value must be less than or equal to the value compared with."
   },
-  "notenT2S6Hint2": {
+  "notenT1S6Hint2": {
     "markdown": "Example: `5 <= 5` is true, but `5 < 5` is false."
   },
-  "notenT2S7Task": {
+  "notenT1S7Task": {
     "markdown": "Describe how changing the grades in the variable `noten` affects the output of the function `zeugnis_bewertung()`. Also say what changes in how the loop runs."
   },
-  "notenT2S7Phrasing": {
+  "notenT1S7Phrasing": {
     "markdown": "- If the grades in the variable `noten` are changed, then ...\n- The loop runs (not) more/fewer times because ...\n- The output of the function might change/stays the same/will change in any case because ..."
   },
-  "notenT2S7Hint0": "What effect does a change of the values have on the loop and the output of the function?",
-  "notenT3Title": "Improve the code",
-  "notenT3S0Task": {
-    "markdown": "Name and justify which outputs you expect when running the code if the grade average is either `2.1` or `4`."
+  "notenT1S7Hint0": "What effect does a change of the values have on the loop and the output of the function?",
+  "notenT2Title": "Improve the code",
+  "notenT2S0Task": {
+    "markdown": "Here `noten = [1, 1, 2, 2, 4, 3]` is set (grade average 2.16). Make a guess what the code prints, justify it, then run it."
   },
-  "notenT3S0Phrasing": {
-    "markdown": "- If the grade average is `2.1`, then ...\n- In both cases ...\n- If the grade average is `4`, then ...\n- ... because the if condition in line ... does (not) apply in both cases/in one of the two cases."
+  "notenT2S0Phrasing": {
+    "markdown": "- With a grade average of ..., ... is printed.\n- ... because the if condition in line ... does (not) apply."
   },
-  "notenT3S0Hint0": {
+  "notenT2S0Hint0": {
     "markdown": "Which condition does the `if` condition check?"
   },
-  "notenT3S0Hint1": {
+  "notenT2S0Hint1": {
     "markdown": "The operator `<=` means that the value must be less than or equal to the value compared with."
   },
-  "notenT3S0Hint2": {
+  "notenT2S0Hint2": {
     "markdown": "Example: `5 <= 5` is true, but `5 < 5` is false."
   },
-  "notenT3S1Task": {
-    "markdown": "First set the variable `noten` to `noten = [1, 1, 2, 2, 4, 3]` (grade average 2.16) and run the code. Then set the variable `noten` to `noten = [4, 4, 4, 4]` (grade average 4) and run the code again."
+  "notenT2S1Task": {
+    "markdown": "Here `noten = [4, 4, 4, 4]` is set (grade average 4). Make a guess again, then run the code."
   },
-  "notenT3S2Task": "Compare the result with your prediction.",
-  "notenT3S3Task": {
+  "notenT2S1Phrasing": {
+    "markdown": "- With a grade average of ..., ... is printed.\n- ... because the if condition in line ... does (not) apply."
+  },
+  "notenT2S2Task": "Compare the two results with your predictions.",
+  "notenT2S3Task": {
     "markdown": "Explain how you can make the code return different outputs for the grade averages `2.1` and `4`, for example the emoji 🤓 for an average of `2.1`."
   },
-  "notenT3S3Hint0": "How could you add another comparison to give an output for an average between 2 and 3?",
-  "notenT3S3Hint1": "Where in the code would this comparison have to be added?",
-  "notenT3S4Task": {
+  "notenT2S3Hint0": "How could you add another comparison to give an output for an average between 2 and 3?",
+  "notenT2S3Hint1": "Where in the code would this comparison have to be added?",
+  "notenT2S4Task": {
     "markdown": "Rewrite the code so that the function `zeugnis_bewertung()` returns the emoji 🤓 for a grade average between 2 and 3 and the emoji 😐 for a grade average between 3 and 4."
   },
-  "notenT3S4Hint0": "If you change the condition in line 7, you could cover a larger range of grades.",
-  "notenT3S4Hint1": {
+  "notenT2S4Hint0": "If you change the condition in line 7, you could cover a larger range of grades.",
+  "notenT2S4Hint1": {
     "markdown": "Another condition could now be added inside the first `if` condition, similar to the one in the `else` part."
   },
-  "notenT3S4Hint2": {
+  "notenT2S4Hint2": {
     "markdown": "The condition in line 7 could look like this: `if durchschnitt <= 3:`"
   },
-  "notenT3S4Hint3": {
+  "notenT2S4Hint3": {
     "markdown": "The second `if` condition could look like this: `if durchschnitt <= 4:`"
   },
-  "notenT3S4Hint4": {
+  "notenT2S4Hint4": {
     "markdown": "In the following piece of code you still have to replace each `X` with the right number:\n\n```python\nif durchschnitt <= X:\n    if durchschnitt <= X:\n        return \"🥳\"\n    else:\n        return \"🤓\"\nelse:\n    if durchschnitt <= X:\n        return \"😐\"\n    else:\n        return \"😭\"\n```"
   },
-  "notenT3S5Task": {
+  "notenT2S5Task": {
     "markdown": "*(Extra task)* Name and justify which output you expect when running the code with the values `noten = [0]`."
   },
-  "notenT3S5Phrasing": {
+  "notenT2S5Phrasing": {
     "markdown": "- With a grade average of ... the code ...\n- As the condition in line ... does (not) apply, ...\n- With a single grade of the value ..."
   },
-  "notenT3S5Hint0": "Which average is calculated?",
-  "notenT3S5Hint1": {
+  "notenT2S5Hint0": "Which average is calculated?",
+  "notenT2S5Hint1": {
     "markdown": "The only grade in the list is `0`. The number of grades is `1`."
   },
-  "notenT3S6Task": {
+  "notenT2S6Task": {
     "markdown": "*(Extra task)* In your program, set `noten = [0]` and run it. Compare the result with your prediction."
   },
-  "notenT3S7Task": {
+  "notenT2S7Task": {
     "markdown": "*(Extra task)* Rewrite the code so that the function `zeugnis_bewertung()` leaves invalid grades out of the average. Try it with `noten = [2, 2, 0]`."
   },
-  "notenT3S7Hint0": "Which grades are valid?",
-  "notenT3S7Hint1": "Where should you add the check for valid grades?",
-  "notenT3S7Hint2": {
+  "notenT2S7Hint0": "Which grades are valid?",
+  "notenT2S7Hint1": "Where should you add the check for valid grades?",
+  "notenT2S7Hint2": {
     "markdown": "You could add the check for valid grades inside the loop, before the grade is added to the variable `gesamt`."
   },
-  "notenT3S7Hint3": "Remember that you also have to take invalid grades off the number of grades to calculate the average correctly.",
-  "notenT3S7Hint4": {
+  "notenT2S7Hint3": "Remember that you also have to take invalid grades off the number of grades to calculate the average correctly.",
+  "notenT2S7Hint4": {
     "markdown": "In the following piece of code you still have to replace each `X` with the right number:\n\n```python\nif X <= note <= X:\n    gesamt = gesamt + note\n```"
   },
-  "notenT4Title": "Write new code",
-  "notenT4S0Task": {
+  "notenT3Title": "Write new code",
+  "notenT3S0Task": {
     "markdown": "Write a function `ausgaben_bewerten()` that takes a list of amounts of money as its parameter and calculates the total spending. The function should then return a rating that says whether the spending is within the budget or too high.\n\nAn example list of spending could look like this: `beträge = [5, 10, 3, 2]`. If less than 20 euros were spent in total, the function should return `\"Budget eingehalten\"`. If between 20 and 40 euros were spent, it should return `\"Budget überschritten\"`. If more than 40 euros were spent, it should return `\"Budget stark überschritten\"`."
   },
-  "notenT4S0Hint0": "The function should take a list of amounts of money as its parameter.",
-  "notenT4S0Hint1": "You should use a loop to calculate the total spending.",
-  "notenT4S0Hint2": "The function should return a rating that says whether the spending is within the budget or too high.",
-  "notenT4S0Hint3": {
+  "notenT3S0Hint0": "The function should take a list of amounts of money as its parameter.",
+  "notenT3S0Hint1": "You should use a loop to calculate the total spending.",
+  "notenT3S0Hint2": "The function should return a rating that says whether the spending is within the budget or too high.",
+  "notenT3S0Hint3": {
     "markdown": "An example of the code could look like this:\n\n```python\ndef taschengeld_ausgaben(beträge):\n    gesamt = 0\n    for betrag in beträge:\n        gesamt += betrag\n    if gesamt <= budget:\n        return \"Budget eingehalten\"\n    else:\n        return \"Budget überschritten\"\n```"
   },
   "checkLettersOnly": {

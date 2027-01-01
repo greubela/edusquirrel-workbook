@@ -130,16 +130,17 @@ structure `PrimmPythonCourse` with the checks of the programming tasks, and the 
   explanations; its items and options are our own.
 - A question about values while the program runs → `AnswerTableInteraction` with expected answers instead of
   free text, which could not be checked (`PrimmAnswer.Table`, `i` and `laenge` in each pass of
-  their loops, the outputs of the list sheet); its task text is our own.
+  their loops); its task text is our own.
 - The program is a language-map `code` entry; its copy in `PrimmPythonCourse` starts the editors
   (`PrimmPythonWorkbookSpec` keeps both equal).
 - Max's sentence starters (`<subtask>Phrasing`) and staged hints (`<subtask>Hint<n>`) are a subtask's hint cards,
   the sentence starters first, as they reveal least; the next one is asked for at once, without the original's 10 s
   wait.
-- Max's "answer options" help makes the subtask a choice (`contentChoice`, several correct options allowed); a
-  subtask that asks to run and compare becomes an instruction with an editor and a text for the comparison.
-  On the turtle sheets and the sheets on first steps and branches one predicted run replaces predicting, running and comparing across tasks: the comparison stands
-  below it in the first task, and a change to the program is predicted and run already made.
+- Max's "answer options" help makes the subtask a choice (`contentChoice`, several correct options allowed).
+- One predicted run replaces predicting, running and comparing across tasks: the comparison stands below it in the
+  first task, and a change to the program is predicted and run already made. Its result is the computed drawing or
+  output. A program that ends with Python's error for an undefined variable runs in an editor instead, as the computed
+  run gives such a variable a value.
 - Not migrated: `03_Datentypen` and `07_Funktionen_Rechner` (not loaded by `index.htm`).
 
 ### Native PRIMM examples

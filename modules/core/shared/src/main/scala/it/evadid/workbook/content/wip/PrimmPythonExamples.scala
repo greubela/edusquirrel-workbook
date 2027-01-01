@@ -19,9 +19,7 @@ object PrimmPythonExamples {
           PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 0),
           PrimmSubtask(PrimmAnswer.Choice(4, Seq(3), Set(0, 1, 2, 3)), phrasing = false, hints = 0),
           PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 0),
-          PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0))),
-        PrimmTask(description = false, helpers = 0, Seq(
-          PrimmSubtask(PrimmAnswer.Run, phrasing = false, hints = 0),
+          PrimmSubtask(PrimmAnswer.PredictedOutput(), phrasing = false, hints = 0),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0, sharedHints = comparePrediction))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Choice(4, Seq(1), Set(0, 1, 2, 3)), phrasing = false, hints = 2),
@@ -33,8 +31,7 @@ object PrimmPythonExamples {
           PrimmSubtask(PrimmAnswer.Choice(4, Seq(1), Set(0, 1, 2, 3)), phrasing = false, hints = 2),
           PrimmSubtask(PrimmAnswer.Choice(4, Seq(3), Set(0, 1, 2, 3)), phrasing = false, hints = 2))),
         PrimmTask(description = false, helpers = 1, Seq(
-          PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 2),
-          PrimmSubtask(PrimmAnswer.Run, phrasing = false, hints = 0),
+          PrimmSubtask(PrimmAnswer.PredictedOutput(changed = Some(program.replace("Hello, World!", "A").replace("shift = 3\n", "shift = 26\n"))), phrasing = true, hints = 2),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 3),
           PrimmSubtask(PrimmAnswer.Stage(cipher, Seq(PrimmCheck.Passes("lettersOnly", "assert shift_character(\"A\", 26).isalpha()"))), phrasing = false, hints = 3),
@@ -62,9 +59,7 @@ object PrimmPythonExamples {
         PrimmTask(description = true, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 2),
           PrimmSubtask(PrimmAnswer.Choice(3, Seq(0), Set(0, 1, 2)), phrasing = false, hints = 0),
-          PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0))),
-        PrimmTask(description = false, helpers = 0, Seq(
-          PrimmSubtask(PrimmAnswer.Run, phrasing = false, hints = 0),
+          PrimmSubtask(PrimmAnswer.PredictedOutput(), phrasing = false, hints = 0),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0, sharedHints = comparePrediction))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Number(5), phrasing = false, hints = 3),
@@ -77,8 +72,8 @@ object PrimmPythonExamples {
           PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 3),
           PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 1))),
         PrimmTask(description = false, helpers = 0, Seq(
-          PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 3),
-          PrimmSubtask(PrimmAnswer.Run, phrasing = false, hints = 0),
+          PrimmSubtask(PrimmAnswer.PredictedOutput(changed = Some(program.replace("[1, 4, 3, 5, 2]", "[1, 1, 2, 2, 4, 3]"))), phrasing = true, hints = 3),
+          PrimmSubtask(PrimmAnswer.PredictedOutput(changed = Some(program.replace("[1, 4, 3, 5, 2]", "[4, 4, 4, 4]"))), phrasing = true, hints = 0),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 2),
           PrimmSubtask(PrimmAnswer.Stage(rating, Seq(PrimmCheck.Passes("fourRatings",

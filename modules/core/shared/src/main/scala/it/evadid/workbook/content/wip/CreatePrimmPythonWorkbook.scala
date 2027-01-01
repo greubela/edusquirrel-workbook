@@ -102,17 +102,17 @@ case class CreatePrimmPythonWorkbook(edition: PrimmEdition) extends WorkbookFact
     val image = Option.when(subtask.image)(text(s"${s}Image")).toList
     val taskText = text(s"${s}Task") :: image
     subtask.answer match {
-      case PrimmAnswer.Run => taskText :+ editor(sheet, id, sheet.program, None, Nil, Nil, sheet.lines)
+      case PrimmAnswer.Run(changed) => taskText :+ editor(sheet, id, changed.getOrElse(sheet.program), None, Nil, Nil, sheet.lines)
       case PrimmAnswer.PredictedRun(drawings, changed) =>
         val run = ElementId(s"$id-run")
         val predicted = program(changed.getOrElse(sheet.program))
         taskText :+ (if drawings.isEmpty then PredictRunInteraction.withTextPrediction(run, predicted, ElementId(id), hints)
         else PredictRunInteraction.withDrawingChoice(run, predicted, ElementId(s"$id-choice"), drawings.map(program), hints))
-      case PrimmAnswer.PredictedOutput(options) =>
+      case PrimmAnswer.PredictedOutput(options, changed) =>
         val prediction: PredictRunInteraction.Prediction = if options == 0 then TextInteraction(ElementId(id), hintCards = hints)
         else WorkbookContentChoiceInteraction.of(ElementId(id), InteractionEditorLabel.PredictRun("WhichOutput"),
           List.tabulate(options)(index => key(s"${s}Option$index")), hintCards = hints)
-        taskText :+ PredictRunInteraction.withOutput(ElementId(s"$id-run"), ProgramSource.Fixed(program(sheet.program), ModuleInputs(lines = sheet.lines.toVector)), prediction)
+        taskText :+ PredictRunInteraction.withOutput(ElementId(s"$id-run"), ProgramSource.Fixed(program(changed.getOrElse(sheet.program)), ModuleInputs(lines = sheet.lines.toVector)), prediction)
       case PrimmAnswer.Text => taskText :+ TextInteraction(ElementId(id), hintCards = hints)
       case PrimmAnswer.Number(value) =>
         taskText :+ NumberInteraction(ElementId(id), if value.isWhole then NumberMode.Integer else NumberMode.Decimal,
@@ -238,14 +238,14 @@ object CreatePrimmPythonWorkbook {
       sharedHints: Seq[String] = Nil)
 
   enum PrimmAnswer {
-    /** Runs the sheet's program in the editor. */
-    case Run
+    /** Runs the sheet's program, or its version `changed`, in the editor. */
+    case Run(changed: Option[String] = None)
     /** Predicts what the sheet's turtle program, or its version `changed`, draws, in words or, with `drawings`, by
       * picking among what these programs (its own among them) draw, then runs it ([[PredictRunInteraction]]). */
     case PredictedRun(drawings: Seq[String] = Nil, changed: Option[String] = None)
-    /** Predicts what the sheet's program prints, in words or, with `options`, by picking one of them, then runs it
+    /** Predicts what the sheet's program, or its version `changed`, prints, in words or, with `options`, by picking one of them, then runs it
       * ([[PredictRunInteraction]]), reading the sheet's `lines`. */
-    case PredictedOutput(options: Int = 0)
+    case PredictedOutput(options: Int = 0, changed: Option[String] = None)
     case Text
     /** A number field ([[NumberInteraction]]), whole unless `value` is not, explained by `<key>Explanation`
       * once it is right. */
@@ -274,10 +274,6 @@ object CreatePrimmPythonWorkbook {
   object PrimmAnswer {
     /** A table of numbers, given row by row. */
     def numberTable(rows: Seq[BigDecimal]*): Table = Table(rows.map(_.map(value => List(AcceptedAnswer.Number(value)))))
-
-    /** The output of a printed Python list, with Python's spaces after the commas or without any. */
-    def printedList(values: Int*): Seq[AcceptedAnswer] =
-      AcceptedAnswer.spellings(values.mkString("[", ", ", "]"), values.mkString("[", ",", "]"))
   }
 
   /** What a programming task checks. A drawing follows the start the worksheet's program uses (right turns, starting at

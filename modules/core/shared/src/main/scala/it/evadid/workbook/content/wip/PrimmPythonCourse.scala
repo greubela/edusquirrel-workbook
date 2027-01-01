@@ -1,6 +1,5 @@
 package it.evadid.workbook.content.wip
 
-import it.evadid.workbook.abstractions.grading.AcceptedAnswer
 import it.evadid.workbook.content.wip.CreatePrimmPythonWorkbook.*
 
 /** The structure of Max's PRIMM course: each worksheet's program and tasks, with the checks of its programming tasks;
@@ -27,8 +26,10 @@ object PrimmPythonCourse {
           PrimmSubtask(PrimmAnswer.Match(Seq(0, 0, 1, 2), 3, explained = false), phrasing = false, hints = 0))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 1),
-          PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 1),
-          PrimmSubtask(PrimmAnswer.Run, phrasing = false, hints = 0),
+          // Ends with Python's error, hence in the editor: the computed output knows no undefined variables.
+          PrimmSubtask(PrimmAnswer.Run(changed = Some("c = a + b\nprint(c)\n")), phrasing = false, hints = 0),
+          PrimmSubtask(PrimmAnswer.PredictedOutput(changed = Some("c = 5 + 7\nprint(c)\n")), phrasing = true, hints = 1),
+          PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.Passes("renamed", "assert [globals().get(name) for name in [\"x\", \"y\", \"c\", \"a\", \"b\"]] == [5, 7, 12, None, None]"))), phrasing = false, hints = 0),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Code(emptyProgram, Seq(PrimmCheck.Prints("difference", "5"))), phrasing = false, hints = 2),
@@ -169,9 +170,7 @@ object PrimmPythonCourse {
         PrimmTask(description = true, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Number(4.5), phrasing = false, hints = 1),
           PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 0),
-          PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 2))),
-        PrimmTask(description = false, helpers = 0, Seq(
-          PrimmSubtask(PrimmAnswer.Run, phrasing = false, hints = 0),
+          PrimmSubtask(PrimmAnswer.PredictedOutput(), phrasing = false, hints = 2),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0, sharedHints = comparePrediction))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Match(Seq(1, 2, 0), 3), phrasing = false, hints = 0),
@@ -202,11 +201,7 @@ object PrimmPythonCourse {
       PrimmSheet("listen", program, helpers = 7, Seq(
         PrimmTask(description = true, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Number(24), phrasing = false, hints = 3),
-          PrimmSubtask(PrimmAnswer.Table(Seq(PrimmAnswer.printedList(28, 32, 26), PrimmAnswer.printedList(24, 30, 28, 18, 32, 26),
-            PrimmAnswer.printedList(24, 30, 28, 18, 26), AcceptedAnswer.spellings("29"), PrimmAnswer.printedList(24, 30, 28, 18, 26)).map(Seq(_))),
-            phrasing = false, hints = 1))),
-        PrimmTask(description = false, helpers = 0, Seq(
-          PrimmSubtask(PrimmAnswer.Run, phrasing = false, hints = 0),
+          PrimmSubtask(PrimmAnswer.PredictedOutput(), phrasing = true, hints = 1),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0, sharedHints = comparePrediction))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Match(Seq(1, 3), 4), phrasing = false, hints = 0),
@@ -226,7 +221,8 @@ object PrimmPythonCourse {
           PrimmSubtask(PrimmAnswer.Stage(changes, Seq(PrimmCheck.Passes("stopsCounted",
             "assert [line for line in run_program()[\"output\"].splitlines() if \"4\" in line and \"[\" not in line]"))), phrasing = false, hints = 0),
           PrimmSubtask(PrimmAnswer.Stage(changes, Seq(PrimmCheck.printsStops("stopsRestored", u4.updated(1, "Rathaus Partyberg")))), phrasing = false, hints = 0),
-          PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 1))),
+          PrimmSubtask(PrimmAnswer.PredictedOutput(changed = Some("reservierungen = [24, 30, 28]\n\nfor elem in reservierungen:\n    print(elem)\n\nfor i in range(len(reservierungen)):\n    print(reservierungen[i])\n")), phrasing = false, hints = 0),
+          PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Code(emptyProgram, Seq(PrimmCheck.printsOfList("listSum", "builtins.sum(values)"))), phrasing = false, hints = 0),
           PrimmSubtask(PrimmAnswer.Code(emptyProgram), phrasing = false, hints = 0),

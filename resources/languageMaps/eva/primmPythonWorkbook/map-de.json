@@ -167,17 +167,18 @@
     "markdown": "- Bei der Ausführung des Codes wird ...\n- Da die Variablen ... nicht definiert sind, ..."
   },
   "einstiegT2S0Hint0": "Was passiert, wenn im Code auf Variablen zugegriffen wird, die nicht definiert wurden?",
-  "einstiegT2S1Task": {
-    "markdown": "Nenne und begründe, welche Ausgaben du beim Ausführen des Codes erwartest, wenn du die ersten beiden Zeilen weglässt und stattdessen in Zeile 3 nur `c = 5 + 7` stehen lässt."
+  "einstiegT2S1Task": "Führe den Code mit dieser Änderung aus und überprüfe deine Vermutung.",
+  "einstiegT2S2Task": {
+    "markdown": "Hier steht statt der ersten drei Zeilen nur `c = 5 + 7`. Stelle eine Vermutung auf, was der Code ausgibt, begründe sie und führe ihn dann aus."
   },
-  "einstiegT2S1Phrasing": {
+  "einstiegT2S2Phrasing": {
     "markdown": "- Bei der Ausführung des Codes wird ...\n- Da der Variable c direkt ein Ergebnis einer ... zugewiesen wird, ..."
   },
-  "einstiegT2S1Hint0": "Additionen können auch direkt mit Zahlenwerten durchgeführt werden, ohne dass diese vorher in Variablen gespeichert werden müssen.",
-  "einstiegT2S2Task": "Führe die beiden vorherigen Änderungen nacheinander durch und überprüfe deine Vermutungen, indem du den Code jeweils ausführst.",
+  "einstiegT2S2Hint0": "Additionen können auch direkt mit Zahlenwerten durchgeführt werden, ohne dass diese vorher in Variablen gespeichert werden müssen.",
   "einstiegT2S3Task": {
-    "markdown": "Füge wieder den ursprünglichen Code ein. Ändere den Code so ab, dass statt der Buchstaben `a` und `b` die Variablen `x` und `y` verwendet werden. Beschreibe anschließend, was du geändert hast und warum der Code weiterhin funktioniert."
+    "markdown": "Ändere den ursprünglichen Code so ab, dass statt der Buchstaben `a` und `b` die Variablen `x` und `y` verwendet werden."
   },
+  "einstiegT2S4Task": "Beschreibe, was du geändert hast und warum der Code weiterhin funktioniert.",
   "einstiegT3Title": "Neuen Code schreiben",
   "einstiegT3S0Task": {
     "markdown": "Schreibe nun Code, der die Zahlen `x = 10` und `y = 5` voneinander subtrahiert."
@@ -1065,7 +1066,7 @@
   "funktionenHelper1Text": {
     "markdown": "Mit diesem Schlüsselwort wird der Rückgabewert einer Funktion festgelegt. Der Wert, der nach `return` steht, wird an den Aufrufer der Funktion zurückgegeben."
   },
-  "funktionenT0Title": "Den Code beschreiben",
+  "funktionenT0Title": "Den Code beschreiben und ausführen",
   "funktionenT0Description": {
     "markdown": "In dieser Aufgabe sollst du den Code analysieren und verstehen, was er macht. Anschließend sollst du eine Prognose über die Ausgabe des Codes treffen. **Führe den Code dazu noch nicht aus**, sondern versuche, die Ausgabe nur durch das Lesen des Codes zu ermitteln."
   },
@@ -1082,92 +1083,90 @@
   "funktionenT0S1Phrasing": {
     "markdown": "- Es wird eine Funktion mit dem Namen ... definiert.\n- Diese akzeptiert zwei Parameter namens ... und ...\n- In der Funktion wird überprüft, ob ...\n- Ist dies nicht der Fall, wird überprüft, ob ...\n- Am Ende der Funktion wird ... zurückgegeben.\n- Außerhalb der Funktion wird diese mit den Werten ... aufgerufen."
   },
-  "funktionenT0S2Task": "Nenne die Ausgabe des gesamten Codes, wenn er ausgeführt wird.",
+  "funktionenT0S2Task": "Stelle eine Vermutung auf, was der Code ausgibt, und führe ihn dann aus.",
   "funktionenT0S2Hint0": {
     "markdown": "Der Code ruft die Funktion `berechne_preis` dreimal auf, jeweils mit unterschiedlichen Eingabewerten."
   },
   "funktionenT0S2Hint1": "Berechne die Ausgabe für jeden Funktionsaufruf einzeln und notiere diese.",
-  "funktionenT1Title": "Den Code ausführen",
-  "funktionenT1S0Task": "Führe den Code aus.",
-  "funktionenT1S1Task": "Vergleiche das Ergebnis mit deiner Vermutung und erkläre, ob und warum deine Vermutung korrekt war oder warum das Ergebnis abweicht.",
-  "funktionenT2Title": "Den Code analysieren",
-  "funktionenT2S0Task": "Wofür stehen diese Begriffe bei Funktionen in Python? Ordne zu.",
-  "funktionenT2S0Row0": {
+  "funktionenT0S3Task": "Vergleiche das Ergebnis mit deiner Vermutung und erkläre, ob und warum deine Vermutung korrekt war oder warum das Ergebnis abweicht.",
+  "funktionenT1Title": "Den Code analysieren",
+  "funktionenT1S0Task": "Wofür stehen diese Begriffe bei Funktionen in Python? Ordne zu.",
+  "funktionenT1S0Row0": {
     "markdown": "`def`"
   },
-  "funktionenT2S0Row1": "Argumente bzw. Parameter",
-  "funktionenT2S0Row2": {
+  "funktionenT1S0Row1": "Argumente bzw. Parameter",
+  "funktionenT1S0Row2": {
     "markdown": "`return`"
   },
-  "funktionenT2S0Option0": "gibt einen Wert zurück",
-  "funktionenT2S0Option1": "definiert eine Funktion",
-  "funktionenT2S0Option2": "Werte, die der Funktion übergeben werden",
-  "funktionenT2S0Explanation0": {
+  "funktionenT1S0Option0": "gibt einen Wert zurück",
+  "funktionenT1S0Option1": "definiert eine Funktion",
+  "funktionenT1S0Option2": "Werte, die der Funktion übergeben werden",
+  "funktionenT1S0Explanation0": {
     "markdown": "Das Schlüsselwort `def` wird verwendet, um eine Funktion in Python zu definieren."
   },
-  "funktionenT2S0Explanation1": {
+  "funktionenT1S0Explanation1": {
     "markdown": "Die Werte, die einer Funktion übergeben werden, damit sie ihre Aufgabe erfüllen kann, werden als **Argumente** oder **Parameter** bezeichnet."
   },
-  "funktionenT2S0Explanation2": {
+  "funktionenT1S0Explanation2": {
     "markdown": "Das Schlüsselwort `return` wird verwendet, um einen Wert aus einer Funktion zurückzugeben. Werden hinter return noch Berechnungen und/oder Variablen angegeben, so wird deren Wert ausgerechnet und erst dann zurückgegeben."
   },
-  "funktionenT2S1Task": {
+  "funktionenT1S1Task": {
     "markdown": "Beschreibe, wann der `else`-Code in Zeile 8 aufgerufen wird und weshalb dies sinnvoll ist."
   },
-  "funktionenT2S1Phrasing": {
+  "funktionenT1S1Phrasing": {
     "markdown": "- Der Code in Zeile 8 wird nur dann ausgeführt, wenn ..."
   },
-  "funktionenT2S1Hint0": {
+  "funktionenT1S1Hint0": {
     "markdown": "Überlege, welche Bedingungen in den vorherigen `if`- und `elif`-Anweisungen überprüft werden."
   },
-  "funktionenT2S1Hint1": "Überlege, was passiert, wenn keine der vorherigen Bedingungen erfüllt ist.",
-  "funktionenT2S2Task": "Beschreibe den Vorteil von Funktionen im Vergleich zu herkömmlichem Code.",
-  "funktionenT2S2Hint0": "Überlege, wie oft die Funktion im Beispielcode verwendet wird.",
-  "funktionenT2S2Hint1": "Überlege, wie der Code aussehen würde, wenn die Funktion nicht verwendet werden würde.",
-  "funktionenT2S3Task": {
+  "funktionenT1S1Hint1": "Überlege, was passiert, wenn keine der vorherigen Bedingungen erfüllt ist.",
+  "funktionenT1S2Task": "Beschreibe den Vorteil von Funktionen im Vergleich zu herkömmlichem Code.",
+  "funktionenT1S2Hint0": "Überlege, wie oft die Funktion im Beispielcode verwendet wird.",
+  "funktionenT1S2Hint1": "Überlege, wie der Code aussehen würde, wenn die Funktion nicht verwendet werden würde.",
+  "funktionenT1S3Task": {
     "markdown": "Vergleiche die im Code genutzten Werte, die in den Variablen `getraenk`, `menge` und `preis` gespeichert werden. Falls du bereits die Fachbegriffe für die Art von Werten kennst, nenne diese. Falls nicht, beschreibe die Art der Werte."
   },
-  "funktionenT2S3Hint0": "Überlege, welche Art von Werten in den jeweiligen Variablen gespeichert werden (z. B. Text, Zahlen, Wahrheitswerte).",
-  "funktionenT3Title": "Den Code verändern",
-  "funktionenT3S0Task": "Ergänze den Code um mindestens drei weitere Getränke oder Snacks.",
-  "funktionenT3S0Hint0": {
+  "funktionenT1S3Hint0": "Überlege, welche Art von Werten in den jeweiligen Variablen gespeichert werden (z. B. Text, Zahlen, Wahrheitswerte).",
+  "funktionenT2Title": "Den Code verändern",
+  "funktionenT2S0Task": "Ergänze den Code um mindestens drei weitere Getränke oder Snacks.",
+  "funktionenT2S0Hint0": {
     "markdown": "Kopiere die `elif`-Anweisung und passe die Bedingung und die Ausgabe entsprechend an."
   },
-  "funktionenT3S0Hint1": {
+  "funktionenT2S0Hint1": {
     "markdown": "Eine zusätzliche `elif`-Anweisung könnte so aussehen: `elif getraenk == \"Energy\":`"
   },
-  "funktionenT3S1Task": "Aktuell lassen sich noch negative Mengen angeben. Ergänze den Code um eine Überprüfung, sodass nur positive Mengen akzeptiert werden. Lass ansonsten einen Preis von 0 Euro zurückgeben.",
-  "funktionenT3S1Hint0": {
+  "funktionenT2S1Task": "Aktuell lassen sich noch negative Mengen angeben. Ergänze den Code um eine Überprüfung, sodass nur positive Mengen akzeptiert werden. Lass ansonsten einen Preis von 0 Euro zurückgeben.",
+  "funktionenT2S1Hint0": {
     "markdown": "Nutze eine `if`-Anweisung, um zu überprüfen, ob die Menge negativ ist."
   },
-  "funktionenT3S1Hint1": {
+  "funktionenT2S1Hint1": {
     "markdown": "Die Überprüfung könnte so aussehen: `if menge < 0:`"
   },
-  "funktionenT3S1Hint2": "Die Überprüfung muss vor der Berechnung des Preises stattfinden.",
-  "funktionenT3S2Task": {
+  "funktionenT2S1Hint2": "Die Überprüfung muss vor der Berechnung des Preises stattfinden.",
+  "funktionenT2S2Task": {
     "markdown": "Ergänze den Code um eine zweite Funktion mit dem Namen `zeige_preis(getraenk, menge)`, in der die Funktion `berechne_preis` aufgerufen wird und zusätzlich zum Preis auch eine kurze Zusammenfassung der Bestellung zurückgegeben wird, z. B. *2 Mal Wasser kosten 2 Euro*. Lass die Zusammenfassung mit dem `print`-Befehl ausgeben, z. B. `print(menge, \" Mal \", getraenk, \" kosten \", preis, \" Euro.\")`."
   },
-  "funktionenT3S2Hint0": {
+  "funktionenT2S2Hint0": {
     "markdown": "Nutze die Funktion `berechne_preis` innerhalb der neuen Funktion, um den Preis zu berechnen."
   },
-  "funktionenT3S2Hint1": "Du kannst die Parameter der neuen Funktion direkt in den Aufruf der alten Funktion übergeben.",
-  "funktionenT3S3Task": {
+  "funktionenT2S2Hint1": "Du kannst die Parameter der neuen Funktion direkt in den Aufruf der alten Funktion übergeben.",
+  "funktionenT2S3Task": {
     "markdown": "*Zusatzaufgabe*: Kopiere dein Programm hierher und ergänze es so, dass der User immer wieder erst nach einem Getränk und dann nach der Menge gefragt wird, bis er `exit` statt eines Getränks eingibt. Nutze dazu eine Schleife. Gib dem User vor der Eingabe eine Übersicht über alle verfügbaren Getränke. Aufgerufen werden soll die Funktion `zeige_preis`, die du in der vorherigen Aufgabe erstellt hast. Beim Ausführen werden `cola`, `4` und `exit` eingegeben."
   },
-  "funktionenT3S3Hint0": {
+  "funktionenT2S3Hint0": {
     "markdown": "Nutze eine `while`-Schleife, um den Code immer wieder auszuführen."
   },
-  "funktionenT3S3Hint1": {
+  "funktionenT2S3Hint1": {
     "markdown": "Die Schleife endet, sobald ihre Bedingung nicht mehr gilt, z. B. `while getraenk != \"exit\":`"
   },
-  "funktionenT3S3Hint2": {
+  "funktionenT2S3Hint2": {
     "markdown": "Frag den User mit der `input()`-Funktion nach dem Getränk und der Menge."
   },
-  "funktionenT4Title": "Neuen Code schreiben",
-  "funktionenT4S0Task": {
+  "funktionenT3Title": "Neuen Code schreiben",
+  "funktionenT3S0Task": {
     "markdown": "Schreibe ein Programm, das die einfache Verwaltung eines Bankkontos ermöglicht. Erstelle dazu die Funktionen `einzahlen(betrag)`, `abheben(betrag)` und `kontostand_anzeigen()`. Nutze eine Variable, um den Kontostand zu speichern. Achte auf Sonderfälle wie z. B. das Abheben bei nicht gedecktem Kontostand. Teste deine Funktionen mit Beispielwerten."
   },
-  "funktionenT4S1Task": {
+  "funktionenT3S1Task": {
     "markdown": "*Zusatzaufgabe:* Schreibe ein Programm, das Funktionen zum Umrechnen von Einheiten beinhaltet. Erstelle dazu mindestens die Funktionen `celsius_to_fahrenheit(celsius)`, die eine Temperatur in Celsius entgegennimmt und diese in Fahrenheit umrechnet, `fahrenheit_to_celsius(fahrenheit)`, `km_to_m(kilometer)`, `m_to_km(meter)`. Recherchiere ggf. die Umrechnungsformeln im Internet. Teste deine Funktionen mit Beispielwerten. Ergänze das Programm um weitere Umrechnungsfunktionen."
   },
   "listenTitle": "Wenn ein einzelner Wert nicht ausreicht: Listen in Python",
@@ -1225,7 +1224,7 @@
   "listenHelper6Text": {
     "markdown": "Um das letzte Element aus einer Liste zu entfernen und zurückzugeben, wird die Methode `pop` verwendet. In diesem Beispiel wird `liste.pop()` verwendet, um das letzte Element aus der Liste zu entfernen und zurückzugeben."
   },
-  "listenT0Title": "Den Code beschreiben",
+  "listenT0Title": "Den Code beschreiben und ausführen",
   "listenT0Description": {
     "markdown": "In dieser Aufgabe sollst du den Code analysieren und verstehen, was er macht. Anschließend sollst du eine Prognose über die Ausgabe des Codes treffen. **Führe den Code dazu noch nicht aus**, sondern versuche, die Ausgabe nur durch das Lesen des Codes zu ermitteln."
   },
@@ -1240,96 +1239,87 @@
   "listenT0S0Explanation": {
     "markdown": "Die Ausgabe der `print`-Funktion in Zeile 3 ist `24`, da dies der erste Wert in der Liste `reservierungen` ist, der über den Index `0` angesprochen wird."
   },
-  "listenT0S1Task": {
-    "markdown": "Stelle eine Vermutung auf: Was gibt die `print`-Funktion in den Zeilen 5, 8, 11, 14 und 17 aus? Schreibe Listen so, wie Python sie ausgibt, z. B. `[1, 2, 3]`."
+  "listenT0S1Task": "Stelle eine Vermutung auf, was der Code ausgibt, und führe ihn dann aus.",
+  "listenT0S1Phrasing": {
+    "markdown": "- Zeile 3: ...\n- Zeile 5: ...\n- Zeile 8: ...\n- Zeile 11: ...\n- Zeile 14: ...\n- Zeile 17: ..."
   },
   "listenT0S1Hint0": "Wenn du nicht weißt, was die einzelnen Methoden machen, schau dir die weiteren Erklärungen neben dem Code an.",
-  "listenT0S1RowHeader": "Zeile",
-  "listenT0S1Row0": "5",
-  "listenT0S1Row1": "8",
-  "listenT0S1Row2": "11",
-  "listenT0S1Row3": "14",
-  "listenT0S1Row4": "17",
-  "listenT0S1Column0": "Ausgabe",
-  "listenT1Title": "Den Code ausführen",
-  "listenT1S0Task": "Führe den Code aus.",
-  "listenT1S1Task": "Vergleiche das Ergebnis mit deiner Vermutung und erkläre, ob und warum deine Vermutung korrekt war oder warum das Ergebnis abweicht.",
-  "listenT2Title": "Den Code analysieren",
-  "listenT2S0Task": "Welche Zeichen braucht eine Liste in Python? Ordne zu.",
-  "listenT2S0Row0": "umschließen die Liste",
-  "listenT2S0Row1": "trennt die Werte",
-  "listenT2S0Option0": {
+  "listenT0S2Task": "Vergleiche das Ergebnis mit deiner Vermutung und erkläre, ob und warum deine Vermutung korrekt war oder warum das Ergebnis abweicht.",
+  "listenT1Title": "Den Code analysieren",
+  "listenT1S0Task": "Welche Zeichen braucht eine Liste in Python? Ordne zu.",
+  "listenT1S0Row0": "umschließen die Liste",
+  "listenT1S0Row1": "trennt die Werte",
+  "listenT1S0Option0": {
     "markdown": "`( )`"
   },
-  "listenT2S0Option1": {
+  "listenT1S0Option1": {
     "markdown": "`[ ]`"
   },
-  "listenT2S0Option2": {
+  "listenT1S0Option2": {
     "markdown": "`;`"
   },
-  "listenT2S0Option3": {
+  "listenT1S0Option3": {
     "markdown": "`,`"
   },
-  "listenT2S0Explanation0": {
+  "listenT1S0Explanation0": {
     "markdown": "Listen in Python werden mit **eckigen Klammern** `[ ]` erstellt."
   },
-  "listenT2S0Explanation1": {
+  "listenT1S0Explanation1": {
     "markdown": "Die einzelnen Werte in einer Liste werden durch ein **Komma** `,` getrennt."
   },
-  "listenT2S1Task": "Beschreibe, wie auf einen bestimmten Wert in einer Liste zugegriffen werden kann.",
-  "listenT2S1Hint0": "Überlege, wie in Zeile 3 auf den ersten Wert in der Liste zugegriffen wird.",
-  "listenT2S2Task": "Beschreibe, wie auf Elemente ab einer bestimmten Position in einer Liste zugegriffen werden kann.",
-  "listenT2S2Hint0": "Überlege, wie in Zeile 5 auf die Werte ab dem dritten Wert in der Liste zugegriffen wird.",
-  "listenT2S3Task": "Beschreibe, wie auf das letzte Element in einer Liste zugegriffen werden kann.",
-  "listenT2S3Hint0": "Überlege, wie in Zeile 14 auf den letzten Wert in der Liste zugegriffen wird.",
-  "listenT2S4Task": "Erkläre, wie ein neuer Wert an einer bestimmten Position in einer Liste eingefügt werden kann.",
-  "listenT2S4Hint0": "Überlege, wie in Zeile 7 ein neuer Wert in der Liste eingefügt wird.",
-  "listenT2S4Hint1": "Welche Parameter werden der Methode übergeben?",
-  "listenT2S5Task": {
+  "listenT1S1Task": "Beschreibe, wie auf einen bestimmten Wert in einer Liste zugegriffen werden kann.",
+  "listenT1S1Hint0": "Überlege, wie in Zeile 3 auf den ersten Wert in der Liste zugegriffen wird.",
+  "listenT1S2Task": "Beschreibe, wie auf Elemente ab einer bestimmten Position in einer Liste zugegriffen werden kann.",
+  "listenT1S2Hint0": "Überlege, wie in Zeile 5 auf die Werte ab dem dritten Wert in der Liste zugegriffen wird.",
+  "listenT1S3Task": "Beschreibe, wie auf das letzte Element in einer Liste zugegriffen werden kann.",
+  "listenT1S3Hint0": "Überlege, wie in Zeile 14 auf den letzten Wert in der Liste zugegriffen wird.",
+  "listenT1S4Task": "Erkläre, wie ein neuer Wert an einer bestimmten Position in einer Liste eingefügt werden kann.",
+  "listenT1S4Hint0": "Überlege, wie in Zeile 7 ein neuer Wert in der Liste eingefügt wird.",
+  "listenT1S4Hint1": "Welche Parameter werden der Methode übergeben?",
+  "listenT1S5Task": {
     "markdown": "Erkläre den Unterschied zwischen den Methoden `insert()` und `append()`."
   },
-  "listenT2S5Hint0": "Überlege, wie in Zeile 7 und Zeile 13 neue Werte in die Liste eingefügt werden.",
-  "listenT2S6Task": "Nenne die beiden im Code gezeigten Methoden, um Werte aus einer Liste zu entfernen, und erkläre den Unterschied zwischen ihnen.",
-  "listenT2S6Hint0": "Überlege, wie in Zeile 10 und Zeile 16 Werte aus der Liste entfernt werden.",
-  "listenT3Title": "Den Code verändern",
-  "listenT3S0Task": {
+  "listenT1S5Hint0": "Überlege, wie in Zeile 7 und Zeile 13 neue Werte in die Liste eingefügt werden.",
+  "listenT1S6Task": "Nenne die beiden im Code gezeigten Methoden, um Werte aus einer Liste zu entfernen, und erkläre den Unterschied zwischen ihnen.",
+  "listenT1S6Hint0": "Überlege, wie in Zeile 10 und Zeile 16 Werte aus der Liste entfernt werden.",
+  "listenT2Title": "Den Code verändern",
+  "listenT2S0Task": {
     "markdown": "Erstelle eine Liste mit den Haltestellen auf der [U-Bahn-Linie 4](https://www.bvg.de/de/verbindungen/linienuebersicht/u4) in der korrekten Reihenfolge. Die Liste soll mit der Haltestelle Nollendorfplatz enden. Gib die Liste danach mit `print` aus."
   },
-  "listenT3S1Task": "Die Linie wird nun vorübergehend bis zur Haltestelle Wittenbergplatz verlängert. Schreibe Code, der diese Haltestelle an das Ende der Liste anhängt. Gib die Liste danach noch einmal aus und lass die erste Ausgabe stehen.",
-  "listenT3S2Task": "Die Haltestelle Viktoria-Luise-Platz wird aufgrund von Bauarbeiten vorübergehend übersprungen. Schreibe Code, der diese Haltestelle aus der Liste entfernt. Gib die Liste nach jeder Änderung aus, auch in den nächsten Teilaufgaben.",
-  "listenT3S3Task": "Die Haltestelle Wittenbergplatz wird wieder aus dem Fahrplan genommen. Schreibe Code, der diese Haltestelle vom Ende der Liste entfernt.",
-  "listenT3S4Task": "Die Haltestelle Rathaus Schöneberg wird im Zuge eines Events kurzzeitig in Rathaus Partyberg umbenannt. Schreibe Code, der diese Änderung in der Liste vornimmt.",
-  "listenT3S5Task": "Schreibe Code, der die Anzahl der Haltestellen in der Liste ausgibt.",
-  "listenT3S6Task": "Die Haltestelle Viktoria-Luise-Platz wird wieder in den Fahrplan aufgenommen. Schreibe Code, der diese Haltestelle an der korrekten Position in der Liste einfügt.",
-  "listenT3S7Task": {
-    "markdown": "Am stärksten ist eine Liste, wenn sie mit einer Schleife kombiniert wird. Dazu gibt es zwei Möglichkeiten:\n\n```python\nfor elem in reservierungen:\n    print(elem)\n```\n\n```python\nfor i in range(len(reservierungen)):\n    print(reservierungen[i])\n```\n\nTeste beide Varianten. Beschreibe, was jeweils ausgegeben wird, und erkläre, welche Vorteile die jeweilige Variante haben könnte."
-  },
-  "listenT3S7Hint0": {
-    "markdown": "Kopiere den Code in den Editor und führe ihn aus. Nutze die Liste `reservierungen` aus dem ursprünglichen Code."
-  },
-  "listenT4Title": "Neuen Code schreiben",
-  "listenT4S0Task": {
+  "listenT2S1Task": "Die Linie wird nun vorübergehend bis zur Haltestelle Wittenbergplatz verlängert. Schreibe Code, der diese Haltestelle an das Ende der Liste anhängt. Gib die Liste danach noch einmal aus und lass die erste Ausgabe stehen.",
+  "listenT2S2Task": "Die Haltestelle Viktoria-Luise-Platz wird aufgrund von Bauarbeiten vorübergehend übersprungen. Schreibe Code, der diese Haltestelle aus der Liste entfernt. Gib die Liste nach jeder Änderung aus, auch in den nächsten Teilaufgaben.",
+  "listenT2S3Task": "Die Haltestelle Wittenbergplatz wird wieder aus dem Fahrplan genommen. Schreibe Code, der diese Haltestelle vom Ende der Liste entfernt.",
+  "listenT2S4Task": "Die Haltestelle Rathaus Schöneberg wird im Zuge eines Events kurzzeitig in Rathaus Partyberg umbenannt. Schreibe Code, der diese Änderung in der Liste vornimmt.",
+  "listenT2S5Task": "Schreibe Code, der die Anzahl der Haltestellen in der Liste ausgibt.",
+  "listenT2S6Task": "Die Haltestelle Viktoria-Luise-Platz wird wieder in den Fahrplan aufgenommen. Schreibe Code, der diese Haltestelle an der korrekten Position in der Liste einfügt.",
+  "listenT2S7Task": "Am stärksten ist eine Liste, wenn sie mit einer Schleife kombiniert wird. Dazu gibt es zwei Möglichkeiten, hier stehen beide. Stelle eine Vermutung auf, was sie ausgeben, und führe den Code dann aus.",
+  "listenT2S8Task": "Erkläre, welche Vorteile die jeweilige Variante haben könnte.",
+  "listenT3Title": "Neuen Code schreiben",
+  "listenT3S0Task": {
     "markdown": "Erstelle eine Liste, die eine beliebige Kombination von mindestens fünf ganzzahligen Werten enthält. Schreibe anschließend ein Programm, das die **Summe** aller Werte in der Liste berechnet und ausgibt."
   },
-  "listenT4S1Task": {
+  "listenT3S1Task": {
     "markdown": "Erstelle eine Liste, die eine beliebige Kombination von mindestens fünf ganzzahligen Werten enthält. Schreibe anschließend ein Programm, das die Liste in **umgekehrter Reihenfolge** ausgibt."
   },
-  "listenT4S2Task": {
+  "listenT3S2Task": {
     "markdown": "*Zusatzaufgabe:* Erstelle eine Liste, die eine beliebige Kombination von mindestens fünf ganzzahligen Werten enthält. Schreibe anschließend ein Programm, das das **Produkt** aller Werte in der Liste berechnet und ausgibt."
   },
-  "listenT4S3Task": {
+  "listenT3S3Task": {
     "markdown": "*Zusatzaufgabe:* Erstelle eine Liste, die eine beliebige Kombination von mindestens fünf ganzzahligen Werten enthält. Schreibe anschließend ein Programm, das den **Durchschnitt** aller Werte in der Liste berechnet und ausgibt."
   },
-  "listenT4S4Task": {
+  "listenT3S4Task": {
     "markdown": "Programmiere ein einfaches kleines Spiel *NumberGuesser*. Das Programm soll am Anfang eine Zufallszahl von 0 bis 100 erzeugen. Spielziel ist es, die Zahl zu erraten. Nach jedem Rateversuch soll ausgegeben werden, ob die Zahl über oder unter dem geratenen Wert liegt. Speichere die geratenen Zahlen in einer Liste und lass eine Zählvariable mitlaufen, welche die Anzahl der Versuche zählt. Sobald die Zahl korrekt erraten wurde, lass ein Ergebnis ausgeben wie z. B. *Du hast die Zahl 37 korrekt erraten. Du hast 3 Versuche gebraucht. Deine Versuche waren 50, 40, 37.*"
   },
-  "listenT4S4Hint0": {
+  "listenT3S4Hint0": {
     "markdown": "Nutze `import random` und `random.randint(0, 100)`, um eine Zufallszahl zu erzeugen."
   },
-  "listenT4S4Hint1": {
+  "listenT3S4Hint1": {
     "markdown": "Nutze eine `while`-Schleife, um so lange raten zu lassen, bis die Zahl korrekt erraten wurde."
   },
-  "listenT4S4Hint2": {
+  "listenT3S4Hint2": {
     "markdown": "Nutze die Methode `append()`, um die geratene Zahl in der Liste zu speichern."
+  },
+  "checkRenamed": {
+    "markdown": "Das Programm rechnet mit `x` und `y` statt mit `a` und `b`."
   }
 }

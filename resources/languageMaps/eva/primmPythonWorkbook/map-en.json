@@ -167,17 +167,18 @@
     "markdown": "- When the code runs, ...\n- Since the variables ... are not defined, ..."
   },
   "einstiegT2S0Hint0": "What happens when the code accesses variables that have not been defined?",
-  "einstiegT2S1Task": {
-    "markdown": "State and justify which output you expect when running the code if you leave out the first two lines and keep only `c = 5 + 7` in line 3."
+  "einstiegT2S1Task": "Run the code with this change and check your prediction.",
+  "einstiegT2S2Task": {
+    "markdown": "Here the first three lines are replaced by just `c = 5 + 7`. Make a guess what the code prints, justify it, then run it."
   },
-  "einstiegT2S1Phrasing": {
+  "einstiegT2S2Phrasing": {
     "markdown": "- When the code runs, ...\n- Since the variable c is directly assigned the result of a(n) ..., ..."
   },
-  "einstiegT2S1Hint0": "Additions can also be done directly with numbers, without storing them in variables first.",
-  "einstiegT2S2Task": "Make the two previous changes one after the other and check your predictions by running the code each time.",
+  "einstiegT2S2Hint0": "Additions can also be done directly with numbers, without storing them in variables first.",
   "einstiegT2S3Task": {
-    "markdown": "Restore the original code. Change the code so that the variables `x` and `y` are used instead of the letters `a` and `b`. Then describe what you changed and why the code still works."
+    "markdown": "Change the original code so that the variables `x` and `y` are used instead of the letters `a` and `b`."
   },
+  "einstiegT2S4Task": "Describe what you changed and why the code still works.",
   "einstiegT3Title": "Write new code",
   "einstiegT3S0Task": {
     "markdown": "Now write code that subtracts the numbers `x = 10` and `y = 5` from each other."
@@ -1065,7 +1066,7 @@
   "funktionenHelper1Text": {
     "markdown": "This keyword sets the return value of a function. The value after `return` is returned to the caller of the function."
   },
-  "funktionenT0Title": "Describe the code",
+  "funktionenT0Title": "Describe and run the code",
   "funktionenT0Description": {
     "markdown": "In this task you analyse the code and understand what it does. Then you predict the code's output. **Do not run the code yet**; try to work out the output just by reading the code."
   },
@@ -1082,92 +1083,90 @@
   "funktionenT0S1Phrasing": {
     "markdown": "- A function named ... is defined.\n- It accepts two parameters named ... and ...\n- The function checks whether ...\n- If not, it checks whether ...\n- At the end of the function, ... is returned.\n- Outside the function, it is called with the values ..."
   },
-  "funktionenT0S2Task": "State the output of the whole code when it is run.",
+  "funktionenT0S2Task": "Make a guess what the code prints, then run it.",
   "funktionenT0S2Hint0": {
     "markdown": "The code calls the function `berechne_preis` three times, each time with different input values."
   },
   "funktionenT0S2Hint1": "Calculate the output for each function call separately and write it down.",
-  "funktionenT1Title": "Run the code",
-  "funktionenT1S0Task": "Run the code.",
-  "funktionenT1S1Task": "Compare the result with your prediction and explain whether and why your prediction was correct, or why the result differs.",
-  "funktionenT2Title": "Analyse the code",
-  "funktionenT2S0Task": "What do these terms mean for functions in Python? Connect them.",
-  "funktionenT2S0Row0": {
+  "funktionenT0S3Task": "Compare the result with your prediction and explain whether and why your prediction was correct, or why the result differs.",
+  "funktionenT1Title": "Analyse the code",
+  "funktionenT1S0Task": "What do these terms mean for functions in Python? Connect them.",
+  "funktionenT1S0Row0": {
     "markdown": "`def`"
   },
-  "funktionenT2S0Row1": "arguments or parameters",
-  "funktionenT2S0Row2": {
+  "funktionenT1S0Row1": "arguments or parameters",
+  "funktionenT1S0Row2": {
     "markdown": "`return`"
   },
-  "funktionenT2S0Option0": "returns a value",
-  "funktionenT2S0Option1": "defines a function",
-  "funktionenT2S0Option2": "values passed to the function",
-  "funktionenT2S0Explanation0": {
+  "funktionenT1S0Option0": "returns a value",
+  "funktionenT1S0Option1": "defines a function",
+  "funktionenT1S0Option2": "values passed to the function",
+  "funktionenT1S0Explanation0": {
     "markdown": "The keyword `def` is used to define a function in Python."
   },
-  "funktionenT2S0Explanation1": {
+  "funktionenT1S0Explanation1": {
     "markdown": "The values passed to a function so that it can perform its task are called **arguments** or **parameters**."
   },
-  "funktionenT2S0Explanation2": {
+  "funktionenT1S0Explanation2": {
     "markdown": "The keyword `return` is used to return a value from a function. If calculations and/or variables follow return, their value is calculated first and then returned."
   },
-  "funktionenT2S1Task": {
+  "funktionenT1S1Task": {
     "markdown": "Describe when the `else` code in line 8 is run and why this makes sense."
   },
-  "funktionenT2S1Phrasing": {
+  "funktionenT1S1Phrasing": {
     "markdown": "- The code in line 8 only runs if ..."
   },
-  "funktionenT2S1Hint0": {
+  "funktionenT1S1Hint0": {
     "markdown": "Think about which conditions are checked in the previous `if` and `elif` statements."
   },
-  "funktionenT2S1Hint1": "Think about what happens if none of the previous conditions holds.",
-  "funktionenT2S2Task": "Describe the advantage of functions compared to ordinary code.",
-  "funktionenT2S2Hint0": "Think about how often the function is used in the example code.",
-  "funktionenT2S2Hint1": "Think about what the code would look like if the function were not used.",
-  "funktionenT2S3Task": {
+  "funktionenT1S1Hint1": "Think about what happens if none of the previous conditions holds.",
+  "funktionenT1S2Task": "Describe the advantage of functions compared to ordinary code.",
+  "funktionenT1S2Hint0": "Think about how often the function is used in the example code.",
+  "funktionenT1S2Hint1": "Think about what the code would look like if the function were not used.",
+  "funktionenT1S3Task": {
     "markdown": "Compare the values used in the code that are stored in the variables `getraenk` (drink), `menge` (quantity) and `preis` (price). If you already know the technical terms for these kinds of values, name them. If not, describe the kind of values."
   },
-  "funktionenT2S3Hint0": "Think about which kind of values are stored in each variable (e.g. text, numbers, truth values).",
-  "funktionenT3Title": "Change the code",
-  "funktionenT3S0Task": "Extend the code with at least three more drinks or snacks.",
-  "funktionenT3S0Hint0": {
+  "funktionenT1S3Hint0": "Think about which kind of values are stored in each variable (e.g. text, numbers, truth values).",
+  "funktionenT2Title": "Change the code",
+  "funktionenT2S0Task": "Extend the code with at least three more drinks or snacks.",
+  "funktionenT2S0Hint0": {
     "markdown": "Copy the `elif` statement and change the condition and the output accordingly."
   },
-  "funktionenT3S0Hint1": {
+  "funktionenT2S0Hint1": {
     "markdown": "An additional `elif` statement could look like this: `elif getraenk == \"Energy\":`"
   },
-  "funktionenT3S1Task": "Currently, negative quantities can still be given. Extend the code with a check so that only positive quantities are accepted. Otherwise, return a price of 0 euros.",
-  "funktionenT3S1Hint0": {
+  "funktionenT2S1Task": "Currently, negative quantities can still be given. Extend the code with a check so that only positive quantities are accepted. Otherwise, return a price of 0 euros.",
+  "funktionenT2S1Hint0": {
     "markdown": "Use an `if` statement to check whether the amount is negative."
   },
-  "funktionenT3S1Hint1": {
+  "funktionenT2S1Hint1": {
     "markdown": "The check could look like this: `if menge < 0:`"
   },
-  "funktionenT3S1Hint2": "The check has to take place before the price is calculated.",
-  "funktionenT3S2Task": {
+  "funktionenT2S1Hint2": "The check has to take place before the price is calculated.",
+  "funktionenT2S2Task": {
     "markdown": "Extend the code with a second function named `zeige_preis(getraenk, menge)` (show price), which calls the function berechne_preis and, in addition to the price, also returns a short summary of the order, e.g. *2 times water costs 2 euros*. Output the summary with the `print` command, e.g. `print(menge, \" Mal \", getraenk, \" kosten \", preis, ” Euro.\")`."
   },
-  "funktionenT3S2Hint0": {
+  "funktionenT2S2Hint0": {
     "markdown": "Use the function `berechne_preis` inside the new function to calculate the price."
   },
-  "funktionenT3S2Hint1": "You can pass the parameters of the new function straight into the call of the old function.",
-  "funktionenT3S3Task": {
+  "funktionenT2S2Hint1": "You can pass the parameters of the new function straight into the call of the old function.",
+  "funktionenT2S3Task": {
     "markdown": "*Extra task*: Copy your program here and extend it so that the user is asked for a drink and then for the quantity again and again until they enter `exit` instead of a drink. Use a loop for this. Before the input, give the user an overview of all available drinks. The function to be called is `zeige_preis`, which you created in the previous task. When you run it, `cola`, `4` and `exit` are entered."
   },
-  "funktionenT3S3Hint0": {
+  "funktionenT2S3Hint0": {
     "markdown": "Use a `while` loop to run the code again and again."
   },
-  "funktionenT3S3Hint1": {
+  "funktionenT2S3Hint1": {
     "markdown": "The loop ends as soon as its condition no longer holds, e.g. `while getraenk != \"exit\":`"
   },
-  "funktionenT3S3Hint2": {
+  "funktionenT2S3Hint2": {
     "markdown": "Ask the user for the drink and the amount with the `input` function."
   },
-  "funktionenT4Title": "Write new code",
-  "funktionenT4S0Task": {
+  "funktionenT3Title": "Write new code",
+  "funktionenT3S0Task": {
     "markdown": "Write a program that allows simple management of a bank account. Create the functions `einzahlen(betrag)` (deposit amount), `abheben(betrag)` (withdraw amount) and `kontostand_anzeigen()` (show balance). Use a variable to store the balance. Watch out for special cases such as withdrawing when the balance is insufficient. Test your functions with example values."
   },
-  "funktionenT4S1Task": {
+  "funktionenT3S1Task": {
     "markdown": "*Extra task:* Write a program that contains functions for converting units. Create at least the functions `celsius_to_fahrenheit(celsius)`, which takes a temperature in Celsius and converts it into Fahrenheit, `fahrenheit_to_celsius(fahrenheit)`, `km_to_m(kilometer)`, `m_to_km(meter)`. If necessary, look up the conversion formulas on the internet. Test your functions with example values. Extend the program with further conversion functions."
   },
   "listenTitle": "When a single value is not enough: lists in Python",
@@ -1225,7 +1224,7 @@
   "listenHelper6Text": {
     "markdown": "To remove and return the last element of a list, the method `pop` is used. In this example, `liste.pop()` is used to remove and return the last element of the list."
   },
-  "listenT0Title": "Describe the code",
+  "listenT0Title": "Describe and run the code",
   "listenT0Description": {
     "markdown": "In this task you analyse the code and understand what it does. Then you predict the code's output. **Do not run the code yet**; try to work out the output just by reading the code."
   },
@@ -1240,96 +1239,87 @@
   "listenT0S0Explanation": {
     "markdown": "The output of the `print` function in line 3 is `24`, since this is the first value in the list `reservierungen` (reservations), accessed through the index `0`."
   },
-  "listenT0S1Task": {
-    "markdown": "Make a guess: What does the `print` function output in lines 5, 8, 11, 14 and 17? Write lists the way Python prints them, e.g. `[1, 2, 3]`."
+  "listenT0S1Task": "Make a guess what the code prints, then run it.",
+  "listenT0S1Phrasing": {
+    "markdown": "- Line 3: ...\n- Line 5: ...\n- Line 8: ...\n- Line 11: ...\n- Line 14: ...\n- Line 17: ..."
   },
   "listenT0S1Hint0": "If you do not know what the individual methods do, look at the code explanations to the right of the code.",
-  "listenT0S1RowHeader": "Line",
-  "listenT0S1Row0": "5",
-  "listenT0S1Row1": "8",
-  "listenT0S1Row2": "11",
-  "listenT0S1Row3": "14",
-  "listenT0S1Row4": "17",
-  "listenT0S1Column0": "Output",
-  "listenT1Title": "Run the code",
-  "listenT1S0Task": "Run the code.",
-  "listenT1S1Task": "Compare the result with your prediction and explain whether and why your prediction was correct, or why the result differs.",
-  "listenT2Title": "Analyse the code",
-  "listenT2S0Task": "Which characters does a list need in Python? Connect them.",
-  "listenT2S0Row0": "enclose the list",
-  "listenT2S0Row1": "separates the values",
-  "listenT2S0Option0": {
+  "listenT0S2Task": "Compare the result with your prediction and explain whether and why your prediction was correct, or why the result differs.",
+  "listenT1Title": "Analyse the code",
+  "listenT1S0Task": "Which characters does a list need in Python? Connect them.",
+  "listenT1S0Row0": "enclose the list",
+  "listenT1S0Row1": "separates the values",
+  "listenT1S0Option0": {
     "markdown": "`( )`"
   },
-  "listenT2S0Option1": {
+  "listenT1S0Option1": {
     "markdown": "`[ ]`"
   },
-  "listenT2S0Option2": {
+  "listenT1S0Option2": {
     "markdown": "`;`"
   },
-  "listenT2S0Option3": {
+  "listenT1S0Option3": {
     "markdown": "`,`"
   },
-  "listenT2S0Explanation0": {
+  "listenT1S0Explanation0": {
     "markdown": "Lists in Python are created with **square brackets** `[ ]`."
   },
-  "listenT2S0Explanation1": {
+  "listenT1S0Explanation1": {
     "markdown": "The individual values in a list are separated by a **comma** `,`."
   },
-  "listenT2S1Task": "Describe how a certain value in a list can be accessed.",
-  "listenT2S1Hint0": "Think about how line 3 accesses the first value in the list.",
-  "listenT2S2Task": "Describe how elements from a certain position in a list on can be accessed.",
-  "listenT2S2Hint0": "Think about how line 5 accesses the values from the third value in the list on.",
-  "listenT2S3Task": "Describe how the last element in a list can be accessed.",
-  "listenT2S3Hint0": "Think about how line 14 accesses the last value in the list.",
-  "listenT2S4Task": "Explain how a new value can be inserted at a certain position in a list.",
-  "listenT2S4Hint0": "Think about how line 7 inserts a new value into the list.",
-  "listenT2S4Hint1": "Which parameters are passed to the method?",
-  "listenT2S5Task": {
+  "listenT1S1Task": "Describe how a certain value in a list can be accessed.",
+  "listenT1S1Hint0": "Think about how line 3 accesses the first value in the list.",
+  "listenT1S2Task": "Describe how elements from a certain position in a list on can be accessed.",
+  "listenT1S2Hint0": "Think about how line 5 accesses the values from the third value in the list on.",
+  "listenT1S3Task": "Describe how the last element in a list can be accessed.",
+  "listenT1S3Hint0": "Think about how line 14 accesses the last value in the list.",
+  "listenT1S4Task": "Explain how a new value can be inserted at a certain position in a list.",
+  "listenT1S4Hint0": "Think about how line 7 inserts a new value into the list.",
+  "listenT1S4Hint1": "Which parameters are passed to the method?",
+  "listenT1S5Task": {
     "markdown": "Explain the difference between the methods `insert()` and `append()`."
   },
-  "listenT2S5Hint0": "Think about how lines 7 and 13 insert new values into the list.",
-  "listenT2S6Task": "Name the two methods shown in the code for removing values from a list and explain the difference between them.",
-  "listenT2S6Hint0": "Think about how lines 10 and 16 remove values from the list.",
-  "listenT3Title": "Change the code",
-  "listenT3S0Task": {
+  "listenT1S5Hint0": "Think about how lines 7 and 13 insert new values into the list.",
+  "listenT1S6Task": "Name the two methods shown in the code for removing values from a list and explain the difference between them.",
+  "listenT1S6Hint0": "Think about how lines 10 and 16 remove values from the list.",
+  "listenT2Title": "Change the code",
+  "listenT2S0Task": {
     "markdown": "Create a list of the stops on the [underground line U4](https://www.bvg.de/de/verbindungen/linienuebersicht/u4) in the correct order. The list is to end with the stop Nollendorfplatz. Then output the list with `print`."
   },
-  "listenT3S1Task": "The line is now temporarily extended to the stop Wittenbergplatz. Write code that appends this stop to the end of the list. Then output the list again and keep the first output.",
-  "listenT3S2Task": "The stop Viktoria-Luise-Platz is temporarily skipped because of construction work. Write code that removes this stop from the list. Output the list after each change, also in the next subtasks.",
-  "listenT3S3Task": "The stop Wittenbergplatz is taken off the timetable again. Write code that removes this stop from the end of the list.",
-  "listenT3S4Task": "For an event, the stop Rathaus Schöneberg is briefly renamed Rathaus Partyberg. Write code that makes this change in the list.",
-  "listenT3S5Task": "Write code that outputs the number of stops in the list.",
-  "listenT3S6Task": "The stop Viktoria-Luise-Platz is put back into the timetable. Write code that inserts this stop at the correct position in the list.",
-  "listenT3S7Task": {
-    "markdown": "A list is most powerful when combined with a loop. There are two ways to do this:\n\n```python\nfor elem in reservierungen:\n    print(elem)\n```\n\n```python\nfor i in range(len(reservierungen)):\n    print(reservierungen[i])\n```\n\nTest both variants. Describe what each one outputs and explain what the advantages of each variant could be."
-  },
-  "listenT3S7Hint0": {
-    "markdown": "Copy the code into your Python interpreter and run it. Use the list `reservierungen` from the original code."
-  },
-  "listenT4Title": "Write new code",
-  "listenT4S0Task": {
+  "listenT2S1Task": "The line is now temporarily extended to the stop Wittenbergplatz. Write code that appends this stop to the end of the list. Then output the list again and keep the first output.",
+  "listenT2S2Task": "The stop Viktoria-Luise-Platz is temporarily skipped because of construction work. Write code that removes this stop from the list. Output the list after each change, also in the next subtasks.",
+  "listenT2S3Task": "The stop Wittenbergplatz is taken off the timetable again. Write code that removes this stop from the end of the list.",
+  "listenT2S4Task": "For an event, the stop Rathaus Schöneberg is briefly renamed Rathaus Partyberg. Write code that makes this change in the list.",
+  "listenT2S5Task": "Write code that outputs the number of stops in the list.",
+  "listenT2S6Task": "The stop Viktoria-Luise-Platz is put back into the timetable. Write code that inserts this stop at the correct position in the list.",
+  "listenT2S7Task": "A list is most powerful when combined with a loop. There are two ways to do this, and here are both. Make a guess what they print, then run the code.",
+  "listenT2S8Task": "Explain what the advantages of each variant could be.",
+  "listenT3Title": "Write new code",
+  "listenT3S0Task": {
     "markdown": "Create a list containing any combination of at least five whole-number values. Then write a program that calculates and outputs the **sum** of all values in the list."
   },
-  "listenT4S1Task": {
+  "listenT3S1Task": {
     "markdown": "Create a list containing any combination of at least five whole-number values. Then write a program that outputs the list in **reverse order**."
   },
-  "listenT4S2Task": {
+  "listenT3S2Task": {
     "markdown": "*Extra task:* Create a list containing any combination of at least five whole-number values. Then write a program that calculates and outputs the **product** of all values in the list."
   },
-  "listenT4S3Task": {
+  "listenT3S3Task": {
     "markdown": "*Extra task:* Create a list containing any combination of at least five whole-number values. Then write a program that calculates and outputs the **average** of all values in the list."
   },
-  "listenT4S4Task": {
+  "listenT3S4Task": {
     "markdown": "Program a simple little game *NumberGuesser*. At the start, the program is to create a random number from 0 to 100. The aim of the game is to guess the number. After each guess, the program is to output whether the number is above or below the guessed value. Store the guessed numbers in a list and keep a counter variable that counts the number of attempts. As soon as the number has been guessed correctly, output a result such as *You guessed the number 37 correctly. You needed 3 attempts. Your attempts were 50, 40, 37.*"
   },
-  "listenT4S4Hint0": {
+  "listenT3S4Hint0": {
     "markdown": "Use `import random` and `random.randint(0, 100)` to create a random number."
   },
-  "listenT4S4Hint1": {
+  "listenT3S4Hint1": {
     "markdown": "Use a `while` loop to let the player guess until the number is guessed correctly."
   },
-  "listenT4S4Hint2": {
+  "listenT3S4Hint2": {
     "markdown": "Use the method `append()` to store the guessed number in the list."
+  },
+  "checkRenamed": {
+    "markdown": "The program calculates with `x` and `y` instead of `a` and `b`."
   }
 }

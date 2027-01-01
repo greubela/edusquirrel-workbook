@@ -167,17 +167,18 @@
     "markdown": "- Når koden køres, ...\n- Da variablerne ... ikke er defineret, ..."
   },
   "einstiegT2S0Hint0": "Hvad sker der, når koden bruger variabler, som ikke er blevet defineret?",
-  "einstiegT2S1Task": {
-    "markdown": "Angiv og begrund, hvilken udskrift du forventer, når koden køres, hvis du udelader de to første linjer og i linje 3 kun lader `c = 5 + 7` stå."
+  "einstiegT2S1Task": "Kør koden med denne ændring, og kontrollér din forudsigelse.",
+  "einstiegT2S2Task": {
+    "markdown": "Her står der kun `c = 5 + 7` i stedet for de tre første linjer. Kom med et bud på, hvad koden udskriver, begrund det, og kør den så."
   },
-  "einstiegT2S1Phrasing": {
+  "einstiegT2S2Phrasing": {
     "markdown": "- Når koden køres, ...\n- Da variablen c direkte tildeles resultatet af en ..., ..."
   },
-  "einstiegT2S1Hint0": "Additioner kan også udføres direkte med tal, uden at de først skal gemmes i variabler.",
-  "einstiegT2S2Task": "Foretag de to foregående ændringer efter hinanden, og kontrollér dine forudsigelser ved at køre koden hver gang.",
+  "einstiegT2S2Hint0": "Additioner kan også udføres direkte med tal, uden at de først skal gemmes i variabler.",
   "einstiegT2S3Task": {
-    "markdown": "Indsæt den oprindelige kode igen. Ændr koden, så variablerne `x` og `y` bruges i stedet for bogstaverne `a` og `b`. Beskriv derefter, hvad du har ændret, og hvorfor koden stadig virker."
+    "markdown": "Ændr den oprindelige kode, så variablerne `x` og `y` bruges i stedet for bogstaverne `a` og `b`."
   },
+  "einstiegT2S4Task": "Beskriv, hvad du har ændret, og hvorfor koden stadig virker.",
   "einstiegT3Title": "Skriv ny kode",
   "einstiegT3S0Task": {
     "markdown": "Skriv nu kode, der trækker tallene `x = 10` og `y = 5` fra hinanden."
@@ -1065,7 +1066,7 @@
   "funktionenHelper1Text": {
     "markdown": "Dette nøgleord fastlægger en funktions returværdi. Værdien efter `return` returneres til den, der kaldte funktionen."
   },
-  "funktionenT0Title": "Beskriv koden",
+  "funktionenT0Title": "Beskriv og kør koden",
   "funktionenT0Description": {
     "markdown": "I denne opgave skal du analysere koden og forstå, hvad den gør. Derefter skal du forudsige, hvad koden udskriver. **Kør ikke koden endnu**, men prøv at finde frem til udskriften alene ved at læse koden."
   },
@@ -1082,92 +1083,90 @@
   "funktionenT0S1Phrasing": {
     "markdown": "- Der defineres en funktion med navnet ...\n- Den modtager to parametre med navnene ... og ...\n- I funktionen kontrolleres det, om ...\n- Er det ikke tilfældet, kontrolleres det, om ...\n- I slutningen af funktionen returneres ...\n- Uden for funktionen kaldes den med værdierne ..."
   },
-  "funktionenT0S2Task": "Angiv udskriften af hele koden, når den køres.",
+  "funktionenT0S2Task": "Kom med et bud på, hvad koden udskriver, og kør den så.",
   "funktionenT0S2Hint0": {
     "markdown": "Koden kalder funktionen `berechne_preis` tre gange, hver gang med forskellige inputværdier."
   },
   "funktionenT0S2Hint1": "Beregn resultatet for hvert funktionskald for sig, og skriv det ned.",
-  "funktionenT1Title": "Kør koden",
-  "funktionenT1S0Task": "Kør koden.",
-  "funktionenT1S1Task": "Sammenlign resultatet med din forudsigelse, og forklar, om og hvorfor din forudsigelse var korrekt, eller hvorfor resultatet afviger.",
-  "funktionenT2Title": "Analysér koden",
-  "funktionenT2S0Task": "Hvad betyder disse begreber for funktioner i Python? Forbind dem.",
-  "funktionenT2S0Row0": {
+  "funktionenT0S3Task": "Sammenlign resultatet med din forudsigelse, og forklar, om og hvorfor din forudsigelse var korrekt, eller hvorfor resultatet afviger.",
+  "funktionenT1Title": "Analysér koden",
+  "funktionenT1S0Task": "Hvad betyder disse begreber for funktioner i Python? Forbind dem.",
+  "funktionenT1S0Row0": {
     "markdown": "`def`"
   },
-  "funktionenT2S0Row1": "argumenter eller parametre",
-  "funktionenT2S0Row2": {
+  "funktionenT1S0Row1": "argumenter eller parametre",
+  "funktionenT1S0Row2": {
     "markdown": "`return`"
   },
-  "funktionenT2S0Option0": "returnerer en værdi",
-  "funktionenT2S0Option1": "definerer en funktion",
-  "funktionenT2S0Option2": "værdier, der gives til funktionen",
-  "funktionenT2S0Explanation0": {
+  "funktionenT1S0Option0": "returnerer en værdi",
+  "funktionenT1S0Option1": "definerer en funktion",
+  "funktionenT1S0Option2": "værdier, der gives til funktionen",
+  "funktionenT1S0Explanation0": {
     "markdown": "Nøgleordet `def` bruges til at definere en funktion i Python."
   },
-  "funktionenT2S0Explanation1": {
+  "funktionenT1S0Explanation1": {
     "markdown": "De værdier, der gives til en funktion, så den kan udføre sin opgave, kaldes **argumenter** eller **parametre**."
   },
-  "funktionenT2S0Explanation2": {
+  "funktionenT1S0Explanation2": {
     "markdown": "Nøgleordet `return` bruges til at returnere en værdi fra en funktion. Står der beregninger og/eller variabler efter return, beregnes deres værdi først, og derefter returneres den."
   },
-  "funktionenT2S1Task": {
+  "funktionenT1S1Task": {
     "markdown": "Beskriv, hvornår `else`-koden i linje 8 udføres, og hvorfor det giver mening."
   },
-  "funktionenT2S1Phrasing": {
+  "funktionenT1S1Phrasing": {
     "markdown": "- Koden i linje 8 udføres kun, hvis ..."
   },
-  "funktionenT2S1Hint0": {
+  "funktionenT1S1Hint0": {
     "markdown": "Overvej, hvilke betingelser der kontrolleres i de foregående `if`- og `elif`-sætninger."
   },
-  "funktionenT2S1Hint1": "Overvej, hvad der sker, hvis ingen af de foregående betingelser er opfyldt.",
-  "funktionenT2S2Task": "Beskriv fordelen ved funktioner sammenlignet med almindelig kode.",
-  "funktionenT2S2Hint0": "Overvej, hvor ofte funktionen bruges i eksempelkoden.",
-  "funktionenT2S2Hint1": "Overvej, hvordan koden ville se ud, hvis funktionen ikke blev brugt.",
-  "funktionenT2S3Task": {
+  "funktionenT1S1Hint1": "Overvej, hvad der sker, hvis ingen af de foregående betingelser er opfyldt.",
+  "funktionenT1S2Task": "Beskriv fordelen ved funktioner sammenlignet med almindelig kode.",
+  "funktionenT1S2Hint0": "Overvej, hvor ofte funktionen bruges i eksempelkoden.",
+  "funktionenT1S2Hint1": "Overvej, hvordan koden ville se ud, hvis funktionen ikke blev brugt.",
+  "funktionenT1S3Task": {
     "markdown": "Sammenlign de værdier i koden, der gemmes i variablerne `getraenk` (drik), `menge` (mængde) og `preis` (pris). Hvis du allerede kender fagbegreberne for disse typer værdier, så nævn dem. Hvis ikke, så beskriv typen af værdierne."
   },
-  "funktionenT2S3Hint0": "Overvej, hvilken type værdier der gemmes i de enkelte variabler (f.eks. tekst, tal, sandhedsværdier).",
-  "funktionenT3Title": "Ændr koden",
-  "funktionenT3S0Task": "Udvid koden med mindst tre flere drikkevarer eller snacks.",
-  "funktionenT3S0Hint0": {
+  "funktionenT1S3Hint0": "Overvej, hvilken type værdier der gemmes i de enkelte variabler (f.eks. tekst, tal, sandhedsværdier).",
+  "funktionenT2Title": "Ændr koden",
+  "funktionenT2S0Task": "Udvid koden med mindst tre flere drikkevarer eller snacks.",
+  "funktionenT2S0Hint0": {
     "markdown": "Kopiér `elif`-sætningen, og tilpas betingelsen og udskriften tilsvarende."
   },
-  "funktionenT3S0Hint1": {
+  "funktionenT2S0Hint1": {
     "markdown": "En ekstra `elif`-sætning kunne se sådan ud: `elif getraenk == \"Energy\":`"
   },
-  "funktionenT3S1Task": "Lige nu kan man stadig angive negative mængder. Udvid koden med en kontrol, så kun positive mængder accepteres. Returnér ellers en pris på 0 euro.",
-  "funktionenT3S1Hint0": {
+  "funktionenT2S1Task": "Lige nu kan man stadig angive negative mængder. Udvid koden med en kontrol, så kun positive mængder accepteres. Returnér ellers en pris på 0 euro.",
+  "funktionenT2S1Hint0": {
     "markdown": "Brug en `if`-sætning til at kontrollere, om mængden er negativ."
   },
-  "funktionenT3S1Hint1": {
+  "funktionenT2S1Hint1": {
     "markdown": "Kontrollen kunne se sådan ud: `if menge < 0:`"
   },
-  "funktionenT3S1Hint2": "Kontrollen skal ske, før prisen beregnes.",
-  "funktionenT3S2Task": {
+  "funktionenT2S1Hint2": "Kontrollen skal ske, før prisen beregnes.",
+  "funktionenT2S2Task": {
     "markdown": "Udvid koden med en anden funktion med navnet `zeige_preis(getraenk, menge)` (vis pris), som kalder funktionen berechne_preis og ud over prisen også returnerer en kort opsummering af bestillingen, f.eks. *2 gange vand koster 2 euro*. Udskriv opsummeringen med kommandoen `print`, f.eks. `print(menge, \" Mal \", getraenk, \" kosten \", preis, ” Euro.\")`."
   },
-  "funktionenT3S2Hint0": {
+  "funktionenT2S2Hint0": {
     "markdown": "Brug funktionen `berechne_preis` inde i den nye funktion til at beregne prisen."
   },
-  "funktionenT3S2Hint1": "Du kan give den nye funktions parametre direkte videre i kaldet af den gamle funktion.",
-  "funktionenT3S3Task": {
+  "funktionenT2S2Hint1": "Du kan give den nye funktions parametre direkte videre i kaldet af den gamle funktion.",
+  "funktionenT2S3Task": {
     "markdown": "*Ekstraopgave*: Kopiér dit program hertil, og udvid det, så brugeren igen og igen bliver spurgt om først en drik og så mængden, indtil brugeren indtaster `exit` i stedet for en drik. Brug en løkke til det. Giv brugeren en oversigt over alle tilgængelige drikkevarer før inputtet. Den funktion, der skal kaldes, er `zeige_preis`, som du lavede i den foregående opgave. Når du kører det, indtastes `cola`, `4` og `exit`."
   },
-  "funktionenT3S3Hint0": {
+  "funktionenT2S3Hint0": {
     "markdown": "Brug en `while`-løkke til at køre koden igen og igen."
   },
-  "funktionenT3S3Hint1": {
+  "funktionenT2S3Hint1": {
     "markdown": "Løkken slutter, så snart dens betingelse ikke længere gælder, f.eks. `while getraenk != \"exit\":`"
   },
-  "funktionenT3S3Hint2": {
+  "funktionenT2S3Hint2": {
     "markdown": "Spørg brugeren om drikken og mængden med `input`-funktionen."
   },
-  "funktionenT4Title": "Skriv ny kode",
-  "funktionenT4S0Task": {
+  "funktionenT3Title": "Skriv ny kode",
+  "funktionenT3S0Task": {
     "markdown": "Skriv et program, der gør det muligt at administrere en bankkonto på en enkel måde. Lav funktionerne `einzahlen(betrag)` (indbetal beløb), `abheben(betrag)` (hæv beløb) og `kontostand_anzeigen()` (vis saldo). Brug en variabel til at gemme saldoen. Vær opmærksom på særtilfælde som f.eks. at hæve, når der ikke er dækning på kontoen. Test dine funktioner med eksempelværdier."
   },
-  "funktionenT4S1Task": {
+  "funktionenT3S1Task": {
     "markdown": "*Ekstraopgave:* Skriv et program, der indeholder funktioner til at omregne enheder. Lav mindst funktionerne `celsius_to_fahrenheit(celsius)`, der modtager en temperatur i celsius og omregner den til fahrenheit, `fahrenheit_to_celsius(fahrenheit)`, `km_to_m(kilometer)`, `m_to_km(meter)`. Søg eventuelt efter omregningsformlerne på internettet. Test dine funktioner med eksempelværdier. Udvid programmet med flere omregningsfunktioner."
   },
   "listenTitle": "Når én værdi ikke er nok: Lister i Python",
@@ -1225,7 +1224,7 @@
   "listenHelper6Text": {
     "markdown": "For at fjerne og returnere det sidste element i en liste bruges metoden `pop`. I dette eksempel bruges `liste.pop()` til at fjerne og returnere det sidste element i listen."
   },
-  "listenT0Title": "Beskriv koden",
+  "listenT0Title": "Beskriv og kør koden",
   "listenT0Description": {
     "markdown": "I denne opgave skal du analysere koden og forstå, hvad den gør. Derefter skal du forudsige, hvad koden udskriver. **Kør ikke koden endnu**, men prøv at finde frem til udskriften alene ved at læse koden."
   },
@@ -1240,96 +1239,87 @@
   "listenT0S0Explanation": {
     "markdown": "Udskriften fra `print`-funktionen i linje 3 er `24`, da det er den første værdi i listen `reservierungen` (reservationer), som tilgås via indeks `0`."
   },
-  "listenT0S1Task": {
-    "markdown": "Kom med et bud: Hvad udskriver `print`-funktionen i linje 5, 8, 11, 14 og 17? Skriv lister, som Python udskriver dem, f.eks. `[1, 2, 3]`."
+  "listenT0S1Task": "Kom med et bud på, hvad koden udskriver, og kør den så.",
+  "listenT0S1Phrasing": {
+    "markdown": "- Linje 3: ...\n- Linje 5: ...\n- Linje 8: ...\n- Linje 11: ...\n- Linje 14: ...\n- Linje 17: ..."
   },
   "listenT0S1Hint0": "Hvis du ikke ved, hvad de enkelte metoder gør, så se på forklaringerne til højre for koden.",
-  "listenT0S1RowHeader": "Linje",
-  "listenT0S1Row0": "5",
-  "listenT0S1Row1": "8",
-  "listenT0S1Row2": "11",
-  "listenT0S1Row3": "14",
-  "listenT0S1Row4": "17",
-  "listenT0S1Column0": "Udskrift",
-  "listenT1Title": "Kør koden",
-  "listenT1S0Task": "Kør koden.",
-  "listenT1S1Task": "Sammenlign resultatet med din forudsigelse, og forklar, om og hvorfor din forudsigelse var korrekt, eller hvorfor resultatet afviger.",
-  "listenT2Title": "Analysér koden",
-  "listenT2S0Task": "Hvilke tegn skal en liste have i Python? Forbind dem.",
-  "listenT2S0Row0": "omslutter listen",
-  "listenT2S0Row1": "adskiller værdierne",
-  "listenT2S0Option0": {
+  "listenT0S2Task": "Sammenlign resultatet med din forudsigelse, og forklar, om og hvorfor din forudsigelse var korrekt, eller hvorfor resultatet afviger.",
+  "listenT1Title": "Analysér koden",
+  "listenT1S0Task": "Hvilke tegn skal en liste have i Python? Forbind dem.",
+  "listenT1S0Row0": "omslutter listen",
+  "listenT1S0Row1": "adskiller værdierne",
+  "listenT1S0Option0": {
     "markdown": "`( )`"
   },
-  "listenT2S0Option1": {
+  "listenT1S0Option1": {
     "markdown": "`[ ]`"
   },
-  "listenT2S0Option2": {
+  "listenT1S0Option2": {
     "markdown": "`;`"
   },
-  "listenT2S0Option3": {
+  "listenT1S0Option3": {
     "markdown": "`,`"
   },
-  "listenT2S0Explanation0": {
+  "listenT1S0Explanation0": {
     "markdown": "Lister i Python laves med **firkantede parenteser** `[ ]`."
   },
-  "listenT2S0Explanation1": {
+  "listenT1S0Explanation1": {
     "markdown": "De enkelte værdier i en liste adskilles med et **komma** `,`."
   },
-  "listenT2S1Task": "Beskriv, hvordan man kan tilgå en bestemt værdi i en liste.",
-  "listenT2S1Hint0": "Overvej, hvordan linje 3 tilgår den første værdi i listen.",
-  "listenT2S2Task": "Beskriv, hvordan man kan tilgå elementer fra og med en bestemt position i en liste.",
-  "listenT2S2Hint0": "Overvej, hvordan linje 5 tilgår værdierne fra og med den tredje værdi i listen.",
-  "listenT2S3Task": "Beskriv, hvordan man kan tilgå det sidste element i en liste.",
-  "listenT2S3Hint0": "Overvej, hvordan linje 14 tilgår den sidste værdi i listen.",
-  "listenT2S4Task": "Forklar, hvordan en ny værdi kan indsættes på en bestemt position i en liste.",
-  "listenT2S4Hint0": "Overvej, hvordan linje 7 indsætter en ny værdi i listen.",
-  "listenT2S4Hint1": "Hvilke parametre gives til metoden?",
-  "listenT2S5Task": {
+  "listenT1S1Task": "Beskriv, hvordan man kan tilgå en bestemt værdi i en liste.",
+  "listenT1S1Hint0": "Overvej, hvordan linje 3 tilgår den første værdi i listen.",
+  "listenT1S2Task": "Beskriv, hvordan man kan tilgå elementer fra og med en bestemt position i en liste.",
+  "listenT1S2Hint0": "Overvej, hvordan linje 5 tilgår værdierne fra og med den tredje værdi i listen.",
+  "listenT1S3Task": "Beskriv, hvordan man kan tilgå det sidste element i en liste.",
+  "listenT1S3Hint0": "Overvej, hvordan linje 14 tilgår den sidste værdi i listen.",
+  "listenT1S4Task": "Forklar, hvordan en ny værdi kan indsættes på en bestemt position i en liste.",
+  "listenT1S4Hint0": "Overvej, hvordan linje 7 indsætter en ny værdi i listen.",
+  "listenT1S4Hint1": "Hvilke parametre gives til metoden?",
+  "listenT1S5Task": {
     "markdown": "Forklar forskellen mellem metoderne `insert()` og `append()`."
   },
-  "listenT2S5Hint0": "Overvej, hvordan linje 7 og linje 13 indsætter nye værdier i listen.",
-  "listenT2S6Task": "Angiv de to metoder i koden, der fjerner værdier fra en liste, og forklar forskellen mellem dem.",
-  "listenT2S6Hint0": "Overvej, hvordan linje 10 og linje 16 fjerner værdier fra listen.",
-  "listenT3Title": "Ændr koden",
-  "listenT3S0Task": {
+  "listenT1S5Hint0": "Overvej, hvordan linje 7 og linje 13 indsætter nye værdier i listen.",
+  "listenT1S6Task": "Angiv de to metoder i koden, der fjerner værdier fra en liste, og forklar forskellen mellem dem.",
+  "listenT1S6Hint0": "Overvej, hvordan linje 10 og linje 16 fjerner værdier fra listen.",
+  "listenT2Title": "Ændr koden",
+  "listenT2S0Task": {
     "markdown": "Lav en liste med stationerne på [undergrundslinje U4](https://www.bvg.de/de/verbindungen/linienuebersicht/u4) i den korrekte rækkefølge. Listen skal slutte med stationen Nollendorfplatz. Udskriv derefter listen med `print`."
   },
-  "listenT3S1Task": "Linjen forlænges nu midlertidigt til stationen Wittenbergplatz. Skriv kode, der tilføjer denne station i slutningen af listen. Udskriv derefter listen igen, og behold den første udskrift.",
-  "listenT3S2Task": "Stationen Viktoria-Luise-Platz springes midlertidigt over på grund af byggearbejde. Skriv kode, der fjerner denne station fra listen. Udskriv listen efter hver ændring, også i de næste delopgaver.",
-  "listenT3S3Task": "Stationen Wittenbergplatz tages ud af køreplanen igen. Skriv kode, der fjerner denne station fra slutningen af listen.",
-  "listenT3S4Task": "I forbindelse med et arrangement omdøbes stationen Rathaus Schöneberg kortvarigt til Rathaus Partyberg. Skriv kode, der foretager denne ændring i listen.",
-  "listenT3S5Task": "Skriv kode, der udskriver antallet af stationer i listen.",
-  "listenT3S6Task": "Stationen Viktoria-Luise-Platz kommer med i køreplanen igen. Skriv kode, der indsætter denne station på den korrekte position i listen.",
-  "listenT3S7Task": {
-    "markdown": "En liste er stærkest, når den kombineres med en løkke. Der er to måder at gøre det på:\n\n```python\nfor elem in reservierungen:\n    print(elem)\n```\n\n```python\nfor i in range(len(reservierungen)):\n    print(reservierungen[i])\n```\n\nTest begge varianter. Beskriv, hvad hver af dem udskriver, og forklar, hvad fordelene ved hver variant kunne være."
-  },
-  "listenT3S7Hint0": {
-    "markdown": "Kopiér koden ind i din Python-fortolker, og kør den. Brug listen `reservierungen` fra den oprindelige kode."
-  },
-  "listenT4Title": "Skriv ny kode",
-  "listenT4S0Task": {
+  "listenT2S1Task": "Linjen forlænges nu midlertidigt til stationen Wittenbergplatz. Skriv kode, der tilføjer denne station i slutningen af listen. Udskriv derefter listen igen, og behold den første udskrift.",
+  "listenT2S2Task": "Stationen Viktoria-Luise-Platz springes midlertidigt over på grund af byggearbejde. Skriv kode, der fjerner denne station fra listen. Udskriv listen efter hver ændring, også i de næste delopgaver.",
+  "listenT2S3Task": "Stationen Wittenbergplatz tages ud af køreplanen igen. Skriv kode, der fjerner denne station fra slutningen af listen.",
+  "listenT2S4Task": "I forbindelse med et arrangement omdøbes stationen Rathaus Schöneberg kortvarigt til Rathaus Partyberg. Skriv kode, der foretager denne ændring i listen.",
+  "listenT2S5Task": "Skriv kode, der udskriver antallet af stationer i listen.",
+  "listenT2S6Task": "Stationen Viktoria-Luise-Platz kommer med i køreplanen igen. Skriv kode, der indsætter denne station på den korrekte position i listen.",
+  "listenT2S7Task": "En liste er stærkest, når den kombineres med en løkke. Der er to måder at gøre det på, og her er begge. Kom med et bud på, hvad de udskriver, og kør så koden.",
+  "listenT2S8Task": "Forklar, hvad fordelene ved hver variant kunne være.",
+  "listenT3Title": "Skriv ny kode",
+  "listenT3S0Task": {
     "markdown": "Lav en liste, der indeholder en vilkårlig kombination af mindst fem heltalsværdier. Skriv derefter et program, der beregner og udskriver **summen** af alle værdier i listen."
   },
-  "listenT4S1Task": {
+  "listenT3S1Task": {
     "markdown": "Lav en liste, der indeholder en vilkårlig kombination af mindst fem heltalsværdier. Skriv derefter et program, der udskriver listen i **omvendt rækkefølge**."
   },
-  "listenT4S2Task": {
+  "listenT3S2Task": {
     "markdown": "*Ekstraopgave:* Lav en liste, der indeholder en vilkårlig kombination af mindst fem heltalsværdier. Skriv derefter et program, der beregner og udskriver **produktet** af alle værdier i listen."
   },
-  "listenT4S3Task": {
+  "listenT3S3Task": {
     "markdown": "*Ekstraopgave:* Lav en liste, der indeholder en vilkårlig kombination af mindst fem heltalsværdier. Skriv derefter et program, der beregner og udskriver **gennemsnittet** af alle værdier i listen."
   },
-  "listenT4S4Task": {
+  "listenT3S4Task": {
     "markdown": "Programmér et enkelt lille spil *NumberGuesser*. Programmet skal i starten lave et tilfældigt tal fra 0 til 100. Målet med spillet er at gætte tallet. Efter hvert gæt skal programmet udskrive, om tallet ligger over eller under den gættede værdi. Gem de gættede tal i en liste, og lad en tællevariabel tælle antallet af forsøg. Så snart tallet er gættet korrekt, skal der udskrives et resultat som f.eks. *Du har gættet tallet 37 korrekt. Du brugte 3 forsøg. Dine forsøg var 50, 40, 37.*"
   },
-  "listenT4S4Hint0": {
+  "listenT3S4Hint0": {
     "markdown": "Brug `import random` og `random.randint(0, 100)` til at lave et tilfældigt tal."
   },
-  "listenT4S4Hint1": {
+  "listenT3S4Hint1": {
     "markdown": "Brug en `while`-løkke til at lade spilleren gætte, indtil tallet er gættet rigtigt."
   },
-  "listenT4S4Hint2": {
+  "listenT3S4Hint2": {
     "markdown": "Brug metoden `append()` til at gemme det gættede tal i listen."
+  },
+  "checkRenamed": {
+    "markdown": "Programmet regner med `x` og `y` i stedet for `a` og `b`."
   }
 }
