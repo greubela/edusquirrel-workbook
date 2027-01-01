@@ -2,11 +2,10 @@ package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.clustering
 
 import com.raquo.laminar.api.L.*
 import com.raquo.laminar.codecs.StringAsIsCodec
-import it.evadid.core.datastructures.geometry.Point
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.basic.NumberSpinner
-import it.evadid.homepage.webElements.editor.clustering.PointFigure
+import it.evadid.homepage.webElements.editor.clustering.PointPlot
 import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.ContentFrame
 import it.evadid.homepage.workbook.htmlRenderer.{AnswerBinding, AnswerView}
 import it.evadid.workbook.abstractions.InteractionEditorLabel
@@ -39,23 +38,24 @@ case object PointGroupsRenderer extends AnswerView.Factory[PointGroupsInteractio
 
     def color(group: Option[Int], name: Signal[String]): HtmlElement = button(typ := "button", cls := "point-groups__color",
       aria.pressed <-- chosen.map(current => (current == group).toString),
-      group.map(index => span(cls := s"cluster-lab__swatch ${PointFigure.colorClass(index)}")), span(child.text <-- name),
+      group.map(index => span(cls := s"cluster-lab__swatch ${PointPlot.colorClass(index)}")), span(child.text <-- name),
       onClick --> (_ => wanted.set(group)))
 
-    def point(at: Point[Double], index: Int): SvgElement = {
+    /** What makes the point at `index` a button that takes the chosen colour. */
+    def point(index: Int): Modifier[SvgElement] = {
       val group = state.signal.map(_.assigned.lift(index).flatten).distinct
-      PointFigure.point(at, group).amend(svg.svgAttr("tabindex", StringAsIsCodec, None) := "0", svg.role := "button",
+      List[Modifier[SvgElement]](svg.svgAttr("tabindex", StringAsIsCodec, None) := "0", svg.role := "button",
         svg.svgAttr("aria-label", StringAsIsCodec, None) <-- text(InteractionEditorLabel.PointGroups("Point"), (index + 1).toString).combineWith(group, groupNames, text(InteractionEditorLabel.PointGroups("NoGroup")))
           .map((name, group, names, without) => s"$name: ${group.flatMap(names.lift).getOrElse(without)}"),
         onClick.compose(_.sample(chosen)) --> (group => put(index, group)),
         onKeyDown.filter(event => event.key == "Enter" || event.key == " ").preventDefault.compose(_.sample(chosen)) --> (group => put(index, group)))
     }
 
-    lazy val figure: SvgElement = PointFigure(e.points,
-      onPointerMove.filter(event => (event.buttons & 1) == 1).compose(_.withCurrentValueOf(chosen)) --> ((event, group) =>
-        ClusterData.nearest(e.points, PointFigure.at(event, figure.ref, e.points), PointFigure.PointRadius * 1.5).foreach(put(_, group))),
-      svg.g(children <-- state.signal.map(current => current.members.zipWithIndex.map((members, group) => PointFigure.hull(members.map(e.points), group)))),
-      svg.g(e.points.zipWithIndex.map(point)))
+    val figure: SvgElement = PointPlot(state.signal.map(e.drawing), point).amend(
+      onPointerMove.filter(event => (event.buttons & 1) == 1).compose(_.withCurrentValueOf(chosen)) --> { (event, group) =>
+        val pointer = PointPlot.pointer(event, e.shown)
+        ClusterData.nearest(e.points, pointer.at, 16 * pointer.perPixel).foreach(put(_, group))
+      })
 
     AnswerView.Inline(div(cls := "workbook-interaction point-groups", ContentFrame(fullInfo, Val(""), List(
       div(cls := "point-groups__controls",

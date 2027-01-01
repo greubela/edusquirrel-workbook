@@ -7,7 +7,7 @@ import it.evadid.vm.conversion.intrinsics.OperatorIntrinsics
 import it.evadid.vm.conversion.layer.{PatternId, Messages}
 import it.evadid.vm.conversion.layer.Program
 import it.evadid.vm.conversion.layer.SameTypePattern
-import it.evadid.vm.conversion.layer.Phase.Normalized
+import it.evadid.vm.conversion.layer.Phase.{Adjusted, Normalized}
 
 /** Module 4: a pattern on every module of a Normalized Java program, rewriting its tree bottom-up ([[JavaAstRewrite]]).
   * Shorthand assignments are normalized before ([[NormalizeJava]]).
@@ -36,11 +36,11 @@ private[conversion] sealed abstract class JavaTreePattern(override val id: Strin
 /** The text comparisons Java writes as methods are the shared operators: `a.equals(b)` is `a == b`, `!a.equals(b)`
   * is `a != b`. Relevant: written back, `equals` on what is not known as text reads `==`.
   *
-  * Where a class of the program defines `compareTo` itself, its calls stay calls. Read module by module, `comparedElsewhere`
-  * tells whether one of the program's other modules does ([[TextComparisonsToOperators.definesCompareTo]]). A class with
+  * Where a class of the program defines `compareTo` itself, its calls stay calls. Read module by module, `elsewhere`
+  * has the methods of texts the program's other modules define ([[JavaTextMethods]]). A class with
   * its own `equals` has no shared form ([[JavaUnsupported]]).
   */
-private[conversion] final case class TextComparisonsToOperators(comparedElsewhere: Boolean = false)
+private[conversion] final case class TextComparisonsToOperators(elsewhere: Set[(String, Int)] = Set.empty)
   extends JavaTreePattern("java-text-comparisons-to-operators", relevant = true) {
   private def comparison(value: JavaExpression[Normalized]): Option[(JavaExpression[Normalized], JavaExpression[Normalized])] = value match {
     case JavaMethodCall(_, Some(receiver), "equals", Vector(other), _, _) => Some(receiver -> other)
@@ -50,7 +50,7 @@ private[conversion] final case class TextComparisonsToOperators(comparedElsewher
   // The rewrite runs bottom-up: a negation sees its comparison already rewritten. Source cannot negate an unparenthesized
   // comparison (`!a == b` negates `a`), so a negated comparison here was a negated method call.
   override protected def rewrite(program: Program[JavaCompilationUnit[Normalized]]): PartialFunction[JavaAstElement[Normalized], JavaAstElement[Normalized]] =
-    operators(comparedElsewhere || TextComparisonsToOperators.definesCompareTo(program))
+    operators((elsewhere ++ JavaTextMethods.defined(program))("compareTo" -> 1))
 
   /** The rewrite, leaving `compareTo` as calls where it is the program's `own`. */
   private def operators(own: Boolean): PartialFunction[JavaAstElement[Normalized], JavaAstElement[Normalized]] = {
@@ -65,10 +65,35 @@ private[conversion] final case class TextComparisonsToOperators(comparedElsewher
   }
 }
 
-private[conversion] object TextComparisonsToOperators {
-  /** Whether a class of `program` has its own method `compareTo`. */
-  def definesCompareTo(program: Program[JavaCompilationUnit[Normalized]]): Boolean =
-    JavaProgramFacts.of(program).methods.exists((owner, name, arity, _) => owner.nonEmpty && name == "compareTo" && arity == 1)
+/** Java's loop over a text's characters, `for (String c : text.split(""))`, as the one form that has a shared meaning:
+  * `for (String c : WorkbookHelper.characters(text))`. Relevant: written back, the loop has this form, and it differs
+  * where Java's halves an emoji and where `split("")` gives an empty text one empty part. A loop over `toCharArray()`
+  * has no shared form, as its variable is a `char` ([[JavaTypeLowering.unsupported]]).
+  *
+  * Where a class of the program defines `split` itself, the loops stay. Read module by module, `elsewhere` has the
+  * methods of texts the program's other modules define ([[JavaTextMethods]]).
+  */
+private[conversion] final case class LoopsOverCharacters(elsewhere: Set[(String, Int)] = Set.empty)
+  extends JavaTreePattern("java-loop-over-characters", relevant = true) {
+  override protected def rewrite(program: Program[JavaCompilationUnit[Normalized]]): PartialFunction[JavaAstElement[Normalized], JavaAstElement[Normalized]] =
+    loops((elsewhere ++ JavaTextMethods.defined(program))("split" -> 1))
+
+  /** The rewrite, leaving loops over `split` where it is the program's `own`. */
+  private def loops(own: Boolean): PartialFunction[JavaAstElement[Normalized], JavaAstElement[Normalized]] = {
+    case loop@JavaForEach(_, variable, call@JavaMethodCall(_, Some(text), "split", Vector(JavaLiteral(_, JavaLiteralKind.Text, "\"\"")), _, _), _)
+      if variable.javaType == JavaType.Text && !own =>
+      loop.copy(iterable = call.copy(origin = call.origin.replacedBy(step), receiver = Some(JavaName(text.origin.replacedBy(step), "WorkbookHelper")),
+        name = "characters", arguments = Vector(text)))
+  }
+}
+
+/** The methods of texts the patterns read as another form, by name and number of parameters. */
+private[conversion] object JavaTextMethods {
+  private val read = Set("compareTo" -> 1, "split" -> 1)
+
+  /** Those a class of `program` defines itself, whose calls may mean the class's own. */
+  def defined(program: Program[JavaCompilationUnit[Normalized]]): Set[(String, Int)] =
+    JavaProgramFacts.of(program).methods.collect { case (owner, name, arity, _) if owner.nonEmpty && read(name -> arity) => name -> arity }.toSet
 }
 
 /** Parentheses the writers leave out: around a name, literal, call or other primary, around a whole value (an
@@ -137,4 +162,22 @@ private[conversion] object NonCountingForToWhile extends SameTypePattern[Program
   override protected def astWithReplacement(in: Program[JavaCompilationUnit[Normalized]]): Program[JavaCompilationUnit[Normalized]] = in
 
   override def replacedLocations(ast: Program[JavaCompilationUnit[Normalized]]): Seq[CodeLocation] = loops(ast).map(loop => loop.origin.location)
+}
+
+/** A character literal, `'a'`, is read as the text `"a"` ([[JavaToNeutral]] lowers it so), as the shared tree has no
+  * characters. This pattern only reports it at the literal, with a warning that the program may behave otherwise:
+  * Java computes with a character's code (`'a' + 1` is 98), a text is joined. Literals within parts without a shared
+  * form (`char c = 'a';`) stay as written. Relevant: written back, the literal is a text.
+  */
+private[conversion] object CharacterLiteralsToTexts extends SameTypePattern[Program[JavaCompilationUnit[Adjusted]]] {
+  override val id = "java-character-literal-to-text"
+  override val relevant = true
+
+  override def matchesPattern(ast: Program[JavaCompilationUnit[Adjusted]]): Boolean = replacedLocations(ast).nonEmpty
+
+  override protected def astWithReplacement(in: Program[JavaCompilationUnit[Adjusted]]): Program[JavaCompilationUnit[Adjusted]] = in
+
+  override def replacedLocations(ast: Program[JavaCompilationUnit[Adjusted]]): Seq[CodeLocation] = ast.subtree.collect {
+    case literal: JavaLiteral[?] if literal.kind == JavaLiteralKind.Character => literal.origin.location
+  }.toSeq
 }

@@ -1,6 +1,8 @@
 {
   "overviewTitle": "What this is about",
   "instructionTitle": "Task",
+  "descriptionTitle": "Description",
+  "givenTitle": "Already complete",
   "exampleTitle": "Example",
   "learnedTitle": "What you know now",
   "nextTitle": "What comes next"

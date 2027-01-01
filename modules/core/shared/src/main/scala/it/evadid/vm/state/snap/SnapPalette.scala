@@ -66,7 +66,7 @@ object SnapPalette {
       case Print | PrintErr | PrintInline | PrintInlineErr => BlockCategory.Looks
       case FetchText => BlockCategory.Sensing
       case ListIndexOf | ListRemoveAt | ListInsert | ListOf | ListFilled | ListTable | ListGet | ListSet | ListAppend | ListLength |
-           ListContains | ListFrom => BlockCategory.Lists
+           ListContains | ListFrom | TextCharacters => BlockCategory.Lists
       case SetOf | SetAdd | SetRemove | SetContains | SetSize | SetFrom | SetUnion | SetIntersection | SetDifference |
            SetAddAll | SetRetainAll | SetRemoveAll | SetContainsAll => BlockCategory.Lists
       case DictOf | DictGet | DictGetOrDefault | DictPut | DictContainsKey | DictRemove | DictSize | DictKeys | DictValues |

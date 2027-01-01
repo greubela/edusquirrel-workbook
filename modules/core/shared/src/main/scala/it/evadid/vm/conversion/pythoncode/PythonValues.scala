@@ -10,7 +10,7 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment}
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
-import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeClassReference, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeUseValue}
+import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeClassReference, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeSuperInstance, BeUseValue}
 import it.evadid.vm.modules.{ArduinoFunctionality, BeModules, DictFunctionality, ListFunctionality, SetFunctionality, SystemFunctionality}
 import it.evadid.vm.conversion.intrinsics.{ArduinoIntrinsics, IntrinsicSpellings, ListIntrinsics, OperatorIntrinsics, SetIntrinsics, TextIntrinsics}
 import it.evadid.vm.conversion.neutral.NeutralOperator
@@ -105,6 +105,7 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
     case source: BeExpressionUnsupported => source.sourceFor(Python)
     case BeSingleLineComment(text) => s"# ${text.getInLanguage(humanLanguage)}"
     case BeCurrentInstance(_) => "self"
+    case BeSuperInstance(_) => "super()"
     case BeClassReference(owner) => className(owner.name)
     case BeMemberAccess(receiver, member) => s"${operand(receiver, scope)}.${memberName(member.name, member.visibility)}"
     case BeAssignMember(receiver, member, assigned) => s"${operand(receiver, scope)}.${memberName(member.name, member.visibility)} = ${value(assigned, scope)}"
@@ -197,6 +198,7 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
       case (BeIntrinsic.TextLetter, _) => s"$receiver[${arguments.head}]"
       case (BeIntrinsic.TextSlice, _) => slice(receiver, call.arguments.tail, TextIntrinsics.isToEnd(call), scope)
       case (BeIntrinsic.TextContains, _) => s"${operand(call.arguments(1), scope)} in $receiver"
+      case (BeIntrinsic.TextCharacters, _) => s"list(${value(call.arguments.head, scope)})"
       case (BeIntrinsic.TextCode, _) => s"ord(${value(call.arguments.head, scope)})"
       case (BeIntrinsic.TextFromCode, _) => s"chr(${value(call.arguments.head, scope)})"
       case (other, _) => throw IllegalArgumentException(s"$other is not a text operation")
@@ -220,6 +222,7 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
       case BeFunctionKind.Function(_) | BeFunctionKind.Operator(_, _) => calledName(definition.name)
       case BeFunctionKind.Method(_, _) => call.receiver.map(operand(_, scope)).mkString + "." + memberName(definition.name, definition.visibility)
       case BeFunctionKind.StaticMethod(owner, _) => className(owner.name) + "." + memberName(definition.name, definition.visibility)
+      case BeFunctionKind.Constructor(_) if call.callsSuperConstructor => "super().__init__"
       case BeFunctionKind.Constructor(owner) => className(owner.name)
     }
   }

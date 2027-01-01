@@ -7,7 +7,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{ProgrammingLanguage, 
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.BeFunctionKind.{Method, StaticMethod}
 import it.evadid.vm.code.errors.BeExpressionUnsupported
-import it.evadid.vm.code.usage.{BeClassReference, BeFunctionCall, BeMemberAccess, BeUseValue}
+import it.evadid.vm.code.usage.{BeClassReference, BeFunctionCall, BeMemberAccess, BeSuperInstance, BeUseValue}
 import it.evadid.vm.conversion.binding.SymbolTable.ParseContext
 import it.evadid.vm.conversion.intrinsics.{CoreLibrary, IntrinsicSpellings, Resolved, TypedUse}
 import it.evadid.vm.conversion.layer.PatternInfo
@@ -45,13 +45,19 @@ private[binding] final class CallBinding(language: ProgrammingLanguage, syntax: 
   } yield access
 
   private def memberOf(instance: BeExpression, receiver: NeutralExpression, name: String): ParseStep[BeExpression] =
-    ParseStep.inspect(_.classForType(instance.staticInformationExpression.staticType).flatMap { owner =>
+    ParseStep.inspect(context => context.classForType(instance.staticInformationExpression.staticType).flatMap { owner =>
       val members = instance match {
-        case _: BeClassReference => owner.staticAttributes
-        case _ => owner.attributes
+        case _: BeClassReference => context.hierarchy.staticAttributes(owner)
+        // Python's `super()` has no attributes, which are the current object's.
+        case _: BeSuperInstance => Nil
+        case _ => context.hierarchy.attributes(owner)
       }
-      members.map(_.signature).find(_.name.universalInterpretation() == BeEntityName.fromCodeString(name).universalInterpretation())
-        .map(member => BeMemberAccess(instance, member))
+      members.find(_.name.universalInterpretation() == BeEntityName.fromCodeString(name).universalInterpretation())
+        .map(member => BeMemberAccess(instance match {
+          // An inherited static attribute is the superclass's one.
+          case _: BeClassReference => BeClassReference(member.owner)
+          case _ => instance
+        }, member))
     }.getOrElse(BeExpressionUnsupported(s"${describe(receiver)}.$name", Some(language), UnsupportedReason.UnknownAttribute)))
 
   /** `target` called with `arguments`, or the call `name(arguments)` as an unsupported part when their number does not fit. */
@@ -73,11 +79,11 @@ private[binding] final class CallBinding(language: ProgrammingLanguage, syntax: 
   private def noMethod(owner: BeDefineClass, sourceName: String): UnsupportedReason =
     UnsupportedReason.NoMethod(owner.name.spelling(), sourceName)
 
-  /** The method `sourceName` of `owner`: of its overloads, the one of `arity` parameters, else the first, which a call
+  /** The method `sourceName` of `owner`, its own or an inherited one: of its overloads, the one of `arity` parameters, else the first, which a call
     * with that many arguments cannot bind to ([[bind]]).
     */
-  private def findMethod(owner: BeDefineClass, sourceName: String, arity: Int): Option[BeFunctionSignature] = {
-    val overloads = owner.methods.map(_.signature).filter(_.universalName ==
+  private def findMethod(owner: BeDefineClass, sourceName: String, arity: Int, context: ParseContext): Option[BeFunctionSignature] = {
+    val overloads = context.hierarchy.methods(owner).filter(_.universalName ==
       BeEntityName.fromCodeString(sourceName).universalInterpretation())
     overloads.find(_.inputs.size == arity).orElse(overloads.headOption)
   }
@@ -92,12 +98,12 @@ private[binding] final class CallBinding(language: ProgrammingLanguage, syntax: 
     def isVariable(source: String) = context.lookupVariable(source).nonEmpty
 
     context.lookupClass(name).filter(_ => !isVariable(name)) match {
-      case Some(owner) => bind(name, owner.construction, arguments)
+      case Some(owner) => bind(name, context.hierarchy.construction(owner), arguments)
       case None if path.size > 1 =>
         val receiverSource = path.init.mkString(".")
         val methodName = path.last
         context.lookupClass(receiverSource).filter(_ => !isVariable(receiverSource)) match {
-          case Some(owner) => findMethod(owner, methodName, arguments.size) match {
+          case Some(owner) => findMethod(owner, methodName, arguments.size, context) match {
             case None => ParseStep.pure(unbound(name, arguments, noMethod(owner, methodName)))
             case Some(method) if !method.kind.isInstanceOf[StaticMethod] =>
               ParseStep.pure(unbound(name, arguments, UnsupportedReason.InstanceMethodNeedsObject(name)))
@@ -139,9 +145,17 @@ private[binding] final class CallBinding(language: ProgrammingLanguage, syntax: 
 
   /** `new className(arguments)`, or its unsupported source when no class of that name is known. */
   def construct(className: String, arguments: List[BeExpression]): ParseStep[BeExpression] =
-    ParseStep.inspect(_.lookupClass(className)).flatMap(_.fold(ParseStep.pure[BeExpression](BeExpressionUnsupported(
+    ParseStep.inspect(context => context.lookupClass(className).map(context.hierarchy.construction)).flatMap(_.fold(ParseStep.pure[BeExpression](BeExpressionUnsupported(
       syntax.construction(className, arguments.map(written)), Some(language),
-      UnsupportedReason.UnknownClass(className))))(known => bind(className, known.construction, arguments)))
+      UnsupportedReason.UnknownClass(className))))(bind(className, _, arguments)))
+
+  /** The superclass's constructor called on the current object, or its unsupported source in a class without one. */
+  def constructSuper(arguments: List[BeExpression]): ParseStep[BeExpression] =
+    ParseStep.inspect(context => context.currentClass.flatMap(_.superclass).flatMap(superclass =>
+      context.classForType(BeDataType.ClassType(superclass.name))).map(context.hierarchy.construction)).flatMap {
+      case Some(constructor) => bind("super", constructor, arguments, constructor.owner.map(BeSuperInstance(_)))
+      case None => ParseStep.pure(unbound("super", arguments, UnsupportedReason.Construct("super")))
+    }
 
   /** A method of the receiver's static type: text's, a list's, set's or dictionary's operation ([[TypedUse.Method]],
     * `written` the receiver where it can be read twice), or a class's method.
@@ -168,7 +182,7 @@ private[binding] final class CallBinding(language: ProgrammingLanguage, syntax: 
       case None => ParseStep.pure(unsupportedMethod(instance, methodName, arguments))
       case Some(owner) =>
         val callee = s"${written(instance)}.$methodName"
-        findMethod(owner, methodName, arguments.size) match {
+        findMethod(owner, methodName, arguments.size, context) match {
           case None => ParseStep.pure(unbound(callee, arguments, noMethod(owner, methodName)))
           case Some(method) if !method.kind.isInstanceOf[Method] =>
             ParseStep.pure(unbound(callee, arguments, UnsupportedReason.StaticMethodOnClass(name)))

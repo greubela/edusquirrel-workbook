@@ -88,7 +88,7 @@ class InteractionHistoryJsonSpec extends FunSuite {
     val checkbox = InteractionHistory.empty(LabeledCheckboxInteractionFormat)
       .addEvent(AnswerChangedEvent[LabeledCheckboxInteractionFormat.type](true, time, UpdateImportance.MAJOR))
     val choice = InteractionHistory.empty(ChoiceInteractionFormat)
-      .addEvent(AnswerChangedEvent[ChoiceInteractionFormat.type](ChoiceState(Seq(ChoiceSelectedEvent(time, WorkbookContent(LanguageMapContentId("custom/option"))))), time, UpdateImportance.MAJOR))
+      .addEvent(AnswerChangedEvent[ChoiceInteractionFormat.type](ChoiceState(Set(WorkbookContent(LanguageMapContentId("custom/option")))), time, UpdateImportance.MAJOR))
     assertRoundTrips(LabeledCheckboxInteractionFormat, checkbox)
     assertRoundTrips(ChoiceInteractionFormat, choice)
   }
@@ -239,10 +239,12 @@ class InteractionHistoryJsonSpec extends FunSuite {
 
   test("hints saved before they named their scaffolder are left out; the rest of the history stays") {
     val valid = InteractionHistoryJson.fromHistory(feedbackFormat, feedbackHistory)
+
     def hintSource(event: ujson.Value): Option[ujson.Obj] =
       event.obj.get("source").orElse(event.obj.get("record").flatMap(_.obj.get("source"))).collect {
         case source: ujson.Obj if source("$type").str == "hint" => source
       }
+
     val values = valid.historyJson("events")("values").arr.toSeq.map(ujson.copy)
     val old = values.flatMap(hintSource)
     old.foreach { source => source.value.remove("scaffolder"); source("entity") = "LlmEntity" }

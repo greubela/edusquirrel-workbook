@@ -36,7 +36,7 @@ private[vm] object PythonSourceFactsReading {
       case statement: PythonImport[Parsed] => Import(statement.span.startLine,
         ((statement.module -> statement.alias) +: statement.others).map((module, alias) => alias.getOrElse(module.takeWhile(_ != '.'))))
       case statement: PythonImportFrom[Parsed] => Import(statement.span.startLine,
-        if statement.importAll then Vector.empty else statement.names.zipWithIndex.map((name, index) => statement.aliases.lift(index).flatten.getOrElse(name)))
+        if statement.importAll then Vector.empty else statement.written.map(_._1))
     }
 
     def calls(callee: PythonExpression[Parsed] => Boolean): Int = nodes.count {
@@ -55,7 +55,7 @@ private[vm] object PythonSourceFactsReading {
         ((first -> alias) +: others).collect { case (`module`, Some(alias)) => alias }
       }.flatten.toSet + module
       val members = nodes.collect { case statement: PythonImportFrom[Parsed] if statement.module == module && statement.level == 0 =>
-        statement.names.zipWithIndex.map((name, index) => statement.aliases.lift(index).flatten.getOrElse(name) -> name)
+        statement.written
       }.flatten.toMap
       {
         case PythonAttribute(_, PythonName(_, owner), name) => modules(owner) && wanted(name)

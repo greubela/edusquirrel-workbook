@@ -250,8 +250,7 @@ case class CreateTestWorkbook() extends WorkbookFactory {
 
     // A Java answer runs as its shared program: tests call its methods through `run_function` (ProgrammingUnitTestGrader).
     def returns(method: String, cases: (String, Int)*) =
-      s"assert [run_function(\"$method\", arguments)[\"value\"] for arguments in [${cases.map(_._1).mkString(", ")}]] == " +
-        cases.map(_._2).mkString("[", ", ", "]")
+      ProgrammingUnitTestGrader.returnsCode(method, cases.map((arguments, value) => arguments -> value.toString)*)
 
     val firstTests = Seq(test("minimum", returns("minimum", "[3, 8]" -> 3, "[8, 3]" -> 3, "[-2, -5]" -> -5)),
       test("maximum", returns("maximum", "[3, 8]" -> 8, "[8, 3]" -> 8, "[-2, -5]" -> -2)))

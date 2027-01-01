@@ -33,7 +33,7 @@ class WritingPatternsSpec extends FunSuite {
     def ids(language: ProgrammingLanguage) = ProgrammingStateConverter.writingPatterns(language).flatMap(_.patterns).map(_.id.value)
 
     assertEquals(ids(Java), Vector("java-printed-values-joined", "java-loop-variable-kept", "java-names-kept-apart", "java-untyped-as-object",
-      "java-positions-from-end"))
+      "java-inherited-constructor-written", "java-positions-from-end"))
     assertEquals(ids(Python), Vector("python-overloads-renamed", "python-package-members-public", "python-class-visibility-dropped",
       "python-attribute-values-in-constructor", "python-statements-in-main", "python-names-kept-apart"))
     assertEquals(ids(SnapLanguage), Vector("snap-comments-without-block", "snap-program-variables-start-with-value", "snap-positions-from-end"))
@@ -185,7 +185,9 @@ class WritingPatternsSpec extends FunSuite {
         |print(grid, xs)
         |""".stripMargin, Python)
     assertEquals(python.toBeExpression.startupRun.stdout, "3 4 2 B 2 B\n[[1, 9], [3, 4]] [1, 2, 3]\n")
+
     def places(language: ProgrammingLanguage) = applied(python, language).filter(_.contains("position is negative")).map(_.takeWhile(_ != ':'))
+
     assertEquals(places(Java), Vector("make().get(-1)", "grid.get(grid.size() - 1).get(-1)", "xs.get(-n)", "String.valueOf(word.charAt(-n))",
       "grid.get(0).set(-1, 9)", "xs.add(-1, 7)"))
     assertEquals(places(SnapLanguage).take(3), Vector("make()[-1]", "grid[len(grid) - 1][-1]", "xs[-n]"))

@@ -9,7 +9,7 @@ import it.evadid.vm.conversion.binding.WrittenForms
 import it.evadid.vm.conversion.pythoncode.PythonProfile
 import it.evadid.vm.conversion.writing.LanguageWriter
 import it.evadid.vm.code.defining.BeDependency
-import it.evadid.vm.conversion.layer.{PipelineResult, SyncPipeline}
+import it.evadid.vm.conversion.layer.{BehaviorDifference, PipelineResult, SyncPipeline}
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateSnapStructured}
 
 /** Snap's answers to the [[LanguageProfile]]: a project document, written by [[SnapWriter]]. */
@@ -42,6 +42,8 @@ object SnapProfile extends ReadLanguageProfile {
   override def syntax: Option[SourceSyntax] = None
 
   override private[conversion] def writtenForms: WrittenForms = WrittenForms.none
+
+  override private[conversion] val positionFromEnd: Option[BehaviorDifference] = None
 
   override private[conversion] def arranged(statements: List[BeExpression]): List[BeExpression] = statements
 }

@@ -143,7 +143,7 @@ class MalformedDataSpec extends FunSuite {
   /** An exercise whose answer is a case class that accepts any field when it is constructed. */
   private def choice = new WorkbookInteractionElement[Choice] {
     override val elementId = ElementId("choice")
-    override val defaultValue = ChoiceState(Nil)
+    override val defaultValue = ChoiceState(Set.empty)
     override lazy val childrenOfThisElement = List.empty[WorkbookElement]
     override val associatedFactory = TextInteraction.factory
   }
@@ -169,8 +169,8 @@ class MalformedDataSpec extends FunSuite {
       intercept[IllegalArgumentException](history.addEvent(event))
       intercept[IllegalArgumentException](InteractionEvents(Set(event)))
     }
-    assertEquals(InteractionEvents.missingField(AnswerChangedEvent[Choice](ChoiceState(null), at, MAJOR)), Some("newState.selectionEvents"))
-    assertEquals(InteractionEvents.missingField(AnswerChangedEvent[Choice](ChoiceState(Nil), at, MAJOR)), None)
+    assertEquals(InteractionEvents.missingField(AnswerChangedEvent[Choice](ChoiceState(null), at, MAJOR)), Some("newState.selected"))
+    assertEquals(InteractionEvents.missingField(AnswerChangedEvent[Choice](ChoiceState(Set.empty), at, MAJOR)), None)
     assertEquals(history.cleanedHistory().answerEvents, Set[AnswerEvent[Text]](kept))
   }
 
@@ -225,8 +225,8 @@ class MalformedDataSpec extends FunSuite {
   test("a stored or read answer whose field was decoded as null is discarded before any view reads it") {
     val exercise = choice
     val written = ujson.read(InteractionHistoryJson.fromHistory(ChoiceInteractionFormat, InteractionHistory(ChoiceInteractionFormat,
-      InteractionEvents(Set[InteractionEvent[Choice]](AnswerChangedEvent[Choice](ChoiceState(Nil), later, MAJOR))))).historyJson.render())
-    val event = written("events")("values")(0).obj.toSeq.map((key, value) => key -> (if key == "newState" then ujson.Obj("selectionEvents" -> ujson.Null) else value))
+      InteractionEvents(Set[InteractionEvent[Choice]](AnswerChangedEvent[Choice](ChoiceState(Set.empty), later, MAJOR))))).historyJson.render())
+    val event = written("events")("values")(0).obj.toSeq.map((key, value) => key -> (if key == "newState" then ujson.Obj("selected" -> ujson.Null) else value))
     val history = InteractionHistoryJson(ChoiceInteractionFormat, ujson.Obj("events" -> ujson.Obj("values" -> ujson.Arr(ujson.Obj.from(event)))))
     val logger = BasicLogger()
     val store = InMemorySyncDestination()
@@ -236,8 +236,8 @@ class MalformedDataSpec extends FunSuite {
     assertEquals(answers.info, before)
     store.values.set(Map(raw(exercise) -> history.serialized))
     answers.sync.fetch(exercise, forceFlush = true).map { _ =>
-      assertEquals(answers.currentValue(exercise), ChoiceState(Nil))
-      assertEquals(answers.currentValue(exercise).selectionEvents, Nil)
+      assertEquals(answers.currentValue(exercise), ChoiceState(Set.empty))
+      assertEquals(answers.currentValue(exercise).selected, Set.empty)
     }
   }
 

@@ -1,6 +1,7 @@
 package it.evadid.vm.conversion.binding
 
 import it.evadid.vm.diagnostics.CodeLocation
+import it.evadid.vm.conversion.ClassHierarchy
 import it.evadid.vm.conversion.intrinsics.{CoreLibrary, IntrinsicSpellings}
 import it.evadid.vm.types.BeDataType.AnyType
 
@@ -322,6 +323,9 @@ private[conversion] object SymbolTable {
     def lookupClass(name: String): Option[BeDefineClass] =
       structures.classes.get(name).orElse(Option.unless(declaredCallableNames(name))(
         structures.classes.values.find(_.name.universalInterpretation() == BeEntityName.fromCodeString(name).universalInterpretation())).flatten)
+
+    /** The known classes as they inherit from each other. */
+    def hierarchy: ClassHierarchy = ClassHierarchy(owner => classForType(BeDataType.ClassType(owner.name)))
 
     def classForType(dataType: BeDataType): Option[BeDefineClass] = dataType match {
       case BeDataType.ClassType(name) => structures.classes.values.find(_.name.universalInterpretation() == name.universalInterpretation())

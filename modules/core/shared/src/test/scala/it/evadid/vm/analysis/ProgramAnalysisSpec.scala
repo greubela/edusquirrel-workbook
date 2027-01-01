@@ -22,7 +22,7 @@ class ProgramAnalysisSpec extends FunSuite {
   }
 
   test("a run goes as far as the program does: Java's unsupported and unreadable parts raise where it reaches them (D7)") {
-    val source = "class Base {}\nclass Bad extends Base {}\nclass Main {\n  static void main(String[] args) {\n    forward(10);\n" +
+    val source = "class Base {}\nclass Bad implements Runnable {}\nclass Main {\n  static void main(String[] args) {\n    forward(10);\n" +
       "    System.out.println(args);\n    x +;\n    forward(20);\n  }\n}"
     val python = ProgramAnalysis.of(ProgramFixtures.java(source)).python.map(_.map(_.text).mkString)
     assert(python.isRight, python)
@@ -33,7 +33,7 @@ class ProgramAnalysisSpec extends FunSuite {
       .map(written.indexOf)
     assert(order.forall(_ >= 0) && order == order.sorted, written)
     // An unsupported class raises once it is constructed.
-    assert(written.contains("class Bad:\n    def __init__(self, *args, **kwargs):\n        _eva_not_supported(\"class Bad extends Base {}\")"), written)
+    assert(written.contains("class Bad:\n    def __init__(self, *args, **kwargs):\n        _eva_not_supported(\"class Bad implements Runnable {}\")"), written)
     // A program without such parts is written as before.
     val plain = ProgramAnalysis.of(ProgramFixtures.java("class Main { static void main(String[] a) { forward(1); } }")).python.map(_.map(_.text).mkString)
     assert(plain.exists(!_.contains("EvaNotSupported")), plain)

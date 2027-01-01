@@ -14,7 +14,9 @@ import java.time.Instant
   * (the same reference) counted once (its latest event). Restorations, resets and DEFAULT answers are no steps, so
   * «latest» is the last answer written, never a return. A TEMPORARY change (typed, not yet committed) that is the current answer is a
   * `draft` after the steps; leaving it records it as a step first ([[leavingDraft]]), so going back never loses it.
-  * `position` is the current answer's step, `-1` at the default and `steps.size` at a draft.
+  * `position` is the current answer's step, `-1` at the default and `steps.size` at a draft. `atDefault` compares
+  * references, not values as [[it.evadid.workbook.reports.InteractionReport.interacted]] does, since the latest answer
+  * may be known by its metadata alone.
   */
 final case class AnswerNavigation[S](steps: Vector[AnswerNavigation.Step[S]], position: Int, current: S, atDefault: Boolean,
     draft: Option[S]) {

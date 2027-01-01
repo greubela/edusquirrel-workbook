@@ -123,6 +123,8 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
       case "reportLetter" =>
         val arguments = expanded(block.inputs.toList)
         Right(E.Call(Seq("text_letter"), Seq(arguments(1), E.Binary(NeutralOperator.Minus, arguments.head, E.Literal("1")))))
+      case "reportTextSplit" if block.inputs.lift(1).contains(Literal(SnapControlFlow.SplitByLetter)) =>
+        Right(E.Call(Seq("text_characters"), expanded(block.inputs.toList.take(1))))
       case "reportTextSplit" => Right(E.Call(Seq("text_split"), expanded(block.inputs.toList)))
       case "reportListContainsItem" =>
         val arguments = expanded(block.inputs.toList)

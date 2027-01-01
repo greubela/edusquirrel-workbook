@@ -26,9 +26,9 @@ case class SlideshowGrader(panels: Seq[WorkbookElementReference], isRequired: Bo
 
   override protected def feedback(met: Int, total: Int): Option[WorkbookContent] = Some(WorkbookContent(LanguageMap.mapBasedLanguageMap(
     if met == total then Map[AppLanguage.HumanLanguage, String](AppLanguage.English -> "All slides viewed.", AppLanguage.German -> "Alle Folien angesehen.",
-      AppLanguage.French -> "Toutes les diapositives ont été vues.")
+      AppLanguage.Danish -> "Alle dias er set.", AppLanguage.French -> "Toutes les diapositives ont été vues.")
     else Map[AppLanguage.HumanLanguage, String](AppLanguage.English -> s"${total - met} slides remain.", AppLanguage.German -> s"${total - met} Folien fehlen noch.",
-      AppLanguage.French -> s"Il reste ${total - met} diapositives."))))
+      AppLanguage.Danish -> s"${total - met} dias mangler.", AppLanguage.French -> s"Il reste ${total - met} diapositives."))))
 }
 
 object SlideshowGrader {

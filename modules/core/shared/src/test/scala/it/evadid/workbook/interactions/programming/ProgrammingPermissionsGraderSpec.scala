@@ -79,6 +79,11 @@ class ProgrammingPermissionsGraderSpec extends FunSuite {
     val grader = ProgrammingPermissionsGrader(forwardOnly.copy(allowedStructures = Set.empty), "minimal")
     assert(grader.violations(state("if False:\n    left(90)\n")).contains(Violation.Command("left")))
     assert(grader.violations(state("values = [1, 2]\nvalues.append(3)\n")).contains(Violation.Structure(ProgramStructure.Collections)))
+
+    val noLists = ProgrammingPermissionsGrader(ProgrammingEditorConfig.allLibraries.copy(
+      allowedStructures = ProgramStructure.values.toSet - ProgramStructure.Collections), "no-lists")
+    assertEquals(noLists.violations(state("for c in \"ab\":\n    print(c)\n")), Nil, "a loop over a text needs only the loop")
+    assertEquals(noLists.violations(state("letters = list(\"ab\")\n")), Seq(Violation.Structure(ProgramStructure.Collections)))
   }
 
   test("rule identities are deterministic and ignore unrelated presentation and limit settings") {

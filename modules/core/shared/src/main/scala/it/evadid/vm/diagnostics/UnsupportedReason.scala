@@ -11,8 +11,24 @@ import upickle.default.ReadWriter
   * worker and page, never persisted.
   */
 enum UnsupportedReason derives ReadWriter {
-  /** A class deriving from another. */
-  case Inheritance
+  /** Other superclasses than one written by its name. */
+  case OneSuperclass
+  /** A class deriving from one that is no supported class of the program. */
+  case SuperclassUnknown(superclass: String)
+  /** An attribute the superclass has already, declared again. */
+  case AttributeRedeclared(attribute: String)
+  /** Two attributes or two methods a class has, its own or inherited, that the shared tree or another language spells alike
+    * (`getName` and `get_name`).
+    */
+  case MembersSpelledAlike(owner: String, first: String, second: String)
+  /** A method called like an inherited one, with other parameters, another result or another visibility. */
+  case OverridesOtherwise(method: String)
+  /** A method marked as overriding one (Java's `@Override`) where no superclass has it. */
+  case OverridesNothing(method: String)
+  /** `super(…)` elsewhere than once at the start of the constructor. */
+  case SuperConstructorFirst
+  /** A constructor that leaves out the superclass's. */
+  case SuperConstructorMissing
   /** Python's special methods other than `__init__`. */
   case SpecialMethods
   /** Java's `toString`, `equals` or `hashCode` overridden. */
@@ -250,5 +266,5 @@ enum UnsupportedReason derives ReadWriter {
   def text: MessageText = Messages(s"Reason$id", productIterator.map {
     case value: Int => Messages.number(value)
     case value => Messages.code(value.toString)
-  }.toSeq*)
+  }.toSeq *)
 }

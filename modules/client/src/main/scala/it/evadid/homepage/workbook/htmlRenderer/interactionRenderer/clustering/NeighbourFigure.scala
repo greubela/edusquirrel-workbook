@@ -4,34 +4,16 @@ import com.raquo.laminar.api.L.*
 import com.raquo.laminar.codecs.StringAsIsCodec
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.homepage.webElements.editor.clustering.PointFigure
+import it.evadid.homepage.webElements.editor.clustering.PointPlot
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 import it.evadid.workbook.interactions.clustering.NearestNeighbours
 
-/** k-nearest neighbours on `example` for one `k`: the k nearest points, numbered by their distance and joined to the new
-  * point, the circle that just holds them, and the group they assign it to, or that they tie.
+/** k-nearest neighbours on `example` for one `k` ([[NearestNeighbours.drawing]]), and in words the group they assign the
+  * new point to, or that they tie.
   */
 object NeighbourFigure {
   def apply(example: NearestNeighbours, k: Int, name: Signal[String], text: LanguageMapContentId => Signal[String]): Element = {
-    val at = example.newPoint
-    val neighbours = example.byDistance.take(k).map(_._1)
-
-    def color(group: Int): Option[Int] = example.groups.lift(group).map(_.color)
-
-    val assignedColor = example.winners(k) match {
-      case Seq(winner) => color(winner).map(PointFigure.colorClass)
-      case _ => None
-    }
-    val figure = PointFigure(at +: example.byDistance.map(_._1), svg.role := "img", svg.svgAttr("aria-label", StringAsIsCodec, None) <-- name,
-      neighbours.lastOption.map(last => svg.circle(svg.cls := "point-figure__reach", svg.cx := at.x.toString, svg.cy := at.y.toString, svg.r := at.distanceTo(last).toString)),
-      neighbours.map(point => svg.line(svg.cls := "point-figure__link",
-        svg.x1 := at.x.toString, svg.y1 := at.y.toString, svg.x2 := point.x.toString, svg.y2 := point.y.toString)),
-      example.byDistance.map((point, group) => PointFigure.point(point, Val(color(group)))),
-      svg.circle(svg.cls := ("point-figure__new" +: assignedColor.toSeq).mkString(" "),
-        svg.cx := at.x.toString, svg.cy := at.y.toString, svg.r := PointFigure.PointRadius.toString),
-      neighbours.zipWithIndex.map((point, index) =>
-        svg.text(svg.cls := "point-figure__number", svg.x := point.x.toString, svg.y := point.y.toString, (index + 1).toString)))
-
+    val figure = PointPlot(Val(example.drawing(k))).amend(svg.role := "img", svg.svgAttr("aria-label", StringAsIsCodec, None) <-- name)
     div(cls := "step-panel",
       div(cls := "step-panel__frame", figure),
       p(cls := "step-panel__caption", child.text <-- caption(example, k, text)))

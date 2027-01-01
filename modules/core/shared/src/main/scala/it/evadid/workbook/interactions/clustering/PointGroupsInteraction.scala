@@ -8,8 +8,7 @@ import it.evadid.workbook.serialization.WorkbookElementFactory.SimpleWorkbookEle
 import it.evadid.workbook.serialization.WorkbookElementSerializable
 
 /** Learners say how many groups the drawn points form and colour each point in the colour of its group. `groups` holds
-  * the points by their group, the solution a [[PointGroupsGrader]] checks; the coordinates are those of a picture, so y
-  * runs downwards.
+  * the points by their group, the solution a [[PointGroupsGrader]] checks.
   */
 case class PointGroupsInteraction(override val elementId: ElementId, groups: Seq[Seq[Point[Double]]])
   extends WorkbookInteractionElement[PointGroupsInteractionFormat.type] {
@@ -20,6 +19,13 @@ case class PointGroupsInteraction(override val elementId: ElementId, groups: Seq
 
   /** All points, which the answer names by their index here. */
   val points: Seq[Point[Double]] = groups.flatten
+
+  /** The part of the plane its drawing shows. */
+  val shown: ClusterView = ClusterView.fitting(points)
+
+  /** The points in the colours of the groups `answer` puts them in. */
+  def drawing(answer: PointGroupsAnswer): PointDrawing =
+    PointDrawing(points.zip(answer.assigned).map(DrawnPoint(_, _)), shown, PointDrawing.largeRadius, hulls = true)
 
   override val defaultValue: PointGroupsAnswer = PointGroupsAnswer.start(points.size)
   override val gradingElements = Seq(PointGroupsGrader(groups.zipWithIndex.flatMap((members, group) => members.map(_ => group))))

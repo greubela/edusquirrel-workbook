@@ -153,14 +153,13 @@
 }
 
 /* Markdown lists and paragraphs inside labeled instruction bodies. */
-.workbook-element.exercise-instruction .labeled_container_content ul {
+.workbook-element.exercise-instruction .labeled_container_content :is(ul, ol) {
     margin: 0.5em 0;
     padding-left: var(--space-xl);
 }
 
 .workbook-element.exercise-instruction .labeled_container_content li {
     margin-bottom: 0.3em;
-    list-style-type: disc;
 }
 
 .workbook-element.exercise-instruction .labeled_container_content p {
