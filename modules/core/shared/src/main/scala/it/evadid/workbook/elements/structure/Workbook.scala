@@ -113,7 +113,10 @@ object Workbook {
       workbookTitle: LanguageMapContentId,
       languages: LanguageConfig,
       levels: LevelConfig = LevelConfig.none
-  ) derives ReadWriter
+  ) derives ReadWriter {
+    /** The named authors as the workbook's title bar and the workbook editor show them, separated by commas. */
+    def authorNames: String = author.map(_.name).filter(_.nonEmpty).toSeq.sorted.mkString(", ")
+  }
 
 
   lazy val factory: WorkbookElementFactory[Workbook] = new WorkbookElementFactory[Workbook]() {
