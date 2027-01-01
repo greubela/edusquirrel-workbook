@@ -13,4 +13,4 @@ points of a figure form and colour each point in its group's colour.
 - Without a mouse, Tab reaches each point and Enter or Space colours it; its name says its group.
 - A check says how many of the groups set are used and how many points have none. It does not say which points are wrong.
 - Colours are those of the [cluster lab](../architecture/cluster-lab.md); `PointFigure` draws the points here and in the
-  steps of k-nearest neighbours.
+  slides of k-nearest neighbours.

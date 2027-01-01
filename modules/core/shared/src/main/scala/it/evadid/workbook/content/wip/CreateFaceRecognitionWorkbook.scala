@@ -10,6 +10,7 @@ import it.evadid.workbook.elements.structure.Workbook
 import it.evadid.workbook.interactions.programming.{ExercisePreviews, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingExerciseStage, ProgrammingGraders}
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
+import it.evadid.workbook.interactions.slideshow.Slideshow
 import it.evadid.workbook.interactions.table.EditableTableCell
 import it.evadid.workbook.session.user.{User, UserId}
 import it.evadid.workbook.content.WorkbookFactory
@@ -132,7 +133,8 @@ case class CreateFaceRecognitionWorkbook() extends WorkbookFactory {
         votesFor(ElementId("face-s5-votes-k5"), "s5VotesK5", ("k5", "red", "red")) ++ votesFor(ElementId("face-s5-votes-k2"), "s5VotesK2", ("k2", "tie", "notUnique")))),
       ExerciseContainer(ElementId("face-s5-unique-box"), key("s5UniqueTitle"), List(
         ContentDisplay.text(ElementId("face-s5-unique"), key("s5Unique")),
-        ContentDisplay(ElementId("face-s5-unique-steps"), WorkbookContent.DerivedContent(WorkbookContent(key("s5Steps")), ContentView.NeighbourSteps(colouredNeighbours))),
+        Slideshow(ElementId("face-s5-unique-slides"), (1 to 7).map(k =>
+          ContentDisplay(ElementId(s"face-s5-unique-k$k"), WorkbookContent.DerivedContent(WorkbookContent(key("s5Steps")), ContentView.Neighbours(colouredNeighbours, k))))),
         TextInteraction(ElementId("face-s5-unique-answer")))),
       ExerciseContainer(ElementId("face-s5-tie-box"), key("s5TieTitle"), List(
         ContentDisplay.text(ElementId("face-s5-tie"), key("s5Tie")),
@@ -194,7 +196,8 @@ case class CreateFaceRecognitionWorkbook() extends WorkbookFactory {
         ContentDisplay.text(ElementId("face-s8-assign-table"), key("s8AssignTable")))),
       ExerciseContainer(ElementId("face-s8-observe-box"), key("s8ObserveTitle"), List(
         ContentDisplay.text(ElementId("face-s8-observe"), key("s8Observe")),
-        TextInteraction(ElementId("face-s8-observe-answer"))))))
+        TextInteraction(ElementId("face-s8-observe-answer")))),
+      ExerciseContainer(ElementId("face-s8-reasons-box"), key("s8ReasonsTitle"), List(ContentDisplay.text(ElementId("face-s8-reasons"), key("s8Reasons"))))))
   }
 
   private def reflection = {

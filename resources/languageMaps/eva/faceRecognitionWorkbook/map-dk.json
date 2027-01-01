@@ -235,7 +235,7 @@
   },
   "s8AssignTitle": "Tilordning af rigtige ansigter",
   "s8AssignLead": {
-    "markdown": "I databasen er der værdivektorer fra op til 40 billeder af hver af de otte personer. Af hver person tages et billede mere, som ikke er i databasen, og det tilordnes en person ved hjælp af k-nærmeste-naboer-algoritmen. Tabellen viser, hvor mange af de otte billeder der blev tilordnet korrekt."
+    "markdown": "Da hvert ansigt i LFW-ansigtsdatabasen allerede er tilordnet en person, danner vi ikke klynger nu, men går ud fra, at de allerede findes.\n\nI databasen er der værdivektorer fra op til 40 billeder af hver af de otte personer. Af hver person tages et billede mere, som ikke er i databasen, og det tilordnes en person ved hjælp af k-nærmeste-naboer-algoritmen. Tabellen viser, hvor mange af de otte billeder der blev tilordnet korrekt."
   },
   "s8AssignTable": {
     "markdown": "| k | tilordnet korrekt |\n| --- | --- |\n| 1 | 2 af 8 |\n| 3 | 3 af 8 |\n| 5 | 3 af 8 |\n| 9 | 4 af 8 |\n| 15 | 5 af 8 |\n| 25 | 4 af 8 |\n| 50 | 3 af 8 |\n| 100 | 1 af 8 |\n| 300 | 2 af 8 |"
@@ -243,6 +243,10 @@
   "s8ObserveTitle": "Observationer om k",
   "s8Observe": {
     "markdown": "**Beskriv**, hvad du kan observere ved forskellige værdier for k. Hvor godt virker algoritmen?\n\nLæg mærke til, ved hvilke værdier for k algoritmen virker meget godt eller dårligt."
+  },
+  "s8ReasonsTitle": "Årsager til forkerte tilordninger",
+  "s8Reasons": {
+    "markdown": "En af hovedårsagerne til, at algoritmen kun virker delvist godt her, er valget af afstandsfunktion. Afstanden mellem gitrene blev bestemt parvist mellem hvert punkt ved hjælp af den euklidiske afstand. En anden afstandsfunktion ville øge træfprocenten, men der ville stadig ske forkerte tilordninger. En af hovedårsagerne til det er, at det anvendte datasæt er forholdsvis lille og indeholder lidt variation."
   },
   "s9Title": "Samfundsmæssig refleksion",
   "s9Uses": {
