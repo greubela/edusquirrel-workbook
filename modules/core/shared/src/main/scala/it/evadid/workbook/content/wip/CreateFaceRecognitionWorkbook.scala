@@ -49,7 +49,7 @@ case class CreateFaceRecognitionWorkbook() extends WorkbookFactory {
 
   private def society = {
     WorkbookSection.titled(ElementId("face-s2"), key("s2Title"), List(
-      ExerciseContainer(ElementId("face-s2-examples-box"), SharedHeadings.overview, List(ContentDisplay.text(ElementId("face-s2-examples"), key("s2Examples")))),
+      ExerciseContainer.text(ElementId("face-s2-examples"), SharedHeadings.overview, key("s2Examples")),
       ExerciseContainer(ElementId("face-s2-everyday-box"), key("s2EverydayTitle"), List(
         ContentDisplay.text(ElementId("face-s2-everyday"), key("s2Everyday")),
         TextInteraction(ElementId("face-s2-everyday-answer")))),
@@ -93,7 +93,7 @@ case class CreateFaceRecognitionWorkbook() extends WorkbookFactory {
         ContentDisplay.text(ElementId("face-s3-assign-image"), key("s3AssignImage")),
         WorkbookContentChoiceInteraction.ticked(ElementId("face-s3-assign-choice"), key("s3AssignChoice"), List(key("red"), key("blue"), key("orange")), List(key("orange"))),
         TextInteraction(ElementId("face-s3-assign-answer")))),
-      ExerciseContainer(ElementId("face-s3-steps-box"), SharedHeadings.learned, List(ContentDisplay.text(ElementId("face-s3-steps"), key("s3Steps"))))))
+      ExerciseContainer.text(ElementId("face-s3-steps"), SharedHeadings.learned, key("s3Steps"))))
   }
 
   private def vectors = {
@@ -123,7 +123,7 @@ case class CreateFaceRecognitionWorkbook() extends WorkbookFactory {
       AnswerTableInteraction(ElementId(s"${figureId.text}-table"), key(s"${figure}Title"), rows.map(row => key(row._1)),
         List(key("s5NeighbourColours"), key("s5MostFrequent"), key("s5Assigned")), rows.map((_, vote, assignment) => List(EditableTableCell(), EditableTableCell.choice(votes.map(key), Some(key(vote))), EditableTableCell.choice(assigned.map(key), Some(key(assignment))))), Some(key("s5K"))))
     WorkbookSection.titled(ElementId("face-s5"), key("s5Title"), List(
-      ExerciseContainer(ElementId("face-s5-intro-box"), SharedHeadings.overview, List(ContentDisplay.text(ElementId("face-s5-intro"), key("s5Intro")))),
+      ExerciseContainer.text(ElementId("face-s5-intro"), SharedHeadings.overview, key("s5Intro")),
       ExerciseContainer(ElementId("face-s5-nearest-box"), key("s5NearestTitle"), List(
         ContentDisplay.text(ElementId("face-s5-nearest"), key("s5Nearest")),
         ContentDisplay.text(ElementId("face-s5-nearest-image"), key("s5NearestImage")),
@@ -143,12 +143,12 @@ case class CreateFaceRecognitionWorkbook() extends WorkbookFactory {
       ExerciseContainer(ElementId("face-s5-tie-box"), key("s5TieTitle"), List(
         ContentDisplay.text(ElementId("face-s5-tie"), key("s5Tie")),
         TextInteraction(ElementId("face-s5-tie-answer")))),
-      ExerciseContainer(ElementId("face-s5-outlook-box"), key("s5OutlookTitle"), List(ContentDisplay.text(ElementId("face-s5-outlook"), key("s5Outlook"))))))
+      ExerciseContainer.text(ElementId("face-s5-outlook"), key("s5OutlookTitle"), key("s5Outlook"))))
   }
 
   private def clustering = {
     WorkbookSection.titled(ElementId("face-s6"), key("s6Title"), List(
-      ExerciseContainer(ElementId("face-s6-intro-box"), SharedHeadings.overview, List(ContentDisplay.text(ElementId("face-s6-intro"), key("s6Intro")))),
+      ExerciseContainer.text(ElementId("face-s6-intro"), SharedHeadings.overview, key("s6Intro")),
       LabeledWorkbookElement.group(ElementId("face-s6-advanced-box"), key("s6AdvancedTitle"), HintLabel, List(
         ContentDisplay.text(ElementId("face-s6-k-means"), key("s6KMeans")),
         ContentDisplay.text(ElementId("face-s6-k-means-image"), key("s6KMeansImage")),
@@ -171,7 +171,7 @@ case class CreateFaceRecognitionWorkbook() extends WorkbookFactory {
 
   private def implementation = {
     WorkbookSection.titled(ElementId("face-s7"), key("s7Title"), List(
-      ExerciseContainer(ElementId("face-s7-intro-box"), SharedHeadings.overview, List(ContentDisplay.text(ElementId("face-s7-intro"), key("s7Intro")))),
+      ExerciseContainer.text(ElementId("face-s7-intro"), SharedHeadings.overview, key("s7Intro")),
       LabeledWorkbookElement.text(ElementId("face-s7-format-box"), key("s7FormatTitle"), key("s7Format"), TermLabel),
       LabeledWorkbookElement.text(ElementId("face-s7-distance-box"), key("s7DistanceTitle"), key("s7Distance"), TermLabel),
       ExerciseContainer(ElementId("face-s7-abstand-box"), key("s7AbstandTitle"), List(
@@ -208,7 +208,7 @@ case class CreateFaceRecognitionWorkbook() extends WorkbookFactory {
 
   private def reflection = {
     WorkbookSection.titled(ElementId("face-s9"), key("s9Title"), List(
-      ExerciseContainer(ElementId("face-s9-uses-box"), SharedHeadings.overview, List(ContentDisplay.text(ElementId("face-s9-uses"), key("s9Uses")))),
+      ExerciseContainer.text(ElementId("face-s9-uses"), SharedHeadings.overview, key("s9Uses")),
       ExerciseContainer(ElementId("face-s9-order-box"), key("s9OrderTitle"), List(
         ContentDisplay.text(ElementId("face-s9-order-lead"), key("s9OrderLead")),
         ContentDisplay.text(ElementId("face-s9-order"), key("s9Order")),
@@ -227,7 +227,7 @@ case class CreateFaceRecognitionWorkbook() extends WorkbookFactory {
       ExerciseContainer(ElementId("face-s9-judge-box"), key("s9JudgeTitle"), List(
         ContentDisplay.text(ElementId("face-s9-judge"), key("s9Judge")),
         TextInteraction(ElementId("face-s9-judge-answer")))),
-      ExerciseContainer(ElementId("face-s9-end-box"), key("s9EndTitle"), List(ContentDisplay.text(ElementId("face-s9-end"), key("s9End"))))))
+      ExerciseContainer.text(ElementId("face-s9-end"), key("s9EndTitle"), key("s9End"))))
   }
 }
 
