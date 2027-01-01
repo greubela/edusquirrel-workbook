@@ -18,13 +18,16 @@ class PointGroupsInteractionSpec extends FunSuite {
 
   private def answer(count: Int, groups: Int*): PointGroupsAnswer = PointGroupsAnswer(count, groups.map(group => Option.when(group >= 0)(group)))
 
-  test("points join only groups that exist, and lose the ones a smaller number drops") {
+  test("points join only groups that exist, and get back the ones a smaller number drops") {
     val start = task.defaultValue
     assertEquals(start.put(0, Some(1)), start)
     assertEquals(start.put(4, Some(0)), start)
     val grouped = start.withCount(3).put(0, Some(0)).put(1, Some(2)).put(2, Some(1)).put(2, None)
     assertEquals(grouped, answer(3, 0, 2, -1, -1))
-    assertEquals(grouped.withCount(2), answer(2, 0, -1, -1, -1))
+    val fewer = grouped.withCount(2)
+    assertEquals(fewer.assigned, Seq(Some(0), None, None, None))
+    assertEquals((fewer.members, fewer.withoutGroup), (Seq(Seq(0), Nil), 3))
+    assertEquals(fewer.withCount(3), grouped)
     assertEquals(Seq(0, 99).map(start.withCount(_).count), Seq(1, ClusterAlgorithm.maxK))
   }
 
@@ -33,6 +36,7 @@ class PointGroupsInteractionSpec extends FunSuite {
       answer(2, 1, 1, 0, 0) -> Verdict.Correct,
       answer(3, 2, 2, 0, 0) -> Verdict.PartiallyCorrect,
       answer(2, 1, 1, 0, -1) -> Verdict.PartiallyCorrect,
+      answer(2, 1, 1, 0, 2) -> Verdict.PartiallyCorrect,
       answer(2, 0, 1, 1, 1) -> Verdict.Incorrect,
       answer(3, 0, 1, 2, 2) -> Verdict.Incorrect,
       answer(1, 0, 0, 0, 0) -> Verdict.Incorrect,
@@ -43,10 +47,10 @@ class PointGroupsInteractionSpec extends FunSuite {
 
   test("answers round-trip, and stored ones must fit the points") {
     val serializer = task.interactionFormat.stateSerializer
-    val written = answer(3, 2, -1, 0, 1)
+    val written = answer(2, 2, -1, 0, 1)
     assertEquals(serializer.deserialize(serializer.serialize(written)), written)
     task.validateState(written)
-    Seq(answer(2, 0, 0, 1), answer(2, 0, 0, 1, 2), answer(0, -1, -1, -1, -1), PointGroupsAnswer(2, Seq(Some(-2), None, None, None))).foreach(stored => intercept[IllegalArgumentException](task.validateState(stored)))
+    Seq(answer(2, 0, 0, 1), answer(0, -1, -1, -1, -1), answer(99, -1, -1, -1, -1)).foreach(stored => intercept[IllegalArgumentException](task.validateState(stored)))
   }
 
   test("the k nearest points assign a new one to the group most of them are in, and to none on a tie") {

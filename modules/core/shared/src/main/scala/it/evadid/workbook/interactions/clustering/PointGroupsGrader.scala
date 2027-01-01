@@ -21,7 +21,7 @@ case class PointGroupsGrader(expected: Seq[Int]) extends WorkbookInteractionGrad
   override protected def handleGrading(answer: PointGroupsAnswer, context: ExecutionContextInformation): Future[Assessment[Unit]] =
     Future.successful {
       // Each pair of a chosen and an expected group that share a point: a group in two pairs is split or mixed.
-      val pairs = answer.groups.zip(expected).collect { case (Some(chosen), group) => chosen -> group }.distinct
+      val pairs = answer.assigned.zip(expected).collect { case (Some(chosen), group) => chosen -> group }.distinct
       val matching = pairs.nonEmpty && pairs.map(_._1).distinct.size == pairs.size && pairs.map(_._2).distinct.size == pairs.size
       val complete = answer.withoutGroup == 0 && answer.count == expected.distinct.size
       Assessment(if !matching then Verdict.Incorrect else if complete then Verdict.Correct else Verdict.PartiallyCorrect, None, None)
