@@ -233,14 +233,15 @@
   "s8More": {
     "markdown": "Diese Aufgabe kann jetzt oder später bearbeitet werden. **Benenne** einige weitere Eigenschaften von Gesichtern oder Bildaufnahmen, bei denen das Erstellen eines Wertevektors schieflaufen könnte."
   },
-  "s8AssignTitle": "Zuordnung echter Gesichter",
+  "s8AssignTitle": "Echte Gesichter zuordnen",
   "s8AssignLead": {
-    "markdown": "**Gesichter zuordnen:** In der Datenbank befinden sich von jeder der acht Personen die Wertevektoren von bis zu 40 Bildern. Von jeder Person wird ein weiteres Bild genommen, das nicht in der Datenbank ist, und mithilfe des k-nächste-Nachbarn-Algorithmus einer Person zugeordnet. Die Tabelle zeigt, wie viele der acht Bilder dabei richtig zugeordnet wurden."
+    "markdown": "In der Datenbank befinden sich von jeder der acht Personen die Wertevektoren von bis zu 40 Bildern. Von jeder Person wird ein weiteres Bild genommen, das nicht in der Datenbank ist, und mithilfe des k-nächste-Nachbarn-Algorithmus einer Person zugeordnet. Die Tabelle zeigt, wie viele der acht Bilder dabei richtig zugeordnet wurden."
   },
   "s8AssignTable": {
     "markdown": "| k | richtig zugeordnet |\n| --- | --- |\n| 1 | 2 von 8 |\n| 3 | 3 von 8 |\n| 5 | 3 von 8 |\n| 9 | 4 von 8 |\n| 15 | 5 von 8 |\n| 25 | 4 von 8 |\n| 50 | 3 von 8 |\n| 100 | 1 von 8 |\n| 300 | 2 von 8 |"
   },
-  "s8Assign": {
+  "s8ObserveTitle": "Beobachtungen zu k",
+  "s8Observe": {
     "markdown": "**Beschreibe**, was du bei verschiedenen Werten für k beobachten kannst. Wie gut funktioniert der Algorithmus?\n\nAchte darauf, bei welchen Werten für k der Algorithmus sehr gut oder schlecht funktioniert."
   },
   "s9Title": "Gesellschaftliche Reflexion",

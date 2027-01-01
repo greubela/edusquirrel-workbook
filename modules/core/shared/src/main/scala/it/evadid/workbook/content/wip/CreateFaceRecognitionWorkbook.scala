@@ -189,11 +189,12 @@ case class CreateFaceRecognitionWorkbook() extends WorkbookFactory {
       ExerciseContainer(ElementId("face-s8-more-box"), key("s8MoreTitle"), List(
         ContentDisplay.text(ElementId("face-s8-more"), key("s8More")),
         TextInteraction(ElementId("face-s8-more-answer")))),
-      ContentDisplay.text(ElementId("face-s8-assign-lead"), key("s8AssignLead")),
-      ContentDisplay.text(ElementId("face-s8-assign-table"), key("s8AssignTable")),
       ExerciseContainer(ElementId("face-s8-assign-box"), key("s8AssignTitle"), List(
-        ContentDisplay.text(ElementId("face-s8-assign"), key("s8Assign")),
-        TextInteraction(ElementId("face-s8-assign-answer"))))))
+        ContentDisplay.text(ElementId("face-s8-assign-lead"), key("s8AssignLead")),
+        ContentDisplay.text(ElementId("face-s8-assign-table"), key("s8AssignTable")))),
+      ExerciseContainer(ElementId("face-s8-observe-box"), key("s8ObserveTitle"), List(
+        ContentDisplay.text(ElementId("face-s8-observe"), key("s8Observe")),
+        TextInteraction(ElementId("face-s8-observe-answer"))))))
   }
 
   private def reflection = {

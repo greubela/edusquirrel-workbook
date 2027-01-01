@@ -235,12 +235,13 @@
   },
   "s8AssignTitle": "Assigning real faces",
   "s8AssignLead": {
-    "markdown": "**Assigning faces:** The database holds the value vectors of up to 40 pictures of each of the eight people. One further picture of each person, which is not in the database, is assigned to a person with the k-nearest-neighbours algorithm. The table shows how many of the eight pictures were assigned correctly."
+    "markdown": "The database holds the value vectors of up to 40 pictures of each of the eight people. One further picture of each person, which is not in the database, is assigned to a person with the k-nearest-neighbours algorithm. The table shows how many of the eight pictures were assigned correctly."
   },
   "s8AssignTable": {
     "markdown": "| k | assigned correctly |\n| --- | --- |\n| 1 | 2 of 8 |\n| 3 | 3 of 8 |\n| 5 | 3 of 8 |\n| 9 | 4 of 8 |\n| 15 | 5 of 8 |\n| 25 | 4 of 8 |\n| 50 | 3 of 8 |\n| 100 | 1 of 8 |\n| 300 | 2 of 8 |"
   },
-  "s8Assign": {
+  "s8ObserveTitle": "Observations about k",
+  "s8Observe": {
     "markdown": "**Describe** what you can observe for different values of k. How well does the algorithm work?\n\nLook at which values of k the algorithm works very well or badly for."
   },
   "s9Title": "Reflecting on society",
