@@ -286,7 +286,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
 
   /** Predicts in words what `program`, typed in Python, draws, then runs it. */
   private def predictRun(id: String, program: String): WorkbookElement =
-    PredictRunInteraction.withTextPrediction(ElementId("embroidery-" + id), pythonTurtle(program))
+    PredictRunInteraction.withTextPrediction(ElementId(s"embroidery-$id-run"), pythonTurtle(program), ElementId(s"embroidery-$id-prediction"))
 
   /** A program, typed in Python, to change freely. Its line shows no drawing, which would give away what a run of
     * `program` above it covers ([[predictRun]]); the editor shows it beside what `program` draws unchanged, named `original`.
@@ -510,12 +510,12 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
     ExerciseContainer(ElementId("division-remainder"), key("sec5Ex1Title"), List(prompt("division-remainder-intro", "sec5ModuloIntro")) ++
       (1 to 7).toList.map(i => NumberInteraction(ElementId("embroidery-modulo-" + i), NumberMode.Integer, label = Some(key("sec5Modulo" + i))))),
     ExerciseContainer(ElementId("explore-conditionals"), key("sec5Ex2Title"), List(
-      prompt("condition-prediction-question", "sec5Predict"), predictRun("condition-run", EmbroideryTargets.conditionExample),
+      prompt("condition-prediction-question", "sec5Predict"), predictRun("condition", EmbroideryTargets.conditionExample),
       prompt("condition-explanation-question", "sec5Explain"), answer("condition-explanation"),
       prompt("condition-example-instructions", "sec5Example"),
       changed(ElementId("embroidery-condition-example"), EmbroideryTargets.conditionExample, key("sec5Original")))),
     ExerciseContainer(ElementId("nested-conditionals"), key("sec5NestedTitle"), List(
-      prompt("nested-condition-prediction-question", "sec5NestedPredict"), predictRun("nested-condition-run", EmbroideryTargets.nestedExample),
+      prompt("nested-condition-prediction-question", "sec5NestedPredict"), predictRun("nested-condition", EmbroideryTargets.nestedExample),
       prompt("nested-condition-explanation-question", "sec5NestedExplain"), answer("nested-condition-explanation"))),
     ExerciseContainer(ElementId("conditions-in-patterns"), key("sec5Ex3Title"), List(
       prompt("alternate-instructions", "sec5Alternate"), recreate(ElementId("embroidery-alternate"), EmbroideryTargets.housePattern(2)),
@@ -526,7 +526,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
   private lazy val sixthSection: WorkbookSection = WorkbookSection.titled(ElementId("Section6"), key("sec6Title"), List(
     ExerciseContainer(ElementId("block-calls-itself"), key("sec6Ex1Title"), List(
       prompt("recursion-intro", "sec6Introduction"), prompt("spiral-prediction-question", "sec6Predict"),
-      predictRun("spiral-run", EmbroideryTargets.spiralExample), prompt("spiral-compare-instructions", "sec6Compare"))),
+      predictRun("spiral", EmbroideryTargets.spiralExample), prompt("spiral-compare-instructions", "sec6Compare"))),
     CreateSharedSections.kochCurve,
     CreateSharedSections.kochSnowflake(),
     ExerciseContainer(ElementId("branching-star"), key("sec6Ex5Title"), List(

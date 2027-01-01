@@ -1136,8 +1136,8 @@ textarea.workbook-interaction {
 .robot-world__heading { fill: var(--color-robot-heading); }
 
 /* A program run after predicting its result (HtmlPredictRunRenderer): program, prediction and result stand side by
-   side and start at the top. What runs the program covers the result at the height the result takes, and the
-   prediction keeps that height once it is only read, so running moves nothing. */
+   side and start at the top. What runs the program covers the result at the height the result takes, which a
+   typed prediction has as well, so running moves nothing. */
 .element-card-line.content-line:has(.predict-run__result) {
     align-items: start;
 }
@@ -1150,21 +1150,15 @@ textarea.workbook-interaction {
     margin-inline-start: var(--space-md);
 }
 
-.predict-run__prediction textarea,
-.predict-run__predicted {
+.predict-run__prediction textarea {
     box-sizing: border-box;
     width: 100%;
     min-height: var(--preview-max-height);
 }
 
-/* A typed prediction keeps its line breaks. */
-.predict-run__predicted {
-    padding: var(--space-md);
-    border: 1px solid var(--color-border-soft);
-    border-radius: var(--radius-md);
-    text-align: start;
-    white-space: pre-line;
-    overflow-wrap: anywhere;
+/* Once the program ran, the prediction is shown, no longer usable. */
+.predict-run__prediction[inert] {
+    opacity: 0.65;
 }
 
 .predict-run__cover {

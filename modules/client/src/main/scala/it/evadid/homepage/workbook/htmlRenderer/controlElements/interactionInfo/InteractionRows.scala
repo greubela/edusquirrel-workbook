@@ -18,9 +18,13 @@ object InteractionRows {
   def of[F <: InteractionFormat](fullInfo: FullInfo, interaction: WorkbookInteractionElement[F], reporter: GradingReporter,
                                     extra: Seq[InteractionRow]): Seq[InteractionRow] = {
     val view = new InteractionFeedbackView(interaction, reporter, fullInfo, LaminarRenderHelper(fullInfo))
-    Option.when(reporter.isGradingSupported)(TestRow(view)).toSeq ++ Option.when(reporter.isScaffoldingSupported)(HintRow(view)) ++
+    Option.when(reporter.isGradingSupported)(TestRow(view)).toSeq ++ hints(fullInfo, interaction, reporter) ++
       extra ++ Seq(SyncRow(fullInfo, interaction)) ++ Option.when(interaction.offersEarlierAnswers)(HistoryRow(fullInfo, interaction))
   }
+
+  /** The hints' row of an interaction with scaffolders, also for the rail of another that holds `interaction`. */
+  def hints[F <: InteractionFormat](fullInfo: FullInfo, interaction: WorkbookInteractionElement[F], reporter: GradingReporter): Option[InteractionRow] =
+    Option.when(reporter.isScaffoldingSupported)(HintRow(new InteractionFeedbackView(interaction, reporter, fullInfo, LaminarRenderHelper(fullInfo))))
 
   /** The checks beside an editor: `panel`, the [[TestRow]] at full height ([[TestPanel]]); `mark`, the overall result
     * once checked, for the tab that holds them; and `tab`, both as a tab of their own.

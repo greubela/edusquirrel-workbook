@@ -94,7 +94,8 @@ case class CreatePrimmPythonWorkbook(edition: PrimmEdition) extends WorkbookFact
     val taskText = text(s"${s}Task") :: image
     subtask.answer match {
       case PrimmAnswer.Instruction(runsProgram) => taskText ++ Option.when(runsProgram)(editor(sheet, id, sheet.program, None, Nil, Nil))
-      case PrimmAnswer.PredictedRun => taskText :+ PredictRunInteraction.withTextPrediction(ElementId(s"$id-run"), program(sheet.program), hints)
+      case PrimmAnswer.PredictedRun => taskText :+ PredictRunInteraction.withTextPrediction(ElementId(s"primm-${sheet.stem}-t1-s0-run"),
+        program(sheet.program), ElementId(id), hints)
       case PrimmAnswer.Text => taskText :+ TextInteraction(ElementId(id), hintCards = hints)
       case PrimmAnswer.Number(value) =>
         taskText :+ NumberInteraction(ElementId(id), if value.isWhole then NumberMode.Integer else NumberMode.Decimal,
@@ -192,7 +193,8 @@ object CreatePrimmPythonWorkbook {
   enum PrimmAnswer {
     /** Text only; the editor follows where it asks to run code. */
     case Instruction(runsProgram: Boolean)
-    /** Predicts in words what the sheet's turtle program draws, then runs it ([[PredictRunInteraction]]). */
+    /** Predicts in words what the sheet's turtle program draws, then runs it ([[PredictRunInteraction]]), once per
+      * sheet. The run is saved under the task that compares both, where it stood first. */
     case PredictedRun
     case Text
     /** A number field ([[NumberInteraction]]), whole unless `value` is not, explained by `<key>Explanation`

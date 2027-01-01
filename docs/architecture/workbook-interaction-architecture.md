@@ -121,12 +121,14 @@ beside it; Mermaid text would suit it as an exchange format.
 Looks: [flowchart chain](../lookandfeel/flow-chain.md).
 
 Predicting what a program does before running it is one interaction, `PredictRunInteraction` (core
-`interactions/predictRun`): it holds the `program`, its `result` as [derived content](derived-content.md) and the kind of
-prediction it asks for (`PredictionKind`); its companion has a factory method for each kind (`withTextPrediction`). The
-answer (`PredictRunAnswer`) is the prediction and whether the program was run. The result is not rendered until then.
-Running needs a prediction, right or wrong, and is final: the answer's transitions no longer change the prediction, and
-the run offers no earlier answers (`WorkbookInteractionElement.offersEarlierAnswers`). A further kind of prediction is a
-case of `PredictionKind` and of `Prediction`, a factory method, and its input in `HtmlPredictRunRenderer`.
+`interactions/predictRun`), with another inside: its `prediction`, an interaction of any kind and its child as a slide is
+a slideshow's, saved by reference. So every kind of question exists once, with its own answer, format and editor; the
+companion has a factory method for each kind in use (`withTextPrediction`). The run holds the `program` and its `result`
+as [derived content](derived-content.md); its own answer is only whether the program was run. The result is not rendered
+until then. Running needs a prediction, any answer other than the prediction's start, and is final: the run offers no
+earlier answers (`WorkbookInteractionElement.offersEarlierAnswers`), and the prediction's card becomes `inert`. That lock
+is a matter of display; `InteractionController` accepts answers as before. `HtmlPredictRunRenderer` shows the prediction
+in the `AnswerView` its renderer builds and its hints in the line's rail; neither knows the kind.
 Looks: [predict and run](../lookandfeel/predict-run.md).
 
 Marking places in a picture is one interaction, `ImageMarksInteraction` (core `interactions/imageMarks`): the answer
