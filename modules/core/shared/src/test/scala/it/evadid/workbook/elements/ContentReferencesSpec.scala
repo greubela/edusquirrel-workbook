@@ -14,6 +14,8 @@ import it.evadid.workbook.elements.structure.WorkbookSection.WorkbookSectionMeta
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.programming.{ExercisePreviews, ProgrammingExercise}
+import it.evadid.workbook.interactions.programming.programmingExerciseRobot.RecreateWorldGrader
+import it.evadid.vm.execution.robot.{Heading, RobotPosition, RobotWorld}
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.vm.state.ProgrammingStateSnapStructured
@@ -48,10 +50,12 @@ class ContentReferencesSpec extends FunSuite {
       display("own", ContentView.Drawing(DrawingSource.DrawnBy(ProgramSource.OwnAnswer))),
       display("compare-image", ContentView.Comparison(ProgramSource.AnswerOf(ElementId("free")), DrawingSource.Localized(LanguageMapContentId("test/image")))),
       display("console", ContentView.Console(ProgramSource.Fixed(ProgrammingStateSnapStructured.mini))),
-      display("world-steps", ContentView.WorldSteps(ProgramSource.AnswerOf(ElementId("free")), WorldSource.TargetOf(ElementId("free"), "free-world")))))
+      display("world-steps", ContentView.WorldSteps(ProgramSource.AnswerOf(ElementId("free")), WorldSource.TargetOf(ElementId("free"), "free-world"))),
+      display("no-world", ContentView.World(WorldSource.LeftBy(ProgramSource.AnswerOf(ElementId("free")), ElementId("free"))))))
     Seq("missing: no programming exercise elsewhere", "no-target: no programming exercise free with the target shape free-grader",
       "own: only a programming exercise's previews show its own answer", "compare-image: only a turtle graphic can be compared with",
-      "console: a console runs an exercise's answer", "world-steps: robot steps start from a start world").foreach(problem => assert(failure.getMessage.contains(problem), failure.getMessage))
+      "console: a console runs an exercise's answer", "world-steps: robot steps start from a start world",
+      "no-world: no programming exercise free whose runs start in a robot world").foreach(problem => assert(failure.getMessage.contains(problem), failure.getMessage))
   }
 
   test("an exercise's previews and its shape tests' views derive from its graders unless listed, and show its own answer") {
@@ -64,6 +68,14 @@ class ContentReferencesSpec extends FunSuite {
     assertEquals(shapeViews.flatMap(_.outputs.map(_.view)), Seq(ContentView.Steps(ProgramSource.OwnAnswer, Some(target)),
       ContentView.Console(ProgramSource.OwnAnswer)))
     assertEquals(free.overviewPreviews.map(_.view), Seq(ContentView.Drawing(DrawingSource.DrawnBy(ProgramSource.OwnAnswer))))
+    val world = RobotWorld(1, 1, 1, RobotPosition(0, 0, Heading.East), Vector(Vector(0)), Vector(Vector(false)), Vector(Vector(false)))
+    val robot = free.copy(elementId = ElementId("robot"), inputs = RecreateWorldGrader.inputs(world))
+    val left = WorldSource.LeftBy(ProgramSource.OwnAnswer, ElementId("robot"))
+    assertEquals(robot.overviewPreviews.map(_.view), Seq(ContentView.World(left)))
+    assertEquals(workbook(robot).contentReferences.problems, Nil)
+    val shownAnswer = ProgramSource.Fixed(ProgrammingStateSnapStructured.mini)
+    assertEquals(robot.answerContent(ProgrammingStateSnapStructured.mini).collect { case content: DerivedContent => content.view }.lastOption,
+      Some(ContentView.World(left.answeredBy(shownAnswer))))
     val console = DerivedContent(label("console"), ContentView.Console(ProgramSource.OwnAnswer))
     val listed = free.copy(elementId = ElementId("listed"), previews = ExercisePreviews.Listed(Seq(console), Nil))
     assertEquals((listed.overviewPreviews, listed.sidePreviews), (Seq(console), Nil))

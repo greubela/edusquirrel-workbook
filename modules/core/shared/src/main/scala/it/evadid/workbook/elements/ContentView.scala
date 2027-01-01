@@ -60,16 +60,18 @@ enum DrawingSource derives ReadWriter {
 }
 
 /** Where the robot world of a [[ContentView]] comes from: the start or target world of the recreate-world grader `testId`
-  * of the programming exercise `elementId` of the same workbook.
+  * of the programming exercise `elementId` of the same workbook, or what `program` leaves of the world the exercise's own
+  * runs start in ([[it.evadid.workbook.interactions.programming.ProgrammingExercise.startWorld]]).
   */
 enum WorldSource derives ReadWriter {
   @key("StartOf") case StartOf(elementId: ElementId, testId: String)
   @key("TargetOf") case TargetOf(elementId: ElementId, testId: String)
+  @key("LeftBy") case LeftBy(program: ProgramSource, elementId: ElementId)
 
-  /** The grader this source names, by exercise and test ID. */
-  def test: (ElementId, String) = this match {
-    case StartOf(elementId, testId) => elementId -> testId
-    case TargetOf(elementId, testId) => elementId -> testId
+  /** This world as `answer` leaves it where the own answer does ([[ProgramSource.answeredBy]]). */
+  def answeredBy(answer: ProgramSource): WorldSource = this match {
+    case LeftBy(program, elementId) => LeftBy(program.answeredBy(answer), elementId)
+    case other => other
   }
 }
 
@@ -108,7 +110,8 @@ enum ContentView derives ReadWriter {
     case Console(program) => Seq(program)
     case Data(program, _) => Seq(program)
     case DataSteps(program, _) => Seq(program)
-    case World(_) => Nil
+    case World(WorldSource.LeftBy(program, _)) => Seq(program)
+    case World(WorldSource.StartOf(_, _) | WorldSource.TargetOf(_, _)) => Nil
     case WorldSteps(program, _) => Seq(program)
   }
 
@@ -129,7 +132,7 @@ enum ContentView derives ReadWriter {
     case Console(program) => Console(program.answeredBy(answer))
     case Data(program, view) => Data(program.answeredBy(answer), view)
     case DataSteps(program, view) => DataSteps(program.answeredBy(answer), view)
-    case World(source) => World(source)
+    case World(source) => World(source.answeredBy(answer))
     case WorldSteps(program, start) => WorldSteps(program.answeredBy(answer), start)
   }
 
@@ -141,10 +144,10 @@ enum ContentView derives ReadWriter {
     case Program(_) | Console(_) | Data(_, _) | DataSteps(_, _) | World(_) | WorldSteps(_, _) => Nil
   }
 
-  /** The recreate-world graders the view shows, by exercise and test ID. */
-  def worldTests: Seq[(ElementId, String)] = this match {
-    case World(source) => Seq(source.test)
-    case WorldSteps(_, start) => Seq(start.test)
+  /** The robot worlds the view shows. */
+  def worlds: Seq[WorldSource] = this match {
+    case World(source) => Seq(source)
+    case WorldSteps(_, start) => Seq(start)
     case _ => Nil
   }
 
@@ -158,7 +161,7 @@ enum ContentView derives ReadWriter {
     case Steps(_, Some(frame)) if !frame.isGraphic => Seq("only a turtle graphic can frame steps")
     case Console(ProgramSource.Fixed(_) | ProgramSource.Localized(_)) => Seq("a console runs an exercise's answer")
     case DataSteps(_, ExerciseDataView.Sudoku(_, _)) => Seq("only a number list is shown step by step")
-    case WorldSteps(_, WorldSource.TargetOf(_, _)) => Seq("robot steps start from a start world")
+    case WorldSteps(_, WorldSource.TargetOf(_, _) | WorldSource.LeftBy(_, _)) => Seq("robot steps start from a start world")
     case _ => Nil
   }
 }

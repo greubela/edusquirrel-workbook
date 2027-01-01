@@ -11,6 +11,7 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.elements.{ContentView, ProgramSource, TestViews, WorkbookContent, WorldSource}
 import it.evadid.workbook.interactions.programming.programmingExerciseRobot.{RecreateWorldGrader, WorldTarget}
 import it.evadid.vm.execution.robot.RobotWorld
+import it.evadid.vm.modules.RobotFunctionality
 import it.evadid.workbook.elements.DrawingSource.{DrawnBy, TargetOf}
 import it.evadid.workbook.elements.ProgramSource.OwnAnswer
 import it.evadid.workbook.elements.WorkbookContent.DerivedContent
@@ -81,8 +82,10 @@ final case class ProgrammingExercise(
   /** The shape grader `testId` ([[shapeGraders]]). */
   def shapeGrader(testId: String): Option[RecreateShapeGrader] = shapeGraders.find(_.testId == testId)
 
-  /** The graders whose robot worlds the exercise's answer recreates, in order, one per start world; the first is the
-    * world its line shows. A [[it.evadid.workbook.elements.WorldSource]] refers to one by
+  /** The world the robot starts in when the learner runs the answer ([[inputs]]); none unless it is a robot task. */
+  def startWorld: Option[RobotWorld] = inputs.world(RobotFunctionality.moduleName)
+
+  /** The graders whose robot worlds the exercise's answer recreates, in order, one per start world. A [[it.evadid.workbook.elements.WorldSource]] refers to one by
     * its test ID.
     */
   lazy val worldGraders: Seq[RecreateWorldGrader] = gradingElements.collect { case grader: RecreateWorldGrader => grader }
@@ -100,13 +103,14 @@ final case class ProgrammingExercise(
   private def comparison(grader: RecreateShapeGrader): DerivedContent = preview(InteractionEditorLabel.ProgrammingEditor("GradingPanel"),
     ContentView.Comparison(OwnAnswer, TargetOf(elementId, grader.testId)))
 
-  /** The previews derived from the exercise: in the line its answer against its first target, else how it changes its
-    * first robot world, else its drawing; beside Eva, with the task, that target alone, or the first robot world's start
+  /** The previews derived from the exercise: in the line its answer against its first target, else the world it
+    * leaves the robot's ([[startWorld]]), else its drawing; beside Eva, with the task, that target alone, or the first robot world's start
     * and target, and its data. What its tests show of the answer is theirs ([[testViews]]).
     */
   lazy val previewsFromGraders: ExercisePreviews.Listed =
     ExercisePreviews.Listed(
-      Seq(shapeGraders.headOption.map(comparison).orElse(worldGraders.headOption.map(worldSteps))
+      Seq(shapeGraders.headOption.map(comparison).orElse(startWorld.map(_ =>
+          preview(InteractionEditorLabel.RobotWorld("Steps"), ContentView.World(WorldSource.LeftBy(OwnAnswer, elementId)))))
         .getOrElse(preview(InteractionEditorLabel.ProgrammingEditor("TurtleOutput"), ContentView.Drawing(DrawnBy(OwnAnswer))))),
       shapeGraders.headOption.map(grader => preview(InteractionEditorLabel.ProgrammingEditor("Template"),
         ContentView.Drawing(TargetOf(elementId, grader.testId)))).toSeq ++
