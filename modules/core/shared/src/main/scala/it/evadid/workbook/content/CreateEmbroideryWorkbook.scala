@@ -19,7 +19,7 @@ import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.core.datastructures.language.LanguageConfig
 
 import it.evadid.core.datastructures.language.AppLanguage.*
-import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.core.datastructures.language.{LanguageMapContentId, MessageText}
 import it.evadid.workbook.session.user.User
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
 import it.evadid.workbook.elements.structure.{ExerciseSelection, Workbook, WorkbookSection}
@@ -214,7 +214,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
       "forward(30)", "right(90)", "forward(20)", "right(90)", "forward(10)", "right(90)", "forward(10)", "penup()",
       "right(90)", "forward(20)", "right(90)", "forward(30)", "left(90)", "pendown()")
 
-    def shape(name: String, start: String, solution: String) = ExerciseSelection.Choice(key(name + "Title"),
+    def shape(name: String, start: String, solution: String) = ExerciseSelection.Choice(MessageText.Entry(key(name + "Title")),
       recreateFromSolution("embroidery-deepening-" + name, name + "Task", start, solution, Set(ProgramStructure.Repeat),
         moves ++ Set("goto", "setheading")))
 
@@ -279,6 +279,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
     * programs are typed Python. The palette marks
     * `newCommands` and `newStructures` as new to the task.
     */
+
   /** A task to recreate what `solution` draws; each of `calls` adds a shape test of what the call draws, against the
     * solution's drawing of the same call, described by its text.
     */
@@ -293,7 +294,8 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
       newStructures = newStructures)
     val target = ShapeTarget.SampleSolution(pythonTurtle(solution))
     val callShapes = calls.zipWithIndex.map { case ((call, description), index) => RecreateShapeGrader(target,
-      GradingImportance.REQUIRED_TEST, s"$id-call-${index + 1}", entry = call, publicDescription = Some(key(description))) }
+      GradingImportance.REQUIRED_TEST, s"$id-call-${index + 1}", entry = call, publicDescription = Some(key(description)))
+    }
     ProgrammingExercise.recreateTurtleShape(ElementId(id), pythonTurtle(start).toSnapStructured, target, editorConfig = rules,
       graders = ProgrammingGraders(callShapes), instructionText = Some(key(task)))
   }

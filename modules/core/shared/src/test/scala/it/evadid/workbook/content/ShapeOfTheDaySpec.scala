@@ -18,6 +18,7 @@ class ShapeOfTheDaySpec extends FunSuite {
     val choices = ShapeOfTheDay.createWorkbook.sections.flatMap(_.sectionContent).collect { case selection: ExerciseSelection => selection.choices }.flatten
     assertEquals(choices.map(_.exercise.elementId), schedule.values.toSeq)
     assertEquals(choices.map(_.exercise.elementId).distinct.size, choices.size)
+    assertEquals(choices.map(_.title).diff(choices.map(_.title).distinct), Nil, "every title names one pattern")
 
     // Programs that differ only in numbers and texts run alike, so one of them stands for all: running every one takes half a minute.
     def structure(program: ProgrammingState) = program.toPythonCode.replaceAll("\"[^\"]*\"|[-0-9.,\\[\\]\\s]", "")

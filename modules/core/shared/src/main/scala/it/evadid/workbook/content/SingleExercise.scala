@@ -1,6 +1,6 @@
 package it.evadid.workbook.content
 
-import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.core.datastructures.language.MessageText
 import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookId, WorkbookInteractionElement}
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import it.evadid.workbook.interactions.evacuation.{EvacuationConstructFloorInteraction, EvacuationFlowInteraction, EvacuationSimulationInteraction}
@@ -66,7 +66,7 @@ object SingleExercise {
   /** The exercise found for `address`: its workbook and what names it there (`title`): the title of its card in a
     * selection (`ExerciseSelection`), else of the section holding it.
     */
-  final case class Found(address: Address, workbook: AllWorkbookInfo, title: LanguageMapContentId, exercise: Opened) {
+  final case class Found(address: Address, workbook: AllWorkbookInfo, title: MessageText, exercise: Opened) {
     /** The page leading back from the exercise: its workbook's. */
     def page: SiteRoute = SiteRoute.Workbook(address.workbook)
   }
@@ -80,7 +80,7 @@ object SingleExercise {
     WorkbookRegister.named(address.workbook).flatMap { factory =>
       val info = factory.createEverything
       exerciseIn(info.loadedWorkbook, address).map { (section, exercise) =>
-        Found(address, info, section.choiceOf(exercise.interaction).fold(section.metadata.sectionTitle)(_._2.title), exercise)
+        Found(address, info, section.choiceOf(exercise.interaction).fold(MessageText.Entry(section.metadata.sectionTitle))(_._2.title), exercise)
       }
     }
 

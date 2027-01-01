@@ -21,7 +21,7 @@ import it.evadid.workbook.elements.display.{ContentDisplay, WorkbookSubmissionEl
 import it.evadid.core.datastructures.language.AppLanguage.{English, EvaLanguage, German, Java, JavaScript, Python, SnapLanguage}
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.ShapeTarget
 import it.evadid.core.datastructures.geometry.{Line, Point}
-import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.core.datastructures.language.{LanguageMapContentId, MessageText}
 import it.evadid.workbook.session.user.User
 import it.evadid.workbook.content.WorkbookFactory
 import it.evadid.workbook.content.wip.PhishingMailboxData
@@ -94,7 +94,7 @@ case class CreateTestWorkbook() extends WorkbookFactory {
 
     def turns(corners: Int, step: Int) = TurtleGraphic(Seq.fill(corners)(Seq(TurtleCommand.Forward(60.0), TurtleCommand.Left(360.0 * step / corners))).flatten)
 
-    def shape(id: String, name: String, graphic: TurtleGraphic) = ExerciseSelection.Choice(key(name),
+    def shape(id: String, name: String, graphic: TurtleGraphic) = ExerciseSelection.Choice(MessageText.Entry(key(name)),
       ProgrammingExercise.recreateTurtleShape(ElementId(id), ProgrammingStateSnapStructured.mini.toBeExpression, ShapeTarget.Drawing(graphic),
         editorConfig = ProgrammingEditorConfig.beginnerTurtle.copy(allowedLanguages = List(SnapLanguage, Python, Java, EvaLanguage))))
 

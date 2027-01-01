@@ -20,7 +20,7 @@ object SingleExercisePage {
   def apply(fullInfo: FullInfo, found: Found): HtmlElement =
     SitePage(fullInfo, None, found.page.href, SitePage.label(fullInfo, "backToWorkbook"),
       fullInfo.signals.textSignal(found.workbook.loadedWorkbook.metadata.workbookTitle),
-      Seq(span(cls := "site-page__section", text <-- fullInfo.signals.textSignal(found.title))),
+      Seq(span(cls := "site-page__section", text <-- fullInfo.signals.messageSignal(found.title))),
       editor(fullInfo, found.exercise).getDomElement())
 
   /** The exercise's fullscreen editor, as its renderer opens it. */

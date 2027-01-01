@@ -67,7 +67,7 @@ object HtmlExerciseSelectionRenderer extends HtmlRenderFactory[ExerciseSelection
   /** The card of `choice`: its preview and, below, a button with its title and progress; anywhere on it opens Eva. */
   private def card(fullInfo: FullInfo, choice: ExerciseSelection.Choice, progress: Signal[InteractionProgress]): Element = {
     val exercise = choice.exercise
-    val name = fullInfo.signals.textSignal(choice.title)
+    val name = fullInfo.signals.messageSignal(choice.title)
     val open = () => fullInfo.displayControl.setFullscreen(
       HtmlProgrammingExerciseRenderer.editor(fullInfo, exercise, fullInfo.interactions.boundVar(exercise, UpdateImportance.MAJOR)))
     div(cls := "exercise-selection__card", cls <-- progress.map(_.cssClass.toSeq), dataAttr("element-id") := exercise.elementId.text,

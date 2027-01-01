@@ -25,10 +25,12 @@ All in [`ShapeOfTheDay`](../../../modules/core/shared/src/main/scala/it/evadid/w
 - **Bar.** The bar reads "Muster des Tages · <pattern>": an exercise of a selection is named by its card
   (`SingleExercise.Found.title`). Its back link leads to the workbook's page, as for every single exercise.
 - **Patterns.** Every pattern is recreated in any language with any turtle command; its target is the drawing of its
-  Python sample solution (`ShapePattern.solution`, each a complete program of its own), which hints compare with, too.
+  Python sample solution (each a complete program of its own, `ShapeExercise`), which hints compare with, too.
   All share one task text (`shapeOfTheDay/recreateTask`); titles
-  are `shapeOfTheDay/<titleName>Title` (`resources/languageMaps/eva/shapeOfTheDay/`), shared by patterns that look alike,
-  so that no title gives away an angle or a number of repetitions.
+  are `shapeOfTheDay/<titleName>Title` (`resources/languageMaps/eva/shapeOfTheDay/`). Patterns of one kind share a
+  template and differ in their measure ("Star polygon 15" has 15 corners, "Hilbert curve 4" depth 4; a second one,
+  "Star polygon 11/3", only where the first is not enough or the kind is named by two). `ShapeExercise.measured` writes it
+  into title and program from one value.
 - **One workbook.** `ShapeOfTheDay` is the factory of one workbook holding every pattern: a short text and one optional
   selection ("0 of n", [exercise selection](../exercise-selection.md)). It is not in the catalogue, but in
   `WorkbookRegister` like every workbook with a page, so that the exercises' addresses resolve like any workbook's
