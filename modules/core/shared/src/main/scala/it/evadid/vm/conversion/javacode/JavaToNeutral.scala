@@ -286,7 +286,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
   }
 
   /** Java's `%`, whose sign follows the dividend (`math.fmod`); its shifted form ([[FlooredRemainder]]), whose sign
-    * follows the divisor, is Python's `%`, as Java's writer spells it for decimals. A remainder by zero stops the program, as Python's.
+    * follows the divisor, is Python's `%`, as Java's writer spells it for decimals. A remainder by zero is an error, as in Python.
     */
   private def remainder(left: JavaExpression[Adjusted], right: JavaExpression[Adjusted], scope: Scope): NeutralExpression = {
     def unparenthesized(value: JavaExpression[Adjusted]): JavaExpression[Adjusted] = value match {
@@ -583,11 +583,11 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     })
 
     (divisionOperand(left, scope), divisionOperand(right, scope)) match {
-      // A division by zero stops the program, as Python's (Java's decimal one gives an infinity).
+      // A division by zero is an error, as in Python (Java's decimal one gives an infinity).
       case (NumericWidth.Floating, _) | (_, NumericWidth.Floating) => quotient
       // Truncating the true quotient is Java's quotient unless it overflows, which for ints only Integer.MIN_VALUE / -1
       // does: a constant divisor other than -1 or a constant dividend other than Integer.MIN_VALUE rules it out; otherwise
-      // it computes as Python's, a difference reported (JavaNumberModel). A whole division by zero stops the program in
+      // it computes as Python's, a difference reported (JavaNumberModel). A whole division by zero is an error in
       // every language.
       case (NumericWidth.Int32, NumericWidth.Int32) =>
         val truncated = E.Call(Seq("int"), Seq(quotient))

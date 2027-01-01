@@ -117,7 +117,7 @@ enum UnsupportedReason derives ReadWriter {
   case CoveredHandlerIn(covered: String, earlier: String, language: String, instead: String)
   /** A handler naming its error like a variable of the same scope. */
   case HandlerVariableTaken(variable: String)
-  /** A variable made inside a block and used after it, where the language ends it with the block (Java). */
+  /** A variable made inside a block and needed outside it, where the language ends it with the block (Java). */
   case VariableOfBlock(variable: String)
   case ExplicitTypeArguments
   case AnonymousClasses

@@ -13,20 +13,25 @@ private[conversion] object PythonBindings {
     case other => children(other).collect { case part: PythonExpression[P] @unchecked => part }.flatMap(targets)
   }
 
-  /** The names `node` itself defines in the scope it stands in, those it imports ([[imported]]) apart. */
-  private def defined[P](node: Node[P]): Seq[String] = node match {
-    case function: PythonFunctionDef[P] => Seq(function.name)
-    case owner: PythonClassDef[P] => Seq(owner.name)
+  /** The variables `node` itself sets in the scope it stands in. */
+  private def assigned[P](node: Node[P]): Seq[String] = node match {
     case assignment: PythonAssignment[P] => targets(assignment.target)
     case assignment: PythonAugmentedAssignment => targets(assignment.target)
     case assignment: PythonChainedAssignment[?] => assignment.targets.flatMap(targets(_))
     case loop: PythonFor[P] => targets(loop.target)
     case item: PythonWithItem[?] => item.target.toSeq.flatMap(targets(_))
-    case handler: PythonExceptHandler[?] => handler.name.toSeq
     case branch: PythonMatchCase[?] => branch.alias.toSeq
     case value: PythonNamedExpression[?] => Seq(value.name)
-    case alias: PythonTypeAlias[?] => Seq(alias.name)
     case _ => Nil
+  }
+
+  /** The names `node` itself defines in the scope it stands in, those it imports ([[imported]]) apart. */
+  private def defined[P](node: Node[P]): Seq[String] = node match {
+    case function: PythonFunctionDef[P] => Seq(function.name)
+    case owner: PythonClassDef[P] => Seq(owner.name)
+    case handler: PythonExceptHandler[?] => handler.name.toSeq
+    case alias: PythonTypeAlias[?] => Seq(alias.name)
+    case other => assigned(other)
   }
 
   /** The names the import `node` gives the program, each with the module it comes from. */
@@ -40,21 +45,30 @@ private[conversion] object PythonBindings {
   def imported[P](node: Node[P], from: String => Boolean = _ => true): Set[String] =
     (names(node).collect { case (name, module) if from(module) => name } ++ children(node).flatMap(imported(_, from))).toSet
 
-  /** The names `nodes` bind in the scope they stand in, not those bound in the functions, classes, lambdas and
-    * comprehensions among them, which have a scope of their own.
+  /** `nodes` and the nodes in them, in order, down to the functions, classes, lambdas and comprehensions among them, which
+    * have a scope of their own.
     */
-  def inScope[P](nodes: Seq[Node[P]]): Set[String] = nodes.flatMap(node => defined(node) ++ names(node).map(_._1) ++ (node match {
+  def scope[P](nodes: Seq[Node[P]]): Seq[Node[P]] = nodes.flatMap(node => node +: (node match {
     case _: PythonFunctionDef[?] | _: PythonClassDef[?] | _: PythonLambda[?] | _: PythonComprehension[?] => Nil
-    case other => inScope(children(other))
-  })).toSet
+    case other => scope(children(other))
+  }))
+
+  /** The names `nodes` bind in the scope they stand in ([[scope]]). */
+  def inScope[P](nodes: Seq[Node[P]]): Set[String] = scope(nodes).flatMap(node => defined(node) ++ names(node).map(_._1)).toSet
+
+  /** The variables `nodes` set in the scope they stand in; a handler's, which ends with its handler, is none. */
+  def variables[P](nodes: Seq[Node[P]]): Set[String] = scope(nodes).flatMap(assigned).toSet
 
   /** The names the clauses of a comprehension bind. */
   def inClauses[P](comprehension: PythonComprehension[P]): Set[String] = comprehension.clauses.flatMap(clause => targets(clause.target)).toSet
 
-  /** The names functions within `nodes` declare `global`, which their assignments bind in the module. */
-  def global[P](nodes: Seq[Node[P]]): Set[String] = nodes.flatMap {
+  /** The names `nodes` declare `global` in the scope they stand in. */
+  def global[P](nodes: Seq[Node[P]]): Set[String] = scope(nodes).collect { case PythonGlobal(_, names) => names }.flatten.toSet
+
+  /** The names the functions anywhere in `nodes` declare `global`, which their assignments bind in the module. */
+  def globalAnywhere[P](nodes: Seq[Node[P]]): Set[String] = nodes.flatMap {
     case PythonGlobal(_, names) => names
-    case other => global(children(other)).toSeq
+    case other => globalAnywhere(children(other)).toSeq
   }.toSet
 
   /** Every name defined anywhere in `node`, whatever its scope. */

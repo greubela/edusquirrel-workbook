@@ -269,8 +269,8 @@ Built-in classes `List`, `Set`, `Dict` (`vm/modules/ListFunctionality`, `SetFunc
   in the tree, and the writers of the other languages write it as it stands and report it (`PositionsFromEnd`). A
   run counts a position below 0 from the end whatever language the program is written in
   ([behavior differences](#behavior-differences)). A part's negative bound that cannot be written with the length (`t[-n:]`,
-  `words[0][-2:]`) is unsupported. Collections are mutable, insertion-ordered, shared by reference; reading a missing key or resizing
-  while iterating stops the run.
+  `words[0][-2:]`) is unsupported. Collections are mutable, insertion-ordered, shared by reference; reading a missing key
+  is an [error](#errors), and so is resizing while iterating.
 - A loop over a text iterates the list of its characters (`BeIntrinsic.TextCharacters`, added when the loop is bound), so
   no writer, interpreter or dependency treats such loops as a case of their own. Python's writer leaves `list(…)` out there.
 - Java's `for (String c : text.split(""))` is read as `for (String c : WorkbookHelper.characters(text))`

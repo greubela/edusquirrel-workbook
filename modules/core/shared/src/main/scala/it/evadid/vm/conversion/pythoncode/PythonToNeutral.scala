@@ -35,7 +35,7 @@ private[conversion] object PythonProgramContext {
       case function: PythonFunctionDef[Adjusted] @unchecked => function.name
       case owner: PythonClassDef[Adjusted] @unchecked => owner.name
     }.toSet, texts.keySet.flatMap(_.importedAs),
-      statements.flatMap(usedNames).toSet, assignedNames(statements), statements.collect { case definition: PythonClassDef[Adjusted] => definition.name }.toSet,
+      statements.flatMap(usedNames).toSet, PythonBindings.variables(statements), statements.collect { case definition: PythonClassDef[Adjusted] => definition.name }.toSet,
       program.subtree.collect { case loop: PythonFor[Adjusted] @unchecked => counterName(loop) }.flatten.toSet,
       program.subtree.collect { case owner: PythonClassDef[Adjusted] @unchecked => owner.members.collect {
         case PythonAssignment(_, PythonName(_, name), _, _) => owner.name -> name
@@ -282,7 +282,7 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
     */
   private def hiddenModuleVariable(definition: PythonFunctionDef[Adjusted], parameters: Seq[NeutralParameter])(using names: ProgramNames): Option[NeutralStatement] = {
     val statements = definition.body.statements
-    val hidden = (assignedNames(statements) -- declaredGlobals(statements) -- parameters.map(_.name)).intersect(names.moduleAssigned)
+    val hidden = (PythonBindings.variables(statements) -- PythonBindings.global(statements) -- parameters.map(_.name)).intersect(names.moduleAssigned)
     hidden.toSeq.sorted.headOption.map(name => S.Unsupported(s"def ${definition.name}(",
       UnsupportedReason.HiddenModuleVariable(definition.name, name), unparsable = false, origin = Some(definition.location)))
   }
@@ -295,12 +295,13 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
       val (start, stop) = if arguments.size == 1 then (E.Literal("0"), expression(arguments.head)) else (expression(arguments.head), expression(arguments(1)))
       val body = block(loop.body)
       // range(...) is evaluated once in Python, while the counting loops of Java compare against the bound on each pass.
-      val changedBound = arguments.flatMap(usedNames).distinct.sorted.find(assigns(loop.body, _))
+      val assigned = PythonBindings.anywhere(loop.body)
+      val changedBound = arguments.flatMap(usedNames).distinct.sorted.find(assigned)
       val counterObserved = used.names(name) || usedNames(loop.body)(name)
       arguments.lift(2).fold(Some(1))(step => E.wholeNumber(expression(step))) match {
         // Python rebinding its counter never changes how often range(...) iterates. Only a translation that keeps the
         // counter (an observed one) would; an unobserved counter, e.g. `_` reused by nested loops, becomes a repeat.
-        case _ if counterObserved && assigns(loop.body, name) =>
+        case _ if counterObserved && assigned(name) =>
           Seq(S.Unsupported(s"for $name in range(...)", UnsupportedReason.LoopCounterAssigned(name), unparsable = false))
         case _ if changedBound.nonEmpty =>
           Seq(S.Unsupported(s"for $name in range(", UnsupportedReason.RangeBoundAssigned(changedBound.get), unparsable = false))
