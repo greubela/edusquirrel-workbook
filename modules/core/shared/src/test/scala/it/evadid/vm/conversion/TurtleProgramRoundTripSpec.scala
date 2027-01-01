@@ -89,12 +89,12 @@ class TurtleProgramRoundTripSpec extends FunSuite {
   }
 
   test("equal immutable states share conversion and turtle command sites across consumers") {
-    val source = ProgramFixtures.python("forward(7)")
+    val source = ProgramFixtures.python("from turtle import *\n\nforward(7)")
     assert(source.toBeExpression eq source.toBeExpression)
     assert(source.toJavaState eq source.toJavaState)
     assert(source.toSnapXml eq source.toSnapXml)
     assert(source.toBeExpression.turtleCommandSites eq source.toBeExpression.turtleCommandSites)
-    val other = ProgramFixtures.python("forward(7)")
+    val other = ProgramFixtures.python("from turtle import *\n\nforward(7)")
     assert(other.toBeExpression eq source.toBeExpression)
     assertEquals(other.toBeExpression.startupTurtleRun, source.toBeExpression.startupTurtleRun)
   }
@@ -140,7 +140,7 @@ class TurtleProgramRoundTripSpec extends FunSuite {
   }
 
   test("grouped arithmetic and boolean conditions keep their behavior through all target states") {
-    val original = ProgramFixtures.python("distance = (2 + 3) * 4\nif distance == 20 and not False:\n    forward(distance)\n")
+    val original = ProgramFixtures.python("from turtle import *\n\ndistance = (2 + 3) * 4\nif distance == 20 and not False:\n    forward(distance)\n")
     val expected = drawing(original)
     assertEquals(expected.flatMap(_.args), List(20.0))
     val restored = Seq(original.toJavaState, original.toSnapStructured, original.toJavaState.toSnapStructured.toPythonState,
@@ -149,7 +149,7 @@ class TurtleProgramRoundTripSpec extends FunSuite {
   }
 
   test("user helpers and native turtle aliases retain distinct identities across languages") {
-    val original = ProgramFixtures.python("def right(distance):\n    forward(distance)\nright(7)\nrt(90)\n")
+    val original = ProgramFixtures.python("from turtle import *\n\ndef right(distance):\n    forward(distance)\nright(7)\nrt(90)\n")
     val expected = drawing(original)
     assertEquals(expected.map(_.name.universalInterpretation()), List("forward", "right"))
     Seq(original.toJavaState, original.toSnapStructured, original.toSnapStructured.toPythonState).foreach { state =>
@@ -227,7 +227,7 @@ class TurtleProgramRoundTripSpec extends FunSuite {
   }
 
   test("negative turns and pen-up return distances retain their signs in Snap") {
-    val original = ProgramFixtures.python("turn(-60)\npenup()\nlength = 30\nforward(-length)\npendown()\n")
+    val original = ProgramFixtures.python("from turtle import *\n\nturn(-60)\npenup()\nlength = 30\nforward(-length)\npendown()\n")
     assertEquals(drawing(original.toSnapStructured), drawing(original))
   }
 
@@ -317,7 +317,7 @@ class TurtleProgramRoundTripSpec extends FunSuite {
 
   test("generated Java is a complete Main class without source-name hints") {
     val state = ProgramFixtures.python(
-      "def draw(distance):\n    forward(distance)\ndraw(12)\n").toJavaState
+      "from turtle import *\n\ndef draw(distance):\n    forward(distance)\ndraw(12)\n").toJavaState
     val source = state.toJavaCode
 
     assert(!source.contains("EvaEntityName") && !source.contains("EvaParsingHint"), clue = source)

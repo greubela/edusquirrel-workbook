@@ -60,7 +60,7 @@ class UmlStructureSelectorSpec extends EditorDomSuite {
 
   test("the generated Turtle library is a read-only box, and so is an edited copy, which is that library") {
     // As in a downloaded project, which adds the library's class after the program.
-    val source = ProgrammingState.fromRaw("forward(10)", AppLanguage.Python).toJavaCode + "\n\n" +
+    val source = ProgrammingState.fromRaw("from turtle import *\n\nforward(10)", AppLanguage.Python).toJavaCode + "\n\n" +
       KnownDependencies.turtle.definition(AppLanguage.Java).get
     assert(source.contains("class Turtle {"), source)
     val program = Var(ProgrammingStateTextBased.fromRaw(source, Java))

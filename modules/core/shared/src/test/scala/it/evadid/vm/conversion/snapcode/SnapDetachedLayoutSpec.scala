@@ -13,7 +13,7 @@ import it.evadid.core.datastructures.language.AppLanguage
 
 class SnapDetachedLayoutSpec extends FunSuite {
   private val program = ProgramFixtures.python(
-    "forward(1)\ndef unused_code():\n    forward(2)\ndef unused_code_2():\n    forward(3)\n").toBeExpression
+    "from turtle import *\n\nforward(1)\ndef unused_code():\n    forward(2)\ndef unused_code_2():\n    forward(3)\n").toBeExpression
 
   private def read(xml: String) = SnapTestReading.read(xml)
 

@@ -191,7 +191,7 @@ class PythonTypeHintConversionSpec extends FunSuite {
   }
 
   test("Python int hints convert without a warning and stay whole numbers in Java and through Snap") {
-    val hinted = ProgramFixtures.python("def side(length: int) -> int:\n    forward(length)\n    return length\n\nprint(side(10))\n")
+    val hinted = ProgramFixtures.python("from turtle import *\n\ndef side(length: int) -> int:\n    forward(length)\n    return length\n\nprint(side(10))\n")
     Seq(Java, SnapLanguage).foreach(target => ProgramFixtures.converted(hinted, target))
     assert(hinted.toJavaState.toString.contains("static int side(int length)"), hinted.toJavaState.toString)
     val viaSnap = hinted.toSnapStructured.toPythonState.toString
@@ -199,7 +199,7 @@ class PythonTypeHintConversionSpec extends FunSuite {
   }
 
   test("unannotated parameters take the type their uses agree on and round trip to Snap") {
-    val converted = ProgramFixtures.python("def line(length):\n    forward(length)\nline(10)").toBeExpression.toPythonState
+    val converted = ProgramFixtures.python("from turtle import *\n\ndef line(length):\n    forward(length)\nline(10)").toBeExpression.toPythonState
     assert(converted.toPythonCode.contains("def line(length: int):"), clue = converted.toPythonCode)
     assert(snapOf(converted.toPythonCode).isRight, clue = converted.toPythonCode)
     assertEquals(converted.toBeExpression.toPythonCode.trim, converted.toPythonCode.trim)

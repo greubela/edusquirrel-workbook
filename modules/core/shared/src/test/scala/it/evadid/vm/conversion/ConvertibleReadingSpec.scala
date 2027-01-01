@@ -33,9 +33,9 @@ class ConvertibleReadingSpec extends FunSuite {
     TextBasedProgramModule(ModuleIdPathBased(path), ModuleFormat(kind, ModuleEncoding.Source), text)
 
   test("raw text converts as converter 1 reads it, to the language asked for") {
-    val raw = module("main.py", SourceKind.PythonModule, "forward(10)\n")
+    val raw = module("main.py", SourceKind.PythonModule, "from turtle import *\n\nforward(10)\n")
     val python = ProgrammingStateConverter.convert(raw, Python, turtle).orThrow
-    assertEquals(python.state, ProgrammingState.fromRaw("forward(10)\n", Python, turtle))
+    assertEquals(python.state, ProgrammingState.fromRaw("from turtle import *\n\nforward(10)\n", Python, turtle))
     assertEquals(python.added, Set.empty[BeDependency])
     val java = ProgrammingStateConverter.convert(raw, Java, turtle).orThrow.state
     assertEquals(java.associatedLanguage, Java)

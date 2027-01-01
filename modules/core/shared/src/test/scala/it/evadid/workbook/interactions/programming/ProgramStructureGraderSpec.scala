@@ -22,14 +22,14 @@ class ProgramStructureGraderSpec extends FunSuite {
       .resultFor(state, TestExecutionContext())
 
   test("comments and strings do not satisfy structural requirements") {
-    val source = ProgrammingStateTextBased.fromRaw("# def quadrat(distanz): for i in range(4):\nforward(100)", Python)
+    val source = ProgrammingStateTextBased.fromRaw("from turtle import *\n\n# def quadrat(distanz): for i in range(4):\nforward(100)", Python)
     Future.traverse(Seq(UsesLoop, DefinesFunction("quadrat", Seq("distanz")))) { requirement =>
       grade(source, requirement).map(result => assertEquals(result.verdict, Some(Verdict.Incorrect)))
     }
   }
 
   test("nested loops and named parameters are recognized in Python and Snap") {
-    val source = ProgrammingStateTextBased.fromRaw("def quadrat(distanz):\n    for i in range(4):\n        forward(distanz)\n        right(90)\nfor j in range(5):\n    quadrat(100)", Python)
+    val source = ProgrammingStateTextBased.fromRaw("from turtle import *\n\ndef quadrat(distanz):\n    for i in range(4):\n        forward(distanz)\n        right(90)\nfor j in range(5):\n    quadrat(100)", Python)
     Future.traverse(Seq(source, source.toSnapStructured)) { state =>
       Future.traverse(Seq(UsesLoop, DefinesFunction("quadrat", Seq("distanz")))) { requirement =>
         grade(state, requirement).map(result => assertEquals(result.verdict, Some(Verdict.Correct)))
@@ -39,9 +39,9 @@ class ProgramStructureGraderSpec extends FunSuite {
 
   test("manual constraints reject loops, helpers and additional turtle commands independently") {
     val cases = Seq(
-      ProgrammingStateTextBased.fromRaw("for i in range(4):\n    forward(100)", Python) -> NoLoops,
-      ProgrammingStateTextBased.fromRaw("def quadrat():\n    forward(100)\nquadrat()", Python) -> NoFunctions,
-      ProgrammingStateTextBased.fromRaw("penup()\nforward(100)", Python) -> OnlyCommands(Seq("forward", "right")))
+      ProgrammingStateTextBased.fromRaw("from turtle import *\n\nfor i in range(4):\n    forward(100)", Python) -> NoLoops,
+      ProgrammingStateTextBased.fromRaw("from turtle import *\n\ndef quadrat():\n    forward(100)\nquadrat()", Python) -> NoFunctions,
+      ProgrammingStateTextBased.fromRaw("from turtle import *\n\npenup()\nforward(100)", Python) -> OnlyCommands(Seq("forward", "right")))
     Future.traverse(cases)((state, requirement) => grade(state, requirement).map(result =>
       assertEquals(result.verdict, Some(Verdict.Incorrect))))
   }
@@ -49,7 +49,7 @@ class ProgramStructureGraderSpec extends FunSuite {
   test("unused code neither satisfies nor violates structural requirements or command limits, in every language") {
     // `unused_code` is the reserved name of code that never runs (Snap's scripts without a startup hat).
     val python = ProgrammingStateTextBased.fromRaw(
-      "def unused_code():\n    for i in range(2):\n        forward(10)\n        pen_up()\nforward(10)", Python)
+      "from turtle import *\n\ndef unused_code():\n    for i in range(2):\n        forward(10)\n        pen_up()\nforward(10)", Python)
     val penUp = TurtleCommandUsageGrader(TurtleIntrinsics.named("pen_up").get.name, 0, CommandUsageMeasure.OccurrencesInCode, "pen-up")
     Future.traverse(Seq(python, python.toSnapStructured, python.toJavaState)) { state =>
       val expected = Seq(UsesLoop -> Verdict.Incorrect, NoLoops -> Verdict.Correct,
@@ -69,7 +69,7 @@ class ProgramStructureGraderSpec extends FunSuite {
   test("structure and code counts judge only the code the entry reaches, in every language") {
     // `loop` is never called from the start; `side` calls `edge`, which the start reaches only through `side`.
     val python = ProgrammingStateTextBased.fromRaw(
-      "def loop():\n    for i in range(2):\n        pen_up()\n\ndef edge(n):\n    forward(n)\n\ndef side(n):\n    edge(n)\n    edge(n)\n\n" +
+      "from turtle import *\n\ndef loop():\n    for i in range(2):\n        pen_up()\n\ndef edge(n):\n    forward(n)\n\ndef side(n):\n    edge(n)\n    edge(n)\n\n" +
         "forward(5)\nside(10)", Python)
     val side = ProgramEntry.call("side", ProgramValue.Integer(3))
     def structure(requirement: ProgramStructureRequirement, entry: ProgramEntry) =

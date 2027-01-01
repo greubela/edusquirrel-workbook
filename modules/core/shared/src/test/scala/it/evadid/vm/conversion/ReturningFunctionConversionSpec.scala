@@ -20,10 +20,10 @@ class ReturningFunctionConversionSpec extends FunSuite {
   private val reporter = "def double(x: float) -> float:\n    return x * 2\n\nforward(double(5))\n"
   private val programs: List[(String, ProgrammingState)] = List(
     "a reporter used as an input" -> ProgramFixtures.python(reporter),
-    "a predicate used as a condition" -> ProgramFixtures.python("def big(n: float) -> bool:\n    return n > 10\n\nif big(20):\n    forward(5)\nelse:\n    back(5)\n"),
-    "several returns" -> ProgramFixtures.python("def size(n: float) -> float:\n    if n > 3:\n        return 30\n    return 10 * n\n\nfor i in range(5):\n    forward(size(i))\n    left(72)\n"),
+    "a predicate used as a condition" -> ProgramFixtures.python("from turtle import *\n\ndef big(n: float) -> bool:\n    return n > 10\n\nif big(20):\n    forward(5)\nelse:\n    back(5)\n"),
+    "several returns" -> ProgramFixtures.python("from turtle import *\n\ndef size(n: float) -> float:\n    if n > 3:\n        return 30\n    return 10 * n\n\nfor i in range(5):\n    forward(size(i))\n    left(72)\n"),
     "a reporter calling a reporter and recursion" -> ProgramFixtures.python(
-      "def double(x: float) -> float:\n    return x * 2\n\ndef fact(n: float) -> float:\n    if n <= 1:\n        return 1\n    return n * fact(n - 1)\n\nforward(double(fact(3)))\n"),
+      "from turtle import *\n\ndef double(x: float) -> float:\n    return x * 2\n\ndef fact(n: float) -> float:\n    if n <= 1:\n        return 1\n    return n * fact(n - 1)\n\nforward(double(fact(3)))\n"),
     "a Java method returning a value" -> ProgramFixtures.java(
       "public class Main {\n  static double half(double v) {\n    return v / 2;\n  }\n  public static void main(String[] args) {\n    Turtle.forward(half(40));\n  }\n}\n"))
 
@@ -48,7 +48,7 @@ class ReturningFunctionConversionSpec extends FunSuite {
   }
 
   test("Snap writes reporters and predicates with report blocks, and native calls resolve") {
-    val xml = ProgramFixtures.python(programs(3)._2.toPythonCode + "\ndef big(n: float) -> bool:\n    return n > 10\n\nif big(2):\n    forward(1)\n").toSnapXml
+    val xml = ProgramFixtures.python("from turtle import *\n\n" + programs(3)._2.toPythonCode + "\ndef big(n: float) -> bool:\n    return n > 10\n\nif big(2):\n    forward(1)\n").toSnapXml
     val model = ProgrammingStateSnapStructured.fromRaw(xml, KnownDependencies.libraries).model
     val definitions = (model.root +: model.root.descendants).collect { case d: BlockDefinition => d.spec.get -> d.blockType }
     assertEquals(definitions.toMap, Map("double %x" -> Some(BlockType.Reporter), "fact %n" -> Some(BlockType.Reporter),
@@ -68,7 +68,7 @@ class ReturningFunctionConversionSpec extends FunSuite {
   }
 
   test("a command's early return uses stop this block and returns to its caller") {
-    val program = ProgramFixtures.python("def stop_early(n: float) -> None:\n    if n > 3:\n        return\n    forward(n)\n\nstop_early(5)\nstop_early(2)\nforward(9)\n")
+    val program = ProgramFixtures.python("from turtle import *\n\ndef stop_early(n: float) -> None:\n    if n > 3:\n        return\n    forward(n)\n\nstop_early(5)\nstop_early(2)\nforward(9)\n")
     val snap = convertedAllowingLoss(program, SnapLanguage)
     assert(snap.toSnapXml.contains("<option>this block</option>"))
     assertEquals(drawing(snap), List[TurtleCommand[Double]](Forward(2), Forward(9)))
@@ -77,7 +77,7 @@ class ReturningFunctionConversionSpec extends FunSuite {
   }
 
   test("an early return inside a loop exits the function rather than only the loop") {
-    val program = ProgramFixtures.python("def draw(n: float) -> None:\n    while n > 0:\n        if n == 2:\n            return\n        forward(n)\n        n = n - 1\n    forward(99)\n\ndraw(3)\nforward(8)\n")
+    val program = ProgramFixtures.python("from turtle import *\n\ndef draw(n: float) -> None:\n    while n > 0:\n        if n == 2:\n            return\n        forward(n)\n        n = n - 1\n    forward(99)\n\ndraw(3)\nforward(8)\n")
     val snap = convertedAllowingLoss(program, SnapLanguage)
     assertEquals(drawing(snap), List[TurtleCommand[Double]](Forward(3), Forward(8)))
     assertEquals(drawing(convertedAllowingLoss(snap, Java)), drawing(program))

@@ -99,7 +99,9 @@ class ParsedStructureSpec extends FunSuite {
 
   test("module variables, a typed helper, loops and branches build one tree in Python and Java") {
     val python = ProgramFixtures.python(
-      """limit = 10.0
+      """from turtle import *
+        |
+        |limit = 10.0
         |total = 0.0
         |def grow(value: float, factor: float) -> float:
         |    return value * factor + 1
@@ -153,7 +155,9 @@ class ParsedStructureSpec extends FunSuite {
 
   test("classes keep their attributes, constructor, methods and bound calls in both languages") {
     val python = ProgramFixtures.python(
-      """class Walker:
+      """from turtle import *
+        |
+        |class Walker:
         |    def __init__(self, step: float):
         |        self.step = step
         |    def walk(self, times: float) -> None:
@@ -192,7 +196,7 @@ class ParsedStructureSpec extends FunSuite {
 
   test("camelCase and snake_case spell the same name, and calls bind to that definition") {
     assertEquals(BeEntityName.fromCodeString("doSomething").universalInterpretation(), BeEntityName.fromCodeString("do_something").universalInterpretation())
-    val python = ProgramFixtures.python("def do_something(step_size: float) -> None:\n    forward(step_size)\ndo_something(5)\n")
+    val python = ProgramFixtures.python("from turtle import *\n\ndef do_something(step_size: float) -> None:\n    forward(step_size)\ndo_something(5)\n")
     val javaSource = ProgramFixtures.javaMain("        doSomething(5);", "    static void doSomething(double stepSize) {\n        Turtle.forward(stepSize);\n    }")
     Seq(python, javaSource).foreach { state =>
       assertEquals(outlineOf(state), "[def do_something(step_size: num) [turtle.forward(step_size)]; do_something(5.0)]")

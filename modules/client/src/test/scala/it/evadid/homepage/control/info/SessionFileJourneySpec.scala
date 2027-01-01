@@ -45,9 +45,9 @@ class SessionFileJourneySpec extends EditorDomSuite {
 
   private val user = AllUserInfo.createNewUser("Student", "journey@example.invalid", UserConfig(Nil, false))
   private val square = TurtleGraphic.TurtleGraphicProgram(
-    drawing(python("for _ in range(4):\n    forward(20)\n    left(90)\n")))
+    drawing(python("from turtle import *\n\nfor _ in range(4):\n    forward(20)\n    left(90)\n")))
   /** A square drawn by a reporter and a predicate. */
-  private val program = ProgrammingState.fromRaw("def side(n: float) -> float:\n    return n * 4\n\ndef more(i: float) -> bool:\n" +
+  private val program = ProgrammingState.fromRaw("from turtle import *\n\ndef side(n: float) -> float:\n    return n * 4\n\ndef more(i: float) -> bool:\n" +
     "    return i < 4\n\ni = 0\nwhile more(i):\n    forward(side(5))\n    left(90)\n    i = i + 1\n", Python,
     ProgrammingExercise.defaultDependencies)
 
@@ -164,7 +164,7 @@ class SessionFileJourneySpec extends EditorDomSuite {
       page.interactions.restoreHistory(logger, task, received)
       assertEquals(Some(page.interactions.currentValue(task)), original.latestAnswer.map(_.value), id)
 
-      val edited = ProgrammingState.fromRaw("forward(29)\n", Python, ProgrammingExercise.defaultDependencies)
+      val edited = ProgrammingState.fromRaw("from turtle import *\n\nforward(29)\n", Python, ProgrammingExercise.defaultDependencies)
       page.interactions.setStateFromUserInteraction(task, edited, UpdateImportance.MAJOR)
       val exported = InteractionHistoryJson.fromHistory(task.interactionFormat, page.interactions.currentHistory(task))
       val saved = InteractionHistoryJson.deserialize(exported.serialized).typedAs(ProgrammingExerciseFormat).orFail
@@ -182,7 +182,7 @@ class SessionFileJourneySpec extends EditorDomSuite {
     val current = CreateMonksWorkbook().createEverything
     first.workbookNavigationControl.changeWorkbook(Some(current))
     val task = interaction(first, "monks-e1").asInstanceOf[ProgrammingExercise]
-    val answer = ProgrammingState.fromRaw("forward(17)\n", Python, ProgrammingExercise.defaultDependencies)
+    val answer = ProgrammingState.fromRaw("from turtle import *\n\nforward(17)\n", Python, ProgrammingExercise.defaultDependencies)
     first.interactions.setStateFromUserInteraction(task, answer, UpdateImportance.MAJOR)
     val session = first.homepageInfoNow().toSessionData(first.interactions.info).get.withoutCredentials
     val saved = upickle.default.writeJs(session)

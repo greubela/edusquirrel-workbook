@@ -74,7 +74,7 @@ class TurtleJsxGraphRendererSpec extends UiDomSuite {
       .assessment(ProgramAnalysis.of(state))
 
   test("previews compare the analysed commands as graders compare the state") {
-    val state = python("forward(12)")
+    val state = python("from turtle import *\n\nforward(12)")
     val target = TurtleGraphic.TurtleGraphicSvgString("M0,0 L12,0")
     val commands = drawing(state)
     comparisons.foreach { policy =>
@@ -106,7 +106,7 @@ class TurtleJsxGraphRendererSpec extends UiDomSuite {
 
   test("while the program cannot be drawn, the shape preview keeps its last drawing and says why") {
     import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
-    val answer = Var[ProgrammingState](python("forward(12)"))
+    val answer = Var[ProgrammingState](python("from turtle import *\n\nforward(12)"))
     val element = CompareShapePreview(pageInfo, answer.signal, TurtleGraphic.TurtleGraphicSvgString("M0,0 L12,0"),
       ShapeComparison(), 20.millis, LocalWorker.analyzer()).getDomElement()
     val close = mount(element)
@@ -119,10 +119,10 @@ class TurtleJsxGraphRendererSpec extends UiDomSuite {
     (for {
       _ <- pollUntil(board.isDefined && status.isEmpty, root.innerHTML)
       drawn = board.get
-      _ = answer.set(python("forward(12)\nforward("))
+      _ = answer.set(python("from turtle import *\n\nforward(12)\nforward("))
       _ <- pollUntil(status.nonEmpty, root.innerHTML)
       _ = assert(board.exists(_ eq drawn), "the last drawing stays shown")
-      _ = answer.set(python("forward(12)"))
+      _ = answer.set(python("from turtle import *\n\nforward(12)"))
       _ <- pollUntil(status.isEmpty, root.innerHTML)
       _ = assert(board.exists(_ eq drawn), "the same drawing is current again")
     } yield ()).andThen(_ => close())
@@ -130,7 +130,7 @@ class TurtleJsxGraphRendererSpec extends UiDomSuite {
 
   test("a comparison shows the program's own colors only while its button is hovered or focused, and offers it only for them") {
     import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
-    val answer = Var[ProgrammingState](python("pencolor(\"red\")\nforward(12)"))
+    val answer = Var[ProgrammingState](python("from turtle import *\n\npencolor(\"red\")\nforward(12)"))
     val element = CompareShapePreview(pageInfo, answer.signal, TurtleGraphic.TurtleGraphicSvgString("M0,0 L12,0"),
       ShapeComparison(), 20.millis, LocalWorker.analyzer()).getDomElement()
     val close = mount(element)
@@ -153,13 +153,13 @@ class TurtleJsxGraphRendererSpec extends UiDomSuite {
       _ = assertEquals(legend, 0)
       _ = send("blur")
       _ = assertEquals(legend, 1)
-      _ = answer.set(python("forward(12)"))
+      _ = answer.set(python("from turtle import *\n\nforward(12)"))
       _ <- pollUntil(button.isEmpty, root.innerHTML)
     } yield ()).andThen(_ => close())
   }
 
   test("shape preview assesses supported turtle commands") {
-    val assessment = previewAssessment(python("forward(12)")).toOption.get
+    val assessment = previewAssessment(python("from turtle import *\n\nforward(12)")).toOption.get
     assert(assessment.matches)
     assert(assessment.scene.lines.forall(_.result == LineResult.Correct))
   }

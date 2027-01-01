@@ -16,7 +16,7 @@ import org.scalajs.dom
 /** Predicting before running: what the run waits for, and what it changes on the page. */
 class PredictRunRendererSpec extends UiDomSuite {
   private val guess = TextInteraction(ElementId("guess"))
-  private val run = PredictRunInteraction.drawing(ElementId("run"), ProgrammingState.fromRaw("forward(10)", Python, Set(KnownDependencies.turtle)), guess.elementId)
+  private val run = PredictRunInteraction.drawing(ElementId("run"), ProgrammingState.fromRaw("from turtle import *\n\nforward(10)", Python, Set(KnownDependencies.turtle)), guess.elementId)
 
   private def line(root: dom.Element, id: String) = one(root, s"[data-element-id='$id']")
 

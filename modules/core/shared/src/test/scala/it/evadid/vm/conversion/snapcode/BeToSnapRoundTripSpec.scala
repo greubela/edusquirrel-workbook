@@ -35,7 +35,7 @@ class BeToSnapRoundTripSpec extends FunSuite {
   }
 
   test("helper functions that return values become Snap reporters") {
-    val python = ProgramFixtures.python("def ready():\n    return 1\nif ready() == 1:\n    forward(5)\n")
+    val python = ProgramFixtures.python("from turtle import *\n\ndef ready():\n    return 1\nif ready() == 1:\n    forward(5)\n")
     assertEquals(drawing(python.toSnapStructured), drawing(python))
     assertEquals(drawing(python).map(_.args), List(List(5.0)))
   }

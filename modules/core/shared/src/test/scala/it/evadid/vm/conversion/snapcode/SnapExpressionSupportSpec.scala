@@ -71,7 +71,7 @@ class SnapExpressionSupportSpec extends FunSuite {
   }
 
   test("green-flag hat is omitted when Snap generated from Python is converted back") {
-    val snap = ProgramFixtures.python("forward(10)\nturn(90)").toSnapStructured
+    val snap = ProgramFixtures.python("from turtle import *\n\nforward(10)\nturn(90)").toSnapStructured
     val python = snap.toPythonCode
 
     assert(!python.contains("receive_go"), clue = python)

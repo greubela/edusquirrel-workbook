@@ -34,7 +34,7 @@ class DependencySpec extends FunSuite {
   }
 
   test("turtle programs carry the library each language needs and parse it back as the library, not a user class") {
-    val python = ProgramFixtures.python("forward(100)\nright(90)\nforward(50)")
+    val python = ProgramFixtures.python("from turtle import *\n\nforward(100)\nright(90)\nforward(50)")
     val converted = python.toJavaCode
     assert(!converted.contains("class Turtle"), "the converted program names the library as a dependency only: " + converted)
     assert(python.toJavaState.availableDependencies.contains(KnownDependencies.turtle))
@@ -82,7 +82,7 @@ class DependencySpec extends FunSuite {
   }
 
   test("the Java parser treats the generated Turtle class as its library, keeping program offsets") {
-    val python = ProgramFixtures.python("for _ in range(4):\n    forward(25)\n    right(90)\n")
+    val python = ProgramFixtures.python("from turtle import *\n\nfor _ in range(4):\n    forward(25)\n    right(90)\n")
     val java = python.toJavaCode + "\n\n" + KnownDependencies.turtle.definition(Java).get
     val execution = ProgramFixtures.java(java).toBeExpression.startupRun
     assert(execution.completed, execution.status)

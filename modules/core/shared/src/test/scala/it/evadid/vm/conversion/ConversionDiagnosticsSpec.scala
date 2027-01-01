@@ -41,7 +41,7 @@ class ConversionDiagnosticsSpec extends FunSuite {
     assertEquals(normalized.toJavaState.toPythonState, normalized)
   }
   test("Java Main preserves initialization order relative to other module statements") {
-    val source = ProgramFixtures.python("x = 1\nforward(x)\nx = 5\ny = x + 1\nforward(y)\n")
+    val source = ProgramFixtures.python("from turtle import *\n\nx = 1\nforward(x)\nx = 5\ny = x + 1\nforward(y)\n")
     val java = ProgrammingStateConverter.convertToLanguage(source, Java).toOption.get
     val expected = drawing(source)
     assertEquals(drawing(java), expected)
@@ -49,7 +49,7 @@ class ConversionDiagnosticsSpec extends FunSuite {
   }
 
   test("module helpers observe global assignments in source order") {
-    val source = ProgramFixtures.python("x = 1\ndef report():\n    forward(x)\nx = 6\nreport()\n")
+    val source = ProgramFixtures.python("from turtle import *\n\nx = 1\ndef report():\n    forward(x)\nx = 6\nreport()\n")
     val java = ProgrammingStateConverter.convertToLanguage(source, Java).toOption.get
     assertEquals(drawing(java),
       drawing(source))

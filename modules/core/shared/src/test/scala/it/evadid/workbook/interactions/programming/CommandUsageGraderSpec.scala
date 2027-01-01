@@ -23,7 +23,7 @@ import it.evadid.vm.execution.{BeProgramInterpreter, ProgramEntry}
 
 class CommandUsageGraderSpec extends FunSuite {
   private val state = ProgramFixtures.python(
-    "def step(n):\n    forward(n)\n    return n + 1\n\ndef unused():\n    step(10)\n\nfor i in range(3):\n    step(step(i))\n")
+    "from turtle import *\n\ndef step(n):\n    forward(n)\n    return n + 1\n\ndef unused():\n    step(10)\n\nfor i in range(3):\n    step(step(i))\n")
   private val step = state.toBeExpression.expression.subtree.collectFirst {
     case definition: BeDefineFunction if definition.signature.universalName == "step" => definition
   }.get.signature.reference
@@ -71,7 +71,7 @@ class CommandUsageGraderSpec extends FunSuite {
   }
   test("variadic console calls have one canonical identity and short-circuiting skips unevaluated calls") {
     val program = ProgramFixtures.python(
-      "def tick(n):\n    print(n)\n    return n\n\nprint(1, 2)\nif tick(0) and tick(1):\n    forward(9)\n")
+      "from turtle import *\n\ndef tick(n):\n    print(n)\n    return n\n\nprint(1, 2)\nif tick(0) and tick(1):\n    forward(9)\n")
     val execution = program.toBeExpression.startupRun
     assert(execution.completed, clues(execution.status))
     val print = SystemFunctionality.function(BeIntrinsic.Print, 3).reference

@@ -128,11 +128,11 @@ class ProgrammingTestRunnerSpec extends FunSuite {
     // Tests call a function by the name the written Python defines: a Python keyword with its trailing underscore.
     assert(java.exists(program => program.shared.exists(_.functions == Set("square", "is_")) &&
       program.files.exists(_.text.contains("def is_("))), java)
-    val snap = testModule(ProgrammingState.fromRaw("forward(10)", Python).toSnapStructured)
+    val snap = testModule(ProgrammingState.fromRaw("from turtle import *\n\nforward(10)", Python).toSnapStructured)
     assert(snap.isRight, snap)
-    val expression = testModule(ProgrammingState.fromRaw("forward(10)", Python).toBeExpression)
+    val expression = testModule(ProgrammingState.fromRaw("from turtle import *\n\nforward(10)", Python).toBeExpression)
     assert(expression.exists(_.files.exists(_.text.contains("forward"))), expression)
-    assert(testModule(ProgrammingState.fromRaw("forward(10)", Python).toPythonState).isRight)
+    assert(testModule(ProgrammingState.fromRaw("from turtle import *\n\nforward(10)", Python).toPythonState).isRight)
     assert(testModule(ProgrammingState.fromRaw("class {", Java)).isLeft)
   }
 

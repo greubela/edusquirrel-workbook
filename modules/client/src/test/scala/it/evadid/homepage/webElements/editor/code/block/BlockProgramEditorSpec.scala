@@ -209,7 +209,7 @@ class BlockProgramEditorSpec extends EditorDomSuite {
   test("the Eva tab edits the central answer's expression representation") {
     val tab = BlockProgramEditor.forEvaTab()
     assertEquals(tab.language, EvaLanguage)
-    val converted = tab.convert(ProgramFixtures.python("forward(100)\n")).toOption.get
+    val converted = tab.convert(ProgramFixtures.python("from turtle import *\n\nforward(100)\n")).toOption.get
     assertEquals(converted.associatedLanguage, EvaLanguage)
     val state = Var[ProgrammingState](converted)
     val unmount = mount(tab.content(eva.EvaEditorTab.Binding(state,
@@ -229,7 +229,7 @@ class BlockProgramEditorSpec extends EditorDomSuite {
       assert(appended.toPythonCode.split("forward\\(100\\)").length >= 3, appended.toPythonCode)
       assertEquals(statements, 2)
       // Every change of the central answer is reflected, whatever its origin.
-      state.set(ProgrammingState.fromRaw("left(1)\nleft(2)\nleft(3)\n", Python).toBeExpression)
+      state.set(ProgrammingState.fromRaw("from turtle import *\n\nleft(1)\nleft(2)\nleft(3)\n", Python).toBeExpression)
       assertEquals(statements, 3)
     } finally unmount()
   }
