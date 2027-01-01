@@ -29,11 +29,12 @@ enum AnswerView {
     * the answer does not change, such as the drawing a find-line task asks about; built anew for each place) are cards
     * before it in the line and stand beside the editor on the page, where `checks` says the checks stand
     * ([[it.evadid.homepage.workbook.htmlRenderer.workbookEditors.TaskSidePanel]]). The preview can be shown large while
-    * `enlargeable`.
+    * `enlargeable`. A click on it opens the editor too, unless the preview itself is operated (`operatedPreview`, such as
+    * the program a find-line task picks its line in).
     */
   case Card(headline: LanguageMapContentId, preview: DomElementCollection, editor: () => Editor[?],
       modules: () => Seq[ElementCard] = () => Nil, checks: TaskSidePanel.Checks = TaskSidePanel.Checks.OwnTab,
-      enlargeable: Signal[Boolean] = Val(true))
+      enlargeable: Signal[Boolean] = Val(true), operatedPreview: Boolean = false)
 }
 
 object AnswerView {
@@ -59,7 +60,7 @@ object AnswerView {
       val view = answerView(fullInfo, element, AnswerBinding.page(fullInfo, element, importance))
       val (lineClass, shell): (String, Editor[?] => HtmlAppElement) = view match {
         case Inline(_, lineClass, _) => (lineClass, TaskEditorShell.of(fullInfo, element, _))
-        case Card(_, _, _, modules, checks, _) =>
+        case Card(_, _, _, modules, checks, _, _) =>
           (AtomarLineRendering.CardLineClass, TaskEditorShell.of(fullInfo, element, _, modules(), checks))
       }
       AtomarLineRendering.basicLine(fullInfo, element, content(fullInfo, element, view, Some(shell)), lineClass)
@@ -75,9 +76,9 @@ object AnswerView {
       shell: Option[Editor[?] => HtmlAppElement]): DomElementCollection = view match {
     case Inline(controls, _, editor) => editor.zip(shell).fold(controls)((button, inShell) => div(children <-- controls.allElementsSignal,
       AtomarLineRendering.editorActions(fullInfo, interaction, () => inShell(button.open()), button.label)))
-    case Card(headline, preview, editor, modules, _, enlargeable) => AtomarLineRendering.cardLineContent(interaction, modules() :+ shell.fold(
+    case Card(headline, preview, editor, modules, _, enlargeable, operatedPreview) => AtomarLineRendering.cardLineContent(interaction, modules() :+ shell.fold(
       ElementCard.preview(fullInfo, WorkbookContent(headline), preview, enlargeable))(inShell =>
-      AtomarLineRendering.editorCard(fullInfo, interaction, headline, preview, () => inShell(editor()), enlargeable)))
+      AtomarLineRendering.editorCard(fullInfo, interaction, headline, preview, () => inShell(editor()), clickToEdit = !operatedPreview, enlargeable)))
   }
 }
 

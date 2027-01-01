@@ -17,6 +17,9 @@ final case class Mailbox(mails: Seq[Mail], state: MailboxState) {
 
   def mailsIn(folder: MailFolder): Seq[Mail] = mailsByFolder(folder)
 
+  /** The folder a mailbox opens in, and its preview shows: the first that holds messages, or the inbox while none does. */
+  def openingFolder: MailFolder = MailFolder.values.find(mailsIn(_).nonEmpty).getOrElse(MailFolder.INBOX)
+
   def mailById(id: String): Option[Mail] = mailsById.get(id)
 
   def isRead(mail: Mail): Boolean = state.read(mail.id)

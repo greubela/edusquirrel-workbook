@@ -30,7 +30,7 @@ class MailboxEditorController(val state: Var[MailboxState], taskMails: Seq[Mail]
 
   def mailboxNow: Mailbox = Mailbox(taskMails, state.now())
 
-  val folder = Var(MailFolder.INBOX)
+  val folder = Var(mailboxNow.openingFolder)
   val selection = Var(Option.empty[String])
   val draft = Var(Option.empty[MailDraft])
   val notice = Var(MailNotice.Simulation)

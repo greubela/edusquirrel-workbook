@@ -27,7 +27,9 @@ case class MailboxEditor(fullInfo: FullInfo, interaction: MailboxInteraction, an
       leaveLink();
       cancelDraft()
     }), completedHovers --> recordHover,
-    toolbar, div(cls := "mail-workspace", folderList, mailList, readingPane), MailViewer.statusLine(fullInfo, controller))
+    toolbar, div(cls := "mail-workspace",
+      MailboxLists.folders(fullInfo, mailbox, folder.signal, selectFolder),
+      MailboxLists.mails(fullInfo, mailbox, folder.signal, misplacedMails, selection.signal, selectMail), readingPane), MailViewer.statusLine(fullInfo, controller))
 
   override def dismissOnOutsideClick: Boolean = false
 
@@ -59,23 +61,6 @@ case class MailboxEditor(fullInfo: FullInfo, interaction: MailboxInteraction, an
     moveAction(Label.Delete, MailFolder.TRASH),
     action(Label.Unread, selected.combineWith(mailbox).map((m, box) => m.exists(box.isRead)))(unread()),
     moveAction(Label.Restore, MailFolder.INBOX))
-
-  private def folderList: Element = navTag(cls := "mail-folders", aria.label <-- labelText(Label.Folders),
-    MailFolder.values.toSeq.map(f => button(typ := "button",
-      cls("is-selected") <-- folder.signal.map(_ == f), aria.pressed <-- folder.signal.map(v => (v == f).toString),
-      span(MailboxEditor.icons(f)), span(text <-- labelText(f.label)),
-      span(cls := "mail-count", text <-- mailbox.map(_.mailsIn(f).size.toString)),
-      onClick --> (_ => selectFolder(f)))))
-
-  private def mailList: Element = div(cls := "mail-list", role := "list",
-    children <-- mails.combineWith(selection.signal, mailbox, misplacedMails).map { (ms, chosen, current, misplaced) =>
-      if (ms.isEmpty) List(p(text <-- labelText(Label.EmptyFolder))) else ms.map(m => button(
-        typ := "button", cls := "mail-list-item", cls("is-unread") := !current.isRead(m),
-        cls("answer-part--wrong") := misplaced(m.id),
-        cls("is-selected") := chosen.contains(m.id), aria.pressed := chosen.contains(m.id).toString,
-        span(cls := "mail-sender", (if (current.isRead(m)) "" else "● "), child.text <-- MailViewer.texts(fullInfo, m).map(_.senderName)),
-        span(child.text <-- MailViewer.texts(fullInfo, m).map(_.subject)), timeTag(m.timestamp), onClick --> (_ => selectMail(m.id))))
-    })
 
   private def readingPane: Element = div(cls := "mail-reading-pane",
     child <-- draft.signal.map(_.isDefined).distinct.combineWith(selected).map { (composing, mail) =>
@@ -127,7 +112,4 @@ object MailboxEditor {
     val Unread: LanguageMapContentId = InteractionEditorLabel.MailEditor("Unread")
     val Cancel: LanguageMapContentId = InteractionEditorLabel.Editor("Cancel")
   }
-
-  val icons: Map[MailFolder, String] = Map(MailFolder.INBOX -> "📥", MailFolder.SENT -> "📤", MailFolder.MARKED -> "★",
-    MailFolder.ARCHIVE -> "▣", MailFolder.TRASH -> "♲")
 }
