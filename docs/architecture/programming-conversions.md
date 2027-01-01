@@ -138,8 +138,8 @@ reader's and writer's.
 - `ModuleLayout` places a superclass before the classes deriving from it, as Python needs it.
 - `binding/Inheritance` decides which classes have a shared form, for every language. Unsupported, with the classes
   deriving from them: superclasses outside the program, several superclasses, interfaces, attributes declared again,
-  methods named like an inherited one with other parameters, result or visibility, a missing or later call of the
-  superclass's constructor.
+  methods named like an inherited one with other parameters, result or visibility, a later call of the superclass's
+  constructor, and a missing one where that constructor takes values. Otherwise a missing call is added and reported.
 
 ## Numbers, text and names
 

@@ -13,8 +13,8 @@ import it.evadid.vm.diagnostics.CodeLocation
   * superclass's constructor first. A class that inherits otherwise is unsupported, and so are the classes deriving from it.
   */
 private[binding] object Inheritance {
-  /** Relevant: written back, a Python constructor without `super().__init__()` has it first, where the superclass has no
-    * constructor that would run.
+  /** Relevant: written back, a Python constructor without `super().__init__()` has it first. Where a superclass has a
+    * constructor, that one now runs too, which its message says.
     */
   val superConstructorWritten: PatternInfo = PatternInfo("super-constructor-written", relevant = true)
 
@@ -24,17 +24,20 @@ private[binding] object Inheritance {
   def read(statements: Seq[NeutralStatement]): Read = {
     val supported = withSupported(statements)(declarationReason)
     val classes = classesOf(supported)
-    val called = supported.collect { case owner: S.ClassDef if owner.superclass.nonEmpty => owner.methods.filter(method => isConstructor(method) &&
-      !startsWithSuper(method)).map(owner.name -> _)
-    }.flatten
+    val called = for {
+      owner <- supported.collect { case owner: S.ClassDef if owner.superclass.nonEmpty => owner }
+      constructor <- owner.methods if isConstructor(constructor) && !startsWithSuper(constructor)
+      span <- constructor.origin
+    } yield superConstructorWritten.copy(description = inheritedConstructor(owner, classes).fold(
+      Messages("SuperConstructorWritten", Messages.code(owner.name)))((holder, _) =>
+      Messages("SuperConstructorRuns", Messages.code(owner.name), Messages.code(holder.name)))) -> span
     Read(supported.map {
       case owner: S.ClassDef if owner.superclass.nonEmpty =>
         val inheritedNames = inheritedFields(owner, classes).map(_.name).toSet
         owner.copy(fields = owner.fields.filterNot(field => inheritedNames(field.name)), methods = owner.methods.map(method =>
           if isConstructor(method) && !startsWithSuper(method) then method.copy(body = S.Evaluate(E.ConstructSuper(Nil)) +: method.body) else method))
       case other => other
-    }, called.flatMap((owner, method) => method.origin.map(superConstructorWritten.copy(description =
-      Messages("SuperConstructorWritten", Messages.code(owner))) -> _)))
+    }, called)
   }
 
   /** `statements`, whose types are inferred, without the classes that override a method with other types than it has. */
@@ -105,9 +108,13 @@ private[binding] object Inheritance {
     val starts = constructor.exists(startsWithSuper)
     val calls = owner.methods.flatMap(_.subtree).count(_.isInstanceOf[E.ConstructSuper])
     if calls != (if starts then 1 else 0) then Some(UnsupportedReason.SuperConstructorFirst)
-    else Option.when(constructor.nonEmpty && !starts && lineage(owner, classes).tail.exists(_.methods.exists(isConstructor)))(
+    else Option.when(constructor.nonEmpty && !starts && inheritedConstructor(owner, classes).exists(_._2.parameters.nonEmpty))(
       UnsupportedReason.SuperConstructorMissing)
   }
+
+  /** The constructor calling the superclass's runs, with the class declaring it. */
+  private def inheritedConstructor(owner: S.ClassDef, classes: Map[String, S.ClassDef]): Option[(S.ClassDef, S.FunctionDef)] =
+    lineage(owner, classes).tail.flatMap(holder => holder.methods.find(isConstructor).map(holder -> _)).headOption
 
   private def startsWithSuper(constructor: S.FunctionDef): Boolean =
     constructor.body.dropWhile(_.isInstanceOf[S.Comment]).headOption.exists {

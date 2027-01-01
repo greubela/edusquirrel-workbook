@@ -9,6 +9,7 @@ import it.evadid.vm.code.errors.BeExpressionUnsupported
 import it.evadid.vm.code.usage.{BeFunctionCall, BeSuperInstance}
 import it.evadid.vm.diagnostics.{DiagnosticKind, UnsupportedReason}
 import it.evadid.vm.naming.BeEntityName
+import it.evadid.vm.conversion.layer.Messages
 import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, ModuleIdPathBased, SourceKind, TextBasedProgramModule}
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
 import munit.FunSuite
@@ -134,10 +135,22 @@ class InheritanceSpec extends FunSuite {
       "@Override\n    public void show(String text)", "public Square(double side)")
   }
 
-  test("a Python constructor leaves the superclass's out only where none would run") {
+  test("a Python constructor without the superclass's call gets it, and needs it written where it takes values") {
     val code = ProgrammingState.fromRaw("class A:\n    def f(self):\n        pass\nclass B(A):\n    def __init__(self):\n        self.x = 1\n", Python)
     assertHas(code.toBeExpression.toPythonCode, "def __init__(self):\n        super().__init__()\n        self.x = 1")
-    assertEquals(reasons("class A:\n    def __init__(self):\n        self.y = 1\nclass B(A):\n    def __init__(self):\n        self.x = 1\n", Python),
+    val running = ProgrammingState.fromRaw("class A:\n    def __init__(self):\n        self.y = 1\nclass B(A):\n    def __init__(self):\n        self.x = 1\n", Python)
+    assertHas(running.toBeExpression.toPythonCode, "def __init__(self):\n        super().__init__()\n        self.x = 1")
+    assertHas(running.toJavaCode, "public B() {\n        this.x = 1;")
+
+    def reported(state: ProgrammingState) = Seq(state).collect { case text: ProgrammingStateTextBased => text }
+      .flatMap(ProgrammingStateConverter.read(_).orThrow.appliedPatterns)
+      .filter(_.patternId.value == "super-constructor-written").map(_.description)
+
+    assertEquals(reported(code).toList, List(Messages("SuperConstructorWritten", Messages.code("B"))))
+    assertEquals(reported(running).toList, List(Messages("SuperConstructorRuns", Messages.code("B"), Messages.code("A"))))
+    assertEquals(reported(ProgrammingState.fromRaw("class A { int y; A() { y = 1; } }\nclass B extends A { B() { } }", Java)).toList, Nil,
+      "Java calls it without saying so, and is written as it was")
+    assertEquals(reasons("class A:\n    def __init__(self, y: int):\n        self.y = y\nclass B(A):\n    def __init__(self):\n        self.x = 1\n", Python),
       Seq(UnsupportedReason.SuperConstructorMissing))
   }
 
