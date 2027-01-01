@@ -1,5 +1,6 @@
 package it.evadid.workbook.interactions.programming.programmingExerciseTurtle
 
+import it.evadid.core.datastructures.color.RGBColor
 import it.evadid.core.datastructures.geometry.Point
 import it.evadid.vm.execution.turtle.{TurtleCommand, TurtleGraphic}
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGradingLogic.{GradingLine, TurtleGraphicComparison, TurtleLineStatus}
@@ -39,7 +40,21 @@ object TurtleScene:
     /** Step-by-step replay: the segment drawn by the current step, and segments of later steps. */
     case Current, Upcoming
 
-  final case class RenderedLine(start: Point[Double], end: Point[Double], result: LineResult, jump: Boolean)
+  /** `color` is the pen color the program drew the line in, where a view is to show it: only [[LineResult.Neutral]] lines
+    * appear in it, every other result has a color of its own.
+    */
+  final case class RenderedLine(start: Point[Double], end: Point[Double], result: LineResult, jump: Boolean, color: Option[RGBColor] = None)
+
+  /** The CSS color a line or text drawn in `color` appears in; none for the ink color, which follows the page's theme. Black,
+    * the turtle's first color, is ink, so that it stays visible on a dark surface.
+    */
+  def penColor(color: Option[RGBColor]): Option[String] = color.filterNot(_ == RGBColor.black).map(_.toHex())
+
+  /** The CSS variable a view sets on a line or text to show it in its [[penColor]] instead of ink. */
+  val PenColorVariable = "--turtle-own"
+
+  /** `graphic`'s texts in ink, for a comparison, whose colors are results. */
+  private def inkLabels(graphic: TurtleGraphic): Seq[TurtleGraphic.Label] = graphic.renderLabels.map(_.copy(color = None))
 
   final case class RenderedAngle(vertex: Point[Double], fromHeading: Double, degrees: Double, lineBefore: Int, lineAfter: Int)
 
@@ -73,7 +88,7 @@ object TurtleScene:
     val actual = graphic(program)
     val targets = expected.map(line => TurtleGraphic.Movement(line.start.toDouble, line.end.toDouble, line.jump))
     TurtleScene(renderedLines(TurtleGradingLogic.compareLines(actual.renderMovements, targets, exact, colors = false)),
-      renderedAngles(actual.renderAngles), texts = actual.renderLabels)
+      renderedAngles(actual.renderAngles), texts = inkLabels(actual))
   }
 
   /** The scene of `program` against `expected`, compared as `comparison` says. */
@@ -81,7 +96,7 @@ object TurtleScene:
     buildScene(TurtleGraphicComparison(graphic(program), expected, comparison))
 
   def buildScene(comparison: TurtleGraphicComparison): TurtleScene =
-    TurtleScene(renderedLines(comparison.difference), renderedAngles(comparison.angles), texts = comparison.actual.renderLabels,
+    TurtleScene(renderedLines(comparison.difference), renderedAngles(comparison.angles), texts = inkLabels(comparison.actual),
       template = template(comparison.expected))
 
   /** The layers of a drawing, from the bottom. Each object names its layer here, so one place decides how every view

@@ -585,6 +585,8 @@
   "TurtleStitch-LegendUnexpected": "not in the target",
   "TurtleStitch-LegendDuplicate": "drawn twice",
   "TurtleStitch-LegendWrongColor": "wrong colour",
+  "TurtleStitch-OwnColors": "Real colours",
+  "TurtleStitch-OwnColorsHint": "Show the drawing in the colours of the program",
   "TurtleStitch-LegendMissing": "still missing",
   "ClassDiagram-ExpandClass": "Expand class",
   "ClassDiagram-CollapseClass": "Minimize class",

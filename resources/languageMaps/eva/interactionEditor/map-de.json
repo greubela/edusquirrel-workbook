@@ -585,6 +585,8 @@
   "TurtleStitch-LegendUnexpected": "nicht in der Vorlage",
   "TurtleStitch-LegendDuplicate": "doppelt gezeichnet",
   "TurtleStitch-LegendWrongColor": "falsche Farbe",
+  "TurtleStitch-OwnColors": "Echte Farben",
+  "TurtleStitch-OwnColorsHint": "Zeichnung in den Farben des Programms zeigen",
   "TurtleStitch-LegendMissing": "fehlt noch",
   "ClassDiagram-ExpandClass": "Klasse aufklappen",
   "ClassDiagram-CollapseClass": "Klasse minimieren",

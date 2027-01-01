@@ -1,8 +1,9 @@
 package it.evadid.workbook.interactions.programming.programmingExerciseTurtle
 
+import it.evadid.core.datastructures.color.RGBColor
 import it.evadid.core.datastructures.geometry.Point
 import it.evadid.core.util.text.Markup
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleScene.{Layer, layer, lineClasses, toBoard}
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleScene.{Layer, PenColorVariable, layer, lineClasses, penColor, toBoard}
 
 /** A [[TurtleScene]] as a static SVG image: what the interactive board shows before anyone hovers, focuses or enlarges
   * it, in its view, layers and CSS classes, without what that board shows only then (angle sectors, coordinates,
@@ -29,16 +30,19 @@ object TurtleSceneSvg:
       def pixel(point: Point[Double]): Point[Double] =
         Point((point.x - left) / (right - left) * viewWidth, (top - point.y) / (top - bottom) * viewHeight)
 
-      def segment(from: Point[Double], to: Point[Double], classes: String): String =
+      /** The attribute that shows a line or text in the color its program drew it in, none for ink. */
+      def colored(color: Option[RGBColor]): String = penColor(color).fold("")(css => s""" style="$PenColorVariable: $css"""")
+
+      def segment(from: Point[Double], to: Point[Double], classes: String, color: Option[RGBColor] = None): String =
         val (start, end) = (pixel(from), pixel(to))
-        s"""<line class="$classes" x1="${number(start.x)}" y1="${number(start.y)}" x2="${number(end.x)}" y2="${number(end.y)}"/>"""
+        s"""<line class="$classes" x1="${number(start.x)}" y1="${number(start.y)}" x2="${number(end.x)}" y2="${number(end.y)}"${colored(color)}/>"""
 
       def polygon(points: Seq[Point[Double]], classes: String): String =
         s"""<polygon class="$classes" points="${points.map(pixel).map(at => s"${number(at.x)},${number(at.y)}").mkString(" ")}"/>"""
 
       /** `content` at `at` (pixels), moved by `dx` and `dy` pixels. */
-      def text(at: Point[Double], content: String, classes: String, dx: Double = 0, dy: Double = 0): String =
-        s"""<text class="$classes" x="${number(at.x + dx)}" y="${number(at.y + dy)}" dominant-baseline="middle">${Markup.escape(content)}</text>"""
+      def text(at: Point[Double], content: String, classes: String, dx: Double = 0, dy: Double = 0, color: Option[RGBColor] = None): String =
+        s"""<text class="$classes" x="${number(at.x + dx)}" y="${number(at.y + dy)}" dominant-baseline="middle"${colored(color)}>${Markup.escape(content)}</text>"""
 
       // Each axis runs through the origin across the whole view, its arrow and name at its positive end; the board's
       // ticks and numbers show only while it is explored. The board places a name relative to its own label anchor
@@ -56,8 +60,8 @@ object TurtleSceneSvg:
 
       val template = scene.template.map(line =>
         Layer.Template -> segment(toBoard(line.start), toBoard(line.end), "turtle-line turtle-line--template"))
-      val lines = scene.lines.map(line => layer(line) -> segment(toBoard(line.start), toBoard(line.end), lineClasses(line)))
-      val texts = scene.texts.map(label => Layer.Texts -> text(pixel(toBoard(label.position)), label.text, "turtle-text"))
+      val lines = scene.lines.map(line => layer(line) -> segment(toBoard(line.start), toBoard(line.end), lineClasses(line), line.color))
+      val texts = scene.texts.map(label => Layer.Texts -> text(pixel(toBoard(label.position)), label.text, "turtle-text", color = label.color))
       val heading = for {
         position <- scene.marker.toList
         direction <- scene.heading.toList

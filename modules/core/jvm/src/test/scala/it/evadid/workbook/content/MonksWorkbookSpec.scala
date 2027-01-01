@@ -131,6 +131,10 @@ class MonksWorkbookSpec extends FunSuite {
 
   private val editorIds = List("e1", "e3", "e4", "e5", "e6b", "k4")
 
+  /** The written starting program of a drawing task; the snowflake's belongs to the shared exercises. */
+  private def startingCode(id: String): String =
+    if id == "k4" then CreateSharedSections.KochStartCode else CreateMonksWorkbook.EditorCode(id)
+
   /** `code` as the drawing tasks read it, with their libraries. */
   private def read(code: String): ProgrammingStateTextBased =
     ProgrammingStateTextBased.fromRaw(code, Java, ProgrammingExercise.defaultDependencies)
@@ -175,7 +179,7 @@ class MonksWorkbookSpec extends FunSuite {
   }
 
   test("the snowflake starts with a koch method drawing one straight line, called by main with 270 and depth 3") {
-    val code = CreateMonksWorkbook.EditorCode("k4")
+    val code = startingCode("k4")
     assert(code.contains("koch(270, 3);") && code.contains("Turtle.forward(laenge);"), code)
     assertEquals(ProgramFixtures.drawing(read(code)).size, 1)
   }
@@ -195,7 +199,7 @@ class MonksWorkbookSpec extends FunSuite {
 
   editorIds.foreach { id =>
     test(s"$id starting code runs, converts to Snap and to standard Python, and the Python back to Java and Snap") {
-      val code = CreateMonksWorkbook.EditorCode(id)
+      val code = startingCode(id)
       val source = read(code)
       assert(source.toBeExpression.startupRun.completed, id)
       val snap = ProgrammingStateConverter.convertToLanguage(source, SnapLanguage).toOption.getOrElse(fail("No Snap form for " + id))
@@ -275,12 +279,15 @@ class MonksWorkbookSpec extends FunSuite {
 
   /** The snowflake's starting code with `curve` as the body of `koch` and `main` as the body of `main`. */
   private def snowflake(curve: String, main: String): String =
-    CreateMonksWorkbook.EditorCode("k4").replace("Turtle.forward(laenge);", curve).replace("koch(270, 3);", main)
+    startingCode("k4").replace("Turtle.forward(laenge);", curve).replace("koch(270, 3);", main)
 
   List("k4").foreach { id =>
     test(s"$id solved with the sample Koch method draws the target, also after switching through Snap") {
       val code = snowflake(kochBody, snowflakeMain)
-      val expected = CreateMonksWorkbook.editorTarget(id).toTurtleProgram.toList
+      val expected = shapeGrader(drawingTask(id)).target match {
+        case ShapeTarget.Drawing(graphic) => graphic.toTurtleProgram.toList
+        case other => fail(s"The snowflake's target is $other")
+      }
       assertEquals(ProgramFixtures.drawing(read(code)), expected)
       val snap = ProgrammingStateConverter.convertToLanguage(read(code), SnapLanguage).toOption
         .getOrElse(fail("No Snap form for the Koch curve"))

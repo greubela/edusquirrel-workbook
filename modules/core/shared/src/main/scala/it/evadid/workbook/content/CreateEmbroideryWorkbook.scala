@@ -279,6 +279,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
     * programs are typed Python. The palette marks
     * `newCommands` and `newStructures` as new to the task.
     */
+
   /** A task to recreate what `solution` draws; each of `calls` adds a shape test of what the call draws, against the
     * solution's drawing of the same call, described by its text.
     */
@@ -293,7 +294,8 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
       newStructures = newStructures)
     val target = ShapeTarget.SampleSolution(pythonTurtle(solution))
     val callShapes = calls.zipWithIndex.map { case ((call, description), index) => RecreateShapeGrader(target,
-      GradingImportance.REQUIRED_TEST, s"$id-call-${index + 1}", entry = call, publicDescription = Some(key(description))) }
+      GradingImportance.REQUIRED_TEST, s"$id-call-${index + 1}", entry = call, publicDescription = Some(key(description)))
+    }
     ProgrammingExercise.recreateTurtleShape(ElementId(id), pythonTurtle(start).toSnapStructured, target, editorConfig = rules,
       graders = ProgrammingGraders(callShapes), instructionText = Some(key(task)))
   }
@@ -498,18 +500,10 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
   private lazy val sixthSection: WorkbookSection = WorkbookSection.titled(ElementId("Section6"), key("sec6Title"), List(
     ExerciseContainer(ElementId("block-calls-itself"), key("sec6Ex1Title"), List(
       prompt("recursion-intro", "sec6Introduction"), prompt("koch-example-instructions", "sec6Run"),
-      recreate(ElementId("embroidery-koch-example"), EmbroideryTargets.koch(0, 50), EmbroideryTargets.kochExample),
+      recreate(ElementId("embroidery-koch-example"), TurtleGraphic(CreateSharedSections.kochCommands(50, 0)), EmbroideryTargets.kochExample),
       prompt("koch-prediction-question", "sec6Predict"), answer("koch-prediction"))),
-    ExerciseContainer(ElementId("koch-growing"), key("sec6Ex2Title"), List(prompt("koch-growing-intro", "sec6Levels")) ++ (0 to 3).toList.flatMap { depth =>
-      List(prompt(s"koch-growing-$depth-label", "kochLevel" + depth), recreate(ElementId("embroidery-koch-growing-" + depth),
-        EmbroideryTargets.koch(depth, 50 * math.pow(3, depth))))
-    }),
-    ExerciseContainer(ElementId("koch-fixed"), key("sec6Ex3Title"), List(prompt("koch-fixed-intro", "sec6Length")) ++ (1 to 3).toList.flatMap { depth =>
-      List(prompt(s"koch-fixed-$depth-label", "kochLevel" + depth), recreate(ElementId("embroidery-koch-fixed-" + depth), EmbroideryTargets.koch(depth, 270)))
-    } ++ List(prompt("koch-length-explanation-question", "sec6LengthExplain"), answer("koch-length-explanation"))),
-    ExerciseContainer(ElementId("koch-snowflake"), key("sec6Ex4Title"), List(prompt("koch-snowflake-intro", "sec6Snowflake")) ++ (0 to 3).toList.flatMap { depth =>
-      List(prompt(s"koch-snowflake-$depth-label", "kochLevel" + depth), recreate(ElementId("embroidery-snowflake-" + depth), EmbroideryTargets.snowflake(depth)))
-    }),
+    CreateSharedSections.kochCurve,
+    CreateSharedSections.kochSnowflake(),
     ExerciseContainer(ElementId("branching-star"), key("sec6Ex5Title"), List(
       prompt("branches-instructions", "sec6Branches"), recreate(ElementId("embroidery-branches"), EmbroideryTargets.branches),
       prompt("recursion-termination-question", "sec6Termination"), answer("recursion-termination")))

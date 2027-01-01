@@ -585,6 +585,8 @@
   "TurtleStitch-LegendUnexpected": "ikke i forlægget",
   "TurtleStitch-LegendDuplicate": "tegnet to gange",
   "TurtleStitch-LegendWrongColor": "forkert farve",
+  "TurtleStitch-OwnColors": "Rigtige farver",
+  "TurtleStitch-OwnColorsHint": "Vis tegningen i programmets farver",
   "TurtleStitch-LegendMissing": "mangler stadig",
   "ClassDiagram-ExpandClass": "Udvid klasse",
   "ClassDiagram-CollapseClass": "Minimer klasse",

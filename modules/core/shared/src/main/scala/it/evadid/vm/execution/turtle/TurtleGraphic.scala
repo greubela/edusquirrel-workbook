@@ -46,8 +46,8 @@ object TurtleGraphic {
   /** Signed turtle turn, with references to the adjacent nonzero movements. */
   case class Angle(vertex: Point[Double], fromHeading: Double, degrees: Double, lineBefore: Int, lineAfter: Int) derives ReadWriter
 
-  /** A text written at `position` (SVG coordinates). */
-  case class Label(position: Point[Double], text: String) derives ReadWriter
+  /** A text written at `position` (SVG coordinates); `color` as [[Movement]]'s. */
+  case class Label(position: Point[Double], text: String, color: Option[RGBColor] = None)
 
   /** A turn not yet closed by a line; `commanded` once a turn command, not only an arc, took part in it. */
   private case class PendingAngle(vertex: Point[Double], fromHeading: Double, degrees: Double, lineBefore: Int, commanded: Boolean)
@@ -94,7 +94,7 @@ object TurtleGraphic {
         case ArcLeft(radius, extent) => arc(radius, extent, left = true)
         case ArcRight(radius, extent) => arc(radius, extent, left = false)
         case Dot(size) => dot(size)
-        case Write(text) => copy(labels = labels :+ Label(position, text))
+        case Write(text) => copy(labels = labels :+ Label(position, text, color))
         // A color the trace cannot read prescribes none, as before the first color call.
         case Color(name) => copy(color = RGBColor.parse(name))
         case _ => this
