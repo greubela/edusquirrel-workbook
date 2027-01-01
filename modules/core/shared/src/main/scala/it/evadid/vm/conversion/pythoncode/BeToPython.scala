@@ -367,7 +367,8 @@ object BeToPython {
       val methods = owner.functions.map(function(_, inner))
       val body = if attributes.isEmpty && methods.isEmpty then "pass"
       else (attributes ++ Option.when(attributes.nonEmpty && methods.nonEmpty)("") ++ methods).mkString("\n")
-      val definition = s"class ${className(owner.name)}:\n${indented(body)}"
+      val bases = owner.superclass.fold("")(superclass => s"(${className(superclass.name)})")
+      val definition = s"class ${className(owner.name)}$bases:\n${indented(body)}"
       val assignments = after.flatMap(attribute => attribute.initValue.map(initial =>
         value(BeAssignMember(BeClassReference(owner.reference), attribute.signature, initial), scope)))
       (definition +: assignments).mkString("\n")

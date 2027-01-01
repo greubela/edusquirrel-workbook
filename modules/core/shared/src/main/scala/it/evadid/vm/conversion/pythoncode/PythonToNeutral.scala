@@ -343,7 +343,8 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
         val isStatic = field.typeHint.exists(_.isInstanceOf[PythonTypeHint.ClassVar]) || usedThroughClass(name) && !usedThroughSelf(name)
         done :+ S.Field(name, field.typeHint.map(parsedType), value, isStatic = isStatic, origin = Some(field.location))
       }
-      S.ClassDef(definition.name, defaults ++ instanceFields, parsedMethods, classText, origin = Some(definition.location))
+      S.ClassDef(definition.name, defaults ++ instanceFields, parsedMethods, definition.span.relativeText(source(definition)),
+        origin = Some(definition.location), superclass = definition.bases.collectFirst { case PythonName(_, name) => name })
     }
   }
 
@@ -396,6 +397,10 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
     case PythonCall(_, PythonName(_, "int"), Vector(PythonCall(_, PythonAttribute(_, PythonName(_, "math"), "fmod"), Vector(left, right))))
       if !ownCallables("int") && !ownCallables("math") =>
       E.Call(Seq("int"), Seq(E.Binary(NeutralOperator.Fmod, expression(left), expression(right))))
+    // The superclass's part of the current object, which only a method or its constructor is called on.
+    case PythonCall(_, PythonAttribute(_, PythonCall(_, PythonName(_, "super"), Vector()), "__init__"), arguments)
+      if !ownCallables("super") && !arguments.exists(_.isInstanceOf[PythonKeywordArgument[?]]) => E.ConstructSuper(arguments.map(expression))
+    case PythonCall(_, PythonName(_, "super"), Vector()) if !ownCallables("super") => E.Super
     case PythonCall(_, callee, arguments) =>
       names(callee) match {
         case Some(qualified) => call(qualified, arguments)

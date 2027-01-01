@@ -51,13 +51,13 @@ class ReadingDiagnosticsSpec extends FunSuite {
   }
 
   test("Java adapter rejections carry the exact class span, including repeated class headers") {
-    val state = ProgrammingState.fromRaw("class Good {}\nclass Bad extends Good { }\n", Java)
+    val state = ProgrammingState.fromRaw("class Good {}\nclass Bad extends Other { }\n", Java)
     val result = ProgramAnalysis.of(state)
     val warning = result.diagnostics.find(_.kind.isUnsupported).get
     val (startLine, startColumn, _, endColumn) = warning.range(state.toJavaCode)
     assertEquals((startLine, startColumn), (state.toJavaCode.linesIterator.indexWhere(_.startsWith("class Bad")) + 1, 1))
-    assertEquals(endColumn, "class Bad extends Good { }".length + 1)
-    assertEquals(warning.message, Messages("Unsupported", Messages.code(warning.subject), Messages.text(UnsupportedReason.Inheritance.text)))
+    assertEquals(endColumn, "class Bad extends Other { }".length + 1)
+    assertEquals(warning.message, Messages("Unsupported", Messages.code(warning.subject), Messages.text(UnsupportedReason.SuperclassUnknown("Other").text)))
   }
 
   test("Java the lowering cannot represent is an unsupported warning where it is used") {

@@ -297,7 +297,7 @@ private[vm] object BeToArduino {
       */
     private def struct(owner: BeDefineClass): String = {
       val byName = owner.attributes.map(field => attributeName(field.signature) -> field).toMap
-      val ordered = if owner.methods.nonEmpty then None else owner.constructor match {
+      val ordered = if owner.methods.nonEmpty || owner.superclass.nonEmpty then None else owner.constructor match {
         case None => Some(owner.attributes)
         case Some(constructor) =>
           val inputs = constructor.signature.inputs

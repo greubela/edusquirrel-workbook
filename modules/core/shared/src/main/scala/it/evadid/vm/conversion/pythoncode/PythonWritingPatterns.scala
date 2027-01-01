@@ -10,6 +10,7 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeSequence}
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeUseValue}
 import it.evadid.vm.types.{BeDataValueLiteral, BeDataValueUnit, BeUseValueReference}
+import it.evadid.vm.conversion.ClassHierarchy
 import it.evadid.vm.conversion.layer.Messages
 import it.evadid.vm.conversion.writing.{NamesKeptApart, WritingPattern, WritingRewrite}
 import it.evadid.vm.naming.BeEntityName
@@ -126,9 +127,10 @@ private[conversion] object PythonWritingPatterns {
     override val relevant = true
 
     override def rewrite(expression: BeExpression, humanLanguage: HumanLanguage): WritingPattern.Rewritten = {
+      val hierarchy = ClassHierarchy.of(expression)
       val changed = classes(expression).flatMap(owner => perObject(owner).map(attribute => s"${className(owner, humanLanguage)}." +
         PythonNames(humanLanguage).memberName(attribute.signature.name, attribute.signature.visibility)))
-      WritingPattern.Rewritten(if changed.isEmpty then expression else BeExpression.rewritten(expression) { case owner: BeDefineClass => moved(owner) },
+      WritingPattern.Rewritten(if changed.isEmpty then expression else BeExpression.rewritten(expression) { case owner: BeDefineClass => moved(owner, hierarchy) },
         changed.map(attribute => Messages("PythonAttributeValueInConstructor", Messages.code(attribute))))
     }
 
@@ -141,14 +143,19 @@ private[conversion] object PythonWritingPatterns {
 
     private def perObject(owner: BeDefineClass): List[BeDefineAttribute] = owner.attributes.filter(_.initValue.exists(!unchanging(_)))
 
-    private def moved(owner: BeDefineClass): BeDefineClass = {
+    private def moved(owner: BeDefineClass, hierarchy: ClassHierarchy): BeDefineClass = {
       val values = perObject(owner)
       if values.isEmpty then owner else {
         val assignments = values.flatMap(attribute =>
           attribute.initValue.map(BeAssignMember(BeCurrentInstance(owner.reference), attribute.signature, _)))
-        val constructor = keptApart(owner.constructor.getOrElse(owner.construction.defined()), values.flatMap(_.initValue))
+        val constructor = keptApart(hierarchy.constructor(owner), values.flatMap(_.initValue))
+        // The superclass's part of the object comes first, as in Java.
+        val (first, rest) = constructor.body.body.splitAt(constructor.body.body.indexWhere {
+          case call: BeFunctionCall => call.callsSuperConstructor
+          case _ => false
+        } + 1)
         owner.copy(attributes = owner.attributes.map(attribute => if values.contains(attribute) then attribute.copy(initValue = None) else attribute),
-          constructor = Some(constructor.copy(body = BeSequence.optionalBody(assignments ++ constructor.body.body))))
+          constructor = Some(constructor.copy(body = BeSequence.optionalBody((first ++ assignments ++ rest).toList))))
       }
     }
 

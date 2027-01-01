@@ -56,7 +56,7 @@ class SymbolTableSpec extends FunSuite {
 
   test("classes are replaced by name and resolved from names or class types") {
     val replacement = BeDefineClass(name("Box"),
-      List(BeDefineAttribute(BeAttributeSignature(BeReference.OfClass(name("Box")), name("size"), BeDataType.AnyType))))
+      attributes = List(BeDefineAttribute(BeAttributeSignature(BeReference.OfClass(name("Box")), name("size"), BeDataType.AnyType))))
     val ctx = context().registerClass("Box", clazz("Box")).registerClass("Box", replacement)
     assertEquals(ctx.definedClasses, List(replacement))
     assertEquals(ctx.lookupClass("Box"), Some(replacement))

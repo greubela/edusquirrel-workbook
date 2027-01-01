@@ -118,9 +118,29 @@ Every function, class and attribute is defined once in the tree; what uses it ho
   functions, operators, static and instance methods and constructors apart and names them; a constructor has its class's
   name. `BeFunctionCall` holds the signature, the arguments and, for an instance method only, the receiver.
 - **`BeDefineClass`** has attributes (`BeDefineAttribute`: a `BeAttributeSignature` and a starting value), at most one
-  constructor, methods and static attributes. `BeMemberAccess` and `BeAssignMember` hold the attribute's signature.
+  constructor, methods and static attributes, and names its `superclass`. `BeMemberAccess` and `BeAssignMember` hold the attribute's signature.
 - **`BeReference`** (`OfClass`, `OfFunction`, `OfAttribute`) names a definition without its types: signatures give theirs
   (`reference`), exercises and graders store them. References to the same definition are equal in every language.
+
+### Inheritance
+
+The tree says what a program means; how a language writes it (`extends`, `@Override`, `super().__init__`) is its
+reader's and writer's.
+
+- A class holds a reference to its superclass and no copy of it: it declares only what it adds. `ClassHierarchy` finds
+  inherited members along the chain, how an object is made, and whether an object fits a variable of a superclass's type;
+  a call or access holds the signature of the class that defines the member.
+- **`BeSuperInstance`** is the receiver `super`: the current object as one of its superclass. A method or the constructor
+  called on it is the superclass's.
+- A constructor calls the superclass's first, always in the tree: where a source leaves the call
+  out, `binding/Inheritance` adds it and each language reports it (`WrittenForms.superConstructorCalled`), Java's silent
+  `super();` too. A class without a constructor is made as its superclass is, also with values, as in Python; Java writes it a
+  constructor that passes them on.
+- `ModuleLayout` places a superclass before the classes deriving from it, as Python needs it.
+- `binding/Inheritance` decides which classes have a shared form, for every language. Unsupported, with the classes
+  deriving from them: superclasses outside the program, several superclasses, interfaces, attributes declared again,
+  methods named like an inherited one with other parameters, result or visibility, a later call of the superclass's
+  constructor, and a missing one where that constructor takes values.
 
 ## Numbers, text and names
 
@@ -326,14 +346,14 @@ the output or the failing step, with each step's [diagnostics](messages.md#model
 | Java | Normalized | `java-compound-assignment`, `java-increment`, `java-array-brackets-after-name`, `java-redundant-parentheses-left-out`, `java-lift-nested-methods` | yes |
 | | | `java-move-main-methods-to-global-code` | no (the user's decision) |
 | | Adjusted | `java-loop-over-characters` (`split("")`), `java-text-comparisons-to-operators`, `java-non-counting-for-to-while` (`i != 3` and other loops that do not count, reported only), `java-unsupported-statement`, `java-unsupported-expression`, `java-character-literal-to-text` (`'a'` → `"a"`, which may change the behavior: reported only, and said so) | yes |
-| | Shared tree (binding) | `java-counting-loop-bound`, `java-widening-cast-left-out`, `java-whole-division-written-otherwise`, `java-empty-check-to-comparison` (`s.isEmpty()` → `s == ""`, `xs.isEmpty()` → `xs.size() == 0`) | yes |
+| | Shared tree (binding) | `java-counting-loop-bound`, `java-widening-cast-left-out`, `java-whole-division-written-otherwise`, `java-empty-check-to-comparison` (`s.isEmpty()` → `s == ""`, `xs.isEmpty()` → `xs.size() == 0`), `java-override-written` (`@Override`) | yes |
 | Python | Normalized | `python-augmented-assignment`, `python-comparison-chain`, `python-f-string-to-concatenation` (`f"Hi {name}"` → `"Hi " + str(name)`; with `!r`, a format or `=` unsupported), `python-redundant-parentheses-left-out`, `python-remove-main-guard`, `python-method-without-self-is-static` | yes |
 | | | `python-print-to-error-stream` | no (written back) |
 | Snap | Normalized, Adjusted | `snap-variable-getter`, `snap-intrinsic-helper-definitions` | no |
 | | Adjusted | `snap-timed-speech`, `snap-comparison-chain`, `snap-unsupported-block` | yes |
 | | Language independent | `snap-green-flag-scripts-in-order` | yes |
 | all | Language independent | `intrinsics-read-<language>`, `neutral-while-to-counting-for` | yes |
-| | Shared tree (binding) | `whole-literal-to-decimal-literal` (`3` → `3.0`), `conversion-to-own-type-left-out` (`float(d)` → `d`, Python's `str(s)` of a text → `s`), `class-name-capitalized` (`class math` → `class Math`) | yes |
+| | Shared tree (binding) | `whole-literal-to-decimal-literal` (`3` → `3.0`), `conversion-to-own-type-left-out` (`float(d)` → `d`, Python's `str(s)` of a text → `s`), `class-name-capitalized` (`class math` → `class Math`), `java-super-constructor-written` (`super();`) and `python-super-constructor-written` (`super().__init__()`) where a constructor leaves it out | yes |
 | Arduino C | Shared tree (binding) | `arduino-counting-loop-bound`, `arduino-whole-division-written-otherwise` (as Java's) | yes |
 | Python | Shared tree (binding) | `python-variable-type-written` (`x = 5` → `x: int = 5`), `python-signature-types-written` (`def twice(n)` → `def twice(n: int) -> int`), `python-attribute-type-written` (`self.name = name` adds `name: str`), `python-position-written-with-length` (`xs[-1]` → `xs[len(xs) - 1]`) | yes |
 
@@ -391,6 +411,7 @@ has a stable id and English and German descriptions, and reports unlocated `Appl
 | | `java-loop-variable-kept` | a loop variable used outside its loop is set from a fresh counter (`i = i2;`) |
 | | `java-names-kept-apart` | a keyword, or a name that could otherwise hide a library name the writer writes unqualified, is renamed with a trailing underscore (`new_`, a class `math` → `Math_`) |
 | | `java-untyped-as-object` | a parameter or result whose values agree on no type is written as `Object` ([type inference](type-inference.md)) |
+| | `java-inherited-constructor-written` | a class made by its superclass's constructor, with values, gets one that passes them on |
 | Java, Snap, Arduino | `java-positions-from-end`, `snap-…`, `arduino-…` | nothing: a position that is negative as written (`make()[-1]`, `xs[-n]`) is reported, since only Python counts it from the end |
 | Python | `python-overloads-renamed` | overloads other than the one of fewest parameters become `name_<count>` |
 | | `python-package-members-public` | package-private members become public |

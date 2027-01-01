@@ -316,7 +316,12 @@ object JavaCorpus {
       "System.out.println(1);"), "class P"),
     unsupported("record", withClasses("record Point(int x, int y) {}")("System.out.println(1);"), "record Point"),
     unsupported("abstract class", withClasses("abstract class Shape {\n}")("System.out.println(1);"), "abstract class Shape"),
-    unsupported("inheritance", withClasses("class A {\n}", "class B extends A {\n}")("System.out.println(1);"), "class B extends A"),
+    supported("inheritance", withClasses("class Dog extends Animal {\n    int age;\n    Dog(String name, int age) {\n        super(name);\n        this.age = age;\n    }\n" +
+      "    @Override\n    String sound() {\n        return \"Woof after \" + super.sound() + age;\n    }\n}",
+      "class Animal {\n    String name;\n    static int made = 0;\n    Animal(String name) {\n        this.name = name;\n        made++;\n    }\n" +
+        "    String sound() {\n        return \"...\";\n    }\n    void show() {\n        System.out.println(name + sound());\n    }\n}")(
+      "Animal animal = new Dog(\"Rex\", 3);", "animal.show();", "System.out.println(Animal.made);")),
+    unsupported("inheritance from a library", withClasses("class Wrong extends Exception {\n}")("System.out.println(1);"), "class Wrong extends Exception"),
     unsupported("interface", withClasses("interface Shape {\n    double area();\n}")("System.out.println(1);"), "interface Shape"),
     unsupported("to string", withClasses("class P {\n    public String toString() {\n        return \"P\";\n    }\n}")(
       "System.out.println(new P());"), "toString"),

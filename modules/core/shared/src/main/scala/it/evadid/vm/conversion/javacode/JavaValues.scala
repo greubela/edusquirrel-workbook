@@ -11,7 +11,7 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment, ProgrammingConversionException}
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
-import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeClassReference, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeUseValue}
+import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeClassReference, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeSuperInstance, BeUseValue}
 import it.evadid.vm.conversion.cfamily.WholeDivision
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.intrinsics.{ArduinoIntrinsics, IntrinsicSpellings, OperatorIntrinsics, SystemIntrinsics, TextIntrinsics}
@@ -86,6 +86,7 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
     case source: BeExpressionUnsupported => source.sourceFor(Java)
     case BeSingleLineComment(text) => s"// ${text.getInLanguage(humanLanguage)}"
     case BeCurrentInstance(_) => "this"
+    case BeSuperInstance(_) => "super"
     case BeClassReference(owner) => className(owner.name)
     case BeMemberAccess(BeClassReference(owner), member) if isOwnStatic(scope, owner, member) => entityName(member.name)
     case BeMemberAccess(receiver, member) => s"${operand(receiver, scope)}.${entityName(member.name)}"
@@ -205,6 +206,7 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
       case _ => definition.kind match {
         case BeFunctionKind.Method(_, _) => call.receiver.map(operand(_, scope)).mkString + "." + name
         case BeFunctionKind.StaticMethod(owner, _) => className(owner.name) + "." + name
+        case BeFunctionKind.Constructor(_) if call.callsSuperConstructor => "super"
         case BeFunctionKind.Constructor(owner) => "new " + className(owner.name)
         case BeFunctionKind.Function(_) | BeFunctionKind.Operator(_, _) => name
       }
