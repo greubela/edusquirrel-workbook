@@ -353,16 +353,23 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
 
   private def arguments(parsed: Seq[NeutralExpression]): ParseStep[List[BeExpression]] = ParseStep.traverse(parsed)(expression)
 
-  /** `parsed` where a value of `expected` type is wanted: a new list takes its item type from there. */
-  private def typedExpression(parsed: NeutralExpression, expected: BeDataType): ParseStep[BeExpression] = (parsed, expected) match {
-    case (list: E.ListOf, ListType(element)) if list.element.isEmpty => expression(list.copy(element = Some(NeutralType.AnyValue))).map {
-      case built: BeFunctionCall => ListFunctionality.of(built.arguments, element)
-      case other => other
+  /** A table of `element`s, or of what its value is. Every language computes the number of rows once. */
+  private def table(made: E.ListTable, element: Option[BeDataType]): ParseStep[BeExpression] =
+    arguments(Seq(made.rows, made.columns, made.value)).map { parts =>
+      if parts.tail.forall(ListFunctionality.recomputable) then
+        ListFunctionality.table(parts.head, parts(1), parts(2), element.getOrElse(ListFunctionality.commonType(parts.drop(2))))
+      else BeExpressionUnsupported(parts.map(written).mkString("[", "][", "]"), Some(language), UnsupportedReason.TableParts)
     }
+
+  /** `parsed` where a value of `expected` type is wanted: a new list takes its item type from there, and so do lists in it. */
+  private def typedExpression(parsed: NeutralExpression, expected: BeDataType): ParseStep[BeExpression] = (parsed, expected) match {
+    case (list: E.ListOf, ListType(element)) if list.element.isEmpty =>
+      ParseStep.traverse(list.items)(typedExpression(_, element)).map(ListFunctionality.of(_, element))
     case (list: E.ListFilled, ListType(element)) if list.element.isEmpty => for {
       length <- expression(list.length)
       value <- expression(list.value)
     } yield ListFunctionality.filled(length, value, element)
+    case (made: E.ListTable, ListType(ListType(element))) if made.element.isEmpty => table(made, Some(element))
     case (set: E.SetOf, SetType(element)) if set.element.isEmpty => arguments(set.items).map(SetFunctionality.of(_, element))
     case (dict: E.DictOf, DictType(key, value)) if dict.types.isEmpty => entries(dict.entries).map(DictFunctionality.of(_, key, value))
     case _ => expression(parsed).flatMap(takenAs(_, expected))
@@ -476,21 +483,21 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
     }
 
   /** The position or key `index` of `receiver` (built as `collection`): with `fromEnd` (Python), a negative whole-number
-    * literal index of a list counts from its end, `xs[-1]` is `xs[len(xs) - 1]`, unless the receiver would have to be
-    * computed twice; a dictionary's key stays as it is.
+    * literal index of a list counts from its end, `xs[-1]` is `xs[len(xs) - 1]`, which it reports, unless the receiver would
+    * have to be computed twice. Other positions stay as written and count from the end in the shared tree too; the writers of other
+    * languages report them ([[it.evadid.vm.conversion.writing.PositionsFromEnd]]). A dictionary's key stays as it is.
     */
-  private def indexOf(collection: BeExpression, receiver: NeutralExpression, index: NeutralExpression, fromEnd: Boolean): ParseStep[BeExpression] = {
-    def repeatable(value: NeutralExpression): Boolean = value match {
-      case _: E.Name | E.Self => true
-      case E.Member(inner, _) => repeatable(inner)
-      case _ => false
-    }
-
+  private def indexOf(collection: BeExpression, receiver: NeutralExpression, index: NeutralExpression, fromEnd: Boolean): ParseStep[BeExpression] =
     (collection.staticInformationExpression.staticType, E.wholeNumber(index)) match {
       case (_: ListType | BeDataType.String, Some(position)) if fromEnd && position < 0 && repeatable(receiver) =>
-        expression(E.Binary(NeutralOperator.Minus, E.Call(Seq("len"), Seq(receiver)), E.Literal((-position).toString)))
+        applying(ListIntrinsics.writtenWithLength(position)).flatMap(_ => expression(ListIntrinsics.beforeEnd(receiver, -position)))
       case _ => expression(index)
     }
+
+  private def repeatable(value: NeutralExpression): Boolean = value match {
+    case _: E.Name | E.Self => true
+    case E.Member(inner, _) => repeatable(inner)
+    case _ => false
   }
 
   /** Operators that also take lists, sets and dictionaries as they did before collections were typed: comparing them and
@@ -543,12 +550,13 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
                                           NeutralCollectionOperation.ToDict), receiver, Seq()) => expression(receiver).map(copied(operation, _, receiver))
     case E.CollectionOperation(operation, _, values) =>
       ParseStep.pure(BeExpressionUnsupported(s"$operation", Some(language), UnsupportedReason.OperationValues(operation.toString, values.size)))
-    case E.ListOf(items, element) => arguments(items).map(built =>
-      ListFunctionality.of(built, element.map(dataType).getOrElse(ListFunctionality.commonType(built))))
+    case E.ListOf(items, Some(element)) => typedExpression(E.ListOf(items), ListType(dataType(element)))
+    case E.ListOf(items, None) => arguments(items).map(built => ListFunctionality.of(built, ListFunctionality.commonType(built)))
     case E.ListFilled(length, value, element) => for {
       size <- expression(length)
       item <- expression(value)
     } yield ListFunctionality.filled(size, item, element.map(dataType).getOrElse(ListFunctionality.commonType(List(item))))
+    case made: E.ListTable => table(made, made.element.map(dataType))
     case E.Index(receiver, index, origin, fromEnd) => for {
       list <- expression(receiver)
       position <- indexOf(list, receiver, index, fromEnd)
@@ -604,8 +612,13 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
       list <- expression(receiver)
       from <- indexOf(list, receiver, start, fromEnd)
       to <- indexOf(list, receiver, end, fromEnd)
-      built <- listOperation(list, BeIntrinsic.ListSlice, List(from, to), written.fold(s"${describe(receiver)}[...:...]")(_._1),
-        UnsupportedReason.SliceLists) match {
+      source = written.fold(s"${describe(receiver)}[...:...]")(_._1)
+      built <- (list.staticInformationExpression.staticType match {
+        case _: ListType | BeDataType.String if fromEnd && Seq(from, to).exists(BeUseValue.startsNegative) => BeExpressionUnsupported(source, Some(language), UnsupportedReason.SliceFromEnd)
+        case BeDataType.String => TextIntrinsics.call(BeIntrinsic.TextSlice, list, List(from, to))
+        case _ => listOperation(list, BeIntrinsic.ListSlice, List(from, to), source,
+          UnsupportedReason.SliceLists)
+      }) match {
         case unsupported: BeExpressionUnsupported => located(unsupported, written.map(_._2))
         case call => ParseStep.pure(call)
       }

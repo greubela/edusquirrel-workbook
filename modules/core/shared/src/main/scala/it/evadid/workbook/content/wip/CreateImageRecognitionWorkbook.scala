@@ -10,6 +10,7 @@ import it.evadid.workbook.interactions.imageMarks.ImageMarksInteraction
 import it.evadid.workbook.interactions.table.*
 import it.evadid.workbook.session.user.{User, UserId}
 import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.workbook.content.SharedHeadings
 import it.evadid.workbook.content.WorkbookFactory
 import it.evadid.workbook.elements.display.ContentDisplay
 import it.evadid.workbook.elements.display.LabeledWorkbookElement
@@ -54,11 +55,11 @@ case class CreateImageRecognitionWorkbook() extends WorkbookFactory {
           // As reported on the video: LiDAR mastered every situation, the camera car only movement and sun.
           List(List.fill(5)(true), List(true, false, false, true, false)).map(_.map(mastered => EditableTableCell.binary(key("mastered"), key("notMastered"), Some(mastered)))),
           Some(key("situation"))))),
-      ContentDisplay.text(ElementId("image-introduction-tesla-decision"), key("teslaDecision")),
       ExerciseContainer(ElementId("image-introduction-safe-feeling-box"), key("safeFeelingTitle"), List(
+        ContentDisplay.text(ElementId("image-introduction-tesla-decision"), key("teslaDecision")),
         ContentDisplay.text(ElementId("image-introduction-safe-feeling"), key("safeFeeling")),
         TextInteraction(ElementId("image-introduction-safe-feeling-answer")))),
-      ContentDisplay.text(ElementId("image-introduction-cameras-question"), key("camerasQuestion"))))
+      ExerciseContainer.text(ElementId("image-introduction-cameras-question"), SharedHeadings.next, key("camerasQuestion"))))
   }
 
   private def everyday = {
@@ -68,23 +69,23 @@ case class CreateImageRecognitionWorkbook() extends WorkbookFactory {
         ContentDisplay.text(ElementId("image-everyday-find-cats"), key("findCats")),
         ImageMarksInteraction(ElementId("image-everyday-find-cats-marks"), key("photoLibrary"), areas = catPhotos),
         TextInteraction(ElementId("image-everyday-find-cats-answer")))),
-      ContentDisplay.text(ElementId("image-everyday-search-apps"), key("searchApps")),
       ExerciseContainer(ElementId("image-everyday-own-search-box"), key("ownSearchTitle"), List(
+        ContentDisplay.text(ElementId("image-everyday-search-apps"), key("searchApps")),
         ContentDisplay.text(ElementId("image-everyday-own-search"), key("ownSearch")),
         AnswerTableInteraction.editable(ElementId("image-everyday-own-search-table"), key("ownSearchTitle"), (1 to 3).map(i => key(s"row$i")), List(key("searchTerm"), key("searchWorked")), Some(key("number"))))),
-      ContentDisplay.text(ElementId("image-everyday-search-queries"), key("searchQueries")),
       ExerciseContainer(ElementId("image-everyday-search-results-box"), key("searchResultsTitle"), List(
+        ContentDisplay.text(ElementId("image-everyday-search-queries"), key("searchQueries")),
         ContentDisplay.text(ElementId("image-everyday-search-results"), key("searchResults")),
         ContentDisplay.text(ElementId("image-everyday-search-food-image"), key("searchFoodImage")),
         ContentDisplay.text(ElementId("image-everyday-search-nature-image"), key("searchNatureImage")),
         ContentDisplay.text(ElementId("image-everyday-search-cat-image"), key("searchCatImage")),
         ContentDisplay.text(ElementId("image-everyday-search-dog-image"), key("searchDogImage")),
         AnswerTableInteraction.editable(ElementId("image-everyday-search-results-table"), key("searchResultsTitle"), List(key("searchFood"), key("searchNature"), key("searchCat"), key("searchDog")), List(key("noticed")), Some(key("search"))))),
-      ContentDisplay.text(ElementId("image-everyday-search-errors"), key("searchErrors")),
       ExerciseContainer(ElementId("image-everyday-error-cause-box"), key("errorCauseTitle"), List(
+        ContentDisplay.text(ElementId("image-everyday-search-errors"), key("searchErrors")),
         ContentDisplay.text(ElementId("image-everyday-error-cause"), key("errorCause")),
         TextInteraction(ElementId("image-everyday-error-cause-answer")))),
-      ContentDisplay.text(ElementId("image-everyday-learn-more"), key("learnMore"))))
+      ExerciseContainer.text(ElementId("image-everyday-learn-more"), SharedHeadings.next, key("learnMore"))))
   }
 
   private def thresholdNeuron = {
@@ -92,7 +93,7 @@ case class CreateImageRecognitionWorkbook() extends WorkbookFactory {
     val letters = List("A", "B", "C", "D", "E", "F").map(l => s"label$l")
     val terms = List("inputLayer", "weights", "outputLayer", "neurons", "thresholds", "hiddenLayer")
     WorkbookSection.titled(ElementId("image-threshold-neuron"), key("thresholdNeuronTitle"), List(
-      ContentDisplay.text(ElementId("image-threshold-neuron-computers-intro"), key("computersIntro")),
+      ExerciseContainer.text(ElementId("image-threshold-neuron-computers-intro"), SharedHeadings.overview, key("computersIntro")),
       ExerciseContainer(ElementId("image-threshold-neuron-computer-uses-box"), key("computerUsesTitle"), List(
         ContentDisplay.text(ElementId("image-threshold-neuron-computer-uses"), key("computerUses")),
         ContentDisplay.text(ElementId("image-threshold-neuron-computers-image"), key("computersImage")),
@@ -107,14 +108,15 @@ case class CreateImageRecognitionWorkbook() extends WorkbookFactory {
         ContentDisplay.text(ElementId("image-threshold-neuron-lina-week"), key("linaWeek")),
         // By the flowchart: only Friday is sunny, warm, with a friend and without homework.
         AnswerTableInteraction(ElementId("image-threshold-neuron-pool-algorithm-table"), key("poolAlgorithmTitle"), List(key("pool")), days.map(key), List(days.map(day => EditableTableCell.binary(key("yes"), key("no"), Some(day == "friday"))))))),
-      ContentDisplay.text(ElementId("image-threshold-neuron-algorithm-limits"), key("algorithmLimits")),
-      LabeledWorkbookElement.term(ElementId("image-threshold-neuron-neural-network-box"), key("neuralNetwork")),
+      ExerciseContainer(ElementId("image-threshold-neuron-algorithm-limits-box"), key("algorithmLimitsTitle"), List(
+        ContentDisplay.text(ElementId("image-threshold-neuron-algorithm-limits"), key("algorithmLimits")),
+        LabeledWorkbookElement.term(ElementId("image-threshold-neuron-neural-network-box"), key("neuralNetwork")))),
       ExerciseContainer(ElementId("image-threshold-neuron-network-terms-box"), key("networkTermsTitle"), List(
         ContentDisplay.text(ElementId("image-threshold-neuron-network-terms"), key("networkTerms")),
         ContentDisplay.text(ElementId("image-threshold-neuron-network-terms-image"), key("networkTermsImage")),
         AssignmentInteraction.matching(ElementId("image-threshold-neuron-network-terms-matching"), None, letters.map(k => WorkbookContent(key(k))), terms.map(k => WorkbookContent(key(k))), Some(List(3, 1, 4, 0, 5, 2))))),
-      ContentDisplay.text(ElementId("image-threshold-neuron-pool-network"), key("poolNetwork")),
       ExerciseContainer(ElementId("image-threshold-neuron-pool-neuron-box"), key("poolNeuronTitle"), List(
+        ContentDisplay.text(ElementId("image-threshold-neuron-pool-network"), key("poolNetwork")),
         ContentDisplay.text(ElementId("image-threshold-neuron-binary-table-task"), key("binaryTableTask")),
         binaryTable,
         ContentDisplay.text(ElementId("image-threshold-neuron-neuron-task"), key("neuronTask")),
@@ -124,7 +126,7 @@ case class CreateImageRecognitionWorkbook() extends WorkbookFactory {
           key("effectAlwaysRight")), multiple = true, expected = Some(List(0, 1))),
         ContentDisplay.text(ElementId("image-threshold-neuron-reflection"), key("reflection")),
         TextInteraction(ElementId("image-neuron-reflection")))),
-      ContentDisplay.text(ElementId("image-threshold-neuron-network-summary"), key("networkSummary"))))
+      ExerciseContainer.text(ElementId("image-threshold-neuron-network-summary"), SharedHeadings.learned, key("networkSummary"))))
   }
 
   private def binaryPixels = {
@@ -166,7 +168,7 @@ case class CreateImageRecognitionWorkbook() extends WorkbookFactory {
           probes = detectors, presets = digitPresets))),
       ExerciseContainer(ElementId("image-binary-pixels-digit-neurons-box"), key("digitNeuronsTitle"), List(
         ContentDisplay.text(ElementId("image-binary-pixels-digit-neurons"), key("digitNeurons"))) ++ outputDigits.flatMap(digit => List(ContentDisplay.text(ElementId(s"image-binary-pixels-digit-neuron$digit"), key(s"digitNeuron$digit")), digitNeuron(digit)))),
-      ContentDisplay.text(ElementId("image-binary-pixels-network-done"), key("networkDone"))))
+      ExerciseContainer.text(ElementId("image-binary-pixels-network-done"), SharedHeadings.learned, key("networkDone"))))
   }
 
   private def generalization = {

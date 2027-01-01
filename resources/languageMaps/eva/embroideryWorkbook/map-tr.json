@@ -90,7 +90,6 @@
   "stitchSectionTitle": "TurtleStitch ile nakış",
   "stitchTatamiTitle": "Bir programdaki dikişler",
   "stitchIntro": {"html": "Şimdiye kadar kaplumbağa çizgiler çizdi. Nakışta bunlar dikişe dönüşür: TurtleStitch'in bunun için düz dikiş, çapraz dikiş veya tatami dikişi gibi kendi komutları vardır. Bu programları indir ve TurtleStitch'te çalıştır."},
-  "confirmTaskDone": "Görev tamamlandı.",
   "workbookTitle": "Nakış makinesiyle programlamayı öğrenin",
   "sec0Title": "Bölüm 0: Genel Bakış",
   "sec0Ex1Title": "Çalıştayın amacı",
@@ -133,10 +132,10 @@
   "sec6Ex1Instr1": "Dijital çalışma kitabı henüz tam olarak bitmedi. Lütfen sorumlulardan birinden basılı çalışma kitabını isteyiniz.",
   "sec7Title": "Bölüm 7: Sonuç",
   "sec7Ex1Title": "Başyapıtınız",
-  "sec7Ex1Instr1": {"html": "Şimdi yaratıcılık sırası sizde (PDF görevi 6): Düzenleyicide kendi tek renkli deseninizi tasarlayın. Döngüler, fonksiyonlar, parametreler ve gerekirse koşullar ya da özyineleme kullanın. Bu görevin belirlenmiş bir hedef deseni yoktur."},
+  "sec7Ex1Instr1": {"html": "Şimdi yaratıcılık sırası sizde: Düzenleyicide kendi tek renkli deseninizi tasarlayın. Döngüler, fonksiyonlar, parametreler ve gerekirse koşullar ya da özyineleme kullanın. Bu görevin belirlenmiş bir hedef deseni yoktur."},
   "sec7Ex1Instr2": {"html": "Desenin nakış olabilmesi için aşağıdaki özellikleri karşılaması gerekir:"},
   "sec7Ex1Instr3": {"html": "<ol><li>Kumaş üzerinde en fazla 20 × 20 cm.</li><li>Yalnızca bir renk (siyah, kırmızı, yeşil veya mavi).</li><li>Uygun dikiş aralıkları; kaplumbağa önizlemesi işlemeye uygunluğu değil, geometriyi kontrol eder.</li></ol>"},
-  "sec7Ex1Instr4": {"html": "Programınız çalışma kitabına kaydedilir. İşleme için onu TurtleStitch'e aktarın ve projeyi orada kaydedin. İşlemeden önce ölçeği, dikiş aralıklarını ve makine formatını bir sorumluyla birlikte kontrol edin."},
+  "sec7Ex1Instr4": {"html": "Programınız çalışma kitabına kaydedilir. Çiziminizi nakış makinesi için DST dosyası olarak indirin. İşlemeden önce ölçeği ve dikiş aralıklarını bir sorumluyla birlikte kontrol edin."},
   "sec5ModuloIntro": {"byProgrammingLanguage": {
     "Snap": {"markdown": "`i mod 2`, i'nin 2'ye bölümünden kalandır. i = 1'den 7'ye kadar kalanı girin. Çift ve tek sayılarda hangi kalanlar çıkıyor?"},
     "other": {"markdown": "`i % 2` (“i mod 2” diye okunur), i'nin 2'ye bölümünden kalandır. i = 1'den 7'ye kadar kalanı girin. Çift ve tek sayılarda hangi kalanlar çıkıyor?"}
@@ -171,9 +170,9 @@
     "other": {"markdown": "Deseni değiştirin: yalnızca her dördüncü şekil büyük bir üçgen olsun; diğerleri küçük evler. `i % 4` kullanın. Boyutları ve başlangıç noktalarını aynı bırakın."}
   }},
   "sec5Reflect": {"markdown": "Hangi koşulu seçtiniz? Yalnızca her üçüncü şeklin üçgen olması için neyi değiştirirdiniz?"},
-  "sec6Introduction": {"markdown": "Özyineleme, bir fonksiyonun kendini çağırması demektir. Aşağıdaki Koch fonksiyonu 0. seviyede 50 adımlık bir çizgi çizer. Aksi halde kendini `level - 1` ile dört kez çağırır ve çağrılar arasında 60° sola, 120° sağa ve 60° sola döner. Negatif `turn` açıları sola, pozitif açılar sağa döndürür."},
-  "sec6Run": {"markdown": "Programı çalıştırın ve çizimi tahmininizle karşılaştırın. Programdaki temel durumu ve özyinelemeli çağrıları bulun."},
-  "sec6Predict": {"markdown": "Aşağıdaki programı çalıştırmadan okuyun: Program `koch(2)` çağrısını yapar. Çizim kaç çizgi parçasından oluşur ve toplam genişliği ne kadardır? Fonksiyon neden sona erer?"},
+  "sec6Introduction": {"markdown": "Özyineleme, bir fonksiyonun kendini çağırması demektir. Bunun bir noktada bitmesi için fonksiyon önce bir koşulu kontrol eder: Koşul artık sağlanmıyorsa kendini çağırmaz."},
+  "sec6Run": {"markdown": "Programı çalıştırın ve çizimi tahmininizle karşılaştırın. Programdaki özyinelemeli çağrıyı ve onu bitiren koşulu bulun."},
+  "sec6Predict": {"markdown": "Aşağıdaki programı çalıştırmadan okuyun: Program `spiral(100)` çağrısını yapar. Hangi şekli çizer ve bu şekil kaç çizgiden oluşur? Fonksiyon neden sona erer?"},
   "sec6Ex5Title": "Özyinelemeli dallanan yıldız",
   "sec6Branches": {"markdown": "Gösterilen dallanan yıldızı yeniden oluşturun. Başlangıç noktasından, aralarında 60° dönerek altı dal çizin. Bir dal 90 adım ileri gider; ucunda üç küçük dal 60° sola döner, düz gider ve 60° sağa döner. Her seferinde uzunluğu 3'e bölün ve 0. seviyeye kadar dallanın (başlangıç seviyesi 2). Hiçbir parçanın iki kez işlenmemesi için her dalın başına kalem kalkık olarak dönün."},
   "sec6Termination": {"markdown": "Yıldızınızın temel durumunu açıklayın. Temel durum olmazsa ne olur? Programınızın her daldan sonra konumu ve yönü nasıl geri getirdiğini açıklayın."},

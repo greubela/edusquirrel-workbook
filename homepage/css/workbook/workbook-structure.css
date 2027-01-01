@@ -986,10 +986,18 @@ dialog {
     border-color: var(--progress-color);
 }
 
-/* The preview only shows: the card takes every click. */
+/* The preview only shows: the card takes every click. It keeps its place until it is drawn, and away from the visible
+   area the browser skips painting it: hundreds of drawings would slow down every frame. */
 .exercise-selection__preview {
+    aspect-ratio: 1;
+    content-visibility: auto;
     padding: var(--space-xs);
     pointer-events: none;
+}
+
+/* A card is small: lines as broad as on a board would merge dense drawings into black areas. */
+.exercise-selection__preview .turtle-gradig-panel .turtle-line {
+    stroke-width: 1px;
 }
 
 .exercise-selection__open[type]:is(button, :hover, :focus) {

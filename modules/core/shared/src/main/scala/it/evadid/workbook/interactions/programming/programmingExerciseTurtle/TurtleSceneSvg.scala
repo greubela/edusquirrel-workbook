@@ -10,6 +10,9 @@ import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.Tur
   * the axes' ticks and numbers). Drawing it costs a fraction of building the board, so a page shows its drawings at
   * once and builds a board only for the drawing a learner turns to (`TurtleJsxGraphRenderer` in the client). A download
   * holds the drawing alone ([[file]]).
+  *
+  * Lines drawn alike, one after the other, are one path: a drawing can have thousands of lines, and the browser styles
+  * every element of the page anew when a dialog opens over it or closes.
   */
 object TurtleSceneSvg:
 
@@ -37,8 +40,8 @@ object TurtleSceneSvg:
       /** The attribute that shows a line or text in the color its program drew it in, none for ink. */
       def colored(color: Option[RGBColor]): String = penColor(color).fold("")(css => s""" style="$PenColorVariable: $css"""")
 
-      def segment(from: Point[Double], to: Point[Double], classes: String, color: Option[RGBColor] = None): String =
-        view.line(from, to, s"""class="$classes"""", colored(color))
+      def segment(from: Point[Double], to: Point[Double], classes: String): String =
+        view.line(from, to, s"""class="$classes"""")
 
       def polygon(points: Seq[Point[Double]], classes: String): String =
         s"""<polygon class="$classes" points="${points.map(view.pixel).map(at => s"${number(at.x)},${number(at.y)}").mkString(" ")}"/>"""
@@ -61,9 +64,22 @@ object TurtleSceneSvg:
         text(Point(0, top), "y", "turtle-axis-name", dx = -16, dy = 12)))
       val axes = (xAxis.toList ++ yAxis.toList).flatten.map(Layer.Axes -> _)
 
-      val template = scene.template.map(line =>
-        Layer.Template -> segment(toBoard(line.start), toBoard(line.end), "turtle-line turtle-line--template"))
-      val lines = scene.lines.map(line => layer(line) -> segment(toBoard(line.start), toBoard(line.end), lineClasses(line), line.color))
+      def stroke(line: TurtleScene.RenderedLine): String =
+        val (start, end) = (view.pixel(toBoard(line.start)), view.pixel(toBoard(line.end)))
+        s"M${number(start.x)} ${number(start.y)}L${number(end.x)} ${number(end.y)}"
+
+      /** `lines` from the lowest layer to the highest, a run of lines of one layer with the same look as one path;
+        * `look` gives a line's layer and its class and color attributes.
+        */
+      def paths(lines: Seq[TurtleScene.RenderedLine], look: TurtleScene.RenderedLine => (Int, String)): Seq[(Int, String)] =
+        lines.map(line => look(line) -> stroke(line)).sortBy(_._1._1)
+          .foldLeft(List.empty[((Int, String), Vector[String])]) {
+            case ((drawn, strokes) :: earlier, (next, stroke)) if drawn == next => (drawn, strokes :+ stroke) :: earlier
+            case (runs, (next, stroke)) => (next, Vector(stroke)) :: runs
+          }.reverse.map { case ((layer, attributes), strokes) => layer -> s"""<path $attributes d="${strokes.mkString}"/>""" }
+
+      val template = paths(scene.template, _ => (Layer.Template, """class="turtle-line turtle-line--template""""))
+      val lines = paths(scene.lines, line => (layer(line), s"""class="${lineClasses(line)}"${colored(line.color)}"""))
       val texts = scene.texts.map(label => Layer.Texts -> text(toBoard(label.position), label.text, "turtle-text", color = label.color))
       val heading = for {
         position <- scene.marker.toList
@@ -119,9 +135,9 @@ object TurtleSceneSvg:
     def pixel(point: Point[Double]): Point[Double] =
       Point((point.x - bounds(0)) / (bounds(2) - bounds(0)) * width, (bounds(1) - point.y) / (bounds(1) - bounds(3)) * height)
 
-    def line(from: Point[Double], to: Point[Double], look: String, color: String = ""): String =
+    def line(from: Point[Double], to: Point[Double], look: String): String =
       val (start, end) = (pixel(from), pixel(to))
-      s"""<line $look x1="${number(start.x)}" y1="${number(start.y)}" x2="${number(end.x)}" y2="${number(end.y)}"$color/>"""
+      s"""<line $look x1="${number(start.x)}" y1="${number(start.y)}" x2="${number(end.x)}" y2="${number(end.y)}"/>"""
 
     /** `content`, escaped, at `at`, moved by `dx` and `dy` pixels. */
     def text(at: Point[Double], content: String, look: String, color: String = "", dx: Double = 0, dy: Double = 0): String =

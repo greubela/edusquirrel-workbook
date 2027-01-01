@@ -23,7 +23,7 @@
   },
   "caesarImage": {
     "image": "primmPythonExamples/caesar-chatgpt.jpg",
-    "caption": "Emperor Caesar hands an encrypted message to a messenger (edited).",
+    "caption": "Emperor Caesar hands an encrypted message to a messenger (edited)",
     "copyright": {
       "licence": "cc-by-nc-sa-4.0",
       "author": "ai"
@@ -64,7 +64,7 @@
     "markdown": "A `for` loop of this form repeats the code indented below it as many times as there are values in the variable `b`. The value currently visited is stored in the variable `a`.\n\nIf the variable `b` is a string, the loop runs once for each character in the string. Example: `for char in \"Hallo\":` returns `H`, `a`, `l`, `l`, `o` one after another."
   },
   "caesarHelper6Title": "Unicode table",
-  "caesarHelper6Text": "The Unicode table is a standardised mapping of characters to numbers. It ensures that characters stored as numbers show the same character on every digital device. Here, letters are represented by their Unicode values. An excerpt of the Unicode table for upper-case letters is in task 1.",
+  "caesarHelper6Text": "The Unicode table is a standardised mapping of characters to numbers. It ensures that characters stored as numbers show the same character on every digital device. Here, letters are represented by their Unicode values. An excerpt of the Unicode table for upper-case letters is in “Describe the code”.",
   "caesarT0Title": "Describe the code",
   "caesarT0Description": {
     "markdown": "In this task you analyse the code and understand what it does. Then you predict the code's output. **Do not run the code yet**; try to work out the output just by reading the code."
@@ -369,7 +369,7 @@
     "markdown": "Add a function `caesar_decrypt` to the code that decrypts a string previously encrypted with the Caesar cipher. As before, the function should take the parameters `text` and `shift`. Use the existing function `shift_character()` without changing it."
   },
   "caesarT4S0Hint0": "Think about how you can reverse the direction of the shift.",
-  "caesarT4S0Hint1": "Copy the original code or your version from task 4. Where can you reverse the direction?",
+  "caesarT4S0Hint1": "Copy the original code or your version from “Improve the code”. Where can you reverse the direction?",
   "caesarT4S0Hint2": {
     "markdown": "A possible approach for the function (still with gaps):\n\n```python\ndef caesar_decrypt(text, shift):\n    result = \"\"\n    for char in text:\n        # TODO\n    return result\n```"
   },
@@ -397,7 +397,7 @@
   "caesarT4S3Hint0": "Would it make sense to analyse how often letters occur in the text?",
   "caesarT4S3Hint1": {
     "image": "primmPythonExamples/caesar-buchstabenhaeufigkeit.png",
-    "caption": "Average letter frequency in German texts: E, N, I, R and S occur most often.",
+    "caption": "Average letter frequency in German texts: E, N, I, R and S occur most often",
     "copyright": {
       "licence": "cc-by-nc-sa-4.0",
       "author": "Maximilian Droste, data: Duden",
@@ -414,14 +414,14 @@
   },
   "caesarT5S0Image": {
     "image": "primmPythonExamples/vigenere-chatgpt.jpg",
-    "caption": "Abbot Blaise de Vigenère shows his encryption table (edited).",
+    "caption": "Abbot Blaise de Vigenère shows his encryption table (edited)",
     "copyright": {
       "licence": "cc-by-nc-sa-4.0",
       "author": "ai"
     }
   },
   "caesarT5S0Hint0": "Think about how you can adjust the shift for each letter of the text.",
-  "caesarT5S0Hint1": "Copy the original code or your version from task 4. Where do you have to adjust the shift?",
+  "caesarT5S0Hint1": "Copy the original code or your version from “Improve the code”. Where do you have to adjust the shift?",
   "caesarT5S0Hint2": {
     "markdown": "A possible approach for the function (still with gaps):\n\n```python\ndef vigenere_encrypt(text, key):\n    result = \"\"\n    key_length = len(key)\n    for i, char in enumerate(text):\n        # TODO\n    return result\n```"
   },
@@ -431,7 +431,7 @@
   },
   "notenImage": {
     "image": "primmPythonExamples/zeugnis_bearbeitet.jpg",
-    "caption": "A school report with various grades from very good to satisfactory (edited).",
+    "caption": "A school report with various grades from very good to satisfactory (edited)",
     "copyright": {
       "licence": "third-party",
       "author": "iStock/Bildungsministerium NRW",
@@ -734,7 +734,7 @@
   "checkBudget": "Spending of 18, 25 and 50 euros gives \"Budget eingehalten\", \"Budget überschritten\" and \"Budget stark überschritten\".",
   "shortAnswerCriterion": "The answer is right if its meaning matches the solution. Wording, spelling, capitalisation, articles, synonyms and the language (German, English or Danish) do not matter; a whole sentence is as right as a single word. For a wrong answer, do not give the solution away; say where in the code the learner should look again.",
   "programTextTitle": "The program text",
-  "comparePredictionHint0": "Look at your prediction from task 1 again and compare it step by step with what the program prints or draws.",
+  "comparePredictionHint0": "Look at your prediction from “Describe the code” again and compare it step by step with what the program prints or draws.",
   "comparePredictionHint1": "If the result differs, find the line from which your prediction no longer holds and think about what that command actually does.",
   "codeHelpersTitle": "Further explanations"
 }

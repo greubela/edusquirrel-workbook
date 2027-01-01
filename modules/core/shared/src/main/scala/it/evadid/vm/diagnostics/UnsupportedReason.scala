@@ -115,6 +115,8 @@ enum UnsupportedReason derives ReadWriter {
   case Lambdas
   case SliceStep
   case Slices
+  /** A negative bound of a part that is not known to count from the end, or of a value that would be computed twice. */
+  case SliceFromEnd
   case Ellipsis
   case ComplexNumbers
   case FStringFormat
@@ -185,7 +187,13 @@ enum UnsupportedReason derives ReadWriter {
   case ArduinoStructs
   case JavaTruthValue
   case ArrayItemsNeeded
+  /** A table's columns or value call a function, which Python's form would call for every row. */
+  case TableParts
   case SnapLocalVariable(name: String, block: String)
+  /** A list repeated in a list, which Snap's `reshape` flattens. */
+  case SnapRepeatedList
+  /** A part up to the end of a text that calls a function: Snap's block would call it again for the end. */
+  case SnapTextPart
   case SnapRemainder(left: String, right: String)
   case SnapOneProject(count: Int)
   case SnapSavedValue(variable: String)

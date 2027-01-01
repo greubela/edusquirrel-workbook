@@ -65,7 +65,7 @@ object SnapPalette {
           .fold(BlockCategory.Pen)(_.tab.category)
       case Print | PrintErr | PrintInline | PrintInlineErr => BlockCategory.Looks
       case FetchText => BlockCategory.Sensing
-      case ListIndexOf | ListRemoveAt | ListInsert | ListOf | ListFilled | ListGet | ListSet | ListAppend | ListLength |
+      case ListIndexOf | ListRemoveAt | ListInsert | ListOf | ListFilled | ListTable | ListGet | ListSet | ListAppend | ListLength |
            ListContains | ListFrom => BlockCategory.Lists
       case SetOf | SetAdd | SetRemove | SetContains | SetSize | SetFrom | SetUnion | SetIntersection | SetDifference |
            SetAddAll | SetRetainAll | SetRemoveAll | SetContainsAll => BlockCategory.Lists

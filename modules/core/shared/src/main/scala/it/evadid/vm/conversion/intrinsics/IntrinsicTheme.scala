@@ -11,7 +11,7 @@ import scala.collection.immutable.ListMap
 
 /** How a language writes a call of a shared built-in or library function: the call `path` with `arity` arguments (any
   * arity when none) means `meaning` of its arguments in the neutral layer, unless the program defines `shadowedBy`
-  * itself: a library it holds as its own definitions (Java's `WorkbookText`) or a Snap block. A name a built-in takes
+  * itself: a library it holds as its own definitions (Java's `WorkbookHelper`) or a Snap block. A name a built-in takes
   * shadows nothing, as reading renames a program's own definition of it ([[IntrinsicSpellings.reservedNames]]).
   * `meaning` gives none when the arguments do not fit (e.g. `Math.floor` of something other than a division).
   * A Snap block that names its function in a menu (`sqrt of`, `length of text`) has those `options` before its
