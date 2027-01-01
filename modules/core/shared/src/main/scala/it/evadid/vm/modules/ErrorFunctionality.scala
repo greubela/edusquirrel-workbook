@@ -7,7 +7,7 @@ import it.evadid.vm.naming.{BeEntityName, ErrorKind}
 import it.evadid.vm.types.BeDataType
 
 /** Errors as objects of built-in classes, one per [[ErrorKind]]: a program makes one with an optional message, throws it
-  * ([[it.evadid.vm.code.controlStructures.BeThrow]]) and catches it ([[it.evadid.vm.code.controlStructures.BeTry]]), where
+  * ([[it.evadid.vm.code.others.BeThrow]]) and catches it ([[it.evadid.vm.code.controlStructures.BeTry]]), where
   * all it can do with it is read its message or throw it again. Snap and Arduino C have no errors.
   *
   * | Operation | Python | Java |
