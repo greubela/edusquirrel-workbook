@@ -21,7 +21,7 @@ import it.evadid.workbook.elements.display.{ContentDisplay, WorkbookSubmissionEl
 import it.evadid.core.datastructures.language.AppLanguage.{English, EvaLanguage, German, Java, JavaScript, Python, SnapLanguage}
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.ShapeTarget
 import it.evadid.core.datastructures.geometry.{Line, Point}
-import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.core.datastructures.language.{LanguageMapContentId, MessageText}
 import it.evadid.workbook.session.user.User
 import it.evadid.workbook.content.WorkbookFactory
 import it.evadid.workbook.content.wip.PhishingMailboxData
@@ -94,7 +94,7 @@ case class CreateTestWorkbook() extends WorkbookFactory {
 
     def turns(corners: Int, step: Int) = TurtleGraphic(Seq.fill(corners)(Seq(TurtleCommand.Forward(60.0), TurtleCommand.Left(360.0 * step / corners))).flatten)
 
-    def shape(id: String, name: String, graphic: TurtleGraphic) = ExerciseSelection.Choice(key(name),
+    def shape(id: String, name: String, graphic: TurtleGraphic) = ExerciseSelection.Choice(MessageText.Entry(key(name)),
       ProgrammingExercise.recreateTurtleShape(ElementId(id), ProgrammingStateSnapStructured.mini.toBeExpression, ShapeTarget.Drawing(graphic),
         editorConfig = ProgrammingEditorConfig.beginnerTurtle.copy(allowedLanguages = List(SnapLanguage, Python, Java, EvaLanguage))))
 
@@ -246,8 +246,7 @@ case class CreateTestWorkbook() extends WorkbookFactory {
 
     // A Java answer runs as its shared program: tests call its methods through `run_function` (ProgrammingUnitTestGrader).
     def returns(method: String, cases: (String, Int)*) =
-      s"assert [run_function(\"$method\", arguments)[\"value\"] for arguments in [${cases.map(_._1).mkString(", ")}]] == " +
-        cases.map(_._2).mkString("[", ", ", "]")
+      ProgrammingUnitTestGrader.returnsCode(method, cases.map((arguments, value) => arguments -> value.toString)*)
 
     val firstTests = Seq(test("minimum", returns("minimum", "[3, 8]" -> 3, "[8, 3]" -> 3, "[-2, -5]" -> -5)),
       test("maximum", returns("maximum", "[3, 8]" -> 8, "[8, 3]" -> 8, "[-2, -5]" -> -2)))

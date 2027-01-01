@@ -2,7 +2,6 @@ package it.evadid.workbook.interactions.choice
 
 import it.evadid.workbook.interactions.ItemFeedback
 import it.evadid.workbook.abstractions.ElementId
-import java.time.Instant
 
 import it.evadid.workbook.support.OfflineController
 import it.evadid.workbook.sync.{UpdateImportance}
@@ -23,7 +22,9 @@ class WorkbookContentChoiceInteractionSpec extends FunSuite {
   private def id(s: String) = LanguageMapContentId(s"test/$s")
 
   private val texts = (0 to 2).map(i => id(s"option$i"))
+
   private def content(index: Int) = WorkbookContent(texts(index))
+
   private val single = WorkbookContentChoiceInteraction.of(ElementId("single"), id("prompt"), texts, expected = Some(Seq(0)))
   private val multiple = WorkbookContentChoiceInteraction.of(ElementId("multi"), id("prompt"), texts, multiple = true, expected = Some(Seq(0, 1)))
 
@@ -33,16 +34,16 @@ class WorkbookContentChoiceInteractionSpec extends FunSuite {
 
   test("single selection replaces the previous choice; stale unchecking is ignored") {
     val state = selected(single, 0, 1)
-    assertEquals(state.selected, Seq(content(1)))
+    assertEquals(state.selected, Set(content(1)))
     assert(single.isSelected(state, 1) && !single.isSelected(state, 0))
     assertEquals(single.select(state, 0, false), state)
-    assert(!single.select(state, 1, false).isAnswered)
+    assertEquals(single.select(state, 1, false), single.defaultValue)
   }
-  test("multiple choices retain selection and deselection events without duplicate selections") {
+  test("answers with the same options selected are equal, whatever was clicked before") {
     val state = selected(multiple, 1, 0)
-    assertEquals(state.selected.toSet, Set(content(0), content(1)))
+    assertEquals(state, selected(multiple, 0, 1))
     assertEquals(multiple.select(state, 0, true), state)
-    assertEquals(multiple.select(state, 0, false).selected, Seq(content(1)))
+    assertEquals(multiple.select(state, 0, false), selected(multiple, 1))
   }
   test("the grader compares the selection with the expected options and explains the chosen option") {
     val explained = single.copy(options = single.options.updated(2, single.options(2).copy(feedback = ItemFeedback(Some(id("wrong2")), Some(id("why2"))))))
@@ -70,7 +71,7 @@ class WorkbookContentChoiceInteractionSpec extends FunSuite {
   test("a choice without expected options records answers without a grader, single or multiple") {
     for (survey <- Seq(single, multiple).map(_.copy(expected = None))) {
       assert(survey.gradingElements.isEmpty)
-      assert(selected(survey, 0).isAnswered)
+      assertNotEquals(selected(survey, 0), survey.defaultValue)
       assertEquals(survey.wrongParts(selected(survey, 0)), Set.empty[Int])
     }
   }
@@ -84,7 +85,7 @@ class WorkbookContentChoiceInteractionSpec extends FunSuite {
     intercept[IllegalArgumentException](single.select(single.defaultValue, -1, true))
     intercept[IllegalArgumentException](single.select(single.defaultValue, 3, true))
     intercept[IllegalArgumentException](single.validateState(selected(multiple, 0, 1)))
-    intercept[IllegalArgumentException](single.validateState(ChoiceState(Seq(ChoiceSelectedEvent(Instant.now(), WorkbookContent(id("foreign")))))))
+    intercept[IllegalArgumentException](single.validateState(ChoiceState(Set(WorkbookContent(id("foreign"))))))
   }
   test("a right option's explanation shows once the choice is right, a wrong option's when it is chosen") {
     val built = WorkbookContentChoiceInteraction.of(ElementId("of"), id("q"), Seq(id("a"), id("b")), expected = Some(Seq(0)),
@@ -111,12 +112,12 @@ class WorkbookContentChoiceInteractionSpec extends FunSuite {
   }
   test("an answer written by the version deployed for the Monks workbook reads as the options it selected") {
     // Its events held whole options, with their grading.
-    val deployed = """{"selectionEvents":[
+    val deployed =
+      """{"selectionEvents":[
       {"timestamp":"2026-03-01T10:00:00Z","selected":{"content":{"$type":"IdBasedContent","id":"LangMapId(test/option1)"},"gradingForChoice":{"answerCorrectness":"Correct","feedbackIfChosen":"LangMapId(test/f)"}}},
       {"timestamp":"2026-03-01T10:00:01Z","selected":{"content":{"$type":"IdBasedContent","id":"LangMapId(test/option1)"},"gradingForChoice":null},"isSelected":false},
       {"timestamp":"2026-03-01T10:00:02Z","selected":{"content":{"$type":"IdBasedContent","id":"LangMapId(test/option2)"}}}]}"""
     val state = JsonText.read[ChoiceState](deployed)
-    assertEquals(state.selected, Seq(content(2)))
-    assertEquals(state.selectionEvents.map(_.isSelected), Seq(true, false, true))
+    assertEquals(state.selected, Set(content(2)))
   }
 }
