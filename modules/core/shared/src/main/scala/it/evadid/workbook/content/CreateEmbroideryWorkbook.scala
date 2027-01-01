@@ -289,7 +289,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
     PredictRunInteraction.withTextPrediction(ElementId("embroidery-" + id), pythonTurtle(program))
 
   /** A program, typed in Python, to change freely. Its line shows no drawing, which would give away what a run of
-    * `program` above it covers ([[run]]); the editor shows it beside what `program` draws unchanged, named `original`.
+    * `program` above it covers ([[predictRun]]); the editor shows it beside what `program` draws unchanged, named `original`.
     */
   private def changed(id: ElementId, program: String, original: LanguageMapContentId): ProgrammingExercise =
     ProgrammingExercise(id, pythonTurtle(program), ProgrammingEditorConfig.embroidery, previews = ExercisePreviews.Listed(Nil,
