@@ -77,8 +77,8 @@ object BeProgramInterpreter {
   /** How the reason of a run stopped at unfinished or unsupported source starts, before that source's first line. */
   val stoppedAt = "This part of the program cannot run: "
 
-  /** Runs `expression` from `entry`. A startup run executes `expression` as it is: the main method it starts at is
-    * already part of it ([[RunnableProgram]]).
+  /** Runs `expression` from `entry`, prepared for it ([[RunnableProgram.expression]]): a startup run executes it as it
+    * is, the main method it starts at already part of it; a call runs its definitions, which are all it holds, first.
     */
   def run(expression: BeExpression, entry: ProgramEntry = ProgramEntry.start,
       limits: ExecutionLimits = ExecutionLimits(), isCancelled: () => Boolean = () => false,
@@ -88,7 +88,7 @@ object BeProgramInterpreter {
     val finished = guarded(initial) {
       entry match {
         case _: ProgramEntry.Startup => run.interpret(expression, initial)
-        case ProgramEntry.Call(function, arguments) => run.callEntry(function, arguments, initial)
+        case ProgramEntry.Call(function, arguments) => run.callEntry(function, arguments, run.define(expression, initial))
       }
     }
     val argumentLists = finished.arguments.map(ref => finished.collections(ref) match {
@@ -223,8 +223,22 @@ object BeProgramInterpreter {
 
   /** One execution: its limits and cancellation check are fixed while each step returns a new [[State]]. */
   private final class Run(limits: ExecutionLimits, isCancelled: () => Boolean, inputs: ModuleInputs) {
-    /** Calls the program's function `name` directly; module variables are initialized by startup code, which this does not run. */
-    def callEntry(function: FunctionReference, arguments: Seq[ProgramValue], initial: State): State = {
+    /** `state` after the program's definitions. One that cannot be read defines nothing here: only a use of it fails. */
+    def define(expression: BeExpression, state: State): State = expression match {
+      case BeStartProgram(Some(definitions)) => definitions.body.foldLeft(state) {
+        case (current, _: BeSourcePlaceholder) => current
+        case (current, definition) => interpret(definition, current)
+      }
+      case other => interpret(other, state)
+    }
+
+    /** Calls the program's function `function` in `initial`, the state its definitions leave; a definition that failed
+      * ends the run.
+      */
+    def callEntry(function: FunctionReference, arguments: Seq[ProgramValue], initial: State): State =
+      if !initial.running then initial else call(function, arguments, initial)
+
+    private def call(function: FunctionReference, arguments: Seq[ProgramValue], initial: State): State = {
       val name = function.name
       val definition = function.definitionIn(initial.defs.values, arguments.size)
         .getOrElse(throw IllegalArgumentException(s"The program does not define $name."))

@@ -770,7 +770,6 @@
   "Message-RunStepsUnsupported": "This run cannot record single steps.",
   "Message-RunOnlyPythonSteps": "Only Python programs run line by line.",
   "Message-RunNoObservations": "The Python run does not observe lists or calls.",
-  "Message-RunNoCalls": "The Python run starts at the program's start only, not at a single function.",
   "Message-RunUnsupportedSource": {"template": "Parts of the program cannot run yet: _"},
   "Message-NothingToWrite": "The program has nothing to write.",
   "Message-Pattern-arduino-compound-assignment": "A compound assignment x op= y becomes x = x op y.",

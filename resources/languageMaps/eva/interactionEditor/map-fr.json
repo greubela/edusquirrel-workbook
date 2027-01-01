@@ -750,7 +750,6 @@
   "Message-RunStepsUnsupported": "Cette exécution ne peut pas enregistrer les étapes une à une.",
   "Message-RunOnlyPythonSteps": "Seuls les programmes Python s'exécutent ligne par ligne.",
   "Message-RunNoObservations": "L'exécution Python n'observe ni listes ni appels.",
-  "Message-RunNoCalls": "L'exécution Python démarre seulement au début du programme, pas à une seule fonction.",
   "Message-RunUnsupportedSource": {"template": "Des parties du programme ne peuvent pas encore s'exécuter : _"},
   "Message-NothingToWrite": "Le programme n’a rien à écrire.",
   "Message-Pattern-arduino-compound-assignment": "Une affectation x op= y devient x = x op y.",
