@@ -53,7 +53,6 @@ Instead of many hints in task texts, the editors get a tutorial told as a pictur
 | **Permission for the saliency maps** by Peter Eisert (autonomous weapons, marked `third-party`): ask him; Andre does this in person. | small, not a coding task |
 | **Author in the title bar.** A workbook's author (e.g. Maximilian Droste for PRIMM) shows in the workbook's title bar instead of a credits text in the overview. | small |
 | **Make the place of grading more obvious**, e.g. an arrow fading in beside the panel that points to the check button when nobody checks for 10 s after answering. Designed in its own thread. | medium |
-| **Low-threshold keyword check:** an accepted answer that counts when the text contains one of its words, ignoring case ("farb", "colo", "farve"), as a cheap alternative to LLM grading of short answers. | small |
 | **Embroidery file of a turtle drawing (DST)**, so that a drawing can be stitched on a machine; reference: [turtleShepherd.js](https://github.com/backface/turtlestitch/blob/master/stitchcode/turtleShepherd.js). In the same place, the drawing as PNG (`SvgImage.png` exists, used only by the cluster lab). (#85, #71) | medium |
 | **Teachers adapt a workbook for their class:** leave out sections or tasks (or put a text in their place), switch hints on or off (privacy). The workbook editor can already remove elements from a copy, but learners cannot open the copy ([workbook editor: open work](../workbook-editor/open-work.md)). Needs a design of its own. (#97) | larger |
 
@@ -95,3 +94,5 @@ with existing interactions; implementing them in full needs a new interaction, e
 ## On hold
 
 - Event hat block, flowchart tooltips, run status.
+- **Low-threshold keyword check:** an accepted answer that counts when the text contains one of its words, ignoring case
+  ("farb", "colo", "farve"), as a cheap alternative to LLM grading of short answers. Little benefit expected.
