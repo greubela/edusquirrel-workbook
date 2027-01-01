@@ -200,7 +200,7 @@ object CreatePrimmPythonWorkbook {
     case Instruction(runsProgram: Boolean)
     /** Predicts what the sheet's turtle program draws, in words or, with `drawings`, by picking among what these
       * programs (its own among them) draw, then runs it ([[PredictRunInteraction]]), once per
-      * sheet. The run is saved under the task that compares both, where it stood first. */
+      * sheet. The run is saved under the task that compares both. */
     case PredictedRun(drawings: Seq[String] = Nil)
     case Text
     /** A number field ([[NumberInteraction]]), whole unless `value` is not, explained by `<key>Explanation`
