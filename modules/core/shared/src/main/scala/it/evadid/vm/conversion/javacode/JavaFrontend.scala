@@ -54,7 +54,7 @@ private[conversion] object JavaFrontend extends TextFrontend {
 
   /** The normalizing patterns a module applies on its own, in order. */
   private val localNormalizing: Vector[ProgramPattern[JavaCompilationUnit[Normalized]]] =
-    Vector(ProgramPattern(RedundantParenthesesLeftOut), ProgramPattern(LiftNestedMethods[Normalized]()))
+    Vector(ProgramPattern(RedundantParenthesesLeftOut), ProgramPattern(ImplicitSuperCallLeftOut), ProgramPattern(LiftNestedMethods[Normalized]()))
 
   /** The Normalized layer of a whole read program, in order. */
   val normalizing: LayerRewrites[JavaCompilationUnit[Parsed], JavaCompilationUnit[Normalized]] = LayerRewrites(Vector.empty, NormalizeJava,

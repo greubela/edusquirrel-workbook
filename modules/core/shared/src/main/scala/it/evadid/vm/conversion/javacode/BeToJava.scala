@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.javacode
 
+import it.evadid.vm.conversion.ClassHierarchy
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.naming.SourceNames
 import it.evadid.vm.diagnostics.{Diagnostic, UnsupportedReason}
@@ -88,6 +89,7 @@ private[vm] object BeToJava {
     import names.*
 
     private val nodes = root.subtree
+    private val hierarchy = ClassHierarchy.of(root)
     /** Counters of counting loops, which Java declares as `int`. */
     private val loopCounters: Set[BeDefineVariable] = nodes.collect { case loop: BeFor => loop.variable }.toSet
     private val usedNames: Set[String] = nodes.collect {
@@ -460,13 +462,24 @@ private[vm] object BeToJava {
     private def defineClass(owner: BeDefineClass, scope: JavaScope): (String, JavaScope) = {
       val inner = scope.copy(declared = owner.attributes.map(attribute => entityName(attribute.signature.name)).toSet, ownClass = Some(owner.reference))
       val fields = owner.staticAttributes.map(attributeLine(_, "static ", inner)) ++ owner.attributes.map(attributeLine(_, "", inner))
-      val (methods, after) = owner.functions.foldLeft((Vector.empty[String], inner)) { case ((done, current), method) =>
-        val (text, next) = function(method, current)
-        (done :+ text, next)
+      // Java hands on no constructor: a class that is made as its superclass is, with values, has one passing them on.
+      val passing = Option.when(owner.constructor.isEmpty && hierarchy.construction(owner).inputs.nonEmpty)(hierarchy.constructor(owner))
+      val reported = passing.fold(inner)(_ => inner.reporting(JavaWritingPatterns.InheritedConstructorWritten.written(className(owner.name))))
+      val (methods, after) = (passing.toList ++ owner.functions).foldLeft((Vector.empty[String], reported)) { case ((done, current), method) =>
+        val (text, next) = function(withoutImplicitSuper(method), current)
+        (done :+ (if hierarchy.overrides(owner, method.signature) then s"@${JavaUnsupported.overrideAnnotation}\n$text" else text), next)
       }
+      val superclass = owner.superclass.fold("")(superclass => s" extends ${className(superclass.name)}")
       val groups = Seq(fields.mkString("\n")).filter(_.nonEmpty) ++ methods
-      s"${modifier(owner.visibility)}class ${className(owner.name)} {${if groups.isEmpty then "" else "\n" + indent(groups.mkString("\n\n"))}\n}" ->
+      s"${modifier(owner.visibility)}class ${className(owner.name)}$superclass {${if groups.isEmpty then "" else "\n" + indent(groups.mkString("\n\n"))}\n}" ->
         scope.reportedIn(after)
+    }
+
+    /** `constructor` without a first call `super()`, which Java makes anyway. */
+    private def withoutImplicitSuper(constructor: BeDefineFunction): BeDefineFunction = constructor.body.body.span(_.isInstanceOf[BeSingleLineComment]) match {
+      case (comments, (call: BeFunctionCall) :: rest) if call.callsSuperConstructor && call.arguments.isEmpty =>
+        constructor.copy(body = constructor.body.copy(body = comments ++ rest))
+      case _ => constructor
     }
 
     /** Java's access modifier, with its space; package-private has none. */

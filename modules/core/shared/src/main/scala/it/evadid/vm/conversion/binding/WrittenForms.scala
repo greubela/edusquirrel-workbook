@@ -40,6 +40,11 @@ private[conversion] trait WrittenForms {
     */
   def attributeTyped(owner: String, name: String, dataType: BeDataType, isStatic: Boolean): Option[PatternInfo] = None
 
+  /** The pattern reporting the method `method` of the class `owner`, which overrides one of a superclass without the
+    * source saying so, as written with that mark.
+    */
+  def overriding(owner: String, method: String): Option[PatternInfo] = None
+
 }
 
 private[conversion] object WrittenForms {

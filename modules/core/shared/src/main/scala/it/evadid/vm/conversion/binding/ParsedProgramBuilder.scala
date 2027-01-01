@@ -19,7 +19,7 @@ import it.evadid.vm.code.defining.{
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment, BeSourceDefinition, BeSourceDefinitionKind}
 import it.evadid.vm.conversion.layer.StructureType
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
-import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeUseValue}
+import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeSuperInstance, BeUseValue}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
 import it.evadid.vm.conversion.binding.SymbolTable.{CurrentlyKnownStructures, ParseContext, ParsedSources}
@@ -228,10 +228,10 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
     assignment <- assignedTo(variable, built)
   } yield assignment
 
-  private def assignedTo(variable: BeDefineVariable, built: BeExpression): ParseStep[BeExpression] = {
+  private def assignedTo(variable: BeDefineVariable, built: BeExpression): ParseStep[BeExpression] = ParseStep.inspect(_.hierarchy).flatMap { hierarchy =>
     if variable.variableType != BeDataType.AnyType && inferredType(built) != BeDataType.AnyType &&
       !(Set(BeDataType.Int, BeDataType.Numeric)(variable.variableType) && Set(BeDataType.Int, BeDataType.Numeric)(inferredType(built))) &&
-      !variable.variableType.canTakeValuesFrom(inferredType(built)).possibleWithoutSyntaxErrors then
+      !hierarchy.fits(inferredType(built), variable.variableType) then
       ParseStep.pure(BeAssignVariable(variable, BeExpressionUnsupported(written(built), Some(language), UnsupportedReason.VariableTypeChanged)))
     else takenAs(built, variable.variableType).map(BeAssignVariable(variable, _))
   }
@@ -300,7 +300,7 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
     */
   private def staticFields(definition: S.ClassDef, context: ParseContext, sources: ParsedSources): (List[BeDefineAttribute], ParsedSources) = {
     val owner = {
-      val named = BeDefineClass(BeEntityName.fromCodeString(definition.name))
+      val named = BeDefineClass(BeEntityName.fromCodeString(definition.name), superclass(definition))
       named.withFunctions(definition.methods.map(methodSignature(named.reference, _).defined()))
     }
     val (read, after) = definition.fields.filter(_.isStatic).foldLeft((Vector.empty[BeDefineAttribute], sources)) { case ((done, sources), field) =>
@@ -325,10 +325,14 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
   private def fieldSource(field: S.Field, built: BeExpression, sources: ParsedSources): ParsedSources =
     field.origin.fold(sources)(sources.statement(built, _))
 
+  private def superclass(definition: S.ClassDef): Option[BeReference.OfClass] =
+    definition.superclass.map(name => BeReference.OfClass(BeEntityName.fromCodeString(name)))
+
   private def classSignatures(definition: S.ClassDef, context: ParseContext): (BeDefineClass, ParsedSources) = {
     val (attributes, instanceSources) = fields(definition, context)
     val (statics, sources) = staticFields(definition, context, instanceSources)
-    val owner = BeDefineClass(BeEntityName.fromCodeString(definition.name), attributes, staticAttributes = statics, visibility = definition.visibility)
+    val owner = BeDefineClass(BeEntityName.fromCodeString(definition.name), superclass(definition), attributes, staticAttributes = statics,
+      visibility = definition.visibility)
     (owner.withFunctions(definition.methods.map(methodSignature(owner.reference, _).defined())), sources)
   }
 
@@ -342,7 +346,10 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
         .copy(result = result(method.returnType).map(_.variableType)), method.parameters)
       val (code, after) = body(method.body).run(methodContext)
       val built = signature.defined(code)
-      (done :+ built, method.origin.fold(after.sources)(after.sources.function(_, built)))
+      val recorded = method.origin.fold(after.sources)(after.sources.function(_, built))
+      val marked = Option.when(!method.marksOverriding && context.hierarchy.overrides(signatures, signature))(
+        forms.overriding(definition.name, method.name)).flatten
+      (done :+ built, method.origin.zip(marked).fold(recorded)((span, pattern) => recorded.appliedAt(pattern, span)))
     }
     val built = signatures.withFunctions(methods)
     val reported = definition.origin.zip(ParsedProgramBuilder.classNameWritten(language, definition.name)).fold(sources)((span, pattern) => sources.appliedAt(pattern, span))
@@ -461,6 +468,12 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
         (if operator == NeutralOperator.Power then coerced(argument, parameter.variableType) else ParseStep.pure(argument)).map(parameter -> _))
       .map(arguments => BeFunctionCall(function, arguments.toMap))
 
+  /** The item type of a new collection of `items`: the one they share, objects of several classes their nearest common one. */
+  private def commonType(items: Seq[BeExpression]): ParseStep[BeDataType] = ListFunctionality.commonType(items) match {
+    case BeDataType.AnyType => ParseStep.inspect(_.hierarchy.commonClass(items.map(_.staticInformationExpression.staticType)).getOrElse(BeDataType.AnyType))
+    case shared => ParseStep.pure(shared)
+  }
+
   private def entries(parsed: Seq[(NeutralExpression, NeutralExpression)]): ParseStep[List[(BeExpression, BeExpression)]] =
     ParseStep.traverse(parsed)((key, value) => for {
       builtKey <- expression(key)
@@ -529,8 +542,8 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
   }
 
   private def expression(parsed: NeutralExpression): ParseStep[BeExpression] = parsed match {
-    case E.SetOf(items, element) => arguments(items).map(built =>
-      SetFunctionality.of(built, element.map(dataType).getOrElse(ListFunctionality.commonType(built))))
+    case E.SetOf(items, element) => arguments(items).flatMap(built =>
+      commonType(built).map(common => SetFunctionality.of(built, element.map(dataType).getOrElse(common))))
     case E.DictOf(pairs, types) => entries(pairs).map(built => types match {
       case Some((key, value)) => DictFunctionality.of(built, dataType(key), dataType(value))
       case None => DictFunctionality.of(built, ListFunctionality.commonType(built.map(_._1)), ListFunctionality.commonType(built.map(_._2)))
@@ -543,8 +556,8 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
                                           NeutralCollectionOperation.ToDict), receiver, Seq()) => expression(receiver).map(copied(operation, _, receiver))
     case E.CollectionOperation(operation, _, values) =>
       ParseStep.pure(BeExpressionUnsupported(s"$operation", Some(language), UnsupportedReason.OperationValues(operation.toString, values.size)))
-    case E.ListOf(items, element) => arguments(items).map(built =>
-      ListFunctionality.of(built, element.map(dataType).getOrElse(ListFunctionality.commonType(built))))
+    case E.ListOf(items, element) => arguments(items).flatMap(built =>
+      commonType(built).map(common => ListFunctionality.of(built, element.map(dataType).getOrElse(common))))
     case E.ListFilled(length, value, element) => for {
       size <- expression(length)
       item <- expression(value)
@@ -574,6 +587,8 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
     case E.TypeDefault => expression(E.Literal(TypeEvidence.defaultLiteral(BeDataType.AnyType)))
     case E.Self => ParseStep.inspect(_.currentClass.map(owner => BeCurrentInstance(owner.reference))
       .getOrElse(BeExpressionUnsupported(syntax.selfKeyword, Some(language), UnsupportedReason.SelfOutsideClass)))
+    case E.Super => ParseStep.inspect(_.currentClass.flatMap(_.superclass).map(BeSuperInstance(_))
+      .getOrElse(BeExpressionUnsupported("super", Some(language), UnsupportedReason.Construct("super"))))
     case E.Name(name) =>
       ParseStep(_.assignVariable(name, BeDataType.AnyType)).map(variable => BeUseValue(BeUseValueReference(variable), Some(variable)))
     case E.Unary(NeutralOperator.Not, call: (E.Call | E.MethodCall)) => expression(call).flatMap(value =>
@@ -600,6 +615,7 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
     } yield call
     case E.Member(receiver, name) => calls.memberAccess(receiver, name)
     case E.Construct(className, values) => arguments(values).flatMap(calls.construct(className, _))
+    case E.ConstructSuper(values) => arguments(values).flatMap(calls.constructSuper)
     case E.ListOperation(NeutralListOperation.Slice, receiver, Seq(start, end), written, fromEnd) => for {
       list <- expression(receiver)
       from <- indexOf(list, receiver, start, fromEnd)
@@ -668,6 +684,7 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
     case E.Name(name) => name
     case E.Literal(raw) => raw
     case E.Self => syntax.selfKeyword
+    case E.Super => "super"
     case E.Member(receiver, name) => s"${describe(receiver)}.$name"
     case E.Unsupported(source, _, _) => source
     case other => other.toString
@@ -757,11 +774,13 @@ private[conversion] object ParsedProgramBuilder {
       BehaviorDifference.diagnostic(difference, span))
   }
 
-  /** The patterns binding a part of a read language reports: everywhere [[decimalLiteral]] and [[sameTypeConversion]],
+  /** The patterns binding a part of a read language reports: everywhere [[decimalLiteral]], [[sameTypeConversion]] and
+    * what inheriting adds ([[Inheritance]]),
     * and the forms the language's writer writes otherwise ([[ReadLanguageProfile.writtenForms]]); none of its own for a
     * language binding does not read.
     */
-  def patterns(profile: Option[ReadLanguageProfile]): Vector[PatternInfo] = Vector(decimalLiteral, sameTypeConversion, classNameCapitalized) ++
+  def patterns(profile: Option[ReadLanguageProfile]): Vector[PatternInfo] = Vector(decimalLiteral, sameTypeConversion, classNameCapitalized,
+    Inheritance.superConstructorWritten) ++
     profile.toVector.flatMap(_.writtenForms.patterns)
 
   /** Relevant: written back, a class `math` reads `class Math`, its uses too. Java and Python write a class's name in
@@ -798,12 +817,13 @@ private[conversion] object ParsedProgramBuilder {
     * The neutral parts have passed the reading patterns ([[it.evadid.vm.conversion.Pipelines.neutralReading]]).
     */
   def bindParts(parts: Seq[(ParsedProgramBuilder, NeutralProgram)], dependencies: Set[BeDependency], readsSnap: Boolean): Result = {
-    val inferred = ParsedTypeInference.infer(NeutralProgram(parts.flatMap(_._2.statements))).statements
+    val read = Inheritance.read(parts.flatMap(_._2.statements))
+    val inferred = Inheritance.typesChecked(ParsedTypeInference.infer(NeutralProgram(read.statements)).statements)
     val bounds = parts.map(_._2.statements.size).scanLeft(0)(_ + _)
     val bound = parts.map(_._1).zip(bounds.zip(bounds.tail).map((from, to) => inferred.slice(from, to)))
     val classes = bound.flatMap((builder, statements) => statements.collect { case definition: S.ClassDef => builder -> definition })
     val named = classes.foldLeft(ParseContext.initial(CurrentlyKnownStructures.fromKnown(SymbolTable.knownStructures(dependencies)), dependencies, readsSnap = readsSnap)) {
-      case (context, (_, definition)) => context.registerClass(definition.name, BeDefineClass(BeEntityName.fromCodeString(definition.name)))
+      case (context, (builder, definition)) => context.registerClass(definition.name, BeDefineClass(BeEntityName.fromCodeString(definition.name), builder.superclass(definition)))
     }
     val declared = classes.foldLeft(named) { case (context, (builder, definition)) =>
       context.registerClass(definition.name, builder.classSignatures(definition, context)._1)
@@ -814,9 +834,9 @@ private[conversion] object ParsedProgramBuilder {
       case definition: S.ClassDef => definition.name
     }.toSet, overloaded(inferred))
     // Signatures and variables the source leaves untyped and inference typed, as their writers write them.
-    val sources = parts.flatMap(_._2.statements).zip(inferred).zip(bounds.zip(bounds.tail).zip(parts.map(_._1))
+    val sources = read.statements.zip(inferred).zip(bounds.zip(bounds.tail).zip(parts.map(_._1))
         .flatMap { case ((from, to), builder) => Seq.fill(to - from)(builder) })
-      .foldLeft(reserved.sources) { case (sources, ((read, typed), builder)) => builder.typesReported(read, typed, sources) }
+      .foldLeft(read.reported.foldLeft(reserved.sources)((sources, report) => sources.appliedAt(report._1, report._2))) { case (sources, ((read, typed), builder)) => builder.typesReported(read, typed, sources) }
     val (blocks, context) = ParseStep.traverse(bound.toList)((builder, statements) =>
       builder.block(statements).map(block => block -> builder.arranged(block))).run(reserved.withSources(_ => sources))
     // A definition a language's arrangement leaves out (Python's empty entry function) is no source function.

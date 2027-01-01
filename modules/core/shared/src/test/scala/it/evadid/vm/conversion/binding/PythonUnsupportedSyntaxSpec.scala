@@ -49,7 +49,7 @@ class PythonUnsupportedSyntaxSpec extends FunSuite {
       "@lru_cache(None)\ndef cached(n):\n    return n" -> "Decorators with arguments or dotted names",
       "@functools.cache\ndef cached(n):\n    return n" -> "Decorators with arguments or dotted names",
       "@dataclass\nclass Point:\n    x: int" -> "Decorators on a class are not supported",
-      "class Names(make_base()):\n    pass" -> "Inheritance (a class deriving from another)",
+      "class Names(make_base()):\n    pass" -> "A class can derive from one class only",
       "for i, x in enumerate([1, 2]):\n    forward(x)" -> "A loop over a collection needs one variable",
       "for x in 3:\n    forward(x)" -> "Only lists, sets, dictionaries and texts can be iterated")
   }

@@ -143,8 +143,13 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
       throw ProgrammingConversionException(error.diagnostic.copy(location = Some(node.location)))
   }
 
-  /** A class being read: its fields, and whether each of its methods is static, by name and number of parameters. */
-  private final case class Owner(name: String, fields: Map[String, JavaVariableDeclaration[Adjusted]], methods: Map[(String, Int), Boolean], isStatic: Boolean) {
+  /** A field as a class's code sees it: the class that declares it, and whether it is static. */
+  private final case class OwnerField(holder: String, isStatic: Boolean)
+
+  /** A class being read: its fields, and whether each of its methods is static, by name and number of parameters, its own
+    * and the inherited ones.
+    */
+  private final case class Owner(name: String, fields: Map[String, OwnerField], methods: Map[(String, Int), Boolean], isStatic: Boolean) {
     /** Whether the method `name` a call passes `arity` arguments to is static: the overload of that many parameters, else the first. */
     def isStaticMethod(name: String, arity: Int): Option[Boolean] =
       methods.get(name -> arity).orElse(methods.collectFirst { case ((`name`, _), static) => static })
@@ -325,7 +330,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
   }
 
   private def classDefinition(definition: JavaClassDef[Adjusted]): NeutralStatement = {
-    val source = s"class ${definition.name}"
+    val source = definition.span.relativeText(this.source(definition))
     val members = definition.members.filterNot(member => member.isTrivia || member.isInstanceOf[JavaClassDef[Adjusted]])
     val fields = members.collect { case field: JavaVariableDeclaration[Adjusted] => field }
     val methods = members.collect { case method: JavaMethodDef[Adjusted] => method }
@@ -335,13 +340,20 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     if memberReason.nonEmpty then S.Unsupported(source, memberReason.get, unparsable = false)
     else if members.exists(_.isInstanceOf[JavaUnparsable[Adjusted]]) then S.Unsupported(source, UnsupportedReason.UnfinishedSyntax, unparsable = true)
     else {
-      val owner = Owner(definition.name, fields.map(field => field.name -> field).toMap,
-        methods.filterNot(_.name == definition.name).map(method => (method.name, method.parameters.size) -> method.isStatic).toMap, isStatic = false)
+      val inherited = facts.lineage(definition.name).tail.reverse.flatMap(name => facts.inheriting.get(name).map(name -> _))
+      val owner = Owner(definition.name,
+        inherited.flatMap((holder, members) => members.fields.map((name, static) => name -> OwnerField(holder, static))).toMap ++
+          fields.map(field => field.name -> OwnerField(definition.name, field.isStatic)),
+        inherited.flatMap(_._2.methods).toMap ++
+          methods.filterNot(_.name == definition.name).map(method => (method.name, method.parameters.size) -> method.isStatic), isStatic = false)
       val parsedMethods = methods.map { method =>
         val kind = if method.returnType.isEmpty && method.name == definition.name then NeutralFunctionKind.Constructor
         else if method.isStatic then NeutralFunctionKind.StaticMethod else NeutralFunctionKind.Method
-        function(method, kind, Scope(Some(owner.copy(isStatic = kind == NeutralFunctionKind.StaticMethod)), Map.empty))
-          .copy(visibility = visibility(method.modifiers))
+        val read = function(method, kind, Scope(Some(owner.copy(isStatic = kind == NeutralFunctionKind.StaticMethod)), Map.empty))
+        val callsSuperSilently = kind == NeutralFunctionKind.Constructor && definition.superclass.nonEmpty &&
+          !method.body.exists(_.subtree.exists(_.isInstanceOf[JavaConstructorCall[?]]))
+        read.copy(visibility = visibility(method.modifiers), marksOverriding = method.annotations.exists(_.name == JavaUnsupported.overrideAnnotation),
+          body = if callsSuperSilently then S.Evaluate(E.ConstructSuper(Nil)) +: read.body else read.body)
       }
       // A static field is the class's own variable; inside the class its name means `Owner.name`.
       val constructed = parsedMethods.find(_.kind == NeutralFunctionKind.Constructor).fold(Set.empty[String])(constructor => startingAssignments(constructor.body))
@@ -349,7 +361,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
         field.value.map(expression(_, Scope(Some(owner.copy(isStatic = field.isStatic)), Map.empty)))
           .orElse(Option.unless(constructed(field.name))(startingValue(parsedType(field.javaType)))), isStatic = field.isStatic,
         visibility = visibility(field.modifiers), origin = Some(field.location)))
-      S.ClassDef(definition.name, parsedFields, parsedMethods, source, visibility(definition.modifiers), Some(definition.location))
+      S.ClassDef(definition.name, parsedFields, parsedMethods, source, visibility(definition.modifiers), Some(definition.location), definition.superclass)
     }
   }
 
@@ -369,6 +381,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
 
     def assigned(statements: List[NeutralStatement], known: Set[String]): Set[String] = statements match {
       case S.Comment(_) :: rest => assigned(rest, known)
+      case S.Evaluate(E.ConstructSuper(arguments), _) :: rest if arguments.forall(readsOnly(_, known)) => assigned(rest, known)
       case S.AssignMember(E.Self, name, value, _) :: rest if readsOnly(value, known) => assigned(rest, known + name)
       case _ => known
     }
@@ -707,6 +720,9 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
       !scope.locals.contains(owner) && (scope.locals.contains(name) || scope.unsupported.contains(name)) =>
       E.Unsupported(s"$owner.$name", reason = UnsupportedReason.LocalHidesField(name))
     case JavaFieldAccess(_, receiver, name) => E.Member(expression(receiver, scope), name)
+    case _: JavaSuper[Adjusted] => E.Super
+    // Java's constructor of a class with a superclass calls the superclass's, `super()` where it does not say so.
+    case JavaConstructorCall(_, _, arguments) => E.ConstructSuper(arguments.map(expression(_, scope)))
     case JavaNew(_, javaType, arguments, _) => E.Construct(javaType.spelling, arguments.map(expression(_, scope)))
     // An assignment used as a value; a loop's update is read by the loop.
     case other: JavaAssignmentExpression[Adjusted] => construct(text(other))
@@ -719,7 +735,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
   private def qualified(path: Seq[String], scope: Scope): NeutralExpression =
     path match {
       case Seq(only) if !scope.locals.contains(only) && scope.owner.exists(_.fields.get(only).exists(_.isStatic)) =>
-        E.Member(E.Name(scope.owner.get.name), only)
+        E.Member(E.Name(scope.owner.get.fields(only).holder), only)
       case Seq(only) if !scope.locals.contains(only) && scope.owner.exists(owner => owner.fields.contains(only) && !owner.isStatic) => E.Member(E.Self, only)
       case _ => E.read(path, Set("this"))
     }
