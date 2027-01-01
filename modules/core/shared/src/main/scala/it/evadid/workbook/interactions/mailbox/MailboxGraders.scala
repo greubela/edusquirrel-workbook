@@ -7,16 +7,31 @@ import upickle.default.ReadWriter
 
 import scala.concurrent.Future
 
-/** The learner's check of the sorting: every exercise message must lie in its expected folder. */
-case class MailSortingGrader() extends WorkbookInteractionGrader[MailboxState, MailboxGradingInfo] derives ReadWriter {
+/** How many of `total` exercise mails left the inbox (`sorted`) and lie in their expected folder (`correct`). */
+case class MailSortingResult(total: Int, sorted: Int, correct: Int) derives ReadWriter {
+  def completed: Boolean = total > 0 && sorted == total
+
+  def passed: Boolean = completed && correct == total
+}
+
+/** What a mailbox's graders report beside their verdict: the sorting, or how many links were followed unchecked. */
+enum MailboxGradingInfo derives ReadWriter {
+  case Sorting(result: MailSortingResult)
+  case UncheckedLinks(count: Int)
+}
+
+/** The learner's check of the sorting: every one of `mails`, the exercise mails, must lie in its expected folder. */
+case class MailSortingGrader(mails: Seq[Mail]) extends WorkbookInteractionGrader[MailboxState, MailboxGradingInfo] derives ReadWriter {
   def persistedName: String = MailSortingGrader.codec.persistedName
 
   override val importance = GradingImportance.REQUIRED_TEST
   override val runningBehavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY
   override val gradingEntity = FeedbackEntity.TestEntity
 
-  override protected def handleGrading(state: MailboxState, context: ExecutionContextInformation): Future[Assessment[MailboxGradingInfo]] =
-    Future.successful(Assessment(MailSortingGrader.status(state.sortingResult), None, Some(state.gradingInfo)))
+  override protected def handleGrading(state: MailboxState, context: ExecutionContextInformation): Future[Assessment[MailboxGradingInfo]] = {
+    val result = Mailbox(mails, state).sortingResult
+    Future.successful(Assessment(MailSortingGrader.status(result), None, Some(MailboxGradingInfo.Sorting(result))))
+  }
 }
 
 object MailSortingGrader {
@@ -28,7 +43,9 @@ object MailSortingGrader {
     else Verdict.PartiallyCorrect
 }
 
-/** Optional: no link was followed without checking its real destination first (see [[MailboxState.uncheckedLinkClicks]]). */
+/** Optional: no link was ever followed without checking its real destination first ([[MailboxState.uncheckedLinks]]), in
+  * the graded answer or an earlier one: taking the answer back does not undo a click.
+  */
 case class MailLinkCheckGrader() extends WorkbookInteractionGrader[MailboxState, MailboxGradingInfo] derives ReadWriter {
   def persistedName: String = MailLinkCheckGrader.codec.persistedName
 
@@ -36,9 +53,17 @@ case class MailLinkCheckGrader() extends WorkbookInteractionGrader[MailboxState,
   override val runningBehavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY
   override val gradingEntity = FeedbackEntity.TestEntity
 
+  override def readsHistory: Boolean = true
+
   override protected def handleGrading(state: MailboxState, context: ExecutionContextInformation): Future[Assessment[MailboxGradingInfo]] =
-    Future.successful(Assessment(if (state.uncheckedLinkClicks.isEmpty) Verdict.Correct else Verdict.Incorrect,
-      None, Some(state.gradingInfo)))
+    handleGrading(state, GradingEvidence.none[MailboxState], context)
+
+  override protected def handleGrading(state: MailboxState, evidence: GradingEvidence[MailboxState],
+      context: ExecutionContextInformation): Future[Assessment[MailboxGradingInfo]] = {
+    val unchecked = (state +: evidence.answers.map(_.value)).flatMap(_.uncheckedLinks).toSet
+    Future.successful(Assessment(if unchecked.isEmpty then Verdict.Correct else Verdict.Incorrect, None,
+      Some(MailboxGradingInfo.UncheckedLinks(unchecked.size))))
+  }
 }
 
 object MailLinkCheckGrader {

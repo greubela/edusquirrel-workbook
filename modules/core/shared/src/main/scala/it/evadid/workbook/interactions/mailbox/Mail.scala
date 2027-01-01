@@ -5,8 +5,8 @@ import it.evadid.workbook.abstractions.InteractionEditorLabel
 import upickle.default.*
 import upickle.implicits.key
 
-/** An immutable message. Where it lies and whether it was read follow from the [[MailboxEvent]]s of a
-  * [[MailboxState]]; `initialFolder` is its placement before any event and `expectedFolder` the exercise answer.
+/** An immutable message. Where it lies and whether it was read follow from the learner's answer
+  * ([[Mailbox]]); `initialFolder` is its placement before that and `expectedFolder` the exercise answer.
   * `timestamp` is the date the message displays: fictional teaching data, intentionally text rather than an
   * `Instant`, since it is no point in time of the learner's interaction. The sender's name, the subject and the body
   * are [[MailText]]s, read in the page's language; the sender's address, the date and link targets stay as written,
@@ -22,13 +22,13 @@ case class Mail(id: String, sender: String, senderName: MailText, subject: MailT
       case MailText.Entry(id) => entry(id)
       case MailText.Written(written) => written
     }
+
     MailTexts(shown(senderName), shown(subject), shown(body))
   }
 }
 
 /** A text of a mail: an authored mail's language-map entry ([[MailText.Entry]]), or what a learner wrote
-  * ([[MailText.Written]]). Written text is saved as a plain string, so states that hold mails as plain strings load
-  * with their texts as written.
+  * ([[MailText.Written]]). Written text is saved as a plain string, so sent mails read as written.
   */
 enum MailText {
   case Entry(id: LanguageMapContentId)

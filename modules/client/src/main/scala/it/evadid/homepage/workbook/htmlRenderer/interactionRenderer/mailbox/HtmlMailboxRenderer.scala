@@ -15,13 +15,13 @@ case object HtmlMailboxRenderer extends AnswerView.Factory[MailboxFormat.type, M
     val state = answer.answer
     // Messages that a failed check found in a wrong folder are marked until the answer changes.
     val misplaced = answer.wrongParts.map(_.flatMap(element.mails.lift).map(_.id)).distinct
-    AnswerView.Card(InteractionEditorLabel.MailEditor("Title"), preview(fullInfo, state),
+    AnswerView.Card(InteractionEditorLabel.MailEditor("Title"), preview(fullInfo, state.signal.map(element.mailbox)),
       () => MailboxEditor(fullInfo, element, state, misplaced))
   }
 
-  private def preview(fullInfo: FullInfo, state: Var[MailboxState]): Element =
+  private def preview(fullInfo: FullInfo, mailbox: Signal[Mailbox]): Element =
     div(cls := "mail-preview",
       p(text <-- fullInfo.signals.textSignal(InteractionEditorLabel.MailEditor("Simulation"))),
       ul(MailFolder.values.toSeq.map(f => li(span(text <-- fullInfo.signals.textSignal(f.label)), " · ",
-        span(text <-- state.signal.map(_.mailsIn(f).size.toString))))))
+        span(text <-- mailbox.map(_.mailsIn(f).size.toString))))))
 }

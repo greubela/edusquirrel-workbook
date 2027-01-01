@@ -15,7 +15,7 @@ import java.util.UUID
   */
 case class MailboxEditor(fullInfo: FullInfo, interaction: MailboxInteraction, answer: Var[MailboxState],
     misplacedMails: Signal[Set[String]] = Val(Set.empty)) extends Editor[MailboxState] {
-  private val controller = new MailboxEditorController(answer, interaction.allowCompose)
+  private val controller = new MailboxEditorController(answer, interaction.mails, interaction.allowCompose)
 
   import controller.*
   import MailboxEditor.Label
@@ -57,18 +57,18 @@ case class MailboxEditor(fullInfo: FullInfo, interaction: MailboxInteraction, an
     moveAction(Label.Mark, MailFolder.MARKED),
     moveAction(Label.Archive, MailFolder.ARCHIVE),
     moveAction(Label.Delete, MailFolder.TRASH),
-    action(Label.Unread, selected.combineWith(answer.signal).map((m, s) => m.exists(s.isRead)))(unread()),
+    action(Label.Unread, selected.combineWith(mailbox).map((m, box) => m.exists(box.isRead)))(unread()),
     moveAction(Label.Restore, MailFolder.INBOX))
 
   private def folderList: Element = navTag(cls := "mail-folders", aria.label <-- labelText(Label.Folders),
     MailFolder.values.toSeq.map(f => button(typ := "button",
       cls("is-selected") <-- folder.signal.map(_ == f), aria.pressed <-- folder.signal.map(v => (v == f).toString),
       span(MailboxEditor.icons(f)), span(text <-- labelText(f.label)),
-      span(cls := "mail-count", text <-- answer.signal.map(_.mailsIn(f).size.toString)),
+      span(cls := "mail-count", text <-- mailbox.map(_.mailsIn(f).size.toString)),
       onClick --> (_ => selectFolder(f)))))
 
   private def mailList: Element = div(cls := "mail-list", role := "list",
-    children <-- mails.combineWith(selection.signal, answer.signal, misplacedMails).map { (ms, chosen, current, misplaced) =>
+    children <-- mails.combineWith(selection.signal, mailbox, misplacedMails).map { (ms, chosen, current, misplaced) =>
       if (ms.isEmpty) List(p(text <-- labelText(Label.EmptyFolder))) else ms.map(m => button(
         typ := "button", cls := "mail-list-item", cls("is-unread") := !current.isRead(m),
         cls("answer-part--wrong") := misplaced(m.id),
