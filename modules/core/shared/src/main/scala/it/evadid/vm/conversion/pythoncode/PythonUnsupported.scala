@@ -18,9 +18,11 @@ import it.evadid.vm.conversion.neutral.NeutralOperator
 private[conversion] object PythonUnsupported {
   private val yieldReason = Reason.Construct("yield")
 
-  /** A target the shared tree assigns: a name, a dotted name (`self.size`) or one subscript of either (`items[0]`). */
+  /** A target the shared tree assigns: a name, a dotted name (`self.size`) or one entry of either (`items[0]`), also
+    * inside another one (`grid[0][1]`).
+    */
   private def assignable(target: PythonExpression[Normalized]): Boolean = target match {
-    case PythonSubscript(_, receiver, Vector(index)) => dotted(receiver) && !index.isInstanceOf[PythonSlice[?]]
+    case PythonSubscript(_, receiver, Vector(index)) => assignable(receiver) && !index.isInstanceOf[PythonSlice[?]]
     case other => dotted(other)
   }
 

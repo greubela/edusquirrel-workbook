@@ -70,9 +70,9 @@ class PythonUnsupportedSyntaxSpec extends FunSuite {
       "a = b = 0" -> "Chained assignments",
       "a, b = 1, 2" -> "Unpacking assignments",
       "first, *rest = [1, 2, 3]" -> "Unpacking assignments",
-      "grid = [[0]]\ngrid[0][0] = 1" -> "This assignment target is not supported",
+      "grid = [[0]]\ngrid[0][0:1] = [1]" -> "This assignment target is not supported",
       "xs = [1, 2]\nxs[0:1] = [3]" -> "This assignment target is not supported",
-      "grid = [[0]]\ngrid[0][0] += 1" -> "This assignment target is not supported",
+      "grid = [[0]]\ngrid[0:1][0] = [1]" -> "This assignment target is not supported",
       "size: Optional[int] = None" -> "This type annotation is not supported",
       "try:\n    forward(1)\nexcept ValueError as error:\n    pass" -> "try is not supported")
   }

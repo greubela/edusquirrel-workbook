@@ -60,6 +60,9 @@ class IntrinsicFeaturesSpec extends FunSuite {
     check("def word():\n    print('asked')\n    return 'squirrel'\n\nt = 'ISBN 978'\nprint(t[0:4])\nprint(t[5:])\nprint(t[:2] + t[-2:])\nprint(t[3:3] + '.')\nprint(word()[2:])\n",
       "ISBN\n978\nIS78\n.\nasked\nuirrel\n")
   }
+  test("one cell of a list of lists is set in every language") {
+    check("grid = [[1, 2], [3, 4]]\nrow = 1\ngrid[row][0] = 7\ngrid[0][row] += 5\nprint(grid[1][0])\nprint(grid[0][1])\nprint(grid[1][1])\n", "7\n7\n4\n")
+  }
   test("removing a list item returns it as well as changing the list") {
     check("items = [2, 4, 6]\nprint(items.pop(1))\nprint(len(items))\nprint(items[1])\n", "4\n2\n6\n")
   }
