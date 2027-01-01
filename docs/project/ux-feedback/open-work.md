@@ -72,6 +72,7 @@ From the review of all migrated workbooks. Andre wants all three; the open quest
 | --- | --- |
 | **Further kinds of prediction.** [Predict and run](../../lookandfeel/predict-run.md) asks for the prediction in words so far; authors choose the kind (`PredictionKind`). To decide, each as a kind with its own factory method: a small drawing tool (the image editor for sketch tasks above), a single choice, also of drawings, or others. The compression workbook's `PreviousAnswer` could be replaced by it. | medium |
 | **Value tables instead of free text.** Questions about values while a program runs, such as `i mod 2` in embroidery 5.1 (seven number fields), become an `AnswerTableInteraction` with expected values. No new type; values computed from a run are left out. | small, content |
+| **Verify progress.** An interaction that shows the navigation of some sections or tasks again and turns green once a requirement such as “two of these three sections” is met; the learner ticks nothing, as the workbook knows what was done. First use: the phishing workbook, which states the requirement as text until then. “x of y” exists for the exercises of one box (`ExerciseSelection.required`, `InteractionProgress.ofSelection`), not yet across sections: reuse that rule. To decide: what counts as done for a section, and whether it is an interaction at all, as it has no answer of its own. | medium |
 
 ### Image recognition workbook
 
