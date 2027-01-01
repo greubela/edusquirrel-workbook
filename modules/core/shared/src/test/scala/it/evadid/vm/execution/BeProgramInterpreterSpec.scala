@@ -1,11 +1,12 @@
 package it.evadid.vm.execution
 
 import it.evadid.vm.code.defining.BeFunctionKind
-import it.evadid.vm.state.ProgramFixtures
+import it.evadid.vm.conversion.ProgrammingStateConverter
+import it.evadid.vm.state.{ProgramFixtures, ProgrammingState}
 
 import it.evadid.vm.execution.StaticRuns.*
 
-import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
+import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.vm.execution.data.ListCommand
 
 import it.evadid.vm.modules.BeModules
@@ -239,5 +240,20 @@ class BeProgramInterpreterSpec extends FunSuite {
         val run = python(source)
         assert(!run.completed && run.status.toString.contains(message), s"$source: ${run.status}")
       }
+  }
+
+  test("a position below 0 counts from the end in Python, and stops a program of another language") {
+    val python = ProgrammingState.fromRaw("i = 0\nxs = [3, 5, 8]\nword = 'ISBN'\nxs.insert(i - 1, 7)\nprint(xs[i - 1])\nprint(word[i - 1])\n", Python)
+    val java = ProgrammingStateConverter.convertToLanguage(python, Java).orThrow
+    val snap = ProgrammingStateConverter.convertToLanguage(python, SnapLanguage).orThrow
+    assertEquals(ProgramRun.of(python).outcome, ExecutionOutcome.Completed)
+    assertEquals(python.toBeExpression.startupRun.stdout, "8\nN\n")
+    Seq(java, snap).foreach(state => assert(ProgramRun.of(state).outcome.isInstanceOf[ExecutionOutcome.Failed], state))
+
+    val read = "i = 0\nxs = [3, 5, 8]\nword = 'ISBN'\n"
+    Seq("print(xs[i - 1])", "print(word[i - 1])", "xs[i - 1] = 2").foreach { use =>
+      val inJava = ProgrammingStateConverter.convertToLanguage(ProgrammingState.fromRaw(read + use + "\n", Python), Java).orThrow
+      assert(ProgramRun.of(inJava).outcome.isInstanceOf[ExecutionOutcome.Failed], use)
+    }
   }
 }

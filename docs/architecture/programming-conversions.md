@@ -198,9 +198,9 @@ Built-in classes `List`, `Set`, `Dict` (`vm/modules/ListFunctionality`, `SetFunc
 - Indices count from 0 (Snap's shifted); negative ones count from the end of lists and texts, as in Python. Reading
   Python writes a literal one of a variable or attribute with the length (`xs[-1]` → `xs[len(xs) - 1]`, `xs.pop(-1)`
   alike; `NeutralExpression.Index.fromEnd`) and reports it. Any other (`make()[-1]`, `xs[-n]`, `xs.insert(-1, v)`) stays
-  in the tree, and the writers of the other languages write it as it stands and report it (`PositionsFromEnd`). The
-  interpreter runs the shared tree, so there a position below 0 counts from the end whatever language the program is
-  written in: Java's `xs.get(-1)` and Snap's `item 0 of` yield the last item, where Java stops and Snap yields nothing. A part's negative bound that cannot be written with the length (`t[-n:]`,
+  in the tree, and the writers of the other languages write it as it stands and report it (`PositionsFromEnd`). A static run
+  of Python or of a shared tree counts a position below 0 from the end, one of another language stops there
+  (`RunnableProgram.countsFromEnd`); in Pyodide, such a program runs as the Python its tree prints and counts from the end. A part's negative bound that cannot be written with the length (`t[-n:]`,
   `words[0][-2:]`) is unsupported. Collections are mutable, insertion-ordered, shared by reference; reading a missing key or resizing
   while iterating stops the run.
 - New-set operations (`a | b`) are only the whole right side of an assignment (`SetFunctionality.placed`); Java writes a

@@ -71,19 +71,17 @@ final case class ProgramExecution(
   * variables, while their parameters and locals end with the call.
   */
 object BeProgramInterpreter {
-  /** A position in a list or text of `size`: a negative one counts from the end, as in Python. */
-  private def fromEnd(position: Double, size: Int): Double = if position < 0 then position + size else position
-
   /** How the reason of a run stopped at unfinished or unsupported source starts, before that source's first line. */
   val stoppedAt = "This part of the program cannot run: "
 
   /** Runs `expression` from `entry`. A startup run executes `expression` as it is: the main method it starts at is
-    * already part of it ([[RunnableProgram]]).
+    * already part of it ([[RunnableProgram]]). `countsFromEnd`: whether a position below 0 in a list or text counts from
+    * the end, as the shared tree means it, or stops the run ([[RunnableProgram.countsFromEnd]]).
     */
   def run(expression: BeExpression, entry: ProgramEntry = ProgramEntry.start,
       limits: ExecutionLimits = ExecutionLimits(), isCancelled: () => Boolean = () => false,
-      inputs: ModuleInputs = ModuleInputs.none): ProgramExecution = {
-    val initial = State.initial(expression).copy(robot = inputs.world(RobotFunctionality.moduleName))
+      inputs: ModuleInputs = ModuleInputs.none, countsFromEnd: Boolean = true): ProgramExecution = {
+    val initial = State.initial(expression).copy(robot = inputs.world(RobotFunctionality.moduleName), countsFromEnd = countsFromEnd)
     val run = Run(limits, isCancelled, inputs)
     val finished = guarded(initial) {
       entry match {
@@ -191,7 +189,13 @@ object BeProgramInterpreter {
       origins: Vector[BeExpression] = Vector.empty,
 
       /** The robot's world after the robot commands recorded so far, if the run was given one. */
-      robot: Option[RobotWorld] = None) {
+      robot: Option[RobotWorld] = None,
+
+      /** Whether a position below 0 counts from the end ([[position]]). */
+      countsFromEnd: Boolean = true) {
+    /** The place `position` names in a list or text of `size`; one below 0 that does not count from the end stays so. */
+    def position(position: Double, size: Int): Double = if countsFromEnd && position < 0 then position + size else position
+
     def observeCall(function: BeFunctionSignature): State = {
       val reference = function.reference
       if !running then this else copy(executedCalls = executedCalls.updated(reference, executedCalls.getOrElse(reference, 0) + 1))
@@ -401,7 +405,7 @@ object BeProgramInterpreter {
         }
 
         def position(value: Value): Int = {
-          val index = fromEnd(number(value), items.size)
+          val index = evaluated.position(number(value), items.size)
           if index != math.rint(index) || index < 0 || index >= items.size then
             throw IndexOutOfBoundsException(s"The list has no item at position ${text(value)}; it holds ${items.size} items.")
           index.toInt
@@ -453,9 +457,10 @@ object BeProgramInterpreter {
             val index = position(arguments.head)
             (items(index), evaluated.copy(collections = evaluated.collections.updated(reference, Stored.ListItems(items.patch(index, Nil, 1)))))
           case BeIntrinsic.ListInsert =>
-            // Before the start is the start, as in Python.
-            val index = math.max(0, fromEnd(number(arguments.head), items.size))
-            require(index == math.rint(index) && index <= items.size, "The insertion position is outside the list.")
+            val place = evaluated.position(number(arguments.head), items.size)
+            // Counted from the end, before the start is the start, as in Python.
+            val index = if evaluated.countsFromEnd then math.max(0, place) else place
+            require(index == math.rint(index) && index >= 0 && index <= items.size, "The insertion position is outside the list.")
             grown(Stored.ListItems(items.patch(index.toInt, Vector(arguments(1)), 0)))
           case BeIntrinsic.ListSlice =>
             val (start, end) = (number(arguments.head), number(arguments(1)))
@@ -535,7 +540,7 @@ object BeProgramInterpreter {
       case (Some(Value.Ref(ref)), (value, after)) if after.arguments.headOption.contains(ref) =>
         def whole(item: Value) = number(item).toInt
 
-        def position(item: Value) = fromEnd(number(item), size).toInt
+        def position(item: Value) = after.position(number(item), size).toInt
 
         val command = intrinsic match {
           case BeIntrinsic.ListGet => Some(ListCommand.Get(position(arguments.head), whole(value)))
@@ -864,7 +869,7 @@ object BeProgramInterpreter {
         call.signature.intrinsic.get match {
           case BeIntrinsic.TextLength => Value.Num(receiver.length.toDouble)
           case BeIntrinsic.TextLetter =>
-            val index = fromEnd(number(arguments(1)), receiver.length)
+            val index = state.position(number(arguments(1)), receiver.length)
             require(index == math.rint(index) && index >= 0 && index < receiver.length, "The text index is outside the text.")
             Value.Text(receiver.charAt(index.toInt).toString)
           case BeIntrinsic.TextSlice =>

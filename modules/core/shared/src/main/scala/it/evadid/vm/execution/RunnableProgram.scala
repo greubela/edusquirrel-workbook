@@ -44,6 +44,14 @@ final case class RunnableProgram private(state: ProgrammingState, entry: Program
 
   private lazy val writtenPython: Option[Vector[ProgramFile]] = RunnableProgram.writtenPython(state)
 
+  /** Whether a position below 0 in a list or text counts from the end in a static run: in Python and in a shared tree,
+    * which means it so. A program of another language stops there, as in Java.
+    */
+  def countsFromEnd: Boolean = state match {
+    case _: ProgrammingStateBeExpression => true
+    case _ => RunnableProgram.runsAsWritten(state)
+  }
+
   /** The program read once ([[ProgrammingStateConverter.reading]]): [[expression]], [[sites]] and the tree tests run
     * derive from this one reading, as the sites name the nodes of the tree it read ([[ReadState]]).
     */

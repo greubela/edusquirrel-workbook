@@ -38,7 +38,7 @@ object ProgramRun {
       case Left(reason) => unreadable(reason)
       case Right(program) => run.inputs.missing(program.expression).fold {
         try {
-          val execution = BeProgramInterpreter.run(program.expression, run.entry, run.limits, isCancelled, run.inputs)
+          val execution = BeProgramInterpreter.run(program.expression, run.entry, run.limits, isCancelled, run.inputs, runnable.countsFromEnd)
           ProgramRunRecord.Console(run, execution.status, ProgramLog(runnable.startNotes(Instant.EPOCH) ++
             log(execution, origin => runnable.sites.get(SourceIdentity(origin)))),
             RunObservations(execution.argumentLists, execution.listCommands, execution.returnValue, execution.executedCalls))
