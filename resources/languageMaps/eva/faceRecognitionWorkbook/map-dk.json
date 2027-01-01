@@ -235,7 +235,7 @@
   },
   "s8AssignTitle": "Tilordning af rigtige ansigter",
   "s8AssignLead": {
-    "markdown": "Da hvert ansigt i LFW-ansigtsdatabasen allerede er tilordnet en person, danner vi ikke klynger nu, men går ud fra, at de allerede findes.\n\nI databasen er der værdivektorer fra op til 40 billeder af hver af de otte personer. Af hver person tages et billede mere, som ikke er i databasen, og det tilordnes en person ved hjælp af k-nærmeste-naboer-algoritmen. Lysbillederne i den næste opgave viser for forskellige værdier af k, hvilken person hvert af de otte billeder blev tilordnet. Det sidste lysbillede er en oversigt."
+    "markdown": "Da hvert ansigt i LFW-ansigtsdatabasen allerede er tilordnet en person, danner vi ikke klynger nu, men går ud fra, at de allerede findes.\n\nI databasen er der værdivektorer fra op til 40 billeder af hver af de otte personer. Af hver person tages et billede mere, som ikke er i databasen, og det tilordnes en person ved hjælp af k-nærmeste-naboer-algoritmen."
   },
   "s8AssignK1": {
     "markdown": "**k = 1: 2 ud af 8 korrekte**\n\n| Billede af | tilordnet til | Resultat |\n| --- | --- | --- |\n| Ariel Sharon | Hugo Chávez | forkert |\n| Colin Powell | Tony Blair | forkert |\n| Donald Rumsfeld | Gerhard Schröder | forkert |\n| George W. Bush | Colin Powell | forkert |\n| Gerhard Schröder | Gerhard Schröder | korrekt |\n| Hugo Chávez | Tony Blair | forkert |\n| Junichiro Koizumi | Junichiro Koizumi | korrekt |\n| Tony Blair | Donald Rumsfeld | forkert |"
@@ -269,7 +269,7 @@
   },
   "s8ObserveTitle": "Observationer om k",
   "s8Observe": {
-    "markdown": "**Beskriv**, hvad du kan observere ved forskellige værdier for k. Hvor godt virker algoritmen?\n\nLæg mærke til, ved hvilke værdier for k algoritmen virker meget godt eller dårligt."
+    "markdown": "**Beskriv**, hvad du kan observere ved forskellige værdier for k. Hvor godt virker algoritmen?\n\nLysbillederne viser for forskellige værdier af k, hvilken person hvert af de otte billeder blev tilordnet. Det sidste lysbillede er en oversigt.\n\nLæg mærke til, ved hvilke værdier for k algoritmen virker meget godt eller dårligt."
   },
   "s8ReasonsTitle": "Årsager til forkerte tilordninger",
   "s8Reasons": {
