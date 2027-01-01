@@ -10,7 +10,6 @@ import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.{DerivedContentV
 import it.evadid.homepage.workbook.htmlRenderer.{AnswerBinding, AnswerView, DomElementCollection, HtmlRenderFactory}
 import it.evadid.workbook.abstractions.InteractionFormat.{PredictRunInteractionFormat, State}
 import it.evadid.workbook.abstractions.{InteractionEditorLabel, InteractionFormat, WorkbookInteractionElement}
-import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.history.InteractionHistory
 import it.evadid.homepage.control.analysis.ProgramAnalyzer
