@@ -1,29 +1,33 @@
 package it.evadid.vm.execution.behaviour
 
 import it.evadid.vm.conversion.printing.NumberText
+import it.evadid.vm.naming.ErrorKind
 
 /** The values programs compute with in the shared runtime: numbers (booleans are 1 and 0), text and collections (lists,
-  * sets and dictionaries). A collection value refers to a [[StoredCollection]] of the run, so variables and parameters
+  * sets and dictionaries) and errors. A collection value refers to a [[StoredCollection]] of the run, so variables and parameters
   * that hold the same collection see its changes.
   */
 enum RuntimeValue {
   case Num(value: Double)
   case Text(value: String)
   case Ref(index: Int)
+  case Error(kind: ErrorKind, message: String)
   case Nothing
 
   /** This value to compute with: text that spells a number counts as that number, as in Snap. */
   def number: Double = this match {
     case Num(number) => number
-    case Text(text) => text.trim.toDoubleOption.getOrElse(throw IllegalArgumentException(s"The text \"$text\" is not a number."))
-    case Ref(_) => throw IllegalArgumentException("A list, set or dictionary is not a number.")
-    case Nothing => throw IllegalArgumentException("None is not a number.")
+    case Text(text) => text.trim.toDoubleOption.getOrElse(ProgramError.raise(ErrorKind.InvalidNumber, s"The text \"$text\" is not a number."))
+    case Ref(_) => ProgramError.raise(ErrorKind.General, "A list, set or dictionary is not a number.")
+    case Error(_, _) => ProgramError.raise(ErrorKind.General, "An error is not a number.")
+    case Nothing => ProgramError.raise(ErrorKind.General, "None is not a number.")
   }
 
   def text: String = this match {
     case Text(text) => text
     case Num(number) => NumberText(number)
     case Ref(_) => "collection"
+    case Error(_, message) => message
     case Nothing => "None"
   }
 
@@ -37,7 +41,7 @@ enum RuntimeValue {
   def truthy: Boolean = this match {
     case Num(number) => number != 0
     case Text(text) => text.nonEmpty
-    case Ref(_) => true
+    case Ref(_) | Error(_, _) => true
     case Nothing => false
   }
 }

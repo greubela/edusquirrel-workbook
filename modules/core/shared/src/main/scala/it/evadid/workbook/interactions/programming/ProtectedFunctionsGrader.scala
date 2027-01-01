@@ -5,7 +5,7 @@ import it.evadid.core.util.io.JsonText
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported}
-import it.evadid.vm.code.controlStructures.{BeFor, BeForEach}
+import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeTry}
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeFunctionCall, BeMemberAccess, BeUseValue}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.{BeDataType, BeUseValueReference}
@@ -120,6 +120,7 @@ object ProtectedFunctionsGrader {
       case value: BeUseValue => value.copy(contextIfKnown = value.contextIfKnown.map(untyped))
       case loop: BeFor => loop.copy(variable = untyped(loop.variable))
       case loop: BeForEach => loop.copy(variable = untyped(loop.variable))
+      case attempt: BeTry => attempt.copy(handlers = attempt.handlers.map(handler => handler.copy(variable = handler.variable.map(untyped))))
       case access: BeMemberAccess => access.copy(attribute = unresolved(access.attribute))
       case assignment: BeAssignMember => assignment.copy(attribute = unresolved(assignment.attribute))
       case call: BeFunctionCall =>

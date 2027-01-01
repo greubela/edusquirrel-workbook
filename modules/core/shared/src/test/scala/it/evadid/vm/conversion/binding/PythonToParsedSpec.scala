@@ -122,13 +122,13 @@ class PythonToParsedSpec extends FunSuite {
     assert(evaluated.exists { case E.Unsupported(_, _, _) => true; case _ => false }, evaluated)
   }
 
-  test("subscript assignments replace list items and try statements are unsupported") {
+  test("subscript assignments replace list items and finally is unsupported") {
     parse("items[0] = 1\n") match {
       case Seq(S.AssignIndex(E.Name("items"), E.Literal("0"), E.Literal("1"), true, _)) => ()
       case other => fail(s"Unexpected $other")
     }
-    parse("try:\n    x = 1\nexcept ValueError:\n    pass\n") match {
-      case Seq(S.Unsupported(_, reason, _, _, _)) => assertEquals(reason, UnsupportedReason.Construct("try"))
+    parse("try:\n    x = 1\nfinally:\n    pass\n") match {
+      case Seq(S.Unsupported(_, reason, _, _, _)) => assertEquals(reason, UnsupportedReason.Construct("finally"))
       case other => fail(s"Unexpected $other")
     }
   }

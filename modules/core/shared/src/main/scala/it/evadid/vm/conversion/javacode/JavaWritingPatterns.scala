@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.conversion.layer.{Messages}
 import it.evadid.core.datastructures.language.AppLanguage.Java
-import it.evadid.vm.conversion.writing.{NamesKeptApart, PositionsFromEnd, WritingPattern}
+import it.evadid.vm.conversion.writing.{ErrorKindsWritten, NamesKeptApart, PositionsFromEnd, WritingPattern}
 
 /** What Java cannot hold as the shared tree has it: changes [[BeToJava]] makes as it writes, as only it knows the
   * values' types and the scope there, and reports where it makes them; and what it writes as it stands although Java means
@@ -66,5 +66,6 @@ private[conversion] object JavaWritingPatterns {
   val PositionsFromEnd: PositionsFromEnd = new PositionsFromEnd(Java, "java", Messages("PositionFromEndStops", _))
 
   /** Java's patterns, in the order the catalogue lists them. */
-  val all: Vector[WritingPattern] = Vector(PrintedValuesJoined, LoopVariablesKept, NamesKeptApart, UntypedAsObject, InheritedConstructorWritten, PositionsFromEnd)
+  val all: Vector[WritingPattern] = Vector(PrintedValuesJoined, LoopVariablesKept, NamesKeptApart, UntypedAsObject, InheritedConstructorWritten, PositionsFromEnd,
+    ErrorKindsWritten(Java, "java"))
 }

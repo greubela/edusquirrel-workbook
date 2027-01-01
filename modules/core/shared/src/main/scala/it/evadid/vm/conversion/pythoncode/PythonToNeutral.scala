@@ -181,6 +181,10 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
     case PythonIf(_, condition, thenBlock, elseBlock) => Seq(S.If(expression(condition), block(thenBlock), elseBlock.fold(Nil)(block)))
     case loop@PythonWhile(_, condition, body, _) => Seq(S.While(expression(condition), block(body), Some(loop.location)))
     case loop: PythonFor[Adjusted] => forLoop(loop)
+    case PythonRaise(_, Some(error), _) => Seq(S.Throw(expression(error)))
+    case PythonRaise(_, None, _) => throw IllegalStateException("A raise without an error reached the lowering.")
+    case PythonTry(_, body, handlers, _, _) => Seq(S.Try(block(body), handlers.map(handler =>
+      S.Handler(handler.exception.map(text).mkString, handler.name, block(handler.body)))))
     case definition: PythonFunctionDef[Adjusted] =>
       if names.insideFunction then Seq(unsupported(definition, UnsupportedReason.NestedFunctions))
       // `@staticmethod` is a method's; outside a class it has no shared form (PythonUnsupported decides the others).

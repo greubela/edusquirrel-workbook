@@ -116,6 +116,9 @@ trait SourceSyntax {
 
   /** The head of a loop over the items of the written `collection`. */
   def forEachHead(variable: String, collection: String): String
+
+  /** The head of a handler of errors of the class `caught`. */
+  def handlerHead(caught: String): String
 }
 
 /** The mark of a language's tabs and choices, which the client draws as an icon. */
