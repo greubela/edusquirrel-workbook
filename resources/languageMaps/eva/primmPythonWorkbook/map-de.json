@@ -203,23 +203,23 @@
     }
   },
   "turtleEinstiegHelper0Title": {
-    "markdown": "`from turtle import *`"
+    "markdown": "`import turtle`"
   },
   "turtleEinstiegHelper0Text": {
     "markdown": "Mit diesem Befehl wird die Bibliothek `turtle` in das Programm geladen. Diese Bibliothek stellt alle Funktionen und Befehle zur Verfügung, die für die Turtle-Grafik benötigt werden."
   },
   "turtleEinstiegHelper1Title": {
-    "markdown": "`pencolor()`"
+    "markdown": "`turtle.pencolor()`"
   },
   "turtleEinstiegHelper1Text": {
     "markdown": "Mit dieser Funktion wird die Stiftfarbe der Turtle-Grafik geändert. Die Farbe kann durch einen Farbnamen (z.B. `\"red\"`) oder einen Farbcode (z.B. `#FF0000`) angegeben werden."
   },
   "turtleEinstiegHelper2Title": {
-    "markdown": "`forward()`"
+    "markdown": "`turtle.forward()`"
   },
   "turtleEinstiegHelper2Text": "Mit diesem Code wird die Turtle um einen bestimmten Betrag vorwärts bewegt. Der Betrag wird in Pixeln angegeben und kann durch eine Zahl in den runden Klammern bestimmt werden.",
   "turtleEinstiegHelper3Title": {
-    "markdown": "`right()`"
+    "markdown": "`turtle.right()`"
   },
   "turtleEinstiegHelper3Text": "Mit diesem Code wird die Turtle um einen bestimmten Betrag nach rechts gedreht. Der Betrag wird in Grad angegeben und kann durch eine Zahl in den runden Klammern bestimmt werden.",
   "turtleEinstiegT0Title": "Den Code beschreiben",
@@ -237,52 +237,52 @@
   "turtleEinstiegT1S1Task": "Vergleiche das Ergebnis mit deiner Vorhersage und erkläre, ob und warum deine Vorhersage korrekt war oder warum das Ergebnis abweicht.",
   "turtleEinstiegT2Title": "Den Code analysieren",
   "turtleEinstiegT2S0Task": {
-    "markdown": "Welchen Wert erwartet der Code in der Funktion `pencolor()` (z. B. in Zeile 3) zwischen den beiden runden Klammern?"
+    "markdown": "Welchen Wert erwartet der Code in der Funktion `turtle.pencolor()` (z. B. in Zeile 3) zwischen den beiden runden Klammern?"
   },
   "turtleEinstiegT2S0Hint0": {
-    "markdown": "Überlege, was die Funktion `pencolor()` macht und welche Art von Information sie benötigt, um die Stiftfarbe zu ändern."
+    "markdown": "Überlege, was die Funktion `turtle.pencolor()` macht und welche Art von Information sie benötigt, um die Stiftfarbe zu ändern."
   },
   "turtleEinstiegT2S0Explanation": {
-    "markdown": "In der Funktion `pencolor()` wird eine Farbe angegeben, die die Stiftfarbe der Turtle-Grafik ändert. Dabei können entweder Farbnamen (z. B. `'red'`) oder Farbwerte (z. B. `#FF0000`) verwendet werden."
+    "markdown": "In der Funktion `turtle.pencolor()` wird eine Farbe angegeben, die die Stiftfarbe der Turtle-Grafik ändert. Dabei können entweder Farbnamen (z. B. `'red'`) oder Farbwerte (z. B. `#FF0000`) verwendet werden."
   },
   "turtleEinstiegT2S1Task": {
-    "markdown": "Welchen Wert erwartet der Code in der Funktion `forward()` (z. B. in Zeile 4) zwischen den beiden runden Klammern?"
+    "markdown": "Welchen Wert erwartet der Code in der Funktion `turtle.forward()` (z. B. in Zeile 4) zwischen den beiden runden Klammern?"
   },
   "turtleEinstiegT2S1Hint0": {
-    "markdown": "Überlege, was die Funktion `forward()` macht und welche Art von Information sie benötigt, um die Bewegung der Turtle zu bestimmen."
+    "markdown": "Überlege, was die Funktion `turtle.forward()` macht und welche Art von Information sie benötigt, um die Bewegung der Turtle zu bestimmen."
   },
   "turtleEinstiegT2S1Explanation": {
-    "markdown": "In der Funktion `forward()` wird eine Zahl angegeben, die bestimmt, wie viele Pixel die Turtle vorwärts bewegt wird."
+    "markdown": "In der Funktion `turtle.forward()` wird eine Zahl angegeben, die bestimmt, wie viele Pixel die Turtle vorwärts bewegt wird."
   },
   "turtleEinstiegT2S2Task": {
-    "markdown": "Welchen Wert erwartet der Code in der Funktion `right()` (z. B. in Zeile 5) zwischen den beiden runden Klammern?"
+    "markdown": "Welchen Wert erwartet der Code in der Funktion `turtle.right()` (z. B. in Zeile 5) zwischen den beiden runden Klammern?"
   },
   "turtleEinstiegT2S2Hint0": {
-    "markdown": "Überlege, was die Funktion `right()` macht und welche Art von Information sie benötigt, um die Drehung der Turtle zu bestimmen."
+    "markdown": "Überlege, was die Funktion `turtle.right()` macht und welche Art von Information sie benötigt, um die Drehung der Turtle zu bestimmen."
   },
   "turtleEinstiegT2S2Explanation": {
-    "markdown": "In der Funktion `right()` wird eine Zahl angegeben, die bestimmt, um wie viele Grad die Turtle nach rechts gedreht wird."
+    "markdown": "In der Funktion `turtle.right()` wird eine Zahl angegeben, die bestimmt, um wie viele Grad die Turtle nach rechts gedreht wird."
   },
   "turtleEinstiegT2S3Task": "Vergleiche den Python-Code mit dem Code aus dem ersten Arbeitsblatt, der zwei Zahlen addiert hat. Nenne mindestens drei Unterschiede und drei Gemeinsamkeiten zwischen den beiden Codes.",
   "turtleEinstiegT2S3Hint0": "Unterschiede könnten z. B. die verwendeten Bibliotheken, die Art der Befehle oder die Ausgabe sein.",
   "turtleEinstiegT3Title": "Den Code verändern",
   "turtleEinstiegT3S0Task": {
-    "markdown": "Beschreibe, welche Ausgaben du beim Ausführen des Codes erwartest, wenn du die Befehle `right(90)` durch `left(90)` ersetzt."
+    "markdown": "Beschreibe, welche Ausgaben du beim Ausführen des Codes erwartest, wenn du die Befehle `turtle.right(90)` durch `turtle.left(90)` ersetzt."
   },
   "turtleEinstiegT3S0Phrasing": {
     "markdown": "- Der Code zeichnet ...\n- Im Gegensatz zum ursprünglichen Code wird ..."
   },
   "turtleEinstiegT3S0Hint0": {
-    "markdown": "Der Befehl `left(90)` dreht die Turtle um 90 Grad nach links, während `right(90)` sie um 90 Grad nach rechts dreht."
+    "markdown": "Der Befehl `turtle.left(90)` dreht die Turtle um 90 Grad nach links, während `turtle.right(90)` sie um 90 Grad nach rechts dreht."
   },
   "turtleEinstiegT3S1Task": {
-    "markdown": "Beschreibe, welche Ausgabe du beim Ausführen des Codes erwartest, wenn du die Befehle `right(90)` durch `right(45)` ersetzt."
+    "markdown": "Beschreibe, welche Ausgabe du beim Ausführen des Codes erwartest, wenn du die Befehle `turtle.right(90)` durch `turtle.right(45)` ersetzt."
   },
   "turtleEinstiegT3S1Phrasing": {
     "markdown": "- Der Code zeichnet ...\n- Im Gegensatz zum ursprünglichen Code wird ..."
   },
   "turtleEinstiegT3S1Hint0": {
-    "markdown": "Der Befehl `right(45)` dreht die Turtle um 45 Grad nach rechts, während `right(90)` sie um 90 Grad nach rechts dreht."
+    "markdown": "Der Befehl `turtle.right(45)` dreht die Turtle um 45 Grad nach rechts, während `turtle.right(90)` sie um 90 Grad nach rechts dreht."
   },
   "turtleEinstiegT3S2Task": "Führe die beiden vorherigen Änderungen nacheinander durch und überprüfe deine Vorhersagen, indem du den Code jeweils ausführst.",
   "turtleEinstiegT3S3Task": {
@@ -291,7 +291,7 @@
   "turtleEinstiegT4Title": "Neuen Code schreiben",
   "turtleEinstiegT4S0Task": "Schreibe nun Code, der die gleiche Grafik zeichnet wie der ursprüngliche Code, aber die Farben in umgekehrter Reihenfolge verwendet (also zuerst gelb, dann grün, dann blau, dann rot).",
   "turtleEinstiegT4S0Hint0": {
-    "markdown": "Kopiere die Struktur des ursprünglichen Codes und passe die Farbnamen in den `pencolor()`-Funktionen an."
+    "markdown": "Kopiere die Struktur des ursprünglichen Codes und passe die Farbnamen in den `turtle.pencolor()`-Funktionen an."
   },
   "turtleEinstiegT4S1Task": "Schreibe nun Code, der statt der vier Seiten eines Quadrats die drei Seiten eines Dreiecks zeichnet. Verwende dabei die Farben rot, grün und blau.",
   "turtleEinstiegT4S1Hint0": "Kopiere die Struktur des ursprünglichen Codes und passe diesen an.",
@@ -315,13 +315,13 @@
     }
   },
   "turtleWhileHelper0Title": {
-    "markdown": "`from turtle import *`"
+    "markdown": "`import turtle`"
   },
   "turtleWhileHelper0Text": {
     "markdown": "Mit diesem Befehl wird die Bibliothek `turtle` in das Programm geladen. Diese Bibliothek stellt alle Funktionen und Befehle zur Verfügung, die für die Turtle-Grafik benötigt werden."
   },
   "turtleWhileHelper1Title": {
-    "markdown": "`pencolor()`"
+    "markdown": "`turtle.pencolor()`"
   },
   "turtleWhileHelper1Text": {
     "markdown": "Mit dieser Funktion wird die Stiftfarbe der Turtle-Grafik geändert. Die Farbe kann durch einen Farbnamen (z.B. `\"blue\"`) oder einen Farbcode (z.B. `#0000FF`) angegeben werden."
@@ -345,11 +345,11 @@
     "markdown": "Dies ist die Bedingung für die `while`-Schleife. Solange der Wert der Variable `laenge` kleiner als `200` ist, wird der nachfolgende und eingerückte Programmblock ausgeführt."
   },
   "turtleWhileHelper5Title": {
-    "markdown": "`forward()`"
+    "markdown": "`turtle.forward()`"
   },
   "turtleWhileHelper5Text": "Mit diesem Code wird die Turtle um einen bestimmten Betrag vorwärts bewegt. Der Betrag wird in Pixeln angegeben und kann durch eine Zahl in den runden Klammern bestimmt werden.",
   "turtleWhileHelper6Title": {
-    "markdown": "`right()`"
+    "markdown": "`turtle.right()`"
   },
   "turtleWhileHelper6Text": "Mit diesem Code wird die Turtle um einen bestimmten Betrag nach rechts gedreht. Der Betrag wird in Grad angegeben und kann durch eine Zahl in den runden Klammern bestimmt werden.",
   "turtleWhileT0Title": "Den Code beschreiben",
@@ -438,10 +438,10 @@
   },
   "turtleWhileT3Title": "Den Code verändern",
   "turtleWhileT3S0Task": {
-    "markdown": "Beschreibe die Auswirkungen auf die grafische Ausgabe, wenn in der Funktion `pencolor()` in Zeile 3 der Wert `\"green\"` angegeben wird."
+    "markdown": "Beschreibe die Auswirkungen auf die grafische Ausgabe, wenn in der Funktion `turtle.pencolor()` in Zeile 3 der Wert `\"green\"` angegeben wird."
   },
   "turtleWhileT3S0Hint0": {
-    "markdown": "Überlege, wofür die Funktion `pencolor()` in Zeile 3 zuständig ist."
+    "markdown": "Überlege, wofür die Funktion `turtle.pencolor()` in Zeile 3 zuständig ist."
   },
   "turtleWhileT3S0Hint1": "Ändert sich durch die neue Farbe auch die Form der Zeichnung, also die Länge und Richtung der Linien?",
   "turtleWhileT3S1Task": {
@@ -509,19 +509,19 @@
     }
   },
   "turtleForHelper0Title": {
-    "markdown": "`from turtle import *`"
+    "markdown": "`import turtle`"
   },
   "turtleForHelper0Text": {
     "markdown": "Mit diesem Befehl wird die Bibliothek `turtle` in das Programm geladen. Diese Bibliothek stellt alle Funktionen und Befehle zur Verfügung, die für die Turtle-Grafik benötigt werden."
   },
   "turtleForHelper1Title": {
-    "markdown": "`pencolor()`"
+    "markdown": "`turtle.pencolor()`"
   },
   "turtleForHelper1Text": {
     "markdown": "Mit dieser Funktion wird die Stiftfarbe der Turtle-Grafik geändert. Die Farbe kann durch einen Farbnamen (z.B. `\"blue\"`) oder einen Farbcode (z.B. `#0000FF`) angegeben werden."
   },
   "turtleForHelper2Title": {
-    "markdown": "`pensize()`"
+    "markdown": "`turtle.pensize()`"
   },
   "turtleForHelper2Text": {
     "markdown": "Mit dieser Funktion wird die Stiftgröße der Turtle-Grafik geändert. Die Größe kann durch eine Zahl (z.B. `5`) angegeben werden. Je größer die Zahl, desto dicker wird die Linie, die die Turtle zeichnet. Der Standardwert ist `1`."
@@ -545,7 +545,7 @@
     "markdown": "Mit dieser Funktion wird eine Sequenz von Zahlen erzeugt. Die Funktion `range()` kann mit einem Startwert, einem Endwert und einem Schrittwert aufgerufen werden. In diesem Fall wird die Schleife zehn Mal iterieren, von `0` bis `9`."
   },
   "turtleForHelper6Title": {
-    "markdown": "`write()`"
+    "markdown": "`turtle.write()`"
   },
   "turtleForHelper6Text": "Mit dieser Funktion wird ein Text an der aktuellen Position der Turtle geschrieben. Der Text kann direkt durch eine Zeichenkette oder dem Aufrufen eines Variablenwerts in den runden Klammern angegeben werden.",
   "turtleForT0Title": "Den Code beschreiben",
@@ -569,19 +569,19 @@
   "turtleForT0S1Hint0": "Geh Zeile für Zeile durch den Code und versuche, die Funktion der Zeile in Paint zu zeichnen.",
   "turtleForT0S1Hint1": "Betrachte die Befehle im Code und überlege, welche Bewegungen die Turtle ausführt.",
   "turtleForT0S1Hint2": {
-    "markdown": "Achte besonders auf die Schleife und darauf, was `write(i)` bei jedem Durchlauf schreibt."
+    "markdown": "Achte besonders auf die Schleife und darauf, was `turtle.write(i)` bei jedem Durchlauf schreibt."
   },
   "turtleForT1Title": "Den Code ausführen",
   "turtleForT1S0Task": "Führe den Code aus.",
   "turtleForT1S1Task": "Vergleiche das Ergebnis mit deiner Vorhersage und erkläre, ob und warum deine Vorhersage korrekt war oder warum das Ergebnis abweicht.",
   "turtleForT2Title": "Den Code analysieren",
   "turtleForT2S0Task": {
-    "markdown": "Nenne, welche Art von Wert in den Klammern der Funktion `pencolor()` in Zeile 3 übergeben werden kann."
+    "markdown": "Nenne, welche Art von Wert in den Klammern der Funktion `turtle.pencolor()` in Zeile 3 übergeben werden kann."
   },
   "turtleForT2S0Hint0": "Überlege, welche anderen Werte in den vorherigen Arbeitsblättern in dieser Funktion eingesetzt wurden.",
   "turtleForT2S0Hint1": "Was soll der Begriff 'red' darstellen?",
   "turtleForT2S0Explanation": {
-    "markdown": "In den Klammern der Funktion `pencolor` in Zeile 3 kann der Name einer Farbe (in Englisch, z. B. `'red'` für Rot) übergeben werden. Der Wert gibt an, welche Farbe die Turtle zum Zeichnen verwenden soll."
+    "markdown": "In den Klammern der Funktion `turtle.pencolor` in Zeile 3 kann der Name einer Farbe (in Englisch, z. B. `'red'` für Rot) übergeben werden. Der Wert gibt an, welche Farbe die Turtle zum Zeichnen verwenden soll."
   },
   "turtleForT2S1Task": "Nenne den Namen des Konzepts, das in Zeile 6 verwendet wird, um bestimmte Codeabschnitte mehrfach auszuführen.",
   "turtleForT2S1Hint0": "Lies dir den Einführungstext am Beginn des Arbeitsblatts noch einmal durch.",
@@ -640,7 +640,7 @@
     "markdown": "Stelle eine Vermutung auf, wie sich die grafische Ausgabe verändert, wenn in Zeile 6 die Funktion `range(10)` auf `range(5,10)` geändert wird."
   },
   "turtleForT3S2Hint0": {
-    "markdown": "Überlege, welche Werte die Variable `i` bei `range(5,10)` annimmt, wie oft die Schleife dadurch durchlaufen wird und welche Zahlen `write(i)` schreibt."
+    "markdown": "Überlege, welche Werte die Variable `i` bei `range(5,10)` annimmt, wie oft die Schleife dadurch durchlaufen wird und welche Zahlen `turtle.write(i)` schreibt."
   },
   "turtleForT3S3Task": "Führe die vorherige Änderung durch und überprüfe deine Vorhersage, indem du den Code ausführst. Beschreibe anschließend, ob deine Vorhersage korrekt war oder warum das Ergebnis abweicht.",
   "turtleForT3S3Phrasing": {
@@ -673,7 +673,7 @@
     "markdown": "Nutze deine bisherigen Lösungen aus den vorherigen Arbeitsblättern mit der `while`-Schleife als Vorlage."
   },
   "turtleForT4S1Task": {
-    "markdown": "Schreibe Code, der mithilfe einer `for`-Schleife eine immer größer werdende quadratische Spirale wie auf dem Bild erzeugt. Die `pencolor` wurde auf `magenta` gesetzt, die erste Seitenlänge ist 10 Pixel lang, die längste Seitenlänge soll nicht größer als 220 Pixel lang sein und die Länge soll immer 10 Pixel länger werden. Greif auf die Tipps unter der Aufgabe zurück, um dir Lösungsteile vorgeben zu lassen."
+    "markdown": "Schreibe Code, der mithilfe einer `for`-Schleife eine immer größer werdende quadratische Spirale wie auf dem Bild erzeugt. Die `turtle.pencolor` wurde auf `magenta` gesetzt, die erste Seitenlänge ist 10 Pixel lang, die längste Seitenlänge soll nicht größer als 220 Pixel lang sein und die Länge soll immer 10 Pixel länger werden. Greif auf die Tipps unter der Aufgabe zurück, um dir Lösungsteile vorgeben zu lassen."
   },
   "turtleForT4S1Image": {
     "image": "primmPython/turtle-schleife-spirale-for.png",
@@ -692,7 +692,7 @@
     "markdown": "Die aktuelle Seitenlänge kann durch die Variable `i` repräsentiert werden."
   },
   "turtleForT4S1Hint4": {
-    "markdown": "Ein möglicher Anfang des Codes könnte so aussehen:\n\n```python\nfrom turtle import *\n\npencolor(\"magenta\")\npensize(2)\n\nfor i in range(10, 220, 10):\n    # Hier kommen die Bewegungsbefehle der Turtle hin\n```"
+    "markdown": "Ein möglicher Anfang des Codes könnte so aussehen:\n\n```python\nimport turtle\n\nturtle.pencolor(\"magenta\")\nturtle.pensize(2)\n\nfor i in range(10, 220, 10):\n    # Hier kommen die Bewegungsbefehle der Turtle hin\n```"
   },
   "turtleVerzweigungenTitle": "Wenn Code nicht immer gelten soll: Verzweigungen und Bedingungen",
   "turtleVerzweigungenDescription": {
@@ -708,17 +708,17 @@
     }
   },
   "turtleVerzweigungenHelper0Title": {
-    "markdown": "`goto(x, y)`"
+    "markdown": "`turtle.goto(x, y)`"
   },
   "turtleVerzweigungenHelper0Text": {
     "markdown": "Mit diesem Befehl wird die Turtle an die Position `(x, y)` bewegt."
   },
   "turtleVerzweigungenHelper1Title": {
-    "markdown": "`penup()`"
+    "markdown": "`turtle.penup()`"
   },
   "turtleVerzweigungenHelper1Text": "Mit dieser Funktion wird der Stift der Turtle angehoben, sodass keine Linien mehr gezeichnet werden, während sich die Turtle bewegt.",
   "turtleVerzweigungenHelper2Title": {
-    "markdown": "`pendown()`"
+    "markdown": "`turtle.pendown()`"
   },
   "turtleVerzweigungenHelper2Text": "Mit dieser Funktion wird der Stift der Turtle wieder abgesenkt, sodass Linien gezeichnet werden, während sich die Turtle bewegt.",
   "turtleVerzweigungenHelper3Title": {
@@ -789,12 +789,12 @@
     "markdown": "Fast: Die Bedingung prüft den Rest der Division von `i` durch `2`. Überlege, bei welchen Zahlen dieser Rest `0` ist."
   },
   "turtleVerzweigungenT2S2Task": {
-    "markdown": "Nenne, welche Art von Wert in den Klammern der Funktion `goto()` in Zeile 3 übergeben werden kann."
+    "markdown": "Nenne, welche Art von Wert in den Klammern der Funktion `turtle.goto()` in Zeile 3 übergeben werden kann."
   },
   "turtleVerzweigungenT2S2Hint0": "Überlege, was in einem Koordinatensystem mit zwei Werten angegeben werden kann.",
   "turtleVerzweigungenT2S2Hint1": "Die Turtle bewegt sich wie in einem Koordinatensystem in einem zweidimensionalen Raum.",
   "turtleVerzweigungenT2S2Explanation": {
-    "markdown": "In den Klammern der Funktion `goto` in Zeile 3 können die Koordinaten (x- und y-Wert) übergeben werden. Diese Werte geben an, zu welcher Position die Turtle bewegt werden soll."
+    "markdown": "In den Klammern der Funktion `turtle.goto` in Zeile 3 können die Koordinaten (x- und y-Wert) übergeben werden. Diese Werte geben an, zu welcher Position die Turtle bewegt werden soll."
   },
   "turtleVerzweigungenT2S3Task": {
     "markdown": "Nenne den Namen des Konzepts, das in Zeile 8 auf eine `if`-Anweisung folgt, um bestimmten Code nur unter bestimmten Bedingungen auszuführen."

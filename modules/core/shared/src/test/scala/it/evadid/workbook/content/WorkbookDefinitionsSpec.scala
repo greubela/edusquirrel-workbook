@@ -46,13 +46,14 @@ class WorkbookDefinitionsSpec extends FunSuite {
     case _ => Nil
   }
 
-  // The PRIMM course teaches `from turtle import *`.
-  factories.filterNot((name, _) => name.startsWith("primm-python")).foreach { (name, factory) =>
+  factories.foreach { (name, factory) =>
     test(s"$name workbook's Python programs call the turtle's commands by its module, which they import") {
       val call = raw"(?<![\w.])(turtle\.)?([a-z_]+)\(".r
-      val misspelt = pythonTexts(factory().createWorkbook).filter { text =>
-        val (qualified, bare) = call.findAllMatchIn(text).filter(found => TurtleIntrinsics.named(found.group(2)).nonEmpty).partition(_.group(1) != null)
-        bare.nonEmpty || qualified.nonEmpty && !text.linesIterator.contains("import turtle")
+      def commands(line: String) = call.findAllMatchIn(line).filter(found => TurtleIntrinsics.named(found.group(2)).nonEmpty).map(_.group(1) != null).toSeq
+      val misspelt = pythonTexts(factory().createWorkbook).flatMap { text =>
+        val lines = text.linesIterator.toSeq
+        val bare = lines.filter(commands(_).contains(false))
+        if bare.isEmpty && lines.exists(commands(_).contains(true)) && !lines.contains("import turtle") then Seq(s"no `import turtle` in:\n$text") else bare
       }
       assertEquals(misspelt, Nil)
     }

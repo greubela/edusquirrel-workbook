@@ -38,7 +38,7 @@ object PrimmPythonCourse {
           PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.Passes("swapped", "assert zahl1 == 5 and zahl2 == 10"))), phrasing = false, hints = 2)))), programIntro = true)
     },
     {
-      val program = "from turtle import *\n\npencolor(\"red\")\nforward(100)\nright(90)\npencolor(\"blue\")\nforward(100)\nright(90)\npencolor(\"green\")\nforward(100)\nright(90)\npencolor(\"yellow\")\nforward(100)\nright(90)\n"
+      val program = "import turtle\n\nturtle.pencolor(\"red\")\nturtle.forward(100)\nturtle.right(90)\nturtle.pencolor(\"blue\")\nturtle.forward(100)\nturtle.right(90)\nturtle.pencolor(\"green\")\nturtle.forward(100)\nturtle.right(90)\nturtle.pencolor(\"yellow\")\nturtle.forward(100)\nturtle.right(90)\n"
       PrimmSheet("turtleEinstieg", program, helpers = 4, Seq(
         PrimmTask(description = true, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 2))),
@@ -63,7 +63,7 @@ object PrimmPythonCourse {
           PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.polygon(75, Seq("red", "orange", "yellow", "green", "blue", "indigo", "violet", "pink")))), phrasing = false, hints = 1)))))
     },
     {
-      val program = "from turtle import *\n\npencolor(\"blue\")\n\nlaenge = 5\nwhile laenge < 200:\n    forward(laenge)\n    right(90)\n    laenge = laenge + 2\n"
+      val program = "import turtle\n\nturtle.pencolor(\"blue\")\n\nlaenge = 5\nwhile laenge < 200:\n    turtle.forward(laenge)\n    turtle.right(90)\n    laenge = laenge + 2\n"
       PrimmSheet("turtleWhile", program, helpers = 7, Seq(
         PrimmTask(description = true, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Choice(6, Seq(2), Set(0, 1, 2, 3, 4, 5)), phrasing = false, hints = 0),
@@ -90,7 +90,7 @@ object PrimmPythonCourse {
           PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 3, image = true)))))
     },
     {
-      val program = "from turtle import *\n\npencolor(\"red\")\npensize(3)\n\nfor i in range(10):\n    left(90)\n    forward(15)\n    write(i)\n    right(90)\n    forward(15)\n"
+      val program = "import turtle\n\nturtle.pencolor(\"red\")\nturtle.pensize(3)\n\nfor i in range(10):\n    turtle.left(90)\n    turtle.forward(15)\n    turtle.write(i)\n    turtle.right(90)\n    turtle.forward(15)\n"
       PrimmSheet("turtleFor", program, helpers = 7, Seq(
         PrimmTask(description = true, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Number(10), phrasing = false, hints = 2),
@@ -114,11 +114,11 @@ object PrimmPythonCourse {
           PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 2),
           PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 3))),
         PrimmTask(description = false, helpers = 0, Seq(
-          PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.Draws("from turtle import *\n\npencolor(\"blue\")\npensize(2)\nfor i in range(4):\n    forward(100)\n    right(90)\n"), PrimmCheck.UsesLoop)), phrasing = false, hints = 1),
-          PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.Draws("from turtle import *\n\npencolor(\"magenta\")\nfor laenge in range(10, 221, 10):\n    forward(laenge)\n    right(90)\n"), PrimmCheck.UsesLoop)), phrasing = false, hints = 5, image = true)))))
+          PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.Draws("import turtle\n\nturtle.pencolor(\"blue\")\nturtle.pensize(2)\nfor i in range(4):\n    turtle.forward(100)\n    turtle.right(90)\n"), PrimmCheck.UsesLoop)), phrasing = false, hints = 1),
+          PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.Draws("import turtle\n\nturtle.pencolor(\"magenta\")\nfor laenge in range(10, 221, 10):\n    turtle.forward(laenge)\n    turtle.right(90)\n"), PrimmCheck.UsesLoop)), phrasing = false, hints = 5, image = true)))))
     },
     {
-      val program = "from turtle import *\npenup()\ngoto(-200, -200)\npensize(5)\npendown()\n\nfor i in range(10):\n    if i % 2 == 0:\n        pencolor(\"red\")\n    else:\n        pencolor(\"green\")\n\n    forward(40)\n    left(90)\n    forward(40)\n    right(90)\n"
+      val program = "import turtle\nturtle.penup()\nturtle.goto(-200, -200)\nturtle.pensize(5)\nturtle.pendown()\n\nfor i in range(10):\n    if i % 2 == 0:\n        turtle.pencolor(\"red\")\n    else:\n        turtle.pencolor(\"green\")\n\n    turtle.forward(40)\n    turtle.left(90)\n    turtle.forward(40)\n    turtle.right(90)\n"
       PrimmSheet("turtleVerzweigungen", program, helpers = 5, Seq(
         PrimmTask(description = true, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 3))),
@@ -142,11 +142,11 @@ object PrimmPythonCourse {
           PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 3),
           PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 4))),
         PrimmTask(description = false, helpers = 0, Seq(
-          PrimmSubtask(PrimmAnswer.Code("from turtle import *\n\nfor i in range(4):\n    # Füge hier deine Bedingung ein\n    \n    forward(100)\n    right(90)\n"), phrasing = false, hints = 2),
+          PrimmSubtask(PrimmAnswer.Code("import turtle\n\nfor i in range(4):\n    # Füge hier deine Bedingung ein\n    \n    turtle.forward(100)\n    turtle.right(90)\n"), phrasing = false, hints = 2),
           PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 1, image = true))),
         PrimmTask(description = false, helpers = 0, Seq(
-          PrimmSubtask(PrimmAnswer.Code("from turtle import *\nfrom random import *\npenup()\nspeed(1000)\n\nfor i in range(100):\n    x = randint(-300, 300)\n    y = randint(-300, 300)\n    goto(x, y)\n\n    #...\n"), phrasing = false, hints = 0, image = true),
-          PrimmSubtask(PrimmAnswer.Code("from turtle import *\n\nfor i in range(-200, 200, 20):\n    for j in range(-200, 200, 20):\n        goto(i, j)\n        #Füge hier deine Bedingung ein\n        pendown()\n        dot(15)\n        penup()\n"), phrasing = false, hints = 1, image = true)))))
+          PrimmSubtask(PrimmAnswer.Code("import turtle\nfrom random import *\nturtle.penup()\nturtle.speed(1000)\n\nfor i in range(100):\n    x = randint(-300, 300)\n    y = randint(-300, 300)\n    turtle.goto(x, y)\n\n    #...\n"), phrasing = false, hints = 0, image = true),
+          PrimmSubtask(PrimmAnswer.Code("import turtle\n\nfor i in range(-200, 200, 20):\n    for j in range(-200, 200, 20):\n        turtle.goto(i, j)\n        #Füge hier deine Bedingung ein\n        turtle.pendown()\n        turtle.dot(15)\n        turtle.penup()\n"), phrasing = false, hints = 1, image = true)))))
     },
     {
       val program = "a = input(\"Gib hier einen Wochentag ein:\")\nif a == \"Samstag\" or a == \"Sonntag\":\n    print(\"Wochenende!\")\nelif a == \"Freitag\":\n    print(\"Fast Wochenende!\")\nelse:\n    print(\"Noch ein Arbeitstag.\")\n"
