@@ -103,8 +103,12 @@ defined in a plain JShell. Converting a `.jsh` keeps it as written ([states](pro
 
 The editor's download ([`ProjectDownload`](../../modules/client/src/main/scala/it/evadid/homepage/webElements/download/ProjectDownload.scala))
 writes `toBytes` in the state's language's format: `BlueJ(title)` for Java, otherwise a single `.py`, Snap `.xml` or
-`.evacode` file, named `InfoUtil.downloadName` (time, then subject). A failed step's localized message is shown beside
-the button (`ProjectDownloadSpec`).
+`.evacode` file, named `InfoUtil.downloadName` (time, then subject). Into another language the program is first converted
+as a language switch converts it (`convertToLanguage`), so a download fails where the switch is blocked, for the same
+reason. Eva commits the editor's drafts first, as a switch does; while drafts stay behind it saves nothing, as the file
+would not hold what the editor shows. Why nothing was saved stands in Eva's
+[notices row](../lookandfeel/messages.md#notices-row-after-an-action) and, in an exercise's Code row, beside the buttons
+(`ProjectDownloadSpec`, `EvaEditorSpec`).
 
 The Import dialog ([`ProjectImportDialog`](../../modules/client/src/main/scala/it/evadid/homepage/webElements/download/ProjectImportDialog.scala))
 has a file and a code area; the last one used is previewed and imported. The logic is
