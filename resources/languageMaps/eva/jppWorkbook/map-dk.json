@@ -1,5 +1,5 @@
 {
-  "title": "JPP Migration Workbook",
+  "title": "Programmeringsøvelser, der bygger på hinanden",
   "introTitle": "Introduktion",
   "welcomeTitle": "Velkommen",
   "introText": {"markdown": "Velkommen! I hvert afsnit af dette hæfte skriver du **ét program**, som vokser fra opgave til opgave. Det, du skriver i én opgave, er også der i den næste.\n\nDu kan programmere i **Java** eller i **Python** og skifte når som helst. Teksterne bruger altid navnene i det valgte sprog.\n\nOpgaverne stammer fra programmeringskurserne på universitetet i Würzburg."},

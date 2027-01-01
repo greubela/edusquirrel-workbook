@@ -1,5 +1,5 @@
 {
-  "title": "JPP Migration Workbook",
+  "title": "Progressive programming exercises",
   "introTitle": "Introduction",
   "welcomeTitle": "Welcome",
   "introText": {"markdown": "Welcome! In each section of this workbook you write **one program** that grows from task to task. What you write in one task is available in the next.\n\nYou can program in **Java** or in **Python** and switch at any time. The texts always give the names of the chosen language.\n\nThe tasks come from the programming courses of the University of Würzburg."},

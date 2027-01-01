@@ -1,5 +1,5 @@
 {
-  "title": "JPP Migration Workbook",
+  "title": "Aufbauende Programmierübungen",
   "introTitle": "Einleitung",
   "welcomeTitle": "Willkommen",
   "introText": {"markdown": "Willkommen! In jeder Sektion dieses Heftes schreibst du **ein Programm**, das Aufgabe für Aufgabe wächst. Was du in einer Aufgabe schreibst, steht dir in der nächsten zur Verfügung.\n\nDu kannst in **Java** oder in **Python** programmieren und jederzeit wechseln. Die Texte nennen immer die Namen der gewählten Sprache.\n\nDie Aufgaben stammen aus den Programmierkursen der Universität Würzburg."},

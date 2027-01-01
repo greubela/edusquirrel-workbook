@@ -6,22 +6,27 @@ import it.evadid.vm.execution.unittest.CPythonRuntime
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.abstractions.grading.Verdict
 import it.evadid.workbook.content.wip.CreateJppWorkbook
+import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.elements.structure.WorkbookLevel
 import it.evadid.workbook.interactions.programming.ProgrammingExerciseStage
+import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
 import munit.FunSuite
 
+import java.nio.file.{Files, Path}
 import scala.concurrent.{ExecutionContext, Future}
 import scala.concurrent.duration.*
 
 /** Each program of the JPP workbook solves none of its stages at the start, in either language; a solution in Python and
-  * the same one in Java solve all.
+  * the same one in Java solve all. Every text written for it is shown.
   */
 class JppWorkbookSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
 
   override val munitTimeout: Duration = 2.minutes
 
-  private val stages = CreateJppWorkbook().createWorkbook.partsInReadingOrder(WorkbookLevel.default).map(_._2.element).collect {
+  private val workbook = CreateJppWorkbook().createWorkbook
+
+  private val stages = workbook.partsInReadingOrder(WorkbookLevel.default).map(_._2.element).collect {
     case stage: ProgrammingExerciseStage => stage
   }
 
@@ -407,6 +412,15 @@ class JppWorkbookSpec extends FunSuite {
       |if __name__ == "__main__":
       |    main()
       |""".stripMargin)
+
+  test("every text of the language map is shown") {
+    val shown = workbook.allChildrenFullSubtree.flatMap(_.shownContents).flatMap(WorkbookContent.flattened).collect { case WorkbookContent.IdBasedContent(id) => id }
+    val graders = CreateJppWorkbook.programs.map(_.exercise.graders)
+    val titles = workbook.metadata.workbookTitle +: workbook.sections.map(_.metadata.sectionTitle)
+    val used = (shown ++ titles ++ graders.flatMap(_.stageHintCards.flatten) ++ graders.flatMap(_.availableGraders).collect { case test: ProgrammingUnitTestGrader => test }.flatMap(_.publicDescription)).map(_.entryKey.toLowerCase).toSet
+    val written = ujson.read(Files.readString(Path.of(sys.props("user.dir"), "resources", "languageMaps", "eva", "jppWorkbook", "map-de.json"))).obj.keys
+    assertEquals(written.filterNot(text => used(text.toLowerCase)).toSeq, Nil)
+  }
 
   CreateJppWorkbook.programs.foreach { program =>
     test(s"${program.name}: the starting program solves no stage, a solution in Java or Python solves them all") {
