@@ -720,10 +720,7 @@
   "turtleVerzweigungenT0Description": {
     "markdown": "In dieser Aufgabe sollst du den Code analysieren und verstehen, was er macht. Anschließend sollst du eine Prognose über die Ausgabe des Codes treffen. **Führe den Code dazu noch nicht aus**, sondern versuche, die Ausgabe nur durch das Lesen des Codes zu ermitteln."
   },
-  "turtleVerzweigungenT0S0Task": "Beschreibe oder skizziere, welche grafische Ausgabe du vom Code erwartest. Du kannst auch eine grobe Zeichnung anfertigen, z. B. in Paint.",
-  "turtleVerzweigungenT0S0Phrasing": {
-    "markdown": "- Der Code zeichnet ...\n- Für genau ... Wiederholungen zeichnet der Code ...\n- Am Ende entsteht ein Bild, das ... darstellt.\n- Das Endergebnis sieht aus wie ...\n- Die Grafik wird in der Farbe ... gehalten."
-  },
+  "turtleVerzweigungenT0S0Task": "Überlege, welche grafische Ausgabe du vom Code erwartest. Du kannst dafür auch eine grobe Skizze anfertigen, z. B. in Paint. Wähle dann die passende Zeichnung und führe das Programm aus.",
   "turtleVerzweigungenT0S0Hint0": "Geh Zeile für Zeile durch den Code und versuche, die Funktion der Zeile in Paint zu zeichnen.",
   "turtleVerzweigungenT0S0Hint1": "Betrachte die Befehle im Code und überlege, welche Bewegungen die Turtle ausführt.",
   "turtleVerzweigungenT0S0Hint2": {

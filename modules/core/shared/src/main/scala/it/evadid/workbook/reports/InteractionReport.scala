@@ -19,10 +19,13 @@ final case class InteractionReport[F <: InteractionFormat] private(interaction: 
     checks: CheckReport, unreadable: Option[Throwable]) {
   def answer: InteractionFormat.State[F] = latestGiven.fold(interaction.defaultValue)(_.value)
 
-  /** Whether the learner answered. */
-  def interacted: Boolean = latestGiven.nonEmpty
+  /** Whether the answer differs from the interaction's start: the one check for it, for everything that asks whether the
+    * learner changed or answered something. An answer taken back to the start counts as none; what was answered before is
+    * read from the history.
+    */
+  def interacted: Boolean = answer != interaction.defaultValue
 
-  /** Answered, and every required test of the answer passed ([[GradingSummary.finished]]). */
+  /** Every required test of the answer passed, or answered where there is none ([[GradingSummary.finished]]). */
   def finished: Boolean = grading.finished(interacted)
 
   /** The tests' level ([[GradingSummary.Level]]) once they assessed the answer, solved ones also if not answered (the
@@ -40,10 +43,10 @@ final case class InteractionReport[F <: InteractionFormat] private(interaction: 
 
   /** What checking the answer offers ([[GradingAction]]). */
   def gradingAction: GradingAction =
-    if !interacted || grading.total == 0 then GradingAction.Unavailable
+    if grading.total == 0 then GradingAction.Unavailable
     else if grading.pending then GradingAction.Running
     else if grading.errors > 0 then GradingAction.RetryErrors
-    else if grading.notRequested > 0 then GradingAction.Check
+    else if grading.notRequested > 0 then (if interacted then GradingAction.Check else GradingAction.Unavailable)
     else grading.lastResultAt.fold(GradingAction.Check)(GradingAction.Checked(_))
 }
 

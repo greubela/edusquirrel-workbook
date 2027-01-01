@@ -9,7 +9,6 @@ import it.evadid.workbook.interactions.blockchain.{Sha256Answer, SquareMiddleHas
 import it.evadid.workbook.interactions.mailbox.{MailboxGradingInfo, MailboxState}
 import it.evadid.workbook.interactions.neuron.NeuronParameters
 import it.evadid.workbook.interactions.programming.AdditionalProgrammingTestInfo
-import it.evadid.workbook.interactions.predictRun.PredictRunAnswer
 import it.evadid.workbook.interactions.programming.findLine.FindLineAnswer
 import it.evadid.vm.state.{ProgrammingState, PseudoProgrammingState}
 import it.evadid.workbook.interactions.programming.GdpDeployedData
@@ -353,8 +352,8 @@ object InteractionFormat {
   /** The statement chosen as the one drawing a highlighted line. */
   case object FindLineInteractionFormat extends Typed[FindLineAnswer, Unit, Unit]("FindLineInteractionFormat")
 
-  /** The prediction of what a program does, and whether it was run. */
-  case object PredictRunInteractionFormat extends Typed[PredictRunAnswer, Unit, Unit]("PredictRunInteractionFormat")
+  /** Whether the predicted program was run. */
+  case object PredictRunInteractionFormat extends Typed[Boolean, Unit, Unit]("PredictRunInteractionFormat")
 
   /** Every format, as the compiler finds them. */
   lazy val registry: PersistedNames[InteractionFormat] = PersistedNames.ofSealed[InteractionFormat]

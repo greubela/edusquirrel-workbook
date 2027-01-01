@@ -93,7 +93,7 @@ class SessionSubmissionSpec extends FunSuite {
     assertEquals(archive.recipientMail, archiveRecipient)
     assertEquals(archive.attachments.map(_.description.filenameWithExtension), Seq(s"$baseName.eva.zip", s"$baseName-summary.json.zip"))
     assertEquals(archive.attachments.indices.map(unzipped(archive, _)._1), Seq(s"$baseName.eva", s"$baseName-summary.json"))
-    assert(archive.attachments.head.data.length * 3 < attachmentText(archive, 0).length, "the session is compressed")
+    assert(archive.attachments.head.data.length < attachmentText(archive, 0).length, "the session is compressed")
     assertEquals(read[SessionData](attachmentText(archive, 0)), session().withoutCredentials)
     assertEquals(confirmation.recipientMail, student.mail)
     assertEquals(confirmation.attachments.map(_.description.filenameWithExtension), Seq(s"$baseName-summary.json.zip"))

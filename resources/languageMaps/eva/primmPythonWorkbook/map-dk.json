@@ -720,10 +720,7 @@
   "turtleVerzweigungenT0Description": {
     "markdown": "I denne opgave skal du analysere koden og forstå, hvad den gør. Derefter skal du forudsige, hvad koden udskriver. **Kør ikke koden endnu**, men prøv at finde frem til udskriften alene ved at læse koden."
   },
-  "turtleVerzweigungenT0S0Task": "Beskriv eller skitsér, hvilken grafik du forventer af koden. Du kan også lave en grov tegning, f.eks. i Paint.",
-  "turtleVerzweigungenT0S0Phrasing": {
-    "markdown": "- Koden tegner ...\n- I præcis ... gentagelser tegner koden ...\n- Til sidst opstår et billede, der viser ...\n- Slutresultatet ser ud som ...\n- Grafikken er tegnet i farven ..."
-  },
+  "turtleVerzweigungenT0S0Task": "Overvej, hvilken grafik du forventer af koden. Du kan også lave en grov skitse til det, f.eks. i Paint. Vælg derefter den tegning, der passer, og kør programmet.",
   "turtleVerzweigungenT0S0Hint0": "Gå koden igennem linje for linje, og prøv at tegne, hvad hver linje gør, i Paint.",
   "turtleVerzweigungenT0S0Hint1": "Se på kommandoerne i koden, og overvej, hvilke bevægelser turtlen udfører.",
   "turtleVerzweigungenT0S0Hint2": {
