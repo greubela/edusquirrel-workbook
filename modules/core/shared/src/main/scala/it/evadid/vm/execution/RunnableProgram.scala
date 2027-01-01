@@ -97,7 +97,7 @@ final case class RunnableProgram private(state: ProgrammingState, entry: Program
 
   lazy val python: Either[String, Vector[ProgramFile]] = writtenPython match {
     // Python as written does not start where it cannot be read; any other program runs up to such a part (D7).
-    case Some(_) if unreadable => Left("Python that cannot be read does not run.")
+    case Some(_) if ProgrammingStateConverter.unreadable(state).nonEmpty => Left("Python that cannot be read does not run.")
     case Some(files) => main.fold(Right(files)) { path =>
       RunnableProgram.mainsOf(state).find(_.path == path).map(RunnableProgram.calling(files, _))
         .toRight(s"The program has no main method ${path.label}.")
@@ -112,12 +112,6 @@ final case class RunnableProgram private(state: ProgrammingState, entry: Program
     case ProgramEntry.Call(function, arguments) => expression.flatMap(program =>
       CallDefinitions.called(function, arguments.size, program.expression, written = writtenPython.isDefined)
         .map(name => Some(new ProgramEntry.Call(FunctionReference(name), arguments))).toRight(s"The program does not define ${function.name}."))
-  }
-
-  /** Whether reading keeps a part of a module of the program's text unreadable ([[ProgrammingStateConverter.unsupported]]). */
-  private def unreadable: Boolean = state match {
-    case text: ProgrammingStateTextBased => text.singleModules.exists(module => ProgrammingStateConverter.unsupported(module.state).exists(_.kind == DiagnosticKind.Unreadable))
-    case _ => false
   }
 
   /** What a console run in Pyodide executes: [[python]] as execution Python, whose module calls go to the recording
@@ -138,8 +132,8 @@ final case class RunnableProgram private(state: ProgrammingState, entry: Program
   def testModule(shared: Boolean): Either[String, RunnableProgram.TestModule] = started(shared).map { module =>
     val mains = RunnableProgram.mainsOf(state).flatMap { entry =>
       val started = if writtenPython.isDefined && !shared then writtenPython.map(files => RunnableProgram.TestModule(RunnableProgram.calling(files, entry)))
-        else if RunnableProgram.mainsOf(state).headOption.contains(entry) then Some(module)
-        else RunnableProgram.of(state, ProgramEntry.Startup(Some(entry.path))).started(shared).toOption
+      else if RunnableProgram.mainsOf(state).headOption.contains(entry) then Some(module)
+      else RunnableProgram.of(state, ProgramEntry.Startup(Some(entry.path))).started(shared).toOption
       started.map(found => entry.name -> RunnableProgram.TestMain(entry.path, found.files, found.shared.map(_.startup)))
     }
     module.copy(mains = mains.toMap)

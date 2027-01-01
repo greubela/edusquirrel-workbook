@@ -39,8 +39,8 @@ final case class EvaConversionTexts(unparsable: String, unsupported: String, lin
     case Loadable.Ready(Consequence.Changes(found)) => Availability.Warned(listed(found, code))
   }
 
-  /** The errors `found` that block a switch, under the `blocked` heading, one line each as [[errors]] lists them. */
-  def blockedBy(found: Seq[Diagnostic]): String = (blocked +: errors(found).map("• " + _)).mkString("\n")
+  /** The errors `found` that block a switch (another action with its own `heading`), under the `blocked` heading, one line each as [[errors]] lists them. */
+  def blockedBy(found: Seq[Diagnostic], heading: String = blocked): String = (heading +: errors(found).map("• " + _)).mkString("\n")
 
   /** One line per error of `found`: its line where it has a place, then what it says:
     * `line 4: “int y = = ;” cannot be read: …`.

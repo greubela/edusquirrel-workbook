@@ -33,18 +33,20 @@ object EvaProjectControls {
 
   /** The download of `answer` in each of `languages` and its upload, as a programming exercise's Code row offers them where
     * `config` does. Each download warns of what converting the answer to its language changes, or names why it cannot be
-    * written (the analysis Eva's language tabs follow, [[EvaConversionController.targetOf]]); while that is analysed,
-    * it downloads as it is. With `offersDrawing`, a program that draws lines also offers its drawing.
+    * written (the analysis Eva's language tabs follow, [[EvaConversionController.targetOf]]; in the answer's own language
+    * its syntax errors); while that is analysed, a click tries the download, which reports its own failure. With `offersDrawing`, a program that draws lines also offers its drawing.
     */
   def lineTransfers(answer: Var[ProgrammingState], languages: Seq[ProgrammingLanguage], environment: EvaEditorEnvironment,
       config: Signal[EvaEditorConfig], downloadAs: Signal[String], offersDrawing: Boolean, analyzer: ProgramAnalyzer = ProgramAnalyzer.shared): Seq[Modifier[HtmlElement]] = {
     lazy val analysis = analyzer.conversionStatusOf(answer.signal.distinct.map(ConversionAnalysisRequest(_, languages)))
 
     def availability(language: ProgrammingLanguage): Signal[Availability] =
-      analysis.combineWith(answer.signal.map(_.associatedLanguages).distinct, environment.labels.conversion).map { (found, current, texts) =>
-        EvaConversionController.targetOf(language, found, current) match {
-          case Loadable.Pending => Availability.Available
-          case target => texts.availability(target)
+      analysis.combineWith(answer.signal.map(_.associatedLanguages).distinct, environment.labels.conversion, environment.labels.downloadFailed).map { (found, current, texts, failed) =>
+        (EvaConversionController.targetOf(language, found, current), found) match {
+          case (_, Loadable.Ready(analysis)) if current(language) && analysis.unreadable.nonEmpty =>
+            Availability.Disabled(texts.blockedBy(analysis.unreadable, s"$failed:"))
+          case (Loadable.Pending, _) => Availability.Available
+          case (target, _) => texts.availability(target)
         }
       }.distinct
 
