@@ -133,6 +133,9 @@ final case class ProgrammingExercise(
   /** What the workbook line shows beside the program card, in order. */
   def overviewPreviews: Seq[DerivedContent] = listedPreviews.overview
 
+  /** Whether the workbook line shows what the answer draws; it then also offers the drawing as a file. */
+  def lineShowsDrawing: Boolean = overviewPreviews.exists(_.view.drawnPrograms.contains(OwnAnswer))
+
   /** What Eva's side panel shows besides the task and the feedback, in order. */
   def sidePreviews: Seq[DerivedContent] = listedPreviews.side
 

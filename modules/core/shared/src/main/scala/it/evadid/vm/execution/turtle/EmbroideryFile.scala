@@ -16,18 +16,18 @@ import java.nio.charset.StandardCharsets.US_ASCII
 object EmbroideryFile {
   /** Units of 0.1 mm per step of the turtle. */
   private val UnitsPerStep = 2.0
-  /** The distance of a row's needle points, in units: at most 2 mm. Only its first and last stitch may be longer, by
-    * less than [[MinStitch]].
-    */
+  /** The longest distance of a row's needle points, in units: 2 mm. */
   private val MaxStitch = 20.0
   /** Needle points closer than this, in units, are left out: many of them in one place break the thread. */
   private val MinStitch = 5.0
+  /** The longest stitch, in units: the first and the last of a row may reach over a point left out. */
+  private val LongestStitch = MaxStitch + MinStitch
   /** The distance of a band's rows, in units: about a thread's width, so that they cover the fabric. */
   private val RowDistance = 4.0
   /** The fewest rows of a band that stagger on both sides. */
   private val MinRows = 3
-  /** The longest move of one record per axis, in units. */
-  private val MaxMove = 121
+  /** The longest jump of one record, in units: less than the 121 per axis it holds, whatever is rounded. */
+  private val LongestJump = 120.0
   /** The most stitches of a file; more than machines hold. */
   private val MaxStitches = 200000
   /** The largest extent the header can state, in units. */
@@ -35,7 +35,7 @@ object EmbroideryFile {
   private val HeaderSize = 512
 
   /** A needle position in units, positive y upwards. */
-  private final case class Needle(x: Int, y: Int)
+  private final case class Needle(x: Long, y: Long)
 
   private enum Record {
     case Stitch(dx: Int, dy: Int)
@@ -64,21 +64,22 @@ object EmbroideryFile {
   def dst(movements: Seq[Movement], lineWidth: Double, name: String): Option[Array[Byte]] = {
     val lines = movements.filter(line => lengthOf(line) > 0)
     val rows = rowsOf(lineWidth * UnitsPerStep)
-    val extent = lines.flatMap(line => Seq(line.start.x, line.start.y, line.end.x, line.end.y)).map(value => math.abs(value)).maxOption.getOrElse(0.0)
-    Option.when(lines.nonEmpty && extent * UnitsPerStep <= MaxExtent / 2 && lines.iterator.map(stitchesOf(_, rows)).sum * rows <= MaxStitches) {
+    if lines.isEmpty || lines.iterator.map(stitchesOf(_, rows)).sum * rows > MaxStitches then None
+    else {
       val sewn = seams(lines).map(seam => seam.thread -> needlePoints(seam, rows))
       val start = sewn.head._2.head
-      val (_, records) = sewn.foldLeft(((start, sewn.head._1), Vector[Record](Record.Jump(0, 0), Record.Stitch(0, 0)))) {
-        case (((at, thread), records), (next, points)) =>
-          val jumps = jump(at, points.head)
-          val change = Option.when(next != thread)(Record.ColorChange)
-          // After a jump or a change of thread the needle first goes down where it stands.
-          val down = Option.when(jumps.nonEmpty || change.nonEmpty)(Record.Stitch(0, 0))
-          val stitches = points.zip(points.drop(1)).map((a, b) => Record.Stitch(b.x - a.x, b.y - a.y))
-          ((points.last, next), records ++ jumps ++ change ++ down ++ stitches)
-      }
       val path = sewn.flatMap(_._2).map(point => Needle(point.x - start.x, point.y - start.y))
-      header(name, records, path) ++ records.iterator.flatMap(bytes) ++ Array(0x00, 0x00, 0xF3).map(_.toByte)
+      Option.when(path.forall(point => math.abs(point.x) <= MaxExtent && math.abs(point.y) <= MaxExtent)) {
+        val (_, records) = sewn.foldLeft(((start, sewn.head._1), Vector[Record](Record.Jump(0, 0), Record.Stitch(0, 0)))) {
+          case (((at, thread), records), (next, points)) =>
+            val jumps = moves(at +: split(at, points.head, LongestJump), Record.Jump(_, _))
+            val change = Option.when(next != thread)(Record.ColorChange)
+            // After a jump or a change of thread the needle first goes down where it stands.
+            val down = Option.when(jumps.nonEmpty || change.nonEmpty)(Record.Stitch(0, 0))
+            ((points.last, next), records ++ jumps ++ change ++ down ++ moves(points, Record.Stitch(_, _)))
+        }
+        header(name, records, path) ++ records.iterator.flatMap(bytes) ++ Array(0x00, 0x00, 0xF3).map(_.toByte)
+      }
     }
   }
 
@@ -136,27 +137,32 @@ object EmbroideryFile {
         }
       }
       if there then filled.flatten else filled.flatten.reverse
-    }.map((x, y) => Needle(math.round(x).toInt, math.round(y).toInt))
-
-    def far(a: Needle, b: Needle): Boolean = math.hypot(a.x - b.x, a.y - b.y) >= MinStitch
+    }.map((x, y) => Needle(math.round(x), math.round(y)))
 
     // The seam's last point stays, so that the next one continues from there.
-    val kept = points.foldLeft(Vector.empty[Needle])((kept, point) => if kept.lastOption.forall(far(_, point)) then kept :+ point else kept)
-    if kept.last == points.last then kept else kept :+ points.last
+    val kept = points.foldLeft(Vector.empty[Needle])((kept, point) =>
+      if kept.lastOption.forall(distance(_, point) >= MinStitch) then kept :+ point else kept)
+    val sewn = if kept.last == points.last then kept else kept :+ points.last
+    // At a sharp corner of a wide band, a row's way to the next line is long.
+    sewn.head +: sewn.zip(sewn.drop(1)).flatMap((a, b) => split(a, b, LongestStitch))
   }
 
-  private def jump(from: Needle, to: Needle): Vector[Record] = {
-    val (dx, dy) = (to.x - from.x, to.y - from.y)
-    val jumps = math.ceil(math.max(math.abs(dx), math.abs(dy)).toDouble / (MaxMove - 1)).toInt
-    val stops = (0 to jumps).map(index => if jumps == 0 then to else
-      Needle(from.x + math.round(dx.toDouble * index / jumps).toInt, from.y + math.round(dy.toDouble * index / jumps).toInt))
-    stops.zip(stops.drop(1)).map((a, b) => Record.Jump(b.x - a.x, b.y - a.y)).toVector
+  private def distance(a: Needle, b: Needle): Double = math.hypot((a.x - b.x).toDouble, (a.y - b.y).toDouble)
+
+  /** The needle positions from `from`, left out, to `to` in equal moves of at most `longest` units, up to rounding. */
+  private def split(from: Needle, to: Needle, longest: Double): Vector[Needle] = {
+    val moves = math.ceil(distance(from, to) / longest).toInt
+    (1 to moves).toVector.map(index => Needle(from.x + math.round((to.x - from.x).toDouble * index / moves),
+      from.y + math.round((to.y - from.y).toDouble * index / moves)))
   }
+
+  private def moves(positions: Vector[Needle], record: (Int, Int) => Record): Vector[Record] =
+    positions.zip(positions.drop(1)).map((a, b) => record((b.x - a.x).toInt, (b.y - a.y).toInt))
 
   private def header(name: String, records: Vector[Record], path: Seq[Needle]): Array[Byte] = {
-    def padded(value: Int, width: Int): String = value.toString.reverse.padTo(width, ' ').reverse
+    def padded(value: Long, width: Int): String = value.toString.reverse.padTo(width, ' ').reverse
 
-    def signed(value: Int): String = (if value < 0 then "-" else "+") + padded(math.abs(value), 5)
+    def signed(value: Long): String = (if value < 0 then "-" else "+") + padded(math.abs(value), 5)
 
     val fields = Seq(
       "LA:" + name.filter(c => c >= ' ' && c < 127).take(16).padTo(16, ' '),

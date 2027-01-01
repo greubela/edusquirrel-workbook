@@ -59,6 +59,24 @@ class EmbroideryFileSpec extends FunSuite {
     for (aside <- Seq(-4, 0, 4); x <- Seq(aside, 200 - aside); y <- Seq(aside, 200 - aside)) assert(needles((x, y)), (x, y))
   }
 
+  test("a wide band's way around sharp corners is sewn in short stitches, and the file ends where its header says") {
+    for (side <- Seq(1000.0, 4000.0)) {
+      val triangle = lines(Vector.fill(3)(Vector[TurtleCommand[Double]](TurtleCommand.Forward(side), TurtleCommand.Left(120))).flatten*)
+      val file = EmbroideryFile.dst(triangle, side / 100, "x").getOrElse(fail("no file"))
+      val records = decode(file)
+      assert(records.forall(move => math.hypot(move._2, move._3) <= 26), side)
+      val header = new String(file.take(512), "US-ASCII").split('\r').map(field => field.take(3) -> field.drop(3).replace(" ", "")).toMap
+      assertEquals((f"${records.map(_._2).sum}%+d", f"${records.map(_._3).sum}%+d"), (header("AX:"), header("AY:")), side)
+    }
+  }
+
+  test("the size of a file is that of its needle path") {
+    def wide(steps: Double) = EmbroideryFile.dst(lines(TurtleCommand.Forward(10), TurtleCommand.PenUp, TurtleCommand.Forward(steps),
+      TurtleCommand.PenDown, TurtleCommand.Forward(10)), 1, "x")
+    assert(wide(49970).exists(file => file(512 - 1) == ' '))
+    assertEquals(wide(49980), None)
+  }
+
   test("nothing to sew, and a drawing beyond what a file can hold, have no file") {
     assertEquals(EmbroideryFile.dst(Nil, 1, "x"), None)
     assertEquals(EmbroideryFile.dst(lines(TurtleCommand.Forward(0)), 1, "x"), None)
