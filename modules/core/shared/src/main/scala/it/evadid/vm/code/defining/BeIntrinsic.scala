@@ -61,7 +61,7 @@ enum BeIntrinsic derives upickle.default.ReadWriter {
   /** The square root (Python `math.sqrt`, Java `Math.sqrt`, Snap `sqrt of`). */
   @key("SquareRoot")
   case SquareRoot
-  /** A random number in [0, 1) (Python `random.random()`, Java `Math.random()`); not computed statically. */
+  /** A random number in [0, 1) (Python `random.random()`, Java `Math.random()`). */
   @key("Random")
   case Random
   /** List objects ([[it.evadid.vm.modules.ListFunctionality]]): constructing one from its items or with `length` copies

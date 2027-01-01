@@ -12,6 +12,9 @@ enum Behaviour {
   /** Its value follows from its operands' values alone. */
   case Computed(result: Operands => RuntimeValue)
 
+  /** Its value follows from its operands and the run's next random number in [0, 1) ([[RandomNumbers]]). */
+  case Drawn(result: (Operands, Double) => RuntimeValue)
+
   /** `and` and `or`: the first operand whose truth is `decidedBy` decides, and the operands after it do not run. */
   case ShortCircuit(decidedBy: Boolean)
 
