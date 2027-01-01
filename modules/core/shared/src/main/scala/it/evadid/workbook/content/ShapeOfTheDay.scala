@@ -61,7 +61,7 @@ object ShapeOfTheDay extends WorkbookFactory {
 
   /** The Eva page's address of the exercise shown for `requested` ([[dayShown]]). */
   def addressFor(requested: Option[String], today: LocalDate): Option[SingleExercise.Address] =
-    dayShown(requested, today).flatMap(schedule.get).map(SingleExercise.Address(SiteEditor.Eva, page, _))
+    dayShown(requested, today).flatMap(schedule.get).map(SingleExercise.Address(SiteEditor.Eva, page, _, showsWorkbook = false))
 
   override def preloadsTurtle: Boolean = true
 

@@ -22,7 +22,8 @@ A setting can come from three places:
 - **What a task prescribes**: the exercise's own configuration, such as a find-line task's fixed view or which part of
   a simulator an exercise shows ([`SingleExercise.Opened`](../../modules/core/shared/src/main/scala/it/evadid/workbook/content/SingleExercise.scala)).
 - **What an address prescribes**: query parameters of a page, such as a simulator page's `mode`
-  ([`SimulatorMode`](../../modules/core/shared/src/main/scala/it/evadid/workbook/content/SiteRoute.scala)).
+  ([`SimulatorMode`](../../modules/core/shared/src/main/scala/it/evadid/workbook/content/SiteRoute.scala))
+  or whether a single exercise's page links its workbook (`showsWorkbook`, `SingleExercise.Address`).
 
 Task and address restrictions are constructor parameters of the editor (or values of its task). The editor uses them
 and does not write them to the user's configuration, and they have no field there.

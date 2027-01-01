@@ -56,7 +56,7 @@ class ShapeOfTheDaySpec extends FunSuite {
     assertEquals(shown(Some("2025-01-01")), Some(first))
     assertEquals(shown(None, last.plusDays(1)), Some(first))
     assertEquals(shown(None, first.minusDays(1)), None)
-    assertEquals(ShapeOfTheDay.addressFor(Some(first.toString), today), Some(Address(SiteEditor.Eva, ShapeOfTheDay.page, schedule(first))))
+    assertEquals(ShapeOfTheDay.addressFor(Some(first.toString), today), Some(Address(SiteEditor.Eva, ShapeOfTheDay.page, schedule(first), showsWorkbook = false)))
   }
 
   test("an address opens its own exercise; one of an exercise that does not exist finds none") {

@@ -2,7 +2,7 @@
 
 `homepage/shapeOfTheDay/` (`SiteRoute.ShapeOfTheDay`) hands out one turtle pattern to recreate per day. It shows
 nothing of its own: `ShapeOfTheDayStartup` asks `ShapeOfTheDay.addressFor` for the day and replaces its address with the
-Eva page of that day's exercise, `homepage/editor/eva/?workbook=shape-of-the-day&exercise=<element id>`
+Eva page of that day's exercise, `homepage/editor/eva/?workbook=shape-of-the-day&exercise=<element id>&showsWorkbook=false`
 ([`SingleExercise`](../../../modules/core/shared/src/main/scala/it/evadid/workbook/content/SingleExercise.scala)).
 From there on the exercise behaves like any single exercise of a workbook: task, target, hints and checks, its answer
 kept under the workbook `ShapeOfTheDay` like a workbook answer.
@@ -23,7 +23,8 @@ All in [`ShapeOfTheDay`](../../../modules/core/shared/src/main/scala/it/evadid/w
 - **Day shown.** `?day=2027-01-05` (ISO) asks for a day. A missing or unreadable day, or one after today, gives today;
   a day without exercise gives the schedule's earliest day, the same for everyone and cheap to find (`dayShown`).
 - **Bar.** The bar reads "Muster des Tages · <pattern>": an exercise of a selection is named by its card
-  (`SingleExercise.Found.title`). Its back link leads to the workbook's page, as for every single exercise.
+  (`SingleExercise.Found.title`). The address hides the bar's link to the
+  workbook, which offers the days to come as well; a single exercise shows that link unless its address says so.
 - **Patterns.** Every pattern is recreated in any language with any turtle command; its target is the drawing of its
   Python sample solution (each a complete program of its own, `ShapeExercise`), which hints compare with, too.
   All share one task text (`shapeOfTheDay/recreateTask`); titles
