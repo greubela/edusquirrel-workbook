@@ -137,7 +137,8 @@ Max's examples (`examples.htm`, Caesar and grades) are a workbook of their own, 
 - Caesar needs Python's `ord`, `chr` and `isalpha`, which are text intrinsics (`TextCode`, `TextFromCode`,
   `TextIsLetters`; Java `Character.codePointAt`/`Character.toString` and the helper `WorkbookHelper.isLetters`, Snap
   "unicode of"/"unicode as letter", no Snap block for letters), and loops over a text (`for char in text:`): a
-  `BeForEach` over its characters, in Java over `WorkbookHelper.characters(text)`; Snap has no such loop.
+  `BeForEach` over the list of its characters (`TextCharacters`), in Java `WorkbookHelper.characters(text)`, in Snap
+  "split text by letter".
 - Max's letter-frequency picture (from Duden) is a hint card itself, an image entry with caption.
 - Not migrated: the Vigenère worksheet (`02_vigenere.js`), which no page loads and whose tasks 4 and 5 are still
   Caesar's; only Caesar's closing make task (write a Vigenère encryption) is part of the workbook.

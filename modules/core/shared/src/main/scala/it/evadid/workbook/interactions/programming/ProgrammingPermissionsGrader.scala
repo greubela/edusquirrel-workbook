@@ -67,6 +67,9 @@ final case class ProgrammingPermissionsGrader(
     def forbidden(kind: ProgramStructure): Seq[Violation] =
       Option.unless(config.allowedStructures(kind))(Violation.Structure(kind)).toSeq
 
+    // What a loop over a text iterates, which the loop's permission covers; any other list of characters is a list.
+    val iterated = nodes.collect { case BeForEach(_, call: BeFunctionCall, _) if call.signature.intrinsic.contains(BeIntrinsic.TextCharacters) => call }
+
     val structures = nodes.flatMap {
       case _: BeIfElse => forbidden(ProgramStructure.Conditional)
       case _: BeRepeatNr => forbidden(ProgramStructure.Repeat)
@@ -78,14 +81,14 @@ final case class ProgrammingPermissionsGrader(
         forbidden(ProgramStructure.Functions)
       case _: BeDefineClass => forbidden(ProgramStructure.Classes)
       case _: BeReturn => forbidden(ProgramStructure.Return)
+      case call: BeFunctionCall if iterated.exists(_ eq call) => Nil
       case call: BeFunctionCall if ListFunctionality.isListOperation(call.signature) ||
         SetFunctionality.isSetOperation(call.signature) || DictFunctionality.isDictOperation(call.signature) ||
-        call.signature.intrinsic.contains(BeIntrinsic.TextSplit) =>
+        call.signature.intrinsic.exists(Set(BeIntrinsic.TextSplit, BeIntrinsic.TextCharacters)) =>
         forbidden(ProgramStructure.Collections)
       case call: BeFunctionCall if ProgrammingPermissionsGrader.isNegativeNumber(call) => Nil
       case call: BeFunctionCall if call.isOperator || call.signature.intrinsic.exists {
         case BeIntrinsic.Turtle | BeIntrinsic.Print | BeIntrinsic.PrintErr | BeIntrinsic.PrintInline | BeIntrinsic.PrintInlineErr | BeIntrinsic.FetchText => false
-        case BeIntrinsic.TextCharacters => false // What a loop over a text iterates, which the loop's permission covers.
         case _ => true // Numeric/text built-ins are operators, independently of their source spelling.
       } => forbidden(ProgramStructure.Operators)
       case _: BeSourcePlaceholder => Seq(Violation.Unfinished)

@@ -44,7 +44,7 @@ final class CodeComponentDiagram(
     /** Functions the exercise locks ([[it.evadid.workbook.interactions.programming.AllowedChanges]]): no action changes them. */
     locked: UmlEntityKey => Boolean = _ => false) {
   private val model = state.map(_.diagram)
-  private val allLibraries = ProgrammingStateConverter.libraryUmlDiagram(language, KnownDependencies.all.toSet)
+  private lazy val allLibraries = ProgrammingStateConverter.libraryUmlDiagram(language, KnownDependencies.all.toSet)
 
   /** The «library» boxes of the answer's own dependencies and of the other libraries it uses. */
   private val libraryClasses = state.map(_.availableDependencies).distinct.combineWith(analysis.usedFunctions).map(allLibraries.ofProgram(_, _))
