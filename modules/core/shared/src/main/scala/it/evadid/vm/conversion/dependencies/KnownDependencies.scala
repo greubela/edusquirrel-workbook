@@ -139,19 +139,20 @@ object KnownDependencies {
 
   /** One library: its persisted name (an explicit literal, not derived from code), the intrinsics that need it, the
     * Python modules that provide it (importing one in any form, `import turtle`, `from turtle import *`, means that
-    * library, not user code), and its APIs ([[LibraryStubs]]).
+    * library, not user code), the static method Java calls for its function, and its APIs ([[LibraryStubs]]).
     * `optional`: its intrinsics are the library's own, which a program has only when it depends on it ([[provides]]);
     * the other entries' intrinsics are language built-ins every program has. Entries are in registry order.
     */
   private final case class Entry(persistedName: String, dependency: BeDependency, intrinsics: Seq[BeIntrinsic] = Nil, pythonModules: Seq[String] = Nil,
-      stubs: Map[ProgrammingLanguage, Seq[LibraryStub]] = Map.empty, optional: Boolean = false)
+      javaFunction: Option[Seq[String]] = None, stubs: Map[ProgrammingLanguage, Seq[LibraryStub]] = Map.empty, optional: Boolean = false)
     extends Persisted
 
   /** The libraries, saved by name; they are values, not singletons, so they are registered here. */
   private val registry: PersistedNames[Entry] = PersistedNames(Seq(
     Entry("Turtle", turtle, Seq(BeIntrinsic.Turtle), Seq("turtle"), stubs = Map(Python -> Seq(LibraryStub(LibraryStubs.pythonTurtle, Some("turtle")))),
       optional = true),
-    Entry("FetchText", fetchText, Seq(BeIntrinsic.FetchText), stubs = Map(Python -> Seq(LibraryStub(LibraryStubs.pythonFetchText, Some("fetch_text")))), optional = true),
+    Entry("FetchText", fetchText, Seq(BeIntrinsic.FetchText), javaFunction = Some(Seq("Web", "fetchText")),
+      stubs = Map(Python -> Seq(LibraryStub(LibraryStubs.pythonFetchText, Some("fetch_text"), calledAlone = true))), optional = true),
     Entry("WorkbookHelper", workbookHelper, Seq(BeIntrinsic.TextSplit, BeIntrinsic.TextCharacters, BeIntrinsic.TextIsLetters, BeIntrinsic.ListTable, BeIntrinsic.ReadLine, BeIntrinsic.RandomInteger)),
     Entry("RandomInteger", randomInteger, Seq(BeIntrinsic.RandomInteger),
       stubs = Map(Python -> Seq(LibraryStub(LibraryStubs.pythonRandom, Some("random"))))),
@@ -160,7 +161,7 @@ object KnownDependencies {
     Entry("SignedRemainder", signedRemainderImport, Seq(BeIntrinsic.Pi, BeIntrinsic.RoundHalfUp),
       stubs = Map(Java -> Seq(LibraryStub(LibraryStubs.javaMath)), Python -> Seq(LibraryStub(LibraryStubs.pythonMath, Some("math"))))),
     Entry("System", system, Seq(BeIntrinsic.Print, BeIntrinsic.PrintErr, BeIntrinsic.PrintInline, BeIntrinsic.PrintInlineErr), Seq("sys"),
-      stubs = Map(Java -> Seq(LibraryStub(LibraryStubs.javaSystem)), Python -> Seq(LibraryStub(LibraryStubs.pythonBuiltins, Some("builtins"))))),
+      stubs = Map(Java -> Seq(LibraryStub(LibraryStubs.javaSystem)), Python -> Seq(LibraryStub(LibraryStubs.pythonBuiltins, Some("builtins"), calledAlone = true)))),
     Entry("SquareRoot", squareRoot, Seq(BeIntrinsic.SquareRoot), Seq("math"),
       stubs = Map(Java -> Seq(LibraryStub(LibraryStubs.javaMath)), Python -> Seq(LibraryStub(LibraryStubs.pythonMath, Some("math"))))),
     Entry("Arduino", arduino, Seq(BeIntrinsic.Arduino), optional = true),
@@ -184,6 +185,14 @@ object KnownDependencies {
   def api(dependency: BeDependency, language: ProgrammingLanguage): Seq[LibraryStub] =
     entry(dependency).flatMap(_.stubs.get(language))
       .getOrElse(dependency.definition(language).filter(_ => language == Java).map(LibraryStub(_, exported = true)).toSeq)
+
+  /** Java calls a library function as a static method of the class its definition adds. */
+  def javaCall(intrinsic: BeIntrinsic): Option[String] =
+    entries.find(_.intrinsics.contains(intrinsic)).flatMap(_.javaFunction).map(_.mkString("."))
+
+  /** The shared function names of the qualified Java calls of library functions, e.g. `Web.fetchText` → `fetch_text`. */
+  lazy val javaFunctionNames: Map[Seq[String], String] =
+    entries.flatMap(entry => entry.javaFunction.map(_ -> entry.dependency.structureName.universalInterpretation())).toMap
 
   /** Every library, in registry order. */
   val all: Seq[BeDependency] = entries.map(_.dependency)

@@ -3,7 +3,6 @@ package it.evadid.homepage.webElements.editor.code.component
 import it.evadid.vm.editing.commits.CodeComponentEditorState
 
 import com.raquo.laminar.api.L.*
-import it.evadid.vm.code.defining.SharedFunction
 import it.evadid.vm.uml.UmlClassDiagram
 import it.evadid.homepage.webElements.editor.codemirror.CodeMirrorEditor
 import it.evadid.homepage.control.analysis.ProgramAnalyzer
@@ -70,10 +69,10 @@ final class CodeComponentAnalysis(state: Signal[CodeComponentEditorState], analy
     (current, latest, ready) => current -> readable(latest, ready)(_.mains.map(_.path).toSet)))
     .map(_.value.getOrElse(Set.empty[StructurePath])).distinct
 
-  /** What the program calls ([[ProgramAnalysis.usedFunctions]]): the last ones stay as [[located]]'s do. */
-  val usedFunctions: Signal[Set[SharedFunction]] = LoadableSignals.latest(program.combineWith(analysis, structureReady).map(
-    (current, latest, ready) => current -> readable(latest, ready)(_.usedFunctions)))
-    .map(_.value.getOrElse(Set.empty[SharedFunction])).distinct
+  /** The library members the program uses ([[ProgramAnalysis.usedPaths]]): the last ones stay as [[located]]'s do. */
+  val usedPaths: Signal[Set[Seq[String]]] = LoadableSignals.latest(program.combineWith(analysis, structureReady).map(
+    (current, latest, ready) => current -> readable(latest, ready)(_.usedPaths)))
+    .map(_.value.getOrElse(Set.empty[Seq[String]])).distinct
 
   /** The status of `view` of the current program's analysis while its sources can be read: pending while they cannot,
     * since no declarations are found in them then, so that the last result stays.

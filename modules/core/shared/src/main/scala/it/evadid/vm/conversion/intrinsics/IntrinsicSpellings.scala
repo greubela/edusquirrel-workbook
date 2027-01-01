@@ -3,7 +3,7 @@ package it.evadid.vm.conversion.intrinsics
 import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
-import it.evadid.vm.code.defining.{BeFunctionSignature, BeIntrinsic, SharedFunction}
+import it.evadid.vm.code.defining.{BeFunctionSignature, BeIntrinsic}
 import it.evadid.vm.conversion.neutral.NeutralExpression
 import it.evadid.vm.types.BeDataType
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
@@ -133,14 +133,8 @@ private[vm] object IntrinsicSpellings {
   def spelled(language: ProgrammingLanguage, path: Seq[String], arity: Int): Option[IntrinsicSpelling] = {
     val placeholders = Seq.tabulate(arity)(index => E.Name(s"argument$index"))
     written.find(spelling => spelling.language == language && spelling.arity.forall(_ == arity) &&
-      spelling.meaning.of(placeholders).contains(E.Call(path, placeholders)))
+      spelling.meaning(placeholders).contains(E.Call(path, placeholders)))
   }
-
-  /** The shared functions a call of `path`, or its constant, may mean in `language`. */
-  def functions(language: ProgrammingLanguage, path: Seq[String]): Set[SharedFunction] =
-    (named(path.mkString(".")).flatMap(function => function.intrinsic.map(SharedFunction(_, function.name.universalInterpretation()))) ++
-      written.filter(spelling => spelling.language == language && spelling.path == path).flatMap(_.meaning.functions) ++
-      field(language, path).map(_.meaning.mkString).flatMap(CoreLibrary.builtinFunctionsByName.get).flatMap(SharedFunction.of)).toSet
 
   /** The shared function name a call means, for analyses that see calls before the neutral layer (e.g. which libraries
     * a text uses).

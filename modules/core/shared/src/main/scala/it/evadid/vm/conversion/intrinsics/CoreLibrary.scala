@@ -157,12 +157,6 @@ private[vm] object CoreLibrary {
       acc.updated(name, function)
     }
 
-  private lazy val namesByIntrinsic: Map[BeIntrinsic, String] =
-    builtinFunctionDefinitions.reverse.flatMap((name, function) => function.intrinsic.map(_ -> name)).toMap
-
-  /** The name a call of the built-in `intrinsic` has in the neutral layer (`sqrt`, `text_split`). */
-  def nameOf(intrinsic: BeIntrinsic): String = namesByIntrinsic(intrinsic)
-
   /** Integer powers have a statically nonnegative whole exponent; other powers retain decimal semantics. */
   def specializedOperator(symbol: String, function: BeFunctionSignature, arguments: Seq[BeExpression]): BeFunctionSignature =
     if symbol == "**" && arguments.forall(_.staticInformationExpression.staticType == BeDataType.Int) && arguments.lift(1).flatMap(BeUseValue.wholeNumber).exists(_ >= 0) then function.copy(inputs = function.inputs.map(_.copy(variableType = BeDataType.Int)),
