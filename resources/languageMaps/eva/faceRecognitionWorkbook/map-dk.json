@@ -49,7 +49,7 @@
   "s3Observe": {
     "markdown": "**Beskriv** kort, hvad du kan iagttage på de to figurer ovenfor."
   },
-  "s3CompareTitle": "Sammenlign ansigter",
+  "s3CompareTitle": "Ansigter sammenlignet",
   "s3Compare": {
     "markdown": "Nu har vi værdier, der kan sammenlignes med hinanden. For eksempel burde en person A og en person B være forskellige personer, hvis værdier som afstanden mellem øjnene og næsens størrelse er meget forskellige. Ligeledes burde punktgitre, der hører sammen, ligne hinanden.\n\nNu vil vi se nærmere på, hvordan man ved hjælp af sådanne værdier kan tilordne ansigter til hinanden. Til det skal disse værdier sammenlignes."
   },
