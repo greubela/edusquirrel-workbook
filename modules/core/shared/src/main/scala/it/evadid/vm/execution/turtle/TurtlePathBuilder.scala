@@ -35,7 +35,8 @@ case class TurtlePathBuilder[T: Fractional](
   def completedStyledSegments: List[TurtleStyledSegment[T]] =
     flushCurrentSegment.styledSegments
 
-  private def appendGeometry(endPoint: Point[T], draw: Boolean): TurtlePathBuilder[T] = {
+  private def appendGeometry(x: Double, y: Double, draw: Boolean): TurtlePathBuilder[T] = {
+    val endPoint = Point[T](Point.doubleToT[T](snapNearZero(x)), Point.doubleToT[T](snapNearZero(y)))
     val applyOp = (path: SvgPathBuilderImmutable[T]) =>
       if draw then path.lineToAbs(endPoint) else path.moveToAbs(endPoint)
     copy(
@@ -77,11 +78,10 @@ case class TurtlePathBuilder[T: Fractional](
 
   def forward(distance: T): TurtlePathBuilder[T] = {
     val headingRad = Math.toRadians(turtleState.headingDeg.toDouble)
-    val nextX = snapNearZero(turtleState.x.toDouble + (Math.cos(headingRad) * distance.toDouble))
+    val nextX = turtleState.x.toDouble + (Math.cos(headingRad) * distance.toDouble)
     // SVG y-axis grows downward, while turtle math usually grows upward.
-    val nextY = snapNearZero(turtleState.y.toDouble - (Math.sin(headingRad) * distance.toDouble))
-    val endPoint = Point[T](Point.doubleToT[T](nextX), Point.doubleToT[T](nextY))
-    appendGeometry(endPoint, turtleState.penDown)
+    val nextY = turtleState.y.toDouble - (Math.sin(headingRad) * distance.toDouble)
+    appendGeometry(nextX, nextY, turtleState.penDown)
   }
 
   def left(rotationDeg: T): TurtlePathBuilder[T] =
@@ -107,10 +107,7 @@ case class TurtlePathBuilder[T: Fractional](
     this.copy(turtleState = turtleState.copy(headingDeg = wrapHeading(degrees)))
 
   /** Moves to turtle coordinates (y up), like `forward`, which draws in the SVG geometry with y down. */
-  def goto(x: T, y: T): TurtlePathBuilder[T] = {
-    val endPoint = Point[T](x, Point.doubleToT[T](snapNearZero(-y.toDouble)))
-    appendGeometry(endPoint, turtleState.penDown)
-  }
+  def goto(x: T, y: T): TurtlePathBuilder[T] = appendGeometry(x.toDouble, -y.toDouble, turtleState.penDown)
 
   def setX(x: T): TurtlePathBuilder[T] = goto(x, getY())
 
@@ -205,7 +202,7 @@ case class TurtlePathBuilder[T: Fractional](
       case Circle(radius, extent, steps) =>
         val count = steps.map { value =>
           val number = value.toDouble
-          require(number.isFinite && number >= 1 && number <= Int.MaxValue && number == math.rint(number), "Circle steps must be a positive integer")
+          require(number.isFinite && number >= 1 && number <= Int.MaxValue && number == math.rint(number), TurtlePathBuilder.invalidSteps)
           number.toInt
         }
         drawArc(radius, extent.getOrElse(fromInt(360)), turnLeft = true, count)
@@ -228,9 +225,12 @@ case class TurtlePathBuilder[T: Fractional](
 object TurtlePathBuilder {
   val SnapHeadingDeg: Double = 90
 
+  /** Why a circle of a number of steps that is none cannot be drawn. */
+  val invalidSteps = "Circle steps must be a positive integer"
+
   /** Steps, chord length and turn per step of CPython's `turtle.circle(radius, extent)`; shared by the Java `Turtle`. */
   def arcSteps(radius: Double, extent: Double, turnLeft: Boolean, explicitSteps: Option[Int] = None): (Int, Double, Double) = {
-    require(explicitSteps.forall(_ > 0), "Circle steps must be a positive integer")
+    require(explicitSteps.forall(_ > 0), invalidSteps)
     val steps = explicitSteps.getOrElse(1 + (math.min(11 + math.abs(radius) / 6.0, 59.0) * math.abs(extent) / 360.0).toInt)
     val turn = extent / steps
     val length = 2 * radius * math.sin(math.toRadians(turn / 2))

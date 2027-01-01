@@ -191,7 +191,7 @@ private[content] object OctoberShapes {
           |
           |main()
           |""".stripMargin),
-    measured("epicycloid-wheel-15", "epicycloid", 6)(n =>
+    measured("epicycloid-6", "epicycloid", 6)(n =>
       s"""|import math
           |
           |
@@ -348,9 +348,9 @@ private[content] object OctoberShapes {
           |
           |def main() -> None:
           |    star($n, 5, 150)
-          |    star(12, 1, 150)
-          |    star(12, 4, 110)
-          |    star(6, 1, 60)
+          |    star($n, 1, 150)
+          |    star($n, 4, 110)
+          |    star(${n / 2}, 1, 60)
           |
           |
           |main()
@@ -431,7 +431,7 @@ private[content] object OctoberShapes {
           |
           |main()
           |""".stripMargin),
-    measured("square-whirl-offset-5", "squareWhirl", 45)(n =>
+    measured("square-whirl-45", "squareWhirl", 45)(n =>
       s"""|def whirl(size: float, turn: int) -> None:
           |    side: float = size
           |    for _ in range($n):

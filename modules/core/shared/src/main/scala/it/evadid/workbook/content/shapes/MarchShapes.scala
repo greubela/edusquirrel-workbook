@@ -138,7 +138,7 @@ private[content] object MarchShapes {
           |
           |main()
           |""".stripMargin),
-    measured("square-whirl-offset-20", "squareWhirl", 15)(n =>
+    measured("square-whirl-15", "squareWhirl", 15)(n =>
       s"""|def whirl(size: float, turn: int) -> None:
           |    side: float = size
           |    for _ in range($n):

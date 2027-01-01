@@ -115,9 +115,6 @@ private[content] object MayShapes {
           |    return total
           |
           |
-          |def cosine(degrees: float) -> float:
-          |    return sine(degrees + 90)
-          |
           |def main() -> None:
           |    penup()
           |    for x in range(0, 601, 2):
@@ -474,7 +471,7 @@ private[content] object MayShapes {
          |
          |main()
          |""".stripMargin),
-    measured("spirograph-wheel-36", "spirograph", 10)(n =>
+    measured("spirograph-10", "spirograph", 10)(n =>
       s"""|import math
           |
           |

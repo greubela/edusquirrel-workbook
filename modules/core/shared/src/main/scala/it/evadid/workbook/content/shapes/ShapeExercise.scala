@@ -24,7 +24,9 @@ private[content] object ShapeExercise {
 
   /** The exercise of the pattern `solution` draws, a complete Python program. `name` makes its element id, which answers
     * are saved under; `titleName` its title's key, which patterns of one kind share. `measure` tells these apart in the
-    * title, e.g. the corners of a star polygon ("Star polygon 15"). `start` is the program learners begin with.
+    * title, e.g. the corners of a star polygon ("Star polygon 15"). [[measured]] writes it into the program as well; here it
+    * is given for programs without such a value, e.g. the word a pixel lettering draws. `start` is the program learners
+    * begin with.
     *
     * The solution is the state [[ProgrammingState.fromRaw]] makes of a program without library classes, but unread:
     * reading a whole year of solutions would delay the workbook by seconds, and each is read when its drawing is needed.

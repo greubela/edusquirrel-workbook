@@ -47,7 +47,7 @@ private[content] object AprilShapes {
           |
           |main()
           |""".stripMargin),
-    measured("spirograph-wheel-50", "spirograph", 12)(n =>
+    measured("spirograph-12", "spirograph", 12)(n =>
       s"""|import math
           |
           |
@@ -156,7 +156,7 @@ private[content] object AprilShapes {
          |
          |main()
          |""".stripMargin),
-    measured("epicycloid-wheel-45", "epicycloid", 2)(n =>
+    measured("epicycloid-2", "epicycloid", 2)(n =>
       s"""|import math
           |
           |

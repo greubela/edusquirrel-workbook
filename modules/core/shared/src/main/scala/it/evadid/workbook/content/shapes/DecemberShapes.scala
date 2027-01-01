@@ -61,7 +61,7 @@ private[content] object DecemberShapes {
           |
           |main()
           |""".stripMargin),
-    measured("semicircle-spiral-growth-2", "semicircleSpiral", 30)(n =>
+    measured("semicircle-spiral-30", "semicircleSpiral", 30)(n =>
       s"""|def main() -> None:
           |    radius: float = 5
           |    for _ in range($n):
@@ -251,7 +251,7 @@ private[content] object DecemberShapes {
           |
           |main()
           |""".stripMargin),
-    measured("epicycloid-wheel-22-5", "epicycloid", 4)(n =>
+    measured("epicycloid-4", "epicycloid", 4)(n =>
       s"""|import math
           |
           |

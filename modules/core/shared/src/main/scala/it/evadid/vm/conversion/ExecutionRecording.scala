@@ -69,40 +69,50 @@ object ExecutionRecording {
     * keeps both alike.
     */
   private val turtleMoves: String =
-    """    def moved(turtle, operation, numbers):
-      |        x, y, heading = turtle
-      |
-      |        def walked(distance):
-      |            angle = math.radians(heading)
-      |            return x + math.cos(angle) * distance, y + math.sin(angle) * distance, heading
-      |
-      |        def turned(angle):
-      |            return x, y, (heading + angle) % 360
-      |
-      |        def arc(side, radius, extent=360, steps=None):
-      |            # Chords with half a turn before and after, as Python's turtle draws a circle.
-      |            steps = int(steps or 1 + int(min(11 + abs(radius) / 6, 59) * abs(extent) / 360))
-      |            turn = math.copysign(1, radius) * side * extent / steps
-      |            chord = 2 * abs(radius) * math.sin(math.radians(extent / steps / 2))
-      |            there = moved(turtle, "left", [turn / 2])
-      |            for _ in range(steps):
-      |                there = moved(moved(there, "forward", [chord]), "left", [turn])
-      |            return moved(there, "right", [turn / 2])
-      |
-      |        match operation, *numbers:
-      |            case "forward", distance: return walked(distance)
-      |            case "backward", distance: return walked(-distance)
-      |            case "left", angle: return turned(angle)
-      |            case "right", angle: return turned(-angle)
-      |            case "setheading", angle: return x, y, angle % 360
-      |            case "goto", to_x, to_y: return to_x, to_y, heading
-      |            case "setx", to_x: return to_x, y, heading
-      |            case "sety", to_y: return x, to_y, heading
-      |            case ("home",) | ("reset",): return 0.0, 0.0, 0.0
-      |            case "circle", radius, *rest if len(rest) <= 2: return arc(1, radius, *rest)
-      |            case "arc_left", radius, extent: return arc(1, radius, extent)
-      |            case "arc_right", radius, extent: return arc(-1, radius, extent)
-      |        return turtle""".stripMargin
+    s"""    def near_zero(value):
+       |        # So that a turtle back at the start is there: 0, not -1.8e-14.
+       |        return 0.0 if abs(value) < 1e-10 else value
+       |
+       |    def moved(turtle, operation, numbers):
+       |        x, y, heading = turtle
+       |
+       |        def placed(to_x, to_y):
+       |            return near_zero(to_x), near_zero(to_y), heading
+       |
+       |        def walked(distance):
+       |            angle = math.radians(heading)
+       |            return placed(x + math.cos(angle) * distance, y + math.sin(angle) * distance)
+       |
+       |        def turned(angle):
+       |            return x, y, (heading + angle) % 360
+       |
+       |        def arc(side, radius, extent=360, steps=None):
+       |            # Chords with half a turn before and after, as Python's turtle draws a circle.
+       |            if steps is None:
+       |                steps = 1 + int(min(11 + abs(radius) / 6, 59) * abs(extent) / 360)
+       |            if steps < 1 or steps != int(steps):
+       |                raise ValueError(${ujson.Str(TurtlePathBuilder.invalidSteps).render()})
+       |            turn = math.copysign(1, radius) * side * extent / steps
+       |            chord = 2 * abs(radius) * math.sin(math.radians(extent / steps / 2))
+       |            there = moved(turtle, "left", [turn / 2])
+       |            for _ in range(int(steps)):
+       |                there = moved(moved(there, "forward", [chord]), "left", [turn])
+       |            return moved(there, "right", [turn / 2])
+       |
+       |        match operation, *numbers:
+       |            case "forward", distance: return walked(distance)
+       |            case "backward", distance: return walked(-distance)
+       |            case "left", angle: return turned(angle)
+       |            case "right", angle: return turned(-angle)
+       |            case "setheading", angle: return x, y, angle % 360
+       |            case "goto", to_x, to_y: return placed(to_x, to_y)
+       |            case "setx", to_x: return placed(to_x, y)
+       |            case "sety", to_y: return placed(x, to_y)
+       |            case ("home",) | ("reset",): return 0.0, 0.0, 0.0
+       |            case "circle", radius, *rest if len(rest) <= 2: return arc(1, radius, *rest)
+       |            case "arc_left", radius, extent: return arc(1, radius, extent)
+       |            case "arc_right", radius, extent: return arc(-1, radius, extent)
+       |        return turtle""".stripMargin
 
   /** Python that binds [[module]] (also as the module `turtle`, so `import turtle` reaches the stubs); with
     * `globals`, also each stub as a global of the program, as Python as written calls them unqualified.

@@ -337,7 +337,7 @@ private[content] object FebruaryShapes {
           |
           |main()
           |""".stripMargin),
-    measured("epicycloid-wheel-18", "epicycloid", 5)(n =>
+    measured("epicycloid-5", "epicycloid", 5)(n =>
       s"""|import math
           |
           |
