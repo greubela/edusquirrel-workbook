@@ -22,8 +22,8 @@ object Normalization {
     */
   private[conversion] def of(state: ProgrammingStateTextBased): Option[Normalization] = state.singleModules match {
     case Vector(module) =>
-      val result = StateConversion.rewritten(module.associatedLanguage)(state)
-      result.toOption.collect { case written: ProgrammingStateTextBased if written.modules.size == 1 => written.modules.head.text }.flatMap { text =>
+      val result = StateConversion.normalized(state)
+      result.toOption.collect { case written if written.modules.size == 1 => written.modules.head.text }.flatMap { text =>
         val laidOut = ProgrammingStateConverter.formatted(module.withModuleText(text)).toOption.getOrElse(module.withModuleText(text))
         Option.when(laidOut.text != module.text) {
           val definitions = ConversionAnalysis.definitionsOf(Some(state))

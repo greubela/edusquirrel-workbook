@@ -151,7 +151,7 @@ object KnownDependencies {
   private val registry: PersistedNames[Entry] = PersistedNames(Seq(
     Entry("Turtle", turtle, Seq(BeIntrinsic.Turtle), Seq("turtle"), stubs = Map(Python -> Seq(LibraryStub(LibraryStubs.pythonTurtle, Some("turtle")))),
       optional = true),
-    Entry("FetchText", fetchText, Seq(BeIntrinsic.FetchText), stubs = Map(Python -> Seq(LibraryStub(LibraryStubs.pythonFetchText, Some("fetch_text")))), optional = true),
+    Entry("FetchText", fetchText, Seq(BeIntrinsic.FetchText), stubs = Map(Python -> Seq(LibraryStub(LibraryStubs.pythonFetchText, Some("fetch_text"), calledAlone = true))), optional = true),
     Entry("WorkbookHelper", workbookHelper, Seq(BeIntrinsic.TextSplit, BeIntrinsic.TextCharacters, BeIntrinsic.TextIsLetters, BeIntrinsic.ListTable, BeIntrinsic.ReadLine, BeIntrinsic.RandomInteger)),
     Entry("RandomInteger", randomInteger, Seq(BeIntrinsic.RandomInteger),
       stubs = Map(Python -> Seq(LibraryStub(LibraryStubs.pythonRandom, Some("random"))))),
@@ -160,7 +160,7 @@ object KnownDependencies {
     Entry("SignedRemainder", signedRemainderImport, Seq(BeIntrinsic.Pi, BeIntrinsic.RoundHalfUp),
       stubs = Map(Java -> Seq(LibraryStub(LibraryStubs.javaMath)), Python -> Seq(LibraryStub(LibraryStubs.pythonMath, Some("math"))))),
     Entry("System", system, Seq(BeIntrinsic.Print, BeIntrinsic.PrintErr, BeIntrinsic.PrintInline, BeIntrinsic.PrintInlineErr), Seq("sys"),
-      stubs = Map(Java -> Seq(LibraryStub(LibraryStubs.javaSystem)), Python -> Seq(LibraryStub(LibraryStubs.pythonBuiltins, Some("builtins"))))),
+      stubs = Map(Java -> Seq(LibraryStub(LibraryStubs.javaSystem)), Python -> Seq(LibraryStub(LibraryStubs.pythonBuiltins, Some("builtins"), calledAlone = true)))),
     Entry("SquareRoot", squareRoot, Seq(BeIntrinsic.SquareRoot), Seq("math"),
       stubs = Map(Java -> Seq(LibraryStub(LibraryStubs.javaMath)), Python -> Seq(LibraryStub(LibraryStubs.pythonMath, Some("math"))))),
     Entry("Arduino", arduino, Seq(BeIntrinsic.Arduino), optional = true),

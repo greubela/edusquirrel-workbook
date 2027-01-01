@@ -93,6 +93,4 @@ private[intrinsics] object IntrinsicTheme {
 
   /** A number that follows from the operands' numbers. */
   def number(result: List[Double] => Double): Behaviour = Behaviour.Computed(operands => RuntimeValue.Num(result(operands.numbers)))
-
-  def builtIns(intrinsics: BeIntrinsic*): Set[SharedFunction] = intrinsics.map(SharedFunction.BuiltIn(_)).toSet
 }

@@ -69,13 +69,13 @@ private[vm] object DictIntrinsics extends IntrinsicTheme {
     */
   override val patterns: Seq[CallPattern] =
     Seq(Seq("Map"), Seq("java", "util", "Map")).flatMap(map => Seq(
-      CallPattern(Java, map :+ "of", builtIns(DictOf), alternating), CallPattern(Java, map :+ "ofEntries", builtIns(DictOf), ofEntries))) ++ Seq(
-      CallPattern(Python, Seq("dict"), builtIns(DictOf, DictFrom), {
+      CallPattern(Java, map :+ "of", alternating), CallPattern(Java, map :+ "ofEntries", ofEntries))) ++ Seq(
+      CallPattern(Python, Seq("dict"), {
         case Seq() => Some(E.DictOf(Nil))
         case Seq(dict) => Some(E.CollectionOperation(NeutralCollectionOperation.ToDict, dict, Nil))
         case _ => None
       }),
-      CallPattern(Python, Seq("list"), builtIns(ListFrom, TextCharacters), {
+      CallPattern(Python, Seq("list"), {
         case Seq(view@E.Call(path, Seq())) if path.size > 1 && views(path.last) => Some(view)
         case Seq(view@E.MethodCall(_, name, Seq())) if views(name) => Some(view)
         case Seq(collection) => Some(E.CollectionOperation(NeutralCollectionOperation.ToList, collection, Nil))
