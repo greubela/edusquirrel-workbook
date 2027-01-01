@@ -614,7 +614,7 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
       to <- indexOf(list, receiver, end, fromEnd)
       source = written.fold(s"${describe(receiver)}[...:...]")(_._1)
       built <- (list.staticInformationExpression.staticType match {
-        case _ if fromEnd && Seq(from, to).exists(BeUseValue.startsNegative) => BeExpressionUnsupported(source, Some(language), UnsupportedReason.SliceFromEnd)
+        case _: ListType | BeDataType.String if fromEnd && Seq(from, to).exists(BeUseValue.startsNegative) => BeExpressionUnsupported(source, Some(language), UnsupportedReason.SliceFromEnd)
         case BeDataType.String => TextIntrinsics.call(BeIntrinsic.TextSlice, list, List(from, to))
         case _ => listOperation(list, BeIntrinsic.ListSlice, List(from, to), source,
           UnsupportedReason.SliceLists)

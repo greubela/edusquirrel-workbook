@@ -88,6 +88,7 @@ class PythonUnsupportedSyntaxSpec extends FunSuite {
       "total = sum(i for i in range(3))" -> "Comprehensions",
       "total = sum((i for i in range(3)))" -> "Comprehensions",
       "n = 3\nt = n[1:]" -> "Only values known to be lists or texts have parts",
+      "n = 3\nt = n[-2:]" -> "Only values known to be lists or texts have parts",
       "words = ['ISBN']\nt = words[0][-2:]" -> "Negative bounds of parts",
       "n = 2\nt = 'ISBN'\nu = t[-n:]" -> "Negative bounds of parts",
       "n = 2\nt = 'ISBN'\nu = t[-n - 1:]" -> "Negative bounds of parts",
