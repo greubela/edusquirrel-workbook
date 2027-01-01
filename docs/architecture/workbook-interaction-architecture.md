@@ -176,7 +176,7 @@ and grading outside a session (a review) generates them unrecorded. A slideshow'
 by some answer. LLM grading and hints run only on explicit request; each LLM grader assesses
 one criterion. An LLM hint is asked through `LlmHintLoop` (`interactions/gpt`) as one `MessageHistoryCompletionRequest`: the kind writes the prompt and checks the
 answer, and the loop asks again with the check's reasons up to the kind's limit. Text and programming exercises share `LlmChatScaffolder`, which sends the task's chat (`TaskChat`, `interactions/gpt/chat`) before the learner's request: what the task says for the LLM (`TaskBriefing`), then in time order the answers in their plain text (`InteractionFormat.plainText`), their test results with the graders' titles and feedback (`GradingTexts`), the hints and the questions with their replies. The chat is derived from the history for every request and never stored; a scaffolder's requests run one after another. `ProgrammingGraders.hints` can choose the feedback demo's tutor (`DemoTutorScaffolder`) instead, until the two are unified. A unit test's assessment carries, for a test that is not hidden, the values its failed assert compared and the program's error (`AdditionalProgrammingTestInfo`). What checking offers is
-`InteractionReport.gradingAction` (`GradingAction`): nothing for the starting answer, a check for an answer some test has not
+`InteractionReport.gradingAction` (`GradingAction`): nothing for a starting answer no test judged, a check for an answer some test has not
 judged, the running check, a retry of failed runs, or when every test judged it.
 Their `ProgrammingGraders` value holds the typed `ProgrammingTestGrader` sequence
 and optional public task ID for hints. The runtime scaffolder is derived from
@@ -206,7 +206,12 @@ Feedback views derive everything from the history; nothing is stored separately:
   DEFAULT answers are never given, `InteractionHistory.isGiven`), its recorded grading, hint, checks, `finished` and
   `InteractionProgress`, and the default answer's report where the history cannot be read. The page
   (`GradingReporter.report`, one shared report per history update), the review of submitted sessions
-  (`InteractionReview`) and the server's submission summary (`SimpleSubmission`) all read it. The core `GradingSummary`
+  (`InteractionReview`) and the server's submission summary (`SimpleSubmission`) all read it. Its `interacted` (the answer
+  differs from `defaultValue`) is the one check for "answered" or "changed"; whether the learner ever gave an answer is the
+  history's `latestGiven`. An answer taken back to the start looks untouched, except a start that passes its tests: a
+  slideshow seen to its end stays solved on its first slide. `AnswerNavigation.atDefault` compares references instead,
+  since it also tells it of an answer whose content is not loaded. So that taking a step back reaches the start again, an
+  answer holds what is chosen, not how it came about. The core `GradingSummary`
   and `ScaffoldingReport` own grouping, counts and status, while views own labels, icons and CSS (`ProgressStyle`).
   `GradingSummary` splits required tests (hidden ones included) from optional ones; its `Level` is incorrect (no required
   test passed), partially correct, required correct (an optional one failed) or correct. Only required tests decide

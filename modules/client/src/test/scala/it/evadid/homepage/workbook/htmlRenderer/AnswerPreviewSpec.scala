@@ -39,7 +39,7 @@ class AnswerPreviewSpec extends UiDomSuite {
     inOpenWorkbook(deck) {
       val preview = AnswerPreview.of(pageInfo, deck, deck.showing(1).get, InteractionHistory.empty(deck.interactionFormat), editable = false)
       assert(preview.nonEmpty, "a slideshow answer has a view")
-      mounted(div(preview.toSeq))(_ => assert(!pageInfo.interactions.currentHistory(deck).interacted, "the preview records nothing"))
+      mounted(div(preview.toSeq))(_ => assert(pageInfo.interactions.currentHistory(deck).latestGiven.isEmpty, "the preview records nothing"))
       mounted(HtmlRenderFactory.render(pageInfo, deck).getDomElement())(_ =>
         assertEquals(pageInfo.interactions.currentHistory(deck).latestGiven.map(_.value), Some(deck.defaultValue)))
     }
