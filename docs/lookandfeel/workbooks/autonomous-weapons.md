@@ -11,8 +11,9 @@ Remaining source content:
 
 ## Structure
 
-- The eight chapters and the outlook are sections 0 to 8. Every task is a box titled with its number as in the
-  original („Aufgabe 3“, „Zusatzaufgabe“); its parts keep their letters a), b), … in order.
+- The eight chapters and the outlook are sections 0 to 8. Every task is a box numbered by the workbook
+  (`N.M`) and titled by what it is about, where the original says „Aufgabe 3“; its parts keep their letters a), b), …
+  in order.
 - Yellow definition and information boxes are terms (`TermLabel`): a box without a heading in the original gets
   „Begriff: …“. Source passages and scenarios (the survey, „Im Grunde gut“, the Sikh village, Sparrow's case, the drone
   scenario) are stories (`StoryLabel`). The green transition texts
