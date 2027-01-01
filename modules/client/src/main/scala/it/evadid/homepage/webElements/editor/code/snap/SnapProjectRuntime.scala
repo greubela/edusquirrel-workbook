@@ -83,6 +83,7 @@ private[snap] object SnapProjectRuntime:
     * exit warning; the page title stays) plus `options`, which may add or override some. */
   def openEditorIn(world: WorldMorph, options: js.Object = js.Dynamic.literal()): IDEMorph =
     installPrimitiveTableAdditions()
+    SnapEditorPanes.install()
     val shared = js.Dynamic.literal(
       noUserSettings = true,
       noAutoFill = true,

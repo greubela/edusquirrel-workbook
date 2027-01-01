@@ -66,6 +66,9 @@ test('an edit in a function tile reaches its definition, and the tiles are not s
   await dialog.getByRole('tab',{name:'Snap!',exact:true}).click();
   await page.waitForFunction(() => window.tilesEditor?.currentSprite?.scripts.children.some(m => m.definition?.spec.startsWith('square')));
 
+  // Opening a project leaves the exercise's choice of panes as it is.
+  assert.equal(await page.evaluate(() => tilesEditor.stage.isVisible), false, 'the exercise shows no stage');
+
   const point = await page.evaluate(() => {
     const tile = tilesEditor.currentSprite.scripts.children.find(m => m.definition?.spec.startsWith('square'));
     const center = tile.nextBlock().inputs()[0].center();
