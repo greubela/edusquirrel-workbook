@@ -30,8 +30,10 @@ class JppWorkbookSpec extends FunSuite {
     case stage: ProgrammingExerciseStage => stage
   }
 
+  private val programs = stages.map(_.exercise).distinct
+
   private val solutions = Map(
-    "lists" ->
+    "program-jpp-lists" ->
       """def total(values: list[int]) -> int:
       |    result = 0
       |    for value in values:
@@ -71,7 +73,7 @@ class JppWorkbookSpec extends FunSuite {
       |if __name__ == "__main__":
       |    main()
       |""".stripMargin,
-    "morse" ->
+    "program-jpp-morse" ->
       """def table() -> dict[str, str]:
       |    characters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.?@"
       |    codes = ".- -... -.-. -.. . ..-. --. .... .. .--- -.- .-.. -- -. --- .--. --.- .-. ... - ..- ...- .-- -..- -.-- --.. ----- .---- ..--- ...-- ....- ..... -.... --... ---.. ----. .-.-.- ..--.. .--.-.".split(" ")
@@ -123,7 +125,7 @@ class JppWorkbookSpec extends FunSuite {
       |if __name__ == "__main__":
       |    main()
       |""".stripMargin,
-    "isbn" ->
+    "program-jpp-isbn" ->
       """def weighted_sum(digits: str) -> int:
       |    total = 0
       |    for i in range(len(digits)):
@@ -181,7 +183,7 @@ class JppWorkbookSpec extends FunSuite {
       |if __name__ == "__main__":
       |    main()
       |""".stripMargin,
-    "rpn" ->
+    "program-jpp-rpn" ->
       """import math
       |
       |class Stack:
@@ -275,7 +277,7 @@ class JppWorkbookSpec extends FunSuite {
       |if __name__ == "__main__":
       |    main()
       |""".stripMargin,
-    "life" ->
+    "program-jpp-life" ->
       """def consists_of(text: str, allowed: str) -> bool:
       |    for character in text:
       |        if character not in allowed:
@@ -345,7 +347,7 @@ class JppWorkbookSpec extends FunSuite {
       |if __name__ == "__main__":
       |    main()
       |""".stripMargin,
-    "card" ->
+    "program-jpp-card" ->
       """def consists_of(text: str, allowed: str) -> bool:
       |    for character in text:
       |        if character not in allowed:
@@ -415,17 +417,16 @@ class JppWorkbookSpec extends FunSuite {
 
   test("every text of the language map is shown") {
     val shown = workbook.allChildrenFullSubtree.flatMap(_.shownContents).flatMap(WorkbookContent.flattened).collect { case WorkbookContent.IdBasedContent(id) => id }
-    val graders = CreateJppWorkbook.programs.map(_.exercise.graders)
+    val graders = programs.map(_.graders)
     val titles = workbook.metadata.workbookTitle +: workbook.sections.map(_.metadata.sectionTitle)
     val used = (shown ++ titles ++ graders.flatMap(_.stageHintCards.flatten) ++ graders.flatMap(_.availableGraders).collect { case test: ProgrammingUnitTestGrader => test }.flatMap(_.publicDescription)).map(_.entryKey.toLowerCase).toSet
     val written = ujson.read(Files.readString(Path.of(sys.props("user.dir"), "resources", "languageMaps", "eva", "jppWorkbook", "map-de.json"))).obj.keys
     assertEquals(written.filterNot(text => used(text.toLowerCase)).toSeq, Nil)
   }
 
-  CreateJppWorkbook.programs.foreach { program =>
-    test(s"${program.name}: the starting program solves no stage, a solution in Java or Python solves them all") {
+  programs.foreach { exercise =>
+    test(s"${exercise.elementId.text}: the starting program solves no stage, a solution in Java or Python solves them all") {
       assume(CPythonRuntime.available, "python3 is not installed")
-      val exercise = program.exercise
       val checked = stages.filter(_.exercise == exercise).map(_.checkedTests)
       assert(checked.nonEmpty)
 
@@ -434,7 +435,7 @@ class JppWorkbookSpec extends FunSuite {
 
       for {
         started <- Future.traverse(inBoth(exercise.initProgram))(UnitTestVerdicts.of(exercise, _))
-        solved <- Future.traverse(inBoth(ProgrammingState.fromRaw(solutions(program.name), Python)))(UnitTestVerdicts.of(exercise, _))
+        solved <- Future.traverse(inBoth(ProgrammingState.fromRaw(solutions(exercise.elementId.text), Python)))(UnitTestVerdicts.of(exercise, _))
       } yield {
         started.foreach(verdicts => assert(checked.forall(_.exists(verdicts(_) != Verdict.Correct)), verdicts.toString))
         solved.foreach(verdicts => assert(verdicts.values.forall(_ == Verdict.Correct), verdicts.toString))

@@ -228,7 +228,7 @@ object DigitalWorkbookCatalog {
       () => CreatePrimmPythonWorkbook(PrimmEdition.Course), Maturity.Unstable, topic(LowerSecondary)(Python, Turtle)),
     workbook("primm-python-examples", "Maximilian Droste", "img/art/mockup/caesar-chatgpt.webp",
       () => CreatePrimmPythonWorkbook(PrimmEdition.Examples), Maturity.Unstable, topic(LowerSecondary)(Python, Cryptography)),
-    workbook("jpp", "André Greubel", "img/art/mockup/eva-ide.png", CreateJppWorkbook.apply,
+    workbook("jpp", "André Greubel", "workbookresources/jpp/isbn-card.svg", CreateJppWorkbook.apply,
       Maturity.Unfinished, topic(University)(Programming, Java, Python)),
     Entry("scratch", "Hoang Tang Griep", "img/art/mockup/scratch-flappy.gif",
       Target.Web("https://tanghoang.github.io/arbeitsheft-digital-scratch/chapter/einleitung"), EntryKind.Standalone,
