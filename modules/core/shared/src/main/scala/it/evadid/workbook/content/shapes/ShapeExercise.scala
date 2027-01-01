@@ -45,15 +45,15 @@ private[content] object ShapeExercise {
     recreate(name, titleName, solution(first, second), Some(s"${shown(first)}/${shown(second)}"))
 
   /** A measure as the title shows it: one that is no whole number in tenths, as a fraction learners read at a glance
-    * (137.508 as "137 1/2", 1.4 as "1 4/10").
+    * (137.508 as "137 1/2", 1.4 as "1 4/10"), which no line break splits.
     */
   private def shown(measure: Any): String = measure match {
     case decimal: Double =>
       val tenths = math.round(decimal * 10)
       val fraction = tenths % 10 match {
         case 0 => ""
-        case 5 => " 1/2"
-        case rest => s" $rest/10"
+        case 5 => "\u00a01/2"
+        case rest => s"\u00a0$rest/10"
       }
       s"${tenths / 10}$fraction"
     case other => other.toString
