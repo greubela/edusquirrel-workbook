@@ -64,7 +64,7 @@ class JavaUnsupportedSyntaxSpec extends FunSuite {
 
   test("members without a shared form are unsupported") {
     Seq(
-      "    @Override public String toString() { return \"\"; }" -> "Annotations are not supported",
+      "    @Deprecated static void old() { }" -> "Annotations are not supported",
       "    static <T> T first(T value) { return value; }" -> "Generic methods are not supported",
       "    static void read() throws Exception { }" -> "throws clauses are not supported",
       "    static int sum(int... values) { return 0; }" -> "Variable arguments",
@@ -102,7 +102,7 @@ class JavaUnsupportedSyntaxSpec extends FunSuite {
       "int day = 1;\nint size = switch (day) { case Integer i when i > 0 -> 1; default -> 0; };" -> "switch (...) { ... }"
     ).map((statement, reason) => program(statement) -> reason).pipe(assertUnsupported)
     assertUnsupported(Seq(
-      s"class Walker {\n    Walker() { super(); }\n}\n${program("")}" -> "super is not supported",
+      s"class Walker {\n    Walker() { super(1); }\n}\n${program("")}" -> "super is not supported",
       s"class Walker {\n    Walker() { this(1); }\n}\n${program("")}" -> "this(...) is not supported"))
   }
 

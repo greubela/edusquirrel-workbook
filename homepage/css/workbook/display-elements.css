@@ -115,7 +115,7 @@
 }
 
 .slide-deck-container {
-    margin: var(--space-md);
+    margin-block: var(--space-md);
     display: flex;
     flex-direction: column;
     gap: var(--space-md);
@@ -153,14 +153,13 @@
 }
 
 /* Markdown lists and paragraphs inside labeled instruction bodies. */
-.workbook-element.exercise-instruction .labeled_container_content ul {
+.workbook-element.exercise-instruction .labeled_container_content :is(ul, ol) {
     margin: 0.5em 0;
     padding-left: var(--space-xl);
 }
 
 .workbook-element.exercise-instruction .labeled_container_content li {
     margin-bottom: 0.3em;
-    list-style-type: disc;
 }
 
 .workbook-element.exercise-instruction .labeled_container_content p {
@@ -220,7 +219,7 @@
 .workbook-column-panel__arrow { font-size: var(--font-size-xl); line-height: 1; }
 
 @media (max-width: 768px) {
-    .slide-deck-container { margin: var(--space-sm); }
+    .slide-deck-container { margin-block: var(--space-sm); }
 }
 
 @media (max-width: 640px) {

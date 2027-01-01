@@ -29,7 +29,7 @@ final case class ExecutionModule(prelude: String, files: Vector[ProgramFile]) de
   * nothing. A query of the turtle ([[TurtleOperation.query]]) reports nothing, as in the interpreter: it answers from
   * the position the stubs keep ([[turtleMoves]]). Output needs no stub: the streams see every way a program writes.
   *
-  *   - A converted program's turtle calls are written as calls of the stubs, e.g. `forward(100)` as
+  *   - A converted program's turtle calls are written as calls of the stubs, e.g. `turtle.forward(100)` as
   *     `_eva_turtle.forward(100)` ([[converted]]).
   *   - Python as written keeps its files' texts, as rewriting its call sites could not follow aliases
   *     (`from turtle import *`, `t = turtle`); its prelude also binds the stubs as the module `turtle` and as the
@@ -90,7 +90,7 @@ object ExecutionRecording {
        |            # Chords with half a turn before and after, as Python's turtle draws a circle.
        |            if steps is None:
        |                steps = 1 + int(min(11 + abs(radius) / 6, 59) * abs(extent) / 360)
-       |            if steps < 1 or steps != int(steps):
+       |            if not 1 <= steps <= ${Int.MaxValue} or steps != int(steps):
        |                raise ValueError(${ujson.Str(TurtlePathBuilder.invalidSteps).render()})
        |            turn = math.copysign(1, radius) * side * extent / steps
        |            chord = 2 * abs(radius) * math.sin(math.radians(extent / steps / 2))

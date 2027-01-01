@@ -57,6 +57,13 @@ class UnsupportedPartsSpec extends FunSuite {
       "static int count(char c) { return 1; }" -> "char", "new String[2]" -> "explicit initial items")
   }
 
+  test("a loop over toCharArray is unsupported as a whole; one over a program's own split keeps it") {
+    val loop = "for (char c : \"ab\".toCharArray()) { System.out.println(c + 1); }"
+    assertParts(java(module("", s"        $loop")), loop -> "char")
+    val own = "class Box {\n    String split(String by) { return by; }\n}\n" + module("", "        for (String c : \"ab\".split(\"\")) { System.out.println(c); }")
+    assert(!ProgrammingState.fromRaw(own, Java).toBeExpression.toJavaState.toString.contains("WorkbookHelper"))
+  }
+
   test("calls that cannot be bound keep their source") {
     val classes = "class Box {\n    int size;\n    void grow() { }\n    static Box make() { return new Box(); }\n}\n"
     val found = java(classes + module("", "        Box box = Box.make();\n        box.shrink();\n        Box.grow();\n" +

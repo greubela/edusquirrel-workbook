@@ -76,11 +76,6 @@ object ArduinoFunctionality {
       operation.result.map(BeDefineVariable(BeEntityName.fromLiteral("result"), _)), Some(BeIntrinsic.Arduino)).defined()).toList)
   }
 
-  /** How Python and Java write a call of `definition`, an operation of the library: `Arduino.HIGH` for a constant,
-    * `Arduino.pinMode` for a function (its arguments follow).
-    */
-  def qualified(definition: BeFunctionSignature): Option[String] = operation(definition).map(found => s"$moduleName.${found.name}")
-
   /** The library's method for `operation`. */
   def method(operation: Operation): BeFunctionSignature = library.methods.map(_.signature).find(_.universalName == operation.name).get
 }

@@ -13,9 +13,11 @@
          homepage/, wherever the site lies). The policy allows exactly this script by its hash. -->
     <script>document.head.prepend(Object.assign(document.createElement('base'), {href: location.pathname.slice(0, location.pathname.indexOf('/homepage/') + 1)}));</script>
     <link rel="icon" href="favicon.ico">
+    <link rel="stylesheet" href="homepage/css/page-start.css">
     <script type="module" data-eva-client src="artifacts/newest/client.js"></script>
 </head>
 <body>
-<div id="app"></div>
+<!-- The same start image for every page; the page replaces it when it mounts (HomepageStartupLogic). -->
+<div id="app"><div class="page-start">EduSquirrel<div class="page-start__bar"></div></div></div>
 </body>
 </html>

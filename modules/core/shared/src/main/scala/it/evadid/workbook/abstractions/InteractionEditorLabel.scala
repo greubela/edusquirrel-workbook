@@ -11,8 +11,8 @@ enum InteractionEditorLabel {
   /** Shared by all editors: opening one and its side panel. */
   case Editor
   case EvaEditor, BlockEditor, CodeComponentEditor, JavaEditor, PythonEditor, ArduinoEditor, ClassDiagram, ProgramExecution, ProjectImport
-  case ProgrammingEditor, ProgramData, ProgramDebugger, LiveMode, StepNavigator, SortSteps, TurtleSteps, TurtleStitch, RobotWorld
-  case QrEditor, SortingEditor, SortingReasonEditor, MatchingEditor, LikertScale, TextEditor, ImageMarks
+  case ProgrammingEditor, ProgramData, ProgramDebugger, LiveMode, StepNavigator, SortSteps, TurtleSteps, Neighbours, TurtleStitch, RobotWorld
+  case QrEditor, SortingEditor, SortingReasonEditor, MatchingEditor, LikertScale, TextEditor, ImageMarks, PointGroups
   case FindLineEditor, NumberReading, PredictRun
   case MailEditor, SqlEditor
   case NeuronEditor, PixelEditor, NetworkEditor

@@ -38,6 +38,7 @@ scaffolders) are stepped through with arrows centred on their own line, "Name (n
 When the tests last ran is the overview's tooltip.
 Panels and cards use `--radius-md`, the controls inside them `--radius-sm`.
 
+A library's box ends in a quiet text row («24 ungenutzte anzeigen» / «Ungenutztes ausblenden»), not a toggle button.
 UML classes have square corners; rounded corners are for object cards only.
 
 ## Previews that open their editor

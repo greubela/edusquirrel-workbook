@@ -8,6 +8,7 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeDefineFunction, BeDependency, BeUnknownDependency}
 import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.code.others.BeStartProgram
+import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.layer.{
   LayerPatterns, Pipeline, PipelineLayer, Messages, PipelineResult,
   PipelineStepInfo, SourceSpan, StructurePath, StructureType
@@ -63,6 +64,16 @@ object ProgrammingStateConverter {
   def toBytes(program: ProgrammingState, format: ProgrammingProjectFormat, humanLanguage: HumanLanguage = English,
       modified: Instant = ProjectCodec.fixedTime): PipelineResult[Array[Byte]] =
     ProjectLayout.writing(format, humanLanguage).andThen(ProjectLayout.packing(format, modified))(program)
+
+  /** `program` as a download in `language`, the bytes of its `format`: a program of another language is first converted as
+    * a language switch converts it ([[convertToLanguage]]), so a download fails exactly where the switch is blocked, for
+    * the same reason. In its own language it is saved as it is, without the switch's clean-up (a Snap project keeps its
+    * generated images).
+    */
+  def downloaded(program: ProgrammingState, language: ProgrammingLanguage, format: ProgrammingProjectFormat, modified: Instant): PipelineResult[Array[Byte]] = {
+    val written = if language == program.associatedLanguage then PipelineResult.Succeeded(program) else convertToLanguage(program, language)
+    Pipeline.continue(written)(toBytes(_, format, modified = modified))
+  }
 
   /** Layer 1: a state of Java or of Python modules as written, by its frontend's parse step (each module's tree cached
     * by its text): what a [[ProgrammingStateTextBased]] holds besides its text.
@@ -334,6 +345,20 @@ object ProgrammingStateConverter {
     */
   def uses(state: ProgrammingStateTextBased, paths: Set[Seq[String]]): Vector[(Seq[String], SourceSpan)] =
     parse(state).toOption.fold(Vector.empty)(SourceUses.of(_, paths))
+
+  /** The library members the code of `state` uses, as the dotted paths their class diagram boxes name them by
+    * ([[it.evadid.vm.uml.UmlMember.paths]]), searched in its normalized text ([[StateConversion.normalized]]), which
+    * writes every spelling of a command as the boxes do, verbatim: a library's import tells whose a name is. None for a
+    * state of another than a text language, or one that does not read or write.
+    */
+  def libraryUses(state: ProgrammingState): Set[Seq[String]] = state match {
+    case text: ProgrammingStateTextBased =>
+      val members = libraryUmlDiagram(text.associatedLanguage, KnownDependencies.all.toSet).classes.flatMap(_.members).flatMap(_.paths).toSet
+      val modules = StateConversion.normalized(text).toOption.toSeq.flatMap(_.modules)
+      Pipelines.textReading(text.associatedLanguage).toSet.flatMap(reading => modules.flatMap(reading.frontend.trees.verbatim(_))
+        .flatMap(read => SourceUses.ofLibraries(ParsedProgram(reading.frontend)(read), members)))
+    case _ => Set.empty
+  }
 
   /** The names that can be written at `offset` of the module `module` of `state`, read as written
     * ([[Pipelines.completions]], [[views.MemberCompletion]]). After a receiver and a dot, the members of the receiver's

@@ -6,12 +6,15 @@ import it.evadid.vm.uml.{UmlClass, UmlEntityKey}
 import it.evadid.homepage.webElements.editor.code.component.CodeComponentLabels.Key
 import it.evadid.homepage.webElements.editor.code.component.CodeComponentNavigation.isFunction
 import it.evadid.workbook.session.user.UmlDisplayConfig
+import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.ProgrammingStateConverter
+import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.editing.commits.CodeComponentEditorState
 
 /** UML Mode's class diagram of a [[CodeComponentEditor]] ([[UmlStructureSelector]]): every module's classes and module
   * code as `state` shows them, drafts included, with the «library» boxes of the answer's own dependencies (also while
-  * the program does not read) and the analysis's «unknown» ones; the notes and information of `marking`, the main
+  * the program does not read) and of what else it uses, whose unused commands the
+  * user opens per library, and the analysis's «unknown» ones; the notes and information of `marking`, the main
   * methods' green flags (`mainFlags`) and the buttons resetting functions to the exercise's template (`resets`). It
   * highlights `highlighted` and reports choices to `choose`.
   *
@@ -30,6 +33,9 @@ final class CodeComponentDiagram(
     focusOn: UmlClass => Unit,
     structureReady: Signal[Boolean],
     umlConfig: Signal[UmlDisplayConfig],
+
+    /** The libraries whose unused commands show too ([[UmlDisplayConfig.showUnusedDetails]]). */
+    unusedDetails: Var[Set[BeDependency]],
     marking: UncommittedMarks,
     analysis: CodeComponentAnalysis,
     mainFlags: Option[UmlStructureSelector.MainFlags],
@@ -38,8 +44,10 @@ final class CodeComponentDiagram(
     /** Functions the exercise locks ([[it.evadid.workbook.interactions.programming.AllowedChanges]]): no action changes them. */
     locked: UmlEntityKey => Boolean = _ => false) {
   private val model = state.map(_.diagram)
-  /** The «library» boxes of the answer's own dependencies. */
-  private val libraryClasses = state.map(_.availableDependencies).distinct.map(ProgrammingStateConverter.libraryUmlDiagram(language, _))
+  private lazy val allLibraries = ProgrammingStateConverter.libraryUmlDiagram(language, KnownDependencies.all.toSet)
+
+  /** The «library» boxes of the answer's own dependencies and of the other libraries it uses. */
+  private val libraryClasses = state.map(_.availableDependencies).distinct.combineWith(analysis.usedPaths).map(allLibraries.ofProgram(_, _))
   private val structureButtonsShown = umlConfig.map(_.showStructureButtons).distinct
 
   /** Whether the program has no class or module code to choose, which only adding a class changes. */
@@ -74,9 +82,10 @@ final class CodeComponentDiagram(
     unknown = analysis.unknownClasses,
     editable = structureReady,
     mainFlags = mainFlags,
-    resets = Some(resets))
+    resets = Some(resets),
+    unused = Some(UmlStructureSelector.Unused(analysis.usedPaths, unusedDetails)))
 
-  /** UML Mode's class diagram, its classes side by side; choosing an entry opens it in Class Mode. */
+  /** UML Mode's class diagram; choosing an entry opens it in Class Mode. */
   def element: Element =
     navTag(aria.label <-- labels.navigation, cls := "class-diagram",
       p(cls := "structure-editor__section-hint", child.text <-- labels(Key.ClassDiagramHint)),

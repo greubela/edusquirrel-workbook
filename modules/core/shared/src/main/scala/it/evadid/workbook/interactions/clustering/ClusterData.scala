@@ -35,11 +35,15 @@ object ClusterData {
     * where they would be more than `most`.
     */
   def toggled(points: Seq[Point[Double]], at: Point[Double], reach: Double, most: Int): Seq[Point[Double]] =
-    points.indices.filter(points(_).distanceTo(at) <= reach).minByOption(points(_).distanceTo(at)) match {
+    nearest(points, at, reach) match {
       case Some(hit) => points.patch(hit, Nil, 1)
       case None if points.size < most => points :+ at
       case None => points
     }
+
+  /** The index of the point nearest to `at` within `reach`. */
+  def nearest(points: Seq[Point[Double]], at: Point[Double], reach: Double): Option[Int] =
+    points.indices.filter(points(_).distanceTo(at) <= reach).minByOption(points(_).distanceTo(at))
 
   private def coordinate(cell: String): Option[Double] = cell.replace(',', '.').toDoubleOption.filter(_.abs <= maxCoordinate)
 

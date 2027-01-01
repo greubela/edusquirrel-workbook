@@ -52,7 +52,7 @@ dismissible notice (`EvaConversionController.dismiss`). Newer requests and unmou
 | Component | Responsibility |
 | --- | --- |
 | `EvaEditorTab`, `EvaEditorConfig` | Language tabs and factories (only the selected editor is created); languages, Snap config and transfers, built from the exercise's `ProgrammingEditorConfig` in one place (`EvaEditorConfig.forExercise`); the user's preferences stay in the user configuration |
-| `EvaConversionController` | Conversion analysis, each tab's target, switches (committing first) and outcomes; no DOM |
+| `EvaConversionController` | Conversion analysis, each tab's target, switches (committing first) and the outcomes of switches, normalizations and failed downloads; no DOM |
 | `HtmlTabbedElement` | Accessible tab list and panel; selection follows the answer |
 | `EvaToolbarControls` | The selected editor's mode tabs (right of the language tabs) and commit button (right end of the second toolbar row, which starts with the history and holds the notices between them); its settings are on the user's settings page (`SettingsPage`) |
 | `EvaEditorContext`, `EvaEditorEnvironment` | Logger, labels, appearance, diagnostics; MINOR and TEMPORARY answer Vars, commit requests, `ProgramRunState` |
@@ -77,7 +77,7 @@ each:
 | `CodeComponentEditorState`, `CodeComponentCommits` | Drafts and [commits](structure-editor-drafts-and-commits.md#commits); commit status; opening state (`opened`) |
 | `CodeComponentNavigation` | Mode and selection over the committed diagram (`Position` transitions); a selected function is the focus |
 | `CodeComponentSelection` | Focused module, what the editors show (`shown`), choices that commit first, renames |
-| `CodeComponentDiagram` | UML mode: `UmlStructureSelector` with library/unknown boxes, notes, flags, structure buttons |
+| `CodeComponentDiagram` | UML mode: `UmlStructureSelector` with library/unknown boxes, notes, flags, structure buttons, in a [`GraphPane`](graph-drawings.md) |
 | `CodeComponentControls` | Mode tabs, commit button, settings |
 | `ForeignModuleDialog` | Question about each module of another language (`EvaStateDialogs.moduleDialog`) |
 | `CodeComponentEvaTab` | Eva's Java and Python tabs |
@@ -111,6 +111,14 @@ each:
   as written; entries carry their `StructurePath` and a warning sign for conversion changes (`UmlClassDiagram.entityOf`);
   «library» boxes from dependencies (`libraryUmlDiagram`), dashed «unknown» boxes from the analysis
   (`unknownUmlDiagram`).
+- **Unused commands:** a «library» box lists what the program uses (`ProgramAnalysis.usedPaths`, compared with
+  `UmlMember.paths`); its last row shows or hides the rest, when that is at least two members (`LibraryMembers`).
+  The opened libraries are `UmlDisplayConfig.showUnusedDetails`, saved with the profile. Besides the answer's own
+  dependencies, any library the program uses has a box (`UmlClassDiagram.ofProgram`), so `WorkbookHelper` and `Math`
+  appear with their first use. The paths are searched in the normalized program of all its modules
+  (`ProgrammingStateConverter.libraryUses`), which writes every spelling of a command as the boxes name it: `fd(10)`
+  counts as `turtle.forward`, and Python's `math.pow`, normalized to `**`, as no use. A Python name alone counts only
+  when the normalized program imports it, so the program's own `forward` is not the turtle's.
 - **Green flags:** each [main method](programming-conversions.md#main-methods) has a flag in its diagram row
   (`UmlStructureSelector.MainFlags`, the accessible one) and in the gutter (`CodeMirrorEditor.RunFlag`). A click
   force-commits and runs that main (`EvaEditorContext.runMain`, `AnnotationRequest.Run` from `ProgramEntry.Startup(main)`), following Run's

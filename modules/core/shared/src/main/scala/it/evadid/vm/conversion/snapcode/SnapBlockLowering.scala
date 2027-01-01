@@ -11,7 +11,8 @@ import it.evadid.vm.conversion.neutral.NeutralStatement as S
 import it.evadid.vm.types.{BeDataType, StringLiteral}
 import it.evadid.vm.state.snap.SnapBlockCatalog
 import it.evadid.core.datastructures.language.AppLanguage
-import it.evadid.vm.conversion.intrinsics.IntrinsicSpellings
+import it.evadid.vm.code.defining.SharedFunction
+import it.evadid.vm.conversion.intrinsics.{OperatorIntrinsics, SharedOperations}
 
 /** A custom block as its calls need it: its function's name (or a module function's path) and which slots take
   * numbers, so an empty number slot is 0 as in Snap.
@@ -109,7 +110,7 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
           case "neg" => Right(E.Unary(NeutralOperator.Minus, input(operand, numeric = true)))
           // `id of` reports its value: Snap's writer shows a value standing alone in a script with it.
           case "id" => Right(input(operand, numeric = false))
-          // The functions the intrinsic table spells (`sqrt of`, `abs of`).
+          // The built-ins written as blocks (`sqrt of`, `abs of`).
           case other => spelled("reportMonadic", block.inputs.toList).getOrElse(unexpected(s"Snap's '$other of' has no translation."))
         }
         case _ => unexpected("Snap's function reporter needs a chosen function.")
@@ -123,6 +124,8 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
       case "reportLetter" =>
         val arguments = expanded(block.inputs.toList)
         Right(E.Call(Seq("text_letter"), Seq(arguments(1), E.Binary(NeutralOperator.Minus, arguments.head, E.Literal("1")))))
+      case "reportTextSplit" if block.inputs.lift(1).contains(Literal(SnapControlFlow.SplitByLetter)) =>
+        Right(E.Call(Seq("text_characters"), expanded(block.inputs.toList.take(1))))
       case "reportTextSplit" => Right(E.Call(Seq("text_split"), expanded(block.inputs.toList)))
       case "reportListContainsItem" =>
         val arguments = expanded(block.inputs.toList)
@@ -145,10 +148,10 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
         val (set, coordinate) = SnapBlockCatalog.RelativeMoves(selector)
         val amount = input(block.inputs.headOption.getOrElse(Literal("")), numeric = true)
         Right(E.Call(Seq(set), Seq(E.Binary(NeutralOperator.Plus, E.Call(Seq(coordinate), Nil), amount))))
-      case selector if IntrinsicSpellings.spells(AppLanguage.SnapLanguage, Seq(selector)) =>
+      case selector if ValueReporters(selector) => Right(reporter(selector, expanded(block.inputs.toList)))
+      case selector if SharedOperations.spells(AppLanguage.SnapLanguage, Seq(selector)) =>
         spelled(selector, block.inputs.toList).getOrElse(unexpected(s"Snap's $selector block has no translation with these inputs."))
       case selector if ListBlocks(selector) => listBlock(selector, expanded(block.inputs.toList))
-      case selector if ValueReporters(selector) => Right(reporter(selector, expanded(block.inputs.toList)))
       case selector => block match {
         case custom: CustomBlockCall => customCall(custom)
         case _ => call(block, selector, block.inputs)
@@ -156,7 +159,7 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
     }
   }
 
-  /** A primitive block the intrinsic table does not spell (`wait`): a call of its selector, which no shared function
+  /** A primitive block no shared operation is written as (`wait`): a call of its selector, which no shared function
     * answers.
     */
   private def call(block: BlockLike, selector: String, inputs: Vector[InputValue]): Either[NeutralStatement, NeutralExpression] = {
@@ -167,7 +170,7 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
     Right(E.Call(Seq(selector), arguments))
   }
 
-  /** A block the intrinsic table spells (`round`, `sqrt of`, `url`) as a call of its selector, its menu choice first,
+  /** A block a shared operation is written as (`round`, `sqrt of`, `url`) as a call of its selector, its menu choice first,
     * which reading gives its shared meaning ([[ReadIntrinsicCalls]]); none where the table has no meaning for it. Slots
     * the catalog knows take their kind; others are numbers where they hold one.
     */
@@ -176,7 +179,7 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
     val arguments = inputs.zipWithIndex.map { (value, index) =>
       input(value, numeric = kinds.lift(index).forall(_ == SnapBlockCatalog.SnapInputKind.Numeric))
     }
-    Option.when(IntrinsicSpellings.meaning(AppLanguage.SnapLanguage, Seq(selector), arguments, Set.empty).nonEmpty)(Right(E.Call(Seq(selector), arguments)))
+    Option.when(SharedOperations.meaning(AppLanguage.SnapLanguage, Seq(selector), arguments, Set.empty).nonEmpty)(Right(E.Call(Seq(selector), arguments)))
   }
 
   /** A custom block's call: the program's own block of that spec. */
@@ -317,11 +320,11 @@ object SnapBlockLowering {
   /** Snap's list blocks: new list, reshape (a list of n copies, a table), item of, replace item, add and length of. */
   private val ListBlocks: Set[String] = Set("reportNewList", "reportReshape", "reportListItem", "doReplaceInList", "doAddToList", "reportListAttribute")
 
-  /** Snap's operator blocks and the shared operators they report, the writer's table read back
-    * ([[SnapControlFlow.OperatorToSnapReporter]]).
-    */
-  private val Reporters: Map[String, NeutralOperator] = SnapControlFlow.OperatorToSnapReporter.toSeq.flatMap((symbol, reporter) =>
-    NeutralOperator.bySymbol(symbol).map(reporter.selector -> _)).toMap
+  /** The shared operator each of Snap's operator blocks reports. */
+  private val Reporters: Map[String, NeutralOperator] = OperatorIntrinsics.operations.flatMap(operation => operation.function match {
+    case SharedFunction.Operator(symbol) => SnapControlFlow.blockOf(operation).zip(NeutralOperator.bySymbol(symbol))
+    case _ => None
+  }).toMap
 
   /** The blocks reporting an operator's value or a truth value. */
   private val ValueReporters: Set[String] = Reporters.keySet ++ Set("reportTrue", "reportFalse", "reportBoolean")

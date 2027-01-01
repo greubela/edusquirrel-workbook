@@ -37,7 +37,7 @@ solves it when it turns every start world into its target. Looks and texts: [rob
 - **Languages and names.** Snap, Python and Java; Robot Karol's own language is not supported. Python and Java call
   static methods of `Robot` named like turtle commands: English canonical names (`Robot.turn_left()`,
   `Robot.turnLeft()`), German as the second spelling of their `BeEntityName` (`Robot.links_drehen()`). Snap has one
-  injected block per operation (`robotTurnLeft`; queries are predicates), read and written through the intrinsic table
+  injected block per operation (`robotTurnLeft`; queries are predicates), read and written through the shared operations
   (`RobotIntrinsics`), labelled in German through Snap's dictionary (`ExtraBlockSpec.translations`).
 - **Robot Karol's world format.** A world reads and writes exactly Robot Karol's JSON world (`dimX`, `dimY`, `height`,
   `karol`, compressed `bricks`, `marks`, `blocks`), so tasks are imported and exported without a second format.

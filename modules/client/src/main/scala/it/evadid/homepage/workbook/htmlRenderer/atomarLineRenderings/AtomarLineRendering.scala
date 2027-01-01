@@ -85,7 +85,7 @@ object AtomarLineRendering {
     */
   def openEditorButton(fullInfo: FullInfo, openEditor: () => HtmlAppElement, label: LanguageMapContentId, modifiers: Modifier[Button]*): Element =
     HtmlButtonElement.withTextLabel(fullInfo, label,
-      _ => fullInfo.displayControl.setFullscreen(openEditor()), modifiers = modifiers*).getDomElement()
+      _ => fullInfo.displayControl.setFullscreen(openEditor()), modifiers = modifiers *).getDomElement()
 
   def basicLine(fullInfo: FullInfo, workbookElement: WorkbookElement, content: DomElementCollection,
       additionalCssString: String = ""): AtomarLineRendering = workbookElement match {
@@ -95,11 +95,11 @@ object AtomarLineRendering {
   }
 
   /** A line of `cards` reporting on `part` (an interaction, or a stage of a shared exercise), with its renderer's own
-    * `extraRows` in the rail; see [[cardLine]].
+    * `extraRows` and those of an `embedded` interaction in the rail ([[InteractionRows]]); see [[cardLine]].
     */
   def partCardLine[F <: InteractionFormat](fullInfo: FullInfo, part: GradedPart[F], cards: Seq[ElementCard],
-      extraRows: Seq[InteractionRow] = Nil): AtomarLineRendering =
-    RenderingInteractionLine(fullInfo, part, cardLineContent(part.element, cards), CardLineClass, extraRows)
+      extraRows: Seq[InteractionRow] = Nil, embedded: Option[WorkbookInteractionElement[? <: InteractionFormat]] = None): AtomarLineRendering =
+    RenderingInteractionLine(fullInfo, part, cardLineContent(part.element, cards), CardLineClass, extraRows, embedded)
 
 
 }

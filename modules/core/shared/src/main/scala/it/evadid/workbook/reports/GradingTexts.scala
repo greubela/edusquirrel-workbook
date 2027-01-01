@@ -8,6 +8,7 @@ import it.evadid.workbook.interactions.assignment.AssignmentGrader
 import it.evadid.workbook.interactions.blockchain.{HashCollisionGrader, HashPreimageGrader, MinedChainGrader, Sha256PrefixGrader}
 import it.evadid.workbook.interactions.compression.CompressionChallengeGrader
 import it.evadid.workbook.interactions.mailbox.{MailLinkCheckGrader, MailSortingGrader, MailboxGradingInfo}
+import it.evadid.workbook.interactions.clustering.{PointGroupsAnswer, PointGroupsGrader}
 import it.evadid.workbook.interactions.imageMarks.{ImageMarksAnswer, ImageMarksGrader}
 import it.evadid.workbook.interactions.pixel.PixelTargetGrader
 import it.evadid.workbook.interactions.network.NetworkAccuracyGrader
@@ -62,6 +63,7 @@ object GradingTexts {
     case _: RecreateWorldGrader => GradingTexts.entry(InteractionEditorLabel.RobotWorld("GraderDescription"))
     case _: AssignmentGrader => GradingTexts.entry(InteractionEditorLabel.MatchingEditor("GraderDescription"))
     case _: ImageMarksGrader => GradingTexts.entry(InteractionEditorLabel.ImageMarks("GraderDescription"))
+    case _: PointGroupsGrader => GradingTexts.entry(InteractionEditorLabel.PointGroups("GraderDescription"))
     case _: FindLineGrader => GradingTexts.entry(InteractionEditorLabel.FindLineEditor("GraderDescription"))
     case grader: Sha256PrefixGrader => GradingTexts.entry(LanguageMapContentId("blockchainWorkbook/shaPrefixGrader"), MessageArg.Number(grader.zeros))
     case _: HashCollisionGrader => GradingTexts.entry(LanguageMapContentId("blockchainWorkbook/collisionGrader"))
@@ -100,6 +102,10 @@ object GradingTexts {
         val beside = entry.result.map(_.gradedState).collect { case answer: ImageMarksAnswer => ImageMarksGrader.wrongMarks(grader.areas, answer).size }.filter(_ > 0)
         Some(GradingText.Named(GradingTexts.entry(InteractionEditorLabel.ImageMarks("GraderCount"), MessageArg.Number(found), MessageArg.Number(grader.areas.size)) +:
           beside.map(count => GradingTexts.entry(InteractionEditorLabel.ImageMarks("GraderBeside"), MessageArg.Number(count))).toSeq))
+      // How far the answer got, not which points are wrong.
+      case (_: PointGroupsGrader, _) =>
+        entry.result.map(_.gradedState).collect { case answer: PointGroupsAnswer => GradingText.named(GradingTexts.entry(InteractionEditorLabel.PointGroups("GraderCount"),
+          MessageArg.Number(answer.members.count(_.nonEmpty)), MessageArg.Number(answer.count), MessageArg.Number(answer.withoutGroup))) }
       case (_: MailSortingGrader, Some(MailboxGradingInfo.Sorting(sorting))) =>
         Some(GradingText.named(if sorting.completed then GradingTexts.entry(InteractionEditorLabel.MailEditor("SortingGraderCount"), MessageArg.Number(sorting.correct), MessageArg.Number(sorting.total))
         else GradingTexts.entry(InteractionEditorLabel.MailEditor("SortingGraderIncomplete"), MessageArg.Number(sorting.sorted), MessageArg.Number(sorting.total))))

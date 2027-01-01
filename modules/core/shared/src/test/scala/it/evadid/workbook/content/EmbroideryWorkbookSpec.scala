@@ -36,7 +36,7 @@ class EmbroideryWorkbookSpec extends FunSuite {
       case task: FindLineProgrammingExercise if task.elementId == ElementId("embroidery-find-line-m") => task
     }.get
     val python = WrittenStatements.of(task.program, Python).toOption.collect { case written: WrittenStatements.Source => written }.get
-    val forwards = python.text.linesIterator.zipWithIndex.collect { case (line, index) if line.trim == "forward(100)" => index + 1 }.toSeq
+    val forwards = python.text.linesIterator.zipWithIndex.collect { case (line, index) if line.trim == "turtle.forward(100)" => index + 1 }.toSeq
     assertEquals(forwards.size, 4)
     assertEquals(WrittenStatements.drawnBy(ProgramRun.of(python.state, WrittenStatements.run)).lift(task.lineIndex).flatten, Some(forwards(1)))
   }
@@ -258,7 +258,7 @@ class EmbroideryWorkbookSpec extends FunSuite {
     def line(statement: String) = lines.indexWhere(_.trim == statement) + 1
 
     assertEquals(WrittenStatements.drawnBy(ProgramRun.of(python.state, WrittenStatements.run)).lift(task.lineIndex).flatten,
-      Some(line("forward(side * 0.7)")))
+      Some(line("turtle.forward(side * 0.7)")))
   }
 
 }

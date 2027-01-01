@@ -122,14 +122,23 @@ Open: diagrams that branch or join need a graph model (nodes and edges) that rep
 beside it; Mermaid text would suit it as an exchange format.
 Looks: [flowchart chain](../lookandfeel/flow-chain.md).
 
-Predicting what a program does before running it is two interactions: the prediction, any interaction of the workbook,
-and `PredictRunInteraction` (core `interactions/predictRun`), which names it by element ID (`ContentReferences` checks
-it). It holds the `program` and its `result` as [derived content](derived-content.md); its answer is only whether the
-program was run. The result is not rendered until then. Running needs a prediction, any answer other than the
-interaction's start, and is final: the run offers no earlier answers (`WorkbookInteractionElement.offersEarlierAnswers`),
-and `RenderingInteractionLine` makes the line of the prediction `inert`, whatever its renderer. That lock is a matter of
-display; `InteractionController` accepts answers as before. The prediction stands below the result as its
-`answerContent`, so an interaction used as a prediction needs one; text and number answers and programs have it.
+Predicting what a program does before running it is one interaction, `PredictRunInteraction` (core
+`interactions/predictRun`), with another inside: its `prediction`, its child as a slide is a slideshow's, saved by
+reference. So every kind of question exists once, with its own answer, format and editor. The kinds allowed are one
+union type, `PredictRunInteraction.Prediction` (text, number, choice, places in a picture), and ungraded, as a check
+would tell the result (`asPrediction`); the companion has a factory method for each kind in use (`withTextPrediction`,
+`withDrawingChoice`). The run holds the `program` and its `result` as [derived content](derived-content.md), rendered
+only once it is there. The result is not saved, as it follows from the program.
+
+Its own answer is only whether the program ran. Whether there is a prediction is not saved with it, as it follows from
+the prediction's answer: its report's `interacted`, the one check of an answer against its start. Saved twice, the two
+could contradict each other when a page restores its answers one by one. The button is enabled once there is a prediction
+and records the run when the analysis is there; if that fails, it can be pressed again. The run counts as finished only
+then, while the line's rail shows the progress of both. Running is final: the
+run offers no earlier answers (`WorkbookInteractionElement.offersEarlierAnswers`), and the prediction's card becomes
+`inert`. That lock is a matter of display; `InteractionController` accepts answers as before. The prediction is shown in
+the `AnswerView` its renderer builds; as the line's `embedded` interaction (`InteractionRows`) it adds its hints to the
+rail, and the rail's sync row stands for both answers. The renderer knows no kind.
 Looks: [predict and run](../lookandfeel/predict-run.md).
 
 Marking places in a picture is one interaction, `ImageMarksInteraction` (core `interactions/imageMarks`): the answer
@@ -138,6 +147,11 @@ of text, which only a task with a `question` asks for. With `areas` (rectangles 
 graded as a multiple choice: a mark beside all areas is wrong, several in one area count once. Give areas only where
 they are the complete solution; other tasks stay open. Every language's picture shows the same places, since they are
 stored once. Looks: [marks in a picture](../lookandfeel/image-marks.md).
+
+Dividing drawn points into groups is `PointGroupsInteraction` (core `interactions/clustering`): the element holds the
+points by their group, the answer (`PointGroupsAnswer`) the number of groups and the group of each point. The grader
+compares which points are together, never the colours. It is no `AssignmentInteraction`, whose categories are given:
+here the learner decides how many there are. Looks: [groups of points](../lookandfeel/point-groups.md).
 
 Items are dragged with pointer events through the client's `PointerDrag` (reorder tasks, the assignment board, marks in
 a picture, SQL blocks), so mouse, touch and pen work alike; matching lines and the block editor have their own pointer
@@ -275,7 +289,7 @@ Feedback views derive everything from the history; nothing is stored separately:
   [`InteractionProgress.ofTask`](../../modules/core/shared/src/main/scala/it/evadid/workbook/reports/InteractionProgress.scala)
   (the least of its interactions', but interacted once any is answered) and jumps to the task. Where the sections' dependencies are not linear
   ([`SectionDependencies`](../../modules/core/shared/src/main/scala/it/evadid/workbook/elements/structure/SectionDependencies.scala)),
-  `SectionGraph` draws them at the right edge. `SectionPath` repeats the sections with their points below the
+  `SectionGraph` draws them at the right edge in a [`GraphPane`](graph-drawings.md). `SectionPath` repeats the sections with their points below the
   header's title, collapsible to a chevron. See [the navigation rail](../lookandfeel/workbook-navigation.md).
 
 ```scala

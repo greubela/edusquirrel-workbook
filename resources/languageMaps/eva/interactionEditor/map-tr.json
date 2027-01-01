@@ -32,6 +32,7 @@
   "EvaEditor-Unavailable": "Bu taslak ayarlanan dillerde kullanılamıyor.",
   "EvaEditor-Languages": "Programlama dilleri",
   "EvaEditor-SwitchFailed": "Dil değiştirilemedi",
+  "EvaEditor-DownloadFailed": "İndirilemedi",
   "EvaEditor-DismissNotice": "Bildirimi kapat",
   "EvaEditor-Loading": "Düzenleyici yükleniyor…",
   "EvaEditor-NewBlock": "yeni",
