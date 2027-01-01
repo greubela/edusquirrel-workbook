@@ -226,11 +226,9 @@ Built-in classes `List`, `Set`, `Dict` (`vm/modules/ListFunctionality`, `SetFunc
   while iterating stops the run.
 - A loop over a text iterates the list of its characters (`BeIntrinsic.TextCharacters`, added when the loop is bound), so
   no writer, interpreter or dependency treats such loops as a case of their own. Python's writer leaves `list(…)` out there.
-- Java's `for (char c : text.toCharArray())` and `for (String c : text.split(""))` are read as
-  `for (String c : WorkbookHelper.characters(text))` (`LoopsOverCharacters`), since the shared model has no type for a
-  character. In a `char` loop's body, comparisons with character literals, printing, joining to a text,
-  `String.valueOf(c)`, `Character.toString(c)` and `Character.isLetter(c)` mean the same for a text of one character;
-  every other use of `c` (`c + 1`, `(int) c`, `c = 'x'`, an argument) is unsupported where it stands.
+- Java's `for (String c : text.split(""))` is read as `for (String c : WorkbookHelper.characters(text))`
+  (`LoopsOverCharacters`). `for (char c : text.toCharArray())` is unsupported as a whole, as any use of `char`: the
+  shared model has no type for a character, and `c + 1` on a text would join instead of adding to the character's code.
 - New-set operations (`a | b`) are only the whole right side of an assignment (`SetFunctionality.placed`); Java writes a
   copy plus the in-place operation, which the binder joins (`SetAlgebraStatements`).
 - Python's `xs.remove(v)` and `xs.pop()` are the removal at a computed position (`ListFunctionality.Removal`); the
@@ -342,7 +340,7 @@ the output or the failing step, with each step's [diagnostics](messages.md#model
 | --- | --- | --- | --- |
 | Java | Normalized | `java-compound-assignment`, `java-increment`, `java-array-brackets-after-name`, `java-redundant-parentheses-left-out`, `java-lift-nested-methods` | yes |
 | | | `java-move-main-methods-to-global-code` | no (the user's decision) |
-| | Adjusted | `java-loop-over-characters` (`toCharArray()` and `split("")`), `java-text-comparisons-to-operators`, `java-non-counting-for-to-while` (`i != 3` and other loops that do not count, reported only), `java-unsupported-statement`, `java-unsupported-expression` | yes |
+| | Adjusted | `java-loop-over-characters` (`split("")`), `java-text-comparisons-to-operators`, `java-non-counting-for-to-while` (`i != 3` and other loops that do not count, reported only), `java-unsupported-statement`, `java-unsupported-expression` | yes |
 | | Shared tree (binding) | `java-counting-loop-bound`, `java-widening-cast-left-out`, `java-whole-division-written-otherwise`, `java-empty-check-to-comparison` (`s.isEmpty()` → `s == ""`, `xs.isEmpty()` → `xs.size() == 0`), `java-override-written` (`@Override`) | yes |
 | Python | Normalized | `python-augmented-assignment`, `python-comparison-chain`, `python-f-string-to-concatenation` (`f"Hi {name}"` → `"Hi " + str(name)`; with `!r`, a format or `=` unsupported), `python-redundant-parentheses-left-out`, `python-remove-main-guard`, `python-method-without-self-is-static` | yes |
 | | | `python-print-to-error-stream` | no (written back) |

@@ -114,7 +114,6 @@ private[conversion] object JavaUnsupported {
     * lowering's to decide (a loop's update is one).
     */
   def expression[P](expression: JavaExpression[P]): Option[Reason] = expression match {
-    case _: JavaCharValue => Some(Reason.CharType)
     case _: JavaInstanceOf[?] => Some(Reason.Construct("instanceof"))
     case JavaConstructorCall(_, false, _) => Some(Reason.Construct("this(...)"))
     case _: JavaClassLiteral[?] => Some(Reason.Construct("....class"))
