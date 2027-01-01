@@ -399,6 +399,25 @@ class EvaEditorSpec extends EditorDomSuite {
     }.andThen { case _ => f.close() }
   }
 
+  test("a starting program follows the workbook's language without becoming an answer of the student's") {
+    val start = ProgrammingState.fromRaw("forward(12)", Python)
+    val answer = Var[ProgrammingState](start)
+    val own = Var(Vector.empty[ProgrammingState])
+    val temporary = Var(Vector.empty[ProgrammingState])
+    def writing(log: Var[Vector[ProgrammingState]]): Var[ProgrammingState] =
+      answer.zoomLazy(identity) { (_, next) => log.update(_ :+ next); next }
+    val languages = List(Java, Python)
+    val editor = EvaEditor(writing(own), Var(EvaEditorConfig(enabledLanguages = languages)),
+      EvaTestContext.environment(EvaEditorLabels.fromContent(_ => Val("_"), Val(InteractionEditorTexts.messagesIn(English))))
+        .copy(startingAnswer = Some(start), temporaryAnswer = Some(writing(temporary))),
+      language = Some(WorkbookLanguage(Var(Java), Val(languages))), forms = LocalWorker.programForms())
+    val close = mount(editor.getDomElement())
+    pollUntil(answer.now().associatedLanguage == Java, "the starting program is converted", attempts = 1000).map { _ =>
+      assertEquals(own.now(), Vector.empty)
+      assertEquals(temporary.now().headOption.map(_.associatedLanguage), Some(Java))
+    }.andThen(_ => close())
+  }
+
   test("a switch's changes are one expandable line that can be closed") {
     // Python defines one function per name, so the switch reports the overload it renames.
     val source = ProgrammingState.fromRaw(

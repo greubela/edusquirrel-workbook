@@ -164,7 +164,7 @@ final case class EvaEditor(
 
   /** Convert the bound answer; its resulting representation determines the active editor. */
   def setActiveTab(language: ProgrammingLanguage): Future[Unit] =
-    tabs.find(_.language == language).fold(Future.unit)(conversion.switchTo)
+    tabs.find(_.language == language).fold(Future.unit)(conversion.switchTo(_))
 
   /** A tab click shows an answer with modules of the tab's language in it ([[showLanguage]]); otherwise it converts
     * the answer and makes the tab's language the workbook's.
@@ -273,9 +273,10 @@ final case class EvaEditor(
           mainRuns.emit(main)
       }),
       language.map(_.chosen.signal.distinct --> (follow(_))),
-      // Converting changes nothing: no question.
+      // Converting changes nothing: no question. An untouched starting program stays no answer of the student's.
       differing --> {
-        case Some((tab, Loadable.Ready(Consequence.Unchanged))) => conversion.switchTo(tab)
+        case Some((tab, Loadable.Ready(Consequence.Unchanged))) =>
+          conversion.switchTo(tab, environment.temporaryAnswer.filter(_ => environment.startingAnswer.contains(answer.now())).getOrElse(answer))
         case _ => ()
       },
       selected.changes --> (_ => view.set(EditorView.Edit)),

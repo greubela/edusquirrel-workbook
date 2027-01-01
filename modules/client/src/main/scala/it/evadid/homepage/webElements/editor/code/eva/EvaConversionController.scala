@@ -82,9 +82,10 @@ final class EvaConversionController(answer: Var[ProgrammingState], forced: Signa
   /** Converts the answer to `tab`'s language; the converted answer then selects that tab's editor. The editor's
     * drafts are committed first, up to unreadable statements (drafts that cannot commit stay behind); the answer
     * converts once that commit is written, after the current transaction. The request is registered after the commit
-    * (whose answer change forgets earlier requests), so any later change of the answer cancels the switch.
+    * (whose answer change forgets earlier requests), so any later change of the answer cancels the switch. `written` is the
+    * answer as the converted program is written to it: by default as the student's own change.
     */
-  def switchTo(tab: EvaEditorTab): Future[Unit] =
+  def switchTo(tab: EvaEditorTab, written: Var[ProgrammingState] = answer): Future[Unit] =
     if answer.now().associatedLanguage == tab.language then {
       request.set(None)
       lastSwitch.set(None)
@@ -100,7 +101,7 @@ final class EvaConversionController(answer: Var[ProgrammingState], forced: Signa
           Future(tab.convert(source)).map { outcome =>
             if mounted.now() && request.now().contains(token) && answer.now() == source then {
               // One transaction: no observer sees the switch finished while the answer is still the old one.
-              outcome.toOption.foreach(converted => Var.set(lastSwitch -> None, request -> None, answer -> converted))
+              outcome.toOption.foreach(converted => Var.set(lastSwitch -> None, request -> None, written -> converted))
               lastSwitch.set(Some(Switched(source, tab.language, outcome)))
             }
           }
