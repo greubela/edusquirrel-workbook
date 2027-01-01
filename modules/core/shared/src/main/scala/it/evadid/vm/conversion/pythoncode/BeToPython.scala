@@ -5,7 +5,10 @@ import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Python
 import it.evadid.core.util.text.CodeStringBuilderMutable
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeDependency}
+import it.evadid.vm.code.defining.{
+  BeAttributeSignature, BeDefineAttribute, BeDefineClass, BeDefineFunction, BeDefineVariable, BeDependency,
+  BeFunctionKind, BeFunctionSignature
+}
 import it.evadid.vm.code.errors.{BeExpressionUnsupported, BeSingleLineComment}
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeClassReference, BeFunctionCall, BeMemberAccess, BeUseValue}
@@ -101,10 +104,10 @@ object BeToPython {
     * get no entry point; an empty program is `def main(): pass` and `main()`.
     */
   def entryPoint(program: BeStartProgram): BeStartProgram = startup(program).fold(program) { (layout, started) =>
-    val entry = BeDefineFunction(Nil, None, BeSequence.optionalBody(started.toList), BeDefineFunction.functionInfo(mainName))
+    val entry = BeFunctionSignature.function(mainName, Nil, None).defined(BeSequence.optionalBody(started.toList))
     // Definitions alone (a module of classes) run nothing: no empty `def main(): pass` is added to them.
     if started.isEmpty && layout.module.nonEmpty then BeStartProgram(Some(BeSequence.optionalBody(layout.module.toList)))
-    else BeStartProgram(Some(BeSequence.optionalBody((layout.module :+ entry :+ BeFunctionCall.fromDefinition(entry, Map.empty)).toList)))
+    else BeStartProgram(Some(BeSequence.optionalBody((layout.module :+ entry :+ BeFunctionCall(entry.signature, Nil)).toList)))
   }
 
   /** How [[entryPoint]] lays out `program`: the module's layout and the statements `def main()` runs (startup's other
@@ -118,7 +121,7 @@ object BeToPython {
     case program: BeStartProgram => startup(program).fold((Seq.empty[BeExpression], Seq.empty[BeDefineVariable])) { (layout, _) =>
       val own = EntryFunction.split(program)._1.startSequence.toSeq.flatMap(_.body)
       (own.filter(statement => !statement.isInstanceOf[BeSingleLineComment] && !layout.module.exists(_ eq statement)),
-        layout.module.collect { case variable@BeDefineVariable(_, _, None, _) if !own.exists(_ eq variable) => variable })
+        layout.module.collect { case variable@BeDefineVariable(_, _, None) if !own.exists(_ eq variable) => variable })
     }
     case _ => (Nil, Nil)
   }
@@ -126,7 +129,7 @@ object BeToPython {
   private def startup(program: BeStartProgram): Option[(ModuleLayout.Layout, Seq[BeExpression])] = {
     val (rest, entryBody) = EntryFunction.split(program)
     val namesMain = rest.startSequence.exists(_.body.exists {
-      case definition: BeDefineFunction => definition.universalName == mainName.universalInterpretation()
+      case definition: BeDefineFunction => definition.signature.universalName == mainName.universalInterpretation()
       case definition: BeDefineClass => definition.name.universalInterpretation() == mainName.universalInterpretation()
       case _ => false
     })
@@ -141,7 +144,7 @@ object BeToPython {
       recorded: Option[String] = None) {
     val names: PythonNames = PythonNames(humanLanguage,
       root.subtree.collect { case BeExpressionUnsupported.OfClass(name) => name.universalInterpretation() }.toSet,
-      root.subtree.collect { case function: BeDefineFunction => function.functionTypeInfo.isNamed }.flatten.map(_.universalInterpretation()).toSet,
+      root.subtree.collect { case function: BeDefineFunction if !function.signature.isConstructor => function.signature.universalName }.toSet,
       recorded)
 
     import names.*
@@ -171,6 +174,7 @@ object BeToPython {
         val name = line.trim.takeWhile(SourceNames.namePart)
         SourceNames.isName(name) && line.trim.drop(name.length).trim.startsWith(":")
       }
+
       val annotations = program.linesIterator
         .filter(line => line.trim.startsWith("def ") || variableAnnotation(line))
         .map(_.takeWhile(_ != '='))
@@ -204,12 +208,14 @@ object BeToPython {
       case dependency: BeDependency => dependency.definition(Python).getOrElse("") -> scope
       case function: BeDefineFunction => this.function(function, scope) -> scope
       case owner: BeDefineClass => defineClass(owner, scope) -> scope
-      case variable: BeDefineVariable =>
+      case attribute: BeDefineAttribute =>
         // A static attribute is annotated ClassVar[T], so it reads back as the class's own, not an instance default.
-        val typeText = typeName(variable.variableType)
-        val annotation = if scope.classVariables(variable) then s"ClassVar[$typeText]" else typeText
-        val name = memberName(variable.name, variable.visibility)
-        variable.initValue.fold(s"$name: $annotation")(initial => s"$name: $annotation = ${typedValue(initial, variable.variableType, scope)}") -> scope.declaring(name)
+        val BeAttributeSignature(_, name, attributeType, visibility) = attribute.signature
+        val typeText = typeName(attributeType)
+        declaration(memberName(name, visibility), if scope.classVariables(attribute) then s"ClassVar[$typeText]" else typeText, attributeType,
+          attribute.initValue, scope)
+      case variable: BeDefineVariable =>
+        declaration(entityName(variable.name), typeName(variable.variableType), variable.variableType, variable.initValue, scope)
       case BeAssignVariable(target, assigned) =>
         val name = entityName(target.name)
         val written = typedValue(assigned, target.variableType, scope)
@@ -219,6 +225,10 @@ object BeToPython {
         s"return ${scope.returnType.fold(value(returned, scope))(typedValue(returned, _, scope))}") -> scope
       case other => value(other, scope) -> scope
     }
+
+    private def declaration(name: String, annotation: String, dataType: BeDataType, initValue: Option[BeExpression], scope: PythonScope)
+    : (String, PythonScope) =
+      (s"$name: $annotation" + initValue.fold("")(initial => s" = ${typedValue(initial, dataType, scope)}")) -> scope.declaring(name)
 
     def statements(body: Seq[BeExpression], scope: PythonScope): (Vector[String], PythonScope) =
       body.foldLeft((Vector.empty[String], scope)) { case ((lines, current), item) =>
@@ -298,25 +308,26 @@ object BeToPython {
     // Definitions
 
     private def function(function: BeDefineFunction, scope: PythonScope): String = {
-      val info = function.functionTypeInfo
-      if info.isNamed.isEmpty && info.funcType != BeDefineFunction.Constructor then
-        throw UnsupportedOperationException("Anonymous function declarations have no Python form.")
-      val parameters = function.inputs.map(input => entityName(input.name)).toSet
+      val signature = function.signature
+      val parameters = signature.inputs.map(input => entityName(input.name)).toSet
       // A function assigns module variables (as in the shared tree); Python needs `global` for that.
       val globals = ModuleLayout.assigned(function.body).map(variable => entityName(variable.name)).distinct
         .filter(name => moduleVariables(name) && !parameters(name))
       // Parameters are annotated in the signature; names declared `global` cannot be annotated.
-      val inner = PythonScope(parameters ++ globals, scope.classVariables, function.outputs.headOption.map(_.variableType))
-      val explicit = function.inputs.map(typed)
-      val withSelf = if info.funcType == BeDefineFunction.Method || info.funcType == BeDefineFunction.Constructor then "self" +: explicit else explicit
+      val inner = PythonScope(parameters ++ globals, scope.classVariables, signature.output.map(_.variableType))
+      val explicit = signature.inputs.map(typed)
+      val withSelf = signature.kind match {
+        case _: BeFunctionKind.Method | _: BeFunctionKind.Constructor => "self" +: explicit
+        case _ => explicit
+      }
       val parameterList = withSelf.mkString("(", ", ", ")")
-      val outputType = typeName(function.outputs.map(_.variableType).getOrElse(BeDataType.Unit))
-      val defined = memberName(info.displayName, function.visibility)
+      val outputType = typeName(signature.output.map(_.variableType).getOrElse(BeDataType.Unit))
+      val defined = memberName(signature.name, signature.visibility)
       val plain = if outputType == typeName(BeDataType.Unit) then s"def $defined$parameterList:"
       else s"def $defined$parameterList -> $outputType:"
-      val header = info.funcType match {
-        case BeDefineFunction.Constructor => s"def __init__$parameterList:"
-        case BeDefineFunction.StaticMethod => "@staticmethod\n" + plain
+      val header = signature.kind match {
+        case _: BeFunctionKind.Constructor => s"def __init__$parameterList:"
+        case _: BeFunctionKind.StaticMethod => "@staticmethod\n" + plain
         case _ => plain
       }
       val (body, _) = node(function.body, inner)
@@ -330,24 +341,24 @@ object BeToPython {
       * are declared in the class and assigned right after it, in Java's order.
       */
     private def defineClass(owner: BeDefineClass, scope: PythonScope): String = {
-      val own = owner.name.universalInterpretation()
       val (inBody, after) = owner.staticAttributes.span(attribute => !attribute.initValue.exists(_.subtree.exists {
-        case call: BeFunctionCall => call.funcDef.functionTypeInfo.isMethodInClass.exists(_.name.universalInterpretation() == own)
+        case call: BeFunctionCall => call.signature.owner.contains(owner.reference)
         case _ => false
       }))
       val plain = inBody.map(attribute => attribute.copy(initValue = attribute.initValue.map(initial =>
         BeExpression.rewritten(initial) {
-          case BeMemberAccess(BeClassReference(name), member) if name.universalInterpretation() == own =>
-            BeUseValue(BeUseValueReference(member), Some(member))
+          case BeMemberAccess(BeClassReference(read), attribute) if read == owner.reference =>
+            val plain = BeDefineVariable(BeEntityName.fromLiteral(memberName(attribute.name, attribute.visibility)), attribute.attributeType)
+            BeUseValue(BeUseValueReference(plain), Some(plain))
         }))) ++ after.map(_.copy(initValue = None))
       val inner = PythonScope(Set.empty, plain.toSet)
       val (attributes, _) = statements(plain ++ owner.attributes, inner)
-      val methods = owner.methods.map(function(_, inner))
+      val methods = owner.functions.map(function(_, inner))
       val body = if attributes.isEmpty && methods.isEmpty then "pass"
       else (attributes ++ Option.when(attributes.nonEmpty && methods.nonEmpty)("") ++ methods).mkString("\n")
       val definition = s"class ${className(owner.name)}:\n${indented(body)}"
       val assignments = after.flatMap(attribute => attribute.initValue.map(initial =>
-        value(BeAssignMember(BeClassReference(owner.name), attribute.copy(initValue = None), initial), scope)))
+        value(BeAssignMember(BeClassReference(owner.reference), attribute.signature, initial), scope)))
       (definition +: assignments).mkString("\n")
     }
   }

@@ -3,7 +3,7 @@ package it.evadid.vm.conversion.intrinsics
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, ProgrammingLanguage}
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.defining.{BeDefineFunction, BeIntrinsic}
+import it.evadid.vm.code.defining.{BeFunctionSignature, BeIntrinsic}
 import it.evadid.vm.modules.{DictFunctionality, ListFunctionality, SetFunctionality}
 import it.evadid.vm.conversion.neutral.NeutralOperator
 import it.evadid.vm.diagnostics.UnsupportedReason
@@ -34,7 +34,7 @@ private[vm] object ListIntrinsics extends IntrinsicTheme {
     (Java, "add", 2) -> BeIntrinsic.ListInsert, (Python, "insert", 2) -> BeIntrinsic.ListInsert,
     (Java, "subList", 2) -> BeIntrinsic.ListSlice)
 
-  override def signature(intrinsic: BeIntrinsic, receiver: BeDataType): Option[BeDefineFunction] = receiver match {
+  override def signature(intrinsic: BeIntrinsic, receiver: BeDataType): Option[BeFunctionSignature] = receiver match {
     case BeDataType.ListType(element) => Some(ListFunctionality.method(intrinsic, element))
     case _ => None
   }

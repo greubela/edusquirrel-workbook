@@ -3,7 +3,7 @@ package it.evadid.vm.conversion.intrinsics
 import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
-import it.evadid.vm.code.defining.{BeDefineFunction, BeIntrinsic}
+import it.evadid.vm.code.defining.{BeFunctionSignature, BeIntrinsic}
 import it.evadid.vm.conversion.neutral.NeutralExpression
 import it.evadid.vm.types.BeDataType
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
@@ -77,7 +77,7 @@ private[vm] object IntrinsicSpellings {
   /** The methods a value of type `receiver` has in `language`, as the binder reads their calls by the themes' [[IntrinsicTheme.methods]]
     * (`CallBinding.instanceCall`): each name with its signature ([[IntrinsicTheme.signature]]), by name.
     */
-  def methodsOf(language: ProgrammingLanguage, receiver: BeDataType): Vector[(String, BeDefineFunction)] =
+  def methodsOf(language: ProgrammingLanguage, receiver: BeDataType): Vector[(String, BeFunctionSignature)] =
     themes.toVector.flatMap(theme => theme.methods.toVector.flatMap { case ((written, name, _), intrinsic) =>
       Option.when(written == language)(theme.signature(intrinsic, receiver).map(name -> _)).flatten
     }).sortBy((name, function) => (name, function.inputs.size))

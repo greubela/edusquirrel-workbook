@@ -2,7 +2,10 @@ package it.evadid.vm.conversion.dependencies
 
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeForEach, BeSequence}
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeUnknownDependency}
+import it.evadid.vm.code.defining.{
+  BeAttributeSignature, BeDefineAttribute, BeDefineClass, BeDefineFunction, BeDefineVariable, BeFunctionKind,
+  BeFunctionSignature, BeReference, BeUnknownDependency
+}
 import it.evadid.vm.code.controlStructures.BeFor
 import it.evadid.vm.code.errors.BeExpressionUnsupported
 import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall}
@@ -23,13 +26,11 @@ object UnknownDependencies {
 
   def calls(expression: BeExpression): Seq[UnknownCall] = {
     val nodes = expression.subtree
-    val defined = nodes.collect { case definition: BeDefineFunction => definition.functionTypeInfo.isNamed }
-      .flatten.map(_.universalInterpretation()).toSet
+    val defined = nodes.collect { case definition: BeDefineFunction if !definition.signature.isConstructor => definition.signature.universalName }.toSet
     nodes.collect {
-      case call: BeFunctionCall if call.funcDef.intrinsic.isEmpty &&
-        call.funcDef.functionTypeInfo.funcType == BeDefineFunction.Function &&
-        call.funcDef.functionTypeInfo.isNamed.exists(name => !defined(name.universalInterpretation())) =>
-        UnknownCall(call.funcDef.functionTypeInfo.displayName.spelling().split('.').toSeq, call.arguments.size)
+      case call: BeFunctionCall if call.signature.intrinsic.isEmpty &&
+        call.signature.kind.isInstanceOf[BeFunctionKind.Function] && !defined(call.signature.universalName) =>
+        UnknownCall(call.signature.name.spelling().split('.').toSeq, call.arguments.size)
     }.distinct
   }
 
@@ -49,11 +50,12 @@ object UnknownDependencies {
     val nodes = expression.subtree
     val bound = (nodes.collect {
       case definition: BeDefineVariable => definition.name
+      case definition: BeDefineAttribute => definition.signature.name
       case assignment: BeAssignVariable => assignment.target.name
       case loop: BeFor => loop.variable.name
       case loop: BeForEach => loop.variable.name
       case definition: BeDefineClass => definition.name
-    } ++ nodes.collect { case definition: BeDefineFunction => definition.inputs.map(_.name) }.flatten)
+    } ++ nodes.collect { case definition: BeDefineFunction => definition.signature.inputs.map(_.name) }.flatten)
       .map(_.universalInterpretation()).toSet ++ Set("self", "this")
     nodes.collect { case BeExpressionUnsupported(text, _, _, _) => text }.flatMap(attributeSource)
       .filterNot(path => bound(BeEntityName.fromCodeString(path.takeWhile(_ != '.')).universalInterpretation()))
@@ -69,26 +71,29 @@ object UnknownDependencies {
       val owners = (qualified.map(_.path) ++ attributes.map(_.path)).flatMap(path => (1 until path.size).map(path.take)).distinct
 
       def owner(path: Seq[String]): BeDefineClass = {
-        val signature = BeDefineClass(className(path), Nil, Nil)
+        val reference = BeReference.OfClass(className(path))
+
+        def member(name: String, dataType: BeDataType) = BeDefineAttribute(BeAttributeSignature(reference, BeEntityName.fromCodeString(name), dataType))
+
         val nested = owners.filter(other => other.size == path.size + 1 && other.startsWith(path))
         val values = attributes.map(_.path).filter(read => read.init == path && !nested.contains(read))
-        val members = nested.map(other =>
-          BeDefineVariable(BeEntityName.fromCodeString(other.last), BeDataType.ClassType(className(other)))) ++
-          values.distinct.map(read => BeDefineVariable(BeEntityName.fromCodeString(read.last), BeDataType.AnyType))
-        val methods = qualified.filter(_.path.init == path).map(call =>
-          function(call, BeDefineFunction.BeFunctionTypeInfo(Some(signature), Some(BeEntityName.fromCodeString(call.path.last)),
-            if path.size == 1 then BeDefineFunction.StaticMethod else BeDefineFunction.Method)))
-        signature.copy(attributes = members.toList, methods = methods.toList)
+        val members = nested.map(other => member(other.last, BeDataType.ClassType(className(other)))) ++
+          values.distinct.map(read => member(read.last, BeDataType.AnyType))
+        val methods = qualified.filter(_.path.init == path).map { call =>
+          val name = BeEntityName.fromCodeString(call.path.last)
+          function(call, if path.size == 1 then BeFunctionKind.StaticMethod(reference, name) else BeFunctionKind.Method(reference, name))
+        }
+        BeDefineClass(reference.name, members.toList, methods = methods.toList)
       }
 
       BeUnknownDependency(owners.filter(_.size == 1).map(owner).toList, owners.filter(_.size > 1).map(owner).toList,
-        free.map(call => function(call, BeDefineFunction.functionInfo(BeEntityName.fromCodeString(call.path.head)))).toList)
+        free.map(call => function(call, BeFunctionKind.Function(BeEntityName.fromCodeString(call.path.head)))).toList)
     }
 
   private def className(path: Seq[String]): BeEntityName =
     BeEntityName.fromLiteral(if path.size == 1 then path.head else path.map(_.capitalize).mkString)
 
-  private def function(call: UnknownCall, info: BeDefineFunction.BeFunctionTypeInfo): BeDefineFunction =
-    BeDefineFunction(List.tabulate(call.arity)(index => BeDefineVariable(BeEntityName.fromLiteral(s"arg$index"), BeDataType.AnyType)),
-      Some(BeDefineVariable(BeEntityName.fromLiteral("result"), BeDataType.AnyType)), BeSequence.optionalBody(Nil), info)
+  private def function(call: UnknownCall, kind: BeFunctionKind): BeDefineFunction =
+    BeFunctionSignature(kind, List.tabulate(call.arity)(index => BeDefineVariable(BeEntityName.fromLiteral(s"arg$index"), BeDataType.AnyType)),
+      Some(BeDefineVariable(BeEntityName.fromLiteral("result"), BeDataType.AnyType))).defined()
 }

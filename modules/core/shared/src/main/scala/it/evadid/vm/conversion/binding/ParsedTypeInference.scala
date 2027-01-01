@@ -3,7 +3,7 @@ package it.evadid.vm.conversion.binding
 import it.evadid.vm.conversion.neutral.*
 import it.evadid.vm.conversion.intrinsics.MathIntrinsics
 
-import it.evadid.vm.code.defining.BeDefineFunction
+import it.evadid.vm.code.defining.BeFunctionSignature
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
 import it.evadid.vm.types.BeDataType
@@ -202,7 +202,7 @@ private[conversion] object ParsedTypeInference {
     called(functions, callee, arity).flatMap(_.parameters.lift(index).flatMap(_.typeHint))
       .orElse(known(callee).flatMap(_.inputs.lift(index)).flatMap(input => parsedType(input.variableType)))
 
-  private def known(name: String): Option[BeDefineFunction] = TypeEvidence.library(name)
+  private def known(name: String): Option[BeFunctionSignature] = TypeEvidence.library(name)
 
   private def returnedType(definition: S.FunctionDef, functions: Map[(String, Int), S.FunctionDef], moduleTypes: Map[String, NeutralType]): Option[NeutralType] = {
     val parameters = moduleTypes ++ definition.parameters.flatMap(parameter => parameter.typeHint.map(parameter.name -> _)).toMap
@@ -270,7 +270,7 @@ private[conversion] object ParsedTypeInference {
         arguments.nonEmpty && arguments.forall(typeOf(_, locals, functions).contains(NeutralType.Integer)) => Some(NeutralType.Integer)
       case E.Call(Seq(callee), arguments) =>
         called(functions, callee, arguments.size).flatMap(_.returnType).filterNot(_ == NeutralType.AnyValue)
-          .orElse(known(callee).flatMap(_.outputs).flatMap(output => parsedType(output.variableType)))
+          .orElse(known(callee).flatMap(_.output).flatMap(output => parsedType(output.variableType)))
       case _ => None
     }
 

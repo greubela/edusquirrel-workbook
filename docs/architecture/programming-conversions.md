@@ -110,10 +110,21 @@ these results, throwing on failure.
 produces (`i = i + 1`, not `i++`). Snap writes its document (`be-to-snap`), then XML (`be-to-snap-xml`). Round trips
 compare layout-free Normalized programs (`Pipelines.rawComparable`; `WritingRoundTripLawSpec`).
 
+## Definitions and references
+
+Every function, class and attribute is defined once in the tree; what uses it holds its signature, never its body.
+
+- **`BeDefineFunction`** is a `BeFunctionSignature` and a body. The signature's `kind` (`BeFunctionKind`) tells
+  functions, operators, static and instance methods and constructors apart and names them; a constructor has its class's
+  name. `BeFunctionCall` holds the signature, the arguments and, for an instance method only, the receiver.
+- **`BeDefineClass`** has attributes (`BeDefineAttribute`: a `BeAttributeSignature` and a starting value), at most one
+  constructor, methods and static attributes. `BeMemberAccess` and `BeAssignMember` hold the attribute's signature.
+- **`BeReference`** (`OfClass`, `OfFunction`, `OfAttribute`) names a definition without its types: signatures give theirs
+  (`reference`), exercises and graders store them. References to the same definition are equal in every language.
+
 ## Numbers, text and names
 
-`BeExpression` is language-independent (`BeFunctionCall.target` tells free calls, static and instance methods and
-constructors apart). Every language is drawn by the BeExpression interpreter and run as the Python printed from it
+`BeExpression` is language-independent ([definitions and references](#definitions-and-references)). Every language is drawn by the BeExpression interpreter and run as the Python printed from it
 ([analysis and execution](program-analysis-and-execution.md)); there is no Java runtime.
 
 - **Types:** Java `int`/`long`/`short` and Python `int` are `BeDataType.Int`; `double`/`float` are `Numeric`;

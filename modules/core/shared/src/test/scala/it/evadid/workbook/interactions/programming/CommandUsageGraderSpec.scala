@@ -7,7 +7,7 @@ import it.evadid.vm.execution.StaticRuns.*
 import it.evadid.vm.execution.{FunctionReference, ProgramValue}
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
-import it.evadid.vm.code.defining.{BeCallableReference, BeDefineFunction, BeIntrinsic}
+import it.evadid.vm.code.defining.{BeReference, BeDefineFunction, BeIntrinsic}
 import it.evadid.workbook.abstractions.{ElementId, ExecutionContextInformation}
 import it.evadid.workbook.abstractions.grading.Verdict
 
@@ -24,15 +24,15 @@ import it.evadid.vm.execution.{BeProgramInterpreter, ProgramEntry}
 class CommandUsageGraderSpec extends FunSuite {
   private val state = ProgramFixtures.python(
     "def step(n):\n    forward(n)\n    return n + 1\n\ndef unused():\n    step(10)\n\nfor i in range(3):\n    step(step(i))\n")
-  private val step = BeCallableReference.of(state.toBeExpression.expression.subtree.collectFirst {
-    case definition: BeDefineFunction if definition.universalName == "step" => definition
-  }.get)
+  private val step = state.toBeExpression.expression.subtree.collectFirst {
+    case definition: BeDefineFunction if definition.signature.universalName == "step" => definition
+  }.get.signature.reference
 
   test("the shared interpreter counts nested user calls without counting unused definitions or evaluating twice") {
     val execution = state.toBeExpression.startupRun
     assert(execution.completed, clues(execution.status))
     assertEquals(execution.executedCalls(step), 6)
-    assertEquals(execution.executedCalls(BeCallableReference.turtle("forward")), 6)
+    assertEquals(execution.executedCalls(BeReference.turtle("forward")), 6)
   }
 
   test("source and runtime maxima apply independently to user-defined functions") {
@@ -74,13 +74,13 @@ class CommandUsageGraderSpec extends FunSuite {
       "def tick(n):\n    print(n)\n    return n\n\nprint(1, 2)\nif tick(0) and tick(1):\n    forward(9)\n")
     val execution = program.toBeExpression.startupRun
     assert(execution.completed, clues(execution.status))
-    val print = BeCallableReference.of(SystemFunctionality.function(BeIntrinsic.Print, 3))
+    val print = SystemFunctionality.function(BeIntrinsic.Print, 3).reference
     assertEquals(execution.executedCalls(print), 2)
     val tick = program.toBeExpression.expression.subtree.collectFirst {
-      case definition: BeDefineFunction if definition.universalName == "tick" => BeCallableReference.of(definition)
+      case definition: BeDefineFunction if definition.signature.universalName == "tick" => definition.signature.reference
     }.get
     assertEquals(execution.executedCalls(tick), 1)
-    assertEquals(execution.executedCalls.getOrElse(BeCallableReference.turtle("forward"), 0), 0)
+    assertEquals(execution.executedCalls.getOrElse(BeReference.turtle("forward"), 0), 0)
   }
 
   test("direct entry calls count the requested function once") {
@@ -88,14 +88,14 @@ class CommandUsageGraderSpec extends FunSuite {
       ProgramEntry.Call(FunctionReference("step"), Seq(ProgramValue.Number(5))))
     assert(execution.completed, clues(execution.status))
     assertEquals(execution.executedCalls(step), 1)
-    assertEquals(execution.executedCalls(BeCallableReference.turtle("forward")), 1)
+    assertEquals(execution.executedCalls(BeReference.turtle("forward")), 1)
   }
 
   test("recursive calls retain one callable identity and count each invocation") {
     val recursive = ProgrammingState.fromRaw("def recurse(n):\n    if n > 0:\n        recurse(n - 1)\n\nrecurse(3)\n", Python)
     val reference = recursive.toBeExpression.expression.subtree.collectFirst {
-      case definition: BeDefineFunction if definition.universalName == "recurse" =>
-        BeCallableReference.of(definition)
+      case definition: BeDefineFunction if definition.signature.universalName == "recurse" =>
+        definition.signature.reference
     }.get
     val execution = recursive.toBeExpression.startupRun
     assert(execution.completed, clues(execution.status))
@@ -105,10 +105,10 @@ class CommandUsageGraderSpec extends FunSuite {
   test("inline console calls normalize variadic arity without merging different output operations") {
     import it.evadid.vm.code.defining.BeIntrinsic
     import it.evadid.vm.modules.SystemFunctionality
-    val reference = BeCallableReference.of(SystemFunctionality.function(BeIntrinsic.PrintInline, 1))
-    assertEquals(BeCallableReference.of(SystemFunctionality.function(BeIntrinsic.PrintInline, 3)), reference)
-    assertNotEquals(BeCallableReference.of(SystemFunctionality.function(BeIntrinsic.Print, 1)), reference)
-    assertNotEquals(BeCallableReference.of(SystemFunctionality.function(BeIntrinsic.PrintInlineErr, 1)), reference)
+    val reference = SystemFunctionality.function(BeIntrinsic.PrintInline, 1).reference
+    assertEquals(SystemFunctionality.function(BeIntrinsic.PrintInline, 3).reference, reference)
+    assertNotEquals(SystemFunctionality.function(BeIntrinsic.Print, 1).reference, reference)
+    assertNotEquals(SystemFunctionality.function(BeIntrinsic.PrintInlineErr, 1).reference, reference)
   }
 
 }

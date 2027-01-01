@@ -1,5 +1,6 @@
 package it.evadid.vm.execution
 
+import it.evadid.vm.code.defining.BeFunctionKind
 import it.evadid.vm.state.ProgramFixtures
 
 import it.evadid.vm.execution.StaticRuns.*
@@ -10,7 +11,6 @@ import it.evadid.vm.execution.data.ListCommand
 import it.evadid.vm.modules.BeModules
 import munit.FunSuite
 import it.evadid.vm.code.errors.BeExpressionUnsupported
-import it.evadid.vm.code.usage.BeCallTarget
 
 class BeProgramInterpreterSpec extends FunSuite {
   private def java(body: String) = ProgramFixtures.java(s"public class Main {\n$body\n}")
@@ -47,9 +47,9 @@ class BeProgramInterpreterSpec extends FunSuite {
         |}""".stripMargin)
     val expression = source.toBeExpression
     val calls = expression.expression.moduleCalls(BeModules.System)
-    assertEquals(calls.map(_.funcDef.universalName).toList,
+    assertEquals(calls.map(_.signature.universalName).toList,
       List("printToOut", "printToErr", "printToErr"))
-    assert(calls.forall(_.target.isInstanceOf[BeCallTarget.StaticMethod]))
+    assert(calls.forall(_.signature.kind.isInstanceOf[BeFunctionKind.StaticMethod]))
     assertEquals(expression.startupRun.stdout, "out\n")
     assertEquals(expression.startupRun.stderr, "error\n\n")
     assertEquals(expression.startupTurtleRun.completedCommands, Nil)

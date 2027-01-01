@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.code.defining.BeDefineFunction
 import it.evadid.vm.execution.StaticRuns.*
 
 import it.evadid.vm.diagnostics.{CodeLocation, DiagnosticKind, UnsupportedReason}
@@ -125,7 +126,7 @@ class PipelinesSpec extends FunSuite {
       KnownDependencies.libraries).get).orThrow
 
     def functions(found: ReadProgram) = found.program.expression match {
-      case BeStartProgram(sequence) => sequence.toList.flatMap(_.body).collect { case definition: BeDefineFunction => definition.functionTypeInfo.displayName }
+      case BeStartProgram(sequence) => sequence.toList.flatMap(_.body).collect { case definition: BeDefineFunction => definition.signature.name }
       case _ => Nil
     }
 

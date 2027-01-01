@@ -193,8 +193,8 @@ class StructuredProgrammingStateSpec extends FunSuite {
     val python = source.toPythonState.toString
     assert(python.contains("class Shape:") && python.contains("    angle: ClassVar[int] = 90") && python.contains("    distance: int = 10"), python)
     val shape = source.toBeExpression.expression.subtree.collectFirst { case owner: BeDefineClass => owner }.get
-    assertEquals(shape.staticAttributes.map(_.name.universalInterpretation()), List("angle"))
-    assertEquals(shape.attributes.map(_.name.universalInterpretation()), List("distance"))
+    assertEquals(shape.staticAttributes.map(_.signature.name.universalInterpretation()), List("angle"))
+    assertEquals(shape.attributes.map(_.signature.name.universalInterpretation()), List("distance"))
   }
 
   test("ordinary Python classes are retained in Java and precede startup in BeExpression") {

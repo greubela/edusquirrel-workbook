@@ -39,15 +39,15 @@ private[conversion] object ExternalUmlClasses {
       UmlMember(UmlEntityKey(name, Some(UmlMemberKey(kind, memberName, 0))), s"${UmlVisibility.Public.symbol}$label",
         UmlVisibility.Public, static, isAbstract = false, code = "", implied = true)
 
-    val attributes = definition.attributes.map { attribute =>
-      val owner = attribute.variableType match {
+    val attributes = definition.attributes.map(_.signature).map { attribute =>
+      val owner = attribute.attributeType match {
         case BeDataType.ClassType(owner) => s": ${owner.spelling()}"
         case _ => ""
       }
       member(UmlEntityKind.Attribute, attribute.name.spelling(), s"${attribute.name.spelling()}$owner")
     }
-    val functions = definition.methods.distinctBy(_.functionTypeInfo.displayName.spelling()).map { method =>
-      val methodName = method.functionTypeInfo.displayName.spelling()
+    val functions = definition.methods.map(_.signature).distinctBy(_.name.spelling()).map { method =>
+      val methodName = method.name.spelling()
       member(UmlEntityKind.Function, methodName, s"$methodName(${method.inputs.map(_.name.spelling()).mkString(", ")})")
     }
     UmlClass(definition.name, name, "", isAbstract = false, attributes, functions, UmlClassOrigin.Unknown)

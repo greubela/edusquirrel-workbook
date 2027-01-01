@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.binding
 
+import it.evadid.vm.code.defining.BeFunctionKind
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.vm.state.*
@@ -34,10 +35,10 @@ class JavaObjectConversionSpec extends FunSuite {
     assert(normalized.toPythonCode.contains("Counter(3.0)"), normalized.toPythonCode)
     assert(normalized.toPythonCode.contains("Counter.zero()"), normalized.toPythonCode)
     assertEquals(normalized.toJavaState.toPythonState, normalized)
-    val targets = original.expression.subtree.collect { case call: BeFunctionCall => call.target }
-    assert(targets.exists(_.isInstanceOf[BeCallTarget.Constructor]))
-    assert(targets.exists(_.isInstanceOf[BeCallTarget.InstanceMethod]))
-    assert(targets.exists(_.isInstanceOf[BeCallTarget.StaticMethod]))
+    val targets = original.expression.subtree.collect { case call: BeFunctionCall => call.signature.kind }
+    assert(targets.exists(_.isInstanceOf[BeFunctionKind.Constructor]))
+    assert(targets.exists(_.isInstanceOf[BeFunctionKind.Method]))
+    assert(targets.exists(_.isInstanceOf[BeFunctionKind.StaticMethod]))
   }
 
   test("a local parameter shadows a field while explicit this still selects the field") {

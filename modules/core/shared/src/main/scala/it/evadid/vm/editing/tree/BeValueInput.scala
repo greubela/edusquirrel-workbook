@@ -50,7 +50,7 @@ object BeValueInput {
   def expectedType(program: BeProgram, path: BeNodePath): BeDataType =
     (path.parent.flatMap(BeProgramEditing.find(program, _)), path.lastRole) match {
       case (Some(call: BeFunctionCall), Some(FunctionParameter(index))) =>
-        call.funcDef.inputs.lift(index).map(_.variableType).getOrElse(BeDataType.AnyType)
+        call.signature.inputs.lift(index).map(_.variableType).getOrElse(BeDataType.AnyType)
       case (Some(_: BeRepeatNr), Some(ExpressionInSequence(0))) => BeDataType.Int
       case (Some(assignment: BeAssignVariable), Some(ValueInAssignment)) => assignment.target.variableType
       case _ => BeProgramEditing.find(program, path).collect { case BeUseValue(_, Some(context)) => context.variableType }
@@ -94,7 +94,7 @@ object BeValueInput {
       program.fullProgram.subtree.exists {
         case defined: BeDefineVariable => defined.name == variable.name
         case BeAssignVariable(target, _) => target.name == variable.name
-        case function: BeDefineFunction => function.inputs.exists(_.name == variable.name)
+        case function: BeDefineFunction => function.signature.inputs.exists(_.name == variable.name)
         case _ => false
       }
     case _ => true
@@ -121,11 +121,11 @@ object BeValueInput {
   private def bound(expression: BeExpression, defined: Seq[BeDefineFunction]): BeExpression = expression match {
     case call: BeFunctionCall =>
       val arguments = call.arguments.map(bound(_, defined))
-      val name = call.funcDef.universalName
-      defined.find(definition => definition.universalName == name &&
-          definition.inputs.size == arguments.size && !call.isOperator)
-        .map(definition => BeFunctionCall.fromDefinition(definition, definition.inputs.zip(arguments).toMap))
-        .getOrElse(call.copy(parameterValueMap = call.funcDef.inputs.zip(arguments).toMap))
+      val name = call.signature.universalName
+      defined.find(definition => definition.signature.universalName == name &&
+          definition.signature.inputs.size == arguments.size && !call.isOperator)
+        .map(definition => BeFunctionCall(definition.signature, arguments))
+        .getOrElse(call.copy(parameterValueMap = call.signature.inputs.zip(arguments).toMap))
     case other => other
   }
 
@@ -148,7 +148,7 @@ object BeValueInput {
 
   /** Expressions of unknown type (calls to functions without declared results) are accepted. */
   private def fits(expected: BeDataType, expression: BeExpression): Boolean = expression match {
-    case call: BeFunctionCall if call.funcDef.outputs.isEmpty && !call.isOperator => true
+    case call: BeFunctionCall if call.signature.output.isEmpty && !call.isOperator => true
     case _ => expected match {
       case BeDataType.AnyType => true
       case _ => expected.canTakeValuesFrom(expression.staticInformationExpression.staticType).possibleWithoutSyntaxErrors

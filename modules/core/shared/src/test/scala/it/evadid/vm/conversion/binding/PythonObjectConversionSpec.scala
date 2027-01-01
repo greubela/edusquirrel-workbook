@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.binding
 
+import it.evadid.vm.code.defining.BeFunctionKind
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.state.*
 import it.evadid.vm.code.abstractions.BeExpression
@@ -31,10 +32,10 @@ class PythonObjectConversionSpec extends FunSuite {
     val state = ProgrammingState.fromRaw(source, Python).toBeExpression
     val all = nodes(state.expression)
     assert(!all.exists(value => value.isInstanceOf[BeExpressionUnsupported] || value.isInstanceOf[BeExpressionUnparsable]), state)
-    val targets = all.collect { case call: BeFunctionCall => call.target }
-    assert(targets.exists(_.isInstanceOf[BeCallTarget.Constructor]))
-    assert(targets.count(_.isInstanceOf[BeCallTarget.InstanceMethod]) == 2)
-    assert(targets.exists(_.isInstanceOf[BeCallTarget.StaticMethod]))
+    val targets = all.collect { case call: BeFunctionCall => call.signature.kind }
+    assert(targets.exists(_.isInstanceOf[BeFunctionKind.Constructor]))
+    assert(targets.count(_.isInstanceOf[BeFunctionKind.Method]) == 2)
+    assert(targets.exists(_.isInstanceOf[BeFunctionKind.StaticMethod]))
     assertEquals(all.count(_.isInstanceOf[BeAssignMember]), 2)
     val normalized = state.toPythonState
     assertEquals(normalized.toBeExpression.toPythonState, normalized)

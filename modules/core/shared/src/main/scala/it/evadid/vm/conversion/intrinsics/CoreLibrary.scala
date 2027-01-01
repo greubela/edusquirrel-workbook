@@ -3,7 +3,7 @@ package it.evadid.vm.conversion.intrinsics
 import it.evadid.vm.types.BeDataType.{AnyType, Boolean => BooleanType, Numeric => NumericType, String => StringType}
 
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable, BeIntrinsic}
+import it.evadid.vm.code.defining.{BeDefineVariable, BeFunctionKind, BeFunctionSignature, BeIntrinsic}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.BeDataType
 import it.evadid.vm.code.usage.BeUseValue
@@ -13,7 +13,7 @@ import it.evadid.vm.code.usage.BeUseValue
   */
 private[vm] object CoreLibrary {
 
-  type NamedFunction = (String, BeDefineFunction)
+  type NamedFunction = (String, BeFunctionSignature)
 
   private def unaryOperatorDefinition(
       symbol: String,
@@ -25,7 +25,7 @@ private[vm] object CoreLibrary {
     val output = Some(
       BeDefineVariable(BeEntityName.fromUniversalNameInParts("result"), resultType)
     )
-    val function = BeDefineFunction(parameters, output, BeExpression.pass, BeDefineFunction.operatorInfo(symbol, 0))
+    val function = BeFunctionSignature(BeFunctionKind.Operator(BeEntityName.fromLiteral(symbol), 0), parameters, output)
     symbol -> function
   }
 
@@ -42,7 +42,7 @@ private[vm] object CoreLibrary {
     val output = Some(
       BeDefineVariable(BeEntityName.fromUniversalNameInParts("result"), resultType)
     )
-    val function = BeDefineFunction(parameters, output, BeExpression.pass, BeDefineFunction.operatorInfo(symbol, 1))
+    val function = BeFunctionSignature(BeFunctionKind.Operator(BeEntityName.fromLiteral(symbol), 1), parameters, output)
     symbol -> function
   }
 
@@ -58,10 +58,9 @@ private[vm] object CoreLibrary {
     val output = returnType.map(dataType =>
       BeDefineVariable(BeEntityName.fromUniversalNameInParts("result"), dataType)
     )
-    val functionInfo = BeDefineFunction.functionInfo(intrinsic.filter(SystemIntrinsics.sharedName.contains).map(SystemIntrinsics.nameOf)
-      .getOrElse(BeEntityName.fromUniversalNameInParts(name)))
-    val function = BeDefineFunction(inputs, output, BeExpression.pass, functionInfo, intrinsic)
-    name -> function
+    val shared = intrinsic.filter(SystemIntrinsics.sharedName.contains).map(SystemIntrinsics.nameOf)
+      .getOrElse(BeEntityName.fromUniversalNameInParts(name))
+    name -> BeFunctionSignature.function(shared, inputs, output, intrinsic)
   }
 
   val operatorDefinitionsWithSymbols: List[NamedFunction] = {
@@ -145,23 +144,23 @@ private[vm] object CoreLibrary {
 
   lazy val builtinFunctionDefinitions: List[NamedFunction] = standardFunctions ++ IntrinsicSpellings.themes.flatMap(_.definitions).toList
 
-  val operatorDefinitions: List[BeDefineFunction] = operatorDefinitionsWithSymbols.map(_._2)
+  val operatorDefinitions: List[BeFunctionSignature] = operatorDefinitionsWithSymbols.map(_._2)
 
-  lazy val builtinFunctionsByName: Map[String, BeDefineFunction] =
-    builtinFunctionDefinitions.foldLeft(Map.empty[String, BeDefineFunction]) { case (acc, (name, function)) =>
+  lazy val builtinFunctionsByName: Map[String, BeFunctionSignature] =
+    builtinFunctionDefinitions.foldLeft(Map.empty[String, BeFunctionSignature]) { case (acc, (name, function)) =>
       acc.updated(name, function)
     }
 
   /** Integer powers have a statically nonnegative whole exponent; other powers retain decimal semantics. */
-  def specializedOperator(symbol: String, function: BeDefineFunction, arguments: Seq[BeExpression]): BeDefineFunction =
+  def specializedOperator(symbol: String, function: BeFunctionSignature, arguments: Seq[BeExpression]): BeFunctionSignature =
     if symbol == "**" && arguments.forall(_.staticInformationExpression.staticType == BeDataType.Int) && arguments.lift(1).flatMap(BeUseValue.wholeNumber).exists(_ >= 0) then function.copy(inputs = function.inputs.map(_.copy(variableType = BeDataType.Int)),
-      outputs = function.outputs.map(_.copy(variableType = BeDataType.Int))) else function
+      output = function.output.map(_.copy(variableType = BeDataType.Int))) else function
 
   /** Integer-preserving numeric functions keep the operand type, just as their real APIs do. */
-  def specialized(function: BeDefineFunction, arguments: Seq[BeExpression]): BeDefineFunction =
+  def specialized(function: BeFunctionSignature, arguments: Seq[BeExpression]): BeFunctionSignature =
     if function.intrinsic.exists(MathIntrinsics.integerPreserving) && arguments.nonEmpty &&
       arguments.forall(_.staticInformationExpression.staticType == BeDataType.Int) then
       function.copy(inputs = function.inputs.map(_.copy(variableType = BeDataType.Int)),
-        outputs = function.outputs.map(_.copy(variableType = BeDataType.Int)))
+        output = function.output.map(_.copy(variableType = BeDataType.Int)))
     else function
 }

@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.intrinsics
 
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
-import it.evadid.vm.code.defining.{BeDefineFunction, BeIntrinsic}
+import it.evadid.vm.code.defining.{BeDefineVariable, BeFunctionSignature, BeIntrinsic}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.{BeDataType, StringLiteral}
 import it.evadid.vm.conversion.neutral.{NeutralExpression, NeutralOperator}
@@ -49,7 +49,7 @@ final case class UnsupportedCall(language: ProgrammingLanguage, path: Seq[String
 trait IntrinsicTheme {
   def spellings: Seq[IntrinsicSpelling]
 
-  def definitions: Seq[(String, BeDefineFunction)] = Seq.empty
+  def definitions: Seq[(String, BeFunctionSignature)] = Seq.empty
 
   /** The shared constants a language writes as names or fields. */
   def fields: Seq[IntrinsicField] = Seq.empty
@@ -72,7 +72,7 @@ trait IntrinsicTheme {
   /** The signature of `intrinsic`, one of [[methods]], called on a value of type `receiver`, without the receiver; none
     * when `receiver` is not of this theme's type. Editors list a value's methods so ([[IntrinsicSpellings.methodsOf]]).
     */
-  def signature(intrinsic: BeIntrinsic, receiver: BeDataType): Option[BeDefineFunction] = None
+  def signature(intrinsic: BeIntrinsic, receiver: BeDataType): Option[BeFunctionSignature] = None
 
   /** The operation `language` writes as the method `name` with `arity` arguments of this theme's type, if any. */
   final def method(language: ProgrammingLanguage, name: String, arity: Int): Option[BeIntrinsic] = methods.get((language, name, arity))
@@ -85,7 +85,7 @@ trait IntrinsicTheme {
 /** The shared function a call names: its canonical `name`, its `intrinsic` (none for commands that are only drawn,
   * such as turtle stitches) and, where it has a fixed signature, its `definition`.
   */
-final case class NamedIntrinsic(name: BeEntityName, intrinsic: Option[BeIntrinsic], definition: Option[BeDefineFunction])
+final case class NamedIntrinsic(name: BeEntityName, intrinsic: Option[BeIntrinsic], definition: Option[BeFunctionSignature])
 
 /** A theme the binder reads by name ([[named]]) instead of [[ReadIntrinsicCalls]]: a call is resolved in its scope,
   * where a parameter, variable or definition of the same name shadows it, and keeps its written name when the program
@@ -99,12 +99,12 @@ trait NamedIntrinsicTheme extends IntrinsicTheme {
 
 private[intrinsics] object IntrinsicTheme {
   def function(name: String, parameters: Seq[(String, BeDataType)],
-      output: BeDataType, intrinsic: BeIntrinsic): (String, BeDefineFunction) = {
-    import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable}
+      output: BeDataType, intrinsic: BeIntrinsic): (String, BeFunctionSignature) = {
+    import it.evadid.vm.code.defining.{BeFunctionSignature, BeDefineVariable}
     import it.evadid.vm.naming.BeEntityName
-    name -> BeDefineFunction(parameters.map((name, kind) => BeDefineVariable(BeEntityName.fromLiteral(name), kind)).toList,
-      Some(BeDefineVariable(BeEntityName.fromLiteral("result"), output)), BeExpression.pass,
-      BeDefineFunction.functionInfo(BeEntityName.fromLiteral(name)), Some(intrinsic))
+    name -> BeFunctionSignature.function(BeEntityName.fromLiteral(name),
+      parameters.map((name, kind) => BeDefineVariable(BeEntityName.fromLiteral(name), kind)).toList,
+      Some(BeDefineVariable(BeEntityName.fromLiteral("result"), output)), Some(intrinsic))
   }
 
   def binary(operator: NeutralOperator): Seq[NeutralExpression] => Option[NeutralExpression] = {

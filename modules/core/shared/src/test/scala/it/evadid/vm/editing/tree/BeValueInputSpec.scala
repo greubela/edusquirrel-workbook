@@ -2,7 +2,7 @@ package it.evadid.vm.editing.tree
 
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.controlStructures.BeRepeatNr
-import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable}
+import it.evadid.vm.code.defining.{BeDefineVariable, BeFunctionSignature}
 import it.evadid.vm.code.usage.{BeAssignVariable, BeUseValue}
 import it.evadid.vm.code.controlStructures.BeSequence
 import it.evadid.vm.code.others.BeStartProgram
@@ -68,8 +68,7 @@ class BeValueInputSpec extends FunSuite {
 
   test("declared function parameters are recognized and unknown names rejected") {
     val parameter = variable("distance", BeDataType.Numeric)
-    val function = BeDefineFunction(List(parameter), None, BeSequence.optionalBody(Nil),
-      BeDefineFunction.functionInfo(BeEntityName.fromUniversalNameInParts("draw")))
+    val function = BeFunctionSignature.function(BeEntityName.fromUniversalNameInParts("draw"), List(parameter)).defined()
     assert(BeValueInput.parse(program(function), BeDataType.Numeric, "distance").isRight)
     assert(BeValueInput.parse(BeProgram.empty, BeDataType.Numeric, "distance").isLeft)
     val assigned = program(BeAssignVariable(parameter, value("10")))

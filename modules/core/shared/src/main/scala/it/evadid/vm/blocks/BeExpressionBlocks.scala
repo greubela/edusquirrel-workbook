@@ -10,7 +10,7 @@ import it.evadid.core.datastructures.vectorShapes.svg.SvgPathBuilder
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable}
+import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeFunctionKind}
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment}
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.code.tree.{BeExpressionReference, BeExtensionPoint}
@@ -127,7 +127,7 @@ object BeExpressionBlocks {
     val focused = focus match {
       case BeFocus.Main => None
       case BeFocus.Function(path) => BeProgramEditing.find(program, path).collect { case function: BeDefineFunction =>
-        val name = context.localized(function.functionTypeInfo.displayName.asLanguageMap(NamingStyle.SnakeCase))
+        val name = context.localized(function.signature.name.asLanguageMap(NamingStyle.SnakeCase))
         started(List(node(function.body, focus.body, context)), context, Some(name -> BlockCategory.Other))
       }
     }
@@ -400,12 +400,15 @@ object BeExpressionBlocks {
       case BeExpressionReference(info@_, value) if info.myRoleInParent.isInstanceOf[FunctionParameter] =>
         info.myRoleInParent.asInstanceOf[FunctionParameter].nr -> node(value, path / info.myRoleInParent, context, this.value(path / info.myRoleInParent))
     }.sortBy(_._1).flatMap(_._2.expression).toList
-    val name = context.text(context.localized(call.funcDef.functionTypeInfo.displayName.asLanguageMap(NamingStyle.SnakeCase)), context.label)
-    val position = call.funcDef.functionTypeInfo.displayNamePosition
+    val name = context.text(context.localized(call.signature.name.asLanguageMap(NamingStyle.SnakeCase)), context.label)
+    val position = call.signature.kind match {
+      case BeFunctionKind.Operator(_, position) => position
+      case _ => 0
+    }
     val content = BlockElements.composite(Row(context.rendering),
       parameters.take(position) ++ (name :: parameters.drop(position)), context.config(context.paints.control))
     // In a Snap script every statement is a command.
-    val output = context.outline(if context.snap && isStatement(role, path) then BeDataType.Unit else call.funcDef.outputs.fold(BeDataType.Unit)(_.variableType))
+    val output = context.outline(if context.snap && isStatement(role, path) then BeDataType.Unit else call.signature.output.fold(BeDataType.Unit)(_.variableType))
     around(output, content, context.block(call, context.paints.function), role, context)
   }
 

@@ -34,6 +34,8 @@ object BeChildRole {
     override def withIncrementedNrOrThis: BeChildRole = AttributeInClass(nr + 1)
   }
 
+  case object ConstructorInClass extends BeChildExpressionRole
+
   case class MethodInClass(nr: Int) extends BeChildExpressionRole {
     override def withIncrementedNrOrThis: BeChildRole = MethodInClass(nr + 1)
   }

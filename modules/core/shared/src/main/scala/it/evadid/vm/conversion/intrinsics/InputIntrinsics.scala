@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.intrinsics
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
-import it.evadid.vm.code.defining.{BeDefineFunction, BeIntrinsic}
+import it.evadid.vm.code.defining.{BeFunctionSignature, BeIntrinsic}
 import it.evadid.vm.types.BeDataType
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 
@@ -13,7 +13,7 @@ import it.evadid.vm.conversion.neutral.NeutralExpression as E
 private[vm] object InputIntrinsics extends IntrinsicTheme {
   private val readLine = "read_line"
 
-  override val definitions: Seq[(String, BeDefineFunction)] =
+  override val definitions: Seq[(String, BeFunctionSignature)] =
     Seq(IntrinsicTheme.function(readLine, Seq("prompt" -> BeDataType.String), BeDataType.String, BeIntrinsic.ReadLine))
 
   override val spellings: Seq[IntrinsicSpelling] = Seq(

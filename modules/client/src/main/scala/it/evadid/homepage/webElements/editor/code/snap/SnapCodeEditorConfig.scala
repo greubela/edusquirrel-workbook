@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.snap
 
+import it.evadid.vm.code.defining.{BeFunctionSignature, BeIntrinsic, BeReference}
 import it.evadid.core.datastructures.language.AppLanguage.{English, Python}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.naming.CodeRepresentationConfig
@@ -119,11 +120,11 @@ object SnapCodeEditorConfig:
     import it.evadid.vm.execution.turtle.TurtleOperations
     import it.evadid.vm.modules.RobotFunctionality
     import it.evadid.vm.conversion.dependencies.KnownDependencies
-    import it.evadid.vm.code.defining.{BeCallableReference, BeDefineFunction}
-    val functions = config.availableFunctions
+    import it.evadid.vm.code.defining.{BeFunctionSignature, BeReference}
+    val functions = config.availableFunctions.map(_.signature)
 
-    def commandSelectors(offered: Seq[BeDefineFunction]): Seq[String] = {
-      val turtleNames = offered.filter(_.intrinsic.contains(BeIntrinsic.Turtle)).map(_.functionTypeInfo.displayName).toSet
+    def commandSelectors(offered: Seq[BeFunctionSignature]): Seq[String] = {
+      val turtleNames = offered.filter(_.intrinsic.contains(BeIntrinsic.Turtle)).map(_.name).toSet
       val turtle = SnapBlockCatalog.Primitives.filter(primitive =>
           primitive.operation.exists(operation => turtleNames(TurtleOperations.name(operation))))
         .map(_.snapSelector)
@@ -155,7 +156,7 @@ object SnapCodeEditorConfig:
     def offered(part: Seq[(ProgramStructure, Seq[String])]) = part.flatMap(structure(_, _))
 
     val selectors = ((Seq("receiveGo") ++ offered(control)) ++ commandSelectors(functions) ++ library ++ offered(data)).distinct
-    val newSelectors = (commandSelectors(functions.filter(definition => config.newCommands(BeCallableReference.of(definition)))) ++
+    val newSelectors = (commandSelectors(functions.filter(signature => config.newCommands(signature.reference))) ++
       structures.filter((kind, _) => config.newStructures(kind)).flatMap(structure(_, _))).toSet
     // The tab's colour is that of its custom blocks, which move onto it (SnapExerciseCategories.retag): the Variables
     // colour they have in scripts and previews (SnapReporters.DefaultNewBlockCategory), not a grey of their own.

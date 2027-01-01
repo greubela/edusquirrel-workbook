@@ -81,7 +81,7 @@ class BlockProgramEditorSpec extends EditorDomSuite {
 
     val detached = BlockDragging.apply(program, moving, DropDecision.Detach).toOption.get
     val scripts = BeFreeScripts.of(detached)
-    assertEquals(scripts.map(_._2.universalName), Seq("unused_code"))
+    assertEquals(scripts.map(_._2.signature.universalName), Seq("unused_code"))
     val freeRoles = roles(detached).collect { case (BlockRole.Statement(path), bounds) if scripts.head._1.contains(path) => bounds }
     assertEquals(freeRoles.size, 1)
     assert(freeRoles.head.startX > roles(detached).collect { case (BlockRole.Statement(path), bounds) if path.roles.size == 2 => bounds.endX }.max)

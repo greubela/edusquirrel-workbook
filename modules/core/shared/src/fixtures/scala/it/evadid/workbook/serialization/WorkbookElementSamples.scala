@@ -8,7 +8,7 @@ import it.evadid.workbook.elements.{ContentView, DrawingSource}
 
 import it.evadid.workbook.interactions.programming.{MaxCommandUsage, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingExerciseStage, ProgrammingGraders}
 
-import it.evadid.vm.code.defining.BeCallableReference
+import it.evadid.vm.code.defining.BeReference
 import it.evadid.workbook.elements.display.ColumnPanel
 
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageConfig}
@@ -63,7 +63,7 @@ object WorkbookElementSamples {
   def content(id: String) = LanguageMapContentId(id)
 
   val lineGraphic = TurtleGraphic.TurtleGraphicSvgString("M0,0 L10,0")
-  val twoForwards = MaxCommandUsage(occurrencesInCode = Map(BeCallableReference.turtle("forward") -> 2))
+  val twoForwards = MaxCommandUsage(occurrencesInCode = Map(BeReference.turtle("forward") -> 2))
   val turtleConfig = ProgrammingEditorConfig.beginnerTurtle.copy(maxCommandUsage = twoForwards)
 
   /** One element of every registered element type (some types twice, in variants), as their codecs and renderers are

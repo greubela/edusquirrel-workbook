@@ -12,8 +12,10 @@ import it.evadid.core.datastructures.language.AppLanguage.{English, Java, Progra
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeDependency}
-import it.evadid.vm.code.defining.BeDefineFunction.{BeFunctionTypeInfo, Constructor, Method, StaticMethod}
+import it.evadid.vm.code.defining.{
+  BeAttributeSignature, BeDefineAttribute, BeDefineClass, BeDefineFunction, BeDefineVariable, BeDependency,
+  BeFunctionKind, BeFunctionSignature, BeIntrinsic, BeReference
+}
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment, BeSourceDefinition, BeSourceDefinitionKind}
 import it.evadid.vm.conversion.layer.StructureType
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
@@ -25,7 +27,6 @@ import it.evadid.vm.conversion.layer.{AppliedPattern, BehaviorDifference, Patter
 import it.evadid.vm.naming.{BeEntityName, SourceNames}
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference}
 import it.evadid.vm.types.BeDataType.{DictType, ListType, SetType}
-import it.evadid.vm.code.defining.BeIntrinsic
 import it.evadid.vm.modules.{DictFunctionality, ListFunctionality, SetFunctionality}
 
 /** Second front-end step: binds a [[NeutralProgram]] to definitions and builds the shared tree.
@@ -126,7 +127,7 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
       first <- expression(target)
       second <- expression(change)
       built <- calls.resolution(TypedUse.Update(operator, first, second),
-        BeExpressionUnsupported(s"$name ${operator.symbol}= ${written(second)}", Some(language), _))
+          BeExpressionUnsupported(s"$name ${operator.symbol}= ${written(second)}", Some(language), _))
         .getOrElse(binary(operator, first, second).flatMap(assigned(name, _)))
     } yield built
     case S.Assign(name, None, value, _) => expression(value).flatMap(assigned(name, _))
@@ -240,11 +241,10 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
     outer <- ParseStep.inspect(_.result)
     _ <- ParseStep.update(_.pushScope.copy(result = result(definition.returnType).map(_.variableType)))
     parameters <- ParseStep.traverse(definition.parameters)(defineParameter)
-    signature = BeDefineFunction(parameters, result(definition.returnType), BeExpression.pass,
-      BeDefineFunction.functionInfo(BeEntityName.fromCodeString(definition.name)))
+    signature = BeFunctionSignature.function(BeEntityName.fromCodeString(definition.name), parameters, result(definition.returnType))
     _ <- ParseStep.update(_.declareFunction(definition.name, signature))
-    built <- body(definition.body).map(code => signature.copy(body = code))
-    _ <- ParseStep.update(_.popScope.copy(result = outer).registerFunction(definition.name, built)
+    built <- body(definition.body).map(signature.defined)
+    _ <- ParseStep.update(_.popScope.copy(result = outer).registerFunction(definition.name, signature)
       .withSources(sources => definition.origin.fold(sources)(sources.function(_, built))))
   } yield built
 
@@ -255,26 +255,26 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
   // Classes: signatures are bound before bodies; definitions never contain a receiver parameter.
   // Field values and method bodies are read in child contexts, so their names stay local to them.
 
-  private def kind(definition: S.FunctionDef): BeDefineFunction.BeFunctionType = definition.kind match {
-    case NeutralFunctionKind.StaticMethod => StaticMethod
-    case NeutralFunctionKind.Constructor => Constructor
-    case _ => Method
-  }
-
-  private def methodSignature(owner: BeDefineClass, method: S.FunctionDef): BeDefineFunction =
-    BeDefineFunction(
+  private def methodSignature(owner: BeReference.OfClass, method: S.FunctionDef): BeFunctionSignature = {
+    val name = BeEntityName.fromCodeString(method.name)
+    BeFunctionSignature(
+      method.kind match {
+        case NeutralFunctionKind.StaticMethod => BeFunctionKind.StaticMethod(owner, name)
+        case NeutralFunctionKind.Constructor => BeFunctionKind.Constructor(owner)
+        case _ => BeFunctionKind.Method(owner, name)
+      },
       method.parameters.map(parameter => BeDefineVariable(BeEntityName.fromCodeString(parameter.name), declaredType(parameter.typeHint))).toList,
       result(method.returnType),
-      BeExpression.pass,
-      BeFunctionTypeInfo(Some(owner), Option.when(kind(method) != Constructor)(BeEntityName.fromCodeString(method.name)), kind(method)),
       visibility = method.visibility)
+  }
 
   private def withParameters(context: ParseContext, parameters: Seq[NeutralParameter]): ParseContext =
     ParseStep.traverse(parameters)(defineParameter).run(context)._2
 
   /** The fields of a class, and the sources recorded while reading their initial values. */
-  private def fields(definition: S.ClassDef, context: ParseContext): (List[BeDefineVariable], ParsedSources) = {
-    val (read, sources) = definition.fields.filterNot(_.isStatic).foldLeft((Vector.empty[BeDefineVariable], context.sources)) { case ((done, sources), field) =>
+  private def fields(definition: S.ClassDef, context: ParseContext): (List[BeDefineAttribute], ParsedSources) = {
+    val owner = BeReference.OfClass(BeEntityName.fromCodeString(definition.name))
+    val (read, sources) = definition.fields.filterNot(_.isStatic).foldLeft((Vector.empty[BeDefineAttribute], context.sources)) { case ((done, sources), field) =>
       val fieldContext = withParameters(context.child().withSources(_ => sources), field.assigned.toSeq.flatMap(_._2))
       val source = field.initial.orElse(field.assigned.map(_._1))
       lazy val value = source.map(expression(_).run(fieldContext))
@@ -284,27 +284,28 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
       }.flatMap(context.lookupClass).map(owner => BeDataType.ClassType(owner.name))
       val fieldType = field.typeHint.map(dataType).orElse(constructed).orElse(value.map(run => inferredType(run._1))).getOrElse(BeDataType.AnyType)
       val initial = Option.when(field.initial.nonEmpty)(value).flatten
-      val reported = typeReported(definition.name, field, fieldType, done.exists(_.name.universalInterpretation() ==
+      val reported = typeReported(definition.name, field, fieldType, done.exists(_.signature.name.universalInterpretation() ==
         BeEntityName.fromCodeString(field.name).universalInterpretation()), sources)
-      (done :+ BeDefineVariable(BeEntityName.fromCodeString(field.name), fieldType, initial.map(_._1), field.visibility),
+      (done :+ BeDefineAttribute(BeAttributeSignature(owner, BeEntityName.fromCodeString(field.name), fieldType, field.visibility), initial.map(_._1)),
         initial.fold(reported)((built, after) => fieldSource(field, built, after.sources)))
     }
-    (read.groupBy(_.name).values.map(_.head).toList.sortBy(_.name.universalInterpretation()), sources)
+    (read.distinctBy(_.signature.reference).toList.sortBy(_.signature.name.universalInterpretation()), sources)
   }
 
   /** Static attributes in source order: each initializer runs once, in order, and may read the ones before it and call
     * the class's methods, which the class (registered with those) offers as `Owner.name`.
     */
-  private def staticFields(definition: S.ClassDef, context: ParseContext, sources: ParsedSources): (List[BeDefineVariable], ParsedSources) = {
-    val name = BeEntityName.fromCodeString(definition.name)
-    val (read, after) = definition.fields.filter(_.isStatic).foldLeft((Vector.empty[BeDefineVariable], sources)) { case ((done, sources), field) =>
-      val known = BeDefineClass(name, Nil, Nil, done.toList)
-      val fieldContext = context.child().registerClass(definition.name,
-        known.copy(methods = definition.methods.map(methodSignature(known, _)).toList)).withSources(_ => sources)
+  private def staticFields(definition: S.ClassDef, context: ParseContext, sources: ParsedSources): (List[BeDefineAttribute], ParsedSources) = {
+    val owner = {
+      val named = BeDefineClass(BeEntityName.fromCodeString(definition.name))
+      named.withFunctions(definition.methods.map(methodSignature(named.reference, _).defined()))
+    }
+    val (read, after) = definition.fields.filter(_.isStatic).foldLeft((Vector.empty[BeDefineAttribute], sources)) { case ((done, sources), field) =>
+      val fieldContext = context.child().registerClass(definition.name, owner.copy(staticAttributes = done.toList)).withSources(_ => sources)
       val value = field.initial.map(expression(_).run(fieldContext))
       val fieldType = field.typeHint.map(dataType).orElse(value.map(run => inferredType(run._1))).getOrElse(BeDataType.AnyType)
       val reported = typeReported(definition.name, field, fieldType, seen = false, sources)
-      (done :+ BeDefineVariable(BeEntityName.fromCodeString(field.name), fieldType, value.map(_._1), field.visibility),
+      (done :+ BeDefineAttribute(BeAttributeSignature(owner.reference, BeEntityName.fromCodeString(field.name), fieldType, field.visibility), value.map(_._1)),
         value.fold(reported)((built, after) => fieldSource(field, built, after.sources)))
     }
     (read.toList, after)
@@ -324,23 +325,23 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
   private def classSignatures(definition: S.ClassDef, context: ParseContext): (BeDefineClass, ParsedSources) = {
     val (attributes, instanceSources) = fields(definition, context)
     val (statics, sources) = staticFields(definition, context, instanceSources)
-    val owner = BeDefineClass(BeEntityName.fromCodeString(definition.name), attributes, Nil, statics, definition.visibility)
-    (owner.copy(methods = definition.methods.map(methodSignature(owner, _)).toList), sources)
+    val owner = BeDefineClass(BeEntityName.fromCodeString(definition.name), attributes, staticAttributes = statics, visibility = definition.visibility)
+    (owner.withFunctions(definition.methods.map(methodSignature(owner.reference, _).defined())), sources)
   }
 
   /** Method bodies are read in child contexts; the sources they record are passed on to the next method and back. */
   private def buildClass(definition: S.ClassDef): ParseStep[BeDefineClass] = ParseStep { context =>
     val (signatures, fieldSources) = classSignatures(definition, context)
-    val owner = signatures.copy(methods = Nil)
     val classContext = context.child().registerClass(definition.name, signatures)
     val (methods, sources) = definition.methods.foldLeft((Vector.empty[BeDefineFunction], fieldSources)) { case ((done, sources), method) =>
-      val methodContext = withParameters(classContext.child(Option.when(kind(method) != StaticMethod)(owner)).withSources(_ => sources)
+      val signature = methodSignature(signatures.reference, method)
+      val methodContext = withParameters(classContext.child(Option.unless(signature.kind.isInstanceOf[BeFunctionKind.StaticMethod])(signatures)).withSources(_ => sources)
         .copy(result = result(method.returnType).map(_.variableType)), method.parameters)
       val (code, after) = body(method.body).run(methodContext)
-      val built = methodSignature(owner, method).copy(body = code)
+      val built = signature.defined(code)
       (done :+ built, method.origin.fold(after.sources)(after.sources.function(_, built)))
     }
-    val built = owner.copy(methods = methods.toList)
+    val built = signatures.withFunctions(methods)
     val reported = definition.origin.zip(ParsedProgramBuilder.classNameWritten(language, definition.name)).fold(sources)((span, pattern) => sources.appliedAt(pattern, span))
     (built, context.registerClass(definition.name, built).withSources(_ => reported))
   }
@@ -440,15 +441,14 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
       case BeUseValue(BeDataValueLiteral(raw), _) =>
         applying(ParsedProgramBuilder.decimalLiteral).map(_ => BeUseValue(BeDataValueLiteral(raw + ".0"), None))
       case _ =>
-        val function = CoreLibrary.builtinFunctionsByName("float")
-        ParseStep.pure(BeFunctionCall.fromDefinition(function, Map(function.inputs.head -> value)))
+        ParseStep.pure(BeFunctionCall(CoreLibrary.builtinFunctionsByName("float"), List(value)))
     } else ParseStep.pure(value)
 
   /** A call of the operator `function` with `values`: a power's operands are decimals ([[coerced]]). */
-  private def operatorCall(function: BeDefineFunction, operator: NeutralOperator, values: List[BeExpression]): ParseStep[BeExpression] =
+  private def operatorCall(function: BeFunctionSignature, operator: NeutralOperator, values: List[BeExpression]): ParseStep[BeExpression] =
     ParseStep.traverse(function.inputs.zip(values))((parameter, argument) =>
         (if operator == NeutralOperator.Power then coerced(argument, parameter.variableType) else ParseStep.pure(argument)).map(parameter -> _))
-      .map(arguments => BeFunctionCall.fromDefinition(function, arguments.toMap))
+      .map(arguments => BeFunctionCall(function, arguments.toMap))
 
   private def entries(parsed: Seq[(NeutralExpression, NeutralExpression)]): ParseStep[List[(BeExpression, BeExpression)]] =
     ParseStep.traverse(parsed)((key, value) => for {
@@ -561,7 +561,7 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
     case E.NoneValue => ParseStep.pure(BeUseValue(BeDataValueUnit(), None))
     // The start of a variable whose type is not known: Snap's `0`.
     case E.TypeDefault => expression(E.Literal(TypeEvidence.defaultLiteral(BeDataType.AnyType)))
-    case E.Self => ParseStep.inspect(_.currentClass.map(owner => BeCurrentInstance(owner.name))
+    case E.Self => ParseStep.inspect(_.currentClass.map(owner => BeCurrentInstance(owner.reference))
       .getOrElse(BeExpressionUnsupported(syntax.selfKeyword, Some(language), UnsupportedReason.SelfOutsideClass)))
     case E.Name(name) =>
       ParseStep(_.assignVariable(name, BeDataType.AnyType)).map(variable => BeUseValue(BeUseValueReference(variable), Some(variable)))
@@ -569,7 +569,7 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
       value <- expression(operand)
       function <- ParseStep(_.resolveOperator(operator.symbol, 1, List(value)))
       argument <- coerced(value, function.inputs.head.variableType)
-    } yield BeFunctionCall.fromDefinition(function, Map(function.inputs.head -> argument))
+    } yield BeFunctionCall(function, List(argument))
     // Operators on values; on collections only Python's set algebra ([[binary]]).
     case E.Binary(operator, left, right) if !collectionOperators(operator) => for {
       first <- expression(left)
@@ -788,7 +788,7 @@ private[conversion] object ParsedProgramBuilder {
     val bound = parts.map(_._1).zip(bounds.zip(bounds.tail).map((from, to) => inferred.slice(from, to)))
     val classes = bound.flatMap((builder, statements) => statements.collect { case definition: S.ClassDef => builder -> definition })
     val named = classes.foldLeft(ParseContext.initial(CurrentlyKnownStructures.fromKnown(SymbolTable.knownStructures(dependencies)), dependencies, readsSnap = readsSnap)) {
-      case (context, (_, definition)) => context.registerClass(definition.name, BeDefineClass(BeEntityName.fromCodeString(definition.name), Nil, Nil))
+      case (context, (_, definition)) => context.registerClass(definition.name, BeDefineClass(BeEntityName.fromCodeString(definition.name)))
     }
     val declared = classes.foldLeft(named) { case (context, (builder, definition)) =>
       context.registerClass(definition.name, builder.classSignatures(definition, context)._1)

@@ -20,8 +20,8 @@ private[binding] object SetAlgebraStatements {
     */
   def joined(statements: List[BeExpression]): List[BeExpression] = statements match {
     case (copy@BeAssignVariable(target, source: BeFunctionCall)) :: (change: BeFunctionCall) :: rest
-      if source.funcDef.intrinsic.contains(BeIntrinsic.SetFrom) && changes(change, target.name.universalInterpretation()) =>
-      SetFunctionality.algebra.collectFirst { case (operation, inPlace) if change.funcDef.intrinsic.contains(inPlace) => operation }
+      if source.signature.intrinsic.contains(BeIntrinsic.SetFrom) && changes(change, target.name.universalInterpretation()) =>
+      SetFunctionality.algebra.collectFirst { case (operation, inPlace) if change.signature.intrinsic.contains(inPlace) => operation }
         .flatMap(operation => SetFunctionality.bound(operation, source.arguments.head, change.arguments).toOption)
         .filter(joint => source.arguments.head.staticInformationExpression.staticType.isInstanceOf[SetType] && SetFunctionality.placed(target, joint))
         .fold(copy :: joined(change :: rest))(joint => BeAssignVariable(target, joint) :: joined(rest))
@@ -30,7 +30,7 @@ private[binding] object SetAlgebraStatements {
   }
 
   /** Whether `call` is an in-place operation on the variable `name`. */
-  private def changes(call: BeFunctionCall, name: String): Boolean = call.target.receiver.exists {
+  private def changes(call: BeFunctionCall, name: String): Boolean = call.receiver.exists {
     case BeUseValue(BeUseValueReference(variable), _) => variable.name.universalInterpretation() == name
     case _ => false
   }
