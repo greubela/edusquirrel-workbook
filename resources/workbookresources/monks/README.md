@@ -44,7 +44,7 @@ container groups the questions of one exercise; its title key (`cont-1-2`, `sec3
 | `monks-story` (1) | Theater slideshow; story and recursion scheme (A1, A3, A4); course of the recursion with the Java method and the call stack slideshow (A2, AN, A8b, A8c); properties of the recursion (A7, A6) |
 | `monks-tower` (2) | Counting slideshow; story and theory (C1, C2, C2b, `towerCode`); properties of the counting (`strichliste`) |
 | `monks-editor` (3) | Getting to know the editor (E1, E3); recursive drawing with bricks (E4, E5, E6b) |
-| `monks-koch` (4) | Koch curve explained per depth with pictures, K1 analysis table; K4 snowflake |
+| `monks-koch` (4) | Koch curve explained per depth with pictures, K1 analysis table; K4 snowflake; both are shared with the embroidery workbook (`CreateSharedSections`, texts in `sharedSections`) |
 | `finishTitle` | Closing text, survey (opt-in consent checkbox that starts unchecked, `AssignmentInteraction.likert` with eleven statements on a five point scale, free comments) and submission |
 
 Task types map to these interactions: `WorkbookContentChoiceInteraction` (choice and multiple select),
@@ -57,7 +57,7 @@ uses, in order of first use (`MonksWorkbookSpec`).
 
 The programming tasks are `TurtleRecreateShapeInteraction`s with Java starting code
 (`CreateMonksWorkbook.EditorCode`; from E4 on the brick methods `stein`, `hoch`, `runter` and `springe` are
-prefilled, K4 starts with an empty `koch` method). The lead text before each editor is also the instruction in
+prefilled; K4, in `CreateSharedSections`, starts with a `koch` method that draws one line). The lead text before each editor is also the instruction in
 the editor's side panel. Each target drawing is
 recorded from the sample solution (`CreateMonksWorkbook.editorTarget`) with the same helper
 methods, so the strokes match what the checked Java runner emits. The runner supports

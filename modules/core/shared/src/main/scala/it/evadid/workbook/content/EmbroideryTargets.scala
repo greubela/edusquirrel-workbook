@@ -45,18 +45,6 @@ object EmbroideryTargets {
       down()
     }
 
-    def koch(depth: Int, length: Double): Unit =
-      if (depth == 0) forward(length)
-      else {
-        koch(depth - 1, length / 3);
-        turn(-60)
-        koch(depth - 1, length / 3);
-        turn(120)
-        koch(depth - 1, length / 3);
-        turn(-60)
-        koch(depth - 1, length / 3)
-      }
-
     def result: TurtleGraphicProgram = TurtleGraphicProgram(commands.toList)
   }
 
@@ -155,14 +143,6 @@ object EmbroideryTargets {
         d.polygon(3, 60)
       }
       else d.house(30)
-    }
-  }
-
-  def koch(depth: Int, length: Double): TurtleGraphic = draw(_.koch(depth, length))
-
-  def snowflake(depth: Int): TurtleGraphic = draw { d =>
-    for (_ <- 0 until 3) {
-      d.koch(depth, 270); d.turn(120)
     }
   }
 

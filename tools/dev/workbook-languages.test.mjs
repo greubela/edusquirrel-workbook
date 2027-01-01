@@ -15,7 +15,7 @@ const normalized = entries => new Map(Object.entries(entries).map(([key, value])
 
 // Validate language-map contracts without snapshotting individual lessons.
 test('all native workbook and shared UI maps have German and English entries', () => {
-  for (const directory of ['monksWorkbook', 'embroideryWorkbook',
+  for (const directory of ['monksWorkbook', 'sharedSections', 'embroideryWorkbook',
     'plantWorkshop', 'blockchainWorkbook', 'digitalWorkbooks', 'testWorkbook', 'basic',
     'login', 'workbookSelection', 'interactionEditor', 'primmPythonWorkbook', 'primmPythonExamplesWorkbook', 'phishingWorkbook', 'phishingMails',
     'trackingWorkbook', 'evacuationWorkbook', 'imageRecognitionWorkbook', 'faceRecognitionWorkbook', 'autonomousWeaponsWorkbook', 'visualNovelWorkbook']) {
