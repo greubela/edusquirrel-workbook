@@ -16,7 +16,7 @@ import it.evadid.workbook.elements.display.WorkbookSubmissionElement
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.sync.UpdateImportance
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMapContentId}
-import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
+import it.evadid.workbook.elements.structure.{ExerciseContainer, Workbook, WorkbookSection}
 import it.evadid.workbook.elements.structure.Workbook.WorkbookMetadata
 import it.evadid.workbook.elements.structure.WorkbookSection.WorkbookSectionMetadata
 import it.evadid.workbook.session.{AllWorkbookInfo, WorkbookConfig}
@@ -44,7 +44,8 @@ class HtmlSubmissionFormSpec extends UiDomSuite {
 
   /** Keeps a one-section workbook with `interactions` open until `body`'s future completes. */
   private def inOpenWorkbookUntil[T](interactions: TextInteraction*)(body: => Future[T]): Future[T] = {
-    val section = WorkbookSection(ElementId("submission-section"), WorkbookSectionMetadata(LanguageMapContentId("ui/section")), interactions)
+    val section = WorkbookSection(ElementId("submission-section"), WorkbookSectionMetadata(LanguageMapContentId("ui/section")),
+      Seq(ExerciseContainer(ElementId("submission-task"), LanguageMapContentId("ui/task"), interactions)))
     val workbook = Workbook(WorkbookId("ui/submission"), WorkbookMetadata(Set.empty, Set.empty, LanguageMapContentId("ui/title"),
       LanguageConfig(Seq(AppLanguage.English))), Seq(section))
     val control = fullInfo.workbookNavigationControl
@@ -102,6 +103,7 @@ class HtmlSubmissionFormSpec extends UiDomSuite {
           val expected = fullInfo.homepageInfoNow().toSubmissionBy(session.userInfo, fullInfo.interactions.info).get.knownUsageData
           assertEquals(session.knownUsageData, expected, "every interaction's current history is submitted")
           assertEquals(session.knownUsageData.size, 2)
+          assertEquals(fullInfo.interactions.info.interactions.size, 4, "the page also keeps the study mode's answers, which are not submitted")
           val text = session.knownUsageData.values.map(_.toTyped.latestAnswer.map(_.value.toString)).toSet
           assert(text.contains(Some("my solution")), text.toString)
           assertEquals(fullInfo.homepageInfoNow().userInfo, boundBefore, "submitting never signs in or switches the user")

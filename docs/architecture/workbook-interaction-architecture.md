@@ -276,8 +276,8 @@ numbered task's box: two statements rated on five points and a text for problems
 them from the existing interactions (`AssignmentInteraction.likert`, `TextInteraction.question`);
 `Workbook.taskSurveys` derives one per box, so no workbook writes them. They are no elements of the workbook: no
 progress, task point or jump counts them, and neither the class overview nor a submission's review lists them. Their
-answers are kept like all others, also in session files (`Workbook.interactionsWithAnswers`), and stay when the mode is
-switched off. Nothing evaluates them yet.
+answers are kept like all others, also in the user's own session file (`Workbook.interactionsWithAnswers`), and stay
+when the mode is switched off. A submission leaves them out (`HomepageInfo.toSubmissionBy`), since it names its submitter. Nothing evaluates them yet.
 
 ## Authoring examples
 

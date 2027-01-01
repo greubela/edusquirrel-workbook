@@ -1,6 +1,7 @@
 package it.evadid.homepage.control.model
 
 
+import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.session.{AllWorkbookInfo, SessionData}
 import it.evadid.core.datastructures.language.LanguageSelection
 import it.evadid.workbook.elements.structure.WorkbookLevel
@@ -35,21 +36,25 @@ case class HomepageInfo(
 
   lazy val toContext = UsageContext(Application.Edusquirrel, workbookInfo.map(_.loadedWorkbook.workbookId), userInfo.map(_.user.id).getOrElse(UserId("[no user]")))
 
-  /** The open session without credentials, with each of `answers`' interaction's format-coded history; `None` without a workbook or user. */
+  /** The open session without credentials, with the format-coded history of every interaction
+    * whose answers are kept, the study mode's questions included; `None` without a workbook or user. */
   def toSessionData(answers: InteractionInfo): Option[SessionData] = for {
     workbook <- workbookInfo
     user <- userInfo.map(_.withoutCredentials())
-  } yield sessionOf(workbook, user.user, user.config, answers)
+  } yield sessionOf(workbook, user.user, user.config, workbook.loadedWorkbook.interactionsWithAnswers, answers)
 
   /** The open workbook handed in by `submitter` instead of the bound user; `None` without a workbook. Every current
     * history is kept under its bound context, and the configuration is local-only, so continuing the copy never
-    * syncs to or creates an account in a database. The bound user and its bindings are not changed.
+    * syncs to or creates an account in a database. The study mode's answers stay out, since a submission names its
+    * submitter. The bound user and its bindings are not changed.
     */
   def toSubmissionBy(submitter: User, answers: InteractionInfo): Option[SessionData] =
-    workbookInfo.map(sessionOf(_, submitter, UserConfig.defaults(isLocalAccount = true), answers))
+    workbookInfo.map(workbook => sessionOf(workbook, submitter, UserConfig.defaults(isLocalAccount = true),
+      workbook.loadedWorkbook.allContainedInteractionsById.values.toSeq, answers))
 
-  private def sessionOf(workbook: AllWorkbookInfo, user: User, config: UserConfig, answers: InteractionInfo): SessionData = {
-    val histories = workbook.loadedWorkbook.interactionsWithAnswers.map { interaction =>
+  private def sessionOf(workbook: AllWorkbookInfo, user: User, config: UserConfig,
+      interactions: Seq[WorkbookInteractionElement[? <: InteractionFormat]], answers: InteractionInfo): SessionData = {
+    val histories = interactions.map { interaction =>
       toContext.toSyncContext(interaction.keyForSerialization) ->
         InteractionHistoryJson.fromHistory(interaction.interactionFormat, answers.historyOf(interaction))
     }.toMap
