@@ -347,6 +347,7 @@
   "Message-ReasonOneSuperclass": "Eine Klasse kann nur von einer Klasse erben, die mit ihrem Namen dasteht.",
   "Message-ReasonSuperclassUnknown": {"template": "Die Oberklasse _ ist keine unterstützte Klasse dieses Programms."},
   "Message-ReasonAttributeRedeclared": {"template": "Das Attribut _ hat schon die Oberklasse; weise ihm im Konstruktor einen Wert zu, statt es neu anzulegen."},
+  "Message-ReasonMembersSpelledAlike": {"template": "_ hat _ und _. Gib einem davon einen anderen Namen."},
   "Message-ReasonOverridesOtherwise": {"template": "_ überschreibt eine Methode der Oberklasse, hat aber andere Parameter, ein anderes Ergebnis oder eine andere Sichtbarkeit."},
   "Message-ReasonOverridesNothing": {"template": "_ ist mit @Override markiert, aber keine Oberklasse hat diese Methode."},
   "Message-ReasonSuperConstructorFirst": "Der Konstruktor der Oberklasse (super) muss genau einmal und als Erstes im Konstruktor aufgerufen werden.",
