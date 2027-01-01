@@ -7,7 +7,7 @@ import it.evadid.core.util.time.InfoUtil
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.TurtleDrawingScenes
 import it.evadid.vm.conversion.layer.Messages
 import it.evadid.vm.execution.turtle.EmbroideryFile
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleImageFormat, TurtleSceneSvg}
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleImageFormat, TurtleScene, TurtleSceneSvg}
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGradingLogic.{CheckedDrawing, TurtleDrawingProblem}
 
 import java.nio.charset.StandardCharsets.UTF_8
@@ -31,13 +31,18 @@ object DrawingDownload {
     })).recover { case NonFatal(error) => Some(MessageText.Untranslated(error.getMessage)) }
 
   private def bytes(drawing: CheckedDrawing, format: TurtleImageFormat, title: String): Future[Either[MessageText, Array[Byte]]] = {
-    lazy val image = TurtleSceneSvg.file(TurtleDrawingScenes.drawingScene(drawing)).left.map(_ => TurtleDrawingProblem.OutsideDisplayRange.text)
+    val scene = TurtleDrawingScenes.drawingScene(drawing)
+
+    def shown[A](result: Either[String, A]): Either[MessageText, A] = result.left.map(_ => TurtleDrawingProblem.OutsideDisplayRange.text)
+
+    lazy val image = shown(TurtleSceneSvg.file(scene))
     format match {
       case TurtleImageFormat.Svg => Future.successful(image.map(_.svg.getBytes(UTF_8)))
       case TurtleImageFormat.Png => image.fold(reason => Future.successful(Left(reason)),
         file => SvgImage.png(file.svg, file.width, file.height, "white").map(Right(_)))
       case TurtleImageFormat.Dst =>
-        Future.successful(EmbroideryFile.dst(drawing.drawn, title).toRight(Messages("TurtleDrawingTooLargeToSew")))
+        Future.successful(shown(TurtleScene.lineWidth(scene)).flatMap(width =>
+          EmbroideryFile.dst(drawing.drawn, width, title).toRight(Messages("TurtleDrawingTooLargeToSew"))))
     }
   }
 }

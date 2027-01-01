@@ -170,6 +170,20 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
       instructionText = Some(key("outlineInstruction")))
   }
 
+  /** A square and a star of twelve rays from its centre: two repetitions one after the other. The start draws the square's
+    * first side and the first ray in their colors, which are the learner's to choose and not compared. No coordinate is
+    * negative, since Snap would show it with an operator, which the section does not teach.
+    */
+  private def starSquareExercise: ProgrammingExercise = {
+    def drawing(square: String, star: String): String =
+      "color(\"blue\")\n" + square + "penup()\ngoto(70, 70)\npendown()\ncolor(\"red\")\n" + star
+
+    recreateFromSolution("embroidery-star-square", "starSquareTask", drawing("forward(140)\n", "forward(120)\n"),
+      drawing("for _ in range(4):\n    forward(140)\n    left(90)\n",
+        "for _ in range(12):\n    forward(120)\n    forward(-120)\n    left(30)\n"),
+      Set(ProgramStructure.Repeat), moves ++ Set("goto", "color"), newCommands = Set("goto", "color"))
+  }
+
   private def squareFlowerExercise: ProgrammingExercise = {
     val rules = ProgrammingEditorConfig(
       allowedDependencies = Seq(KnownDependencies.turtle, KnownDependencies.system),
@@ -177,7 +191,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
       allowedStructures = Set(ProgramStructure.Repeat),
       allowedCommands = Some(Set("forward", "left", "right", "setheading", "goto", "clear")
         .map(BeCallableReference.turtle) ++ ProgrammingEditorConfig.consoleOutput),
-      newCommands = Set("setheading", "goto", "clear").map(BeCallableReference.turtle))
+      newCommands = Set("setheading", "clear").map(BeCallableReference.turtle))
     val start = ProgrammingState.fromRaw(
       "left(45)\nfor _ in range(4):\n    forward(100)\n    left(90)\n",
       Python, Set(KnownDependencies.turtle)).toSnapStructured
@@ -254,6 +268,8 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
           prompt("diagonal-tower-instructions", "diagonalTowerInstruction"), diagonalTowerExercise, spacingMatching)),
         ExerciseContainer(ElementId("tower-outline"), key("outlineTitle"), List(
           prompt("tower-outline-instructions", "outlineInstruction"), outlineExercise, rotationMatching)),
+        ExerciseContainer(ElementId("star-square"), key("starSquareTitle"), List(
+          prompt("star-square-instructions", "starSquareTask"), starSquareExercise)),
         ExerciseContainer(ElementId("square-flower"), key("squareFlowerTitle"), List(
           prompt("square-flower-instructions", "squareFlowerInstruction"), squareFlowerExercise)),
         flowerDeepening

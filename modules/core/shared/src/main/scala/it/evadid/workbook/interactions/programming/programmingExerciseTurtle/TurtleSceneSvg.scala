@@ -78,9 +78,8 @@ object TurtleSceneSvg:
         s"""width="100%" height="100%" aria-hidden="true">${shapes.mkString}</svg>"""
     }
 
-  /** The longer side, line width and text size of a [[file]] in pixels. */
+  /** The longer side and text size of a [[file]] in pixels. */
   private val FileSize = 1000.0
-  private val FileLineWidth = 4
   private val FileFontSize = 20
 
   /** `scene` as an image file that stands on its own, without a page's styles: its lines and texts in the colors the
@@ -99,7 +98,7 @@ object TurtleSceneSvg:
       val lines = drawing.lines.map(line => view.line(toBoard(line.start), toBoard(line.end), s"""stroke="${css(line.color)}""""))
       val texts = drawing.texts.map(label => view.text(toBoard(label.position), label.text, s"""fill="${css(label.color)}""""))
       FileImage(s"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${number(width)} ${number(height)}" width="${number(width)}" height="${number(height)}">""" +
-        s"""<g stroke-width="$FileLineWidth" stroke-linecap="round">${lines.mkString}</g>""" +
+        s"""<g stroke-width="${number(FileSize * TurtleScene.LineShare)}" stroke-linecap="round">${lines.mkString}</g>""" +
         s"""<g font-family="sans-serif" font-size="$FileFontSize">${texts.mkString}</g></svg>""", width.toInt, height.toInt)
     }
   }

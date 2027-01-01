@@ -33,6 +33,8 @@
   "magicTask": "¡Con variables podemos ir contando! En la siguiente tarea, la variable “magic” empieza en 3. Por eso primero se dibuja un triángulo (3). Después un polígono de 6 lados (3 + 3), luego uno de 12 (3 + 3 + 6), luego uno de 24 (3 + 3 + 6 + 12) y así hasta el de 48 lados. Todos los polígonos tienen el mismo tamaño y sus puntos de inicio están a 130 pasos de distancia.",
   "hexagonSpiralTitle": "Tarea final: Una espiral de hexágonos",
   "hexagonSpiralInstruction": "¡Es la hora de nuestro patrón final! Consta de 20 hexágonos. El primero tiene lado 200. Cada uno de los siguientes está girado 14° más y mide solo el 90 % del anterior. (En matemáticas, el 90 % de x se escribe x * 0.9.)",
+  "starSquareTitle": "Una estrella con un cuadrado",
+  "starSquareTask": "Reproduce la figura. El cuadrado tiene lado 140. La estrella tiene 12 rayos de longitud 120, repartidos por igual en el círculo; cada uno empieza en el centro. El programa ya dibuja el primer lado y el primer rayo. Complétalo con dos repeticiones, una después de la otra. Puedes elegir los colores libremente.",
   "squareFlowerTitle": "Tarea final: Una flor de cuadrados",
   "squareFlowerInstruction": "Reproduce la flor. Los cuadrados tienen lado 100 y el tallo mide 250.",
   "flowerDeepeningTitle": "Profundización: más figuras con repeticiones",

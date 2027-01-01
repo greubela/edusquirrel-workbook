@@ -22,33 +22,46 @@ class EmbroideryFileSpec extends FunSuite {
 
   private def lines(commands: TurtleCommand[Double]*) = TurtleGraphic(commands).renderMovements.filterNot(_.jump)
 
-  test("a drawing is sewn at TurtleStitch's size in even stitches, with jumps and thread changes") {
+  test("lines are sewn as staggered rows at TurtleStitch's size, with jumps and thread changes") {
     import TurtleCommand.*
     val drawn = lines(Forward(100), TurtleCommand.Left(90), Forward(25), PenUp, Forward(1000), PenDown, Color("red"), Backward(33.3), Color("black"), Forward(7))
-    val file = EmbroideryFile.dst(drawn, "Übung square").getOrElse(fail("no file"))
-    val records = decode(file)
+    val records = decode(EmbroideryFile.dst(drawn, 1, "x").getOrElse(fail("no file")))
+    val sewn = records.scanLeft((Move.Jump, 0, 0))((at, move) => (move._1, at._2 + move._2, at._3 + move._3)).drop(1)
     val stitches = records.filter(_._1 == Move.Stitch).filterNot(move => move._2 == 0 && move._3 == 0)
 
-    // 100 steps are 20 mm: ten stitches of 2 mm to the right; then up.
-    assertEquals(stitches.take(10), Vector.fill(10)((Move.Stitch, 20, 0)))
-    assertEquals(stitches.slice(10, 13).map(_._3).sum, 50)
-    assert(stitches.forall(move => math.hypot(move._2, move._3) <= 21), stitches)
+    assert(stitches.forall(move => math.hypot(move._2, move._3) <= 26), stitches)
     assertEquals(records.count(_._1 == Move.Color), 2)
     assertEquals(records.last._1, Move.End)
-    assertEquals(records.filter(_._1 == Move.Jump).map(_._3).sum, 2000)
+    assert(records.filter(_._1 == Move.Jump).map(_._3).sum > 1900, records)
 
-    // Rounding never adds up: the needle ends where the drawing does, as the header says.
-    val endY = math.round((25 + 1000 - 33.3 + 7) * 2).toInt
-    assertEquals((records.map(_._2).sum, records.map(_._3).sum), (200, endY))
+    // 100 steps are 20 mm. Three rows 0.4 mm apart fill the first line, neighbours going down at different places.
+    val rows = sewn.takeWhile(_._1 != Move.Color).filter(at => at._2 > 10 && at._2 < 190 && at._3 < 10).groupMap(_._3)(_._2)
+    assertEquals(rows.keys.toList.sorted, List(0, 4, 8))
+    assertEquals(rows(0).toSet, rows(8).toSet)
+    assert(rows(0).toSet.intersect(rows(4).toSet).isEmpty, rows)
+  }
+
+  test("a wider line has more rows, and the header describes the file") {
+    val drawn = lines(TurtleCommand.Forward(100))
+    val file = EmbroideryFile.dst(drawn, 10, "Übung square").getOrElse(fail("no file"))
+    val records = decode(file)
     val header = new String(file.take(512), "US-ASCII").takeWhile(_ != '\u001a').split('\r').map(field => field.take(3) -> field.drop(3)).toMap
     assertEquals(header("LA:"), "bung square".padTo(16, ' '))
-    assertEquals(header.view.mapValues(_.trim).filterKeys(Set("ST:", "CO:", "+X:", "-X:", "+Y:", "-Y:")).toMap,
-      Map("ST:" -> (records.size - 1).toString, "CO:" -> "2", "+X:" -> "200", "-X:" -> "0", "+Y:" -> "2050", "-Y:" -> "0"))
-    assertEquals(header("AY:"), "+ " + endY)
+    assertEquals(header.removed("LA:").view.mapValues(_.replace(" ", "")).toMap, Map("ST:" -> (records.size - 1).toString, "CO:" -> "0",
+      "+X:" -> "216", "-X:" -> "0", "+Y:" -> "16", "-Y:" -> "0", "AX:" -> "+216", "AY:" -> "+16", "MX:" -> "+0", "MY:" -> "+0", "PD:" -> "******"))
+    assertEquals((records.map(_._2).sum, records.map(_._3).sum), (216, 16))
+  }
+
+  test("the rows of a closed figure meet at every corner") {
+    val square = lines(Vector.fill(4)(Vector[TurtleCommand[Double]](TurtleCommand.Forward(100), TurtleCommand.Left(90))).flatten*)
+    val records = decode(EmbroideryFile.dst(square, 1, "x").getOrElse(fail("no file")))
+    val needles = records.map(move => (move._2, move._3)).scanLeft((-4, -4))((at, move) => (at._1 + move._1, at._2 + move._2)).toSet
+    for (aside <- Seq(-4, 0, 4); x <- Seq(aside, 200 - aside); y <- Seq(aside, 200 - aside)) assert(needles((x, y)), (x, y))
   }
 
   test("nothing to sew, and a drawing beyond what a file can hold, have no file") {
-    assertEquals(EmbroideryFile.dst(Nil, "x"), None)
-    assertEquals(EmbroideryFile.dst(lines(TurtleCommand.Forward(1e9)), "x"), None)
+    assertEquals(EmbroideryFile.dst(Nil, 1, "x"), None)
+    assertEquals(EmbroideryFile.dst(lines(TurtleCommand.Forward(0)), 1, "x"), None)
+    assertEquals(EmbroideryFile.dst(lines(TurtleCommand.Forward(1e9)), 1, "x"), None)
   }
 }

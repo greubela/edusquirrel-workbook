@@ -1,7 +1,6 @@
 package it.evadid.vm.execution.turtle
 
 import it.evadid.core.datastructures.color.RGBColor
-import it.evadid.core.datastructures.geometry.Point
 import it.evadid.vm.execution.turtle.TurtleGraphic.Movement
 
 import java.nio.charset.StandardCharsets.US_ASCII
@@ -10,15 +9,23 @@ import java.nio.charset.StandardCharsets.US_ASCII
   * bytes, each moving the needle by at most 12.1 mm per axis in steps of 0.1 mm. The format holds no colors, only stops
   * to change the thread, and no texts.
   *
-  * The size is TurtleStitch's: five steps of the turtle are a millimetre. Every line is sewn as a running stitch, split
-  * evenly into stitches of at most [[MaxStitch]]: a program sets no stitch type, and a long line as a single stitch would
-  * lie loose on the fabric.
+  * The size is TurtleStitch's: five steps of the turtle are a millimetre. Every line is filled as a band with a tatami
+  * stitch: rows of short stitches along the line, close together, whose needle points are staggered from row to row. The
+  * rows run along the line, not across it as TurtleStitch's do, since most bands are too narrow for several stitches across.
   */
 object EmbroideryFile {
   /** Units of 0.1 mm per step of the turtle. */
   private val UnitsPerStep = 2.0
-  /** The longest stitch, in units: 2 mm. */
+  /** The distance of a row's needle points, in units: at most 2 mm. Only its first and last stitch may be longer, by
+    * less than [[MinStitch]].
+    */
   private val MaxStitch = 20.0
+  /** Needle points closer than this, in units, are left out: many of them in one place break the thread. */
+  private val MinStitch = 5.0
+  /** The distance of a band's rows, in units: about a thread's width, so that they cover the fabric. */
+  private val RowDistance = 4.0
+  /** The fewest rows of a band that stagger on both sides. */
+  private val MinRows = 3
   /** The longest move of one record per axis, in units. */
   private val MaxMove = 121
   /** The most stitches of a file; more than machines hold. */
@@ -36,48 +43,107 @@ object EmbroideryFile {
     case ColorChange
   }
 
-  /** The file sewing `lines` in their order, each in its color, named `name` in its header; none where there is nothing
-    * to sew or the drawing is too large to be sewn. Lines that do not continue the one before are reached by a jump. It starts at the first line's start.
-    */
-  def dst(lines: Seq[Movement], name: String): Option[Array[Byte]] = {
-    def length(line: Movement): Double = math.hypot(line.end.x - line.start.x, line.end.y - line.start.y) * UnitsPerStep
-
-    def fits(point: Point[Double]): Boolean = lines.headOption.exists(first =>
-      Seq(point.x - first.start.x, point.y - first.start.y).forall(distance => math.abs(distance) * UnitsPerStep <= MaxExtent))
-
-    Option.when(lines.nonEmpty && lines.forall(line => fits(line.start) && fits(line.end)) &&
-      lines.iterator.map(line => math.ceil(length(line) / MaxStitch)).sum <= MaxStitches) {
-      val origin = lines.head.start
-
-      def needle(x: Double, y: Double): Needle =
-        Needle(math.round((x - origin.x) * UnitsPerStep).toInt, math.round((origin.y - y) * UnitsPerStep).toInt)
-
-      def along(line: Movement): Vector[Needle] = {
-        val stitches = math.max(1, math.ceil(length(line) / MaxStitch - 1e-9).toInt)
-        (1 to stitches).map { index =>
-          val part = index.toDouble / stitches
-          needle(line.start.x + (line.end.x - line.start.x) * part, line.start.y + (line.end.y - line.start.y) * part)
-        }.toVector
+  /** Lines drawn in one go with one thread. */
+  private final case class Seam(thread: RGBColor, lines: Vector[Movement]) {
+    /** The turn before each line and after the last, in radians, positive to the left. An open end counts as turning back. */
+    def turns: Vector[Double] = {
+      def turn(from: Movement, to: Movement): Double = {
+        val ((ax, ay), (bx, by)) = (along(from), along(to))
+        math.atan2(ax * by - ay * bx, ax * bx + ay * by)
       }
 
-      val start = (Needle(0, 0), threadOf(lines.head))
-      // For each line: the jump to it, the change of thread, the needle going down there, its stitches.
-      val sewn = lines.scanLeft((start, Vector[Record](Record.Jump(0, 0), Record.Stitch(0, 0)), Vector(Needle(0, 0)))) {
-        case (((at, thread), _, _), line) =>
-          val (from, path, next) = (needle(line.start.x, line.start.y), along(line), threadOf(line))
-          val jumps = jump(at, from)
-          val change = Option.when(next != thread)(Record.ColorChange)
-          val down = Option.when(jumps.nonEmpty || change.nonEmpty)(Record.Stitch(0, 0))
-          val stitches = (from +: path).zip(path).collect { case (a, b) if a != b => Record.Stitch(b.x - a.x, b.y - a.y) }
-          ((path.last, next), jumps ++ change ++ down ++ stitches, from +: path)
-      }
-      val records = sewn.iterator.flatMap(_._2).toVector
-      header(name, records, sewn.flatMap(_._3), sewn.last._1._1) ++ records.iterator.flatMap(bytes) ++ Array(0x00, 0x00, 0xF3).map(_.toByte)
+      val ends = if joined(lines.last, lines.head) then turn(lines.last, lines.head) else math.Pi
+      ends +: lines.zip(lines.drop(1)).map(turn) :+ ends
     }
   }
 
-  /** The color of `line`'s thread: the turtle draws in black before its program sets a color. */
-  private def threadOf(line: Movement): RGBColor = line.color.getOrElse(RGBColor.black)
+  /** The file sewing `movements` in their order, each in its color and as a band about `lineWidth` steps wide (at least
+    * [[MinRows]] rows), named `name` in its header; none where there is nothing to sew or the drawing is too large to be
+    * sewn. Lines that do not continue the one before are reached by a jump. It starts at the first needle point.
+    */
+  def dst(movements: Seq[Movement], lineWidth: Double, name: String): Option[Array[Byte]] = {
+    val lines = movements.filter(line => lengthOf(line) > 0)
+    val rows = rowsOf(lineWidth * UnitsPerStep)
+    val extent = lines.flatMap(line => Seq(line.start.x, line.start.y, line.end.x, line.end.y)).map(value => math.abs(value)).maxOption.getOrElse(0.0)
+    Option.when(lines.nonEmpty && extent * UnitsPerStep <= MaxExtent / 2 && lines.iterator.map(stitchesOf(_, rows)).sum * rows <= MaxStitches) {
+      val sewn = seams(lines).map(seam => seam.thread -> needlePoints(seam, rows))
+      val start = sewn.head._2.head
+      val (_, records) = sewn.foldLeft(((start, sewn.head._1), Vector[Record](Record.Jump(0, 0), Record.Stitch(0, 0)))) {
+        case (((at, thread), records), (next, points)) =>
+          val jumps = jump(at, points.head)
+          val change = Option.when(next != thread)(Record.ColorChange)
+          // After a jump or a change of thread the needle first goes down where it stands.
+          val down = Option.when(jumps.nonEmpty || change.nonEmpty)(Record.Stitch(0, 0))
+          val stitches = points.zip(points.drop(1)).map((a, b) => Record.Stitch(b.x - a.x, b.y - a.y))
+          ((points.last, next), records ++ jumps ++ change ++ down ++ stitches)
+      }
+      val path = sewn.flatMap(_._2).map(point => Needle(point.x - start.x, point.y - start.y))
+      header(name, records, path) ++ records.iterator.flatMap(bytes) ++ Array(0x00, 0x00, 0xF3).map(_.toByte)
+    }
+  }
+
+  /** The odd number of rows that fills `width` units best: with it, the band's middle row lies on the line. */
+  private def rowsOf(width: Double): Int =
+    math.max(MinRows, 2 * math.round((math.min(width, MaxExtent) / RowDistance - 1) / 2).toInt + 1)
+
+  /** How far a band of `rows` rows reaches to each side of its line, in units. */
+  private def reachOf(rows: Int): Double = (rows - 1) / 2 * RowDistance
+
+  /** Where `line` leads, in units, positive y upwards. */
+  private def along(line: Movement): (Double, Double) =
+    ((line.end.x - line.start.x) * UnitsPerStep, (line.start.y - line.end.y) * UnitsPerStep)
+
+  private def lengthOf(line: Movement): Double = math.hypot(along(line)._1, along(line)._2)
+
+  /** The stitches of each row of `line`, which may reach past both of its ends. */
+  private def stitchesOf(line: Movement, rows: Int): Double = math.ceil((lengthOf(line) + 2 * reachOf(rows)) / MaxStitch)
+
+  private def joined(line: Movement, next: Movement): Boolean =
+    math.hypot(line.end.x - next.start.x, line.end.y - next.start.y) < 1e-6
+
+  /** `lines` joined where one continues the other in the same color. The turtle draws in black before its program sets one. */
+  private def seams(lines: Seq[Movement]): Vector[Seam] = lines.foldLeft(Vector.empty[Seam]) { (found, line) =>
+    val thread = line.color.getOrElse(RGBColor.black)
+    found.lastOption.filter(last => last.thread == thread && joined(last.lines.last, line)) match {
+      case Some(last) => found.init :+ last.copy(lines = last.lines :+ line)
+      case None => found :+ Seam(thread, Vector(line))
+    }
+  }
+
+  /** Where the needle goes down to fill the band along `seam`: row by row, there and back, each row beside the last. */
+  private def needlePoints(seam: Seam, rows: Int): Vector[Needle] = {
+    val turns = seam.turns
+
+    /** How far the row `aside` to the left reaches past a corner: to where it meets itself on the next line, or, where
+      * the line turns back sharply, by half the band's width.
+      */
+    def past(turn: Double, aside: Double): Double =
+      if math.abs(turn) > math.Pi / 2 + 1e-6 then reachOf(rows) else -aside * math.tan(turn / 2)
+
+    val points = (0 until rows).toVector.flatMap { row =>
+      val aside = row * RowDistance - reachOf(rows)
+      val there = row % 2 == 0
+      val filled = seam.lines.zip(turns.zip(turns.drop(1))).map { case (line, (before, after)) =>
+        val ((dx, dy), length) = (along(line), lengthOf(line))
+        val (from, to) = (-past(before, aside), length + past(after, aside))
+        val stitch = length / math.ceil(length / MaxStitch)
+        // Every other row goes down between the points of its neighbours.
+        val shift = if there then 0.0 else stitch / 2
+        val between = (math.floor(from / stitch).toInt to math.ceil(to / stitch).toInt).map(_ * stitch + shift)
+          .filter(at => at - from >= MinStitch && to - at >= MinStitch)
+        (from +: between :+ to).map { at =>
+          (line.start.x * UnitsPerStep + (dx * at - dy * aside) / length, -line.start.y * UnitsPerStep + (dy * at + dx * aside) / length)
+        }
+      }
+      if there then filled.flatten else filled.flatten.reverse
+    }.map((x, y) => Needle(math.round(x).toInt, math.round(y).toInt))
+
+    def far(a: Needle, b: Needle): Boolean = math.hypot(a.x - b.x, a.y - b.y) >= MinStitch
+
+    // The seam's last point stays, so that the next one continues from there.
+    val kept = points.foldLeft(Vector.empty[Needle])((kept, point) => if kept.lastOption.forall(far(_, point)) then kept :+ point else kept)
+    if kept.last == points.last then kept else kept :+ points.last
+  }
 
   private def jump(from: Needle, to: Needle): Vector[Record] = {
     val (dx, dy) = (to.x - from.x, to.y - from.y)
@@ -87,7 +153,7 @@ object EmbroideryFile {
     stops.zip(stops.drop(1)).map((a, b) => Record.Jump(b.x - a.x, b.y - a.y)).toVector
   }
 
-  private def header(name: String, records: Vector[Record], path: Seq[Needle], end: Needle): Array[Byte] = {
+  private def header(name: String, records: Vector[Record], path: Seq[Needle]): Array[Byte] = {
     def padded(value: Int, width: Int): String = value.toString.reverse.padTo(width, ' ').reverse
 
     def signed(value: Int): String = (if value < 0 then "-" else "+") + padded(math.abs(value), 5)
@@ -98,7 +164,7 @@ object EmbroideryFile {
       "CO:" + padded(records.count(_ == Record.ColorChange), 3),
       "+X:" + padded(path.map(_.x).max, 5), "-X:" + padded(-path.map(_.x).min, 5),
       "+Y:" + padded(path.map(_.y).max, 5), "-Y:" + padded(-path.map(_.y).min, 5),
-      "AX:" + signed(end.x), "AY:" + signed(end.y), "MX:" + signed(0), "MY:" + signed(0), "PD:******")
+      "AX:" + signed(path.last.x), "AY:" + signed(path.last.y), "MX:" + signed(0), "MY:" + signed(0), "PD:******")
     (fields.mkString("", "\r", "\r") + '\u001a').padTo(HeaderSize, ' ').getBytes(US_ASCII)
   }
 

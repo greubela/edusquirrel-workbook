@@ -33,6 +33,8 @@
   "magicTask": "Değişkenlerle sayabiliriz! Aşağıdaki görevde “magic” değişkeni 3’ten başlar. Bu yüzden önce bir üçgen çizilir (3). Sonra bir 6-gen (3 + 3), sonra bir 12-gen (3 + 3 + 6), sonra bir 24-gen (3 + 3 + 6 + 12) ve 48-gene kadar böyle devam eder. Bütün çokgenler aynı büyüklüktedir, başlangıç noktaları arasında 130 adım var.",
   "hexagonSpiralTitle": "Son görev: Altıgen sarmalı",
   "hexagonSpiralInstruction": "Son desenimizin zamanı geldi! Desen 20 altıgenden oluşur. İlkinin kenar uzunluğu 200. Sonraki her biri 14° daha fazla döndürülmüştür ve öncekinin yalnızca %90’ı kadar büyüktür. (Matematikte x’in %90’ı x * 0.9 olarak yazılır.)",
+  "starSquareTitle": "Kareli bir yıldız",
+  "starSquareTask": "Şekli yeniden çiz. Karenin kenar uzunluğu 140. Yıldızın, çember boyunca eşit aralıklarla dağılmış 120 uzunluğunda 12 ışını var; her biri ortadan başlar. Program ilk kenarı ve ilk ışını zaten çiziyor. Programı art arda iki tekrarla tamamla. Renkleri istediğin gibi seçebilirsin.",
   "squareFlowerTitle": "Son görev: Karelerden bir çiçek",
   "squareFlowerInstruction": "Çiçeği yeniden çiz. Karelerin kenar uzunluğu 100, sapın uzunluğu 250.",
   "flowerDeepeningTitle": "Derinleştirme: tekrarlarla daha fazla şekil",

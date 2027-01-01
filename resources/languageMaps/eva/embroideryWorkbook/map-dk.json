@@ -33,6 +33,8 @@
   "magicTask": "Med variabler kan vi tælle med! I den følgende opgave starter variablen „magic“ ved 3. Derfor tegnes først en trekant (3). Derefter en 6-kant (3 + 3), så en 12-kant (3 + 3 + 6), så en 24-kant (3 + 3 + 6 + 12) og så videre op til 48-kanten. Alle polygoner er lige store, og deres startpunkter ligger 130 skridt fra hinanden.",
   "hexagonSpiralTitle": "Afsluttende opgave: En sekskantspiral",
   "hexagonSpiralInstruction": "Tid til vores afsluttende mønster! Det består af 20 sekskanter. Den første har sidelængden 200. Hver følgende er drejet 14° mere og kun 90 % så stor som den forrige. (I matematik skrives 90 % af x som x * 0.9.)",
+  "starSquareTitle": "En stjerne med et kvadrat",
+  "starSquareTask": "Tegn figuren efter. Kvadratet har sidelængden 140. Stjernen har 12 stråler med længden 120, jævnt fordelt i en cirkel; hver af dem begynder i midten. Programmet tegner allerede den første side og den første stråle. Gør det færdigt med to gentagelser efter hinanden. Farverne må du selv vælge.",
   "squareFlowerTitle": "Afsluttende opgave: En blomst af kvadrater",
   "squareFlowerInstruction": "Tegn blomsten efter. Kvadraterne har sidelængden 100, stilken er 250 lang.",
   "flowerDeepeningTitle": "Fordybelse: flere figurer med gentagelser",
