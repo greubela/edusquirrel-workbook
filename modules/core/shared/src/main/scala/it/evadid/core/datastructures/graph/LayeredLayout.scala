@@ -3,12 +3,12 @@ package it.evadid.core.datastructures.graph
 import it.evadid.core.datastructures.geometry.Point
 
 /** Draws each connected part in layers, edges running downwards from one layer to a lower one, and sets the parts side
-  * by side in rows. Boxes of a row and lines passing between them keep `gap` apart; lines run `headRoom` straight from
-  * a box and into it, and `trackGap` apart where they run sideways between two layers.
+  * by side in rows.
   */
-final case class LayeredLayout(gap: Double, headRoom: Double, trackGap: Double) extends GraphLayout {
+final case class LayeredLayout(spacing: GraphSpacing) extends GraphLayout {
 
   import LayeredLayout.*
+  import spacing.*
 
   override def draw(graph: ElkGraph, maxWidth: Double): ElkGraph = {
     val parts = inRows(components(graph).map(component(_, maxWidth)), maxWidth)
