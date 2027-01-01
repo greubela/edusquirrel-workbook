@@ -105,8 +105,8 @@ object ProgramValue {
   * and what the reads of predefined modules answer (`inputs`, an Arduino pin's values in a unit test). `engine` says how
   * it runs ([[ProgramEngine]]), and `observe` that the run must give what only the interpreter observes
   * ([[RunObservations]], for data and usage graders), which Pyodide cannot; `stop` how it ends besides completing,
-  * which decides where Pyodide runs it ([[ProgramStop]]). With a `randomSeed` Python's `random` gives the same numbers in
-  * each run, so that a program run again reaches the same state. All that ask for the same run share it
+  * which decides where Pyodide runs it ([[ProgramStop]]). With a `randomSeed` the random numbers are the same in each run
+  * of an engine, so that a program run again reaches the same state; the interpreter's are also without one, so that a preview keeps still. All that ask for the same run share it
   * ([[it.evadid.workbook.abstractions.annotation.AnnotationRequest.Run]]).
   */
 final case class ProgramRunRequest(entry: ProgramEntry = ProgramEntry.start, limits: ExecutionLimits = ExecutionLimits(),
