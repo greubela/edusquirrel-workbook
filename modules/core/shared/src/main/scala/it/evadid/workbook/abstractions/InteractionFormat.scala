@@ -349,6 +349,9 @@ object InteractionFormat {
   /** The statement chosen as the one drawing a highlighted line. */
   case object FindLineInteractionFormat extends Typed[FindLineAnswer, Unit, Unit]("FindLineInteractionFormat")
 
+  /** Whether the predicted program was run. */
+  case object PredictRunInteractionFormat extends Typed[Boolean, Unit, Unit]("PredictRunInteractionFormat")
+
   /** Every format, as the compiler finds them. */
   lazy val registry: PersistedNames[InteractionFormat] = PersistedNames.ofSealed[InteractionFormat]
 

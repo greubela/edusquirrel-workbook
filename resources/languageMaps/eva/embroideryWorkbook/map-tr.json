@@ -147,21 +147,20 @@
   "sec5Modulo6": "6 mod 2 =",
   "sec5Modulo7": "7 mod 2 =",
   "sec5Ex2Title": "Koşulları keşfedin",
-  "sec5Predict": {"byProgrammingLanguage": {
-    "Snap": {"markdown": "Çalıştırmadan önce tahmin edin: Bir program i'yi 1'den 6'ya kadar sayar. `i mod 2 = 0` ise üçgen, değilse kare çizer. Ardından kalem kalkık olarak bir sonraki konuma geçer. Nasıl bir sıra bekliyorsunuz?"},
-    "other": {"markdown": "Çalıştırmadan önce tahmin edin: Bir program i'yi 1'den 6'ya kadar sayar. `i % 2 == 0` ise üçgen, değilse kare çizer. Ardından kalem kalkık olarak bir sonraki konuma geçer. Nasıl bir sıra bekliyorsunuz?"}
-  }},
+  "sec5Predict": {"markdown": "Aşağıdaki programı çalıştırmadan okuyun. Hangi şekilleri, hangi sırayla çiziyor? Tahmininizi yazın."},
+  "sec5Run": {"markdown": "Programı çalıştırın ve çizimi tahmininizle karşılaştırın."},
   "sec5Example": {"byProgrammingLanguage": {
-    "Snap": {"markdown": "Düzenleyiciyi açın ve verilen programı inceleyin. Kenar uzunluğu 40 olan altı şekil çizer; başlangıç noktaları 80 adım aralıklıdır. Koşulu `i mod 2 = 1` olarak değiştirin. Ne değişiyor? Sonra özgün deseni geri getirin."},
-    "other": {"markdown": "Düzenleyiciyi açın ve verilen programı inceleyin. Kenar uzunluğu 40 olan altı şekil çizer; başlangıç noktaları 80 adım aralıklıdır. Koşulu `i % 2 == 1` olarak değiştirin. Ne değişiyor? Sonra özgün deseni geri getirin."}
+    "Snap": {"markdown": "Düzenleyiciyi açın ve koşulu `i mod 2 = 1` olarak değiştirin. Özgün çizime göre ne değişiyor?"},
+    "other": {"markdown": "Düzenleyiciyi açın ve koşulu `i % 2 == 1` olarak değiştirin. Özgün çizime göre ne değişiyor?"}
   }},
+  "sec5Original": "Özgün çizim",
   "sec5Explain": {"byProgrammingLanguage": {
     "Snap": {"markdown": "`eğer … ise … değilse …` yapısının ne yaptığını ve `i mod 2 = 0` ifadesinin neden çift sayıları tanıdığını açıklayın. Sonucu tahmininizle karşılaştırın."},
     "other": {"markdown": "`if … else …` yapısının ne yaptığını ve `i % 2 == 0` ifadesinin neden çift sayıları tanıdığını açıklayın. Sonucu tahmininizle karşılaştırın."}
   }},
   "sec5NestedTitle": "İç içe koşullar",
-  "sec5NestedPredict": {"markdown": "Sonraki program i'yi 0'dan 10'a kadar sayar ve i mod 3'ü kontrol eder. Kalan 0 ise üçgen çizer; değilse ikinci bir koşul kalanın 1 olup olmadığını kontrol eder ve kare çizer, diğer kalanlarda üçgen çizer. Çalıştırmadan önce sırayı tahmin edin."},
-  "sec5NestedRun": {"markdown": "PDF'teki 4d görevinin verilen programını düzenleyicide inceleyin. Şekillerin kenar uzunluğu 25'tir; başlangıç noktaları 50 adım aralıklıdır. Sonucu tahmininizle karşılaştırın."},
+  "sec5NestedPredict": {"markdown": "Sonraki programı çalıştırmadan okuyun. Program i'yi 0'dan 10'a kadar sayar ve i mod 3'ü kontrol eder. Hangi şekilleri, hangi sırayla bekliyorsunuz? Tahmininizi yazın."},
+  "sec5NestedRun": {"markdown": "Programı çalıştırın ve çizimi tahmininizle karşılaştırın."},
   "sec5NestedExplain": {"markdown": "İkinci koşul neden yalnızca else dalının içinde kontrol ediliyor? i mod 3 hangi kalanları alabilir ve her dal ne zaman çalışır?"},
   "sec5Ex3Title": "Desenlerde koşul kullanın",
   "sec5Alternate": {"markdown": "On bir şekil çizin: tek konumlarda bir ev (kare ve çatı, ikisinin de kenarı 30); çift konumlarda kenarı 60 olan, ucu yukarı bakan bir eşkenar üçgen. Başlangıç noktaları y = 0'da x = 0, 80, …, 800'dür. Bir döngü ve bir koşul kullanın."},
@@ -171,8 +170,8 @@
   }},
   "sec5Reflect": {"markdown": "Hangi koşulu seçtiniz? Yalnızca her üçüncü şeklin üçgen olması için neyi değiştirirdiniz?"},
   "sec6Introduction": {"markdown": "Özyineleme, bir fonksiyonun kendini çağırması demektir. Aşağıdaki Koch fonksiyonu 0. seviyede 50 adımlık bir çizgi çizer. Aksi halde kendini `level - 1` ile dört kez çağırır ve çağrılar arasında 60° sola, 120° sağa ve 60° sola döner. Negatif `turn` açıları sola, pozitif açılar sağa döndürür."},
-  "sec6Run": {"markdown": "Düzenleyiciyi açın, verilen `koch(level)` fonksiyonunu okuyun ve 0. seviyede çalıştırın. Temel durumu ve özyinelemeli çağrıları bulun."},
-  "sec6Predict": {"markdown": "1, 2 ve 3. seviyelerde parça sayısının ve toplam genişliğin nasıl değiştiğini tahmin edin. Fonksiyon neden sona erer?"},
+  "sec6Run": {"markdown": "Programı çalıştırın ve çizimi tahmininizle karşılaştırın. Programdaki temel durumu ve özyinelemeli çağrıları bulun."},
+  "sec6Predict": {"markdown": "Aşağıdaki programı çalıştırmadan okuyun: Program `koch(2)` çağrısını yapar. Çizim kaç çizgi parçasından oluşur ve toplam genişliği ne kadardır? Fonksiyon neden sona erer?"},
   "sec6Ex5Title": "Özyinelemeli dallanan yıldız",
   "sec6Branches": {"markdown": "Gösterilen dallanan yıldızı yeniden oluşturun. Başlangıç noktasından, aralarında 60° dönerek altı dal çizin. Bir dal 90 adım ileri gider; ucunda üç küçük dal 60° sola döner, düz gider ve 60° sağa döner. Her seferinde uzunluğu 3'e bölün ve 0. seviyeye kadar dallanın (başlangıç seviyesi 2). Hiçbir parçanın iki kez işlenmemesi için her dalın başına kalem kalkık olarak dönün."},
   "sec6Termination": {"markdown": "Yıldızınızın temel durumunu açıklayın. Temel durum olmazsa ne olur? Programınızın her daldan sonra konumu ve yönü nasıl geri getirdiğini açıklayın."},

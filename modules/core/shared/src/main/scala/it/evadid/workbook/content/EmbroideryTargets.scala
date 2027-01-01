@@ -96,20 +96,6 @@ object EmbroideryTargets {
     }
   }
 
-  val alternatingShapes: TurtleGraphic = draw { d =>
-    for (i <- 1 to 6) {
-      d.move((i - 1) * 80, 0)
-      d.polygon(if (i % 2 == 0) 3 else 4, 40)
-    }
-  }
-
-  val nestedShapes: TurtleGraphic = draw { d =>
-    for (i <- 0 to 10) {
-      d.move(i * 50, 0)
-      d.polygon(if (i % 3 == 1) 4 else 3, 25)
-    }
-  }
-
   val nestedExample: String =
     """def square(length):
       |    for edge in range(4):
@@ -203,6 +189,6 @@ object EmbroideryTargets {
       |        turn(-60)
       |        koch(level - 1)
       |
-      |koch(0)
+      |koch(2)
       |""".stripMargin
 }

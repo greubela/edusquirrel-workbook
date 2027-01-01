@@ -149,21 +149,20 @@
   "sec5Modulo6": "6 modulo 2 =",
   "sec5Modulo7": "7 modulo 2 =",
   "sec5Ex2Title": "Undersøg de enkelte tilfælde",
-  "sec5Predict": {"byProgrammingLanguage": {
-    "Snap": {"markdown": "Formodning før eksport: Et program omfatter i fra 1 til 6. Hvis `i mod 2 = 0`, tegner det en trekant, ellers et kvadrat. Derefter går det op til næste position med kuglepen. Hvilken rækkefølge forventer du?"},
-    "other": {"markdown": "Formodning før eksport: Et program omfatter i fra 1 til 6. Hvis `i % 2 == 0`, tegner det en trekant, ellers et kvadrat. Derefter går det op til næste position med kuglepen. Hvilken rækkefølge forventer du?"}
-  }},
+  "sec5Predict": {"markdown": "Læs programmet nedenfor uden at køre det. Hvilke former tegner det, og i hvilken rækkefølge? Skriv din formodning ned."},
+  "sec5Run": {"markdown": "Kør programmet, og sammenlign tegningen med din formodning."},
   "sec5Example": {"byProgrammingLanguage": {
-    "Snap": {"markdown": "Åbn editoren og undersøg det givne program. Det tegner seks former med side 40 og afstand 80 mellem startpunkterne. Ændr betingelsen til `i mod 2 = 1`. Hvad forandrer sig? Sæt derefter det oprindelige mønster tilbage."},
-    "other": {"markdown": "Åbn editoren og undersøg det givne program. Det tegner seks former med side 40 og afstand 80 mellem startpunkterne. Ændr betingelsen til `i % 2 == 1`. Hvad forandrer sig? Sæt derefter det oprindelige mønster tilbage."}
+    "Snap": {"markdown": "Åbn editoren, og ændr betingelsen til `i mod 2 = 1`. Hvad ændrer sig i forhold til den oprindelige tegning?"},
+    "other": {"markdown": "Åbn editoren, og ændr betingelsen til `i % 2 == 1`. Hvad ændrer sig i forhold til den oprindelige tegning?"}
   }},
+  "sec5Original": "Oprindelig tegning",
   "sec5Explain": {"byProgrammingLanguage": {
     "Snap": {"markdown": "Forklar med egne ord hvad `hvis … ellers …` og hvorfor `i mod 2 = 0` Jeg har lige set tal. Sammenlign resultatet med din formodning."},
     "other": {"markdown": "Forklar med egne ord hvad `if … else …` og hvorfor `i % 2 == 0` Jeg har lige set tal. Sammenlign resultatet med din formodning."}
   }},
   "sec5NestedTitle": "Skjulte tilfælde",
-  "sec5NestedPredict": {"markdown": "Det næste program tæller i fra 0 til 10 og undersøger i modulo 3. På resten 0 tegner det en trekant, ellers tjekker det en anden betingelse: I resten af 1 tegner det en firkant, ellers en trekant. Hvilke former forventer du? Beskriv først din formodning."},
-  "sec5NestedRun": {"markdown": "Undersøg det givne program fra 4d PDF- opgave i editoren. Formerne har side 25 Startpunkter er 50 skridt fra hinanden. Sammenlign resultatet med din formodning."},
+  "sec5NestedPredict": {"markdown": "Læs det næste program uden at køre det. Det tæller i fra 0 til 10 og undersøger i modulo 3. Hvilke former forventer du, og i hvilken rækkefølge? Skriv din formodning ned."},
+  "sec5NestedRun": {"markdown": "Kør programmet, og sammenlign tegningen med din formodning."},
   "sec5NestedExplain": {"markdown": "Hvorfor bliver den anden betingelse kun undersøgt i den anden afdeling? Hvilke rester kan i modulo 3 have, og hvornår køres hvilken gren?"},
   "sec5Ex3Title": "Betingelser for brug af prøver",
   "sec5Alternate": {"markdown": "Programmér elleve figurer: På de ulige positioner står et hus (kvadrat og tag, begge med sidelængde 30); på de lige positioner står en ligesidet trekant med sidelængde 60 og spidsen opad. Startpunkterne ligger ved x = 0, 80, …, 800 og y = 0. Brug en løkke og en betingelse."},
@@ -173,8 +172,8 @@
   }},
   "sec5Reflect": {"markdown": "Hvilken betingelse valgte du? Hvad skal du ændre, så hver tredje form bliver en trekant?"},
   "sec6Introduction": {"markdown": "Rekursion betyder, at en funktion kalder sig selv. Koch-funktionen nedenfor tegner på niveau 0 en linje på 50 skridt. Ellers kalder den sig selv fire gange med `level - 1`; mellem kaldene drejer den 60° mod venstre, 120° mod højre og 60° mod venstre. Negative `turn`-vinkler drejer mod venstre, positive mod højre."},
-  "sec6Run": {"markdown": "Åbn editoren, læs den angivne funktion `koch(level)` Og udfør dem til niveau 0. Find hovedsagen og selvopkaldene."},
-  "sec6Predict": {"markdown": "Gæt, hvordan antallet af linjer og den samlede bredde ændrer sig på niveau 1, 2 og 3. Hvorfor stopper funktionen?"},
+  "sec6Run": {"markdown": "Kør programmet, og sammenlign tegningen med din formodning. Find basistilfældet og de rekursive kald i programmet."},
+  "sec6Predict": {"markdown": "Læs programmet nedenfor uden at køre det: Det kalder `koch(2)`. Hvor mange linjer består tegningen af, og hvor bred er den i alt? Hvorfor stopper funktionen?"},
   "sec6Ex5Title": "En rekursiv stjerne",
   "sec6Branches": {"markdown": "Programmerer den viste forgrenede stjerne. Tegn seks grene fra udgangspunktet, hver drejet 60°. En gren går 90 skridt fremad; på toppen dannes tre mindre grene til venstre 60°, lige ud og til højre 60°. Del længden med 3 og forgren til niveau 0 (startniveau 2). Vend på hvert niveau tilbage til grenens begyndelse med løftet pen, så ingen linje broderes dobbelt."},
   "sec6Termination": {"markdown": "Beskriv din stjernes grundfald. Hvad sker der uden en sag? Forklar også, hvordan dit program genopretter position og retning efter hver gren."},

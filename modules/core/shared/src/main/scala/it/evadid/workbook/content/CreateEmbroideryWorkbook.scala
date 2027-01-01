@@ -3,7 +3,7 @@ package it.evadid.workbook.content
 import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.workbook.elements.{ContentView, DrawingSource, ProgramSource}
 
-import it.evadid.workbook.interactions.programming.{ProgramStructure, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingGraders}
+import it.evadid.workbook.interactions.programming.{ExercisePreviews, ProgramStructure, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingGraders}
 import it.evadid.vm.code.defining.BeCallableReference
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.execution.turtle.TurtleCommand
@@ -11,6 +11,8 @@ import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.interactions.programming.findLine.FindLineProgrammingExercise
 import it.evadid.workbook.interactions.assignment.AssignmentInteraction
 import it.evadid.workbook.elements.WorkbookContent
+import it.evadid.workbook.elements.WorkbookContent.DerivedContent
+import it.evadid.workbook.interactions.predictRun.PredictRunInteraction
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{ProgramStructureGrader, ProgramStructureRequirement, RecreateShapeGrader, ShapeTarget}
 import it.evadid.workbook.abstractions.grading.{GradingImportance, NumberMode}
 import it.evadid.vm.execution.{ProgramEntry, ProgramValue}
@@ -21,7 +23,7 @@ import it.evadid.core.datastructures.language.LanguageConfig
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.session.user.User
-import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
+import it.evadid.workbook.abstractions.{ElementId, InteractionEditorLabel, WorkbookElement}
 import it.evadid.workbook.elements.structure.{ExerciseSelection, Workbook, WorkbookSection}
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
 import it.evadid.workbook.elements.structure.ExerciseContainer
@@ -267,6 +269,21 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
 
   private def answer(id: String): WorkbookElement = TextInteraction(ElementId("embroidery-" + id))
 
+  /** Runs `program`, typed in Python, once the answer `prediction` ([[answer]]) says what it will draw. */
+  private def run(id: String, program: String, prediction: String): WorkbookElement =
+    PredictRunInteraction.drawing(ElementId("embroidery-" + id), pythonTurtle(program), ElementId("embroidery-" + prediction))
+
+  /** A program, typed in Python, to change freely: what it draws stands beside what `program` draws unchanged, named `original`. */
+  private def changed(id: ElementId, program: String, original: LanguageMapContentId): ProgrammingExercise = {
+    def drawing(label: LanguageMapContentId, source: ProgramSource) =
+      DerivedContent(WorkbookContent(label), ContentView.Drawing(DrawingSource.DrawnBy(source)))
+
+    val drawings = Seq(drawing(InteractionEditorLabel.ProgrammingEditor("TurtleOutput"), ProgramSource.OwnAnswer),
+      drawing(original, ProgramSource.Fixed(pythonTurtle(program))))
+    ProgrammingExercise(id, pythonTurtle(program), ProgrammingEditorConfig.embroidery,
+      previews = ExercisePreviews.Listed(drawings, drawings.drop(1)))
+  }
+
   /** A task to recreate `target`, typed in Python from `initialCode`, compared by its strokes. */
   private def recreate(id: ElementId, target: TurtleGraphic, initialCode: String = ""): ProgrammingExercise =
     ProgrammingExercise.recreateTurtleShape(id, ProgrammingState.fromRaw(initialCode, Python), ShapeTarget.Drawing(target),
@@ -483,13 +500,13 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
       (1 to 7).toList.map(i => NumberInteraction(ElementId("embroidery-modulo-" + i), NumberMode.Integer, label = Some(key("sec5Modulo" + i))))),
     ExerciseContainer(ElementId("explore-conditionals"), key("sec5Ex2Title"), List(
       prompt("condition-prediction-question", "sec5Predict"), answer("condition-prediction"),
-      prompt("condition-example-instructions", "sec5Example"), recreate(ElementId("embroidery-condition-example"), EmbroideryTargets.alternatingShapes,
-        EmbroideryTargets.conditionExample),
-      prompt("condition-explanation-question", "sec5Explain"), answer("condition-explanation"))),
+      prompt("condition-run-instructions", "sec5Run"), run("condition-run", EmbroideryTargets.conditionExample, "condition-prediction"),
+      prompt("condition-explanation-question", "sec5Explain"), answer("condition-explanation"),
+      prompt("condition-example-instructions", "sec5Example"),
+      changed(ElementId("embroidery-condition-example"), EmbroideryTargets.conditionExample, key("sec5Original")))),
     ExerciseContainer(ElementId("nested-conditionals"), key("sec5NestedTitle"), List(
       prompt("nested-condition-prediction-question", "sec5NestedPredict"), answer("nested-condition-prediction"),
-      prompt("nested-condition-instructions", "sec5NestedRun"), recreate(ElementId("embroidery-nested-condition"), EmbroideryTargets.nestedShapes,
-        EmbroideryTargets.nestedExample),
+      prompt("nested-condition-instructions", "sec5NestedRun"), run("nested-condition-run", EmbroideryTargets.nestedExample, "nested-condition-prediction"),
       prompt("nested-condition-explanation-question", "sec5NestedExplain"), answer("nested-condition-explanation"))),
     ExerciseContainer(ElementId("conditions-in-patterns"), key("sec5Ex3Title"), List(
       prompt("alternate-instructions", "sec5Alternate"), recreate(ElementId("embroidery-alternate"), EmbroideryTargets.housePattern(2)),
@@ -499,9 +516,8 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
 
   private lazy val sixthSection: WorkbookSection = WorkbookSection.titled(ElementId("Section6"), key("sec6Title"), List(
     ExerciseContainer(ElementId("block-calls-itself"), key("sec6Ex1Title"), List(
-      prompt("recursion-intro", "sec6Introduction"), prompt("koch-example-instructions", "sec6Run"),
-      recreate(ElementId("embroidery-koch-example"), TurtleGraphic(CreateSharedSections.kochCommands(50, 0)), EmbroideryTargets.kochExample),
-      prompt("koch-prediction-question", "sec6Predict"), answer("koch-prediction"))),
+      prompt("recursion-intro", "sec6Introduction"), prompt("koch-prediction-question", "sec6Predict"), answer("koch-prediction"),
+      prompt("koch-example-instructions", "sec6Run"), run("koch-run", EmbroideryTargets.kochExample, "koch-prediction"))),
     CreateSharedSections.kochCurve,
     CreateSharedSections.kochSnowflake(),
     ExerciseContainer(ElementId("branching-star"), key("sec6Ex5Title"), List(

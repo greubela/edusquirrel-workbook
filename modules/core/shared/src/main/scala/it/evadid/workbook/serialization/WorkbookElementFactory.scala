@@ -35,6 +35,7 @@ import it.evadid.workbook.interactions.neuron.ThresholdNeuronInteraction
 import it.evadid.workbook.interactions.network.NetworkTrainingInteraction
 import it.evadid.workbook.interactions.table.AnswerTableInteraction
 import it.evadid.workbook.interactions.flowChain.FlowChainInteraction
+import it.evadid.workbook.interactions.predictRun.PredictRunInteraction
 import it.evadid.workbook.interactions.plot.CoordinatePlotInteraction
 import it.evadid.workbook.interactions.pixel.BinaryPixelInteraction
 import it.evadid.workbook.interactions.blockchain.SquareMiddleHashInteraction
@@ -168,7 +169,8 @@ object WorkbookElementFactory {
     ElementType("SqlCommandExercise", SqlCommandExercise.factory),
     ElementType("ProgrammingExercise", ProgrammingExercise.factory),
     ElementType("ProgrammingExerciseStage", ProgrammingExerciseStage.factory),
-    ElementType("FindLineProgrammingExercise", FindLineProgrammingExercise.factory)
+    ElementType("FindLineProgrammingExercise", FindLineProgrammingExercise.factory),
+    ElementType("PredictRunInteraction", PredictRunInteraction.factory)
   ))
 
   private lazy val byFactory: Map[WorkbookElementFactory[? <: WorkbookElement], ElementType] = registry.all.map(entry => entry.factory -> entry).toMap
@@ -237,6 +239,7 @@ object WorkbookElementFactory {
   private def blocking(waitingElements: Seq[WorkbookElementSerializable], alreadyParsed: Map[ElementId, WorkbookElement]): Map[ElementId, Set[ElementId]] = {
     val waiting = waitingElements.map(element => element.elementId -> registry.find(element.elementType).toRight(())
       .flatMap(_.factory.idsRequiredForDeserialization(element)).getOrElse(Set.empty[ElementId]).filterNot(alreadyParsed.contains)).toMap
+
     @tailrec
     def reaches(pending: List[ElementId], seen: Set[ElementId], target: ElementId): Boolean = pending match {
       case Nil => false
@@ -244,6 +247,7 @@ object WorkbookElementFactory {
       case id :: rest if seen.contains(id) => reaches(rest, seen, target)
       case id :: rest => reaches(waiting.getOrElse(id, Set.empty).toList ++ rest, seen + id, target)
     }
+
     val missing = waiting.filter((_, ids) => ids.exists(id => !waiting.contains(id)))
     if missing.nonEmpty then missing else waiting.filter((id, ids) => reaches(ids.toList, Set.empty, id))
   }
@@ -257,8 +261,8 @@ object WorkbookElementFactory {
       factory <- registry.find(element.elementType).map(_.factory)
         .toRight(SerializedException(s"Unknown element type '${element.elementType}'"))
       nested <- if pass.expandedIds.contains(element.elementId) then Right(Nil)
-        else WorkbookElementSerializable.all(factory.serializedElementKeysThatContainOtherSerializations(element).toSeq
-          .map(element.getElementsAsSerializableElement)).map(_.flatten)
+      else WorkbookElementSerializable.all(factory.serializedElementKeysThatContainOtherSerializations(element).toSeq
+        .map(element.getElementsAsSerializableElement)).map(_.flatten)
       required <- factory.idsRequiredForDeserialization(element)
       parsed <- if required.forall(alreadyParsed.contains) then constructed(factory, element, alreadyParsed).map(Some(_)) else Right(None)
     } yield (nested, parsed)
@@ -292,6 +296,7 @@ object WorkbookElementFactory {
         case None => reached(rest, found)
       }
     }
+
     UnreadableElement(element, reached(element.referencedIds.toList, Map.empty))(error)
   }
 }

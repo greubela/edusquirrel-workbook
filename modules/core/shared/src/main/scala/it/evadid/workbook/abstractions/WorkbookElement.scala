@@ -92,6 +92,9 @@ trait WorkbookInteractionElement[F <: InteractionFormat](using v: ValueOf[F]) ex
 
   val defaultValue: InteractionStateType
 
+  /** Whether the learner may step back to earlier answers; not where giving the answer is final. */
+  val offersEarlierAnswers: Boolean = true
+
   /** How `answer` is shown where it stands apart from its editor, such as in the task's chat: by default its plain text
     * ([[InteractionFormat.plainText]]), nothing for formats without one.
     */

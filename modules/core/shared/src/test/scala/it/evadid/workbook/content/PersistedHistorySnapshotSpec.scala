@@ -75,6 +75,7 @@ class PersistedHistorySnapshotSpec extends FunSuite {
     "workbookImageRecognition" -> "image-pixel-experiment",
     "workbookImageRecognition" -> "image-pool-neuron",
     "EmbroideryWorkbook" -> "embroidery-explore-counting",
+    "EmbroideryWorkbook" -> "embroidery-condition-run",
     "CompressionWorkbook" -> "answer-intro-ethics",
     "workbookPhishing" -> "phishing-unicode")
   private lazy val samples: Seq[WorkbookInteractionElement[? <: InteractionFormat]] =
@@ -84,9 +85,9 @@ class PersistedHistorySnapshotSpec extends FunSuite {
   private def sampleElement(workbook: String, element: String): WorkbookInteractionElement[? <: InteractionFormat] =
     workbooks.filter(_.workbookId == WorkbookId(workbook)) match {
       case Seq(only) => only.allInteractionsInThisInstance.filter(_.elementId == ElementId(element)) match {
-          case Seq(interaction) => interaction
-          case found => fail(s"$workbook has ${found.size} interactions $element, expected one")
-        }
+        case Seq(interaction) => interaction
+        case found => fail(s"$workbook has ${found.size} interactions $element, expected one")
+      }
       case found => fail(s"${found.size} workbooks $workbook, expected one")
     }
 

@@ -2,11 +2,13 @@ package it.evadid.workbook.elements.structure
 
 import it.evadid.workbook.elements.{DrawingSource, ProgramSource, WorkbookContent}
 import it.evadid.workbook.elements.WorkbookContent.DerivedContent
-import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
+import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookElement, WorkbookInteractionElement}
+import it.evadid.workbook.interactions.predictRun.PredictRunInteraction
 import it.evadid.workbook.interactions.programming.ProgrammingExercise
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.RecreateShapeGrader
 
-/** What the derived content of one workbook refers to. A reference names a programming exercise of the same workbook:
+/** What the content of one workbook refers to. A predicted run names the interaction that is its prediction
+  * ([[PredictRunInteraction]]), one of the same workbook. A reference of derived content names a programming exercise of the same workbook:
   * its answer ([[ProgramSource.AnswerOf]]), its recreate-shape target ([[DrawingSource.TargetOf]]) or one of its robot
   * worlds ([[it.evadid.workbook.elements.WorldSource]]). The own answer
   * ([[ProgramSource.OwnAnswer]]) exists only in a programming exercise's previews. [[problems]] lists every reference
@@ -16,6 +18,17 @@ final case class ContentReferences(elements: Seq[WorkbookElement]) {
 
   private lazy val exercises: Map[ElementId, ProgrammingExercise] =
     elements.collect { case exercise: ProgrammingExercise => exercise.elementId -> exercise }.toMap
+
+  private lazy val interactions: Map[ElementId, WorkbookInteractionElement[? <: InteractionFormat]] =
+    elements.collect { case interaction: WorkbookInteractionElement[?] => interaction.elementId -> interaction }.toMap
+
+  private lazy val runs: Seq[PredictRunInteraction] = elements.collect { case run: PredictRunInteraction => run }
+
+  /** The interaction `elementId`, whose answer is a prediction. */
+  def interaction(elementId: ElementId): Option[WorkbookInteractionElement[? <: InteractionFormat]] = interactions.get(elementId)
+
+  /** The runs the interaction `elementId` is the prediction of: once one was run, it can no longer be changed. */
+  def runsPredictedBy(elementId: ElementId): Seq[PredictRunInteraction] = runs.filter(_.prediction == elementId)
 
   /** The programming exercise `elementId`, whose answer [[ProgramSource.AnswerOf]] shows. */
   def exercise(elementId: ElementId): Option[ProgrammingExercise] = exercises.get(elementId)
@@ -28,7 +41,7 @@ final case class ContentReferences(elements: Seq[WorkbookElement]) {
     val ownAnswer = element.isInstanceOf[ProgrammingExercise]
     element.shownContents.flatMap(WorkbookContent.flattened).collect { case derived: DerivedContent => derived }
       .flatMap(derived => viewProblems(derived, ownAnswer)).distinct.map(problem => s"${element.elementId}: $problem")
-  }
+  } ++ runs.filter(run => interaction(run.prediction).isEmpty).map(run => s"${run.elementId}: no interaction ${run.prediction} as its prediction")
 
   private def viewProblems(derived: DerivedContent, ownAnswer: Boolean): Seq[String] =
     derived.view.problems ++ derived.view.programs.flatMap {
