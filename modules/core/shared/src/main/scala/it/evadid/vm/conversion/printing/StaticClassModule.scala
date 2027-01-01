@@ -32,8 +32,8 @@ private[conversion] object StaticClassModule {
       // A class without members, or one the program constructs or types a variable with, stays a class.
       def usedAsClass(owner: BeDefineClass) = program.subtree.exists {
         case call: BeFunctionCall => call.signature.kind == BeFunctionKind.Constructor(owner.reference)
-        case attribute: BeDefineAttribute => attribute.signature.attributeType == BeDataType.ClassType(owner.name)
-        case variable: BeDefineVariable => variable.variableType == BeDataType.ClassType(owner.name)
+        case attribute: BeDefineAttribute => attribute.signature.attributeType.classes(owner.name)
+        case variable: BeDefineVariable => variable.variableType.classes(owner.name)
         case _ => false
       }
 

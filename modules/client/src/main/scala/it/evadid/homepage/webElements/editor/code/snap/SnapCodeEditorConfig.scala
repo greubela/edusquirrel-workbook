@@ -1,6 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.snap
 
-import it.evadid.vm.code.defining.{BeFunctionSignature, BeIntrinsic, BeReference}
+import it.evadid.vm.code.defining.{BeFunctionSignature, BeIntrinsic}
 import it.evadid.core.datastructures.language.AppLanguage.{English, Python}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.naming.CodeRepresentationConfig
@@ -120,7 +120,6 @@ object SnapCodeEditorConfig:
     import it.evadid.vm.execution.turtle.TurtleOperations
     import it.evadid.vm.modules.RobotFunctionality
     import it.evadid.vm.conversion.dependencies.KnownDependencies
-    import it.evadid.vm.code.defining.{BeFunctionSignature, BeReference}
     val functions = config.availableFunctions.map(_.signature)
 
     def commandSelectors(offered: Seq[BeFunctionSignature]): Seq[String] = {

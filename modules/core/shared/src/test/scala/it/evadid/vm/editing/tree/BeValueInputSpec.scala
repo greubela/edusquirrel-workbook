@@ -1,9 +1,11 @@
 package it.evadid.vm.editing.tree
 
+import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.BeProgram
+import it.evadid.vm.state.ProgrammingState
 import it.evadid.vm.code.controlStructures.BeRepeatNr
 import it.evadid.vm.code.defining.{BeDefineVariable, BeFunctionSignature}
-import it.evadid.vm.code.usage.{BeAssignVariable, BeUseValue}
+import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
 import it.evadid.vm.code.controlStructures.BeSequence
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.naming.BeEntityName
@@ -57,6 +59,14 @@ class BeValueInputSpec extends FunSuite {
   test("folded text stays a quoted literal of its text, its quotes escaped and digits still text") {
     assertEquals(BeValueInput.parse(BeProgram.empty, BeDataType.String, """"a\"" + "b""""), Right(value(StringLiteral.quote("a\"b"))))
     assertEquals(BeValueInput.parse(BeProgram.empty, BeDataType.String, "str(1 + 2)"), Right(value(StringLiteral.quote("3"))))
+  }
+
+  test("a class's method is no function a value can call without an object") {
+    val program = BeProgram(ProgrammingState.fromRaw("class Box:\n    def area(self) -> int:\n        return 4\n\nprint(Box().area())", Python).toBeExpression.expression)
+    assert(BeValueInput.parse(program, BeDataType.Int, "area()").forall(_.subtree.forall {
+      case call: BeFunctionCall => call.signature.owner.isEmpty
+      case _ => true
+    }))
   }
 
   test("unions accept any member literal and reject values fitting none") {

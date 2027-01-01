@@ -24,7 +24,7 @@ private[conversion] object EmptyCheck {
 
   private def isText(value: BeExpression): Boolean = value.staticInformationExpression.staticType == BeDataType.String
 
-  /** `not value` where `value`, read from a call, is such a comparison, as its opposite: `!s.isEmpty()` is `s != ""`. */
+  /** `not value` where `value`, which a call was read as, is a comparison with `==`, as its opposite: `!s.isEmpty()` is `s != ""`. */
   def negated(value: BeExpression): Option[BeExpression] = value match {
     case call: BeFunctionCall if CoreLibrary.operator("==").contains(call.signature) => call.arguments match {
       case Seq(left, right) => CoreLibrary.operation("!=", left, right)

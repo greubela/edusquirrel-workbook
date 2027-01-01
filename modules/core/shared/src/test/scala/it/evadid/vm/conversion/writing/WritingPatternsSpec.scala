@@ -49,6 +49,13 @@ class WritingPatternsSpec extends FunSuite {
     assertEquals(LanguageProfile.of(Java).flatMap(_.writer).get.written(English).steps.map(_.id.value), Vector("be-to-java"))
   }
 
+  test("an attribute's value made for each object is assigned in the constructor, apart from a parameter of the name it uses") {
+    val shelf = "class Shelf {\n    java.util.List<Integer> items = new java.util.ArrayList<>(java.util.List.of(Main.size));\n    int count;\n    Shelf(int size) {\n        count = size;\n    }\n}\n" +
+      "class Main {\n    static int size = 7;\n    public static void main(String[] args) {\n        System.out.println(new Shelf(2).items.get(0));\n    }\n}"
+    val python = ProgrammingState.fromRaw(shelf, Java).toPythonCode
+    assert(python.contains("    items: list[int]\n\n    def __init__(self, size_2: int):\n        self.items = [size]\n        self.count = size_2"), python)
+  }
+
   test("a pattern without its subject changes nothing and reports nothing") {
     val python = ProgrammingState.fromRaw("x = 1\nprint(x)\n", Python)
     val plain = python.toBeExpression.expression

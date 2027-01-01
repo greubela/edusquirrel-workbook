@@ -114,8 +114,9 @@ object BeValueInput {
     } yield edited
   }
 
+  /** The program's functions a call without a receiver can name: none of its classes' methods. */
   private def definitions(program: BeProgram): Seq[BeDefineFunction] =
-    program.fullProgram.subtree.collect { case definition: BeDefineFunction => definition }
+    program.fullProgram.subtree.collect { case definition: BeDefineFunction if definition.signature.owner.isEmpty => definition }
 
   /** Calls to functions the program defines use those definitions, matched by name and number of inputs. */
   private def bound(expression: BeExpression, defined: Seq[BeDefineFunction]): BeExpression = expression match {

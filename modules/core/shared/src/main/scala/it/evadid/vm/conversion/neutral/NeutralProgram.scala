@@ -342,12 +342,12 @@ private[conversion] object NeutralExpression {
     go(expression)
   }
 
-  /** Whether `name` is the current object in a call's path (Python `self`, Java `this`). */
-  def isSelf(name: String): Boolean = name == "self" || name == "this"
+  /** The names of the current object in a call's path: Python's `self`, Java's `this`. */
+  val selfNames: Set[String] = Set("self", "this")
 
-  /** What the names of `path` read, each but the first a member of the one before. */
-  def read(path: Seq[String]): NeutralExpression =
-    path.tail.foldLeft[NeutralExpression](if isSelf(path.head) then Self else Name(path.head))(Member(_, _))
+  /** What the names of `path` read, each but the first a member of the one before; `self` names the current object. */
+  def read(path: Seq[String], self: Set[String] = selfNames): NeutralExpression =
+    path.tail.foldLeft[NeutralExpression](if self(path.head) then Self else Name(path.head))(Member(_, _))
 
   /** The value of a whole-number literal, possibly negated. */
   def wholeNumber(expression: NeutralExpression): Option[Int] = expression match {

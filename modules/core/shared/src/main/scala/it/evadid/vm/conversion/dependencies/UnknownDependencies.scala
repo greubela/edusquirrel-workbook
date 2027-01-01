@@ -1,16 +1,16 @@
 package it.evadid.vm.conversion.dependencies
 
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.controlStructures.{BeForEach, BeSequence}
+import it.evadid.vm.code.controlStructures.{BeFor, BeForEach}
 import it.evadid.vm.code.defining.{
   BeAttributeSignature, BeDefineAttribute, BeDefineClass, BeDefineFunction, BeDefineVariable, BeFunctionKind,
   BeFunctionSignature, BeReference, BeUnknownDependency
 }
-import it.evadid.vm.code.controlStructures.BeFor
 import it.evadid.vm.code.errors.BeExpressionUnsupported
 import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall}
 import it.evadid.vm.naming.{BeEntityName, SourceNames}
 import it.evadid.vm.types.BeDataType
+import it.evadid.vm.conversion.neutral.NeutralExpression
 
 /** Finds the calls a program makes into code that neither the program nor a configured dependency defines,
   * and derives the [[BeUnknownDependency]] that would let the program compile.
@@ -56,7 +56,7 @@ object UnknownDependencies {
       case loop: BeForEach => loop.variable.name
       case definition: BeDefineClass => definition.name
     } ++ nodes.collect { case definition: BeDefineFunction => definition.signature.inputs.map(_.name) }.flatten)
-      .map(_.universalInterpretation()).toSet ++ Set("self", "this")
+      .map(_.universalInterpretation()).toSet ++ NeutralExpression.selfNames
     nodes.collect { case BeExpressionUnsupported(text, _, _, _) => text }.flatMap(attributeSource)
       .filterNot(path => bound(BeEntityName.fromCodeString(path.takeWhile(_ != '.')).universalInterpretation()))
       .map(path => UnknownAttribute(path.split('.').toSeq)).distinct

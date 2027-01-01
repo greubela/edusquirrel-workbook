@@ -144,8 +144,6 @@ private[vm] object CoreLibrary {
 
   lazy val builtinFunctionDefinitions: List[NamedFunction] = standardFunctions ++ IntrinsicSpellings.themes.flatMap(_.definitions).toList
 
-  val operatorDefinitions: List[BeFunctionSignature] = operatorDefinitionsWithSymbols.map(_._2)
-
   /** The first definition of the binary operator `symbol`. */
   def operator(symbol: String): Option[BeFunctionSignature] =
     operatorDefinitionsWithSymbols.collectFirst { case (`symbol`, function) if function.inputs.size == 2 => function }

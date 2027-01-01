@@ -8,8 +8,8 @@ import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Python
 import it.evadid.core.datastructures.language.MessageText
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.BeSequence
-import it.evadid.vm.code.usage.{BeAssignMember, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeUseValue}
-import it.evadid.vm.types.{BeDataValueLiteral, BeDataValueUnit}
+import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeUseValue}
+import it.evadid.vm.types.{BeDataValueLiteral, BeDataValueUnit, BeUseValueReference}
 import it.evadid.vm.conversion.layer.Messages
 import it.evadid.vm.conversion.writing.{NamesKeptApart, WritingPattern, WritingRewrite}
 import it.evadid.vm.naming.BeEntityName
@@ -146,10 +146,35 @@ private[conversion] object PythonWritingPatterns {
       if values.isEmpty then owner else {
         val assignments = values.flatMap(attribute =>
           attribute.initValue.map(BeAssignMember(BeCurrentInstance(owner.reference), attribute.signature, _)))
-        val constructor = owner.constructor.getOrElse(owner.construction.defined())
+        val constructor = keptApart(owner.constructor.getOrElse(owner.construction.defined()), values.flatMap(_.initValue))
         owner.copy(attributes = owner.attributes.map(attribute => if values.contains(attribute) then attribute.copy(initValue = None) else attribute),
           constructor = Some(constructor.copy(body = BeSequence.optionalBody(assignments ++ constructor.body.body))))
       }
+    }
+
+    /** `constructor` with each parameter renamed that is called like a variable or function `values` use, which means
+      * another one: `size` is `size_2`.
+      */
+    private def keptApart(constructor: BeDefineFunction, values: Seq[BeExpression]): BeDefineFunction = {
+      def names(expressions: Seq[BeExpression]) = expressions.flatMap(_.subtree).collect {
+        case BeUseValue(BeUseValueReference(variable), _) => variable.name
+        case variable: BeDefineVariable => variable.name
+        case call: BeFunctionCall => call.signature.name
+      }.map(_.universalInterpretation()).toSet
+
+      val inputs = constructor.signature.inputs
+      val used = names(values)
+      val taken = used ++ names(Seq(constructor.body)) ++ inputs.map(_.name.universalInterpretation())
+      val renamed = inputs.filter(input => used(input.name.universalInterpretation())).map(input => input.name -> Iterator.from(2)
+        .map(index => BeEntityName.fromCodeString(s"${input.name.universalInterpretation()}_$index")).find(name => !taken(name.universalInterpretation())).get).toMap
+
+      def rename(variable: BeDefineVariable) = renamed.get(variable.name).fold(variable)(name => variable.copy(name = name))
+
+      if renamed.isEmpty then constructor else constructor.copy(signature = constructor.signature.copy(inputs = inputs.map(rename)),
+        body = BeSequence.optionalBody(constructor.body.body.map(BeExpression.rewritten(_) {
+          case BeUseValue(BeUseValueReference(variable), context) => BeUseValue(BeUseValueReference(rename(variable)), context.map(rename))
+          case assignment: BeAssignVariable => assignment.copy(target = rename(assignment.target))
+        }).toList))
     }
   }
 

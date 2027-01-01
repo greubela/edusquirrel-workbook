@@ -102,7 +102,7 @@ private[binding] final class CallBinding(language: ProgrammingLanguage, syntax: 
               ParseStep.pure(unbound(name, arguments, UnsupportedReason.InstanceMethodNeedsObject(name)))
             case Some(method) => bind(name, method, arguments)
           }
-          case None if E.isSelf(path.head) ||
+          case None if E.selfNames(path.head) ||
             context.lookupVariable(path.head).exists(variable =>
               variable.variableType == BeDataType.String || context.classForType(variable.variableType).nonEmpty || CallBinding.isCollection(variable.variableType)) =>
             val receiver = E.read(path.init)

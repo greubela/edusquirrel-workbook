@@ -90,7 +90,10 @@ private[vm] object BeToJava {
     private val nodes = root.subtree
     /** Counters of counting loops, which Java declares as `int`. */
     private val loopCounters: Set[BeDefineVariable] = nodes.collect { case loop: BeFor => loop.variable }.toSet
-    private val usedNames: Set[String] = nodes.collect { case variable: BeDefineVariable => javaName(variable) }.toSet
+    private val usedNames: Set[String] = nodes.collect {
+      case variable: BeDefineVariable => javaName(variable)
+      case attribute: BeDefineAttribute => entityName(attribute.signature.name)
+    }.toSet
     private val statements: Seq[BeExpression] = root match {
       case BeStartProgram(Some(body)) => body.body
       case body: BeSequence => body.body

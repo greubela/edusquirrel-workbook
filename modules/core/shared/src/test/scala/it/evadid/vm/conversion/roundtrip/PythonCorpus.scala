@@ -265,6 +265,8 @@ object PythonCorpus {
     supported("class using a class", py("class A:", "    def __init__(self):", "        self.v = 1", "class B:", "    def __init__(self):",
       "        self.a = A()", "print(B().a.v)")),
     supported("empty class", py("class Empty:", "    pass", "e = Empty()", "print(1)")),
+    supported("class attribute named like a loop counter", py("from typing import ClassVar", "class Club:", "    i: ClassVar[int] = 0", "    @staticmethod",
+      "    def grow():", "        for _ in range(3):", "            Club.i = Club.i + 1", "Club.grow()", "print(Club.i)")),
     supported("field default", py("class C:", "    size: int = 3", "print(C().size)")),
     supported("linked list of untyped objects", py("class Node:", "    def __init__(self, value):", "        self.value = value", "        self.next = None",
       "class Chain:", "    def __init__(self):", "        self.head = None", "    def add(self, value):", "        node = Node(value)", "        node.next = self.head",

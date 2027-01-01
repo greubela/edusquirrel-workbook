@@ -282,7 +282,7 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
         case E.Call(Seq(name), _) => name
         case E.Construct(name, _) => name
       }.flatMap(context.lookupClass).map(owner => BeDataType.ClassType(owner.name))
-      val fieldType = field.typeHint.map(dataType).orElse(constructed).orElse(value.map(run => inferredType(run._1)).filter(_ != BeDataType.Unit)).getOrElse(BeDataType.AnyType)
+      val fieldType = field.typeHint.map(dataType).orElse(constructed).orElse(value.flatMap(run => startingType(run._1))).getOrElse(BeDataType.AnyType)
       val initial = Option.when(field.initial.nonEmpty)(value).flatten
       val reported = typeReported(definition.name, field, fieldType, done.exists(_.signature.name.universalInterpretation() ==
         BeEntityName.fromCodeString(field.name).universalInterpretation()), sources)
@@ -291,6 +291,9 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
     }
     (read.distinctBy(_.signature.reference).toList.sortBy(_.signature.name.universalInterpretation()), sources)
   }
+
+  /** The type an attribute that starts as `value` takes from it; none from `None`. */
+  private def startingType(value: BeExpression): Option[BeDataType] = Some(inferredType(value)).filter(_ != BeDataType.Unit)
 
   /** Static attributes in source order: each initializer runs once, in order, and may read the ones before it and call
     * the class's methods, which the class (registered with those) offers as `Owner.name`.
@@ -303,7 +306,7 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
     val (read, after) = definition.fields.filter(_.isStatic).foldLeft((Vector.empty[BeDefineAttribute], sources)) { case ((done, sources), field) =>
       val fieldContext = context.child().registerClass(definition.name, owner.copy(staticAttributes = done.toList)).withSources(_ => sources)
       val value = field.initial.map(expression(_).run(fieldContext))
-      val fieldType = field.typeHint.map(dataType).orElse(value.map(run => inferredType(run._1))).getOrElse(BeDataType.AnyType)
+      val fieldType = field.typeHint.map(dataType).orElse(value.flatMap(run => startingType(run._1))).getOrElse(BeDataType.AnyType)
       val reported = typeReported(definition.name, field, fieldType, seen = false, sources)
       (done :+ BeDefineAttribute(BeAttributeSignature(owner.reference, BeEntityName.fromCodeString(field.name), fieldType, field.visibility), value.map(_._1)),
         value.fold(reported)((built, after) => fieldSource(field, built, after.sources)))

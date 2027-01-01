@@ -48,7 +48,7 @@ private[vm] object ListIntrinsics extends IntrinsicTheme {
   /** Python's removals without a position from a list whose receiver can be read twice ([[ListFunctionality.Removal]],
     * which defines them and reads them back for the writer): `xs.remove(v)` is [[ListFunctionality.removingFirst]],
     * `xs.pop()` is `xs.pop(len(xs) - 1)`. Then a list's methods; its
-    * functions (`index_of`) and the length function of texts and collections ([[lengthFunction]]).
+    * functions (`index_of`), the length function of texts and collections ([[lengthFunction]]) and their [[EmptyCheck]].
     */
   override private[conversion] val resolutions: Seq[TypedResolution] = Seq(
     (language, use) => use match {
@@ -67,7 +67,8 @@ private[vm] object ListIntrinsics extends IntrinsicTheme {
     (language, use) => use match {
       case TypedUse.Function(name, arguments) => function(language, name, arguments).orElse(length(language, name, arguments))
       case _ => None
-    })
+    },
+    EmptyCheck.resolution)
 
   /** The function `language` writes the list operation `intrinsic` as, taking the list first ([[functions]]). */
   def functionName(language: ProgrammingLanguage, intrinsic: BeIntrinsic): Option[String] =

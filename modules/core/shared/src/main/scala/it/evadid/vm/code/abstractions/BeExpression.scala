@@ -14,7 +14,6 @@ import upickle.default.*
 import scala.reflect.ClassTag
 import it.evadid.core.datastructures.language.AppLanguage
 import scala.deriving.Mirror
-import it.evadid.vm.types.BeScope
 import it.evadid.vm.modules.BeModule
 import it.evadid.core.util.io.serializer.DefaultSerializer
 

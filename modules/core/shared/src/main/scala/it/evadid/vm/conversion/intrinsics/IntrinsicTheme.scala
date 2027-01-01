@@ -6,7 +6,6 @@ import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.{BeDataType, StringLiteral}
 import it.evadid.vm.conversion.neutral.{NeutralExpression, NeutralOperator}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
-import it.evadid.vm.code.abstractions.BeExpression
 
 import scala.collection.immutable.ListMap
 
@@ -100,8 +99,6 @@ trait NamedIntrinsicTheme extends IntrinsicTheme {
 private[intrinsics] object IntrinsicTheme {
   def function(name: String, parameters: Seq[(String, BeDataType)],
       output: BeDataType, intrinsic: BeIntrinsic): (String, BeFunctionSignature) = {
-    import it.evadid.vm.code.defining.{BeFunctionSignature, BeDefineVariable}
-    import it.evadid.vm.naming.BeEntityName
     name -> BeFunctionSignature.function(BeEntityName.fromLiteral(name),
       parameters.map((name, kind) => BeDefineVariable(BeEntityName.fromLiteral(name), kind)).toList,
       Some(BeDefineVariable(BeEntityName.fromLiteral("result"), output)), Some(intrinsic))

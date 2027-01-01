@@ -1,13 +1,14 @@
 package it.evadid.workbook.interactions.programming
 
-import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable, BeDependency}
+import it.evadid.vm.code.defining.{BeAttributeSignature, BeDefineFunction, BeDefineVariable, BeDependency}
 import it.evadid.core.util.io.JsonText
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported}
-import it.evadid.vm.code.usage.{BeFunctionCall}
+import it.evadid.vm.code.controlStructures.{BeFor, BeForEach}
+import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeFunctionCall, BeMemberAccess, BeUseValue}
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.types.BeDataType
+import it.evadid.vm.types.{BeDataType, BeUseValueReference}
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackEntity, FeedbackRunningBehavior, InteractionEditorLabel}
 import it.evadid.workbook.abstractions.grading.*
 import it.evadid.vm.state.ProgrammingState
@@ -93,21 +94,33 @@ object ProtectedFunctionsGrader {
     expression
   }
 
-  /** `function`'s parameters and body, the body as its persisted `BeExpression` with calls reduced to their signatures
+  /** `function`'s parameters and body, the body as its persisted `BeExpression` without inferred types ([[withoutTypes]])
     * (data types hold functions, which case-class equality compares by identity).
     */
   private[programming] def signature(function: BeDefineFunction): (Seq[String], String) =
-    (function.signature.inputs.map(_.name.universalInterpretation()), JsonText.write[BeExpression](callsBySignature(function.body)))
+    (function.signature.inputs.map(_.name.universalInterpretation()), JsonText.write[BeExpression](withoutTypes(function.body)))
 
   private def signatures(dependency: BeDependency): Set[(String, Seq[String], String)] =
     ProgrammingEditorConfig.functions(dependency).map(function => (AllowedChanges.label(function.signature.reference), signature(function)))
       .map((label, compared) => (label, compared._1, compared._2)).toSet
 
-  /** `expression` with every call's signature reduced to what names its function ([[BeFunctionSignature.reference]]): a
-    * body compares equal whatever types are inferred for the functions it calls from theirs.
+  /** `expression` without the types of its variables and of the functions and attributes it uses: they may be inferred
+    * from the rest of the program, so a body compares equal whatever changes there.
     */
-  private[programming] def callsBySignature(expression: BeExpression): BeExpression =
-    BeExpression.withChildren(expression)(callsBySignature) match {
+  private[programming] def withoutTypes(expression: BeExpression): BeExpression = {
+    def untyped(variable: BeDefineVariable) = variable.copy(variableType = BeDataType.AnyType)
+
+    def unresolved(attribute: BeAttributeSignature) = attribute.copy(attributeType = BeDataType.AnyType)
+
+    BeExpression.withChildren(expression)(withoutTypes) match {
+      case variable: BeDefineVariable => untyped(variable)
+      case assignment: BeAssignVariable => assignment.copy(target = untyped(assignment.target))
+      case BeUseValue(BeUseValueReference(variable), context) => BeUseValue(BeUseValueReference(untyped(variable)), context.map(untyped))
+      case value: BeUseValue => value.copy(contextIfKnown = value.contextIfKnown.map(untyped))
+      case loop: BeFor => loop.copy(variable = untyped(loop.variable))
+      case loop: BeForEach => loop.copy(variable = untyped(loop.variable))
+      case access: BeMemberAccess => access.copy(attribute = unresolved(access.attribute))
+      case assignment: BeAssignMember => assignment.copy(attribute = unresolved(assignment.attribute))
       case call: BeFunctionCall =>
         val parameters = call.signature.inputs.indices.toList.map(index =>
           BeDefineVariable(BeEntityName.fromUniversalNameInParts(s"arg$index"), BeDataType.AnyType))
@@ -115,6 +128,7 @@ object ProtectedFunctionsGrader {
           .flatMap((parameter, positional) => call.parameterValueMap.get(parameter).map(positional -> _)).toMap)
       case other => other
     }
+  }
 
   /** The grader's title. */
   val description: LanguageMapContentId = InteractionEditorLabel.ProgrammingEditor("ProtectedFunctionsGraderDescription")

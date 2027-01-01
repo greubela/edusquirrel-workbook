@@ -46,6 +46,7 @@ object GdpDeployedProgram {
       availableDependencies: Set[BeDependency], hash: String) extends ConvertibleToProgrammingState.LegacyProgrammingState
 
   object DeployedAnswer {
+    /** The source with its key `Text`, as saved answers hold it. */
     private enum SavedSource derives ReadWriter {
       @upickle.implicits.key("Text")
       case Text(text: String, language: AppLanguage.ProgrammingLanguage)

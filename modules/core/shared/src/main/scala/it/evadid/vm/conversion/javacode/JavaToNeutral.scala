@@ -718,12 +718,10 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
   /** Resolves implicit `this` and `this.` prefixes of a dotted path. */
   private def qualified(path: Seq[String], scope: Scope): NeutralExpression =
     path match {
-      case Seq("this") => E.Self
       case Seq(only) if !scope.locals.contains(only) && scope.owner.exists(_.fields.get(only).exists(_.isStatic)) =>
         E.Member(E.Name(scope.owner.get.name), only)
       case Seq(only) if !scope.locals.contains(only) && scope.owner.exists(owner => owner.fields.contains(only) && !owner.isStatic) => E.Member(E.Self, only)
-      case Seq(only) => E.Name(only)
-      case head +: rest => rest.foldLeft[NeutralExpression](if head == "this" then E.Self else E.Name(head))(E.Member(_, _))
+      case _ => E.read(path, Set("this"))
     }
 
   private def call(rawPath: Seq[String], arguments: Seq[NeutralExpression], scope: Scope): NeutralExpression = {
