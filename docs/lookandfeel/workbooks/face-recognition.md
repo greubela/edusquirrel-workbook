@@ -24,7 +24,7 @@ stay German. Remaining source content: [migration inventory](../../project/digit
 - The areas of the point figure are marked by colouring its points ([groups of points](../point-groups.md)); the number
   of groups set there answers how many people they belong to.
 - The task on the choice of k has the figure of the votes as a slideshow, a slide for each k from 1 to 7. They show
-  blue, a tie and red in turn, and blue again for 7. It stands after the votes task, whose answers it shows.
+  blue for 1 and 7, red for 3 and 5, and a tie for every even k. It stands after the votes task, whose answers it shows.
 - The source of "9 von 10 Fällen" is unknown, so the text states it as an assumption, not as a result.
 - The three press photos of failed recognitions are links to their sources, not pictures. The LFW portraits are shown
   as in the original.

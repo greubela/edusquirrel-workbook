@@ -216,7 +216,7 @@
   "testKnnThreeLabels": "knn() ordnet [5, 5] mit k = 3 unter drei Kennzeichnungen richtig zu: C.",
   "s8Title": "Anwendung an echten Bilddaten",
   "s8Intro": {
-    "markdown": "Wir sind mit den technischen Grundlagen nun fertig und haben auch bereits einige Fehlerquellen kennengelernt, die dafür sorgen können, dass beim Prozess der Gesichtserkennung etwas schiefläuft. Jetzt betrachten wir einige dieser Dinge an echten Bilddaten und werden sehen, dass diese größtenteils funktionieren, aber nicht immer."
+    "markdown": "Wir sind mit den technischen Grundlagen nun fertig und haben auch bereits einige Fehlerquellen kennengelernt, die dafür sorgen können, dass beim Prozess der Gesichtserkennung etwas schiefläuft. Jetzt betrachten wir einige dieser Dinge an echten Bilddaten und werden sehen, dass manches davon funktioniert, aber längst nicht alles."
   },
   "s8VectorsLead": {
     "markdown": "**Bilder zu Wertevektoren:** Bei den meisten Gesichtern hat das Erstellen der Wertevektoren problemlos funktioniert, aber es gab auch ein paar Fälle, wo es fehlgeschlagen ist."
@@ -276,7 +276,7 @@
   },
   "s8ReasonsTitle": "Gründe für Fehlzuordnungen",
   "s8Reasons": {
-    "markdown": "Einer der Hauptgründe dafür, dass der Algorithmus hier nur teilweise gut funktioniert, ist die Wahl der Abstandsfunktion. Der Abstand zwischen den Gattern wurde mithilfe des euklidischen Abstands zwischen jedem Punkt paarweise bestimmt. Eine andere Abstandsfunktion würde die Trefferquote erhöhen, trotzdem würden Fehlzuordnungen passieren. Einer der Hauptgründe dafür ist, dass der verwendete Datensatz verhältnismäßig klein ist und wenig Variation enthält."
+    "markdown": "Einer der Hauptgründe dafür, dass der Algorithmus hier nur teilweise gut funktioniert, ist die Wahl der Abstandsfunktion. Der Abstand zwischen den Gattern wurde mithilfe des euklidischen Abstands zwischen jedem Punkt paarweise bestimmt. Eine besser passende Abstandsfunktion könnte die Trefferquote erhöhen, trotzdem würden Fehlzuordnungen passieren. Einer der Hauptgründe dafür ist, dass der verwendete Datensatz verhältnismäßig klein ist und wenig Variation enthält."
   },
   "s9Title": "Gesellschaftliche Reflexion",
   "s9Uses": {

@@ -7,7 +7,7 @@ import it.evadid.vm.conversion.neutral.NeutralStatement as S
 import it.evadid.vm.conversion.neutral.{NeutralFunctionKind, NeutralStatement, NeutralType}
 import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.diagnostics.CodeLocation
-import it.evadid.vm.naming.BeEntityName
+import it.evadid.vm.naming.{BeEntityName, ErrorKind}
 
 /** What inheriting means in every language, read before the shared tree is built: which classes have a shared form, that a
   * class declares only what it adds to its superclass, and that a constructor of a class with a superclass calls the
@@ -91,7 +91,9 @@ private[binding] object Inheritance {
 
   /** The superclass of `owner` that is no supported class of the program, or that inherits from `owner` itself. */
   private def unknownSuperclass(owner: S.ClassDef, classes: Map[String, S.ClassDef]): Option[UnsupportedReason] =
-    lineage(owner, classes).last.superclass.map(_ => UnsupportedReason.SuperclassUnknown(owner.superclass.mkString))
+    lineage(owner, classes).last.superclass.map(superclass =>
+      if ErrorKind.named(BeEntityName.fromCodeString(superclass)).nonEmpty then UnsupportedReason.OwnErrorClass
+      else UnsupportedReason.SuperclassUnknown(owner.superclass.mkString))
 
   private def declarationReason(owner: S.ClassDef, classes: Map[String, S.ClassDef]): Option[UnsupportedReason] = {
     val fields = inheritedFields(owner, classes).map(_.name)

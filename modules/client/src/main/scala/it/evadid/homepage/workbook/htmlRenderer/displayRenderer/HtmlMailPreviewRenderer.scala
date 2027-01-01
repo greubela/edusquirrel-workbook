@@ -13,7 +13,7 @@ import it.evadid.workbook.interactions.mailbox.MailboxState
   */
 object HtmlMailPreviewRenderer extends LineBasedRenderingFactory[MailPreview] {
   override protected def createRendering(fullInfo: FullInfo, preview: MailPreview): AtomarLineRendering = {
-    val controller = new MailboxEditorController(Var(MailboxState.initial(Seq(preview.mail))), allowCompose = false)
+    val controller = new MailboxEditorController(Var(MailboxState.initial(Seq(preview.mail))), Seq(preview.mail), allowCompose = false)
     val name = MailViewer.texts(fullInfo, preview.mail).map(_.subject)
     val mail = div(cls := "mail-simulator mail-preview-card",
       MailViewer(fullInfo, controller, preview.mail, preview.account, preview.imageDirectory),

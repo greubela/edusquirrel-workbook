@@ -33,10 +33,12 @@ object SourceNames {
     * `WritingPatternsSpec` checks that every call the writers spell this way is listed.
     */
   val libraryNames: Map[ProgrammingLanguage, Set[String]] = Map(
-    Python -> Set("Any", "ClassVar", "abs", "bool", "chr", "date", "dict", "float", "input", "int", "len", "list", "math", "max", "min",
-      "ord", "pow", "print", "randint", "random", "range", "set", "sqrt", "str", "sys", "turtle"),
-    Java -> Set("ArrayList", "Arrays", "Boolean", "Character", "Collections", "Date", "Double", "HashMap", "HashSet", "Integer",
-      "LinkedHashMap", "LinkedHashSet", "List", "Map", "Math", "Object", "Set", "String", "System", "Void"),
+    Python -> (Set("Any", "ClassVar", "abs", "bool", "chr", "date", "dict", "float", "input", "int", "len", "list", "math", "max", "min",
+      "ord", "pow", "print", "randint", "random", "range", "set", "sqrt", "str", "sys", "turtle") ++
+      ErrorNames.classesOf(Python).keySet),
+    Java -> (Set("ArrayList", "Arrays", "Boolean", "Character", "Collections", "Date", "Double", "HashMap", "HashSet", "Integer",
+      "LinkedHashMap", "LinkedHashSet", "List", "Map", "Math", "Object", "Set", "String", "System", "Void") ++
+      ErrorNames.classesOf(Java).keySet),
     ArduinoC -> Set("HIGH", "INPUT", "LOW", "OUTPUT", "PI", "Serial", "String", "abs", "analogRead", "analogWrite", "delay",
       "digitalRead", "digitalWrite", "max", "millis", "min", "pinMode", "random", "sqrt"))
 
@@ -86,7 +88,7 @@ object SourceNames {
     if keptApart(name, language).nonEmpty then apart(name) else name
 
   /** `name` kept apart: with a trailing underscore (`new` → `new_`), which writers and reading add
-    * ([[it.evadid.vm.conversion.intrinsics.IntrinsicSpellings.reservedNames]]).
+    * ([[it.evadid.vm.conversion.intrinsics.SharedOperations.reservedNames]]).
     */
   def apart(name: String): String = name + "_"
 

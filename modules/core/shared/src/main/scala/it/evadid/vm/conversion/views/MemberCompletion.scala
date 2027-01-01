@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.code.defining.BeVisibility
 import it.evadid.vm.conversion.binding.TypeEvidence
-import it.evadid.vm.conversion.intrinsics.IntrinsicSpellings
+import it.evadid.vm.conversion.intrinsics.SharedOperations
 import it.evadid.vm.conversion.layer.*
 import it.evadid.vm.conversion.neutral.NeutralType
 import it.evadid.vm.conversion.views.MemberAccess.Step
@@ -42,7 +42,7 @@ object CodeCompletion {
   * steps through the declared types of locals ([[Scopes.locals]]), fields, method results and classes of the program's
   * texts and its libraries' API stubs, as their declarations read them ([[ParameterDeclaration.declaredType]]). A
   * class's members are those its declarations hold, its bases' included; a built-in value's are the methods the binder
-  * reads for its type ([[IntrinsicSpellings.methodsOf]]), so only operations with a shared form are offered. A receiver
+  * reads for its type ([[SharedOperations.methodsOf]]), so only operations with a shared form are offered. A receiver
   * whose type is not declared has none: nothing is guessed.
   *
   * Binding resolves members too ([[it.evadid.vm.conversion.binding.CallBinding.memberAccess]]); completion resolves
@@ -182,8 +182,9 @@ private[conversion] object MemberCompletion {
       case (Receiver.Value(dataType), _) => ofClass(dataType) match {
         case Some(owner) => member(fields(owner, static = false), methods(owner, static = false), step)
         case None => step match {
-          case Step.Name(name) => IntrinsicSpellings.attributesOf(here.language, dataType).find(_._1 == name).map(found => Receiver.Value(found._2))
-          case Step.Call(name) => IntrinsicSpellings.methodsOf(here.language, dataType).find(_._1 == name).flatMap(_._2.output)
+          case Step.Name(name) => SharedOperations.attributesOf(here.language, dataType).find(_._1 == name).flatMap(_._2.output)
+            .map(output => Receiver.Value(output.variableType))
+          case Step.Call(name) => SharedOperations.methodsOf(here.language, dataType).find(_._1 == name).flatMap(_._2.output)
             .map(output => Receiver.Value(output.variableType))
           case Step.Index => None
         }
@@ -240,7 +241,7 @@ private[conversion] object MemberCompletion {
       val lacking = place.unavailable.flatMap((module, reach) =>
         module.toVector ++ reach.declarations.classes.map(_.name) ++ reach.declarations.functions.map(_.name)).toSet
       // Java calls a shared built-in through a class it always has (`Math.abs`), Python through a module it imports.
-      val shared = IntrinsicSpellings.calls(here.language).collect {
+      val shared = SharedOperations.calls(here.language).collect {
         case Seq(function) if function.headOption.exists(_.isLetter) => CodeCompletion(function, Kind.Function, "")
         case Seq(owner, _) if here.language == AppLanguage.Java && owner.headOption.exists(_.isUpper) => CodeCompletion(owner, Kind.Class, "")
       }.filterNot(found => lacking(found.name))
@@ -252,8 +253,9 @@ private[conversion] object MemberCompletion {
     /** A built-in value's attributes and methods, spelled as the place's language writes them. */
     private def builtIn(dataType: BeDataType): Vector[CodeCompletion] = {
       val scopes = here.scopes
-      IntrinsicSpellings.attributesOf(here.language, dataType).map((name, value) => CodeCompletion(name, CodeCompletion.Kind.Field, scopes.typeName(value))) ++
-        IntrinsicSpellings.methodsOf(here.language, dataType).map((name, method) => CodeCompletion(name, CodeCompletion.Kind.Method,
+      SharedOperations.attributesOf(here.language, dataType).map((name, attribute) => CodeCompletion(name, CodeCompletion.Kind.Field,
+        attribute.output.fold("")(output => scopes.typeName(output.variableType)))) ++
+        SharedOperations.methodsOf(here.language, dataType).map((name, method) => CodeCompletion(name, CodeCompletion.Kind.Method,
           s"(${method.inputs.map(scopes.parameter).mkString(", ")})" + method.output.fold("")(output => s": ${scopes.typeName(output.variableType)}")))
     }
   }

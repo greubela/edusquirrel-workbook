@@ -1,5 +1,8 @@
 package it.evadid.workbook.content
 
+import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
+import it.evadid.vm.state.ProgrammingStateTextBased
 import it.evadid.workbook.abstractions.{InteractionEditorLabel, WorkbookElement, WorkbookLabel}
 import it.evadid.workbook.elements.display.MailSortingSolution
 import munit.FunSuite
@@ -33,6 +36,30 @@ class WorkbookDefinitionsSpec extends FunSuite {
   test("every editor page has a card in the catalogue") {
     val targets = DigitalWorkbookCatalog.entries.map(_.target).toSet
     assertEquals(SiteEditor.values.toSeq.filterNot(editor => targets(DigitalWorkbookCatalog.Target.Page(SiteRoute.Editor(editor)))), Nil)
+  }
+
+  /** The Python texts a definition holds, in any of its fields. */
+  private def pythonTexts(value: Any): Seq[String] = value match {
+    case state: ProgrammingStateTextBased => state.modules.filter(_.format.kind.language == AppLanguage.Python).map(_.text)
+    case values: Iterable[?] => values.toSeq.flatMap(pythonTexts)
+    case fields: Product => fields.productIterator.toSeq.flatMap(pythonTexts)
+    case _ => Nil
+  }
+
+  factories.foreach { (name, factory) =>
+    test(s"$name workbook's Python programs call the turtle's commands by its module, which they import") {
+      val call = raw"(?<![\w.])(turtle\.)?([a-z_]+)\(".r
+      val definition = raw"def ([a-z_]+)\(".r
+      val misspelt = pythonTexts(factory().createWorkbook).flatMap { text =>
+        val own = definition.findAllMatchIn(text).map(_.group(1)).toSet
+        def commands(line: String) = call.findAllMatchIn(line).filter(found => found.group(1) != null || !own(found.group(2)))
+          .filter(found => TurtleIntrinsics.named(found.group(2)).nonEmpty).map(_.group(1) != null).toSeq
+        val lines = text.linesIterator.toSeq
+        val bare = lines.filter(commands(_).contains(false))
+        if bare.isEmpty && lines.exists(commands(_).contains(true)) && !lines.contains("import turtle") then Seq(s"no `import turtle` in:\n$text") else bare
+      }
+      assertEquals(misspelt, Nil)
+    }
   }
 
   factories.foreach { (name, factory) =>

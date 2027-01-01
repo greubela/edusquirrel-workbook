@@ -9,7 +9,7 @@ import it.evadid.vm.code.errors.BeSingleLineComment
 import it.evadid.vm.conversion.{ProgrammingStateConverter, StateConversion}
 import it.evadid.vm.conversion.layer.PipelineLayer
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.vm.conversion.intrinsics.{CoreLibrary, IntrinsicSpellings}
+import it.evadid.vm.conversion.intrinsics.SharedOperations
 import it.evadid.vm.conversion.pythoncode.PythonWritingPatterns
 import it.evadid.vm.conversion.snapcode.SnapWritingPatterns
 import it.evadid.vm.naming.SourceNames
@@ -33,9 +33,9 @@ class WritingPatternsSpec extends FunSuite {
     def ids(language: ProgrammingLanguage) = ProgrammingStateConverter.writingPatterns(language).flatMap(_.patterns).map(_.id.value)
 
     assertEquals(ids(Java), Vector("java-printed-values-joined", "java-loop-variable-kept", "java-names-kept-apart", "java-untyped-as-object",
-      "java-inherited-constructor-written", "java-positions-from-end"))
+      "java-inherited-constructor-written", "java-positions-from-end", "java-error-kinds"))
     assertEquals(ids(Python), Vector("python-overloads-renamed", "python-package-members-public", "python-class-visibility-dropped",
-      "python-attribute-values-in-constructor", "python-statements-in-main", "python-names-kept-apart"))
+      "python-attribute-values-in-constructor", "python-error-kinds", "python-statements-in-main", "python-names-kept-apart"))
     assertEquals(ids(SnapLanguage), Vector("snap-comments-without-block", "snap-program-variables-start-with-value", "snap-positions-from-end"))
     val all = Seq(Java, Python, SnapLanguage).flatMap(ProgrammingStateConverter.writingPatterns)
     assert(all.forall(_.layer == PipelineLayer.Writing), all)
@@ -46,8 +46,8 @@ class WritingPatternsSpec extends FunSuite {
     // Each rewrite is a step of its writer, before the writing step; Java's writer reports its other changes itself.
     assertEquals(LanguageProfile.of(Python).flatMap(_.writer).get.written(English).steps.map(_.id.value),
       Vector("python-overloads-renamed", "python-package-members-public", "python-class-visibility-dropped",
-        "python-attribute-values-in-constructor", "be-to-python"))
-    assertEquals(LanguageProfile.of(Java).flatMap(_.writer).get.written(English).steps.map(_.id.value), Vector("java-positions-from-end", "be-to-java"))
+        "python-attribute-values-in-constructor", "python-error-kinds", "be-to-python"))
+    assertEquals(LanguageProfile.of(Java).flatMap(_.writer).get.written(English).steps.map(_.id.value), Vector("java-positions-from-end", "java-error-kinds", "be-to-java"))
   }
 
   test("an attribute's value made for each object is assigned in the constructor, apart from a parameter of the name it uses") {
@@ -150,10 +150,9 @@ class WritingPatternsSpec extends FunSuite {
   }
 
   test("names-kept-apart: every library name the text writers write unqualified is kept apart") {
-    // Libraries a program holds as dependencies (Turtle, fetch_text) are its own definitions.
-    def library(language: ProgrammingLanguage) = IntrinsicSpellings.calls(language).map(_.head).filterNot { name =>
-      KnownDependencies.ofJavaClass(name).nonEmpty ||
-        CoreLibrary.builtinFunctionsByName.get(name).flatMap(_.intrinsic).flatMap(KnownDependencies.libraryOf).nonEmpty
+    // Libraries a program holds as dependencies (Turtle, fetch_text, index_of) are its own definitions.
+    def library(language: ProgrammingLanguage) = SharedOperations.calls(language).map(_.head).filterNot { name =>
+      KnownDependencies.ofJavaClass(name).nonEmpty || KnownDependencies.all.flatMap(_.definition(language)).exists(_.contains(s"def $name("))
     }.toSet
 
     Seq(Java, Python).foreach(language => assertEquals(library(language) -- SourceNames.libraryNames(language), Set.empty[String], language))

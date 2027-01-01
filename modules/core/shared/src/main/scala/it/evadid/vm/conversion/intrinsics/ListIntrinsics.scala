@@ -1,29 +1,105 @@
 package it.evadid.vm.conversion.intrinsics
 
-import it.evadid.core.datastructures.language.AppLanguage
-import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, ProgrammingLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, Java, Python, ProgrammingLanguage, SnapLanguage}
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.defining.{BeFunctionSignature, BeIntrinsic}
+import it.evadid.vm.code.defining.{BeIntrinsic, SharedFunction}
+import it.evadid.vm.code.defining.BeIntrinsic.*
 import it.evadid.vm.code.usage.BeUseValue
-import it.evadid.vm.modules.{DictFunctionality, ListFunctionality, SetFunctionality}
 import it.evadid.vm.conversion.layer.{Messages, PatternInfo}
-import it.evadid.vm.conversion.neutral.NeutralOperator
-import it.evadid.vm.diagnostics.UnsupportedReason
-import it.evadid.vm.types.BeDataType
+import it.evadid.vm.conversion.neutral.{NeutralCollectionOperation, NeutralOperator}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
+import it.evadid.vm.diagnostics.UnsupportedReason
+import it.evadid.vm.execution.behaviour.{Behaviour, CollectionOperands, CollectionResult, Operands, ProgramError, RuntimeValue}
+import it.evadid.vm.execution.behaviour.CollectionResult.{Answers, Changes, Creates, CreatesRows, TooLarge}
+import it.evadid.vm.execution.behaviour.StoredCollection.ListItems
+import it.evadid.vm.modules.ListFunctionality
+import it.evadid.vm.types.BeDataType
+import it.evadid.vm.naming.ErrorKind
 
-import scala.collection.immutable.ListMap
-
-/** Lists ([[it.evadid.vm.modules.ListFunctionality]]): constructing them and their methods. */
+/** Lists ([[it.evadid.vm.modules.ListFunctionality]]): constructing them and their methods. Indices count from 0; Snap's count
+  * from 1, which its lowering and writer shift, so Snap's blocks are its own syntax.
+  */
 private[vm] object ListIntrinsics extends IntrinsicTheme {
-  override val spellings: Seq[IntrinsicSpelling] =
+
+  import BeDataType.ListType
+  import IntrinsicTheme.*
+  import SourceForm.{Call, Field, Method, operand}
+
+  /** The method `intrinsic` of a list, typed by the list's items. */
+  private def listMethod(intrinsic: BeIntrinsic)(notations: (ProgrammingLanguage, Notation)*)(behaviour: CollectionOperands => CollectionResult): SharedOperation =
+    SharedOperation.onCollection(intrinsic) { case ListType(item) => ListFunctionality.method(intrinsic, item) }(notations *)(
+      Behaviour.OnCollections(behaviour))
+
+  /** A new list Java makes of another collection, which reading sees as its copy. */
+  private def copied(source: E) = E.CollectionOperation(NeutralCollectionOperation.ToList, source, Nil)
+
+  override val operations: Seq[SharedOperation] = Seq(
+    SharedOperation.construction(ListOf)(Java -> syntax, Python -> syntax, ArduinoC -> syntax, SnapLanguage -> syntax)(
+      Behaviour.OnCollections(call => Creates(ListItems(call.arguments.values.toVector)))),
+    SharedOperation.construction(ListFilled)(Java -> syntax, Python -> syntax, ArduinoC -> syntax, SnapLanguage -> syntax)(
+      Behaviour.OnCollections { call =>
+        val length = call.argument(0).number
+        if length != math.rint(length) || length < 0 then ProgramError.raise(ErrorKind.General, s"A list cannot have ${call.argument(0).text} items.")
+        if length > call.room() then TooLarge else Creates(ListItems(Vector.fill(length.toInt)(call.argument(1))))
+      }),
+    SharedOperation.construction(ListTable)(Java -> call("WorkbookHelper", "table"), Python -> syntax, SnapLanguage -> syntax)(
+      Behaviour.OnCollections { call =>
+        val sizes = Seq(call.argument(0), call.argument(1)).map(_.number)
+        if sizes.exists(size => size != math.rint(size) || size < 0) then
+          ProgramError.raise(ErrorKind.General, s"A table cannot have ${call.argument(0).text} rows and ${call.argument(1).text} columns.")
+        val Seq(rows, columns) = sizes: @unchecked
+        if rows * (columns + 1) > call.room() then TooLarge
+        else CreatesRows(Vector.fill(rows.toInt)(ListItems(Vector.fill(columns.toInt)(call.argument(2)))))
+      }),
+    SharedOperation.construction(ListFrom)(Java -> syntax, Python -> call("list"))(
+      Behaviour.OnCollections(call => Creates(ListItems(call.collection(0).visited)))),
+    listMethod(ListGet)(
+      Java -> method("get").reading(SourceForm.Index), Python -> index, ArduinoC -> index, SnapLanguage -> syntax)(
+      call => Answers(call.items(call.position(0)))),
+    listMethod(ListSet)(
+      Java -> method("set").reading(SourceForm.Index), Python -> index, ArduinoC -> index, SnapLanguage -> syntax)(
+      call => Changes(ListItems(call.items.updated(call.position(0), call.argument(1))))),
+    listMethod(ListAppend)(
+      Java -> method("add"), Python -> method("append"), SnapLanguage -> syntax)(call => Changes(ListItems(call.items :+ call.argument(0)))),
+    listMethod(ListLength)(
+      Java -> method("size").reading(Field(Seq("length"))), Python -> call("len"), SnapLanguage -> syntax)(
+      call => Answers(RuntimeValue.Num(call.items.size.toDouble))),
+    listMethod(ListContains)(
+      Java -> method("contains"), Python -> shape(E.CollectionOperation(NeutralCollectionOperation.Contains, operand(0), Seq(operand(1)))),
+      SnapLanguage -> syntax)(call => Answers(RuntimeValue.truth(call.items.contains(call.argument(0))))),
+    listMethod(ListIndexOf)(
+      Java -> method("indexOf"), Python -> call("index_of").reading(Method("index_of")), SnapLanguage -> syntax)(
+      call => Answers(RuntimeValue.Num(call.items.indexOf(call.argument(0)).toDouble))),
+    listMethod(ListRemoveAt)(
+      Java -> method("remove"), Python -> method("pop"), SnapLanguage -> syntax) { call =>
+      val position = call.position(0)
+      Changes(ListItems(call.items.patch(position, Nil, 1)), answers = call.items(position))
+    },
+    listMethod(ListInsert)(
+      Java -> method("add"), Python -> method("insert"), SnapLanguage -> syntax) { call =>
+      val size = call.items.size
+      // Before the start is the start, as in Python.
+      val at = math.max(0, Operands.fromEnd(call.argument(0).number, size))
+      ProgramError.unless(at == math.rint(at) && at <= size)(ErrorKind.IndexOutOfRange, "The insertion position is outside the list.")
+      Changes(ListItems(call.items.patch(at.toInt, Vector(call.argument(1)), 0)))
+    },
+    listMethod(ListSlice)(
+      Java -> shape(copied(E.MethodCall(operand(0), "subList", Seq(operand(1), operand(2))))).reading(Method("subList")),
+      Python -> syntax, SnapLanguage -> syntax) { call =>
+      val outside = "The part's bounds are outside the list."
+      val start = call.arguments.whole(0, outside)(_ >= 0)
+      Creates(ListItems(call.items.slice(start, call.arguments.whole(1, outside)(end => end >= start && end <= call.items.size))))
+    })
+
+  /** `List.of`, `Arrays.asList` and `Collections.nCopies` are read as Java's `new ArrayList<>(…)` of them is. */
+  override val patterns: Seq[CallPattern] =
     Seq(Seq("List", "of"), Seq("Arrays", "asList"), Seq("java", "util", "List", "of"))
-      .map(path => IntrinsicSpelling(Java, path, None, None, items => Some(E.ListOf(items)))) :+
-      IntrinsicSpelling(Java, Seq("Collections", "nCopies"), Some(2), None, {
+      .map(CallPattern(Java, _, items => Some(E.ListOf(items)))) :+
+      CallPattern(Java, Seq("Collections", "nCopies"), {
         case Seq(length, value) => Some(E.ListFilled(length, value))
         case _ => None
       }) :+
-      IntrinsicSpelling(Java, Seq("WorkbookHelper", "table"), Some(3), Some("WorkbookHelper"), {
+      CallPattern(Java, Seq("WorkbookHelper", "table"), {
         case Seq(rows, columns, value) => Some(E.ListTable(rows, columns, value))
         case _ => None
       })
@@ -32,29 +108,10 @@ private[vm] object ListIntrinsics extends IntrinsicTheme {
     Seq("sum", "sorted", "enumerate").map(name => UnsupportedCall(Python, Seq(name))) ++
       Seq(Seq("Collections", "sort"), Seq("java", "util", "Collections", "sort")).map(UnsupportedCall(Java, _))
 
-  override val methods: ListMap[(ProgrammingLanguage, String, Int), BeIntrinsic] = ListMap(
-    (Java, "get", 1) -> BeIntrinsic.ListGet, (Java, "set", 2) -> BeIntrinsic.ListSet, (Java, "add", 1) -> BeIntrinsic.ListAppend,
-    (Java, "size", 0) -> BeIntrinsic.ListLength, (Python, "append", 1) -> BeIntrinsic.ListAppend, (Java, "contains", 1) -> BeIntrinsic.ListContains,
-    (Java, "indexOf", 1) -> BeIntrinsic.ListIndexOf, (Python, "index_of", 1) -> BeIntrinsic.ListIndexOf,
-    (Java, "remove", 1) -> BeIntrinsic.ListRemoveAt, (Python, "pop", 1) -> BeIntrinsic.ListRemoveAt,
-    (Java, "add", 2) -> BeIntrinsic.ListInsert, (Python, "insert", 2) -> BeIntrinsic.ListInsert,
-    (Java, "subList", 2) -> BeIntrinsic.ListSlice)
-
-  override def signature(intrinsic: BeIntrinsic, receiver: BeDataType): Option[BeFunctionSignature] = receiver match {
-    case BeDataType.ListType(element) => Some(ListFunctionality.method(intrinsic, element))
-    case _ => None
-  }
-
-  /** List operations a language writes as functions of the list, by name and number of arguments after the list:
-    * Python's `index_of(xs, v)`, as its writer writes them. Its method form `xs.index_of(v)` is in [[methods]]: two
-    * syntaxes of one operation.
-    */
-  private val functions: Map[(ProgrammingLanguage, String, Int), BeIntrinsic] = Map((Python, "index_of", 1) -> BeIntrinsic.ListIndexOf)
-
   /** Python's removals without a position from a list whose receiver can be read twice ([[ListFunctionality.Removal]],
     * which defines them and reads them back for the writer): `xs.remove(v)` is [[ListFunctionality.removingFirst]],
-    * `xs.pop()` is `xs.pop(len(xs) - 1)`, as `xs.pop(-1)` is. Then a list's methods; its
-    * functions (`index_of`), the length function of texts and collections ([[lengthFunction]]) and their [[EmptyCheck]].
+    * `xs.pop()` is `xs.pop(len(xs) - 1)`, as `xs.pop(-1)` is. Then a list's methods; the functions of a list, text or collection (`index_of`,
+    * `len`) and their [[EmptyCheck]].
     */
   override private[conversion] val resolutions: Seq[TypedResolution] = Seq(
     (language, use) => use match {
@@ -75,9 +132,9 @@ private[vm] object ListIntrinsics extends IntrinsicTheme {
           Resolved.Rewritten(E.MethodCall(written, name, Seq(beforeEnd(written, -negative))), Some(writtenWithLength(negative))))
       case _ => None
     },
-    TypedResolution.methods(this, ListFunctionality.isListType)((intrinsic, list, arguments) => Right(ListFunctionality.call(intrinsic, list, arguments))),
+    TypedResolution.methods(this)((intrinsic, list, arguments) => Right(ListFunctionality.call(intrinsic, list, arguments))),
     (language, use) => use match {
-      case TypedUse.Function(name, arguments) => function(language, name, arguments).orElse(length(language, name, arguments))
+      case TypedUse.Function(name, list :: arguments) => ofCollection(language, name, list, arguments)
       case _ => None
     },
     EmptyCheck.resolution)
@@ -96,30 +153,20 @@ private[vm] object ListIntrinsics extends IntrinsicTheme {
   private[conversion] def writtenWithLength(position: Int): PatternInfo = positionWrittenWithLength.copy(description =
     Messages("PythonPositionWrittenWithLength", Messages.code(position.toString), Messages.code(s"len(…) - ${-position}")))
 
-  /** The function `language` writes the list operation `intrinsic` as, taking the list first ([[functions]]). */
-  def functionName(language: ProgrammingLanguage, intrinsic: BeIntrinsic): Option[String] =
-    functions.collectFirst { case ((written, name, _), found) if written == language && found == intrinsic => name }
-
-  /** A list operation `language` writes as the function `name` of a list ([[functions]]). */
-  private def function(language: ProgrammingLanguage, name: String, arguments: List[BeExpression]): Option[Resolved] = arguments match {
-    case list :: rest => functions.get((language, name, rest.size)).map(intrinsic =>
-      if ListFunctionality.isList(list) then Resolved.Bound(ListFunctionality.call(intrinsic, list, rest)) else Resolved.Unsupported(UnsupportedReason.IndexLists))
-    case Nil => None
+  /** The operation `language` writes as the function `name` of `value`, by the type of `value`. `index_of` takes lists only;
+    * a function several types have keeps its name for a value of any other type.
+    */
+  private def ofCollection(language: ProgrammingLanguage, name: String, value: BeExpression, arguments: List[BeExpression]): Option[Resolved] = {
+    val candidates = SharedOperations.typedFunctions(language, name)
+    candidates.find(_.methodOf(value.staticInformationExpression.staticType).exists(_.inputs.size == arguments.size)).map(operation =>
+      Resolved.Bound(SharedOperations.onReceiver(operation, value, arguments))).orElse(
+      Option.when(candidates.exists(_.function == SharedFunction.BuiltIn(ListIndexOf)) && arguments.size == 1)(Resolved.Unsupported(UnsupportedReason.IndexLists)))
   }
 
-  /** A text's letters or a collection's items counted by `language`'s length function ([[lengthFunction]]). */
-  private def length(language: ProgrammingLanguage, name: String, arguments: List[BeExpression]): Option[Resolved] = arguments match {
-    case List(value) if lengthFunction(language).contains(name) => counted(value).map(Resolved.Bound(_))
-    case _ => None
-  }
-
-  /** The number of letters of the text or items of the collection `value`. */
-  private[intrinsics] def counted(value: BeExpression): Option[BeExpression] = value.staticInformationExpression.staticType match {
-    case BeDataType.String => Some(TextIntrinsics.call(BeIntrinsic.TextLength, value, Nil))
-    case _: BeDataType.ListType => Some(ListFunctionality.call(BeIntrinsic.ListLength, value, Nil))
-    case _: BeDataType.SetType => Some(SetFunctionality.call(BeIntrinsic.SetSize, value, Nil))
-    case _: BeDataType.DictType => Some(DictFunctionality.call(BeIntrinsic.DictSize, value, Nil))
-    case _ => None
+  /** The number of letters of the text or items of the collection `value`, which Python's `len` counts. */
+  private[intrinsics] def counted(value: BeExpression): Option[BeExpression] = {
+    val counts = Seq(TextLength, ListLength, SetSize, DictSize).flatMap(SharedOperations.of)
+    counts.find(_.methodOf(value.staticInformationExpression.staticType).nonEmpty).map(SharedOperations.onReceiver(_, value, Nil))
   }
 
   /** The method `language` writes a removal without a position with ([[ListFunctionality.Removal]]), read and written:
@@ -130,10 +177,4 @@ private[vm] object ListIntrinsics extends IntrinsicTheme {
     case (Python, ListFunctionality.Removal.Last) => Some("pop")
     case _ => None
   }
-
-  /** How a language counts a list's items when that is no method: Java's array attribute `xs.length`. */
-  def lengthAttribute(language: ProgrammingLanguage): Option[String] = Option.when(language == AppLanguage.Java)("length")
-
-  /** How a language counts a text's letters or a collection's items as a function: Python's `len(xs)`. */
-  def lengthFunction(language: ProgrammingLanguage): Option[String] = Option.when(language == AppLanguage.Python)("len")
 }

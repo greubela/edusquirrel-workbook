@@ -60,7 +60,9 @@ Renderers, editors and UI elements receive the page's `FullInfo` as an explicit
 first parameter; only the composition root (`HtmlFullWorkbookApp`, startup) holds
 the page instance. An editable interaction's overview shows one card: its preview on top,
 the button opening the editor below (`AtomarLineRendering.editorCard`; an `AnswerView.Card` lays it out as its line, `AnswerView.content`, whose editor
-opens beside the task's hints and checks through `TaskEditorShell`). Programming exercises share one rendering,
+opens beside the task's hints and checks through `TaskEditorShell`). A click on the preview opens the editor too
+(`ClickToEdit`, shared with the program card), unless the preview itself is operated (`AnswerView.Card.operatedPreview`: a
+find-line task picks its line there). Programming exercises share one rendering,
 [`ProgrammingExerciseLine`](../../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/workbookEditors/ProgrammingExerciseLine.scala):
 that card with the answer's `CodeView`, then the exercise's own overview cards; the button opens Eva
 beside the `TaskSidePanel`: the Aufgabe tab with the task and the exercise's side cards, then its Test and Tipp tabs. The unified `HtmlProgrammingExerciseRenderer` derives Eva's
@@ -287,7 +289,7 @@ Feedback views derive everything from the history; nothing is stored separately:
   [`InteractionProgress.ofTask`](../../modules/core/shared/src/main/scala/it/evadid/workbook/reports/InteractionProgress.scala)
   (the least of its interactions', but interacted once any is answered) and jumps to the task. Where the sections' dependencies are not linear
   ([`SectionDependencies`](../../modules/core/shared/src/main/scala/it/evadid/workbook/elements/structure/SectionDependencies.scala)),
-  `SectionGraph` draws them at the right edge. `SectionPath` repeats the sections with their points below the
+  `SectionGraph` draws them at the right edge in a [`GraphPane`](graph-drawings.md). `SectionPath` repeats the sections with their points below the
   header's title, collapsible to a chevron. See [the navigation rail](../lookandfeel/workbook-navigation.md).
 
 ```scala

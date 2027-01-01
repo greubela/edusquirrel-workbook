@@ -16,7 +16,8 @@ import it.evadid.vm.modules.{ListFunctionality, RobotFunctionality, SystemFuncti
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeUseValueReference}
 import it.evadid.vm.state.snap.SnapBlockCatalog.SnapInputKind
-import it.evadid.vm.conversion.intrinsics.TextIntrinsics
+import it.evadid.core.datastructures.language.AppLanguage.SnapLanguage
+import it.evadid.vm.conversion.intrinsics.{SharedOperation, SharedOperations, SourceForm, TextIntrinsics}
 
 /**
   * Shared helpers for Snap control-flow blocks ↔ BeProgram AST mapping.
@@ -44,45 +45,27 @@ object SnapControlFlow {
   /** The operator blocks the palette offers; `true`/`false` come from the boolean block's menu. */
   val OperatorPaletteOrder: Seq[String] = ("reportBoolean" +: ArithmeticSelectorOrder) ++ ComparisonAndLogicOrder
 
-  enum SnapReporterKind:
-    case Variadic, Binary, Unary
-
-  final case class SnapReporter(selector: String, kind: SnapReporterKind)
-
-  /** The block each shared operator is written as, by its symbol; reading takes the same table back
-    * ([[SnapBlockLowering]]).
+  /** The block `operation` is written as, if it is a single one; the other forms (`floor of (a / b)`) are syntax of Snap's
+    * own.
     */
-  val OperatorToSnapReporter: Map[String, SnapReporter] = Map(
-    "<" -> SnapReporter("reportVariadicLessThan", SnapReporterKind.Variadic),
-    ">" -> SnapReporter("reportVariadicGreaterThan", SnapReporterKind.Variadic),
-    "==" -> SnapReporter("reportVariadicEquals", SnapReporterKind.Variadic),
-    "<=" -> SnapReporter("reportVariadicLessThanOrEquals", SnapReporterKind.Variadic),
-    ">=" -> SnapReporter("reportVariadicGreaterThanOrEquals", SnapReporterKind.Variadic),
-    "!=" -> SnapReporter("reportVariadicNotEquals", SnapReporterKind.Variadic),
-    "and" -> SnapReporter("reportVariadicAnd", SnapReporterKind.Variadic),
-    "or" -> SnapReporter("reportVariadicOr", SnapReporterKind.Variadic),
-    "not" -> SnapReporter("reportNot", SnapReporterKind.Unary),
-    "+" -> SnapReporter("reportVariadicSum", SnapReporterKind.Variadic),
-    "-" -> SnapReporter("reportDifference", SnapReporterKind.Binary),
-    "*" -> SnapReporter("reportVariadicProduct", SnapReporterKind.Variadic),
-    "/" -> SnapReporter("reportQuotient", SnapReporterKind.Binary),
-    "%" -> SnapReporter("reportModulus", SnapReporterKind.Binary),
-    "**" -> SnapReporter("reportPower", SnapReporterKind.Binary)
-  )
+  def blockOf(operation: SharedOperation): Option[String] = operation.written(SnapLanguage).collect { case SourceForm.Call(Seq(selector), Nil) => selector }
+
+  /** Whether the block `selector` takes its operands as one list. */
+  def isVariadic(selector: String): Boolean = selector.startsWith("reportVariadic")
 
   def passiveOperand(value: BeExpression): Boolean = value match {
     case BeUseValue(_: BeDataValueLiteral | _: BeUseValueReference, _) => true
     case call: BeFunctionCall if isNumberWidening(call) => passiveOperand(call.arguments.head)
-    case call: BeFunctionCall if call.operatorSymbol.exists(OperatorToSnapReporter.contains) =>
+    case call: BeFunctionCall if call.isOperator && hasSnapForm(call) =>
       call.arguments.forall(passiveOperand)
     case _ => false
   }
 
-  private def supportedOperator(call: BeFunctionCall): Boolean = {
-    val symbol = call.signature.universalName
-    OperatorToSnapReporter.contains(symbol) || symbol == "//" ||
-      (symbol == "fmod" && call.arguments.size == 2 && passiveOperand(call.arguments.head))
-  }
+  private def supportedOperator(call: BeFunctionCall): Boolean = hasSnapForm(call) &&
+    (!call.operatorSymbol.contains("fmod") || call.arguments.size == 2 && passiveOperand(call.arguments.head))
+
+  /** Whether Snap can write the shared operation `call` is ([[SharedOperation.notations]]). */
+  private def hasSnapForm(call: BeFunctionCall): Boolean = SharedOperations.of(call).exists(_.written(SnapLanguage).nonEmpty)
 
   def topLevelStatements(expression: BeExpression): List[BeExpression] =
     expression match
@@ -240,9 +223,9 @@ object SnapControlFlow {
               call.arguments.forall(isSupportedValue(_, userFunctions))
           // Library reporters such as `url` produce a value in Snap as well.
           case _ if isToText(call) || isNumberWidening(call) || isMathReporter(call) || TextIntrinsics.intrinsics.exists(call.signature.intrinsic.contains) =>
-            !call.signature.intrinsic.exists(intrinsicsWithoutBlocks) && call.arguments.forall(isSupportedValue(_, userFunctions))
+            hasSnapForm(call) && call.arguments.forall(isSupportedValue(_, userFunctions))
           case _ if ListFunctionality.isListOperation(call.signature) =>
-            (!call.signature.intrinsic.exists(listCommands) || call.signature.intrinsic.contains(BeIntrinsic.ListRemoveAt)) && !call.signature.intrinsic.exists(intrinsicsWithoutBlocks) &&
+            (!call.signature.intrinsic.exists(listCommands) || call.signature.intrinsic.contains(BeIntrinsic.ListRemoveAt)) && hasSnapForm(call) &&
               listInputs(call).forall(isSupportedValue(_, userFunctions))
           // The turtle's coordinates are Snap's `x position` and `y position` reporters.
           case _ if TurtleOperations.queryOf(call.signature).nonEmpty => call.arguments.isEmpty
@@ -416,11 +399,6 @@ object SnapControlFlow {
 
   /** The choice of Snap's `split` that gives a text's characters (`split … by letter`). */
   val SplitByLetter: String = "letter"
-
-  /** Operations Snap has no block for: copying a computed list or set into a new list, and whether a text has only
-    * letters (Snap has no letter class).
-    */
-  private val intrinsicsWithoutBlocks: Set[BeIntrinsic] = Set(BeIntrinsic.ListFrom, BeIntrinsic.TextIsLetters)
 
   /** Snap's `for each item in list` iterates lists only. */
   private def iteratesList(loop: BeForEach): Boolean = loop.collection.staticInformationExpression.staticType match {

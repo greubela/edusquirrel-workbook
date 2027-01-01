@@ -42,8 +42,8 @@ object WorkerCommands {
 
   /** A Python job in fresh globals holding `context`; modules it imports stay loaded for later jobs. With native
     * turtle calls it runs `code`. With traced turtle calls it runs a program's `files` within `limits` after `prelude`,
-    * the binding of its recording stubs ([[it.evadid.vm.conversion.ExecutionModule]]), and the job's value is how it
-    * ended; a run also logs the states its `recording` asks for
+    * the binding of its recording stubs ([[it.evadid.vm.conversion.ExecutionModule]]), then the `call` of a run that
+    * starts at one, its function named as the files call it; the job's value is how it ended; a run also logs the states its `recording` asks for
     * ([[it.evadid.vm.execution.python.PythonConsoleProgram.wrap]]); its modules' reads answer from `inputs`.
     */
   case class RunPythonRequest(code: String = "", context: Map[String, ujson.Value] = Map.empty, packages: Seq[String] = Nil,
@@ -51,11 +51,11 @@ object WorkerCommands {
       turtleCalls: PythonTurtleCalls = PythonTurtleCalls.Native, files: Vector[ProgramFile] = Vector.empty,
       recording: ProgramRecording = ProgramRecording.Log, prelude: String = "",
       limits: ExecutionLimits = ExecutionLimits(), recordCalls: Boolean = false, inputs: ModuleInputs = ModuleInputs.none,
-      randomSeed: Option[Int] = None) derives ReadWriter {
+      randomSeed: Option[Int] = None, call: Option[ProgramEntry.Call] = None) derives ReadWriter {
     /** The Python that runs: `code` as written for native turtle calls, else the files wrapped ([[PythonConsoleProgram.wrap]]). */
     def program: String = turtleCalls match {
       case PythonTurtleCalls.Native => code
-      case PythonTurtleCalls.Traced => PythonConsoleProgram.wrap(files, prelude, limits, recording, recordCalls, inputs, randomSeed)
+      case PythonTurtleCalls.Traced => PythonConsoleProgram.wrap(files, prelude, limits, recording, recordCalls, inputs, randomSeed, call)
     }
 
     /** The Python as written whose imports the job loads packages for: `code`, or the program's files. */
@@ -72,10 +72,15 @@ object WorkerCommands {
     /** The Python job that runs it: the program prepared from `run`'s entry as execution Python
       * ([[RunnableProgram.execution]]), or why it cannot run.
       */
-    def python: Either[String, RunPythonRequest] = RunnableProgram.of(state, run.entry).execution
-      .map(module => RunPythonRequest(files = module.files, prelude = module.prelude, turtleCalls = PythonTurtleCalls.Traced,
+    def python: Either[String, RunPythonRequest] = {
+      val runnable = RunnableProgram.of(state, run.entry)
+      for {
+        module <- runnable.execution
+        call <- runnable.pythonCall
+      } yield RunPythonRequest(files = module.files, prelude = module.prelude, turtleCalls = PythonTurtleCalls.Traced,
         recording = run.recording, limits = run.limits, recordCalls = run.recordCalls,
-        inputs = run.inputs, randomSeed = run.randomSeed))
+        inputs = run.inputs, randomSeed = run.randomSeed, call = call)
+    }
   }
 
   /** How a [[RunProgramRequest]] ran: it could not start, or it ran with `log` and ended with `outcome`, a program's

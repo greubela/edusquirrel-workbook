@@ -10,8 +10,8 @@ import upickle.implicits.key
 
 /** Snap's palette of blocks that programs share with the other languages: the turtle's motion and pen blocks, derived
   * from the turtle register ([[TurtleOperations]]), plus the control blocks `receiveGo`/`doWait` and library blocks
-  * without turtle semantics: each block's selector, palette tab and slot kinds. What a block means is the intrinsic
-  * table's ([[it.evadid.vm.conversion.intrinsics.IntrinsicSpellings]]).
+  * without turtle semantics: each block's selector, palette tab and slot kinds. What a block means is its shared
+  * operation's ([[it.evadid.vm.conversion.intrinsics.SharedOperations]]).
   */
 object SnapBlockCatalog {
 

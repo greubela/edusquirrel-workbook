@@ -182,7 +182,7 @@ object CreatePrimmPythonWorkbook {
     }))
 
     /** What the sheet's editors show beside the program: the drawing of a turtle program, else what it prints. */
-    def preview: ExercisePreviews = if program.contains("from turtle import") then ExercisePreviews.FromGraders
+    def preview: ExercisePreviews = if program.contains("import turtle") then ExercisePreviews.FromGraders
     else ExercisePreviews.Listed(Seq(ExercisePreviews.console), Nil)
   }
 
@@ -251,7 +251,7 @@ object CreatePrimmPythonWorkbook {
   object PrimmCheck {
     /** A polygon of `colors.size` sides of `side` pixels, turning right, each side in its colour. */
     def polygon(side: Int, colors: Seq[String]): Draws =
-      Draws("from turtle import *\n\n" + colors.map(color => s"pencolor(\"$color\")\nforward($side)\nright(${360 / colors.size})\n").mkString)
+      Draws("import turtle\n\n" + colors.map(color => s"turtle.pencolor(\"$color\")\nturtle.forward($side)\nturtle.right(${360 / colors.size})\n").mkString)
 
     /** The program prints only `result`, a Python expression of one of its lists `values` of at least five whole
       * numbers and of Python's `builtins` (`check<Name>`). Its expected output depends on the learner's list, so it is
