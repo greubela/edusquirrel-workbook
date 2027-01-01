@@ -1,9 +1,9 @@
 package it.evadid.vm.conversion.views
 
-import it.evadid.core.datastructures.language.AppLanguage.Java
-import it.evadid.core.datastructures.language.AppLanguage.Python
+import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
+import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.state.ProgrammingState
-import it.evadid.vm.uml.{UmlClassDiagram, UmlClassOrigin}
+import it.evadid.vm.uml.{LibraryMembers, UmlClassDiagram, UmlClassOrigin}
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.state.ProgrammingStateTextBased
@@ -102,5 +102,41 @@ class UmlClassDiagramSpec extends FunSuite {
 
     val diagram = ModuleCodeUmlDiagram(program.toPythonState).including(libraries)
     assertEquals(diagram.editable.classes.map(_.name), Seq("__main__"))
+  }
+
+  /** The box's members listed for a program of `code` and its number of unused ones, by box name, compact. */
+  private def listed(code: String, language: ProgrammingLanguage, dependencies: Set[BeDependency] = Set.empty): Map[String, (Seq[String], Int)] = {
+    val used = ProgramAnalysis.of(ProgrammingStateTextBased.fromRaw(code, language, dependencies)).usedFunctions
+    ExternalUmlClasses.libraries(language, KnownDependencies.all.toSet).ofProgram(dependencies, used).classes.map { box =>
+      val members = LibraryMembers.of(box.members, used, showUnused = false)
+      box.name -> (members.listed.map(_.name) -> members.unused)
+    }.toMap
+  }
+
+  test("library boxes list what a program uses, however it is written; helper classes show once used") {
+    val java = listed("""class Main {
+      |  static void main(String[] args) {
+      |    Turtle.forward(10); Turtle.left(90); Robot.linksDrehen();
+      |    System.out.println(WorkbookHelper.split("a,b", ","));
+      |    System.err.print(Math.pow(2, 3) + Math.PI + Math.floorMod(-3, 2));
+      |  }
+      |}""".stripMargin, Java, Set(turtle, system, KnownDependencies.robot, KnownDependencies.fetchText))
+    assertEquals(java("Turtle")._1, Seq("forward", "turnLeft"))
+    assertEquals(java("Robot")._1, Seq("turnLeft", "linksDrehen"), "both spellings are one operation")
+    assertEquals(java("WorkbookHelper")._1, Seq("split"))
+    assertEquals(java("Math")._1, Seq("PI", "pow", "floorMod"))
+    assertEquals(java("PrintStream"), Seq("print", "println", "println") -> 0)
+    assertEquals(java("Web"), Seq("fetchText") -> 1, "a single unused member is no reason for a row")
+
+    val python = listed("import turtle\nturtle.fd(10)\nprint(2 ** 3, end='')\n", Python, Set(turtle))
+    assertEquals(python.keySet, Set("turtle", "builtins"), "`**` is Python's own operator, not `math.pow`")
+    assertEquals(python("turtle")._1, Seq("forward"))
+    assertEquals(python("builtins"), Seq("print") -> 0)
+    val imported = listed("from math import sqrt, pi\nimport random\nx = sqrt(pi) + random.random()\n", Python)
+    assertEquals(imported("math")._1, Seq("pi", "sqrt"))
+    assertEquals(imported("random")._1, Seq("random"))
+
+    assertEquals(listed("class Main { static void main(String[] args) { int a = 7 % 3; } }", Java, Set(turtle)).map((name, members) => name -> members._1),
+      Map("Turtle" -> Nil), "an unused library of the exercise stays, empty; no helper shows")
   }
 }

@@ -18,6 +18,12 @@ enum UmlClassOrigin {
     case Library(_) | Unknown => false
   }
 
+  /** The libraries adding to a library class. */
+  def ofLibraries: Set[BeDependency] = this match {
+    case Library(libraries) => libraries
+    case Program(_) | Unknown => Set.empty
+  }
+
   /** The module defining a program class. */
   def definingModule: Option[ModuleId] = this match {
     case Program(module) => module

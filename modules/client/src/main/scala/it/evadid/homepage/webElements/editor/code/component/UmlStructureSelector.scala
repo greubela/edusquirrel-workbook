@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.component
 
+import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.core.datastructures.language.LanguageMapContentId
 
 import it.evadid.workbook.abstractions.InteractionEditorLabel
@@ -14,13 +15,14 @@ import java.util.UUID
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.webElements.editor.code.eva.program.ProgramRunState
+import it.evadid.vm.code.defining.{BeDependency, SharedFunction}
 import it.evadid.vm.uml.*
 import it.evadid.vm.conversion.layer.StructurePath
 
 /** A language-independent UML model rendered as class boxes: name, attributes and functions.
   * It shows the `selection` it is given and reports clicks to `choose`; the owner decides what is selected.
   * Only the program's own classes are clickable and get the `classFooter`. Library classes are read-only boxes under a
-  * stereotype; the `unknown` classes (used, but defined nowhere) follow in their own style, marked pending while the
+  * stereotype, listing what the program uses (`unused`); the `unknown` classes (used, but defined nowhere) follow in their own style, marked pending while the
   * analysis that finds them runs, and their implied members are marked. Private
   * members, attributes and methods alike, are listed only while `showPrivateMembers` holds. Every class can collapse
   * to its title without changing selection. While not `editable` (e.g. while the source has unfinished brackets), the
@@ -47,6 +49,9 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
     editable: Signal[Boolean] = Val(true),
     mainFlags: Option[UmlStructureSelector.MainFlags] = None,
     resets: Option[UmlStructureSelector.Resets] = None,
+
+    /** What the program uses of its libraries, whose boxes list only that until the user opens them; without it, all. */
+    unused: Option[UmlStructureSelector.Unused] = None,
 
     /** What a click or right click on a program class opens its menu with (the live mode), instead of choosing entries. */
     menu: Option[Observer[(UmlClass, dom.MouseEvent)]] = None) extends HtmlAppElement {
@@ -154,9 +159,29 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
             title <-- toggleLabel,
             child.text <-- collapsed.signal.map(value => if value then "+" else "−"),
             onClick.stopPropagation --> (_ => collapsed.update(!_))))),
-      compartment(origin, "uml-class__attributes", visible(umlClass.map(_.attributes))),
-      compartment(origin, "uml-class__functions", visible(umlClass.map(_.functions))),
+      unused.filter(_ => origin.ofLibraries.nonEmpty).fold(compartments(origin, umlClass, visible(umlClass.map(_.members))))(libraryMembers(origin, umlClass, _)),
       Option.when(origin.editable && menu.isEmpty)(child <-- umlClass.map(value => div(cls := "uml-class__actions", classFooter(value)))))
+  }
+
+  /** The attributes and functions of `umlClass` among `listed`. */
+  private def compartments(origin: UmlClassOrigin, umlClass: Signal[UmlClass], listed: Signal[Seq[UmlMember]]): Modifier[HtmlElement] = {
+    val shown = umlClass.combineWith(listed).map((box, members) => box.withMembers(_.filter(members.contains)))
+    Seq(compartment(origin, "uml-class__attributes", shown.map(_.attributes)), compartment(origin, "uml-class__functions", shown.map(_.functions)))
+  }
+
+  /** A library's members as [[LibraryMembers]] lists them, and the row that shows or hides the unused ones, for all
+    * boxes of the library.
+    */
+  private def libraryMembers(origin: UmlClassOrigin, umlClass: Signal[UmlClass], use: UmlStructureSelector.Unused): Modifier[HtmlElement] = {
+    val opened = use.shown.signal.map(_.exists(origin.ofLibraries)).distinct
+    val members = visible(umlClass.map(_.members)).combineWith(use.functions, opened).map(LibraryMembers.of(_, _, _)).distinct
+    Seq(compartments(origin, umlClass, members.map(_.listed)),
+      child.maybe <-- members.map(found => Option.when(found.canHide)(found.unused)).distinct.map(_.map(count =>
+        button(tpe := "button", cls := "uml-class__unused",
+          aria.expanded <-- opened,
+          child.text <-- opened.flatMapSwitch(open => if open then labels.hideUnused else labels.showUnused(count)),
+          onClick.stopPropagation.compose(_.sample(opened)) --> (open =>
+            use.shown.update(libraries => if open then libraries -- origin.ofLibraries else libraries ++ origin.ofLibraries))))))
   }
 
   /** `members` without the private ones, unless they are shown. */
@@ -243,6 +268,9 @@ object UmlStructureSelector {
   /** The functions whose rows end in a button resetting them to the exercise's template, and what a click resets. */
   final case class Resets(entries: Signal[Set[UmlEntityKey]], reset: Observer[UmlEntityKey])
 
+  /** What the program calls, and the libraries whose unused members show too, which a library box's row changes. */
+  final case class Unused(functions: Signal[Set[SharedFunction]], shown: Var[Set[BeDependency]])
+
   /** Stereotypes and hints of read-only boxes, the hint of implied members and the diagram's button labels, by
     * `ClassDiagram` entry of the interaction-editor map.
     */
@@ -261,6 +289,13 @@ object UmlStructureSelector {
     def expandClass: Signal[String] = text(InteractionEditorLabel.ClassDiagram("ExpandClass"))
 
     def collapseClass: Signal[String] = text(InteractionEditorLabel.ClassDiagram("CollapseClass"))
+
+    /** The row of a library box that shows its `count` unused members. */
+    def showUnused(count: Int): Signal[String] =
+      text(InteractionEditorLabel.ClassDiagram("ShowUnused")).map(_.filledIn(Seq(count.toString)))
+
+    /** The row that hides them again. */
+    def hideUnused: Signal[String] = text(InteractionEditorLabel.ClassDiagram("HideUnused"))
 
     /** A main method's green flag. */
     def runMain: Signal[String] = text(InteractionEditorLabel.ClassDiagram("RunMain"))

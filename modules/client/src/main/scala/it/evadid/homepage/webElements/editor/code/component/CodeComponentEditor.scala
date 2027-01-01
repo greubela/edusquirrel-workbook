@@ -14,7 +14,7 @@ import it.evadid.homepage.webElements.editor.code.component.CodeComponentLabels.
 import it.evadid.homepage.webElements.editor.code.eva.program.ProgramRunState
 import it.evadid.homepage.control.analysis.ProgramAnalyzer
 import it.evadid.workbook.session.user.{FractionalCodeEditorConfig, FractionalEditorMode as Mode}
-import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfigVars.modeVar
+import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfigVars.{modeVar, unusedDetailsShownVar}
 import it.evadid.core.util.logging.Logger
 import it.evadid.vm.conversion.Normalization
 import it.evadid.vm.conversion.layer.{SourceSpan, StructurePath}
@@ -173,7 +173,7 @@ final class CodeComponentEditor(
     resetRequests.writer)
 
   private val diagram = CodeComponentDiagram(state.signal, sources.language, labels, navigation.highlighted, selection.choose,
-    structure, focusOn = _.origin.definingModule.foreach(commits.focusOn), structureReady, umlConfig, marking, analysis,
+    structure, focusOn = _.origin.definingModule.foreach(commits.focusOn), structureReady, umlConfig, config.unusedDetailsShownVar, marking, analysis,
     runMain.map(run => UmlStructureSelector.MainFlags(analysis.allMains, Observer(run), runState)), templateResets, lockedEntry)
 
   /** The code editors, whose flags and Ctrl/Cmd+clicks act alike. */

@@ -17,6 +17,9 @@ final case class UmlClass(sourceKey: BeEntityName, name: String, code: String,
   /** A program class as the module `module` defines it; the box of any other class stays. */
   def definedIn(module: ModuleId): UmlClass = if origin.editable then copy(origin = UmlClassOrigin.Program(Some(module))) else this
 
+  /** This box with its attributes and its functions changed by `change`. */
+  def withMembers(change: Seq[UmlMember] => Seq[UmlMember]): UmlClass = copy(attributes = change(attributes), functions = change(functions))
+
   def members: Seq[UmlMember] = attributes ++ functions
 
   def entity: UmlSelectedEntity = UmlSelectedEntity(UmlEntityKind.Class, name, code)

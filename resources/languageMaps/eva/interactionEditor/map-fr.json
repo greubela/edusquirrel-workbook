@@ -205,6 +205,8 @@
   "ClassDiagram-UnknownClass": "inconnue",
   "ClassDiagram-UnknownClassHint": "Ton programme utilise cette classe, mais rien ne la définit. Définis-la ou importe-la d’abord.",
   "ClassDiagram-ImpliedMemberHint": "Ton programme utilise cet élément, mais rien ne le définit.",
+  "ClassDiagram-ShowUnused": {"template": "Afficher _ non utilisés"},
+  "ClassDiagram-HideUnused": "Masquer les éléments non utilisés",
   "JavaEditor-AddClass": "Ajouter une classe",
   "JavaEditor-AddFunction": "Ajouter une fonction",
   "JavaEditor-Modes": "Mode d’édition Java",

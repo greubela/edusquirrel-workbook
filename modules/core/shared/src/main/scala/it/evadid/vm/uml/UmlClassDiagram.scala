@@ -1,5 +1,6 @@
 package it.evadid.vm.uml
 
+import it.evadid.vm.code.defining.{BeDependency, SharedFunction}
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.conversion.project.ModuleId
 import it.evadid.vm.naming.BeEntityName
@@ -16,6 +17,12 @@ final case class UmlClassDiagram(classes: Seq[UmlClass], relations: Seq[UmlRelat
 
   /** The program's own classes, which the editors can open. */
   def editable: UmlClassDiagram = copy(classes = classes.filter(_.origin.editable))
+
+  /** The boxes of this diagram of libraries that a program shows: those of the libraries it is given (`available`), used
+    * or not, and those with a member it uses, such as the built-ins' helper classes.
+    */
+  def ofProgram(available: Set[BeDependency], used: Set[SharedFunction]): UmlClassDiagram =
+    copy(classes = classes.filter(box => box.origin.ofLibraries.exists(available) || box.members.exists(_.isUsed(used))))
 
   /** This diagram followed by the classes of `other` whose names it does not define. */
   def including(other: UmlClassDiagram): UmlClassDiagram =
