@@ -157,8 +157,8 @@ case class CreatePhishingWorkbook() extends WorkbookFactory {
       ExerciseContainer(ElementId("phishing-s3-answer-box"), key("s3AnswerTitle"), List(
         ContentDisplay.text(ElementId("phishing-s3-answer"), key("s3Answer")),
         TextInteraction(ElementId("phishing-s3-answer-answer"))))))
-
   }
+
   private def methods = {
     def done(module: String) = LabeledCheckboxInteraction(ElementId(s"phishing-s4-done-${nameFromKey(module)}"), key(module))
     WorkbookSection.titled(ElementId("phishing-s4"), key("s4Title"), List(

@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.displayRenderer
 
+import it.evadid.core.datastructures.geometry.Point
+import it.evadid.homepage.webElements.basic.DrawingPointer
 import it.evadid.workbook.abstractions.WorkbookLabel
 
 import com.raquo.laminar.api.L.*
@@ -59,10 +61,7 @@ case class HtmlImageElement(fullInfo: FullInfo, image: Signal[LanguageMapContent
     case Loadable.Ready(loaded) =>
       val picture = loaded.newDomImage.amend(aria.labelledBy <-- caption.map(_.fold("")(_ => captionId)))
       overlay.fold[Element](picture)(over => div(cls := "workbook-image__overlaid",
-        inContext(shown => onClick --> { event =>
-          val rect = shown.ref.getBoundingClientRect()
-          over.clicked((event.clientX - rect.left) / rect.width, (event.clientY - rect.top) / rect.height)
-        }), picture, over.content()))
+        inContext(shown => onClick --> (event => over.clicked(DrawingPointer.of(event, shown.ref, 1, 1).at))), picture, over.content()))
     case Loadable.Pending => message(WorkbookLabel.ContentDisplay("ImageLoading"))
     case Loadable.Failed(_) => message(WorkbookLabel.ContentDisplay("MissingContent"))
   }
@@ -76,7 +75,7 @@ object HtmlImageElement {
   /** What lies over a picture: `content`, built for each loaded file, and what a click on the picture does (`clicked`,
     * at fractions of its width and height). Parts of the content with a click of their own stop its propagation.
     */
-  final case class Overlay(content: () => Element, clicked: (Double, Double) => Unit)
+  final case class Overlay(content: () => Element, clicked: Point[Double] => Unit)
 
   /** The file of `source`: an absolute URL, or a path in the workbook resources. */
   private def file(fullInfo: FullInfo, source: String): FileDescription = fullInfo.contentControl.fileFactory.resolve(
