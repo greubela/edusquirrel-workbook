@@ -40,12 +40,14 @@ private[conversion] object LibraryFilesUsed {
   def pythonImports(dependencies: Set[BeDependency]): Vector[String] =
     PythonLibraryModule.all.filter(module => dependencies.exists(_.filesIn(Python).contains(module.file))).map(_.importLine)
 
-  /** The libraries' files a program of `texts` takes along outside the workbook, with those these files use themselves. */
+  /** The libraries' files a program of `texts` takes along outside the workbook, with their parts and those these files use themselves. */
   def delivered(texts: Seq[String], language: ProgrammingLanguage): Vector[LibraryFile] = {
     def from(texts: Seq[String], found: Vector[LibraryFile]): Vector[LibraryFile] =
       texts.toVector.flatMap(in(_, language)).distinct.filter(file => file.origin == Origin.Delivered && !found.contains(file)) match {
         case Vector() => found
-        case more => from(more.map(_.text), found ++ more)
+        case more =>
+          val files = more.flatMap(_.withParts)
+          from(files.map(_.text), found ++ files)
       }
 
     from(texts, Vector.empty)
@@ -55,8 +57,8 @@ private[conversion] object LibraryFilesUsed {
     * library too).
     */
   def ofModule(module: TextBasedProgramModule): Option[BeDependency] = module.id.importedAs.flatMap(name =>
-    KnownDependencies.all.find(_.delivered(module.format.kind.language).exists(_.name == name)))
+    KnownDependencies.all.find(_.delivered(module.format.kind.language).exists(_.withParts.exists(_.name == name))))
 
   /** The library `file` belongs to. */
-  def libraryOf(file: LibraryFile): Option[BeDependency] = KnownDependencies.all.find(_.files.values.exists(_.contains(file)))
+  def libraryOf(file: LibraryFile): Option[BeDependency] = KnownDependencies.all.find(_.files.values.exists(_.exists(_.withParts.contains(file))))
 }

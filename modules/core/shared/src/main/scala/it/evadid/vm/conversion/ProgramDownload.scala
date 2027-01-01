@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.execution.ModuleInputs
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.conversion.layer.{Pipeline, PipelineResult}
 import it.evadid.vm.conversion.project.ProgrammingProjectFormat
@@ -22,21 +23,22 @@ object ProgramDownload {
   def supports(language: ProgrammingLanguage): Boolean = LanguageProfile.of(language).exists(_.download.nonEmpty)
 
   /** The program of `state` in `language` as the project `title`, an archive's entries modified at `modified`; none for a
-    * language without a download.
+    * language without a download. Outside the workbook, the program starts from `inputs` where the files of its libraries
+    * can hold them (the robot's world).
     */
-  def file(state: ProgrammingState, language: ProgrammingLanguage, title: String, modified: Instant): Option[PipelineResult[File]] =
-    packed(written(state, language), language, title, modified)
+  def file(state: ProgrammingState, language: ProgrammingLanguage, title: String, modified: Instant, inputs: ModuleInputs = ModuleInputs.none): Option[PipelineResult[File]] =
+    packed(written(state, language), language, title, modified, inputs)
 
   /** `state` as typed in `language`, its own: a file its author wrote, which keeps its comments and layout. */
   def asTyped(state: ProgrammingStateTextBased, language: ProgrammingLanguage, title: String, modified: Instant): Option[PipelineResult[File]] =
-    packed(PipelineResult.Succeeded(state), language, title, modified)
+    packed(PipelineResult.Succeeded(state), language, title, modified, ModuleInputs.none)
 
   private def packed(written: => PipelineResult[ProgrammingState], language: ProgrammingLanguage, title: String,
-      modified: Instant): Option[PipelineResult[File]] =
+      modified: Instant, inputs: ModuleInputs): Option[PipelineResult[File]] =
     LanguageProfile.of(language).flatMap(_.download).map { formatOf =>
       Pipeline.continue(written) { program =>
         val format = formatOf(program, title)
-        ProgrammingStateConverter.toBytes(program, format, modified = modified).map(File(format, _))
+        ProgrammingStateConverter.toBytes(program, format, modified = modified, inputs = inputs).map(File(format, _))
       }
     }
 

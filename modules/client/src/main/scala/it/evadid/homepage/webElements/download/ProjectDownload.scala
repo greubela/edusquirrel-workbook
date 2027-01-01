@@ -1,6 +1,7 @@
 package it.evadid.homepage.webElements.download
 
 
+import it.evadid.vm.execution.ModuleInputs
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.core.datastructures.language.MessageText
 import it.evadid.core.util.time.InfoUtil
@@ -16,13 +17,13 @@ import java.time.Instant
   * Saves programs from the editors in a form the student can open elsewhere ([[ProgramDownload]]). The download is injectable so the flow can be tested without a real download.
   */
 object ProjectDownload {
-  /** Saves `state` in the format of `language` as `title` with the format's extension, an archive's entries modified
-    * `now`. Right is the saved file's name; Left why nothing was saved: the failed step's message (a
+  /** Saves `state` in the format of `language` reading `inputs`, as `title` with the format's extension, an archive's
+    * entries modified `now`. Right is the saved file's name; Left why nothing was saved: the failed step's message (a
     * [[it.evadid.vm.conversion.project.ProjectError]] fails the packing step).
     */
   def download(state: ProgrammingState, language: ProgrammingLanguage, title: String,
-      downloader: DownloadTo = DownloadToDisc.instance, now: () => Instant = () => Instant.now()): Either[MessageText, String] =
-    save(ProgramDownload.file(state, language, title, now()), language, title, downloader)
+      downloader: DownloadTo = DownloadToDisc.instance, now: () => Instant = () => Instant.now(), inputs: ModuleInputs = ModuleInputs.none): Either[MessageText, String] =
+    save(ProgramDownload.file(state, language, title, now(), inputs), language, title, downloader)
 
   /** Saves `file`, a program in `language`, as `title`, as [[download]] does. */
   def save(file: Option[PipelineResult[ProgramDownload.File]], language: ProgrammingLanguage, title: String,

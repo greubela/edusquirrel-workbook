@@ -282,7 +282,7 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
       inputs = ModuleInputs(lines = Vector("Freitag")))
     val world = RobotWorld(2, 1, 1, RobotPosition(0, 0, Heading.East), Vector(Vector(0, 0)), Vector(Vector(false, false)), Vector(Vector(false, false)))
     val robot = ProgrammingExercise.recreateRobotWorld(ElementId("robot"), ProgrammingState.fromRaw("", Python), Seq(world -> WorldTarget.Fixed(world)))
-    ownRun(reading, "print(input())\n").zip(ownRun(robot, "Robot.move()\n")).map { (read, moved) =>
+    ownRun(reading, "print(input())\n").zip(ownRun(robot, "from robot import Robot\n\nRobot.move()\n")).map { (read, moved) =>
       assertEquals(read.outcome, ExecutionOutcome.Completed)
       assert(read.log.entries.exists(_.message == "Freitag\n"), read.log.entries)
       assertEquals(moved.outcome, ExecutionOutcome.Completed)

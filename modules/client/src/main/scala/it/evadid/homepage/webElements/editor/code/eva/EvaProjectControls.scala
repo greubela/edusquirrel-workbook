@@ -50,7 +50,7 @@ object EvaProjectControls {
     }
 
     Seq(offered(config, _.projectDownload, ProjectDownloadButton.perLanguage(answer.signal, languages, availability(_), environment.labels.execution.download,
-      downloadAs, environment.labels.messages, environment.mode.projectName, drawing)),
+      downloadAs, environment.labels.messages, environment.mode.projectName, drawing, inputs = environment.mode.inputs)),
       offered(config, _.projectUpload, upload(answer, environment)))
   }
 

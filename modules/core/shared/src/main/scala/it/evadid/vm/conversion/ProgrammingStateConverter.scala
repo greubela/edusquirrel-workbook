@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.execution.ModuleInputs
 import it.evadid.vm.diagnostics.{Diagnostic, DiagnosticKind}
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage, ProgrammingLanguage}
@@ -59,11 +60,12 @@ object ProgrammingStateConverter {
     ProjectLayout.writing(format, humanLanguage)(program)
 
   /** `program` as the bytes of `format`: [[toRaw]], then [[writeProject]] ([[ProjectLayout.packing]]); a
-    * [[ProjectError]] fails the packing step, its reason (English, as storage states it) in a localized message.
+    * [[ProjectError]] fails the packing step, its reason (English, as storage states it) in a localized message. The
+    * libraries' files of a project start from `inputs`.
     */
   def toBytes(program: ProgrammingState, format: ProgrammingProjectFormat, humanLanguage: HumanLanguage = English,
-      modified: Instant = ProjectCodec.fixedTime): PipelineResult[Array[Byte]] =
-    ProjectLayout.writing(format, humanLanguage).andThen(ProjectLayout.packing(format, modified))(program)
+      modified: Instant = ProjectCodec.fixedTime, inputs: ModuleInputs = ModuleInputs.none): PipelineResult[Array[Byte]] =
+    ProjectLayout.writing(format, humanLanguage, inputs).andThen(ProjectLayout.packing(format, modified))(program)
 
   /** Layer 1: a state of Java or of Python modules as written, by its frontend's parse step (each module's tree cached
     * by its text): what a [[ProgrammingStateTextBased]] holds besides its text.

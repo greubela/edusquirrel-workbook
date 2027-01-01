@@ -2,10 +2,15 @@ package it.evadid.vm.conversion
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, Java, ProgrammingLanguage, Python}
 import it.evadid.core.datastructures.language.MapTexts.getInLanguage
+import it.evadid.core.util.io.JsonText
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, ModuleIdPathBased, ProgrammingProjectFormat, ProjectCodec, RawProgram, SourceKind, TextBasedProgramModule}
+import it.evadid.vm.execution.ModuleInputs
+import it.evadid.vm.execution.robot.RobotWorld
+import it.evadid.vm.modules.RobotFunctionality
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
+import it.evadid.workbook.content.wip.RobotQuests
 import munit.FunSuite
 
 import java.nio.charset.StandardCharsets.UTF_8
@@ -41,9 +46,32 @@ class ProgramDownloadSpec extends FunSuite {
     val download = file(robot, Python)
     assertEquals(download.format, ProgrammingProjectFormat.PythonFolder("Ein Projekt"))
     imported(download).map { (files, read) =>
-      assertEquals(files.keySet, Set("main.py", "robot.py"))
+      assertEquals(files.keySet, Set("main.py", "robot.py", "robot_world.py", "robot_window.py", "robot_worlds.py"))
       assertEquals(ProgrammingStateConverter.toBytes(read.state, download.format).orThrow.toSeq, download.bytes.toSeq, "reads back as it is")
       assertEquals(read.added, Set(KnownDependencies.robot))
+    }
+  }
+
+  test("a downloaded robot program starts in the world of its inputs, else in the library's empty one") {
+    val world = RobotQuests.chapters.head.quests.head.worlds.head._1
+    val program = python("from robot import Robot\n\nRobot.move()\n", KnownDependencies.robot)
+    val inputs = ModuleInputs.none.withWorld(RobotFunctionality.moduleName, world)
+
+    def start(language: ProgrammingLanguage, name: String, inputs: ModuleInputs) =
+      imported(ProgramDownload.file(program, language, "Ein Projekt", ProjectCodec.fixedTime, inputs).get.orThrow).map { (files, _) =>
+        val text = files(name)
+        JsonText.read[RobotWorld](text.substring(text.indexOf('{', text.indexOf("\"\"\"")), text.lastIndexOf('}', text.lastIndexOf("\"\"\"")) + 1))
+      }
+
+    for {
+      python <- start(Python, "robot_worlds.py", inputs)
+      java <- start(Java, "RobotWorlds.java", inputs)
+      empty <- start(Java, "RobotWorlds.java", ModuleInputs.none)
+      emptyInPython <- start(Python, "robot_worlds.py", ModuleInputs.none)
+    } yield {
+      assertEquals(Seq(python, java), Seq(world, world))
+      assertEquals(emptyInPython, empty)
+      assert(empty.bricks.flatten.forall(_ == 0) && !empty.marks.flatten.contains(true) && !empty.cubes.flatten.contains(true))
     }
   }
 

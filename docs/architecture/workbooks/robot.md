@@ -36,6 +36,13 @@ solves it when it turns every start world into its target. Looks and texts: [rob
   the client draws it as SVG (`RobotWorldPicture`, `RobotStepPanel`) and colours it through CSS
   (`workbook-interactions.css`, `.robot-world__*`, with the `--color-robot-*` tokens of `colors.css`). Step panels share
   their frame (`.step-panel__frame`, green when correct).
+- **Download.** Outside the workbook the robot works like the turtle: the first command opens a window with the world,
+  every command changes it, and a refused command ends the program with the workbook's message. The library's files
+  (`Robot` with its parts `RobotWorld`, `RobotWindow` and `RobotWorlds`; in Python `robot`, `robot_world`, `robot_window`
+  and `robot_worlds`) repeat the rules of `RobotWorld` because a downloaded program runs without the workbook;
+  `RobotLibraryFilesSpec` compares both languages with them in every quest's world. The world is text in `RobotWorlds`:
+  the exercise's `inputs`, written by `RobotStartWorld`. A world copied from Robot Karol Online or from a `.kdw` file of
+  the desktop program can take its place.
 - **Languages and names.** Snap, Python and Java; Robot Karol's own language is not supported. Python and Java call
   static methods of `Robot` named like turtle commands: English canonical names (`Robot.turn_left()`,
   `Robot.turnLeft()`), German as the second spelling of their `BeEntityName` (`Robot.links_drehen()`). Snap has one

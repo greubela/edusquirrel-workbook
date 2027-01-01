@@ -1,11 +1,12 @@
 package it.evadid.vm.conversion.writing
 
+import it.evadid.vm.execution.ModuleInputs
 import it.evadid.vm.diagnostics.{Diagnostic, DiagnosticKind}
 import it.evadid.core.datastructures.language.MessageText
 
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Java, ProgrammingLanguage, Python}
 import it.evadid.vm.conversion.{AtomarModules, ParsedProgram, ProgrammingStateConverter}
-import it.evadid.vm.conversion.dependencies.LibraryFilesUsed
+import it.evadid.vm.conversion.dependencies.{LibraryFilesUsed, RobotStartWorld}
 import it.evadid.vm.conversion.javacode.{JavaClassDef, JavaComment, JavaEmptyStatement, JavaFrontend, JavaImport, JavaPackage, JavaUnparsable}
 import it.evadid.vm.conversion.project.{
   ArchiveLayout, ModuleEncoding, ModuleFormat, ModuleId, ModuleIdPathBased, ModuleSplitting,
@@ -42,13 +43,15 @@ private[conversion] object ProjectLayout {
   private val blueJInfo = PipelineStepInfo("bluej-project", PipelineLayer.Writing)
   private val pythonFolderInfo = PipelineStepInfo("python-folder", PipelineLayer.Writing)
 
-  /** `program` as the modules of `format`, names spelled in `humanLanguage`. */
-  def writing(format: ProgrammingProjectFormat, humanLanguage: HumanLanguage): SyncPipeline[ProgrammingState, RawProgram] = format match {
-    case ProgrammingProjectFormat.BlueJ(_) => Pipeline.syncFromFunction(blueJInfo)(blueJ)
-    case ProgrammingProjectFormat.PythonFolder(_) => Pipeline.syncFromFunction(pythonFolderInfo)(program => StepResult.Succeeded(pythonFolder(program)))
+  /** `program` as the modules of `format`, names spelled in `humanLanguage`; the files of its libraries start from `inputs`
+    * ([[RobotStartWorld]]).
+    */
+  def writing(format: ProgrammingProjectFormat, humanLanguage: HumanLanguage, inputs: ModuleInputs = ModuleInputs.none): SyncPipeline[ProgrammingState, RawProgram] = format match {
+    case ProgrammingProjectFormat.BlueJ(_) => Pipeline.syncFromFunction(blueJInfo)(blueJ(_, inputs))
+    case ProgrammingProjectFormat.PythonFolder(_) => Pipeline.syncFromFunction(pythonFolderInfo)(program => StepResult.Succeeded(pythonFolder(program, inputs)))
     case _ =>
       val source = Pipeline.syncFromFunction(sourceInfo)((program: ProgrammingState) => StepResult.Succeeded(asWritten(program, format).toLeft(shared(program))))
-      val written = parts(format, humanLanguage).andThen(Pipeline.syncFromFunction(layoutInfo)(layout(format)))
+      val written = parts(format, humanLanguage).andThen(Pipeline.syncFromFunction(layoutInfo)(layout(format, inputs)))
       new SyncPipeline[ProgrammingState, RawProgram] {
         override val steps: Vector[PipelineStepInfo] = source.steps ++ written.steps
 
@@ -128,14 +131,14 @@ private[conversion] object ProjectLayout {
   }
 
   /** The written parts laid out as `format`'s modules. */
-  private def layout(format: ProgrammingProjectFormat)(written: Written): StepResult[RawProgram] = format match {
+  private def layout(format: ProgrammingProjectFormat, inputs: ModuleInputs)(written: Written): StepResult[RawProgram] = format match {
     case ProgrammingProjectFormat.SingleFile(moduleFormat) =>
       val output = written.byKind(moduleFormat.kind)
       val module = TextBasedProgramModule(ModuleId.forKind(moduleFormat.kind), moduleFormat, writer(moduleFormat.kind).whole(output))
       singleFile(RawProgram.of(module, dependencies = written.program.availableDependencies))
     case ProgrammingProjectFormat.Archive(layout) => archive(layout, written)
-    case ProgrammingProjectFormat.BlueJ(_) => blueJ(written.program)
-    case ProgrammingProjectFormat.PythonFolder(_) => StepResult.Succeeded(pythonFolder(written.program))
+    case ProgrammingProjectFormat.BlueJ(_) => blueJ(written.program, inputs)
+    case ProgrammingProjectFormat.PythonFolder(_) => StepResult.Succeeded(pythonFolder(written.program, inputs))
   }
 
   private def writer(kind: SourceKind): LanguageWriter = LanguageWriter.forKind(kind).get
@@ -213,28 +216,29 @@ private[conversion] object ProjectLayout {
     * program of another language, or Java with loose code, is written as classes first (converter 3). Then the
     * libraries' files ([[withLibraryFiles]]).
     */
-  private def blueJ(program: ProgrammingState): StepResult[RawProgram] =
+  private def blueJ(program: ProgrammingState, inputs: ModuleInputs): StepResult[RawProgram] =
     withLibraryFiles(classes(inClasses(program.toJavaState)).map((name, text) =>
-      TextBasedProgramModule(ModuleIdPathBased(s"$name.${SourceKind.JavaCompilationUnit.extension}"), javaSource, text)), Java)
+      TextBasedProgramModule(ModuleIdPathBased(s"$name.${SourceKind.JavaCompilationUnit.extension}"), javaSource, text)), Java, inputs)
       .fold[StepResult[RawProgram]](failed(Messages("NoJavaClassToExport")))(StepResult.Succeeded(_))
 
   /** A folder of `program`'s Python modules as written ([[ProgrammingProjectFormat.PythonFolder]]), each ending in a line
     * break, with the libraries' files ([[withLibraryFiles]]); a program of another language is written as Python first
     * (converter 3).
     */
-  def pythonFolder(program: ProgrammingState): RawProgram = {
+  def pythonFolder(program: ProgrammingState, inputs: ModuleInputs = ModuleInputs.none): RawProgram = {
     val written = program.toPythonState.raw
-    withLibraryFiles(written.modules.map(module => module.copy(id = ModuleIdPathBased(module.id.fileName(module.format.kind)), text = module.text.trim + "\n")), Python)
+    withLibraryFiles(written.modules.map(module => module.copy(id = ModuleIdPathBased(module.id.fileName(module.format.kind)), text = module.text.trim + "\n")), Python, inputs)
       .getOrElse(written)
   }
 
   /** `own`, a program's modules in `language`, with the libraries' files they use beside them
     * ([[LibraryFilesUsed.delivered]]), unless the program has a file of that name; these libraries are the project's
-    * dependencies. None without a module of its own.
+    * dependencies. The start world among them is that of `inputs` ([[RobotStartWorld.startingIn]]). None without a module
+    * of its own.
     */
-  private def withLibraryFiles(own: Vector[TextBasedProgramModule], language: ProgrammingLanguage): Option[RawProgram] = {
+  private def withLibraryFiles(own: Vector[TextBasedProgramModule], language: ProgrammingLanguage, inputs: ModuleInputs): Option[RawProgram] = {
     val files = LibraryFilesUsed.delivered(own.map(_.text), language).filterNot(file => own.exists(_.id.importedAs.contains(file.name)))
-    Option.when(own.nonEmpty)(own ++ SourceKind.ofText(language).toVector.flatMap(kind => files.map(file =>
+    Option.when(own.nonEmpty)(own ++ SourceKind.ofText(language).toVector.flatMap(kind => files.map(RobotStartWorld.startingIn(_, inputs)).map(file =>
       TextBasedProgramModule(ModuleIdPathBased(s"${file.name}.${kind.extension}"), ModuleFormat(kind, ModuleEncoding.Source), file.text.trim + "\n"))))
       .flatMap(RawProgram.fromModules(_, files.flatMap(LibraryFilesUsed.libraryOf).toSet))
   }

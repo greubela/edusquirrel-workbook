@@ -232,7 +232,7 @@ final case class EvaEditor(
     .flatMapSwitch(language => EventStream.fromFuture(conversion.committed()).map(_ -> language))
     .withCurrentValueOf(preview.map(_.exists(_.pending)).distinct) --> { (source, language, left) =>
     conversion.downloaded(source, if left then Some(Messages("DraftsLeft"))
-    else ProjectDownloadButton.save(source, language, environment.mode.projectName))
+    else ProjectDownloadButton.save(source, language, environment.mode.projectName, inputs = environment.mode.inputs))
   }
 
   /** Running a main method shows the program output. */

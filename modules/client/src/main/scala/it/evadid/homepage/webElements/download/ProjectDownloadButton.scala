@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.download
 
+import it.evadid.vm.execution.ModuleInputs
 import com.raquo.laminar.api.L.*
 import it.evadid.vm.conversion.{LanguageProfile, ProgramDownload}
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
@@ -46,7 +47,7 @@ object ProjectDownloadButton {
     */
   def perLanguage(source: Signal[ProgrammingState], languages: Seq[ProgrammingLanguage], availability: ProgrammingLanguage => Signal[Availability],
       label: Signal[String], downloadAs: Signal[String], messages: Signal[MessageText => String], projectName: String, drawing: Signal[Option[CheckedDrawing]] = Val(None),
-      downloader: DownloadTo = DownloadToDisc.instance, now: () => Instant = () => Instant.now()): Element = {
+      downloader: DownloadTo = DownloadToDisc.instance, now: () => Instant = () => Instant.now(), inputs: ModuleInputs = ModuleInputs.none): Element = {
     val failure = Var(Option.empty[MessageText])
     val group = UUID.randomUUID().toString
     span(cls := "project-downloads", role := "group", aria.label <-- label,
@@ -61,7 +62,7 @@ object ProjectDownloadButton {
           UiIcon.of(language).element,
           AvailabilityMarks(s"download-$group-${language.name}", state),
           onClick.compose(_.sample(source, state).filterNot(_._2.disabled)) --> { (current, _) =>
-            failure.set(save(current, language, projectName, downloader, now))
+            failure.set(save(current, language, projectName, downloader, now, inputs))
           })
       },
       child.maybe <-- drawing.map(_.nonEmpty).distinct.map(Option.when(_)(span(cls := "project-downloads__drawing",
@@ -78,11 +79,11 @@ object ProjectDownloadButton {
   private def unexplained(name: Signal[String], availability: Signal[Availability]): Signal[String] =
     name.combineWith(availability).map((text, value) => if value.explanation.isEmpty then text else "")
 
-  /** Saves `state` in `language`'s format, named after `projectName` and the time; why nothing was saved, if so. */
+  /** Saves `state`, reading `inputs`, in `language`'s format, named after `projectName` and the time; why nothing was saved, if so. */
   def save(state: ProgrammingState, language: ProgrammingLanguage, projectName: String, downloader: DownloadTo = DownloadToDisc.instance,
-      now: () => Instant = () => Instant.now()): Option[MessageText] = {
+      now: () => Instant = () => Instant.now(), inputs: ModuleInputs = ModuleInputs.none): Option[MessageText] = {
     val time = now()
-    ProjectDownload.download(state, language, InfoUtil.downloadName(projectName, time), downloader = downloader, now = () => time).left.toOption
+    ProjectDownload.download(state, language, InfoUtil.downloadName(projectName, time), downloader = downloader, now = () => time, inputs = inputs).left.toOption
   }
 
   private def failureNote(failure: Signal[Option[MessageText]], messages: Signal[MessageText => String]): Element =

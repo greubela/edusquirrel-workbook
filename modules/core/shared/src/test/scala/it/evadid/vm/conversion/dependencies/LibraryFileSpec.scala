@@ -4,6 +4,8 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLang
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.intrinsics.{SharedOperations, SourceForm}
 import it.evadid.vm.conversion.views.LibraryUmlClasses
+import it.evadid.vm.modules.RobotFunctionality
+import it.evadid.vm.uml.UmlVisibility
 import munit.FunSuite
 
 /** The libraries' files and the shared operations describe one API: every call an operation is written as into a library's
@@ -57,5 +59,13 @@ class LibraryFileSpec extends FunSuite {
     val missing = calls.filterNot(call => modules(call.path.head).exists(function =>
       function.name == call.path(1) && fits(function.parameters.map(_.text), call.takes)))
     assertEquals(missing.map(_.path.mkString(".")), Nil)
+  }
+
+  test("the robot's box offers its commands and questions, and no box shows its files' parts") {
+    Seq(Java, Python).foreach { language =>
+      val box = LibraryUmlClasses(language, KnownDependencies.robot)
+      assertEquals(box.map(_.name), Vector("Robot"), language.name)
+      assertEquals(box.flatMap(_.members).filterNot(_.visibility == UmlVisibility.Private).size, RobotFunctionality.operations.size, language.name)
+    }
   }
 }
