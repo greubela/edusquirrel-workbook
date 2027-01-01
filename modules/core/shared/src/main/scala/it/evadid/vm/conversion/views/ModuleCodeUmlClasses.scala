@@ -61,7 +61,7 @@ private[conversion] object ModuleCodeUmlClasses {
         function.modifiers.isAbstract, function.code, path = StructurePath.find(paths, StructureType.Function, function.name, function.span), parameters = parameters,
         returnsValue = function.returnsValue, isProperty = function.isProperty)
     }
-    UmlClass(BeEntityName.fromCodeString(name), name, code, isAbstract = false, attributeMembers, functionMembers, UmlClassOrigin.Program,
+    UmlClass(BeEntityName.fromCodeString(name), name, code, isAbstract = false, attributeMembers, functionMembers, UmlClassOrigin.Program(None),
       path = path)
   }
 

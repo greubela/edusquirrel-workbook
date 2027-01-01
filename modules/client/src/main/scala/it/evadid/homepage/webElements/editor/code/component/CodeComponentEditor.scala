@@ -173,7 +173,7 @@ final class CodeComponentEditor(
     resetRequests.writer)
 
   private val diagram = CodeComponentDiagram(state.signal, sources.language, labels, navigation.highlighted, selection.choose,
-    structure, focusOn = _.module.foreach(commits.focusOn), structureReady, umlConfig, marking, analysis,
+    structure, focusOn = _.origin.definingModule.foreach(commits.focusOn), structureReady, umlConfig, marking, analysis,
     runMain.map(run => UmlStructureSelector.MainFlags(analysis.allMains, Observer(run), runState)), templateResets, lockedEntry)
 
   /** The code editors, whose flags and Ctrl/Cmd+clicks act alike. */

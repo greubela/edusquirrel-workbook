@@ -38,8 +38,7 @@ final case class UmlClassDiagram(classes: Seq[UmlClass], relations: Seq[UmlRelat
   def sourceKey(key: UmlEntityKey): Option[BeEntityName] = classOf(key).map(_.sourceKey)
 
   /** The module defining the program class of `key`. */
-  def moduleOf(key: UmlEntityKey): Option[ModuleId] =
-    classOf(key).flatMap(_.module)
+  def moduleOf(key: UmlEntityKey): Option[ModuleId] = classOf(key).flatMap(_.origin.definingModule)
 
   /** The entry of the class stored under `sourceKey`, or of its function declared by `functionCode`. */
   def key(sourceKey: BeEntityName, functionCode: Option[String] = None): Option[UmlEntityKey] =

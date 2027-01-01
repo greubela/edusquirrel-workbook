@@ -2,6 +2,7 @@ package it.evadid.vm.conversion.views
 
 import it.evadid.vm.conversion.layer.*
 
+import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.uml.*
 import it.evadid.vm.naming.BeEntityName
 
@@ -56,7 +57,7 @@ private[conversion] object JavaUmlClasses {
   private def box(source: String, owner: ClassDeclaration, paths: Vector[StructurePath.Defined]): UmlClass =
     UmlClass(BeEntityName.fromCodeString(owner.name), owner.name, owner.span.text(source).trim, owner.modifiers.isAbstract,
       keyed(owner.name, owner.members, UmlEntityKind.Attribute, paths), keyed(owner.name, owner.members, UmlEntityKind.Function, paths),
-      if owner.library then UmlClassOrigin.Library else UmlClassOrigin.Program,
+      if owner.library then UmlClassOrigin.Library(KnownDependencies.ofJavaClass(owner.name).toSet) else UmlClassOrigin.Program(None),
       owner.isInterface, Option.when(!owner.library)(StructurePath.find(paths, StructureType.Class, owner.name, owner.span)).flatten)
 
   /** The box `name`, stored as `key`, of a `.jsh` module's module code `code` read as `declarations` with `paths` (its
@@ -65,7 +66,7 @@ private[conversion] object JavaUmlClasses {
   def moduleBox(key: BeEntityName, name: String, code: String, declarations: ProgramDeclarations, paths: Vector[StructurePath.Defined]): UmlClass = {
     val members = declarations.attributes ++ declarations.functions
     UmlClass(key, name, code.trim, isAbstract = false, keyed(name, members, UmlEntityKind.Attribute, paths),
-      keyed(name, members, UmlEntityKind.Function, paths), UmlClassOrigin.Program, path = Some(StructurePath.moduleCode))
+      keyed(name, members, UmlEntityKind.Function, paths), UmlClassOrigin.Program(None), path = Some(StructurePath.moduleCode))
   }
 
   /** Supertypes, and associations to the classes the fields' types refer to (not to the class itself). */

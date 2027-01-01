@@ -14,5 +14,5 @@ import it.evadid.vm.conversion.Pipelines
 private[conversion] object LibraryUmlClasses {
   def apply(language: ProgrammingLanguage, dependency: BeDependency): Vector[UmlClass] =
     Pipelines.textReading(language).toVector.flatMap(reading => KnownDependencies.api(dependency, language).toVector.flatMap(reading.libraryClasses))
-      .map(_.copy(origin = UmlClassOrigin.Library))
+      .map(_.copy(origin = UmlClassOrigin.Library(Set(dependency))))
 }

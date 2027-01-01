@@ -132,7 +132,11 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
       cls("uml-class--collapsed") <-- collapsed.signal,
       dataAttr("uml-class") <-- umlClass.map(_.name),
       onMountCallback(context => watch(context.thisNode.ref, context.owner)),
-      cls(s"uml-class--${origin.toString.toLowerCase}") := !origin.editable,
+      origin match {
+        case UmlClassOrigin.Program(_) => emptyMod
+        case UmlClassOrigin.Library(_) => cls := "uml-class--library"
+        case UmlClassOrigin.Unknown => cls := "uml-class--unknown"
+      },
       cls("uml-class--selected") <-- umlClass.map(_.key).combineWith(selection).map((key, chosen) => chosen.contains(key)),
       texts.fold(emptyMod)((_, hint) => title <-- hint),
       menu.filter(_ => origin.editable).fold(emptyMod)(open => Seq(
@@ -245,8 +249,8 @@ object UmlStructureSelector {
   final class OriginLabels(text: LanguageMapContentId => Signal[String]) {
     /** The stereotype shown above a read-only class's name, and the hint explaining it. */
     def of(origin: UmlClassOrigin): Option[(Signal[String], Signal[String])] = origin match {
-      case UmlClassOrigin.Program => None
-      case UmlClassOrigin.Library =>
+      case UmlClassOrigin.Program(_) => None
+      case UmlClassOrigin.Library(_) =>
         Some(text(InteractionEditorLabel.ClassDiagram("LibraryClass")) -> text(InteractionEditorLabel.ClassDiagram("LibraryClassHint")))
       case UmlClassOrigin.Unknown =>
         Some(text(InteractionEditorLabel.ClassDiagram("UnknownClass")) -> text(InteractionEditorLabel.ClassDiagram("UnknownClassHint")))

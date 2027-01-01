@@ -26,8 +26,14 @@ private[conversion] object ExternalUmlClasses {
   private def merged(boxes: Seq[UmlClass]): Seq[UmlClass] =
     boxes.map(_.name).distinct.map(name => boxes.filter(_.name == name).reduce((known, more) => keyed(union(known, more))))
 
-  /** `known` with the members of `more` it does not have: attributes by name, functions by their signature. */
+  /** `known` with the members of `more` it does not have, attributes by name, functions by their signature, and as a
+    * class of both boxes' libraries.
+    */
   private def union(known: UmlClass, more: UmlClass): UmlClass = known.copy(
+    origin = (known.origin, more.origin) match {
+      case (UmlClassOrigin.Library(libraries), UmlClassOrigin.Library(others)) => UmlClassOrigin.Library(libraries ++ others)
+      case _ => known.origin
+    },
     attributes = known.attributes ++ more.attributes.filterNot(member => known.attributes.exists(_.name == member.name)),
     functions = known.functions ++ more.functions.filterNot(member => known.functions.exists(_.label == member.label)))
 
