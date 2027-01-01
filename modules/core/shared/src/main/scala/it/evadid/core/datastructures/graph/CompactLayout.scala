@@ -117,6 +117,13 @@ object CompactLayout {
       case _ => if axis == Axis.Upwards then spacing.headRoom else spacing.gap / 2
     }
 
+    /** How far beside each other two items may pass: moved upwards past a box, a line would run on too close to it. */
+    private def room(one: Item, next: Item): Double = (one.trunk, next.trunk) match {
+      case (None, None) => spacing.gap / 2
+      case (Some(trunk), Some(other)) => if axis == Axis.Upwards && trunk != other then spacing.trackGap - tolerance else 0
+      case _ => if axis == Axis.Upwards then spacing.gap / 2 - tolerance else 0
+    }
+
     /** That each item stays behind those before it that it would otherwise run into, at the distance they now have at most. */
     private def apart: Seq[LinearProgram.Bound] = {
       val sorted = items.sortBy(item => (item.at, item.size))
@@ -124,8 +131,7 @@ object CompactLayout {
         (one, index) <- sorted.zipWithIndex
         next <- sorted.drop(index + 1)
         if one.place.variable != next.place.variable && one.at + one.size <= next.at
-        room = if one.trunk.isEmpty && next.trunk.isEmpty then spacing.gap / 2 else 0
-        if one.from <= next.to + room && next.from <= one.to + room
+        if one.from <= next.to + room(one, next) && next.from <= one.to + room(one, next)
       } yield (one, next, distance(one, next).min(next.at - one.at - one.size))
       // What the items between two already ensure would only slow the search down.
       val needed = needs.map((one, next, least) => (one, next) -> least).toMap
