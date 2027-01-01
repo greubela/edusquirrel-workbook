@@ -29,3 +29,13 @@ both look the same without hover. What a board shows comes from its
   grid, the axes' numbers and the angles as faint sectors. Only what lies near the pointer (`NearPointerPixels`) is
   labelled: the degrees of angles and the coordinates of the nearest point, given as the axes show them (positive y
   upwards); hovering a line or sector labels its angles too.
+
+## Download
+
+The Code row of a programming exercise saves what the program draws (`DrawingDownload`, formats `TurtleImageFormat`):
+
+- **PNG and SVG** (`TurtleSceneSvg.file`) show the drawing alone, its lines and texts in the program's pen colours, black
+  before it set one, without axes, template or results; the PNG on white, the SVG on a transparent ground.
+- **DST** (`EmbroideryFile`), for an embroidery machine, sews the lines in the order they were drawn, at TurtleStitch's size
+  (100 steps are 2 cm) as running stitches of at most 2 mm, since a long line as one stitch would lie loose on the fabric.
+  Jumps join separate lines. The format holds no texts and no colours, only the stops to change the thread.

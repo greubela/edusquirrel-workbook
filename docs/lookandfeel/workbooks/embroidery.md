@@ -47,5 +47,6 @@ depths. One program per depth would only repeat the same program with another nu
 ## Limits
 
 Drawing comparison does not prove algorithm choice, command-limit compliance, physical stitch spacing or machine
-suitability. The final workshop design still requires TurtleStitch export and supervisor review; the workbook's
-drawings do not produce machine files.
+suitability. A drawing downloads as an embroidery file of plain running stitches
+([download](../turtle-drawings.md#download)); stitch types need TurtleStitch, and a supervisor reviews the final workshop
+design before it is sewn.

@@ -706,6 +706,7 @@
   "Message-NoJavaClassToExport": "The program has no Java class to export.",
   "Message-NoMainMethod": {"template": "The program has no main method _."},
   "Message-TurtleDrawingTooLarge": "Your drawing is too large to compare. Check the distances in your program.",
+  "Message-TurtleDrawingTooLargeToSew": "Your drawing is too large for an embroidery file. Check the distances in your program.",
   "Message-TurtleDrawingNotComparable": "This drawing uses commands that cannot be compared yet.",
   "Message-TurtleDrawingOutsideDisplayRange": "Your drawing exceeds the display range. Check its distances and angles.",
   "Message-WorkbookEdit-InvalidId": "An id consists of letters, digits, hyphens, underscores and dots.",

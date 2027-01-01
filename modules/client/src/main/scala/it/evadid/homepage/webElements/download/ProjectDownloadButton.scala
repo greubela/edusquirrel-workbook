@@ -9,6 +9,8 @@ import it.evadid.homepage.webElements.basic.HtmlTabbedElement.Availability
 import it.evadid.homepage.webElements.basic.{AvailabilityMarks, UiIcon}
 import it.evadid.homepage.webElements.editor.code.eva.program.ProgrammingExecutionLabels
 import it.evadid.vm.state.ProgrammingState
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGradingLogic.CheckedDrawing
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleImageFormat
 import it.evadid.core.util.io.DownloadTo
 import it.evadid.core.util.browser.DownloadToDisc
 
@@ -16,6 +18,7 @@ import it.evadid.core.util.time.InfoUtil
 
 import java.time.Instant
 import java.util.UUID
+import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 
 /** Downloads the committed program in the format of a language ([[ProjectDownload]]), named like every
   * download ([[InfoUtil.downloadName]], such as `2026-11-27_13-05-09_exercise-id.py`); why nothing was saved is shown
@@ -38,11 +41,12 @@ object ProjectDownloadButton {
   /** A group of buttons, one per language of `languages` that has a download format, each its language's icon after a
     * single download icon, the group named `label`; `downloadAs` names a button (a template filled with the language's name). A button shows its
     * language's `availability`, the consequence of converting the program to it ([[AvailabilityMarks]]): warned when
-    * the download changes the program, disabled with the reason where it cannot be written.
+    * the download changes the program, disabled with the reason where it cannot be written. While the program draws
+    * something (`drawing`), the drawing's files follow after a line ([[DrawingDownload]]).
     */
   def perLanguage(source: Signal[ProgrammingState], languages: Seq[ProgrammingLanguage], availability: ProgrammingLanguage => Signal[Availability],
-      label: Signal[String], downloadAs: Signal[String], messages: Signal[MessageText => String], projectName: String, downloader: DownloadTo = DownloadToDisc.instance,
-      now: () => Instant = () => Instant.now()): Element = {
+      label: Signal[String], downloadAs: Signal[String], messages: Signal[MessageText => String], projectName: String, drawing: Signal[Option[CheckedDrawing]] = Val(None),
+      downloader: DownloadTo = DownloadToDisc.instance, now: () => Instant = () => Instant.now()): Element = {
     val failure = Var(Option.empty[MessageText])
     val group = UUID.randomUUID().toString
     span(cls := "project-downloads", role := "group", aria.label <-- label,
@@ -60,6 +64,13 @@ object ProjectDownloadButton {
             failure.set(download(current, language, projectName, downloader, now))
           })
       },
+      child.maybe <-- drawing.map(_.nonEmpty).distinct.map(Option.when(_)(span(cls := "project-downloads__drawing",
+        TurtleImageFormat.values.toSeq.map { format =>
+          val name = downloadAs.map(_.filledIn(Seq(format.displayName)))
+          button(typ := "button", cls := "project-downloads__format", aria.label <-- name, title <-- name, format.displayName,
+            onClick.compose(_.sample(drawing).collect { case Some(drawn) => drawn }.flatMapSwitch(drawn => EventStream.fromFuture(
+              DrawingDownload.download(drawn, format, projectName, now(), downloader)))) --> failure)
+        }))),
       failureNote(failure.signal, messages))
   }
 

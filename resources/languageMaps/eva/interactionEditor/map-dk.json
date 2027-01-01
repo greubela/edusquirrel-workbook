@@ -706,6 +706,7 @@
   "Message-NoJavaClassToExport": "Programmet har ingen Java-klasse at eksportere.",
   "Message-NoMainMethod": {"template": "Programmet har ingen main-metode _."},
   "Message-TurtleDrawingTooLarge": "Din tegning er for stor til at blive sammenlignet. Tjek afstandene i dit program.",
+  "Message-TurtleDrawingTooLargeToSew": "Din tegning er for stor til en broderifil. Tjek afstandene i dit program.",
   "Message-TurtleDrawingNotComparable": "Denne tegning bruger kommandoer, der endnu ikke kan sammenlignes.",
   "Message-TurtleDrawingOutsideDisplayRange": "Din tegning går ud over visningsområdet. Tjek dens afstande og vinkler.",
   "Message-WorkbookEdit-InvalidId": "Et id består af bogstaver, cifre, bindestreger, understreger og punktummer.",
