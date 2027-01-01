@@ -594,8 +594,17 @@
     "markdown": "Der Endwert, bei dem die Schleife in Zeile 6 endet, ist `9`. Dies bedeutet, dass die Schleife mit `i = 0` beginnt und bis `i = 9` ausgeführt wird, was insgesamt zehn Wiederholungen ergibt."
   },
   "turtleForT2S5Task": {
-    "markdown": "Erkläre, was mit der Variable `i` in der Schleife nach jedem Durchlauf passiert."
+    "markdown": "Fülle die Tabelle aus: Welchen Wert hat `i` im jeweiligen Durchlauf, und wie viele Stufen sind danach gezeichnet?"
   },
+  "turtleForT2S5RowHeader": "Durchlauf",
+  "turtleForT2S5Row0": "1.",
+  "turtleForT2S5Row1": "2.",
+  "turtleForT2S5Row2": "3.",
+  "turtleForT2S5Row3": "letzter",
+  "turtleForT2S5Column0": {
+    "markdown": "`i` in diesem Durchlauf"
+  },
+  "turtleForT2S5Column1": "gezeichnete Stufen",
   "turtleForT2S5Hint0": {
     "markdown": "Überlege, wie sich der Wert von `i` nach jedem Durchlauf der Schleife verändert."
   },

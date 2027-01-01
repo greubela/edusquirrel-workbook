@@ -594,8 +594,17 @@
     "markdown": "The end value at which the loop in line 6 ends is `9`. This means that the loop starts with `i = 0` and runs up to `i = 9`, which gives ten repetitions in total."
   },
   "turtleForT2S5Task": {
-    "markdown": "Explain what happens to the variable `i` in the loop after each pass."
+    "markdown": "Fill in the table: Which value does `i` have in each pass, and how many steps have been drawn after it?"
   },
+  "turtleForT2S5RowHeader": "Pass",
+  "turtleForT2S5Row0": "1st",
+  "turtleForT2S5Row1": "2nd",
+  "turtleForT2S5Row2": "3rd",
+  "turtleForT2S5Row3": "last",
+  "turtleForT2S5Column0": {
+    "markdown": "`i` in this pass"
+  },
+  "turtleForT2S5Column1": "steps drawn",
   "turtleForT2S5Hint0": {
     "markdown": "Think about how the value of `i` changes after each pass of the loop."
   },
