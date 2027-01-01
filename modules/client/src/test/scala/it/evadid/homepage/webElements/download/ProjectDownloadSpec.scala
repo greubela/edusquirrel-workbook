@@ -146,8 +146,8 @@ class ProjectDownloadSpec extends EditorDomSuite {
   test("a program that cannot be converted to a language is not saved in it, for the reason its conversion is blocked") {
     val recorder = Recorder()
     val languages = Seq(Python, Java, SnapLanguage, EvaLanguage, ArduinoC)
-    Seq("class A:\n    pass\n\n\nclass B(A):\n    pass\n" -> Python, "xs = [x * x for x in range(5)]\nprint(xs)\n" -> Python,
-      "for i in range(3)\n    print(i)\n" -> Python, "class A { }\nclass B extends A { }" -> Java,
+    Seq("class B(Elsewhere):\n    pass\n" -> Python, "xs = [x * x for x in range(5)]\nprint(xs)\n" -> Python,
+      "for i in range(3)\n    print(i)\n" -> Python, "class B extends Elsewhere { }" -> Java,
       "int *p;\nvoid setup() {\n  p = 0;\n}\n\nvoid loop() {\n}\n" -> ArduinoC).foreach { (text, own) =>
       val state = ProgrammingState.fromRaw(text, own)
       val analysis = ProgrammingStateConverter.conversionAnalysis(state, languages)
