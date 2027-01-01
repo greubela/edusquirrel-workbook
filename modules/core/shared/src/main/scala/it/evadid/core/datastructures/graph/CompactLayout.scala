@@ -31,13 +31,13 @@ object CompactLayout {
   private final case class Place(variable: Int, offset: Double)
 
   /** The part of a trunk that lies across the axis at `at`. */
-  private final case class Line(trunk: String, at: Double)
+  private final case class Line(trunk: Trunk, at: Double)
 
   /** What keeps its distance: a box or, with a `trunk`, a line; it starts at `at` and covers `from` to `to` across the axis. */
-  private final case class Item(place: Place, at: Double, size: Double, from: Double, to: Double, trunk: Option[String])
+  private final case class Item(place: Place, at: Double, size: Double, from: Double, to: Double, trunk: Option[Trunk])
 
   /** An edge as drawn: its trunk, which the edges of a port share, and its ends from top to bottom. */
-  private final case class Course(edge: ElkEdge, section: ElkEdgeSection, trunk: String, upper: ElkNode, lower: ElkNode) {
+  private final case class Course(edge: ElkEdge, section: ElkEdgeSection, trunk: Trunk, upper: ElkNode, lower: ElkNode) {
     val parts: Seq[(Point[Double], Point[Double])] = section.points.zip(section.points.tail)
   }
 
@@ -56,7 +56,7 @@ object CompactLayout {
     private val courses: Seq[Course] = drawing.edges.flatMap(edge => edge.section.map { section =>
       val (source, target) = (drawing.nodeAt(edge.source), drawing.nodeAt(edge.target))
       val (upper, lower, startsAt) = if section.startPoint.y <= section.endPoint.y then (source, target, edge.source) else (target, source, edge.target)
-      Course(edge, section, if startsAt == upper.id then edge.id else startsAt, upper, lower)
+      Course(edge, section, Trunk.of(edge, startsAt, upper.id), upper, lower)
     })
 
     /** Each trunk's upper box and the boxes it leads down to. */
@@ -177,10 +177,10 @@ object CompactLayout {
       total((extent -> -extentWeight) +: (off.map(_ -> -centringWeight) ++ (0 until boxVariables).map(_ -> -originWeight) ++
         lengths.flatMap((low, high) => Seq(low -> lengthWeight, high -> -lengthWeight))))).solution.fold(drawing) { found =>
       def at(place: Place): Double = found(place.variable) + place.offset
-      def moved(point: Point[Double], trunk: String): Point[Double] = axis.movedTo(point, at(placeOf(Line(trunk, axis.at(point)))))
+      def moved(point: Point[Double], trunk: Trunk): Point[Double] = axis.movedTo(point, at(placeOf(Line(trunk, axis.at(point)))))
 
       /** Where an edge meets a box: moving sideways on its line, moving upwards on the box's border. */
-      def end(point: Point[Double], node: ElkNode, trunk: String): Point[Double] =
+      def end(point: Point[Double], node: ElkNode, trunk: Trunk): Point[Double] =
         if axis == Axis.Sideways then moved(point, trunk) else axis.movedTo(point, found(variableOf(node.id)) + axis.at(point) - start(node))
 
       val sections = courses.map(course => course.edge.id -> course.section.copy(

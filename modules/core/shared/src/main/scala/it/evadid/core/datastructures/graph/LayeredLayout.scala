@@ -35,8 +35,7 @@ final case class LayeredLayout(spacing: GraphSpacing) extends GraphLayout {
       val (source, target) = ends(graph, edge)
       val turned = layerOf(source) > layerOf(target)
       val (start, end, startsAt) = if turned then (target, source, edge.target) else (source, target, edge.source)
-      // Edges leaving the same port are one trunk.
-      Run(edge, start, end, if startsAt == start then Trunk.Own(edge.id) else Trunk.Shared(startsAt), turned)
+      Run(edge, start, end, Trunk.of(edge, startsAt, start), turned)
     }
 
     // Each edge as the places it passes: its boxes and, in each layer between them, a lane shared within its trunk.
@@ -152,12 +151,6 @@ final case class LayeredLayout(spacing: GraphSpacing) extends GraphLayout {
 object LayeredLayout {
   /** How often the order and the places of the layers are improved, downwards and upwards by turns. */
   private val sweeps = 6
-
-  /** The first part of an edge: shared by the edges of a port, or the edge's own. */
-  private enum Trunk {
-    case Shared(port: String)
-    case Own(edge: String)
-  }
 
   /** An edge as it is drawn downwards, `turned` if against its direction. */
   private final case class Run(edge: ElkEdge, start: String, end: String, trunk: Trunk, turned: Boolean)
