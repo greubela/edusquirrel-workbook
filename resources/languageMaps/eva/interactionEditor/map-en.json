@@ -842,7 +842,7 @@
   "Message-PositionFromEndStops": {"template": "_: If the position is negative, Java stops here when the program runs, as only Python then counts from the end. To make it run, calculate with the length, for example xs.size() - 1."},
   "Message-PositionFromEndUnnoticed": {"template": "_: If the position is negative, the result here is wrong without an error message, as only Python then counts from the end. To make it right, calculate with the length, for example len(xs) - 1."},
   "Message-Pattern-positions-from-end": {"template": "Negative positions count from the end in Python, but not in _: those that stay, such as xs[-n], are reported."},
-  "Message-JavaSuperConstructorWritten": {"template": "The constructor of _ now calls the superclass's visibly with _. Java does so without this line too, so the program behaves as before."},
+  "Message-JavaSuperConstructorWritten": {"template": "A call with _ is added automatically. The behavior does not change."},
   "Message-PythonSuperConstructorWritten": {"template": "The constructor of _ starts with _."},
   "Message-PythonSuperConstructorRuns": {"template": "The constructor of _ now starts with _. So the constructor of _ runs too, and the program may behave differently."},
   "Message-JavaOverrideWritten": {"template": "_ overrides a method of the superclass and is written with @Override."},

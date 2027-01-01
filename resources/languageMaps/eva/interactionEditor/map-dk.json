@@ -842,7 +842,7 @@
   "Message-PositionFromEndStops": {"template": "_: Er positionen negativ, stopper Java her, når programmet kører, for kun Python tæller så fra slutningen. For at det kan køre, så regn med længden, for eksempel xs.size() - 1."},
   "Message-PositionFromEndUnnoticed": {"template": "_: Er positionen negativ, bliver resultatet forkert her uden fejlmeddelelse, for kun Python tæller så fra slutningen. For at det passer, så regn med længden, for eksempel len(xs) - 1."},
   "Message-Pattern-positions-from-end": {"template": "Negative positioner tæller fra slutningen i Python, men ikke i _: dem, der bliver stående, som xs[-n], bliver meldt."},
-  "Message-JavaSuperConstructorWritten": {"template": "Konstruktøren i _ kalder nu superklassens synligt med _. Det gør Java også uden denne linje, så programmet opfører sig som før."},
+  "Message-JavaSuperConstructorWritten": {"template": "Et kald med _ tilføjes automatisk. Programmets opførsel ændrer sig ikke."},
   "Message-PythonSuperConstructorWritten": {"template": "Konstruktøren i _ begynder med _."},
   "Message-PythonSuperConstructorRuns": {"template": "Konstruktøren i _ begynder nu med _. Derfor kører konstruktøren i _ også, og programmet kan opføre sig anderledes."},
   "Message-JavaOverrideWritten": {"template": "_ overskriver en metode i superklassen og skrives med @Override."},
