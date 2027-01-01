@@ -144,9 +144,21 @@
     "markdown": "The elements `a`, `b` and `c` are variables. Variables are storage places in which values can be kept."
   },
   "einstiegT1S2Task": "Assign each line of the Python code to a part of the IPO model (input, processing, output).",
-  "einstiegT1S2Phrasing": {
-    "markdown": "- The line `...` belongs to the part ..."
+  "einstiegT1S2Row0": {
+    "markdown": "`a = 5`"
   },
+  "einstiegT1S2Row1": {
+    "markdown": "`b = 7`"
+  },
+  "einstiegT1S2Row2": {
+    "markdown": "`c = a + b`"
+  },
+  "einstiegT1S2Row3": {
+    "markdown": "`print(c)`"
+  },
+  "einstiegT1S2Option0": "Input",
+  "einstiegT1S2Option1": "Processing",
+  "einstiegT1S2Option2": "Output",
   "einstiegT2Title": "Change the code",
   "einstiegT2S0Task": {
     "markdown": "State and justify which output you expect when running the code if you leave out the first two lines and keep only `c = a + b` in line 3."
@@ -237,35 +249,30 @@
   "turtleEinstiegT0S0Hint1": "Look at the commands in the code and think about which movements the turtle makes.",
   "turtleEinstiegT0S1Task": "Compare the result with your prediction and explain whether and why your prediction was correct, or why the result differs.",
   "turtleEinstiegT1Title": "Analyse the code",
-  "turtleEinstiegT1S0Task": {
-    "markdown": "Which value does the code expect in the function `turtle.pencolor()` (e.g. in line 3) between the two round brackets?"
+  "turtleEinstiegT1S0Task": "Which value does each function expect between the round brackets? Connect them.",
+  "turtleEinstiegT1S0Row0": {
+    "markdown": "`turtle.pencolor()`"
   },
-  "turtleEinstiegT1S0Hint0": {
-    "markdown": "Think about what the function `turtle.pencolor()` does and what kind of information it needs to change the pen colour."
+  "turtleEinstiegT1S0Row1": {
+    "markdown": "`turtle.forward()`"
   },
-  "turtleEinstiegT1S0Explanation": {
+  "turtleEinstiegT1S0Row2": {
+    "markdown": "`turtle.right()`"
+  },
+  "turtleEinstiegT1S0Option0": "a length in pixels",
+  "turtleEinstiegT1S0Option1": "an angle in degrees",
+  "turtleEinstiegT1S0Option2": "a colour",
+  "turtleEinstiegT1S0Explanation0": {
     "markdown": "The function `turtle.pencolor()` is given a colour that changes the pen colour of the turtle graphics. Either colour names (e.g. `'red'`) or colour values (e.g. `#FF0000`) can be used."
   },
-  "turtleEinstiegT1S1Task": {
-    "markdown": "Which value does the code expect in the function `turtle.forward()` (e.g. in line 4) between the two round brackets?"
-  },
-  "turtleEinstiegT1S1Hint0": {
-    "markdown": "Think about what the function `turtle.forward()` does and what kind of information it needs to determine the turtle's movement."
-  },
-  "turtleEinstiegT1S1Explanation": {
+  "turtleEinstiegT1S0Explanation1": {
     "markdown": "The function `turtle.forward()` is given a number that determines how many pixels the turtle moves forward."
   },
-  "turtleEinstiegT1S2Task": {
-    "markdown": "Which value does the code expect in the function `turtle.right()` (e.g. in line 5) between the two round brackets?"
-  },
-  "turtleEinstiegT1S2Hint0": {
-    "markdown": "Think about what the function `turtle.right()` does and what kind of information it needs to determine the turtle's rotation."
-  },
-  "turtleEinstiegT1S2Explanation": {
+  "turtleEinstiegT1S0Explanation2": {
     "markdown": "The function `turtle.right()` is given a number that determines by how many degrees the turtle turns to the right."
   },
-  "turtleEinstiegT1S3Task": "Compare the Python code with the code from the first worksheet that added two numbers. Name at least three differences and three similarities between the two programs.",
-  "turtleEinstiegT1S3Hint0": "Differences could be, for example, the libraries used, the kind of commands or the output.",
+  "turtleEinstiegT1S1Task": "Compare the Python code with the code from the first worksheet that added two numbers. Name at least three differences and three similarities between the two programs.",
+  "turtleEinstiegT1S1Hint0": "Differences could be, for example, the libraries used, the kind of commands or the output.",
   "turtleEinstiegT2Title": "Change the code",
   "turtleEinstiegT2S0Task": {
     "markdown": "Here the commands `turtle.right(90)` are replaced with `turtle.left(90)`. Describe which output you expect, then run the code."
@@ -933,65 +940,64 @@
   "verzweigungenT0S1Option2": "Noch ein Arbeitstag.",
   "verzweigungenT0S2Task": "Compare the result with your prediction and explain whether and why your prediction was correct, or why the result differs.",
   "verzweigungenT1Title": "Analyse the code",
-  "verzweigungenT1S0Task": {
-    "markdown": "Give the name of the function that asks users for input."
+  "verzweigungenT1S0Task": "What are these words for in Python? Connect them.",
+  "verzweigungenT1S0Row0": {
+    "markdown": "`input()`"
   },
-  "verzweigungenT1S0Hint0": "Look at the first line of the code.",
-  "verzweigungenT1S0Explanation": {
+  "verzweigungenT1S0Row1": {
+    "markdown": "`or`"
+  },
+  "verzweigungenT1S0Row2": {
+    "markdown": "`and`"
+  },
+  "verzweigungenT1S0Row3": {
+    "markdown": "`elif`"
+  },
+  "verzweigungenT1S0Row4": {
+    "markdown": "`print()`"
+  },
+  "verzweigungenT1S0Option0": "All conditions have to be true.",
+  "verzweigungenT1S0Option1": "shows output on the console",
+  "verzweigungenT1S0Option2": "asks for input",
+  "verzweigungenT1S0Option3": "checks a further condition if the previous one does not hold",
+  "verzweigungenT1S0Option4": "At least one condition has to be true.",
+  "verzweigungenT1S0Explanation0": {
     "markdown": "The function `input()` is used to ask users for input."
   },
-  "verzweigungenT1S1Task": {
-    "markdown": "Give the operator that combines several conditions in an `if` statement when at least one of the conditions is to be true."
-  },
-  "verzweigungenT1S1Hint0": {
-    "markdown": "Look at the condition of the `if` statement in line 2."
-  },
-  "verzweigungenT1S1Explanation": {
+  "verzweigungenT1S0Explanation1": {
     "markdown": "The operator `or` is used to combine several conditions in an `if` statement when at least one of them has to be true."
   },
-  "verzweigungenT1S2Task": {
-    "markdown": "Give the operator that combines several conditions in an `if` statement when all conditions are to be true."
-  },
-  "verzweigungenT1S2Hint0": {
-    "markdown": "Think about which operator is the counterpart of `or`."
-  },
-  "verzweigungenT1S2Explanation": {
+  "verzweigungenT1S0Explanation2": {
     "markdown": "The operator `and` is used to combine several conditions in an `if` statement when all conditions must be true."
   },
-  "verzweigungenT1S3Task": {
-    "markdown": "Give the operator that adds a further check to an `if` statement when the previous condition does not hold."
-  },
-  "verzweigungenT1S3Hint0": "Read the introductory text at the beginning of the worksheet again.",
-  "verzweigungenT1S3Explanation": {
+  "verzweigungenT1S0Explanation3": {
     "markdown": "The operator `elif` is used to add a further check to an `if` statement when the previous condition does not hold."
   },
-  "verzweigungenT1S4Task": "Give the name of the function that shows output on the console.",
-  "verzweigungenT1S4Hint0": "Look at lines 3, 5 and 7 of the code.",
-  "verzweigungenT1S4Explanation": {
+  "verzweigungenT1S0Explanation4": {
     "markdown": "The function `print()` is used to show output on the console."
   },
-  "verzweigungenT1S5Task": {
+  "verzweigungenT1S1Task": {
     "markdown": "Describe the difference between the `if` statement in line 2 and the `elif` statement in line 4."
   },
-  "verzweigungenT1S5Phrasing": {
+  "verzweigungenT1S1Phrasing": {
     "markdown": "- The `if` statement in line 2 checks ...\n- The `elif` statement in line 4 is only checked if ..."
   },
-  "verzweigungenT1S5Hint0": {
+  "verzweigungenT1S1Hint0": {
     "markdown": "Think about when the condition in line 4 is checked at all."
   },
-  "verzweigungenT1S5Hint1": {
+  "verzweigungenT1S1Hint1": {
     "markdown": "What happens to the `elif` statement if the condition of the `if` statement in line 2 already holds?"
   },
-  "verzweigungenT1S5Hint2": {
+  "verzweigungenT1S1Hint2": {
     "markdown": "What could the keyword `elif` stand for?"
   },
-  "verzweigungenT1S6Task": {
+  "verzweigungenT1S2Task": {
     "markdown": "Compare the original code with the following code. What was programmed differently here? Would the code work differently or give the same results? Justify your answer.  \n  \n\n```python\na = input(\"Gib hier einen Wochentag ein:\")\nif a == \"Samstag\" or a == \"Sonntag\":\n    print(\"Wochenende!\")\nelse:\n    if a == \"Freitag\":\n        print(\"Fast Wochenende!\")\n    else:\n        print(\"Noch ein Arbeitstag.\")\n```"
   },
-  "verzweigungenT1S6Phrasing": {
+  "verzweigungenT1S2Phrasing": {
     "markdown": "- The original code checks using a(n) ...\n- The alternative version checks using ..."
   },
-  "verzweigungenT1S6Hint0": "Think about how many conditions are checked in both programs.",
+  "verzweigungenT1S2Hint0": "Think about how many conditions are checked in both programs.",
   "verzweigungenT2Title": "Change the code",
   "verzweigungenT2S0Task": {
     "markdown": "Extend the code with further branches so that each day of the week has its own output. When you run it, `Montag` is entered."
@@ -1085,38 +1091,43 @@
   "funktionenT1S0Task": "Run the code.",
   "funktionenT1S1Task": "Compare the result with your prediction and explain whether and why your prediction was correct, or why the result differs.",
   "funktionenT2Title": "Analyse the code",
-  "funktionenT2S0Task": "Give the keyword with which a function is defined in Python.",
-  "funktionenT2S0Hint0": "Look at the first line of the code.",
-  "funktionenT2S0Explanation": {
+  "funktionenT2S0Task": "What do these terms mean for functions in Python? Connect them.",
+  "funktionenT2S0Row0": {
+    "markdown": "`def`"
+  },
+  "funktionenT2S0Row1": "arguments or parameters",
+  "funktionenT2S0Row2": {
+    "markdown": "`return`"
+  },
+  "funktionenT2S0Option0": "returns a value",
+  "funktionenT2S0Option1": "defines a function",
+  "funktionenT2S0Option2": "values passed to the function",
+  "funktionenT2S0Explanation0": {
     "markdown": "The keyword `def` is used to define a function in Python."
   },
-  "funktionenT2S1Task": "Give the technical term for the values passed to a function so that it can perform its task.",
-  "funktionenT2S1Hint0": "Read the introductory text at the beginning of the worksheet again.",
-  "funktionenT2S1Explanation": {
+  "funktionenT2S0Explanation1": {
     "markdown": "The values passed to a function so that it can perform its task are called **arguments** or **parameters**."
   },
-  "funktionenT2S2Task": "Give the keyword with which a function in Python returns a value.",
-  "funktionenT2S2Hint0": "Look at line 11 of the code.",
-  "funktionenT2S2Explanation": {
+  "funktionenT2S0Explanation2": {
     "markdown": "The keyword `return` is used to return a value from a function. If calculations and/or variables follow return, their value is calculated first and then returned."
   },
-  "funktionenT2S3Task": {
+  "funktionenT2S1Task": {
     "markdown": "Describe when the `else` code in line 8 is run and why this makes sense."
   },
-  "funktionenT2S3Phrasing": {
+  "funktionenT2S1Phrasing": {
     "markdown": "- The code in line 8 only runs if ..."
   },
-  "funktionenT2S3Hint0": {
+  "funktionenT2S1Hint0": {
     "markdown": "Think about which conditions are checked in the previous `if` and `elif` statements."
   },
-  "funktionenT2S3Hint1": "Think about what happens if none of the previous conditions holds.",
-  "funktionenT2S4Task": "Describe the advantage of functions compared to ordinary code.",
-  "funktionenT2S4Hint0": "Think about how often the function is used in the example code.",
-  "funktionenT2S4Hint1": "Think about what the code would look like if the function were not used.",
-  "funktionenT2S5Task": {
+  "funktionenT2S1Hint1": "Think about what happens if none of the previous conditions holds.",
+  "funktionenT2S2Task": "Describe the advantage of functions compared to ordinary code.",
+  "funktionenT2S2Hint0": "Think about how often the function is used in the example code.",
+  "funktionenT2S2Hint1": "Think about what the code would look like if the function were not used.",
+  "funktionenT2S3Task": {
     "markdown": "Compare the values used in the code that are stored in the variables `getraenk` (drink), `menge` (quantity) and `preis` (price). If you already know the technical terms for these kinds of values, name them. If not, describe the kind of values."
   },
-  "funktionenT2S5Hint0": "Think about which kind of values are stored in each variable (e.g. text, numbers, truth values).",
+  "funktionenT2S3Hint0": "Think about which kind of values are stored in each variable (e.g. text, numbers, truth values).",
   "funktionenT3Title": "Change the code",
   "funktionenT3S0Task": "Extend the code with at least three more drinks or snacks.",
   "funktionenT3S0Hint0": {
@@ -1232,6 +1243,7 @@
   "listenT0S1Task": {
     "markdown": "Make a guess: What does the `print` function output in lines 5, 8, 11, 14 and 17? Write lists the way Python prints them, e.g. `[1, 2, 3]`."
   },
+  "listenT0S1Hint0": "If you do not know what the individual methods do, look at the code explanations to the right of the code.",
   "listenT0S1RowHeader": "Line",
   "listenT0S1Row0": "5",
   "listenT0S1Row1": "8",
@@ -1239,36 +1251,46 @@
   "listenT0S1Row3": "14",
   "listenT0S1Row4": "17",
   "listenT0S1Column0": "Output",
-  "listenT0S1Hint0": "If you do not know what the individual methods do, look at the code explanations to the right of the code.",
   "listenT1Title": "Run the code",
   "listenT1S0Task": "Run the code.",
   "listenT1S1Task": "Compare the result with your prediction and explain whether and why your prediction was correct, or why the result differs.",
   "listenT2Title": "Analyse the code",
-  "listenT2S0Task": "Name the kind of brackets used to create a list in Python.",
-  "listenT2S0Hint0": "Look at the first line of the code.",
-  "listenT2S0Explanation": {
+  "listenT2S0Task": "Which characters does a list need in Python? Connect them.",
+  "listenT2S0Row0": "enclose the list",
+  "listenT2S0Row1": "separates the values",
+  "listenT2S0Option0": {
+    "markdown": "`( )`"
+  },
+  "listenT2S0Option1": {
+    "markdown": "`[ ]`"
+  },
+  "listenT2S0Option2": {
+    "markdown": "`;`"
+  },
+  "listenT2S0Option3": {
+    "markdown": "`,`"
+  },
+  "listenT2S0Explanation0": {
     "markdown": "Lists in Python are created with **square brackets** `[ ]`."
   },
-  "listenT2S1Task": "Name the character that separates the individual values in a list.",
-  "listenT2S1Hint0": "Look at the first line of the code.",
-  "listenT2S1Explanation": {
+  "listenT2S0Explanation1": {
     "markdown": "The individual values in a list are separated by a **comma** `,`."
   },
-  "listenT2S2Task": "Describe how a certain value in a list can be accessed.",
-  "listenT2S2Hint0": "Think about how line 3 accesses the first value in the list.",
-  "listenT2S3Task": "Describe how elements from a certain position in a list on can be accessed.",
-  "listenT2S3Hint0": "Think about how line 5 accesses the values from the third value in the list on.",
-  "listenT2S4Task": "Describe how the last element in a list can be accessed.",
-  "listenT2S4Hint0": "Think about how line 14 accesses the last value in the list.",
-  "listenT2S5Task": "Explain how a new value can be inserted at a certain position in a list.",
-  "listenT2S5Hint0": "Think about how line 7 inserts a new value into the list.",
-  "listenT2S5Hint1": "Which parameters are passed to the method?",
-  "listenT2S6Task": {
+  "listenT2S1Task": "Describe how a certain value in a list can be accessed.",
+  "listenT2S1Hint0": "Think about how line 3 accesses the first value in the list.",
+  "listenT2S2Task": "Describe how elements from a certain position in a list on can be accessed.",
+  "listenT2S2Hint0": "Think about how line 5 accesses the values from the third value in the list on.",
+  "listenT2S3Task": "Describe how the last element in a list can be accessed.",
+  "listenT2S3Hint0": "Think about how line 14 accesses the last value in the list.",
+  "listenT2S4Task": "Explain how a new value can be inserted at a certain position in a list.",
+  "listenT2S4Hint0": "Think about how line 7 inserts a new value into the list.",
+  "listenT2S4Hint1": "Which parameters are passed to the method?",
+  "listenT2S5Task": {
     "markdown": "Explain the difference between the methods `insert()` and `append()`."
   },
-  "listenT2S6Hint0": "Think about how lines 7 and 13 insert new values into the list.",
-  "listenT2S7Task": "Name the two methods shown in the code for removing values from a list and explain the difference between them.",
-  "listenT2S7Hint0": "Think about how lines 10 and 16 remove values from the list.",
+  "listenT2S5Hint0": "Think about how lines 7 and 13 insert new values into the list.",
+  "listenT2S6Task": "Name the two methods shown in the code for removing values from a list and explain the difference between them.",
+  "listenT2S6Hint0": "Think about how lines 10 and 16 remove values from the list.",
   "listenT3Title": "Change the code",
   "listenT3S0Task": {
     "markdown": "Create a list of the stops on the [underground line U4](https://www.bvg.de/de/verbindungen/linienuebersicht/u4) in the correct order. The list is to end with the stop Nollendorfplatz. Then output the list with `print`."
@@ -1290,13 +1312,13 @@
     "markdown": "Create a list containing any combination of at least five whole-number values. Then write a program that calculates and outputs the **sum** of all values in the list."
   },
   "listenT4S1Task": {
-    "markdown": "Create a list containing any combination of at least five whole-number values. Then write a program that calculates and outputs the **product** of all values in the list."
+    "markdown": "Create a list containing any combination of at least five whole-number values. Then write a program that outputs the list in **reverse order**."
   },
   "listenT4S2Task": {
-    "markdown": "Create a list containing any combination of at least five whole-number values. Then write a program that calculates and outputs the **average** of all values in the list."
+    "markdown": "*Extra task:* Create a list containing any combination of at least five whole-number values. Then write a program that calculates and outputs the **product** of all values in the list."
   },
   "listenT4S3Task": {
-    "markdown": "Create a list containing any combination of at least five whole-number values. Then write a program that outputs the list in **reverse order**."
+    "markdown": "*Extra task:* Create a list containing any combination of at least five whole-number values. Then write a program that calculates and outputs the **average** of all values in the list."
   },
   "listenT4S4Task": {
     "markdown": "Program a simple little game *NumberGuesser*. At the start, the program is to create a random number from 0 to 100. The aim of the game is to guess the number. After each guess, the program is to output whether the number is above or below the guessed value. Store the guessed numbers in a list and keep a counter variable that counts the number of attempts. As soon as the number has been guessed correctly, output a result such as *You guessed the number 37 correctly. You needed 3 attempts. Your attempts were 50, 40, 37.*"

@@ -24,7 +24,7 @@ object PrimmPythonCourse {
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 4),
           PrimmSubtask(PrimmAnswer.Short, phrasing = false, hints = 2),
-          PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 0))),
+          PrimmSubtask(PrimmAnswer.Match(Seq(0, 0, 1, 2), 3, explained = false), phrasing = false, hints = 0))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 1),
           PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 1),
@@ -43,9 +43,7 @@ object PrimmPythonCourse {
           PrimmSubtask(PrimmAnswer.PredictedRun(), phrasing = true, hints = 2),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0, sharedHints = comparePrediction))),
         PrimmTask(description = false, helpers = 0, Seq(
-          PrimmSubtask(PrimmAnswer.Short, phrasing = false, hints = 1),
-          PrimmSubtask(PrimmAnswer.Short, phrasing = false, hints = 1),
-          PrimmSubtask(PrimmAnswer.Short, phrasing = false, hints = 1),
+          PrimmSubtask(PrimmAnswer.Match(Seq(2, 0, 1), 3), phrasing = false, hints = 0),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 1))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.PredictedRun(changed = Some(program.replace("right(90)", "left(90)"))), phrasing = true, hints = 1),
@@ -141,11 +139,7 @@ object PrimmPythonCourse {
           PrimmSubtask(PrimmAnswer.PredictedOutput(3), phrasing = false, hints = 0),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0, sharedHints = comparePrediction))),
         PrimmTask(description = false, helpers = 0, Seq(
-          PrimmSubtask(PrimmAnswer.Short, phrasing = false, hints = 1),
-          PrimmSubtask(PrimmAnswer.Short, phrasing = false, hints = 1),
-          PrimmSubtask(PrimmAnswer.Short, phrasing = false, hints = 1),
-          PrimmSubtask(PrimmAnswer.Short, phrasing = false, hints = 1),
-          PrimmSubtask(PrimmAnswer.Short, phrasing = false, hints = 1),
+          PrimmSubtask(PrimmAnswer.Match(Seq(2, 4, 0, 3, 1), 5), phrasing = false, hints = 0),
           PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 3),
           PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 1))),
         PrimmTask(description = false, helpers = 0, Seq(
@@ -180,9 +174,7 @@ object PrimmPythonCourse {
           PrimmSubtask(PrimmAnswer.Run, phrasing = false, hints = 0),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0, sharedHints = comparePrediction))),
         PrimmTask(description = false, helpers = 0, Seq(
-          PrimmSubtask(PrimmAnswer.Short, phrasing = false, hints = 1),
-          PrimmSubtask(PrimmAnswer.Short, phrasing = false, hints = 1),
-          PrimmSubtask(PrimmAnswer.Short, phrasing = false, hints = 1),
+          PrimmSubtask(PrimmAnswer.Match(Seq(1, 2, 0), 3), phrasing = false, hints = 0),
           PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 2),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 2),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 1))),
@@ -217,8 +209,7 @@ object PrimmPythonCourse {
           PrimmSubtask(PrimmAnswer.Run, phrasing = false, hints = 0),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0, sharedHints = comparePrediction))),
         PrimmTask(description = false, helpers = 0, Seq(
-          PrimmSubtask(PrimmAnswer.Short, phrasing = false, hints = 1),
-          PrimmSubtask(PrimmAnswer.Short, phrasing = false, hints = 1),
+          PrimmSubtask(PrimmAnswer.Match(Seq(1, 3), 4), phrasing = false, hints = 0),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 1),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 1),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 1),
@@ -238,8 +229,8 @@ object PrimmPythonCourse {
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 1))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Code(emptyProgram, Seq(PrimmCheck.printsOfList("listSum", "builtins.sum(values)"))), phrasing = false, hints = 0),
-          PrimmSubtask(PrimmAnswer.Code(emptyProgram, Seq(PrimmCheck.printsOfList("listProduct", "__import__(\"math\").prod(values)"))), phrasing = false, hints = 0),
           PrimmSubtask(PrimmAnswer.Code(emptyProgram), phrasing = false, hints = 0),
+          PrimmSubtask(PrimmAnswer.Code(emptyProgram, Seq(PrimmCheck.printsOfList("listProduct", "__import__(\"math\").prod(values)"))), phrasing = false, hints = 0),
           PrimmSubtask(PrimmAnswer.Code(emptyProgram), phrasing = false, hints = 0),
           PrimmSubtask(PrimmAnswer.Code(emptyProgram), phrasing = false, hints = 3)))))
     })

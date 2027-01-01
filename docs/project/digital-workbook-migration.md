@@ -126,6 +126,8 @@ structure `PrimmPythonCourse` with the checks of the programming tasks, and the 
   target stay drawings at random, and the tasks that change only the labels (`turtle.write`), which are not compared.
   An endless loop cannot be run to its end, so the turtle walks around the circle once. The grid of dots has 7 × 7 dots
   instead of 20 × 20, which would exceed the comparison's limit (`TurtleGradingLogic`).
+- Questions for single terms or values that belong together are one matching task (`PrimmAnswer.Match`) with Max's
+  explanations; its items and options are our own.
 - A question about values while the program runs → `AnswerTableInteraction` with expected answers instead of
   free text, which could not be checked (`PrimmAnswer.Table`, `i` and `laenge` in each pass of
   their loops, the outputs of the list sheet); its task text is our own.

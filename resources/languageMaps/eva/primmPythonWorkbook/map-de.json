@@ -144,9 +144,21 @@
     "markdown": "Die Elemente `a`, `b` und `c` sind Variablen. Variablen sind Speicherplätze, in denen Werte abgelegt werden können."
   },
   "einstiegT1S2Task": "Ordne die einzelnen Zeilen des Python-Codes den Bestandteilen des EVA-Modells zu.",
-  "einstiegT1S2Phrasing": {
-    "markdown": "- Die Zeile `...` gehört zum Bestandteil ..."
+  "einstiegT1S2Row0": {
+    "markdown": "`a = 5`"
   },
+  "einstiegT1S2Row1": {
+    "markdown": "`b = 7`"
+  },
+  "einstiegT1S2Row2": {
+    "markdown": "`c = a + b`"
+  },
+  "einstiegT1S2Row3": {
+    "markdown": "`print(c)`"
+  },
+  "einstiegT1S2Option0": "Eingabe",
+  "einstiegT1S2Option1": "Verarbeitung",
+  "einstiegT1S2Option2": "Ausgabe",
   "einstiegT2Title": "Den Code verändern",
   "einstiegT2S0Task": {
     "markdown": "Nenne und begründe, welche Ausgaben du beim Ausführen des Codes erwartest, wenn du die ersten beiden Zeilen weglässt und stattdessen in Zeile 3 nur `c = a + b` stehen lässt."
@@ -237,35 +249,30 @@
   "turtleEinstiegT0S0Hint1": "Betrachte die Befehle im Code und überlege, welche Bewegungen die Turtle ausführt.",
   "turtleEinstiegT0S1Task": "Vergleiche das Ergebnis mit deiner Vermutung und erkläre, ob und warum deine Vermutung korrekt war oder warum das Ergebnis abweicht.",
   "turtleEinstiegT1Title": "Den Code analysieren",
-  "turtleEinstiegT1S0Task": {
-    "markdown": "Welchen Wert erwartet der Code in der Funktion `turtle.pencolor()` (z. B. in Zeile 3) zwischen den beiden runden Klammern?"
+  "turtleEinstiegT1S0Task": "Welchen Wert erwartet jede Funktion zwischen den runden Klammern? Ordne zu.",
+  "turtleEinstiegT1S0Row0": {
+    "markdown": "`turtle.pencolor()`"
   },
-  "turtleEinstiegT1S0Hint0": {
-    "markdown": "Überlege, was die Funktion `turtle.pencolor()` macht und welche Art von Information sie benötigt, um die Stiftfarbe zu ändern."
+  "turtleEinstiegT1S0Row1": {
+    "markdown": "`turtle.forward()`"
   },
-  "turtleEinstiegT1S0Explanation": {
+  "turtleEinstiegT1S0Row2": {
+    "markdown": "`turtle.right()`"
+  },
+  "turtleEinstiegT1S0Option0": "eine Länge in Pixeln",
+  "turtleEinstiegT1S0Option1": "einen Winkel in Grad",
+  "turtleEinstiegT1S0Option2": "eine Farbe",
+  "turtleEinstiegT1S0Explanation0": {
     "markdown": "In der Funktion `turtle.pencolor()` wird eine Farbe angegeben, die die Stiftfarbe der Turtle-Grafik ändert. Dabei können entweder Farbnamen (z. B. `'red'`) oder Farbwerte (z. B. `#FF0000`) verwendet werden."
   },
-  "turtleEinstiegT1S1Task": {
-    "markdown": "Welchen Wert erwartet der Code in der Funktion `turtle.forward()` (z. B. in Zeile 4) zwischen den beiden runden Klammern?"
-  },
-  "turtleEinstiegT1S1Hint0": {
-    "markdown": "Überlege, was die Funktion `turtle.forward()` macht und welche Art von Information sie benötigt, um die Bewegung der Turtle zu bestimmen."
-  },
-  "turtleEinstiegT1S1Explanation": {
+  "turtleEinstiegT1S0Explanation1": {
     "markdown": "In der Funktion `turtle.forward()` wird eine Zahl angegeben, die bestimmt, wie viele Pixel die Turtle vorwärts bewegt wird."
   },
-  "turtleEinstiegT1S2Task": {
-    "markdown": "Welchen Wert erwartet der Code in der Funktion `turtle.right()` (z. B. in Zeile 5) zwischen den beiden runden Klammern?"
-  },
-  "turtleEinstiegT1S2Hint0": {
-    "markdown": "Überlege, was die Funktion `turtle.right()` macht und welche Art von Information sie benötigt, um die Drehung der Turtle zu bestimmen."
-  },
-  "turtleEinstiegT1S2Explanation": {
+  "turtleEinstiegT1S0Explanation2": {
     "markdown": "In der Funktion `turtle.right()` wird eine Zahl angegeben, die bestimmt, um wie viele Grad die Turtle nach rechts gedreht wird."
   },
-  "turtleEinstiegT1S3Task": "Vergleiche den Python-Code mit dem Code aus dem ersten Arbeitsblatt, der zwei Zahlen addiert hat. Nenne mindestens drei Unterschiede und drei Gemeinsamkeiten zwischen den beiden Codes.",
-  "turtleEinstiegT1S3Hint0": "Unterschiede könnten z. B. die verwendeten Bibliotheken, die Art der Befehle oder die Ausgabe sein.",
+  "turtleEinstiegT1S1Task": "Vergleiche den Python-Code mit dem Code aus dem ersten Arbeitsblatt, der zwei Zahlen addiert hat. Nenne mindestens drei Unterschiede und drei Gemeinsamkeiten zwischen den beiden Codes.",
+  "turtleEinstiegT1S1Hint0": "Unterschiede könnten z. B. die verwendeten Bibliotheken, die Art der Befehle oder die Ausgabe sein.",
   "turtleEinstiegT2Title": "Den Code verändern",
   "turtleEinstiegT2S0Task": {
     "markdown": "Hier sind die Befehle `turtle.right(90)` durch `turtle.left(90)` ersetzt. Beschreibe, welche Ausgabe du erwartest, und führe den Code dann aus."
@@ -933,65 +940,64 @@
   "verzweigungenT0S1Option2": "Noch ein Arbeitstag.",
   "verzweigungenT0S2Task": "Vergleiche das Ergebnis mit deiner Vermutung und erkläre, ob und warum deine Vermutung korrekt war oder warum das Ergebnis abweicht.",
   "verzweigungenT1Title": "Den Code analysieren",
-  "verzweigungenT1S0Task": {
-    "markdown": "Nenne den Namen der Funktion, mit der Eingaben von Benutzer*innen abgefragt werden können."
+  "verzweigungenT1S0Task": "Wofür stehen diese Wörter in Python? Ordne zu.",
+  "verzweigungenT1S0Row0": {
+    "markdown": "`input()`"
   },
-  "verzweigungenT1S0Hint0": "Guck dir die erste Zeile des Codes an.",
-  "verzweigungenT1S0Explanation": {
+  "verzweigungenT1S0Row1": {
+    "markdown": "`or`"
+  },
+  "verzweigungenT1S0Row2": {
+    "markdown": "`and`"
+  },
+  "verzweigungenT1S0Row3": {
+    "markdown": "`elif`"
+  },
+  "verzweigungenT1S0Row4": {
+    "markdown": "`print()`"
+  },
+  "verzweigungenT1S0Option0": "Alle Bedingungen müssen wahr sein.",
+  "verzweigungenT1S0Option1": "zeigt eine Ausgabe auf der Konsole",
+  "verzweigungenT1S0Option2": "fragt eine Eingabe ab",
+  "verzweigungenT1S0Option3": "prüft eine weitere Bedingung, falls die vorherige nicht erfüllt ist",
+  "verzweigungenT1S0Option4": "Mindestens eine Bedingung muss wahr sein.",
+  "verzweigungenT1S0Explanation0": {
     "markdown": "Die Funktion `input()` wird verwendet, um Eingaben von Benutzer*innen abzufragen."
   },
-  "verzweigungenT1S1Task": {
-    "markdown": "Nenne den Operator, mit dem man mehrere Bedingungen in einer `if`-Anweisung verknüpfen kann, falls mindestens eine der Bedingungen wahr ist."
-  },
-  "verzweigungenT1S1Hint0": {
-    "markdown": "Guck dir die Bedingung in der `if`-Anweisung in Zeile 2 an."
-  },
-  "verzweigungenT1S1Explanation": {
+  "verzweigungenT1S0Explanation1": {
     "markdown": "Der Operator `or` wird verwendet, um mehrere Bedingungen in einer `if`-Anweisung zu verknüpfen, falls mindestens eine der Bedingungen wahr sein muss."
   },
-  "verzweigungenT1S2Task": {
-    "markdown": "Nenne den Operator, mit dem man mehrere Bedingungen in einer `if`-Anweisung verknüpfen kann, falls alle Bedingungen wahr sind."
-  },
-  "verzweigungenT1S2Hint0": {
-    "markdown": "Überlege dir, welcher Operator das Gegenstück zu `or` ist."
-  },
-  "verzweigungenT1S2Explanation": {
+  "verzweigungenT1S0Explanation2": {
     "markdown": "Der Operator `and` wird verwendet, um mehrere Bedingungen in einer `if`-Anweisung zu verknüpfen, falls alle Bedingungen wahr sein müssen."
   },
-  "verzweigungenT1S3Task": {
-    "markdown": "Nenne den Operator, mit dem man eine weitere Prüfung in einer `if`-Anweisung hinzufügen kann, falls die vorherige Bedingung nicht erfüllt ist."
-  },
-  "verzweigungenT1S3Hint0": "Lies dir den Einführungstext am Beginn des Arbeitsblatts noch einmal durch.",
-  "verzweigungenT1S3Explanation": {
+  "verzweigungenT1S0Explanation3": {
     "markdown": "Der Operator `elif` wird verwendet, um eine weitere Prüfung in einer `if`-Anweisung hinzuzufügen, falls die vorherige Bedingung nicht erfüllt ist."
   },
-  "verzweigungenT1S4Task": "Nenne den Namen der Funktion, mit der Ausgaben auf der Konsole angezeigt werden können.",
-  "verzweigungenT1S4Hint0": "Guck dir die Zeilen 3, 5 und 7 des Codes an.",
-  "verzweigungenT1S4Explanation": {
+  "verzweigungenT1S0Explanation4": {
     "markdown": "Die Funktion `print()` wird verwendet, um Ausgaben auf der Konsole anzuzeigen."
   },
-  "verzweigungenT1S5Task": {
+  "verzweigungenT1S1Task": {
     "markdown": "Beschreibe den Unterschied zwischen der `if`-Anweisung in Zeile 2 und der `elif`-Anweisung in Zeile 4."
   },
-  "verzweigungenT1S5Phrasing": {
+  "verzweigungenT1S1Phrasing": {
     "markdown": "- Die `if`-Anweisung in Zeile 2 prüft ...\n- Die `elif`-Anweisung in Zeile 4 wird nur dann geprüft, wenn ..."
   },
-  "verzweigungenT1S5Hint0": {
+  "verzweigungenT1S1Hint0": {
     "markdown": "Überlege, wann die Bedingung in Zeile 4 überhaupt geprüft wird."
   },
-  "verzweigungenT1S5Hint1": {
+  "verzweigungenT1S1Hint1": {
     "markdown": "Was passiert mit der `elif`-Anweisung, wenn die Bedingung der `if`-Anweisung in Zeile 2 schon erfüllt ist?"
   },
-  "verzweigungenT1S5Hint2": {
+  "verzweigungenT1S1Hint2": {
     "markdown": "Wofür könnte das Schlüsselwort `elif` stehen?"
   },
-  "verzweigungenT1S6Task": {
+  "verzweigungenT1S2Task": {
     "markdown": "Vergleiche den ursprünglichen Code mit dem folgenden Code. Was wurde hier anders programmiert? Würde der Code anders funktionieren oder gleiche Ergebnisse ausgeben? Begründe deine Antwort.  \n  \n\n```python\na = input(\"Gib hier einen Wochentag ein:\")\nif a == \"Samstag\" or a == \"Sonntag\":\n    print(\"Wochenende!\")\nelse:\n    if a == \"Freitag\":\n        print(\"Fast Wochenende!\")\n    else:\n        print(\"Noch ein Arbeitstag.\")\n```"
   },
-  "verzweigungenT1S6Phrasing": {
+  "verzweigungenT1S2Phrasing": {
     "markdown": "- Der ursprüngliche Code überprüft mithilfe einer ...\n- Die alternative Version überprüft mithilfe von ..."
   },
-  "verzweigungenT1S6Hint0": "Überlege, wie viele Bedingungen in beiden Codes überprüft werden.",
+  "verzweigungenT1S2Hint0": "Überlege, wie viele Bedingungen in beiden Codes überprüft werden.",
   "verzweigungenT2Title": "Den Code verändern",
   "verzweigungenT2S0Task": {
     "markdown": "Ergänze den Code um weitere Verzweigungen, so dass für jeden Wochentag eine eigene Ausgabe erscheint. Beim Ausführen wird `Montag` eingegeben."
@@ -1085,38 +1091,43 @@
   "funktionenT1S0Task": "Führe den Code aus.",
   "funktionenT1S1Task": "Vergleiche das Ergebnis mit deiner Vermutung und erkläre, ob und warum deine Vermutung korrekt war oder warum das Ergebnis abweicht.",
   "funktionenT2Title": "Den Code analysieren",
-  "funktionenT2S0Task": "Nenne das Schlüsselwort, mit dem eine Funktion in Python definiert wird.",
-  "funktionenT2S0Hint0": "Guck dir die erste Zeile des Codes an.",
-  "funktionenT2S0Explanation": {
+  "funktionenT2S0Task": "Wofür stehen diese Begriffe bei Funktionen in Python? Ordne zu.",
+  "funktionenT2S0Row0": {
+    "markdown": "`def`"
+  },
+  "funktionenT2S0Row1": "Argumente bzw. Parameter",
+  "funktionenT2S0Row2": {
+    "markdown": "`return`"
+  },
+  "funktionenT2S0Option0": "gibt einen Wert zurück",
+  "funktionenT2S0Option1": "definiert eine Funktion",
+  "funktionenT2S0Option2": "Werte, die der Funktion übergeben werden",
+  "funktionenT2S0Explanation0": {
     "markdown": "Das Schlüsselwort `def` wird verwendet, um eine Funktion in Python zu definieren."
   },
-  "funktionenT2S1Task": "Nenne den Fachbegriff für die Werte, die einer Funktion übergeben werden, damit sie ihre Aufgabe erfüllen kann.",
-  "funktionenT2S1Hint0": "Lies den Einführungstext am Beginn des Arbeitsblatts noch einmal durch.",
-  "funktionenT2S1Explanation": {
+  "funktionenT2S0Explanation1": {
     "markdown": "Die Werte, die einer Funktion übergeben werden, damit sie ihre Aufgabe erfüllen kann, werden als **Argumente** oder **Parameter** bezeichnet."
   },
-  "funktionenT2S2Task": "Nenne das Schlüsselwort, mit dem eine Funktion in Python einen Wert zurückgibt.",
-  "funktionenT2S2Hint0": "Guck dir die Zeile 11 des Codes an.",
-  "funktionenT2S2Explanation": {
+  "funktionenT2S0Explanation2": {
     "markdown": "Das Schlüsselwort `return` wird verwendet, um einen Wert aus einer Funktion zurückzugeben. Werden hinter return noch Berechnungen und/oder Variablen angegeben, so wird deren Wert ausgerechnet und erst dann zurückgegeben."
   },
-  "funktionenT2S3Task": {
+  "funktionenT2S1Task": {
     "markdown": "Beschreibe, wann der `else`-Code in Zeile 8 aufgerufen wird und weshalb dies sinnvoll ist."
   },
-  "funktionenT2S3Phrasing": {
+  "funktionenT2S1Phrasing": {
     "markdown": "- Der Code in Zeile 8 wird nur dann ausgeführt, wenn ..."
   },
-  "funktionenT2S3Hint0": {
+  "funktionenT2S1Hint0": {
     "markdown": "Überlege, welche Bedingungen in den vorherigen `if`- und `elif`-Anweisungen überprüft werden."
   },
-  "funktionenT2S3Hint1": "Überlege, was passiert, wenn keine der vorherigen Bedingungen erfüllt ist.",
-  "funktionenT2S4Task": "Beschreibe den Vorteil von Funktionen im Vergleich zu herkömmlichem Code.",
-  "funktionenT2S4Hint0": "Überlege, wie oft die Funktion im Beispielcode verwendet wird.",
-  "funktionenT2S4Hint1": "Überlege, wie der Code aussehen würde, wenn die Funktion nicht verwendet werden würde.",
-  "funktionenT2S5Task": {
+  "funktionenT2S1Hint1": "Überlege, was passiert, wenn keine der vorherigen Bedingungen erfüllt ist.",
+  "funktionenT2S2Task": "Beschreibe den Vorteil von Funktionen im Vergleich zu herkömmlichem Code.",
+  "funktionenT2S2Hint0": "Überlege, wie oft die Funktion im Beispielcode verwendet wird.",
+  "funktionenT2S2Hint1": "Überlege, wie der Code aussehen würde, wenn die Funktion nicht verwendet werden würde.",
+  "funktionenT2S3Task": {
     "markdown": "Vergleiche die im Code genutzten Werte, die in den Variablen `getraenk`, `menge` und `preis` gespeichert werden. Falls du bereits die Fachbegriffe für die Art von Werten kennst, nenne diese. Falls nicht, beschreibe die Art der Werte."
   },
-  "funktionenT2S5Hint0": "Überlege, welche Art von Werten in den jeweiligen Variablen gespeichert werden (z. B. Text, Zahlen, Wahrheitswerte).",
+  "funktionenT2S3Hint0": "Überlege, welche Art von Werten in den jeweiligen Variablen gespeichert werden (z. B. Text, Zahlen, Wahrheitswerte).",
   "funktionenT3Title": "Den Code verändern",
   "funktionenT3S0Task": "Ergänze den Code um mindestens drei weitere Getränke oder Snacks.",
   "funktionenT3S0Hint0": {
@@ -1232,6 +1243,7 @@
   "listenT0S1Task": {
     "markdown": "Stelle eine Vermutung auf: Was gibt die `print`-Funktion in den Zeilen 5, 8, 11, 14 und 17 aus? Schreibe Listen so, wie Python sie ausgibt, z. B. `[1, 2, 3]`."
   },
+  "listenT0S1Hint0": "Wenn du nicht weißt, was die einzelnen Methoden machen, schau dir die weiteren Erklärungen neben dem Code an.",
   "listenT0S1RowHeader": "Zeile",
   "listenT0S1Row0": "5",
   "listenT0S1Row1": "8",
@@ -1239,36 +1251,46 @@
   "listenT0S1Row3": "14",
   "listenT0S1Row4": "17",
   "listenT0S1Column0": "Ausgabe",
-  "listenT0S1Hint0": "Wenn du nicht weißt, was die einzelnen Methoden machen, schau dir die weiteren Erklärungen neben dem Code an.",
   "listenT1Title": "Den Code ausführen",
   "listenT1S0Task": "Führe den Code aus.",
   "listenT1S1Task": "Vergleiche das Ergebnis mit deiner Vermutung und erkläre, ob und warum deine Vermutung korrekt war oder warum das Ergebnis abweicht.",
   "listenT2Title": "Den Code analysieren",
-  "listenT2S0Task": "Nenne die Art der Klammern, die verwendet werden, um eine Liste in Python zu erstellen.",
-  "listenT2S0Hint0": "Guck dir die erste Zeile des Codes an.",
-  "listenT2S0Explanation": {
+  "listenT2S0Task": "Welche Zeichen braucht eine Liste in Python? Ordne zu.",
+  "listenT2S0Row0": "umschließen die Liste",
+  "listenT2S0Row1": "trennt die Werte",
+  "listenT2S0Option0": {
+    "markdown": "`( )`"
+  },
+  "listenT2S0Option1": {
+    "markdown": "`[ ]`"
+  },
+  "listenT2S0Option2": {
+    "markdown": "`;`"
+  },
+  "listenT2S0Option3": {
+    "markdown": "`,`"
+  },
+  "listenT2S0Explanation0": {
     "markdown": "Listen in Python werden mit **eckigen Klammern** `[ ]` erstellt."
   },
-  "listenT2S1Task": "Nenne das Zeichen, mit dem die einzelnen Werte in einer Liste getrennt werden.",
-  "listenT2S1Hint0": "Guck dir die erste Zeile des Codes an.",
-  "listenT2S1Explanation": {
+  "listenT2S0Explanation1": {
     "markdown": "Die einzelnen Werte in einer Liste werden durch ein **Komma** `,` getrennt."
   },
-  "listenT2S2Task": "Beschreibe, wie auf einen bestimmten Wert in einer Liste zugegriffen werden kann.",
-  "listenT2S2Hint0": "Überlege, wie in Zeile 3 auf den ersten Wert in der Liste zugegriffen wird.",
-  "listenT2S3Task": "Beschreibe, wie auf Elemente ab einer bestimmten Position in einer Liste zugegriffen werden kann.",
-  "listenT2S3Hint0": "Überlege, wie in Zeile 5 auf die Werte ab dem dritten Wert in der Liste zugegriffen wird.",
-  "listenT2S4Task": "Beschreibe, wie auf das letzte Element in einer Liste zugegriffen werden kann.",
-  "listenT2S4Hint0": "Überlege, wie in Zeile 14 auf den letzten Wert in der Liste zugegriffen wird.",
-  "listenT2S5Task": "Erkläre, wie ein neuer Wert an einer bestimmten Position in einer Liste eingefügt werden kann.",
-  "listenT2S5Hint0": "Überlege, wie in Zeile 7 ein neuer Wert in der Liste eingefügt wird.",
-  "listenT2S5Hint1": "Welche Parameter werden der Methode übergeben?",
-  "listenT2S6Task": {
+  "listenT2S1Task": "Beschreibe, wie auf einen bestimmten Wert in einer Liste zugegriffen werden kann.",
+  "listenT2S1Hint0": "Überlege, wie in Zeile 3 auf den ersten Wert in der Liste zugegriffen wird.",
+  "listenT2S2Task": "Beschreibe, wie auf Elemente ab einer bestimmten Position in einer Liste zugegriffen werden kann.",
+  "listenT2S2Hint0": "Überlege, wie in Zeile 5 auf die Werte ab dem dritten Wert in der Liste zugegriffen wird.",
+  "listenT2S3Task": "Beschreibe, wie auf das letzte Element in einer Liste zugegriffen werden kann.",
+  "listenT2S3Hint0": "Überlege, wie in Zeile 14 auf den letzten Wert in der Liste zugegriffen wird.",
+  "listenT2S4Task": "Erkläre, wie ein neuer Wert an einer bestimmten Position in einer Liste eingefügt werden kann.",
+  "listenT2S4Hint0": "Überlege, wie in Zeile 7 ein neuer Wert in der Liste eingefügt wird.",
+  "listenT2S4Hint1": "Welche Parameter werden der Methode übergeben?",
+  "listenT2S5Task": {
     "markdown": "Erkläre den Unterschied zwischen den Methoden `insert()` und `append()`."
   },
-  "listenT2S6Hint0": "Überlege, wie in Zeile 7 und Zeile 13 neue Werte in die Liste eingefügt werden.",
-  "listenT2S7Task": "Nenne die beiden im Code gezeigten Methoden, um Werte aus einer Liste zu entfernen, und erkläre den Unterschied zwischen ihnen.",
-  "listenT2S7Hint0": "Überlege, wie in Zeile 10 und Zeile 16 Werte aus der Liste entfernt werden.",
+  "listenT2S5Hint0": "Überlege, wie in Zeile 7 und Zeile 13 neue Werte in die Liste eingefügt werden.",
+  "listenT2S6Task": "Nenne die beiden im Code gezeigten Methoden, um Werte aus einer Liste zu entfernen, und erkläre den Unterschied zwischen ihnen.",
+  "listenT2S6Hint0": "Überlege, wie in Zeile 10 und Zeile 16 Werte aus der Liste entfernt werden.",
   "listenT3Title": "Den Code verändern",
   "listenT3S0Task": {
     "markdown": "Erstelle eine Liste mit den Haltestellen auf der [U-Bahn-Linie 4](https://www.bvg.de/de/verbindungen/linienuebersicht/u4) in der korrekten Reihenfolge. Die Liste soll mit der Haltestelle Nollendorfplatz enden. Gib die Liste danach mit `print` aus."
@@ -1290,13 +1312,13 @@
     "markdown": "Erstelle eine Liste, die eine beliebige Kombination von mindestens fünf ganzzahligen Werten enthält. Schreibe anschließend ein Programm, das die **Summe** aller Werte in der Liste berechnet und ausgibt."
   },
   "listenT4S1Task": {
-    "markdown": "Erstelle eine Liste, die eine beliebige Kombination von mindestens fünf ganzzahligen Werten enthält. Schreibe anschließend ein Programm, das das **Produkt** aller Werte in der Liste berechnet und ausgibt."
+    "markdown": "Erstelle eine Liste, die eine beliebige Kombination von mindestens fünf ganzzahligen Werten enthält. Schreibe anschließend ein Programm, das die Liste in **umgekehrter Reihenfolge** ausgibt."
   },
   "listenT4S2Task": {
-    "markdown": "Erstelle eine Liste, die eine beliebige Kombination von mindestens fünf ganzzahligen Werten enthält. Schreibe anschließend ein Programm, das den **Durchschnitt** aller Werte in der Liste berechnet und ausgibt."
+    "markdown": "*Zusatzaufgabe:* Erstelle eine Liste, die eine beliebige Kombination von mindestens fünf ganzzahligen Werten enthält. Schreibe anschließend ein Programm, das das **Produkt** aller Werte in der Liste berechnet und ausgibt."
   },
   "listenT4S3Task": {
-    "markdown": "Erstelle eine Liste, die eine beliebige Kombination von mindestens fünf ganzzahligen Werten enthält. Schreibe anschließend ein Programm, das die Liste in **umgekehrter Reihenfolge** ausgibt."
+    "markdown": "*Zusatzaufgabe:* Erstelle eine Liste, die eine beliebige Kombination von mindestens fünf ganzzahligen Werten enthält. Schreibe anschließend ein Programm, das den **Durchschnitt** aller Werte in der Liste berechnet und ausgibt."
   },
   "listenT4S4Task": {
     "markdown": "Programmiere ein einfaches kleines Spiel *NumberGuesser*. Das Programm soll am Anfang eine Zufallszahl von 0 bis 100 erzeugen. Spielziel ist es, die Zahl zu erraten. Nach jedem Rateversuch soll ausgegeben werden, ob die Zahl über oder unter dem geratenen Wert liegt. Speichere die geratenen Zahlen in einer Liste und lass eine Zählvariable mitlaufen, welche die Anzahl der Versuche zählt. Sobald die Zahl korrekt erraten wurde, lass ein Ergebnis ausgeben wie z. B. *Du hast die Zahl 37 korrekt erraten. Du hast 3 Versuche gebraucht. Deine Versuche waren 50, 40, 37.*"

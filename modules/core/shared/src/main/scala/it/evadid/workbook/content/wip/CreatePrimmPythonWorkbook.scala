@@ -7,7 +7,9 @@ import it.evadid.workbook.session.user.{User, UserId}
 import it.evadid.workbook.abstractions.grading.{AcceptedAnswer, NumberMode}
 import it.evadid.workbook.content.WorkbookFactory
 import it.evadid.workbook.abstractions.{ElementId, InteractionEditorLabel, WorkbookElement}
-import it.evadid.workbook.elements.ProgramSource
+import it.evadid.workbook.elements.{ProgramSource, WorkbookContent}
+import it.evadid.workbook.interactions.ItemFeedback
+import it.evadid.workbook.interactions.assignment.{AssignmentInteraction, AssignmentItem}
 import it.evadid.workbook.elements.display.ColumnPanel
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import it.evadid.workbook.interactions.basic.{NumberInteraction, TextInteraction}
@@ -119,6 +121,10 @@ case class CreatePrimmPythonWorkbook(edition: PrimmEdition) extends WorkbookFact
         image :+ AnswerTableInteraction(ElementId(id), task, expected.indices.map(row => key(s"${s}Row$row")),
           expected.transpose.indices.map(column => key(s"${s}Column$column")),
           expected.map(_.map(answers => EditableTableCell(Some(answers)))), rowHeader = Some(key(s"${s}RowHeader")), hintCards = hints)
+      case PrimmAnswer.Match(expected, categories, explained) =>
+        image :+ AssignmentInteraction(ElementId(id), Some(task), expected.indices.map(row => AssignmentItem(WorkbookContent(key(s"${s}Row$row")),
+          ItemFeedback(explanation = Option.when(explained)(key(s"${s}Explanation$row"))))),
+          List.tabulate(categories)(index => WorkbookContent(key(s"${s}Option$index"))), Some(expected))
       case PrimmAnswer.Short =>
         taskText :+ TextInteraction(ElementId(id), llm = Some(LlmHelp(task, Some(key(s"${s}Explanation")),
           criteria = List(ContentForLlmInteraction(key("shortAnswerCriterion"), Map.empty)))), hintCards = hints)
@@ -247,6 +253,9 @@ object CreatePrimmPythonWorkbook {
     /** A table to fill in ([[AnswerTableInteraction]]) with the accepted answers `expected` of each cell, row by row;
       * the task's text is its caption, the labels are `<key>RowHeader`, `<key>Row<index>` and `<key>Column<index>`. */
     case Table(expected: Seq[Seq[Seq[AcceptedAnswer]]])
+    /** Items (`<key>Row<index>`) to connect with `categories` options (`<key>Option<index>`), `expected` the option of each
+      * item ([[AssignmentInteraction]]); where `explained`, each item has an explanation `<key>Explanation<index>`. */
+    case Match(expected: Seq[Int], categories: Int, explained: Boolean = true)
     /** A term or short phrase; an LLM grades it against the solution `<key>Explanation` by the worksheets' one criterion
       * `shortAnswerCriterion`: the meaning counts, not the wording, spelling or language. */
     case Short

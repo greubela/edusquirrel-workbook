@@ -144,9 +144,21 @@
     "markdown": "Elementerne `a`, `b` og `c` er variabler. Variabler er lagerpladser, hvor værdier kan gemmes."
   },
   "einstiegT1S2Task": "Knyt hver linje i Python-koden til en del af IPO-modellen (input, behandling, output).",
-  "einstiegT1S2Phrasing": {
-    "markdown": "- Linjen `...` hører til delen ..."
+  "einstiegT1S2Row0": {
+    "markdown": "`a = 5`"
   },
+  "einstiegT1S2Row1": {
+    "markdown": "`b = 7`"
+  },
+  "einstiegT1S2Row2": {
+    "markdown": "`c = a + b`"
+  },
+  "einstiegT1S2Row3": {
+    "markdown": "`print(c)`"
+  },
+  "einstiegT1S2Option0": "Input",
+  "einstiegT1S2Option1": "Behandling",
+  "einstiegT1S2Option2": "Output",
   "einstiegT2Title": "Ændr koden",
   "einstiegT2S0Task": {
     "markdown": "Angiv og begrund, hvilken udskrift du forventer, når koden køres, hvis du udelader de to første linjer og i linje 3 kun lader `c = a + b` stå."
@@ -237,35 +249,30 @@
   "turtleEinstiegT0S0Hint1": "Se på kommandoerne i koden, og overvej, hvilke bevægelser turtlen udfører.",
   "turtleEinstiegT0S1Task": "Sammenlign resultatet med din forudsigelse, og forklar, om og hvorfor din forudsigelse var korrekt, eller hvorfor resultatet afviger.",
   "turtleEinstiegT1Title": "Analysér koden",
-  "turtleEinstiegT1S0Task": {
-    "markdown": "Hvilken værdi forventer koden i funktionen `turtle.pencolor()` (f.eks. i linje 3) mellem de to runde parenteser?"
+  "turtleEinstiegT1S0Task": "Hvilken værdi forventer hver funktion mellem de runde parenteser? Forbind dem.",
+  "turtleEinstiegT1S0Row0": {
+    "markdown": "`turtle.pencolor()`"
   },
-  "turtleEinstiegT1S0Hint0": {
-    "markdown": "Overvej, hvad funktionen `turtle.pencolor()` gør, og hvilken slags information den har brug for for at ændre pennens farve."
+  "turtleEinstiegT1S0Row1": {
+    "markdown": "`turtle.forward()`"
   },
-  "turtleEinstiegT1S0Explanation": {
+  "turtleEinstiegT1S0Row2": {
+    "markdown": "`turtle.right()`"
+  },
+  "turtleEinstiegT1S0Option0": "en længde i pixels",
+  "turtleEinstiegT1S0Option1": "en vinkel i grader",
+  "turtleEinstiegT1S0Option2": "en farve",
+  "turtleEinstiegT1S0Explanation0": {
     "markdown": "Funktionen `turtle.pencolor()` får en farve, der ændrer pennens farve i turtle-grafikken. Man kan bruge enten farvenavne (f.eks. `'red'`) eller farveværdier (f.eks. `#FF0000`)."
   },
-  "turtleEinstiegT1S1Task": {
-    "markdown": "Hvilken værdi forventer koden i funktionen `turtle.forward()` (f.eks. i linje 4) mellem de to runde parenteser?"
-  },
-  "turtleEinstiegT1S1Hint0": {
-    "markdown": "Overvej, hvad funktionen `turtle.forward()` gør, og hvilken slags information den har brug for for at bestemme turtlens bevægelse."
-  },
-  "turtleEinstiegT1S1Explanation": {
+  "turtleEinstiegT1S0Explanation1": {
     "markdown": "Funktionen `turtle.forward()` får et tal, der bestemmer, hvor mange pixels turtlen flyttes frem."
   },
-  "turtleEinstiegT1S2Task": {
-    "markdown": "Hvilken værdi forventer koden i funktionen `turtle.right()` (f.eks. i linje 5) mellem de to runde parenteser?"
-  },
-  "turtleEinstiegT1S2Hint0": {
-    "markdown": "Overvej, hvad funktionen `turtle.right()` gør, og hvilken slags information den har brug for for at bestemme turtlens drejning."
-  },
-  "turtleEinstiegT1S2Explanation": {
+  "turtleEinstiegT1S0Explanation2": {
     "markdown": "Funktionen `turtle.right()` får et tal, der bestemmer, hvor mange grader turtlen drejes til højre."
   },
-  "turtleEinstiegT1S3Task": "Sammenlign Python-koden med koden fra det første arbejdsark, der lagde to tal sammen. Nævn mindst tre forskelle og tre ligheder mellem de to koder.",
-  "turtleEinstiegT1S3Hint0": "Forskelle kan for eksempel være de anvendte biblioteker, typen af kommandoer eller udskriften.",
+  "turtleEinstiegT1S1Task": "Sammenlign Python-koden med koden fra det første arbejdsark, der lagde to tal sammen. Nævn mindst tre forskelle og tre ligheder mellem de to koder.",
+  "turtleEinstiegT1S1Hint0": "Forskelle kan for eksempel være de anvendte biblioteker, typen af kommandoer eller udskriften.",
   "turtleEinstiegT2Title": "Ændr koden",
   "turtleEinstiegT2S0Task": {
     "markdown": "Her er kommandoerne `turtle.right(90)` erstattet med `turtle.left(90)`. Beskriv, hvilken udskrift du forventer, og kør så koden."
@@ -933,65 +940,64 @@
   "verzweigungenT0S1Option2": "Noch ein Arbeitstag.",
   "verzweigungenT0S2Task": "Sammenlign resultatet med din forudsigelse, og forklar, om og hvorfor din forudsigelse var korrekt, eller hvorfor resultatet afviger.",
   "verzweigungenT1Title": "Analysér koden",
-  "verzweigungenT1S0Task": {
-    "markdown": "Angiv navnet på den funktion, der beder brugeren om input."
+  "verzweigungenT1S0Task": "Hvad bruges disse ord til i Python? Forbind dem.",
+  "verzweigungenT1S0Row0": {
+    "markdown": "`input()`"
   },
-  "verzweigungenT1S0Hint0": "Se på den første linje i koden.",
-  "verzweigungenT1S0Explanation": {
+  "verzweigungenT1S0Row1": {
+    "markdown": "`or`"
+  },
+  "verzweigungenT1S0Row2": {
+    "markdown": "`and`"
+  },
+  "verzweigungenT1S0Row3": {
+    "markdown": "`elif`"
+  },
+  "verzweigungenT1S0Row4": {
+    "markdown": "`print()`"
+  },
+  "verzweigungenT1S0Option0": "Alle betingelser skal være sande.",
+  "verzweigungenT1S0Option1": "viser en udskrift på konsollen",
+  "verzweigungenT1S0Option2": "beder om et input",
+  "verzweigungenT1S0Option3": "kontrollerer endnu en betingelse, hvis den foregående ikke er opfyldt",
+  "verzweigungenT1S0Option4": "Mindst én betingelse skal være sand.",
+  "verzweigungenT1S0Explanation0": {
     "markdown": "Funktionen `input()` bruges til at bede brugeren om input."
   },
-  "verzweigungenT1S1Task": {
-    "markdown": "Angiv den operator, der kombinerer flere betingelser i en `if`-sætning, når mindst én af betingelserne skal være sand."
-  },
-  "verzweigungenT1S1Hint0": {
-    "markdown": "Se på betingelsen i `if`-sætningen i linje 2."
-  },
-  "verzweigungenT1S1Explanation": {
+  "verzweigungenT1S0Explanation1": {
     "markdown": "Operatoren `or` bruges til at forbinde flere betingelser i en `if`-sætning, når mindst én af betingelserne skal være sand."
   },
-  "verzweigungenT1S2Task": {
-    "markdown": "Angiv den operator, der kombinerer flere betingelser i en `if`-sætning, når alle betingelser skal være sande."
-  },
-  "verzweigungenT1S2Hint0": {
-    "markdown": "Overvej, hvilken operator der er modstykket til `or`."
-  },
-  "verzweigungenT1S2Explanation": {
+  "verzweigungenT1S0Explanation2": {
     "markdown": "Operatoren `and` bruges til at kombinere flere betingelser i en `if`-sætning, når alle betingelser skal være sande."
   },
-  "verzweigungenT1S3Task": {
-    "markdown": "Angiv den operator, der tilføjer endnu en kontrol til en `if`-sætning, når den foregående betingelse ikke er opfyldt."
-  },
-  "verzweigungenT1S3Hint0": "Læs introduktionsteksten i begyndelsen af arbejdsarket igen.",
-  "verzweigungenT1S3Explanation": {
+  "verzweigungenT1S0Explanation3": {
     "markdown": "Operatoren `elif` bruges til at tilføje endnu en kontrol til en `if`-sætning, når den foregående betingelse ikke er opfyldt."
   },
-  "verzweigungenT1S4Task": "Angiv navnet på den funktion, der viser udskrifter på konsollen.",
-  "verzweigungenT1S4Hint0": "Se på linje 3, 5 og 7 i koden.",
-  "verzweigungenT1S4Explanation": {
+  "verzweigungenT1S0Explanation4": {
     "markdown": "Funktionen `print()` bruges til at vise udskrifter på konsollen."
   },
-  "verzweigungenT1S5Task": {
+  "verzweigungenT1S1Task": {
     "markdown": "Beskriv forskellen mellem `if`-sætningen i linje 2 og `elif`-sætningen i linje 4."
   },
-  "verzweigungenT1S5Phrasing": {
+  "verzweigungenT1S1Phrasing": {
     "markdown": "- `if`-sætningen i linje 2 tjekker ...\n- `elif`-sætningen i linje 4 tjekkes kun, hvis ..."
   },
-  "verzweigungenT1S5Hint0": {
+  "verzweigungenT1S1Hint0": {
     "markdown": "Overvej, hvornår betingelsen i linje 4 overhovedet bliver tjekket."
   },
-  "verzweigungenT1S5Hint1": {
+  "verzweigungenT1S1Hint1": {
     "markdown": "Hvad sker der med `elif`-sætningen, hvis betingelsen i `if`-sætningen i linje 2 allerede er opfyldt?"
   },
-  "verzweigungenT1S5Hint2": {
+  "verzweigungenT1S1Hint2": {
     "markdown": "Hvad kunne nøgleordet `elif` stå for?"
   },
-  "verzweigungenT1S6Task": {
+  "verzweigungenT1S2Task": {
     "markdown": "Sammenlign den oprindelige kode med følgende kode. Hvad er programmeret anderledes her? Ville koden virke anderledes eller give de samme resultater? Begrund dit svar.  \n  \n\n```python\na = input(\"Gib hier einen Wochentag ein:\")\nif a == \"Samstag\" or a == \"Sonntag\":\n    print(\"Wochenende!\")\nelse:\n    if a == \"Freitag\":\n        print(\"Fast Wochenende!\")\n    else:\n        print(\"Noch ein Arbeitstag.\")\n```"
   },
-  "verzweigungenT1S6Phrasing": {
+  "verzweigungenT1S2Phrasing": {
     "markdown": "- Den oprindelige kode kontrollerer ved hjælp af en ...\n- Den alternative version kontrollerer ved hjælp af ..."
   },
-  "verzweigungenT1S6Hint0": "Overvej, hvor mange betingelser der kontrolleres i begge koder.",
+  "verzweigungenT1S2Hint0": "Overvej, hvor mange betingelser der kontrolleres i begge koder.",
   "verzweigungenT2Title": "Ændr koden",
   "verzweigungenT2S0Task": {
     "markdown": "Udvid koden med flere forgreninger, så hver ugedag får sin egen udskrift. Når du kører den, indtastes `Montag`."
@@ -1085,38 +1091,43 @@
   "funktionenT1S0Task": "Kør koden.",
   "funktionenT1S1Task": "Sammenlign resultatet med din forudsigelse, og forklar, om og hvorfor din forudsigelse var korrekt, eller hvorfor resultatet afviger.",
   "funktionenT2Title": "Analysér koden",
-  "funktionenT2S0Task": "Angiv det nøgleord, som en funktion defineres med i Python.",
-  "funktionenT2S0Hint0": "Se på den første linje i koden.",
-  "funktionenT2S0Explanation": {
+  "funktionenT2S0Task": "Hvad betyder disse begreber for funktioner i Python? Forbind dem.",
+  "funktionenT2S0Row0": {
+    "markdown": "`def`"
+  },
+  "funktionenT2S0Row1": "argumenter eller parametre",
+  "funktionenT2S0Row2": {
+    "markdown": "`return`"
+  },
+  "funktionenT2S0Option0": "returnerer en værdi",
+  "funktionenT2S0Option1": "definerer en funktion",
+  "funktionenT2S0Option2": "værdier, der gives til funktionen",
+  "funktionenT2S0Explanation0": {
     "markdown": "Nøgleordet `def` bruges til at definere en funktion i Python."
   },
-  "funktionenT2S1Task": "Angiv fagbegrebet for de værdier, der gives til en funktion, så den kan udføre sin opgave.",
-  "funktionenT2S1Hint0": "Læs introduktionsteksten i begyndelsen af arbejdsarket igen.",
-  "funktionenT2S1Explanation": {
+  "funktionenT2S0Explanation1": {
     "markdown": "De værdier, der gives til en funktion, så den kan udføre sin opgave, kaldes **argumenter** eller **parametre**."
   },
-  "funktionenT2S2Task": "Angiv det nøgleord, som en funktion i Python returnerer en værdi med.",
-  "funktionenT2S2Hint0": "Se på linje 11 i koden.",
-  "funktionenT2S2Explanation": {
+  "funktionenT2S0Explanation2": {
     "markdown": "Nøgleordet `return` bruges til at returnere en værdi fra en funktion. Står der beregninger og/eller variabler efter return, beregnes deres værdi først, og derefter returneres den."
   },
-  "funktionenT2S3Task": {
+  "funktionenT2S1Task": {
     "markdown": "Beskriv, hvornår `else`-koden i linje 8 udføres, og hvorfor det giver mening."
   },
-  "funktionenT2S3Phrasing": {
+  "funktionenT2S1Phrasing": {
     "markdown": "- Koden i linje 8 udføres kun, hvis ..."
   },
-  "funktionenT2S3Hint0": {
+  "funktionenT2S1Hint0": {
     "markdown": "Overvej, hvilke betingelser der kontrolleres i de foregående `if`- og `elif`-sætninger."
   },
-  "funktionenT2S3Hint1": "Overvej, hvad der sker, hvis ingen af de foregående betingelser er opfyldt.",
-  "funktionenT2S4Task": "Beskriv fordelen ved funktioner sammenlignet med almindelig kode.",
-  "funktionenT2S4Hint0": "Overvej, hvor ofte funktionen bruges i eksempelkoden.",
-  "funktionenT2S4Hint1": "Overvej, hvordan koden ville se ud, hvis funktionen ikke blev brugt.",
-  "funktionenT2S5Task": {
+  "funktionenT2S1Hint1": "Overvej, hvad der sker, hvis ingen af de foregående betingelser er opfyldt.",
+  "funktionenT2S2Task": "Beskriv fordelen ved funktioner sammenlignet med almindelig kode.",
+  "funktionenT2S2Hint0": "Overvej, hvor ofte funktionen bruges i eksempelkoden.",
+  "funktionenT2S2Hint1": "Overvej, hvordan koden ville se ud, hvis funktionen ikke blev brugt.",
+  "funktionenT2S3Task": {
     "markdown": "Sammenlign de værdier i koden, der gemmes i variablerne `getraenk` (drik), `menge` (mængde) og `preis` (pris). Hvis du allerede kender fagbegreberne for disse typer værdier, så nævn dem. Hvis ikke, så beskriv typen af værdierne."
   },
-  "funktionenT2S5Hint0": "Overvej, hvilken type værdier der gemmes i de enkelte variabler (f.eks. tekst, tal, sandhedsværdier).",
+  "funktionenT2S3Hint0": "Overvej, hvilken type værdier der gemmes i de enkelte variabler (f.eks. tekst, tal, sandhedsværdier).",
   "funktionenT3Title": "Ændr koden",
   "funktionenT3S0Task": "Udvid koden med mindst tre flere drikkevarer eller snacks.",
   "funktionenT3S0Hint0": {
@@ -1232,6 +1243,7 @@
   "listenT0S1Task": {
     "markdown": "Kom med et bud: Hvad udskriver `print`-funktionen i linje 5, 8, 11, 14 og 17? Skriv lister, som Python udskriver dem, f.eks. `[1, 2, 3]`."
   },
+  "listenT0S1Hint0": "Hvis du ikke ved, hvad de enkelte metoder gør, så se på forklaringerne til højre for koden.",
   "listenT0S1RowHeader": "Linje",
   "listenT0S1Row0": "5",
   "listenT0S1Row1": "8",
@@ -1239,36 +1251,46 @@
   "listenT0S1Row3": "14",
   "listenT0S1Row4": "17",
   "listenT0S1Column0": "Udskrift",
-  "listenT0S1Hint0": "Hvis du ikke ved, hvad de enkelte metoder gør, så se på forklaringerne til højre for koden.",
   "listenT1Title": "Kør koden",
   "listenT1S0Task": "Kør koden.",
   "listenT1S1Task": "Sammenlign resultatet med din forudsigelse, og forklar, om og hvorfor din forudsigelse var korrekt, eller hvorfor resultatet afviger.",
   "listenT2Title": "Analysér koden",
-  "listenT2S0Task": "Angiv den type parenteser, der bruges til at lave en liste i Python.",
-  "listenT2S0Hint0": "Se på den første linje i koden.",
-  "listenT2S0Explanation": {
+  "listenT2S0Task": "Hvilke tegn skal en liste have i Python? Forbind dem.",
+  "listenT2S0Row0": "omslutter listen",
+  "listenT2S0Row1": "adskiller værdierne",
+  "listenT2S0Option0": {
+    "markdown": "`( )`"
+  },
+  "listenT2S0Option1": {
+    "markdown": "`[ ]`"
+  },
+  "listenT2S0Option2": {
+    "markdown": "`;`"
+  },
+  "listenT2S0Option3": {
+    "markdown": "`,`"
+  },
+  "listenT2S0Explanation0": {
     "markdown": "Lister i Python laves med **firkantede parenteser** `[ ]`."
   },
-  "listenT2S1Task": "Angiv det tegn, der adskiller de enkelte værdier i en liste.",
-  "listenT2S1Hint0": "Se på den første linje i koden.",
-  "listenT2S1Explanation": {
+  "listenT2S0Explanation1": {
     "markdown": "De enkelte værdier i en liste adskilles med et **komma** `,`."
   },
-  "listenT2S2Task": "Beskriv, hvordan man kan tilgå en bestemt værdi i en liste.",
-  "listenT2S2Hint0": "Overvej, hvordan linje 3 tilgår den første værdi i listen.",
-  "listenT2S3Task": "Beskriv, hvordan man kan tilgå elementer fra og med en bestemt position i en liste.",
-  "listenT2S3Hint0": "Overvej, hvordan linje 5 tilgår værdierne fra og med den tredje værdi i listen.",
-  "listenT2S4Task": "Beskriv, hvordan man kan tilgå det sidste element i en liste.",
-  "listenT2S4Hint0": "Overvej, hvordan linje 14 tilgår den sidste værdi i listen.",
-  "listenT2S5Task": "Forklar, hvordan en ny værdi kan indsættes på en bestemt position i en liste.",
-  "listenT2S5Hint0": "Overvej, hvordan linje 7 indsætter en ny værdi i listen.",
-  "listenT2S5Hint1": "Hvilke parametre gives til metoden?",
-  "listenT2S6Task": {
+  "listenT2S1Task": "Beskriv, hvordan man kan tilgå en bestemt værdi i en liste.",
+  "listenT2S1Hint0": "Overvej, hvordan linje 3 tilgår den første værdi i listen.",
+  "listenT2S2Task": "Beskriv, hvordan man kan tilgå elementer fra og med en bestemt position i en liste.",
+  "listenT2S2Hint0": "Overvej, hvordan linje 5 tilgår værdierne fra og med den tredje værdi i listen.",
+  "listenT2S3Task": "Beskriv, hvordan man kan tilgå det sidste element i en liste.",
+  "listenT2S3Hint0": "Overvej, hvordan linje 14 tilgår den sidste værdi i listen.",
+  "listenT2S4Task": "Forklar, hvordan en ny værdi kan indsættes på en bestemt position i en liste.",
+  "listenT2S4Hint0": "Overvej, hvordan linje 7 indsætter en ny værdi i listen.",
+  "listenT2S4Hint1": "Hvilke parametre gives til metoden?",
+  "listenT2S5Task": {
     "markdown": "Forklar forskellen mellem metoderne `insert()` og `append()`."
   },
-  "listenT2S6Hint0": "Overvej, hvordan linje 7 og linje 13 indsætter nye værdier i listen.",
-  "listenT2S7Task": "Angiv de to metoder i koden, der fjerner værdier fra en liste, og forklar forskellen mellem dem.",
-  "listenT2S7Hint0": "Overvej, hvordan linje 10 og linje 16 fjerner værdier fra listen.",
+  "listenT2S5Hint0": "Overvej, hvordan linje 7 og linje 13 indsætter nye værdier i listen.",
+  "listenT2S6Task": "Angiv de to metoder i koden, der fjerner værdier fra en liste, og forklar forskellen mellem dem.",
+  "listenT2S6Hint0": "Overvej, hvordan linje 10 og linje 16 fjerner værdier fra listen.",
   "listenT3Title": "Ændr koden",
   "listenT3S0Task": {
     "markdown": "Lav en liste med stationerne på [undergrundslinje U4](https://www.bvg.de/de/verbindungen/linienuebersicht/u4) i den korrekte rækkefølge. Listen skal slutte med stationen Nollendorfplatz. Udskriv derefter listen med `print`."
@@ -1290,13 +1312,13 @@
     "markdown": "Lav en liste, der indeholder en vilkårlig kombination af mindst fem heltalsværdier. Skriv derefter et program, der beregner og udskriver **summen** af alle værdier i listen."
   },
   "listenT4S1Task": {
-    "markdown": "Lav en liste, der indeholder en vilkårlig kombination af mindst fem heltalsværdier. Skriv derefter et program, der beregner og udskriver **produktet** af alle værdier i listen."
+    "markdown": "Lav en liste, der indeholder en vilkårlig kombination af mindst fem heltalsværdier. Skriv derefter et program, der udskriver listen i **omvendt rækkefølge**."
   },
   "listenT4S2Task": {
-    "markdown": "Lav en liste, der indeholder en vilkårlig kombination af mindst fem heltalsværdier. Skriv derefter et program, der beregner og udskriver **gennemsnittet** af alle værdier i listen."
+    "markdown": "*Ekstraopgave:* Lav en liste, der indeholder en vilkårlig kombination af mindst fem heltalsværdier. Skriv derefter et program, der beregner og udskriver **produktet** af alle værdier i listen."
   },
   "listenT4S3Task": {
-    "markdown": "Lav en liste, der indeholder en vilkårlig kombination af mindst fem heltalsværdier. Skriv derefter et program, der udskriver listen i **omvendt rækkefølge**."
+    "markdown": "*Ekstraopgave:* Lav en liste, der indeholder en vilkårlig kombination af mindst fem heltalsværdier. Skriv derefter et program, der beregner og udskriver **gennemsnittet** af alle værdier i listen."
   },
   "listenT4S4Task": {
     "markdown": "Programmér et enkelt lille spil *NumberGuesser*. Programmet skal i starten lave et tilfældigt tal fra 0 til 100. Målet med spillet er at gætte tallet. Efter hvert gæt skal programmet udskrive, om tallet ligger over eller under den gættede værdi. Gem de gættede tal i en liste, og lad en tællevariabel tælle antallet af forsøg. Så snart tallet er gættet korrekt, skal der udskrives et resultat som f.eks. *Du har gættet tallet 37 korrekt. Du brugte 3 forsøg. Dine forsøg var 50, 40, 37.*"
