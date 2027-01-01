@@ -9,7 +9,7 @@ import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.abstractions.ElementId
 import it.evadid.workbook.history.InteractionHistory
 import it.evadid.workbook.interactions.basic.TextInteraction
-import it.evadid.workbook.interactions.predictRun.PredictRunInteraction
+import it.evadid.workbook.interactions.predictRun.{PredictRunInteraction, PredictRunProgress}
 import it.evadid.workbook.sync.UpdateImportance
 import org.scalajs.dom
 
@@ -35,7 +35,7 @@ class PredictRunRendererSpec extends UiDomSuite {
         assert(!prediction.hasAttribute("inert"), "until the run, the prediction can change")
         click(start)
 
-        assert(pageInfo.interactions.currentValue(run))
+        assert(pageInfo.interactions.currentValue(run) == PredictRunProgress.ResultGenerated)
         assertEquals(pageInfo.interactions.currentValue(guess), "eine Linie", "the prediction keeps its own answer")
         assertEquals((all(root, ".static-turtle-drawing").size, all(root, ".predict-run__cover").size), (1, 0))
         assert(prediction.hasAttribute("inert"), "the prediction can no longer be changed")

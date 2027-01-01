@@ -32,6 +32,7 @@ import it.evadid.workbook.interactions.evacuation.{EvacuationExperiment, Evacuat
 import it.evadid.workbook.interactions.pixel.BinaryPixelImage
 import it.evadid.workbook.interactions.network.NetworkAnswer
 import it.evadid.workbook.interactions.plot.PlotAnswer
+import it.evadid.workbook.interactions.predictRun.PredictRunProgress
 import it.evadid.workbook.interactions.qr.QrCode
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction.ChoiceState
 import it.evadid.workbook.interactions.assignment.AssignmentState
@@ -353,7 +354,7 @@ object InteractionFormat {
   case object FindLineInteractionFormat extends Typed[FindLineAnswer, Unit, Unit]("FindLineInteractionFormat")
 
   /** Whether the predicted program was run. */
-  case object PredictRunInteractionFormat extends Typed[Boolean, Unit, Unit]("PredictRunInteractionFormat")
+  case object PredictRunInteractionFormat extends Typed[PredictRunProgress, Unit, Unit]("PredictRunInteractionFormat")
 
   /** Every format, as the compiler finds them. */
   lazy val registry: PersistedNames[InteractionFormat] = PersistedNames.ofSealed[InteractionFormat]
