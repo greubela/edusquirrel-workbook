@@ -594,9 +594,7 @@ dialog {
     background: var(--color-surface-muted);
 }
 .code-transfers button.project-downloads__language[aria-disabled="true"] > :not(.availability-sign, .hover-box) { opacity: 0.45; }
-/* The sign sits on the button's corner, so a small button needs no room for it beside its icon. */
 .code-transfers button.project-downloads__language.availability-marked { padding-inline-end: 0; }
-.code-transfers button.project-downloads__language > .availability-sign { top: -6px; right: -6px; }
 
 /* Fullscreen editor with its tabbed side panel (task and feedback, then the editor's own tabs), one gap apart. */
 .editor-with-side-panel {

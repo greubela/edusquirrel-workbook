@@ -124,6 +124,7 @@ class PythonFlowchartGutterSpec extends FunSuite {
 
   test("function graphs start at each definition and never cross another function") {
     val result = chart("import turtle\n\ndef do_stuff():\n    pass\ndef main():\n    turtle.forward(100)\n    print(1)\nmain()")
+    assert(!result.nodes.exists(_.line == 1), "an import is no step")
     assertEquals(result.flow.map(rows => (rows.head.line, rows.head.kind, rows.last.line, rows.last.kind)),
       List((3, RowKind.Start, 4, RowKind.Stop), (5, RowKind.Start, 7, RowKind.Stop)))
   }
