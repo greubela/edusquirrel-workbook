@@ -60,7 +60,7 @@ class IntrinsicFeaturesSpec extends FunSuite {
   test("a part of a text (slice) is the same in every language, and its text is computed once") {
     check("t = 'ISBN 978'\nprint(t[0:4])\nprint(t[5:])\nprint(t[:2] + t[-2:])\nprint(t[3:3] + '.')\n",
       "ISBN\n978\nIS78\n.\n")
-    check("t = ' isbn 978 '\nprint(t.upper()[1:])\nprint(t.strip()[5:])\nprint(t[1:][4:])\n", "ISBN 978 \n978\n 978 \n")
+    check("t = ' isbn 978 '\nprint(t.upper()[1:])\nprint(t.strip()[5:])\nprint(t[1:][4:])\nprint(chr(65)[0:])\n", "ISBN 978 \n978\n 978 \nA\n")
     val called = "def word():\n    print('asked')\n    return 'squirrel'\n\nprint(word()[2:])\n"
     check(called, "asked\nuirrel\n", snap = false)
     // Snap's block would call the function again for the end.

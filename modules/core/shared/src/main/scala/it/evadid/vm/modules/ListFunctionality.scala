@@ -107,6 +107,7 @@ object ListFunctionality {
   def recomputable(value: BeExpression): Boolean = value.subtree.forall {
     case call: BeFunctionCall => call.isOperator || call.signature.intrinsic.exists(Set(BeIntrinsic.ListLength, BeIntrinsic.ListGet, BeIntrinsic.TextLength,
       BeIntrinsic.TextLetter, BeIntrinsic.TextSlice, BeIntrinsic.TextUpper, BeIntrinsic.TextLower, BeIntrinsic.TextTrim,
+      BeIntrinsic.TextCode, BeIntrinsic.TextFromCode,
       BeIntrinsic.ToText, BeIntrinsic.ToInteger, BeIntrinsic.ToNumber))
     case _ => true
   }
