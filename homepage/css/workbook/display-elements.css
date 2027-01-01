@@ -67,7 +67,7 @@
     height: auto;
 }
 
-/* An image with its caption and its credit below it. */
+/* An image with its caption and credit in one line below it. */
 .workbook-image {
     margin: 0;
 }
@@ -78,10 +78,6 @@
     color: var(--color-text-secondary);
     line-height: 1.4;
     text-align: center;
-}
-
-.workbook-image__credit {
-    font-size: var(--font-size-xs);
 }
 
 /* --- Slide deck styling --- */

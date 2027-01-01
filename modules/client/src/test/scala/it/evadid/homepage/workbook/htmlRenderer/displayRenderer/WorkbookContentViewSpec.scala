@@ -62,11 +62,11 @@ class WorkbookContentViewSpec extends EditorDomSuite {
     }
   }
 
-  test("an image shows its credit below its caption, linked to its source; only the caption names the image") {
+  test("an image shows its credit with its caption, linked to its source; only the caption names the image") {
     val copyright = CopyrightInfo(CopyrightInfo.CC_BY_SA_2, CopyrightInfo.AuthorNameInfo("Ada"), Some("https://example.org/tower"))
     shown(Image("data:image/png;base64,iVBORw0KGgo=", Some(Text("A tower", TextFormat.Plain)), copyright)) { view =>
       assertEquals(view.querySelector("figcaption [id]").textContent, "A tower")
-      val link = view.querySelector(".workbook-image__credit a")
+      val link = view.querySelector("figcaption a")
       assertEquals(link.textContent -> link.getAttribute("href"), "Ada, CC BY-SA 2.0" -> "https://example.org/tower")
     }
   }

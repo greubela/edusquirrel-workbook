@@ -15,9 +15,10 @@ import it.evadid.workbook.elements.display.ResourceLocation
 import scala.concurrent.Future
 import scala.concurrent.ExecutionContext.Implicits.global
 
-/** A language-map image ([[LanguageMapContent.Image]]): the picture, with its caption and its credit below it. The caption
-  * also names the picture (`aria-labelledby`, so that its name is the caption's text without Markdown); the credit is
-  * what its copyright knows ([[CopyrightInfo.credit]]), linked to its source. A changed source loads the new file;
+/** A language-map image ([[LanguageMapContent.Image]]): the picture and below it, in one line, its caption with its credit in
+  * brackets, or the labelled credit alone. The caption also names the picture (`aria-labelledby`, so that its name is
+  * the caption's text without Markdown); the credit is what its copyright knows ([[CopyrightInfo.credit]]), linked to
+  * its source. A changed source loads the new file;
   * nothing is observed while the element is unmounted.
   */
 case class HtmlImageElement(fullInfo: FullInfo, image: Signal[LanguageMapContent.Image]) extends HtmlAppElement {
@@ -33,9 +34,19 @@ case class HtmlImageElement(fullInfo: FullInfo, image: Signal[LanguageMapContent
     copyright.combineWith(fullInfo.signals.textSignal(WorkbookLabel.ContentDisplay("ImageByAi"))).map((copyright, byAi) =>
       copyright.credit(aiGenerated = byAi).map(_ -> copyright.source)).distinct
 
-  private def creditLine(credit: String, source: Option[String]): Element = div(cls := "workbook-image__credit",
-    text <-- fullInfo.signals.textSignal(WorkbookLabel.ContentDisplay("ImageCredit")), " ",
-    source.fold[Element](span(credit))(address => a(href := address, target := "_blank", rel := "noopener noreferrer", credit)))
+  private def creditElement(credit: String, source: Option[String]): Element =
+    source.fold[Element](span(credit))(address => a(href := address, target := "_blank", rel := "noopener noreferrer", credit))
+
+  private def captionElement(caption: LanguageMapContent.Text): Element = span(idAttr := captionId, WorkbookContentView.inlineText(caption))
+
+  /** The line below the picture, none without caption and credit. */
+  private def line(caption: Option[LanguageMapContent.Text], credit: Option[(String, Option[String])]): Option[Element] =
+    (caption, credit.map(creditElement)) match {
+      case (Some(caption), Some(credit)) => Some(figCaption(captionElement(caption), " (", credit, ")"))
+      case (Some(caption), None) => Some(figCaption(captionElement(caption)))
+      case (None, Some(credit)) => Some(figCaption(text <-- fullInfo.signals.textSignal(WorkbookLabel.ContentDisplay("ImageCredit")), " ", credit))
+      case (None, None) => None
+    }
 
   private val captionId: String = s"workbook-image-caption-${java.util.UUID.randomUUID()}"
 
@@ -51,9 +62,7 @@ case class HtmlImageElement(fullInfo: FullInfo, image: Signal[LanguageMapContent
 
   override def getDomElement(): Element = figure(cls := "workbook-image",
     child <-- files.map(render),
-    child.maybe <-- caption.combineWith(credit).map((caption, credit) => Option.when(caption.nonEmpty || credit.nonEmpty)(figCaption(
-      caption.map(text => div(idAttr := captionId, WorkbookContentView.inlineText(text))),
-      credit.map(creditLine)))))
+    child.maybe <-- caption.combineWith(credit).map(line))
 }
 
 object HtmlImageElement {
