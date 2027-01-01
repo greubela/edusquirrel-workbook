@@ -78,7 +78,7 @@ class PipelinesSpec extends FunSuite {
     val at = CodeLocation(ModuleIdPathBased("main.py"), SourceSpan(4, 6, 3, 3))
     val failingStep = Pipeline.syncFromFunction[Vector[it.evadid.vm.conversion.project.TextBasedProgramModule], String](PipelineStepInfo("failing-step", PipelineLayer.Raw))(_ =>
       throw ProgrammingConversionException.unsupported(UnsupportedReason.NoSharedStatement, Some(at)))
-    val failing = PythonFrontend.libraryCode.andThen(failingStep)(PythonFrontend.single("print(1)"))
+    val failing = failingStep(PythonFrontend.single("print(1)"))
     val error = failing.toEither.swap.toOption.get
     assertEquals(error.diagnostic.location, Some(at))
     assertEquals(error.diagnostic.kind, DiagnosticKind.Unsupported(UnsupportedReason.NoSharedStatement))

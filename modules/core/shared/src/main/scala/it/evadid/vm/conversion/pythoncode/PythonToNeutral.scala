@@ -4,7 +4,7 @@ import it.evadid.vm.naming.SourceNames
 import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.conversion.intrinsics.{SharedOperations, SystemIntrinsics}
-import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.vm.conversion.dependencies.PythonLibraryModule
 import it.evadid.vm.conversion.project.ModuleId
 import it.evadid.vm.conversion.layer.{Origin, Program}
 import it.evadid.vm.conversion.layer.Phase.Adjusted
@@ -118,6 +118,24 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
 
   private def text(node: PythonAstElement[Adjusted]): String = normalized(node.origin.module).between(node.span)
 
+  /** What the program's modules import from the libraries: modules and, with their classes, `from` imports. */
+  private val imported: Set[String] = pythonProgram.subtree.collect {
+    case PythonImport(_, module, None, _) => Seq(module)
+    case statement: PythonImportFrom[Adjusted] @unchecked => statement.written.map(_._1)
+  }.flatten.toSet
+
+  /** Every name the module binds somewhere, which is then no library's. */
+  private val bound: Set[String] = ownCallables ++ context.moduleAssigned ++ pythonProgram.globalCode.flatMap(PythonBindings.anywhere) ++
+    pythonProgram.unusedCode.flatMap(PythonBindings.anywhere)
+
+  /** Why the dotted name `path` means nothing in Python, though a library has it: the module does not import that library.
+    * After [[ImportedNamesInFull]] an imported name is full, so a plain one is not imported.
+    */
+  private def missingImport(path: Seq[String]): Option[UnsupportedReason] =
+    Option.unless(bound(path.head) || imported(path.head) || SharedOperations.spells(Python, path.take(1)))(PythonLibraryModule.offering(path.head)).flatMap(_.headOption)
+      .map(module => UnsupportedReason.MissingImport(path.mkString("."), module.importLine,
+        (if module.file.name == path.head then path else module.written(path.head) ++ path.tail).mkString(".")))
+
   /** The stems of the program's own modules: imports between them are the program's, not dependencies. */
   private val ownModules: Set[String] = context.modules
 
@@ -173,8 +191,8 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
     case node: PythonUnparsable[Adjusted] => Seq(S.Unsupported(text(node).trim, node.reason, unparsable = true))
     case node: PythonUnsupportedStatement => Seq(unsupported(node, node.reason))
     case statement if isBridgeImport(statement) => Nil
-    case PythonImport(_, module, _, _) if KnownDependencies.providedByPythonModule(module).nonEmpty => Nil
-    case PythonImportFrom(_, module, _, _, _, _) if KnownDependencies.providedByPythonModule(module).nonEmpty => Nil
+    case PythonImport(_, module, _, _) if PythonLibraryModule.of(module).nonEmpty => Nil
+    case PythonImportFrom(_, module, _, _, _, _) if PythonLibraryModule.of(module).nonEmpty => Nil
     case PythonImport(_, module, _, _) => Seq(S.Unsupported(s"import $module", UnsupportedReason.Imports, unparsable = false))
     case PythonImportFrom(_, module, _, _, _, _) => Seq(S.Unsupported(s"import $module", UnsupportedReason.Imports, unparsable = false))
     case PythonReturn(_, result) => Seq(S.Return(result.map(expression)))
@@ -387,7 +405,7 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
     case PythonTable(rows, columns, item) => E.ListTable(expression(rows), expression(columns), expression(item))
     case comprehension: PythonComprehension[Adjusted] => throw IllegalStateException(s"The comprehension ${text(comprehension)} reached the lowering.")
     case PythonName(_, "self") => E.Self
-    case PythonName(_, name) => E.Name(name)
+    case PythonName(_, name) => missingValue(Seq(name)).getOrElse(E.Name(name))
     case PythonUnary(_, operator, operand) => E.Unary(NeutralOperator.bySymbol(operator.symbol).get, expression(operand))
     case PythonBinary(_, left, operator, right) => binary(operator, left, right)
     // `d.pop(k, None)` removes a key if it is there, the shared removal `d.pop(k)` is read as.
@@ -395,7 +413,7 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
       expressionValue(PythonCall(span, callee, Vector(key)))
     // The integer signed remainder written for Java's int % keeps its type (math.fmod alone always returns float).
     case PythonCall(_, PythonName(_, "int"), Vector(PythonCall(_, PythonAttribute(_, PythonName(_, "math"), "fmod"), Vector(left, right))))
-      if !ownCallables("int") && !ownCallables("math") =>
+      if !ownCallables("int") && !ownCallables("math") && imported("math") =>
       E.Call(Seq("int"), Seq(E.Binary(NeutralOperator.Fmod, expression(left), expression(right))))
     // The superclass's part of the current object, which only a method or its constructor is called on.
     case PythonCall(_, PythonAttribute(_, PythonCall(_, PythonName(_, "super"), Vector()), "__init__"), arguments)
@@ -410,7 +428,7 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
           case _ => construct("(...)(...)")
         }
       }
-    case PythonAttribute(_, receiver, name) => E.Member(receiverOf(receiver), name)
+    case PythonAttribute(_, receiver, name) => names(value).flatMap(missingValue).getOrElse(E.Member(receiverOf(receiver), name))
     case node: PythonUnsupportedExpression => E.Unsupported(text(node), reason = node.reason)
     // A slice's missing bounds are the list's start and end; a negative bound counts from its end.
     case PythonSubscript(_, receiver, Vector(PythonSlice(_, lower, upper, None))) =>
@@ -423,6 +441,12 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
     // Only a list's one index is a slice; the adjusting step marks the others.
     case node: PythonSlice[Adjusted] => E.Unsupported(text(node), reason = UnsupportedReason.Slices)
     case node: PythonKeywordArgument[Adjusted] => construct(text(node))
+  }
+
+  /** The constant `path` of a library (`math.pi`, or `pi` without its module) that is not imported. */
+  private def missingValue(path: Seq[String]): Option[NeutralExpression] = missingImport(path).collect {
+    case reason: UnsupportedReason.MissingImport if SharedOperations.constant(Python, reason.written.split('.').toSeq).nonEmpty =>
+      E.Unsupported(path.mkString("."), reason = reason)
   }
 
   private def isSuper(value: PythonExpression[Adjusted]): Boolean = value match {
@@ -460,7 +484,9 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
     val unsupportedArgument = arguments.iterator.flatMap(_.subtree.collect {
       case value: PythonUnsupportedExpression => value.reason
     }).nextOption()
+    lazy val missing = missingImport(path)
     if unsupportedArgument.nonEmpty then E.Unsupported(path.mkString("."), reason = unsupportedArgument.get)
+    else if missing.nonEmpty then E.Unsupported(path.mkString("."), reason = missing.get)
     else if unsupported.nonEmpty then E.Unsupported(path.mkString("."), reason = unsupported.get)
     else if path == Seq("max") && arguments.size != 2 || path == Seq("min") && arguments.size != 2 then E.Unsupported(path.head, reason = UnsupportedReason.TwoNumericArguments)
     else if misfitting.nonEmpty then E.Unsupported(path.mkString("."), reason = misfitting.get)

@@ -40,7 +40,7 @@ class DependencySpec extends FunSuite {
     assert(python.toJavaState.availableDependencies.contains(KnownDependencies.turtle))
     val java = converted + "\n\n" + KnownDependencies.turtle.delivered(Java).head.text
     assert(java.contains("public static void forward(double distance)"), java)
-    assertEquals(KnownDependencies.requiredBy(python.toBeExpression.expression), Seq(KnownDependencies.turtle))
+    assertEquals(KnownDependencies.calledIn(python.toBeExpression.expression), Seq(KnownDependencies.turtle))
     val fromJava = ProgramFixtures.java(java)
     assertEquals(userDefinitions(fromJava), Set.empty[String], "the library class is not a user definition")
     assertEquals(intrinsics(fromJava), Set(BeIntrinsic.Turtle))

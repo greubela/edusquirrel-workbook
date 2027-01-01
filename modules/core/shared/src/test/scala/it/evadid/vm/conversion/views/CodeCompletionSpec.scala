@@ -121,7 +121,7 @@ class CodeCompletionSpec extends FunSuite {
         |for item in [1, 2]:
         |    total = total + it«module_code»em
         |""".stripMargin
-    val found = offered(Python, program, Set(KnownDependencies.squareRoot))
+    val found = offered(Python, program, Set(KnownDependencies.math))
     assertEquals(failing(found, Map(
       "self" -> including("name", "rename"),
       "hinted" -> including("name", "rename"),

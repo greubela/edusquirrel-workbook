@@ -32,11 +32,8 @@ private[pythoncode] final case class PythonScope(declared: Set[String], classVar
 
 /** How Python spells the program's names: entities in the human language (snake case), types and classes. `classes`
   * are the program's classes whose source has no shared form, which a plain call names as a class (`Box()`).
-  * `recorded`: the recording stub module turtle calls go to in execution Python ([[it.evadid.vm.conversion.ExecutionRecording]]),
-  * e.g. `_eva_turtle.forward(100)`.
   */
-private[pythoncode] final class PythonNames(humanLanguage: HumanLanguage, classes: Set[String] = Set.empty, functions: Set[String] = Set.empty,
-    val recorded: Option[String] = None) {
+private[pythoncode] final class PythonNames(humanLanguage: HumanLanguage, classes: Set[String] = Set.empty, functions: Set[String] = Set.empty) {
   /** The name a plain call of `name` calls: a class of [[classes]], else a function; one the program does not define
     * ([[functions]]: a library's or an undefined one) is named as written, not kept apart.
     */
@@ -147,7 +144,6 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
       case (BeIntrinsic.ToBoolean, Seq(number)) if Set(BeDataType.Int, BeDataType.Numeric)(number.staticInformationExpression.staticType) => s"${operand(number, scope)} != 0"
       // `input()` for an empty prompt.
       case (BeIntrinsic.ReadLine, Seq(BeUseValue(BeDataValueLiteral(raw), _))) if StringLiteral.isQuoted(raw) && StringLiteral.content(raw).isEmpty => written(call, scope, Nil)
-      case (BeIntrinsic.Turtle, _) if recorded.nonEmpty => s"${recorded.mkString}.${written(call, scope).stripPrefix("turtle.")}"
       // The library's names follow the program's human language.
       case (BeIntrinsic.Robot, arguments) => s"${RobotFunctionality.moduleName}.${styled(call.signature.name)}(${arguments.map(value(_, scope)).mkString(", ")})"
       case (BeIntrinsic.TextSlice, text +: bounds) => slice(operand(text, scope), bounds, TextIntrinsics.isToEnd(call), scope)

@@ -322,9 +322,9 @@ final case class ProgrammingStateBeExpression(expression: BeExpression, availabl
 }
 
 object ProgrammingStateBeExpression {
-  /** `expression` with the dependencies it calls into ([[KnownDependencies.requiredBy]]) and `dependencies`. */
+  /** `expression` with the dependencies it calls into ([[KnownDependencies.calledIn]]) and `dependencies`. */
   def of(expression: BeExpression, dependencies: Set[BeDependency] = Set.empty): ProgrammingStateBeExpression =
-    ProgrammingStateBeExpression(expression, dependencies ++ KnownDependencies.requiredBy(expression))
+    ProgrammingStateBeExpression(expression, dependencies ++ KnownDependencies.calledIn(expression))
 }
 
 /** Full Snap project state. Converting representations preserves native project XML.

@@ -233,7 +233,7 @@ class GdpDeployedDataSpec extends FunSuite {
       val (event, json) = saved(answer.name)
       val language = if answer.fingerprint.startsWith("java:") then Java else Python
       val text = answer.fingerprint.dropWhile(_ != ':').drop(1)
-      val dependencies = upickle.default.read[Set[BeDependency]](ujson.Arr.from(json("value")("usesDependencies").arr.filterNot(_.str == "IeeeDivide")))
+      val dependencies = upickle.default.read[Set[BeDependency]](json("value")("usesDependencies"))
       val state = ProgrammingState.readable(event.newState).asInstanceOf[ProgrammingStateTextBased]
       assertEquals(state, ProgrammingState.fromRaw(text, language, dependencies), answer.name)
       // A Turtle class saved among the classes is the library.
@@ -244,7 +244,7 @@ class GdpDeployedDataSpec extends FunSuite {
     val library = ProgrammingState.readable(saved("java-library-class")._1.newState).asInstanceOf[ProgrammingStateTextBased]
     assertEquals(library.moduleTexts.head.trim, "class Main {\n    public static void main(String[] args) {\n        Turtle.forward(10);\n    }\n}")
     assert(library.availableDependencies.contains(KnownDependencies.turtle))
-    assertEquals(ProgrammingState.readable(saved("java-unfinished")._1.newState).availableDependencies, turtle + KnownDependencies.squareRoot)
+    assertEquals(ProgrammingState.readable(saved("java-unfinished")._1.newState).availableDependencies, turtle)
   }
 
   test("deployed Snap answers keep their project, and their type headers become their meta information") {

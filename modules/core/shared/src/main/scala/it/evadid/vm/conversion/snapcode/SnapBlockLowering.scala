@@ -117,7 +117,7 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
       }
       case "reportRandom" => block.inputs.toList match {
         case List(Literal(low), Literal(high)) if low.trim.toDoubleOption.contains(0.0) && high.trim == SnapControlFlow.RandomUpperBound =>
-          Right(E.Call(Seq("random"), Nil))
+          Right(E.Call(Seq("random", "random"), Nil))
         case List(start, end) => spelled("reportRandom", List(start, end)).getOrElse(unexpected("Snap random needs two bounds."))
         case _ => unexpected("Snap random needs two bounds.")
       }

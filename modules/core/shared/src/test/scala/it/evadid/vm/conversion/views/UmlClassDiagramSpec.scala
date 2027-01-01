@@ -43,9 +43,9 @@ class UmlClassDiagramSpec extends FunSuite {
   }
 
   test("libraries that add to a class of the same name share one box holding the union of their members") {
-    val external = ExternalUmlClasses.libraries(Java, Set(KnownDependencies.squareRoot, KnownDependencies.random))
+    val external = ExternalUmlClasses.libraries(Java, Set(KnownDependencies.math, KnownDependencies.random))
     assertEquals(external.classes.map(_.name), Seq("Math"))
-    assertEquals(external.classes.head.origin, UmlClassOrigin.Library(Set(KnownDependencies.squareRoot, KnownDependencies.random)))
+    assertEquals(external.classes.head.origin, UmlClassOrigin.Library(Set(KnownDependencies.math, KnownDependencies.random)))
     val labels = external.classes.head.functions.map(_.label)
     assert(labels.contains("+sqrt(a: double): double") && labels.contains("+random(): double"), labels.toString)
     assertEquals(labels.distinct, labels, "each member once")

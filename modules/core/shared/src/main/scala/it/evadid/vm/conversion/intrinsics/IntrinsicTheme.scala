@@ -1,7 +1,8 @@
 package it.evadid.vm.conversion.intrinsics
 
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
-import it.evadid.vm.code.defining.{BeDefineVariable, BeFunctionSignature, BeIntrinsic, SharedFunction}
+import it.evadid.vm.code.defining.{BeDefineVariable, BeFunctionKind, BeFunctionSignature, BeIntrinsic, SharedFunction}
+import it.evadid.vm.conversion.dependencies.LibraryDeclarations
 import it.evadid.vm.conversion.neutral.NeutralExpression
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.execution.behaviour.{Behaviour, RuntimeValue}
@@ -46,6 +47,11 @@ private[intrinsics] object IntrinsicTheme {
   def namedFunction(intrinsic: BeIntrinsic, name: String, inputs: (String, BeDataType)*)(output: BeDataType): BeFunctionSignature =
     signature(BeEntityName.fromUniversalNameInParts)(intrinsic, name, inputs, output)
 
+  /** The function or value `name` of a library's Python file `text`, which says what it takes and answers. */
+  def declared(intrinsic: BeIntrinsic, text: String, name: String): BeFunctionSignature =
+    LibraryDeclarations(text).signatures(name, BeFunctionKind.Function(BeEntityName.fromUniversalNameInParts(name)), intrinsic).headOption
+      .getOrElse(throw IllegalArgumentException(s"The library declares no $name."))
+
   /** Written as the call of `path`, and only read so. */
   def call(path: String*): Notation = Notation(SourceForm.Call(path))
 
@@ -70,8 +76,9 @@ private[intrinsics] object IntrinsicTheme {
     def reading(forms: SourceForm*): Notation = notation.copy(alsoRead = notation.alsoRead ++ forms)
   }
 
-  /** The call of the built-in `intrinsic` by its shared name ([[CoreLibrary.nameOf]]). */
-  def call(intrinsic: BeIntrinsic, arguments: NeutralExpression*): NeutralExpression = E.Call(Seq(CoreLibrary.nameOf(intrinsic)), arguments)
+  /** The call of the built-in `intrinsic` in the neutral layer ([[SharedOperation.called]]). */
+  def call(intrinsic: BeIntrinsic, arguments: NeutralExpression*): NeutralExpression = 
+    SharedOperations.of(intrinsic).flatMap(_.called(arguments)).getOrElse(throw IllegalArgumentException(s"$intrinsic has no name of its own."))
 
   /** A number that follows from the operands' numbers. */
   def number(result: List[Double] => Double): Behaviour = Behaviour.Computed(operands => RuntimeValue.Num(result(operands.numbers)))

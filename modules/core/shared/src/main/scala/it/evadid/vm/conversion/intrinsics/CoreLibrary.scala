@@ -32,9 +32,6 @@ private[vm] object CoreLibrary {
   /** The signature of the built-in `intrinsic`, which is the same for every call. */
   def definition(intrinsic: BeIntrinsic): BeFunctionSignature = byIntrinsic(intrinsic)
 
-  /** The name a call of the built-in `intrinsic` has in the neutral layer. */
-  def nameOf(intrinsic: BeIntrinsic): String = definition(intrinsic).universalName
-
   /** Integer powers have a statically nonnegative whole exponent; other powers retain decimal semantics. */
   def specializedOperator(symbol: String, function: BeFunctionSignature, arguments: Seq[BeExpression]): BeFunctionSignature =
     if symbol == "**" && arguments.forall(_.staticInformationExpression.staticType == BeDataType.Int) && arguments.lift(1).flatMap(BeUseValue.wholeNumber).exists(_ >= 0) then function.copy(inputs = function.inputs.map(_.copy(variableType = BeDataType.Int)),

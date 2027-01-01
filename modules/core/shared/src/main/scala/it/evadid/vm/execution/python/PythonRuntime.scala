@@ -306,7 +306,7 @@ class Run:
         return lines[self.lines_read - 1]
 
     def namespace(self):
-        namespace = {"__name__": "__main__", "println": builtins.print, "input": self.read_line, RECORD: self.record, INPUTS: self.inputs}
+        namespace = {"__name__": "__main__", "input": self.read_line, RECORD: self.record, INPUTS: self.inputs}
         exec(self.prelude, namespace, namespace)
         return namespace
 

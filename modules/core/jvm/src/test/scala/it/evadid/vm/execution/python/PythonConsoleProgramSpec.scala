@@ -83,11 +83,11 @@ class PythonConsoleProgramSpec extends FunSuite {
       "out end", "out \\n"))
   }
 
-  test("a converted program's turtle calls go to the recording stubs, written at their call sites") {
+  test("a converted program's turtle calls go to the recording stubs its import reaches") {
     val java = ProgramFixtures.java(
       "class Main { public static void main(String[] args) { for (int i = 0; i < 2; i++) { Turtle.forward(10); } Turtle.turnLeft(90); } }")
     val module = RunnableProgram.of(java).execution.fold(fail(_), identity)
-    assert(module.files.exists(_.text.contains(s"${ExecutionRecording.module}.forward(")), module.files)
+    assert(module.files.exists(_.text.contains("import turtle\n")), module.files)
     val forward = "module Turtle -> forward(10)"
     assertEquals(run(module), Seq("call main()", forward, forward, "module Turtle -> left(90)"))
   }

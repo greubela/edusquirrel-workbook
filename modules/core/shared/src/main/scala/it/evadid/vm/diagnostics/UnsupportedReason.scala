@@ -118,6 +118,8 @@ enum UnsupportedReason derives ReadWriter {
   case ParserFailure(detail: String)
   case TypeAliases
   case ImportForm
+  /** `name` comes from a library the module does not import; with `statement` its full name is `written`. */
+  case MissingImport(name: String, statement: String, written: String)
   case Imports
   case DeleteOneEntry
   case ChainedAssignments

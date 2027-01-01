@@ -150,9 +150,9 @@ class WritingPatternsSpec extends FunSuite {
   }
 
   test("names-kept-apart: every library name the text writers write unqualified is kept apart") {
-    // Libraries a program holds as dependencies (Turtle, fetch_text, index_of) are its own definitions.
+    // A library's class (Turtle) is the program's own where it defines one.
     def library(language: ProgrammingLanguage) = SharedOperations.calls(language).map(_.head).filterNot { name =>
-      KnownDependencies.ofJavaClass(name).nonEmpty || (KnownDependencies.all.flatMap(_.filesIn(language)).map(_.text) ++ KnownDependencies.pythonLibraryDefinitions).exists(_.contains(s"def $name("))
+      KnownDependencies.ofJavaClass(name).nonEmpty || language == Python && Set("Arduino", "Robot")(name)
     }.toSet
 
     Seq(Java, Python).foreach(language => assertEquals(library(language) -- SourceNames.libraryNames(language), Set.empty[String], language))

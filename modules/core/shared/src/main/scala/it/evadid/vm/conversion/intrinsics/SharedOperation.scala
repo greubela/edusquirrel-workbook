@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.intrinsics
 
-import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
+import it.evadid.core.datastructures.language.AppLanguage.{ProgrammingLanguage, Python}
 import it.evadid.vm.code.defining.{BeFunctionSignature, BeIntrinsic, SharedFunction}
 import it.evadid.vm.conversion.neutral.{NeutralExpression, NeutralOperator}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
@@ -27,15 +27,19 @@ private[vm] final case class SharedOperation(function: SharedFunction, signature
   /** The functions `language` calls with the operation's operands by a plain name (`len`, `index_of`). */
   def functions(language: ProgrammingLanguage): Seq[String] = forms(language).collect { case SourceForm.Call(Seq(name), Nil) => name }
 
-  /** The name the neutral layer calls the operation by (`turtle.pen_up`, `sqrt`), none for an operator and where a type
-    * decides which operation a call is ([[TypedResolution]]).
+  /** The name the neutral layer calls the operation by, none for an operator and where a type decides which operation a
+    * call is ([[TypedResolution]]): `abs`, and for a library's function its class or Python module, too (`turtle.pen_up`,
+    * `math.sqrt`), so that no name of a program's own (`sqrt`) is taken for it.
     */
   def path: Option[Seq[String]] = (function, signature) match {
     case (SharedFunction.Operator(_), _) => None
     case (_, OperationSignature.Fixed(_) | OperationSignature.Variadic(_)) => definitions.headOption.map(definition =>
-      definition.owner.map(_.name.universalInterpretation()).toSeq :+ definition.universalName)
+      definition.owner.map(_.name.universalInterpretation()).orElse(module).toSeq :+ definition.universalName)
     case _ => None
   }
+
+  /** The library module Python has the operation in, if it writes it as one of its functions or values. */
+  private def module: Option[String] = written(Python).flatMap(_.path).collect { case Seq(module, _) => module }
 
   /** The neutral layer's call of the operation with `operands`, by its [[path]]. */
   def called(operands: Seq[NeutralExpression]): Option[NeutralExpression] = function match {

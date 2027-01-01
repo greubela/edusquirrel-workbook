@@ -313,6 +313,9 @@ private[conversion] object SymbolTable {
       structures.classes.get(name).orElse(Option.unless(declaredCallableNames(name))(
         structures.classes.values.find(_.name.universalInterpretation() == BeEntityName.fromCodeString(name).universalInterpretation())).flatten)
 
+    /** Whether a known class is spelled `name`. */
+    def definesClass(name: String): Boolean = structures.classes.contains(name)
+
     /** The known classes as they inherit from each other. */
     def hierarchy: ClassHierarchy = ClassHierarchy(owner => classForType(BeDataType.ClassType(owner.name)))
 

@@ -97,7 +97,13 @@ private[binding] final class CallBinding(language: ProgrammingLanguage, syntax: 
 
     def isVariable(source: String) = context.lookupVariable(source).nonEmpty
 
-    context.lookupClass(name).filter(_ => !isVariable(name)) match {
+    // A library's function by its full name, unless the program has a class or variable of the library's name; a class in
+    // another style (`Turtle` beside `turtle.forward`) is none.
+    def ofLibrary = path.size > 1 && !isVariable(path.head) && !context.definesClass(path.head) &&
+      (SharedOperations.called(name).nonEmpty || SharedOperations.typedFunctions(language, name).nonEmpty)
+
+    if ofLibrary then moduleFunction(name, arguments)
+    else context.lookupClass(name).filter(_ => !isVariable(name)) match {
       case Some(owner) => bind(name, context.hierarchy.construction(owner), arguments)
       case None if path.size > 1 =>
         val receiverSource = path.init.mkString(".")

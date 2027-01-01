@@ -5,9 +5,8 @@ import it.evadid.core.datastructures.language.MessageText
 
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Java}
 import it.evadid.vm.conversion.{AtomarModules, ParsedProgram, ProgrammingStateConverter}
-import it.evadid.vm.conversion.dependencies.{JavaTurtleLibrary, KnownDependencies}
+import it.evadid.vm.conversion.dependencies.{JavaTurtleLibrary, KnownDependencies, LibraryFilesUsed}
 import it.evadid.vm.conversion.javacode.{JavaClassDef, JavaComment, JavaEmptyStatement, JavaFrontend, JavaImport, JavaPackage, JavaUnparsable}
-import it.evadid.vm.conversion.pythoncode.PythonLibraryCode
 import it.evadid.vm.conversion.project.{
   ArchiveLayout, ModuleEncoding, ModuleFormat, ModuleId, ModuleIdPathBased, ModuleSplitting,
   ProgrammingProjectFormat, ProjectCodec, ProjectError, TextBasedProgramModule, RawProgram, SourceKind
@@ -18,7 +17,6 @@ import it.evadid.vm.state.{
   ProgrammingStateSnapStructured
 }
 import scala.collection.immutable.VectorMap
-import scala.util.Try
 import it.evadid.vm.code.defining.BeDependency
 import java.time.Instant
 
@@ -27,8 +25,7 @@ import java.time.Instant
   * names writes the program's shared tree ([[LanguageWriter]]), then the layout selects their parts as modules — one
   * module for a single file; one per class or per part (classes of one format, global code) for an archive, each class
   * in the format its [[ArchiveLayout.classOverrides]] entry names. The result is Layer 0 ([[RawProgram]]), which
-  * [[it.evadid.vm.conversion.ProgrammingStateConverter.writeProject]] packs. Python modules, also those as written, get
-  * the libraries' classes they name ([[withPythonClasses]]).
+  * [[it.evadid.vm.conversion.ProgrammingStateConverter.writeProject]] packs.
   *
   * An archive's writers write the unused code (detached scripts, the `unused_code` functions) apart
   * ([[LanguageWriter.writeWithUnusedCodeApart]]): it is the last module, in the format [[ArchiveLayout.unusedCode]]
@@ -56,26 +53,9 @@ private[conversion] object ProjectLayout {
         override def apply(program: ProgrammingState): PipelineResult[RawProgram] = Pipeline.continue(source(program)) {
           case Left(raw) => PipelineResult.of(layoutInfo, singleFile(raw))
           case Right(tree) => written(tree)
-        }.map(withPythonClasses(program))
+        }
       }
   }
-
-  /** `raw` with the classes of the libraries `program` calls that no Python module provides
-    * ([[KnownDependencies.pythonClass]]) in each Python module naming them, as [[blueJ]] adds Java's: outside the
-    * workbook nothing else defines them.
-    */
-  private def withPythonClasses(program: ProgrammingState)(raw: RawProgram): RawProgram =
-    raw.modules.filter(_.format.kind == SourceKind.PythonModule) match {
-      case Vector() => raw
-      case python =>
-        val libraries = KnownDependencies.all.filter(ProgrammingStateConverter.calledLibraries(program))
-
-        def names(text: String, library: BeDependency) =
-          library.definedClasses.exists(owner => s"\\b${owner.name.spelling()}\\b".r.findFirstIn(text).nonEmpty)
-
-        python.foldLeft(raw)((written, module) => written.withModule(module.copy(text =
-          PythonLibraryCode.withClasses(module.text, libraries.filter(names(module.text, _)).flatMap(KnownDependencies.pythonClass)))))
-    }
 
   private val packInfo = PipelineStepInfo("write-project-bytes", PipelineLayer.Writing)
 
@@ -226,9 +206,10 @@ private[conversion] object ProjectLayout {
   private val javaSource = ModuleFormat(SourceKind.JavaCompilationUnit, ModuleEncoding.Source)
 
   /** A BlueJ project ([[ProgrammingProjectFormat.BlueJ]]) of `program`'s Java classes as written ([[classes]]); a
-    * program of another language, or Java with loose code, is written as classes first (converter 3). Then a class
-    * for each library the program requires (the turtle class with forwarding methods for the spellings it calls),
-    * unless the program defines a class of that name: these libraries are the project's dependencies.
+    * program of another language, or Java with loose code, is written as classes first (converter 3). Then the
+    * files of the libraries these name ([[LibraryFilesUsed.delivered]]; the turtle class with forwarding methods for the
+    * spellings they call), unless the program defines a class of that name: these libraries are the project's
+    * dependencies.
     */
   private def blueJ(program: ProgrammingState): StepResult[RawProgram] = {
     val structured = inClasses(program.toJavaState)
@@ -239,14 +220,11 @@ private[conversion] object ProjectLayout {
     if own.isEmpty then noClass
     else {
       val turtleCalls = own.flatMap((_, text) => turtleCall.findAllMatchIn(text).map(_.group(1))).toSet
-      val expression = Try(structured.toBeExpression.expression).orElse(Try(program.toBeExpression.expression)).toOption
-      val libraries = expression.toVector.flatMap(KnownDependencies.requiredBy).flatMap { dependency =>
-        val source = if dependency == KnownDependencies.turtle then Some(JavaTurtleLibrary.exportSource(turtleCalls)) else dependency.delivered(Java).map(_.text).headOption
-        // A class of the program never has a library's name: reading makes it that library (KnownDependencies.ofJavaClass).
-        KnownDependencies.javaClass(dependency).zip(source).map((name, text) => (dependency, name, text.trim + "\n"))
-      }
-      RawProgram.fromModules((own ++ libraries.map((_, name, text) => name -> text)).map((name, text) =>
-          TextBasedProgramModule(ModuleIdPathBased(s"$name.${SourceKind.JavaCompilationUnit.extension}"), javaSource, text)), libraries.map(_._1).toSet)
+      val libraries = LibraryFilesUsed.delivered(own.map(_._2), Java).filterNot(file => own.exists(_._1 == file.name))
+      val texts = libraries.map(file => file.name ->
+        ((if LibraryFilesUsed.libraryOf(file).contains(KnownDependencies.turtle) then JavaTurtleLibrary.exportSource(turtleCalls) else file.text).trim + "\n"))
+      RawProgram.fromModules((own ++ texts).map((name, text) =>
+          TextBasedProgramModule(ModuleIdPathBased(s"$name.${SourceKind.JavaCompilationUnit.extension}"), javaSource, text)), libraries.flatMap(LibraryFilesUsed.libraryOf).toSet)
         .fold[StepResult[RawProgram]](noClass)(StepResult.Succeeded(_))
     }
   }

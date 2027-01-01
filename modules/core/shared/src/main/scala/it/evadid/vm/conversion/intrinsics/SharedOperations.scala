@@ -159,12 +159,6 @@ private[vm] object SharedOperations {
   def asWritten(language: ProgrammingLanguage, name: String): String =
     SourceNames.keptApartFrom(name).filter(reservedNames(language)).getOrElse(name)
 
-  /** The shared function name a call means, for analyses that see calls before the neutral layer (e.g. which libraries
-    * a text uses).
-    */
-  def sharedName(language: ProgrammingLanguage, path: Seq[String], arity: Int): Option[String] =
-    meaning(language, path, Seq.fill(arity)(E.NoneValue), Set.empty).collect { case E.Call(Seq(name), _) => name }
-
   // What a language writes, by type
 
   private val resolutions: Seq[TypedResolution] = themes.flatMap(_.resolutions)

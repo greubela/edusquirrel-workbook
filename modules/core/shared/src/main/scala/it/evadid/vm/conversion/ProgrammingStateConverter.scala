@@ -281,14 +281,13 @@ object ProgrammingStateConverter {
     * What runs is its [[executionModule]].
     */
   def runnableModule(program: ProgrammingStateBeExpression): PipelineResult[String] =
-    RunnableSource.module(pythoncode.PythonWriter)(RunnableSource.prepared(program))
+    RunnableSource.module(RunnableSource.prepared(program))
 
-  /** `program` as execution Python ([[ExecutionRecording.converted]]): one Python module that runs as far as it can,
-    * each part Python cannot run (source of another language) raising where a run reaches it ([[RunnableSource]]),
-    * its module calls going to the recording stubs.
+  /** `program` as execution Python ([[ExecutionRecording.converted]]): its [[runnableModule]] after the prelude that
+    * binds the recording stubs.
     */
   def executionModule(program: ProgrammingStateBeExpression): PipelineResult[ExecutionModule] =
-    ExecutionRecording.converted(program)(())
+    ExecutionRecording.converted(program)
 
   /** Python as written, the program's `files`, as execution Python ([[ExecutionRecording.written]]): their texts after
     * the prelude that binds the recording stubs.

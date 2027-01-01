@@ -26,15 +26,16 @@ object SourceNames {
       "register", "return", "short", "signed", "sizeof", "static", "struct", "switch", "this", "true", "typedef", "union",
       "unsigned", "void", "volatile", "while", "word"))
 
-  /** Names of the language's own library that its writer writes unqualified (built-ins, imported functions and modules,
+  /** Names its writer writes unqualified for the language's own library and the workbook's (built-ins, imported modules,
     * library classes and types), so a program's name spelled the same would hide them: a class `Math` would turn
     * Java's `Math.pow(2, 3)` into a call of the program's class, a function `print` would call itself in Python.
-    * Libraries a program holds as dependencies (`Turtle`, `fetch_text`) are the program's own definitions, not listed.
+    * The classes of libraries a program depends on (`Turtle`, `Robot`) are not listed: the program's own class takes the
+    * name.
     * `WritingPatternsSpec` checks that every call the writers spell this way is listed.
     */
   val libraryNames: Map[ProgrammingLanguage, Set[String]] = Map(
     Python -> Set("Any", "ClassVar", "abs", "bool", "chr", "date", "dict", "float", "input", "int", "len", "list", "math", "max", "min",
-      "ord", "pow", "print", "randint", "random", "range", "set", "sqrt", "str", "sys", "turtle"),
+      "ord", "pow", "print", "random", "range", "set", "str", "sys", "turtle", "web", "workbook_helper"),
     Java -> Set("ArrayList", "Arrays", "Boolean", "Character", "Collections", "Date", "Double", "HashMap", "HashSet", "Integer",
       "LinkedHashMap", "LinkedHashSet", "List", "Map", "Math", "Object", "Set", "String", "System", "Void"),
     ArduinoC -> Set("HIGH", "INPUT", "LOW", "OUTPUT", "PI", "Serial", "String", "abs", "analogRead", "analogWrite", "delay",

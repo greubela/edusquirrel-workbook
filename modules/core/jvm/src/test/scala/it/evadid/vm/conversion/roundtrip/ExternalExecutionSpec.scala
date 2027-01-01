@@ -10,8 +10,7 @@ import java.nio.file.{Files, Path}
 import scala.concurrent.duration.DurationInt
 import scala.concurrent.{Await, ExecutionContext, Future}
 import scala.util.Try
-import it.evadid.vm.code.defining.BeDependency
-import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.vm.conversion.dependencies.LibraryFilesUsed
 import java.util.concurrent.TimeUnit
 
 /** The corpora run by the real languages: a supported program, its printed form in its own language and its Java and
@@ -135,16 +134,15 @@ class ExternalExecutionSpec extends FunSuite {
   }
 
   private def printed(program: ProgrammingStateBeExpression, language: ProgrammingLanguage): Either[String, String] =
-    Try(withLibraries(RoundTripChecks.text(program, language), program.availableDependencies ++
-      KnownDependencies.requiredBy(program.expression), language))
+    Try(withLibraries(RoundTripChecks.text(program, language), language))
       .toEither.left.map(error => s"conversion fails: ${error.getMessage}")
 
   /** The program with the Java classes of the libraries it uses, as a project export adds them; Python's printer
     * writes its helpers and imports itself.
     */
-  private def withLibraries(source: String, libraries: Set[BeDependency], language: ProgrammingLanguage): String =
+  private def withLibraries(source: String, language: ProgrammingLanguage): String =
     if language != Java then source
-    else (source +: libraries.toSeq.flatMap(_.delivered(Java)).map(_.text).filterNot(source.contains)).mkString("\n\n")
+    else (source +: LibraryFilesUsed.delivered(Seq(source), Java).map(_.text).filterNot(source.contains)).mkString("\n\n")
 
   private final case class Run(example: RoundTripCase, origin: ProgrammingLanguage, problems: Seq[String])
 
