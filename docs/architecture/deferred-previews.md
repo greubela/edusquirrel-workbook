@@ -10,6 +10,8 @@ seconds and forces a layout per preview.
 `webElements/basic`) hands out turns: one preview draws per browser task, those in sight first. Turtle drawings
 (`TurtleJsxGraphRenderer`), Snap images (`SnapCodeEditorImpl.readyToPreview`) and shown code (`CodeMirrorEditor` with
 `Content.Shown`, once CodeMirror is loaded) take their turns from it; there is no second way to draw a preview later.
+A card of an exercise selection (`HtmlExerciseSelectionRenderer`) takes a turn before it makes its preview at all, as that
+runs a sample solution.
 Edited code never waits for a turn.
 
 - **Near the view first.** A preview asks with `PreviewTurns.turnFor(element, owner)`. One shared

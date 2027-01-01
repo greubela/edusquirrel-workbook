@@ -952,8 +952,9 @@ dialog {
     border-color: var(--progress-color);
 }
 
-/* The preview only shows: the card takes every click. */
+/* The preview only shows: the card takes every click. It keeps its place until it is drawn. */
 .exercise-selection__preview {
+    aspect-ratio: 1;
     padding: var(--space-xs);
     pointer-events: none;
 }
