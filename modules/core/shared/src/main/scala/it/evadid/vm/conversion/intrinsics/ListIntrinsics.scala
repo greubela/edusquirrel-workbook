@@ -5,6 +5,7 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeIntrinsic, SharedFunction}
 import it.evadid.vm.code.defining.BeIntrinsic.*
 import it.evadid.vm.code.usage.BeUseValue
+import it.evadid.vm.conversion.layer.{Messages, PatternInfo}
 import it.evadid.vm.conversion.neutral.{NeutralCollectionOperation, NeutralOperator}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.diagnostics.UnsupportedReason
@@ -119,14 +120,15 @@ private[vm] object ListIntrinsics extends IntrinsicTheme {
         case _ => None
       }).filter(removal => removalMethod(language, removal).contains(name)).map {
         case ListFunctionality.Removal.First(value) => Resolved.Bound(ListFunctionality.removingFirst(list, value))
-        case ListFunctionality.Removal.Last => Resolved.Rewritten(beforeEnd(written, name, 1))
+        case ListFunctionality.Removal.Last => Resolved.Rewritten(E.MethodCall(written, name, Seq(beforeEnd(written, 1))))
       }
       case _ => None
     },
     (language, use) => use match {
       case TypedUse.Method(list, name, List(position), Some(written)) if ListFunctionality.isList(list) &&
         removalMethod(language, ListFunctionality.Removal.Last).contains(name) =>
-        BeUseValue.wholeNumber(position).filter(_ < 0).map(negative => Resolved.Rewritten(beforeEnd(written, name, -negative)))
+        BeUseValue.wholeNumber(position).filter(_ < 0).map(negative =>
+          Resolved.Rewritten(E.MethodCall(written, name, Seq(beforeEnd(written, -negative))), Some(writtenWithLength(negative))))
       case _ => None
     },
     TypedResolution.methods(this)((intrinsic, list, arguments) => Right(ListFunctionality.call(intrinsic, list, arguments))),
@@ -136,9 +138,19 @@ private[vm] object ListIntrinsics extends IntrinsicTheme {
     },
     EmptyCheck.resolution)
 
-  /** `list.name(len(list) - distance)`. */
-  private def beforeEnd(list: E, name: String, distance: Int): E =
-    E.MethodCall(list, name, Seq(E.Binary(NeutralOperator.Minus, E.Call(Seq("len"), Seq(list)), E.Literal(distance.toString))))
+  /** The position `distance` before the end of `receiver`, a list or text that can be read twice: `len(receiver) - distance`. */
+  private[conversion] def beforeEnd(receiver: E, distance: Int): E =
+    E.Binary(NeutralOperator.Minus, E.Call(Seq("len"), Seq(receiver)), E.Literal(distance.toString))
+
+  /** Relevant: written back, Python's `xs[-5]` reads `xs[len(xs) - 5]` ([[beforeEnd]]). With fewer items the length takes
+    * the position before the start, where Python counts it from the end again: `xs[-5:]` of three items is all of them,
+    * `xs[len(xs) - 5:]` the last two.
+    */
+  private[conversion] val positionWrittenWithLength: PatternInfo = PatternInfo("python-position-written-with-length", relevant = true)
+
+  /** [[positionWrittenWithLength]] with the negative `position` and what it is written as. */
+  private[conversion] def writtenWithLength(position: Int): PatternInfo = positionWrittenWithLength.copy(description =
+    Messages("PythonPositionWrittenWithLength", Messages.code(position.toString), Messages.code(s"len(…) - ${-position}")))
 
   /** The operation `language` writes as the function `name` of `value`, by the type of `value`. `index_of` takes lists only;
     * a function several types have keeps its name for a value of any other type.
