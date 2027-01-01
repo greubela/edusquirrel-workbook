@@ -1,0 +1,23 @@
+{
+  "title": "JPP Migration Workbook",
+  "hintTitle": "Hint",
+  "listsTitle": "Tools for lists",
+  "listsIntro": {"markdown": "In this section you build a small toolbox for lists of whole numbers. At first your tools compute a sum, in the end they sort a whole list.\n\nAll four tasks work on the **same program**: what you write in one task is available in the next. You can program in Java or in Python. Where the names differ, both are given, for example `maxPosition` (Java) and `max_position` (Python)."},
+  "listsSumTitle": "Sum and average",
+  "listsSumTask": {"markdown": "Complete two functions:\n\n- `total` returns the sum of all numbers in the list. The sum of an empty list is 0.\n- `average` returns the average of all numbers in the list. Here, the average of an empty list is 0. Use `total`.\n\nFor the list `4, 5, 3, 6, 2, 1` the sum is 21 and the average is 3.5."},
+  "listsMaximumTitle": "The largest number",
+  "listsMaximumTask": {"markdown": "Complete two functions. The list always holds at least one number.\n\n- `maxPosition` (Python: `max_position`) returns the **position** of the largest number. The first position is 0. If the largest number occurs several times, the first one counts.\n- `maximum` returns the **largest number** itself. Use the position you can already find.\n\nFor the list `4, 5, 3, 6, 2, 1` the position is 3 and the largest number is 6."},
+  "listsRangeTitle": "Only part of the list",
+  "listsRangeTask": {"markdown": "Complete the function `maxPositionUpTo` (Python: `max_position_up_to`). It looks for the position of the largest number, but only at the positions from 0 up to and including `end`.\n\nFor the list `4, 5, 3, 6, 2, 1` and `end = 2` the result is 1, because 5 is the largest of `4, 5, 3`.\n\nThen simplify `maxPosition` (Python: `max_position`) by calling your new function there."},
+  "listsSortIdea": {"markdown": "With this tool you can sort a list:\n\n1. Find the largest number and swap it with the last number of the list. It is now in the right place.\n2. Do the same with the rest of the list, without the last number, until only one number is left.\n\n| List | largest number in the rest |\n| --- | --- |\n| 5, 3, 7, 4 | 7 |\n| 5, 3, 4, **7** | 5 |\n| 4, 3, **5, 7** | 4 |\n| 3, **4, 5, 7** | done |\n\nThis method is called **selection sort**."},
+  "listsSortTitle": "Sorting a list",
+  "listsSortTask": {"markdown": "Complete the function `sortValues` (Python: `sort_values`). It sorts the list in ascending order with the method described above and returns it. Use `maxPositionUpTo` (Python: `max_position_up_to`).\n\n`4, 5, 3, 6, 2, 1` becomes `1, 2, 3, 4, 5, 6`."},
+  "listsSortHint": {"markdown": "Count backwards with a loop: `end` starts at the last position and goes down to 1. To swap two numbers you need a variable that remembers one of them."},
+  "testListsTotal": "total: the sum of the numbers, 0 for an empty list",
+  "testListsAverage": "average: the average of the numbers, 0 for an empty list",
+  "testListsMaxPosition": "maxPosition / max_position: the first position of the largest number",
+  "testListsMaximum": "maximum: the largest number, even if all are negative",
+  "testListsMaxPositionUpTo": "maxPositionUpTo / max_position_up_to: the position of the largest number up to end",
+  "testListsSort": "sortValues / sort_values: sorts a list in ascending order",
+  "testListsSortSpecial": "sortValues / sort_values: also empty lists and single, repeated and negative numbers"
+}

@@ -1,0 +1,23 @@
+{
+  "title": "JPP Migration Workbook",
+  "hintTitle": "Hinweis",
+  "listsTitle": "Werkzeuge für Listen",
+  "listsIntro": {"markdown": "In dieser Sektion baust du dir einen kleinen Werkzeugkasten für Listen von ganzen Zahlen. Am Anfang berechnen deine Werkzeuge eine Summe, am Ende sortieren sie eine ganze Liste.\n\nAlle vier Aufgaben arbeiten am **selben Programm**: Was du in einer Aufgabe schreibst, steht dir in der nächsten zur Verfügung. Du kannst in Java oder in Python programmieren. Wo sich die Namen unterscheiden, stehen beide da, zum Beispiel `maxPosition` (Java) und `max_position` (Python)."},
+  "listsSumTitle": "Summe und Mittelwert",
+  "listsSumTask": {"markdown": "Ergänze zwei Funktionen:\n\n- `total` gibt die Summe aller Zahlen der Liste zurück. Die Summe einer leeren Liste ist 0.\n- `average` gibt den Mittelwert aller Zahlen der Liste zurück. Der Mittelwert einer leeren Liste soll hier 0 sein. Verwende `total`.\n\nFür die Liste `4, 5, 3, 6, 2, 1` ist die Summe 21 und der Mittelwert 3.5."},
+  "listsMaximumTitle": "Die größte Zahl",
+  "listsMaximumTask": {"markdown": "Ergänze zwei Funktionen. Die Liste enthält dabei immer mindestens eine Zahl.\n\n- `maxPosition` (Python: `max_position`) gibt die **Position** der größten Zahl zurück. Die erste Position ist 0. Kommt die größte Zahl mehrmals vor, zählt die erste Stelle.\n- `maximum` gibt die **größte Zahl** selbst zurück. Verwende dafür die Position, die du schon bestimmen kannst.\n\nFür die Liste `4, 5, 3, 6, 2, 1` ist die Position 3 und die größte Zahl 6."},
+  "listsRangeTitle": "Nur ein Teil der Liste",
+  "listsRangeTask": {"markdown": "Ergänze die Funktion `maxPositionUpTo` (Python: `max_position_up_to`). Sie sucht die Position der größten Zahl, schaut aber nur die Positionen von 0 bis einschließlich `end` an.\n\nFür die Liste `4, 5, 3, 6, 2, 1` und `end = 2` ist das Ergebnis 1, denn unter `4, 5, 3` ist die 5 am größten.\n\nVereinfache danach `maxPosition` (Python: `max_position`), indem du dort deine neue Funktion aufrufst."},
+  "listsSortIdea": {"markdown": "Mit diesem Werkzeug kannst du eine Liste sortieren:\n\n1. Suche die größte Zahl und vertausche sie mit der letzten Zahl der Liste. Sie steht jetzt an der richtigen Stelle.\n2. Mache mit dem Rest der Liste, also ohne die letzte Zahl, genauso weiter, bis nur noch eine Zahl übrig ist.\n\n| Liste | größte Zahl im Rest |\n| --- | --- |\n| 5, 3, 7, 4 | 7 |\n| 5, 3, 4, **7** | 5 |\n| 4, 3, **5, 7** | 4 |\n| 3, **4, 5, 7** | fertig |\n\nDieses Verfahren heißt **Sortieren durch Auswählen** (Selection Sort)."},
+  "listsSortTitle": "Eine Liste sortieren",
+  "listsSortTask": {"markdown": "Ergänze die Funktion `sortValues` (Python: `sort_values`). Sie sortiert die Liste mit dem beschriebenen Verfahren aufsteigend und gibt sie zurück. Verwende `maxPositionUpTo` (Python: `max_position_up_to`).\n\nAus `4, 5, 3, 6, 2, 1` wird `1, 2, 3, 4, 5, 6`."},
+  "listsSortHint": {"markdown": "Zähle mit einer Schleife rückwärts: `end` beginnt bei der letzten Position und geht bis 1. Zum Vertauschen zweier Zahlen brauchst du eine Variable, in der du dir eine der beiden Zahlen merkst."},
+  "testListsTotal": "total: die Summe der Zahlen, bei einer leeren Liste 0",
+  "testListsAverage": "average: der Mittelwert der Zahlen, bei einer leeren Liste 0",
+  "testListsMaxPosition": "maxPosition / max_position: die erste Position der größten Zahl",
+  "testListsMaximum": "maximum: die größte Zahl, auch wenn alle negativ sind",
+  "testListsMaxPositionUpTo": "maxPositionUpTo / max_position_up_to: die Position der größten Zahl bis end",
+  "testListsSort": "sortValues / sort_values: sortiert eine Liste aufsteigend",
+  "testListsSortSpecial": "sortValues / sort_values: auch leere Listen, einzelne, doppelte und negative Zahlen"
+}
