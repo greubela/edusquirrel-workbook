@@ -145,7 +145,7 @@ case class CreateVisualNovelWorkbook() extends WorkbookFactory {
         LabeledWorkbookElement.text(ElementId("visualNovel-s7-tanja-box"), key("storyTitle"), key("s7Tanja"), StoryLabel))),
       ExerciseContainer(ElementId("visualNovel-s7-informatics-box"), key("s7InformaticsTitle"), List(ContentDisplay.text(ElementId("visualNovel-s7-informatics"), key("s7Informatics"))) ++ (LabeledWorkbookElement.term(ElementId("visualNovel-s7-definition-box"), key("s7Definition")) +: (TextInteraction.question(key("s7Why"), ElementId("visualNovel-s7-why-answer")) ++ TextInteraction.question(key("s7Structuring"), ElementId("visualNovel-s7-structuring-answer"))))),
       ContentDisplay.text(ElementId("visualNovel-s7-optional"), key("s7Optional")),
-      ExerciseContainer(ElementId("visualNovel-s7-complete-box"), key("s7CompleteTitle"), List(ContentDisplay.text(ElementId("visualNovel-s7-complete"), key("s7Complete"))))))
+      ExerciseContainer.text(ElementId("visualNovel-s7-complete"), key("s7CompleteTitle"), key("s7Complete"))))
   }
 
   private def twoCharacters = {
