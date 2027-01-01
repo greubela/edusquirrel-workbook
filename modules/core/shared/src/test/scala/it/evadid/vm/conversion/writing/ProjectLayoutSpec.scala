@@ -234,15 +234,6 @@ class ProjectLayoutSpec extends FunSuite {
     assertEquals(webProject.dependencies, Set(KnownDependencies.fetchText), "so the README names its class (ProjectCodecSpec)")
   }
 
-  test("the BlueJ turtle class answers to the spellings the program calls") {
-    val turtle = ProgrammingState.fromRaw("public class Main {\n    public static void main(String[] args) {\n        Turtle.forward(100);\n" +
-      "        Turtle.right(90);\n        Turtle.fd(5);\n    }\n}", Java, libraries)
-    val library = classFiles(turtle)("Turtle.java")
-    assert(library.contains("public static void right(double angle) {\n        turnRight(angle);"), library)
-    assert(library.contains("public static void fd(double distance) {\n        forward(distance);"), library)
-    assert(!library.contains("public static void left("), "only the spellings the program calls")
-  }
-
   test("other languages, unfinished and empty Java programs become BlueJ projects") {
     val sort = ProgrammingState.fromRaw("def sortiere(liste: list[int]):\n    n = len(liste)\n    for i in range(n):\n        for j in range(n - 1 - i):\n" +
       "            if liste[j] > liste[j + 1]:\n                gemerkt = liste[j]\n                liste[j] = liste[j + 1]\n                liste[j + 1] = gemerkt\n\n" +

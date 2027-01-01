@@ -79,11 +79,6 @@ private[conversion] trait ParsedReading[N[_] <: ParsedAstElement] {
     */
   def prepared(typed: String): String
 
-  /** `text`, read as `read`, without the library classes it holds (a downloaded Java project's `Turtle`, a downloaded
-    * Python file's `Robot`), and those libraries; none for a language whose texts hold no library classes.
-    */
-  def withoutLibraryClasses(text: String, read: SourceProgram[N[Phase.Parsed]]): Option[(String, Set[BeDependency])]
-
   /** Where the text declares a local again while one of that name is in scope, where the language does not allow it. */
   def redeclaredLocals(read: SourceProgram[N[Phase.Parsed]]): Vector[(String, SourceSpan)]
 

@@ -18,7 +18,8 @@ object EvaProfile extends LanguageProfile {
   override def charted: Boolean = false
 
   /** The shared tree's JSON. */
-  override def download(title: String): Option[ProgrammingProjectFormat] = Some(ProgrammingProjectFormat.source(SourceKind.EvaExpression))
+  override def download: Option[(ProgrammingState, String) => ProgrammingProjectFormat] =
+    Some((_, _) => ProgrammingProjectFormat.source(SourceKind.EvaExpression))
 
   override private[conversion] def stateReading(typed: String, dependencies: Set[BeDependency]): PipelineResult[ProgrammingState] =
     ProgrammingStateConverter.noState(language)

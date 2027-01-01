@@ -152,7 +152,7 @@ class WritingPatternsSpec extends FunSuite {
   test("names-kept-apart: every library name the text writers write unqualified is kept apart") {
     // A library's class (Turtle) is the program's own where it defines one.
     def library(language: ProgrammingLanguage) = SharedOperations.calls(language).map(_.head).filterNot { name =>
-      KnownDependencies.ofJavaClass(name).nonEmpty || language == Python && Set("Arduino", "Robot")(name)
+      KnownDependencies.all.exists(_.filesIn(language).exists(_.name == name))
     }.toSet
 
     Seq(Java, Python).foreach(language => assertEquals(library(language) -- SourceNames.libraryNames(language), Set.empty[String], language))

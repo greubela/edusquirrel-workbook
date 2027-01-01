@@ -47,10 +47,9 @@ private[conversion] object JavaInheritance {
 private[conversion] object JavaProgramFacts {
   val empty: JavaProgramFacts = JavaProgramFacts(Vector.empty, Map.empty, Map.empty, Vector.empty, Map.empty)
 
-  /** The declarations of `program`, a module or a whole program, without its library classes. */
+  /** The declarations of `program`, a module or a whole program. */
   def of(program: Program[JavaCompilationUnit[?]]): JavaProgramFacts = {
     def inside(statements: Seq[JavaStatement[?]]): Vector[JavaClassDef[?]] = statements.toVector.flatMap {
-      case definition: JavaClassDef[?] if JavaLibraryClasses.isLibrary(definition) => Vector.empty
       case definition: JavaClassDef[?] => definition +: inside(definition.members)
       case _ => Vector.empty
     }

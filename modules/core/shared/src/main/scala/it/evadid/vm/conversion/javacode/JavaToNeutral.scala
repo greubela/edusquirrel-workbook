@@ -128,8 +128,6 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
 
   private def text(node: JavaAstElement[Adjusted]): String = node.span.text(source(node))
 
-  private def isLibrary(definition: JavaClassDef[Adjusted]): Boolean = JavaLibraryClasses.isLibrary(definition)
-
   /** A type of the shared tree, which has a shared form ([[JavaUnsupported]]). */
   private def parsedType(value: JavaType): NeutralType = JavaTypeLowering.erased(value)
 
@@ -182,10 +180,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
   private def bodyOf(method: JavaMethodDef[Adjusted]): JavaBlock[Adjusted] = method.body.getOrElse(JavaBlock(method.origin, Vector.empty))
 
   lazy val part: JavaModulePart = {
-    val topLevel = javaProgram.classDefinitions.flatMap(_.statements).filterNot {
-      case definition: JavaClassDef[Adjusted] => isLibrary(definition)
-      case _ => false
-    }
+    val topLevel = javaProgram.classDefinitions.flatMap(_.statements)
     val classes = topLevel.collect { case definition: JavaClassDef[Adjusted] => definition }
     val nested = classes.flatMap(_.members.collect { case inner: JavaClassDef[Adjusted] => inner })
     val moduleScope = Scope(None, Map.empty)

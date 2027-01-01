@@ -16,7 +16,7 @@ object JavaMethodEditing {
 
   /** The program's classes, each with its methods that have a body. */
   def discover(source: String): Vector[ClassDeclaration] =
-    ProgrammingStateConverter.source(source, AppLanguage.Java).declarations.programClasses
+    ProgrammingStateConverter.source(source, AppLanguage.Java).declarations.classes
       .map(owner => owner.copy(members = owner.members.filter {
         case function: FunctionDeclaration => function.hasBody
         case _ => true

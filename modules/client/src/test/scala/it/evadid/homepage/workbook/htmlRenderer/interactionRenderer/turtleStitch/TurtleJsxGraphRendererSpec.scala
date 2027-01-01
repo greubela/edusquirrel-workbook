@@ -52,11 +52,11 @@ class TurtleJsxGraphRendererSpec extends UiDomSuite {
     import scala.concurrent.Future
     import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
     val cases = List(
-      ("forward(100)\nturn_right(90)\nforward(100)\nturn_right(270)\nforward(100)", "M0 0 L100 0 L100 100 L200 100"),
+      ("forward(100)\nright(90)\nforward(100)\nright(270)\nforward(100)", "M0 0 L100 0 L100 100 L200 100"),
       ("forward(5)\nforward(5)", "M0 0 L10 0"),
-      ("forward(10)\npen_up()\ngoto_x_y(10, 5)\ngoto_x_y(20, 0)\npen_down()\nforward(10)", "M0 0 L10 0 M20 0 L30 0"))
+      ("forward(10)\npenup()\ngoto(10, 5)\ngoto(20, 0)\npendown()\nforward(10)", "M0 0 L10 0 M20 0 L30 0"))
     Future.traverse(cases) { (code, path) =>
-      val source = python(code)
+      val source = python("from turtle import *\n" + code)
       val target = TurtleGraphic.TurtleGraphicSvgString(path)
       Future.traverse(comparisons) { policy =>
         val visual = assessed(drawing(source), target, policy)
@@ -292,8 +292,8 @@ class TurtleJsxGraphRendererSpec extends UiDomSuite {
   }
 
   test("drawing policies use the shared bounded circle arc and dot geometry") {
-    val drawings = List(List(command("circle", 2)), List(command("arc", 2, 90)),
-      List(command("arcright", 2, 90)), List(command("dot", 2)))
+    val drawings = List(List(command("circle", 2)), List(command("arc_left", 2, 90)),
+      List(command("arc_right", 2, 90)), List(command("dot", 2)))
     drawings.foreach { commands =>
       val expected = graphic(commands)
       comparisons.foreach { policy =>

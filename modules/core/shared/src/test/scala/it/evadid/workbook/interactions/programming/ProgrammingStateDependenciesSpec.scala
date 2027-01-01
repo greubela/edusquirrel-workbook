@@ -26,14 +26,6 @@ class ProgrammingStateDependenciesSpec extends FunSuite {
     assertEquals(ProgrammingStateConverter.calledLibraries(state("x = max(1, 2)\n", Python)), Set.empty)
   }
 
-  test("a library class a downloaded project contains is its dependency, also when the program does not call it") {
-    Seq(turtle, fetchText, KnownDependencies.workbookHelper).foreach { dependency =>
-      val source = "class Main { }\n\n" + dependency.delivered(Java).head.text
-      val state = ProgrammingStateTextBased.fromRaw(source, Java)
-      assert(state.availableDependencies.contains(dependency), s"${dependency.structureName}: ${state.availableDependencies}")
-    }
-  }
-
   test("text is read with the dependencies it is given") {
     assertEquals(ProgrammingState.fromRaw("x = 1", Python, Set(turtle)).availableDependencies, Set(turtle))
     assertEquals(ProgrammingState.fromRaw("", SnapLanguage, Set(system)).availableDependencies, Set(system))

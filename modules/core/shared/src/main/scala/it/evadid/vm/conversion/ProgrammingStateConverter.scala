@@ -77,9 +77,7 @@ object ProgrammingStateConverter {
     * Python: `typed` read by the language's parse step as the program's only module; the text is trimmed and
     * Python's block headers without a body receive `pass`, as students type them; a blank text is the empty program
     * ([[ProgrammingStateTextBased.emptyProgramText]]). Its libraries are `dependencies` (the text's context,
-    * e.g. the exercise's) and those whose verbatim classes it holds (the `Turtle` of a downloaded Java project, the
-    * `Robot` of a downloaded Python file):
-    * such classes leave the text, as they are the library's, not the program's; edited copies stay the program's.
+    * e.g. the exercise's); a class it holds is its own, also one named like a library's.
     * Libraries the text calls are not added ([[calledLibraries]]). Snap XML is its project, read by Snap's step that
     * reads a program's Snap module too ([[SnapFrontend.readXml]]); other languages have no state.
     */
@@ -91,18 +89,13 @@ object ProgrammingStateConverter {
     PipelineResult.Failed(stateInfo, Diagnostic.failure(DiagnosticKind.Notice, Messages("NoProgrammingState", Messages.code(language.toString))))
 
   /** Converter 1 for a text language ([[readState]], its profile's [[LanguageProfile.stateReading]]): the text as its
-    * language prepares it ([[layer.ParsedReading.prepared]]; an empty text is the language's empty program) without the
-    * library classes it holds verbatim ([[layer.ParsedReading.withoutLibraryClasses]]).
+    * language prepares it ([[layer.ParsedReading.prepared]]; an empty text is the language's empty program).
     */
   private[conversion] def textState(typed: String, language: ProgrammingLanguage, dependencies: Set[BeDependency]): PipelineResult[ProgrammingState] =
     Pipelines.textReading(language).fold(noState(language)) { reading =>
       val text = if typed.trim.isEmpty then ProgrammingStateTextBased.emptyProgramText(language, dependencies) else reading.frontend.trees.prepared(typed)
-
-      def state(program: String, libraries: Set[BeDependency]) = ProgrammingStateTextBased.single(language, program,
-        dependencies ++ libraries)
-
-      Pipeline.continue(parse(ProgrammingStateTextBased.single(language, text, dependencies)))(parsed =>
-        PipelineResult.Succeeded(parsed.frontend.trees.withoutLibraryClasses(text, parsed.read).fold(state(text, Set.empty))(state)))
+      val state = ProgrammingStateTextBased.single(language, text, dependencies)
+      parse(state).map(_ => state)
     }
 
   /** Converter 1 generalised: `convertible`, which is no state yet (raw text and modules, an answer of the version
@@ -205,7 +198,8 @@ object ProgrammingStateConverter {
     * located by definition, and what reading a Java or Python state changes: the relevant patterns its reading steps
     * applied before a failure (the parts made unsupported included; not its losses), each located by the innermost
     * definition holding it ([[definitionPaths]]; a change whose path lies within a definition rewrites it when the program
-    * is converted). The state's own language converts losslessly. With them, where reading binds a one-module state's code
+    * is converted). The state's own language converts losslessly, unless it
+    * has several modules, which are merged ([[mergeModules]]), as a download writes them ([[ProgramDownload]]). With them, where reading binds a one-module state's code
     * to shared built-ins, per line ([[IntrinsicLine]]), and, when `normalize`, what normalizing it changes
     * ([[normalization]]). Workers compute it for editors ([[ConversionAnalysis]]).
     */
@@ -218,7 +212,7 @@ object ProgrammingStateConverter {
     val reading = text.map(read)
     ConversionAnalysis(reading.fold(Vector.empty)(found => ConversionAnalysis.changes(found.warnings, definitions)
       .filter(_.kind.isInstanceOf[DiagnosticKind.AppliedPattern])),
-      targets.distinct.map(language => language -> consequence(state, convertToLanguage(state, language), definitions)).toMap,
+      targets.distinct.map(language => language -> consequence(state, ProgramDownload.converted(state, language), definitions)).toMap,
       reading.flatMap(_.toOption).fold(Vector.empty)(ConversionAnalysis.intrinsicLines(_, definitions)),
       if normalize then text.flatMap(normalization) else None,
       reading.fold(Vector.empty)(found => ConversionAnalysis.differences(found.warnings, definitions)))

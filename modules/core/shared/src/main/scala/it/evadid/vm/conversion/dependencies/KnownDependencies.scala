@@ -18,8 +18,7 @@ import upickle.default.ReadWriter
   *
   * A program's state carries its dependencies; binding resolves library calls against them ([[provides]]): a call of a
   * library the program does not depend on belongs to its unknown dependency. What a text uses of the libraries its own
-  * names say ([[LibraryFilesUsed]]): printers add the imports, a download the files. The parsing pipeline's first step masks
-  * a Java library class by its name ([[ofJavaClass]]), whatever its body ([[it.evadid.vm.conversion.javacode.JavaLibraryClasses]]).
+  * names say ([[LibraryFilesUsed]]): printers add the imports, a download the files.
   */
 object KnownDependencies {
   private def python(name: String, text: String, origin: Origin): (ProgrammingLanguage, Seq[LibraryFile]) = Python -> Seq(LibraryFile(name, text, origin))
@@ -150,10 +149,4 @@ object KnownDependencies {
         case _ => false
       }))(using canonical))
   }
-
-  /** The dependency that adds the class `name` (`Turtle`, `Web`, …). */
-  def ofJavaClass(name: String): Option[BeDependency] = javaClasses.get(name)
-
-  private lazy val javaClasses: Map[String, BeDependency] =
-    all.flatMap(dependency => javaClass(dependency).map(_ -> dependency)).toMap
 }

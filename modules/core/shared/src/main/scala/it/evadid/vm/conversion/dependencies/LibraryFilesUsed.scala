@@ -5,6 +5,7 @@ import it.evadid.vm.code.defining.{BeDependency, LibraryFile}
 import it.evadid.vm.code.defining.LibraryFile.Origin
 import it.evadid.vm.conversion.cfamily.CFamilyTokens
 import it.evadid.vm.conversion.layer.{SourceToken, TokenKind}
+import it.evadid.vm.conversion.project.TextBasedProgramModule
 import it.evadid.vm.conversion.pythoncode.PythonTokens
 
 /** The files of the known libraries a finished text uses, by the names it writes: the one answer to which imports it
@@ -49,6 +50,12 @@ private[conversion] object LibraryFilesUsed {
 
     from(texts, Vector.empty)
   }
+
+  /** The library whose file `module` is, by its language and file name, whatever its text (an older or changed copy is the
+    * library too).
+    */
+  def ofModule(module: TextBasedProgramModule): Option[BeDependency] = module.id.importedAs.flatMap(name =>
+    KnownDependencies.all.find(_.delivered(module.format.kind.language).exists(_.name == name)))
 
   /** The library `file` belongs to. */
   def libraryOf(file: LibraryFile): Option[BeDependency] = KnownDependencies.all.find(_.files.values.exists(_.contains(file)))

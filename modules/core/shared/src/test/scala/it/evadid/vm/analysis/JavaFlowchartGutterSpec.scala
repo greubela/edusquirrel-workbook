@@ -71,14 +71,6 @@ class JavaFlowchartGutterSpec extends FunSuite {
     ).foreach(source => assertEquals(chart(source), FlowchartGutter.empty, source))
   }
 
-  test("verbatim library definitions are not charted") {
-    val source = ProgrammingState.fromRaw("from turtle import *\n\nforward(10)", Python).toJavaCode + "\n\n" + KnownDependencies.turtle.delivered(AppLanguage.Java).head.text
-    val result = chart(source)
-    assert(result.nodes.nonEmpty)
-    val turtleStart = source.linesIterator.indexWhere(_.startsWith("class Turtle")) + 1
-    assert(result.nodes.forall(_.line < turtleStart), result.nodes)
-  }
-
   test("charts are chosen by language") {
     assertEquals(FlowchartGutter.of(Java, program), chart(program))
     assertEquals(FlowchartGutter.of(Python, "print(1)").nodes.map(_.line), List(1))

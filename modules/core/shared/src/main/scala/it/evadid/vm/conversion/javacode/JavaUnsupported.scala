@@ -154,12 +154,12 @@ private[conversion] object JavaUnsupported {
     */
   private[javacode] final case class Overload(method: JavaMethodDef[?], reason: Reason)
 
-  /** The methods of a program's classes (library classes excepted), its loose code and its global scripts that overload
+  /** The methods of a program's classes, its loose code and its global scripts that overload
     * another with as many parameters, and the constructors that overload another. A global script's start ([[MoveMainMethodsToGlobalCode.startOf]]) is no function,
     * so its further methods `main` are helpers like any other; its instance members have no shared form for being
     * instance members, so they are not reported here.
     */
-  private[javacode] def overloads[P](program: Program[JavaCompilationUnit[P]], library: JavaClassDef[P] => Boolean,
+  private[javacode] def overloads[P](program: Program[JavaCompilationUnit[P]],
       elsewhere: Set[(String, Int)] = Set.empty): Vector[Overload] = {
     def methodsOf(statements: Seq[JavaStatement[P]]): Vector[JavaMethodDef[P]] = statements.toVector.collect { case method: JavaMethodDef[P] => method }
 
@@ -167,7 +167,7 @@ private[conversion] object JavaUnsupported {
       other.name == method.name && (method.isConstructor || other.parameters.size == method.parameters.size)) > 1).map(overloaded)
 
     def classes(statements: Seq[JavaStatement[P]]): Vector[Overload] = statements.toVector.flatMap {
-      case owner: JavaClassDef[P] if !library(owner) => sameArity(methodsOf(owner.members)) ++ classes(owner.members)
+      case owner: JavaClassDef[P] => sameArity(methodsOf(owner.members)) ++ classes(owner.members)
       case _ => Vector.empty
     }
 

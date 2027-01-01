@@ -94,18 +94,22 @@ enum ProgrammingProjectFormat derives ReadWriter {
     * libraries as classes too), `package.bluej` and `README.TXT`; no manifest.
     */
   @key("bluej") case BlueJ(title: String)
+  /** A ZIP of a folder named after `title` with the program's Python modules and the files of the libraries they use; no
+    * manifest.
+    */
+  @key("python-folder") case PythonFolder(title: String)
 
   /** The extension of files in this format. */
   def fileExtension: String = this match {
     case SingleFile(module) => module.fileExtension
-    case _: Archive | _: BlueJ => "zip"
+    case _: Archive | _: BlueJ | _: PythonFolder => "zip"
   }
 
   /** The media type of files in this format: a source file's kind's, an annotated file's plain text. */
   def mediaType: String = this match {
     case SingleFile(ModuleFormat(kind, ModuleEncoding.Source)) => kind.mediaType
     case _: SingleFile => "text/plain"
-    case _: Archive | _: BlueJ => "application/zip"
+    case _: Archive | _: BlueJ | _: PythonFolder => "application/zip"
   }
 }
 

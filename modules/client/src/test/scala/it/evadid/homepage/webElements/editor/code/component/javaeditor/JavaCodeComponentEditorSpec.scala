@@ -56,7 +56,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
   override protected def jsdomGlobals: List[String] = super.jsdomGlobals :+ "HTMLDialogElement"
 
   private val logger = Logger.withNameAndPrefixes(Some("java-component-test"), PrintToStdLogger.printNothing)
-  private val mainClass = "public class Main {\n  public static void main(String[] args) {\n    forward(10);\n  }\n\n" +
+  private val mainClass = "public class Main {\n  public static void main(String[] args) {\n    Turtle.forward(10);\n  }\n\n" +
     "  static int twice(int x) {\n    return x * 2;\n  }\n}"
   private val helperClass = "class Helper {\n  int size = 3;\n  void other() {}\n}"
   private val main = BeEntityName.fromCodeString("Main")
@@ -124,16 +124,16 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       assertEquals(all(root, ".uml-class--library").size, 1)
       click(buttonNamed(root, "Code"))
       assertEquals(heading(root), "class Main", "switching back continues at the class")
-      typeInto(field(root), mainClass.replace("forward(10)", "forward(20)"))
-      pollUntil(classCode(component, "Main").contains("forward(20)"), "method written").flatMap { _ =>
-        assertEquals(classCode(component, "Main"), mainClass.replace("forward(10)", "forward(20)"))
+      typeInto(field(root), mainClass.replace("Turtle.forward(10)", "Turtle.forward(20)"))
+      pollUntil(classCode(component, "Main").contains("Turtle.forward(20)"), "method written").flatMap { _ =>
+        assertEquals(classCode(component, "Main"), mainClass.replace("Turtle.forward(10)", "Turtle.forward(20)"))
         assertEquals(classCode(component, "Helper"), helperClass)
-        pollUntil(state.now().definedClasses(main).contains("forward(20)"), "the readable method commits after a pause")
+        pollUntil(state.now().definedClasses(main).contains("Turtle.forward(20)"), "the readable method commits after a pause")
       }.flatMap { _ =>
-        typeInto(field(root), mainClass.replace("forward(10);", "forward("))
-        pollUntil(classCode(component, "Main").contains("forward(\n"), "unfinished draft kept")
+        typeInto(field(root), mainClass.replace("Turtle.forward(10);", "Turtle.forward("))
+        pollUntil(classCode(component, "Main").contains("Turtle.forward(\n"), "unfinished draft kept")
       }.map { _ =>
-        assert(!state.now().definedClasses(BeEntityName.fromCodeString("Main")).contains("forward(\n"),
+        assert(!state.now().definedClasses(BeEntityName.fromCodeString("Main")).contains("Turtle.forward(\n"),
           "the unfinished draft is not committed")
         assert(!one(root, ".structure-editor__draft-warning").classList.contains("structure-editor__draft-warning--hidden"))
         assert(!isDisabled(buttonNamed(root, "Diagram")), "UML Mode stays reachable: its diagram shows what reads, with the libraries")
@@ -257,8 +257,8 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
   test("outside changes refresh the open method; a removed selection shows the placeholder") {
     val state = answer()
     mounted(view(editor(state))) { root =>
-      state.set(read(mainClass.replace("forward(10)", "forward(80)") + "\n\n" + helperClass))
-      assert(valueOf(field(root)).contains("forward(80)"))
+      state.set(read(mainClass.replace("Turtle.forward(10)", "Turtle.forward(80)") + "\n\n" + helperClass))
+      assert(valueOf(field(root)).contains("Turtle.forward(80)"))
       state.set(read(helperClass))
       assertEquals(status(root), "No selection")
     }
@@ -293,8 +293,8 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
   }
 
   test("the class diagram flags the main methods of the worker's analysis; a flag runs its main without opening it") {
-    val source = "public class First {\n  public static void main(String[] args) {\n    forward(1);\n  }\n}\n\n" +
-      "class Second {\n  public static void main(String[] args) {\n    forward(2);\n  }\n\n  static void helper() {}\n}"
+    val source = "public class First {\n  public static void main(String[] args) {\n    Turtle.forward(1);\n  }\n}\n\n" +
+      "class Second {\n  public static void main(String[] args) {\n    Turtle.forward(2);\n  }\n\n  static void helper() {}\n}"
     val state = answer(source)
     val runs = Var(Vector.empty[StructurePath])
     val component = CodeComponentEditor(JavaComponentLanguage(labels), logger, state, Val("Loading"), analyzer = LocalWorker.analyzer(),
@@ -312,14 +312,14 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
         click(flags(1))
         assertEquals(runs.now(), Vector(ProgrammingStateConverter.mainEntries(state.now()).orThrow(1).path))
         assertEquals(heading(root), opened, "the flag does not open its method")
-        state.set(read(source.replace("public static void main(String[] args) {\n    forward(2);", "static void draw() {\n    forward(2);")))
+        state.set(read(source.replace("public static void main(String[] args) {\n    Turtle.forward(2);", "static void draw() {\n    Turtle.forward(2);")))
         pollUntil(flags.size == 1, "the next analysis finds one main method")
       }.map(_ => assertEquals(flags.map(_.getAttribute("aria-label")), List("Run this main method: First.main(String[])")))
     }
   }
 
   test("an annotated main's flag sits on its signature's line, in the printed program and in its class's code") {
-    val source = "public class Main {\n  @SuppressWarnings(\"unused\")\n  public static void main(String[] args) {\n    forward(1);\n  }\n}"
+    val source = "public class Main {\n  @SuppressWarnings(\"unused\")\n  public static void main(String[] args) {\n    Turtle.forward(1);\n  }\n}"
     val state = answer(source)
     val Vector(main) = ProgrammingStateConverter.mainEntries(state.now()).orThrow.map(_.path): @unchecked
     val runs = Var(Vector.empty[StructurePath])
@@ -455,7 +455,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
   private def commitButton(root: dom.Element) = one(root, "button.eva-editor__commit")
 
   /** A method of `Main` that reads with a replacement pattern (a compound assignment). */
-  private val rewriting = mainClass.replace("    forward(10);", "    int x = 1;\n    x += 2;\n    forward(x);")
+  private val rewriting = mainClass.replace("    Turtle.forward(10);", "    int x = 1;\n    x += 2;\n    Turtle.forward(x);")
 
   test("typed text waits for the typing pause; then the readable drafts commit at once, MINOR while others are left") {
     val central = Central()
@@ -464,11 +464,11 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       click(entry(root, "Main"))
       assertEquals(status(root), "Code view")
       assert(isDisabled(commitButton(root)), "nothing to commit")
-      val edited = mainClass.replace("forward(10);", "forward(20);").replace("return x * 2;", "int y = = ;\n    return x * 2;")
+      val edited = mainClass.replace("Turtle.forward(10);", "Turtle.forward(20);").replace("return x * 2;", "int y = = ;\n    return x * 2;")
       typeInto(field(root), edited)
       assertEquals(central.main, mainClass, "the central answer stays during the typing pause")
       assertEquals(component.state.now().uncommittedChanges, Map.empty, "so do the drafts")
-      pollUntil(central.main.contains("forward(20)"), "after the pause the readable method commits").flatMap { _ =>
+      pollUntil(central.main.contains("Turtle.forward(20)"), "after the pause the readable method commits").flatMap { _ =>
         assert(!isDisabled(commitButton(root)))
         assertEquals(central.writes.now(), Vector(UpdateImportance.MINOR), "the unreadable method is left as a draft")
         assertEquals(component.state.now().uncommittedChanges.keySet.map(_.definitions.last.identifierGiven), Set("twice"))
@@ -487,7 +487,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
   test("a function's reset in the diagram writes the template's function as a MINOR change; the other functions stay") {
     val central = Central()
     val template = central.value.now()
-    val changedMain = mainClass.replace("forward(10);", "forward(20);").replace("return x * 2;", "return x + x;")
+    val changedMain = mainClass.replace("Turtle.forward(10);", "Turtle.forward(20);").replace("return x * 2;", "return x + x;")
     central.value.set(read(changedMain + "\n\n" + helperClass.replace("void other() {}", "void other() { size = 4; }")))
     val component = central.editor(template = Some(template))
     mountedAsync(view(component)) { root =>
@@ -501,7 +501,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
         List(s"$reset: Main.main(String[])", s"$reset: Main.twice(int)", s"$reset: Helper.other()"))
       click(resets(1))
       assertEquals(central.writes.now(), Vector(UpdateImportance.MINOR), "resetting a function is a step of the answer's history")
-      assertEquals(central.main, mainClass.replace("forward(10);", "forward(20);"))
+      assertEquals(central.main, mainClass.replace("Turtle.forward(10);", "Turtle.forward(20);"))
       assert(central.value.now().definedClasses(BeEntityName.fromCodeString("Helper")).contains("size = 4;"), "the other class stays")
       pollUntil(resets.size == 2, "the reset function is the template's").map(_ =>
         assertEquals(resets.map(_.getAttribute("aria-label")), List(s"$reset: Main.main(String[])", s"$reset: Helper.other()")))
@@ -574,12 +574,12 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val state = answer()
     val component = editor(state)
     mountedAsync(view(component)) { root =>
-      typeInto(field(root), mainClass.replace("forward(10)", "forward(70)"))
+      typeInto(field(root), mainClass.replace("Turtle.forward(10)", "Turtle.forward(70)"))
       click(buttonNamed(root, "Diagram"))
-      pollUntil(state.now().definedClasses(main).contains("forward(70)"), "the edit commits").map { _ =>
+      pollUntil(state.now().definedClasses(main).contains("Turtle.forward(70)"), "the edit commits").map { _ =>
         assertEquals(component.state.now().currentlyShowing, StructurePath.program)
         click(buttonNamed(root, "Code"))
-        assert(valueOf(field(root)).contains("forward(70)"), "the class editor shows the edit")
+        assert(valueOf(field(root)).contains("Turtle.forward(70)"), "the class editor shows the edit")
       }
     }
   }
@@ -638,7 +638,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
   }
 
   test("Eva keeps the structure editors' configuration across language switches without rebuilding the editor") {
-    val state = Var[ProgrammingState](ProgrammingStateTextBased.fromRaw("class Main { static void main(String[] args) { forward(10); } }", Java))
+    val state = Var[ProgrammingState](ProgrammingStateTextBased.fromRaw("class Main { static void main(String[] args) { Turtle.forward(10); } }", Java))
     val config = Var(EvaEditorConfig(enabledLanguages = List(Java, Python)))
     val environment = EvaTestContext.environment(evaLabels)
     val eva = EvaEditor(state, config, environment)
@@ -659,7 +659,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
     val errors = Var(Vector.empty[Throwable])
     val collectErrors: Throwable => Unit = error => errors.update(_ :+ error)
     AirstreamError.registerUnhandledErrorCallback(collectErrors)
-    val state = Var[ProgrammingState](ProgrammingStateTextBased.fromRaw("class Main { static void main(String[] args) { forward(10); } }", Java))
+    val state = Var[ProgrammingState](ProgrammingStateTextBased.fromRaw("class Main { static void main(String[] args) { Turtle.forward(10); } }", Java))
     val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(Java, Python))), EvaTestContext.environment(evaLabels),
       Some(List(JavaComponentLanguage.forEvaTab, component.pythoneditor.PythonComponentLanguage.forEvaTab)))
     val close = mount(eva.getDomElement())
@@ -701,7 +701,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
   }
 
   test("Run and the green flags follow what running executes: an answer with an error runs up to it, warned of it, drafts left behind disable them") {
-    val broken = mainClass.replace("forward(10);", "int y = = ;")
+    val broken = mainClass.replace("Turtle.forward(10);", "int y = = ;")
     val state = Var[ProgrammingState](read(broken))
     val requests = Var(Vector.empty[AnnotationRequest])
     val trace = it.evadid.homepage.webElements.editor.code.eva.program.ProgramTraceSource(Seq(it.evadid.homepage.webElements.editor.code.eva.program.ProgramTraceSource.Run(
@@ -746,7 +746,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
       click(run)
       assertEquals(requests.now(), Vector(AnnotationRequest.OfAnswer))
       // A draft changing how the rest of its class reads stays behind: running would run the committed program.
-      typeInto(textarea, mainClass.replace("    forward(10);\n  }", "    forward(10);\n    if (true) {\n  }"))
+      typeInto(textarea, mainClass.replace("    Turtle.forward(10);\n  }", "    Turtle.forward(10);\n    if (true) {\n  }"))
       pollUntil(isDisabled(run) && status == left, s"the draft left disables Run: $status", attempts = 1000)
     }.flatMap { _ =>
       assertEquals(described(run), left)
@@ -807,7 +807,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
   }
 
   test("what reading the program changes is noted on the diagram entry of its definition and in the gutter of its shown line") {
-    val analysedText = "public class Main {\n  static void draw(int size) {\n    size += 2;\n    forward(size);\n  }\n}"
+    val analysedText = "public class Main {\n  static void draw(int size) {\n    size += 2;\n    Turtle.forward(size);\n  }\n}"
     val analysedState = ProgrammingStateTextBased.fromRaw(analysedText, Java)
     val analysed = EvaConversionController.Analysed(analysedState, ProgrammingStateConverter.conversionAnalysis(analysedState, Seq(Python)))
     assert(analysed.analysis.reading.exists(_.location.exists(_.span.startLine == 3)), analysed.analysis.reading)
@@ -836,8 +836,8 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
   }
 
   test("an overload with as many parameters is noted in the gutter of its declaration, in the page's language") {
-    val text = "public class Main {\n  static void draw(int size) {\n    forward(size);\n  }\n\n" +
-      "  static void draw(double size) {\n    forward(size);\n  }\n}"
+    val text = "public class Main {\n  static void draw(int size) {\n    Turtle.forward(size);\n  }\n\n" +
+      "  static void draw(double size) {\n    Turtle.forward(size);\n  }\n}"
     val state = read(text)
     val analysed = EvaConversionController.Analysed(state, ProgrammingStateConverter.conversionAnalysis(state, Seq(Python)))
     val language = JavaComponentLanguage(labels)
@@ -854,7 +854,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
 
   test("the shared built-ins of each analysed line are information in the gutter of its shown line and on its diagram entry") {
     val analysedText = "public class Main {\n  static void fill(int p) {\n    boolean[] prime = new boolean[p];\n" +
-      "    prime[0] = true;\n    forward(10);\n  }\n}"
+      "    prime[0] = true;\n    Turtle.forward(10);\n  }\n}"
     val analysedState = ProgrammingStateTextBased.fromRaw(analysedText, Java, Set(KnownDependencies.turtle))
     val analysed = EvaConversionController.Analysed(analysedState, ProgrammingStateConverter.conversionAnalysis(analysedState, Seq(Python)))
     // The shown answer has a line more above the definition than the analysed one.
@@ -874,7 +874,7 @@ class JavaCodeComponentEditorSpec extends UiDomSuite {
   }
 
   test("behavior differences are gutter warnings, silent ones only while the configuration shows them") {
-    val text = "public class Main {\n  static void draw(int n, int d, long m) {\n    forward(n / d);\n    forward(m / 2);\n  }\n}"
+    val text = "public class Main {\n  static void draw(int n, int d, long m) {\n    Turtle.forward(n / d);\n    Turtle.forward(m / 2);\n  }\n}"
     val state = read(text)
     val analysed = EvaConversionController.Analysed(state, ProgrammingStateConverter.conversionAnalysis(state, Seq(Python)))
     val language = JavaComponentLanguage(labels)

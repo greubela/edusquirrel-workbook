@@ -38,10 +38,10 @@ trait LanguageProfile {
     */
   def charted: Boolean
 
-  /** The format a program in the language is downloaded in, the project named `title`; none for a language without
-    * a download.
+  /** The format a program is downloaded in, by the program in this language and the project's title
+    * ([[ProgramDownload]]); none for a language without a download.
     */
-  def download(title: String): Option[ProgrammingProjectFormat]
+  def download: Option[(ProgrammingState, String) => ProgrammingProjectFormat]
 
   /** The writers of the language's source kinds; the first writes a whole program as one text
     * ([[it.evadid.vm.conversion.project.SourceKind.ofText]]). None for a language without a written form (Eva's state is

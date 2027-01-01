@@ -34,7 +34,7 @@ class BlockProgramEditorSpec extends EditorDomSuite {
 
   private val labels = BlockEditorLabels.fromContent(id => Val(id.entryKey))
   private val main = BeNodePath.root / BodySequence(0)
-  private val program = pythonProgram("forward(100)\nfor _ in range(4):\n    right(90)\n")
+  private val program = pythonProgram("from turtle import *\nforward(100)\nfor _ in range(4):\n    right(90)\n")
 
   private def roles(of: BeProgram) = BlockElements.roles(BlockElements.layout(BeExpressionBlocks.program(of, BlockView(), BlockFixtures.rendering)))
 
@@ -133,7 +133,7 @@ class BlockProgramEditorSpec extends EditorDomSuite {
   test("the value popup applies only a draft of the value's type, explaining a rejection; Escape changes nothing") {
     // With the turtle library, the distance is a number.
     val turtle = BeProgram(ProgrammingStateConverter.toBeExpression(ProgrammingStateTextBased.single(
-      Python, "forward(100)\nfor _ in range(4):\n    right(90)\n", KnownDependencies.libraries)).orThrow.expression)
+      Python, "from turtle import *\nforward(100)\nfor _ in range(4):\n    right(90)\n", KnownDependencies.libraries)).orThrow.expression)
     val state = Var(turtle)
     val values = BlockValueEditor(state, labels, BlockWorkspace())
     val unmount = mount(div(cls := "block-program-editor-spec", values.popup))

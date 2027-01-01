@@ -13,8 +13,7 @@ import it.evadid.vm.conversion.layer.SameTypePattern
   * order), and references to them through the class (`Main.count`, `Main.helper()`) lose the qualifier. Instance
   * members move along and have no shared form there. Running a program runs the first global script's `main`.
   *
-  * Library classes (the generated `Turtle`, …) are their dependencies' and are left alone ([[JavaLibraryClasses]]). Read
-  * module by module, references name the classes with a start of the program's other modules too (`elsewhere`, from
+  * Read module by module, references name the classes with a start of the program's other modules too (`elsewhere`, from
   * their summaries, [[MoveMainMethodsToGlobalCode.entryNames]]).
   */
 private[conversion] final case class MoveMainMethodsToGlobalCode[P](elsewhere: Set[String] = Set.empty) extends SameTypePattern[Program[JavaCompilationUnit[P]]] {
@@ -25,7 +24,7 @@ private[conversion] final case class MoveMainMethodsToGlobalCode[P](elsewhere: S
   /** The classes holding a program start, in source order. */
   def entryClasses(program: Program[JavaCompilationUnit[P]]): Vector[JavaClassDef[P]] =
     program.classDefinitions.flatMap(unit => unit.statements.collect {
-      case owner: JavaClassDef[P] if !isLibrary(owner) && owner.members.exists {
+      case owner: JavaClassDef[P] if owner.members.exists {
         case method: JavaMethodDef[P] => MoveMainMethodsToGlobalCode.isEntryPoint(method)
         case _ => false
       } => owner
@@ -79,8 +78,6 @@ private[conversion] final case class MoveMainMethodsToGlobalCode[P](elsewhere: S
 
     Program(classes.map(rewritten), in.globalCode ++ global.map(rewritten), in.unusedCode)
   }
-
-  private def isLibrary(owner: JavaClassDef[P]): Boolean = JavaLibraryClasses.isLibrary(owner)
 }
 
 private[conversion] object MoveMainMethodsToGlobalCode {

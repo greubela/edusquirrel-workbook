@@ -33,16 +33,13 @@ class DependencySpec extends FunSuite {
     assertEquals(read[BeExpression](write(dependency)), dependency)
   }
 
-  test("turtle programs carry the library each language needs and parse it back as the library, not a user class") {
+  test("turtle programs carry the library each language needs and read its calls back") {
     val python = ProgramFixtures.python("from turtle import *\n\nforward(100)\nright(90)\nforward(50)")
     val converted = python.toJavaCode
     assert(!converted.contains("class Turtle"), "the converted program names the library as a dependency only: " + converted)
     assert(python.toJavaState.availableDependencies.contains(KnownDependencies.turtle))
-    val java = converted + "\n\n" + KnownDependencies.turtle.delivered(Java).head.text
-    assert(java.contains("public static void forward(double distance)"), java)
     assertEquals(KnownDependencies.calledIn(python.toBeExpression.expression), Seq(KnownDependencies.turtle))
-    val fromJava = ProgramFixtures.java(java)
-    assertEquals(userDefinitions(fromJava), Set.empty[String], "the library class is not a user definition")
+    val fromJava = ProgramFixtures.java(converted)
     assertEquals(intrinsics(fromJava), Set(BeIntrinsic.Turtle))
     val backToPython = fromJava.toPythonCode
     assert(backToPython.startsWith("import turtle\n"), backToPython)
@@ -58,17 +55,6 @@ class DependencySpec extends FunSuite {
     assertEquals(userDefinitions(back).filter(_.toLowerCase.contains("turtle")), Set.empty[String])
   }
 
-  test("a library class in Java text (an answer saved before, a pasted download) becomes a dependency, also an older or edited copy") {
-    val program = "class Main {\n    public static void main(String[] args) {\n        Turtle.forward(10);\n    }\n}"
-    val state = ProgramFixtures.java(program + "\n\n" + KnownDependencies.turtle.delivered(Java).head.text)
-    assertEquals(state.toString, program)
-    assert(state.availableDependencies.contains(KnownDependencies.turtle))
-    val edited = ProgramFixtures.java(program + "\n\n" +
-      KnownDependencies.turtle.delivered(Java).head.text.replace("move(distance);", "move(2 * distance);"))
-    assertEquals(edited.toString, program, "a class is its library's by name: the current library replaces it")
-    assert(edited.availableDependencies.contains(KnownDependencies.turtle))
-  }
-
   test("Java's Turtle class names every method in camelCase, `goto` (reserved in Java) as setPosition, and the names read back") {
     val commands = "from turtle import *\ngoto(10, 20)\nsetheading(90)\npensize(2)\nsetx(5)\nsety(xcor() + ycor())\nhideturtle()\nshowturtle()\npenup()\nleft(10)"
     val java = ProgramFixtures.python(commands).toJavaCode
@@ -81,24 +67,16 @@ class DependencySpec extends FunSuite {
     Seq("goto(10, 20)", "setheading(90)", "pensize(2)", "setx(5)", "sety(turtle.xcor() + turtle.ycor())", "hideturtle()", "showturtle()").foreach(call => assert(back.contains(call), back))
   }
 
-  test("the Java parser treats the generated Turtle class as its library, keeping program offsets") {
-    val python = ProgramFixtures.python("from turtle import *\n\nfor _ in range(4):\n    forward(25)\n    right(90)\n")
-    val java = python.toJavaCode + "\n\n" + KnownDependencies.turtle.delivered(Java).head.text
-    val execution = ProgramFixtures.java(java).toBeExpression.startupRun
-    assert(execution.completed, execution.status)
-    assertEquals(execution.moduleCommands(BeModules.Turtle).map(command => command.name.universalInterpretation() -> command.args),
-      List.fill(4)(List("forward" -> List(25.0), "right" -> List(90.0))).flatten)
-    val broken = ProgramFixtures.java(java.replace("Turtle.forward(25);", "Turtle.forwrd(25);")).toBeExpression
-    val unknown = broken.unknownDependency.getOrElse(fail("a misspelled library call is an unknown dependency"))
-    assert(unknown.toString.contains("forwrd"), unknown)
+  test("a misspelled library call is an unknown dependency") {
+    val broken = ProgramFixtures.java("class Main {\n    public static void main(String[] args) {\n        Turtle.forwrd(25);\n    }\n}").toBeExpression
+    assert(broken.unknownDependency.exists(_.toString.contains("forwrd")), broken.unknownDependency)
   }
 
-  test("a Java class named like a library is that library, whatever it holds") {
-    val java = "class Turtle {\n    int x = 1;\n}\n\nclass Main {\n    public static void main(String[] args) {\n        Turtle.forward(10);\n    }\n}\n"
-    val state = ProgrammingState.fromRaw(java, Java)
-    assert(state.availableDependencies.contains(KnownDependencies.turtle), state.availableDependencies)
-    assertEquals(userDefinitions(state).filter(_.toLowerCase.contains("turtle")), Set.empty[String])
-    assert(state.toBeExpression.startupRun.completed)
+  test("a class in a program's text is its own, also one named like a library's") {
+    val own = ProgrammingState.fromRaw("class Turtle {\n    static void forward(int n) {\n        System.out.println(n);\n    }\n}\n\n" +
+      "class Main {\n    public static void main(String[] args) {\n        Turtle.forward(10);\n    }\n}\n", Java)
+    assertEquals(own.availableDependencies, Set.empty)
+    assertEquals(own.toBeExpression.startupRun.stdout, "10\n")
   }
 
   test("text behind a URL needs a helper in Python and Java and the url reporter in Snap") {

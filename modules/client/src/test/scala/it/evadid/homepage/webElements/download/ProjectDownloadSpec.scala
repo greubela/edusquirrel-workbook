@@ -133,7 +133,7 @@ class ProjectDownloadSpec extends EditorDomSuite {
     val recorder = Recorder()
     val state = Var[ProgrammingState](ProgrammingState.fromRaw("print(1)\n", Python))
     val language = Var[ProgrammingLanguage](Python)
-    val close = mount(ProjectDownloadButton(state.signal, language.signal, labels, InteractionEditorTexts.messages, "brick-task", recorder,
+    val close = mount(ProjectDownloadButton(state.signal, language.signal, Val(Availability.Available), labels, InteractionEditorTexts.messages, "brick-task", recorder,
       () => LocalZone.instantOf(LocalDateTime.of(2026, 11, 27, 13, 5, 9))))
     val button = dom.document.querySelector("button[title=Download]").asInstanceOf[dom.html.Button]
     try {
@@ -153,16 +153,16 @@ class ProjectDownloadSpec extends EditorDomSuite {
   test("the button shows why nothing was saved, in the page's language, until the program changes") {
     val recorder = Recorder()
     val human = Var[HumanLanguage](German)
-    val state = Var[ProgrammingState](ProgrammingState.fromRaw("}}}", Java))
-    val close = mount(ProjectDownloadButton(state.signal, state.signal.map(_.associatedLanguage), labels, human.signal.map(InteractionEditorTexts.messagesIn), "x", recorder))
+    val state = Var[ProgrammingState](ProgrammingState.fromRaw("x = = 3\n", Python))
+    val close = mount(ProjectDownloadButton(state.signal, Val(Java), Val(Availability.Available), labels, human.signal.map(InteractionEditorTexts.messagesIn), "x", recorder))
     try {
       val alert = dom.document.querySelector(".eva-editor__download [role=alert]").asInstanceOf[dom.html.Element]
       assert(alert.hasAttribute("hidden"))
       dom.document.querySelector("button[title=Download]").asInstanceOf[dom.html.Button].click()
       assertEquals(recorder.saved, Vector.empty)
-      assertEquals((alert.hasAttribute("hidden"), alert.textContent), (false, "Das Programm hat keine Java-Klasse zum Exportieren."))
+      assertEquals((alert.hasAttribute("hidden"), alert.textContent), (false, "Dieser Code kann nicht gelesen werden.: x = = 3"))
       human.set(English)
-      assertEquals(alert.textContent, "The program has no Java class to export.")
+      assertEquals(alert.textContent, "This code cannot be read.: x = = 3")
       state.set(ProgrammingState.fromRaw("print(1)\n", Python))
       assert(alert.hasAttribute("hidden"), "a changed program clears the reason")
     } finally close()

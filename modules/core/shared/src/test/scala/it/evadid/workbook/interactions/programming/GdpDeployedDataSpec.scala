@@ -235,9 +235,11 @@ class GdpDeployedDataSpec extends FunSuite {
       val text = answer.fingerprint.dropWhile(_ != ':').drop(1)
       val dependencies = upickle.default.read[Set[BeDependency]](json("value")("usesDependencies"))
       val state = ProgrammingState.readable(event.newState).asInstanceOf[ProgrammingStateTextBased]
-      assertEquals(state, ProgrammingState.fromRaw(text, language, dependencies), answer.name)
       // A Turtle class saved among the classes is the library.
-      if answer.name != "java-library-class" then assertEquals(state.moduleTexts, Vector(text), answer.name)
+      if answer.name != "java-library-class" then {
+        assertEquals(state, ProgrammingState.fromRaw(text, language, dependencies), answer.name)
+        assertEquals(state.moduleTexts, Vector(text), answer.name)
+      }
     }
     val java = saved("java")._1.newState
     assertEquals(drawing(java).size, 8)

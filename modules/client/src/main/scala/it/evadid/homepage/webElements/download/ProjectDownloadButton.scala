@@ -1,7 +1,7 @@
 package it.evadid.homepage.webElements.download
 
 import com.raquo.laminar.api.L.*
-import it.evadid.vm.conversion.LanguageProfile
+import it.evadid.vm.conversion.{LanguageProfile, ProgramDownload}
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.core.datastructures.language.MessageText
@@ -21,27 +21,30 @@ import java.util.UUID
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 
 /** Downloads the committed program in the format of a language ([[ProjectDownload]]), named like every
-  * download ([[InfoUtil.downloadName]], such as `2026-11-27_13-05-09_exercise-id.py`); why nothing was saved is shown
+  * download ([[InfoUtil.downloadName]], such as `2026-11-27_13-05-09_exercise-id.py`), marked with what downloading changes ([[AvailabilityMarks]]); why nothing was saved is shown
   * next to the button, resolved by `messages`. Eva offers one button in the language it shows ([[apply]]), a programming
   * exercise's line one per language ([[perLanguage]]).
   */
 object ProjectDownloadButton {
-  def apply(source: Signal[ProgrammingState], language: Signal[ProgrammingLanguage], labels: ProgrammingExecutionLabels,
+  def apply(source: Signal[ProgrammingState], language: Signal[ProgrammingLanguage], availability: Signal[Availability], labels: ProgrammingExecutionLabels,
       messages: Signal[MessageText => String], projectName: String, downloader: DownloadTo = DownloadToDisc.instance, now: () => Instant = () => Instant.now()): Element = {
     val failure = Var(Option.empty[MessageText])
     span(cls := "eva-editor__download",
       source.changes --> (_ => failure.set(None)),
-      button(typ := "button", title <-- labels.download,
-        disabled <-- language.map(!ProjectDownload.supports(_)),
+      button(typ := "button", aria.label <-- labels.download, title <-- unexplained(labels.download, availability),
+        disabled <-- language.map(!ProgramDownload.supports(_)),
+        aria.disabled <-- availability.map(_.disabled),
         UiIcon.Download.element, span(child.text <-- labels.download),
-        onClick.compose(_.sample(source, language)) --> ((state, target) => failure.set(download(state, target, projectName, downloader, now)))),
+        AvailabilityMarks(s"download-${UUID.randomUUID()}", availability),
+        onClick.compose(_.sample(source, language, availability).filterNot(_._3.disabled)) -->
+          ((state, target, _) => failure.set(download(state, target, projectName, downloader, now)))),
       failureNote(failure.signal, messages))
   }
 
   /** A group of buttons, one per language of `languages` that has a download format, each its language's icon after a
     * single download icon, the group named `label`; `downloadAs` names a button (a template filled with the language's name). A button shows its
-    * language's `availability`, the consequence of converting the program to it ([[AvailabilityMarks]]): warned when
-    * the download changes the program, disabled with the reason where it cannot be written. While the program draws
+    * language's `availability`: warned when the download changes the program, disabled with the reason where it cannot be
+    * written. While the program draws
     * something (`drawing`), the drawing's files follow after a line ([[DrawingDownload]]).
     */
   def perLanguage(source: Signal[ProgrammingState], languages: Seq[ProgrammingLanguage], availability: ProgrammingLanguage => Signal[Availability],
@@ -52,11 +55,11 @@ object ProjectDownloadButton {
     span(cls := "project-downloads", role := "group", aria.label <-- label,
       source.changes --> (_ => failure.set(None)),
       UiIcon.Download.element.amend(cls := "project-downloads__icon"),
-      languages.filter(ProjectDownload.supports).map { language =>
+      languages.filter(ProgramDownload.supports).map { language =>
         val state = availability(language)
         val name = downloadAs.map(_.filledIn(Seq(LanguageProfile.displayName(language))))
         button(typ := "button", cls := "project-downloads__language", aria.label <-- name,
-          title <-- name.combineWith(state).map((text, value) => if value.explanation.isEmpty then text else ""),
+          title <-- unexplained(name, state),
           aria.disabled <-- state.map(_.disabled),
           UiIcon.of(language).element,
           AvailabilityMarks(s"download-$group-${language.name}", state),
@@ -73,6 +76,10 @@ object ProjectDownloadButton {
         }))),
       failureNote(failure.signal, messages))
   }
+
+  /** A button's title, its `name`, unless its `availability` explains itself. */
+  private def unexplained(name: Signal[String], availability: Signal[Availability]): Signal[String] =
+    name.combineWith(availability).map((text, value) => if value.explanation.isEmpty then text else "")
 
   /** Writes `state` in `language`'s format; why nothing was saved, if so. */
   private def download(state: ProgrammingState, language: ProgrammingLanguage, projectName: String, downloader: DownloadTo,

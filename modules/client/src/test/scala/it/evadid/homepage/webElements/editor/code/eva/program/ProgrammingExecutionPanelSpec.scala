@@ -396,7 +396,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
 
   test("a program runs as far as it goes: Run warns of the errors it stops at, before what running changes (D7)") {
     val fixture = Fixture(ProgramFixtures.java(
-      "public class Main {\n  public static void main(String[] args) {\n    forward(10);\n    int y = = ;\n  }\n}"))
+      "public class Main {\n  public static void main(String[] args) {\n    Turtle.forward(10);\n    int y = = ;\n  }\n}"))
     val panel = fixture.panel(Val(changes("something")))
     val close = mount(panel)
     val runButton = run(panel.ref)
