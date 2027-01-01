@@ -115,7 +115,7 @@ case class CreateTestWorkbook() extends WorkbookFactory {
 
     def polygon(corners: Int) = TurtleGraphic(Seq.fill(corners)(Seq(TurtleCommand.Forward(60.0), TurtleCommand.Left(360.0 / corners))).flatten)
 
-    val squareProgram = ProgrammingState.fromRaw("for _ in range(4):\n    forward(60)\n    left(90)\n", Python, Set(KnownDependencies.turtle))
+    val squareProgram = ProgrammingState.fromRaw("import turtle\n\nfor _ in range(4):\n    turtle.forward(60)\n    turtle.left(90)\n", Python, Set(KnownDependencies.turtle))
     WorkbookSection.titled(ElementId("sorting-content-demo"), key("sortingContentSection"), List(
       ContentDisplay(ElementId("sorting-content-example"), WorkbookContent.DerivedContent(WorkbookContent(key("sortingExampleDrawing")), ContentView.Drawing(DrawingSource.Fixed(polygon(6))))),
       ContentDisplay(ElementId("derived-comparison-example"), WorkbookContent.DerivedContent(WorkbookContent(key("derivedComparison")),
@@ -246,8 +246,7 @@ case class CreateTestWorkbook() extends WorkbookFactory {
 
     // A Java answer runs as its shared program: tests call its methods through `run_function` (ProgrammingUnitTestGrader).
     def returns(method: String, cases: (String, Int)*) =
-      s"assert [run_function(\"$method\", arguments)[\"value\"] for arguments in [${cases.map(_._1).mkString(", ")}]] == " +
-        cases.map(_._2).mkString("[", ", ", "]")
+      ProgrammingUnitTestGrader.returnsCode(method, cases.map((arguments, value) => arguments -> value.toString)*)
 
     val firstTests = Seq(test("minimum", returns("minimum", "[3, 8]" -> 3, "[8, 3]" -> 3, "[-2, -5]" -> -5)),
       test("maximum", returns("maximum", "[3, 8]" -> 8, "[8, 3]" -> 8, "[-2, -5]" -> -2)))

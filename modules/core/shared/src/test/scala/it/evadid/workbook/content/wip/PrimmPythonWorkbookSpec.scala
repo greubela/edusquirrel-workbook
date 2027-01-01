@@ -60,7 +60,7 @@ class PrimmPythonWorkbookSpec extends FunSuite {
       exercise.graders.sampleSolution.toList.flatMap(solution =>
         exercise.graders.availableGraders.collect { case grader: RecreateShapeGrader => (grader, solution) }))
     assert(shapes.forall(_._1.comparison.colors))
-    val square = "from turtle import *\n\npencolor(\"blue\")\npensize(2)\nfor i in range(4):\n    forward(100)\n    right(90)\n"
+    val square = "import turtle\n\nturtle.pencolor(\"blue\")\nturtle.pensize(2)\nfor i in range(4):\n    turtle.forward(100)\n    turtle.right(90)\n"
     val grader = shapes.map(_._1).find(_.target == ShapeTarget.SampleSolution(CreatePrimmPythonWorkbook.program(square))).get
     val recolored = CreatePrimmPythonWorkbook.program(square.replace("blue", "red"))
     grader.resultFor(recolored, TestExecutionContext()).map(result => assertEquals(result.verdict, Some(Verdict.Incorrect)))

@@ -46,14 +46,14 @@ object SimpleSubmission {
       interactions.size, interactions.count(_.interaction.gradingElements.nonEmpty), submitted)
   }
 
-  /** The latest answer the learner gave, with the combined status of the interaction's authored graders for exactly
+  /** The latest answer the learner gave, unless it is the start and passed no test, with the combined status of the interaction's authored graders for exactly
     * that answer, as the page and the review report it ([[SubmittedInteraction.report]]).
     */
   private def latestAnswer[F <: InteractionFormat](submitted: SubmittedInteraction[F], logger: Logger): Option[SubmittedInteractionState] = {
     val report = submitted.report
     report.unreadable.foreach(error =>
       logger.logExceptionWarn(s"Left the unreadable history of ${submitted.interaction.elementId} out of the submission summary", error))
-    Option.when(report.interacted)(
+    Option.when(report.progress.started)(
       SubmittedInteractionState(submitted.interaction.asRef, submitted.interaction.interactionFormat, submitted.serialized(report.answer),
         Option.when(submitted.interaction.gradingElements.nonEmpty)(report.grading.status)))
   }

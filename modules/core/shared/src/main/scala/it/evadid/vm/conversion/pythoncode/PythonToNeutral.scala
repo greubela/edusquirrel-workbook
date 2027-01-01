@@ -3,7 +3,7 @@ package it.evadid.vm.conversion.pythoncode
 import it.evadid.vm.naming.SourceNames
 import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.core.datastructures.language.AppLanguage.Python
-import it.evadid.vm.conversion.intrinsics.{IntrinsicSpellings, SystemIntrinsics}
+import it.evadid.vm.conversion.intrinsics.{SharedOperations, SystemIntrinsics}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.project.ModuleId
 import it.evadid.vm.conversion.layer.{Origin, Program}
@@ -286,7 +286,7 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
     case (other, _) => throw IllegalStateException(s"The loop variable ${text(other)} reached the lowering.")
   }
 
-  // Classes: inheritance, decorators other than @staticmethod and other class-body statements are unsupported.
+  // Classes: decorators other than @staticmethod and other class-body statements are unsupported.
 
   /** The name a class-body assignment defines: `count` of `count = 0` (or of `count[0] = 0`). */
   private def fieldName(target: PythonExpression[Adjusted]): Option[String] = target match {
@@ -343,7 +343,8 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
         val isStatic = field.typeHint.exists(_.isInstanceOf[PythonTypeHint.ClassVar]) || usedThroughClass(name) && !usedThroughSelf(name)
         done :+ S.Field(name, field.typeHint.map(parsedType), value, isStatic = isStatic, origin = Some(field.location))
       }
-      S.ClassDef(definition.name, defaults ++ instanceFields, parsedMethods, classText, origin = Some(definition.location))
+      S.ClassDef(definition.name, defaults ++ instanceFields, parsedMethods, definition.span.relativeText(source(definition)),
+        origin = Some(definition.location), superclass = definition.bases.collectFirst { case PythonName(_, name) => name })
     }
   }
 
@@ -396,16 +397,20 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
     case PythonCall(_, PythonName(_, "int"), Vector(PythonCall(_, PythonAttribute(_, PythonName(_, "math"), "fmod"), Vector(left, right))))
       if !ownCallables("int") && !ownCallables("math") =>
       E.Call(Seq("int"), Seq(E.Binary(NeutralOperator.Fmod, expression(left), expression(right))))
+    // The superclass's part of the current object, which only a method or its constructor is called on.
+    case PythonCall(_, PythonAttribute(_, PythonCall(_, PythonName(_, "super"), Vector()), "__init__"), arguments)
+      if !ownCallables("super") => E.ConstructSuper(arguments.map(expression))
+    case value if isSuper(value) => construct("super()")
     case PythonCall(_, callee, arguments) =>
       names(callee) match {
         case Some(qualified) => call(qualified, arguments)
         case None if arguments.exists(_.isInstanceOf[PythonKeywordArgument[?]]) => construct("(...)(...)")
         case None => callee match {
-          case PythonAttribute(_, receiver, name) => E.MethodCall(expression(receiver), name, arguments.map(expression))
+          case PythonAttribute(_, receiver, name) => E.MethodCall(receiverOf(receiver), name, arguments.map(expression))
           case _ => construct("(...)(...)")
         }
       }
-    case PythonAttribute(_, receiver, name) => E.Member(expression(receiver), name)
+    case PythonAttribute(_, receiver, name) => E.Member(receiverOf(receiver), name)
     case node: PythonUnsupportedExpression => E.Unsupported(text(node), reason = node.reason)
     // A slice's missing bounds are the list's start and end; a negative bound counts from its end.
     case PythonSubscript(_, receiver, Vector(PythonSlice(_, lower, upper, None))) =>
@@ -419,6 +424,14 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
     case node: PythonSlice[Adjusted] => E.Unsupported(text(node), reason = UnsupportedReason.Slices)
     case node: PythonKeywordArgument[Adjusted] => construct(text(node))
   }
+
+  private def isSuper(value: PythonExpression[Adjusted]): Boolean = value match {
+    case PythonCall(_, PythonName(_, "super"), Vector()) => !ownCallables("super")
+    case _ => false
+  }
+
+  /** What a method is called on or an attribute read from: only there `super()` has a shared form. */
+  private def receiverOf(value: PythonExpression[Adjusted]): NeutralExpression = if isSuper(value) then E.Super else expression(value)
 
   private def contains(item: PythonExpression[Adjusted], collection: PythonExpression[Adjusted]): NeutralExpression =
     E.CollectionOperation(NeutralCollectionOperation.Contains, expression(collection), Seq(expression(item)))
@@ -441,20 +454,20 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
       case PythonKeywordArgument(_, name, value) => Left(name -> value)
       case value => Right(value)
     }
-    val unsupported = Option.unless(ownCallables(path.head))(IntrinsicSpellings.unsupportedCall(Python, path)).flatten
+    val unsupported = Option.unless(ownCallables(path.head))(SharedOperations.unsupportedCall(Python, path)).flatten
+    lazy val lowered = positional.map(expression)
+    lazy val misfitting = SharedOperations.misfitting(Python, path, lowered, ownCallables)
     val unsupportedArgument = arguments.iterator.flatMap(_.subtree.collect {
       case value: PythonUnsupportedExpression => value.reason
     }).nextOption()
     if unsupportedArgument.nonEmpty then E.Unsupported(path.mkString("."), reason = unsupportedArgument.get)
     else if unsupported.nonEmpty then E.Unsupported(path.mkString("."), reason = unsupported.get)
     else if path == Seq("max") && arguments.size != 2 || path == Seq("min") && arguments.size != 2 then E.Unsupported(path.head, reason = UnsupportedReason.TwoNumericArguments)
-    else if !ownCallables(path.head) && IntrinsicSpellings.of(Python, path).nonEmpty &&
-      IntrinsicSpellings.meaning(Python, path, positional.map(expression), ownCallables).isEmpty then
-      E.Unsupported(path.mkString("."), reason = UnsupportedReason.SharedArguments)
+    else if misfitting.nonEmpty then E.Unsupported(path.mkString("."), reason = misfitting.get)
     else keywords match {
       // Built-in spellings such as `pow(a, b)` and `math.sqrt` stay calls; ReadIntrinsicCalls gives them their meaning.
-      case Seq() => E.Call(path, positional.map(expression))
-      case Seq(("end", ending)) if !ownCallables(path.head) && inlined(path).nonEmpty => printEnding(path, inlined(path).get, positional, ending)
+      case Seq() => E.Call(path, lowered)
+      case Seq(("end", ending)) if !ownCallables(path.head) && inlined(path).nonEmpty => printEnding(path, inlined(path).get, lowered, ending)
       case _ => construct(s"${path.mkString(".")}(${keywords.map((name, _) => s"$name=...").mkString(", ")})")
     }
   }
@@ -471,12 +484,11 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
     * (by `inline`) after the last value, as the text `+` of both (`print(i, end=" ")` is `print_inline(i + " ")`,
     * `print(end="")` prints nothing inline). Other endings have no shared form.
     */
-  private def printEnding(path: Seq[String], inline: String, values: Seq[PythonExpression[Adjusted]], ending: PythonExpression[Adjusted])
+  private def printEnding(path: Seq[String], inline: String, shown: Seq[NeutralExpression], ending: PythonExpression[Adjusted])
   : NeutralExpression =
     ending match {
       case literal@PythonLiteral(_, PythonLiteralKind.Text, raw) =>
         val text = StringLiteral.content(raw)
-        val shown = values.map(expression)
         if text == "\n" then E.Call(path, shown)
         else E.Call(Seq(inline), if text.isEmpty then shown else shown.lastOption.fold(Seq(expression(literal)))(last =>
           shown.init :+ E.Binary(NeutralOperator.Plus, last, expression(literal))))

@@ -1,6 +1,7 @@
 package it.evadid.homepage.webElements.editor.config
 
 import com.raquo.laminar.api.L.Var
+import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.execution.ProgramEngine
 import it.evadid.workbook.session.user.{FractionalCodeEditorConfig, FractionalEditorMode}
 
@@ -12,6 +13,8 @@ object FractionalCodeEditorConfigVars {
       current.copy(umlConfig = current.umlConfig.copy(shouldShowPrivateMembers = shown)))
     def structureButtonsShownVar: Var[Boolean] = config.zoomLazy(_.umlConfig.showStructureButtons)((current, shown) =>
       current.copy(umlConfig = current.umlConfig.copy(showStructureButtons = shown)))
+    def unusedDetailsShownVar: Var[Set[BeDependency]] = config.zoomLazy(_.umlConfig.showUnusedDetails)((current, libraries) =>
+      current.copy(umlConfig = current.umlConfig.copy(showUnusedDetails = libraries)))
     def runnerVar: Var[ProgramEngine] = config.zoomLazy(_.runner)((current, runner) => current.copy(runner = runner))
     def flowchartShownVar: Var[Boolean] =
       config.zoomLazy(_.showFlowchartGutter)((current, shown) => current.copy(showFlowchartGutter = shown))

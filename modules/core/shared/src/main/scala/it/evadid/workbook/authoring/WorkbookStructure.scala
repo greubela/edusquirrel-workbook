@@ -2,6 +2,7 @@ package it.evadid.workbook.authoring
 
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
 import it.evadid.workbook.elements.display.{LabeledWorkbookElement, ColumnPanel}
+import it.evadid.workbook.interactions.predictRun.PredictRunInteraction
 import it.evadid.workbook.elements.structure.{ExerciseContainer, ExerciseGroup, Workbook, WorkbookSection}
 
 /** How the editor rebuilds a workbook's tree: the one place that knows which elements hold children and how to copy
@@ -15,7 +16,7 @@ object WorkbookStructure {
     case _ => false
   }
 
-  /** `element` with `children` in place of its own; `None` where its children cannot be replaced (an interaction's, or a
+  /** `element` with `children` in place of its own; `None` where its children cannot be replaced (most interactions', or a
     * panel's with another number of children).
     */
   def withChildren(element: WorkbookElement, children: Seq[WorkbookElement]): Option[WorkbookElement] = element match {
@@ -25,6 +26,10 @@ object WorkbookStructure {
     case panel: ColumnPanel => Option.when(children.size == panel.columns.size)(panel.copy(columns = children))
     case labeled: LabeledWorkbookElement[?] => children match {
       case Seq(base) => Some(LabeledWorkbookElement(labeled.elementId, base, labeled.label))
+      case _ => None
+    }
+    case run: PredictRunInteraction => children match {
+      case Seq(prediction) => PredictRunInteraction.asPrediction(prediction).map(asked => run.copy(prediction = asked))
       case _ => None
     }
     case other => Option.when(children == other.childrenOfThisElement)(other)

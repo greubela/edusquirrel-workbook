@@ -116,8 +116,8 @@ final case class GradingSummary(entries: Seq[GradingSummary.Entry]) {
 
   def score: String = s"$correct / $total"
 
-  /** Finished: the learner answered (`interacted`), and every required test of that answer passed; without required
-    * tests, once answered.
+  /** Finished: every required test of the answer passed, also of a starting answer (a slideshow seen to its end and back
+    * on its first slide); without required tests, once answered (`interacted`).
     */
-  def finished(interacted: Boolean): Boolean = interacted && (required.total == 0 || status.passed)
+  def finished(interacted: Boolean): Boolean = if required.total == 0 then interacted else status.passed
 }

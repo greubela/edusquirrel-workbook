@@ -20,7 +20,8 @@ import upickle.default.ReadWriter
   * side effects; the one static run of the program from its start, [[ProgramRun.of]]), the dependencies it calls without anything defining them and the source
   * it could not represent, with the located `diagnostics` of a program of one text ([[ReadingDiagnostics]]). Dynamic execution (console output, network access) runs in Pyodide, so the analysis
   * also carries the Python files that run ([[RunnableProgram.python]]): Python as written, other languages converted. A `Left` explains why a fact is
-  * unavailable. `mains` are the program's main methods ([[RunnableProgram.mainsOf]]), whose green flags in the editors run them.
+  * unavailable. `mains` are the program's main methods ([[RunnableProgram.mainsOf]]), whose green flags in the editors run them;
+  * `usedPaths` are the library members its code uses, run or not ([[ProgrammingStateConverter.libraryUses]]).
   */
 final case class ProgramAnalysis(
     python: Either[String, Vector[ProgramFile]],
@@ -28,7 +29,8 @@ final case class ProgramAnalysis(
     unknownDependency: Option[BeUnknownDependency],
     unsupportedSource: Seq[String],
     diagnostics: Seq[Diagnostic],
-    mains: Vector[MainEntry]
+    mains: Vector[MainEntry],
+    usedPaths: Set[Seq[String]]
 ) derives ReadWriter {
   /** The commands of a completed run, which graders compare, else why it did not complete ([[it.evadid.vm.execution.ProgramExecutionRecord.failure]]). */
   def completedCommands: Either[MessageText, Seq[TurtleCommand[Double]]] = run.failure.toLeft(run.turtleCommands)
@@ -73,6 +75,7 @@ object ProgramAnalysis {
     val python = runnable.python
     // The run from the entry that Run and graders share ([[ProgramRun.of]]).
     val run = ProgramRun.of(state, ProgramRunRequest(entry))
-    ProgramAnalysis(python, run, expression.toOption.flatMap(_.unknownDependency), unsupported, diagnostics, RunnableProgram.mainsOf(state))
+    ProgramAnalysis(python, run, expression.toOption.flatMap(_.unknownDependency), unsupported, diagnostics, RunnableProgram.mainsOf(state),
+      ProgrammingStateConverter.libraryUses(state))
   }
 }

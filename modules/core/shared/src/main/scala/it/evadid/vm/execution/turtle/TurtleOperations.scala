@@ -62,7 +62,7 @@ object TurtleOperation {
   */
 final case class TurtleMethod(parameters: Seq[(String, BeDataType)], java: String)
 
-/** A turtle operation's Snap block: its `selector`, which the intrinsic table spells
+/** A turtle operation's Snap block: its `selector`, which the operation is written as in Snap
   * ([[it.evadid.vm.conversion.intrinsics.TurtleIntrinsics]]); its palette tab and slot kinds; and the block spec the
   * editor injects where vanilla Snap has no such block (`backward`, `home`, `circle`).
   */

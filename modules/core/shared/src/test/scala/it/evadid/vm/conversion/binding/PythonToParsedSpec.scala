@@ -47,6 +47,12 @@ class PythonToParsedSpec extends FunSuite {
       S.AssignMember(E.Name("self_less"), "value", E.Literal("3"))))
   }
 
+  // Read twice at each depth, these would take 2^30 steps.
+  test("calls nested deeply in each other are read once each") {
+    def nested(innermost: E, outer: E => E) = Seq(S.Evaluate(Iterator.iterate(innermost)(outer).drop(30).next()))
+    assertEquals(parse("f(" * 30 + "1" + ")" * 30 + "\n"), nested(E.Literal("1"), inner => E.Call(Seq("f"), Seq(inner))))
+  }
+
   test("bridge and library imports are dropped while other imports remain visible as unsupported") {
     assertEquals(parse("import turtle\nfrom typing import Any\nfrom datetime import date\nimport math\nfrom random import random\n"), Seq.empty)
     assertEquals(parse("import os\n"), Seq(S.Unsupported("import os", UnsupportedReason.Imports, unparsable = false)))
@@ -138,7 +144,7 @@ class PythonToParsedSpec extends FunSuite {
   }
 
   test("classes become fields and methods, and unsupported class shapes are reported") {
-    val Seq(S.ClassDef("Box", fields, methods, _, _, _)) = parse(
+    val Seq(S.ClassDef("Box", fields, methods, _, _, _, None)) = parse(
       """class Box:
         |    count = 0
         |    def __init__(self, size: float):
@@ -157,8 +163,8 @@ class PythonToParsedSpec extends FunSuite {
     assertEquals(methods.map(m => m.name -> m.kind), Seq("__init__" -> NeutralFunctionKind.Constructor,
       "grow" -> NeutralFunctionKind.Method, "unit" -> NeutralFunctionKind.StaticMethod))
     assertEquals(methods(1).parameters, Seq.empty)
-    parse("class Child(Base):\n    pass\n") match {
-      case Seq(S.Unsupported(_, UnsupportedReason.Inheritance, false, _, _)) => ()
+    parse("class Child(Base, Other):\n    pass\n") match {
+      case Seq(S.Unsupported(_, UnsupportedReason.OneSuperclass, false, _, _)) => ()
       case other => fail(s"Unexpected $other")
     }
     parse("class Box:\n    print(1)\n") match {
@@ -188,7 +194,7 @@ class PythonToParsedSpec extends FunSuite {
   }
 
   test("instance fields assigned inside loops of a constructor are collected") {
-    val Seq(S.ClassDef(_, fields, _, _, _, _)) = parse(
+    val Seq(S.ClassDef(_, fields, _, _, _, _, _)) = parse(
       "class Walker:\n    def __init__(self):\n        while False:\n            self.a = 1\n        for i in range(2):\n            self.b = i\n        self.pos.x = 3\n").take(1): @unchecked
     assertEquals(fields.map(_.name), Seq("a", "b"))
     assertEquals(parse("self.pos.x = 3\n"), Seq(S.AssignMember(E.Member(E.Self, "pos"), "x", E.Literal("3"))))

@@ -81,6 +81,7 @@ object BeExpression {
     taggedExpressionRW[BeStartProgram]("BeStartProgram"),
 
     taggedExpressionRW[BeCurrentInstance]("BeCurrentInstance"),
+    taggedExpressionRW[BeSuperInstance]("BeSuperInstance"),
     taggedExpressionRW[BeClassReference]("BeClassReference"),
     taggedExpressionRW[BeMemberAccess]("BeMemberAccess"),
     taggedExpressionRW[BeAssignMember]("BeAssignMember"),

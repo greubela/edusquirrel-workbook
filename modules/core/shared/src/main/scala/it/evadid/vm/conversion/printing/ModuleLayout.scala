@@ -7,7 +7,7 @@ import it.evadid.vm.code.controlStructures.{BeFor, BeForEach}
 import it.evadid.vm.code.errors.{BeSingleLineComment, BeExpressionUnsupported}
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
-import it.evadid.vm.conversion.DefinitionOrder
+import it.evadid.vm.conversion.{ClassHierarchy, DefinitionOrder}
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.vm.types.{BeDataValueLiteral, BeUseValueReference}
 
@@ -16,7 +16,7 @@ import it.evadid.vm.types.{BeDataValueLiteral, BeUseValueReference}
   * Python prints a called `def main()` and Java a `Main` class with a static `main`; both use this
   * split so they agree. Startup's variables are the program's (module) variables; the locals of `main` belong to
   * the program's entry function ([[EntryFunction]]). The module holds startup's definitions in the order of
-  * [[DefinitionOrder]], in source order: classes, functions, variables declared with their value or first assigned a
+  * [[DefinitionOrder]], in source order, a superclass before the classes deriving from it: classes, functions, variables declared with their value or first assigned a
   * literal; Python and Java place them at module level or as static members. All other statements run, in order, in
   * `main`, also a variable's value that needs one of them. Each module variable they assign is declared with its type
   * at module level (`x: float`, `static double x;`, after the classes) unless the module already declares it, so both
@@ -39,7 +39,7 @@ private[conversion] object ModuleLayout {
       case ((done, comments), comment: BeSingleLineComment) => (done, comments :+ comment)
       case ((done, comments), statement) => (done :+ (comments :+ statement), Vector.empty)
     }
-    val statements = items.foldLeft((Vector.empty[DefinitionOrder.Statement[Vector[BeExpression]]], Set.empty[String])) {
+    val statements = superclassesFirst(items, ClassHierarchy.of(program)).foldLeft((Vector.empty[DefinitionOrder.Statement[Vector[BeExpression]]], Set.empty[String])) {
       case ((done, assignedBefore), item) =>
         val statement = definitionOrderOf(item, assignedBefore)
         (done :+ statement, assignedBefore ++ assigned(item.last).map(name))
@@ -66,9 +66,21 @@ private[conversion] object ModuleLayout {
     Layout(classes.flatten ++ declarations ++ others.flatten, mainStatements, mainVariables)
   }
 
+  /** `items` with each class that follows one deriving from it moved before that one: Java's classes know each other in any
+    * order, Python's only those before them.
+    */
+  private def superclassesFirst(items: Vector[Vector[BeExpression]], hierarchy: ClassHierarchy): Vector[Vector[BeExpression]] =
+    items.foldLeft(Vector.empty[Vector[BeExpression]]) { (done, item) =>
+      val superclasses = item.last match {
+        case owner: BeDefineClass => hierarchy.lineage(owner).tail.reverse.flatMap(superclass => items.find(_.last == superclass))
+        case _ => Vector.empty
+      }
+      done ++ (superclasses :+ item).filterNot(next => done.exists(_ eq next))
+    }
+
   /** A statement of startup (with its comments) as [[DefinitionOrder]] reads it: definitions are classes, functions,
     * variables declared, and assignments of a literal to a variable `assignedBefore` does not hold; a class's
-    * definition-time names are those its attributes' values use.
+    * definition-time names are its superclass's and those its attributes' values use.
     */
   private def definitionOrderOf(item: Vector[BeExpression], assignedBefore: Set[String]): DefinitionOrder.Statement[Vector[BeExpression]] = {
     def used(expressions: Seq[BeExpression]) = expressions.flatMap(_.subtree).collect {
@@ -82,7 +94,8 @@ private[conversion] object ModuleLayout {
     item.last match {
       case owner: BeDefineClass =>
         val values = owner.allAttributes.flatMap(_.initValue)
-        DefinitionOrder.Statement(item, DefinitionOrder.Kind.Definition, used(values), Set(entityName(owner.name)), calls(values))
+        DefinitionOrder.Statement(item, DefinitionOrder.Kind.Definition, used(values) ++ owner.superclass.map(superclass => entityName(superclass.name)),
+          Set(entityName(owner.name)), calls(values))
       case BeExpressionUnsupported.OfClass(className) =>
         DefinitionOrder.Statement(item, DefinitionOrder.Kind.Definition, Set.empty, Set(entityName(className)), opaque = true)
       case source: BeExpressionUnsupported if source.definition.nonEmpty =>

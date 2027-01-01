@@ -71,7 +71,7 @@ private[conversion] object PythonUnsupported {
     case definition: PythonFunctionDef[Normalized] => function(definition)
     case definition: PythonClassDef[Normalized] =>
       Option.when(definition.decorators.nonEmpty)(Reason.ClassDecorators)
-        .orElse(Option.when(definition.bases.nonEmpty)(Reason.Inheritance))
+        .orElse(Option.when(definition.bases.size > 1 || !definition.bases.forall(_.isInstanceOf[PythonName[?]]))(Reason.OneSuperclass))
         .orElse(classShape(definition))
     case _ => None
   }

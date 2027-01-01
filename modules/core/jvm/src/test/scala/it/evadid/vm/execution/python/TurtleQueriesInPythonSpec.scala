@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.execution.turtle.{TurtleCommand, TurtlePathBuilder}
 import it.evadid.vm.execution.unittest.CPythonRuntime
-import it.evadid.vm.execution.{ExecutionLimits, ExecutionOutcome, ProgramLogEntry, ProgramRunRequest}
+import it.evadid.vm.execution.{BeProgramInterpreter, ExecutionLimits, ExecutionOutcome, ProgramLogEntry, ProgramRunRequest}
 import it.evadid.vm.modules.{ModuleCommand, SystemCommand}
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.vm.worker.WorkerCommands.RunProgramRequest
@@ -69,8 +69,10 @@ class TurtleQueriesInPythonSpec extends FunSuite {
   }
 
   test("a circle of a number of steps that is none fails as the interpreter's does") {
-    Seq("0.5", "0", "-3", "2.5").foreach { steps =>
-      val error = PythonConsoleProgram.outcome(ran(s"circle(40, 360, $steps)\n").value) match {
+    Seq("0.5", "0", "-3", "2.5", "1e12").foreach { steps =>
+      val program = s"circle(40, 360, $steps)\n"
+      assertEquals(BeProgramInterpreter.run(ProgrammingState.fromRaw(program, Python, Set(KnownDependencies.turtle)).toBeExpression.expression).status, ExecutionOutcome.Failed(TurtlePathBuilder.invalidSteps), steps)
+      val error = PythonConsoleProgram.outcome(ran(program).value) match {
         case ExecutionOutcome.Failed(message) => message
         case other => fail(s"$steps: $other")
       }

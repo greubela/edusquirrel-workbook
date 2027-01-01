@@ -200,11 +200,8 @@ case class TurtlePathBuilder[T: Fractional](
       case ArcLeft(radius, extent) => arcLeft(radius, extent)
       case ArcRight(radius, extent) => arcRight(radius, extent)
       case Circle(radius, extent, steps) =>
-        val count = steps.map { value =>
-          val number = value.toDouble
-          require(number.isFinite && number >= 1 && number <= Int.MaxValue && number == math.rint(number), TurtlePathBuilder.invalidSteps)
-          number.toInt
-        }
+        val count = steps.flatMap(value => TurtlePathBuilder.stepCount(value.toDouble))
+        require(count.size == steps.size, TurtlePathBuilder.invalidSteps)
         drawArc(radius, extent.getOrElse(fromInt(360)), turnLeft = true, count)
       case Color(color) => setPenColor(color)
       case Stitch(mode, _, _) => setStitchMode(mode.name.universalInterpretation())
@@ -227,6 +224,12 @@ object TurtlePathBuilder {
 
   /** Why a circle of a number of steps that is none cannot be drawn. */
   val invalidSteps = "Circle steps must be a positive integer"
+
+  /** The steps of a circle a program asks for with the number `steps`; none for a number that is no number of steps
+    * ([[invalidSteps]]).
+    */
+  def stepCount(steps: Double): Option[Int] =
+    Option.when(steps >= 1 && steps <= Int.MaxValue && steps == math.rint(steps))(steps.toInt)
 
   /** Steps, chord length and turn per step of CPython's `turtle.circle(radius, extent)`; shared by the Java `Turtle`. */
   def arcSteps(radius: Double, extent: Double, turnLeft: Boolean, explicitSteps: Option[Int] = None): (Int, Double, Double) = {

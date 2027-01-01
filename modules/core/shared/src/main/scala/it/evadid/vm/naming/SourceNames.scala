@@ -86,7 +86,7 @@ object SourceNames {
     if keptApart(name, language).nonEmpty then apart(name) else name
 
   /** `name` kept apart: with a trailing underscore (`new` → `new_`), which writers and reading add
-    * ([[it.evadid.vm.conversion.intrinsics.IntrinsicSpellings.reservedNames]]).
+    * ([[it.evadid.vm.conversion.intrinsics.SharedOperations.reservedNames]]).
     */
   def apart(name: String): String = name + "_"
 
