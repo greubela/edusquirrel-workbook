@@ -47,7 +47,7 @@ final class CodeComponentDiagram(
   private lazy val allLibraries = ProgrammingStateConverter.libraryUmlDiagram(language, KnownDependencies.all.toSet)
 
   /** The «library» boxes of the answer's own dependencies and of the other libraries it uses. */
-  private val libraryClasses = state.map(_.availableDependencies).distinct.combineWith(analysis.usedFunctions).map(allLibraries.ofProgram(_, _))
+  private val libraryClasses = state.map(_.availableDependencies).distinct.combineWith(analysis.usedPaths).map(allLibraries.ofProgram(_, _))
   private val structureButtonsShown = umlConfig.map(_.showStructureButtons).distinct
 
   /** Whether the program has no class or module code to choose, which only adding a class changes. */
@@ -83,7 +83,7 @@ final class CodeComponentDiagram(
     editable = structureReady,
     mainFlags = mainFlags,
     resets = Some(resets),
-    unused = Some(UmlStructureSelector.Unused(analysis.usedFunctions, unusedDetails)))
+    unused = Some(UmlStructureSelector.Unused(analysis.usedPaths, unusedDetails)))
 
   /** UML Mode's class diagram, its classes side by side; choosing an entry opens it in Class Mode. */
   def element: Element =

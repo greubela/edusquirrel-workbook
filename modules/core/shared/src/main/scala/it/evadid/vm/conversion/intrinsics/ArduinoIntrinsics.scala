@@ -34,7 +34,7 @@ private[evadid] object ArduinoIntrinsics extends NamedIntrinsicTheme {
 
   /** The functions' calls; constants are [[fields]], written by each writer. */
   override val spellings: Seq[IntrinsicSpelling] = ArduinoFunctionality.operations.filterNot(_.isConstant).flatMap { operation =>
-    val meaning = IntrinsicTheme.operation(BeIntrinsic.Arduino, ArduinoFunctionality.moduleName, operation.name)
+    val meaning = IntrinsicTheme.shared(Seq(ArduinoFunctionality.moduleName, operation.name))
     Seq(Python, Java, ArduinoC).map(language => IntrinsicSpelling(language, spelling(language, operation), Some(operation.parameters.size), None, meaning))
   }
 }

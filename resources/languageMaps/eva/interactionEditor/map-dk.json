@@ -800,7 +800,7 @@
   "Message-Pattern-java-lift-nested-methods": "En metode erklæret inde i en metode bliver en selvstændig metode, opkaldt efter begge (outer_inner), før den ydre metode.",
   "Message-Pattern-java-loop-variable-kept": "Javas løkkevariabel findes kun i sin løkke: en variabel, der også bruges uden for den, sættes fra en ny tæller (i2) i hvert gennemløb.",
   "Message-Pattern-java-move-main-methods-to-global-code": "En klasse med en main-metode indeholder global kode: dens statiske medlemmer og main bliver global kode.",
-  "Message-Pattern-java-loop-over-characters": "Løkker over toCharArray() og split(\"\") løber over WorkbookHelper.characters(…). Her tæller en emoji som ét tegn, og en tom tekst har ingen tegn; split(\"\") giver én tom tekst for den.",
+  "Message-Pattern-java-loop-over-characters": "Løkker over split(\"\") løber over WorkbookHelper.characters(…). Her tæller en emoji som ét tegn, og en tom tekst har ingen tegn; split(\"\") giver én tom tekst for den.",
   "Message-Pattern-java-non-counting-for-to-while": "En for-løkke, der ikke tæller med et helt trin mod en grænse med <, <=, > eller >= (for eksempel i != 3), bliver til en while-løkke.",
   "Message-Pattern-java-printed-values-joined": "Java udskriver én værdi pr. kald: udskrivning af flere værdier skrives som én tekst sammensat med mellemrum og forbliver sådan.",
   "Message-Pattern-java-untyped-as-object": "Java kræver typer: en parameter eller et resultat uden entydig type skrives som Object.",

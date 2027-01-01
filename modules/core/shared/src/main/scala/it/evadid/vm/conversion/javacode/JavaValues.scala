@@ -13,6 +13,7 @@ import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeClassReference, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeSuperInstance, BeUseValue}
 import it.evadid.vm.conversion.cfamily.WholeDivision
+import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.intrinsics.{ArduinoIntrinsics, IntrinsicSpellings, OperatorIntrinsics, SystemIntrinsics, TextIntrinsics}
 import it.evadid.vm.modules.{ArduinoFunctionality, DictFunctionality, ListFunctionality, RobotFunctionality, SetFunctionality, SystemFunctionality}
 import it.evadid.vm.naming.{BeEntityName, NamingStyle, SourceNames}
@@ -199,7 +200,7 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
       case Some(BeIntrinsic.Turtle) => spelled(Seq("turtle", definition.universalName), call.arguments.size)
       case Some(BeIntrinsic.Arduino) => ArduinoFunctionality.qualified(definition).get
       case Some(BeIntrinsic.Robot) => s"${RobotFunctionality.moduleName}.$name"
-      case Some(BeIntrinsic.FetchText) => spelled(Seq(definition.universalName), call.arguments.size)
+      case Some(intrinsic) if KnownDependencies.javaCall(intrinsic).nonEmpty => KnownDependencies.javaCall(intrinsic).get
       case _ if call.signature.owner.isEmpty && !scope.insideMain &&
         moduleFunctions(definition.universalName) => "Main." + name
       case _ => definition.kind match {

@@ -44,6 +44,11 @@ private[conversion] object PythonParsedReading extends ParsedReading[PythonModul
     case _ => None
   }
 
+  override def importedNames(read: SourceProgram[PythonModule[Parsed]]): Map[String, Seq[String]] =
+    read.program.globalCode.flatMap(_.statements).collect { case statement: PythonImportFrom[?] if statement.level == 0 =>
+      statement.written.map((name, member) => name -> Seq(statement.module, member))
+    }.flatten.toMap
+
   override def classes(read: SourceProgram[PythonModule[Parsed]]): Vector[(String, SourceSpan)] =
     read.program.globalCode.flatMap(_.statements).collect { case owner: PythonClassDef[?] => owner.name -> owner.span }
 

@@ -15,7 +15,7 @@ import java.util.UUID
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.UiIcon
 import it.evadid.homepage.webElements.editor.code.eva.program.ProgramRunState
-import it.evadid.vm.code.defining.{BeDependency, SharedFunction}
+import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.uml.*
 import it.evadid.vm.conversion.layer.StructurePath
 
@@ -174,7 +174,7 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
     */
   private def libraryMembers(origin: UmlClassOrigin, umlClass: Signal[UmlClass], use: UmlStructureSelector.Unused): Modifier[HtmlElement] = {
     val opened = use.shown.signal.map(_.exists(origin.ofLibraries)).distinct
-    val members = visible(umlClass.map(_.members)).combineWith(use.functions, opened).map(LibraryMembers.of(_, _, _)).distinct
+    val members = visible(umlClass.map(_.members)).combineWith(use.paths, opened).map(LibraryMembers.of(_, _, _)).distinct
     Seq(compartments(origin, umlClass, members.map(_.listed)),
       child.maybe <-- members.map(found => Option.when(found.canHide)(found.unused)).distinct.map(_.map(count =>
         button(tpe := "button", cls := "uml-class__unused",
@@ -268,8 +268,8 @@ object UmlStructureSelector {
   /** The functions whose rows end in a button resetting them to the exercise's template, and what a click resets. */
   final case class Resets(entries: Signal[Set[UmlEntityKey]], reset: Observer[UmlEntityKey])
 
-  /** What the program calls, and the libraries whose unused members show too, which a library box's row changes. */
-  final case class Unused(functions: Signal[Set[SharedFunction]], shown: Var[Set[BeDependency]])
+  /** The library members the program uses ([[UmlMember.isUsed]]), and the libraries whose unused members show too, which a library box's row changes. */
+  final case class Unused(paths: Signal[Set[Seq[String]]], shown: Var[Set[BeDependency]])
 
   /** Stereotypes and hints of read-only boxes, the hint of implied members and the diagram's button labels, by
     * `ClassDiagram` entry of the interaction-editor map.
