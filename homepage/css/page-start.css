@@ -1,0 +1,46 @@
+@import url("generic/colors.css");
+@import url("generic/dimensions.css");
+@import url("generic/typography.css");
+
+/* The start image of every page (homepage/app.html): the site's name above a bar that moves while the client loads.
+   It shows no part of the page to come, and the page replaces it. */
+.page-start {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    gap: var(--space-md);
+    margin: 0;
+    background: var(--color-background-neutral);
+    color: var(--textcolor-regular);
+    font-family: var(--font-family-base);
+    font-size: var(--font-size-xl);
+    font-weight: var(--font-weight-bold);
+}
+
+.page-start__bar {
+    height: var(--space-xs);
+    overflow: hidden;
+    border-radius: var(--radius-pill);
+    background: var(--color-background-colored);
+}
+
+/* It moves by transform alone, which browsers animate even while the client's script is busy. */
+.page-start__bar::before {
+    content: "";
+    display: block;
+    width: 40%;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--color-background-colored-accented);
+    animation: page-start-bar 1.2s ease-in-out infinite alternate;
+}
+
+/* From the left end of the bar to its right one: 60% of the bar's width is 150% of the moving part's. */
+@keyframes page-start-bar {
+    to { transform: translateX(150%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .page-start__bar::before { animation: none; }
+}

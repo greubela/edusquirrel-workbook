@@ -115,7 +115,7 @@
 }
 
 .slide-deck-container {
-    margin: var(--space-md);
+    margin-block: var(--space-md);
     display: flex;
     flex-direction: column;
     gap: var(--space-md);
@@ -219,7 +219,7 @@
 .workbook-column-panel__arrow { font-size: var(--font-size-xl); line-height: 1; }
 
 @media (max-width: 768px) {
-    .slide-deck-container { margin: var(--space-sm); }
+    .slide-deck-container { margin-block: var(--space-sm); }
 }
 
 @media (max-width: 640px) {

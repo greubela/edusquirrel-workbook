@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.javacode
 
+import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.conversion.layer.Program
 import it.evadid.vm.diagnostics.UnsupportedReason as Reason
 import it.evadid.vm.conversion.intrinsics.{ConversionIntrinsics, OperatorIntrinsics}
@@ -141,9 +142,9 @@ private[conversion] object JavaUnsupported {
     case JavaNew(_, javaType, _, _) if unsupportedType(javaType).nonEmpty => unsupportedType(javaType)
     case JavaCast(_, javaType, _) if ConversionIntrinsics.javaCast(JavaTypeLowering.castName(javaType)).isEmpty =>
       Some(Reason.Construct(s"(${javaType.spelling}) ..."))
-    case JavaUnary(_, operator, _) if OperatorIntrinsics.readCFamily(operator.symbol).isEmpty => Some(Reason.Operator(operator.symbol))
+    case JavaUnary(_, operator, _) if OperatorIntrinsics.read(AppLanguage.Java, operator.symbol).isEmpty => Some(Reason.Operator(operator.symbol))
     case JavaBinary(_, _, JavaBinaryOperator.UnsignedShiftRight, _) => Some(Reason.Operator(">>>"))
-    case JavaBinary(_, _, operator, _) if OperatorIntrinsics.readCFamily(operator.symbol).isEmpty => Some(Reason.Operator(operator.symbol))
+    case JavaBinary(_, _, operator, _) if OperatorIntrinsics.read(AppLanguage.Java, operator.symbol).isEmpty => Some(Reason.Operator(operator.symbol))
     case _ => None
   }
 

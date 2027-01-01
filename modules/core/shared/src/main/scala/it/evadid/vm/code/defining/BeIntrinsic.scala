@@ -116,4 +116,10 @@ enum BeIntrinsic derives upickle.default.ReadWriter {
   @key("DictValues") case DictValues
   /** A new dictionary of another's entries (Python `dict(d)`, Java `new LinkedHashMap<>(d)`). */
   @key("DictFrom") case DictFrom
+
+  /** Whether the intrinsic stands for a whole library, whose operations are told apart by name. */
+  def namesOperations: Boolean = this match {
+    case Turtle | Arduino | Robot => true
+    case _ => false
+  }
 }

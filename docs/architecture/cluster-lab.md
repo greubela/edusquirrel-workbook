@@ -29,12 +29,19 @@ CC BY-SA 4.0.
 
 ## Editor and page (client, `webElements.editor.clustering`)
 
-`ClusterLabEditor` shows the drawing (`ClusterPlot`) in the modes Data, Cluster and Analyze (`EditorModes` with
+`ClusterLabEditor` shows the drawing in the modes Data, Cluster and Analyze (`EditorModes` with
 `ClusterLabMode`); `ClusterLabTabs` holds its side tabs, `ClusterLabRun` the signals derived from the experiment. Data
 draws the points as they are and changes them by clicks, while its view stays in place (`ClusterView.following`); the other modes draw them normalised. Cluster moves through a
 run with a `StepNavigator`; clicks change the start centres only at step 0, as only there they are what is drawn.
 Switching the data set or the normalised axes replaces chosen centres by drawn ones, as they had their place among the
 old points. The curves over k always use drawn start centres. Every drawing downloads as an image (`SvgImage`).
+
+Every drawing of points, in the lab and in tasks, is one `PointPlot`. What it shows is a value of core, `PointDrawing`:
+the points with their group and number, the part of the plane, the size of the points and, each only if given, axes,
+hulls, centres with their regions, and a new point with its neighbours. What only makes sense with a part is in that
+part (the grid in the axes, the regions in the centres), so that all parts combine freely. The model makes the value
+(`ClusterLabDisplay.drawing`, `PointGroupsInteraction.drawing`, `NearestNeighbours.drawing`). Clicks are no part of it:
+each caller adds its own and asks `PointPlot.pointer` for the place. In every plane y runs upwards.
 
 The page is `homepage/editor/cluster-lab/` (`SiteEditor.ClusterLab`); `?mode=data|cluster|analyze` shows one mode. It
 starts through `EditorPageStartup.withoutAnswers`, which signs nobody in. Colours of the clusters: `--color-cluster-0` …

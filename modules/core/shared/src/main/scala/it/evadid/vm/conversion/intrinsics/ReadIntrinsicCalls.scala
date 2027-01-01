@@ -12,14 +12,14 @@ import it.evadid.vm.conversion.neutral.NeutralStatement as S
 import it.evadid.vm.conversion.layer.SameTypePattern
 import it.evadid.vm.naming.SourceNames
 
-/** Module 5: calls `language` writes for a shared built-in or library function ([[IntrinsicSpellings]]) become their
+/** Module 5: calls `language` writes for a shared built-in or library function ([[SharedOperations]]) become their
   * shared meaning, e.g. Java's `Math.pow(a, b)` becomes `a ** b` and Python's `math.sqrt(x)` the shared `sqrt(x)`;
-  * constants written as names or fields ([[IntrinsicField]]: `Math.PI`, `HIGH`) become calls without arguments. Names a
-  * built-in takes ([[IntrinsicSpellings.reservedNames]]) are the built-in's alone: a function, class or variable the
+  * constants written as names or fields ([[SharedOperations.constant]]: `Math.PI`, `HIGH`) become calls without arguments. Names a
+  * built-in takes ([[SharedOperations.reservedNames]]) are the built-in's alone: a function, class or variable the
   * program defines so at module level is renamed with a trailing underscore wherever it stands (a function `len` and
   * its calls become `len_`), as writers keep such names apart ([[SourceNames.identifier]]). A method or field keeps
   * its name, as it is reached through its class or instance. Only a library the program holds as its own
-  * definitions (Java's `WorkbookHelper`) shadows the spellings that name it ([[IntrinsicSpelling.shadowedBy]]).
+  * definitions (Java's `WorkbookHelper`) shadows the calls of it ([[SharedOperations.meaning]]).
   */
 private[conversion] final case class ReadIntrinsicCalls(language: ProgrammingLanguage) extends SameTypePattern[NeutralProgram] {
   override val id = s"intrinsics-read-${PipelineSteps.languagePrefix(language)}"
@@ -43,16 +43,15 @@ private[conversion] final case class ReadIntrinsicCalls(language: ProgrammingLan
       case definition: S.ClassDef => definition.name
     }.toSet
 
-    /** A constant the language writes as a name or field ([[IntrinsicField]]) as its call, unless `defined` shadows it. */
+    /** A constant the language writes as a name or field ([[SharedOperations.constant]]) as its call, unless `defined` shadows it. */
     object Constant {
       def unapply(value: NeutralExpression): Option[NeutralExpression] = written(value)
-        .flatMap(IntrinsicSpellings.field(language, _)).map(field => E.Call(field.meaning, Nil))
+        .flatMap(SharedOperations.constant(language, _))
     }
 
     NeutralTree.rewriteExpressions(program) {
       case Constant(call) => call
-      case call@E.Call(path, arguments) if IntrinsicSpellings.meaning(language, path, arguments, defined).nonEmpty =>
-        IntrinsicSpellings.meaning(language, path, arguments, defined).get
+      case call@E.Call(path, arguments) => SharedOperations.meaning(language, path, arguments, defined).getOrElse(call)
     }
   }
 
@@ -62,7 +61,7 @@ private[conversion] final case class ReadIntrinsicCalls(language: ProgrammingLan
     * alone, which the binder's scopes decide, so it keeps its name.
     */
   private def keptApart(program: NeutralProgram): NeutralProgram = {
-    val reserved = IntrinsicSpellings.reservedNames(language)
+    val reserved = SharedOperations.reservedNames(language)
     val clashing = program.statements.flatMap {
       case definition: S.FunctionDef => Seq(definition.name)
       case definition: S.ClassDef => Seq(definition.name)
@@ -84,7 +83,7 @@ private[conversion] final case class ReadIntrinsicCalls(language: ProgrammingLan
     }
   }
 
-  /** A name or a member of a name as its path, as constants are written ([[IntrinsicField]]). */
+  /** A name or a member of a name as its path, as constants are written ([[SharedOperations.constant]]). */
   private def written(value: NeutralExpression): Option[Seq[String]] = value match {
     case E.Name(name) => Some(Seq(name))
     case E.Member(E.Name(owner), name) => Some(Seq(owner, name))

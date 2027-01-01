@@ -183,12 +183,12 @@ copies get the current library. Python library code (`PythonLibraryCode.masked`)
 copies are user code. Writing never puts a library's class into a program's text: Java's come with the BlueJ project, Python's `Arduino` and `Robot`
 (`KnownDependencies.pythonClass`), which no Python module provides as `turtle` provides the turtle, with the downloaded file (`ProjectLayout`).
 Reading such a file takes them out again (`ParsedReading.withoutLibraryClasses`) and runs bind their own. A class pasted into the editor
-is not read as a file: it stays in the text and hides the run's own. `IntrinsicSpellings` defines each built-in once with its Java, Python and Snap spellings (themes: operators, math, text, conversions, collections, Turtle, System);
-Turtle and System are read by name (`IntrinsicSpellings.named`: `fd`, `Turtle.turnRight`, `System.out.println`), so a
+is not read as a file: it stays in the text and hides the run's own. `SharedOperations` holds each built-in and operator once, with its signature, its notation in every language and its behaviour ([language profile](language-profile.md#rules));
+Turtle and System are read by name (`SharedOperations.named`: `fd`, `Turtle.turnRight`, `System.out.println`), so a
 Turtle definition of that name shadows them, in any case and notation (`Turtle.setheading` reads like `Turtle.setHeading`);
-console output's names are reserved, so a program's own `print` or `println` is renamed on reading (`IntrinsicSpellings.reservedNames`).
+console output's names are reserved, so a program's own `print` or `println` is renamed on reading (`SharedOperations.reservedNames`).
 Java's `Turtle` class names every method in camelCase (`setHeading`, `penSize`, `hideTurtle`, getters `getX`/`getY` for `xcor`/`ycor`; `goto`, reserved in Java,
-is `setPosition`), while Python keeps its turtle module's names (`setheading`, `pensize`); the Java spellings live in
+is `setPosition`), while Python keeps its turtle module's names (`setheading`, `pensize`); the Java names live in
 `TurtleIntrinsics`. Console output is one table, `SystemFunctionality.outputs`.
 
 - `print(i, end=" ")` (`PythonToNeutral.printEnding`, literal `end` only) is Java `System.out.print(i + " ")`; `sep=`
@@ -500,14 +500,14 @@ never by guessing: `ProgrammingStateConverter.completions(state, module, offset)
   ([`Scopes`](../../modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/Scopes.scala)), `this`/`self`,
   fields, method results, class names and Python library modules. An undeclared type offers nothing.
 - Members come from the declarations of the program's modules and its libraries' API stubs (bases included, private
-  ones only within their class); a built-in value's from the binder's method tables (`IntrinsicSpellings.methodsOf`), so
+  ones only within their class); a built-in value's from the operations' methods (`SharedOperations.methodsOf`), so
   only operations with a shared form are offered, spelled by the language's writer.
 - Receivers resolve over the declarations, not through binding: the code being written does not bind.
 - Where no receiver and dot precede the cursor (and it is in no comment, literal or number, `MemberAccess.writesName`),
   the names in scope are offered instead (`MemberCompletion.names`): locals and parameters (Python's include names
   assigned without a hint and `for` targets), the enclosing classes' members where Java names them alone, the
   program's functions, variables and classes, its libraries' classes, modules and Python `builtins`, the shared
-  built-ins the language calls by a name or a class (`IntrinsicSpellings.calls`, minus names of libraries the program
+  built-ins the language calls by a name or a class (`SharedOperations.calls`, minus names of libraries the program
   lacks), and the language's keywords (`SourceNames.reservedWords`). The editor asks for these on Ctrl+Space only; a
   typed dot asks for members.
 - In the editor (`CodeMirrorRuntime.completion`), Enter and Tab accept the selected option as IntelliJ does: a method

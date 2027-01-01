@@ -19,7 +19,7 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.util.{Failure, Random, Success}
 
 /** The cluster lab's side tabs ([[ClusterLabEditor]]): one for each of its modes, and what its drawing shows. */
-final class ClusterLabTabs(fullInfo: FullInfo, answer: Var[ClusterExperiment], found: ClusterLabRun, shown: Var[ClusterPlot.Display]) {
+final class ClusterLabTabs(fullInfo: FullInfo, answer: Var[ClusterExperiment], found: ClusterLabRun, shown: Var[ClusterLabDisplay]) {
   private val groups = Var(3)
 
   private def t(label: LanguageMapContentId): Signal[String] = fullInfo.signals.textSignal(label)
@@ -194,9 +194,9 @@ final class ClusterLabTabs(fullInfo: FullInfo, answer: Var[ClusterExperiment], f
       thead(tr(th(text <-- t(InteractionEditorLabel.ClusterLab("Cluster"))), th(text <-- t(InteractionEditorLabel.ClusterLab("Points"))),
         th(text <-- t(InteractionEditorLabel.ClusterLab("CenterColumn"))))),
       tbody(run.result.centers.zip(run.result.members(run.data.points)).zipWithIndex.map { case ((center, members), i) => tr(
-        td(span(cls := s"cluster-lab__swatch cluster-color-$i"), (i + 1).toString),
+        td(span(cls := s"cluster-lab__swatch ${PointPlot.colorClass(i)}"), (i + 1).toString),
         td(members.size.toString),
-        td(s"(${ClusterPlot.number(center.x)}; ${ClusterPlot.number(center.y)})"))
+        td(s"(${PointPlot.number(center.x)}; ${PointPlot.number(center.y)})"))
       })))))
 
   /** The Analyze tab: the figures over k, the merges of a hierarchical clustering or the distances of k-means compared, and
@@ -234,7 +234,7 @@ final class ClusterLabTabs(fullInfo: FullInfo, answer: Var[ClusterExperiment], f
 
   /** What the drawing shows beside the points. */
   def display: Element = {
-    def row(label: LanguageMapContentId, on: ClusterPlot.Display => Boolean, set: (ClusterPlot.Display, Boolean) => ClusterPlot.Display) =
+    def row(label: LanguageMapContentId, on: ClusterLabDisplay => Boolean, set: (ClusterLabDisplay, Boolean) => ClusterLabDisplay) =
       t(label) -> switch(shown.signal.map(on), chosen => shown.update(set(_, chosen)))
 
     SideTabControls.panel(SideTabControls.card(fullInfo, InteractionEditorLabel.ClusterLab("CardDisplay"), SideTabControls.fields(

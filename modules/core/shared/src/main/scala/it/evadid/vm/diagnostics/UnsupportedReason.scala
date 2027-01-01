@@ -196,7 +196,6 @@ enum UnsupportedReason derives ReadWriter {
   case TurtleClassConflict
   case DuplicateJavaFunction(name: String)
   case MainClassBesideModule
-  case JavaValueCount(name: String)
   case NoJavaForm(call: String)
   case NoArduinoForm(construct: String)
   /** An Arduino C struct: its type, definition or member access (not supported for now). */

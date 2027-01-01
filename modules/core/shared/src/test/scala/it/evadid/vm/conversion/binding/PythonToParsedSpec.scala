@@ -47,6 +47,12 @@ class PythonToParsedSpec extends FunSuite {
       S.AssignMember(E.Name("self_less"), "value", E.Literal("3"))))
   }
 
+  // Read twice at each depth, these would take 2^30 steps.
+  test("calls nested deeply in each other are read once each") {
+    def nested(innermost: E, outer: E => E) = Seq(S.Evaluate(Iterator.iterate(innermost)(outer).drop(30).next()))
+    assertEquals(parse("f(" * 30 + "1" + ")" * 30 + "\n"), nested(E.Literal("1"), inner => E.Call(Seq("f"), Seq(inner))))
+  }
+
   test("bridge and library imports are dropped while other imports remain visible as unsupported") {
     assertEquals(parse("import turtle\nfrom typing import Any\nfrom datetime import date\nimport math\nfrom random import random\n"), Seq.empty)
     assertEquals(parse("import os\n"), Seq(S.Unsupported("import os", UnsupportedReason.Imports, unparsable = false)))
