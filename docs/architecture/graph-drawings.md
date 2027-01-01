@@ -1,6 +1,6 @@
 # Graph drawings
 
-Boxes with arrows between them, such as Eva's class diagram and a workbook's section graph, are one problem: nodes of
+Boxes with arrows between them, such as Eva's class diagram and a workbook's section graph and path, are one problem: nodes of
 known size and directed edges in, places and courses out. The problem, its solution and its looks are separate, so
 each can change alone.
 
@@ -11,6 +11,7 @@ each can change alone.
 | [`LayeredLayout`](../../modules/core/shared/src/main/scala/it/evadid/core/datastructures/graph/LayeredLayout.scala) | core | The method: boxes in layers |
 | [`CompactLayout`](../../modules/core/shared/src/main/scala/it/evadid/core/datastructures/graph/CompactLayout.scala) | core | Moves the boxes and lines of another method's drawing closer together |
 | [`LinearProgram`](../../modules/core/shared/src/main/scala/it/evadid/core/datastructures/graph/LinearProgram.scala) | core | Finds the places `CompactLayout` asks for |
+| [`RightwardLayout`](../../modules/core/shared/src/main/scala/it/evadid/core/datastructures/graph/RightwardLayout.scala) | core | Turns another method's drawing to run to the right |
 | [`ArrowType`](../../modules/core/shared/src/main/scala/it/evadid/core/datastructures/graph/ArrowType.scala) | core | Heads and dashes of an arrow (UML's or `Custom`) and its SVG paths |
 | [`GraphPane`](../../modules/client/src/main/scala/it/evadid/homepage/webElements/basic/GraphPane.scala) | client | Measures boxes of any content, has them placed and draws the arrows |
 
@@ -23,8 +24,8 @@ each can change alone.
 - **Layered layout:** each connected part in layers, a node below all it depends on, ordered for few crossings, lines
   running around boxes; the parts side by side in rows, layers and rows broken at the available width, which lines
   passing a full row may exceed. It is direct arithmetic without randomness, so equal diagrams look equal and a change
-  moves little. `LayeredLayout.layers` is also the rule for the columns of the section path (`SectionDependencies.rows`).
-- **Compacting:** both drawings compact the layered one, first sideways, then upwards. Everything keeps its order and
+  moves little.
+- **Compacting:** all drawings compact the layered one, first sideways, then upwards. Everything keeps its order and
   lines their shape; distances (`GraphSpacing`), siblings at one height and a box centred over those below it are the
   bounds and the goal of a linear program. `LinearProgram` solves it by the simplex method on arrays changed in place,
   the one exception to the state rule, for speed: a dozen boxes take some milliseconds, 65 about 170. Without

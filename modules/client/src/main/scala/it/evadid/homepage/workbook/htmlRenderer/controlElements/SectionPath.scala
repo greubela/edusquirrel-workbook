@@ -1,6 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.controlElements
 
 import com.raquo.laminar.api.L.*
+import it.evadid.core.datastructures.graph.{CompactLayout, GraphLayout, GraphSpacing, LayeredLayout, RightwardLayout}
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.basic.Collapsible
 import it.evadid.workbook.abstractions.WorkbookLabel
@@ -10,10 +11,9 @@ import it.evadid.workbook.elements.structure.{SectionDependencies, Workbook, Wor
 /** The header's section path below the title, an overview of the whole workbook beside the rail's [[SectionMenu]]
   * (for teachers, docs/lookandfeel/workbook-navigation.md): each section an oval with its task points
   * ([[SectionMenu.taskPoints]]), below it the section's number, for the current section followed by as much of its
-  * title as fits, the whole title on hover or focus. Sections stand side by side in reading order, or, where their
-  * dependencies are not linear, in columns by them ([[SectionDependencies.rows]]), so sections that may be done in
-  * either order stand one above the other. A small
-  * chevron below collapses it; the page's display settings keep that state. A workbook with one section has no path.
+  * title as fits, the whole title on hover or focus. Sections stand side by side in reading order or, where their
+  * [[SectionDependencies]] are not linear, as the [[SectionGraph]] turned to run rightwards, its lines without heads. A
+  * small chevron below collapses it; the page's display settings keep that state. A workbook with one section has no path.
   */
 private[controlElements] case class SectionPath(fullInfo: FullInfo, workbook: Workbook) {
 
@@ -61,11 +61,9 @@ private[controlElements] case class SectionPath(fullInfo: FullInfo, workbook: Wo
     )
   }
 
-  /** One section per column in reading order; where the dependencies are not linear, their rows. */
-  private def columns: Seq[Seq[WorkbookSection]] = {
-    val dependencies = SectionDependencies(workbook.sections)
-    if dependencies.isLinear then workbook.sections.map(Seq(_)) else dependencies.rows
-  }
+  private def sections: Seq[Element] =
+    if SectionDependencies(workbook.sections).isLinear then workbook.sections.map(slot)
+    else Seq(SectionGraphPane(fullInfo, workbook, SectionPath.layout, cornerRadius = 8, head = None)(slot).getDomElement())
 
   private val label: Signal[String] = fullInfo.signals.textSignal(WorkbookLabel.WorkbookNavigation("Sections"))
 
@@ -77,8 +75,14 @@ private[controlElements] case class SectionPath(fullInfo: FullInfo, workbook: Wo
       idAttr := collapsible.bodyId,
       hidden <-- collapsed,
       aria.label <-- label,
-      columns.map(column => div(cls := "section-path__column", column.map(slot)))
+      sections
     ),
     collapsible.toggle(cls := "section-path-toggle", aria.label <-- label, title <-- label)
   ))
+}
+
+private object SectionPath {
+  /** A line passes an oval half a gap away, below the oval's label. */
+  private val spacing = GraphSpacing(gap = 44, headRoom = 12, trackGap = 6)
+  private val layout: GraphLayout = RightwardLayout(CompactLayout(LayeredLayout(spacing), spacing))
 }
