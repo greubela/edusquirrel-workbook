@@ -284,7 +284,7 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
     */
   private def listOperation(call: BeFunctionCall, scope: JavaScope): String = {
     val element = call.funcDef.intrinsic match {
-      case Some(BeIntrinsic.ListOf | BeIntrinsic.ListFilled | BeIntrinsic.ListFrom) => call.funcDef.outputs.get.variableType match {
+      case Some(BeIntrinsic.ListOf | BeIntrinsic.ListFilled | BeIntrinsic.ListTable | BeIntrinsic.ListFrom) => call.funcDef.outputs.get.variableType match {
         case BeDataType.ListType(item) => item
         case _ => BeDataType.AnyType
       }
@@ -304,6 +304,8 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
       case (BeIntrinsic.ListOf, Nil) => "new ArrayList<>()"
       case (BeIntrinsic.ListOf, items) => s"new ArrayList<>(List.of(${items.map(item).mkString(", ")}))"
       case (BeIntrinsic.ListFilled, Seq(length, filler)) => s"new ArrayList<>(Collections.nCopies(${index(length)}, ${item(filler)}))"
+      case (BeIntrinsic.ListTable, Seq(rows, columns, filler)) =>
+        s"WorkbookLists.table(${index(rows)}, ${index(columns)}, ${asNumber(filler, call.funcDef.inputs.last.variableType, scope)})"
       case (BeIntrinsic.ListFrom, Seq(collection)) => s"new ArrayList<>(${value(collection, scope)})"
       case (other, _) => throw IllegalArgumentException(s"$other is not a list operation")
     }

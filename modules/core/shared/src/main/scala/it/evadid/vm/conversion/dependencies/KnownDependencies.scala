@@ -100,6 +100,17 @@ object KnownDependencies {
       |        return characters;
       |    }
       |}""".stripMargin))
+  /** Java's table of rows that are changed on their own, which `Collections.nCopies` of a row does not give. */
+  val workbookLists: BeDependency = BeDependency(BeEntityName.fromLiteral("WorkbookLists"), Map(Java ->
+    """class WorkbookLists {
+      |    static <T> java.util.List<java.util.List<T>> table(int rows, int columns, T value) {
+      |        java.util.List<java.util.List<T>> table = new java.util.ArrayList<>();
+      |        for (int row = 0; row < rows; row++) {
+      |            table.add(new java.util.ArrayList<>(java.util.Collections.nCopies(columns, value)));
+      |        }
+      |        return table;
+      |    }
+      |}""".stripMargin))
   /** The Java call that gives a text's characters, which Java loops over ([[BeForEach]]). */
   val textCharacters: Seq[String] = Seq("WorkbookText", "characters")
   val randomInteger: BeDependency = BeDependency(BeEntityName.fromLiteral("WorkbookRandom"), Map(
@@ -146,6 +157,7 @@ object KnownDependencies {
       stubs = Map(Python -> Seq(LibraryStub(LibraryStubs.pythonFetchText, Some("fetch_text")))), optional = true),
     // Its Java class also gives a text's characters, which Java loops over (requiredBy).
     Entry("WorkbookText", workbookText, Seq(BeIntrinsic.TextSplit, BeIntrinsic.TextIsLetters)),
+    Entry("WorkbookLists", workbookLists, Seq(BeIntrinsic.ListTable)),
     Entry("RandomInteger", randomInteger, Seq(BeIntrinsic.RandomInteger),
       stubs = Map(Python -> Seq(LibraryStub(LibraryStubs.pythonRandom, Some("random"))))),
     Entry("ListIndexOf", listIndexOf, Seq(BeIntrinsic.ListIndexOf)),

@@ -81,6 +81,8 @@ class PythonUnsupportedSyntaxSpec extends FunSuite {
     assertUnsupported(
       "x = 1 if True else 2" -> "Conditional expressions",
       "xs = [i * 2 for i in range(3) if i > 0]" -> "Comprehensions",
+      "xs = [[i] * 2 for i in range(3)]" -> "Comprehensions",
+      "def size():\n    return 2\nxs = [[0] * size() for _ in range(3)]" -> "The sizes and the value of a table cannot call functions",
       "xs = {i: i for i in range(3)}" -> "Comprehensions",
       "xs = {i for i in range(3)}" -> "Comprehensions",
       "total = sum(i for i in range(3))" -> "Comprehensions",

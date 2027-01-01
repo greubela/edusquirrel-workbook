@@ -473,6 +473,18 @@ object BeProgramInterpreter {
             if length != math.rint(length) || length < 0 then throw IllegalArgumentException(s"A list cannot have ${text(arguments.head)} items.")
             if length > maxListItems then limited
             else created(Stored.ListItems(Vector.fill(length.toInt)(arguments(1))))
+          case BeIntrinsic.ListTable =>
+            val sizes = arguments.take(2).map(number)
+            if sizes.exists(size => size != math.rint(size) || size < 0) then
+              throw IllegalArgumentException(s"A table cannot have ${text(arguments.head)} rows and ${text(arguments(1))} columns.")
+            val Seq(rows, columns) = sizes: @unchecked
+            if total + rows * (columns + 1) > maxListItems then limited
+            else {
+              val first = evaluated.collections.size
+              val contents = Vector.fill(rows.toInt)(Stored.ListItems(Vector.fill(columns.toInt)(arguments(2)))) :+
+                Stored.ListItems(Vector.tabulate(rows.toInt)(row => Value.Ref(first + row)))
+              (Value.Ref(first + rows.toInt), evaluated.copy(collections = evaluated.collections ++ contents))
+            }
           case BeIntrinsic.ListGet => (items(position(arguments.head)), evaluated)
           case BeIntrinsic.ListSet => changed(Stored.ListItems(items.updated(position(arguments.head), arguments(1))))
           case BeIntrinsic.ListAppend => grown(Stored.ListItems(items :+ arguments.head))

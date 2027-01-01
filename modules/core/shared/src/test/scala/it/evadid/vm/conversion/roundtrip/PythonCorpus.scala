@@ -233,6 +233,7 @@ object PythonCorpus {
     supported("list of texts", py("names = [\"a\", \"b\"]", "print(names[1])")),
     supported("loop by index", py("items = [7, 8]", "for i in range(len(items)):", "    print(items[i])")),
     supported("list of lists", py("grid = [[1, 2], [3, 4]]", "print(grid[1][0])")),
+    supported("table", py("rows = 2", "grid = [[0] * 3 for _ in range(rows)]", "grid[1][2] = 7", "print(grid[1][2] + grid[0][2])", "print(len(grid[0]))")),
     supported("one cell of a list of lists", py("grid = [[1, 2], [3, 4]]", "grid[1][0] = 5", "grid[0][1] += 2", "print(grid[1][0] + grid[0][1])")),
     supported("multi-line list", py("items = [", "    1,", "    2,", "]", "print(len(items))")),
     supported("changing a list argument", py("def fill(items: list[int]):", "    items.append(1)", "xs: list[int] = []", "fill(xs)", "print(xs)")),

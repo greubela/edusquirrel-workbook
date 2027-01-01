@@ -65,6 +65,8 @@ enum BeIntrinsic derives upickle.default.ReadWriter {
     */
   @key("ListOf") case ListOf
   @key("ListFilled") case ListFilled
+  /** A new list of rows, each a new list with copies of a value (Java `new int[rows][columns]`). */
+  @key("ListTable") case ListTable
   @key("ListGet") case ListGet
   @key("ListSet") case ListSet
   @key("ListAppend") case ListAppend

@@ -228,6 +228,7 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
     call.funcDef.intrinsic.get match {
       case BeIntrinsic.ListOf => arguments.mkString("[", ", ", "]")
       case BeIntrinsic.ListFilled => s"[${arguments(1)}] * ${operand(call.arguments.head, scope)}"
+      case BeIntrinsic.ListTable => s"[[${arguments(2)}] * ${operand(call.arguments(1), scope)} for _ in range(${arguments.head})]"
       case BeIntrinsic.ListGet => s"$list[${arguments.head}]"
       case BeIntrinsic.ListSet => s"$list[${arguments.head}] = ${arguments(1)}"
       case BeIntrinsic.ListIndexOf if ListIntrinsics.functionName(Python, BeIntrinsic.ListIndexOf).nonEmpty =>

@@ -349,6 +349,14 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
 
   private def arguments(parsed: Seq[NeutralExpression]): ParseStep[List[BeExpression]] = ParseStep.traverse(parsed)(expression)
 
+  /** A table of `element`s, or of what its value is. */
+  private def table(made: E.ListTable, element: Option[BeDataType]): ParseStep[BeExpression] =
+    arguments(Seq(made.rows, made.columns, made.value)).map { parts =>
+      if parts.forall(ListFunctionality.recomputable) then
+        ListFunctionality.table(parts.head, parts(1), parts(2), element.getOrElse(ListFunctionality.commonType(parts.drop(2))))
+      else BeExpressionUnsupported(parts.map(written).mkString("[", "][", "]"), Some(language), UnsupportedReason.TableParts)
+    }
+
   /** `parsed` where a value of `expected` type is wanted: a new list takes its item type from there, and so do lists in it. */
   private def typedExpression(parsed: NeutralExpression, expected: BeDataType): ParseStep[BeExpression] = (parsed, expected) match {
     case (list: E.ListOf, ListType(element)) if list.element.isEmpty =>
@@ -357,6 +365,7 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
       length <- expression(list.length)
       value <- expression(list.value)
     } yield ListFunctionality.filled(length, value, element)
+    case (made: E.ListTable, ListType(ListType(element))) if made.element.isEmpty => table(made, Some(element))
     case (set: E.SetOf, SetType(element)) if set.element.isEmpty => arguments(set.items).map(SetFunctionality.of(_, element))
     case (dict: E.DictOf, DictType(key, value)) if dict.types.isEmpty => entries(dict.entries).map(DictFunctionality.of(_, key, value))
     case _ => expression(parsed).flatMap(takenAs(_, expected))
@@ -536,6 +545,7 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
       size <- expression(length)
       item <- expression(value)
     } yield ListFunctionality.filled(size, item, element.map(dataType).getOrElse(ListFunctionality.commonType(List(item))))
+    case made: E.ListTable => table(made, made.element.map(dataType))
     case E.Index(receiver, index, origin, fromEnd) => for {
       list <- expression(receiver)
       position <- indexOf(list, receiver, index, fromEnd)

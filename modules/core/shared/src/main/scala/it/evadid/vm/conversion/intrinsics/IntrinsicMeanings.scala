@@ -65,6 +65,7 @@ private[conversion] object IntrinsicMeanings {
       case ToBoolean => at(T.Conversions, "ToBoolean")
       case ListOf => at(T.Lists, "ListOf")
       case ListFilled => at(T.Lists, "ListFilled")
+      case ListTable => at(T.Lists, "ListTable")
       case ListFrom => at(T.Lists, "ListFrom")
       case ListGet => at(T.Lists, "ListGet")
       case ListSet => at(T.Lists, "ListSet")

@@ -185,6 +185,8 @@ enum UnsupportedReason derives ReadWriter {
   case ArduinoStructs
   case JavaTruthValue
   case ArrayItemsNeeded
+  /** A table's sizes or value call a function, which Python's form would call for every row. */
+  case TableParts
   case SnapLocalVariable(name: String, block: String)
   case SnapRemainder(left: String, right: String)
   case SnapOneProject(count: Int)

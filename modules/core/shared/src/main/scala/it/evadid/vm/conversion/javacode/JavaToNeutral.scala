@@ -608,6 +608,9 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     case JavaArrayCreation(_, elementType, Vector(length), None) =>
       val element = parsedType(elementType)
       E.ListFilled(expression(length, scope), E.Literal(JavaTypeLowering.defaultItem(element).get), Some(element))
+    case JavaArrayCreation(_, elementType, Vector(rows, columns), None) =>
+      val element = parsedType(elementType)
+      E.ListTable(expression(rows, scope), expression(columns, scope), E.Literal(JavaTypeLowering.defaultItem(element).get), Some(element))
     case JavaArrayCreation(_, JavaType.ArrayOf(element), _, Some(JavaArrayInitializer(_, values))) =>
       E.ListOf(values.map(expression(_, scope)), Some(parsedType(element)))
     // The adjusting step leaves no other array creation (JavaUnsupported).

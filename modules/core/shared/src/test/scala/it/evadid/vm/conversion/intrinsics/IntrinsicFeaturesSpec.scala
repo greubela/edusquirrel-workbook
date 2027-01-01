@@ -63,6 +63,10 @@ class IntrinsicFeaturesSpec extends FunSuite {
   test("one cell of a list of lists is set in every language") {
     check("grid = [[1, 2], [3, 4]]\nrow = 1\ngrid[row][0] = 7\ngrid[0][row] += 5\nprint(grid[1][0])\nprint(grid[0][1])\nprint(grid[1][1])\n", "7\n7\n4\n")
   }
+  test("a table's rows are changed on their own, unlike one row repeated") {
+    check("grid = [[0] * 3 for _ in range(2)]\ngrid[0][1] = 5\nprint(grid[0][1])\nprint(grid[1][1])\nprint(len(grid[1]))\n", "5\n0\n3\n")
+    check("grid = [[0] * 3] * 2\ngrid[0][1] = 5\nprint(grid[1][1])\n", "5\n")
+  }
   test("removing a list item returns it as well as changing the list") {
     check("items = [2, 4, 6]\nprint(items.pop(1))\nprint(len(items))\nprint(items[1])\n", "4\n2\n6\n")
   }

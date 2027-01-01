@@ -21,6 +21,7 @@ import it.evadid.vm.types.BeDataType.ListType
   * | `append` | `xs.append(v)` | `xs.add(v)` | `add v to xs` |
   * | `length` | `len(xs)` | `xs.size()`, `xs.length` | `length of xs` |
   * | `contains` | `x in xs` | `xs.contains(x)` | — |
+  * | [[table]] (rows of their own) | `[[v] * m for _ in range(n)]` | `new int[n][m]`, `WorkbookLists.table(n, m, v)` | `reshape v to n m` |
   * | [[from]] (a list or set's items) | `list(xs)` | `new ArrayList<>(xs)` | — |
   * | `slice` (a new list) | `xs[a:b]` | `new ArrayList<>(xs.subList(a, b))` | `list slice xs a b` (own block) |
   * | `remove_at` | `xs.pop(i)`; [[Removal]]: `xs.remove(v)`, `xs.pop()` | `xs.remove(i)` | `delete (i + 1) of xs` |
@@ -43,7 +44,7 @@ object ListFunctionality {
     BeIntrinsic.ListContains -> "contains", BeIntrinsic.ListIndexOf -> "index_of",
     BeIntrinsic.ListRemoveAt -> "remove_at", BeIntrinsic.ListInsert -> "insert", BeIntrinsic.ListSlice -> "slice")
 
-  val intrinsics: Set[BeIntrinsic] = methodNames.keySet + BeIntrinsic.ListOf + BeIntrinsic.ListFilled + BeIntrinsic.ListFrom
+  val intrinsics: Set[BeIntrinsic] = methodNames.keySet + BeIntrinsic.ListOf + BeIntrinsic.ListFilled + BeIntrinsic.ListTable + BeIntrinsic.ListFrom
 
   def isListOperation(function: BeDefineFunction): Boolean = function.intrinsic.exists(intrinsics)
 
@@ -96,6 +97,24 @@ object ListFunctionality {
   def filled(length: BeExpression, value: BeExpression, element: BeDataType): BeFunctionCall = {
     val definition = constructor(BeIntrinsic.ListFilled, List(variable("length", BeDataType.Int), variable("value", element)), element)
     BeFunctionCall(BeCallTarget.Constructor(definition), definition.inputs.zip(List(length, value)).toMap)
+  }
+
+  /** A new list of `rows` new lists, each with `columns` copies of `value`. Unlike [[filled]] with a list, which holds
+    * one list `rows` times, its rows are changed on their own.
+    */
+  def table(rows: BeExpression, columns: BeExpression, value: BeExpression, element: BeDataType): BeFunctionCall = {
+    val definition = constructor(BeIntrinsic.ListTable, List(variable("rows", BeDataType.Int), variable("columns", BeDataType.Int),
+      variable("value", element)), ListType(element))
+    BeFunctionCall(BeCallTarget.Constructor(definition), definition.inputs.zip(List(rows, columns, value)).toMap)
+  }
+
+  /** What may stand in a [[table]]: its text may be computed for every row (Python's comprehension), so only values,
+    * variables, calculations and the sizes and items of lists and texts.
+    */
+  def recomputable(value: BeExpression): Boolean = value.subtree.forall {
+    case call: BeFunctionCall => call.isOperator || call.funcDef.intrinsic.exists(Set(BeIntrinsic.ListLength, BeIntrinsic.ListGet, BeIntrinsic.TextLength,
+      BeIntrinsic.ToInteger, BeIntrinsic.ToNumber))
+    case _ => true
   }
 
   /** A new list of the items of `collection`, a list or a set; a slice already is a new list (Java's

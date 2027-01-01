@@ -193,7 +193,10 @@ Built-in classes `List`, `Set`, `Dict` (`vm/modules/ListFunctionality`, `SetFunc
   other languages write that position (`xs.remove(xs.indexOf(v))`).
 - A part of a text (`BeIntrinsic.TextSlice`) follows a list's: Python `t[a:b]`, Java `t.substring(a, b)`, Snap `text slice`. A part up to
   the text's end (`t[a:]`, `t.substring(a)`) is `TextIntrinsics.toEnd`; bounds outside the text stop the run.
-- Not supported: arrays of arrays made by their sizes (Java `new int[2][3]`; `{{1, 2}, {3, 4}}` is a list of lists), slices with a step, symmetric difference, strict subsets, `del xs[i]`, `d.get(k)`
+- A table (`BeIntrinsic.ListTable`) is a list of new rows, changed on their own: Java `new int[n][m]` (written
+  `WorkbookLists.table(n, m, 0)`), Python `[[0] * m for _ in range(n)]` (the only comprehension read), Snap `reshape`. Its sizes
+  and value call no functions (`ListFunctionality.recomputable`). `[[0] * m] * n` stays one row held n times.
+- Not supported: more than two dimensions made by their sizes, `new int[n][]`, slices with a step, symmetric difference, strict subsets, `del xs[i]`, `d.get(k)`
   without default. Snap has no sets or dictionaries: converting them to Snap fails with a reason.
 
 `ListConversionSpec`, `SetDictConversionSpec`, `SetAlgebraConversionSpec`, `CollectionIntrinsicsSpec`.

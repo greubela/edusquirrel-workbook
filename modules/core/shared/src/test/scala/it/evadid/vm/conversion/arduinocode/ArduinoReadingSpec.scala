@@ -76,6 +76,11 @@ class ArduinoReadingSpec extends FunSuite {
       .replace("i++", "i = i + 1"))
   }
 
+  test("an array of arrays starts with rows of their own") {
+    val python = BeToPython.script(read("int feld[2][3];\n\nvoid setup() {\n    feld[0][1] = 4;\n}\n").bound.program, English)
+    assert(python.contains("feld: list[list[int]] = [[0] * 3 for _ in range(2)]") && python.contains("feld[0][1] = 4"), python)
+  }
+
   test("a Python program writes as Arduino C, which reads as the same program") {
     val python =
       """def gruss(name: str, mal: int) -> str:

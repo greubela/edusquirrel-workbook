@@ -224,6 +224,8 @@ private[snapcode] object SnapReporters {
       case (BeIntrinsic.ListOf, values) => block("reportNewList")(list(values.map(renderArgument(_)).toVector))
       case (BeIntrinsic.ListFilled, Seq(length, value)) =>
         block("reportReshape")(renderArgument(value), list(Vector(renderArgument(length, SnapInputKind.Numeric))))
+      case (BeIntrinsic.ListTable, Seq(rows, columns, value)) =>
+        block("reportReshape")(renderArgument(value), list(Vector(rows, columns).map(renderArgument(_, SnapInputKind.Numeric))))
       case (BeIntrinsic.ListGet, Seq(index)) => block("reportListItem")(position(index), items)
       case (BeIntrinsic.ListSet, Seq(index, value)) => block("doReplaceInList")(position(index), items, renderArgument(value))
       case (BeIntrinsic.ListAppend, Seq(value)) => block("doAddToList")(renderArgument(value), items)

@@ -279,6 +279,7 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
     (selector, inputs) match {
       case ("reportNewList", items) => Right(E.ListOf(items))
       case ("reportReshape", List(item, length)) => Right(E.ListFilled(length, item))
+      case ("reportReshape", List(item, rows, columns)) => Right(E.ListTable(rows, columns, item))
       case ("reportListItem", List(position, list)) => Right(E.ListOperation(NeutralListOperation.Get, list, Seq(listIndex(position))))
       case ("doReplaceInList", List(position, list, item)) =>
         Left(S.Evaluate(E.ListOperation(NeutralListOperation.Set, list, Seq(listIndex(position), item))))
@@ -286,7 +287,7 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
       case ("reportListAttribute", List(E.Literal(attribute), list)) if StringLiteral.content(attribute).trim == "length" =>
         Right(E.ListOperation(NeutralListOperation.Length, list, Nil))
       case ("reportListAttribute", _) => unexpected("Of Snap's list attributes only 'length' has a translation.")
-      case ("reportReshape", _) => unexpected("Snap's reshape translates only to one dimension.")
+      case ("reportReshape", _) => unexpected("Snap's reshape translates only to one or two dimensions.")
       case _ => unexpected(s"Snap's $selector block needs all its inputs.")
     }
   }
@@ -310,7 +311,7 @@ object SnapBlockLowering {
   /** A Snap comment's lines as comment statements. */
   def commentLines(comment: Option[Comment]): Seq[NeutralStatement] = comment.toSeq.flatMap(_.text.linesIterator.map(S.Comment(_)))
 
-  /** Snap's list blocks: new list, reshape (a list of n copies), item of, replace item, add and length of. */
+  /** Snap's list blocks: new list, reshape (a list of n copies, a table), item of, replace item, add and length of. */
   private val ListBlocks: Set[String] = Set("reportNewList", "reportReshape", "reportListItem", "doReplaceInList", "doAddToList", "reportListAttribute")
 
   /** Snap's operator blocks and the shared operators they report, the writer's table read back

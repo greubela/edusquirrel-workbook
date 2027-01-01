@@ -109,6 +109,7 @@ private[conversion] object PythonUnsupported {
   /** Why an expression has no shared form, as far as its own syntax tells. */
   def expression(expression: PythonExpression[Normalized]): Option[Reason] = expression match {
     case _: PythonConditional[?] => Some(Reason.ConditionalExpressions)
+    case PythonTable(_, _, _) => None
     case _: PythonComprehension[?] => Some(Reason.Comprehensions)
     case _: PythonLambda[?] => Some(Reason.Lambdas)
     case _: PythonAwait[?] => Some(Reason.Construct("await"))
