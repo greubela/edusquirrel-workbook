@@ -349,12 +349,10 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
 
   private def arguments(parsed: Seq[NeutralExpression]): ParseStep[List[BeExpression]] = ParseStep.traverse(parsed)(expression)
 
-  /** `parsed` where a value of `expected` type is wanted: a new list takes its item type from there. */
+  /** `parsed` where a value of `expected` type is wanted: a new list takes its item type from there, and so do lists in it. */
   private def typedExpression(parsed: NeutralExpression, expected: BeDataType): ParseStep[BeExpression] = (parsed, expected) match {
-    case (list: E.ListOf, ListType(element)) if list.element.isEmpty => expression(list.copy(element = Some(NeutralType.AnyValue))).map {
-      case built: BeFunctionCall => ListFunctionality.of(built.arguments, element)
-      case other => other
-    }
+    case (list: E.ListOf, ListType(element)) if list.element.isEmpty =>
+      ParseStep.traverse(list.items)(typedExpression(_, element)).map(ListFunctionality.of(_, element))
     case (list: E.ListFilled, ListType(element)) if list.element.isEmpty => for {
       length <- expression(list.length)
       value <- expression(list.value)
@@ -532,8 +530,8 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
                                           NeutralCollectionOperation.ToDict), receiver, Seq()) => expression(receiver).map(copied(operation, _, receiver))
     case E.CollectionOperation(operation, _, values) =>
       ParseStep.pure(BeExpressionUnsupported(s"$operation", Some(language), UnsupportedReason.OperationValues(operation.toString, values.size)))
-    case E.ListOf(items, element) => arguments(items).map(built =>
-      ListFunctionality.of(built, element.map(dataType).getOrElse(ListFunctionality.commonType(built))))
+    case E.ListOf(items, Some(element)) => typedExpression(E.ListOf(items), ListType(dataType(element)))
+    case E.ListOf(items, None) => arguments(items).map(built => ListFunctionality.of(built, ListFunctionality.commonType(built)))
     case E.ListFilled(length, value, element) => for {
       size <- expression(length)
       item <- expression(value)

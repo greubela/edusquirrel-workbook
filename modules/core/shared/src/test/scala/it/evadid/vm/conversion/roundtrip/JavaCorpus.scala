@@ -265,6 +265,8 @@ object JavaCorpus {
     supported("array of booleans", main("boolean[] flags = new boolean[2];", "System.out.println(flags[1]);")),
     unsupported("list clear", main("java.util.List<Integer> items = new java.util.ArrayList<>();", "items.clear();"), "items.clear()"),
     unsupported("array of texts with nulls", main("String[] names = new String[2];"), "new String[2]"),
+    supported("array of arrays", main("double[][] grid = {{1, 2}, {3, 4.5}};", "int[][] cells = new int[][] {{0, 1}, {1, 0}};", "grid[1][0] = 2.5;",
+      "cells[0][0] += 3;", "System.out.println(grid[1][0] + grid[1][1]);", "System.out.println(cells[0][0]);", "System.out.println(cells[1].length);")),
     unsupported("two dimensions", main("int[][] grid = new int[2][2];"), "new int[2][2]"),
     unsupported("sort", main("java.util.List<Integer> items = new java.util.ArrayList<>(java.util.List.of(2, 1));",
       "java.util.Collections.sort(items);"), "sort"),

@@ -193,7 +193,7 @@ Built-in classes `List`, `Set`, `Dict` (`vm/modules/ListFunctionality`, `SetFunc
   other languages write that position (`xs.remove(xs.indexOf(v))`).
 - A part of a text (`BeIntrinsic.TextSlice`) follows a list's: Python `t[a:b]`, Java `t.substring(a, b)`, Snap `text slice`. A part up to
   the text's end (`t[a:]`, `t.substring(a)`) is `TextIntrinsics.toEnd`; bounds outside the text stop the run.
-- Not supported: arrays of arrays, slices with a step, symmetric difference, strict subsets, `del xs[i]`, `d.get(k)`
+- Not supported: arrays of arrays made by their sizes (Java `new int[2][3]`; `{{1, 2}, {3, 4}}` is a list of lists), slices with a step, symmetric difference, strict subsets, `del xs[i]`, `d.get(k)`
   without default. Snap has no sets or dictionaries: converting them to Snap fails with a reason.
 
 `ListConversionSpec`, `SetDictConversionSpec`, `SetAlgebraConversionSpec`, `CollectionIntrinsicsSpec`.

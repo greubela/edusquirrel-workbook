@@ -31,11 +31,11 @@ class ReadingDiagnosticsSpec extends FunSuite {
   test("valid Java the model cannot represent is unsupported, malformed Java is unreadable") {
     def kinds(statement: String) = ProgramAnalysis.of(ProgrammingState.fromRaw(
       s"class Main {\n    public static void main(String[] args) {\n        $statement\n    }\n}\n", Java)).diagnostics.map(_.kind).filterNot(_ == DiagnosticKind.UnknownName).distinct
-    // Arrays are lists; arrays of arrays are not.
-    Seq("int[] values = new int[3];", "int[] values = {1, 2};", "String[] names = new String[] {\"a\"};").foreach { statement =>
+    // Arrays are lists; arrays of arrays made by their sizes are not.
+    Seq("int[] values = new int[3];", "int[] values = {1, 2};", "int[][] grid = {{1}, {2}};", "String[] names = new String[] {\"a\"};").foreach { statement =>
       assertEquals(kinds(statement), Nil, statement)
     }
-    Seq("int[][] grid = new int[2][3];", "int[][] grid = {{1}, {2}};",
+    Seq("int[][] grid = new int[2][3];",
       "int sign = 1 > 0 ? 1 : -1;", "do { tick(); } while (running);", "for (int value : values) { tick(); }",
       "switch (day) { case 1, 2: tick(); break; default: tick(); }", "switch (day) { case 1 -> tick(); default -> { tick(); } }",
       "Runnable task = () -> tick();", "apply((a, b) -> { return a; });", "String text = (String) value;",
