@@ -11,6 +11,7 @@ import it.evadid.workbook.sync.destination.SyncDestinationDefinition.{LocalIndex
 import it.evadid.workbook.sync.destination.{BufferedSyncDestinationHandler, SyncDestinationDefinition, SyncDestinationHistoryHandler}
 import it.evadid.workbook.sync.destination.BufferedSyncDestinationHandler.Flushing
 import it.evadid.workbook.sync.{Application, SyncInformationWithContext, UsageContext}
+import it.evadid.workbook.abstractions.{InteractionEditorLabel, WorkbookLabel}
 import it.evadid.workbook.model.InteractionInfo
 import it.evadid.workbook.sync.model.InteractionHistoryJson
 
@@ -32,6 +33,12 @@ case class HomepageInfo(
 
 
   override val toString: String = s"HomepageInfo(userInfo: $userInfo, workbookInfo: $workbookInfo)"
+
+  /** The language maps whose texts the page shows: the workbook chrome's, the editors', the login's and the open workbook's
+    * own (that of its title).
+    */
+  def shownLanguageMaps: Set[String] = Set(WorkbookLabel.languageMapId, InteractionEditorLabel.languageMapId, "login") ++
+    workbookInfo.map(_.loadedWorkbook.metadata.workbookTitle.languageMapId)
 
   lazy val toContext = UsageContext(Application.Edusquirrel, workbookInfo.map(_.loadedWorkbook.workbookId), userInfo.map(_.user.id).getOrElse(UserId("[no user]")))
 
