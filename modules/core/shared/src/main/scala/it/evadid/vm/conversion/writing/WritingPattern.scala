@@ -41,8 +41,8 @@ private[conversion] trait WritingPattern {
   final def applied(message: MessageText): Diagnostic = AppliedPattern.unlocated(info, message)
 }
 
-/** A [[WritingPattern]] that changes the shared tree before the writer writes: its own step of the writer's pipeline
-  * ([[LanguageWriter.prepared]]), named by its id, its applications that step's diagnostics.
+/** A [[WritingPattern]] that changes the shared tree, or only reports a place in it, before the writer writes: its own step
+  * of the writer's pipeline ([[LanguageWriter.prepared]]), named by its id, its applications that step's diagnostics.
   */
 private[conversion] trait WritingRewrite extends WritingPattern {
   final def stepInfo: PipelineStepInfo = PipelineStepInfo(PipelineStepId(id), PipelineLayer.Writing, patternDescription)

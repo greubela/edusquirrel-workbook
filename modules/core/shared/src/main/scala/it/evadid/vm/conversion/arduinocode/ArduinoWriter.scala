@@ -1,9 +1,9 @@
 package it.evadid.vm.conversion.arduinocode
 
-import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
+import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, HumanLanguage}
 import it.evadid.vm.conversion.layer.{PipelineLayer, PipelineStepInfo, StepResult}
 import it.evadid.vm.conversion.project.SourceKind
-import it.evadid.vm.conversion.writing.{LanguageWriter, WrittenPart, WrittenProgram}
+import it.evadid.vm.conversion.writing.{LanguageWriter, PositionsFromEnd, WritingPattern, WrittenPart, WrittenProgram}
 import it.evadid.vm.state.ProgrammingStateBeExpression
 
 /** Arduino sketches ([[BeToArduino]]): the whole program is one sketch, which is not split into parts. */
@@ -11,6 +11,10 @@ private[conversion] object ArduinoWriter extends LanguageWriter {
   override val kind: SourceKind = SourceKind.ArduinoSketch
   override val splittable: Boolean = false
   override val stepInfo: PipelineStepInfo = PipelineStepInfo("be-to-arduino", PipelineLayer.Writing)
+
+  /** An Arduino does not check positions: it reads or changes whatever memory lies there. */
+  override private[conversion] val patterns: Vector[WritingPattern] =
+    Vector(new PositionsFromEnd(ArduinoC, "arduino", "PositionFromEndUnnoticed"))
 
   override protected def writePrepared(program: ProgrammingStateBeExpression, humanLanguage: HumanLanguage, unusedCodeApart: Boolean): StepResult[WrittenProgram] =
     StepResult.Succeeded(WrittenProgram(kind, None, Vector(BeToArduino.program(program.expression, humanLanguage))))

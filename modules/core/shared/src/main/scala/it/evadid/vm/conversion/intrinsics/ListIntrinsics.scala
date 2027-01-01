@@ -4,6 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, ProgrammingLanguage}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeFunctionSignature, BeIntrinsic}
+import it.evadid.vm.code.usage.BeUseValue
 import it.evadid.vm.modules.{DictFunctionality, ListFunctionality, SetFunctionality}
 import it.evadid.vm.conversion.neutral.NeutralOperator
 import it.evadid.vm.diagnostics.UnsupportedReason
@@ -51,7 +52,7 @@ private[vm] object ListIntrinsics extends IntrinsicTheme {
 
   /** Python's removals without a position from a list whose receiver can be read twice ([[ListFunctionality.Removal]],
     * which defines them and reads them back for the writer): `xs.remove(v)` is [[ListFunctionality.removingFirst]],
-    * `xs.pop()` is `xs.pop(len(xs) - 1)`. Then a list's methods; its
+    * `xs.pop()` is `xs.pop(len(xs) - 1)`, as `xs.pop(-1)` is. Then a list's methods; its
     * functions (`index_of`), the length function of texts and collections ([[lengthFunction]]) and their [[EmptyCheck]].
     */
   override private[conversion] val resolutions: Seq[TypedResolution] = Seq(
@@ -62,9 +63,14 @@ private[vm] object ListIntrinsics extends IntrinsicTheme {
         case _ => None
       }).filter(removal => removalMethod(language, removal).contains(name)).map {
         case ListFunctionality.Removal.First(value) => Resolved.Bound(ListFunctionality.removingFirst(list, value))
-        case ListFunctionality.Removal.Last => Resolved.Rewritten(E.MethodCall(written, name,
-          Seq(E.Binary(NeutralOperator.Minus, E.Call(Seq("len"), Seq(written)), E.Literal("1")))))
+        case ListFunctionality.Removal.Last => Resolved.Rewritten(beforeEnd(written, name, 1))
       }
+      case _ => None
+    },
+    (language, use) => use match {
+      case TypedUse.Method(list, name, List(position), Some(written)) if ListFunctionality.isList(list) &&
+        removalMethod(language, ListFunctionality.Removal.Last).contains(name) =>
+        BeUseValue.wholeNumber(position).filter(_ < 0).map(negative => Resolved.Rewritten(beforeEnd(written, name, -negative)))
       case _ => None
     },
     TypedResolution.methods(this, ListFunctionality.isListType)((intrinsic, list, arguments) => Right(ListFunctionality.call(intrinsic, list, arguments))),
@@ -73,6 +79,10 @@ private[vm] object ListIntrinsics extends IntrinsicTheme {
       case _ => None
     },
     EmptyCheck.resolution)
+
+  /** `list.name(len(list) - distance)`. */
+  private def beforeEnd(list: E, name: String, distance: Int): E =
+    E.MethodCall(list, name, Seq(E.Binary(NeutralOperator.Minus, E.Call(Seq("len"), Seq(list)), E.Literal(distance.toString))))
 
   /** The function `language` writes the list operation `intrinsic` as, taking the list first ([[functions]]). */
   def functionName(language: ProgrammingLanguage, intrinsic: BeIntrinsic): Option[String] =
