@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.arduinocode
 
 import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, HumanLanguage}
-import it.evadid.vm.conversion.layer.{PipelineLayer, PipelineStepInfo, StepResult}
+import it.evadid.vm.conversion.layer.{Messages, PipelineLayer, PipelineStepInfo, StepResult}
 import it.evadid.vm.conversion.project.SourceKind
 import it.evadid.vm.conversion.writing.{LanguageWriter, PositionsFromEnd, WritingPattern, WrittenPart, WrittenProgram}
 import it.evadid.vm.state.ProgrammingStateBeExpression
@@ -14,7 +14,7 @@ private[conversion] object ArduinoWriter extends LanguageWriter {
 
   /** An Arduino does not check positions: it reads or changes whatever memory lies there. */
   override private[conversion] val patterns: Vector[WritingPattern] =
-    Vector(new PositionsFromEnd(ArduinoC, "arduino", "PositionFromEndUnnoticed"))
+    Vector(new PositionsFromEnd(ArduinoC, "arduino", Messages("PositionFromEndUnnoticed", _)))
 
   override protected def writePrepared(program: ProgrammingStateBeExpression, humanLanguage: HumanLanguage, unusedCodeApart: Boolean): StepResult[WrittenProgram] =
     StepResult.Succeeded(WrittenProgram(kind, None, Vector(BeToArduino.program(program.expression, humanLanguage))))
