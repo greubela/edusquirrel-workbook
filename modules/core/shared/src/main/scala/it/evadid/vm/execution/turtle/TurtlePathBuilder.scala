@@ -8,7 +8,10 @@ import it.evadid.core.datastructures.geometry.Point
 import it.evadid.core.datastructures.vectorShapes.svg.SvgPathBuilderCommand.*
 import it.evadid.vm.execution.turtle.TurtlePathBuilder.{TurtlePenStyle, TurtleState, TurtleStyledSegment}
 
-
+/** The turtle's rules: where each command leaves it and what it draws. Execution Python states the moves a second time
+  * ([[it.evadid.vm.conversion.ExecutionRecording]]), as a Python program asks for its turtle's position in the middle of
+  * its run; `TurtleQueriesInPythonSpec` keeps both alike.
+  */
 case class TurtlePathBuilder[T: Fractional](
     startPoint: Point[T],
     turtleState: TurtleState[T],

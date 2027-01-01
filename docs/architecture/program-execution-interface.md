@@ -119,8 +119,8 @@ The console and the tests use separate layouts on purpose, so that a trace shows
   Arduino read answers its pin's next value from the run's `ModuleInputs` (`_eva_inputs`), as the interpreter does, and
   `millis` the delays so far. A robot call applies the world's rules through the JavaScript module `_eva_robot` the
   worker registers (`RobotBridge`), starting from the run's world ([robot workbook](workbooks/robot.md)).
-  The turtle's queries (`xcor`, `ycor`) answer the same way through `_eva_turtle_bridge` (`TurtleBridge`), which applies
-  the calls since the last query by `TurtlePathBuilder`'s rules, as the interpreter does. A converted program's calls are written as calls of the stubs (`_eva_turtle.forward(100)`); Python
+  The turtle's queries (`xcor`, `ycor`) answer from the position the stubs keep, moved by each call as
+  `TurtlePathBuilder` moves the interpreter's turtle. A converted program's calls are written as calls of the stubs (`_eva_turtle.forward(100)`); Python
   as written keeps its text, as rewriting call sites cannot follow aliases (`from turtle import *`), and its prelude
   binds the stubs as the module `turtle` and as globals. The prelude runs apart, so the program keeps its line
   numbers.

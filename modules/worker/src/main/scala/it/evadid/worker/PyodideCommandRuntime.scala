@@ -9,7 +9,6 @@ import it.evadid.facades.{Pyodide, PyodideRuntime}
 import it.evadid.vm.execution.python.{PythonConsoleProgram, PythonTurtleCalls}
 import it.evadid.vm.execution.ProgramLogKind
 import it.evadid.vm.execution.robot.RobotBridge
-import it.evadid.vm.execution.turtle.TurtleBridge
 import java.time.Instant
 import it.evadid.worker.PyodideRuntimeState.JobOutput
 import scala.concurrent.{ExecutionContext, Future}
@@ -44,14 +43,12 @@ object PyodideCommandRuntime {
   }
 
   /** The interpreter, loaded by the first job; jobs run one at a time, so no other job loads meanwhile. Loading registers
-    * the robot's and the turtle's bridge ([[RobotBridge]], [[TurtleBridge]]), pure functions every job shares.
+    * the robot's bridge ([[RobotBridge]]), a pure function every job shares.
     */
   private def load(): Future[PyodideRuntime] = state.now().runtime.fold(
     Pyodide.createInstance().map { runtime =>
       val apply: js.Function2[String, String, String] = (world, operation) => RobotBridge(world, operation)
       runtime.registerJsModule(RobotBridge.module, js.Dictionary[js.Any](RobotBridge.function -> apply))
-      val answer: js.Function3[String, String, String, String] = (turtle, calls, query) => TurtleBridge(turtle, calls, query)
-      runtime.registerJsModule(TurtleBridge.module, js.Dictionary[js.Any](TurtleBridge.function -> answer))
       state.update(_.copy(runtime = Some(runtime)))
       runtime
     })(Future.successful)
