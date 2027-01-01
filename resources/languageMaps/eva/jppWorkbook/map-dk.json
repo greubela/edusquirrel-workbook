@@ -165,7 +165,7 @@
     "Python": {"markdown": "Udfyld funktionen `check_isbn`."}
   }},
   "isbnPlainDescription": {"markdown": "Det ISBN, der skal kontrolleres, har 13 cifre. Det er gyldigt, hvis dets vægtede sum kan deles med 10. Resultatet er den første tekst, der passer:\n\n1. `\"invalid length\"`, hvis teksten ikke er 13 tegn lang\n2. `\"invalid character\"`, hvis den indeholder andet end cifre\n3. `\"invalid checksum\"`, hvis den vægtede sum ikke kan deles med 10\n4. ellers `\"valid\"`"},
-  "isbnPlainExample": {"markdown": "`9783897214774` er gyldigt, `9783897214775` er ikke."},
+  "isbnPlainExample": {"markdown": "`9783897214774` er gyldigt, `9783897214775` er det ikke."},
   "isbnPrefixTitle": "Genkendelse af præfikser",
   "isbnPrefixTask": {"byProgrammingLanguage": {
     "Java": {"markdown": "Udvid `checkIsbn` til numre med `ISBN` foran."},
@@ -250,7 +250,7 @@
     "Python": {"markdown": "Udfyld funktionen `is_number`."}
   }},
   "rpnNumberDescription": {"markdown": "Resultatet siger, om en tekst er et tal. Et tal består af:\n\n- et minustegn, som også må mangle,\n- mindst ét ciffer,\n- og måske et punktum med mindst ét ciffer mere bagefter.\n\nEn tom tekst forekommer ikke."},
-  "rpnNumberExample": {"markdown": "`7`, `-3` og `2.5` er tal, men `2.`, `.5`, `-` og `abc` er ikke."},
+  "rpnNumberExample": {"markdown": "`7`, `-3` og `2.5` er tal, men `2.`, `.5`, `-` og `abc` er det ikke."},
   "rpnNumberHint": {"markdown": "Skær først et minustegn i starten af. Del derefter resten ved punktummet. Der må højst være to dele, og hver skal bestå af mindst ét ciffer."},
   "rpnNumberSyntax": {"byProgrammingLanguage": {
     "Java": {"markdown": "Sådan skriver du det i Java:\n\n- Alt fra position 1: `text.substring(1)`\n- Del en tekst ved punktummet: `WorkbookHelper.split(text, \".\")`"},
@@ -361,7 +361,7 @@
   }},
   "lifeDialogTitle": "Spillets start",
   "lifeDialogTask": {"markdown": "Skriv hovedprogrammet `main` om, så man kan indtaste en verden og se dens generationer."},
-  "lifeDialogDescription": {"markdown": "1. Skriv `Please enter a game world:`, og læs en verden.\n2. Skriv `How many generations?`, og læs et antal. Det må kun bestå af cifre.\n3. Skriv den indlæste verden som generation 0 og derefter så mange generationer mere som ønsket. Før hver verden står dens nummer med et kolon, for eksempel `0:`.\n\nHvis et input er ugyldigt, skriver du `Invalid input. Please try again.` og læser det igen.\n\nDu kan ikke skrive noget i hæftet. Testene giver inputtene. Når du vil prøve det af, kan du midlertidigt erstatte dem med faste værdier."},
+  "lifeDialogDescription": {"markdown": "1. Skriv `Please enter a game world:`, og læs en verden.\n2. Skriv `How many generations?`, og læs et antal. Det må kun bestå af cifre.\n3. Skriv den indlæste verden som generation 0 og derefter så mange generationer mere som ønsket. Før hver verden står dens nummer med et kolon, for eksempel `0:`.\n\nHvis et input er ugyldigt, skriver du `Invalid input. Please try again.` og læser det igen.\n\nDu kan ikke taste noget ind i hæftet. Testene giver inputtene. Når du vil prøve det af, kan du midlertidigt erstatte dem med faste værdier."},
   "lifeDialogExample": {"markdown": "Dette mønster hedder en glider. Hvad gør det i 4 generationer?\n\n```\n5-6-010000-001000-111000-000000-000000\n```"},
   "lifeDialogHint": {"markdown": "Læs hvert input én gang før en løkke. Så længe det er ugyldigt, skriver du beskeden i løkken og læser igen. Ved verdenen kan du se det på den tomme liste."},
   "testLifeWorldText": {"byProgrammingLanguage": {
@@ -391,7 +391,7 @@
   "testLifeDialog": "main: spørger igen ved ugyldige input og viser generationerne",
   "cardTitle": "Identitetskort",
   "cardIntro": {"markdown": "På tyske identitetskort står de vigtigste data også i en form, som maskiner kan læse. Indtil 2010 var det to linjer med 36 tegn hver:"},
-  "cardIntroImage": {"image": "jpp/card.svg", "caption": "Mønster af et identitetskort med de to linjer forstørret", "copyright": {"licence": "public-domain", "author": "Bundesministerium des Innern", "source": "https://commons.wikimedia.org/wiki/File:Deutscher_Personalausweis_(1987_Version).jpg"}},
+  "cardIntroImage": {"image": "jpp/card.svg", "caption": "Eksempel på et identitetskort med de to linjer forstørret", "copyright": {"licence": "public-domain", "author": "Bundesministerium des Innern", "source": "https://commons.wikimedia.org/wiki/File:Deutscher_Personalausweis_(1987_Version).jpg"}},
   "cardIntroEnd": {"markdown": "I dette afsnit skriver du et program, der kontrollerer, om to sådanne linjer kan være rigtige. Eksemplerne i opgaverne er opfundet."},
   "cardChecksumBeforeTitle": "Sådan dannes et kontrolciffer",
   "cardChecksumBefore": {"markdown": "Efter hvert nummer på kortet står der et **kontrolciffer**. Det beregnes sådan:\n\n1. Gang det første ciffer med 7, det andet med 3, det tredje med 1, det fjerde igen med 7 og så videre.\n2. Tag kun det sidste ciffer af hvert resultat, og læg dem sammen.\n3. Det sidste ciffer i summen er kontrolcifferet.\n\nFor `590526` er resultaterne 35, 27, 0, 35, 6 og 6. De sidste cifre giver 5 + 7 + 0 + 5 + 6 + 6 = 29, så kontrolcifferet er 9."},
@@ -447,7 +447,7 @@
   "cardCardHint": {"markdown": "Gem serienummer, fødselsdato og gyldighed med hver sit kontrolciffer i hver sin variabel. Så kan du kontrollere hver af dem direkte.\n\nTil det sidste kontrolciffer sætter du alle tre og cifferet på position 35 sammen."},
   "cardDialogTitle": "Kontrol af kort",
   "cardDialogTask": {"markdown": "Skriv hovedprogrammet `main` om, så man kan indtaste et identitetskort."},
-  "cardDialogDescription": {"markdown": "1. Udskriv `Name line:`, og læs den første linje.\n2. Udskriv `Data line:`, og læs den anden linje.\n3. Udskriv resultatet af kontrollen.\n\nDu kan ikke skrive noget i hæftet. Testene giver inputtene. Når du vil prøve det af, kan du midlertidigt erstatte dem med linjerne fra afsnittets start. Ændr så et ciffer."},
+  "cardDialogDescription": {"markdown": "1. Udskriv `Name line:`, og læs den første linje.\n2. Udskriv `Data line:`, og læs den anden linje.\n3. Udskriv resultatet af kontrollen.\n\nDu kan ikke taste noget ind i hæftet. Testene giver inputtene. Når du vil prøve det af, kan du midlertidigt erstatte dem med linjerne fra afsnittets start. Ændr så et ciffer."},
   "testCardChecksum": "checksum: kontrolcifferet for et nummer",
   "testCardCheckBlock": {"byProgrammingLanguage": {
     "Java": "checkBlock: passer det sidste ciffer?",

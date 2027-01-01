@@ -79,8 +79,7 @@ object CreateJppWorkbook {
 
   /** A test that `function` returns each case's second value for its arguments, both as Python writes them. */
   private def returns(id: String, description: String, function: String, cases: (String, String)*): ProgrammingUnitTestGrader =
-    test(id, description, s"assert [run_function(\"$function\", arguments)[\"value\"] for arguments in " +
-      s"[${cases.map(_._1).mkString(", ")}]] == [${cases.map(_._2).mkString(", ")}]")
+    test(id, description, ProgrammingUnitTestGrader.returnsCode(function, cases*))
 
   /** A test that the program given `lines` shows `output`. Spaces and line ends do not count, so a prompt may also be the
     * one of reading the line.
