@@ -93,6 +93,8 @@ private[snap] object SnapProjectRuntime:
       preserveTitle = true
     )
     val ide = Snap.editor(js.Dynamic.global.Object.assign(shared, options).asInstanceOf[js.Object]).createLoadedInstance()
+    // Snap follows `noCloud` only at the end of `openIn`; a project address in the page's hash may ask the cloud before.
+    ide.asInstanceOf[js.Dynamic].cloud.disable()
     ide.openIn(world)
     ide
 
