@@ -64,7 +64,7 @@
     "markdown": "En `for`-løkke af denne form gentager den kode, der er rykket ind under den, lige så mange gange, som der er værdier i variablen `b`. Den aktuelle værdi gemmes i variablen `a`.\n\nHvis variablen `b` er en string, gennemløbes løkken én gang for hvert tegn i stringen. Eksempel: `for char in \"Hallo\":` returnerer efter hinanden `H`, `a`, `l`, `l`, `o`."
   },
   "caesarHelper6Title": "Unicode-tabel",
-  "caesarHelper6Text": "Unicode-tabellen er en standardiseret tildeling af tal til tegn. Den sikrer, at tegn, der er gemt som tal, viser det samme tegn på enhver digital enhed. Her repræsenteres bogstaver af deres Unicode-værdier. Et udsnit af Unicode-tabellen for store bogstaver findes i opgave 1.",
+  "caesarHelper6Text": "Unicode-tabellen er en standardiseret tildeling af tal til tegn. Den sikrer, at tegn, der er gemt som tal, viser det samme tegn på enhver digital enhed. Her repræsenteres bogstaver af deres Unicode-værdier. Et udsnit af Unicode-tabellen for store bogstaver findes i “Beskriv koden”.",
   "caesarT0Title": "Beskriv koden",
   "caesarT0Description": {
     "markdown": "I denne opgave skal du analysere koden og forstå, hvad den gør. Derefter skal du forudsige, hvad koden udskriver. **Kør ikke koden endnu**, men prøv at finde frem til udskriften alene ved at læse koden."
@@ -369,7 +369,7 @@
     "markdown": "Tilføj en funktion `caesar_decrypt` til koden, som dekrypterer en string, der tidligere er krypteret med Cæsar-chifferet. Funktionen skal som hidtil have parametrene `text` og `shift` som input. Brug den eksisterende funktion `shift_character()` uden at ændre den."
   },
   "caesarT4S0Hint0": "Tænk over, hvordan du kan vende forskydningens retning.",
-  "caesarT4S0Hint1": "Kopiér den oprindelige kode eller din version fra opgave 4. Hvor kan du vende retningen?",
+  "caesarT4S0Hint1": "Kopiér den oprindelige kode eller din version fra “Forbedr koden”. Hvor kan du vende retningen?",
   "caesarT4S0Hint2": {
     "markdown": "En mulig tilgang til funktionen (stadig med huller):\n\n```python\ndef caesar_decrypt(text, shift):\n    result = \"\"\n    for char in text:\n        # TODO\n    return result\n```"
   },
@@ -421,7 +421,7 @@
     }
   },
   "caesarT5S0Hint0": "Tænk over, hvordan du kan tilpasse forskydningen for hvert bogstav i teksten.",
-  "caesarT5S0Hint1": "Kopiér den oprindelige kode eller din version fra opgave 4. Hvor skal du tilpasse forskydningen?",
+  "caesarT5S0Hint1": "Kopiér den oprindelige kode eller din version fra “Forbedr koden”. Hvor skal du tilpasse forskydningen?",
   "caesarT5S0Hint2": {
     "markdown": "En mulig tilgang til funktionen (stadig med huller):\n\n```python\ndef vigenere_encrypt(text, key):\n    result = \"\"\n    key_length = len(key)\n    for i, char in enumerate(text):\n        # TODO\n    return result\n```"
   },
@@ -734,7 +734,7 @@
   "checkBudget": "Udgifter på 18, 25 og 50 euro giver „Budget eingehalten“, „Budget überschritten“ og „Budget stark überschritten“.",
   "shortAnswerCriterion": "Svaret er rigtigt, hvis dets indhold svarer til løsningen. Ordlyd, stavning, store og små bogstaver, artikler, synonymer og sproget (tysk, engelsk eller dansk) er ligegyldige; en hel sætning er lige så rigtig som et enkelt ord. Ved et forkert svar må du ikke afsløre løsningen, men sig, hvor i koden eleven skal se efter igen.",
   "programTextTitle": "Programteksten",
-  "comparePredictionHint0": "Se på din forudsigelse fra opgave 1 igen, og sammenlign den trin for trin med det, programmet udskriver eller tegner.",
+  "comparePredictionHint0": "Se på din forudsigelse fra “Beskriv koden” igen, og sammenlign den trin for trin med det, programmet udskriver eller tegner.",
   "comparePredictionHint1": "Hvis resultatet afviger, så find den linje, hvorfra din forudsigelse ikke længere passer, og overvej, hvad den kommando faktisk gør.",
   "codeHelpersTitle": "Yderligere forklaringer"
 }
