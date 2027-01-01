@@ -66,7 +66,7 @@
     "Python": {"markdown": "Ergänze die Funktion `encode_word`. Sie wandelt ein Wort in Morsecode um. Verwende `morse_code`.\n\n- Zwischen zwei Zeichen steht **ein** Leerzeichen, am Anfang und am Ende keines.\n- Zeichen, die nicht in der Tabelle stehen, werden ausgelassen.\n\nAus `SOS` wird `... --- ...`."}
   }},
   "morseWordHint": {"byProgrammingLanguage": {
-    "Java": {"markdown": "So gehst du alle Zeichen eines Textes durch: `for (String zeichen : WorkbookText.characters(wort))`.\n\nFüge das Leerzeichen **vor** einem neuen Zeichen ein, aber nur, wenn dein Ergebnis noch nicht leer ist."},
+    "Java": {"markdown": "So gehst du alle Zeichen eines Textes durch: `for (String zeichen : WorkbookHelper.characters(wort))`.\n\nFüge das Leerzeichen **vor** einem neuen Zeichen ein, aber nur, wenn dein Ergebnis noch nicht leer ist."},
     "Python": {"markdown": "So gehst du alle Zeichen eines Textes durch: `for zeichen in wort:`.\n\nFüge das Leerzeichen **vor** einem neuen Zeichen ein, aber nur, wenn dein Ergebnis noch nicht leer ist."}
   }},
   "morseTextTitle": "Mehrere Wörter",
@@ -75,7 +75,7 @@
     "Python": {"markdown": "Ergänze die Funktion `encode`. Sie wandelt einen Text aus mehreren Wörtern um. Verwende `encode_word`. Zwischen zwei Wörtern stehen **drei** Leerzeichen.\n\nAus `Wo bist du?` wird:\n\n```\n.-- ---   -... .. ... -   -.. ..- ..--..\n```\n\nProbiere danach im Hauptprogramm eigene Texte aus."}
   }},
   "morseTextHint": {"byProgrammingLanguage": {
-    "Java": {"markdown": "Einen Text zerlegst du mit `WorkbookText.split(text, \" \")` in eine Liste seiner Wörter."},
+    "Java": {"markdown": "Einen Text zerlegst du mit `WorkbookHelper.split(text, \" \")` in eine Liste seiner Wörter."},
     "Python": {"markdown": "Einen Text zerlegst du mit `text.split(\" \")` in eine Liste seiner Wörter."}
   }},
   "morseReverseTitle": "Vom Morsecode zum Zeichen",
@@ -142,13 +142,13 @@
     "Python": {"markdown": "Ergänze zuerst `valid_blocks`. Die Funktion bekommt die Liste der Blöcke und gibt zurück, ob ihre Anzahl und ihre Längen stimmen.\n\nErweitere dann `check_isbn`:\n\n- Auch 17 und 22 Zeichen sind jetzt gültige Längen. Bei 22 Zeichen muss `\"ISBN \"` davor stehen.\n- Ist die Nummer in Blöcke geteilt und stimmen diese nicht, ist das Ergebnis `\"invalid delimiter\"`. Diese Prüfung kommt nach dem Anfang und vor den Zeichen.\n- Nach dem Entfernen von `\"ISBN \"` und den Trennzeichen müssen genau 13 Zeichen übrig sein. Sonst ist das Ergebnis ebenfalls `\"invalid delimiter\"`.\n- Sonst werden die Ziffern aller Blöcke zusammen geprüft wie bisher.\n\nPrüfe im Hauptprogramm auch die ISBN eines Buches, das du zu Hause hast."}
   }},
   "isbnBlocksHint": {"byProgrammingLanguage": {
-    "Java": {"markdown": "Zerlege die Nummer zuerst an den Bindestrichen: `WorkbookText.split(isbn, \"-\")`. Kommt nur ein Block heraus, versuche es mit Leerzeichen. Bleibt es bei einem Block, ist die Nummer nicht geteilt.\n\nMischt jemand Bindestriche und Leerzeichen, stimmt die Anzahl der Blöcke nicht."},
+    "Java": {"markdown": "Zerlege die Nummer zuerst an den Bindestrichen: `WorkbookHelper.split(isbn, \"-\")`. Kommt nur ein Block heraus, versuche es mit Leerzeichen. Bleibt es bei einem Block, ist die Nummer nicht geteilt.\n\nMischt jemand Bindestriche und Leerzeichen, stimmt die Anzahl der Blöcke nicht."},
     "Python": {"markdown": "Zerlege die Nummer zuerst an den Bindestrichen: `isbn.split(\"-\")`. Kommt nur ein Block heraus, versuche es mit Leerzeichen. Bleibt es bei einem Block, ist die Nummer nicht geteilt.\n\nMischt jemand Bindestriche und Leerzeichen, stimmt die Anzahl der Blöcke nicht."}
   }},
   "isbnDialogTitle": "Ein Programm für viele Nummern",
   "isbnDialogTask": {"markdown": "Schreibe das Hauptprogramm `main` neu, sodass man beliebig viele Nummern prüfen kann:\n\n1. Gib `Please insert ISBN:` aus und lies eine Zeile ein.\n2. Ist die Zeile `exit`, endet das Programm.\n3. Sonst gib das Ergebnis der Prüfung aus und beginne wieder bei 1.\n\nIm Heft kannst du nichts eintippen. Die Eingaben machen die Tests."},
   "isbnDialogHint": {"byProgrammingLanguage": {
-    "Java": {"markdown": "Eine Zeile liest du mit `WorkbookInput.readLine(\"\")` ein. Lies die erste Zeile vor der Schleife und jede weitere am Ende der Schleife."},
+    "Java": {"markdown": "Eine Zeile liest du mit `WorkbookHelper.readLine(\"\")` ein. Lies die erste Zeile vor der Schleife und jede weitere am Ende der Schleife."},
     "Python": {"markdown": "Eine Zeile liest du mit `input()` ein. Lies die erste Zeile vor der Schleife und jede weitere am Ende der Schleife."}
   }},
   "testIsbnOnlyDigits": {"byProgrammingLanguage": {
@@ -192,7 +192,7 @@
     "Python": {"markdown": "Ergänze die Funktion `is_number`. Sie gibt zurück, ob ein Text eine Zahl ist. Eine Zahl besteht aus:\n\n- einem Minuszeichen, das auch fehlen darf,\n- mindestens einer Ziffer,\n- und vielleicht einem Punkt mit mindestens einer weiteren Ziffer dahinter.\n\n`7`, `-3` und `2.5` sind also Zahlen, `2.`, `.5`, `-` und `abc` nicht. Ein leerer Text wird nicht übergeben."}
   }},
   "rpnNumberHint": {"byProgrammingLanguage": {
-    "Java": {"markdown": "Schneide zuerst ein Minuszeichen am Anfang ab. Zerlege den Rest dann am Punkt: `WorkbookText.split(text, \".\")`. Es dürfen höchstens zwei Teile sein, und jeder muss aus mindestens einer Ziffer bestehen."},
+    "Java": {"markdown": "Schneide zuerst ein Minuszeichen am Anfang ab. Zerlege den Rest dann am Punkt: `WorkbookHelper.split(text, \".\")`. Es dürfen höchstens zwei Teile sein, und jeder muss aus mindestens einer Ziffer bestehen."},
     "Python": {"markdown": "Schneide zuerst ein Minuszeichen am Anfang ab. Zerlege den Rest dann am Punkt: `text.split(\".\")`. Es dürfen höchstens zwei Teile sein, und jeder muss aus mindestens einer Ziffer bestehen."}
   }},
   "rpnPushBefore": {"markdown": "Der Stapel ist eine eigene **Klasse** `Stack`. Ihr Attribut `numbers` ist eine Liste mit allen Zahlen auf dem Stapel. Am Anfang ist sie leer. Die neueste Zahl soll am **Ende** der Liste stehen, das ist oben auf dem Stapel.\n\nDer Editor zeigt zuerst das Hauptprogramm. Zur Klasse `Stack` kommst du über **Diagramm**: Klicke dort auf `Stack`."},
@@ -264,7 +264,7 @@
     "Python": {"markdown": "Eine Welt lässt sich auch als Text schreiben: zuerst die Anzahl der Zeilen, dann die Anzahl der Spalten, dann jede Zeile. Dazwischen stehen Bindestriche. `3-4-0100-0010-1110` ist eine Welt mit 3 Zeilen und 4 Spalten.\n\nErgänze die Funktion `read_world`. Sie wandelt so einen Text in eine Welt um. Passt der Text nicht zu diesem Aufbau, gibt sie eine **leere Liste** zurück. Prüfe:\n\n- Sind die beiden Anzahlen Zahlen?\n- Gibt es so viele Zeilen wie angegeben?\n- Ist jede Zeile so lang wie angegeben, und besteht sie nur aus `0` und `1`?"}
   }},
   "lifeReadHint": {"byProgrammingLanguage": {
-    "Java": {"markdown": "Zerlege den Text mit `WorkbookText.split(text, \"-\")`. Die Zeilen beginnen dann an Position 2.\n\nFür die Prüfungen hilft `consistsOf(teil, \"0123456789\")`."},
+    "Java": {"markdown": "Zerlege den Text mit `WorkbookHelper.split(text, \"-\")`. Die Zeilen beginnen dann an Position 2.\n\nFür die Prüfungen hilft `consistsOf(teil, \"0123456789\")`."},
     "Python": {"markdown": "Zerlege den Text mit `text.split(\"-\")`. Die Zeilen beginnen dann an Position 2.\n\nFür die Prüfungen hilft `consists_of(teil, \"0123456789\")`."}
   }},
   "lifeDialogTitle": "Das Spiel starten",

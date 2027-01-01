@@ -66,7 +66,7 @@
     "Python": {"markdown": "Complete the function `encode_word`. It turns a word into Morse code. Use `morse_code`.\n\n- There is **one** space between two characters, and none at the start or the end.\n- Characters that are not in the table are left out.\n\n`SOS` becomes `... --- ...`."}
   }},
   "morseWordHint": {"byProgrammingLanguage": {
-    "Java": {"markdown": "You go through all characters of a text like this: `for (String character : WorkbookText.characters(word))`.\n\nAdd the space **before** a new character, but only if your result is not empty yet."},
+    "Java": {"markdown": "You go through all characters of a text like this: `for (String character : WorkbookHelper.characters(word))`.\n\nAdd the space **before** a new character, but only if your result is not empty yet."},
     "Python": {"markdown": "You go through all characters of a text like this: `for character in word:`.\n\nAdd the space **before** a new character, but only if your result is not empty yet."}
   }},
   "morseTextTitle": "Several words",
@@ -75,7 +75,7 @@
     "Python": {"markdown": "Complete the function `encode`. It converts a text of several words. Use `encode_word`. There are **three** spaces between two words.\n\n`Wo bist du?` becomes:\n\n```\n.-- ---   -... .. ... -   -.. ..- ..--..\n```\n\nThen try texts of your own in the main program."}
   }},
   "morseTextHint": {"byProgrammingLanguage": {
-    "Java": {"markdown": "You split a text into a list of its words with `WorkbookText.split(text, \" \")`."},
+    "Java": {"markdown": "You split a text into a list of its words with `WorkbookHelper.split(text, \" \")`."},
     "Python": {"markdown": "You split a text into a list of its words with `text.split(\" \")`."}
   }},
   "morseReverseTitle": "From Morse code to the character",
@@ -142,13 +142,13 @@
     "Python": {"markdown": "First complete `valid_blocks`. The function gets the list of blocks and returns whether their number and their lengths are right.\n\nThen extend `check_isbn`:\n\n- 17 and 22 characters are now valid lengths, too. With 22 characters, `\"ISBN \"` must be in front.\n- If the number is split into blocks and these are not right, the result is `\"invalid delimiter\"`. This check comes after the prefix and before the characters.\n- After removing `\"ISBN \"` and the separators, exactly 13 characters must be left. Otherwise the result is `\"invalid delimiter\"`, too.\n- Otherwise the digits of all blocks together are checked as before.\n\nIn the main program, also check the ISBN of a book you have at home."}
   }},
   "isbnBlocksHint": {"byProgrammingLanguage": {
-    "Java": {"markdown": "First split the number at the hyphens: `WorkbookText.split(isbn, \"-\")`. If this gives only one block, try spaces. If there is still one block, the number is not split.\n\nIf someone mixes hyphens and spaces, the number of blocks is not right."},
+    "Java": {"markdown": "First split the number at the hyphens: `WorkbookHelper.split(isbn, \"-\")`. If this gives only one block, try spaces. If there is still one block, the number is not split.\n\nIf someone mixes hyphens and spaces, the number of blocks is not right."},
     "Python": {"markdown": "First split the number at the hyphens: `isbn.split(\"-\")`. If this gives only one block, try spaces. If there is still one block, the number is not split.\n\nIf someone mixes hyphens and spaces, the number of blocks is not right."}
   }},
   "isbnDialogTitle": "A program for many numbers",
   "isbnDialogTask": {"markdown": "Rewrite the main program `main` so that any number of ISBNs can be checked:\n\n1. Print `Please insert ISBN:` and read a line.\n2. If the line is `exit`, the program ends.\n3. Otherwise print the result of the check and start again at 1.\n\nYou cannot type anything in the workbook. The tests make the inputs."},
   "isbnDialogHint": {"byProgrammingLanguage": {
-    "Java": {"markdown": "You read a line with `WorkbookInput.readLine(\"\")`. Read the first line before the loop and each further one at the end of the loop."},
+    "Java": {"markdown": "You read a line with `WorkbookHelper.readLine(\"\")`. Read the first line before the loop and each further one at the end of the loop."},
     "Python": {"markdown": "You read a line with `input()`. Read the first line before the loop and each further one at the end of the loop."}
   }},
   "testIsbnOnlyDigits": {"byProgrammingLanguage": {
@@ -192,7 +192,7 @@
     "Python": {"markdown": "Complete the function `is_number`. It returns whether a text is a number. A number consists of:\n\n- a minus sign, which may be missing,\n- at least one digit,\n- and possibly a point followed by at least one more digit.\n\nSo `7`, `-3` and `2.5` are numbers, `2.`, `.5`, `-` and `abc` are not. The function is never called with an empty text."}
   }},
   "rpnNumberHint": {"byProgrammingLanguage": {
-    "Java": {"markdown": "First cut off a minus sign at the start. Then split the rest at the point: `WorkbookText.split(text, \".\")`. There may be at most two parts, and each must consist of at least one digit."},
+    "Java": {"markdown": "First cut off a minus sign at the start. Then split the rest at the point: `WorkbookHelper.split(text, \".\")`. There may be at most two parts, and each must consist of at least one digit."},
     "Python": {"markdown": "First cut off a minus sign at the start. Then split the rest at the point: `text.split(\".\")`. There may be at most two parts, and each must consist of at least one digit."}
   }},
   "rpnPushBefore": {"markdown": "The stack is a **class** of its own, `Stack`. Its attribute `numbers` is a list of all numbers on the stack. It is empty at first. The newest number is to be at the **end** of the list, which is the top of the stack.\n\nThe editor shows the main program first. You get to the class `Stack` through **Diagram**: click `Stack` there."},
@@ -264,7 +264,7 @@
     "Python": {"markdown": "A world can also be written as a text: first the number of rows, then the number of columns, then each row. They are separated by hyphens. `3-4-0100-0010-1110` is a world with 3 rows and 4 columns.\n\nComplete the function `read_world`. It turns such a text into a world. If the text does not have this structure, it returns an **empty list**. Check:\n\n- Are the first two parts numbers?\n- Are there as many rows as stated?\n- Is each row as long as stated, and does it consist only of `0` and `1`?"}
   }},
   "lifeReadHint": {"byProgrammingLanguage": {
-    "Java": {"markdown": "Split the text with `WorkbookText.split(text, \"-\")`. The rows then start at position 2.\n\n`consistsOf(part, \"0123456789\")` helps with the checks."},
+    "Java": {"markdown": "Split the text with `WorkbookHelper.split(text, \"-\")`. The rows then start at position 2.\n\n`consistsOf(part, \"0123456789\")` helps with the checks."},
     "Python": {"markdown": "Split the text with `text.split(\"-\")`. The rows then start at position 2.\n\n`consists_of(part, \"0123456789\")` helps with the checks."}
   }},
   "lifeDialogTitle": "Starting the game",

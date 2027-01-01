@@ -105,7 +105,7 @@ class IntrinsicFeaturesSpec extends FunSuite {
     val program = ProgramFixtures.java(
       """class Main { public static void main(String[] args) {
         |  java.util.List<Integer> items = Collections.nCopies(1000000, 0);
-        |  java.util.List<String> parts = WorkbookText.split("a,b,c", ",");
+        |  java.util.List<String> parts = WorkbookHelper.split("a,b,c", ",");
         |} }""".stripMargin).toBeExpression
     val result = program.startupRun
     assertEquals(result.status, ExecutionOutcome.LimitExceeded)

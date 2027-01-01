@@ -21,7 +21,7 @@ private[vm] object ListIntrinsics extends IntrinsicTheme {
         case Seq(length, value) => Some(E.ListFilled(length, value))
         case _ => None
       }) :+
-      IntrinsicSpelling(Java, Seq("WorkbookLists", "table"), Some(3), Some("WorkbookLists"), {
+      IntrinsicSpelling(Java, Seq("WorkbookHelper", "table"), Some(3), Some("WorkbookHelper"), {
         case Seq(rows, columns, value) => Some(E.ListTable(rows, columns, value))
         case _ => None
       })

@@ -66,7 +66,7 @@
     "Python": {"markdown": "Udfyld funktionen `encode_word`. Den omsætter et ord til morsekode. Brug `morse_code`.\n\n- Mellem to tegn står der **ét** mellemrum, og der er intet i starten eller slutningen.\n- Tegn, der ikke står i tabellen, udelades.\n\n`SOS` bliver til `... --- ...`."}
   }},
   "morseWordHint": {"byProgrammingLanguage": {
-    "Java": {"markdown": "Du gennemgår alle tegn i en tekst sådan: `for (String character : WorkbookText.characters(word))`.\n\nSæt mellemrummet **før** et nyt tegn, men kun hvis dit resultat ikke længere er tomt."},
+    "Java": {"markdown": "Du gennemgår alle tegn i en tekst sådan: `for (String character : WorkbookHelper.characters(word))`.\n\nSæt mellemrummet **før** et nyt tegn, men kun hvis dit resultat ikke længere er tomt."},
     "Python": {"markdown": "Du gennemgår alle tegn i en tekst sådan: `for character in word:`.\n\nSæt mellemrummet **før** et nyt tegn, men kun hvis dit resultat ikke længere er tomt."}
   }},
   "morseTextTitle": "Flere ord",
@@ -75,7 +75,7 @@
     "Python": {"markdown": "Udfyld funktionen `encode`. Den omsætter en tekst med flere ord. Brug `encode_word`. Mellem to ord står der **tre** mellemrum.\n\n`Wo bist du?` bliver til:\n\n```\n.-- ---   -... .. ... -   -.. ..- ..--..\n```\n\nPrøv derefter dine egne tekster i hovedprogrammet."}
   }},
   "morseTextHint": {"byProgrammingLanguage": {
-    "Java": {"markdown": "Du deler en tekst op i en liste af dens ord med `WorkbookText.split(text, \" \")`."},
+    "Java": {"markdown": "Du deler en tekst op i en liste af dens ord med `WorkbookHelper.split(text, \" \")`."},
     "Python": {"markdown": "Du deler en tekst op i en liste af dens ord med `text.split(\" \")`."}
   }},
   "morseReverseTitle": "Fra morsekode til tegn",
@@ -142,13 +142,13 @@
     "Python": {"markdown": "Udfyld først `valid_blocks`. Funktionen får listen af blokke og returnerer, om deres antal og længder er rigtige.\n\nUdvid derefter `check_isbn`:\n\n- 17 og 22 tegn er nu også gyldige længder. Ved 22 tegn skal der stå `\"ISBN \"` foran.\n- Hvis nummeret er delt i blokke, og de ikke er rigtige, er resultatet `\"invalid delimiter\"`. Denne kontrol kommer efter begyndelsen og før tegnene.\n- Når `\"ISBN \"` og skilletegnene er fjernet, skal der være præcis 13 tegn tilbage. Ellers er resultatet også `\"invalid delimiter\"`.\n- Ellers kontrolleres cifrene i alle blokke samlet som før.\n\nKontrollér i hovedprogrammet også ISBN på en bog, du har derhjemme."}
   }},
   "isbnBlocksHint": {"byProgrammingLanguage": {
-    "Java": {"markdown": "Del først nummeret ved bindestregerne: `WorkbookText.split(isbn, \"-\")`. Hvis der kun kommer én blok ud af det, så prøv med mellemrum. Er der stadig én blok, er nummeret ikke delt.\n\nHvis nogen blander bindestreger og mellemrum, passer antallet af blokke ikke."},
+    "Java": {"markdown": "Del først nummeret ved bindestregerne: `WorkbookHelper.split(isbn, \"-\")`. Hvis der kun kommer én blok ud af det, så prøv med mellemrum. Er der stadig én blok, er nummeret ikke delt.\n\nHvis nogen blander bindestreger og mellemrum, passer antallet af blokke ikke."},
     "Python": {"markdown": "Del først nummeret ved bindestregerne: `isbn.split(\"-\")`. Hvis der kun kommer én blok ud af det, så prøv med mellemrum. Er der stadig én blok, er nummeret ikke delt.\n\nHvis nogen blander bindestreger og mellemrum, passer antallet af blokke ikke."}
   }},
   "isbnDialogTitle": "Et program til mange numre",
   "isbnDialogTask": {"markdown": "Skriv hovedprogrammet `main` om, så man kan kontrollere så mange numre, man vil:\n\n1. Skriv `Please insert ISBN:`, og læs en linje.\n2. Hvis linjen er `exit`, slutter programmet.\n3. Skriv ellers resultatet af kontrollen, og begynd igen ved 1.\n\nDu kan ikke taste noget ind i hæftet. Testene giver inputtene."},
   "isbnDialogHint": {"byProgrammingLanguage": {
-    "Java": {"markdown": "Du læser en linje med `WorkbookInput.readLine(\"\")`. Læs den første linje før løkken og hver ny linje i slutningen af løkken."},
+    "Java": {"markdown": "Du læser en linje med `WorkbookHelper.readLine(\"\")`. Læs den første linje før løkken og hver ny linje i slutningen af løkken."},
     "Python": {"markdown": "Du læser en linje med `input()`. Læs den første linje før løkken og hver ny linje i slutningen af løkken."}
   }},
   "testIsbnOnlyDigits": {"byProgrammingLanguage": {
@@ -192,7 +192,7 @@
     "Python": {"markdown": "Udfyld funktionen `is_number`. Den returnerer, om en tekst er et tal. Et tal består af:\n\n- et minustegn, som også må mangle,\n- mindst ét ciffer,\n- og måske et punktum med mindst ét ciffer mere bagefter.\n\n`7`, `-3` og `2.5` er altså tal, men `2.`, `.5`, `-` og `abc` er ikke. Funktionen bliver aldrig kaldt med en tom tekst."}
   }},
   "rpnNumberHint": {"byProgrammingLanguage": {
-    "Java": {"markdown": "Skær først et minustegn i starten af. Del derefter resten ved punktummet: `WorkbookText.split(text, \".\")`. Der må højst være to dele, og hver skal bestå af mindst ét ciffer."},
+    "Java": {"markdown": "Skær først et minustegn i starten af. Del derefter resten ved punktummet: `WorkbookHelper.split(text, \".\")`. Der må højst være to dele, og hver skal bestå af mindst ét ciffer."},
     "Python": {"markdown": "Skær først et minustegn i starten af. Del derefter resten ved punktummet: `text.split(\".\")`. Der må højst være to dele, og hver skal bestå af mindst ét ciffer."}
   }},
   "rpnPushBefore": {"markdown": "Stakken er sin egen **klasse** `Stack`. Dens attribut `numbers` er en liste med alle tal på stakken. I starten er den tom. Det nyeste tal skal stå i **slutningen** af listen, det er øverst på stakken.\n\nEditoren viser først hovedprogrammet. Du kommer til klassen `Stack` via **Diagram**: Klik på `Stack` der."},
@@ -264,7 +264,7 @@
     "Python": {"markdown": "En verden kan også skrives som tekst: først antallet af rækker, så antallet af kolonner, så hver række. Der står bindestreger imellem. `3-4-0100-0010-1110` er en verden med 3 rækker og 4 kolonner.\n\nUdfyld funktionen `read_world`. Den omsætter sådan en tekst til en verden. Hvis teksten ikke er opbygget sådan, returnerer den en **tom liste**. Kontrollér:\n\n- Er de to antal tal?\n- Er der så mange rækker som angivet?\n- Er hver række så lang som angivet, og består den kun af `0` og `1`?"}
   }},
   "lifeReadHint": {"byProgrammingLanguage": {
-    "Java": {"markdown": "Del teksten med `WorkbookText.split(text, \"-\")`. Rækkerne begynder så på position 2.\n\nTil kontrollen hjælper `consistsOf(part, \"0123456789\")`."},
+    "Java": {"markdown": "Del teksten med `WorkbookHelper.split(text, \"-\")`. Rækkerne begynder så på position 2.\n\nTil kontrollen hjælper `consistsOf(part, \"0123456789\")`."},
     "Python": {"markdown": "Del teksten med `text.split(\"-\")`. Rækkerne begynder så på position 2.\n\nTil kontrollen hjælper `consists_of(part, \"0123456789\")`."}
   }},
   "lifeDialogTitle": "Start spillet",

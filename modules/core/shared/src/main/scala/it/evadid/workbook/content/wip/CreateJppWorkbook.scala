@@ -148,7 +148,7 @@ object CreateJppWorkbook {
       |public class Main {
       |    public static Map<String, String> table() {
       |        String characters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.?@";
-      |        List<String> codes = WorkbookText.split(".- -... -.-. -.. . ..-. --. .... .. .--- -.- .-.. -- -. --- .--. --.- .-. ... - ..- ...- .-- -..- -.-- --.. ----- .---- ..--- ...-- ....- ..... -.... --... ---.. ----. .-.-.- ..--.. .--.-.", " ");
+      |        List<String> codes = WorkbookHelper.split(".- -... -.-. -.. . ..-. --. .... .. .--- -.- .-.. -- -. --- .--. --.- .-. ... - ..- ...- .-- -..- -.-- --.. ----- .---- ..--- ...-- ....- ..... -.... --... ---.. ----. .-.-.- ..--.. .--.-.", " ");
       |        Map<String, String> result = new LinkedHashMap<>();
       |        for (int i = 0; i < codes.size(); i++) {
       |            result.put(String.valueOf(characters.charAt(i)), codes.get(i));
@@ -299,14 +299,14 @@ object CreateJppWorkbook {
       |    public static void main(String[] args) {
       |        Stack stack = new Stack();
       |        System.out.println(stack.text());
-      |        String command = WorkbookInput.readLine("");
+      |        String command = WorkbookHelper.readLine("");
       |        while (!command.equals("exit")) {
       |            String message = calculate(stack, command);
       |            if (!message.equals("")) {
       |                System.out.println(message);
       |            }
       |            System.out.println(stack.text());
-      |            command = WorkbookInput.readLine("");
+      |            command = WorkbookHelper.readLine("");
       |        }
       |    }
       |}
@@ -348,7 +348,7 @@ object CreateJppWorkbook {
       |
       |public class Main {
       |    public static boolean consistsOf(String text, String allowed) {
-      |        for (String character : WorkbookText.characters(text)) {
+      |        for (String character : WorkbookHelper.characters(text)) {
       |            if (!allowed.contains(character)) {
       |                return false;
       |            }
@@ -424,7 +424,7 @@ object CreateJppWorkbook {
   private val cardStart: String =
     """public class Main {
       |    public static boolean consistsOf(String text, String allowed) {
-      |        for (String character : WorkbookText.characters(text)) {
+      |        for (String character : WorkbookHelper.characters(text)) {
       |            if (!allowed.contains(character)) {
       |                return false;
       |            }

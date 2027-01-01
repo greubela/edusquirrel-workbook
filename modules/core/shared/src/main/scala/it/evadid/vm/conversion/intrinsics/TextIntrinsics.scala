@@ -100,8 +100,8 @@ private[vm] object TextIntrinsics extends IntrinsicTheme {
     Seq(Seq("String", "format"), Seq("String", "join")).map(UnsupportedCall(Java, _))
 
   override val spellings: Seq[IntrinsicSpelling] = Seq(
-    IntrinsicSpelling(Java, Seq("WorkbookText", "split"), Some(2), Some("WorkbookText"), IntrinsicTheme.shared("text_split")),
-    IntrinsicSpelling(Java, Seq("WorkbookText", "isLetters"), Some(1), Some("WorkbookText"), IntrinsicTheme.shared("text_is_letters")),
+    IntrinsicSpelling(Java, Seq("WorkbookHelper", "split"), Some(2), Some("WorkbookHelper"), IntrinsicTheme.shared("text_split")),
+    IntrinsicSpelling(Java, Seq("WorkbookHelper", "isLetters"), Some(1), Some("WorkbookHelper"), IntrinsicTheme.shared("text_is_letters")),
     IntrinsicSpelling(Python, Seq("ord"), Some(1), None, IntrinsicTheme.shared("text_code")),
     IntrinsicSpelling(Python, Seq("chr"), Some(1), None, IntrinsicTheme.shared("text_from_code")),
     // Java's code of the first character: the shared operation's text has only that one.
