@@ -26,7 +26,9 @@ solves it when it turns every start world into its target. Looks and texts: [rob
   (`WorldTarget.Fixed`) or what a sample solution leaves (`WorldTarget.SampleSolution`). Worlds compare as Robot Karol
   compares them (`RobotWorld.sameAs`): bricks, marks and cubes, not the robot. A task with several worlds has one
   grader per world (`ProgrammingExercise.recreateRobotWorld`).
-- **Previews.** `ContentView.World(source)` shows a grader's start or target world (`WorldSource`);
+- **Previews.** `ContentView.World(source)` shows a grader's start or target world, or the world a program leaves of a
+  task's start world (`WorldSource`): a task's line draws the answer's once, like a turtle task's drawing, test or not
+  (`ProgrammingExercise.startWorld`); the steps stand at each world's test.
   `ContentView.WorldSteps(program, start)` replays the grader's run command by command and shows the grader's verdict on the last world
   (`RecreateWorldGrader.evaluate`). A programming exercise derives them from its world graders (`previewsFromGraders`,
   `testViews`).
@@ -48,8 +50,8 @@ solves it when it turns every start world into its target. Looks and texts: [rob
 
 - Commands with a count (`Schritt(3)`, `IstZiegel(2)`) and Robot Karol's negated conditions (`NichtIstWand`) are not
   supported: programs repeat and negate with the language's own means.
-- The learner's own run starts in the task's first world, but the console shows only its calls: the world shows in the
-  previews and tests.
+- In Eva, the learner's own run shows only its calls in the console: the world it leaves shows in the workbook line and
+  in the tests.
 - The community gallery, after asking its authors.
 - `Robot` is a library class name, like `Turtle`: a Java program's own top-level class `Robot` is the
   program's own, unless it comes in a file of that name with an imported project (`LibraryFilesUsed.ofModule`).

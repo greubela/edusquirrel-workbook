@@ -1,6 +1,6 @@
 package it.evadid.workbook.elements.structure
 
-import it.evadid.workbook.elements.{DrawingSource, ProgramSource, WorkbookContent}
+import it.evadid.workbook.elements.{DrawingSource, ProgramSource, WorkbookContent, WorldSource}
 import it.evadid.workbook.elements.WorkbookContent.DerivedContent
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
 import it.evadid.workbook.interactions.programming.ProgrammingExercise
@@ -38,7 +38,12 @@ final case class ContentReferences(elements: Seq[WorkbookElement]) {
     } ++ derived.view.drawings.flatMap {
       case DrawingSource.TargetOf(id, testId) if target(id, testId).isEmpty => Seq(s"no programming exercise $id with the target shape $testId")
       case _ => Nil
-    } ++ derived.view.worldTests.collect {
-      case (id, testId) if exercise(id).flatMap(_.worldGrader(testId)).isEmpty => s"no programming exercise $id with the robot world $testId"
+    } ++ derived.view.worlds.flatMap {
+      case WorldSource.StartOf(id, testId) => missingWorld(id, testId)
+      case WorldSource.TargetOf(id, testId) => missingWorld(id, testId)
+      case WorldSource.LeftBy(_, id) => Option.when(exercise(id).flatMap(_.startWorld).isEmpty)(s"no programming exercise $id whose runs start in a robot world")
     }
+
+  private def missingWorld(id: ElementId, testId: String): Option[String] =
+    Option.when(exercise(id).flatMap(_.worldGrader(testId)).isEmpty)(s"no programming exercise $id with the robot world $testId")
 }
