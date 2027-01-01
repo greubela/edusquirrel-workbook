@@ -203,23 +203,23 @@
     }
   },
   "turtleEinstiegHelper0Title": {
-    "markdown": "`from turtle import *`"
+    "markdown": "`import turtle`"
   },
   "turtleEinstiegHelper0Text": {
     "markdown": "Denne kommando indlæser biblioteket `turtle` i programmet. Biblioteket stiller alle de funktioner og kommandoer til rådighed, der skal bruges til turtle-grafik."
   },
   "turtleEinstiegHelper1Title": {
-    "markdown": "`pencolor()`"
+    "markdown": "`turtle.pencolor()`"
   },
   "turtleEinstiegHelper1Text": {
     "markdown": "Denne funktion ændrer pennens farve i turtle-grafikken. Farven kan angives med et farvenavn (f.eks. `\"red\"`) eller en farvekode (f.eks. `#FF0000`)."
   },
   "turtleEinstiegHelper2Title": {
-    "markdown": "`forward()`"
+    "markdown": "`turtle.forward()`"
   },
   "turtleEinstiegHelper2Text": "Denne kode flytter turtlen et bestemt stykke frem. Stykket angives i pixels og kan bestemmes med et tal i de runde parenteser.",
   "turtleEinstiegHelper3Title": {
-    "markdown": "`right()`"
+    "markdown": "`turtle.right()`"
   },
   "turtleEinstiegHelper3Text": "Denne kode drejer turtlen et bestemt stykke til højre. Stykket angives i grader og kan bestemmes med et tal i de runde parenteser.",
   "turtleEinstiegT0Title": "Beskriv koden",
@@ -237,50 +237,50 @@
   "turtleEinstiegT1S1Task": "Sammenlign resultatet med din forudsigelse, og forklar, om og hvorfor din forudsigelse var korrekt, eller hvorfor resultatet afviger.",
   "turtleEinstiegT2Title": "Analysér koden",
   "turtleEinstiegT2S0Task": {
-    "markdown": "Hvilken værdi forventer koden i funktionen `pencolor()` (f.eks. i linje 3) mellem de to runde parenteser?"
+    "markdown": "Hvilken værdi forventer koden i funktionen `turtle.pencolor()` (f.eks. i linje 3) mellem de to runde parenteser?"
   },
   "turtleEinstiegT2S0Hint0": {
-    "markdown": "Overvej, hvad funktionen `pencolor()` gør, og hvilken slags information den har brug for for at ændre pennens farve."
+    "markdown": "Overvej, hvad funktionen `turtle.pencolor()` gør, og hvilken slags information den har brug for for at ændre pennens farve."
   },
   "turtleEinstiegT2S0Explanation": {
-    "markdown": "Funktionen `pencolor()` får en farve, der ændrer pennens farve i turtle-grafikken. Man kan bruge enten farvenavne (f.eks. `'red'`) eller farveværdier (f.eks. `#FF0000`)."
+    "markdown": "Funktionen `turtle.pencolor()` får en farve, der ændrer pennens farve i turtle-grafikken. Man kan bruge enten farvenavne (f.eks. `'red'`) eller farveværdier (f.eks. `#FF0000`)."
   },
   "turtleEinstiegT2S1Task": {
-    "markdown": "Hvilken værdi forventer koden i funktionen `forward()` (f.eks. i linje 4) mellem de to runde parenteser?"
+    "markdown": "Hvilken værdi forventer koden i funktionen `turtle.forward()` (f.eks. i linje 4) mellem de to runde parenteser?"
   },
   "turtleEinstiegT2S1Hint0": {
-    "markdown": "Overvej, hvad funktionen `forward()` gør, og hvilken slags information den har brug for for at bestemme turtlens bevægelse."
+    "markdown": "Overvej, hvad funktionen `turtle.forward()` gør, og hvilken slags information den har brug for for at bestemme turtlens bevægelse."
   },
   "turtleEinstiegT2S1Explanation": {
-    "markdown": "Funktionen `forward()` får et tal, der bestemmer, hvor mange pixels turtlen flyttes frem."
+    "markdown": "Funktionen `turtle.forward()` får et tal, der bestemmer, hvor mange pixels turtlen flyttes frem."
   },
   "turtleEinstiegT2S2Task": {
-    "markdown": "Hvilken værdi forventer koden i funktionen `right()` (f.eks. i linje 5) mellem de to runde parenteser?"
+    "markdown": "Hvilken værdi forventer koden i funktionen `turtle.right()` (f.eks. i linje 5) mellem de to runde parenteser?"
   },
   "turtleEinstiegT2S2Hint0": {
-    "markdown": "Overvej, hvad funktionen `right()` gør, og hvilken slags information den har brug for for at bestemme turtlens drejning."
+    "markdown": "Overvej, hvad funktionen `turtle.right()` gør, og hvilken slags information den har brug for for at bestemme turtlens drejning."
   },
   "turtleEinstiegT2S2Explanation": {
-    "markdown": "Funktionen `right()` får et tal, der bestemmer, hvor mange grader turtlen drejes til højre."
+    "markdown": "Funktionen `turtle.right()` får et tal, der bestemmer, hvor mange grader turtlen drejes til højre."
   },
   "turtleEinstiegT2S3Task": "Sammenlign Python-koden med koden fra det første arbejdsark, der lagde to tal sammen. Nævn mindst tre forskelle og tre ligheder mellem de to koder.",
   "turtleEinstiegT2S3Hint0": "Forskelle kan for eksempel være de anvendte biblioteker, typen af kommandoer eller udskriften.",
   "turtleEinstiegT3Title": "Ændr koden",
   "turtleEinstiegT3S0Task": {
-    "markdown": "Beskriv, hvilken udskrift du forventer, når koden køres, hvis du erstatter kommandoerne `right(90)` med `left(90)`."
+    "markdown": "Beskriv, hvilken udskrift du forventer, når koden køres, hvis du erstatter kommandoerne `turtle.right(90)` med `turtle.left(90)`."
   },
   "turtleEinstiegT3S0Phrasing": {
     "markdown": "- Koden tegner ...\n- I modsætning til den oprindelige kode ..."
   },
   "turtleEinstiegT3S0Hint0": {
-    "markdown": "Kommandoen `left(90)` drejer turtlen 90 grader til venstre, mens `right(90)` drejer den 90 grader til højre."
+    "markdown": "Kommandoen `turtle.left(90)` drejer turtlen 90 grader til venstre, mens `turtle.right(90)` drejer den 90 grader til højre."
   },
-  "turtleEinstiegT3S1Task": "Beskriv, hvilken udskrift du forventer, når koden køres, hvis du erstatter kommandoerne right(90) med right(45).",
+  "turtleEinstiegT3S1Task": {"markdown": "Beskriv, hvilken udskrift du forventer, når koden køres, hvis du erstatter kommandoerne `turtle.right(90)` med `turtle.right(45)`."},
   "turtleEinstiegT3S1Phrasing": {
     "markdown": "- Koden tegner ...\n- I modsætning til den oprindelige kode ..."
   },
   "turtleEinstiegT3S1Hint0": {
-    "markdown": "Kommandoen `right(45)` drejer turtlen 45 grader til højre, mens `right(90)` drejer den 90 grader til højre."
+    "markdown": "Kommandoen `turtle.right(45)` drejer turtlen 45 grader til højre, mens `turtle.right(90)` drejer den 90 grader til højre."
   },
   "turtleEinstiegT3S2Task": "Foretag de to foregående ændringer efter hinanden, og kontrollér dine forudsigelser ved at køre koden hver gang.",
   "turtleEinstiegT3S3Task": {
@@ -289,7 +289,7 @@
   "turtleEinstiegT4Title": "Skriv ny kode",
   "turtleEinstiegT4S0Task": "Skriv nu kode, der tegner den samme grafik som den oprindelige kode, men bruger farverne i omvendt rækkefølge (altså først gul, så grøn, så blå, så rød).",
   "turtleEinstiegT4S0Hint0": {
-    "markdown": "Kopiér strukturen fra den oprindelige kode, og tilpas farvenavnene i `pencolor()`-funktionerne."
+    "markdown": "Kopiér strukturen fra den oprindelige kode, og tilpas farvenavnene i `turtle.pencolor()`-funktionerne."
   },
   "turtleEinstiegT4S1Task": "Skriv nu kode, der tegner de tre sider af en trekant i stedet for de fire sider af et kvadrat. Brug farverne rød, grøn og blå.",
   "turtleEinstiegT4S1Hint0": "Kopiér strukturen fra den oprindelige kode, og tilpas den.",
@@ -313,13 +313,13 @@
     }
   },
   "turtleWhileHelper0Title": {
-    "markdown": "`from turtle import *`"
+    "markdown": "`import turtle`"
   },
   "turtleWhileHelper0Text": {
     "markdown": "Denne kommando indlæser biblioteket `turtle` i programmet. Biblioteket stiller alle de funktioner og kommandoer til rådighed, der skal bruges til turtle-grafik."
   },
   "turtleWhileHelper1Title": {
-    "markdown": "`pencolor()`"
+    "markdown": "`turtle.pencolor()`"
   },
   "turtleWhileHelper1Text": {
     "markdown": "Denne funktion ændrer pennens farve i turtle-grafikken. Farven kan angives med et farvenavn (f.eks. `\"blue\"`) eller en farvekode (f.eks. `#0000FF`)."
@@ -343,11 +343,11 @@
     "markdown": "Dette er betingelsen for `while`-løkken. Så længe værdien af variablen `laenge` er mindre end `200`, udføres den efterfølgende, indrykkede programblok."
   },
   "turtleWhileHelper5Title": {
-    "markdown": "`forward()`"
+    "markdown": "`turtle.forward()`"
   },
   "turtleWhileHelper5Text": "Denne kode flytter turtlen et bestemt stykke frem. Stykket angives i pixels og kan bestemmes med et tal i de runde parenteser.",
   "turtleWhileHelper6Title": {
-    "markdown": "`right()`"
+    "markdown": "`turtle.right()`"
   },
   "turtleWhileHelper6Text": "Denne kode drejer turtlen et bestemt stykke til højre. Stykket angives i grader og kan bestemmes med et tal i de runde parenteser.",
   "turtleWhileT0Title": "Beskriv koden",
@@ -436,10 +436,10 @@
   },
   "turtleWhileT3Title": "Ændr koden",
   "turtleWhileT3S0Task": {
-    "markdown": "Beskriv virkningen på grafikken, hvis værdien \"green\" angives i funktionen `pencolor` i linje 3."
+    "markdown": "Beskriv virkningen på grafikken, hvis værdien \"green\" angives i funktionen `turtle.pencolor` i linje 3."
   },
   "turtleWhileT3S0Hint0": {
-    "markdown": "Overvej, hvad funktionen `pencolor()` i linje 3 bruges til."
+    "markdown": "Overvej, hvad funktionen `turtle.pencolor()` i linje 3 bruges til."
   },
   "turtleWhileT3S0Hint1": "Ændrer den nye farve også tegningens form, altså linjernes længde og retning?",
   "turtleWhileT3S1Task": {
@@ -507,19 +507,19 @@
     }
   },
   "turtleForHelper0Title": {
-    "markdown": "`from turtle import *`"
+    "markdown": "`import turtle`"
   },
   "turtleForHelper0Text": {
     "markdown": "Denne kommando indlæser biblioteket `turtle` i programmet. Biblioteket stiller alle de funktioner og kommandoer til rådighed, der skal bruges til turtle-grafik."
   },
   "turtleForHelper1Title": {
-    "markdown": "`pencolor()`"
+    "markdown": "`turtle.pencolor()`"
   },
   "turtleForHelper1Text": {
     "markdown": "Denne funktion ændrer pennens farve i turtle-grafikken. Farven kan angives med et farvenavn (f.eks. `\"blue\"`) eller en farvekode (f.eks. `#0000FF`)."
   },
   "turtleForHelper2Title": {
-    "markdown": "`pensize()`"
+    "markdown": "`turtle.pensize()`"
   },
   "turtleForHelper2Text": {
     "markdown": "Denne funktion ændrer pennens størrelse i turtle-grafikken. Størrelsen kan angives med et tal (f.eks. `5`). Jo større tallet er, desto tykkere bliver den linje, turtlen tegner. Standardværdien er `1`."
@@ -543,7 +543,7 @@
     "markdown": "Denne funktion laver en række af tal. Funktionen `range()` kan kaldes med en startværdi, en slutværdi og en skridtværdi. I dette tilfælde gennemløbes løkken ti gange, fra `0` til `9`."
   },
   "turtleForHelper6Title": {
-    "markdown": "`write()`"
+    "markdown": "`turtle.write()`"
   },
   "turtleForHelper6Text": "Denne funktion skriver en tekst ved turtlens aktuelle position. Teksten kan angives direkte som en tekststreng eller som værdien af en variabel i de runde parenteser.",
   "turtleForT0Title": "Beskriv koden",
@@ -567,17 +567,17 @@
   "turtleForT0S1Hint0": "Gå koden igennem linje for linje, og prøv at tegne, hvad hver linje gør, i Paint.",
   "turtleForT0S1Hint1": "Se på kommandoerne i koden, og overvej, hvilke bevægelser turtlen udfører.",
   "turtleForT0S1Hint2": {
-    "markdown": "Læg især mærke til løkken, og til hvad `write(i)` skriver i hvert gennemløb."
+    "markdown": "Læg især mærke til løkken, og til hvad `turtle.write(i)` skriver i hvert gennemløb."
   },
   "turtleForT1Title": "Kør koden",
   "turtleForT1S0Task": "Kør koden i “Beskriv koden”.",
   "turtleForT1S1Task": "Sammenlign resultatet med din forudsigelse, og forklar, om og hvorfor din forudsigelse var korrekt, eller hvorfor resultatet afviger.",
   "turtleForT2Title": "Analysér koden",
-  "turtleForT2S0Task": "Angiv, hvilken slags værdi der kan gives i parenteserne til funktionen pencolor i linje 3.",
+  "turtleForT2S0Task": {"markdown": "Angiv, hvilken slags værdi der kan gives i parenteserne til funktionen `turtle.pencolor()` i linje 3."},
   "turtleForT2S0Hint0": "Overvej, hvilke andre værdier der blev brugt i denne funktion i de foregående arbejdsark.",
   "turtleForT2S0Hint1": "Hvad skal ordet 'red' stå for?",
   "turtleForT2S0Explanation": {
-    "markdown": "I parenteserne til funktionen `pencolor` i linje 3 kan man give navnet på en farve (på engelsk, f.eks. `'red'` for rød). Værdien angiver, hvilken farve turtlen skal tegne med."
+    "markdown": "I parenteserne til funktionen `turtle.pencolor` i linje 3 kan man give navnet på en farve (på engelsk, f.eks. `'red'` for rød). Værdien angiver, hvilken farve turtlen skal tegne med."
   },
   "turtleForT2S1Task": "Angiv navnet på det begreb, der bruges i linje 6 til at udføre bestemte kodeafsnit flere gange.",
   "turtleForT2S1Hint0": "Læs introduktionsteksten i begyndelsen af arbejdsarket igen.",
@@ -636,7 +636,7 @@
     "markdown": "Kom med et bud på, hvordan grafikken ændrer sig, hvis funktionen `range(10)` i linje 6 ændres til `range(5,10)`."
   },
   "turtleForT3S2Hint0": {
-    "markdown": "Overvej, hvilke værdier variablen `i` får med `range(5,10)`, hvor mange gange løkken derfor gennemløbes, og hvilke tal `write(i)` skriver."
+    "markdown": "Overvej, hvilke værdier variablen `i` får med `range(5,10)`, hvor mange gange løkken derfor gennemløbes, og hvilke tal `turtle.write(i)` skriver."
   },
   "turtleForT3S3Task": "Foretag den foregående ændring, og kontrollér din forudsigelse ved at køre koden. Beskriv derefter, om din forudsigelse var korrekt, eller hvorfor resultatet afviger.",
   "turtleForT3S3Phrasing": {
@@ -669,7 +669,7 @@
     "markdown": "Brug dine løsninger med `while`-løkken fra de tidligere arbejdsark som skabelon."
   },
   "turtleForT4S1Task": {
-    "markdown": "Skriv kode, der ved hjælp af en `for`-løkke laver en stadigt voksende kvadratisk spiral som på billedet. `pencolor` er sat til `magenta`, den første side er 10 pixels lang, den længste side må ikke være længere end 220 pixels, og længden skal hver gang vokse med 10 pixels. Brug hintene under opgaven for at få dele af løsningen."
+    "markdown": "Skriv kode, der ved hjælp af en `for`-løkke laver en stadigt voksende kvadratisk spiral som på billedet. `turtle.pencolor` er sat til `magenta`, den første side er 10 pixels lang, den længste side må ikke være længere end 220 pixels, og længden skal hver gang vokse med 10 pixels. Brug hintene under opgaven for at få dele af løsningen."
   },
   "turtleForT4S1Image": {
     "image": "primmPython/turtle-schleife-spirale-for.png",
@@ -688,7 +688,7 @@
     "markdown": "Den aktuelle sidelængde kan repræsenteres af variablen `i`."
   },
   "turtleForT4S1Hint4": {
-    "markdown": "En mulig begyndelse på koden kunne se sådan ud:\n\n```python\nfrom turtle import *\n\npencolor(\"magenta\")\npensize(2)\n\nfor i in range(10, 220, 10):\n    # Her kommer turtlens bevægelseskommandoer\n```"
+    "markdown": "En mulig begyndelse på koden kunne se sådan ud:\n\n```python\nimport turtle\n\nturtle.pencolor(\"magenta\")\nturtle.pensize(2)\n\nfor i in range(10, 220, 10):\n    # Her kommer turtlens bevægelseskommandoer\n```"
   },
   "turtleVerzweigungenTitle": "Når kode ikke altid skal gælde: forgreninger og betingelser",
   "turtleVerzweigungenDescription": {
@@ -704,17 +704,17 @@
     }
   },
   "turtleVerzweigungenHelper0Title": {
-    "markdown": "`goto(x, y)`"
+    "markdown": "`turtle.goto(x, y)`"
   },
   "turtleVerzweigungenHelper0Text": {
     "markdown": "Denne kommando flytter turtlen til positionen `(x, y)`."
   },
   "turtleVerzweigungenHelper1Title": {
-    "markdown": "`penup()`"
+    "markdown": "`turtle.penup()`"
   },
   "turtleVerzweigungenHelper1Text": "Denne funktion løfter turtlens pen, så der ikke tegnes linjer, mens turtlen bevæger sig.",
   "turtleVerzweigungenHelper2Title": {
-    "markdown": "`pendown()`"
+    "markdown": "`turtle.pendown()`"
   },
   "turtleVerzweigungenHelper2Text": "Denne funktion sænker turtlens pen igen, så der tegnes linjer, mens turtlen bevæger sig.",
   "turtleVerzweigungenHelper3Title": {
@@ -785,12 +785,12 @@
     "markdown": "Næsten: betingelsen tjekker resten ved division af `i` med `2`. Overvej, for hvilke tal denne rest er `0`."
   },
   "turtleVerzweigungenT2S2Task": {
-    "markdown": "Angiv, hvilken slags værdi der kan gives i parenteserne til funktionen `goto()` i linje 3."
+    "markdown": "Angiv, hvilken slags værdi der kan gives i parenteserne til funktionen `turtle.goto()` i linje 3."
   },
   "turtleVerzweigungenT2S2Hint0": "Overvej, hvad man kan angive med to værdier i et koordinatsystem.",
   "turtleVerzweigungenT2S2Hint1": "Turtlen bevæger sig som i et koordinatsystem i et todimensionelt rum.",
   "turtleVerzweigungenT2S2Explanation": {
-    "markdown": "I parenteserne til funktionen `goto` i linje 3 kan man give koordinaterne (x- og y-værdi). Disse værdier angiver, hvilken position turtlen skal flyttes til."
+    "markdown": "I parenteserne til funktionen `turtle.goto` i linje 3 kan man give koordinaterne (x- og y-værdi). Disse værdier angiver, hvilken position turtlen skal flyttes til."
   },
   "turtleVerzweigungenT2S3Task": {
     "markdown": "Angiv navnet på det begreb, der i linje 8 følger efter en `if`-sætning, så bestemt kode kun udføres under bestemte betingelser."

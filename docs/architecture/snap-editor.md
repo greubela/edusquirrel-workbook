@@ -61,7 +61,8 @@ config.copy(interactions = SnapInteractions.Building.copy(
   menuEntries = SnapInteractions.Building.menuEntries + SnapMenuEntry.AddComment))
 ```
 
-Existing custom block definitions stay editable (`edit...`, `delete block definition...`) in every exercise, also where
+Students edit a custom block directly in its [tile](#function-tiles); no menu offers `edit...`, which Snap would also show
+on its own blocks. Deleting a definition (`delete block definition...`) stays possible in every exercise, also where
 `ProgramStructure.Functions` is not allowed and the palette offers no Make-a-Block button
 ([`SnapCustomBlockMenus`](../../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/snap/SnapCustomBlockMenus.scala)).
 
@@ -85,7 +86,7 @@ owns the native tiles; the session only calls `show` and, before serializing, `s
   all scripts, loose ones included, in one column under each other.
 - Other loose scripts move freely in a storage area below the table and move with it.
 - A tile edit is written back through Snap's own `BlockEditorMorph.updateDefinition`, so serialization stays native;
-  tiles are filtered out of the saved scripts. Opening a block editor (`edit...`, new block) reveals the tile instead.
+  tiles are filtered out of the saved scripts. Opening a block editor (new block) reveals the tile instead.
 
 ## Exercise palette
 

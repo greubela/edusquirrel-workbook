@@ -20,9 +20,10 @@ code, not intentions:
 - **Same structure, not same behavior.** Where the change is meant to work "like X", show that it goes through X's
   types and functions, not through a copy that only behaves alike. Name the shared type or function.
 - **What it touches.** Packages and modules, and whether the dependency direction holds.
-- **What it costs.** What the change adds to the architecture (new concepts, types, cases, settings, special cases,
-  dependencies) and which abstractions become clearer or blurrier. Compare with a narrower variant or with leaving the
-  feature out.
+- **What it costs.** Whether the abstractions the change touches become clearer or blurrier, and which near-duplicates,
+  special cases, settings and dependencies it adds. Name the effort separately: it is no cost to the architecture
+  ([Clarity is the measure, not effort](../../AGENTS.md#golden-rules)). Compare with a narrower variant or with leaving
+  the feature out.
 
 The structural decisions that come out of it are the first questions to the user; behavior and looks come after.
 The pull request repeats the analysis briefly in its Structure section: which existing structures it uses and which

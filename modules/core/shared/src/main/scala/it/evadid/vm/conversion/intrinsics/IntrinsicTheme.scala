@@ -1,57 +1,25 @@
 package it.evadid.vm.conversion.intrinsics
 
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
-import it.evadid.vm.code.defining.{BeDefineVariable, BeFunctionSignature, BeIntrinsic}
-import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.types.{BeDataType, StringLiteral}
-import it.evadid.vm.conversion.neutral.{NeutralExpression, NeutralOperator}
+import it.evadid.vm.code.defining.{BeDefineVariable, BeFunctionSignature, BeIntrinsic, SharedFunction}
+import it.evadid.vm.conversion.neutral.NeutralExpression
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
+import it.evadid.vm.execution.behaviour.{Behaviour, RuntimeValue}
+import it.evadid.vm.naming.BeEntityName
+import it.evadid.vm.types.BeDataType
 
-import scala.collection.immutable.ListMap
-
-/** How a language writes a call of a shared built-in or library function: the call `path` with `arity` arguments (any
-  * arity when none) means `meaning` of its arguments in the neutral layer, unless the program defines `shadowedBy`
-  * itself: a library it holds as its own definitions (Java's `WorkbookText`) or a Snap block. A name a built-in takes
-  * shadows nothing, as reading renames a program's own definition of it ([[IntrinsicSpellings.reservedNames]]).
-  * `meaning` gives none when the arguments do not fit (e.g. `Math.floor` of something other than a division).
-  * A Snap block that names its function in a menu (`sqrt of`, `length of text`) has those `options` before its
-  * arguments: written first, and read only where they stand ([[read]]).
-  */
-final case class IntrinsicSpelling(language: ProgrammingLanguage, path: Seq[String], arity: Option[Int], shadowedBy: Option[String],
-    meaning: Seq[NeutralExpression] => Option[NeutralExpression], options: Seq[String] = Nil) {
-  /** What a call of `path` with `arguments`, the [[options]] first, means; none where it is not this spelling's call. */
-  def read(arguments: Seq[NeutralExpression]): Option[NeutralExpression] = {
-    val (chosen, values) = arguments.splitAt(options.size)
-    Option.when(chosen == options.map(IntrinsicSpelling.option) && arity.forall(_ == values.size))(values).flatMap(meaning)
-  }
-}
-
-object IntrinsicSpelling {
-  /** An option as a call's argument: the text the menu shows. */
-  def option(name: String): NeutralExpression = E.Literal(StringLiteral.quote(name))
-}
-
-/** How a language writes a shared constant as a name or field: `path` (`pi`, `Math.PI`, `HIGH`, `Arduino.HIGH`) means
-  * the call of the shared function `meaning` without arguments, unless the program defines the path's first name
-  * itself ([[ReadIntrinsicCalls]]).
-  */
-final case class IntrinsicField(language: ProgrammingLanguage, path: Seq[String], meaning: Seq[String])
-
-/** A call a language writes that has no shared meaning ([[IntrinsicSpellings.unsupportedCall]]): the call of `path`,
-  * or with `wholeModule` every call into the module `path` names that no spelling reads (Python's `math.log`).
+/** A call a language writes that has no shared meaning ([[SharedOperations.unsupportedCall]]): the call of `path`,
+  * or with `wholeModule` every call into the module `path` names that no operation reads (Python's `math.log`).
   */
 final case class UnsupportedCall(language: ProgrammingLanguage, path: Seq[String], wholeModule: Boolean = false)
 
-/** One theme of intrinsics (operators, math, conversions, lists, …): how each language writes them. Themes are listed in
-  * [[IntrinsicSpellings]].
-  */
-trait IntrinsicTheme {
-  def spellings: Seq[IntrinsicSpelling]
+/** One theme of shared operations (operators, math, conversions, lists, …). Themes are listed in [[SharedOperations]]. */
+private[vm] trait IntrinsicTheme {
+  /** The operations, each with everything about it. */
+  def operations: Seq[SharedOperation]
 
-  def definitions: Seq[(String, BeFunctionSignature)] = Seq.empty
-
-  /** The shared constants a language writes as names or fields. */
-  def fields: Seq[IntrinsicField] = Seq.empty
+  /** Calls a language writes for one or several of the operations otherwise than by their notations. */
+  def patterns: Seq[CallPattern] = Seq.empty
 
   /** The calls of this theme's kind a language writes that are known to have no shared meaning. */
   def unsupported: Seq[UnsupportedCall] = Seq.empty
@@ -61,24 +29,8 @@ trait IntrinsicTheme {
     */
   private[conversion] def resolutions: Seq[TypedResolution] = Seq.empty
 
-  /** Operations a language writes as methods of a value of this theme's type, by name and number of arguments. Which
-    * values have the type is known only when binding, so the theme's resolutions read these
-    * ([[TypedResolution.methods]]). The writers write them from here too ([[methodName]]): where several names mean one
-    * operation, the first one in the table is the one written.
-    */
-  def methods: ListMap[(ProgrammingLanguage, String, Int), BeIntrinsic] = ListMap.empty
-
-  /** The signature of `intrinsic`, one of [[methods]], called on a value of type `receiver`, without the receiver; none
-    * when `receiver` is not of this theme's type. Editors list a value's methods so ([[IntrinsicSpellings.methodsOf]]).
-    */
-  def signature(intrinsic: BeIntrinsic, receiver: BeDataType): Option[BeFunctionSignature] = None
-
-  /** The operation `language` writes as the method `name` with `arity` arguments of this theme's type, if any. */
-  final def method(language: ProgrammingLanguage, name: String, arity: Int): Option[BeIntrinsic] = methods.get((language, name, arity))
-
-  /** The method `language` writes `intrinsic` with `arity` arguments as: the first name in [[methods]]. */
-  final def methodName(language: ProgrammingLanguage, intrinsic: BeIntrinsic, arity: Int): Option[String] =
-    methods.collectFirst { case ((written, name, count), found) if written == language && count == arity && found == intrinsic => name }
+  /** The built-ins among the operations. */
+  final lazy val intrinsics: Set[BeIntrinsic] = operations.map(_.function).collect { case SharedFunction.BuiltIn(intrinsic) => intrinsic }.toSet
 }
 
 /** The shared function a call names: its canonical `name`, its `intrinsic` (none for commands that are only drawn,
@@ -89,29 +41,53 @@ final case class NamedIntrinsic(name: BeEntityName, intrinsic: Option[BeIntrinsi
 /** A theme the binder reads by name ([[named]]) instead of [[ReadIntrinsicCalls]]: a call is resolved in its scope,
   * where a parameter, variable or definition of the same name shadows it, and keeps its written name when the program
   * does not depend on the library of its intrinsic ([[it.evadid.vm.conversion.dependencies.KnownDependencies.libraryOf]]).
-  * Its [[spellings]] are only written.
+  * Its text notations are only written.
   */
-trait NamedIntrinsicTheme extends IntrinsicTheme {
+private[vm] trait NamedIntrinsicTheme extends IntrinsicTheme {
   /** The shared function a name written in any language means (`fd`, `turtle.forward`, `System.out.println`). */
   def named(written: String): Option[NamedIntrinsic]
 }
 
 private[intrinsics] object IntrinsicTheme {
-  def function(name: String, parameters: Seq[(String, BeDataType)],
-      output: BeDataType, intrinsic: BeIntrinsic): (String, BeFunctionSignature) = {
-    name -> BeFunctionSignature.function(BeEntityName.fromLiteral(name),
-      parameters.map((name, kind) => BeDefineVariable(BeEntityName.fromLiteral(name), kind)).toList,
-      Some(BeDefineVariable(BeEntityName.fromLiteral("result"), output)), Some(intrinsic))
+  private def signature(name: String => BeEntityName)(intrinsic: BeIntrinsic, function: String, inputs: Seq[(String, BeDataType)], output: BeDataType) =
+    BeFunctionSignature.function(name(function), inputs.map((input, kind) => BeDefineVariable(name(input), kind)).toList,
+      Some(BeDefineVariable(name("result"), output)), Some(intrinsic))
+
+  /** A built-in whose name only the neutral layer holds (`text_length`). */
+  def function(intrinsic: BeIntrinsic, name: String, inputs: (String, BeDataType)*)(output: BeDataType): BeFunctionSignature =
+    signature(BeEntityName.fromLiteral)(intrinsic, name, inputs, output)
+
+  /** A built-in whose name Python's binder reads and writers spell in their style (`abs`, `fetch_text`). */
+  def namedFunction(intrinsic: BeIntrinsic, name: String, inputs: (String, BeDataType)*)(output: BeDataType): BeFunctionSignature =
+    signature(BeEntityName.fromUniversalNameInParts)(intrinsic, name, inputs, output)
+
+  /** Written as the call of `path`, and only read so. */
+  def call(path: String*): Notation = Notation(SourceForm.Call(path))
+
+  def method(name: String): Notation = Notation(SourceForm.Method(name))
+
+  def field(path: String*): Notation = Notation(SourceForm.Field(path))
+
+  def operator(symbol: String): Notation = Notation(SourceForm.Operator(symbol))
+
+  def shape(source: NeutralExpression): Notation = Notation(SourceForm.Shape(source))
+
+  /** Syntax the language's lowering reads and its writer writes ([[SourceForm.Syntax]]). */
+  val syntax: Notation = Notation(SourceForm.Syntax)
+
+  val index: Notation = Notation(SourceForm.Index)
+
+  /** A Snap block that names its function `option` in a menu. */
+  def menu(selector: String, option: String): Notation = Notation(SourceForm.Call(Seq(selector), Seq(option)))
+
+  extension (notation: Notation) {
+    /** `notation`, which the language also reads as `forms`. */
+    def reading(forms: SourceForm*): Notation = notation.copy(alsoRead = notation.alsoRead ++ forms)
   }
 
-  def binary(operator: NeutralOperator): Seq[NeutralExpression] => Option[NeutralExpression] = {
-    case Seq(left, right) => Some(E.Binary(operator, left, right))
-    case _ => None
-  }
+  /** The call of the built-in `intrinsic` by its shared name ([[CoreLibrary.nameOf]]). */
+  def call(intrinsic: BeIntrinsic, arguments: NeutralExpression*): NeutralExpression = E.Call(Seq(CoreLibrary.nameOf(intrinsic)), arguments)
 
-  /** The shared function `name` with the same arguments. */
-  def shared(name: String): Seq[NeutralExpression] => Option[NeutralExpression] = shared(Seq(name))
-
-  /** The shared function of the (qualified) `path` with the same arguments. */
-  def shared(path: Seq[String]): Seq[NeutralExpression] => Option[NeutralExpression] = arguments => Some(E.Call(path, arguments))
+  /** A number that follows from the operands' numbers. */
+  def number(result: List[Double] => Double): Behaviour = Behaviour.Computed(operands => RuntimeValue.Num(result(operands.numbers)))
 }

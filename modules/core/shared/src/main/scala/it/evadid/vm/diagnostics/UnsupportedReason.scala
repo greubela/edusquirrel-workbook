@@ -11,8 +11,20 @@ import upickle.default.ReadWriter
   * worker and page, never persisted.
   */
 enum UnsupportedReason derives ReadWriter {
-  /** A class deriving from another. */
-  case Inheritance
+  /** Other superclasses than one written by its name. */
+  case OneSuperclass
+  /** A class deriving from one that is no supported class of the program. */
+  case SuperclassUnknown(superclass: String)
+  /** An attribute the superclass has already, declared again. */
+  case AttributeRedeclared(attribute: String)
+  /** A method called like an inherited one, with other parameters, another result or another visibility. */
+  case OverridesOtherwise(method: String)
+  /** A method marked as overriding one (Java's `@Override`) where no superclass has it. */
+  case OverridesNothing(method: String)
+  /** `super(…)` elsewhere than once at the start of the constructor. */
+  case SuperConstructorFirst
+  /** A constructor that leaves out the superclass's. */
+  case SuperConstructorMissing
   /** Python's special methods other than `__init__`. */
   case SpecialMethods
   /** Java's `toString`, `equals` or `hashCode` overridden. */
@@ -115,6 +127,8 @@ enum UnsupportedReason derives ReadWriter {
   case Lambdas
   case SliceStep
   case Slices
+  /** A negative bound of a part that is not known to count from the end, or of a value that would be computed twice. */
+  case SliceFromEnd
   case Ellipsis
   case ComplexNumbers
   case FStringFormat
@@ -178,14 +192,19 @@ enum UnsupportedReason derives ReadWriter {
   case TurtleClassConflict
   case DuplicateJavaFunction(name: String)
   case MainClassBesideModule
-  case JavaValueCount(name: String)
   case NoJavaForm(call: String)
   case NoArduinoForm(construct: String)
   /** An Arduino C struct: its type, definition or member access (not supported for now). */
   case ArduinoStructs
   case JavaTruthValue
   case ArrayItemsNeeded
+  /** A table's columns or value call a function, which Python's form would call for every row. */
+  case TableParts
   case SnapLocalVariable(name: String, block: String)
+  /** A list repeated in a list, which Snap's `reshape` flattens. */
+  case SnapRepeatedList
+  /** A part up to the end of a text that calls a function: Snap's block would call it again for the end. */
+  case SnapTextPart
   case SnapRemainder(left: String, right: String)
   case SnapOneProject(count: Int)
   case SnapSavedValue(variable: String)
@@ -242,5 +261,5 @@ enum UnsupportedReason derives ReadWriter {
   def text: MessageText = Messages(s"Reason$id", productIterator.map {
     case value: Int => Messages.number(value)
     case value => Messages.code(value.toString)
-  }.toSeq*)
+  }.toSeq *)
 }

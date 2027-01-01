@@ -115,7 +115,7 @@ case class CreateTestWorkbook() extends WorkbookFactory {
 
     def polygon(corners: Int) = TurtleGraphic(Seq.fill(corners)(Seq(TurtleCommand.Forward(60.0), TurtleCommand.Left(360.0 / corners))).flatten)
 
-    val squareProgram = ProgrammingState.fromRaw("for _ in range(4):\n    forward(60)\n    left(90)\n", Python, Set(KnownDependencies.turtle))
+    val squareProgram = ProgrammingState.fromRaw("import turtle\n\nfor _ in range(4):\n    turtle.forward(60)\n    turtle.left(90)\n", Python, Set(KnownDependencies.turtle))
     WorkbookSection.titled(ElementId("sorting-content-demo"), key("sortingContentSection"), List(
       ContentDisplay(ElementId("sorting-content-example"), WorkbookContent.DerivedContent(WorkbookContent(key("sortingExampleDrawing")), ContentView.Drawing(DrawingSource.Fixed(polygon(6))))),
       ContentDisplay(ElementId("derived-comparison-example"), WorkbookContent.DerivedContent(WorkbookContent(key("derivedComparison")),

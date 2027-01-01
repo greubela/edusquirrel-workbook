@@ -1,6 +1,7 @@
 package it.evadid.vm.conversion.arduinocode
 
-import it.evadid.vm.conversion.intrinsics.OperatorIntrinsics
+import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.vm.conversion.intrinsics.{OperatorIntrinsics, SharedOperations}
 
 import it.evadid.vm.diagnostics.{CodeLocation, UnsupportedReason}
 import it.evadid.vm.conversion.arduinocode.ArduinoType.{ArrayOf, Named, PointerTo, ReferenceTo}
@@ -57,6 +58,9 @@ private final class ArduinoToNeutral(texts: Map[ModuleId, String], program: Prog
 
   private val globals: Map[String, ArduinoType] =
     topLevel.collect { case variable: ArduinoVariableDeclaration[Adjusted] => variable.name -> variable.arduinoType }.toMap
+
+  /** The functions and structs the sketch defines itself. */
+  private val defined: Set[String] = topLevel.collect { case function: ArduinoFunctionDef[Adjusted] => function.name }.toSet ++ structs.keySet
 
   private val widths = ArduinoNumericWidths(structs.view.mapValues(_.map(field => field.name -> field.arduinoType).toMap).toMap,
     topLevel.collect { case function: ArduinoFunctionDef[Adjusted] => function.name -> function.returnType }.toMap)
@@ -254,6 +258,8 @@ private final class ArduinoToNeutral(texts: Map[ModuleId, String], program: Prog
     case ArduinoType.Primitive.Float | ArduinoType.Primitive.Double => E.Literal("0.0")
     case Named(struct) => structs.get(struct).fold[NeutralExpression](E.Unsupported(struct, reason = UnsupportedReason.Construct(struct)))(fields =>
       E.Construct(struct, fields.map(field => zero(field.arduinoType))))
+    case ArrayOf(row @ ArrayOf(element, Some(columns)), Some(rows)) if !ArduinoType.isText(row) =>
+      E.ListTable(E.Literal(rows), E.Literal(columns), zero(element), Some(lowered(element)))
     // Of a written size, as the adjusting step leaves no other array without a value (ArduinoUnsupported).
     case ArrayOf(element, size) => E.ListFilled(E.Literal(size.flatMap(_.toIntOption).get.toString), zero(element), Some(lowered(element)))
     case PointerTo(_) | ReferenceTo(_) => E.NoneValue
@@ -280,10 +286,10 @@ private final class ArduinoToNeutral(texts: Map[ModuleId, String], program: Prog
     case ArduinoParenthesized(_, inner) => expression(inner, scope)
     case ArduinoMember(_, receiver, name, _) => E.Member(expression(receiver, scope), name)
     case ArduinoSubscript(_, receiver, index) => E.Index(expression(receiver, scope), expression(index, scope))
-    case ArduinoCall(_, None, name, arguments, _) => E.Call(Seq(name), arguments.map(expression(_, scope)))
+    case ArduinoCall(_, None, name, arguments, _) => call(Seq(name), arguments, scope)
     // A method of a variable's value; any other receiver names a library object (`Serial`).
     case ArduinoCall(_, Some(receiver@ArduinoName(_, owner)), name, arguments, _) if !scope.variables.contains(owner) =>
-      E.Call(Seq(owner, name), arguments.map(expression(_, scope)))
+      call(Seq(owner, name), arguments, scope)
     case ArduinoCall(_, Some(receiver), name, arguments, _) => E.MethodCall(expression(receiver, scope), name, arguments.map(expression(_, scope)))
     case ArduinoCast(_, cast, operand) => ArduinoTypeLowering.lowered(cast) match {
       case NeutralType.Integer => E.Call(Seq("int"), Seq(expression(operand, scope)))
@@ -300,10 +306,15 @@ private final class ArduinoToNeutral(texts: Map[ModuleId, String], program: Prog
     case _: ArduinoAssignmentExpression[Adjusted] => unsupportedExpression(UnsupportedReason.Construct("... = ..."))
   }
 
+  private def call(path: Seq[String], arguments: Seq[ArduinoExpression[Adjusted]], scope: Scope): NeutralExpression = {
+    val values = arguments.map(expression(_, scope))
+    SharedOperations.misfitting(AppLanguage.ArduinoC, path, values, defined).fold(E.Call(path, values))(unsupportedExpression)
+  }
+
   /** The shared operator of a C operator the shared tree holds ([[ArduinoUnsupported]]): `&&`, `||` and `!` are `and`,
     * `or` and `not`.
     */
-  private def shared(symbol: String): NeutralOperator = OperatorIntrinsics.readCFamily(symbol).get
+  private def shared(symbol: String): NeutralOperator = OperatorIntrinsics.read(AppLanguage.ArduinoC, symbol).get
 
   private def width(value: ArduinoExpression[Adjusted], scope: Scope): NumericWidth = widths.of(value, scope.variables)
 

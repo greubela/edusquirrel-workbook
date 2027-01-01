@@ -7,6 +7,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLan
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.vm.state.*
 import it.evadid.vm.conversion.layer.PipelineLayer
+import it.evadid.core.datastructures.language.MapTexts.getInLanguage
 import munit.FunSuite
 
 class ConversionDiagnosticsSpec extends FunSuite {
@@ -69,10 +70,10 @@ class ConversionDiagnosticsSpec extends FunSuite {
     assertEquals(ProgrammingStateConverter.readingPatterns(Java).map(layer => layer.layer -> layer.patterns.map(_.id.value)), Vector(
       PipelineLayer.Normalized -> Vector("java-compound-assignment", "java-increment", "java-array-brackets-after-name",
         "java-redundant-parentheses-left-out", "java-lift-nested-methods", "java-move-main-methods-to-global-code"),
-      PipelineLayer.Adjusted -> Vector("java-text-comparisons-to-operators", "java-non-counting-for-to-while", "java-unsupported-statement", "java-unsupported-expression"),
+      PipelineLayer.Adjusted -> Vector("java-loop-over-characters", "java-text-comparisons-to-operators", "java-non-counting-for-to-while", "java-unsupported-statement", "java-unsupported-expression"),
       PipelineLayer.LanguageIndependent -> Vector("intrinsics-read-java", "neutral-while-to-counting-for"),
       PipelineLayer.BeExpression -> Vector("whole-literal-to-decimal-literal", "conversion-to-own-type-left-out", "class-name-capitalized", "java-counting-loop-bound",
-        "java-widening-cast-left-out", "java-whole-division-written-otherwise", "java-empty-check-to-comparison")))
+        "java-widening-cast-left-out", "java-whole-division-written-otherwise", "java-empty-check-to-comparison", "java-override-written", "java-super-constructor-written")))
     assertEquals(ProgrammingStateConverter.readingPatterns(Python).head.patterns.map(_.id.value),
       Vector("python-augmented-assignment", "python-comparison-chain", "python-f-string-to-concatenation", "python-redundant-parentheses-left-out", "python-remove-main-guard", "python-print-to-error-stream",
         "python-method-without-self-is-static"))
@@ -90,7 +91,7 @@ class ConversionDiagnosticsSpec extends FunSuite {
     assertEquals(relevance, Map(
       "java-compound-assignment" -> true, "java-increment" -> true, "java-array-brackets-after-name" -> true,
       "java-lift-nested-methods" -> true, "java-move-main-methods-to-global-code" -> false,
-      "java-redundant-parentheses-left-out" -> true, "java-text-comparisons-to-operators" -> true, "java-non-counting-for-to-while" -> true, "java-counting-loop-bound" -> true, "java-widening-cast-left-out" -> true, "java-whole-division-written-otherwise" -> true, "java-empty-check-to-comparison" -> true, "java-unsupported-statement" -> true, "java-unsupported-expression" -> true,
+      "java-redundant-parentheses-left-out" -> true, "java-loop-over-characters" -> true, "java-text-comparisons-to-operators" -> true, "java-non-counting-for-to-while" -> true, "java-counting-loop-bound" -> true, "java-widening-cast-left-out" -> true, "java-whole-division-written-otherwise" -> true, "java-empty-check-to-comparison" -> true, "java-override-written" -> true, "java-super-constructor-written" -> true, "python-super-constructor-written" -> true, "java-unsupported-statement" -> true, "java-unsupported-expression" -> true,
       "intrinsics-read-java" -> true,
       "python-augmented-assignment" -> true, "python-comparison-chain" -> true, "python-f-string-to-concatenation" -> true, "python-redundant-parentheses-left-out" -> true, "python-remove-main-guard" -> true,
       "python-print-to-error-stream" -> false, "python-method-without-self-is-static" -> true, "python-unsupported-statement" -> true, "python-unsupported-expression" -> true,
@@ -99,12 +100,23 @@ class ConversionDiagnosticsSpec extends FunSuite {
       "snap-unsupported-block" -> true, "snap-green-flag-scripts-in-order" -> true, "intrinsics-read-snap" -> true,
       "neutral-while-to-counting-for" -> true, "whole-literal-to-decimal-literal" -> true, "conversion-to-own-type-left-out" -> true,
       "class-name-capitalized" -> true, "python-variable-type-written" -> true, "python-signature-types-written" -> true,
-      "python-attribute-type-written" -> true))
+      "python-attribute-type-written" -> true, "python-position-written-with-length" -> true))
     val applied = ProgrammingStateConverter.convertToLanguage(
         ProgrammingState.fromRaw("class Main {\n  public static void main(String[] args) {\n    int i = 0;\n    i++;\n  }\n}", Java), Python)
       .appliedPatterns.filter(_.patternId.value.startsWith("java-"))
     assertEquals(applied.map(pattern => pattern.patternId.value -> pattern.relevant),
       Vector("java-increment" -> true, "java-move-main-methods-to-global-code" -> false), "applications carry their pattern's flag")
+  }
+
+  test("a negative position of a variable is reported as written with the length, each where it stands") {
+    val python = ProgrammingState.fromRaw("xs = [1, 2]\nt = 'ISBN'\nprint(xs[-1])\nprint(t[-3:-1], [1, 2][-1])\nxs.pop(-2)\n", Python)
+    val reported = ProgrammingStateConverter.convertToLanguage(python, Java).diagnostics.filter(_.kind match {
+      case DiagnosticKind.AppliedPattern(pattern, _) => pattern.value == "python-position-written-with-length"
+      case _ => false
+    })
+    assertEquals(reported.map(report => report.location.map(_.span.startLine) -> report.message.getInLanguage(English).takeWhile(_ != '.')), Vector(
+      Some(3) -> "The position -1 is written with the length: len(…) - 1", Some(4) -> "The position -3 is written with the length: len(…) - 3",
+      Some(4) -> "The position -1 is written with the length: len(…) - 1", Some(5) -> "The position -2 is written with the length: len(…) - 2"))
   }
 
   test("a Java for loop that does not count is reported where it stands as the while loop it becomes") {

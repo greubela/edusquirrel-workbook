@@ -8,7 +8,6 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLang
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeDependency, BeFunctionSignature, BeIntrinsic}
 import it.evadid.vm.code.usage.BeFunctionCall
-import it.evadid.vm.code.controlStructures.BeForEach
 import it.evadid.vm.types.BeDataType
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.modules.{ArduinoFunctionality, ListFunctionality, RobotFunctionality, SystemFunctionality}
@@ -75,16 +74,35 @@ object KnownDependencies {
 
   val signedRemainderImport: BeDependency = BeDependency(BeEntityName.fromCodeString("math"), Map(Python -> "import math"))
 
-  /** Java's text operations without a method of `String` of the same meaning: splitting at a literal separator, and
-    * Python's `isalpha`.
+  /** Java's built-in operations the language has no call of the same meaning for, in one class, so a downloaded project
+    * shows at most one helper: reading input through one shared `Scanner`, as a single `Scanner` per run keeps the lines
+    * it buffered; a random whole number; splitting at a literal separator, Python's `isalpha` and a text's characters; and
+    * a table of rows that are changed on their own, which `Collections.nCopies` of a row does not give. Every program has
+    * them; what a program has only when it depends on it ([[provides]]) is a class of its own (`Web`, `Turtle`).
     */
-  val workbookText: BeDependency = BeDependency(BeEntityName.fromLiteral("WorkbookText"), Map(Java ->
-    """class WorkbookText {
+  val workbookHelper: BeDependency = BeDependency(BeEntityName.fromLiteral("WorkbookHelper"), Map(Java ->
+    """class WorkbookHelper {
+      |    private static final java.util.Scanner scanner = new java.util.Scanner(System.in);
+      |
+      |    /** Prints the prompt and reads one line of input. */
+      |    static String readLine(String prompt) {
+      |        System.out.print(prompt);
+      |        return scanner.nextLine();
+      |    }
+      |
+      |    /** A random whole number from start to end, both included. */
+      |    static int randomBetween(int start, int end) {
+      |        if (start > end) throw new IllegalArgumentException("The random interval must not be empty.");
+      |        return (int) java.util.concurrent.ThreadLocalRandom.current().nextLong(start, (long) end + 1);
+      |    }
+      |
+      |    /** The parts of a text between the separators. */
       |    static java.util.List<String> split(String text, String separator) {
       |        if (separator.isEmpty()) throw new IllegalArgumentException("The separator must not be empty.");
       |        return new java.util.ArrayList<>(java.util.Arrays.asList(text.split(java.util.regex.Pattern.quote(separator), -1)));
       |    }
       |
+      |    /** Whether a text is not empty and holds only letters. */
       |    static boolean isLetters(String text) {
       |        for (String character : characters(text)) {
       |            if (!Character.isLetter(character.codePointAt(0))) return false;
@@ -92,6 +110,7 @@ object KnownDependencies {
       |        return !text.isEmpty();
       |    }
       |
+      |    /** The characters of a text, one by one. */
       |    static java.util.List<String> characters(String text) {
       |        java.util.List<String> characters = new java.util.ArrayList<>();
       |        for (int i = 0; i < text.length(); i += Character.charCount(text.codePointAt(i))) {
@@ -99,28 +118,18 @@ object KnownDependencies {
       |        }
       |        return characters;
       |    }
-      |}""".stripMargin))
-  /** The Java call that gives a text's characters, which Java loops over ([[BeForEach]]). */
-  val textCharacters: Seq[String] = Seq("WorkbookText", "characters")
-  val randomInteger: BeDependency = BeDependency(BeEntityName.fromLiteral("WorkbookRandom"), Map(
-    Python -> "from random import randint",
-    Java ->
-      """class WorkbookRandom {
-        |    static int between(int start, int end) {
-        |        if (start > end) throw new IllegalArgumentException("The random interval must not be empty.");
-        |        return (int) java.util.concurrent.ThreadLocalRandom.current().nextLong(start, (long) end + 1);
-        |    }
-        |}""".stripMargin))
-  /** Java reads a line of input through one shared `Scanner`, as a single `Scanner` per run keeps the lines it buffered. */
-  val readLine: BeDependency = BeDependency(BeEntityName.fromLiteral("WorkbookInput"), Map(Java ->
-    """class WorkbookInput {
-      |    private static final java.util.Scanner scanner = new java.util.Scanner(System.in);
       |
-      |    static String readLine(String prompt) {
-      |        System.out.print(prompt);
-      |        return scanner.nextLine();
+      |    /** A table whose rows can be changed on their own. */
+      |    static <T> java.util.List<java.util.List<T>> table(int rows, int columns, T value) {
+      |        java.util.List<java.util.List<T>> table = new java.util.ArrayList<>();
+      |        for (int row = 0; row < rows; row++) {
+      |            table.add(new java.util.ArrayList<>(java.util.Collections.nCopies(columns, value)));
+      |        }
+      |        return table;
       |    }
       |}""".stripMargin))
+  /** Python imports `randint`; Java has it in [[workbookHelper]]. */
+  val randomInteger: BeDependency = BeDependency(BeEntityName.fromLiteral("RandomInteger"), Map(Python -> "from random import randint"))
   val listIndexOf: BeDependency = BeDependency(BeEntityName.fromLiteral("ListIndexOf"), Map(Python ->
     """def index_of(items, value):
       |    try:
@@ -130,31 +139,28 @@ object KnownDependencies {
 
   /** One library: its persisted name (an explicit literal, not derived from code), the intrinsics that need it, the
     * Python modules that provide it (importing one in any form, `import turtle`, `from turtle import *`, means that
-    * library, not user code), the static method Java calls for its function, and its APIs ([[LibraryStubs]]).
+    * library, not user code), and its APIs ([[LibraryStubs]]).
     * `optional`: its intrinsics are the library's own, which a program has only when it depends on it ([[provides]]);
     * the other entries' intrinsics are language built-ins every program has. Entries are in registry order.
     */
   private final case class Entry(persistedName: String, dependency: BeDependency, intrinsics: Seq[BeIntrinsic] = Nil, pythonModules: Seq[String] = Nil,
-      javaFunction: Option[Seq[String]] = None, stubs: Map[ProgrammingLanguage, Seq[LibraryStub]] = Map.empty, optional: Boolean = false)
+      stubs: Map[ProgrammingLanguage, Seq[LibraryStub]] = Map.empty, optional: Boolean = false)
     extends Persisted
 
   /** The libraries, saved by name; they are values, not singletons, so they are registered here. */
   private val registry: PersistedNames[Entry] = PersistedNames(Seq(
     Entry("Turtle", turtle, Seq(BeIntrinsic.Turtle), Seq("turtle"), stubs = Map(Python -> Seq(LibraryStub(LibraryStubs.pythonTurtle, Some("turtle")))),
       optional = true),
-    Entry("FetchText", fetchText, Seq(BeIntrinsic.FetchText), javaFunction = Some(Seq("Web", "fetchText")),
-      stubs = Map(Python -> Seq(LibraryStub(LibraryStubs.pythonFetchText, Some("fetch_text")))), optional = true),
-    // Its Java class also gives a text's characters, which Java loops over (requiredBy).
-    Entry("WorkbookText", workbookText, Seq(BeIntrinsic.TextSplit, BeIntrinsic.TextIsLetters)),
+    Entry("FetchText", fetchText, Seq(BeIntrinsic.FetchText), stubs = Map(Python -> Seq(LibraryStub(LibraryStubs.pythonFetchText, Some("fetch_text"), calledAlone = true))), optional = true),
+    Entry("WorkbookHelper", workbookHelper, Seq(BeIntrinsic.TextSplit, BeIntrinsic.TextCharacters, BeIntrinsic.TextIsLetters, BeIntrinsic.ListTable, BeIntrinsic.ReadLine, BeIntrinsic.RandomInteger)),
     Entry("RandomInteger", randomInteger, Seq(BeIntrinsic.RandomInteger),
       stubs = Map(Python -> Seq(LibraryStub(LibraryStubs.pythonRandom, Some("random"))))),
     Entry("ListIndexOf", listIndexOf, Seq(BeIntrinsic.ListIndexOf)),
-    Entry("ReadLine", readLine, Seq(BeIntrinsic.ReadLine)),
     // Python's `math` import, for `fmod`, `pi` and rounding half up.
     Entry("SignedRemainder", signedRemainderImport, Seq(BeIntrinsic.Pi, BeIntrinsic.RoundHalfUp),
       stubs = Map(Java -> Seq(LibraryStub(LibraryStubs.javaMath)), Python -> Seq(LibraryStub(LibraryStubs.pythonMath, Some("math"))))),
     Entry("System", system, Seq(BeIntrinsic.Print, BeIntrinsic.PrintErr, BeIntrinsic.PrintInline, BeIntrinsic.PrintInlineErr), Seq("sys"),
-      stubs = Map(Java -> Seq(LibraryStub(LibraryStubs.javaSystem)), Python -> Seq(LibraryStub(LibraryStubs.pythonBuiltins, Some("builtins"))))),
+      stubs = Map(Java -> Seq(LibraryStub(LibraryStubs.javaSystem)), Python -> Seq(LibraryStub(LibraryStubs.pythonBuiltins, Some("builtins"), calledAlone = true)))),
     Entry("SquareRoot", squareRoot, Seq(BeIntrinsic.SquareRoot), Seq("math"),
       stubs = Map(Java -> Seq(LibraryStub(LibraryStubs.javaMath)), Python -> Seq(LibraryStub(LibraryStubs.pythonMath, Some("math"))))),
     Entry("Arduino", arduino, Seq(BeIntrinsic.Arduino), optional = true),
@@ -173,19 +179,11 @@ object KnownDependencies {
   def providedByPythonModule(module: String): Option[BeDependency] = entries.find(_.pythonModules.contains(module)).map(_.dependency)
 
   /** `dependency`'s API in `language`, which class diagrams show: its stubs, or the classes it adds to a Java program
-    * itself (the generated `Turtle`, `Web`, `WorkbookText`), whose code is at once their API and what an export writes.
+    * itself (the generated `Turtle`, `Web`, `WorkbookHelper`), whose code is at once their API and what an export writes.
     */
   def api(dependency: BeDependency, language: ProgrammingLanguage): Seq[LibraryStub] =
     entry(dependency).flatMap(_.stubs.get(language))
       .getOrElse(dependency.definition(language).filter(_ => language == Java).map(LibraryStub(_, exported = true)).toSeq)
-
-  /** Java calls a library function as a static method of the class its definition adds. */
-  def javaCall(intrinsic: BeIntrinsic): Option[String] =
-    entries.find(_.intrinsics.contains(intrinsic)).flatMap(_.javaFunction).map(_.mkString("."))
-
-  /** The shared function names of the qualified Java calls of library functions, e.g. `Web.fetchText` → `fetch_text`. */
-  lazy val javaFunctionNames: Map[Seq[String], String] =
-    entries.flatMap(entry => entry.javaFunction.map(_ -> entry.dependency.structureName.universalInterpretation())).toMap
 
   /** Every library, in registry order. */
   val all: Seq[BeDependency] = entries.map(_.dependency)
@@ -217,17 +215,11 @@ object KnownDependencies {
     entries.filter(_.intrinsics.exists(used)).map(_.dependency)
   }
 
-  /** The dependencies a program calls into, in registry order: [[calledIn]] and the helpers its operators and loops need
-    * (Java loops over a text's characters with `WorkbookText.characters`).
-    */
+  /** The dependencies a program calls into, in registry order: [[calledIn]] and the helper its operators need. */
   def requiredBy(expression: BeExpression): Seq[BeDependency] = {
     val calls = expression.subtree.collect { case call: BeFunctionCall => call }
     val operators = calls.flatMap(_.operatorSymbol).toSet
-    val textLoops = expression.subtree.exists {
-      case loop: BeForEach => BeForEach.iteratesText(loop)
-      case _ => false
-    }
-    (calledIn(expression) ++ Option.when(operators("fmod"))(signedRemainderImport) ++ Option.when(textLoops)(workbookText)).distinct
+    (calledIn(expression) ++ Option.when(operators("fmod"))(signedRemainderImport)).distinct
   }
 
   /** The class `dependency` is in Python when no Python module provides it (`Arduino`, `Robot`; the turtle is the module
@@ -262,7 +254,7 @@ object KnownDependencies {
       }
     })
 
-  /** The class `dependency`'s Java definition adds (`Turtle`, `Web`, `WorkbookText`, …), named by the grammar's header
+  /** The class `dependency`'s Java definition adds (`Turtle`, `Web`, `WorkbookHelper`, …), named by the grammar's header
     * rule.
     */
   def javaClass(dependency: BeDependency): Option[String] =

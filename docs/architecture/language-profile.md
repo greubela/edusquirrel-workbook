@@ -41,36 +41,40 @@ switch. Conversions themselves are described in [programming conversions](progra
 - **Two ways to runnable Python, the reason at both**: the Python students see and the Python that runs come from one
   writing (`RunnableSource.module`), differing only in where turtle calls go; unit tests print a program apart
   (`UnitTestModule`), in a layout of their own, and run any program without untranslatable parts.
-- **Every built-in spelling is in `IntrinsicSpellings`**, Snap's blocks included: `round`, `pick random`, `url`, the
-  menu blocks `sqrt of`/`abs of`/`length of text` (a spelling's `options`), the turtle blocks and `say`/`think`. Every
-  reader and writer goes through the table. Left by hand, each with its reason at its place: casts, `random()` over
-  [0, 1) and Arduino's exclusive `random` bound, Snap's 1-based positions and the custom reporters Snap lacks
-  (`SnapIntrinsicBlocks`). Operators read through `OperatorIntrinsics` (`readCFamily` for Java and Arduino C); Snap's
-  operator blocks are one table (`SnapControlFlow.OperatorToSnapReporter`) its reader reads back.
-- **The themes also hold what reading needs beyond calls**, so the binder has no case per language: constants written
-  as names or fields (`IntrinsicField`: `Math.PI`, `pi`, Arduino's `HIGH`), calls known to have no shared meaning
-  (`UnsupportedCall`), and how uses are resolved whose meaning needs the operands' types (`TypedResolution`, listed by
-  each theme: methods of texts and collections, set algebra on operators and `issubset`, `len`, `index_of(xs, v)`,
-  Python's `remove`/`pop`, Java's `repeat`). The binder asks them at one place (`IntrinsicSpellings.resolve`) and has
-  no case per language; what needs no types is resolved before binding (`ReadIntrinsicCalls`). A negative bound
+- **Everything about a shared operation is one entry**, a `SharedOperation`, for intrinsics and operators alike, composed
+  of parts that know nothing of each other:
+  - `signature` (`OperationSignature`): the same for every call, a method typed by the collection it is called on, a
+    construction typed by its items, or any number of values;
+  - `notations`: per language how it is written and what else is read as it, each a `SourceForm` (a call by name, a
+    method, a field, an operator, an index, a `Shape` of several such as `math.floor(x + 0.5)`, or `Syntax` of its own);
+    Snap's blocks are calls of their selector, a menu choice (`sqrt of`) their `options`;
+  - `behaviour` (`vm.execution.behaviour.Behaviour`): what the shared runtime does with the evaluated operands.
+- **Themes list their operations, everything else is derived** (`SharedOperations`): reading, the writers, the
+  runtime, completion, Snap's operator blocks and class diagrams ask it, and none has a table or a case per operation
+  of its own. To add an operation, add its entry to a theme; only a form that is `Syntax` also needs its language's
+  lowering and writer. A call finds its entry by the `SharedFunction` it means.
+- **Reading goes from the special to the general**: a theme's `patterns` (`CallPattern`: calls that mean an operation by
+  their arguments, such as `Map.of(k, v)`), then the notations; both before binding (`ReadIntrinsicCalls`). A use whose
+  meaning needs its operands' types is a `TypedResolution` of its theme (methods of texts and collections, set algebra
+  on operators, `len`, `index_of(xs, v)`, Python's `remove`/`pop`, Java's `repeat`), which the binder asks at one place
+  (`SharedOperations.resolve`). Calls known to have no shared meaning are the theme's `unsupported`. A negative bound
   counting from the end is said by the lowering (`fromEnd` on `Index` and `ListOperation`).
-- **Writers write from the same tables**: an operation a language writes as a method of its receiver takes its name
-  from the theme's `methods` (`IntrinsicSpellings.methodName`; where several names mean one operation, the first is
-  written: Python's `discard`, Java's `trim`), and Python's set operators from the table the binder reads them by
-  (`SetIntrinsics.operator`: `a | b`, `a >= b` of two sets). A writer keeps by hand only forms that are no such method:
-  subscripts, `len`, `in`, constructions and the wrappers around a method (`list(d.keys())`, `d.pop(k, None)`).
+- **Writers write an entry's first form** through `FormWriter`, the counterpart of reading it; each language's writer only
+  says how operands stand in it. By hand stay the forms that are `Syntax` and what wraps one (`list(d.keys())`,
+  `d.pop(k, None)`), casts, `random()` over [0, 1), Snap's 1-based positions and the custom reporters Snap lacks
+  (`SnapIntrinsicBlocks`), each with its reason at its place.
 - **Several spellings of one thing are unified once**: if a language has several spellings for the same thing, its
-  normalizer unifies them where that is unambiguous without types, otherwise the binder does through the intrinsics
-  tables. Each such resolution is a data type of its own (replacement pattern or typed resolution), not part of the
+  normalizer unifies them where that is unambiguous without types, otherwise the binder does through the
+  shared operations. Each such resolution is a data type of its own (replacement pattern or typed resolution), not part of the
   other reading or binding logic. Reader, binder and writer have no language cases.
 - **A built-in's name is the built-in's alone**: the names a language's library takes (`SourceNames.libraryNames`), its
   constants' (`pi`) and console output's (`print`, `println`) are reserved on reading as keywords are
-  (`IntrinsicSpellings.reservedNames`). A function, class, variable or parameter a program names so is renamed with a
+  (`SharedOperations.reservedNames`). A function, class, variable or parameter a program names so is renamed with a
   trailing underscore wherever it stands (`ReadIntrinsicCalls`: a function `len` and its calls become `len_`), as the
   writers keep such names apart; naming styles read the underscore back, so a writer of another language writes the
   plain name. Reading and binding therefore need no check whether the program shadows a built-in; only a library the
-  program holds as its own definitions (Java's `WorkbookText`, Python's `index_of`) still shadows its spellings.
-- **Snap has no Python names**: a block the table gives no meaning (`doWait`) is read as a call of its selector. The
+  program holds as its own definitions (Java's `WorkbookHelper`, Python's `index_of`) still shadows its spellings.
+- **Snap has no Python names**: a block no operation is written as (`doWait`) is read as a call of its selector. The
   block catalogue is Snap's palette alone (selector, tab, slot kinds, injected blocks); a custom block's name follows
   from its spec (`SnapCustomBlockRules.functionName`).
 - **Unit tests take the turtle from `TurtleOperations`**: a test records every operation by each of its names; the
@@ -85,7 +89,5 @@ switch. Conversions themselves are described in [programming conversions](progra
 - **Snap's own wording for kept source**: `SnapProfile.sourceSyntax` describes what Snap's reading keeps as written in
   Python, as Snap's blocks have no text of their own; a wording of Snap's own is a project of its own.
 - **Symmetric difference without a shared form**: Python's `symmetric_difference`, `symmetric_difference_update`, `^`
-  and `^=` on sets are read through `SetAlgebra.SymmetricDifference` in `SetIntrinsics`, as no other language has a
+  and `^=` on sets have a relation of their own in `SetIntrinsics` (reported as unsupported), as no other language has a
   form of its own for it. This stays as it is; a shared intrinsic would follow only once another language needs one.
-- **To do: `len` beyond lists**: Python's `len` on texts, sets and dictionaries is placed in the list topic
-  (`ListIntrinsics.lengthFunction`). It moves to a topic of its own at the next recut of the topics.

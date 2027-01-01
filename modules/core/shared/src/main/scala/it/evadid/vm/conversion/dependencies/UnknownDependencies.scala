@@ -83,7 +83,7 @@ object UnknownDependencies {
           val name = BeEntityName.fromCodeString(call.path.last)
           function(call, if path.size == 1 then BeFunctionKind.StaticMethod(reference, name) else BeFunctionKind.Method(reference, name))
         }
-        BeDefineClass(reference.name, members.toList, methods = methods.toList)
+        BeDefineClass(reference.name, attributes = members.toList, methods = methods.toList)
       }
 
       BeUnknownDependency(owners.filter(_.size == 1).map(owner).toList, owners.filter(_.size > 1).map(owner).toList,

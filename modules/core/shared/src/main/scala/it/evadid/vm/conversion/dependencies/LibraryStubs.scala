@@ -3,8 +3,8 @@ package it.evadid.vm.conversion.dependencies
 /** The APIs the languages provide themselves, as stubs ([[LibraryStub]], [[KnownDependencies.api]]): Java's `System`,
   * `PrintStream` and `Math` from `java.lang`, Python's `turtle`, `math` and `random` modules and its built-in `print`.
   * They follow the real signatures, members a program does not call included, so class diagrams show the API a student
-  * finds in the language's documentation. Every call the intrinsic table writes exists here
-  * ([[it.evadid.vm.conversion.intrinsics.IntrinsicSpellings]], `LibraryStubSpec`).
+  * finds in the language's documentation. Every call a shared operation is written as exists here
+  * ([[it.evadid.vm.conversion.intrinsics.SharedOperations]], `LibraryStubSpec`).
   */
 private[vm] object LibraryStubs {
   val javaSystem: String =
@@ -119,6 +119,7 @@ private[vm] object LibraryStubs {
 }
 
 /** A library's API in one language as source without behavior (a stub): Java classes, or a Python module of the name
-  * `module`. A class the library adds to a program itself is `exported`: its stub is the code a program's export adds.
+  * `module`. A class the library adds to a program itself is `exported`: its stub is the code a program's export adds. The functions of a module that is
+  * `calledAlone` are there without an import, called by their names alone (`print`).
   */
-final case class LibraryStub(text: String, module: Option[String] = None, exported: Boolean = false)
+final case class LibraryStub(text: String, module: Option[String] = None, exported: Boolean = false, calledAlone: Boolean = false)

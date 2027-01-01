@@ -118,9 +118,29 @@ Every function, class and attribute is defined once in the tree; what uses it ho
   functions, operators, static and instance methods and constructors apart and names them; a constructor has its class's
   name. `BeFunctionCall` holds the signature, the arguments and, for an instance method only, the receiver.
 - **`BeDefineClass`** has attributes (`BeDefineAttribute`: a `BeAttributeSignature` and a starting value), at most one
-  constructor, methods and static attributes. `BeMemberAccess` and `BeAssignMember` hold the attribute's signature.
+  constructor, methods and static attributes, and names its `superclass`. `BeMemberAccess` and `BeAssignMember` hold the attribute's signature.
 - **`BeReference`** (`OfClass`, `OfFunction`, `OfAttribute`) names a definition without its types: signatures give theirs
   (`reference`), exercises and graders store them. References to the same definition are equal in every language.
+
+### Inheritance
+
+The tree says what a program means; how a language writes it (`extends`, `@Override`, `super().__init__`) is its
+reader's and writer's.
+
+- A class holds a reference to its superclass and no copy of it: it declares only what it adds. `ClassHierarchy` finds
+  inherited members along the chain, how an object is made, and whether an object fits a variable of a superclass's type;
+  a call or access holds the signature of the class that defines the member.
+- **`BeSuperInstance`** is the receiver `super`: the current object as one of its superclass. A method or the constructor
+  called on it is the superclass's.
+- A constructor calls the superclass's first, always in the tree: where a source leaves the call
+  out, `binding/Inheritance` adds it and each language reports it (`WrittenForms.superConstructorCalled`), Java's silent
+  `super();` too. A class without a constructor is made as its superclass is, also with values, as in Python; Java writes it a
+  constructor that passes them on.
+- `ModuleLayout` places a superclass before the classes deriving from it, as Python needs it.
+- `binding/Inheritance` decides which classes have a shared form, for every language. Unsupported, with the classes
+  deriving from them: superclasses outside the program, several superclasses, interfaces, attributes declared again,
+  methods named like an inherited one with other parameters, result or visibility, a later call of the superclass's
+  constructor, and a missing one where that constructor takes values.
 
 ## Numbers, text and names
 
@@ -158,12 +178,12 @@ copies get the current library. Python library code (`PythonLibraryCode.masked`)
 copies are user code. Writing never puts a library's class into a program's text: Java's come with the BlueJ project, Python's `Arduino` and `Robot`
 (`KnownDependencies.pythonClass`), which no Python module provides as `turtle` provides the turtle, with the downloaded file (`ProjectLayout`).
 Reading such a file takes them out again (`ParsedReading.withoutLibraryClasses`) and runs bind their own. A class pasted into the editor
-is not read as a file: it stays in the text and hides the run's own. `IntrinsicSpellings` defines each built-in once with its Java, Python and Snap spellings (themes: operators, math, text, conversions, collections, Turtle, System);
-Turtle and System are read by name (`IntrinsicSpellings.named`: `fd`, `Turtle.turnRight`, `System.out.println`), so a
+is not read as a file: it stays in the text and hides the run's own. `SharedOperations` holds each built-in and operator once, with its signature, its notation in every language and its behaviour ([language profile](language-profile.md#rules));
+Turtle and System are read by name (`SharedOperations.named`: `fd`, `Turtle.turnRight`, `System.out.println`), so a
 Turtle definition of that name shadows them, in any case and notation (`Turtle.setheading` reads like `Turtle.setHeading`);
-console output's names are reserved, so a program's own `print` or `println` is renamed on reading (`IntrinsicSpellings.reservedNames`).
+console output's names are reserved, so a program's own `print` or `println` is renamed on reading (`SharedOperations.reservedNames`).
 Java's `Turtle` class names every method in camelCase (`setHeading`, `penSize`, `hideTurtle`, getters `getX`/`getY` for `xcor`/`ycor`; `goto`, reserved in Java,
-is `setPosition`), while Python keeps its turtle module's names (`setheading`, `pensize`); the Java spellings live in
+is `setPosition`), while Python keeps its turtle module's names (`setheading`, `pensize`); the Java names live in
 `TurtleIntrinsics`. Console output is one table, `SystemFunctionality.outputs`.
 
 - `print(i, end=" ")` (`PythonToNeutral.printEnding`, literal `end` only) is Java `System.out.print(i + " ")`; `sep=`
@@ -193,16 +213,39 @@ Built-in classes `List`, `Set`, `Dict` (`vm/modules/ListFunctionality`, `SetFunc
 | list | `[1, 2]`, `[0] * n`, `xs[i]`, `xs.append(v)`, `len(xs)`, `xs[a:b]` | `new ArrayList<>(List.of(1, 2))`, `new int[n]`, `xs.get(i)`, `xs[i]`, `xs.add(v)`, `xs.size()`, `new ArrayList<>(xs.subList(a, b))` | `list`, `item (i + 1) of`, `add … to`, `list slice` |
 | set | `{1, 2}`, `s.add(x)`, `x in s`, `a \| b`, `a.update(b)` | `new LinkedHashSet<>(…)`, `s.contains(x)`, `c = new LinkedHashSet<>(a); c.addAll(b);` | — |
 | dict | `{"a": 1}`, `d[k]`, `d.get(k, v)`, `d.pop(k, None)` | `new LinkedHashMap<>(Map.of("a", 1))`, `d.get(k)`, `d.getOrDefault(k, v)`, `d.remove(k)` | — |
-| loop | `for x in xs:`, `for c in text:` | `for (int x : xs)`, `for (String c : WorkbookText.characters(text))` | `for each item in list` |
+| a text's characters | `list(text)` | `WorkbookHelper.characters(text)` | `split text by letter` |
+| loop | `for x in xs:`, `for c in text:` | `for (int x : xs)`, `for (String c : WorkbookHelper.characters(text))` | `for each item in list` |
 
-- Indices count from 0 (Snap's shifted); Python's literal negative indices count from the end of lists only
-  (`NeutralExpression.Index.fromEnd`). Collections are mutable, insertion-ordered, shared by reference; reading a missing
-  key or resizing while iterating stops the run.
+- Indices count from 0 (Snap's shifted); negative ones count from the end of lists and texts, as in Python. Reading
+  Python writes a literal one of a variable or attribute with the length (`xs[-1]` → `xs[len(xs) - 1]`, `xs.pop(-1)`
+  alike; `NeutralExpression.Index.fromEnd`) and reports it. Any other (`make()[-1]`, `xs[-n]`, `xs.insert(-1, v)`) stays
+  in the tree, and the writers of the other languages write it as it stands and report it (`PositionsFromEnd`). The
+  interpreter runs the shared tree, so there a position below 0 counts from the end whatever language the program is
+  written in: Java's `xs.get(-1)` and Snap's `item 0 of` yield the last item, where Java stops and Snap yields nothing. A part's negative bound that cannot be written with the length (`t[-n:]`,
+  `words[0][-2:]`) is unsupported. Collections are mutable, insertion-ordered, shared by reference; reading a missing key or resizing
+  while iterating stops the run.
+- A loop over a text iterates the list of its characters (`BeIntrinsic.TextCharacters`, added when the loop is bound), so
+  no writer, interpreter or dependency treats such loops as a case of their own. Python's writer leaves `list(…)` out there.
+- Java's `for (String c : text.split(""))` is read as `for (String c : WorkbookHelper.characters(text))`
+  (`LoopsOverCharacters`). `for (char c : text.toCharArray())` is unsupported as a whole, as any use of `char`: the
+  shared model has no type for a character, and `c + 1` on a text would join instead of adding to the character's code.
 - New-set operations (`a | b`) are only the whole right side of an assignment (`SetFunctionality.placed`); Java writes a
   copy plus the in-place operation, which the binder joins (`SetAlgebraStatements`).
 - Python's `xs.remove(v)` and `xs.pop()` are the removal at a computed position (`ListFunctionality.Removal`); the
   other languages write that position (`xs.remove(xs.indexOf(v))`).
-- Not supported: arrays of arrays, slices with a step, symmetric difference, strict subsets, `del xs[i]`, `d.get(k)`
+- A part of a text (`BeIntrinsic.TextSlice`) follows a list's: Python `t[a:b]`, Java `t.substring(a, b)`, Snap `text slice`. A part up to
+  the text's end (`t[a:]`, `t.substring(a)`) is `TextIntrinsics.toEnd`, whose text is computed once; Snap's block names the text twice, so
+  a text that calls a function of the program (`word()[2:]`) has no Snap form. Bounds outside the text stop the run in Java and in the
+  interpreter, while Python, in which graded answers of every language run, cuts them to the text.
+- A part's negative bound (`t[-5:]`, `xs[-5:]`) is read as `len(t) - 5`, as a single position is. Limit: for a text or list
+  shorter than that, `xs[-5]` stops Python, while `xs[len(xs) - 5]` may count from the end again and yield an item; of a part, Python
+  takes all of it, while the converted program has a bound below 0, which stops the run in Java and in the interpreter and
+  counts from the end in Python. Cutting it to 0 would put a `max(0, …)` into every such program.
+- A table (`BeIntrinsic.ListTable`) is a list of new rows, changed on their own: Java `new int[n][m]` (written
+  `WorkbookHelper.table(n, m, 0)`), Python `[[0] * m for _ in range(n)]` (the only comprehension read), Snap `reshape`. Its columns
+  and value call no functions of the program, as Python computes them for every row (`ListFunctionality.recomputable`). `[[0] * m] * n` stays one row held n times. Snap has no form
+  for that, as `reshape` flattens a repeated list.
+- Not supported: more than two dimensions made by their sizes, `new int[n][]`, slices with a step, symmetric difference, strict subsets, `del xs[i]`, `d.get(k)`
   without default. Snap has no sets or dictionaries: converting them to Snap fails with a reason.
 
 `ListConversionSpec`, `SetDictConversionSpec`, `SetAlgebraConversionSpec`, `CollectionIntrinsicsSpec`.
@@ -302,17 +345,17 @@ the output or the failing step, with each step's [diagnostics](messages.md#model
 | --- | --- | --- | --- |
 | Java | Normalized | `java-compound-assignment`, `java-increment`, `java-array-brackets-after-name`, `java-redundant-parentheses-left-out`, `java-lift-nested-methods` | yes |
 | | | `java-move-main-methods-to-global-code` | no (the user's decision) |
-| | Adjusted | `java-text-comparisons-to-operators`, `java-non-counting-for-to-while` (`i != 3` and other loops that do not count, reported only), `java-unsupported-statement`, `java-unsupported-expression` | yes |
-| | Shared tree (binding) | `java-counting-loop-bound`, `java-widening-cast-left-out`, `java-whole-division-written-otherwise`, `java-empty-check-to-comparison` (`s.isEmpty()` → `s == ""`, `xs.isEmpty()` → `xs.size() == 0`) | yes |
+| | Adjusted | `java-loop-over-characters` (`split("")`), `java-text-comparisons-to-operators`, `java-non-counting-for-to-while` (`i != 3` and other loops that do not count, reported only), `java-unsupported-statement`, `java-unsupported-expression` | yes |
+| | Shared tree (binding) | `java-counting-loop-bound`, `java-widening-cast-left-out`, `java-whole-division-written-otherwise`, `java-empty-check-to-comparison` (`s.isEmpty()` → `s == ""`, `xs.isEmpty()` → `xs.size() == 0`), `java-override-written` (`@Override`) | yes |
 | Python | Normalized | `python-augmented-assignment`, `python-comparison-chain`, `python-f-string-to-concatenation` (`f"Hi {name}"` → `"Hi " + str(name)`; with `!r`, a format or `=` unsupported), `python-redundant-parentheses-left-out`, `python-remove-main-guard`, `python-method-without-self-is-static` | yes |
 | | | `python-print-to-error-stream` | no (written back) |
 | Snap | Normalized, Adjusted | `snap-variable-getter`, `snap-intrinsic-helper-definitions` | no |
 | | Adjusted | `snap-timed-speech`, `snap-comparison-chain`, `snap-unsupported-block` | yes |
 | | Language independent | `snap-green-flag-scripts-in-order` | yes |
 | all | Language independent | `intrinsics-read-<language>`, `neutral-while-to-counting-for` | yes |
-| | Shared tree (binding) | `whole-literal-to-decimal-literal` (`3` → `3.0`), `conversion-to-own-type-left-out` (`float(d)` → `d`, Python's `str(s)` of a text → `s`), `class-name-capitalized` (`class math` → `class Math`) | yes |
+| | Shared tree (binding) | `whole-literal-to-decimal-literal` (`3` → `3.0`), `conversion-to-own-type-left-out` (`float(d)` → `d`, Python's `str(s)` of a text → `s`), `class-name-capitalized` (`class math` → `class Math`), `java-super-constructor-written` (`super();`) and `python-super-constructor-written` (`super().__init__()`) where a constructor leaves it out | yes |
 | Arduino C | Shared tree (binding) | `arduino-counting-loop-bound`, `arduino-whole-division-written-otherwise` (as Java's) | yes |
-| Python | Shared tree (binding) | `python-variable-type-written` (`x = 5` → `x: int = 5`), `python-signature-types-written` (`def twice(n)` → `def twice(n: int) -> int`), `python-attribute-type-written` (`self.name = name` adds `name: str`) | yes |
+| Python | Shared tree (binding) | `python-variable-type-written` (`x = 5` → `x: int = 5`), `python-signature-types-written` (`def twice(n)` → `def twice(n: int) -> int`), `python-attribute-type-written` (`self.name = name` adds `name: str`), `python-position-written-with-length` (`xs[-1]` → `xs[len(xs) - 1]`) | yes |
 
 A C-family form that depends on types (`cfamily.CountingLoops`, `cfamily.WholeDivision`, Java's `JavaImplicitWidening`)
 has one rule, used by the writer and by binding, which reports a source written otherwise at its statement (`ParsedSources.applying`). The
@@ -352,7 +395,7 @@ Java written for it (`Character.codePointAt(text, 0)`) takes the first character
 The writer's counterpart of reading patterns: what a target cannot hold is changed explicitly before writing and
 reported. A [`WritingPattern`](../../modules/core/shared/src/main/scala/it/evadid/vm/conversion/writing/WritingPattern.scala)
 has a stable id and English and German descriptions, and reports unlocated `AppliedPattern`s (`applied`). A
-`WritingRewrite` changes the tree (`rewrite`, a message per change) as its own Writing-layer step before the writer
+`WritingRewrite` changes the tree, or only reports a place in it (`rewrite`, a message each), as its own Writing-layer step before the writer
 (`LanguageWriter.patterns`, `prepared`). A change the writer makes as it writes is reported by the writer's own step:
 `BeToJava` reports Java's two as it writes them (`JavaScope.reported`). Changes are not undone on reading back
 ([text is the state](#text-is-the-state)). `writingPatterns(language)` lists them:
@@ -363,6 +406,8 @@ has a stable id and English and German descriptions, and reports unlocated `Appl
 | | `java-loop-variable-kept` | a loop variable used outside its loop is set from a fresh counter (`i = i2;`) |
 | | `java-names-kept-apart` | a keyword, or a name that could otherwise hide a library name the writer writes unqualified, is renamed with a trailing underscore (`new_`, a class `math` → `Math_`) |
 | | `java-untyped-as-object` | a parameter or result whose values agree on no type is written as `Object` ([type inference](type-inference.md)) |
+| | `java-inherited-constructor-written` | a class made by its superclass's constructor, with values, gets one that passes them on |
+| Java, Snap, Arduino | `java-positions-from-end`, `snap-…`, `arduino-…` | nothing: a position that is negative as written (`make()[-1]`, `xs[-n]`) is reported, since only Python counts it from the end |
 | Python | `python-overloads-renamed` | overloads other than the one of fewest parameters become `name_<count>` |
 | | `python-package-members-public` | package-private members become public |
 | | `python-class-visibility-dropped` | classes become package-private (`public class Robot` → `class Robot`) |
@@ -445,14 +490,14 @@ never by guessing: `ProgrammingStateConverter.completions(state, module, offset)
   ([`Scopes`](../../modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/Scopes.scala)), `this`/`self`,
   fields, method results, class names and Python library modules. An undeclared type offers nothing.
 - Members come from the declarations of the program's modules and its libraries' API stubs (bases included, private
-  ones only within their class); a built-in value's from the binder's method tables (`IntrinsicSpellings.methodsOf`), so
+  ones only within their class); a built-in value's from the operations' methods (`SharedOperations.methodsOf`), so
   only operations with a shared form are offered, spelled by the language's writer.
 - Receivers resolve over the declarations, not through binding: the code being written does not bind.
 - Where no receiver and dot precede the cursor (and it is in no comment, literal or number, `MemberAccess.writesName`),
   the names in scope are offered instead (`MemberCompletion.names`): locals and parameters (Python's include names
   assigned without a hint and `for` targets), the enclosing classes' members where Java names them alone, the
   program's functions, variables and classes, its libraries' classes, modules and Python `builtins`, the shared
-  built-ins the language calls by a name or a class (`IntrinsicSpellings.calls`, minus names of libraries the program
+  built-ins the language calls by a name or a class (`SharedOperations.calls`, minus names of libraries the program
   lacks), and the language's keywords (`SourceNames.reservedWords`). The editor asks for these on Ctrl+Space only; a
   typed dot asks for members.
 - In the editor (`CodeMirrorRuntime.completion`), Enter and Tab accept the selected option as IntelliJ does: a method

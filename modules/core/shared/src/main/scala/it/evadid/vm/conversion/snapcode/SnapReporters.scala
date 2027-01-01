@@ -21,7 +21,7 @@ import it.evadid.vm.state.snap.SnapBlockCatalog.SnapInputKind
 import it.evadid.vm.state.snap.SnapVocabulary.{BlockCategory, BlockType}
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.code.errors.ProgrammingConversionException
-import it.evadid.vm.conversion.intrinsics.{IntrinsicSpellings, TextIntrinsics}
+import it.evadid.vm.conversion.intrinsics.{SharedOperations, SourceForm, TextIntrinsics}
 
 
 /** What [[BeToSnap]] and [[SnapReporters]] share while rendering: the `<block-definition>` each function is written as
@@ -200,19 +200,24 @@ private[snapcode] object SnapReporters {
   private def renderText(call: BeFunctionCall)(using RenderContext): SnapElement = {
     val receiver = renderArgument(call.arguments.head)
 
+    // The block of a part up to the text's end names the text again in its end ([[TextIntrinsics.toEnd]]).
+    if TextIntrinsics.isToEnd(call) && !ListFunctionality.recomputable(call.arguments.head) then
+      throw ProgrammingConversionException.unsupported(UnsupportedReason.SnapTextPart)
     spelledBlock(call, renderArgument(_)).getOrElse(call.signature.intrinsic.get match {
       case BeIntrinsic.TextLetter => block("reportLetter")(renderArgument(SnapControlFlow.listPosition(call.arguments(1)), SnapInputKind.Numeric), receiver)
       case BeIntrinsic.TextSplit => SnapIntrinsicBlocks.call(BeIntrinsic.TextSplit, Seq(receiver, renderArgument(call.arguments(1))))
+      case BeIntrinsic.TextCharacters => block("reportTextSplit")(receiver, option(SnapControlFlow.SplitByLetter))
       case intrinsic => SnapIntrinsicBlocks.call(intrinsic, call.arguments.map(renderArgument(_)))
     })
   }
 
-  /** `call` as the block the intrinsic table spells for its shared function (`round`, `sqrt of`, `length of text`), its
-    * menu choice first and its arguments rendered by `render`; none where the table has no Snap block for it.
+  /** `call` as the block its operation is (`round`, `sqrt of`, `length of text`), its
+    * menu choice first and its arguments rendered by `render`; none where it has no block of its own.
     */
   private def spelledBlock(call: BeFunctionCall, render: BeExpression => Node): Option[SnapElement] =
-    IntrinsicSpellings.spelled(AppLanguage.SnapLanguage, Seq(call.signature.universalName), call.arguments.size).map(spelling =>
-      block(spelling.path.mkString("."))((spelling.options.map(option) ++ call.arguments.map(render)) *))
+    SharedOperations.of(call).flatMap(_.written(AppLanguage.SnapLanguage)).collect { case SourceForm.Call(path, options) =>
+      block(path.mkString("."))((options.map(option) ++ call.arguments.map(render)) *)
+    }
 
   /** Snap's list blocks. Snap counts positions from 1, so an index `i` shows as `i + 1` (and `n - 1` as `n`). */
   private def renderList(call: BeFunctionCall)(using RenderContext): SnapElement = {
@@ -220,10 +225,18 @@ private[snapcode] object SnapReporters {
 
     def position(index: BeExpression) = renderArgument(SnapControlFlow.listPosition(index), SnapInputKind.Numeric)
 
+    // `reshape` takes the items of a list as its values instead of repeating the list.
+    def repeated(value: BeExpression) = value.staticInformationExpression.staticType match {
+      case _: BeDataType.ListType => throw ProgrammingConversionException.unsupported(UnsupportedReason.SnapRepeatedList)
+      case _ => renderArgument(value)
+    }
+
     (call.signature.intrinsic.get, call.arguments) match {
       case (BeIntrinsic.ListOf, values) => block("reportNewList")(list(values.map(renderArgument(_)).toVector))
       case (BeIntrinsic.ListFilled, Seq(length, value)) =>
-        block("reportReshape")(renderArgument(value), list(Vector(renderArgument(length, SnapInputKind.Numeric))))
+        block("reportReshape")(repeated(value), list(Vector(renderArgument(length, SnapInputKind.Numeric))))
+      case (BeIntrinsic.ListTable, Seq(rows, columns, value)) =>
+        block("reportReshape")(repeated(value), list(Vector(rows, columns).map(renderArgument(_, SnapInputKind.Numeric))))
       case (BeIntrinsic.ListGet, Seq(index)) => block("reportListItem")(position(index), items)
       case (BeIntrinsic.ListSet, Seq(index, value)) => block("doReplaceInList")(position(index), items, renderArgument(value))
       case (BeIntrinsic.ListAppend, Seq(value)) => block("doAddToList")(renderArgument(value), items)
@@ -358,14 +371,10 @@ private[snapcode] object SnapReporters {
 
         block("reportVariadicProduct")(list(Vector(monadic("sign", renderConditionValue(left)),
           block("reportModulus")(absolute(left), absolute(right)))))
-      case sym if SnapControlFlow.OperatorToSnapReporter.contains(sym) =>
-        val reporter = SnapControlFlow.OperatorToSnapReporter(sym)
+      case _ =>
+        val selector = SharedOperations.of(call).flatMap(SnapControlFlow.blockOf).getOrElse(throw IllegalArgumentException(s"$op has no Snap block"))
         val items = args.map(renderConditionValue).toVector
-        reporter.kind match
-          case SnapControlFlow.SnapReporterKind.Variadic => block(reporter.selector)(list(items))
-          case SnapControlFlow.SnapReporterKind.Unary => block(reporter.selector)(args.headOption.map(renderCondition).toSeq *)
-          case SnapControlFlow.SnapReporterKind.Binary => block(reporter.selector)(items *)
-      case _ => block(SnapExpressionSupport.snapSelectorOf(call))(args.map(renderArgument(_)) *)
+        if SnapControlFlow.isVariadic(selector) then block(selector)(list(items)) else block(selector)(items *)
     }
   }
 
