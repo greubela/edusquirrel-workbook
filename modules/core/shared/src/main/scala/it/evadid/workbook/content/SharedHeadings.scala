@@ -6,7 +6,7 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
   * (docs/lookandfeel/workbook-boxes.md).
   */
 object SharedHeadings {
-  private val key = LanguageMapContentId.inGroup("sharedSections")
+  private val key = LanguageMapContentId.inGroup("sharedHeadings")
 
   /** A section's introduction. */
   val overview: LanguageMapContentId = key("overviewTitle")
