@@ -33,6 +33,8 @@ its own moves into its own guide in `docs/project/` and is linked from here. Eff
 | **Loops with `break` in tests that give inputs.** Such a test runs only programs the shared program tree can express, so a correct program with `while True` and `break` fails it. | medium |
 | **The computed run stops at a variable without a value**, as Python does; now the variable counts as 0. Until then such a task runs in the editor (PRIMM sheet 1). | small |
 | **The computed console shows the given input** behind its prompt, as a terminal does; now the next output follows in the same line. | small |
+| **A Java variable named like a method it is set from** (`int size = size();`) becomes Python that stops at the start, as the variable hides the function there. The writer should keep the names apart. | small |
+| **Normalizing Java keeps a block comment before a class**; now it is left out, which the changes name. | small |
 
 ## LLM hints
 
@@ -98,8 +100,6 @@ From the review of all migrated workbooks. Andre wants all three; the open quest
 | --- | --- |
 | **Predictions by drawing.** Predicting what a program draws ([predict and run](../../lookandfeel/predict-run.md)) is done in words so far. A small drawing tool (the image editor for sketch tasks above), or a choice of drawings until then, would suit it better; a choice needs an `answerContent` of its own. The compression workbook's `PreviousAnswer` could become a predicted run's sibling or be replaced by it. | medium |
 | **Value tables instead of free text.** Questions about values while a program runs, such as `i mod 2` in embroidery 5.1 (seven number fields), become an `AnswerTableInteraction` with expected values. No new type; values computed from a run are left out. | small, content |
-| **A Java variable named like a method it is set from** (`int size = size();`) becomes Python that stops at the start, as the variable hides the function there. The writer should keep the names apart. | small |
-| **Normalizing Java keeps a block comment before a class**; now it is left out, which the changes name. | small |
 
 ### Image recognition workbook
 
