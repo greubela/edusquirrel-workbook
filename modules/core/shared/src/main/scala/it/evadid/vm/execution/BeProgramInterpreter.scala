@@ -12,8 +12,7 @@ import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeat
 import it.evadid.vm.code.errors.BeSourcePlaceholder
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeClassReference, BeFunctionCall, BeMemberAccess, BeObjectExpression, BeUseValue}
-import it.evadid.vm.conversion.snapcode.{SnapControlFlow, SnapExpressionSupport}
-import it.evadid.vm.naming.BeEntityName
+import it.evadid.vm.conversion.snapcode.SnapControlFlow
 import it.evadid.vm.modules.{BeModule, BeModules, ModuleCommand, RobotFunctionality, SystemCommand}
 import it.evadid.vm.execution.data.ListCommand
 import it.evadid.vm.execution.turtle.TurtleCommandSites
@@ -24,7 +23,6 @@ import it.evadid.vm.types.BeDataType.{AnyType, DictType, ListType, SetType}
 import scala.annotation.tailrec
 import scala.util.control.NonFatal
 import scala.util.Try
-import upickle.default.ReadWriter
 import upickle.implicits.key
 
 /**
@@ -319,9 +317,13 @@ object BeProgramInterpreter {
     private def interpretCall(call: BeFunctionCall, before: State): State = behaviour(call) match {
       case Some(Behaviour.OnCollections(result)) => collectionOperation(call, result, before)._2
       case Some(Behaviour.InWorld(step)) => worldOperation(call, step, before)._2
-      case _ if isObjectOperation(call) => unsupportedObjectExecution()
-      case _ if call.isOperator => resolveCalls(call, before)._2
-      case _ =>
+      // The value is not used, but computing it may stop the run.
+      case Some(_) =>
+        val (resolved, evaluated) = resolveCalls(call, before)
+        if evaluated.running then eval(resolved, evaluated)
+        evaluated
+      case None if isObjectOperation(call) => unsupportedObjectExecution()
+      case None =>
         val (resolved, evaluated) = resolveArguments(call, before)
         val state = evaluated.observeCall(resolved.signature)
         userDefinition(resolved, state) match {
@@ -534,10 +536,8 @@ object BeProgramInterpreter {
     }
     case other => other.text
 
-  /** An item of `dataType` as a collection shows it: text quoted. */
-  private def shown(item: RuntimeValue, dataType: BeDataType, state: State): String = item match
-    case RuntimeValue.Text(text) => "'" + text + "'"
-    case other => display(other, dataType, state)
+  /** An item of `dataType` as a collection shows it. */
+  private def shown(item: RuntimeValue, dataType: BeDataType, state: State): String = item.asItem(display(_, dataType, state))
 
   /** A method call on an object other than the turtle; the simulator runs only functions and turtle commands. */
   private def isObjectOperation(call: BeFunctionCall): Boolean =

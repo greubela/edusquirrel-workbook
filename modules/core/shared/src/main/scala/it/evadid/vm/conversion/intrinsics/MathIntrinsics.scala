@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, Java, Pytho
 import it.evadid.vm.code.defining.BeIntrinsic
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralOperator
-import it.evadid.vm.execution.behaviour.{Behaviour, RuntimeValue}
+import it.evadid.vm.execution.behaviour.Behaviour
 import it.evadid.vm.types.BeDataType.{Int as Whole, Numeric}
 
 /** Numeric functions. Python's `abs`, `max` and `min` are the shared names. */
@@ -12,12 +12,10 @@ private[vm] object MathIntrinsics extends IntrinsicTheme {
 
   import IntrinsicTheme.*
   import SharedOperation.fixed
-  import SourceForm.{Call, Field, Shape, operand}
+  import SourceForm.{Call, Field, operand}
 
   /** The functions whose result is whole where their operands are. */
   val integerPreserving: Set[BeIntrinsic] = Set(BeIntrinsic.Absolute, BeIntrinsic.Maximum, BeIntrinsic.Minimum)
-
-  private def number(result: List[Double] => Double): Behaviour = Behaviour.Computed(operands => RuntimeValue.Num(result(operands.numbers)))
 
   private val random: Behaviour = Behaviour.NotSimulated("A random number cannot be computed in advance.")
 

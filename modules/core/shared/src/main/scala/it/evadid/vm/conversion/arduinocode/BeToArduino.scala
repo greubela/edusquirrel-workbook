@@ -19,7 +19,7 @@ import it.evadid.vm.conversion.layer.SourceText.indent
 import it.evadid.vm.conversion.printing.{EntryFunction, ModuleLayout}
 import it.evadid.vm.conversion.writing.{PartRole, WrittenPart}
 import it.evadid.vm.diagnostics.UnsupportedReason
-import it.evadid.vm.modules.{ArduinoFunctionality, ListFunctionality, SystemFunctionality}
+import it.evadid.vm.modules.{ListFunctionality, SystemFunctionality}
 import it.evadid.vm.naming.{BeEntityName, NamingStyle, SourceNames}
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference, StringLiteral}
 
@@ -406,7 +406,7 @@ private[vm] object BeToArduino {
         }))
     }
 
-    private val forms: FormWriter = new FormWriter(ArduinoC)
+    private val forms: FormWriter = new FormWriter(PartialFunction.empty)
 
     private def operator(call: BeFunctionCall, scope: Scope): String = {
       val symbol = call.signature.universalName

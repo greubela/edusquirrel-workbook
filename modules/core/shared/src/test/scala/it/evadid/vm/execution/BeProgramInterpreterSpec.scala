@@ -38,6 +38,14 @@ class BeProgramInterpreterSpec extends FunSuite {
     assertEquals(converted.moduleCommands(BeModules.Turtle), execution.moduleCommands(BeModules.Turtle))
   }
 
+  test("a statement that only computes a built-in's value runs, and stops the run where computing it fails") {
+    val unused = ProgramFixtures.python("abs(-3)\n'a'.upper()\n3 + 4\nprint(1)").toBeExpression.startupRun
+    assertEquals(unused.stdout, "1\n", unused.status.toString)
+    val failing = ProgramFixtures.python("print(1)\n1 // 0\nprint(2)").toBeExpression.startupRun
+    assertEquals(failing.stdout, "1\n")
+    assert(!failing.completed)
+  }
+
   test("system functions bind to a static module and preserve stdout/stderr separately") {
     val source = java(
       """static void main(String[] args) {

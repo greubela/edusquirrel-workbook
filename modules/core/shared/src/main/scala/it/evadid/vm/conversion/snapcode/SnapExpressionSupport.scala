@@ -9,13 +9,13 @@ import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.English
 import it.evadid.vm.naming.NamingStyle
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable, BeIntrinsic}
+import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable}
 import it.evadid.vm.conversion.intrinsics.{SharedOperations, SourceForm}
 import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.controlStructures.{BeForEach, BeSequence}
 import it.evadid.vm.code.errors.BeSingleLineComment
-import it.evadid.vm.modules.{DictFunctionality, RobotFunctionality, SetFunctionality}
+import it.evadid.vm.modules.{DictFunctionality, SetFunctionality}
 import it.evadid.vm.types.BeDataType
 
 /**

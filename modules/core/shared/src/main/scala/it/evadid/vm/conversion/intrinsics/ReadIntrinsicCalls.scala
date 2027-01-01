@@ -51,8 +51,7 @@ private[conversion] final case class ReadIntrinsicCalls(language: ProgrammingLan
 
     NeutralTree.rewriteExpressions(program) {
       case Constant(call) => call
-      case call@E.Call(path, arguments) if SharedOperations.meaning(language, path, arguments, defined).nonEmpty =>
-        SharedOperations.meaning(language, path, arguments, defined).get
+      case call@E.Call(path, arguments) => SharedOperations.meaning(language, path, arguments, defined).getOrElse(call)
     }
   }
 

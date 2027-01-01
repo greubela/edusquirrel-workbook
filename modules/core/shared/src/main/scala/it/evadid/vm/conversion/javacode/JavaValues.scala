@@ -14,6 +14,7 @@ import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeClassReference, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeSuperInstance, BeUseValue}
 import it.evadid.vm.conversion.cfamily.WholeDivision
 import it.evadid.vm.conversion.intrinsics.{OperationSignature, OperatorIntrinsics, SharedOperations, TextIntrinsics}
+import it.evadid.vm.conversion.neutral.{NeutralCollectionOperation, NeutralExpression as E}
 import it.evadid.vm.conversion.writing.FormWriter
 import it.evadid.vm.modules.{DictFunctionality, ListFunctionality, RobotFunctionality, SetFunctionality, SystemFunctionality}
 import it.evadid.vm.naming.{BeEntityName, NamingStyle, SourceNames}
@@ -104,7 +105,12 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
     case other => throw UnsupportedOperationException(s"${other.getClass.getSimpleName} has no Java form.")
   }
 
-  private val forms: FormWriter = new FormWriter(Java)
+  private val forms: FormWriter = new FormWriter({
+    case (E.NoneValue, _) => FormWriter.Written("null")
+    case (E.CollectionOperation(NeutralCollectionOperation.ToList, collection, Nil), written) => FormWriter.Written(newList(written(collection).value))
+  })
+
+  private def newList(content: String): String = s"new ArrayList<>($content)"
 
   private def call(call: BeFunctionCall, scope: JavaScope): String = call.signature.intrinsic match {
     case Some(intrinsic) => operation(intrinsic, call, scope)
@@ -149,7 +155,11 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
     * itself: to an `int`, and to the boxed type of a collection's item.
     */
   private def written(call: BeFunctionCall, scope: JavaScope): String = {
-    val boxed = call.receiver.nonEmpty && SharedOperations.of(call).exists(_.signature.isInstanceOf[OperationSignature.OfReceiver])
+    val boxed = SharedOperations.of(call).exists(_.signature match {
+      case OperationSignature.OfReceiver(_) => call.receiver.nonEmpty
+      case OperationSignature.OfItems => true
+      case _ => false
+    })
     val arguments = call.signature.inputs.zip(call.arguments).map { (input, argument) =>
       val wanted = if boxed || input.variableType == BeDataType.Int then input.variableType else BeDataType.AnyType
       operandWritten(argument, scope, asNumber(argument, wanted, scope))
@@ -176,10 +186,9 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
     def items = call.signature.inputs.zip(call.arguments).map((input, argument) => asNumber(argument, input.variableType, scope))
 
     intrinsic match {
-      case BeIntrinsic.ListOf => Some(if items.isEmpty then "new ArrayList<>()" else s"new ArrayList<>(List.of(${items.mkString(", ")}))")
-      case BeIntrinsic.ListFilled => Some(s"new ArrayList<>(Collections.nCopies(${items.mkString(", ")}))")
-      case BeIntrinsic.ListTable => Some(s"WorkbookHelper.table(${items.mkString(", ")})")
-      case BeIntrinsic.ListFrom => Some(s"new ArrayList<>(${value(call.arguments.head, scope)})")
+      case BeIntrinsic.ListOf => Some(newList(if items.isEmpty then "" else s"List.of(${items.mkString(", ")})"))
+      case BeIntrinsic.ListFilled => Some(newList(s"Collections.nCopies(${items.mkString(", ")})"))
+      case BeIntrinsic.ListFrom => Some(newList(value(call.arguments.head, scope)))
       case BeIntrinsic.SetOf => Some(if items.isEmpty then "new LinkedHashSet<>()" else s"new LinkedHashSet<>(List.of(${items.mkString(", ")}))")
       case BeIntrinsic.SetFrom => Some(s"new LinkedHashSet<>(${value(call.arguments.head, scope)})")
       case BeIntrinsic.DictFrom => Some(s"new LinkedHashMap<>(${value(call.arguments.head, scope)})")
@@ -264,7 +273,7 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
       // Decimals: floor division is the floor of the quotient, Python's remainder (its sign follows the divisor) is Java's
       // shifted by the divisor; JavaToNeutral reads each back.
       case ("//", Seq(_, _)) if call.staticInformationExpression.staticType != BeDataType.Int =>
-        s"Math.floor(${arguments.head} / ${arguments(1)})"
+        forms(OperatorIntrinsics.floorOfQuotient, arguments.map(FormWriter.Written(_))).mkString
       case ("%", Seq(_, _)) if call.staticInformationExpression.staticType != BeDataType.Int => FlooredRemainder.written(arguments.head, arguments(1))
       // Division is true division: with a decimal operand as written, with two whole numbers one written as a decimal,
       // as Java would truncate (WholeDivision).

@@ -36,7 +36,7 @@ private[vm] object DictIntrinsics extends IntrinsicTheme {
       case _ => throw IllegalArgumentException("Only a dictionary has entries.")
     })),
     dictMethod(DictGet)(Java -> method("get"), Python -> index)(call => Answers(call.value(call.key(0)).getOrElse(
-      throw java.util.NoSuchElementException(s"The dictionary has no key ${call.quoted(0)}.")))),
+      throw java.util.NoSuchElementException(s"The dictionary has no key ${call.asItem(0)}.")))),
     dictMethod(DictGetOrDefault)(Java -> method("getOrDefault"), Python -> method("get"))(call =>
       Answers(call.value(call.key(0)).getOrElse(call.argument(1)))),
     dictMethod(DictPut)(Java -> method("put"), Python -> index)(call =>

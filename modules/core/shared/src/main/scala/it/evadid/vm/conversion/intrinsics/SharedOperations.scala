@@ -108,8 +108,8 @@ private[vm] object SharedOperations {
     found.patterns.nonEmpty || found.forms.exists((_, form) => !form.isInstanceOf[SourceForm.Field]))
 
   /** The neutral meaning of a call, if `language` writes a shared function so and `defined` (the program's own functions
-    * and classes, such as a library it holds: Java's `WorkbookHelper`) does not shadow it. A name only one operation has
-    * means it with any number of arguments, which the binder reports; a Snap block has its slots.
+    * and classes, such as a library it holds: Java's `WorkbookHelper`) does not shadow it; none for arguments that fit no form, which
+    * the front ends report ([[misfitting]]).
     */
   def meaning(language: ProgrammingLanguage, path: Seq[String], arguments: Seq[NeutralExpression], defined: Set[String]): Option[NeutralExpression] =
     readAs(language, path).filterNot(_ => path.headOption.exists(defined)).flatMap { found =>
@@ -117,13 +117,14 @@ private[vm] object SharedOperations {
 
       def fitting = found.forms.iterator.flatMap((operation, form) => form.read(E.Call(path, arguments), operation.arity).flatMap(operation.called))
 
-      def only = found.forms match {
-        case Seq((operation, _: SourceForm.Call)) if language != SnapLanguage && found.patterns.isEmpty => operation.called(arguments)
-        case _ => None
-      }
-
-      (patterned ++ fitting).nextOption().orElse(only)
+      (patterned ++ fitting).nextOption()
     }
+
+  /** Why a call of `path` stays as the source writes it: `language` writes a built-in so, but with other `arguments`. The
+    * front ends ask while they still hold the call's source.
+    */
+  def misfitting(language: ProgrammingLanguage, path: Seq[String], arguments: Seq[NeutralExpression], defined: Set[String]): Option[UnsupportedReason] =
+    Option.when(spells(language, path) && !path.headOption.exists(defined) && meaning(language, path, arguments, defined).isEmpty)(UnsupportedReason.SharedArguments)
 
   /** The constants `language` writes as names or fields (`Math.PI`, `pi`, `HIGH`), as their calls without arguments. */
   private val constants: Map[ProgrammingLanguage, Map[Seq[String], NeutralExpression]] = written.view.mapValues(_.flatMap((path, found) =>

@@ -2,7 +2,7 @@ package it.evadid.vm.conversion.intrinsics
 
 import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.defining.{BeDefineVariable, BeFunctionKind, BeFunctionSignature, BeIntrinsic, SharedFunction}
+import it.evadid.vm.code.defining.{BeFunctionKind, BeFunctionSignature, BeIntrinsic, SharedFunction}
 import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralOperator
@@ -22,9 +22,9 @@ private[vm] object OperatorIntrinsics extends IntrinsicTheme {
   import SourceForm.operand
 
   private def signature(symbol: String, operands: (String, BeDataType)*)(result: BeDataType): BeFunctionSignature = {
-    def variable(name: String, dataType: BeDataType) = BeDefineVariable(BeEntityName.fromUniversalNameInParts(name), dataType)
+    def typed(name: String, dataType: BeDataType) = variable(BeEntityName.fromUniversalNameInParts(name), dataType)
 
-    BeFunctionSignature(BeFunctionKind.Operator(BeEntityName.fromLiteral(symbol), operands.size - 1), operands.map(variable).toList, Some(variable("result", result)))
+    BeFunctionSignature(BeFunctionKind.Operator(BeEntityName.fromLiteral(symbol), operands.size - 1), operands.map(typed).toList, Some(typed("result", result)))
   }
 
   private def unary(symbol: String, operand: BeDataType, result: BeDataType) = signature(symbol, "value" -> operand)(result)
@@ -47,8 +47,6 @@ private[vm] object OperatorIntrinsics extends IntrinsicTheme {
 
   private def entry(symbol: String, signatures: BeFunctionSignature*)(notations: (ProgrammingLanguage, Notation)*)(behaviour: Behaviour): SharedOperation =
     SharedOperation.operator(symbol, signatures *)(notations *)(behaviour)
-
-  private def number(result: List[Double] => Double): Behaviour = Behaviour.Computed(operands => RuntimeValue.Num(result(operands.numbers)))
 
   private def ofTwo(result: (Double, Double) => Double): Behaviour = Behaviour.Computed(operands => RuntimeValue.Num(result(operands.number(0), operands.number(1))))
 
@@ -122,8 +120,8 @@ private[vm] object OperatorIntrinsics extends IntrinsicTheme {
     entry("fmod", numeric("fmod") *)(Java -> operator("%"), ArduinoC -> operator("%"), Python -> call("math", "fmod"), SnapLanguage -> syntax)(ofTwo(signedRemainder)),
     entry("**", binary("**", Numeric, Numeric, Numeric))(Java -> call("Math", "pow"), Python -> operator("**"), block("reportPower"))(ofTwo(math.pow)))
 
-  /** `Math.floor(a / b)`. */
-  private def floorOfQuotient: SourceForm = SourceForm.Shape(E.Call(Seq("Math", "floor"), Seq(E.Binary(Divide, operand(0), operand(1)))))
+  /** `Math.floor(a / b)`, as Java writes `//` of decimals. */
+  def floorOfQuotient: SourceForm = SourceForm.Shape(E.Call(Seq("Math", "floor"), Seq(E.Binary(Divide, operand(0), operand(1)))))
 
   private val comparisons: Seq[SharedOperation] =
     comparison(NeutralOperator.Less, "reportVariadicLessThan")(_ < _, _ < _) ++

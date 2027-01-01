@@ -746,8 +746,8 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
         E.Unsupported(qualifiedPath.mkString("."), reason = SharedOperations.unsupportedCall(AppLanguage.Java, qualifiedPath).get)
       // Calls of built-ins and libraries stay calls; ReadIntrinsicCalls gives them their shared meaning.
       case (qualifiedPath, _) if SharedOperations.spells(AppLanguage.Java, qualifiedPath) =>
-        if SharedOperations.meaning(AppLanguage.Java, qualifiedPath, arguments, Set.empty).nonEmpty then E.Call(qualifiedPath, arguments)
-        else E.Unsupported(qualifiedPath.mkString("."), reason = UnsupportedReason.SharedArguments)
+        SharedOperations.misfitting(AppLanguage.Java, qualifiedPath, arguments, Set.empty)
+          .fold(E.Call(qualifiedPath, arguments))(reason => E.Unsupported(qualifiedPath.mkString("."), reason = reason))
       // Other java.lang.Math methods have no shared built-in; a plain call would print as an unimported `math.…`.
       case (Seq("Math", name), _) => construct(s"Math.$name(...)")
       case (Seq(name), _) if !scope.locals.contains(name) && scope.owner.exists(_.isStaticMethod(name, arguments.size).nonEmpty) =>

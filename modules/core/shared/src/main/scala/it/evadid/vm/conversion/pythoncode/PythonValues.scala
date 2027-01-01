@@ -12,7 +12,7 @@ import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeClassReference, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeSuperInstance, BeUseValue}
 import it.evadid.vm.modules.{DictFunctionality, ListFunctionality, RobotFunctionality, SetFunctionality, SystemFunctionality}
 import it.evadid.vm.conversion.intrinsics.{ListIntrinsics, OperatorIntrinsics, SharedOperation, SharedOperations, SourceForm, TextIntrinsics}
-import it.evadid.vm.conversion.neutral.NeutralExpression
+import it.evadid.vm.conversion.neutral.{NeutralCollectionOperation, NeutralExpression as E}
 import it.evadid.vm.conversion.writing.FormWriter
 import it.evadid.vm.naming.{BeEntityName, NamingStyle, SourceNames}
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference, StringLiteral}
@@ -94,7 +94,7 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
       case _: BeExpressionUnsupported | _: BeExpressionUnparsable => s"($written)"
       case call: BeFunctionCall if call.isOperator => s"($written)"
       case call: BeFunctionCall if SharedOperations.of(call).flatMap(form(_, call)).exists {
-        case _: SourceForm.Operator | SourceForm.Shape(_: NeutralExpression.CollectionOperation) => true
+        case _: SourceForm.Operator | SourceForm.Shape(_: E.CollectionOperation) => true
         case _ => false
       } => s"($written)"
       case _ => written
@@ -121,7 +121,13 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
     case other => throw UnsupportedOperationException(s"${other.getClass.getSimpleName} has no Python form.")
   }
 
-  private val forms: FormWriter = new FormWriter(Python)
+  private val forms: FormWriter = new FormWriter({
+    case (E.NoneValue, _) => FormWriter.Written("None")
+    case (E.CollectionOperation(NeutralCollectionOperation.ToList, collection, Nil), written) => FormWriter.Written(s"list(${written(collection).value})")
+    case (E.CollectionOperation(NeutralCollectionOperation.Contains, collection, Seq(item)), written) =>
+      val text = s"${written(item).operand} in ${written(collection).operand}"
+      new FormWriter.Written(text, s"($text)", (_, _) => s"($text)")
+  })
 
   private def call(call: BeFunctionCall, scope: PythonScope): String = call.signature.intrinsic match {
     case Some(intrinsic) => operation(intrinsic, call, scope)

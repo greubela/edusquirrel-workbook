@@ -447,15 +447,14 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
       case value => Right(value)
     }
     val unsupported = Option.unless(ownCallables(path.head))(SharedOperations.unsupportedCall(Python, path)).flatten
+    def misfitting = SharedOperations.misfitting(Python, path, positional.map(expression), ownCallables)
     val unsupportedArgument = arguments.iterator.flatMap(_.subtree.collect {
       case value: PythonUnsupportedExpression => value.reason
     }).nextOption()
     if unsupportedArgument.nonEmpty then E.Unsupported(path.mkString("."), reason = unsupportedArgument.get)
     else if unsupported.nonEmpty then E.Unsupported(path.mkString("."), reason = unsupported.get)
     else if path == Seq("max") && arguments.size != 2 || path == Seq("min") && arguments.size != 2 then E.Unsupported(path.head, reason = UnsupportedReason.TwoNumericArguments)
-    else if !ownCallables(path.head) && SharedOperations.spells(Python, path) &&
-      SharedOperations.meaning(Python, path, positional.map(expression), ownCallables).isEmpty then
-      E.Unsupported(path.mkString("."), reason = UnsupportedReason.SharedArguments)
+    else if misfitting.nonEmpty then E.Unsupported(path.mkString("."), reason = misfitting.get)
     else keywords match {
       // Built-in spellings such as `pow(a, b)` and `math.sqrt` stay calls; ReadIntrinsicCalls gives them their meaning.
       case Seq() => E.Call(path, positional.map(expression))
