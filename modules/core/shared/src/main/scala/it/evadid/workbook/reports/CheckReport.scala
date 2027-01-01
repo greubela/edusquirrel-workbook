@@ -4,7 +4,6 @@ import it.evadid.workbook.abstractions.StateReference
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.feedback.FeedbackOutcome
 import it.evadid.workbook.abstractions.FeedbackRunningBehavior
-import it.evadid.workbook.abstractions.grading.GradingImportance
 import it.evadid.workbook.history.InteractionHistory
 
 import java.time.Instant
@@ -39,12 +38,12 @@ object CheckReport {
 
   def apply[F <: InteractionFormat](interaction: WorkbookInteractionElement[F], history: InteractionHistory[F]): CheckReport = {
     val graders = interaction.gradingElements
-    val optional = graders.map(grader => grader.reference -> (grader.importance == GradingImportance.OPTIONAL_TEST)).toMap
-    val references = optional.keySet
+    val importance = graders.map(grader => grader.reference -> grader.importance).toMap
+    val references = importance.keySet
     val checks = history.gradingRecords.toSeq.flatMap { (answer, byGrader) =>
       val results = byGrader.view.filterKeys(references).toSeq
       val assessments = results.flatMap((grader, record) => record.outcome match {
-        case FeedbackOutcome.Completed(assessment) => Some((optional(grader), assessment.isCorrect))
+        case FeedbackOutcome.Completed(assessment) => Some((importance(grader), assessment.isCorrect))
         case _ => None
       })
       Option.when(references.nonEmpty && results.map(_._1).toSet == references && assessments.size == results.size)(

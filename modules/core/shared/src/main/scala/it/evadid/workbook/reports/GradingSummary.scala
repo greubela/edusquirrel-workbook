@@ -1,7 +1,7 @@
 package it.evadid.workbook.reports
 
 import it.evadid.workbook.abstractions.grading.*
-import GradingImportance.{HIDDEN_TEST, OPTIONAL_TEST}
+import GradingImportance.HIDDEN_TEST
 import it.evadid.workbook.abstractions.feedback.{FeedbackOutcome, FeedbackState}
 import it.evadid.workbook.abstractions.FeedbackEntity
 
@@ -25,9 +25,9 @@ object GradingSummary {
   }
 
   object Level {
-    /** The level of an answer all tests assessed: for each test whether it is optional and whether it passed. */
-    def of(tests: Seq[(Boolean, Boolean)]): Level = {
-      val (optional, required) = tests.partition(_._1)
+    /** The level of an answer all tests assessed: for each test its importance and whether it passed. */
+    def of(tests: Seq[(GradingImportance, Boolean)]): Level = {
+      val (optional, required) = tests.partition(_._1.optional)
       if required.nonEmpty && !required.exists(_._2) then Incorrect
       else if !required.forall(_._2) then PartiallyCorrect
       else if !optional.forall(_._2) then RequiredCorrect
@@ -50,7 +50,7 @@ object GradingSummary {
   final case class Entry(index: Int, grader: WorkbookInteractionGrader[?, ?], result: Option[GradingResult[?, ?]]) {
     lazy val hidden: Boolean = grader.importance == HIDDEN_TEST
     /** Hidden tests are required ones the learner does not see. */
-    lazy val optional: Boolean = grader.importance == OPTIONAL_TEST
+    lazy val optional: Boolean = grader.importance.optional
     /** The test is graded by an AI ([[FeedbackEntity.LlmEntity]]), so its verdict may be mistaken. */
     lazy val byAi: Boolean = grader.gradingEntity == FeedbackEntity.LlmEntity
     lazy val group: Group = result.map(_.state) match {
@@ -104,7 +104,7 @@ final case class GradingSummary(entries: Seq[GradingSummary.Entry]) {
     if total == 0 || notRequested > 0 then GradingSummary.Status.NotRequested
     else if pending then GradingSummary.Status.Pending
     else if errors > 0 then GradingSummary.Status.Error
-    else GradingSummary.Status.Assessed(GradingSummary.Level.of(entries.map(entry => (entry.optional, entry.group == Group.Correct))))
+    else GradingSummary.Status.Assessed(GradingSummary.Level.of(entries.map(entry => (entry.grader.importance, entry.group == Group.Correct))))
 
   /** Every test passed ([[GradingSummary.Level.Correct]]) with an AI taking part ([[GradingSummary.Entry.byAi]]): an
     * AI's verdict may be mistaken, so this is told apart from correct.
