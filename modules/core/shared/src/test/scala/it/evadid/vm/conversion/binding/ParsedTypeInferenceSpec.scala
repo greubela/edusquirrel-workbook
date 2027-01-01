@@ -76,6 +76,12 @@ class ParsedTypeInferenceSpec extends FunSuite {
     assert(!code.contains("(int)"), code)
   }
 
+  test("a function returns what all values of its local agree on, whichever branch comes last") {
+    val code = java("def price(size):\n    if size == 1:\n        cost = 1.5\n    else:\n        cost = 0\n    return cost * size\n\nprint(price(1))\n")
+    assert(code.contains("static double price("), code)
+    assert(!code.contains("(int)"), code)
+  }
+
   test("inferred Java draws what the Python program draws") {
     val python = "from turtle import *\ndef side(length):\n    forward(length)\n    left(90)\n\ndef double(x):\n    return x * 2\n\nfor i in range(4):\n    side(double(i + 1))\n"
     val source = ProgramFixtures.python(python)

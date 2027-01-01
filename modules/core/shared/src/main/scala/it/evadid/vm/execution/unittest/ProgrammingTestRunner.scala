@@ -44,9 +44,9 @@ private[evadid] object ProgrammingTestRunner {
       @key("default_entry") defaultEntry: Option[HarnessEntry]) derives ReadWriter
 
   /** Where `run_program()` without a main starts ([[ProgramTest.entry]]): the main method `main`, or the call of
-    * `function` with `arguments`, each as its kind and its value as text (`int`, `float`, `bool`, `list` of ints).
+    * `function` with `arguments` ([[PythonRuntime.argumentList]]).
     */
-  private final case class HarnessEntry(main: Option[String], function: Option[String], arguments: Seq[(String, String)])
+  private final case class HarnessEntry(main: Option[String], function: Option[String], arguments: ujson.Value)
     derives ReadWriter
 
   private object HarnessEntry {
@@ -54,13 +54,8 @@ private[evadid] object ProgrammingTestRunner {
     def of(entry: ProgramEntry, program: RunnableProgram.TestModule): Either[String, Option[HarnessEntry]] = entry match {
       case ProgramEntry.Startup(None) => Right(None)
       case ProgramEntry.Startup(Some(path)) => program.mains.collectFirst { case (name, main) if main.path == path => name }
-        .map(name => Some(HarnessEntry(Some(name), None, Nil))).toRight(s"The program has no main method ${path.label}.")
-      case ProgramEntry.Call(function, arguments) => Right(Some(HarnessEntry(None, Some(function.name), arguments.map {
-        case ProgramValue.Bool(value) => "bool" -> value.toString
-        case ProgramValue.Integer(value) => "int" -> value.toString
-        case ProgramValue.Number(value) => "float" -> value.toString
-        case ProgramValue.NumberList(values) => "list" -> values.mkString(",")
-      })))
+        .map(name => Some(HarnessEntry(Some(name), None, ujson.Arr()))).toRight(s"The program has no main method ${path.label}.")
+      case ProgramEntry.Call(function, arguments) => Right(Some(HarnessEntry(None, Some(function.name), PythonRuntime.argumentList(arguments))))
     }
   }
 
@@ -753,15 +748,6 @@ RUNTIME
             invocation_complete(captured, commands)
             return {"status": "Completed", "commands": [list(command) for command in commands], "output": printed()}
 
-        def entry_argument(kind, text):
-            if kind == "bool":
-                return text == "true"
-            if kind == "int":
-                return int(text)
-            if kind == "float":
-                return float(text)
-            return [int(value) for value in text.split(",") if value]
-
         def run_program(main=None, *, trace_calls=False, pins=None, lines=None):
             # Without a main, the program starts at the test's entry: a main method or a call of its function.
             if main is None and default_entry is not None:
@@ -769,7 +755,7 @@ RUNTIME
                     if not shared:
                         raise ProgramExecutionError()
                     return run_function(default_entry["function"],
-                                        [entry_argument(kind, text) for kind, text in default_entry["arguments"]],
+                                        runtime.arguments(default_entry["arguments"]),
                                         trace_calls=trace_calls, pins=pins, lines=lines)
                 main = default_entry["main"]
             captured_call = invocation_begin(None, (), main) if publish_invocation is True else None

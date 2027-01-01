@@ -482,24 +482,26 @@ dialog {
 }
 
 .program-card__preview {
-    position: relative;
     align-self: center;
     width: fit-content;
     max-width: 100%;
     min-width: 0;
+}
+
+/* A preview that opens its editor when clicked (ClickToEdit): hovering it frames it and says so. */
+.click-to-edit {
+    position: relative;
+    min-width: 0;
+    max-width: 100%;
     border-radius: var(--radius-md);
     outline: 2px solid transparent;
     outline-offset: 2px;
     cursor: pointer;
 }
-.program-card__preview:hover { outline-color: var(--color-accent-primary); }
+.click-to-edit:hover { outline-color: var(--color-accent-primary); }
+.editor-card > .click-to-edit { margin: var(--space-sm); } /* Room for the outline, which the card would cut off. */
 
-/* A program card without an editor (an upload done elsewhere, HtmlTurtleStitchRecreateShapeRendererLegacy) only shows. */
-.program-card__preview--static { cursor: auto; }
-.program-card__preview--static:hover { outline-color: transparent; }
-.program-card__empty { margin: 0; padding: var(--space-lg) var(--space-xl); border: 1px dashed var(--color-border-soft); border-radius: var(--radius-md); color: var(--color-text-secondary); }
-
-.program-card__overlay {
+.click-to-edit__overlay {
     position: absolute;
     inset: 0;
     display: flex;
@@ -511,9 +513,9 @@ dialog {
     pointer-events: none;
     transition: opacity 120ms ease;
 }
-.program-card__preview:hover > .program-card__overlay { opacity: 1; }
+.click-to-edit:hover > .click-to-edit__overlay { opacity: 1; }
 
-.program-card__overlay-label {
+.click-to-edit__label {
     display: inline-flex;
     align-items: center;
     gap: var(--space-sm);
@@ -525,7 +527,7 @@ dialog {
     font-weight: var(--font-weight-semibold);
     box-shadow: 0 6px 18px -8px rgb(0 0 0 / 45%);
 }
-.program-card__overlay-label > .ui-icon { width: 16px; height: 16px; }
+.click-to-edit__label > .ui-icon { width: 16px; height: 16px; }
 
 /* The Code row's transfers (ProgrammingExerciseLine.codeRow): one flat group, the download sign, then a button per
    language; the upload stands beside it alike. */

@@ -3,9 +3,8 @@ package it.evadid.vm.execution
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.defining.BeDefineFunction
 import it.evadid.vm.conversion.layer.{SourceIdentity, StructurePath}
-import it.evadid.vm.conversion.{ExecutionModule, MainEntry, ProgrammingStateConverter, ReadState, UnitTestModule}
+import it.evadid.vm.conversion.{CallDefinitions, ExecutionModule, MainEntry, ProgrammingStateConverter, ReadState, UnitTestModule}
 import it.evadid.vm.diagnostics.DiagnosticKind
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateSnapStructured, ProgrammingStateTextBased}
 import it.evadid.vm.state.snap.SnapBlockMarks
@@ -16,7 +15,8 @@ import scala.util.control.NonFatal
 
 /** A program prepared to run from `entry`, for every engine: the one place that decides what runs. A startup run starts
   * at the main method the entry names, by default the program's first one when the program does not call it
-  * ([[MainEntry.called]]), which the run then calls. Each form is a `Left` with the reason where it is unavailable.
+  * ([[MainEntry.called]]), which the run then calls. A call runs the program's definitions without its startup code
+  * ([[CallDefinitions]]), then its function. Each form is a `Left` with the reason where it is unavailable.
   *
   *   - [[expression]]: the shared tree the static interpreter runs ([[ProgrammingStateConverter.withEntry]]).
   *   - [[python]]: the Python a console run in Pyodide executes: Python as written, its files in the order the program
@@ -42,15 +42,34 @@ final case class RunnableProgram private(state: ProgrammingState, entry: Program
     case _ => Vector.empty
   }
 
-  private lazy val writtenPython: Option[Vector[ProgramFile]] = RunnableProgram.writtenPython(state)
+  /** Python as written that a call runs: its definitions, in the program's lines ([[CallDefinitions.written]]). */
+  private lazy val writtenDefinitions: Option[ProgrammingStateTextBased] = entry match {
+    case _: ProgramEntry.Call => RunnableProgram.pythonModules(state).flatMap(CallDefinitions.written)
+    case _: ProgramEntry.Startup => None
+  }
+
+  /** The program a run from [[entry]] reads: [[state]], or what a call keeps of its text. */
+  private lazy val source: ProgrammingState = writtenDefinitions.getOrElse(state)
+
+  private lazy val writtenPython: Option[Vector[ProgramFile]] = RunnableProgram.writtenPython(source)
 
   /** The program read once ([[ProgrammingStateConverter.reading]]): [[expression]], [[sites]] and the tree tests run
     * derive from this one reading, as the sites name the nodes of the tree it read ([[ReadState]]).
     */
-  private lazy val reading: Either[String, ReadState] = ProgrammingStateConverter.reading(state).toEither.left.map(RunnableProgram.reason)
+  private lazy val reading: Either[String, ReadState] = ProgrammingStateConverter.reading(source).toEither.left.map(RunnableProgram.reason)
 
-  lazy val expression: Either[String, ProgrammingStateBeExpression] =
-    reading.flatMap(read => main.fold(Right(read.program))(path => ProgrammingStateConverter.withEntry(read, path).toEither.left.map(RunnableProgram.reason)))
+  lazy val expression: Either[String, ProgrammingStateBeExpression] = reading.flatMap { read =>
+    entry match {
+      case _: ProgramEntry.Call => Right(if writtenDefinitions.isDefined then read.program else CallDefinitions.program(read.program))
+      case _: ProgramEntry.Startup => main.fold(Right(read.program))(path => ProgrammingStateConverter.withEntry(read, path).toEither.left.map(RunnableProgram.reason))
+    }
+  }
+
+  /** [[expression]] as Python is printed from it. */
+  private lazy val printedExpression: Either[String, ProgrammingStateBeExpression] = entry match {
+    case _: ProgramEntry.Call => expression.map(CallDefinitions.printed)
+    case _: ProgramEntry.Startup => expression
+  }
 
   /** The code a run from [[entry]] reaches ([[BeProgram.Reach]]): from the start, the startup and the functions it
     * calls; from a call, its function and the functions that calls, none where the program does not define it.
@@ -59,8 +78,7 @@ final case class RunnableProgram private(state: ProgrammingState, entry: Program
     entry match {
       case _: ProgramEntry.Startup => BeProgram.Reach.fromStart(program.expression)
       case ProgramEntry.Call(function, arguments) =>
-        val definitions = program.expression.subtree.collect { case definition: BeDefineFunction => definition }
-        function.definitionIn(definitions, arguments.size).fold(BeProgram.Reach(startup = false, Set.empty))(
+        function.definitionIn(program.expression, arguments.size).fold(BeProgram.Reach(startup = false, Set.empty))(
           BeProgram.Reach.fromCall(program.expression, _))
     }
   }
@@ -77,18 +95,23 @@ final case class RunnableProgram private(state: ProgrammingState, entry: Program
     case _ => Map.empty
   }
 
-  lazy val python: Either[String, Vector[ProgramFile]] = entry match {
-    case _: ProgramEntry.Call => Left("A console run starts at the program's start, not at a call.")
-    case _: ProgramEntry.Startup => writtenPython match {
-      // Python as written does not start where it cannot be read; any other program runs up to such a part (D7).
-      case Some(_) if unreadable => Left("Python that cannot be read does not run.")
-      case Some(files) => main.fold(Right(files)) { path =>
-        RunnableProgram.mainsOf(state).find(_.path == path).map(RunnableProgram.calling(files, _))
-          .toRight(s"The program has no main method ${path.label}.")
-      }
-      case None => expression.flatMap(program => ProgrammingStateConverter.runnableModule(program).toEither.left.map(RunnableProgram.reason))
-        .map(text => Vector(ProgramFile(PythonRuntime.programFile, text)))
+  lazy val python: Either[String, Vector[ProgramFile]] = writtenPython match {
+    // Python as written does not start where it cannot be read; any other program runs up to such a part (D7).
+    case Some(_) if unreadable => Left("Python that cannot be read does not run.")
+    case Some(files) => main.fold(Right(files)) { path =>
+      RunnableProgram.mainsOf(state).find(_.path == path).map(RunnableProgram.calling(files, _))
+        .toRight(s"The program has no main method ${path.label}.")
     }
+    case None => printedExpression.flatMap(program => ProgrammingStateConverter.runnableModule(program).toEither.left.map(RunnableProgram.reason))
+      .map(text => Vector(ProgramFile(PythonRuntime.programFile, text)))
+  }
+
+  /** The call a run of [[python]] ends with, if it starts at one: its function by the name that Python calls it. */
+  lazy val pythonCall: Either[String, Option[ProgramEntry.Call]] = entry match {
+    case _: ProgramEntry.Startup => Right(None)
+    case ProgramEntry.Call(function, arguments) => expression.flatMap(program =>
+      CallDefinitions.called(function, arguments.size, program.expression, written = writtenPython.isDefined)
+        .map(name => Some(new ProgramEntry.Call(FunctionReference(name), arguments))).toRight(s"The program does not define ${function.name}."))
   }
 
   /** Whether reading keeps a part of a module of the program's text unreadable ([[ProgrammingStateConverter.unsupported]]). */
@@ -102,7 +125,7 @@ final case class RunnableProgram private(state: ProgrammingState, entry: Program
     */
   lazy val execution: Either[String, ExecutionModule] = python.flatMap { files =>
     if writtenPython.isDefined then ProgrammingStateConverter.executionModule(files).toEither.left.map(RunnableProgram.reason)
-    else expression.flatMap(program => ProgrammingStateConverter.executionModule(program).toEither.left.map(RunnableProgram.reason))
+    else printedExpression.flatMap(program => ProgrammingStateConverter.executionModule(program).toEither.left.map(RunnableProgram.reason))
   }
 
   /** The program's shared tree as read, without starting it at a main method: tests run the whole program. */
@@ -189,13 +212,13 @@ object RunnableProgram {
   def of(state: ProgrammingState, entry: ProgramEntry = ProgramEntry.start): RunnableProgram = {
     val readable = ProgrammingState.readable(state)
     val first = mainsOf(readable).headOption
-    // A run from the first main, and a call, run the program as it starts itself: its first main is called only when
-    // the program does not call it.
+    // A run from the first main runs the program as it starts itself: its first main is called only when the program
+    // does not call it.
     val started = first.filterNot(_.called).map(_.path)
     val (resolved, main, chosen) = entry match {
       case ProgramEntry.Startup(Some(requested)) if !first.exists(_.path == requested) => (entry, Some(requested), Some(requested))
       case ProgramEntry.Startup(_) => (ProgramEntry.Startup(first.map(_.path)), started, None)
-      case call: ProgramEntry.Call => (call, started, None)
+      case call: ProgramEntry.Call => (call, None, None)
     }
     RunnableProgram(readable, resolved, main, chosen)
   }

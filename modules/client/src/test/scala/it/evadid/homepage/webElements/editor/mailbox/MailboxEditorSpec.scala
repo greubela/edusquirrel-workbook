@@ -11,7 +11,6 @@ import it.evadid.homepage.webElements.UiDomSuite
 import it.evadid.workbook.interactions.mailbox.*
 import org.scalajs.dom
 
-import java.time.Instant
 import scala.concurrent.ExecutionContext
 
 class MailboxEditorSpec extends UiDomSuite {
@@ -26,24 +25,24 @@ class MailboxEditorSpec extends UiDomSuite {
     Some("invoice.pdf"), "2026-01-03 10:00", expectedFolder = Some(MailFolder.ARCHIVE), recipients = Seq("me@school.example"))
   private val note = Mail("m3", "ben@school.example", MailText.Written("Ben"), MailText.Written("Re: Lunch"), MailText.Written("Noon?"), None, "2026-01-04 11:00", MailFolder.ARCHIVE)
 
-  private def mailbox(mails: Mail*) = Var(MailboxState.initial(mails))
+  private val mails = Seq(phishing, invoice, note)
 
-  private def inbox = mailbox(phishing, invoice, note)
+  private def inbox = Var(MailboxState.initial(mails))
+
+  private def mailbox(state: Var[MailboxState]) = Mailbox(mails, state.now())
 
   private def interaction(account: String = "opa.jürgen@gmail.com", allowCompose: Boolean = true) =
-    MailboxInteraction(ElementId("mailbox"), Seq(phishing, invoice, note), account, allowCompose, Some("phishing/E-Mail-Simulation/"))
+    MailboxInteraction(ElementId("mailbox"), mails, account, allowCompose, Some("phishing/E-Mail-Simulation/"))
 
   private def editor(state: Var[MailboxState], account: String = "opa.jürgen@gmail.com", allowCompose: Boolean = true,
       misplaced: Signal[Set[String]] = Val(Set.empty)) =
     MailboxEditor(pageInfo, interaction(account, allowCompose), state, misplaced)
 
-  private val at = Instant.parse("2026-11-28T12:00:00Z")
-
   private def items(root: dom.Element) = all(root, ".mail-list-item")
 
-  private def folder(state: Var[MailboxState], id: String) = state.now().folderOf(id)
+  private def folder(state: Var[MailboxState], id: String) = mailbox(state).folderOf(id)
 
-  private def isRead(state: Var[MailboxState], id: String) = state.now().isRead(state.now().mailById(id).get)
+  private def isRead(state: Var[MailboxState], id: String) = state.now().read(id)
 
   private def folderButton(root: dom.Element, folder: MailFolder) =
     withText(one(root, ".mail-folders"), "button", loadingText(folder.label.fullId)).head
@@ -59,7 +58,6 @@ class MailboxEditorSpec extends UiDomSuite {
 
       click(items(root)(1))
       assert(isRead(state, "m2"))
-      assertEquals(state.now().mailEvents.map(_.getClass.getSimpleName), Seq("OpenMailEvent"))
       assertEquals(items(root)(1).getAttribute("aria-pressed"), "true")
       val viewer = one(root, ".mail-viewer")
       assertEquals(one(viewer, "h2").textContent, "Invoice")
@@ -68,7 +66,7 @@ class MailboxEditorSpec extends UiDomSuite {
       assertEquals(one(viewer, ".mail-body").textContent, "See the attached invoice.\nAnna")
       click(one(viewer, ".mail-attachment"))
       assert(one(root, ".mail-status").textContent.contains(loadingText("interactionEditor/MailEditor-AttachmentSimulated")))
-      assert(state.now().mailEvents.last.isInstanceOf[OpenedAttachmentEvent])
+      assertEquals(state.now().openedAttachments, Set("m2"))
       assert(!isDisabled(action(root, Label.Archive)))
       assert(isDisabled(action(root, Label.Restore)), "inbox mails need no restoring")
     }
@@ -101,8 +99,8 @@ class MailboxEditorSpec extends UiDomSuite {
       dispatch(link, "blur")
       click(link)
       assert(status.textContent.contains(loadingText("interactionEditor/MailEditor-LinkSimulated")), "following a link is only simulated")
-      assertEquals(state.now().mailEvents.collect { case e: ClickedOnLinkInMailEvent => e.clickedDestination },
-        Seq("https://bank.example.invalid/login"), "the clicked destination is recorded")
+      assertEquals(state.now().linkClicks.map(_.link.destination),
+        Set("https://bank.example.invalid/login"), "the clicked destination is recorded")
       click(all(body, "button.mail-link")(1))
       assertEquals(all(body, "button.mail-link")(1).getAttribute("title"), "")
       val quoted = MailBody.plainText(htmlBody, html = true)
@@ -115,13 +113,12 @@ class MailboxEditorSpec extends UiDomSuite {
     val state = inbox
     mountedAsync(editor(state).getDomElement()) { root =>
       click(items(root).head)
-      val link = all(one(root, ".mail-body"), "button.mail-link").head
-      dispatch(link, "mouseenter")
-      pollUntil(state.now().mailEvents.exists(_.isInstanceOf[HoveredOverLinkInMailEvent]), "the hover is recorded").map { _ =>
-        click(link)
-        assertEquals(state.now().mailEvents.collect { case h: HoveredOverLinkInMailEvent => (h.mailId, h.hoveredDestination) },
-          Seq("m1" -> "https://bank.example.invalid/login"))
-        assertEquals(state.now().uncheckedLinkClicks, Nil)
+      val button = all(one(root, ".mail-body"), "button.mail-link").head
+      dispatch(button, "mouseenter")
+      pollUntil(state.now().checkedLinks.nonEmpty, "the hover is recorded").map { _ =>
+        click(button)
+        val link = MailLink("m1", "https://bank.example.invalid/login")
+        assertEquals((state.now().checkedLinks, state.now().linkClicks), (Set(link), Set(LinkClick(link, checked = true))))
       }(using ExecutionContext.global)
     }
   }
@@ -152,8 +149,7 @@ class MailboxEditorSpec extends UiDomSuite {
       click(action(root, Label.Restore))
       assertEquals(folder(state, "m2"), MailFolder.INBOX)
       assertEquals(all(root, ".mail-count").map(_.textContent), List("1", "0", "0", "1", "1"))
-      assertEquals(state.now().mailEvents.collect { case e: MoveMailEvent => e.movedTo }, Seq(MailFolder.TRASH, MailFolder.ARCHIVE,
-        MailFolder.MARKED, MailFolder.INBOX), "the chain keeps every move")
+      assertEquals(state.now().movedTo, Map("m1" -> MailFolder.TRASH), "the restored mail counts as not moved")
     }
   }
 
@@ -168,11 +164,11 @@ class MailboxEditorSpec extends UiDomSuite {
       typeInto(one(compose, "textarea"), "Is the bank mail real?")
       dispatch(compose, "submit")
       assert(one(root, ".mail-status").textContent.contains(loadingText("interactionEditor/MailEditor-InvalidRecipient")))
-      assertEquals(state.now().mailsIn(MailFolder.SENT), Nil)
+      assertEquals(mailbox(state).mailsIn(MailFolder.SENT), Nil)
 
       typeInto(to, "teacher@school.example")
       dispatch(compose, "submit")
-      val sent = state.now().mailsIn(MailFolder.SENT)
+      val sent = mailbox(state).mailsIn(MailFolder.SENT)
       assertEquals(sent.map(m => (m.subject, m.body, m.recipients, m.sender)),
         List((MailText.Written("Question"), MailText.Written("Is the bank mail real?"), Seq("teacher@school.example"), "me@school.example")))
       assertEquals(folderButton(root, MailFolder.SENT).getAttribute("aria-pressed"), "true")
@@ -207,7 +203,7 @@ class MailboxEditorSpec extends UiDomSuite {
       click(items(root).head)
       List(Label.Compose, Label.Reply, Label.Forward).foreach(label => assert(isDisabled(action(root, label)), label.fullId))
     }
-    val composing = mailbox(invoice)
+    val composing = inbox
     val element = editor(composing).getDomElement()
     mounted(element) { root => click(action(root, Label.Compose)); assertEquals(all(root, "form").size, 1) }
     mounted(element) { root => assertEquals(all(root, "form").size, 0, "a remounted editor starts without the old draft") }
