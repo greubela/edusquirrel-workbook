@@ -15,7 +15,7 @@ enum ProgramEntry derives ReadWriter {
   @key("Startup")
   case Startup(main: Option[StructurePath] = None)
   /** A call of the program's function `function` with `arguments`, after the program's definitions; the startup code
-    * does not run.
+    * does not run ([[RunnableProgram]]).
     */
   @key("Call")
   case Call(function: FunctionReference, arguments: Seq[ProgramValue] = Nil)
@@ -121,7 +121,7 @@ final case class ProgramRunRequest(entry: ProgramEntry = ProgramEntry.start, lim
 
 object ProgramRunRequest {
   /** The run a grader judges from `entry` by what it draws or calls, and a sample solution's that it compares with: in
-    * Pyodide where it can (a call runs on the interpreter, [[ProgramEngine.PyodideOrStatic]]), bounded by its limits on
+    * Pyodide where it can ([[ProgramEngine.PyodideOrStatic]]), bounded by its limits on
     * the shared worker ([[ProgramStop.Limits]], [[ExecutionLimits.shared]]). Graders that read observations run on the
     * interpreter anyway and ask for their own runs.
     */

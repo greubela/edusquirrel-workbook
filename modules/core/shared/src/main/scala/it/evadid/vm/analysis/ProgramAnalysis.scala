@@ -51,7 +51,7 @@ final case class ProgramAnalysis(
 object ProgramAnalysis {
   /** The analysis of `state`, whose library calls bind to its own dependencies, run from `entry`: by default from its
     * first main method, else from the main method it names ([[ProgrammingStateConverter.withEntry]]) or as the call it
-    * names, which has no Python to run in Pyodide. A Python state runs as written: it has at most one main method, its
+    * names. A Python state runs as written: it has at most one main method, its
     * start, which the run calls after the module code when that does not ([[MainEntry.calledAfter]]).
     */
   def of(answer: ProgrammingState, entry: ProgramEntry = ProgramEntry.start): ProgramAnalysis = {

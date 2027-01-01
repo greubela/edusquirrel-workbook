@@ -2,7 +2,7 @@ package it.evadid.vm.execution.python
 
 import it.evadid.core.util.io.JsonText
 import it.evadid.vm.conversion.ExecutionRecording
-import it.evadid.vm.execution.{ExecutionLimits, ModuleInputs, ProgramFile}
+import it.evadid.vm.execution.{ExecutionLimits, ModuleInputs, ProgramEntry, ProgramFile, ProgramValue}
 
 /** The Python runtime every Pyodide run of a program uses, a console's ([[PythonConsoleProgram]]) as a unit test's
   * ([[it.evadid.vm.execution.unittest.ProgrammingTestRunner]]): the module `_eva_runtime` ([[bound]]) with
@@ -70,7 +70,26 @@ object PythonRuntime {
 
   /** The Python expression of `files` as `Run.compiled` takes them ([[fileList]]). */
   def files(files: Vector[ProgramFile]): String =
-    s"__import__(\"json\").loads(${ujson.Str(JsonText.render(fileList(files))).render()})"
+    parsed(fileList(files))
+
+  /** The Python expression of `call` as `Run.main` takes it, `[function, arguments]`, or `None`. */
+  def call(call: Option[ProgramEntry.Call]): String =
+    call.fold("None")(call => parsed(ujson.Arr(ujson.Str(call.function.name), argumentList(call.arguments))))
+
+  /** `values` as the runtime's `arguments` reads them: each its kind (`int`, `float`, `bool`, `list` of ints) and its
+    * value as text, so that a whole number keeps its type and its digits.
+    */
+  def argumentList(values: Seq[ProgramValue]): ujson.Value = ujson.Arr.from(values.map { value =>
+    val (kind, text) = value match {
+      case ProgramValue.Bool(value) => "bool" -> value.toString
+      case ProgramValue.Integer(value) => "int" -> value.toString
+      case ProgramValue.Number(value) => "float" -> value.toString
+      case ProgramValue.NumberList(values) => "list" -> values.mkString(",")
+    }
+    ujson.Arr(kind, text)
+  })
+
+  private def parsed(value: ujson.Value): String = s"__import__(\"json\").loads(${ujson.Str(JsonText.render(value)).render()})"
 
   /** The Python call whose JSON a budget of `limits` is: `Budget(steps, output, commands, calls)`. */
   def budget(runtime: String, limits: ExecutionLimits, runs: Int = 1): String =
@@ -94,6 +113,19 @@ from sys import _getframe
 
 class LimitExceeded(BaseException):
     pass
+
+
+def arguments(values):
+    # The values of a call, each as its kind and text (PythonRuntime.argumentList).
+    def read(kind, text):
+        if kind == "bool":
+            return text == "true"
+        if kind == "int":
+            return int(text)
+        if kind == "float":
+            return float(text)
+        return [int(value) for value in text.split(",") if value]
+    return [read(kind, text) for kind, text in values]
 
 
 class Budget:
@@ -464,14 +496,21 @@ class Run:
             sys.modules.pop("turtle", None)
         return False
 
-    def main(self, files):
-        # Runs the program's files from a fresh namespace; how it ended (outcome).
+    def main(self, files, call=None):
+        # Runs the program's files from a fresh namespace, then the call `[function, arguments]` of a run that starts
+        # at one; how it ended (outcome).
         codes = self.compiled(files)
         with self:
             # The prelude replaces the module turtle, which the run restores.
             namespace = self.namespace()
             try:
                 self.execute(codes, namespace)
+                if call is not None:
+                    name, *members = call[0].split(".")
+                    function = namespace[name]
+                    for member in members:
+                        function = getattr(function, member)
+                    function(*arguments(call[1]))
             except BaseException as error:
                 self.ended(error.__traceback__, namespace)
                 return outcome(self, error)
