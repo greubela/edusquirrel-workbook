@@ -41,11 +41,6 @@ class WorkbookDefinitionsSpec extends FunSuite {
     assertEquals(SiteEditor.values.toSeq.filterNot(editor => targets(DigitalWorkbookCatalog.Target.Page(SiteRoute.Editor(editor)))), Nil)
   }
 
-  /** Programs typed in another language than their workbook's whose conversion the editor asks about: a signature without
-    * its result type, a whole number where a decimal is meant.
-    */
-  private val asking = Set("embroidery-condition-example", "monks-k4")
-
   /** The Python texts a definition holds, in any of its fields. */
   private def pythonTexts(value: Any): Seq[String] = value match {
     case state: ProgrammingStateTextBased => state.modules.filter(_.format.kind.language == AppLanguage.Python).map(_.text)
@@ -127,7 +122,7 @@ class WorkbookDefinitionsSpec extends FunSuite {
         exercise <- workbook.allChildrenFullSubtree.collect { case exercise: ProgrammingExercise => exercise }
         if exercise.editorConfig.allowedLanguages.contains(language) && exercise.initProgram.associatedLanguage != language
         consequence = ProgrammingStateConverter.conversionAnalysis(exercise.initProgram, Seq(language)).targets(language)
-        if consequence != Consequence.Unchanged && !asking(exercise.elementId.text)
+        if consequence != Consequence.Unchanged
       yield s"${exercise.elementId.text}: $consequence"
       assertEquals(asked, Nil)
     }

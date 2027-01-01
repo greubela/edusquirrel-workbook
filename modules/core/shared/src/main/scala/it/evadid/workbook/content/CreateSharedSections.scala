@@ -66,7 +66,7 @@ object CreateSharedSections {
       |    }
       |
       |    public static void main(String[] args) {
-      |        koch(270, 3);
+      |        koch(270.0, 3);
       |    }
       |}
       |""".stripMargin
