@@ -7,11 +7,12 @@ import it.evadid.vm.state.ProgrammingState
 import it.evadid.vm.types.StringLiteral
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement, WorkbookId}
 import it.evadid.workbook.content.{SharedHeadings, WorkbookFactory}
-import it.evadid.workbook.elements.display.LabeledWorkbookElement
+import it.evadid.workbook.elements.display.{ContentDisplay, LabeledWorkbookElement}
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.{HintLabel, TaskLabel, TermLabel}
 import it.evadid.workbook.elements.structure.{ExerciseContainer, Workbook, WorkbookSection}
 import it.evadid.workbook.interactions.programming.{ExercisePreviews, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingExerciseStage, ProgrammingGraders}
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
+import it.evadid.workbook.interactions.slideshow.Slideshow
 import it.evadid.workbook.session.user.User
 
 /** Programming exercises of the University of Würzburg's former submission system PABS, each a section with one program
@@ -40,18 +41,26 @@ object CreateJppWorkbook {
     ProgrammingEditorConfig(allowedLanguages = Seq(Java, Python), allowedDependencies = Seq(KnownDependencies.system))
 
   /** One task of a section, a stage of its program checked by `tests` and those of the tasks before it. What to do is
-    * `…Task`, per programming language where it names a function. The texts it may have besides: `explained`, a box
-    * before the task leads to it (`…BeforeTitle`, `…Before`); `description`, how it works exactly (`…Description`);
+    * `…Task`, per programming language where it names a function. What it may have besides: `before`, what a box
+    * before the task, headed `…BeforeTitle`, explains for it; `description`, how it works exactly (`…Description`);
     * `example` (`…Example`); `alreadyGiven`, what is already complete (`…Given`). Its hint cards: `hint`, an idea (`…Hint`);
     * `syntax`, how to write it in the chosen language (`…Syntax`).
     */
-  private final case class Task(name: String, tests: Seq[ProgrammingUnitTestGrader], explained: Boolean = false,
+  private final case class Task(name: String, tests: Seq[ProgrammingUnitTestGrader], before: Seq[WorkbookElement] = Nil,
       description: Boolean = false, example: Boolean = false, alreadyGiven: Boolean = false, hint: Boolean = false, syntax: Boolean = false)
 
-  /** A section with the one program its tasks build, from `start` on. Its texts are the language map's entries starting
-    * with `name`: `listsTitle`, `listsIntro` and each task's, `listsSumTitle` and `listsSumTask`.
+  /** The language map's entry `name` in a box of its own or among others: a text or a picture. */
+  private def shown(name: String): WorkbookElement = ContentDisplay.text(ElementId(s"jpp-$name"), key(name))
+
+  /** The pictures `<name>1` to `<name><count>` to step through (drawn by `tools/dev/jpp-slides.py`). */
+  private def slides(name: String, count: Int): WorkbookElement =
+    Slideshow(ElementId(s"jpp-$name"), (1 to count).map(number => ContentDisplay.text(ElementId(s"jpp-$name$number"), key(s"$name$number"))))
+
+  /** A section with the one program its tasks build, from `start` on, after a box of `intro`. Its texts are the
+    * language map's entries starting with `name`: `listsTitle` and each task's, `listsSumTitle` and `listsSumTask`.
     */
-  private[content] final case class Program private[CreateJppWorkbook] (name: String, start: String, private val tasks: Seq[Task]) {
+  private[content] final case class Program private[CreateJppWorkbook] (name: String, intro: Seq[WorkbookElement], start: String, private val tasks: Seq[Task],
+      introTitle: LanguageMapContentId = SharedHeadings.overview) {
     private def id(part: String) = ElementId(s"jpp-$name-$part")
 
     private def text(part: String) = key(name + part.capitalize)
@@ -66,7 +75,7 @@ object CreateJppWorkbook {
     }
 
     def section: WorkbookSection = WorkbookSection.titled(ElementId(s"jpp-$name"), text("title"),
-      ExerciseContainer.text(id("intro"), SharedHeadings.overview, text("intro")) +: tasks.indices.flatMap(index => elements(tasks(index), tasks.take(index + 1).flatMap(_.tests))))
+      ExerciseContainer(id("intro-box"), introTitle, intro) +: tasks.indices.flatMap(index => elements(tasks(index), tasks.take(index + 1).flatMap(_.tests))))
 
     private def elements(task: Task, tests: Seq[ProgrammingUnitTestGrader]): Seq[WorkbookElement] = {
       val stage = ProgrammingExerciseStage(id(s"${task.name}-stage"), exercise, text(s"${task.name}Task"), tests.map(_.testId),
@@ -77,7 +86,7 @@ object CreateJppWorkbook {
       val instruction = LabeledWorkbookElement.text(id(task.name), SharedHeadings.task, stage.instructionText, TaskLabel)
       val details = stage.details.map(detail => LabeledWorkbookElement.text(ElementId(s"jpp-${detail.text.entryKey}"), detail.title, detail.text,
         if detail.title == SharedHeadings.example then TermLabel else HintLabel))
-      Option.when(task.explained)(ExerciseContainer.text(id(s"${task.name}-before"), text(s"${task.name}BeforeTitle"), text(s"${task.name}Before"))).toSeq :+
+      Option.when(task.before.nonEmpty)(ExerciseContainer(id(s"${task.name}-before-box"), text(s"${task.name}BeforeTitle"), task.before)).toSeq :+
         ExerciseContainer(id(s"${task.name}-box"), text(s"${task.name}Title"),
           (instruction +: details) :+ stage)
     }
@@ -138,7 +147,7 @@ object CreateJppWorkbook {
       |}
       |""".stripMargin
 
-  private val lists = Program("lists", listsStart, Seq(
+  private val lists = Program("lists", Seq(shown("listsIntro")), listsStart, Seq(
     Task("sum", Seq(
       returns("lists-total", "total", "[[4, 5, 3, 6, 2, 1]]" -> "21", "[[7]]" -> "7", "[[-4, 4, -1]]" -> "-1", "[[]]" -> "0"),
       returns("lists-average", "average", "[[4, 5, 3, 6, 2, 1]]" -> "3.5", "[[2, 3]]" -> "2.5", "[[-1, -2]]" -> "-1.5", "[[]]" -> "0")), description = true, example = true),
@@ -149,7 +158,7 @@ object CreateJppWorkbook {
       "[[4, 5, 3, 6, 2, 1], 2]" -> "1", "[[4, 5, 3, 6, 2, 1], 3]" -> "3", "[[4, 5, 3, 6, 2, 1], 0]" -> "0")), description = true, example = true),
     Task("sort", Seq(
       returns("lists-sort", "sort_values", "[[4, 5, 3, 6, 2, 1]]" -> "[1, 2, 3, 4, 5, 6]", "[[5, 3, 4, 2, 7, 9]]" -> "[2, 3, 4, 5, 7, 9]"),
-      returns("lists-sort-special", "sort_values", "[[]]" -> "[]", "[[3]]" -> "[3]", "[[2, 1, 2]]" -> "[1, 2, 2]", "[[0, -5, 3]]" -> "[-5, 0, 3]")), explained = true, description = true, example = true, hint = true)))
+      returns("lists-sort-special", "sort_values", "[[]]" -> "[]", "[[3]]" -> "[3]", "[[2, 1, 2]]" -> "[1, 2, 2]", "[[0, -5, 3]]" -> "[-5, 0, 3]")), before = Seq(shown("listsSortBefore"), slides("listsSortBeforeSlide", 5)), description = true, example = true, hint = true)))
 
   /** The table is given, so that the tasks are about using it. */
   private val morseStart: String =
@@ -195,10 +204,10 @@ object CreateJppWorkbook {
       |}
       |""".stripMargin
 
-  private val morse = Program("morse", morseStart, Seq(
+  private val morse = Program("morse", Seq(shown("morseIntro")), morseStart, Seq(
     Task("letter", Seq(
       returns("morse-code", "morse_code", "['A']" -> "'.-'", "['S']" -> "'...'", "['7']" -> "'--...'", "['@']" -> "'.--.-.'"),
-      returns("morse-code-special", "morse_code", "['q']" -> "'--.-'", "['z']" -> "'--..'", "['#']" -> "''", "[' ']" -> "''")), explained = true, description = true, alreadyGiven = true, example = true, syntax = true),
+      returns("morse-code-special", "morse_code", "['q']" -> "'--.-'", "['z']" -> "'--..'", "['#']" -> "''", "[' ']" -> "''")), description = true, alreadyGiven = true, example = true, syntax = true),
     Task("word", Seq(returns("morse-word", "encode_word",
       "['SOS']" -> "'... --- ...'",
       "['Wort']" -> "'.-- --- .-. -'",
@@ -213,7 +222,7 @@ object CreateJppWorkbook {
     Task("decode", Seq(returns("morse-decode", "decode",
       "['... --- ...']" -> "'SOS'",
       "['.--- .- ...- .-   -- .- -.-. .... -   ... .--. .- ... ... .-.-.-']" -> "'JAVA MACHT SPASS.'",
-      "['.- ...... -...']" -> "'A$B'")), description = true, example = true)))
+      "['.- ...... -...']" -> "'A$B'")), description = true, example = true)), introTitle = key("morseTitle"))
 
   private val isbnStart: String =
     """import java.util.List;
@@ -241,7 +250,7 @@ object CreateJppWorkbook {
       |}
       |""".stripMargin
 
-  private val isbn = Program("isbn", isbnStart, Seq(
+  private val isbn = Program("isbn", Seq(shown("isbnIntro"), shown("isbnIntroImage"), shown("isbnIntroEnd")), isbnStart, Seq(
     Task("sum", Seq(
       returns("isbn-only-digits", "only_digits", "['0123456789']" -> "True", "['97838972147X4']" -> "False", "['12 3']" -> "False", "['-5']" -> "False"),
       returns("isbn-weighted-sum", "weighted_sum", "['123']" -> "10", "['9783897214774']" -> "140", "['9780321525659']" -> "110")), description = true, example = true, hint = true, syntax = true),
@@ -257,7 +266,7 @@ object CreateJppWorkbook {
         "['ISBN 978-0-19-861425-8']" -> "'valid'", "['ISBN 979-3-89721-497-4']" -> "'invalid checksum'"),
       returns("isbn-blocks-wrong", "check_isbn", "['12345678901234560']" -> "'invalid delimiter'", "['978-3-897-2-5']" -> "'invalid delimiter'",
         "['978-3-89721 477-4']" -> "'invalid delimiter'", "['97-83-89721-477-4']" -> "'invalid delimiter'", "['978-3-89721-47-74']" -> "'invalid delimiter'",
-        "['978--389721-477-4']" -> "'invalid delimiter'", "['ISBN 97 83 89721 477 4']" -> "'invalid delimiter'")), explained = true, description = true, example = true, hint = true, syntax = true),
+        "['978--389721-477-4']" -> "'invalid delimiter'", "['ISBN 97 83 89721 477 4']" -> "'invalid delimiter'")), before = Seq(shown("isbnBlocksBefore")), description = true, example = true, hint = true, syntax = true),
     Task("dialog", Seq(dialog("isbn-dialog", Seq("978-3-89721-477-4", "9783897214775", "exit"),
       "Please insert ISBN: valid Please insert ISBN: invalid checksum Please insert ISBN:")), description = true, example = true, hint = true, syntax = true)))
 
@@ -328,13 +337,13 @@ object CreateJppWorkbook {
   /** The stack is a class of its own, observed through the program's dialog: it is given and shows the stack after every
     * input.
     */
-  private val rpn = Program("rpn", rpnStart, Seq(
+  private val rpn = Program("rpn", Seq(shown("rpnIntro"), slides("rpnIntroSlide", 5), shown("rpnIntroEnd")), rpnStart, Seq(
     Task("number", Seq(
       returns("rpn-is-number", "is_number", "['7']" -> "True", "['120']" -> "True", "['2.5']" -> "True", "['-3']" -> "True", "['-0.25']" -> "True"),
       returns("rpn-is-number-wrong", "is_number", "['abc']" -> "False", "['+']" -> "False", "['-']" -> "False", "['2.']" -> "False", "['.5']" -> "False", "['1.2.3']" -> "False", "['4a']" -> "False", "['--3']" -> "False")), description = true, example = true, hint = true, syntax = true),
     Task("push", Seq(
       dialog("rpn-push", Seq("3", "4.5", "-2", "exit"),
-        "() (3.0) (4.5, 3.0) (-2.0, 4.5, 3.0)")), explained = true, description = true, example = true, hint = true, syntax = true),
+        "() (3.0) (4.5, 3.0) (-2.0, 4.5, 3.0)")), before = Seq(shown("rpnPushBefore")), description = true, example = true, hint = true, syntax = true),
     Task("pop", Seq(
       dialog("rpn-pop", Seq("3", "4", "pop", "5", "pop", "pop", "exit"),
         "() (3.0) (4.0, 3.0) (3.0) (5.0, 3.0) (3.0) ()"),
@@ -392,7 +401,7 @@ object CreateJppWorkbook {
       |}
       |""".stripMargin
 
-  private val life = Program("life", lifeStart, Seq(
+  private val life = Program("life", Seq(shown("lifeIntro"), slides("lifeIntroSlide", 5), shown("lifeIntroEnd")), lifeStart, Seq(
     Task("show", Seq(returns("life-world-text", "world_text",
       "[[[0, 0, 1], [1, 0, 1], [1, 0, 0]]]" -> "'--o\\no-o\\no--\\n'",
       "[[[1]]]" -> "'o\\n'",
@@ -475,7 +484,7 @@ object CreateJppWorkbook {
       |}
       |""".stripMargin
 
-  private val card = Program("card", cardStart, Seq(
+  private val card = Program("card", Seq(shown("cardIntro"), shown("cardIntroImage"), shown("cardIntroEnd")), cardStart, Seq(
     Task("checksum", Seq(
       returns("card-checksum", "checksum",
         "['1']" -> "7",
@@ -489,7 +498,7 @@ object CreateJppWorkbook {
         "['5905269']" -> "True",
         "['17']" -> "True",
         "['5905268']" -> "False",
-        "['18']" -> "False")), explained = true, description = true, example = true, hint = true),
+        "['18']" -> "False")), before = Seq(shown("cardChecksumBefore")), description = true, example = true, hint = true),
     Task("data", Seq(
       returns("card-without-filler", "without_filler",
         "['D<<']" -> "'D'",
@@ -508,7 +517,7 @@ object CreateJppWorkbook {
         "['324A141131D<<5905269<0705039<<<<<<<0']" -> "False",
         "['3240141131D<<590526900705039<<<<<<<0']" -> "False",
         "['3240141131D<<5905269<0705039<<1<<<<0']" -> "False",
-        "['3240141131D<<5905269<0705039<<<<<<<<']" -> "False")), explained = true, description = true, alreadyGiven = true, example = true, hint = true, syntax = true),
+        "['3240141131D<<5905269<0705039<<<<<<<<']" -> "False")), before = Seq(shown("cardDataBefore")), description = true, alreadyGiven = true, example = true, hint = true, syntax = true),
     Task("name", Seq(
       returns("card-name-line", "valid_name_line",
         "['IDD<<MUSTERMANN<<HEINZ<<<<<<<<<<<<<<']" -> "True",
@@ -524,7 +533,7 @@ object CreateJppWorkbook {
         "['IDD<<MUSTERMANN<<HEINZ<<MAX<<<<<<<<<']" -> "False",
         "['IDD<<<MUSTERMANN<<HEINZ<<<<<<<<<<<<<']" -> "False",
         "['IDD<<Mustermann<<Heinz<<<<<<<<<<<<<<']" -> "False",
-        "['IDF<<MUSTERMANN<<HEINZ<<<<<<<<<<<<<<']" -> "False")), explained = true, description = true, example = true, hint = true),
+        "['IDF<<MUSTERMANN<<HEINZ<<<<<<<<<<<<<<']" -> "False")), before = Seq(shown("cardNameBefore")), description = true, example = true, hint = true),
     Task("card", Seq(
       returns("card-check", "check_card",
         "['IDD<<MUSTERMANN<<HEINZ<<<<<<<<<<<<<<', '3240141131D<<5905269<0705039<<<<<<<0']" -> "'VALID'",

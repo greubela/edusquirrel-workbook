@@ -30,7 +30,12 @@
   "listsRangeDescription": {"markdown": "The result is the position of the largest number, but only among the numbers from position 0 up to and including `end`."},
   "listsRangeExample": {"markdown": "For the list `4, 5, 3, 6, 2, 1` and `end = 2` the result is 1, because 5 is the largest of `4, 5, 3`."},
   "listsSortBeforeTitle": "Selection sort",
-  "listsSortBefore": {"markdown": "With this tool you can sort a list:\n\n1. Find the largest number and swap it with the last number of the list. It is now in the right place.\n2. Do the same with the rest of the list, without the last number, until only one number is left.\n\n| List | largest number in the rest |\n| --- | --- |\n| 5, 3, 7, 4 | 7 |\n| 5, 3, 4, **7** | 5 |\n| 4, 3, **5, 7** | 4 |\n| 3, **4, 5, 7** | done |\n\nThis procedure is called **selection sort**."},
+  "listsSortBefore": {"markdown": "With this tool you can sort a list:\n\n1. Find the largest number and swap it with the last number of the list. It is now in the right place.\n2. Do the same with the rest of the list, without the last number, until only one number is left.\n\nThis procedure is called **selection sort**. In the pictures the largest number in the rest is blue. Numbers in the right place are green."},
+  "listsSortBeforeSlide1": {"image": "jpp/sorting-1.svg", "caption": "The list is still unsorted", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "listsSortBeforeSlide2": {"image": "jpp/sorting-2.svg", "caption": "7 is the largest number and is swapped with the last one", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "listsSortBeforeSlide3": {"image": "jpp/sorting-3.svg", "caption": "5 is the largest number in the rest", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "listsSortBeforeSlide4": {"image": "jpp/sorting-4.svg", "caption": "4 is the largest number in the rest", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "listsSortBeforeSlide5": {"image": "jpp/sorting-5.svg", "caption": "Only one number is left: the list is sorted", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
   "listsSortTitle": "Sorting a list",
   "listsSortTask": {"byProgrammingLanguage": {
     "Java": {"markdown": "Complete the method `sortValues`. Use `maxPositionUpTo`."},
@@ -59,9 +64,7 @@
     "Python": "sort_values: also empty lists and single, repeated and negative numbers"
   }},
   "morseTitle": "Morse code",
-  "morseIntro": {"markdown": "Messages used to be sent in **Morse code**, and amateur radio still uses it today. Each character consists of short and long tones, written as `.` and `-`. In this section you write a program that turns texts into Morse code and back.\n\n| | | | | |\n| --- | --- | --- | --- | --- |\n| A `.-` | B `-...` | C `-.-.` | D `-..` | E `.` |\n| F `..-.` | G `--.` | H `....` | I `..` | J `.---` |\n| K `-.-` | L `.-..` | M `--` | N `-.` | O `---` |\n| P `.--.` | Q `--.-` | R `.-.` | S `...` | T `-` |\n| U `..-` | V `...-` | W `.--` | X `-..-` | Y `-.--` |\n| Z `--..` | 0 `-----` | 1 `.----` | 2 `..---` | 3 `...--` |\n| 4 `....-` | 5 `.....` | 6 `-....` | 7 `--...` | 8 `---..` |\n| 9 `----.` | . `.-.-.-` | ? `..--..` | @ `.--.-.` | |"},
-  "morseLetterBeforeTitle": "Examples",
-  "morseLetterBefore": {"markdown": "| Word | Morse code |\n| --- | --- |\n| SOS | `... --- ...` |\n| HELLO | `.... . .-.. .-.. ---` |\n| RADIO | `.-. .- -.. .. ---` |"},
+  "morseIntro": {"markdown": "Messages used to be sent in **Morse code**, and amateur radio still uses it today. Each character consists of short and long tones, written as `.` and `-`. In this section you write a program that turns texts into Morse code and back.\n\n| | | | | |\n| --- | --- | --- | --- | --- |\n| A `.-` | B `-...` | C `-.-.` | D `-..` | E `.` |\n| F `..-.` | G `--.` | H `....` | I `..` | J `.---` |\n| K `-.-` | L `.-..` | M `--` | N `-.` | O `---` |\n| P `.--.` | Q `--.-` | R `.-.` | S `...` | T `-` |\n| U `..-` | V `...-` | W `.--` | X `-..-` | Y `-.--` |\n| Z `--..` | 0 `-----` | 1 `.----` | 2 `..---` | 3 `...--` |\n| 4 `....-` | 5 `.....` | 6 `-....` | 7 `--...` | 8 `---..` |\n| 9 `----.` | . `.-.-.-` | ? `..--..` | @ `.--.-.` | |\n\nWhole words look like this:\n\n| Word | Morse code |\n| --- | --- |\n| SOS | `... --- ...` |\n| HELLO | `.... . .-.. .-.. ---` |\n| RADIO | `.-. .- -.. .. ---` |"},
   "morseLetterTitle": "A single character",
   "morseLetterTask": {"byProgrammingLanguage": {
     "Java": {"markdown": "Complete the method `morseCode`."},
@@ -135,7 +138,9 @@
   }},
   "testMorseDecode": "decode: Morse code back into text",
   "isbnTitle": "ISBN checker",
-  "isbnIntro": {"markdown": "Every book has a number of its own, the **ISBN**. It consists of 13 digits and is often printed on the back like this:\n\n`ISBN 978-3-89721-477-4`\n\nThe last digit is a **check digit**. It lets a computer detect most typing errors. In this section you write a program that checks an ISBN and tells what is wrong with it."},
+  "isbnIntro": {"markdown": "Every book has a number of its own, the **ISBN**. It consists of 13 digits and is usually printed on the back:"},
+  "isbnIntroImage": {"image": "jpp/isbn.svg", "caption": "Back of a book, its ISBN enlarged", "copyright": {"licence": "cc-by-sa-3.0", "author": "Thomas Schmidt (NetAction)", "source": "https://commons.wikimedia.org/wiki/File:Wikipedia-Buch-Rueckseite-Barcode-OhneBall.jpg"}},
+  "isbnIntroEnd": {"markdown": "The last digit is a **check digit**. It lets a computer detect most typing errors. In this section you write a program that checks an ISBN and tells what is wrong with it."},
   "isbnSumTitle": "Checking and adding digits",
   "isbnSumTask": {"byProgrammingLanguage": {
     "Java": {"markdown": "Complete the methods `onlyDigits` and `weightedSum`."},
@@ -151,14 +156,14 @@
     "Java": {"markdown": "How to write it in Java:\n\n- Digit at position `i` as a number: `Integer.parseInt(String.valueOf(digits.charAt(i)))`\n- Check whether a character occurs in a text: `\"0123456789\".contains(character)`"},
     "Python": {"markdown": "How to write it in Python:\n\n- Digit at position `i` as a number: `int(digits[i])`\n- Check whether a character occurs in a text: `character in \"0123456789\"`"}
   }},
-  "isbnPlainTitle": "13 digits in a row",
+  "isbnPlainTitle": "Verifying the check digit",
   "isbnPlainTask": {"byProgrammingLanguage": {
     "Java": {"markdown": "Complete the method `checkIsbn`."},
     "Python": {"markdown": "Complete the function `check_isbn`."}
   }},
   "isbnPlainDescription": {"markdown": "The ISBN to check has 13 digits. It is valid if its weighted sum can be divided by 10. The result is the first text that applies:\n\n1. `\"invalid length\"` if the text is not 13 characters long\n2. `\"invalid character\"` if it contains anything but digits\n3. `\"invalid checksum\"` if the weighted sum cannot be divided by 10\n4. otherwise `\"valid\"`"},
   "isbnPlainExample": {"markdown": "`9783897214774` is valid, `9783897214775` is not."},
-  "isbnPrefixTitle": "With “ISBN” in front",
+  "isbnPrefixTitle": "Recognising prefixes",
   "isbnPrefixTask": {"byProgrammingLanguage": {
     "Java": {"markdown": "Extend `checkIsbn` to numbers with `ISBN` in front."},
     "Python": {"markdown": "Extend `check_isbn` to numbers with `ISBN` in front."}
@@ -171,7 +176,7 @@
   }},
   "isbnBlocksBeforeTitle": "Numbers in blocks",
   "isbnBlocksBefore": {"markdown": "An ISBN is usually split into five blocks, for example `978-3-89721-477-4`. The blocks are separated either **only by hyphens** or **only by spaces**. The first block always has 3 digits, the last one always 1. The other blocks have at least one digit.\n\nWith the four separators the number is 17 characters long, with `ISBN` in front 22."},
-  "isbnBlocksTitle": "Split into blocks",
+  "isbnBlocksTitle": "Blocks and separators",
   "isbnBlocksTask": {"byProgrammingLanguage": {
     "Java": {"markdown": "Complete the method `validBlocks`. Then extend `checkIsbn` to numbers in blocks. In the main program, also check the ISBN of a book you have at home."},
     "Python": {"markdown": "Complete the function `valid_blocks`. Then extend `check_isbn` to numbers in blocks. In the main program, also check the ISBN of a book you have at home."}
@@ -186,7 +191,7 @@
     "Java": {"markdown": "How to write it in Java:\n\n- Split a text at the hyphens: `WorkbookHelper.split(isbn, \"-\")`"},
     "Python": {"markdown": "How to write it in Python:\n\n- Split a text at the hyphens: `isbn.split(\"-\")`"}
   }},
-  "isbnDialogTitle": "A program for many numbers",
+  "isbnDialogTitle": "Checking several ISBNs",
   "isbnDialogTask": {"markdown": "Rewrite the main program `main` so that any number of ISBNs can be checked."},
   "isbnDialogDescription": {"markdown": "1. Print `Please insert ISBN:` and read a line.\n2. If the line is `exit`, the program ends.\n3. Otherwise print the result of the check and start again at 1.\n\nYou cannot type anything in the workbook. The tests make the inputs."},
   "isbnDialogExample": {"markdown": "After the inputs `9783897214774`, `9783897214775` and `exit` the console shows:\n\n```\nPlease insert ISBN:\nvalid\nPlease insert ISBN:\ninvalid checksum\nPlease insert ISBN:\n```"},
@@ -229,7 +234,13 @@
   }},
   "testIsbnDialog": "main: asks for numbers until “exit” is entered",
   "rpnTitle": "RPN calculator",
-  "rpnIntro": {"markdown": "Usually an operator stands between the numbers: `3 + 4`. In **reverse Polish notation** (RPN for short) it comes after them: `3 4 +`. This needs no brackets: `(3 + 4) * 5` becomes `3 4 + 5 *`.\n\nA computer calculates this with a **stack**. It puts numbers on top. When an operator comes, it takes the two topmost numbers off and puts the result back on the stack.\n\n| Input | Stack afterwards, topmost number on the left |\n| --- | --- |\n| `3` | `(3.0)` |\n| `4` | `(4.0, 3.0)` |\n| `+` | `(7.0)` |\n| `5` | `(5.0, 7.0)` |\n| `*` | `(35.0)` |\n\nThe main program is already complete. It reads inputs until the input is `exit`. It passes each input to `calculate` and then shows the stack. You cannot type anything in the workbook. The tests make the inputs."},
+  "rpnIntro": {"markdown": "Usually an operator stands between the numbers: `3 + 4`. In **reverse Polish notation** (RPN for short) it comes after them: `3 4 +`. This needs no brackets: `(3 + 4) * 5` becomes `3 4 + 5 *`.\n\nA computer calculates this with a **stack**. It puts numbers on top. When an operator comes, it takes the two topmost numbers off and puts the result back on the stack.\n\nThis is how the computer calculates `3 4 + 5 *`:"},
+  "rpnIntroSlide1": {"image": "jpp/stack-1.svg", "caption": "3 goes on the stack", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "rpnIntroSlide2": {"image": "jpp/stack-2.svg", "caption": "4 goes on top", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "rpnIntroSlide3": {"image": "jpp/stack-3.svg", "caption": "4 and 3 come off, the result 7 goes on the stack", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "rpnIntroSlide4": {"image": "jpp/stack-4.svg", "caption": "5 goes on top", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "rpnIntroSlide5": {"image": "jpp/stack-5.svg", "caption": "5 and 7 come off, the result 35 goes on the stack", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "rpnIntroEnd": {"markdown": "The main program is already complete. It reads inputs until the input is `exit`. It passes each input to `calculate` and then shows the stack. You cannot type anything in the workbook. The tests make the inputs."},
   "rpnNumberTitle": "Is this a number?",
   "rpnNumberTask": {"byProgrammingLanguage": {
     "Java": {"markdown": "Complete the method `isNumber`."},
@@ -293,7 +304,13 @@
   "testRpnSquareRoot": "Input sqrt: square root, with a message for negative numbers",
   "testRpnDivideWrong": "Inputs / and sqrt: messages for too few numbers and for 0",
   "lifeTitle": "Game of Life",
-  "lifeIntro": {"markdown": "The **Game of Life** was invented by the mathematician John Conway. It runs by itself: cells live on a board, and simple rules decide which of them live in the next generation. This creates patterns that blink or wander across the board.\n\nIn the program the world is a **list of rows**, and each row is a list of numbers: `1` is a living cell, `0` a dead one."},
+  "lifeIntro": {"markdown": "The **Game of Life** was invented by the mathematician John Conway. It runs by itself: cells live on a board, and simple rules decide which of them live in the next generation. This creates patterns that blink or wander across the board.\n\nHere is an example. Blue cells live on, green ones have just been born, grey ones with a cross have just died."},
+  "lifeIntroSlide1": {"image": "jpp/life-1.svg", "caption": "Generation 0: the start", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "lifeIntroSlide2": {"image": "jpp/life-2.svg", "caption": "Generation 1: three new cells", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "lifeIntroSlide3": {"image": "jpp/life-3.svg", "caption": "Generation 2: three new cells, four died", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "lifeIntroSlide4": {"image": "jpp/life-4.svg", "caption": "Generation 3: four new cells, four died", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "lifeIntroSlide5": {"image": "jpp/life-5.svg", "caption": "Generation 4: four new cells, two died", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "lifeIntroEnd": {"markdown": "In the program the world is a **list of rows**, and each row is a list of numbers: `1` is a living cell, `0` a dead one."},
   "lifeShowTitle": "Showing the world",
   "lifeShowTask": {"byProgrammingLanguage": {
     "Java": {"markdown": "Complete the method `worldText`."},
@@ -368,7 +385,9 @@
   }},
   "testLifeDialog": "main: asks again after invalid input and shows the generations",
   "cardTitle": "Identity card",
-  "cardIntro": {"markdown": "German identity cards also show the most important data in a form that machines can read. Until 2010 this was two lines of 36 characters each:\n\n```\nIDD<<MUSTERMANN<<HEINZ<<<<<<<<<<<<<<\n3240141131D<<5905269<0705039<<<<<<<0\n```\n\nIn this section you write a program that checks whether two such lines can be right. The examples are made up."},
+  "cardIntro": {"markdown": "German identity cards also show the most important data in a form that machines can read. Until 2010 this was two lines of 36 characters each:"},
+  "cardIntroImage": {"image": "jpp/card.svg", "caption": "Specimen of an identity card, the two lines enlarged", "copyright": {"licence": "public-domain", "author": "Bundesministerium des Innern", "source": "https://commons.wikimedia.org/wiki/File:Deutscher_Personalausweis_(1987_Version).jpg"}},
+  "cardIntroEnd": {"markdown": "In this section you write a program that checks whether two such lines can be right. The examples in the tasks are made up."},
   "cardChecksumBeforeTitle": "How a check digit is made",
   "cardChecksumBefore": {"markdown": "Each number on the card is followed by a **check digit**. It is calculated like this:\n\n1. Multiply the first digit by 7, the second by 3, the third by 1, the fourth by 7 again and so on.\n2. Take only the last digit of each result and add them up.\n3. The last digit of the sum is the check digit.\n\nFor `590526` the results are 35, 27, 0, 35, 6 and 6. Their last digits add up to 5 + 7 + 0 + 5 + 6 + 6 = 29, so the check digit is 9."},
   "cardChecksumTitle": "The check digit",

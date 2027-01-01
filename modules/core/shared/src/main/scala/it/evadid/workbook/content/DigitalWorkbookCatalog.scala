@@ -83,6 +83,7 @@ object DigitalWorkbookCatalog {
     case Programming extends Tag("programming")
     case Turtle extends Tag("turtle")
     case Python extends Tag("python")
+    case Java extends Tag("java")
     case Scratch extends Tag("scratch")
     case Recursion extends Tag("recursion")
     case Ai extends Tag("ai")
@@ -228,7 +229,7 @@ object DigitalWorkbookCatalog {
     workbook("primm-python-examples", "Maximilian Droste", "img/art/mockup/caesar-chatgpt.webp",
       () => CreatePrimmPythonWorkbook(PrimmEdition.Examples), Maturity.Unstable, topic(LowerSecondary)(Python, Cryptography)),
     workbook("jpp", "André Greubel", "img/art/mockup/eva-ide.png", CreateJppWorkbook.apply,
-      Maturity.Unfinished, topic(University)(Programming, Python)),
+      Maturity.Unfinished, topic(University)(Programming, Java, Python)),
     Entry("scratch", "Hoang Tang Griep", "img/art/mockup/scratch-flappy.gif",
       Target.Web("https://tanghoang.github.io/arbeitsheft-digital-scratch/chapter/einleitung"), EntryKind.Standalone,
       ready(2026, 4, 22), topic(LowerSecondary)(Scratch)),

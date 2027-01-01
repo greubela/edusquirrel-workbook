@@ -30,7 +30,12 @@
   "listsRangeDescription": {"markdown": "Gesucht ist die Position der größten Zahl, aber nur unter den Zahlen von Position 0 bis einschließlich `end`."},
   "listsRangeExample": {"markdown": "Für die Liste `4, 5, 3, 6, 2, 1` und `end = 2` ist das Ergebnis 1, denn unter `4, 5, 3` ist die 5 am größten."},
   "listsSortBeforeTitle": "Sortieren durch Auswählen",
-  "listsSortBefore": {"markdown": "Mit diesem Werkzeug kannst du eine Liste sortieren:\n\n1. Suche die größte Zahl und vertausche sie mit der letzten Zahl der Liste. Sie steht jetzt an der richtigen Stelle.\n2. Mache mit dem Rest der Liste, also ohne die letzte Zahl, genauso weiter, bis nur noch eine Zahl übrig ist.\n\n| Liste | größte Zahl im Rest |\n| --- | --- |\n| 5, 3, 7, 4 | 7 |\n| 5, 3, 4, **7** | 5 |\n| 4, 3, **5, 7** | 4 |\n| 3, **4, 5, 7** | fertig |\n\nDieses Verfahren heißt **Sortieren durch Auswählen** (Selection Sort)."},
+  "listsSortBefore": {"markdown": "Mit diesem Werkzeug kannst du eine Liste sortieren:\n\n1. Suche die größte Zahl und vertausche sie mit der letzten Zahl der Liste. Sie steht jetzt an der richtigen Stelle.\n2. Mache mit dem Rest der Liste, also ohne die letzte Zahl, genauso weiter, bis nur noch eine Zahl übrig ist.\n\nDieses Verfahren heißt **Sortieren durch Auswählen** (Selection Sort). In den Bildern ist die größte Zahl im Rest blau. Zahlen an der richtigen Stelle sind grün."},
+  "listsSortBeforeSlide1": {"image": "jpp/sorting-1.svg", "caption": "Die Liste ist noch unsortiert", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "listsSortBeforeSlide2": {"image": "jpp/sorting-2.svg", "caption": "7 ist die größte Zahl und wird mit der letzten vertauscht", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "listsSortBeforeSlide3": {"image": "jpp/sorting-3.svg", "caption": "Im Rest ist 5 die größte Zahl", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "listsSortBeforeSlide4": {"image": "jpp/sorting-4.svg", "caption": "Im Rest ist 4 die größte Zahl", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "listsSortBeforeSlide5": {"image": "jpp/sorting-5.svg", "caption": "Nur noch eine Zahl ist übrig: Die Liste ist sortiert", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
   "listsSortTitle": "Eine Liste sortieren",
   "listsSortTask": {"byProgrammingLanguage": {
     "Java": {"markdown": "Ergänze die Methode `sortValues`. Verwende `maxPositionUpTo`."},
@@ -58,17 +63,15 @@
     "Java": "sortValues: auch leere Listen, einzelne, doppelte und negative Zahlen",
     "Python": "sort_values: auch leere Listen, einzelne, doppelte und negative Zahlen"
   }},
-  "morseTitle": "Morsecode",
-  "morseIntro": {"markdown": "Früher wurden Nachrichten mit **Morsecode** übertragen, und im Amateurfunk wird er bis heute verwendet. Jedes Zeichen besteht aus kurzen und langen Tönen, geschrieben als `.` und `-`. In dieser Sektion schreibst du ein Programm, das Texte in Morsecode umwandelt und wieder zurück.\n\n| | | | | |\n| --- | --- | --- | --- | --- |\n| A `.-` | B `-...` | C `-.-.` | D `-..` | E `.` |\n| F `..-.` | G `--.` | H `....` | I `..` | J `.---` |\n| K `-.-` | L `.-..` | M `--` | N `-.` | O `---` |\n| P `.--.` | Q `--.-` | R `.-.` | S `...` | T `-` |\n| U `..-` | V `...-` | W `.--` | X `-..-` | Y `-.--` |\n| Z `--..` | 0 `-----` | 1 `.----` | 2 `..---` | 3 `...--` |\n| 4 `....-` | 5 `.....` | 6 `-....` | 7 `--...` | 8 `---..` |\n| 9 `----.` | . `.-.-.-` | ? `..--..` | @ `.--.-.` | |"},
-  "morseLetterBeforeTitle": "Beispiele",
-  "morseLetterBefore": {"markdown": "| Wort | Morsecode |\n| --- | --- |\n| SOS | `... --- ...` |\n| HALLO | `.... .- .-.. .-.. ---` |\n| FUNK | `..-. ..- -. -.-` |"},
+  "morseTitle": "Morse-Code",
+  "morseIntro": {"markdown": "Früher wurden Nachrichten mit **Morse-Code** übertragen, und im Amateurfunk wird er bis heute verwendet. Jedes Zeichen besteht aus kurzen und langen Tönen, geschrieben als `.` und `-`. In dieser Sektion schreibst du ein Programm, das Texte in Morse-Code umwandelt und wieder zurück.\n\n| | | | | |\n| --- | --- | --- | --- | --- |\n| A `.-` | B `-...` | C `-.-.` | D `-..` | E `.` |\n| F `..-.` | G `--.` | H `....` | I `..` | J `.---` |\n| K `-.-` | L `.-..` | M `--` | N `-.` | O `---` |\n| P `.--.` | Q `--.-` | R `.-.` | S `...` | T `-` |\n| U `..-` | V `...-` | W `.--` | X `-..-` | Y `-.--` |\n| Z `--..` | 0 `-----` | 1 `.----` | 2 `..---` | 3 `...--` |\n| 4 `....-` | 5 `.....` | 6 `-....` | 7 `--...` | 8 `---..` |\n| 9 `----.` | . `.-.-.-` | ? `..--..` | @ `.--.-.` | |\n\nSo sehen ganze Wörter aus:\n\n| Wort | Morse-Code |\n| --- | --- |\n| SOS | `... --- ...` |\n| HALLO | `.... .- .-.. .-.. ---` |\n| FUNK | `..-. ..- -. -.-` |"},
   "morseLetterTitle": "Ein einzelnes Zeichen",
   "morseLetterTask": {"byProgrammingLanguage": {
     "Java": {"markdown": "Ergänze die Methode `morseCode`."},
     "Python": {"markdown": "Ergänze die Funktion `morse_code`."}
   }},
-  "morseLetterDescription": {"markdown": "Das Ergebnis ist der Morsecode zu einem Zeichen.\n\n- Kleinbuchstaben werden wie Großbuchstaben behandelt.\n- Steht das Zeichen nicht in der Tabelle, ist das Ergebnis ein leerer Text."},
-  "morseLetterGiven": {"markdown": "`table` gibt dir die Tabelle von oben als Wörterbuch zurück: Zu jedem Zeichen ist sein Morsecode gespeichert."},
+  "morseLetterDescription": {"markdown": "Das Ergebnis ist der Morse-Code zu einem Zeichen.\n\n- Kleinbuchstaben werden wie Großbuchstaben behandelt.\n- Steht das Zeichen nicht in der Tabelle, ist das Ergebnis ein leerer Text."},
+  "morseLetterGiven": {"markdown": "`table` gibt dir die Tabelle von oben als Wörterbuch zurück: Zu jedem Zeichen ist sein Morse-Code gespeichert."},
   "morseLetterExample": {"markdown": "Für `q` und `Q` ist `--.-` das Ergebnis."},
   "morseLetterSyntax": {"byProgrammingLanguage": {
     "Java": {"markdown": "So geht es in Java:\n\n- Text in Großbuchstaben: `text.toUpperCase()`\n- Wert aus einem Wörterbuch, mit Ersatz für fehlende Schlüssel: `table().getOrDefault(schluessel, ersatz)`"},
@@ -79,7 +82,7 @@
     "Java": {"markdown": "Ergänze die Methode `encodeWord`. Verwende `morseCode`."},
     "Python": {"markdown": "Ergänze die Funktion `encode_word`. Verwende `morse_code`."}
   }},
-  "morseWordDescription": {"markdown": "Das Ergebnis ist ein Wort in Morsecode.\n\n- Zwischen zwei Zeichen steht **ein** Leerzeichen, am Anfang und am Ende keines.\n- Zeichen, die nicht in der Tabelle stehen, werden ausgelassen."},
+  "morseWordDescription": {"markdown": "Das Ergebnis ist ein Wort in Morse-Code.\n\n- Zwischen zwei Zeichen steht **ein** Leerzeichen, am Anfang und am Ende keines.\n- Zeichen, die nicht in der Tabelle stehen, werden ausgelassen."},
   "morseWordExample": {"markdown": "Für `SOS` ist `... --- ...` das Ergebnis."},
   "morseWordHint": {"markdown": "Füge das Leerzeichen **vor** einem neuen Zeichen ein, aber nur, wenn dein Ergebnis noch nicht leer ist."},
   "morseWordSyntax": {"byProgrammingLanguage": {
@@ -91,30 +94,30 @@
     "Java": {"markdown": "Ergänze die Methode `encode`. Verwende `encodeWord`. Probiere danach im Hauptprogramm eigene Texte aus."},
     "Python": {"markdown": "Ergänze die Funktion `encode`. Verwende `encode_word`. Probiere danach im Hauptprogramm eigene Texte aus."}
   }},
-  "morseTextDescription": {"markdown": "Das Ergebnis ist ein Text aus mehreren Wörtern in Morsecode. Zwischen zwei Wörtern stehen **drei** Leerzeichen."},
+  "morseTextDescription": {"markdown": "Das Ergebnis ist ein Text aus mehreren Wörtern in Morse-Code. Zwischen zwei Wörtern stehen **drei** Leerzeichen."},
   "morseTextExample": {"markdown": "Aus `Wo bist du?` wird:\n\n```\n.-- ---   -... .. ... -   -.. ..- ..--..\n```"},
   "morseTextSyntax": {"byProgrammingLanguage": {
     "Java": {"markdown": "So geht es in Java:\n\n- Text in eine Liste seiner Wörter zerlegen: `WorkbookHelper.split(text, \" \")`"},
     "Python": {"markdown": "So geht es in Python:\n\n- Text in eine Liste seiner Wörter zerlegen: `text.split(\" \")`"}
   }},
-  "morseReverseTitle": "Vom Morsecode zum Zeichen",
+  "morseReverseTitle": "Vom Morse-Code zum Zeichen",
   "morseReverseTask": {"byProgrammingLanguage": {
     "Java": {"markdown": "Ergänze die Methode `characterOf`."},
     "Python": {"markdown": "Ergänze die Funktion `character_of`."}
   }},
-  "morseReverseDescription": {"markdown": "Jetzt geht es in die andere Richtung: Das Ergebnis ist das Zeichen zu einem Morsecode, bei Buchstaben der Großbuchstabe. Gibt es den Code nicht, ist das Ergebnis `$`."},
+  "morseReverseDescription": {"markdown": "Jetzt geht es in die andere Richtung: Das Ergebnis ist das Zeichen zu einem Morse-Code, bei Buchstaben der Großbuchstabe. Gibt es den Code nicht, ist das Ergebnis `$`."},
   "morseReverseExample": {"markdown": "Aus `...` wird `S`, aus `......` wird `$`."},
   "morseReverseHint": {"markdown": "In der Tabelle findest du nur vom Zeichen zum Code. Gehe deshalb alle Zeichen durch und vergleiche ihren Code."},
   "morseReverseSyntax": {"byProgrammingLanguage": {
     "Java": {"markdown": "So geht es in Java:\n\n- Alle Schlüssel eines Wörterbuchs durchgehen: `for (String zeichen : codes.keySet())`"},
     "Python": {"markdown": "So geht es in Python:\n\n- Alle Schlüssel eines Wörterbuchs durchgehen: `for zeichen in codes:`"}
   }},
-  "morseDecodeTitle": "Eine Nachricht entschlüsseln",
+  "morseDecodeTitle": "Eine Nachricht dekodieren",
   "morseDecodeTask": {"byProgrammingLanguage": {
     "Java": {"markdown": "Ergänze die Methode `decode`. Verwende `characterOf`."},
     "Python": {"markdown": "Ergänze die Funktion `decode`. Verwende `character_of`."}
   }},
-  "morseDecodeDescription": {"markdown": "Das Ergebnis ist der Text zu einem Morsecode. Die Wörter sind durch drei Leerzeichen getrennt, die Zeichen eines Wortes durch eines. Im Ergebnis steht zwischen zwei Wörtern ein Leerzeichen."},
+  "morseDecodeDescription": {"markdown": "Das Ergebnis ist der Text zu einem Morse-Code. Die Wörter sind durch drei Leerzeichen getrennt, die Zeichen eines Wortes durch eines. Im Ergebnis steht zwischen zwei Wörtern ein Leerzeichen."},
   "morseDecodeExample": {"markdown": "Aus diesem Code wird `WO BIST DU?`:\n\n```\n.-- ---   -... .. ... -   -.. ..- ..--..\n```"},
   "testMorseCode": {"byProgrammingLanguage": {
     "Java": "morseCode: Großbuchstaben, Ziffern und Satzzeichen",
@@ -133,9 +136,11 @@
     "Java": "characterOf: das Zeichen zu einem Code, sonst $",
     "Python": "character_of: das Zeichen zu einem Code, sonst $"
   }},
-  "testMorseDecode": "decode: Morsecode zurück in Text",
+  "testMorseDecode": "decode: Morse-Code zurück in Text",
   "isbnTitle": "ISBN-Prüfer",
-  "isbnIntro": {"markdown": "Jedes Buch hat eine eigene Nummer, die **ISBN**. Sie besteht aus 13 Ziffern und steht oft so auf der Rückseite:\n\n`ISBN 978-3-89721-477-4`\n\nDie letzte Ziffer ist eine **Prüfziffer**. Mit ihr erkennt ein Computer die meisten Tippfehler. In dieser Sektion schreibst du ein Programm, das eine ISBN prüft und sagt, was an ihr falsch ist."},
+  "isbnIntro": {"markdown": "Jedes Buch hat eine eigene Nummer, die **ISBN**. Sie besteht aus 13 Ziffern und steht meistens auf der Rückseite:"},
+  "isbnIntroImage": {"image": "jpp/isbn.svg", "caption": "Rückseite eines Buches, die ISBN vergrößert", "copyright": {"licence": "cc-by-sa-3.0", "author": "Thomas Schmidt (NetAction)", "source": "https://commons.wikimedia.org/wiki/File:Wikipedia-Buch-Rueckseite-Barcode-OhneBall.jpg"}},
+  "isbnIntroEnd": {"markdown": "Die letzte Ziffer ist eine **Prüfziffer**. Mit ihr erkennt ein Computer die meisten Tippfehler. In dieser Sektion schreibst du ein Programm, das eine ISBN prüft und sagt, was an ihr falsch ist."},
   "isbnSumTitle": "Ziffern prüfen und addieren",
   "isbnSumTask": {"byProgrammingLanguage": {
     "Java": {"markdown": "Ergänze die Methoden `onlyDigits` und `weightedSum`."},
@@ -151,14 +156,14 @@
     "Java": {"markdown": "So geht es in Java:\n\n- Ziffer an Position `i` als Zahl: `Integer.parseInt(String.valueOf(digits.charAt(i)))`\n- Prüfen, ob ein Zeichen in einem Text vorkommt: `\"0123456789\".contains(zeichen)`"},
     "Python": {"markdown": "So geht es in Python:\n\n- Ziffer an Position `i` als Zahl: `int(digits[i])`\n- Prüfen, ob ein Zeichen in einem Text vorkommt: `zeichen in \"0123456789\"`"}
   }},
-  "isbnPlainTitle": "13 Ziffern am Stück",
+  "isbnPlainTitle": "Prüfziffer kontrollieren",
   "isbnPlainTask": {"byProgrammingLanguage": {
     "Java": {"markdown": "Ergänze die Methode `checkIsbn`."},
     "Python": {"markdown": "Ergänze die Funktion `check_isbn`."}
   }},
   "isbnPlainDescription": {"markdown": "Geprüft wird eine ISBN aus 13 Ziffern. Sie ist gültig, wenn ihre gewichtete Summe durch 10 teilbar ist. Das Ergebnis ist der erste passende Text:\n\n1. `\"invalid length\"`, wenn der Text nicht 13 Zeichen lang ist\n2. `\"invalid character\"`, wenn er etwas anderes als Ziffern enthält\n3. `\"invalid checksum\"`, wenn die gewichtete Summe nicht durch 10 teilbar ist\n4. sonst `\"valid\"`"},
   "isbnPlainExample": {"markdown": "`9783897214774` ist gültig, `9783897214775` nicht."},
-  "isbnPrefixTitle": "Mit „ISBN“ davor",
+  "isbnPrefixTitle": "Präfixe erkennen",
   "isbnPrefixTask": {"byProgrammingLanguage": {
     "Java": {"markdown": "Erweitere `checkIsbn` um Nummern mit `ISBN` davor."},
     "Python": {"markdown": "Erweitere `check_isbn` um Nummern mit `ISBN` davor."}
@@ -171,7 +176,7 @@
   }},
   "isbnBlocksBeforeTitle": "Nummern in Blöcken",
   "isbnBlocksBefore": {"markdown": "Meistens ist eine ISBN in fünf Blöcke geteilt, zum Beispiel `978-3-89721-477-4`. Zwischen den Blöcken stehen entweder **nur Bindestriche** oder **nur Leerzeichen**. Der erste Block hat immer 3 Ziffern, der letzte immer 1. Die anderen Blöcke haben mindestens eine Ziffer.\n\nMit den vier Trennzeichen ist die Nummer 17 Zeichen lang, mit `ISBN` davor 22."},
-  "isbnBlocksTitle": "In Blöcke geteilt",
+  "isbnBlocksTitle": "Blöcke und Trennzeichen",
   "isbnBlocksTask": {"byProgrammingLanguage": {
     "Java": {"markdown": "Ergänze die Methode `validBlocks`. Erweitere dann `checkIsbn` um Nummern in Blöcken. Prüfe im Hauptprogramm auch die ISBN eines Buches, das du zu Hause hast."},
     "Python": {"markdown": "Ergänze die Funktion `valid_blocks`. Erweitere dann `check_isbn` um Nummern in Blöcken. Prüfe im Hauptprogramm auch die ISBN eines Buches, das du zu Hause hast."}
@@ -186,7 +191,7 @@
     "Java": {"markdown": "So geht es in Java:\n\n- Text an den Bindestrichen zerlegen: `WorkbookHelper.split(isbn, \"-\")`"},
     "Python": {"markdown": "So geht es in Python:\n\n- Text an den Bindestrichen zerlegen: `isbn.split(\"-\")`"}
   }},
-  "isbnDialogTitle": "Ein Programm für viele Nummern",
+  "isbnDialogTitle": "Mehrere ISBNs prüfen",
   "isbnDialogTask": {"markdown": "Schreibe das Hauptprogramm `main` neu, sodass man beliebig viele Nummern prüfen kann."},
   "isbnDialogDescription": {"markdown": "1. Gib `Please insert ISBN:` aus und lies eine Zeile ein.\n2. Ist die Zeile `exit`, endet das Programm.\n3. Sonst gib das Ergebnis der Prüfung aus und beginne wieder bei 1.\n\nIm Heft kannst du nichts eintippen. Die Eingaben machen die Tests."},
   "isbnDialogExample": {"markdown": "Nach den Eingaben `9783897214774`, `9783897214775` und `exit` steht in der Konsole:\n\n```\nPlease insert ISBN:\nvalid\nPlease insert ISBN:\ninvalid checksum\nPlease insert ISBN:\n```"},
@@ -229,7 +234,13 @@
   }},
   "testIsbnDialog": "main: fragt nach Nummern, bis „exit“ eingegeben wird",
   "rpnTitle": "RPN-Taschenrechner",
-  "rpnIntro": {"markdown": "Normalerweise steht ein Rechenzeichen zwischen den Zahlen: `3 + 4`. In der **umgekehrten polnischen Notation** (kurz RPN) steht es dahinter: `3 4 +`. So braucht man keine Klammern: Aus `(3 + 4) * 5` wird `3 4 + 5 *`.\n\nEin Computer rechnet so mit einem **Stapel**. Zahlen legt er oben drauf. Kommt ein Rechenzeichen, nimmt er die beiden obersten Zahlen herunter und legt das Ergebnis wieder auf den Stapel.\n\n| Eingabe | Stapel danach, oberste Zahl links |\n| --- | --- |\n| `3` | `(3.0)` |\n| `4` | `(4.0, 3.0)` |\n| `+` | `(7.0)` |\n| `5` | `(5.0, 7.0)` |\n| `*` | `(35.0)` |\n\nDas Hauptprogramm ist schon fertig. Es liest Eingaben, bis die Eingabe `exit` kommt. Jede Eingabe gibt es an `calculate` weiter und zeigt danach den Stapel an. Im Heft kannst du nichts eintippen. Die Eingaben machen die Tests."},
+  "rpnIntro": {"markdown": "Normalerweise steht ein Rechenzeichen zwischen den Zahlen: `3 + 4`. In der **umgekehrten polnischen Notation** (kurz RPN) steht es dahinter: `3 4 +`. So braucht man keine Klammern: Aus `(3 + 4) * 5` wird `3 4 + 5 *`.\n\nEin Computer rechnet so mit einem **Stapel**. Zahlen legt er oben drauf. Kommt ein Rechenzeichen, nimmt er die beiden obersten Zahlen herunter und legt das Ergebnis wieder auf den Stapel.\n\nSo rechnet der Computer `3 4 + 5 *` aus:"},
+  "rpnIntroSlide1": {"image": "jpp/stack-1.svg", "caption": "3 kommt auf den Stapel", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "rpnIntroSlide2": {"image": "jpp/stack-2.svg", "caption": "4 kommt oben drauf", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "rpnIntroSlide3": {"image": "jpp/stack-3.svg", "caption": "4 und 3 kommen herunter, das Ergebnis 7 kommt auf den Stapel", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "rpnIntroSlide4": {"image": "jpp/stack-4.svg", "caption": "5 kommt oben drauf", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "rpnIntroSlide5": {"image": "jpp/stack-5.svg", "caption": "5 und 7 kommen herunter, das Ergebnis 35 kommt auf den Stapel", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "rpnIntroEnd": {"markdown": "Das Hauptprogramm ist schon fertig. Es liest Eingaben, bis die Eingabe `exit` kommt. Jede Eingabe gibt es an `calculate` weiter und zeigt danach den Stapel an. Im Heft kannst du nichts eintippen. Die Eingaben machen die Tests."},
   "rpnNumberTitle": "Ist das eine Zahl?",
   "rpnNumberTask": {"byProgrammingLanguage": {
     "Java": {"markdown": "Ergänze die Methode `isNumber`."},
@@ -293,7 +304,13 @@
   "testRpnSquareRoot": "Eingabe sqrt: Wurzel, mit Meldung bei negativen Zahlen",
   "testRpnDivideWrong": "Eingaben / und sqrt: Meldungen bei zu wenigen Zahlen und bei 0",
   "lifeTitle": "Game of Life",
-  "lifeIntro": {"markdown": "Das **Game of Life** hat sich der Mathematiker John Conway ausgedacht. Es läuft von selbst: Auf einem Spielfeld leben Zellen, und einfache Regeln bestimmen, welche davon in der nächsten Generation leben. So entstehen Muster, die blinken oder über das Feld wandern.\n\nIm Programm ist die Welt eine **Liste von Zeilen**, und jede Zeile ist eine Liste von Zahlen: `1` ist eine lebende Zelle, `0` eine tote."},
+  "lifeIntro": {"markdown": "Das **Game of Life** hat sich der Mathematiker John Conway ausgedacht. Es läuft von selbst: Auf einem Spielfeld leben Zellen, und einfache Regeln bestimmen, welche davon in der nächsten Generation leben. So entstehen Muster, die blinken oder über das Feld wandern.\n\nHier siehst du ein Beispiel. Blaue Zellen leben weiter, grüne sind gerade entstanden, graue mit Kreuz sind gerade gestorben."},
+  "lifeIntroSlide1": {"image": "jpp/life-1.svg", "caption": "Generation 0: So geht es los", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "lifeIntroSlide2": {"image": "jpp/life-2.svg", "caption": "Generation 1: drei neue Zellen", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "lifeIntroSlide3": {"image": "jpp/life-3.svg", "caption": "Generation 2: drei neue Zellen, vier gestorbene", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "lifeIntroSlide4": {"image": "jpp/life-4.svg", "caption": "Generation 3: vier neue Zellen, vier gestorbene", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "lifeIntroSlide5": {"image": "jpp/life-5.svg", "caption": "Generation 4: vier neue Zellen, zwei gestorbene", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
+  "lifeIntroEnd": {"markdown": "Im Programm ist die Welt eine **Liste von Zeilen**, und jede Zeile ist eine Liste von Zahlen: `1` ist eine lebende Zelle, `0` eine tote."},
   "lifeShowTitle": "Die Welt anzeigen",
   "lifeShowTask": {"byProgrammingLanguage": {
     "Java": {"markdown": "Ergänze die Methode `worldText`."},
@@ -368,7 +385,9 @@
   }},
   "testLifeDialog": "main: fragt bei ungültigen Eingaben nach und zeigt die Generationen",
   "cardTitle": "Personalausweis",
-  "cardIntro": {"markdown": "Auf deutschen Personalausweisen stehen die wichtigsten Daten auch in einer Form, die Maschinen lesen können. Bis 2010 waren das zwei Zeilen mit je 36 Zeichen:\n\n```\nIDD<<MUSTERMANN<<HEINZ<<<<<<<<<<<<<<\n3240141131D<<5905269<0705039<<<<<<<0\n```\n\nIn dieser Sektion schreibst du ein Programm, das prüft, ob zwei solche Zeilen stimmen können. Die Beispiele sind erfunden."},
+  "cardIntro": {"markdown": "Auf deutschen Personalausweisen stehen die wichtigsten Daten auch in einer Form, die Maschinen lesen können. Bis 2010 waren das zwei Zeilen mit je 36 Zeichen:"},
+  "cardIntroImage": {"image": "jpp/card.svg", "caption": "Muster eines Personalausweises, die beiden Zeilen vergrößert", "copyright": {"licence": "public-domain", "author": "Bundesministerium des Innern", "source": "https://commons.wikimedia.org/wiki/File:Deutscher_Personalausweis_(1987_Version).jpg"}},
+  "cardIntroEnd": {"markdown": "In dieser Sektion schreibst du ein Programm, das prüft, ob zwei solche Zeilen stimmen können. Die Beispiele in den Aufgaben sind erfunden."},
   "cardChecksumBeforeTitle": "So entsteht eine Prüfziffer",
   "cardChecksumBefore": {"markdown": "Hinter jeder Nummer auf dem Ausweis steht eine **Prüfziffer**. Sie wird so berechnet:\n\n1. Multipliziere die erste Ziffer mit 7, die zweite mit 3, die dritte mit 1, die vierte wieder mit 7 und so weiter.\n2. Nimm von jedem Ergebnis nur die Einerstelle und addiere sie.\n3. Die Einerstelle der Summe ist die Prüfziffer.\n\nFür `590526` sind die Ergebnisse 35, 27, 0, 35, 6 und 6. Die Einerstellen ergeben 5 + 7 + 0 + 5 + 6 + 6 = 29, die Prüfziffer ist also 9."},
   "cardChecksumTitle": "Die Prüfziffer",
