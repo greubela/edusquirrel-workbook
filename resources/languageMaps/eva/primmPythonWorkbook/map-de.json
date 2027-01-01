@@ -914,7 +914,7 @@
     }
   },
   "turtleVerzweigungenT4S1Hint0": "Nutze deine bisherigen Lösungen aus den vorherigen Arbeitsblättern und ergänze diese um eine Verzweigung.",
-  "turtleVerzweigungenT5Title": "Zusatzaufgaben",
+  "turtleVerzweigungenT5Title": "Zusatzaufgaben: Muster aus Punkten",
   "turtleVerzweigungenT5S0Task": {
     "markdown": "Schreibe Code, der ähnlich wie im Bild zufällige Punkte zeichnet. Dabei soll jeder Punkt grün sein, wenn die Summe seiner x- und y-Koordinate kleiner als 0 ist, ansonsten rot. Nutze die Bibliothek `from random import *` und die Funktion `randint()` sowie eine einfache `for`-Schleife. *Hinweis: Der Editor enthält bereits eine Starthilfe.*"
   },
