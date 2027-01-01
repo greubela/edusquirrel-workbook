@@ -1135,15 +1135,36 @@ textarea.workbook-interaction {
 .robot-world__robot--east { fill: var(--color-robot-robot-east); }
 .robot-world__heading { fill: var(--color-robot-heading); }
 
-/* A program run after predicting its result (HtmlPredictRunRenderer): the result is covered by what runs the program,
-   at the height the result takes, and both cards start at the top, so running it moves nothing; below the result
-   stands the prediction. */
+/* A program run after predicting its result (HtmlPredictRunRenderer): program, prediction and result stand side by
+   side and start at the top. What runs the program covers the result at the height the result takes, and the
+   prediction keeps that height once it is only read, so running moves nothing. */
 .element-card-line.content-line:has(.predict-run__result) {
     align-items: start;
 }
 
-.element-card-content:has(> .predict-run__result) {
+.element-card-content:has(> :is(.predict-run__prediction, .predict-run__result)) {
     justify-self: stretch;
+}
+
+.predict-run__prediction {
+    margin-inline-start: var(--space-md);
+}
+
+.predict-run__prediction textarea,
+.predict-run__predicted {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: var(--preview-max-height);
+}
+
+/* A typed prediction keeps its line breaks. */
+.predict-run__predicted {
+    padding: var(--space-md);
+    border: 1px solid var(--color-border-soft);
+    border-radius: var(--radius-md);
+    text-align: start;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
 }
 
 .predict-run__cover {
@@ -1163,22 +1184,4 @@ textarea.workbook-interaction {
 .predict-run__cover p {
     margin: 0;
     color: var(--color-text-muted-light);
-}
-
-.predict-run__prediction {
-    margin-top: var(--space-md);
-}
-
-.predict-run__prediction h4 {
-    margin: 0 0 var(--space-sm);
-}
-
-/* A typed prediction keeps its line breaks. */
-.predict-run__prediction .instruction-content--plain {
-    white-space: pre-line;
-}
-
-/* A prediction whose program was run: shown, no longer usable (RenderingInteractionLine). */
-.interaction-element[inert] > .interaction-element-content {
-    opacity: 0.65;
 }

@@ -94,8 +94,7 @@ case class CreatePrimmPythonWorkbook(edition: PrimmEdition) extends WorkbookFact
     val taskText = text(s"${s}Task") :: image
     subtask.answer match {
       case PrimmAnswer.Instruction(runsProgram) => taskText ++ Option.when(runsProgram)(editor(sheet, id, sheet.program, None, Nil, Nil))
-      case PrimmAnswer.PredictedRun(prediction) => taskText :+ PredictRunInteraction.drawing(ElementId(s"$id-run"), program(sheet.program),
-        ElementId(s"primm-${sheet.stem}-t0-s$prediction"))
+      case PrimmAnswer.PredictedRun => taskText :+ PredictRunInteraction.withTextPrediction(ElementId(s"$id-run"), program(sheet.program), hints)
       case PrimmAnswer.Text => taskText :+ TextInteraction(ElementId(id), hintCards = hints)
       case PrimmAnswer.Number(value) =>
         taskText :+ NumberInteraction(ElementId(id), if value.isWhole then NumberMode.Integer else NumberMode.Decimal,
@@ -174,7 +173,7 @@ object CreatePrimmPythonWorkbook {
     * `<stem>ProgramIntro` where `programIntro` says so. */
   case class PrimmSheet(stem: String, program: String, helpers: Int, tasks: Seq[PrimmTask], programIntro: Boolean = false) {
     /** Whether the sheet covers what its program does until it is predicted. */
-    def predictsRun: Boolean = tasks.exists(_.subtasks.exists(_.answer.isInstanceOf[PrimmAnswer.PredictedRun]))
+    def predictsRun: Boolean = tasks.exists(_.subtasks.exists(_.answer == PrimmAnswer.PredictedRun))
 
     /** What the sheet's editors show beside the program: the drawing of a turtle program, else what it prints. */
     def preview: ExercisePreviews = if program.contains("from turtle import") then ExercisePreviews.FromGraders
@@ -193,8 +192,8 @@ object CreatePrimmPythonWorkbook {
   enum PrimmAnswer {
     /** Text only; the editor follows where it asks to run code. */
     case Instruction(runsProgram: Boolean)
-    /** Runs the sheet's turtle program to see what it draws, once the subtask `prediction` of the first task has predicted it. */
-    case PredictedRun(prediction: Int)
+    /** Predicts in words what the sheet's turtle program draws, then runs it ([[PredictRunInteraction]]). */
+    case PredictedRun
     case Text
     /** A number field ([[NumberInteraction]]), whole unless `value` is not, explained by `<key>Explanation`
       * once it is right. */

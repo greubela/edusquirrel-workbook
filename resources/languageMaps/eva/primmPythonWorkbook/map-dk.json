@@ -233,7 +233,7 @@
   "turtleEinstiegT0S0Hint0": "Gå koden igennem linje for linje, og prøv at tegne, hvad hver linje gør, i Paint.",
   "turtleEinstiegT0S0Hint1": "Se på kommandoerne i koden, og overvej, hvilke bevægelser turtlen udfører.",
   "turtleEinstiegT1Title": "Kør koden",
-  "turtleEinstiegT1S0Task": "Kør koden.",
+  "turtleEinstiegT1S0Task": "Kør koden i “Beskriv koden”.",
   "turtleEinstiegT1S1Task": "Sammenlign resultatet med din forudsigelse, og forklar, om og hvorfor din forudsigelse var korrekt, eller hvorfor resultatet afviger.",
   "turtleEinstiegT2Title": "Analysér koden",
   "turtleEinstiegT2S0Task": {
@@ -389,7 +389,7 @@
     "markdown": "Læg især mærke til løkken, og hvordan variablen `laenge` ændrer sig."
   },
   "turtleWhileT1Title": "Kør koden",
-  "turtleWhileT1S0Task": "Kør koden.",
+  "turtleWhileT1S0Task": "Kør koden i “Beskriv koden”.",
   "turtleWhileT1S1Task": "Sammenlign resultatet med din forudsigelse, og forklar, om og hvorfor din forudsigelse var korrekt, eller hvorfor resultatet afviger.",
   "turtleWhileT2Title": "Analysér koden",
   "turtleWhileT2S0Task": {
@@ -570,7 +570,7 @@
     "markdown": "Læg især mærke til løkken, og til hvad `write(i)` skriver i hvert gennemløb."
   },
   "turtleForT1Title": "Kør koden",
-  "turtleForT1S0Task": "Kør koden.",
+  "turtleForT1S0Task": "Kør koden i “Beskriv koden”.",
   "turtleForT1S1Task": "Sammenlign resultatet med din forudsigelse, og forklar, om og hvorfor din forudsigelse var korrekt, eller hvorfor resultatet afviger.",
   "turtleForT2Title": "Analysér koden",
   "turtleForT2S0Task": "Angiv, hvilken slags værdi der kan gives i parenteserne til funktionen pencolor i linje 3.",
@@ -743,7 +743,7 @@
     "markdown": "Læg især mærke til løkken, og til hvordan betingelsen i linje 8 bestemmer pennens farve i hvert gennemløb."
   },
   "turtleVerzweigungenT1Title": "Kør koden",
-  "turtleVerzweigungenT1S0Task": "Kør koden.",
+  "turtleVerzweigungenT1S0Task": "Kør koden i “Beskriv koden”.",
   "turtleVerzweigungenT1S1Task": "Sammenlign resultatet med din forudsigelse, og forklar, om og hvorfor din forudsigelse var korrekt, eller hvorfor resultatet afviger.",
   "turtleVerzweigungenT2Title": "Analysér koden",
   "turtleVerzweigungenT2S0Task": "Angiv, hvor mange gange løkken i linje 7 gentages.",

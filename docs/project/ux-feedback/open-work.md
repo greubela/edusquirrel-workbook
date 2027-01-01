@@ -68,7 +68,7 @@ From the review of all migrated workbooks. Andre wants all three; the open quest
 
 | To-do | Effort |
 | --- | --- |
-| **Predictions by drawing.** Predicting what a program draws ([predict and run](../../lookandfeel/predict-run.md)) is done in words so far. A small drawing tool (the image editor for sketch tasks above), or a choice of drawings until then, would suit it better; a choice needs an `answerContent` of its own. The compression workbook's `PreviousAnswer` could become a predicted run's sibling or be replaced by it. | medium |
+| **Further kinds of prediction.** [Predict and run](../../lookandfeel/predict-run.md) asks for the prediction in words so far; authors choose the kind (`PredictionKind`). To decide, each as a kind with its own factory method: a small drawing tool (the image editor for sketch tasks above), a single choice, also of drawings, or others. The compression workbook's `PreviousAnswer` could be replaced by it. | medium |
 | **Value tables instead of free text.** Questions about values while a program runs, such as `i mod 2` in embroidery 5.1 (seven number fields) and the Koch curve's lines and width per level in embroidery 6.1, become an `AnswerTableInteraction` with expected values. No new type; values computed from a run are left out. | small, content |
 
 ### Image recognition workbook

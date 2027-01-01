@@ -151,8 +151,7 @@
   "sec5Modulo6": "6 modulo 2 =",
   "sec5Modulo7": "7 modulo 2 =",
   "sec5Ex2Title": "Fallunterscheidungen untersuchen",
-  "sec5Predict": {"markdown": "Lies das Programm unten, ohne es auszuführen. Welche Formen zeichnet es, und in welcher Reihenfolge? Schreibe deine Vermutung auf."},
-  "sec5Run": {"markdown": "Führe das Programm aus und vergleiche die Zeichnung mit deiner Vermutung."},
+  "sec5Predict": {"markdown": "Lies das Programm unten, ohne es auszuführen. Welche Formen zeichnet es, und in welcher Reihenfolge? Schreibe deine Vermutung auf und führe dann das Programm aus."},
   "sec5Example": {"byProgrammingLanguage": {
     "Snap": {"markdown": "Öffne den Editor und ändere die Bedingung auf `i mod 2 = 1`. Was ändert sich gegenüber der ursprünglichen Zeichnung?"},
     "other": {"markdown": "Öffne den Editor und ändere die Bedingung auf `i % 2 == 1`. Was ändert sich gegenüber der ursprünglichen Zeichnung?"}
@@ -163,9 +162,8 @@
     "other": {"markdown": "Erkläre in eigenen Worten, was `if … else …` macht und warum `i % 2 == 0` gerade Zahlen erkennt. Vergleiche das Ergebnis mit deiner Vermutung."}
   }},
   "sec5NestedTitle": "Verschachtelte Fallunterscheidungen",
-  "sec5NestedPredict": {"markdown": "Lies das nächste Programm, ohne es auszuführen. Es zählt i von 0 bis 10 und untersucht i modulo 3. Welche Formen erwartest du, und in welcher Reihenfolge? Schreibe deine Vermutung auf."},
-  "sec5NestedRun": {"markdown": "Führe das Programm aus und vergleiche die Zeichnung mit deiner Vermutung."},
-  "sec5NestedExplain": {"markdown": "Warum wird die zweite Bedingung nur im sonst-Zweig geprüft? Welche Reste kann i modulo 3 haben, und wann wird welcher Zweig ausgeführt?"},
+  "sec5NestedPredict": {"markdown": "Lies das nächste Programm, ohne es auszuführen. Es zählt i von 0 bis 10 und untersucht i modulo 3. Welche Formen erwartest du, und in welcher Reihenfolge? Schreibe deine Vermutung auf und führe dann das Programm aus."},
+  "sec5NestedExplain": {"markdown": "Vergleiche die Zeichnung mit deiner Vermutung. Warum wird die zweite Bedingung nur im sonst-Zweig geprüft? Welche Reste kann i modulo 3 haben, und wann wird welcher Zweig ausgeführt?"},
   "sec5Ex3Title": "Bedingungen für Muster verwenden",
   "sec5Alternate": {"markdown": "Programmiere elf Formen: An den ungeraden Positionen steht ein Haus (Quadrat und Dach, jeweils Seitenlänge 30), an den geraden Positionen ein nach oben gerichtetes gleichseitiges Dreieck mit Seitenlänge 60. Die Startpunkte liegen bei x = 0, 80, …, 800 auf y = 0. Nutze eine Schleife und eine Bedingung."},
   "sec5EveryFourth": {"byProgrammingLanguage": {
@@ -174,8 +172,8 @@
   }},
   "sec5Reflect": {"markdown": "Welche Bedingung hast du gewählt? Was müsstest du ändern, damit nur jede dritte Form ein Dreieck wird?"},
   "sec6Introduction": {"markdown": "Rekursion bedeutet, dass eine Funktion sich selbst aufruft. Damit das irgendwann endet, prüft sie vorher eine Bedingung: Ist diese nicht mehr erfüllt, ruft sie sich nicht mehr auf."},
-  "sec6Run": {"markdown": "Führe das Programm aus und vergleiche die Zeichnung mit deiner Vermutung. Finde im Programm den Selbstaufruf und die Bedingung, die ihn beendet."},
-  "sec6Predict": {"markdown": "Lies das Programm unten, ohne es auszuführen: Es ruft `spiral(100)` auf. Welche Form zeichnet es, und aus wie vielen Linien besteht sie? Warum endet die Funktion?"},
+  "sec6Compare": {"markdown": "Vergleiche die Zeichnung mit deiner Vermutung. Finde im Programm den Selbstaufruf und die Bedingung, die ihn beendet."},
+  "sec6Predict": {"markdown": "Lies das Programm unten, ohne es auszuführen: Es ruft `spiral(100)` auf. Welche Form zeichnet es, und aus wie vielen Linien besteht sie? Warum endet die Funktion? Schreibe deine Vermutung auf und führe dann das Programm aus."},
   "sec6Ex5Title": "Ein rekursiver Stern",
   "sec6Branches": {"markdown": "Programmiere den verzweigten Stern nach. Zeichne sechs Äste vom Ursprung, jeweils um 60° gedreht. Ein Ast geht 90 Schritte vorwärts; an seiner Spitze entstehen drei kleinere Äste nach links 60°, geradeaus und rechts 60°. Teile die Länge jeweils durch 3 und verzweige bis Level 0 (Startlevel 2). Kehre mit Stift hoch auf jeder Ebene zum Astanfang zurück, damit keine Linie doppelt gestickt wird."},
   "sec6Termination": {"markdown": "Beschreibe den Basisfall deines Sterns. Was passiert ohne Basisfall? Erkläre auch, wie dein Programm Position und Richtung nach jedem Ast wiederherstellt."},

@@ -120,14 +120,13 @@ Open: diagrams that branch or join need a graph model (nodes and edges) that rep
 beside it; Mermaid text would suit it as an exchange format.
 Looks: [flowchart chain](../lookandfeel/flow-chain.md).
 
-Predicting what a program does before running it is two interactions: the prediction, any interaction of the workbook,
-and `PredictRunInteraction` (core `interactions/predictRun`), which names it by element ID (`ContentReferences` checks
-it). It holds the `program` and its `result` as [derived content](derived-content.md); its answer is only whether the
-program was run. The result is not rendered until then. Running needs a prediction, any answer other than the
-interaction's start, and is final: the run offers no earlier answers (`WorkbookInteractionElement.offersEarlierAnswers`),
-and `RenderingInteractionLine` makes the line of the prediction `inert`, whatever its renderer. That lock is a matter of
-display; `InteractionController` accepts answers as before. The prediction stands below the result as its
-`answerContent`, so an interaction used as a prediction needs one; text and number answers and programs have it.
+Predicting what a program does before running it is one interaction, `PredictRunInteraction` (core
+`interactions/predictRun`): it holds the `program`, its `result` as [derived content](derived-content.md) and the kind of
+prediction it asks for (`PredictionKind`); its companion has a factory method for each kind (`withTextPrediction`). The
+answer (`PredictRunAnswer`) is the prediction and whether the program was run. The result is not rendered until then.
+Running needs a prediction, right or wrong, and is final: the answer's transitions no longer change the prediction, and
+the run offers no earlier answers (`WorkbookInteractionElement.offersEarlierAnswers`). A further kind of prediction is a
+case of `PredictionKind` and of `Prediction`, a factory method, and its input in `HtmlPredictRunRenderer`.
 Looks: [predict and run](../lookandfeel/predict-run.md).
 
 Marking places in a picture is one interaction, `ImageMarksInteraction` (core `interactions/imageMarks`): the answer

@@ -8,48 +8,47 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.abstractions.ElementId
 import it.evadid.workbook.history.InteractionHistory
-import it.evadid.workbook.interactions.basic.TextInteraction
-import it.evadid.workbook.interactions.predictRun.PredictRunInteraction
+import it.evadid.workbook.interactions.predictRun.{PredictRunAnswer, PredictRunInteraction, Prediction}
 import it.evadid.workbook.sync.UpdateImportance
 import org.scalajs.dom
 
-/** Predicting before running: what the run waits for, and what it changes on the page. */
+/** Predicting before running: what the run waits for, and what it changes in the line. */
 class PredictRunRendererSpec extends UiDomSuite {
-  private val guess = TextInteraction(ElementId("guess"))
-  private val run = PredictRunInteraction.drawing(ElementId("run"), ProgrammingState.fromRaw("forward(10)", Python, Set(KnownDependencies.turtle)), guess.elementId)
+  private val run = PredictRunInteraction.withTextPrediction(ElementId("run"), ProgrammingState.fromRaw("forward(10)", Python, Set(KnownDependencies.turtle)))
 
-  private def line(root: dom.Element, id: String) = one(root, s"[data-element-id='$id']")
-
-  test("the result is covered until the program runs after a prediction, which then stands beside it and is settled") {
-    inOpenWorkbook(guess, run) {
-      mounted(div(Seq(guess, run).map(HtmlRenderFactory.render(pageInfo, _).getDomElement()))) { root =>
+  test("the result is covered until the program runs after a prediction, which then is only read") {
+    inOpenWorkbook(run) {
+      mounted(div(HtmlRenderFactory.render(pageInfo, run).getDomElement())) { root =>
         def start = one(root, ".predict-run__cover button").asInstanceOf[dom.html.Button]
 
+        assertEquals(all(root, ".content-line > .element-card-content").size, 3)
         assert(start.disabled, "there is no prediction yet")
-        assertEquals(all(line(root, "run"), ".static-turtle-drawing").size, 0, "the covered result is not on the page")
+        assertEquals(all(root, ".static-turtle-drawing").size, 0, "the covered result is not on the page")
 
-        pageInfo.interactions.setStateFromUserInteraction(guess, "eine Linie", UpdateImportance.MAJOR)
+        val field = one(root, ".predict-run__prediction textarea").asInstanceOf[dom.html.TextArea]
+        field.value = "eine Linie"
+        field.dispatchEvent(new dom.Event("input", new dom.EventInit {
+          bubbles = true
+        }))
+        field.dispatchEvent(new dom.Event("blur"))
         assert(!start.disabled)
-        assert(!line(root, "guess").hasAttribute("inert"), "until the run, the prediction can change")
         click(start)
 
-        assert(pageInfo.interactions.currentValue(run))
-        assertEquals(all(line(root, "run"), ".static-turtle-drawing").size, 1)
-        assertEquals(all(root, ".predict-run__cover").size, 0)
-        assert(one(root, ".predict-run__prediction").textContent.contains("eine Linie"))
-        assert(line(root, "guess").hasAttribute("inert"), "the prediction's line can no longer be used")
-        assert(!line(root, "run").hasAttribute("inert"))
-        assertEquals(all(line(root, "run"), "[data-row='history']").size, 0, "a run is not taken back")
+        assertEquals(pageInfo.interactions.currentValue(run), PredictRunAnswer(Prediction.Text("eine Linie"), wasRun = true))
+        assertEquals((all(root, ".static-turtle-drawing").size, all(root, ".predict-run__cover").size), (1, 0))
+        assertEquals(all(root, "textarea").size, 0, "the prediction can no longer be changed")
+        assert(one(root, ".predict-run__predicted").textContent.contains("eine Linie"))
+        assertEquals(all(root, "[data-row='history']").size, 0, "a run is not taken back")
       }
     }
   }
 
-  test("another person's run shows its result and offers no run, and does not show the page's own prediction") {
-    inOpenWorkbook(guess, run) {
-      pageInfo.interactions.setStateFromUserInteraction(guess, "meine", UpdateImportance.MAJOR)
-      mounted(div(AnswerPreview.of(pageInfo, run, false, InteractionHistory.empty(run.interactionFormat), editable = false).toSeq)) { root =>
-        assertEquals((all(root, "button.button-labeled").size, all(root, ".static-turtle-drawing").size), (0, 0))
-        assert(!root.textContent.contains("meine"))
+  test("another person's answer shows their prediction and offers neither to change nor to run it") {
+    inOpenWorkbook(run) {
+      pageInfo.interactions.setStateFromUserInteraction(run, PredictRunAnswer(Prediction.Text("meine")), UpdateImportance.MAJOR)
+      mounted(div(AnswerPreview.of(pageInfo, run, PredictRunAnswer(Prediction.Text("ihre")), InteractionHistory.empty(run.interactionFormat), editable = false).toSeq)) { root =>
+        assertEquals((all(root, "button.button-labeled").size, all(root, ".static-turtle-drawing").size, all(root, "textarea").size), (0, 0, 0))
+        assert(!root.textContent.contains("meine"), "the page's own prediction stays out")
       }
     }
   }

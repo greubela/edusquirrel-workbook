@@ -233,7 +233,7 @@
   "turtleEinstiegT0S0Hint0": "Geh Zeile für Zeile durch den Code und versuche, die Funktion der Zeile in Paint zu zeichnen.",
   "turtleEinstiegT0S0Hint1": "Betrachte die Befehle im Code und überlege, welche Bewegungen die Turtle ausführt.",
   "turtleEinstiegT1Title": "Aufgabe 2: Den Code ausführen",
-  "turtleEinstiegT1S0Task": "Führe den Code aus.",
+  "turtleEinstiegT1S0Task": "Führe den Code in Aufgabe 1 aus.",
   "turtleEinstiegT1S1Task": "Vergleiche das Ergebnis mit deiner Vorhersage und erkläre, ob und warum deine Vorhersage korrekt war oder warum das Ergebnis abweicht.",
   "turtleEinstiegT2Title": "Aufgabe 3: Den Code analysieren",
   "turtleEinstiegT2S0Task": {
@@ -389,7 +389,7 @@
     "markdown": "Achte besonders auf die Schleife und wie sich die Variable `laenge` verändert."
   },
   "turtleWhileT1Title": "Aufgabe 2: Den Code ausführen",
-  "turtleWhileT1S0Task": "Führe den Code aus.",
+  "turtleWhileT1S0Task": "Führe den Code in Aufgabe 1 aus.",
   "turtleWhileT1S1Task": "Vergleiche das Ergebnis mit deiner Vorhersage und erkläre, ob und warum deine Vorhersage korrekt war oder warum das Ergebnis abweicht.",
   "turtleWhileT2Title": "Aufgabe 3: Den Code analysieren",
   "turtleWhileT2S0Task": {
@@ -570,7 +570,7 @@
     "markdown": "Achte besonders auf die Schleife und darauf, was `write(i)` bei jedem Durchlauf schreibt."
   },
   "turtleForT1Title": "Aufgabe 2: Den Code ausführen",
-  "turtleForT1S0Task": "Führe den Code aus.",
+  "turtleForT1S0Task": "Führe den Code in Aufgabe 1 aus.",
   "turtleForT1S1Task": "Vergleiche das Ergebnis mit deiner Vorhersage und erkläre, ob und warum deine Vorhersage korrekt war oder warum das Ergebnis abweicht.",
   "turtleForT2Title": "Aufgabe 3: Den Code analysieren",
   "turtleForT2S0Task": "Nenne, welche Art von Wert in den Klammern der Funktion `pencolor()` in Zeile 3 übergeben werden kann.",
@@ -743,7 +743,7 @@
     "markdown": "Achte besonders auf die Schleife und darauf, wie die Bedingung in Zeile 8 bei jedem Durchlauf die Stiftfarbe festlegt."
   },
   "turtleVerzweigungenT1Title": "Aufgabe 2: Den Code ausführen",
-  "turtleVerzweigungenT1S0Task": "Führe den Code aus.",
+  "turtleVerzweigungenT1S0Task": "Führe den Code in Aufgabe 1 aus.",
   "turtleVerzweigungenT1S1Task": "Vergleiche das Ergebnis mit deiner Vorhersage und erkläre, ob und warum deine Vorhersage korrekt war oder warum das Ergebnis abweicht.",
   "turtleVerzweigungenT2Title": "Aufgabe 3: Den Code analysieren",
   "turtleVerzweigungenT2S0Task": "Nenne die Anzahl an Wiederholungen, die die Schleife in Zeile 7 ausführt.",
