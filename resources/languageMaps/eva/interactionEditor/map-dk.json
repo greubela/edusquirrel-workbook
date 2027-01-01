@@ -853,6 +853,7 @@
   "Message-Pattern-python-remove-main-guard": "Main-vagten if __name__ == \"__main__\": bliver til modulkode.",
   "Message-Pattern-python-unsupported-expression": "Et udtryk uden fælles form bliver en ikke-understøttet del.",
   "Message-Pattern-python-unsupported-statement": "En definition eller sætning uden fælles form bliver en ikke-understøttet del.",
+  "Message-Pattern-turtle-done-left-out": {"template": "I Python holder turtle.done() vinduet åbent. I _ bliver tegningen stående af sig selv, så kommandoen udelades."},
   "Message-Pattern-snap-comments-without-block": "Snap viser en kommentar ved blokken efter den: kommentarer uden en sådan konverteres ikke.",
   "Message-Pattern-snap-comparison-chain": "En sammenligning af mere end to værdier, a < b < c, bliver til (a < b) og (b < c).",
   "Message-Pattern-snap-green-flag-scripts-in-order": "Flere grønt-flag-scripts bliver ét program, der kører dem efter hinanden; Snap kører dem samtidig.",

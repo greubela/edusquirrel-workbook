@@ -78,6 +78,8 @@ class StructuredProgrammingStateSpec extends FunSuite {
         }
       }
     }
+    // An exercise's empty Snap start, switched to Python, offers its libraries.
+    assert(ProgrammingState.fromRaw("", Python, Set(KnownDependencies.turtle)).toSnapStructured.toPythonState.toString.startsWith("import turtle\n"))
     // The generated representations parse back as written.
     assertEquals(ProgramFixtures.python(ProgramFixtures.python("").toString), ProgramFixtures.python(""))
     assertEquals(ProgramFixtures.java(ProgrammingStateTextBased.fromRaw("", Java).toString), ProgramFixtures.java(""))

@@ -2,6 +2,7 @@ package it.evadid.vm.conversion.intrinsics
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.vm.code.defining.{BeFunctionSignature, BeIntrinsic}
+import it.evadid.vm.conversion.dependencies.LibraryTexts
 import it.evadid.vm.execution.behaviour.{Behaviour, RuntimeValue, WorldStep}
 import it.evadid.vm.execution.turtle.{TurtleCommand, TurtleOperation, TurtleOperations, TurtlePathBuilder, TurtleQuery}
 import it.evadid.vm.modules.ModuleCommand
@@ -12,11 +13,12 @@ import it.evadid.vm.types.BeDataType
   * standard `turtle` module (`turtle.penup`), Java's `Turtle` class of the turtle library (`Turtle.turnRight`) and
   * Snap's motion and pen blocks (`turn`). Their calls need the turtle library (`KnownDependencies.turtle`, through
   * [[BeIntrinsic.Turtle]]); programs cannot call the drawing-only commands (stitches). What a command draws and its
-  * names in each language are its record's.
+  * names in each language are its record's. Beside them stands Python's `turtle.done()` ([[BeIntrinsic.TurtleDone]]), which a
+  * program for Python's own turtle ends with; it does nothing here and no writer adds it.
   */
 private[evadid] object TurtleIntrinsics extends IntrinsicTheme {
 
-  import IntrinsicTheme.{call, reading}
+  import IntrinsicTheme.{call, declared, reading}
 
   /** The canonical name of a turtle command, `name` itself if it names none. */
   def canonical(name: BeEntityName): BeEntityName =
@@ -26,7 +28,11 @@ private[evadid] object TurtleIntrinsics extends IntrinsicTheme {
   private def calls(owner: String, names: Seq[String]): Notation = call(owner, names.head).reading(names.tail.map(name => SourceForm.Call(Seq(owner, name))) *)
 
   /** Each operation programs call. A command draws, a query answers where the turtle is after the commands drawn so far. */
-  override val operations: Seq[SharedOperation] = TurtleOperations.operations.flatMap(operation => TurtleOperations.libraryMethod(operation).map(method =>
+  override val operations: Seq[SharedOperation] = commands :+ SharedOperation.fixed(
+    declared(BeIntrinsic.TurtleDone, LibraryTexts.Python.turtle, "done").copy(output = None))(
+    Python -> calls("turtle", Seq("done", "mainloop")))(Behaviour.Computed(_ => RuntimeValue.Nothing))
+
+  private def commands: Seq[SharedOperation] = TurtleOperations.operations.flatMap(operation => TurtleOperations.libraryMethod(operation).map(method =>
     SharedOperation.overloaded(TurtleOperations.signatures(operation))(Seq(Python -> calls("turtle", operation.pythonNames), Java -> calls("Turtle", operation.javaNames)) ++
       operation.snap.map(block => SnapLanguage -> call(block.selector)) *)(operation.query.fold(drawn(operation, method))(asked))))
 

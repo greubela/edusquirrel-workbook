@@ -853,6 +853,7 @@
   "Message-Pattern-python-remove-main-guard": "Die Abfrage if __name__ == \\\"__main__\\\": wird Modulcode.",
   "Message-Pattern-python-unsupported-expression": "Ein Ausdruck ohne gemeinsame Form wird ein nicht unterstützter Teil.",
   "Message-Pattern-python-unsupported-statement": "Eine Definition oder Anweisung ohne gemeinsame Form wird ein nicht unterstützter Teil.",
+  "Message-Pattern-turtle-done-left-out": {"template": "turtle.done() hält in Python das Fenster offen. In _ bleibt die Zeichnung von selbst stehen, darum fällt der Befehl weg."},
   "Message-Pattern-snap-comments-without-block": "Snap zeigt einen Kommentar am Block nach ihm: Kommentare ohne einen solchen werden nicht übernommen.",
   "Message-Pattern-snap-comparison-chain": "Ein Vergleich von mehr als zwei Werten, a < b < c, wird (a < b) und (b < c).",
   "Message-Pattern-snap-green-flag-scripts-in-order": "Mehrere Grüne-Flagge-Skripte werden ein Programm, das sie nacheinander ausführt; Snap führt sie gleichzeitig aus.",

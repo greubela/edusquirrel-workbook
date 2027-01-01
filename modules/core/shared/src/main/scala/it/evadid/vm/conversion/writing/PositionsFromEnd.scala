@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Progra
 import it.evadid.core.datastructures.language.{MessageArg, MessageText}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.usage.BeFunctionCall
-import it.evadid.vm.conversion.ProgrammingStateConverter
+import it.evadid.vm.conversion.{LanguageProfile, ProgrammingStateConverter}
 import it.evadid.vm.conversion.layer.Messages
 
 /** A negative position in a list or text counts from its end in the shared tree, as in Python, but not in `language`:
@@ -19,7 +19,7 @@ private[conversion] final class PositionsFromEnd(language: ProgrammingLanguage, 
   override val id: String = s"$prefix-positions-from-end"
   override val relevant = true
 
-  override val patternDescription: MessageText = Messages("Pattern-positions-from-end", Messages.code(language.toString))
+  override def patternDescription: MessageText = Messages("Pattern-positions-from-end", Messages.code(LanguageProfile.displayName(language)))
 
   override def rewrite(expression: BeExpression, humanLanguage: HumanLanguage): WritingPattern.Rewritten = {
     def written(call: BeFunctionCall) = Seq(language, Python).flatMap(ProgrammingStateConverter.fragment(call, _, humanLanguage)).headOption.mkString

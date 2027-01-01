@@ -853,6 +853,7 @@
   "Message-Pattern-python-remove-main-guard": "The main guard if __name__ == \\\"__main__\\\": becomes module code.",
   "Message-Pattern-python-unsupported-expression": "An expression without a shared form becomes an unsupported part.",
   "Message-Pattern-python-unsupported-statement": "A definition or statement without a shared form becomes an unsupported part.",
+  "Message-Pattern-turtle-done-left-out": {"template": "In Python, turtle.done() keeps the window open. In _ the drawing stays by itself, so the command is left out."},
   "Message-Pattern-snap-comments-without-block": "Snap shows a comment on the block after it: comments without one are not converted.",
   "Message-Pattern-snap-comparison-chain": "A comparison of more than two values, a < b < c, becomes (a < b) and (b < c).",
   "Message-Pattern-snap-green-flag-scripts-in-order": "Several green-flag scripts become one program that runs them one after another; Snap runs them at the same time.",

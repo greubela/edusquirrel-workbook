@@ -91,4 +91,8 @@ class TurtleQueriesInPythonSpec extends FunSuite {
     assertEquals(solutions.size, ShapeOfTheDay.schedule.size)
     assertAlike(solutions)
   }
+
+  test("a program that ends as one for Python's own turtle runs") {
+    assertEquals(run("from turtle import *\nforward(10)\nprint(xcor())\nmainloop()\ndone()\n"), (Seq("10.0"), Seq(TurtleCommand.Forward(10.0))))
+  }
 }

@@ -3,7 +3,9 @@ package it.evadid.vm.conversion
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.naming.SourceNames
 import it.evadid.vm.conversion.layer.{AppliedPattern, Pipeline, PipelineLayer, PipelineStepInfo, PatternInfo, StepResult, SyncPipeline}
+import it.evadid.vm.code.defining.BeIntrinsic
 import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.vm.conversion.intrinsics.SharedOperations
 import it.evadid.vm.execution.ProgramFile
 import it.evadid.vm.execution.python.PythonRuntime
 import it.evadid.vm.execution.turtle.{TurtleOperation, TurtleOperations, TurtlePathBuilder}
@@ -50,8 +52,11 @@ object ExecutionRecording {
   /** What the Arduino stubs report a call as: `Arduino.pinMode`. */
   def arduinoCall(operation: String): String = s"${ArduinoFunctionality.moduleName}.$operation"
 
-  /** The functions of the stub module `turtle`: every Python spelling of each turtle operation. */
+  /** The recording functions of the stub module `turtle`: every Python spelling of each turtle operation. */
   val pythonNames: Seq[String] = TurtleOperations.operations.flatMap(_.pythonNames).distinct.sorted
+
+  /** The stub module's functions that do nothing: Python's names of the program's end ([[BeIntrinsic.TurtleDone]]). */
+  private val endNames: Seq[String] = SharedOperations.of(BeIntrinsic.TurtleDone).toSeq.flatMap(_.forms(Python)).flatMap(_.path).map(_.last)
 
   /** The Python function `moved(turtle, operation, numbers)`: the turtle's x, y (pointing up) and heading after a call of
     * `operation` (its canonical name) with the recorded `numbers`; a call that fits no operation moves nothing, as it
@@ -139,7 +144,8 @@ object ExecutionRecording {
        |    def query(index):
        |        return lambda: turtle[index]
        |    queries = $queries
-       |    return {name: query(queries[name]) if name in queries else stub(name) for name in canonical}
+       |    recording = {name: query(queries[name]) if name in queries else stub(name) for name in canonical}
+       |    return recording | dict.fromkeys(${ujson.Arr.from(endNames).render()}, lambda: None)
        |$library("turtle", _eva_turtle())
        |del _eva_turtle
        |""".stripMargin

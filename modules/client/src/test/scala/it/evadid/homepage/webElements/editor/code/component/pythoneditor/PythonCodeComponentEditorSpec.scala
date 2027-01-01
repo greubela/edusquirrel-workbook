@@ -191,7 +191,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
         def members = all(library, ".uml-class__member").map(_.textContent)
 
         assertEquals(members, List("+forward(distance: float)"), "only what the program uses")
-        assertEquals(one(library, ".uml-class__unused").textContent, "Show 22 unused")
+        assertEquals(one(library, ".uml-class__unused").textContent, "Show 23 unused")
         click(one(library, ".uml-class__unused"))
         assert(members.contains("+penup()"), members)
         assertEquals(config.now().umlConfig.showUnusedDetails, Set(KnownDependencies.turtle))

@@ -177,16 +177,28 @@ explicitly, never dropped. Extend the subset with round-trip tests.
 ## Libraries and built-ins
 
 `BeIntrinsic` identifies built-in behavior independently of names; `BeDependency` holds library definitions
-(`KnownDependencies`). A Java class named like a library's class is that library, whatever it holds
-(`JavaLibraryClasses`, `KnownDependencies.ofJavaClass`): the editor shows library classes read-only, so older or changed
-copies get the current library. Python library code (`PythonLibraryCode.masked`) is the library's only verbatim; edited
-copies are user code. Writing never puts a library's class into a program's text: Java's come with the BlueJ project, Python's `Arduino` and `Robot`
-(`KnownDependencies.pythonClass`), which no Python module provides as `turtle` provides the turtle, with the downloaded file (`ProjectLayout`).
-Reading such a file takes them out again (`ParsedReading.withoutLibraryClasses`) and runs bind their own. A class pasted into the editor
-is not read as a file: it stays in the text and hides the run's own. `SharedOperations` holds each built-in and operator once, with its signature, its notation in every language and its behaviour ([language profile](language-profile.md#rules));
-Turtle and System are read by name (`SharedOperations.named`: `fd`, `Turtle.turnRight`, `System.out.println`), so a
-Turtle definition of that name shadows them, in any case and notation (`Turtle.setheading` reads like `Turtle.setHeading`);
-console output's names are reserved, so a program's own `print` or `println` is renamed on reading (`SharedOperations.reservedNames`).
+(`KnownDependencies`).
+
+**A library's files are the source.** Each library has one or more files per language under `resources/libraries`
+([`LibraryFile`](../../modules/core/shared/src/main/scala/it/evadid/vm/code/defining/LibraryFile.scala); the build embeds their text). Signatures, documentation, class
+boxes, the needed imports and the delivered files all follow from the file; nothing lists them a second time. A file's
+`Origin` says how a program comes by its names: `Always` (Java's `Math`, Python's built-ins: the file holds only
+headers), `Imported` (Python's `math`, `turtle`) or `Delivered` (Java's `Turtle`, Python's `robot`: a download takes the file along).
+
+- **Imports are required.** A Python name means the library only where the program imports it, and Java names a class's
+  methods with the class (`Turtle.forward(10)`, not `forward(10)`). A missing import is reported with the import to add.
+  A program written by a converter, and an empty program, start with the imports of their libraries
+  (`LibraryFilesUsed.pythonImports`).
+- **Files go along.** [`LibraryFilesUsed`](../../modules/core/shared/src/main/scala/it/evadid/vm/conversion/dependencies/LibraryFilesUsed.scala) finds the files a text uses by the names it
+  writes, and those these files use themselves. They come with a BlueJ project or a Python folder and never into the
+  program's text. Reading such a project recognizes a library's file by its name (`ofModule`), whatever its text, so older or
+  changed copies get the current library. A class pasted into the editor is the program's own code.
+- **`turtle.done()`** (also `mainloop()`) is read so programs for Python's own turtle run; it does nothing, no writer adds it,
+  and the languages without it leave it out (`*-turtle-done-left-out`).
+
+`SharedOperations` holds each built-in and operator once, with its signature, its notation in every language and its behaviour ([language profile](language-profile.md#rules)).
+A program's own definition named like a built-in is reported while typing (`NameTaken`), and so is calling a variable or
+parameter (`CalledValue`); see [names](#writing-patterns).
 Java's `Turtle` class names every method in camelCase (`setHeading`, `penSize`, `hideTurtle`, getters `getX`/`getY` for `xcor`/`ycor`; `goto`, reserved in Java,
 is `setPosition`), while Python keeps its turtle module's names (`setheading`, `pensize`); the Java names live in
 `TurtleIntrinsics`. Console output is one table, `SystemFunctionality.outputs`.
@@ -418,6 +430,7 @@ has a stable id and English and German descriptions, and reports unlocated `Appl
 | | `java-untyped-as-object` | a parameter or result whose values agree on no type is written as `Object` ([type inference](type-inference.md)) |
 | | `java-inherited-constructor-written` | a class made by its superclass's constructor, with values, gets one that passes them on |
 | Java, Snap, Arduino | `java-positions-from-end`, `snap-…`, `arduino-…` | nothing: a position that is negative as written (`make()[-1]`, `xs[-n]`) is reported, since only Python counts it from the end |
+| | `java-turtle-done-left-out`, `snap-…`, `arduino-…` | `turtle.done()` is left out: only Python's own turtle needs it |
 | Python | `python-overloads-renamed` | overloads other than the one of fewest parameters become `name_<count>` |
 | | `python-package-members-public` | package-private members become public |
 | | `python-class-visibility-dropped` | classes become package-private (`public class Robot` → `class Robot`) |
@@ -434,13 +447,14 @@ a program's name that is a keyword of the target language or a name of its own l
 (Java `Math`, `String`, `List`; Python `print`, `len`, `max`) would hide it, so the writer spells it with a trailing
 underscore wherever it writes it (class names through `BeDataType.ClassType`) and reports it once (`NamesKeptApart`).
 Library functions and calls the program does not define keep their names. Reading drops the underscore again, so the
-name is kept apart only in the language that needs it.
+name is kept apart only in the language that needs it. In a program's own text such a name is not renamed but reported
+(`SourceNames.taken`, `UnsupportedReason.NameTaken`), for functions, methods, attributes, parameters, classes and variables alike.
 `WritingPatternsSpec`, `VisibilityRoundTripSpec`.
 
 **Valid names** have one rule too, in `SourceNames`: a name starts with a letter (also `ä`, `ß`) or `_` and goes on
 with letters, digits and `_` (`isName`), in every language and for every reader of names in a text (the lexers,
 `namesIn`). Java's `$` is left out, as Python could not spell such a name. The text editors' dialogs refuse the
-reserved words of their language (`validName`), since a name stands there as typed; the block editor takes them, and
+reserved words and library names of their language (`validName`), since a name stands there as typed; the block editor takes them, and
 the writers keep them apart as above. The keyword lists of the formatters (`PythonLayout`, `JavaLayout`) are a
 different rule, the words after which a space stands.
 

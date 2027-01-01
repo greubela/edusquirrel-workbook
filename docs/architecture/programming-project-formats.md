@@ -37,9 +37,10 @@ A single file reads as `main.<ext>`.
   program dependencies; it is authoritative over extensions. Without one, entries are classified by extension and unknown
   files rejected. Pinned by `ProjectModelSpec`; no earlier schemas are read.
 - **`BlueJ(title)`:** a ZIP of one folder (`InfoUtil.fileNameSafe(title)`) with plain compilation units, `package.bluej`
-  and `README.TXT` (title, library classes under `LIBRARIES`). No manifest or meta information; libraries only as their
-  classes (`KnownDependencies.javaClass`), so writing rejects a dependency without one. Reading strips the folder and
-  the BlueJ files; library classes read back as modules.
+  and `README.TXT` (title, library classes under `LIBRARIES`). No manifest or meta information; the files of the libraries
+  the classes use stand beside them ([libraries](programming-conversions.md#libraries-and-built-ins)). Reading strips the folder and
+  the BlueJ files and recognizes a library's file by its name.
+- **`PythonFolder(title)`:** the same for Python modules, used where a program needs a library's file (`robot.py`).
 - **Fidelity:** source bytes are strict UTF-8 and keep BOMs, whitespace, line endings and unfinished code. JSON and ZIP
   containers are written canonically. A plain single file cannot hold dependencies; writing one with them is rejected.
 - **ZIP:** stored and DEFLATE entries, UTF-8 names, data descriptors; JavaScript inflates with native
@@ -102,10 +103,22 @@ defined in a plain JShell. Converting a `.jsh` keeps it as written ([states](pro
 ## Downloads and imports
 
 The editor's download ([`ProjectDownload`](../../modules/client/src/main/scala/it/evadid/homepage/webElements/download/ProjectDownload.scala))
-writes `toBytes` in the state's language's format: `BlueJ(title)` for Java, otherwise a single `.py`, Snap `.xml` or
-`.evacode` file, named `InfoUtil.downloadName` (time, then subject). Into another language the program is first converted
-as a language switch converts it (`convertToLanguage`), so a download fails where the switch is blocked, for the same
-reason. Eva commits the editor's drafts first, as a switch does; while drafts stay behind it saves nothing, as the file
+saves [`ProgramDownload.file`](../../modules/core/shared/src/main/scala/it/evadid/vm/conversion/ProgramDownload.scala), the program as the
+plain language runs it, named `InfoUtil.downloadName` (time, then subject). The language's profile says the format
+(`LanguageProfile.download`): `BlueJ(title)` for Java, a single `.py` for Python or a `PythonFolder` where it needs a
+library's file, `.ino`, Snap `.xml`.
+
+- **In its own language** the program is normalized, as the editor's Normalize does it; running never normalizes. Several
+  modules are written as one program (`mergeModules`), since they use each other's names and only read together. A program
+  that does not read is saved as typed, and a Snap project as it is.
+- **Into another language** it is converted as a language switch converts it (`convertToLanguage`), so a download fails
+  where the switch is blocked, for the same reason.
+- **The button says beforehand** what changes (`ProgramDownload.consequence`), with the sign and tooltip of a language
+  tab ([controls and layout](../lookandfeel/controls-and-layout.md)).
+- **A text the workbook's author wrote** (a reference sketch) is saved as typed (`ProgramDownload.asTyped`) and keeps its
+  comments and layout.
+
+ Eva commits the editor's drafts first, as a switch does; while drafts stay behind it saves nothing, as the file
 would not hold what the editor shows. Why nothing was saved stands in Eva's
 [notices row](../lookandfeel/messages.md#notices-row-after-an-action) and, in an exercise's Code row, beside the buttons
 (`ProjectDownloadSpec`, `EvaEditorSpec`).

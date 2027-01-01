@@ -31,6 +31,10 @@ enum BeIntrinsic derives upickle.default.ReadWriter {
   /** A new list of the items from a start position up to an end position (exclusive), both within the list. */
   @key("ListSlice") case ListSlice
   @key("Turtle") case Turtle
+  /** The end of a turtle program, where Python keeps its window open (`turtle.done()`): it draws nothing, and elsewhere the
+    * drawing stays anyway.
+    */
+  @key("TurtleDone") case TurtleDone
   /** The Arduino library ([[it.evadid.vm.modules.ArduinoFunctionality]]): its operations by method name. */
   @key("Arduino") case Arduino
   /** The robot library ([[it.evadid.vm.modules.RobotFunctionality]]): its operations by method name. */

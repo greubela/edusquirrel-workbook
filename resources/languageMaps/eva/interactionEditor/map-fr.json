@@ -829,6 +829,7 @@
   "Message-Pattern-python-remove-main-guard": "La garde main if __name__ == \\\"__main__\\\": devient du code de module.",
   "Message-Pattern-python-unsupported-expression": "Une expression sans forme commune devient une partie non prise en charge.",
   "Message-Pattern-python-unsupported-statement": "Une définition ou instruction sans forme commune devient une partie non prise en charge.",
+  "Message-Pattern-turtle-done-left-out": {"template": "En Python, turtle.done() garde la fenêtre ouverte. En _ le dessin reste affiché de lui-même : la commande est supprimée."},
   "Message-Pattern-snap-comments-without-block": "Snap affiche un commentaire sur le bloc qui le suit : les commentaires sans bloc ne sont pas convertis.",
   "Message-Pattern-snap-comparison-chain": "Une comparaison de plus de deux valeurs, a < b < c, devient (a < b) et (b < c).",
   "Message-Pattern-snap-green-flag-scripts-in-order": "Plusieurs scripts du drapeau vert deviennent un programme qui les exécute l’un après l’autre ; Snap les exécute en même temps.",

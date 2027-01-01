@@ -15,8 +15,8 @@ rule" ([AGENTS.md](../../../AGENTS.md#golden-rules)). Work with its own design l
 - **What a library call means per language.** Reading and writing take constants, known unsupported calls, set
   algebra, list functions and removals and Java's `repeat` from the themes. Still by language: `str()` of a text in
   `CallBinding.builtinFunction` (Python reports it, Snap drops it silently for its `join`) and Snap's `for each` over a
-  value of unknown type in `ParsedProgramBuilder` (both would be flags for one language each). Built-in names are reserved
-  on reading (`SharedOperations.reservedNames`), but only after lowering: Python's lowering still asks whether the
+  value of unknown type in `ParsedProgramBuilder` (both would be flags for one language each). Own definitions named like a
+  built-in are reported (`SourceNames.taken`), but Python's lowering still asks whether the
   program defines a called name itself (`PythonToNeutral.ownCallables`) before it reports a known unsupported call.
 - **Turtle segments and drawing comparison.** A drawn segment exists as `geometry.Line`, `TurtleGraphic.Movement`,
   `TurtleDrawingComparison.Segment`, the client's `LineToRender` and `RenderedLine`, and a private `Point` in

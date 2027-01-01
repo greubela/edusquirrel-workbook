@@ -70,23 +70,23 @@ object KnownDependencies {
   val workbookHelper: BeDependency = BeDependency(BeEntityName.fromLiteral("WorkbookHelper"),
     Map(python("workbook_helper", LibraryTexts.Python.workbook_helper, Origin.Delivered), java("WorkbookHelper", LibraryTexts.Java.WorkbookHelper)))
 
-  /** One library: its persisted name (an explicit literal, not derived from code) and the intrinsic its functions have where
+  /** One library: its persisted name (an explicit literal, not derived from code) and the intrinsics its functions have where
     * they are its own, which a program has only when it depends on it ([[provides]]); what the other libraries offer every
     * program has. Entries are in registry order.
     */
-  private final case class Entry(persistedName: String, dependency: BeDependency, own: Option[BeIntrinsic] = None) extends Persisted
+  private final case class Entry(persistedName: String, dependency: BeDependency, own: BeIntrinsic*) extends Persisted
 
   /** The libraries, saved by name; they are values, not singletons, so they are registered here. */
   private val registry: PersistedNames[Entry] = PersistedNames(Seq(
-    Entry("Turtle", turtle, Some(BeIntrinsic.Turtle)),
-    Entry("FetchText", fetchText, Some(BeIntrinsic.FetchText)),
+    Entry("Turtle", turtle, BeIntrinsic.Turtle, BeIntrinsic.TurtleDone),
+    Entry("FetchText", fetchText, BeIntrinsic.FetchText),
     Entry("WorkbookHelper", workbookHelper),
     Entry("Math", math),
     Entry("Random", random),
     Entry("System", system),
     Entry("Streams", streams),
-    Entry("Arduino", arduino, Some(BeIntrinsic.Arduino)),
-    Entry("Robot", robot, Some(BeIntrinsic.Robot))))
+    Entry("Arduino", arduino, BeIntrinsic.Arduino),
+    Entry("Robot", robot, BeIntrinsic.Robot)))
 
   private def entries: Seq[Entry] = registry.all
 
