@@ -157,6 +157,8 @@ class JppWorkbookSpec extends FunSuite {
       |        isbn = ""
       |        for block in blocks:
       |            isbn += block
+      |    if len(isbn) != 13:
+      |        return "invalid delimiter"
       |    if not only_digits(isbn):
       |        return "invalid character"
       |    if weighted_sum(isbn) % 10 != 0:

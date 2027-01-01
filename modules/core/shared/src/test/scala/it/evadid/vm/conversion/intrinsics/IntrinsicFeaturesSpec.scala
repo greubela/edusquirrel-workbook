@@ -65,7 +65,10 @@ class IntrinsicFeaturesSpec extends FunSuite {
   }
   test("a table's rows are changed on their own, unlike one row repeated") {
     check("grid = [[0] * 3 for _ in range(2)]\ngrid[0][1] = 5\nprint(grid[0][1])\nprint(grid[1][1])\nprint(len(grid[1]))\n", "5\n0\n3\n")
-    check("grid = [[0] * 3] * 2\ngrid[0][1] = 5\nprint(grid[1][1])\n", "5\n")
+    val sameRow = "grid = [[0] * 3] * 2\ngrid[0][1] = 5\nprint(grid[1][1])\n"
+    check(sameRow, "5\n", snap = false)
+    val snap = ProgrammingStateConverter.convertToLanguage(ProgramFixtures.python(sameRow).toBeExpression, SnapLanguage)
+    assert(snap.toString.contains("SnapRepeatedList"), snap.toString)
   }
   test("removing a list item returns it as well as changing the list") {
     check("items = [2, 4, 6]\nprint(items.pop(1))\nprint(len(items))\nprint(items[1])\n", "4\n2\n6\n")

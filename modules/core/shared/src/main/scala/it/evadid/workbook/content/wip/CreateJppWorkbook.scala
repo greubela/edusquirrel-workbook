@@ -239,7 +239,8 @@ object CreateJppWorkbook {
     Task("blocks", Seq(
       returns("isbn-blocks", "check_isbn", "['978-3-89721-477-4']" -> "'valid'", "['978 3 89721 477 4']" -> "'valid'", "['ISBN 978 0 321 52565 9']" -> "'valid'",
         "['ISBN 978-0-19-861425-8']" -> "'valid'", "['ISBN 979-3-89721-497-4']" -> "'invalid checksum'"),
-      returns("isbn-blocks-wrong", "check_isbn", "['978-3-89721 477-4']" -> "'invalid delimiter'", "['97-83-89721-477-4']" -> "'invalid delimiter'", "['978-3-89721-47-74']" -> "'invalid delimiter'",
+      returns("isbn-blocks-wrong", "check_isbn", "['12345678901234560']" -> "'invalid delimiter'", "['978-3-897-2-5']" -> "'invalid delimiter'",
+        "['978-3-89721 477-4']" -> "'invalid delimiter'", "['97-83-89721-477-4']" -> "'invalid delimiter'", "['978-3-89721-47-74']" -> "'invalid delimiter'",
         "['978--389721-477-4']" -> "'invalid delimiter'", "['ISBN 97 83 89721 477 4']" -> "'invalid delimiter'")), explained = true, hint = true),
     Task("dialog", Seq(dialog("isbn-dialog", Seq("978-3-89721-477-4", "9783897214775", "exit"),
       "Please insert ISBN: valid Please insert ISBN: invalid checksum Please insert ISBN:")), hint = true)))

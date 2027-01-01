@@ -486,18 +486,24 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
     * literal index of a list counts from its end, `xs[-1]` is `xs[len(xs) - 1]`, unless the receiver would have to be
     * computed twice; a dictionary's key stays as it is.
     */
-  private def indexOf(collection: BeExpression, receiver: NeutralExpression, index: NeutralExpression, fromEnd: Boolean): ParseStep[BeExpression] = {
-    def repeatable(value: NeutralExpression): Boolean = value match {
-      case _: E.Name | E.Self => true
-      case E.Member(inner, _) => repeatable(inner)
-      case _ => false
-    }
-
+  private def indexOf(collection: BeExpression, receiver: NeutralExpression, index: NeutralExpression, fromEnd: Boolean): ParseStep[BeExpression] =
     (collection.staticInformationExpression.staticType, E.wholeNumber(index)) match {
       case (_: ListType | BeDataType.String, Some(position)) if fromEnd && position < 0 && repeatable(receiver) =>
         expression(E.Binary(NeutralOperator.Minus, E.Call(Seq("len"), Seq(receiver)), E.Literal((-position).toString)))
       case _ => expression(index)
     }
+
+  private def repeatable(value: NeutralExpression): Boolean = value match {
+    case _: E.Name | E.Self => true
+    case E.Member(inner, _) => repeatable(inner)
+    case _ => false
+  }
+
+  /** Whether [[indexOf]] leaves `bound` (Python) a negative number, which counts from the end in Python alone. */
+  private def staysFromEnd(receiver: NeutralExpression, bound: NeutralExpression): Boolean = (bound, E.wholeNumber(bound)) match {
+    case (_, Some(position)) => position < 0 && !repeatable(receiver)
+    case (E.Unary(NeutralOperator.Minus, _), None) => true
+    case _ => false
   }
 
   /** Operators that also take lists, sets and dictionaries as they did before collections were typed: comparing them and
@@ -608,6 +614,8 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
     } yield call
     case E.Member(receiver, name) => calls.memberAccess(receiver, name)
     case E.Construct(className, values) => arguments(values).flatMap(calls.construct(className, _))
+    case E.ListOperation(NeutralListOperation.Slice, receiver, Seq(start, end), written, true) if Seq(start, end).exists(staysFromEnd(receiver, _)) =>
+      located(BeExpressionUnsupported(written.fold(s"${describe(receiver)}[...:...]")(_._1), Some(language), UnsupportedReason.SliceFromEnd), written.map(_._2))
     case E.ListOperation(NeutralListOperation.Slice, receiver, Seq(start, end), written, fromEnd) => for {
       list <- expression(receiver)
       from <- indexOf(list, receiver, start, fromEnd)
