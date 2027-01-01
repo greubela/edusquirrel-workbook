@@ -115,7 +115,7 @@
     "markdown": "| Merkmal | Beschreibung |\n| --- | --- |\n| unpersönliche Ansprache | Da die Nachricht an möglichst viele Menschen versendet wird, werden zu Beginn allgemeine Anreden wie „Liebe/r Kunde/in“ gewählt. |\n| ungewohnte Absender | Da die Mail von einem Betrüger kommt, hat die einen anderen Absender-Namen und E-Mail-Adresse, z.B. „gewinnspiel@gmx.de“ |\n| verdächtige Links | Auch die Links führen nicht zu Webseiten mit komischen Namen, z.B. „lotto123.ru/gewinn“ |\n| Aufforderung zur Preisgabe sensibler Daten | In der E-Mail bzw. auf der Webseite wird man aufgefordert, sensible Daten wie Passwort oder Kontonummer anzugeben. |\n| emotionaler Druck | Um die Opfer zum Handeln zu bewegen, wird in den Nachrichten oft Druck aufgebaut: „Konto gesperrt“ oder „Gewinn abholen“ |\n| Rechtschreib- und Grammatikfehler | Häufig werden Phishing-Nachrichten aus anderen Sprachen übersetzt. Deshalb können sprachliche Fehler ein Indiz für betrügerische Nachrichten sein. |"
   },
   "s1MatchTitle": "Merkmale in einer E-Mail",
-  "s1MatchTask": {"markdown": "**Ordne** die Merkmale den Elementen der E-Mail zu."},
+  "s1MatchTask": {"markdown": "**Ordne** die Merkmale den Elementen der E-Mail **zu**."},
   "s1MatchMail": {
     "image": "phishing/heft/mail-merkmale.png",
     "caption": "Die Kästen 1 bis 6 zeigen auf Elemente der E-Mail",
@@ -163,7 +163,7 @@
     "markdown": "Wir besitzen bei verschiedenen Online-Diensten Konten. Diese enthalten häufig personenbezogene Daten von uns. Damit nicht eine beliebige Person Zugriff auf diese Daten hat, wollen Online-Dienste einen Nachweis, dass wir wirklich wir sind. Diese Nachweise heißen ***Credentials***. Sie dienen der Bestätigung der Identität. Dabei nennt man die Überprüfung von Credentials ***Authentifizierung.*** Die häufigste Form von Credentials im Internet sind **Passwörter.**\n\nMan kann zwischen verschiedenen **Arten von Credentials** unterscheiden, z.B.\n\n- **Wissen** („*knowledge*“) – Etwas, das die Person weiß, also im Kopf hat\n- **Besitz** („*ownership*“) – Etwas, das die Person physisch besitzt\n- **Sein** („*inherence*“) – Etwas, das die Person auszeichnet (z.B. ein körperliches Merkmal)"
   },
   "s2MethodsTitle": "Arten von Credentials",
-  "s2MethodsTask": {"markdown": "**Ordne** die folgenden Authentifizierungsmethoden den verschiedenen Arten von Credentials zu. **Kreuze an**."},
+  "s2MethodsTask": {"markdown": "**Ordne** die folgenden Authentifizierungsmethoden den verschiedenen Arten von Credentials **zu**. **Kreuze an**."},
   "s2Password": "Passwort",
   "s2Fingerprint": "Fingerabdruck",
   "s2AppConfirmation": "Bestätigung per App¹",
@@ -173,7 +173,7 @@
     "markdown": "¹ *Bestätigung per App:* Hier wird eine Benachrichtigung an ein Mobilgerät (z.B. Handy) gesendet. Auf diesem Gerät muss dann die Anmeldung bestätigt werden, z.B. „Warst du das? Ja/ Nein“"
   },
   "s2MoreMethodsTitle": "Weitere Authentifizierungsmethoden",
-  "s2MoreMethodsTask": {"markdown": "**Gib** zwei weitere Authentifizierungsmethoden an."},
+  "s2MoreMethodsTask": {"markdown": "**Gib** zwei weitere Authentifizierungsmethoden **an**."},
   "s2MoreMethods": {
     "markdown": "(Falls dir keine einfallen, **recherchiere**.)\n\n**Beschreibe**, was geprüft wird. **Erkläre**, welche Art von Credential es ist und warum."
   },
@@ -405,7 +405,7 @@
     }
   },
   "w3FindTitle": "Versteckte URLs in E-Mails",
-  "w3FindTask": {"markdown": "**Gib** die verlinkten URLs an, die du in E-Mails gefunden hast."},
+  "w3FindTask": {"markdown": "**Gib** die verlinkten URLs **an**, die du in E-Mails gefunden hast."},
   "w3FindMail1": {
     "markdown": "**E-Mail 1**"
   },
@@ -506,7 +506,7 @@
     "markdown": "| Zeichen | Code | Zeichen | Code | Zeichen | Code |\n| --- | --- | --- | --- | --- | --- |\n| A | 65 | J | 74 | S | 83 |\n| B | 66 | K | 75 | T | 84 |\n| C | 67 | L | 76 | U | 85 |\n| D | 68 | M | 77 | V | 86 |\n| E | 69 | N | 78 | W | 87 |\n| F | 70 | O | 79 | X | 88 |\n| G | 71 | P | 80 | Y | 89 |\n| H | 72 | Q | 81 | Z | 90 |\n| I | 73 | R | 82 | Leerzeichen | 32 |"
   },
   "t2NameTitle": "Dein Vorname im ASCII-Code",
-  "t2NameTask": {"markdown": "**Gib** deinen Vornamen im ASCII-Code an."},
+  "t2NameTask": {"markdown": "**Gib** deinen Vornamen im ASCII-Code **an**."},
   "t2Name": "(Benutze nur Großbuchstaben)",
   "t2DecodeLead": {
     "markdown": "Hier ist eine erweiterte ASCII-Liste mit allen Zeichen und den entsprechenden Zahlen.\n\n[https://www.ibm.com/docs/de/aix/7.3.0?topic=adapters-ascii-decimal-hexadecimal-octal-binary-conversion-table](https://www.ibm.com/docs/de/aix/7.3.0?topic=adapters-ascii-decimal-hexadecimal-octal-binary-conversion-table)\n\n(Hinweis: Wie angedeutet kann man Zahlen in verschiedenen Zahlensystemen darstellen. Unser „alltägliches“ Zahlensystem heißt Dezimal- oder auch Zehnersystem. Das liegt daran, dass wir zehn Ziffern, nämlich 0 bis 9, verwenden.)"
@@ -591,7 +591,7 @@
     "markdown": "Um diese Art des Angriffes zu verhindern, wird heutzutage meist eine erweiterte Form des Standard-HTTP verwendet: https. Das „s“ steht für „Secure“ und bedeutet, dass die Datenübertragung verschlüsselt ist. Ein\\*e Mitleser\\*in sieht statt des Klartextes eine komplexe, unlesbare Zeichenkette. Gute Verschlüsselungen sind stark, sodass sich der Klartext auch mit viel Rechenleistung von Unbefugten praktisch nicht wiederherstellen lässt. Ob eine Webseite verschlüsselt ist, wird dir in deinem Browser auch durch ein Symbol angezeigt."
   },
   "t1EncryptedTitle": "Verschlüsselt oder nicht?",
-  "t1EncryptedTask": {"markdown": "**Gib** an, ob die Webseiten der gegebenen URLs verschlüsselt sind."},
+  "t1EncryptedTask": {"markdown": "**Gib an**, ob die Webseiten der gegebenen URLs verschlüsselt sind."},
   "t1AddressBar3": {
     "image": "phishing/heft/t1-adresszeile-lieferando.png",
     "caption": "URL 3",
@@ -825,7 +825,7 @@
   },
   "v4BsiLead": "Das Bundesamt für Sicherheit in der Informationstechnik (BSI) veröffentlichte zur Aufklärung typische Nachrichten, die während der Phishing-Welle versendet wurden.",
   "v4PropertiesTitle": "Typische Eigenschaften der Nachrichten",
-  "v4PropertiesTask": {"markdown": "**Gib** je drei Eigenschaften dieser Nachrichten an, die typisch für einen Phishing-Angriff sind."},
+  "v4PropertiesTask": {"markdown": "**Gib** je drei Eigenschaften dieser Nachrichten **an**, die typisch für einen Phishing-Angriff sind."},
   "v4BsiMessage1": {
     "image": "phishing/heft/v4-bsi-nachricht-1.png",
     "caption": "Nachricht 1",
