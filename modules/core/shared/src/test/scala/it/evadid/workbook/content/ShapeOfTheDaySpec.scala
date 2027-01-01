@@ -1,10 +1,12 @@
 package it.evadid.workbook.content
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
+import it.evadid.core.datastructures.language.{MessageArg, MessageText}
 import it.evadid.vm.execution.{ExecutionOutcome, ProgramRun}
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.abstractions.ElementId
 import it.evadid.workbook.content.SingleExercise.Address
+import it.evadid.workbook.content.shapes.ShapeExercise
 import it.evadid.workbook.elements.structure.ExerciseSelection
 import munit.FunSuite
 
@@ -31,6 +33,15 @@ class ShapeOfTheDaySpec extends FunSuite {
       assert(run.completedTurtleCommands.nonEmpty, exercise.elementId.text)
       assert(exercise.shapeGraders.nonEmpty, exercise.elementId.text)
     }
+  }
+
+  test("a title shows a measure between whole numbers as a fraction") {
+    def measures(shown: Double) = ShapeExercise.measured("name", "sunflower", shown)(_ => "").title match {
+      case MessageText.Entry(_, arguments) => arguments
+      case other => fail(other.toString)
+    }
+
+    assertEquals(Seq(137.508, 1.41421, 72.0).map(measures), Seq("137 1/2", "1 4/10", "72").map(text => Vector(MessageArg.Code(text))))
   }
 
   test("the page shows the asked day up to today, else today, and a day without exercise gives way to the first day") {

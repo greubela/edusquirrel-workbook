@@ -44,9 +44,18 @@ private[content] object ShapeExercise {
   def measured[N, K](name: String, titleName: String, first: N, second: K)(solution: (N, K) => String): Choice =
     recreate(name, titleName, solution(first, second), Some(s"${shown(first)}/${shown(second)}"))
 
-  /** A measure as the title shows it: an angle like 137.508 with one decimal. */
+  /** A measure as the title shows it: one that is no whole number in tenths, as a fraction learners read at a glance
+    * (137.508 as "137 1/2", 1.4 as "1 4/10").
+    */
   private def shown(measure: Any): String = measure match {
-    case decimal: Double => (math.round(decimal * 10) / 10.0).toString
+    case decimal: Double =>
+      val tenths = math.round(decimal * 10)
+      val fraction = tenths % 10 match {
+        case 0 => ""
+        case 5 => " 1/2"
+        case rest => s" $rest/10"
+      }
+      s"${tenths / 10}$fraction"
     case other => other.toString
   }
 }
