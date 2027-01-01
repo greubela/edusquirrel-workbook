@@ -415,7 +415,20 @@
   "turtleWhileT2S2Explanation": {
     "markdown": "The mathematical comparison operator used in the condition of the loop in line 6 is `<`, which stands for 'less than'. The condition `laenge < 200` means that the loop runs as long as the value of the variable `laenge` is less than `200`."
   },
-  "turtleWhileT2S3Task": "Describe what line 9 of the code does.",
+  "turtleWhileT2S3Task": {
+    "markdown": "Fill in the table: Which value does `laenge` have in each pass before and after line 9?"
+  },
+  "turtleWhileT2S3RowHeader": "Pass",
+  "turtleWhileT2S3Row0": "1st",
+  "turtleWhileT2S3Row1": "2nd",
+  "turtleWhileT2S3Row2": "3rd",
+  "turtleWhileT2S3Row3": "last",
+  "turtleWhileT2S3Column0": {
+    "markdown": "`laenge` before line 9"
+  },
+  "turtleWhileT2S3Column1": {
+    "markdown": "`laenge` after line 9"
+  },
   "turtleWhileT2S3Hint0": "Which mathematical operation is carried out here?",
   "turtleWhileT2S3Hint1": "Which variable is changed in this line?",
   "turtleWhileT2S3Hint2": {
@@ -1280,8 +1293,15 @@
     "markdown": "The output of the `print` function in line 3 is `24`, since this is the first value in the list `reservierungen` (reservations), accessed through the index `0`."
   },
   "listenT0S1Task": {
-    "markdown": "Make a guess about the following outputs in lines 5, 8, 11, 14 and 17. State the output of each `print` function."
+    "markdown": "Make a guess: What does the `print` function output in lines 5, 8, 11, 14 and 17? Write lists the way Python prints them, e.g. `[1, 2, 3]`."
   },
+  "listenT0S1RowHeader": "Line",
+  "listenT0S1Row0": "5",
+  "listenT0S1Row1": "8",
+  "listenT0S1Row2": "11",
+  "listenT0S1Row3": "14",
+  "listenT0S1Row4": "17",
+  "listenT0S1Column0": "Output",
   "listenT0S1Hint0": "If you do not know what the individual methods do, look at the code explanations to the right of the code.",
   "listenT1Title": "Run the code",
   "listenT1S0Task": "Run the code.",
