@@ -463,20 +463,13 @@ private[vm] object BeToJava {
       val passing = Option.when(owner.constructor.isEmpty && hierarchy.construction(owner).inputs.nonEmpty)(hierarchy.constructor(owner))
       val reported = passing.fold(inner)(_ => inner.reporting(JavaWritingPatterns.InheritedConstructorWritten.written(className(owner.name))))
       val (methods, after) = (passing.toList ++ owner.functions).foldLeft((Vector.empty[String], reported)) { case ((done, current), method) =>
-        val (text, next) = function(withoutImplicitSuper(method), current)
+        val (text, next) = function(method, current)
         (done :+ (if hierarchy.overrides(owner, method.signature) then s"@${JavaUnsupported.overrideAnnotation}\n$text" else text), next)
       }
       val superclass = owner.superclass.fold("")(superclass => s" extends ${className(superclass.name)}")
       val groups = Seq(fields.mkString("\n")).filter(_.nonEmpty) ++ methods
       s"${modifier(owner.visibility)}class ${className(owner.name)}$superclass {${if groups.isEmpty then "" else "\n" + indent(groups.mkString("\n\n"))}\n}" ->
         scope.reportedIn(after)
-    }
-
-    /** `constructor` without a first call `super()`, which Java makes anyway. */
-    private def withoutImplicitSuper(constructor: BeDefineFunction): BeDefineFunction = constructor.body.body.span(_.isInstanceOf[BeSingleLineComment]) match {
-      case (comments, (call: BeFunctionCall) :: rest) if call.callsSuperConstructor && call.arguments.isEmpty =>
-        constructor.copy(body = constructor.body.copy(body = comments ++ rest))
-      case _ => constructor
     }
 
     /** Java's access modifier, with its space; package-private has none. */

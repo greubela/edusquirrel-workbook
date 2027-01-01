@@ -20,7 +20,11 @@ private[conversion] object PythonWrittenForms extends WrittenForms {
 
   val attributeTypeWritten: PatternInfo = PatternInfo("python-attribute-type-written", relevant = true)
 
-  override val patterns: Vector[PatternInfo] = Vector(variableTypeWritten, signatureTypesWritten, attributeTypeWritten, ListIntrinsics.positionWrittenWithLength)
+  /** Relevant: written back, a constructor of a subclass has `super().__init__()` first, which Python does not call silently. */
+  val superConstructorWritten: PatternInfo = PatternInfo("python-super-constructor-written", relevant = true)
+
+  override val patterns: Vector[PatternInfo] = Vector(variableTypeWritten, signatureTypesWritten, attributeTypeWritten, superConstructorWritten,
+    ListIntrinsics.positionWrittenWithLength)
 
   override def taken(value: BeExpression, wanted: BeDataType): Option[PatternInfo] = None
 
@@ -44,6 +48,13 @@ private[conversion] object PythonWrittenForms extends WrittenForms {
       attributeTypeWritten.copy(description =
         Messages("PythonAttributeTypeWritten", Messages.code(name), Messages.code(owner), Messages.code(s"$name: $spelled")))
     }
+
+  override def superConstructorCalled(owner: String, runs: Option[String]): Option[PatternInfo] = {
+    // An argument, since a template reads each `_` as a place for one.
+    val call = Messages.code("super().__init__()")
+    Some(superConstructorWritten.copy(description = runs.fold(Messages("PythonSuperConstructorWritten", Messages.code(owner), call))(superclass =>
+      Messages("PythonSuperConstructorRuns", Messages.code(owner), call, Messages.code(superclass)))))
+  }
 
   private val names = PythonNames(English)
 

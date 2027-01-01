@@ -121,23 +121,6 @@ private[conversion] object RedundantParenthesesLeftOut extends JavaTreePattern("
     Function.unlift(node => Some(leftOut(node)).filter(_ != node))
 }
 
-/** `super();` at the start of a constructor, which Java calls there anyway: the writer leaves it out. Relevant: written back
-  * without it.
-  */
-private[conversion] object ImplicitSuperCallLeftOut extends JavaTreePattern("java-implicit-super-call-left-out", relevant = true) {
-  private def withoutCall(body: JavaBlock[Normalized]): Option[JavaBlock[Normalized]] = body.statements.span(_.isTrivia) match {
-    case (comments, JavaExpressionStatement(_, JavaConstructorCall(_, true, Vector())) +: rest) => Some(body.copy(statements = comments ++ rest))
-    case _ => None
-  }
-
-  override protected def rewrite(program: Program[JavaCompilationUnit[Normalized]]): PartialFunction[JavaAstElement[Normalized], JavaAstElement[Normalized]] =
-    Function.unlift {
-      case constructor: JavaMethodDef[Normalized] if constructor.isConstructor =>
-        constructor.body.flatMap(withoutCall).map(body => constructor.copy(body = Some(body)))
-      case _ => None
-    }
-}
-
 /** A `for` loop that does not count ([[JavaCountingLoops.header]]), e.g. `for (int i = 0; i != 3; i++)` or one without a
   * condition, is read as its initialisation and a while loop that ends with the updates ([[JavaToNeutral]] lowers it so).
   * This pattern only reports it at the loop, as the tree keeps the `for` until lowering. Relevant: written back, it is a
