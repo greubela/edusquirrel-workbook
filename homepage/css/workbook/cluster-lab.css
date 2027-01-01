@@ -15,7 +15,6 @@
 .step-panel__frame .point-plot { width: min(100%, 60vh * var(--point-plot-ratio)); margin-inline: auto; }
 .point-plot__tick, .point-plot__label { fill: var(--color-text-secondary); font: inherit; }
 .point-plot__tick { font-size: var(--font-size-sm); }
-
 .point-plot__grid { stroke: var(--color-border-soft); stroke-width: 1px; }
 .point-plot__axis { stroke: var(--color-text-secondary); stroke-width: var(--plot-stroke-width); }
 .point-plot__regions { opacity: 0.16; image-rendering: auto; }
