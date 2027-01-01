@@ -50,6 +50,20 @@ class ElkGraphSpec extends FunSuite {
     }
   }
 
+  test("a compacted line keeps half a gap from the boxes it passes") {
+    val edges = Seq(0 -> 1, 0 -> 2, 1 -> 3, 2 -> 3, 1 -> 5, 2 -> 4, 3 -> 5, 4 -> 6, 5 -> 6, 6 -> 7, 6 -> 8, 7 -> 9, 8 -> 9, 9 -> 10, 8 -> 10, 10 -> 11, 10 -> 12)
+    val sections = ElkGraph("graph", (0 to 12).map(node => ElkNode(s"$node", 24, 56, Seq(ElkPort(s"$node:both")))),
+      edges.map((from, to) => ElkEdge(s"$from-$to", if Set(0, 6)(from) then s"$from:both" else s"$from", s"$to")))
+    val flat = GraphSpacing(gap = 42, headRoom = 12, trackGap = 6)
+    val drawing = CompactLayout(LayeredLayout(flat), flat).draw(sections, 1000)
+    for { edge <- drawing.edges; (from, to) <- edge.section.toSeq.flatMap(section => section.points.zip(section.points.tail)) if from.x == to.x
+          box <- drawing.children if box != drawing.nodeAt(edge.source) && box.id != edge.target; bounds <- box.bounds } do {
+      val room = flat.gap / 2 - 0.1
+      val beside = Bounds(Point(bounds.startX - room, bounds.startY), Dimension(bounds.dimension.width + 2 * room, bounds.dimension.height))
+      assert(!overlap(Bounds.thatContainsAll(Seq(from, to)), beside), s"${edge.id} passes ${box.id}")
+    }
+  }
+
   test("a linear program is solved, from an invalid start too, and has no solution where its bounds contradict or leave no greatest") {
     import LinearProgram.Bound
     // At most 4 in sum, the second at least 1 and at most 3, twice the second worth more than the first.
