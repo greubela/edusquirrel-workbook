@@ -73,25 +73,21 @@ object PreviewTurns {
     waiting.turn.future
   }
 
-  /** Removes `waiting`; its element keeps its nearness and size while it waits for another turn (its image drawn, its
-    * board next). The observer lets it go in the next [[schedule]], which runs outside Airstream transactions.
+  /** Removes `waiting`. What the observer reported on its element stays until [[schedule]] lets the element go: an element
+    * that waits again before that is still observed, so no new report would come.
     */
   private def leave(waiting: Waiting): Unit =
-    queue.update { state =>
-      val rest = state.waiting.filterNot(_ eq waiting)
-      if rest.exists(_.element eq waiting.element) then state.copy(waiting = rest)
-      else state.copy(waiting = rest, near = state.near - waiting.element, sizes = state.sizes - waiting.element)
-    }
+    queue.update(state => state.copy(waiting = state.waiting.filterNot(_ eq waiting)))
 
-  /** Grants the next turn in a later task: a preview in sight in the next one, else one in idle time. Runs only in
-    * browser callbacks, outside Airstream transactions, so that the queue it reads is current. With only improvements
-    * out of sight waiting, nothing is scheduled until one comes into sight.
+  /** Lets go of elements that no longer wait, then grants the next turn in a later task: a preview in sight in the next
+    * one, else one in idle time. Runs only in browser callbacks, outside Airstream transactions, so that the queue it
+    * reads is current. With only improvements out of sight waiting, nothing is scheduled until one comes into sight.
     */
   private def schedule(): Unit = {
     val released = queue.now().observed -- queue.now().waiting.map(_.element)
     if released.nonEmpty then {
       observer.foreach(observing => released.foreach(observing.unobserve))
-      queue.update(state => state.copy(observed = state.observed -- released))
+      queue.update(state => state.copy(near = state.near -- released, sizes = state.sizes -- released, observed = state.observed -- released))
     }
     val state = queue.now()
     if !state.scheduled then

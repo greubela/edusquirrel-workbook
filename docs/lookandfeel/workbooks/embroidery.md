@@ -36,8 +36,9 @@ The programs come from `EmbroideryExplorations`; the TurtleStitch projects they 
 ## Conditionals and recursion
 
 Before the stitching chapter, chapter 5 adds modulo and conditional patterns and chapter 6 recursion: a function that
-calls itself (6.1, a spiral to predict, as the Koch curve's picture and program belong to the next exercises), the Koch curve and its snowflake (6.2, 6.3) and a branching star (6.4). The targets of the workbook's
-own patterns are turtle geometry (`EmbroideryTargets`). Supplied examples and learner exercises have distinct initial states.
+calls itself (6.1, a spiral to predict, as the Koch curve's picture and program belong to the next exercises), the Koch
+curve and its snowflake (6.2, 6.3) and a branching star (6.4). The targets of the workbook's own patterns are turtle
+geometry (`EmbroideryTargets`). Supplied examples and learner exercises have distinct initial states.
 
 The Koch curve and the snowflake are the exercises of the Monks workbook, built once for both
 ([shared exercises](../../architecture/workbook-catalog-and-language-cache.md#exercises-shared-between-workbooks)): a
