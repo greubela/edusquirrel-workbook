@@ -81,7 +81,7 @@ class SnapCodeEditorSyncSpec extends EditorDomSuite {
     SnapCodeEditor(logger, state, SnapCodeEditorConfig.Testing, impl, Val("loading"), language)
 
   private def snapPreview(state: Var[ProgrammingState], impl: SnapCodeEditorImpl, language: Signal[HumanLanguage] = Val(English)) =
-    SnapPreviewEditor(state.signal, SnapCodeEditorConfig.Testing, impl, language)
+    SnapPreviewEditor(state.signal.map(current => scala.util.Try(current.toSnapXml).toOption), SnapCodeEditorConfig.Testing, impl, language)
 
   test("the editor binds the answer as its Snap project and drops writes once it is no longer Snap") {
     val state = Var[ProgrammingState](ProgrammingStateSnapStructured.mini)

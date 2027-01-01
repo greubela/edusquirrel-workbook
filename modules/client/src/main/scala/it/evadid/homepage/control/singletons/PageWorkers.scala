@@ -1,5 +1,7 @@
 package it.evadid.homepage.control.singletons
 
+import it.evadid.workbook.interactions.programming.forms.{ProgramFormCommands, ProgramForms}
+import it.evadid.homepage.control.singletons.PageWorkers
 import it.evadid.workbook.registry.Commands.given
 import it.evadid.distribution.clients.{SharedWorkerExecutionClient, WebWorkerExecutionClient}
 import it.evadid.facades.Workers
@@ -9,6 +11,7 @@ import it.evadid.vm.worker.WorkerCommands
 import it.evadid.workbook.abstractions.ExecutionWorker
 
 import scala.concurrent.duration.FiniteDuration
+import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.scalajs.js
 
 /** The workbook workers (`worker.js`) of one page state ([[it.evadid.homepage.control.model.FullInfo]]): the worker
@@ -47,9 +50,10 @@ object PageWorkers {
   def create(timeoutMilliseconds: Double): WebWorkerExecutionClient =
     WebWorkerExecutionClient(ClientRuntimeConfig.workerUrl, timeoutMilliseconds)
 
-  /** Static analysis and parsing for every editor and preview of the page. It does not depend on the user, and the
-    * renderers that use it ([[it.evadid.homepage.control.analysis.ProgramAnalyzer.shared]])
-    * have no page state, so all page states share it.
+  /** Programs in the forms the page's editors and previews show, made by a worker of their own. They do not depend on the
+    * user, and some renderers that use them have no page state, so all page states share them. Where the environment has
+    * no `Worker`, the page makes them itself, as they are the same.
     */
-  lazy val analysis: SharedWorkerExecutionClient = SharedWorkerExecutionClient(() => create(timeoutMilliseconds = 30000))
+  lazy val programForms: ProgramForms = ProgramForms(
+    if available then SharedWorkerExecutionClient(() => create(timeoutMilliseconds = 30000)) else ProgramFormCommands.execution)
 }

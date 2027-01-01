@@ -1,20 +1,19 @@
-package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch
+package it.evadid.workbook.interactions.programming.programmingExerciseTurtle
 
 import it.evadid.vm.execution.turtle.TurtleCommand
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleScene
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleScene.{LineResult, RenderedAngle, RenderedLine}
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{ShapeComparison, TurtleGradingLogic}
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGradingLogic.{CheckedDrawing, TurtleDrawingProblem}
+import upickle.default.ReadWriter
 
-/** The boards' scenes of turtle drawings. Limits, tolerance and verdict are core's ([[TurtleGradingLogic.assess]],
-  * [[TurtleGradingLogic.checked]]); a drawing core rejects has no scene but the problem to show instead.
+/** The scenes of turtle drawings that views show. Limits, tolerance and verdict are the graders' ([[TurtleGradingLogic.assess]],
+  * [[TurtleGradingLogic.checked]]); a drawing they reject has no scene but the problem to show instead.
   */
 object TurtleDrawingScenes {
   /** A comparison with its target as the graders judge it: `matches` is their verdict, `scene` shows it. `ownColors`
     * shows the same drawing over the target in the colors its program drew it in, where that set any but ink.
     */
-  final case class Assessment(matches: Boolean, scene: TurtleScene, ownColors: Option[TurtleScene])
+  final case class Assessment(matches: Boolean, scene: TurtleScene, ownColors: Option[TurtleScene]) derives ReadWriter
 
   def assess(commands: Seq[TurtleCommand[Double]], target: TurtleGraphic, comparison: ShapeComparison)
   : Either[TurtleDrawingProblem, Assessment] =

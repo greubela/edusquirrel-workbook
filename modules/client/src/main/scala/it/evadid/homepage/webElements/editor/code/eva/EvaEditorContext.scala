@@ -1,11 +1,12 @@
 package it.evadid.homepage.webElements.editor.code.eva
 
+import it.evadid.homepage.control.singletons.PageWorkers
 import it.evadid.vm.diagnostics.Diagnostic
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.homepage.webElements.editor.code.EditorMode
 import it.evadid.homepage.webElements.editor.code.eva.program.ProgramRunState
-import it.evadid.homepage.control.analysis.ProgramAnalyzer
+import it.evadid.workbook.interactions.programming.forms.ProgramForms
 import it.evadid.homepage.webElements.editor.code.eva.debug.SteppedRuns
 import it.evadid.homepage.webElements.editor.code.eva.live.LiveSession
 import it.evadid.core.util.logging.Logger
@@ -20,7 +21,7 @@ import it.evadid.vm.conversion.layer.StructurePath
   * from one of its main methods, chosen in an editor by its green flag, and shows the run; none without a way to run it.
   * `run` is whether what running executes (the answer as committing the drafts first writes it) can run
   * ([[ProgramRunState]]): Run, the green flags and `runMain` follow it. `normalized` is told the answer an editor's
-  * commit button normalized and how, for Eva's notices row. `analyzer` is Eva's, which its editors share.
+  * commit button normalized and how, for Eva's notices row. `forms` is Eva's, which its editors share.
   * `languageSwitches` are Eva's tab switches by language, each showing the answer in that language with a definition
   * selected ([[EditorMode.switchLanguageCallback]]), read when an editor is created; `target` is the language and
   * definition the last such switch chose. `views` are the views a tab may show instead of
@@ -35,7 +36,7 @@ final case class EvaEditorContext(
     runMain: Option[StructurePath => Unit] = None,
     run: Signal[ProgramRunState.Shown] = Val(ProgramRunState.Shown.ready),
     normalized: (ProgrammingState, Normalization) => Unit = (_, _) => (),
-    analyzer: ProgramAnalyzer = ProgramAnalyzer.shared,
+    forms: ProgramForms = PageWorkers.programForms,
     languageSwitches: () => Map[ProgrammingLanguage, StructurePath => Unit] = () => Map.empty,
     target: Signal[Option[EvaEditorContext.ShownIn]] = Val(None),
     views: EvaEditorContext.Views = EvaEditorContext.Views()

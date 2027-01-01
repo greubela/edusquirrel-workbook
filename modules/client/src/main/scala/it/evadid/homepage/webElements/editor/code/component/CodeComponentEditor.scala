@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.component
 
+import it.evadid.homepage.control.singletons.PageWorkers
 import it.evadid.vm.diagnostics.Diagnostic
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.homepage.webElements.editor.commits.DraftCommits
@@ -12,7 +13,7 @@ import it.evadid.homepage.webElements.editor.code.eva.{EditorAppearance, CommitP
 import it.evadid.homepage.webElements.editor.codemirror.{CodeEditorClicks, CodeMirrorEditor}
 import it.evadid.homepage.webElements.editor.code.component.CodeComponentLabels.Key
 import it.evadid.homepage.webElements.editor.code.eva.program.ProgramRunState
-import it.evadid.homepage.control.analysis.ProgramAnalyzer
+import it.evadid.workbook.interactions.programming.forms.ProgramForms
 import it.evadid.workbook.session.user.{FractionalCodeEditorConfig, FractionalEditorMode as Mode}
 import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfigVars.modeVar
 import it.evadid.core.util.logging.Logger
@@ -52,7 +53,7 @@ final class CodeComponentEditor(
     appearance: Option[EditorAppearance] = None,
     config: Var[FractionalCodeEditorConfig] = Var(FractionalCodeEditorConfig.Default),
     conversionFailure: Signal[Option[(Diagnostic, String)]] = Val(None),
-    analyzer: ProgramAnalyzer = ProgramAnalyzer.shared,
+    forms: ProgramForms = PageWorkers.programForms,
 
     /** The latest conversion analysis of what a forced commit writes: what reading it into the shared tree changes. */
     conversion: Signal[Option[EvaConversionController.Analysed]] = Val(None),
@@ -119,7 +120,7 @@ final class CodeComponentEditor(
     */
   val state: Var[CodeComponentEditorState] = Var(CodeComponentCommits.opened(answer, central))
 
-  private[code] val analysis = CodeComponentAnalysis(state.signal, analyzer, labels.messages)
+  private[code] val analysis = CodeComponentAnalysis(state.signal, forms, labels.messages)
   private val structureReady = analysis.structureReady
   private val marking = UncommittedMarks(state.signal, conversion, labels.messages,
     labels(Key.Intrinsics), config.signal.map(_.showSilentWarnings).distinct)

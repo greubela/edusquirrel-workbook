@@ -42,7 +42,7 @@ class StepPanelsDomSpec extends EditorDomSuite {
 
   test("the turtle panel replays the commands of the bound answer and follows changes") {
     val state: Var[ProgrammingState] = Var(ProgramFixtures.python("forward(100)\nright(90)\nforward(50)\n"))
-    val panel = new TurtleStepPanel(state.signal, text, status, 50.millis, it.evadid.homepage.control.analysis.LocalWorker.analyzer()).getDomElement()
+    val panel = new TurtleStepPanel(state.signal, text, status, 50.millis, it.evadid.homepage.control.analysis.LocalWorker.programForms()).getDomElement()
     val close = mount(panel)
     val root = panel.ref
     (for {

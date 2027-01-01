@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.eva
 
+import it.evadid.homepage.control.singletons.PageWorkers
 import it.evadid.vm.diagnostics.Diagnostic
 import it.evadid.vm.conversion.LanguageProfile
 import it.evadid.vm.execution.{ProgramEntry, ProgramRunRequest, RunnableProgram}
@@ -14,7 +15,7 @@ import it.evadid.homepage.webElements.editor.abstractions.{Editor, EditorSetting
 import it.evadid.homepage.webElements.editor.code.eva.EvaEditorContext.ShownIn
 import it.evadid.homepage.webElements.editor.code.eva.live.LiveSession
 import it.evadid.homepage.webElements.editor.code.eva.program.{ProgramRunState, ProgrammingExecutionPanel}
-import it.evadid.homepage.control.analysis.ProgramAnalyzer
+import it.evadid.workbook.interactions.programming.forms.ProgramForms
 import it.evadid.core.datastructures.state.Loadable
 import it.evadid.vm.conversion.{Consequence, ConversionChange}
 import it.evadid.vm.conversion.layer.StructurePath
@@ -42,7 +43,7 @@ import scala.concurrent.Future
   * other answer in another language than the workbook's is converted to it at once where that changes nothing;
   * otherwise Eva asks whether to convert it, listing every change, or to choose the answer's language for the
   * workbook ([[languageDialog]]). The other tabs
-  * are disabled while `analyzer` analyses what converting the answer (as that commit writes it)
+  * are disabled while `forms` analyses what converting the answer (as that commit writes it)
   * does, at first and on every change (a click meanwhile converts once it arrives), then follow that analysis: a blocked
   * language stays disabled with its reason, one converting with changes is marked with a warning listing them. Run, the green flags and `runMain` follow one [[ProgramRunState]] of what running
   * executes, the answer as that commit writes it: disabled while it is analysed, disabled with the reason while drafts
@@ -62,7 +63,7 @@ final case class EvaEditor(
       * ([[languageDialog]]). Without one, a tab converts the answer directly.
       */
     language: Option[WorkbookLanguage] = None,
-    analyzer: ProgramAnalyzer = ProgramAnalyzer.shared
+    forms: ProgramForms = PageWorkers.programForms
 ) extends Editor[ProgrammingState] {
 
   override def showsHistory: Boolean = environment.history.isDefined
@@ -91,13 +92,13 @@ final case class EvaEditor(
     */
   private val forcedAnswer: Signal[ProgrammingState] =
     preview.combineWith(answer.signal).map((found, answer) => found.fold(answer)(_.written)).distinct
-  private val conversion = EvaConversionController(answer, forcedAnswer, tabsSignal.map(_.map(_.language)), analyzer)
+  private val conversion = EvaConversionController(answer, forcedAnswer, tabsSignal.map(_.map(_.language)), forms)
   /** Whether what running executes can run, which Run, the green flags and `runMain` follow: the forced commit's answer,
     * unless it leaves drafts, warned with what running changes; shown with the code each change changes.
     */
   private val run: Signal[ProgramRunState.Shown] = ProgramRunState.shown(ProgramRunState.of(forcedAnswer,
     preview.map(_.fold(Option(Seq.empty[StructurePath]))(_.leftOnceAnalysed)).distinct,
-    conversion.analysed.map(analysed => ProgramRunState.running(analysed.toVector.flatMap(_.running))).distinct, analyzer),
+    conversion.analysed.map(analysed => ProgramRunState.running(analysed.toVector.flatMap(_.running))).distinct, forms),
     environment.labels, conversion.analysed.map(analysed => (change: ConversionChange) => analysed.flatMap(_.code(change))))
   /** Main methods chosen in the editor (their green flags), run while what running executes can run. */
   private val mainRequests = new EventBus[StructurePath]
@@ -114,7 +115,7 @@ final case class EvaEditor(
   private val context = EvaEditorContext(environment, appearance, conversion.marker, conversion.analysed,
     conversion.commitRequests.mergeWith(environment.commitRequests),
     runMain = environment.trace.map(_ => mainRequests.writer.onNext),
-    run = run, normalized = conversion.normalized, analyzer = analyzer,
+    run = run, normalized = conversion.normalized, forms = forms,
     languageSwitches = () => tabs.map(tab => tab.language -> ((target: StructurePath) => showLanguage(tab.language, target))).toMap,
     target = shown.signal,
     views = EvaEditorContext.Views(view.signal, view.set, environment.steps, live))

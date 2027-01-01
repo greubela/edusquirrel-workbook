@@ -1,5 +1,7 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch
 
+import it.evadid.vm.execution.ProgramEntry
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleDrawingScenes
 import it.evadid.core.util.browser.Polling.pollUntil
 import it.evadid.vm.execution.StaticRuns.*
 
@@ -22,7 +24,6 @@ import munit.FunSuite
 import com.raquo.airstream.state.Var
 import it.evadid.homepage.webElements.UiDomSuite
 import it.evadid.workbook.abstractions.InteractionFormat
-import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.homepage.control.analysis.LocalWorker
 import scala.concurrent.duration.*
 
@@ -70,8 +71,7 @@ class TurtleJsxGraphRendererSpec extends UiDomSuite {
   }
 
   private def previewAssessment(state: ProgrammingState) =
-    CompareShapePreview(pageInfo, Var(state).signal, TurtleGraphic.TurtleGraphicSvgString("M0,0 L12,0"), ShapeComparison())
-      .assessment(ProgramAnalysis.of(state))
+    LocalWorker.programForms().comparison(state, ProgramEntry.start, TurtleGraphic.TurtleGraphicSvgString("M0,0 L12,0"), ShapeComparison())
 
   test("previews compare the analysed commands as graders compare the state") {
     val state = python("forward(12)")
@@ -85,10 +85,12 @@ class TurtleJsxGraphRendererSpec extends UiDomSuite {
   }
 
   test("preview conversion retains Java drafts it cannot display") {
-    List("class Drawing {").foreach { code =>
-      val state = java(code)
-      val fingerprint = reference(state)
-      assert(previewAssessment(state).isLeft)
+    import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
+    val code = "class Drawing {"
+    val state = java(code)
+    val fingerprint = reference(state)
+    previewAssessment(state).map { assessment =>
+      assert(assessment.isLeft)
       assertEquals(reference(state), fingerprint)
       assertEquals(state.toJavaCode, code)
     }
@@ -97,18 +99,22 @@ class TurtleJsxGraphRendererSpec extends UiDomSuite {
   test("shape preview evaluates complete Java classes through the shared expression tree") {
     val code = "class Drawing { static void main(String[] args) { Turtle.forward(12); } }"
     val state = java(code)
-    val assessment = previewAssessment(state).toOption.get
-    assert(assessment.matches)
-    assertEquals(state.toJavaCode, code)
-    val empty = previewAssessment(ProgrammingState.fromRaw("class Drawing { static void main(String[] args) {} }", Java)).toOption.get
-    assert(!empty.matches)
+    import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
+    for {
+      assessment <- previewAssessment(state)
+      empty <- previewAssessment(ProgrammingState.fromRaw("class Drawing { static void main(String[] args) {} }", Java))
+    } yield {
+      assertEquals(assessment.map(_.matches), Right(true))
+      assertEquals(state.toJavaCode, code)
+      assertEquals(empty.map(_.matches), Right(false))
+    }
   }
 
   test("while the program cannot be drawn, the shape preview keeps its last drawing and says why") {
     import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
     val answer = Var[ProgrammingState](python("forward(12)"))
     val element = CompareShapePreview(pageInfo, answer.signal, TurtleGraphic.TurtleGraphicSvgString("M0,0 L12,0"),
-      ShapeComparison(), 20.millis, LocalWorker.analyzer()).getDomElement()
+      ShapeComparison(), 20.millis, LocalWorker.programForms()).getDomElement()
     val close = mount(element)
     val root = element.ref
 
@@ -132,7 +138,7 @@ class TurtleJsxGraphRendererSpec extends UiDomSuite {
     import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
     val answer = Var[ProgrammingState](python("pencolor(\"red\")\nforward(12)"))
     val element = CompareShapePreview(pageInfo, answer.signal, TurtleGraphic.TurtleGraphicSvgString("M0,0 L12,0"),
-      ShapeComparison(), 20.millis, LocalWorker.analyzer()).getDomElement()
+      ShapeComparison(), 20.millis, LocalWorker.programForms()).getDomElement()
     val close = mount(element)
     val root = element.ref
 
@@ -159,9 +165,10 @@ class TurtleJsxGraphRendererSpec extends UiDomSuite {
   }
 
   test("shape preview assesses supported turtle commands") {
-    val assessment = previewAssessment(python("forward(12)")).toOption.get
-    assert(assessment.matches)
-    assert(assessment.scene.lines.forall(_.result == LineResult.Correct))
+    import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
+    previewAssessment(python("forward(12)")).map { assessment =>
+      assert(assessment.exists(shown => shown.matches && shown.scene.lines.forall(_.result == LineResult.Correct)), assessment.toString)
+    }
   }
 
   private def assertPoint(actual: Point[Double], expected: Point[Double]): Unit = {

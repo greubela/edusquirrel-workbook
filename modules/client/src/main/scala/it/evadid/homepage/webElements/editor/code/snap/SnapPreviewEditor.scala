@@ -4,8 +4,7 @@ package it.evadid.homepage.webElements.editor.code.snap
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage}
 import it.evadid.homepage.webElements.HtmlAppElement
-import it.evadid.vm.state.*
-import scala.util.{Failure, Success, Try}
+import scala.util.{Failure, Success}
 
 object SnapPreviewEditor {
   /** A Snap image's minimum height while nothing is `drawn`: `reservedHeight`, the height of what it replaces. Snap
@@ -18,23 +17,13 @@ object SnapPreviewEditor {
   /** The `img` element of a block image, one pixel large until [[SnapBlockImage.showIn]]. */
   private[snap] val imageLook: Modifier[HtmlElement] = Seq(
     cls := "be-program-snap-renderer__image", aria.label := "Block program preview", draggable := false, widthAttr := 1, heightAttr := 1)
-
-  def apply(state: Var[ProgrammingState], config: SnapCodeEditorConfig,
-      humanLanguage: Signal[HumanLanguage]): SnapPreviewEditor =
-    SnapPreviewEditor(state.signal, config, SnapMorphicSession(), humanLanguage)
-
-  def apply(state: Var[ProgrammingState], config: SnapCodeEditorConfig): SnapPreviewEditor =
-    SnapPreviewEditor(state.signal, config, SnapMorphicSession())
-
-  def apply(state: Var[ProgrammingState]): SnapPreviewEditor =
-    SnapPreviewEditor(state.signal, SnapCodeEditorConfig.Testing, SnapMorphicSession())
 }
 
-/** A Snap project drawn as an image of its scripts. Until the first image is drawn it keeps `reservedHeight`, the height
+/** A Snap project, given as its XML, drawn as an image of its scripts; a draft without one says so. Until the first image is drawn it keeps `reservedHeight`, the height
   * of what it replaces (e.g. the code of another language tab), so the page does not shrink, and scroll, meanwhile.
   */
 case class SnapPreviewEditor(
-    stateSignal: Signal[ProgrammingState],
+    projectXml: Signal[Option[String]],
     config: SnapCodeEditorConfig,
     impl: SnapCodeEditorImpl,
     humanLanguage: Signal[HumanLanguage] = Val(English),
@@ -63,8 +52,8 @@ case class SnapPreviewEditor(
       cls := "be-program-snap-renderer",
       SnapPreviewEditor.reserving(reservedHeight, drawn.signal),
       child.maybe <-- renderingError.signal.map(_.map(message => p(role := "alert", message))),
-      child <-- stateSignal.map(state => Try(state.toSnapXml)).combineWith(humanLanguage).distinctByFn { (previous, next) =>
-        previous._1.isSuccess && previous == next && renderingError.now().isEmpty
+      child <-- projectXml.combineWith(humanLanguage).distinctByFn { (previous, next) =>
+        previous._1.isDefined && previous == next && renderingError.now().isEmpty
       }.map { (project, language) =>
         project.map(xml => image(xml, language)).getOrElse {
           renderingError.set(None)

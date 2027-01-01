@@ -1,11 +1,12 @@
 package it.evadid.homepage.webElements.editor.code.eva
 
+import it.evadid.homepage.control.singletons.PageWorkers
 import it.evadid.vm.diagnostics.Diagnostic
 import it.evadid.vm.execution.RunnableProgram
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{ProgrammingLanguage, Python}
 import it.evadid.vm.worker.WorkerCommands.ConversionAnalysisRequest
-import it.evadid.homepage.control.analysis.ProgramAnalyzer
+import it.evadid.workbook.interactions.programming.forms.ProgramForms
 import it.evadid.core.datastructures.state.{Loadable, LoadableSignals}
 import it.evadid.vm.conversion.{ConversionAnalysis, ConversionChange, Consequence, Normalization, ProgrammingStateConverter}
 import it.evadid.vm.conversion.layer.PipelineResult
@@ -25,7 +26,7 @@ import it.evadid.vm.conversion.project.{ModuleId, TextBasedProgramModule}
   * a newer switch was requested or the editor was unmounted, and a successful one replaces the answer.
   */
 final class EvaConversionController(answer: Var[ProgrammingState], forced: Signal[ProgrammingState],
-    languages: Signal[Seq[ProgrammingLanguage]], analyzer: ProgramAnalyzer = ProgramAnalyzer.shared) {
+    languages: Signal[Seq[ProgrammingLanguage]], forms: ProgramForms = PageWorkers.programForms) {
 
   import EvaConversionController.*
 
@@ -41,7 +42,7 @@ final class EvaConversionController(answer: Var[ProgrammingState], forced: Signa
     .map(ConversionAnalysisRequest(_, _, normalize = true))
 
   /** The analysis of what switching the current draft converts: pending until it has arrived. */
-  val analysis: Signal[Loadable[ConversionAnalysis]] = analyzer.conversionStatusOf(requests)
+  val analysis: Signal[Loadable[ConversionAnalysis]] = LoadableSignals.latestOf(requests)(forms.conversion)
 
   /** The latest analysed answer (as a forced commit writes it) with its analysis ([[LoadableSignals.latest]]), kept
     * while the next one is pending or fails, for the editors' notes.

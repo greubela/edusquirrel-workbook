@@ -12,7 +12,7 @@ import it.evadid.vm.execution.{ExecutionOutcome, ProgramEngine, ProgramEntry}
 
 import it.evadid.vm.execution.{ProgramEntry, ProgramRunRequest}
 
-import it.evadid.homepage.control.analysis.ProgramAnalyzer
+import it.evadid.workbook.interactions.programming.forms.ProgramForms
 
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.homepage.webElements.InteractionEditorTexts
@@ -133,7 +133,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     def panel(running: Signal[Consequence] = Val(Consequence.Unchanged), left: Signal[Option[Seq[StructurePath]]] = Val(Some(Nil)),
         forced: Signal[ProgrammingState] = answer, reveal: Option[Observer[StructurePath]] = None): Element =
       ProgrammingExecutionPanel(ProgramRunState.shown(ProgramRunState.of(forced, left, running,
-        ProgramAnalyzer(SharedWorkerExecutionClient(() => analysisWorkers()))), evaLabels),
+        ProgramForms(SharedWorkerExecutionClient(() => analysisWorkers()))), evaLabels),
         labels, trace, reveal = reveal).getDomElement()
   }
 

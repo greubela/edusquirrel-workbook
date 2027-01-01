@@ -1,5 +1,6 @@
 package it.evadid.homepage.control.model
 
+import it.evadid.homepage.control.singletons.PageWorkers
 import it.evadid.workbook.model.InteractionInfo
 
 import it.evadid.workbook.model.InteractionScope
@@ -24,7 +25,6 @@ import it.evadid.workbook.abstractions.{ExecutionContextInformation, ExecutionWo
 
 import scala.util.control.NonFatal
 import scala.concurrent.{ExecutionContext, Future}
-import it.evadid.homepage.control.analysis.ProgramAnalyzer
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.vm.execution.{ProgramEngine, ProgramRunRecord, ProgramRunRequest}
@@ -181,7 +181,7 @@ final class FullInfo(private[control] val defaultInfo: HomepageInfo, val loggerS
         * answers (no `Worker` in the environment, a failed worker), as the result is the same.
         */
       override def analysis(state: ProgrammingState): Future[ProgramAnalysis] =
-        ProgramAnalyzer.shared.analyse(state).recoverWith { case NonFatal(_) => super.analysis(state) }(using futureExecutionContext)
+        PageWorkers.programForms.analysis(state).recoverWith { case NonFatal(_) => super.analysis(state) }(using futureExecutionContext)
     }
   }
 }
