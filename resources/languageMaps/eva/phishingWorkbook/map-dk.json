@@ -277,7 +277,7 @@
   "s6Grandma": {
     "markdown": "Din bedstemor har fået en besked fra sin bank med en opfordring til at verificere sin onlinekonto igen. Da hun ikke ved, hvad det betyder, beder hun dig om at gøre det. Da du ser beskeden, bemærker du straks, at det er phishing.\n\nDa du siger det til din bedstemor, svarer hun bare: „Men min bank skriver jo tit til mig. Det ser ud som altid. Hvordan skulle jeg vide det?“"
   },
-  "s6FeaturesTitle": "Nævn mindst 3 kendetegn, som din bedstemor kunne have genkendt beskeden som et phishing-angreb på.",
+  "s6FeaturesTitle": "Markér mindst 3 kendetegn, som din bedstemor kunne have genkendt beskeden som et phishing-angreb på.",
   "s6ReactionsTitle": "Beskriv, hvordan din bedstemor og du hver især reagerer på beskeden.",
   "s6Reactions": "Overvej, hvad der forårsager den forskellige beskrivelse.",
   "s6IgnoranceLead": {
@@ -397,8 +397,9 @@
   "w4Title": "Advarselstegn 4: Domain-spoofing",
   "t2Title": "Tekniske aspekter 2: Domain-spoofing",
   "spoofSuspiciousTitle": "Hvorfor er denne besked mistænkelig?",
+  "suspiciousWhy": "Hvad er påfaldende her?",
   "spoofSuspicious": {
-    "markdown": "**Notér** en **formodning**."
+    "markdown": "**Markér** mistænkelige steder, og **notér** en **formodning** til hvert."
   },
   "domainsBox": "Baggrund: domæner og URL'er",
   "domainsLead": "Denne besked blev sendt fra en e-mail, der ved første øjekast ser troværdig ud. Også linket i den giver først mening. Men ser man nærmere efter, falder noget i øjnene. URL'en www.klarna.einloggen.ru peger på en russisk hjemmeside, selvom Klarna er en svensk virksomhed. For at forstå det har vi først brug for lidt viden om domæner og URL'er.",
@@ -618,7 +619,7 @@
     "markdown": "Selvom denne metode kan hjælpe med at verificere tvivlsomme hjemmesider, gælder det ikke nødvendigvis omvendt. Bare fordi et domæne ikke står i SAN-listen, betyder det ikke, at man ikke kan stole på det.\n\nNogle virksomheder har et separat certifikat for hver tjeneste:  \nEksempel Meta Platforms: instagram.com og whatsapp.com har egne certifikater"
   },
   "v1Title": "Fordybelse 1: Psykologisk baggrund",
-  "v1NoticeTitle": "Beskriv, hvad der er påfaldende ved denne besked:",
+  "v1NoticeTitle": "Markér og beskriv, hvad der er påfaldende ved denne besked:",
   "v1MethodLead": "I afsnit 3 lærte vi, at phishing ikke er et typisk cyberangreb, der forsøger at stjæle dine følsomme data med tekniske midler:",
   "v1MethodTitle": "Nævn den metode, som phishere bruger til at få fat i dine følsomme data, og uddyb den.",
   "v1ScenariosLead": "I dette modul vil vi se på, hvordan phishere helt præcist prøver at lægge pres på deres ofre. Men først:",

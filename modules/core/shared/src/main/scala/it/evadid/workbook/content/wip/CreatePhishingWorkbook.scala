@@ -9,6 +9,7 @@ import it.evadid.workbook.elements.display.LabeledWorkbookElement.{HintLabel, Sa
 import it.evadid.workbook.elements.structure.{ExerciseGroup, Workbook}
 import it.evadid.workbook.interactions.basic.TextInteraction.TextCheck
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
+import it.evadid.workbook.interactions.imageMarks.ImageMarksInteraction
 import it.evadid.workbook.interactions.table.*
 import it.evadid.workbook.interactions.text.{UnicodeComparisonAnswer, UnicodeComparisonInteraction, UnicodeText}
 import it.evadid.workbook.session.user.{User, UserId}
@@ -156,8 +157,8 @@ case class CreatePhishingWorkbook() extends WorkbookFactory {
       ExerciseContainer(ElementId("phishing-s3-answer-box"), key("s3AnswerTitle"), List(
         ContentDisplay.text(ElementId("phishing-s3-answer"), key("s3Answer")),
         TextInteraction(ElementId("phishing-s3-answer-answer"))))))
-  }
 
+  }
   private def methods = {
     def done(module: String) = LabeledCheckboxInteraction(ElementId(s"phishing-s4-done-${nameFromKey(module)}"), key(module))
     WorkbookSection.titled(ElementId("phishing-s4"), key("s4Title"), List(
@@ -240,8 +241,8 @@ case class CreatePhishingWorkbook() extends WorkbookFactory {
   /** The beginning shared by "Warnzeichen 4" and its extended version "Technische Aspekte 2"; learners do only one. */
   private def spoofingBasics(chapter: String): Seq[WorkbookElement] = {
     List(
-    ExerciseContainer(ElementId(s"phishing-$chapter-spoof-suspicious-box"), key("spoofSuspiciousTitle"), (List(ContentDisplay.text(ElementId(s"phishing-$chapter-mail-lead"), key("mailLead")), ContentDisplay.text(ElementId(s"phishing-$chapter-klarna-mail"), key("klarnaMail"))) ++ List(ContentDisplay.text(ElementId(s"phishing-$chapter-spoof-suspicious"), key("spoofSuspicious")),
-      TextInteraction(ElementId(s"phishing-$chapter-spoof-suspicious-answer"))))),
+    ExerciseContainer(ElementId(s"phishing-$chapter-spoof-suspicious-box"), key("spoofSuspiciousTitle"), List(ContentDisplay.text(ElementId(s"phishing-$chapter-mail-lead"), key("mailLead")), ContentDisplay.text(ElementId(s"phishing-$chapter-spoof-suspicious"), key("spoofSuspicious")),
+      ImageMarksInteraction(ElementId(s"phishing-$chapter-spoof-suspicious-marks"), key("klarnaMail"), Some(key("suspiciousWhy"))))),
     ContentDisplay.text(ElementId(s"phishing-$chapter-domains-lead"), key("domainsLead")), LabeledWorkbookElement.group(ElementId(s"phishing-$chapter-domains-box"), key("domainsBox"), TermLabel, List(
       ContentDisplay.text(ElementId(s"phishing-$chapter-domains"), key("domains")),
       ContentDisplay.text(ElementId(s"phishing-$chapter-domains-url-image"), key("domainsUrlImage")),
@@ -365,7 +366,8 @@ case class CreatePhishingWorkbook() extends WorkbookFactory {
 
   private def psychology = {
     WorkbookSection.titled(ElementId("phishing-v1"), key("v1Title"), List(
-      ExerciseContainer(ElementId("phishing-v1-notice-box"), key("v1NoticeTitle"), (List(ContentDisplay.text(ElementId("phishing-v1-mail-lead"), key("mailLead")), ContentDisplay.text(ElementId("phishing-v1-mail"), key("v1Mail"))) :+ TextInteraction(ElementId("phishing-v1-notice-answer")))),
+      ExerciseContainer(ElementId("phishing-v1-notice-box"), key("v1NoticeTitle"), List(ContentDisplay.text(ElementId("phishing-v1-mail-lead"), key("mailLead")),
+        ImageMarksInteraction(ElementId("phishing-v1-notice-marks"), key("v1Mail"), Some(key("suspiciousWhy"))))),
       ExerciseContainer(ElementId("phishing-v1-method-box"), key("v1MethodTitle"), List(
         ContentDisplay.text(ElementId("phishing-v1-method-lead"), key("v1MethodLead")),
         TextInteraction(ElementId("phishing-v1-method-answer")))),
@@ -484,8 +486,8 @@ case class CreatePhishingWorkbook() extends WorkbookFactory {
   private def checklist = {
     WorkbookSection.titled(ElementId("phishing-s6"), key("s6Title"), List(
       LabeledWorkbookElement.text(ElementId("phishing-s6-scenario-box"), key("scenario"), key("s6Grandma"), StoryLabel),
-      ContentDisplay.text(ElementId("phishing-s6-grandma-mail"), key("s6GrandmaMail")),
-      ExerciseContainer(ElementId("phishing-s6-features-box"), key("s6FeaturesTitle"), List(TextInteraction(ElementId("phishing-s6-features-answer")))),
+      ExerciseContainer(ElementId("phishing-s6-features-box"), key("s6FeaturesTitle"), List(
+        ImageMarksInteraction(ElementId("phishing-s6-features-marks"), key("s6GrandmaMail"), Some(key("suspiciousWhy"))))),
       ExerciseContainer(ElementId("phishing-s6-reactions-box"), key("s6ReactionsTitle"), List(
         ContentDisplay.text(ElementId("phishing-s6-reactions"), key("s6Reactions")),
         TextInteraction(ElementId("phishing-s6-reactions-answer")))),

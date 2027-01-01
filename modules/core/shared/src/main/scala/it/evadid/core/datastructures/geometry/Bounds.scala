@@ -1,5 +1,6 @@
 package it.evadid.core.datastructures.geometry
 
+import upickle.default.ReadWriter
 
 case class Bounds[T: Fractional](startPoint: Point[T], dimension: Dimension[T]) {
 
@@ -49,12 +50,19 @@ case class Bounds[T: Fractional](startPoint: Point[T], dimension: Dimension[T]) 
 
   def endY = endPoint.y
 
+  /** Whether `point` lies within these bounds, their edges included. */
+  def contains(point: Point[T]): Boolean = point.x >= startX && point.x <= endX && point.y >= startY && point.y <= endY
+
   def ensureAtLeastAsBigAs(minDim: Dimension[T]): Bounds[T] =
     Bounds[T](startPoint, dimension.ensureAtLeastAsBigAs(minDim))
 
 }
 
 object Bounds {
+
+  /** Written as the start point and the dimension, which reading restores exactly. */
+  given [T: Fractional](using ReadWriter[Point[T]]): ReadWriter[Bounds[T]] = upickle.default.readwriter[(Point[T], Point[T])].bimap[Bounds[T]](
+    bounds => (bounds.startPoint, bounds.dimension.asPoint), (start, dimension) => Bounds[T](start, dimension.asDimension))
 
   def fromCenter[T: Fractional](centerPoint: Point[T], dim: Dimension[T]) = {
     val N = summon[Fractional[T]]

@@ -31,6 +31,8 @@ PDFs into `resources/workbookresources/phishing/heft/`. Remaining source content
   encryption of the URLs, file risks and malware kinds.
   Statement 3 of 1.2 says „in aller Regel“, so that it has one clear answer.
 - The e-mail picture of 1.6 has numbered boxes where the original has blank ones, so features can be matched to them.
+- Suspicious places in a mail are marked in its picture, each with a line of text ([marks in a picture](../image-marks.md)):
+  the mails of warning sign 4, technical aspect 2, going deeper 1 and the checklist. They stay ungraded.
 - Links the original names as accompanying material open the real targets (warning sign 3). The converter of technical
   aspect 2 runs in the page with the two domains filled in.
 - Pictures are image entries below or beside their text instead of inside it: the two display names of warning

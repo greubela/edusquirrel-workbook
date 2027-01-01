@@ -1,0 +1,54 @@
+{
+  "format": "ImageMarksInteractionFormat",
+  "historyJson": {
+    "events": {
+      "values": [
+        {
+          "$type": "AnswerChangedEvent",
+          "newState": {},
+          "timestamp": "2026-11-28T12:00:00.123456789Z",
+          "updateImportance": "MAJOR",
+          "eventId": "00000000-0000-4000-8000-000000000001"
+        },
+        {
+          "$type": "FeedbackRequestedEvent",
+          "source": {
+            "$type": "grading",
+            "grader": "GraderReference(sha256:4ea30d8399a98d5668151967c9b8fb8058fa288fb198f67ebc0f55444f4e5c5e)"
+          },
+          "state": "StateReference(sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a)",
+          "timestamp": "2026-11-28T12:00:00.123456790Z",
+          "eventId": "00000000-0000-4000-8000-000000000002"
+        },
+        {
+          "$type": "FeedbackEndedEvent",
+          "record": {
+            "source": {
+              "$type": "grading",
+              "grader": "GraderReference(sha256:4ea30d8399a98d5668151967c9b8fb8058fa288fb198f67ebc0f55444f4e5c5e)"
+            },
+            "state": "StateReference(sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a)",
+            "outcome": {
+              "$type": "Completed",
+              "value": {
+                "verdict": "Incorrect",
+                "feedback": {
+                  "$type": "LanguageMapBasedContent",
+                  "languageMap": [
+                    [
+                      "English",
+                      "Feedback"
+                    ]
+                  ]
+                },
+                "data": null
+              }
+            },
+            "time": "2026-11-28T12:00:00.123456791Z"
+          },
+          "eventId": "00000000-0000-4000-8000-000000000003"
+        }
+      ]
+    }
+  }
+}

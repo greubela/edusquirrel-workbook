@@ -120,8 +120,16 @@ Open: diagrams that branch or join need a graph model (nodes and edges) that rep
 beside it; Mermaid text would suit it as an exchange format.
 Looks: [flowchart chain](../lookandfeel/flow-chain.md).
 
-Items are dragged with pointer events through the client's `PointerDrag` (reorder tasks, the assignment board, SQL
-blocks), so mouse, touch and pen work alike; matching lines and the block editor have their own pointer gestures.
+Marking places in a picture is one interaction, `ImageMarksInteraction` (core `interactions/imageMarks`): the answer
+(`ImageMarksAnswer`) holds the marks in the order of their numbers, each a place in fractions of the picture and a line
+of text, which only a task with a `question` asks for. With `areas` (rectangles in the same fractions) the task is
+graded as a multiple choice: a mark beside all areas is wrong, several in one area count once. Give areas only where
+they are the complete solution; other tasks stay open. Every language's picture shows the same places, since they are
+stored once. Looks: [marks in a picture](../lookandfeel/image-marks.md).
+
+Items are dragged with pointer events through the client's `PointerDrag` (reorder tasks, the assignment board, marks in
+a picture, SQL blocks), so mouse, touch and pen work alike; matching lines and the block editor have their own pointer
+gestures.
 
 ## Grading and scaffolding
 

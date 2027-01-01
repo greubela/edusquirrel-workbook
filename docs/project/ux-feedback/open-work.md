@@ -75,8 +75,6 @@ with existing interactions; implementing them in full needs a new interaction, e
 
 | To-do | Effort |
 | --- | --- |
-| **Image hotspots.** Marking hazards in the street picture (part 1, chapter 1.1, task 1); today a table "Gefahr \| Beschreibung". Own design session. | medium |
-| **Picture choice.** Ticking the cat photos in the photo library (part 1, chapter 1.2, task 4); today a written answer. Own design session. | medium |
 | **Network editor.** Drawing hidden neurons and their connections (part 2, chapter 3, tasks 2, 5 and 6), including the simplified five-pixel network of option 2; today a detector table, a pixel canvas with fixed detectors and four threshold neurons. Own design session. | large |
 | **Guessing game with game state.** Guessing digits by naming fields, with rounds and score (part 2, chapter 3, task 3); today played on paper. Own design session. | medium |
 
