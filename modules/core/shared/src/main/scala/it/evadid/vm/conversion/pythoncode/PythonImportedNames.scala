@@ -54,7 +54,7 @@ private[pythoncode] object PythonImportedNames {
   def apply(module: PythonModule[Normalized], step: PatternId): PythonModule[Normalized] = {
     val found = subtree(module).toVector.flatMap(imported).flatten
     val scope = Scope(found.flatMap(_._2).toMap,
-      PythonBindings.inScope(module.statements.filter(imported(_).isEmpty)) ++ PythonBindings.global(module.statements))
+      PythonBindings.inScope(module.statements.filter(imported(_).isEmpty)) ++ PythonBindings.globalAnywhere(module.statements))
     module.copy(statements = statements(module.statements, scope)(using step))
   }
 

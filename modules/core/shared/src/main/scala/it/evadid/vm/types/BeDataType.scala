@@ -2,7 +2,7 @@ package it.evadid.vm.types
 
 import it.evadid.core.util.io.JsonText
 import it.evadid.core.util.io.serializer.{Persisted, PersistedNames}
-import it.evadid.vm.naming.{BeEntityName, NamingStyle, SourceNames}
+import it.evadid.vm.naming.{BeEntityName, ErrorKind, ErrorNames, NamingStyle, SourceNames}
 import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.core.util.error.SerializedException
@@ -86,10 +86,17 @@ object BeDataType {
     /** The class's name with capital initials, as every language writes it (`math` → `Math`). */
     def capitalized: String = NamingStyle.fromAnyNotationToParts(className.universalInterpretation()).map(_.capitalize).mkString
 
-    /** [[capitalized]], kept apart where a text language uses the name itself ([[SourceNames.identifier]]: `Math_` in Java). */
-    def formatTypeForDisplay: LanguageMap[ProgrammingLanguage] = LanguageMap.mapBasedLanguageMapWithFallback[ProgrammingLanguage](
-      Map(Java -> SourceNames.identifier(capitalized, Java), Python -> SourceNames.identifier(capitalized, Python),
-        ArduinoC -> SourceNames.identifier(capitalized, ArduinoC)), capitalized)
+    /** [[capitalized]], kept apart where a text language uses the name itself ([[SourceNames.identifier]]: `Math_` in Java);
+      * an error's class as the language calls it ([[ErrorNames.nameIn]]).
+      */
+    def formatTypeForDisplay: LanguageMap[ProgrammingLanguage] = {
+      val error = ErrorKind.named(className)
+
+      def spelled(language: ProgrammingLanguage) = language -> error.flatMap(ErrorNames.nameIn(_, language))
+        .getOrElse(SourceNames.identifier(capitalized, language))
+
+      LanguageMap.mapBasedLanguageMapWithFallback[ProgrammingLanguage](Map(spelled(Java), spelled(Python), spelled(ArduinoC)), capitalized)
+    }
 
     def formatValueForDisplay(value: String): LanguageMap[ProgrammingLanguage] = LanguageMap.universalMap(value)
 

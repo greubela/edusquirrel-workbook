@@ -24,27 +24,33 @@ private[conversion] object GdpDeployedTurtle {
     named ++ withdrawn.flatMap((old, name) => named.get(name).map(old -> _))
   }
 
-  /** Words a call may follow; after any other word, a name before a parenthesis is declared (`def forward(`, `void forward(`). */
-  private val beforeCall: Set[String] = Set("return", "else", "do", "in", "and", "or", "not", "if", "elif", "while")
+  /** Whether the word before a name and its parenthesis declares it in Python: `def forward(`. */
+  private val declaresInPython: Set[String] = Set("def", "class")
+
+  /** Whether the word before a name and its parenthesis declares it in Java, its type or modifier does: `void forward(`. */
+  private val declaresInJava: String => Boolean = word => !Set("return", "else", "do")(word)
 
   /** `text` in `language` with each turtle call by its full name (`turtle.forward`, `Turtle.forward`) and the import it
-    * needs. A name the language still has keeps its spelling; names the program declares or imports itself are its own.
+    * needs. A name the language still has keeps its spelling; names the program declares are its own. Other names of that
+    * version (`println` alone) stay as they are, as the course's programs only draw.
     */
   def current(text: String, language: ProgrammingLanguage): String = language match {
     case Python =>
-      val (rewritten, called) = calls(text, PythonTokens.scan(text), "turtle", _.pythonNames)
+      val (rewritten, called) = calls(text, PythonTokens.scan(text), "turtle", _.pythonNames, declaresInPython)
       if called then s"import turtle\n$rewritten" else rewritten
-    case Java => calls(text, CFamilyTokens.scan(text)._1, "Turtle", _.javaNames)._1
+    case Java => calls(text, CFamilyTokens.scan(text)._1, "Turtle", _.javaNames, declaresInJava)._1
     case _ => text
   }
 
-  /** `text` with its turtle calls named in full after `owner`, and whether one stands there without `owner` being imported. */
-  private def calls(text: String, tokens: Vector[SourceToken], owner: String, names: TurtleOperation => Seq[String]): (String, Boolean) = {
+  /** `text` with its turtle calls named in full after `owner`, and whether one stands there without `owner` being imported.
+    * A name is the program's own where a word on its line before it `declares` it.
+    */
+  private def calls(text: String, tokens: Vector[SourceToken], owner: String, names: TurtleOperation => Seq[String], declares: String => Boolean): (String, Boolean) = {
     def word(index: Int): Option[String] = tokens.lift(index).map(_.text(text))
 
     val called = tokens.indices.filter(index => tokens(index).kind == TokenKind.Word && word(index + 1).contains("("))
     val declared = called.filter(index => tokens.lift(index - 1).exists(before =>
-      before.kind == TokenKind.Word && !beforeCall(before.text(text)))).flatMap(word).toSet
+      before.kind == TokenKind.Word && declares(before.text(text)) && !text.substring(before.end, tokens(index).start).contains('\n'))).flatMap(word).toSet
     // `from turtle import *`: its names stand alone.
     val namesImported = tokens.indices.exists(index => word(index).contains("from") && word(index + 1).contains(owner))
     // Each call with the index its name starts at: the owner's, or its own.

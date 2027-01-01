@@ -122,6 +122,10 @@ class ConvertibleReadingSpec extends FunSuite {
       "        for (int i = 0; i < 2; i++) { forward(10); Turtle.turn(90); }\n        right(1);\n        Turtle.fd(5);\n    }\n}", Java)
     Seq(python, java).foreach(state => assertEquals(ProgramFixtures.drawing(state).map(_.toString),
       ProgramFixtures.drawing(ProgramFixtures.python("from turtle import *\nfor i in range(2):\n    forward(10.0); right(90.0)\nforward(5.0)\n")).map(_.toString)))
+    // A word that ends the line before a call does not declare it.
+    val afterWords = read("import math\nweite = 10\nx = weite\nforward(x)\nstift = True\nright(90)", Python)
+    assertEquals(ProgramFixtures.drawing(afterWords).map(_.toString),
+      ProgramFixtures.drawing(ProgramFixtures.python("from turtle import *\nforward(10.0); right(90.0)\n")).map(_.toString))
     // An answer that imports the turtle keeps its text, also an unfinished one.
     Seq("from turtle import *\nfd(1)\n", "import turtle\nturtle.fd(1\n", "print(1)\n").foreach(text => assertEquals(read(text, Python).toString.trim, text.trim))
   }

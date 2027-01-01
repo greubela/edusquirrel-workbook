@@ -38,6 +38,20 @@ class BeProgramInterpreterSpec extends FunSuite {
     assertEquals(converted.moduleCommands(BeModules.Turtle), execution.moduleCommands(BeModules.Turtle))
   }
 
+  test("random numbers follow from the run's seed; `randint` draws each whole number of its range") {
+    val program = ProgramFixtures.python("import random\nfor i in range(200):\n    print(random.randint(2, 4))\nprint(0 <= random.random() < 1)\n").toBeExpression.expression
+    def drawn(seed: Option[Int]) = BeProgramInterpreter.run(program, randomSeed = seed).stdout.linesIterator.toVector
+    assertEquals(drawn(None).init.toSet, Set("2", "3", "4"))
+    assertEquals(drawn(None).last, "True")
+    assertEquals(drawn(None), drawn(None))
+    assertNotEquals(drawn(Some(7)), drawn(Some(8)))
+  }
+
+  test("a random number of an empty range is an error the program can catch, as in Python") {
+    val program = ProgramFixtures.python("import random\ntry:\n    print(random.randint(3, 1))\nexcept ValueError:\n    print(\"empty\")\n").toBeExpression.startupRun
+    assertEquals(program.stdout, "empty\n", program.status.toString)
+  }
+
   test("a statement that only computes a built-in's value runs, and stops the run where computing it fails") {
     val unused = ProgramFixtures.python("abs(-3)\n'a'.upper()\n3 + 4\nprint(1)").toBeExpression.startupRun
     assertEquals(unused.stdout, "1\n", unused.status.toString)

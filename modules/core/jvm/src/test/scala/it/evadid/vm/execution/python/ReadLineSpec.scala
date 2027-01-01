@@ -47,6 +47,16 @@ class ReadLineSpec extends FunSuite {
     assert(PythonConsoleProgram.outcome(short.value).toString.contains("EOFError"))
   }
 
+  test("both catch the end of the input like any error, with its message") {
+    val caught = ProgrammingStateConverter.readState("try:\n    print(input(\"Name?\"))\nexcept Exception as e:\n    print(str(e))\n", Python).orThrow
+    val expected = "Name?" + ModuleInputs.endOfInput + "\n"
+    val run = ProgramRun.of(caught, request())
+    assertEquals(run.log.entries.map(_.entry.message).mkString -> run.outcome, expected -> ExecutionOutcome.Completed)
+    assume(CPythonRuntime.available)
+    val ran = CPythonRuntime.run(RunProgramRequest(caught, request()).python.toOption.get)
+    assertEquals(ran.log.map(_.entry.message).mkString -> PythonConsoleProgram.outcome(ran.value), expected -> ExecutionOutcome.Completed)
+  }
+
   test("a unit test gives a run its input's lines") {
     assume(CPythonRuntime.available)
     val tests =

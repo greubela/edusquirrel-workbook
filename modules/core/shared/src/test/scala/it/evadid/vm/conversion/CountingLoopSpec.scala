@@ -113,6 +113,17 @@ class CountingLoopSpec extends FunSuite {
     assertEquals(distances(noCondition), Seq(5.0, 5.0))
   }
 
+  test("a loop whose body sets its counter runs as often in Java, counted with a counter of its own") {
+    val nested = python("def f(n: int):\n    for i in range(1, n):\n        for i in range(1, n):\n            print(\"x\")\n").toJavaCode
+    assert(nested.contains("for (int i2 = 1; i2 < n; i2 = i2 + 1) {\n            int i = i2;\n            for (int i3 = 1; i3 < n; i3 = i3 + 1) {\n                i = i3;"), nested)
+    val snap = ProgrammingState.fromRaw(
+      """<project><scenes select="1"><scene><blocks><block-definition s="draw %n" type="command" category="other"><inputs><input type="%n" name="n">n</input></inputs><scripts><script><block s="doFor"><l>i</l><l>1</l><block var="n"/><script><block s="doSetVar"><l>i</l><l>1</l></block><block s="forward"><block var="i"/></block></script></block></script></scripts></block-definition></blocks><stage><sprites select="1"><sprite><scripts><script><block s="receiveGo"></block><custom-block s="draw %n"><l>3</l></custom-block></script></scripts></sprite></sprites></stage></scene></scenes></project>""",
+      SnapLanguage, Set(it.evadid.vm.conversion.dependencies.KnownDependencies.turtle))
+    val java = snap.toJavaCode
+    assert("""for \((int|double) i2 = 1; i2 <= n; i2 = i2 \+ 1\) \{\s+(int|double) i = i2;\s+i = 1;""".r.findFirstIn(java).nonEmpty, java)
+    assertEquals(distances(ProgramFixtures.java(java)), Seq(1.0, 1.0, 1.0))
+  }
+
   test("two Java loops may declare the same counter") {
     val state = javaMain("for (int i = 1; i < 9; i *= 2) {\n    Turtle.forward(i);\n}\nfor (int i = 2; i < 9; i *= 2) {\n    Turtle.forward(i);\n}")
     assertEquals(distances(state), Seq(1.0, 2.0, 4.0, 8.0, 2.0, 4.0, 8.0))

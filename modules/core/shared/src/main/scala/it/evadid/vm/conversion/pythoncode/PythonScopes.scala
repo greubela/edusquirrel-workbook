@@ -29,6 +29,9 @@ private[conversion] object PythonScopes extends Scopes[PythonAstElement[Parsed]]
         case PythonName(origin, name) if origin.span.end <= offset => Vector(name -> None)
         case _ => Vector.empty
       }) ++ assigned(children.children(loop))
+      // A handler's name is its own.
+      case handler: PythonExceptHandler[Parsed] =>
+        handler.name.filter(_ => holds(handler)).map(_ -> None).toVector ++ assigned(children.children(handler))
       case _: PythonFunctionDef[Parsed] | _: PythonClassDef[Parsed] => Vector.empty
       case other => assigned(children.children(other))
     }

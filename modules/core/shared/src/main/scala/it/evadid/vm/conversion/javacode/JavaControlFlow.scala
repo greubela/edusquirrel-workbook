@@ -45,7 +45,7 @@ private[conversion] object JavaControlFlow {
     def position(node: JavaStatement[Parsed], depth: Int): List[FlowStatement] = node match {
       case _: JavaComment[?] | _: JavaEmptyStatement[?] | _: JavaImport[?] | _: JavaPackage[?] => Nil
       case unsupported if JavaUnsupported.statement(unsupported).nonEmpty => throw ControlFlow.Unsupported()
-      case _: JavaUnparsable[?] | _: JavaBreak[?] | _: JavaContinue[?] | _: JavaTry[?] | _: JavaDoWhile[?] |
+      case _: JavaUnparsable[?] | _: JavaBreak[?] | _: JavaContinue[?] | _: JavaTry[?] | _: JavaThrow[?] | _: JavaDoWhile[?] |
            _: JavaForEach[?] | _: JavaSwitch[?] | _: JavaYield[?] => throw ControlFlow.Unsupported()
       case definition if classes.contains(definition.span.start) =>
         List(FlowStatement(line(node), text(node), depth, items(body(definition), depth + 1), kind = FlowKind.Class))

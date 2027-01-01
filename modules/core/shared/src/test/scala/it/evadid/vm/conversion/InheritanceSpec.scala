@@ -169,7 +169,7 @@ class InheritanceSpec extends FunSuite {
       "class B(A):\n    def f(self, a: str) -> int:\n        return 1\n" -> Seq(UnsupportedReason.OverridesOtherwise("f")),
       "class B(A):\n    def f(self, a: int) -> str:\n        return \"\"\n" -> Seq(UnsupportedReason.OverridesOtherwise("f")),
       "class B(A):\n    def __init__(self):\n        self.y = 1\n        super().__init__()\n" -> Seq(UnsupportedReason.SuperConstructorFirst),
-      "class B(Exception):\n    pass\n" -> Seq(UnsupportedReason.SuperclassUnknown("Exception")),
+      "class B(Exception):\n    pass\n" -> Seq(UnsupportedReason.OwnErrorClass),
       "class B(C):\n    pass\nclass C(B):\n    pass\n" -> Seq(UnsupportedReason.SuperclassUnknown("C"), UnsupportedReason.SuperclassUnknown("B")),
       "class B(A, C):\n    pass\n" -> Seq(UnsupportedReason.OneSuperclass)
     ).foreach((source, expected) => assertEquals(reasons(animal + source, Python), expected, source))

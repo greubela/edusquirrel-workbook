@@ -44,6 +44,12 @@ class PythonConsoleProgramSpec extends FunSuite {
     })
   }
 
+  test("a library's file gives its functions by every form of import, and only a program using it gets it") {
+    Seq("from workbook_helper import *\nprint(index_of([1, 2], 2))", "import workbook_helper as w\nprint(w.index_of([1, 2], 2))")
+      .foreach(source => assertEquals(run(source), Seq("out 1", "out \\n"), source))
+    assertEquals(written("print(1)").orThrow.prelude.contains("urllib"), false)
+  }
+
   test("calls of the program's own functions, methods and constructors are logged in order with their arguments; module calls as their recorded call") {
     val forward = "module Turtle -> forward(100)"
     val log = run(

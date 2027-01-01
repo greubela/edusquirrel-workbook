@@ -36,7 +36,8 @@ Every run also records what it called, as a `ProgramEntry`.
   (`ExecutionLimits.unitTest`). A step is an executed line, when counted as when recorded.
 - **`ProgramRunRequest(entry, limits, recording, recordCalls, engine, observe, …)`**: what a run asks for, the engine
   included. `recording` is `Log` (a console run), `Steps` (the debugger's) or `End` (the live mode's: the variables the
-  run ends with, as one last step). `randomSeed` makes Python's `random` give the same numbers in every run. `resolved(state)` names the main method the run starts at (`RunnableProgram.request`), so equal runs have
+  run ends with, as one last step). `randomSeed` makes random numbers the same in every run of an engine; the interpreter draws the
+  same ones also without it (`RandomNumbers`), so that previews keep still, but not the ones Python draws from that seed. `resolved(state)` names the main method the run starts at (`RunnableProgram.request`), so equal runs have
   equal requests and share one annotation record. `observe` asks for `RunObservations`, which only the interpreter
   collects.
 - **`ProgramEngine`**: `Static`, `Pyodide`, or `PyodideOrStatic` (Pyodide where it can run the request, else static,
@@ -123,18 +124,18 @@ The console and the tests use separate layouts on purpose, so that a trace shows
   time, so a run there needs no new worker and no Pyodide start.
   It runs the program's execution Python
   ([`ExecutionRecording`](../../modules/core/shared/src/main/scala/it/evadid/vm/conversion/ExecutionRecording.scala),
-  the pipeline step `ProgrammingStateConverter.executionModule` with the pattern `execution-recording`): each call of a
-  predefined module goes to a recording stub, generated from `TurtleOperations`, `ArduinoFunctionality.operations` and
-  `RobotFunctionality.operations`, which reports it to the runtime's `_eva_record`. The Arduino and robot stubs are the
-  classes `Arduino` and `Robot` every prelude binds; an
+  the pipeline step `ProgrammingStateConverter.executionModule` with the pattern `execution-recording`): the modules
+  `turtle`, `arduino` and `robot` a program imports are recording stubs, generated from `TurtleOperations`, `ArduinoFunctionality.operations` and
+  `RobotFunctionality.operations`, which report each call to the runtime's `_eva_record`. Any other library a program uses and takes along
+  (`web`, `workbook_helper`) is its file. The prelude makes these modules, and the run puts back what stood in their
+  place when it ends. An
   Arduino read answers its pin's next value from the run's `ModuleInputs` (`_eva_inputs`), as the interpreter does, and
   `millis` the delays so far. A robot call applies the world's rules through the JavaScript module `_eva_robot` the
   worker registers (`RobotBridge`), starting from the run's world ([robot workbook](workbooks/robot.md)).
   The turtle's queries (`xcor`, `ycor`) answer from the position the stubs keep, moved by each call as
-  `TurtlePathBuilder` moves the interpreter's turtle. A converted program's calls are written as calls of the stubs (`_eva_turtle.forward(100)`); Python
-  as written keeps its text, as rewriting call sites cannot follow aliases (`from turtle import *`), and its prelude
-  binds the stubs as the module `turtle` and as globals. The prelude runs apart, so the program keeps its line
-  numbers.
+  `TurtlePathBuilder` moves the interpreter's turtle. Every program keeps its text, Python as written and the
+  module a converted program is: it reaches a library by its own import, in whatever form (`from turtle import *`). The
+  prelude runs apart, so the program keeps its line numbers.
 - **What Pyodide cannot run** is decided in one place, `ProgramTraceAnnotator.unsupported`: steps of anything but
   Python as written (other languages' lines are not the student's), observations (`observe`) and a
   program missing a module input (`ModuleInputs.missing`: a robot program without a world, which the static run asks

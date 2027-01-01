@@ -3,7 +3,7 @@ package it.evadid.vm.code.abstractions
 import it.evadid.vm.code.controlStructures.*
 import it.evadid.vm.code.defining.{BeDefineAttribute, BeDefineClass, BeDefineFunction, BeDefineVariable, BeDependency, BeUnknownDependency, LibraryFile}
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment}
-import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
+import it.evadid.vm.code.others.{BeReturn, BeStartProgram, BeThrow}
 import it.evadid.vm.code.tree.*
 import it.evadid.vm.code.usage.*
 import it.evadid.vm.io.BeExpressionStructureInfo
@@ -71,6 +71,7 @@ object BeExpression {
 
     taggedExpressionRW[BeSequence]("BeSequence"),
     taggedExpressionRW[BeWhile]("BeWhile"),
+    taggedExpressionRW[BeTry]("BeTry"),
 
     taggedExpressionRW[BeExpressionUnparsable]("BeExpressionUnparsable"),
     taggedExpressionRW[BeExpressionUnsupported]("BeExpressionUnsupported"),
@@ -78,6 +79,7 @@ object BeExpression {
 
 
     taggedExpressionRW[BeReturn]("BeReturn"),
+    taggedExpressionRW[BeThrow]("BeThrow"),
     taggedExpressionRW[BeStartProgram]("BeStartProgram"),
 
     taggedExpressionRW[BeCurrentInstance]("BeCurrentInstance"),

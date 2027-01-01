@@ -39,7 +39,7 @@ private[vm] final case class SharedOperation(function: SharedFunction, signature
   }
 
   /** The library module Python has the operation in, if it writes it as one of its functions or values. */
-  private def module: Option[String] = written(Python).flatMap(_.path).collect { case Seq(module, _) => module }
+  def module: Option[String] = written(Python).flatMap(_.path).collect { case Seq(module, _) => module }
 
   /** The neutral layer's call of the operation with `operands`, by its [[path]]. */
   def called(operands: Seq[NeutralExpression]): Option[NeutralExpression] = function match {

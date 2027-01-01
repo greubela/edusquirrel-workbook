@@ -38,17 +38,11 @@ private[conversion] object PythonUnsupported {
 
   private def readableHint(hint: PythonTypeHint): Boolean = !hint.isInstanceOf[PythonTypeHint.Other]
 
-  /** The names a statement defines: a function's and its parameters', a class's, an assigned or counted variable's and an
-    * attribute's of the current object.
-    */
-  private def defined(statement: PythonStatement[Normalized]): Seq[String] = statement match {
-    case definition: PythonFunctionDef[Normalized] => definition.name +: definition.parameters.map(_.name)
-    case definition: PythonClassDef[Normalized] => Seq(definition.name)
-    case PythonAssignment(_, PythonName(_, name), _, _) => Seq(name)
+  /** The names a statement defines ([[PythonBindings.byItself]]) and the attribute of the current object it assigns. */
+  private def defined(statement: PythonStatement[Normalized]): Seq[String] = PythonBindings.byItself(statement).toSeq ++ (statement match {
     case PythonAssignment(_, PythonAttribute(_, PythonName(_, "self"), name), _, _) => Seq(name)
-    case PythonFor(_, PythonName(_, name), _, _, _, _) => Seq(name)
     case _ => Nil
-  }
+  })
 
   /** Why a statement or definition has no shared form, one that defines a name Python has itself included. */
   def statement(statement: PythonStatement[Normalized]): Option[Reason] =
@@ -70,8 +64,12 @@ private[conversion] object PythonUnsupported {
     case loop: PythonFor[Normalized] if loop.elseBlock.nonEmpty || loop.isAsync => Some(Reason.Construct("for ... else"))
     case loop: PythonFor[Normalized] if !loop.target.isInstanceOf[PythonName[?]] => Some(Reason.LoopVariable)
     case PythonExpressionStatement(_, value) if isYield(value) => Some(yieldReason)
-    case _: PythonTry[?] => Some(Reason.Construct("try"))
-    case _: PythonRaise[?] => Some(Reason.Construct("raise"))
+    case attempt: PythonTry[Normalized] =>
+      Option.when(attempt.finallyBlock.nonEmpty)(Reason.Construct("finally"))
+        .orElse(Option.when(attempt.elseBlock.nonEmpty)(Reason.Construct("try ... else")))
+        .orElse(attempt.handlers.flatMap(handler).headOption)
+    case PythonRaise(_, None, _) => Some(Reason.Construct("raise"))
+    case PythonRaise(_, _, Some(_)) => Some(Reason.Construct("raise ... from"))
     case _: PythonBreak[?] => Some(Reason.Construct("break"))
     case _: PythonContinue[?] => Some(Reason.Construct("continue"))
     case PythonChainedAssignment(_, _, value) => Some(if isYield(value) then yieldReason else Reason.ChainedAssignments)
@@ -91,6 +89,13 @@ private[conversion] object PythonUnsupported {
         .orElse(Option.when(definition.bases.size > 1 || !definition.bases.forall(_.isInstanceOf[PythonName[?]]))(Reason.OneSuperclass))
         .orElse(classShape(definition))
     case _ => None
+  }
+
+  private def handler(handler: PythonExceptHandler[Normalized]): Option[Reason] = handler.exception match {
+    case _ if handler.isGroup => Some(Reason.Construct("except*"))
+    case None => Some(Reason.CatchWithoutClass)
+    case Some(_: PythonName[?]) => None
+    case Some(_) => Some(Reason.MultiCatch)
   }
 
   /** Why a class has no shared form for its methods and body: special methods other than `__init__`, a method without

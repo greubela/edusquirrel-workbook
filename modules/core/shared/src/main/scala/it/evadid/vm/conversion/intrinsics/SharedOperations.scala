@@ -7,7 +7,7 @@ import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.conversion.neutral.NeutralExpression
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.diagnostics.UnsupportedReason
-import it.evadid.vm.naming.SourceNames
+import it.evadid.vm.naming.{BeEntityName, ErrorKind, ErrorNames, SourceNames}
 import it.evadid.vm.types.BeDataType
 
 /** Module 5: the operations the languages share ([[SharedOperation]]), by theme ([[IntrinsicTheme]]), found by what a
@@ -16,7 +16,7 @@ import it.evadid.vm.types.BeDataType
   */
 private[vm] object SharedOperations {
   val themes: Seq[IntrinsicTheme] = Seq(OperatorIntrinsics, MathIntrinsics, TextIntrinsics, ConversionIntrinsics, ListIntrinsics, SetIntrinsics, DictIntrinsics,
-    InputIntrinsics, TurtleIntrinsics, SystemIntrinsics, ArduinoIntrinsics, RobotIntrinsics)
+    ErrorIntrinsics, InputIntrinsics, TurtleIntrinsics, SystemIntrinsics, ArduinoIntrinsics, RobotIntrinsics)
 
   private val operations: Seq[SharedOperation] = themes.flatMap(_.operations)
 
@@ -149,10 +149,17 @@ private[vm] object SharedOperations {
     */
   val reservedNames: Set[String] = operations.flatMap(_.path).collect { case Seq(name) => name }.toSet
 
-  /** `name` as a program spells it: a name reading renamed as a built-in's ([[reservedNames]]: `str_`) without its
-    * underscore, as messages name it.
+  /** The modules the neutral layer calls libraries' functions by (`math` of `math.sqrt`): a variable named so would be taken
+    * for what such a call is called on, so reading renames it as the [[reservedNames]].
     */
-  def asWritten(name: String): String = SourceNames.keptApartFrom(name).filter(reservedNames).getOrElse(name)
+  val reservedModules: Set[String] = operations.flatMap(operation => operation.module.filter(module => operation.path.exists(_.headOption.contains(module)))).toSet
+
+  /** `name` as a program written in `language` spells it: a name reading renamed as a built-in's ([[reservedNames]]:
+    * `str_`) without its underscore, the shared class of an error by the language's, as messages name it.
+    */
+  def asWritten(language: ProgrammingLanguage, name: String): String =
+    ErrorKind.named(BeEntityName.fromCodeString(name)).flatMap(ErrorNames.nameIn(_, language))
+      .getOrElse(SourceNames.keptApartFrom(name).filter(name => reservedNames(name) || reservedModules(name)).getOrElse(name))
 
   // What a language writes, by type
 

@@ -11,8 +11,7 @@ import it.evadid.vm.state.ProgrammingStateTextBased
 private[conversion] object JavaUmlDiagram {
   /** The classes of all modules of `state`, each box keyed by the entry that stores its class and naming its module (a
     * class several modules define, by the first). A class whose text holds no readable class (a compilation unit's loose
-    * code, `Main`) is a box of its text without members. A verbatim library definition (the generated `Turtle`) is a
-    * read-only library box; an edited copy is the program's own class. Each `.jsh` module's module code (its loose
+    * code, `Main`) is a box of its text without members. Each `.jsh` module's module code (its loose
     * statements, methods and static fields) is a box of its own before the classes ([[moduleBox]]).
     */
   def apply(state: ProgrammingStateTextBased): UmlClassDiagram = {

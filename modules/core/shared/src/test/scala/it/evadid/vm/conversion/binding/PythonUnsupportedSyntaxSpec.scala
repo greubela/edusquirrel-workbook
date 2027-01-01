@@ -73,7 +73,8 @@ class PythonUnsupportedSyntaxSpec extends FunSuite {
       "xs = [1, 2]\nxs[0:1] = [3]" -> "This assignment target is not supported",
       "grid = [[0]]\ngrid[0:1][0] = [1]" -> "This assignment target is not supported",
       "size: Optional[int] = None" -> "This type annotation is not supported",
-      "from turtle import *\ntry:\n    forward(1)\nexcept ValueError as error:\n    pass" -> "try is not supported")
+      "from turtle import *\ntry:\n    forward(1)\nfinally:\n    forward(2)" -> "finally is not supported",
+      "from turtle import *\ntry:\n    forward(1)\nexcept:\n    forward(2)" -> "except needs an error class")
   }
 
   test("expressions without a shared form are unsupported") {
