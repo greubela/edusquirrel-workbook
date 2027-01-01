@@ -193,6 +193,7 @@ Built-in classes `List`, `Set`, `Dict` (`vm/modules/ListFunctionality`, `SetFunc
 | list | `[1, 2]`, `[0] * n`, `xs[i]`, `xs.append(v)`, `len(xs)`, `xs[a:b]` | `new ArrayList<>(List.of(1, 2))`, `new int[n]`, `xs.get(i)`, `xs[i]`, `xs.add(v)`, `xs.size()`, `new ArrayList<>(xs.subList(a, b))` | `list`, `item (i + 1) of`, `add … to`, `list slice` |
 | set | `{1, 2}`, `s.add(x)`, `x in s`, `a \| b`, `a.update(b)` | `new LinkedHashSet<>(…)`, `s.contains(x)`, `c = new LinkedHashSet<>(a); c.addAll(b);` | — |
 | dict | `{"a": 1}`, `d[k]`, `d.get(k, v)`, `d.pop(k, None)` | `new LinkedHashMap<>(Map.of("a", 1))`, `d.get(k)`, `d.getOrDefault(k, v)`, `d.remove(k)` | — |
+| a text's characters | `list(text)` | `WorkbookHelper.characters(text)` | `split text by letter` |
 | loop | `for x in xs:`, `for c in text:` | `for (int x : xs)`, `for (String c : WorkbookHelper.characters(text))` | `for each item in list` |
 
 - Indices count from 0 (Snap's shifted); negative ones count from the end of lists and texts, as in Python. Reading
@@ -203,6 +204,11 @@ Built-in classes `List`, `Set`, `Dict` (`vm/modules/ListFunctionality`, `SetFunc
   written in: Java's `xs.get(-1)` and Snap's `item 0 of` yield the last item, where Java stops and Snap yields nothing. A part's negative bound that cannot be written with the length (`t[-n:]`,
   `words[0][-2:]`) is unsupported. Collections are mutable, insertion-ordered, shared by reference; reading a missing key or resizing
   while iterating stops the run.
+- A loop over a text iterates the list of its characters (`BeIntrinsic.TextCharacters`, added when the loop is bound), so
+  no writer, interpreter or dependency treats such loops as a case of their own. Python's writer leaves `list(…)` out there.
+- Java's `for (String c : text.split(""))` is read as `for (String c : WorkbookHelper.characters(text))`
+  (`LoopsOverCharacters`). `for (char c : text.toCharArray())` is unsupported as a whole, as any use of `char`: the
+  shared model has no type for a character, and `c + 1` on a text would join instead of adding to the character's code.
 - New-set operations (`a | b`) are only the whole right side of an assignment (`SetFunctionality.placed`); Java writes a
   copy plus the in-place operation, which the binder joins (`SetAlgebraStatements`).
 - Python's `xs.remove(v)` and `xs.pop()` are the removal at a computed position (`ListFunctionality.Removal`); the
@@ -319,7 +325,7 @@ the output or the failing step, with each step's [diagnostics](messages.md#model
 | --- | --- | --- | --- |
 | Java | Normalized | `java-compound-assignment`, `java-increment`, `java-array-brackets-after-name`, `java-redundant-parentheses-left-out`, `java-lift-nested-methods` | yes |
 | | | `java-move-main-methods-to-global-code` | no (the user's decision) |
-| | Adjusted | `java-text-comparisons-to-operators`, `java-non-counting-for-to-while` (`i != 3` and other loops that do not count, reported only), `java-unsupported-statement`, `java-unsupported-expression` | yes |
+| | Adjusted | `java-loop-over-characters` (`split("")`), `java-text-comparisons-to-operators`, `java-non-counting-for-to-while` (`i != 3` and other loops that do not count, reported only), `java-unsupported-statement`, `java-unsupported-expression` | yes |
 | | Shared tree (binding) | `java-counting-loop-bound`, `java-widening-cast-left-out`, `java-whole-division-written-otherwise`, `java-empty-check-to-comparison` (`s.isEmpty()` → `s == ""`, `xs.isEmpty()` → `xs.size() == 0`) | yes |
 | Python | Normalized | `python-augmented-assignment`, `python-comparison-chain`, `python-f-string-to-concatenation` (`f"Hi {name}"` → `"Hi " + str(name)`; with `!r`, a format or `=` unsupported), `python-redundant-parentheses-left-out`, `python-remove-main-guard`, `python-method-without-self-is-static` | yes |
 | | | `python-print-to-error-stream` | no (written back) |

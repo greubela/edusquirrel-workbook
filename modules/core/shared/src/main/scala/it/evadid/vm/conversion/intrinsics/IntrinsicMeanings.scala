@@ -47,6 +47,7 @@ private[conversion] object IntrinsicMeanings {
       case TextTrim => at(T.Text, "TextTrim")
       case TextContains => at(T.Text, "TextContains")
       case TextSplit => at(T.Text, "TextSplit")
+      case TextCharacters => at(T.Text, "TextCharacters")
       case TextSlice => at(T.Text, "TextSlice")
       case TextCode => at(T.Text, "TextCode")
       case TextFromCode => at(T.Text, "TextFromCode")

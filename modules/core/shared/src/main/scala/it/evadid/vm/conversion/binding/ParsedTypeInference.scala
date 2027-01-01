@@ -355,6 +355,7 @@ private[conversion] object ParsedTypeInference {
         case NeutralType.ListOf(item) if operation == NeutralCollectionOperation.ToList => NeutralType.ListOf(item)
         case NeutralType.SetOf(item) if operation == NeutralCollectionOperation.ToList => NeutralType.ListOf(item)
         case NeutralType.DictOf(key, _) if operation == NeutralCollectionOperation.ToList => NeutralType.ListOf(key)
+        case NeutralType.Text if operation == NeutralCollectionOperation.ToList => NeutralType.ListOf(NeutralType.Text)
         case NeutralType.ListOf(item) if operation == NeutralCollectionOperation.ToSet => NeutralType.SetOf(item)
         case NeutralType.SetOf(item) if operation == NeutralCollectionOperation.ToSet => NeutralType.SetOf(item)
         case NeutralType.DictOf(key, _) if operation == NeutralCollectionOperation.ToSet => NeutralType.SetOf(key)

@@ -32,6 +32,7 @@ class ParsedTypeInferenceSpec extends FunSuite {
     assertEquals(signatures("def big(n):\n    return n > 10\n\nif big(20):\n    forward(1)\n"), List("public static boolean big(int n) {"))
     assertEquals(signatures("def first(a, b):\n    if a:\n        return 1\n    return \"no\"\n\nprint(first(True, 2))\n"),
       List("public static Object first(boolean a, int b) {"), "returns that disagree have no common type, but still a result")
+    assertEquals(signatures("def letters(t):\n    return list(t)\n\nprint(letters(\"ab\")[0])\n"), List("public static List<String> letters(String t) {"))
   }
 
   test("conflicting evidence leaves a parameter untyped, and annotations are kept") {

@@ -8,6 +8,7 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeDefineFunction, BeDependency, BeUnknownDependency}
 import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.code.others.BeStartProgram
+import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.layer.{
   LayerPatterns, Pipeline, PipelineLayer, Messages, PipelineResult,
   PipelineStepInfo, SourceSpan, StructurePath, StructureType
@@ -334,6 +335,20 @@ object ProgrammingStateConverter {
     */
   def uses(state: ProgrammingStateTextBased, paths: Set[Seq[String]]): Vector[(Seq[String], SourceSpan)] =
     parse(state).toOption.fold(Vector.empty)(SourceUses.of(_, paths))
+
+  /** The library members the code of `state` uses, as the dotted paths their class diagram boxes name them by
+    * ([[it.evadid.vm.uml.UmlMember.paths]]), searched in its normalized text ([[StateConversion.normalized]]), which
+    * writes every spelling of a command as the boxes do, verbatim: a library's import tells whose a name is. None for a
+    * state of another than a text language, or one that does not read or write.
+    */
+  def libraryUses(state: ProgrammingState): Set[Seq[String]] = state match {
+    case text: ProgrammingStateTextBased =>
+      val members = libraryUmlDiagram(text.associatedLanguage, KnownDependencies.all.toSet).classes.flatMap(_.members).flatMap(_.paths).toSet
+      val modules = StateConversion.normalized(text).toOption.toSeq.flatMap(_.modules)
+      Pipelines.textReading(text.associatedLanguage).toSet.flatMap(reading => modules.flatMap(reading.frontend.trees.verbatim(_))
+        .flatMap(read => SourceUses.ofLibraries(ParsedProgram(reading.frontend)(read), members)))
+    case _ => Set.empty
+  }
 
   /** The names that can be written at `offset` of the module `module` of `state`, read as written
     * ([[Pipelines.completions]], [[views.MemberCompletion]]). After a receiver and a dot, the members of the receiver's

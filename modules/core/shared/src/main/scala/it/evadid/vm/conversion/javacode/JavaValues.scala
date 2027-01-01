@@ -131,6 +131,7 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
       case (_, Some(name)) => s"$receiver.$name(${arguments.mkString(", ")})"
       case (BeIntrinsic.TextLetter, _) => s"String.valueOf($receiver.charAt(${asNumber(call.arguments(1), BeDataType.Int, scope)}))"
       case (BeIntrinsic.TextSplit, _) => s"WorkbookHelper.split(${value(call.arguments.head, scope)}, ${arguments.head})"
+      case (BeIntrinsic.TextCharacters, _) => s"WorkbookHelper.characters(${value(call.arguments.head, scope)})"
       case (BeIntrinsic.TextCode, _) => s"Character.codePointAt(${value(call.arguments.head, scope)}, 0)"
       case (BeIntrinsic.TextFromCode, _) => s"Character.toString(${asNumber(call.arguments.head, BeDataType.Int, scope)})"
       case (BeIntrinsic.TextIsLetters, _) => s"WorkbookHelper.isLetters(${value(call.arguments.head, scope)})"
