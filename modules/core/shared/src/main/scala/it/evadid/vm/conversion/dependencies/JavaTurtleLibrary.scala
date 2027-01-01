@@ -4,7 +4,7 @@ import it.evadid.vm.execution.turtle.{TurtleMethod, TurtleOperations}
 import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
 import it.evadid.vm.conversion.layer.SourceText.indent
 import it.evadid.core.datastructures.language.AppLanguage.English
-import it.evadid.vm.code.defining.BeDefineFunction
+import it.evadid.vm.code.defining.BeFunctionSignature
 import it.evadid.vm.naming.NamingStyle
 import it.evadid.vm.types.BeDataType
 
@@ -17,20 +17,20 @@ import it.evadid.vm.types.BeDataType
   */
 private[vm] object JavaTurtleLibrary {
   /** The Java name of a turtle method, as printed in calls and declared in the library class. */
-  def methodName(method: BeDefineFunction): String = TurtleIntrinsics.javaName(TurtleOperations.operationOf(method))
+  def methodName(method: BeFunctionSignature): String = TurtleIntrinsics.javaName(TurtleOperations.operationOf(method))
 
   private def javaType(dataType: BeDataType): String =
     if dataType == BeDataType.Boolean then "boolean" else if dataType == BeDataType.String then "String"
     else if dataType == BeDataType.AnyType then "Object" else "double"
 
   /** The method's statements, from its operation's record ([[TurtleMethod.java]]). */
-  private def body(method: BeDefineFunction): String =
+  private def body(method: BeFunctionSignature): String =
     TurtleOperations.operationOf(method).method.fold(throw IllegalArgumentException(s"No Java turtle implementation for ${method.universalName}"))(
       _.java.replace("\n", "\n    "))
 
-  private def method(method: BeDefineFunction): String = {
+  private def method(method: BeFunctionSignature): String = {
     val parameters = method.inputs.map(input => s"${javaType(input.variableType)} ${input.name.getNameIn(English, NamingStyle.CamelCase)}").mkString(", ")
-    val result = method.outputs.map(_.variableType).filter(_ != BeDataType.Unit).fold("void")(javaType)
+    val result = method.output.map(_.variableType).filter(_ != BeDataType.Unit).fold("void")(javaType)
     s"public static $result ${methodName(method)}($parameters) {\n    ${body(method)}\n}"
   }
 
@@ -157,7 +157,7 @@ private[vm] object JavaTurtleLibrary {
   lazy val source: String = withMethods(Nil)
 
   private def withMethods(extra: Seq[String]): String = {
-    val methods = TurtleOperations.turtleClass.methods.map(method) ++ extra
+    val methods = TurtleOperations.turtleClass.methods.map(definition => method(definition.signature)) ++ extra
     s"class Turtle {\n    // Turtle graphics for running this program on a regular JVM.\n${indent((support +: methods).mkString("\n\n"))}\n}"
   }
 
@@ -166,7 +166,7 @@ private[vm] object JavaTurtleLibrary {
     * `Turtle.fd`, … as aliases). Kept apart from `source`, which printers and parsers match verbatim.
     */
   def exportSource(calledNames: Set[String]): String = {
-    val declared = TurtleOperations.turtleClass.methods.map(methodName).toSet
+    val declared = TurtleOperations.turtleClass.methods.map(definition => methodName(definition.signature)).toSet
     val aliases = calledNames.toSeq.sorted.filterNot(declared).flatMap { alias =>
       TurtleIntrinsics.named(alias).flatMap(_.definition).map { target =>
         val inputs = target.inputs.map(_.name.getNameIn(English, NamingStyle.CamelCase))

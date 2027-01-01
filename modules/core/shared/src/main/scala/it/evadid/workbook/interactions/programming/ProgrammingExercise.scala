@@ -14,7 +14,7 @@ import it.evadid.vm.execution.robot.RobotWorld
 import it.evadid.workbook.elements.DrawingSource.{DrawnBy, TargetOf}
 import it.evadid.workbook.elements.ProgramSource.OwnAnswer
 import it.evadid.workbook.elements.WorkbookContent.DerivedContent
-import it.evadid.vm.code.defining.{BeCallableReference, BeDependency}
+import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.workbook.abstractions.{ElementId, InteractionEditorLabel, WorkbookElement, WorkbookInteractionElement, WorkbookLabel}
 import it.evadid.workbook.abstractions.InteractionFormat.ProgrammingExerciseFormat
@@ -45,7 +45,7 @@ final case class ProgrammingExercise(
 ) extends WorkbookInteractionElement[ProgrammingExerciseFormat.type] {
   require(providedProject.isEmpty || editorConfig.readOnly, "A provided project must be opened read-only.")
   editorConfig.allowedChanges.named.foreach(function => require(
-    AllowedChanges.definitions(initProgram.toBeExpression.expression).exists(BeCallableReference.of(_) == function),
+    AllowedChanges.definitions(initProgram.toBeExpression.expression).exists(_.signature.reference == function),
     s"The starting program does not define ${AllowedChanges.label(function)}."))
   override val defaultValue = initProgram
   override val gradingElements: Seq[ProgrammingTestGrader] =

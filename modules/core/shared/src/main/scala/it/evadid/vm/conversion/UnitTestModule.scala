@@ -3,7 +3,7 @@ package it.evadid.vm.conversion
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.BeSequence
-import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable}
+import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable, BeFunctionSignature}
 import it.evadid.vm.code.errors.BeSourcePlaceholder
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.conversion.printing.{EntryFunction, ModuleLayout, StaticClassModule}
@@ -49,7 +49,7 @@ private[evadid] object UnitTestModule {
         val occupied = functions ++ variables
         val startupBody = BeSequence.optionalBody(layout.main.toList)
         val startup = Iterator.from(0).map(index => BeEntityName.fromCodeString(s"workbook_test_startup_$index"))
-          .map(name => BeDefineFunction(Nil, None, startupBody, BeDefineFunction.functionInfo(name)))
+          .map(name => BeFunctionSignature.function(name, Nil, None).defined(startupBody))
           .find(definition => !occupied(FunctionNames.defined(definition))).get
         val module = BeStartProgram(BeSequence.optionalBody((layout.module :+ startup).toList))
         Right((WritingSteps.pythonForExecution(module).orThrow, FunctionNames.defined(startup), functions))

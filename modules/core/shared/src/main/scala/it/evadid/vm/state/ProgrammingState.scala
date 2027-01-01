@@ -67,28 +67,16 @@ object ConvertibleToProgrammingState {
   }
 
   /** An answer in a format written by the version deployed for the GdP course (`DEPLOYED_FOR_GDP_DO_NOT_CHANGE`), the
-    * only exception to the persisted-data policy ([[GdpDeployedProgram.DeployedAnswer]]): what it holds as plain text or as
-    * a tree, which the conversion reads ([[LegacySource]]).
+    * only exception to the persisted-data policy ([[GdpDeployedProgram.DeployedAnswer]]): its program as plain text, which
+    * the conversion reads.
     */
   trait LegacyProgrammingState extends ConvertibleToProgrammingState {
-    def source: LegacySource
+    def text: String
 
     /** The fingerprint the deployed version's feedback uses for it. */
     def hash: String
 
     override def associatedLanguages: Set[ProgrammingLanguage] = Set(associatedLanguage)
-
-    /** Its text's language; a language-independent tree converts to Java, which always has a main class to show. */
-    override def associatedLanguage: ProgrammingLanguage = source match {
-      case LegacySource.Text(_, language) => language
-      case LegacySource.Tree(_) => Java
-    }
-  }
-
-  /** What a legacy answer holds: a program's plain text in a language, or a block program's tree. */
-  enum LegacySource {
-    case Text(text: String, language: ProgrammingLanguage)
-    case Tree(expression: BeExpression)
   }
 
   /** An editor's state: a committed program and drafts not yet committed, which converting commits

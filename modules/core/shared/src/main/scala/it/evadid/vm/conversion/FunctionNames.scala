@@ -12,8 +12,8 @@ import it.evadid.vm.naming.SourceNames
 object FunctionNames {
   /** The name `call` calls. */
   def called(call: BeFunctionCall): String =
-    call.funcDef.intrinsic.flatMap(SystemIntrinsics.sharedName.get).getOrElse(SourceNames.python(call.funcDef.functionTypeInfo.displayName))
+    call.signature.intrinsic.flatMap(SystemIntrinsics.sharedName.get).getOrElse(SourceNames.python(call.signature.name))
 
   /** The name `definition` defines. */
-  def defined(definition: BeDefineFunction): String = SourceNames.python(definition.functionTypeInfo.displayName)
+  def defined(definition: BeDefineFunction): String = SourceNames.python(definition.signature.name)
 }

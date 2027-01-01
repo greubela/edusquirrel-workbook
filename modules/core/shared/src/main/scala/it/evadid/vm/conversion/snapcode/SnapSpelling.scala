@@ -34,12 +34,12 @@ object SnapSpelling {
         case BeAssignVariable(target, _) => Seq(target)
         case BeUseValue(BeUseValueReference(variable), _) => Seq(variable)
         case loop: BeFor => Seq(loop.variable)
-        case function: BeDefineFunction => function.inputs
+        case function: BeDefineFunction => function.signature.inputs
         case _ => Nil
       }.toVector
       .groupBy(SnapControlFlow.variableName).view.mapValues(copies =>
         copies.find(_.name.snapName.nonEmpty).getOrElse(copies.head).name.snapNameIn(humanLanguage)).toMap,
-    program.subtree.collect { case function: BeDefineFunction if function.functionTypeInfo.isNamed.nonEmpty =>
-      FunctionNames.defined(function) -> function.functionTypeInfo.displayName.getNameIn(humanLanguage, NamingStyle.SnakeCase).trim
+    program.subtree.collect { case function: BeDefineFunction if !function.signature.isConstructor =>
+      FunctionNames.defined(function) -> function.signature.name.getNameIn(humanLanguage, NamingStyle.SnakeCase).trim
     }.toMap)
 }

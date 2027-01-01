@@ -17,7 +17,7 @@ class IntrinsicReceiverSpec extends FunSuite {
   /** Each call the program makes, in order, by its written name, with the intrinsic it binds to. */
   private def calls(source: String, language: ProgrammingLanguage): Seq[(String, Option[BeIntrinsic])] =
     ProgrammingState.fromRaw(source, language, KnownDependencies.libraries).toBeExpression.expression.subtree.collect {
-      case call: BeFunctionCall if !call.isOperator => call.funcDef.universalName -> call.funcDef.intrinsic
+      case call: BeFunctionCall if !call.isOperator => call.signature.universalName -> call.signature.intrinsic
     }.toSeq
 
   test("Java: Turtle.forward is the turtle command, the program's own forward is not") {
@@ -100,10 +100,10 @@ class IntrinsicReceiverSpec extends FunSuite {
         |        myClass.get();
         |    }
         |}""".stripMargin).toBeExpression.expression.subtree.collect {
-      case call: BeFunctionCall if call.funcDef.universalName == "get" =>
-        call.funcDef.intrinsic -> call.target.getClass.getSimpleName
+      case call: BeFunctionCall if call.signature.universalName == "get" =>
+        call.signature.intrinsic -> call.signature.kind.getClass.getSimpleName
     }.toSeq
     // myList.get(0) is the list intrinsic; myClass.get() calls the class's own instance method.
-    assertEquals(gets, Seq[(Option[BeIntrinsic], String)](Some(BeIntrinsic.ListGet) -> "InstanceMethod", None -> "InstanceMethod"), gets.toString)
+    assertEquals(gets, Seq[(Option[BeIntrinsic], String)](Some(BeIntrinsic.ListGet) -> "Method", None -> "Method"), gets.toString)
   }
 }

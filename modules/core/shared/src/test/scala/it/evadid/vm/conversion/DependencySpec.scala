@@ -4,7 +4,7 @@ import it.evadid.vm.execution.StaticRuns.*
 
 import it.evadid.vm.state.ProgramFixtures.drawing
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeIntrinsic}
+import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeFunctionKind, BeIntrinsic}
 import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.modules.BeModules
@@ -15,13 +15,13 @@ import munit.FunSuite
 class DependencySpec extends FunSuite {
   private def nodes(state: ProgrammingState) = state.toBeExpression.expression.subtree
 
-  private def intrinsics(state: ProgrammingState) = nodes(state).collect { case call: BeFunctionCall => call.funcDef.intrinsic }.flatten.toSet
+  private def intrinsics(state: ProgrammingState) = nodes(state).collect { case call: BeFunctionCall => call.signature.intrinsic }.flatten.toSet
 
   /** The classes and functions the program defines besides its entry function `main`. */
   private def userDefinitions(state: ProgrammingState) = nodes(state).collect {
     case definition: BeDefineClass => definition.name.universalInterpretation()
-    case definition: BeDefineFunction if definition.functionTypeInfo.isNamed.nonEmpty && definition.intrinsic.isEmpty &&
-      definition.functionTypeInfo.funcType == BeDefineFunction.Function => definition.universalName
+    case definition: BeDefineFunction if definition.signature.intrinsic.isEmpty &&
+      definition.signature.kind.isInstanceOf[BeFunctionKind.Function] => definition.signature.universalName
   }.toSet - BeEntityName.fromCodeString("main").universalInterpretation()
 
   test("default dependencies are serializable definition structures with their supplied classes") {

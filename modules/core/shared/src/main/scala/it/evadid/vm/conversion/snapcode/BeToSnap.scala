@@ -15,7 +15,7 @@ import it.evadid.vm.state.snap.SnapVocabulary
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.*
-import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable, BeDependency, BeIntrinsic, BeVisibility}
+import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable, BeDependency, BeFunctionSignature, BeIntrinsic, BeVisibility}
 import it.evadid.vm.code.errors.{BeSingleLineComment, ProgrammingConversionException}
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
@@ -75,7 +75,7 @@ object BeToSnap {
 
   /** A custom block's own variables: script variables and counters, not its inputs or the project's variables. */
   private def blockLocals(definition: BeDefineFunction, sceneVariables: Seq[String]): Seq[String] = {
-    val bound = sceneVariables ++ definition.inputs.map(SnapControlFlow.variableName)
+    val bound = sceneVariables ++ definition.signature.inputs.map(SnapControlFlow.variableName)
     SnapControlFlow.declaredVariables(definition.body, includeFunctions = false).map(_._1).filterNot(bound.contains)
   }
 
@@ -100,14 +100,14 @@ object BeToSnap {
     }.toMap
     val definitions = collectFunctionDefs(expression)
     val overloaded = definitions.groupBy(FunctionNames.defined).collect {
-      case (name, group) if group.map(_.inputs.size).distinct.size > 1 => name
+      case (name, group) if group.map(_.signature.inputs.size).distinct.size > 1 => name
     }.toSet
     val functions = definitions.map { definition =>
-      val parameters = definition.inputs.map(input => spelling.variable(SnapControlFlow.variableName(input)) -> input.variableType).filter((_, t) => SnapMetaHeader.keeps(t))
+      val parameters = definition.signature.inputs.map(input => spelling.variable(SnapControlFlow.variableName(input)) -> input.variableType).filter((_, t) => SnapMetaHeader.keeps(t))
       val locals = blockLocals(definition, sceneVariables).toSet
       val name = FunctionNames.defined(definition)
-      SnapMetaHeader.functionKey(spelling.function(name), definition.inputs.size, overloaded(name)) -> FunctionConfig(parameters.toMap,
-        definition.outputs.map(_.variableType).filter(SnapMetaHeader.keeps),
+      SnapMetaHeader.functionKey(spelling.function(name), definition.signature.inputs.size, overloaded(name)) -> FunctionConfig(parameters.toMap,
+        definition.signature.output.map(_.variableType).filter(SnapMetaHeader.keeps),
         SnapMetaHeader.variableTypes(definition.body.body).filter((name, t) => locals(name) && SnapMetaHeader.keeps(t))
           .map((name, t) => spelling.variable(name) -> t).toMap)
     }.toMap
@@ -294,17 +294,8 @@ object BeToSnap {
     rendered
   }
 
-  private def createReceiveGoCall(): BeFunctionCall = {
-    val define = BeDefineFunction(
-      inputs = Nil,
-      outputs = None,
-      body = BeExpression.pass,
-      functionTypeInfo = BeDefineFunction.functionInfo(
-        BeEntityName.fromUniversalNameInParts("receiveGo")
-      )
-    )
-    BeFunctionCall.fromDefinition(define, Map.empty)
-  }
+  private def createReceiveGoCall(): BeFunctionCall =
+    BeFunctionCall(BeFunctionSignature.function(BeEntityName.fromUniversalNameInParts("receiveGo"), Nil, None), Nil)
 
   /**
     * Every `def` in the program, nested ones hoisted, in source order.
@@ -335,9 +326,9 @@ object BeToSnap {
       comments: Map[BeDefineFunction, Vector[String]]
   )(using context: RenderContext): Nodes =
     functionDefs
-      .flatMap(defn => plans.get(FunctionNames.defined(defn), defn.inputs.size).map(defn -> _))
+      .flatMap(defn => plans.get(FunctionNames.defined(defn), defn.signature.inputs.size).map(defn -> _))
       .map { (defn, plan) =>
-        val bound = sceneVariables ++ defn.inputs.map(SnapControlFlow.variableName)
+        val bound = sceneVariables ++ defn.signature.inputs.map(SnapControlFlow.variableName)
         val locals = SnapControlFlow.declaredVariables(defn.body, includeFunctions = false).map(_._1).filterNot(bound)
         val declarations = Option.when(locals.nonEmpty)(block("doDeclareVariables")(list(locals.map(context.spelling.variable).map { name =>
           if plan.slotNames.contains(name) then
@@ -360,8 +351,8 @@ object BeToSnap {
   }
 
   private def renderStatement(expression: BeExpression)(using RenderContext): Nodes = expression match {
-    case call: BeFunctionCall if call.funcDef.intrinsic.contains(BeIntrinsic.ListRemoveAt) =>
-      Vector(block("doDeleteFromList")(renderArgument(SnapControlFlow.listPosition(call.arguments.head)), renderArgument(call.target.receiver.get)))
+    case call: BeFunctionCall if call.signature.intrinsic.contains(BeIntrinsic.ListRemoveAt) =>
+      Vector(block("doDeleteFromList")(renderArgument(SnapControlFlow.listPosition(call.arguments.head)), renderArgument(call.receiver.get)))
     case call: BeFunctionCall => Vector(renderCall(call))
     case assign: BeAssignVariable => Vector(renderAssignment(assign))
     case variable: BeDefineVariable => Vector(variable.initValue.fold(

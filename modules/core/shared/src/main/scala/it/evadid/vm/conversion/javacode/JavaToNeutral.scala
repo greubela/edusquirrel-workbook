@@ -344,11 +344,36 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
           .copy(visibility = visibility(method.modifiers))
       }
       // A static field is the class's own variable; inside the class its name means `Owner.name`.
+      val constructed = parsedMethods.find(_.kind == NeutralFunctionKind.Constructor).fold(Set.empty[String])(constructor => startingAssignments(constructor.body))
       val parsedFields = fields.map(field => S.Field(field.name, Some(parsedType(field.javaType)),
-        field.value.map(expression(_, Scope(Some(owner.copy(isStatic = field.isStatic)), Map.empty))), isStatic = field.isStatic,
+        field.value.map(expression(_, Scope(Some(owner.copy(isStatic = field.isStatic)), Map.empty)))
+          .orElse(Option.unless(constructed(field.name))(startingValue(parsedType(field.javaType)))), isStatic = field.isStatic,
         visibility = visibility(field.modifiers), origin = Some(field.location)))
       S.ClassDef(definition.name, parsedFields, parsedMethods, source, visibility(definition.modifiers), Some(definition.location))
     }
+  }
+
+  /** The value Java starts a field without one with, which other languages have to be told. */
+  private def startingValue(fieldType: NeutralType): NeutralExpression =
+    JavaTypeLowering.defaultItem(fieldType).fold(E.NoneValue)(E.Literal(_))
+
+  /** The attributes a constructor's first statements assign, each before anything reads it: nobody sees the value Java
+    * starts them with.
+    */
+  private def startingAssignments(body: Seq[NeutralStatement]): Set[String] = {
+    def readsOnly(value: GenericAstElement, known: Set[String]): Boolean = value match {
+      case E.Member(E.Self, name) => known(name)
+      case E.Self => false
+      case other => other.children.forall(readsOnly(_, known))
+    }
+
+    def assigned(statements: List[NeutralStatement], known: Set[String]): Set[String] = statements match {
+      case S.Comment(_) :: rest => assigned(rest, known)
+      case S.AssignMember(E.Self, name, value, _) :: rest if readsOnly(value, known) => assigned(rest, known + name)
+      case _ => known
+    }
+
+    assigned(body.toList, Set.empty)
   }
 
   /** A class's or member's access modifier; without one it is package-private. */
@@ -670,6 +695,10 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
         // A method of a static field's value, e.g. `items.add(3)` on a list field of the class.
         case Some(Seq(field)) if !scope.locals.contains(field) && scope.owner.exists(_.fields.get(field).exists(_.isStatic)) =>
           E.MethodCall(expression(receiver, scope), name, arguments.map(expression(_, scope)))
+        // A method of an instance field's value names the field without `this` (`items.add(3)`), or a field of it.
+        case Some(path@field +: _) if !scope.locals.contains(field) &&
+          scope.owner.exists(owner => !owner.isStatic && owner.fields.get(field).exists(!_.isStatic)) =>
+          call("this" +: path :+ name, arguments.map(expression(_, scope)), scope)
         case Some(path) => call(path :+ name, arguments.map(expression(_, scope)), scope)
         case None => E.MethodCall(expression(receiver, scope), name, arguments.map(expression(_, scope)))
       }
@@ -689,12 +718,10 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
   /** Resolves implicit `this` and `this.` prefixes of a dotted path. */
   private def qualified(path: Seq[String], scope: Scope): NeutralExpression =
     path match {
-      case Seq("this") => E.Self
       case Seq(only) if !scope.locals.contains(only) && scope.owner.exists(_.fields.get(only).exists(_.isStatic)) =>
         E.Member(E.Name(scope.owner.get.name), only)
       case Seq(only) if !scope.locals.contains(only) && scope.owner.exists(owner => owner.fields.contains(only) && !owner.isStatic) => E.Member(E.Self, only)
-      case Seq(only) => E.Name(only)
-      case head +: rest => rest.foldLeft[NeutralExpression](if head == "this" then E.Self else E.Name(head))(E.Member(_, _))
+      case _ => E.read(path, Set("this"))
     }
 
   private def call(rawPath: Seq[String], arguments: Seq[NeutralExpression], scope: Scope): NeutralExpression = {

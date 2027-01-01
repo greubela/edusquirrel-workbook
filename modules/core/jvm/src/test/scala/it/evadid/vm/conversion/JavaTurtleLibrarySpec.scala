@@ -103,7 +103,7 @@ class JavaTurtleLibrarySpec extends FunSuite {
   test("the library declares exactly the Java names the printer calls") {
     val source = JavaTurtleLibrary.source
     TurtleOperations.turtleClass.methods.foreach { method =>
-      val name = JavaTurtleLibrary.methodName(method)
+      val name = JavaTurtleLibrary.methodName(method.signature)
       assert(source.contains(s"public static void $name(") || source.contains(s"public static double $name("), name)
     }
     assert(!source.contains("public static void left(") && !source.contains("public static void goto("),

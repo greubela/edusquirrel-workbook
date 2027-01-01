@@ -4,7 +4,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction}
+import it.evadid.vm.code.defining.{BeDefineClass, BeFunctionKind}
 import it.evadid.vm.conversion.dependencies.UnknownDependencies
 import it.evadid.vm.conversion.dependencies.UnknownDependencies.UnknownCall
 import it.evadid.vm.types.BeDataType
@@ -45,7 +45,7 @@ class UnknownDependencySpec extends FunSuite {
     val expression = ProgramFixtures.java(program).toBeExpression.expression
     assertEquals(UnknownDependencies.attributes(expression), Seq(UnknownDependencies.UnknownAttribute(Seq("Config", "screen", "limit"))))
     val screen = dependency(program).get.memberClasses.find(_.name.spelling() == "ConfigScreen").get
-    assertEquals(screen.attributes.map(attribute => attribute.name.spelling() -> attribute.variableType),
+    assertEquals(screen.attributes.map(attribute => attribute.signature.name.spelling() -> attribute.signature.attributeType),
       List("title" -> BeDataType.ClassType(BeEntityName.fromLiteral("ConfigScreenTitle")), "limit" -> BeDataType.AnyType))
     assertEquals(dependency("class Main { int size = 3; void f(Main other) { Object x = other.missing; } }"), None,
       "a member of a known parameter is a type error, not a missing dependency")
@@ -57,7 +57,7 @@ class UnknownDependencySpec extends FunSuite {
     assert(ProgramFixtures.java("class Main { static void main(String[] args) { int a = 2; Settings.limit = a * 3; } }")
       .toBeExpression.toJavaCode.contains("Settings.limit = a * 3;"))
     val python = ProgramFixtures.python("a = 2\nSettings.limit = a * 3\n").toBeExpression
-    assertEquals(python.unknownDependency.map(_.rootClasses.flatMap(_.attributes.map(_.name.spelling()))), Some(List("limit")))
+    assertEquals(python.unknownDependency.map(_.rootClasses.flatMap(_.attributes.map(_.signature.name.spelling()))), Some(List("limit")))
     assert(python.toPythonCode.contains("Settings.limit = a * 3"), python.toPythonCode)
     // A comparison is not an assignment, and a bound receiver is the program's own object.
     assertEquals(UnknownDependencies.attributes(ProgramFixtures.python("class P:\n    pass\n\np = P()\np.size = 2\n").toBeExpression.expression), Nil)
@@ -71,13 +71,13 @@ class UnknownDependencySpec extends FunSuite {
     assertEquals(names(unknown.rootClasses), List("System", "Helper", "Config"))
     assertEquals(names(unknown.memberClasses), List("SystemOut2", "ConfigScreen", "ConfigScreenTitle"))
     val system = unknown.rootClasses.head
-    assertEquals(system.attributes.map(attribute => attribute.name.spelling() -> attribute.variableType),
+    assertEquals(system.attributes.map(attribute => attribute.signature.name.spelling() -> attribute.signature.attributeType),
       List("out2" -> BeDataType.ClassType(BeEntityName.fromLiteral("SystemOut2"))))
     val println = unknown.memberClasses.head.methods
-    assertEquals(println.map(method => method.functionTypeInfo.displayName.spelling() -> method.inputs.size), List("println" -> 1, "println" -> 2))
-    assert(println.forall(_.functionTypeInfo.funcType == BeDefineFunction.Method))
-    assertEquals(unknown.rootClasses(1).methods.map(_.functionTypeInfo.funcType), List(BeDefineFunction.StaticMethod))
-    assertEquals(unknown.definedFunctions.map(_.functionTypeInfo.displayName.spelling()), List("log"))
+    assertEquals(println.map(method => method.signature.name.spelling() -> method.signature.inputs.size), List("println" -> 1, "println" -> 2))
+    assert(println.forall(_.signature.kind.isInstanceOf[BeFunctionKind.Method]))
+    assert(unknown.rootClasses(1).methods.forall(_.signature.kind.isInstanceOf[BeFunctionKind.StaticMethod]))
+    assertEquals(unknown.definedFunctions.map(_.signature.name.spelling()), List("log"))
     val serialized: BeExpression = unknown
     assertEquals(upickle.default.read[BeExpression](upickle.default.write(serialized)), serialized)
   }

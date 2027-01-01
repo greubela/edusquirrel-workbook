@@ -30,7 +30,7 @@ class NativeSnapRoundTripSpec extends FunSuite {
   }
 
   private def freeScripts(state: ProgrammingState): Seq[String] =
-    BeFreeScripts.of(BeProgram(state.toBeExpression.expression)).map(_._2.universalName)
+    BeFreeScripts.of(BeProgram(state.toBeExpression.expression)).map(_._2.signature.universalName)
 
   /** What the startup run and a call of each free script, by its name in the state's language, print and draw. */
   private def behaviour(state: ProgrammingState): Seq[(String, List[Any], String)] = {

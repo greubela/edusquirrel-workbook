@@ -3,7 +3,7 @@ package it.evadid.vm.conversion.snapcode
 import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeFor, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
-import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable}
+import it.evadid.vm.code.defining.{BeDefineVariable, BeFunctionSignature}
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported}
 import it.evadid.vm.code.others.BeReturn
 import it.evadid.vm.code.usage.BeUseValue
@@ -37,10 +37,10 @@ class SnapUnsupportedStructureSpec extends FunSuite {
   test("a function with a value-return must declare a result even inside control structures") {
     val body = BeSequence.optionalBody(List(BeRepeatNr.times(2, BeSequence.optionalBody(List(BeReturn(Some(one)))))))
     val name = BeEntityName.fromCodeString("compute")
-    val function = BeDefineFunction(Nil, None, body, BeDefineFunction.functionInfo(name))
+    val function = BeFunctionSignature.function(name, Nil).defined(body)
     val problem = SnapControlFlow.describeUnsupportedStatement(function).get
     assert(problem.contains("returns a value"), problem)
-    val typed = function.copy(outputs = Some(counter))
+    val typed = function.copy(signature = function.signature.copy(output = Some(counter)))
     assertEquals(SnapControlFlow.describeUnsupportedStatement(typed), None)
   }
 

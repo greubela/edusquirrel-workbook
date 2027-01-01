@@ -45,6 +45,13 @@ class ProtectedFunctionsGraderSpec extends FunSuite {
     }
   }
 
+  test("a locked function compares equal whatever types the rest of the program gives its attributes") {
+    val node = "class Node:\n    def __init__(self):\n        self.next = None\n\n"
+    val linkTemplate = ProgrammingStateTextBased.fromRaw(node + "def link():\n    pass\n\nlink()", Python)
+    val linked = ProgrammingStateTextBased.fromRaw(node + "def link():\n    n: Node = Node()\n    n.next = Node()\n\nlink()", Python)
+    changed(WhitelistedMethods(functionsNamed(linkTemplate, "link")), linked, linkTemplate).map(assertEquals(_, Verdict.Correct -> Nil))
+  }
+
   test("a Java helper may move or change while main stays locked") {
     val javaTemplate = ProgrammingStateTextBased.fromRaw("public class Main {\n  static void greet(int times) {\n    System.out.println(\"Hallo\");\n  }\n\n  public static void main(String[] args) {\n    greet(2);\n  }\n}\n", Java)
     val helperChanged = ProgrammingStateTextBased.fromRaw("public class Main {\n  public static void main(String[] args) {\n    greet(2);\n  }\n\n  static void greet(int times) {\n    System.out.println(\"Moin\");\n  }\n}\n", Java)

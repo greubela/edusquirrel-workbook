@@ -1,13 +1,16 @@
 package it.evadid.vm.conversion.pythoncode
 
+import it.evadid.vm.code.defining.{
+  BeDefineAttribute, BeDefineClass, BeDefineFunction, BeDefineVariable, BeDependency, BeFunctionKind,
+  BeIntrinsic, BeVisibility
+}
 import it.evadid.vm.execution.turtle.TurtleOperations
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Python}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeDependency, BeIntrinsic, BeVisibility}
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment}
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
-import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, BeClassReference, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeUseValue}
+import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeClassReference, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeUseValue}
 import it.evadid.vm.modules.{ArduinoFunctionality, BeModules, DictFunctionality, ListFunctionality, SetFunctionality, SystemFunctionality}
 import it.evadid.vm.conversion.intrinsics.{ArduinoIntrinsics, IntrinsicSpellings, ListIntrinsics, OperatorIntrinsics, SetIntrinsics, TextIntrinsics}
 import it.evadid.vm.conversion.neutral.NeutralOperator
@@ -15,10 +18,16 @@ import it.evadid.vm.naming.{BeEntityName, NamingStyle, SourceNames}
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference, StringLiteral}
 
 /** What the writer knows where it writes: the names annotated so far in the current scope (a variable's type hint is
-  * written once) and the static attributes of the class being written (annotated `ClassVar[T]`).
+  * written once), the static attributes of the class being written (annotated `ClassVar[T]`) and the classes
+  * that do not exist yet when Python evaluates a hint here (`later`: the class being written and those after it; none
+  * in a function's body, whose hints are not evaluated).
   */
-private[pythoncode] final case class PythonScope(declared: Set[String], classVariables: Set[BeDefineVariable], returnType: Option[BeDataType] = None) {
+private[pythoncode] final case class PythonScope(declared: Set[String], classVariables: Set[BeDefineAttribute], returnType: Option[BeDataType] = None,
+    later: Set[String] = Set.empty) {
   def declaring(name: String): PythonScope = copy(declared = declared + name)
+
+  /** This scope after the class `name` is defined. */
+  def defining(name: BeEntityName): PythonScope = copy(later = later - name.universalInterpretation())
 }
 
 /** How Python spells the program's names: entities in the human language (snake case), types and classes. `classes`
@@ -42,8 +51,12 @@ private[pythoncode] final class PythonNames(humanLanguage: HumanLanguage, classe
 
   def typeName(dataType: BeDataType): String = dataType.formatTypeForDisplay.getInLanguage(Python)
 
-  /** A variable as a parameter names it with its hint: `count: int`. */
-  def typed(variable: BeDefineVariable): String = s"${entityName(variable.name)}: ${typeName(variable.variableType)}"
+  /** A variable as a parameter names it with its hint: `count: int`; in no `scope`, for a message, every class exists. */
+  def typed(variable: BeDefineVariable, scope: PythonScope = PythonScope(Set.empty, Set.empty)): String = s"${entityName(variable.name)}: ${hint(variable.variableType, scope)}"
+
+  /** `dataType` as a type hint, quoted where it names a class that does not exist yet: `next: "Node"`. */
+  def hint(dataType: BeDataType, scope: PythonScope): String =
+    if dataType.classes.exists(name => scope.later(name.universalInterpretation())) then StringLiteral.quote(typeName(dataType)) else typeName(dataType)
 
   def className(name: BeEntityName): String = typeName(BeDataType.ClassType(name))
 
@@ -80,7 +93,7 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
     expression match {
       case _: BeExpressionUnsupported | _: BeExpressionUnparsable => s"($written)"
       case call: BeFunctionCall if call.isOperator => s"($written)"
-      case call: BeFunctionCall if call.funcDef.intrinsic.exists(Set(BeIntrinsic.ListContains, BeIntrinsic.SetContains, BeIntrinsic.DictContainsKey)) ||
+      case call: BeFunctionCall if call.signature.intrinsic.exists(Set(BeIntrinsic.ListContains, BeIntrinsic.SetContains, BeIntrinsic.DictContainsKey)) ||
         setOperator(call).nonEmpty =>
         s"($written)"
       case _ => written
@@ -92,12 +105,11 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
     case source: BeExpressionUnsupported => source.sourceFor(Python)
     case BeSingleLineComment(text) => s"# ${text.getInLanguage(humanLanguage)}"
     case BeCurrentInstance(_) => "self"
-    case BeClassReference(name) => className(name)
+    case BeClassReference(owner) => className(owner.name)
     case BeMemberAccess(receiver, member) => s"${operand(receiver, scope)}.${memberName(member.name, member.visibility)}"
     case BeAssignMember(receiver, member, assigned) => s"${operand(receiver, scope)}.${memberName(member.name, member.visibility)} = ${value(assigned, scope)}"
     case BeUseValue(BeDataValueUnit(), _) => "None"
-    // A static attribute read by its plain name in its class keeps its prefix.
-    case BeUseValue(BeUseValueReference(variable), _) => memberName(variable.name, variable.visibility)
+    case BeUseValue(BeUseValueReference(variable), _) => entityName(variable.name)
     // Strings are written double-quoted whatever their source spelling, so '…' and "…" convert alike.
     case BeUseValue(BeDataValueLiteral(raw), _) if StringLiteral.isQuoted(raw) => StringLiteral.quote(StringLiteral.content(raw))
     case BeUseValue(BeDataValueLiteral(raw), _) => raw
@@ -108,7 +120,7 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
   }
 
   private def call(call: BeFunctionCall, scope: PythonScope): String = {
-    val definition = call.funcDef
+    val definition = call.signature
     if TextIntrinsics.intrinsics.exists(definition.intrinsic.contains) then textOperation(call, scope)
     else if definition.intrinsic.contains(BeIntrinsic.Pi) && IntrinsicSpellings.fieldOf(Python, Seq("pi")).nonEmpty then
       IntrinsicSpellings.fieldOf(Python, Seq("pi")).mkString
@@ -122,8 +134,6 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
     else if SystemFunctionality.isOutput(definition) then print(call, scope)
     else if call.isOperator then operator(call, scope)
     else {
-      if definition.functionTypeInfo.isNamed.isEmpty && !call.target.isInstanceOf[BeCallTarget.Constructor] then
-        throw UnsupportedOperationException("Anonymous function calls have no Python form.")
       // Positional arguments, as Java's: Snap slot literals stay in place when read again.
       s"${callName(call, scope)}(${definition.inputs.map(input => if definition.intrinsic.nonEmpty then value(call.parameterValueMap(input), scope) else typedValue(call.parameterValueMap(input), input.variableType, scope)).mkString(", ")})"
     }
@@ -135,7 +145,7 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
     * with `str` keeps the `+`, as `end` reads back without the conversion.
     */
   private def print(call: BeFunctionCall, scope: PythonScope): String = {
-    val intrinsic = call.funcDef.intrinsic.get
+    val intrinsic = call.signature.intrinsic.get
     val (values, end) =
       if !SystemFunctionality.inline(intrinsic) then (call.arguments, None)
       else call.arguments.lastOption match {
@@ -159,18 +169,18 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
   /** `input(prompt)`, and `input()` for an empty prompt. */
   private def readLine(call: BeFunctionCall, scope: PythonScope): String = {
     val prompt = call.arguments.map(value(_, scope)).filterNot(written => StringLiteral.isQuoted(written) && StringLiteral.content(written).isEmpty)
-    s"${spelled(Seq(call.funcDef.universalName), 1)}(${prompt.mkString})"
+    s"${spelled(Seq(call.signature.universalName), 1)}(${prompt.mkString})"
   }
 
   private def isToText(expression: BeExpression): Boolean = expression match {
-    case call: BeFunctionCall => call.funcDef.intrinsic.contains(BeIntrinsic.ToText)
+    case call: BeFunctionCall => call.signature.intrinsic.contains(BeIntrinsic.ToText)
     case _ => false
   }
 
   private def textOperation(call: BeFunctionCall, scope: PythonScope): String = {
     val receiver = operand(call.arguments.head, scope)
     val arguments = call.arguments.tail.map(value(_, scope))
-    (call.funcDef.intrinsic.get, method(call, arguments.size)) match {
+    (call.signature.intrinsic.get, method(call, arguments.size)) match {
       case (_, Some(name)) => s"$receiver.$name(${arguments.mkString(", ")})"
       case (BeIntrinsic.TextLength, _) => s"len(${value(call.arguments.head, scope)})"
       case (BeIntrinsic.TextLetter, _) => s"$receiver[${arguments.head}]"
@@ -185,35 +195,33 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
   private def spelled(path: Seq[String], arity: Int): String = IntrinsicSpellings.spelling(Python, path, arity).getOrElse(path).mkString(".")
 
   private def callName(call: BeFunctionCall, scope: PythonScope): String = {
-    val definition = call.funcDef
+    val definition = call.signature
     // A library function is named by the library, not kept apart as the program's names are (`SourceNames`).
-    val name = if definition.intrinsic.nonEmpty then styled(definition.functionTypeInfo.displayName) else entityName(definition.functionTypeInfo.displayName)
-
-    def owner = definition.functionTypeInfo.isMethodInClass.getOrElse(throw IllegalArgumentException("Method or constructor has no owning class."))
+    val name = if definition.intrinsic.nonEmpty then styled(definition.name) else entityName(definition.name)
 
     if TurtleOperations.isTurtleMethod(definition) then {
       val turtleCall = spelled(Seq("turtle", definition.universalName), call.arguments.size)
       recorded.fold(turtleCall)(module => s"$module.${turtleCall.stripPrefix("turtle.")}")
     }
     else if BeModules.qualifiedName(definition).nonEmpty then BeModules.qualifiedName(definition).get + "." + name
-    else call.target match {
-      case BeCallTarget.Function(_) => calledName(definition.functionTypeInfo.displayName)
-      case BeCallTarget.InstanceMethod(receiver, _) => operand(receiver, scope) + "." + memberName(definition.functionTypeInfo.displayName, definition.visibility)
-      case BeCallTarget.StaticMethod(_) => className(owner.name) + "." + memberName(definition.functionTypeInfo.displayName, definition.visibility)
-      case BeCallTarget.Constructor(_) => className(owner.name)
+    else definition.kind match {
+      case BeFunctionKind.Function(_) | BeFunctionKind.Operator(_, _) => calledName(definition.name)
+      case BeFunctionKind.Method(_, _) => call.receiver.map(operand(_, scope)).mkString + "." + memberName(definition.name, definition.visibility)
+      case BeFunctionKind.StaticMethod(owner, _) => className(owner.name) + "." + memberName(definition.name, definition.visibility)
+      case BeFunctionKind.Constructor(owner) => className(owner.name)
     }
   }
 
   /** Python lists: `[a, b]`, `[v] * n`, `xs[i]`, `xs[i] = v`, `xs.append(v)`, `len(xs)`, `x in xs` and `list(c)`. */
   private def listOperation(call: BeFunctionCall, scope: PythonScope): String = {
-    val arguments = call.funcDef.inputs.map(input => typedValue(call.parameterValueMap(input), input.variableType, scope))
+    val arguments = call.signature.inputs.map(input => typedValue(call.parameterValueMap(input), input.variableType, scope))
 
-    def list = operand(call.target.receiver.get, scope)
+    def list = operand(call.receiver.get, scope)
 
     // Python's removals without a position, each with its method ([[ListIntrinsics.removalMethod]]).
     lazy val removal = ListFunctionality.removal(call).flatMap(found => ListIntrinsics.removalMethod(Python, found).map(method => (found, method)))
 
-    call.funcDef.intrinsic.get match {
+    call.signature.intrinsic.get match {
       case BeIntrinsic.ListOf => arguments.mkString("[", ", ", "]")
       case BeIntrinsic.ListFilled => s"[${arguments(1)}] * ${operand(call.arguments.head, scope)}"
       case BeIntrinsic.ListGet => s"$list[${arguments.head}]"
@@ -222,7 +230,7 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
         s"${ListIntrinsics.functionName(Python, BeIntrinsic.ListIndexOf).mkString}($list, ${arguments.head})"
       case BeIntrinsic.ListRemoveAt if removal.nonEmpty => removal match {
         case Some((ListFunctionality.Removal.First(value), method)) =>
-          s"$list.$method(${typedValue(value, ListFunctionality.elementOf(call.target.receiver.get), scope)})"
+          s"$list.$method(${typedValue(value, ListFunctionality.elementOf(call.receiver.get), scope)})"
         case _ => s"$list.${removal.map(_._2).mkString}()"
       }
       case _ if method(call, arguments.size).nonEmpty => s"$list.${method(call, arguments.size).mkString}(${arguments.mkString(", ")})"
@@ -248,9 +256,9 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
   private def setOrDictOperation(call: BeFunctionCall, scope: PythonScope): String = {
     val arguments = call.arguments.map(value(_, scope))
 
-    def receiver = operand(call.target.receiver.get, scope)
+    def receiver = operand(call.receiver.get, scope)
 
-    (call.funcDef.intrinsic.get, method(call, arguments.size)) match {
+    (call.signature.intrinsic.get, method(call, arguments.size)) match {
       case (BeIntrinsic.SetOf, _) if arguments.isEmpty => "set()"
       case (BeIntrinsic.SetOf, _) => arguments.mkString("{", ", ", "}")
       case (BeIntrinsic.SetFrom, _) => s"set(${arguments.head})"
@@ -274,16 +282,16 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
   /** The method Python writes `call`'s operation with `arity` arguments as, from the themes' tables
     * ([[IntrinsicSpellings.methodName]]), as the binder reads it.
     */
-  private def method(call: BeFunctionCall, arity: Int): Option[String] = call.funcDef.intrinsic.flatMap(IntrinsicSpellings.methodName(Python, _, arity))
+  private def method(call: BeFunctionCall, arity: Int): Option[String] = call.signature.intrinsic.flatMap(IntrinsicSpellings.methodName(Python, _, arity))
 
   /** The operator Python writes `call`'s set operation as, from the table the binder reads ([[SetIntrinsics.operator]]):
     * the set algebra, whose argument is a set by binding, and `a >= b` of two sets, as Python's operators take no list.
     */
-  private def setOperator(call: BeFunctionCall): Option[NeutralOperator] = call.funcDef.intrinsic.filter(_ =>
+  private def setOperator(call: BeFunctionCall): Option[NeutralOperator] = call.signature.intrinsic.filter(_ =>
     SetFunctionality.isAlgebra(call) || call.arguments.headOption.exists(SetFunctionality.isSet)).flatMap(SetIntrinsics.operator(Python, _))
 
   private def operator(call: BeFunctionCall, scope: PythonScope): String = {
-    val declaredSymbol = call.funcDef.universalName
+    val declaredSymbol = call.signature.universalName
     val symbol = if Set("==", "!=")(declaredSymbol) && call.arguments.exists(_.staticInformationExpression.staticType == BeDataType.Unit) then
       (if declaredSymbol == "==" then "is" else "is not") else declaredSymbol
 

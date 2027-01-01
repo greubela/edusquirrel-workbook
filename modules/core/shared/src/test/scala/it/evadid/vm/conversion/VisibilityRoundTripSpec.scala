@@ -19,8 +19,8 @@ class VisibilityRoundTripSpec extends FunSuite {
   /** Every class and member of a class with its visibility, by class (and member) name. */
   private def visibilities(state: ProgrammingState): Map[String, BeVisibility] = classes(state).flatMap { owner =>
     val name = owner.name.spelling()
-    Seq(name -> owner.visibility) ++ (owner.attributes ++ owner.staticAttributes).map(attribute => s"$name.${attribute.name.spelling()}" -> attribute.visibility) ++
-      owner.methods.flatMap(method => method.functionTypeInfo.isNamed.map(found => s"$name.${found.spelling()}" -> method.visibility))
+    Seq(name -> owner.visibility) ++ (owner.attributes ++ owner.staticAttributes).map(attribute => s"$name.${attribute.signature.name.spelling()}" -> attribute.signature.visibility) ++
+      owner.methods.map(method => s"$name.${method.signature.name.spelling()}" -> method.signature.visibility)
   }.toMap
 
   /** The writing patterns converting `state` to `language` applied, by id, with their English messages. */
