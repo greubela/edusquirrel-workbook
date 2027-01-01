@@ -30,7 +30,7 @@
   "listsRangeDescription": {"markdown": "The result is the position of the largest number, but only among the numbers from position 0 up to and including `end`."},
   "listsRangeExample": {"markdown": "For the list `4, 5, 3, 6, 2, 1` and `end = 2` the result is 1, because 5 is the largest of `4, 5, 3`."},
   "listsSortBeforeTitle": "Selection sort",
-  "listsSortBefore": {"markdown": "With this tool you can sort a list:\n\n1. Find the largest number and swap it with the last number of the list. It is now in the right place.\n2. Do the same with the rest of the list, without the last number, until only one number is left.\n\nThis procedure is called **selection sort**. In the pictures the largest number in the rest is blue. Numbers in the right place are green."},
+  "listsSortBefore": {"markdown": "With this tool you can sort a list:\n\n1. Find the largest number and swap it with the last number of the list. It is now in the right place.\n2. Do the same with the rest of the list, without the last number, until only one number is left.\n\nThis procedure is called **selection sort**. In the pictures the largest number in the rest is blue. The number it was swapped with is grey. Numbers in the right place are green."},
   "listsSortBeforeSlide1": {"image": "jpp/sorting-1.svg", "caption": "The list is still unsorted", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
   "listsSortBeforeSlide2": {"image": "jpp/sorting-2.svg", "caption": "7 is the largest number", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
   "listsSortBeforeSlide3": {"image": "jpp/sorting-3.svg", "caption": "7 is swapped with the last number and is now in the right place", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},

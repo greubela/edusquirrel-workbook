@@ -30,7 +30,7 @@
   "listsRangeDescription": {"markdown": "Resultatet er positionen af det største tal, men kun blandt tallene fra position 0 til og med `end`."},
   "listsRangeExample": {"markdown": "For listen `4, 5, 3, 6, 2, 1` og `end = 2` er resultatet 1, fordi 5 er det største af `4, 5, 3`."},
   "listsSortBeforeTitle": "Selection sort",
-  "listsSortBefore": {"markdown": "Med dette værktøj kan du sortere en liste:\n\n1. Find det største tal, og byt det med det sidste tal i listen. Nu står det på den rigtige plads.\n2. Gør det samme med resten af listen, uden det sidste tal, indtil der kun er ét tal tilbage.\n\nDenne fremgangsmåde hedder **selection sort**. På billederne er det største tal i resten blåt. Tal på den rigtige plads er grønne."},
+  "listsSortBefore": {"markdown": "Med dette værktøj kan du sortere en liste:\n\n1. Find det største tal, og byt det med det sidste tal i listen. Nu står det på den rigtige plads.\n2. Gør det samme med resten af listen, uden det sidste tal, indtil der kun er ét tal tilbage.\n\nDenne fremgangsmåde hedder **selection sort**. På billederne er det største tal i resten blåt. Tallet, det blev byttet med, er gråt. Tal på den rigtige plads er grønne."},
   "listsSortBeforeSlide1": {"image": "jpp/sorting-1.svg", "caption": "Listen er endnu ikke sorteret", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
   "listsSortBeforeSlide2": {"image": "jpp/sorting-2.svg", "caption": "7 er det største tal", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},
   "listsSortBeforeSlide3": {"image": "jpp/sorting-3.svg", "caption": "7 byttes med det sidste tal og står nu på den rigtige plads", "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "ai"}},

@@ -13,7 +13,7 @@ from pathlib import Path
 SANS = "system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif"
 MONO = "ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"
 INK, LINE, PAPER = "#1f2937", "#9aa1ad", "#ffffff"
-ACTIVE, COUNTED, DONE, SET_DEAD = "#2424d6", "#d3d3f8", "#2e7d4f", "#b91c1c"
+ACTIVE, COUNTED, SWAPPED, DONE, SET_DEAD = "#2424d6", "#d3d3f8", "#6b7280", "#2e7d4f", "#b91c1c"
 
 
 def svg(width, height, parts):
@@ -38,13 +38,15 @@ def cell(x, y, width, height, content, colour=None):
 
 
 def sorting(values):
-    """The unsorted list, per pass one slide with the largest number and one after swapping it to its place, and the sorted list."""
+    """The unsorted list, per pass one slide with the largest number and one after swapping it to its place
+    (the number swapped with it in grey), and the sorted list.
+    """
     size, gap, left, top = 76, 14, 30, 24
 
-    def row(numbers, largest=None, done_from=None):
+    def row(numbers, largest=None, done_from=None, swapped=None):
         parts = []
         for index, number in enumerate(numbers):
-            colour = ACTIVE if index == largest else DONE if done_from is not None and index >= done_from else None
+            colour = ACTIVE if index == largest else DONE if done_from is not None and index >= done_from else SWAPPED if index == swapped else None
             parts += cell(left + index * (size + gap), top, size, size, number, colour)
         return parts
 
@@ -60,7 +62,7 @@ def sorting(values):
         largest = numbers.index(max(numbers[:end + 1]))
         slides.append(row(numbers, largest, end + 1))
         numbers[largest], numbers[end] = numbers[end], numbers[largest]
-        slides.append(row(numbers, done_from=end) + (swap(largest, end) if largest != end else []))
+        slides.append(row(numbers, done_from=end, swapped=largest) + (swap(largest, end) if largest != end else []))
     slides.append(row(numbers, done_from=0))
     return [svg(2 * left + len(values) * (size + gap) - gap, 160, slide) for slide in slides]
 
