@@ -9,6 +9,9 @@ import it.evadid.workbook.elements.structure.{ExerciseSelection, LevelVariants, 
 enum InteractionProgress {
   case NotInteracted, Interacted, Incorrect, PartiallyCorrect, RequiredCorrect, CorrectByAi, Correct
 
+  /** Whether there is anything to report: an answer other than the start, or a start that passed its tests. */
+  def started: Boolean = this != NotInteracted
+
   /** Whether the answer counts as solved: every required test passed, by the tests or by an AI's assessment. */
   def correct: Boolean = ordinal >= RequiredCorrect.ordinal
 }
@@ -39,6 +42,6 @@ object InteractionProgress {
   /** The progress at least `count` of `progresses` reached; interacted rather than untouched once any is answered. */
   private def reached(count: Int, progresses: Seq[InteractionProgress]): InteractionProgress = {
     val least = progresses.sortBy(-_.ordinal).lift(count - 1).getOrElse(NotInteracted)
-    if least == NotInteracted && progresses.exists(_ != NotInteracted) then Interacted else least
+    if !least.started && progresses.exists(_.started) then Interacted else least
   }
 }

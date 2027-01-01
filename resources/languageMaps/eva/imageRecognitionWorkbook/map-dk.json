@@ -2,7 +2,7 @@
   "active": "1 (aktiv)",
   "adversarialReflection": "Forklar, hvordan små ændringer i input kan ændre modelbeslutningen, mens den menneskelige fortolkning er den samme. Et kendt eksempel er panda/gibbon-eksemplet af Goodfellow et al. (2014). Forskellen mellem dette målrettede adversariale eksempel og det simple et-pixel modeksemplar her; lignende adfærd viser ikke samme årsag.",
   "binaryTableTask": "Anvend 1, hvis en betingelse er opfyldt, og ellers 0. Mandag er et eksempel. På tirsdag har Lina ikke tid, en ven har tid, lektierne er ikke færdige, og det er ikke solrigt/varmt. På onsdag har Lina og en ven tid, lektierne er ikke færdige, og det er solrigt/varmt. På torsdag har Lina ikke tid, en ven har tid, lektierne er færdige, og det er ikke solrigt/varmt. På fredag har Lina og en ven tid, lektierne er færdige, og det er solrigt/varmt.",
-  "binaryTableTitle": "Vis ugen som binære input",
+  "binaryTableTitle": "Ugen som binære input",
   "boundaryPrompt": "Hvilken udgift opstår, hvis det vægtede beløb er lig med tærsklen?",
   "chatbotAssessmentTitle": "Vurdering af planlagt brug af skolen",
   "chatbotResearchTitle": "Transformer- research",
@@ -42,11 +42,11 @@
   "pixelDigit7": "Punkt 7",
   "pixelDigit8": "Punkt 8",
   "pixelDigit9": "Punkt 9",
-  "pixelExperimentTitle": "Undersøg to linjedetektorer",
+  "pixelExperimentTitle": "To linjedetektorer",
   "pixelMiddleProbe": "Middellinjedetektor",
   "pixelProbeTask": "Indlæs hvert tal og sammenlign de to udgifter. Begge detektorer bruger vægte på 1 og tærskelen 3: Den ene tjekker de tre pixels på den øverste linje, den anden de tre pixels på den midterste linje. Ændr individuelle pixels. Dette er to faste egenskabsdetektorer, ikke en trænet nummerklassifikator.",
   "pixelRecreateTask": "Efterlign målbilledet. En sort pixel står for 1, en hvid til 0. Koordinaterne starter øverst til venstre på linje 1, kolonne 1.",
-  "pixelRecreateTitle": "Efterlign punkt 7",
+  "pixelRecreateTitle": "Genskabelse af cifferet 7",
   "pixelReflection": "Hvilke tal har de samme to udgifter? Forklar, hvilke oplysninger detektorerne ikke tager hensyn til, og foreslår en yderligere egenskab.",
   "pixelTopProbe": "detektor for den øverste linje",
   "pixelUniqueness": "Kan disse to detektorer tydeligt genkende hvert eneste tal?",
@@ -86,8 +86,8 @@
   "zero": "0",
   "introductionTitle": "Selvkørende biler",
   "everydayTitle": "Billedgenkendelse i hverdagen",
-  "thresholdNeuronTitle": "Lær neurale netværk at kende",
-  "binaryPixelsTitle": "Byg et neuralt netværk",
+  "thresholdNeuronTitle": "Introduktion til neurale netværk",
+  "binaryPixelsTitle": "Et neuralt netværk bliver til",
   "number": "Nr.",
   "row1": "1",
   "row2": "2",
@@ -98,7 +98,7 @@
   "carFuture": {
     "markdown": "Bevægelse og mobilitet har altid optaget menneskeheden og i ordets bogstaveligste forstand bevæget den. Vores transport har udviklet sig gennem årtusinder. I begyndelsen måtte mennesker gå alle strækninger til fods; siden bestemte tæmningen af dyr som heste og kameler, hvordan vores forfædre bevægede sig i årtusinder. Også skibe var en afgørende faktor, der bragte os til egne, vi aldrig kunne nå til fods.\n\nFor mindre end 200 år siden revolutionerede en ny opfindelse bevægelsen: Det første tog kørte. Det blev så stor en succes, at der især i Europa opstod et omfattende jernbanenet. Flere fordele var tydelige: Man kom hurtigere til fjerne steder, rejste forholdsvis sikkert og kunne lave andre ting under turen. Ulempen var afhængigheden af toget, som kun kørte på bestemte tidspunkter og kun på allerede byggede strækninger. Det skulle snart ændre sig.\n\nNogle årtier efter jernbanen blev de første vogne med forbrændingsmotor præsenteret i 1880'erne, kaldet motorvogne eller i dag bedre kendt som biler. Først var de et luksusprodukt, men de blev stadig mere udbredte, og senest efter Anden Verdenskrig blev de tilgængelige for de fleste mennesker her. Med fordelen ved den store frihed fulgte ulempen, at føreren skal koncentrere sig om at køre, i modsætning til i toget. Men på det seneste er der dukket en løsning op. Nogle producenter arbejder på selvkørende biler. De skal fungere som en taxa: Vi sætter os ind, angiver et mål og kan lave andre ting under turen. Når vi er kommet sikkert frem, parkerer bilen selv og venter, til den skal bruges igen. Men så enkel er en tur ikke."
   },
-  "hazardsTitle": "Find farerne",
+  "hazardsTitle": "Farer i trafikken",
   "hazards": {
     "markdown": "**Markér** alt på billedet, der kan bringe turen i fare. **Beskriv** for hver markering, hvordan faren kan påvirke turen."
   },
@@ -137,7 +137,7 @@
   "camerasQuestion": "Nu hvor vi har set lidt på den grundlæggende teknologi, er spørgsmålet: Hvordan fungerer teknikken bag kameraerne egentlig, og hvorfor laver den fejl her? Det vil vi se på i et andet eksempel.",
   "photoStoryTitle": "Dig mod algoritmen: Hvem finder billederne?",
   "photoStory": "Dominic mødes igen med sin ven Julian efter lang tid; da de bor i hver sin by, sker det desværre ikke tit. Dominic vil gerne vise Julian billeder af sin nye kat, som han allerede har fortalt meget om, og åbner sin billed-app.",
-  "findCatsTitle": "Find kattebillederne",
+  "findCatsTitle": "Kattebilleder i fotobiblioteket",
   "findCats": {
     "markdown": "**Markér** alle billeder med en kat i billedbiblioteket! **Notér** nedenunder, hvilke andre grupper af lignende billeder du finder."
   },
@@ -150,14 +150,14 @@
     }
   },
   "searchApps": "Nu har vi fundet alle billeder med en kat i hånden, hvilket er let med så få billeder. Men med flere og flere billeder, taget over længere tid, bliver det sværere og sværere. Heldigvis hjælper moderne teknik os: Med næsten alle apps i dag kan vi søge i vores billeder efter indhold.",
-  "ownSearchTitle": "Søg selv",
+  "ownSearchTitle": "Din egen søgning",
   "ownSearch": {
     "markdown": "Prøv at søge efter billeder på jeres egen telefon! Åbn billed-appen, og kig efter et forstørrelsesglas. Søg på forskellige ord som kæledyr, tavle, bog, … **Notér** dine resultater: Virker søgningen, som du havde håbet?"
   },
   "searchTerm": "Søgeord",
   "searchWorked": "Virkede søgningen som forventet?",
   "searchQueries": "Måske virkede alle dine søgninger, måske var der også problemer. Lad os se på billedbiblioteket ovenfor igen. Der blev lavet fire søgninger, hvor telefonen skulle finde de billeder, der viste en kat, mad, natur eller en hund.",
-  "searchResultsTitle": "Undersøg søgeresultaterne",
+  "searchResultsTitle": "Et nærmere blik på søgeresultaterne",
   "searchResults": {
     "markdown": "**Undersøg**, hvilke resultater søgningen gav for de indtastede ord, og **sammenlign** dem med dine resultater fra de to forrige opgaver. **Notér**, hvad du lægger mærke til!"
   },
@@ -239,6 +239,7 @@
     "markdown": "| | Mandag | Tirsdag | Onsdag | Torsdag | Fredag |\n|---|---|---|---|---|---|\n| Lina | | forening | | lektiehjælp | |\n| Sally | forhindret | | forhindret | forhindret | |\n| Tim | forhindret | forhindret | forhindret | | |\n| Jan | forhindret | | | forhindret | forhindret |\n| Skole | | lektier | lektier | | |\n| Vejr | 25° ☀ | 19° 🌧 | 25° ☀ | 22° 🌧 | 26° ☀ |"
   },
   "pool": "Friluftsbad",
+  "algorithmLimitsTitle": "Algoritmens grænser",
   "algorithmLimits": "Hvis vi har fulgt algoritmen rigtigt, kunne Lina kun tage i friluftsbad én gang i denne uge. Men spørger vi hende ugen efter, fortæller hun, at hun var der to gange. Hvordan kan det være? Hun siger, at hun var der onsdag og fredag; lektierne skrev hun hurtigt om aftenen. Det kan algoritmen ikke fange. Vi kunne indbygge undtagelser, men så ville algoritmen blive stadig mere kompleks. Det går måske i dette enkle eksempel, men tænk tilbage på bilen: Alle undtagelserne ville hurtigt blive for komplekse. Vi har brug for en anden løsning.\n\nEn algoritme arbejder altid sine trin igennem ét efter ét. Det er godt til beregninger, men vi tænker ikke selv sådan. Hvordan skal en computer så blive intelligent og arbejde som vores hjerne? Det spørgsmål stillede forskere sig i 1940'erne og 50'erne. Dengang blev grundlaget for nutidens kunstige intelligens lagt, for eksempel i form af de første kunstige neurale netværk. Men hvad er de, og hvordan fungerer de?",
   "neuralNetworkTitle": "Neuralt netværk",
   "neuralNetwork": "Et neuralt netværk består som regel af 3 lag: input-, det skjulte og output-laget. Et netværk behøver ikke altid have et skjult lag. Hvert lag består af enkelte såkaldte neuroner, som er navngivet som deres lag. Neuronerne er forbundet med hinanden, og hver forbindelse har en retning, her fra venstre mod højre. Hver forbindelse, også kaldet kant, har en vægt. Det er en værdi, som viser forbindelsens betydning: Vigtige neuroner vægtes stærkere og har altså en højere vægt. For at en forbindelse bliver aktiv, altså overfører sin værdi, skal dens neuron blive aktiv. Til det skal en såkaldt tærskelværdi nås. Den angiver, fra hvilken værdi, sammensat af de indkomne værdier fra de aktive forbindelser, neuronen bliver aktiv. En neuron kan kun være enten aktiv eller inaktiv. Til sidst når netværket et output, når en output-neuron bliver aktiv; så er en gennemkørsel slut.",
@@ -342,7 +343,7 @@
   "groupMiddle": "kun den nederste (midterste række)",
   "groupBoth": "begge",
   "groupNone": "ingen",
-  "guessingGameTitle": "Gæt tallet",
+  "guessingGameTitle": "Et gættespil med tal",
   "guessingGame": {
     "markdown": "Men er alle pixels egentlig lige vigtige, så de alle skal betragtes? For at finde ud af det spiller vi et lille spil: Gæt tallet. Det fungerer ligesom sænke slagskibe.\n\nFind en makker. I vælger hver et tal blandt cifrene i 3-gange-5-pixelfeltet. Bestem, hvem der begynder at gætte (sten, saks, papir?). Så nævner I på skift et felt (f.eks. felt 42), og den anden skal sige, om feltet er udfyldt eller ej. Uanset om du ramte eller ej, er det derefter den andens tur. Når det er din tur, og du er sikker på, hvilket tal den anden har, må du sige det én gang. Gætter du rigtigt, vinder du, ellers har den anden automatisk vundet. Den, der først vinder 3 runder, har vundet!\n\nTal bagefter med din makker: **Notér**, hvilke felter der hjalp jer mest med at indkredse tallet."
   },
@@ -350,7 +351,7 @@
   "featureImportance": {
     "markdown": "Du har forhåbentlig mærket, at nogle felter hjælper mere end andre, fordi de indskrænker de mulige tal mere. At nogle felter er vigtigere, kaldes **feature importance** (betydningen af kendetegn). Det udtrykker, at nogle input eller kendetegn betyder mere end andre for afgørelsen. I vores selvkørende bil ville alle pixels inden for en cirkel nok være vigtigere end andre, fordi de kan pege på vejskilte. Eller pixlerne i billedets nederste halvdel er mere relevante, fordi de andre trafikanter ses der. Det kan vi udnytte i vores talgenkendelse.\n\nSelv om enkelte pixels nogle gange er nok til at skelne ét tal fra et andet, kan vi også bruge rækkerne og kolonnerne i vores tal. Vi har allerede set, hvordan det ser ud for den øverste og den midterste række. Men der findes andre nyttige rækker og kolonner."
   },
-  "networkRowsTitle": "Udvid netværket",
+  "networkRowsTitle": "Udvidelse af netværket",
   "networkRows": {
     "markdown": "**Udvid** netværket, så det kan genkende følgende pixelmønstre: 1. nederste række pixels, 2. venstre pixelkolonne (oppefra og ned), 3. højre pixelkolonne (oppefra og ned). **Udfyld** for hver ny skjult neuron, hvilke pixels den er forbundet med, hvilken tærskelværdi den skal have, og hvilke cifre den genkender.\n\nTip: Navngiv de skjulte neuroner, f.eks. „øverste række“."
   },
@@ -363,7 +364,7 @@
   "rightProbe": "Detektor for højre kolonne",
   "networkRowsCheck": "Tjek din løsning: Følgende netværk indeholder alle fem skjulte neuroner med vægtene 1. Indlæs cifrene, og sammenlign, hvilke neuroner der bliver aktive. Nogle inputneuroner er slet ikke brugt endnu. Har vi overhovedet brug for dem?",
   "networkRowsPixelsTitle": "Fem skjulte neuroner",
-  "digitNeuronsTitle": "Genkend cifre sikkert",
+  "digitNeuronsTitle": "Sikker genkendelse af cifre",
   "digitNeurons": {
     "markdown": "**Udvid** det neurale netværk, så det kan genkende enkelte tal sikkert: Byg en output-neuron for hvert af cifrene 8, 7, 4 og 1. Dens input er de fem skjulte neuroner ovenfor (1 = aktiv). Find vægte og en tærskelværdi, så neuronen kun bliver aktiv ved sit ciffer.\n\nTip: Vægte kan også være negative; så kan du sige, at det på ingen måde kan være et bestemt tal, hvis en bestemt skjult neuron er aktiv."
   },

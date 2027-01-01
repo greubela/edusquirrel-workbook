@@ -3,8 +3,7 @@ package it.evadid.vm.conversion.writing
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, ProgrammingLanguage, Python}
 import it.evadid.core.datastructures.language.{MessageArg, MessageText}
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.defining.BeIntrinsic
-import it.evadid.vm.code.usage.{BeFunctionCall, BeUseValue}
+import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.layer.Messages
 
@@ -26,17 +25,8 @@ private[conversion] final class PositionsFromEnd(language: ProgrammingLanguage, 
     def written(call: BeFunctionCall) = Seq(language, Python).flatMap(ProgrammingStateConverter.fragment(call, _, humanLanguage)).headOption.mkString
 
     WritingPattern.Rewritten(expression, expression.subtree.toVector.collect {
-      case call: BeFunctionCall if PositionsFromEnd.position(call).exists(BeUseValue.startsNegative) =>
+      case call: BeFunctionCall if call.positionFromEnd =>
         outcome(Messages.code(written(call).trim.stripSuffix(";")))
     }.distinct)
-  }
-}
-
-private[conversion] object PositionsFromEnd {
-  /** The position `call` takes in a list or text. */
-  private def position(call: BeFunctionCall): Option[BeExpression] = call.signature.intrinsic.flatMap {
-    case BeIntrinsic.ListGet | BeIntrinsic.ListSet | BeIntrinsic.ListRemoveAt | BeIntrinsic.ListInsert => call.arguments.headOption
-    case BeIntrinsic.TextLetter => call.arguments.lift(1)
-    case _ => None
   }
 }

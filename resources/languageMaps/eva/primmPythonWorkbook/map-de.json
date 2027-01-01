@@ -233,7 +233,7 @@
   "turtleEinstiegT0S0Hint0": "Geh Zeile für Zeile durch den Code und versuche, die Funktion der Zeile in Paint zu zeichnen.",
   "turtleEinstiegT0S0Hint1": "Betrachte die Befehle im Code und überlege, welche Bewegungen die Turtle ausführt.",
   "turtleEinstiegT1Title": "Den Code ausführen",
-  "turtleEinstiegT1S0Task": "Führe den Code aus.",
+  "turtleEinstiegT1S0Task": "Führe den Code in „Den Code beschreiben“ aus.",
   "turtleEinstiegT1S1Task": "Vergleiche das Ergebnis mit deiner Vorhersage und erkläre, ob und warum deine Vorhersage korrekt war oder warum das Ergebnis abweicht.",
   "turtleEinstiegT2Title": "Den Code analysieren",
   "turtleEinstiegT2S0Task": {
@@ -391,7 +391,7 @@
     "markdown": "Achte besonders auf die Schleife und wie sich die Variable `laenge` verändert."
   },
   "turtleWhileT1Title": "Den Code ausführen",
-  "turtleWhileT1S0Task": "Führe den Code aus.",
+  "turtleWhileT1S0Task": "Führe den Code in „Den Code beschreiben“ aus.",
   "turtleWhileT1S1Task": "Vergleiche das Ergebnis mit deiner Vorhersage und erkläre, ob und warum deine Vorhersage korrekt war oder warum das Ergebnis abweicht.",
   "turtleWhileT2Title": "Den Code analysieren",
   "turtleWhileT2S0Task": {
@@ -572,7 +572,7 @@
     "markdown": "Achte besonders auf die Schleife und darauf, was `turtle.write(i)` bei jedem Durchlauf schreibt."
   },
   "turtleForT1Title": "Den Code ausführen",
-  "turtleForT1S0Task": "Führe den Code aus.",
+  "turtleForT1S0Task": "Führe den Code in „Den Code beschreiben“ aus.",
   "turtleForT1S1Task": "Vergleiche das Ergebnis mit deiner Vorhersage und erkläre, ob und warum deine Vorhersage korrekt war oder warum das Ergebnis abweicht.",
   "turtleForT2Title": "Den Code analysieren",
   "turtleForT2S0Task": {
@@ -737,17 +737,14 @@
   "turtleVerzweigungenT0Description": {
     "markdown": "In dieser Aufgabe sollst du den Code analysieren und verstehen, was er macht. Anschließend sollst du eine Prognose über die Ausgabe des Codes treffen. **Führe den Code dazu noch nicht aus**, sondern versuche, die Ausgabe nur durch das Lesen des Codes zu ermitteln."
   },
-  "turtleVerzweigungenT0S0Task": "Beschreibe oder skizziere, welche grafische Ausgabe du vom Code erwartest. Du kannst auch eine grobe Zeichnung anfertigen, z. B. in Paint.",
-  "turtleVerzweigungenT0S0Phrasing": {
-    "markdown": "- Der Code zeichnet ...\n- Für genau ... Wiederholungen zeichnet der Code ...\n- Am Ende entsteht ein Bild, das ... darstellt.\n- Das Endergebnis sieht aus wie ...\n- Die Grafik wird in der Farbe ... gehalten."
-  },
+  "turtleVerzweigungenT0S0Task": "Überlege, welche grafische Ausgabe du vom Code erwartest. Du kannst dafür auch eine grobe Skizze anfertigen, z. B. in Paint. Wähle dann die passende Zeichnung und führe das Programm aus.",
   "turtleVerzweigungenT0S0Hint0": "Geh Zeile für Zeile durch den Code und versuche, die Funktion der Zeile in Paint zu zeichnen.",
   "turtleVerzweigungenT0S0Hint1": "Betrachte die Befehle im Code und überlege, welche Bewegungen die Turtle ausführt.",
   "turtleVerzweigungenT0S0Hint2": {
     "markdown": "Achte besonders auf die Schleife und darauf, wie die Bedingung in Zeile 8 bei jedem Durchlauf die Stiftfarbe festlegt."
   },
   "turtleVerzweigungenT1Title": "Den Code ausführen",
-  "turtleVerzweigungenT1S0Task": "Führe den Code aus.",
+  "turtleVerzweigungenT1S0Task": "Führe den Code in „Den Code beschreiben“ aus.",
   "turtleVerzweigungenT1S1Task": "Vergleiche das Ergebnis mit deiner Vorhersage und erkläre, ob und warum deine Vorhersage korrekt war oder warum das Ergebnis abweicht.",
   "turtleVerzweigungenT2Title": "Den Code analysieren",
   "turtleVerzweigungenT2S0Task": "Nenne die Anzahl an Wiederholungen, die die Schleife in Zeile 7 ausführt.",

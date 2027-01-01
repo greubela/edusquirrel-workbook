@@ -8,7 +8,10 @@ import it.evadid.core.datastructures.geometry.Point
 import it.evadid.core.datastructures.vectorShapes.svg.SvgPathBuilderCommand.*
 import it.evadid.vm.execution.turtle.TurtlePathBuilder.{TurtlePenStyle, TurtleState, TurtleStyledSegment}
 
-
+/** The turtle's rules: where each command leaves it and what it draws. Execution Python states the moves a second time
+  * ([[it.evadid.vm.conversion.ExecutionRecording]]), as a Python program asks for its turtle's position in the middle of
+  * its run; `TurtleQueriesInPythonSpec` keeps both alike.
+  */
 case class TurtlePathBuilder[T: Fractional](
     startPoint: Point[T],
     turtleState: TurtleState[T],
@@ -32,7 +35,8 @@ case class TurtlePathBuilder[T: Fractional](
   def completedStyledSegments: List[TurtleStyledSegment[T]] =
     flushCurrentSegment.styledSegments
 
-  private def appendGeometry(endPoint: Point[T], draw: Boolean): TurtlePathBuilder[T] = {
+  private def appendGeometry(x: Double, y: Double, draw: Boolean): TurtlePathBuilder[T] = {
+    val endPoint = Point[T](Point.doubleToT[T](snapNearZero(x)), Point.doubleToT[T](snapNearZero(y)))
     val applyOp = (path: SvgPathBuilderImmutable[T]) =>
       if draw then path.lineToAbs(endPoint) else path.moveToAbs(endPoint)
     copy(
@@ -74,11 +78,10 @@ case class TurtlePathBuilder[T: Fractional](
 
   def forward(distance: T): TurtlePathBuilder[T] = {
     val headingRad = Math.toRadians(turtleState.headingDeg.toDouble)
-    val nextX = snapNearZero(turtleState.x.toDouble + (Math.cos(headingRad) * distance.toDouble))
+    val nextX = turtleState.x.toDouble + (Math.cos(headingRad) * distance.toDouble)
     // SVG y-axis grows downward, while turtle math usually grows upward.
-    val nextY = snapNearZero(turtleState.y.toDouble - (Math.sin(headingRad) * distance.toDouble))
-    val endPoint = Point[T](Point.doubleToT[T](nextX), Point.doubleToT[T](nextY))
-    appendGeometry(endPoint, turtleState.penDown)
+    val nextY = turtleState.y.toDouble - (Math.sin(headingRad) * distance.toDouble)
+    appendGeometry(nextX, nextY, turtleState.penDown)
   }
 
   def left(rotationDeg: T): TurtlePathBuilder[T] =
@@ -104,10 +107,7 @@ case class TurtlePathBuilder[T: Fractional](
     this.copy(turtleState = turtleState.copy(headingDeg = wrapHeading(degrees)))
 
   /** Moves to turtle coordinates (y up), like `forward`, which draws in the SVG geometry with y down. */
-  def goto(x: T, y: T): TurtlePathBuilder[T] = {
-    val endPoint = Point[T](x, Point.doubleToT[T](snapNearZero(-y.toDouble)))
-    appendGeometry(endPoint, turtleState.penDown)
-  }
+  def goto(x: T, y: T): TurtlePathBuilder[T] = appendGeometry(x.toDouble, -y.toDouble, turtleState.penDown)
 
   def setX(x: T): TurtlePathBuilder[T] = goto(x, getY())
 
@@ -172,6 +172,18 @@ case class TurtlePathBuilder[T: Fractional](
 
   def getX(): T = turtleState.x
 
+  /** What `query` reports of this turtle. */
+  def answer(query: TurtleQuery): T = query match {
+    case TurtleQuery.X => getX()
+    case TurtleQuery.Y => getY()
+  }
+
+  /** This turtle where `commands` leave it, with an empty drawing: for queries. Keeping the drawing would make a program
+    * that asks for its position in a loop slower with the square of its commands for every query.
+    */
+  def movedBy(commands: Seq[TurtleCommand[T]]): TurtlePathBuilder[T] =
+    commands.foldLeft(this)((turtle, command) => turtle.handleCommand(command).clear().copy(turtleCommands = Nil))
+
   def handleCommand(command: TurtleCommand[T]): TurtlePathBuilder[T] = {
     import TurtleCommand.*
     val updated = command match {
@@ -188,11 +200,8 @@ case class TurtlePathBuilder[T: Fractional](
       case ArcLeft(radius, extent) => arcLeft(radius, extent)
       case ArcRight(radius, extent) => arcRight(radius, extent)
       case Circle(radius, extent, steps) =>
-        val count = steps.map { value =>
-          val number = value.toDouble
-          require(number.isFinite && number >= 1 && number <= Int.MaxValue && number == math.rint(number), "Circle steps must be a positive integer")
-          number.toInt
-        }
+        val count = steps.flatMap(value => TurtlePathBuilder.stepCount(value.toDouble))
+        require(count.size == steps.size, TurtlePathBuilder.invalidSteps)
         drawArc(radius, extent.getOrElse(fromInt(360)), turnLeft = true, count)
       case Color(color) => setPenColor(color)
       case Stitch(mode, _, _) => setStitchMode(mode.name.universalInterpretation())
@@ -213,9 +222,18 @@ case class TurtlePathBuilder[T: Fractional](
 object TurtlePathBuilder {
   val SnapHeadingDeg: Double = 90
 
+  /** Why a circle of a number of steps that is none cannot be drawn. */
+  val invalidSteps = "Circle steps must be a positive integer"
+
+  /** The steps of a circle a program asks for with the number `steps`; none for a number that is no number of steps
+    * ([[invalidSteps]]).
+    */
+  def stepCount(steps: Double): Option[Int] =
+    Option.when(steps >= 1 && steps <= Int.MaxValue && steps == math.rint(steps))(steps.toInt)
+
   /** Steps, chord length and turn per step of CPython's `turtle.circle(radius, extent)`; shared by the Java `Turtle`. */
   def arcSteps(radius: Double, extent: Double, turnLeft: Boolean, explicitSteps: Option[Int] = None): (Int, Double, Double) = {
-    require(explicitSteps.forall(_ > 0), "Circle steps must be a positive integer")
+    require(explicitSteps.forall(_ > 0), invalidSteps)
     val steps = explicitSteps.getOrElse(1 + (math.min(11 + math.abs(radius) / 6.0, 59.0) * math.abs(extent) / 360.0).toInt)
     val turn = extent / steps
     val length = 2 * radius * math.sin(math.toRadians(turn / 2))

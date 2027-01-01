@@ -1,7 +1,6 @@
 package it.evadid.vm.conversion.intrinsics
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
-import it.evadid.core.datastructures.geometry.Point
 import it.evadid.vm.code.defining.{BeFunctionSignature, BeIntrinsic}
 import it.evadid.vm.execution.behaviour.{Behaviour, RuntimeValue, WorldStep}
 import it.evadid.vm.execution.turtle.{TurtleCommand, TurtleOperation, TurtleOperations, TurtlePathBuilder, TurtleQuery}
@@ -32,11 +31,7 @@ private[evadid] object TurtleIntrinsics extends IntrinsicTheme {
       operation.snap.map(block => SnapLanguage -> call(block.selector)) *)(operation.query.fold(drawn(operation, method))(asked))))
 
   private def asked(query: TurtleQuery): Behaviour = Behaviour.InWorld { call =>
-    val turtle = TurtlePathBuilder(Point(0.0, 0.0), call.recorded.toList.collect { case ModuleCommand.Turtle(command) => command })
-    WorldStep(RuntimeValue.Num(query match {
-      case TurtleQuery.X => turtle.getX()
-      case TurtleQuery.Y => turtle.getY()
-    }))
+    WorldStep(RuntimeValue.Num(TurtlePathBuilder[Double]().movedBy(call.recorded.collect { case ModuleCommand.Turtle(command) => command }).answer(query)))
   }
 
   /** The command of a call of `method`: its numbers and, apart from them, its texts. Where the method takes a number, every
@@ -49,7 +44,11 @@ private[evadid] object TurtleIntrinsics extends IntrinsicTheme {
       case ((RuntimeValue.Num(number), kind), _) if kind != BeDataType.Boolean => Left(number)
       case ((value, kind), _) => Right(call.operands.shown(value, kind))
     }
-    if !numbers.forall(_.isFinite) then WorldStep(failure = Some("A drawing command needs finite numbers."))
-    else WorldStep(command = Some(ModuleCommand.Turtle(TurtleCommand.fromCall(BeEntityName.fromCodeString(operation.python), numbers, texts))))
+    TurtleCommand.fromCall(BeEntityName.fromCodeString(operation.python), numbers, texts) match {
+      case _ if !numbers.forall(_.isFinite) => WorldStep(failure = Some("A drawing command needs finite numbers."))
+      // A number of steps that is none, which no turtle can draw.
+      case TurtleCommand.Circle(_, _, Some(steps)) if TurtlePathBuilder.stepCount(steps).isEmpty => WorldStep(failure = Some(TurtlePathBuilder.invalidSteps))
+      case command => WorldStep(command = Some(ModuleCommand.Turtle(command)))
+    }
   }
 }

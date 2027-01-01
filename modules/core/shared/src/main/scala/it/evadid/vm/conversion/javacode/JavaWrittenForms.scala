@@ -33,8 +33,8 @@ private[conversion] object JavaWrittenForms extends WrittenForms {
   override def overriding(owner: String, method: String): Option[PatternInfo] =
     Some(overrideWritten.copy(description = Messages("JavaOverrideWritten", Messages.code(s"$owner.$method()"))))
 
-  override def superConstructorCalled(owner: String, runs: Option[String]): Option[PatternInfo] =
-    Some(superConstructorWritten.copy(description = Messages("JavaSuperConstructorWritten", Messages.code("super();"))))
+  override def superConstructorCalled(runs: Option[String]): Option[PatternInfo] =
+    Some(superConstructorWritten.copy(description = Messages("SuperConstructorWritten", Messages.code("super();"))))
 
   override def loop(head: NeutralCountingHead, loop: BeExpression): Option[PatternInfo] =
     Option.when(CountingLoops.writtenOtherwise(head, loop))(boundRewritten)

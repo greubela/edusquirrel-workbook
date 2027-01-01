@@ -49,8 +49,11 @@ class WorkbookDefinitionsSpec extends FunSuite {
   factories.foreach { (name, factory) =>
     test(s"$name workbook's Python programs call the turtle's commands by its module, which they import") {
       val call = raw"(?<![\w.])(turtle\.)?([a-z_]+)\(".r
-      def commands(line: String) = call.findAllMatchIn(line).filter(found => TurtleOperations.named(found.group(2)).nonEmpty).map(_.group(1) != null).toSeq
+      val definition = raw"def ([a-z_]+)\(".r
       val misspelt = pythonTexts(factory().createWorkbook).flatMap { text =>
+        val own = definition.findAllMatchIn(text).map(_.group(1)).toSet
+        def commands(line: String) = call.findAllMatchIn(line).filter(found => found.group(1) != null || !own(found.group(2)))
+          .filter(found => TurtleOperations.named(found.group(2)).nonEmpty).map(_.group(1) != null).toSeq
         val lines = text.linesIterator.toSeq
         val bare = lines.filter(commands(_).contains(false))
         if bare.isEmpty && lines.exists(commands(_).contains(true)) && !lines.contains("import turtle") then Seq(s"no `import turtle` in:\n$text") else bare

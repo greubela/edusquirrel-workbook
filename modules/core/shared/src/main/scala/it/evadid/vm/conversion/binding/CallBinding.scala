@@ -47,13 +47,17 @@ private[binding] final class CallBinding(language: ProgrammingLanguage, syntax: 
   private def memberOf(instance: BeExpression, receiver: NeutralExpression, name: String): ParseStep[BeExpression] =
     ParseStep.inspect(context => context.classForType(instance.staticInformationExpression.staticType).flatMap { owner =>
       val members = instance match {
-        case _: BeClassReference => owner.staticAttributes.map(_.signature)
+        case _: BeClassReference => context.hierarchy.staticAttributes(owner)
         // Python's `super()` has no attributes, which are the current object's.
         case _: BeSuperInstance => Nil
         case _ => context.hierarchy.attributes(owner)
       }
       members.find(_.name.universalInterpretation() == BeEntityName.fromCodeString(name).universalInterpretation())
-        .map(member => BeMemberAccess(instance, member))
+        .map(member => BeMemberAccess(instance match {
+          // An inherited static attribute is the superclass's one.
+          case _: BeClassReference => BeClassReference(member.owner)
+          case _ => instance
+        }, member))
     }.getOrElse(BeExpressionUnsupported(s"${describe(receiver)}.$name", Some(language), UnsupportedReason.UnknownAttribute)))
 
   /** `target` called with `arguments`, or the call `name(arguments)` as an unsupported part when their number does not fit. */
