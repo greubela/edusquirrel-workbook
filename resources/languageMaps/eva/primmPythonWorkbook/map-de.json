@@ -159,7 +159,7 @@
     "markdown": "- Bei der Ausführung des Codes wird ...\n- Da der Variable c direkt ein Ergebnis einer ... zugewiesen wird, ..."
   },
   "einstiegT3S1Hint0": "Additionen können auch direkt mit Zahlenwerten durchgeführt werden, ohne dass diese vorher in Variablen gespeichert werden müssen.",
-  "einstiegT3S2Task": "Führe die beiden vorherigen Änderungen nacheinander durch und überprüfe deine Vermutungn, indem du den Code jeweils ausführst.",
+  "einstiegT3S2Task": "Führe die beiden vorherigen Änderungen nacheinander durch und überprüfe deine Vermutungen, indem du den Code jeweils ausführst.",
   "einstiegT3S3Task": {
     "markdown": "Füge wieder den ursprünglichen Code ein. Ändere den Code so ab, dass statt der Buchstaben `a` und `b` die Variablen `x` und `y` verwendet werden. Beschreibe anschließend, was du geändert hast und warum der Code weiterhin funktioniert."
   },
@@ -284,7 +284,7 @@
   "turtleEinstiegT3S1Hint0": {
     "markdown": "Der Befehl `right(45)` dreht die Turtle um 45 Grad nach rechts, während `right(90)` sie um 90 Grad nach rechts dreht."
   },
-  "turtleEinstiegT3S2Task": "Führe die beiden vorherigen Änderungen nacheinander durch und überprüfe deine Vermutungn, indem du den Code jeweils ausführst.",
+  "turtleEinstiegT3S2Task": "Führe die beiden vorherigen Änderungen nacheinander durch und überprüfe deine Vermutungen, indem du den Code jeweils ausführst.",
   "turtleEinstiegT3S3Task": {
     "markdown": "Füge wieder den ursprünglichen Code ein. Ändere den Code so ab, dass statt der Buchstaben `a` und `b` die Variablen `x` und `y` verwendet werden. Beschreibe anschließend, was du geändert hast und warum der Code weiterhin funktioniert."
   },
