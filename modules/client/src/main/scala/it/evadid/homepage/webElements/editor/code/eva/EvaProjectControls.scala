@@ -7,7 +7,9 @@ import it.evadid.homepage.webElements.basic.HtmlTabbedElement.Availability
 import it.evadid.homepage.webElements.download.{ProjectDownloadButton, ProjectImportDialog}
 import it.evadid.homepage.control.analysis.ProgramAnalyzer
 import it.evadid.core.datastructures.state.Loadable
+import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.vm.state.ProgrammingState
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGradingLogic
 
 /** What Eva does with the answer as a whole, at the start of its footer, below the editor: its
   * history (reset, back, forward, latest; [[it.evadid.homepage.webElements.editor.AnswerHistory]]) and the project upload and download ([[transfers]]),
@@ -31,7 +33,7 @@ object EvaProjectControls {
   /** The download of `answer` in each of `languages` and its upload, as a programming exercise's Code row offers them where
     * `config` does. Each download warns of what converting the answer to its language changes, or names why it cannot be
     * written (the analysis Eva's language tabs follow, [[EvaConversionController.targetOf]]); while that is analysed,
-    * it downloads as it is.
+    * it downloads as it is. A program that draws lines also offers its drawing.
     */
   def lineTransfers(answer: Var[ProgrammingState], languages: Seq[ProgrammingLanguage], environment: EvaEditorEnvironment,
       config: Signal[EvaEditorConfig], downloadAs: Signal[String], analyzer: ProgramAnalyzer = ProgramAnalyzer.shared): Seq[Modifier[HtmlElement]] = {
@@ -45,8 +47,14 @@ object EvaProjectControls {
         }
       }.distinct
 
+    lazy val drawing = analyzer.statusOf(answer.signal.distinct).map {
+      case Loadable.Ready(analysis) =>
+        analysis.drawing.toOption.flatMap(commands => TurtleGradingLogic.checked(TurtleGraphic(commands)).toOption).filter(_.drawn.nonEmpty)
+      case _ => None
+    }
+
     Seq(offered(config, _.projectDownload, ProjectDownloadButton.perLanguage(answer.signal, languages, availability, environment.labels.execution.download,
-      downloadAs, environment.labels.messages, environment.mode.projectName)),
+      downloadAs, environment.labels.messages, environment.mode.projectName, drawing)),
       offered(config, _.projectUpload, upload(answer, environment)))
   }
 

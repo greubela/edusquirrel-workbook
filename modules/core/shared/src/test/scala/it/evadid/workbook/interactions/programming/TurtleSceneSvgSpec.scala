@@ -56,6 +56,16 @@ class TurtleSceneSvgSpec extends FunSuite {
     assertEquals(elements.count(_.contains("style=")), 2, svg)
   }
 
+  test("a file shows the drawing alone, in explicit colors that need no page's styles") {
+    val drawn = TurtleGraphic.TurtleGraphicProgram(List(TurtleCommand.Forward(100.0), TurtleCommand.Color("red"), TurtleCommand.Forward(100.0),
+      TurtleCommand.Write("a < b")))
+    val lines = drawn.renderMovements.map(move => RenderedLine(move.start, move.end, LineResult.Neutral, move.jump, move.color))
+    val image = TurtleSceneSvg.file(TurtleScene(lines, Nil, marker = Some(Point(0.0, 0.0)), texts = drawn.renderLabels, template = lines)).fold(fail(_), identity)
+    assertEquals("""stroke="(#\w+)"""".r.findAllMatchIn(image.svg).map(_.group(1)).toList, List("#000000", "#ff0000"), image.svg)
+    assert(image.svg.contains("""fill="#ff0000"""") && image.svg.contains("a &lt; b") && !image.svg.contains("class=") && !image.svg.contains("var("), image.svg)
+    assert(image.width > image.height)
+  }
+
   test("a scene no view can display has no image") {
     assert(TurtleSceneSvg.svg(TurtleScene(List(line((0, 0), (Double.NaN, 0), LineResult.Neutral)), Nil), 100, 100).isLeft)
   }

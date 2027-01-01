@@ -720,6 +720,7 @@
   "Message-NoJavaClassToExport": "Das Programm hat keine Java-Klasse zum Exportieren.",
   "Message-NoMainMethod": {"template": "Das Programm hat keine main-Methode _."},
   "Message-TurtleDrawingTooLarge": "Deine Zeichnung ist zu groß zum Vergleichen. Prüfe die Strecken in deinem Programm.",
+  "Message-TurtleDrawingTooLargeToSew": "Deine Zeichnung ist zu groß für eine Stickdatei. Prüfe die Strecken in deinem Programm.",
   "Message-TurtleDrawingNotComparable": "Diese Zeichnung verwendet Befehle, die noch nicht verglichen werden können.",
   "Message-TurtleDrawingOutsideDisplayRange": "Deine Zeichnung ist zu groß für die Anzeige. Prüfe ihre Strecken und Winkel.",
   "Message-WorkbookEdit-InvalidId": "Eine ID besteht aus Buchstaben, Ziffern, Bindestrichen, Unterstrichen und Punkten.",

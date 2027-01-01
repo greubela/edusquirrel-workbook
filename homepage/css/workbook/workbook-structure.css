@@ -552,7 +552,7 @@ dialog {
 }
 .project-downloads__icon { display: inline-flex; margin-inline-end: var(--space-xs); }
 
-.code-transfers :is(button.project-downloads__language, .eva-editor__import > button) {
+.code-transfers :is(button.project-downloads__language, button.project-downloads__format, .eva-editor__import > button) {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -567,6 +567,21 @@ dialog {
     box-shadow: none;
     cursor: pointer;
 }
+/* The drawing's files, named by their format, after a line. Narrow, so that the row stays one line high. */
+.project-downloads__drawing {
+    display: inline-flex;
+    align-items: center;
+    margin-inline-start: var(--space-xs);
+    padding-inline-start: var(--space-xs);
+    border-inline-start: 1px solid var(--color-border-soft);
+}
+.code-transfers button.project-downloads__format {
+    width: auto;
+    padding: 0 var(--space-xs);
+    color: inherit;
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+}
 /* The upload (its title names it) is an icon beside the downloads. */
 .code-transfers .eva-editor__import > button {
     width: 32px;
@@ -575,7 +590,7 @@ dialog {
     background: var(--color-surface-base);
 }
 .code-transfers .eva-editor__import > button > span:not(.ui-icon) { display: none; }
-.code-transfers :is(button.project-downloads__language, .eva-editor__import > button):hover:not([aria-disabled="true"]) {
+.code-transfers :is(button.project-downloads__language, button.project-downloads__format, .eva-editor__import > button):hover:not([aria-disabled="true"]) {
     background: var(--color-surface-muted);
 }
 .code-transfers button.project-downloads__language[aria-disabled="true"] > :not(.availability-sign, .hover-box) { opacity: 0.45; }

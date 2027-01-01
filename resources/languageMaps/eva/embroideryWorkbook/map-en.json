@@ -33,6 +33,8 @@
   "magicTask": "With variables we can keep count! In the following task, the variable “magic” starts at 3. So first a triangle is drawn (3). Then a 6-gon (3 + 3), then a 12-gon (3 + 3 + 6), then a 24-gon (3 + 3 + 6 + 12) and so on up to the 48-gon. All polygons have the same size; their starting points are 130 steps apart.",
   "hexagonSpiralTitle": "Final task: A hexagon spiral",
   "hexagonSpiralInstruction": "Time for our final pattern! It consists of 20 hexagons. The first has side length 200. Each further one is turned 14° further and is only 90 % as big as the previous one. (In mathematics, 90 % of x is written as x * 0.9.)",
+  "starSquareTitle": "A star with a square",
+  "starSquareTask": "Program the figure. The square has side length 200 and the star has 12 rays.",
   "squareFlowerTitle": "Final task: A flower made of squares",
   "squareFlowerInstruction": "Recreate the flower. The squares have side length 100, the stem is 250 long.",
   "flowerDeepeningTitle": "Going further: more shapes with repetitions",
