@@ -645,6 +645,7 @@
   "Message-Difference-arduino-long-as-python-number": "long-Werte rechnen wie Pythons ganze Zahlen: Sie laufen nie über, und Divisionen sind nur bis 2^53 (9007199254740992) exakt.",
   "Message-Difference-java-int-division-overflow": "Division zweier unbekannter Variablen: Programm verhält sich analog zu Python (Integer.MIN_VALUE / -1 ergibt 2147483648 statt -2147483648).",
   "Message-Difference-java-int-without-overflow": "Ganzzahl-Rechnung verhält sich analog zu Python: Ein int-Ergebnis jenseits von Javas Wertebereich (z. B. Integer.MAX_VALUE + 1) läuft nicht über, sondern ergibt die größere Zahl.",
+  "Message-Difference-java-object-as-text": "Java und Python geben Objekte verschieden aus. Hier gilt die Ausgabe von Python (kann das Verhalten ändern).",
   "Message-Difference-java-long-as-python-number": "long-Werte rechnen wie Pythons ganze Zahlen: Sie laufen nie über, und Divisionen sind nur bis 2^53 (9007199254740992) exakt.",
   "Message-DroppedChanges": {"template": "Änderungen, die sich nicht lesen lassen, werden verworfen: _."},
   "Message-EvaProgramAlone": "Ein Eva-Programm (.evacode) wird nur allein gelesen.",

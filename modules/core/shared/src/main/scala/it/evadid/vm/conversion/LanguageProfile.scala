@@ -1,5 +1,7 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.conversion.layer.SourceIdentity
+import it.evadid.vm.diagnostics.{CodeLocation, Diagnostic}
 import it.evadid.vm.code.defining.BeVisibility
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, ProgrammingLanguage}
 import it.evadid.vm.code.abstractions.BeExpression
@@ -86,6 +88,11 @@ trait ReadLanguageProfile extends LanguageProfile {
     * ([[it.evadid.vm.conversion.binding.WrittenForms]]).
     */
   private[conversion] def writtenForms: WrittenForms
+
+  /** The behavior differences that only a bound program's types show, each at its statement of `origins`
+    * ([[it.evadid.vm.conversion.layer.BehaviorDifference]]).
+    */
+  private[conversion] def boundDifferences(origins: Map[SourceIdentity[BeExpression], CodeLocation]): Vector[Diagnostic] = Vector.empty
 
   /** A program's bound top-level statements in the order and form the language runs them. */
   private[conversion] def arranged(statements: List[BeExpression]): List[BeExpression]

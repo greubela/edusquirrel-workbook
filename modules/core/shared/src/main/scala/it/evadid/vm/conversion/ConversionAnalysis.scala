@@ -39,7 +39,9 @@ enum Consequence derives ReadWriter {
   @key("blocked") case Blocked(errors: Vector[Diagnostic])
   /** The action changes nothing relevant: no relevant pattern applies and the target holds everything. */
   @key("unchanged") case Unchanged
-  /** The action succeeds with `changes`: the relevant patterns reading applies, then what writing the target loses. */
+  /** The action succeeds with `changes`: the relevant patterns reading applies and the behavior differences that are not
+    * silent, then what writing the target loses.
+    */
   @key("changes") case Changes(changes: Vector[ConversionChange])
 }
 
@@ -72,11 +74,13 @@ object ConversionAnalysis {
     * differences, which change nothing ([[differences]]), are left out.
     */
   private[conversion] def changes(diagnostics: Vector[StepDiagnostics], definitions: Definitions): Vector[ConversionChange] =
-    located(diagnostics, definitions)(_.kind match {
-      case DiagnosticKind.AppliedPattern(_, relevant) => relevant
-      case _: DiagnosticKind.BehaviorDifference => false
-      case _ => true
-    })
+    located(diagnostics, definitions)(diagnostic => isChange(diagnostic.kind))
+
+  private def isChange(kind: DiagnosticKind): Boolean = kind match {
+    case DiagnosticKind.AppliedPattern(_, relevant) => relevant
+    case _: DiagnosticKind.BehaviorDifference => false
+    case _ => true
+  }
 
   /** The behavior differences among `diagnostics`, silent ones included, located as [[changes]] are. */
   private[conversion] def differences(diagnostics: Vector[StepDiagnostics], definitions: Definitions): Vector[ConversionChange] =
@@ -93,7 +97,8 @@ object ConversionAnalysis {
 
   /** A conversion's result as what converting does: blocked by its failure as an error and the program's other errors
     * (`errors`, the parts reading keeps without a shared form, which no conversion writes; the editor shows the same),
-    * in source order; or its diagnostics as changes.
+    * in source order; or its diagnostics as changes, with the behavior differences that are not silent, since the
+    * target's program behaves as the shared tree computes it.
     */
   private[conversion] def target(result: PipelineResult[?], definitions: Definitions, errors: => Vector[Diagnostic],
       texts: Map[ModuleId, String]): Consequence = result.failure match {
@@ -104,7 +109,10 @@ object ConversionAnalysis {
       if errors.isEmpty then Consequence.Blocked(Vector(failed))
       else failed.location.fold(Consequence.Blocked(errors))(place =>
         Consequence.Blocked((failed +: errors.filterNot(_.location.exists(holds(_, place)))).sortBy(_.location.map(_.span.start))))
-    case None => changes(result.stepDiagnostics, definitions) match {
+    case None => located(result.stepDiagnostics, definitions)(_.kind match {
+      case DiagnosticKind.BehaviorDifference(_, silent) => !silent
+      case kind => isChange(kind)
+    }) match {
       case Vector() => Consequence.Unchanged
       case found => Consequence.Changes(found)
     }

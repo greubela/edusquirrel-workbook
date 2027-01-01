@@ -645,6 +645,7 @@
   "Message-Difference-arduino-long-as-python-number": "long-værdier regner som Pythons heltal: de løber aldrig over, og divisioner er kun nøjagtige op til 2^53 (9007199254740992).",
   "Message-Difference-java-int-division-overflow": "Division af to ukendte heltal: programmet opfører sig som i Python (Integer.MIN_VALUE / -1 giver 2147483648 i stedet for -2147483648).",
   "Message-Difference-java-int-without-overflow": "Heltalsregning opfører sig som i Python: et int-resultat uden for Javas område (f.eks. Integer.MAX_VALUE + 1) løber ikke over, men giver det større tal.",
+  "Message-Difference-java-object-as-text": "Java og Python udskriver objekter forskelligt. Her gælder Pythons udskrift (kan ændre programmets opførsel).",
   "Message-Difference-java-long-as-python-number": "long-værdier regnes som Pythons heltal: de løber aldrig over, og divisioner er kun nøjagtige op til 2^53 (9007199254740992).",
   "Message-DroppedChanges": {"template": "Ændringer, der ikke kan læses, kasseres: _."},
   "Message-EvaProgramAlone": "Et Eva-program (.evacode) læses kun alene.",

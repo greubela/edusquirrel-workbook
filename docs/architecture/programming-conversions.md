@@ -381,15 +381,18 @@ What computes otherwise than the language as written, but needs no rewriting, is
 [`BehaviorDifference`](../../modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/BehaviorDifference.scala)
 rather than refused: a stable id, a description in several languages and whether it is `silent`. A lowering wraps the
 value in `NeutralExpression.Differing`; binding reports it at its statement (`ParsedSources.differing`) as a
-`DiagnosticKind.BehaviorDifference` diagnostic. It is no change, message or loss: `ConversionAnalysis.differences` holds
+`DiagnosticKind.BehaviorDifference` diagnostic. One that only the bound types show comes from
+`ReadLanguageProfile.boundDifferences`. It rewrites nothing: `ConversionAnalysis.differences` holds
 them apart from `reading`, and the structure editors show them as gutter warnings (`UncommittedMarks`), the silent ones
-only when the editor setting `showSilentWarnings` asks for every warning. Java's (`JavaNumberModel.differences`):
+only when the editor setting `showSilentWarnings` asks for every warning. Those that are not silent are also among the changes of converting the program and of running it
+(`ConversionAnalysis.target`). Java's (`JavaNumberModel`, `JavaObjectText`):
 
 | Id | Silent | Where |
 | --- | --- | --- |
 | `java-int-division-overflow` | yes | `n / d` of `int`s without a constant ruling out `Integer.MIN_VALUE / -1` |
 | `java-int-without-overflow` | yes | whole division or remainder of `int` arithmetic that may overflow (`(a + b) / 2`) |
 | `java-long-as-python-number` | no | whole division or remainder of `long`s |
+| `java-object-as-text` | no | an object printed, converted to text or joined to one, alone or in a collection (`println(pet)`): Java writes `Pet@1e4a7dd4`, the program `<__main__.Pet object at 0x…>` as Python does. Writing Java reports it too, without a place |
 
 One difference is not reported yet: `ord` of a text with more than one character stops the program in Python, while the
 Java written for it (`Character.codePointAt(text, 0)`) takes the first character.
