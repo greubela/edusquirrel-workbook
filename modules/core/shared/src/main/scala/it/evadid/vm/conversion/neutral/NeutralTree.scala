@@ -59,6 +59,18 @@ private[conversion] object NeutralTree {
     case other => other
   }
 
+  /** The names `statement` itself gives a meaning: of a class or function it defines, of the variables it sets. */
+  def defined(statement: NeutralStatement): Seq[String] = statement match {
+    case definition: S.ClassDef => Seq(definition.name)
+    case definition: S.FunctionDef => Seq(definition.name)
+    case declaration: S.Declare => Seq(declaration.name)
+    case assignment: S.Assign => Seq(assignment.name)
+    case loop: S.For => Seq(loop.variable)
+    case loop: S.ForEach => Seq(loop.variable)
+    case S.Try(_, handlers, _) => handlers.flatMap(_.variable)
+    case _ => Nil
+  }
+
   /** The variable names `node` reads, assigns or declares, nested functions included. */
   def names(node: NeutralElement): Set[String] = {
     val own: Set[String] = node match {

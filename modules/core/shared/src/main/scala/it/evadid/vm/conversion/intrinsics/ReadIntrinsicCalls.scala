@@ -68,15 +68,7 @@ private[conversion] final case class ReadIntrinsicCalls(language: ProgrammingLan
     */
   private def keptApart(program: NeutralProgram): NeutralProgram = {
     val reserved = SharedOperations.reservedNames(language)
-    val clashing = program.statements.flatMap {
-      case definition: S.FunctionDef => Seq(definition.name)
-      case definition: S.ClassDef => Seq(definition.name)
-      case declaration: S.Declare => Seq(declaration.name)
-      case assignment: S.Assign => Seq(assignment.name)
-      case loop: S.For => Seq(loop.variable)
-      case loop: S.ForEach => Seq(loop.variable)
-      case _ => Nil
-    }.filter(reserved).toSet
+    val clashing = program.statements.flatMap(NeutralTree.defined).filter(reserved).toSet
     if clashing.isEmpty then program
     else {
       val taken = program.statements.flatMap(NeutralTree.names).toSet ++ program.subtree.collect {

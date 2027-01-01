@@ -399,6 +399,7 @@
   "Message-ReasonCatchWithoutClass": "except a besoin d'une classe d'erreur, par exemple except Exception:.",
   "Message-ReasonThrownValue": "Seule une erreur peut être lancée, par exemple RuntimeException ou ValueError.",
   "Message-ReasonCoveredHandler": {"template": "La branche pour _ ne s'exécute jamais, car la branche pour _ avant elle attrape déjà ces erreurs. Place-la avant."},
+  "Message-ReasonRepeatedHandler": {"template": "Deux branches capturent ici _, la seconde ne s’exécute donc jamais. Supprime l’une des deux."},
   "Message-ReasonCoveredHandlerIn": {"template": "La branche pour _ ne va pas avec la branche pour _ avant elle : _ y attrape _ à la place, et donc aussi ces erreurs."},
   "Message-ReasonHandlerVariableTaken": {"template": "La variable _ existe déjà ici. Donne un autre nom à l'erreur attrapée."},
   "Message-ReasonVariableOfBlock": {"template": "La variable _ est créée dans un bloc et utilisée après. En Java, elle n'existe que dans le bloc : donne-lui une valeur avant."},

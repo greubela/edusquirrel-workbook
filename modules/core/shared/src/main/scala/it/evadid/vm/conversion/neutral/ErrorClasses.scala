@@ -61,13 +61,8 @@ private[conversion] final case class ErrorClasses(language: ProgrammingLanguage)
   private final class Reading(program: NeutralProgram) {
     /** The names the program gives its own classes, functions and variables. */
     private val defined: Set[String] = program.subtree.collect {
-      case definition: S.ClassDef => Seq(definition.name)
-      case definition: S.FunctionDef => definition.name +: definition.parameters.map(_.name)
-      case declaration: S.Declare => Seq(declaration.name)
-      case assignment: S.Assign => Seq(assignment.name)
-      case loop: S.For => Seq(loop.variable)
-      case loop: S.ForEach => Seq(loop.variable)
-      case S.Try(_, handlers, _) => handlers.flatMap(_.variable)
+      case definition: S.FunctionDef => NeutralTree.defined(definition) ++ definition.parameters.map(_.name)
+      case statement: NeutralStatement => NeutralTree.defined(statement)
     }.flatten.toSet
 
     private val closest = ErrorNames.closestIn(language)

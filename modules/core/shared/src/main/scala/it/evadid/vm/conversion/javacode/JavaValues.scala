@@ -151,7 +151,7 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
   }
 
   /** `call` in the form its operation has in Java; every argument as its input's type where Java does not convert it
-    * itself: to an `int`, and to the boxed type of a collection's item.
+    * itself: to an `int`, and to the boxed type of a collection's item. An error is its message where the call shows it.
     */
   private def written(call: BeFunctionCall, scope: JavaScope): String = {
     val boxed = SharedOperations.of(call).exists(_.signature match {
@@ -159,9 +159,10 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
       case OperationSignature.OfItems => true
       case _ => false
     })
+    val shows = call.signature.intrinsic.exists(intrinsic => intrinsic == BeIntrinsic.ToText || SystemFunctionality.intrinsics(intrinsic))
     val arguments = call.signature.inputs.zip(TextIntrinsics.writtenArguments(call)).map { (input, argument) =>
       val wanted = if boxed || input.variableType == BeDataType.Int then input.variableType else BeDataType.AnyType
-      shownByMessage(argument, scope).fold(operandWritten(argument, scope, asNumber(argument, wanted, scope)))(FormWriter.Written(_))
+      Option.when(shows)(argument).flatMap(shownByMessage(_, scope)).fold(operandWritten(argument, scope, asNumber(argument, wanted, scope)))(FormWriter.Written(_))
     }
     SharedOperations.of(call).flatMap(_.written(Java)).flatMap(forms(_, call.receiver.map(operandWritten(_, scope)).toSeq ++ arguments))
       .getOrElse(throw ProgrammingConversionException.unsupported(UnsupportedReason.NoJavaForm(call.signature.universalName)))

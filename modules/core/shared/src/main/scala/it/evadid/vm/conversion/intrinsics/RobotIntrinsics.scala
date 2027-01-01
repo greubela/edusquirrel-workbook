@@ -6,7 +6,7 @@ import it.evadid.vm.execution.behaviour.{Behaviour, RuntimeValue, WorldStep}
 import it.evadid.vm.execution.robot.RobotWorld
 import it.evadid.vm.modules.{ModuleCommand, RobotCommand, RobotFunctionality}
 import it.evadid.vm.modules.RobotFunctionality.Kind
-import it.evadid.vm.naming.NamingStyle
+import it.evadid.vm.naming.{ErrorKind, NamingStyle}
 
 /** The robot library ([[RobotFunctionality.operations]]): Python and Java call an operation as a static method of the
   * class `Robot` (`Robot.turn_left()`, `Robot.turnLeft()`, German `Robot.links_drehen()`), Snap as its block
@@ -26,17 +26,19 @@ private[evadid] object RobotIntrinsics extends NamedIntrinsicTheme {
     case _ => None
   }
 
-  /** An action changes the robot's world, whose rules decide ([[RobotWorld]]), or stops the run with the world's reason; a
+  private def stopped(reason: String): RuntimeValue.Error = RuntimeValue.Error(ErrorKind.InvalidState, reason)
+
+  /** An action changes the robot's world, whose rules decide ([[RobotWorld]]), or ends in an error with the world's reason; a
     * query is recorded with its answer.
     */
   override val operations: Seq[SharedOperation] = RobotFunctionality.operations.map { operation =>
     SharedOperation.fixed(RobotFunctionality.method(operation))(
       Python -> call(RobotFunctionality.moduleName, operation.spelled(English, NamingStyle.SnakeCase)),
       Java -> call(RobotFunctionality.moduleName, operation.spelled(English, NamingStyle.CamelCase)),
-      SnapLanguage -> call(operation.snapSelector))(Behaviour.InWorld(_.robot.fold(WorldStep(failure = Some(RobotWorld.noWorld)))(world =>
+      SnapLanguage -> call(operation.snapSelector))(Behaviour.InWorld(_.robot.fold(WorldStep(failure = Some(stopped(RobotWorld.noWorld))))(world =>
       operation.kind match {
         case Kind.Does(action) => world.apply(action) match {
-          case Left(reason) => WorldStep(failure = Some(reason))
+          case Left(reason) => WorldStep(failure = Some(stopped(reason)))
           case Right(next) => WorldStep(command = Some(ModuleCommand.Robot(RobotCommand(operation.canonical))), robot = Some(next))
         }
         case Kind.Asks(query) =>

@@ -228,7 +228,8 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
         ErrorKind.covered(built.flatMap(handler => ErrorKind.named(handler.caught.name))).fold(ParseStep.pure[BeExpression](BeTry(attempted, built))) { (covered, earlier) =>
           def name(kind: ErrorKind) = ErrorNames.nameIn(kind, language).mkString
 
-          located(BeExpressionUnsupported(syntax.handlerHead(name(covered)), Some(language), UnsupportedReason.CoveredHandler(name(covered), name(earlier))), origin)
+          val reason = if covered == earlier then UnsupportedReason.RepeatedHandler(name(covered)) else UnsupportedReason.CoveredHandler(name(covered), name(earlier))
+          located(BeExpressionUnsupported(syntax.handlerHead(name(covered)), Some(language), reason), origin)
         }
       }
     } yield statement

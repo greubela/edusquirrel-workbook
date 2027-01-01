@@ -109,6 +109,8 @@ enum UnsupportedReason derives ReadWriter {
   case ThrownValue
   /** A handler of the error class `covered` after one of `earlier`, which catches everything it would. */
   case CoveredHandler(covered: String, earlier: String)
+  /** Two handlers of the error class `caught`, as both are read. */
+  case RepeatedHandler(caught: String)
   /** A handler of `covered` that never runs in `language`, where the one of `earlier` before it catches `instead`. */
   case CoveredHandlerIn(covered: String, earlier: String, language: String, instead: String)
   /** A handler naming its error like a variable of the same scope. */

@@ -131,6 +131,7 @@ class ErrorsSpec extends FunSuite {
     assertEquals(reported(source, Java, Python).toList, List(Messages("Pattern-java-error-shown-by-message")))
     assertHas(written("def f():\n    try:\n        print(1)\n    except Exception as e:\n        print(\"Oh\", e)\n        raise ValueError(e)\n", Python, Java),
       "System.out.println(\"Oh\" + \" \" + e.getMessage());", "throw new IllegalArgumentException(e.getMessage());")
+    assertHas(written("def f():\n    errors = []\n    try:\n        print(1)\n    except ValueError as e:\n        errors.append(e)\n", Python, Java), "errors.add(e);")
   }
 
   test("what has no shared form is unsupported, with the reason and its line") {
@@ -141,6 +142,7 @@ class ErrorsSpec extends FunSuite {
       "raise 3\n" -> UnsupportedReason.ThrownValue,
       "class Own(ValueError):\n    pass\n" -> UnsupportedReason.OwnErrorClass,
       "x = 0\ntry:\n    x = 1\nexcept Exception:\n    x = 2\nexcept ValueError:\n    x = 3\n" -> UnsupportedReason.CoveredHandler("ValueError", "Exception"),
+      "try:\n    x = 1\nexcept TypeError:\n    x = 2\nexcept Exception:\n    x = 3\n" -> UnsupportedReason.RepeatedHandler("Exception"),
       "e = 1\ntry:\n    x = 1\nexcept Exception as e:\n    x = 2\n" -> UnsupportedReason.HandlerVariableTaken("e")
     ).foreach { (source, expected) =>
       val line = source.linesIterator.indexWhere(line => Seq("try", "raise", "class").exists(line.startsWith)) + 1
@@ -156,10 +158,21 @@ class ErrorsSpec extends FunSuite {
     assertHas(caught, "int x;\n        try {\n            x = ")
     assertHas(written(chosen, Java, Python), "x: int\n    if c:\n        x = 1")
     Seq("def f(c: bool):\n    if c:\n        x = 1\n    print(x)\n", "def f():\n    try:\n        x = int(\"1\")\n    except ValueError:\n        print(0)\n    print(x)\n",
-      "def f(c: bool):\n    while c:\n        x = 1\n    print(x)\n").foreach(source =>
+      "def f(c: bool):\n    while c:\n        x = 1\n    print(x)\n",
+      "def f():\n    try:\n        x = 5\n        print(1 // 0)\n    except ZeroDivisionError:\n        print(x)\n",
+      "def f():\n    for i in range(1, 5):\n        if i > 1:\n            print(x)\n        x = i\n").foreach(source =>
       assertEquals(reasons(source, Python, Java).toList, List(UnsupportedReason.VariableOfBlock("x")), source))
     val apart = written("def f(c: bool):\n    if c:\n        x = 1\n        print(x)\n    while c:\n        x = 2\n        print(x)\n    x = 3\n    print(x)\n", Python, Java)
     assertHas(apart, "int x = 1;", "int x = 2;", "int x = 3;")
+    val twice = written("def f(c: bool):\n    if c:\n        x = 1\n        print(x)\n    if c:\n        x = 2\n    else:\n        x = 3\n    print(x)\n", Python, Java)
+    assertHas(twice, "int x = 1;", "int x;\n        if (c) {\n            x = 2;")
+  }
+
+  test("a loop's variable is known in its block in Java") {
+    assertHas(written("def f(xs: list[int]):\n    for x in xs:\n        if x < 0:\n            x = 0\n        print(x)\n", Python, Java),
+      "for (int x : xs) {\n            if (x < 0) {\n                x = 0;")
+    assertHas(written("def f(xs: list[str]):\n    for e in xs:\n        try:\n            print(int(e))\n        except ValueError:\n            print(\"bad \" + e)\n", Python, Java),
+      "} catch (IllegalArgumentException e2) {", "println(\"bad \" + e);")
   }
 
   test("the shared runtime runs the first handler of the kind and keeps what ran before") {
@@ -169,7 +182,8 @@ class ErrorsSpec extends FunSuite {
       "1\nindex\n2\n")
     assertEquals(run("def f() -> int:\n    print(\"f\")\n    return 0\ntry:\n    x = f() + 1 / f()\nexcept ZeroDivisionError:\n    print(\"zero\")\n").stdout,
       "f\nf\nzero\n")
-    Seq("int(\"z\")" -> "ValueError", "{1: 2}[3]" -> "KeyError", "1 / 0" -> "ZeroDivisionError", "7 % 0" -> "ZeroDivisionError", "\"abc\"[7]" -> "IndexError")
+    Seq("int(\"z\")" -> "ValueError", "{1: 2}[3]" -> "KeyError", "1 / 0" -> "ZeroDivisionError", "7 % 0" -> "ZeroDivisionError", "\"abc\"[7]" -> "IndexError",
+      "int(\"3.5\")" -> "ValueError", "int(\"1e3\")" -> "ValueError", "chr(-1)" -> "ValueError")
       .foreach((value, caught) => assertEquals(run(s"try:\n    print($value)\nexcept $caught:\n    print(\"caught\")\n").stdout, "caught\n", value))
   }
 

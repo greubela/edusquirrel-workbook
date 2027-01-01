@@ -85,7 +85,7 @@ private[vm] object TextIntrinsics extends IntrinsicTheme {
     fixed(function(TextFromCode, "text_from_code", "code" -> Index)(Text))(
       Java -> IntrinsicTheme.call("Character", "toString"), Python -> IntrinsicTheme.call("chr"), SnapLanguage -> IntrinsicTheme.call("reportUnicodeAsLetter"))(
       Behaviour.Computed(operands => RuntimeValue.Text(String(Character.toChars(
-        operands.whole(0, "The number is no character code.")(code => Character.isValidCodePoint(code.toInt))))))),
+        operands.whole(0, "The number is no character code.", ErrorKind.InvalidArgument)(code => Character.isValidCodePoint(code.toInt))))))),
     // Snap has no letter class.
     fixed(function(TextIsLetters, "text_is_letters", "text" -> Text)(Truth))(
       Java -> IntrinsicTheme.call("WorkbookHelper", "isLetters"), Python -> method("isalpha"))(Behaviour.Computed { operands =>

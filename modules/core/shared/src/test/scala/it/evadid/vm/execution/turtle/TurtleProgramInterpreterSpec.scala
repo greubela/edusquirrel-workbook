@@ -87,7 +87,7 @@ class TurtleProgramInterpreterSpec extends FunSuite {
     assertEquals(results.toList, cases.map((call, value) => call -> List(List(value))).toList)
     assertEquals(run("forward(7 // 0)").executionStatus, ExecutionOutcome.Failed("Division by zero."))
     run("forward(int(\"ten\"))").executionStatus match {
-      case ExecutionOutcome.Failed(message) => assert(message.contains("is not a number"), message)
+      case ExecutionOutcome.Failed(message) => assert(message.contains("is not a whole number"), message)
       case other => fail(s"Unexpected $other")
     }
   }

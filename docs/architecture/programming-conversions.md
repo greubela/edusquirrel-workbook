@@ -163,11 +163,14 @@ handlers, each with the kind it catches and, if named, its variable.
 - Unsupported, with the reason: a handler an earlier one covers (also when only the target's classes make it so), several
   classes or none in one handler, `finally`, Python's `else` and bare `raise`, error classes of the program's own, a
   handler's variable named like one around it. Snap and Arduino C have no errors.
-- A program catches only its own errors. The run's stops (limits, `EvaNotSupported`) derive from Python's
-  `BaseException`; the interpreter raises a `ProgramError` with its kind where the error arises and keeps every other
-  stop apart.
+- A program catches its own errors and those of the world it acts on (no more input, a robot before a wall). The run's
+  stops (limits, `EvaNotSupported`) derive from Python's `BaseException`; the interpreter raises a `ProgramError` with
+  its kind where the error arises and keeps every other stop apart.
 - Small differences: Python quotes the key in the message of a `KeyError`, its `except RuntimeError` also catches
-  `NotImplementedError`, and an error made without a message has an empty one, in Java `null`.
+  `NotImplementedError`, and an error made without a message has an empty one, in Java `null`. Too deep a recursion is
+  an error in Python, which `except Exception` catches, and a limit of the interpreter, which nothing catches.
+  In Java itself a decimal division by zero is infinite and `d.get(k)` of a missing key `null`, so a handler written for
+  them catches nothing there.
 
 `ErrorsSpec`.
 
@@ -187,8 +190,8 @@ handlers, each with the kind it catches and, if named, its variable.
   gives a `long` for a `double`, an `int` for a `float` or a whole number; `JavaNumericWidths`). Only an operand whose
   number type the source does not show stays unsupported (it may be a decimal); true division
   of whole numbers makes one operand a decimal (`7.0 / n`, `n / 2.0`, else `(double) n / m`; `cfamily.WholeDivision`, also Arduino C's); decimal
-  `//` and `%` are plain Java operators (`BeToJava`). A division or remainder by zero stops the program in every
-  language. `int` overflow is not preserved (documented, not reported).
+  `//` and `%` are plain Java operators (`BeToJava`). A division or remainder by zero is an
+  [error](#errors) in the tree. `int` overflow is not preserved (documented, not reported).
 - **Parentheses** stand around an arithmetic operand only where precedence needs them, in every writer
   (`OperatorIntrinsics.bare`); the shared tree holds no other parentheses. Java's and Python's reading report the
   parentheses written elsewhere (`*-redundant-parentheses-left-out`, by the same rule).
@@ -286,8 +289,9 @@ Built-in classes `List`, `Set`, `Dict` (`vm/modules/ListFunctionality`, `SetFunc
   variable used after its loop is kept through `java-loop-variable-kept`, which reads back as the loop over that variable
   (`CountingLoopSpec`). Java writes loop bounds as `i < n` (`JavaCountingLoops`).
 - **Variables of blocks:** Java ends a variable with the block that declares it, Python does not. `BeToJava` declares one
-  that later statements need before the block, without a value, if every way through the block gives it one or leaves, as
-  Java asks (`int x;` before `if … else …` or `try … catch …`). Otherwise it is unsupported
+  needed outside the block (after it, in a handler, in a loop's next pass) before the statement, without a value, if
+  every way to that use gives it one or leaves, as Java asks (`int x;` before `if … else …` or `try … catch …`).
+  Otherwise it is unsupported
   (`UnsupportedReason.VariableOfBlock`), as a made-up first value would hide the mistake. A later statement may set it anew.
 - **Untyped functions and variables:** `ParsedTypeInference` combines call-site and usage evidence, and types a variable by
   the values it is assigned (numbers widen to decimals); conflicts stay `Any` (Java

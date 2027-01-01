@@ -419,6 +419,7 @@
   "Message-ReasonCatchWithoutClass": "except braucht eine Fehlerklasse, zum Beispiel except Exception:.",
   "Message-ReasonThrownValue": "Nur ein Fehler kann geworfen werden, zum Beispiel RuntimeException oder ValueError.",
   "Message-ReasonCoveredHandler": {"template": "Der Zweig für _ läuft nie, denn der Zweig für _ davor fängt diese Fehler schon. Setze ihn davor."},
+  "Message-ReasonRepeatedHandler": {"template": "Zwei Zweige fangen hier beide _, der zweite läuft nie. Lass einen davon weg."},
   "Message-ReasonCoveredHandlerIn": {"template": "Der Zweig für _ passt nicht neben den Zweig für _ davor: _ fängt dort stattdessen _ und damit auch diese Fehler."},
   "Message-ReasonHandlerVariableTaken": {"template": "Die Variable _ gibt es hier schon. Gib dem gefangenen Fehler einen anderen Namen."},
   "Message-ReasonVariableOfBlock": {"template": "Die Variable _ entsteht in einem Block und wird danach gebraucht. In Java gibt es sie nur im Block: Gib ihr schon davor einen Wert."},

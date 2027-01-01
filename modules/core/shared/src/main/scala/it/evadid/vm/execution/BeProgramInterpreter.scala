@@ -443,7 +443,7 @@ object BeProgramInterpreter {
     }
 
     /** Runs an operation on the world outside the program: its arguments first, then its step; the command it issues is
-      * recorded with `call`, as the program holds it, before a failure stops the run.
+      * recorded with `call`, as the program holds it, before the error the step ends in.
       */
     private def worldOperation(call: BeFunctionCall, step: WorldOperands => WorldStep, before: State): (RuntimeValue, State) = {
       val (resolved, argumentsEvaluated) = resolveArguments(call, before)
@@ -452,7 +452,7 @@ object BeProgramInterpreter {
       else answering(state) {
         val done = step(WorldOperands(operands(resolved, state), state.recorded, inputs, state.linesRead, state.robot))
         val after = done.command.fold(state)(record(_, call, state)).copy(linesRead = state.linesRead + done.linesRead, robot = done.robot.orElse(state.robot))
-        (done.answers, done.failure.filter(_ => after.running).fold(after)(reason => after.copy(status = ExecutionOutcome.Failed(reason))))
+        (done.answers, if after.running then after.copy(raised = done.failure) else after)
       }
     }
 

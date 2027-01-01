@@ -37,10 +37,10 @@ final case class Operands(values: List[RuntimeValue], types: List[BeDataType], s
 
   def text(index: Int): String = values(index).text
 
-  /** Operand `index` as a whole number `within` a range; `otherwise` says what is wrong with any other one. */
-  def whole(index: Int, otherwise: String)(within: Double => Boolean): Int = {
+  /** Operand `index` as a whole number `within` a range; `otherwise` says what is wrong with any other one, an error of `kind`. */
+  def whole(index: Int, otherwise: String, kind: ErrorKind = ErrorKind.IndexOutOfRange)(within: Double => Boolean): Int = {
     val value = number(index)
-    ProgramError.unless(value == math.rint(value) && within(value))(ErrorKind.IndexOutOfRange, otherwise)
+    ProgramError.unless(value == math.rint(value) && within(value))(kind, otherwise)
     value.toInt
   }
 
@@ -150,7 +150,7 @@ enum CollectionResult {
 final case class WorldOperands(operands: Operands, recorded: Vector[ModuleCommand], inputs: ModuleInputs, linesRead: Int, robot: Option[RobotWorld])
 
 /** What an operation on the world did: the value it answers, the command it issued, the lines it read, the robot's world
-  * afterwards (none: unchanged), and why the run stops here, if it does.
+  * afterwards (none: unchanged), and the error it ends in, if it does, which the program can catch.
   */
 final case class WorldStep(answers: RuntimeValue = RuntimeValue.Nothing, command: Option[ModuleCommand] = None, linesRead: Int = 0,
-    robot: Option[RobotWorld] = None, failure: Option[String] = None)
+    robot: Option[RobotWorld] = None, failure: Option[RuntimeValue.Error] = None)

@@ -78,7 +78,7 @@ object ErrorNames {
   /** The class `language` writes an error of `kind` as; none in a language without errors. */
   def nameIn(kind: ErrorKind, language: ProgrammingLanguage): Option[String] = names(nearest(kind, language)).get(language)
 
-  /** The class of `kind` in the first language that has one, for a language that has none. */
+  /** The class of `kind` in the first language that has one, to name it where the target has none. */
   def nameElsewhere(kind: ErrorKind): String = names(kind).toSeq.sortBy(_._1.toString).map(_._2).headOption.mkString
 
   /** The kinds `language` has a class for, by its name. */

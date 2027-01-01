@@ -75,7 +75,7 @@ object ModuleInputs {
   val none: ModuleInputs = ModuleInputs()
 
   /** Why a run that reads past the last line of its input fails, as Python says it. */
-  val endOfInput = "EOFError: EOF when reading a line"
+  val endOfInput = "EOF when reading a line"
 
   /** The key of the input's lines in [[ModuleInputs.python]], which names no module. */
   val linesKey = "_lines"

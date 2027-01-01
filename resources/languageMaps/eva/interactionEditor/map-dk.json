@@ -419,6 +419,7 @@
   "Message-ReasonCatchWithoutClass": "except skal have en fejlklasse, for eksempel except Exception:.",
   "Message-ReasonThrownValue": "Kun en fejl kan kastes, for eksempel RuntimeException eller ValueError.",
   "Message-ReasonCoveredHandler": {"template": "Grenen for _ kører aldrig, for grenen for _ før den fanger allerede disse fejl. Sæt den først."},
+  "Message-ReasonRepeatedHandler": {"template": "To grene fanger begge _ her, så den anden kører aldrig. Udelad en af dem."},
   "Message-ReasonCoveredHandlerIn": {"template": "Grenen for _ passer ikke ved siden af grenen for _ før den: _ fanger _ dér i stedet og dermed også disse fejl."},
   "Message-ReasonHandlerVariableTaken": {"template": "Variablen _ findes allerede her. Giv den fangede fejl et andet navn."},
   "Message-ReasonVariableOfBlock": {"template": "Variablen _ oprettes i en blok og bruges efter den. I Java findes den kun i blokken: Giv den en værdi før."},

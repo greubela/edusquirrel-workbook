@@ -288,10 +288,10 @@ private[vm] object BeToJava {
 
     private def statements(body: Seq[BeExpression], scope: JavaScope): (Vector[String], JavaScope) =
       body.zipWithIndex.foldLeft((Vector.empty[String], scope)) { case ((lines, current), (item, index)) =>
-        // Java ends a variable with the block that makes it: one that later statements need is declared before the block.
-        // Java asks for its value on every way through the block, which a way without one has in no language.
-        val (declarations, declared) = neededAfter(item, body.drop(index + 1), current).foldLeft((Vector.empty[String], current)) {
-          case ((done, known), variable) if always(item, javaName(variable)) =>
+        // Java ends a variable with the block that makes it: one needed outside the block is declared before the statement.
+        // Java asks for its value on every way to a use, which a way without one has in no language.
+        val (declarations, declared) = madeInside(item, body.drop(index + 1), current).foldLeft((Vector.empty[String], current)) {
+          case ((done, known), variable) if always(item, javaName(variable)) && !needs(item, javaName(variable)) =>
             val (text, next) = statement(variable.copy(initValue = None), known)
             (done :+ text, next)
           case (_, variable) => throw ProgrammingConversionException.unsupported(UnsupportedReason.VariableOfBlock(javaName(variable)))
@@ -300,13 +300,18 @@ private[vm] object BeToJava {
         ((lines ++ declarations) :+ text, after)
       }
 
-    /** The variables `block` makes that `later` needs, which are undeclared there. */
-    private def neededAfter(block: BeExpression, later: Seq[BeExpression], scope: JavaScope): Seq[BeDefineVariable] = block.subtree.collect {
-      case inner: BeSequence => inner.body.flatMap(assigned)
-      case loop: BeFor => Seq(loop.variable)
-      case loop: BeForEach => Seq(loop.variable)
-    }.flatten.toSeq.distinctBy(javaName).filter(variable =>
-      !scope.declared(javaName(variable)) && needs(BeSequence.optionalBody(later.toList), javaName(variable)))
+    /** The undeclared variables the blocks of `statement` make that are needed outside the block that makes them: by
+      * `later` statements, or by `statement` itself, in another block of it or in a loop's next pass.
+      */
+    private def madeInside(statement: BeExpression, later: Seq[BeExpression], scope: JavaScope): Seq[BeDefineVariable] = statement match {
+      case _: BeDefineClass | _: BeDefineFunction => Nil
+      case _ => statement.subtree.collect {
+        case inner: BeSequence => inner.body.flatMap(assigned)
+        case loop: BeFor => Seq(loop.variable)
+        case loop: BeForEach => Seq(loop.variable)
+      }.flatten.toSeq.distinctBy(javaName).filter(variable => !scope.declared(javaName(variable)) &&
+        (needs(statement, javaName(variable)) || needs(BeSequence.optionalBody(later.toList), javaName(variable))))
+    }
 
     /** Whether every way through `expression` gives the variable `name` a value or leaves what stands around it. */
     private def always(expression: BeExpression, name: String): Boolean = expression match {
@@ -327,14 +332,21 @@ private[vm] object BeToJava {
     /** Whether `expression` uses the variable `name` before giving it a value itself. */
     private def needs(expression: BeExpression, name: String): Boolean = expression match {
       case BeUseValue(BeUseValueReference(variable), _) => javaName(variable) == name
-      case sequence: BeSequence =>
-        val (before, from) = sequence.body.span(!assigned(_).exists(javaName(_) == name))
-        before.exists(needs(_, name)) || from.headOption.exists(needs(_, name))
+      case sequence: BeSequence => sequence.body.find(statement => needs(statement, name) || gives(statement, name)).exists(needs(_, name))
       case loop: BeFor if javaName(loop.variable) == name => needs(loop.start, name) || needs(loop.end, name)
       case loop: BeForEach if javaName(loop.variable) == name => needs(loop.collection, name)
       case BeTry(body, handlers) => needs(body, name) || handlers.exists(handler => !handler.variable.exists(javaName(_) == name) && needs(handler.body, name))
       case other => other.children.exists(needs(_, name))
     }
+
+    /** Whether a statement after `statement` finds the variable `name` with a value, or made by `statement`; a loop's
+      * variable is, as [[sequence]] makes it before the loop.
+      */
+    private def gives(statement: BeExpression, name: String): Boolean = always(statement, name) || (statement match {
+      case loop: BeFor => javaName(loop.variable) == name
+      case loop: BeForEach => javaName(loop.variable) == name
+      case other => assigned(other).exists(javaName(_) == name)
+    })
 
     /** A sequence, a block: what it declares ends with it. A loop whose variable later statements read, which Python keeps
       * after the loop, gets that variable declared before it with a default (Java requires a value), and the loop copies
@@ -413,6 +425,12 @@ private[vm] object BeToJava {
       case _ => node(condition, scope)._1.replaceAll("\n", "").stripSuffix(";")
     }
 
+    /** A loop's text with `body` as its block, in which the loop declares `variable`. */
+    private def loopBlock(header: String, variable: String, body: BeSequence, scope: JavaScope): (String, JavaScope) = {
+      val (text, after) = block(header, body, scope.declaring(variable))
+      text -> after.copy(declared = scope.declared)
+    }
+
     /** The counter keeps its type (`for (double d = 0; …)`; an untyped one counts as `double`). Java scopes a loop's own
       * counter to the loop, so a variable declared before it, which keeps its last value afterwards as in Python, is
       * counted with a fresh counter copied into it at the start of each pass; the reader reads that form back. Reported
@@ -425,7 +443,7 @@ private[vm] object BeToJava {
 
       def range(counterType: String, counter: String, body: BeSequence, inner: JavaScope): (String, JavaScope) = {
         val bound = CountingLoops.bound(loop, value(_, scope).replaceAll("\n", "").trim)
-        block(s"for ($counterType $counter = $start; $counter $bound; $counter = $counter ${if down then "-" else "+"} 1) {", body, inner)
+        loopBlock(s"for ($counterType $counter = $start; $counter $bound; $counter = $counter ${if down then "-" else "+"} 1) {", counter, body, inner)
       }
 
       if !scope.declared(name) then {
@@ -456,12 +474,12 @@ private[vm] object BeToJava {
         case _: BeDataType.DictType => s"${operand(loop.collection, scope)}.keySet()"
         case _ => value(loop.collection, scope)
       }
-      if !scope.declared(name) then block(s"for (${javaType(loop.variable)} $name : $collection) {", loop.body, scope)
+      if !scope.declared(name) then loopBlock(s"for (${javaType(loop.variable)} $name : $collection) {", name, loop.body, scope)
       else {
         val item = freshName(name, scope)
         val itemType = BeForEach.itemType(collectionType).getOrElse(loop.variable.variableType)
         val copy = BeAssignVariable(loop.variable, BeUseValue(BeUseValueReference(BeDefineVariable(BeEntityName.fromCodeString(item), itemType)), None))
-        block(s"for (${typeName(itemType)} $item : $collection) {", loop.body.copy(body = copy +: loop.body.body),
+        loopBlock(s"for (${typeName(itemType)} $item : $collection) {", item, loop.body.copy(body = copy +: loop.body.body),
           scope.reporting(JavaWritingPatterns.LoopVariablesKept.counted(name, item)))
       }
     }
