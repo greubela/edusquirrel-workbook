@@ -63,11 +63,11 @@ class PythonToParsedSpec extends FunSuite {
 
   test("range loops repeat, count with steps like Python or are reported") {
     assertEquals(parse("for _ in range(3):\n    pass\n"), Seq(S.Repeat(E.Literal("3"), Seq(S.Pass))))
-    assertEquals(drawn("for i in range(4):\n    forward(i)\n"), List(0.0, 1.0, 2.0, 3.0))
-    assertEquals(drawn("n = 3\nfor i in range(1, n + 1):\n    forward(i)\n"), List(1.0, 2.0, 3.0))
-    assertEquals(drawn("for i in range(0, 7, 3):\n    forward(i)\n"), List(0.0, 3.0, 6.0))
-    assertEquals(drawn("for i in range(5, 0, -2):\n    forward(i)\n"), List(5.0, 3.0, 1.0))
-    assertEquals(drawn("for i in range(5, 1):\n    forward(i)\n"), Nil)
+    assertEquals(drawn("from turtle import *\nfor i in range(4):\n    forward(i)\n"), List(0.0, 1.0, 2.0, 3.0))
+    assertEquals(drawn("from turtle import *\nn = 3\nfor i in range(1, n + 1):\n    forward(i)\n"), List(1.0, 2.0, 3.0))
+    assertEquals(drawn("from turtle import *\nfor i in range(0, 7, 3):\n    forward(i)\n"), List(0.0, 3.0, 6.0))
+    assertEquals(drawn("from turtle import *\nfor i in range(5, 0, -2):\n    forward(i)\n"), List(5.0, 3.0, 1.0))
+    assertEquals(drawn("from turtle import *\nfor i in range(5, 1):\n    forward(i)\n"), Nil)
     parse("for item in items:\n    pass\n") match {
       case Seq(S.ForEach("item", E.Name("items"), Seq(S.Pass), Some(_))) => ()
       case other => fail(s"a loop over a collection, not $other")
@@ -76,12 +76,12 @@ class PythonToParsedSpec extends FunSuite {
       case Seq(S.Unsupported(_, reason, false, _, _)) => assertEquals(reason, UnsupportedReason.RangeStep)
       case other => fail(s"Unexpected $other")
     }
-    parse("for i in range(3):\n    i = 1\n    forward(i)\n") match {
+    parse("from turtle import *\nfor i in range(3):\n    i = 1\n    forward(i)\n") match {
       case Seq(S.Unsupported(_, reason, false, _, _)) => assertEquals(reason, UnsupportedReason.LoopCounterAssigned("i"))
       case other => fail(s"Unexpected $other")
     }
     // Rebinding an unread counter does not change how often range(...) iterates: nested loops may reuse `_`.
-    assertEquals(drawn("for _ in range(2):\n    for _ in range(3):\n        forward(5)\n"), List.fill(6)(5.0))
+    assertEquals(drawn("from turtle import *\nfor _ in range(2):\n    for _ in range(3):\n        forward(5)\n"), List.fill(6)(5.0))
   }
 
   test("control flow and returns keep their bodies") {
@@ -111,7 +111,7 @@ class PythonToParsedSpec extends FunSuite {
   }
 
   test("expressions map calls, method calls, members and unsupported forms") {
-    val evaluated = parse("turtle.forward(10)\nwalker.legs.move(1)\nmake()(2)\nnot ready\npoint.x\nitems[0]\n[1, 2]\nlambda v: v\n").collect {
+    val evaluated = parse("import turtle\nturtle.forward(10)\nwalker.legs.move(1)\nmake()(2)\nnot ready\npoint.x\nitems[0]\n[1, 2]\nlambda v: v\n").collect {
       case S.Evaluate(expression, _) => expression
     }
     assertEquals(evaluated.take(2), Seq(E.Call(Seq("turtle", "forward"), Seq(E.Literal("10"))),
@@ -175,7 +175,7 @@ class PythonToParsedSpec extends FunSuite {
   }
 
   test("subscripts read items; chained calls and walrus expressions stay explicit") {
-    val evaluated = parse("forward(items[0])\nmake().draw(1)\nprint((n := 3))\nwalker.legs[0].move()\n").collect { case S.Evaluate(e, _) => e }
+    val evaluated = parse("from turtle import *\nforward(items[0])\nmake().draw(1)\nprint((n := 3))\nwalker.legs[0].move()\n").collect { case S.Evaluate(e, _) => e }
     evaluated.head match {
       case E.Call(Seq("forward"), Seq(E.Index(E.Name("items"), E.Literal("0"), _, true))) => ()
       case other => fail(s"Unexpected $other")

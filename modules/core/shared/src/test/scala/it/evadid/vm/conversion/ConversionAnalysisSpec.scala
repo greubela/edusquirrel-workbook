@@ -49,7 +49,8 @@ class ConversionAnalysisSpec extends FunSuite {
       |}""".stripMargin, Java)
 
   private val python = state(
-    """class Walker:
+    """from turtle import *
+      |class Walker:
       |    def step(self, size):
       |        size += 1
       |        forward(size)
@@ -146,7 +147,7 @@ class ConversionAnalysisSpec extends FunSuite {
         assertEquals(errors.map(error => (error.kind, error.startLine)), Vector((DiagnosticKind.Unreadable, 3)), errors)
       case other => fail(s"unreadable code blocks the conversion: $other")
     }
-    val plain = state("forward(10)\n", Python)
+    val plain = state("from turtle import *\nforward(10)\n", Python)
     assertEquals(ProgrammingStateConverter.conversionAnalysis(plain, Seq(Python, EvaLanguage)).targets,
       Map[ProgrammingLanguage, Consequence](Python -> Consequence.Unchanged, EvaLanguage -> Consequence.Unchanged))
   }

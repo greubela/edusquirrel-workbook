@@ -50,7 +50,8 @@ class PythonTypeHintConversionSpec extends FunSuite {
 
   test("typed parameters and local variables survive nested control flow and Java round trips") {
     val python = converted(
-      """def advance(distance: float, enabled: bool) -> None:
+      """from turtle import *
+        |def advance(distance: float, enabled: bool) -> None:
         |    remaining: float = distance
         |    if enabled:
         |        while remaining > 0:
@@ -113,7 +114,7 @@ class PythonTypeHintConversionSpec extends FunSuite {
   }
 
   test("annotation imports are accepted by Snap but unrelated imports remain unsupported") {
-    val python = converted("def line(length):\n    forward(length)\nline(10)")
+    val python = converted("from turtle import *\ndef line(length):\n    forward(length)\nline(10)")
     assert(snapOf(python.toPythonCode).isRight, clue = python.toPythonCode)
     assert(snapOf("from typing import cast\nforward(10)").isLeft)
     assert(snapOf("import os\nforward(10)").isLeft)

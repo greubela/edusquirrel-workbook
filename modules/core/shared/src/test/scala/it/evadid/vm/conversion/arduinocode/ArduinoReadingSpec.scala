@@ -101,7 +101,8 @@ class ArduinoReadingSpec extends FunSuite {
 
   test("a Python program writes as Arduino C, which reads as the same program") {
     val python =
-      """def gruss(name: str, mal: int) -> str:
+      """from random import randint
+        |def gruss(name: str, mal: int) -> str:
         |    text = "Hallo " + name
         |    for i in range(mal):
         |        text = text + "!"

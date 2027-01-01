@@ -17,7 +17,7 @@ import it.evadid.vm.state.SnapStateMetaInformation
 
 /** Functions that return a value convert between Python, Java and Snap, where they are reporter and predicate blocks. */
 class ReturningFunctionConversionSpec extends FunSuite {
-  private val reporter = "def double(x: float) -> float:\n    return x * 2\n\nforward(double(5))\n"
+  private val reporter = "from turtle import *\ndef double(x: float) -> float:\n    return x * 2\n\nforward(double(5))\n"
   private val programs: List[(String, ProgrammingState)] = List(
     "a reporter used as an input" -> ProgramFixtures.python(reporter),
     "a predicate used as a condition" -> ProgramFixtures.python("from turtle import *\n\ndef big(n: float) -> bool:\n    return n > 10\n\nif big(20):\n    forward(5)\nelse:\n    back(5)\n"),

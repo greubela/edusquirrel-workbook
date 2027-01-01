@@ -20,7 +20,7 @@ class PythonUnsupportedSyntaxSpec extends FunSuite {
 
   /** Why `python`, followed by `forward(5)`, does not hold the expected unsupported placeholder, if it does not. */
   private def problem(python: String, reason: String): Option[String] = Try {
-    val parsed = tree(s"$python\nforward(5)\n").expression.subtree.toSeq
+    val parsed = tree(s"from turtle import *\n$python\nforward(5)\n").expression.subtree.toSeq
     val broken = parsed.collect { case value: BeExpressionUnparsable => value.originalSource }
     val found = parsed.collect { case value: BeExpressionUnsupported => value }
     val survives = parsed.exists {
@@ -38,10 +38,10 @@ class PythonUnsupportedSyntaxSpec extends FunSuite {
 
   test("compound statements without a shared form are unsupported with their blocks") {
     assertUnsupported(
-      "with open('a') as file:\n    forward(1)\n    forward(2)" -> "with is not supported",
+      "from turtle import *\nwith open('a') as file:\n    forward(1)\n    forward(2)" -> "with is not supported",
       "with (open('a') as a, open('b') as b):\n    pass" -> "with is not supported",
       "async with lock:\n    pass" -> "with is not supported",
-      "match 3:\n    case 1:\n        forward(1)\n    case _:\n        pass" -> "match is not supported",
+      "from turtle import *\nmatch 3:\n    case 1:\n        forward(1)\n    case _:\n        pass" -> "match is not supported",
       "def total(*values):\n    return 0" -> "Parameters with *, ** or / are not supported",
       "def options(**named):\n    return 0" -> "Parameters with *, ** or / are not supported",
       "def keyed(a, /, b, *, c):\n    return 0" -> "Parameters with *, ** or / are not supported",
@@ -50,8 +50,8 @@ class PythonUnsupportedSyntaxSpec extends FunSuite {
       "@functools.cache\ndef cached(n):\n    return n" -> "Decorators with arguments or dotted names",
       "@dataclass\nclass Point:\n    x: int" -> "Decorators on a class are not supported",
       "class Names(make_base()):\n    pass" -> "A class can derive from one class only",
-      "for i, x in enumerate([1, 2]):\n    forward(x)" -> "A loop over a collection needs one variable",
-      "for x in 3:\n    forward(x)" -> "Only lists, sets, dictionaries and texts can be iterated")
+      "from turtle import *\nfor i, x in enumerate([1, 2]):\n    forward(x)" -> "A loop over a collection needs one variable",
+      "from turtle import *\nfor x in 3:\n    forward(x)" -> "Only lists, sets, dictionaries and texts can be iterated")
   }
 
   test("simple statements without a shared form are unsupported") {
@@ -74,7 +74,7 @@ class PythonUnsupportedSyntaxSpec extends FunSuite {
       "xs = [1, 2]\nxs[0:1] = [3]" -> "This assignment target is not supported",
       "grid = [[0]]\ngrid[0:1][0] = [1]" -> "This assignment target is not supported",
       "size: Optional[int] = None" -> "This type annotation is not supported",
-      "try:\n    forward(1)\nexcept ValueError as error:\n    pass" -> "try is not supported")
+      "from turtle import *\ntry:\n    forward(1)\nexcept ValueError as error:\n    pass" -> "try is not supported")
   }
 
   test("expressions without a shared form are unsupported") {
@@ -121,17 +121,17 @@ class PythonUnsupportedSyntaxSpec extends FunSuite {
   test("line joining inside brackets and after a backslash, and bodies on the header's line, are read as usual") {
     def drawn(python: String): List[Double] = tree(python).startupTurtleRun.completedCommands.map(_.args.head)
 
-    assertEquals(drawn("forward(\n    10 +  # ten\n    5\n)\n"), List(15.0))
-    assertEquals(drawn("x = 1 + \\\n    2\nforward(x)\n"), List(3.0))
-    assertEquals(drawn("xs = [\n    1,\n    2,\n]\nforward(xs[1])\n"), List(2.0))
-    assertEquals(drawn("if True: forward(1)\nelse: forward(2)\nwhile False: pass\nfor i in range(2): forward(3); forward(4)\n"),
+    assertEquals(drawn("from turtle import *\nforward(\n    10 +  # ten\n    5\n)\n"), List(15.0))
+    assertEquals(drawn("from turtle import *\nx = 1 + \\\n    2\nforward(x)\n"), List(3.0))
+    assertEquals(drawn("from turtle import *\nxs = [\n    1,\n    2,\n]\nforward(xs[1])\n"), List(2.0))
+    assertEquals(drawn("from turtle import *\nif True: forward(1)\nelse: forward(2)\nwhile False: pass\nfor i in range(2): forward(3); forward(4)\n"),
       List(1.0, 3.0, 4.0, 3.0, 4.0))
-    assertEquals(drawn("def f(a): return a * 2\nforward(f(4))\n"), List(8.0))
+    assertEquals(drawn("from turtle import *\ndef f(a): return a * 2\nforward(f(4))\n"), List(8.0))
     // Strings keep their line breaks; an unclosed bracket leaves its line unparsable instead of swallowing the program.
     val text = tree("print(\"\"\"a\nb\"\"\")\n")
     assert(!text.expression.subtree.exists(_.isInstanceOf[BeExpressionUnparsable]))
     assert(text.toPythonCode.contains("\"a\\nb\""), text.toPythonCode)
-    assert(tree("forward(1\nforward(2)\n").expression.subtree.exists(_.isInstanceOf[BeExpressionUnparsable]))
+    assert(tree("from turtle import *\nforward(1\nforward(2)\n").expression.subtree.exists(_.isInstanceOf[BeExpressionUnparsable]))
   }
 
   test("compound assignments are expanded: x op= y is the canonical x = x op y") {

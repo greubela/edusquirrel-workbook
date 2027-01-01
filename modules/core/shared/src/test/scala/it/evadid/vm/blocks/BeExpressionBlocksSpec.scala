@@ -103,7 +103,7 @@ class BeExpressionBlocksSpec extends FunSuite {
   }
 
   test("the only slot of an empty body keeps one row open, also while dragging") {
-    val emptyLoop = ReadText.pythonProgram("for _ in range(4):\n    pass\nforward(10)\n")
+    val emptyLoop = ReadText.pythonProgram("from turtle import *\nfor _ in range(4):\n    pass\nforward(10)\n")
     val slots = BeProgramEditing.slots(emptyLoop)
     val body = slots.filter(_.sequence != BeNodePath.root / BeChildRole.BodySequence(0))
     assertEquals(body.size, 1)

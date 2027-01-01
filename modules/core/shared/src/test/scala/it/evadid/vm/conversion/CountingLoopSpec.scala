@@ -148,9 +148,9 @@ class CountingLoopSpec extends FunSuite {
 
   test("a counter used outside its while loop, global, or assigned in the body keeps the while loop") {
     Seq(
-      "i = 0\nwhile i < 3:\n    forward(1)\n    i = i + 1\nforward(i)\n",
-      "i = 0\ndef f():\n    global i\n    i = 0\n    while i < 3:\n        forward(1)\n        i = i + 1\n\nf()\n",
-      "i = 0\nwhile i < 3:\n    i = i + 0\n    forward(1)\n    i = i + 1\n",
+      "from turtle import *\ni = 0\nwhile i < 3:\n    forward(1)\n    i = i + 1\nforward(i)\n",
+      "from turtle import *\ni = 0\ndef f():\n    global i\n    i = 0\n    while i < 3:\n        forward(1)\n        i = i + 1\n\nf()\n",
+      "from turtle import *\ni = 0\nwhile i < 3:\n    i = i + 0\n    forward(1)\n    i = i + 1\n",
       "n = 3\ni = 0\nwhile i < n:\n    n = n - 1\n    i = i + 1\n"
     ).foreach(source => assert(loops(python(source)).contains(Loop.While), source))
   }

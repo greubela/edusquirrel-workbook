@@ -50,7 +50,7 @@ class IntrinsicLinesSpec extends FunSuite {
   test("turtle calls in Java and Python name their command; print is the system's") {
     assertEquals(lines("forward(10);\nTurtle.turnLeft(90);\nSystem.out.println(1);", Java, KnownDependencies.turtle),
       Map(1 -> Vector("turtle command forward"), 2 -> Vector("turtle command left"), 3 -> Vector("print")))
-    assertEquals(lines("forward(10)\nturtle.penup()\nprint(1)\n", Python, KnownDependencies.turtle),
+    assertEquals(lines("import turtle\nfrom turtle import *\nforward(10)\nturtle.penup()\nprint(1)\n", Python, KnownDependencies.turtle),
       Map(1 -> Vector("turtle command forward"), 2 -> Vector("turtle command pen_up"), 3 -> Vector("print")))
   }
 
@@ -59,10 +59,10 @@ class IntrinsicLinesSpec extends FunSuite {
   }
 
   test("robot calls name their command by its canonical name, whichever spelling the program uses") {
-    assertEquals(lines("Robot.turn_left()\nRobot.schritt()\nwhile not Robot.is_wall():\n    Robot.move()\n", Python, KnownDependencies.robot),
+    assertEquals(lines("from robot import Robot\nRobot.turn_left()\nRobot.schritt()\nwhile not Robot.is_wall():\n    Robot.move()\n", Python, KnownDependencies.robot),
       Map(1 -> Vector("robot command turn_left"), 2 -> Vector("robot command move"), 3 -> Vector("robot command is_wall"),
         4 -> Vector("robot command move")))
-    assertEquals(lines("Robot.turnLeft();", Java, KnownDependencies.robot), Map(1 -> Vector("robot command turn_left")))
+    assertEquals(lines("from robot import Robot\nRobot.turnLeft();", Java, KnownDependencies.robot), Map(1 -> Vector("robot command turn_left")))
   }
 
   test("a line with several built-ins lists each once, in the page's language, with its theme") {
@@ -90,10 +90,10 @@ class IntrinsicLinesSpec extends FunSuite {
   }
 
   test("a parameter named like a turtle command shadows it: its call is the program's own") {
-    assertEquals(lines("def apply(fd):\n    fd(2)\n\nforward(1)\n", Python, KnownDependencies.turtle), Map(4 -> Vector("turtle command forward")))
+    assertEquals(lines("from turtle import *\ndef apply(fd):\n    fd(2)\n\nforward(1)\n", Python, KnownDependencies.turtle), Map(4 -> Vector("turtle command forward")))
   }
 
   test("without the turtle library a turtle command's call is no built-in") {
-    assertEquals(lines("forward(1)\n", Python), Map.empty[Int, Vector[String]])
+    assertEquals(lines("from turtle import *\nforward(1)\n", Python), Map.empty[Int, Vector[String]])
   }
 }

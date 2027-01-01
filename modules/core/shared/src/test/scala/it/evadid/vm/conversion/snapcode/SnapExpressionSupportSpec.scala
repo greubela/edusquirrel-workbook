@@ -57,7 +57,7 @@ class SnapExpressionSupportSpec extends FunSuite {
   }
 
   test("all Python statements go below one green-flag hat") {
-    val xml = snapXml("forward(10)\nturn(90)")
+    val xml = snapXml("from turtle import *\nforward(10)\nturn(90)")
     val script =
       """(?s)<script x="156" y="66">(.*?)</script>""".r
         .findFirstMatchIn(xml)

@@ -38,7 +38,7 @@ class UnknownDependencySpec extends FunSuite {
       UnknownCall(Seq("Helper", "size"), 1), UnknownCall(Seq("Config", "screen", "title", "read"), 0), UnknownCall(Seq("log"), 2)))
     assertEquals(dependency("class Main { static void main(String[] args) { forward(10); System.out.println(1); draw(); }\n" +
       "  static void draw() {} }"), None, "turtle, system output and the program's own method are defined")
-    assertEquals(dependency("def draw():\n    forward(10)\n\ndraw()\nprint(1)", Python), None)
+    assertEquals(dependency("from turtle import *\ndef draw():\n    forward(10)\n\ndraw()\nprint(1)", Python), None)
   }
 
   test("unknown attribute reads become attributes of the same classes; bound names are not unknown") {

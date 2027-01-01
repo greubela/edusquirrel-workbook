@@ -80,7 +80,7 @@ class BeProgramEditingSpec extends FunSuite {
     val program = programWith(repeat)
     assert(BeProgramEditing.move(program, statement(0), BeSequenceSlot(statement(0) / BodySequence(0), 0)).isLeft)
     assert(BeProgramEditing.insert(program, BeSequenceSlot(main, 5), forward).isLeft)
-    val whileLoop = ReadText.pythonProgram("while True:\n    forward(1)\n", KnownDependencies.libraries)
+    val whileLoop = ReadText.pythonProgram("from turtle import *\nwhile True:\n    forward(1)\n", KnownDependencies.libraries)
     val condition = BeNodePath.root / BodySequence(0) / ExpressionInSequence(0) / ConditionInControlStructure
     assert(!BeProgramEditing.accepts(whileLoop, BeSequenceSlot(condition, 0), forward))
     assert(BeProgramEditing.remove(program, main).isLeft)
@@ -121,7 +121,7 @@ class BeProgramEditingSpec extends FunSuite {
   }
 
   test("calls bind to the program's own functions and inputs may only use its variables") {
-    val program = ReadText.pythonProgram("def add(a: float, b: float) -> float:\n    return a + b\n\nforward(1)\n", KnownDependencies.libraries)
+    val program = ReadText.pythonProgram("from turtle import *\ndef add(a: float, b: float) -> float:\n    return a + b\n\nforward(1)\n", KnownDependencies.libraries)
     val forwardPath = BeProgramEditing.slots(program).collectFirst { case slot if slot.sequence == main => slot }
       .map(slot => main / ExpressionInSequence(slot.index)).get
     val sequencePath = BeProgramEditing.find(program, main).collect { case seq: BeSequence =>

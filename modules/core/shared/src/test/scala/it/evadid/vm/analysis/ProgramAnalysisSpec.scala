@@ -15,7 +15,7 @@ import it.evadid.vm.diagnostics.{DiagnosticKind, UnsupportedReason}
 
 class ProgramAnalysisSpec extends FunSuite {
   test("Python runs as written; other languages are converted to Python for dynamic execution") {
-    val python = "forward(10)\nprint('x', end='')\n"
+    val python = "from turtle import *\nforward(10)\nprint('x', end='')\n"
     assertEquals(ProgramAnalysis.of(ProgramFixtures.python(python)).python.map(_.map(_.text).mkString), Right(python.trim))
     val java = ProgramAnalysis.of(ProgramFixtures.java("class Main { static void main(String[] a) { System.out.println(1); } }"))
     assert(java.python.map(_.map(_.text).mkString).exists(_.contains("print(1)")), java.python.map(_.map(_.text).mkString))

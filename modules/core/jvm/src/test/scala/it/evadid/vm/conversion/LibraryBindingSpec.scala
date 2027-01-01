@@ -23,7 +23,7 @@ class LibraryBindingSpec extends FunSuite {
   private def python(text: String, dependencies: Set[BeDependency]) = ProgrammingState.fromRaw(text, Python, dependencies)
 
   test("calls into libraries the state depends on bind to them; other library calls become unknown") {
-    val text = "forward(10)\nprint(1)\nprint(fetch_text(\"x\"))\n"
+    val text = "from web import fetch_text\nfrom turtle import *\nforward(10)\nprint(1)\nprint(fetch_text(\"x\"))\n"
     assertEquals(intrinsics(python(text, KnownDependencies.libraries)), Set(BeIntrinsic.Turtle, BeIntrinsic.Print, BeIntrinsic.FetchText))
     assertEquals(unknown(python(text, KnownDependencies.libraries)), None)
     val turtleOnly = python(text, Set(turtle))

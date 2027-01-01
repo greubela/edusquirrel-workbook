@@ -21,7 +21,8 @@ class StructuredProgrammingStateSpec extends FunSuite {
   private def name(value: String) = BeEntityName.fromCodeString(value)
 
   private val python =
-    """x = 100
+    """from turtle import *
+      |x = 100
       |def doSomething():
       |    forward(20)
       |    forward(20)

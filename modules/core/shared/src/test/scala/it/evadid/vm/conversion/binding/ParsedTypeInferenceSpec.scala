@@ -18,18 +18,18 @@ class ParsedTypeInferenceSpec extends FunSuite {
     line.startsWith("public static") && line.contains("(") && !line.contains("main(")).toList
 
   test("a parameter used as a drawing argument or arithmetic operand is a number") {
-    assertEquals(signatures("def side(length):\n    forward(length)\n    left(120)\n\nside(10)\n"), List("public static void side(int length) {"))
-    assertEquals(signatures("def scaled(x):\n    forward(x * 3)\n\nscaled(1)\n"), List("public static void scaled(int x) {"))
+    assertEquals(signatures("from turtle import *\ndef side(length):\n    forward(length)\n    left(120)\n\nside(10)\n"), List("public static void side(int length) {"))
+    assertEquals(signatures("from turtle import *\ndef scaled(x):\n    forward(x * 3)\n\nscaled(1)\n"), List("public static void scaled(int x) {"))
   }
 
   test("arguments at call sites type a parameter: text, numbers and truth values") {
     assertEquals(signatures("def greet(name):\n    print(\"Hello \" + name)\n\ngreet(\"Ada\")\n"), List("public static void greet(String name) {"))
-    assertEquals(signatures("def maybe(flag):\n    if flag:\n        forward(1)\n\nmaybe(True)\n"), List("public static void maybe(boolean flag) {"))
+    assertEquals(signatures("from turtle import *\ndef maybe(flag):\n    if flag:\n        forward(1)\n\nmaybe(True)\n"), List("public static void maybe(boolean flag) {"))
   }
 
   test("a function returning a value takes the type of what it returns, never void") {
-    assertEquals(signatures("def double(x):\n    return x * 2\n\nforward(double(5))\n"), List("public static int double_(int x) {"))
-    assertEquals(signatures("def big(n):\n    return n > 10\n\nif big(20):\n    forward(1)\n"), List("public static boolean big(int n) {"))
+    assertEquals(signatures("from turtle import *\ndef double(x):\n    return x * 2\n\nforward(double(5))\n"), List("public static int double_(int x) {"))
+    assertEquals(signatures("from turtle import *\ndef big(n):\n    return n > 10\n\nif big(20):\n    forward(1)\n"), List("public static boolean big(int n) {"))
     assertEquals(signatures("def first(a, b):\n    if a:\n        return 1\n    return \"no\"\n\nprint(first(True, 2))\n"),
       List("public static Object first(boolean a, int b) {"), "returns that disagree have no common type, but still a result")
     assertEquals(signatures("def letters(t):\n    return list(t)\n\nprint(letters(\"ab\")[0])\n"), List("public static List<String> letters(String t) {"))
@@ -37,11 +37,11 @@ class ParsedTypeInferenceSpec extends FunSuite {
 
   test("conflicting evidence leaves a parameter untyped, and annotations are kept") {
     assertEquals(signatures("def show(v):\n    print(v)\n\nshow(1)\nshow(\"one\")\n"), List("public static void show(Object v) {"))
-    assertEquals(signatures("def half(v: int) -> float:\n    return v / 2\n\nforward(half(4))\n"), List("public static double half(int v) {"))
+    assertEquals(signatures("from turtle import *\ndef half(v: int) -> float:\n    return v / 2\n\nforward(half(4))\n"), List("public static double half(int v) {"))
   }
 
   test("types flow through chains of helper functions") {
-    assertEquals(signatures("def twice(v):\n    return inner(v) * 2\n\ndef inner(w):\n    return w + 1\n\nforward(twice(3))\n"),
+    assertEquals(signatures("from turtle import *\ndef twice(v):\n    return inner(v) * 2\n\ndef inner(w):\n    return w + 1\n\nforward(twice(3))\n"),
       List("public static int twice(int v) {", "public static int inner(int w) {"))
   }
 
@@ -77,7 +77,7 @@ class ParsedTypeInferenceSpec extends FunSuite {
   }
 
   test("inferred Java draws what the Python program draws") {
-    val python = "def side(length):\n    forward(length)\n    left(90)\n\ndef double(x):\n    return x * 2\n\nfor i in range(4):\n    side(double(i + 1))\n"
+    val python = "from turtle import *\ndef side(length):\n    forward(length)\n    left(90)\n\ndef double(x):\n    return x * 2\n\nfor i in range(4):\n    side(double(i + 1))\n"
     val source = ProgramFixtures.python(python)
     val converted = ProgrammingStateConverter.convertToLanguage(source, Java).toOption.get
     assertEquals(drawing(converted),

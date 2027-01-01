@@ -70,7 +70,7 @@ class DependencySpec extends FunSuite {
   }
 
   test("Java's Turtle class names every method in camelCase, `goto` (reserved in Java) as setPosition, and the names read back") {
-    val commands = "goto(10, 20)\nsetheading(90)\npensize(2)\nsetx(5)\nsety(xcor() + ycor())\nhideturtle()\nshowturtle()\npenup()\nleft(10)"
+    val commands = "from turtle import *\ngoto(10, 20)\nsetheading(90)\npensize(2)\nsetx(5)\nsety(xcor() + ycor())\nhideturtle()\nshowturtle()\npenup()\nleft(10)"
     val java = ProgramFixtures.python(commands).toJavaCode
     Seq("setPosition(10, 20)", "setHeading(90)", "penSize(2)", "setX(5)", "setY(Turtle.getX() + Turtle.getY())", "hideTurtle()", "showTurtle()", "penUp()", "turnLeft(10)")
       .foreach(call => assert(java.contains(s"Turtle.$call;"), java))
@@ -102,7 +102,7 @@ class DependencySpec extends FunSuite {
   }
 
   test("text behind a URL needs a helper in Python and Java and the url reporter in Snap") {
-    val python = ProgramFixtures.python("page = fetch_text(\"https://example.org\")\nprint(page)")
+    val python = ProgramFixtures.python("from web import fetch_text\npage = fetch_text(\"https://example.org\")\nprint(page)")
     assertEquals(intrinsics(python), Set(BeIntrinsic.FetchText, BeIntrinsic.Print))
     val printedPython = python.toBeExpression.toPythonCode
     assert(printedPython.contains("def fetch_text(url: str) -> str:"), printedPython)

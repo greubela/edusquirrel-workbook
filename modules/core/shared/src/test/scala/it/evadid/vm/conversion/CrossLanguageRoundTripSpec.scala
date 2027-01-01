@@ -377,7 +377,8 @@ class CrossLanguageRoundTripSpec extends FunSuite {
 
   /** Shared module variables, their reassignment, and nested arithmetic used by main and a helper. */
   private val calculationPython =
-    """side = 40
+    """from turtle import *
+      |side = 40
       |gap = side / 2 + 10
       |def step(factor):
       |    forward((side + gap) * factor - gap / 2)
@@ -430,7 +431,8 @@ class CrossLanguageRoundTripSpec extends FunSuite {
 
   test("scenario A: the basic turtle script with a helper survives every language pair") {
     val python =
-      """x = 100
+      """from turtle import *
+        |x = 100
         |def doSomething():
         |    forward(20)
         |    forward(20)
@@ -446,7 +448,8 @@ class CrossLanguageRoundTripSpec extends FunSuite {
 
   test("the __main__ guard runs its body, so a guarded main() is the entry point") {
     val python =
-      """def main():
+      """from turtle import *
+        |def main():
         |    forward(20)
         |
         |if __name__ == "__main__":
@@ -481,7 +484,8 @@ class CrossLanguageRoundTripSpec extends FunSuite {
 
   test("pen up and down survive every language pair") {
     val python =
-      """forward(10)
+      """from turtle import *
+        |forward(10)
         |penup()
         |forward(5)
         |pendown()
@@ -493,7 +497,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
 
   test("Snap's repeat until with and without a negation survives the route through Python") {
     Seq("x < 30", "not x < 30").foreach { condition =>
-      val python = s"x = 0\nwhile not ($condition):\n    forward(10)\n    x = x + 10\n"
+      val python = s"from turtle import *\nx = 0\nwhile not ($condition):\n    forward(10)\n    x = x + 10\n"
       val state = ProgramFixtures.python(python).toSnapStructured
       val expected = if condition.startsWith("not") then Seq(forward(10), forward(10), forward(10)) else Nil
       assertRoundTrips(state, all, Some(expected))
@@ -503,7 +507,8 @@ class CrossLanguageRoundTripSpec extends FunSuite {
 
   test("scenario B: while, fixed repetition, if, if-else and if-elif-else survive every language pair") {
     val python =
-      """length = 10
+      """from turtle import *
+        |length = 10
         |count = 0
         |while count < 3:
         |    forward(length)
@@ -543,7 +548,8 @@ class CrossLanguageRoundTripSpec extends FunSuite {
 
   test("Python ranges with a step count with that step in every language") {
     val python =
-      """for size in range(10, 0, -3):
+      """from turtle import *
+        |for size in range(10, 0, -3):
         |    forward(size)
         |for angle in range(0, 50, 20):
         |    turn_right(angle)
@@ -757,7 +763,8 @@ class CrossLanguageRoundTripSpec extends FunSuite {
 
   test("a Python program comes back from saved Snap keeping its comments, declarations, lone values and texts; a program variable gets a value, reported") {
     val source =
-      """# the step
+      """from turtle import *
+        |# the step
         |step: int = 5
         |label: str = "4"
         |total: int

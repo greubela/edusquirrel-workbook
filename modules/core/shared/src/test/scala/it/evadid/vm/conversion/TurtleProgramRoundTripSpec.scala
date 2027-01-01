@@ -159,7 +159,8 @@ class TurtleProgramRoundTripSpec extends FunSuite {
 
   test("loops, variables and custom functions survive all ProgrammingState round trips and become Snap blocks") {
     assertAllRoundTrips(
-      """for _ in range(4):
+      """from turtle import *
+        |for _ in range(4):
         |    forward(10)
         |    turn_right(90)
         |""".stripMargin,
@@ -169,7 +170,8 @@ class TurtleProgramRoundTripSpec extends FunSuite {
       assert(!xml.contains("""s="doFor"""), clue = xml)
     }
     assertAllRoundTrips(
-      """steps = 10
+      """from turtle import *
+        |steps = 10
         |forward(steps)
         |steps = steps + 5
         |forward(steps)
@@ -180,7 +182,8 @@ class TurtleProgramRoundTripSpec extends FunSuite {
       assert(xml.contains("""var="steps"""), clue = xml)
     }
     assertAllRoundTrips(
-      """def line(length):
+      """from turtle import *
+        |def line(length):
         |    forward(length)
         |
         |line(25)
@@ -190,7 +193,8 @@ class TurtleProgramRoundTripSpec extends FunSuite {
       assert(xml.contains("""<custom-block s="line %n"""), clue = xml)
     }
     assertAllRoundTrips(
-      """def polygon(sides, length):
+      """from turtle import *
+        |def polygon(sides, length):
         |    angle = 360 / sides
         |    for _ in range(4):
         |        forward(length)
@@ -210,7 +214,8 @@ class TurtleProgramRoundTripSpec extends FunSuite {
 
   test("modulo conditionals and loops remain executable after switching to Snap") {
     val source =
-      """i = 0
+      """from turtle import *
+        |i = 0
         |while i < 4:
         |    if i % 2 == 0:
         |        forward(10)

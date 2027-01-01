@@ -134,7 +134,7 @@ class JavaCompilationRoundTripSpec extends FunSuite {
     "Python lists" -> (() => javaOf(pythonLists)),
     "Java arrays" -> (() => javaOf(javaArrays)),
     "untyped Snap loop" -> (() => untypedSnapLoop.toString),
-    "URL" -> (() => javaOf(ProgramFixtures.python("page = fetch_text(\"http://localhost:1/unused\")\nprint(page)\n"))),
+    "URL" -> (() => javaOf(ProgramFixtures.python("from web import fetch_text\npage = fetch_text(\"http://localhost:1/unused\")\nprint(page)\n"))),
     "conditions" -> (() => javaOf(conditions))) ++
     counterRoutes.map((source, route) => counterName(source, route) -> (() => convertedAllowingLoss(convertedAllowingLoss(source, route), Java).toString)) ++
     staticRoutes.map(route => route.mkString(" -> ") -> (() => staticPrinted(route).toString)))

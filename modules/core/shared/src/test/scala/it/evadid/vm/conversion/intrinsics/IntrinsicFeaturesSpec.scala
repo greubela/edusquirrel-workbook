@@ -45,7 +45,7 @@ class IntrinsicFeaturesSpec extends FunSuite {
     assert(snap.losesFunctionality, snap.toString)
   }
   test("list searching and editing use zero-based positions") {
-    check("items = [2, 4, 6]\nitems.insert(1, 3)\nitems.pop(2)\nprint(index_of(items, 6))\nprint(index_of(items, 9))\nprint(items[1])\n", "2\n-1\n3\n")
+    check("from workbook_helper import index_of\nitems = [2, 4, 6]\nitems.insert(1, 3)\nitems.pop(2)\nprint(index_of(items, 6))\nprint(index_of(items, 9))\nprint(items[1])\n", "2\n-1\n3\n")
   }
   test("pi and rounding halves up are the same in all three languages") {
     check("import math\nprint(math.floor(-2.5 + 0.5))\nif math.pi > 3:\n    print('pi')\n", "-2\npi\n")

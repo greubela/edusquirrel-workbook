@@ -20,7 +20,7 @@ class TurtleCommandExecutionInfoSpec extends FunSuite {
   private def forward(distance: Double): TurtleCommand[Double] = TurtleCommand.Forward(distance)
 
   test("source occurrences and executed frequencies retain their distinct parameter semantics") {
-    val result = analyze("for i in range(3):\n    forward(i * 10)\nforward(10)")
+    val result = analyze("from turtle import *\nfor i in range(3):\n    forward(i * 10)\nforward(10)")
     assertEquals(result.executionStatus, ExecutionOutcome.Completed)
     assertEquals(result.executedTurtleCommandsInOrder, List(0.0, 10.0, 20.0, 10.0).map(forward))
     assertEquals(result.turtleCommandSitesInCodeOrder.size, 2)
@@ -35,7 +35,8 @@ class TurtleCommandExecutionInfoSpec extends FunSuite {
 
   test("both branches and never-called definitions count once in source order") {
     val result = analyze(
-      """def unused():
+      """from turtle import *
+        |def unused():
         |    forward(99)
         |if True:
         |    forward(10)
@@ -54,7 +55,7 @@ class TurtleCommandExecutionInfoSpec extends FunSuite {
   }
 
   test("function calls do not expand source bodies or count helpers as drawing commands") {
-    val result = analyze("def draw(n):\n    forward(n)\ndraw(10)\ndraw(20)")
+    val result = analyze("from turtle import *\ndef draw(n):\n    forward(n)\ndraw(10)\ndraw(20)")
     assertEquals(result.completedCommands, List(forward(10), forward(20)))
     assertEquals(result.turtleCommandSitesInCodeOrder.size, 1)
     assertEquals(result.nrOfUnresolvedCommandSitesInCode(forward(0)), 1)
@@ -62,13 +63,13 @@ class TurtleCommandExecutionInfoSpec extends FunSuite {
   }
 
   test("loop bodies with zero iterations remain visible in static analysis") {
-    val result = analyze("for _ in range(0):\n    forward(10)\nwhile False:\n    forward(20)")
+    val result = analyze("from turtle import *\nfor _ in range(0):\n    forward(10)\nwhile False:\n    forward(20)")
     assertEquals(result.completedCommands, Nil)
     assertEquals(result.turtleCommandSitesInCodeOrder.flatMap(_.literalCommand), List(forward(10), forward(20)))
   }
 
   test("aliases share canonical identities in source and execution") {
-    val result = analyze("turn(90)\nright(45)\npenup()\nup()\npendown()")
+    val result = analyze("from turtle import *\nturn(90)\nright(45)\npenup()\nup()\npendown()")
     val right: TurtleCommand[Double] = TurtleCommand.Right(0.0)
     val penUp: TurtleCommand[Double] = TurtleCommand.PenUp
     assertEquals(result.nrOfCommandExecutedIgnoreParameter(right), 2)
@@ -79,7 +80,7 @@ class TurtleCommandExecutionInfoSpec extends FunSuite {
   }
 
   test("circle and name-only queries use the typed command identity") {
-    val result = analyze("circle(10, 90)\ncircle(20)")
+    val result = analyze("from turtle import *\ncircle(10, 90)\ncircle(20)")
     val arc: TurtleCommand[Double] = TurtleCommand.Circle(10.0, Some(90.0))
     assertEquals(result.nrOfCommandExecuted(arc), 1)
     assertEquals(result.nrOfLiteralCommandInCode(arc), 1)
@@ -99,7 +100,7 @@ class TurtleCommandExecutionInfoSpec extends FunSuite {
   }
 
   test("textual parameters retain exact matching") {
-    val result = analyze("color('red')\ncolor('blue')\ncolor('red')")
+    val result = analyze("from turtle import *\ncolor('red')\ncolor('blue')\ncolor('red')")
     val red: TurtleCommand[Double] = TurtleCommand.Color("red")
     assertEquals(result.nrOfCommandExecuted(red), 2)
     assertEquals(result.nrOfLiteralCommandInCode(red), 2)
@@ -114,12 +115,12 @@ class TurtleCommandExecutionInfoSpec extends FunSuite {
   }
 
   test("static analysis can inspect a nonterminating program without running it") {
-    val sites = TurtleProgramAnalysis.commandSites(expression("while True:\n    forward(10)"))
+    val sites = TurtleProgramAnalysis.commandSites(expression("from turtle import *\nwhile True:\n    forward(10)"))
     assertEquals(sites.flatMap(_.literalCommand), List(forward(10)))
   }
 
   test("an exhausted while guard reports partial execution instead of successful completion") {
-    val result = analyze("while True:\n    forward(10)", ExecutionLimits(maxLoopIterations = 2))
+    val result = analyze("from turtle import *\nwhile True:\n    forward(10)", ExecutionLimits(maxLoopIterations = 2))
     assertEquals(result.executionStatus, ExecutionOutcome.LimitExceeded)
     assertEquals(result.executedTurtleCommandsInOrder, List(forward(10), forward(10)))
     assertEquals(result.nrOfCommandExecuted(forward(10)), 2)
@@ -128,13 +129,13 @@ class TurtleCommandExecutionInfoSpec extends FunSuite {
   }
 
   test("a finite while loop completing exactly at the guard remains completed") {
-    val result = analyze("n = 0\nwhile n < 2:\n    forward(10)\n    n = n + 1", ExecutionLimits(maxLoopIterations = 2))
+    val result = analyze("from turtle import *\nn = 0\nwhile n < 2:\n    forward(10)\n    n = n + 1", ExecutionLimits(maxLoopIterations = 2))
     assertEquals(result.executionStatus, ExecutionOutcome.Completed)
     assertEquals(result.completedCommands, List(forward(10), forward(10)))
   }
 
   test("command limits preserve partial commands and do not reject exact completion") {
-    val limited = analyze("forward(1)\nforward(2)", ExecutionLimits(maxCommands = 1))
+    val limited = analyze("from turtle import *\nforward(1)\nforward(2)", ExecutionLimits(maxCommands = 1))
     assertEquals(limited.executionStatus, ExecutionOutcome.LimitExceeded)
     assertEquals(limited.executedTurtleCommandsInOrder, List(forward(1)))
     assertEquals(limited.turtleCommandSitesInCodeOrder.size, 2)
@@ -143,7 +144,7 @@ class TurtleCommandExecutionInfoSpec extends FunSuite {
   }
 
   test("large repeats and empty recursive calls terminate at execution limits") {
-    val repeat = analyze("for _ in range(2147483647):\n    forward(1)", ExecutionLimits(maxSteps = 10))
+    val repeat = analyze("from turtle import *\nfor _ in range(2147483647):\n    forward(1)", ExecutionLimits(maxSteps = 10))
     assertEquals(repeat.executionStatus, ExecutionOutcome.LimitExceeded)
     val recursive = analyze("def recurse():\n    recurse()\nrecurse()", ExecutionLimits(maxCallDepth = 4))
     assertEquals(recursive.executionStatus, ExecutionOutcome.LimitExceeded)
@@ -160,7 +161,7 @@ class TurtleCommandExecutionInfoSpec extends FunSuite {
   }
 
   test("nonfinite drawing parameters fail without erasing earlier commands") {
-    val result = analyze("forward(1)\nforward(1e309)")
+    val result = analyze("from turtle import *\nforward(1)\nforward(1e309)")
     assert(result.executionStatus.isInstanceOf[ExecutionOutcome.Failed])
     assertEquals(result.executedTurtleCommandsInOrder, List(forward(1)))
     intercept[IllegalArgumentException](result.completedCommands)

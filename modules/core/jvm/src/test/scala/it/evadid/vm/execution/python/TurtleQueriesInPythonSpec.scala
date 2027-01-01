@@ -36,8 +36,8 @@ class TurtleQueriesInPythonSpec extends FunSuite {
     * sign or for 0 (`xcor() < 0`), so these must be the same.
     */
   private def assertAlike(programs: Seq[(String, String)]): Unit = {
-    val asking = "import turtle\n" + programs.map((_, program) => s"turtle.reset()\nexec(" +
-      ujson.Str(s"$program\nprint(xcor(), ycor(), end=' ')\nforward(100)\nprint(xcor(), ycor())\n").render() + ", dict(vars(turtle)))\n").mkString
+    val asking = "import turtle\n" + programs.map((_, program) => s"import turtle\nturtle.reset()\nexec(" +
+      ujson.Str(s"from turtle import *\n$program\nprint(xcor(), ycor(), end=' ')\nforward(100)\nprint(xcor(), ycor())\n").render() + ", dict(vars(turtle)))\n").mkString
     val (printed, commands) = run(asking, ExecutionLimits(maxSteps = Int.MaxValue, maxCommands = Int.MaxValue, maxCalls = Int.MaxValue))
     val drawings = commands.foldLeft(Vector.empty[Vector[TurtleCommand[Double]]]) {
       case (drawings, TurtleCommand.Reset) => drawings :+ Vector.empty
@@ -56,21 +56,21 @@ class TurtleQueriesInPythonSpec extends FunSuite {
   }
 
   test("a query answers the turtle's position and is not logged") {
-    val (printed, commands) = run("points = []\nforward(30)\nleft(90)\npoints.append((xcor(), get_y()))\nforward(round(xcor()))\nprint(points, round(ycor()))\n")
+    val (printed, commands) = run("from turtle import *\npoints = []\nforward(30)\nleft(90)\npoints.append((xcor(), get_y()))\nforward(round(xcor()))\nprint(points, round(ycor()))\n")
     assertEquals(printed, Seq("[(30.0, 0.0)] 30"))
     assertEquals(commands, Seq(TurtleCommand.Forward(30.0), TurtleCommand.Left(90.0), TurtleCommand.Forward(30.0)))
   }
 
   test("every command leaves the turtle where the interpreter's turtle is") {
-    val turned = "goto(12, -7)\nsetheading(200)\n"
+    val turned = "from turtle import *\ngoto(12, -7)\nsetheading(200)\n"
     assertAlike(Seq("forward(30)", "bk(30)", "left(50)", "rt(50)", "goto(3, 4)", "setx(-5)", "sety(8)", "home()", "setheading(-30)",
       "circle(40)", "circle(-40)", "circle(40, 120)", "circle(40, -120)", "circle(-40, 120, 5)", "circle(0)", "arc_left(40, 90)", "arc_right(40, 90)",
-      "home()\nfor _ in range(4):\n    forward(100)\n    left(90)", "goto(1e-14, -1e-14)", "penup()", "clear()", "forward()", "goto(1)", "forward('a')").map(call => call -> (turned + call)))
+      "from turtle import *\nhome()\nfor _ in range(4):\n    forward(100)\n    left(90)", "goto(1e-14, -1e-14)", "penup()", "clear()", "forward()", "goto(1)", "forward('a')").map(call => call -> (turned + call)))
   }
 
   test("a circle of a number of steps that is none fails as the interpreter's does") {
     Seq("0.5", "0", "-3", "2.5", "1e12").foreach { steps =>
-      val program = s"circle(40, 360, $steps)\n"
+      val program = s"from turtle import *\ncircle(40, 360, $steps)\n"
       assertEquals(BeProgramInterpreter.run(ProgrammingState.fromRaw(program, Python, Set(KnownDependencies.turtle)).toBeExpression.expression).status, ExecutionOutcome.Failed(TurtlePathBuilder.invalidSteps), steps)
       val error = PythonConsoleProgram.outcome(ran(program).value) match {
         case ExecutionOutcome.Failed(message) => message

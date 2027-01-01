@@ -22,7 +22,8 @@ class RobotLibrarySpec extends FunSuite {
   private val start = JsonText.read[RobotWorld](karolJson)
 
   private val program =
-    """def zur_wand() -> None:
+    """from robot import Robot
+      |def zur_wand() -> None:
       |    while not Robot.is_wall():
       |        Robot.move()
       |
@@ -96,7 +97,7 @@ class RobotLibrarySpec extends FunSuite {
     val typed = state.asInstanceOf[ProgrammingStateTextBased]
     val normalized = ProgrammingStateConverter.normalization(typed).get.state
     val converted = ProgrammingStateConverter.convertToLanguage(ProgrammingStateConverter.convertToLanguage(state, Java).orThrow, Python).orThrow
-    val sketch = ProgrammingState.fromRaw("Arduino.delay(300)\n", Python, Set(KnownDependencies.arduino)).asInstanceOf[ProgrammingStateTextBased]
+    val sketch = ProgrammingState.fromRaw("from arduino import Arduino\nArduino.delay(300)\n", Python, Set(KnownDependencies.arduino)).asInstanceOf[ProgrammingStateTextBased]
     assert(!text(ProgrammingStateConverter.normalization(sketch).get.state).contains("class Arduino"))
 
     def downloaded(state: ProgrammingState) =
@@ -123,13 +124,13 @@ class RobotLibrarySpec extends FunSuite {
     assertEquals(text(ProgrammingState.fromRaw(importingFile, Python)), text(importing))
     // The class follows a docstring and imports of several lines.
     Seq("from math import (\n    floor,\n    sqrt\n)", "from math import floor, \\\n    sqrt", "\"\"\"Eine\nSkizze\"\"\"\nfrom __future__ import annotations").foreach { start =>
-      val file = downloaded(ProgrammingState.fromRaw(s"$start\n\nArduino.delay(300)\n", Python, Set(KnownDependencies.arduino)))
+      val file = downloaded(ProgrammingState.fromRaw(s"from arduino import Arduino\n$start\n\nArduino.delay(300)\n", Python, Set(KnownDependencies.arduino)))
       assert(file.startsWith(s"$start\n\n\nimport time\n\n\nclass Arduino:"), file)
     }
     // A class with a method of the student's own is theirs, not the library's.
-    val edited = "\n    @staticmethod\n    def dance():\n        Robot.move()\n"
+    val edited = "from robot import Robot\n\n    @staticmethod\n    def dance():\n        Robot.move()\n"
     val library = KnownDependencies.robot.delivered(Python).head.text
     Seq("", "# mein Tanz").foreach(comment =>
-      assert(text(ProgrammingState.fromRaw(s"$library\n$comment$edited\nRobot.dance()\n", Python)).contains("class Robot:"), comment))
+      assert(text(ProgrammingState.fromRaw(s"from robot import Robot\n$library\n$comment$edited\nRobot.dance()\n", Python)).contains("class Robot:"), comment))
   }
 }
