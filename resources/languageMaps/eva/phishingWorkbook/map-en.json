@@ -107,7 +107,7 @@
   "s1MatchTitle": "Match the features to the elements of the e-mail.",
   "s1MatchMail": {
     "image": "phishing/heft/mail-merkmale.png",
-    "caption": "Boxes 1 to 6 point to elements of the e-mail.",
+    "caption": "Boxes 1 to 6 point to elements of the e-mail",
     "copyright": {
       "licence": "cc-by-nc-sa-4.0",
       "author": "Marvin Kretschmer"
