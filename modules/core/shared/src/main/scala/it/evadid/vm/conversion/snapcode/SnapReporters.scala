@@ -200,6 +200,9 @@ private[snapcode] object SnapReporters {
   private def renderText(call: BeFunctionCall)(using RenderContext): SnapElement = {
     val receiver = renderArgument(call.arguments.head)
 
+    // The block of a part up to the text's end names the text again in its end ([[TextIntrinsics.toEnd]]).
+    if TextIntrinsics.isToEnd(call) && !ListFunctionality.recomputable(call.arguments.head) then
+      throw ProgrammingConversionException.unsupported(UnsupportedReason.SnapTextPart)
     spelledBlock(call, renderArgument(_)).getOrElse(call.signature.intrinsic.get match {
       case BeIntrinsic.TextLetter => block("reportLetter")(renderArgument(SnapControlFlow.listPosition(call.arguments(1)), SnapInputKind.Numeric), receiver)
       case BeIntrinsic.TextSplit => SnapIntrinsicBlocks.call(BeIntrinsic.TextSplit, Seq(receiver, renderArgument(call.arguments(1))))
@@ -220,10 +223,18 @@ private[snapcode] object SnapReporters {
 
     def position(index: BeExpression) = renderArgument(SnapControlFlow.listPosition(index), SnapInputKind.Numeric)
 
+    // `reshape` takes the items of a list as its values instead of repeating the list.
+    def repeated(value: BeExpression) = value.staticInformationExpression.staticType match {
+      case _: BeDataType.ListType => throw ProgrammingConversionException.unsupported(UnsupportedReason.SnapRepeatedList)
+      case _ => renderArgument(value)
+    }
+
     (call.signature.intrinsic.get, call.arguments) match {
       case (BeIntrinsic.ListOf, values) => block("reportNewList")(list(values.map(renderArgument(_)).toVector))
       case (BeIntrinsic.ListFilled, Seq(length, value)) =>
-        block("reportReshape")(renderArgument(value), list(Vector(renderArgument(length, SnapInputKind.Numeric))))
+        block("reportReshape")(repeated(value), list(Vector(renderArgument(length, SnapInputKind.Numeric))))
+      case (BeIntrinsic.ListTable, Seq(rows, columns, value)) =>
+        block("reportReshape")(repeated(value), list(Vector(rows, columns).map(renderArgument(_, SnapInputKind.Numeric))))
       case (BeIntrinsic.ListGet, Seq(index)) => block("reportListItem")(position(index), items)
       case (BeIntrinsic.ListSet, Seq(index, value)) => block("doReplaceInList")(position(index), items, renderArgument(value))
       case (BeIntrinsic.ListAppend, Seq(value)) => block("doAddToList")(renderArgument(value), items)

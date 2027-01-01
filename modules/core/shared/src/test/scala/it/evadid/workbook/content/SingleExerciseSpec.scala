@@ -41,4 +41,14 @@ class SingleExerciseSpec extends FunSuite {
     assertEquals(SingleExercise.find(Address(SiteEditor.Eva, "plant", ElementId("anything"))), None)
     assertEquals(Address.fromQuery(SiteEditor.Eva, Map("workbook" -> "monks").get), None)
   }
+
+  test("an address shows the link to the workbook unless its query turns it off, and names the parameter only then") {
+    def read(query: String) = Address.fromQuery(SiteEditor.Eva, query.drop(1).split('&').map(_.split('=')).map(pair => pair(0) -> pair(1)).toMap.get)
+
+    val shown = Address(SiteEditor.Eva, "monks", ElementId("first"))
+    val hidden = shown.copy(showsWorkbook = false)
+    assertEquals(shown.query, "?workbook=monks&exercise=first")
+    assertEquals(hidden.query, "?workbook=monks&exercise=first&showsWorkbook=false")
+    assertEquals(Seq(shown, hidden).map(address => read(address.query)), Seq(Some(shown), Some(hidden)))
+  }
 }

@@ -133,10 +133,10 @@
   "sec7Title": "Section 7 : Conclusion",
   "sec1Ex1Instr1Scaffolding": "L’exercice montre aussi une image de blocs de code dans Snap avec des commandes de déplacement inspirées de la tortue. Le but de cet exercice est que l’apprenant comprenne que le programme décrit le déplacement d’une figure. Ce premier programme est très simple (le résultat est une ligne), mais ne donne surtout pas le résultat à l’élève !",
   "sec7Ex1Title": "Votre chef-d'œuvre",
-  "sec7Ex1Instr1": {"html": "À vous de faire preuve de créativité (tâche 6 du PDF) : concevez votre propre motif d’une seule couleur dans l’éditeur. Utilisez des boucles, des fonctions, des paramètres et, si utile, des conditions ou de la récursivité. Cette tâche n’a pas de motif cible imposé."},
+  "sec7Ex1Instr1": {"html": "À vous de faire preuve de créativité : concevez votre propre motif d’une seule couleur dans l’éditeur. Utilisez des boucles, des fonctions, des paramètres et, si utile, des conditions ou de la récursivité. Cette tâche n’a pas de motif cible imposé."},
   "sec7Ex1Instr2": {"html": "Pour que le motif soit brodé, il doit répondre aux propriétés suivantes :"},
   "sec7Ex1Instr3": {"html": "<ol><li>Au maximum 20 × 20 cm sur le tissu.</li><li>Une seule couleur (noir, rouge, vert ou bleu).</li><li>Des écarts de points adaptés ; l’aperçu de la tortue vérifie la géométrie, pas l’aptitude à la broderie.</li></ol>"},
-  "sec7Ex1Instr4": {"html": "Votre programme est enregistré dans le cahier. Pour la broderie, transférez-le dans TurtleStitch et enregistrez-y le projet. Vérifiez l’échelle, l’écart des points et le format de la machine avec un encadrant avant de broder."},
+  "sec7Ex1Instr4": {"html": "Votre programme est enregistré dans le cahier. Téléchargez votre dessin pour la machine à broder au format DST. Vérifiez l’échelle et l’écart des points avec un encadrant avant de broder."},
   "downloadWorkbookButton": "Télécharger le cahier",
   "sec5ModuloIntro": {"byProgrammingLanguage": {
     "Snap": {"markdown": "`i mod 2` est le reste de la division de i par 2. Saisissez le reste pour i = 1 à 7. Quels restes apparaissent pour les nombres pairs et impairs ?"},

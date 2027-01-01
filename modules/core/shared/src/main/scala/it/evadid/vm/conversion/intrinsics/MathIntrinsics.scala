@@ -33,7 +33,7 @@ private[vm] object MathIntrinsics extends IntrinsicTheme {
 
   override val spellings: Seq[IntrinsicSpelling] = Seq(
     IntrinsicSpelling(Java, Seq("Math", "round"), Some(1), None, shared("round_half_up")),
-    IntrinsicSpelling(Java, Seq("WorkbookRandom", "between"), Some(2), Some("WorkbookRandom"), shared("randint")),
+    IntrinsicSpelling(Java, Seq("WorkbookHelper", "randomBetween"), Some(2), Some("WorkbookHelper"), shared("randint")),
     IntrinsicSpelling(Python, Seq("random", "randint"), Some(2), None, shared("randint")),
     IntrinsicSpelling(Python, Seq("randint"), Some(2), None, shared("randint")),
     IntrinsicSpelling(Python, Seq("math", "floor"), Some(1), None, {

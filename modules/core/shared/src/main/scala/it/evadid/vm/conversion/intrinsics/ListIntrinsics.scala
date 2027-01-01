@@ -4,7 +4,9 @@ import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, ProgrammingLanguage}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeFunctionSignature, BeIntrinsic}
+import it.evadid.vm.code.usage.BeUseValue
 import it.evadid.vm.modules.{DictFunctionality, ListFunctionality, SetFunctionality}
+import it.evadid.vm.conversion.layer.{Messages, PatternInfo}
 import it.evadid.vm.conversion.neutral.NeutralOperator
 import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.types.BeDataType
@@ -19,6 +21,10 @@ private[vm] object ListIntrinsics extends IntrinsicTheme {
       .map(path => IntrinsicSpelling(Java, path, None, None, items => Some(E.ListOf(items)))) :+
       IntrinsicSpelling(Java, Seq("Collections", "nCopies"), Some(2), None, {
         case Seq(length, value) => Some(E.ListFilled(length, value))
+        case _ => None
+      }) :+
+      IntrinsicSpelling(Java, Seq("WorkbookHelper", "table"), Some(3), Some("WorkbookHelper"), {
+        case Seq(rows, columns, value) => Some(E.ListTable(rows, columns, value))
         case _ => None
       })
 
@@ -47,7 +53,7 @@ private[vm] object ListIntrinsics extends IntrinsicTheme {
 
   /** Python's removals without a position from a list whose receiver can be read twice ([[ListFunctionality.Removal]],
     * which defines them and reads them back for the writer): `xs.remove(v)` is [[ListFunctionality.removingFirst]],
-    * `xs.pop()` is `xs.pop(len(xs) - 1)`. Then a list's methods; its
+    * `xs.pop()` is `xs.pop(len(xs) - 1)`, as `xs.pop(-1)` is. Then a list's methods; its
     * functions (`index_of`), the length function of texts and collections ([[lengthFunction]]) and their [[EmptyCheck]].
     */
   override private[conversion] val resolutions: Seq[TypedResolution] = Seq(
@@ -58,9 +64,15 @@ private[vm] object ListIntrinsics extends IntrinsicTheme {
         case _ => None
       }).filter(removal => removalMethod(language, removal).contains(name)).map {
         case ListFunctionality.Removal.First(value) => Resolved.Bound(ListFunctionality.removingFirst(list, value))
-        case ListFunctionality.Removal.Last => Resolved.Rewritten(E.MethodCall(written, name,
-          Seq(E.Binary(NeutralOperator.Minus, E.Call(Seq("len"), Seq(written)), E.Literal("1")))))
+        case ListFunctionality.Removal.Last => Resolved.Rewritten(E.MethodCall(written, name, Seq(beforeEnd(written, 1))))
       }
+      case _ => None
+    },
+    (language, use) => use match {
+      case TypedUse.Method(list, name, List(position), Some(written)) if ListFunctionality.isList(list) &&
+        removalMethod(language, ListFunctionality.Removal.Last).contains(name) =>
+        BeUseValue.wholeNumber(position).filter(_ < 0).map(negative =>
+          Resolved.Rewritten(E.MethodCall(written, name, Seq(beforeEnd(written, -negative))), Some(writtenWithLength(negative))))
       case _ => None
     },
     TypedResolution.methods(this, ListFunctionality.isListType)((intrinsic, list, arguments) => Right(ListFunctionality.call(intrinsic, list, arguments))),
@@ -69,6 +81,20 @@ private[vm] object ListIntrinsics extends IntrinsicTheme {
       case _ => None
     },
     EmptyCheck.resolution)
+
+  /** The position `distance` before the end of `receiver`, a list or text that can be read twice: `len(receiver) - distance`. */
+  private[conversion] def beforeEnd(receiver: E, distance: Int): E =
+    E.Binary(NeutralOperator.Minus, E.Call(Seq("len"), Seq(receiver)), E.Literal(distance.toString))
+
+  /** Relevant: written back, Python's `xs[-5]` reads `xs[len(xs) - 5]` ([[beforeEnd]]). With fewer items the length takes
+    * the position before the start, where Python counts it from the end again: `xs[-5:]` of three items is all of them,
+    * `xs[len(xs) - 5:]` the last two.
+    */
+  private[conversion] val positionWrittenWithLength: PatternInfo = PatternInfo("python-position-written-with-length", relevant = true)
+
+  /** [[positionWrittenWithLength]] with the negative `position` and what it is written as. */
+  private[conversion] def writtenWithLength(position: Int): PatternInfo = positionWrittenWithLength.copy(description =
+    Messages("PythonPositionWrittenWithLength", Messages.code(position.toString), Messages.code(s"len(…) - ${-position}")))
 
   /** The function `language` writes the list operation `intrinsic` as, taking the list first ([[functions]]). */
   def functionName(language: ProgrammingLanguage, intrinsic: BeIntrinsic): Option[String] =

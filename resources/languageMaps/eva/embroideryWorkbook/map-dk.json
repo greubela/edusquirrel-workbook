@@ -133,10 +133,10 @@
   }},
   "sec6Ex1Instr1": "Det digitale hæfte er endnu ikke helt færdigt. Bed en af vejlederne om den trykte version.",
   "sec7Ex1Title": "Dit mesterværk",
-  "sec7Ex1Instr1": {"html": "Nu er din kreativitet efterspurgt (PDF-opgave 6): Kast dit eget enfarvede mønster i editoren. Brug gentagelser, egne funktioner, parametre og om nødvendigt betingelser eller rekursion. Der er ikke noget forudbestemt målmønster."},
+  "sec7Ex1Instr1": {"html": "Nu er din kreativitet efterspurgt: Design dit eget enfarvede mønster i editoren. Brug gentagelser, egne funktioner, parametre og om nødvendigt betingelser eller rekursion. Der er ikke noget forudbestemt målmønster."},
   "sec7Ex1Instr2": {"html": "For at mønsteret kan broderes, skal det opfylde følgende egenskaber:"},
   "sec7Ex1Instr3": {"html": "<ol><li>Højst 20 × 20 cm på stoffet.</li><li>Kun én farve (sort, rød, grøn eller blå).</li><li>Passende stingafstande; Turtle-præviewet kontrollerer geometrien, ikke broderibarhed.</li></ol>"},
-  "sec7Ex1Instr4": {"html": "Dit program vil blive gemt i arbejdsbogen. Overfør det til TurtleStitch til produktion, gem projektet der og lad skala, stingafstande og maskinformat tjekke sammen med en person, der passer dig, før du broderer."},
+  "sec7Ex1Instr4": {"html": "Dit program bliver gemt i arbejdsbogen. Download din tegning til broderimaskinen som DST-fil. Få skala og stingafstande tjekket sammen med en vejleder, før I broderer."},
   "downloadWorkbookButton": "Download arbejdsbog",
   "sec5ModuloIntro": {"byProgrammingLanguage": {
     "Snap": {"markdown": "`i mod 2` er den resterende del af i-delen af 2. Indtast resten for i = 1 til 7. Hvilke rester er mulige ved lige og ulige tal?"},
@@ -180,5 +180,5 @@
   "sec6Termination": {"markdown": "Beskriv din stjernes grundfald. Hvad sker der uden en sag? Forklar også, hvordan dit program genopretter position og retning efter hver gren."},
   "stitchFirstTitle": "Det første program i TurtleStitch",
   "sec7DesignReflection": {"markdown": "Hvilke teknikker bruger du? Beskriv hvordan du tilpasser størrelse og afstand til dit mønster."},
-  "sec7Ready": "Skala, farve og stingafstand testet med en person, der passer."
+  "sec7Ready": "Skala, farve og stingafstand tjekket sammen med en vejleder."
 }

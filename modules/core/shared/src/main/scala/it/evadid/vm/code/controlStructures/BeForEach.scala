@@ -13,7 +13,7 @@ import upickle.default.*
 /** A loop over the items of a list or set, the keys of a dictionary, or the characters of a text, in their order:
   * `variable` holds each in turn (Python `for x in xs:`, Java `for (T x : xs)`, Snap `for each item in list`). Changing
   * the collection's size while the loop runs stops the run, as Java and Python (for sets and dictionaries) do. A text's
-  * characters are its code points, as Python's; Java loops over `WorkbookText.characters(text)`, Snap has no such loop.
+  * characters are its code points, as Python's; Java loops over `WorkbookHelper.characters(text)`, Snap has no such loop.
   */
 case class BeForEach(variable: BeDefineVariable, collection: BeExpression, body: BeSequence) extends BeControlStructure derives ReadWriter {
 

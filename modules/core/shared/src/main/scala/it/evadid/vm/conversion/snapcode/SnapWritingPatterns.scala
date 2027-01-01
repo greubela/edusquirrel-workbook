@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.snapcode
 
 import it.evadid.vm.conversion.FunctionNames
-import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
+import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, SnapLanguage}
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.BeSequence
@@ -13,7 +13,7 @@ import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
 import it.evadid.vm.editing.tree.BeProgramStructure
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
 import it.evadid.vm.conversion.layer.Messages
-import it.evadid.vm.conversion.writing.{WritingPattern, WritingRewrite}
+import it.evadid.vm.conversion.writing.{PositionsFromEnd, WritingPattern, WritingRewrite}
 
 /** What Snap cannot hold as the shared tree has it, changed and reported before [[SnapWriter]] writes. */
 private[conversion] object SnapWritingPatterns {
@@ -121,6 +121,9 @@ private[conversion] object SnapWritingPatterns {
     }
   }
 
+  /** Snap has no items before the first and reports none. */
+  val PositionsFromEnd: PositionsFromEnd = new PositionsFromEnd(SnapLanguage, "snap", Messages("PositionFromEndUnnoticed", _))
+
   /** Snap's patterns in the order the writer applies them. */
-  val all: Vector[WritingRewrite] = Vector(CommentsWithoutBlock, ProgramVariablesStartWithValue)
+  val all: Vector[WritingRewrite] = Vector(CommentsWithoutBlock, ProgramVariablesStartWithValue, PositionsFromEnd)
 }

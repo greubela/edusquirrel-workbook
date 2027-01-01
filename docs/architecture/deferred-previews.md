@@ -23,6 +23,10 @@ Edited code never waits for a turn.
 - **Improvements in sight, in idle time.** Work that improves a preview already drawn takes
   `PreviewTurns.idleTurnFor(element, owner)`: one per idle turn, only while the preview is in sight. Out of sight it
   waits; nothing is scheduled for it until it comes into sight or a dialog closes.
+- **Cards of an exercise selection only in sight.** A card (`HtmlExerciseSelectionRenderer`) takes an idle turn in sight
+  before it makes its preview at all, as that runs a sample solution on the page's one shared worker: runs for a whole
+  gallery would hold up the cards in sight and the checks of an opened exercise. Cards never scrolled to stay empty, also
+  in print.
 - **Unmounting** cancels a turn that has not run; a late result is discarded.
 - **No movement.** Until drawn, a preview keeps the size it will have (boards from their frame, Snap its
   `reservedHeight`), shows only its frame and stays `aria-busy`.

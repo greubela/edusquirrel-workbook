@@ -133,10 +133,10 @@
   }},
   "sec6Ex1Instr1": "Das digitale Arbeitsheft ist noch nicht ganz fertig. Frage bitte einen der Betreuenden nach dem ausgedruckten Arbeitsheft.",
   "sec7Ex1Title": "Dein Meisterwerk",
-  "sec7Ex1Instr1": {"html": "Jetzt ist deine Kreativität gefragt (PDF-Aufgabe 6): Entwirf dein eigenes einfarbiges Muster im Editor. Nutze Wiederholungen, eigene Funktionen, Parameter und bei Bedarf Bedingungen oder Rekursion. Es gibt hier kein vorgegebenes Zielmuster."},
+  "sec7Ex1Instr1": {"html": "Jetzt ist deine Kreativität gefragt: Entwirf dein eigenes einfarbiges Muster im Editor. Nutze Wiederholungen, eigene Funktionen, Parameter und bei Bedarf Bedingungen oder Rekursion. Es gibt hier kein vorgegebenes Zielmuster."},
   "sec7Ex1Instr2": {"html": "Damit das Muster gestickt werden kann, muss es folgende Eigenschaften erfüllen:"},
   "sec7Ex1Instr3": {"html": "<ol><li>Maximal 20 × 20 cm auf dem Stoff.</li><li>Nur eine Farbe (schwarz, rot, grün oder blau).</li><li>Geeignete Stichabstände; die Turtle-Vorschau prüft die Geometrie, nicht die Stickbarkeit.</li></ol>"},
-  "sec7Ex1Instr4": {"html": "Dein Programm wird im Arbeitsheft gespeichert. Übertrage es für die Fertigung nach TurtleStitch, speichere dort das Projekt und lasse Maßstab, Stichabstände und Maschinenformat gemeinsam mit einer betreuenden Person prüfen, bevor ihr stickt."},
+  "sec7Ex1Instr4": {"html": "Dein Programm wird im Arbeitsheft gespeichert. Lade deine Zeichnung für die Stickmaschine als DST-Datei herunter. Lasst Maßstab und Stichabstände gemeinsam mit einer betreuenden Person prüfen, bevor ihr stickt."},
   "downloadWorkbookButton": "Arbeitsheft herunterladen",
   "sec5ModuloIntro": {"byProgrammingLanguage": {
     "Snap": {"markdown": "`i mod 2` ist der Rest beim Teilen von i durch 2. Trage für i = 1 bis 7 jeweils den Rest ein. Welche Reste sind bei geraden und bei ungeraden Zahlen möglich?"},

@@ -61,16 +61,26 @@ private[conversion] object ArduinoUnsupported {
     case variable: ArduinoVariableDeclaration[P] => declaredType(variable.arduinoType).orElse(variable.value match {
       case Some(value) => initialized(value, variable.arduinoType)
       // C starts an array with as many zeros as its size, which only a written whole number gives.
-      case None => ArduinoType.unqualified(variable.arduinoType) match {
-        case ArrayOf(_, size) if !ArduinoType.isText(variable.arduinoType) && size.flatMap(_.toIntOption).isEmpty => Some(Reason.ArrayItemsNeeded)
-        case _ => None
-      }
+      case None => Option.when(!sized(variable.arduinoType))(Reason.ArrayItemsNeeded)
+        .orElse(Option.when(dimensions(variable.arduinoType) > 2)(Reason.Construct(variable.arduinoType.spelling)))
     })
     case ArduinoAssignment(_, target, _) if !assignable(target) => Some(Reason.AssignmentTarget)
     case ArduinoExpressionStatement(_, ArduinoAssignmentExpression(_, target, _)) if !assignable(target) => Some(Reason.AssignmentTarget)
     case function: ArduinoFunctionDef[P] => (function.returnType +: function.parameters.map(_.arduinoType)).flatMap(declaredType).headOption
     case struct: ArduinoStructDef[P] => structs.orElse(struct.fields.map(_.arduinoType).flatMap(declaredType).headOption)
     case _ => None
+  }
+
+  /** Whether every dimension of an array is a written whole number; anything else is. */
+  private def sized(declared: ArduinoType): Boolean = ArduinoType.unqualified(declared) match {
+    case ArrayOf(element, size) if !ArduinoType.isText(declared) => size.flatMap(_.toIntOption).nonEmpty && sized(element)
+    case _ => true
+  }
+
+  /** The dimensions of an array; as in Java, more than two made by their sizes alone have no shared form. */
+  private def dimensions(declared: ArduinoType): Int = ArduinoType.unqualified(declared) match {
+    case ArrayOf(element, _) if !ArduinoType.isText(declared) => 1 + dimensions(element)
+    case _ => 0
   }
 
   /** A target the shared tree assigns: a name, a member or an item, also in parentheses. */

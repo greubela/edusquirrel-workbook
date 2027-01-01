@@ -34,6 +34,7 @@ private[conversion] object NeutralTree {
     case E.Construct(_, arguments) => arguments
     case E.ListOf(items, _) => items
     case E.ListFilled(length, value, _) => Seq(length, value)
+    case E.ListTable(rows, columns, value, _) => Seq(rows, columns, value)
     case E.Index(receiver, index, _, _) => Seq(receiver, index)
     case E.ListOperation(_, list, arguments, _, _) => list +: arguments
     case E.SetOf(items, _) => items
@@ -95,6 +96,7 @@ private[conversion] object NeutralTree {
         case E.Construct(name, arguments) => E.Construct(name, arguments.map(expression))
         case E.ListOf(items, element) => E.ListOf(items.map(expression), element)
         case E.ListFilled(length, item, element) => E.ListFilled(expression(length), expression(item), element)
+        case E.ListTable(rows, columns, item, element) => E.ListTable(expression(rows), expression(columns), expression(item), element)
         case index: E.Index => index.copy(receiver = expression(index.receiver), index = expression(index.index))
         case value: E.ListOperation => value.copy(list = expression(value.list), arguments = value.arguments.map(expression))
         case E.SetOf(items, element) => E.SetOf(items.map(expression), element)
@@ -157,6 +159,7 @@ private[conversion] object NeutralTree {
       case E.Construct(name, arguments) => E.Construct(rename(name), arguments.map(expression))
       case E.ListOf(items, element) => E.ListOf(items.map(expression), element.map(typed))
       case E.ListFilled(length, item, element) => E.ListFilled(expression(length), expression(item), element.map(typed))
+      case E.ListTable(rows, columns, item, element) => E.ListTable(expression(rows), expression(columns), expression(item), element.map(typed))
       case index: E.Index => index.copy(receiver = expression(index.receiver), index = expression(index.index))
       case value: E.ListOperation => value.copy(list = expression(value.list), arguments = value.arguments.map(expression))
       case E.SetOf(items, element) => E.SetOf(items.map(expression), element.map(typed))
