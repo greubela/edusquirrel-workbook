@@ -12,6 +12,7 @@ import it.evadid.workbook.abstractions.*
 import it.evadid.workbook.elements.structure.Workbook.WorkbookMetadata
 import it.evadid.workbook.elements.structure.*
 import it.evadid.workbook.reports.GradedPart
+import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.elements.display.SketchDownload
 import it.evadid.workbook.interactions.programming.ProgrammingExerciseStage
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementReference, WorkbookElementSerializable}
@@ -110,6 +111,12 @@ case class Workbook(
   /** What the workbook's derived content refers to; every reference holds. */
   lazy val contentReferences: ContentReferences = ContentReferences(allChildrenFullSubtree)
   require(contentReferences.problems.isEmpty, s"Workbook $elementId shows content it cannot resolve: ${contentReferences.problems.mkString("; ")}")
+
+  /** The language maps of the workbook's own texts: its title's and those its elements' content names, such as the
+    * map of exercises several workbooks share. Labels that renderers and editors name in code are not among them.
+    */
+  lazy val languageMapIds: Set[String] = allChildrenFullSubtree.flatMap(_.shownContents).flatMap(WorkbookContent.flattened)
+    .collect { case WorkbookContent.IdBasedContent(id) => id.languageMapId }.toSet + metadata.workbookTitle.languageMapId
 
 
 }

@@ -8,6 +8,10 @@ for and sets the colour of the bar and the heading
 learners recognise a kind of box across workbooks.
 Tasks themselves are task boxes (containers), not text boxes.
 
+**Nothing stands loose in a section.** Every text, picture and task stands in a box with a heading, also the
+introduction at the start of a section. Where the content suggests no heading of its own, a generic one will do
+("Die Aufgabe", "Darum geht es").
+
 | Label type | Use it for | Colour | Typical heading |
 | --- | --- | --- | --- |
 | `TermLabel` | A term, concept or worked example to keep: the glossary or definition boxes of printed workbooks | dark grey | "📖 Begriff: Hashfunktion", "Beispiel" |

@@ -169,11 +169,11 @@
     "other": {"markdown": "Cambia el patrón: solo cada cuarta figura es un triángulo grande; las demás son casas pequeñas. Usa `i % 4`. Mantén los mismos tamaños y puntos de inicio."}
   }},
   "sec5Reflect": {"markdown": "¿Qué condición elegiste? ¿Qué cambiarías para que solo cada tercera figura sea un triángulo?"},
-  "sec6Introduction": {"markdown": "Recursión significa que una función se llama a sí misma. Para que esto termine en algún momento, antes comprueba una condición: cuando ya no se cumple, deja de llamarse."},
+  "sec6Introduction": {"markdown": "Recursión significa que una función se llama a sí misma. Para que esto termine en algún momento, antes comprueba una condición: cuando ya no se cumple, deja de llamarse. Ese es el **caso base**."},
   "sec6Compare": {"markdown": "Compara el dibujo con tu predicción. Encuentra en el programa la llamada recursiva y la condición que la termina."},
   "sec6Predict": {"markdown": "Lee el programa de abajo sin ejecutarlo: llama a `spiral(100)`. ¿Qué figura dibuja y de cuántas líneas consta? ¿Por qué termina la función? Escribe tu predicción y después ejecuta el programa."},
   "sec6Ex5Title": "Una estrella ramificada recursiva",
-  "sec6Branches": {"markdown": "Reproduce la estrella ramificada de la imagen. Dibuja seis ramas desde el origen, girando 60° entre ellas. Una rama avanza 90 pasos; en su punta, tres ramas más pequeñas giran 60° a la izquierda, siguen recto y giran 60° a la derecha. Divide la longitud entre 3 cada vez y ramifica hasta el nivel 0 (nivel inicial 2). Vuelve al inicio de cada rama con el lápiz levantado para que ningún segmento se borde dos veces."},
+  "sec6Branches": {"markdown": "Reproduce la estrella ramificada de la imagen. Dibuja seis ramas desde el origen, girando 60° entre ellas. Una rama avanza 90 pasos; en su punta, tres ramas más pequeñas giran 60° a la izquierda, siguen recto y giran 60° a la derecha. Los ángulos negativos giran a la izquierda; los positivos, a la derecha. Divide la longitud entre 3 cada vez y ramifica hasta el nivel 0 (nivel inicial 2). Vuelve al inicio de cada rama con el lápiz levantado para que ningún segmento se borde dos veces."},
   "sec6Termination": {"markdown": "Describe el caso base de tu estrella. ¿Qué pasa sin caso base? Explica cómo tu programa recupera la posición y la dirección después de cada rama."},
   "stitchFirstTitle": "El primer programa en TurtleStitch",
   "sec7DesignReflection": {"markdown": "¿Qué técnicas usaste? Describe cómo ajustar el tamaño y la separación de tu patrón."},

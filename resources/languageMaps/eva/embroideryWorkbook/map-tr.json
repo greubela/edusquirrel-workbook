@@ -169,11 +169,11 @@
     "other": {"markdown": "Deseni değiştirin: yalnızca her dördüncü şekil büyük bir üçgen olsun; diğerleri küçük evler. `i % 4` kullanın. Boyutları ve başlangıç noktalarını aynı bırakın."}
   }},
   "sec5Reflect": {"markdown": "Hangi koşulu seçtiniz? Yalnızca her üçüncü şeklin üçgen olması için neyi değiştirirdiniz?"},
-  "sec6Introduction": {"markdown": "Özyineleme, bir fonksiyonun kendini çağırması demektir. Bunun bir noktada bitmesi için fonksiyon önce bir koşulu kontrol eder: Koşul artık sağlanmıyorsa kendini çağırmaz."},
+  "sec6Introduction": {"markdown": "Özyineleme, bir fonksiyonun kendini çağırması demektir. Bunun bir noktada bitmesi için fonksiyon önce bir koşulu kontrol eder: Koşul artık sağlanmıyorsa kendini çağırmaz. Buna **temel durum** denir."},
   "sec6Compare": {"markdown": "Çizimi tahmininizle karşılaştırın. Programdaki özyinelemeli çağrıyı ve onu bitiren koşulu bulun."},
   "sec6Predict": {"markdown": "Aşağıdaki programı çalıştırmadan okuyun: Program `spiral(100)` çağrısını yapar. Hangi şekli çizer ve bu şekil kaç çizgiden oluşur? Fonksiyon neden sona erer? Tahmininizi yazın ve ardından programı çalıştırın."},
   "sec6Ex5Title": "Özyinelemeli dallanan yıldız",
-  "sec6Branches": {"markdown": "Gösterilen dallanan yıldızı yeniden oluşturun. Başlangıç noktasından, aralarında 60° dönerek altı dal çizin. Bir dal 90 adım ileri gider; ucunda üç küçük dal 60° sola döner, düz gider ve 60° sağa döner. Her seferinde uzunluğu 3'e bölün ve 0. seviyeye kadar dallanın (başlangıç seviyesi 2). Hiçbir parçanın iki kez işlenmemesi için her dalın başına kalem kalkık olarak dönün."},
+  "sec6Branches": {"markdown": "Gösterilen dallanan yıldızı yeniden oluşturun. Başlangıç noktasından, aralarında 60° dönerek altı dal çizin. Bir dal 90 adım ileri gider; ucunda üç küçük dal 60° sola döner, düz gider ve 60° sağa döner. Negatif açılar sola, pozitif açılar sağa döndürür. Her seferinde uzunluğu 3'e bölün ve 0. seviyeye kadar dallanın (başlangıç seviyesi 2). Hiçbir parçanın iki kez işlenmemesi için her dalın başına kalem kalkık olarak dönün."},
   "sec6Termination": {"markdown": "Yıldızınızın temel durumunu açıklayın. Temel durum olmazsa ne olur? Programınızın her daldan sonra konumu ve yönü nasıl geri getirdiğini açıklayın."},
   "stitchFirstTitle": "TurtleStitch'te ilk program",
   "sec7DesignReflection": {"markdown": "Hangi teknikleri kullandınız? Deseninizin boyutunu ve aralıklarını nasıl ayarlayacağınızı açıklayın."},

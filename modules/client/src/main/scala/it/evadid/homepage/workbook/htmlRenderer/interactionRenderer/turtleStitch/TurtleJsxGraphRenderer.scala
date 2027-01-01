@@ -26,7 +26,8 @@ import scala.util.Try
 /** Shows a [[TurtleScene]]: at once as a static image ([[TurtleSceneSvg]]), and as an interactive JSXGraph board (zoom,
   * pan, angles and coordinates near the pointer) once a learner turns to it, or in idle time while it is in sight. A
   * board costs tens of milliseconds to build, many times the image, and a section shows dozens of drawings of which a
-  * learner explores few.
+  * learner explores few. A drawing inside an `inert` element, which nobody can turn to (the preview on a card that opens
+  * an editor), stays an image.
   *
   * JSXGraph is loaded on demand when the first board is built.
   */
@@ -108,8 +109,9 @@ object TurtleJsxGraphRenderer:
       // sight then becomes its board in idle time.
       onMountBind(context => Signal.fromFuture(PreviewTurns.turnFor(context.thisNode.ref, context.owner))(using JSExecutionContext.queue) -->
         (_.foreach(drawImage(context.thisNode.ref, _)))),
-      onMountCallback(context => PreviewTurns.idleTurnFor(context.thisNode.ref, context.owner).foreach(_ =>
-        if !turnedTo.now() then turnedTo.set(true))(using JSExecutionContext.queue)),
+      onMountCallback(context => if context.thisNode.ref.closest("[inert]") == null then
+        PreviewTurns.idleTurnFor(context.thisNode.ref, context.owner).foreach(_ =>
+          if !turnedTo.now() then turnedTo.set(true))(using JSExecutionContext.queue)),
       onMountBind(context => turnedTo.signal.flatMapSwitch(if _ then libraryLoaded else Val(Loadable.Pending)).combineWith(titles) --> {
         case (Loadable.Ready(_), text) => if board.now().isEmpty && !unavailable.now() then show(context.thisNode.ref, text)
         // Without the library the drawing stays an image, which shows it whole, only without exploring it.

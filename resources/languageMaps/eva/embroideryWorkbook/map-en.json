@@ -171,11 +171,11 @@
     "other": {"markdown": "Change the pattern: only every fourth shape is a large triangle; the others are small houses. Use `i % 4`. Keep the same sizes and starting points."}
   }},
   "sec5Reflect": {"markdown": "Which condition did you choose? What would you change so that only every third shape is a triangle?"},
-  "sec6Introduction": {"markdown": "Recursion means that a function calls itself. So that this ends at some point, it checks a condition first: once the condition no longer holds, the function stops calling itself."},
+  "sec6Introduction": {"markdown": "Recursion means that a function calls itself. So that this ends at some point, it checks a condition first: once the condition no longer holds, the function stops calling itself. This is the **base case**."},
   "sec6Compare": {"markdown": "Compare the drawing with your prediction. Find the recursive call in the program and the condition that ends it."},
   "sec6Predict": {"markdown": "Read the program below without running it: it calls `spiral(100)`. Which shape does it draw, and how many lines does it have? Why does the function terminate? Write down your prediction, then run the program."},
   "sec6Ex5Title": "A recursive branching star",
-  "sec6Branches": {"markdown": "Recreate the branching star shown. Draw six branches from the origin, turning 60° between them. A branch moves forward 90 steps; at its tip, three smaller branches turn left 60°, go straight and turn right 60°. Divide length by 3 each time and branch until level 0 (start level 2). Return to the start of each branch with the pen up so no segment is stitched twice."},
+  "sec6Branches": {"markdown": "Recreate the branching star shown. Draw six branches from the origin, turning 60° between them. A branch moves forward 90 steps; at its tip, three smaller branches turn left 60°, go straight and turn right 60°. Negative angles turn left, positive angles turn right. Divide length by 3 each time and branch until level 0 (start level 2). Return to the start of each branch with the pen up so no segment is stitched twice."},
   "sec6Termination": {"markdown": "Describe your star’s base case. What happens without a base case? Explain how your program restores position and direction after each branch."},
   "stitchFirstTitle": "The first program in TurtleStitch",
   "sec7DesignReflection": {"markdown": "Which techniques did you use? Describe how to adjust the size and spacing of your pattern."},
