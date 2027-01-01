@@ -31,7 +31,7 @@ its own moves into its own guide in `docs/project/` and is linked from here. Eff
 | **Inputs as a tab of Eva.** The learner sees and changes what a run is given (`ModuleInputs`: the lines `input()` reads, the robot's start world) in a further tab "Inputs" beside the code. Builds on a programming exercise's own default inputs, which Run uses. To settle then: whether the changed inputs are saved with the answer, and that tests keep their own. | medium |
 | **Drawing with `WorkbookGUI` as a library for learners**. The module that opens a window and draws for the downloaded `Turtle` and `Robot` stays internal at first. Offering it to learners needs its commands with their spellings and Snap blocks, recording in Pyodide and in the interpreter, and a view that draws each picture as SVG. | larger |
 | **Loops with `break` in tests that give inputs.** Such a test runs only programs the shared program tree can express, so a correct program with `while True` and `break` fails it. | medium |
-| **The computed console prints numbers as Python does:** `2.0` instead of `2` for a decimal number. Needed before predict-and-run with printed output on PRIMM sheet 7. | small |
+| **The computed run stops at a variable without a value**, as Python does; now the variable counts as 0. Until then such a task runs in the editor (PRIMM sheet 1). | small |
 | **The computed console shows the given input** behind its prompt, as a terminal does; now the next output follows in the same line. | small |
 
 ## LLM hints
