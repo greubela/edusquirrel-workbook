@@ -51,14 +51,15 @@ object HtmlExerciseSelectionRenderer extends HtmlRenderFactory[ExerciseSelection
     }
   }
 
-  /** The preview of `choice`, made when its turn comes ([[PreviewTurns]]): a sample solution runs for it, which for the
-    * cards of a whole gallery would delay the page by seconds.
+  /** The preview of `choice`, made in idle time while its card is in sight ([[PreviewTurns.idleTurnFor]]): a sample
+    * solution runs for it on the page's one shared worker, where the runs of a whole gallery would delay the previews in
+    * sight and the checks of an opened exercise.
     */
   private def preview(fullInfo: FullInfo, choice: ExerciseSelection.Choice, name: Signal[String]): Element = {
     val exercise = choice.exercise
     val itsTurn = Var(false)
     div(cls := "exercise-selection__preview", aria.hidden := true,
-      onMountCallback(context => PreviewTurns.turnFor(context.thisNode.ref, context.owner).foreach(_ => itsTurn.set(true))),
+      onMountCallback(context => PreviewTurns.idleTurnFor(context.thisNode.ref, context.owner).foreach(_ => itsTurn.set(true))),
       child.maybe <-- itsTurn.signal.map(if _ then choice.preview.map(content => DerivedContentView(
         DerivedContentView.Sources(fullInfo, Some(exercise -> fullInfo.interactions.answerSignal(exercise))), content.view, name)) else None))
   }

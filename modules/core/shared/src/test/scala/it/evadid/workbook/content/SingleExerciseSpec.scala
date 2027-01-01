@@ -13,7 +13,7 @@ class SingleExerciseSpec extends FunSuite {
       val exercises = workbook.allInteractionsInThisInstance.flatMap(SingleExercise.Opened.of)
       // Teachers hand out the turtle workbooks' exercises one by one.
       if Seq("monks", "embroidery").contains(page) then assert(exercises.nonEmpty, s"$workbookId has no exercise that opens on its own")
-      // `find` builds the workbook on every call: it is asked once per workbook, and the rule it applies to that
+      // `find` builds the whole workbook on every call: it is asked once per workbook, and the rule it applies to that
       // workbook (`exerciseIn`) for every element.
       exercises.foreach { opened =>
         val exercise = opened.interaction

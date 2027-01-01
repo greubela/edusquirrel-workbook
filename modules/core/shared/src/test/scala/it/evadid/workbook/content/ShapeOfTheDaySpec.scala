@@ -14,12 +14,15 @@ class ShapeOfTheDaySpec extends FunSuite {
   private val schedule = ShapeOfTheDay.schedule
   private val (first, last) = (schedule.firstKey, schedule.lastKey)
 
-  test("the workbook offers every day's exercise once, and the sample solution of each kind of pattern runs to completion and draws its target") {
+  test("the workbook offers every day's exercise once, and a sample solution of each program structure runs to completion and draws its target") {
     val choices = ShapeOfTheDay.createWorkbook.sections.flatMap(_.sectionContent).collect { case selection: ExerciseSelection => selection.choices }.flatten
     assertEquals(choices.map(_.exercise.elementId), schedule.values.toSeq)
     assertEquals(choices.map(_.exercise.elementId).distinct.size, choices.size)
-    // Patterns under one title differ only in numbers and data, so one of them stands for all: running every one takes half a minute.
-    choices.distinctBy(_.title).map(_.exercise).foreach { exercise =>
+
+    // Programs that differ only in numbers and texts run alike, so one of them stands for all: running every one takes half a minute.
+    def structure(program: ProgrammingState) = program.toPythonCode.replaceAll("\"[^\"]*\"|[-0-9.,\\[\\]\\s]", "")
+
+    choices.map(_.exercise).distinctBy(_.graders.sampleSolution.map(structure)).foreach { exercise =>
       val solution = exercise.graders.sampleSolution.getOrElse(fail(exercise.elementId.text))
       assertEquals(solution, ProgrammingState.fromRaw(solution.toPythonCode, Python, solution.availableDependencies), "the workbook leaves it unread")
       val run = ProgramRun.of(solution)

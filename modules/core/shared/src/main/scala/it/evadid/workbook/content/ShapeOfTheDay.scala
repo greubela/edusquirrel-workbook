@@ -90,15 +90,7 @@ object ShapeOfTheDay extends WorkbookFactory {
 
   override def preloadsTurtle: Boolean = true
 
-  override def createWorkbook: Workbook = workbookOf(patterns)
-
-  /** Only the day's pattern, none for an unknown id: building the exercises of a whole year would delay the page by
-    * seconds.
-    */
-  override def createWorkbookFor(exerciseId: ElementId): Workbook = workbookOf(patterns.filter(elementIdOf(_) == exerciseId))
-
-  private def workbookOf(offered: Seq[ShapePattern]): Workbook = workbook(title, List(WorkbookSection.titled(ElementId("shape-of-the-day-patterns"),
-    title, ContentDisplay.text(ElementId("shape-of-the-day-intro"), key("intro")) ::
-      Option.when(offered.nonEmpty)(ExerciseSelection(ElementId("shape-of-the-day-all-patterns"), key("allPatternsTitle"), 0, offered.map(choice))).toList)),
-    User.AndreGreubel)
+  override def createWorkbook: Workbook = workbook(title, List(WorkbookSection.titled(ElementId("shape-of-the-day-patterns"), title, List(
+    ContentDisplay.text(ElementId("shape-of-the-day-intro"), key("intro")),
+    ExerciseSelection(ElementId("shape-of-the-day-all-patterns"), key("allPatternsTitle"), 0, patterns.map(choice))))), User.AndreGreubel)
 }

@@ -22,23 +22,14 @@ trait WorkbookFactory {
 
   def estimatedDurations: Map[String, Double] = Map() // todo remove default value
 
-  def createEverything: AllWorkbookInfo = everythingOf(createWorkbook)
-
-  /** What the page of the single exercise `exerciseId` opens ([[SingleExercise.find]]): [[createWorkbookFor]] it. */
-  def createEverythingFor(exerciseId: ElementId): AllWorkbookInfo = everythingOf(createWorkbookFor(exerciseId))
-
-  private def everythingOf(workbook: Workbook): AllWorkbookInfo = {
+  def createEverything: AllWorkbookInfo = {
+    val workbook = createWorkbook
     val section: Option[WorkbookSection] = workbook.sections.lift(defaultSectionActiveNr)
     val config = WorkbookConfig(section)
     AllWorkbookInfo(workbook, config, estimatedDurations)
   }
 
   def createWorkbook: Workbook
-
-  /** The workbook for the page of the single exercise `exerciseId`, which shows nothing else of it: the whole workbook,
-    * unless a factory leaves out other exercises because building them all would delay the page.
-    */
-  def createWorkbookFor(exerciseId: ElementId): Workbook = createWorkbook
 
   def workbookId: WorkbookId
 

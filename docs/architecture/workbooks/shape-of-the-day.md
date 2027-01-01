@@ -34,15 +34,14 @@ All in [`ShapeOfTheDay`](../../../modules/core/shared/src/main/scala/it/evadid/w
   `WorkbookRegister` like every workbook with a page, so that the exercises' addresses resolve like any workbook's
   (`homepage/workbook/shape-of-the-day/` shows the gallery). Every pattern can be opened there or by its address on any
   day: the ids are in the code anyway, and hiding later days would need a workbook that changes with the date.
-  The Eva page builds the workbook with the opened exercise only (`WorkbookFactory.createWorkbookFor`), as
-  building a year's exercises takes seconds; the gallery builds all of them. The solutions are kept as text: each is read
-  and run when its card comes near the visible area or its exercise opens, not when the workbook is built.
+  The solutions are kept as text, as reading a year's takes seconds: each is read and run when its card is in sight
+  ([deferred previews](../deferred-previews.md)) or its exercise opens, not when the workbook is built.
 
 Open work: [shape of the day](../../project/shape-of-the-day/open-work.md).
 
 ## Verification
 
-`ShapeOfTheDaySpec` (the workbook holds every day's exercise, every solution completes, the rule for the day shown),
+`ShapeOfTheDaySpec` (the workbook holds every day's exercise, a solution of every program structure completes, the rule for the day shown),
 `SingleExerciseSpec` (addresses, and the bar's title of a card) and `SiteRouteSpec` (the route):
 
 ```sh
