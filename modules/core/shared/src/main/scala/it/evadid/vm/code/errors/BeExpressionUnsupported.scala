@@ -36,4 +36,10 @@ object BeExpressionUnsupported {
     def unapply(source: BeExpressionUnsupported): Option[BeEntityName] =
       source.definition.filter(_.kind == BeSourceDefinitionKind.Class).map(_.name)
   }
+
+  /** The source of a function without a shared form, by the function's name. */
+  object OfFunction {
+    def unapply(source: BeExpressionUnsupported): Option[BeEntityName] =
+      source.definition.filter(_.kind == BeSourceDefinitionKind.Function).map(_.name)
+  }
 }

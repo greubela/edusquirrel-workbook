@@ -3,7 +3,6 @@ package it.evadid.vm.execution
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.defining.BeDefineFunction
 import it.evadid.vm.conversion.layer.{SourceIdentity, StructurePath}
 import it.evadid.vm.conversion.{CallDefinitions, ExecutionModule, ExecutionRecording, MainEntry, ProgrammingStateConverter, ReadState, UnitTestModule}
 import it.evadid.vm.diagnostics.DiagnosticKind
@@ -66,6 +65,12 @@ final case class RunnableProgram private(state: ProgrammingState, entry: Program
     }
   }
 
+  /** [[expression]] as Python is printed from it. */
+  private lazy val printedExpression: Either[String, ProgrammingStateBeExpression] = entry match {
+    case _: ProgramEntry.Call => expression.map(CallDefinitions.printed)
+    case _: ProgramEntry.Startup => expression
+  }
+
   /** The code a run from [[entry]] reaches ([[BeProgram.Reach]]): from the start, the startup and the functions it
     * calls; from a call, its function and the functions that calls, none where the program does not define it.
     */
@@ -73,8 +78,7 @@ final case class RunnableProgram private(state: ProgrammingState, entry: Program
     entry match {
       case _: ProgramEntry.Startup => BeProgram.Reach.fromStart(program.expression)
       case ProgramEntry.Call(function, arguments) =>
-        val definitions = program.expression.subtree.collect { case definition: BeDefineFunction => definition }
-        function.definitionIn(definitions, arguments.size).fold(BeProgram.Reach(startup = false, Set.empty))(
+        function.definitionIn(program.expression, arguments.size).fold(BeProgram.Reach(startup = false, Set.empty))(
           BeProgram.Reach.fromCall(program.expression, _))
     }
   }
@@ -98,7 +102,7 @@ final case class RunnableProgram private(state: ProgrammingState, entry: Program
       RunnableProgram.mainsOf(state).find(_.path == path).map(RunnableProgram.calling(files, _))
         .toRight(s"The program has no main method ${path.label}.")
     }
-    case None => expression.flatMap(program => ProgrammingStateConverter.runnableModule(program).toEither.left.map(RunnableProgram.reason))
+    case None => printedExpression.flatMap(program => ProgrammingStateConverter.runnableModule(program).toEither.left.map(RunnableProgram.reason))
       .map(text => Vector(ProgramFile(PythonRuntime.programFile, text)))
   }
 
@@ -121,7 +125,7 @@ final case class RunnableProgram private(state: ProgrammingState, entry: Program
     */
   lazy val execution: Either[String, ExecutionModule] = python.flatMap { files =>
     if writtenPython.isDefined then ProgrammingStateConverter.executionModule(files).toEither.left.map(RunnableProgram.reason)
-    else expression.flatMap(program => ProgrammingStateConverter.executionModule(program).toEither.left.map(RunnableProgram.reason))
+    else printedExpression.flatMap(program => ProgrammingStateConverter.executionModule(program).toEither.left.map(RunnableProgram.reason))
   }
 
   /** The program's shared tree as read, without starting it at a main method: tests run the whole program. */
