@@ -107,7 +107,7 @@
   "s1MatchTitle": "Tilordn kendetegnene til e-mailens elementer.",
   "s1MatchMail": {
     "image": "phishing/heft/mail-merkmale.png",
-    "caption": "Boks 1 til 6 peger på elementer i e-mailen.",
+    "caption": "Boks 1 til 6 peger på elementer i e-mailen",
     "copyright": {
       "licence": "cc-by-nc-sa-4.0",
       "author": "Marvin Kretschmer"
