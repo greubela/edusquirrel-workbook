@@ -7,6 +7,7 @@ import it.evadid.vm.conversion.neutral.NeutralStatement as S
 import it.evadid.vm.conversion.neutral.{NeutralFunctionKind, NeutralStatement, NeutralType}
 import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.diagnostics.CodeLocation
+import it.evadid.vm.naming.BeEntityName
 
 /** What inheriting means in every language, read before the shared tree is built: which classes have a shared form, that a
   * class declares only what it adds to its superclass, and that a constructor of a class with a superclass calls the
@@ -29,7 +30,7 @@ private[binding] object Inheritance {
       owner <- supported.collect { case owner: S.ClassDef if owner.superclass.nonEmpty => owner }
       constructor <- owner.methods if isConstructor(constructor) && !startsWithSuper(constructor)
       location <- constructor.origin
-    } yield owner.name -> CompletedConstructor(location, inheritedConstructor(owner, classes).map(_._1.name))
+    } yield owner.name -> CompletedConstructor(location, constructing(lineage(owner, classes).tail).map(_._1.name))
     Read(supported.map {
       case owner: S.ClassDef if owner.superclass.nonEmpty =>
         val inheritedNames = inheritedFields(owner, classes).map(_.name).toSet
@@ -55,11 +56,15 @@ private[binding] object Inheritance {
   def overriding(owner: S.ClassDef, classes: Map[String, S.ClassDef]): Seq[(S.FunctionDef, S.FunctionDef)] =
     for {
       own <- owner.methods if own.kind == NeutralFunctionKind.Method
-      overridden <- inheritedMethods(owner, classes).find(_.name == own.name)
+      overridden <- Lineage.overridden(lineage(owner, classes), _.methods.filterNot(isConstructor), _.visibility, method => (method.name, method.parameters.size))(own)
     } yield own -> overridden
 
   private def classesOf(statements: Seq[NeutralStatement]): Map[String, S.ClassDef] =
     statements.collect { case owner: S.ClassDef => owner.name -> owner }.toMap
+
+  /** The constructor making objects of the first class of `lineage`, with the class declaring it. */
+  def constructing(lineage: Vector[S.ClassDef]): Option[(S.ClassDef, S.FunctionDef)] =
+    lineage.flatMap(holder => holder.methods.find(isConstructor).map(holder -> _)).headOption
 
   private def isConstructor(method: S.FunctionDef): Boolean = method.kind == NeutralFunctionKind.Constructor
 
@@ -89,14 +94,30 @@ private[binding] object Inheritance {
     lineage(owner, classes).last.superclass.map(_ => UnsupportedReason.SuperclassUnknown(owner.superclass.mkString))
 
   private def declarationReason(owner: S.ClassDef, classes: Map[String, S.ClassDef]): Option[UnsupportedReason] = {
-    val inherited = inheritedFields(owner, classes).map(_.name).toSet
+    val fields = inheritedFields(owner, classes).map(_.name)
+    val inherited = fields.toSet
     val redeclared = owner.fields.find(field => field.assigned.isEmpty && inherited(field.name)).map(field => UnsupportedReason.AttributeRedeclared(field.name))
     val methods = inheritedMethods(owner, classes)
-    val otherwise = owner.methods.filterNot(isConstructor).find(own => methods.exists(other => other.name == own.name &&
-        (other.kind != own.kind || other.parameters.size != own.parameters.size || shown(other.visibility) != shown(own.visibility))))
+    val added = owner.methods.filterNot(isConstructor)
+    val alike = spelledAlike(owner.name, owner.fields.map(_.name), fields).orElse(spelledAlike(owner.name, added.map(_.name), methods.map(_.name)))
+    val otherwise = added.find { own =>
+        val named = methods.filter(_.name == own.name)
+        named.nonEmpty && !named.find(_.parameters.size == own.parameters.size).exists(other =>
+          other.kind == own.kind && shown(other.visibility) == shown(own.visibility))
+      }
       .map(own => UnsupportedReason.OverridesOtherwise(own.name))
     val nothing = owner.methods.find(own => own.marksOverriding && !methods.exists(_.name == own.name)).map(own => UnsupportedReason.OverridesNothing(own.name))
-    redeclared.orElse(otherwise).orElse(nothing).orElse(Option.when(owner.superclass.nonEmpty)(constructorReason(owner, classes)).flatten)
+    alike.orElse(redeclared).orElse(otherwise).orElse(nothing).orElse(Option.when(owner.superclass.nonEmpty)(constructorReason(owner, classes)).flatten)
+  }
+
+  /** The first of the names `added` by `owner` that the shared tree takes for another one among the `inherited` ones, as it
+    * tells names apart by their words alone.
+    */
+  private def spelledAlike(owner: String, added: Seq[String], inherited: Seq[String]): Option[UnsupportedReason] = {
+    def words(name: String) = BeEntityName.fromCodeString(name).universalInterpretation()
+
+    added.flatMap(own => inherited.find(other => other != own && words(other) == words(own)).map(other =>
+      UnsupportedReason.MembersSpelledAlike(owner, other, own))).headOption
   }
 
   /** Python writes package-visible members as public ones, and another visibility as another name. */
@@ -107,13 +128,9 @@ private[binding] object Inheritance {
     val starts = constructor.exists(startsWithSuper)
     val calls = owner.methods.flatMap(_.subtree).count(_.isInstanceOf[E.ConstructSuper])
     if calls != (if starts then 1 else 0) then Some(UnsupportedReason.SuperConstructorFirst)
-    else Option.when(constructor.nonEmpty && !starts && inheritedConstructor(owner, classes).exists(_._2.parameters.nonEmpty))(
+    else Option.when(constructor.nonEmpty && !starts && constructing(lineage(owner, classes).tail).exists(_._2.parameters.nonEmpty))(
       UnsupportedReason.SuperConstructorMissing)
   }
-
-  /** The constructor calling the superclass's runs, with the class declaring it. */
-  private def inheritedConstructor(owner: S.ClassDef, classes: Map[String, S.ClassDef]): Option[(S.ClassDef, S.FunctionDef)] =
-    lineage(owner, classes).tail.flatMap(holder => holder.methods.find(isConstructor).map(holder -> _)).headOption
 
   private def startsWithSuper(constructor: S.FunctionDef): Boolean =
     constructor.body.dropWhile(_.isInstanceOf[S.Comment]).headOption.exists {
