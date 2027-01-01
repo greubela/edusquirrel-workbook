@@ -149,11 +149,15 @@ class ErrorsSpec extends FunSuite {
     assertEquals(reasons(python, Python, ArduinoC).toList, List(UnsupportedReason.NoArduinoForm("throw")))
   }
 
-  test("a variable made in a block ends with it in Java: using it afterwards is unsupported, setting it again is not") {
-    assertEquals(reasons("def f(c: bool) -> int:\n    if c:\n        x = 1\n    else:\n        x = 2\n    return x\n", Python, Java).toList,
-      List(UnsupportedReason.VariableOfBlock("x")))
-    assertEquals(reasons("def f():\n    try:\n        x = int(\"1\")\n    except ValueError:\n        x = 0\n    print(x)\n", Python, Java).toList,
-      List(UnsupportedReason.VariableOfBlock("x")))
+  test("a variable made in a block and needed after it is declared before the block in Java, if every way sets it") {
+    val chosen = written("def f(c: bool) -> int:\n    if c:\n        x = 1\n    elif not c:\n        x = 2\n    else:\n        raise ValueError(\"no\")\n    return x\n", Python, Java)
+    assertHas(chosen, "int x;\n        if (c) {\n            x = 1;")
+    val caught = written("def f():\n    try:\n        x = int(\"1\")\n    except ValueError:\n        x = 0\n    print(x)\n", Python, Java)
+    assertHas(caught, "int x;\n        try {\n            x = ")
+    assertHas(written(chosen, Java, Python), "x: int\n    if c:\n        x = 1")
+    Seq("def f(c: bool):\n    if c:\n        x = 1\n    print(x)\n", "def f():\n    try:\n        x = int(\"1\")\n    except ValueError:\n        print(0)\n    print(x)\n",
+      "def f(c: bool):\n    while c:\n        x = 1\n    print(x)\n").foreach(source =>
+      assertEquals(reasons(source, Python, Java).toList, List(UnsupportedReason.VariableOfBlock("x")), source))
     val apart = written("def f(c: bool):\n    if c:\n        x = 1\n        print(x)\n    while c:\n        x = 2\n        print(x)\n    x = 3\n    print(x)\n", Python, Java)
     assertHas(apart, "int x = 1;", "int x = 2;", "int x = 3;")
   }

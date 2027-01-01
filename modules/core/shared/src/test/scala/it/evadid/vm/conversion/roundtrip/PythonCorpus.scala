@@ -295,6 +295,13 @@ object PythonCorpus {
       "try:", "    print(checked(3))", "    print(checked(-1))", "except ValueError as e:", "    print(str(e))", "except Exception as error:", "    print(\"other\")")),
     supported("errors of the language", py("values = [1, 2]", "try:", "    print(values[5])", "except IndexError as e:", "    print(\"no such item\")",
       "try:", "    print(int(\"z\"))", "except ValueError as e:", "    print(\"no number\")")),
+    // Java declares a variable before the block that makes it.
+    supported("variables made in blocks", py("def price(drink: str) -> float:", "    if drink == \"water\":", "        cost = 1.0", "    elif drink == \"juice\":",
+      "        cost = 1.5", "    else:", "        raise ValueError(drink)", "    return cost", "def amount(text: str) -> int:", "    try:", "        number = int(text)", "    except ValueError as e:", "        number = 3", "    return number",
+      "print(price(\"juice\") * amount(\"z\"))")).copy(
+      normalizedThroughJava = Some(py("def price(drink: str) -> float:", "    cost: float", "    if drink == \"water\":", "        cost = 1.0", "    elif drink == \"juice\":",
+        "        cost = 1.5", "    else:", "        raise ValueError(drink)", "    return cost", "def amount(text: str) -> int:", "    number: int", "    try:", "        number = int(text)", "    except ValueError as e:", "        number = 3", "    return number",
+        "print(price(\"juice\") * amount(\"z\"))"))),
     // Java names every caught error.
     supported("except without a name", py("try:", "    raise KeyError(\"x\")", "except Exception:", "    print(1)")).copy(
       normalizedThroughJava = Some(py("try:", "    raise Exception(\"x\")", "except Exception as e:", "    print(1)"))),

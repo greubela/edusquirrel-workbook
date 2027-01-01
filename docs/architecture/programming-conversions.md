@@ -285,8 +285,10 @@ Built-in classes `List`, `Set`, `Dict` (`vm/modules/ListFunctionality`, `SetFunc
   `BeWhile`); `WhileToCountingFor` turns a while loop counting with its own variable into a counting loop. A Python loop
   variable used after its loop is kept through `java-loop-variable-kept`, which reads back as the loop over that variable
   (`CountingLoopSpec`). Java writes loop bounds as `i < n` (`JavaCountingLoops`).
-- **Variables of blocks:** Java ends a variable with the block that declares it, Python does not. Using one afterwards is
-  unsupported in Java (`UnsupportedReason.VariableOfBlock`); a later statement may set it anew.
+- **Variables of blocks:** Java ends a variable with the block that declares it, Python does not. `BeToJava` declares one
+  that later statements need before the block, without a value, if every way through the block gives it one or leaves, as
+  Java asks (`int x;` before `if … else …` or `try … catch …`). Otherwise it is unsupported
+  (`UnsupportedReason.VariableOfBlock`), as a made-up first value would hide the mistake. A later statement may set it anew.
 - **Untyped functions and variables:** `ParsedTypeInference` combines call-site and usage evidence, and types a variable by
   the values it is assigned (numbers widen to decimals); conflicts stay `Any` (Java
   `Object`); its unification with Snap's is designed in [type inference](type-inference.md). Annotate list parameters of functions only a test calls.
@@ -605,6 +607,6 @@ Open:
 - A class diagram for the block editor and Snap: through the Java writer and the Java UML route, never a second
   diagram builder.
 - Error classes of a program's own, deriving from a built-in kind; `finally`.
-- Java and Arduino C: a variable made in a block and used after it, declared before the block instead of refused
-  (Arduino C still declares it in the block).
+- Arduino C: a variable made in a block and used after it is declared in the block, which does not compile; Java
+  declares it before.
 - A warning for private members used outside their class; `d.get(k)` without a default (no shared form for `None`).

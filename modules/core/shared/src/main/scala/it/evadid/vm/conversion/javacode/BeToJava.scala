@@ -288,21 +288,39 @@ private[vm] object BeToJava {
 
     private def statements(body: Seq[BeExpression], scope: JavaScope): (Vector[String], JavaScope) =
       body.zipWithIndex.foldLeft((Vector.empty[String], scope)) { case ((lines, current), (item, index)) =>
-        lostAfter(item, body.drop(index + 1), current).foreach(name => throw ProgrammingConversionException.unsupported(UnsupportedReason.VariableOfBlock(name)))
-        val (text, after) = statement(item, current)
-        (lines :+ text, after)
+        // Java ends a variable with the block that makes it: one that later statements need is declared before the block.
+        // Java asks for its value on every way through the block, which a way without one has in no language.
+        val (declarations, declared) = neededAfter(item, body.drop(index + 1), current).foldLeft((Vector.empty[String], current)) {
+          case ((done, known), variable) if always(item, javaName(variable)) =>
+            val (text, next) = statement(variable.copy(initValue = None), known)
+            (done :+ text, next)
+          case (_, variable) => throw ProgrammingConversionException.unsupported(UnsupportedReason.VariableOfBlock(javaName(variable)))
+        }
+        val (text, after) = statement(item, declared)
+        ((lines ++ declarations) :+ text, after)
       }
 
-    /** The first variable `block` makes that `later` needs, which is undeclared there, as Java ends it with the block. */
-    private def lostAfter(block: BeExpression, later: Seq[BeExpression], scope: JavaScope): Option[String] = block.subtree.collect {
+    /** The variables `block` makes that `later` needs, which are undeclared there. */
+    private def neededAfter(block: BeExpression, later: Seq[BeExpression], scope: JavaScope): Seq[BeDefineVariable] = block.subtree.collect {
       case inner: BeSequence => inner.body.flatMap(assigned)
-      case loop: BeFor => Seq(javaName(loop.variable))
-      case loop: BeForEach => Seq(javaName(loop.variable))
-    }.flatten.distinct.filterNot(scope.declared).find(needs(BeSequence.optionalBody(later.toList), _))
+      case loop: BeFor => Seq(loop.variable)
+      case loop: BeForEach => Seq(loop.variable)
+    }.flatten.toSeq.distinctBy(javaName).filter(variable =>
+      !scope.declared(javaName(variable)) && needs(BeSequence.optionalBody(later.toList), javaName(variable)))
 
-    private def assigned(statement: BeExpression): Option[String] = statement match {
-      case BeAssignVariable(target, _) => Some(javaName(target))
-      case defined: BeDefineVariable => Some(javaName(defined))
+    /** Whether every way through `expression` gives the variable `name` a value or leaves what stands around it. */
+    private def always(expression: BeExpression, name: String): Boolean = expression match {
+      case sequence: BeSequence => sequence.body.exists(always(_, name))
+      case BeIfElse(_, thenBody, elseBody) => always(thenBody, name) && always(elseBody, name)
+      case BeTry(body, handlers) => always(body, name) && handlers.forall(handler => always(handler.body, name))
+      case _: BeReturn | _: BeThrow => true
+      case BeDefineVariable(_, _, None) => false
+      case other => assigned(other).exists(javaName(_) == name)
+    }
+
+    private def assigned(statement: BeExpression): Option[BeDefineVariable] = statement match {
+      case BeAssignVariable(target, _) => Some(target)
+      case defined: BeDefineVariable => Some(defined)
       case _ => None
     }
 
@@ -310,7 +328,7 @@ private[vm] object BeToJava {
     private def needs(expression: BeExpression, name: String): Boolean = expression match {
       case BeUseValue(BeUseValueReference(variable), _) => javaName(variable) == name
       case sequence: BeSequence =>
-        val (before, from) = sequence.body.span(!assigned(_).contains(name))
+        val (before, from) = sequence.body.span(!assigned(_).exists(javaName(_) == name))
         before.exists(needs(_, name)) || from.headOption.exists(needs(_, name))
       case loop: BeFor if javaName(loop.variable) == name => needs(loop.start, name) || needs(loop.end, name)
       case loop: BeForEach if javaName(loop.variable) == name => needs(loop.collection, name)
