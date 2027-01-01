@@ -122,6 +122,7 @@ private[conversion] object JavaUnsupported {
     case JavaPatternLabel(_, Some(_), _) => Some(Reason.SwitchPatterns)
     case JavaPatternLabel(_, None, _) => Some(Reason.Construct("case default"))
     case JavaLiteral(_, JavaLiteralKind.OutOfRange, raw) => JavaNumberLiteral.read(raw).left.toOption
+    case JavaLiteral(_, JavaLiteralKind.Character, _) => Some(Reason.CharType)
     case _: JavaConditional[?] => Some(Reason.Construct("... ? ... : ..."))
     case _: JavaLambda[?] => Some(Reason.Construct("(...) -> ..."))
     case _: JavaSwitchExpression[?] => Some(Reason.Construct("switch (...) { ... }"))

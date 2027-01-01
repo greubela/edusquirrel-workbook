@@ -129,7 +129,7 @@ Every function, class and attribute is defined once in the tree; what uses it ho
 
 - **Types:** Java `int`/`long`/`short` and Python `int` are `BeDataType.Int`; `double`/`float` are `Numeric`;
   integer-preserving arithmetic keeps `Int`, mixed operands widen, decimal slots widen explicitly (`3.0`, `float(n)`).
-  Java `char` and `byte` are unsupported.
+  Java `char` (also a literal, `'a'`) and `byte` are unsupported.
 - **Printing** by static type: `4 / 2` prints `2.0`, booleans `True`/`False`, in Java too (`NumberPrintingSpec`).
 - **Division:** Java's whole division is the truncated true quotient, by Python's number model, which never overflows
   (`JavaNumberModel`, see [behavior differences](#behavior-differences)): two `int`s with a constant divisor other than

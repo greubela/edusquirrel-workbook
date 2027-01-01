@@ -104,6 +104,13 @@ class JavaToExpressionSpec extends FunSuite {
     assertContainsAll(code, "class Box", "self.size = size", "self.size = self.size + 1", "def unit", "box: Box = Box(3.0)", "box.size = box.grow()", "Box.unit()")
   }
 
+  test("char literals are unsupported and stay as written, as Java compares and adds their codes") {
+    val java = expression(program("char c = \"Hi\".charAt(0);\nif (c == 'H') { System.out.println('a' + 1); }\nint code = (int) 'a';"))
+    assertEquals(java.expression.subtree.collect { case part: BeExpressionUnsupported if part.originalSource.startsWith("'") => part.originalSource }.toSeq,
+      Seq("'H'", "'a'", "'a'"))
+    assertContainsAll(java.toJavaCode, "if (c == 'H')", "System.out.println('a' + 1);", "int code = (int) 'a';")
+  }
+
   test("constructs without a shared representation are unsupported parts with an explanation") {
     val arguments = expression(program("Turtle.forward(args.length);")).expression.toString
     assert(arguments.contains("BeExpressionUnsupported(args") && arguments.contains("ProgramArguments"), arguments)
