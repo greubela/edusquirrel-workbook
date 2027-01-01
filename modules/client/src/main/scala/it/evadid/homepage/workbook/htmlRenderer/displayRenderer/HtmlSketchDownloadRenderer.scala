@@ -9,17 +9,14 @@ import it.evadid.homepage.webElements.download.ProjectDownload
 import it.evadid.homepage.webElements.editor.code.eva.{EvaConversionTexts, EvaProjectControls}
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
-import it.evadid.vm.conversion.ProgramDownload
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
 import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.workbook.elements.display.SketchDownload
 import it.evadid.workbook.interactions.programming.ProgrammingExerciseStage
 
-import java.time.Instant
-
 /** A [[SketchDownload]]: a button enabled once the part it names is solved, which saves the sketch as `.ino` (the
   * learner's own program as Arduino C, marked with what downloading it changes like every program's download, or the
-  * reference sketch as its author typed it).
+  * reference sketch).
   */
 object HtmlSketchDownloadRenderer extends LineBasedRenderingFactory[SketchDownload] {
   override protected def createRendering(fullInfo: FullInfo, download: SketchDownload): AtomarLineRendering = {
@@ -42,10 +39,8 @@ object HtmlSketchDownloadRenderer extends LineBasedRenderingFactory[SketchDownlo
     }
 
     val dom = div(cls := "download-btn-wrapper", download.source match {
-      case SketchDownload.Source.Reference(sketch, _) => save(onClick --> { _ =>
-        val reference = ProgrammingStateTextBased.single(ArduinoC, sketch, Set.empty)
-        ProjectDownload.save(ProgramDownload.asTyped(reference, ArduinoC, download.name, Instant.now()), ArduinoC, title)
-      })
+      case SketchDownload.Source.Reference(sketch, _) => save(onClick --> (_ =>
+        ProjectDownload.download(ProgrammingStateTextBased.single(ArduinoC, sketch, Set.empty), ArduinoC, title)))
       case SketchDownload.Source.OwnProgram(_) => child.maybe <-- part.map(_.map(_.element).collect {
         case stage: ProgrammingExerciseStage => ownProgram(fullInfo.interactions.answerSignal(stage.exercise))
       })

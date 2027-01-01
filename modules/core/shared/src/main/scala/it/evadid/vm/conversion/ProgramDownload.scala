@@ -25,16 +25,8 @@ object ProgramDownload {
     * language without a download.
     */
   def file(state: ProgrammingState, language: ProgrammingLanguage, title: String, modified: Instant): Option[PipelineResult[File]] =
-    packed(written(state, language), language, title, modified)
-
-  /** `state` as typed in `language`, its own: a file its author wrote, which keeps its comments and layout. */
-  def asTyped(state: ProgrammingStateTextBased, language: ProgrammingLanguage, title: String, modified: Instant): Option[PipelineResult[File]] =
-    packed(PipelineResult.Succeeded(state), language, title, modified)
-
-  private def packed(written: => PipelineResult[ProgrammingState], language: ProgrammingLanguage, title: String,
-      modified: Instant): Option[PipelineResult[File]] =
     LanguageProfile.of(language).flatMap(_.download).map { formatOf =>
-      Pipeline.continue(written) { program =>
+      Pipeline.continue(written(state, language)) { program =>
         val format = formatOf(program, title)
         ProgrammingStateConverter.toBytes(program, format, modified = modified).map(File(format, _))
       }

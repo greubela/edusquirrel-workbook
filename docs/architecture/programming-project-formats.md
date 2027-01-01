@@ -116,8 +116,8 @@ library's file, `.ino`, Snap `.xml`.
   where the switch is blocked, for the same reason.
 - **The button says beforehand** what changes (`ProgramDownload.consequence`), with the sign and tooltip of a language
   tab ([controls and layout](../lookandfeel/controls-and-layout.md)).
-- **A text the workbook's author wrote** (a reference sketch) is saved as typed (`ProgramDownload.asTyped`) and keeps its
-  comments and layout.
+- **A reference sketch** of a workbook is downloaded the same way. Its text is stored normalized, so that the download is
+  what its author wrote (`PlantWorkshopStagesSpec`); its comments are line comments, which normalizing keeps.
 
  Eva commits the editor's drafts first, as a switch does; while drafts stay behind it saves nothing, as the file
 would not hold what the editor shows. Why nothing was saved stands in Eva's
