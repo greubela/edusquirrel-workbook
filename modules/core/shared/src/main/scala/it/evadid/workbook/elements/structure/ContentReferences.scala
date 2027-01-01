@@ -14,18 +14,12 @@ import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.Rec
   * ([[ProgramSource.OwnAnswer]]) exists only in a programming exercise's previews. [[problems]] lists every reference
   * that does not hold and every view that cannot show its sources; a workbook with any fails to load.
   */
-final case class ContentReferences(elements: Seq[WorkbookElement]) {
+final case class ContentReferences(elements: Seq[WorkbookElement], interactions: Map[ElementId, WorkbookInteractionElement[? <: InteractionFormat]]) {
 
   private lazy val exercises: Map[ElementId, ProgrammingExercise] =
     elements.collect { case exercise: ProgrammingExercise => exercise.elementId -> exercise }.toMap
 
-  private lazy val interactions: Map[ElementId, WorkbookInteractionElement[? <: InteractionFormat]] =
-    elements.collect { case interaction: WorkbookInteractionElement[?] => interaction.elementId -> interaction }.toMap
-
   private lazy val runs: Seq[PredictRunInteraction] = elements.collect { case run: PredictRunInteraction => run }
-
-  /** The interaction `elementId`, whose answer is a prediction. */
-  def interaction(elementId: ElementId): Option[WorkbookInteractionElement[? <: InteractionFormat]] = interactions.get(elementId)
 
   /** The runs the interaction `elementId` is the prediction of: once one was run, it can no longer be changed. */
   def runsPredictedBy(elementId: ElementId): Seq[PredictRunInteraction] = runs.filter(_.prediction == elementId)
@@ -41,7 +35,7 @@ final case class ContentReferences(elements: Seq[WorkbookElement]) {
     val ownAnswer = element.isInstanceOf[ProgrammingExercise]
     element.shownContents.flatMap(WorkbookContent.flattened).collect { case derived: DerivedContent => derived }
       .flatMap(derived => viewProblems(derived, ownAnswer)).distinct.map(problem => s"${element.elementId}: $problem")
-  } ++ runs.filter(run => interaction(run.prediction).isEmpty).map(run => s"${run.elementId}: no interaction ${run.prediction} as its prediction")
+  } ++ runs.filterNot(run => interactions.contains(run.prediction)).map(run => s"${run.elementId}: no interaction ${run.prediction} as its prediction")
 
   private def viewProblems(derived: DerivedContent, ownAnswer: Boolean): Seq[String] =
     derived.view.problems ++ derived.view.programs.flatMap {

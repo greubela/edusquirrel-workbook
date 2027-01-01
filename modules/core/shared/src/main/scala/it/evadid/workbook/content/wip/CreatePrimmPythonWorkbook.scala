@@ -116,8 +116,13 @@ case class CreatePrimmPythonWorkbook(edition: PrimmEdition) extends WorkbookFact
   private def editor(sheet: PrimmSheet, id: String, start: String, task: Option[LanguageMapContentId], checks: Seq[PrimmCheck],
       hints: Seq[LanguageMapContentId]): ProgrammingExercise = {
     val sampleSolution = checks.collectFirst { case PrimmCheck.Draws(solution) => program(solution) }
-    ProgrammingExercise(ElementId(id), program(start), ProgrammingEditorConfig.python, ProgrammingGraders(checks.map(grader(id, _)), hintTask = task,
+    val exercise = ProgrammingExercise(ElementId(id), program(start), ProgrammingEditorConfig.python, ProgrammingGraders(checks.map(grader(id, _)), hintTask = task,
       sampleSolution = sampleSolution, hintCards = hints), task, previews = sheet.preview)
+    // The line of an editor starting from a program whose drawing is to be predicted would give the drawing away: it
+    // shows at most the drawing to recreate, and the editor what the answer draws.
+    if sheet.predictsRun && start == sheet.program then
+      exercise.copy(previews = ExercisePreviews.Listed(exercise.previewsFromGraders.side, exercise.previewsFromGraders.side))
+    else exercise
   }
 
   /** The test of `check` in the editor `id`; its key names the editor and the check. */
@@ -163,6 +168,9 @@ object CreatePrimmPythonWorkbook {
   /** A worksheet: its `program` stands beside the explanations of its parts (`helpers` of them), after the text
     * `<stem>ProgramIntro` where `programIntro` says so. */
   case class PrimmSheet(stem: String, program: String, helpers: Int, tasks: Seq[PrimmTask], programIntro: Boolean = false) {
+    /** Whether the sheet covers what its program does until it is predicted. */
+    def predictsRun: Boolean = tasks.exists(_.subtasks.exists(_.answer.isInstanceOf[PrimmAnswer.PredictedRun]))
+
     /** What the sheet's editors show beside the program: the drawing of a turtle program, else what it prints. */
     def preview: ExercisePreviews = if program.contains("from turtle import") then ExercisePreviews.FromGraders
     else ExercisePreviews.Listed(Seq(ExercisePreviews.console), Nil)
