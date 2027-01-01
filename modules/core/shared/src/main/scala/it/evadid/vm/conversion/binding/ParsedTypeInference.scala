@@ -373,7 +373,10 @@ private[conversion] object ParsedTypeInference {
       .orElse(TypeEvidence.library(callee).flatMap(_.inputs.lift(index)).flatMap(input => parsedType(input.variableType)))
 
   private def returnedType(definition: S.FunctionDef, code: KnownCode, moduleTypes: Map[String, NeutralType]): Option[NeutralType] = {
-    val locals = variableTypes(definition.body, moduleTypes ++ hinted(definition.parameters), code)
+    val outer = moduleTypes ++ hinted(definition.parameters)
+    // A local has the type all its values agree on, whichever branch assigned it last.
+    val locals = variableTypes(definition.body, outer, code) ++
+      scopeTypes(assignments(definition.body), declared(definition.body) ++ definition.parameters.map(_.name), outer, code)
     code.agreed(returns(definition.body).map(typeOf(_, locals, code)))
   }
 
