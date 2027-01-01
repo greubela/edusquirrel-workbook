@@ -614,8 +614,9 @@ td:has(> .number-reading) { position: relative; }
     min-width: 0;
     margin: 0;
 }
-/* UML Mode's class diagram fills the editor panel, which scrolls; its classes have their full height. */
-.structure-editor__uml { flex: 1; min-width: 0; min-height: 0; overflow: auto; padding: var(--space-md); background: var(--editor-code-surface); }
+/* UML Mode's class diagram fills the editor panel, which scrolls; its classes have their full height. The
+   scrollbar's place is kept, since the diagram's height depends on its width. */
+.structure-editor__uml { flex: 1; min-width: 0; min-height: 0; overflow: auto; scrollbar-gutter: stable; padding: var(--space-md); background: var(--editor-code-surface); }
 .class-diagram { display: grid; align-content: start; gap: var(--space-sm); min-width: 0; }
 .class-diagram .uml-structure-selector { padding: var(--space-xs) 0; }
 .class-diagram :is(.uml-class--library, .uml-class--unknown) .uml-class__compartment { max-height: none; overflow-y: visible; }

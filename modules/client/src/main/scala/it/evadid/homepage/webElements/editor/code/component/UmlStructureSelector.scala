@@ -55,19 +55,17 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
 
   import UmlStructureSelector.*
 
-  /** The program's and libraries' classes under their names, which relations mean; an unknown box of a name they also
-    * have (`turtle.spin` next to the library `turtle`) is a box of its own. A class whose origin changes (an edited
-    * library copy becomes the program's own) gets a new one.
+  /** The boxes of the diagram's classes, then of the unknown ones. A class whose origin changes (an edited library copy
+    * becomes the program's own) gets a new one.
     */
   private val boxes: Signal[Seq[GraphPane.Box]] =
-    diagram.map(_.classes).split(umlClass => (umlClass.name, umlClass.origin))((key, _, umlClass) =>
-      GraphPane.Box(key._1, renderClass(umlClass, key._2), UmlRelation.Kind.values.toSeq.map(port(key._1, _))))
-      .combineWith(unknown.map(_.diagram.classes).split(_.name)((name, _, umlClass) =>
-        GraphPane.Box(s"unknown:$name", renderClass(umlClass, UmlClassOrigin.Unknown))))
-      .map(_ ++ _)
+    diagram.map(_.classes).combineWith(unknown.map(_.diagram.classes)).map(_ ++ _).split(umlClass => (umlClass.name, umlClass.origin)) { (key, _, umlClass) =>
+      val id = boxId(key._1, key._2)
+      GraphPane.Box(id, renderClass(umlClass, key._2), UmlRelation.Kind.values.toSeq.map(port(id, _)))
+    }
 
   override def getDomElement(): Element = div(cls := "uml-structure-selector",
-    GraphPane(boxes, diagram.map(model => lines(model.relations)), layout).getDomElement(),
+    GraphPane(boxes, diagram.combineWith(unknown.map(_.diagram)).map(lines(_, _)), layout).getDomElement(),
     trailing)
 
   private def renderClass(umlClass: Signal[UmlClass], origin: UmlClassOrigin): Element = {
@@ -193,13 +191,24 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
 object UmlStructureSelector {
   private val layout = LayeredLayout(gap = 42, headRoom = 30, trackGap = 12)
 
-  /** Where the arrows of a kind leave a class: together. */
-  private def port(className: String, kind: UmlRelation.Kind): ElkPort = ElkPort(s"$className:$kind")
+  /** Classes of one name have a box each, by their origin: in several modules, or unknown beside the library's (`turtle.spin`). */
+  private def boxId(className: String, origin: UmlClassOrigin): String =
+    (className +: origin.productPrefix +: origin.definingModule.map(_.name).toSeq).mkString(":")
 
-  /** The arrows of `relations`: subclasses hang below their superclass, and several attributes of one class share an arrow. */
-  private def lines(relations: Seq[UmlRelation]): Seq[GraphPane.Line] = {
-    val parallel = relations.groupBy(relation => (relation.from, relation.to, relation.kind))
-    relations.map(relation => (relation.from, relation.to, relation.kind)).distinct.map { case ends@(from, to, kind) =>
+  /** Where the arrows of a kind leave a box: together. */
+  private def port(box: String, kind: UmlRelation.Kind): ElkPort = ElkPort(s"$box:$kind")
+
+  /** The arrows between classes, a relation's name meaning the first of that name, the `unknown` ones last: subclasses
+    * hang below their superclass, and several attributes of one class share an arrow.
+    */
+  private def lines(diagram: UmlClassDiagram, unknown: UmlClassDiagram): Seq[GraphPane.Line] = {
+    val boxOf = (diagram.classes ++ unknown.classes).reverse.map(umlClass => umlClass.name -> boxId(umlClass.name, umlClass.origin)).toMap
+    val parallel = diagram.relations.groupBy(relation => (relation.from, relation.to, relation.kind))
+    for {
+      ends@(fromName, toName, kind) <- diagram.relations.map(relation => (relation.from, relation.to, relation.kind)).distinct
+      from <- boxOf.get(fromName)
+      to <- boxOf.get(toName)
+    } yield {
       val id = s"$from:$kind:$to"
       kind match {
         case UmlRelation.Kind.Inheritance => GraphPane.Line(ElkEdge(id, port(to, kind).id, from), ArrowType.UmlInheritance)
