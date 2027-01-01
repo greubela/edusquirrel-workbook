@@ -7,7 +7,7 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.BeTry
 import it.evadid.vm.code.others.BeThrow
 import it.evadid.vm.conversion.layer.Messages
-import it.evadid.vm.diagnostics.{DiagnosticKind, UnsupportedReason}
+import it.evadid.vm.diagnostics.{Diagnostic, DiagnosticKind, UnsupportedReason}
 import it.evadid.vm.execution.{BeProgramInterpreter, ExecutionLimits, ExecutionOutcome, ProgramExecution}
 import it.evadid.vm.modules.ErrorFunctionality
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
@@ -27,8 +27,13 @@ class ErrorsSpec extends FunSuite {
 
   /** Why `source` cannot be written in `to`. */
   private def reasons(source: String, from: ProgrammingLanguage, to: ProgrammingLanguage): Seq[UnsupportedReason] =
-    ProgrammingStateConverter.convertToLanguage(ProgrammingState.fromRaw(source, from), to).messages.map(_.kind)
-      .collect { case DiagnosticKind.Unsupported(reason) => reason }
+    rejected(source, from, to).map(_._1)
+
+  /** The same, each with the line it names. */
+  private def rejected(source: String, from: ProgrammingLanguage, to: ProgrammingLanguage): Seq[(UnsupportedReason, Option[Int])] =
+    ProgrammingStateConverter.convertToLanguage(ProgrammingState.fromRaw(source, from), to).messages.collect {
+      case Diagnostic(DiagnosticKind.Unsupported(reason), _, _, location, _) => reason -> location.map(_.span.startLine)
+    }
 
   /** What writing `source` in `to` changes that a reader of it should know. */
   private def reported(source: String, from: ProgrammingLanguage, to: ProgrammingLanguage): Seq[MessageText] = {
@@ -128,16 +133,19 @@ class ErrorsSpec extends FunSuite {
       "System.out.println(\"Oh\" + \" \" + e.getMessage());", "throw new IllegalArgumentException(e.getMessage());")
   }
 
-  test("what has no shared form is unsupported, with the reason") {
+  test("what has no shared form is unsupported, with the reason and its line") {
     Seq(
       "try:\n    x = 1\nexcept:\n    x = 2\n" -> UnsupportedReason.CatchWithoutClass,
       "try:\n    x = 1\nexcept (ValueError, KeyError):\n    x = 2\n" -> UnsupportedReason.MultiCatch,
       "try:\n    x = 1\nfinally:\n    x = 2\n" -> UnsupportedReason.Construct("finally"),
       "raise 3\n" -> UnsupportedReason.ThrownValue,
       "class Own(ValueError):\n    pass\n" -> UnsupportedReason.OwnErrorClass,
-      "try:\n    x = 1\nexcept Exception:\n    x = 2\nexcept ValueError:\n    x = 3\n" -> UnsupportedReason.CoveredHandler("ValueError", "Exception"),
+      "x = 0\ntry:\n    x = 1\nexcept Exception:\n    x = 2\nexcept ValueError:\n    x = 3\n" -> UnsupportedReason.CoveredHandler("ValueError", "Exception"),
       "e = 1\ntry:\n    x = 1\nexcept Exception as e:\n    x = 2\n" -> UnsupportedReason.HandlerVariableTaken("e")
-    ).foreach((source, expected) => assertEquals(reasons(source, Python, Java).toList, List(expected), source))
+    ).foreach { (source, expected) =>
+      val line = source.linesIterator.indexWhere(line => Seq("try", "raise", "class").exists(line.startsWith)) + 1
+      assertEquals(rejected(source, Python, Java).toList, List(expected -> Some(line)), source)
+    }
     assertEquals(reasons(python, Python, ArduinoC).toList, List(UnsupportedReason.NoArduinoForm("throw")))
   }
 

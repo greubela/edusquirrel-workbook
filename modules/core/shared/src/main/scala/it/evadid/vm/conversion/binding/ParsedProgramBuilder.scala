@@ -207,22 +207,22 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
       _ <- ParseStep.traverse(values)(returned => result.fold(ParseStep.pure(()))(castReported(returned, _)))
     } yield BeReturn(values.headOption)
     case S.Evaluate(value, _) => expression(value)
-    case S.Throw(error, _) => expression(error).map {
-      case unsupported: BeExpressionUnsupported => BeThrow(unsupported)
-      case thrown if ErrorFunctionality.kindOf(thrown).nonEmpty => BeThrow(thrown)
-      case other => BeThrow(BeExpressionUnsupported(written(other), Some(language), UnsupportedReason.ThrownValue))
+    case S.Throw(error, origin) => expression(error).flatMap {
+      case thrown if thrown.isInstanceOf[BeExpressionUnsupported] || ErrorFunctionality.kindOf(thrown).nonEmpty => ParseStep.pure(BeThrow(thrown))
+      case other => located(BeExpressionUnsupported(written(other), Some(language), UnsupportedReason.ThrownValue), origin).map(BeThrow(_))
     }
-    case S.Try(tried, handlers, _) => for {
+    case S.Try(tried, handlers, origin) => for {
       attempted <- body(tried)
       handled <- ParseStep.traverse(handlers)(handler)
-    } yield handled.collectFirst { case Left(unsupported) => unsupported }.getOrElse {
-      val built = handled.collect { case Right(handler) => handler }
-      ErrorKind.covered(built.flatMap(handler => ErrorKind.named(handler.caught.name))).fold(BeTry(attempted, built)) { (covered, earlier) =>
-        def name(kind: ErrorKind) = ErrorNames.nameIn(kind, language).mkString
+      statement <- handled.collectFirst { case Left(unsupported) => located(unsupported, origin) }.getOrElse {
+        val built = handled.collect { case Right(handler) => handler }
+        ErrorKind.covered(built.flatMap(handler => ErrorKind.named(handler.caught.name))).fold(ParseStep.pure[BeExpression](BeTry(attempted, built))) { (covered, earlier) =>
+          def name(kind: ErrorKind) = ErrorNames.nameIn(kind, language).mkString
 
-        BeExpressionUnsupported(syntax.handlerHead(name(covered)), Some(language), UnsupportedReason.CoveredHandler(name(covered), name(earlier)))
+          located(BeExpressionUnsupported(syntax.handlerHead(name(covered)), Some(language), UnsupportedReason.CoveredHandler(name(covered), name(earlier))), origin)
+        }
       }
-    }
+    } yield statement
     case S.Comment(text) => ParseStep.pure(BeSingleLineComment(LanguageMap.universalMap(text)))
     case S.Pass => ParseStep.pure(BeExpression.pass)
     case value: S.Unsupported if value.unparsable => located(BeExpressionUnparsable(value.source, value.reason, Some(language)), value.origin)
