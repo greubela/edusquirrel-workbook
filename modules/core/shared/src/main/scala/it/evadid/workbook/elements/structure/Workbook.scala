@@ -69,6 +69,18 @@ case class Workbook(
     }
   }.toMap
 
+  /** The study mode's questions on each numbered task, by the element id of its box: a container, a selection, or each
+    * level's variant of a task per level.
+    */
+  lazy val taskSurveys: Map[ElementId, TaskSurvey] = sections.flatMap(_.tasks).flatMap {
+    case levels: LevelVariants => levels.variants.map(_.element)
+    case task => Seq(task)
+  }.collect { case box: (ExerciseContainer | ExerciseSelection) => box.elementId -> TaskSurvey.on(box.elementId) }.toMap
+
+  /** Every interaction whose answers are kept for this workbook: its own and those of its [[taskSurveys]]. */
+  lazy val interactionsWithAnswers: Seq[WorkbookInteractionElement[? <: InteractionFormat]] =
+    allContainedInteractionsById.values.toSeq ++ taskSurveys.values.flatMap(_.interactions)
+
   override val associatedFactory: WorkbookElementFactory[? <: WorkbookElement] = Workbook.factory
 
   /** Every task offered per level has one variant for each level the workbook offers, and only such a workbook has any. */
@@ -96,7 +108,7 @@ case class Workbook(
   require(downloadProblems.isEmpty, s"Workbook $elementId has sketch downloads it cannot resolve: ${downloadProblems.mkString("; ")}")
 
   /** What the workbook's derived content refers to; every reference holds. */
-  lazy val contentReferences: ContentReferences = ContentReferences(allChildrenFullSubtree)
+  lazy val contentReferences: ContentReferences = ContentReferences(allChildrenFullSubtree, allContainedInteractionsById)
   require(contentReferences.problems.isEmpty, s"Workbook $elementId shows content it cannot resolve: ${contentReferences.problems.mkString("; ")}")
 
 
@@ -113,7 +125,10 @@ object Workbook {
       workbookTitle: LanguageMapContentId,
       languages: LanguageConfig,
       levels: LevelConfig = LevelConfig.none
-  ) derives ReadWriter
+  ) derives ReadWriter {
+    /** The named authors as the workbook's title bar and the workbook editor show them, separated by commas. */
+    def authorNames: String = author.map(_.name).filter(_.nonEmpty).toSeq.sorted.mkString(", ")
+  }
 
 
   lazy val factory: WorkbookElementFactory[Workbook] = new WorkbookElementFactory[Workbook]() {

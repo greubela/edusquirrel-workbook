@@ -42,6 +42,9 @@ case class HomepageSignalInfo(fullInfo: FullInfo) {
   lazy val teacherMode: Signal[Boolean] =
     user.map(_.exists(AccountStatus.usesTeacherMode(_, Instant.now()))).distinct
 
+  /** Whether the workbook asks the study mode's questions after each task ([[it.evadid.workbook.session.user.UserConfig.studyMode]]). */
+  lazy val studyMode: Signal[Boolean] = user.map(_.exists(_.config.studyMode)).distinct
+
   /** The languages the open workbook offers; the default human languages without a workbook. */
   lazy val languageConfig: StrictSignal[LanguageConfig] = baseSignal.mapLazy(_.workbookInfo.fold(
     LanguageConfig(fullInfo.defaults.defaultLanguagesAvailable))(_.loadedWorkbook.metadata.languages))

@@ -16,7 +16,7 @@ import munit.FunSuite
 /** The block editor's templates: each is a shared construct that converts to every language and runs. */
 class BeBlockLibrarySpec extends FunSuite {
   private def intrinsics(expression: BeExpression): Set[BeIntrinsic] =
-    expression.subtree.collect { case call: BeFunctionCall => call.funcDef.intrinsic }.flatten.toSet
+    expression.subtree.collect { case call: BeFunctionCall => call.signature.intrinsic }.flatten.toSet
 
   test("the value templates cover lists and for-each") {
     val templates = BeBlockLibrary.values.templates.map(_.statement)

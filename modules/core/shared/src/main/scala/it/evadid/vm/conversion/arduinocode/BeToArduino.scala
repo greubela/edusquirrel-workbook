@@ -1,13 +1,16 @@
 package it.evadid.vm.conversion.arduinocode
 
+import it.evadid.vm.code.defining.{
+  BeAttributeSignature, BeDefineClass, BeDefineFunction, BeDefineVariable, BeDependency, BeFunctionKind,
+  BeFunctionSignature, BeIntrinsic
+}
 import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, HumanLanguage}
 import it.evadid.core.util.text.CodeStringBuilderMutable
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeDependency, BeIntrinsic}
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment, ProgrammingConversionException}
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
-import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, BeClassReference, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeUseValue}
+import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeClassReference, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeUseValue}
 import it.evadid.vm.conversion.intrinsics.{ArduinoIntrinsics, IntrinsicSpellings, OperatorIntrinsics, SystemIntrinsics, TextIntrinsics}
 import it.evadid.vm.conversion.cfamily.{FlooredRemainder, CountingLoops, WholeDivision}
 import it.evadid.vm.conversion.layer.LayoutStyle
@@ -68,7 +71,9 @@ private[vm] object BeToArduino {
 
     private def variableName(variable: BeDefineVariable): String = entityName(variable.name)
 
-    private def functionName(definition: BeDefineFunction): String = entityName(definition.functionTypeInfo.displayName)
+    private def attributeName(attribute: BeAttributeSignature): String = entityName(attribute.name)
+
+    private def functionName(function: BeFunctionSignature): String = entityName(function.name)
 
     /** A struct's name as its type is spelled ([[BeDataType.ClassType]]). */
     private def structName(name: BeEntityName): String = BeDataType.ClassType(name).formatTypeForDisplay.getInLanguage(ArduinoC)
@@ -80,12 +85,12 @@ private[vm] object BeToArduino {
     def sketch(whole: BeStartProgram): String = {
       val (program, entryBody) = EntryFunction.split(whole)
       val layout = ModuleLayout.of(program)
-      val ownFunctions = layout.module.collect { case definition: BeDefineFunction => functionName(definition) }.toSet
+      val ownFunctions = layout.module.collect { case definition: BeDefineFunction => functionName(definition.signature) }.toSet
 
       // The calls of the program's own `setup` and `loop` that end it (its module code or its entry function's body)
       // are its start.
       def isStart(statement: BeExpression, name: String) = statement match {
-        case call: BeFunctionCall => call.target.isInstanceOf[BeCallTarget.Function] && call.arguments.isEmpty && functionName(call.funcDef) == name &&
+        case call: BeFunctionCall => call.signature.owner.isEmpty && call.arguments.isEmpty && functionName(call.signature) == name &&
           ownFunctions(name)
         case _ => false
       }
@@ -105,10 +110,7 @@ private[vm] object BeToArduino {
 
       def pure(value: BeExpression) = value.subtree.forall {
         case BeUseValue(BeUseValueReference(_), _) => false
-        case call: BeFunctionCall => call.target match {
-          case BeCallTarget.Constructor(_) => true
-          case _ => call.isOperator || call.funcDef.intrinsic.nonEmpty
-        }
+        case call: BeFunctionCall => call.signature.isConstructor || call.isOperator || call.signature.intrinsic.nonEmpty
         case _ => true
       }
 
@@ -259,7 +261,7 @@ private[vm] object BeToArduino {
       val name = variableName(variable)
       (variable.variableType, initial) match {
         case (_, None) => typed(variable.variableType, name)
-        case (BeDataType.ListType(element), Some(call: BeFunctionCall)) => call.funcDef.intrinsic match {
+        case (BeDataType.ListType(element), Some(call: BeFunctionCall)) => call.signature.intrinsic match {
           case Some(BeIntrinsic.ListOf) => s"${typed(variable.variableType, name)} = {${call.arguments.map(number(_, element, scope)).mkString(", ")}}"
           case Some(BeIntrinsic.ListFilled) => call.arguments match {
             case Seq(BeUseValue(BeDataValueLiteral(length), _), filler) if length.toIntOption.nonEmpty && isZero(filler) =>
@@ -269,8 +271,8 @@ private[vm] object BeToArduino {
           case _ => noForm("a list other than of its items or of zeros")
         }
         case (_: BeDataType.ListType, _) => noForm("a list other than of its items or of zeros")
-        case (_, Some(call: BeFunctionCall)) if call.target.isInstanceOf[BeCallTarget.Constructor] =>
-          s"${typed(variable.variableType, name)} = {${call.funcDef.inputs.map(input => value(call.parameterValueMap(input), scope)).mkString(", ")}}"
+        case (_, Some(call: BeFunctionCall)) if call.signature.isConstructor =>
+          s"${typed(variable.variableType, name)} = {${call.signature.inputs.map(input => value(call.parameterValueMap(input), scope)).mkString(", ")}}"
         case (dataType, Some(assigned)) => s"${typed(dataType, name)} = ${number(assigned, dataType, scope)}"
       }
     }
@@ -281,34 +283,34 @@ private[vm] object BeToArduino {
     }
 
     private def function(function: BeDefineFunction, scope: Scope): String = {
-      val info = function.functionTypeInfo
-      if info.isMethodInClass.nonEmpty || info.isNamed.isEmpty then noForm("a method")
-      val result = function.outputs.map(_.variableType).getOrElse(BeDataType.Unit)
+      val signature = function.signature
+      if signature.owner.nonEmpty then noForm("a method")
+      val result = signature.resultType
       if result.isInstanceOf[BeDataType.ListType] then noForm("a function returning a list")
-      val parameters = function.inputs.map(input => typed(input.variableType, variableName(input))).mkString(", ")
-      val inner = Scope(scope.declared ++ function.inputs.map(variableName), Some(result))
-      block(s"${typeName(result)} ${functionName(function)}($parameters) {", function.body, inner)
+      val parameters = signature.inputs.map(input => typed(input.variableType, variableName(input))).mkString(", ")
+      val inner = Scope(scope.declared ++ signature.inputs.map(variableName), Some(result))
+      block(s"${typeName(result)} ${functionName(signature)}($parameters) {", function.body, inner)
     }
 
-    /** A class of fields set by its only method, a constructor taking each field, as a struct of its fields in the
+    /** A class without methods, whose fields its constructor sets from a parameter each, as a struct of its fields in the
       * constructor's order (the order its initializer lists give them).
       */
     private def struct(owner: BeDefineClass): String = {
-      val byName = owner.attributes.map(field => variableName(field) -> field).toMap
-      val ordered = owner.methods match {
-        case Nil => Some(owner.attributes)
-        case List(constructor) if constructor.functionTypeInfo.funcType == BeDefineFunction.Constructor =>
-          val assigned = constructor.body.body.zip(constructor.inputs).collect {
-            case (BeAssignMember(BeCurrentInstance(_), member, BeUseValue(BeUseValueReference(parameter), _)), input)
-              if variableName(parameter) == variableName(input) && member.variableType == input.variableType => variableName(member)
+      val byName = owner.attributes.map(field => attributeName(field.signature) -> field).toMap
+      val ordered = if owner.methods.nonEmpty then None else owner.constructor match {
+        case None => Some(owner.attributes)
+        case Some(constructor) =>
+          val inputs = constructor.signature.inputs
+          val assigned = constructor.body.body.zip(inputs).collect {
+            case (BeAssignMember(BeCurrentInstance(_), attribute, BeUseValue(BeUseValueReference(parameter), _)), input)
+              if variableName(parameter) == variableName(input) && attribute.attributeType == input.variableType => attributeName(attribute)
           }
-          Option.when(assigned.size == constructor.body.body.size && assigned.size == constructor.inputs.size && assigned.toSet == byName.keySet &&
+          Option.when(assigned.size == constructor.body.body.size && assigned.size == inputs.size && assigned.toSet == byName.keySet &&
             assigned.distinct.size == assigned.size)(assigned.map(byName))
-        case _ => None
       }
       val fields = ordered.filter(_ => owner.staticAttributes.isEmpty && owner.attributes.forall(_.initValue.isEmpty))
         .getOrElse(noForm(s"the class ${structName(owner.name)}"))
-      val members = fields.map(field => s"${typed(field.variableType, variableName(field))};")
+      val members = fields.map(field => s"${typed(field.signature.attributeType, attributeName(field.signature))};")
       s"struct ${structName(owner.name)} {${indentBody(members.mkString("\n"))}\n};"
     }
 
@@ -338,9 +340,9 @@ private[vm] object BeToArduino {
       case source: BeExpressionUnsupported => source.sourceFor(ArduinoC)
       case BeSingleLineComment(text) => s"// ${text.getInLanguage(humanLanguage)}"
       case BeMemberAccess(_: BeClassReference | _: BeCurrentInstance, _) => noForm("a class's own member")
-      case BeMemberAccess(receiver, member) => s"${operand(receiver, scope)}.${variableName(member)}"
+      case BeMemberAccess(receiver, member) => s"${operand(receiver, scope)}.${attributeName(member)}"
       case BeAssignMember(_: BeClassReference | _: BeCurrentInstance, _, _) => noForm("a class's own member")
-      case BeAssignMember(receiver, member, assigned) => s"${operand(receiver, scope)}.${variableName(member)} = ${number(assigned, member.variableType, scope)}"
+      case BeAssignMember(receiver, member, assigned) => s"${operand(receiver, scope)}.${attributeName(member)} = ${number(assigned, member.attributeType, scope)}"
       case BeUseValue(BeDataValueUnit(), _) => noForm("None")
       case BeUseValue(BeUseValueReference(variable), _) => variableName(variable)
       case BeUseValue(BeDataValueLiteral(raw@("True" | "False")), _) => raw.toLowerCase
@@ -351,21 +353,21 @@ private[vm] object BeToArduino {
       case other => node(other, scope)
     }
 
-    private def call(call: BeFunctionCall, scope: Scope): String = call.funcDef.intrinsic match {
+    private def call(call: BeFunctionCall, scope: Scope): String = call.signature.intrinsic match {
       case Some(intrinsic) if SystemFunctionality.intrinsics(intrinsic) => print(call, scope)
       case Some(intrinsic) if TextIntrinsics.intrinsics(intrinsic) => textOperation(call, scope)
-      case _ if ListFunctionality.isListOperation(call.funcDef) => listOperation(call, scope)
-      case Some(BeIntrinsic.Arduino) if ArduinoIntrinsics.constant(ArduinoC, call.funcDef).nonEmpty => ArduinoIntrinsics.constant(ArduinoC, call.funcDef).mkString
+      case _ if ListFunctionality.isListOperation(call.signature) => listOperation(call, scope)
+      case Some(BeIntrinsic.Arduino) if ArduinoIntrinsics.constant(ArduinoC, call.signature).nonEmpty => ArduinoIntrinsics.constant(ArduinoC, call.signature).mkString
       case Some(BeIntrinsic.Arduino) =>
-        val spelled = ArduinoFunctionality.operation(call.funcDef).get
+        val spelled = ArduinoFunctionality.operation(call.signature).get
         s"${spelled.arduino.mkString(".")}(${call.arguments.map(value(_, scope)).mkString(", ")})"
       case Some(BeIntrinsic.RandomInteger) => s"random(${value(call.arguments.head, scope)}, ${operandOf("+", 0, call.arguments(1), scope)} + 1)"
-      case Some(intrinsic) if builtins(intrinsic) => builtin(intrinsic, call.funcDef.universalName, call.arguments, scope)
+      case Some(intrinsic) if builtins(intrinsic) => builtin(intrinsic, call.signature.universalName, call.arguments, scope)
       case _ if call.isOperator => operator(call, scope)
-      case Some(_) => noForm(call.funcDef.universalName)
-      case None => call.target match {
-        case BeCallTarget.Function(definition) => s"${functionName(definition)}(${call.arguments.map(value(_, scope)).mkString(", ")})"
-        case BeCallTarget.Constructor(_) => noForm("a struct constructed outside a declaration")
+      case Some(_) => noForm(call.signature.universalName)
+      case None => call.signature.kind match {
+        case BeFunctionKind.Function(_) => s"${functionName(call.signature)}(${call.arguments.map(value(_, scope)).mkString(", ")})"
+        case BeFunctionKind.Constructor(_) => noForm("a struct constructed outside a declaration")
         case _ => noForm("a method")
       }
     }
@@ -374,7 +376,7 @@ private[vm] object BeToArduino {
       * text, as Java joins them. Arduino C has no error stream.
       */
     private def print(call: BeFunctionCall, scope: Scope): String = {
-      val printer = IntrinsicSpellings.spelling(ArduinoC, Seq(SystemIntrinsics.sharedName(call.funcDef.intrinsic.get)), 1)
+      val printer = IntrinsicSpellings.spelling(ArduinoC, Seq(SystemIntrinsics.sharedName(call.signature.intrinsic.get)), 1)
         .fold(noForm("printing to the error stream"))(_.mkString("."))
       call.arguments match {
         case Seq() => s"$printer()"
@@ -393,7 +395,7 @@ private[vm] object BeToArduino {
 
     private def textOperation(call: BeFunctionCall, scope: Scope): String = {
       val receiver = operand(call.arguments.head, scope)
-      val intrinsic = call.funcDef.intrinsic.get
+      val intrinsic = call.signature.intrinsic.get
       // The methods Arduino's String has, from the table the binder reads ([[IntrinsicSpellings.methodName]]).
       IntrinsicSpellings.methodName(ArduinoC, intrinsic, call.arguments.size - 1).map(name =>
         s"$receiver.$name(${call.arguments.tail.map(value(_, scope)).mkString(", ")})").getOrElse(intrinsic match {
@@ -404,9 +406,9 @@ private[vm] object BeToArduino {
     }
 
     private def listOperation(call: BeFunctionCall, scope: Scope): String = {
-      def list = operand(call.target.receiver.get, scope)
+      def list = operand(call.receiver.get, scope)
 
-      (call.funcDef.intrinsic.get, call.arguments) match {
+      (call.signature.intrinsic.get, call.arguments) match {
         case (BeIntrinsic.ListGet, Seq(position)) => s"$list[${value(position, scope)}]"
         case (BeIntrinsic.ListSet, Seq(position, assigned)) => s"$list[${value(position, scope)}] = ${value(assigned, scope)}"
         case _ => noForm("this list operation")
@@ -430,7 +432,7 @@ private[vm] object BeToArduino {
     }
 
     private def operator(call: BeFunctionCall, scope: Scope): String = {
-      val symbol = call.funcDef.universalName
+      val symbol = call.signature.universalName
       val values = call.arguments
 
       // C binds `!` tighter than comparisons and `&&` tighter than `||`.

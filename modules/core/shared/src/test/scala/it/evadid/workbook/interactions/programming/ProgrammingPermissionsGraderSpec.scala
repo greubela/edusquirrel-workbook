@@ -1,6 +1,6 @@
 package it.evadid.workbook.interactions.programming
 
-import it.evadid.vm.code.defining.BeCallableReference
+import it.evadid.vm.code.defining.BeReference
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.workbook.abstractions.ExecutionContextInformation
@@ -14,15 +14,15 @@ import upickle.default.*
 
 class ProgrammingPermissionsGraderSpec extends FunSuite {
   private val dependencies = Set(KnownDependencies.turtle, KnownDependencies.system)
-  private val forwardOnly = ProgrammingEditorConfig(allowedCommands = Some(Set(BeCallableReference.turtle("forward"))))
+  private val forwardOnly = ProgrammingEditorConfig(allowedCommands = Some(Set(BeReference.turtle("forward"))))
 
   private def state(code: String, java: Boolean = false): ProgrammingState =
     ProgrammingState.fromRaw(code, if java then Java else Python, dependencies)
 
   test("configuration round-trips with canonical callable identities rather than source spellings") {
     assertEquals(read[ProgrammingEditorConfig](write(forwardOnly)), forwardOnly)
-    assertEquals(BeCallableReference.turtle("fd"), BeCallableReference.turtle("forward"))
-    assertEquals(forwardOnly.availableFunctions.map(BeCallableReference.of), Seq(BeCallableReference.turtle("forward")))
+    assertEquals(BeReference.turtle("fd"), BeReference.turtle("forward"))
+    assertEquals(forwardOnly.availableFunctions.map(_.signature.reference), Seq(BeReference.turtle("forward")))
     intercept[IllegalArgumentException](forwardOnly.copy(allowedLanguages = Nil))
     intercept[IllegalArgumentException](forwardOnly.copy(allowedLanguages = Seq(Java, Java)))
   }
@@ -87,7 +87,7 @@ class ProgrammingPermissionsGraderSpec extends FunSuite {
     val reordered = ProgrammingPermissionsGrader(config.copy(allowedDependencies = config.allowedDependencies.reverse), "same")
     assertEquals(original.key, reordered.key)
     val differentLimits = config.copy(allowedLanguages = Seq(Java),
-      maxCommandUsage = MaxCommandUsage(occurrencesInCode = Map(BeCallableReference.turtle("forward") -> 0)))
+      maxCommandUsage = MaxCommandUsage(occurrencesInCode = Map(BeReference.turtle("forward") -> 0)))
     assertEquals(original.key, ProgrammingPermissionsGrader(differentLimits, "same").key)
     assertNotEquals(original.key, ProgrammingPermissionsGrader(config.copy(allowedStructures = Set.empty), "same").key)
     assertEquals(read[ProgrammingPermissionsGrader](write(original)).key, original.key)

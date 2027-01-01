@@ -22,6 +22,16 @@ sealed trait BeDataType {
 
   def isValidLiteral(valueStr: String): Boolean
 
+  /** The classes this type names, a collection's in its items' types. */
+  final def classes: Set[BeEntityName] = this match {
+    case BeDataType.ClassType(name) => Set(name)
+    case BeDataType.ListType(element) => element.classes
+    case BeDataType.SetType(element) => element.classes
+    case BeDataType.DictType(key, value) => key.classes ++ value.classes
+    case BeDataType.BeUnionAllowedTypes(types) => types.flatMap(_.classes).toSet
+    case _ => Set.empty
+  }
+
 }
 
 

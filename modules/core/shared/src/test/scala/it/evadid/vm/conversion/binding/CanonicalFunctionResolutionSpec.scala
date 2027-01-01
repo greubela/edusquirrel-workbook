@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.binding
 
+import it.evadid.vm.code.defining.{BeFunctionKind, BeFunctionSignature, BeIntrinsic}
 import it.evadid.vm.state.ProgramFixtures
 
 import it.evadid.vm.conversion.ProgrammingStateConverter
@@ -16,8 +17,7 @@ import it.evadid.vm.conversion.intrinsics.{IntrinsicSpellings, SystemIntrinsics,
 import it.evadid.core.datastructures.language.AppLanguage.{English, German}
 import it.evadid.vm.execution.turtle.{TurtleCommand, TurtleStitchMode}
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.defining.{BeDefineFunction, BeIntrinsic}
-import it.evadid.vm.code.usage.{BeCallTarget, BeFunctionCall}
+import it.evadid.vm.code.usage.{BeFunctionCall}
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.vm.types.{BeChildInfo, BeChildRole, BeDataType, BeScope}
 import munit.FunSuite
@@ -30,16 +30,16 @@ class CanonicalFunctionResolutionSpec extends FunSuite {
       .collect { case call: BeFunctionCall => call }.toList
   }
 
-  private def name(call: BeFunctionCall): String = call.funcDef.universalName
+  private def name(call: BeFunctionCall): String = call.signature.universalName
 
-  private def method(name: String): Option[BeDefineFunction] = IntrinsicSpellings.named(name).flatMap(_.definition)
+  private def method(name: String): Option[BeFunctionSignature] = IntrinsicSpellings.named(name).flatMap(_.definition)
 
   test("text and entity aliases reuse the prepared turtle names and methods") {
     val forward = method("forward").get
     List("fd", "forward", "turtle.fd", "Turtle.forward").foreach { alias =>
-      assert(IntrinsicSpellings.named(alias).get.name eq forward.functionTypeInfo.displayName)
+      assert(IntrinsicSpellings.named(alias).get.name eq forward.name)
       assert(method(alias).get eq forward)
-      assert(TurtleIntrinsics.canonical(BeEntityName.fromLiteral(alias)) eq forward.functionTypeInfo.displayName)
+      assert(TurtleIntrinsics.canonical(BeEntityName.fromLiteral(alias)) eq forward.name)
     }
     assertEquals(IntrinsicSpellings.named("turtle.turnRight").map(_.name.universalInterpretation()), Some("right"))
     List("robot.forward", "my_turtle.fd", "unknown", "turtle.forward.extra").foreach { unknown =>
@@ -50,8 +50,8 @@ class CanonicalFunctionResolutionSpec extends FunSuite {
   test("typed commands share one turtle definition") {
     val cls = TurtleOperations.turtleClass
     cls.methods.foreach { turtleMethod =>
-      assert(method(turtleMethod.universalName).get eq turtleMethod)
-      assert(turtleMethod.functionTypeInfo.isMethodInClass.nonEmpty)
+      assert(method(turtleMethod.signature.universalName).get eq turtleMethod.signature)
+      assert(turtleMethod.signature.owner.nonEmpty)
     }
     assert(TurtleCommand.Forward(1).name eq IntrinsicSpellings.named("fd").get.name)
     assert(TurtleStitchMode.Running.name eq IntrinsicSpellings.named("running_stitch").get.name)
@@ -75,8 +75,8 @@ class CanonicalFunctionResolutionSpec extends FunSuite {
     val parsed = calls("fd(10)\nturtle.forward(20)\nrt(90)")
     assertEquals(parsed.map(name).sorted, List("forward", "forward", "right"))
     parsed.foreach { call =>
-      assert(call.funcDef eq method(name(call)).get)
-      assertEquals(call.funcDef.inputs.map(_.variableType), List(BeDataType.Numeric))
+      assert(call.signature eq method(name(call)).get)
+      assertEquals(call.signature.inputs.map(_.variableType), List(BeDataType.Numeric))
     }
   }
 
@@ -85,25 +85,25 @@ class CanonicalFunctionResolutionSpec extends FunSuite {
     val userCalls = parsed.filter(call => name(call) == "fd")
     assertEquals(userCalls.size, 3)
     assert(!parsed.exists(call => name(call) == "forward"))
-    assert(userCalls.forall(_.funcDef.functionTypeInfo.isMethodInClass.isEmpty))
+    assert(userCalls.forall(_.signature.owner.isEmpty))
   }
 
   test("source classes and callable parameters shadow qualified and cached turtle names") {
     val sourceClass = calls("Turtle.forward(1)\nclass Turtle:\n    @staticmethod\n    def forward(n):\n        pass")
     assert(sourceClass.exists(call => name(call) == "forward"))
-    assert(sourceClass.forall(call => !TurtleOperations.isTurtleMethod(call.funcDef)))
+    assert(sourceClass.forall(call => !TurtleOperations.isTurtleMethod(call.signature)))
     val parsed = calls("fd(1)\ndef apply(fd):\n    fd(2)\nfd(3)")
     assertEquals(parsed.map(name).sorted, List("fd", "forward", "forward"))
   }
 
   test("explicit supplied definitions retain their multilingual names") {
     val translated = BeEntityName.fromMapInCodeNotation(Map(English -> "advance", German -> "vorwärts"))
-    val definition = BeDefineFunction(Nil, None, BeExpression.pass, BeDefineFunction.functionInfo(translated))
+    val definition = BeFunctionSignature.function(translated, Nil)
     val context = SymbolTable.ParseContext.initial(SymbolTable.CurrentlyKnownStructures.fromKnown(
       Seq(SymbolTable.KnownStructure.Function("fd", definition))), KnownDependencies.libraries)
     val (resolved, _) = context.resolveFunction("fd", 0)
     assert(resolved eq definition)
-    assertEquals(resolved.functionTypeInfo.displayName.getNameIn(German, NamingStyle.SnakeCase), "vorwärts")
+    assertEquals(resolved.name.getNameIn(German, NamingStyle.SnakeCase), "vorwärts")
   }
 
   test("system printing aliases share a canonical name while user printing definitions remain user-owned") {
@@ -111,9 +111,9 @@ class CanonicalFunctionResolutionSpec extends FunSuite {
       assert(IntrinsicSpellings.named(alias).get.name eq SystemIntrinsics.print)
     }
     val parsed = calls("print(1)\nprintln(2)\nSystem.out.println(3)")
-    assert(parsed.forall(_.funcDef.intrinsic.contains(BeIntrinsic.Print)))
-    assert(parsed.forall(_.target.isInstanceOf[BeCallTarget.StaticMethod]))
-    assert(parsed.forall(_.funcDef.functionTypeInfo.isMethodInClass.exists(_.name.universalInterpretation() == "SystemFunctionality")))
+    assert(parsed.forall(_.signature.intrinsic.contains(BeIntrinsic.Print)))
+    assert(parsed.forall(_.signature.kind.isInstanceOf[BeFunctionKind.StaticMethod]))
+    assert(parsed.forall(_.signature.owner.exists(_.name.universalInterpretation() == "SystemFunctionality")))
     val userCalls = calls("def println(n):\n    println(n)\nprintln(1)")
     assertEquals(userCalls.map(name), List("println", "println"))
   }
@@ -128,7 +128,7 @@ class CanonicalFunctionResolutionSpec extends FunSuite {
   test("a user class named turtle cannot acquire native library semantics") {
     val parsed = calls("class turtle:\n    @staticmethod\n    def forward(n: float):\n        pass\nturtle.forward(5)\n")
     assertEquals(parsed.size, 1)
-    assert(!TurtleOperations.isTurtleMethod(parsed.head.funcDef))
+    assert(!TurtleOperations.isTurtleMethod(parsed.head.signature))
   }
 
   test("printing aliases and user print functions keep separate semantics through Java") {

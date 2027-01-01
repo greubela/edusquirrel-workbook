@@ -1,30 +1,44 @@
 package it.evadid.vm.code.defining
 
-import it.evadid.core.datastructures.language.*
-import it.evadid.core.datastructures.language.AppLanguage.*
-import it.evadid.vm.code.controlStructures.BeSequence
 import it.evadid.vm.code.abstractions.{BeDefineStructure, BeExpression}
 import it.evadid.vm.code.tree.{BeExpressionNode, BeExpressionReference}
 import it.evadid.vm.io.BeExpressionStructureInfo
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.static.BeExpressionStaticInformation
 import it.evadid.vm.types.*
-import upickle.default.*
 
-/** A class: instance `attributes` (one per object), `methods` (instance methods, static methods and the constructor) and
-  * `staticAttributes`, one variable each for the whole class (Java `static int count = 3;`, a Python class attribute that
-  * no method assigns through `self`). Code reads and assigns a static attribute through the class, as
-  * `BeMemberAccess(BeClassReference(owner), attribute)`, also inside the class. A class is package-visible unless
-  * declared otherwise (Java's `public class`).
+/** A class: instance `attributes` (one per object), its `constructor`, if it declares one (without, its objects are made
+  * without values), `methods` (instance and static methods) and `staticAttributes`, one variable each for the whole class
+  * (Java `static int count = 3;`, a Python class attribute that no method assigns through `self`). Code reads and assigns
+  * a static attribute through the class, as `BeMemberAccess(BeClassReference(owner), attribute)`, also inside the class. A
+  * class is package-visible unless declared otherwise (Java's `public class`).
   */
 case class BeDefineClass(
     name: BeEntityName,
-    attributes: List[BeDefineVariable],
-    methods: List[BeDefineFunction],
-    staticAttributes: List[BeDefineVariable] = Nil,
+    attributes: List[BeDefineAttribute] = Nil,
+    constructor: Option[BeDefineFunction] = None,
+    methods: List[BeDefineFunction] = Nil,
+    staticAttributes: List[BeDefineAttribute] = Nil,
     visibility: BeVisibility = BeVisibility.Package
-)
-  extends BeDefineStructure derives upickle.default.ReadWriter {
+) extends BeDefineStructure {
+
+  def reference: BeReference.OfClass = BeReference.OfClass(name)
+
+  /** Its constructor and methods. */
+  def functions: List[BeDefineFunction] = constructor.toList ++ methods
+
+  /** This class with the constructor and methods `functions`; of several constructors, the last. */
+  def withFunctions(functions: Seq[BeDefineFunction]): BeDefineClass = {
+    val (constructors, others) = functions.toList.partition(_.signature.isConstructor)
+    copy(constructor = constructors.lastOption, methods = others)
+  }
+
+  /** Its attributes, those of its objects and its own. */
+  def allAttributes: List[BeDefineAttribute] = attributes ++ staticAttributes
+
+  /** How an object of this class is made. */
+  def construction: BeFunctionSignature =
+    constructor.map(_.signature).getOrElse(BeFunctionSignature(BeFunctionKind.Constructor(reference), Nil, None))
 
   override def definedClasses: List[BeDefineClass] = List(this)
 
@@ -35,48 +49,26 @@ case class BeDefineClass(
   }
 
   override lazy val structureInfo: BeExpressionStructureInfo[?] = new BeExpressionStructureInfo[BeDefineClass](this) {
-    override def withReplacedChildren(newChildren: Map[BeChildRole, BeExpression]): BeDefineClass = copy(
-      attributes = attributes.zipWithIndex.map((attribute, index) =>
-        newChildren.get(BeChildRole.AttributeInClass(index)).collect { case replacement: BeDefineVariable => replacement }.getOrElse(attribute)
-      ),
-      methods = methods.zipWithIndex.map((method, index) =>
-        newChildren.get(BeChildRole.MethodInClass(index)).collect { case replacement: BeDefineFunction => replacement }.getOrElse(method)
-      ),
-      staticAttributes = staticAttributes.zipWithIndex.map((attribute, index) =>
-        newChildren.get(BeChildRole.StaticAttributeInClass(index)).collect { case replacement: BeDefineVariable => replacement }.getOrElse(attribute)
-      )
-    )
+    override def withReplacedChildren(newChildren: Map[BeChildRole, BeExpression]): BeDefineClass = {
+      def attribute(role: BeChildRole, current: BeDefineAttribute) =
+        newChildren.get(role).collect { case replacement: BeDefineAttribute => replacement }.getOrElse(current)
+
+      def function(role: BeChildRole, current: BeDefineFunction) =
+        newChildren.get(role).collect { case replacement: BeDefineFunction => replacement }.getOrElse(current)
+
+      copy(
+        attributes = attributes.zipWithIndex.map((current, index) => attribute(BeChildRole.AttributeInClass(index), current)),
+        constructor = constructor.map(function(BeChildRole.ConstructorInClass, _)),
+        methods = methods.zipWithIndex.map((current, index) => function(BeChildRole.MethodInClass(index), current)),
+        staticAttributes = staticAttributes.zipWithIndex.map((current, index) => attribute(BeChildRole.StaticAttributeInClass(index), current)))
+    }
 
     override def getChildrenAndExtension(myScope: BeScope): Seq[BeExpressionNode] =
-      attributes.zipWithIndex.map((attribute, index) =>
-        BeExpressionReference(BeChildInfo(BeChildRole.AttributeInClass(index), myScope), attribute)
-      ) ++ staticAttributes.zipWithIndex.map((attribute, index) =>
-        BeExpressionReference(BeChildInfo(BeChildRole.StaticAttributeInClass(index), myScope), attribute)
-      ) ++ methods.zipWithIndex.map((method, index) =>
-        BeExpressionReference(BeChildInfo(BeChildRole.MethodInClass(index), myScope), method)
-      )
+      (attributes.zipWithIndex.map((attribute, index) => BeChildRole.AttributeInClass(index) -> attribute) ++
+        staticAttributes.zipWithIndex.map((attribute, index) => BeChildRole.StaticAttributeInClass(index) -> attribute) ++
+        constructor.map(BeChildRole.ConstructorInClass -> _) ++
+        methods.zipWithIndex.map((method, index) => BeChildRole.MethodInClass(index) -> method))
+        .map((role, child) => BeExpressionReference(BeChildInfo(role, myScope), child))
   }
 
-
-}
-
-object BeDefineClass {
-  case class MethodSignature(name: BeEntityName, inputs: List[BeDefineVariable], output: Option[BeDefineVariable]) derives upickle.default.ReadWriter
-
-  def apply(name: LanguageMap[HumanLanguage], attributes: List[BeDefineVariable], methods: List[BeDefineFunction]): BeDefineClass =
-    BeDefineClass(BeEntityName.fromMapInCodeNotation(name), attributes, methods)
-
-
-  def withMethods(name: BeEntityName, attributes: List[BeDefineVariable], methodSignatures: List[MethodSignature]): BeDefineClass = {
-    val ownerInfoClass = BeDefineClass(name, attributes, Nil)
-    val methods = methodSignatures.map { signature =>
-      BeDefineFunction(
-        signature.inputs,
-        signature.output,
-        BeSequence.optionalBody(List(BeExpression.pass)),
-        BeDefineFunction.methodFunctionInfo(ownerInfoClass, signature.name)
-      )
-    }
-    BeDefineClass(name, attributes, methods)
-  }
 }

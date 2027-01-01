@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.intrinsics
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, ProgrammingLanguage}
-import it.evadid.vm.code.defining.{BeDefineFunction, BeIntrinsic}
+import it.evadid.vm.code.defining.{BeFunctionSignature, BeIntrinsic}
 import it.evadid.vm.modules.SetFunctionality
 import it.evadid.vm.types.BeDataType
 import it.evadid.vm.code.abstractions.BeExpression
@@ -25,7 +25,7 @@ private[vm] object SetIntrinsics extends IntrinsicTheme {
         case _ => None
       }))
 
-  override def signature(intrinsic: BeIntrinsic, receiver: BeDataType): Option[BeDefineFunction] = receiver match {
+  override def signature(intrinsic: BeIntrinsic, receiver: BeDataType): Option[BeFunctionSignature] = receiver match {
     case BeDataType.SetType(element) => Some(SetFunctionality.method(intrinsic, element))
     case _ => None
   }

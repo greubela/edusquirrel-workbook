@@ -15,82 +15,77 @@
                   "body": [
                     {
                       "$type": "BeDefineFunction",
-                      "inputs": [],
-                      "outputs": null,
+                      "signature": {
+                        "kind": {
+                          "$type": "Function",
+                          "functionName": {
+                            "$type": "BeEntityNamePartsBased",
+                            "languageMapWithPartsString": [
+                              [
+                                "AllLanguages",
+                                "main"
+                              ]
+                            ]
+                          }
+                        },
+                        "inputs": []
+                      },
                       "body": {
                         "body": [
                           {
                             "$type": "BeFunctionCall",
-                            "target": {
-                              "$type": "StaticMethod",
-                              "definition": {
-                                "inputs": [
-                                  {
-                                    "name": {
-                                      "$type": "BeEntityNamePartsBased",
-                                      "languageMapWithPartsString": [
-                                        [
-                                          "AllLanguages",
-                                          "distance"
-                                        ]
-                                      ]
-                                    },
-                                    "variableType": "Numeric"
-                                  }
-                                ],
-                                "outputs": {
+                            "signature": {
+                              "kind": {
+                                "$type": "StaticMethod",
+                                "ownerClass": {
+                                  "$type": "OfClass",
                                   "name": {
                                     "$type": "BeEntityNamePartsBased",
                                     "languageMapWithPartsString": [
                                       [
                                         "AllLanguages",
-                                        "result"
+                                        "turtle"
                                       ]
                                     ]
-                                  },
-                                  "variableType": "Unit"
-                                },
-                                "body": {
-                                  "body": [
-                                    {
-                                      "$type": "BeSequence",
-                                      "body": [],
-                                      "sequenceInfo": {
-                                        "mustEvaluateTo": null
-                                      }
-                                    }
-                                  ],
-                                  "sequenceInfo": {
-                                    "mustEvaluateTo": null
                                   }
                                 },
-                                "functionTypeInfo": {
-                                  "isMethodInClass": {
-                                    "name": {
-                                      "$type": "BeEntityNamePartsBased",
-                                      "languageMapWithPartsString": [
-                                        [
-                                          "AllLanguages",
-                                          "turtle"
-                                        ]
-                                      ]
-                                    },
-                                    "attributes": [],
-                                    "methods": []
-                                  },
-                                  "isNamed": {
+                                "methodName": {
+                                  "$type": "BeEntityNamePartsBased",
+                                  "languageMapWithPartsString": [
+                                    [
+                                      "AllLanguages",
+                                      "forward"
+                                    ]
+                                  ]
+                                }
+                              },
+                              "inputs": [
+                                {
+                                  "name": {
                                     "$type": "BeEntityNamePartsBased",
                                     "languageMapWithPartsString": [
                                       [
                                         "AllLanguages",
-                                        "forward"
+                                        "distance"
                                       ]
                                     ]
                                   },
-                                  "funcType": "StaticMethod"
+                                  "variableType": "Numeric"
+                                }
+                              ],
+                              "output": {
+                                "name": {
+                                  "$type": "BeEntityNamePartsBased",
+                                  "languageMapWithPartsString": [
+                                    [
+                                      "AllLanguages",
+                                      "result"
+                                    ]
+                                  ]
                                 },
-                                "intrinsic": "Turtle"
-                              }
+                                "variableType": "Unit"
+                              },
+                              "intrinsic": "Turtle"
                             },
                             "parameterValueMap": [
                               [
@@ -119,76 +114,58 @@
                           },
                           {
                             "$type": "BeFunctionCall",
-                            "target": {
-                              "$type": "StaticMethod",
-                              "definition": {
-                                "inputs": [
-                                  {
-                                    "name": {
-                                      "$type": "BeEntityNamePartsBased",
-                                      "languageMapWithPartsString": [
-                                        [
-                                          "AllLanguages",
-                                          "distance"
-                                        ]
-                                      ]
-                                    },
-                                    "variableType": "Numeric"
-                                  }
-                                ],
-                                "outputs": {
+                            "signature": {
+                              "kind": {
+                                "$type": "StaticMethod",
+                                "ownerClass": {
+                                  "$type": "OfClass",
                                   "name": {
                                     "$type": "BeEntityNamePartsBased",
                                     "languageMapWithPartsString": [
                                       [
                                         "AllLanguages",
-                                        "result"
+                                        "turtle"
                                       ]
                                     ]
-                                  },
-                                  "variableType": "Unit"
-                                },
-                                "body": {
-                                  "body": [
-                                    {
-                                      "$type": "BeSequence",
-                                      "body": [],
-                                      "sequenceInfo": {
-                                        "mustEvaluateTo": null
-                                      }
-                                    }
-                                  ],
-                                  "sequenceInfo": {
-                                    "mustEvaluateTo": null
                                   }
                                 },
-                                "functionTypeInfo": {
-                                  "isMethodInClass": {
-                                    "name": {
-                                      "$type": "BeEntityNamePartsBased",
-                                      "languageMapWithPartsString": [
-                                        [
-                                          "AllLanguages",
-                                          "turtle"
-                                        ]
-                                      ]
-                                    },
-                                    "attributes": [],
-                                    "methods": []
-                                  },
-                                  "isNamed": {
+                                "methodName": {
+                                  "$type": "BeEntityNamePartsBased",
+                                  "languageMapWithPartsString": [
+                                    [
+                                      "AllLanguages",
+                                      "forward"
+                                    ]
+                                  ]
+                                }
+                              },
+                              "inputs": [
+                                {
+                                  "name": {
                                     "$type": "BeEntityNamePartsBased",
                                     "languageMapWithPartsString": [
                                       [
                                         "AllLanguages",
-                                        "forward"
+                                        "distance"
                                       ]
                                     ]
                                   },
-                                  "funcType": "StaticMethod"
+                                  "variableType": "Numeric"
+                                }
+                              ],
+                              "output": {
+                                "name": {
+                                  "$type": "BeEntityNamePartsBased",
+                                  "languageMapWithPartsString": [
+                                    [
+                                      "AllLanguages",
+                                      "result"
+                                    ]
+                                  ]
                                 },
-                                "intrinsic": "Turtle"
-                              }
+                                "variableType": "Unit"
+                              },
+                              "intrinsic": "Turtle"
                             },
                             "parameterValueMap": [
                               [
@@ -219,245 +196,24 @@
                         "sequenceInfo": {
                           "mustEvaluateTo": null
                         }
-                      },
-                      "functionTypeInfo": {
-                        "isMethodInClass": null,
-                        "isNamed": {
-                          "$type": "BeEntityNamePartsBased",
-                          "languageMapWithPartsString": [
-                            [
-                              "AllLanguages",
-                              "main"
-                            ]
-                          ]
-                        },
-                        "funcType": "Function"
                       }
                     },
                     {
                       "$type": "BeFunctionCall",
-                      "target": {
-                        "$type": "Function",
-                        "definition": {
-                          "inputs": [],
-                          "outputs": null,
-                          "body": {
-                            "body": [
-                              {
-                                "$type": "BeFunctionCall",
-                                "target": {
-                                  "$type": "StaticMethod",
-                                  "definition": {
-                                    "inputs": [
-                                      {
-                                        "name": {
-                                          "$type": "BeEntityNamePartsBased",
-                                          "languageMapWithPartsString": [
-                                            [
-                                              "AllLanguages",
-                                              "distance"
-                                            ]
-                                          ]
-                                        },
-                                        "variableType": "Numeric"
-                                      }
-                                    ],
-                                    "outputs": {
-                                      "name": {
-                                        "$type": "BeEntityNamePartsBased",
-                                        "languageMapWithPartsString": [
-                                          [
-                                            "AllLanguages",
-                                            "result"
-                                          ]
-                                        ]
-                                      },
-                                      "variableType": "Unit"
-                                    },
-                                    "body": {
-                                      "body": [
-                                        {
-                                          "$type": "BeSequence",
-                                          "body": [],
-                                          "sequenceInfo": {
-                                            "mustEvaluateTo": null
-                                          }
-                                        }
-                                      ],
-                                      "sequenceInfo": {
-                                        "mustEvaluateTo": null
-                                      }
-                                    },
-                                    "functionTypeInfo": {
-                                      "isMethodInClass": {
-                                        "name": {
-                                          "$type": "BeEntityNamePartsBased",
-                                          "languageMapWithPartsString": [
-                                            [
-                                              "AllLanguages",
-                                              "turtle"
-                                            ]
-                                          ]
-                                        },
-                                        "attributes": [],
-                                        "methods": []
-                                      },
-                                      "isNamed": {
-                                        "$type": "BeEntityNamePartsBased",
-                                        "languageMapWithPartsString": [
-                                          [
-                                            "AllLanguages",
-                                            "forward"
-                                          ]
-                                        ]
-                                      },
-                                      "funcType": "StaticMethod"
-                                    },
-                                    "intrinsic": "Turtle"
-                                  }
-                                },
-                                "parameterValueMap": [
-                                  [
-                                    {
-                                      "name": {
-                                        "$type": "BeEntityNamePartsBased",
-                                        "languageMapWithPartsString": [
-                                          [
-                                            "AllLanguages",
-                                            "distance"
-                                          ]
-                                        ]
-                                      },
-                                      "variableType": "Numeric"
-                                    },
-                                    {
-                                      "$type": "BeUseValue",
-                                      "value": {
-                                        "$type": "BeDataValueLiteral",
-                                        "literalString": "100"
-                                      },
-                                      "contextIfKnown": null
-                                    }
-                                  ]
-                                ]
-                              },
-                              {
-                                "$type": "BeFunctionCall",
-                                "target": {
-                                  "$type": "StaticMethod",
-                                  "definition": {
-                                    "inputs": [
-                                      {
-                                        "name": {
-                                          "$type": "BeEntityNamePartsBased",
-                                          "languageMapWithPartsString": [
-                                            [
-                                              "AllLanguages",
-                                              "distance"
-                                            ]
-                                          ]
-                                        },
-                                        "variableType": "Numeric"
-                                      }
-                                    ],
-                                    "outputs": {
-                                      "name": {
-                                        "$type": "BeEntityNamePartsBased",
-                                        "languageMapWithPartsString": [
-                                          [
-                                            "AllLanguages",
-                                            "result"
-                                          ]
-                                        ]
-                                      },
-                                      "variableType": "Unit"
-                                    },
-                                    "body": {
-                                      "body": [
-                                        {
-                                          "$type": "BeSequence",
-                                          "body": [],
-                                          "sequenceInfo": {
-                                            "mustEvaluateTo": null
-                                          }
-                                        }
-                                      ],
-                                      "sequenceInfo": {
-                                        "mustEvaluateTo": null
-                                      }
-                                    },
-                                    "functionTypeInfo": {
-                                      "isMethodInClass": {
-                                        "name": {
-                                          "$type": "BeEntityNamePartsBased",
-                                          "languageMapWithPartsString": [
-                                            [
-                                              "AllLanguages",
-                                              "turtle"
-                                            ]
-                                          ]
-                                        },
-                                        "attributes": [],
-                                        "methods": []
-                                      },
-                                      "isNamed": {
-                                        "$type": "BeEntityNamePartsBased",
-                                        "languageMapWithPartsString": [
-                                          [
-                                            "AllLanguages",
-                                            "forward"
-                                          ]
-                                        ]
-                                      },
-                                      "funcType": "StaticMethod"
-                                    },
-                                    "intrinsic": "Turtle"
-                                  }
-                                },
-                                "parameterValueMap": [
-                                  [
-                                    {
-                                      "name": {
-                                        "$type": "BeEntityNamePartsBased",
-                                        "languageMapWithPartsString": [
-                                          [
-                                            "AllLanguages",
-                                            "distance"
-                                          ]
-                                        ]
-                                      },
-                                      "variableType": "Numeric"
-                                    },
-                                    {
-                                      "$type": "BeUseValue",
-                                      "value": {
-                                        "$type": "BeDataValueLiteral",
-                                        "literalString": "100"
-                                      },
-                                      "contextIfKnown": null
-                                    }
-                                  ]
-                                ]
-                              }
-                            ],
-                            "sequenceInfo": {
-                              "mustEvaluateTo": null
-                            }
-                          },
-                          "functionTypeInfo": {
-                            "isMethodInClass": null,
-                            "isNamed": {
-                              "$type": "BeEntityNamePartsBased",
-                              "languageMapWithPartsString": [
-                                [
-                                  "AllLanguages",
-                                  "main"
-                                ]
+                      "signature": {
+                        "kind": {
+                          "$type": "Function",
+                          "functionName": {
+                            "$type": "BeEntityNamePartsBased",
+                            "languageMapWithPartsString": [
+                              [
+                                "AllLanguages",
+                                "main"
                               ]
-                            },
-                            "funcType": "Function"
+                            ]
                           }
-                        }
+                        },
+                        "inputs": []
                       },
                       "parameterValueMap": []
                     }
@@ -483,7 +239,7 @@
             "$type": "grading",
             "grader": "GraderReference(sha256:368a339053bc49de7b5b06f39bfc1411a4fe8586ba05b0f60df30aeacc9017b7)"
           },
-          "state": "StateReference(sha256:0728ed756af58156206a985b22808f397f18bac2213c71cb749bc4cdd52b8019)",
+          "state": "StateReference(sha256:c704acf69ae3f1d238e71761256111f3e477b39b14d0feab3c279d3f26eb4cb2)",
           "timestamp": "2026-11-28T12:00:00.123456790Z",
           "eventId": "00000000-0000-4000-8000-000000000002"
         },
@@ -494,7 +250,7 @@
               "$type": "grading",
               "grader": "GraderReference(sha256:368a339053bc49de7b5b06f39bfc1411a4fe8586ba05b0f60df30aeacc9017b7)"
             },
-            "state": "StateReference(sha256:0728ed756af58156206a985b22808f397f18bac2213c71cb749bc4cdd52b8019)",
+            "state": "StateReference(sha256:c704acf69ae3f1d238e71761256111f3e477b39b14d0feab3c279d3f26eb4cb2)",
             "outcome": {
               "$type": "Completed",
               "value": {
@@ -521,7 +277,7 @@
             "$type": "annotation",
             "format": "ProgramRun"
           },
-          "state": "StateReference(sha256:0728ed756af58156206a985b22808f397f18bac2213c71cb749bc4cdd52b8019)",
+          "state": "StateReference(sha256:c704acf69ae3f1d238e71761256111f3e477b39b14d0feab3c279d3f26eb4cb2)",
           "timestamp": "2026-11-28T12:00:00.123456793Z",
           "eventId": "00000000-0000-4000-8000-000000000005"
         },
@@ -532,7 +288,7 @@
               "$type": "annotation",
               "format": "ProgramRun"
             },
-            "state": "StateReference(sha256:0728ed756af58156206a985b22808f397f18bac2213c71cb749bc4cdd52b8019)",
+            "state": "StateReference(sha256:c704acf69ae3f1d238e71761256111f3e477b39b14d0feab3c279d3f26eb4cb2)",
             "outcome": {
               "$type": "Failed",
               "failure": {
@@ -728,14 +484,18 @@
                   "executedCalls": [
                     [
                       {
+                        "$type": "OfFunction",
                         "owner": {
-                          "$type": "BeEntityNamePartsBased",
-                          "languageMapWithPartsString": [
-                            [
-                              "AllLanguages",
-                              "turtle"
+                          "$type": "OfClass",
+                          "name": {
+                            "$type": "BeEntityNamePartsBased",
+                            "languageMapWithPartsString": [
+                              [
+                                "AllLanguages",
+                                "turtle"
+                              ]
                             ]
-                          ]
+                          }
                         },
                         "name": {
                           "$type": "BeEntityNamePartsBased",
@@ -746,9 +506,7 @@
                             ]
                           ]
                         },
-                        "parameterTypes": [
-                          "Numeric"
-                        ],
+                        "parameterCount": 1,
                         "intrinsic": "Turtle"
                       },
                       1

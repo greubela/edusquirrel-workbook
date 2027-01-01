@@ -183,7 +183,7 @@ private[conversion] object MemberCompletion {
         case Some(owner) => member(fields(owner, static = false), methods(owner, static = false), step)
         case None => step match {
           case Step.Name(name) => IntrinsicSpellings.attributesOf(here.language, dataType).find(_._1 == name).map(found => Receiver.Value(found._2))
-          case Step.Call(name) => IntrinsicSpellings.methodsOf(here.language, dataType).find(_._1 == name).flatMap(_._2.outputs)
+          case Step.Call(name) => IntrinsicSpellings.methodsOf(here.language, dataType).find(_._1 == name).flatMap(_._2.output)
             .map(output => Receiver.Value(output.variableType))
           case Step.Index => None
         }
@@ -254,7 +254,7 @@ private[conversion] object MemberCompletion {
       val scopes = here.scopes
       IntrinsicSpellings.attributesOf(here.language, dataType).map((name, value) => CodeCompletion(name, CodeCompletion.Kind.Field, scopes.typeName(value))) ++
         IntrinsicSpellings.methodsOf(here.language, dataType).map((name, method) => CodeCompletion(name, CodeCompletion.Kind.Method,
-          s"(${method.inputs.map(scopes.parameter).mkString(", ")})" + method.outputs.fold("")(output => s": ${scopes.typeName(output.variableType)}")))
+          s"(${method.inputs.map(scopes.parameter).mkString(", ")})" + method.output.fold("")(output => s": ${scopes.typeName(output.variableType)}")))
     }
   }
 }

@@ -95,7 +95,7 @@ class ConvertibleReadingSpec extends FunSuite {
   }
 
   test("a deployed GdP answer converts to its text read again, with a notice, only when asked") {
-    val answer = GdpDeployedProgram.DeployedAnswer(ConvertibleToProgrammingState.LegacySource.Text(javaMain, Java), turtle, "sha256:deployed")
+    val answer = GdpDeployedProgram.DeployedAnswer(javaMain, Java, turtle, "sha256:deployed")
     val pseudo = PseudoProgrammingState.of(answer)
     assertEquals(pseudo.hash, "sha256:deployed")
     assertEquals(pseudo.associatedLanguage, Java)

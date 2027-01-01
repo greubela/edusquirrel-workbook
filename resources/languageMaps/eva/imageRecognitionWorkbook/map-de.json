@@ -92,8 +92,6 @@
   "row1": "1",
   "row2": "2",
   "row3": "3",
-  "row4": "4",
-  "row5": "5",
   "yes": "Ja",
   "no": "Nein",
   "carFutureTitle": "Die Zukunft des Autofahrens",
@@ -102,7 +100,7 @@
   },
   "hazardsTitle": "Gefahren erkennen",
   "hazards": {
-    "markdown": "Schaue dir das untere Bild an. **Notiere** alle Dinge, welche potenziell die Fahrt gefährden können. **Beschreibe**, wie sich diese auf die Fahrt auswirken könnten."
+    "markdown": "**Markiere** im Bild alles, was die Fahrt gefährden kann. **Beschreibe** zu jeder Markierung, wie sich die Gefahr auf die Fahrt auswirken könnte."
   },
   "streetImage": {
     "image": "imageRecognition/street-hazards.jpg",
@@ -112,8 +110,7 @@
       "author": "ai"
     }
   },
-  "hazard": "Gefahr",
-  "description": "Beschreibung",
+  "hazardEffect": "Was ist die Gefahr, und was könnte passieren?",
   "sensorsTitle": "Kameras und LiDAR",
   "sensors": {
     "markdown": "Es können also eine Vielzahl von Gefahren oder Bedingungen eintreten, welche die eigentliche Fahrt fast in einen Hindernisparcours verwandeln. Hersteller müssen auf diese reagieren, damit ihre Kunden in den Autos auch sicher ans Ziel kommen. Dafür muss die Umgebung während der Fahrt fortlaufend betrachtet werden.\n\nHierfür haben sich zwei Technologien durchgesetzt. Zunächst wären dies Kameras, welche die Umgebung optisch, also in einzelnen Bildern, erfassen, ähnlich wie wir sie wahrnehmen. Die andere ist die LiDAR-Technologie (Light Detection and Ranging, zu deutsch: Lichtdetektion und Entfernungsmessung). Hierbei werden tausende Lichtsignale in der Sekunde ausgesendet, welche je die Entfernung zu einem gemessenen Punkt zurückliefern. Daraus können dann präzise Abbilder der Umgebung erzeugt werden.\n\nWie dies in der Praxis aussieht und wie beide Systeme gegeneinander abschneiden, hat der Ingenieur und Youtuber Mark Rober 2025 untersucht. Hierbei sind ein weißes Auto mit Kameras und ein schwarzes Auto mit LiDAR in verschiedenen Szenarien gegeneinander angetreten."
@@ -142,7 +139,7 @@
   "photoStory": "Dominic trifft sich nach langer Zeit wieder mit seinem Freund Julian, da sie beide in unterschiedlichen Städten wohnen, kommt das leider nicht häufig vor. Dominic möchte Julian unbedingt Fotos seiner neuen Katze zeigen, über die er schon viel erzählt hat, und geht dafür in seine Foto-App.",
   "findCatsTitle": "Katzenfotos finden",
   "findCats": {
-    "markdown": "**Finde** alle Fotos mit einer Katze in der Foto-Bibliothek! **Notiere**, wie viele du findest und welche weiteren ähnlichen Bildgruppen du findest."
+    "markdown": "**Markiere** alle Fotos mit einer Katze in der Foto-Bibliothek! **Notiere** darunter, welche weiteren ähnlichen Bildgruppen du findest."
   },
   "photoLibrary": {
     "image": "imageRecognition/photo-library.jpg",

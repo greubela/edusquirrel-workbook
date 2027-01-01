@@ -9,13 +9,11 @@ import it.evadid.vm.types.*
 
 import upickle.default.*
 
+/** A variable of the program, a function or a parameter; a class's are its attributes ([[BeDefineAttribute]]). */
 case class BeDefineVariable(
     name: BeEntityName,
     variableType: BeDataType,
-    initValue: Option[BeExpression] = None,
-
-    /** Meaningful for class attributes; other variables are public. */
-    visibility: BeVisibility = BeVisibility.Public
+    initValue: Option[BeExpression] = None
 ) extends BeDefineStructure derives ReadWriter {
 
 

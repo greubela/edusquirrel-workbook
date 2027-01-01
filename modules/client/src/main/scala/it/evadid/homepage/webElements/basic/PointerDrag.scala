@@ -43,7 +43,8 @@ final class PointerDrag[T](threshold: Double = PointerDrag.DefaultThreshold) {
         current.copy(x = event.clientX, y = event.clientY, moved = moved)
       })
     },
-    documentEvents(_.onPointerUp) --> { event =>
+    // Captured, since an enlarged content frame keeps the release from bubbling to the document (ContentFrame).
+    documentEvents(_.onPointerUp.useCapture) --> { event =>
       val released = press.now()
       press.set(None)
       released.filter(_.moved).foreach(current => drop(current.value, event))

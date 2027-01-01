@@ -16,7 +16,7 @@ class LibraryBindingSpec extends FunSuite {
   import KnownDependencies.{fetchText, system, turtle}
 
   private def intrinsics(state: ProgrammingState) =
-    state.toBeExpression.expression.subtree.collect { case call: BeFunctionCall => call.funcDef.intrinsic }.flatten.toSet
+    state.toBeExpression.expression.subtree.collect { case call: BeFunctionCall => call.signature.intrinsic }.flatten.toSet
 
   private def unknown(state: ProgrammingState) = state.toBeExpression.unknownDependency
 
@@ -28,9 +28,9 @@ class LibraryBindingSpec extends FunSuite {
     assertEquals(unknown(python(text, KnownDependencies.libraries)), None)
     val turtleOnly = python(text, Set(turtle))
     assertEquals(intrinsics(turtleOnly), Set(BeIntrinsic.Turtle, BeIntrinsic.Print))
-    assertEquals(unknown(turtleOnly).get.definedFunctions.map(_.functionTypeInfo.displayName.spelling()).toSet, Set("fetch_text"))
+    assertEquals(unknown(turtleOnly).get.definedFunctions.map(_.signature.name.spelling()).toSet, Set("fetch_text"))
     // Text read without a context depends on nothing: `forward` is an unknown function.
-    assertEquals(unknown(ProgrammingState.fromRaw("forward(10)\n", Python)).get.definedFunctions.map(_.functionTypeInfo.displayName.spelling()),
+    assertEquals(unknown(ProgrammingState.fromRaw("forward(10)\n", Python)).get.definedFunctions.map(_.signature.name.spelling()),
       List("forward"))
   }
 
@@ -38,7 +38,7 @@ class LibraryBindingSpec extends FunSuite {
     val text = "class Main { static void main(String[] a) { Turtle.forward(10); System.out.println(1); } }"
     val withoutTurtle = ProgrammingState.fromRaw(text, Java, Set(system))
     assertEquals(intrinsics(withoutTurtle), Set(BeIntrinsic.Print))
-    assertEquals(unknown(withoutTurtle).get.rootClasses.map(root => root.name.spelling() -> root.methods.map(_.functionTypeInfo.displayName.spelling())),
+    assertEquals(unknown(withoutTurtle).get.rootClasses.map(root => root.name.spelling() -> root.methods.map(_.signature.name.spelling())),
       List("Turtle" -> List("forward")))
     assertEquals(intrinsics(ProgrammingState.fromRaw(text, Java, Set(turtle))), Set(BeIntrinsic.Turtle, BeIntrinsic.Print))
   }

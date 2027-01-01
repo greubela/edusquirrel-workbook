@@ -38,7 +38,7 @@ import scala.concurrent.{ExecutionContext, Promise}
 
 /** Data written by the version deployed for the GdP course ([[GdpDeployedData]]), in `src/test/resources/gdp-deployed`:
   * that version's persisted-history and persisted-record references (`persisted-histories`, `persisted-records`), and
-  * samples it wrote (`samples`): a history per programming format with Java, Python, Snap and block answers, each graded,
+  * samples it wrote (`samples`): a history per programming format with Java, Python and Snap answers, each graded,
   * hinted and run, the references it derived for the answers (`answers.json`), and a session file of the Monks workbook,
   * the course it served.
   * Everything but that version's runs and hints is read, programs from their plain text, feedback finds its converted
@@ -54,8 +54,7 @@ class GdpDeployedDataSpec extends FunSuite {
     "LikertScaleInteractionFormat", "MailboxFormat", "MatchingInteractionFormat", "ProgrammingExerciseFormat",
     "ProgrammingExerciseWithLlmScaffoldingAndGrading", "QrCodeInteractionFormat", "ReorderCodeInteractionFormat", "ReorderMapIdInteractionFormat",
     "Sha256InteractionFormat", "SlideshowFormat", "SortingReasonInteractionFormat", "SquareMiddleHashInteractionFormat",
-    "TextInteractionFormat", "ThresholdNeuronInteractionFormat",
-    "TurtleRecreateShapeInteractionFormat", "UnicodeComparisonInteractionFormat")
+    "TextInteractionFormat", "ThresholdNeuronInteractionFormat", "UnicodeComparisonInteractionFormat")
   /** Evacuation floors are evacuationGrid scenarios now; their deployed tile grids are not among the data kept (persisted-data policy). */
   private val discarded = Seq("EvacuationConstructFloorInteractionFormat", "EvacuationExperimentFormat")
   /** Each deployed history by name: its JSON and what it reads as, read once for the suite. */
@@ -259,15 +258,6 @@ class GdpDeployedDataSpec extends FunSuite {
     val empty = saved("snap-empty")._1.newState
     assertEquals(empty.availableDependencies, turtle)
     assertEquals(drawing(empty), Nil)
-  }
-
-  test("deployed block programs convert to Java, keeping their libraries and what they draw") {
-    val (_, saved) = sample("TurtleRecreateShapeInteractionFormat")
-    val blocks = ProgrammingState.readable(saved("blocks")._1.newState)
-    assertEquals((blocks.associatedLanguage, blocks.availableDependencies), (Java, turtle))
-    assertEquals(drawing(blocks), drawing(ProgrammingState.fromRaw("def stufe(hoehe: int):\n    forward(hoehe)\n    right(90)\n    forward(20)\n" +
-      "    left(90)\n\nanzahl = 3\nfor i in range(anzahl):\n    stufe(30)\nprint(\"fertig\")\n", Python, turtle)))
-    assertEquals(drawing(saved("blocks-class")._1.newState), drawing(saved("java")._1.newState))
   }
 
   test("deployed user configuration and session files are read") {

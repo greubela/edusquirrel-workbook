@@ -16,7 +16,7 @@ object BeScope {
     def parentScopes: List[BeScope] = List()
   }
 
-  case class InFunctionScope(funcDef: BeDefineFunction, parentScope: BeScope) extends BeScope {
+  case class InFunctionScope(function: BeDefineFunction, parentScope: BeScope) extends BeScope {
     def parentScopes: List[BeScope] = parentScope :: parentScope.parentScopes
   }
 

@@ -210,9 +210,13 @@ class EmbroideryWorkbookSpec extends FunSuite {
       "iceCrystal" -> loop(6, loop(3, ("forward(40)" +: twig) *), "forward(30)", "forward(-150)", "left(60)"))
   }
 
-  deepeningSolutions.foreach { (name, solution) =>
-    test(s"the deepening shape $name accepts a solution in Python, Snap and Java and rejects its starting program") {
-      val exercise = task("embroidery-deepening-" + name)
+  private val starSquare = "for _ in range(4):\n    forward(200)\n    left(90)\n" +
+    "penup()\ngoto(100, 100)\npendown()\nfor _ in range(12):\n    forward(170)\n    forward(-170)\n    left(30)\n"
+
+  (deepeningSolutions.toSeq.map((name, solution) => "embroidery-deepening-" + name -> solution) :+
+    ("embroidery-star-square" -> starSquare)).foreach { (id, solution) =>
+    test(s"$id accepts a solution in Python, Snap and Java and rejects its starting program") {
+      val exercise = task(id)
       val source = ProgrammingState.fromRaw(solution, Python, exercise.defaultValue.availableDependencies)
       for {
         correct <- Future.traverse(Seq(source, source.toSnapStructured, source.toJavaState))(state =>

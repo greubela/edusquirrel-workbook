@@ -271,7 +271,7 @@ class TurtleProgramRoundTripSpec extends FunSuite {
     assertEquals(execution.moduleCommands(BeModules.Turtle), squareCommands(25))
     // `square` is a helper; `main` is the program's entry function, which keeps its locals.
     assertEquals(state.toBeExpression.expression.subtree.collect { case function: BeDefineFunction =>
-      function.universalName
+      function.signature.universalName
     }.filter(Set("square", "main")).toSet, Set("square", "main"))
     assertEquals(state.toJavaCode, squareJava().trim)
   }

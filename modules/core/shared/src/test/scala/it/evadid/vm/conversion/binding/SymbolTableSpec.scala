@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.binding
 
 import it.evadid.vm.code.controlStructures.BeSequence
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable}
+import it.evadid.vm.code.defining.{BeAttributeSignature, BeDefineAttribute, BeDefineClass, BeDefineVariable, BeFunctionSignature, BeReference}
 import it.evadid.vm.code.usage.BeUseValue
 import it.evadid.vm.conversion.binding.SymbolTable.{CurrentlyKnownStructures, KnownStructure, ParseContext}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
@@ -15,9 +15,9 @@ class SymbolTableSpec extends FunSuite {
   private def variable(text: String, dataType: BeDataType = BeDataType.Numeric) = BeDefineVariable(name(text), dataType)
 
   private def function(text: String, inputs: Int = 0) =
-    BeDefineFunction((0 until inputs).map(i => variable(s"p$i")).toList, None, BeSequence.optionalBody(Nil), BeDefineFunction.functionInfo(name(text)))
+    BeFunctionSignature.function(name(text), (0 until inputs).map(i => variable(s"p$i")).toList)
 
-  private def clazz(text: String) = BeDefineClass(name(text), Nil, Nil)
+  private def clazz(text: String) = BeDefineClass(name(text))
 
   private def context(known: Seq[KnownStructure] = Nil) = ParseContext.initial(CurrentlyKnownStructures.fromKnown(known), KnownDependencies.libraries)
 
@@ -55,7 +55,8 @@ class SymbolTableSpec extends FunSuite {
   }
 
   test("classes are replaced by name and resolved from names or class types") {
-    val replacement = BeDefineClass(name("Box"), List(variable("size")), Nil)
+    val replacement = BeDefineClass(name("Box"),
+      List(BeDefineAttribute(BeAttributeSignature(BeReference.OfClass(name("Box")), name("size"), BeDataType.AnyType))))
     val ctx = context().registerClass("Box", clazz("Box")).registerClass("Box", replacement)
     assertEquals(ctx.definedClasses, List(replacement))
     assertEquals(ctx.lookupClass("Box"), Some(replacement))
@@ -68,7 +69,7 @@ class SymbolTableSpec extends FunSuite {
   test("unknown functions are created once with positional parameters and cached by name") {
     val (first, ctx) = context().resolveFunction("helper", 2)
     assertEquals(first.inputs.map(_.name), List(name("arg0"), name("arg1")))
-    assertEquals(first.functionTypeInfo.isNamed, Some(name("helper")))
+    assertEquals(first.name, name("helper"))
     assert(ctx.resolveFunction("helper", 2)._1 eq first)
     assertEquals(ctx.definedFunctions, Nil)
   }
@@ -79,7 +80,7 @@ class SymbolTableSpec extends FunSuite {
     val reserving = ctx.reserveCallableNames(Set("forward"))
     assertEquals(reserving.declaredCallableNames, Set("forward"))
     val (reserved, _) = reserving.resolveFunction("forward", 1)
-    assertEquals(reserved.functionTypeInfo.isNamed, Some(name("forward")))
+    assertEquals(reserved.name, name("forward"))
     assertEquals(reserved.inputs.map(_.name), List(name("arg0")))
 
     val (_, withCallback) = reserving.defineVariable("callback", BeDataType.AnyType)
@@ -103,9 +104,9 @@ class SymbolTableSpec extends FunSuite {
   test("operators choose the best-typed candidate and create untyped operators for unknown symbols") {
     val ctx = ParseContext.initial(CurrentlyKnownStructures.fromKnown(SymbolTable.defaultKnownStructures), KnownDependencies.libraries)
     val (numeric, _) = ctx.resolveOperator("+", 2, List(literal("1"), literal("2")))
-    assertEquals(numeric.outputs.map(_.variableType), Some(BeDataType.Int))
+    assertEquals(numeric.output.map(_.variableType), Some(BeDataType.Int))
     val (text, _) = ctx.resolveOperator("+", 2, List(literal("\"a\""), literal("\"b\"")))
-    assertEquals(text.outputs.map(_.variableType), Some(BeDataType.String))
+    assertEquals(text.output.map(_.variableType), Some(BeDataType.String))
 
     val (custom, withCustom) = ctx.resolveOperator("<=>", 3, List(literal("1"), literal("2"), literal("3")))
     assertEquals(custom.inputs.map(_.name), List(name("left"), name("right"), name("arg2")))

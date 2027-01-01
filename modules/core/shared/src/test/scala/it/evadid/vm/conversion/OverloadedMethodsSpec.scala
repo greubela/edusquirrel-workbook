@@ -29,8 +29,7 @@ class OverloadedMethodsSpec extends FunSuite {
 
   /** The functions and methods the expression defines, as name and number of parameters. */
   private def defined(state: ProgrammingState): Vector[(String, Int)] = state.toBeExpression.expression.subtree.collect {
-    case definition: BeDefineFunction if definition.functionTypeInfo.isNamed.nonEmpty =>
-      definition.universalName -> definition.inputs.size
+    case definition: BeDefineFunction => definition.signature.universalName -> definition.signature.inputs.size
   }
 
   private val drawingSource =
@@ -87,16 +86,16 @@ class OverloadedMethodsSpec extends FunSuite {
   test("overloads of different numbers of parameters are distinct functions and methods; each call binds to its number of arguments") {
     val functions = state(drawingSource)
     assertEquals(defined(functions).filter((name, _) => name == "draw" || name == "area").sorted, Vector("area" -> 1, "area" -> 2, "draw" -> 0, "draw" -> 1))
-    val calls = functions.toBeExpression.expression.subtree.collect { case call: BeFunctionCall if call.funcDef.functionTypeInfo.displayName
-      .universalInterpretation() == "area" => call.arguments.size -> call.funcDef.inputs.size
+    val calls = functions.toBeExpression.expression.subtree.collect { case call: BeFunctionCall if call.signature.name
+      .universalInterpretation() == "area" => call.arguments.size -> call.signature.inputs.size
     }
     assert(calls.nonEmpty && calls.forall(_ == _), calls)
     assertEquals(functions.toBeExpression.startupRun.stdout, "12\n")
     assertEquals(drawing(functions).map(_.args), List(Seq(5.0), Seq(4.0)))
     val methods = state(shapes).toBeExpression.expression.subtree.collect { case owner: BeDefineClass if owner.name.universalInterpretation() == "shape" =>
-      owner.methods.map(method => method.functionTypeInfo.isNamed.map(_.universalInterpretation()) -> method.inputs.size)
+      owner.functions.map(method => method.signature.universalName -> method.signature.inputs.size)
     }
-    assertEquals(methods, Vector(List(None -> 1, Some("area") -> 0, Some("area") -> 1)))
+    assertEquals(methods, Vector(List("shape" -> 1, "area" -> 0, "area" -> 1)))
     assertEquals(state(shapes).toBeExpression.expression.subtree.collect { case unsupported: BeExpressionUnsupported => unsupported }, Vector.empty)
   }
 

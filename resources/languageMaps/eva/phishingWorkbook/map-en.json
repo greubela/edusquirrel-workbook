@@ -277,7 +277,7 @@
   "s6Grandma": {
     "markdown": "Your grandma has received a message from her bank asking her to verify her online account again. Because she does not know what that means, she asks you to do it. When you see the message, you immediately notice that it is phishing.\n\nWhen you point this out to your grandma, she just says: “But my bank writes to me quite often. It looks the same as always. How am I supposed to know?”"
   },
-  "s6FeaturesTitle": "Name at least 3 features by which your grandma could have recognized that the message is a phishing attack.",
+  "s6FeaturesTitle": "Mark at least 3 features by which your grandma could have recognized that the message is a phishing attack.",
   "s6ReactionsTitle": "Describe how your grandma and you each react to the message.",
   "s6Reactions": "Think about what causes the different descriptions.",
   "s6IgnoranceLead": {
@@ -397,8 +397,9 @@
   "w4Title": "Warning sign 4: Domain spoofing",
   "t2Title": "Technical aspects 2: Domain spoofing",
   "spoofSuspiciousTitle": "Why is this message suspicious?",
+  "suspiciousWhy": "What is striking here?",
   "spoofSuspicious": {
-    "markdown": "**Note** a **guess**."
+    "markdown": "**Mark** suspicious places and **note** a **guess** for each."
   },
   "domainsBox": "Background: domains and URLs",
   "domainsLead": "This message was sent from an e-mail address that looks plausible at first glance. The link it contains also makes sense at first. But on closer inspection something stands out. The URL www.klarna.einloggen.ru points to a Russian website, although Klarna is a Swedish company. To understand this, we first need some knowledge about domains and URLs.",
@@ -618,7 +619,7 @@
     "markdown": "Even though this method can help verify questionable websites, the reverse does not necessarily hold. Just because a domain is not in the SAN list does not mean that you cannot trust it.\n\nSome companies have a separate certificate for each service:  \nExample Meta Platforms: instagram.com and whatsapp.com have their own certificates"
   },
   "v1Title": "Going deeper 1: Psychological background",
-  "v1NoticeTitle": "Describe what is striking about this message:",
+  "v1NoticeTitle": "Mark and describe what is striking about this message:",
   "v1MethodLead": "In section 3 we learned that phishing is not a typical cyber attack that tries to steal your sensitive data through technical means:",
   "v1MethodTitle": "Name the method with which phishers try to obtain your sensitive data, and explain it.",
   "v1ScenariosLead": "In this module we want to look at how exactly phishers try to put pressure on their victims. But first:",

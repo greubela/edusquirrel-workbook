@@ -45,7 +45,8 @@ object HtmlExerciseContainerRenderer extends HtmlRenderFactory[ExerciseContainer
     // A container without interactions is reading matter: no number, no point in the section menu, a quieter title.
     cls("container-exercise--reading") := workbookElement.allInteractionsInThisInstance.isEmpty,
     dataAttr("element-id") := workbookElement.elementId.text,
-    children <-- Var(renderAllChildren(fullInfo, workbookElement, frame)).signal
+    children <-- Var(renderAllChildren(fullInfo, workbookElement, frame)).signal,
+    TaskSurveyView(fullInfo, workbookElement)
   )
 
 

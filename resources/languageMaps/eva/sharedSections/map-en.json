@@ -1,0 +1,19 @@
+{
+  "kochCurveTitle": "The Koch curve",
+  "kochExplain0": {"markdown": "The Koch curve of **recursion depth 0** is a straight line segment. In the picture it is 270 long, so the curve has width 270."},
+  "kochImage0": {"image": "monks/koch/koch-0.svg", "caption": {"markdown": "Koch curve of recursion depth 0 (width 270)"}, "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "André Greubel"}},
+  "kochExplain1": {"markdown": "For **recursion depth 1** you divide the segment of recursion depth 0 into three equal parts. The middle part (red dashed line) is replaced by the two other sides of an equilateral triangle whose peak points upwards. This turns one segment into **four** segments. Each of these segments is a third as long as the original segment."},
+  "kochImage1": {"image": "monks/koch/koch-1.svg", "caption": {"markdown": "Koch curve of recursion depth 1 (width 270)"}, "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "André Greubel"}},
+  "kochExplain2": {"markdown": "For **recursion depth 2** you apply the same rule to **each** of the four segments of recursion depth 1. The middle parts replaced in this step are dashed in grey. Every further recursion depth works the same way: each segment is replaced by four segments that are each a third as long as the replaced segment. The width of the curve always stays the same."},
+  "kochImage2": {"image": "monks/koch/koch-2.svg", "caption": {"markdown": "Koch curve of recursion depth 2 (width 270)"}, "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "André Greubel"}},
+  "kochSegmentsCaption": "The Koch curve is 270 wide. For each recursion depth, state how many segments it consists of and how long one of these segments is.",
+  "kochSegmentsColumn0": "Number of segments",
+  "kochSegmentsColumn1": "Length of one segment",
+  "kochSegmentsRowHeader": "Recursion depth",
+  "kochSnowflakeTitle": "The Koch snowflake!",
+  "kochSnowflakeTask": {"byProgrammingLanguage": {"Snap": {"markdown": "Build the block `koch` with the inputs `laenge` and `tiefe` to draw a Koch curve recursively for the given length and depth. You can use your own helper blocks. In the script under the green flag, use `koch` to draw the snowflake shown, made up of three curves of length 270 at depth 2."}, "Java": {"markdown": "Write the method `koch(double laenge, int tiefe)` to draw a Koch curve recursively for the given length and depth. You can use your own helper methods. In `main`, use `koch` to draw the snowflake shown, made up of three curves of length 270 at depth 2."}, "other": {"markdown": "Write the function `koch(laenge, tiefe)` to draw a Koch curve recursively for the given length and depth. You can use your own helper functions. In `main`, use `koch` to draw the snowflake shown, made up of three curves of length 270 at depth 2."}}},
+  "kochBaseCheck": "Does koch(90, 0) draw a straight line of length 90?",
+  "kochCurveCheck": "Does koch(135, 1) draw the expected curve?",
+  "kochStartupCheck": "Does your main program use koch to draw the snowflake?",
+  "kochRecursionCheck": "Does the curve use more recursive calls at greater depth?"
+}

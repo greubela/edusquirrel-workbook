@@ -138,7 +138,7 @@ object EvaStateDialogs {
       Seq(line(texts.dependencies, names(converted.dependencies, human)), line(texts.added, names(converted.added, human)),
         line(texts.missing, names(converted.missing, human)),
         line(texts.unknown, converted.unknown.fold("")(unknown => (unknown.rootClasses.map(_.name.spelling(human)) ++
-          unknown.definedFunctions.map(_.functionTypeInfo.displayName.spelling(human))).distinct.sorted.mkString(", ")))).flatten
+          unknown.definedFunctions.map(_.signature.name.spelling(human))).distinct.sorted.mkString(", ")))).flatten
     }
     result.failure.fold(listed ++ dependencies)(failure => Seq(p(cls := "eva-state-dialog__failed", strong(texts.failed), ": ",
       texts.message(failure.message))))

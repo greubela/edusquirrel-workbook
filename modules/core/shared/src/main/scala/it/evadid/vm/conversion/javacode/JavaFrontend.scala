@@ -60,13 +60,14 @@ private[conversion] object JavaFrontend extends TextFrontend {
   val normalizing: LayerRewrites[JavaCompilationUnit[Parsed], JavaCompilationUnit[Normalized]] = LayerRewrites(Vector.empty, NormalizeJava,
     localNormalizing :+ ProgramPattern(MoveMainMethodsToGlobalCode[Normalized]()))
 
-  /** The Adjusted layer of a module whose program's other modules have the loose methods `elsewhere`, in order. */
-  private def adjustingWith(elsewhere: Set[(String, Int)]): LayerRewrites[JavaCompilationUnit[Normalized], JavaCompilationUnit[Adjusted]] =
-    LayerRewrites(Vector(ProgramPattern(TextComparisonsToOperators), ProgramPattern(NonCountingForToWhile)), if elsewhere.isEmpty then AdjustJavaUnsupported else new AdjustJavaUnsupported(elsewhere),
+  /** The Adjusted layer of a module, given what is `elsewhere` in its program, in order. */
+  private def adjustingWith(elsewhere: Elsewhere): LayerRewrites[JavaCompilationUnit[Normalized], JavaCompilationUnit[Adjusted]] =
+    LayerRewrites(Vector(ProgramPattern(TextComparisonsToOperators(elsewhere.definesCompareTo)), ProgramPattern(NonCountingForToWhile)),
+      if elsewhere.looseMethods.isEmpty then AdjustJavaUnsupported else new AdjustJavaUnsupported(elsewhere.looseMethods),
       Vector.empty)
 
   /** The Adjusted layer, in order. */
-  val adjusting: LayerRewrites[JavaCompilationUnit[Normalized], JavaCompilationUnit[Adjusted]] = adjustingWith(Set.empty)
+  val adjusting: LayerRewrites[JavaCompilationUnit[Normalized], JavaCompilationUnit[Adjusted]] = adjustingWith(Elsewhere())
 
   private val intrinsics = ReadIntrinsicCalls(AppLanguage.Java)
 
@@ -84,20 +85,22 @@ private[conversion] object JavaFrontend extends TextFrontend {
     LayerRewrites(Vector.empty, NormalizeJava, localNormalizing).step
 
   /** What a module's Normalized and Adjusted layers need of the program's other modules: the names of their classes with
-    * a start (`entries`, [[MoveMainMethodsToGlobalCode]]) and their methods outside classes (`looseMethods`,
-    * [[AdjustJavaUnsupported]]).
+    * a start (`entries`, [[MoveMainMethodsToGlobalCode]]), their methods outside classes (`looseMethods`,
+    * [[AdjustJavaUnsupported]]) and whether a class of them has its own `compareTo` (`definesCompareTo`,
+    * [[TextComparisonsToOperators]]).
     */
-  private[conversion] final case class Elsewhere(entries: Set[String], looseMethods: Set[(String, Int)])
+  private[conversion] final case class Elsewhere(entries: Set[String] = Set.empty, looseMethods: Set[(String, Int)] = Set.empty,
+      definesCompareTo: Boolean = false)
 
   /** A module's rest of the Normalized layer and its Adjusted layer, given what is `elsewhere`. */
   private def inProgram(elsewhere: Elsewhere): SyncPipeline[SourceProgram[JavaCompilationUnit[Normalized]], SourceProgram[JavaCompilationUnit[Adjusted]]] =
     PipelineSteps.onProgram(PipelineLayer.Normalized)(ProgramPattern(
-      MoveMainMethodsToGlobalCode[Normalized](elsewhere.entries))).andThen(adjustingWith(elsewhere.looseMethods).step)
+      MoveMainMethodsToGlobalCode[Normalized](elsewhere.entries))).andThen(adjustingWith(elsewhere).step)
 
   /** [[inProgram]] of each module, kept per module text and what is elsewhere. */
   private val adjustedInProgram: SyncPipeline[(SourceProgram[JavaCompilationUnit[Normalized]], Elsewhere), SourceProgram[JavaCompilationUnit[Adjusted]]] =
     new SyncPipeline[(SourceProgram[JavaCompilationUnit[Normalized]], Elsewhere), SourceProgram[JavaCompilationUnit[Adjusted]]] {
-      override val steps: Vector[PipelineStepInfo] = inProgram(Elsewhere(Set.empty, Set.empty)).steps
+      override val steps: Vector[PipelineStepInfo] = inProgram(Elsewhere()).steps
 
       override def apply(input: (SourceProgram[JavaCompilationUnit[Normalized]], Elsewhere)): PipelineResult[SourceProgram[JavaCompilationUnit[Adjusted]]] =
         inProgram(input._2)(input._1)
@@ -132,7 +135,11 @@ private[conversion] object JavaFrontend extends TextFrontend {
       override def apply(modules: Vector[SourceProgram[JavaCompilationUnit[Normalized]]]): PipelineResult[Vector[JavaModulePart]] = {
         val entries = modules.map(read => MoveMainMethodsToGlobalCode.entryNames(read.program))
         val loose = modules.map(read => JavaUnsupported.looseMethods(read.program))
-        val elsewhere = modules.indices.map(index => Elsewhere(entries.patch(index, Nil, 1).flatten.toSet, loose.patch(index, Nil, 1).flatten.toSet)).toVector
+        val comparisons = modules.map(read => TextComparisonsToOperators.definesCompareTo(read.program))
+
+        def others[T](told: Vector[Iterable[T]], index: Int): Set[T] = told.patch(index, Nil, 1).flatten.toSet
+
+        val elsewhere = modules.indices.map(index => Elsewhere(others(entries, index), others(loose, index), comparisons.patch(index, Nil, 1).contains(true))).toVector
         Pipeline.continue(adjusted(modules.zip(elsewhere))) { reads =>
           val facts = reads.map(read => JavaProgramFacts.of(read.program)).foldLeft(JavaProgramFacts.empty)(_ ++ _)
           lowered(reads.lazyZip(elsewhere).map((read, around) => (read, around, facts)))

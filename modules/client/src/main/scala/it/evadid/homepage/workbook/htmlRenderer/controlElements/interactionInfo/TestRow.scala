@@ -74,21 +74,13 @@ private[interactionInfo] object TestRow {
   /** Whether the group's tests were asked to check the current answer: they have a result or are running. */
   private def checked(group: GradingSummary): Boolean = group.entries.exists(entry => entry.executed || entry.group == GradingSummary.Group.Pending)
 
-  /** The group in short, e.g. "1/2 required tests" or "2 required tests · unchecked"; of the required tests of a solved
-    * exercise also at which check it was solved.
-    */
-  private def summaryText[F <: InteractionFormat](view: InteractionFeedbackView[F], group: Group): Signal[String] = {
-    val score = view.grading.map(group.part).map(part => (part.total, part.correct, checked(part))).distinct.flatMapSwitch {
+  /** The group in short, e.g. "1/2 required tests" or "2 required tests · unchecked". */
+  private def summaryText[F <: InteractionFormat](view: InteractionFeedbackView[F], group: Group): Signal[String] =
+    view.grading.map(group.part).map(part => (part.total, part.correct, checked(part))).distinct.flatMapSwitch {
       case (0, _, _) => view.label(group.none)
       case (total, _, false) => view.label(group.unchecked).map(_.filledIn(Seq(total.toString)))
       case (total, correct, true) => view.label(group.score).map(_.filledIn(Seq(correct.toString, total.toString)))
     }
-    if group == Group.Optional then score
-    else score.combineWith(view.solvedAtAttempt, view.label(WorkbookLabel.InteractionRow("SolvedAtAttempt"))).map {
-      case (text, Some(attempt), template) => template.filledIn(Seq(text, attempt.toString))
-      case (text, None, _) => text
-    }
-  }
 
   private def column[F <: InteractionFormat](view: InteractionFeedbackView[F], group: Group): Modifier[HtmlElement] = {
     val part = view.grading.map(group.part)
@@ -110,9 +102,9 @@ private[interactionInfo] object TestRow {
   }
 
   /** The check request while one can be asked for (greyed while the answer is missing), else what the check is doing or,
-    * where `showChecked`, when it ran.
+    * where `showChecked`, when it ran; beside it how often the answer was checked ([[InteractionFeedbackView.attempts]]).
     */
-  private[interactionInfo] def action[F <: InteractionFormat](view: InteractionFeedbackView[F], showChecked: Boolean = true): Modifier[HtmlElement] =
+  private[interactionInfo] def action[F <: InteractionFormat](view: InteractionFeedbackView[F], showChecked: Boolean = true): Modifier[HtmlElement] = Seq(
     child.maybe <-- view.gradingAction.map {
       case GradingAction.RetryErrors => Shown.Request(WorkbookLabel.InteractionRow("Retry"))
       case GradingAction.Running => Shown.Running
@@ -123,7 +115,10 @@ private[interactionInfo] object TestRow {
       case Shown.Running => Some(span(cls := "interaction-drawer__note", role := "status",
         createFeedbackIcon(UiIcon.FeedbackPending), span(child.text <-- view.label(WorkbookLabel.InteractionRow("Running")))))
       case Shown.Checked => Option.when(showChecked)(span(cls := "interaction-drawer__note", role := "status", child.text <-- checkedAt(view)))
-    }
+    },
+    child.maybe <-- view.attempts.map(_ > 0).distinct.map(Option.when(_)(span(cls := "interaction-drawer__note",
+      child.text <-- view.attempts.combineWith(view.label(WorkbookLabel.InteractionRow("Attempts"))).map((count, template) =>
+        template.filledIn(Seq(count.toString)))))))
 
   /** When the latest check ended, counted from now and counted again every half minute, e.g. "Checked 2 min. ago". */
   private[interactionInfo] def checkedAt[F <: InteractionFormat](view: InteractionFeedbackView[F]): Signal[String] = {

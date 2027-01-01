@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.binding
 
+import it.evadid.vm.code.defining.BeFunctionKind
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.vm.state.*
@@ -34,10 +35,10 @@ class JavaObjectConversionSpec extends FunSuite {
     assert(normalized.toPythonCode.contains("Counter(3.0)"), normalized.toPythonCode)
     assert(normalized.toPythonCode.contains("Counter.zero()"), normalized.toPythonCode)
     assertEquals(normalized.toJavaState.toPythonState, normalized)
-    val targets = original.expression.subtree.collect { case call: BeFunctionCall => call.target }
-    assert(targets.exists(_.isInstanceOf[BeCallTarget.Constructor]))
-    assert(targets.exists(_.isInstanceOf[BeCallTarget.InstanceMethod]))
-    assert(targets.exists(_.isInstanceOf[BeCallTarget.StaticMethod]))
+    val targets = original.expression.subtree.collect { case call: BeFunctionCall => call.signature.kind }
+    assert(targets.exists(_.isInstanceOf[BeFunctionKind.Constructor]))
+    assert(targets.exists(_.isInstanceOf[BeFunctionKind.Method]))
+    assert(targets.exists(_.isInstanceOf[BeFunctionKind.StaticMethod]))
   }
 
   test("a local parameter shadows a field while explicit this still selects the field") {
@@ -45,6 +46,12 @@ class JavaObjectConversionSpec extends FunSuite {
     val python = ProgrammingState.fromRaw(code, Java).toPythonCode
     assert(python.contains("self.value = value"), python)
     assert(python.contains("return self.value"), python)
+  }
+
+  test("a field without a value starts with Java's own where the constructor does not set it first") {
+    val code = "class Box { int width; int area; int read; boolean open; String label; Box next; Box(int w) { width = w; area = width * 2; read = read + 1; label = \"b\"; } }"
+    val python = ProgrammingState.fromRaw(code, Java).toPythonCode
+    Seq("    width: int\n", "    area: int\n", "    read: int = 0\n", "    open: bool = False\n", "    next: \"Box\" = None\n").foreach(line => assert(python.contains(line), clues(line, python)))
   }
 
   test("Java keyword translation does not rewrite literals") {

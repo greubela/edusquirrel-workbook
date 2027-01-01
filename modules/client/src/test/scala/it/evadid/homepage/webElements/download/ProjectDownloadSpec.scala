@@ -1,6 +1,10 @@
 package it.evadid.homepage.webElements.download
 
+import it.evadid.homepage.webElements.basic.HtmlTabbedElement.Availability
 import it.evadid.homepage.webElements.basic.LatestResultStatus
+import it.evadid.vm.execution.turtle.{TurtleCommand, TurtleGraphic}
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGradingLogic
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGradingLogic.CheckedDrawing
 import it.evadid.core.datastructures.language.AppLanguage.{English, EvaLanguage, German, HumanLanguage, Java, ProgrammingLanguage, Python, Rust, SnapLanguage}
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import com.raquo.laminar.api.L.{Val, Var}
@@ -9,6 +13,7 @@ import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.project.ProgrammingProjectFormat
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateSnapStructured}
+import it.evadid.core.util.browser.Polling.pollUntil
 import it.evadid.core.util.io.DownloadTo
 import org.scalajs.dom
 
@@ -161,6 +166,23 @@ class ProjectDownloadSpec extends EditorDomSuite {
       state.set(ProgrammingState.fromRaw("print(1)\n", Python))
       assert(alert.hasAttribute("hidden"), "a changed program clears the reason")
     } finally close()
+  }
+
+  test("the drawing of a program is saved as an image or embroidery file while the program draws something") {
+    val recorder = Recorder()
+    val drawn = Var(Option.empty[CheckedDrawing])
+    val close = mount(ProjectDownloadButton.perLanguage(Val(program), Seq(Java), _ => Val(Availability.Available), Val("Download"), Val("as _"),
+      InteractionEditorTexts.messages, "square", drawn.signal, recorder, () => LocalZone.instantOf(LocalDateTime.of(2026, 11, 27, 13, 5, 9))))
+
+    def button(format: String) = Option(dom.document.querySelector(s"button[aria-label='as $format']").asInstanceOf[dom.html.Button])
+
+    assertEquals(button("DST"), None)
+    drawn.set(TurtleGradingLogic.checked(TurtleGraphic(Seq(TurtleCommand.Forward(50.0)))).toOption)
+    Seq("SVG", "DST").foreach(format => button(format).getOrElse(fail(format)).click())
+    pollUntil(recorder.saved.size == 2, recorder.saved.toString).map { _ =>
+      assertEquals(recorder.saved.map(file => (file._1, file._2)).toSet, Set(("2026-11-27_13-05-09_square.svg", "image/svg+xml"),
+        ("2026-11-27_13-05-09_square.dst", "application/octet-stream")))
+    }.andThen(_ => close())
   }
 
   test("nothing is saved for a language without a project format") {

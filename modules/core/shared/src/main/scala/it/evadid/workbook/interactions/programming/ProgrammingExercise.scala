@@ -14,7 +14,7 @@ import it.evadid.vm.execution.robot.RobotWorld
 import it.evadid.workbook.elements.DrawingSource.{DrawnBy, TargetOf}
 import it.evadid.workbook.elements.ProgramSource.OwnAnswer
 import it.evadid.workbook.elements.WorkbookContent.DerivedContent
-import it.evadid.vm.code.defining.{BeCallableReference, BeDependency}
+import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.workbook.abstractions.{ElementId, InteractionEditorLabel, WorkbookElement, WorkbookInteractionElement, WorkbookLabel}
 import it.evadid.workbook.abstractions.InteractionFormat.ProgrammingExerciseFormat
@@ -45,7 +45,7 @@ final case class ProgrammingExercise(
 ) extends WorkbookInteractionElement[ProgrammingExerciseFormat.type] {
   require(providedProject.isEmpty || editorConfig.readOnly, "A provided project must be opened read-only.")
   editorConfig.allowedChanges.named.foreach(function => require(
-    AllowedChanges.definitions(initProgram.toBeExpression.expression).exists(BeCallableReference.of(_) == function),
+    AllowedChanges.definitions(initProgram.toBeExpression.expression).exists(_.signature.reference == function),
     s"The starting program does not define ${AllowedChanges.label(function)}."))
   override val defaultValue = initProgram
   override val gradingElements: Seq[ProgrammingTestGrader] =
@@ -132,6 +132,9 @@ final case class ProgrammingExercise(
 
   /** What the workbook line shows beside the program card, in order. */
   def overviewPreviews: Seq[DerivedContent] = listedPreviews.overview
+
+  /** Whether the workbook line shows what the answer draws; it then also offers the drawing as a file. */
+  def lineShowsDrawing: Boolean = overviewPreviews.exists(_.view.drawnPrograms.contains(OwnAnswer))
 
   /** What Eva's side panel shows besides the task and the feedback, in order. */
   def sidePreviews: Seq[DerivedContent] = listedPreviews.side

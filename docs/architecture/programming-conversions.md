@@ -110,10 +110,21 @@ these results, throwing on failure.
 produces (`i = i + 1`, not `i++`). Snap writes its document (`be-to-snap`), then XML (`be-to-snap-xml`). Round trips
 compare layout-free Normalized programs (`Pipelines.rawComparable`; `WritingRoundTripLawSpec`).
 
+## Definitions and references
+
+Every function, class and attribute is defined once in the tree; what uses it holds its signature, never its body.
+
+- **`BeDefineFunction`** is a `BeFunctionSignature` and a body. The signature's `kind` (`BeFunctionKind`) tells
+  functions, operators, static and instance methods and constructors apart and names them; a constructor has its class's
+  name. `BeFunctionCall` holds the signature, the arguments and, for an instance method only, the receiver.
+- **`BeDefineClass`** has attributes (`BeDefineAttribute`: a `BeAttributeSignature` and a starting value), at most one
+  constructor, methods and static attributes. `BeMemberAccess` and `BeAssignMember` hold the attribute's signature.
+- **`BeReference`** (`OfClass`, `OfFunction`, `OfAttribute`) names a definition without its types: signatures give theirs
+  (`reference`), exercises and graders store them. References to the same definition are equal in every language.
+
 ## Numbers, text and names
 
-`BeExpression` is language-independent (`BeFunctionCall.target` tells free calls, static and instance methods and
-constructors apart). Every language is drawn by the BeExpression interpreter and run as the Python printed from it
+`BeExpression` is language-independent ([definitions and references](#definitions-and-references)). Every language is drawn by the BeExpression interpreter and run as the Python printed from it
 ([analysis and execution](program-analysis-and-execution.md)); there is no Java runtime.
 
 - **Types:** Java `int`/`long`/`short` and Python `int` are `BeDataType.Int`; `double`/`float` are `Numeric`;
@@ -292,7 +303,7 @@ the output or the failing step, with each step's [diagnostics](messages.md#model
 | Java | Normalized | `java-compound-assignment`, `java-increment`, `java-array-brackets-after-name`, `java-redundant-parentheses-left-out`, `java-lift-nested-methods` | yes |
 | | | `java-move-main-methods-to-global-code` | no (the user's decision) |
 | | Adjusted | `java-text-comparisons-to-operators`, `java-non-counting-for-to-while` (`i != 3` and other loops that do not count, reported only), `java-unsupported-statement`, `java-unsupported-expression` | yes |
-| | Shared tree (binding) | `java-counting-loop-bound`, `java-widening-cast-left-out`, `java-whole-division-written-otherwise` | yes |
+| | Shared tree (binding) | `java-counting-loop-bound`, `java-widening-cast-left-out`, `java-whole-division-written-otherwise`, `java-empty-check-to-comparison` (`s.isEmpty()` → `s == ""`, `xs.isEmpty()` → `xs.size() == 0`) | yes |
 | Python | Normalized | `python-augmented-assignment`, `python-comparison-chain`, `python-f-string-to-concatenation` (`f"Hi {name}"` → `"Hi " + str(name)`; with `!r`, a format or `=` unsupported), `python-redundant-parentheses-left-out`, `python-remove-main-guard`, `python-method-without-self-is-static` | yes |
 | | | `python-print-to-error-stream` | no (written back) |
 | Snap | Normalized, Adjusted | `snap-variable-getter`, `snap-intrinsic-helper-definitions` | no |
@@ -355,6 +366,7 @@ has a stable id and English and German descriptions, and reports unlocated `Appl
 | Python | `python-overloads-renamed` | overloads other than the one of fewest parameters become `name_<count>` |
 | | `python-package-members-public` | package-private members become public |
 | | `python-class-visibility-dropped` | classes become package-private (`public class Robot` → `class Robot`) |
+| | `python-attribute-values-in-constructor` | an attribute's value made for each object (a list, an object, a call) is assigned in the constructor: in the class body all objects would share it |
 | | `python-statements-in-main` | the statements of startup are written into `def main()`, called at the module's end (reported by the writer; `BeToPython.entryPoint`) |
 | | `python-names-kept-apart` | the same for Python (`lambda_`, a function `print` → `print_`) |
 | Snap | `snap-comments-without-block` | comments not on a block are removed |

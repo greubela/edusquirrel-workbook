@@ -156,17 +156,17 @@ class PythonTypeHintConversionSpec extends FunSuite {
     def snakeName(name: BeEntityName) = name.getNameIn(English, NamingStyle.SnakeCase)
 
     val standaloneNames = read.subtree.collect {
-      case function: BeDefineFunction if function.functionTypeInfo.isMethodInClass.isEmpty => snakeName(function.functionTypeInfo.displayName)
+      case function: BeDefineFunction if function.signature.owner.isEmpty => snakeName(function.signature.name)
     }.toSet
     assert(!standaloneNames.contains("twice") && !standaloneNames.contains("label"))
     val clazz = definedClasses.head
     assertEquals(snakeName(clazz.name), "calculator")
-    assertEquals(clazz.attributes.map(_.variableType), List(BeDataType.Numeric))
-    assertEquals(clazz.methods.map(method => snakeName(method.functionTypeInfo.displayName)), List("twice", "label"))
-    assertEquals(clazz.methods.map(_.outputs.get.variableType), List(BeDataType.Numeric, BeDataType.String))
-    assertEquals(clazz.methods.map(_.inputs.map(_.variableType)),
+    assertEquals(clazz.attributes.map(_.signature.attributeType), List(BeDataType.Numeric))
+    assertEquals(clazz.methods.map(method => snakeName(method.signature.name)), List("twice", "label"))
+    assertEquals(clazz.methods.map(_.signature.output.get.variableType), List(BeDataType.Numeric, BeDataType.String))
+    assertEquals(clazz.methods.map(_.signature.inputs.map(_.variableType)),
       List(List(BeDataType.Numeric), List(BeDataType.String)))
-    assert(clazz.methods.forall(_.functionTypeInfo.isMethodInClass.nonEmpty))
+    assert(clazz.methods.forall(_.signature.owner.nonEmpty))
     assert(roundTripped.toPythonCode.contains("result: float = value * 2"), clue = roundTripped.toPythonCode)
     assert(roundTripped.toPythonCode.contains("return result"), clue = roundTripped.toPythonCode)
     assert(roundTripped.toPythonCode.contains("return text"), clue = roundTripped.toPythonCode)

@@ -9,6 +9,7 @@ import com.raquo.laminar.nodes.ReactiveHtmlElement
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.workbook.content.SiteRoute
+import it.evadid.workbook.elements.structure.Workbook.WorkbookMetadata
 import org.scalajs.dom
 import org.scalajs.dom.HTMLDivElement
 
@@ -108,25 +109,30 @@ case class HtmlWorkbookDomElement(fullInfo: FullInfo) extends HtmlAppElement {
   )
 
 
-  /** The title and the user menu; in a workbook the section path below ([[SectionPath]]), outside one the flags, which a
-    * workbook shows in its rail ([[WorkbookJumpRail]]). While the automatic login runs, the workbook's title alone.
+  /** The title, in a workbook with its authors, and the user menu; in a workbook the section path below ([[SectionPath]]),
+    * outside one the flags, which a workbook shows in its rail ([[WorkbookJumpRail]]). While the automatic login runs, the
+    * workbook's title and authors alone.
     */
   lazy val headerChildren: Signal[Seq[Element]] =
     pageView.combineWith(fullInfo.signals.user).map((view, user) => view match {
       case WorkbookPageView.Catalogue =>
         List(titleLine(SiteRoute.CatalogueTitle), DropdownMenuControl(fullInfo, Some(SiteRoute.Catalogue), None, user).getDomElement(),
           LanguageSelectionLine(fullInfo).getDomElement())
-      case WorkbookPageView.SigningIn(workbookInfo) => List(titleLine(workbookInfo.loadedWorkbook.metadata.workbookTitle))
+      case WorkbookPageView.SigningIn(workbookInfo) => List(workbookTitleLine(workbookInfo.loadedWorkbook.metadata))
       case WorkbookPageView.Login(workbookInfo) =>
         List(titleLine(LanguageMapContentId("login/titleLoginPage")), DropdownMenuControl(fullInfo, None, Some(workbookInfo), user).getDomElement(),
           LanguageSelectionLine(fullInfo).getDomElement())
       case WorkbookPageView.Working(workbookInfo, _) =>
-        List(titleLine(workbookInfo.loadedWorkbook.metadata.workbookTitle), DropdownMenuControl(fullInfo, None, Some(workbookInfo), user).getDomElement())
+        List(workbookTitleLine(workbookInfo.loadedWorkbook.metadata), DropdownMenuControl(fullInfo, None, Some(workbookInfo), user).getDomElement())
           ++ SectionPath(fullInfo, workbookInfo.loadedWorkbook).element.toList
     })
 
-  private def titleLine(title: LanguageMapContentId): Element =
-    div(cls := "workbook-title-line", h1(text <-- fullInfo.signals.textSignal(title)))
+  private def titleLine(title: LanguageMapContentId, below: Option[Element] = None): Element =
+    div(cls := "workbook-title-line", h1(text <-- fullInfo.signals.textSignal(title)), below)
+
+  /** A workbook's title with its authors below. */
+  private def workbookTitleLine(metadata: WorkbookMetadata): Element =
+    titleLine(metadata.workbookTitle, Option(metadata.authorNames).filter(_.nonEmpty).map(p(cls := "workbook-title-line__author", _)))
 
   // FULLSCREEN STUFF
 

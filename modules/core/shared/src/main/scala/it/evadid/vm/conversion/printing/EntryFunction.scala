@@ -1,12 +1,12 @@
 package it.evadid.vm.conversion.printing
 
+import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeFunctionKind, BeFunctionSignature}
 import it.evadid.vm.naming.SourceNames
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.BeSequence
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction}
 import it.evadid.vm.code.errors.BeSingleLineComment
 import it.evadid.vm.code.others.BeStartProgram
-import it.evadid.vm.code.usage.{BeCallTarget, BeFunctionCall}
+import it.evadid.vm.code.usage.{BeFunctionCall}
 import it.evadid.vm.naming.BeEntityName
 
 /** A program's entry function: a parameterless `main` that startup defines and calls once, as its last statement.
@@ -21,23 +21,24 @@ private[conversion] object EntryFunction {
 
   def isMainName(name: BeEntityName): Boolean = name.universalInterpretation() == mainName
 
-  private def isEntry(definition: BeDefineFunction): Boolean =
-    definition.inputs.isEmpty && definition.functionTypeInfo.funcType == BeDefineFunction.Function &&
-      isMainName(definition.functionTypeInfo.displayName)
+  private def isEntry(definition: BeFunctionSignature): Boolean =
+    definition.inputs.isEmpty && definition.kind.isInstanceOf[BeFunctionKind.Function] && isMainName(definition.name)
 
-  /** The entry function of `program`, if it has one. Calls bind by name, so the definition is found by its name: a
-    * rewritten program may hold another copy of it in its call.
+  private def isStaticMain(method: BeFunctionSignature): Boolean =
+    method.kind.isInstanceOf[BeFunctionKind.StaticMethod] && method.inputs.isEmpty && isMainName(method.name)
+
+  /** The entry function of `program`, if it has one. Calls refer to it by its name.
     */
   def of(program: BeStartProgram): Option[BeDefineFunction] = program.startSequence.flatMap { sequence =>
     val body = sequence.body
     val calledLast = body.lastOption.exists {
-      case call: BeFunctionCall => call.target.isInstanceOf[BeCallTarget.Function] && isEntry(call.funcDef)
+      case call: BeFunctionCall => call.signature.owner.isEmpty && isEntry(call.signature)
       case _ => false
     }
     // A redefined main (Python's later `def main()` replacing an earlier one) is no single entry function.
-    Option(body.collect { case definition: BeDefineFunction if isEntry(definition) => definition }).collect { case Seq(only) => only }.filter { _ =>
+    Option(body.collect { case definition: BeDefineFunction if isEntry(definition.signature) => definition }).collect { case Seq(only) => only }.filter { _ =>
       calledLast && sequence.subtree.count {
-        case call: BeFunctionCall => call.target.isInstanceOf[BeCallTarget.Function] && isEntry(call.funcDef)
+        case call: BeFunctionCall => call.signature.owner.isEmpty && isEntry(call.signature)
         case _ => false
       } == 1
     }
@@ -49,12 +50,9 @@ private[conversion] object EntryFunction {
   def entryClass(program: BeStartProgram): Option[BeDefineClass] = program.startSequence.flatMap { sequence =>
     val before = sequence.body.dropRight(1)
     sequence.body.lastOption.collect {
-      case BeFunctionCall(BeCallTarget.StaticMethod(main), arguments) if arguments.isEmpty && main.inputs.isEmpty &&
-        isMainName(main.functionTypeInfo.displayName) => main
+      case BeFunctionCall(main, arguments, _) if arguments.isEmpty && isStaticMain(main) => main
     }.flatMap(main => before.collectFirst {
-      case owner: BeDefineClass if main.functionTypeInfo.isMethodInClass.exists(_.name == owner.name) &&
-        owner.methods.exists(method => method.functionTypeInfo.funcType == BeDefineFunction.StaticMethod &&
-          method.inputs.isEmpty && isMainName(method.functionTypeInfo.displayName)) => owner
+      case owner: BeDefineClass if main.owner.contains(owner.reference) && owner.methods.exists(method => isStaticMain(method.signature)) => owner
     }).filter(_ => before.forall {
       case _: BeDefineClass | _: BeSingleLineComment => true
       case _ => false
@@ -72,22 +70,22 @@ private[conversion] object EntryFunction {
     else program.startSequence.fold(program) { sequence =>
       val replaced = first.map(_.universalInterpretation()).toSet
       val started = sequence.body.collect {
-        case definition: BeDefineFunction if definition.universalName == start.universalInterpretation() => definition
+        case definition: BeDefineFunction if definition.signature.universalName == start.universalInterpretation() => definition
       }.lastOption
       val rest = sequence.body.filterNot {
-        case call: BeFunctionCall => call.target.isInstanceOf[BeCallTarget.Function] && call.arguments.isEmpty &&
-          replaced(call.funcDef.universalName)
+        case call: BeFunctionCall => call.signature.owner.isEmpty && call.arguments.isEmpty &&
+          replaced(call.signature.universalName)
         case _ => false
       }
-      BeStartProgram(Some(sequence.copy(body = rest ++ started.map(BeFunctionCall.fromDefinition(_, Map.empty)))))
+      BeStartProgram(Some(sequence.copy(body = rest ++ started.map(main => BeFunctionCall(main.signature, Nil)))))
     }
 
   /** `program` whose startup ends with a call of its function `name` (its last definition of that name): a main
     * method the program itself does not call ([[it.evadid.vm.conversion.MainEntry.called]]); unchanged without one.
     */
   def calling(program: BeStartProgram, name: BeEntityName): BeStartProgram = program.startSequence.fold(program) { sequence =>
-    sequence.body.collect { case definition: BeDefineFunction if definition.universalName == name.universalInterpretation() => definition }
-      .lastOption.fold(program)(main => BeStartProgram(Some(sequence.copy(body = sequence.body :+ BeFunctionCall.fromDefinition(main, Map.empty)))))
+    sequence.body.collect { case definition: BeDefineFunction if definition.signature.universalName == name.universalInterpretation() => definition }
+      .lastOption.fold(program)(main => BeStartProgram(Some(sequence.copy(body = sequence.body :+ BeFunctionCall(main.signature, Nil)))))
   }
 
   /** `program` without its entry function and the call of it, and that function's body: printers that start a program
@@ -130,10 +128,10 @@ private[conversion] object EntryFunction {
   def raised(original: BeStartProgram, edited: BeStartProgram): BeStartProgram = (of(original), split(original)._1.startSequence, edited.startSequence) match {
     case (Some(main), Some(before), Some(sequence)) if sequence.body.startsWith(before.body) =>
       val entry = main.copy(body = main.body.copy(body = sequence.body.drop(before.body.size)))
-      BeStartProgram(Some(sequence.copy(body = before.body :+ entry :+ BeFunctionCall.fromDefinition(entry, Map.empty))))
+      BeStartProgram(Some(sequence.copy(body = before.body :+ entry :+ BeFunctionCall(entry.signature, Nil))))
     case (Some(main), None, Some(sequence)) =>
       val entry = main.copy(body = main.body.copy(body = sequence.body))
-      BeStartProgram(Some(sequence.copy(body = List(entry, BeFunctionCall.fromDefinition(entry, Map.empty)))))
+      BeStartProgram(Some(sequence.copy(body = List(entry, BeFunctionCall(entry.signature, Nil)))))
     case _ => edited
   }
 }

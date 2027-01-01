@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.binding
 
 import it.evadid.core.datastructures.language.AppLanguage
-import it.evadid.vm.code.defining.BeDefineFunction
+import it.evadid.vm.code.defining.BeFunctionSignature
 import it.evadid.vm.code.usage.BeUseValue
 import it.evadid.vm.conversion.intrinsics.{CoreLibrary, IntrinsicSpellings}
 import it.evadid.vm.conversion.neutral.{NeutralOperator, NeutralType}
@@ -35,11 +35,11 @@ private[conversion] object TypeEvidence {
   }
 
   /** The library or built-in function `name`: an intrinsic's spelling first, then the core library's built-ins. */
-  def library(name: String): Option[BeDefineFunction] =
+  def library(name: String): Option[BeFunctionSignature] =
     IntrinsicSpellings.named(name).flatMap(_.definition).orElse(CoreLibrary.builtinFunctionsByName.get(name))
 
   /** The result type of the library or built-in function `name`. */
-  def libraryResult(name: String): Option[BeDataType] = library(name).flatMap(_.outputs).map(_.variableType)
+  def libraryResult(name: String): Option[BeDataType] = library(name).flatMap(_.output).map(_.variableType)
 
   /** The single type all known evidence agrees on: unknown evidence is ignored, numbers of both kinds widen to
     * `Numeric`, other conflicting evidence agrees on none.

@@ -4,7 +4,7 @@ import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.vm.execution.turtle.TurtleGraphic
 
-import it.evadid.vm.code.defining.BeCallableReference
+import it.evadid.vm.code.defining.BeReference
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.vm.execution.turtle.TurtleCommand
@@ -31,7 +31,7 @@ class ProgrammingGradersSpec extends FunSuite {
   }
 
   test("recreate-shape retains its task grader keys, live format and hint conditions") {
-    val limits = MaxCommandUsage(occurrencesInCode = Map(BeCallableReference.turtle("forward") -> 2))
+    val limits = MaxCommandUsage(occurrencesInCode = Map(BeReference.turtle("forward") -> 2))
     val structure = ProgramStructureGrader(ProgramStructureRequirement.NoLoops, "no-loops", task)
     val tests = List(RecreateShapeGrader(ShapeTarget.Drawing(target), REQUIRED_TEST, "extra"))
     val exercise = ProgrammingExercise.recreateTurtleShape(ElementId("live-shape"), state, ShapeTarget.Drawing(target), editorConfig = ProgrammingEditorConfig.beginnerTurtle.copy(maxCommandUsage = limits), graders = ProgrammingGraders(Seq(structure) ++ tests), instructionText = Some(task))
@@ -95,6 +95,7 @@ class ProgrammingGradersSpec extends FunSuite {
 
   test("a program's plain text says when the workbook cannot read the draft") {
     def plain(code: String) = it.evadid.workbook.abstractions.PlainAnswer.ofProgram(ProgrammingState.fromRaw(code, Python, ProgrammingExercise.defaultDependencies))
+
     assertEquals(plain("forward(10)").text, "forward(10)")
     assert(plain("forward(10\nif").text.startsWith("(the workbook cannot read this draft"), plain("forward(10\nif").text)
     assert(plain("forward(10\nif").text.endsWith("forward(10\nif"))

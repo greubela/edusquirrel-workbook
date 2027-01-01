@@ -1,35 +1,30 @@
 package it.evadid.vm.code.usage
 
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.defining.BeDefineFunction.Operator
-import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable}
+import it.evadid.vm.code.defining.{BeDefineVariable, BeFunctionKind, BeFunctionSignature}
 import it.evadid.vm.code.tree.{BeExpressionNode, BeExpressionReference}
 import it.evadid.vm.io.BeExpressionStructureInfo
 import it.evadid.vm.static.BeExpressionStaticInformation
 import it.evadid.vm.types.BeChildRole.FunctionParameter
 import it.evadid.vm.types.*
 
-case class BeFunctionCall(target: BeCallTarget, parameterValueMap: Map[BeDefineVariable, BeExpression]) extends BeExpression {
-
-  def funcDef: BeDefineFunction = target.definition
+/** A call of the function `signature` names ([[BeFunctionSignature.reference]]), a method's on the object `receiver`. */
+case class BeFunctionCall(signature: BeFunctionSignature, parameterValueMap: Map[BeDefineVariable, BeExpression], receiver: Option[BeExpression] = None)
+  extends BeExpression {
+  require(receiver.nonEmpty == signature.kind.isInstanceOf[BeFunctionKind.Method], "An instance method, and nothing else, is called on an object.")
 
   /** Argument values in parameter order. */
-  def arguments: List[BeExpression] = funcDef.inputs.flatMap(parameterValueMap.get)
+  def arguments: List[BeExpression] = signature.inputs.flatMap(parameterValueMap.get)
 
-  def isOperator: Boolean = funcDef.functionTypeInfo.funcType.isInstanceOf[Operator]
+  def isOperator: Boolean = signature.kind.isInstanceOf[BeFunctionKind.Operator]
 
   /** The operator this call applies (`+`, `and`), if it is an operator call. */
-  def operatorSymbol: Option[String] = Option.when(isOperator)(funcDef.universalName)
+  def operatorSymbol: Option[String] = Option.when(isOperator)(signature.universalName)
 
-  private lazy val parameterWithValues: List[(BeDefineVariable, Option[BeExpression])] = funcDef.inputs.map(curInput => (curInput, parameterValueMap.get(curInput)))
+  private lazy val parameterWithValues: List[(BeDefineVariable, Option[BeExpression])] = signature.inputs.map(curInput => (curInput, parameterValueMap.get(curInput)))
 
   override lazy val staticInformationExpression: BeExpressionStaticInformation = new BeExpressionStaticInformation {
-    override def staticType: BeDataType = target match {
-      // A built-in constructor declares what it makes, e.g. a list of numbers.
-      case BeCallTarget.Constructor(definition) => definition.outputs.map(_.variableType)
-        .getOrElse(BeDataType.ClassType(definition.functionTypeInfo.isMethodInClass.get.name))
-      case _ => funcDef.outputs.map(_.variableType).getOrElse(BeDataType.Unit)
-    }
+    override def staticType: BeDataType = signature.resultType
 
     override def staticValue: Option[BeDataValue] = None
 
@@ -40,25 +35,24 @@ case class BeFunctionCall(target: BeCallTarget, parameterValueMap: Map[BeDefineV
     override def withReplacedChildren(newChildren: Map[BeChildRole, BeExpression]): BeFunctionCall = {
       val replacements = newChildren.collect { case (FunctionParameter(nr), expr) => nr -> expr }
       val updatedMap = replacements.foldLeft(parameterValueMap) { case (acc, (nr, expr)) =>
-        funcDef.inputs.lift(nr).map(parameter => acc.updated(parameter, expr)).getOrElse(acc)
+        signature.inputs.lift(nr).map(parameter => acc.updated(parameter, expr)).getOrElse(acc)
       }
-      val updatedTarget = target match {
-        case BeCallTarget.InstanceMethod(receiver, definition) =>
-          BeCallTarget.InstanceMethod(newChildren.getOrElse(BeChildRole.Receiver, receiver), definition)
-        case other => other
-      }
-      copy(target = updatedTarget, parameterValueMap = updatedMap)
+      copy(parameterValueMap = updatedMap, receiver = receiver.map(newChildren.getOrElse(BeChildRole.Receiver, _)))
     }
 
-    override def getChildrenAndExtension(myScope: BeScope): Seq[BeExpressionNode] = target.receiver.toSeq.map(receiver => BeExpressionReference(BeChildInfo(BeChildRole.Receiver, myScope), receiver)) ++ parameterWithValues.zipWithIndex.collect {
+    override def getChildrenAndExtension(myScope: BeScope): Seq[BeExpressionNode] = receiver.toSeq.map(receiver => BeExpressionReference(BeChildInfo(BeChildRole.Receiver, myScope), receiver)) ++ parameterWithValues.zipWithIndex.collect {
       case ((_, Some(value)), index) => BeExpressionReference(BeChildInfo(FunctionParameter(index), myScope), value)
     }
   }
 
-
 }
 
 object BeFunctionCall {
-  def fromDefinition(definition: BeDefineFunction, parameterValueMap: Map[BeDefineVariable, BeExpression]): BeFunctionCall =
-    BeFunctionCall(BeCallTarget.forDefinition(definition), parameterValueMap)
+  /** `signature` called with `arguments`, in parameter order. */
+  def apply(signature: BeFunctionSignature, arguments: Seq[BeExpression]): BeFunctionCall =
+    BeFunctionCall(signature, signature.inputs.zip(arguments).toMap)
+
+  /** The method `signature` called on `receiver` with `arguments`, in parameter order. */
+  def on(receiver: BeExpression, signature: BeFunctionSignature, arguments: Seq[BeExpression]): BeFunctionCall =
+    BeFunctionCall(signature, signature.inputs.zip(arguments).toMap, Some(receiver))
 }

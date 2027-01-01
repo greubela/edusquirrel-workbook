@@ -36,6 +36,8 @@ import it.evadid.workbook.interactions.basic.{LabeledCheckboxInteraction, Number
 import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.{HtmlMailPreviewRenderer, HtmlMailSortingSolutionRenderer, HtmlSketchDownloadRenderer}
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
 import it.evadid.workbook.interactions.slideshow.Slideshow
+import it.evadid.workbook.interactions.predictRun.PredictRunInteraction
+import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.predictRun.HtmlPredictRunRenderer
 import it.evadid.workbook.elements.structure.{ExerciseContainer, ExerciseGroup, ExerciseSelection, LevelVariants}
 import org.scalajs.dom.HTMLDivElement
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
@@ -44,6 +46,8 @@ import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.choice.Workb
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.neuron.ThresholdNeuronRenderer
 import it.evadid.workbook.interactions.table.AnswerTableInteraction
 import it.evadid.workbook.interactions.flowChain.FlowChainInteraction
+import it.evadid.workbook.interactions.imageMarks.ImageMarksInteraction
+import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.imageMarks.ImageMarksRenderer
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.flowChain.FlowChainRenderer
 import it.evadid.workbook.interactions.plot.CoordinatePlotInteraction
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.plot.CoordinatePlotRenderer
@@ -156,6 +160,7 @@ object HtmlRenderFactory {
       case e: NetworkTrainingInteraction => Some(NetworkTrainingRenderer)
       case t: AnswerTableInteraction => Some(AnswerTableRenderer)
       case c: FlowChainInteraction => Some(FlowChainRenderer)
+      case m: ImageMarksInteraction => Some(ImageMarksRenderer)
       case p: CoordinatePlotInteraction => Some(CoordinatePlotRenderer)
       case c: WorkbookContentChoiceInteraction => Some(WorkbookContentChoiceInteractionRenderer)
       case n: ThresholdNeuronInteraction => Some(ThresholdNeuronRenderer)
@@ -171,6 +176,7 @@ object HtmlRenderFactory {
       // plugins -- slideshow & reorder
       case s: Slideshow => Some(HtmlSlideshowEditor)
       case s: SqlCommandExercise => Some(HtmlSqlCommandExerciseRenderer)
+      case r: PredictRunInteraction => Some(HtmlPredictRunRenderer)
       case p: ProgrammingExercise => Some(HtmlProgrammingExerciseRenderer)
       case s: ProgrammingExerciseStage => Some(HtmlProgrammingExerciseRenderer.Stage)
       case f: FindLineProgrammingExercise => Some(HtmlFindLineRenderer)

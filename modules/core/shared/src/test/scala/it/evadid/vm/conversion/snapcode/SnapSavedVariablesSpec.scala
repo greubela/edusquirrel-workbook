@@ -20,7 +20,7 @@ class SnapSavedVariablesSpec extends FunSuite {
     val converted = read(project(variables)).expression
     // Each saved value declares its variable; one saved without a value starts at 0, as in Snap.
     val assignments = converted.subtree.collect {
-      case BeDefineVariable(name, _, Some(BeUseValue(BeDataValueLiteral(value), _)), _) => name.universalInterpretation() -> value
+      case BeDefineVariable(name, _, Some(BeUseValue(BeDataValueLiteral(value), _))) => name.universalInterpretation() -> value
     }.toMap
     assertEquals(assignments, Map("yes" -> "True", "no" -> "False", "number" -> "2.5", "text" -> "\"hello\"", "empty" -> "0"))
   }
@@ -30,7 +30,7 @@ class SnapSavedVariablesSpec extends FunSuite {
       """<block s="doSetVar"><l>value</l><l>9</l></block>""")).expression
     val assigned = converted.subtree.collect {
       case BeAssignVariable(_, value) => value
-      case BeDefineVariable(_, _, Some(value), _) => value
+      case BeDefineVariable(_, _, Some(value)) => value
     }
     assertEquals(assigned.toList, List[BeExpression](BeUseValue(BeDataValueLiteral("9"), None)))
   }
