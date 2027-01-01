@@ -34,7 +34,7 @@
   "hexagonSpiralTitle": "Final task: A hexagon spiral",
   "hexagonSpiralInstruction": "Time for our final pattern! It consists of 20 hexagons. The first has side length 200. Each further one is turned 14° further and is only 90 % as big as the previous one. (In mathematics, 90 % of x is written as x * 0.9.)",
   "starSquareTitle": "A star with a square",
-  "starSquareTask": "Recreate the figure. The square has side length 140. The star has 12 rays of length 120, spread evenly around the circle; each starts in the middle. The program already draws the first side and the first ray. Complete it with two repetitions, one after the other. You may choose the colors freely.",
+  "starSquareTask": "Program the figure. The square has side length 200 and the star has 12 rays.",
   "squareFlowerTitle": "Final task: A flower made of squares",
   "squareFlowerInstruction": "Recreate the flower. The squares have side length 100, the stem is 250 long.",
   "flowerDeepeningTitle": "Going further: more shapes with repetitions",

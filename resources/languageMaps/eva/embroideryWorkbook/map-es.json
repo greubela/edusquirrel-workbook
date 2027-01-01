@@ -34,7 +34,7 @@
   "hexagonSpiralTitle": "Tarea final: Una espiral de hexágonos",
   "hexagonSpiralInstruction": "¡Es la hora de nuestro patrón final! Consta de 20 hexágonos. El primero tiene lado 200. Cada uno de los siguientes está girado 14° más y mide solo el 90 % del anterior. (En matemáticas, el 90 % de x se escribe x * 0.9.)",
   "starSquareTitle": "Una estrella con un cuadrado",
-  "starSquareTask": "Reproduce la figura. El cuadrado tiene lado 140. La estrella tiene 12 rayos de longitud 120, repartidos por igual en el círculo; cada uno empieza en el centro. El programa ya dibuja el primer lado y el primer rayo. Complétalo con dos repeticiones, una después de la otra. Puedes elegir los colores libremente.",
+  "starSquareTask": "Programa la figura. El cuadrado tiene lado 200 y la estrella, 12 rayos.",
   "squareFlowerTitle": "Tarea final: Una flor de cuadrados",
   "squareFlowerInstruction": "Reproduce la flor. Los cuadrados tienen lado 100 y el tallo mide 250.",
   "flowerDeepeningTitle": "Profundización: más figuras con repeticiones",

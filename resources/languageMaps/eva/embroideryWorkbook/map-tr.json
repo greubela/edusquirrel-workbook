@@ -34,7 +34,7 @@
   "hexagonSpiralTitle": "Son görev: Altıgen sarmalı",
   "hexagonSpiralInstruction": "Son desenimizin zamanı geldi! Desen 20 altıgenden oluşur. İlkinin kenar uzunluğu 200. Sonraki her biri 14° daha fazla döndürülmüştür ve öncekinin yalnızca %90’ı kadar büyüktür. (Matematikte x’in %90’ı x * 0.9 olarak yazılır.)",
   "starSquareTitle": "Kareli bir yıldız",
-  "starSquareTask": "Şekli yeniden çiz. Karenin kenar uzunluğu 140. Yıldızın, çember boyunca eşit aralıklarla dağılmış 120 uzunluğunda 12 ışını var; her biri ortadan başlar. Program ilk kenarı ve ilk ışını zaten çiziyor. Programı art arda iki tekrarla tamamla. Renkleri istediğin gibi seçebilirsin.",
+  "starSquareTask": "Şekli programla. Karenin kenar uzunluğu 200, yıldızın ise 12 ışını var.",
   "squareFlowerTitle": "Son görev: Karelerden bir çiçek",
   "squareFlowerInstruction": "Çiçeği yeniden çiz. Karelerin kenar uzunluğu 100, sapın uzunluğu 250.",
   "flowerDeepeningTitle": "Derinleştirme: tekrarlarla daha fazla şekil",

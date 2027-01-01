@@ -34,7 +34,7 @@
   "hexagonSpiralTitle": "Tâche finale : Une spirale d’hexagones",
   "hexagonSpiralInstruction": "C’est l’heure de notre motif final ! Il se compose de 20 hexagones. Le premier a un côté de 200. Chacun des suivants est tourné de 14° de plus et ne fait que 90 % de la taille du précédent. (En mathématiques, 90 % de x s’écrit x * 0.9.)",
   "starSquareTitle": "Une étoile avec un carré",
-  "starSquareTask": "Reproduis la figure. Le carré a un côté de 140. L’étoile a 12 rayons de longueur 120, répartis régulièrement en cercle ; chacun part du centre. Le programme trace déjà le premier côté et le premier rayon. Complète-le avec deux répétitions, l’une après l’autre. Tu peux choisir les couleurs librement.",
+  "starSquareTask": "Programme la figure. Le carré a un côté de 200 et l’étoile a 12 rayons.",
   "squareFlowerTitle": "Tâche finale : Une fleur de carrés",
   "squareFlowerInstruction": "Reproduis la fleur. Les carrés ont un côté de 100, la tige mesure 250.",
   "flowerDeepeningTitle": "Approfondissement : encore des figures avec des répétitions",

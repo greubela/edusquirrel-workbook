@@ -34,7 +34,7 @@
   "hexagonSpiralTitle": "Abschlussaufgabe: Eine Sechseck-Spirale",
   "hexagonSpiralInstruction": "Zeit für unser Abschlussmuster! Es besteht aus 20 Sechsecken. Das erste hat die Seitenlänge 200. Jedes weitere ist um 14° weiter gedreht und nur 90 % so groß wie das vorherige. (90 % von x schreibt man in der Mathematik als x * 0.9.)",
   "starSquareTitle": "Ein Stern mit Quadrat",
-  "starSquareTask": "Zeichne die Figur nach. Das Quadrat hat die Seitenlänge 140. Der Stern hat 12 Strahlen der Länge 120, gleichmäßig im Kreis verteilt; jeder beginnt in der Mitte. Das Programm zeichnet schon die erste Seite und den ersten Strahl. Ergänze es mit zwei Wiederholungen nacheinander. Die Farben darfst du frei wählen.",
+  "starSquareTask": "Programmiere die Figur nach. Das Quadrat hat Seitenlänge 200 und der Stern 12 Strahlen.",
   "squareFlowerTitle": "Abschlussaufgabe: Eine Blume aus Quadraten",
   "squareFlowerInstruction": "Zeichne die Blume nach. Die Quadrate haben die Seitenlänge 100, der Stiel ist 250 lang.",
   "flowerDeepeningTitle": "Vertiefung: Noch mehr Formen mit Wiederholungen",

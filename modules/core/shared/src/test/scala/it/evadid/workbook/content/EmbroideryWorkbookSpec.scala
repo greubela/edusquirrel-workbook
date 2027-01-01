@@ -210,9 +210,8 @@ class EmbroideryWorkbookSpec extends FunSuite {
       "iceCrystal" -> loop(6, loop(3, ("forward(40)" +: twig) *), "forward(30)", "forward(-150)", "left(60)"))
   }
 
-  // The colors of the star and the square are the learner's choice: this solution draws in others than the start.
-  private val starSquare = "color(\"green\")\nfor _ in range(4):\n    forward(140)\n    left(90)\n" +
-    "penup()\ngoto(70, 70)\npendown()\nfor _ in range(12):\n    forward(120)\n    forward(-120)\n    left(30)\n"
+  private val starSquare = "for _ in range(4):\n    forward(200)\n    left(90)\n" +
+    "penup()\ngoto(100, 100)\npendown()\nfor _ in range(12):\n    forward(170)\n    forward(-170)\n    left(30)\n"
 
   (deepeningSolutions.toSeq.map((name, solution) => "embroidery-deepening-" + name -> solution) :+
     ("embroidery-star-square" -> starSquare)).foreach { (id, solution) =>

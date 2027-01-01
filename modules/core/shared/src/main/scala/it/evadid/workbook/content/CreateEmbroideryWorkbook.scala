@@ -171,17 +171,16 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
   }
 
   /** A square and a star of twelve rays from its centre: two repetitions one after the other. The start draws the square's
-    * first side and the first ray in their colors, which are the learner's to choose and not compared. No coordinate is
-    * negative, since Snap would show it with an operator, which the section does not teach.
+    * first side and the first ray. No coordinate is negative, since Snap would show it with an operator, which the section
+    * does not teach.
     */
   private def starSquareExercise: ProgrammingExercise = {
-    def drawing(square: String, star: String): String =
-      "color(\"blue\")\n" + square + "penup()\ngoto(70, 70)\npendown()\ncolor(\"red\")\n" + star
+    def drawing(square: String, star: String): String = square + "penup()\ngoto(100, 100)\npendown()\n" + star
 
-    recreateFromSolution("embroidery-star-square", "starSquareTask", drawing("forward(140)\n", "forward(120)\n"),
-      drawing("for _ in range(4):\n    forward(140)\n    left(90)\n",
-        "for _ in range(12):\n    forward(120)\n    forward(-120)\n    left(30)\n"),
-      Set(ProgramStructure.Repeat), moves ++ Set("goto", "color"), newCommands = Set("goto", "color"))
+    recreateFromSolution("embroidery-star-square", "starSquareTask", drawing("forward(200)\n", "forward(170)\n"),
+      drawing("for _ in range(4):\n    forward(200)\n    left(90)\n",
+        "for _ in range(12):\n    forward(170)\n    forward(-170)\n    left(30)\n"),
+      Set(ProgramStructure.Repeat), moves + "goto", newCommands = Set("goto"))
   }
 
   private def squareFlowerExercise: ProgrammingExercise = {

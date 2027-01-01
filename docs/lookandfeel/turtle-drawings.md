@@ -21,6 +21,7 @@ both look the same without hover. What a board shows comes from its
 - **Own colours of a comparison** (`CompareShapePreview`): where the program set pen colours, a button beside the legend shows
   the drawing in them over the template, without legend, while it is hovered or focused (a tap focuses it). Then the
   colours of the results return, with the board in its initial view.
+- **Given programs** generally set no pen colour: it distracts from the structure the exercise is about.
 - **Legend** (`TurtleLegend`): centred below the drawing, only for layers the scene shows; two columns for a comparison,
   one for the steps.
 - **Angles** come only from turn commands (`TurtleGraphic.renderAngles`): an arc's own turns and a graphic given as lines
