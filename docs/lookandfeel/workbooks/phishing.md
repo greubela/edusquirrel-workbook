@@ -15,9 +15,9 @@ PDFs into `resources/workbookresources/phishing/heft/`. Remaining source content
   language-map entries.
 - Every box of the original is a box. An information box is a text with a heading (`LabeledWorkbookElement.text`): scenarios
   are stories (`StoryLabel`), background and definitions are terms (`TermLabel`), „Hinweis“ is a hint and „Achtung“ a
-  safety note; pictures that stand in such a box follow it or sit in its text. A task box is titled by the task's first
-  sentence, and the rest of the task follows inside (9.1 has a heading of its own above its instruction); text leading
-  to a task opens it. Numbering follows the
+  safety note; pictures that stand in such a box follow it or sit in its text. A task box has a heading
+  of its own that says what it is about, which the original lacks; the original's task stands inside word for word, and
+  text leading to a task opens the box. Numbering follows the
   workbook-wide rule (sections from 0, `N.M` for boxes with an interaction), so the original's own numbers are left
   out; a reference to a task number follows the native numbering.
 

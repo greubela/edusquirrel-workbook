@@ -16,6 +16,8 @@ introduction at the start of a section. Where the content suggests no heading of
 - **A text or picture between boxes** goes into the task box it leads to. One that leads to a text box shares a box
   with it: an `ExerciseContainer` with a heading, which without an answer has no number and is no task. One that
   stands for itself gets such a box of its own.
+- **A heading says what the box is about.** It is no instruction ("Öffne …", "Nenne …"), which belongs into the box,
+  and no "Aufgabe 1", since the workbook numbers its tasks itself.
 - **Close to the original.** The box adds only the heading: the texts of a migrated workbook keep their wording and are
   not split up, and no examples are added.
 
