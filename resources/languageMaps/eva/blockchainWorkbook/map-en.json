@@ -184,7 +184,7 @@
   "termSha256": {"markdown": "A cryptographic hash function published in 2001 by the US National Security Agency (NSA). The 256 means that the calculated hash value is always exactly 256 bits long."},
   "sha256ExperimentsTitle": "Experiments with SHA-256",
   "sha256Experiments": "You can calculate SHA-256 hash values with the following tool. Try out a few calculations and answer the following questions:",
-  "shaCompareTitle": "Calculate SHA-256 hash values",
+  "shaCompareTitle": "Calculating SHA-256 hash values",
   "sha256ExperimentsText": "a) You probably noticed that not only numbers but also texts can be used as input. Why does that work?",
   "sha256ExperimentsTextHint": "It has to do with the encoding of the input (input encoding). If you are stuck, research \"UTF-8\".",
   "sha256ExperimentsLetters": "b) Why are letters and digits mixed in the output?",

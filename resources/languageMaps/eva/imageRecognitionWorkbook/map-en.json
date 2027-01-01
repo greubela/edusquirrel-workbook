@@ -150,7 +150,7 @@
     }
   },
   "searchApps": "We have now picked out all pictures with a cat by hand, which is quite doable with so few pictures. But with more and more pictures taken over a longer time, it gets harder and harder. Luckily, modern technology helps: practically every app available today lets us search our pictures for their content.",
-  "ownSearchTitle": "Search yourself",
+  "ownSearchTitle": "Your own search",
   "ownSearch": {
     "markdown": "Try searching for pictures on your own phone! Open your photo app and look for a magnifier icon. Search for different terms such as pet, blackboard, book, … **Note** your results: does the search work as you hoped?"
   },

@@ -108,7 +108,7 @@
   "s2Session": {
     "markdown": "En forbindelse mellem en bestemt server og en bestemt klient kaldes en **session**.\n\nFor at kunne genkende brugere på tværs af forskellige forespørgsler skal serveren kunne knytte hver forespørgsel til en session."
   },
-  "s2ExtendTitle": "Udvid HTTP",
+  "s2ExtendTitle": "En udvidelse af HTTP",
   "s2Extend": "Beskriv, hvordan man kunne udvide HTTP-protokollen, så man kan følge sessioner. Hvad skulle der stå i forespørgslen? Hvad skulle gemmes af klienten eller af serveren?",
   "s2CookieTitle": "Begreb: cookie",
   "s2Cookie": {
@@ -128,7 +128,7 @@
   "s2PartsBox": {
     "markdown": "En cookie gemmes i browseren af serveren med kommandoen **Set-Cookie**. Den består altid mindst af et **navn** og en **værdi**. De angiver, hvad cookien er til, og hvilken oplysning der er gemt i den. Ofte er det en sessions identifikationsnummer. Men det kan også være andre oplysninger, som fx sprogindstillinger.\n\nDerudover kan en cookie have flere egenskaber. Disse egenskaber bestemmer for eksempel, hvilken hjemmeside (**domæne**) cookien gælder for, og hvilke områder eller stier (**paths**) på hjemmesiden.\n\nServeren kan også fastlægge, hvor længe browseren gemmer cookien (**Max-Age** eller **Expires**).\n\nCookies har flere valgfrie sikkerhedsegenskaber. En af dem er **Secure**. Hvis denne egenskab er sat, sender browseren kun cookien til serveren over en krypteret forbindelse. En anden sikkerhedsegenskab er **SameSite**. Den bestemmer, om en cookie også sendes med ved forespørgsler, der udløses af en anden hjemmeside. Det lærer du mere om i næste kapitel."
   },
-  "s2PartsTitle": "Forklar en cookies bestanddele",
+  "s2PartsTitle": "En cookies bestanddele",
   "s2Parts": {
     "markdown": "Læs teksten om en cookies bestanddele, og udfyld tabellen.\n\n**Eksempel:**\n\n`Set-Cookie: koeb_id=34; Domain=shop.de; Path=/varer; Max-Age=3600; Secure; SameSite=None`"
   },
@@ -230,14 +230,14 @@
   "embeddedThirdParty": "Indlejret tredjepart",
   "sentCookie": "Medsendt cookie",
   "thirdPartyRecognises": "Hvad kan tredjeparten genkende?",
-  "s3ExplainTitle": "Forklar tredjepartscookies",
-  "s3ArgsTitle": "Saml argumenter",
+  "s3ExplainTitle": "Sådan virker tredjepartscookies",
+  "s3ArgsTitle": "Argumenter for og imod",
   "s3Args": {
     "markdown": "Saml argumenter for og imod følgende udsagn. **„Personaliserede reklamer er en rimelig pris for, at det ikke koster penge at bruge hjemmesider.“**"
   },
   "pro": "For",
   "contra": "Imod",
-  "s3PositionTitle": "Tag stilling",
+  "s3PositionTitle": "Din stillingtagen",
   "s4Title": "GDPR og cookiebanneret: Kampen om dine data",
   "s4Intro": {
     "markdown": "Du researcher til et oplæg. Du åbner en hjemmeside. Før du kan komme videre, bliver hjemmesiden dækket af et banner:"
@@ -245,7 +245,7 @@
   "s4IntroEnd": {
     "markdown": "Du vil egentlig bare videre til hjemmesiden. Hvad klikker du på? Og hvor frit træffer du egentlig den beslutning?"
   },
-  "s4DescribeTitle": "Beskriv et cookiebanner",
+  "s4DescribeTitle": "Beskrivelse af et cookiebanner",
   "s4Describe1": {
     "markdown": "**Hvilke cookies nævnes for, at hjemmesiden kan fungere?**"
   },
@@ -329,7 +329,7 @@
   "darkPatternHow": "Hvilket trick bruges her?",
   "s4AfterHere": "Efter et klik på „her“:",
   "s4AfterNext": "Efter et klik på „Videre“:",
-  "s4ResearchTitle": "Undersøg cookiebannere",
+  "s4ResearchTitle": "Undersøgelse af cookiebannere",
   "s4Research": {
     "markdown": "Åbn fem forskellige hjemmesider. **Undersøg** cookiebanneret på hver hjemmeside ud fra GDPR-kriterierne, og udfyld tabellen med dine resultater.\n\nHar du ikke en computer lige nu? Så brug skærmbillederne nedenfor."
   },
@@ -394,7 +394,7 @@
   "s5Cross4": "Kan bruges til at genkende brugere på tværs af flere hjemmesider.",
   "s5Cross5": "Ved passende forespørgsler sender browseren et gemt ID med igen.",
   "s5Cross6": "Genkendelsen opstår snarere gennem en sammenligning end ved at sende et gemt nummer tilbage.",
-  "s5CompareTitle": "Sammenlign fingerprinting og cookies",
+  "s5CompareTitle": "Fingerprinting og cookies sammenlignet",
   "s5Compare": {
     "markdown": "Sammenlign tracking med fingerprinting med tracking ved hjælp af cookies. Udfyld til det formål følgende tabel."
   },
@@ -441,16 +441,16 @@
   "measure2": {
     "markdown": "Cookies gemmes i browseren. Hvis gemte cookies slettes, kan serveren ikke længere genkende brugerne ved næste besøg ud fra det samme cookie-ID og må give dem et nyt cookie-ID.\n\nDenne foranstaltning virker dog kun bagudrettet og skal gentages regelmæssigt. Desuden kan udbydere bruge avancerede metoder til at gendanne slettede cookies og bruge dem videre."
   },
-  "s6DeleteTitle": "Slet cookies",
+  "s6DeleteTitle": "Sletning af cookies",
   "s6Delete": {
     "markdown": "Åbn din browsers indstillinger, og find muligheden for at slette alle gemte cookies. Slet eventuelt alle gemte cookies én gang. Hvis du ikke kan finde indstillingen, så brug eksempelvejledningen nedenfor til at orientere dig.\n\nHar du ikke en computer lige nu? Så se vejledningen nedenfor nu, så du kan slette dine cookies senere."
   },
-  "s6Compare12Title": "Sammenlign foranstaltning 2 og 1",
+  "s6Compare12Title": "Foranstaltning 2 og 1 sammenlignet",
   "measure3": {
     "markdown": "De fleste browsere kan indstilles, så cookies slettes, når browseren lukkes.\n\nPrivate browservinduer, der sletter cookies og browserhistorik, når de lukkes, har en lignende effekt."
   },
-  "s6Compare23Title": "Sammenlign foranstaltning 3 og 2",
-  "s6SettingTitle": "Slet cookies automatisk",
+  "s6Compare23Title": "Foranstaltning 3 og 2 sammenlignet",
+  "s6SettingTitle": "Automatisk sletning af cookies",
   "s6Setting": {
     "markdown": "Find den beskrevne indstilling i din browser, og aktivér den. Har du ikke en computer lige nu? Så se vejledningen nedenfor nu, så du senere kan få dine cookies slettet automatisk."
   },
@@ -700,7 +700,7 @@
   "s4Judge": "Begrund, hvilket af de cookiebannere, du har set, du syntes var mest fair, og hvilket der var mest problematisk.",
   "s5QuestionsTitle": "Kendetegnenes hyppighed",
   "s5Questions": "Besvar spørgsmålene.",
-  "s5CalcTitle": "Beregn en kombination",
+  "s5CalcTitle": "Beregning af en kombination",
   "s5More": "Gør sætningen færdig: Jo flere kendetegn der kombineres, desto …",
   "s6Disadvantage": "Nævn en ulempe ved denne beskyttelsesforanstaltning.",
   "s6Compare12": "Sammenlign foranstaltning 2 med foranstaltning 1: Hvilke fordele og ulemper har foranstaltning 2, som foranstaltning 1 ikke har?",
