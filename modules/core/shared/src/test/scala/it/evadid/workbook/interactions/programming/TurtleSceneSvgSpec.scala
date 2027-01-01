@@ -34,7 +34,7 @@ class TurtleSceneSvgSpec extends FunSuite {
 
     val (x1, y1) = pixel(100, 0)
     val (x2, y2) = pixel(100, 20)
-    assert(svg.contains(s"""<line class="turtle-line turtle-line--correct" x1="$x1" y1="$y1" x2="$x2" y2="$y2"/>"""), svg)
+    assert(svg.contains(s"""<path class="turtle-line turtle-line--correct" d="M$x1 ${y1}L$x2 $y2"/>"""), svg)
 
     // Pen-up travel beneath the drawing, the current step above it, the turtle's texts on top.
     val stacked = List("\"turtle-axis\"", "turtle-line--template", "turtle-line--unexpected turtle-line--jump", "turtle-line--correct",
@@ -64,6 +64,15 @@ class TurtleSceneSvgSpec extends FunSuite {
     assertEquals("""stroke="(#\w+)"""".r.findAllMatchIn(image.svg).map(_.group(1)).toList, List("#000000", "#ff0000"), image.svg)
     assert(image.svg.contains("""fill="#ff0000"""") && image.svg.contains("a &lt; b") && !image.svg.contains("class=") && !image.svg.contains("var("), image.svg)
     assert(image.width > image.height)
+  }
+
+  test("lines drawn alike share a path, and a line between them keeps its place in the stack") {
+    def unit(index: Int, result: LineResult) = line((index * 10, 0), (index * 10 + 10, 0), result)
+    val results = List(LineResult.Unexpected, LineResult.Unexpected, LineResult.Duplicate, LineResult.Unexpected)
+    val svg = image(TurtleScene(results.zipWithIndex.map((result, index) => unit(index, result)), Nil), 200, 200)
+    val paths = """<path class="turtle-line turtle-line--(\w+)" d="([^"]*)"/>""".r.findAllMatchIn(svg)
+      .map(found => found.group(1) -> found.group(2).count(_ == 'M')).toList
+    assertEquals(paths, List("unexpected" -> 2, "duplicate" -> 1, "unexpected" -> 1))
   }
 
   test("a scene no view can display has no image") {

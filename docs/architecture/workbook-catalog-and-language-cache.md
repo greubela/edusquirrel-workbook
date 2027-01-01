@@ -50,8 +50,10 @@ per workbook, and the workbook the exercise came from keeps its saved answers.
 Startup mounts before restoring cached translations; labels update through
 signals. The IndexedDB record `EvaDidCacheDb/cache/tripleCache` stores
 `ParsedTriples` in its established wire format. Restoration installs cached values
-without rewriting them. Remote refresh runs in a later task, merges by content
-identifier/language, and persists once, preserving unrelated entries.
+without rewriting them. Remote refresh runs in a later task and merges by content
+identifier/language, preserving unrelated entries. It loads the language maps the page shows
+(`HomepageInfo.shownLanguageMaps`) before all others and shows and persists each of the two loads once, not each file:
+every merge builds all maps anew. Until a text is there, its place shows that it is loading.
 
 Unavailable or corrupt caches fall back to sources. Refresh failure cannot undo
 successful cached startup. Transactions own their connections and close them on
