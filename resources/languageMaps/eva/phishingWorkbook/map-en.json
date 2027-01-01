@@ -26,7 +26,8 @@
   "mailboxCount": {
     "markdown": "Then **note** how many messages you judged correctly:"
   },
-  "mailboxAgainTitle": "Work on your grandpa's e-mail inbox again.",
+  "mailboxAgainTitle": "Your grandpa's inbox, a new attempt",
+  "mailboxAgainTask": {"markdown": "**Work** on your grandpa's e-mail inbox again."},
   "explanation": "Explanation",
   "credentialKind": "Kind of credential",
   "knowledge": "Knowledge",
@@ -36,7 +37,8 @@
   "teacherTitle": "For teachers",
   "startTitle": "Getting started",
   "startScenario": "Your grandpa was on holiday, so he has not switched on his computer for a while. When you visit him, you notice that a lot of mails have piled up in his inbox. Some of them seem important and should be answered soon. Your grandpa always says with a smile that he “doesn't know his way around this technology” and is always very slow at his PC. He asks you to tidy up his inbox and to flag the few messages he really has to deal with. Because you know it would take him days and you only a few minutes, you do it.",
-  "startTaskTitle": "Work on your grandpa's e-mail inbox.",
+  "startTaskTitle": "Your grandpa's inbox",
+  "startTask": {"markdown": "**Work** on your grandpa's e-mail inbox."},
   "teacherNotes": {
     "markdown": "**Procedure:** First show the introduction and let the learners sort the mailbox above. Then they work through sections 1 to 4 of the workbook. They need only some of the modules on warning signs, technology and further topics; the workbook says which.\n\n**Target group:** upper lower-secondary level (grades 9 to 10). **Duration:** about 6 lessons of 45 minutes."
   },
@@ -47,7 +49,8 @@
   "s1Intro": {
     "markdown": "As you have seen, your grandpa's inbox hid some mails that contained attempts at deception. This kind of deception is also called **phishing.** Falling for it can be very dangerous.\n\nIn this workbook you will learn what phishing is, how to recognize such phishing messages and how to protect yourself against them. But first:"
   },
-  "s1CountTitle": "Note how many messages in the inbox you judged correctly:",
+  "s1CountTitle": "Your result in the inbox",
+  "s1CountTask": {"markdown": "**Note** how many messages in the inbox you judged correctly:"},
   "s1WhatBox": "What is phishing?",
   "s1What": {
     "markdown": "The term ***phishing*** is derived from the words “password” and “fishing”. It means something like “fishing for passwords”. It is a scam by fraudsters who try to obtain personal and sensitive data such as login details, passwords or bank details, for example through fake e-mails. They try to make the victims enter their data themselves on a website that is also fake, in order to misuse it.\n\nPhishing is a form of cybercrime. 62% of Germans have knowingly received a phishing message."
@@ -74,7 +77,8 @@
       "author": "Mount Saint Vincent University"
     }
   },
-  "s1TrueFalseTitle": "Decide whether the statements shown are true or false. Tick.",
+  "s1TrueFalseTitle": "True or false?",
+  "s1TrueFalseTask": {"markdown": "**Decide** whether the statements shown are true or false. **Tick**."},
   "s1Statement1": "In phishing, an attacker gains access to the victim's computer by hacking.",
   "s1Statement2": "Phishing is a rare form of cybercrime.",
   "s1Statement3": "In a classic phishing attack, the fraudsters as a rule only get your data once you enter it on the fake website.",
@@ -87,19 +91,22 @@
     "markdown": "**1. Mass mailing**\n\nFraudsters send fake e-mail messages to countless addresses, hoping that a victim will fall for it.\n\n**2. Building trust**\n\nThrough their look and their way of addressing the reader, the fake e-mails try to build trust with the recipients. In them, the victim is asked to take an action.\n\n**3. Redirection**\n\nThe message contains a link that leads to a fake website.\n\n**4. Obtaining data**\n\nOn the website there is a form in which the victim is supposed to enter sensitive data such as user names, passwords or credit card numbers. These are sent directly to the fraudsters.\n\n**5. Execution**\n\nThe fraudsters use the data they obtained for their (mostly) criminal goals, e.g. fraud or identity theft."
   },
   "s1OrderLead": "The following describes the steps of a phishing attack in a realistic scenario.",
-  "s1OrderTitle": "Put the steps of a phishing attack in the right order (1-5).",
+  "s1OrderTitle": "A phishing attack step by step",
+  "s1OrderTask": {"markdown": "**Put** the steps of a phishing attack in the right order (1-5)."},
   "s1Step1": "Falk receives a message that he has won €1,000 in a prize draw.",
   "s1Step2": "He is told that it is a frequent draw in which many people have already won.",
   "s1Step3": "Clicking a link takes him to a website where he is supposed to enter his personal data and bank details for the transfer.",
   "s1Step4": "Falk enters his data and thinks about what he will buy with the prize.",
   "s1Step5": "The next day Falk sees that €2,500 has been debited from his account",
   "s1FeaturesLead": "But there is good news: for a phishing attack to work, the victim has to actively fall for it. This can be prevented if you can reliably recognize them.",
-  "s1FeaturesTitle": "Remember how you worked on your grandpa's e-mail inbox.",
+  "s1FeaturesTitle": "Your identifying features",
+  "s1FeaturesTask": "Remember how you worked on your grandpa's e-mail inbox.",
   "s1Features": {
     "markdown": "**Name** in bullet points how you recognized fraudulent messages (at least 3).\n\n(**Hint**: You are welcome to look at the mails from the inbox in “Getting started” again.)"
   },
   "s1OwnFeature": "(own) identifying feature",
-  "s1SubjectsTitle": "For each identifying feature you named, name the subject of an e-mail from the inbox that shows this feature.",
+  "s1SubjectsTitle": "Examples from the inbox",
+  "s1SubjectsTask": {"markdown": "**For** each identifying feature you named, name the subject of an e-mail from the inbox that shows this feature."},
   "s1Subject": "Subject of an e-mail with the (own) identifying feature",
   "s1SimpleFeaturesBox": "Simple features of phishing",
   "s1SimpleFeaturesTitle": "How to recognise phishing",
@@ -107,7 +114,8 @@
   "s1SimpleFeatures": {
     "markdown": "| Feature | Description |\n| --- | --- |\n| impersonal greeting | Because the message is sent to as many people as possible, general greetings such as “Dear customer” are used at the beginning. |\n| unusual senders | Because the mail comes from a fraudster, it has a different sender name and e-mail address, e.g. “gewinnspiel@gmx.de” |\n| suspicious links | The links also lead to websites with odd names, e.g. “lotto123.ru/gewinn” |\n| request to disclose sensitive data | In the e-mail or on the website you are asked to give sensitive data such as a password or account number. |\n| emotional pressure | To make the victims act, the messages often build up pressure: “account locked” or “collect your prize” |\n| spelling and grammar mistakes | Phishing messages are often translated from other languages. That is why language mistakes can be a sign of fraudulent messages. |"
   },
-  "s1MatchTitle": "Match the features to the elements of the e-mail.",
+  "s1MatchTitle": "Features in an e-mail",
+  "s1MatchTask": {"markdown": "**Match** the features to the elements of the e-mail."},
   "s1MatchMail": {
     "image": "phishing/heft/mail-merkmale.png",
     "caption": "Boxes 1 to 6 point to elements of the e-mail",
@@ -136,7 +144,8 @@
   "s2Julian": {
     "markdown": "Julian received a message in his favourite game. It says that he has won a rare item. For that he would only have to log in briefly on a page. He does it and enters his user name and password. But the item does not arrive. Julian thinks it is just taking a little longer.\n\nThe next day he can no longer get into his account. The password has been changed. In addition, €120 for in-game currency has been debited from his linked account and passed on to another account. His friends tell him that they are getting the same offer from Julian's account.\n\nHe does not understand how this could happen."
   },
-  "s2PerspectiveTitle": "Describe from the fraudsters' point of view what happened to Julian.",
+  "s2PerspectiveTitle": "The attack on Julian",
+  "s2PerspectiveTask": {"markdown": "**Describe** from the fraudsters' point of view what happened to Julian."},
   "s2Perspective": {
     "markdown": "How did they go about it? (**Hint**: Use the typical course of a phishing attack as a guide)"
   },
@@ -144,7 +153,8 @@
   "s2Danger": {
     "markdown": "Phishing is a form of cybercrime and a criminal offence. The attackers try to obtain sensitive data in order to misuse it. If a phishing attack succeeds, the victim faces great damage. A common crime following phishing is **identity theft.** Here the fraudsters use your data to act in your name, e.g. to open accounts or to write to your contacts. The fraudsters also commit **computer fraud** when they use the data, e.g., to make unauthorized purchases or to take out subscriptions and contracts."
   },
-  "s2CrimesTitle": "Describe how and for what purpose the fraudsters used Julian's data.",
+  "s2CrimesTitle": "The misuse of Julian's data",
+  "s2CrimesTask": {"markdown": "**Describe** how and for what purpose the fraudsters used Julian's data."},
   "s2Crimes": {
     "markdown": "**Explain** which crimes they committed in doing so."
   },
@@ -152,7 +162,8 @@
   "s2Credentials": {
     "markdown": "We have accounts with various online services. These often contain personal data about us. So that not just anyone can access this data, online services want proof that we really are who we say we are. This proof is called ***credentials***. They serve to confirm an identity. Checking credentials is called ***authentication.*** The most common form of credentials on the internet are **passwords.**\n\nYou can distinguish between different **kinds of credentials**, e.g.\n\n- **Knowledge** (“*knowledge*”) – Something the person knows, i.e. has in their head\n- **Ownership** (“*ownership*”) – Something the person physically owns\n- **Inherence** (“*inherence*”) – Something that characterizes the person (e.g. a physical feature)"
   },
-  "s2MethodsTitle": "Assign the following authentication methods to the different kinds of credentials. Tick.",
+  "s2MethodsTitle": "Kinds of credentials",
+  "s2MethodsTask": {"markdown": "**Assign** the following authentication methods to the different kinds of credentials. **Tick**."},
   "s2Password": "Password",
   "s2Fingerprint": "Fingerprint",
   "s2AppConfirmation": "Confirmation via app¹",
@@ -161,7 +172,8 @@
   "s2AppFootnote": {
     "markdown": "¹ *Confirmation via app:* A notification is sent to a mobile device (e.g. a phone). The login then has to be confirmed on this device, e.g. “Was this you? Yes/ No”"
   },
-  "s2MoreMethodsTitle": "Give two more authentication methods.",
+  "s2MoreMethodsTitle": "More authentication methods",
+  "s2MoreMethodsTask": {"markdown": "**Give** two more authentication methods."},
   "s2MoreMethods": {
     "markdown": "(If you cannot think of any, **research**.)\n\n**Describe** what is checked. **Explain** which kind of credential it is and why."
   },
@@ -169,7 +181,8 @@
   "s2Method2": "Method 2",
   "s2Method": "Method",
   "s2CredentialType": "Kind of credential",
-  "s2PhishableTitle": "For the credentials named, decide whether phishers can obtain them through a fake login page in order to gain permanent access to the account.",
+  "s2PhishableTitle": "Credentials on fake login pages",
+  "s2PhishableTask": {"markdown": "**For** the credentials named, decide whether phishers can obtain them through a fake login page in order to gain permanent access to the account."},
   "s2Phishable": {
     "markdown": "**Justify** your assessment in bullet points."
   },
@@ -178,40 +191,50 @@
   "s2App": "Confirmation via app",
   "s2Obtainable": "Can be obtained (ja/nein)",
   "s2Why": "Why (not)?",
-  "s2CompareTitle": "Compare credentials of knowledge with credentials of ownership.",
+  "s2CompareTitle": "Knowledge and ownership compared",
+  "s2CompareTask": {"markdown": "**Compare** credentials of knowledge with credentials of ownership."},
   "s2Compare": "Are they easy or hard for phishers to obtain?",
-  "s2ReuseTitle": "To what extent is it dangerous to use the same credential for different accounts?",
+  "s2ReuseTitle": "One credential for several accounts",
+  "s2ReuseTask": "To what extent is it dangerous to use the same credential for different accounts?",
   "s2Reuse": {
     "markdown": "**Compare** credentials of knowledge with credentials of ownership."
   },
-  "s2TwoFactorTitle": "Research the term “two-factor authentication” (2FA).",
+  "s2TwoFactorTitle": "Two-factor authentication",
+  "s2TwoFactorTask": {"markdown": "**Research** the term “two-factor authentication” (2FA)."},
   "s2TwoFactor": {
     "markdown": "**Describe** what characterizes this method. Use the term *credential.*"
   },
-  "s2TwoFactorSafetyTitle": "Explain why this kind of authentication provides more security with regard to phishing.",
-  "s2TwoFactorSetupTitle": "Explain what to look out for when setting up 2FA so that it is especially effective against phishing.",
+  "s2TwoFactorSafetyTitle": "More security through 2FA",
+  "s2TwoFactorSafetyTask": {"markdown": "**Explain** why this kind of authentication provides more security with regard to phishing."},
+  "s2TwoFactorSetupTitle": "Setting up 2FA",
+  "s2TwoFactorSetupTask": {"markdown": "**Explain** what to look out for when setting up 2FA so that it is especially effective against phishing."},
   "s3Title": "Why does phishing work?",
   "s3Lead": "But now an important question arises: if the phenomenon of phishing and its dangers are well known, why do people still fall for this kind of cyber attack?",
-  "s3GuessTitle": "Note a short, justified guess.",
+  "s3GuessTitle": "Your guess",
+  "s3GuessTask": {"markdown": "**Note** a short, justified guess."},
   "s3SocialBox": "Social engineering",
   "s3Social": {
     "markdown": "In cyber attacks, unauthorized access to computer systems is gained. Classically, security holes in software are exploited, for example. Nowadays, however, systems are often well protected, which makes technical attacks harder. For this reason, phishing fraudsters do not attack the technology but the human.\n\nFor this, so-called ***social engineering*** is used. It describes influencing people with the aim of causing a certain behaviour. They do this, e.g., by putting pressure on the victims. The aim is to get them to act rashly."
   },
-  "s3GoalTitle": "Describe the concrete goal for which social engineering is used in phishing attacks.",
+  "s3GoalTitle": "The goal of social engineering",
+  "s3GoalTask": {"markdown": "**Describe** the concrete goal for which social engineering is used in phishing attacks."},
   "s3Goal": "What action are the victims supposed to take?",
-  "s3AttacksTitle": "Decide which of the attacks are social engineering.",
+  "s3AttacksTitle": "Social engineering or not?",
+  "s3AttacksTask": {"markdown": "**Decide** which of the attacks are social engineering."},
   "s3Attack1": "A fake prize message says you should give your login details.",
   "s3Attack2": "A hacker exploits a security hole in a company's server.",
   "s3Attack3": "A program automatically tries out many passwords.",
   "s3Attack4": "A caller pretends to be IT support and asks for the password.",
-  "s3SpecialTitle": "Explain why phishing is a special form of cyber attack.",
+  "s3SpecialTitle": "Phishing as a special cyber attack",
+  "s3SpecialTask": {"markdown": "**Explain** why phishing is a special form of cyber attack."},
   "s3Special": "In what way does it differ from other forms of cyber attacks?",
   "s3HintBox": "Hint",
   "s3Hint": {
     "html": "<p>Reputable companies <u>never</u> ask their customers by e-mail to enter confidential information.</p>"
   },
   "s3DefinitionLead": "Let us now sum up what we have learned about phishing as a cyber attack.",
-  "s3DefinitionTitle": "Write a summarizing definition of the term phishing.",
+  "s3DefinitionTitle": "Your definition of phishing",
+  "s3DefinitionTask": {"markdown": "**Write** a summarizing definition of the term phishing."},
   "s3Definition": {
     "markdown": "Use the terms *cyber attack*, *credentials* and *social engineering*."
   },
@@ -220,7 +243,8 @@
   "s3Mats": {
     "markdown": "Julian was able to report the fraud to the gaming platform and got his account back. Since then he has been very careful and also tries to warn his friends. He could not convince his buddy Mats. When he tells him about the incident, Mats just says:\n\n“You don't have to be too careful. Yes, in your case it went wrong, but you got your account back. But if the message had been real, that would have been really cool. You don't want to miss that chance!”"
   },
-  "s3AnswerTitle": "Write a short answer from Julian's point of view.",
+  "s3AnswerTitle": "Julian's answer",
+  "s3AnswerTask": {"markdown": "**Write** a short answer from Julian's point of view."},
   "s3Answer": {
     "markdown": "**Justify** why Mats' attitude is potentially dangerous and why data security is important."
   },
@@ -228,7 +252,8 @@
   "s4Lead": {
     "markdown": "Many fraudsters go to great lengths so that their phishing attacks are not immediately recognized as deception. For this they use a number of tricks to make the messages and websites look as real as possible.\n\nBut don't worry! If you know these tricks and what to look out for, many phishing attacks are easy to recognize.\n\nIn this section you will learn which tricks the fraudsters use and how you can still unmask their messages and websites.\n\nIn the rest of the workbook there are several different modules. Each one deals with a different aspect of phishing. They differ in length and are grouped into different areas."
   },
-  "s4ModulesTitle": "Work on modules of your choice on recognizing phishing.",
+  "s4ModulesTitle": "Modules on recognizing phishing",
+  "s4ModulesTask": {"markdown": "**Work** on modules of your choice on recognizing phishing."},
   "s4Modules": {
     "markdown": "You should complete at least the following number of modules:\n\n- At least 2 modules from the area “Warning signs”\n- At least 1 module from the area “Technical aspects”\n- At least 2 modules from the area “Going deeper”"
   },
@@ -258,7 +283,8 @@
   "s5Lead": {
     "markdown": "Very good! You have now got to know a number of tricks of phishing fraudsters. Now you have the tools of a real phishing detective.\n\nLet's test your new knowledge right away:"
   },
-  "s5CompareTitle": "Compare the number of correctly sorted messages from your previous attempts.",
+  "s5CompareTitle": "Your attempts compared",
+  "s5CompareTask": {"markdown": "**Compare** the number of correctly sorted messages from your previous attempts."},
   "s5Compare": {
     "markdown": "**Describe** whether you noticed a change."
   },
@@ -266,7 +292,8 @@
   "s5Attempt1": "Attempt 1",
   "s5Attempt2": "Attempt 2",
   "s5Attempt3": "Attempt 3",
-  "s5RevisitTitle": "Look at your bullet points on recognizing phishing intuitively from 1.4.",
+  "s5RevisitTitle": "Your bullet points from 1.4",
+  "s5RevisitTask": {"markdown": "**Look** at your bullet points on recognizing phishing intuitively from 1.4."},
   "s5Revisit": {
     "markdown": "**Classify** your bullet points with your new knowledge.\n\n**Justify** (using technical terms) whether they are suitable strategies for recognizing phishing."
   },
@@ -276,23 +303,29 @@
   "s5ContactTitle": "When you are not sure",
   "s5ContactLead": "The features are not always obvious. Sometimes, even after a thorough check, you are not sure whether a message is reputable or fraudulent.",
   "s5Contact": "Digital communication holds many potential dangers. Sometimes, when in doubt, the safest option is not to answer the message and to contact the “supposed” senders directly in an analogue way – even if it is urgent.",
-  "s5ActionsTitle": "Describe possible concrete actions you can take if you are not sure whether a message is reputable.",
-  "s5StrategyTitle": "Explain why the actions you described are a suitable strategy for dealing with phishing.",
+  "s5ActionsTitle": "Possible actions",
+  "s5ActionsTask": {"markdown": "**Describe** possible concrete actions you can take if you are not sure whether a message is reputable."},
+  "s5StrategyTitle": "A suitable strategy",
+  "s5StrategyTask": {"markdown": "**Explain** why the actions you described are a suitable strategy for dealing with phishing."},
   "s6Title": "Anti-phishing checklist",
   "s6Grandma": {
     "markdown": "Your grandma has received a message from her bank asking her to verify her online account again. Because she does not know what that means, she asks you to do it. When you see the message, you immediately notice that it is phishing.\n\nWhen you point this out to your grandma, she just says: “But my bank writes to me quite often. It looks the same as always. How am I supposed to know?”"
   },
-  "s6FeaturesTitle": "Mark at least 3 features by which your grandma could have recognized that the message is a phishing attack.",
-  "s6ReactionsTitle": "Describe how your grandma and you each react to the message.",
+  "s6FeaturesTitle": "The message to your grandma",
+  "s6FeaturesTask": {"markdown": "**Mark** at least 3 features by which your grandma could have recognized that the message is a phishing attack."},
+  "s6ReactionsTitle": "Two reactions to the message",
+  "s6ReactionsTask": {"markdown": "**Describe** how your grandma and you each react to the message."},
   "s6Reactions": "Think about what causes the different descriptions.",
   "s6IgnoranceLead": {
     "markdown": "Recently we have found out a lot about different methods and tricks of phishing attackers and learned how to recognize them.\n\nThink back to **section 3**. There you learned that phishing is a special form of cyber attack. It was claimed that the success of a phishing attack also depends on the knowledge of the targeted people."
   },
-  "s6IgnoranceTitle": "Explain in your own words why the victim's ignorance contributes to the success of phishing attacks.",
+  "s6IgnoranceTitle": "The victim's ignorance",
+  "s6IgnoranceTask": {"markdown": "**Explain** in your own words why the victim's ignorance contributes to the success of phishing attacks."},
   "s6Knowledge": {
     "markdown": "To reduce the danger of phishing attacks, education plays a central role. To recognize them reliably, you need three kinds of knowledge:\n\n- **Knowing that phishing exists at all**  \n  Anyone who does not know the dangers and methods of internet fraudsters is less alert.\n- **Basic knowledge of computer systems**  \n  e.g. how domains and e-mails are structured. Only with it can real and fake senders be told apart.\n- **Basic knowledge of security indicators**  \n  This means typical signs of authenticity. They include, e.g., that companies never ask for sensitive data by e-mail or that “https” shows an encrypted connection.\n\nSince we now already know quite a bit about phishing and the methods and dangers behind it, we will now help protect against it. To finish, we design an informative flyer:"
   },
-  "s6FlyerTitle": "Design an anti-phishing checklist as a flyer.",
+  "s6FlyerTitle": "An anti-phishing flyer",
+  "s6FlyerTask": {"markdown": "**Design** an anti-phishing checklist as a flyer."},
   "s6Flyer": {
     "html": "<p>The flyer should cover 3 aspects:</p><ol><li><strong>Explain</strong> which kind of messages you should be especially careful with and why.</li><li><strong>Explain</strong> measures with which you can check whether a message is a phishing message. For each measure …<ol type=\"a\"><li>choose an appealing heading.</li><li>briefly <strong>describe</strong> the measure.</li><li><strong>justify</strong> why this measure is “effective”.<br>(Choose the <u>5 measures most helpful</u> to you.)</li></ol></li><li><strong>Explain</strong> what you can do if you are not sure.</li></ol><p>The flyer is for people who have not dealt with phishing. That is why the measures and their justifications should be as <u>easy to understand</u> as possible.</p><p>This task is to be done as a <strong>group</strong>. Find <strong>up to 2 more classmates</strong> who are as far along in the workbook as you are. Discuss possible answers together and explain things to each other if you did not work on the same modules.</p><p>(If you have some time to fill, you can already start planning the flyer or work on more short modules.)</p><p>Use the <strong>template in the next box</strong> to design the flyer.</p>"
   },
@@ -308,15 +341,20 @@
     "markdown": "**What can I do if I am still unsure?**"
   },
   "w1Title": "Warning sign 1: Look and feel",
-  "w1RealTitle": "Guess why some people perceive this message as “real”.",
+  "w1RealTitle": "A message that seems real",
+  "w1RealTask": {"markdown": "**Guess** why some people perceive this message as “real”."},
   "w1Box": "“Look and feel”",
   "w1Explanation": "For a phishing attack to succeed, the victim has to believe the message. Only then do they really give their data. That is why the fraudsters try to build up trust by imitating well-known and reputable senders. For this they often copy the look and the “feel” of the original: they use similar structures, colours, images, dialog windows or wording for their e-mails and websites. This is supposed to make the pages look deceptively real.",
-  "w1HowTitle": "Explain how the “look and feel” trick was used in the message.",
-  "w1GoalTitle": "Explain for what purpose phishers use the “look and feel” trick.",
-  "w1UnforgeableTitle": "Name two features of a (phishing) e-mail that cannot be faked by visual design alone.",
+  "w1HowTitle": "“Look and feel” in the message",
+  "w1HowTask": {"markdown": "**Explain** how the “look and feel” trick was used in the message."},
+  "w1GoalTitle": "The purpose of “look and feel”",
+  "w1GoalTask": {"markdown": "**Explain** for what purpose phishers use the “look and feel” trick."},
+  "w1UnforgeableTitle": "Features that cannot be faked",
+  "w1UnforgeableTask": {"markdown": "**Name** two features of a (phishing) e-mail that cannot be faked by visual design alone."},
   "w2Title": "Warning sign 2: Display name",
   "w2Grandpa": "When you saw it, you immediately recognized it as phishing. Your grandpa then says: “But it comes from Check 24. It must be real.”",
-  "w2GrandpaTitle": "Describe how your grandpa arrives at this assessment.",
+  "w2GrandpaTitle": "Your grandpa's assessment",
+  "w2GrandpaTask": {"markdown": "**Describe** how your grandpa arrives at this assessment."},
   "w2Box": "The display name",
   "w2Explanation": {
     "html": "<p>The display name (also address name) is the freely chosen name in the sender field of an e-mail. It usually comes before the mail address and can be changed at any time.</p>"
@@ -340,14 +378,17 @@
   "w2ExplanationEnd": {
     "html": "<p>Some mail programs show only the display name in the inbox by default. To create trust, fraudsters choose a display name that sounds reputable or similar to reputable sites.</p>"
   },
-  "w2WhyTitle": "Explain why changing the sender name is used for phishing.",
+  "w2WhyTitle": "The changed sender name",
+  "w2WhyTask": {"markdown": "**Explain** why changing the sender name is used for phishing."},
   "w2Why": "What do fraudsters pay attention to?",
   "w2TryLead": "Changing the display name is not hard. Try it yourself:",
-  "w2TryTitle": "Create an e-mail with a “fake” display name.",
+  "w2TryTitle": "A “fake” display name",
+  "w2TryTask": {"markdown": "**Create** an e-mail with a “fake” display name."},
   "w2Try": {
     "html": "<ul><li><strong>Open</strong> an e-mail program of your choice.</li><li><strong>Change</strong> your display name<ul><li>Caution: this differs from program to program.<br><strong>Research</strong> how you can do it in your mail program.</li></ul></li><li><strong>Send</strong> an e-mail to yourself or to a classmate.</li><li><strong>Look at</strong> the message: Which name is shown? Can you see the sender's e-mail?</li><li><strong>Reset your display name.</strong></li></ul>"
   },
-  "w2ExperienceTitle": "How hard was it to carry out the trick?",
+  "w2ExperienceTitle": "Carrying out the trick",
+  "w2ExperienceTask": "How hard was it to carry out the trick?",
   "w2Experience": {
     "markdown": "**Describe** your experience from the experiment. **Explain** what it means for phishing attacks."
   },
@@ -355,7 +396,8 @@
   "w3Lead": {
     "markdown": "In **section 1** you learned that *odd links* are a sign of phishing messages."
   },
-  "w3FeatureTitle": "Describe why this identifying feature does not work here.",
+  "w3FeatureTitle": "An identifying feature that does not work",
+  "w3FeatureTask": {"markdown": "**Describe** why this identifying feature does not work here."},
   "w3Feature": "How do the fraudsters lead the victims to their fake website here?",
   "w3LinksBox": "Background: URLs and links",
   "w3Links": {
@@ -381,7 +423,8 @@
       "author": "Marvin Kretschmer"
     }
   },
-  "w3FindTitle": "Give the linked URLs you found in the e-mails.",
+  "w3FindTitle": "Hidden URLs in e-mails",
+  "w3FindTask": {"markdown": "**Give** the linked URLs you found in the e-mails."},
   "w3FindMail1": {
     "markdown": "**E-mail 1**"
   },
@@ -398,10 +441,12 @@
   },
   "w3Google": "E-mail 3: www.google.de",
   "w3HiddenUrl": "Hidden URL",
-  "w3GoalTitle": "Explain for what purpose fraudsters use this trick?",
+  "w3GoalTitle": "The purpose of hidden URLs",
+  "w3GoalTask": {"markdown": "**Explain** for what purpose fraudsters use this trick?"},
   "w4Title": "Warning sign 4: Domain spoofing",
   "t2Title": "Technical aspects 2: Domain spoofing",
-  "spoofSuspiciousTitle": "Why is this message suspicious?",
+  "spoofSuspiciousTitle": "A suspicious message",
+  "spoofSuspiciousTask": "Why is this message suspicious?",
   "suspiciousWhy": "What is striking here?",
   "spoofSuspicious": {
     "markdown": "**Mark** suspicious places and **note** a **guess** for each."
@@ -426,22 +471,26 @@
   "domainsEnd": {
     "html": "<p>The domain that determines the owner is read to the right of the first “/” up to the second-level domain. Everything beyond that is the subdomain and can be chosen freely.</p><p>E-mail addresses have a domain too: <code>username@domain</code></p><p><small>For more information, look here: <a href=\"http://www.paul-orzessek.de/grundkurs_internet/internetadresse.htm\">http://www.paul-orzessek.de/grundkurs_internet/internetadresse.htm</a></small></p>"
   },
-  "mainAddressTitle": "Determine the main address of each URL.",
+  "mainAddressTitle": "The main address of a URL",
+  "mainAddressTask": {"markdown": "**Determine** the main address of each URL."},
   "website": "Website",
   "mainAddress": "Main address",
   "urlPlanetarium": "www.planetarium.berlin/zeiss-grossplanetarium/geschichte",
   "urlDfb": "www.dfb.fanshop.io/login",
   "urlSparkasse": "www.sparkasse.de.suport.ru/verifizieren",
-  "klarnaResearchTitle": "Research the company Klarna.",
+  "klarnaResearchTitle": "The company Klarna",
+  "klarnaResearchTask": {"markdown": "**Research** the company Klarna."},
   "klarnaResearch": {
     "markdown": "**Give** its main address."
   },
-  "klarnaDifferenceTitle": "Describe how the URL in the mail differs from the Klarna domain.",
+  "klarnaDifferenceTitle": "The URL in the mail and the Klarna domain",
+  "klarnaDifferenceTask": {"markdown": "**Describe** how the URL in the mail differs from the Klarna domain."},
   "spoofingBox": "Domain spoofing",
   "spoofing": {
     "markdown": "Domain spoofing is a kind of deception in which fraudsters try to imitate the domain of a reputable company. There are two typical points of attack:\n\n- **URL spoofing**  \n  Here the URL is named similarly to a reputable website. This can be done with similar characters (e.g. “I” and “1”) or spellings. The reputable name can also be used as part of the second- or third-level domain.  \n  `beispielbamk.de` `sicher-beispielbank.com` `beispielbank.de.konto.net`\n- **E-mail spoofing**  \n  Here the e-mail of a reputable company is imitated. This too can be done with similar characters (e.g. “I” and “1”) or spellings. In addition, the reputable name can be used in the user name, or as part of the second- or third-level domain.  \n  `beispielbank@kontakt.io` `kontakt@beispielbank.konto.net`"
   },
-  "trustTitle": "Decide whether you can trust the given e-mails/URLs.",
+  "trustTitle": "E-mails and URLs: genuine or imitated?",
+  "trustTask": {"markdown": "**Decide** whether you can trust the given e-mails/URLs."},
   "trust": {
     "markdown": "If not, **give** which e-mails/URLs were probably meant to be imitated."
   },
@@ -452,12 +501,14 @@
   "addrYoutube": "www.youtoobe-login.co",
   "addrPaypal": "www.paypal.com",
   "addrInstagram": "www.instgram.com",
-  "spoofWhyTitle": "Explain why fraudsters use the “domain spoofing” strategy.",
+  "spoofWhyTitle": "The purpose of “domain spoofing”",
+  "spoofWhyTask": {"markdown": "**Explain** why fraudsters use the “domain spoofing” strategy."},
   "spoofWhy": "What goal do they pursue and why is it supposed to be promising?",
   "t2LookalikeLead": {
     "markdown": "Many domain spoofing attempts can be recognized on closer inspection and with knowledge of how domains are structured. However, not all of them are that easy to see through. Let us look at the following example:\n\na) `goοɡle.com`\n\nb) `google.com`"
   },
-  "t2LookalikeTitle": "Do you notice a difference between the domains a) and b)?",
+  "t2LookalikeTitle": "The domains a) and b)",
+  "t2LookalikeTask": "Do you notice a difference between the domains a) and b)?",
   "t2Lookalike": {
     "markdown": "**Describe** your impression."
   },
@@ -473,12 +524,14 @@
   "t2CharactersTable": {
     "markdown": "| Character | Code | Character | Code | Character | Code |\n| --- | --- | --- | --- | --- | --- |\n| A | 65 | J | 74 | S | 83 |\n| B | 66 | K | 75 | T | 84 |\n| C | 67 | L | 76 | U | 85 |\n| D | 68 | M | 77 | V | 86 |\n| E | 69 | N | 78 | W | 87 |\n| F | 70 | O | 79 | X | 88 |\n| G | 71 | P | 80 | Y | 89 |\n| H | 72 | Q | 81 | Z | 90 |\n| I | 73 | R | 82 | Space | 32 |"
   },
-  "t2NameTitle": "Give your first name in ASCII code.",
+  "t2NameTitle": "Your first name in ASCII code",
+  "t2NameTask": {"markdown": "**Give** your first name in ASCII code."},
   "t2Name": "(Use capital letters only)",
   "t2DecodeLead": {
     "markdown": "Here is an extended ASCII list with all characters and the corresponding numbers.\n\n[https://www.ibm.com/docs/de/aix/7.3.0?topic=adapters-ascii-decimal-hexadecimal-octal-binary-conversion-table](https://www.ibm.com/docs/de/aix/7.3.0?topic=adapters-ascii-decimal-hexadecimal-octal-binary-conversion-table)\n\n(Hint: As indicated, numbers can be represented in different number systems. Our “everyday” number system is called the decimal or base-ten system. That is because we use ten digits, namely 0 to 9.)"
   },
-  "t2DecodeTitle": "Determine the word shown in ASCII code by assigning the corresponding character to each number.",
+  "t2DecodeTitle": "A word in ASCII code",
+  "t2DecodeTask": {"markdown": "**Determine** the word shown in ASCII code by assigning the corresponding character to each number."},
   "t2Decode": {
     "markdown": "**80     97     115     115     119     111     114     116**"
   },
@@ -489,27 +542,32 @@
   "t2ConverterLead": {
     "markdown": "Besides the tables shown for converting numbers into characters, there are also converter programs that do this automatically:\n\n[https://www.webtoolpanel.com/de/developer-tools/ascii-converter](https://www.webtoolpanel.com/de/developer-tools/ascii-converter)\n\n(Caution: Because ASCII is better known in everyday language and the ASCII codes match in Unicode, such conversion programs are often wrongly called “ASCII converters”. Yet this program covers all characters of Unicode.)"
   },
-  "t2SentenceTitle": "Determine how the sentence is represented in Unicode.",
+  "t2SentenceTitle": "A sentence in Unicode",
+  "t2SentenceTask": {"markdown": "**Determine** how the sentence is represented in Unicode."},
   "t2Sentence": {
     "markdown": "**Nein heißt Нет**"
   },
   "t2CompareLead": "Even though this extended character system enables an inclusive and international form of digital communication, it can also be misused for phishing. Let us come back to our example of the domains a) and b):",
-  "t2CompareTitle": "Let the converter turn the domains a) and b) into numbers and compare them with each other.",
+  "t2CompareTitle": "The domains a) and b) as numbers",
+  "t2CompareTask": {"markdown": "**Let** the converter turn the domains a) and b) into numbers and compare them with each other."},
   "t2Compare": {
     "markdown": "**Describe** your observation.\n\n**Hint:** The converter below already contains the domains a) and b)."
   },
   "t2Converter": "Converter: characters and their numbers",
-  "t2RelateTitle": "Relate your observation to domain spoofing.",
+  "t2RelateTitle": "Your observation and domain spoofing",
+  "t2RelateTask": {"markdown": "**Relate** your observation to domain spoofing."},
   "t2Relate": "Are both domains trustworthy?",
   "t2HomographBox": "Homograph attacks",
   "t2Homograph": {
     "markdown": "This advanced variant of domain spoofing is also called a homograph attack. For deception, it uses so-called homoglyphs (Greek *homós = “same”*), i.e. characters that look like other Unicode characters. Cyrillic letters, for example, are used for this. In this way domains are to be imitated without it being visually noticeable."
   },
-  "t2StatementTitle": "Explain the following statement.",
+  "t2StatementTitle": "A statement about domain spoofing",
+  "t2StatementTask": {"markdown": "**Explain** the following statement."},
   "t2Statement": {
     "markdown": "*“Domain spoofing cannot always be recognized with the naked eye!”*"
   },
-  "t2UrlTrustTitle": "Decide whether you can trust the given e-mails/URLs.",
+  "t2UrlTrustTitle": "URLs with characters that look the same",
+  "t2UrlTrustTask": {"markdown": "**Decide** whether you can trust the given e-mails/URLs."},
   "t2UrlTrust": {
     "markdown": "If not, **justify**.\n\n**Hint:** Copy the URLs from the table into the converter to check them."
   },
@@ -531,11 +589,13 @@
   "t1Http": {
     "markdown": "Every website address begins with **http**. It stands for ***H**ypertext **T**ransfer **P**rotocol* and describes the standard on the internet for transmitting data. It governs how and in what form your browser requests, receives and sends back the data of websites (structure and content) from a server."
   },
-  "t1ExchangeTitle": "Name three pieces of information you can see in this data transmission and briefly describe what they mean.",
+  "t1ExchangeTitle": "Information in the data transmission",
+  "t1ExchangeTask": {"markdown": "**Name** three pieces of information you can see in this data transmission and briefly describe what they mean."},
   "t1Exchange": {
     "markdown": "Here is an example of a data exchange that a browser sends to a server:\n\n```\nGET /login http/1.1\nHost: www.meine-bank.com\nAccept: text/html, application/xml\nAccept-Language: de-DE, en-us\nAccept-Encoding: gzip, deflate\nUser-Agent: Mozilla/5.0\nContent-Length: 85\nCookie: sitzung=76bjvj45hjb\nConnection: keep-alive\n\nCsrf_token=ks729dQ786UnH133wZ&user=peter.schmidt&\npassword=Liebe123!&stay_logged_in=on\n```"
   },
-  "t1ValuableTitle": "Which of the information could be valuable to a fraudster?",
+  "t1ValuableTitle": "Valuable information for fraudsters",
+  "t1ValuableTask": "Which of the information could be valuable to a fraudster?",
   "t1Valuable": {
     "markdown": "**Justify.**"
   },
@@ -543,12 +603,14 @@
   "t1Mitm": {
     "markdown": "Standard HTTP has a central weakness: all data is transmitted in **plain text**. So it can be read by humans. On the way between your device and the server, the data passes through many intermediate stations – Wi-Fi, routers, networks – which can all read the HTTP.\n\nFraudsters can exploit this weakness. In so-called **man-in-the-middle attacks**, an attacker places themselves between you and a server. They can not only **read** the data but also change it on the way, without you or the server noticing."
   },
-  "t1InsecureTitle": "Describe why your browser marks websites that transmit data via standard HTTP as “not secure”.",
+  "t1InsecureTitle": "Websites marked “not secure”",
+  "t1InsecureTask": {"markdown": "**Describe** why your browser marks websites that transmit data via standard HTTP as “not secure”."},
   "t1HttpsBox": "HTTPS",
   "t1Https": {
     "markdown": "To prevent this kind of attack, an extended form of standard HTTP is mostly used nowadays: https. The “s” stands for “Secure” and means that the data transmission is encrypted. Instead of the plain text, someone reading along sees a complex, unreadable string of characters. Good encryption is strong, so that unauthorized people practically cannot recover the plain text even with a lot of computing power. Your browser also shows you with a symbol whether a website is encrypted."
   },
-  "t1EncryptedTitle": "State whether the websites of the given URLs are encrypted.",
+  "t1EncryptedTitle": "Encrypted or not?",
+  "t1EncryptedTask": {"markdown": "**State** whether the websites of the given URLs are encrypted."},
   "t1AddressBar3": {
     "image": "phishing/heft/t1-adresszeile-lieferando.png",
     "caption": "URL 3",
@@ -571,7 +633,8 @@
   "t1Url4": "URL 4",
   "t1Encrypted": "encrypted",
   "t1NotEncrypted": "Not encrypted",
-  "t1SaferTitle": "Explain why entering sensitive data on pages with https:// is safer than on pages with plain http://.",
+  "t1SaferTitle": "Sensitive data: https:// or http://",
+  "t1SaferTask": {"markdown": "**Explain** why entering sensitive data on pages with https:// is safer than on pages with plain http://."},
   "t1CertificatesBox": "Digital certificates",
   "t1CertificatesTitle": "Who are you communicating with?",
   "t1CertificatesLead": {
@@ -580,7 +643,8 @@
   "t1Certificates": {
     "markdown": "Digital certificates (also SSL certificates) serve to confirm the identity of people or organizations on the internet and to enable a secure connection. They are a kind of “digital ID card” for a website. It contains various information:\n\n- Information about the owner\n- Public key (used for encryption)\n- Period of validity\n- Signature of a certification authority\n\nAn SSL certificate is issued and signed by a certification authority independent of the website. Browsers know trustworthy certification authorities and check their seals. If the seal is not known or the domain¹ of the website does not match the certificate, the browser issues a warning or aborts the connection.\n\nPotential fraudsters cannot get a valid certificate for an existing domain of someone else, because certification authorities check whether the applicant really owns it.\n\nA certificate is valid for all subpages and subdomains of a domain:  \n(e.g. google.com *and* google.com/login and mail.google.com)\n\nYou can have your browser show you this. In Firefox, for example, it works like this:  \nClick the padlock symbol → Connection secure → More information → View certificate\n\n¹ A domain is the human-readable name of a server and the “main address” of a website. For more information see “Warning sign 4: Domain spoofing” or research yourself."
   },
-  "t1PaypalTitle": "Open the website www.paypal.com and look at its certificate.",
+  "t1PaypalTitle": "The certificate of www.paypal.com",
+  "t1PaypalTask": {"markdown": "**Open** the website www.paypal.com and look at its certificate."},
   "t1Paypal": {
     "markdown": "[www.paypal.com](http://www.paypal.com/)\n\n**Give** the following information from the certificate. **Name** two more relevant pieces of information from the certificate."
   },
@@ -593,12 +657,14 @@
   "t1RomyTitle": "Romy checks a certificate",
   "t1RomyLead": "Certificates make it possible to check the authenticity of a website:",
   "t1Romy": "Romy has received a link to a page to verify herself. She is aware of the danger of phishing and unsure whether she can trust the website. To check its authenticity, she opens the page's SSL certificate.",
-  "t1RomyTrustTitle": "Justify whether Romy can trust the website.",
+  "t1RomyTrustTitle": "Romy's trust in the website",
+  "t1RomyTrustTask": {"markdown": "**Justify** whether Romy can trust the website."},
   "t1RomyTrust": {
     "markdown": "(**Tip**: If you are unsure about a page, you can compare the certificate with websites of the company you know.)"
   },
   "t1YoutubeLead": "Large organizations often run several websites under different names. Instead of having a separate certificate issued for each website, several domains are therefore often combined in one certificate. Let us check this:",
-  "t1YoutubeTitle": "Open the website www.youtube.com and look at its certificate.",
+  "t1YoutubeTitle": "The certificate of www.youtube.com",
+  "t1YoutubeTask": {"markdown": "**Open** the website www.youtube.com and look at its certificate."},
   "t1Youtube": {
     "markdown": "[www.youtube.com](http://www.youtube.com/)\n\n**Give** which main domain is named. **Name** two more domains from the certificate."
   },
@@ -606,11 +672,13 @@
   "t1San": {
     "markdown": "A certificate can be valid for several websites (or domains) at once. Every certificate has a main domain (also *owner name* or common name). In addition, it can contain a list of further valid domains. These further domains are also called **SAN** (“**S**ubject **A**lternative **N**ames”)."
   },
-  "t1SanGuessTitle": "How can the fact that a certificate contains alternative website names of a company help us verify an unknown website?",
+  "t1SanGuessTitle": "Alternative website names in the certificate",
+  "t1SanGuessTask": "How can the fact that a certificate contains alternative website names of a company help us verify an unknown website?",
   "t1SanGuess": {
     "markdown": "**Note** a **guess.**"
   },
-  "t1SanCheckTitle": "Justify whether you can trust the following URLs.",
+  "t1SanCheckTitle": "Trustworthy URLs?",
+  "t1SanCheckTask": {"markdown": "**Justify** whether you can trust the following URLs."},
   "t1SanCheck": {
     "html": "<p>Use the following scheme:</p><ol><li>Think about which main domain it could belong to.</li><li>Open the main domain and open the certificate.</li><li>Check whether the domain is named in the SAN list:<ul><li>Yes: You can probably trust it.</li><li>No: You probably cannot trust it</li></ul></li></ol>"
   },
@@ -629,11 +697,14 @@
     "markdown": "Even though this method can help verify questionable websites, the reverse does not necessarily hold. Just because a domain is not in the SAN list does not mean that you cannot trust it.\n\nSome companies have a separate certificate for each service:  \nExample Meta Platforms: instagram.com and whatsapp.com have their own certificates"
   },
   "v1Title": "Going deeper 1: Psychological background",
-  "v1NoticeTitle": "Mark and describe what is striking about this message:",
+  "v1NoticeTitle": "A striking message",
+  "v1NoticeTask": {"markdown": "**Mark** and describe what is striking about this message:"},
   "v1MethodLead": "In section 3 we learned that phishing is not a typical cyber attack that tries to steal your sensitive data through technical means:",
-  "v1MethodTitle": "Name the method with which phishers try to obtain your sensitive data, and explain it.",
+  "v1MethodTitle": "The phishers' method",
+  "v1MethodTask": {"markdown": "**Name** the method with which phishers try to obtain your sensitive data, and explain it."},
   "v1ScenariosLead": "In this module we want to look at how exactly phishers try to put pressure on their victims. But first:",
-  "v1ScenariosTitle": "Think of two scenarios meant to make victims follow the requests in a phishing mail.",
+  "v1ScenariosTitle": "Two scenarios",
+  "v1ScenariosTask": {"markdown": "**Think** of two scenarios meant to make victims follow the requests in a phishing mail."},
   "v1Scenarios": {
     "markdown": "**Explain** why pressure is built up."
   },
@@ -641,7 +712,8 @@
   "v1Levers": {
     "markdown": "We have learned that phishers try to manipulate their victims through social engineering so that they give away their data themselves. To build up pressure especially well, they exploit human patterns of thinking and behaviour to get the victim to act rashly. There are typical “psychological levers” for this:\n\n- **Authority** – We often follow instructions that come from supposed authorities (e.g. bank, police).\n- **Fear** – Shock messages such as “account locked” create fear that switches off our rational thinking.\n- **Time pressure** – Under pressure, people make quick decisions and question less (e.g. “account locked in 24 hours”)\n- **Curiosity** - A tempting offer or prize lures us into clicking a link without checking more closely."
   },
-  "v1AnalyseTitle": "Analyse the following messages.",
+  "v1AnalyseTitle": "Three messages compared",
+  "v1AnalyseTask": {"markdown": "**Analyse** the following messages."},
   "v1Analyse": {
     "markdown": "**Determine** which psychological lever(s) are exploited. **Explain** how it/they are supposed to lead to a rash action:"
   },
@@ -650,8 +722,10 @@
   "v1Message1": "No second chance. This exclusive deal is coming to an end. Check out our offer of the best dash cams and use your 65% discount deal.",
   "v1Message2": "The payment method stored in your account could not be verified. Update it now to keep your cloud access. You have 24 hours. Otherwise all your data and photos will be deleted",
   "v1Message3": "During a traffic check, an offence was registered in your name. The responsible authority asks you to pay the fine due. If payment is not made, dunning proceedings will be initiated.",
-  "v1PauseTitle": "Explain why “pausing for a moment” is an effective strategy against social engineering.",
-  "v1OwnTitle": "Think of a scenario yourself.",
+  "v1PauseTitle": "Pausing for a moment",
+  "v1PauseTask": {"markdown": "**Explain** why “pausing for a moment” is an effective strategy against social engineering."},
+  "v1OwnTitle": "Your own scenario",
+  "v1OwnTask": {"markdown": "**Think** of a scenario yourself."},
   "v1Own": {
     "markdown": "**Design** a message for a simple phishing attack. Make sure that the central features are present so that it fits the typical course of phishing (see section 1). Try to use as many psychological levers as possible"
   },
@@ -659,16 +733,19 @@
     "markdown": "**State** which psychological levers you used.\n\nPsychological levers:"
   },
   "v2Title": "Going deeper 2: Spear phishing",
-  "v2AddressTitle": "Explain why the way this phishing message addresses you differs from those you have known so far.",
+  "v2AddressTitle": "A different way of addressing you",
+  "v2AddressTask": {"markdown": "**Explain** why the way this phishing message addresses you differs from those you have known so far."},
   "v2SpearBox": "Spear phishing",
   "v2Spear": {
     "markdown": "Spear phishing is a form of phishing that is aimed specifically at particular people (or groups), companies or organizations. No general bait is spread widely in the hope that someone will bite. Instead, personalized messages are written that are tailored to the targets.\n\nFor this, the attackers research information about the target, e.g. via public websites, social networks or earlier data leaks. This tailoring is meant to lead the victim to rate the message as trustworthy."
   },
-  "v2KnownTitle": "Look at the phishing message shown above again.",
+  "v2KnownTitle": "A second look at the message",
+  "v2KnownTask": {"markdown": "**Look** at the phishing message shown above again."},
   "v2Known": {
     "markdown": "**Name** at least three pieces of information the fraudsters must have known about your grandpa."
   },
-  "v2CompareTitle": "Compare spear phishing with “classic” phishing.",
+  "v2CompareTitle": "Spear phishing and “classic” phishing",
+  "v2CompareTask": {"markdown": "**Compare** spear phishing with “classic” phishing."},
   "v2Compare": "Give three features in which the cyber attacks differ.",
   "v2Feature": "Feature",
   "v2Classic": "Classic phishing",
@@ -677,14 +754,18 @@
   "v2Company": {
     "markdown": "The effort of spear phishing is comparatively high. The attackers often research for weeks to months to collect enough information and increase their chance of success. That is why victims are often chosen where a high gain can be expected, e.g. companies.\n\nA well-known case happened in 2016 at the German cable manufacturer Leoni. Here the fraudsters posed as “employees with special authority” and had 40 million euros transferred from foreign accounts.\n\n(Here is an article if you want to find out more about the case: [https://www.handelsblatt.com/unternehmen/industrie/leoni-trickdiebe-erleichtern-zulieferer-um-millionen/14019400.html](https://www.handelsblatt.com/unternehmen/industrie/leoni-trickdiebe-erleichtern-zulieferer-um-millionen/14019400.html))"
   },
-  "v2DangerTitle": "Justify why spear phishing is more dangerous than “classic” phishing.",
-  "v2ClassicTitle": "If spear phishing is much more effective, why do fraudsters still use “classic” phishing at all?",
+  "v2DangerTitle": "The danger of spear phishing",
+  "v2DangerTask": {"markdown": "**Justify** why spear phishing is more dangerous than “classic” phishing."},
+  "v2ClassicTitle": "Why “classic” phishing still exists",
+  "v2ClassicQuestion": "If spear phishing is much more effective, why do fraudsters still use “classic” phishing at all?",
   "v2ClassicTask": {
     "markdown": "**Explain.**"
   },
   "v3Title": "Going deeper 3: Malware",
-  "v3RequestTitle": "Describe what your grandpa was asked to do in the phishing message.",
-  "v3DeviationTitle": "Explain to what extent this message deviates from the typical course of phishing attacks you know.",
+  "v3RequestTitle": "The request to your grandpa",
+  "v3RequestTask": {"markdown": "**Describe** what your grandpa was asked to do in the phishing message."},
+  "v3DeviationTitle": "An untypical course",
+  "v3DeviationTask": {"markdown": "**Explain** to what extent this message deviates from the typical course of phishing attacks you know."},
   "v3MalwareBox": "Malware",
   "v3MalwareTitle": "Attacks with malware",
   "v3MalwareLead": {
@@ -693,7 +774,8 @@
   "v3Malware": {
     "markdown": "Malware (malicious software) consists of harmful programs that infect other people's computers and cause damage there. They often get onto the device unnoticed, e.g. by opening manipulated file attachments or websites. There are different kinds of malware that pursue different goals:\n\n- **Adware** shows unwanted advertising on the infected devices\n- **Keylogger** records keyboard input (passwords too).\n- **Spyware** collects data from the infected device and sends it to its maker. It can also access device functions such as the microphone, the camera or the location.\n- **Ransomware** blocks all access to the system and demands a ransom.\n\nPhishing can be used here to transport malware to a target device. It can, e.g., point to a website that installs malware when opened. Another strategy is to attach malware to phishing messages. These file types are especially risky:\n\n- **Executable programs**: .exe ; .bat ; .com ; .vbs  \n  → they run code when opened\n- **Archives**: .zip ; .rar  \n  → they can contain dangerous files\n- **Office documents with macros**: .docm , .xlsm , .pptm  \n  → they have macros (small programs) inside the document\n\nAttackers try to disguise their malware. One trick is double file extensions. “Less risky” extensions are written into the file name so that it seems safe. However, only the last extension counts.\n\n***virus.pdf.exe***"
   },
-  "v3RiskTitle": "Decide whether the files are risky.",
+  "v3RiskTitle": "Risky files?",
+  "v3RiskTask": {"markdown": "**Decide** whether the files are risky."},
   "v3Risk": {
     "markdown": "If yes, **justify.**"
   },
@@ -706,7 +788,8 @@
   "v3FileDocx": "Abstimmungsergebnis.docx",
   "v3FileDocm": "Bewerbung.docm",
   "v3FilePdf": "Hausaufgaben.pdf",
-  "v3TypesTitle": "Different observations are described.",
+  "v3TypesTitle": "Kinds of malware",
+  "v3TypesTask": "Different observations are described.",
   "v3Types": {
     "markdown": "**Determine** which kind of malware is behind them."
   },
@@ -715,9 +798,11 @@
   "v3Jamal": "When Jamal surfs, advertising pop-ups keep opening although he has not clicked anything.",
   "v3Frida": "Suddenly Frida cannot open any documents on his computer. The screen says he should transfer €500 or all data will be gone.",
   "v3Chris": "Chris' laptop is acting strangely at the moment. Sometimes it shows that the camera is on, although Chris is not using it.",
-  "v3DifferenceTitle": "Compare classic phishing with sending malware.",
+  "v3DifferenceTitle": "Classic phishing and malware",
+  "v3DifferenceTask": {"markdown": "**Compare** classic phishing with sending malware."},
   "v3Difference": "What is the central difference?",
-  "v3VisitTitle": "Explain why it can be dangerous to visit a linked website from a phishing message, even if you do not enter any sensitive data.",
+  "v3VisitTitle": "Visiting linked websites",
+  "v3VisitTask": {"markdown": "**Explain** why it can be dangerous to visit a linked website from a phishing message, even if you do not enter any sensitive data."},
   "v4Title": "Going deeper 4: Espionage*",
   "v4Lead": {
     "markdown": "Modern phishing attacks not only use new channels of communication but in part also pursue new goals. Private individuals and companies are not the only victims either. In **2026**, for example, there was a **phishing scandal** concerning the instant messenger **Signal**:"
@@ -752,12 +837,14 @@
       "author": "taz"
     }
   },
-  "v4ResearchTitle": "Research the Signal scandal.",
+  "v4ResearchTitle": "The Signal scandal",
+  "v4ResearchTask": {"markdown": "**Research** the Signal scandal."},
   "v4Research": {
     "markdown": "**Briefly describe** (1-2 sentences) what happened.¹\n\n¹ If you have trouble with the research, here is an article: [https://www.zdfheute.de/politik/signal-hack-phishing-russland-spd-kloeckner-100.html](https://www.zdfheute.de/politik/signal-hack-phishing-russland-spd-kloeckner-100.html) (last accessed: 20.06.2026)"
   },
   "v4BsiLead": "To inform the public, the German Federal Office for Information Security (BSI) published typical messages that were sent during the phishing wave.",
-  "v4PropertiesTitle": "Give three properties of each of these messages that are typical of a phishing attack.",
+  "v4PropertiesTitle": "Typical properties of the messages",
+  "v4PropertiesTask": {"markdown": "**Give** three properties of each of these messages that are typical of a phishing attack."},
   "v4BsiMessage1": {
     "image": "phishing/heft/v4-bsi-nachricht-1.png",
     "caption": "Message 1",
@@ -793,12 +880,15 @@
   "v4Quote": {
     "markdown": "> *“We should consider a ban on Signal on the work devices of members of parliament and Bundestag staff.”*\n>\n> Andrea Lindholz (CSU), Vice-President of the Bundestag\n\nThe following problem question can be derived from this statement:\n\n***“To what extent is a ban of the messenger “Signal” on the work devices of members and staff of the Bundestag a suitable strategy for protection against phishing?”***"
   },
-  "v4PoliticianTitle": "Explain why a politician's hacked Signal account is more dangerous than that of a private individual.",
-  "v4DiscussTitle": "Discuss the problem question by collecting reasons for and against.",
+  "v4PoliticianTitle": "Hacked accounts in politics",
+  "v4PoliticianTask": {"markdown": "**Explain** why a politician's hacked Signal account is more dangerous than that of a private individual."},
+  "v4DiscussTitle": "Reasons for and against",
+  "v4DiscussTask": {"markdown": "**Discuss** the problem question by collecting reasons for and against."},
   "v4Pro": "Pro",
   "v4Contra": "Contra",
   "v4DiscussHint": {
     "markdown": "**Hint:** First try to come up with reasons on your own. If you get stuck, you are welcome to research."
   },
-  "v4PositionTitle": "Take a justified position on the question to what extent a ban of the messenger “Signal” on the work devices of members and staff of the Bundestag is a suitable strategy for protection against phishing."
+  "v4PositionTitle": "Your position",
+  "v4PositionTask": {"markdown": "**Take** a justified position on the question to what extent a ban of the messenger “Signal” on the work devices of members and staff of the Bundestag is a suitable strategy for protection against phishing."}
 }
