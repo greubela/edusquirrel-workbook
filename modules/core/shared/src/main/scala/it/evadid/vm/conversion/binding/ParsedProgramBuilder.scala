@@ -499,11 +499,20 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
     case _ => false
   }
 
-  /** Whether [[indexOf]] leaves `bound` (Python) a negative number, which counts from the end in Python alone. */
-  private def staysFromEnd(receiver: NeutralExpression, bound: NeutralExpression): Boolean = (bound, E.wholeNumber(bound)) match {
-    case (_, Some(position)) => position < 0 && !repeatable(receiver)
-    case (E.Unary(NeutralOperator.Minus, _), None) => true
-    case _ => false
+  /** Whether [[indexOf]] leaves `bound` (Python) a negative number, which counts from the end in Python alone. A
+    * calculation that starts with a minus (`-n - 1`, `-2 * n`) is taken for one, unless it adds the length
+    * (`-n + len(t)`) or adds to a number (`-1 + n`).
+    */
+  private def staysFromEnd(receiver: NeutralExpression, bound: NeutralExpression): Boolean = {
+    def startsNegative(value: NeutralExpression): Boolean = value match {
+      case E.Binary(NeutralOperator.Plus, _, E.Call(Seq("len"), _)) => false
+      case E.Binary(NeutralOperator.Plus, left, _) => E.wholeNumber(left).isEmpty && startsNegative(left)
+      case E.Binary(NeutralOperator.Minus | NeutralOperator.Times | NeutralOperator.FloorDivide, left, _) => startsNegative(left)
+      case E.Unary(NeutralOperator.Minus, _) => true
+      case _ => false
+    }
+
+    E.wholeNumber(bound).fold(startsNegative(bound))(position => position < 0 && !repeatable(receiver))
   }
 
   /** Operators that also take lists, sets and dictionaries as they did before collections were typed: comparing them and

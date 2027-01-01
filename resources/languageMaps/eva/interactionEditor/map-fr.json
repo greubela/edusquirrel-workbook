@@ -432,7 +432,7 @@
   "Message-ReasonSetMethod": {"template": "Les ensembles n'ont pas de méthode _ avec _ arguments."},
   "Message-ReasonDictMethod": {"template": "Les dictionnaires n'ont pas de méthode _ avec _ arguments."},
   "Message-ReasonDeleteDictEntries": "Seules les entrées d'un dictionnaire peuvent être supprimées.",
-  "Message-ReasonIndexLists": "Seules les valeurs connues comme listes peuvent être indexées.",
+  "Message-ReasonIndexLists": "Seules les valeurs connues comme listes, textes ou dictionnaires peuvent être indexées.",
   "Message-ReasonIterateCollections": "Seuls les listes, ensembles, dictionnaires et textes peuvent être parcourus.",
   "Message-ReasonContainsCollections": "Seules les valeurs connues comme listes, ensembles ou dictionnaires peuvent contenir des éléments.",
   "Message-ReasonCopiedCollection": {"template": "Seuls les listes, ensembles et dictionnaires peuvent être copiés dans un nouveau _."},

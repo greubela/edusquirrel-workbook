@@ -8,8 +8,9 @@ import it.evadid.vm.state.ProgramFixtures.drawing
 import it.evadid.vm.conversion.ProgrammingStateConverter
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
-import it.evadid.vm.code.errors.BeSourcePlaceholder
-import it.evadid.vm.state.ProgrammingStateTextBased
+import it.evadid.vm.code.errors.{BeExpressionUnsupported, BeSourcePlaceholder}
+import it.evadid.vm.diagnostics.UnsupportedReason
+import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
 import munit.FunSuite
 import it.evadid.vm.execution.ExecutionOutcome
 
@@ -69,6 +70,10 @@ class IntrinsicFeaturesSpec extends FunSuite {
     check(sameRow, "5\n", snap = false)
     val snap = ProgrammingStateConverter.convertToLanguage(ProgramFixtures.python(sameRow).toBeExpression, SnapLanguage)
     assert(snap.toString.contains("SnapRepeatedList"), snap.toString)
+    val reshape = """<project><blocks/><scripts><script><block s="receiveGo"/><block s="doSetVar"><l>xs</l><block s="reportReshape">""" +
+      """<block s="reportNewList"><list><l>1</l><l>2</l></list></block><list><l>4</l></list></block></block></script></scripts></project>"""
+    val reasons = ProgrammingState.fromRaw(reshape, SnapLanguage).toBeExpression.expression.subtree.collect { case part: BeExpressionUnsupported => part.reason }
+    assertEquals(reasons.toSeq, Seq(UnsupportedReason.SnapRepeatedList))
   }
   test("removing a list item returns it as well as changing the list") {
     check("items = [2, 4, 6]\nprint(items.pop(1))\nprint(len(items))\nprint(items[1])\n", "4\n2\n6\n")

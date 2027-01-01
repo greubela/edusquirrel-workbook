@@ -8,7 +8,7 @@ import it.evadid.vm.conversion.neutral.NeutralCollectionOperation
 import it.evadid.vm.conversion.neutral.{NeutralCountDirection, NeutralExpression, NeutralListOperation, NeutralOperator, NeutralStatement}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
-import it.evadid.vm.types.StringLiteral
+import it.evadid.vm.types.{BeDataType, StringLiteral}
 import it.evadid.vm.state.snap.SnapBlockCatalog
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.conversion.intrinsics.IntrinsicSpellings
@@ -278,6 +278,9 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
   private def listBlock(selector: String, inputs: List[NeutralExpression]): Either[NeutralStatement, NeutralExpression] = {
     (selector, inputs) match {
       case ("reportNewList", items) => Right(E.ListOf(items))
+      // `reshape` takes the items of a list as its values instead of repeating the list.
+      case ("reportReshape", item :: _) if types.static(item).isInstanceOf[BeDataType.ListType] =>
+        Right(E.Unsupported(selector, reason = UnsupportedReason.SnapRepeatedList))
       case ("reportReshape", List(item, length)) => Right(E.ListFilled(length, item))
       case ("reportReshape", List(item, rows, columns)) => Right(E.ListTable(rows, columns, item))
       case ("reportListItem", List(position, list)) => Right(E.ListOperation(NeutralListOperation.Get, list, Seq(listIndex(position))))
