@@ -122,6 +122,9 @@ trait SourceSyntax {
   /** How the source names the class member `name` of `visibility`. */
   def memberName(name: String, visibility: BeVisibility): String = name
 
+  /** The class member's name without what the `source` spells of its visibility in it ([[memberName]]). */
+  def plainMemberName(source: String): String = source
+
   /** `className` constructed with the written `arguments`. */
   def construction(className: String, arguments: Seq[String]): String
 

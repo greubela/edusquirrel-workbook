@@ -6,9 +6,9 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.conversion.project.{ProgrammingProjectFormat, SourceKind}
 import it.evadid.vm.conversion.{LanguageMark, ProgramView, LanguageProfile, ReadLanguageProfile, SourceSyntax}
 import it.evadid.vm.conversion.binding.WrittenForms
-import it.evadid.vm.conversion.pythoncode.PythonProfile
+import it.evadid.vm.conversion.pythoncode.PythonSourceSyntax
 import it.evadid.vm.conversion.writing.LanguageWriter
-import it.evadid.vm.code.defining.BeDependency
+import it.evadid.vm.code.defining.{BeDependency, BeVisibility}
 import it.evadid.vm.conversion.layer.{BehaviorDifference, PipelineResult, SyncPipeline}
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateSnapStructured}
 
@@ -33,10 +33,14 @@ object SnapProfile extends ReadLanguageProfile {
 
   override private[conversion] def writers: Vector[LanguageWriter] = Vector(SnapWriter)
 
-  /** Snap's blocks have no text of their own; what its reading keeps as written is described in Python. Open: Snap's
-    * own block wording ([[SnapBlockCatalog]]) instead.
+  /** Snap's blocks have no text of their own; what its reading keeps as written is described in Python, but members'
+    * names, which spell no visibility in Snap. Open: Snap's own block wording ([[SnapBlockCatalog]]) instead.
     */
-  override def sourceSyntax: SourceSyntax = PythonProfile.sourceSyntax
+  override val sourceSyntax: SourceSyntax = new PythonSourceSyntax {
+    override def memberName(name: String, visibility: BeVisibility): String = name
+
+    override def plainMemberName(source: String): String = source
+  }
 
   /** Snap's programs are blocks: it writes no statement or value as text. */
   override def syntax: Option[SourceSyntax] = None

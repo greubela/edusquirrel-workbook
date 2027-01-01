@@ -75,7 +75,7 @@ class ConversionDiagnosticsSpec extends FunSuite {
   test("each frontend lists its patterns per layer in the order they apply") {
     assertEquals(ProgrammingStateConverter.readingPatterns(Java).map(layer => layer.layer -> layer.patterns.map(_.id.value)), Vector(
       PipelineLayer.Normalized -> Vector("java-compound-assignment", "java-increment", "java-array-brackets-after-name",
-        "java-redundant-parentheses-left-out", "java-throws-clauses-left-out", "java-lift-nested-methods", "java-move-main-methods-to-global-code"),
+        "java-redundant-parentheses-left-out", "java-throws-clauses-left-out", "java-lift-nested-methods", "java-private-members-of-nested-classes-opened", "java-move-main-methods-to-global-code"),
       PipelineLayer.Adjusted -> Vector("java-loop-over-characters", "java-text-comparisons-to-operators", "java-non-counting-for-to-while", "java-unsupported-statement", "java-unsupported-expression",
         "java-character-literal-to-text"),
       PipelineLayer.LanguageIndependent -> Vector("error-classes-read-java", "intrinsics-read-java", "neutral-while-to-counting-for"),
@@ -99,7 +99,7 @@ class ConversionDiagnosticsSpec extends FunSuite {
       "java-compound-assignment" -> true, "java-increment" -> true, "java-array-brackets-after-name" -> true,
       "java-lift-nested-methods" -> true, "java-move-main-methods-to-global-code" -> false,
       "java-redundant-parentheses-left-out" -> true, "java-loop-over-characters" -> true, "java-text-comparisons-to-operators" -> true, "java-non-counting-for-to-while" -> true, "java-counting-loop-bound" -> true, "java-widening-cast-left-out" -> true, "java-whole-division-written-otherwise" -> true, "java-empty-check-to-comparison" -> true, "java-override-written" -> true, "java-super-constructor-written" -> true, "python-super-constructor-written" -> true, "java-unsupported-statement" -> true, "java-character-literal-to-text" -> true, "java-unsupported-expression" -> true,
-      "java-throws-clauses-left-out" -> true, "error-classes-read-java" -> true, "intrinsics-read-java" -> true, "java-error-shown-by-message" -> true,
+      "java-throws-clauses-left-out" -> true, "java-private-members-of-nested-classes-opened" -> true, "error-classes-read-java" -> true, "intrinsics-read-java" -> true, "java-error-shown-by-message" -> true,
       "python-augmented-assignment" -> true, "python-comparison-chain" -> true, "python-f-string-to-concatenation" -> true, "python-redundant-parentheses-left-out" -> true, "python-remove-main-guard" -> true,
       "python-print-to-error-stream" -> false, "python-method-without-self-is-static" -> true, "python-unsupported-statement" -> true, "python-unsupported-expression" -> true,
       "error-classes-read-python" -> true, "intrinsics-read-python" -> true,

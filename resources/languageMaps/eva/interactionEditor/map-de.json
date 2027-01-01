@@ -847,6 +847,7 @@
   "Message-Pattern-java-error-shown-by-message": "Java zeigt einen Fehler mit dem Namen seiner Klasse, hier steht nur seine Meldung: Aus println(e) wird println(e.getMessage()).",
   "Message-Pattern-java-text-comparisons-to-operators": "Textvergleiche mit equals werden == und !=.",
   "Message-Pattern-java-throws-clauses-left-out": "throws nach einer Methode entfällt: Die geschriebenen Fehler müssen in Java nicht angekündigt werden.",
+  "Message-Pattern-java-private-members-of-nested-classes-opened": "Private Mitglieder einer inneren Klasse, die Code der äußeren Klasse nutzt, werden ohne private geschrieben.",
   "Message-Pattern-java-unsupported-expression": "Ein Ausdruck ohne gemeinsame Form wird ein nicht unterstützter Teil.",
   "Message-Pattern-java-unsupported-statement": "Eine Deklaration oder Anweisung ohne gemeinsame Form wird ein nicht unterstützter Teil.",
   "Message-Pattern-java-whole-division-written-otherwise": "Java schreibt die echte Division zweier ganzer Zahlen als 7.0 / n, n / 2.0 oder (double) n / m: (double) n / 2 wird als n / 2.0 zurückgeschrieben.",

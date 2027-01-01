@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.layer
 
-import it.evadid.vm.code.defining.{BeReference, BeVisibility}
+import it.evadid.vm.code.defining.BeVisibility
 
 import scala.annotation.tailrec
 
@@ -19,9 +19,10 @@ object Lineage {
   /** Whether a class hands a member of `visibility` on to the classes deriving from it. */
   def handsOn(visibility: BeVisibility): Boolean = visibility != BeVisibility.Private
 
-  /** Whether code in the class `inside`, or outside every class, may use a member of `visibility` the class `owner` declares. */
-  def mayUse(visibility: BeVisibility, owner: BeReference.OfClass, inside: Option[BeReference.OfClass]): Boolean =
-    visibility != BeVisibility.Private || inside.contains(owner)
+  /** Whether code in the class `inside`, or outside every class, may use a member of `visibility` the class `owner`
+    * declares; of classes inside each other (Java's), `owner` and `inside` are the outermost ones.
+    */
+  def mayUse[C](visibility: BeVisibility, owner: C, inside: Option[C]): Boolean = visibility != BeVisibility.Private || inside.contains(owner)
 
   /** What the first class of `lineage` has of the members `of` each class: its own and those the others hand on, nearest
     * first.

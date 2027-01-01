@@ -847,6 +847,7 @@
   "Message-Pattern-java-error-shown-by-message": "Java shows an error with its class's name, here only its message is shown: println(e) becomes println(e.getMessage()).",
   "Message-Pattern-java-text-comparisons-to-operators": "Text comparisons with equals become == and !=.",
   "Message-Pattern-java-throws-clauses-left-out": "throws after a method is left out: Java does not require the errors written here to be declared.",
+  "Message-Pattern-java-private-members-of-nested-classes-opened": "Private members of an inner class that code of the outer class uses are written without private.",
   "Message-Pattern-java-unsupported-expression": "An expression without a shared form becomes an unsupported part.",
   "Message-Pattern-java-unsupported-statement": "A declaration or statement without a shared form becomes an unsupported part.",
   "Message-Pattern-java-whole-division-written-otherwise": "Java writes the true division of two whole numbers as 7.0 / n, n / 2.0 or (double) n / m: (double) n / 2 is written back as n / 2.0.",

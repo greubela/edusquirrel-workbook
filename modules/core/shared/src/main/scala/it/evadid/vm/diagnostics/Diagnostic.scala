@@ -52,6 +52,21 @@ enum DiagnosticKind derives ReadWriter {
   /** Code that breaks a rule of style or risk ([[CodeSmell]]): it runs, but reads worse or may behave unexpectedly. */
   @key("code-smell") case CodeSmell(rule: it.evadid.vm.diagnostics.CodeSmell)
 
+  /** Whether it changes the program: every kind but patterns without a relevant change and behavior differences. */
+  def changesProgram: Boolean = this match {
+    case AppliedPattern(_, relevant) => relevant
+    case _: BehaviorDifference => false
+    case _ => true
+  }
+
+  /** Whether it says what converting the program changes: also where it then behaves otherwise, as its target's program
+    * behaves as the shared tree computes it.
+    */
+  def changesConverted: Boolean = this match {
+    case BehaviorDifference(_, silent) => !silent
+    case _ => changesProgram
+  }
+
   /** Whether it is unsupported code, for whatever reason. */
   def isUnsupported: Boolean = this match {
     case Unsupported(_) => true

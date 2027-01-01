@@ -847,6 +847,7 @@
   "Message-Pattern-java-error-shown-by-message": "Java viser en fejl med navnet på dens klasse, her vises kun dens meddelelse: println(e) bliver println(e.getMessage()).",
   "Message-Pattern-java-text-comparisons-to-operators": "Tekstsammenligninger med equals bliver til == og !=.",
   "Message-Pattern-java-throws-clauses-left-out": "throws efter en metode udelades: I Java skal de fejl, der skrives her, ikke erklæres.",
+  "Message-Pattern-java-private-members-of-nested-classes-opened": "Private medlemmer af en indre klasse, som kode i den ydre klasse bruger, skrives uden private.",
   "Message-Pattern-java-unsupported-expression": "Et udtryk uden fælles form bliver en ikke-understøttet del.",
   "Message-Pattern-java-unsupported-statement": "En erklæring eller sætning uden fælles form bliver en ikke-understøttet del.",
   "Message-Pattern-java-whole-division-written-otherwise": "Java skriver den ægte division af to heltal som 7.0 / n, n / 2.0 eller (double) n / m: (double) n / 2 skrives tilbage som n / 2.0.",

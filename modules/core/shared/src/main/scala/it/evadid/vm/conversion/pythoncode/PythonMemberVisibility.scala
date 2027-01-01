@@ -3,24 +3,25 @@ package it.evadid.vm.conversion.pythoncode
 import it.evadid.vm.code.defining.BeVisibility
 import it.evadid.vm.conversion.layer.{Lineage, StructureDefinition, StructureType}
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
-import it.evadid.vm.conversion.neutral.{NeutralProgram, NeutralStatement, NeutralTree}
+import it.evadid.vm.conversion.neutral.{NeutralProgram, NeutralStatement}
 import it.evadid.vm.diagnostics.UnsupportedReason
 
 /** Python spells a class member's visibility in its name: `__name` is private and `_name` protected; dunder names such as
-  * `__init__` are names. The neutral program holds the member's name without the prefix and the visibility
-  * ([[BeVisibility]]); [[BeToPython]] writes the prefix again. Other names stay as written. A class with two attributes or
+  * `__init__` are names. The neutral program holds the member's visibility ([[BeVisibility]]) beside its name as written, as
+  * uses name it with the prefix too; binding drops the prefix ([[plain]]) and [[BeToPython]] writes it again. A class with two attributes or
   * two methods, its own or inherited, that differ in the prefix alone is unsupported.
   */
 private[conversion] object PythonMemberVisibility {
   def apply(program: NeutralProgram): NeutralProgram = {
-    val classes = program.statements.collect { case owner: S.ClassDef => owner.name -> withVisibility(owner) }.toMap
     val statements = program.statements.map {
-      case owner: S.ClassDef => spelledAlike(Lineage.of(classes(owner.name), _.name, _.superclass.flatMap(classes.get).toSeq)).getOrElse(classes(owner.name))
+      case owner: S.ClassDef => withVisibility(owner)
       case other => other
     }
-    val prefixed = classes.values.flatMap(owner => owner.fields.map(_.name) ++ owner.methods.map(_.name)).filter(of(_).nonEmpty).toSet
-    if prefixed.isEmpty then program
-    else NeutralTree.renamed(NeutralProgram(statements))(identity, Some(name => if prefixed(name) then plain(name) else name))
+    val classes = statements.collect { case owner: S.ClassDef => owner.name -> owner }.toMap
+    NeutralProgram(statements.map {
+      case owner: S.ClassDef => spelledAlike(Lineage.of(owner, _.name, _.superclass.flatMap(classes.get).toSeq)).getOrElse(owner)
+      case other => other
+    })
   }
 
   private def withVisibility(owner: S.ClassDef): S.ClassDef = owner.copy(
@@ -45,7 +46,8 @@ private[conversion] object PythonMemberVisibility {
       Some(StructureDefinition(StructureType.Class, owner.name)))
   }
 
-  private def plain(name: String): String = of(name).fold(name)(_._1)
+  /** The member's name without the prefix that spells its visibility. */
+  def plain(name: String): String = of(name).fold(name)(_._1)
 
   /** The name without its prefix and the visibility it spells, for a prefixed name. */
   def of(name: String): Option[(String, BeVisibility)] =

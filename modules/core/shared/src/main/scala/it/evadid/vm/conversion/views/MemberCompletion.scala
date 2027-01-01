@@ -118,20 +118,16 @@ private[conversion] object MemberCompletion {
     private def lineage(owner: Owner): Vector[Owner] = Lineage.of(owner, _.declaration.name,
       _.declaration.supertypes.collect { case NeutralType.Named(name) => name }.flatMap(named))
 
-    /** The outermost class of the place's text that holds `owner`'s class. */
-    private def outermost(owner: Owner): ClassDeclaration = {
-      @tailrec def up(current: ClassDeclaration): ClassDeclaration =
-        current.outer.flatMap(name => owner.reach.declarations.classes.find(_.name == name)) match {
-          case Some(outer) => up(outer)
-          case None => current
-        }
+    /** The outermost class that holds `owner`'s class. */
+    @tailrec private def outermost(owner: Owner): Owner =
+      owner.declaration.outer.flatMap(name => owner.reach.declarations.classes.find(_.name == name)) match {
+        case Some(outer) => outermost(Owner(outer, owner.reach))
+        case None => owner
+      }
 
-      up(owner.declaration)
-    }
-
-    /** Whether `member` of `owner` can be named at the place: a private one only within its outermost class. */
+    /** Whether `member` of `owner` can be named at the place ([[Lineage.mayUse]]). */
     private def visible(owner: Owner, member: MemberDeclaration): Boolean =
-      member.modifiers.visibility != BeVisibility.Private || owner.reach == here && holds(outermost(owner).span)
+      Lineage.mayUse(member.modifiers.visibility, outermost(owner), enclosing.headOption.map(outermost))
 
     private def fields(owner: Owner, static: Boolean): Vector[(Reach, AttributeDeclaration)] = lineage(owner).flatMap(of =>
       of.declaration.attributes.filter(field => (!static || field.modifiers.isStatic) && visible(of, field)).map(of.reach -> _))

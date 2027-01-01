@@ -306,8 +306,11 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
   // Classes: signatures are bound before bodies; definitions never contain a receiver parameter.
   // Field values and method bodies are read in child contexts, so their names stay local to them.
 
+  /** The name of the class member `written` in the source. */
+  private def memberName(written: String): BeEntityName = BeEntityName.fromCodeString(syntax.plainMemberName(written))
+
   private def methodSignature(owner: BeReference.OfClass, method: S.FunctionDef): BeFunctionSignature = {
-    val name = BeEntityName.fromCodeString(method.name)
+    val name = memberName(method.name)
     BeFunctionSignature(
       method.kind match {
         case NeutralFunctionKind.StaticMethod => BeFunctionKind.StaticMethod(owner, name)
@@ -336,8 +339,8 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
       val fieldType = field.typeHint.map(dataType).orElse(constructed).orElse(value.flatMap(run => startingType(run._1))).getOrElse(BeDataType.AnyType)
       val initial = Option.when(field.initial.nonEmpty)(value).flatten
       val reported = typeReported(definition.name, field, fieldType, done.exists(_.signature.name.universalInterpretation() ==
-        BeEntityName.fromCodeString(field.name).universalInterpretation()), sources)
-      (done :+ BeDefineAttribute(BeAttributeSignature(owner, BeEntityName.fromCodeString(field.name), fieldType, field.visibility), initial.map(_._1)),
+        memberName(field.name).universalInterpretation()), sources)
+      (done :+ BeDefineAttribute(BeAttributeSignature(owner, memberName(field.name), fieldType, field.visibility), initial.map(_._1)),
         initial.fold(reported)((built, after) => fieldSource(field, built, after.sources)))
     }
     (read.distinctBy(_.signature.reference).toList.sortBy(_.signature.name.universalInterpretation()), sources)
@@ -359,7 +362,7 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
       val value = field.initial.map(expression(_).run(fieldContext))
       val fieldType = field.typeHint.map(dataType).orElse(value.flatMap(run => startingType(run._1))).getOrElse(BeDataType.AnyType)
       val reported = typeReported(definition.name, field, fieldType, seen = false, sources)
-      (done :+ BeDefineAttribute(BeAttributeSignature(owner.reference, BeEntityName.fromCodeString(field.name), fieldType, field.visibility), value.map(_._1)),
+      (done :+ BeDefineAttribute(BeAttributeSignature(owner.reference, memberName(field.name), fieldType, field.visibility), value.map(_._1)),
         value.fold(reported)((built, after) => fieldSource(field, built, after.sources)))
     }
     (read.toList, after)

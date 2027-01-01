@@ -58,6 +58,31 @@ class PrivateMembersSpec extends FunSuite {
       Seq("new One()" -> PrivateMember("One", "One")))
   }
 
+  test("Java: the outermost class reaches private members of the classes in it, which other languages write open") {
+    def nested(members: String, main: String) =
+      s"public class Main {\n    static class Pet {\n        $members\n    }\n    public static void main(String[] args) {\n        $main\n    }\n}\n"
+
+    val read = nested("private String name = \"Mia\"; private int age = 1; int next() { return age + 1; }", "Pet pet = new Pet(); System.out.println(pet.name);")
+    assertEquals(unsupported(read, Java), Nil)
+    val state = ProgrammingState.fromRaw(read, Java).toBeExpression
+    assert(state.toPythonCode.contains("print(pet.name)") && state.toPythonCode.contains("self.__age + 1"), state.toPythonCode)
+    assert(state.toJavaCode.contains("    String name = \"Mia\";") && state.toJavaCode.contains("private int age = 1;"), state.toJavaCode)
+    assertEquals(unsupported(nested("int x; private Pet() { x = 1; } private int f() { return x; }", "Pet pet = new Pet(); int y = pet.f();"), Java), Nil)
+  }
+
+  test("the reason stays with what follows a private member, and a refused call as written") {
+    assertEquals(unsupported(javaMain("int length = pet.name.length();"), Java), Seq("pet.name.length()" -> PrivateMember("name", "Pet")))
+    assertEquals(unsupported(pythonPet + "print(pet.__name.upper())\n", Python), Seq("pet.__name.upper()" -> PrivateMember("__name", "Pet")))
+    assertEquals(unsupported("class A { int x; private A() { x = 1; } }\nclass B extends A { B() { super(); } }", Java).map(_._1), Seq("super()"))
+  }
+
+  test("Python: a member is used by its name as written, prefix included") {
+    assertEquals(unsupported(pythonPet + "print(pet.kind)\n", Python), Seq("pet.kind" -> UnsupportedReason.UnknownAttribute))
+    assertEquals(unsupported(pythonPet + "pet.secret()\n", Python), Seq("pet.secret()" -> UnsupportedReason.NoMethod("Pet", "secret")))
+    assertEquals(unsupported("class Pet:\n    def __init__(self):\n        self.__age = 1\n\n    def f(self):\n        print(self.age)\n", Python),
+      Seq("self.age" -> UnsupportedReason.UnknownAttribute))
+  }
+
   test("Python: names with two underscores are private, names with one stay usable") {
     assertEquals(unsupported(pythonPet + "print(pet._kind)\npet._kind = \"cat\"\n", Python), Nil)
     assertEquals(unsupported(pythonPet + "print(pet.__name)\n", Python), Seq("pet.__name" -> PrivateMember("__name", "Pet")))
@@ -88,5 +113,8 @@ class PrivateMembersSpec extends FunSuite {
     val diagnostics = ProgramAnalysis.of(ProgrammingState.fromRaw(source, Python)).diagnostics
     assertEquals(diagnostics.map(found => found.location.map(_.span.startLine) -> found.subject),
       Seq(Some(6) -> "pet.__name", Some(7) -> "pet.__name", Some(8) -> "pet.run()"))
+    // An unknown name that is part of another one's text hides nothing.
+    val similar = ProgramAnalysis.of(ProgrammingState.fromRaw(source.replace("pet.run()", "name()"), Python)).diagnostics
+    assertEquals(similar.map(_.subject), Seq("name", "pet.__name", "pet.__name"))
   }
 }

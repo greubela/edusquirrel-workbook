@@ -20,8 +20,8 @@ import it.evadid.vm.conversion.neutral.{ErrorClasses, NeutralProgram}
   *    stream ([[PrintToErrorStream]]), methods without `self` as static ([[MethodWithoutSelfIsStatic]]); module by
   *    module ([[local]]).
   *  - Adjusted: [[AdjustPythonUnsupported]]; module by module.
-  *  - Lowered: [[PythonToNeutral]] module by module with the whole program's context, the modules joined, member names
-  *    without their visibility prefix ([[PythonMemberVisibility]]), then errors by their kinds' classes ([[ErrorClasses]]) and Python's spellings of built-ins
+  *  - Lowered: [[PythonToNeutral]] module by module with the whole program's context, the modules joined, members with the
+  *    visibility their names spell ([[PythonMemberVisibility]]), then errors by their kinds' classes ([[ErrorClasses]]) and Python's spellings of built-ins
   *    ([[ReadIntrinsicCalls]]); see [[resolving]].
   */
 private[conversion] object PythonFrontend extends TextFrontend {
@@ -101,8 +101,8 @@ private[conversion] object PythonFrontend extends TextFrontend {
     }
 
   /** The whole-program stage: the modules lowered with the program's context ([[inProgram]]), the parts joined
-    * ([[PythonToNeutral.joined]]: the unused code before the program's start), member names without their visibility
-    * prefix in all modules ([[PythonMemberVisibility]]), then Python's spellings of built-ins, which the program's own
+    * ([[PythonToNeutral.joined]]: the unused code before the program's start), members with the visibility their
+    * names spell in all modules ([[PythonMemberVisibility]]), then Python's spellings of built-ins, which the program's own
     * definitions in all its modules hide.
     */
   override val resolving: SyncPipeline[Vector[SourceProgram[PythonModule[Adjusted]]], NeutralProgram] =
