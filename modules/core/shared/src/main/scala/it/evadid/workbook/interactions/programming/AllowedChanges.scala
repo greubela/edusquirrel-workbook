@@ -2,7 +2,7 @@ package it.evadid.workbook.interactions.programming
 
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.defining.{BeCallableReference, BeDefineFunction}
+import it.evadid.vm.code.defining.{BeReference, BeDefineFunction}
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.layer.{SourceSpan, StructurePath, StructureType}
@@ -17,17 +17,17 @@ enum AllowedChanges derives ReadWriter {
   /** Everything may change. */
   @key("Everything") case Everything
   /** Only these functions of the starting program may change; its other functions, `main` included, are locked. */
-  @key("WhitelistedMethods") case WhitelistedMethods(methods: Set[BeCallableReference])
+  @key("WhitelistedMethods") case WhitelistedMethods(methods: Set[BeReference.OfFunction])
   /** All functions may change except these, e.g. `main`. */
-  @key("BlacklistedMethods") case BlacklistedMethods(methods: Set[BeCallableReference])
+  @key("BlacklistedMethods") case BlacklistedMethods(methods: Set[BeReference.OfFunction])
   /** The program's own code may change, free code included; what its dependencies define is locked. */
   @key("NonModuleMethods") case NonModuleMethods
 
   /** The functions of `program` that may not change, in program order; dependencies are not part of a program. */
   def lockedIn(program: BeExpression): Seq[BeDefineFunction] = this match {
     case Everything | NonModuleMethods => Nil
-    case WhitelistedMethods(methods) => AllowedChanges.definitions(program).filterNot(function => methods.contains(BeCallableReference.of(function)))
-    case BlacklistedMethods(methods) => AllowedChanges.definitions(program).filter(function => methods.contains(BeCallableReference.of(function)))
+    case WhitelistedMethods(methods) => AllowedChanges.definitions(program).filterNot(function => methods.contains(function.signature.reference))
+    case BlacklistedMethods(methods) => AllowedChanges.definitions(program).filter(function => methods.contains(function.signature.reference))
   }
 
   /** Whether what the program's dependencies define is locked. */
@@ -36,8 +36,8 @@ enum AllowedChanges derives ReadWriter {
   def restricts: Boolean = this != Everything
 
   /** The functions [[lockedIn]] the exercise's `startingProgram`, by name: what editors lock in an answer. */
-  def lockedFunctions(startingProgram: ProgrammingState): Seq[BeCallableReference] =
-    lockedIn(startingProgram.toBeExpression.expression).map(BeCallableReference.of).distinct
+  def lockedFunctions(startingProgram: ProgrammingState): Seq[BeReference.OfFunction] =
+    lockedIn(startingProgram.toBeExpression.expression).map(_.signature.reference).distinct
 
   /** The spans of `module`'s text whose definitions are locked: those of the functions [[lockedIn]] the exercise's
     * `startingProgram`, matched by name, so functions the answer adds stay free. None while the text cannot be read.
@@ -55,16 +55,16 @@ enum AllowedChanges derives ReadWriter {
     */
   def givenIn(program: BeExpression): Seq[BeDefineFunction] = {
     val entry = program match {
-      case start: BeStartProgram => ProgrammingStateConverter.entryFunction(start).map(BeCallableReference.of)
+      case start: BeStartProgram => ProgrammingStateConverter.entryFunction(start).map(_.signature.reference)
       case _ => None
     }
-    val locked = lockedIn(program).map(BeCallableReference.of).toSet
+    val locked = lockedIn(program).map(_.signature.reference).toSet
     AllowedChanges.definitions(program).filterNot(function =>
-      locked.contains(BeCallableReference.of(function)) || entry.contains(BeCallableReference.of(function)))
+      locked.contains(function.signature.reference) || entry.contains(function.signature.reference))
   }
 
   /** The functions this names, which a starting program must define. */
-  def named: Set[BeCallableReference] = this match {
+  def named: Set[BeReference.OfFunction] = this match {
     case WhitelistedMethods(methods) => methods
     case BlacklistedMethods(methods) => methods
     case Everything | NonModuleMethods => Set.empty
@@ -76,32 +76,32 @@ object AllowedChanges {
     * of that name of the class): how an exercise names what it locks or frees, e.g.
     * `BlacklistedMethods(AllowedChanges.functionsNamed(initProgram, "main"))`. Overloads are all named.
     */
-  def functionsNamed(program: ProgrammingState, names: String*): Set[BeCallableReference] = names.flatMap { written =>
+  def functionsNamed(program: ProgrammingState, names: String*): Set[BeReference.OfFunction] = names.flatMap { written =>
     val (owner, name) = written.split('.') match {
       case Array(owner, name) => (Some(owner), name)
       case _ => (None, written)
     }
-    val found = definitions(program.toBeExpression.expression).map(BeCallableReference.of).filter(reference =>
-      reference.name.isSpelledAs(name) && owner.forall(expected => reference.owner.exists(_.isSpelledAs(expected))))
+    val found = definitions(program.toBeExpression.expression).map(_.signature.reference).filter(reference =>
+      reference.name.isSpelledAs(name) && owner.forall(expected => reference.owner.exists(_.name.isSpelledAs(expected))))
     require(found.nonEmpty, s"The starting program does not define $written.")
     found
   }.toSet
 
   /** `Main.draw` or `main`, as the code spells them. */
-  def label(reference: BeCallableReference): String =
-    (reference.owner.map(_.spelling()).toSeq :+ reference.name.spelling()).mkString(".")
+  def label(reference: BeReference.OfFunction): String =
+    (reference.owner.map(_.name.spelling()).toSeq :+ reference.name.spelling()).mkString(".")
 
   /** Whether the definition at `path` (`[class Main, function draw(int)]`) is `reference`'s function, by name: a
     * function of its name in its owner's class, or outside classes (Java's static `main` has no owner).
     */
-  def definedAt(reference: BeCallableReference, path: StructurePath): Boolean = path.definitions.lastOption.exists(last =>
+  def definedAt(reference: BeReference.OfFunction, path: StructurePath): Boolean = path.definitions.lastOption.exists(last =>
     last.typeToDefine == StructureType.Function && reference.name.isSpelledAs(last.identifierGiven) &&
       reference.owner.forall(owner => path.definitions.dropRight(1).lastOption.forall(parent =>
-        parent.typeToDefine != StructureType.Class || owner.isSpelledAs(parent.identifierGiven))))
+        parent.typeToDefine != StructureType.Class || owner.name.isSpelledAs(parent.identifierGiven))))
 
   /** Whether a class diagram's member `name` of `className` is `reference`'s function. */
-  def isMember(reference: BeCallableReference, name: String, className: String): Boolean =
-    reference.name.isSpelledAs(name) && reference.owner.forall(_.isSpelledAs(className))
+  def isMember(reference: BeReference.OfFunction, name: String, className: String): Boolean =
+    reference.name.isSpelledAs(name) && reference.owner.forall(_.name.isSpelledAs(className))
 
   /** The functions `program` defines, its entry function (`main`, Snap's green flag) included and Snap's detached
     * scripts left out, in program order.

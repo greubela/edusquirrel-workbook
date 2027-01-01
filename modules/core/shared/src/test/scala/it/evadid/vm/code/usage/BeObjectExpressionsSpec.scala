@@ -6,7 +6,6 @@ import it.evadid.core.datastructures.language.AppLanguage.*
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.BeSequence
 import it.evadid.vm.code.defining.*
-import it.evadid.vm.code.defining.BeDefineFunction.*
 import it.evadid.vm.code.others.BeReturn
 import it.evadid.vm.code.tree.BeExpressionReference
 import it.evadid.vm.conversion.javacode.BeToJava
@@ -29,24 +28,21 @@ class BeObjectExpressionsSpec extends FunSuite {
 
   private def ref(value: BeDefineVariable) = BeUseValue(BeUseValueReference(value), None)
 
-  private val field = variable("value")
+  private val reference = BeReference.OfClass(name("counter"))
+  private val field = BeDefineAttribute(BeAttributeSignature(reference, name("value"), BeDataType.Int))
   private val argument = variable("initial")
-  private val owner = BeDefineClass(name("counter"), List(field), Nil)
-  private val self = BeCurrentInstance(owner.name)
-  private val constructor = BeDefineFunction(List(argument), None,
-    BeSequence.optionalBody(List(BeAssignMember(self, field, ref(argument)))),
-    BeFunctionTypeInfo(Some(owner), Some(name("initialize")), Constructor))
-  private val getter = BeDefineFunction(Nil, Some(variable("result")),
-    BeSequence.optionalBody(List(BeReturn(Some(BeMemberAccess(self, field))))),
-    methodFunctionInfo(owner, name("get value")))
-  private val factory = BeDefineFunction(Nil, None, BeSequence.optionalBody(Nil),
-    BeFunctionTypeInfo(Some(owner), Some(name("reset all")), StaticMethod))
+  private val self = BeCurrentInstance(reference)
+  private val constructor = BeFunctionSignature(BeFunctionKind.Constructor(reference), List(argument))
+  private val getter = BeFunctionSignature(BeFunctionKind.Method(reference, name("get value")), Nil, Some(variable("result")))
+  private val factory = BeFunctionSignature(BeFunctionKind.StaticMethod(reference, name("reset all")), Nil)
+  private val owner = BeDefineClass(reference.name, List(field),
+    Some(constructor.defined(BeSequence.optionalBody(List(BeAssignMember(self, field.signature, ref(argument)))))),
+    List(getter.defined(BeSequence.optionalBody(List(BeReturn(Some(BeMemberAccess(self, field.signature)))))), factory.defined()))
   private val instance = variable("counter instance", BeDataType.ClassType(owner.name))
   private val literal = BeUseValue(BeDataValueLiteral("3"), None)
-  private val construct = BeFunctionCall(BeCallTarget.Constructor(constructor), Map(argument -> literal))
-  private val invoke = BeFunctionCall(BeCallTarget.InstanceMethod(ref(instance), getter), Map.empty)
-  private val program = BeSequence.optionalBody(List(owner.copy(methods = List(constructor, getter, factory)),
-    BeAssignVariable(instance, construct), invoke, BeFunctionCall.fromDefinition(factory, Map.empty)))
+  private val construct = BeFunctionCall(constructor, Seq(literal))
+  private val invoke = BeFunctionCall.on(ref(instance), getter, Nil)
+  private val program = BeSequence.optionalBody(List(owner, BeAssignVariable(instance, construct), invoke, BeFunctionCall(factory, Nil)))
 
   test("object syntax is emitted from the same language-neutral model") {
     val java = BeToJava.fragment(program, English)
@@ -78,9 +74,9 @@ class BeObjectExpressionsSpec extends FunSuite {
     val children = invoke.structureInfo.getChildren(false, BeScope.GlobalScope())
     assert(children.exists { case BeExpressionReference(info, expr) => info.myRoleInParent == BeChildRole.Receiver && expr == ref(instance); case _ => false })
     val replacement = invoke.structureInfo.withReplacedChildren(Map(BeChildRole.Receiver -> self)).asInstanceOf[BeFunctionCall]
-    assertEquals(replacement.target.receiver, Some(self))
-    assertEquals(replacement.funcDef, getter)
-    val assignment = BeAssignMember(self, field, literal)
+    assertEquals(replacement.receiver, Some(self))
+    assertEquals(replacement.signature, getter)
+    val assignment = BeAssignMember(self, field.signature, literal)
     val changed = assignment.structureInfo.withReplacedChildren(Map(BeChildRole.ValueInAssignment -> ref(argument))).asInstanceOf[BeAssignMember]
     assertEquals(changed.value, ref(argument))
     assertEquals(changed.receiver, self)
@@ -108,10 +104,17 @@ class BeObjectExpressionsSpec extends FunSuite {
     intercept[IllegalArgumentException](BeToJava.fragment(unsupported, English))
   }
 
-  test("call targets reject inconsistent method kinds") {
-    intercept[IllegalArgumentException](BeCallTarget.Constructor(getter))
-    intercept[IllegalArgumentException](BeCallTarget.InstanceMethod(self, factory))
-    intercept[IllegalArgumentException](BeCallTarget.StaticMethod(constructor))
+  test("a method, and nothing else, is called on an object") {
+    intercept[IllegalArgumentException](BeFunctionCall(getter, Nil))
+    intercept[IllegalArgumentException](BeFunctionCall.on(self, factory, Nil))
+    intercept[IllegalArgumentException](BeFunctionCall.on(self, constructor, Seq(literal)))
+  }
+
+  test("calls and attribute accesses refer to the one definition in the tree") {
+    assertEquals(invoke.signature.reference, owner.methods.head.signature.reference)
+    assertEquals(construct.signature.reference, owner.construction.reference)
+    assertNotEquals(getter.reference, factory.reference)
+    assertEquals(program.subtree.count(_.isInstanceOf[BeDefineFunction]), 3)
   }
 
   test("the drawing simulator reports unsupported object execution") {

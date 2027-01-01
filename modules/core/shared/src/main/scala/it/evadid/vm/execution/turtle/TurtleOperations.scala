@@ -2,7 +2,7 @@ package it.evadid.vm.execution.turtle
 
 import it.evadid.vm.execution.turtle.TurtleCommand.*
 import it.evadid.vm.conversion.printing.NumberText
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeIntrinsic}
+import it.evadid.vm.code.defining.{BeDefineClass, BeDefineVariable, BeFunctionKind, BeFunctionSignature, BeIntrinsic, BeReference}
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.vm.state.snap.SnapBlockCatalog.{ExtraBlockSpec, PaletteTab, SnapInputKind}
 import it.evadid.vm.types.BeDataType
@@ -274,25 +274,22 @@ object TurtleOperations {
   lazy val turtleClass: BeDefineClass = {
     def variable(name: String, dataType: BeDataType) = BeDefineVariable(BeEntityName.fromUniversalNameInParts(name), dataType)
 
-    val signatures = operations.flatMap(operation => operation.method.map(method => BeDefineClass.MethodSignature(
-      names(operation.name), method.parameters.map(variable).toList,
-      Some(variable("result", if operation.query.nonEmpty then Numeric else UnitType)))))
-    val definition = BeDefineClass.withMethods(BeEntityName.fromUniversalNameInParts("turtle"), Nil, signatures.toList)
-    definition.copy(methods = definition.methods.map(method => method.copy(
-      functionTypeInfo = method.functionTypeInfo.copy(funcType = BeDefineFunction.StaticMethod),
-      intrinsic = Some(BeIntrinsic.Turtle))))
+    val name = BeEntityName.fromUniversalNameInParts("turtle")
+    BeDefineClass(name, methods = operations.flatMap(operation => operation.method.map(method => BeFunctionSignature(
+      BeFunctionKind.StaticMethod(BeReference.OfClass(name), names(operation.name)), method.parameters.map(variable).toList,
+      Some(variable("result", if operation.query.nonEmpty then Numeric else UnitType)), Some(BeIntrinsic.Turtle)).defined())).toList)
   }
 
-  def isTurtleMethod(definition: BeDefineFunction): Boolean = definition.intrinsic.contains(BeIntrinsic.Turtle)
+  def isTurtleMethod(definition: BeFunctionSignature): Boolean = definition.intrinsic.contains(BeIntrinsic.Turtle)
 
   /** The library method of `operation`, if programs call it. */
-  def libraryMethod(operation: TurtleOperation): Option[BeDefineFunction] =
-    turtleClass.methods.find(_.functionTypeInfo.displayName == names(operation.name))
+  def libraryMethod(operation: TurtleOperation): Option[BeFunctionSignature] =
+    turtleClass.methods.map(_.signature).find(_.name == names(operation.name))
 
   /** The operation of a library method. */
-  def operationOf(method: BeDefineFunction): TurtleOperation = byName(method.universalName)
+  def operationOf(method: BeFunctionSignature): TurtleOperation = byName(method.universalName)
 
   /** What a library method reports, if it is a query rather than a drawing command. */
-  def queryOf(method: BeDefineFunction): Option[TurtleQuery] =
+  def queryOf(method: BeFunctionSignature): Option[TurtleQuery] =
     Option.when(isTurtleMethod(method))(byName.get(method.universalName).flatMap(_.query)).flatten
 }

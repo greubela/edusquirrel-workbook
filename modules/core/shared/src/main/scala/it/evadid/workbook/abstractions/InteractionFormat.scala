@@ -16,6 +16,7 @@ import it.evadid.workbook.interactions.reorderExercise.ReorderInteractionState
 import it.evadid.workbook.interactions.slideshow.SlideshowState
 import it.evadid.workbook.interactions.table.TableAnswer
 import it.evadid.workbook.interactions.flowChain.FlowChainAnswer
+import it.evadid.workbook.interactions.imageMarks.ImageMarksAnswer
 import it.evadid.workbook.interactions.text.UnicodeComparisonAnswer
 import it.evadid.workbook.history.InteractionHistory
 import it.evadid.workbook.history.events.*
@@ -310,6 +311,8 @@ object InteractionFormat {
 
   case object FlowChainInteractionFormat extends Typed[FlowChainAnswer, Unit, Unit]("FlowChainInteractionFormat")
 
+  case object ImageMarksInteractionFormat extends Typed[ImageMarksAnswer, Int, Unit]("ImageMarksInteractionFormat")
+
   case object UnicodeComparisonInteractionFormat extends Typed[UnicodeComparisonAnswer, Unit, Unit]("UnicodeComparisonInteractionFormat") {
     val maxTextLength = 256
   }
@@ -348,6 +351,9 @@ object InteractionFormat {
 
   /** The statement chosen as the one drawing a highlighted line. */
   case object FindLineInteractionFormat extends Typed[FindLineAnswer, Unit, Unit]("FindLineInteractionFormat")
+
+  /** Whether the predicted program was run. */
+  case object PredictRunInteractionFormat extends Typed[Boolean, Unit, Unit]("PredictRunInteractionFormat")
 
   /** Every format, as the compiler finds them. */
   lazy val registry: PersistedNames[InteractionFormat] = PersistedNames.ofSealed[InteractionFormat]

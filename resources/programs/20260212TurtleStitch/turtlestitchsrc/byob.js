@@ -9,7 +9,7 @@
     written by Jens Mönig
     jens@moenig.org
 
-    Copyright (C) 2025 by Jens Mönig
+    Copyright (C) 2026 by Jens Mönig
 
     This file is part of Snap!.
 
@@ -106,13 +106,14 @@ ToggleButtonMorph, IDE_Morph, MenuMorph, ToggleElementMorph, fontHeight, isNil,
 StageMorph, SyntaxElementMorph, CommentMorph, localize, CSlotMorph, Variable,
 MorphicPreferences, SymbolMorph, CursorMorph, VariableFrame, BooleanSlotMorph,
 WatcherMorph, XML_Serializer, SnapTranslator, SnapExtensions, ColorSlotMorph,
-ArgLabelMorph, embedMetadataPNG, ArgMorph, RingMorph, InputList, MultiArgMorph*/
+ArgLabelMorph, embedMetadataPNG, ArgMorph, RingMorph, InputList, MultiArgMorph,
+ADT_SlotMorph*/
 
 /*jshint esversion: 11*/
 
 // Global stuff ////////////////////////////////////////////////////////
 
-modules.byob = '2025-May-13';
+modules.byob = '2026-November-10';
 
 // Declarations
 
@@ -168,6 +169,10 @@ function CustomBlockDefinition(spec, receiver) {
     this.codeMapping = null; // generate text code
     this.codeHeader = null; // generate text code
     this.translations = {}; // format: {lang : spec}
+
+    // data type annotations, optional strong typing support
+    this.reports = null; // optional return type declaration, e.g. 'number'
+    this.enforceTypes = false;
 
     // allow libraries to overload primitives with global custom blocks
     this.selector = null;
@@ -420,6 +425,7 @@ CustomBlockDefinition.prototype.dropDownMenuOf = function (inputName) {
                         'getVarNamesDict',
                         'pianoKeyboardMenu',
                         'directionDialMenu',
+                        'angleDialMenu',
                         'destinationsMenu',
                         'locationMenu',
                         'typesMenu',
@@ -470,9 +476,6 @@ CustomBlockDefinition.prototype.parseChoices = function (string) {
         } else {
             // support translating custom drop-downs by prefixing items w/ "$_"
             key = pair[0];
-            if (isString(key) && key.length > 2 && key.startsWith('$_')) {
-                key = localize(key.slice(2));
-            }
             val = pair[1];
             if (isString(val) && val.length > 2 && val.startsWith('$_')) {
                 val = [val.slice(2)];
@@ -483,8 +486,16 @@ CustomBlockDefinition.prototype.parseChoices = function (string) {
                         Object.keys(dict).filter(each => each.startsWith('~')
                     ).length + 1);
                 }
-                dict[key] = key;
+                if (isString(key) && key.length > 2 && key.startsWith('$_')) {
+                    key = key.slice(2);
+                    dict[localize(key)] = [key];
+                } else {
+                    dict[key] = key;
+                }
             } else {
+                if (isString(key) && key.length > 2 && key.startsWith('$_')) {
+                    key = localize(key.slice(2));
+                }
                 dict[key] = val;
             }
         }
@@ -1094,7 +1105,7 @@ CustomBlockDefinition.prototype.declarationFor = function (spec) {
     decl[2] = this.encodeChoices(options);
 
     // isReadOnly
-    decl[3] = part instanceof InputSlotMorph ? part.isReadOnly : true;
+    decl[3] = part instanceof InputSlotMorph ? part.isReadOnly : false;
 
     // isIrreplaceable
     decl[4] = part.isStatic;
@@ -1140,7 +1151,7 @@ CustomBlockDefinition.prototype.bootstrap = function (actor) {
             ide = rcvr.parentThatIsA(IDE_Morph);
             if (ide) {
                 ide.flushBlocksCache();
-                ide.categories.refreshEmpty();
+                ide.refreshEmptyCategories();
                 ide.refreshPalette(true);
             }
             rcvr.recordUserEdit(
@@ -1165,7 +1176,7 @@ CustomBlockDefinition.prototype.unBootstrap = function (actor) {
             if (ide) {
                 // ide.flushPaletteCache();
                 ide.flushBlocksCache();
-                ide.categories.refreshEmpty();
+                ide.refreshEmptyCategories();
                 ide.refreshPalette(true);
             }
             rcvr.recordUserEdit(
@@ -1268,6 +1279,7 @@ CustomCommandBlockMorph.prototype.refresh = function (aDefinition, offset) {
 
     this.setCategory(def.category);
     this.selector = def.primitive || 'evaluateCustomBlock';
+    this.enforceTypes = def.enforceTypes;
     if (this.blockSpec !== newSpec) {
         oldInputs = this.inputs();
         if (!this.zebraContrast) {
@@ -1277,15 +1289,19 @@ CustomCommandBlockMorph.prototype.refresh = function (aDefinition, offset) {
         }
         this.setSpec(newSpec, def);
         this.fixLabelColor();
-    } else { // update all input slots' drop-downs
+    } else { // update all input slots' drop-downs and all ADT slots
         this.inputs().forEach((inp, i) => {
             if (inp instanceof ArgMorph &&
                     !(inp instanceof TemplateSlotMorph)) {
                 inp.isStatic = def.isIrreplaceableInputIdx(i);
                 inp.canBeEmpty = !inp.isStatic;
             }
-            if (inp instanceof InputSlotMorph) {
+            if (inp instanceof InputSlotMorph ||
+                inp instanceof MultiArgMorph
+            ) {
                 inp.setChoices.apply(inp, def.inputOptionsOfIdx(i));
+            } else if (inp instanceof ADT_SlotMorph) {
+                inp.setContents(def.defaultValueOfInputIdx(i));
             }
         });
     }
@@ -1298,6 +1314,8 @@ CustomCommandBlockMorph.prototype.refresh = function (aDefinition, offset) {
     this.inputs().forEach((inp, idx) => {
         if (inp instanceof TemplateSlotMorph && inp.contents() === '\xa0') {
             inp.setContents(def.inputNames()[idx]);
+        } else if (inp instanceof ADT_SlotMorph) {
+            inp.setContents(def.defaultValueOfInputIdx(idx));
         } else if (inp instanceof MultiArgMorph) {
             inp.setIrreplaceable(def.isIrreplaceableInputIdx(idx));
             if (!['%scriptVars', '%receive', '%send', '%elseif'].includes(
@@ -1387,9 +1405,14 @@ CustomCommandBlockMorph.prototype.restoreInputs = function (oldInputs, offset) {
                 inp instanceof CSlotMorph) {
             inp.nestedBlock(old.evaluate());
         } else if (old instanceof MultiArgMorph &&
-                inp instanceof MultiArgMorph &&
-                (old.slotSpec === inp.slotSpec)) {
-            this.replaceInput(inp, old.fullCopy());
+            inp instanceof MultiArgMorph
+        ) {
+            if (old.slotSpec === inp.slotSpec) {
+                this.replaceInput(inp, old.fullCopy());
+            } else {
+                inp.expandTo(old.inputs().length);
+                inp.restoreInputsFrom(old.inputs());
+            }
         } else {
             preserve(old);
         }
@@ -1411,7 +1434,8 @@ CustomCommandBlockMorph.prototype.refreshDefaults = function (definition) {
         if (inp instanceof InputSlotMorph ||
             inp instanceof BooleanSlotMorph ||
             inp instanceof TemplateSlotMorph ||
-            inp instanceof ColorSlotMorph
+            inp instanceof ColorSlotMorph ||
+            inp instanceof ADT_SlotMorph
         ) {
             inp.setContents(
                 (definition || this.definition).defaultValueOfInputIdx(idx)
@@ -1887,6 +1911,20 @@ CustomCommandBlockMorph.prototype.userMenu = function () {
             'uncheck to\nhide in palette',
             'check to\nshow in palette'
         );
+        if (this instanceof ReporterBlockMorph) {
+            menu.addItem(
+                "return data type ...",
+                () => hat.editReportType(),
+                "specify what kind of data this block reports"
+            );
+        }
+        addOption(
+            'enforce types',
+            () => hat.enforceTypes = !hat.enforceTypes,
+            hat.enforceTypes,
+            'uncheck for dynamically\ntyped inputs',
+            'check to enforce\nstatically typed inputs'
+        );
         menu.addItem(
             "export...",
             () => hat.exportBlockDefinition(),
@@ -2092,7 +2130,7 @@ CustomCommandBlockMorph.prototype.moveInPalette = function (dir = 'up') {
     }
     if (ide) {
         ide.flushPaletteCache();
-        ide.categories.refreshEmpty();
+        ide.refreshEmptyCategories();
         ide.refreshPalette();
     }    
 };
@@ -2203,7 +2241,7 @@ CustomCommandBlockMorph.prototype.deleteBlockDefinition = function () {
             ide = rcvr.parentThatIsA(IDE_Morph);
             if (ide) {
                 ide.flushPaletteCache();
-                ide.categories.refreshEmpty();
+                ide.refreshEmptyCategories();
                 ide.refreshPalette();
             }
             rcvr.recordUserEdit(
@@ -2373,6 +2411,7 @@ CustomReporterBlockMorph.prototype.init = function (
         this.isTemplate = true;
     }
     this.category = definition.category;
+    this.reports = isPredicate ? 'Boolean' : definition.reports;
     this.storedTranslations = null; // transient - only for "wishes"
     this.variables = new VariableFrame();
     this.initializeVariables(definition.variableNames);
@@ -2391,6 +2430,7 @@ CustomReporterBlockMorph.prototype.reactToTemplateCopy =
 CustomReporterBlockMorph.prototype.refresh = function (aDefinition, offset) {
     var def = aDefinition || this.definition;
     CustomCommandBlockMorph.prototype.refresh.call(this, aDefinition, offset);
+    this.reports = this.isPredicate ? 'Boolean' : def.reports;
     if (!this.isPrototype) {
         this.isPredicate = (def.type === 'predicate');
     }
@@ -3062,12 +3102,6 @@ BlockDialogMorph.prototype.fixCategoriesLayout = function () {
         ));
     });
 
-    if (MorphicPreferences.isFlat) {
-        this.categories.corner = 0;
-        this.categories.border = 0;
-        this.categories.edge = 0;
-    }
-
     if (more > 6) {
         scroller = new ScrollFrameMorph(
             null,
@@ -3704,6 +3738,8 @@ BlockEditorMorph.prototype.updateDefinition = function () {
         this.definition.category = head.blockCategory;
         this.definition.type = head.type;
         this.definition.isHelper = head.isHelper;
+        this.definition.reports = head.reports;
+        this.definition.enforceTypes = head.enforceTypes;
         if (head.blockSelector && this.definition.isGlobal) {
             this.definition.selector = head.blockSelector;
         }
@@ -3740,6 +3776,11 @@ BlockEditorMorph.prototype.updateDefinition = function () {
         this.definition.primitive = null;
     }
 
+    // infer the return data type for reporters if none is given
+    if ((this.definition.type === 'reporter') && !this.definition.reports) {
+        this.definition.reports = this.inferredReturnType(this.definition.body);
+    }
+
     // make sure the spec is unique
     spec = this.definition.spec;
     while (this.target.doubleDefinitionsFor(this.definition).length > 0) {
@@ -3750,7 +3791,7 @@ BlockEditorMorph.prototype.updateDefinition = function () {
     this.refreshAllBlockInstances(oldSpec);
     ide = this.target.parentThatIsA(IDE_Morph);
     ide.flushPaletteCache();
-    ide.categories.refreshEmpty();
+    ide.refreshEmptyCategories();
     ide.refreshPalette();
     this.target.recordUserEdit(
         'scripts',
@@ -3786,6 +3827,31 @@ BlockEditorMorph.prototype.context = function (prototypeHat) {
     stackFrame.outerContext = null;
     stackFrame.comment = head?.comment?.text();
     return stackFrame;
+};
+
+BlockEditorMorph.prototype.inferredReturnType = function (context) {
+    var script = context?.expression,
+        reportBlock,
+        reportExpression,
+        reportLiteral;
+    if (script instanceof BlockMorph) {
+        if (script instanceof ReporterBlockMorph) {
+            return script.reports;
+        }
+        reportBlock = script.allBlocks().find(block =>
+            block.selector === 'doReport');
+        if (reportBlock instanceof CommandBlockMorph) {
+            reportExpression = reportBlock.inputs()[0];
+            if (reportExpression instanceof ReporterBlockMorph) {
+                return reportExpression.reports;
+            }
+            reportLiteral = reportExpression.evaluate();
+            if (reportLiteral.length) {
+                return Process.prototype.reportTypeOf(reportLiteral);
+            }
+        }
+    }
+    return null;
 };
 
 BlockEditorMorph.prototype.prototypeSpec = function () {
@@ -3935,6 +4001,8 @@ PrototypeHatBlockMorph.prototype.init = function (definition) {
 
     // init inherited stuff
     HatBlockMorph.uber.init.call(this);
+    this.reports = definition ? definition.reports : null;
+    this.enforceTypes = definition ? definition.enforceTypes : false;
     this.color = SpriteMorph.prototype.blockColor.control;
     this.category = 'control';
     this.add(proto);
@@ -4016,6 +4084,26 @@ PrototypeHatBlockMorph.prototype.enableBlockVars = function (choice) {
     }
     this.replaceInput(this.parts()[0], prot);
     this.spec = null;
+};
+
+// PrototypeHatBlockMorph specifying a return data type for reporters
+
+PrototypeHatBlockMorph.prototype.editReportType = function () {
+    var block = this.definition.blockInstance();
+    block.addShadow(new Point(3, 3));
+
+    new DialogBoxMorph(
+        this,
+        str => this.reports = str,
+        this
+    ).prompt(
+        "Return Data Type",
+        this.reports || '',
+        this.world(),
+        block.doWithAlpha(1, () => block.fullImage()),
+        // this.selectorMenu
+        InputSlotMorph.prototype.typesMenu
+    );
 };
 
 // PrototypeHatBlockMorph overloading a primitive with a custom block
@@ -4114,10 +4202,16 @@ BlockLabelFragment.prototype.defTemplateSpecFragment = function () {
         suff = ' \uFE19';
     } else if (this.type === '%obj') {
         suff = ' $turtleOutline';
+    } else if (this.type === '%p') {
+        suff = ' $gearBig';
     } else if (this.type === '%clr') {
         suff = ' $pipette';
+    } else if (this.type === '%adt') {
+        suff = ' {}' + (
+            this.defaultValue ? ' = ' + this.defaultValue.toString() : ''
+        );
     } else if (contains(
-            ['%cmdRing', '%repRing', '%predRing', '%anyUE', '%boolUE'],
+            ['%cmdRing', '%repRing', '%predRing', '%anyUE', '%boolUE', '%nUE'],
             this.type
         )) {
         suff = ' \u03BB';
@@ -4126,11 +4220,15 @@ BlockLabelFragment.prototype.defTemplateSpecFragment = function () {
             suff = ' # = ' + this.defaultValue.toString();
         } else if (contains(['%mlt', '%code'], this.type)) {
             suff = ' \u00B6 = ' + this.defaultValue.toString(); // pilcrow
+        } else if (this.type === '%emoji') {
+            suff = ' :) = ';
         } else { // 'any' or 'text'
             suff = ' = ' + this.defaultValue.toString();
         }
     } else if (this.type === '%n') {
         suff = ' #';
+    } else if (this.type === '%emoji') {
+        suff = ' :)';
     } else if (contains(['%mlt', '%code'], this.type)) {
         suff = ' \u00B6'; // pilcrow
     }
@@ -4176,6 +4274,7 @@ BlockLabelFragment.prototype.hasSpecialMenu = function () {
             '§_getVarNamesDict',
             '§_pianoKeyboardMenu',
             '§_directionDialMenu',
+            '§_angleDialMenu',
             '§_destinationsMenu',
             '§_locationMenu',
             '§_typesMenu',
@@ -4810,11 +4909,11 @@ InputSlotDialogMorph.prototype.createSlotTypeButtons = function () {
     var defLabel, defInput, defSwitch, defPicker, loopArrow, settingsButton;
 
     // slot types
+    this.addSlotTypeButton('Any type', '%s');
+    this.addSlotTypeButton('Number', '%n');
+    this.addSlotTypeButton('List', '%l');
     this.addSlotTypeButton('Color', '%clr');
     this.addSlotTypeButton('Text', '%txt');
-    this.addSlotTypeButton('List', '%l');
-    this.addSlotTypeButton('Number', '%n');
-    this.addSlotTypeButton('Any type', '%s');
     this.addSlotTypeButton('Boolean (T/F)', '%b');
     this.addSlotTypeButton('Command\n(inline)', '%cmdRing'); //'%cmd');
     this.addSlotTypeButton('Reporter', '%repRing'); //'%r');
@@ -4847,15 +4946,20 @@ InputSlotDialogMorph.prototype.createSlotTypeButtons = function () {
     defLabel.refresh = () => {
         if (this.isExpanded && contains(
                 [
-                    '%s', '%n', '%txt', '%anyUE', '%b', '%boolUE',
-                    '%mlt', '%code', '%upvar', '%clr'
+                    '%s', '%n', '%nUE', '%txt', '%anyUE', '%b', '%boolUE',
+                    '%adt', '%mlt', '%code', '%upvar', '%parameter', '%clr',
+                    '%emoji', '%mult%adt'
                 ],
                 this.fragment.type
             )) {
             defLabel.changed();
-            defLabel.text = this.fragment.type === '%upvar' ?
-                localize('Default Name:')
-                : localize('Default Value:');
+            if (this.fragment.type === '%adt') {
+                defLabel.text = localize('Custom Type:');
+            } else if (['%upvar', '%parameter'].includes(this.fragment.type)) {
+                defLabel.text = localize('Default Name:');
+            } else {
+                defLabel.text = localize('Default Value:');
+            }
             defLabel.fixLayout();
             defLabel.rerender();
             defLabel.show();
@@ -4872,11 +4976,12 @@ InputSlotDialogMorph.prototype.createSlotTypeButtons = function () {
     defInput.setWidth(50);
     defInput.refresh = () => {
         if (this.isExpanded && contains(
-            ['%s', '%n', '%txt', '%anyUE', '%mlt', '%code', '%upvar'],
+            ['%s', '%n', '%nUE', '%txt', '%anyUE', '%mlt', '%code', '%upvar',
+                '%parameter', '%adt', '%mult%adt', '%emoji'],
             this.fragment.type
         )) {
             defInput.show();
-            if (this.fragment.type === '%n') {
+            if (['%n', '%nUE'].includes(this.fragment.type)) {
                 defInput.setIsNumeric(true);
             } else {
                 defInput.setIsNumeric(false);
@@ -5168,10 +5273,10 @@ InputSlotDialogMorph.prototype.addSlotsMenu = function () {
             on = '\u2611 ',
             off = '\u2610 ',
             isEditable = contains(
-                ['%s', '%n', '%txt', '%anyUE', '%mlt', '%code'],
+                ['%s', '%n', '%txt', '%anyUE', '%mlt', '%code', '%emoji'],
                 this.fragment.type
             );
-        if(this.fragment.type === '%upvar') {
+        if (['%upvar', '%parameter'].includes(this.fragment.type)) {
             return this.specialSlotsMenu();
         }
         if (isEditable) {
@@ -5257,7 +5362,8 @@ InputSlotDialogMorph.prototype.addSlotsMenu = function () {
         menu.addMenu(
             (contains(
                 ['%mlt', '%code', '%obj', '%scriptVars', '%receive', '%send',
-                    '%elseif'],
+                    '%elseif', '%upvar', '%mult%upvar', '%parameter', '%adt',
+                    '%mult%parameter', '%mult%adt', '%nUE', '%p', '%emoji'],
                 this.fragment.type
             ) ? on : off) +
             localize('special'),
@@ -5299,14 +5405,21 @@ InputSlotDialogMorph.prototype.specialSlotsMenu = function () {
 
     function addSpecialSlotType(label, spec) {
         menu.addItem(
-            (myself.fragment.type === spec ? on : off) + localize(label),
+            (myself.fragment.type === spec ||
+                myself.fragment.type === '%mult' + spec ?
+                    on : off) + localize(label),
             spec
         );
     }
 
     addSpecialSlotType('multi-line', '%mlt');
     addSpecialSlotType('code', '%code');
+    addSpecialSlotType('emoji', '%emoji');
+    addSpecialSlotType('number \u03BB', '%nUE');
     addSpecialSlotType('object', '%obj');
+    addSpecialSlotType('process', '%p');
+    addSpecialSlotType('parameter', '%parameter');
+    addSpecialSlotType('custom type', '%adt');
     menu.addLine();
     addSpecialSlotType('variables', '%scriptVars');
     addSpecialSlotType('receivers', '%receive');
@@ -5340,6 +5453,7 @@ InputSlotDialogMorph.prototype.specialOptionsMenu = function () {
     addSpecialOptions('variables', '§_getVarNamesDict');
     addSpecialOptions('piano keyboard', '§_pianoKeyboardMenu');
     addSpecialOptions('360° dial', '§_directionDialMenu');
+    addSpecialOptions('360° angles', '§_angleDialMenu');
     menu.addLine();
     addSpecialOptions('destinations', '§_destinationsMenu');
     addSpecialOptions('locations', '§_locationMenu');
@@ -6072,7 +6186,7 @@ BlockImportDialogMorph.prototype.importBlocks = function (name) {
             }
         });
         ide.flushPaletteCache();
-        ide.categories.refreshEmpty();
+        ide.refreshEmptyCategories();
         ide.refreshPalette();
         ide.showMessage(
             'Imported Blocks Module' + (name ? ': ' + name : '') + '.',
@@ -6249,7 +6363,7 @@ BlockRemovalDialogMorph.prototype.removeBlocks = function () {
             }
         });
         ide.flushPaletteCache();
-        ide.categories.refreshEmpty();
+        ide.refreshEmptyCategories();
         ide.refreshPalette();
         ide.showMessage(
             this.blocks.length + ' ' + localize('unused block(s) removed'),
@@ -6455,7 +6569,7 @@ BlockVisibilityDialogMorph.prototype.hideBlocks = function () {
     }
     ide.flushBlocksCache();
     ide.refreshPalette();
-    ide.categories.refreshEmpty();
+    ide.refreshEmptyCategories();
     this.target.recordUserEdit(
         'palette',
         'hide block'

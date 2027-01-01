@@ -3,7 +3,7 @@ package it.evadid.vm.editing.tree
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.BeSequence
-import it.evadid.vm.code.defining.BeDefineFunction
+import it.evadid.vm.code.defining.{BeDefineFunction, BeFunctionSignature}
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.types.BeChildRole.{BodySequence, ExpressionInSequence}
 
@@ -34,10 +34,11 @@ object BeFreeScripts {
   def add(program: BeProgram, statement: BeExpression): Either[String, BeProgram] = {
     val sequence = mainSequence(program).getOrElse(BeExpression.pass)
     val number = of(program).size + 1
-    val script = BeDefineFunction(Nil, None, BeSequence.optionalBody(List(statement)),
-      BeDefineFunction.functionInfo(BeProgram.unusedCodeName(number)))
+    val script = unused(number).defined(BeSequence.optionalBody(List(statement)))
     withMain(program, sequence.copy(body = sequence.body :+ script)).map(tidy)
   }
+
+  private def unused(number: Int): BeFunctionSignature = BeFunctionSignature.function(BeProgram.unusedCodeName(number), Nil, None)
 
   /** Removes free scripts that became empty and numbers the others `unused_code`, `unused_code_2`, … in order. */
   def tidy(program: BeProgram): BeProgram = mainSequence(program).fold(program) { sequence =>
@@ -47,7 +48,7 @@ object BeFreeScripts {
     }
     val numbered = kept.foldLeft((1, Vector.empty[BeExpression])) {
       case ((number, done), function: BeDefineFunction) if BeProgram.isUnusedCode(function) =>
-        (number + 1, done :+ function.copy(functionTypeInfo = BeDefineFunction.functionInfo(BeProgram.unusedCodeName(number))))
+        (number + 1, done :+ function.copy(signature = unused(number)))
       case ((number, done), other) => (number, done :+ other)
     }._2.toList
     if numbered == sequence.body then program else withMain(program, sequence.copy(body = numbered)).getOrElse(program)

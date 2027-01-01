@@ -8,10 +8,10 @@ import it.evadid.vm.conversion.binding.SymbolTable
 import it.evadid.vm.conversion.binding.SymbolTable.KnownStructure
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeFor, BeIfElse, BeSequence, BeWhile}
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable}
+import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeFunctionKind, BeFunctionSignature}
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment}
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
-import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
+import it.evadid.vm.code.usage.BeAssignVariable
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.vm.conversion.binding.ParsedProgramBuilder
 import it.evadid.vm.conversion.intrinsics.CoreLibrary
@@ -34,7 +34,7 @@ class PythonParserSpec extends FunSuite {
   private final case class Details(context: SymbolTable.ParseContext, codeExpression: BeSequence) {
     def definedClasses: List[BeDefineClass] = context.definedClasses
 
-    def definedFunctions: List[BeDefineFunction] = context.definedFunctions
+    def definedFunctions: List[BeFunctionSignature] = context.definedFunctions
 
     def definedVariables: List[BeDefineVariable] = context.definedVariables
 
@@ -55,7 +55,7 @@ class PythonParserSpec extends FunSuite {
   private def snakeName(name: BeEntityName): String = name.getNameIn(English, NamingStyle.SnakeCase)
 
   private def functionNamed(details: Details, name: String): Option[BeDefineFunction] =
-    details.definedFunctions.find(function => snakeName(function.functionTypeInfo.displayName) == name)
+    details.codeExpression.subtree.collectFirst { case function: BeDefineFunction if function.signature.owner.isEmpty && snakeName(function.signature.name) == name => function }
 
   private def topLevelComments(details: Details): Seq[BeSingleLineComment] =
     details.codeExpression.body.collect { case comment: BeSingleLineComment => comment }
@@ -164,7 +164,7 @@ class PythonParserSpec extends FunSuite {
           |""".stripMargin,
       assertions = result =>
         assert(
-          result.definedFunctions.exists(_.functionTypeInfo.funcType.isInstanceOf[BeDefineFunction.Operator]),
+          result.definedFunctions.exists(_.kind.isInstanceOf[BeFunctionKind.Operator]),
           "expected operator functions to be recorded"
         )
     ),
@@ -348,10 +348,10 @@ class PythonParserSpec extends FunSuite {
           .collectFirst { case c if snakeName(c.name).equalsIgnoreCase("test_class") => c }
           .getOrElse(fail("expected test_class to be parsed as a class"))
 
-        val methodNames = clazz.methods.map(method => snakeName(method.functionTypeInfo.displayName)).toSet
+        val methodNames = clazz.methods.map(method => snakeName(method.signature.name)).toSet
         assertEquals(methodNames, Set("test_method", "test_with_int_result"))
         assert(clazz.methods.forall(_.isInstanceOf[BeDefineFunction]))
-        assert(clazz.methods.forall(_.functionTypeInfo.funcType.isInstanceOf[BeDefineFunction.Method.type]))
+        assert(clazz.methods.forall(_.signature.kind.isInstanceOf[BeFunctionKind.Method]))
       }
     ),
     RoundTripCase(
@@ -391,11 +391,11 @@ class PythonParserSpec extends FunSuite {
           |""".stripMargin,
       assertions = result => {
         val additionFunctions = result.definedFunctions.filter { function =>
-          snakeName(function.functionTypeInfo.displayName) == "+"
+          snakeName(function.name) == "+"
         }
         assert(additionFunctions.nonEmpty, "expected '+' operator definition to be present")
         assert(
-          additionFunctions.forall(_.functionTypeInfo.funcType.isInstanceOf[BeDefineFunction.Operator]),
+          additionFunctions.forall(_.kind.isInstanceOf[BeFunctionKind.Operator]),
           "expected '+' operator functions to use the operator function type"
         )
       }
@@ -521,12 +521,12 @@ class PythonParserSpec extends FunSuite {
 
     val circleFunction = functionNamed(parsingResult, "circle_area").getOrElse(fail("expected to find circle_area function"))
 
-    assertEquals(circleFunction.inputs.length, 1)
-    val radiusParam = circleFunction.inputs.head
+    assertEquals(circleFunction.signature.inputs.length, 1)
+    val radiusParam = circleFunction.signature.inputs.head
     assertEquals(snakeName(radiusParam.name), "radius")
     assertEquals(radiusParam.variableType, BeDataType.Numeric)
 
-    val returnVariable = circleFunction.outputs.getOrElse(fail("expected return variable"))
+    val returnVariable = circleFunction.signature.output.getOrElse(fail("expected return variable"))
     assertEquals(returnVariable.variableType, BeDataType.Numeric)
 
     val bodySequence = circleFunction.body
@@ -707,7 +707,7 @@ class PythonParserSpec extends FunSuite {
     )
 
     val greaterFunctions = result.definedFunctions.filter { func =>
-      snakeName(func.functionTypeInfo.displayName) == ">"
+      snakeName(func.name) == ">"
     }.toSet
     assertEquals(
       greaterFunctions,
@@ -735,19 +735,19 @@ class PythonParserSpec extends FunSuite {
     assert(maybeClass.nonEmpty, "expected Player class to be parsed")
     val clazz = maybeClass.get
 
-    val attributeNames = clazz.attributes.map(attribute => snakeName(attribute.name)).toSet
+    val attributeNames = clazz.attributes.map(attribute => snakeName(attribute.signature.name)).toSet
     assertEquals(attributeNames, Set("level", "role", "name", "age"))
 
-    val attributeTypes = clazz.attributes.map(attr => snakeName(attr.name) -> attr.variableType).toMap
+    val attributeTypes = clazz.attributes.map(attr => snakeName(attr.signature.name) -> attr.signature.attributeType).toMap
     assertEquals(attributeTypes("level"), BeDataType.Int, "an int attribute stays a whole number")
     assert(attributeTypes("role").formatTypeForDisplay.getInLanguage(Python).contains("str"))
     assert(attributeTypes("name").formatTypeForDisplay.getInLanguage(Python).contains("str"))
     assertEquals(attributeTypes("age"), BeDataType.AnyType)
 
-    val methodNames = clazz.methods.map(method => snakeName(method.functionTypeInfo.displayName))
-    assertEquals(methodNames, List("λ", "greet"))
-    assertEquals(clazz.methods.map(_.functionTypeInfo.funcType), List(BeDefineFunction.Constructor, BeDefineFunction.Method))
-    assert(clazz.methods.forall(_.functionTypeInfo.isMethodInClass.nonEmpty))
+    val methodNames = clazz.methods.map(method => snakeName(method.signature.name))
+    assertEquals(methodNames, List("greet"))
+    assertEquals(clazz.functions.map(_.signature.isConstructor), List(true, false))
+    assert(clazz.methods.forall(_.signature.owner.nonEmpty))
 
     assert(functionNamed(result, "greet").isEmpty)
     assert(!result.definedVariables.exists(v => attributeNames.contains(snakeName(v.name))))
@@ -772,13 +772,13 @@ class PythonParserSpec extends FunSuite {
       case other => fail(s"expected a single class definition, found ${other.length}")
     }
 
-    val attributeMap = clazz.attributes.map(attr => snakeName(attr.name) -> attr.variableType).toMap
+    val attributeMap = clazz.attributes.map(attr => snakeName(attr.signature.name) -> attr.signature.attributeType).toMap
     assertEquals(attributeMap.keySet, Set("value", "ready", "hidden"))
     assertEquals(attributeMap("value"), BeDataType.Numeric)
     assert(attributeMap("ready").formatTypeForDisplay.getInLanguage(Python).contains("bool"))
     assertEquals(attributeMap("hidden"), BeDataType.Int)
 
     assert(!result.definedVariables.exists(variable => snakeName(variable.name) == "temp"))
-    assert(clazz.methods.forall(_.functionTypeInfo.isMethodInClass.nonEmpty))
+    assert(clazz.methods.forall(_.signature.owner.nonEmpty))
   }
 }

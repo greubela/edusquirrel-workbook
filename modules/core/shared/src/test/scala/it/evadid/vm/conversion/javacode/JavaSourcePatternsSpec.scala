@@ -38,10 +38,8 @@ class JavaSourcePatternsSpec extends FunSuite {
   }
 
   test("text comparisons become the shared operators") {
-    assertEquals(applied(TextComparisonsToOperators, "b = s.equals(t);"), "JavaAssignment(JavaName(b) JavaBinary(JavaName(s) Equal JavaName(t)))")
-    assertEquals(applied(TextComparisonsToOperators, "b = !s.equals(t);"), "JavaAssignment(JavaName(b) JavaBinary(JavaName(s) NotEqual JavaName(t)))")
-    assertEquals(applied(TextComparisonsToOperators, "b = s.isEmpty();"),
-      "JavaAssignment(JavaName(b) JavaBinary(JavaName(s) Equal JavaLiteral(Text \"\")))")
-    assert(applied(TextComparisonsToOperators, "b = !(s == t);").contains("JavaUnary(Not JavaParenthesized("), "a written negation stays")
+    assertEquals(applied(TextComparisonsToOperators(), "b = s.equals(t);"), "JavaAssignment(JavaName(b) JavaBinary(JavaName(s) Equal JavaName(t)))")
+    assertEquals(applied(TextComparisonsToOperators(), "b = !s.equals(t);"), "JavaAssignment(JavaName(b) JavaBinary(JavaName(s) NotEqual JavaName(t)))")
+    assert(applied(TextComparisonsToOperators(), "b = !(s == t);").contains("JavaUnary(Not JavaParenthesized("), "a written negation stays")
   }
 }

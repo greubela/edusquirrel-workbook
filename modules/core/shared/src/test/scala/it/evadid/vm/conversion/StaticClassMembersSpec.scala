@@ -40,7 +40,7 @@ class StaticClassMembersSpec extends FunSuite {
   test("a Java class's static fields are its own variables, initialized in order and changed by its static methods") {
     val counter = classes(java).find(_.name.universalInterpretation() == BeEntityName.fromCodeString("Counter").universalInterpretation())
       .getOrElse(fail("no class Counter"))
-    assertEquals(counter.staticAttributes.map(_.name.universalInterpretation()), List("start", "step"))
+    assertEquals(counter.staticAttributes.map(_.signature.name.universalInterpretation()), List("start", "step"))
     assertEquals(counter.attributes, Nil)
     // Counter.start is 2, then 5 and 8; main's own start is another variable.
     assertEquals(drawing(java).map(_.args.head), List(5.0, 8.0, 108.0))
@@ -83,9 +83,9 @@ class StaticClassMembersSpec extends FunSuite {
         |main()
         |""".stripMargin)
     val byName = classes(python).map(owner => owner.name.universalInterpretation() -> owner).toMap
-    assertEquals(byName("settings").staticAttributes.map(_.name.universalInterpretation()), List("size", "double"))
+    assertEquals(byName("settings").staticAttributes.map(_.signature.name.universalInterpretation()), List("size", "double"))
     assertEquals(byName("box").staticAttributes, Nil)
-    assertEquals(byName("box").attributes.map(_.name.universalInterpretation()), List("width"))
+    assertEquals(byName("box").attributes.map(_.signature.name.universalInterpretation()), List("width"))
     assertEquals(drawing(python).map(_.args.head), List(15.0, 20.0))
     val normalized = convertedAllowingLoss(python, Python).toString
     assertEquals(convertedAllowingLoss(convertedAllowingLoss(python, Java), Python).toString, normalized)

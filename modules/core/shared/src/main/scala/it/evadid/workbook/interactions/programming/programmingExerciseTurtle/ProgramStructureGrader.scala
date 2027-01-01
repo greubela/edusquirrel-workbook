@@ -75,7 +75,7 @@ case class ProgramStructureGrader(
   private def functionSignatures(nodes: Seq[BeExpression], start: Option[BeDefineFunction]): Seq[(String, Seq[String])] = {
     nodes.collect {
       case function: BeDefineFunction if !start.contains(function) =>
-        FunctionNames.defined(function) -> function.inputs.map(_.name.universalInterpretation())
+        FunctionNames.defined(function) -> function.signature.inputs.map(_.name.universalInterpretation())
     }
   }
 

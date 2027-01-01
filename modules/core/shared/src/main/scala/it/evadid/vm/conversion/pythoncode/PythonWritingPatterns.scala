@@ -1,12 +1,15 @@
 package it.evadid.vm.conversion.pythoncode
 
+import it.evadid.vm.code.defining.{
+  BeAttributeSignature, BeDefineAttribute, BeDefineClass, BeDefineFunction, BeDefineVariable, BeFunctionSignature,
+  BeVisibility
+}
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Python}
 import it.evadid.core.datastructures.language.MessageText
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.controlStructures.BeSequence
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeVisibility}
-import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, BeFunctionCall, BeMemberAccess, BeUseValue}
-import it.evadid.vm.types.BeUseValueReference
+import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeSequence}
+import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeUseValue}
+import it.evadid.vm.types.{BeDataValueLiteral, BeDataValueUnit, BeUseValueReference}
 import it.evadid.vm.conversion.layer.Messages
 import it.evadid.vm.conversion.writing.{NamesKeptApart, WritingPattern, WritingRewrite}
 import it.evadid.vm.naming.BeEntityName
@@ -33,61 +36,49 @@ private[conversion] object PythonWritingPatterns {
     }
 
     /** One overload written under another name. */
-    private final case class Renamed(definition: BeDefineFunction, spelled: String, written: String)
+    private final case class Renamed(definition: BeFunctionSignature, spelled: String, written: String)
 
     private def renamed(expression: BeExpression, humanLanguage: HumanLanguage): Vector[Renamed] = {
       val names = PythonNames(humanLanguage)
 
-      def spelled(definition: BeDefineFunction) = names.entityName(definition.functionTypeInfo.displayName)
+      def spelled(definition: BeFunctionSignature) = names.entityName(definition.name)
 
       val definitions = expression.subtree.collect {
-        case definition: BeDefineFunction if definition.functionTypeInfo.isNamed.nonEmpty &&
-          definition.functionTypeInfo.funcType != BeDefineFunction.Constructor => definition
+        case definition: BeDefineFunction if !definition.signature.isConstructor => definition.signature
       }
       val used = expression.subtree.flatMap {
-        case definition: BeDefineFunction => definition.functionTypeInfo.isNamed.toSeq
+        case definition: BeDefineFunction => Seq(definition.signature.name)
+        case attribute: BeDefineAttribute => Seq(attribute.signature.name)
         case variable: BeDefineVariable => Seq(variable.name)
         case owner: BeDefineClass => Seq(owner.name)
-        case call: BeFunctionCall => call.funcDef.functionTypeInfo.isNamed.toSeq
+        case call: BeFunctionCall => Seq(call.signature.name)
         case _ => Nil
       }.map(names.entityName).toSet
-      val overloads = definitions.groupBy(definition => key(definition)._1 -> spelled(definition)).toVector
+      val overloads = definitions.groupBy(definition => definition.owner -> spelled(definition)).toVector
         .sortBy(group => definitions.indexOf(group._2.head))
         .flatMap((_, group) => group.sortBy(_.inputs.size).dropWhile(_.inputs.size == group.map(_.inputs.size).min))
       overloads.foldLeft((Vector.empty[Renamed], used)) { case ((done, taken), definition) =>
         val base = s"${spelled(definition)}_${definition.inputs.size}"
-        val written = (Iterator.single(base) ++ Iterator.from(2).map(index => s"${base}_$index")).find(!taken(_)).get
+        val written = if taken(base) then numbered(base, taken) else base
         (done :+ Renamed(definition, spelled(definition), written), taken + written)
       }._1
     }
 
     /** `expression` with the `renamed` overloads under their written names, their calls too. */
     private def named(expression: BeExpression, renamed: Vector[Renamed]): BeExpression = if renamed.isEmpty then expression else {
-      val written = renamed.map(overload => key(overload.definition) -> BeEntityName.fromCodeString(overload.written)).toMap
+      val written = renamed.map(overload => overload.definition.reference -> BeEntityName.fromCodeString(overload.written)).toMap
 
-      def rename(definition: BeDefineFunction) = written.get(key(definition)).fold(definition)(name =>
-        definition.copy(functionTypeInfo = definition.functionTypeInfo.copy(isNamed = Some(name))))
+      def rename(signature: BeFunctionSignature) =
+        written.get(signature.reference).fold(signature)(name => signature.copy(kind = signature.kind.named(name)))
 
-      def rewrite(node: BeExpression): BeExpression = BeExpression.rewritten(node) {
-        case definition: BeDefineFunction if written.contains(key(definition)) =>
-          rename(definition).copy(body = rewrite(definition.body).asInstanceOf[BeSequence])
-        case BeFunctionCall(target, arguments) if written.contains(key(target.definition)) =>
-          val definition = rename(target.definition)
-          BeFunctionCall(target match {
-            case BeCallTarget.Function(_) => BeCallTarget.Function(definition)
-            case BeCallTarget.InstanceMethod(instance, _) => BeCallTarget.InstanceMethod(rewrite(instance), definition)
-            case BeCallTarget.StaticMethod(_) => BeCallTarget.StaticMethod(definition)
-            case BeCallTarget.Constructor(_) => BeCallTarget.Constructor(definition)
-          }, arguments.map((parameter, value) => parameter -> rewrite(value)))
+      def rewrite(node: BeExpression): BeExpression = BeExpression.withChildren(node)(rewrite) match {
+        case definition: BeDefineFunction => definition.copy(signature = rename(definition.signature))
+        case call: BeFunctionCall => call.copy(signature = rename(call.signature))
+        case other => other
       }
 
       rewrite(expression)
     }
-
-    /** An overload's identity: its class, its name and its number of parameters. */
-    private def key(definition: BeDefineFunction): (Option[String], String, Int) =
-      (definition.functionTypeInfo.isMethodInClass.map(_.name.universalInterpretation()),
-        definition.universalName, definition.inputs.size)
   }
 
   /** Python shows a member's visibility by its name (`_x` protected, `__x` private, [[PythonMemberVisibility]]); a
@@ -102,12 +93,11 @@ private[conversion] object PythonWritingPatterns {
         case BeVisibility.Package => BeVisibility.Public
         case other => other
       }, owner = identity), classes(expression).flatMap { owner =>
-        val members = (owner.attributes ++ owner.staticAttributes).filter(_.visibility == BeVisibility.Package)
+        val members = owner.allAttributes.map(_.signature).filter(_.visibility == BeVisibility.Package)
           .map(attribute => s"${className(owner, humanLanguage)}.${PythonNames(humanLanguage).entityName(attribute.name)}") ++
-          owner.methods.filter(_.visibility == BeVisibility.Package).map(method => method.functionTypeInfo.funcType match {
-            case BeDefineFunction.Constructor => s"${className(owner, humanLanguage)}()"
-            case _ => s"${className(owner, humanLanguage)}.${PythonNames(humanLanguage).entityName(method.functionTypeInfo.displayName)}()"
-          })
+          owner.functions.map(_.signature).filter(_.visibility == BeVisibility.Package).map(function =>
+            if function.isConstructor then s"${className(owner, humanLanguage)}()"
+            else s"${className(owner, humanLanguage)}.${PythonNames(humanLanguage).entityName(function.name)}()")
         members.map(member => Messages("PythonPackageMemberPublic", Messages.code(member)))
       })
   }
@@ -127,6 +117,72 @@ private[conversion] object PythonWritingPatterns {
         })
   }
 
+  /** Python evaluates a value in the class body once, for all objects, before later classes exist. An attribute whose
+    * value is made for each object (a list, an object, a call) is declared there without it and gets it first thing in
+    * the constructor, which a class without one gets: `self.items = []`. Values that cannot change stay in the class body.
+    */
+  object AttributeValuesInConstructor extends WritingRewrite {
+    override val id = "python-attribute-values-in-constructor"
+    override val relevant = true
+
+    override def rewrite(expression: BeExpression, humanLanguage: HumanLanguage): WritingPattern.Rewritten = {
+      val changed = classes(expression).flatMap(owner => perObject(owner).map(attribute => s"${className(owner, humanLanguage)}." +
+        PythonNames(humanLanguage).memberName(attribute.signature.name, attribute.signature.visibility)))
+      WritingPattern.Rewritten(if changed.isEmpty then expression else BeExpression.rewritten(expression) { case owner: BeDefineClass => moved(owner) },
+        changed.map(attribute => Messages("PythonAttributeValueInConstructor", Messages.code(attribute))))
+    }
+
+    /** Whether `value` is the same for every object: literals and operators on them. */
+    private def unchanging(value: BeExpression): Boolean = value.subtree.forall {
+      case BeUseValue(_: BeDataValueLiteral | BeDataValueUnit(), _) => true
+      case call: BeFunctionCall => call.isOperator
+      case _ => false
+    }
+
+    private def perObject(owner: BeDefineClass): List[BeDefineAttribute] = owner.attributes.filter(_.initValue.exists(!unchanging(_)))
+
+    private def moved(owner: BeDefineClass): BeDefineClass = {
+      val values = perObject(owner)
+      if values.isEmpty then owner else {
+        val assignments = values.flatMap(attribute =>
+          attribute.initValue.map(BeAssignMember(BeCurrentInstance(owner.reference), attribute.signature, _)))
+        val constructor = keptApart(owner.constructor.getOrElse(owner.construction.defined()), values.flatMap(_.initValue))
+        owner.copy(attributes = owner.attributes.map(attribute => if values.contains(attribute) then attribute.copy(initValue = None) else attribute),
+          constructor = Some(constructor.copy(body = BeSequence.optionalBody(assignments ++ constructor.body.body))))
+      }
+    }
+
+    /** `constructor` with each parameter renamed that is called like a variable or function `values` use, which means
+      * another one: `size` is `size_2`.
+      */
+    private def keptApart(constructor: BeDefineFunction, values: Seq[BeExpression]): BeDefineFunction = {
+      def names(expressions: Seq[BeExpression]) = expressions.flatMap(_.subtree).collect {
+        case BeUseValue(BeUseValueReference(variable), _) => variable.name
+        case variable: BeDefineVariable => variable.name
+        case call: BeFunctionCall if call.signature.owner.isEmpty => call.signature.name
+      }.map(_.universalInterpretation()).toSet
+
+      val inputs = constructor.signature.inputs
+      val used = names(values)
+      val taken = used ++ names(Seq(constructor.body)) ++ inputs.map(_.name.universalInterpretation())
+      val renamed = inputs.map(_.name).filter(name => used(name.universalInterpretation()))
+        .map(name => name -> BeEntityName.fromCodeString(numbered(name.universalInterpretation(), taken))).toMap
+
+      def rename(variable: BeDefineVariable) = renamed.get(variable.name).fold(variable)(name => variable.copy(name = name))
+
+      def rewrite(node: BeExpression): BeExpression = BeExpression.withChildren(node)(rewrite) match {
+        case BeUseValue(BeUseValueReference(variable), context) => BeUseValue(BeUseValueReference(rename(variable)), context.map(rename))
+        case assignment: BeAssignVariable => assignment.copy(target = rename(assignment.target))
+        case loop: BeFor => loop.copy(variable = rename(loop.variable))
+        case loop: BeForEach => loop.copy(variable = rename(loop.variable))
+        case other => other
+      }
+
+      if renamed.isEmpty then constructor else constructor.copy(signature = constructor.signature.copy(inputs = inputs.map(rename)),
+        body = BeSequence.optionalBody(constructor.body.body.map(rewrite).toList))
+    }
+  }
+
   /** A Python program starts in `def main()`, which the module calls at its end ([[BeToPython.entryPoint]]): the
     * writer moves the statements of startup there, keeping the definitions in the module, and declares the module
     * variables they assign above it with their types. It reports that as it writes ([[messageFor]]).
@@ -141,12 +197,13 @@ private[conversion] object PythonWritingPatterns {
       val names = PythonNames(humanLanguage)
       Option.when(moved.nonEmpty)(
         if declared.isEmpty then Messages("PythonStatementsInMain", Messages.number(moved.size))
-        else Messages("PythonStatementsInMainDeclared", Messages.number(moved.size), Messages.code(declared.map(names.typed).mkString(", "))))
+        else Messages("PythonStatementsInMainDeclared", Messages.number(moved.size), Messages.code(declared.map(names.typed(_)).mkString(", "))))
     }
   }
 
   /** Python's rewrites in the order the writer applies them. */
-  val rewrites: Vector[WritingRewrite] = Vector(OverloadsRenamed, PackageMembersPublic, ClassVisibilityDropped)
+  val rewrites: Vector[WritingRewrite] = Vector(OverloadsRenamed, PackageMembersPublic, ClassVisibilityDropped,
+    AttributeValuesInConstructor)
 
   /** Python's keywords and library names among the program's names ([[NamesKeptApart]]): a function `print` is
     * `print_`.
@@ -158,53 +215,29 @@ private[conversion] object PythonWritingPatterns {
   /** Python's patterns: its rewrites, then what the writer reports as it writes. */
   val all: Vector[WritingPattern] = rewrites ++ Vector(StatementsInMain, NamesKeptApart)
 
-  /** `expression` with each member's visibility as `member` gives it and each class's as `owner` gives it, wherever the
-    * tree holds a definition: the definitions themselves, calls, member reads and assignments, and the classes a
-    * method names as its owner. Unchanged when nothing changes.
+  /** `name_2`, or its first numbering that is not `taken`. */
+  private def numbered(name: String, taken: Set[String]): String = Iterator.from(2).map(index => s"${name}_$index").dropWhile(taken).next()
+
+  /** `expression` with each member's visibility as `member` gives it and each class's as `owner` gives it, where members
+    * and classes are defined, called, read and assigned; `expression` itself when nothing changes.
     */
   private def withVisibilities(expression: BeExpression)(member: BeVisibility => BeVisibility, owner: BeVisibility => BeVisibility): BeExpression = {
-    def variableChanges(variable: BeDefineVariable) = member(variable.visibility) != variable.visibility
+    def function(signature: BeFunctionSignature) = if signature.owner.isEmpty then signature else signature.copy(visibility = member(signature.visibility))
 
-    def classChanges(definition: BeDefineClass): Boolean = owner(definition.visibility) != definition.visibility ||
-      (definition.attributes ++ definition.staticAttributes).exists(variableChanges) || definition.methods.exists(functionChanges)
+    def attribute(signature: BeAttributeSignature) = signature.copy(visibility = member(signature.visibility))
 
-    def functionChanges(definition: BeDefineFunction): Boolean = member(definition.visibility) != definition.visibility ||
-      definition.functionTypeInfo.isMethodInClass.exists(classChanges)
-
-    def variable(definition: BeDefineVariable) = if variableChanges(definition) then definition.copy(visibility = member(definition.visibility)) else definition
-
-    def ofClass(definition: BeDefineClass): BeDefineClass = definition.copy(visibility = owner(definition.visibility),
-      attributes = definition.attributes.map(variable), staticAttributes = definition.staticAttributes.map(variable), methods = definition.methods.map(function))
-
-    def function(definition: BeDefineFunction): BeDefineFunction = if !functionChanges(definition) then definition else
-      definition.copy(visibility = member(definition.visibility), functionTypeInfo = definition.functionTypeInfo.copy(
-        isMethodInClass = definition.functionTypeInfo.isMethodInClass.map(ofClass)))
-
-    lazy val replaced: PartialFunction[BeExpression, BeExpression] = {
-      case definition: BeDefineClass if classChanges(definition) => rewritten(ofClass(definition))
-      case definition: BeDefineFunction if functionChanges(definition) => rewritten(function(definition))
-      case definition: BeDefineVariable if variableChanges(definition) => rewritten(variable(definition))
-      case BeFunctionCall(target, arguments) if functionChanges(target.definition) => rewritten(BeFunctionCall(target match {
-        case BeCallTarget.Function(definition) => BeCallTarget.Function(function(definition))
-        case BeCallTarget.InstanceMethod(instance, definition) => BeCallTarget.InstanceMethod(instance, function(definition))
-        case BeCallTarget.StaticMethod(definition) => BeCallTarget.StaticMethod(function(definition))
-        case BeCallTarget.Constructor(definition) => BeCallTarget.Constructor(function(definition))
-      }, arguments))
-      case BeMemberAccess(receiver, accessed) if variableChanges(accessed) => rewritten(BeMemberAccess(receiver, variable(accessed)))
-      case BeAssignMember(receiver, assigned, value) if variableChanges(assigned) => rewritten(BeAssignMember(receiver, variable(assigned), value))
-      case BeAssignVariable(target, value) if variableChanges(target) => rewritten(BeAssignVariable(variable(target), value))
-      case BeUseValue(BeUseValueReference(used), context) if variableChanges(used) || context.exists(variableChanges) =>
-        rewritten(BeUseValue(BeUseValueReference(variable(used)), context.map(variable)))
+    def rewritten(node: BeExpression): BeExpression = BeExpression.withChildren(node)(rewritten) match {
+      case definition: BeDefineClass => definition.copy(visibility = owner(definition.visibility))
+      case definition: BeDefineFunction => definition.copy(signature = function(definition.signature))
+      case definition: BeDefineAttribute => definition.copy(signature = attribute(definition.signature))
+      case call: BeFunctionCall => call.copy(signature = function(call.signature))
+      case access: BeMemberAccess => access.copy(attribute = attribute(access.attribute))
+      case assignment: BeAssignMember => assignment.copy(attribute = attribute(assignment.attribute))
+      case other => other
     }
 
-    def rewritten(node: BeExpression): BeExpression = BeExpression.rewritten(node)(replaced)
-
-    if expression.subtree.exists {
-      case definition: BeDefineClass => classChanges(definition)
-      case definition: BeDefineFunction => functionChanges(definition)
-      case definition: BeDefineVariable => variableChanges(definition)
-      case _ => false
-    } then rewritten(expression) else expression
+    val changed = rewritten(expression)
+    if changed == expression then expression else changed
   }
 
   private def classes(expression: BeExpression): Vector[BeDefineClass] =
@@ -212,6 +245,6 @@ private[conversion] object PythonWritingPatterns {
 
   private def className(owner: BeDefineClass, humanLanguage: HumanLanguage): String = PythonNames(humanLanguage).className(owner.name)
 
-  private def owner(definition: BeDefineFunction, humanLanguage: HumanLanguage): Option[String] =
-    definition.functionTypeInfo.isMethodInClass.map(owner => PythonNames(humanLanguage).className(owner.name))
+  private def owner(definition: BeFunctionSignature, humanLanguage: HumanLanguage): Option[String] =
+    definition.owner.map(owner => PythonNames(humanLanguage).className(owner.name))
 }

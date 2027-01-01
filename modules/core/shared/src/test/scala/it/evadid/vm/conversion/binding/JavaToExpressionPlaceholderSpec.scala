@@ -67,7 +67,7 @@ class JavaToExpressionPlaceholderSpec extends FunSuite {
       assert(!expression.expression.subtree.exists(_.isInstanceOf[BeExpressionUnparsable]), source)
       assert(expression.expression.subtree.exists {
         case call: BeFunctionCall =>
-          call.funcDef.universalName == "forward"
+          call.signature.universalName == "forward"
         case _ => false
       })
     }

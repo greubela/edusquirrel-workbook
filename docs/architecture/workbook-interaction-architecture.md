@@ -120,8 +120,26 @@ Open: diagrams that branch or join need a graph model (nodes and edges) that rep
 beside it; Mermaid text would suit it as an exchange format.
 Looks: [flowchart chain](../lookandfeel/flow-chain.md).
 
-Items are dragged with pointer events through the client's `PointerDrag` (reorder tasks, the assignment board, SQL
-blocks), so mouse, touch and pen work alike; matching lines and the block editor have their own pointer gestures.
+Predicting what a program does before running it is two interactions: the prediction, any interaction of the workbook,
+and `PredictRunInteraction` (core `interactions/predictRun`), which names it by element ID (`ContentReferences` checks
+it). It holds the `program` and its `result` as [derived content](derived-content.md); its answer is only whether the
+program was run. The result is not rendered until then. Running needs a prediction, any answer other than the
+interaction's start, and is final: the run offers no earlier answers (`WorkbookInteractionElement.offersEarlierAnswers`),
+and `RenderingInteractionLine` makes the line of the prediction `inert`, whatever its renderer. That lock is a matter of
+display; `InteractionController` accepts answers as before. The prediction stands below the result as its
+`answerContent`, so an interaction used as a prediction needs one; text and number answers and programs have it.
+Looks: [predict and run](../lookandfeel/predict-run.md).
+
+Marking places in a picture is one interaction, `ImageMarksInteraction` (core `interactions/imageMarks`): the answer
+(`ImageMarksAnswer`) holds the marks in the order of their numbers, each a place in fractions of the picture and a line
+of text, which only a task with a `question` asks for. With `areas` (rectangles in the same fractions) the task is
+graded as a multiple choice: a mark beside all areas is wrong, several in one area count once. Give areas only where
+they are the complete solution; other tasks stay open. Every language's picture shows the same places, since they are
+stored once. Looks: [marks in a picture](../lookandfeel/image-marks.md).
+
+Items are dragged with pointer events through the client's `PointerDrag` (reorder tasks, the assignment board, marks in
+a picture, SQL blocks), so mouse, touch and pen work alike; matching lines and the block editor have their own pointer
+gestures.
 
 ## Grading and scaffolding
 
@@ -217,11 +235,11 @@ Feedback views derive everything from the history; nothing is stored separately:
   (`LearnedAction.Checked` in the [user's configuration](user-configuration.md)). The
   rail takes the interaction's height; an entry with too little room shows only its icon (CSS size containers). At most one row is open; which one is client state of the line, not
   kept. `InteractionRows.of` is the one place of the rows and their order: Test (with graders: required tests |
-  optional tests | check request or when it ran, from `GradingAction`), Tipp (with scaffolders: the chosen hint | the
+  optional tests | check request or when it ran, from `GradingAction`, and the attempts, `CheckReport.attempts`: answers checked until the first that passed the required tests, only shown, never limited, and none where every edit is graded), Tipp (with scaffolders: the chosen hint | the
   hints of every scaffolder | a request per scaffolder, from `ScaffoldingReport.hints` and `kind`), the rows a renderer
   adds (`RenderingInteractionLine.extraRows`, such as a programming line's Code row: downloads and upload | the link
   to the exercise alone | open the editor), Sync (`InteractionSyncReport.summary`: the places and whether each confirmed, is pending or failed its last write |
-  the settings | sync now) and Verlauf (copy and paste of the answer, `AnswerClipboard` | `AnswerHistory.stepper`). A result in short (`ResultButton`) lists its parts
+  the settings | sync now) and Verlauf (where the interaction `offersEarlierAnswers`: copy and paste of the answer, `AnswerClipboard` | `AnswerHistory.stepper`). A result in short (`ResultButton`) lists its parts
   on hover or focus as `FeedbackEntryRow`s. Every copy (the link to an
   exercise, an answer) confirms itself on its button (`ConfirmingButton`: a check and "Copied" for two seconds, a warning where the
   browser refuses, or a warning asking for a second click, as a paste of another task's answer does).
@@ -267,6 +285,17 @@ dimmed below a status line ([`LatestResultStatus`](../../modules/client/src/main
 Content shown in cards (overview lines, the editor side panel and its tabs) lies in a [content frame](../lookandfeel/content-frame.md)
 (`ElementCard.preview`); cards themselves have no enlarge button. Step replays (`htmlRenderer/interactionRenderer/steps/`) keep only the selected step in
 `StepNavigator` and derive everything else from the answer.
+
+## The study mode's questions
+
+With the study mode on ([user configuration](user-configuration.md)), the same questions stand at the foot of every
+numbered task's box: two statements rated on five points and a text for problems. A
+[`TaskSurvey`](../../modules/core/shared/src/main/scala/it/evadid/workbook/elements/structure/TaskSurvey.scala) builds
+them from the existing interactions (`AssignmentInteraction.likert`, `TextInteraction.question`);
+`Workbook.taskSurveys` derives one per box, so no workbook writes them. They are no elements of the workbook: no
+progress, task point or jump counts them, and neither the class overview nor a submission's review lists them. Their
+answers are kept like all others, also in the user's own session file (`Workbook.interactionsWithAnswers`), and stay
+when the mode is switched off. A submission leaves them out (`HomepageInfo.toSubmissionBy`), since it names its submitter. Nothing evaluates them yet.
 
 ## Authoring examples
 

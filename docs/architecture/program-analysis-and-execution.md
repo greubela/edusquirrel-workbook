@@ -137,7 +137,7 @@ the end state of running the answer followed by the script, anew after every cli
   (`ProgramStop.Limits`): a worker of its own would load Python at every click. An endless loop ends there after
   `ExecutionLimits.shared`'s time and is reported as a refused line.
 
-Java can follow by running as converted Python; the script then needs Java's notation.
+The live mode is Python's only.
 
 ## Run state
 

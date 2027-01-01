@@ -34,6 +34,8 @@ PDFs into `resources/workbookresources/tracking/heft/`; their texts stay German.
   category it reveals something interesting about. Most queries fit several categories, so there is no single
   solution; several categories per query wait for n:m assignments
   ([interaction consolidation](../../project/interaction-consolidation.md)).
+- Dark patterns are marked in the three cookie banners, each with a line of text
+  ([marks in a picture](../image-marks.md)), ungraded.
 - The QR codes open their targets as links: the Planet49 article and the dark-pattern game.
 - The hint printed upside down below "HTTP ist zustandslos" is a hint card of that task.
 - Clear spelling and grammar slips of the original are corrected in all languages.

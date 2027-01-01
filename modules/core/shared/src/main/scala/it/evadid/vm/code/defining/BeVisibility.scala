@@ -5,8 +5,8 @@ import it.evadid.vm.naming.BeEntityName
 import upickle.default.ReadWriter
 import upickle.implicits.key
 
-/** Who may use a class member: every language reads and writes it ([[BeDefineFunction.visibility]],
-  * [[BeDefineVariable.visibility]]). Java spells it with modifiers (no modifier is [[Package]]), Python with name
+/** Who may use a class member: every language reads and writes it ([[BeFunctionSignature.visibility]],
+  * [[BeAttributeSignature.visibility]]). Java spells it with modifiers (no modifier is [[Package]]), Python with name
   * prefixes (`__name` private, `_name` protected); Snap keeps them in its project's scene header. Writing a language that
   * cannot show a visibility warns that it is lost ([[it.evadid.vm.conversion.pythoncode.PythonWritingPatterns]]).
   * Visibility is not enforced when a program runs; using a private member outside its class is warned about.
@@ -39,8 +39,8 @@ object BeVisibility {
     */
   def ofMembers(expression: BeExpression): Map[String, BeVisibility] =
     expression.subtree.collect { case owner: BeDefineClass => owner }.toSeq.flatMap { owner =>
-      (owner.attributes ++ owner.staticAttributes).map(attribute => memberKey(owner.name, attribute.name) -> attribute.visibility) ++
-        owner.methods.map(method => memberKey(owner.name, method.functionTypeInfo.isNamed.getOrElse(owner.name)) -> method.visibility)
+      owner.allAttributes.map(attribute => memberKey(owner.name, attribute.signature.name) -> attribute.signature.visibility) ++
+        owner.functions.map(function => memberKey(owner.name, function.signature.name) -> function.signature.visibility)
     }.toMap
 
   /** The visibilities `kept` (by [[classKey]] and [[memberKey]]) for a class (by its name and no member) or a member (by

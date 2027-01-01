@@ -3,7 +3,7 @@ package it.evadid.vm.modules
 import it.evadid.vm.execution.turtle.{TurtleCommand, TurtleOperation, TurtleOperations, TurtleStitchMode}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.core.util.io.JsonText
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDependency, BeIntrinsic}
+import it.evadid.vm.code.defining.{BeDefineClass, BeDependency, BeFunctionSignature, BeIntrinsic}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import upickle.default.ReadWriter
 
@@ -84,7 +84,7 @@ sealed abstract class BeModule[C](val name: String, val intrinsic: BeIntrinsic) 
 
   def dependency: Option[BeDependency]
 
-  def owns(definition: BeDefineFunction): Boolean = definition.intrinsic.contains(intrinsic)
+  def owns(definition: BeFunctionSignature): Boolean = definition.intrinsic.contains(intrinsic)
 
   /** The typed command of a recorded call, when it belongs to this module. */
   def command(recorded: ModuleCommand): Option[C]
@@ -110,7 +110,7 @@ object BeModules {
 
     override def dependency = Some(KnownDependencies.system)
 
-    override def owns(definition: BeDefineFunction) = SystemFunctionality.isOutput(definition)
+    override def owns(definition: BeFunctionSignature) = SystemFunctionality.isOutput(definition)
 
     override def command(recorded: ModuleCommand): Option[SystemCommand] = recorded match {
       case ModuleCommand.System(command) => Some(command)
@@ -143,8 +143,8 @@ object BeModules {
   val all: Seq[BeModule[?]] = Seq(Turtle, System, Arduino, Robot)
 
   /** The module a function belongs to, if any. */
-  def of(definition: BeDefineFunction): Option[BeModule[?]] = all.find(_.owns(definition))
+  def of(definition: BeFunctionSignature): Option[BeModule[?]] = all.find(_.owns(definition))
 
   /** Modules whose calls are spelled with the module name in every language (all but the turtle). */
-  def qualifiedName(definition: BeDefineFunction): Option[String] = of(definition).filter(_ ne Turtle).map(_.name)
+  def qualifiedName(definition: BeFunctionSignature): Option[String] = of(definition).filter(_ ne Turtle).map(_.name)
 }

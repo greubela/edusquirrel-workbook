@@ -8,7 +8,10 @@ import it.evadid.vm.execution.turtle.TurtleOperations
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Java}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
-import it.evadid.vm.code.defining.{BeVisibility, BeDefineClass, BeDefineFunction, BeDefineVariable, BeDependency, BeIntrinsic}
+import it.evadid.vm.code.defining.{
+  BeDefineAttribute, BeDefineClass, BeDefineFunction, BeDefineVariable, BeDependency, BeFunctionKind,
+  BeFunctionSignature, BeIntrinsic, BeVisibility
+}
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment, ProgrammingConversionException}
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
@@ -87,7 +90,10 @@ private[vm] object BeToJava {
     private val nodes = root.subtree
     /** Counters of counting loops, which Java declares as `int`. */
     private val loopCounters: Set[BeDefineVariable] = nodes.collect { case loop: BeFor => loop.variable }.toSet
-    private val usedNames: Set[String] = nodes.collect { case variable: BeDefineVariable => javaName(variable) }.toSet
+    private val usedNames: Set[String] = nodes.collect {
+      case variable: BeDefineVariable => javaName(variable)
+      case attribute: BeDefineAttribute => entityName(attribute.signature.name)
+    }.toSet
     private val statements: Seq[BeExpression] = root match {
       case BeStartProgram(Some(body)) => body.body
       case body: BeSequence => body.body
@@ -95,14 +101,14 @@ private[vm] object BeToJava {
       case _ => Nil
     }
     private val moduleFunctions: Set[String] = statements.collect {
-      case definition: BeDefineFunction if definition.functionTypeInfo.isMethodInClass.isEmpty => definition.universalName
+      case definition: BeDefineFunction if definition.signature.owner.isEmpty => definition.signature.universalName
     }.toSet
 
     if statements.exists {
       case definition: BeDefineClass => definition.name.universalInterpretation() == "turtle"
       case _ => false
     } && nodes.exists {
-      case call: BeFunctionCall => TurtleOperations.isTurtleMethod(call.funcDef)
+      case call: BeFunctionCall => TurtleOperations.isTurtleMethod(call.signature)
       case _ => false
     } then throw ProgrammingConversionException.unsupported(UnsupportedReason.TurtleClassConflict)
 
@@ -124,9 +130,10 @@ private[vm] object BeToJava {
       * written as new lists.
       */
     def imports(whole: BeStartProgram): Option[String] = {
-      def uses(operation: BeDefineFunction => Boolean, dataType: BeDataType => Boolean) = whole.subtree.exists {
-        case call: BeFunctionCall => operation(call.funcDef)
+      def uses(operation: BeFunctionSignature => Boolean, dataType: BeDataType => Boolean) = whole.subtree.exists {
+        case call: BeFunctionCall => operation(call.signature)
         case variable: BeDefineVariable => dataType(variable.variableType)
+        case attribute: BeDefineAttribute => dataType(attribute.signature.attributeType)
         case _ => false
       }
 
@@ -167,7 +174,7 @@ private[vm] object BeToJava {
       // Java's `main(String[] unusableArgs)` is the program's start; a function main that is not the entry function is
       // an overload of it. Two functions of one name and the same parameter types (Python redefining one) have no Java form.
       program.startSequence.toSeq.flatMap(_.body).collect { case definition: BeDefineFunction => definition }
-        .groupBy(definition => entityName(definition.functionTypeInfo.displayName) -> definition.inputs.map(_.variableType))
+        .groupBy(definition => entityName(definition.signature.name) -> definition.signature.inputs.map(_.variableType))
         .collectFirst { case ((name, _), definitions) if definitions.size > 1 => name }
         .foreach(name => throw ProgrammingConversionException.unsupported(UnsupportedReason.DuplicateJavaFunction(name)))
       val layout = ModuleLayout.of(program)
@@ -410,38 +417,40 @@ private[vm] object BeToJava {
     private def variableLine(variable: BeDefineVariable, scope: JavaScope): String =
       variable.initValue.fold(typed(variable))(initial => s"${typed(variable)} = ${assignedNumber(initial, variable.variableType, scope)}")
 
+    private def attributeLine(attribute: BeDefineAttribute, static: String, scope: JavaScope): String = {
+      val signature = attribute.signature
+      val declared = BeDefineVariable(signature.name, signature.attributeType, attribute.initValue)
+      s"${modifier(signature.visibility)}$static${variableLine(declared, scope)};"
+    }
+
     /** The function's text, with `scope` and what writing it reported. */
     private def function(function: BeDefineFunction, scope: JavaScope): (String, JavaScope) = {
-      val info = function.functionTypeInfo
-      if info.isNamed.isEmpty && info.funcType != BeDefineFunction.Constructor then
-        throw UnsupportedOperationException("Anonymous function declarations have no Java form.")
-      val inner = scope.copy(returnType = function.outputs.headOption.map(_.variableType), declared = scope.declared ++ function.inputs.map(javaName),
-        localNames = (function.inputs ++ function.body.subtree.collect { case variable: BeDefineVariable => variable } ++
+      val signature = function.signature
+      val inner = scope.copy(returnType = signature.output.map(_.variableType), declared = scope.declared ++ signature.inputs.map(javaName),
+        localNames = (signature.inputs ++ function.body.subtree.collect { case variable: BeDefineVariable => variable } ++
           ModuleLayout.assigned(function.body)).map(javaName).toSet)
-      val parameters = function.inputs.map(input => variableLine(input, inner).replace("\n", "")).mkString("(", ", ", ")")
-      val outputType = typeName(function.outputs.map(_.variableType).getOrElse(BeDataType.Unit))
+      val parameters = signature.inputs.map(input => variableLine(input, inner).replace("\n", "")).mkString("(", ", ", ")")
+      val outputType = typeName(signature.output.map(_.variableType).getOrElse(BeDataType.Unit))
       // A class's members spell their visibility; the program's own functions are its module's.
-      val access = if info.isMethodInClass.nonEmpty then modifier(function.visibility) else ""
+      val access = if signature.owner.nonEmpty then modifier(signature.visibility) else ""
 
-      def plain = s"$access$outputType ${entityName(info.displayName)}$parameters {"
+      def plain = s"$access$outputType ${entityName(signature.name)}$parameters {"
 
-      val header = info.funcType match {
-        case BeDefineFunction.Constructor =>
-          val owner = info.isMethodInClass.getOrElse(throw IllegalArgumentException("Constructor requires an owning class."))
-          s"$access${className(owner.name)}$parameters {"
-        case BeDefineFunction.StaticMethod if function.inputs.isEmpty && EntryFunction.isMainName(info.displayName) &&
-          scope.entryClass.exists(owner => info.isMethodInClass.exists(_.name == owner.name)) =>
+      val header = signature.kind match {
+        case BeFunctionKind.Constructor(owner) => s"$access${className(owner.name)}$parameters {"
+        case BeFunctionKind.StaticMethod(owner, name) if signature.inputs.isEmpty && EntryFunction.isMainName(name) &&
+          scope.entryClass.exists(_.reference == owner) =>
           "public static void main(String[] unusableArgs) {"
-        case BeDefineFunction.StaticMethod => access + "static " + plain.stripPrefix(access)
+        case _: BeFunctionKind.StaticMethod => access + "static " + plain.stripPrefix(access)
         // The program's own functions are shared by all its languages without a visibility: `Main`'s public methods
         // (loose code, as JShell's, spells none).
-        case BeDefineFunction.Function if scope.insideMain => (if loose then "" else "public ") + "static " + plain
+        case _: BeFunctionKind.Function if scope.insideMain => (if loose then "" else "public ") + "static " + plain
         case _ => plain
       }
       // Main's own arguments are none of the program's; every other untyped parameter and result is written as Object.
       val untyped = if header.startsWith("public static void main(") then Nil else
-        function.inputs.filter(_.variableType == BeDataType.AnyType).map(javaName) ++
-          function.outputs.filter(_.variableType == BeDataType.AnyType).map(_ => s"${entityName(info.displayName)}()")
+        signature.inputs.filter(_.variableType == BeDataType.AnyType).map(javaName) ++
+          signature.output.filter(_.variableType == BeDataType.AnyType).map(_ => s"${entityName(signature.name)}()")
       val reported = untyped.foldLeft(inner)((current, name) => current.reporting(JavaWritingPatterns.UntypedAsObject.written(name)))
       val (text, after) = block(header, function.body, reported)
       text -> scope.reportedIn(after)
@@ -449,10 +458,9 @@ private[vm] object BeToJava {
 
     /** The class's text, with `scope` and what writing its methods reported. */
     private def defineClass(owner: BeDefineClass, scope: JavaScope): (String, JavaScope) = {
-      val inner = scope.copy(declared = owner.attributes.map(javaName).toSet, ownClass = Some(owner.name))
-      val fields = owner.staticAttributes.map(attribute => modifier(attribute.visibility) + "static " + variableLine(attribute, inner) + ";") ++
-        owner.attributes.map(attribute => modifier(attribute.visibility) + variableLine(attribute, inner) + ";")
-      val (methods, after) = owner.methods.foldLeft((Vector.empty[String], inner)) { case ((done, current), method) =>
+      val inner = scope.copy(declared = owner.attributes.map(attribute => entityName(attribute.signature.name)).toSet, ownClass = Some(owner.reference))
+      val fields = owner.staticAttributes.map(attributeLine(_, "static ", inner)) ++ owner.attributes.map(attributeLine(_, "", inner))
+      val (methods, after) = owner.functions.foldLeft((Vector.empty[String], inner)) { case ((done, current), method) =>
         val (text, next) = function(method, current)
         (done :+ text, next)
       }
@@ -474,9 +482,9 @@ private[vm] object BeToJava {
       */
     private def assignment(target: BeDefineVariable, assigned: BeExpression, scope: JavaScope): (String, JavaScope) = assigned match {
       case call: BeFunctionCall if SetFunctionality.isAlgebra(call) && SetFunctionality.placed(target, call) =>
-        val copy = SetFunctionality.from(call.target.receiver.get)
+        val copy = SetFunctionality.from(call.receiver.get)
         val (copied, after) = assignment(target, copy, scope)
-        val change = SetFunctionality.call(SetFunctionality.algebra(call.funcDef.intrinsic.get), BeUseValue(BeUseValueReference(target), Some(target)),
+        val change = SetFunctionality.call(SetFunctionality.algebra(call.signature.intrinsic.get), BeUseValue(BeUseValueReference(target), Some(target)),
           call.arguments)
         s"$copied;\n${value(change, after)}" -> after
       case _ => plainAssignment(target, assigned, scope)

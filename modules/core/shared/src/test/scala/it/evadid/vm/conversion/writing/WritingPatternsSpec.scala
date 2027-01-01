@@ -34,7 +34,7 @@ class WritingPatternsSpec extends FunSuite {
 
     assertEquals(ids(Java), Vector("java-printed-values-joined", "java-loop-variable-kept", "java-names-kept-apart", "java-untyped-as-object"))
     assertEquals(ids(Python), Vector("python-overloads-renamed", "python-package-members-public", "python-class-visibility-dropped",
-      "python-statements-in-main", "python-names-kept-apart"))
+      "python-attribute-values-in-constructor", "python-statements-in-main", "python-names-kept-apart"))
     assertEquals(ids(SnapLanguage), Vector("snap-comments-without-block", "snap-program-variables-start-with-value"))
     val all = Seq(Java, Python, SnapLanguage).flatMap(ProgrammingStateConverter.writingPatterns)
     assert(all.forall(_.layer == PipelineLayer.Writing), all)
@@ -44,8 +44,16 @@ class WritingPatternsSpec extends FunSuite {
     }
     // Each rewrite is a step of its writer, before the writing step; Java's writer reports its own changes.
     assertEquals(LanguageProfile.of(Python).flatMap(_.writer).get.written(English).steps.map(_.id.value),
-      Vector("python-overloads-renamed", "python-package-members-public", "python-class-visibility-dropped", "be-to-python"))
+      Vector("python-overloads-renamed", "python-package-members-public", "python-class-visibility-dropped",
+        "python-attribute-values-in-constructor", "be-to-python"))
     assertEquals(LanguageProfile.of(Java).flatMap(_.writer).get.written(English).steps.map(_.id.value), Vector("be-to-java"))
+  }
+
+  test("an attribute's value made for each object is assigned in the constructor, apart from a parameter of the name it uses") {
+    val shelf = "class Shelf {\n    java.util.List<Integer> items = new java.util.ArrayList<>(java.util.List.of(Main.size));\n    int count;\n    Shelf(int size) {\n        size = size + 1;\n        count = size;\n    }\n}\n" +
+      "class Main {\n    static int size = 7;\n    public static void main(String[] args) {\n        System.out.println(new Shelf(2).items.get(0));\n    }\n}"
+    val python = ProgrammingState.fromRaw(shelf, Java).toPythonCode
+    assert(python.contains("    items: list[int]\n\n    def __init__(self, size_2: int):\n        self.items = [size]\n        size_2 = size_2 + 1\n        self.count = size_2"), python)
   }
 
   test("a pattern without its subject changes nothing and reports nothing") {
@@ -100,10 +108,10 @@ class WritingPatternsSpec extends FunSuite {
     assertEquals(reported, Vector(
       Some(2) -> "def __init__ is written with the types of its parameters and result: name: str.",
       Some(5) -> "def twice is written with the types of its parameters and result: n: int, -> int.",
-      // What inference typed is reported before what binding finds (the attribute, `d`).
+      // What inference typed is reported before what binding finds (the attribute).
       Some(8) -> "x is written with its type where it is first assigned: x: float.",
-      Some(3) -> "The attribute name of Dog is declared with its type at the top of the class: name: str.",
       Some(9) -> "d is written with its type where it is first assigned: d: Dog.",
+      Some(3) -> "The attribute name of Dog is declared with its type at the top of the class: name: str.",
       None -> ("A Python program starts in def main(), which the module calls at its end: its 2 statement(s) outside definitions " +
         "are written there. The module variables they assign are declared above it: d: Dog.")))
     val written = result.orThrow.toString

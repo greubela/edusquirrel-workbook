@@ -9,12 +9,10 @@ import it.evadid.vm.conversion.layer.*
 import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, RawProgram, SourceKind, TextBasedProgramModule}
 import it.evadid.vm.editing.commits.{CodeComponentEditorState, ProgramCommits}
 import it.evadid.vm.state.{
-  ConvertibleToProgrammingState, ProgrammingState, ProgrammingStateBeExpression,
-  ProgrammingStateTextBased, PseudoProgrammingState
+  ConvertibleToProgrammingState, ProgrammingState, ProgrammingStateTextBased, PseudoProgrammingState
 }
 import it.evadid.vm.state.ConvertibleToProgrammingState.{
-  CodeEditorState, LegacySource, LegacyProgrammingState,
-  RawText
+  CodeEditorState, LegacyProgrammingState, RawText
 }
 
 /** A state converted from something that was none ([[ProgrammingStateConverter.convert]]), with the dependencies the
@@ -111,14 +109,11 @@ private[conversion] object ConvertibleReading {
   }
 
   /** A deployed answer: its plain text read by converter 1 (the text is kept; the current construction decides the
-    * structure), a block program's tree as it is (then written in Java, its
-    * [[LegacyProgrammingState.associatedLanguage]]).
+    * structure).
     */
   private def legacy(legacy: LegacyProgrammingState, dependencies: Set[BeDependency]): PipelineResult[ProgrammingState] =
-    (legacy.source match {
-      case LegacySource.Text(text, language) => ProgrammingStateConverter.readState(text, language, dependencies)
-      case LegacySource.Tree(expression) => PipelineResult.Succeeded(ProgrammingStateBeExpression.of(expression, dependencies))
-    }).afterWarnings(Vector(StepDiagnostics(legacyInfo, Vector(Diagnostic.notice(Messages("SavedByEarlierVersion"))))))
+    ProgrammingStateConverter.readState(legacy.text, legacy.associatedLanguage, dependencies)
+      .afterWarnings(Vector(StepDiagnostics(legacyInfo, Vector(Diagnostic.notice(Messages("SavedByEarlierVersion"))))))
 
   /** An editor's state: its drafts committed as a forced commit commits them ([[ProgramCommits.forced]]); what reading
     * them rewrites is reported, drafts that cannot commit are dropped with a warning.

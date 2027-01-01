@@ -66,6 +66,25 @@ test('an edit in a function tile reaches its definition, and the tiles are not s
   await dialog.getByRole('tab',{name:'Snap!',exact:true}).click();
   await page.waitForFunction(() => window.tilesEditor?.currentSprite?.scripts.children.some(m => m.definition?.spec.startsWith('square')));
 
+  // Opening a project leaves the exercise's choice of panes as it is.
+  assert.equal(await page.evaluate(() => tilesEditor.stage.isVisible), false, 'the exercise shows no stage');
+
+  // Neither Snap's zoom gestures nor its emptied zoom bar reach the editor; its own "math" dial keeps its directions.
+  assert.deepEqual(await page.evaluate(() => {
+    const canvas = tilesWorld.worldCanvas, size = () => [canvas.width, canvas.height, canvas.style.position, ZOOM].join();
+    const before = size();
+    tilesWorld.currentKey = 16;
+    tilesEditor.mouseDoubleClick();
+    tilesEditor.mouseScroll(2);
+    tilesWorld.currentKey = null;
+    const value = (bearings, x, y) => {
+      const dial = new DialMorph(0, 360, 0, 15, 50, bearings);
+      return dial.getValueOf(dial.center().add(new Point(x, y))) % 360;
+    };
+    return {sameSize: size() === before, zoomBar: tilesEditor.zoomBar.extent().toString(),
+      math: [value('math', 40, 0), value('math', 0, -40)], direction: [value('compass', 40, 0), value('compass', 0, -40)]};
+  }), {sameSize: true, zoomBar: '0@0', math: [0, 90], direction: [0, 90]});
+
   const point = await page.evaluate(() => {
     const tile = tilesEditor.currentSprite.scripts.children.find(m => m.definition?.spec.startsWith('square'));
     const center = tile.nextBlock().inputs()[0].center();

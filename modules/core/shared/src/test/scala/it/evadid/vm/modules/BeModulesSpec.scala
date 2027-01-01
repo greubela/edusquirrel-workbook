@@ -14,22 +14,22 @@ class BeModulesSpec extends FunSuite {
   test("the registry lists the predefined modules, each owning exactly its library's functions") {
     assertEquals(BeModules.all.map(_.name), Seq("Turtle", "SystemFunctionality", "Arduino", "Robot"))
     BeModules.all.foreach { module =>
-      assert(module.library.methods.nonEmpty, module.name)
-      assert(module.library.methods.forall(module.owns), module.name)
-      assert(module.library.methods.forall(method => BeModules.of(method).contains(module)), module.name)
-      assertEquals(BeModules.all.count(other => module.library.methods.exists(other.owns)), 1, module.name)
+      assert(module.library.methods.map(_.signature).nonEmpty, module.name)
+      assert(module.library.methods.map(_.signature).forall(module.owns), module.name)
+      assert(module.library.methods.map(_.signature).forall(method => BeModules.of(method).contains(module)), module.name)
+      assertEquals(BeModules.all.count(other => module.library.methods.map(_.signature).exists(other.owns)), 1, module.name)
     }
     assertEquals(BeModules.Turtle.library, TurtleOperations.turtleClass)
     assert(BeModules.Turtle.dependency.nonEmpty)
   }
 
   test("the turtle keeps its own spellings") {
-    assertEquals(BeModules.qualifiedName(TurtleOperations.turtleClass.methods.head), None)
-    assertEquals(BeModules.of(TurtleOperations.turtleClass.methods.head), Some(BeModules.Turtle))
+    assertEquals(BeModules.qualifiedName(TurtleOperations.turtleClass.methods.head.signature), None)
+    assertEquals(BeModules.of(TurtleOperations.turtleClass.methods.head.signature), Some(BeModules.Turtle))
   }
 
   test("an expression lists the calls of one module's functions in source order") {
-    assertEquals(mixed.expression.moduleCalls(BeModules.Turtle).map(_.funcDef.universalName),
+    assertEquals(mixed.expression.moduleCalls(BeModules.Turtle).map(_.signature.universalName),
       Vector("forward", "right"))
     val java = ProgramFixtures.java("public class Main {\n  static void f() { Turtle.forward(5); }\n  public static void main(String[] args) { f(); }\n}")
     assertEquals(java.toBeExpression.expression.moduleCalls(BeModules.Turtle).size, 1, "calls inside functions count too")
