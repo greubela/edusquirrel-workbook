@@ -153,7 +153,7 @@ object CreateJppWorkbook {
       "[[4, 5, 3, 6, 2, 1], 2]" -> "1", "[[4, 5, 3, 6, 2, 1], 3]" -> "3", "[[4, 5, 3, 6, 2, 1], 0]" -> "0")), description = true, example = true),
     Task("sort", Seq(
       returns("lists-sort", "sort_values", "[[4, 5, 3, 6, 2, 1]]" -> "[1, 2, 3, 4, 5, 6]", "[[5, 3, 4, 2, 7, 9]]" -> "[2, 3, 4, 5, 7, 9]"),
-      returns("lists-sort-special", "sort_values", "[[]]" -> "[]", "[[3]]" -> "[3]", "[[2, 1, 2]]" -> "[1, 2, 2]", "[[0, -5, 3]]" -> "[-5, 0, 3]")), description = true, example = true, hint = true)))
+      returns("lists-sort-special", "sort_values", "[[]]" -> "[]", "[[3]]" -> "[3]", "[[2, 1, 2]]" -> "[1, 2, 2]", "[[0, -5, 3]]" -> "[-5, 0, 3]")), explained = true, description = true, example = true, hint = true)))
 
   /** The table is given, so that the tasks are about using it. */
   private val morseStart: String =
