@@ -195,23 +195,29 @@ Built-in classes `List`, `Set`, `Dict` (`vm/modules/ListFunctionality`, `SetFunc
 | dict | `{"a": 1}`, `d[k]`, `d.get(k, v)`, `d.pop(k, None)` | `new LinkedHashMap<>(Map.of("a", 1))`, `d.get(k)`, `d.getOrDefault(k, v)`, `d.remove(k)` | — |
 | loop | `for x in xs:`, `for c in text:` | `for (int x : xs)`, `for (String c : WorkbookHelper.characters(text))` | `for each item in list` |
 
-- Indices count from 0 (Snap's shifted); Python's literal negative indices count from the end of lists and texts only
-  (`NeutralExpression.Index.fromEnd`); a part's negative bound that cannot be rewritten so (`t[-n:]`, `words[0][-2:]`)
-  is unsupported. Collections are mutable, insertion-ordered, shared by reference; reading a missing key or resizing
+- Indices count from 0 (Snap's shifted); negative ones count from the end of lists and texts, as in Python. Reading
+  Python writes a literal one of a variable or attribute with the length (`xs[-1]` → `xs[len(xs) - 1]`, `xs.pop(-1)`
+  alike; `NeutralExpression.Index.fromEnd`) and reports it. Any other (`make()[-1]`, `xs[-n]`, `xs.insert(-1, v)`) stays
+  in the tree, and the writers of the other languages write it as it stands and report it (`PositionsFromEnd`). The
+  interpreter runs the shared tree, so there a position below 0 counts from the end whatever language the program is
+  written in: Java's `xs.get(-1)` and Snap's `item 0 of` yield the last item, where Java stops and Snap yields nothing. A part's negative bound that cannot be written with the length (`t[-n:]`,
+  `words[0][-2:]`) is unsupported. Collections are mutable, insertion-ordered, shared by reference; reading a missing key or resizing
   while iterating stops the run.
 - New-set operations (`a | b`) are only the whole right side of an assignment (`SetFunctionality.placed`); Java writes a
   copy plus the in-place operation, which the binder joins (`SetAlgebraStatements`).
 - Python's `xs.remove(v)` and `xs.pop()` are the removal at a computed position (`ListFunctionality.Removal`); the
   other languages write that position (`xs.remove(xs.indexOf(v))`).
 - A part of a text (`BeIntrinsic.TextSlice`) follows a list's: Python `t[a:b]`, Java `t.substring(a, b)`, Snap `text slice`. A part up to
-  the text's end (`t[a:]`, `t.substring(a)`) is `TextIntrinsics.toEnd`; bounds outside the text stop the run in Java and in the
+  the text's end (`t[a:]`, `t.substring(a)`) is `TextIntrinsics.toEnd`, whose text is computed once; Snap's block names the text twice, so
+  a text that calls a function of the program (`word()[2:]`) has no Snap form. Bounds outside the text stop the run in Java and in the
   interpreter, while Python, in which graded answers of every language run, cuts them to the text.
-- A part's negative bound (`t[-5:]`, `xs[-5:]`) is read as `len(t) - 5`. Limit: for a text or list shorter than that, Python
+- A part's negative bound (`t[-5:]`, `xs[-5:]`) is read as `len(t) - 5`, as a single position is. Limit: for a text or list
+  shorter than that, `xs[-5]` stops Python, while `xs[len(xs) - 5]` may count from the end again and yield an item; of a part, Python
   takes all of it, while the converted program has a bound below 0, which stops the run in Java and in the interpreter and
   counts from the end in Python. Cutting it to 0 would put a `max(0, …)` into every such program.
 - A table (`BeIntrinsic.ListTable`) is a list of new rows, changed on their own: Java `new int[n][m]` (written
-  `WorkbookHelper.table(n, m, 0)`), Python `[[0] * m for _ in range(n)]` (the only comprehension read), Snap `reshape`. Its sizes
-  and value call no functions (`ListFunctionality.recomputable`). `[[0] * m] * n` stays one row held n times. Snap has no form
+  `WorkbookHelper.table(n, m, 0)`), Python `[[0] * m for _ in range(n)]` (the only comprehension read), Snap `reshape`. Its columns
+  and value call no functions of the program, as Python computes them for every row (`ListFunctionality.recomputable`). `[[0] * m] * n` stays one row held n times. Snap has no form
   for that, as `reshape` flattens a repeated list.
 - Not supported: more than two dimensions made by their sizes, `new int[n][]`, slices with a step, symmetric difference, strict subsets, `del xs[i]`, `d.get(k)`
   without default. Snap has no sets or dictionaries: converting them to Snap fails with a reason.
@@ -323,7 +329,7 @@ the output or the failing step, with each step's [diagnostics](messages.md#model
 | all | Language independent | `intrinsics-read-<language>`, `neutral-while-to-counting-for` | yes |
 | | Shared tree (binding) | `whole-literal-to-decimal-literal` (`3` → `3.0`), `conversion-to-own-type-left-out` (`float(d)` → `d`, Python's `str(s)` of a text → `s`), `class-name-capitalized` (`class math` → `class Math`) | yes |
 | Arduino C | Shared tree (binding) | `arduino-counting-loop-bound`, `arduino-whole-division-written-otherwise` (as Java's) | yes |
-| Python | Shared tree (binding) | `python-variable-type-written` (`x = 5` → `x: int = 5`), `python-signature-types-written` (`def twice(n)` → `def twice(n: int) -> int`), `python-attribute-type-written` (`self.name = name` adds `name: str`) | yes |
+| Python | Shared tree (binding) | `python-variable-type-written` (`x = 5` → `x: int = 5`), `python-signature-types-written` (`def twice(n)` → `def twice(n: int) -> int`), `python-attribute-type-written` (`self.name = name` adds `name: str`), `python-position-written-with-length` (`xs[-1]` → `xs[len(xs) - 1]`) | yes |
 
 A C-family form that depends on types (`cfamily.CountingLoops`, `cfamily.WholeDivision`, Java's `JavaImplicitWidening`)
 has one rule, used by the writer and by binding, which reports a source written otherwise at its statement (`ParsedSources.applying`). The
@@ -363,7 +369,7 @@ Java written for it (`Character.codePointAt(text, 0)`) takes the first character
 The writer's counterpart of reading patterns: what a target cannot hold is changed explicitly before writing and
 reported. A [`WritingPattern`](../../modules/core/shared/src/main/scala/it/evadid/vm/conversion/writing/WritingPattern.scala)
 has a stable id and English and German descriptions, and reports unlocated `AppliedPattern`s (`applied`). A
-`WritingRewrite` changes the tree (`rewrite`, a message per change) as its own Writing-layer step before the writer
+`WritingRewrite` changes the tree, or only reports a place in it (`rewrite`, a message each), as its own Writing-layer step before the writer
 (`LanguageWriter.patterns`, `prepared`). A change the writer makes as it writes is reported by the writer's own step:
 `BeToJava` reports Java's two as it writes them (`JavaScope.reported`). Changes are not undone on reading back
 ([text is the state](#text-is-the-state)). `writingPatterns(language)` lists them:
@@ -374,6 +380,7 @@ has a stable id and English and German descriptions, and reports unlocated `Appl
 | | `java-loop-variable-kept` | a loop variable used outside its loop is set from a fresh counter (`i = i2;`) |
 | | `java-names-kept-apart` | a keyword, or a name that could otherwise hide a library name the writer writes unqualified, is renamed with a trailing underscore (`new_`, a class `math` → `Math_`) |
 | | `java-untyped-as-object` | a parameter or result whose values agree on no type is written as `Object` ([type inference](type-inference.md)) |
+| Java, Snap, Arduino | `java-positions-from-end`, `snap-…`, `arduino-…` | nothing: a position that is negative as written (`make()[-1]`, `xs[-n]`) is reported, since only Python counts it from the end |
 | Python | `python-overloads-renamed` | overloads other than the one of fewest parameters become `name_<count>` |
 | | `python-package-members-public` | package-private members become public |
 | | `python-class-visibility-dropped` | classes become package-private (`public class Robot` → `class Robot`) |

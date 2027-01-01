@@ -71,6 +71,9 @@ final case class ProgramExecution(
   * variables, while their parameters and locals end with the call.
   */
 object BeProgramInterpreter {
+  /** A position in a list or text of `size`: a negative one counts from the end, as in Python. */
+  private def fromEnd(position: Double, size: Int): Double = if position < 0 then position + size else position
+
   /** How the reason of a run stopped at unfinished or unsupported source starts, before that source's first line. */
   val stoppedAt = "This part of the program cannot run: "
 
@@ -398,7 +401,7 @@ object BeProgramInterpreter {
         }
 
         def position(value: Value): Int = {
-          val index = number(value)
+          val index = fromEnd(number(value), items.size)
           if index != math.rint(index) || index < 0 || index >= items.size then
             throw IndexOutOfBoundsException(s"The list has no item at position ${text(value)}; it holds ${items.size} items.")
           index.toInt
@@ -450,8 +453,9 @@ object BeProgramInterpreter {
             val index = position(arguments.head)
             (items(index), evaluated.copy(collections = evaluated.collections.updated(reference, Stored.ListItems(items.patch(index, Nil, 1)))))
           case BeIntrinsic.ListInsert =>
-            val index = number(arguments.head)
-            require(index == math.rint(index) && index >= 0 && index <= items.size, "The insertion position is outside the list.")
+            // Before the start is the start, as in Python.
+            val index = math.max(0, fromEnd(number(arguments.head), items.size))
+            require(index == math.rint(index) && index <= items.size, "The insertion position is outside the list.")
             grown(Stored.ListItems(items.patch(index.toInt, Vector(arguments(1)), 0)))
           case BeIntrinsic.ListSlice =>
             val (start, end) = (number(arguments.head), number(arguments(1)))
@@ -531,9 +535,11 @@ object BeProgramInterpreter {
       case (Some(Value.Ref(ref)), (value, after)) if after.arguments.headOption.contains(ref) =>
         def whole(item: Value) = number(item).toInt
 
+        def position(item: Value) = fromEnd(number(item), size).toInt
+
         val command = intrinsic match {
-          case BeIntrinsic.ListGet => Some(ListCommand.Get(whole(arguments.head), whole(value)))
-          case BeIntrinsic.ListSet => Some(ListCommand.Set(whole(arguments.head), whole(arguments(1))))
+          case BeIntrinsic.ListGet => Some(ListCommand.Get(position(arguments.head), whole(value)))
+          case BeIntrinsic.ListSet => Some(ListCommand.Set(position(arguments.head), whole(arguments(1))))
           case BeIntrinsic.ListLength => Some(ListCommand.Length(size))
           case _ => None
         }
@@ -858,7 +864,7 @@ object BeProgramInterpreter {
         call.signature.intrinsic.get match {
           case BeIntrinsic.TextLength => Value.Num(receiver.length.toDouble)
           case BeIntrinsic.TextLetter =>
-            val index = number(arguments(1))
+            val index = fromEnd(number(arguments(1)), receiver.length)
             require(index == math.rint(index) && index >= 0 && index < receiver.length, "The text index is outside the text.")
             Value.Text(receiver.charAt(index.toInt).toString)
           case BeIntrinsic.TextSlice =>
