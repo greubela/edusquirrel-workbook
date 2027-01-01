@@ -138,6 +138,7 @@ object PythonCorpus {
     supported("contains", py("print(\"ell\" in \"hello\")")),
     supported("repetition", py("print(\"ab\" * 3)")),
     supported("split", py("parts = \"a,b\".split(\",\")", "print(parts[1])")),
+    supported("characters as a list", py("letters = list(\"aÄ😀\")", "print(len(letters))", "print(letters[2])")),
     supported("concatenation with numbers", py("print(\"x\" + str(1) + \"y\")")),
     unsupported("replace", py("print(\"abc\".replace(\"a\", \"b\"))"), "replace"),
     unsupported("find", py("print(\"abc\".find(\"b\"))"), "find"),

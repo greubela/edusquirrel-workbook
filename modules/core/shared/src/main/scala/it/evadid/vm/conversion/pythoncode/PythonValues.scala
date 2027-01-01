@@ -197,6 +197,7 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
       case (BeIntrinsic.TextLetter, _) => s"$receiver[${arguments.head}]"
       case (BeIntrinsic.TextSlice, _) => slice(receiver, call.arguments.tail, TextIntrinsics.isToEnd(call), scope)
       case (BeIntrinsic.TextContains, _) => s"${operand(call.arguments(1), scope)} in $receiver"
+      case (BeIntrinsic.TextCharacters, _) => s"list(${value(call.arguments.head, scope)})"
       case (BeIntrinsic.TextCode, _) => s"ord(${value(call.arguments.head, scope)})"
       case (BeIntrinsic.TextFromCode, _) => s"chr(${value(call.arguments.head, scope)})"
       case (other, _) => throw IllegalArgumentException(s"$other is not a text operation")

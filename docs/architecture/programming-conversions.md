@@ -193,12 +193,15 @@ Built-in classes `List`, `Set`, `Dict` (`vm/modules/ListFunctionality`, `SetFunc
 | list | `[1, 2]`, `[0] * n`, `xs[i]`, `xs.append(v)`, `len(xs)`, `xs[a:b]` | `new ArrayList<>(List.of(1, 2))`, `new int[n]`, `xs.get(i)`, `xs[i]`, `xs.add(v)`, `xs.size()`, `new ArrayList<>(xs.subList(a, b))` | `list`, `item (i + 1) of`, `add … to`, `list slice` |
 | set | `{1, 2}`, `s.add(x)`, `x in s`, `a \| b`, `a.update(b)` | `new LinkedHashSet<>(…)`, `s.contains(x)`, `c = new LinkedHashSet<>(a); c.addAll(b);` | — |
 | dict | `{"a": 1}`, `d[k]`, `d.get(k, v)`, `d.pop(k, None)` | `new LinkedHashMap<>(Map.of("a", 1))`, `d.get(k)`, `d.getOrDefault(k, v)`, `d.remove(k)` | — |
+| a text's characters | `list(text)` | `WorkbookHelper.characters(text)` | `split text by letter` |
 | loop | `for x in xs:`, `for c in text:` | `for (int x : xs)`, `for (String c : WorkbookHelper.characters(text))` | `for each item in list` |
 
 - Indices count from 0 (Snap's shifted); Python's literal negative indices count from the end of lists and texts only
   (`NeutralExpression.Index.fromEnd`); a part's negative bound that cannot be rewritten so (`t[-n:]`, `words[0][-2:]`)
   is unsupported. Collections are mutable, insertion-ordered, shared by reference; reading a missing key or resizing
   while iterating stops the run.
+- A loop over a text iterates the list of its characters (`BeIntrinsic.TextCharacters`, added when the loop is bound), so
+  no writer, interpreter or dependency treats such loops as a case of their own. Python's writer leaves `list(…)` out there.
 - New-set operations (`a | b`) are only the whole right side of an assignment (`SetFunctionality.placed`); Java writes a
   copy plus the in-place operation, which the binder joins (`SetAlgebraStatements`).
 - Python's `xs.remove(v)` and `xs.pop()` are the removal at a computed position (`ListFunctionality.Removal`); the

@@ -26,6 +26,7 @@ private[vm] object TextIntrinsics extends IntrinsicTheme {
     IntrinsicTheme.function("text_trim", Seq("text" -> Text), Text, TextTrim),
     IntrinsicTheme.function("text_contains", Seq("text" -> Text, "part" -> Text), Truth, TextContains),
     IntrinsicTheme.function("text_split", Seq("text" -> Text, "separator" -> Text), ListType(Text), TextSplit),
+    IntrinsicTheme.function("text_characters", Seq("text" -> Text), ListType(Text), TextCharacters),
     IntrinsicTheme.function("text_slice", Seq("text" -> Text, "start" -> Index, "end" -> Index), Text, TextSlice),
     IntrinsicTheme.function("text_code", Seq("text" -> Text), Index, TextCode),
     IntrinsicTheme.function("text_from_code", Seq("code" -> Index), Text, TextFromCode),
@@ -37,6 +38,9 @@ private[vm] object TextIntrinsics extends IntrinsicTheme {
     val definition = byIntrinsic(intrinsic)
     BeFunctionCall(definition, receiver +: arguments)
   }
+
+  /** `text`'s characters as a list, which a loop over a text iterates and a new list of a text holds. */
+  def characters(text: BeExpression): BeFunctionCall = call(TextCharacters, text, Nil)
 
   /** `text` from `start` to its end: Java's `s.substring(a)`, Python's `s[a:]`. */
   def toEnd(text: BeExpression, start: BeExpression): BeFunctionCall = call(TextSlice, text, Seq(start, call(TextLength, text, Nil)))
@@ -101,6 +105,7 @@ private[vm] object TextIntrinsics extends IntrinsicTheme {
 
   override val spellings: Seq[IntrinsicSpelling] = Seq(
     IntrinsicSpelling(Java, Seq("WorkbookHelper", "split"), Some(2), Some("WorkbookHelper"), IntrinsicTheme.shared(TextSplit)),
+    IntrinsicSpelling(Java, Seq("WorkbookHelper", "characters"), Some(1), Some("WorkbookHelper"), IntrinsicTheme.shared(TextCharacters)),
     IntrinsicSpelling(Java, Seq("WorkbookHelper", "isLetters"), Some(1), Some("WorkbookHelper"), IntrinsicTheme.shared(TextIsLetters)),
     IntrinsicSpelling(Python, Seq("ord"), Some(1), None, IntrinsicTheme.shared(TextCode)),
     IntrinsicSpelling(Python, Seq("chr"), Some(1), None, IntrinsicTheme.shared(TextFromCode)),

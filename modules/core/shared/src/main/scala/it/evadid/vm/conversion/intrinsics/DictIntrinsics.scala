@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.intrinsics
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, ProgrammingLanguage}
-import it.evadid.vm.code.defining.{BeFunctionSignature, BeIntrinsic}
+import it.evadid.vm.code.defining.{BeFunctionSignature, BeIntrinsic, SharedFunction}
 import it.evadid.vm.modules.DictFunctionality
 import it.evadid.vm.types.BeDataType
 import it.evadid.vm.conversion.neutral.{NeutralCollectionOperation, NeutralExpression}
@@ -25,7 +25,7 @@ private[vm] object DictIntrinsics extends IntrinsicTheme {
   }
 
   /** `list(d.keys())` is the list `d.keys()` reads as; `list(c)` of another value copies a computed collection's items
-    * (a dictionary's keys).
+    * (a dictionary's keys, a text's characters).
     */
   private def listOf(arguments: Seq[NeutralExpression]): Option[NeutralExpression] = arguments match {
     case Seq(view@E.Call(path, Seq())) if path.size > 1 && views(path.last) => Some(view)
@@ -42,7 +42,8 @@ private[vm] object DictIntrinsics extends IntrinsicTheme {
       IntrinsicSpelling(Python, Seq("dict"), Some(0), None, IntrinsicMeaning(BeIntrinsic.DictOf)(_ => Some(E.DictOf(Nil)))),
       IntrinsicSpelling(Python, Seq("dict"), Some(1), None,
         IntrinsicMeaning(BeIntrinsic.DictFrom)(arguments => Some(E.CollectionOperation(NeutralCollectionOperation.ToDict, arguments.head, Nil)))),
-      IntrinsicSpelling(Python, Seq("list"), Some(1), None, IntrinsicMeaning(BeIntrinsic.ListFrom)(listOf)))
+      IntrinsicSpelling(Python, Seq("list"), Some(1), None, 
+        IntrinsicMeaning(Set(BeIntrinsic.ListFrom, BeIntrinsic.TextCharacters).map(SharedFunction.BuiltIn(_)), listOf)))
 
   override def signature(intrinsic: BeIntrinsic, receiver: BeDataType): Option[BeFunctionSignature] = receiver match {
     case BeDataType.DictType(key, value) => Some(DictFunctionality.method(intrinsic, key, value))

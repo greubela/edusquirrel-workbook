@@ -700,6 +700,7 @@
   "Message-Intrinsic-SetSize": "set size",
   "Message-Intrinsic-SetUnion": "union of sets",
   "Message-Intrinsic-SquareRoot": "square root",
+  "Message-Intrinsic-TextCharacters": "characters of a text as a list",
   "Message-Intrinsic-TextCode": "code of a character",
   "Message-Intrinsic-TextContains": "text contains",
   "Message-Intrinsic-TextFromCode": "character of a code",

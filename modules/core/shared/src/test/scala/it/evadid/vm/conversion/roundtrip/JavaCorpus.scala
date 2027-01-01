@@ -151,6 +151,8 @@ object JavaCorpus {
     supported("last letter", main("""String s = "hello";""", "System.out.println(String.valueOf(s.charAt(s.length() - 1)));")),
     supported("concatenation with numbers", main("int n = 3;", """System.out.println("n is " + n + "!");""")),
     supportedInternal("split", main("""java.util.List<String> parts = WorkbookHelper.split("a,b", ",");""", "System.out.println(parts.size());")),
+    supportedInternal("characters", main("""java.util.List<String> letters = WorkbookHelper.characters("aÄ😀");""", "System.out.println(letters.get(2));",
+      """for (String letter : WorkbookHelper.characters("ab")) {""", "    System.out.println(letter);", "}")),
     supported("text comparison chain", main("""String a = "x";""", """System.out.println(a.equals("x") && !a.isEmpty());""")),
     unsupported("char of a text", main("""System.out.println("hello".charAt(1));"""), "charAt"),
     unsupported("string builder", main("StringBuilder b = new StringBuilder();"), "StringBuilder"),

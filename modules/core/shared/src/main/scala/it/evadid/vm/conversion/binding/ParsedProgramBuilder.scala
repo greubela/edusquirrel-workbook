@@ -182,7 +182,9 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
       })
       _ <- headReported(head, loop)
     } yield loop
-    case S.ForEach(variable, collection, loopBody, origin) => expression(collection).flatMap { items =>
+    case S.ForEach(variable, collection, loopBody, origin) => expression(collection).flatMap { iterated =>
+      // A loop over a text is one over the list of its characters, in every language.
+      val items = if iterated.staticInformationExpression.staticType == BeDataType.String then TextIntrinsics.characters(iterated) else iterated
       BeForEach.itemType(items.staticInformationExpression.staticType) match {
         // The variable of the loop's own scope, else a new one of the items' type.
         case Some(itemType) => for {
@@ -531,8 +533,8 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
       case _ => BeExpressionUnsupported(source, Some(language), UnsupportedReason.ContainsCollections)
     }
 
-  /** A new collection of `source`'s items or entries: a list or set of a list's or set's items (a dictionary's keys),
-    * a dictionary of a dictionary's entries.
+  /** A new collection of `source`'s items or entries: a list or set of a list's or set's items (a dictionary's keys), a
+    * list of a text's characters, a dictionary of a dictionary's entries.
     */
   private def copied(operation: NeutralCollectionOperation, source: BeExpression, receiver: NeutralExpression): BeExpression = {
     val target = operation.toString.stripPrefix("To").toLowerCase
@@ -542,6 +544,7 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
     (operation, source.staticInformationExpression.staticType) match {
       case (NeutralCollectionOperation.ToList, _: DictType) => DictFunctionality.call(BeIntrinsic.DictKeys, source, Nil)
       case (NeutralCollectionOperation.ToList, _: ListType | _: SetType) => ListFunctionality.from(source)
+      case (NeutralCollectionOperation.ToList, BeDataType.String) => TextIntrinsics.characters(source)
       case (NeutralCollectionOperation.ToSet, _: DictType) => SetFunctionality.from(DictFunctionality.call(BeIntrinsic.DictKeys, source, Nil))
       case (NeutralCollectionOperation.ToSet, _: ListType | _: SetType) => SetFunctionality.from(source)
       case (NeutralCollectionOperation.ToDict, _: DictType) => DictFunctionality.from(source)

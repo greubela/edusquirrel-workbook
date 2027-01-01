@@ -700,6 +700,7 @@
   "Message-Intrinsic-SetSize": "mængdens størrelse",
   "Message-Intrinsic-SetUnion": "foreningsmængde",
   "Message-Intrinsic-SquareRoot": "kvadratrod",
+  "Message-Intrinsic-TextCharacters": "tekstens tegn som liste",
   "Message-Intrinsic-TextCode": "et tegns kode",
   "Message-Intrinsic-TextContains": "tekst indeholder",
   "Message-Intrinsic-TextFromCode": "tegn for en kode",

@@ -680,6 +680,7 @@
   "Message-Intrinsic-SetSize": "taille de l’ensemble",
   "Message-Intrinsic-SetUnion": "union d’ensembles",
   "Message-Intrinsic-SquareRoot": "racine carrée",
+  "Message-Intrinsic-TextCharacters": "caractères d'un texte sous forme de liste",
   "Message-Intrinsic-TextCode": "code d'un caractère",
   "Message-Intrinsic-TextContains": "le texte contient",
   "Message-Intrinsic-TextFromCode": "caractère d'un code",

@@ -85,6 +85,7 @@ final case class ProgrammingPermissionsGrader(
       case call: BeFunctionCall if ProgrammingPermissionsGrader.isNegativeNumber(call) => Nil
       case call: BeFunctionCall if call.isOperator || call.signature.intrinsic.exists {
         case BeIntrinsic.Turtle | BeIntrinsic.Print | BeIntrinsic.PrintErr | BeIntrinsic.PrintInline | BeIntrinsic.PrintInlineErr | BeIntrinsic.FetchText => false
+        case BeIntrinsic.TextCharacters => false // What a loop over a text iterates, which the loop's permission covers.
         case _ => true // Numeric/text built-ins are operators, independently of their source spelling.
       } => forbidden(ProgramStructure.Operators)
       case _: BeSourcePlaceholder => Seq(Violation.Unfinished)
