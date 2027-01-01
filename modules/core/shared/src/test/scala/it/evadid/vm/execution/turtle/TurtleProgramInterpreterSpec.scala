@@ -43,7 +43,7 @@ class TurtleProgramInterpreterSpec extends FunSuite {
 
   test("counting loops bind their variable and unknown names default to zero") {
     assertEquals(distances("from turtle import *\nfor i in range(2, 5):\n    forward(i)"), List(2.0, 3.0, 4.0))
-    assertEquals(distances("forward(unknown + 4)"), List(4.0))
+    assertEquals(distances("from turtle import *\nforward(unknown + 4)"), List(4.0))
   }
 
   test("while loops, recursion and command counts stop at their limits") {

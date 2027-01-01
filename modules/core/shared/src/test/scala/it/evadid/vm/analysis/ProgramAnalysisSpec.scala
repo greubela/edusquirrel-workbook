@@ -22,8 +22,8 @@ class ProgramAnalysisSpec extends FunSuite {
   }
 
   test("a run goes as far as the program does: Java's unsupported and unreadable parts raise where it reaches them (D7)") {
-    val source = "class Base {}\nclass Bad implements Runnable {}\nclass Main {\n  static void main(String[] args) {\n    forward(10);\n" +
-      "    System.out.println(args);\n    x +;\n    forward(20);\n  }\n}"
+    val source = "class Base {}\nclass Bad implements Runnable {}\nclass Main {\n  static void main(String[] args) {\n    Turtle.forward(10);\n" +
+      "    System.out.println(args);\n    x +;\n    Turtle.forward(20);\n  }\n}"
     val python = ProgramAnalysis.of(ProgramFixtures.java(source)).python.map(_.map(_.text).mkString)
     assert(python.isRight, python)
     val written = python.toOption.get
@@ -35,12 +35,12 @@ class ProgramAnalysisSpec extends FunSuite {
     // An unsupported class raises once it is constructed.
     assert(written.contains("class Bad:\n    def __init__(self, *args, **kwargs):\n        _eva_not_supported(\"class Bad implements Runnable {}\")"), written)
     // A program without such parts is written as before.
-    val plain = ProgramAnalysis.of(ProgramFixtures.java("class Main { static void main(String[] a) { forward(1); } }")).python.map(_.map(_.text).mkString)
+    val plain = ProgramAnalysis.of(ProgramFixtures.java("class Main { static void main(String[] a) { Turtle.forward(1); } }")).python.map(_.map(_.text).mkString)
     assert(plain.exists(!_.contains("EvaNotSupported")), plain)
   }
 
   test("the static run also goes up to source it cannot read, and stops there (D7)") {
-    val source = "public class Main {\n  public static void main(String[] args) {\n    forward(50);\n    int y = = ;\n    forward(20);\n  }\n}"
+    val source = "public class Main {\n  public static void main(String[] args) {\n    Turtle.forward(50);\n    int y = = ;\n    Turtle.forward(20);\n  }\n}"
     val run = it.evadid.vm.execution.ProgramRun.of(ProgramFixtures.java(source),
       it.evadid.vm.execution.ProgramRunRequest())
     assertEquals(run.turtleCommands.map(_.args), List(Seq(50.0)))

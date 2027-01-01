@@ -177,7 +177,7 @@ class PythonToParsedSpec extends FunSuite {
   test("subscripts read items; chained calls and walrus expressions stay explicit") {
     val evaluated = parse("from turtle import *\nforward(items[0])\nmake().draw(1)\nprint((n := 3))\nwalker.legs[0].move()\n").collect { case S.Evaluate(e, _) => e }
     evaluated.head match {
-      case E.Call(Seq("forward"), Seq(E.Index(E.Name("items"), E.Literal("0"), _, true))) => ()
+      case E.Call(Seq("turtle", "forward"), Seq(E.Index(E.Name("items"), E.Literal("0"), _, true))) => ()
       case other => fail(s"Unexpected $other")
     }
     assert(evaluated.exists {

@@ -105,9 +105,7 @@ class DependencySpec extends FunSuite {
     val python = ProgramFixtures.python("from web import fetch_text\npage = fetch_text(\"https://example.org\")\nprint(page)")
     assertEquals(intrinsics(python), Set(BeIntrinsic.FetchText, BeIntrinsic.Print))
     val printedPython = python.toBeExpression.toPythonCode
-    assert(printedPython.contains("def fetch_text(url: str) -> str:"), printedPython)
-    assert(printedPython.contains("urllib.request.urlopen(url)"), printedPython)
-    assertEquals(userDefinitions(ProgramFixtures.python(printedPython)), Set.empty[String], "the helper is library code")
+    assert(!printedPython.contains("def fetch_text") && printedPython.contains("import web\n") && printedPython.contains("web.fetch_text(\"https://example.org\")"), printedPython)
     val java = python.toJavaCode
     assert(!java.contains("class Web") && java.contains("Web.fetchText(\"https://example.org\")"), java)
     assert(python.toJavaState.availableDependencies.exists(dependency => dependency.delivered(Java).exists(_.text.contains("class Web {"))),
@@ -119,7 +117,7 @@ class DependencySpec extends FunSuite {
     val snap = python.toSnapXml
     assert(snap.contains("""<block s="reportURL">"""), snap)
     assert(snap.contains("""<block s="bubble">"""), snap)
-    assertEquals(ProgrammingState.fromRaw(snap, SnapLanguage, KnownDependencies.libraries).toPythonCode.linesIterator.count(_.contains("fetch_text(")), 2)
+    assertEquals(ProgrammingState.fromRaw(snap, SnapLanguage, KnownDependencies.libraries).toPythonCode.linesIterator.count(_.contains("fetch_text(")), 1)
   }
 
   test("standard output and the error stream convert to Python and to Snap's say and think bubbles") {

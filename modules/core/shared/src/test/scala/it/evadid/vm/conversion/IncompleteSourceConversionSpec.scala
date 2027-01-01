@@ -51,7 +51,7 @@ class IncompleteSourceConversionSpec extends FunSuite {
     Case("Python open string", ProgramFixtures.python("from turtle import *\n\nprint(\"hello)\nforward(3)\n"), "print(\"hello)", unparsable, 3, 1),
     Case("Python unfinished method body", ProgramFixtures.python("from turtle import *\n\nclass A:\n    def m(self):\n        forward(\nforward(1)\n"),
       "forward(", unparsable, 5, 9),
-    Case("Python import", ProgramFixtures.python("from turtle import *\nforward(1)\nimport os\n"), "import os", unsupported, 2, 1),
+    Case("Python import", ProgramFixtures.python("from turtle import *\nforward(1)\nimport os\n"), "import os", unsupported, 3, 1),
     Case("Python try statement", ProgramFixtures.python("from turtle import *\n\ntry:\n    forward(1)\nexcept ValueError:\n    pass\n"), "try:", unsupported, 3, 1),
     Case("Python default parameter value", ProgramFixtures.python("from turtle import *\n\ndef side(length=10):\n    forward(length)\n\nside()\n"),
       "def side(", unsupported, 3, 1, "Default parameter values"),
@@ -147,16 +147,13 @@ class IncompleteSourceConversionSpec extends FunSuite {
     assert(info.executionStatus.toString.contains("cannot run"), info.executionStatus.toString)
   }
 
-  test("every turtle import spelling is the library; an aliased import is reported, not skipped") {
+  test("every turtle import spelling is the library") {
     Seq("from turtle import *\nforward(10)\n", "import turtle\nturtle.forward(10)\n", "from turtle import forward\nforward(10)\n",
-      "from turtle import *\nforward(10)\nimport turtle\n").foreach { source =>
+      "from turtle import *\nforward(10)\nimport turtle\n", "import turtle as t\nt.forward(10)\n", "from turtle import forward as step\nstep(10)\n").foreach { source =>
       val state = ProgramFixtures.python(source)
       assertEquals(drawing(state).flatMap(_.args), List(10.0), source)
       assert(!ProgrammingStateConverter.convertToLanguage(state, Java).losesFunctionality, source)
     }
-    val aliased = ProgramFixtures.python("import turtle as t\nt.forward(10)\n")
-    assert(ProgrammingStateConverter.convertToLanguage(aliased, Java).losesFunctionality)
-    assert(aliased.toBeExpression.startupTurtleRun.executionStatus.toString.contains("cannot run"))
   }
 
   test("empty Snap projects convert without treating block containers as commands") {

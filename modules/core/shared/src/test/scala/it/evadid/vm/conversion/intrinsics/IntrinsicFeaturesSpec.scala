@@ -102,7 +102,7 @@ class IntrinsicFeaturesSpec extends FunSuite {
   }
 
   test("numeric text and math results can drive the turtle through every route") {
-    val source = ProgramFixtures.python("import math\nforward(len('  Ab c  '.strip()))\nforward(math.pi)\nforward(math.floor(-2.5 + 0.5))\n").toBeExpression
+    val source = ProgramFixtures.python("from turtle import *\nimport math\nforward(len('  Ab c  '.strip()))\nforward(math.pi)\nforward(math.floor(-2.5 + 0.5))\n").toBeExpression
     for language <- Seq(Python, Java, SnapLanguage) do {
       val state = ProgrammingStateConverter.convertToLanguage(source, language).toOption.getOrElse(fail(s"No $language state"))
       assertEquals(drawing(state).flatMap(_.args), List(4.0, math.Pi, -2.0))

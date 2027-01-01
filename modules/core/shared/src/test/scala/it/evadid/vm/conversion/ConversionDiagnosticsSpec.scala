@@ -12,7 +12,7 @@ import munit.FunSuite
 
 class ConversionDiagnosticsSpec extends FunSuite {
   test("conversion failures retain diagnostic categories and positions as values") {
-    val result = ProgrammingStateConverter.convertToLanguage(ProgramFixtures.java("class Main {\n public static void main(String[] args) {\n forward(;\n }\n}"), Python)
+    val result = ProgrammingStateConverter.convertToLanguage(ProgramFixtures.java("class Main {\n public static void main(String[] args) {\n Turtle.forward(;\n }\n}"), Python)
     assertEquals(result.toOption, None)
     assert(result.losesFunctionality)
     val error = result.failure.getOrElse(fail("the failure is reported"))
@@ -82,7 +82,7 @@ class ConversionDiagnosticsSpec extends FunSuite {
       PipelineLayer.BeExpression -> Vector("whole-literal-to-decimal-literal", "conversion-to-own-type-left-out", "class-name-capitalized", "java-counting-loop-bound",
         "java-widening-cast-left-out", "java-whole-division-written-otherwise", "java-empty-check-to-comparison", "java-override-written", "java-super-constructor-written")))
     assertEquals(ProgrammingStateConverter.readingPatterns(Python).head.patterns.map(_.id.value),
-      Vector("python-augmented-assignment", "python-comparison-chain", "python-f-string-to-concatenation", "python-redundant-parentheses-left-out", "python-remove-main-guard", "python-print-to-error-stream",
+      Vector("python-augmented-assignment", "python-comparison-chain", "python-f-string-to-concatenation", "python-redundant-parentheses-left-out", "python-remove-main-guard", "python-imported-names-in-full", "python-print-to-error-stream",
         "python-method-without-self-is-static"))
     assertEquals(ProgrammingStateConverter.readingPatterns(SnapLanguage).map(layer => layer.layer -> layer.patterns.map(_.id.value)), Vector(
       PipelineLayer.Normalized -> Vector("snap-variable-getter"),
@@ -107,7 +107,7 @@ class ConversionDiagnosticsSpec extends FunSuite {
       "snap-unsupported-block" -> true, "snap-green-flag-scripts-in-order" -> true, "intrinsics-read-snap" -> true,
       "neutral-while-to-counting-for" -> true, "whole-literal-to-decimal-literal" -> true, "conversion-to-own-type-left-out" -> true,
       "class-name-capitalized" -> true, "python-variable-type-written" -> true, "python-signature-types-written" -> true,
-      "python-attribute-type-written" -> true, "python-position-written-with-length" -> true))
+      "python-attribute-type-written" -> true, "python-position-written-with-length" -> true, "python-imported-names-in-full" -> true))
     val applied = ProgrammingStateConverter.convertToLanguage(
         ProgrammingState.fromRaw("class Main {\n  public static void main(String[] args) {\n    int i = 0;\n    i++;\n  }\n}", Java), Python)
       .appliedPatterns.filter(_.patternId.value.startsWith("java-"))
@@ -127,8 +127,8 @@ class ConversionDiagnosticsSpec extends FunSuite {
   }
 
   test("a Java for loop that does not count is reported where it stands as the while loop it becomes") {
-    val source = ProgramFixtures.java("class Main {\n  public static void main(String[] args) {\n    for (int i = 0; i != 3; i++) {\n      forward(10);\n    }\n" +
-      "    for (int j = 0; j < 3; j++) {\n      forward(10);\n    }\n  }\n}")
+    val source = ProgramFixtures.java("class Main {\n  public static void main(String[] args) {\n    for (int i = 0; i != 3; i++) {\n      Turtle.forward(10);\n    }\n" +
+      "    for (int j = 0; j < 3; j++) {\n      Turtle.forward(10);\n    }\n  }\n}")
     val python = ProgrammingStateConverter.convertToLanguage(source, Python)
     val reading = python.appliedPatterns.filter(_.patternId.value == "java-non-counting-for-to-while")
     assertEquals(reading.map(applied => applied.relevant -> applied.location.map(_.span.startLine)), Vector(true -> Some(3)), "only the loop that does not count")

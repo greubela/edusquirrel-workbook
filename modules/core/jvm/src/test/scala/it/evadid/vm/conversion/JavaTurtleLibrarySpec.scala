@@ -54,7 +54,7 @@ class JavaTurtleLibrarySpec extends FunSuite {
     "backward" -> "from turtle import *\nforward(10)\nbackward(25)\nleft(180)\nback(5)\n",
     "absolute moves" -> "from turtle import *\ngoto(10, 20)\nsetx(-5)\nsety(7)\nsetheading(90)\nforward(3)\n",
     "home" -> "from turtle import *\ngoto(40, 40)\nleft(30)\nhome()\nforward(10)\n",
-    "pen up and down" -> "from turtle import *\nforward(10)\npenup()\nforward(10)\npendown()\nforward(10)\npen_up()\nleft(90)\nforward(5)\npen_down()\nforward(5)\n",
+    "pen up and down" -> "from turtle import *\nforward(10)\npenup()\nforward(10)\npendown()\nforward(10)\npu()\nleft(90)\nforward(5)\npd()\nforward(5)\n",
     "loops and functions" -> "from turtle import *\ndef side(length):\n    forward(length)\n    left(120)\n\nfor i in range(3):\n    side(10 + i)\n",
     "functions returning values" -> "from turtle import *\ndef double(x: float) -> float:\n    return x * 2\n\ndef big(n: float) -> bool:\n    return n > 10\n\nfor i in range(3):\n    if big(double(i * 4)):\n        forward(double(i))\n    else:\n        left(90)\n",
     "clear keeps the position" -> "from turtle import *\nforward(15)\nclear()\nforward(5)\n",

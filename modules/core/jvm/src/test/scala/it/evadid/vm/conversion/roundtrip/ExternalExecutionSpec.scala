@@ -40,7 +40,7 @@ class ExternalExecutionSpec extends FunSuite {
     }
 
   /** The programs' outputs by name, every program run as `__main__` of its own fresh module in one interpreter by a
-    * runner that captures each program's output, as `runJava` does.
+    * runner that captures each program's output, as `runJava` does. The library files they import stand beside them.
     */
   private def runPython(programs: Seq[(String, String)]): Map[String, Output] = if programs.isEmpty then Map.empty else {
     val root = Files.createTempDirectory(directory, "python")
@@ -49,6 +49,7 @@ class ExternalExecutionSpec extends FunSuite {
       Files.writeString(file, source, UTF_8)
       file.toString
     }
+    LibraryFilesUsed.delivered(programs.map(_._2), Python).foreach(file => Files.writeString(root.resolve(s"${file.name}.py"), file.text, UTF_8))
     val runner = root.resolve("runner.py")
     Files.writeString(runner,
       """import contextlib, io, os, sys, traceback, types

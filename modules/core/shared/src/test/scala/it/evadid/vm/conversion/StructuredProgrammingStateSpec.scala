@@ -35,8 +35,8 @@ class StructuredProgrammingStateSpec extends FunSuite {
   private val java =
     """class Main {
       | static int x = 100;
-      | static void doSomething() { forward(20); forward(20); forward(20); }
-      | static void main(String[] unusableArgs) { doSomething(); forward(x); }
+      | static void doSomething() { Turtle.forward(20); Turtle.forward(20); Turtle.forward(20); }
+      | static void main(String[] unusableArgs) { doSomething(); Turtle.forward(x); }
       |}
       |""".stripMargin
 
@@ -132,7 +132,7 @@ class StructuredProgrammingStateSpec extends FunSuite {
     val state = ProgramFixtures.java("class Outer { void f() { class Inner { Object data; } } }")
     assertEquals(state.definedClasses.keySet, Set(name("Outer")))
     assert(state.definedClasses(name("Outer")).contains("class Inner"))
-    val draft = "class Main { static void main(String[] args) { forward(\n\t "
+    val draft = "class Main { static void main(String[] args) { Turtle.forward(\n\t "
     assertEquals(ProgramFixtures.java(draft).toString, draft.trim)
     assertEquals(ProgramFixtures.java(draft).definedClasses.keySet, Set(name("Main")))
   }
@@ -155,12 +155,12 @@ class StructuredProgrammingStateSpec extends FunSuite {
 
   test("structured states read unfinished code through the pipeline's first step") {
     // Unclosed strings, comments and blocks run to the end instead of failing.
-    assertEquals(ProgramFixtures.java("class Open { void draw() { forward(\"x").definedClasses.keySet, Set(name("Open")))
+    assertEquals(ProgramFixtures.java("class Open { void draw() { Turtle.forward(\"x").definedClasses.keySet, Set(name("Open")))
     assertEquals(ProgramFixtures.python("def f(a,\n      b):\n    return (a +\n  b)\nx = 1").mainScript.linesIterator.next(), "def f(a,")
   }
 
   test("loose Java code is a snippet of main: methods become static Main members, declarations locals of main") {
-    val loose = "int y = 100; static int x = 100; void draw() { forward(x); } draw(); forward(y);"
+    val loose = "int y = 100; static int x = 100; void draw() { Turtle.forward(x); } draw(); Turtle.forward(y);"
     val state = ProgramFixtures.java(loose)
     assertEquals(state.toString, loose, "the text stays as written")
     assertEquals(state.definedClasses.keySet, Set(name("Main")))
@@ -192,7 +192,7 @@ class StructuredProgrammingStateSpec extends FunSuite {
   }
 
   test("a class with static and instance members keeps both: static fields are the class's own variables") {
-    val source = ProgramFixtures.java("class Shape { int distance = 10; static int angle = 90; Shape() { forward(5); } void draw() { forward(20); } }")
+    val source = ProgramFixtures.java("class Shape { int distance = 10; static int angle = 90; Shape() { Turtle.forward(5); } void draw() { Turtle.forward(20); } }")
     val python = source.toPythonState.toString
     assert(python.contains("class Shape:") && python.contains("    angle: ClassVar[int] = 90") && python.contains("    distance: int = 10"), python)
     val shape = source.toBeExpression.expression.subtree.collectFirst { case owner: BeDefineClass => owner }.get
@@ -260,7 +260,7 @@ class StructuredProgrammingStateSpec extends FunSuite {
   }
 
   test("loose Java control flow becomes startup, not a static method declaration") {
-    val state = ProgramFixtures.java("if (true) { forward(12); }")
+    val state = ProgramFixtures.java("if (true) { Turtle.forward(12); }")
     assert(!state.toString.contains("static if"), state.toString)
     assertEquals(distances(state), List(12.0))
   }

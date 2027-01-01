@@ -22,7 +22,7 @@ class ReadIntrinsicCallsSpec extends FunSuite {
     assertEquals(read(Java, S.Evaluate(E.Call(Seq("Math", "floor"), Seq(E.Binary(NeutralOperator.Divide, a, b))))),
       Seq(S.Evaluate(E.Binary(NeutralOperator.FloorDivide, a, b))))
     assertEquals(read(Java, S.Evaluate(E.Call(Seq("Integer", "parseInt"), Seq(a)))), Seq(S.Evaluate(E.Call(Seq("int"), Seq(a)))))
-    assertEquals(read(Python, S.Evaluate(E.Call(Seq("math", "sqrt"), Seq(a)))), Seq(S.Evaluate(E.Call(Seq("sqrt"), Seq(a)))))
+    assertEquals(read(Python, S.Evaluate(E.Call(Seq("math", "sqrt"), Seq(a)))), Seq(S.Evaluate(E.Call(Seq("math", "sqrt"), Seq(a)))))
     // Spellings belong to their language.
     assertEquals(read(Python, S.Evaluate(E.Call(Seq("Math", "pow"), Seq(a, b)))), Seq(S.Evaluate(E.Call(Seq("Math", "pow"), Seq(a, b)))))
   }
@@ -48,13 +48,13 @@ class ReadIntrinsicCallsSpec extends FunSuite {
     assertEquals(read(Python, S.Assign("len", None, a), S.Assign("len_", None, b), S.Evaluate(E.Name("len"))),
       Seq(S.Assign("len__", None, a), S.Assign("len_", None, b), S.Evaluate(E.Name("len__"))))
     // Console output's and the conversions' names are the built-in's in every language.
-    val println = S.FunctionDef("println", Nil, None, Nil, NeutralFunctionKind.Function)
-    assertEquals(read(Java, println, S.Evaluate(E.Call(Seq("println"), Nil))),
-      Seq(println.copy(name = "println_"), S.Evaluate(E.Call(Seq("println_"), Nil))))
+    val print = S.FunctionDef("print", Nil, None, Nil, NeutralFunctionKind.Function)
+    assertEquals(read(Java, print, S.Evaluate(E.Call(Seq("print"), Nil))),
+      Seq(print.copy(name = "print_"), S.Evaluate(E.Call(Seq("print_"), Nil))))
     val str = S.FunctionDef("str", Nil, None, Nil, NeutralFunctionKind.Function)
     assertEquals(read(AppLanguage.SnapLanguage, str), Seq(str.copy(name = "str_")))
-    // A variable named like a constant stays the program's (Python's `pi`).
-    assertEquals(read(Python, S.Assign("pi", None, a), S.Evaluate(E.Name("pi"))), Seq(S.Assign("pi_", None, a), S.Evaluate(E.Name("pi_"))))
+    // A variable named like a constant stays the program's (`pi`, as the constant is `math.pi`).
+    assertEquals(read(Python, S.Assign("pi", None, a), S.Evaluate(E.Name("pi"))), Seq(S.Assign("pi", None, a), S.Evaluate(E.Name("pi"))))
   }
 
   test("a class's method keeps a built-in's name and leaves the spelling the built-in, the class's own name is renamed") {

@@ -182,10 +182,10 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
     Option.when(SharedOperations.meaning(AppLanguage.SnapLanguage, Seq(selector), arguments, Set.empty).nonEmpty)(Right(E.Call(Seq(selector), arguments)))
   }
 
-  /** A custom block's call: the program's own block of that spec. */
+  /** A custom block's call: the program's own block of that spec, else the library block of that name. */
   private def customCall(block: CustomBlockCall): Either[NeutralStatement, NeutralExpression] = {
     val name = SnapCustomBlockRules.functionName(block.semanticSpec)
-    val signature = signatures.getOrElse((name, block.inputs.size), SnapBlockSignature(Seq(name), block.inputs.map(_ => false)))
+    val signature = signatures.getOrElse((name, block.inputs.size), SnapBlockSignature(SnapIntrinsicBlocks.path(name).getOrElse(Seq(name)), block.inputs.map(_ => false)))
     // A missing input is an empty slot; extra inputs have no parameter.
     val arguments = signature.numericSlots.zipWithIndex.map { (numeric, index) => input(block.inputs.lift(index).getOrElse(Literal("")), numeric) }
     if name == "list_remove_at" && arguments.size == 2 then Right(E.ListOperation(NeutralListOperation.RemoveAt, arguments.head, arguments.tail))

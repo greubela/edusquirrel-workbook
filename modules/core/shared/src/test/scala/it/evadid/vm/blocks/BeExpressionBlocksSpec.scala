@@ -19,7 +19,7 @@ class BeExpressionBlocksSpec extends FunSuite {
   override def afterAll(): Unit = FlowchartTestPlatform.cleanup()
 
   private val program = ReadText.pythonProgram(
-    """import turtle
+    """from turtle import *
       |# draw
       |x = 3
       |for _ in range(4):

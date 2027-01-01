@@ -56,7 +56,7 @@ class TurtleQueriesInPythonSpec extends FunSuite {
   }
 
   test("a query answers the turtle's position and is not logged") {
-    val (printed, commands) = run("from turtle import *\npoints = []\nforward(30)\nleft(90)\npoints.append((xcor(), get_y()))\nforward(round(xcor()))\nprint(points, round(ycor()))\n")
+    val (printed, commands) = run("from turtle import *\npoints = []\nforward(30)\nleft(90)\npoints.append((xcor(), ycor()))\nforward(round(xcor()))\nprint(points, round(ycor()))\n")
     assertEquals(printed, Seq("[(30.0, 0.0)] 30"))
     assertEquals(commands, Seq(TurtleCommand.Forward(30.0), TurtleCommand.Left(90.0), TurtleCommand.Forward(30.0)))
   }

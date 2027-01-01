@@ -69,7 +69,7 @@ class TurtleCommandExecutionInfoSpec extends FunSuite {
   }
 
   test("aliases share canonical identities in source and execution") {
-    val result = analyze("from turtle import *\nturn(90)\nright(45)\npenup()\nup()\npendown()")
+    val result = analyze("from turtle import *\nrt(90)\nright(45)\npenup()\nup()\npendown()")
     val right: TurtleCommand[Double] = TurtleCommand.Right(0.0)
     val penUp: TurtleCommand[Double] = TurtleCommand.PenUp
     assertEquals(result.nrOfCommandExecutedIgnoreParameter(right), 2)
@@ -108,7 +108,7 @@ class TurtleCommandExecutionInfoSpec extends FunSuite {
   }
 
   test("arithmetic source expressions are not silently treated as literal arguments") {
-    val result = analyze("forward(5 + 5)")
+    val result = analyze("from turtle import *\nforward(5 + 5)")
     assertEquals(result.nrOfCommandExecuted(forward(10)), 1)
     assertEquals(result.nrOfLiteralCommandInCode(forward(10)), 0)
     assertEquals(result.nrOfUnresolvedCommandSitesInCode(forward(10)), 1)
@@ -139,8 +139,8 @@ class TurtleCommandExecutionInfoSpec extends FunSuite {
     assertEquals(limited.executionStatus, ExecutionOutcome.LimitExceeded)
     assertEquals(limited.executedTurtleCommandsInOrder, List(forward(1)))
     assertEquals(limited.turtleCommandSitesInCodeOrder.size, 2)
-    assertEquals(analyze("forward(1)", ExecutionLimits(maxCommands = 1)).completedCommands, List(forward(1)))
-    assertEquals(analyze("forward(1)", ExecutionLimits(maxCommands = 0)).executionStatus, ExecutionOutcome.LimitExceeded)
+    assertEquals(analyze("from turtle import *\nforward(1)", ExecutionLimits(maxCommands = 1)).completedCommands, List(forward(1)))
+    assertEquals(analyze("from turtle import *\nforward(1)", ExecutionLimits(maxCommands = 0)).executionStatus, ExecutionOutcome.LimitExceeded)
   }
 
   test("large repeats and empty recursive calls terminate at execution limits") {
@@ -153,7 +153,7 @@ class TurtleCommandExecutionInfoSpec extends FunSuite {
   }
 
   test("cancelled runs still expose their source occurrences") {
-    val result = staticTurtleRun(expression("forward(10)"), isCancelled = () => true)
+    val result = staticTurtleRun(expression("from turtle import *\nforward(10)"), isCancelled = () => true)
     assertEquals(result.executionStatus, ExecutionOutcome.Cancelled)
     assertEquals(result.executedTurtleCommandsInOrder, Nil)
     assertEquals(result.nrOfLiteralCommandInCode(forward(10)), 1)

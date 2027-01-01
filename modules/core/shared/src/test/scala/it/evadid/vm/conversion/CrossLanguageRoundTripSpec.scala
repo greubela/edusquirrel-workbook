@@ -383,7 +383,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
       |def step(factor):
       |    forward((side + gap) * factor - gap / 2)
       |step(2)
-      |turn_right((side % 7) * 10 + 5)
+      |right((side % 7) * 10 + 5)
       |side = side * 2 - (gap - 5) * 3
       |step((side - gap) / (gap + 10))
       |""".stripMargin
@@ -514,13 +514,13 @@ class CrossLanguageRoundTripSpec extends FunSuite {
         |    forward(length)
         |    count = count + 1
         |for i in range(2):
-        |    turn_right(90)
+        |    right(90)
         |if length > 5:
         |    forward(1)
         |if count == 2:
         |    forward(2)
         |else:
-        |    turn_left(30)
+        |    left(30)
         |if length < 5:
         |    forward(3)
         |elif length < 20:
@@ -552,7 +552,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
         |for size in range(10, 0, -3):
         |    forward(size)
         |for angle in range(0, 50, 20):
-        |    turn_right(angle)
+        |    right(angle)
         |""".stripMargin
     val expected = Seq(forward(10), forward(7), forward(4), forward(1), right(0), right(20), right(40))
     assertRoundTripsFromEachLanguage(ProgramFixtures.python(python), Some(expected))
@@ -819,7 +819,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
         |    print(" 3.5 " + label)
         |    print(text)
         |main()""".stripMargin)
-    assertEquals(reports, Vector("python-redundant-parentheses-left-out@11", "python-redundant-parentheses-left-out@23", "snap-program-variables-start-with-value"))
+    assertEquals(reports, Vector("python-redundant-parentheses-left-out@12", "python-redundant-parentheses-left-out@24", "python-imported-names-in-full@1", "snap-program-variables-start-with-value"))
   }
 
   test("a Java program comes back from saved Snap with each change reported at its line, its class members' comments and operators without redundant parentheses") {
@@ -897,7 +897,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
         |        Turtle.forward(heading());
         |    }
         |}""".stripMargin)
-    assertEquals(reportedPatterns(java), Vector("java-loop-variable-kept"))
+    assertEquals(reportedPatterns(java), Vector("python-imported-names-in-full@1", "java-loop-variable-kept"))
     assert(java.messages.exists(_.message.getInLanguage(AppLanguage.English).contains("heading")), java.messages)
   }
 

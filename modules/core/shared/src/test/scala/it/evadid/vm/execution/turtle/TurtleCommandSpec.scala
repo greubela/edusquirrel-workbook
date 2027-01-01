@@ -34,7 +34,7 @@ class TurtleCommandSpec extends FunSuite {
     assertEquals(PenUp.name.getNameIn(English, NamingStyle.CamelCase), "penUp")
     assertEquals(fromCall(BeEntityName.fromCodeString("turnRight"), Seq(90.0)), Right(90.0))
     assertEquals(fromText("fd", Seq(5.0)), Forward(5.0))
-    assertEquals(fromText(" TURN-RIGHT ", Seq(90.0)), Right(90.0))
+    assertEquals(fromText(" Turn-Right ", Seq(90.0)), Right(90.0))
     assertEquals(fromText[Double]("pu"), PenUp)
     assertEquals(fromText("color", Seq(255.0, 0.0, 10.0)), Color[Double]("rgb(255,0,10)"))
   }

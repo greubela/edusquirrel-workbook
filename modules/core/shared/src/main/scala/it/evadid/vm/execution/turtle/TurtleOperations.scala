@@ -222,8 +222,9 @@ object TurtleOperations {
 
   private val byName: Map[String, TurtleOperation] = operations.map(operation => operation.name -> operation).toMap
 
-  private val byWrittenName: Map[String, TurtleOperation] =
-    operations.flatMap(operation => operation.writtenNames.map(_ -> operation)).toMap
+  /** The operations by their written names, also as an entity name reads them (`turn_right` for `turnRight`). */
+  private val byWrittenName: Map[String, TurtleOperation] = operations.flatMap(operation => operation.writtenNames
+    .flatMap(name => Seq(name, BeEntityName.fromCodeString(name).universalInterpretation())).map(_ -> operation)).toMap
 
   /** The operation a configuration, a recorded call or a grader names: by any name a language has for it, alone or after
     * `turtle` or `Turtle`. Programs' calls are read by each language's own names

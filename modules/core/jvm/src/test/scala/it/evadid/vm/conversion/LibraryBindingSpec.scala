@@ -3,7 +3,7 @@ package it.evadid.vm.conversion
 import it.evadid.workbook.interactions.programming.{ProgrammingEditorConfig, ProgrammingExercise}
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
-import it.evadid.vm.code.defining.{BeDependency, BeIntrinsic}
+import it.evadid.vm.code.defining.{BeDependency, BeIntrinsic, BeUnknownDependency}
 import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.state.*
@@ -20,6 +20,10 @@ class LibraryBindingSpec extends FunSuite {
 
   private def unknown(state: ProgrammingState) = state.toBeExpression.unknownDependency
 
+  /** The unknown modules' and classes' functions, by their full names. */
+  private def methods(dependency: BeUnknownDependency): Seq[String] =
+    dependency.rootClasses.flatMap(owner => owner.methods.map(method => s"${owner.name.spelling()}.${method.signature.name.spelling()}"))
+
   private def python(text: String, dependencies: Set[BeDependency]) = ProgrammingState.fromRaw(text, Python, dependencies)
 
   test("calls into libraries the state depends on bind to them; other library calls become unknown") {
@@ -28,10 +32,9 @@ class LibraryBindingSpec extends FunSuite {
     assertEquals(unknown(python(text, KnownDependencies.libraries)), None)
     val turtleOnly = python(text, Set(turtle))
     assertEquals(intrinsics(turtleOnly), Set(BeIntrinsic.Turtle, BeIntrinsic.Print))
-    assertEquals(unknown(turtleOnly).get.definedFunctions.map(_.signature.name.spelling()).toSet, Set("fetch_text"))
-    // Text read without a context depends on nothing: `forward` is an unknown function.
-    assertEquals(unknown(ProgrammingState.fromRaw("from turtle import *\n\nforward(10)\n", Python)).get.definedFunctions.map(_.signature.name.spelling()),
-      List("forward"))
+    assertEquals(unknown(turtleOnly).toSeq.flatMap(methods), Seq("web.fetch_text"))
+    // Text read without a context depends on nothing: `turtle.forward` is an unknown function.
+    assertEquals(unknown(ProgrammingState.fromRaw("from turtle import *\n\nforward(10)\n", Python)).toSeq.flatMap(methods), Seq("turtle.forward"))
   }
 
   test("Java turtle calls follow the state's dependencies with their written paths") {

@@ -29,7 +29,7 @@ class ConversionAnalysisSpec extends FunSuite {
     """class Main {
       |  static void draw(int size) {
       |    size += 2;
-      |    forward(size);
+      |    Turtle.forward(size);
       |  }
       |  static void draw() {
       |    draw(1);
@@ -44,7 +44,7 @@ class ConversionAnalysisSpec extends FunSuite {
     """class Main {
       |  static void draw(int size) {
       |    size += 2;
-      |    forward(size);
+      |    Turtle.forward(size);
       |  }
       |}""".stripMargin, Java)
 
@@ -111,7 +111,7 @@ class ConversionAnalysisSpec extends FunSuite {
 
   test("patterns whose change is not relevant are no changes: a Java program reading needs only to move its main methods has none") {
     val mains = state("class Main {\n  static int count = 0;\n\n  static void step() {\n    count = count + 1;\n  }\n\n" +
-      "  public static void main(String[] args) {\n    step();\n    forward(count);\n  }\n}", Java)
+      "  public static void main(String[] args) {\n    step();\n    Turtle.forward(count);\n  }\n}", Java)
     val applied = ProgrammingStateConverter.read(mains).orThrow.appliedPatterns
     assertEquals(applied.map(pattern => pattern.patternId.value -> pattern.relevant).distinct,
       Vector("java-move-main-methods-to-global-code" -> false), "the reading's step diagnostics keep the applications")
@@ -140,20 +140,20 @@ class ConversionAnalysisSpec extends FunSuite {
     val sameArity = state("class Main {\n  static void draw(int size) { }\n  static void draw(double size) { }\n}", Java)
     assert(ProgrammingStateConverter.conversionAnalysis(sameArity, Seq(Python)).targets(Python).isInstanceOf[Consequence.Blocked],
       "overloads with as many parameters have no shared form")
-    val unreadable = state("class Main {\n public static void main(String[] args) {\n forward(;\n }\n}", Java)
+    val unreadable = state("class Main {\n public static void main(String[] args) {\n Turtle.forward(;\n }\n}", Java)
     ProgrammingStateConverter.conversionAnalysis(unreadable, Seq(Python)).targets(Python) match {
       case Consequence.Blocked(errors) =>
         // The program's own error blocks it, where it is.
         assertEquals(errors.map(error => (error.kind, error.startLine)), Vector((DiagnosticKind.Unreadable, 3)), errors)
       case other => fail(s"unreadable code blocks the conversion: $other")
     }
-    val plain = state("from turtle import *\nforward(10)\n", Python)
+    val plain = state("import turtle\nturtle.forward(10)\n", Python)
     assertEquals(ProgrammingStateConverter.conversionAnalysis(plain, Seq(Python, EvaLanguage)).targets,
       Map[ProgrammingLanguage, Consequence](Python -> Consequence.Unchanged, EvaLanguage -> Consequence.Unchanged))
   }
 
   test("a switch's consequence, for the notices row, is the consequence its tab showed before") {
-    val java = state("class Main {\n  static void draw(int n) {\n    n++;\n    forward(n);\n  }\n}", Java)
+    val java = state("class Main {\n  static void draw(int n) {\n    n++;\n    Turtle.forward(n);\n  }\n}", Java)
     val result = ProgrammingStateConverter.convertToLanguage(java, Python)
     assertEquals(ProgrammingStateConverter.consequence(java, result),
       ProgrammingStateConverter.conversionAnalysis(java, Seq(Python)).targets(Python))
@@ -179,7 +179,7 @@ class ConversionAnalysisSpec extends FunSuite {
     import upickle.default.{read, write}
     val analysis = ProgrammingStateConverter.conversionAnalysis(convertible, Seq(Java, Python, EvaLanguage))
     assertEquals(read[ConversionAnalysis](write(analysis)), analysis)
-    val blocked = ProgrammingStateConverter.conversionAnalysis(state("class Main {\n void f() {\n forward(;\n }\n}", Java), Seq(Python))
+    val blocked = ProgrammingStateConverter.conversionAnalysis(state("class Main {\n void f() {\n Turtle.forward(;\n }\n}", Java), Seq(Python))
     assertEquals(read[ConversionAnalysis](write(blocked)), blocked)
     assert(write(analysis).contains("\"changes\""), write(analysis))
   }
