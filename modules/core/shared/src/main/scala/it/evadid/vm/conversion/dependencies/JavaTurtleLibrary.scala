@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.dependencies
 
-import it.evadid.vm.execution.turtle.{TurtleMethod, TurtleOperations}
+import it.evadid.vm.execution.turtle.{TurtleMethod, TurtleOperations, TurtlePathBuilder}
 import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
 import it.evadid.vm.conversion.layer.SourceText.indent
 import it.evadid.core.datastructures.language.AppLanguage.English
@@ -35,7 +35,7 @@ private[vm] object JavaTurtleLibrary {
   }
 
   private val support =
-    """private record Mark(double x1, double y1, double x2, double y2, java.awt.Color color, float width, boolean dot) {}
+    s"""private record Mark(double x1, double y1, double x2, double y2, java.awt.Color color, float width, boolean dot) {}
       |private static final java.util.List<Mark> marks = new java.util.concurrent.CopyOnWriteArrayList<>();
       |private record Label(double x, double y, String text, java.awt.Color color) {}
       |private static final java.util.List<Label> labels = new java.util.concurrent.CopyOnWriteArrayList<>();
@@ -74,7 +74,7 @@ private[vm] object JavaTurtleLibrary {
       |/** CPython's turtle.circle: chords with a half turn at both ends. */
       |public static void circle(double radius, double extent, double stepsValue) {
       |    if (!Double.isFinite(stepsValue) || stepsValue < 1 || stepsValue > Integer.MAX_VALUE || stepsValue != Math.rint(stepsValue))
-      |        throw new IllegalArgumentException("Circle steps must be a positive integer");
+      |        throw new IllegalArgumentException("${TurtlePathBuilder.invalidSteps}");
       |    int steps = (int) stepsValue;
       |    double turn = extent / steps;
       |    double length = 2 * radius * Math.sin(Math.toRadians(turn / 2));

@@ -19,6 +19,10 @@ enum UnsupportedReason derives ReadWriter {
   case OwnErrorClass
   /** An attribute the superclass has already, declared again. */
   case AttributeRedeclared(attribute: String)
+  /** Two attributes or two methods a class has, its own or inherited, that the shared tree or another language spells alike
+    * (`getName` and `get_name`).
+    */
+  case MembersSpelledAlike(owner: String, first: String, second: String)
   /** A method called like an inherited one, with other parameters, another result or another visibility. */
   case OverridesOtherwise(method: String)
   /** A method marked as overriding one (Java's `@Override`) where no superclass has it. */

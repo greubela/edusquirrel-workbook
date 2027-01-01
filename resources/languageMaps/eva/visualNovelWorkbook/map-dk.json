@@ -40,8 +40,8 @@
   "s0Criteria": {
     "markdown": "Brug en søgemaskine til at finde ud af, hvad en visual novel er. **Nævn** tre kendetegn ved en visual novel."
   },
-  "s1Title": "Lær Scratch at kende",
-  "s1OpenTitle": "Åbn Scratch",
+  "s1Title": "Introduktion til Scratch",
+  "s1OpenTitle": "Åbning af Scratch",
   "s1Open": {
     "markdown": "Gå ind på følgende hjemmeside: [scratch.mit.edu](https://scratch.mit.edu/). Klik derefter på „Skab“ øverst til venstre."
   },
@@ -73,8 +73,8 @@
   "character3": "Figur 3",
   "background": "Baggrund",
   "yourChoice": "Dit valg",
-  "s2Title": "Tegn en visual novel",
-  "s2DrawTitle": "Tegn på papir",
+  "s2Title": "Tegning af en visual novel",
+  "s2DrawTitle": "Tegning på papir",
   "s2Draw": "Tegn din visual novel på et hvidt stykke papir. Du har 30 minutter. Der bør ikke være mere end 8 scener på et ark. Sørg for, at scenerne står i rækker (sådan som du læser en bog).",
   "s2Paper": "Du finder hvide ark på lærerens bord.",
   "s2Count": "Hvor mange scener nåede du på 30 minutter?",
@@ -88,7 +88,7 @@
     "markdown": "**Beskriv**, hvilke problemer der kan opstå, når scriptet bliver længere og længere."
   },
   "s3ThreeScenes": "Forestil dig, at du nu laver tre scener i Scratch, der kører lige efter hinanden med ét klik på det grønne flag. Hvordan ville dit script så se ud?",
-  "s3KeysTitle": "Start scener med taster",
+  "s3KeysTitle": "Scener, der starter med taster",
   "s3Keys": {
     "markdown": "Lav to scener mere i Scratch, som startes med forskellige taster. Brug for eksempel tasterne „1“ til „3“. Gem Scratch-projektet i den fælles mappe under navnet *StruktureredeScener_EfternavnFornavn.sb3*."
   },
@@ -156,7 +156,7 @@
   "s4Check": "Byg scriptene og kontrollér dit svar.",
   "s5Title": "Ekskurs: lister",
   "s5Intro": "Nu viser jeg dig „lister“, som du senere kan bruge til at ændre dit script.",
-  "s5CreateTitle": "Lav en liste",
+  "s5CreateTitle": "Oprettelse af en liste",
   "s5Create": "Gå til kategorien „Variabler“ og klik på „Lav en liste“. Lav nu en liste (ligesom variablerne). Prøv at tilføje elementer til listen.",
   "s5Contains": "Sæt kryds ved, hvad en liste kan indeholde (kun ét svar er rigtigt).",
   "listOnlyText": "Kun tekst, ingen tal",
@@ -224,7 +224,7 @@
   "s6Marked": {
     "markdown": "**Beskriv**, hvad der kendetegner en scene i de forskellige lister."
   },
-  "s6ScriptTitle": "Skift scener med én tast",
+  "s6ScriptTitle": "Sceneskift med én tast",
   "s6Script": {
     "markdown": "1. Tilføj en variabel til dit script, som tæller, hvilken scene du er i.\n2. Overvej, hvordan du kan nå målet for dette kapitel.\n3. Lav et script, der opfylder målet for dette kapitel. Gem dit script i den fælles mappe under navnet *VisualNovel1_EfternavnFornavn.sb3*.\n\nHvis du har brug for hjælp, så åbn tipsene nedenfor."
   },
@@ -264,7 +264,7 @@
     "markdown": "**Beskriv** ved hjælp af din visual novel, hvordan strukturering af data hjælper dig med at videreudvikle din visual novel hurtigere. Sammenlign de enkelte trin i dette arbejdshæfte."
   },
   "s7Optional": "Hvis du har mere end en lektion tilbage, kan du nu gå videre til kapitlet „Visual novel (4)*“. Der kan du lære, hvordan to figurer kan ses samtidig i en scene.",
-  "s7CompleteTitle": "Gør din visual novel færdig",
+  "s7CompleteTitle": "Din færdige visual novel",
   "s7Complete": "Gør din visual novel færdig.",
   "s8Title": "Visual novel (4)*",
   "s8Goal": {
@@ -290,7 +290,7 @@
       "author": "Alina Verworn"
     }
   },
-  "s8BroadcastTitle": "Send beskeder",
+  "s8BroadcastTitle": "Afsendelse af beskeder",
   "s8Broadcast": "Før du laver listerne, så prøv at sætte „send … til alle“ ind i et script i baggrunden og bruge „når jeg modtager …“ ved en figur.",
   "s8BroadcastScript": {
     "image": "visualNovel/skript-nachricht.png",

@@ -35,6 +35,9 @@ rejects malformed values.
   universal map rejects them. Wording: Snap says green flag script and blocks
   (`i mod 2 = 0`, its own `if … else …` words), Python says functions and `main`, Java
   methods and `main`; texts that read the same everywhere stay one value.
+  Keep the dependent text small: the task (what to write: “Complete the method `total`”)
+  is an entry of its own, apart from the description of how it behaves, which
+  needs variants only where it names code.
 - A template's runs of underscores are filled in order by the caller's values.
 - An image is an absolute URL (`https:`, `data:`, …) or a path in the workbook
   resources, with its copyright (`licence`: `cc`, `cc-by-sa-2.0`, `cc-by-sa-3.0`,

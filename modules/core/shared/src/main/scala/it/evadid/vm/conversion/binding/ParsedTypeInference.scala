@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.binding
 
+import it.evadid.vm.conversion.layer.Lineage
 import it.evadid.vm.conversion.neutral.*
 import it.evadid.vm.conversion.intrinsics.MathIntrinsics
 
@@ -161,22 +162,21 @@ private[conversion] object ParsedTypeInference {
 
     /** [[TypeEvidence.agreed]]; objects of several classes agree on the nearest superclass all of them have. */
     def agreed(evidence: Seq[Option[NeutralType]]): Option[NeutralType] = TypeEvidence.agreed(evidence).orElse {
-      val lineages = evidence.flatten.distinct.map {
+      Lineage.nearestCommon(evidence.flatten.distinct.map {
         case NeutralType.Named(name) => lineage(name).map(_.name)
         case _ => Vector.empty
-      }
-      lineages.reduceOption(_.intersect(_)).flatMap(_.headOption).map(NeutralType.Named(_))
+      }).map(NeutralType.Named(_))
     }
 
     /** The class whose constructor makes an object of the class `name`, as far as one declares it. */
-    def constructing(name: String): Option[S.ClassDef] = lineage(name).find(constructorOf(_).nonEmpty)
+    def constructing(name: String): Option[S.ClassDef] = Inheritance.constructing(lineage(name)).map(_._1)
   }
 
   private object KnownCode {
     def of(statements: Seq[NeutralStatement]): KnownCode = {
       val owners = statements.collect { case owner: S.ClassDef => owner }
       val classes = owners.map(owner => owner.name -> owner).toMap
-      val constructed = owners.map(owner => S.FunctionDef(owner.name, Inheritance.lineage(owner, classes).flatMap(constructorOf).headOption.fold(Nil)(_.parameters),
+      val constructed = owners.map(owner => S.FunctionDef(owner.name, Inheritance.constructing(Inheritance.lineage(owner, classes)).fold(Nil)(_._2.parameters),
         Some(NeutralType.Named(owner.name)), Nil, NeutralFunctionKind.Constructor))
       val code = KnownCode((constructed ++ definitions(statements)).map(definition => (definition.name, definition.parameters.size) -> definition).toMap,
         classes)
@@ -194,31 +194,32 @@ private[conversion] object ParsedTypeInference {
     }
   }
 
-  private def constructorOf(owner: S.ClassDef): Option[S.FunctionDef] = owner.methods.find(_.kind == NeutralFunctionKind.Constructor)
-
   /** `typed`, the statements `read` with the types this round found, where a method and those overriding it agree on each
     * type the source leaves out, as calls reach any of them.
     */
   private def overriddenAlike(read: Seq[NeutralStatement], typed: Seq[NeutralStatement], missing: Missing): Seq[NeutralStatement] = {
     val code = KnownCode.of(typed)
-    // Each overriding method with the method at the start of its family, both by class and name.
-    val families = code.classes.values.filter(_.superclass.nonEmpty).flatMap(owner => Inheritance.overriding(owner, code.classes).map((method, _) =>
-      (owner.name, method.name) -> code.lineage(owner.name).filter(_.methods.exists(_.name == method.name)).last.name)).toMap
-    if families.isEmpty then typed else {
-      def family(owner: String, method: String) = families.getOrElse(owner -> method, owner)
 
-      val members = code.classes.values.toSeq.flatMap(owner => owner.methods.map(method => (family(owner.name, method.name), method.name) -> method))
+    def key(owner: String, method: S.FunctionDef) = (owner, method.name, method.parameters.size)
+
+    // Each overriding method with the class at the start of its family.
+    val families = code.classes.values.filter(_.superclass.nonEmpty).flatMap(owner => Inheritance.overriding(owner, code.classes).map((method, _) =>
+      key(owner.name, method) -> code.lineage(owner.name).filter(_.methods.exists(other => key("", other) == key("", method))).last.name)).toMap
+    if families.isEmpty then typed else {
+      def family(owner: String, method: S.FunctionDef) = key(families.getOrElse(key(owner, method), owner), method)
+
+      val members = code.classes.values.toSeq.flatMap(owner => owner.methods.map(method => family(owner.name, method) -> method))
         .groupMap(_._1)(_._2)
 
       read.zip(typed).map {
         case (source: S.ClassDef, found: S.ClassDef) => found.copy(methods = source.methods.zip(found.methods).map { (declared, method) =>
-          members.getOrElse((family(source.name, method.name), method.name), Nil) match {
+          members.getOrElse(family(source.name, method), Nil) match {
             case alike if alike.size > 1 && method.kind == NeutralFunctionKind.Method => method.copy(
               parameters = declared.parameters.zip(method.parameters).zipWithIndex.map { case ((source, parameter), index) =>
                 if source.typeHint.nonEmpty then parameter else parameter.copy(typeHint = code.agreed(alike.map(_.parameters.lift(index).flatMap(_.typeHint))))
               },
-              returnType = declared.returnType.orElse {
-                // One that returns nothing is no result to wait for.
+              // One that returns nothing has no result, and is none to wait for.
+              returnType = if declared.returnType.nonEmpty || !returnsValue(method.body) then declared.returnType else {
                 val results = alike.filter(other => other.returnType.nonEmpty || returnsValue(other.body)).map(_.returnType)
                 Option.when(missing != Missing.Awaited || results.forall(_.nonEmpty))(code.agreed(results)).flatten
               })

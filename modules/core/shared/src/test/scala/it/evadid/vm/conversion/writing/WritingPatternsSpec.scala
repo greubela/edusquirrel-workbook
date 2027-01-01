@@ -184,7 +184,9 @@ class WritingPatternsSpec extends FunSuite {
         |print(grid, xs)
         |""".stripMargin, Python)
     assertEquals(python.toBeExpression.startupRun.stdout, "3 4 2 B 2 B\n[[1, 9], [3, 4]] [1, 2, 3]\n")
+
     def places(language: ProgrammingLanguage) = applied(python, language).filter(_.contains("position is negative")).map(_.takeWhile(_ != ':'))
+
     assertEquals(places(Java), Vector("make().get(-1)", "grid.get(grid.size() - 1).get(-1)", "xs.get(-n)", "String.valueOf(word.charAt(-n))",
       "grid.get(0).set(-1, 9)", "xs.add(-1, 7)"))
     assertEquals(places(SnapLanguage).take(3), Vector("make()[-1]", "grid[len(grid) - 1][-1]", "xs[-n]"))

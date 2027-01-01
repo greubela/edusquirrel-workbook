@@ -147,10 +147,10 @@ class InheritanceSpec extends FunSuite {
       .filter(_.patternId.value.endsWith("super-constructor-written")).map(_.description)
 
     val call = Messages.code("super().__init__()")
-    assertEquals(reported(code).toList, List(Messages("PythonSuperConstructorWritten", Messages.code("B"), call)))
-    assertEquals(reported(running).toList, List(Messages("PythonSuperConstructorRuns", Messages.code("B"), call, Messages.code("A"))))
+    assertEquals(reported(code).toList, List(Messages("SuperConstructorWritten", call)))
+    assertEquals(reported(running).toList, List(Messages("SuperConstructorRuns", call, Messages.code("A"))))
     val silent = ProgrammingState.fromRaw("class A { int y; A() { y = 1; } }\nclass B extends A { B() { y = 2; } }", Java)
-    assertEquals(reported(silent).toList, List(Messages("JavaSuperConstructorWritten", Messages.code("super();"))))
+    assertEquals(reported(silent).toList, List(Messages("SuperConstructorWritten", Messages.code("super();"))))
     val explicit = silent.toBeExpression.toJavaCode
     assertHas(explicit, "class A {\n    int y;\n\n    A() {\n        this.y = 1;", "B() {\n        super();\n        this.y = 2;")
     assertEquals(reported(ProgrammingState.fromRaw(explicit, Java)).toList, Nil)
@@ -179,6 +179,59 @@ class InheritanceSpec extends FunSuite {
       "class B extends A { protected void f() { } }" -> Seq(UnsupportedReason.OverridesOtherwise("f")),
       "class B extends A implements Runnable { }" -> Seq(UnsupportedReason.Interfaces)
     ).foreach((source, expected) => assertEquals(reasons(java + source, Java), expected, source))
+  }
+
+  test("a method returning nothing stays so, whatever one overriding it returns") {
+    Seq("pass" -> "return 0.5", "return 0.5" -> "pass").foreach { (first, second) =>
+      val source = s"class Shape:\n    def area(self):\n        $first\nclass Square(Shape):\n    def area(self):\n        $second\n"
+      assertEquals(reasons(source, Python), Seq(UnsupportedReason.OverridesOtherwise("area")), source)
+    }
+  }
+
+  test("a class refused for its types is not reported as getting the superclass's constructor call") {
+    val source = "class A:\n    def f(self, a: int) -> int:\n        return a\n" +
+      "class B(A):\n    def __init__(self):\n        self.y = 1\n    def f(self, a: str) -> int:\n        return 1\n"
+    val state = ProgrammingStateTextBased.fromRaw(source, Python)
+    val patterns = ProgrammingStateConverter.read(state).orThrow.appliedPatterns.map(_.patternId.value)
+    assert(!patterns.exists(_.contains("super-constructor")), patterns)
+    assertEquals(reasons(source, Python), Seq(UnsupportedReason.OverridesOtherwise("f")))
+  }
+
+  test("a dictionary of objects of several classes holds their nearest common superclass") {
+    val source = "class Animal:\n    def sound(self) -> str:\n        return \"\"\nclass Cat(Animal):\n    pass\nclass Dog(Animal):\n    pass\n" +
+      "print({\"a\": Cat(), \"b\": Dog()}[\"a\"].sound())\n"
+    assertEquals(reasons(source, Python), Nil)
+  }
+
+  test("members the shared tree spells like inherited ones are unsupported") {
+    val methods = "class A:\n    def getName(self) -> str:\n        return \"a\"\nclass B(A):\n    def get_name(self) -> str:\n        return \"b\"\n"
+    assertEquals(reasons(methods, Python), Seq(UnsupportedReason.MembersSpelledAlike("B", "getName", "get_name")))
+    val fields = "class A { int myName = 1; }\nclass B extends A { int my_name = 2; }"
+    assertEquals(reasons(fields, Java), Seq(UnsupportedReason.MembersSpelledAlike("B", "myName", "my_name")))
+  }
+
+  test("one overload of several is overridden, and Python writes it under the overridden one's name") {
+    val start = "class A { void f(int a) { } void f(int a, int b) { } }\n"
+    val main = "\nclass Main { public static void main(String[] args) { A a = new B(); a.f(1); a.f(1, 2); } }"
+    Seq("void f(int a)" -> "def f(self, a: int)", "void f(int a, int b)" -> "def f_2(self, a: int, b: int)").foreach { (method, written) =>
+      val state = ProgrammingState.fromRaw(s"${start}class B extends A { @Override $method { } }$main", Java)
+      assertHas(state.toBeExpression.toPythonCode, s"class B(A):\n    $written", "a.f(1)", "a.f_2(1, 2)")
+    }
+  }
+
+  test("super() is a receiver only, and its constructor takes no named arguments") {
+    val source = "class A:\n    def __init__(self, n: int):\n        self.n = n\nclass B(A):\n"
+    assertEquals(reasons(source + "    def g(self):\n        p = super()\n", Python), Seq(UnsupportedReason.Construct("super()")))
+    assertEquals(reasons(source + "    def __init__(self, n: int):\n        super().__init__(n=n)\n", Python), Seq(UnsupportedReason.Construct("n=n")))
+  }
+
+  test("an inherited static attribute is the superclass's; Python assigns it only there") {
+    val java = "class A { static int n = 0; }\nclass B extends A { }\nclass Main { public static void main(String[] args) { B.n = 3; System.out.println(B.n); } }"
+    assertHas(ProgrammingState.fromRaw(java, Java).toBeExpression.toPythonCode, "A.n = 3", "print(A.n)")
+    val python = "class A:\n    n: ClassVar[int] = 0\nclass B(A):\n    pass\n"
+    assertEquals(reasons(python + "A.n = 2\nprint(B.n)\n", Python), Nil)
+    assertEquals(tree(python + "B.n = 2\n", Python).subtree.collect { case part: BeExpressionUnsupported => part.reason }.toList,
+      List(UnsupportedReason.UnknownMember("B.n")))
   }
 
   test("a private attribute of the superclass is unknown to the classes deriving from it") {

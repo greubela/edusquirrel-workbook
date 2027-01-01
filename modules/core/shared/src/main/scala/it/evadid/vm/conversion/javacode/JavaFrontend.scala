@@ -24,7 +24,8 @@ import it.evadid.vm.conversion.neutral.{ErrorClasses, NeutralProgram}
   *  - Adjusted: loops over `split("")` as loops over a text's characters ([[LoopsOverCharacters]]), text
   *    comparisons as the shared operators ([[TextComparisonsToOperators]]), `for` loops that do not
   *    count reported as the while loops they are read as ([[NonCountingForToWhile]]), then [[AdjustJavaUnsupported]]
-  *    (loose methods of all modules share one namespace).
+  *    (loose methods of all modules share one namespace) and character literals reported as the texts they are read as
+  *    ([[CharacterLiteralsToTexts]]).
   *  - Lowered: [[JavaToNeutral]] module by module with the whole program's facts, the modules joined (global scripts
   *    numbered across modules), then errors by their kinds' classes ([[ErrorClasses]]) and Java's spellings of built-ins ([[ReadIntrinsicCalls]]); see [[resolving]].
   */
@@ -65,7 +66,7 @@ private[conversion] object JavaFrontend extends TextFrontend {
   private def adjustingWith(elsewhere: Elsewhere): LayerRewrites[JavaCompilationUnit[Normalized], JavaCompilationUnit[Adjusted]] =
     LayerRewrites(Vector(ProgramPattern(LoopsOverCharacters(elsewhere.textMethods)), ProgramPattern(TextComparisonsToOperators(elsewhere.textMethods)), ProgramPattern(NonCountingForToWhile)),
       if elsewhere.looseMethods.isEmpty then AdjustJavaUnsupported else new AdjustJavaUnsupported(elsewhere.looseMethods),
-      Vector.empty)
+      Vector(ProgramPattern(CharacterLiteralsToTexts)))
 
   /** The Adjusted layer, in order. */
   val adjusting: LayerRewrites[JavaCompilationUnit[Normalized], JavaCompilationUnit[Adjusted]] = adjustingWith(Elsewhere())

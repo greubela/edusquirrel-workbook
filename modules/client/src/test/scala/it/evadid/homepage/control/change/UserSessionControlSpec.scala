@@ -442,8 +442,8 @@ class UserSessionControlSpec extends EditorDomSuite {
         owner.killSubscriptions()
         close()
         assertEquals(unhandled.now(), Vector.empty, "no error escapes into the page's signals")
-        assertEquals(info.interactions.currentValue(choice), ChoiceState(Seq.empty))
-        assertEquals(info.interactions.info.historyOf(choice).latestAnswer.map(_.value), Some(ChoiceState(Seq.empty)))
+        assertEquals(info.interactions.currentValue(choice), ChoiceState(Set.empty))
+        assertEquals(info.interactions.info.historyOf(choice).latestAnswer.map(_.value), Some(ChoiceState(Set.empty)))
       }
     }.transform { result => AirstreamError.unregisterUnhandledErrorCallback(collect); result }
   }

@@ -12,15 +12,22 @@ import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionEl
 
 /** The rows of an interaction's rail, in their one order: the checks ([[TestRow]], with graders), the hints
   * ([[HintRow]], with scaffolders), the rows its renderer adds (`extra`), where the answer is kept ([[SyncRow]]) and
-  * its earlier answers ([[HistoryRow]], where the learner may return to them).
+  * its earlier answers ([[HistoryRow]], where the learner may return to them). An `embedded` interaction, shown in the
+  * line without a rail of its own, adds its hints and is kept with the line's answer.
   */
 object InteractionRows {
   def of[F <: InteractionFormat](fullInfo: FullInfo, interaction: WorkbookInteractionElement[F], reporter: GradingReporter,
-                                    extra: Seq[InteractionRow]): Seq[InteractionRow] = {
+                                    extra: Seq[InteractionRow], embedded: Option[WorkbookInteractionElement[? <: InteractionFormat]] = None): Seq[InteractionRow] = {
     val view = new InteractionFeedbackView(interaction, reporter, fullInfo, LaminarRenderHelper(fullInfo))
-    Option.when(reporter.isGradingSupported)(TestRow(view)).toSeq ++ Option.when(reporter.isScaffoldingSupported)(HintRow(view)) ++
-      extra ++ Seq(SyncRow(fullInfo, interaction)) ++ Option.when(interaction.offersEarlierAnswers)(HistoryRow(fullInfo, interaction))
+    Option.when(reporter.isGradingSupported)(TestRow(view)).toSeq ++ hints(fullInfo, interaction, reporter) ++
+      embedded.flatMap(hints(fullInfo, _)) ++ extra ++ Seq(SyncRow(fullInfo, interaction +: embedded.toSeq)) ++ Option.when(interaction.offersEarlierAnswers)(HistoryRow(fullInfo, interaction))
   }
+
+  private def hints(fullInfo: FullInfo, embedded: WorkbookInteractionElement[? <: InteractionFormat]): Option[InteractionRow] =
+    hints(fullInfo, embedded, fullInfo.reporters.reportersFor(embedded).grading)
+
+  private def hints[F <: InteractionFormat](fullInfo: FullInfo, interaction: WorkbookInteractionElement[F], reporter: GradingReporter): Option[InteractionRow] =
+    Option.when(reporter.isScaffoldingSupported)(HintRow(new InteractionFeedbackView(interaction, reporter, fullInfo, LaminarRenderHelper(fullInfo))))
 
   /** The checks beside an editor: `panel`, the [[TestRow]] at full height ([[TestPanel]]); `mark`, the overall result
     * once checked, for the tab that holds them; and `tab`, both as a tab of their own.
