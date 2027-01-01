@@ -7,9 +7,9 @@ Programs are handled in two ways, independently of the editor language:
 | Engine | shared BeExpression (bounded interpreter, no side effects) | Pyodide in the workbook worker |
 | Provides | turtle run, called libraries, unknown dependencies, located unsupported source (`warnings`), the program's Python form | console log (output, errors, traced turtle and function calls), network access, real Python semantics |
 | Entry point | [`ProgramAnalysis.of`](../../modules/core/shared/src/main/scala/it/evadid/vm/analysis/ProgramAnalysis.scala)`(state, main)`, `worker.programAnalysis` | `worker.runProgram` ([execution interface](program-execution-interface.md#engines)) |
-| Client | [`ProgramAnalyzer`](../../modules/client/src/main/scala/it/evadid/homepage/control/analysis/ProgramAnalyzer.scala) | the answer's trace annotation (below) |
+| Client | [`ProgramForms`](../../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/forms/ProgramForms.scala) ([below](#a-program-in-another-form)) | the answer's trace annotation (below) |
 
-- **Previews draw statically:** previews, step panels, the run card and `StaticTurtleDrawing` read the analysis's
+- **Previews draw statically:** previews, step panels, the run card and `StaticTurtleDrawing` show the analysis's
   startup run, `ProgramAnalysis.run` (`completedCommands`); no client component executes a program to draw. Graders
   judge the drawing of their own run (`ProgramRunRequest.graded`: Pyodide on the page's shared worker where it can
   run the request, else the interpreter), so the drawing a preview shows and the one a verdict judges may come from
@@ -23,10 +23,34 @@ Programs are handled in two ways, independently of the editor language:
   run is the analysis's own. In the
   dynamic run Python runs as written, each module a file of its own, other languages as the Python their BeExpression prints; without a Python form
   `ProgramAnalysis.python` is a `Left` with the reason, which disables Run ([run state](#run-state)).
-- **One analysis worker per page** ([`PageWorkers.analysis`](../../modules/client/src/main/scala/it/evadid/homepage/control/singletons/PageWorkers.scala)),
-  used by `ProgramAnalyzer.shared` and the flowchart gutter through `SharedWorkerCache` (an `EvaDataCache` with a
-  capacity); a stopped worker is replaced on the next request, and results for outdated states are ignored.
 - Specs replace `worker.js` with `LocalWorker`.
+
+## A program in another form
+
+Whoever needs a program in another form asks [`ProgramForms`](../../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/forms/ProgramForms.scala)
+(core), the one place for it. Every answer is a `Future` of data and comes from one worker job; equal requests share it
+and the latest results are kept (`EvaDataCache`).
+
+| Form | Request | Last step in the client |
+| --- | --- | --- |
+| code in a language, from the program's start or whole | `code`, a `ShownCode` (source, or a Snap project's XML) | `CodeView`; Snap draws the blocks' image ([deferred previews](deferred-previews.md)) |
+| what it draws | `drawing`, a `TurtleScene` | `TurtleJsxGraphRenderer` |
+| its drawing against a target | `comparison`, verdict and scenes | `CompareShapePreview` |
+| facts without running it | `analysis`, `conversion`, `flowchart` | editors, Run, language tabs |
+
+- **Nothing is computed because a workbook opens.** Workbooks hold their programs as written
+  (`ProgrammingStateTextBased.single`, unread), and a form is made when a view asks for it. A starting program stays in the
+  language it is written in: previews show it in the workbook's language, and Eva converts it on opening
+  ([language](eva-editor.md)).
+- **Comparing happens in the worker**, as crossing lines make it slow: 1,600 lines of a spiral over each other took 20 s in
+  a development build. Its answer, 610 KB of JSON, takes about 50 ms to write in the worker and 30 ms to read on the page.
+- **The jobs are written once** (`ProgramFormCommands.execution`): the worker runs them, and the page itself where the
+  environment has no `Worker`. The forms of one program share its analysis there.
+- The page has one worker for them
+  ([`PageWorkers.programForms`](../../modules/client/src/main/scala/it/evadid/homepage/control/singletons/PageWorkers.scala));
+  a stopped worker is replaced on the next request. Results for outdated states are ignored (`LoadableSignals`).
+- **Runs are no form**: a run belongs to a user's context and may be recorded, so it goes through
+  `ExecutionContextInformation.run` ([runs](#runs)), also for a sample solution's drawing.
 
 ## Runs
 
@@ -143,7 +167,7 @@ The live mode is Python's only.
 
 Run, the green flags and `EvaEditorContext.runMain` follow one
 [`ProgramRunState`](../../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/eva/program/ProgramRunState.scala)
-of the answer as a forced commit writes it (`CommitPreview.written`), analysed by `ProgramAnalyzer`:
+of the answer as a forced commit writes it (`CommitPreview.written`), analysed by `ProgramForms.analysis`:
 
 | State | When | Run and flags |
 | --- | --- | --- |

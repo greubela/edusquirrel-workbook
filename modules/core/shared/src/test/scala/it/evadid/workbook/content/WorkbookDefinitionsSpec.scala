@@ -10,6 +10,8 @@ import upickle.default.*
 import it.evadid.vm.state.ProgrammingStateTextBased
 import it.evadid.core.util.io.TestFiles
 import it.evadid.workbook.support.LanguageMapUsage
+import it.evadid.vm.conversion.{Consequence, ProgrammingStateConverter}
+import it.evadid.workbook.interactions.programming.ProgrammingExercise
 
 class WorkbookDefinitionsSpec extends FunSuite {
   private val factories = WorkbookRegister.pages
@@ -35,6 +37,11 @@ class WorkbookDefinitionsSpec extends FunSuite {
     val targets = DigitalWorkbookCatalog.entries.map(_.target).toSet
     assertEquals(SiteEditor.values.toSeq.filterNot(editor => targets(DigitalWorkbookCatalog.Target.Page(SiteRoute.Editor(editor)))), Nil)
   }
+
+  /** Programs typed in another language than their workbook's whose conversion the editor asks about: a signature without
+    * its result type, a whole number where a decimal is meant.
+    */
+  private val asking = Set("embroidery-condition-example", "monks-k4")
 
   factories.foreach { (name, factory) =>
     test(s"$name workbook's mail-sorting solutions each find their mailbox") {
@@ -72,6 +79,20 @@ class WorkbookDefinitionsSpec extends FunSuite {
         program <- programs(writeJs[Workbook](factory().createWorkbook)).distinct
         module <- program.singleModules
       do assertEquals(ProgrammingStateTextBased.readModule(module.text, module.associatedLanguage, program.availableDependencies), module)
+    }
+
+    // Starting programs stay as written; the editor converts them to the workbook's language when it opens, silently only
+    // where that changes nothing.
+    test(s"$name workbook's starting programs open in its programming language without a question") {
+      val workbook = factory().createWorkbook
+      val asked = for
+        language <- workbook.metadata.languages.defaultProgrammingLanguage.toSeq
+        exercise <- workbook.allChildrenFullSubtree.collect { case exercise: ProgrammingExercise => exercise }
+        if exercise.editorConfig.allowedLanguages.contains(language) && exercise.initProgram.associatedLanguage != language
+        consequence = ProgrammingStateConverter.conversionAnalysis(exercise.initProgram, Seq(language)).targets(language)
+        if consequence != Consequence.Unchanged && !asking(exercise.elementId.text)
+      yield s"${exercise.elementId.text}: $consequence"
+      assertEquals(asked, Nil)
     }
 
     test(s"$name workbook names only language-map entries that exist in German or for all languages") {

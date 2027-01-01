@@ -43,7 +43,7 @@ A changed scene replaces the panel (`render(scenes)`); its image takes the next 
 
 A turtle drawing first shows a static SVG image of its scene
 ([`TurtleSceneSvg`](../../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/programmingExerciseTurtle/TurtleSceneSvg.scala),
-core; well under a millisecond per drawing). Its interactive JSXGraph board (zoom, pan, angles, coordinates; tens of
+core; 3 to 5 ms for 1,600 lines, 27 ms for 10,000 in a development build). Its interactive JSXGraph board (zoom, pan, angles, coordinates; tens of
 milliseconds each, hundreds on a school laptop) is built in idle time while the drawing is in sight (an improvement,
 see above), and at once when a learner turns to the drawing: the pointer enters it, it gets focus, the wheel or a touch
 reaches it, or its content frame is enlarged. Drawings far below stay images until they come into sight. The board
@@ -57,4 +57,4 @@ replaces the image in the same view, and its reset button appears with it. A new
   on an [exercise selection](exercise-selection.md)'s card) never becomes a board. The browser styles every element of
   the page anew when a dialog opens over it or closes, so thousands of elements per drawing delay every editor.
 - **Without JSXGraph** (it failed to load) a drawing stays an image: whole, only not explorable.
-- **No image cache**: writing an image costs less than caching it would save.
+- **No image cache**: an image is written once per showing, from a scene that is kept ([program forms](program-analysis-and-execution.md#a-program-in-another-form)).

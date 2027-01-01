@@ -15,7 +15,7 @@ a request waiting behind others or for Pyodide to load spends none. The limit en
 (a program that never yields) and terminates it: that request fails with `ExecutionTimedOut`, the others pending with
 `ExecutionInterrupted`. Execution never falls back to the GUI thread.
 
-`fullInfo.workers.execution` and `PageWorkers.analysis` are `SharedWorkerExecutionClient`s: one worker for all their
+`fullInfo.workers.execution` and the worker of `PageWorkers.programForms` are `SharedWorkerExecutionClient`s: one worker for all their
 requests, created on the first request (`prepare()` creates it ahead), replaced on the next request after it stopped,
 and an interrupted request is sent once more, to the replacement. The execution worker claims a preheated worker
 ([pool configuration](browser-startup-loading.md#configuration)), loads Pyodide as soon as it is created

@@ -102,7 +102,7 @@ The console and the tests use separate layouts on purpose, so that a trace shows
 
 - **Static**: `ProgramRun.of(state, request)` runs the interpreter within the request's limits. The startup run at the
   default main with default limits is the one in the program's analysis (`ProgramAnalysis.run`), which the annotator
-  takes from `ExecutionContextInformation.analysis` (the client's shared `ProgramAnalyzer` cache) instead of running
+  takes from `ExecutionContextInformation.analysis` (the page's `ProgramForms`) instead of running
   the program again.
 - **Pyodide**: the worker command `worker.runProgram` (`RunProgramRequest(state, run)`) prepares the program with
   `RunnableProgram` and runs it in one job (`WorkerCommands.runningProgram`) on the worker its `ProgramStop` names:

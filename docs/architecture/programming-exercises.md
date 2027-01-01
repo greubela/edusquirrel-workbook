@@ -158,8 +158,9 @@ usage counts.
 (core) holds the limits (comparable command types, tracing and comparison work, display range), the coverage tolerance
 and the verdict: `checked` accepts a drawing or names its `TurtleDrawingProblem`, `assess` compares within the limits,
 and `verdict` is the verdict every grader, hint and preview uses (a drawing beyond the limits is incorrect).
-Problems are `Message-TurtleDrawing*` language-map entries ([messages](messages.md#translations)). The client's
-`TurtleDrawingScenes` only builds the boards' scenes from core's results.
+Problems are `Message-TurtleDrawing*` language-map entries ([messages](messages.md#translations)).
+`TurtleDrawingScenes` builds the scenes views show from these results, in the worker
+([program forms](program-analysis-and-execution.md#a-program-in-another-form)).
 
 ## State and rendering
 
