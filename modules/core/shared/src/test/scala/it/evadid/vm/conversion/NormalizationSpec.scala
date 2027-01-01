@@ -13,7 +13,7 @@ import it.evadid.core.datastructures.language.MapTexts.getInLanguage
   */
 class NormalizationSpec extends FunSuite {
   test("a program normalizing changes is written again, each change named; one it leaves as it is has no normalization") {
-    val source = "class math:\n\n    def gotcha():\n        print(\"ha, gotcha\")\n\n\nmath.gotcha()\n"
+    val source = "class maths:\n\n    def gotcha():\n        print(\"ha, gotcha\")\n\n\nmaths.gotcha()\n"
     val normalized = ProgrammingStateConverter.normalization(ProgrammingStateTextBased.fromRaw(source, Python)).get
     val written = normalized.state.moduleTexts.head
     assert(written.contains("    @staticmethod\n    def gotcha():"), written)
@@ -29,7 +29,7 @@ class NormalizationSpec extends FunSuite {
     // reports, is not named again.
     assertEquals(passages.map(change => change.location.get.span.startLine -> change.message.getInLanguage(English)), Vector(
       2 -> "Blank lines left out: 1", 3 -> "Added: @staticmethod", 6 -> "Blank lines left out: 1",
-      7 -> "Changed (math becomes Math): math.gotcha() → Math.gotcha()", 7 -> "Added: def main():; main()"))
+      7 -> "Changed (maths becomes Maths): maths.gotcha() → Maths.gotcha()", 7 -> "Added: def main():; main()"))
     // Lines written in place of a line left out are named at that line, not at the line after it.
     val augmented = ProgramFixtures.python("import turtle\n\ndef main():\n    turtle.forward(100)\n    i+=1\n\nmain()\n")
     val replaced = ProgrammingStateConverter.normalization(augmented).get.changes.filter(_.step == Normalization.textStep)

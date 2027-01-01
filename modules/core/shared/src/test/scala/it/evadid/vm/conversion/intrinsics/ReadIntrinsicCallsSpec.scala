@@ -36,33 +36,30 @@ class ReadIntrinsicCallsSpec extends FunSuite {
     }
   }
 
-  test("the program's own module-level definition of a built-in's name is renamed with its uses, so the built-in's spellings stay the built-in's") {
-    val own = S.FunctionDef("pow", Seq(NeutralParameter("print", None)), None, Seq(S.Evaluate(E.Call(Seq("print"), Seq(E.Name("print"))))),
-      NeutralFunctionKind.Function)
+  test("the program's own module-level definition of a name the neutral layer has is renamed with its uses") {
     // The parameter `print` hides the built-in only in its function, which the binder's scopes decide: it keeps its name.
-    assertEquals(read(Python, own, S.Evaluate(E.Call(Seq("pow"), Seq(a, b))), S.Evaluate(E.Call(Seq("math", "pow"), Seq(a, b)))),
-      Seq(own.copy(name = "pow_"), S.Evaluate(E.Call(Seq("pow_"), Seq(a, b))),
-        S.Evaluate(E.Binary(NeutralOperator.Power, E.Call(Seq("float"), Seq(a)), b))))
-    assertEquals(read(Python, S.Evaluate(E.Call(Seq("pow"), Seq(a, b)))), Seq(S.Evaluate(E.Binary(NeutralOperator.Power, a, b))))
-    // A name the program already has is not taken: `len` beside the program's own `len_` becomes `len__`.
-    assertEquals(read(Python, S.Assign("len", None, a), S.Assign("len_", None, b), S.Evaluate(E.Name("len"))),
-      Seq(S.Assign("len__", None, a), S.Assign("len_", None, b), S.Evaluate(E.Name("len__"))))
-    // Console output's and the conversions' names are the built-in's in every language.
-    val print = S.FunctionDef("print", Nil, None, Nil, NeutralFunctionKind.Function)
-    assertEquals(read(Java, print, S.Evaluate(E.Call(Seq("print"), Nil))),
-      Seq(print.copy(name = "print_"), S.Evaluate(E.Call(Seq("print_"), Nil))))
-    val str = S.FunctionDef("str", Nil, None, Nil, NeutralFunctionKind.Function)
-    assertEquals(read(AppLanguage.SnapLanguage, str), Seq(str.copy(name = "str_")))
+    val own = S.FunctionDef("str", Seq(NeutralParameter("print", None)), None, Seq(S.Evaluate(E.Call(Seq("print"), Seq(E.Name("print"))))),
+      NeutralFunctionKind.Function)
+    Seq(Java, AppLanguage.SnapLanguage).foreach(language => assertEquals(read(language, own, S.Evaluate(E.Call(Seq("str"), Seq(a)))),
+      Seq(own.copy(name = "str_"), S.Evaluate(E.Call(Seq("str_"), Seq(a))))))
+    // A name the program already has is not taken: `str` beside the program's own `str_` becomes `str__`.
+    assertEquals(read(Java, S.Assign("str", None, a), S.Assign("str_", None, b), S.Evaluate(E.Name("str"))),
+      Seq(S.Assign("str__", None, a), S.Assign("str_", None, b), S.Evaluate(E.Name("str__"))))
     // A variable named like a constant stays the program's (`pi`, as the constant is `math.pi`).
     assertEquals(read(Python, S.Assign("pi", None, a), S.Evaluate(E.Name("pi"))), Seq(S.Assign("pi", None, a), S.Evaluate(E.Name("pi"))))
   }
 
-  test("a class's method keeps a built-in's name and leaves the spelling the built-in, the class's own name is renamed") {
-    val method = S.FunctionDef("pow", Seq(NeutralParameter("a", None), NeutralParameter("b", None)), None, Nil, NeutralFunctionKind.StaticMethod)
-    val owner = S.ClassDef("math", Nil, Seq(method), "")
-    assertEquals(read(Python, owner, S.Evaluate(E.Call(Seq("pow"), Seq(a, b)))),
-      Seq(owner.copy(name = "math_"), S.Evaluate(E.Binary(NeutralOperator.Power, a, b))))
-    assertEquals(read(Python, owner, S.Evaluate(E.Call(Seq("math", "pow"), Seq(a, b)))),
-      Seq(owner.copy(name = "math_"), S.Evaluate(E.Call(Seq("math_", "pow"), Seq(a, b)))))
+  test("a definition of a name the language has itself stays as written and is reported, and so is the call of a variable") {
+    def unsupported(language: AppLanguage.ProgrammingLanguage, source: String) =
+      ProgrammingState.fromRaw(source, language).toBeExpression.expression.subtree.collect { case node: BeExpressionUnsupported => node.reason }.toList
+
+    import UnsupportedReason.{CalledValue, NameTaken}
+    Seq("def len(a):\n    return a", "len = 3", "def f(len):\n    return 1", "for len in range(3):\n    print(1)", "class len:\n    pass")
+      .foreach(source => assertEquals(unsupported(Python, source), List(NameTaken("len")), source))
+    Seq("date" -> "def fill(self):\n        self.date = 1", "print" -> "def print(self):\n        return 2").foreach((name, member) =>
+      assertEquals(unsupported(Python, s"class Box:\n    $member"), List(NameTaken(name))))
+    assertEquals(unsupported(Java, "class List { }\nclass Main { public static void main(String[] args) { int Math = 3; } }"), List(NameTaken("List"), NameTaken("Math")))
+    assertEquals(unsupported(AppLanguage.ArduinoC, "int delay = 3;\nvoid setup() { }\nvoid loop() { }"), List(NameTaken("delay")))
+    assertEquals(unsupported(Python, "def f(g):\n    return g(2)"), List(CalledValue))
   }
 }

@@ -216,9 +216,15 @@ private[conversion] object MemberCompletion {
     def members(receiver: Receiver): Vector[CodeCompletion] = (receiver match {
       case Receiver.Value(dataType) => ofClass(dataType).fold(builtIn(dataType))(owner =>
         listed(fields(owner, static = false), methods(owner, static = false)))
-      case Receiver.OfClass(owner) => listed(fields(owner, static = true), methods(owner, static = true))
-      case Receiver.OfModule(reach) => listed(reach.declarations.attributes.map(reach -> _), reach.declarations.functions.map(reach -> _))
+      case Receiver.OfClass(owner) => listed(fields(owner, static = true),
+        if texts.contains(owner.reach) then methods(owner, static = true) else shown(owner.declaration.name, methods(owner, static = true)))
+      case Receiver.OfModule(reach) => listed(reach.declarations.attributes.map(reach -> _),
+        modules.collectFirst { case (name, `reach`) => name }.fold(Vector.empty)(shown(_, reach.declarations.functions.map(reach -> _))))
     }).distinct
+
+    /** The functions of a library's class or module `owner` without further names of an operation ([[SharedOperations.isShown]]). */
+    private def shown(owner: String, functions: Vector[(Reach, FunctionDeclaration)]): Vector[(Reach, FunctionDeclaration)] =
+      functions.filter((_, found) => SharedOperations.isShown(here.language, Seq(owner, found.name)))
 
     private def listed(fields: Vector[(Reach, AttributeDeclaration)], methods: Vector[(Reach, FunctionDeclaration)]): Vector[CodeCompletion] =
       fields.map((_, found) => CodeCompletion(found.name, CodeCompletion.Kind.Field, found.typeText.getOrElse(""))) ++

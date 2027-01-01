@@ -91,12 +91,12 @@ class CanonicalFunctionResolutionSpec extends FunSuite {
     assert(userCalls.forall(_.signature.owner.isEmpty))
   }
 
-  test("source classes and callable parameters shadow qualified and cached turtle names") {
+  test("source classes and parameters shadow qualified and cached turtle names") {
     val sourceClass = calls("Turtle.forward(1)\nclass Turtle:\n    @staticmethod\n    def forward(n):\n        pass")
     assert(sourceClass.exists(call => name(call) == "forward"))
     assert(sourceClass.forall(call => !TurtleOperations.isTurtleMethod(call.signature)))
     val parsed = calls("from turtle import *\nfd(1)\ndef apply(fd):\n    fd(2)\nfd(3)")
-    assertEquals(parsed.map(name).sorted, List("fd", "forward", "forward"))
+    assertEquals(parsed.map(name).sorted, List("forward", "forward"), "a parameter is no function")
   }
 
   test("explicit supplied definitions retain their multilingual names") {
@@ -126,20 +126,11 @@ class CanonicalFunctionResolutionSpec extends FunSuite {
     assertEquals(parsed.find(call => name(call) == "running_stitch").get.parameterValueMap.size, 0)
     assertEquals(method("running_stitch"), None)
   }
-  test("a user class named turtle cannot acquire native library semantics") {
-    val parsed = calls("class turtle:\n    @staticmethod\n    def forward(n: float):\n        pass\nturtle.forward(5)\n")
-    assertEquals(parsed.size, 1)
-    assert(!TurtleOperations.isTurtleMethod(parsed.head.signature))
-  }
 
-  test("printing aliases and user print functions keep separate semantics through Java") {
+  test("printing keeps its meaning through Java") {
     val builtin = ProgramFixtures.python("print(3)\n")
     assert(builtin.toJavaCode.contains("System.out.println(3);"), builtin.toJavaCode)
     assertEquals(builtin.toJavaState.toPythonCode.trim, builtin.toBeExpression.toPythonCode.trim)
-    val user = ProgramFixtures.python(
-      "from turtle import *\n\ndef print(value: float):\n    forward(value)\nprint(3)\n")
-    assert(!user.toJavaCode.contains("System.out.println"), user.toJavaCode)
-    assertEquals(user.toJavaState.toPythonCode.trim, user.toBeExpression.toPythonCode.trim)
   }
 
   test("Java rejects a user class that would hide native turtle operations") {

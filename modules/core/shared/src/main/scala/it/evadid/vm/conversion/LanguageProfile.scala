@@ -86,6 +86,11 @@ trait ReadLanguageProfile extends LanguageProfile {
     */
   private[conversion] def writtenForms: WrittenForms
 
+  /** Whether a variable hides a function of its name, as `g(2)` of a parameter `g` calls its value: Java and Snap tell the
+    * two apart.
+    */
+  private[conversion] def variablesHideFunctions: Boolean
+
   /** What reading reports where a source of the language writes a negative position in a list or text
     * ([[it.evadid.vm.code.usage.BeFunctionCall.positionFromEnd]]), which counts from the end in the shared tree; none
     * where the language means it so or nothing is reported.

@@ -97,11 +97,11 @@ class ConversionAnalysisSpec extends FunSuite {
     def renamed(text: String, language: ProgrammingLanguage) = ProgrammingStateConverter.conversionAnalysis(state(text, language), Nil).reading
       .filter(_.kind == DiagnosticKind.AppliedPattern(PatternId("class-name-capitalized"), relevant = true))
 
-    val python = renamed("class math:\n    @staticmethod\n    def pow(a: float, b: float) -> float:\n        return a * b\n\nprint(math.pow(3, 3))\n", Python)
+    val python = renamed("class maths:\n    @staticmethod\n    def power(a: float, b: float) -> float:\n        return a * b\n\nprint(maths.power(3, 3))\n", Python)
     assertEquals(python.flatMap(_.location).map(_.span.startLine), Vector(1))
-    assertEquals(python.flatMap(_.path), Vector(path(cls("math"))))
+    assertEquals(python.flatMap(_.path), Vector(path(cls("maths"))))
     assertEquals(python.map(_.message.getInLanguage(AppLanguage.German)),
-      Vector("Klassennamen werden mit großen Anfangsbuchstaben geschrieben: Aus math wird Math, auch wo die Klasse verwendet wird."))
+      Vector("Klassennamen werden mit großen Anfangsbuchstaben geschrieben: Aus maths wird Maths, auch wo die Klasse verwendet wird."))
     assertEquals(renamed("class my_box:\n    pass\n\nb = my_box()\n", Python).map(_.message.getInLanguage(AppLanguage.English)),
       Vector("Class names are written with capital initials: my_box becomes MyBox, also where the class is used."))
     assertEquals(renamed("class point {\n  int x;\n}\n", Java).flatMap(_.location).map(_.span.startLine), Vector(1))

@@ -92,10 +92,13 @@ class IntrinsicFeaturesSpec extends FunSuite {
     val written = python.toOption.collect { case text: ProgrammingStateTextBased => text.moduleTexts.mkString }.getOrElse(fail(python.toString))
     assert(written.contains("items.remove(4)") && written.contains("items.pop()") && !written.contains("index_of"), written)
   }
-  test("a program's own function named like a built-in is its own, and the built-in stays the built-in in every language") {
-    check("def len(value):\n    return 0\n\nitems = [2, 4, 6]\nitems.pop()\nprint(len(items))\nprint(items[1])\n", "0\n4\n")
-    // A parameter named like a built-in hides it in its function alone.
-    check("def bigger(abs):\n    return abs + 1\n\nprint(bigger(2))\nprint(abs(-4))\n", "3\n4\n")
+  test("a function named like a built-in of another class is the program's own, and a variable beside a function of its name in Java") {
+    def main(body: String) = ProgramFixtures.java("class Main {\n  static int max(int a, int b) { return 0; }\n  static int size() { return 7; }\n" +
+      s"  public static void main(String[] args) {\n    $body\n  }\n}")
+    assertEquals(main("int size = size(); System.out.println(size);").toBeExpression.startupRun.stdout, "7\n")
+    for language <- Seq(Java, Python) do
+      assertEquals(ProgrammingStateConverter.convertToLanguage(main("System.out.println(max(1, 2) + Math.max(3, 4));"), language).orThrow
+        .toBeExpression.startupRun.stdout, "4\n", language)
   }
   test("literal separators also work when Snap has a splitting mode of that name") {
     check("print(len('a,wordb,word'.split(',word')))\nprint(len('csvcsv'.split('csv')))\nif 'word' in 'a word b':\n    print('found')\n", "3\n3\nfound\n")

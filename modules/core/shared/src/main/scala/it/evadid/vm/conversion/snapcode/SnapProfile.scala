@@ -44,6 +44,8 @@ object SnapProfile extends ReadLanguageProfile {
 
   override private[conversion] def writtenForms: WrittenForms = WrittenForms.none
 
+  override private[conversion] val variablesHideFunctions: Boolean = false
+
   override private[conversion] val positionFromEnd: Option[BehaviorDifference] = None
 
   override private[conversion] def arranged(statements: List[BeExpression]): List[BeExpression] = statements

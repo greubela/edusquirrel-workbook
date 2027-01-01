@@ -16,8 +16,8 @@ import it.evadid.vm.naming.SourceNames
   * shared meaning, e.g. Java's `Math.pow(a, b)` becomes `a ** b` and Python's `math.sqrt(x)` the shared `sqrt(x)`;
   * constants written as names or fields ([[SharedOperations.constant]]: `Math.PI`, `HIGH`) become calls without arguments. Names a
   * built-in takes ([[SharedOperations.reservedNames]]) are the built-in's alone: a function, class or variable the
-  * program defines so at module level is renamed with a trailing underscore wherever it stands (a function `len` and
-  * its calls become `len_`), as writers keep such names apart ([[SourceNames.identifier]]). A method or field keeps
+  * program defines so at module level is renamed with a trailing underscore wherever it stands (a function `str` and
+  * its calls become `str_`), as writers keep such names apart ([[SourceNames.identifier]]). A method or field keeps
   * its name, as it is reached through its class or instance. Only a library the program holds as its own
   * definitions (Java's `WorkbookHelper`) shadows the calls of it ([[SharedOperations.meaning]]).
   */
@@ -56,12 +56,11 @@ private[conversion] final case class ReadIntrinsicCalls(language: ProgrammingLan
   }
 
   /** `program` with each name it defines at module level that a built-in takes renamed, wherever it stands: kept apart
-    * ([[SourceNames.apart]]) as often as it takes to differ from the program's other names (`len_`, or `len__` beside
-    * the program's own `len_`). A name defined only inside a function (a parameter `max`) hides the built-in there
+    * ([[SourceNames.apart]]) as often as it takes to differ from the program's other names (`str_`, or `str__` beside
+    * the program's own `str_`). A name defined only inside a function (a parameter `str`) hides the built-in there
     * alone, which the binder's scopes decide, so it keeps its name.
     */
   private def keptApart(program: NeutralProgram): NeutralProgram = {
-    val reserved = SharedOperations.reservedNames(language)
     val clashing = program.statements.flatMap {
       case definition: S.FunctionDef => Seq(definition.name)
       case definition: S.ClassDef => Seq(definition.name)
@@ -70,7 +69,7 @@ private[conversion] final case class ReadIntrinsicCalls(language: ProgrammingLan
       case loop: S.For => Seq(loop.variable)
       case loop: S.ForEach => Seq(loop.variable)
       case _ => Nil
-    }.filter(reserved).toSet
+    }.filter(SharedOperations.reservedNames).toSet
     if clashing.isEmpty then program
     else {
       val taken = program.statements.flatMap(NeutralTree.names).toSet ++ program.subtree.collect {

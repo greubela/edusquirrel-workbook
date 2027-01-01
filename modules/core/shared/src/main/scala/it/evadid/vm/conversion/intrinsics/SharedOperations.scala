@@ -143,21 +143,16 @@ private[vm] object SharedOperations {
       (if call.wholeModule then path.headOption == call.path.headOption && !spells(language, path) else call.path == path)))(
       UnsupportedReason.NoSharedCall(path.mkString(".")))
 
-  /** The names built-ins take in `language`, which a program's own definitions do not share: its library's
-    * ([[SourceNames.libraryNames]]), its [[constants]]' (Python's `pi`) and the names the neutral layer has in every
-    * language: console output's ([[SystemIntrinsics.names]]: `print_inline`) and the conversions'
-    * ([[ConversionIntrinsics.names]]: `str`). Reading renames a program's own definition of one ([[ReadIntrinsicCalls]]),
-    * so a call of such a name always means the built-in.
+  /** The names the neutral layer calls built-ins by alone, without a module ([[SharedOperation.path]]: `print_inline`,
+    * `str`, `max`). A program may define one its language does not have itself (Java's `print`, [[SourceNames.taken]]);
+    * reading then renames it ([[ReadIntrinsicCalls]]), so a call of such a name always means the built-in.
     */
-  def reservedNames(language: ProgrammingLanguage): Set[String] =
-    SourceNames.libraryNames.getOrElse(language, Set.empty) ++ constants.get(language).toSeq.flatMap(_.keys).flatMap(_.headOption) ++
-      SystemIntrinsics.names ++ ConversionIntrinsics.names
+  val reservedNames: Set[String] = operations.flatMap(_.path).collect { case Seq(name) => name }.toSet
 
-  /** `name` as a program written in `language` spells it: a name reading renamed as a built-in's ([[reservedNames]]:
-    * `len_`) without its underscore, as messages name it.
+  /** `name` as a program spells it: a name reading renamed as a built-in's ([[reservedNames]]: `str_`) without its
+    * underscore, as messages name it.
     */
-  def asWritten(language: ProgrammingLanguage, name: String): String =
-    SourceNames.keptApartFrom(name).filter(reservedNames(language)).getOrElse(name)
+  def asWritten(name: String): String = SourceNames.keptApartFrom(name).filter(reservedNames).getOrElse(name)
 
   // What a language writes, by type
 
@@ -192,6 +187,23 @@ private[vm] object SharedOperations {
     operation.signature.isInstanceOf[OperationSignature.OfReceiver] && operation.forms(language).contains(SourceForm.Field(Seq(name))))
 
   // For editors and diagrams
+
+  /** The names a class or module of a library has in `language` for the operation it calls by `path` (`Robot.move`,
+    * `Robot.schritt`), the one writers write first: what editors and diagrams show it by. `path` alone where no operation
+    * is called so or its written form is none of the class or module (`a ** b` for `math.pow`).
+    */
+  def spellings(language: ProgrammingLanguage, path: Seq[String]): Seq[Seq[String]] = {
+    def names(operation: SharedOperation) = operation.forms(language).map {
+      case SourceForm.Call(called, Nil) if called.init == path.init => Some(called)
+      case _ => None
+    }
+
+    val called = written.get(language).flatMap(_.get(path)).toSeq.flatMap(_.forms.map(_._1)).distinct.map(names).filter(_.contains(Some(path)))
+    called.sortBy(!_.headOption.contains(Some(path))).headOption.filter(_.headOption.exists(_.nonEmpty)).fold(Seq(path))(_.flatten.distinct)
+  }
+
+  /** Whether `path` is the name `language`'s writers call its operation by, among its class's or module's [[spellings]]. */
+  def isShown(language: ProgrammingLanguage, path: Seq[String]): Boolean = spellings(language, path).headOption.contains(path)
 
   /** The paths by which `language` calls the built-ins (`len`, `abs`, `Math.sqrt`), each once: what a program can call
     * without declaring it, which editors complete ([[it.evadid.vm.conversion.views.MemberCompletion.names]]).

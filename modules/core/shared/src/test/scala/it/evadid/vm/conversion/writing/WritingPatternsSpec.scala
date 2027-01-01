@@ -122,9 +122,9 @@ class WritingPatternsSpec extends FunSuite {
   }
 
   test("names-kept-apart: a name the target language uses itself gets an underscore there, reported; the program runs alike") {
-    // A class math is Math, Java's own library class: `2 ** 3` stays java.lang.Math's power, `new` is a keyword.
-    val python = ProgrammingState.fromRaw("class math:\n    @staticmethod\n    def triple(x: int) -> int:\n        return 3 * x\n\n" +
-      "new = 2\nprint(2 ** 3)\nprint(math.triple(new))\n", Python)
+    // A class Math is Java's own library class: `2 ** 3` stays java.lang.Math's power, `new` is a keyword.
+    val python = ProgrammingState.fromRaw("class Math:\n    @staticmethod\n    def triple(x: int) -> int:\n        return 3 * x\n\n" +
+      "new = 2\nprint(2 ** 3)\nprint(Math.triple(new))\n", Python)
     val java = converted(python, Java).orThrow.asInstanceOf[ProgrammingStateTextBased]
     assertEquals(java.moduleTexts.mkString("\n"), "class Math_ {\n    public static int triple(int x) {\n        return 3 * x;\n    }\n}\n\n" +
       "public class Main {\n    static int new_ = 2;\n\n    public static void main(String[] unusableArgs) {\n" +

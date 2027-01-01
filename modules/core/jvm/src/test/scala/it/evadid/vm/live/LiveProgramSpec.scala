@@ -133,7 +133,7 @@ class LiveProgramSpec extends FunSuite {
       assertEquals(state.objects.map(found => found.name -> found.instance.className), Vector("abc" -> "Square", "other" -> "Square"))
       assertEquals(state.objects.map(_.instance.identity).distinct.size, 1, "two names of one object")
       assertEquals(Seq("abc", "double", "random", "sum", "Shape", "new", "class", "2x").map(state.freeName) :+ state.freeName("_hidden"),
-        Seq(Some("abc2"), Some("double2"), Some("random2"), Some("sum2"), Some("Shape2"), Some("new"), None, None, Some("_hidden2")), "a new name hides nothing")
+        Seq(Some("abc2"), Some("double2"), None, Some("sum2"), Some("Shape2"), Some("new"), None, None, Some("_hidden2")), "a new name hides nothing")
       assertEquals(state.values.map(value => value.name -> value.value), Vector("_hidden" -> "1", "x" -> "8"))
       val attributes = state.objects.head.attributes
       assertEquals(attributes.map(_.name), Vector("name", "size", "color", "friend", "dice"))

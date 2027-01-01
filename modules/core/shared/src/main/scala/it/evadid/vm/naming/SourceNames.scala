@@ -1,5 +1,6 @@
 package it.evadid.vm.naming
 
+import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, English, HumanLanguage, Java, ProgrammingLanguage, Python}
 
 /** How writers spell a program's names in a target language: the one rule for a name the language cannot use as the
@@ -58,11 +59,12 @@ object SourceNames {
   /** Whether `text` is a name by [[nameStart]] and [[namePart]], reserved or not. */
   def isName(text: String): Boolean = text.headOption.exists(nameStart) && text.forall(namePart)
 
-  /** Whether a program written in `language` can name something `name` as typed: a name not reserved there. Editors
-    * of a language's text check this; the block editor checks only [[isName]], as the writers keep reserved words apart.
+  /** Whether a program written in `language` can name something `name` as typed: a name the language does not have for
+    * itself or its library ([[keptApart]]). Editors of a language's text check this, and reading reports a definition of
+    * another name ([[it.evadid.vm.diagnostics.UnsupportedReason.NameTaken]]); the block editor checks only [[isName]], as
+    * the writers keep such names apart.
     */
-  def validName(name: String, language: ProgrammingLanguage): Boolean =
-    isName(name) && !reservedWords.get(language).exists(_.contains(name))
+  def validName(name: String, language: ProgrammingLanguage): Boolean = isName(name) && keptApart(name, language).isEmpty
 
   /** Where the names in `text` stand, in order, as start and end: each run of [[namePart]] that starts with
     * [[nameStart]] (`a1 + 2b` → `a1`).
@@ -81,6 +83,10 @@ object SourceNames {
   def keptApart(name: String, language: ProgrammingLanguage): Option[KeptApart] =
     if reservedWords.get(language).exists(_.contains(name)) then Some(KeptApart.Keyword)
     else Option.when(libraryNames.get(language).exists(_.contains(name)))(KeptApart.LibraryName)
+
+  /** The reason a definition of `names` in `language` has no shared form: the first one the language has itself. */
+  def taken(names: Seq[String], language: ProgrammingLanguage): Option[UnsupportedReason] =
+    names.find(keptApart(_, language).nonEmpty).map(UnsupportedReason.NameTaken(_))
 
   /** A name as the target language can spell it: a name kept apart gets a trailing underscore (`new` → `new_`). */
   def identifier(name: String, language: ProgrammingLanguage): String =

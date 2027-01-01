@@ -3,6 +3,7 @@ package it.evadid.vm.conversion.javacode
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.conversion.layer.Program
 import it.evadid.vm.diagnostics.UnsupportedReason as Reason
+import it.evadid.vm.naming.SourceNames
 import it.evadid.vm.conversion.intrinsics.{ConversionIntrinsics, OperatorIntrinsics}
 
 /** Module 3: which valid Java has no shared form, and why. The syntax tree holds the program as written; the adjusting
@@ -33,12 +34,15 @@ private[conversion] object JavaUnsupported {
 
   /** Why a declaration has no shared form: a type declaration, method, field or local. */
   def declaration[P](statement: JavaStatement[P]): Option[Reason] = statement match {
-    case definition: JavaClassDef[P] => typeDeclaration(definition)
-    case method: JavaMethodDef[P] => this.method(method)
-    case variable: JavaVariableDeclaration[P] => this.variable(variable)
+    case definition: JavaClassDef[P] => typeDeclaration(definition).orElse(taken(definition.name))
+    case method: JavaMethodDef[P] => this.method(method).orElse(taken(method.name +: method.parameters.map(_.name) *))
+    case variable: JavaVariableDeclaration[P] => this.variable(variable).orElse(taken(variable.name))
     case _: JavaVariableDeclarations[?] => Some(Reason.SeveralVariables)
     case _ => None
   }
+
+  /** A definition of a name Java has itself. */
+  private def taken(names: String*): Option[Reason] = SourceNames.taken(names, AppLanguage.Java)
 
   private def typeDeclaration[P](definition: JavaClassDef[P]): Option[Reason] = (definition.kind match {
     case JavaTypeKind.Class => None

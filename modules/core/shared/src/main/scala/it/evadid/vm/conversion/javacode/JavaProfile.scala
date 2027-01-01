@@ -45,6 +45,8 @@ object JavaProfile extends ReadLanguageProfile {
 
   override private[conversion] def writtenForms: WrittenForms = JavaWrittenForms
 
+  override private[conversion] val variablesHideFunctions: Boolean = false
+
   override private[conversion] val positionFromEnd: Option[BehaviorDifference] = Some(BehaviorDifference("java-position-from-end", silent = false))
 
   override private[conversion] def arranged(statements: List[BeExpression]): List[BeExpression] = JavaToExpression.arranged(statements)

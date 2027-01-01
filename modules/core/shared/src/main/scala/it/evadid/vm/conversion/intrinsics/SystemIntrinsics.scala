@@ -59,9 +59,6 @@ private[vm] object SystemIntrinsics extends IntrinsicTheme {
   def inlined(shared: String): Option[String] = spelled.find(output => output.shared == shared && !output.output.inline)
     .flatMap(output => SystemFunctionality.inlined(output.intrinsic)).map(sharedName)
 
-  /** The shared names of console output, which calls have in every language ([[SharedOperations.reservedNames]]). */
-  val names: Set[String] = spelled.map(_.shared).toSet
-
   override val unsupported: Seq[UnsupportedCall] =
     Seq(Seq("System", "out", "printf"), Seq("System", "err", "printf")).map(UnsupportedCall(Java, _))
 }

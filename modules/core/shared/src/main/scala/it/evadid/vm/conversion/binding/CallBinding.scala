@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.binding
 
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineVariable, BeFunctionSignature}
-import it.evadid.vm.conversion.SourceSyntax
+import it.evadid.vm.conversion.ReadLanguageProfile
 import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.core.datastructures.language.AppLanguage.{ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.vm.code.abstractions.BeExpression
@@ -24,9 +24,11 @@ import it.evadid.vm.naming.BeEntityName
   * ([[SymbolTable.ParseContext.resolveFunction]]). The builder lends how it builds receivers (`expression`), writes
   * source back (`describe`, `written`) and widens whole numbers (`coerced`).
   */
-private[binding] final class CallBinding(language: ProgrammingLanguage, syntax: SourceSyntax,
+private[binding] final class CallBinding(profile: ReadLanguageProfile,
     expression: NeutralExpression => ParseStep[BeExpression], describe: NeutralExpression => String, written: BeExpression => String,
     coerced: (BeExpression, BeDataType) => ParseStep[BeExpression]) {
+  private val language: ProgrammingLanguage = profile.language
+
   /** `receiver.name`: an object's attribute, or a static attribute when `receiver` names a class (and no variable).
     * Editors' completion resolves receivers over the declarations as written instead
     * ([[it.evadid.vm.conversion.views.MemberCompletion]]): the code being written there does not bind.
@@ -122,6 +124,7 @@ private[binding] final class CallBinding(language: ProgrammingLanguage, syntax: 
             expression(receiver).flatMap(instanceCall(_, name, methodName, arguments, context, written = Some(receiver)))
           case None => moduleFunction(name, arguments)
         }
+      case None if profile.variablesHideFunctions && isVariable(name) => ParseStep.pure(unbound(name, arguments, UnsupportedReason.CalledValue))
       case None => moduleFunction(name, arguments)
     }
   }
@@ -152,7 +155,7 @@ private[binding] final class CallBinding(language: ProgrammingLanguage, syntax: 
   /** `new className(arguments)`, or its unsupported source when no class of that name is known. */
   def construct(className: String, arguments: List[BeExpression]): ParseStep[BeExpression] =
     ParseStep.inspect(context => context.lookupClass(className).map(context.hierarchy.construction)).flatMap(_.fold(ParseStep.pure[BeExpression](BeExpressionUnsupported(
-      syntax.construction(className, arguments.map(written)), Some(language),
+      profile.sourceSyntax.construction(className, arguments.map(written)), Some(language),
       UnsupportedReason.UnknownClass(className))))(bind(className, _, arguments)))
 
   /** The superclass's constructor called on the current object, or its unsupported source in a class without one. */
@@ -198,7 +201,8 @@ private[binding] final class CallBinding(language: ProgrammingLanguage, syntax: 
 
   /** A function a type resolves ([[TypedUse.Function]]: `len`, `index_of`), unless the program declares its own (a
     * library it holds as its own definitions, as Python's `index_of`), else a built-in conversion or the program's or a
-    * library's function. A built-in's name is never the program's own ([[SharedOperations.reservedNames]]).
+    * library's function. A built-in's name is never
+    * the program's own ([[SourceNames.taken]], [[SharedOperations.reservedNames]]).
     */
   private def moduleFunction(name: String, arguments: List[BeExpression]): ParseStep[BeExpression] =
     resolution(TypedUse.Function(name, arguments), BeExpressionUnsupported(s"$name(...)", Some(language), _))

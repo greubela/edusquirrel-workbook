@@ -210,12 +210,13 @@ private[conversion] object SymbolTable {
     /** The definition a call of `name` in a part written in `language` binds to: a cached one, or else an unknown function
       * with `arity` untyped parameters ([[newFunction]]); an operation of a library the program does not depend on is one,
       * named as `language` writes it.
-      * A callable parameter/local shadows a cached library function in this scope and is not cached.
+      * A function of a variable's name is told apart from it ([[ReadLanguageProfile.variablesHideFunctions]]); a variable
+      * named like a library shadows its functions in this scope, which is not cached.
       * An [[overloaded]] name binds to its overload of `arity` parameters, declared so far or later.
       */
     def resolveFunction(name: String, arity: Int, language: ProgrammingLanguage): (BeFunctionSignature, ParseContext) = {
       val (resolved, next) =
-        if lookupVariable(name.takeWhile(_ != '.')).nonEmpty then (newFunction(name, arity), this)
+        if name.contains('.') && lookupVariable(name.takeWhile(_ != '.')).nonEmpty then (newFunction(name, arity), this)
         else if overloaded(name) then (structures.overloads.getOrElse(name -> arity, newFunction(name, arity)), this)
         else functionsByName.get(name).map(_ -> this).getOrElse {
           val missing = Option.unless(hasSourceBinding(name))(missingLibrary(name)).flatten

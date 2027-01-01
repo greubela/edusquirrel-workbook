@@ -48,6 +48,8 @@ object PythonProfile extends ReadLanguageProfile {
 
   override private[conversion] def writtenForms: WrittenForms = PythonWrittenForms
 
+  override private[conversion] val variablesHideFunctions: Boolean = true
+
   override private[conversion] val positionFromEnd: Option[BehaviorDifference] = None
 
   override private[conversion] def arranged(statements: List[BeExpression]): List[BeExpression] = PythonToExpression.arranged(statements)

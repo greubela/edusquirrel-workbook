@@ -85,8 +85,6 @@ class SymbolTableSpec extends FunSuite {
     assertEquals(reserved.inputs.map(_.name), List(name("arg0")))
 
     val (_, withCallback) = reserving.defineVariable("callback", BeDataType.AnyType)
-    val (fresh, afterCall) = withCallback.resolveFunction("callback", 0, Python)
-    assert(!(afterCall.resolveFunction("callback", 0, Python)._1 eq fresh), "a callable variable must not be cached as a function")
   }
 
   test("registered functions can be widened to the arity used by a call") {

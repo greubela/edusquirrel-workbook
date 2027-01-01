@@ -1,8 +1,10 @@
 package it.evadid.vm.conversion.pythoncode
 
+import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.diagnostics.UnsupportedReason as Reason
 import it.evadid.vm.conversion.layer.Phase.Normalized
 import it.evadid.vm.conversion.neutral.NeutralOperator
+import it.evadid.vm.naming.SourceNames
 
 /** Module 3: which valid Python has no shared form, and why. The adjusting step ([[AdjustPythonUnsupported]]) asks
   * here for each statement and expression of the Normalized tree, top-down, and keeps those with a reason as unsupported
@@ -36,8 +38,23 @@ private[conversion] object PythonUnsupported {
 
   private def readableHint(hint: PythonTypeHint): Boolean = !hint.isInstanceOf[PythonTypeHint.Other]
 
-  /** Why a statement or definition has no shared form. */
-  def statement(statement: PythonStatement[Normalized]): Option[Reason] = statement match {
+  /** The names a statement defines: a function's and its parameters', a class's, an assigned or counted variable's and an
+    * attribute's of the current object.
+    */
+  private def defined(statement: PythonStatement[Normalized]): Seq[String] = statement match {
+    case definition: PythonFunctionDef[Normalized] => definition.name +: definition.parameters.map(_.name)
+    case definition: PythonClassDef[Normalized] => Seq(definition.name)
+    case PythonAssignment(_, PythonName(_, name), _, _) => Seq(name)
+    case PythonAssignment(_, PythonAttribute(_, PythonName(_, "self"), name), _, _) => Seq(name)
+    case PythonFor(_, PythonName(_, name), _, _, _, _) => Seq(name)
+    case _ => Nil
+  }
+
+  /** Why a statement or definition has no shared form, one that defines a name Python has itself included. */
+  def statement(statement: PythonStatement[Normalized]): Option[Reason] =
+    shape(statement).orElse(SourceNames.taken(defined(statement), AppLanguage.Python))
+
+  private def shape(statement: PythonStatement[Normalized]): Option[Reason] = statement match {
     case _: PythonWith[?] => Some(Reason.Construct("with"))
     case _: PythonMatch[?] => Some(Reason.Construct("match"))
     case _: PythonAssert[?] => Some(Reason.Construct("assert"))

@@ -394,7 +394,7 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
   }
 
   /** Calls and member reads, bound to their definitions. */
-  private val calls = CallBinding(language, syntax, expression, describe, written, coerced)
+  private val calls = CallBinding(profile, expression, describe, written, coerced)
 
   /** `pattern` applied to the statement being built, which locates it ([[ParsedSources.applying]]). */
   private def applying(pattern: PatternInfo): ParseStep[Unit] = ParseStep.update(_.withSources(_.applying(pattern)))
@@ -839,7 +839,7 @@ private[conversion] object ParsedProgramBuilder {
     val written = BeDataType.ClassType(BeEntityName.fromCodeString(name)).capitalized
     val keptApart = Seq(Java, Python).exists(target => SourceNames.identifier(written, target) == name)
     Option.when(written != name && !keptApart)(classNameCapitalized.copy(description =
-      Messages("ClassNameWritten", Messages.code(SharedOperations.asWritten(language, name)), Messages.code(written))))
+      Messages("ClassNameWritten", Messages.code(SharedOperations.asWritten(name)), Messages.code(written))))
   }
 
   /** Relevant: written back, `(double) d` of a decimal reads `d`, Python's `int(n)` of a whole number `n` and `str(s)`
