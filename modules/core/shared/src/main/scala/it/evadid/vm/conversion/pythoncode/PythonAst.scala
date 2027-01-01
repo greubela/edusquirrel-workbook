@@ -500,7 +500,7 @@ private[conversion] final case class PythonYield[P <: UpToNormalized](origin: Or
 }
 
 /** A slice in a subscript, `xs[lower:upper:step]`, each part optional. Adjusted, it is the one index of a subscript and
-  * has no step (a part of a list, `BeIntrinsic.ListSlice`).
+  * has no step (a part of a list or a text, `BeIntrinsic.ListSlice` and `BeIntrinsic.TextSlice`).
   */
 private[conversion] final case class PythonSlice[P](origin: Origin, lower: Option[PythonExpression[P]], upper: Option[PythonExpression[P]], step: Option[PythonExpression[P]])
   extends PythonExpression[P] with PythonInEveryPhase[P] {

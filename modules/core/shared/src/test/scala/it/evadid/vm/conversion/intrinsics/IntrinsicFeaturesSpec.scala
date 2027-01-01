@@ -58,14 +58,20 @@ class IntrinsicFeaturesSpec extends FunSuite {
       "print(len(items[:1]))\nlast = items[-2:]\nprint(last[0])\nmiddle.append(9)\nprint(len(items))\n", "2\n4\n8\n1\n6\n4\n")
   }
   test("a part of a text (slice) is the same in every language, and its text is computed once") {
-    check("def word():\n    print('asked')\n    return 'squirrel'\n\nt = 'ISBN 978'\nprint(t[0:4])\nprint(t[5:])\nprint(t[:2] + t[-2:])\nprint(t[3:3] + '.')\nprint(word()[2:])\n",
-      "ISBN\n978\nIS78\n.\nasked\nuirrel\n")
+    check("t = 'ISBN 978'\nprint(t[0:4])\nprint(t[5:])\nprint(t[:2] + t[-2:])\nprint(t[3:3] + '.')\n",
+      "ISBN\n978\nIS78\n.\n")
+    val called = "def word():\n    print('asked')\n    return 'squirrel'\n\nprint(word()[2:])\n"
+    check(called, "asked\nuirrel\n", snap = false)
+    // Snap's block would call the function again for the end.
+    val snap = ProgrammingStateConverter.convertToLanguage(ProgramFixtures.python(called).toBeExpression, SnapLanguage)
+    assert(snap.toString.contains("SnapTextPart"), snap.toString)
   }
   test("one cell of a list of lists is set in every language") {
     check("grid = [[1, 2], [3, 4]]\nrow = 1\ngrid[row][0] = 7\ngrid[0][row] += 5\nprint(grid[1][0])\nprint(grid[0][1])\nprint(grid[1][1])\n", "7\n7\n4\n")
   }
   test("a table's rows are changed on their own, unlike one row repeated") {
     check("grid = [[0] * 3 for _ in range(2)]\ngrid[0][1] = 5\nprint(grid[0][1])\nprint(grid[1][1])\nprint(len(grid[1]))\n", "5\n0\n3\n")
+    check("def size():\n    print('asked')\n    return 2\n\nword = 'ab'\ngrid = [[word[1]] * 3 for _ in range(size())]\nprint(len(grid))\nprint(grid[1][2])\n", "asked\n2\nb\n")
     val sameRow = "grid = [[0] * 3] * 2\ngrid[0][1] = 5\nprint(grid[1][1])\n"
     check(sameRow, "5\n", snap = false)
     val snap = ProgrammingStateConverter.convertToLanguage(ProgramFixtures.python(sameRow).toBeExpression, SnapLanguage)

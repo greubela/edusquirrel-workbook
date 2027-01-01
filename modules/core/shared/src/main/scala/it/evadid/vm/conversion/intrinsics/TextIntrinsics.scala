@@ -41,7 +41,9 @@ private[vm] object TextIntrinsics extends IntrinsicTheme {
   /** `text` from `start` to its end: Java's `s.substring(a)`, Python's `s[a:]`. */
   def toEnd(text: BeExpression, start: BeExpression): BeFunctionCall = call(TextSlice, text, Seq(start, call(TextLength, text, Nil)))
 
-  /** Whether `call` is a part [[toEnd]] makes: the writers leave its end out, and the text is computed only once. */
+  /** Whether `call` is a part [[toEnd]] makes: the writers leave its end out, and the text is computed only
+    * once. Snap's block needs the end, so Snap has no form for a part of a text that cannot be computed twice.
+    */
   def isToEnd(call: BeFunctionCall): Boolean = call.signature.intrinsic.contains(TextSlice) && call == toEnd(call.arguments.head, call.arguments(1))
 
   /** A text operation without its first input, the text it is called on. */
