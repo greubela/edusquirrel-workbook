@@ -192,10 +192,11 @@ case class CreateFaceRecognitionWorkbook() extends WorkbookFactory {
         ContentDisplay.text(ElementId("face-s8-more"), key("s8More")),
         TextInteraction(ElementId("face-s8-more-answer")))),
       ExerciseContainer(ElementId("face-s8-assign-box"), key("s8AssignTitle"), List(
-        ContentDisplay.text(ElementId("face-s8-assign-lead"), key("s8AssignLead")),
-        ContentDisplay.text(ElementId("face-s8-assign-table"), key("s8AssignTable")))),
+        ContentDisplay.text(ElementId("face-s8-assign-lead"), key("s8AssignLead")))),
       ExerciseContainer(ElementId("face-s8-observe-box"), key("s8ObserveTitle"), List(
         ContentDisplay.text(ElementId("face-s8-observe"), key("s8Observe")),
+        Slideshow(ElementId("face-s8-assign-slides"), (List(1, 3, 5, 9, 15, 25, 50, 100, 300).map(k => s"K$k") :+ "Overview").map(slide =>
+          ContentDisplay.text(ElementId(s"face-s8-assign-${slide.toLowerCase}"), key(s"s8Assign$slide")))),
         TextInteraction(ElementId("face-s8-observe-answer")))),
       ExerciseContainer(ElementId("face-s8-reasons-box"), key("s8ReasonsTitle"), List(ContentDisplay.text(ElementId("face-s8-reasons"), key("s8Reasons"))))))
   }

@@ -235,10 +235,37 @@
   },
   "s8AssignTitle": "Tilordning af rigtige ansigter",
   "s8AssignLead": {
-    "markdown": "Da hvert ansigt i LFW-ansigtsdatabasen allerede er tilordnet en person, danner vi ikke klynger nu, men går ud fra, at de allerede findes.\n\nI databasen er der værdivektorer fra op til 40 billeder af hver af de otte personer. Af hver person tages et billede mere, som ikke er i databasen, og det tilordnes en person ved hjælp af k-nærmeste-naboer-algoritmen. Tabellen viser, hvor mange af de otte billeder der blev tilordnet korrekt."
+    "markdown": "Da hvert ansigt i LFW-ansigtsdatabasen allerede er tilordnet en person, danner vi ikke klynger nu, men går ud fra, at de allerede findes.\n\nI databasen er der værdivektorer fra op til 40 billeder af hver af de otte personer. Af hver person tages et billede mere, som ikke er i databasen, og det tilordnes en person ved hjælp af k-nærmeste-naboer-algoritmen. Lysbillederne i den næste opgave viser for forskellige værdier af k, hvilken person hvert af de otte billeder blev tilordnet. Det sidste lysbillede er en oversigt."
   },
-  "s8AssignTable": {
-    "markdown": "| k | tilordnet korrekt |\n| --- | --- |\n| 1 | 2 af 8 |\n| 3 | 3 af 8 |\n| 5 | 3 af 8 |\n| 9 | 4 af 8 |\n| 15 | 5 af 8 |\n| 25 | 4 af 8 |\n| 50 | 3 af 8 |\n| 100 | 1 af 8 |\n| 300 | 2 af 8 |"
+  "s8AssignK1": {
+    "markdown": "**k = 1: 2 ud af 8 korrekte**\n\n| Billede af | tilordnet til | Resultat |\n| --- | --- | --- |\n| Ariel Sharon | Hugo Chávez | forkert |\n| Colin Powell | Tony Blair | forkert |\n| Donald Rumsfeld | Gerhard Schröder | forkert |\n| George W. Bush | Colin Powell | forkert |\n| Gerhard Schröder | Gerhard Schröder | korrekt |\n| Hugo Chávez | Tony Blair | forkert |\n| Junichiro Koizumi | Junichiro Koizumi | korrekt |\n| Tony Blair | Donald Rumsfeld | forkert |"
+  },
+  "s8AssignK3": {
+    "markdown": "**k = 3: 3 ud af 8 korrekte**\n\n| Billede af | tilordnet til | Resultat |\n| --- | --- | --- |\n| Ariel Sharon | Hugo Chávez | forkert |\n| Colin Powell | Junichiro Koizumi | forkert |\n| Donald Rumsfeld | Gerhard Schröder | forkert |\n| George W. Bush | George W. Bush | korrekt |\n| Gerhard Schröder | Gerhard Schröder | korrekt |\n| Hugo Chávez | Tony Blair | forkert |\n| Junichiro Koizumi | Junichiro Koizumi | korrekt |\n| Tony Blair | Donald Rumsfeld | forkert |"
+  },
+  "s8AssignK5": {
+    "markdown": "**k = 5: 3 ud af 8 korrekte**\n\n| Billede af | tilordnet til | Resultat |\n| --- | --- | --- |\n| Ariel Sharon | Hugo Chávez | forkert |\n| Colin Powell | Junichiro Koizumi | forkert |\n| Donald Rumsfeld | Gerhard Schröder | forkert |\n| George W. Bush | George W. Bush | korrekt |\n| Gerhard Schröder | Gerhard Schröder | korrekt |\n| Hugo Chávez | Gerhard Schröder | forkert |\n| Junichiro Koizumi | Junichiro Koizumi | korrekt |\n| Tony Blair | Donald Rumsfeld | forkert |"
+  },
+  "s8AssignK9": {
+    "markdown": "**k = 9: 4 ud af 8 korrekte**\n\n| Billede af | tilordnet til | Resultat |\n| --- | --- | --- |\n| Ariel Sharon | Ariel Sharon | korrekt |\n| Colin Powell | Junichiro Koizumi | forkert |\n| Donald Rumsfeld | Tony Blair | forkert |\n| George W. Bush | George W. Bush | korrekt |\n| Gerhard Schröder | Gerhard Schröder | korrekt |\n| Hugo Chávez | Junichiro Koizumi | forkert |\n| Junichiro Koizumi | Junichiro Koizumi | korrekt |\n| Tony Blair | Donald Rumsfeld | forkert |"
+  },
+  "s8AssignK15": {
+    "markdown": "**k = 15: 5 ud af 8 korrekte**\n\n| Billede af | tilordnet til | Resultat |\n| --- | --- | --- |\n| Ariel Sharon | Ariel Sharon | korrekt |\n| Colin Powell | Junichiro Koizumi | forkert |\n| Donald Rumsfeld | Donald Rumsfeld | korrekt |\n| George W. Bush | George W. Bush | korrekt |\n| Gerhard Schröder | Gerhard Schröder | korrekt |\n| Hugo Chávez | Junichiro Koizumi | forkert |\n| Junichiro Koizumi | Junichiro Koizumi | korrekt |\n| Tony Blair | Donald Rumsfeld | forkert |"
+  },
+  "s8AssignK25": {
+    "markdown": "**k = 25: 4 ud af 8 korrekte**\n\n| Billede af | tilordnet til | Resultat |\n| --- | --- | --- |\n| Ariel Sharon | Ariel Sharon | korrekt |\n| Colin Powell | Tony Blair | forkert |\n| Donald Rumsfeld | Tony Blair | forkert |\n| George W. Bush | George W. Bush | korrekt |\n| Gerhard Schröder | Gerhard Schröder | korrekt |\n| Hugo Chávez | Tony Blair | forkert |\n| Junichiro Koizumi | Junichiro Koizumi | korrekt |\n| Tony Blair | Donald Rumsfeld | forkert |"
+  },
+  "s8AssignK50": {
+    "markdown": "**k = 50: 3 ud af 8 korrekte**\n\n| Billede af | tilordnet til | Resultat |\n| --- | --- | --- |\n| Ariel Sharon | Tony Blair | forkert |\n| Colin Powell | Tony Blair | forkert |\n| Donald Rumsfeld | Tony Blair | forkert |\n| George W. Bush | George W. Bush | korrekt |\n| Gerhard Schröder | Gerhard Schröder | korrekt |\n| Hugo Chávez | Tony Blair | forkert |\n| Junichiro Koizumi | Junichiro Koizumi | korrekt |\n| Tony Blair | Donald Rumsfeld | forkert |"
+  },
+  "s8AssignK100": {
+    "markdown": "**k = 100: 1 ud af 8 korrekte**\n\n| Billede af | tilordnet til | Resultat |\n| --- | --- | --- |\n| Ariel Sharon | Tony Blair | forkert |\n| Colin Powell | Junichiro Koizumi | forkert |\n| Donald Rumsfeld | Colin Powell | forkert |\n| George W. Bush | Tony Blair | forkert |\n| Gerhard Schröder | Donald Rumsfeld | forkert |\n| Hugo Chávez | Junichiro Koizumi | forkert |\n| Junichiro Koizumi | Junichiro Koizumi | korrekt |\n| Tony Blair | Gerhard Schröder | forkert |"
+  },
+  "s8AssignK300": {
+    "markdown": "**k = 300: 2 ud af 8 korrekte**\n\n| Billede af | tilordnet til | Resultat |\n| --- | --- | --- |\n| Ariel Sharon | Ariel Sharon | korrekt |\n| Colin Powell | Ariel Sharon | forkert |\n| Donald Rumsfeld | Ariel Sharon | forkert |\n| George W. Bush | Ariel Sharon | forkert |\n| Gerhard Schröder | Tony Blair | forkert |\n| Hugo Chávez | Ariel Sharon | forkert |\n| Junichiro Koizumi | Ariel Sharon | forkert |\n| Tony Blair | Tony Blair | korrekt |"
+  },
+  "s8AssignOverview": {
+    "markdown": "**Oversigt**\n\n| k | tilordnet korrekt |\n| --- | --- |\n| 1 | 2 af 8 |\n| 3 | 3 af 8 |\n| 5 | 3 af 8 |\n| 9 | 4 af 8 |\n| 15 | 5 af 8 |\n| 25 | 4 af 8 |\n| 50 | 3 af 8 |\n| 100 | 1 af 8 |\n| 300 | 2 af 8 |"
   },
   "s8ObserveTitle": "Observationer om k",
   "s8Observe": {

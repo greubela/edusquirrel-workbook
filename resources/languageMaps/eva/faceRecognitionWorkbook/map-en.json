@@ -235,10 +235,37 @@
   },
   "s8AssignTitle": "Assigning real faces",
   "s8AssignLead": {
-    "markdown": "As every face in the LFW face database is already assigned to a person, we do not create clusters now but assume that they already exist.\n\nThe database holds the value vectors of up to 40 pictures of each of the eight people. One further picture of each person, which is not in the database, is assigned to a person with the k-nearest-neighbours algorithm. The table shows how many of the eight pictures were assigned correctly."
+    "markdown": "As every face in the LFW face database is already assigned to a person, we do not create clusters now but assume that they already exist.\n\nThe database holds the value vectors of up to 40 pictures of each of the eight people. One further picture of each person, which is not in the database, is assigned to a person with the k-nearest-neighbours algorithm. The slides of the next task show, for different values of k, to which person each of the eight pictures was assigned. The last slide is an overview."
   },
-  "s8AssignTable": {
-    "markdown": "| k | assigned correctly |\n| --- | --- |\n| 1 | 2 of 8 |\n| 3 | 3 of 8 |\n| 5 | 3 of 8 |\n| 9 | 4 of 8 |\n| 15 | 5 of 8 |\n| 25 | 4 of 8 |\n| 50 | 3 of 8 |\n| 100 | 1 of 8 |\n| 300 | 2 of 8 |"
+  "s8AssignK1": {
+    "markdown": "**k = 1: 2 of 8 correct**\n\n| Picture of | assigned to | Result |\n| --- | --- | --- |\n| Ariel Sharon | Hugo Chávez | wrong |\n| Colin Powell | Tony Blair | wrong |\n| Donald Rumsfeld | Gerhard Schröder | wrong |\n| George W. Bush | Colin Powell | wrong |\n| Gerhard Schröder | Gerhard Schröder | correct |\n| Hugo Chávez | Tony Blair | wrong |\n| Junichiro Koizumi | Junichiro Koizumi | correct |\n| Tony Blair | Donald Rumsfeld | wrong |"
+  },
+  "s8AssignK3": {
+    "markdown": "**k = 3: 3 of 8 correct**\n\n| Picture of | assigned to | Result |\n| --- | --- | --- |\n| Ariel Sharon | Hugo Chávez | wrong |\n| Colin Powell | Junichiro Koizumi | wrong |\n| Donald Rumsfeld | Gerhard Schröder | wrong |\n| George W. Bush | George W. Bush | correct |\n| Gerhard Schröder | Gerhard Schröder | correct |\n| Hugo Chávez | Tony Blair | wrong |\n| Junichiro Koizumi | Junichiro Koizumi | correct |\n| Tony Blair | Donald Rumsfeld | wrong |"
+  },
+  "s8AssignK5": {
+    "markdown": "**k = 5: 3 of 8 correct**\n\n| Picture of | assigned to | Result |\n| --- | --- | --- |\n| Ariel Sharon | Hugo Chávez | wrong |\n| Colin Powell | Junichiro Koizumi | wrong |\n| Donald Rumsfeld | Gerhard Schröder | wrong |\n| George W. Bush | George W. Bush | correct |\n| Gerhard Schröder | Gerhard Schröder | correct |\n| Hugo Chávez | Gerhard Schröder | wrong |\n| Junichiro Koizumi | Junichiro Koizumi | correct |\n| Tony Blair | Donald Rumsfeld | wrong |"
+  },
+  "s8AssignK9": {
+    "markdown": "**k = 9: 4 of 8 correct**\n\n| Picture of | assigned to | Result |\n| --- | --- | --- |\n| Ariel Sharon | Ariel Sharon | correct |\n| Colin Powell | Junichiro Koizumi | wrong |\n| Donald Rumsfeld | Tony Blair | wrong |\n| George W. Bush | George W. Bush | correct |\n| Gerhard Schröder | Gerhard Schröder | correct |\n| Hugo Chávez | Junichiro Koizumi | wrong |\n| Junichiro Koizumi | Junichiro Koizumi | correct |\n| Tony Blair | Donald Rumsfeld | wrong |"
+  },
+  "s8AssignK15": {
+    "markdown": "**k = 15: 5 of 8 correct**\n\n| Picture of | assigned to | Result |\n| --- | --- | --- |\n| Ariel Sharon | Ariel Sharon | correct |\n| Colin Powell | Junichiro Koizumi | wrong |\n| Donald Rumsfeld | Donald Rumsfeld | correct |\n| George W. Bush | George W. Bush | correct |\n| Gerhard Schröder | Gerhard Schröder | correct |\n| Hugo Chávez | Junichiro Koizumi | wrong |\n| Junichiro Koizumi | Junichiro Koizumi | correct |\n| Tony Blair | Donald Rumsfeld | wrong |"
+  },
+  "s8AssignK25": {
+    "markdown": "**k = 25: 4 of 8 correct**\n\n| Picture of | assigned to | Result |\n| --- | --- | --- |\n| Ariel Sharon | Ariel Sharon | correct |\n| Colin Powell | Tony Blair | wrong |\n| Donald Rumsfeld | Tony Blair | wrong |\n| George W. Bush | George W. Bush | correct |\n| Gerhard Schröder | Gerhard Schröder | correct |\n| Hugo Chávez | Tony Blair | wrong |\n| Junichiro Koizumi | Junichiro Koizumi | correct |\n| Tony Blair | Donald Rumsfeld | wrong |"
+  },
+  "s8AssignK50": {
+    "markdown": "**k = 50: 3 of 8 correct**\n\n| Picture of | assigned to | Result |\n| --- | --- | --- |\n| Ariel Sharon | Tony Blair | wrong |\n| Colin Powell | Tony Blair | wrong |\n| Donald Rumsfeld | Tony Blair | wrong |\n| George W. Bush | George W. Bush | correct |\n| Gerhard Schröder | Gerhard Schröder | correct |\n| Hugo Chávez | Tony Blair | wrong |\n| Junichiro Koizumi | Junichiro Koizumi | correct |\n| Tony Blair | Donald Rumsfeld | wrong |"
+  },
+  "s8AssignK100": {
+    "markdown": "**k = 100: 1 of 8 correct**\n\n| Picture of | assigned to | Result |\n| --- | --- | --- |\n| Ariel Sharon | Tony Blair | wrong |\n| Colin Powell | Junichiro Koizumi | wrong |\n| Donald Rumsfeld | Colin Powell | wrong |\n| George W. Bush | Tony Blair | wrong |\n| Gerhard Schröder | Donald Rumsfeld | wrong |\n| Hugo Chávez | Junichiro Koizumi | wrong |\n| Junichiro Koizumi | Junichiro Koizumi | correct |\n| Tony Blair | Gerhard Schröder | wrong |"
+  },
+  "s8AssignK300": {
+    "markdown": "**k = 300: 2 of 8 correct**\n\n| Picture of | assigned to | Result |\n| --- | --- | --- |\n| Ariel Sharon | Ariel Sharon | correct |\n| Colin Powell | Ariel Sharon | wrong |\n| Donald Rumsfeld | Ariel Sharon | wrong |\n| George W. Bush | Ariel Sharon | wrong |\n| Gerhard Schröder | Tony Blair | wrong |\n| Hugo Chávez | Ariel Sharon | wrong |\n| Junichiro Koizumi | Ariel Sharon | wrong |\n| Tony Blair | Tony Blair | correct |"
+  },
+  "s8AssignOverview": {
+    "markdown": "**Overview**\n\n| k | assigned correctly |\n| --- | --- |\n| 1 | 2 of 8 |\n| 3 | 3 of 8 |\n| 5 | 3 of 8 |\n| 9 | 4 of 8 |\n| 15 | 5 of 8 |\n| 25 | 4 of 8 |\n| 50 | 3 of 8 |\n| 100 | 1 of 8 |\n| 300 | 2 of 8 |"
   },
   "s8ObserveTitle": "Observations about k",
   "s8Observe": {
