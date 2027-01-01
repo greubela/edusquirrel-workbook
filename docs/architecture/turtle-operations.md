@@ -40,6 +40,7 @@ drawing command maps back to its operation, reads back from its recorded form an
   alias (`width`, `setsize`, …).
 - **A method in both files.** An operation the files do not declare is only drawn (stitches, `towards`) and cannot be called from Java or Python code.
 - **Further names.** `aliases` are names Python's module has (`fd`) and Java programs may use too, `javaAliases` only Java's.
-  `Turtle.java` holds the written name alone.
+  `Turtle.java` holds the written name alone: a download writes a program with these names, so only one Eva cannot read,
+  which is saved as typed, keeps another one (`Turtle.fd(10)`) and then needs it changed by hand.
 - **`done()` is no operation**: it draws nothing and ends nothing (`BeIntrinsic.TurtleDone`, `TurtleIntrinsics`).
 - `TurtleCommand` and `TurtleStitchMode` live in `vm.execution.turtle`, so `core.datastructures` imports nothing of `vm`.

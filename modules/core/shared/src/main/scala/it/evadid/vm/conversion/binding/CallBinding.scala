@@ -210,10 +210,8 @@ private[binding] final class CallBinding(profile: ReadLanguageProfile,
         }
     }
 
-  /** A function a type resolves ([[TypedUse.Function]]: `len`, `index_of`), unless the program declares its own (a
-    * library it holds as its own definitions, as Python's `index_of`), else a built-in conversion or the program's or a
-    * library's function. A built-in's name is never
-    * the program's own ([[SourceNames.taken]], [[SharedOperations.reservedNames]]).
+  /** A function a type resolves ([[TypedUse.Function]]: `len`, `index_of`), else a built-in conversion or the program's or a
+    * library's function. A built-in's name is never the program's own ([[SourceNames.taken]], [[SharedOperations.reservedNames]]).
     */
   private def moduleFunction(name: String, arguments: List[BeExpression]): ParseStep[BeExpression] =
     resolution(TypedUse.Function(name, arguments), BeExpressionUnsupported(s"$name(...)", Some(language), _))

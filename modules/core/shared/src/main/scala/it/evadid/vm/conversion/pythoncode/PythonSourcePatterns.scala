@@ -16,7 +16,7 @@ private[conversion] sealed abstract class PythonTreePattern(override val id: Str
   extends SameTypePattern[Program[PythonModule[Normalized]]] {
 
   /** This pattern, as the origin of the nodes it creates names it. */
-  protected val step: PatternId = PatternId(id)
+  private[pythoncode] val step: PatternId = PatternId(id)
 
   /** The rewrite of one node; nodes it does not match stay as they are. */
   protected def rewrite: PartialFunction[PythonAstElement[Normalized], PythonAstElement[Normalized]]

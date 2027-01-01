@@ -6,7 +6,7 @@ import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.conversion.layer.Messages
 import it.evadid.vm.conversion.layer.PipelineSteps
-import it.evadid.vm.conversion.neutral.{NeutralExpression, NeutralFunctionKind, NeutralProgram, NeutralTree}
+import it.evadid.vm.conversion.neutral.{NeutralExpression, NeutralFunctionKind, NeutralProgram, NeutralStatement, NeutralTree}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
 import it.evadid.vm.conversion.layer.SameTypePattern
@@ -64,10 +64,15 @@ private[conversion] final case class ReadIntrinsicCalls(language: ProgrammingLan
   /** `program` with each name it defines at module level that a built-in takes renamed, wherever it stands: kept apart
     * ([[SourceNames.apart]]) as often as it takes to differ from the program's other names (`str_`, or `str__` beside
     * the program's own `str_`). A name defined only inside a function (a parameter `str`) hides the built-in there
-    * alone, which the binder's scopes decide, so it keeps its name.
+    * alone, which the binder's scopes decide, so it keeps its name. One named like a library's module
+    * ([[SharedOperations.reservedModules]]: Java's `double random`) is renamed wherever it is defined.
     */
   private def keptApart(program: NeutralProgram): NeutralProgram = {
-    val clashing = program.statements.flatMap(NeutralTree.defined).filter(SharedOperations.reservedNames).toSet
+    val clashing = program.statements.flatMap(NeutralTree.defined).filter(SharedOperations.reservedNames).toSet ++ program.subtree.toSeq.flatMap {
+      case definition: S.FunctionDef => NeutralTree.defined(definition) ++ definition.parameters.map(_.name)
+      case statement: NeutralStatement => NeutralTree.defined(statement)
+      case _ => Nil
+    }.filter(SharedOperations.reservedModules)
     if clashing.isEmpty then program
     else {
       val taken = program.statements.flatMap(NeutralTree.names).toSet ++ program.subtree.collect {

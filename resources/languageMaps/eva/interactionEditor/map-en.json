@@ -984,7 +984,7 @@
   "Message-Pattern-python-attribute-type-written": "A class's attributes are declared with their types at the top of the class: self.name = name adds name: str.",
   "Message-Pattern-python-position-written-with-length": "A negative number as a position is written with the length: xs[-1] becomes xs[len(xs) - 1]. With lists and texts that are too short, the program may then behave differently.",
   "Message-Pattern-python-statements-in-main": "A Python program starts in def main(), which the module calls at its end: its statements are written there, its definitions stay in the module.",
-  "Message-Pattern-execution-recording": "Python that runs in the workbook calls recording stubs instead of the predefined modules (e.g. _eva_turtle.forward(100) instead of turtle.forward(100)), so a run records each call as the program made it.",
+  "Message-Pattern-execution-recording": "When Python runs in the workbook, the libraries are modules that record each call (e.g. turtle.forward(100)). The program's text stays as it is.",
   "Message-Pattern-java-names-kept-apart": "Names that are keywords in Java (new) or that could otherwise hide a name of its own library (Math) are renamed with a trailing underscore (new_, Math_).",
   "Message-Pattern-python-names-kept-apart": "Names that are keywords in Python (lambda) or that could otherwise hide a name of its own library (print) are renamed with a trailing underscore (lambda_, print_).",
   "Message-PythonVariableTypeWritten": {"template": "_ is written with its type where it is first assigned: _."},

@@ -118,23 +118,28 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
 
   private def text(node: PythonAstElement[Adjusted]): String = normalized(node.origin.module).between(node.span)
 
-  /** What the program's modules import from the libraries: modules and, with their classes, `from` imports. */
-  private val imported: Set[String] = pythonProgram.subtree.collect {
-    case PythonImport(_, module, None, _) => Seq(module)
-    case statement: PythonImportFrom[Adjusted] @unchecked => statement.written.map(_._1)
-  }.flatten.toSet
+  /** The names the modules' imports give the program as their texts write them: after [[ImportedNamesInFull]] an import
+    * is in the one form Eva writes, which gives the program other names.
+    */
+  private val imported: Set[String] = texts.flatMap((id, text) => PythonBindings.imported(PythonProgramParser.parseModule(id, text))).toSet
 
   /** Every name the module binds somewhere, which is then no library's. */
   private val bound: Set[String] = ownCallables ++ context.moduleAssigned ++ pythonProgram.globalCode.flatMap(PythonBindings.anywhere) ++
     pythonProgram.unusedCode.flatMap(PythonBindings.anywhere)
 
-  /** Why the dotted name `path` means nothing in Python, though a library has it: the module does not import that library.
-    * After [[ImportedNamesInFull]] an imported name is full, so a plain one is not imported.
+  /** Why the dotted name `value` of `path` means nothing in Python, though a library has it: no import gives the program
+    * the name it starts with. One [[ImportedNamesInFull]] wrote in full is imported.
     */
-  private def missingImport(path: Seq[String]): Option[UnsupportedReason] =
-    Option.unless(bound(path.head) || imported(path.head) || SharedOperations.spells(Python, path.take(1)))(PythonLibraryModule.offering(path.head)).flatMap(_.headOption)
+  private def missingImport(value: PythonExpression[Adjusted], path: Seq[String]): Option[UnsupportedReason] =
+    Option.unless(inFull(value) || bound(path.head) || imported(path.head) || SharedOperations.spells(Python, path.take(1)))(PythonLibraryModule.offering(path.head)).flatMap(_.headOption)
       .map(module => UnsupportedReason.MissingImport(path.mkString("."), module.importLine,
         (if module.file.name == path.head then path else module.written(path.head) ++ path.tail).mkString(".")))
+
+  /** Whether the dotted name `value` stands for an imported name in another form. */
+  private def inFull(value: PythonExpression[Adjusted]): Boolean = value match {
+    case PythonAttribute(_, receiver, _) => inFull(receiver)
+    case other => other.origin.isReplacedBy(ImportedNamesInFull.step)
+  }
 
   /** The stems of the program's own modules: imports between them are the program's, not dependencies. */
   private val ownModules: Set[String] = context.modules
@@ -409,7 +414,7 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
     case PythonTable(rows, columns, item) => E.ListTable(expression(rows), expression(columns), expression(item))
     case comprehension: PythonComprehension[Adjusted] => throw IllegalStateException(s"The comprehension ${text(comprehension)} reached the lowering.")
     case PythonName(_, "self") => E.Self
-    case PythonName(_, name) => missingValue(Seq(name)).getOrElse(E.Name(name))
+    case PythonName(_, name) => missingValue(value, Seq(name)).getOrElse(E.Name(name))
     case PythonUnary(_, operator, operand) => E.Unary(NeutralOperator.bySymbol(operator.symbol).get, expression(operand))
     case PythonBinary(_, left, operator, right) => binary(operator, left, right)
     // `d.pop(k, None)` removes a key if it is there, the shared removal `d.pop(k)` is read as.
@@ -425,14 +430,14 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
     case value if isSuper(value) => construct("super()")
     case PythonCall(_, callee, arguments) =>
       names(callee) match {
-        case Some(qualified) => call(qualified, arguments)
+        case Some(qualified) => call(callee, qualified, arguments)
         case None if arguments.exists(_.isInstanceOf[PythonKeywordArgument[?]]) => construct("(...)(...)")
         case None => callee match {
           case PythonAttribute(_, receiver, name) => E.MethodCall(receiverOf(receiver), name, arguments.map(expression))
           case _ => construct("(...)(...)")
         }
       }
-    case PythonAttribute(_, receiver, name) => names(value).flatMap(missingValue).getOrElse(E.Member(receiverOf(receiver), name))
+    case PythonAttribute(_, receiver, name) => names(value).flatMap(missingValue(value, _)).getOrElse(E.Member(receiverOf(receiver), name))
     case node: PythonUnsupportedExpression => E.Unsupported(text(node), reason = node.reason)
     // A slice's missing bounds are the list's start and end; a negative bound counts from its end.
     case PythonSubscript(_, receiver, Vector(PythonSlice(_, lower, upper, None))) =>
@@ -448,7 +453,7 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
   }
 
   /** The constant `path` of a library (`math.pi`, or `pi` without its module) that is not imported. */
-  private def missingValue(path: Seq[String]): Option[NeutralExpression] = missingImport(path).collect {
+  private def missingValue(value: PythonExpression[Adjusted], path: Seq[String]): Option[NeutralExpression] = missingImport(value, path).collect {
     case reason: UnsupportedReason.MissingImport if SharedOperations.constant(Python, reason.written.split('.').toSeq).nonEmpty =>
       E.Unsupported(path.mkString("."), reason = reason)
   }
@@ -474,10 +479,10 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
     case other => names(other).fold(text(other))(_.mkString("."))
   }
 
-  /** A call of a dotted name. Keyword arguments have no shared meaning and stay explicit placeholders, but for `print`'s
+  /** A call of the dotted name `callee`, `path`. Keyword arguments have no shared meaning and stay explicit placeholders, but for `print`'s
     * `end` ([[printEnding]]; `print(..., file=sys.stderr)` is [[PrintToErrorStream]]'s).
     */
-  private def call(path: Seq[String], arguments: Seq[PythonExpression[Adjusted]]): NeutralExpression = {
+  private def call(callee: PythonExpression[Adjusted], path: Seq[String], arguments: Seq[PythonExpression[Adjusted]]): NeutralExpression = {
     val (keywords, positional) = arguments.partitionMap {
       case PythonKeywordArgument(_, name, value) => Left(name -> value)
       case value => Right(value)
@@ -488,7 +493,7 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
     val unsupportedArgument = arguments.iterator.flatMap(_.subtree.collect {
       case value: PythonUnsupportedExpression => value.reason
     }).nextOption()
-    lazy val missing = missingImport(path)
+    lazy val missing = missingImport(callee, path)
     if unsupportedArgument.nonEmpty then E.Unsupported(path.mkString("."), reason = unsupportedArgument.get)
     else if missing.nonEmpty then E.Unsupported(path.mkString("."), reason = missing.get)
     else if unsupported.nonEmpty then E.Unsupported(path.mkString("."), reason = unsupported.get)

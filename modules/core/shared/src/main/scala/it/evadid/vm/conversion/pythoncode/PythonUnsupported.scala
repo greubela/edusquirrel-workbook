@@ -38,18 +38,11 @@ private[conversion] object PythonUnsupported {
 
   private def readableHint(hint: PythonTypeHint): Boolean = !hint.isInstanceOf[PythonTypeHint.Other]
 
-  /** The names a statement defines: a function's and its parameters', a class's, an assigned, counted or caught variable's and an
-    * attribute's of the current object.
-    */
-  private def defined(statement: PythonStatement[Normalized]): Seq[String] = statement match {
-    case definition: PythonFunctionDef[Normalized] => definition.name +: definition.parameters.map(_.name)
-    case definition: PythonClassDef[Normalized] => Seq(definition.name)
-    case PythonAssignment(_, PythonName(_, name), _, _) => Seq(name)
+  /** The names a statement defines ([[PythonBindings.byItself]]) and the attribute of the current object it assigns. */
+  private def defined(statement: PythonStatement[Normalized]): Seq[String] = PythonBindings.byItself(statement).toSeq ++ (statement match {
     case PythonAssignment(_, PythonAttribute(_, PythonName(_, "self"), name), _, _) => Seq(name)
-    case PythonFor(_, PythonName(_, name), _, _, _, _) => Seq(name)
-    case attempt: PythonTry[Normalized] => attempt.handlers.flatMap(_.name)
     case _ => Nil
-  }
+  })
 
   /** Why a statement or definition has no shared form, one that defines a name Python has itself included. */
   def statement(statement: PythonStatement[Normalized]): Option[Reason] =

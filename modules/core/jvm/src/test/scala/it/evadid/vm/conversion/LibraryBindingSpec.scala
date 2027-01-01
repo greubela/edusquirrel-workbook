@@ -50,6 +50,29 @@ class LibraryBindingSpec extends FunSuite {
     assertEquals(unknown(python("x = max(1, int('2'))\nprint(x)\n", Set.empty)), None)
   }
 
+  test("a library's name is known only as the program's imports give it") {
+    import it.evadid.vm.diagnostics.UnsupportedReason.MissingImport
+    import it.evadid.vm.code.errors.BeExpressionUnsupported
+    def missing(text: String) = python(text, KnownDependencies.all.toSet).toBeExpression.expression.subtree
+      .collect { case BeExpressionUnsupported(_, _, reason: MissingImport, _) => reason.name }.toList
+
+    Seq("from math import sqrt\nprint(sqrt(2), math.pi)" -> "math.pi", "import math as m\nprint(m.pi)\nprint(math.sqrt(2))" -> "math.sqrt",
+      "from turtle import forward\nforward(1)\nturtle.left(90)" -> "turtle.left", "import robot\nrobot.Robot.move()\nRobot.move()" -> "Robot.move")
+      .foreach((text, name) => assertEquals(missing(text), List(name), text))
+    Seq("import math, random\nprint(math.pi, random.random())", "from math import *\nimport math\nprint(sqrt(2), math.pi)",
+      "from turtle import *\nfor i in range(2):\n    forward(1)").foreach(text => assertEquals(missing(text), Nil, text))
+  }
+
+  test("a program's own names bring no library along") {
+    import it.evadid.vm.conversion.dependencies.LibraryFilesUsed
+    def files(text: String, language: it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage) = LibraryFilesUsed.in(text, language).map(_.name)
+
+    Seq("robot = Spieler()\nrobot.laufe()", "class Robot:\n    pass\n\nRobot()", "def f(robot):\n    robot.laufe()", "from spieler import Robot\nRobot()")
+      .foreach(text => assertEquals(files(text, Python), Vector.empty, text))
+    assertEquals(files("robot = Spieler()\nrobot.laufe()\nRobot.move()", Python), Vector("robot"))
+    assertEquals(files("class Robot { }\nclass Main { Robot r = new Robot(); }", Java), Vector.empty)
+  }
+
   test("exercise types give their starting answers default dependencies; content can override them") {
     import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.*
     import it.evadid.vm.execution.turtle.TurtleGraphic

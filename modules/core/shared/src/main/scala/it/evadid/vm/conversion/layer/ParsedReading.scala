@@ -20,8 +20,7 @@ enum StatementRole {
   * instead of matching on the language.
   */
 private[conversion] trait ParsedReading[N[_] <: ParsedAstElement] {
-  /** A module read alone exactly as written, verbatim library code included (which the frontend's parse step blanks
-    * where the language masks it); none where its grammar fails.
+  /** A module read alone exactly as written; none where its grammar fails.
     */
   def verbatim(module: TextBasedProgramModule): Option[SourceProgram[N[Phase.Parsed]]]
 

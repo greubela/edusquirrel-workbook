@@ -7,8 +7,7 @@ import it.evadid.vm.code.defining.BeVisibility
 import it.evadid.vm.naming.BeEntityName
 
 /** Reading the methods of a Java class source, on the declarations of its syntax tree
-  * ([[it.evadid.vm.conversion.layer.ProgramDeclarations]]). Offsets are relative to the class source; library classes such
-  * as the generated `Turtle` belong to the runtime and are not listed.
+  * ([[it.evadid.vm.conversion.layer.ProgramDeclarations]]). Offsets are relative to the class source.
   */
 object JavaMethodEditing {
   /** Whether `code` is a complete program: the grammar reads all of it, so every bracket, string and comment is closed. */

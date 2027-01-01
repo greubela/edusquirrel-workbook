@@ -221,7 +221,8 @@ headers), `Imported` (Python's `math`, `turtle`) or `Delivered` (Java's `Turtle`
   program's text. Reading such a project recognizes a library's file by its name (`ofModule`), whatever its text, so older or
   changed copies get the current library. A class pasted into the editor is the program's own code.
 - **Deployed GdP answers** are the exception: they called the turtle without an import or its class, so reading one writes its
-  calls in full and adds the import (`GdpDeployedTurtle`).
+  calls in full and adds the import (`GdpDeployedTurtle`). Other bare names of that version (`println(…)`) are not read, as the
+  course's programs only draw.
 - **`turtle.done()`** (also `mainloop()`) is read so programs for Python's own turtle run; it does nothing, no writer adds it,
   and the languages without it leave it out (`*-turtle-done-left-out`).
 
@@ -549,7 +550,7 @@ never by guessing: `ProgrammingStateConverter.completions(state, module, offset)
   follows declared types only, as reading lowers them (Java generics erased), through locals
   ([`Scopes`](../../modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/Scopes.scala)), `this`/`self`,
   fields, method results, class names and Python library modules. An undeclared type offers nothing.
-- Members come from the declarations of the program's modules and its libraries' API stubs (bases included, private
+- Members come from the declarations of the program's modules and its libraries' files (bases included, private
   ones only within their class); a built-in value's from the operations' methods (`SharedOperations.methodsOf`), so
   only operations with a shared form are offered, spelled by the language's writer.
 - Receivers resolve over the declarations, not through binding: the code being written does not bind.

@@ -984,7 +984,7 @@
   "Message-Pattern-python-attribute-type-written": "Die Attribute einer Klasse werden oben in der Klasse mit ihrem Typ deklariert: self.name = name ergänzt name: str.",
   "Message-Pattern-python-position-written-with-length": "Eine negative Zahl als Position wird mit der Länge geschrieben: Aus xs[-1] wird xs[len(xs) - 1]. Bei zu kurzen Listen und Texten kann sich das Programm dann anders verhalten.",
   "Message-Pattern-python-statements-in-main": "Ein Python-Programm startet in def main(), das das Modul am Ende aufruft: Seine Anweisungen werden dort geschrieben, seine Definitionen bleiben im Modul.",
-  "Message-Pattern-execution-recording": "Python, das in der Arbeitsmappe läuft, ruft statt der vordefinierten Module Aufzeichnungs-Stubs auf (z. B. _eva_turtle.forward(100) statt turtle.forward(100)), damit ein Lauf jeden Aufruf so aufzeichnet, wie das Programm ihn gemacht hat.",
+  "Message-Pattern-execution-recording": "Läuft Python in der Arbeitsmappe, stehen hinter den Bibliotheken Module, die jeden Aufruf aufzeichnen (z. B. turtle.forward(100)). Der Programmtext bleibt, wie er ist.",
   "Message-Pattern-java-names-kept-apart": "Namen, die in Java Schlüsselwörter sind (new) oder sonst einen Namen der eigenen Bibliothek verdecken könnten (Math), werden mit einem Unterstrich am Ende umbenannt (new_, Math_).",
   "Message-Pattern-python-names-kept-apart": "Namen, die in Python Schlüsselwörter sind (lambda) oder sonst einen Namen der eigenen Bibliothek verdecken könnten (print), werden mit einem Unterstrich am Ende umbenannt (lambda_, print_).",
   "Message-PythonVariableTypeWritten": {"template": "_ wird mit seinem Typ geschrieben, wo es zuerst zugewiesen wird: _."},

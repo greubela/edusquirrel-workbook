@@ -4,6 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.conversion.neutral.{NeutralFunctionKind, NeutralOperator, NeutralParameter, NeutralProgram}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
+import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.code.errors.BeExpressionUnsupported
 import it.evadid.vm.state.ProgrammingState
@@ -66,5 +67,17 @@ class ReadIntrinsicCallsSpec extends FunSuite {
     assertEquals(unsupported(Java, "class List { }\nclass Main { public static void main(String[] args) { int Math = 3; } }"), List(NameTaken("List"), NameTaken("Math")))
     assertEquals(unsupported(AppLanguage.ArduinoC, "int delay = 3;\nvoid setup() { }\nvoid loop() { }"), List(NameTaken("delay")))
     assertEquals(unsupported(Python, "def f(g):\n    return g(2)"), List(CalledValue))
+    Seq("a, len = 1, 2", "a = len = 3").foreach(source => assert(unsupported(Python, source).nonEmpty, source))
+  }
+
+  test("a variable named like a library's module hides none of its functions, and keeps its name") {
+    val source = ProgrammingState.fromRaw("class Main {\n    static double wurzel(double math) { return Math.sqrt(math); }\n" +
+      "    public static void main(String[] args) {\n        double random = Math.random();\n        double b = Math.random();\n        int turtle = 5;\n" +
+      "        Turtle.forward(turtle + wurzel(random + b));\n    }\n}", Java, KnownDependencies.all.toSet)
+    assertEquals(source.toBeExpression.expression.subtree.collect { case node: BeExpressionUnsupported => node.reason }.toList, Nil)
+    assertEquals(source.toBeExpression.unknownDependency, None)
+    val java = source.toJavaCode
+    Seq("double random = Math.random();", "double math)", "Turtle.forward(turtle +").foreach(part => assert(java.contains(part), java))
+    assert(source.toPythonCode.contains("random_: float = random.random()"), source.toPythonCode)
   }
 }

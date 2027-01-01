@@ -149,12 +149,17 @@ private[vm] object SharedOperations {
     */
   val reservedNames: Set[String] = operations.flatMap(_.path).collect { case Seq(name) => name }.toSet
 
+  /** The modules the neutral layer calls libraries' functions by (`math` of `math.sqrt`): a variable named so would be taken
+    * for what such a call is called on, so reading renames it as the [[reservedNames]].
+    */
+  val reservedModules: Set[String] = operations.flatMap(operation => operation.module.filter(module => operation.path.exists(_.headOption.contains(module)))).toSet
+
   /** `name` as a program written in `language` spells it: a name reading renamed as a built-in's ([[reservedNames]]:
     * `str_`) without its underscore, the shared class of an error by the language's, as messages name it.
     */
   def asWritten(language: ProgrammingLanguage, name: String): String =
     ErrorKind.named(BeEntityName.fromCodeString(name)).flatMap(ErrorNames.nameIn(_, language))
-      .getOrElse(SourceNames.keptApartFrom(name).filter(reservedNames).getOrElse(name))
+      .getOrElse(SourceNames.keptApartFrom(name).filter(name => reservedNames(name) || reservedModules(name)).getOrElse(name))
 
   // What a language writes, by type
 

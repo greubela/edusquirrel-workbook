@@ -8,7 +8,7 @@ import it.evadid.vm.execution.{ExecutionLimits, ModuleInputs, ProgramEntry, Prog
   * ([[it.evadid.vm.execution.unittest.ProgrammingTestRunner]]): the module `_eva_runtime` ([[bound]]) with
   *
   *  - `Run(prelude, budget, report, steps, inputs, end, seed)`, a run of a program's execution Python: `namespace()` gives the
-  *    fresh namespace a run of the program starts in, its recording stubs bound by `prelude` (their calls reach
+  *    fresh namespace a run of the program starts in, the libraries' modules made by `prelude` with `_eva_library` ([[ExecutionRecording.library]]), for the run alone (their calls reach
   *    `_eva_record`, [[ExecutionRecording.record]], which counts them against the budget and reports them; their reads
   *    answer from the run's `inputs`, `_eva_inputs`, [[ExecutionRecording.inputs]], and its `input` the lines of
   *    those inputs, [[ModuleInputs.lines]]); while the
@@ -53,7 +53,7 @@ object PythonRuntime {
   /** Python statements that bind `name` to the runtime module, each line indented by `indent`. */
   def bound(name: String, indent: String = ""): String = {
     val names = ujson.Obj("PROGRAM" -> programFile, "TESTS" -> testsFile, "PRELUDE" -> preludeFile,
-      "RECORD" -> ExecutionRecording.record, "INPUTS" -> ExecutionRecording.inputs, "LINES" -> ModuleInputs.linesKey,
+      "RECORD" -> ExecutionRecording.record, "INPUTS" -> ExecutionRecording.inputs, "LIBRARY" -> ExecutionRecording.library, "LINES" -> ModuleInputs.linesKey,
       "END_OF_INPUT" -> ModuleInputs.endOfInput, "MAX_ITEMS" -> ProgramStep.maxItems,
       "MAX_ITEM_DEPTH" -> ProgramStep.maxItemDepth, "MAX_VALUE_LENGTH" -> ProgramStep.maxValueLength)
     s"""$name = __import__("types").ModuleType("_eva_runtime")
@@ -322,7 +322,7 @@ class Run:
         self.step_count = 0
         self.last_at = None
         self.files = frozenset((PROGRAM,))
-        self.imported = {}
+        self.replaced = {}
         self.recorders = []
         self.watchers = []
         self.previous = None
@@ -338,9 +338,23 @@ class Run:
         return lines[self.lines_read - 1]
 
     def namespace(self):
-        namespace = {"__name__": "__main__", "input": self.read_line, RECORD: self.record, INPUTS: self.inputs}
+        namespace = {"__name__": "__main__", "input": self.read_line, RECORD: self.record, INPUTS: self.inputs, LIBRARY: self.library}
         exec(self.prelude, namespace, namespace)
+        del namespace[LIBRARY]
         return namespace
+
+    def library(self, name, members):
+        # Makes the module `name` of a library, with its members.
+        module = types.ModuleType(name)
+        module.__dict__.update(members)
+        self.provide(name, module)
+        return module
+
+    def provide(self, name, module):
+        # What `import name` gives the program until the run is left.
+        if name not in self.replaced:
+            self.replaced[name] = (name in sys.modules, sys.modules.get(name))
+        sys.modules[name] = module
 
     def flush(self):
         # Streams are line-buffered: text written before an entry enters the log first.
@@ -377,9 +391,7 @@ class Run:
         # Runs the compiled files in order in `namespace`, which each file's module name imports.
         for _, module in codes:
             if module is not None:
-                if module not in self.imported:
-                    self.imported[module] = (module in sys.modules, sys.modules.get(module))
-                sys.modules[module] = Imported(module, namespace)
+                self.provide(module, Imported(module, namespace))
         for code, _ in codes:
             exec(code, namespace, namespace)
 
@@ -458,7 +470,7 @@ class Run:
         self.report.step(state)
 
     def __enter__(self):
-        self.previous = (sys.gettrace(), sys.getprofile(), sys.stdout, sys.stderr, "turtle" in sys.modules, sys.modules.get("turtle"))
+        self.previous = (sys.gettrace(), sys.getprofile(), sys.stdout, sys.stderr)
         sys.stdout = Output(self, "Output", sys.stdout)
         sys.stderr = Output(self, "Error", sys.stderr)
         if self.seed is not None:
@@ -472,7 +484,7 @@ class Run:
         return self
 
     def __exit__(self, kind, error, failed):
-        trace, profile, stdout, stderr, had_turtle, turtle = self.previous
+        trace, profile, stdout, stderr = self.previous
         sys.settrace(trace)
         sys.setprofile(profile)
         if self.random is not None:
@@ -484,16 +496,12 @@ class Run:
         except BaseException:
             pass
         sys.stdout, sys.stderr = stdout, stderr
-        for module, (had, previous) in self.imported.items():
+        for module, (had, previous) in self.replaced.items():
             if had:
                 sys.modules[module] = previous
             else:
                 sys.modules.pop(module, None)
-        self.imported = {}
-        if had_turtle:
-            sys.modules["turtle"] = turtle
-        else:
-            sys.modules.pop("turtle", None)
+        self.replaced = {}
         return False
 
     def main(self, files, call=None):
@@ -501,7 +509,7 @@ class Run:
         # at one; how it ended (outcome).
         codes = self.compiled(files)
         with self:
-            # The prelude replaces the module turtle, which the run restores.
+            # The prelude provides the libraries' modules, which the run replaces again.
             namespace = self.namespace()
             try:
                 self.execute(codes, namespace)

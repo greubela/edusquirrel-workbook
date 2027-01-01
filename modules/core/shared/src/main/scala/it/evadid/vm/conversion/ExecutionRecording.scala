@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.naming.SourceNames
 import it.evadid.vm.conversion.layer.{AppliedPattern, Pipeline, PipelineLayer, PipelineStepInfo, PatternInfo, StepResult, SyncPipeline}
 import it.evadid.vm.code.defining.BeIntrinsic
-import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.vm.conversion.dependencies.{KnownDependencies, LibraryFilesUsed}
 import it.evadid.vm.conversion.intrinsics.SharedOperations
 import it.evadid.vm.execution.ProgramFile
 import it.evadid.vm.execution.python.PythonRuntime
@@ -110,19 +110,13 @@ object ExecutionRecording {
        |            case "arc_right", radius, extent: return arc(-1, radius, extent)
        |        return turtle""".stripMargin
 
-  /** Python that makes the libraries' modules for a run of a program. */
-  lazy val prelude: String =
-    s"""def $library(name, members):
-       |    import sys
-       |    import types
-       |    made = types.ModuleType(name)
-       |    made.__dict__.update(members, __all__=list(members))
-       |    sys.modules[name] = made
-       |    return made
-       |""".stripMargin + turtle + arduino + robot + libraries + s"del $library\n"
+  /** Python that makes the libraries' modules for a run of a program of `texts`: the stubs, and the files it uses. */
+  def prelude(texts: Seq[String]): String = stubs + libraries(texts)
 
-  /** The prelude's function `(name, members)` that makes the module `name`. */
-  private val library = "_eva_library"
+  private lazy val stubs: String = turtle + arduino + robot
+
+  /** The runtime's function `(name, members)` that makes the module `name` for the run and returns it. */
+  val library = "_eva_library"
 
   /** Python that makes the module `turtle` of the recording stubs. */
   private lazy val turtle: String = {
@@ -151,12 +145,12 @@ object ExecutionRecording {
        |""".stripMargin
   }
 
-  /** Python that makes the modules of the libraries' files a program takes along ([[LibraryFile.Origin.Delivered]]) that
+  /** Python that makes the modules of the libraries' files a program of `texts` takes along ([[LibraryFile.Origin.Delivered]]) that
     * run as they are, without a stub.
     */
-  private lazy val libraries: String = {
-    val stubbed = Set(KnownDependencies.arduino, KnownDependencies.robot)
-    KnownDependencies.all.filterNot(stubbed).flatMap(_.delivered(Python)).map(file =>
+  private def libraries(texts: Seq[String]): String = {
+    val stubbed = Set(KnownDependencies.arduino, KnownDependencies.robot).flatMap(_.delivered(Python))
+    LibraryFilesUsed.delivered(texts, Python).filterNot(stubbed).map(file =>
       s"exec(${ujson.Str(file.text).render()}, $library(${ujson.Str(file.name).render()}, {}).__dict__)\n").mkString
   }
 
@@ -257,7 +251,7 @@ object ExecutionRecording {
 
   /** Python files as execution Python. */
   val written: SyncPipeline[Vector[ProgramFile], ExecutionModule] = Pipeline.syncFromFunction(stepInfo) { (files: Vector[ProgramFile]) =>
-    StepResult.Succeeded(ExecutionModule(prelude, files), Vector(AppliedPattern.unlocated(info, info.description)))
+    StepResult.Succeeded(ExecutionModule(prelude(files.map(_.text)), files), Vector(AppliedPattern.unlocated(info, info.description)))
   }
 
   /** A program of another language as execution Python: written as one module, each part Python cannot run raising where a
