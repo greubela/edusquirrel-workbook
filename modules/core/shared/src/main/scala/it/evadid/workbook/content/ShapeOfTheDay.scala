@@ -48,7 +48,8 @@ object ShapeOfTheDay extends WorkbookFactory {
   /** The solution `code` as [[ProgrammingState.fromRaw]] makes it of a program without library classes, but unread:
     * reading a whole year of solutions would delay the workbook by seconds, and each is read when its drawing is needed.
     */
-  private def solution(code: String): ProgrammingState = ProgrammingStateTextBased.single(Python, code.trim, libraries)
+  private def solution(code: String): ProgrammingState = 
+    ProgrammingStateTextBased.single(Python, TurtlePrograms.withImport(code.trim), libraries)
 
   /** The empty program every exercise starts from. */
   private lazy val start: ProgrammingState = ProgrammingState.fromRaw("", Python, libraries).toSnapStructured
