@@ -15,7 +15,7 @@ import it.evadid.core.datastructures.language.{AppLanguage, LanguageConfig}
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 
-import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.core.datastructures.language.{LanguageMapContentId, MessageText}
 import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.elements.display.{ContentDisplay, CollapsibleInstructionElement, WorkbookSubmissionElement}
 import it.evadid.workbook.interactions.basic.{LabeledCheckboxInteraction, NumberInteraction, TextInteraction}
@@ -120,8 +120,8 @@ object WorkbookElementSamples {
       workbook, section,
       ExerciseContainer(ElementId("container"), content("container/title"), List(input)),
       ExerciseSelection(ElementId("selection"), content("selection/title"), 1, List(
-        ExerciseSelection.Choice(content("selection/square"), ProgrammingExercise.recreateTurtleShape(ElementId("selection-square"), ProgrammingState.fromRaw("forward(10)", Python), ShapeTarget.Drawing(lineGraphic))),
-        ExerciseSelection.Choice(content("selection/free"), ProgrammingExercise.free(ElementId("selection-free"))))),
+        ExerciseSelection.Choice(MessageText.Entry(content("selection/square")), ProgrammingExercise.recreateTurtleShape(ElementId("selection-square"), ProgrammingState.fromRaw("forward(10)", Python), ShapeTarget.Drawing(lineGraphic))),
+        ExerciseSelection.Choice(MessageText.Entry(content("selection/free")), ProgrammingExercise.free(ElementId("selection-free"))))),
       LevelVariants(ElementId("levels"), List(LevelVariants.Variant(WorkbookLevel.Entry, image),
         LevelVariants.Variant(WorkbookLevel.Advanced, ExerciseContainer(ElementId("levels-advanced"), content("container/title"), List(input))))),
       LabeledWorkbookElement(ElementId("labeled"), input, WorkbookLabel(content("label/hint"), HintLabel)),

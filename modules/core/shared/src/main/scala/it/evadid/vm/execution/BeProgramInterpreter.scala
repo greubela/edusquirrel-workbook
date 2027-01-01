@@ -71,6 +71,9 @@ final case class ProgramExecution(
   * variables, while their parameters and locals end with the call.
   */
 object BeProgramInterpreter {
+  /** A position in a list or text of `size`: a negative one counts from the end, as in Python. */
+  private def fromEnd(position: Double, size: Int): Double = if position < 0 then position + size else position
+
   /** How the reason of a run stopped at unfinished or unsupported source starts, before that source's first line. */
   val stoppedAt = "This part of the program cannot run: "
 
@@ -398,7 +401,7 @@ object BeProgramInterpreter {
         }
 
         def position(value: Value): Int = {
-          val index = number(value)
+          val index = fromEnd(number(value), items.size)
           if index != math.rint(index) || index < 0 || index >= items.size then
             throw IndexOutOfBoundsException(s"The list has no item at position ${text(value)}; it holds ${items.size} items.")
           index.toInt
@@ -450,8 +453,9 @@ object BeProgramInterpreter {
             val index = position(arguments.head)
             (items(index), evaluated.copy(collections = evaluated.collections.updated(reference, Stored.ListItems(items.patch(index, Nil, 1)))))
           case BeIntrinsic.ListInsert =>
-            val index = number(arguments.head)
-            require(index == math.rint(index) && index >= 0 && index <= items.size, "The insertion position is outside the list.")
+            // Before the start is the start, as in Python.
+            val index = math.max(0, fromEnd(number(arguments.head), items.size))
+            require(index == math.rint(index) && index <= items.size, "The insertion position is outside the list.")
             grown(Stored.ListItems(items.patch(index.toInt, Vector(arguments(1)), 0)))
           case BeIntrinsic.ListSlice =>
             val (start, end) = (number(arguments.head), number(arguments(1)))
@@ -464,6 +468,18 @@ object BeProgramInterpreter {
             if length != math.rint(length) || length < 0 then throw IllegalArgumentException(s"A list cannot have ${text(arguments.head)} items.")
             if length > maxListItems then limited
             else created(Stored.ListItems(Vector.fill(length.toInt)(arguments(1))))
+          case BeIntrinsic.ListTable =>
+            val sizes = arguments.take(2).map(number)
+            if sizes.exists(size => size != math.rint(size) || size < 0) then
+              throw IllegalArgumentException(s"A table cannot have ${text(arguments.head)} rows and ${text(arguments(1))} columns.")
+            val Seq(rows, columns) = sizes: @unchecked
+            if total + rows * (columns + 1) > maxListItems then limited
+            else {
+              val first = evaluated.collections.size
+              val contents = Vector.fill(rows.toInt)(Stored.ListItems(Vector.fill(columns.toInt)(arguments(2)))) :+
+                Stored.ListItems(Vector.tabulate(rows.toInt)(row => Value.Ref(first + row)))
+              (Value.Ref(first + rows.toInt), evaluated.copy(collections = evaluated.collections ++ contents))
+            }
           case BeIntrinsic.ListGet => (items(position(arguments.head)), evaluated)
           case BeIntrinsic.ListSet => changed(Stored.ListItems(items.updated(position(arguments.head), arguments(1))))
           case BeIntrinsic.ListAppend => grown(Stored.ListItems(items :+ arguments.head))
@@ -519,9 +535,11 @@ object BeProgramInterpreter {
       case (Some(Value.Ref(ref)), (value, after)) if after.arguments.headOption.contains(ref) =>
         def whole(item: Value) = number(item).toInt
 
+        def position(item: Value) = fromEnd(number(item), size).toInt
+
         val command = intrinsic match {
-          case BeIntrinsic.ListGet => Some(ListCommand.Get(whole(arguments.head), whole(value)))
-          case BeIntrinsic.ListSet => Some(ListCommand.Set(whole(arguments.head), whole(arguments(1))))
+          case BeIntrinsic.ListGet => Some(ListCommand.Get(position(arguments.head), whole(value)))
+          case BeIntrinsic.ListSet => Some(ListCommand.Set(position(arguments.head), whole(arguments(1))))
           case BeIntrinsic.ListLength => Some(ListCommand.Length(size))
           case _ => None
         }
@@ -632,13 +650,8 @@ object BeProgramInterpreter {
     }
 
     /** Where the turtle is after the drawing commands recorded so far, as a query reports it. */
-    private def turtleCoordinate(query: TurtleQuery, state: State): Double = {
-      val turtle = TurtlePathBuilder(Point(0.0, 0.0), state.recorded.toList.collect { case ModuleCommand.Turtle(command) => command })
-      query match {
-        case TurtleQuery.X => turtle.getX()
-        case TurtleQuery.Y => turtle.getY()
-      }
-    }
+    private def turtleCoordinate(query: TurtleQuery, state: State): Double =
+      TurtlePathBuilder[Double]().movedBy(state.recorded.collect { case ModuleCommand.Turtle(command) => command }).answer(query)
 
     /** Runs one of the program's own functions on argument values; returns what it returned. */
     private def invoke(definition: BeDefineFunction, arguments: List[Value], state: State): (Value, State) =
@@ -686,6 +699,10 @@ object BeProgramInterpreter {
         case call: BeFunctionCall if isCollectionOperation(call.signature) =>
           val (value, after) = collectionOperation(call, state)
           (literal(value, call.staticInformationExpression.staticType), after)
+        // The text of a part up to its end is computed once, though the end names it again.
+        case call: BeFunctionCall if TextIntrinsics.isToEnd(call) =>
+          val (resolved, evaluated) = resolveAll(call.arguments.take(2).toList, state.observeCall(call.signature))
+          (TextIntrinsics.toEnd(resolved.head, resolved(1)), evaluated)
         case call: BeFunctionCall =>
           val (resolved, argumentsEvaluated) = resolveArguments(call, state)
           val evaluated = argumentsEvaluated.observeCall(call.signature)
@@ -842,9 +859,14 @@ object BeProgramInterpreter {
         call.signature.intrinsic.get match {
           case BeIntrinsic.TextLength => Value.Num(receiver.length.toDouble)
           case BeIntrinsic.TextLetter =>
-            val index = number(arguments(1))
+            val index = fromEnd(number(arguments(1)), receiver.length)
             require(index == math.rint(index) && index >= 0 && index < receiver.length, "The text index is outside the text.")
             Value.Text(receiver.charAt(index.toInt).toString)
+          case BeIntrinsic.TextSlice =>
+            val (start, end) = (number(arguments(1)), number(arguments(2)))
+            require(Seq(start, end).forall(bound => bound == math.rint(bound)) && 0 <= start && start <= end && end <= receiver.length,
+              "The part's bounds are outside the text.")
+            Value.Text(receiver.substring(start.toInt, end.toInt))
           case BeIntrinsic.TextUpper => Value.Text(receiver.toUpperCase)
           case BeIntrinsic.TextLower => Value.Text(receiver.toLowerCase)
           case BeIntrinsic.TextTrim => Value.Text(receiver.trim)

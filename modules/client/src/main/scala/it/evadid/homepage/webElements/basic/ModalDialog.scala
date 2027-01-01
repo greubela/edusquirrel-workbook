@@ -20,7 +20,10 @@ object ModalDialog {
       if dismissOnOutsideClick && outside(event) then close()
     },
     onMountCallback(context => context.thisNode.ref.asInstanceOf[dom.html.Dialog].showModal()),
-    onUnmountCallback(node => node.ref.asInstanceOf[dom.html.Dialog].close()),
+    onUnmountCallback { node =>
+      node.ref.asInstanceOf[dom.html.Dialog].close()
+      PreviewTurns.dialogCloses()
+    },
     PageScrollLock.whileMounted)
 
   /** Whether a click on the dialog landed beside its box, on the backdrop. */

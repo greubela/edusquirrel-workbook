@@ -49,7 +49,7 @@ or Scratch embedded in a workbook), which needs its own design first.
 
 Native adaptations follow the [interaction architecture](../architecture/workbook-interaction-architecture.md);
 workbook factories live under `modules/core/shared/.../workbook/content/` (a transcribed edition builds its
-boxes, tables and answers with the factory methods of their classes, e.g. `ExerciseContainer.solved` or
+boxes, tables and answers with the factory methods of their classes, e.g. `ExerciseContainer.text`, `ExerciseContainer.solved` or
 `TextInteraction.question`, and writes every element ID out) and styles in
 `homepage/css/workbook/digital-workbooks.css`. Open research and judgments remain ungraded. What the adapted
 editions cover and where they deliberately differ from the source is in `lookandfeel/workbooks/` (for example
@@ -107,7 +107,8 @@ structure `PrimmPythonCourse` with the checks of the programming tasks, and the 
 - Every element stands in a box: the sheet's introduction, its program (a `ColumnPanel` of the program text and the
   explanations of its parts), then one box per task.
 - Texts stay word for word, as Markdown, except where they did not fit their program; they address learners with
-  "du" throughout. Every instruction to run code
+  "du" throughout. Task titles carry no number, since the workbook numbers its tasks; texts refer to a task of their
+  sheet by its title. Every instruction to run code
   gets an editor starting from the sheet's program (`mainloop()` dropped; starter code from a hint becomes the
   editor's start).
 - Free text → `TextInteraction`; a checkable number → `NumberInteraction` with a `TextCheck`; a checkable term →
@@ -136,9 +137,9 @@ Max's examples (`examples.htm`, Caesar and grades) are a workbook of their own, 
 `PrimmEdition` each (`Course`, `Examples`); the rules above apply to both. Editors offer Python only.
 
 - Caesar needs Python's `ord`, `chr` and `isalpha`, which are text intrinsics (`TextCode`, `TextFromCode`,
-  `TextIsLetters`; Java `Character.codePointAt`/`Character.toString` and the helper `WorkbookText.isLetters`, Snap
+  `TextIsLetters`; Java `Character.codePointAt`/`Character.toString` and the helper `WorkbookHelper.isLetters`, Snap
   "unicode of"/"unicode as letter", no Snap block for letters), and loops over a text (`for char in text:`): a
-  `BeForEach` over its characters, in Java over `WorkbookText.characters(text)`; Snap has no such loop.
+  `BeForEach` over its characters, in Java over `WorkbookHelper.characters(text)`; Snap has no such loop.
 - Max's letter-frequency picture (from Duden) is a hint card itself, an image entry with caption.
 - Not migrated: the Vigenère worksheet (`02_vigenere.js`), which no page loads and whose tasks 4 and 5 are still
   Caesar's; only Caesar's closing make task (write a Vigenère encryption) is part of the workbook.
