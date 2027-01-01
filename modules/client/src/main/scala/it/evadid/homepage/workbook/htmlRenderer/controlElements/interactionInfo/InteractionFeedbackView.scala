@@ -23,7 +23,7 @@ import it.evadid.workbook.interactions.blockchain.{HashCollisionGrader, HashPrei
 import it.evadid.workbook.interactions.pixel.PixelTargetGrader
 import it.evadid.workbook.interactions.mailbox.{MailLinkCheckGrader, MailSortingGrader, MailboxGradingInfo}
 import it.evadid.workbook.abstractions.FeedbackEntity
-import it.evadid.workbook.reports.{GradingAction, GradingSummary, GradingText, GradingTexts, ScaffoldingReport}
+import it.evadid.workbook.reports.{GradingAction, GradingSummary, GradingText, GradingTexts, ScaffoldingReport, CheckReport}
 import it.evadid.homepage.webElements.basic.LabelSelection
 import FeedbackPresentation.*
 import scala.concurrent.{ExecutionContext, Future}
@@ -53,9 +53,8 @@ private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFor
   val grading = reporter.summary
   /** The hints of every scaffolder ([[GradingReporter.scaffoldings]]). */
   val scaffoldings = reporter.scaffoldings
-  /** The checks that led to the solution, as a solved exercise counts them; `None` before it is solved or untracked. */
-  val solvedAtAttempt: Signal[Option[Int]] = reporter.report.map(report =>
-    Option.when(report.checks.tracked && report.grading.status.passed)(report.checks.failedChecks + 1)).distinct
+  /** The checks until the exercise was solved ([[CheckReport.attempts]]); 0 before the first one or where untracked. */
+  val attempts: Signal[Int] = reporter.report.map(_.checks.attempts).distinct
   val gradingAction: Signal[GradingAction] = reporter.report.map(_.gradingAction).distinct
 
   def label(id: LanguageMapContentId): Signal[String] = fullInfo.signals.textSignal(id)

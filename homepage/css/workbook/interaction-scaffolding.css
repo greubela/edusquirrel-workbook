@@ -203,6 +203,9 @@
     color: var(--color-text-secondary);
 }
 
+/* Notes side by side (when the check ran, how often) read as one line. */
+.interaction-drawer__note + .interaction-drawer__note::before { content: "·"; }
+
 .interaction-drawer__note .feedback-icon {
     width: 16px;
     height: 16px;

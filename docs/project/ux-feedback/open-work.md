@@ -42,7 +42,6 @@ Instead of many hints in task texts, the editors get a tutorial told as a pictur
 | --- | --- |
 | **Safari:** submitting failed, students had to switch to Chrome. Reproduce. | unclear |
 | **Snap, chapter 3, tasks 3 and 4** suddenly could no longer be edited. Investigate. | unclear |
-| **Attempt counter** as part of the interaction configuration. There is no "partly correct" result. | medium |
 | **Figure in colour instead of black and white.** The turtle preview ignores colours too; ideas: a "coloured" area below the preview that shows it in colour on mouse-over, or a tooltip with the coloured SVG. | medium |
 | **Image editor for sketch tasks.** "Sketch the output, e.g. in Paint" (PRIMM 2.1 and similar) needs a drawing field instead of a text field. | medium to large |
 | **Feedback on a task:** a tile in the interaction panel (thumbs up/down and free text), or a "study mode" in the user config that shows the feedback section after every interaction. PRIMM's per-task survey would become this. | medium |

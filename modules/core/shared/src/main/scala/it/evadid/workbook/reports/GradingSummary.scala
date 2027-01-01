@@ -24,6 +24,17 @@ object GradingSummary {
     def passed: Boolean = this == RequiredCorrect || this == Correct
   }
 
+  object Level {
+    /** The level of an answer all tests assessed: for each test whether it is optional and whether it passed. */
+    def of(tests: Seq[(Boolean, Boolean)]): Level = {
+      val (optional, required) = tests.partition(_._1)
+      if required.nonEmpty && !required.exists(_._2) then Incorrect
+      else if !required.forall(_._2) then PartiallyCorrect
+      else if !optional.forall(_._2) then RequiredCorrect
+      else Correct
+    }
+  }
+
   /** The aggregate of an answer's results: not every grader was asked, one runs, one failed, or all assessed it. */
   enum Status derives upickle.default.ReadWriter {
     case NotRequested, Pending, Error
@@ -93,11 +104,7 @@ final case class GradingSummary(entries: Seq[GradingSummary.Entry]) {
     if total == 0 || notRequested > 0 then GradingSummary.Status.NotRequested
     else if pending then GradingSummary.Status.Pending
     else if errors > 0 then GradingSummary.Status.Error
-    else GradingSummary.Status.Assessed(
-      if required.total > 0 && required.correct == 0 then GradingSummary.Level.Incorrect
-      else if required.correct < required.total then GradingSummary.Level.PartiallyCorrect
-      else if optional.correct < optional.total then GradingSummary.Level.RequiredCorrect
-      else GradingSummary.Level.Correct)
+    else GradingSummary.Status.Assessed(GradingSummary.Level.of(entries.map(entry => (entry.optional, entry.group == Group.Correct))))
 
   /** Every test passed ([[GradingSummary.Level.Correct]]) with an AI taking part ([[GradingSummary.Entry.byAi]]): an
     * AI's verdict may be mistaken, so this is told apart from correct.

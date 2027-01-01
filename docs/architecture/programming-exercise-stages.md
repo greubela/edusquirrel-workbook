@@ -74,7 +74,7 @@ its own: an interaction with all its graders, or a stage with its exercise and t
   check button and editor side panel read its report and request its graders.
 - Stages offer **no hints**: the history keeps one hint per answer, not one per stage, so a hint asked in one stage
   would show in the others.
-- The attempts a solved stage names in its required tests' result count the checks of the shared answer, from every stage.
+- The attempts a stage's Test row shows count the checks of the shared answer, from every stage.
 
 ## Code locations
 
