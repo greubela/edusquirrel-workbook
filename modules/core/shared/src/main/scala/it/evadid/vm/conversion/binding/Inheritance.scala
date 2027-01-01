@@ -64,10 +64,10 @@ private[binding] object Inheritance {
   private def isConstructor(method: S.FunctionDef): Boolean = method.kind == NeutralFunctionKind.Constructor
 
   private def inheritedFields(owner: S.ClassDef, classes: Map[String, S.ClassDef]): Seq[S.Field] =
-    lineage(owner, classes).tail.flatMap(_.fields).filter(_.visibility != BeVisibility.Private)
+    Lineage.inherited(lineage(owner, classes), _.fields, _.visibility)
 
   private def inheritedMethods(owner: S.ClassDef, classes: Map[String, S.ClassDef]): Seq[S.FunctionDef] =
-    lineage(owner, classes).tail.flatMap(_.methods).filter(method => !isConstructor(method) && method.visibility != BeVisibility.Private)
+    Lineage.inherited(lineage(owner, classes), _.methods.filterNot(isConstructor), _.visibility)
 
   /** `statements` with each class `reason` names a reason for, or whose superclass is none of the supported classes, as
     * unsupported source; `reason` sees the classes supported so far.

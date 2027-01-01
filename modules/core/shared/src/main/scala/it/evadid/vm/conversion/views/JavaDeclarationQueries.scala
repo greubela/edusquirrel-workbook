@@ -1,6 +1,5 @@
 package it.evadid.vm.conversion.views
 
-import it.evadid.vm.code.defining.BeVisibility
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.javacode.*
 import it.evadid.vm.conversion.layer.*
@@ -13,9 +12,7 @@ import it.evadid.vm.conversion.neutral.NeutralType
   */
 private[conversion] object JavaDeclarationQueries extends Declarations[JavaAstElement[Parsed]] {
   private def flags(values: Vector[JavaModifier]): DeclarationModifiers = DeclarationModifiers(
-    if values.contains(JavaModifier.Public) then BeVisibility.Public else if values.contains(JavaModifier.Private) then BeVisibility.Private
-    else if values.contains(JavaModifier.Protected) then BeVisibility.Protected else BeVisibility.Package,
-    values.contains(JavaModifier.Static), values.contains(JavaModifier.Abstract), values.contains(JavaModifier.Final))
+    JavaModifier.visibility(values), values.contains(JavaModifier.Static), values.contains(JavaModifier.Abstract), values.contains(JavaModifier.Final))
 
   /** A declared type as the neutral layer reads it, generic classes as their class. */
   private def read(written: JavaType): NeutralType = JavaTypeLowering.erased(written)
