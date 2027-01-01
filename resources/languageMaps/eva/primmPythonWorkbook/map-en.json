@@ -910,7 +910,7 @@
     }
   },
   "turtleVerzweigungenT4S1Hint0": "Use your solutions from the previous worksheets and add a branch to them.",
-  "turtleVerzweigungenT5Title": "Extra tasks",
+  "turtleVerzweigungenT5Title": "Extra tasks: patterns of dots",
   "turtleVerzweigungenT5S0Task": {
     "markdown": "Write code that draws random dots similar to the picture. Each dot is to be green if the sum of its x and y coordinates is less than 0, and red otherwise. Use the library `from random import *` and the function `randint()` as well as a simple for loop. *Note: The editor already contains a starting point.*"
   },
