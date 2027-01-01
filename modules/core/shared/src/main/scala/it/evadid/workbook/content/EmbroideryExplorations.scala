@@ -7,9 +7,7 @@ import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.workbook.interactions.programming.findLine.FindLineProgrammingExercise
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.ShapeTarget
 import it.evadid.workbook.interactions.programming.{ProgrammingEditorConfig, ProgrammingExercise, ProgrammingGraders}
-import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.core.datastructures.language.LanguageMapContentId
-import it.evadid.vm.state.ProgrammingState
 
 /** The programs both embroidery workbooks explore, without stitches (they come in the chapter on stitching), and the
   * two exercises made of them (docs/lookandfeel/workbooks/embroidery.md): a program to explore is a find-line
@@ -46,14 +44,12 @@ object EmbroideryExplorations {
   val editorConfig: ProgrammingEditorConfig = ProgrammingEditorConfig(
     allowedDependencies = Seq(KnownDependencies.turtle, KnownDependencies.system))
 
-  def program(code: String): ProgrammingState = ProgrammingState.fromRaw(code, Python, Set(KnownDependencies.turtle))
-
   /** `code` to explore: which statement draws its line `lineIndex`. */
   def explore(id: String, code: String, lineIndex: Int): FindLineProgrammingExercise =
-    FindLineProgrammingExercise(ElementId(id), program(code), lineIndex)
+    FindLineProgrammingExercise(ElementId(id), TurtlePrograms.python(code), lineIndex)
 
   /** Changing `code` until it draws what `changed` does; `task` is what the editor shows as the task. */
   def change(id: String, code: String, changed: String, task: LanguageMapContentId): ProgrammingExercise =
-    ProgrammingExercise.recreateTurtleShape(ElementId(id), program(code), ShapeTarget.SampleSolution(program(changed)),
+    ProgrammingExercise.recreateTurtleShape(ElementId(id), TurtlePrograms.python(code), ShapeTarget.SampleSolution(TurtlePrograms.python(changed)),
       editorConfig = editorConfig, graders = ProgrammingGraders(), instructionText = Some(task))
 }

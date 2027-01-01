@@ -10,7 +10,6 @@ import it.evadid.workbook.elements.{ContentView, DrawingSource, ProgramSource}
 import it.evadid.workbook.interactions.programming.{ExercisePreviews, MaxCommandUsage, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingExerciseStage, ProgrammingGraders}
 import it.evadid.workbook.elements.WorkbookContent.DerivedContent
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
-import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 import it.evadid.vm.code.defining.BeReference
 import it.evadid.workbook.abstractions.{ElementId, InteractionEditorLabel}
@@ -23,7 +22,7 @@ import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.Sha
 import it.evadid.core.datastructures.geometry.{Line, Point}
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.session.user.User
-import it.evadid.workbook.content.WorkbookFactory
+import it.evadid.workbook.content.{TurtlePrograms, WorkbookFactory}
 import it.evadid.workbook.content.wip.PhishingMailboxData
 import it.evadid.workbook.abstractions.WorkbookElement
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.{GoalLabel, HintLabel, TaskLabel}
@@ -115,7 +114,7 @@ case class CreateTestWorkbook() extends WorkbookFactory {
 
     def polygon(corners: Int) = TurtleGraphic(Seq.fill(corners)(Seq(TurtleCommand.Forward(60.0), TurtleCommand.Left(360.0 / corners))).flatten)
 
-    val squareProgram = ProgrammingState.fromRaw("for _ in range(4):\n    forward(60)\n    left(90)\n", Python, Set(KnownDependencies.turtle))
+    val squareProgram = TurtlePrograms.python("for _ in range(4):\n    forward(60)\n    left(90)\n")
     WorkbookSection.titled(ElementId("sorting-content-demo"), key("sortingContentSection"), List(
       ContentDisplay(ElementId("sorting-content-example"), WorkbookContent.DerivedContent(WorkbookContent(key("sortingExampleDrawing")), ContentView.Drawing(DrawingSource.Fixed(polygon(6))))),
       ContentDisplay(ElementId("derived-comparison-example"), WorkbookContent.DerivedContent(WorkbookContent(key("derivedComparison")),

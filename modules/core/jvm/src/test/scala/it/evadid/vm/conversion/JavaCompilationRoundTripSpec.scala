@@ -81,7 +81,7 @@ class JavaCompilationRoundTripSpec extends FunSuite {
   private def counterName(source: ProgrammingState, route: ProgrammingLanguage) = s"counters from ${source.associatedLanguage} via $route"
 
   // A loop from Snap without meta information counts with a double, a program variable as all project variables are.
-  private lazy val untypedSnapLoop = convertedAllowingLoss(ProgrammingState.fromRaw(convertedAllowingLoss(ProgrammingState.fromRaw("for i in range(1, 4):\n    forward(i)\n", Python),
+  private lazy val untypedSnapLoop = convertedAllowingLoss(ProgrammingState.fromRaw(convertedAllowingLoss(ProgrammingState.fromRaw("from turtle import *\n\nfor i in range(1, 4):\n    forward(i)\n", Python),
     SnapLanguage).toSnapXml.replaceAll("<metaInformation>.*?</metaInformation>", ""), SnapLanguage, KnownDependencies.libraries), Java)
 
   private val staticMembers = ProgramFixtures.java(
@@ -108,7 +108,9 @@ class JavaCompilationRoundTripSpec extends FunSuite {
     route.foldLeft[ProgrammingState](staticMembers)((state, language) => ProgrammingStateConverter.convertToLanguage(state.toBeExpression, language).toOption.get)
 
   private val conditions = ProgramFixtures.python(
-    """name = "ab"
+    """from turtle import *
+      |
+      |name = "ab"
       |new = 2
       |count = 3
       |def step():

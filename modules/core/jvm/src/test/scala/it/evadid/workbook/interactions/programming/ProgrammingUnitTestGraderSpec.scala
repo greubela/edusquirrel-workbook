@@ -29,7 +29,7 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
 
   private val python = CPythonRuntime.client
 
-  private val square = ProgramFixtures.python("for _ in range(4):\n    forward(20)\n    right(90)\n")
+  private val square = ProgramFixtures.python("from turtle import *\n\nfor _ in range(4):\n    forward(20)\n    right(90)\n")
   /** The expected commands as a literal, which lets a failure report the first differing command. */
   private val squareTest = "assert run_program()[\"commands\"] == " + List.fill(4)("""["forward", 20], ["right", 90]""").mkString("[", ", ", "]")
 
@@ -224,7 +224,7 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
         |class Square {
         |    public static void main(String[] args) { Turtle.forward(10.0); }
         |}""".stripMargin)
-    val script = ProgramFixtures.python("def main():\n    forward(5)\n")
+    val script = ProgramFixtures.python("from turtle import *\n\ndef main():\n    forward(5)\n")
     val shared = RunnableProgram.of(java).testModule(shared = true).fold(error => fail(error), identity)
     val written = RunnableProgram.of(script).testModule(shared = false).fold(error => fail(error), identity)
     val square = """assert run_program(main="Square.main")["commands"] == [["forward", 10]]"""
@@ -248,7 +248,7 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
   }
 
   test("a test entering at a call runs that call for run_program()") {
-    val koch = ProgramFixtures.python("def side(length: int) -> None:\n    forward(length)\n\nside(1)\n")
+    val koch = ProgramFixtures.python("from turtle import *\n\ndef side(length: int) -> None:\n    forward(length)\n\nside(1)\n")
     def entered(code: String) = ProgrammingUnitTestGrader("call", code, sharedProgram = true,
       entry = ProgramEntry.call("side", ProgramValue.Integer(30))).gradeState(koch, python).map(_.verdict)
     for {
@@ -283,11 +283,11 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
   }
 
   test("a test records every turtle operation its arguments fit, and rejects arguments none fits") {
-    val drawn = ProgramFixtures.python("dot(5)\ncircle(10, 90)\nwrite('hi')\nforward(1)\n")
+    val drawn = ProgramFixtures.python("from turtle import *\n\ndot(5)\ncircle(10, 90)\nwrite('hi')\nforward(1)\n")
     val recorded = """assert run_program()["commands"] == [["dot", 5], ["circle", 10, 90], ["write", "hi"], ["forward", 1]]"""
     for {
       all <- status(recorded, drawn)
-      wrong <- status("assert run_program()[\"status\"] == 'Completed'", ProgramFixtures.python("forward('ten')\n"))
+      wrong <- status("assert run_program()[\"status\"] == 'Completed'", ProgramFixtures.python("from turtle import *\n\nforward('ten')\n"))
     } yield {
       assertEquals(all, Verdict.Correct)
       assertEquals(wrong, Verdict.Incorrect)
@@ -295,7 +295,7 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
   }
 
   test("a test runs a converted program that Snap could not show, such as one with a set") {
-    val python = ProgramFixtures.python("seen = {1, 2}\nforward(len(seen))\n")
+    val python = ProgramFixtures.python("from turtle import *\n\nseen = {1, 2}\nforward(len(seen))\n")
     status("""assert run_program()["commands"] == [["forward", 2]]""", python.toJavaState).map(verdict => assertEquals(verdict, Verdict.Correct))
   }
 
@@ -380,7 +380,7 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
   }
 
   test("Snap answers run as their reading to the shared tree, as every language, loops included") {
-    val straight = ProgramFixtures.python("forward(20)\nright(90)\n" * 4)
+    val straight = ProgramFixtures.python("from turtle import *\n\nforward(20)\nright(90)\n" * 4)
     Future.traverse(List(straight.toSnapStructured, square.toSnapStructured))(answer => status(squareTest, answer))
       .map(results => assertEquals(results, List.fill(2)(Verdict.Correct)))
   }
@@ -412,7 +412,7 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
   }
 
   test("a failed test publishes the observed drawing only when the test is visible") {
-    val wrong = ProgramFixtures.python("forward(10)\nright(90)\n")
+    val wrong = ProgramFixtures.python("from turtle import *\n\nforward(10)\nright(90)\n")
     for {
       visible <- grader(squareTest, observe = true).gradeState(wrong, python)
       hidden <- grader(squareTest, GradingImportance.HIDDEN_TEST, observe = true).gradeState(wrong, python)
@@ -427,7 +427,7 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
   }
 
   test("a failed test publishes the invocation and the first differing command when allowed") {
-    val wrong = ProgramFixtures.python("forward(20)\nright(45)\n")
+    val wrong = ProgramFixtures.python("from turtle import *\n\nforward(20)\nright(45)\n")
     for {
       detailed <- grader(squareTest, invocation = true, comparison = true).gradeState(wrong, python)
       plain <- grader(squareTest).gradeState(wrong, python)
