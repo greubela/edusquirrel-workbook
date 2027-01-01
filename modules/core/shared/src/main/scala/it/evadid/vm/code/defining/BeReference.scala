@@ -1,6 +1,6 @@
 package it.evadid.vm.code.defining
 
-import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
+import it.evadid.vm.execution.turtle.TurtleOperations
 import it.evadid.vm.naming.BeEntityName
 import upickle.default.ReadWriter
 import upickle.implicits.key
@@ -41,6 +41,6 @@ object BeReference {
     override protected def identity: Product = ("attribute", owner, name.universalInterpretation())
   }
 
-  def turtle(command: String): OfFunction = TurtleIntrinsics.named(command).flatMap(_.definition).map(_.reference)
+  def turtle(command: String): OfFunction = TurtleOperations.named(command).flatMap(TurtleOperations.libraryMethod).map(_.reference)
     .getOrElse(throw IllegalArgumentException(s"Unknown turtle command: $command"))
 }

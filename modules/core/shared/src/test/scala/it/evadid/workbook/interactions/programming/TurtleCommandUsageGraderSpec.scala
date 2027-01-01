@@ -4,7 +4,7 @@ import it.evadid.vm.execution.turtle.TurtleGraphic
 
 import it.evadid.vm.code.defining.BeReference
 
-import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
+import it.evadid.vm.execution.turtle.TurtleOperations
 import it.evadid.workbook.sync.UpdateImportance
 
 import it.evadid.workbook.elements.WorkbookContent
@@ -26,7 +26,7 @@ import it.evadid.workbook.abstractions.grading.Assessment
 
 class TurtleCommandUsageGraderSpec extends FunSuite {
   private def grader(command: String, maximum: Int, measure: CommandUsageMeasure): TurtleCommandUsageGrader =
-    TurtleCommandUsageGrader(TurtleIntrinsics.named(command).get.name, maximum, measure, s"limit-$command-$measure")
+    TurtleCommandUsageGrader(TurtleOperations.named(command).map(TurtleOperations.name).get, maximum, measure, s"limit-$command-$measure")
 
   private def unforced(testGrader: ProgrammingTestGrader, state: ProgrammingState): Future[GradingResult[ProgrammingState, AdditionalProgrammingTestInfo]] =
     testGrader.resultFor(state, TestExecutionContext())

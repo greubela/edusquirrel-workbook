@@ -4,17 +4,19 @@ import it.evadid.vm.execution.turtle.TurtleCommand.*
 import it.evadid.vm.conversion.printing.NumberText
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineVariable, BeFunctionKind, BeFunctionSignature, BeIntrinsic, BeReference}
 import it.evadid.vm.conversion.dependencies.{LibraryDeclarations, LibraryTexts}
+import it.evadid.core.datastructures.language.AppLanguage.English
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.vm.state.snap.SnapBlockCatalog.{ExtraBlockSpec, PaletteTab, SnapInputKind}
 import it.evadid.vm.types.BeDataType
 
 /** One turtle operation, everything about it in one record ([[TurtleOperations.operations]]): its canonical `name`;
-  * every other spelling any language accepts (`aliases`); the drawing `command` a call makes; how Java and Python write it
-  * where that differs from the canonical name; and its Snap block. Its parameters are those of the library's files
+  * the further names Python's module has for it (`aliases`), which Java programs may use too, and those only Java programs
+  * do (`javaAliases`); the drawing `command` a call makes; how Java and Python write it where that differs from the
+  * canonical name; and its Snap block. Its parameters are those of the library's files
   * ([[TurtleOperations.signatures]]); an operation they do not declare is only drawn (stitches, arcs, `towards`).
   */
 final case class TurtleOperation(name: String, aliases: Seq[String], command: TurtleOperation.Command,
-    javaName: Option[String] = None, pythonName: Option[String] = None, snap: Option[SnapTurtleBlock] = None) {
+    javaAliases: Seq[String] = Nil, javaName: Option[String] = None, pythonName: Option[String] = None, snap: Option[SnapTurtleBlock] = None) {
 
   /** The drawing command of a call's numeric and text arguments, if they fit the operation. */
   def decode[T](numbers: Seq[T], texts: Seq[String])(using numeric: Fractional[T]): Option[TurtleCommand[T]] = command match {
@@ -27,6 +29,18 @@ final case class TurtleOperation(name: String, aliases: Seq[String], command: Tu
     * (`["penup"]`).
     */
   def python: String = pythonName.getOrElse(name)
+
+  /** The method name of Java's `Turtle` class. */
+  def java: String = javaName.getOrElse(BeEntityName.fromUniversalNameInParts(name).getNameIn(English, NamingStyle.CamelCase))
+
+  /** The names Python's `turtle` module has for the operation, the written one first. */
+  def pythonNames: Seq[String] = python +: aliases
+
+  /** The names Java programs call the operation by, the written one, the only one `Turtle.java` has, first. */
+  def javaNames: Seq[String] = (java +: (javaAliases ++ pythonNames)).distinct
+
+  /** Every name a language has for the operation, and its canonical one. */
+  def writtenNames: Seq[String] = (name +: (pythonNames ++ javaNames)).distinct
 
   /** What the operation reports, if it is a query rather than a drawing command. */
   def query: Option[TurtleQuery] = command match {
@@ -132,8 +146,7 @@ object TurtleOperations {
   private def injected(selector: String, spec: String, defaults: Seq[ujson.Value], inputKinds: SnapInputKind*): Option[SnapTurtleBlock] =
     Some(SnapTurtleBlock(selector, PaletteTab.Motion, inputKinds.toList, Some(ExtraBlockSpec(spec, "motion", defaults))))
 
-  private def stitch(name: String, mode: TurtleStitchMode, aliases: String*): TurtleOperation =
-    TurtleOperation(name, aliases, Command.Stitched(mode))
+  private def stitch(name: String, mode: TurtleStitchMode): TurtleOperation = TurtleOperation(name, Nil, Command.Stitched(mode))
 
   import PaletteTab.{Motion, Pen}
   import SnapInputKind.{Color as ColorInput, Numeric as NumericInput}
@@ -148,58 +161,58 @@ object TurtleOperations {
     TurtleOperation("backward", Seq("back", "bk"), one[Backward[?]]("Backward", [T] => (value: T) => Backward(value)),
       snap = injected("backward", "move back %n steps", Seq(10), NumericInput)),
     // The Java turtle API (as in the checked Java exercise) turns with `turnLeft`/`turnRight`.
-    TurtleOperation("left", Seq("lt", "turn_left", "turnleft"), one[Left[?]]("Left", [T] => (value: T) => Left(value)),
+    TurtleOperation("left", Seq("lt"), one[Left[?]]("Left", [T] => (value: T) => Left(value)),
       javaName = Some("turnLeft"), snap = block("turnLeft", Motion, NumericInput)),
-    TurtleOperation("right", Seq("rt", "turn", "turn_right", "turnright"), one[Right[?]]("Right", [T] => (value: T) => Right(value)),
+    TurtleOperation("right", Seq("rt"), one[Right[?]]("Right", [T] => (value: T) => Right(value)),
       javaName = Some("turnRight"), snap = block("turn", Motion, NumericInput)),
-    TurtleOperation("pen_up", Seq("penup", "pu", "up"), none("PenUp", PenUp), pythonName = Some("penup"),
+    TurtleOperation("pen_up", Seq("pu", "up"), none("PenUp", PenUp), pythonName = Some("penup"),
       snap = block("up", Pen)),
-    TurtleOperation("pen_down", Seq("pendown", "pd", "down"), none("PenDown", PenDown),
+    TurtleOperation("pen_down", Seq("pd", "down"), none("PenDown", PenDown),
       pythonName = Some("pendown"), snap = block("down", Pen)),
     TurtleOperation("circle", Nil, circle,
       snap = injected("circle", "circle radius %n", Seq(50), NumericInput)),
     // `goto` is reserved in Java.
-    TurtleOperation("goto", Seq("setpos", "setposition", "goto_x_y", "gotoxy"), two[Goto[?]]("Goto", [T] => (x: T, y: T) => Goto(x, y)),
+    TurtleOperation("goto", Seq("setpos", "setposition"), two[Goto[?]]("Goto", [T] => (x: T, y: T) => Goto(x, y)),
       javaName = Some("setPosition"), snap = block("gotoXY", Motion, NumericInput, NumericInput)),
-    TurtleOperation("setheading", Seq("seth", "set_heading"), one[SetHeading[?]]("SetHeading", [T] => (value: T) => SetHeading(value)),
+    TurtleOperation("setheading", Seq("seth"), one[SetHeading[?]]("SetHeading", [T] => (value: T) => SetHeading(value)),
       javaName = Some("setHeading"), snap = block("setHeading", Motion, NumericInput)),
     TurtleOperation("speed", Nil, one[Speed[?]]("Speed", [T] => (value: T) => Speed(value))),
-    TurtleOperation("color", Seq("pencolor", "pen_color", "setcolor", "set_color"), color, snap = block("setColor", Pen, ColorInput)),
-    TurtleOperation("pensize", Seq("setsize", "width"), one[PenSize[?]]("PenSize", [T] => (value: T) => PenSize(value)),
-      javaName = Some("penSize"), snap = block("setSize", Pen, NumericInput)),
+    TurtleOperation("color", Seq("pencolor"), color, javaAliases = Seq("penColor", "setColor"), snap = block("setColor", Pen, ColorInput)),
+    TurtleOperation("pensize", Seq("width"), one[PenSize[?]]("PenSize", [T] => (value: T) => PenSize(value)),
+      javaAliases = Seq("setSize"), javaName = Some("penSize"), snap = block("setSize", Pen, NumericInput)),
     TurtleOperation("home", Nil, none("Home", Home), snap = injected("home", "go to origin", Nil)),
-    TurtleOperation("setx", Seq("set_x", "setxposition"), one[SetX[?]]("SetX", [T] => (value: T) => SetX(value)),
+    TurtleOperation("setx", Nil, one[SetX[?]]("SetX", [T] => (value: T) => SetX(value)),
       javaName = Some("setX"), snap = block("setXPosition", Motion, NumericInput)),
-    TurtleOperation("sety", Seq("set_y", "setyposition"), one[SetY[?]]("SetY", [T] => (value: T) => SetY(value)),
+    TurtleOperation("sety", Nil, one[SetY[?]]("SetY", [T] => (value: T) => SetY(value)),
       javaName = Some("setY"), snap = block("setYPosition", Motion, NumericInput)),
     // Java reads coordinates with getters.
-    TurtleOperation("xcor", Seq("get_x"), Command.Query(TurtleQuery.X), javaName = Some("getX"),
+    TurtleOperation("xcor", Nil, Command.Query(TurtleQuery.X), javaName = Some("getX"),
       snap = block("xPosition", Motion)),
-    TurtleOperation("ycor", Seq("get_y"), Command.Query(TurtleQuery.Y), javaName = Some("getY"),
+    TurtleOperation("ycor", Nil, Command.Query(TurtleQuery.Y), javaName = Some("getY"),
       snap = block("yPosition", Motion)),
     TurtleOperation("dot", Nil, one[Dot[?]]("Dot", [T] => (value: T) => Dot(value))),
-    TurtleOperation("showturtle", Seq("st", "show_turtle"), none("ShowTurtle", ShowTurtle),
+    TurtleOperation("showturtle", Seq("st"), none("ShowTurtle", ShowTurtle),
       javaName = Some("showTurtle")),
-    TurtleOperation("hideturtle", Seq("ht", "hide_turtle"), none("HideTurtle", HideTurtle),
+    TurtleOperation("hideturtle", Seq("ht"), none("HideTurtle", HideTurtle),
       javaName = Some("hideTurtle")),
     TurtleOperation("reset", Nil, none("Reset", Reset)),
-    TurtleOperation("clear", Seq("clearscreen", "clear_screen"), none("Clear", Clear),
+    TurtleOperation("clear", Nil, none("Clear", Clear),
       snap = block("clear", Pen)),
     TurtleOperation("write", Nil, write),
     TurtleOperation("towards", Nil, two[Towards[?]]("Towards", [T] => (x: T, y: T) => Towards(x, y))),
-    TurtleOperation("arc_left", Seq("arc", "arcleft"), two[ArcLeft[?]]("ArcLeft", [T] => (radius: T, extent: T) => ArcLeft(radius, extent))),
-    TurtleOperation("arc_right", Seq("arcright"), two[ArcRight[?]]("ArcRight", [T] => (radius: T, extent: T) => ArcRight(radius, extent))),
-    stitch("running_stitch", TurtleStitchMode.Running, "runningstitch"),
-    stitch("cross_stitch", TurtleStitchMode.Cross, "crossstitch"),
-    stitch("bean_stitch", TurtleStitchMode.Bean, "beanstitch"),
-    stitch("zigzag_stitch", TurtleStitchMode.Zigzag, "zigzagstitch"),
-    stitch("z_stitch", TurtleStitchMode.Z, "zstitch"),
-    stitch("satin_stitch", TurtleStitchMode.Satin, "satinstitch"),
-    stitch("tatami_stitch", TurtleStitchMode.Tatami, "tatamistitch"),
-    stitch("jump_stitch", TurtleStitchMode.Jump, "jumpstitch"),
-    stitch("tie_stitch", TurtleStitchMode.Tie, "tiestitch"),
-    stitch("trim_stitch", TurtleStitchMode.Trim, "trimstitch", "trim"),
-    stitch("stop_running", TurtleStitchMode.StopRunning, "stoprunning"))
+    TurtleOperation("arc_left", Nil, two[ArcLeft[?]]("ArcLeft", [T] => (radius: T, extent: T) => ArcLeft(radius, extent))),
+    TurtleOperation("arc_right", Nil, two[ArcRight[?]]("ArcRight", [T] => (radius: T, extent: T) => ArcRight(radius, extent))),
+    stitch("running_stitch", TurtleStitchMode.Running),
+    stitch("cross_stitch", TurtleStitchMode.Cross),
+    stitch("bean_stitch", TurtleStitchMode.Bean),
+    stitch("zigzag_stitch", TurtleStitchMode.Zigzag),
+    stitch("z_stitch", TurtleStitchMode.Z),
+    stitch("satin_stitch", TurtleStitchMode.Satin),
+    stitch("tatami_stitch", TurtleStitchMode.Tatami),
+    stitch("jump_stitch", TurtleStitchMode.Jump),
+    stitch("tie_stitch", TurtleStitchMode.Tie),
+    stitch("trim_stitch", TurtleStitchMode.Trim),
+    stitch("stop_running", TurtleStitchMode.StopRunning))
 
   /** Each canonical name as one shared object, so names compare by identity as well. */
   private val names: Map[String, BeEntityName] = operations.map(operation => operation.name -> BeEntityName.fromUniversalNameInParts(operation.name)).toMap
@@ -209,20 +222,17 @@ object TurtleOperations {
 
   private val byName: Map[String, TurtleOperation] = operations.map(operation => operation.name -> operation).toMap
 
-  private val byAlias: Map[String, TurtleOperation] =
-    operations.flatMap(operation => (operation.name +: (operation.aliases ++ operation.pythonName)).map(_ -> operation)).toMap
+  private val byWrittenName: Map[String, TurtleOperation] =
+    operations.flatMap(operation => operation.writtenNames.map(_ -> operation)).toMap
 
-  /** The operation a name written in source or configuration means: unqualified or with the `turtle`/`Turtle`
-    * qualifier, in any case and notation.
+  /** The operation a configuration, a recorded call or a grader names: by any name a language has for it, alone or after
+    * `turtle` or `Turtle`. Programs' calls are read by each language's own names
+    * ([[it.evadid.vm.conversion.intrinsics.TurtleIntrinsics]]).
     */
-  def named(written: String): Option[TurtleOperation] = {
-    val unqualified = written.trim.split("\\.", -1).toList match {
-      case name :: Nil => Some(name)
-      case owner :: name :: Nil if owner == "turtle" || owner == "Turtle" => Some(name)
-      case _ => None
-    }
-    unqualified.flatMap(name => byAlias.get(name.toLowerCase.replace('-', '_'))
-      .orElse(byAlias.get(NamingStyle.fromAnyNotationToParts(name).mkString("_"))))
+  def named(written: String): Option[TurtleOperation] = written.trim.split("\\.", -1).toList match {
+    case name :: Nil => byWrittenName.get(name)
+    case ("turtle" | "Turtle") :: name :: Nil => byWrittenName.get(name)
+    case _ => None
   }
 
   private val byClass: Map[Class[?], TurtleOperation] = operations.flatMap(operation => operation.command match {

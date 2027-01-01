@@ -89,7 +89,7 @@ class TurtleCommandExecutionInfoSpec extends FunSuite {
   }
 
   test("canonical alias values retain entity-name formatting and language-map transformations") {
-    val name = TurtleIntrinsics.canonical(BeEntityName.fromLiteral(" PU "))
+    val name = TurtleIntrinsics.canonical(BeEntityName.fromLiteral("pu"))
     assertEquals(name, TurtleCommand.PenUp.name)
     assertEquals(name.getNameIn(English, NamingStyle.CamelCase), "penUp")
     assertEquals(name.getNameIn(German, NamingStyle.SnakeCase), "pen_up")

@@ -1,43 +1,34 @@
 package it.evadid.vm.conversion.intrinsics
 
-import it.evadid.core.datastructures.language.AppLanguage.{English, Java, Python, SnapLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.core.datastructures.geometry.Point
 import it.evadid.vm.code.defining.{BeFunctionSignature, BeIntrinsic}
 import it.evadid.vm.execution.behaviour.{Behaviour, RuntimeValue, WorldStep}
 import it.evadid.vm.execution.turtle.{TurtleCommand, TurtleOperation, TurtleOperations, TurtlePathBuilder, TurtleQuery}
 import it.evadid.vm.modules.ModuleCommand
-import it.evadid.vm.naming.{BeEntityName, NamingStyle}
+import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.BeDataType
 
 /** Turtle commands ([[TurtleOperations.operations]]), the shared `turtle.<command>` (`turtle.pen_up`): Python's
   * standard `turtle` module (`turtle.penup`), Java's `Turtle` class of the turtle library (`Turtle.turnRight`) and
-  * Snap's motion and pen blocks (`turn`). The binder reads them by name ([[named]]), with every alias in any language;
-  * their calls need the turtle library (`KnownDependencies.turtle`, through [[BeIntrinsic.Turtle]]), and the
-  * drawing-only commands (stitches) have no method. What a command draws and its names are its record's.
+  * Snap's motion and pen blocks (`turn`). Their calls need the turtle library (`KnownDependencies.turtle`, through
+  * [[BeIntrinsic.Turtle]]); programs cannot call the drawing-only commands (stitches). What a command draws and its
+  * names in each language are its record's.
   */
-private[evadid] object TurtleIntrinsics extends NamedIntrinsicTheme {
+private[evadid] object TurtleIntrinsics extends IntrinsicTheme {
 
-  import IntrinsicTheme.call
-
-  /** The method name of Java's `Turtle` class. */
-  def javaName(operation: TurtleOperation): String =
-    operation.javaName.getOrElse(BeEntityName.fromUniversalNameInParts(operation.name).getNameIn(English, NamingStyle.CamelCase))
-
-  /** The function name of Python's `turtle` module. */
-  def pythonName(operation: TurtleOperation): String = operation.python
+  import IntrinsicTheme.{call, reading}
 
   /** The canonical name of a turtle command, `name` itself if it names none. */
   def canonical(name: BeEntityName): BeEntityName =
     TurtleOperations.named(name.universalInterpretation()).fold(name)(TurtleOperations.name)
 
-  override def named(written: String): Option[NamedIntrinsic] = TurtleOperations.named(written).map { operation =>
-    val method = TurtleOperations.libraryMethod(operation)
-    NamedIntrinsic(TurtleOperations.name(operation), method.flatMap(_.intrinsic), method)
-  }
+  /** The calls of `owner`'s `names`, the first one written, the others only read. */
+  private def calls(owner: String, names: Seq[String]): Notation = call(owner, names.head).reading(names.tail.map(name => SourceForm.Call(Seq(owner, name))) *)
 
   /** Each operation programs call. A command draws, a query answers where the turtle is after the commands drawn so far. */
   override val operations: Seq[SharedOperation] = TurtleOperations.operations.flatMap(operation => TurtleOperations.libraryMethod(operation).map(method =>
-    SharedOperation.fixed(method)(Seq(Python -> call("turtle", pythonName(operation)), Java -> call("Turtle", javaName(operation))) ++
+    SharedOperation.overloaded(TurtleOperations.signatures(operation))(Seq(Python -> calls("turtle", operation.pythonNames), Java -> calls("Turtle", operation.javaNames)) ++
       operation.snap.map(block => SnapLanguage -> call(block.selector)) *)(operation.query.fold(drawn(operation, method))(asked))))
 
   private def asked(query: TurtleQuery): Behaviour = Behaviour.InWorld { call =>

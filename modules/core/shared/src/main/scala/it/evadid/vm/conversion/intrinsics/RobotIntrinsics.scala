@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.intrinsics
 
-import it.evadid.core.datastructures.language.AppLanguage.{English, Java, Python, SnapLanguage}
+import it.evadid.core.datastructures.language.AppLanguage.{English, German, Java, Python, SnapLanguage}
 import it.evadid.vm.code.defining.BeIntrinsic
 import it.evadid.vm.execution.behaviour.{Behaviour, RuntimeValue, WorldStep}
 import it.evadid.vm.execution.robot.RobotWorld
@@ -10,29 +10,25 @@ import it.evadid.vm.naming.NamingStyle
 
 /** The robot library ([[RobotFunctionality.operations]]): Python and Java call an operation as a static method of the
   * class `Robot` (`Robot.turn_left()`, `Robot.turnLeft()`, German `Robot.links_drehen()`), Snap as its block
-  * (`robotTurnLeft`). The binder reads them by name
-  * ([[named]]), in any spelling of the operation; their calls need the library (`KnownDependencies.robot`). Writers name
-  * an operation in the program's human language ([[RobotFunctionality.Operation.spelled]]).
+  * (`robotTurnLeft`). Their calls need the library (`KnownDependencies.robot`). Writers name an operation in the program's
+  * human language ([[RobotFunctionality.Operation.spelled]]), in which each language reads it too.
   */
-private[evadid] object RobotIntrinsics extends NamedIntrinsicTheme {
+private[evadid] object RobotIntrinsics extends IntrinsicTheme {
 
-  import IntrinsicTheme.call
+  import IntrinsicTheme.{call, reading}
 
-  override def named(written: String): Option[NamedIntrinsic] = written.trim.split("\\.", -1).toList match {
-    case owner :: name :: Nil if owner == RobotFunctionality.moduleName => RobotFunctionality.named(name).map { operation =>
-      val method = RobotFunctionality.method(operation)
-      NamedIntrinsic(operation.name, Some(BeIntrinsic.Robot), Some(method))
-    }
-    case _ => None
-  }
+  /** The calls of `operation` in `style`, by its English and its German name. */
+  private def calls(operation: RobotFunctionality.Operation, style: NamingStyle): Notation =
+    call(RobotFunctionality.moduleName, operation.spelled(English, style)).reading(
+      SourceForm.Call(Seq(RobotFunctionality.moduleName, operation.spelled(German, style))))
 
   /** An action changes the robot's world, whose rules decide ([[RobotWorld]]), or stops the run with the world's reason; a
     * query is recorded with its answer.
     */
   override val operations: Seq[SharedOperation] = RobotFunctionality.operations.map { operation =>
     SharedOperation.fixed(RobotFunctionality.method(operation))(
-      Python -> call(RobotFunctionality.moduleName, operation.spelled(English, NamingStyle.SnakeCase)),
-      Java -> call(RobotFunctionality.moduleName, operation.spelled(English, NamingStyle.CamelCase)),
+      Python -> calls(operation, NamingStyle.SnakeCase),
+      Java -> calls(operation, NamingStyle.CamelCase),
       SnapLanguage -> call(operation.snapSelector))(Behaviour.InWorld(_.robot.fold(WorldStep(failure = Some(RobotWorld.noWorld)))(world =>
       operation.kind match {
         case Kind.Does(action) => world.apply(action) match {

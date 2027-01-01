@@ -356,8 +356,8 @@ private[conversion] object ParsedTypeInference {
   /** The types a direct use of `name` requires: an argument of a typed function, or an arithmetic operand. */
   private def usesAs(name: String, expression: NeutralExpression, code: KnownCode): Seq[Option[NeutralType]] =
     expression match {
-      case E.Call(Seq(callee), arguments) =>
-        arguments.zipWithIndex.collect { case (E.Name(`name`), index) => argumentType(callee, arguments.size, index, code) }
+      case E.Call(path, arguments) if path.size == 1 || !code.classes.contains(path.head) =>
+        arguments.zipWithIndex.collect { case (E.Name(`name`), index) => argumentType(path.mkString("."), arguments.size, index, code) }
       case E.ConstructSuper(arguments) => code.self.flatMap(code.classes.get).flatMap(_.superclass).toSeq.flatMap(superclass =>
         arguments.zipWithIndex.collect { case (E.Name(`name`), index) => argumentType(superclass, arguments.size, index, code) })
       case E.Binary(operator, E.Name(`name`), other) if arithmetic(operator) =>
@@ -369,7 +369,7 @@ private[conversion] object ParsedTypeInference {
 
   private def argumentType(callee: String, arity: Int, index: Int, code: KnownCode): Option[NeutralType] =
     called(code, callee, arity).flatMap(_.parameters.lift(index).flatMap(_.typeHint))
-      .orElse(TypeEvidence.library(callee).flatMap(_.inputs.lift(index)).flatMap(input => parsedType(input.variableType)))
+      .orElse(TypeEvidence.library(callee).find(_.inputs.size == arity).flatMap(_.inputs.lift(index)).flatMap(input => parsedType(input.variableType)))
 
   private def returnedType(definition: S.FunctionDef, code: KnownCode, moduleTypes: Map[String, NeutralType]): Option[NeutralType] = {
     val locals = variableTypes(definition.body, moduleTypes ++ hinted(definition.parameters), code)
@@ -444,11 +444,12 @@ private[conversion] object ParsedTypeInference {
         arguments.nonEmpty && arguments.forall(typeOf(_, locals, code).contains(NeutralType.Integer)) => Some(NeutralType.Integer)
       case E.Call(Seq(callee), arguments) =>
         called(code, callee, arguments.size).flatMap(_.returnType).filterNot(_ == NeutralType.AnyValue)
-          .orElse(TypeEvidence.library(callee).flatMap(_.output).flatMap(output => parsedType(output.variableType)))
+          .orElse(TypeEvidence.libraryResult(callee).flatMap(parsedType))
       case E.Call(path, arguments) if path.size > 1 && code.classes.contains(path.head) && !locals.contains(path.head) =>
         Option.when(path.size == 2)(path.head).flatMap(methodResult(_, path.last, arguments.size, code))
       case E.Call(path, arguments) if path.size > 1 =>
         typeOf(E.MethodCall(E.read(path.init), path.last, arguments), locals, code)
+          .orElse(Option.unless(locals.contains(path.head))(TypeEvidence.libraryResult(path.mkString("."))).flatten.flatMap(parsedType))
       case _ => None
     }
 

@@ -21,7 +21,7 @@ import it.evadid.workbook.sync.UpdateImportance.MAJOR
 import scala.concurrent.{ExecutionContext, Future}
 import scala.concurrent.ExecutionContext.Implicits.global
 import it.evadid.workbook.support.TestExecutionContext
-import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
+import it.evadid.vm.execution.turtle.TurtleOperations
 import it.evadid.vm.execution.{ProgramEngine, ProgramEntry, ProgramRunRequest, ProgramValue}
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest}
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{CommandUsageMeasure, TurtleCommandUsageGrader}
@@ -111,7 +111,7 @@ class RecreateShapeGraderSpec extends FunSuite {
 
   test("an edit grades the shape; its graders share one run") {
     val target = TurtleGraphic.TurtleGraphicSvgString("M0 0 L10 0")
-    val limit = TurtleCommandUsageGrader(TurtleIntrinsics.named("forward").get.name, 1, CommandUsageMeasure.CallsDuringExecution, "limit")
+    val limit = TurtleCommandUsageGrader(TurtleOperations.named("forward").map(TurtleOperations.name).get, 1, CommandUsageMeasure.CallsDuringExecution, "limit")
     val interaction = ProgrammingExercise.recreateTurtleShape(ElementId("automatic-shape"), ProgramFixtures.python("from turtle import *\n\nforward(5)"), ShapeTarget.Drawing(target), graders = ProgrammingGraders(Seq(limit), None))
     val answers = OfflineController.of(interaction)
     // The graders' runs that start, by Pyodide or else statically; the learner's own run after the edit is another one.

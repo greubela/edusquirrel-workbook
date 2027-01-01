@@ -3,7 +3,7 @@ package it.evadid.workbook.content
 import it.evadid.workbook.abstractions.{InteractionEditorLabel, WorkbookLabel}
 import it.evadid.workbook.elements.display.MailSortingSolution
 import it.evadid.core.datastructures.language.AppLanguage
-import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
+import it.evadid.vm.execution.turtle.TurtleOperations
 import it.evadid.vm.state.ProgrammingStateTextBased
 import munit.FunSuite
 import it.evadid.workbook.elements.structure.Workbook
@@ -49,7 +49,7 @@ class WorkbookDefinitionsSpec extends FunSuite {
   factories.foreach { (name, factory) =>
     test(s"$name workbook's Python programs call the turtle's commands by its module, which they import") {
       val call = raw"(?<![\w.])(turtle\.)?([a-z_]+)\(".r
-      def commands(line: String) = call.findAllMatchIn(line).filter(found => TurtleIntrinsics.named(found.group(2)).nonEmpty).map(_.group(1) != null).toSeq
+      def commands(line: String) = call.findAllMatchIn(line).filter(found => TurtleOperations.named(found.group(2)).nonEmpty).map(_.group(1) != null).toSeq
       val misspelt = pythonTexts(factory().createWorkbook).flatMap { text =>
         val lines = text.linesIterator.toSeq
         val bare = lines.filter(commands(_).contains(false))

@@ -55,6 +55,19 @@ private[conversion] object RemoveMainGuard extends PythonTreePattern("python-rem
   }
 }
 
+/** What a program imports from the libraries is called by its full name ([[PythonImportedNames]]). Relevant: written back
+  * with the full names and their imports.
+  */
+private[conversion] object ImportedNamesInFull extends PythonTreePattern("python-imported-names-in-full", relevant = true) {
+  /** The import statements, not the names they give. */
+  override def replacedLocations(ast: Program[PythonModule[Normalized]]): Seq[CodeLocation] =
+    ast.subtree.collect { case module: PythonModule[Normalized] @unchecked => PythonImportedNames.others(module) }.flatten.map(_.origin.location).toSeq
+
+  override protected val rewrite: PartialFunction[PythonAstElement[Normalized], PythonAstElement[Normalized]] = {
+    case module: PythonModule[Normalized] if PythonImportedNames.others(module).nonEmpty => PythonImportedNames(module, step)
+  }
+}
+
 /** `print(..., file=sys.stderr)` prints to the error stream: the shared `print_to_err(...)`. Not relevant: Python
   * writes `print_to_err(...)` back as `print(..., file=sys.stderr)`.
   */

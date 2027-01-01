@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.workbook.sync.UpdateImportance
 
 import munit.FunSuite
-import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
+import it.evadid.vm.execution.turtle.TurtleOperations
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.*
 import ProgramStructureRequirement.*
@@ -50,7 +50,7 @@ class ProgramStructureGraderSpec extends FunSuite {
     // `unused_code` is the reserved name of code that never runs (Snap's scripts without a startup hat).
     val python = ProgrammingStateTextBased.fromRaw(
       "from turtle import *\n\ndef unused_code():\n    for i in range(2):\n        forward(10)\n        pen_up()\nforward(10)", Python)
-    val penUp = TurtleCommandUsageGrader(TurtleIntrinsics.named("pen_up").get.name, 0, CommandUsageMeasure.OccurrencesInCode, "pen-up")
+    val penUp = TurtleCommandUsageGrader(TurtleOperations.named("pen_up").map(TurtleOperations.name).get, 0, CommandUsageMeasure.OccurrencesInCode, "pen-up")
     Future.traverse(Seq(python, python.toSnapStructured, python.toJavaState)) { state =>
       val expected = Seq(UsesLoop -> Verdict.Incorrect, NoLoops -> Verdict.Correct,
         OnlyCommands(Seq("forward")) -> Verdict.Correct)
@@ -75,7 +75,7 @@ class ProgramStructureGraderSpec extends FunSuite {
     def structure(requirement: ProgramStructureRequirement, entry: ProgramEntry) =
       ProgramStructureGrader(requirement, "structure", LanguageMapContentId("test/structure"), entry = entry)
     def forwards(maximum: Int, entry: ProgramEntry) =
-      TurtleCommandUsageGrader(TurtleIntrinsics.named("forward").get.name, maximum, CommandUsageMeasure.OccurrencesInCode, "forward", entry = entry)
+      TurtleCommandUsageGrader(TurtleOperations.named("forward").map(TurtleOperations.name).get, maximum, CommandUsageMeasure.OccurrencesInCode, "forward", entry = entry)
     val expected = Seq(
       structure(NoLoops, ProgramEntry.start) -> Verdict.Correct,
       structure(DefinesFunction("edge", Seq("n")), ProgramEntry.start) -> Verdict.Correct,

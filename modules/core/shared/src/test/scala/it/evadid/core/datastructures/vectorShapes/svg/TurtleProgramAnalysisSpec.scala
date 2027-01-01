@@ -8,7 +8,6 @@ import it.evadid.vm.conversion.ReadText
 
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
-import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
 import it.evadid.core.util.logging.Logger
 import it.evadid.vm.code.usage.{BeFunctionCall, BeUseValue}
 import it.evadid.vm.types.BeDataValueLiteral
@@ -72,8 +71,8 @@ class TurtleProgramAnalysisSpec extends FunSuite {
     val program = parse("jump_stitch(True)\ncross_stitch(8, 13, False)")
     val result = staticTurtleRun(program.fullProgram)
     intercept[IllegalArgumentException](result.completedCommands)
-    assertEquals(TurtleIntrinsics.named("jump_stitch").flatMap(_.definition), None)
-    assertEquals(TurtleIntrinsics.named("cross_stitch").flatMap(_.definition), None)
+    assertEquals(TurtleOperations.named("jump_stitch").flatMap(TurtleOperations.libraryMethod), None)
+    assertEquals(TurtleOperations.named("cross_stitch").flatMap(TurtleOperations.libraryMethod), None)
   }
 
   test("color, pen width, and arithmetic for-loop produce a path") {

@@ -59,7 +59,8 @@ private[conversion] object PythonFrontend extends TextFrontend {
     * the receiver's type ([[it.evadid.vm.conversion.neutral.NeutralExpression.Index]]).
     */
   val normalizing: LayerRewrites[PythonModule[Parsed], PythonModule[Normalized]] =
-    LayerRewrites(Vector.empty, NormalizePython, Vector(ProgramPattern(RedundantParenthesesLeftOut), ProgramPattern(RemoveMainGuard), ProgramPattern(PrintToErrorStream),
+    LayerRewrites(Vector.empty, NormalizePython, Vector(ProgramPattern(RedundantParenthesesLeftOut), ProgramPattern(RemoveMainGuard), ProgramPattern(ImportedNamesInFull),
+      ProgramPattern(PrintToErrorStream),
       ProgramPattern(MethodWithoutSelfIsStatic)))
 
   /** The Adjusted layer. */

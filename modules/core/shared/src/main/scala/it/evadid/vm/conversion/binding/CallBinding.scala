@@ -212,7 +212,7 @@ private[binding] final class CallBinding(language: ProgrammingLanguage, syntax: 
     ParseStep.inspect(_.declaredCallableNames(name)).flatMap(own => if own then functionCall(name, arguments) else value)
 
   private def functionCall(name: String, arguments: List[BeExpression]): ParseStep[BeFunctionCall] = for {
-    resolved <- ParseStep(_.resolveFunction(name, arguments.length))
+    resolved <- ParseStep(_.resolveFunction(name, arguments.length, language))
     function <- ParseStep(_.ensureFunctionArity(name, resolved, arguments.length))
     specialized = CoreLibrary.specialized(function, arguments)
     bound <- passed(specialized, arguments)

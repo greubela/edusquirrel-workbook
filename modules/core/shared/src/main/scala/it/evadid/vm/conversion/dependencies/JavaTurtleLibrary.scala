@@ -1,7 +1,6 @@
 package it.evadid.vm.conversion.dependencies
 
 import it.evadid.vm.execution.turtle.TurtleOperations
-import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
 import it.evadid.vm.conversion.layer.SourceText.indent
 import it.evadid.core.datastructures.language.AppLanguage.English
 import it.evadid.vm.code.defining.BeFunctionSignature
@@ -17,12 +16,12 @@ private[vm] object JavaTurtleLibrary {
     * the workbook accepts `Turtle.right`, `Turtle.fd`, … as aliases.
     */
   def exportSource(calledNames: Set[String]): String = {
-    val declared = TurtleOperations.turtleClass.methods.map(definition => TurtleIntrinsics.javaName(TurtleOperations.operationOf(definition.signature))).toSet
+    val declared = TurtleOperations.turtleClass.methods.map(definition => TurtleOperations.operationOf(definition.signature).java).toSet
     val aliases = calledNames.toSeq.sorted.filterNot(declared).flatMap { alias =>
-      TurtleIntrinsics.named(alias).flatMap(_.definition).map { target =>
+      TurtleOperations.named(alias).flatMap(TurtleOperations.libraryMethod).map { target =>
         val inputs = target.inputs.map(_.name.getNameIn(English, NamingStyle.CamelCase))
         val parameters = target.inputs.zip(inputs).map((input, name) => s"${javaType(input.variableType)} $name").mkString(", ")
-        s"    public static void $alias($parameters) {\n        ${TurtleIntrinsics.javaName(TurtleOperations.operationOf(target))}(${inputs.mkString(", ")});\n    }"
+        s"    public static void $alias($parameters) {\n        ${TurtleOperations.operationOf(target).java}(${inputs.mkString(", ")});\n    }"
       }
     }
     LibraryTexts.Java.Turtle.trim.stripSuffix("}") + aliases.map("\n" + _ + "\n").mkString + "}"
