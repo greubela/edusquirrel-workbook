@@ -119,6 +119,7 @@ private[vm] object LibraryStubs {
 }
 
 /** A library's API in one language as source without behavior (a stub): Java classes, or a Python module of the name
-  * `module`. A class the library adds to a program itself is `exported`: its stub is the code a program's export adds.
+  * `module`. A class the library adds to a program itself is `exported`: its stub is the code a program's export adds. The functions of a module that is
+  * `calledAlone` are there without an import, called by their names alone (`print`).
   */
-final case class LibraryStub(text: String, module: Option[String] = None, exported: Boolean = false)
+final case class LibraryStub(text: String, module: Option[String] = None, exported: Boolean = false, calledAlone: Boolean = false)

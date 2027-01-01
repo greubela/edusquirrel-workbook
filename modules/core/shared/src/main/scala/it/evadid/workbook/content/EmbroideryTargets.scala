@@ -176,19 +176,14 @@ object EmbroideryTargets {
       |        square(40)
       |""".stripMargin
 
-  val kochExample: String =
-    """def koch(level):
-      |    if level == 0:
-      |        turtle.forward(50)
-      |    else:
-      |        koch(level - 1)
-      |        turtle.right(-60)
-      |        koch(level - 1)
-      |        turtle.right(120)
-      |        koch(level - 1)
-      |        turtle.right(-60)
-      |        koch(level - 1)
+  /** A first recursion, with one call of itself; it is none of the curves the chapter's later exercises show. */
+  val spiralExample: String =
+    """def spiral(length):
+      |    if length > 0:
+      |        turtle.forward(length)
+      |        turtle.right(90)
+      |        spiral(length - 10)
       |
-      |koch(2)
+      |spiral(100)
       |""".stripMargin
 }

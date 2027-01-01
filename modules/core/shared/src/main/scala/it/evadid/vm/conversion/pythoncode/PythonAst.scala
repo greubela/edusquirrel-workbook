@@ -204,6 +204,9 @@ private[conversion] final case class PythonImport[P](origin: Origin, module: Str
   */
 private[conversion] final case class PythonImportFrom[P](origin: Origin, module: String, names: Vector[String], importAll: Boolean, level: Int = 0,
     aliases: Vector[Option[String]] = Vector.empty) extends PythonStatement[P] with PythonInEveryPhase[P] {
+  /** Each imported name as the code writes it (its alias, if it has one), with the name the module gives it. */
+  def written: Vector[(String, String)] = names.zipWithIndex.map((name, index) => aliases.lift(index).flatten.getOrElse(name) -> name)
+
   override def children: Seq[GenericAstElement] = Nil
 }
 

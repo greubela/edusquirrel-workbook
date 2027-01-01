@@ -1,5 +1,6 @@
 package it.evadid.workbook.content
 
+import it.evadid.workbook.abstractions.{InteractionEditorLabel, WorkbookLabel}
 import it.evadid.workbook.elements.display.MailSortingSolution
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
@@ -81,7 +82,11 @@ class WorkbookDefinitionsSpec extends FunSuite {
     }
 
     test(s"$name workbook names only language-map entries that exist in German or for all languages") {
-      val named = LanguageMapUsage.ids(factory().createWorkbook).distinct
+      val workbook = factory().createWorkbook
+      val named = LanguageMapUsage.ids(workbook).distinct
+      // The page loads the workbook's maps with those every page shows, before all others.
+      val everyPage = Set(WorkbookLabel.languageMapId, InteractionEditorLabel.languageMapId, "login").map(_.toLowerCase)
+      assertEquals(workbook.languageMapIds -- everyPage, named.map(_.languageMapId).toSet -- everyPage)
       val keys = named.map(_.languageMapId).distinct.map(map => map -> mapDirectories.get(map).fold(Set.empty[String])(germanOrUniversal)).toMap
       assertEquals(named.filterNot(id => keys(id.languageMapId).contains(id.entryKey)).map(_.toString), Nil)
     }

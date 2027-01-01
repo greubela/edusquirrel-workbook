@@ -138,7 +138,7 @@ private[vm] object TextIntrinsics extends IntrinsicTheme {
     TypedResolution.methods(this)((intrinsic, text, arguments) => Right(call(intrinsic, text, arguments))))
 
   /** Arduino C makes a text literal a `String` where C would add to its address. */
-  override val patterns: Seq[CallPattern] = Seq(CallPattern(ArduinoC, Seq("String"), Set.empty, {
+  override val patterns: Seq[CallPattern] = Seq(CallPattern(ArduinoC, Seq("String"), {
     case Seq(literal@E.Literal(raw)) if StringLiteral.isQuoted(raw) => Some(literal)
     case _ => None
   }))

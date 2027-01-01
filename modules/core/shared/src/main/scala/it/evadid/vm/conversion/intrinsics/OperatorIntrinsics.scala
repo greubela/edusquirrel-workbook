@@ -158,17 +158,17 @@ private[vm] object OperatorIntrinsics extends IntrinsicTheme {
       case _ => None
     }
     Seq(
-      CallPattern(Java, Seq("Math", "floor"), Set(SharedFunction.Operator(FloorDivide.symbol)), {
+      CallPattern(Java, Seq("Math", "floor"), {
         case Seq(truncated@E.Call(Seq("int"), Seq(_))) => Some(truncated)
         case _ => None
       }),
-      CallPattern(Java, Seq("Math", "pow"), Set(SharedFunction.Operator(Power.symbol)), decimal(Power)),
-      CallPattern(Python, Seq("pow"), Set.empty, {
+      CallPattern(Java, Seq("Math", "pow"), decimal(Power)),
+      CallPattern(Python, Seq("pow"), {
         case Seq(left, right) => Some(E.Binary(Power, left, right))
         case _ => None
       }),
-      CallPattern(Python, Seq("math", "pow"), Set.empty, decimal(Power)),
-      CallPattern(Python, Seq("math", "fmod"), Set(SharedFunction.Operator(Fmod.symbol)), decimal(Fmod)))
+      CallPattern(Python, Seq("math", "pow"), decimal(Power)),
+      CallPattern(Python, Seq("math", "fmod"), decimal(Fmod)))
   }
 
   /** The shared operator `language` writes as `symbol` (Java's `&&` is `and`), if it has a shared meaning. */

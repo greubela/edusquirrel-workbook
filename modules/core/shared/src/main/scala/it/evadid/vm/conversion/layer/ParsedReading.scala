@@ -42,6 +42,12 @@ private[conversion] trait ParsedReading[N[_] <: ParsedAstElement] {
     */
   def use(node: GenericAstElement): Option[(Seq[String], SourceSpan, Seq[GenericAstElement])]
 
+  /** The names the top level of a program imports from a module to write them alone, each with its dotted path there
+    * (Python's `from math import sqrt`: `sqrt` and `math.sqrt`); none for a language whose code names members by their
+    * class.
+    */
+  def importedNames(read: SourceProgram[N[Phase.Parsed]]): Map[String, Seq[String]] = Map.empty
+
   /** The top-level classes as written, by name and span in their module's text, in source order: what the structure
     * editors split a text into ([[it.evadid.vm.editing.text.ProgramOwners]]).
     */

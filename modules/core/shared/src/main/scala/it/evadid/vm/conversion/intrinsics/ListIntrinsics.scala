@@ -93,12 +93,12 @@ private[vm] object ListIntrinsics extends IntrinsicTheme {
   /** `List.of`, `Arrays.asList` and `Collections.nCopies` are read as Java's `new ArrayList<>(…)` of them is. */
   override val patterns: Seq[CallPattern] =
     Seq(Seq("List", "of"), Seq("Arrays", "asList"), Seq("java", "util", "List", "of"))
-      .map(CallPattern(Java, _, builtIns(ListOf), items => Some(E.ListOf(items)))) :+
-      CallPattern(Java, Seq("Collections", "nCopies"), builtIns(ListFilled), {
+      .map(CallPattern(Java, _, items => Some(E.ListOf(items)))) :+
+      CallPattern(Java, Seq("Collections", "nCopies"), {
         case Seq(length, value) => Some(E.ListFilled(length, value))
         case _ => None
       }) :+
-      CallPattern(Java, Seq("WorkbookHelper", "table"), builtIns(ListTable), {
+      CallPattern(Java, Seq("WorkbookHelper", "table"), {
         case Seq(rows, columns, value) => Some(E.ListTable(rows, columns, value))
         case _ => None
       })

@@ -576,7 +576,7 @@
   },
   "s2WikiImage": {
     "image": "tracking/heft/wikipedia-cookies.png",
-    "caption": "Eksempel på visningen af cookies for wikipedia.org i Firefox-browseren.",
+    "caption": "Eksempel på visningen af cookies for wikipedia.org i Firefox-browseren",
     "copyright": {
       "licence": "cc-by-nc-sa-4.0",
       "author": "Marisa Breßler"
@@ -648,7 +648,7 @@
   },
   "s6DeleteImage": {
     "image": "tracking/heft/firefox-cookies-loeschen.png",
-    "caption": "Vejledning i at slette cookies i Firefox-browseren.",
+    "caption": "Vejledning i at slette cookies i Firefox-browseren",
     "copyright": {
       "licence": "cc-by-nc-sa-4.0",
       "author": "Marisa Breßler"
@@ -656,7 +656,7 @@
   },
   "s6SettingImage": {
     "image": "tracking/heft/firefox-cookies-automatisch-loeschen.png",
-    "caption": "Vejledning i automatisk sletning af cookies i Firefox-browseren.",
+    "caption": "Vejledning i automatisk sletning af cookies i Firefox-browseren",
     "copyright": {
       "licence": "cc-by-nc-sa-4.0",
       "author": "Marisa Breßler"

@@ -202,9 +202,4 @@ private[vm] object SharedOperations {
     */
   def calls(language: ProgrammingLanguage): Vector[Seq[String]] = operations.toVector.filter(_.function.isInstanceOf[SharedFunction.BuiltIn])
     .flatMap(_.written(language)).collect { case SourceForm.Call(path, Nil) => path }.distinct
-
-  /** The shared functions a call of `path`, or its constant, may mean in `language`. */
-  def functions(language: ProgrammingLanguage, path: Seq[String]): Set[SharedFunction] =
-    named(path.mkString(".")).flatMap(function => function.intrinsic.map(SharedFunction(_, function.name.universalInterpretation()))).toSet ++
-      written.get(language).flatMap(_.get(path)).toSeq.flatMap(found => found.patterns.flatMap(_.operations) ++ found.forms.map(_._1.function))
 }

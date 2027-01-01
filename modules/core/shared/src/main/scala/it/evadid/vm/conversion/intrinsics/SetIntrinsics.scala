@@ -65,8 +65,8 @@ private[vm] object SetIntrinsics extends IntrinsicTheme {
 
   /** `set([a, b])` is the set of a list literal's items; `set(c)` copies a computed collection's items. */
   override val patterns: Seq[CallPattern] =
-    Seq(Seq("Set", "of"), Seq("java", "util", "Set", "of")).map(CallPattern(Java, _, builtIns(SetOf), items => Some(E.SetOf(items)))) :+
-      CallPattern(Python, Seq("set"), builtIns(SetOf, SetFrom), {
+    Seq(Seq("Set", "of"), Seq("java", "util", "Set", "of")).map(CallPattern(Java, _, items => Some(E.SetOf(items)))) :+
+      CallPattern(Python, Seq("set"), {
         case Seq() => Some(E.SetOf(Nil))
         case Seq(E.ListOf(items, element)) => Some(E.SetOf(items, element))
         case Seq(collection) => Some(E.CollectionOperation(NeutralCollectionOperation.ToSet, collection, Nil))

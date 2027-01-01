@@ -31,6 +31,6 @@ private[vm] object InputIntrinsics extends IntrinsicTheme {
       Behaviour.NotSimulated("A web page cannot be read in advance.")))
 
   /** Python's `input()` asks with an empty prompt. */
-  override val patterns: Seq[CallPattern] = Seq(CallPattern(Python, Seq("input"), builtIns(BeIntrinsic.ReadLine), arguments =>
+  override val patterns: Seq[CallPattern] = Seq(CallPattern(Python, Seq("input"), arguments =>
     Option.when(arguments.isEmpty)(call(BeIntrinsic.ReadLine, SourceForm.option("")))))
 }

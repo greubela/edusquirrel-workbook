@@ -46,7 +46,7 @@ private[vm] object MathIntrinsics extends IntrinsicTheme {
       SnapLanguage -> call("reportRandom"))(random))
 
   override val patterns: Seq[CallPattern] = Seq(
-    CallPattern(ArduinoC, Seq("random"), builtIns(BeIntrinsic.RandomInteger), {
+    CallPattern(ArduinoC, Seq("random"), {
       case Seq(start, end) => Some(call(BeIntrinsic.RandomInteger, start, E.offset(end, -1)))
       case _ => None
     }))
