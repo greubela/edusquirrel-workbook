@@ -43,10 +43,9 @@ Instead of many hints in task texts, the editors get a tutorial told as a pictur
 | **Safari:** submitting failed, students had to switch to Chrome. Reproduce. | unclear |
 | **Snap, chapter 3, tasks 3 and 4** suddenly could no longer be edited. Investigate. | unclear |
 | **Attempt counter** as part of the interaction configuration. There is no "partly correct" result. | medium |
-| **Figure in colour instead of black and white.** The turtle preview ignores colours too; ideas: a "coloured" area below the preview that shows it in colour on mouse-over, or a tooltip with the coloured SVG. | medium |
+| **Turtle drawings in their own colours.** `ShapeComparison(colors = true)` lets a test check the pen colours, but no view shows them: a drawing without a target is black, a comparison has the colours of its result. PRIMM 2.2 therefore contradicts a correct prediction (red, blue, green, yellow). Ideas: a drawing without a target always in its own colours, and a comparison while the pointer is on a button or area below it. To be decided with Andre. | medium |
 | **Image editor for sketch tasks.** "Sketch the output, e.g. in Paint" (PRIMM 2.1 and similar) needs a drawing field instead of a text field. | medium to large |
 | **Feedback on a task:** a tile in the interaction panel (thumbs up/down and free text), or a "study mode" in the user config that shows the feedback section after every interaction. PRIMM's per-task survey would become this. | medium |
-| **The preview gives the result away:** the output is visible before the prediction task is done (PRIMM 2.2). Idea: a covered preview line with a button that shows the real preview full screen. | small to medium |
 | **Old sites point to the local editors.** Later, once both editors are live: kmeans.eu leads to the cluster lab (`/editor/cluster-lab`), netvisard.de to the network trainer (`/editor/network-trainer`). Keep these two addresses stable. | small, on the old sites |
 | **Licenses.** Decided: our code AGPLv3 or later, like the bundled Snap; workbook texts and our own images CC BY-NC-SA 4.0 for now. Not in effect yet: Andre puts them in place in person, with legal advice. Until then add no license files, neither ours nor the AGPL text for Snap. | legal, not a coding task |
 | **Half points in the correction CSV.** The teachers' CSV (`ReviewSheet`) writes "2.5", which German Excel does not read as a number. | small |
@@ -68,6 +67,16 @@ session with Andre before it is built or changed.
 | **Step simulator for k-NN and k-means** (face recognition workbook, chapters 5 and 6, and 8.3 of the original): run the algorithms step by step, including k-NN on the real LFW face vectors, which needs the data and vector maths in the browser. Own design session. | larger |
 | **Gradable format of the k-NN programming task** (face recognition workbook, chapter 7): the native edition stores points and labels in two parallel lists and gives the sorting, because the Python reader supports neither mixed lists nor lambdas. Review the expected solution's structure by hand with Andre; larger changes may be needed for a sensible, gradable format. | medium |
 
+### Interactions that fit the task
+
+From the review of all migrated workbooks. Andre wants all three; the open questions are settled with Andre before building.
+
+| To-do | Effort |
+| --- | --- |
+| **Predict, run, compare.** Today the result stands there before it is predicted: embroidery 5.2, 5.3 and 6.1 are recreate-shape exercises that start solved, and the four turtle sheets of the PRIMM course draw at once. An interaction of its own names the prediction, any existing interaction of the workbook, by element ID; its result stays covered until the learner has predicted and presses Run, then both stand side by side. Its answer holds only that it was run. `ContentReferences` has to check references to interactions other than programming exercises. It could later replace the compression workbook's `PreviousAnswer`. Open: whether the prediction can still change after the run (suggested: no); a small drawing tool as a form of prediction (the image editor for sketch tasks above), until then a choice of drawings. | medium |
+| **Mark places in a picture.** A click sets a numbered mark, optionally with a line of text; where the author gives areas, a grader says which were found. For the hazards in the street picture (image recognition 0.2), suspicious places in pictured messages (phishing), cookie banners (tracking) and saliency maps (autonomous weapons). First without free shapes and without marking text. Needs a way to set marks by keyboard. | medium |
+| **Value tables instead of free text.** Questions about values while a program runs, such as what happens to `i` in PRIMM 4.3, `i mod 2` in embroidery 5.1 (seven number fields) and the Koch curve's lines and width per level in embroidery 6.1, become an `AnswerTableInteraction` with expected values. No new type; values computed from a run are left out. | small, content |
+
 ### Image recognition workbook
 
 The [image recognition workbook](../../lookandfeel/workbooks/image-recognition.md) adapts these tasks of the original
@@ -75,7 +84,6 @@ with existing interactions; implementing them in full needs a new interaction, e
 
 | To-do | Effort |
 | --- | --- |
-| **Image hotspots.** Marking hazards in the street picture (part 1, chapter 1.1, task 1); today a table "Gefahr \| Beschreibung". Own design session. | medium |
 | **Picture choice.** Ticking the cat photos in the photo library (part 1, chapter 1.2, task 4); today a written answer. Own design session. | medium |
 | **Network editor.** Drawing hidden neurons and their connections (part 2, chapter 3, tasks 2, 5 and 6), including the simplified five-pixel network of option 2; today a detector table, a pixel canvas with fixed detectors and four threshold neurons. Own design session. | large |
 | **Guessing game with game state.** Guessing digits by naming fields, with rounds and score (part 2, chapter 3, task 3); today played on paper. Own design session. | medium |
