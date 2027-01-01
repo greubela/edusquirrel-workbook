@@ -1,0 +1,74 @@
+package it.evadid.vm.conversion
+
+import it.evadid.vm.code.abstractions.BeExpression
+import it.evadid.vm.code.controlStructures.BeSequence
+import it.evadid.vm.code.defining.{
+  BeAttributeSignature, BeDefineClass, BeDefineFunction, BeFunctionKind, BeFunctionSignature, BeReference, BeVisibility
+}
+import it.evadid.vm.code.usage.{BeFunctionCall, BeSuperInstance, BeUseValue}
+import it.evadid.vm.conversion.layer.Lineage
+import it.evadid.vm.types.{BeDataType, BeUseValueReference}
+
+/** The classes of a program, which `definition` finds by their references, as they inherit from each other. A class names
+  * its superclass and holds no copy of it, so what its objects have is found here.
+  */
+private[conversion] final class ClassHierarchy(definition: BeReference.OfClass => Option[BeDefineClass]) {
+  /** `owner` and the classes it inherits from, nearest first. */
+  def lineage(owner: BeDefineClass): Vector[BeDefineClass] =
+    Lineage.of(owner, _.name.universalInterpretation(), _.superclass.flatMap(definition).toSeq)
+
+  /** The attributes an object of `owner` has in `owner`'s code: its own and the inherited ones, nearest first, of the
+    * superclasses those that are not private.
+    */
+  def attributes(owner: BeDefineClass): Vector[BeAttributeSignature] =
+    lineage(owner).zipWithIndex.flatMap((holder, distance) => holder.attributes.map(_.signature).filter(distance == 0 || _.visibility != BeVisibility.Private))
+
+  /** The methods `owner` has, as [[attributes]]: of an overridden one, `owner`'s comes first. */
+  def methods(owner: BeDefineClass): Vector[BeFunctionSignature] =
+    lineage(owner).zipWithIndex.flatMap((holder, distance) => holder.methods.map(_.signature).filter(distance == 0 || _.visibility != BeVisibility.Private))
+
+  /** Whether `method` of `owner` overrides one it would inherit. */
+  def overrides(owner: BeDefineClass, method: BeFunctionSignature): Boolean = method.kind.isInstanceOf[BeFunctionKind.Method] &&
+    methods(owner).exists(other => !other.owner.contains(owner.reference) && other.universalName == method.universalName)
+
+  /** How an object of `owner` is made: by its constructor, else as its superclass's objects are. */
+  def construction(owner: BeDefineClass): BeFunctionSignature =
+    lineage(owner).flatMap(_.constructor).headOption.fold(BeFunctionSignature(BeFunctionKind.Constructor(owner.reference), Nil))(
+      _.signature.copy(kind = BeFunctionKind.Constructor(owner.reference)))
+
+  /** `owner`'s constructor; without one, the constructor its objects are made by ([[construction]]), written out: it
+    * passes its parameters on to the superclass's.
+    */
+  def constructor(owner: BeDefineClass): BeDefineFunction = owner.constructor.getOrElse {
+    val signature = construction(owner)
+    val passedOn = owner.superclass.flatMap(definition).map(superclass => BeFunctionCall.on(BeSuperInstance(superclass.reference), construction(superclass),
+      signature.inputs.map(input => BeUseValue(BeUseValueReference(input), Some(input)))))
+    signature.defined(BeSequence.optionalBody(passedOn.toList))
+  }
+
+  /** Whether an object of the class `value` is one of the class `expected`. */
+  def isSubclass(value: BeReference.OfClass, expected: BeReference.OfClass): Boolean =
+    value == expected || definition(value).exists(lineage(_).exists(_.reference == expected))
+
+  /** The nearest class all of `types` are, if they are classes. */
+  def commonClass(types: Seq[BeDataType]): Option[BeDataType] = types.distinct.map {
+    case BeDataType.ClassType(name) => definition(BeReference.OfClass(name)).fold(Vector.empty)(lineage(_).map(_.reference))
+    case _ => Vector.empty
+  }.reduceOption(_.intersect(_)).flatMap(_.headOption).map(common => BeDataType.ClassType(common.name))
+
+  /** Whether a variable of type `expected` takes a value of type `value`, as far as the types tell: also an object of a
+    * subclass.
+    */
+  def fits(value: BeDataType, expected: BeDataType): Boolean = (value, expected) match {
+    case (BeDataType.ClassType(actual), BeDataType.ClassType(wanted)) => isSubclass(BeReference.OfClass(actual), BeReference.OfClass(wanted))
+    case _ => expected.canTakeValuesFrom(value).possibleWithoutSyntaxErrors
+  }
+}
+
+private[conversion] object ClassHierarchy {
+  /** The classes `program` defines. */
+  def of(program: BeExpression): ClassHierarchy = {
+    val classes = program.subtree.collect { case owner: BeDefineClass => owner.reference -> owner }.toMap
+    ClassHierarchy(classes.get)
+  }
+}

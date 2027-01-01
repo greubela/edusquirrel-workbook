@@ -138,7 +138,7 @@ class PythonToParsedSpec extends FunSuite {
   }
 
   test("classes become fields and methods, and unsupported class shapes are reported") {
-    val Seq(S.ClassDef("Box", fields, methods, _, _, _)) = parse(
+    val Seq(S.ClassDef("Box", fields, methods, _, _, _, None)) = parse(
       """class Box:
         |    count = 0
         |    def __init__(self, size: float):
@@ -157,8 +157,8 @@ class PythonToParsedSpec extends FunSuite {
     assertEquals(methods.map(m => m.name -> m.kind), Seq("__init__" -> NeutralFunctionKind.Constructor,
       "grow" -> NeutralFunctionKind.Method, "unit" -> NeutralFunctionKind.StaticMethod))
     assertEquals(methods(1).parameters, Seq.empty)
-    parse("class Child(Base):\n    pass\n") match {
-      case Seq(S.Unsupported(_, UnsupportedReason.Inheritance, false, _, _)) => ()
+    parse("class Child(Base, Other):\n    pass\n") match {
+      case Seq(S.Unsupported(_, UnsupportedReason.OneSuperclass, false, _, _)) => ()
       case other => fail(s"Unexpected $other")
     }
     parse("class Box:\n    print(1)\n") match {
@@ -188,7 +188,7 @@ class PythonToParsedSpec extends FunSuite {
   }
 
   test("instance fields assigned inside loops of a constructor are collected") {
-    val Seq(S.ClassDef(_, fields, _, _, _, _)) = parse(
+    val Seq(S.ClassDef(_, fields, _, _, _, _, _)) = parse(
       "class Walker:\n    def __init__(self):\n        while False:\n            self.a = 1\n        for i in range(2):\n            self.b = i\n        self.pos.x = 3\n").take(1): @unchecked
     assertEquals(fields.map(_.name), Seq("a", "b"))
     assertEquals(parse("self.pos.x = 3\n"), Seq(S.AssignMember(E.Member(E.Self, "pos"), "x", E.Literal("3"))))

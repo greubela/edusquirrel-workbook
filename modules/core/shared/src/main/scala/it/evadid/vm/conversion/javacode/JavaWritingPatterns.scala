@@ -46,6 +46,16 @@ private[conversion] object JavaWritingPatterns {
     def written(name: String): Diagnostic = applied(Messages("UntypedAsObject", Messages.code(name)))
   }
 
+  /** Java hands on no constructor: a class without its own, whose superclass's takes values, is written with one that passes
+    * them on, `Katze(String name) { super(name); }`.
+    */
+  object InheritedConstructorWritten extends WritingPattern {
+    override val id = "java-inherited-constructor-written"
+    override val relevant = true
+
+    def written(className: String): Diagnostic = applied(Messages("JavaInheritedConstructorWritten", Messages.code(className)))
+  }
+
   /** Java's keywords and library names among the program's names ([[NamesKeptApart]]): a class `math` is `Math_`. */
   val NamesKeptApart: NamesKeptApart = new NamesKeptApart(Java, "Java") {
     override val id = "java-names-kept-apart"
@@ -55,5 +65,5 @@ private[conversion] object JavaWritingPatterns {
   val PositionsFromEnd: PositionsFromEnd = new PositionsFromEnd(Java, "java", "PositionFromEndStops")
 
   /** Java's patterns, in the order the catalogue lists them. */
-  val all: Vector[WritingPattern] = Vector(PrintedValuesJoined, LoopVariablesKept, NamesKeptApart, UntypedAsObject, PositionsFromEnd)
+  val all: Vector[WritingPattern] = Vector(PrintedValuesJoined, LoopVariablesKept, NamesKeptApart, UntypedAsObject, InheritedConstructorWritten, PositionsFromEnd)
 }
