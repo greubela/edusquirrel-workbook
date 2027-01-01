@@ -195,9 +195,12 @@ Built-in classes `List`, `Set`, `Dict` (`vm/modules/ListFunctionality`, `SetFunc
 | dict | `{"a": 1}`, `d[k]`, `d.get(k, v)`, `d.pop(k, None)` | `new LinkedHashMap<>(Map.of("a", 1))`, `d.get(k)`, `d.getOrDefault(k, v)`, `d.remove(k)` | — |
 | loop | `for x in xs:`, `for c in text:` | `for (int x : xs)`, `for (String c : WorkbookHelper.characters(text))` | `for each item in list` |
 
-- Indices count from 0 (Snap's shifted); Python's literal negative indices count from the end of lists and texts only
-  (`NeutralExpression.Index.fromEnd`); a part's negative bound that cannot be rewritten so (`t[-n:]`, `words[0][-2:]`)
-  is unsupported. Collections are mutable, insertion-ordered, shared by reference; reading a missing key or resizing
+- Indices count from 0 (Snap's shifted); negative ones count from the end of lists and texts, as in Python. Reading
+  Python writes a literal one of a variable or attribute with the length (`xs[-1]` → `xs[len(xs) - 1]`, `xs.pop(-1)`
+  alike; `NeutralExpression.Index.fromEnd`). Any other (`make()[-1]`, `xs[-n]`, `xs.insert(-1, v)`) stays in the tree, and
+  the writers of the other languages write it as it stands and report it (`PositionsFromEnd`). Java source's `xs.get(-1)`
+  counts from the end in a run too. A part's negative bound that cannot be written with the length (`t[-n:]`,
+  `words[0][-2:]`) is unsupported. Collections are mutable, insertion-ordered, shared by reference; reading a missing key or resizing
   while iterating stops the run.
 - New-set operations (`a | b`) are only the whole right side of an assignment (`SetFunctionality.placed`); Java writes a
   copy plus the in-place operation, which the binder joins (`SetAlgebraStatements`).
@@ -363,7 +366,7 @@ Java written for it (`Character.codePointAt(text, 0)`) takes the first character
 The writer's counterpart of reading patterns: what a target cannot hold is changed explicitly before writing and
 reported. A [`WritingPattern`](../../modules/core/shared/src/main/scala/it/evadid/vm/conversion/writing/WritingPattern.scala)
 has a stable id and English and German descriptions, and reports unlocated `AppliedPattern`s (`applied`). A
-`WritingRewrite` changes the tree (`rewrite`, a message per change) as its own Writing-layer step before the writer
+`WritingRewrite` changes the tree, or only reports a place in it (`rewrite`, a message each), as its own Writing-layer step before the writer
 (`LanguageWriter.patterns`, `prepared`). A change the writer makes as it writes is reported by the writer's own step:
 `BeToJava` reports Java's two as it writes them (`JavaScope.reported`). Changes are not undone on reading back
 ([text is the state](#text-is-the-state)). `writingPatterns(language)` lists them:
@@ -374,6 +377,7 @@ has a stable id and English and German descriptions, and reports unlocated `Appl
 | | `java-loop-variable-kept` | a loop variable used outside its loop is set from a fresh counter (`i = i2;`) |
 | | `java-names-kept-apart` | a keyword, or a name that could otherwise hide a library name the writer writes unqualified, is renamed with a trailing underscore (`new_`, a class `math` → `Math_`) |
 | | `java-untyped-as-object` | a parameter or result whose values agree on no type is written as `Object` ([type inference](type-inference.md)) |
+| Java, Snap, Arduino | `java-positions-from-end`, `snap-…`, `arduino-…` | nothing: a position that is negative as written (`make()[-1]`, `xs[-n]`) is reported, since only Python counts it from the end |
 | Python | `python-overloads-renamed` | overloads other than the one of fewest parameters become `name_<count>` |
 | | `python-package-members-public` | package-private members become public |
 | | `python-class-visibility-dropped` | classes become package-private (`public class Robot` → `class Robot`) |

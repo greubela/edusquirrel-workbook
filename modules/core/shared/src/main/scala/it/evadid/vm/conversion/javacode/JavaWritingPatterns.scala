@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.conversion.layer.{Messages}
 import it.evadid.core.datastructures.language.AppLanguage.Java
-import it.evadid.vm.conversion.writing.{NamesKeptApart, WritingPattern}
+import it.evadid.vm.conversion.writing.{NamesKeptApart, PositionsFromEnd, WritingPattern}
 
 /** What Java cannot hold as the shared tree has it: changes [[BeToJava]] makes as it writes, as only it knows the
   * values' types and the scope there, and reports where it makes them.
@@ -51,6 +51,9 @@ private[conversion] object JavaWritingPatterns {
     override val id = "java-names-kept-apart"
   }
 
+  /** Java stops the program at a negative position (`xs.get(-1)`). */
+  val PositionsFromEnd: PositionsFromEnd = new PositionsFromEnd(Java, "java", "PositionFromEndStops")
+
   /** Java's patterns, in the order the catalogue lists them. */
-  val all: Vector[WritingPattern] = Vector(PrintedValuesJoined, LoopVariablesKept, NamesKeptApart, UntypedAsObject)
+  val all: Vector[WritingPattern] = Vector(PrintedValuesJoined, LoopVariablesKept, NamesKeptApart, UntypedAsObject, PositionsFromEnd)
 }

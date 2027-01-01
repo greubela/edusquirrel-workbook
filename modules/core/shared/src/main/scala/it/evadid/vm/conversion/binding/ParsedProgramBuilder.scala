@@ -484,7 +484,8 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
 
   /** The position or key `index` of `receiver` (built as `collection`): with `fromEnd` (Python), a negative whole-number
     * literal index of a list counts from its end, `xs[-1]` is `xs[len(xs) - 1]`, unless the receiver would have to be
-    * computed twice; a dictionary's key stays as it is.
+    * computed twice. Other positions stay as written and count from the end in the shared tree too; the writers of other
+    * languages report them ([[it.evadid.vm.conversion.writing.PositionsFromEnd]]). A dictionary's key stays as it is.
     */
   private def indexOf(collection: BeExpression, receiver: NeutralExpression, index: NeutralExpression, fromEnd: Boolean): ParseStep[BeExpression] =
     (collection.staticInformationExpression.staticType, E.wholeNumber(index)) match {

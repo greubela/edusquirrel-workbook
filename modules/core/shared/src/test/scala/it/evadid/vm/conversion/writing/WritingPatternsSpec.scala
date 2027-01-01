@@ -32,21 +32,22 @@ class WritingPatternsSpec extends FunSuite {
   test("each language lists its writing patterns, in order, all relevant, described in English and German") {
     def ids(language: ProgrammingLanguage) = ProgrammingStateConverter.writingPatterns(language).flatMap(_.patterns).map(_.id.value)
 
-    assertEquals(ids(Java), Vector("java-printed-values-joined", "java-loop-variable-kept", "java-names-kept-apart", "java-untyped-as-object"))
+    assertEquals(ids(Java), Vector("java-printed-values-joined", "java-loop-variable-kept", "java-names-kept-apart", "java-untyped-as-object",
+      "java-positions-from-end"))
     assertEquals(ids(Python), Vector("python-overloads-renamed", "python-package-members-public", "python-class-visibility-dropped",
       "python-attribute-values-in-constructor", "python-statements-in-main", "python-names-kept-apart"))
-    assertEquals(ids(SnapLanguage), Vector("snap-comments-without-block", "snap-program-variables-start-with-value"))
+    assertEquals(ids(SnapLanguage), Vector("snap-comments-without-block", "snap-program-variables-start-with-value", "snap-positions-from-end"))
     val all = Seq(Java, Python, SnapLanguage).flatMap(ProgrammingStateConverter.writingPatterns)
     assert(all.forall(_.layer == PipelineLayer.Writing), all)
     all.flatMap(_.patterns).foreach { pattern =>
       assert(pattern.relevant, pattern)
       assertNotEquals(pattern.description.getInLanguage(German), pattern.description.getInLanguage(English), pattern.id)
     }
-    // Each rewrite is a step of its writer, before the writing step; Java's writer reports its own changes.
+    // Each rewrite is a step of its writer, before the writing step; Java's writer reports its other changes itself.
     assertEquals(LanguageProfile.of(Python).flatMap(_.writer).get.written(English).steps.map(_.id.value),
       Vector("python-overloads-renamed", "python-package-members-public", "python-class-visibility-dropped",
         "python-attribute-values-in-constructor", "be-to-python"))
-    assertEquals(LanguageProfile.of(Java).flatMap(_.writer).get.written(English).steps.map(_.id.value), Vector("be-to-java"))
+    assertEquals(LanguageProfile.of(Java).flatMap(_.writer).get.written(English).steps.map(_.id.value), Vector("java-positions-from-end", "be-to-java"))
   }
 
   test("an attribute's value made for each object is assigned in the constructor, apart from a parameter of the name it uses") {
@@ -166,6 +167,28 @@ class WritingPatternsSpec extends FunSuite {
     assertEquals(snap.toBeExpression.expression.subtree.collect { case comment: BeSingleLineComment => comment.commentStr.getInLanguage(English).trim },
       Vector("count to two"))
     assertEquals(snap.toBeExpression.startupRun.stdout, "1\n2\n")
+  }
+
+  test("positions-from-end: a negative position that stays counts from the end; the other languages write it and report it") {
+    val python = ProgrammingState.fromRaw(
+      """def make() -> list[int]:
+        |    return [1, 2, 3]
+        |
+        |grid = [[1, 2], [3, 4]]
+        |xs = make()
+        |n = 2
+        |word = "ISBN"
+        |print(make()[-1], grid[-1][-1], xs[-n], word[-n], xs[n - 1], word[-n + len(word)])
+        |grid[0][-1] = 9
+        |xs.insert(-1, 7)
+        |xs.pop(-2)
+        |print(grid, xs)
+        |""".stripMargin, Python)
+    assertEquals(python.toBeExpression.startupRun.stdout, "3 4 2 B 2 B\n[[1, 9], [3, 4]] [1, 2, 3]\n")
+    def places(language: ProgrammingLanguage) = applied(python, language).filter(_.contains("position is negative")).map(_.takeWhile(_ != ':'))
+    assertEquals(places(Java), Vector("make().get(-1)", "grid.get(grid.size() - 1).get(-1)", "xs.get(-n)", "String.valueOf(word.charAt(-n))",
+      "grid.get(0).set(-1, 9)", "xs.add(-1, 7)"))
+    assertEquals(places(SnapLanguage).take(3), Vector("make()[-1]", "grid[len(grid) - 1][-1]", "xs[-n]"))
   }
 
   test("the notice after a switch holds the writing patterns, not the reading patterns") {
