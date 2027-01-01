@@ -1,113 +1,48 @@
 package it.evadid.workbook.interactions.mailbox
 
-import it.evadid.core.util.time.InfoUtil
+import it.evadid.core.util.io.serializer.DefaultSerializer.canonicalSet
 import upickle.default.*
 
-import java.time.Instant
+/** A link of a mail by the real destination it leads to. */
+case class MailLink(mailId: String, destination: String) derives ReadWriter
 
-case class MailSortingResult(total: Int, sorted: Int, correct: Int) derives ReadWriter {
-  def completed: Boolean = total > 0 && sorted == total
-
-  def passed: Boolean = completed && correct == total
+object MailLink {
+  /** How long a link must be pointed at or focused, without a click, before its destination counts as checked. */
+  val checkMillis = 1000
 }
 
-/** The grading information of [[it.evadid.workbook.abstractions.InteractionFormat.MailboxFormat]], shared by its graders. */
-case class MailboxGradingInfo(sorting: MailSortingResult, uncheckedLinkClicks: Int) derives ReadWriter
+/** A link the learner followed (which is only simulated) and whether they had checked its destination before. */
+case class LinkClick(link: MailLink, checked: Boolean) derives ReadWriter
 
-/** The saved answer of a mailbox: its initial messages and the chain of the learner's actions on them. Folders,
-  * read status, sent messages and the sorting result are all derived by replaying `mailEvents`. Only events that
-  * apply to the mailbox at their position are recorded, so a replayed state always equals the saved one.
+/** The saved answer of a mailbox: what the learner did in it as facts, not as actions with times, which the history
+  * keeps. Undoing something (moving a mail back, marking it unread again) gives the earlier answer. The mails are the
+  * task's; with them the answer is a [[Mailbox]], which makes every change.
+  *
+  * Without default values, so that an answer saved otherwise fails to read instead of reading as empty.
+  *
+  * @param movedTo           the folder of each mail that lies elsewhere than in its initial folder
+  * @param read              the mails that are read now
+  * @param sent              the mails sent locally, in sending order
+  * @param checkedLinks      the links whose destination was pointed at or focused long enough to read it ([[MailLink.checkMillis]])
+  * @param openedAttachments the mails whose attachment was opened (which is only simulated)
   */
-case class MailboxState(mails: Seq[Mail], mailEvents: Seq[MailboxEvent] = Nil) derives ReadWriter {
-  /** The initial messages followed by those sent locally, in sending order. */
-  lazy val allMails: Seq[Mail] = mails ++ mailEvents.collect { case SendMailEvent(mail, _) => mail }
-  private lazy val mailsById: Map[String, Mail] = allMails.map(m => m.id -> m).toMap
+case class MailboxState(movedTo: Map[String, MailFolder], read: Set[String], sent: Seq[Mail], checkedLinks: Set[MailLink],
+    linkClicks: Set[LinkClick], openedAttachments: Set[String]) {
 
-  lazy val folderOf: Map[String, MailFolder] = mailEvents.foldLeft(mails.map(m => m.id -> m.initialFolder).toMap) {
-    case (folders, MoveMailEvent(id, target, _)) => folders.updated(id, target)
-    case (folders, SendMailEvent(mail, _)) => folders.updated(mail.id, MailFolder.SENT)
-    case (folders, _) => folders
-  }
-  lazy val mailsByFolder: Map[MailFolder, Seq[Mail]] =
-    MailFolder.values.map(folder => folder -> allMails.filter(m => folderOf(m.id) == folder)).toMap
-
-  private lazy val readIds: Set[String] = mailEvents.foldLeft(mails.filter(_.initialFolder == MailFolder.SENT).map(_.id).toSet) {
-    case (read, OpenMailEvent(id, _)) => read + id
-    case (read, SendMailEvent(mail, _)) => read + mail.id
-    case (read, MarkMailUnreadEvent(id, _)) => read - id
-    case (read, _) => read
-  }
-  lazy val unreadMails: Set[Mail] = allMails.filterNot(m => readIds(m.id)).toSet
-
-  def mailsIn(folder: MailFolder): Seq[Mail] = mailsByFolder(folder)
-
-  def mailById(id: String): Option[Mail] = mailsById.get(id)
-
-  def isRead(mail: Mail): Boolean = readIds(mail.id)
-
-  /** Grading evaluates final placements, so repeated actions cannot inflate the result; sent messages have no answer. */
-  lazy val sortingResult: MailSortingResult = {
-    val exerciseMails = mails.filter(_.expectedFolder.isDefined)
-    MailSortingResult(exerciseMails.size, exerciseMails.count(m => folderOf(m.id) != MailFolder.INBOX),
-      exerciseMails.count(m => m.expectedFolder.contains(folderOf(m.id))))
-  }
-
-  /** Link clicks whose destination the learner had not checked in that mail before; the phishing risk the
-    * exercises teach to avoid.
-    */
-  lazy val uncheckedLinkClicks: Seq[ClickedOnLinkInMailEvent] = mailEvents.foldLeft((Set.empty[(String, String)],
-    Seq.empty[ClickedOnLinkInMailEvent])) {
-    case ((checked, unchecked), HoveredOverLinkInMailEvent(id, destination, _)) => (checked + (id -> destination), unchecked)
-    case ((checked, unchecked), click: ClickedOnLinkInMailEvent) =>
-      (checked, if (checked(click.mailId -> click.clickedDestination)) unchecked else unchecked :+ click)
-    case (result, _) => result
-  }._2
-
-  /** Whether `event` applies to the mailbox as it is now. */
-  def accepts(event: MailboxEvent): Boolean = event match {
-    case SendMailEvent(mail, _) => mail.id.trim.nonEmpty && !mailsById.contains(mail.id) &&
-      mail.initialFolder == MailFolder.SENT && mail.expectedFolder.isEmpty
-    case MoveMailEvent(id, target, _) => mailsById.contains(id) && target != MailFolder.SENT && !folderOf.get(id).contains(target)
-    case MarkMailUnreadEvent(id, _) => readIds(id)
-    case OpenedAttachmentEvent(id, attachment, _) => mailById(id).exists(_.attachment.contains(attachment))
-    case other => mailsById.contains(other.mailId)
-  }
-
-  /** This state followed by `event`, or unchanged if the event does not apply. */
-  def withEvent(event: MailboxEvent): MailboxState =
-    if (accepts(event)) copy(mailEvents = mailEvents :+ event) else this
-
-  /** Opening a message records it as opened, unless it is already shown (`shown`) and read. */
-  def opened(id: String, shown: Boolean, at: Instant): MailboxState =
-    if (shown && mailById(id).exists(isRead)) this else withEvent(OpenMailEvent(id, at))
-
-  /** What the graders report: the sorting result and the link clicks without a prior check. */
-  lazy val gradingInfo: MailboxGradingInfo = MailboxGradingInfo(sortingResult, uncheckedLinkClicks.size)
-
-  /** Sending validates the draft and records it as a plain-text message from `account`. */
-  def send(draft: MailDraft, id: String, account: String, timestamp: Instant): Either[MailDraftError, MailboxState] =
-    draft.validationError.map(Left(_)).getOrElse {
-      val event = SendMailEvent(draft.toMail(id, account, InfoUtil.datetimeFormattedInFull(timestamp)), timestamp)
-      Either.cond(accepts(event), withEvent(event), MailDraftError.DuplicateId)
-    }
-
-  /** Fails unless the initial messages are well-formed and every event applies at its position. */
-  def validate(): Unit = {
-    require(mails.map(_.id).distinct.size == mails.size, "Mail IDs must be unique")
-    require(mails.forall(_.expectedFolder.forall(MailFolder.sortingTargets.contains)), "Expected folder must be a sorting target")
-    require(mails.forall(m => m.initialFolder != MailFolder.SENT || m.expectedFolder.isEmpty), "Sent mails have no expected folder")
-    require(MailboxState.replay(mails, mailEvents) == this, "Mail events do not apply to this mailbox")
-  }
+  /** The links followed while their destination was not checked; the phishing risk the exercises teach to avoid. */
+  def uncheckedLinks: Set[MailLink] = linkClicks.filterNot(_.checked).map(_.link)
 }
 
 object MailboxState {
-  def initial(mails: Seq[Mail]): MailboxState = {
-    val state = MailboxState(mails)
-    state.validate()
-    state
-  }
+  /** The untouched mailbox of `mails`: only mails that start as sent are read. */
+  def initial(mails: Seq[Mail]): MailboxState =
+    MailboxState(Map.empty, mails.filter(_.initialFolder == MailFolder.SENT).map(_.id).toSet, Nil, Set.empty, Set.empty, Set.empty)
 
-  /** Records the applicable `events` in order. */
-  def replay(mails: Seq[Mail], events: Seq[MailboxEvent]): MailboxState =
-    events.foldLeft(MailboxState(mails))(_.withEvent(_))
+  private given mailIds: ReadWriter[Set[String]] = canonicalSet(readwriter[String])
+
+  private given mailLinks: ReadWriter[Set[MailLink]] = canonicalSet(readwriter[MailLink])
+
+  private given linkClicks: ReadWriter[Set[LinkClick]] = canonicalSet(readwriter[LinkClick])
+
+  given ReadWriter[MailboxState] = macroRW
 }

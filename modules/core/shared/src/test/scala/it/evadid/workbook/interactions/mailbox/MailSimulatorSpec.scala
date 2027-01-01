@@ -4,7 +4,8 @@ import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.workbook.abstractions.InteractionFormat.MailboxFormat
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementSerializable}
-import it.evadid.workbook.abstractions.grading.{GradingImportance, Verdict, WorkbookInteractionGrader}
+import it.evadid.workbook.abstractions.grading.{GradingEvidence, GradingImportance, Verdict, WorkbookInteractionGrader}
+import it.evadid.workbook.history.InteractionState
 import it.evadid.workbook.sync.UpdateImportance
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import munit.FunSuite
@@ -21,90 +22,63 @@ class MailSimulatorSpec extends FunSuite {
   private val mail = Mail("1", "sender@example.com", MailText.Written("Sender"), MailText.Written("Subject"), MailText.Written("Body"), None, "date",
     expectedFolder = Some(MailFolder.TRASH))
   private val other = mail.copy(id = "2", attachment = Some("invoice.pdf"), expectedFolder = Some(MailFolder.MARKED))
-  private val start = MailboxState.initial(Seq(mail, other))
+  private val exercise = MailboxInteraction(ElementId("sorting"), Seq(mail, other), "me@x.org")
+  private val start = exercise.mailbox(exercise.defaultValue)
+  private val bank = MailLink("1", "https://bank.example.invalid")
 
-  private def replay(events: MailboxEvent*) = events.foldLeft(start)(_.withEvent(_))
-
-  test("folders follow the chain of move events and stay exclusive") {
+  test("folders are exclusive; moving a mail back and marking it unread give the untouched answer again") {
     for (from <- MailFolder.sortingTargets :+ MailFolder.INBOX; to <- MailFolder.values.toSeq if to != MailFolder.SENT) {
-      val moved = replay(MoveMailEvent("1", from, at), MoveMailEvent("1", to, at))
+      val moved = start.moved("1", from).moved("1", to)
       assertEquals(moved.folderOf("1"), to)
       assertEquals(moved.mailsByFolder.values.flatten.count(_.id == "1"), 1)
       assertEquals(moved.allMails.map(_.id), Seq("1", "2"))
+      assertEquals(moved.moved("1", MailFolder.INBOX), start)
     }
-    assertEquals(start.mailsIn(MailFolder.INBOX), Seq(mail, other))
+    val opened = start.opened("1")
+    assert(opened.isRead(mail) && !opened.isRead(other))
+    assertEquals(opened.markedUnread("1"), start)
+    val sentBefore = Mailbox(Seq(mail.copy(initialFolder = MailFolder.SENT, expectedFolder = None)), MailboxState.initial(Seq(mail.copy(initialFolder = MailFolder.SENT))))
+    assert(sentBefore.isRead(sentBefore.mails.head), "a mail that starts as sent is read")
   }
 
-  test("opening records a message as opened unless it is already shown and read") {
-    val opened = start.opened("1", shown = false, at)
-    assertEquals(opened.mailEvents, Seq(OpenMailEvent("1", at)))
-    assertEquals(opened.opened("1", shown = true, at), opened, "shown and read")
-    assertEquals(opened.opened("1", shown = false, at).mailEvents.size, 2, "opened again from the list")
-    val unread = opened.withEvent(MarkMailUnreadEvent("1", at))
-    assertEquals(unread.opened("1", shown = true, at).mailEvents.size, 3, "shown but marked unread")
+  test("changes that do not apply change nothing") {
+    assertEquals(start.moved("missing", MailFolder.TRASH), start)
+    assertEquals(start.moved("1", MailFolder.SENT), start, "only sending fills Sent")
+    assertEquals(start.opened("missing"), start)
+    assertEquals(start.attachmentOpened("1"), start, "mail 1 has no attachment")
+    assertEquals(start.linkFollowed(bank.copy(mailId = "missing")).linkChecked(bank.copy(mailId = "missing")), start)
+    assertEquals(start.attachmentOpened("2").state.openedAttachments, Set("2"))
   }
 
-  test("pointing at the same link continues its check; another link starts a new one") {
-    val later = at.plusSeconds(1)
-    val started = HoveredOverLinkInMailEvent.pointingAt(None, "1", "https://a", at)
-    assertEquals(HoveredOverLinkInMailEvent.pointingAt(Some(started), "1", "https://a", later), started)
-    assertEquals(HoveredOverLinkInMailEvent.pointingAt(Some(started), "1", "https://b", later), HoveredOverLinkInMailEvent("1", "https://b", later))
-    assertEquals(HoveredOverLinkInMailEvent.pointingAt(Some(started), "2", "https://a", later), HoveredOverLinkInMailEvent("2", "https://a", later))
+  test("a click counts as checked only after a check of the same destination in the same mail") {
+    val (elsewhere, otherMail) = (bank.copy(destination = "https://other.invalid"), bank.copy(mailId = "2"))
+    assertEquals(start.linkChecked(bank).linkFollowed(bank).state.uncheckedLinks, Set.empty[MailLink])
+    assertEquals(start.linkFollowed(bank).linkChecked(bank).linkFollowed(bank).linkFollowed(elsewhere).linkFollowed(otherMail).state.uncheckedLinks,
+      Set(bank, elsewhere, otherMail), "a later check does not undo an unchecked click")
   }
 
-  test("events that do not apply are not recorded") {
-    assertEquals(replay(MoveMailEvent("missing", MailFolder.TRASH, at)), start)
-    assertEquals(replay(MoveMailEvent("1", MailFolder.INBOX, at)), start, "moving into the current folder")
-    assertEquals(replay(MoveMailEvent("1", MailFolder.SENT, at)), start, "only sending fills Sent")
-    assertEquals(replay(MarkMailUnreadEvent("1", at)), start, "an unread mail cannot become unread")
-    assertEquals(replay(OpenedAttachmentEvent("1", "invoice.pdf", at)), start, "mail 1 has no attachment")
-    assertEquals(replay(ClickedOnLinkInMailEvent("missing", "https://example.invalid", at)), start)
-  }
-
-  test("opening marks read, marking unread reverts it and every action stays in the chain") {
-    val events = Seq(OpenMailEvent("2", at), ClickedOnLinkInMailEvent("2", "https://bank.example.invalid", at),
-      OpenedAttachmentEvent("2", "invoice.pdf", at), MarkMailUnreadEvent("2", at), OpenMailEvent("1", at))
-    val state = replay(events *)
-    assertEquals(state.mailEvents, events)
-    assertEquals(state.unreadMails, Set(other))
-    assert(state.isRead(mail))
-    assertEquals(replay(events.take(3) *).unreadMails, Set(mail))
-  }
-
-  test("a click counts as checked only after a hover over the same destination in the same mail") {
-    val bank = "https://bank.example.invalid"
-
-    def click(id: String, to: String) = ClickedOnLinkInMailEvent(id, to, at)
-
-    val state = replay(click("1", bank), HoveredOverLinkInMailEvent("1", bank, at), click("1", bank),
-      click("1", "https://other.invalid"), click("2", bank))
-    assertEquals(state.uncheckedLinkClicks, Seq(click("1", bank), click("1", "https://other.invalid"), click("2", bank)))
-    assertEquals(state.mailEvents.count(_.isInstanceOf[HoveredOverLinkInMailEvent]), 1)
-    assertEquals(replay(HoveredOverLinkInMailEvent("missing", bank, at)), start)
-  }
-
-  test("grading replays the events and uses final placement; sent mail has no expected answer") {
+  test("grading uses the final placement; sent mail has no expected answer") {
     assertEquals(start.sortingResult, MailSortingResult(2, 0, 0))
-    assert(!MailboxState.initial(Nil).sortingResult.passed)
-    val wrong = replay(MoveMailEvent("1", MailFolder.ARCHIVE, at), MoveMailEvent("2", MailFolder.MARKED, at))
-    assert(wrong.sortingResult.completed);
-    assert(!wrong.sortingResult.passed)
-    val right = wrong.withEvent(MoveMailEvent("1", MailFolder.TRASH, at))
+    assert(!Mailbox(Nil, MailboxState.initial(Nil)).sortingResult.passed)
+    val wrong = start.moved("1", MailFolder.ARCHIVE).moved("2", MailFolder.MARKED)
+    assert(wrong.sortingResult.completed && !wrong.sortingResult.passed)
+    val right = wrong.moved("1", MailFolder.TRASH)
     assertEquals(right.sortingResult, MailSortingResult(2, 2, 2))
     assert(right.sortingResult.passed)
-    assert(!right.withEvent(MoveMailEvent("1", MailFolder.INBOX, at)).sortingResult.completed)
-    val sent = right.send(MailDraft("a@b.com", "s", "b"), "new", "me@example.com", at).toOption.get
-    assertEquals(sent.sortingResult, right.sortingResult)
+    assert(!right.moved("1", MailFolder.INBOX).sortingResult.completed)
+    assertEquals(right.send(MailDraft("a@b.com", "s", "b"), "new", "me@example.com", at).map(_.sortingResult), Right(right.sortingResult))
   }
 
-  test("validation rejects duplicate IDs, invalid answer folders and events that do not apply") {
-    intercept[IllegalArgumentException](MailboxState.initial(Seq(mail, mail)))
-    intercept[IllegalArgumentException](MailboxState.initial(Seq(mail.copy(expectedFolder = Some(MailFolder.INBOX)))))
-    intercept[IllegalArgumentException](MailboxState.initial(Seq(mail.copy(expectedFolder = Some(MailFolder.SENT)))))
-    intercept[IllegalArgumentException](start.copy(mailEvents = Seq(MoveMailEvent("missing", MailFolder.TRASH, at))).validate())
-    intercept[IllegalArgumentException](MailboxInteraction(ElementId("mailbox"), Seq(mail), "me@x.org").validateState(
-      MailboxState(Seq(mail), Seq(MarkMailUnreadEvent("1", at)))))
-    replay(OpenMailEvent("1", at), MoveMailEvent("1", MailFolder.ARCHIVE, at)).validate()
+  test("validation rejects duplicate IDs, invalid answer folders and answers that do not fit the mails") {
+    for (mails <- Seq(Seq(mail, mail), Seq(mail.copy(expectedFolder = Some(MailFolder.INBOX))), Seq(mail.copy(expectedFolder = Some(MailFolder.SENT)))))
+      intercept[IllegalArgumentException](exercise.copy(mails = mails))
+    val state = start.state
+    val sent = mail.copy(initialFolder = MailFolder.SENT, expectedFolder = None)
+    for (foreign <- Seq(state.copy(movedTo = Map("missing" -> MailFolder.TRASH)), state.copy(movedTo = Map("1" -> MailFolder.INBOX)),
+      state.copy(movedTo = Map("1" -> MailFolder.SENT)), state.copy(read = Set("missing")), state.copy(sent = Seq(sent)),
+      state.copy(sent = Seq(other.copy(id = "3"))), state.copy(checkedLinks = Set(bank.copy(mailId = "missing"))), state.copy(openedAttachments = Set("1"))))
+      intercept[IllegalArgumentException](exercise.validateState(foreign))
+    exercise.validateState(start.opened("1").moved("1", MailFolder.ARCHIVE).linkFollowed(bank).attachmentOpened("2").state)
   }
 
   test("draft validation catches missing and malformed inputs") {
@@ -121,27 +95,26 @@ class MailSimulatorSpec extends FunSuite {
     assertEquals(start.send(d, "1", "me@example.com", at), Left(MailDraftError.DuplicateId))
     assertEquals(start.send(d, " ", "me@example.com", at), Left(MailDraftError.DuplicateId))
     val sent = start.send(d, "new", "me@example.com", at).toOption.get
+    exercise.validateState(sent.state)
     val m = sent.mailById("new").get
     assertEquals(sent.folderOf("new"), MailFolder.SENT);
     assertEquals(m.subject, MailText.Written("subject"))
     assertEquals(m.recipients, List("a@b.com", "c@d.org"));
     assert(!m.bodyHtml);
     assert(sent.isRead(m))
-    assertEquals(sent.mails, start.mails, "sent messages live in the event chain")
-    assertEquals(sent.mailEvents.map(_.timestamp), Seq(at))
+    assertEquals(sent.allMails, Seq(mail, other, m))
   }
 
-  test("the saved state is the event chain and round-trips through the format codec") {
-    val state = replay(OpenMailEvent("2", at), MoveMailEvent("2", MailFolder.ARCHIVE, at),
-      HoveredOverLinkInMailEvent("2", "https://bank.example.invalid", at),
-      ClickedOnLinkInMailEvent("2", "https://bank.example.invalid", at)).send(MailDraft("a@b.com", "s", "b"), "new", "me@x.org", at).toOption.get
+  test("the saved answer holds what was done, without the task's mails; equal answers are written alike") {
+    val links = Seq(bank, bank.copy(mailId = "2"))
+    val state = links.foldLeft(start.opened("2").moved("2", MailFolder.ARCHIVE))((box, link) => box.linkChecked(link).linkFollowed(link))
+      .attachmentOpened("2").send(MailDraft("a@b.com", "s", "b"), "new", "me@x.org", at).toOption.get.state
     val json = MailboxFormat.stateSerializer.serialize(state)
     assertEquals(MailboxFormat.stateSerializer.deserialize(json), state)
-    val events = ujson.read(json)("mailEvents").arr
-    assertEquals(events.map(_("$type").str).toSeq, Seq("OpenMailEvent", "MoveMailEvent", "HoveredOverLinkInMailEvent",
-      "ClickedOnLinkInMailEvent", "SendMailEvent"))
-    assertEquals(events(1)("movedTo").str, "archive")
-    assertEquals(events(0)("timestamp").str, "2026-11-28T12:00:00.123456789Z")
+    assertEquals(ujson.read(json)("movedTo"), ujson.Obj("2" -> "archive"))
+    assertEquals(ujson.read(json).obj.keySet.toSet, Set("movedTo", "read", "sent", "checkedLinks", "linkClicks", "openedAttachments"))
+    assertEquals(MailboxFormat.stateSerializer.serialize(state.copy(checkedLinks = links.reverse.toSet)), json)
+    intercept[Exception](MailboxFormat.stateSerializer.deserialize("""{"mails":[],"mailEvents":[]}"""))
     intercept[Exception](upickle.default.read[MailFolder](ujson.Str("Papierkorb")))
   }
 
@@ -152,12 +125,6 @@ class MailSimulatorSpec extends FunSuite {
     assertEquals(upickle.default.read[MailText]("\"Hi\""), MailText.Written("Hi"))
     val texts = mail.copy(subject = entry).textsWith(id => s"<${id.fullId}>")
     assertEquals(texts, MailTexts("Sender", "<mails/hisubject>", "Body"))
-  }
-
-  test("states saved before mail texts had entries still load, with their texts as written") {
-    val legacy = """{"mails":[{"id":"1","sender":"s@example.com","senderName":"Sender","subject":"Subject","body":"Body",""" +
-      """"attachment":null,"timestamp":"date","expectedFolder":"trash"}],"mailEvents":[]}"""
-    assertEquals(MailboxFormat.stateSerializer.deserialize(legacy).mails.map(_.subject), Seq(MailText.Written("Subject")))
   }
 
   test("the solution puts each exercise mail under its expected folder only, folders in the mailbox's order") {
@@ -188,32 +155,27 @@ class MailSimulatorSpec extends FunSuite {
   }
 
   test("only a mailbox with exercise messages is graded: sorting is required, checking links is optional") {
-    val exercise = MailboxInteraction(ElementId("sorting"), Seq(mail, other), "me@x.org")
     assertEquals(exercise.gradingElements.map(_.importance), Seq(GradingImportance.REQUIRED_TEST, GradingImportance.OPTIONAL_TEST))
     assertEquals(MailboxInteraction(ElementId("practice"), Seq(mail.copy(expectedFolder = None)), "me@x.org", allowCompose = true).gradingElements, Nil)
     val codecs = WorkbookInteractionGrader.registry.all.map(_.persistedName)
     assert(codecs.contains("MailSortingGrader") && codecs.contains("MailLinkCheckGrader"), codecs.toString)
   }
 
-  test("graders report the sorting and unchecked link clicks; wrong parts are the misplaced exercise messages") {
-    val exercise = MailboxInteraction(ElementId("sorting"), Seq(mail, other), "me@x.org")
-    val List(sorting, links) = exercise.gradingElements.toList: @unchecked
+  test("graders report the sorting and the links ever followed unchecked; wrong parts are the misplaced exercise messages") {
+    def grade(mailbox: Mailbox, earlier: Mailbox*) = Future.sequence(exercise.gradingElements.map(_.resultFor(mailbox.state, TestExecutionContext(),
+      GradingEvidence(earlier.map(box => InteractionState(box.state, UpdateImportance.MAJOR, at))))))
 
-    def grade(state: MailboxState) = Future.sequence(exercise.gradingElements.map(
-      _.resultFor(state, TestExecutionContext())))
-
-    val half = replay(MoveMailEvent("1", MailFolder.TRASH, at), MoveMailEvent("2", MailFolder.ARCHIVE, at),
-      ClickedOnLinkInMailEvent("1", "https://bank.example.invalid", at))
-    val right = half.withEvent(MoveMailEvent("2", MailFolder.MARKED, at))
-    assertEquals(exercise.wrongParts(half), Set(1))
-    assertEquals(exercise.wrongParts(start), Set.empty[Int], "unsorted messages are no mistakes")
-    assertEquals(sorting.persistedName, "MailSortingGrader");
-    assertEquals(links.persistedName, "MailLinkCheckGrader")
-    for (unsorted <- grade(start); partial <- grade(half); passed <- grade(right)) yield {
+    val half = start.moved("1", MailFolder.TRASH).moved("2", MailFolder.ARCHIVE).linkFollowed(bank)
+    val right = start.moved("1", MailFolder.TRASH).moved("2", MailFolder.MARKED)
+    assertEquals(exercise.wrongParts(half.state), Set(1))
+    assertEquals(exercise.wrongParts(start.state), Set.empty[Int], "unsorted messages are no mistakes")
+    assertEquals(exercise.gradingElements.map(_.persistedName), Seq("MailSortingGrader", "MailLinkCheckGrader"))
+    for (unsorted <- grade(start); partial <- grade(half); passed <- grade(right); takenBack <- grade(right, half)) yield {
       assertEquals(unsorted.flatMap(_.verdict), Seq(Verdict.Incorrect, Verdict.Correct))
-      assertEquals(unsorted.head.additionalData, Some(MailboxGradingInfo(MailSortingResult(2, 0, 0), 0)))
+      assertEquals(unsorted.flatMap(_.additionalData), Seq(MailboxGradingInfo.Sorting(MailSortingResult(2, 0, 0)), MailboxGradingInfo.UncheckedLinks(0)))
       assertEquals(partial.flatMap(_.verdict), Seq(Verdict.PartiallyCorrect, Verdict.Incorrect))
-      assertEquals(passed.head.verdict, Some(Verdict.Correct))
+      assertEquals(passed.flatMap(_.verdict), Seq(Verdict.Correct, Verdict.Correct))
+      assertEquals(takenBack.flatMap(_.verdict), Seq(Verdict.Correct, Verdict.Incorrect), "taking an answer back does not undo its click")
     }
   }
 }
