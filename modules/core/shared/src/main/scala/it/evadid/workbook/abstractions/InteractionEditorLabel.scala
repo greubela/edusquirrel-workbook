@@ -13,7 +13,7 @@ enum InteractionEditorLabel {
   case EvaEditor, BlockEditor, CodeComponentEditor, JavaEditor, PythonEditor, ArduinoEditor, ClassDiagram, ProgramExecution, ProjectImport
   case ProgrammingEditor, ProgramData, ProgramDebugger, LiveMode, StepNavigator, SortSteps, TurtleSteps, TurtleStitch, RobotWorld
   case QrEditor, SortingEditor, SortingReasonEditor, MatchingEditor, LikertScale, TextEditor
-  case FindLineEditor, NumberReading
+  case FindLineEditor, NumberReading, PredictRun
   case MailEditor, SqlEditor
   case NeuronEditor, PixelEditor, NetworkEditor
   case ClusterLab

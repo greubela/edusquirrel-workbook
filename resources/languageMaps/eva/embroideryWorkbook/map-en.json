@@ -149,21 +149,20 @@
   "sec5Modulo6": "6 modulo 2 =",
   "sec5Modulo7": "7 modulo 2 =",
   "sec5Ex2Title": "Explore conditionals",
-  "sec5Predict": {"byProgrammingLanguage": {
-    "Snap": {"markdown": "Predict before running: a program counts i from 1 to 6. If `i mod 2 = 0`, it draws a triangle; otherwise it draws a square. It then moves to the next position with the pen up. What sequence do you expect?"},
-    "other": {"markdown": "Predict before running: a program counts i from 1 to 6. If `i % 2 == 0`, it draws a triangle; otherwise it draws a square. It then moves to the next position with the pen up. What sequence do you expect?"}
-  }},
+  "sec5Predict": {"markdown": "Read the program below without running it. Which shapes does it draw, and in what order? Write down your prediction."},
+  "sec5Run": {"markdown": "Run the program and compare the drawing with your prediction."},
   "sec5Example": {"byProgrammingLanguage": {
-    "Snap": {"markdown": "Open the editor and inspect the supplied program. It draws six shapes with side length 40, with starting points 80 steps apart. Change the condition to `i mod 2 = 1`. What changes? Then restore the original pattern."},
-    "other": {"markdown": "Open the editor and inspect the supplied program. It draws six shapes with side length 40, with starting points 80 steps apart. Change the condition to `i % 2 == 1`. What changes? Then restore the original pattern."}
+    "Snap": {"markdown": "Open the editor and change the condition to `i mod 2 = 1`. What changes compared with the original drawing?"},
+    "other": {"markdown": "Open the editor and change the condition to `i % 2 == 1`. What changes compared with the original drawing?"}
   }},
+  "sec5Original": "Original drawing",
   "sec5Explain": {"byProgrammingLanguage": {
     "Snap": {"markdown": "Explain what `if … else …` does and why `i mod 2 = 0` recognizes even numbers. Compare the result with your prediction."},
     "other": {"markdown": "Explain what `if … else …` does and why `i % 2 == 0` recognizes even numbers. Compare the result with your prediction."}
   }},
   "sec5NestedTitle": "Nested conditionals",
-  "sec5NestedPredict": {"markdown": "The next program counts i from 0 to 10 and checks i modulo 3. Remainder 0 draws a triangle; otherwise a second condition checks for remainder 1 to draw a square, or a triangle for other remainders. Predict the sequence before running it."},
-  "sec5NestedRun": {"markdown": "Inspect the supplied program from PDF task 4d in the editor. Shapes have side length 25; starting points are 50 steps apart. Compare the result with your prediction."},
+  "sec5NestedPredict": {"markdown": "Read the next program without running it. It counts i from 0 to 10 and checks i modulo 3. Which shapes do you expect, and in what order? Write down your prediction."},
+  "sec5NestedRun": {"markdown": "Run the program and compare the drawing with your prediction."},
   "sec5NestedExplain": {"markdown": "Why is the second condition checked only inside the else branch? Which remainders can i modulo 3 have, and when does each branch run?"},
   "sec5Ex3Title": "Use conditions in patterns",
   "sec5Alternate": {"markdown": "Draw eleven shapes: odd positions contain a house (square and roof, both side length 30); even positions contain an upward-pointing equilateral triangle of side length 60. Starting points are x = 0, 80, …, 800 at y = 0. Use a loop and a condition."},
@@ -173,8 +172,8 @@
   }},
   "sec5Reflect": {"markdown": "Which condition did you choose? What would you change so that only every third shape is a triangle?"},
   "sec6Introduction": {"markdown": "Recursion means that a function calls itself. The Koch function below draws a 50-step line at level 0. Otherwise it calls itself four times with `level - 1`, turning left 60°, right 120° and left 60° between calls. Negative `turn` angles turn left; positive angles turn right."},
-  "sec6Run": {"markdown": "Open the editor, read the supplied `koch(level)` function and run it at level 0. Find the base case and recursive calls."},
-  "sec6Predict": {"markdown": "Predict how the number of segments and overall width change at levels 1, 2 and 3. Why does the function terminate?"},
+  "sec6Run": {"markdown": "Run the program and compare the drawing with your prediction. Find the base case and the recursive calls in the program."},
+  "sec6Predict": {"markdown": "Read the program below without running it: it calls `koch(2)`. How many line segments does the drawing have, and how wide is it overall? Why does the function terminate?"},
   "sec6Ex5Title": "A recursive branching star",
   "sec6Branches": {"markdown": "Recreate the branching star shown. Draw six branches from the origin, turning 60° between them. A branch moves forward 90 steps; at its tip, three smaller branches turn left 60°, go straight and turn right 60°. Divide length by 3 each time and branch until level 0 (start level 2). Return to the start of each branch with the pen up so no segment is stitched twice."},
   "sec6Termination": {"markdown": "Describe your star’s base case. What happens without a base case? Explain how your program restores position and direction after each branch."},

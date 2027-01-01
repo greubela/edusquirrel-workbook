@@ -68,7 +68,7 @@ investigate, modify, make, optional extra tasks), each split into subtasks with 
 
 | Answer type | Course / examples | Behaviour | Platform | Migration |
 | --- | --- | --- | --- | --- |
-| `none` | 25 / 4 | Instruction, mostly "run it in Thonny" | Display elements | Run in the embedded editor instead |
+| `none` | 25 / 4 | Instruction, mostly "run it in Thonny" | Display elements | Run in the embedded editor instead; the turtle sheets' first run covers its drawing until it is predicted (`PredictRunInteraction`) |
 | `textShort`, `text`, `textLong` | 62 / 28 | Free text, ungraded | `TextInteraction`, with `llm` where LLM feedback is wanted | Supported |
 | `textShortCheckable` | 34 / 7 | One check: trimmed exact match against accepted answers, then locked, shows the answer | A number: `NumberInteraction` with a `TextCheck` (`AcceptedAnswer.Number`); a term: `TextInteraction` graded by the LLM | Supported; checked as often as wanted, the explanation only once right |
 | `multipleChoice` | 9 / 2 | One correct option, feedback per option | `WorkbookContentChoiceInteraction` (an option's `explanation`) | Supported |

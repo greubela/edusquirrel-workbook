@@ -36,6 +36,8 @@ import it.evadid.workbook.interactions.basic.{LabeledCheckboxInteraction, Number
 import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.{HtmlMailPreviewRenderer, HtmlMailSortingSolutionRenderer, HtmlSketchDownloadRenderer}
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
 import it.evadid.workbook.interactions.slideshow.Slideshow
+import it.evadid.workbook.interactions.predictRun.PredictRunInteraction
+import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.predictRun.HtmlPredictRunRenderer
 import it.evadid.workbook.elements.structure.{ExerciseContainer, ExerciseGroup, ExerciseSelection, LevelVariants}
 import org.scalajs.dom.HTMLDivElement
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
@@ -171,6 +173,7 @@ object HtmlRenderFactory {
       // plugins -- slideshow & reorder
       case s: Slideshow => Some(HtmlSlideshowEditor)
       case s: SqlCommandExercise => Some(HtmlSqlCommandExerciseRenderer)
+      case r: PredictRunInteraction => Some(HtmlPredictRunRenderer)
       case p: ProgrammingExercise => Some(HtmlProgrammingExerciseRenderer)
       case s: ProgrammingExerciseStage => Some(HtmlProgrammingExerciseRenderer.Stage)
       case f: FindLineProgrammingExercise => Some(HtmlFindLineRenderer)
