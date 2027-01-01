@@ -7,7 +7,6 @@
   "shortAnswerCriterion": "Die Antwort ist richtig, wenn sie inhaltlich der Lösung entspricht. Wortlaut, Schreibweise, Groß- und Kleinschreibung, Artikel, Synonyme und die Sprache (Deutsch, Englisch oder Dänisch) spielen keine Rolle; ein ganzer Satz ist ebenso richtig wie ein einzelnes Wort. Verrate bei einer falschen Antwort nicht die Lösung, sondern sag, wo im Code die Lernenden noch einmal nachsehen sollten.",
   "introductionTitle": "Einführung",
   "programTitle": "Das Programm",
-  "programTextTitle": "Der Programmtext",
   "comparePredictionHint0": "Schau dir deine Vorhersage aus „Den Code beschreiben“ noch einmal an und vergleiche sie Schritt für Schritt mit dem, was das Programm ausgibt oder zeichnet.",
   "comparePredictionHint1": "Weicht das Ergebnis ab, such die Zeile, ab der deine Vorhersage nicht mehr stimmt, und überlege, was dieser Befehl tatsächlich macht.",
   "codeHelpersTitle": "Weitere Erklärungen",

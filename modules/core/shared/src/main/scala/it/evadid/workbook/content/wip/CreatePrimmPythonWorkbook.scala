@@ -22,15 +22,16 @@ import it.evadid.workbook.interactions.table.{AnswerTableInteraction, EditableTa
 import it.evadid.workbook.interactions.predictRun.PredictRunInteraction
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
 import it.evadid.workbook.elements.structure.ExerciseContainer
-import it.evadid.workbook.elements.display.ContentDisplay
+import it.evadid.workbook.elements.display.{ContentDisplay, LabeledWorkbookElement}
+import it.evadid.workbook.elements.display.LabeledWorkbookElement.{HintLabel, TermLabel}
 import it.evadid.workbook.elements.display.CollapsibleInstructionElement
 
 /** The PRIMM worksheets by Maximilian Droste, one workbook per [[PrimmEdition]] and one section per worksheet:
   * [[PrimmPythonCourse]] and [[PrimmPythonExamples]] hold their structure and each edition's language map its texts, all maintained
   * here; see [the migration notes](docs/project/digital-workbook-migration.md).
   *
-  * Everything stands in a box: a worksheet shows its introduction, its program in two columns (the program text, the
-  * explanations of its parts), then its tasks in PRIMM order. Running code happens in the embedded editor, starting
+  * Everything stands in a box: a worksheet shows its introduction and, in two columns, its program and the explanations
+  * of its parts in text boxes, then its tasks in PRIMM order in task boxes. Running code happens in the embedded editor, starting
   * from the worksheet's program; programming tasks offer the editor's AI hints. Beside the program, the line shows the
   * turtle drawing on turtle worksheets and the console on the others. Max's staged hints of a text or choice task are
   * its hint cards, shown one after another. Element IDs follow the worksheet stem and the task and subtask positions
@@ -58,21 +59,20 @@ case class CreatePrimmPythonWorkbook(edition: PrimmEdition) extends WorkbookFact
 
   override def createWorkbook: Workbook = workbook(key("workbookTitle"),
     WorkbookSection.titled(ElementId("primm-overview"), key("overviewSection"),
-      List(ExerciseContainer(ElementId("primm-overview-box"), key("overviewSection"), List(text("overviewText"))))) +:
+      List(LabeledWorkbookElement.text(ElementId("primm-overview-box"), key("overviewSection"), key("overviewText"), HintLabel))) +:
       edition.sheets.map(sheetSection), User("Maximilian Droste", UserId("author-primm-python-maximilian-droste"), ""))
 
   private def sheetSection(sheet: PrimmSheet): WorkbookSection = {
     val stem = sheet.stem
-    val introduction = ExerciseContainer(ElementId(s"primm-${nameFromKey(stem)}-introduction-box"), key("introductionTitle"), List(
+    val introduction = LabeledWorkbookElement.group(ElementId(s"primm-${nameFromKey(stem)}-introduction-box"), key("introductionTitle"), HintLabel, List(
       text(s"${stem}Description"),
       ContentDisplay.text(ElementId(s"primm-$stem-image"), key(s"${stem}Image"))))
     val p = s"primm-${nameFromKey(stem)}-program"
-    val columns = ColumnPanel(ElementId(s"$p-columns"), Seq(
-      ExerciseContainer(ElementId(s"$p-text-box"), key("programTextTitle"), List(text(s"${stem}Program"))),
-      ExerciseContainer(ElementId(s"$p-helpers-box"), key("codeHelpersTitle"),
+    val program = ColumnPanel(ElementId(s"$p-columns"), Seq(
+      LabeledWorkbookElement.group(ElementId(s"$p-box"), key("programTitle"), TermLabel,
+        Option.when(sheet.programIntro)(text(s"${stem}ProgramIntro")).toList :+ text(s"${stem}Program")),
+      LabeledWorkbookElement.group(ElementId(s"$p-helpers-box"), key("codeHelpersTitle"), HintLabel,
         List.tabulate(sheet.helpers)(index => collapsible(s"${stem}Helper${index}Title", s"${stem}Helper${index}Text")))))
-    val program = ExerciseContainer(ElementId(s"$p-box"), key("programTitle"),
-      Option.when(sheet.programIntro)(text(s"${stem}ProgramIntro")).toList :+ columns)
     val tasks = sheet.tasks.zipWithIndex.map((task, index) => taskContainer(sheet, task, index))
     WorkbookSection.titled(ElementId(s"primm-$stem"), key(s"${stem}Title"), introduction +: program +: tasks)
   }

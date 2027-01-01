@@ -733,7 +733,6 @@
   },
   "checkBudget": "Spending of 18, 25 and 50 euros gives \"Budget eingehalten\", \"Budget überschritten\" and \"Budget stark überschritten\".",
   "shortAnswerCriterion": "The answer is right if its meaning matches the solution. Wording, spelling, capitalisation, articles, synonyms and the language (German, English or Danish) do not matter; a whole sentence is as right as a single word. For a wrong answer, do not give the solution away; say where in the code the learner should look again.",
-  "programTextTitle": "The program text",
   "comparePredictionHint0": "Look at your prediction from “Describe the code” again and compare it step by step with what the program prints or draws.",
   "comparePredictionHint1": "If the result differs, find the line from which your prediction no longer holds and think about what that command actually does.",
   "codeHelpersTitle": "Further explanations"
