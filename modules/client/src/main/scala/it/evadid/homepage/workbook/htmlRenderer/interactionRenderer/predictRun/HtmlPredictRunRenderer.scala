@@ -58,8 +58,8 @@ object HtmlPredictRunRenderer extends AnswerView.Factory[PredictRunInteractionFo
         if ready then InteractionEditorLabel.PredictRun("FinalHint") else InteractionEditorLabel.PredictRun("PredictFirst")))))
   }
 
-  private def hasAnswer[F <: InteractionFormat](fullInfo: FullInfo, prediction: WorkbookInteractionElement[F]): Signal[Boolean] =
-    fullInfo.interactions.answerSignal(prediction).map(_ != prediction.defaultValue).distinct
+  private def hasAnswer(fullInfo: FullInfo, prediction: WorkbookInteractionElement[? <: InteractionFormat]): Signal[Boolean] =
+    fullInfo.reporters.reportersFor(prediction).grading.report.map(_.interacted).distinct
 
   private def shownPrediction[F <: InteractionFormat](fullInfo: FullInfo, prediction: WorkbookInteractionElement[F]): Element =
     div(cls := "predict-run__prediction",

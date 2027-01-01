@@ -5,7 +5,7 @@ import it.evadid.core.util.io.JsonText
 import it.evadid.core.util.crypto.ContentIdentity
 import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, StateReference, WorkbookId}
 import it.evadid.workbook.interactions.assignment.AssignmentState
-import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction.{ChoiceSelectedEvent, ChoiceState}
+import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction.ChoiceState
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteractionState
 import it.evadid.workbook.session.{AllWorkbookInfo, SessionData}
@@ -83,14 +83,13 @@ object GdpDeployedData {
   def reorderState(json: ujson.Value): Option[ReorderInteractionState] =
     json.objOpt.flatMap(_.get("currentOrder")).flatMap(order => Try(JsonText.read[Seq[Int]](order)).toOption).map(ReorderInteractionState(_))
 
-  /** A choice's answer as that version wrote it, each event holding the whole option it (un)selected
-    * (`{"content": …, "gradingForChoice": …}`): the option's content is what is selected.
+  /** A choice's answer as that version wrote it, events in order that each (un)selected a whole option
+    * (`{"content": …, "gradingForChoice": …}`): the contents selected after the last of them.
     */
   def choiceState(json: ujson.Value): Option[ChoiceState] = Try {
-    ChoiceState(json("selectionEvents").arr.toSeq.map { event =>
-      val fields = event.obj
-      ChoiceSelectedEvent(JsonText.read[Instant](fields("timestamp")), JsonText.read[WorkbookContent](fields("selected")("content")),
-        fields.get("isSelected").forall(_.bool))
+    ChoiceState(json("selectionEvents").arr.toSeq.sortBy(event => JsonText.read[Instant](event("timestamp"))).foldLeft(Set.empty[WorkbookContent]) { (selected, event) =>
+      val option = JsonText.read[WorkbookContent](event("selected")("content"))
+      if event.obj.get("isSelected").forall(_.bool) then selected + option else selected - option
     })
   }.toOption
 
