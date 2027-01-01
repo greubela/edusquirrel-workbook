@@ -57,13 +57,9 @@ test('closing and reopening the editor does not convert the answer: the dialog a
   await convertOffered();
 });
 
-test('Convert converts the block program\'s tree to Java, whose editor opens at its main method', async () => {
+test('Convert converts the Snap project, whose editor opens', async () => {
   await page.locator('dialog[open] .eva-state-dialog__convert').click();
   await dialog().waitFor({state:'detached'});
-  await page.waitForFunction(() => document.querySelector('.eva-editor [role=tab][aria-label="Java"]')?.getAttribute('aria-selected') === 'true');
-  await page.waitForFunction(() => document.querySelector('.eva-editor .structure-editor__workspace-heading h3')?.textContent === 'class Main');
-  // Focused on main: its lines alone are not faint.
-  await page.waitForFunction(() => [...document.querySelectorAll('.eva-editor .cm-line:not(.cm-edusquirrel-unfocused)')]
-    .some(line => line.textContent.includes('void main(')));
+  await page.waitForFunction(() => document.querySelector('.eva-editor [role=tab][aria-label="Snap"]')?.getAttribute('aria-selected') === 'true');
   assert.deepEqual(errors, []);
 });

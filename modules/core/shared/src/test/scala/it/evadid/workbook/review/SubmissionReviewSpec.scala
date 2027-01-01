@@ -7,7 +7,7 @@ import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.Sha
 
 import it.evadid.workbook.abstractions.ElementId
 
-import it.evadid.core.datastructures.language.AppLanguage.{English, Java}
+import it.evadid.core.datastructures.language.AppLanguage.{English, Java, SnapLanguage}
 import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapContentId}
 import it.evadid.workbook.session.user.User
 import it.evadid.core.util.io.zip.ZipArchive
@@ -165,8 +165,8 @@ class SubmissionReviewSpec extends FunSuite {
     assert(submission.writtenBeforeUpdate)
     val e1 = submission.interaction(program.elementId).get
     assert(e1.answered)
-    assertEquals(e1.answerText.language, Some(Java))
-    assert(e1.answerText.text.contains("class"), e1.answerText.text)
+    assertEquals(e1.answerText.language, Some(SnapLanguage))
+    assert(e1.answerText.text.startsWith("<project"), e1.answerText.text.take(200))
     assert(SessionData.readFile("{}", _ => Some(info)).isFailure)
   }
 }

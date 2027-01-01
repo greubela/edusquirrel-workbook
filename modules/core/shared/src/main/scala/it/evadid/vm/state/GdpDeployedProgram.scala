@@ -1,12 +1,11 @@
 package it.evadid.vm.state
 
-import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap}
+import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.core.util.crypto.ContentIdentity
 import it.evadid.core.util.io.JsonText
 import it.evadid.core.util.io.serializer.DefaultSerializer.given
-import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.defining.{BeDefineVariable, BeDependency}
+import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.dependencies.KnownDependencies.given
 import it.evadid.vm.conversion.snapcode.SnapMetaHeader
@@ -16,8 +15,6 @@ import it.evadid.vm.conversion.snapcode.SnapCustomBlockRules
 import it.evadid.vm.state.snap.SnapScalaModel
 import it.evadid.vm.types.BeDataType
 import upickle.default.*
-
-import scala.collection.SeqMap
 
 /** The programs and runs written by the version deployed for the GdP course, the single exception to the persisted-data
   * policy: an answer is held unconverted as a [[PseudoProgrammingState]] of a [[DeployedAnswer]], identified by the
@@ -41,32 +38,26 @@ object GdpDeployedProgram {
     case _ => false
   }
 
-  /** An answer the deployed version wrote: its plain text or tree and libraries, which the conversion reads
-    * ([[ConvertibleToProgrammingState.LegacySource]]), and the fingerprint that version's feedback hashes. Written again
-    * in the current format (key `GdpDeployedAnswer`): the source, the libraries by name and the fingerprint's hash.
+  /** An answer the deployed version wrote: its plain text, which the conversion reads, its language and libraries, and the
+    * fingerprint that version's feedback hashes. Written again in the current format (key `GdpDeployedAnswer`): the
+    * source, the libraries by name and the fingerprint's hash.
     */
-  final case class DeployedAnswer(source: ConvertibleToProgrammingState.LegacySource, availableDependencies: Set[BeDependency],
-      hash: String) extends ConvertibleToProgrammingState.LegacyProgrammingState
+  final case class DeployedAnswer(text: String, associatedLanguage: AppLanguage.ProgrammingLanguage,
+      availableDependencies: Set[BeDependency], hash: String) extends ConvertibleToProgrammingState.LegacyProgrammingState
 
   object DeployedAnswer {
     private enum SavedSource derives ReadWriter {
       @upickle.implicits.key("Text")
       case Text(text: String, language: AppLanguage.ProgrammingLanguage)
-      @upickle.implicits.key("Tree")
-      case Tree(expression: BeExpression)
     }
 
     private final case class Saved(source: SavedSource, dependencies: Set[BeDependency], hash: String) derives ReadWriter
 
     given ReadWriter[DeployedAnswer] = readwriter[Saved].bimap(
-      answer => Saved(answer.source match {
-        case ConvertibleToProgrammingState.LegacySource.Text(text, language) => SavedSource.Text(text, language)
-        case ConvertibleToProgrammingState.LegacySource.Tree(expression) => SavedSource.Tree(expression)
-      }, answer.availableDependencies, answer.hash),
-      saved => DeployedAnswer(saved.source match {
-        case SavedSource.Text(text, language) => ConvertibleToProgrammingState.LegacySource.Text(text, language)
-        case SavedSource.Tree(expression) => ConvertibleToProgrammingState.LegacySource.Tree(expression)
-      }, saved.dependencies, saved.hash))
+      answer => Saved(SavedSource.Text(answer.text, answer.associatedLanguage), answer.availableDependencies, answer.hash),
+      saved => saved.source match {
+        case SavedSource.Text(text, language) => DeployedAnswer(text, language, saved.dependencies, saved.hash)
+      })
   }
 
   // Deployed answers saved their libraries as `usesDependencies`, which no current schema has.
@@ -74,8 +65,10 @@ object GdpDeployedProgram {
     Option.when(json.objOpt.flatMap(_.get("value")).flatMap(_.objOpt).exists(_.contains("usesDependencies")))(
       JsonText.read[Payload](json))
 
-  private def deployed(json: ujson.Value): Option[DeployedAnswer] = payload(json).map(found =>
-    DeployedAnswer(found.source, found.dependencies, ContentIdentity.key(ujson.Str(found.fingerprint))))
+  private def deployed(json: ujson.Value): Option[DeployedAnswer] = payload(json).map { found =>
+    val (text, language) = found.source
+    DeployedAnswer(text, language, found.dependencies, ContentIdentity.key(ujson.Str(found.fingerprint)))
+  }
 
   private[GdpDeployedProgram] enum Payload derives ReadWriter {
     @upickle.implicits.key("SnapModel")
@@ -84,8 +77,6 @@ object GdpDeployedProgram {
     case JavaStructured(value: Saved.Java)
     @upickle.implicits.key("PythonStructured")
     case PythonStructured(value: Saved.Python)
-    @upickle.implicits.key("Expression")
-    case Expression(value: Saved.Expression)
 
     /** Java's classes and Python's classes and module code as the deployed version joined them, which it ran and
       * fingerprinted.
@@ -97,22 +88,19 @@ object GdpDeployedProgram {
       case SnapModel(value) => s"snap:${value.model.withoutGeneratedImages.toXml}"
       case JavaStructured(value) => s"java:${text(value.definedClasses)}"
       case PythonStructured(value) => s"python:${text(value.definedClasses, value.mainScript)}"
-      case Expression(value) => s"expression:${DeployedTreeText(value.expression)}"
     }
 
-    def source: ConvertibleToProgrammingState.LegacySource = this match {
-      case SnapModel(value) => ConvertibleToProgrammingState.LegacySource.Text(
-        SnapHeaders.converted(value.model.withoutGeneratedImages, value.usesDependencies).toXml, SnapLanguage)
-      case JavaStructured(value) => ConvertibleToProgrammingState.LegacySource.Text(text(value.definedClasses), Java)
-      case PythonStructured(value) => ConvertibleToProgrammingState.LegacySource.Text(text(value.definedClasses, value.mainScript), Python)
-      case Expression(value) => ConvertibleToProgrammingState.LegacySource.Tree(value.expression)
+    /** Its plain text and that text's language. */
+    def source: (String, AppLanguage.ProgrammingLanguage) = this match {
+      case SnapModel(value) => SnapHeaders.converted(value.model.withoutGeneratedImages, value.usesDependencies).toXml -> SnapLanguage
+      case JavaStructured(value) => text(value.definedClasses) -> Java
+      case PythonStructured(value) => text(value.definedClasses, value.mainScript) -> Python
     }
 
     def dependencies: Set[BeDependency] = this match {
       case SnapModel(value) => value.usesDependencies
       case JavaStructured(value) => value.usesDependencies
       case PythonStructured(value) => value.usesDependencies
-      case Expression(value) => value.usesDependencies
     }
   }
 
@@ -129,46 +117,6 @@ object GdpDeployedProgram {
     @upickle.implicits.key("ProgrammingStatePythonStructured")
     final case class Python(definedClasses: Seq[(ujson.Value, String)], mainScript: String, usesDependencies: Set[BeDependency])
       extends Saved derives ReadWriter
-
-    @upickle.implicits.key("ProgrammingStateBeExpression")
-    final case class Expression(expression: BeExpression, usesDependencies: Set[BeDependency]) extends Saved derives ReadWriter
-  }
-
-  /** The text the deployed version printed for a block program's tree, in the browser: each case class as
-    * `Name(field,field)` without the fields added since (visibilities, static attributes), a variable definition as
-    * `BeDefineVariable(name: type)`, collections as `List(a, b)` and `Map(k -> v)`, and function values as
-    * `<function1>`, alike on every platform. That version printed unordered collections of more than four elements in
-    * its hash order, which is not known; they are printed sorted.
-    */
-  private object DeployedTreeText {
-    private val added: Map[String, Set[String]] =
-      Map("BeDefineFunction" -> Set("visibility"), "BeDefineClass" -> Set("staticAttributes", "visibility"))
-
-    def apply(value: Any): String = value match {
-      case text: String => text
-      case variable: BeDefineVariable =>
-        s"BeDefineVariable(${apply(variable.name)}: ${apply(variable.staticInformationExpression.staticType)})"
-      case _: BeEntityName | _: LanguageMap[?] => value.toString
-      case number: Double if number.isWhole && number.abs < 1e21 => BigDecimal(number).toBigInt.toString
-      // Collections are functions too.
-      case map: scala.collection.Map[?, ?] =>
-        collection(map, map.iterator.map((key, entry) => s"${apply(key)} -> ${apply(entry)}").toSeq, map.isInstanceOf[SeqMap[?, ?]])
-      case set: scala.collection.Set[?] => collection(set, set.iterator.map(apply).toSeq, false)
-      case iterable: Iterable[?] => collection(iterable, iterable.iterator.map(apply).toSeq, true)
-      case product: Product if product.productArity == 0 => product.toString
-      case product: Product if product.productPrefix.startsWith("Tuple") => product.productIterator.map(apply).mkString("(", ",", ")")
-      case product: Product =>
-        val omitted = added.getOrElse(product.productPrefix, Set.empty)
-        product.productElementNames.zip(product.productIterator).collect { case (name, element) if !omitted(name) => apply(element) }
-          .mkString(product.productPrefix + "(", ",", ")")
-      case _: Function0[?] => "<function0>"
-      case _: Function1[?, ?] => "<function1>"
-      case _: Function2[?, ?, ?] => "<function2>"
-      case other => other.toString
-    }
-
-    private def collection(iterable: Iterable[?], elements: Seq[String], ordered: Boolean): String =
-      (if ordered || elements.size <= 4 then elements else elements.sorted).mkString(iterable.empty.toString.stripSuffix("()") + "(", ", ", ")")
   }
 
   /** The deployed Snap type headers: the scene header `variables` held a `name: type` line per program variable, and a
