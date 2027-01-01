@@ -129,7 +129,7 @@ Every function, class and attribute is defined once in the tree; what uses it ho
 
 - **Types:** Java `int`/`long`/`short` and Python `int` are `BeDataType.Int`; `double`/`float` are `Numeric`;
   integer-preserving arithmetic keeps `Int`, mixed operands widen, decimal slots widen explicitly (`3.0`, `float(n)`).
-  Java `char` (also a literal, `'a'`) and `byte` are unsupported.
+  Java `char` and `byte` are unsupported; a literal `'a'` is read as the text `"a"`, with a warning.
 - **Printing** by static type: `4 / 2` prints `2.0`, booleans `True`/`False`, in Java too (`NumberPrintingSpec`).
 - **Division:** Java's whole division is the truncated true quotient, by Python's number model, which never overflows
   (`JavaNumberModel`, see [behavior differences](#behavior-differences)): two `int`s with a constant divisor other than
@@ -302,7 +302,7 @@ the output or the failing step, with each step's [diagnostics](messages.md#model
 | --- | --- | --- | --- |
 | Java | Normalized | `java-compound-assignment`, `java-increment`, `java-array-brackets-after-name`, `java-redundant-parentheses-left-out`, `java-lift-nested-methods` | yes |
 | | | `java-move-main-methods-to-global-code` | no (the user's decision) |
-| | Adjusted | `java-text-comparisons-to-operators`, `java-non-counting-for-to-while` (`i != 3` and other loops that do not count, reported only), `java-unsupported-statement`, `java-unsupported-expression` | yes |
+| | Adjusted | `java-text-comparisons-to-operators`, `java-non-counting-for-to-while` (`i != 3` and other loops that do not count, reported only), `java-unsupported-statement`, `java-unsupported-expression`, `java-character-literal-to-text` (`'a'` → `"a"`, which may change the behavior: reported only, and said so) | yes |
 | | Shared tree (binding) | `java-counting-loop-bound`, `java-widening-cast-left-out`, `java-whole-division-written-otherwise`, `java-empty-check-to-comparison` (`s.isEmpty()` → `s == ""`, `xs.isEmpty()` → `xs.size() == 0`) | yes |
 | Python | Normalized | `python-augmented-assignment`, `python-comparison-chain`, `python-f-string-to-concatenation` (`f"Hi {name}"` → `"Hi " + str(name)`; with `!r`, a format or `=` unsupported), `python-redundant-parentheses-left-out`, `python-remove-main-guard`, `python-method-without-self-is-static` | yes |
 | | | `python-print-to-error-stream` | no (written back) |

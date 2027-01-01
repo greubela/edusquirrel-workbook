@@ -7,7 +7,7 @@ import it.evadid.vm.conversion.intrinsics.OperatorIntrinsics
 import it.evadid.vm.conversion.layer.{PatternId, Messages}
 import it.evadid.vm.conversion.layer.Program
 import it.evadid.vm.conversion.layer.SameTypePattern
-import it.evadid.vm.conversion.layer.Phase.Normalized
+import it.evadid.vm.conversion.layer.Phase.{Adjusted, Normalized}
 
 /** Module 4: a pattern on every module of a Normalized Java program, rewriting its tree bottom-up ([[JavaAstRewrite]]).
   * Shorthand assignments are normalized before ([[NormalizeJava]]).
@@ -137,4 +137,22 @@ private[conversion] object NonCountingForToWhile extends SameTypePattern[Program
   override protected def astWithReplacement(in: Program[JavaCompilationUnit[Normalized]]): Program[JavaCompilationUnit[Normalized]] = in
 
   override def replacedLocations(ast: Program[JavaCompilationUnit[Normalized]]): Seq[CodeLocation] = loops(ast).map(loop => loop.origin.location)
+}
+
+/** A character literal, `'a'`, is read as the text `"a"` ([[JavaToNeutral]] lowers it so), as the shared tree has no
+  * characters. This pattern only reports it at the literal, with a warning that the program may behave otherwise:
+  * Java computes with a character's code (`'a' + 1` is 98), a text is joined. Literals within parts without a shared
+  * form (`char c = 'a';`) stay as written. Relevant: written back, the literal is a text.
+  */
+private[conversion] object CharacterLiteralsToTexts extends SameTypePattern[Program[JavaCompilationUnit[Adjusted]]] {
+  override val id = "java-character-literal-to-text"
+  override val relevant = true
+
+  override def matchesPattern(ast: Program[JavaCompilationUnit[Adjusted]]): Boolean = replacedLocations(ast).nonEmpty
+
+  override protected def astWithReplacement(in: Program[JavaCompilationUnit[Adjusted]]): Program[JavaCompilationUnit[Adjusted]] = in
+
+  override def replacedLocations(ast: Program[JavaCompilationUnit[Adjusted]]): Seq[CodeLocation] = ast.subtree.collect {
+    case literal: JavaLiteral[?] if literal.kind == JavaLiteralKind.Character => literal.origin.location
+  }.toSeq
 }
