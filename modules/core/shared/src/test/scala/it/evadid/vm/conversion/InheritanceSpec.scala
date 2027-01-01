@@ -146,8 +146,9 @@ class InheritanceSpec extends FunSuite {
       .flatMap(ProgrammingStateConverter.read(_).orThrow.appliedPatterns)
       .filter(_.patternId.value == "super-constructor-written").map(_.description)
 
-    assertEquals(reported(code).toList, List(Messages("SuperConstructorWritten", Messages.code("B"))))
-    assertEquals(reported(running).toList, List(Messages("SuperConstructorRuns", Messages.code("B"), Messages.code("A"))))
+    val call = Messages.code("super().__init__()")
+    assertEquals(reported(code).toList, List(Messages("SuperConstructorWritten", Messages.code("B"), call)))
+    assertEquals(reported(running).toList, List(Messages("SuperConstructorRuns", Messages.code("B"), call, Messages.code("A"))))
     assertEquals(reported(ProgrammingState.fromRaw("class A { int y; A() { y = 1; } }\nclass B extends A { B() { } }", Java)).toList, Nil,
       "Java calls it without saying so, and is written as it was")
     assertEquals(reasons("class A:\n    def __init__(self, y: int):\n        self.y = y\nclass B(A):\n    def __init__(self):\n        self.x = 1\n", Python),

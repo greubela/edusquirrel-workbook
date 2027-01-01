@@ -17,6 +17,8 @@ private[binding] object Inheritance {
     * constructor, that one now runs too, which its message says.
     */
   val superConstructorWritten: PatternInfo = PatternInfo("super-constructor-written", relevant = true)
+  /** The added call as the messages show it: an argument, since a template reads each `_` as a place for one. */
+  private val addedCall = Messages.code("super().__init__()")
 
   /** `statements` as read, with the `reported` patterns and where they apply. */
   final case class Read(statements: Seq[NeutralStatement], reported: Seq[(PatternInfo, CodeLocation)])
@@ -29,8 +31,8 @@ private[binding] object Inheritance {
       constructor <- owner.methods if isConstructor(constructor) && !startsWithSuper(constructor)
       span <- constructor.origin
     } yield superConstructorWritten.copy(description = inheritedConstructor(owner, classes).fold(
-      Messages("SuperConstructorWritten", Messages.code(owner.name)))((holder, _) =>
-      Messages("SuperConstructorRuns", Messages.code(owner.name), Messages.code(holder.name)))) -> span
+      Messages("SuperConstructorWritten", Messages.code(owner.name), addedCall))((holder, _) =>
+      Messages("SuperConstructorRuns", Messages.code(owner.name), addedCall, Messages.code(holder.name)))) -> span
     Read(supported.map {
       case owner: S.ClassDef if owner.superclass.nonEmpty =>
         val inheritedNames = inheritedFields(owner, classes).map(_.name).toSet
