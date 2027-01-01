@@ -30,12 +30,12 @@ import it.evadid.workbook.reports.GradedPart
   */
 object ProgrammingExerciseLine {
   def apply[F <: InteractionFormat](fullInfo: FullInfo, part: GradedPart[F], answer: Var[ProgrammingState],
-                                       config: EvaEditorConfig, task: Option[LanguageMapContentId] = None, overviewCards: Seq[ElementCard] = Nil,
+                                       config: EvaEditorConfig, task: Option[LanguageMapContentId] = None, overviewCards: Seq[ElementCard] = Nil, offersDrawing: Boolean,
                                        modules: () => Seq[ElementCard] = () => Nil, sources: DerivedContentView.Sources)(using InteractionFormat.State[F] =:= ProgrammingState): AtomarLineRendering =
   {
     val open = () => editor(fullInfo, part, answer, config, task, modules(), sources)
     AtomarLineRendering.partCardLine(fullInfo, part, programCard(fullInfo, answer.signal, config, Some(open)) +: overviewCards,
-      Seq(codeRow(fullInfo, part, answer, config, open)))
+      Seq(codeRow(fullInfo, part, answer, config, offersDrawing, open)))
   }
 
   /** Eva on `answer` beside the side panel of `part` (an exercise, or a stage of a shared one) with `task` and
@@ -67,18 +67,19 @@ object ProgrammingExerciseLine {
           (_ => fullInfo.displayControl.setFullscreen(open()))))))
   }
 
-  /** The row of the answer as a program: its download per language and upload ([[EvaProjectControls.lineTransfers]]) |
+  /** The row of the answer as a program: its download per language, with `offersDrawing` also of its drawing, and upload
+    * ([[EvaProjectControls.lineTransfers]]) |
     * where the workbook offers one, the link to the exercise alone ([[ExerciseLinkButton]]) | the button opening the
     * editor.
     */
   private def codeRow[F <: InteractionFormat](fullInfo: FullInfo, part: GradedPart[F], answer: Var[ProgrammingState],
-      config: EvaEditorConfig, editor: () => HtmlAppElement)(using InteractionFormat.State[F] =:= ProgrammingState): InteractionRow = {
+      config: EvaEditorConfig, offersDrawing: Boolean, editor: () => HtmlAppElement)(using InteractionFormat.State[F] =:= ProgrammingState): InteractionRow = {
     val exercise = part.interaction
     InteractionRow("code", InteractionRow.Entry(Val(UiIcon.Source), WorkbookLabel.InteractionRow("Code"),
       fullInfo.signals.textSignal(WorkbookLabel.InteractionRow("CodeTooltip"))), () => InteractionRow.Columns(
         div(cls := "code-transfers", EvaProjectControls.lineTransfers(answer, config.enabledLanguages.filter(CodeView.previewLanguages.contains),
           WorkbookEvaEditor.environment(fullInfo, exercise), Val(config),
-          fullInfo.signals.textSignal(InteractionEditorLabel.ProgramExecution("DownloadAs")))),
+          fullInfo.signals.textSignal(InteractionEditorLabel.ProgramExecution("DownloadAs")), offersDrawing)),
         ExerciseLinkButton(fullInfo, exercise, InteractionEditorLabel.ProgrammingEditor("LinkToCopy"), cls := "interaction-drawer__link"),
         AtomarLineRendering.openEditorButton(fullInfo, editor, AtomarLineRendering.OpenEditorLabel, cls := "feedback-action feedback-action--primary")))
   }

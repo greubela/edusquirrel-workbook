@@ -33,10 +33,10 @@ object EvaProjectControls {
   /** The download of `answer` in each of `languages` and its upload, as a programming exercise's Code row offers them where
     * `config` does. Each download warns of what converting the answer to its language changes, or names why it cannot be
     * written (the analysis Eva's language tabs follow, [[EvaConversionController.targetOf]]); while that is analysed,
-    * it downloads as it is. A program that draws lines also offers its drawing.
+    * it downloads as it is. With `offersDrawing`, a program that draws lines also offers its drawing.
     */
   def lineTransfers(answer: Var[ProgrammingState], languages: Seq[ProgrammingLanguage], environment: EvaEditorEnvironment,
-      config: Signal[EvaEditorConfig], downloadAs: Signal[String], analyzer: ProgramAnalyzer = ProgramAnalyzer.shared): Seq[Modifier[HtmlElement]] = {
+      config: Signal[EvaEditorConfig], downloadAs: Signal[String], offersDrawing: Boolean, analyzer: ProgramAnalyzer = ProgramAnalyzer.shared): Seq[Modifier[HtmlElement]] = {
     lazy val analysis = analyzer.conversionStatusOf(answer.signal.distinct.map(ConversionAnalysisRequest(_, languages)))
 
     def availability(language: ProgrammingLanguage): Signal[Availability] =
@@ -47,7 +47,7 @@ object EvaProjectControls {
         }
       }.distinct
 
-    lazy val drawing = analyzer.statusOf(answer.signal.distinct).map {
+    lazy val drawing = if !offersDrawing then Val(None) else analyzer.statusOf(answer.signal.distinct).map {
       case Loadable.Ready(analysis) =>
         analysis.drawing.toOption.flatMap(commands => TurtleGradingLogic.checked(TurtleGraphic(commands)).toOption).filter(_.drawn.nonEmpty)
       case _ => None

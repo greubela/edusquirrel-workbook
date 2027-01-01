@@ -33,13 +33,14 @@ both look the same without hover. What a board shows comes from its
 
 ## Download
 
-The Code row of a programming exercise saves what the program draws (`DrawingDownload`, formats `TurtleImageFormat`):
+The Code row of a programming exercise saves what the program draws (`DrawingDownload`, formats `TurtleImageFormat`),
+where the line shows that drawing (`ProgrammingExercise.lineShowsDrawing`; [predict and run](predict-run.md) hides some):
 
 - **PNG and SVG** (`TurtleSceneSvg.file`) show the drawing alone, its lines and texts in the program's pen colours, black
   before it set one, without axes, template or results; the PNG on white, the SVG on a transparent ground.
 - **Line width**, alike in every file: the share of the whole drawing it has in a preview on the page
   (`TurtleScene.LineShare`); a sewn band has at least three rows, since a narrower one would not cover.
 - **DST** (`EmbroideryFile`), for an embroidery machine, sews the lines in the order they were drawn, at TurtleStitch's size
-  (100 steps are 2 cm) as bands filled with a tatami stitch: staggered rows 0.4 mm apart along the line, in stitches of about
-  2 mm, each row meeting itself at the corners. Jumps join separate lines. The format holds no texts and no colours, only
+  (100 steps are 2 cm) as bands filled with a tatami stitch: staggered rows 0.4 mm apart along the line, in stitches of
+  about 2 mm, each row meeting itself at the corners. Jumps join separate lines. The format holds no texts and no colours, only
   the stops to change the thread.

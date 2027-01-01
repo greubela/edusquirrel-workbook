@@ -80,6 +80,8 @@ class ContentReferencesSpec extends FunSuite {
     val console = DerivedContent(label("console"), ContentView.Console(ProgramSource.OwnAnswer))
     val listed = free.copy(elementId = ElementId("listed"), previews = ExercisePreviews.Listed(Seq(console), Nil))
     assertEquals((listed.overviewPreviews, listed.sidePreviews), (Seq(console), Nil))
+    val templateOnly = shape.copy(previews = ExercisePreviews.Listed(shape.sidePreviews, shape.overviewPreviews))
+    assertEquals(Seq(shape, free, listed, templateOnly).map(_.lineShowsDrawing), Seq(true, true, false, false))
     assertEquals(workbook(listed).contentReferences.problems, Nil)
   }
 }
