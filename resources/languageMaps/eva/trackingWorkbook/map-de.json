@@ -576,7 +576,7 @@
   },
   "s2WikiImage": {
     "image": "tracking/heft/wikipedia-cookies.png",
-    "caption": "Beispielhafte Cookie-Anzeige für wikipedia.org im Firefox-Browser.",
+    "caption": "Beispielhafte Cookie-Anzeige für wikipedia.org im Firefox-Browser",
     "copyright": {
       "licence": "cc-by-nc-sa-4.0",
       "author": "Marisa Breßler"
@@ -648,7 +648,7 @@
   },
   "s6DeleteImage": {
     "image": "tracking/heft/firefox-cookies-loeschen.png",
-    "caption": "Anleitung zum Löschen von Cookies im Firefox-Browser.",
+    "caption": "Anleitung zum Löschen von Cookies im Firefox-Browser",
     "copyright": {
       "licence": "cc-by-nc-sa-4.0",
       "author": "Marisa Breßler"
@@ -656,7 +656,7 @@
   },
   "s6SettingImage": {
     "image": "tracking/heft/firefox-cookies-automatisch-loeschen.png",
-    "caption": "Anleitung zum automatischen Löschen von Cookies im Firefox-Browser.",
+    "caption": "Anleitung zum automatischen Löschen von Cookies im Firefox-Browser",
     "copyright": {
       "licence": "cc-by-nc-sa-4.0",
       "author": "Marisa Breßler"
