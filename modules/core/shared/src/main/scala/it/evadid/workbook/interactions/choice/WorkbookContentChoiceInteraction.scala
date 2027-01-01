@@ -13,8 +13,7 @@ import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction.*
 import it.evadid.workbook.interactions.programming.GdpDeployedData
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementSerializable}
 import it.evadid.core.util.io.JsonText
-import it.evadid.core.util.io.serializer.DefaultSerializer.given
-import java.time.Instant
+import it.evadid.core.util.io.serializer.DefaultSerializer.canonicalSet
 import upickle.default.*
 
 import scala.util.Try
@@ -31,7 +30,7 @@ case class WorkbookContentChoiceInteraction(elementId: ElementId, instruction: L
   require(expected.forall(WorkbookContentChoiceInteraction.expectedFits(_, options.size, multiple)),
     "Expected choices are distinct options, at least one, and only one in a single choice")
   override lazy val childrenOfThisElement = Nil
-  override val defaultValue = ChoiceState(Seq.empty)
+  override val defaultValue = ChoiceState(Set.empty)
   override val associatedFactory = WorkbookContentChoiceInteraction.factory
 
   override def shownContents: Seq[WorkbookContent] = options.map(_.content)
@@ -42,7 +41,7 @@ case class WorkbookContentChoiceInteraction(elementId: ElementId, instruction: L
     HintCardScaffolder[ChoiceState, Unit, Unit](hintCards)).toSeq
 
   override def validateState(state: ChoiceState): Unit = {
-    require(state.selectionEvents.forall(event => options.exists(_.content == event.selected)), "Stored choice does not belong to this exercise")
+    require(state.selected.subsetOf(options.map(_.content).toSet), "Stored choice does not belong to this exercise")
     require(multiple || state.selected.size <= 1, "Only one choice may be selected")
   }
 
@@ -53,16 +52,14 @@ case class WorkbookContentChoiceInteraction(elementId: ElementId, instruction: L
   /** Whether option `index` is selected in `state`. */
   def isSelected(state: ChoiceState, index: Int): Boolean = ChoiceGrader.selectedIndices(options, state).contains(index)
 
-  def select(state: ChoiceState, index: Int, selected: Boolean, timestamp: Instant = Instant.now()): ChoiceState = {
+  /** `state` with option `index` (un)selected; selecting one of a single choice replaces the other. */
+  def select(state: ChoiceState, index: Int, selected: Boolean): ChoiceState = {
     validateState(state)
     require(options.indices.contains(index), "Choice index is outside the exercise")
     val option = options(index).content
-    if state.selected.contains(option) == selected then state
-    else {
-      val removed = if selected && !multiple then state.selected else Seq.empty
-      state.copy(selectionEvents = state.selectionEvents ++ removed.map(ChoiceSelectedEvent(timestamp, _, false)) :+
-        ChoiceSelectedEvent(timestamp, option, selected))
-    }
+    if !selected then ChoiceState(state.selected - option)
+    else if multiple then ChoiceState(state.selected + option)
+    else ChoiceState(Set(option))
   }
 }
 
@@ -102,21 +99,12 @@ object WorkbookContentChoiceInteraction {
   /** One option: its text and its feedback, wrong when it is chosen wrongly ([[ChoiceGrader]]). */
   case class ChoiceOption(content: WorkbookContent, feedback: ItemFeedback = ItemFeedback()) derives ReadWriter
 
-  /** The learner (un)selected the option showing `selected`. */
-  case class ChoiceSelectedEvent(timestamp: Instant, selected: WorkbookContent, isSelected: Boolean = true) derives ReadWriter
-
-  /** An answer: the options' contents selected and unselected, in order. */
-  case class ChoiceState(selectionEvents: Seq[ChoiceSelectedEvent]) {
-    private lazy val ordered = selectionEvents.zipWithIndex.sortBy((event, index) => (event.timestamp, index)).map(_._1)
-    /** The contents of the selected options, in the order they were selected. */
-    lazy val selected: Seq[WorkbookContent] = ordered.foldLeft(Vector.empty[WorkbookContent]) { (selected, event) =>
-      val remaining = selected.filterNot(_ == event.selected)
-      if event.isSelected then remaining :+ event.selected else remaining
-    }
-    lazy val isAnswered: Boolean = selected.nonEmpty
-  }
+  /** An answer: the contents of the selected options. When each was selected is the history's to tell. */
+  case class ChoiceState(selected: Set[WorkbookContent])
 
   object ChoiceState {
+    private given ReadWriter[Set[WorkbookContent]] = canonicalSet(readwriter[WorkbookContent])
+
     private val current: ReadWriter[ChoiceState] = macroRW
 
     /** The answers the version deployed for the Monks workbook wrote are read after the current reader failed

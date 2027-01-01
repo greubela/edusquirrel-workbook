@@ -95,9 +95,6 @@ case class InteractionHistory[F <: InteractionFormat](
       sourcedEvents.filter(event => states(stateOf(event)))
   }
 
-  /** Whether the learner answered ([[latestGiven]]). */
-  def interacted: Boolean = latestGiven.nonEmpty
-
   def timestampLastChanged: Option[Instant] = events.timestampLastChanged
 
   def size: Int = events.values.size
