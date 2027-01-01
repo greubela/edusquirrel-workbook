@@ -143,7 +143,7 @@ object PythonCorpus {
     unsupported("find", py("print(\"abc\".find(\"b\"))"), "find"),
     unsupported("join", py("print(\",\".join([\"a\"]))"), "join"),
     unsupported("startswith", py("print(\"abc\".startswith(\"a\"))"), "startswith"),
-    unsupported("slice", py("s = \"hello\"", "print(s[1:])"), "s[1:]"),
+    supported("text slice", py("s = \"hello\"", "print(s[1:])", "print(s[:2])", "print(s[1:3])")),
     supported("f-string", py("x = 1", "print(f\"x is {x}, {{x}} is {x + 1}\")")),
     unsupported("f-string with a format", py("x = 1.5", "print(f\"{x:.2f}\")"), "f\"{x:.2f}\""),
     unsupported("raw text", py("print(r\"a\\n\")"), "r\"a\\n\""),

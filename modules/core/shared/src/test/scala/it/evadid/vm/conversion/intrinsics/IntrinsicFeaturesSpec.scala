@@ -56,6 +56,10 @@ class IntrinsicFeaturesSpec extends FunSuite {
     check("items = [2, 4, 6, 8]\nmiddle = items[1:3]\nprint(len(middle))\nprint(middle[0])\nrest = items[2:]\nprint(rest[1])\n" +
       "print(len(items[:1]))\nlast = items[-2:]\nprint(last[0])\nmiddle.append(9)\nprint(len(items))\n", "2\n4\n8\n1\n6\n4\n")
   }
+  test("a part of a text (slice) is the same in every language, and its text is computed once") {
+    check("def word():\n    print('asked')\n    return 'squirrel'\n\nt = 'ISBN 978'\nprint(t[0:4])\nprint(t[5:])\nprint(t[:2] + t[-2:])\nprint(t[3:3] + '.')\nprint(word()[2:])\n",
+      "ISBN\n978\nIS78\n.\nasked\nuirrel\n")
+  }
   test("removing a list item returns it as well as changing the list") {
     check("items = [2, 4, 6]\nprint(items.pop(1))\nprint(len(items))\nprint(items[1])\n", "4\n2\n6\n")
   }

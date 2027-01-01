@@ -156,7 +156,7 @@ object JavaCorpus {
     unsupported("string builder", main("StringBuilder b = new StringBuilder();"), "StringBuilder"),
     unsupported("join", main("""System.out.println(String.join(",", "a", "b"));"""), "String.join"),
     unsupported("ends with", main("""System.out.println("abc".endsWith("c"));"""), "endsWith"),
-    unsupported("substring", main("""System.out.println("hello".substring(1));"""), "substring"),
+    supported("substring", main("""System.out.println("hello".substring(1));""", """System.out.println("hello".substring(1, 3));""")),
     unsupported("index of a text", main("""System.out.println("hello".indexOf("l"));"""), "indexOf"),
     unsupported("replace", main("""System.out.println("abc".replace("a", "b"));"""), "replace"),
     unsupported("starts with", main("""System.out.println("abc".startsWith("a"));"""), "startsWith"),

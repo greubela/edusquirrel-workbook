@@ -167,6 +167,17 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
     case _ => false
   }
 
+  /** The part of the list or text `whole` between `bounds`, leaving out what Python may: the start 0 and the end
+    * at its length (`toEnd`).
+    */
+  private def slice(whole: String, bounds: Seq[BeExpression], toEnd: Boolean, scope: PythonScope): String = {
+    val start = bounds.head match {
+      case BeUseValue(BeDataValueLiteral("0"), _) => ""
+      case other => value(other, scope)
+    }
+    s"$whole[$start:${if toEnd then "" else value(bounds(1), scope)}]"
+  }
+
   private def textOperation(call: BeFunctionCall, scope: PythonScope): String = {
     val receiver = operand(call.arguments.head, scope)
     val arguments = call.arguments.tail.map(value(_, scope))
@@ -174,6 +185,7 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
       case (_, Some(name)) => s"$receiver.$name(${arguments.mkString(", ")})"
       case (BeIntrinsic.TextLength, _) => s"len(${value(call.arguments.head, scope)})"
       case (BeIntrinsic.TextLetter, _) => s"$receiver[${arguments.head}]"
+      case (BeIntrinsic.TextSlice, _) => slice(receiver, call.arguments.tail, TextIntrinsics.isToEnd(call), scope)
       case (BeIntrinsic.TextContains, _) => s"${operand(call.arguments(1), scope)} in $receiver"
       case (BeIntrinsic.TextCode, _) => s"ord(${value(call.arguments.head, scope)})"
       case (BeIntrinsic.TextFromCode, _) => s"chr(${value(call.arguments.head, scope)})"
@@ -229,14 +241,7 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
       case BeIntrinsic.ListLength => s"len($list)"
       case BeIntrinsic.ListContains => s"${operand(call.arguments.head, scope)} in $list"
       case BeIntrinsic.ListFrom => s"list(${arguments.head})"
-      // The bounds Python leaves out: the start 0 and the end at the list's length.
-      case BeIntrinsic.ListSlice =>
-        val start = call.arguments.head match {
-          case BeUseValue(BeDataValueLiteral("0"), _) => ""
-          case _ => arguments.head
-        }
-        val end = if ListFunctionality.isLengthOfReceiver(call.arguments(1), call) then "" else arguments(1)
-        s"$list[$start:$end]"
+      case BeIntrinsic.ListSlice => slice(list, call.arguments, ListFunctionality.isLengthOfReceiver(call.arguments(1), call), scope)
       case other => throw IllegalArgumentException(s"$other is not a list operation")
     }
   }

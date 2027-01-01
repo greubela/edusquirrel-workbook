@@ -43,7 +43,7 @@ private[conversion] enum NeutralCountDirection {
 /** The operations on a value the source knows to be a list, whatever type is known for it (Snap's list blocks). */
 private[conversion] enum NeutralListOperation {
   case Get, Set, Append, Length, IndexOf, RemoveAt, Insert
-  /** A new list of the items from a start up to an end position: Python `xs[a:b]` (bounds counted from the end when
+  /** A new list of the items from a start up to an end position, or that part of a text: Python `xs[a:b]` (bounds counted from the end when
     * negative, as indices), Snap's own `list slice` block.
     */
   case Slice

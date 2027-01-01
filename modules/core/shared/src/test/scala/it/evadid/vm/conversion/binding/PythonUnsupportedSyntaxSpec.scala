@@ -85,7 +85,7 @@ class PythonUnsupportedSyntaxSpec extends FunSuite {
       "xs = {i for i in range(3)}" -> "Comprehensions",
       "total = sum(i for i in range(3))" -> "Comprehensions",
       "total = sum((i for i in range(3)))" -> "Comprehensions",
-      "s = 'abc'\nt = s[1:]" -> "Only values known to be lists have parts",
+      "n = 3\nt = n[1:]" -> "Only values known to be lists or texts have parts",
       "xs = [1, 2, 3]\nys = xs[::2]" -> "Slices with a step are not supported",
       "print(*[1, 2])" -> "Unpacking arguments",
       "print(**{})" -> "Unpacking arguments",

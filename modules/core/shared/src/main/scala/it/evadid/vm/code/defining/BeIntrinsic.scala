@@ -11,6 +11,8 @@ enum BeIntrinsic derives upickle.default.ReadWriter {
   @key("TextTrim") case TextTrim
   @key("TextContains") case TextContains
   @key("TextSplit") case TextSplit
+  /** The part of a text from a start position up to an end position (exclusive), both within the text. */
+  @key("TextSlice") case TextSlice
   /** The code of a text's only character and the one-character text of a code (Python `ord`, `chr`). */
   @key("TextCode") case TextCode
   @key("TextFromCode") case TextFromCode

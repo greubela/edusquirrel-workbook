@@ -26,6 +26,7 @@ private[vm] object TextIntrinsics extends IntrinsicTheme {
     IntrinsicTheme.function("text_trim", Seq("text" -> Text), Text, TextTrim),
     IntrinsicTheme.function("text_contains", Seq("text" -> Text, "part" -> Text), Truth, TextContains),
     IntrinsicTheme.function("text_split", Seq("text" -> Text, "separator" -> Text), ListType(Text), TextSplit),
+    IntrinsicTheme.function("text_slice", Seq("text" -> Text, "start" -> Index, "end" -> Index), Text, TextSlice),
     IntrinsicTheme.function("text_code", Seq("text" -> Text), Index, TextCode),
     IntrinsicTheme.function("text_from_code", Seq("code" -> Index), Text, TextFromCode),
     IntrinsicTheme.function("text_is_letters", Seq("text" -> Text), Truth, TextIsLetters))
@@ -37,6 +38,12 @@ private[vm] object TextIntrinsics extends IntrinsicTheme {
     BeFunctionCall.fromDefinition(definition, definition.inputs.zip(receiver +: arguments).toMap)
   }
 
+  /** `text` from `start` to its end: Java's `s.substring(a)`, Python's `s[a:]`. */
+  def toEnd(text: BeExpression, start: BeExpression): BeFunctionCall = call(TextSlice, text, Seq(start, call(TextLength, text, Nil)))
+
+  /** Whether `call` is a part [[toEnd]] makes: the writers leave its end out, and the text is computed only once. */
+  def isToEnd(call: BeFunctionCall): Boolean = call.funcDef.intrinsic.contains(TextSlice) && call == toEnd(call.arguments.head, call.arguments(1))
+
   /** A text operation without its first input, the text it is called on. */
   override def signature(intrinsic: BeIntrinsic, receiver: BeDataType): Option[BeDefineFunction] =
     Option.when(receiver == Text)(byIntrinsic.get(intrinsic)).flatten.map(definition => definition.copy(inputs = definition.inputs.drop(1)))
@@ -44,9 +51,10 @@ private[vm] object TextIntrinsics extends IntrinsicTheme {
   override val methods: ListMap[(ProgrammingLanguage, String, Int), BeIntrinsic] = ListMap(
     (Java, "length", 0) -> TextLength, (Java, "toUpperCase", 0) -> TextUpper,
     (Java, "toLowerCase", 0) -> TextLower, (Java, "trim", 0) -> TextTrim, (Java, "strip", 0) -> TextTrim, (Java, "contains", 1) -> TextContains,
+    (Java, "substring", 2) -> TextSlice,
     (Python, "upper", 0) -> TextUpper, (Python, "lower", 0) -> TextLower,
     (Python, "strip", 0) -> TextTrim, (Python, "split", 1) -> TextSplit, (Python, "isalpha", 0) -> TextIsLetters,
-    (ArduinoC, "length", 0) -> TextLength)
+    (ArduinoC, "length", 0) -> TextLength, (ArduinoC, "substring", 2) -> TextSlice)
 
   /** The count of a repetition `language` writes as the method `name` of a text with `arguments`, which the shared
     * tree writes as the text operator `*`: Java's `s.repeat(n)`. Java's writer guards Python's empty text for a negative
@@ -76,11 +84,14 @@ private[vm] object TextIntrinsics extends IntrinsicTheme {
   private def repeated(text: BeExpression, count: BeExpression): Option[BeExpression] =
     repetition.map(definition => BeFunctionCall.fromDefinition(definition, definition.inputs.zip(List(text, count)).toMap))
 
-  /** A text's repetition ([[repetitionCount]]), then its methods. */
+  /** A text's repetition ([[repetitionCount]]) and its part without an end ([[toEnd]]), then its methods. */
   override private[conversion] val resolutions: Seq[TypedResolution] = Seq(
     (language, use) => use match {
       case TypedUse.Method(text, name, arguments, _) if text.staticInformationExpression.staticType == Text =>
-        repetitionCount(language, name, arguments).flatMap(count => repeated(text, count).map(Resolved.Bound(_)))
+        repetitionCount(language, name, arguments).flatMap(count => repeated(text, count)).orElse(arguments match {
+          case List(start) if method(language, name, 2).contains(TextSlice) => Some(toEnd(text, start))
+          case _ => None
+        }).map(Resolved.Bound(_))
       case _ => None
     },
     TypedResolution.methods(this, _ == Text)((intrinsic, text, arguments) => Right(call(intrinsic, text, arguments))))

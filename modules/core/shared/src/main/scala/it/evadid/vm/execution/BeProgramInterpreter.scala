@@ -695,6 +695,10 @@ object BeProgramInterpreter {
         case call: BeFunctionCall if isCollectionOperation(call.funcDef) =>
           val (value, after) = collectionOperation(call, state)
           (literal(value, call.staticInformationExpression.staticType), after)
+        // The text of a part up to its end is computed once, though the end names it again.
+        case call: BeFunctionCall if TextIntrinsics.isToEnd(call) =>
+          val (resolved, evaluated) = resolveAll(call.arguments.take(2).toList, state.observeCall(call.funcDef))
+          (TextIntrinsics.toEnd(resolved.head, resolved(1)), evaluated)
         case call: BeFunctionCall =>
           val (resolved, argumentsEvaluated) = resolveArguments(call, state)
           val evaluated = argumentsEvaluated.observeCall(call.funcDef)
@@ -854,6 +858,11 @@ object BeProgramInterpreter {
             val index = number(arguments(1))
             require(index == math.rint(index) && index >= 0 && index < receiver.length, "The text index is outside the text.")
             Value.Text(receiver.charAt(index.toInt).toString)
+          case BeIntrinsic.TextSlice =>
+            val (start, end) = (number(arguments(1)), number(arguments(2)))
+            require(Seq(start, end).forall(bound => bound == math.rint(bound)) && 0 <= start && start <= end && end <= receiver.length,
+              "The part's bounds are outside the text.")
+            Value.Text(receiver.substring(start.toInt, end.toInt))
           case BeIntrinsic.TextUpper => Value.Text(receiver.toUpperCase)
           case BeIntrinsic.TextLower => Value.Text(receiver.toLowerCase)
           case BeIntrinsic.TextTrim => Value.Text(receiver.trim)
