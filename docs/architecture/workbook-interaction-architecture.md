@@ -268,6 +268,17 @@ Content shown in cards (overview lines, the editor side panel and its tabs) lies
 (`ElementCard.preview`); cards themselves have no enlarge button. Step replays (`htmlRenderer/interactionRenderer/steps/`) keep only the selected step in
 `StepNavigator` and derive everything else from the answer.
 
+## The study mode's questions
+
+With the study mode on ([user configuration](user-configuration.md)), the same questions stand at the foot of every
+numbered task's box: two statements rated on five points and a text for problems. A
+[`TaskSurvey`](../../modules/core/shared/src/main/scala/it/evadid/workbook/elements/structure/TaskSurvey.scala) builds
+them from the existing interactions (`AssignmentInteraction.likert`, `TextInteraction.question`);
+`Workbook.taskSurveys` derives one per box, so no workbook writes them. They are no elements of the workbook: no
+progress, task point or jump counts them, and neither the class overview nor a submission's review lists them. Their
+answers are kept like all others, also in session files (`Workbook.interactionsWithAnswers`), and stay when the mode is
+switched off. Nothing evaluates them yet.
+
 ## Authoring examples
 
 | Example | Architectural pattern |

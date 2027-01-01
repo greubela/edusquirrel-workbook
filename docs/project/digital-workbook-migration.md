@@ -78,8 +78,8 @@ investigate, modify, make, optional extra tasks), each split into subtasks with 
 Scaffolding: staged hints (next one after 10 s, none after checking) map to hint cards (`hintCards` of a text or
 choice, `HintCardScaffolder`), shown one after another without the delay; the "answer options" help turns a text subtask into a choice (8 times in Caesar); sentence starters are
 the first hint card, line explanations are collapsible content; programming tasks offer the editor's AI hints beside
-them. The optional per-task survey is not migrated: feedback on tasks is an open platform feature
-([open work](ux-feedback/open-work.md)).
+them. The optional per-task survey is the platform's study mode
+([questions](../architecture/workbook-interaction-architecture.md#the-study-modes-questions)).
 
 Programs: the course uses `print`, `input`, loops, `def`, lists, `random.randint` and turtle (`forward`, `left`/`right`,
 `penup`/`pendown`, `pencolor`, `pensize`, `goto`, `dot`, `speed`, `write`, `mainloop`). Not representable in

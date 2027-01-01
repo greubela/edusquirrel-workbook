@@ -80,7 +80,8 @@ object HtmlExerciseSelectionRenderer extends HtmlRenderFactory[ExerciseSelection
       AtomarLineRendering.taskTitleLine(fullInfo, selection, selection.title).render,
       goalLine(fullInfo, selection, progresses),
       div(cls := "exercise-selection__cards",
-        selection.choices.zipWithIndex.map((choice, index) => card(fullInfo, choice, progresses.map(_(index)).distinct))))
+        selection.choices.zipWithIndex.map((choice, index) => card(fullInfo, choice, progresses.map(_(index)).distinct))),
+      TaskSurveyView(fullInfo, selection))
   }
 
   override def renderAppElement(fullInfo: FullInfo, selection: ExerciseSelection): HtmlWorkbookElement[ExerciseSelection, HtmlAppElement] =

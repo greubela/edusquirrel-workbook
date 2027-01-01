@@ -49,7 +49,7 @@ case class HomepageInfo(
     workbookInfo.map(sessionOf(_, submitter, UserConfig.defaults(isLocalAccount = true), answers))
 
   private def sessionOf(workbook: AllWorkbookInfo, user: User, config: UserConfig, answers: InteractionInfo): SessionData = {
-    val histories = workbook.loadedWorkbook.allContainedInteractionsById.values.map { interaction =>
+    val histories = workbook.loadedWorkbook.interactionsWithAnswers.map { interaction =>
       toContext.toSyncContext(interaction.keyForSerialization) ->
         InteractionHistoryJson.fromHistory(interaction.interactionFormat, answers.historyOf(interaction))
     }.toMap

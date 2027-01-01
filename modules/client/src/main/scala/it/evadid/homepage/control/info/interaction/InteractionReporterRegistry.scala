@@ -21,7 +21,7 @@ final class InteractionReporterRegistry(workbook: Signal[Option[AllWorkbookInfo]
     workbook.map(_.map(_.loadedWorkbook))
       .distinctByFn((previous, next) => previous.zip(next).exists((a, b) => a eq b) || (previous.isEmpty && next.isEmpty))
       .map(loadedWorkbook => InteractionReporterRegistry.Loaded(
-        loadedWorkbook.toSeq.flatMap(_.allContainedInteractionsById.values).map { interaction =>
+        loadedWorkbook.toSeq.flatMap(_.interactionsWithAnswers).map { interaction =>
           interaction -> new InteractionReporters(interaction, interactions, checkRequested)
         }.toMap,
         loadedWorkbook.toSeq.flatMap(_.partsOfAllLevels).collect { case (_, GradedPart(stage: ProgrammingExerciseStage, _, _)) =>

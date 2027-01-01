@@ -34,6 +34,9 @@ class LevelVariantsSpec extends FunSuite {
     assertEquals(opened.partsInReadingOrder(Entry).map(_._2.element.elementId.text), Seq("name", "lines"))
     assertEquals(opened.partsInReadingOrder(Advanced).map(_._2.element.elementId.text), Seq("name", "code", "test"))
     assertEquals(opened.partsOfAllLevels.map(_._2.element.elementId.text), Seq("name", "lines", "code", "test"))
+    assertEquals(opened.taskSurveys.keySet.map(_.text), Set("intro", "write", "order"), "each variant's box has its own survey")
+    assertEquals(opened.interactionsWithAnswers.map(_.keyForSerialization).distinct.size,
+      opened.allInteractionsInThisInstance.size + opened.taskSurveys.size * 2, "surveys keep answers of their own and are no parts of the workbook")
     assertEquals(InteractionProgress.of(sensor, Advanced, Seq(Correct, Interacted)), Interacted)
     assertEquals(InteractionProgress.of(sensor, Entry, Seq(Correct)), Correct)
   }
