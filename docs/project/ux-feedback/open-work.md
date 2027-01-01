@@ -25,6 +25,7 @@ its own moves into its own guide in `docs/project/` and is linked from here. Eff
 | **Block editor: shape for several possible types.** Every type without a shape of its own (union, list, class, any) is drawn as the same "duck"; mark the possible types with small symbols. (#81) | medium |
 | **`requests` library for Python programs**, for workbook tasks with real web data. Runs with Pyodide only. Design needed: which addresses are allowed, CORS. (#86) | larger |
 | **Robot and Arduino that run outside the workbook.** A downloaded program's `Robot` and `Arduino` classes only declare their commands, which do nothing or answer a fixed value (`RobotLibrary`, `ArduinoLibrary`). They should simulate the world and the board on their own, in Java and Python, as the downloaded Java `Turtle` draws on its own. Their sources then lie beside `Turtle.java` as files. | larger |
+| **Drawing with `WorkbookGUI` as a library for learners** (planned by Andre, 2027-01-01). The module that opens a window and draws for the downloaded `Turtle` and `Robot` stays internal at first. Offering it to learners needs its commands with their spellings and Snap blocks, recording in Pyodide and in the interpreter, and a view that draws each picture as SVG. | larger |
 
 ## LLM hints
 
