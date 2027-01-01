@@ -99,9 +99,12 @@ it runs (the requested one, else the first the program does not call itself). It
 - for a `Call`, `expression` and `python` hold only the program's definitions
   ([`CallDefinitions`](../../modules/core/shared/src/main/scala/it/evadid/vm/conversion/CallDefinitions.scala)), as
   `DefinitionOrder` tells them from the startup's script statements: imports, functions, classes and module variables
-  whose value calls nothing (in a converted program: a literal, as `ModuleLayout` places them). So the startup neither
-  draws nor waits for input before the call; a variable it computes with a call is missing. In Python as written
-  each script statement becomes `pass`, so that lines keep their numbers;
+  whose value calls nothing (in a converted program: declared variables with their value, and a first assigned literal,
+  as `ModuleLayout` places them). These definitions do run before the call, so a declared variable's value
+  (`static int k = read()`) and a class body still draw, print or wait for input; script statements do not. A variable
+  only script statements compute is missing, and so is what is defined by it. In Python as written each statement left
+  out becomes `pass`, so that lines keep their numbers. A definition the interpreter cannot compute fails there only
+  where it is used. A call starts at a function of the module or a static method (`FunctionReference.definitionIn`);
 - `startNotes`: the warning naming the main method when the program has several.
 
 The console and the tests use separate layouts on purpose, so that a trace shows the program's own calls.
