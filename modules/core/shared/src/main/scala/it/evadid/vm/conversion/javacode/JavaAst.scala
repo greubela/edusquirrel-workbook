@@ -294,6 +294,9 @@ private[conversion] final case class JavaClassDef[P](origin: Origin, name: Strin
   def isStatic: Boolean = modifiers.contains(JavaModifier.Static)
 
   def members: Vector[JavaStatement[P]] = body.statements
+
+  /** The class a class extends. */
+  def superclass: Option[String] = extendsTypes.headOption.map(_.spelling)
 }
 
 /** A method, or a constructor (no `returnType`); an abstract or interface method has no `body`. Its span includes its
@@ -421,12 +424,12 @@ private[conversion] final case class JavaNew[P](origin: Origin, javaType: JavaTy
 }
 
 /** `super`, as the receiver of a member (`super.draw()`) */
-private[conversion] final case class JavaSuper[P <: UpToNormalized](origin: Origin) extends JavaExpression[P] with JavaUpToNormalizedNode[P] {
+private[conversion] final case class JavaSuper[P](origin: Origin) extends JavaExpression[P] with JavaInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = Nil
 }
 
 /** A constructor calling another one: `this(…)`, or `super(…)` when `ofSuperclass`. */
-private[conversion] final case class JavaConstructorCall[P <: UpToNormalized](origin: Origin, ofSuperclass: Boolean, arguments: Vector[JavaExpression[P]]) extends JavaExpression[P] with JavaUpToNormalizedNode[P] {
+private[conversion] final case class JavaConstructorCall[P](origin: Origin, ofSuperclass: Boolean, arguments: Vector[JavaExpression[P]]) extends JavaExpression[P] with JavaInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = arguments
 }
 

@@ -35,7 +35,7 @@ class BeObjectExpressionsSpec extends FunSuite {
   private val constructor = BeFunctionSignature(BeFunctionKind.Constructor(reference), List(argument))
   private val getter = BeFunctionSignature(BeFunctionKind.Method(reference, name("get value")), Nil, Some(variable("result")))
   private val factory = BeFunctionSignature(BeFunctionKind.StaticMethod(reference, name("reset all")), Nil)
-  private val owner = BeDefineClass(reference.name, List(field),
+  private val owner = BeDefineClass(reference.name, None, List(field),
     Some(constructor.defined(BeSequence.optionalBody(List(BeAssignMember(self, field.signature, ref(argument)))))),
     List(getter.defined(BeSequence.optionalBody(List(BeReturn(Some(BeMemberAccess(self, field.signature)))))), factory.defined()))
   private val instance = variable("counter instance", BeDataType.ClassType(owner.name))
@@ -112,7 +112,7 @@ class BeObjectExpressionsSpec extends FunSuite {
 
   test("calls and attribute accesses refer to the one definition in the tree") {
     assertEquals(invoke.signature.reference, owner.methods.head.signature.reference)
-    assertEquals(construct.signature.reference, owner.construction.reference)
+    assertEquals(construct.signature.reference, owner.constructor.get.signature.reference)
     assertNotEquals(getter.reference, factory.reference)
     assertEquals(program.subtree.count(_.isInstanceOf[BeDefineFunction]), 3)
   }

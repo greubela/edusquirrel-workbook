@@ -84,7 +84,7 @@ private[conversion] object JavaAstRewrite {
       case value: JavaAssignment[Parsed] => value.copy(target = e(value.target), value = e(value.value))
       case value: JavaCompoundAssignment => value.copy(target = e(value.target), value = e(value.value))
       case value: JavaExpressionStatement[Parsed] => value.copy(expression = e(value.expression))
-      case value@(_: JavaLiteral[Parsed] | _: JavaName[Parsed] | _: JavaThis[Parsed] | _: JavaSuper[?] | _: JavaClassLiteral[?] |
+      case value@(_: JavaLiteral[Parsed] | _: JavaName[Parsed] | _: JavaThis[Parsed] | _: JavaSuper[Parsed] | _: JavaClassLiteral[?] |
                   _: JavaQualifiedThis[?] | _: JavaTypePattern[?]) => value
       case value: JavaRecordPattern[Parsed] => value.copy(components = value.components.map(part(_)))
       case value: JavaInstanceOf[Parsed] => value.copy(value = e(value.value), pattern = part(value.pattern))

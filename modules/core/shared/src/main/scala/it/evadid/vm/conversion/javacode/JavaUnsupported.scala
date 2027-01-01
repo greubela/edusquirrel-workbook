@@ -20,6 +20,9 @@ private[conversion] object JavaUnsupported {
   private val sharedModifiers = Set(JavaModifier.Public, JavaModifier.Private, JavaModifier.Protected, JavaModifier.Static,
     JavaModifier.Final, JavaModifier.Abstract)
 
+  /** Java's mark of a method that overrides one of the superclass, the one annotation with a shared meaning. */
+  val overrideAnnotation: String = "Override"
+
   private def unsupportedType(javaType: JavaType): Option[Reason] = JavaTypeLowering.unsupported(javaType)
 
   /** Annotations, and modifiers without a shared meaning (`synchronized`, `default`, `sealed`, …). */
@@ -44,7 +47,8 @@ private[conversion] object JavaUnsupported {
     case JavaTypeKind.AnnotationType => Some(Reason.AnnotationTypes)
   }).orElse(Option.when(definition.typeParameters.nonEmpty)(Reason.GenericClasses))
     .orElse(Option.when(definition.permits.nonEmpty)(Reason.SealedClasses))
-    .orElse((definition.extendsTypes ++ definition.implementsTypes).flatMap(supertype).headOption)
+    .orElse(Option.when(definition.implementsTypes.nonEmpty)(Reason.Interfaces))
+    .orElse(definition.extendsTypes.flatMap(supertype).headOption)
     .orElse(modifiers(definition.modifiers, definition.annotations))
 
   /** A supertype of a class: generic ones have no shared form. */
@@ -62,7 +66,7 @@ private[conversion] object JavaUnsupported {
       .orElse(Option.when(method.compact)(Reason.CompactConstructors))
       .orElse(Option.when(method.body.isEmpty)(Reason.MethodsWithoutBody))
       .orElse((method.returnType.filter(_ != JavaType.Void).toSeq ++ method.parameters.map(_.javaType)).flatMap(unsupportedType).headOption)
-      .orElse((modifiers(method.modifiers, method.annotations) +: method.parameters.map(parameter =>
+      .orElse((modifiers(method.modifiers, method.annotations.filterNot(_.name == JavaUnsupported.overrideAnnotation)) +: method.parameters.map(parameter =>
         modifiers(parameter.modifiers, parameter.annotations))).flatten.headOption)
 
   private def variable[P](variable: JavaVariableDeclaration[P]): Option[Reason] =
@@ -71,7 +75,7 @@ private[conversion] object JavaUnsupported {
       .orElse(modifiers(variable.modifiers, variable.annotations))
 
   /** Why a class without a reason of its own ([[typeDeclaration]]) has no shared form: abstract,
-    * inheriting, with members other than fields, methods and classes (one with a reason of its own, an initializer block,
+    * with members other than fields, methods and classes (one with a reason of its own, an initializer block,
     * reports that), or with Java's object methods. A class with a member that did not parse is the lowering's, which keeps
     * it as text that did not parse.
     */
@@ -79,10 +83,9 @@ private[conversion] object JavaUnsupported {
     val members = definition.members.filterNot(member => member.isTrivia || member.isInstanceOf[JavaClassDef[?]])
     val methods = members.collect { case method: JavaMethodDef[P] => method }
     Option.when(definition.modifiers.contains(JavaModifier.Abstract))(Reason.AbstractClass)
-      .orElse(Option.when(definition.extendsTypes.nonEmpty || definition.implementsTypes.nonEmpty)(Reason.Inheritance))
       .orElse(Option.unless(members.exists(_.isInstanceOf[JavaUnparsable[?]]))(
         Option.when(members.exists(member => !member.isInstanceOf[JavaVariableDeclaration[?]] && !member.isInstanceOf[JavaMethodDef[?]] &&
-          statement(member).isEmpty))(Reason.JavaClassBody)
+            statement(member).isEmpty))(Reason.JavaClassBody)
           .orElse(Option.when(methods.exists(method => Set("toString", "equals", "hashCode")(method.name)))(Reason.ObjectMethods))).flatten)
   }
 
@@ -112,12 +115,10 @@ private[conversion] object JavaUnsupported {
   def expression[P](expression: JavaExpression[P]): Option[Reason] = expression match {
     case _: JavaCharValue => Some(Reason.CharType)
     case _: JavaInstanceOf[?] => Some(Reason.Construct("instanceof"))
-    case _: JavaSuper[?] | JavaConstructorCall(_, true, _) => Some(Reason.Construct("super"))
-    case _: JavaConstructorCall[?] => Some(Reason.Construct("this(...)"))
+    case JavaConstructorCall(_, false, _) => Some(Reason.Construct("this(...)"))
     case _: JavaClassLiteral[?] => Some(Reason.Construct("....class"))
     case _: JavaQualifiedThis[?] => Some(Reason.Construct("....this"))
     case call: JavaMethodCall[P] if call.typeArguments.nonEmpty => Some(Reason.ExplicitTypeArguments)
-    case call: JavaMethodCall[P] if call.receiver.exists(_.isInstanceOf[JavaSuper[?]]) => Some(Reason.Construct("super"))
     case JavaNew(_, _, _, Some(_)) => Some(Reason.AnonymousClasses)
     case JavaNew(_, _: JavaType.Generic, _, _) => Some(Reason.GenericConstruction)
     case JavaPatternLabel(_, Some(_), _) => Some(Reason.SwitchPatterns)

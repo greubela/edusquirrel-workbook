@@ -87,7 +87,7 @@ existing literal ids, so there is no second naming scheme:
 | What | Entry | Example (`map-de.json`) |
 | --- | --- | --- |
 | Diagnostic kind | `Message-<kind>` | `Message-Unsupported`: „_“ ist gültiger Code, wird hier aber nicht unterstützt: _ |
-| Unsupported reason | `Message-Reason<UnsupportedReason.id>` | `Message-ReasonInheritance`: Vererbung (eine Klasse, die von einer anderen erbt) hat keine gemeinsame Form. |
+| Unsupported reason | `Message-Reason<UnsupportedReason.id>` | `Message-ReasonOneSuperclass`: Eine Klasse kann nur von einer Klasse erben, die mit ihrem Namen dasteht. |
 | Pattern | `Message-Pattern-<PatternId>` | `Message-Pattern-java-increment`: _ wird zu _. |
 | Behavior difference | `Message-Difference-<BehaviorDifferenceId>` | `Message-Difference-java-int-division-overflow`: Division zweier unbekannter Variablen: … |
 | Normalized passage | `Message-NormalizedChanged`, `…Added`, `…LeftOut`, `…Spacing` | Geändert: _ |
@@ -96,9 +96,9 @@ existing literal ids, so there is no second naming scheme:
 
 ```scala
 // core, where reading finds an unsupported statement
-Diagnostic.unsupported(subject = "class Dog extends Animal", UnsupportedReason.Inheritance, location)
+Diagnostic.unsupported(subject = "class Dog(Animal, Pet)", UnsupportedReason.OneSuperclass, location)
 // message = MessageText(MessageText.entryId("Unsupported"),
-//   Vector(MessageArg.Code(subject), MessageArg.Text(UnsupportedReason.Inheritance.text)))
+//   Vector(MessageArg.Code(subject), MessageArg.Text(UnsupportedReason.OneSuperclass.text)))
 // UnsupportedReason.text = MessageText(MessageText.entryId(s"Reason$id")), entries named literally
 
 // client: the one resolver, used by every view (EvaEditorLabels.messages)
