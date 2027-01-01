@@ -396,7 +396,7 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
   /** `sources` with the constructor of the class `read`, if [[Inheritance.read]] `completed` it, reported as written so. */
   private[binding] def superCallReported(read: NeutralStatement, completed: Map[String, Inheritance.CompletedConstructor], sources: ParsedSources): ParsedSources =
     read match {
-      case owner: S.ClassDef => completed.get(owner.name).flatMap(added => forms.superConstructorCalled(owner.name, added.runs).map(_ -> added.constructor))
+      case owner: S.ClassDef => completed.get(owner.name).flatMap(added => forms.superConstructorCalled(added.runs).map(_ -> added.constructor))
         .fold(sources)((pattern, location) => sources.appliedAt(pattern, location))
       case _ => sources
     }
