@@ -46,6 +46,9 @@ private[vm] object TextIntrinsics extends IntrinsicTheme {
     */
   def isToEnd(call: BeFunctionCall): Boolean = call.signature.intrinsic.contains(TextSlice) && call == toEnd(call.arguments.head, call.arguments(1))
 
+  /** What a method call of the text operation `call` passes: an end [[toEnd]] adds is left out. */
+  def writtenArguments(call: BeFunctionCall): List[BeExpression] = if isToEnd(call) then List(call.arguments(1)) else call.arguments.tail
+
   /** A text operation without its first input, the text it is called on. */
   override def signature(intrinsic: BeIntrinsic, receiver: BeDataType): Option[BeFunctionSignature] =
     Option.when(receiver == Text)(byIntrinsic.get(intrinsic)).flatten.map(definition => definition.copy(inputs = definition.inputs.drop(1)))

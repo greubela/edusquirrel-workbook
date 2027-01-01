@@ -102,11 +102,12 @@ object ListFunctionality {
       List(rows, columns, value))
 
   /** Whether `value` may be computed more than once, as the columns and the value of a [[table]] are for every row
-    * (Python's comprehension): only values, variables, calculations and the sizes and items of lists and texts.
+    * (Python's comprehension): only values, variables, calculations, the sizes and items of lists and texts and the parts and forms of texts.
     */
   def recomputable(value: BeExpression): Boolean = value.subtree.forall {
     case call: BeFunctionCall => call.isOperator || call.signature.intrinsic.exists(Set(BeIntrinsic.ListLength, BeIntrinsic.ListGet, BeIntrinsic.TextLength,
-      BeIntrinsic.TextLetter, BeIntrinsic.ToInteger, BeIntrinsic.ToNumber))
+      BeIntrinsic.TextLetter, BeIntrinsic.TextSlice, BeIntrinsic.TextUpper, BeIntrinsic.TextLower, BeIntrinsic.TextTrim,
+      BeIntrinsic.ToText, BeIntrinsic.ToInteger, BeIntrinsic.ToNumber))
     case _ => true
   }
 
