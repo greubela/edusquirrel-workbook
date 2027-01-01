@@ -8,12 +8,12 @@ import it.evadid.vm.code.defining.{
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Python}
 import it.evadid.core.datastructures.language.MessageText
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeSequence}
+import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeSequence, BeTry}
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeUseValue}
 import it.evadid.vm.types.{BeDataValueLiteral, BeDataValueUnit, BeUseValueReference}
 import it.evadid.vm.conversion.ClassHierarchy
 import it.evadid.vm.conversion.layer.Messages
-import it.evadid.vm.conversion.writing.{NamesKeptApart, WritingPattern, WritingRewrite}
+import it.evadid.vm.conversion.writing.{ErrorKindsWritten, NamesKeptApart, WritingPattern, WritingRewrite}
 import it.evadid.vm.naming.BeEntityName
 
 /** What Python cannot hold as the shared tree has it, changed and reported before [[PythonWriter]] writes. Each change
@@ -188,6 +188,7 @@ private[conversion] object PythonWritingPatterns {
         case assignment: BeAssignVariable => assignment.copy(target = rename(assignment.target))
         case loop: BeFor => loop.copy(variable = rename(loop.variable))
         case loop: BeForEach => loop.copy(variable = rename(loop.variable))
+        case attempt: BeTry => attempt.copy(handlers = attempt.handlers.map(handler => handler.copy(variable = handler.variable.map(rename))))
         case other => other
       }
 
@@ -216,7 +217,7 @@ private[conversion] object PythonWritingPatterns {
 
   /** Python's rewrites in the order the writer applies them. */
   val rewrites: Vector[WritingRewrite] = Vector(OverloadsRenamed, PackageMembersPublic, ClassVisibilityDropped,
-    AttributeValuesInConstructor)
+    AttributeValuesInConstructor, ErrorKindsWritten(Python, "python"))
 
   /** Python's keywords and library names among the program's names ([[NamesKeptApart]]): a function `print` is
     * `print_`.

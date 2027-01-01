@@ -4,6 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLan
 import it.evadid.vm.code.defining.BeIntrinsic
 import it.evadid.vm.execution.ModuleInputs
 import it.evadid.vm.execution.behaviour.{Behaviour, RuntimeValue, WorldStep}
+import it.evadid.vm.naming.ErrorKind
 import it.evadid.vm.modules.{ModuleCommand, SystemCommand}
 import it.evadid.vm.types.BeDataType.String as Text
 
@@ -23,7 +24,7 @@ private[vm] object InputIntrinsics extends IntrinsicTheme {
         val prompt = Some(call.operands.allShown.mkString).filter(_.nonEmpty).map(text => ModuleCommand.System(SystemCommand.PrintToOut(text)))
         call.inputs.line(call.linesRead) match {
           case Some(line) => WorldStep(RuntimeValue.Text(line), prompt, linesRead = 1)
-          case None => WorldStep(command = prompt, failure = Some(ModuleInputs.endOfInput))
+          case None => WorldStep(command = prompt, failure = Some(RuntimeValue.Error(ErrorKind.General, ModuleInputs.endOfInput)))
         }
       }),
     SharedOperation.fixed(namedFunction(BeIntrinsic.FetchText, "fetch_text", "url" -> Text)(Text))(

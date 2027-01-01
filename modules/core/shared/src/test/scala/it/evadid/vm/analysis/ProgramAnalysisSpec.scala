@@ -27,7 +27,7 @@ class ProgramAnalysisSpec extends FunSuite {
     val python = ProgramAnalysis.of(ProgramFixtures.java(source)).python.map(_.map(_.text).mkString)
     assert(python.isRight, python)
     val written = python.toOption.get
-    assert(written.startsWith("class EvaNotSupported(Exception):"), written)
+    assert(written.startsWith("class EvaNotSupported(BaseException):"), written)
     // Each part raises with its first line, in order between what runs before and after it.
     val order = Seq("turtle.forward(10)", "_eva_not_supported(\"args\")", "_eva_not_supported(\"x +;\")", "turtle.forward(20)")
       .map(written.indexOf)
