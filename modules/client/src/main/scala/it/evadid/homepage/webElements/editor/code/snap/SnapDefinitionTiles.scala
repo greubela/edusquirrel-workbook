@@ -20,7 +20,7 @@ import SnapProjectRuntime.customBlockDefinitions
   *
   * In the live editor (`editable`) tiles fold and unfold by their toggles, `main` and the first [[OpenWhenShown]]
   * tiles open when a project is shown and a function added later opens at once. Snap's block editor dialog no longer
-  * opens for a shown function: "edit…" and new blocks reveal its tile instead. Neither tiles nor `main` can be
+  * opens for a shown function: a new block reveals its tile instead. Neither tiles nor `main` can be
   * dragged; loose scripts move freely within the storage area. Previews show every tile open, without toggles, and
   * every script in one column: `main`, the functions, then the loose scripts.
   */

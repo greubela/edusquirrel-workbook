@@ -5,8 +5,8 @@ import it.evadid.facades.{SnapJs, SnapPrototypePatch}
 import scala.scalajs.js
 import scala.util.control.NonFatal
 
-/** Keeps custom blocks editable although `noOwnBlocks` hides the palette's Make-a-Block button. The patch lives on
-  * Snap's prototypes, so it must be restored when the editor is released. `mountedEditor` is the last resort for
+/** Lets custom block definitions be duplicated and deleted although `noOwnBlocks` hides the palette's Make-a-Block
+  * button. The patch lives on Snap's prototypes, so it must be restored when the editor is released. `mountedEditor` is the last resort for
   * finding a block's IDE.
   */
 private[snap] final class SnapCustomBlockMenus(mountedEditor: () => Option[IDEMorph]):
@@ -22,10 +22,10 @@ private[snap] final class SnapCustomBlockMenus(mountedEditor: () => Option[IDEMo
 
   /**
     * `noOwnBlocks` hides the Make-a-Block button, but Snap reads the same flag to strip
-    * "edit..." and "delete block definition..." from a custom block's context menu
+    * "duplicate block definition..." and "delete block definition..." from a custom block's context menu
     * (`byob.js`, `CustomCommandBlockMorph.prototype.userMenu`). Clear it for the duration
-    * of `userMenu` only: the palette stays free of create UI while existing blocks remain
-    * editable. Each block kind keeps its own menu — they are not interchangeable.
+    * of `userMenu` only: the palette stays free of create UI while [[SnapInteractions]] decides which of
+    * these entries show. Each block kind keeps its own menu — they are not interchangeable.
     */
   def wrap(): Unit =
     customBlockPrototypes.foreach(proto => SnapPrototypePatch.wrap(proto, "userMenu", PatchKey)(withOwnBlocks))
