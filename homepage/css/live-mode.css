@@ -29,8 +29,6 @@
 .live-mode__classes { flex: 1 0 auto; }
 
 .live-mode__classes .uml-structure-selector {
-    flex-wrap: wrap;
-    overflow: visible;
     padding: var(--space-md) 0;
 }
 

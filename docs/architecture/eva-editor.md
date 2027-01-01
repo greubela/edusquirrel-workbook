@@ -77,7 +77,7 @@ each:
 | `CodeComponentEditorState`, `CodeComponentCommits` | Drafts and [commits](structure-editor-drafts-and-commits.md#commits); commit status; opening state (`opened`) |
 | `CodeComponentNavigation` | Mode and selection over the committed diagram (`Position` transitions); a selected function is the focus |
 | `CodeComponentSelection` | Focused module, what the editors show (`shown`), choices that commit first, renames |
-| `CodeComponentDiagram` | UML mode: `UmlStructureSelector` with library/unknown boxes, notes, flags, structure buttons |
+| `CodeComponentDiagram` | UML mode: `UmlStructureSelector` with library/unknown boxes, notes, flags, structure buttons, in a [`GraphPane`](graph-drawings.md) |
 | `CodeComponentControls` | Mode tabs, commit button, settings |
 | `ForeignModuleDialog` | Question about each module of another language (`EvaStateDialogs.moduleDialog`) |
 | `CodeComponentEvaTab` | Eva's Java and Python tabs |
