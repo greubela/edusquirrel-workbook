@@ -13,12 +13,14 @@ enum FractionalEditorMode derives ReadWriter {
 }
 
 /** The class diagram of a fractional code editor (its UML mode): whether it lists private members
-  * (attributes and methods) and whether its classes offer buttons that add classes and members. The diagram starts
-  * compact: public members only, without adding buttons; the user's settings page shows the rest.
+  * (attributes and methods), whether its classes offer buttons that add classes and members, and whether its library
+  * classes list every member, to look commands up, or only what the program uses. The diagram starts compact: public
+  * members only, without adding buttons, of libraries only what is used; the user's settings page shows the rest.
   */
 final case class UmlDisplayConfig(
     shouldShowPrivateMembers: Boolean = false,
-    showStructureButtons: Boolean = false
+    showStructureButtons: Boolean = false,
+    showUnusedLibraryMembers: Boolean = false
 ) derives ReadWriter
 
 /** Everything configurable in Eva's Java and Python structure editors: the selected view, the class diagram,

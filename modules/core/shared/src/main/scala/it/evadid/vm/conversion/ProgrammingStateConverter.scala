@@ -388,6 +388,12 @@ object ProgrammingStateConverter {
   def libraryUmlDiagram(language: ProgrammingLanguage, dependencies: Set[BeDependency]): UmlClassDiagram =
     ExternalUmlClasses.libraries(language, dependencies)
 
+  /** [[libraryUmlDiagram]] of `state`'s own dependencies with only the members its program uses
+    * ([[ExternalUmlClasses.used]]); a library it uses nothing of stays as a box without members.
+    */
+  def usedLibraryUmlDiagram(state: ProgrammingStateTextBased): UmlClassDiagram =
+    ExternalUmlClasses.used(state.associatedLanguage, state.availableDependencies, parse(state).toOption.fold(Set.empty)(SourceUses.paths))
+
   /** Read-only «unknown» boxes of what a program implies but nothing defines ([[ExternalUmlClasses.unknown]]). */
   def unknownUmlDiagram(unknown: BeUnknownDependency): UmlClassDiagram = ExternalUmlClasses.unknown(unknown)
 

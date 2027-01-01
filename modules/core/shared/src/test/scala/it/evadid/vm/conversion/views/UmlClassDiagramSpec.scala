@@ -1,10 +1,12 @@
 package it.evadid.vm.conversion.views
 
 import it.evadid.core.datastructures.language.AppLanguage.Java
-import it.evadid.core.datastructures.language.AppLanguage.Python
+import it.evadid.core.datastructures.language.AppLanguage.{ProgrammingLanguage, Python}
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.vm.uml.{UmlClassDiagram, UmlClassOrigin}
 import it.evadid.vm.analysis.ProgramAnalysis
+import it.evadid.vm.code.defining.BeDependency
+import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.state.ProgrammingStateTextBased
 import munit.FunSuite
@@ -99,5 +101,28 @@ class UmlClassDiagramSpec extends FunSuite {
 
     val diagram = ModuleCodeUmlDiagram(program.toPythonState).including(libraries)
     assertEquals(diagram.editable.classes.map(_.name), Seq("__main__"))
+  }
+
+  test("library boxes show only what the program uses, in whatever spelling, and stay while nothing is used") {
+    def used(language: ProgrammingLanguage, code: String, dependencies: BeDependency*) =
+      ProgrammingStateConverter.usedLibraryUmlDiagram(ProgrammingStateTextBased.fromRaw(code, language, dependencies.toSet))
+        .classes.map(value => value.name -> value.members.map(_.name).distinct)
+
+    val java =
+      """class Main {
+        |    static void forward(int steps) { }
+        |    public static void main(String[] args) {
+        |        for (String part : WorkbookHelper.characters(WorkbookHelper.readLine("?"))) {
+        |            System.out.println(WorkbookHelper.split(part, ",").get(0));
+        |        }
+        |        Turtle.fd(WorkbookHelper.randomBetween(1, 6));
+        |        forward(3);
+        |    }
+        |}""".stripMargin
+    assertEquals(used(Java, java, turtle, KnownDependencies.workbookHelper, system, KnownDependencies.fetchText).toMap, Map(
+      "Turtle" -> Seq("forward"), "WorkbookHelper" -> Seq("readLine", "randomBetween", "split", "characters"),
+      "System" -> Seq("out"), "PrintStream" -> Seq("println"), "Web" -> Nil))
+    assertEquals(used(Python, "from turtle import *\nfd(10)\nprint(xcor())\n", turtle, system), Seq("turtle" -> Seq("forward", "xcor"), "builtins" -> Seq("print")))
+    assertEquals(used(Python, "import turtle\nturtle.pu()\nRobot.schritt()\n", turtle, KnownDependencies.robot).toMap.get("turtle"), Some(Seq("penup")))
   }
 }

@@ -10,7 +10,7 @@ import it.evadid.workbook.session.user.UserConfig
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.editor.code.eva.CodeView
 import it.evadid.homepage.webElements.editor.code.eva.program.ProgrammingExecutionLabels
-import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfigVars.{flowchartShownVar, privateMembersShownVar, runnerVar, silentWarningsShownVar, structureButtonsShownVar}
+import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfigVars.{flowchartShownVar, privateMembersShownVar, runnerVar, silentWarningsShownVar, structureButtonsShownVar, unusedLibraryMembersShownVar}
 import it.evadid.evacuation.core.graphic.spritemap.SpriteMapResourceIdentifier
 import it.evadid.homepage.webElements.editor.config.EvacuationEditorConfigVars.{loopVar, playbackSpeedVar, spriteMapVar, strategyVar}
 import it.evadid.homepage.webElements.editor.abstractions.EditorSettings
@@ -103,6 +103,7 @@ final case class SettingsPage(fullInfo: FullInfo) {
       shown(text(InteractionEditorLabel.CodeComponentEditor("FlowchartGutter")), Some(text(WorkbookLabel.Settings("FlowchartHint"))), editors.flowchartShownVar),
       shown(text(InteractionEditorLabel.CodeComponentEditor("SilentWarnings")), Some(text(WorkbookLabel.Settings("SilentWarningsHint"))), editors.silentWarningsShownVar),
       shown(text(InteractionEditorLabel.ClassDiagram("PrivateMembers")), None, editors.privateMembersShownVar),
+      shown(text(InteractionEditorLabel.ClassDiagram("UnusedLibraryMembers")), Some(text(WorkbookLabel.Settings("UnusedLibraryMembersHint"))), editors.unusedLibraryMembersShownVar),
       shown(text(InteractionEditorLabel.ClassDiagram("StructureButtons")), None, editors.structureButtonsShownVar))
   }
 

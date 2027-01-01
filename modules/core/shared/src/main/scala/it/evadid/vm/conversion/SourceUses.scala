@@ -8,6 +8,18 @@ import it.evadid.vm.conversion.layer.{GenericAstElement, SourceSpan}
   * value are.
   */
 private[conversion] object SourceUses {
+  /** Every dotted path `parsed` uses, each once. */
+  def paths(parsed: ParsedProgram): Set[Seq[String]] = {
+    val trees = parsed.frontend.trees
+
+    def used(node: GenericAstElement): Vector[Seq[String]] = trees.use(node) match {
+      case Some((path, _, rest)) => path +: rest.toVector.flatMap(used)
+      case None => node.children.toVector.flatMap(used)
+    }
+
+    parsed.read.program.children.toVector.flatMap(used).toSet
+  }
+
   /** The uses of `paths` in `parsed`, parents before children, each with its path and span. */
   def of(parsed: ParsedProgram, paths: Set[Seq[String]]): Vector[(Seq[String], SourceSpan)] = {
     val trees = parsed.frontend.trees

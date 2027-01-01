@@ -181,6 +181,7 @@
   "Settings-NoPreference": "none",
   "Settings-FlowchartHint": "Also in code previews.",
   "Settings-SilentWarningsHint": "Also report rare differences from the language's behavior.",
+  "Settings-UnusedLibraryMembersHint": "Useful for looking commands up. When off, libraries show only what your program uses.",
   "Settings-Runner": "Run programs",
   "Settings-RunnerHint": "For Run, the green flags and the run after a change.",
   "Settings-BrowserHistory": "Browser (IndexedDB)",

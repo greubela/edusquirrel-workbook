@@ -181,6 +181,7 @@
   "Settings-NoPreference": "intet",
   "Settings-FlowchartHint": "Også i kodevisninger.",
   "Settings-SilentWarningsHint": "Meld også sjældne afvigelser fra sprogets adfærd.",
+  "Settings-UnusedLibraryMembersHint": "Godt til opslag. Når det er slået fra, viser biblioteker kun det, dit program bruger.",
   "Settings-Runner": "Kør programmer",
   "Settings-RunnerHint": "For Kør, de grønne flag og kørslen efter en ændring.",
   "Settings-BrowserHistory": "Browser (IndexedDB)",

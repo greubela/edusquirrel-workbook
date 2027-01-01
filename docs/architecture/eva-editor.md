@@ -109,7 +109,8 @@ each:
   (`foldKeymap`): CodeMirror decides what of a function folds (`CodeMirrorFocus.fold`).
 - **Diagram:** one UML model (`vm.uml`, `ProgrammingStateConverter.umlDiagram`) from the syntax tree
   as written; entries carry their `StructurePath` and a warning sign for conversion changes (`UmlClassDiagram.entityOf`);
-  «library» boxes from dependencies (`libraryUmlDiagram`), dashed «unknown» boxes from the analysis
+  «library» boxes from dependencies, with the members the program uses (`usedLibraryUmlDiagram`) or, by the user's
+  setting `showUnusedLibraryMembers`, all (`libraryUmlDiagram`); dashed «unknown» boxes from the analysis
   (`unknownUmlDiagram`).
 - **Green flags:** each [main method](programming-conversions.md#main-methods) has a flag in its diagram row
   (`UmlStructureSelector.MainFlags`, the accessible one) and in the gutter (`CodeMirrorEditor.RunFlag`). A click

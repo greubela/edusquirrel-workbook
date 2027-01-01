@@ -210,6 +210,7 @@
   "BlockEditor-InvalidDate": "Gib ein Datum als JJJJ-MM-TT ein.",
   "BlockEditor-InvalidAnyValue": "Gib einen gültigen Wert ein.",
   "ClassDiagram-PrivateMembers": "Private Elemente im Klassendiagramm",
+  "ClassDiagram-UnusedLibraryMembers": "Alle Befehle der Bibliotheken im Klassendiagramm",
   "ClassDiagram-StructureButtons": "Schaltflächen zum Hinzufügen und Entfernen von Klassen und Elementen",
   "JavaEditor-Navigation": "Java-Klassen und -Elemente",
   "ClassDiagram-Title": "Klassendiagramm",

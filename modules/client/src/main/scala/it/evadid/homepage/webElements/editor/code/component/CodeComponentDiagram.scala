@@ -38,8 +38,10 @@ final class CodeComponentDiagram(
     /** Functions the exercise locks ([[it.evadid.workbook.interactions.programming.AllowedChanges]]): no action changes them. */
     locked: UmlEntityKey => Boolean = _ => false) {
   private val model = state.map(_.diagram)
-  /** The «library» boxes of the answer's own dependencies. */
-  private val libraryClasses = state.map(_.availableDependencies).distinct.map(ProgrammingStateConverter.libraryUmlDiagram(language, _))
+  /** The «library» boxes of the answer's own dependencies: every member, or those the program uses, drafts included. */
+  private val libraryClasses = umlConfig.map(_.showUnusedLibraryMembers).distinct.flatMapSwitch(all =>
+    if all then state.map(_.availableDependencies).distinct.map(ProgrammingStateConverter.libraryUmlDiagram(language, _))
+    else state.map(_.whole).distinct.map(ProgrammingStateConverter.usedLibraryUmlDiagram))
   private val structureButtonsShown = umlConfig.map(_.showStructureButtons).distinct
 
   /** Whether the program has no class or module code to choose, which only adding a class changes. */

@@ -174,7 +174,8 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
   test("the modules a program depends on are read-only boxes; what it implies follows in unknown boxes of the analysis") {
     val state = Var(ProgrammingStateTextBased.fromRaw("import turtle\nturtle.forward(10)\nturtle.spin(2)\nfoo.bar(3)\n", Python,
       Set(KnownDependencies.turtle)))
-    val component = editor(state,
+    val config = Var(FractionalCodeEditorConfig(FractionalEditorMode.Uml))
+    val component = editor(state, config = config,
       analyzer = it.evadid.homepage.control.analysis.LocalWorker.analyzer())
     mountedAsync(view(component)) { root =>
       def boxes(name: String) = classes(root).filter(_.getAttribute("data-uml-class") == name)
@@ -186,7 +187,12 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
         val unknown = boxes("turtle")(1)
         assert(library.classList.contains("uml-class--library"))
         assertEquals(library.querySelector(".uml-class__stereotype").textContent, "«" + InteractionEditorTexts.english("classdiagram-libraryclass") + "»")
-        assert(all(library, ".uml-entry").exists(_.textContent == "+forward(distance)"))
+
+        def members = all(library, ".uml-class__member").map(_.textContent)
+
+        assertEquals(members, List("+forward(distance)"), "only what the program uses")
+        config.update(_.copy(umlConfig = UmlDisplayConfig(showUnusedLibraryMembers = true)))
+        assert(members.contains("+penup()"), members)
         assertEquals(all(library, ".uml-entry--implied").size, 0)
         assertEquals(all(library, "button.uml-entry").size, 0)
         assert(unknown.classList.contains("uml-class--unknown"))

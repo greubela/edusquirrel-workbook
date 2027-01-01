@@ -181,6 +181,7 @@
   "Settings-NoPreference": "keine",
   "Settings-FlowchartHint": "Auch in Code-Vorschauen.",
   "Settings-SilentWarningsHint": "Auch seltene Abweichungen vom Verhalten der Sprache melden.",
+  "Settings-UnusedLibraryMembersHint": "Gut zum Nachschlagen. Ausgeschaltet zeigen Bibliotheken nur, was dein Programm benutzt.",
   "Settings-Runner": "Programme ausführen",
   "Settings-RunnerHint": "Für Ausführen, die grünen Flaggen und den Lauf nach einer Änderung.",
   "Settings-BrowserHistory": "Browser (IndexedDB)",

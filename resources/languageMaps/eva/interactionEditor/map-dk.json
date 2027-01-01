@@ -210,6 +210,7 @@
   "BlockEditor-InvalidDate": "Indtast en dato som ÅÅÅÅ-MM-DD.",
   "BlockEditor-InvalidAnyValue": "Indtast en gyldig værdi.",
   "ClassDiagram-PrivateMembers": "Private medlemmer i klassediagrammet",
+  "ClassDiagram-UnusedLibraryMembers": "Alle bibliotekskommandoer i klassediagrammet",
   "ClassDiagram-StructureButtons": "Knapper til at tilføje og fjerne klasser og medlemmer",
   "JavaEditor-Navigation": "Java-klasser og -medlemmer",
   "ClassDiagram-Title": "Klassediagram",

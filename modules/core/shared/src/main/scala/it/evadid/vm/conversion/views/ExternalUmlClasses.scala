@@ -2,8 +2,9 @@ package it.evadid.vm.conversion.views
 
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.uml.*
-import it.evadid.vm.code.defining.{BeDefineClass, BeDependency, BeUnknownDependency}
+import it.evadid.vm.code.defining.{BeDefineClass, BeDependency, BeFunctionKind, BeUnknownDependency}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.vm.conversion.intrinsics.IntrinsicSpellings
 import it.evadid.vm.types.BeDataType
 
 /** Read-only boxes of what a program uses without defining it, as two separate diagrams: the `Library` boxes of the
@@ -17,6 +18,37 @@ private[conversion] object ExternalUmlClasses {
     */
   def libraries(language: ProgrammingLanguage, dependencies: Set[BeDependency]): UmlClassDiagram =
     UmlClassDiagram(merged(KnownDependencies.all.filter(dependencies.contains).flatMap(LibraryUmlClasses(language, _))))
+
+  /** The boxes of [[libraries]] with only the members a program using `paths` ([[it.evadid.vm.conversion.SourceUses]])
+    * uses. A path starting at a box names its member, and what follows, members of the boxes that one leads to
+    * (`System.out.println`: `out` and `println`); a single name is a function of a Python module. Another spelling of a
+    * library's function (`Turtle.fd`) uses the member it means. A constant read by its name alone (Python's `pi`) is not
+    * found.
+    */
+  def used(language: ProgrammingLanguage, dependencies: Set[BeDependency], paths: Set[Seq[String]]): UmlClassDiagram = {
+    val all = libraries(language, dependencies)
+    val modules = dependencies.flatMap(KnownDependencies.api(_, language)).flatMap(_.module)
+    val written = paths ++ paths.flatMap(canonical(language, _))
+
+    def uses(box: UmlClass, member: UmlMember) = written.exists {
+      case Seq(name) => modules(box.name) && name == member.name
+      case Seq(owner, name, further*) => (owner == box.name && name == member.name) ||
+        (further.contains(member.name) && all.classes.exists(_.name == owner))
+      case _ => false
+    }
+
+    all.copy(classes = all.classes.map(box => box.copy(attributes = box.attributes.filter(uses(box, _)), functions = box.functions.filter(uses(box, _)))))
+  }
+
+  /** How `language` writes the library function `path` names in any spelling. */
+  private def canonical(language: ProgrammingLanguage, path: Seq[String]): Option[Seq[String]] =
+    IntrinsicSpellings.named(path.mkString(".")).flatMap(_.definition).flatMap { function =>
+      function.kind match {
+        case BeFunctionKind.StaticMethod(owner, _) =>
+          IntrinsicSpellings.spelling(language, Seq(owner.name.universalInterpretation(), function.universalName), function.inputs.size)
+        case _ => None
+      }
+    }
 
   /** The classes `unknown` implies, one box per name. */
   def unknown(unknown: BeUnknownDependency): UmlClassDiagram =
