@@ -6,7 +6,7 @@ import it.evadid.workbook.elements.structure.WorkbookLevel
 import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.core.datastructures.language.AppLanguage.English
-import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapContentId}
+import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapContentId, MessageText}
 import it.evadid.workbook.elements.DrawingSource.TargetOf
 import it.evadid.workbook.elements.structure.ExerciseSelection.Choice
 import it.evadid.workbook.elements.structure.Workbook.WorkbookMetadata
@@ -24,11 +24,11 @@ import munit.FunSuite
 class ExerciseSelectionSpec extends FunSuite {
   private def title(id: String) = LanguageMapContentId(s"test/$id")
 
-  private def shape(id: String) = Choice(title(id),
+  private def shape(id: String) = Choice(MessageText.Entry(title(id)),
     ProgrammingExercise.recreateTurtleShape(ElementId(id), ProgrammingState.fromRaw("forward(10)", Python), ShapeTarget.Drawing(TurtleGraphic.TurtleGraphicSvgString("M0,0 L10,0"))))
 
   private val shapes = ExerciseSelection(ElementId("shapes"), title("shapes"), 2, Seq(shape("a"), shape("b"), shape("c")))
-  private val deepening = ExerciseSelection(ElementId("more"), title("more"), 0, Seq(shape("d"), Choice(title("free"), ProgrammingExercise.free(ElementId("free")))))
+  private val deepening = ExerciseSelection(ElementId("more"), title("more"), 0, Seq(shape("d"), Choice(MessageText.Entry(title("free")), ProgrammingExercise.free(ElementId("free")))))
   private val box = ExerciseContainer(ElementId("box"), title("box"), Seq(TextInteraction(ElementId("text"))))
   private val section = WorkbookSection(ElementId("main"), WorkbookSectionMetadata(title("main")), Seq(box, shapes, deepening))
   private val workbook = Workbook(WorkbookId("selection"), WorkbookMetadata(Set.empty, Set.empty, title("workbook"), LanguageConfig(List(English))), List(section))
@@ -63,6 +63,6 @@ class ExerciseSelectionSpec extends FunSuite {
     intercept[IllegalArgumentException](ExerciseSelection(ElementId("none"), title("none"), 0, Seq.empty))
     intercept[IllegalArgumentException](ExerciseSelection(ElementId("too-many"), title("x"), 2, Seq(shape("e"))))
     intercept[IllegalArgumentException](ExerciseSelection(ElementId("read-only"), title("x"), 1,
-      Seq(Choice(title("explore"), ProgrammingExercise.exploreProject(ElementId("explore"), "x.xml")))))
+      Seq(Choice(MessageText.Entry(title("explore")), ProgrammingExercise.exploreProject(ElementId("explore"), "x.xml")))))
   }
 }

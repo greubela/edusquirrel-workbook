@@ -1,13 +1,48 @@
 {
+  "introIronManTitle": "AWS in the Iron Man scene",
+  "introSlaughterbotsTitle": "AWS in the short film “Slaughterbots”",
+  "introCompareTitle": "The two videos compared",
+  "introPositionTitle": "Your first assessment",
+  "dataModelTitle": "An AI model of your own",
+  "dataTrainTitle": "Training and testing the model",
+  "dataFoolTitle": "Deceptions and good training data",
+  "dataScenariosTitle": "Consequences of unrepresentative training data",
+  "dataOverfittingTitle": "Training progress and overfitting",
+  "effectVideoTitle": "What a neural network is",
+  "effectGreyscaleTitle": "A network for shades of grey",
+  "effectNeuronsTitle": "The meaning of the neurons in the network",
+  "effectErrorTitle": "From the error to training",
+  "effectDataTitle": "Epochs, training images and test images",
+  "effectFactorsTitle": "Factors in the effectiveness of an AWS",
+  "effectFlagsTitle": "Noisy flags (extra task)",
+  "transparencyReasonsTitle": "Reasons for a classification",
+  "transparencyWrongTitle": "Right result, wrong reason",
+  "transparencyHansTitle": "Clever Hans",
+  "transparencyFacesTitle": "Clever Hans tricks and stereotypes",
+  "transparencyLearningTitle": "Clever Hans and overfitting in the learning process",
+  "transparencyDroneTitle": "The use of transparent reasons",
+  "neutralityProposalBoxTitle": "Your proposal for a neutral AWS",
+  "neutralityTroopsBoxTitle": "The US troops in the Second Gulf War",
+  "neutralityContradictionsBoxTitle": "Two contradictory accounts",
+  "neutralityCompareTitle": "Soldiers and your AWS compared",
+  "neutralityPositionTitle": "Is your AWS more neutral?",
+  "situationProcedureTitle": "What the AWS does next",
+  "situationSaliencyTitle": "What the AWS sees",
+  "situationFactsTitle": "What the ground troops have to recognize",
+  "situationEmotionsTitle": "The role of emotions",
+  "situationIsotropyProblemTitle": "Isotropy as a problem for the AWS",
+  "situationCompareTitle": "Understanding of the situation compared",
+  "situationImprovedBoxTitle": "Your improved proposal",
+  "objectivityHierarchyTitle": "Criteria for an objective AWS",
+  "objectivityEffectivenessBoxTitle": "Effectiveness compared",
+  "objectivityNeutralityBoxTitle": "Neutrality compared",
+  "objectivityJudgementTitle": "Your judgement on objectivity",
+  "responsibilityArgumentTitle": "The argument put to the test",
+  "responsibilityDevelopersTaskTitle": "The developers' responsibility",
+  "responsibilityOperatorTaskTitle": "The operator's responsibility",
+  "responsibilityAwsTaskTitle": "The responsibility of the AWS",
+  "responsibilityJudgementTitle": "Your judgement on responsibility",
   "title": "Are autonomous weapon systems more objective than human soldiers?",
-  "task1": "Task 1",
-  "task2": "Task 2",
-  "task3": "Task 3",
-  "task4": "Task 4",
-  "task5": "Task 5",
-  "task6": "Task 6",
-  "task7": "Task 7",
-  "extraTask": "Extra task",
   "solutionTitle": "Solution sketch",
   "scenarioTitle": "Scenario",
   "nr": "No.",
@@ -469,6 +504,7 @@
   "neutralityProposalSolution": {
     "markdown": "e.g. 5 from the following list:\n\n**Deployment**\n- A human supervises all decisions to kill or destroy.\n- The AWS proposes and a human must confirm OR at least has the possibility to object.\n- avoid civilian environments (deployment only on the high seas or in uninhabited places)\n- define a limited area of operation\n- reconnoitre concrete targets beforehand and have them confirmed by humans, so that targets only need to be confirmed during the operation\n\n**Implementation/design**\n- The reasons for every decision to kill or destroy must be transparent and comprehensible, e.g. a saliency map with the most telling true-positive and false-positive pictures.\n- An ethics module fed with all common stereotypes checks whether the decision in the current situation could be compromised by stereotypes → it is not carried out unless a human actively overrides the AWS’s command.\n- much effort for good reconnaissance: flying closer for close-ups, exhausting technical possibilities, especially using information from databases, infrared etc.\n- use force only with extremely high prediction values or explicit selection by humans\n- gather many possible difficult combat situations from experts and take them into account in the design"
   },
+  "neutralitySurveyLeadTitle": "How neutral are soldiers?",
   "neutralitySurveyLead": {
     "markdown": "To find out whether an AWS is more neutral than human soldiers, you first need information about the neutrality of human soldiers. Here, as an example, are the results of a much-cited survey by the US military:"
   },
@@ -613,11 +649,12 @@
   "objectivityHierarchySolution": {
     "markdown": "Objectivity requires:\n- **effectiveness** in distinguishing between enemy soldiers and civilians → objective establishment of facts\n  - representative training data\n  - good training\n  - understanding situations\n- **neutrality** (impartiality)\n  - which requires transparency"
   },
+  "objectivityQuestionsTitle": "Two sub-questions",
   "objectivityQuestions": {
     "markdown": "So to answer whether AWS are more objective than human soldiers, you have to answer two sub-questions:\n\n1. Are AWS more effective than human soldiers?\n2. Are AWS more neutral than human soldiers?"
   },
   "objectivityEffectivenessA": {
-    "markdown": "a) **Discuss** in bullet points the strengths and weaknesses of AWS and human soldiers regarding effectiveness. Follow the sub-points of effectiveness from the hierarchy in task 1."
+    "markdown": "a) **Discuss** in bullet points the strengths and weaknesses of AWS and human soldiers regarding effectiveness. Follow the sub-points of effectiveness from the hierarchy in task 6.1."
   },
   "objectivityEffectivenessTitle": "Effectiveness: strengths and weaknesses",
   "awsMoreEffective": "AWS more effective",
@@ -703,12 +740,13 @@
     "markdown": "a)\n- P3a → Doubts would not be convincing, at least with the current state of technology.\n- P3b → seems rather convincing\n- P3c → analogous to P1d: guilt can be distinguished from moral responsibility; the AWS could bear moral responsibility because it acted autonomously and was causally responsible for the war crime, without being guilty; but then attributing guilt instead of responsibility becomes problematic: this does not solve the problem, it only shifts it\n\nb) will probably be accepted"
   },
   "responsibilityJudgement": {
-    "markdown": "**Assess** who could bear the responsibility for the war crime of killing soldiers who had surrendered. Include the premises from tasks 2–4 that are decisive for your judgement."
+    "markdown": "**Assess** who could bear the responsibility for the war crime of killing soldiers who had surrendered. Include the premises from tasks 7.2–7.4 that are decisive for your judgement."
   },
   "responsibilityJudgementSolution": {
     "markdown": "Individual solution, each with the concrete premises attacked, based on the solution of 2.–4.:\n\n- Option 1: one of the 2 parties is responsible/guilty: developers or officer.\n- Option 2: several parties are guilty, responsibility is divided depending on the situation: developers only if the error is not within the range stated beforehand; officer.\n- Option 3: another party is responsible/guilty, e.g. the government that allows/tolerates the deployment of AWS.\n- Option 4: no one can be held morally responsible/guilty → AWS should probably not be deployed."
   },
   "outlookTitle": "Outlook on further ethical debates",
+  "outlookBoxTitle": "Food for thought",
   "outlook": {
     "markdown": "**Prevent an arms race over AWS – a danger to global security:** disarming strikes against tactical nuclear weapons (cf. J. Altmann 2019) and aircraft carriers possible (cf. Hans Krech, drone expert and reserve captain, 2023 in a ZDF interview)\n\n> “And the ability to design that in from the start […] Over time, one will certainly learn how to optimise the thresholds, so to speak. So that in the end one is not just the good guy who then loses every automated battle. […] But how one maintains one’s standards under international law and also one’s ethical standards in doing so.” (Michael Schöllhorn of the arms company Airbus Defence and Space, 2023 in a ZDF interview)\n\n**AWS – an unfeeling weapon for systematic mass destruction?** Never again disobedience to orders. What does that remind you of …? (cf. Renic & Schwarz 2023)\n\n**No more war dead!** AWS on both sides for ideal warfare!!! (cf. Madock 2025)\n\n**Our soldiers protect us, but who protects the body and soul of our soldiers?** (cf. Burri 2017)\n\n> “And one has to bear in mind that an artificial intelligence that then controls these drone swarms does not see people as people but as data patterns. And such systems know no scruples, for example. […] Or if an error creeps into one drone, for example, is it transferred to the whole swarm?” (Thomas Küchenmeister of the Stop Killer Robots campaign, 2023 in a ZDF interview)\n\n**Sources**\n\n- Altmann, Jürgen (2019): Stellungnahme zur öffentlichen Sitzung des Unterausschusses Abrüstung, Rüstungskontrolle und Nichtverbreitung des Deutschen Bundestages am 6. November 2019, Experimentelle Physik III, Technische Universität Dortmund.\n- Burri, Susanne (2017): What Is the Moral Problem with Killer Robots?, in: Strawser, Jay (ed.)/Jenkins, Ryan (ed.)/Robillard, Michael (ed.), Who Should Die? The Ethics of Killing in War, Oxford: Oxford University Press, pp. 163–185.\n- Madock, Jack (2025): Robot warfare: the (im)permissibility of autonomous weapons systems, in: AI & Ethics, 5(3), pp. 2409–2417.\n- Renic, Neil/Schwarz, Elke (2023): Crimes of Dispassion: Autonomous Weapons and the Moral Challenge of Systematic Killing, in: Ethics & International Affairs, 37(3), pp. 321–343.\n- ZDF (27.07.2023): [Autonome Kriegsmaschinen: Wo Drohnen mit Künstlicher Intelligenz im Einsatz sind](https://www.youtube.com/watch?v=XbKemARz8vo)."
   }
