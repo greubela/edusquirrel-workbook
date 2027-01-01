@@ -195,7 +195,7 @@ final class SubmissionReviewPage(fullInfo: FullInfo) extends HtmlAppElement {
     })
   )
 
-  private val domElement = SitePage(fullInfo, None, SiteRoute.Catalogue.href, SitePage.label(fullInfo, "back"), label(Labels.Title), Nil, div(
+  private val domElement = SitePage(fullInfo, None, Some(SitePage.toCatalogue(fullInfo)), label(Labels.Title), Nil, div(
     cls := "submission-review",
     header,
     navigation,

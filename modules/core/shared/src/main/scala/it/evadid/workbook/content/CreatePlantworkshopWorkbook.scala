@@ -199,11 +199,11 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
       written: ProgrammingExerciseStage): LevelVariants =
     LevelVariants(ElementId(id), Seq(
       LevelVariants.Variant(WorkbookLevel.Entry, ExerciseContainer(ElementId(s"$id-order"), orderTitle, List(
-        LabeledWorkbookElement.text(ElementId(s"$id-order-instructions"), key("instructionTitle"), instruction, TaskLabel),
+        LabeledWorkbookElement.text(ElementId(s"$id-order-instructions"), SharedHeadings.task, instruction, TaskLabel),
         CollapsibleInstructionElement(ElementId(s"$id-order-hint"), key("reorderHintTitle"), orderHint),
         reorder))),
       LevelVariants.Variant(WorkbookLevel.Advanced, ExerciseContainer(ElementId(s"$id-write"), key("codeWriteTitle"), List(
-        LabeledWorkbookElement.text(ElementId(s"$id-write-instructions"), key("instructionTitle"), written.instructionText, TaskLabel),
+        LabeledWorkbookElement.text(ElementId(s"$id-write-instructions"), SharedHeadings.task, written.instructionText, TaskLabel),
         written)))))
 
   /** The section's download per level, each button enabled once its level's part is solved
@@ -433,7 +433,7 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
 
     val wiringPhaseBContainer = ExerciseContainer(ElementId("wiring-pump-hoses"), key("section4WiringPhaseBTitle"),
       List(
-        LabeledWorkbookElement.text(ElementId("wiring-pump-hoses-instructions"), key("instructionTitle"), key("section4WiringPhaseBHint"), TaskLabel),
+        LabeledWorkbookElement.text(ElementId("wiring-pump-hoses-instructions"), SharedHeadings.task, key("section4WiringPhaseBHint"), TaskLabel),
         wiringSlideshowPhaseB
       )
     )

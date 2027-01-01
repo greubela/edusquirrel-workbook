@@ -1,6 +1,6 @@
 package it.evadid.workbook.content
 
-import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.core.datastructures.language.MessageText
 import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookId, WorkbookInteractionElement}
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import it.evadid.workbook.interactions.evacuation.{EvacuationConstructFloorInteraction, EvacuationFlowInteraction, EvacuationSimulationInteraction}
@@ -44,9 +44,14 @@ object SingleExercise {
   val WorkbookParameter = "workbook"
   val ExerciseParameter = "exercise"
 
-  final case class Address(editor: SiteEditor, workbook: String, exerciseId: ElementId) {
+  /** The query parameter that hides the link back to the workbook with the value `false`. */
+  val ShowsWorkbookParameter = "showsWorkbook"
+
+  /** Where an exercise opens on its own; its page leads back to its workbook if it `showsWorkbook`. */
+  final case class Address(editor: SiteEditor, workbook: String, exerciseId: ElementId, showsWorkbook: Boolean = true) {
     /** The editor's page query for this exercise; ids consist of letters, digits and `-`, so they need no escaping. */
-    def query: String = s"?$WorkbookParameter=$workbook&$ExerciseParameter=${exerciseId.text}"
+    def query: String = s"?$WorkbookParameter=$workbook&$ExerciseParameter=${exerciseId.text}" +
+      (if showsWorkbook then "" else s"&$ShowsWorkbookParameter=false")
 
     /** The editor's page with this exercise, relative to the site's root: the one place that builds the link to it. */
     def href: String = SiteRoute.Editor(editor).href + query
@@ -60,15 +65,15 @@ object SingleExercise {
       for {
         workbook <- parameter(WorkbookParameter).map(_.trim).filter(_.nonEmpty)
         exercise <- parameter(ExerciseParameter).map(_.trim).filter(_.nonEmpty)
-      } yield Address(editor, workbook, ElementId(exercise))
+      } yield Address(editor, workbook, ElementId(exercise), !parameter(ShowsWorkbookParameter).contains("false"))
   }
 
   /** The exercise found for `address`: its workbook and what names it there (`title`): the title of its card in a
     * selection (`ExerciseSelection`), else of the section holding it.
     */
-  final case class Found(address: Address, workbook: AllWorkbookInfo, title: LanguageMapContentId, exercise: Opened) {
-    /** The page leading back from the exercise: its workbook's. */
-    def page: SiteRoute = SiteRoute.Workbook(address.workbook)
+  final case class Found(address: Address, workbook: AllWorkbookInfo, title: MessageText, exercise: Opened) {
+    /** The page leading back from the exercise, if it leads back: its workbook's. */
+    def page: Option[SiteRoute] = Option.when(address.showsWorkbook)(SiteRoute.Workbook(address.workbook))
   }
 
   /** The address of `exercise` in the workbook whose own id is `workbookId`, if it opens on its own. */
@@ -80,7 +85,7 @@ object SingleExercise {
     WorkbookRegister.named(address.workbook).flatMap { factory =>
       val info = factory.createEverything
       exerciseIn(info.loadedWorkbook, address).map { (section, exercise) =>
-        Found(address, info, section.choiceOf(exercise.interaction).fold(section.metadata.sectionTitle)(_._2.title), exercise)
+        Found(address, info, section.choiceOf(exercise.interaction).fold(MessageText.Entry(section.metadata.sectionTitle))(_._2.title), exercise)
       }
     }
 

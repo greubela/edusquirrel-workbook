@@ -6,7 +6,7 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.info.interaction.ProgressStyle.cssClass
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.HtmlAppElement
-import it.evadid.homepage.webElements.basic.UiIcon
+import it.evadid.homepage.webElements.basic.{PreviewTurns, UiIcon}
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.AtomarLineRendering
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.SectionMenu
 import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.DerivedContentView
@@ -17,6 +17,8 @@ import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.workbook.elements.structure.ExerciseSelection
 import it.evadid.workbook.reports.InteractionProgress
 import it.evadid.workbook.sync.UpdateImportance
+
+import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 
 /** An exercise selection ([[ExerciseSelection]], docs/architecture/exercise-selection.md): the box's title with its number, the goal
   * line and a gallery of cards, one per exercise. A card shows the exercise's preview
@@ -50,17 +52,28 @@ object HtmlExerciseSelectionRenderer extends HtmlRenderFactory[ExerciseSelection
     }
   }
 
+  /** The preview of `choice`, made in idle time while its card is in sight ([[PreviewTurns.idleTurnFor]]): a sample
+    * solution runs for it on the page's one shared worker, where the runs of a whole gallery would delay the previews in
+    * sight and the checks of an opened exercise.
+    */
+  private def preview(fullInfo: FullInfo, choice: ExerciseSelection.Choice, name: Signal[String]): Element = {
+    val exercise = choice.exercise
+    val itsTurn = Var(false)
+    // Only the card takes clicks: its inert preview stays an image and off the keyboard's path.
+    div(cls := "exercise-selection__preview", htmlAttr("inert", BooleanAsAttrPresenceCodec) := true,
+      onMountCallback(context => PreviewTurns.idleTurnFor(context.thisNode.ref, context.owner).foreach(_ => itsTurn.set(true))),
+      child.maybe <-- itsTurn.signal.map(if _ then choice.preview.map(content => DerivedContentView(
+        DerivedContentView.Sources(fullInfo, Some(exercise -> fullInfo.interactions.answerSignal(exercise))), content.view, name)) else None))
+  }
+
   /** The card of `choice`: its preview and, below, a button with its title and progress; anywhere on it opens Eva. */
   private def card(fullInfo: FullInfo, choice: ExerciseSelection.Choice, progress: Signal[InteractionProgress]): Element = {
     val exercise = choice.exercise
-    val name = fullInfo.signals.textSignal(choice.title)
+    val name = fullInfo.signals.messageSignal(choice.title)
     val open = () => fullInfo.displayControl.setFullscreen(
       HtmlProgrammingExerciseRenderer.editor(fullInfo, exercise, fullInfo.interactions.boundVar(exercise, UpdateImportance.MAJOR)))
     div(cls := "exercise-selection__card", cls <-- progress.map(_.cssClass.toSeq), dataAttr("element-id") := exercise.elementId.text,
-      // Only the card takes clicks: its inert preview stays an image and off the keyboard's path.
-      div(cls := "exercise-selection__preview", htmlAttr("inert", BooleanAsAttrPresenceCodec) := true,
-        choice.preview.map(content => DerivedContentView(
-          DerivedContentView.Sources(fullInfo, Some(exercise -> fullInfo.interactions.answerSignal(exercise))), content.view, name))),
+      preview(fullInfo, choice, name),
       button(typ := "button", cls := "exercise-selection__open",
         title <-- label(fullInfo, WorkbookLabel.ExerciseSelection("Open")),
         span(cls := "exercise-selection__title", child.text <-- name),
