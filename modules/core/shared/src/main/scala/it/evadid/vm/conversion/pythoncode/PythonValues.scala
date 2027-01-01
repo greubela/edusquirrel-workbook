@@ -18,10 +18,16 @@ import it.evadid.vm.naming.{BeEntityName, NamingStyle, SourceNames}
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference, StringLiteral}
 
 /** What the writer knows where it writes: the names annotated so far in the current scope (a variable's type hint is
-  * written once) and the static attributes of the class being written (annotated `ClassVar[T]`).
+  * written once), the static attributes of the class being written (annotated `ClassVar[T]`) and the classes
+  * that do not exist yet when Python evaluates a hint here (`later`: the class being written and those after it; none
+  * in a function's body, whose hints are not evaluated).
   */
-private[pythoncode] final case class PythonScope(declared: Set[String], classVariables: Set[BeDefineAttribute], returnType: Option[BeDataType] = None) {
+private[pythoncode] final case class PythonScope(declared: Set[String], classVariables: Set[BeDefineAttribute], returnType: Option[BeDataType] = None,
+    later: Set[String] = Set.empty) {
   def declaring(name: String): PythonScope = copy(declared = declared + name)
+
+  /** This scope after the class `name` is defined. */
+  def defining(name: BeEntityName): PythonScope = copy(later = later - name.universalInterpretation())
 }
 
 /** How Python spells the program's names: entities in the human language (snake case), types and classes. `classes`
@@ -45,8 +51,12 @@ private[pythoncode] final class PythonNames(humanLanguage: HumanLanguage, classe
 
   def typeName(dataType: BeDataType): String = dataType.formatTypeForDisplay.getInLanguage(Python)
 
-  /** A variable as a parameter names it with its hint: `count: int`. */
-  def typed(variable: BeDefineVariable): String = s"${entityName(variable.name)}: ${typeName(variable.variableType)}"
+  /** A variable as a parameter names it with its hint: `count: int`; in no `scope`, for a message, every class exists. */
+  def typed(variable: BeDefineVariable, scope: PythonScope = PythonScope(Set.empty, Set.empty)): String = s"${entityName(variable.name)}: ${hint(variable.variableType, scope)}"
+
+  /** `dataType` as a type hint, quoted where it names a class that does not exist yet: `next: "Node"`. */
+  def hint(dataType: BeDataType, scope: PythonScope): String =
+    if dataType.classes.exists(name => scope.later(name.universalInterpretation())) then StringLiteral.quote(typeName(dataType)) else typeName(dataType)
 
   def className(name: BeEntityName): String = typeName(BeDataType.ClassType(name))
 

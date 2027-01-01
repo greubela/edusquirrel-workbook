@@ -48,6 +48,12 @@ class JavaObjectConversionSpec extends FunSuite {
     assert(python.contains("return self.value"), python)
   }
 
+  test("a field without a value starts with Java's own where the constructor does not set it first") {
+    val code = "class Box { int width; int area; int read; boolean open; String label; Box next; Box(int w) { width = w; area = width * 2; read = read + 1; label = \"b\"; } }"
+    val python = ProgrammingState.fromRaw(code, Java).toPythonCode
+    Seq("    width: int\n", "    area: int\n", "    read: int = 0\n", "    open: bool = False\n", "    next: \"Box\" = None\n").foreach(line => assert(python.contains(line), clues(line, python)))
+  }
+
   test("Java keyword translation does not rewrite literals") {
     val code = "class Label { String text() { return \"true false null this new\"; } }"
     assert(ProgrammingState.fromRaw(code, Java).toPythonCode.contains("\"true false null this new\""))

@@ -6,7 +6,7 @@ import it.evadid.vm.conversion.intrinsics.TextIntrinsics
 import it.evadid.vm.conversion.neutral.*
 import it.evadid.vm.conversion.{ReadLanguageProfile, SourceSyntax}
 import it.evadid.vm.conversion.snapcode.SnapProfile
-import it.evadid.vm.conversion.intrinsics.{CoreLibrary, IntrinsicSpellings, ListIntrinsics, TypedUse}
+import it.evadid.vm.conversion.intrinsics.{CoreLibrary, EmptyCheck, IntrinsicSpellings, ListIntrinsics, TypedUse}
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.core.datastructures.language.LanguageMap
@@ -282,7 +282,7 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
         case E.Call(Seq(name), _) => name
         case E.Construct(name, _) => name
       }.flatMap(context.lookupClass).map(owner => BeDataType.ClassType(owner.name))
-      val fieldType = field.typeHint.map(dataType).orElse(constructed).orElse(value.map(run => inferredType(run._1))).getOrElse(BeDataType.AnyType)
+      val fieldType = field.typeHint.map(dataType).orElse(constructed).orElse(value.map(run => inferredType(run._1)).filter(_ != BeDataType.Unit)).getOrElse(BeDataType.AnyType)
       val initial = Option.when(field.initial.nonEmpty)(value).flatten
       val reported = typeReported(definition.name, field, fieldType, done.exists(_.signature.name.universalInterpretation() ==
         BeEntityName.fromCodeString(field.name).universalInterpretation()), sources)
@@ -375,8 +375,8 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
   private val forms = profile.writtenForms
 
   /** `sources` with what [[ParsedTypeInference]] typed in the top-level statement `read` (as `typed`) reported as written
-    * with the types the source leaves out: functions' parameters and results ([[WrittenForms.signatureTyped]]) and
-    * variables at their first assignment ([[WrittenForms.variableTyped]]).
+    * with the types the source leaves out: functions' parameters and results ([[WrittenForms.signatureTyped]]),
+    * variables at their first assignment ([[WrittenForms.variableTyped]]) and attributes ([[WrittenForms.attributeTyped]]).
     */
   private[binding] def typesReported(read: NeutralStatement, typed: NeutralStatement, sources: ParsedSources): ParsedSources = {
     def reported(sources: ParsedSources, function: (S.FunctionDef, S.FunctionDef)): ParsedSources = function match {
@@ -413,7 +413,15 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
       case (source: S.ClassDef, inferred: S.ClassDef) => source.methods.zip(inferred.methods).foldLeft(sources)(reported)
       case _ => sources
     }
-    variables(signatures, read -> typed)
+    val attributes = (read, typed) match {
+      case (source: S.ClassDef, inferred: S.ClassDef) => source.fields.zip(inferred.fields).distinctBy(_._1.name).foldLeft(signatures) {
+        case (sources, (S.Field(name, None, _, _, isStatic, _, Some(span)), S.Field(_, Some(hint), _, _, _, _, _))) =>
+          forms.attributeTyped(source.name, name, dataType(hint), isStatic).fold(sources)(sources.appliedAt(_, span))
+        case (sources, _) => sources
+      }
+      case _ => signatures
+    }
+    variables(attributes, read -> typed)
   }
 
   /** `pattern`, if any, applied to the statement being built ([[applying]]). */
@@ -565,11 +573,9 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
       .getOrElse(BeExpressionUnsupported(syntax.selfKeyword, Some(language), UnsupportedReason.SelfOutsideClass)))
     case E.Name(name) =>
       ParseStep(_.assignVariable(name, BeDataType.AnyType)).map(variable => BeUseValue(BeUseValueReference(variable), Some(variable)))
-    case E.Unary(operator, operand) => for {
-      value <- expression(operand)
-      function <- ParseStep(_.resolveOperator(operator.symbol, 1, List(value)))
-      argument <- coerced(value, function.inputs.head.variableType)
-    } yield BeFunctionCall(function, List(argument))
+    case E.Unary(NeutralOperator.Not, call: (E.Call | E.MethodCall)) => expression(call).flatMap(value =>
+      EmptyCheck.negated(value).fold(unary(NeutralOperator.Not, value))(ParseStep.pure))
+    case E.Unary(operator, operand) => expression(operand).flatMap(unary(operator, _))
     // Operators on values; on collections only Python's set algebra ([[binary]]).
     case E.Binary(operator, left, right) if !collectionOperators(operator) => for {
       first <- expression(left)
@@ -617,6 +623,12 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
     case E.Differing(value, difference) => ParseStep.update(_.withSources(_.differing(difference))).flatMap(_ => expression(value))
     case value: E.Unsupported => located(BeExpressionUnsupported(value.source, Some(language), value.reason), value.origin)
   }
+
+  /** `operator` of one value. */
+  private def unary(operator: NeutralOperator, value: BeExpression): ParseStep[BeExpression] = for {
+    function <- ParseStep(_.resolveOperator(operator.symbol, 1, List(value)))
+    argument <- coerced(value, function.inputs.head.variableType)
+  } yield BeFunctionCall(function, List(argument))
 
   /** The operands a division divides, where the source spells them otherwise for the language's sake, reporting a
     * division written otherwise ([[WrittenForms.division]]); other operands as they are.

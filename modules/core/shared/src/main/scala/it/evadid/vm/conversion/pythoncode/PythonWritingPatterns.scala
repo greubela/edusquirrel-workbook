@@ -8,8 +8,8 @@ import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Python
 import it.evadid.core.datastructures.language.MessageText
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.BeSequence
-import it.evadid.vm.code.usage.{BeAssignMember, BeFunctionCall, BeMemberAccess}
-import it.evadid.vm.types.BeUseValueReference
+import it.evadid.vm.code.usage.{BeAssignMember, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeUseValue}
+import it.evadid.vm.types.{BeDataValueLiteral, BeDataValueUnit}
 import it.evadid.vm.conversion.layer.Messages
 import it.evadid.vm.conversion.writing.{NamesKeptApart, WritingPattern, WritingRewrite}
 import it.evadid.vm.naming.BeEntityName
@@ -117,6 +117,42 @@ private[conversion] object PythonWritingPatterns {
         })
   }
 
+  /** Python evaluates a value in the class body once, for all objects, before later classes exist. An attribute whose
+    * value is made for each object (a list, an object, a call) is declared there without it and gets it first thing in
+    * the constructor, which a class without one gets: `self.items = []`. Values that cannot change stay in the class body.
+    */
+  object AttributeValuesInConstructor extends WritingRewrite {
+    override val id = "python-attribute-values-in-constructor"
+    override val relevant = true
+
+    override def rewrite(expression: BeExpression, humanLanguage: HumanLanguage): WritingPattern.Rewritten = {
+      val changed = classes(expression).flatMap(owner => perObject(owner).map(attribute => s"${className(owner, humanLanguage)}." +
+        PythonNames(humanLanguage).memberName(attribute.signature.name, attribute.signature.visibility)))
+      WritingPattern.Rewritten(if changed.isEmpty then expression else BeExpression.rewritten(expression) { case owner: BeDefineClass => moved(owner) },
+        changed.map(attribute => Messages("PythonAttributeValueInConstructor", Messages.code(attribute))))
+    }
+
+    /** Whether `value` is the same for every object: literals and operators on them. */
+    private def unchanging(value: BeExpression): Boolean = value.subtree.forall {
+      case BeUseValue(_: BeDataValueLiteral | BeDataValueUnit(), _) => true
+      case call: BeFunctionCall => call.isOperator
+      case _ => false
+    }
+
+    private def perObject(owner: BeDefineClass): List[BeDefineAttribute] = owner.attributes.filter(_.initValue.exists(!unchanging(_)))
+
+    private def moved(owner: BeDefineClass): BeDefineClass = {
+      val values = perObject(owner)
+      if values.isEmpty then owner else {
+        val assignments = values.flatMap(attribute =>
+          attribute.initValue.map(BeAssignMember(BeCurrentInstance(owner.reference), attribute.signature, _)))
+        val constructor = owner.constructor.getOrElse(owner.construction.defined())
+        owner.copy(attributes = owner.attributes.map(attribute => if values.contains(attribute) then attribute.copy(initValue = None) else attribute),
+          constructor = Some(constructor.copy(body = BeSequence.optionalBody(assignments ++ constructor.body.body))))
+      }
+    }
+  }
+
   /** A Python program starts in `def main()`, which the module calls at its end ([[BeToPython.entryPoint]]): the
     * writer moves the statements of startup there, keeping the definitions in the module, and declares the module
     * variables they assign above it with their types. It reports that as it writes ([[messageFor]]).
@@ -131,12 +167,13 @@ private[conversion] object PythonWritingPatterns {
       val names = PythonNames(humanLanguage)
       Option.when(moved.nonEmpty)(
         if declared.isEmpty then Messages("PythonStatementsInMain", Messages.number(moved.size))
-        else Messages("PythonStatementsInMainDeclared", Messages.number(moved.size), Messages.code(declared.map(names.typed).mkString(", "))))
+        else Messages("PythonStatementsInMainDeclared", Messages.number(moved.size), Messages.code(declared.map(names.typed(_)).mkString(", "))))
     }
   }
 
   /** Python's rewrites in the order the writer applies them. */
-  val rewrites: Vector[WritingRewrite] = Vector(OverloadsRenamed, PackageMembersPublic, ClassVisibilityDropped)
+  val rewrites: Vector[WritingRewrite] = Vector(OverloadsRenamed, PackageMembersPublic, ClassVisibilityDropped,
+    AttributeValuesInConstructor)
 
   /** Python's keywords and library names among the program's names ([[NamesKeptApart]]): a function `print` is
     * `print_`.

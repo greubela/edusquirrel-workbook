@@ -3,6 +3,7 @@ package it.evadid.vm.conversion.intrinsics
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.BeIntrinsic
+import it.evadid.vm.conversion.layer.PatternInfo
 import it.evadid.vm.conversion.neutral.{NeutralExpression, NeutralOperator}
 import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.types.BeDataType
@@ -34,8 +35,8 @@ private[conversion] enum TypedUse {
 
 /** What a [[TypedResolution]] resolves a use to. */
 private[conversion] enum Resolved {
-  /** The shared operation the use means. */
-  case Bound(value: BeExpression)
+  /** The shared operation the use means; `otherwise` reports it as written otherwise than the source. */
+  case Bound(value: BeExpression, otherwise: Option[PatternInfo] = None)
   /** No shared form, for `reason`. */
   case Unsupported(reason: UnsupportedReason)
   /** The same as `source`, another way of writing it, which the binder binds instead (Python's `xs.pop()` is

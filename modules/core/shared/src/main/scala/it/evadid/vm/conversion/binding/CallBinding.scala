@@ -102,12 +102,10 @@ private[binding] final class CallBinding(language: ProgrammingLanguage, syntax: 
               ParseStep.pure(unbound(name, arguments, UnsupportedReason.InstanceMethodNeedsObject(name)))
             case Some(method) => bind(name, method, arguments)
           }
-          case None if isSelf(path.head) ||
+          case None if E.isSelf(path.head) ||
             context.lookupVariable(path.head).exists(variable =>
               variable.variableType == BeDataType.String || context.classForType(variable.variableType).nonEmpty || CallBinding.isCollection(variable.variableType)) =>
-            val receiverPath = path.init
-            val receiver = receiverPath.tail.foldLeft[NeutralExpression](
-              if isSelf(receiverPath.head) then E.Self else E.Name(receiverPath.head))(E.Member(_, _))
+            val receiver = E.read(path.init)
             expression(receiver).flatMap(instanceCall(_, name, methodName, arguments, context, written = Some(receiver)))
           case None => moduleFunction(name, arguments)
         }
@@ -122,7 +120,8 @@ private[binding] final class CallBinding(language: ProgrammingLanguage, syntax: 
 
   /** What a [[TypedResolution]] resolved a use to, bound; `unsupported` builds the part without a shared form. */
   private def applied(resolved: Resolved, unsupported: UnsupportedReason => BeExpression): ParseStep[BeExpression] = resolved match {
-    case Resolved.Bound(value) => ParseStep.pure(value)
+    case Resolved.Bound(value, otherwise) =>
+      ParseStep.update(context => otherwise.fold(context)(pattern => context.withSources(_.applying(pattern)))).map(_ => value)
     case Resolved.Unsupported(reason) => ParseStep.pure(unsupported(reason))
     case Resolved.Rewritten(source) => expression(source)
   }
@@ -205,8 +204,6 @@ private[binding] final class CallBinding(language: ProgrammingLanguage, syntax: 
     specialized = CoreLibrary.specialized(function, arguments)
     bound <- passed(specialized, arguments)
   } yield BeFunctionCall(specialized, bound)
-
-  private def isSelf(source: String): Boolean = source == "self" || source == "this"
 }
 
 private[binding] object CallBinding {

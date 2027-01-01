@@ -34,7 +34,7 @@ private[vm] object IntrinsicSpellings {
 
   private val unsupported: Seq[UnsupportedCall] = themes.flatMap(_.unsupported)
 
-  private val resolutions: Seq[TypedResolution] = themes.flatMap(_.resolutions)
+  private val resolutions: Seq[TypedResolution] = themes.flatMap(_.resolutions) :+ EmptyCheck.resolution
 
   /** The names built-ins take in `language`, which a program's own definitions do not share: its library's
     * ([[SourceNames.libraryNames]]), its constants' ([[IntrinsicField]]: Python's `pi`) and the names the binder reads

@@ -51,11 +51,11 @@ object BeToPython {
       (Vector.empty[WrittenPart], Vector.empty[String], Vector.empty[Int], scope)) {
       case ((classes, lines, before, current), source@BeExpressionUnsupported.OfClass(name)) =>
         (classes :+ WrittenPart(PartRole.ClassDefinition(name), name, writer.names.className(name), source.sourceFor(Python)), lines,
-          before :+ lines.size, current)
+          before :+ lines.size, current.defining(name))
       case ((classes, lines, before, current), owner: BeDefineClass) =>
         val spelled = writer.names.className(owner.name)
-        (classes :+ WrittenPart(PartRole.ClassDefinition(owner.name), BeEntityName.fromCodeString(spelled), spelled, writer.node(owner, scope)._1),
-          lines, before :+ lines.size, current)
+        (classes :+ WrittenPart(PartRole.ClassDefinition(owner.name), BeEntityName.fromCodeString(spelled), spelled, writer.node(owner, current)._1),
+          lines, before :+ lines.size, current.defining(owner.name))
       case ((classes, lines, before, current), statement) =>
         val (text, after) = writer.node(statement, current)
         (classes, lines :+ text, before, after)
@@ -74,10 +74,13 @@ object BeToPython {
     (written, script, at, unused)
   }
 
-  /** `expression` as one Python module, as execution runs it: startup as it is, without `def main()`. */
+  /** `expression` as one Python module, as execution runs it: startup as it is, without `def main()`; each object has
+    * its own attribute values ([[PythonWritingPatterns.AttributeValuesInConstructor]]).
+    */
   def script(expression: BeExpression, humanLanguage: HumanLanguage, recorded: Option[String] = None): String = {
-    val writer = Writer(expression, humanLanguage, withoutUnparsable = false, recorded)
-    val body = writer.node(expression, writer.initialScope)._1
+    val module = PythonWritingPatterns.AttributeValuesInConstructor.rewrite(expression, humanLanguage).expression
+    val writer = Writer(module, humanLanguage, withoutUnparsable = false, recorded)
+    val body = writer.node(module, writer.initialScope)._1
     writer.withPreamble(body, body)
   }
 
@@ -149,7 +152,10 @@ object BeToPython {
 
     import names.*
 
-    val initialScope: PythonScope = PythonScope(Set.empty, Set.empty)
+    val initialScope: PythonScope = PythonScope(Set.empty, Set.empty, later = root.subtree.collect {
+      case owner: BeDefineClass => owner.name.universalInterpretation()
+      case BeExpressionUnsupported.OfClass(name) => name.universalInterpretation()
+    }.toSet)
     private val values = PythonValues(names, humanLanguage, withoutUnparsable, node)
 
     import values.{typedValue, value}
@@ -207,20 +213,21 @@ object BeToPython {
         block(s"for $name in ${value(collection, scope).replaceAll("\n", "").trim}:", body, scope.declaring(name))
       case dependency: BeDependency => dependency.definition(Python).getOrElse("") -> scope
       case function: BeDefineFunction => this.function(function, scope) -> scope
-      case owner: BeDefineClass => defineClass(owner, scope) -> scope
+      case owner: BeDefineClass => defineClass(owner, scope) -> scope.defining(owner.name)
+      case source@BeExpressionUnsupported.OfClass(name) => value(source, scope) -> scope.defining(name)
       case attribute: BeDefineAttribute =>
         // A static attribute is annotated ClassVar[T], so it reads back as the class's own, not an instance default.
         val BeAttributeSignature(_, name, attributeType, visibility) = attribute.signature
-        val typeText = typeName(attributeType)
+        val typeText = hint(attributeType, scope)
         declaration(memberName(name, visibility), if scope.classVariables(attribute) then s"ClassVar[$typeText]" else typeText, attributeType,
           attribute.initValue, scope)
       case variable: BeDefineVariable =>
-        declaration(entityName(variable.name), typeName(variable.variableType), variable.variableType, variable.initValue, scope)
+        declaration(entityName(variable.name), hint(variable.variableType, scope), variable.variableType, variable.initValue, scope)
       case BeAssignVariable(target, assigned) =>
         val name = entityName(target.name)
         val written = typedValue(assigned, target.variableType, scope)
         (if written.trim.startsWith("lambda ") || scope.declared(name) then s"$name = $written"
-        else s"$name: ${typeName(target.variableType)} = $written") -> scope.declaring(name)
+        else s"$name: ${hint(target.variableType, scope)} = $written") -> scope.declaring(name)
       case BeReturn(result) => result.fold("return")(returned =>
         s"return ${scope.returnType.fold(value(returned, scope))(typedValue(returned, _, scope))}") -> scope
       case other => value(other, scope) -> scope
@@ -315,13 +322,13 @@ object BeToPython {
         .filter(name => moduleVariables(name) && !parameters(name))
       // Parameters are annotated in the signature; names declared `global` cannot be annotated.
       val inner = PythonScope(parameters ++ globals, scope.classVariables, signature.output.map(_.variableType))
-      val explicit = signature.inputs.map(typed)
+      val explicit = signature.inputs.map(typed(_, scope))
       val withSelf = signature.kind match {
         case _: BeFunctionKind.Method | _: BeFunctionKind.Constructor => "self" +: explicit
         case _ => explicit
       }
       val parameterList = withSelf.mkString("(", ", ", ")")
-      val outputType = typeName(signature.output.map(_.variableType).getOrElse(BeDataType.Unit))
+      val outputType = hint(signature.output.map(_.variableType).getOrElse(BeDataType.Unit), scope)
       val defined = memberName(signature.name, signature.visibility)
       val plain = if outputType == typeName(BeDataType.Unit) then s"def $defined$parameterList:"
       else s"def $defined$parameterList -> $outputType:"
@@ -351,7 +358,7 @@ object BeToPython {
             val plain = BeDefineVariable(BeEntityName.fromLiteral(memberName(attribute.name, attribute.visibility)), attribute.attributeType)
             BeUseValue(BeUseValueReference(plain), Some(plain))
         }))) ++ after.map(_.copy(initValue = None))
-      val inner = PythonScope(Set.empty, plain.toSet)
+      val inner = PythonScope(Set.empty, plain.toSet, later = scope.later)
       val (attributes, _) = statements(plain ++ owner.attributes, inner)
       val methods = owner.functions.map(function(_, inner))
       val body = if attributes.isEmpty && methods.isEmpty then "pass"

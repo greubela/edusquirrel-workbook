@@ -6,7 +6,7 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeDefineVariable, BeFunctionKind, BeFunctionSignature, BeIntrinsic}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.BeDataType
-import it.evadid.vm.code.usage.BeUseValue
+import it.evadid.vm.code.usage.{BeFunctionCall, BeUseValue}
 
 /** Module 5: the core library, which every program has: the shared operators and built-in functions (`str`, `int`,
   * `abs`, `max`, `print`, …), always available. How each language writes them is [[IntrinsicSpellings]].
@@ -145,6 +145,14 @@ private[vm] object CoreLibrary {
   lazy val builtinFunctionDefinitions: List[NamedFunction] = standardFunctions ++ IntrinsicSpellings.themes.flatMap(_.definitions).toList
 
   val operatorDefinitions: List[BeFunctionSignature] = operatorDefinitionsWithSymbols.map(_._2)
+
+  /** The first definition of the binary operator `symbol`. */
+  def operator(symbol: String): Option[BeFunctionSignature] =
+    operatorDefinitionsWithSymbols.collectFirst { case (`symbol`, function) if function.inputs.size == 2 => function }
+
+  /** `left symbol right` by [[operator]]. */
+  def operation(symbol: String, left: BeExpression, right: BeExpression): Option[BeExpression] =
+    operator(symbol).map(BeFunctionCall(_, List(left, right)))
 
   lazy val builtinFunctionsByName: Map[String, BeFunctionSignature] =
     builtinFunctionDefinitions.foldLeft(Map.empty[String, BeFunctionSignature]) { case (acc, (name, function)) =>

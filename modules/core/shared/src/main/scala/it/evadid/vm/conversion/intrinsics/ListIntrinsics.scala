@@ -82,13 +82,16 @@ private[vm] object ListIntrinsics extends IntrinsicTheme {
 
   /** A text's letters or a collection's items counted by `language`'s length function ([[lengthFunction]]). */
   private def length(language: ProgrammingLanguage, name: String, arguments: List[BeExpression]): Option[Resolved] = arguments match {
-    case List(counted) if lengthFunction(language).contains(name) => (counted.staticInformationExpression.staticType match {
-      case BeDataType.String => Some(TextIntrinsics.call(BeIntrinsic.TextLength, counted, Nil))
-      case _: BeDataType.ListType => Some(ListFunctionality.call(BeIntrinsic.ListLength, counted, Nil))
-      case _: BeDataType.SetType => Some(SetFunctionality.call(BeIntrinsic.SetSize, counted, Nil))
-      case _: BeDataType.DictType => Some(DictFunctionality.call(BeIntrinsic.DictSize, counted, Nil))
-      case _ => None
-    }).map(Resolved.Bound(_))
+    case List(value) if lengthFunction(language).contains(name) => counted(value).map(Resolved.Bound(_))
+    case _ => None
+  }
+
+  /** The number of letters of the text or items of the collection `value`. */
+  private[intrinsics] def counted(value: BeExpression): Option[BeExpression] = value.staticInformationExpression.staticType match {
+    case BeDataType.String => Some(TextIntrinsics.call(BeIntrinsic.TextLength, value, Nil))
+    case _: BeDataType.ListType => Some(ListFunctionality.call(BeIntrinsic.ListLength, value, Nil))
+    case _: BeDataType.SetType => Some(SetFunctionality.call(BeIntrinsic.SetSize, value, Nil))
+    case _: BeDataType.DictType => Some(DictFunctionality.call(BeIntrinsic.DictSize, value, Nil))
     case _ => None
   }
 

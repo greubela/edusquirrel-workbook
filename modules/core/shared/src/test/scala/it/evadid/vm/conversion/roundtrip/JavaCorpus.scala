@@ -285,6 +285,16 @@ object JavaCorpus {
     supported("objects in a list", withClasses("class P {\n    int v;\n    P(int v) {\n        this.v = v;\n    }\n}")(
       "java.util.List<P> ps = new java.util.ArrayList<>();", "ps.add(new P(1));", "ps.add(new P(2));", "System.out.println(ps.get(1).v);")),
     supported("class using a class", withClasses("class A {\n    int v = 1;\n}", "class B {\n    A a = new A();\n}")("System.out.println(new B().a.v);")),
+    supported("fields without a value", withClasses("class Node {\n    int value;\n    double weight;\n    boolean marked;\n    Node next;\n    static int made;\n" +
+      "    Node(int v) {\n        value = v;\n        made = made + 1;\n    }\n    void visit() {\n        value = value + 1;\n        marked = true;\n    }\n}")(
+      "Node a = new Node(3);", "System.out.println(a.marked);", "System.out.println(a.weight);", "System.out.println(a.next == null);", "a.next = new Node(4);",
+      "a.visit();", "System.out.println(a.next.value + a.value);", "System.out.println(Node.made);")),
+    supported("fields of its own classes, one list per object", withClasses("class Desk {\n    Stack left = new Stack();\n    String label = \"\";\n    void put(int x) {\n        left.push(x);\n    }\n    boolean used() {\n        return !left.isEmpty() && label.isEmpty();\n    }\n}", "class Stack {\n    java.util.List<Integer> items = new java.util.ArrayList<>();\n    void push(int x) {\n        items.add(x);\n    }\n    boolean isEmpty() {\n        return items.isEmpty();\n    }\n}")(
+      "Desk a = new Desk();", "Desk b = new Desk();", "a.put(3);", "System.out.println(a.used());", "System.out.println(b.used());")),
+    supported("class naming itself", withClasses("class Vertex {\n    java.util.List<Vertex> others = new java.util.ArrayList<>();\n    void connect(Vertex other) {\n        others.add(other);\n    }\n    Vertex first() {\n        return others.get(0);\n    }\n}")(
+      "Vertex a = new Vertex();", "Vertex b = new Vertex();", "a.connect(b);", "System.out.println(a.first().others.size());", "System.out.println(a.others.size());")),
+    supported("own compareTo", withClasses("class Point {\n    int x;\n    Point(int x) {\n        this.x = x;\n    }\n    int compareTo(Point other) {\n        return x - other.x;\n    }\n}")(
+      "System.out.println(new Point(1).compareTo(new Point(2)) < 0);")),
     supported("comment above a class", withClasses("// A box.\nclass Box {\n    int size = 2;\n}")("System.out.println(new Box().size);")),
     supported("empty class", withClasses("class Empty {\n}")("Empty e = new Empty();", "System.out.println(1);")),
     supported("static field of a class", withClasses("class Club {\n    static int members = 0;\n}")("Club.members += 1;", "System.out.println(Club.members);")),
