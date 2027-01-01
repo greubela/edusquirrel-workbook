@@ -132,14 +132,15 @@ reader's and writer's.
   a call or access holds the signature of the class that defines the member.
 - **`BeSuperInstance`** is the receiver `super`: the current object as one of its superclass. A method or the constructor
   called on it is the superclass's.
-- A constructor calls the superclass's first, always in the tree: Java's silent `super()` is read as the call and left
-  out again. A class without a constructor is made as its superclass is, also with values, as in Python; Java writes it a
+- A constructor calls the superclass's first, always in the tree: where a source leaves the call
+  out, `binding/Inheritance` adds it and each language reports it (`WrittenForms.superConstructorCalled`), Java's silent
+  `super();` too. A class without a constructor is made as its superclass is, also with values, as in Python; Java writes it a
   constructor that passes them on.
 - `ModuleLayout` places a superclass before the classes deriving from it, as Python needs it.
 - `binding/Inheritance` decides which classes have a shared form, for every language. Unsupported, with the classes
   deriving from them: superclasses outside the program, several superclasses, interfaces, attributes declared again,
   methods named like an inherited one with other parameters, result or visibility, a later call of the superclass's
-  constructor, and a missing one where that constructor takes values. Otherwise a missing call is added and reported.
+  constructor, and a missing one where that constructor takes values.
 
 ### Errors
 
@@ -241,28 +242,32 @@ Built-in classes `List`, `Set`, `Dict` (`vm/modules/ListFunctionality`, `SetFunc
 
 - Indices count from 0 (Snap's shifted); negative ones count from the end of lists and texts, as in Python. Reading
   Python writes a literal one of a variable or attribute with the length (`xs[-1]` → `xs[len(xs) - 1]`, `xs.pop(-1)`
-  alike; `NeutralExpression.Index.fromEnd`). Any other (`make()[-1]`, `xs[-n]`, `xs.insert(-1, v)`) stays in the tree, and
-  the writers of the other languages write it as it stands and report it (`PositionsFromEnd`). Java source's `xs.get(-1)`
-  counts from the end in a run too. A part's negative bound that cannot be written with the length (`t[-n:]`,
+  alike; `NeutralExpression.Index.fromEnd`) and reports it. Any other (`make()[-1]`, `xs[-n]`, `xs.insert(-1, v)`) stays
+  in the tree, and the writers of the other languages write it as it stands and report it (`PositionsFromEnd`). The
+  interpreter runs the shared tree, so there a position below 0 counts from the end whatever language the program is
+  written in: Java's `xs.get(-1)` and Snap's `item 0 of` yield the last item, where Java stops and Snap yields nothing. A part's negative bound that cannot be written with the length (`t[-n:]`,
   `words[0][-2:]`) is unsupported. Collections are mutable, insertion-ordered, shared by reference; reading a missing key or resizing
   while iterating stops the run.
 - A loop over a text iterates the list of its characters (`BeIntrinsic.TextCharacters`, added when the loop is bound), so
   no writer, interpreter or dependency treats such loops as a case of their own. Python's writer leaves `list(…)` out there.
-- Java's `for (char c : text.toCharArray())` and `for (String c : text.split(""))` are read as
-  `for (String c : WorkbookHelper.characters(text))` (`LoopsOverCharacters`), since the shared model has no type for a
-  character. In a `char` loop's body, comparisons with character literals, printing, joining to a text,
-  `String.valueOf(c)`, `Character.toString(c)` and `Character.isLetter(c)` mean the same for a text of one character;
-  every other use of `c` (`c + 1`, `(int) c`, `c = 'x'`, an argument) is unsupported where it stands.
+- Java's `for (String c : text.split(""))` is read as `for (String c : WorkbookHelper.characters(text))`
+  (`LoopsOverCharacters`). `for (char c : text.toCharArray())` is unsupported as a whole, as any use of `char`: the
+  shared model has no type for a character, and `c + 1` on a text would join instead of adding to the character's code.
 - New-set operations (`a | b`) are only the whole right side of an assignment (`SetFunctionality.placed`); Java writes a
   copy plus the in-place operation, which the binder joins (`SetAlgebraStatements`).
 - Python's `xs.remove(v)` and `xs.pop()` are the removal at a computed position (`ListFunctionality.Removal`); the
   other languages write that position (`xs.remove(xs.indexOf(v))`).
 - A part of a text (`BeIntrinsic.TextSlice`) follows a list's: Python `t[a:b]`, Java `t.substring(a, b)`, Snap `text slice`. A part up to
-  the text's end (`t[a:]`, `t.substring(a)`) is `TextIntrinsics.toEnd`; bounds outside the text stop the run in Java and in the
+  the text's end (`t[a:]`, `t.substring(a)`) is `TextIntrinsics.toEnd`, whose text is computed once; Snap's block names the text twice, so
+  a text that calls a function of the program (`word()[2:]`) has no Snap form. Bounds outside the text stop the run in Java and in the
   interpreter, while Python, in which graded answers of every language run, cuts them to the text.
+- A part's negative bound (`t[-5:]`, `xs[-5:]`) is read as `len(t) - 5`, as a single position is. Limit: for a text or list
+  shorter than that, `xs[-5]` stops Python, while `xs[len(xs) - 5]` may count from the end again and yield an item; of a part, Python
+  takes all of it, while the converted program has a bound below 0, which stops the run in Java and in the interpreter and
+  counts from the end in Python. Cutting it to 0 would put a `max(0, …)` into every such program.
 - A table (`BeIntrinsic.ListTable`) is a list of new rows, changed on their own: Java `new int[n][m]` (written
-  `WorkbookHelper.table(n, m, 0)`), Python `[[0] * m for _ in range(n)]` (the only comprehension read), Snap `reshape`. Its sizes
-  and value call no functions (`ListFunctionality.recomputable`). `[[0] * m] * n` stays one row held n times. Snap has no form
+  `WorkbookHelper.table(n, m, 0)`), Python `[[0] * m for _ in range(n)]` (the only comprehension read), Snap `reshape`. Its columns
+  and value call no functions of the program, as Python computes them for every row (`ListFunctionality.recomputable`). `[[0] * m] * n` stays one row held n times. Snap has no form
   for that, as `reshape` flattens a repeated list.
 - Not supported: more than two dimensions made by their sizes, `new int[n][]`, slices with a step, symmetric difference, strict subsets, `del xs[i]`, `d.get(k)`
   without default. Snap has no sets or dictionaries: converting them to Snap fails with a reason.
@@ -364,9 +369,9 @@ the output or the failing step, with each step's [diagnostics](messages.md#model
 
 | Reading | Layer | Patterns | Relevant |
 | --- | --- | --- | --- |
-| Java | Normalized | `java-compound-assignment`, `java-increment`, `java-array-brackets-after-name`, `java-redundant-parentheses-left-out`, `java-implicit-super-call-left-out` (`super();`), `java-throws-clauses-left-out`, `java-lift-nested-methods` | yes |
+| Java | Normalized | `java-compound-assignment`, `java-increment`, `java-array-brackets-after-name`, `java-redundant-parentheses-left-out`, `java-throws-clauses-left-out`, `java-lift-nested-methods` | yes |
 | | | `java-move-main-methods-to-global-code` | no (the user's decision) |
-| | Adjusted | `java-loop-over-characters` (`toCharArray()` and `split("")`), `java-text-comparisons-to-operators`, `java-non-counting-for-to-while` (`i != 3` and other loops that do not count, reported only), `java-unsupported-statement`, `java-unsupported-expression` | yes |
+| | Adjusted | `java-loop-over-characters` (`split("")`), `java-text-comparisons-to-operators`, `java-non-counting-for-to-while` (`i != 3` and other loops that do not count, reported only), `java-unsupported-statement`, `java-unsupported-expression` | yes |
 | | Shared tree (binding) | `java-counting-loop-bound`, `java-widening-cast-left-out`, `java-whole-division-written-otherwise`, `java-empty-check-to-comparison` (`s.isEmpty()` → `s == ""`, `xs.isEmpty()` → `xs.size() == 0`), `java-override-written` (`@Override`), `java-error-shown-by-message` (`"…" + e` → `"…" + e.getMessage()`) | yes |
 | Python | Normalized | `python-augmented-assignment`, `python-comparison-chain`, `python-f-string-to-concatenation` (`f"Hi {name}"` → `"Hi " + str(name)`; with `!r`, a format or `=` unsupported), `python-redundant-parentheses-left-out`, `python-remove-main-guard`, `python-method-without-self-is-static` | yes |
 | | | `python-print-to-error-stream` | no (written back) |
@@ -375,9 +380,9 @@ the output or the failing step, with each step's [diagnostics](messages.md#model
 | | Language independent | `snap-green-flag-scripts-in-order` | yes |
 | Java, Python | Language independent | `error-classes-read-<language>` (`IOException` → `RuntimeException`) | yes |
 | all | Language independent | `intrinsics-read-<language>`, `neutral-while-to-counting-for` | yes |
-| | Shared tree (binding) | `whole-literal-to-decimal-literal` (`3` → `3.0`), `conversion-to-own-type-left-out` (`float(d)` → `d`, Python's `str(s)` of a text → `s`), `class-name-capitalized` (`class math` → `class Math`), `super-constructor-written` (`super().__init__()` where a Python constructor leaves it out) | yes |
+| | Shared tree (binding) | `whole-literal-to-decimal-literal` (`3` → `3.0`), `conversion-to-own-type-left-out` (`float(d)` → `d`, Python's `str(s)` of a text → `s`), `class-name-capitalized` (`class math` → `class Math`), `java-super-constructor-written` (`super();`) and `python-super-constructor-written` (`super().__init__()`) where a constructor leaves it out | yes |
 | Arduino C | Shared tree (binding) | `arduino-counting-loop-bound`, `arduino-whole-division-written-otherwise` (as Java's) | yes |
-| Python | Shared tree (binding) | `python-variable-type-written` (`x = 5` → `x: int = 5`), `python-signature-types-written` (`def twice(n)` → `def twice(n: int) -> int`), `python-attribute-type-written` (`self.name = name` adds `name: str`) | yes |
+| Python | Shared tree (binding) | `python-variable-type-written` (`x = 5` → `x: int = 5`), `python-signature-types-written` (`def twice(n)` → `def twice(n: int) -> int`), `python-attribute-type-written` (`self.name = name` adds `name: str`), `python-position-written-with-length` (`xs[-1]` → `xs[len(xs) - 1]`) | yes |
 
 A C-family form that depends on types (`cfamily.CountingLoops`, `cfamily.WholeDivision`, Java's `JavaImplicitWidening`)
 has one rule, used by the writer and by binding, which reports a source written otherwise at its statement (`ParsedSources.applying`). The

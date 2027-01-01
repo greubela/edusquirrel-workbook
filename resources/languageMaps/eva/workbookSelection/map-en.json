@@ -22,8 +22,6 @@
   "phishingDescription": "Inspect messages, domains and attachments in a mail simulator.",
   "faceRecognitionTitle": "How does a computer “recognize” faces?",
   "faceRecognitionDescription": "Compare faces as points, assign them with k nearest neighbours and program the algorithm in Python.",
-  "jppTitle": "JPP Migration Workbook",
-  "jppDescription": "Build programs step by step in Java or Python, starting with tools for lists.",
   "trackingTitle": "Tracking on the web",
   "trackingDescription": "Build advertising profiles, examine cookies and cookie banners and plan your protection against tracking.",
   "autonomousWeaponsTitle": "Are autonomous weapon systems more objective than human soldiers?",

@@ -22,9 +22,9 @@ private[vm] object OperatorIntrinsics extends IntrinsicTheme {
   import SourceForm.operand
 
   private def signature(symbol: String, operands: (String, BeDataType)*)(result: BeDataType): BeFunctionSignature = {
-    def variable(name: String, dataType: BeDataType) = BeDefineVariable(BeEntityName.fromUniversalNameInParts(name), dataType)
+    def typed(name: String, dataType: BeDataType) = BeDefineVariable(BeEntityName.fromUniversalNameInParts(name), dataType)
 
-    BeFunctionSignature(BeFunctionKind.Operator(BeEntityName.fromLiteral(symbol), operands.size - 1), operands.map(variable).toList, Some(variable("result", result)))
+    BeFunctionSignature(BeFunctionKind.Operator(BeEntityName.fromLiteral(symbol), operands.size - 1), operands.map(typed).toList, Some(typed("result", result)))
   }
 
   private def unary(symbol: String, operand: BeDataType, result: BeDataType) = signature(symbol, "value" -> operand)(result)
@@ -47,8 +47,6 @@ private[vm] object OperatorIntrinsics extends IntrinsicTheme {
 
   private def entry(symbol: String, signatures: BeFunctionSignature*)(notations: (ProgrammingLanguage, Notation)*)(behaviour: Behaviour): SharedOperation =
     SharedOperation.operator(symbol, signatures *)(notations *)(behaviour)
-
-  private def number(result: List[Double] => Double): Behaviour = Behaviour.Computed(operands => RuntimeValue.Num(result(operands.numbers)))
 
   private def ofTwo(result: (Double, Double) => Double): Behaviour = Behaviour.Computed(operands => RuntimeValue.Num(result(operands.number(0), operands.number(1))))
 
@@ -122,8 +120,8 @@ private[vm] object OperatorIntrinsics extends IntrinsicTheme {
     entry("fmod", numeric("fmod") *)(Java -> operator("%"), ArduinoC -> operator("%"), Python -> call("math", "fmod"), SnapLanguage -> syntax)(ofTwo(signedRemainder)),
     entry("**", binary("**", Numeric, Numeric, Numeric))(Java -> call("Math", "pow"), Python -> operator("**"), block("reportPower"))(ofTwo(math.pow)))
 
-  /** `Math.floor(a / b)`. */
-  private def floorOfQuotient: SourceForm = SourceForm.Shape(E.Call(Seq("Math", "floor"), Seq(E.Binary(Divide, operand(0), operand(1)))))
+  /** `Math.floor(a / b)`, as Java writes `//` of decimals. */
+  def floorOfQuotient: SourceForm = SourceForm.Shape(E.Call(Seq("Math", "floor"), Seq(E.Binary(Divide, operand(0), operand(1)))))
 
   private val comparisons: Seq[SharedOperation] =
     comparison(NeutralOperator.Less, "reportVariadicLessThan")(_ < _, _ < _) ++
@@ -160,17 +158,17 @@ private[vm] object OperatorIntrinsics extends IntrinsicTheme {
       case _ => None
     }
     Seq(
-      CallPattern(Java, Seq("Math", "floor"), Set(SharedFunction.Operator(FloorDivide.symbol)), {
+      CallPattern(Java, Seq("Math", "floor"), {
         case Seq(truncated@E.Call(Seq("int"), Seq(_))) => Some(truncated)
         case _ => None
       }),
-      CallPattern(Java, Seq("Math", "pow"), Set(SharedFunction.Operator(Power.symbol)), decimal(Power)),
-      CallPattern(Python, Seq("pow"), Set.empty, {
+      CallPattern(Java, Seq("Math", "pow"), decimal(Power)),
+      CallPattern(Python, Seq("pow"), {
         case Seq(left, right) => Some(E.Binary(Power, left, right))
         case _ => None
       }),
-      CallPattern(Python, Seq("math", "pow"), Set.empty, decimal(Power)),
-      CallPattern(Python, Seq("math", "fmod"), Set(SharedFunction.Operator(Fmod.symbol)), decimal(Fmod)))
+      CallPattern(Python, Seq("math", "pow"), decimal(Power)),
+      CallPattern(Python, Seq("math", "fmod"), decimal(Fmod)))
   }
 
   /** The shared operator `language` writes as `symbol` (Java's `&&` is `and`), if it has a shared meaning. */

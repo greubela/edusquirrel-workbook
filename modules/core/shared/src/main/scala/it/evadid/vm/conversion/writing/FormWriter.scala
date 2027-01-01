@@ -1,14 +1,14 @@
 package it.evadid.vm.conversion.writing
 
-import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage}
 import it.evadid.vm.conversion.intrinsics.{OperatorIntrinsics, SourceForm}
-import it.evadid.vm.conversion.neutral.{NeutralCollectionOperation, NeutralExpression}
+import it.evadid.vm.conversion.neutral.NeutralExpression
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 
 /** Writes a shared operation's form ([[SourceForm]]) in a text language: the counterpart of reading it. How the operands
-  * are written there is the language's writer's ([[FormWriter.Written]]).
+  * are written there is the language's writer's ([[FormWriter.Written]]), and so are the parts of a [[SourceForm.Shape]]
+  * with syntax of the language (`own`: `None`, `a in b`), given how the parts inside them are written.
   */
-private[conversion] final class FormWriter(language: ProgrammingLanguage) {
+private[conversion] final class FormWriter(own: PartialFunction[(NeutralExpression, NeutralExpression => FormWriter.Written), FormWriter.Written]) {
 
   import FormWriter.Written
 
@@ -33,18 +33,12 @@ private[conversion] final class FormWriter(language: ProgrammingLanguage) {
     source match {
       case SourceForm.Operand(index) => operands(index)
       case E.Literal(raw) => Written(raw)
-      case E.NoneValue => Written(if language == Java then "null" else "None")
       case E.Call(path, arguments) => apply(SourceForm.Call(path), arguments.map(inner)).fold(Written(""))(Written(_))
       case E.MethodCall(receiver, name, arguments) => apply(SourceForm.Method(name), (receiver +: arguments).map(inner)).fold(Written(""))(Written(_))
       case E.Binary(operator, left, right) =>
         val text = Seq(left, right).map(inner).zipWithIndex.map((part, index) => part.operandOf(operator.symbol, index)).mkString(s" ${operator.symbol} ")
         new Written(text, s"($text)", (outer, index) => if OperatorIntrinsics.bare(outer, index, operator.symbol) then text else s"($text)")
-      case E.CollectionOperation(NeutralCollectionOperation.Contains, collection, Seq(item)) =>
-        val text = s"${inner(item).operand} in ${inner(collection).operand}"
-        new Written(text, s"($text)", (_, _) => s"($text)")
-      case E.CollectionOperation(NeutralCollectionOperation.ToList, collection, Nil) =>
-        Written(if language == Java then s"new ArrayList<>(${inner(collection).value})" else s"list(${inner(collection).value})")
-      case other => throw IllegalArgumentException(s"$other is no part of a form.")
+      case other => own.applyOrElse((other, inner), _ => throw IllegalArgumentException(s"$other is no part of a form."))
     }
   }
 }

@@ -102,8 +102,13 @@ private[vm] object TextIntrinsics extends IntrinsicTheme {
   /** `text` from `start` to its end: Java's `s.substring(a)`, Python's `s[a:]`. */
   def toEnd(text: BeExpression, start: BeExpression): BeFunctionCall = call(TextSlice, text, Seq(start, call(TextLength, text, Nil)))
 
-  /** Whether `call` is a part [[toEnd]] makes: the writers leave its end out, and the text is computed only once. */
+  /** Whether `call` is a part [[toEnd]] makes: the writers leave its end out, and the text is computed only
+    * once. Snap's block needs the end, so Snap has no form for a part of a text that cannot be computed twice.
+    */
   def isToEnd(call: BeFunctionCall): Boolean = call.signature.intrinsic.contains(TextSlice) && call == toEnd(call.arguments.head, call.arguments(1))
+
+  /** The arguments a writer passes in `call`: an end [[toEnd]] adds is left out. */
+  def writtenArguments(call: BeFunctionCall): List[BeExpression] = if isToEnd(call) then call.arguments.init else call.arguments
 
   /** The count of a repetition `language` writes as the method `name` of a text with `arguments`, which the shared
     * tree writes as the text operator `*`: Java's `s.repeat(n)`. Java's writer guards Python's empty text for a negative
@@ -139,7 +144,7 @@ private[vm] object TextIntrinsics extends IntrinsicTheme {
     TypedResolution.methods(this)((intrinsic, text, arguments) => Right(call(intrinsic, text, arguments))))
 
   /** Arduino C makes a text literal a `String` where C would add to its address. */
-  override val patterns: Seq[CallPattern] = Seq(CallPattern(ArduinoC, Seq("String"), Set.empty, {
+  override val patterns: Seq[CallPattern] = Seq(CallPattern(ArduinoC, Seq("String"), {
     case Seq(literal@E.Literal(raw)) if StringLiteral.isQuoted(raw) => Some(literal)
     case _ => None
   }))

@@ -14,31 +14,30 @@ import it.evadid.vm.diagnostics.CodeLocation
   * superclass's constructor first. A class that inherits otherwise is unsupported, and so are the classes deriving from it.
   */
 private[binding] object Inheritance {
-  /** Relevant: written back, a Python constructor without `super().__init__()` has it first. Where a superclass has a
-    * constructor, that one now runs too, which its message says.
+  /** `constructor` called no superclass constructor and now calls it first; `runs` is the superclass whose constructor runs by it. */
+  final case class CompletedConstructor(constructor: CodeLocation, runs: Option[String])
+
+  /** `statements` as read, with the constructors completed, by their class. */
+  final case class Read(statements: Seq[NeutralStatement], completed: Map[String, CompletedConstructor])
+
+  /** Every constructor of a subclass calls the superclass's first, also where its source leaves the call out; each language
+    * reports it in its own words ([[WrittenForms.superConstructorCalled]]).
     */
-  val superConstructorWritten: PatternInfo = PatternInfo("super-constructor-written", relevant = true)
-
-  /** `statements` as read, with the `reported` patterns and where they apply. */
-  final case class Read(statements: Seq[NeutralStatement], reported: Seq[(PatternInfo, CodeLocation)])
-
   def read(statements: Seq[NeutralStatement]): Read = {
     val supported = withSupported(statements)(declarationReason)
     val classes = classesOf(supported)
-    val called = for {
+    val completed = for {
       owner <- supported.collect { case owner: S.ClassDef if owner.superclass.nonEmpty => owner }
       constructor <- owner.methods if isConstructor(constructor) && !startsWithSuper(constructor)
-      span <- constructor.origin
-    } yield superConstructorWritten.copy(description = inheritedConstructor(owner, classes).fold(
-      Messages("SuperConstructorWritten", Messages.code(owner.name)))((holder, _) =>
-      Messages("SuperConstructorRuns", Messages.code(owner.name), Messages.code(holder.name)))) -> span
+      location <- constructor.origin
+    } yield owner.name -> CompletedConstructor(location, inheritedConstructor(owner, classes).map(_._1.name))
     Read(supported.map {
       case owner: S.ClassDef if owner.superclass.nonEmpty =>
         val inheritedNames = inheritedFields(owner, classes).map(_.name).toSet
         owner.copy(fields = owner.fields.filterNot(field => inheritedNames(field.name)), methods = owner.methods.map(method =>
           if isConstructor(method) && !startsWithSuper(method) then method.copy(body = S.Evaluate(E.ConstructSuper(Nil)) +: method.body) else method))
       case other => other
-    }, called)
+    }, completed.toMap)
   }
 
   /** `statements`, whose types are inferred, without the classes that override a method with other types than it has. */
@@ -66,10 +65,10 @@ private[binding] object Inheritance {
   private def isConstructor(method: S.FunctionDef): Boolean = method.kind == NeutralFunctionKind.Constructor
 
   private def inheritedFields(owner: S.ClassDef, classes: Map[String, S.ClassDef]): Seq[S.Field] =
-    lineage(owner, classes).tail.flatMap(_.fields).filter(_.visibility != BeVisibility.Private)
+    Lineage.inherited(lineage(owner, classes), _.fields, _.visibility)
 
   private def inheritedMethods(owner: S.ClassDef, classes: Map[String, S.ClassDef]): Seq[S.FunctionDef] =
-    lineage(owner, classes).tail.flatMap(_.methods).filter(method => !isConstructor(method) && method.visibility != BeVisibility.Private)
+    Lineage.inherited(lineage(owner, classes), _.methods.filterNot(isConstructor), _.visibility)
 
   /** `statements` with each class `reason` names a reason for, or whose superclass is none of the supported classes, as
     * unsupported source; `reason` sees the classes supported so far.

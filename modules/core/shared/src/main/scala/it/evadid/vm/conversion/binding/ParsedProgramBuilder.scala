@@ -6,7 +6,7 @@ import it.evadid.vm.conversion.intrinsics.TextIntrinsics
 import it.evadid.vm.conversion.neutral.*
 import it.evadid.vm.conversion.{ReadLanguageProfile, SourceSyntax}
 import it.evadid.vm.conversion.snapcode.SnapProfile
-import it.evadid.vm.conversion.intrinsics.{CoreLibrary, EmptyCheck, SharedOperations, TypedUse}
+import it.evadid.vm.conversion.intrinsics.{CoreLibrary, EmptyCheck, ListIntrinsics, SharedOperations, TypedUse}
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.core.datastructures.language.LanguageMap
@@ -398,10 +398,10 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
 
   private def arguments(parsed: Seq[NeutralExpression]): ParseStep[List[BeExpression]] = ParseStep.traverse(parsed)(expression)
 
-  /** A table of `element`s, or of what its value is. */
+  /** A table of `element`s, or of what its value is. Every language computes the number of rows once. */
   private def table(made: E.ListTable, element: Option[BeDataType]): ParseStep[BeExpression] =
     arguments(Seq(made.rows, made.columns, made.value)).map { parts =>
-      if parts.forall(ListFunctionality.recomputable) then
+      if parts.tail.forall(ListFunctionality.recomputable) then
         ListFunctionality.table(parts.head, parts(1), parts(2), element.getOrElse(ListFunctionality.commonType(parts.drop(2))))
       else BeExpressionUnsupported(parts.map(written).mkString("[", "][", "]"), Some(language), UnsupportedReason.TableParts)
     }
@@ -428,6 +428,14 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
 
   /** The forms the language's writer writes otherwise, which binding reports. */
   private val forms = profile.writtenForms
+
+  /** `sources` with the constructor of the class `read`, if [[Inheritance.read]] `completed` it, reported as written so. */
+  private[binding] def superCallReported(read: NeutralStatement, completed: Map[String, Inheritance.CompletedConstructor], sources: ParsedSources): ParsedSources =
+    read match {
+      case owner: S.ClassDef => completed.get(owner.name).flatMap(added => forms.superConstructorCalled(owner.name, added.runs).map(_ -> added.constructor))
+        .fold(sources)((pattern, location) => sources.appliedAt(pattern, location))
+      case _ => sources
+    }
 
   /** `sources` with what [[ParsedTypeInference]] typed in the top-level statement `read` (as `typed`) reported as written
     * with the types the source leaves out: functions' parameters and results ([[WrittenForms.signatureTyped]]),
@@ -535,14 +543,14 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
     }
 
   /** The position or key `index` of `receiver` (built as `collection`): with `fromEnd` (Python), a negative whole-number
-    * literal index of a list counts from its end, `xs[-1]` is `xs[len(xs) - 1]`, unless the receiver would have to be
-    * computed twice. Other positions stay as written and count from the end in the shared tree too; the writers of other
+    * literal index of a list counts from its end, `xs[-1]` is `xs[len(xs) - 1]`, which it reports, unless the receiver would
+    * have to be computed twice. Other positions stay as written and count from the end in the shared tree too; the writers of other
     * languages report them ([[it.evadid.vm.conversion.writing.PositionsFromEnd]]). A dictionary's key stays as it is.
     */
   private def indexOf(collection: BeExpression, receiver: NeutralExpression, index: NeutralExpression, fromEnd: Boolean): ParseStep[BeExpression] =
     (collection.staticInformationExpression.staticType, E.wholeNumber(index)) match {
       case (_: ListType | BeDataType.String, Some(position)) if fromEnd && position < 0 && repeatable(receiver) =>
-        expression(E.Binary(NeutralOperator.Minus, E.Call(Seq("len"), Seq(receiver)), E.Literal((-position).toString)))
+        applying(ListIntrinsics.writtenWithLength(position)).flatMap(_ => expression(ListIntrinsics.beforeEnd(receiver, -position)))
       case _ => expression(index)
     }
 
@@ -668,7 +676,7 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
       to <- indexOf(list, receiver, end, fromEnd)
       source = written.fold(s"${describe(receiver)}[...:...]")(_._1)
       built <- (list.staticInformationExpression.staticType match {
-        case _ if fromEnd && Seq(from, to).exists(BeUseValue.startsNegative) => BeExpressionUnsupported(source, Some(language), UnsupportedReason.SliceFromEnd)
+        case _: ListType | BeDataType.String if fromEnd && Seq(from, to).exists(BeUseValue.startsNegative) => BeExpressionUnsupported(source, Some(language), UnsupportedReason.SliceFromEnd)
         case BeDataType.String => TextIntrinsics.call(BeIntrinsic.TextSlice, list, List(from, to))
         case _ => listOperation(list, BeIntrinsic.ListSlice, List(from, to), source,
           UnsupportedReason.SliceLists)
@@ -830,8 +838,7 @@ private[conversion] object ParsedProgramBuilder {
     * and the forms the language's writer writes otherwise ([[ReadLanguageProfile.writtenForms]]); none of its own for a
     * language binding does not read.
     */
-  def patterns(profile: Option[ReadLanguageProfile]): Vector[PatternInfo] = Vector(decimalLiteral, sameTypeConversion, classNameCapitalized,
-    Inheritance.superConstructorWritten) ++
+  def patterns(profile: Option[ReadLanguageProfile]): Vector[PatternInfo] = Vector(decimalLiteral, sameTypeConversion, classNameCapitalized) ++
     profile.toVector.flatMap(_.writtenForms.patterns)
 
   /** Relevant: written back, a class `math` reads `class Math`, its uses too. Java and Python write a class's name in
@@ -887,7 +894,9 @@ private[conversion] object ParsedProgramBuilder {
     // Signatures and variables the source leaves untyped and inference typed, as their writers write them.
     val sources = read.statements.zip(inferred).zip(bounds.zip(bounds.tail).zip(parts.map(_._1))
         .flatMap { case ((from, to), builder) => Seq.fill(to - from)(builder) })
-      .foldLeft(read.reported.foldLeft(reserved.sources)((sources, report) => sources.appliedAt(report._1, report._2))) { case (sources, ((read, typed), builder)) => builder.typesReported(read, typed, sources) }
+      .foldLeft(reserved.sources) { case (sources, ((source, typed), builder)) =>
+        builder.superCallReported(source, read.completed, builder.typesReported(source, typed, sources))
+      }
     val (blocks, context) = ParseStep.traverse(bound.toList)((builder, statements) =>
       builder.block(statements).map(block => block -> builder.arranged(block))).run(reserved.withSources(_ => sources))
     // A definition a language's arrangement leaves out (Python's empty entry function) is no source function.

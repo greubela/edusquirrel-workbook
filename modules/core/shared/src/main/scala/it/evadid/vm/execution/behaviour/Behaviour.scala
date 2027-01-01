@@ -96,11 +96,8 @@ final case class CollectionOperands(receiver: Option[RuntimeValue], arguments: O
   /** Argument `index` as a set's item or a dictionary's key. */
   def key(index: Int): RuntimeValue = CollectionOperands.key(argument(index))
 
-  /** Argument `index` as a collection shows it: text quoted. */
-  def quoted(index: Int): String = argument(index) match {
-    case RuntimeValue.Text(text) => "'" + text + "'"
-    case other => arguments.shown(other, BeDataType.AnyType)
-  }
+  /** Argument `index` as a collection shows it. */
+  def asItem(index: Int): String = argument(index).asItem(arguments.shown(_, BeDataType.AnyType))
 
   /** The items of the collection argument `index` is, as keys of a set. */
   def keysOf(index: Int): Vector[RuntimeValue] = collection(index).visited.map(CollectionOperands.key)

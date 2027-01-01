@@ -1,17 +1,14 @@
 package it.evadid.vm.code.defining
 
-import upickle.default.ReadWriter
-import upickle.implicits.key
-
 /** What a call means, whatever a language calls it: one operation of a library, a built-in, or an operator. Calls of the
   * program's own functions mean none. Everything else about an operation is found by it
   * ([[it.evadid.vm.conversion.intrinsics.SharedOperation]]), and a program's calls are.
   */
-enum SharedFunction derives ReadWriter {
-  @key("BuiltIn") case BuiltIn(intrinsic: BeIntrinsic)
+enum SharedFunction {
+  case BuiltIn(intrinsic: BeIntrinsic)
   /** The operation `name` of a library whose operations share one intrinsic ([[BeIntrinsic.namesOperations]]). */
-  @key("Operation") case Operation(library: BeIntrinsic, name: String)
-  @key("Operator") case Operator(symbol: String)
+  case Operation(library: BeIntrinsic, name: String)
+  case Operator(symbol: String)
 }
 
 object SharedFunction {

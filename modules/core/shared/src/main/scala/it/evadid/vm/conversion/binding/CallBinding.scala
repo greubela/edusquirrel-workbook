@@ -71,7 +71,7 @@ private[binding] final class CallBinding(language: ProgrammingLanguage, syntax: 
       ParseStep.pure(unbound(name, arguments, UnsupportedReason.ArgumentCount(name, constructor.inputs.size, arguments.size)))
     else {
       val (shown, otherwise) = ErrorIntrinsics.shown(language, arguments)
-      reported(otherwise).map(_ => BeFunctionCall(constructor.copy(inputs = constructor.inputs.take(shown.size)), shown))
+      reporting(otherwise).map(_ => BeFunctionCall(constructor.copy(inputs = constructor.inputs.take(shown.size)), shown))
     }
 
   /** `arguments` as `definition`'s inputs: a program's own function's take its parameters' types ([[coerced]]). */
@@ -134,13 +134,12 @@ private[binding] final class CallBinding(language: ProgrammingLanguage, syntax: 
 
   /** What a [[TypedResolution]] resolved a use to, bound; `unsupported` builds the part without a shared form. */
   private def applied(resolved: Resolved, unsupported: UnsupportedReason => BeExpression): ParseStep[BeExpression] = resolved match {
-    case Resolved.Bound(value, otherwise) => reported(otherwise).map(_ => value)
+    case Resolved.Bound(value, otherwise) => reporting(otherwise).map(_ => value)
     case Resolved.Unsupported(reason) => ParseStep.pure(unsupported(reason))
-    case Resolved.Rewritten(source) => expression(source)
+    case Resolved.Rewritten(source, otherwise) => reporting(otherwise).flatMap(_ => expression(source))
   }
 
-  /** Reports what is written otherwise than the source, if something is, at the statement being built. */
-  private def reported(otherwise: Option[PatternInfo]): ParseStep[Unit] =
+  private def reporting(otherwise: Option[PatternInfo]): ParseStep[Unit] =
     ParseStep.update(context => otherwise.fold(context)(pattern => context.withSources(_.applying(pattern))))
 
   /** `use` resolved by its operands' types ([[SharedOperations.resolve]]), bound; none when nothing resolves it. */

@@ -21,7 +21,7 @@ import it.evadid.vm.conversion.neutral.{ErrorClasses, NeutralProgram}
   *    both module by module ([[local]]), then classes' starts and static members as global code
   *    ([[MoveMainMethodsToGlobalCode]], which needs the names of the other modules' classes with a start). Text
   *    comparisons keep Java's spelling (`equals`, `isEmpty`), which its writer writes.
-  *  - Adjusted: loops over `toCharArray()` and `split("")` as loops over a text's characters ([[LoopsOverCharacters]]), text
+  *  - Adjusted: loops over `split("")` as loops over a text's characters ([[LoopsOverCharacters]]), text
   *    comparisons as the shared operators ([[TextComparisonsToOperators]]), `for` loops that do not
   *    count reported as the while loops they are read as ([[NonCountingForToWhile]]), then [[AdjustJavaUnsupported]]
   *    (loose methods of all modules share one namespace).
@@ -55,7 +55,7 @@ private[conversion] object JavaFrontend extends TextFrontend {
 
   /** The normalizing patterns a module applies on its own, in order. */
   private val localNormalizing: Vector[ProgramPattern[JavaCompilationUnit[Normalized]]] =
-    Vector(ProgramPattern(RedundantParenthesesLeftOut), ProgramPattern(ImplicitSuperCallLeftOut), ProgramPattern(ThrowsClausesLeftOut), ProgramPattern(LiftNestedMethods[Normalized]()))
+    Vector(ProgramPattern(RedundantParenthesesLeftOut), ProgramPattern(ThrowsClausesLeftOut), ProgramPattern(LiftNestedMethods[Normalized]()))
 
   /** The Normalized layer of a whole read program, in order. */
   val normalizing: LayerRewrites[JavaCompilationUnit[Parsed], JavaCompilationUnit[Normalized]] = LayerRewrites(Vector.empty, NormalizeJava,

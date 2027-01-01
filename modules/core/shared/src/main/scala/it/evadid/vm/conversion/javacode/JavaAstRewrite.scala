@@ -22,7 +22,7 @@ private[conversion] object JavaAstRewrite {
   /** `node` with each child replaced by `rewritten(that child)`. */
   def children[P](node: JavaAstElement[P], rewritten: JavaAstElement[P] => JavaAstElement[P]): JavaAstElement[P] = node match {
     case value: JavaNarrowed[p] => value.copy(value = rewritten(value.value).asInstanceOf[JavaExpression[p]])
-    case _: JavaUnsupportedStatement | _: JavaUnsupportedExpression | _: JavaCharValue => node
+    case _: JavaUnsupportedStatement | _: JavaUnsupportedExpression => node
     case _ => structure(node, new JavaPhaseChange[P, P] {
       override def statement(value: JavaStatement[P]): JavaStatement[P] = rewritten(value).asInstanceOf[JavaStatement[P]]
 
@@ -36,7 +36,7 @@ private[conversion] object JavaAstRewrite {
 
   /** `node` with each child replaced through `change`, in `change`'s target phase. The phases are phantom types, so one
     * structural map, written for Parsed, serves every phase; the typed entries of [[JavaPhaseChange]] guard which node may
-    * reach which phase. [[JavaNarrowed]], [[JavaCharValue]] and the unsupported nodes, which Parsed does not hold, are left to [[children]].
+    * reach which phase. [[JavaNarrowed]] and the unsupported nodes, which Parsed does not hold, are left to [[children]].
     */
   private[javacode] def structure[P, Q](node: JavaAstElement[P], change: JavaPhaseChange[P, Q]): JavaAstElement[Q] = {
     val parsed = change.asInstanceOf[JavaPhaseChange[Parsed, Parsed]]

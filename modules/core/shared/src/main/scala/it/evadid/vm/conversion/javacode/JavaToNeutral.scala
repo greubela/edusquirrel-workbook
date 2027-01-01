@@ -4,7 +4,6 @@ import it.evadid.vm.naming.SourceNames
 import it.evadid.vm.conversion.cfamily.NumericWidth
 import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.conversion.layer.Phase.Adjusted
-import it.evadid.vm.code.defining.BeVisibility
 import it.evadid.vm.code.errors.ProgrammingConversionException
 import it.evadid.vm.conversion.intrinsics.{ConversionIntrinsics, OperatorIntrinsics}
 import it.evadid.vm.conversion.project.ModuleId
@@ -349,18 +348,15 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
         val kind = if method.returnType.isEmpty && method.name == definition.name then NeutralFunctionKind.Constructor
         else if method.isStatic then NeutralFunctionKind.StaticMethod else NeutralFunctionKind.Method
         val read = function(method, kind, Scope(Some(owner.copy(isStatic = kind == NeutralFunctionKind.StaticMethod)), Map.empty))
-        val callsSuperSilently = kind == NeutralFunctionKind.Constructor && definition.superclass.nonEmpty &&
-          !method.body.exists(_.subtree.exists(_.isInstanceOf[JavaConstructorCall[?]]))
-        read.copy(visibility = visibility(method.modifiers), marksOverriding = method.annotations.exists(_.name == JavaUnsupported.overrideAnnotation),
-          body = if callsSuperSilently then S.Evaluate(E.ConstructSuper(Nil)) +: read.body else read.body)
+        read.copy(visibility = JavaModifier.visibility(method.modifiers), marksOverriding = method.annotations.exists(_.name == JavaUnsupported.overrideAnnotation))
       }
       // A static field is the class's own variable; inside the class its name means `Owner.name`.
       val constructed = parsedMethods.find(_.kind == NeutralFunctionKind.Constructor).fold(Set.empty[String])(constructor => startingAssignments(constructor.body))
       val parsedFields = fields.map(field => S.Field(field.name, Some(parsedType(field.javaType)),
         field.value.map(expression(_, Scope(Some(owner.copy(isStatic = field.isStatic)), Map.empty)))
           .orElse(Option.unless(constructed(field.name))(startingValue(parsedType(field.javaType)))), isStatic = field.isStatic,
-        visibility = visibility(field.modifiers), origin = Some(field.location)))
-      S.ClassDef(definition.name, parsedFields, parsedMethods, source, visibility(definition.modifiers), Some(definition.location), definition.superclass)
+        visibility = JavaModifier.visibility(field.modifiers), origin = Some(field.location)))
+      S.ClassDef(definition.name, parsedFields, parsedMethods, source, JavaModifier.visibility(definition.modifiers), Some(definition.location), definition.superclass)
     }
   }
 
@@ -387,13 +383,6 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
 
     assigned(body.toList, Set.empty)
   }
-
-  /** A class's or member's access modifier; without one it is package-private. */
-  private def visibility(modifiers: Vector[JavaModifier]): BeVisibility =
-    if modifiers.contains(JavaModifier.Public) then BeVisibility.Public
-    else if modifiers.contains(JavaModifier.Protected) then BeVisibility.Protected
-    else if modifiers.contains(JavaModifier.Private) then BeVisibility.Private
-    else BeVisibility.Package
 
   /** A function of the module. */
   private def moduleFunction(method: JavaMethodDef[Adjusted], scope: Scope): NeutralStatement = function(method, NeutralFunctionKind.Function, scope)
@@ -723,7 +712,6 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
       E.Unsupported(s"$owner.$name", reason = UnsupportedReason.LocalHidesField(name))
     case JavaFieldAccess(_, receiver, name) => E.Member(expression(receiver, scope), name)
     case _: JavaSuper[Adjusted] => E.Super
-    // Java's constructor of a class with a superclass calls the superclass's, `super()` where it does not say so.
     case JavaConstructorCall(_, _, arguments) => E.ConstructSuper(arguments.map(expression(_, scope)))
     case JavaNew(_, javaType, arguments, _) => E.Construct(javaType.spelling, arguments.map(expression(_, scope)))
     // An assignment used as a value; a loop's update is read by the loop.
@@ -749,8 +737,8 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
         E.Unsupported(qualifiedPath.mkString("."), reason = SharedOperations.unsupportedCall(AppLanguage.Java, qualifiedPath).get)
       // Calls of built-ins and libraries stay calls; ReadIntrinsicCalls gives them their shared meaning.
       case (qualifiedPath, _) if SharedOperations.spells(AppLanguage.Java, qualifiedPath) =>
-        if SharedOperations.meaning(AppLanguage.Java, qualifiedPath, arguments, Set.empty).nonEmpty then E.Call(qualifiedPath, arguments)
-        else E.Unsupported(qualifiedPath.mkString("."), reason = UnsupportedReason.SharedArguments)
+        SharedOperations.misfitting(AppLanguage.Java, qualifiedPath, arguments, Set.empty)
+          .fold(E.Call(qualifiedPath, arguments))(reason => E.Unsupported(qualifiedPath.mkString("."), reason = reason))
       // Other java.lang.Math methods have no shared built-in; a plain call would print as an unimported `math.…`.
       case (Seq("Math", name), _) => construct(s"Math.$name(...)")
       case (Seq(name), _) if !scope.locals.contains(name) && scope.owner.exists(_.isStaticMethod(name, arguments.size).nonEmpty) =>

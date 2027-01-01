@@ -451,19 +451,19 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
       case value => Right(value)
     }
     val unsupported = Option.unless(ownCallables(path.head))(SharedOperations.unsupportedCall(Python, path)).flatten
+    lazy val lowered = positional.map(expression)
+    lazy val misfitting = SharedOperations.misfitting(Python, path, lowered, ownCallables)
     val unsupportedArgument = arguments.iterator.flatMap(_.subtree.collect {
       case value: PythonUnsupportedExpression => value.reason
     }).nextOption()
     if unsupportedArgument.nonEmpty then E.Unsupported(path.mkString("."), reason = unsupportedArgument.get)
     else if unsupported.nonEmpty then E.Unsupported(path.mkString("."), reason = unsupported.get)
     else if path == Seq("max") && arguments.size != 2 || path == Seq("min") && arguments.size != 2 then E.Unsupported(path.head, reason = UnsupportedReason.TwoNumericArguments)
-    else if !ownCallables(path.head) && SharedOperations.spells(Python, path) &&
-      SharedOperations.meaning(Python, path, positional.map(expression), ownCallables).isEmpty then
-      E.Unsupported(path.mkString("."), reason = UnsupportedReason.SharedArguments)
+    else if misfitting.nonEmpty then E.Unsupported(path.mkString("."), reason = misfitting.get)
     else keywords match {
       // Built-in spellings such as `pow(a, b)` and `math.sqrt` stay calls; ReadIntrinsicCalls gives them their meaning.
-      case Seq() => E.Call(path, positional.map(expression))
-      case Seq(("end", ending)) if !ownCallables(path.head) && inlined(path).nonEmpty => printEnding(path, inlined(path).get, positional, ending)
+      case Seq() => E.Call(path, lowered)
+      case Seq(("end", ending)) if !ownCallables(path.head) && inlined(path).nonEmpty => printEnding(path, inlined(path).get, lowered, ending)
       case _ => construct(s"${path.mkString(".")}(${keywords.map((name, _) => s"$name=...").mkString(", ")})")
     }
   }
@@ -480,12 +480,11 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
     * (by `inline`) after the last value, as the text `+` of both (`print(i, end=" ")` is `print_inline(i + " ")`,
     * `print(end="")` prints nothing inline). Other endings have no shared form.
     */
-  private def printEnding(path: Seq[String], inline: String, values: Seq[PythonExpression[Adjusted]], ending: PythonExpression[Adjusted])
+  private def printEnding(path: Seq[String], inline: String, shown: Seq[NeutralExpression], ending: PythonExpression[Adjusted])
   : NeutralExpression =
     ending match {
       case literal@PythonLiteral(_, PythonLiteralKind.Text, raw) =>
         val text = StringLiteral.content(raw)
-        val shown = values.map(expression)
         if text == "\n" then E.Call(path, shown)
         else E.Call(Seq(inline), if text.isEmpty then shown else shown.lastOption.fold(Seq(expression(literal)))(last =>
           shown.init :+ E.Binary(NeutralOperator.Plus, last, expression(literal))))

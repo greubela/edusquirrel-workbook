@@ -3,7 +3,7 @@ package it.evadid.vm.conversion
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.BeSequence
 import it.evadid.vm.code.defining.{
-  BeAttributeSignature, BeDefineClass, BeDefineFunction, BeFunctionKind, BeFunctionSignature, BeReference, BeVisibility
+  BeAttributeSignature, BeDefineClass, BeDefineFunction, BeFunctionKind, BeFunctionSignature, BeReference
 }
 import it.evadid.vm.code.usage.{BeFunctionCall, BeSuperInstance, BeUseValue}
 import it.evadid.vm.conversion.layer.Lineage
@@ -17,15 +17,13 @@ private[conversion] final class ClassHierarchy(definition: BeReference.OfClass =
   def lineage(owner: BeDefineClass): Vector[BeDefineClass] =
     Lineage.of(owner, _.name.universalInterpretation(), _.superclass.flatMap(definition).toSeq)
 
-  /** The attributes an object of `owner` has in `owner`'s code: its own and the inherited ones, nearest first, of the
-    * superclasses those that are not private.
-    */
+  /** The attributes an object of `owner` has in `owner`'s code: its own and the inherited ones ([[Lineage.members]]). */
   def attributes(owner: BeDefineClass): Vector[BeAttributeSignature] =
-    lineage(owner).zipWithIndex.flatMap((holder, distance) => holder.attributes.map(_.signature).filter(distance == 0 || _.visibility != BeVisibility.Private))
+    Lineage.members(lineage(owner), _.attributes.map(_.signature), _.visibility)
 
   /** The methods `owner` has, as [[attributes]]: of an overridden one, `owner`'s comes first. */
   def methods(owner: BeDefineClass): Vector[BeFunctionSignature] =
-    lineage(owner).zipWithIndex.flatMap((holder, distance) => holder.methods.map(_.signature).filter(distance == 0 || _.visibility != BeVisibility.Private))
+    Lineage.members(lineage(owner), _.methods.map(_.signature), _.visibility)
 
   /** Whether `method` of `owner` overrides one it would inherit. */
   def overrides(owner: BeDefineClass, method: BeFunctionSignature): Boolean = method.kind.isInstanceOf[BeFunctionKind.Method] &&

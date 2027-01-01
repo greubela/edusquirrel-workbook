@@ -204,6 +204,9 @@ private[conversion] final case class PythonImport[P](origin: Origin, module: Str
   */
 private[conversion] final case class PythonImportFrom[P](origin: Origin, module: String, names: Vector[String], importAll: Boolean, level: Int = 0,
     aliases: Vector[Option[String]] = Vector.empty) extends PythonStatement[P] with PythonInEveryPhase[P] {
+  /** Each imported name as the code writes it (its alias, if it has one), with the name the module gives it. */
+  def written: Vector[(String, String)] = names.zipWithIndex.map((name, index) => aliases.lift(index).flatten.getOrElse(name) -> name)
+
   override def children: Seq[GenericAstElement] = Nil
 }
 
@@ -500,7 +503,7 @@ private[conversion] final case class PythonYield[P <: UpToNormalized](origin: Or
 }
 
 /** A slice in a subscript, `xs[lower:upper:step]`, each part optional. Adjusted, it is the one index of a subscript and
-  * has no step (a part of a list, `BeIntrinsic.ListSlice`).
+  * has no step (a part of a list or a text, `BeIntrinsic.ListSlice` and `BeIntrinsic.TextSlice`).
   */
 private[conversion] final case class PythonSlice[P](origin: Origin, lower: Option[PythonExpression[P]], upper: Option[PythonExpression[P]], step: Option[PythonExpression[P]])
   extends PythonExpression[P] with PythonInEveryPhase[P] {

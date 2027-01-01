@@ -31,6 +31,12 @@ enum RuntimeValue {
     case Nothing => "None"
   }
 
+  /** This value as a collection shows it among its items: text quoted, another one as `shown`. */
+  def asItem(shown: RuntimeValue => String): String = this match {
+    case Text(text) => "'" + text + "'"
+    case other => shown(other)
+  }
+
   /** Whether a condition holds for this value, as Python decides it. */
   def truthy: Boolean = this match {
     case Num(number) => number != 0

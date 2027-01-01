@@ -65,9 +65,31 @@ private[conversion] final case class TextComparisonsToOperators(elsewhere: Set[(
   }
 }
 
+/** Java's loop over a text's characters, `for (String c : text.split(""))`, as the one form that has a shared meaning:
+  * `for (String c : WorkbookHelper.characters(text))`. Relevant: written back, the loop has this form, and it differs
+  * where Java's halves an emoji and where `split("")` gives an empty text one empty part. A loop over `toCharArray()`
+  * has no shared form, as its variable is a `char` ([[JavaTypeLowering.unsupported]]).
+  *
+  * Where a class of the program defines `split` itself, the loops stay. Read module by module, `elsewhere` has the
+  * methods of texts the program's other modules define ([[JavaTextMethods]]).
+  */
+private[conversion] final case class LoopsOverCharacters(elsewhere: Set[(String, Int)] = Set.empty)
+  extends JavaTreePattern("java-loop-over-characters", relevant = true) {
+  override protected def rewrite(program: Program[JavaCompilationUnit[Normalized]]): PartialFunction[JavaAstElement[Normalized], JavaAstElement[Normalized]] =
+    loops((elsewhere ++ JavaTextMethods.defined(program))("split" -> 1))
+
+  /** The rewrite, leaving loops over `split` where it is the program's `own`. */
+  private def loops(own: Boolean): PartialFunction[JavaAstElement[Normalized], JavaAstElement[Normalized]] = {
+    case loop@JavaForEach(_, variable, call@JavaMethodCall(_, Some(text), "split", Vector(JavaLiteral(_, JavaLiteralKind.Text, "\"\"")), _, _), _)
+      if variable.javaType == JavaType.Text && !own =>
+      loop.copy(iterable = call.copy(origin = call.origin.replacedBy(step), receiver = Some(JavaName(text.origin.replacedBy(step), "WorkbookHelper")),
+        name = "characters", arguments = Vector(text)))
+  }
+}
+
 /** The methods of texts the patterns read as another form, by name and number of parameters. */
 private[conversion] object JavaTextMethods {
-  private val read = Set("compareTo" -> 1, "toCharArray" -> 0, "split" -> 1)
+  private val read = Set("compareTo" -> 1, "split" -> 1)
 
   /** Those a class of `program` defines itself, whose calls may mean the class's own. */
   def defined(program: Program[JavaCompilationUnit[Normalized]]): Set[(String, Int)] =
@@ -119,23 +141,6 @@ private[conversion] object RedundantParenthesesLeftOut extends JavaTreePattern("
 
   override protected def rewrite(program: Program[JavaCompilationUnit[Normalized]]): PartialFunction[JavaAstElement[Normalized], JavaAstElement[Normalized]] =
     Function.unlift(node => Some(leftOut(node)).filter(_ != node))
-}
-
-/** `super();` at the start of a constructor, which Java calls there anyway: the writer leaves it out. Relevant: written back
-  * without it.
-  */
-private[conversion] object ImplicitSuperCallLeftOut extends JavaTreePattern("java-implicit-super-call-left-out", relevant = true) {
-  private def withoutCall(body: JavaBlock[Normalized]): Option[JavaBlock[Normalized]] = body.statements.span(_.isTrivia) match {
-    case (comments, JavaExpressionStatement(_, JavaConstructorCall(_, true, Vector())) +: rest) => Some(body.copy(statements = comments ++ rest))
-    case _ => None
-  }
-
-  override protected def rewrite(program: Program[JavaCompilationUnit[Normalized]]): PartialFunction[JavaAstElement[Normalized], JavaAstElement[Normalized]] =
-    Function.unlift {
-      case constructor: JavaMethodDef[Normalized] if constructor.isConstructor =>
-        constructor.body.flatMap(withoutCall).map(body => constructor.copy(body = Some(body)))
-      case _ => None
-    }
 }
 
 /** A method's `throws` clause, which the shared tree does without: an error a program throws needs no announcement there,

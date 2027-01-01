@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.javacode
 
+import it.evadid.vm.code.defining.BeVisibility
 import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.conversion.layer.SourceSpan
 import it.evadid.vm.conversion.layer.{GenericAstElement, StructureDefinition, StructureType}
@@ -75,6 +76,13 @@ private[conversion] enum JavaModifier(val spelling: String) {
 
 private[conversion] object JavaModifier {
   def bySpelling(spelling: String): Option[JavaModifier] = values.find(_.spelling == spelling)
+
+  /** A class's or member's access modifier; without one it is package-private. */
+  def visibility(modifiers: Vector[JavaModifier]): BeVisibility =
+    if modifiers.contains(Public) then BeVisibility.Public
+    else if modifiers.contains(Protected) then BeVisibility.Protected
+    else if modifiers.contains(Private) then BeVisibility.Private
+    else BeVisibility.Package
 }
 
 /** A type as written. */
@@ -358,14 +366,6 @@ private[conversion] sealed trait JavaExpression[P] extends JavaAstElement[P]
 /** Adjusted only: an expression without a shared form, with the reason and the `original` node; a leaf. */
 private[conversion] final case class JavaUnsupportedExpression(origin: Origin, reason: UnsupportedReason, original: JavaExpression[Phase.Normalized])
   extends JavaExpression[Phase.Adjusted] with UnsupportedAstElement {
-  override def children: Seq[GenericAstElement] = Nil
-}
-
-/** Normalized only: an expression that needs Java's type `char`, which has no shared form, where its variable
-  * became a text ([[JavaCharacters]]); a leaf, which adjusting reports ([[JavaUnsupported]]).
-  */
-private[conversion] final case class JavaCharValue(origin: Origin, value: JavaExpression[Phase.Normalized])
-  extends JavaExpression[Phase.Normalized] with JavaUpToNormalizedNode[Phase.Normalized] {
   override def children: Seq[GenericAstElement] = Nil
 }
 

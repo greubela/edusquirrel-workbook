@@ -4,6 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.code.defining.{BeDefineVariable, BeFunctionSignature, BeIntrinsic, SharedFunction}
 import it.evadid.vm.conversion.neutral.NeutralExpression
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
+import it.evadid.vm.execution.behaviour.{Behaviour, RuntimeValue}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.BeDataType
 
@@ -30,10 +31,6 @@ private[vm] trait IntrinsicTheme {
 
   /** The built-ins among the operations. */
   final lazy val intrinsics: Set[BeIntrinsic] = operations.map(_.function).collect { case SharedFunction.BuiltIn(intrinsic) => intrinsic }.toSet
-
-  /** The signature of `intrinsic`, an operation of this theme, as a method of a value of type `receiver`, without that value. */
-  final def methodOf(intrinsic: BeIntrinsic, receiver: BeDataType): Option[BeFunctionSignature] =
-    operations.find(_.function == SharedFunction.BuiltIn(intrinsic)).flatMap(_.methodOf(receiver))
 }
 
 /** The shared function a call names: its canonical `name`, its `intrinsic` (none for commands that are only drawn,
@@ -52,11 +49,9 @@ private[vm] trait NamedIntrinsicTheme extends IntrinsicTheme {
 }
 
 private[intrinsics] object IntrinsicTheme {
-  private def variable(name: BeEntityName, dataType: BeDataType) = BeDefineVariable(name, dataType)
-
   private def signature(name: String => BeEntityName)(intrinsic: BeIntrinsic, function: String, inputs: Seq[(String, BeDataType)], output: BeDataType) =
-    BeFunctionSignature.function(name(function), inputs.map((input, kind) => variable(name(input), kind)).toList,
-      Some(variable(name("result"), output)), Some(intrinsic))
+    BeFunctionSignature.function(name(function), inputs.map((input, kind) => BeDefineVariable(name(input), kind)).toList,
+      Some(BeDefineVariable(name("result"), output)), Some(intrinsic))
 
   /** A built-in whose name only the neutral layer holds (`text_length`). */
   def function(intrinsic: BeIntrinsic, name: String, inputs: (String, BeDataType)*)(output: BeDataType): BeFunctionSignature =
@@ -93,5 +88,6 @@ private[intrinsics] object IntrinsicTheme {
   /** The call of the built-in `intrinsic` by its shared name ([[CoreLibrary.nameOf]]). */
   def call(intrinsic: BeIntrinsic, arguments: NeutralExpression*): NeutralExpression = E.Call(Seq(CoreLibrary.nameOf(intrinsic)), arguments)
 
-  def builtIns(intrinsics: BeIntrinsic*): Set[SharedFunction] = intrinsics.map(SharedFunction.BuiltIn(_)).toSet
+  /** A number that follows from the operands' numbers. */
+  def number(result: List[Double] => Double): Behaviour = Behaviour.Computed(operands => RuntimeValue.Num(result(operands.numbers)))
 }

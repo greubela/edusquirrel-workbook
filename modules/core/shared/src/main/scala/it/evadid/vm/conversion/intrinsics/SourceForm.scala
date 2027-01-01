@@ -1,7 +1,6 @@
 package it.evadid.vm.conversion.intrinsics
 
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
-import it.evadid.vm.code.defining.SharedFunction
 import it.evadid.vm.conversion.neutral.NeutralExpression
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.types.StringLiteral
@@ -97,9 +96,8 @@ private[vm] final case class Notation(written: SourceForm, alsoRead: Seq[SourceF
   def forms: Seq[SourceForm] = written +: alsoRead
 }
 
-/** A reading beside an operation's notations: a call of `path` in `language` that means one of `operations` by its
+/** A reading beside an operation's notations: a call of `path` in `language` that means an operation by its
   * arguments ([[read]]; none when they do not fit): `Map.of(k, v)` is a dictionary's construction, `list(d.keys())` its
   * keys.
   */
-private[vm] final case class CallPattern(language: ProgrammingLanguage, path: Seq[String], operations: Set[SharedFunction],
-    read: Seq[NeutralExpression] => Option[NeutralExpression])
+private[vm] final case class CallPattern(language: ProgrammingLanguage, path: Seq[String], read: Seq[NeutralExpression] => Option[NeutralExpression])
