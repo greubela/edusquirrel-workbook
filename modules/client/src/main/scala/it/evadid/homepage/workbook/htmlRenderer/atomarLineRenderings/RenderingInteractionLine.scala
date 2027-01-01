@@ -7,11 +7,12 @@ import it.evadid.homepage.workbook.htmlRenderer.DomElementCollection
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.{InteractionRail, InteractionRow, InteractionRows}
 import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
 import it.evadid.homepage.control.info.interaction.GradingReporter
-import it.evadid.workbook.reports.GradedPart
+import it.evadid.workbook.reports.{GradedPart, InteractionProgress}
 
 /** The line of a graded part: an interaction, or a stage of a shared exercise ([[GradedPart]]), beside its rail
-  * ([[InteractionRail]]), whose colour and rows report on the part's graders; `extraRows` are the rows its renderer adds, `embedded` the interaction inside its content that has no rail
-  * ([[InteractionRows]]).
+  * ([[InteractionRail]]), whose colour and rows report on the part's graders; `extraRows` are the rows its renderer adds. An
+  * `embedded` interaction inside its content has no rail of its own: this one shows its rows ([[InteractionRows]]) and the
+  * progress of both ([[InteractionProgress.ofTask]]).
   */
 case class RenderingInteractionLine[F <: InteractionFormat](
     fullInfo: FullInfo,
@@ -23,8 +24,9 @@ case class RenderingInteractionLine[F <: InteractionFormat](
 ) extends AtomarLineRendering {
 
   lazy val gradingReporter: GradingReporter = fullInfo.reporters.gradingFor(part)
-  lazy val rail: InteractionRail = InteractionRail(fullInfo,
-    InteractionRows.of(fullInfo, part.interaction, gradingReporter, extraRows, embedded), gradingReporter.report.map(_.progress))
+  lazy val rail: InteractionRail = InteractionRail(fullInfo, InteractionRows.of(fullInfo, part.interaction, gradingReporter, extraRows, embedded),
+    Signal.combineSeq((gradingReporter +: embedded.toSeq.map(fullInfo.reporters.reportersFor(_).grading)).map(_.report.map(_.progress)))
+      .map(InteractionProgress.ofTask))
 
   override lazy val elementsWithoutContainer: DomElementCollection = createElementsWithoutContainer
 

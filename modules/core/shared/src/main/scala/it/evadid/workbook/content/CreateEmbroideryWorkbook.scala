@@ -284,12 +284,11 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
 
   private def answer(id: String): WorkbookElement = TextInteraction(ElementId("embroidery-" + id))
 
-  /** Predicts in words what `program`, typed in Python, draws, then runs it. */
-
   /** Predicts what `program` draws by picking among the drawings of `programs`. */
   private def predictDrawing(id: String, program: String, programs: Seq[String]): WorkbookElement =
     PredictRunInteraction.withDrawingChoice(ElementId(s"embroidery-$id-run"), pythonTurtle(program), ElementId(s"embroidery-$id-choice"), programs.map(pythonTurtle))
 
+  /** Predicts in words what `program`, typed in Python, draws, then runs it. */
   private def predictRun(id: String, program: String): WorkbookElement =
     PredictRunInteraction.withTextPrediction(ElementId(s"embroidery-$id-run"), pythonTurtle(program), ElementId(s"embroidery-$id-prediction"))
 

@@ -128,10 +128,11 @@ would tell the result (`asPrediction`); the companion has a factory method for e
 `withDrawingChoice`). The run holds the `program` and its `result` as [derived content](derived-content.md), rendered
 only once it is there. The result is not saved, as it follows from the program.
 
-Its own answer is its `PredictRunProgress`: `Open`, `Predicted` or `ResultGenerated`, so that a result without a
-prediction cannot be written. `HtmlPredictRunRenderer` follows the prediction with it: whether there is one is its
-report's `interacted`, the one check of an answer against its start. The button runs the program only from `Predicted`
-and records `ResultGenerated` when the analysis is there; if that fails, it can be pressed again. Running is final: the
+Its own answer is only whether the program ran. Whether there is a prediction is not saved with it, as it follows from
+the prediction's answer: its report's `interacted`, the one check of an answer against its start. Saved twice, the two
+could contradict each other when a page restores its answers one by one. The button is enabled once there is a prediction
+and records the run when the analysis is there; if that fails, it can be pressed again. The run counts as finished only
+then, while the line's rail shows the progress of both. Running is final: the
 run offers no earlier answers (`WorkbookInteractionElement.offersEarlierAnswers`), and the prediction's card becomes
 `inert`. That lock is a matter of display; `InteractionController` accepts answers as before. The prediction is shown in
 the `AnswerView` its renderer builds; as the line's `embedded` interaction (`InteractionRows`) it adds its hints to the

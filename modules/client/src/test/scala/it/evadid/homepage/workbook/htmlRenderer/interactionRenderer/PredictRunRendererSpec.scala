@@ -9,10 +9,13 @@ import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.predictRun.H
 import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.state.ProgrammingState
-import it.evadid.workbook.abstractions.ElementId
+import it.evadid.core.util.logging.BasicLogger
+import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookInteractionElement}
 import it.evadid.workbook.history.InteractionHistory
+import it.evadid.workbook.history.events.{AnswerChangedEvent, InteractionEvents}
+import it.evadid.workbook.sync.model.InteractionHistoryJson
 import it.evadid.workbook.interactions.basic.TextInteraction
-import it.evadid.workbook.interactions.predictRun.{PredictRunInteraction, PredictRunProgress}
+import it.evadid.workbook.interactions.predictRun.PredictRunInteraction
 import it.evadid.workbook.sync.UpdateImportance
 import org.scalajs.dom
 
@@ -39,16 +42,21 @@ class PredictRunRendererSpec extends UiDomSuite {
         pageInfo.interactions.setStateFromUserInteraction(guess, "eine Linie", UpdateImportance.MAJOR)
         assert(!start.disabled)
         assert(!prediction.hasAttribute("inert"), "until the run, the prediction can change")
-        assertEquals(pageInfo.interactions.currentValue(run), PredictRunProgress.Predicted)
+
+        def rail = one(root, ".interaction-element-info")
+
+        assert(rail.classList.contains("status-interacted"), "a prediction starts the task")
+        assert(!current(pageInfo.reporters.reportersFor(run).grading.report).finished, "only the run finishes it")
         pageInfo.interactions.setStateFromUserInteraction(guess, "", UpdateImportance.MAJOR)
-        assertEquals((start.disabled, pageInfo.interactions.currentValue(run)), (true, PredictRunProgress.Open), "a prediction taken back is none")
+        assert(start.disabled && !rail.classList.contains("status-interacted"), "a prediction taken back is none")
         pageInfo.interactions.setStateFromUserInteraction(guess, "eine Linie", UpdateImportance.MAJOR)
 
-        val finished = pageInfo.interactions.answerSignal(run).changes.collect { case PredictRunProgress.ResultGenerated => () }
+        val finished = pageInfo.interactions.answerSignal(run).changes.collect { case true => () }
         val result = Promise[Unit]()
         finished.foreach(_ => result.trySuccess(()))(using unsafeWindowOwner)
         click(start)
         result.future.map { _ =>
+          assert(current(pageInfo.reporters.reportersFor(run).grading.report).finished)
           assertEquals(pageInfo.interactions.currentValue(guess), "eine Linie", "the prediction keeps its own answer")
           assertEquals((all(root, ".static-turtle-drawing").size, all(root, ".predict-run__cover").size), (1, 0))
           assert(prediction.hasAttribute("inert"), "the prediction can no longer be changed")
@@ -58,10 +66,26 @@ class PredictRunRendererSpec extends UiDomSuite {
     }
   }
 
+  test("a saved run stays shown when the page restores the prediction before it") {
+    inOpenWorkbook(run) {
+      val saved = java.time.Instant.parse("2026-11-28T12:00:00Z")
+
+      def history[F <: InteractionFormat](interaction: WorkbookInteractionElement[F])(answer: InteractionFormat.State[F]) =
+        InteractionHistoryJson.fromHistory(interaction.interactionFormat, InteractionHistory[F](interaction.interactionFormat,
+          InteractionEvents(Set(AnswerChangedEvent[F](answer, saved, UpdateImportance.MAJOR)))))
+
+      mounted(div(HtmlPredictRunRenderer(LocalWorker.analyzer()).render(pageInfo, run).getDomElement())) { root =>
+        pageInfo.interactions.restoreHistory(BasicLogger(), guess, history(guess)("eine Linie"))
+        pageInfo.interactions.restoreHistory(BasicLogger(), run, history(run)(true))
+        assertEquals((all(root, ".static-turtle-drawing").size, all(root, ".predict-run__cover").size), (1, 0))
+      }
+    }
+  }
+
   test("another person's run shows its result and offers neither to change nor to run it") {
     inOpenWorkbook(run) {
       pageInfo.interactions.setStateFromUserInteraction(guess, "meine", UpdateImportance.MAJOR)
-      mounted(div(AnswerPreview.of(pageInfo, run, PredictRunProgress.Predicted, InteractionHistory.empty(run.interactionFormat), editable = false).toSeq)) { root =>
+      mounted(div(AnswerPreview.of(pageInfo, run, false, InteractionHistory.empty(run.interactionFormat), editable = false).toSeq)) { root =>
         assertEquals((all(root, "button.button-labeled").size, all(root, ".static-turtle-drawing").size, all(root, "textarea").size), (0, 0, 0))
         assert(!root.textContent.contains("meine"), "the page's own prediction stays out")
       }

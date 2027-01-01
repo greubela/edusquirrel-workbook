@@ -18,8 +18,9 @@ import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElement
   * `prediction` and runs the program. Any answer other than the start is a prediction, right or wrong.
   *
   * The prediction is an interaction of its own inside this one ([[PredictRunInteraction.Prediction]]): it keeps its
-  * answer, format and editor, so every kind of question exists once. This interaction's answer is its [[PredictRunProgress]]. Running is final: the
-  * prediction can no longer be used, and there are no earlier answers to return to.
+  * answer, format and editor, so every kind of question exists once. This interaction's own answer is whether the program
+  * ran; whether there is a prediction is asked of the prediction's answer. Running is final: the prediction can no longer
+  * be used, and there are no earlier answers to return to.
   */
 final case class PredictRunInteraction(override val elementId: ElementId, program: ProgrammingState, result: DerivedContent,
     prediction: PredictRunInteraction.Prediction) extends WorkbookInteractionElement[PredictRunInteractionFormat.type] {
@@ -27,7 +28,7 @@ final case class PredictRunInteraction(override val elementId: ElementId, progra
 
   override val associatedFactory = PredictRunInteraction.factory
   override lazy val childrenOfThisElement: Seq[WorkbookElement] = Seq(prediction)
-  override val defaultValue: PredictRunProgress = PredictRunProgress.Open
+  override val defaultValue: Boolean = false
   override val offersEarlierAnswers: Boolean = false
 
   override def shownContents: Seq[WorkbookContent] = Seq(result)

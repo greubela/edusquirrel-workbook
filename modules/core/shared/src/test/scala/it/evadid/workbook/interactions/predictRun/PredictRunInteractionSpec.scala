@@ -13,7 +13,6 @@ import it.evadid.workbook.elements.structure.WorkbookSection.WorkbookSectionMeta
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
 import it.evadid.workbook.interactions.imageMarks.ImageMarksInteraction
-import it.evadid.workbook.interactions.predictRun.PredictRunProgress.*
 import it.evadid.workbook.serialization.SerializedWorkbook
 
 class PredictRunInteractionSpec extends munit.FunSuite {
@@ -22,13 +21,6 @@ class PredictRunInteractionSpec extends munit.FunSuite {
   private val words = PredictRunInteraction.withTextPrediction(ElementId("run"), drawing(10), ElementId("guess"))
   private val drawings = PredictRunInteraction.withDrawingChoice(ElementId("run"), drawing(10), ElementId("pick"), Seq(drawing(5), drawing(10), drawing(20)))
   private val marks = words.copy(prediction = ImageMarksInteraction(ElementId("marks"), LanguageMapContentId("test/image")))
-
-  test("a result only follows a prediction and is final") {
-    assertEquals(Open.withResult, Open)
-    assertEquals((Open.withPrediction(true), Predicted.withPrediction(false)), (Predicted, Open))
-    assertEquals(Predicted.withResult, ResultGenerated)
-    assertEquals(ResultGenerated.withPrediction(false), ResultGenerated)
-  }
 
   test("a run reads back with its prediction, whatever its kind") {
     for (run <- Seq(words, drawings, marks)) assertEquals(SerializedWorkbook.fromElement(run).toElement, run)
