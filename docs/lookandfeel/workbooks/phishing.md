@@ -26,11 +26,13 @@ PDFs into `resources/workbookresources/phishing/heft/`. Remaining source content
 - The mailbox runs in the page (sections 0, 1 and 5) instead of `E-Mail-Postfach.py`, its mails translated into English
   and Danish; going deeper 1 offers the
   practice mailbox for writing one's own phishing mail.
-- Answer lines become text fields, tick boxes become scales (one row per statement) or checkboxes, and tables keep
+- Answer lines become text fields, tick boxes become scales (one row per statement), and tables keep
   their rows and columns. A table is captioned by its box's title. Fixed answers are graded: the true/false statements in 1.2, the order in 1.3, the
   matching in 1.6, credential kinds, social-engineering attacks, main addresses, trust in addresses, the decoded word,
   encryption of the URLs, file risks and malware kinds.
   Statement 3 of 1.2 says „in aller Regel“, so that it has one clear answer.
+- The module table of section 4 is a text without boxes to tick: the section menu already shows which sections were
+  worked on. The original's request to tick off a finished module is left out.
 - The e-mail picture of 1.6 has numbered boxes where the original has blank ones, so features can be matched to them.
 - Suspicious places in a mail are marked in its picture, each with a line of text ([marks in a picture](../image-marks.md)):
   the mails of warning sign 4, technical aspect 2, going deeper 1 and the checklist. They stay ungraded.

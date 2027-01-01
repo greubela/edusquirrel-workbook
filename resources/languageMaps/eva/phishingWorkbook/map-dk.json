@@ -255,29 +255,10 @@
   "s4ModulesTitle": "Moduler om at genkende phishing",
   "s4ModulesTask": {"markdown": "**Arbejd** med moduler efter eget valg om at genkende phishing."},
   "s4Modules": {
-    "markdown": "Du skal mindst gennemføre følgende antal moduler:\n\n- Mindst 2 moduler fra området „Advarselstegn“\n- Mindst 1 modul fra området „Tekniske aspekter“\n- Mindst 2 moduler fra området „Fordybelse“"
+    "markdown": "Du skal mindst gennemføre følgende antal moduler:\n\n- Mindst 2 moduler fra området „Advarselstegn“\n- Mindst 1 modul fra området „Tekniske aspekter“\n- Mindst 2 moduler fra området „Fordybelse“\n\n**Advarselstegn**\n\n- look and feel\n- Afsenderadresse\n- Skjulte links\n- Domain-spoofing 1\\*\n\n**Tekniske aspekter**\n\n- Netværksoverførsel og certifikater\n- Domain-spoofing 2\\*\n\n**Fordybelse**\n\n- Psykologisk fordybelse\n- Spear-phishing\n- Skadelig software\n- Phishing i politik"
   },
-  "s4Warnings": {
-    "markdown": "**Advarselstegn**"
-  },
-  "s4Technical": {
-    "markdown": "**Tekniske aspekter**"
-  },
-  "s4Deepening": {
-    "markdown": "**Fordybelse**"
-  },
-  "s4LookFeel": "look and feel",
-  "s4Sender": "Afsenderadresse",
-  "s4HiddenLinks": "Skjulte links",
-  "s4Spoofing1": "Domain-spoofing 1*",
-  "s4Network": "Netværksoverførsel og certifikater",
-  "s4Spoofing2": "Domain-spoofing 2*",
-  "s4Psychology": "Psykologisk fordybelse",
-  "s4Spear": "Spear-phishing",
-  "s4Malware": "Skadelig software",
-  "s4Politics": "Phishing i politik",
   "s4Footnote": {
-    "markdown": "*Domain-spoofing 2 er en udvidet version af domain-spoofing 1. Arbejd kun med ét af disse moduler!\n\n**Sæt flueben** ved det pågældende modul i tabellen, hver gang du er færdig med det.\n\n**Modulerne følger som egne afsnit. Når du er færdig, fortsætter arbejdshæftet i afsnittet „Afsløre phishing“!**"
+    "markdown": "*Domain-spoofing 2 er en udvidet version af domain-spoofing 1. Arbejd kun med ét af disse moduler!\n\n**Modulerne følger som egne afsnit. Når du er færdig, fortsætter arbejdshæftet i afsnittet „Afsløre phishing“!**"
   },
   "s5Title": "Afsløre phishing",
   "s5Lead": {

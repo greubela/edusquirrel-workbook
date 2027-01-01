@@ -255,29 +255,10 @@
   "s4ModulesTitle": "Module zur Erkennung von Phishing",
   "s4ModulesTask": {"markdown": "**Bearbeite** Module zur Erkennung von Phishing deiner Wahl."},
   "s4Modules": {
-    "markdown": "Dabei sollst du mindestens folgende Anzahl Module abschließen:\n\n- Mind. 2 Module aus dem Bereich „Warnzeichen“\n- Mind. 1 Modul aus dem Bereich „Technische Aspekte“\n- Mind. 2 Module aus dem Bereich „Vertiefung“"
+    "markdown": "Dabei sollst du mindestens folgende Anzahl Module abschließen:\n\n- Mind. 2 Module aus dem Bereich „Warnzeichen“\n- Mind. 1 Modul aus dem Bereich „Technische Aspekte“\n- Mind. 2 Module aus dem Bereich „Vertiefung“\n\n**Warnzeichen**\n\n- look and feel\n- Absenderadresse\n- Versteckte Links\n- Domain-Spoofing 1\\*\n\n**Technische Aspekte**\n\n- Netzwerkübertragung und Zertifikate\n- Domain-Spoofing 2\\*\n\n**Vertiefung**\n\n- Psychologische Vertiefung\n- Spear-Phishing\n- Schadsoftware\n- Phishing in der Politik"
   },
-  "s4Warnings": {
-    "markdown": "**Warnzeichen**"
-  },
-  "s4Technical": {
-    "markdown": "**Technische Aspekte**"
-  },
-  "s4Deepening": {
-    "markdown": "**Vertiefung**"
-  },
-  "s4LookFeel": "look and feel",
-  "s4Sender": "Absenderadresse",
-  "s4HiddenLinks": "Versteckte Links",
-  "s4Spoofing1": "Domain-Spoofing 1*",
-  "s4Network": "Netzwerkübertragung und Zertifikate",
-  "s4Spoofing2": "Domain-Spoofing 2*",
-  "s4Psychology": "Psychologische Vertiefung",
-  "s4Spear": "Spear-Phishing",
-  "s4Malware": "Schadsoftware",
-  "s4Politics": "Phishing in der Politik",
   "s4Footnote": {
-    "markdown": "*Domain-Spoofing 2 stellt eine erweiterte Version von Domain-Spoofing 1 dar. Bearbeite nur eines dieser Module!\n\n**Hake** nach jeder Bearbeitung das entsprechende Modul in der Tabelle ab.\n\n**Die Module folgen als eigene Abschnitte. Wenn du fertig bist, geht das Arbeitsheft im Abschnitt „Phishing entlarven“ weiter!**"
+    "markdown": "*Domain-Spoofing 2 stellt eine erweiterte Version von Domain-Spoofing 1 dar. Bearbeite nur eines dieser Module!\n\n**Die Module folgen als eigene Abschnitte. Wenn du fertig bist, geht das Arbeitsheft im Abschnitt „Phishing entlarven“ weiter!**"
   },
   "s5Title": "Phishing entlarven",
   "s5Lead": {

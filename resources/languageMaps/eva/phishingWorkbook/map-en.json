@@ -255,29 +255,10 @@
   "s4ModulesTitle": "Modules on recognizing phishing",
   "s4ModulesTask": {"markdown": "**Work** on modules of your choice on recognizing phishing."},
   "s4Modules": {
-    "markdown": "You should complete at least the following number of modules:\n\n- At least 2 modules from the area “Warning signs”\n- At least 1 module from the area “Technical aspects”\n- At least 2 modules from the area “Going deeper”"
+    "markdown": "You should complete at least the following number of modules:\n\n- At least 2 modules from the area “Warning signs”\n- At least 1 module from the area “Technical aspects”\n- At least 2 modules from the area “Going deeper”\n\n**Warning signs**\n\n- look and feel\n- Sender address\n- Hidden links\n- Domain spoofing 1\\*\n\n**Technical aspects**\n\n- Network transmission and certificates\n- Domain spoofing 2\\*\n\n**Going deeper**\n\n- Psychology in depth\n- Spear phishing\n- Malware\n- Phishing in politics"
   },
-  "s4Warnings": {
-    "markdown": "**Warning signs**"
-  },
-  "s4Technical": {
-    "markdown": "**Technical aspects**"
-  },
-  "s4Deepening": {
-    "markdown": "**Going deeper**"
-  },
-  "s4LookFeel": "look and feel",
-  "s4Sender": "Sender address",
-  "s4HiddenLinks": "Hidden links",
-  "s4Spoofing1": "Domain spoofing 1*",
-  "s4Network": "Network transmission and certificates",
-  "s4Spoofing2": "Domain spoofing 2*",
-  "s4Psychology": "Psychology in depth",
-  "s4Spear": "Spear phishing",
-  "s4Malware": "Malware",
-  "s4Politics": "Phishing in politics",
   "s4Footnote": {
-    "markdown": "*Domain spoofing 2 is an extended version of domain spoofing 1. Work on only one of these modules!\n\n**Tick** the module in the table after you have worked on it.\n\n**The modules follow as sections of their own. When you are done, the workbook continues with the section “Unmasking phishing”!**"
+    "markdown": "*Domain spoofing 2 is an extended version of domain spoofing 1. Work on only one of these modules!\n\n**The modules follow as sections of their own. When you are done, the workbook continues with the section “Unmasking phishing”!**"
   },
   "s5Title": "Unmasking phishing",
   "s5Lead": {
