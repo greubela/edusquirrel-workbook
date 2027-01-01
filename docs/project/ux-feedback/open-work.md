@@ -52,6 +52,7 @@ Instead of many hints in task texts, the editors get a tutorial told as a pictur
 | **Make the place of grading more obvious**, e.g. an arrow fading in beside the panel that points to the check button when nobody checks for 10 s after answering. Designed in its own thread. | medium |
 | **Read sample solutions only when needed.** Opening a workbook reads every sample solution in it, which takes seconds for the 365 programs of the shape of the day. The shape of the day avoids it by building only the opened shape; reading on demand would help every workbook with sample solutions, and the gallery. Changes `ShapeTarget` and the graders with their saved format. Needs a design of its own. | larger |
 | **Teachers adapt a workbook for their class:** leave out sections or tasks (or put a text in their place), switch hints on or off (privacy). The workbook editor can already remove elements from a copy, but learners cannot open the copy ([workbook editor: open work](../workbook-editor/open-work.md)). Needs a design of its own. (#97) | larger |
+| **Exceptions, second step** (Java and Python), after the first step and inheritance: exception classes of the learner's own, `finally`, and several kinds of errors. The first step knows one general exception, to which a pattern rewrites all others. | larger |
 | **Unused worker commands.** Only tests call `worker.parseSnapXml` and `worker.calculateQrCode`; the QR editor calculates on the page. Use them or remove them, apart from the `ProgramForms` work. | small |
 
 ## Migrated workbooks: own design sessions
