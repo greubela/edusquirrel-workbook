@@ -34,6 +34,7 @@
     "markdown": "Forestil dig, at du vil vise en person særligt passende reklamer. **Nævn** tre oplysninger om personen, som kunne hjælpe dig særligt godt."
   },
   "information": "Oplysning",
+  "s1PersonATitle": "Person A's søgninger og reklameprofil",
   "s1ExampleTitle": "Eksempel: person A",
   "s1Example": {
     "markdown": "Nedenfor ser du en persons søgehistorik. Vi kalder personen **person A**. På baggrund af denne søgehistorik kan man gøre sig flere formodninger om person A. Ikke alle er lige sikre. Jo oftere noget nævnes på forskellige måder, desto større er sikkerheden."

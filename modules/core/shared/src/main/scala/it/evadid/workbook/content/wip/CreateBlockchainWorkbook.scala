@@ -210,11 +210,13 @@ case class CreateBlockchainWorkbook() extends WorkbookFactory {
         ++ gradedAnswer(ElementId("blockchain-pow-mining-practice-repair-answer"), "miningPractice", "miningPracticeRepair") ++
         checkedAnswer(ElementId("blockchain-pow-mining-practice-average-answer"), "miningPracticeAverage", averageAttempts*)
         ++ TextInteraction.question(key("miningPracticeAnna"), ElementId("blockchain-pow-mining-practice-anna-answer"))),
-      LabeledWorkbookElement.text(ElementId("blockchain-pow-analogy-breaks-box"), key("storyTitle"), key("powAnalogyBreaks"), StoryLabel),
-      ExerciseContainer.solved(ElementId("blockchain-pow-pages-per-day-box"), key("pagesPerDayTitle"), key("solutionTitle"), key("pagesPerDaySolution"), checkedAnswer(ElementId("blockchain-pow-pages-per-day-answer"), "pagesPerDay", Number(BigDecimal("2.4"), BigDecimal("0.6")))),
+      ExerciseContainer.solved(ElementId("blockchain-pow-pages-per-day-box"), key("pagesPerDayTitle"), key("solutionTitle"), key("pagesPerDaySolution"), List(
+        LabeledWorkbookElement.text(ElementId("blockchain-pow-analogy-breaks-box"), key("storyTitle"), key("powAnalogyBreaks"), StoryLabel)) ++
+        checkedAnswer(ElementId("blockchain-pow-pages-per-day-answer"), "pagesPerDay", Number(BigDecimal("2.4"), BigDecimal("0.6")))),
       ExerciseContainer.solved(ElementId("blockchain-pow-average-only-box"), key("averageOnlyTitle"), key("solutionTitle"), key("averageOnlySolution"), gradedAnswer(ElementId("blockchain-pow-average-only-answer"), "averageOnly", "averageOnly")),
-      LabeledWorkbookElement.text(ElementId("blockchain-pow-longest-rule-box"), key("storyTitle"), key("longestRule"), StoryLabel),
-      ExerciseContainer.solved(ElementId("blockchain-pow-longest-ledger-box"), key("longestLedgerTitle"), key("solutionTitle"), key("longestLedgerSolution"), gradedAnswer(ElementId("blockchain-pow-longest-ledger-answer"), "longestLedger", "longestLedger")),
+      ExerciseContainer.solved(ElementId("blockchain-pow-longest-ledger-box"), key("longestLedgerTitle"), key("solutionTitle"), key("longestLedgerSolution"), List(
+        LabeledWorkbookElement.text(ElementId("blockchain-pow-longest-rule-box"), key("storyTitle"), key("longestRule"), StoryLabel)) ++
+        gradedAnswer(ElementId("blockchain-pow-longest-ledger-answer"), "longestLedger", "longestLedger")),
       ExerciseContainer.solved(ElementId("blockchain-pow-anna-tampering-box"), key("annaTamperingTitle"), key("solutionTitle"), key("annaTamperingSolution"), gradedAnswer(ElementId("blockchain-pow-anna-tampering-answer"), "annaTampering", "annaTampering")),
       ExerciseContainer.text(ElementId("blockchain-pow-summary"), key("powSummaryTitle"), key("powSummary")),
       ExerciseContainer.solved(ElementId("blockchain-pow-majority-attack-box"), key("majorityAttackTitle"), key("solutionTitle"), key("majorityAttackSolution"),
@@ -229,8 +231,8 @@ case class CreateBlockchainWorkbook() extends WorkbookFactory {
       ExerciseContainer.solved(ElementId("blockchain-energy-block-explorer-box"), key("blockExplorerTitle"), key("solutionTitle"), key("blockExplorerSolution"),
         ContentDisplay.text(ElementId("blockchain-energy-block-explorer"), key("blockExplorer"))
         :: TextInteraction.question(key("blockExplorerLatest"), ElementId("blockchain-energy-block-explorer-latest-answer"))
-        ++ gradedAnswer(ElementId("blockchain-energy-block-explorer-genesis-answer"), "blockExplorer", "blockExplorerGenesis")),
-      LabeledWorkbookElement.term(ElementId("blockchain-energy-term-reward-box"), key("termReward")),
+        ++ gradedAnswer(ElementId("blockchain-energy-block-explorer-genesis-answer"), "blockExplorer", "blockExplorerGenesis")
+        ++ List(LabeledWorkbookElement.term(ElementId("blockchain-energy-term-reward-box"), key("termReward")))),
       ExerciseContainer.solved(ElementId("blockchain-energy-block-reward-box"), key("blockRewardTitle"), key("solutionTitle"), key("blockRewardSolution"),
         TextInteraction.question(key("blockReward"), ElementId("blockchain-energy-block-reward-answer"))
         ++ (LabeledWorkbookElement.term(ElementId("blockchain-energy-term-coinbase-box"), key("termCoinbase")) :: gradedAnswer(ElementId("blockchain-energy-block-reward-difference-answer"), "blockReward", "blockRewardDifference"))

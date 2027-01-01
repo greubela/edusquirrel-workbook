@@ -34,6 +34,7 @@
     "markdown": "Stell dir vor, du möchtest einer Person besonders passende Werbung zeigen. **Nenne** drei Informationen über die Person, die dir dabei besonders gut helfen könnten."
   },
   "information": "Information",
+  "s1PersonATitle": "Suchanfragen und Werbeprofil von Person A",
   "s1ExampleTitle": "Beispiel: Person A",
   "s1Example": {
     "markdown": "Unten siehst du den Suchverlauf einer Person. Wir nennen sie **Person A**. Auf Basis dieses Suchverlaufs können mehrere Vermutungen über Person A aufgestellt werden. Nicht alle haben die gleiche Sicherheit. Je öfter etwas auf verschiedene Arten erwähnt wird, desto höher ist die Sicherheit."
