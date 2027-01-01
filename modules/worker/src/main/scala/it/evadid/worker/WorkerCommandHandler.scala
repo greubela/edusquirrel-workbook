@@ -23,7 +23,7 @@ object WorkerCommandHandler {
       (document.root +: document.root.descendants).map(_.element).filter(_.tag == request.tag)
     }),
     flowchart.toLocalExecutionClient((request, _) => Future(FlowchartGutter.of(request.language, request.source, request.dependencies))),
-    programAnalysis.toLocalExecutionClient((request, _) => Future(ProgramAnalysis.of(request.state, request.entry))),
+    programAnalysis.toLocalExecutionClient((request, _) => Future(ProgramAnalysis.of(request.state, request.run))),
     conversionAnalysis.toLocalExecutionClient((request, _) =>
       Future(ProgrammingStateConverter.conversionAnalysis(request.state, request.targets, request.normalize))),
     loadPython.toReportingLocalExecutionClient((_, _, _) => PyodideCommandRuntime.prepare()),

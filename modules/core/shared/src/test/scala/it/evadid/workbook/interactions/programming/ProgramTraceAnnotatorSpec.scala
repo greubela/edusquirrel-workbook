@@ -2,7 +2,8 @@ package it.evadid.workbook.interactions.programming
 
 import it.evadid.vm.state.ProgramFixtures
 
-import it.evadid.vm.execution.{ExecutionOutcome, ProgramEngine, ProgramEntry, ProgramFile}
+import it.evadid.vm.execution.robot.{Heading, RobotPosition, RobotWorld}
+import it.evadid.vm.execution.{ExecutionOutcome, ModuleInputs, ProgramEngine, ProgramEntry, ProgramFile}
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.core.datastructures.state.State
@@ -15,11 +16,12 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.layer.{Messages, StructureDefinition, StructurePath, StructureType}
 import it.evadid.vm.execution.python.{PythonProgramErrorSpec, PythonRuntime, PythonTurtleCalls}
 import it.evadid.vm.execution.{ProgramLogEvent, ProgramLogKind, ProgramRunRecord}
-import it.evadid.workbook.abstractions.{ExecutionContextInformation, ExecutionWorker}
+import it.evadid.workbook.abstractions.{ElementId, ExecutionContextInformation, ExecutionWorker}
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest}
 import it.evadid.workbook.abstractions.feedback.FeedbackRun
 import it.evadid.vm.execution.{ExecutionLimits, ProgramRunRequest, RunnableProgram}
 import it.evadid.vm.state.ProgrammingState
+import it.evadid.workbook.interactions.programming.programmingExerciseRobot.WorldTarget
 import it.evadid.workbook.support.TestExecutionContext
 import munit.FunSuite
 
@@ -123,7 +125,7 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
       assertEquals(second.log.entries.map(_.message), Vector("Several main methods were found (in First, Second); only Second.main was run.\n"))
       assertEquals(second.log.entries.map(_.kind), Vector(ProgramLogKind.Warning))
       val ran = isolated.requests.now().map(job => Right(job.files): Either[String, Vector[ProgramFile]]).toSet
-      assertEquals(ran, Set(ProgramAnalysis.of(twoMains).python, ProgramAnalysis.of(twoMains, ProgramEntry.Startup(Some(mainOf("Second")))).python))
+      assertEquals(ran, Set(ProgramAnalysis.of(twoMains).python, ProgramAnalysis.of(twoMains, ProgramRunRequest(ProgramEntry.Startup(Some(mainOf("Second"))))).python))
       assertEquals(RunnableProgram.of(ProgrammingState.fromRaw("class Main {\n    public static void main(String[] args) {\n    }\n}", Java),
         ProgramEntry.Startup(Some(mainOf("Main")))).startNotes(Instant.EPOCH), Vector.empty, "one main method needs no note")
     }
@@ -239,13 +241,13 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
         |        System.out.println(1 / 0);
         |    }
         |}""".stripMargin)
-    val static = ProgramTraceAnnotator.all.collectFirst { case run: ProgramRunAnnotator => run }.get
+    val static = ProgramTraceAnnotator.all().collectFirst { case run: ProgramRunAnnotator => run }.get
 
     def run(request: AnnotationRequest) = static.annotate(program, request, isolated.execution, _ => ()).result
 
     def logged(run: ProgramRunRecord) = (run.failure, run.main, run.log.entries.map(event => event.kind -> event.message))
 
-    assertEquals(ProgramTraceAnnotator.all.map(_.format: AnnotationFormat[?, ?]), List(AnnotationFormat.ProgramRunFormat),
+    assertEquals(ProgramTraceAnnotator.all().map(_.format: AnnotationFormat[?, ?]), List(AnnotationFormat.ProgramRunFormat),
       "one annotator runs by every engine")
     assertEquals(AnnotationFormat.ProgramRunFormat.canonical(program, AnnotationRequest.Run(ProgramRunRequest(ProgramEntry.Startup(Some(mainOf("First")))))),
       AnnotationFormat.ProgramRunFormat.canonical(program, AnnotationRequest.OfAnswer),
@@ -265,6 +267,26 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
       val (failure, main, _) = logged(failed)
       assert(failure.exists(_.technical.nonEmpty), "a failing run records the interpreter's reason")
       assertEquals(main, Some(mainOf("Second")))
+    }
+  }
+
+  test("the learner's own run reads the exercise's inputs: lines, and the first world of a robot task") {
+    val execution = TestExecutionContext()
+
+    def ownRun(exercise: ProgrammingExercise, code: String) = {
+      val runs = exercise.annotators.collectFirst { case runs: ProgramRunAnnotator => runs }.get
+      runs.annotate(ProgrammingState.fromRaw(code, Python, exercise.initProgram.availableDependencies), runs.ownRequest(execution), execution, _ => ()).result
+    }
+
+    val reading = ProgrammingExercise(ElementId("reading"), ProgrammingState.fromRaw("", Python), ProgrammingEditorConfig.python,
+      inputs = ModuleInputs(lines = Vector("Freitag")))
+    val world = RobotWorld(2, 1, 1, RobotPosition(0, 0, Heading.East), Vector(Vector(0, 0)), Vector(Vector(false, false)), Vector(Vector(false, false)))
+    val robot = ProgrammingExercise.recreateRobotWorld(ElementId("robot"), ProgrammingState.fromRaw("", Python), Seq(world -> WorldTarget.Fixed(world)))
+    ownRun(reading, "print(input())\n").zip(ownRun(robot, "Robot.move()\n")).map { (read, moved) =>
+      assertEquals(read.outcome, ExecutionOutcome.Completed)
+      assert(read.log.entries.exists(_.message == "Freitag\n"), read.log.entries)
+      assertEquals(moved.outcome, ExecutionOutcome.Completed)
+      assertEquals(moved.request.inputs, robot.inputs)
     }
   }
 

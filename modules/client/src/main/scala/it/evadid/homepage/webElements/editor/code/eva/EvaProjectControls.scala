@@ -7,6 +7,7 @@ import it.evadid.homepage.webElements.basic.HtmlTabbedElement.Availability
 import it.evadid.homepage.webElements.download.{ProjectDownloadButton, ProjectImportDialog}
 import it.evadid.homepage.control.analysis.ProgramAnalyzer
 import it.evadid.core.datastructures.state.Loadable
+import it.evadid.vm.execution.ProgramRunRequest
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGradingLogic
@@ -33,10 +34,12 @@ object EvaProjectControls {
   /** The download of `answer` in each of `languages` and its upload, as a programming exercise's Code row offers them where
     * `config` does. Each download warns of what converting the answer to its language changes, or names why it cannot be
     * written (the analysis Eva's language tabs follow, [[EvaConversionController.targetOf]]); while that is analysed,
-    * it downloads as it is. With `offersDrawing`, a program that draws lines also offers its drawing.
+    * it downloads as it is. With `offersDrawing`, a program that draws lines when run as `run` asks
+    * also offers its drawing.
     */
   def lineTransfers(answer: Var[ProgrammingState], languages: Seq[ProgrammingLanguage], environment: EvaEditorEnvironment,
-      config: Signal[EvaEditorConfig], downloadAs: Signal[String], offersDrawing: Boolean, analyzer: ProgramAnalyzer = ProgramAnalyzer.shared): Seq[Modifier[HtmlElement]] = {
+      config: Signal[EvaEditorConfig], downloadAs: Signal[String], offersDrawing: Boolean, run: ProgramRunRequest = ProgramRunRequest(),
+      analyzer: ProgramAnalyzer = ProgramAnalyzer.shared): Seq[Modifier[HtmlElement]] = {
     lazy val analysis = analyzer.conversionStatusOf(answer.signal.distinct.map(ConversionAnalysisRequest(_, languages)))
 
     def availability(language: ProgrammingLanguage): Signal[Availability] =
@@ -47,7 +50,7 @@ object EvaProjectControls {
         }
       }.distinct
 
-    lazy val drawing = if !offersDrawing then Val(None) else analyzer.statusOf(answer.signal.distinct).map {
+    lazy val drawing = if !offersDrawing then Val(None) else analyzer.statusOf(answer.signal.distinct, run).map {
       case Loadable.Ready(analysis) =>
         analysis.drawing.toOption.flatMap(commands => TurtleGradingLogic.checked(TurtleGraphic(commands)).toOption).filter(_.drawn.nonEmpty)
       case _ => None

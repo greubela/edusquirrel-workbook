@@ -20,8 +20,8 @@ solves it when it turns every start world into its target. Looks and texts: [rob
   bridge holds no state.
 - **The start world is an input.** `ModuleInputs` holds a typed input per module (`ModuleInput.Pins` for the Arduino
   library's reads, `ModuleInput.World` for the start world). A program that calls the robot without a world is
-  unrunnable (`ModuleInputs.missing`), so a run outside a task's test, such as the console's, reports that instead of an
-  error.
+  unrunnable (`ModuleInputs.missing`), and the run reports that instead of an error. A task's inputs for the learner's
+  own runs (`ProgrammingExercise.inputs`) hold its first start world.
 - **Grading.** `RecreateWorldGrader(testId, start, target)` runs the answer in `start`; the target is a written world
   (`WorldTarget.Fixed`) or what a sample solution leaves (`WorldTarget.SampleSolution`). Worlds compare as Robot Karol
   compares them (`RobotWorld.sameAs`): bricks, marks and cubes, not the robot. A task with several worlds has one
@@ -48,7 +48,8 @@ solves it when it turns every start world into its target. Looks and texts: [rob
 
 - Commands with a count (`Schritt(3)`, `IstZiegel(2)`) and Robot Karol's negated conditions (`NichtIstWand`) are not
   supported: programs repeat and negate with the language's own means.
-- The learner's own run (console, Run) has no world: the world shows only in the previews and tests.
+- The learner's own run starts in the task's first world, but the console shows only its calls: the world shows in the
+  previews and tests.
 - The community gallery, after asking its authors.
 - `Robot` is a library class name, like `Turtle`: a Java program's own top-level class `Robot` is read as the library's
   class (`KnownDependencies.ofJavaClass`), so a program cannot define its own `Robot`.

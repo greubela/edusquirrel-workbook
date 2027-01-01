@@ -9,7 +9,7 @@ import it.evadid.distribution.clients.SharedWorkerExecutionClient
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.conversion.ConversionAnalysis
 import it.evadid.vm.state.ProgrammingState
-import it.evadid.vm.execution.ProgramEntry
+import it.evadid.vm.execution.ProgramRunRequest
 
 import scala.concurrent.Future
 import scala.concurrent.duration.*
@@ -26,21 +26,21 @@ final class ProgramAnalyzer(worker: SharedWorkerExecutionClient) {
   private val conversions = SharedWorkerCache(WorkerCommands.conversionAnalysis, identity[WorkerCommands.ConversionAnalysisRequest], worker,
     capacity = 16)
 
-  /** The analysis of `state` run from `entry`, whose library calls bind to its own dependencies. */
-  def analyse(state: ProgrammingState, entry: ProgramEntry = ProgramEntry.start): Future[ProgramAnalysis] =
-    results.loadAsFuture(WorkerCommands.ProgramAnalysisRequest(state, entry))
+  /** The analysis of `state` run as `run` asks, whose library calls bind to its own dependencies. */
+  def analyse(state: ProgrammingState, run: ProgramRunRequest = ProgramRunRequest()): Future[ProgramAnalysis] =
+    results.loadAsFuture(WorkerCommands.ProgramAnalysisRequest(state, run))
 
-  /** The analysis of `source`'s current state; a result for an earlier state is never shown. */
-  def statusOf(source: Signal[ProgrammingState]): Signal[Loadable[ProgramAnalysis]] =
-    LoadableSignals.latestOf(source)(analyse(_))
+  /** The analysis of `source`'s current state run as `run` asks; a result for an earlier state is never shown. */
+  def statusOf(source: Signal[ProgrammingState], run: ProgramRunRequest = ProgramRunRequest()): Signal[Loadable[ProgramAnalysis]] =
+    LoadableSignals.latestOf(source)(analyse(_, run))
 
-  /** The latest result `view` reads from the analysis of `source`'s state run from `entry`
+  /** The latest result `view` reads from the analysis of `source`'s state run as `run` asks
     * ([[LoadableSignals.latestResultOf]]): the current state's once analysed, else the last earlier one, pending or
     * outdated with the reason `view` gives (`Left`). Analysis starts once `source` has rested for `debounceMillis`.
     */
-  def latestOf[A](source: Signal[ProgrammingState], entry: ProgramEntry = ProgramEntry.start, debounceMillis: Int = 0)
+  def latestOf[A](source: Signal[ProgrammingState], run: ProgramRunRequest = ProgramRunRequest(), debounceMillis: Int = 0)
     (view: ProgramAnalysis => Either[MessageText, A]): Signal[LatestResult[ProgrammingState, A]] =
-    LoadableSignals.latestResultOf(source, debounceMillis)(analyse(_, entry).map(view))
+    LoadableSignals.latestResultOf(source, debounceMillis)(analyse(_, run).map(view))
 
   /** What converting the requested state to the requested languages does
     * ([[it.evadid.vm.conversion.ProgrammingStateConverter.conversionAnalysis]]); a result for an earlier request is

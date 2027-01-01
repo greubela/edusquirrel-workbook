@@ -26,11 +26,11 @@ object WorkerCommands {
 
   case class ParseSnapXmlRequest(xml: String, tag: String) derives ReadWriter
 
-  /** A program to analyse; its library calls bind to its own dependencies. `entry` is where its run starts, by default
-    * at the program's first main method ([[it.evadid.vm.analysis.ProgramAnalysis.of]]).
+  /** A program to analyse; its library calls bind to its own dependencies. `run` is the run it carries, by
+    * default the one from the program's first main method ([[it.evadid.vm.analysis.ProgramAnalysis.of]]).
     */
   case class ProgramAnalysisRequest(state: ProgrammingState,
-      entry: ProgramEntry = ProgramEntry.start) derives ReadWriter
+      run: ProgramRunRequest = ProgramRunRequest()) derives ReadWriter
 
   /** A program and the languages whose conversion of it to analyse; with `normalize`, also what normalizing it changes. */
   case class ConversionAnalysisRequest(state: ProgrammingState,

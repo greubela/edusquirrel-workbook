@@ -9,7 +9,7 @@ import it.evadid.vm.conversion.{MainEntry, ProgrammingStateConverter}
 import it.evadid.core.datastructures.language.MessageText
 import it.evadid.vm.conversion.layer.{Messages, StructurePath}
 import it.evadid.vm.diagnostics.{Diagnostic, DiagnosticKind}
-import it.evadid.vm.execution.{ExecutionOutcome, ProgramEntry, ProgramFile, ProgramRun, ProgramRunRecord, ProgramRunRequest, RunnableProgram}
+import it.evadid.vm.execution.{ExecutionOutcome, ProgramFile, ProgramRun, ProgramRunRecord, ProgramRunRequest, RunnableProgram}
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateTextBased}
 import upickle.default.ReadWriter
 
@@ -49,15 +49,15 @@ final case class ProgramAnalysis(
 }
 
 object ProgramAnalysis {
-  /** The analysis of `state`, whose library calls bind to its own dependencies, run from `entry`: by default from its
-    * first main method, else from the main method it names ([[ProgrammingStateConverter.withEntry]]) or as the call it
+  /** The analysis of `state`, whose library calls bind to its own dependencies, run as `request` asks: by default from its
+    * first main method, else from the main method its entry names ([[ProgrammingStateConverter.withEntry]]) or as the call it
     * names, which has no Python to run in Pyodide. A Python state runs as written: it has at most one main method, its
     * start, which the run calls after the module code when that does not ([[MainEntry.calledAfter]]).
     */
-  def of(answer: ProgrammingState, entry: ProgramEntry = ProgramEntry.start): ProgramAnalysis = {
+  def of(answer: ProgrammingState, request: ProgramRunRequest = ProgramRunRequest()): ProgramAnalysis = {
     // A pseudo answer is analysed as its conversion.
     val state = ProgrammingState.readable(answer)
-    val runnable = RunnableProgram.of(state, entry)
+    val runnable = RunnableProgram.of(state, request.entry)
     val expression = runnable.expression
     val placeholders = expression.toOption.toSeq.flatMap(_.expression.subtree.collect { case value: BeSourcePlaceholder => value })
     val unsupported = placeholders.map(_.originalSource)
@@ -73,8 +73,8 @@ object ProgramAnalysis {
     // Diagnostics are placed by line and column in a program's one text; several modules have none yet.
     val diagnostics = single.fold(Nil)(only => ReadingDiagnostics.of(only, unknownPaths))
     val python = runnable.python
-    // The run from the entry that Run and graders share ([[ProgramRun.of]]).
-    val run = ProgramRun.of(state, ProgramRunRequest(entry))
+    // The run that Run and graders share ([[ProgramRun.of]]).
+    val run = ProgramRun.of(state, request)
     ProgramAnalysis(python, run, expression.toOption.flatMap(_.unknownDependency), unsupported, diagnostics, RunnableProgram.mainsOf(state),
       ProgrammingStateConverter.libraryUses(state))
   }

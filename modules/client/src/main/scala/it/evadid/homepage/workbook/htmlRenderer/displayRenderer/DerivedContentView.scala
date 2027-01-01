@@ -25,7 +25,7 @@ import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.workbook.interactions.programming.ProgrammingExercise
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.ShapeComparison
 import it.evadid.vm.execution.turtle.TurtleGraphic
-import it.evadid.vm.execution.ProgramEntry
+import it.evadid.vm.execution.{ModuleInputs, ProgramEntry, ProgramRunRequest}
 
 import scala.concurrent.Future
 import scala.util.Success
@@ -37,7 +37,10 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
   */
 object DerivedContentView {
   /** A program source as signals: the program and, for an exercise's answer, the exercise (whose runs a console shows). */
-  final case class ResolvedProgram(state: Signal[ProgrammingState], exercise: Option[ProgrammingExercise])
+  final case class ResolvedProgram(state: Signal[ProgrammingState], exercise: Option[ProgrammingExercise]) {
+    /** The program's own run, as the learner's Run reads its exercise's inputs ([[ProgrammingExercise.inputs]]). */
+    def run: ProgramRunRequest = ProgramRunRequest(inputs = exercise.fold(ModuleInputs.none)(_.inputs))
+  }
 
   /** A drawing source: a turtle graphic (compared as `comparison` says, with what a program draws from `entry`), known once
     * a sample solution ran where it is a recreate-shape target
@@ -46,7 +49,7 @@ object DerivedContentView {
   enum ResolvedDrawing {
     case Graphic(graphic: Future[TurtleGraphic], comparison: ShapeComparison, entry: ProgramEntry = ProgramEntry.start)
     case Image(image: Signal[LanguageMapContent.Image])
-    case Drawn(program: Signal[ProgrammingState])
+    case Drawn(program: ResolvedProgram)
   }
 
   /** Resolves sources for content shown in the line or editor of `own`, a programming exercise showing `ownAnswer`
@@ -81,7 +84,7 @@ object DerivedContentView {
       case DrawingSource.TargetOf(elementId, testId) => exercise(elementId).flatMap(_.shapeGrader(testId))
         .flatMap(grader => grader.targetDrawing(fullInfo.workbookContextInformation)
           .map(ResolvedDrawing.Graphic(_, grader.comparison, grader.entry)))
-      case DrawingSource.DrawnBy(program) => this.program(program).map(resolved => ResolvedDrawing.Drawn(resolved.state))
+      case DrawingSource.DrawnBy(program) => this.program(program).map(ResolvedDrawing.Drawn(_))
     }
 
     /** The recreate-world grader `testId` of the exercise `elementId`. */
@@ -107,7 +110,7 @@ object DerivedContentView {
       case ContentView.Drawing(source, markedLine) => sources.drawing(source).map {
         case ResolvedDrawing.Graphic(graphic, _, _) => known(graphic)(board(_, markedLine, name, fullInfo.signals.textSignal(TurtleJsxGraphRenderer.ResetViewLabel)))
         case ResolvedDrawing.Image(image) => HtmlImageElement(fullInfo, image).getDomElement()
-        case ResolvedDrawing.Drawn(program) => StaticTurtleDrawing(program, fullInfo.signals.messages, sources.analyzer).getDomElement()
+        case ResolvedDrawing.Drawn(program) => StaticTurtleDrawing(program.state, fullInfo.signals.messages, sources.analyzer, program.run).getDomElement()
       }
       case ContentView.Comparison(actual, target) => for {
         program <- sources.program(actual)
@@ -115,9 +118,9 @@ object DerivedContentView {
       } yield known(target.graphic)(CompareShapePreview(fullInfo, program.state, _, target.comparison, analyzer = sources.analyzer,
         entry = target.entry).getDomElement())
       case ContentView.Steps(program, frame) => sources.program(program).map { resolved =>
-        def panel(target: Option[TurtleGraphic], entry: ProgramEntry) = new TurtleStepPanel(resolved.state, id => fullInfo.signals.textSignal(id), status,
-          analyzer = sources.analyzer, target = target, entry = entry).getDomElement()
-        frame.flatMap(sources.graphic).fold(panel(None, ProgramEntry.start))(target => known(target.graphic)(graphic => panel(Some(graphic), target.entry)))
+        def panel(target: Option[TurtleGraphic], run: ProgramRunRequest) = new TurtleStepPanel(resolved.state, id => fullInfo.signals.textSignal(id), status,
+          analyzer = sources.analyzer, target = target, run = run).getDomElement()
+        frame.flatMap(sources.graphic).fold(panel(None, resolved.run))(target => known(target.graphic)(graphic => panel(Some(graphic), ProgramRunRequest(target.entry))))
       }
       case ContentView.Console(program) => sources.program(program).flatMap(resolved =>
         resolved.exercise.map(exercise => console(fullInfo, exercise, resolved.state, sources.analyzer)))

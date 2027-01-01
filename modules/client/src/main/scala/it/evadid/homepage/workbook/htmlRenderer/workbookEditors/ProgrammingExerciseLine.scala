@@ -14,7 +14,9 @@ import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.{AtomarLine
 import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.{DerivedContentView, WorkbookContentPreview}
 import it.evadid.workbook.abstractions.{InteractionEditorLabel, InteractionFormat, WorkbookLabel}
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.InteractionRow
+import it.evadid.vm.execution.ProgramRunRequest
 import it.evadid.vm.state.ProgrammingState
+import it.evadid.workbook.interactions.programming.ProgramRunAnnotator
 import it.evadid.workbook.reports.GradedPart
 
 /** The one rendering of programming exercises; renderers supply only what differs: Eva's configuration (languages
@@ -79,7 +81,8 @@ object ProgrammingExerciseLine {
       fullInfo.signals.textSignal(WorkbookLabel.InteractionRow("CodeTooltip"))), () => InteractionRow.Columns(
         div(cls := "code-transfers", EvaProjectControls.lineTransfers(answer, config.enabledLanguages.filter(CodeView.previewLanguages.contains),
           WorkbookEvaEditor.environment(fullInfo, exercise), Val(config),
-          fullInfo.signals.textSignal(InteractionEditorLabel.ProgramExecution("DownloadAs")), offersDrawing)),
+          fullInfo.signals.textSignal(InteractionEditorLabel.ProgramExecution("DownloadAs")), offersDrawing,
+          ProgramRunRequest(inputs = ProgramRunAnnotator.inputsOf(exercise)))),
         ExerciseLinkButton(fullInfo, exercise, InteractionEditorLabel.ProgrammingEditor("LinkToCopy"), cls := "interaction-drawer__link"),
         AtomarLineRendering.openEditorButton(fullInfo, editor, AtomarLineRendering.OpenEditorLabel, cls := "feedback-action feedback-action--primary")))
   }

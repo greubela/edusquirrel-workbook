@@ -74,13 +74,13 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   /** One programming exercise starting at `program`; `python` stands in for Pyodide and may report parts. */
   private final class Fixture(program: ProgrammingState,
       python: (RunPythonRequest, ExecutionProgress) => Future[RunPythonResult] = (request, _) => console(request),
-      own: List[WorkbookInteractionAnnotator[ProgrammingState, ?]] = ProgramTraceAnnotator.all,
+      own: List[WorkbookInteractionAnnotator[ProgrammingState, ?]] = ProgramTraceAnnotator.all(),
       workerTimeout: Option[FiniteDuration] = None) {
     val requests = State(Vector.empty[RunPythonRequest])
     /** The user's setting of how to run, here Pyodide; the automatic run after a change follows it. */
     val runner: Var[ProgramEngine] = Var(ProgramEngine.Pyodide)
     private val executor = ExecutionClient(Seq(
-      WorkerCommands.programAnalysis.toLocalExecutionClient((request, _) => Future(ProgramAnalysis.of(request.state, request.entry))),
+      WorkerCommands.programAnalysis.toLocalExecutionClient((request, _) => Future(ProgramAnalysis.of(request.state, request.run))),
       WorkerCommands.runProgram.toReportingLocalExecutionClient((request, _, progress) =>
         WorkerCommands.runningProgram(request) { job =>
           requests.update(_ :+ job)
@@ -122,7 +122,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     /** How the console run of `state` by `engine` that `request` asks for ended, as the session keeps it. */
     def recorded(state: ProgrammingState, engine: ProgramEngine = ProgramEngine.Pyodide,
         request: AnnotationRequest = AnnotationRequest.OfAnswer): Option[FeedbackOutcome[ProgramRunRecord]] =
-      interactions.feedback(interaction).getCurrentStateOfAnnotation(ProgramRunFormat, state, ProgramTraceSource.engineOf(engine)(request)) match {
+      interactions.feedback(interaction).getCurrentStateOfAnnotation(ProgramRunFormat, state, ProgramTraceSource.learnerRun(engine)(request)) match {
         case FeedbackState.Ended(outcome, _) => Some(outcome)
         case _ => None
       }
@@ -197,7 +197,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
 
   test("Run runs the kind of run the setting chooses, each recording its own trace; the console shows only the chosen kind's, without tabs") {
     val program = ProgramFixtures.python("print(\"hello\")\nforward(10)\n")
-    val fixture = Fixture(program, own = ProgramTraceAnnotator.all)
+    val fixture = Fixture(program, own = ProgramTraceAnnotator.all())
     fixture.runner.set(ProgramEngine.Static)
     val panel = fixture.panel()
     val close = mount(panel)
