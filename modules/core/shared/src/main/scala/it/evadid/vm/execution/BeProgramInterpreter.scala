@@ -568,9 +568,16 @@ object BeProgramInterpreter {
       val command = TurtleCommand.fromCall(BeEntityName.fromCodeString(name),
         call.arguments.flatMap(numericArg(_, state)), call.arguments.flatMap(stringArg))
       if !command.args.forall(_.isFinite) then state.copy(status = ExecutionOutcome.Failed("A drawing command needs finite numbers."))
+      else if hasInvalidSteps(command) then state.copy(status = ExecutionOutcome.Failed(TurtlePathBuilder.invalidSteps))
       else if state.turtleCount >= limits.maxCommands then state.copy(status = ExecutionOutcome.LimitExceeded)
       else state.copy(recorded = state.recorded :+ ModuleCommand.Turtle(command), turtleCount = state.turtleCount + 1,
         origins = state.origins :+ origin)
+    }
+
+    /** Whether `command` is a circle of a number of steps that is none, which no turtle can draw. */
+    private def hasInvalidSteps(command: TurtleCommand[Double]): Boolean = command match {
+      case TurtleCommand.Circle(_, _, Some(steps)) => TurtlePathBuilder.stepCount(steps).isEmpty
+      case _ => false
     }
 
     /** `state` with `command` of a library module recorded with `origin`, the call as the program holds it; a run that has
