@@ -31,7 +31,7 @@ project/bootstrap operations. Live handles and scheduling state belong to one `V
 ## Presentation and execution
 
 - Presentation belongs in `homepage/css/editors.css` and shared CSS.
-- `resources/programs/20260212TurtleStitch/turtlestitchsrc` is Snap 11.0.4 as published, pinned because our adapters
+- `resources/programs/20260212TurtleStitch/turtlestitchsrc` is Snap 12.4.6 as published, pinned because our adapters
   rely on its exact API; `locale/` holds Snap's translations with TurtleStitch's labels added. Do not edit Snap's files:
   every adaptation is a [`SnapPrototypePatch`](../../modules/core/js/src/main/scala/it/evadid/facades/SnapPrototypePatch.scala),
   so upgrading Snap means replacing the files and checking the patches. The facade patches the whole runtime once
@@ -68,7 +68,8 @@ Existing custom block definitions stay editable (`edit...`, `delete block defini
 Menu entries no case names stay hidden, a menu left empty does not open, esc always stops scripts and keys no
 feature names count as running scripts ("when key pressed"). `SnapInteractionGuard` enforces this per Morphic world on
 Snap's shared prototypes, so previews behave natively.
-The IDE's parts, such as the headline's green flag, belong to `SnapEditorParts`. The exercise sets them; Eva offers no
+The IDE's parts, such as the headline's green flag, belong to `SnapEditorParts`. The exercise sets them, not the
+opened project, and Snap's zoom buttons are left out (`SnapEditorPanes`); Eva offers no
 switches for them, as the editor shows only what editing the program needs (no headline, stage or sprite controls).
 
 ## Function tiles
