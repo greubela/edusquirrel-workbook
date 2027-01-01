@@ -7,7 +7,7 @@ import it.evadid.vm.code.defining.{
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Python}
 import it.evadid.core.datastructures.language.MessageText
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.controlStructures.BeSequence
+import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeSequence}
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeUseValue}
 import it.evadid.vm.types.{BeDataValueLiteral, BeDataValueUnit, BeUseValueReference}
 import it.evadid.vm.conversion.layer.Messages
@@ -59,7 +59,7 @@ private[conversion] object PythonWritingPatterns {
         .flatMap((_, group) => group.sortBy(_.inputs.size).dropWhile(_.inputs.size == group.map(_.inputs.size).min))
       overloads.foldLeft((Vector.empty[Renamed], used)) { case ((done, taken), definition) =>
         val base = s"${spelled(definition)}_${definition.inputs.size}"
-        val written = (Iterator.single(base) ++ Iterator.from(2).map(index => s"${base}_$index")).find(!taken(_)).get
+        val written = if taken(base) then numbered(base, taken) else base
         (done :+ Renamed(definition, spelled(definition), written), taken + written)
       }._1
     }
@@ -159,22 +159,27 @@ private[conversion] object PythonWritingPatterns {
       def names(expressions: Seq[BeExpression]) = expressions.flatMap(_.subtree).collect {
         case BeUseValue(BeUseValueReference(variable), _) => variable.name
         case variable: BeDefineVariable => variable.name
-        case call: BeFunctionCall => call.signature.name
+        case call: BeFunctionCall if call.signature.owner.isEmpty => call.signature.name
       }.map(_.universalInterpretation()).toSet
 
       val inputs = constructor.signature.inputs
       val used = names(values)
       val taken = used ++ names(Seq(constructor.body)) ++ inputs.map(_.name.universalInterpretation())
-      val renamed = inputs.filter(input => used(input.name.universalInterpretation())).map(input => input.name -> Iterator.from(2)
-        .map(index => BeEntityName.fromCodeString(s"${input.name.universalInterpretation()}_$index")).find(name => !taken(name.universalInterpretation())).get).toMap
+      val renamed = inputs.map(_.name).filter(name => used(name.universalInterpretation()))
+        .map(name => name -> BeEntityName.fromCodeString(numbered(name.universalInterpretation(), taken))).toMap
 
       def rename(variable: BeDefineVariable) = renamed.get(variable.name).fold(variable)(name => variable.copy(name = name))
 
+      def rewrite(node: BeExpression): BeExpression = BeExpression.withChildren(node)(rewrite) match {
+        case BeUseValue(BeUseValueReference(variable), context) => BeUseValue(BeUseValueReference(rename(variable)), context.map(rename))
+        case assignment: BeAssignVariable => assignment.copy(target = rename(assignment.target))
+        case loop: BeFor => loop.copy(variable = rename(loop.variable))
+        case loop: BeForEach => loop.copy(variable = rename(loop.variable))
+        case other => other
+      }
+
       if renamed.isEmpty then constructor else constructor.copy(signature = constructor.signature.copy(inputs = inputs.map(rename)),
-        body = BeSequence.optionalBody(constructor.body.body.map(BeExpression.rewritten(_) {
-          case BeUseValue(BeUseValueReference(variable), context) => BeUseValue(BeUseValueReference(rename(variable)), context.map(rename))
-          case assignment: BeAssignVariable => assignment.copy(target = rename(assignment.target))
-        }).toList))
+        body = BeSequence.optionalBody(constructor.body.body.map(rewrite).toList))
     }
   }
 
@@ -209,6 +214,9 @@ private[conversion] object PythonWritingPatterns {
 
   /** Python's patterns: its rewrites, then what the writer reports as it writes. */
   val all: Vector[WritingPattern] = rewrites ++ Vector(StatementsInMain, NamesKeptApart)
+
+  /** `name_2`, or its first numbering that is not `taken`. */
+  private def numbered(name: String, taken: Set[String]): String = Iterator.from(2).map(index => s"${name}_$index").dropWhile(taken).next()
 
   /** `expression` with each member's visibility as `member` gives it and each class's as `owner` gives it, where members
     * and classes are defined, called, read and assigned; `expression` itself when nothing changes.

@@ -105,7 +105,8 @@ object ProtectedFunctionsGrader {
       .map((label, compared) => (label, compared._1, compared._2)).toSet
 
   /** `expression` without the types of its variables and of the functions and attributes it uses: they may be inferred
-    * from the rest of the program, so a body compares equal whatever changes there.
+    * from the rest of the program, so a body compares equal whatever changes there. The tree does not tell a declared
+    * type from an inferred one, so neither counts, as for parameters.
     */
   private[programming] def withoutTypes(expression: BeExpression): BeExpression = {
     def untyped(variable: BeDefineVariable) = variable.copy(variableType = BeDataType.AnyType)
