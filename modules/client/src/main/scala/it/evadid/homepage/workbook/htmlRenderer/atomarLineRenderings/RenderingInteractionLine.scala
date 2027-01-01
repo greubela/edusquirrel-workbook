@@ -23,7 +23,7 @@ case class RenderingInteractionLine[F <: InteractionFormat](
 
   lazy val gradingReporter: GradingReporter = fullInfo.reporters.gradingFor(part)
   lazy val rail: InteractionRail = InteractionRail(fullInfo,
-    InteractionRows.of(fullInfo, part.interaction, gradingReporter, extraRows), gradingReporter.report.map(_.progress))
+    InteractionRows.of(fullInfo, part, gradingReporter, extraRows), gradingReporter.report.map(_.progress))
 
   override lazy val elementsWithoutContainer: DomElementCollection = createElementsWithoutContainer
 

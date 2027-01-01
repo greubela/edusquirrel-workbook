@@ -58,6 +58,16 @@ class ProgrammingExerciseStageSpec extends FunSuite {
       text("task"), Seq("first")))
   }
 
+  test("each stage offers hints on its own text, kept apart in the one history") {
+    val carded = stage2.copy(hintCards = Seq(text("card")))
+    val parts = Seq(stage1, carded).map(_.part)
+    assertEquals(parts.map(_.scaffolders.size), Seq(1, 2))
+    assertEquals(parts.flatMap(_.scaffolders).map(_.reference).distinct.size, 3)
+    assertEquals(exercise.scaffoldingElements, Nil)
+    val report = stage1.part.report(Try(InteractionHistory.empty(exercise.interactionFormat)))
+    assertEquals(report.scaffolding.keySet, stage1.part.scaffolders.map(_.reference).toSet)
+  }
+
   test("each stage reports the one answer on its own graders") {
     val answer = ProgrammingState.fromRaw("public class A {\n  static int first() {\n    return 1;\n  }\n}\n", Java)
     val passed = exercise.gradingElements.filterNot(_ == second)

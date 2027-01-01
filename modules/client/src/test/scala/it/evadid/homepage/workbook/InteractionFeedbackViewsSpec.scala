@@ -65,7 +65,7 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
   /** The content of `exercise`'s side tab `key` beside an editor, reporting through `reporter`; views drawn empty. */
   private def sideTab[F <: it.evadid.workbook.abstractions.InteractionFormat](exercise: it.evadid.workbook.abstractions.WorkbookInteractionElement[F],
       reporter: GradingReporter, key: String): L.Element =
-    val rows = InteractionRows.side(fullInfo, exercise, reporter, _ => div())
+    val rows = InteractionRows.side(fullInfo, GradedPart.whole(exercise), reporter, _ => div())
     (rows.checks.map(_.tab).toSeq ++ rows.hints).find(_.tabKey == key).get.content(()).getDomElement()
 
   private def reporterOf[F <: it.evadid.workbook.abstractions.InteractionFormat](exercise: it.evadid.workbook.abstractions.WorkbookInteractionElement[F]) =
@@ -136,7 +136,7 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
 
   /** The rail of `exercise` with its standard rows, reporting through `reporter`. */
   private def rail[F <: it.evadid.workbook.abstractions.InteractionFormat](exercise: it.evadid.workbook.abstractions.WorkbookInteractionElement[F], reporter: GradingReporter): L.Element =
-    InteractionRail(fullInfo, InteractionRows.of(fullInfo, exercise, reporter, Nil), reporter.report.map(_.progress)).element
+    InteractionRail(fullInfo, InteractionRows.of(fullInfo, GradedPart.whole(exercise), reporter, Nil), reporter.report.map(_.progress)).element
 
   private def open(root: Element, key: String): Unit =
     root.querySelector(s".interaction-rail__entry[data-row='$key']").asInstanceOf[HTMLButtonElement].click()

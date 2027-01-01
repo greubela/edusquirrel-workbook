@@ -9,24 +9,25 @@ import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.ElementCard
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.InteractionRows
 import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.DerivedContentView
-import it.evadid.workbook.abstractions.{InteractionEditorLabel, InteractionFormat, WorkbookDisplayElement, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.{InteractionEditorLabel, InteractionFormat, WorkbookDisplayElement}
 import it.evadid.workbook.elements.WorkbookContent
+import it.evadid.workbook.reports.GradedPart
 
 /** What a fullscreen editor shows of its task beside it ([[TaskEditorShell]]): the task as the first tab, the
   * instruction (`instruction`) and the task's `modules` (views of the task, such as the drawing a find-line task asks
-  * about) one below the other, each a card that collapses; then the interaction's rows ([[InteractionRows.side]]),
+  * about) one below the other, each a card that collapses; then the rows of `part` ([[InteractionRows.side]]),
   * whose tests draw their views from `sources`: the checks where `checks` puts them, the hints as a tab.
   */
 final case class TaskSidePanel[F <: InteractionFormat](
     fullInfo: FullInfo,
-    interaction: WorkbookInteractionElement[F],
+    part: GradedPart[F],
     instruction: Option[WorkbookDisplayElement],
     gradingReporter: GradingReporter,
     modules: Seq[ElementCard],
     sources: DerivedContentView.Sources,
     checks: TaskSidePanel.Checks
 ) {
-  private val rows = InteractionRows.side(fullInfo, interaction, gradingReporter,
+  private val rows = InteractionRows.side(fullInfo, part, gradingReporter,
     content => DerivedContentView(sources, content.view, fullInfo.signals.textSignal(content.label)))
 
   private val hasTask = instruction.nonEmpty || modules.nonEmpty
@@ -55,7 +56,7 @@ final case class TaskSidePanel[F <: InteractionFormat](
       HtmlAppElement(div(cls := "task-side-panel__task", cards.map(_.getDomElement()), checksInTask.map(_.panel())))
   })
 
-  /** The interaction's checks, unless they stand in the task's tab, and its hints as tabs. */
+  /** The part's checks, unless they stand in the task's tab, and its hints as tabs. */
   lazy val tabs: Seq[HtmlTabElement[Any]] = rows.checks.filter(_ => checksInTask.isEmpty).map(_.tab).toSeq ++ rows.hints
 }
 

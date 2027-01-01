@@ -23,7 +23,7 @@ import it.evadid.workbook.interactions.blockchain.{HashCollisionGrader, HashPrei
 import it.evadid.workbook.interactions.pixel.PixelTargetGrader
 import it.evadid.workbook.interactions.mailbox.{MailLinkCheckGrader, MailSortingGrader, MailboxGradingInfo}
 import it.evadid.workbook.abstractions.FeedbackEntity
-import it.evadid.workbook.reports.{GradingAction, GradingSummary, GradingText, GradingTexts, ScaffoldingReport, CheckReport}
+import it.evadid.workbook.reports.{GradedPart, GradingAction, GradingSummary, GradingText, GradingTexts, ScaffoldingReport, CheckReport}
 import it.evadid.homepage.webElements.basic.LabelSelection
 import FeedbackPresentation.*
 import scala.concurrent.{ExecutionContext, Future}
@@ -39,12 +39,14 @@ import scala.util.Try
 
 /** Presentation model shared by an interaction's rows and side tabs; requests still belong to the interaction control. */
 private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFormat](
-    val interaction: WorkbookInteractionElement[F],
+    val part: GradedPart[F],
     val reporter: GradingReporter,
     val fullInfo: FullInfo,
     helper: LaminarRenderHelper
 ) {
   private given ExecutionContext = ExecutionContext.global
+
+  val interaction: WorkbookInteractionElement[F] = part.interaction
 
   /** Whether the part checks anything ([[GradingReporter.graders]]) and offers hints. */
   val gradingSupported: Boolean = reporter.isGradingSupported
@@ -83,7 +85,7 @@ private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFor
 
   /** The task's chat as it stands ([[TaskChat.of]]): derived again whenever the history or the page language changes. */
   lazy val chat: Signal[TaskChat] = fullInfo.interactions.historySignal(interaction).combineWith(fullInfo.signals.texts.map(_.human).distinct)
-    .map((history, language) => TaskChat.of(interaction, history, history.latestAnswer.map(_.value).getOrElse(interaction.defaultValue),
+    .map((history, language) => TaskChat.of(part, history, history.latestAnswer.map(_.value).getOrElse(interaction.defaultValue),
       language, Instant.now()))
 
   /** `content` as the workbook shows content ([[WorkbookContentView]]). */
@@ -100,14 +102,14 @@ private[interactionInfo] final class InteractionFeedbackView[F <: InteractionFor
 
   /** Whether `scaffolder` chats: it answers questions, so that asking it opens the task's chat ([[TaskChatDialog]]). */
   def chats(scaffolder: ScaffolderReference): Boolean =
-    interaction.scaffoldingElements.exists(element => element.reference == scaffolder && element.answersQuestions)
+    part.scaffolders.exists(element => element.reference == scaffolder && element.answersQuestions)
 
   /** Asks `scaffolder` what `question` asks with the current answer; a failed hint is asked again. */
   def ask(scaffolder: ScaffolderReference, question: HintRequest): Future[FeedbackRecord[?]] =
-    Try(fullInfo.interactions.feedback(interaction).getOrCalculateScaffolding(scaffolder, retryErrors = true, question)).fold(Future.failed, identity)
+    Try(fullInfo.interactions.feedback(interaction).getOrCalculateScaffolding(scaffolder, retryErrors = true, question, part)).fold(Future.failed, identity)
 
   /** Asks `scaffolder` for a hint on the current answer; a failed one is asked again. */
   def requestScaffolding(scaffolder: ScaffolderReference): Unit =
-    request(fullInfo.interactions.feedback(interaction).getOrCalculateScaffolding(scaffolder, retryErrors = true))
+    request(fullInfo.interactions.feedback(interaction).getOrCalculateScaffolding(scaffolder, retryErrors = true, part = part))
 }
 

@@ -33,6 +33,7 @@ import it.evadid.workbook.history.InteractionHistory
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.basic.TextInteraction.ContentForLlmInteraction
 import it.evadid.workbook.abstractions.InteractionFormat
+import it.evadid.workbook.reports.GradedPart
 import munit.FunSuite
 import upickle.default.*
 
@@ -252,7 +253,7 @@ class TextInteractionLlmSpec extends FunSuite {
     val element = TextInteraction(ElementId("chat-preface"), llm = Some(TextInteraction.LlmHelp(task, Some(solution),
       hints = Some(ContentForLlmInteraction(hint, Map(example -> reply))))))
     val history = InteractionHistory.empty(TextInteractionFormat).addState(it.evadid.workbook.history.InteractionState("answer", UpdateImportance.MAJOR, java.time.Instant.EPOCH))
-    val chat = TaskChat.of(element, history, "answer", German, java.time.Instant.EPOCH.plusSeconds(10))
+    val chat = TaskChat.of(GradedPart.whole(element), history, "answer", German, java.time.Instant.EPOCH.plusSeconds(10))
     f.texts.currentValueOrWaitForUpdate.map { texts =>
       val sent = chat.toMessengerModel(texts).messages.map(_.text).mkString("\n")
       List(task, hint, solution, example, reply).foreach(id => assert(sent.contains(s"Deutsch: ${id.fullId}"), sent))
@@ -268,7 +269,7 @@ class TextInteractionLlmSpec extends FunSuite {
   test("the default answer shows without a time; a written answer at the time it was written") {
     val element = TextInteraction(ElementId("chat-times"), llm = Some(TextInteraction.LlmHelp(task, hints = Some(ContentForLlmInteraction(hint, Map.empty)))))
     def stateTimes(history: InteractionHistory[TextInteractionFormat.type], current: String) =
-      TaskChat.of(element, history, current, German, java.time.Instant.EPOCH.plusSeconds(10)).entries
+      TaskChat.of(GradedPart.whole(element), history, current, German, java.time.Instant.EPOCH.plusSeconds(10)).entries
         .collect { case ChatEntry(time, _, _: ChatEntry.Kind.State, _) => time }
     val default = it.evadid.workbook.model.InteractionEntry.withDefault(element, InteractionHistory.empty(TextInteractionFormat))
     assertEquals(stateTimes(default, element.defaultValue), List(None))
@@ -285,7 +286,7 @@ class TextInteractionLlmSpec extends FunSuite {
         HintRequest.OfAnswer)), java.time.Instant.EPOCH.plusSeconds(1))
     val history = InteractionHistory.empty(TextInteractionFormat).addFeedback(onDefault)
       .addState(it.evadid.workbook.history.InteractionState("answer", UpdateImportance.MAJOR, java.time.Instant.EPOCH.plusSeconds(2)))
-    val answers = TaskChat.of(element, history, "answer", German, java.time.Instant.EPOCH.plusSeconds(10)).entries
+    val answers = TaskChat.of(GradedPart.whole(element), history, "answer", German, java.time.Instant.EPOCH.plusSeconds(10)).entries
       .collect { case ChatEntry(_, _, state: ChatEntry.Kind.State, _) => state.answer.map(_.text) }
     assertEquals(answers, List(Some(element.defaultValue), Some("answer")))
   }
@@ -376,7 +377,7 @@ class TextInteractionLlmSpec extends FunSuite {
       .addState(it.evadid.workbook.history.InteractionState("neu", UpdateImportance.MAJOR, java.time.Instant.EPOCH.plusSeconds(4)))
     val question = HintRequest.Question("Warum?")
     val evidence = () => ScaffoldingEvidence[String, MessengerModel, AdditionalInfoLlmScaffolding](None, Nil, Nil,
-      language => TaskChat.of(element, history, "neu", language, java.time.Instant.EPOCH.plusSeconds(5)))
+      language => TaskChat.of(GradedPart.whole(element), history, "neu", language, java.time.Instant.EPOCH.plusSeconds(5)))
     chat.handleFeedbackGeneration("neu", question, evidence, f.context).map { result =>
       val sent = f.llm.requests.head.history.orderedMessages.map(_.text)
       def at(text: String) = sent.indexWhere(_.contains(text))

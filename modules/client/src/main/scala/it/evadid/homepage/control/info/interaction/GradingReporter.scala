@@ -43,7 +43,7 @@ final class GradingReporter private(
   val summary = report.map(_.grading)
   /** Whether the part shows hints. */
   def isScaffoldingSupported: Boolean = scaffolders.nonEmpty
-  /** The hints of every scaffolder of the part, in the interaction's order. */
+  /** The hints of every scaffolder of the part, in its order. */
   val scaffoldings: Signal[Seq[(ScaffolderReference, ScaffoldingReport)]] =
     report.map(current => scaffolders.flatMap(reference => current.scaffolding.get(reference).map(reference -> _)))
   val checks = report.map(_.checks)
@@ -61,9 +61,8 @@ object GradingReporter {
         interactions.logger.logExceptionWarn(s"Reported the default answer of ${interaction.keyForSerialization}: its history cannot be read", error))
       report: InteractionReport[?]
     }
-    // A stage shows no hints: the history keeps one hint per answer, not one per stage (docs/architecture/programming-exercise-stages.md).
     new GradingReporter(part.graders.nonEmpty,
-      interaction.scaffoldingElements.map(_.reference).filter(_ => part.element eq interaction),
+      part.scaffolders.map(_.reference),
       report, part.graders, () => interactions.requestGrading(interaction, part.graders), requested)
   }
 }

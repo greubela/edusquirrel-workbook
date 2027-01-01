@@ -47,7 +47,7 @@ class FeedbackPresentationSpec extends EditorDomSuite {
     val hinted = TextInteraction(ElementId("hinted"), llm = Some(TextInteraction.LlmHelp(LanguageMapContentId("test/task"), hints = Some(ContentForLlmInteraction(LanguageMapContentId("test/hint"), Map.empty)))))
 
     def rows(exercise: TextInteraction): Seq[String] =
-      InteractionRows.of(pageInfo, exercise, GradingReporter(GradedPart.whole(exercise), pageInfo.interactions, () => ()), Nil).map(_.key)
+      InteractionRows.of(pageInfo, GradedPart.whole(exercise), GradingReporter(GradedPart.whole(exercise), pageInfo.interactions, () => ()), Nil).map(_.key)
 
     inOpenWorkbook(graded, hinted) {
       assertEquals(rows(graded), Seq("test", "sync", "history"))

@@ -17,6 +17,7 @@ import it.evadid.core.datastructures.state.observable.ObservableValue
 import it.evadid.workbook.sync.UpdateImportance
 import it.evadid.workbook.history.InteractionHistory
 import it.evadid.workbook.interactions.gpt.chat.TaskChat
+import it.evadid.workbook.reports.GradedPart
 
 import it.evadid.workbook.abstractions.ExecutionContextInformation
 import it.evadid.core.util.logging.Logger
@@ -80,11 +81,11 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
     case ((forState, grader), request) => grading(grader, forState, request)
   }
   private val gradingRuns = Runs[(InteractionStateType, String), Assessment[GradingInfoType]]((_, last) => last, Int.MaxValue)
-  /** Per answer, scaffolder and request: the running hint, which requests share, and the hint on the answer computed in
+  /** Per answer, part, scaffolder and request: the running hint, which requests share, and the hint on the answer computed in
     * this session.
     */
-  private val hints = feedbackCache[(InteractionStateType, ScaffolderReference, HintRequest), FeedbackRecord[Hint]]("hints") {
-    case ((forState, scaffolder, request), context) => hint(forState, scaffolder, request, context)
+  private val hints = feedbackCache[(InteractionStateType, GradedPart[F], ScaffolderReference, HintRequest), FeedbackRecord[Hint]]("hints") {
+    case ((forState, part, scaffolder, request), context) => hint(forState, part, scaffolder, request, context)
   }
   private val hintRuns = Runs[(InteractionStateType, ScaffolderReference, HintRequest), Hint]((_, last) => last, Int.MaxValue)
   /** Per chat scaffolder ([[it.evadid.workbook.abstractions.scaffolding.WorkbookInteractionScaffolder.answersQuestions]]):
@@ -170,26 +171,26 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
 
   // HINTS
 
-  /** Asks the scaffolder `scaffolder` refers to what `request` asks with the current answer. A hint on the answer joins
+  /** Asks the scaffolder of `part` (the interaction, or a stage of it) that `scaffolder` refers to what `request` asks with the current answer. A hint on the answer joins
     * a pending one of the scaffolder and current answer or returns its recorded one (a failed or stopped one only unless
     * `retryErrors`, [[FeedbackOutcome.shouldRetry]]), except of a scaffolder giving its hints step by step, which gives
     * its next one; a question joins the same pending question and is otherwise asked anew. The hint records the request
     * it answers ([[HintValue.request]]).
     */
   def getOrCalculateScaffolding(scaffolder: ScaffolderReference, retryErrors: Boolean = false,
-      request: HintRequest = HintRequest.OfAnswer): Future[FeedbackRecord[Hint]] =
-    currentAnswer.fold(noAnswer)(forState => shared(hints, (forState, scaffolder, request))(FeedbackControl.Request(retryErrors, _)))
+      request: HintRequest = HintRequest.OfAnswer, part: GradedPart[F] = GradedPart.whole(interaction)): Future[FeedbackRecord[Hint]] =
+    currentAnswer.fold(noAnswer)(forState => shared(hints, (forState, part, scaffolder, request))(FeedbackControl.Request(retryErrors, _)))
 
-  /** The hint of `reference`'s scaffolder for `request` with `forState` ([[getOrCalculateScaffolding]]). */
-  private def hint(forState: InteractionStateType, reference: ScaffolderReference, request: HintRequest,
+  /** The hint of `part`'s scaffolder `reference` for `request` with `forState` ([[getOrCalculateScaffolding]]). */
+  private def hint(forState: InteractionStateType, part: GradedPart[F], reference: ScaffolderReference, request: HintRequest,
       context: FeedbackControl.Request[FeedbackRecord[Hint]]): Future[FeedbackRecord[Hint]] = {
-    val scaffolder = target.interaction.scaffoldingElements.find(_.reference == reference)
+    val scaffolder = part.scaffolders.find(_.reference == reference)
     def ask = scaffolder match {
       case None => Future.failed(SerializedException.failed(FailureCause.Unavailable, "The interaction has no such scaffolder"))
       case Some(scaffolder) if request != HintRequest.OfAnswer && !scaffolder.answersQuestions =>
         Future.failed(SerializedException.failed(FailureCause.Unavailable, "The scaffolder answers no questions"))
       case Some(scaffolder) =>
-        def generate = scaffolder.generateFeedbackSafe(forState, request, evidenceFor(forState), target.execution)
+        def generate = scaffolder.generateFeedbackSafe(forState, request, evidenceFor(forState, part), target.execution)
           .map(_.copy(request = request))(using ExecutionContext.parasitic)
 
         run(InteractionFormat.hintSource(interaction.interactionFormat, reference), "hint", forState, hintRuns, (forState, reference, request), None)(_ =>
@@ -214,12 +215,12 @@ final class FeedbackControl[F <: InteractionFormat](target: FeedbackTarget[F]) {
     before.future.flatten.transformWith(_ => ask).andThen(_ => turn.success(()))
   }
 
-  /** What a hint with `forState` reads from the history when the scaffolder asks for it: the latest answer, the grader
-    * results recorded for `forState`, the task's hints of every scaffolder and its chat ending with `forState`.
+  /** What a hint with `forState` reads from the history when a scaffolder of `part` asks for it: the latest answer, the
+    * part's grader results recorded for `forState`, the task's hints of every scaffolder and its chat ending with `forState`.
     */
-  def evidenceFor(forState: InteractionStateType): ScaffoldingEvidence.Reader[InteractionStateType, GradingInfoType, ScaffoldingInfoType] = () =>
-    ScaffoldingEvidence(history.latestAnswer, history.recordedGradings(graders, forState).toList, history.taskHints,
-      language => TaskChat.of(target.interaction, history, forState, language, Instant.now()))
+  def evidenceFor(forState: InteractionStateType, part: GradedPart[F] = GradedPart.whole(interaction)): ScaffoldingEvidence.Reader[InteractionStateType, GradingInfoType, ScaffoldingInfoType] = () =>
+    ScaffoldingEvidence(history.latestAnswer, history.recordedGradings(part.graders, forState).toList, history.taskHints,
+      language => TaskChat.of(part, history, forState, language, Instant.now()))
 
   // ANNOTATIONS
 

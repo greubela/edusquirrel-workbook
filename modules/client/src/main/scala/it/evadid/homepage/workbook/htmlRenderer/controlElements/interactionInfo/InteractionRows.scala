@@ -7,19 +7,19 @@ import it.evadid.homepage.webElements.basic.{HtmlTabElement, UiIcon}
 import it.evadid.homepage.workbook.htmlRenderer.LaminarRenderHelper
 import it.evadid.homepage.workbook.htmlRenderer.controlElements.interactionInfo.FeedbackPresentation.*
 import it.evadid.workbook.elements.WorkbookContent.DerivedContent
-import it.evadid.workbook.reports.GradingSummary
-import it.evadid.workbook.abstractions.{InteractionFormat, WorkbookInteractionElement}
+import it.evadid.workbook.reports.{GradedPart, GradingSummary}
+import it.evadid.workbook.abstractions.InteractionFormat
 
-/** The rows of an interaction's rail, in their one order: the checks ([[TestRow]], with graders), the hints
+/** The rows of a graded part's rail, in their one order: the checks ([[TestRow]], with graders), the hints
   * ([[HintRow]], with scaffolders), the rows its renderer adds (`extra`), where the answer is kept ([[SyncRow]]) and
   * its earlier answers ([[HistoryRow]], where the learner may return to them).
   */
 object InteractionRows {
-  def of[F <: InteractionFormat](fullInfo: FullInfo, interaction: WorkbookInteractionElement[F], reporter: GradingReporter,
+  def of[F <: InteractionFormat](fullInfo: FullInfo, part: GradedPart[F], reporter: GradingReporter,
                                     extra: Seq[InteractionRow]): Seq[InteractionRow] = {
-    val view = new InteractionFeedbackView(interaction, reporter, fullInfo, LaminarRenderHelper(fullInfo))
+    val view = new InteractionFeedbackView(part, reporter, fullInfo, LaminarRenderHelper(fullInfo))
     Option.when(reporter.isGradingSupported)(TestRow(view)).toSeq ++ Option.when(reporter.isScaffoldingSupported)(HintRow(view)) ++
-      extra ++ Seq(SyncRow(fullInfo, interaction)) ++ Option.when(interaction.offersEarlierAnswers)(HistoryRow(fullInfo, interaction))
+      extra ++ Seq(SyncRow(fullInfo, part.interaction)) ++ Option.when(part.interaction.offersEarlierAnswers)(HistoryRow(fullInfo, part.interaction))
   }
 
   /** The checks beside an editor: `panel`, the [[TestRow]] at full height ([[TestPanel]]); `mark`, the overall result
@@ -32,12 +32,12 @@ object InteractionRows {
     */
   final case class SideRows(checks: Option[SideChecks], hints: Option[HtmlTabElement[Any]])
 
-  /** The rows an editor of `interaction` shows beside it. `render` draws what the tests show of the answer
+  /** The rows an editor of `part` shows beside it. `render` draws what the tests show of the answer
     * ([[it.evadid.workbook.abstractions.WorkbookInteractionElement.testViews]]).
     */
-  def side[F <: InteractionFormat](fullInfo: FullInfo, interaction: WorkbookInteractionElement[F], reporter: GradingReporter,
+  def side[F <: InteractionFormat](fullInfo: FullInfo, part: GradedPart[F], reporter: GradingReporter,
       render: DerivedContent => Element): SideRows = {
-    val view = new InteractionFeedbackView(interaction, reporter, fullInfo, LaminarRenderHelper(fullInfo))
+    val view = new InteractionFeedbackView(part, reporter, fullInfo, LaminarRenderHelper(fullInfo))
     val result = view.grading.map(summary => Option.unless(summary.status == GradingSummary.Status.NotRequested)(summary.tone))
     val tests = TestRow(view)
     val panel = () => TestPanel(view, render)

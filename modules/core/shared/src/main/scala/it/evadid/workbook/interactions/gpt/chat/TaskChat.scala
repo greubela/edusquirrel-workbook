@@ -8,7 +8,7 @@ import it.evadid.workbook.abstractions.feedback.{FeedbackOutcome, FeedbackRecord
 import it.evadid.workbook.abstractions.scaffolding.{AdditionalInfoLlmScaffolding, Hint, HintRequest}
 import it.evadid.workbook.history.{AnswerNavigation, InteractionHistory}
 import it.evadid.workbook.model.InteractionEntry
-import it.evadid.workbook.reports.{GradingSummary, GradingTexts}
+import it.evadid.workbook.reports.{GradedPart, GradingSummary, GradingTexts}
 import it.evadid.workbook.sync.UpdateImportance
 
 import java.time.Instant
@@ -101,14 +101,15 @@ object TaskChat {
   val pTeacher: ChatParticipant = MessengerModel.pTeacher
   val pWorkbook: ChatParticipant = MessengerModel.pWorkbook
 
-  /** The chat of `interaction` with `history`: its scaffolders' preface, then in time order every recorded hint and
+  /** The chat of `part` with the `history` of its answer: its scaffolders' preface, then in time order every recorded hint and
     * result, each after the answer it is about where that differs from the answer shown last, and the languages where
     * they changed; last the `current` answer and `language`, where the chat does not end with them.
     */
-  def of[F <: InteractionFormat](interaction: WorkbookInteractionElement[F], history: InteractionHistory[F],
+  def of[F <: InteractionFormat](part: GradedPart[F], history: InteractionHistory[F],
       current: InteractionFormat.State[F], language: HumanLanguage, now: Instant): TaskChat = {
+    val interaction = part.interaction
     val format = interaction.interactionFormat
-    val graders = interaction.gradingElements
+    val graders = part.graders
     // The default answer is known also where the history holds answers of its own, such as a hint on the starting program.
     val values = (InteractionEntry.defaultEvent(interaction) +: history.answerEvents.toSeq).sortBy(_.timestamp)
       .map(event => history.stateOf(event) -> event).toMap
@@ -148,7 +149,7 @@ object TaskChat {
       Shown(shown.entries ++ answer ++ language ++ entries, Some(reference), spokenIn)
     }
 
-    val start = Shown(interaction.scaffoldingElements.flatMap(_.chatPreface).toVector, None, new ChatEntry.Kind.Language(None, None))
+    val start = Shown(part.scaffolders.flatMap(_.chatPreface).toVector, None, new ChatEntry.Kind.Language(None, None))
     val past = happened.foldLeft(start)((shown, event) => show(shown, event._1, event._2, event._3, language))
     TaskChat(show(past, now, history.referenceOf(current), Nil, language).entries)
   }
