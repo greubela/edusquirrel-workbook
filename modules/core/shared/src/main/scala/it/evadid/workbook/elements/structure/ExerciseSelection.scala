@@ -2,7 +2,7 @@ package it.evadid.workbook.elements.structure
 
 import it.evadid.core.util.error.SerializedException
 
-import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.core.datastructures.language.{LanguageMapContentId, MessageText}
 import it.evadid.workbook.abstractions.{ElementId, InteractionEditorLabel, WorkbookStructureElement, WorkbookStructuringType}
 import it.evadid.workbook.abstractions.WorkbookStructuringType.EXERCISE_SELECTION
 import it.evadid.workbook.abstractions.WorkbookElement
@@ -45,8 +45,8 @@ final case class ExerciseSelection(override val elementId: ElementId, title: Lan
 }
 
 object ExerciseSelection {
-  /** One exercise of a selection with the title its card shows. */
-  final case class Choice(title: LanguageMapContentId, exercise: ProgrammingExercise) {
+  /** One exercise of a selection with the title its card shows, which may take values ("Star polygon 15"). */
+  final case class Choice(title: MessageText, exercise: ProgrammingExercise) {
     /** What the card shows of the exercise: its first target shape where it has one, else its first overview preview. */
     def preview: Option[DerivedContent] =
       exercise.shapeGraders.headOption.map(grader => DerivedContent(WorkbookContent(InteractionEditorLabel.TurtleStitch("Expected")),
@@ -61,7 +61,7 @@ object ExerciseSelection {
 
     override def fromSerializedElement(element: WorkbookElementSerializable, parsedElements: Map[ElementId, WorkbookElement]): Either[SerializedException, ExerciseSelection] =
       for {
-        titles <- element.getElementsAs[LanguageMapContentId]("titles")
+        titles <- element.getElementsAs[MessageText]("titles")
         exercises <- element.getAndResolveWorkbookElements[ProgrammingExercise]("exercises", parsedElements)
         _ <- Either.cond(titles.size == exercises.size, (),
           SerializedException(s"Exercise selection ${element.elementId} has ${titles.size} titles for ${exercises.size} exercises."))

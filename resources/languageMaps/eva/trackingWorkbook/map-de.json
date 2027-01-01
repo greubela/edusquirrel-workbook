@@ -176,7 +176,6 @@
   "s3Intro": {
     "markdown": "Deine Freundin liest einen Artikel in der Zeitung. Die Zeitung hat sie für 5 € beim Kiosk gekauft.\n\nDu öffnest eine Nachrichtenwebsite. Dort liest du einen Artikel, schaust ein Video und klickst dann noch einen weiteren Artikel an. All das kannst du tun, ohne dafür Geld zu bezahlen, und das, obwohl es Geld kostet, die Website zu betreiben."
   },
-  "exampleTitle": "Beispiel",
   "s3Example": {
     "markdown": "Die Website bezahlt Mitarbeitende für Programmierung, Texte, Redaktion, Videos und vieles mehr. Sie muss für Server und Technik und die Domain der Website zahlen. So entstehen monatliche Kosten von etwa 7.200 €."
   },
@@ -412,6 +411,7 @@
     "markdown": "Beurteile die Aussage deines Freundes. Was würdest du ihm antworten?"
   },
   "s6Title": "Dein Schutzplan: Wie kannst du deine Privatsphäre schützen?",
+  "s6PersonsTitle": "Aus dem Alltag",
   "s6Lead": "Drei Jugendliche erzählen von ihrem Verhalten im Internet:",
   "s6Mira": {
     "markdown": "Mira erzählt: „Ich bin oft auf vielen verschiedenen Websites unterwegs, manchmal auch Seiten, die ich nur einmal brauche. Cookie-Banner nerven mich enorm. Wenn ich Zeit habe, schaue ich mir die Einstellungen an, aber meistens klicke ich schnell auf den Button, der am einfachsten aussieht. Ich möchte weniger getrackt werden, aber ich will nicht bei jeder einzelnen Website lange suchen müssen, wo man Cookies ablehnen kann.“"
@@ -488,6 +488,7 @@
   "s6Plan": {
     "markdown": "Erstelle deinen persönlichen Datenschutzplan. Wähle dazu mindestens eine der Schutzmaßnahmen, die gut zu deinem Nutzungsverhalten passen, und beschreibe, wie du sie im Alltag umsetzen wirst.\n\n*Um mich vor Tracking zu schützen, werde ich …*"
   },
+  "s6ExtraTitle": "Zusatz: Fingerprinting",
   "s6Extra": {
     "markdown": "**Zusatz für alle, die das Kapitel zum Fingerprinting bearbeitet haben:**"
   },

@@ -27,6 +27,7 @@ case class HomepageInfo(
     userInfo: Option[AllUserInfo],
     displayInfo: AllDisplayInfo,
     languageMapStore: LanguageMapStorage,
+
     /** The open workbook's chosen level ([[it.evadid.workbook.elements.structure.LevelConfig.opening]]); the default
       * for workbooks offering none.
       */
@@ -34,7 +35,8 @@ case class HomepageInfo(
 ) {
 
 
-  override val toString: String = s"HomepageInfo(userInfo: $userInfo, workbookInfo: $workbookInfo)"
+  // Written only when asked: a workbook is large, and every change of the page makes a new state.
+  override def toString: String = s"HomepageInfo(userInfo: $userInfo, workbookInfo: $workbookInfo)"
 
   /** The language maps whose texts the page shows first: the workbook chrome's, the editors', the login's and the open
     * workbook's own ([[it.evadid.workbook.elements.structure.Workbook.languageMapIds]]), or the catalogue's without a

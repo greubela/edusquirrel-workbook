@@ -14,13 +14,13 @@ import it.evadid.workbook.sync.UpdateImportance
 
 /** An exercise on its own on its editor's page ([[Found]], whose workbook the page has opened): its editor exactly as
   * that workbook's fullscreen editor shows it, beside its task, on the workbook's own answer. The bar names the workbook
-  * and the exercise ([[Found.title]]) and leads back to the page the exercise names ([[Found.page]]).
+  * and the exercise ([[Found.title]]) and leads back to the page the exercise names, if any ([[Found.page]]).
   */
 object SingleExercisePage {
   def apply(fullInfo: FullInfo, found: Found): HtmlElement =
-    SitePage(fullInfo, None, found.page.href, SitePage.label(fullInfo, "backToWorkbook"),
+    SitePage(fullInfo, None, found.page.map(SitePage.Back(_, SitePage.label(fullInfo, "backToWorkbook"))),
       fullInfo.signals.textSignal(found.workbook.loadedWorkbook.metadata.workbookTitle),
-      Seq(span(cls := "site-page__section", text <-- fullInfo.signals.textSignal(found.title))),
+      Seq(span(cls := "site-page__section", text <-- fullInfo.signals.messageSignal(found.title))),
       editor(fullInfo, found.exercise).getDomElement())
 
   /** The exercise's fullscreen editor, as its renderer opens it. */

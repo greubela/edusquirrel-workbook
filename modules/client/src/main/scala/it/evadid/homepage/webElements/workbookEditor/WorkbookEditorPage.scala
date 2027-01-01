@@ -218,7 +218,7 @@ final class WorkbookEditorPage(fullInfo: FullInfo) extends HtmlAppElement {
         onClick --> (_ => state.addSection())))
   )
 
-  val element: Element = SitePage(fullInfo, Some(SiteRoute.Editor(SiteEditor.Workbook)), SiteRoute.Catalogue.href, SitePage.label(fullInfo, "back"), textOf(SiteEditor.Workbook.title), barContent,
+  val element: Element = SitePage(fullInfo, Some(SiteRoute.Editor(SiteEditor.Workbook)), Some(SitePage.toCatalogue(fullInfo)), textOf(SiteEditor.Workbook.title), barContent,
     div(
       cls := "workbook-editor",
       onMountCallback(context => state.start(context.owner)),

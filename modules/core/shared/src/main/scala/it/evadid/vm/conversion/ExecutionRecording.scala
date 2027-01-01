@@ -9,7 +9,7 @@ import it.evadid.vm.conversion.layer.{AppliedPattern, Pipeline, PipelineLayer, P
 import it.evadid.vm.conversion.pythoncode.PythonModuleWriter
 import it.evadid.vm.execution.ProgramFile
 import it.evadid.vm.execution.python.PythonRuntime
-import it.evadid.vm.execution.turtle.TurtleOperations
+import it.evadid.vm.execution.turtle.{TurtleOperation, TurtleOperations, TurtlePathBuilder}
 import it.evadid.vm.modules.{ArduinoFunctionality, RobotFunctionality}
 import it.evadid.vm.execution.robot.{RobotBridge, RobotWorld}
 import it.evadid.vm.modules.ArduinoFunctionality.{Kind, Operation}
@@ -25,7 +25,9 @@ final case class ExecutionModule(prelude: String, files: Vector[ProgramFile]) de
 /** Execution Python: the program's code written so that each call of a predefined module goes to a recording stub,
   * the pattern `execution-recording`. The stubs (the module [[module]], generated from the turtle's operation table,
   * [[TurtleOperations]]) report each call to `_eva_record(name, args, kwargs)`, which the runtime that runs the program
-  * defines; they draw nothing. Output needs no stub: the streams see every way a program writes.
+  * defines and which returns the call's JSON ([[it.evadid.vm.execution.python.PythonModuleStubs.Recorded]]); they draw
+  * nothing. A query of the turtle ([[TurtleOperation.query]]) reports nothing, as in the interpreter: it answers from
+  * the position the stubs keep ([[turtleMoves]]). Output needs no stub: the streams see every way a program writes.
   *
   *   - A converted program's turtle calls are written as calls of the stubs, e.g. `forward(100)` as
   *     `_eva_turtle.forward(100)` ([[converted]]).
@@ -60,11 +62,67 @@ object ExecutionRecording {
   val turtleNames: Seq[String] = TurtleOperations.operations.flatMap(operation => operation.name +: (operation.aliases ++ operation.pythonName))
     .distinct.filter(name => SourceNames.validName(name, Python)).sorted
 
+  /** The Python function `moved(turtle, operation, numbers)`: the turtle's x, y (pointing up) and heading after a call of
+    * `operation` (its canonical name) with the recorded `numbers`; a call that fits no operation moves nothing, as it
+    * draws nothing. These are the moves of [[TurtlePathBuilder]] a second time, so that the stubs know their position
+    * themselves, as Python's own turtle does, and a run need not ask Scala in its middle. `TurtleQueriesInPythonSpec`
+    * keeps both alike.
+    */
+  private val turtleMoves: String =
+    s"""    def near_zero(value):
+       |        # So that a turtle back at the start is there: 0, not -1.8e-14.
+       |        return 0.0 if abs(value) < 1e-10 else value
+       |
+       |    def moved(turtle, operation, numbers):
+       |        x, y, heading = turtle
+       |
+       |        def placed(to_x, to_y):
+       |            return near_zero(to_x), near_zero(to_y), heading
+       |
+       |        def walked(distance):
+       |            angle = math.radians(heading)
+       |            return placed(x + math.cos(angle) * distance, y + math.sin(angle) * distance)
+       |
+       |        def turned(angle):
+       |            return x, y, (heading + angle) % 360
+       |
+       |        def arc(side, radius, extent=360, steps=None):
+       |            # Chords with half a turn before and after, as Python's turtle draws a circle.
+       |            if steps is None:
+       |                steps = 1 + int(min(11 + abs(radius) / 6, 59) * abs(extent) / 360)
+       |            if steps < 1 or steps != int(steps):
+       |                raise ValueError(${ujson.Str(TurtlePathBuilder.invalidSteps).render()})
+       |            turn = math.copysign(1, radius) * side * extent / steps
+       |            chord = 2 * abs(radius) * math.sin(math.radians(extent / steps / 2))
+       |            there = moved(turtle, "left", [turn / 2])
+       |            for _ in range(int(steps)):
+       |                there = moved(moved(there, "forward", [chord]), "left", [turn])
+       |            return moved(there, "right", [turn / 2])
+       |
+       |        match operation, *numbers:
+       |            case "forward", distance: return walked(distance)
+       |            case "backward", distance: return walked(-distance)
+       |            case "left", angle: return turned(angle)
+       |            case "right", angle: return turned(-angle)
+       |            case "setheading", angle: return x, y, angle % 360
+       |            case "goto", to_x, to_y: return placed(to_x, to_y)
+       |            case "setx", to_x: return placed(to_x, y)
+       |            case "sety", to_y: return placed(x, to_y)
+       |            case ("home",) | ("reset",): return 0.0, 0.0, 0.0
+       |            case "circle", radius, *rest if len(rest) <= 2: return arc(1, radius, *rest)
+       |            case "arc_left", radius, extent: return arc(1, radius, extent)
+       |            case "arc_right", radius, extent: return arc(-1, radius, extent)
+       |        return turtle""".stripMargin
+
   /** Python that binds [[module]] (also as the module `turtle`, so `import turtle` reaches the stubs); with
     * `globals`, also each stub as a global of the program, as Python as written calls them unqualified.
     */
   def prelude(globals: Boolean): String = {
     val names = ujson.Arr.from(turtleNames).render()
+    val operations = turtleNames.flatMap(name => TurtleOperations.named(name).map(name -> _))
+    val canonical = ujson.Obj.from(operations.map((name, operation) => name -> ujson.Str(operation.name))).render()
+    val queries = ujson.Obj.from(operations.flatMap((name, operation) =>
+      operation.query.map(query => name -> ujson.Num(query.ordinal)))).render()
     val bound = if globals then
       s"""for _eva_name in $module.__all__:
          |    globals().setdefault(_eva_name, getattr($module, _eva_name))
@@ -72,16 +130,25 @@ object ExecutionRecording {
          |""".stripMargin
     else ""
     s"""def _eva_stubs():
+       |    import json
+       |    import math
        |    import sys
        |    import types
        |    stubs = types.ModuleType("turtle")
+       |$turtleMoves
+       |    turtle = (0.0, 0.0, 0.0)
+       |    canonical = $canonical
        |    def stub(name):
        |        def call(*args, **kwargs):
-       |            $record(name, args, kwargs)
+       |            nonlocal turtle
+       |            turtle = moved(turtle, canonical[name], json.loads($record(name, args, kwargs))["numbers"])
        |        return call
+       |    def query(index):
+       |        return lambda: turtle[index]
+       |    queries = $queries
        |    stubs.__all__ = $names
        |    for name in stubs.__all__:
-       |        setattr(stubs, name, stub(name))
+       |        setattr(stubs, name, query(queries[name]) if name in queries else stub(name))
        |    sys.modules["turtle"] = stubs
        |    return stubs
        |$module = _eva_stubs()
