@@ -103,7 +103,7 @@ object PrimmPythonCourse {
           PrimmSubtask(PrimmAnswer.Number(0), phrasing = false, hints = 1),
           PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 2),
           PrimmSubtask(PrimmAnswer.Number(9), phrasing = false, hints = 1),
-          PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 2))),
+          PrimmSubtask(PrimmAnswer.Table(Seq(Seq(0, 1), Seq(1, 2), Seq(2, 3), Seq(9, 10))), phrasing = false, hints = 2))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 1),
           PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.Draws(program.replace("range(10)", "range(2)")))), phrasing = false, hints = 2),

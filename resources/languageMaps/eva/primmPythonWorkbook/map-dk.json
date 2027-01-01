@@ -594,8 +594,17 @@
     "markdown": "Slutværdien, hvor løkken i linje 6 slutter, er `9`. Det betyder, at løkken begynder med `i = 0` og udføres til og med `i = 9`, hvilket giver ti gentagelser i alt."
   },
   "turtleForT2S5Task": {
-    "markdown": "Forklar, hvad der sker med variablen `i` i løkken efter hvert gennemløb."
+    "markdown": "Udfyld tabellen: Hvilken værdi har `i` i det enkelte gennemløb, og hvor mange trin er der tegnet bagefter?"
   },
+  "turtleForT2S5RowHeader": "Gennemløb",
+  "turtleForT2S5Row0": "1.",
+  "turtleForT2S5Row1": "2.",
+  "turtleForT2S5Row2": "3.",
+  "turtleForT2S5Row3": "sidste",
+  "turtleForT2S5Column0": {
+    "markdown": "værdi af `i`"
+  },
+  "turtleForT2S5Column1": "tegnede trin",
   "turtleForT2S5Hint0": {
     "markdown": "Overvej, hvordan værdien af `i` ændrer sig efter hvert gennemløb af løkken."
   },

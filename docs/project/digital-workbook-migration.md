@@ -114,6 +114,9 @@ structure `PrimmPythonCourse` with the checks of the programming tasks, and the 
   answers ("die zu setzende Farbe", English or Danish answers); choices →
   `contentChoice` with per-option `explanations`; code → Python `ProgrammingExercise`, showing the console beside the
   editor unless it draws, with the editor's AI hints beside Max's hint cards (`ProgrammingGraders.hintCards`).
+- A question about values while the program runs → `AnswerTableInteraction` with expected numbers instead of an
+  explanation in free text, which could not be checked (`PrimmAnswer.Table`, e.g. `i` in each pass of the `for` loop);
+  its task text is our own.
 - The program is a language-map `code` entry; its copy in `PrimmPythonCourse` starts the editors
   (`PrimmPythonWorkbookSpec` keeps both equal).
 - Max's sentence starters (`<subtask>Phrasing`) and staged hints (`<subtask>Hint<n>`) are a subtask's hint cards,

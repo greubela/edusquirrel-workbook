@@ -18,6 +18,7 @@ import it.evadid.workbook.abstractions.grading.GradingImportance.REQUIRED_TEST
 import it.evadid.workbook.interactions.programming.ProgrammingTestGrader
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{ProgramStructureGrader, ProgramStructureRequirement, RecreateShapeGrader, ShapeComparison, ShapeTarget}
+import it.evadid.workbook.interactions.table.{AnswerTableInteraction, EditableTableCell}
 import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
 import it.evadid.workbook.elements.structure.ExerciseContainer
 import it.evadid.workbook.elements.display.ContentDisplay
@@ -96,6 +97,10 @@ case class CreatePrimmPythonWorkbook(edition: PrimmEdition) extends WorkbookFact
       case PrimmAnswer.Number(value) =>
         taskText :+ NumberInteraction(ElementId(id), if value.isWhole then NumberMode.Integer else NumberMode.Decimal,
           Some(TextCheck(List(AcceptedAnswer.Number(value)), Some(key(s"${s}Explanation")))), hintCards = hints)
+      case PrimmAnswer.Table(expected) =>
+        image :+ AnswerTableInteraction(ElementId(id), task, expected.indices.map(row => key(s"${s}Row$row")),
+          expected.transpose.indices.map(column => key(s"${s}Column$column")),
+          expected.map(_.map(value => EditableTableCell(Some(List(AcceptedAnswer.Number(value)))))), rowHeader = Some(key(s"${s}RowHeader")), hintCards = hints)
       case PrimmAnswer.Short =>
         taskText :+ TextInteraction(ElementId(id), llm = Some(LlmHelp(task, Some(key(s"${s}Explanation")),
           criteria = List(ContentForLlmInteraction(key("shortAnswerCriterion"), Map.empty)))), hintCards = hints)
@@ -180,6 +185,9 @@ object CreatePrimmPythonWorkbook {
     /** A number field ([[NumberInteraction]]), whole unless `value` is not, explained by `<key>Explanation`
       * once it is right. */
     case Number(value: BigDecimal)
+    /** A table of number fields ([[AnswerTableInteraction]]) with the right values `expected`, row by row; the task's
+      * text is its caption, the labels are `<key>RowHeader`, `<key>Row<index>` and `<key>Column<index>`. */
+    case Table(expected: Seq[Seq[BigDecimal]])
     /** A term or short phrase; an LLM grades it against the solution `<key>Explanation` by the worksheets' one criterion
       * `shortAnswerCriterion`: the meaning counts, not the wording, spelling or language. */
     case Short
