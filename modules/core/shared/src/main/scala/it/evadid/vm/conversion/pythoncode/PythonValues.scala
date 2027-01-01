@@ -6,11 +6,11 @@ import it.evadid.vm.code.defining.{
 }
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Python}
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
+import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeTry, BeWhile}
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment}
-import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
+import it.evadid.vm.code.others.{BeReturn, BeStartProgram, BeThrow}
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeClassReference, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeSuperInstance, BeUseValue}
-import it.evadid.vm.modules.{DictFunctionality, ListFunctionality, RobotFunctionality, SetFunctionality, SystemFunctionality}
+import it.evadid.vm.modules.{DictFunctionality, ErrorFunctionality, ListFunctionality, RobotFunctionality, SetFunctionality, SystemFunctionality}
 import it.evadid.vm.conversion.intrinsics.{ListIntrinsics, OperatorIntrinsics, SharedOperation, SharedOperations, SourceForm, TextIntrinsics}
 import it.evadid.vm.conversion.neutral.{NeutralCollectionOperation, NeutralExpression as E}
 import it.evadid.vm.conversion.writing.FormWriter
@@ -117,7 +117,7 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
     case BeUseValue(BeDataValueLiteral(raw), _) => raw
     case call: BeFunctionCall => this.call(call, scope)
     case BeStartProgram(_) | _: BeSequence | _: BeIfElse | _: BeWhile | _: BeRepeatNr | _: BeFor | _: BeForEach | _: BeDefineFunction |
-         _: BeDefineClass | _: BeDefineVariable | _: BeAssignVariable | _: BeReturn | _: BeDependency => statement(expression, scope)._1
+         _: BeDefineClass | _: BeDefineVariable | _: BeAssignVariable | _: BeReturn | _: BeThrow | _: BeTry | _: BeDependency => statement(expression, scope)._1
     case other => throw UnsupportedOperationException(s"${other.getClass.getSimpleName} has no Python form.")
   }
 
@@ -162,6 +162,9 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
         case (ListFunctionality.Removal.First(removed), method) => s"$receiver.$method(${typedValue(removed, ListFunctionality.elementOf(call.receiver.get), scope)})"
         case (ListFunctionality.Removal.Last, method) => s"$receiver.$method()"
       }.mkString
+      case (BeIntrinsic.Error, arguments) if ErrorFunctionality.made(call).nonEmpty => s"${callName(call, scope)}(${arguments.map(value(_, scope)).mkString(", ")})"
+      // An error is shown by its message.
+      case (BeIntrinsic.Error, _) => s"str(${value(call.receiver.get, scope)})"
       case (BeIntrinsic.SetOf, items) => if items.isEmpty then "set()" else items.map(value(_, scope)).mkString("{", ", ", "}")
       case (BeIntrinsic.DictOf, _) => DictFunctionality.entries(call).map((key, entry) => s"${value(key, scope)}: ${value(entry, scope)}").mkString("{", ", ", "}")
       case _ => written(call, scope)

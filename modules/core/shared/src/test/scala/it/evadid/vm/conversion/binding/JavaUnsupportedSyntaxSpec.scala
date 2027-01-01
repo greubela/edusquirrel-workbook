@@ -66,7 +66,6 @@ class JavaUnsupportedSyntaxSpec extends FunSuite {
     Seq(
       "    @Deprecated static void old() { }" -> "Annotations are not supported",
       "    static <T> T first(T value) { return value; }" -> "Generic methods are not supported",
-      "    static void read() throws Exception { }" -> "throws clauses are not supported",
       "    static int sum(int... values) { return 0; }" -> "Variable arguments",
       "    static synchronized void step() { }" -> "The modifier synchronized is not supported",
       "    static java.util.TreeMap<String, Integer> counts() { return null; }" -> "generic type java.util.TreeMap<String, Integer>",

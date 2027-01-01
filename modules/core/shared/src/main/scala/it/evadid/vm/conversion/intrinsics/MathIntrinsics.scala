@@ -4,7 +4,8 @@ import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, Java, Pytho
 import it.evadid.vm.code.defining.BeIntrinsic
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralOperator
-import it.evadid.vm.execution.behaviour.{Behaviour, RuntimeValue}
+import it.evadid.vm.execution.behaviour.{Behaviour, ProgramError, RuntimeValue}
+import it.evadid.vm.naming.ErrorKind
 import it.evadid.vm.types.BeDataType.{Int as Whole, Numeric}
 
 /** Numeric functions. Python's `abs`, `max` and `min` are the shared names. */
@@ -45,7 +46,7 @@ private[vm] object MathIntrinsics extends IntrinsicTheme {
       SnapLanguage -> call("reportRandom"))(
       Behaviour.Drawn { (operands, drawn) =>
         val (start, end) = (operands.number(0), operands.number(1))
-        require(start <= end, "A random number needs a start that is not above its end.")
+        if start > end then ProgramError.raise(ErrorKind.InvalidArgument, "A random number needs a start that is not above its end.")
         RuntimeValue.Num(start + math.floor(drawn * (end - start + 1)))
       }))
 

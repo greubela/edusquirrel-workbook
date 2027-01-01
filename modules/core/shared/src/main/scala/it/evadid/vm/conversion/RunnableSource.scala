@@ -19,7 +19,7 @@ private[conversion] object RunnableSource {
 
   /** The definition of [[notSupported]] and its exception, which a module calling it leads with. */
   val definition: String =
-    s"class EvaNotSupported(Exception):\n    pass\n\n\ndef $notSupported(code):\n    raise EvaNotSupported(code)\n\n\n"
+    s"class EvaNotSupported(BaseException):\n    pass\n\n\ndef $notSupported(code):\n    raise EvaNotSupported(code)\n\n\n"
 
   /** `expression` with each part of another language than Python raising where it is reached. */
   def raising(expression: BeExpression): BeExpression = BeExpression.rewritten(expression) {

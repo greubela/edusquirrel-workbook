@@ -4,13 +4,13 @@ import it.evadid.vm.BeProgram
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Python}
 import it.evadid.core.util.text.CodeStringBuilderMutable
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
+import it.evadid.vm.code.controlStructures.{BeErrorHandler, BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeTry, BeWhile}
 import it.evadid.vm.code.defining.{
   BeAttributeSignature, BeDefineAttribute, BeDefineClass, BeDefineFunction, BeDefineVariable, BeDependency,
   BeFunctionKind, BeFunctionSignature, BeIntrinsic
 }
 import it.evadid.vm.code.errors.{BeExpressionUnsupported, BeSingleLineComment}
-import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
+import it.evadid.vm.code.others.{BeReturn, BeStartProgram, BeThrow}
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeClassReference, BeFunctionCall, BeMemberAccess, BeUseValue}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.layer.LayoutStyle
@@ -234,6 +234,8 @@ object BeToPython {
         else s"$name: ${hint(target.variableType, scope)} = $written") -> scope.declaring(name)
       case BeReturn(result) => result.fold("return")(returned =>
         s"return ${scope.returnType.fold(value(returned, scope))(typedValue(returned, _, scope))}") -> scope
+      case BeThrow(error) => s"raise ${value(error, scope)}" -> scope
+      case BeTry(body, handlers) => attempt(body, handlers, scope)
       case other => value(other, scope) -> scope
     }
 
@@ -264,6 +266,14 @@ object BeToPython {
       val (text, after) = node(body, scope)
       s"$header\n${indented(blockBody(text))}" -> after
     }
+
+    /** A handler's variable ends with it, so what it was declared as before stands again after it. */
+    private def attempt(body: BeSequence, handlers: List[BeErrorHandler], scope: PythonScope): (String, PythonScope) =
+      handlers.foldLeft(block("try:", body, scope)) { case ((text, current), handler) =>
+        val name = handler.variable.map(variable => entityName(variable.name))
+        val (handled, after) = block(s"except ${className(handler.caught.name)}${name.fold("")(" as " + _)}:", handler.body, name.fold(current)(current.declaring))
+        s"$text\n$handled" -> name.filterNot(current.declared).fold(after)(name => after.copy(declared = after.declared - name))
+      }
 
     private def ifElse(condition: BeSequence, thenBody: BeSequence, elseBody: BeSequence, scope: PythonScope): (String, PythonScope) = {
       val (thenText, afterThen) = node(thenBody, scope)

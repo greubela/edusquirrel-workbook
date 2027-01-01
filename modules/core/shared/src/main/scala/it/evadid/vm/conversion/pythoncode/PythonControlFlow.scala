@@ -77,7 +77,7 @@ private[conversion] object PythonControlFlow {
       case PythonFor(_, _, _, body, None, _) => compound(node, body, depth, FlowKind.Loop)
       case function: PythonFunctionDef[Parsed] => compound(node, function.body, depth, FlowKind.Function)
       case owner: PythonClassDef[Parsed] => compound(node, owner.body, depth, FlowKind.Class)
-      case _: PythonBreak[Parsed] | _: PythonContinue[Parsed] => throw ControlFlow.Unsupported()
+      case _: PythonBreak[Parsed] | _: PythonContinue[Parsed] | _: PythonRaise[Parsed] => throw ControlFlow.Unsupported()
       case other if other.children.exists(_.isInstanceOf[PythonBlock[?]]) => throw ControlFlow.Unsupported()
       case _ => List(FlowStatement(node.span.startLine, code(node.span.start, node.span.end), depth))
     }

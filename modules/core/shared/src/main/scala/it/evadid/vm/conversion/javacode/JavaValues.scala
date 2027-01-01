@@ -8,15 +8,15 @@ import it.evadid.vm.conversion.cfamily.FlooredRemainder
 import it.evadid.vm.diagnostics.{Diagnostic, UnsupportedReason}
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Java}
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
+import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeTry, BeWhile}
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment, ProgrammingConversionException}
-import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
+import it.evadid.vm.code.others.{BeReturn, BeStartProgram, BeThrow}
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeClassReference, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeSuperInstance, BeUseValue}
 import it.evadid.vm.conversion.cfamily.WholeDivision
 import it.evadid.vm.conversion.intrinsics.{OperationSignature, OperatorIntrinsics, SharedOperations, TextIntrinsics}
 import it.evadid.vm.conversion.neutral.{NeutralCollectionOperation, NeutralExpression as E}
 import it.evadid.vm.conversion.writing.FormWriter
-import it.evadid.vm.modules.{DictFunctionality, ListFunctionality, RobotFunctionality, SetFunctionality, SystemFunctionality}
+import it.evadid.vm.modules.{DictFunctionality, ErrorFunctionality, ListFunctionality, RobotFunctionality, SetFunctionality, SystemFunctionality}
 import it.evadid.vm.naming.{BeEntityName, NamingStyle, SourceNames}
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference, StringLiteral}
 
@@ -101,7 +101,7 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
     case BeUseValue(BeDataValueLiteral(raw), _) => raw
     case call: BeFunctionCall => this.call(call, scope)
     case BeStartProgram(_) | _: BeSequence | _: BeIfElse | _: BeWhile | _: BeRepeatNr | _: BeFor | _: BeForEach | _: BeDefineFunction |
-         _: BeDefineClass | _: BeDefineVariable | _: BeAssignVariable | _: BeReturn | _: BeDependency => statement(expression, scope)._1
+         _: BeDefineClass | _: BeDefineVariable | _: BeAssignVariable | _: BeReturn | _: BeThrow | _: BeTry | _: BeDependency => statement(expression, scope)._1
     case other => throw UnsupportedOperationException(s"${other.getClass.getSimpleName} has no Java form.")
   }
 
@@ -128,7 +128,7 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
       case (output, Nil) if SystemFunctionality.intrinsics(output) => s"${printer(call)}(\"\")"
       case (_, arguments) if joinsPrinted(call) =>
         // Joining is left-associative, just like the shared text + operator read from this source.
-        val terms = arguments.zipWithIndex.map((argument, index) => operandOf("+", index min 1, argument, scope))
+        val terms = arguments.zipWithIndex.map((argument, index) => shownByMessage(argument, scope).getOrElse(operandOf("+", index min 1, argument, scope)))
         s"${printer(call)}(${terms.mkString(" + \" \" + ")})"
       // Numbers are cast and text is parsed (by the argument's static type), `bool` of a number compares with zero.
       case (BeIntrinsic.ToInteger, Seq(argument)) if !isText(argument) => s"(int) ${operand(argument, scope)}"
@@ -140,6 +140,7 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
       }
       // Java rounds a `double` to a `long`.
       case (BeIntrinsic.RoundHalfUp, _) => s"(int) $form"
+      case (BeIntrinsic.Error, arguments) if ErrorFunctionality.made(call).nonEmpty => s"${callName(call, scope)}(${arguments.map(text(_, scope)).mkString(", ")})"
       // The library's names follow the program's human language.
       case (BeIntrinsic.Robot, arguments) =>
         s"${RobotFunctionality.moduleName}.${styled(call.signature.name)}(${arguments.map(value(_, scope)).mkString(", ")})"
@@ -150,7 +151,7 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
   }
 
   /** `call` in the form its operation has in Java; every argument as its input's type where Java does not convert it
-    * itself: to an `int`, and to the boxed type of a collection's item.
+    * itself: to an `int`, and to the boxed type of a collection's item. An error is its message where the call shows it.
     */
   private def written(call: BeFunctionCall, scope: JavaScope): String = {
     val boxed = SharedOperations.of(call).exists(_.signature match {
@@ -158,9 +159,10 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
       case OperationSignature.OfItems => true
       case _ => false
     })
+    val shows = call.signature.intrinsic.exists(intrinsic => intrinsic == BeIntrinsic.ToText || SystemFunctionality.intrinsics(intrinsic))
     val arguments = call.signature.inputs.zip(TextIntrinsics.writtenArguments(call)).map { (input, argument) =>
       val wanted = if boxed || input.variableType == BeDataType.Int then input.variableType else BeDataType.AnyType
-      operandWritten(argument, scope, asNumber(argument, wanted, scope))
+      Option.when(shows)(argument).flatMap(shownByMessage(_, scope)).fold(operandWritten(argument, scope, asNumber(argument, wanted, scope)))(FormWriter.Written(_))
     }
     SharedOperations.of(call).flatMap(_.written(Java)).flatMap(forms(_, call.receiver.map(operandWritten(_, scope)).toSeq ++ arguments))
       .getOrElse(throw ProgrammingConversionException.unsupported(UnsupportedReason.NoJavaForm(call.signature.universalName)))
@@ -198,6 +200,15 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
       case _ => None
     }
   }
+
+  /** `expression` as a text, an error's by its message. */
+  private def text(expression: BeExpression, scope: JavaScope): String =
+    if isText(expression) then value(expression, scope)
+    else shownByMessage(expression, scope).getOrElse(s"String.valueOf(${value(expression, scope)})")
+
+  /** An error shown as text: Java shows it with its class's name, the shared tree by its message. */
+  private def shownByMessage(expression: BeExpression, scope: JavaScope): Option[String] =
+    ErrorFunctionality.kindOf(expression).map(_ => value(ErrorFunctionality.messageOf(expression), scope))
 
   private def isText(expression: BeExpression): Boolean = expression.staticInformationExpression.staticType == BeDataType.String
 

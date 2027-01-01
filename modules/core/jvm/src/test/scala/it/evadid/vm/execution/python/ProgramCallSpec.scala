@@ -134,6 +134,9 @@ class ProgramCallSpec extends FunSuite {
     val colour = "farbe = (255, 0, 0)\nname = f\"{1}\"\n"
     assertEquals(drawnByBoth(ProgramFixtures.python(colour + "def koch(a, b):\n    forward(b)\n")), Seq(List(2.0)))
     assert(onInterpreter(ProgramFixtures.python(colour + "def koch(a, b):\n    forward(farbe)\n"), call("koch"))._2.toString.contains("(255, 0, 0)"))
+    // So does one whose computing raises an error a program could catch. Python stops at its definition.
+    assertEquals(shown(onInterpreter(ProgramFixtures.python("kaputt = 1 // 0\ndef koch(a, b):\n    forward(b)\n"), call("koch"))),
+      Seq(List(2.0)) -> ExecutionOutcome.Completed)
     val java = ProgramFixtures.java("import java.util.Random;\npublic class Z {\n  static Random zufall = new Random();\n  static int teile = 3;\n  static void koch(double a, int b) { Turtle.forward(a / teile); }\n}\n")
     Seq(onInterpreter(java, call("koch")), inPython(java, call("koch"))).foreach(run =>
       assertEquals(shown(run), Seq(List(30.0)) -> ExecutionOutcome.Completed))

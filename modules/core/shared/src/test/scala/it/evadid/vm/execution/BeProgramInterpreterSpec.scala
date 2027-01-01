@@ -47,6 +47,11 @@ class BeProgramInterpreterSpec extends FunSuite {
     assertNotEquals(drawn(Some(7)), drawn(Some(8)))
   }
 
+  test("a random number of an empty range is an error the program can catch, as in Python") {
+    val program = ProgramFixtures.python("import random\ntry:\n    print(random.randint(3, 1))\nexcept ValueError:\n    print(\"empty\")\n").toBeExpression.startupRun
+    assertEquals(program.stdout, "empty\n", program.status.toString)
+  }
+
   test("a statement that only computes a built-in's value runs, and stops the run where computing it fails") {
     val unused = ProgramFixtures.python("abs(-3)\n'a'.upper()\n3 + 4\nprint(1)").toBeExpression.startupRun
     assertEquals(unused.stdout, "1\n", unused.status.toString)

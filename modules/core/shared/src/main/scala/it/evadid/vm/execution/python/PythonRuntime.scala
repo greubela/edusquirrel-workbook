@@ -54,7 +54,7 @@ object PythonRuntime {
   def bound(name: String, indent: String = ""): String = {
     val names = ujson.Obj("PROGRAM" -> programFile, "TESTS" -> testsFile, "PRELUDE" -> preludeFile,
       "RECORD" -> ExecutionRecording.record, "INPUTS" -> ExecutionRecording.inputs, "LINES" -> ModuleInputs.linesKey,
-      "END_OF_INPUT" -> ModuleInputs.endOfInput.stripPrefix("EOFError: "), "MAX_ITEMS" -> ProgramStep.maxItems,
+      "END_OF_INPUT" -> ModuleInputs.endOfInput, "MAX_ITEMS" -> ProgramStep.maxItems,
       "MAX_ITEM_DEPTH" -> ProgramStep.maxItemDepth, "MAX_VALUE_LENGTH" -> ProgramStep.maxValueLength)
     s"""$name = __import__("types").ModuleType("_eva_runtime")
        |$name.__dict__.update(${names.render()})
