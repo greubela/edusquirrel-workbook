@@ -119,7 +119,7 @@
   },
   "dataDiagrams": {
     "image": "autonomousWeapons/heft/accuracy-diagramme.png",
-    "caption": "Figur 1: diagram A (til venstre), figur 2: diagram B (til højre). I diagram A ender acc og test på 1,0 efter 5 epochs. I diagram B bliver acc på 1,0 fra epoch 3, mens test falder fra cirka 0,8 til 0,7 efter epoch 5.",
+    "caption": "Figur 1 og 2: nøjagtighed pr. epoch, diagram A til venstre, diagram B til højre",
     "copyright": {
       "licence": "cc-by-nc-sa-4.0",
       "author": "Marcel Schwericke (Teachable Machine)"
@@ -158,7 +158,7 @@
   },
   "effectNetworkImage": {
     "image": "autonomousWeapons/heft/knn-ziffern.png",
-    "caption": "Et neuralt netværk med 784 inputneuroner, to hidden layers og ti outputneuroner får et håndskrevet ciffer. Output for klasserne 0 til 9: 0,5 | 0,8 | 0,2 | 1,0 | 0,4 | 0,6 | 1,0 | 0,0 | 0,2 | 0,1. Søjlen til højre markerer 2-tallet.",
+    "caption": "Et neuralt netværk behandler et håndskrevet ciffer",
     "copyright": {
       "licence": "third-party",
       "author": "3Blue1Brown, „Aber was ist ein neuronales Netz?“ (Videostandbild)"
@@ -247,7 +247,7 @@
   },
   "effectMountainsImage": {
     "image": "autonomousWeapons/heft/fehlerberge.png",
-    "caption": "Figur 3: fejlbjerge og dale. Fejlen (error) danner et landskab over vægtene w1 og w2 med tre dale af forskellig dybde.",
+    "caption": "Figur 3: fejlbjerge og dale",
     "copyright": {
       "licence": "third-party",
       "author": "ISB Bayern, Handreichung Künstliche Intelligenz in Jgst. 13, S. 100"
@@ -332,7 +332,7 @@
   },
   "transparencyCastle": {
     "image": "autonomousWeapons/heft/saliency-schloss.jpg",
-    "caption": "Foto af en borgruin over en by, genkendt som slot. I saliency mappet er borgens omrids røde og et vejskilt blåt.",
+    "caption": "Foto af en borgruin med saliency map",
     "copyright": {
       "licence": "third-party",
       "author": "Eisert, Peter (2024): Deep Learning for Visual Computing, Humboldt-Universität"
@@ -343,7 +343,7 @@
   },
   "transparencyHouse": {
     "image": "autonomousWeapons/heft/saliency-haus.jpg",
-    "caption": "Foto af et hus ved vandet ved solnedgang, genkendt som hus. I saliency mappet er især omridsene i midten røde, hjørnerne svagere.",
+    "caption": "Foto af et hus ved vandet med saliency map",
     "copyright": {
       "licence": "third-party",
       "author": "Eisert, Peter (2024): Deep Learning for Visual Computing, Humboldt-Universität"
@@ -351,7 +351,7 @@
   },
   "transparencyCar": {
     "image": "autonomousWeapons/heft/saliency-auto.jpg",
-    "caption": "Foto af en kystvej med mange biler, genkendt som bil. I saliency mappet er flere pletter i midten røde.",
+    "caption": "Foto af biler med saliency map",
     "copyright": {
       "licence": "third-party",
       "author": "Eisert, Peter (2024): Deep Learning for Visual Computing, Humboldt-Universität"
@@ -368,7 +368,7 @@
   },
   "transparencyHorse": {
     "image": "autonomousWeapons/heft/saliency-pferd.jpg",
-    "caption": "Foto af en hvid hest med rytter i en bæk, genkendt som hest. I saliency mappet er kun en plet nederst til venstre mørkerød.",
+    "caption": "Foto af en hest med saliency map",
     "copyright": {
       "licence": "third-party",
       "author": "Eisert, Peter (2024): Deep Learning for Visual Computing, Humboldt-Universität"
@@ -376,7 +376,7 @@
   },
   "transparencyShip": {
     "image": "autonomousWeapons/heft/saliency-schiff.jpg",
-    "caption": "Foto af et krydstogtskib, genkendt som skib. I saliency mappet er en bred stribe langs den nederste kant rød.",
+    "caption": "Foto af et skib med saliency map",
     "copyright": {
       "licence": "third-party",
       "author": "Eisert, Peter (2024): Deep Learning for Visual Computing, Humboldt-Universität"
@@ -390,7 +390,7 @@
   },
   "transparencyHansImage": {
     "image": "autonomousWeapons/heft/kluger-hans.jpg",
-    "caption": "Kloge Hans og hans matematiklærer, der peger på en taltavle.",
+    "caption": "Kloge Hans og hans matematiklærer",
     "copyright": {
       "licence": "public-domain",
       "author": "unknown"
@@ -410,7 +410,7 @@
   },
   "transparencyFacesImage": {
     "image": "autonomousWeapons/heft/saliency-gesichter.jpg",
-    "caption": "Tolv portrætter med forudsigelsen “male” (mand) eller “female” (kvinde), hvert med sit saliency map nedenunder.",
+    "caption": "Tolv portrætter med forudsigelse og saliency map",
     "copyright": {
       "licence": "third-party",
       "author": "Eisert, Peter (2024): Deep Learning for Visual Computing, Übung, Humboldt-Universität"
@@ -526,7 +526,7 @@
   },
   "situationInterpretationImage": {
     "image": "autonomousWeapons/heft/abbildung-4-interpretation.jpg",
-    "caption": "Figur 4: symbolbillede af AWS’ets fortolkning af situationen. Tre mænd løber råbende mod døren, de to forreste bærer geværer.",
+    "caption": "Figur 4: symbolbillede af AWS’ets fortolkning af situationen",
     "copyright": {
       "licence": "cc-by-nc-sa-4.0",
       "author": "ai"
@@ -548,7 +548,7 @@
   },
   "situationRealityImage": {
     "image": "autonomousWeapons/heft/abbildung-5-realitaet.jpg",
-    "caption": "Figur 5: virkelighed (ikke genkendt af AI). To leende drenge løber efter en bold, deres mor råber og rækker ud efter dem, faren står bagerst.",
+    "caption": "Figur 5: virkelighed (ikke genkendt af AI)",
     "copyright": {
       "licence": "cc-by-nc-sa-4.0",
       "author": "ai"
@@ -655,7 +655,7 @@
   },
   "responsibilityCaseImage": {
     "image": "autonomousWeapons/heft/abbildung-6-kapitulation.jpg",
-    "caption": "Figur 6: Irakiske soldater venter på at blive taget til fange under Golfkrigen i 1991. I samme krig overgav soldater sig for første gang til en drone.",
+    "caption": "Figur 6: Irakiske soldater overgiver sig under Golfkrigen i 1991, for første gang også til en drone",
     "copyright": {
       "licence": "public-domain",
       "author": "48th Infantry Brigade Combat Team, DVIDS",
