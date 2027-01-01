@@ -22,7 +22,7 @@ import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElement
   * ran; whether there is a prediction is asked of the prediction's answer. Running is final: the prediction can no longer
   * be used, and there are no earlier answers to return to.
   */
-final case class PredictRunInteraction(override val elementId: ElementId, program: ProgrammingState, result: DerivedContent,
+final case class PredictRunInteraction(override val elementId: ElementId, program: ProgramSource.Fixed, result: DerivedContent,
     prediction: PredictRunInteraction.Prediction) extends WorkbookInteractionElement[PredictRunInteractionFormat.type] {
   require(PredictRunInteraction.asPrediction(prediction).nonEmpty, s"The prediction of $elementId is graded, which would tell the result before the run")
 
@@ -49,12 +49,18 @@ object PredictRunInteraction {
   private val drawingNames: Seq[LanguageMapContentId] =
     Seq(InteractionEditorLabel.PredictRun("DrawingA"), InteractionEditorLabel.PredictRun("DrawingB"), InteractionEditorLabel.PredictRun("DrawingC"))
 
+  /** The learner answers `prediction`, a question of any kind about what `program` prints, then runs it; the result is its
+    * output.
+    */
+  def withOutput(elementId: ElementId, program: ProgramSource.Fixed, prediction: Prediction): PredictRunInteraction =
+    PredictRunInteraction(elementId, program, DerivedContent(WorkbookContent(InteractionEditorLabel.PredictRun("Result")), ContentView.Output(program)), prediction)
+
   /** The learner predicts in their own words what `program` draws, then runs it. The words are saved as the answer
     * `predictionId`; `hintCards` help with them ([[TextInteraction]]).
     */
   def withTextPrediction(elementId: ElementId, program: ProgrammingState, predictionId: ElementId,
       hintCards: Seq[LanguageMapContentId] = Nil): PredictRunInteraction =
-    PredictRunInteraction(elementId, program, drawing(InteractionEditorLabel.PredictRun("Result"), program), TextInteraction(predictionId, hintCards = hintCards))
+    PredictRunInteraction(elementId, ProgramSource.Fixed(program), drawing(InteractionEditorLabel.PredictRun("Result"), program), TextInteraction(predictionId, hintCards = hintCards))
 
   /** The learner picks what `program` draws among what each of `programs` draws, `program` among them, then runs it. The
     * choice is saved as the answer `predictionId`; `hintCards` help with it.
@@ -62,7 +68,7 @@ object PredictRunInteraction {
   def withDrawingChoice(elementId: ElementId, program: ProgrammingState, predictionId: ElementId, programs: Seq[ProgrammingState],
       hintCards: Seq[LanguageMapContentId] = Nil): PredictRunInteraction = {
     require(programs.contains(program) && programs.size <= drawingNames.size, s"$elementId offers its own drawing among at most ${drawingNames.size}")
-    PredictRunInteraction(elementId, program, drawing(InteractionEditorLabel.PredictRun("Result"), program),
+    PredictRunInteraction(elementId, ProgramSource.Fixed(program), drawing(InteractionEditorLabel.PredictRun("Result"), program),
       WorkbookContentChoiceInteraction(predictionId, InteractionEditorLabel.PredictRun("WhichDrawing"),
         drawingNames.zip(programs).map((name, offered) => ChoiceOption(drawing(name, offered))), hintCards = hintCards))
   }
@@ -79,7 +85,11 @@ object PredictRunInteraction {
 
     override def fromSerializedElement(element: WorkbookElementSerializable, parsedElements: Map[ElementId, WorkbookElement]): Either[SerializedException, PredictRunInteraction] =
       for {
-        program <- element.getElementAs[ProgrammingState]("program")
+        source <- element.getElementAs[ProgramSource]("program")
+        program <- source match {
+          case fixed: ProgramSource.Fixed => Right(fixed)
+          case _ => Left(SerializedException(s"${element.elementId} runs a program of its own"))
+        }
         result <- element.getElementAs[DerivedContent]("result")
         reference <- element.getElementAs[WorkbookElementReference]("prediction")
         prediction <- parsedElements.get(reference.referencedId).flatMap(asPrediction)
@@ -88,7 +98,7 @@ object PredictRunInteraction {
 
     override def toSerializableElement(element: PredictRunInteraction): WorkbookElementSerializable =
       toFactoryBase(element)
-        .withElementAddedAs("program", element.program)
+        .withElementAddedAs[ProgramSource]("program", element.program)
         .withElementAddedAs("result", element.result)
         .withElementAddedAs[WorkbookElementReference]("prediction", element.prediction.asRef)
   }

@@ -31,7 +31,7 @@ final class TurtleStepPanel(source: Signal[ProgrammingState], text: LanguageMapC
     analyzer: ProgramAnalyzer = ProgramAnalyzer.shared, target: Option[TurtleGraphic] = None,
     run: ProgramRunRequest = ProgramRunRequest()) extends HtmlAppElement {
   // The shared analysis worker runs the program once the answer has rested; step navigation stays immediate.
-  private val latest = analyzer.latestOf(source, run, delay.toMillis.toInt)(_.drawingRun)
+  private val latest = analyzer.latestOf(source, run, delay.toMillis.toInt)(_.previewRun)
 
   private val shown = latest.map(Some(_))
 

@@ -6,7 +6,8 @@ import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapConten
 import it.evadid.workbook.session.user.{User, UserId}
 import it.evadid.workbook.abstractions.grading.{AcceptedAnswer, NumberMode}
 import it.evadid.workbook.content.WorkbookFactory
-import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
+import it.evadid.workbook.abstractions.{ElementId, InteractionEditorLabel, WorkbookElement}
+import it.evadid.workbook.elements.ProgramSource
 import it.evadid.workbook.elements.display.ColumnPanel
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import it.evadid.workbook.interactions.basic.{NumberInteraction, TextInteraction}
@@ -102,6 +103,11 @@ case class CreatePrimmPythonWorkbook(edition: PrimmEdition) extends WorkbookFact
         val predicted = program(changed.getOrElse(sheet.program))
         taskText :+ (if drawings.isEmpty then PredictRunInteraction.withTextPrediction(run, predicted, ElementId(id), hints)
         else PredictRunInteraction.withDrawingChoice(run, predicted, ElementId(s"$id-choice"), drawings.map(program), hints))
+      case PrimmAnswer.PredictedOutput(options) =>
+        val prediction: PredictRunInteraction.Prediction = if options == 0 then TextInteraction(ElementId(id), hintCards = hints)
+        else WorkbookContentChoiceInteraction.of(ElementId(id), InteractionEditorLabel.PredictRun("WhichOutput"),
+          List.tabulate(options)(index => key(s"${s}Option$index")), hintCards = hints)
+        taskText :+ PredictRunInteraction.withOutput(ElementId(s"$id-run"), ProgramSource.Fixed(program(sheet.program), ModuleInputs(lines = sheet.lines.toVector)), prediction)
       case PrimmAnswer.Text => taskText :+ TextInteraction(ElementId(id), hintCards = hints)
       case PrimmAnswer.Number(value) =>
         taskText :+ NumberInteraction(ElementId(id), if value.isWhole then NumberMode.Integer else NumberMode.Decimal,
@@ -207,6 +213,9 @@ object CreatePrimmPythonWorkbook {
     /** Predicts what the sheet's turtle program, or its version `changed`, draws, in words or, with `drawings`, by
       * picking among what these programs (its own among them) draw, then runs it ([[PredictRunInteraction]]). */
     case PredictedRun(drawings: Seq[String] = Nil, changed: Option[String] = None)
+    /** Predicts what the sheet's program prints, in words or, with `options`, by picking one of them, then runs it
+      * ([[PredictRunInteraction]]), reading the sheet's `lines`. */
+    case PredictedOutput(options: Int = 0)
     case Text
     /** A number field ([[NumberInteraction]]), whole unless `value` is not, explained by `<key>Explanation`
       * once it is right. */

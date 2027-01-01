@@ -5,7 +5,8 @@ import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.core.datastructures.language.MessageText
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.{LatestResultStatus, Stepper, UiIcon}
-import it.evadid.core.datastructures.state.{Freshness, LatestResult}
+import it.evadid.core.datastructures.state.{Freshness, LatestResult, Loadable}
+import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.conversion.layer.{StructurePath, StructureType}
 import it.evadid.vm.execution.BeProgramInterpreter
 import it.evadid.vm.execution.{ProgramLog, ProgramLogKind, ProgramRunRecord}
@@ -158,14 +159,27 @@ object ProgrammingExecutionPanel {
     */
   def console(annotation: Signal[FeedbackState[ProgramRunRecord]], label: Signal[String], messages: Signal[MessageText => String],
       stoppedAt: Signal[String] = Val(raisedAt), latest: Signal[Option[LatestResult[?, ProgramRunRecord]]] = Val(None)): Element =
+    consoleOf(annotation.combineWith(latest, stoppedAt, messages).map {
+      case (_, Some(LatestResult(Some(earlier), _, freshness)), stopped, message) if freshness != Freshness.Current =>
+        linesOf(Some(earlier), earlier.failure, stopped, message)
+      case (own, _, stopped, message) => lines(own, message, stopped)
+    }, label).amend(LatestResultStatus.dimmed(latest))
+
+  /** The console of a program's static run as `analysis` holds it: nothing was requested and nothing is recorded. Its
+    * problem stands in it as an error's reason does.
+    */
+  def output(analysis: Signal[Loadable[ProgramAnalysis]], labels: ProgrammingExecutionLabels): Element =
+    consoleOf(analysis.combineWith(labels.stoppedAt, labels.latest.messages).map {
+      case (Loadable.Ready(result), stopped, message) => result.previewRun.fold(reason => linesOf(None, Some(reason), stopped, message),
+        run => linesOf(Some(run), run.failure, stopped, message))
+      case (failed: Loadable.Failed, stopped, message) => linesOf(None, Some(MessageText.Untranslated(failed.message)), stopped, message)
+      case (Loadable.Pending, _, _) => Vector.empty
+    }, labels.console)
+
+  private def consoleOf(lines: Signal[Vector[Line]], label: Signal[String]): HtmlElement =
     pre(cls := "program-console", role := "log", aria.live := "polite", aria.label <-- label, tabIndex := 0,
-      LatestResultStatus.dimmed(latest),
       // Each entry keeps its element while the run appends more; the recorded result may still correct it.
-      children <-- annotation.combineWith(latest, stoppedAt, messages).map {
-        case (_, Some(LatestResult(Some(earlier), _, freshness)), stopped, message) if freshness != Freshness.Current =>
-          linesOf(Some(earlier), earlier.failure, stopped, message)
-        case (own, _, stopped, message) => lines(own, message, stopped)
-      }.split(_.index)((_, _, line) =>
+      children <-- lines.split(_.index)((_, _, line) =>
         span(cls <-- line.map(entry => lineClass(entry.kind)), child.text <-- line.map(_.text))))
 
   /** `label Main.main()`: each class and function of `main` (Python's module code left out), a link to it with `reveal`;

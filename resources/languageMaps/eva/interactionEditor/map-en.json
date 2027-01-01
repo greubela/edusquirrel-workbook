@@ -122,6 +122,7 @@
   "PredictRun-FinalHint": "Once you run the program, you can no longer change your prediction.",
   "PredictRun-NotRun": "Not run yet.",
   "PredictRun-WhichDrawing": "Which drawing appears?",
+  "PredictRun-WhichOutput": "What does the program print?",
   "PredictRun-DrawingA": "A",
   "PredictRun-DrawingB": "B",
   "PredictRun-DrawingC": "C",

@@ -17,11 +17,9 @@ object PrimmPythonCourse {
       PrimmSheet("einstieg", program, helpers = 3, Seq(
         PrimmTask(description = true, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 2),
-          PrimmSubtask(PrimmAnswer.Choice(4, Seq(2), Set(0, 1, 2, 3)), phrasing = false, hints = 0),
+          PrimmSubtask(PrimmAnswer.PredictedOutput(4), phrasing = false, hints = 0),
+          PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0, sharedHints = comparePrediction),
           PrimmSubtask(PrimmAnswer.Number(42), phrasing = false, hints = 0))),
-        PrimmTask(description = false, helpers = 0, Seq(
-          PrimmSubtask(PrimmAnswer.Run, phrasing = false, hints = 0),
-          PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0, sharedHints = comparePrediction))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 4),
           PrimmSubtask(PrimmAnswer.Short, phrasing = false, hints = 2),
@@ -137,10 +135,8 @@ object PrimmPythonCourse {
       val program = "a = input(\"Gib hier einen Wochentag ein:\")\nif a == \"Samstag\" or a == \"Sonntag\":\n    print(\"Wochenende!\")\nelif a == \"Freitag\":\n    print(\"Fast Wochenende!\")\nelse:\n    print(\"Noch ein Arbeitstag.\")\n"
       PrimmSheet("verzweigungen", program, helpers = 5, Seq(
         PrimmTask(description = true, helpers = 0, Seq(
-          PrimmSubtask(PrimmAnswer.Choice(3, Seq(1), Set(0, 1, 2)), phrasing = false, hints = 0),
-          PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 0))),
-        PrimmTask(description = false, helpers = 0, Seq(
-          PrimmSubtask(PrimmAnswer.Run, phrasing = false, hints = 0),
+          PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 0),
+          PrimmSubtask(PrimmAnswer.PredictedOutput(3), phrasing = false, hints = 0),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0, sharedHints = comparePrediction))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Short, phrasing = false, hints = 1),

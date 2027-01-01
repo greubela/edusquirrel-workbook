@@ -86,7 +86,7 @@
   "einstiegHelper2Text": {
     "markdown": "Mit diesem Code wird das, was zwischen den runden Klammern übergeben wird, **ausgegeben**."
   },
-  "einstiegT0Title": "Den Code beschreiben",
+  "einstiegT0Title": "Den Code beschreiben und ausführen",
   "einstiegT0Description": {
     "markdown": "In dieser Aufgabe sollst du den Code analysieren und verstehen, was er macht. Anschließend sollst du eine Prognose über die Ausgabe des Codes treffen. **Führe den Code dazu noch nicht aus**, sondern versuche, die Ausgabe nur durch das Lesen des Codes zu ermitteln."
   },
@@ -98,98 +98,84 @@
   "einstiegT0S0Hint1": {
     "markdown": "Ein möglicher Start: *Der Code definiert zu Beginn zwei Variablen, denen Zahlen als Werte zugewiesen werden. Zuerst wird der Variable...*"
   },
-  "einstiegT0S1Task": "Nenne die erwartete Ausgabe des Codes.",
+  "einstiegT0S1Task": "Stelle eine Vermutung auf, was der Code ausgibt, und führe ihn dann aus.",
   "einstiegT0S1Option0": "5",
-  "einstiegT0S1Explanation0": {
-    "markdown": "`5` ist der Wert der Variable `a`. Ausgegeben wird aber `c`. Schau noch einmal nach, welcher Wert in `c` gespeichert wird."
-  },
   "einstiegT0S1Option1": "7",
-  "einstiegT0S1Explanation1": {
-    "markdown": "`7` ist der Wert der Variable `b`. Ausgegeben wird aber `c`. Schau noch einmal nach, welcher Wert in `c` gespeichert wird."
-  },
   "einstiegT0S1Option2": "12",
-  "einstiegT0S1Explanation2": {
-    "markdown": "Korrekt. Im Code werden die Werte `5` und `7` zuerst den Variablen `a` und `b` zugewiesen. Anschließend werden die beiden Werte addiert und das Ergebnis in der Variable `c` gespeichert. Dieser Wert wird am Ende ausgegeben."
-  },
   "einstiegT0S1Option3": "57",
-  "einstiegT0S1Explanation3": {
-    "markdown": "`57` entsteht, wenn man `5` und `7` einfach hintereinander schreibt. Überlege, ob `a` und `b` hier Texte oder Zahlen sind und was `+` dann macht."
-  },
-  "einstiegT0S2Task": {
+  "einstiegT0S2Task": "Vergleiche das Ergebnis mit deiner Vermutung und erkläre, ob und warum deine Vermutung korrekt war oder warum das Ergebnis abweicht.",
+  "einstiegT0S3Task": {
     "markdown": "Nenne die erwartete Ausgabe des Codes mit den Werten `a = 24` und `b = 18`."
   },
-  "einstiegT0S2Explanation": {
+  "einstiegT0S3Explanation": {
     "markdown": "Wenn die Werte der Variablen `a` und `b` auf `24` bzw. `18` gesetzt werden, ergibt die Addition den Wert `42`, der in der Variable `c` gespeichert und am Ende ausgegeben wird."
   },
-  "einstiegT1Title": "Den Code ausführen",
-  "einstiegT1S0Task": "Führe den Code aus.",
-  "einstiegT1S1Task": "Vergleiche das Ergebnis mit deiner Vermutung und erkläre, ob und warum deine Vermutung korrekt war oder warum das Ergebnis abweicht.",
-  "einstiegT2Title": "Den Code analysieren",
-  "einstiegT2S0Task": "Vergleiche den Python-Code mit dem Assembler-Code im Bild oben. Nenne mindestens zwei Unterschiede zwischen den beiden Codes.",
-  "einstiegT2S0Hint0": "Betrachte die Anzahl der Zeilen in beiden Codes.",
-  "einstiegT2S0Hint1": "Betrachte die Lesbarkeit der beiden Codes.",
-  "einstiegT2S0Hint2": "Betrachte die Komplexität der beiden Codes.",
-  "einstiegT2S0Hint3": "Überlege, was du in beiden Codes ändern müsstest, um eine dritte Zahl zu addieren.",
-  "einstiegT2S1Task": {
+  "einstiegT1Title": "Den Code analysieren",
+  "einstiegT1S0Task": "Vergleiche den Python-Code mit dem Assembler-Code im Bild oben. Nenne mindestens zwei Unterschiede zwischen den beiden Codes.",
+  "einstiegT1S0Hint0": "Betrachte die Anzahl der Zeilen in beiden Codes.",
+  "einstiegT1S0Hint1": "Betrachte die Lesbarkeit der beiden Codes.",
+  "einstiegT1S0Hint2": "Betrachte die Komplexität der beiden Codes.",
+  "einstiegT1S0Hint3": "Überlege, was du in beiden Codes ändern müsstest, um eine dritte Zahl zu addieren.",
+  "einstiegT1S1Task": {
     "markdown": "Nenne den Fachbegriff für die Elemente, die im Code mit `a`, `b` und `c` bezeichnet sind."
   },
-  "einstiegT2S1Hint0": "Betrachte die Hilfestellungen zum Code weiter oben.",
-  "einstiegT2S1Hint1": {
+  "einstiegT1S1Hint0": "Betrachte die Hilfestellungen zum Code weiter oben.",
+  "einstiegT1S1Hint1": {
     "markdown": "Die Elemente `a`, `b` und `c` speichern Werte."
   },
-  "einstiegT2S1Explanation": {
+  "einstiegT1S1Explanation": {
     "markdown": "Die Elemente `a`, `b` und `c` sind Variablen. Variablen sind Speicherplätze, in denen Werte abgelegt werden können."
   },
-  "einstiegT2S2Task": "Ordne die einzelnen Zeilen des Python-Codes den Bestandteilen des EVA-Modells zu.",
-  "einstiegT2S2Phrasing": {
+  "einstiegT1S2Task": "Ordne die einzelnen Zeilen des Python-Codes den Bestandteilen des EVA-Modells zu.",
+  "einstiegT1S2Phrasing": {
     "markdown": "- Die Zeile `...` gehört zum Bestandteil ..."
   },
-  "einstiegT3Title": "Den Code verändern",
-  "einstiegT3S0Task": {
+  "einstiegT2Title": "Den Code verändern",
+  "einstiegT2S0Task": {
     "markdown": "Nenne und begründe, welche Ausgaben du beim Ausführen des Codes erwartest, wenn du die ersten beiden Zeilen weglässt und stattdessen in Zeile 3 nur `c = a + b` stehen lässt."
   },
-  "einstiegT3S0Phrasing": {
+  "einstiegT2S0Phrasing": {
     "markdown": "- Bei der Ausführung des Codes wird ...\n- Da die Variablen ... nicht definiert sind, ..."
   },
-  "einstiegT3S0Hint0": "Was passiert, wenn im Code auf Variablen zugegriffen wird, die nicht definiert wurden?",
-  "einstiegT3S1Task": {
+  "einstiegT2S0Hint0": "Was passiert, wenn im Code auf Variablen zugegriffen wird, die nicht definiert wurden?",
+  "einstiegT2S1Task": {
     "markdown": "Nenne und begründe, welche Ausgaben du beim Ausführen des Codes erwartest, wenn du die ersten beiden Zeilen weglässt und stattdessen in Zeile 3 nur `c = 5 + 7` stehen lässt."
   },
-  "einstiegT3S1Phrasing": {
+  "einstiegT2S1Phrasing": {
     "markdown": "- Bei der Ausführung des Codes wird ...\n- Da der Variable c direkt ein Ergebnis einer ... zugewiesen wird, ..."
   },
-  "einstiegT3S1Hint0": "Additionen können auch direkt mit Zahlenwerten durchgeführt werden, ohne dass diese vorher in Variablen gespeichert werden müssen.",
-  "einstiegT3S2Task": "Führe die beiden vorherigen Änderungen nacheinander durch und überprüfe deine Vermutungen, indem du den Code jeweils ausführst.",
-  "einstiegT3S3Task": {
+  "einstiegT2S1Hint0": "Additionen können auch direkt mit Zahlenwerten durchgeführt werden, ohne dass diese vorher in Variablen gespeichert werden müssen.",
+  "einstiegT2S2Task": "Führe die beiden vorherigen Änderungen nacheinander durch und überprüfe deine Vermutungen, indem du den Code jeweils ausführst.",
+  "einstiegT2S3Task": {
     "markdown": "Füge wieder den ursprünglichen Code ein. Ändere den Code so ab, dass statt der Buchstaben `a` und `b` die Variablen `x` und `y` verwendet werden. Beschreibe anschließend, was du geändert hast und warum der Code weiterhin funktioniert."
   },
-  "einstiegT4Title": "Neuen Code schreiben",
-  "einstiegT4S0Task": {
+  "einstiegT3Title": "Neuen Code schreiben",
+  "einstiegT3S0Task": {
     "markdown": "Schreibe nun Code, der die Zahlen `x = 10` und `y = 5` voneinander subtrahiert."
   },
-  "einstiegT4S0Hint0": "Kopiere die Struktur des ursprünglichen Codes und passe die Rechenoperation an.",
-  "einstiegT4S0Hint1": {
+  "einstiegT3S0Hint0": "Kopiere die Struktur des ursprünglichen Codes und passe die Rechenoperation an.",
+  "einstiegT3S0Hint1": {
     "markdown": "Verwende den Minus-Operator `-` für die Subtraktion."
   },
-  "einstiegT4S1Task": {
+  "einstiegT3S1Task": {
     "markdown": "Schreibe nun Code, der die Zahlen `zahl1 = 10` und `zahl2 = 5` miteinander multipliziert."
   },
-  "einstiegT4S1Hint0": "Kopiere die Struktur des ursprünglichen Codes und passe die Rechenoperation an.",
-  "einstiegT4S1Hint1": {
+  "einstiegT3S1Hint0": "Kopiere die Struktur des ursprünglichen Codes und passe die Rechenoperation an.",
+  "einstiegT3S1Hint1": {
     "markdown": "Verwende den Mal-Operator `*` für die Multiplikation."
   },
-  "einstiegT4S2Task": {
+  "einstiegT3S2Task": {
     "markdown": "Schreibe nun Code, der die Zahlen `dividend = 49` und `divisor = 7` miteinander dividiert."
   },
-  "einstiegT4S2Hint0": "Kopiere die Struktur des ursprünglichen Codes und passe die Rechenoperation an.",
-  "einstiegT4S2Hint1": {
+  "einstiegT3S2Hint0": "Kopiere die Struktur des ursprünglichen Codes und passe die Rechenoperation an.",
+  "einstiegT3S2Hint1": {
     "markdown": "Verwende den Divisions-Operator `/` für die Division."
   },
-  "einstiegT4S3Task": {
+  "einstiegT3S3Task": {
     "markdown": "Schreibe nun Code, der zuerst die zwei Variablen `zahl1 = 10` und `zahl2 = 5` speichert. Anschließend sollen die Werte in den beiden Variablen getauscht werden, so dass `zahl1 = 5` und `zahl2 = 10` wird. Du darfst dabei nicht noch einmal die Zahlenwerte direkt verwenden, sondern musst mit den Variablen arbeiten."
   },
-  "einstiegT4S3Hint0": "Überlege, wie du eine dritte Variable verwenden kannst, um die Werte zu tauschen.",
-  "einstiegT4S3Hint1": {
+  "einstiegT3S3Hint0": "Überlege, wie du eine dritte Variable verwenden kannst, um die Werte zu tauschen.",
+  "einstiegT3S3Hint1": {
     "markdown": "Speichere den Wert von `zahl1` zuerst in einer dritten Variable, bevor du `zahl1` den Wert von `zahl2` zuweist."
   },
   "turtleEinstiegTitle": "Mit Python Turtle erste Grafiken erstellen",
@@ -914,136 +900,123 @@
   "verzweigungenHelper4Text": {
     "markdown": "Mit dieser Funktion wird eine weitere Bedingung in einer `if`-Anweisung hinzugefügt. Wenn die vorherige Bedingung nicht erfüllt ist, wird diese Bedingung überprüft."
   },
-  "verzweigungenT0Title": "Den Code beschreiben",
+  "verzweigungenT0Title": "Den Code beschreiben und ausführen",
   "verzweigungenT0Description": {
     "markdown": "In dieser Aufgabe sollst du den Code analysieren und verstehen, was er macht. Anschließend sollst du eine Prognose über die Ausgabe des Codes treffen. **Führe den Code dazu noch nicht aus**, sondern versuche, die Ausgabe nur durch das Lesen des Codes zu ermitteln."
   },
-  "verzweigungenT0S0Task": {
-    "markdown": "Nenne die Ausgabe, die bei der Eingabe von `Freitag` erscheint."
-  },
-  "verzweigungenT0S0Option0": "Wochenende!",
-  "verzweigungenT0S0Explanation0": {
-    "markdown": "`Wochenende!` erscheint nur, wenn die Bedingung in Zeile 2 erfüllt ist. Prüfe, ob sie für `Freitag` erfüllt ist."
-  },
-  "verzweigungenT0S0Option1": "Fast Wochenende!",
-  "verzweigungenT0S0Explanation1": {
-    "markdown": "Bei der Eingabe von `Freitag` wird die Ausgabe `Fast Wochenende!` erscheinen. Dies liegt daran, dass die Bedingung in der `elif`-Anweisung erfüllt ist, wenn der eingegebene Wert `Freitag` ist."
-  },
-  "verzweigungenT0S0Option2": "Noch ein Arbeitstag.",
-  "verzweigungenT0S0Explanation2": {
-    "markdown": "`Noch ein Arbeitstag.` erscheint nur, wenn keine der Bedingungen davor erfüllt ist. Prüfe die Bedingungen in Zeile 2 und 4 noch einmal für `Freitag`."
-  },
-  "verzweigungenT0S1Task": "Beschreibe in eigenen Worten, was der Code macht.",
-  "verzweigungenT0S1Phrasing": {
+  "verzweigungenT0S0Task": "Beschreibe in eigenen Worten, was der Code macht.",
+  "verzweigungenT0S0Phrasing": {
     "markdown": "- Der Code fragt die Benutzer*innen nach ...\n- Der Wert aus der Eingabe wird ...\n- Anschließend wird überprüft, ob ...\n- Ist dies nicht der Fall, wird überprüft, ob ...\n- Trifft das auch nicht zu, dann ...\n- ... wird ... ausgegeben."
   },
-  "verzweigungenT1Title": "Den Code ausführen",
-  "verzweigungenT1S0Task": {
-    "markdown": "Führe den Code mit der Eingabe `Freitag` aus."
+  "verzweigungenT0S1Task": {
+    "markdown": "Stelle eine Vermutung auf, was der Code bei der Eingabe `Freitag` ausgibt, und führe ihn dann aus."
   },
-  "verzweigungenT1S1Task": "Vergleiche das Ergebnis mit deiner Vermutung und erkläre, ob und warum deine Vermutung korrekt war oder warum das Ergebnis abweicht.",
-  "verzweigungenT2Title": "Den Code analysieren",
-  "verzweigungenT2S0Task": {
+  "verzweigungenT0S1Option0": "Wochenende!",
+  "verzweigungenT0S1Option1": "Fast Wochenende!",
+  "verzweigungenT0S1Option2": "Noch ein Arbeitstag.",
+  "verzweigungenT0S2Task": "Vergleiche das Ergebnis mit deiner Vermutung und erkläre, ob und warum deine Vermutung korrekt war oder warum das Ergebnis abweicht.",
+  "verzweigungenT1Title": "Den Code analysieren",
+  "verzweigungenT1S0Task": {
     "markdown": "Nenne den Namen der Funktion, mit der Eingaben von Benutzer*innen abgefragt werden können."
   },
-  "verzweigungenT2S0Hint0": "Guck dir die erste Zeile des Codes an.",
-  "verzweigungenT2S0Explanation": {
+  "verzweigungenT1S0Hint0": "Guck dir die erste Zeile des Codes an.",
+  "verzweigungenT1S0Explanation": {
     "markdown": "Die Funktion `input()` wird verwendet, um Eingaben von Benutzer*innen abzufragen."
   },
-  "verzweigungenT2S1Task": {
+  "verzweigungenT1S1Task": {
     "markdown": "Nenne den Operator, mit dem man mehrere Bedingungen in einer `if`-Anweisung verknüpfen kann, falls mindestens eine der Bedingungen wahr ist."
   },
-  "verzweigungenT2S1Hint0": {
+  "verzweigungenT1S1Hint0": {
     "markdown": "Guck dir die Bedingung in der `if`-Anweisung in Zeile 2 an."
   },
-  "verzweigungenT2S1Explanation": {
+  "verzweigungenT1S1Explanation": {
     "markdown": "Der Operator `or` wird verwendet, um mehrere Bedingungen in einer `if`-Anweisung zu verknüpfen, falls mindestens eine der Bedingungen wahr sein muss."
   },
-  "verzweigungenT2S2Task": {
+  "verzweigungenT1S2Task": {
     "markdown": "Nenne den Operator, mit dem man mehrere Bedingungen in einer `if`-Anweisung verknüpfen kann, falls alle Bedingungen wahr sind."
   },
-  "verzweigungenT2S2Hint0": {
+  "verzweigungenT1S2Hint0": {
     "markdown": "Überlege dir, welcher Operator das Gegenstück zu `or` ist."
   },
-  "verzweigungenT2S2Explanation": {
+  "verzweigungenT1S2Explanation": {
     "markdown": "Der Operator `and` wird verwendet, um mehrere Bedingungen in einer `if`-Anweisung zu verknüpfen, falls alle Bedingungen wahr sein müssen."
   },
-  "verzweigungenT2S3Task": {
+  "verzweigungenT1S3Task": {
     "markdown": "Nenne den Operator, mit dem man eine weitere Prüfung in einer `if`-Anweisung hinzufügen kann, falls die vorherige Bedingung nicht erfüllt ist."
   },
-  "verzweigungenT2S3Hint0": "Lies dir den Einführungstext am Beginn des Arbeitsblatts noch einmal durch.",
-  "verzweigungenT2S3Explanation": {
+  "verzweigungenT1S3Hint0": "Lies dir den Einführungstext am Beginn des Arbeitsblatts noch einmal durch.",
+  "verzweigungenT1S3Explanation": {
     "markdown": "Der Operator `elif` wird verwendet, um eine weitere Prüfung in einer `if`-Anweisung hinzuzufügen, falls die vorherige Bedingung nicht erfüllt ist."
   },
-  "verzweigungenT2S4Task": "Nenne den Namen der Funktion, mit der Ausgaben auf der Konsole angezeigt werden können.",
-  "verzweigungenT2S4Hint0": "Guck dir die Zeilen 3, 5 und 7 des Codes an.",
-  "verzweigungenT2S4Explanation": {
+  "verzweigungenT1S4Task": "Nenne den Namen der Funktion, mit der Ausgaben auf der Konsole angezeigt werden können.",
+  "verzweigungenT1S4Hint0": "Guck dir die Zeilen 3, 5 und 7 des Codes an.",
+  "verzweigungenT1S4Explanation": {
     "markdown": "Die Funktion `print()` wird verwendet, um Ausgaben auf der Konsole anzuzeigen."
   },
-  "verzweigungenT2S5Task": {
+  "verzweigungenT1S5Task": {
     "markdown": "Beschreibe den Unterschied zwischen der `if`-Anweisung in Zeile 2 und der `elif`-Anweisung in Zeile 4."
   },
-  "verzweigungenT2S5Phrasing": {
+  "verzweigungenT1S5Phrasing": {
     "markdown": "- Die `if`-Anweisung in Zeile 2 prüft ...\n- Die `elif`-Anweisung in Zeile 4 wird nur dann geprüft, wenn ..."
   },
-  "verzweigungenT2S5Hint0": {
+  "verzweigungenT1S5Hint0": {
     "markdown": "Überlege, wann die Bedingung in Zeile 4 überhaupt geprüft wird."
   },
-  "verzweigungenT2S5Hint1": {
+  "verzweigungenT1S5Hint1": {
     "markdown": "Was passiert mit der `elif`-Anweisung, wenn die Bedingung der `if`-Anweisung in Zeile 2 schon erfüllt ist?"
   },
-  "verzweigungenT2S5Hint2": {
+  "verzweigungenT1S5Hint2": {
     "markdown": "Wofür könnte das Schlüsselwort `elif` stehen?"
   },
-  "verzweigungenT2S6Task": {
+  "verzweigungenT1S6Task": {
     "markdown": "Vergleiche den ursprünglichen Code mit dem folgenden Code. Was wurde hier anders programmiert? Würde der Code anders funktionieren oder gleiche Ergebnisse ausgeben? Begründe deine Antwort.  \n  \n\n```python\na = input(\"Gib hier einen Wochentag ein:\")\nif a == \"Samstag\" or a == \"Sonntag\":\n    print(\"Wochenende!\")\nelse:\n    if a == \"Freitag\":\n        print(\"Fast Wochenende!\")\n    else:\n        print(\"Noch ein Arbeitstag.\")\n```"
   },
-  "verzweigungenT2S6Phrasing": {
+  "verzweigungenT1S6Phrasing": {
     "markdown": "- Der ursprüngliche Code überprüft mithilfe einer ...\n- Die alternative Version überprüft mithilfe von ..."
   },
-  "verzweigungenT2S6Hint0": "Überlege, wie viele Bedingungen in beiden Codes überprüft werden.",
-  "verzweigungenT3Title": "Den Code verändern",
-  "verzweigungenT3S0Task": {
+  "verzweigungenT1S6Hint0": "Überlege, wie viele Bedingungen in beiden Codes überprüft werden.",
+  "verzweigungenT2Title": "Den Code verändern",
+  "verzweigungenT2S0Task": {
     "markdown": "Ergänze den Code um weitere Verzweigungen, so dass für jeden Wochentag eine eigene Ausgabe erscheint. Beim Ausführen wird `Montag` eingegeben."
   },
-  "verzweigungenT3S0Hint0": {
+  "verzweigungenT2S0Hint0": {
     "markdown": "Kopiere die `elif`-Anweisung und passe die Bedingung und die Ausgabe entsprechend an."
   },
-  "verzweigungenT3S0Hint1": {
+  "verzweigungenT2S0Hint1": {
     "markdown": "Eine zusätzliche `elif`-Anweisung könnte so aussehen: `elif a == \"Montag\":`"
   },
-  "verzweigungenT3S1Task": {
+  "verzweigungenT2S1Task": {
     "markdown": "Aktuell wird die Eingabe der Nutzer*innen in der Variable `a` gespeichert. Beschreibe einen Vor- und Nachteil dieser Variablenbenennung und gib einen Vorschlag für einen besseren Namen an."
   },
-  "verzweigungenT3S1Phrasing": {
+  "verzweigungenT2S1Phrasing": {
     "markdown": "- Ein Vorteil des Variablennamens a ist, ...\n- Allerdings hat der Name auch den Nachteil, dass ...\n- Ein besserer Name für die Variable wäre ..."
   },
-  "verzweigungenT3S1Hint0": "Überlege, ob der Name der Variable aussagekräftig ist.",
-  "verzweigungenT3S1Hint1": "Überlege, ob der Name der Variable kurz und einfach zu schreiben ist.",
-  "verzweigungenT3S1Hint2": "Würde eine andere Person direkt verstehen, was in der Variable gespeichert ist?",
-  "verzweigungenT4Title": "Neuen Code schreiben",
-  "verzweigungenT4Helper0Title": "Notentabelle",
-  "verzweigungenT4Helper0Text": {
+  "verzweigungenT2S1Hint0": "Überlege, ob der Name der Variable aussagekräftig ist.",
+  "verzweigungenT2S1Hint1": "Überlege, ob der Name der Variable kurz und einfach zu schreiben ist.",
+  "verzweigungenT2S1Hint2": "Würde eine andere Person direkt verstehen, was in der Variable gespeichert ist?",
+  "verzweigungenT3Title": "Neuen Code schreiben",
+  "verzweigungenT3Helper0Title": "Notentabelle",
+  "verzweigungenT3Helper0Text": {
     "markdown": "| Note | NP | ab Prozent |\n| --- | --- | --- |\n| sehr gut (1+) | 15 | 95 % |\n| sehr gut (1) | 14 | 90 % |\n| sehr gut (1-) | 13 | 85 % |\n| gut (2+) | 12 | 80 % |\n| gut (2) | 11 | 75 % |\n| gut (2-) | 10 | 70 % |\n| befriedigend (3+) | 9 | 65 % |\n| befriedigend (3) | 8 | 60 % |\n| befriedigend (3-) | 7 | 55 % |\n| ausreichend (4+) | 6 | 50 % |\n| ausreichend (4) | 5 | 45 % |\n| ausreichend (4-) | 4 | 40 % |\n| mangelhaft (5+) | 3 | 33 % |\n| mangelhaft (5) | 2 | 27 % |\n| mangelhaft (5-) | 1 | 20 % |\n| ungenügend (6) | 0 | < 20 % |"
   },
-  "verzweigungenT4S0Task": {
+  "verzweigungenT3S0Task": {
     "markdown": "Schreibe ein Programm, das eine Eingabe fordert, in der Notenpunkte eingegeben werden sollen (Zahlenwerte zwischen 0 und 15). Über die Ausgabe sollen diese Notenpunkte in den Namen der Note (z. B. \"befriedigend (plus), befriedigend, befriedigend (minus)\") umgewandelt werden. Nutze die Notentabelle als Hilfe. Tipp: Nutze die Funktion `int()`, um eine Eingabe aus der `input()`-Funktion in eine Zahl umzuwandeln, z. B. `notenpunkte = int(input(\"Notenpunkte: \"))` Beim Ausführen wird `8` eingegeben; fragt dein Programm noch einmal, folgen `16` und `exit`."
   },
-  "verzweigungenT4S1Task": "Passe den Code aus der vorherigen Aufgabe so an, dass sichergestellt wird, dass die Eingabe tatsächlich nur eine Zahl zwischen 0 und 15 ist. Lass ansonsten eine Fehlermeldung ausgeben.",
-  "verzweigungenT4S1Hint0": "Nutze deine bisherigen Lösungen aus den vorherigen Arbeitsblättern und ergänze diese um eine Verzweigung.",
-  "verzweigungenT4S2Task": {
+  "verzweigungenT3S1Task": "Passe den Code aus der vorherigen Aufgabe so an, dass sichergestellt wird, dass die Eingabe tatsächlich nur eine Zahl zwischen 0 und 15 ist. Lass ansonsten eine Fehlermeldung ausgeben.",
+  "verzweigungenT3S1Hint0": "Nutze deine bisherigen Lösungen aus den vorherigen Arbeitsblättern und ergänze diese um eine Verzweigung.",
+  "verzweigungenT3S2Task": {
     "markdown": "Passe den Code aus der vorherigen Aufgabe so an, dass nach der Ausgabe wieder nach der Eingabe gefragt wird. Dies kannst du mit einer `while`-Schleife ermöglichen, die immer wieder ausgeführt wird, bis die Nutzer*innen eine bestimmte Eingabe machen (z. B. `exit`)."
   },
-  "verzweigungenT4S2Hint0": {
+  "verzweigungenT3S2Hint0": {
     "markdown": "Der Schleifenkopf könnte so aussehen: `while True:`"
   },
-  "verzweigungenT4S2Hint1": {
+  "verzweigungenT3S2Hint1": {
     "markdown": "Nutze das Schlüsselwort `break`, um die Schleife zu beenden, wenn die Nutzer*innen `exit` eingeben."
   },
-  "verzweigungenT4S3Task": {
+  "verzweigungenT3S3Task": {
     "markdown": "*Zusatzaufgabe:* Ergänze das Programm so, dass es zuerst eine Eingabe der maximal erreichbaren BE bzw. Punkte aus einer Klausur abfragt, dann die erreichten BE bzw. Punkte und anschließend anhand dieser Punktzahl die Notenpunkte berechnet. Beim Ausführen werden `60` und `45` eingegeben."
   },
-  "verzweigungenT4S3Hint0": {
+  "verzweigungenT3S3Hint0": {
     "markdown": "Die Formel zur Berechnung der erreichten Prozentzahl lautet: `(erreichte_punkte / maximale_punkte) * 100`"
   },
   "funktionenTitle": "Den gleichen Code nochmal: Funktionen am Beispiel eines Getränkeautomaten",

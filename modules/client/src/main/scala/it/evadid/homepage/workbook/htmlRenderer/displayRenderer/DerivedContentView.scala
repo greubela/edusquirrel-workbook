@@ -37,9 +37,9 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
   */
 object DerivedContentView {
   /** A program source as signals: the program and, for an exercise's answer, the exercise (whose runs a console shows). */
-  final case class ResolvedProgram(state: Signal[ProgrammingState], exercise: Option[ProgrammingExercise]) {
-    /** The program's own run, as the learner's Run reads its exercise's inputs ([[ProgrammingExercise.inputs]]). */
-    def run: ProgramRunRequest = ProgramRunRequest(inputs = exercise.fold(ModuleInputs.none)(_.inputs))
+  final case class ResolvedProgram(state: Signal[ProgrammingState], exercise: Option[ProgrammingExercise], inputs: ModuleInputs) {
+    /** The program's own run, which reads the program's `inputs`: an answer's are its exercise's ([[ProgrammingExercise.inputs]]). */
+    def run: ProgramRunRequest = ProgramRunRequest(inputs = inputs)
   }
 
   /** A drawing source: a turtle graphic (compared as `comparison` says, with what a program draws from `entry`), known once
@@ -63,15 +63,15 @@ object DerivedContentView {
       fullInfo.current.workbookInfo.flatMap(_.loadedWorkbook.contentReferences.exercise(elementId))
 
     def program(source: ProgramSource): Option[ResolvedProgram] = source match {
-      case ProgramSource.Fixed(state) => Some(ResolvedProgram(Val(state), None))
+      case ProgramSource.Fixed(state, inputs) => Some(ResolvedProgram(Val(state), None, inputs))
       case ProgramSource.Localized(id) => Some(ResolvedProgram(fullInfo.signals.contentSignal(id).map {
         case LanguageMapContent.Code(language, code) => ProgrammingState.fromRaw(code, language, KnownDependencies.libraries)
         // Only code is a program; other content shows an empty one.
         case _ => ProgrammingStateSnapStructured.empty
-      }, None))
-      case ProgramSource.OwnAnswer => own.map((exercise, answer) => ResolvedProgram(answer, Some(exercise)))
+      }, None, ModuleInputs.none))
+      case ProgramSource.OwnAnswer => own.map((exercise, answer) => ResolvedProgram(answer, Some(exercise), exercise.inputs))
       case ProgramSource.AnswerOf(elementId) =>
-        exercise(elementId).map(exercise => ResolvedProgram(fullInfo.interactions.answerSignal(exercise), Some(exercise)))
+        exercise(elementId).map(exercise => ResolvedProgram(fullInfo.interactions.answerSignal(exercise), Some(exercise), exercise.inputs))
     }
 
     /** How previews run `resolved`: as runs of its exercise's answers, else unrecorded. */
@@ -122,6 +122,7 @@ object DerivedContentView {
           analyzer = sources.analyzer, target = target, run = run).getDomElement()
         frame.flatMap(sources.graphic).fold(panel(None, resolved.run))(target => known(target.graphic)(graphic => panel(Some(graphic), ProgramRunRequest(target.entry))))
       }
+      case ContentView.Output(program) => sources.program(program).map(output(fullInfo, _, sources.analyzer))
       case ContentView.Console(program) => sources.program(program).flatMap(resolved =>
         resolved.exercise.map(exercise => console(fullInfo, exercise, resolved.state, sources.analyzer)))
       case ContentView.Data(program, dataView) => sources.program(program).map(resolved =>
@@ -156,6 +157,11 @@ object DerivedContentView {
   private def board(graphic: TurtleGraphic, markedLine: Option[Int], name: Signal[String], resetText: Signal[String]): Element =
     div(cls := "derived-content__board", markedLine.fold(TurtleDrawingScenes.targetScene(graphic))(
       TurtleDrawingScenes.highlightedLineScene(graphic, _)).toOption.map(TurtleJsxGraphRenderer.render(_, name, resetText)))
+
+  /** What `program` prints in its static run, as a console shows it. */
+  private def output(fullInfo: FullInfo, program: ResolvedProgram, analyzer: ProgramAnalyzer): Element =
+    div(cls := "editor-appearance", ProgrammingExecutionPanel.output(analyzer.statusOf(program.state, program.run),
+      EvaEditorLabels.fromContent(fullInfo.signals.textSignal, fullInfo.signals.messages).execution))
 
   /** The console of `exercise`'s run, which Eva's program output tab shares: what Run executes is `answer` itself. */
   private def console(fullInfo: FullInfo, exercise: ProgrammingExercise, answer: Signal[ProgrammingState], analyzer: ProgramAnalyzer): Element = {

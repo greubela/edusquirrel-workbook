@@ -132,7 +132,7 @@ structure `PrimmPythonCourse` with the checks of the programming tasks, and the 
   wait.
 - Max's "answer options" help makes the subtask a choice (`contentChoice`, several correct options allowed); a
   subtask that asks to run and compare becomes an instruction with an editor and a text for the comparison.
-  On the turtle sheets one predicted run replaces predicting, running and comparing across tasks: the comparison stands
+  On the turtle sheets and the sheets on first steps and branches one predicted run replaces predicting, running and comparing across tasks: the comparison stands
   below it in the first task, and a change to the program is predicted and run already made.
 - Not migrated: `03_Datentypen` and `07_Funktionen_Rechner` (not loaded by `index.htm`).
 

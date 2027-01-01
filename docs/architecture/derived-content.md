@@ -8,7 +8,7 @@ or sorting item, a choice option, a programming exercise's line or Eva's side pa
 
 | Source | Kinds |
 | --- | --- |
-| `ProgramSource` | `Fixed(state)`, `Localized(id)` (code from the language map), `OwnAnswer`, `AnswerOf(elementId)` |
+| `ProgramSource` | `Fixed(state, inputs)` (its runs read `inputs`), `Localized(id)` (code from the language map), `OwnAnswer`, `AnswerOf(elementId)` |
 | `DrawingSource` | `Fixed(graphic)`, `Localized(id)` (an image or SVG), `TargetOf(elementId, testId)`, `DrawnBy(program)` |
 | `WorldSource` | `StartOf(elementId, testId)`, `TargetOf(elementId, testId)` (a recreate-world grader's worlds) |
 
@@ -18,6 +18,7 @@ or sorting item, a choice option, a programming exercise's line or Eva's side pa
 | `Drawing(source, markedLine)` | the drawing; a marked line highlights one line (find-line) |
 | `Comparison(actual, target)` | what `actual` draws against `target`, judged like `target`'s grader (else stroke by stroke) |
 | `Steps(program, frame)` | how the program draws, one command per step |
+| `Output(program)` | what the program prints in its own run, in a console without Run and Stop |
 | `Console(program)` | the console of an exercise's run, with Run and Stop |
 | `Data(program, view)` | the list or sudoku the program leaves |
 | `DataSteps(program, view)` | how the program changes the number list of the view's call, one list operation per step |

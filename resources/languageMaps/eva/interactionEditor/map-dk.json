@@ -122,6 +122,7 @@
   "PredictRun-FinalHint": "Når du har kørt programmet, kan du ikke længere ændre din forudsigelse.",
   "PredictRun-NotRun": "Endnu ikke kørt.",
   "PredictRun-WhichDrawing": "Hvilken tegning opstår?",
+  "PredictRun-WhichOutput": "Hvad udskriver programmet?",
   "PredictRun-DrawingA": "A",
   "PredictRun-DrawingB": "B",
   "PredictRun-DrawingC": "C",

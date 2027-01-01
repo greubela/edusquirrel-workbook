@@ -86,7 +86,7 @@
   "einstiegHelper2Text": {
     "markdown": "This code **outputs** what is passed between the round brackets."
   },
-  "einstiegT0Title": "Describe the code",
+  "einstiegT0Title": "Describe and run the code",
   "einstiegT0Description": {
     "markdown": "In this task you analyse the code and understand what it does. Then you predict the code's output. **Do not run the code yet**; try to work out the output just by reading the code."
   },
@@ -98,98 +98,84 @@
   "einstiegT0S0Hint1": {
     "markdown": "A possible start: *At the beginning, the code defines two variables, which are assigned numbers as values. First, the variable...*"
   },
-  "einstiegT0S1Task": "State the expected output of the code.",
+  "einstiegT0S1Task": "Make a guess what the code prints, then run it.",
   "einstiegT0S1Option0": "5",
-  "einstiegT0S1Explanation0": {
-    "markdown": "`5` is the value of the variable `a`. But the program outputs `c`. Look again at which value is stored in `c`."
-  },
   "einstiegT0S1Option1": "7",
-  "einstiegT0S1Explanation1": {
-    "markdown": "`7` is the value of the variable `b`. But the program outputs `c`. Look again at which value is stored in `c`."
-  },
   "einstiegT0S1Option2": "12",
-  "einstiegT0S1Explanation2": {
-    "markdown": "Correct. The code first assigns the values `5` and `7` to the variables `a` and `b`. Then the two values are added and the result is stored in the variable `c`. This value is output at the end."
-  },
   "einstiegT0S1Option3": "57",
-  "einstiegT0S1Explanation3": {
-    "markdown": "`57` is what you get by writing `5` and `7` next to each other. Think about whether `a` and `b` are texts or numbers here and what `+` does with them."
-  },
-  "einstiegT0S2Task": {
+  "einstiegT0S2Task": "Compare the result with your prediction and explain whether and why your prediction was correct, or why the result differs.",
+  "einstiegT0S3Task": {
     "markdown": "State the expected output of the code with the values `a = 24` and `b = 18`."
   },
-  "einstiegT0S2Explanation": {
+  "einstiegT0S3Explanation": {
     "markdown": "If the variables `a` and `b` are set to `24` and `18`, the addition gives the value `42`, which is stored in the variable `c` and printed at the end."
   },
-  "einstiegT1Title": "Run the code",
-  "einstiegT1S0Task": "Run the code.",
-  "einstiegT1S1Task": "Compare the result with your prediction and explain whether and why your prediction was correct, or why the result differs.",
-  "einstiegT2Title": "Analyse the code",
-  "einstiegT2S0Task": "Compare the Python code with the assembler code in the picture above. Name at least two differences between the two programs.",
-  "einstiegT2S0Hint0": "Look at the number of lines in both programs.",
-  "einstiegT2S0Hint1": "Look at how readable the two programs are.",
-  "einstiegT2S0Hint2": "Look at how complex the two programs are.",
-  "einstiegT2S0Hint3": "Think about what you would have to change in both programs to add a third number.",
-  "einstiegT2S1Task": {
+  "einstiegT1Title": "Analyse the code",
+  "einstiegT1S0Task": "Compare the Python code with the assembler code in the picture above. Name at least two differences between the two programs.",
+  "einstiegT1S0Hint0": "Look at the number of lines in both programs.",
+  "einstiegT1S0Hint1": "Look at how readable the two programs are.",
+  "einstiegT1S0Hint2": "Look at how complex the two programs are.",
+  "einstiegT1S0Hint3": "Think about what you would have to change in both programs to add a third number.",
+  "einstiegT1S1Task": {
     "markdown": "Give the technical term for the elements named `a`, `b` and `c` in the code."
   },
-  "einstiegT2S1Hint0": "Look at the explanations of the code above.",
-  "einstiegT2S1Hint1": {
+  "einstiegT1S1Hint0": "Look at the explanations of the code above.",
+  "einstiegT1S1Hint1": {
     "markdown": "The elements `a`, `b` and `c` store values."
   },
-  "einstiegT2S1Explanation": {
+  "einstiegT1S1Explanation": {
     "markdown": "The elements `a`, `b` and `c` are variables. Variables are storage places in which values can be kept."
   },
-  "einstiegT2S2Task": "Assign each line of the Python code to a part of the IPO model (input, processing, output).",
-  "einstiegT2S2Phrasing": {
+  "einstiegT1S2Task": "Assign each line of the Python code to a part of the IPO model (input, processing, output).",
+  "einstiegT1S2Phrasing": {
     "markdown": "- The line `...` belongs to the part ..."
   },
-  "einstiegT3Title": "Change the code",
-  "einstiegT3S0Task": {
+  "einstiegT2Title": "Change the code",
+  "einstiegT2S0Task": {
     "markdown": "State and justify which output you expect when running the code if you leave out the first two lines and keep only `c = a + b` in line 3."
   },
-  "einstiegT3S0Phrasing": {
+  "einstiegT2S0Phrasing": {
     "markdown": "- When the code runs, ...\n- Since the variables ... are not defined, ..."
   },
-  "einstiegT3S0Hint0": "What happens when the code accesses variables that have not been defined?",
-  "einstiegT3S1Task": {
+  "einstiegT2S0Hint0": "What happens when the code accesses variables that have not been defined?",
+  "einstiegT2S1Task": {
     "markdown": "State and justify which output you expect when running the code if you leave out the first two lines and keep only `c = 5 + 7` in line 3."
   },
-  "einstiegT3S1Phrasing": {
+  "einstiegT2S1Phrasing": {
     "markdown": "- When the code runs, ...\n- Since the variable c is directly assigned the result of a(n) ..., ..."
   },
-  "einstiegT3S1Hint0": "Additions can also be done directly with numbers, without storing them in variables first.",
-  "einstiegT3S2Task": "Make the two previous changes one after the other and check your predictions by running the code each time.",
-  "einstiegT3S3Task": {
+  "einstiegT2S1Hint0": "Additions can also be done directly with numbers, without storing them in variables first.",
+  "einstiegT2S2Task": "Make the two previous changes one after the other and check your predictions by running the code each time.",
+  "einstiegT2S3Task": {
     "markdown": "Restore the original code. Change the code so that the variables `x` and `y` are used instead of the letters `a` and `b`. Then describe what you changed and why the code still works."
   },
-  "einstiegT4Title": "Write new code",
-  "einstiegT4S0Task": {
+  "einstiegT3Title": "Write new code",
+  "einstiegT3S0Task": {
     "markdown": "Now write code that subtracts the numbers `x = 10` and `y = 5` from each other."
   },
-  "einstiegT4S0Hint0": "Copy the structure of the original code and change the arithmetic operation.",
-  "einstiegT4S0Hint1": {
+  "einstiegT3S0Hint0": "Copy the structure of the original code and change the arithmetic operation.",
+  "einstiegT3S0Hint1": {
     "markdown": "Use the minus operator `-` for subtraction."
   },
-  "einstiegT4S1Task": {
+  "einstiegT3S1Task": {
     "markdown": "Now write code that multiplies the numbers `zahl1 = 10` and `zahl2 = 5`."
   },
-  "einstiegT4S1Hint0": "Copy the structure of the original code and change the arithmetic operation.",
-  "einstiegT4S1Hint1": {
+  "einstiegT3S1Hint0": "Copy the structure of the original code and change the arithmetic operation.",
+  "einstiegT3S1Hint1": {
     "markdown": "Use the times operator `*` for multiplication."
   },
-  "einstiegT4S2Task": {
+  "einstiegT3S2Task": {
     "markdown": "Now write code that divides the numbers `dividend = 49` and `divisor = 7`."
   },
-  "einstiegT4S2Hint0": "Copy the structure of the original code and change the arithmetic operation.",
-  "einstiegT4S2Hint1": {
+  "einstiegT3S2Hint0": "Copy the structure of the original code and change the arithmetic operation.",
+  "einstiegT3S2Hint1": {
     "markdown": "Use the division operator `/` for division."
   },
-  "einstiegT4S3Task": {
+  "einstiegT3S3Task": {
     "markdown": "Now write code that first stores the two variables `zahl1 = 10` and `zahl2 = 5`. Then the values of the two variables are to be swapped, so that `zahl1 = 5` and `zahl2 = 10`. You may not use the numbers directly again, but must work with the variables."
   },
-  "einstiegT4S3Hint0": "Think about how you can use a third variable to swap the values.",
-  "einstiegT4S3Hint1": {
+  "einstiegT3S3Hint0": "Think about how you can use a third variable to swap the values.",
+  "einstiegT3S3Hint1": {
     "markdown": "First store the value of `zahl1` in a third variable before you assign `zahl1` the value of `zahl2`."
   },
   "turtleEinstiegTitle": "Creating first graphics with Python Turtle",
@@ -914,136 +900,123 @@
   "verzweigungenHelper4Text": {
     "markdown": "This adds a further condition to an `if` statement. If the previous condition does not hold, this condition is checked."
   },
-  "verzweigungenT0Title": "Describe the code",
+  "verzweigungenT0Title": "Describe and run the code",
   "verzweigungenT0Description": {
     "markdown": "In this task you analyse the code and understand what it does. Then you predict the code's output. **Do not run the code yet**; try to work out the output just by reading the code."
   },
-  "verzweigungenT0S0Task": {
-    "markdown": "State the output that appears when `Freitag` (Friday) is entered."
-  },
-  "verzweigungenT0S0Option0": "Wochenende!",
-  "verzweigungenT0S0Explanation0": {
-    "markdown": "`Wochenende!` only appears when the condition in line 2 holds. Check whether it holds for `Freitag`."
-  },
-  "verzweigungenT0S0Option1": "Fast Wochenende!",
-  "verzweigungenT0S0Explanation1": {
-    "markdown": "When `Freitag` is entered, the output `Fast Wochenende!` (almost weekend) appears. This is because the condition in the `elif` statement holds when the value entered is `Freitag`."
-  },
-  "verzweigungenT0S0Option2": "Noch ein Arbeitstag.",
-  "verzweigungenT0S0Explanation2": {
-    "markdown": "`Noch ein Arbeitstag.` only appears when none of the conditions before it holds. Check the conditions in lines 2 and 4 again for `Freitag`."
-  },
-  "verzweigungenT0S1Task": "Describe in your own words what the code does.",
-  "verzweigungenT0S1Phrasing": {
+  "verzweigungenT0S0Task": "Describe in your own words what the code does.",
+  "verzweigungenT0S0Phrasing": {
     "markdown": "- The code asks the user for ...\n- The value entered is ...\n- Then it checks whether ...\n- If not, it checks whether ...\n- If that does not apply either, then ...\n- ... is output."
   },
-  "verzweigungenT1Title": "Run the code",
-  "verzweigungenT1S0Task": {
-    "markdown": "Run the code with the input `Freitag`."
+  "verzweigungenT0S1Task": {
+    "markdown": "Make a guess what the code prints for the input `Freitag`, then run it."
   },
-  "verzweigungenT1S1Task": "Compare the result with your prediction and explain whether and why your prediction was correct, or why the result differs.",
-  "verzweigungenT2Title": "Analyse the code",
-  "verzweigungenT2S0Task": {
+  "verzweigungenT0S1Option0": "Wochenende!",
+  "verzweigungenT0S1Option1": "Fast Wochenende!",
+  "verzweigungenT0S1Option2": "Noch ein Arbeitstag.",
+  "verzweigungenT0S2Task": "Compare the result with your prediction and explain whether and why your prediction was correct, or why the result differs.",
+  "verzweigungenT1Title": "Analyse the code",
+  "verzweigungenT1S0Task": {
     "markdown": "Give the name of the function that asks users for input."
   },
-  "verzweigungenT2S0Hint0": "Look at the first line of the code.",
-  "verzweigungenT2S0Explanation": {
+  "verzweigungenT1S0Hint0": "Look at the first line of the code.",
+  "verzweigungenT1S0Explanation": {
     "markdown": "The function `input()` is used to ask users for input."
   },
-  "verzweigungenT2S1Task": {
+  "verzweigungenT1S1Task": {
     "markdown": "Give the operator that combines several conditions in an `if` statement when at least one of the conditions is to be true."
   },
-  "verzweigungenT2S1Hint0": {
+  "verzweigungenT1S1Hint0": {
     "markdown": "Look at the condition of the `if` statement in line 2."
   },
-  "verzweigungenT2S1Explanation": {
+  "verzweigungenT1S1Explanation": {
     "markdown": "The operator `or` is used to combine several conditions in an `if` statement when at least one of them has to be true."
   },
-  "verzweigungenT2S2Task": {
+  "verzweigungenT1S2Task": {
     "markdown": "Give the operator that combines several conditions in an `if` statement when all conditions are to be true."
   },
-  "verzweigungenT2S2Hint0": {
+  "verzweigungenT1S2Hint0": {
     "markdown": "Think about which operator is the counterpart of `or`."
   },
-  "verzweigungenT2S2Explanation": {
+  "verzweigungenT1S2Explanation": {
     "markdown": "The operator `and` is used to combine several conditions in an `if` statement when all conditions must be true."
   },
-  "verzweigungenT2S3Task": {
+  "verzweigungenT1S3Task": {
     "markdown": "Give the operator that adds a further check to an `if` statement when the previous condition does not hold."
   },
-  "verzweigungenT2S3Hint0": "Read the introductory text at the beginning of the worksheet again.",
-  "verzweigungenT2S3Explanation": {
+  "verzweigungenT1S3Hint0": "Read the introductory text at the beginning of the worksheet again.",
+  "verzweigungenT1S3Explanation": {
     "markdown": "The operator `elif` is used to add a further check to an `if` statement when the previous condition does not hold."
   },
-  "verzweigungenT2S4Task": "Give the name of the function that shows output on the console.",
-  "verzweigungenT2S4Hint0": "Look at lines 3, 5 and 7 of the code.",
-  "verzweigungenT2S4Explanation": {
+  "verzweigungenT1S4Task": "Give the name of the function that shows output on the console.",
+  "verzweigungenT1S4Hint0": "Look at lines 3, 5 and 7 of the code.",
+  "verzweigungenT1S4Explanation": {
     "markdown": "The function `print()` is used to show output on the console."
   },
-  "verzweigungenT2S5Task": {
+  "verzweigungenT1S5Task": {
     "markdown": "Describe the difference between the `if` statement in line 2 and the `elif` statement in line 4."
   },
-  "verzweigungenT2S5Phrasing": {
+  "verzweigungenT1S5Phrasing": {
     "markdown": "- The `if` statement in line 2 checks ...\n- The `elif` statement in line 4 is only checked if ..."
   },
-  "verzweigungenT2S5Hint0": {
+  "verzweigungenT1S5Hint0": {
     "markdown": "Think about when the condition in line 4 is checked at all."
   },
-  "verzweigungenT2S5Hint1": {
+  "verzweigungenT1S5Hint1": {
     "markdown": "What happens to the `elif` statement if the condition of the `if` statement in line 2 already holds?"
   },
-  "verzweigungenT2S5Hint2": {
+  "verzweigungenT1S5Hint2": {
     "markdown": "What could the keyword `elif` stand for?"
   },
-  "verzweigungenT2S6Task": {
+  "verzweigungenT1S6Task": {
     "markdown": "Compare the original code with the following code. What was programmed differently here? Would the code work differently or give the same results? Justify your answer.  \n  \n\n```python\na = input(\"Gib hier einen Wochentag ein:\")\nif a == \"Samstag\" or a == \"Sonntag\":\n    print(\"Wochenende!\")\nelse:\n    if a == \"Freitag\":\n        print(\"Fast Wochenende!\")\n    else:\n        print(\"Noch ein Arbeitstag.\")\n```"
   },
-  "verzweigungenT2S6Phrasing": {
+  "verzweigungenT1S6Phrasing": {
     "markdown": "- The original code checks using a(n) ...\n- The alternative version checks using ..."
   },
-  "verzweigungenT2S6Hint0": "Think about how many conditions are checked in both programs.",
-  "verzweigungenT3Title": "Change the code",
-  "verzweigungenT3S0Task": {
+  "verzweigungenT1S6Hint0": "Think about how many conditions are checked in both programs.",
+  "verzweigungenT2Title": "Change the code",
+  "verzweigungenT2S0Task": {
     "markdown": "Extend the code with further branches so that each day of the week has its own output. When you run it, `Montag` is entered."
   },
-  "verzweigungenT3S0Hint0": {
+  "verzweigungenT2S0Hint0": {
     "markdown": "Copy the `elif` statement and change the condition and the output accordingly."
   },
-  "verzweigungenT3S0Hint1": {
+  "verzweigungenT2S0Hint1": {
     "markdown": "An additional `elif` statement could look like this: `elif a == \"Montag\":`"
   },
-  "verzweigungenT3S1Task": {
+  "verzweigungenT2S1Task": {
     "markdown": "Currently the user's input is stored in the variable `a`. Describe one advantage and one disadvantage of this variable name and suggest a better name."
   },
-  "verzweigungenT3S1Phrasing": {
+  "verzweigungenT2S1Phrasing": {
     "markdown": "- One advantage of the variable name a is ...\n- However, the name also has the disadvantage that ...\n- A better name for the variable would be ..."
   },
-  "verzweigungenT3S1Hint0": "Think about whether the name of the variable is meaningful.",
-  "verzweigungenT3S1Hint1": "Think about whether the name of the variable is short and easy to write.",
-  "verzweigungenT3S1Hint2": "Would someone else immediately understand what is stored in the variable?",
-  "verzweigungenT4Title": "Write new code",
-  "verzweigungenT4Helper0Title": "Grade table",
-  "verzweigungenT4Helper0Text": {
+  "verzweigungenT2S1Hint0": "Think about whether the name of the variable is meaningful.",
+  "verzweigungenT2S1Hint1": "Think about whether the name of the variable is short and easy to write.",
+  "verzweigungenT2S1Hint2": "Would someone else immediately understand what is stored in the variable?",
+  "verzweigungenT3Title": "Write new code",
+  "verzweigungenT3Helper0Title": "Grade table",
+  "verzweigungenT3Helper0Text": {
     "markdown": "| Grade | Points | from percent |\n| --- | --- | --- |\n| very good (1+) | 15 | 95 % |\n| very good (1) | 14 | 90 % |\n| very good (1-) | 13 | 85 % |\n| good (2+) | 12 | 80 % |\n| good (2) | 11 | 75 % |\n| good (2-) | 10 | 70 % |\n| satisfactory (3+) | 9 | 65 % |\n| satisfactory (3) | 8 | 60 % |\n| satisfactory (3-) | 7 | 55 % |\n| sufficient (4+) | 6 | 50 % |\n| sufficient (4) | 5 | 45 % |\n| sufficient (4-) | 4 | 40 % |\n| poor (5+) | 3 | 33 % |\n| poor (5) | 2 | 27 % |\n| poor (5-) | 1 | 20 % |\n| insufficient (6) | 0 | < 20 % |"
   },
-  "verzweigungenT4S0Task": {
+  "verzweigungenT3S0Task": {
     "markdown": "Write a program that asks for an input in which grade points are to be entered (numbers between 0 and 15). The output is to convert these grade points into the name of the grade (e.g. \"satisfactory (plus), satisfactory, satisfactory (minus)\"). Use the table on the right as help. Tip: Use the function int() to convert an input from the input function into a number, e.g. `notenpunkte = int(input(\"Notenpunkte: \"))` When you run it, `8` is entered; if your program asks again, `16` and `exit` follow."
   },
-  "verzweigungenT4S1Task": "Adapt the code from the previous task to make sure that the input really is only a number between 0 and 15. Otherwise, output an error message.",
-  "verzweigungenT4S1Hint0": "Use your solutions from the previous worksheets and add a branch to them.",
-  "verzweigungenT4S2Task": {
+  "verzweigungenT3S1Task": "Adapt the code from the previous task to make sure that the input really is only a number between 0 and 15. Otherwise, output an error message.",
+  "verzweigungenT3S1Hint0": "Use your solutions from the previous worksheets and add a branch to them.",
+  "verzweigungenT3S2Task": {
     "markdown": "Adapt the code from the previous task so that it asks for input again after the output. You can do this with a `while` loop that keeps running until the user makes a certain input (e.g. `exit`)."
   },
-  "verzweigungenT4S2Hint0": {
+  "verzweigungenT3S2Hint0": {
     "markdown": "The loop header could look like this: `while True:`"
   },
-  "verzweigungenT4S2Hint1": {
+  "verzweigungenT3S2Hint1": {
     "markdown": "Use the keyword `break` to end the loop when the users enter `exit`."
   },
-  "verzweigungenT4S3Task": {
+  "verzweigungenT3S3Task": {
     "markdown": "*Extra task:* Extend the program so that it first asks for the maximum achievable points of an exam, then the points achieved, and then calculates the grade points from this score. When you run it, `60` and `45` are entered."
   },
-  "verzweigungenT4S3Hint0": {
+  "verzweigungenT3S3Hint0": {
     "markdown": "The formula for the percentage reached is: `(erreichte_punkte / maximale_punkte) * 100`"
   },
   "funktionenTitle": "The same code again: functions using the example of a drinks machine",

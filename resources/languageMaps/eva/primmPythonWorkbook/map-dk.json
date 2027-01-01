@@ -86,7 +86,7 @@
   "einstiegHelper2Text": {
     "markdown": "Denne kode **udskriver** det, der står mellem de runde parenteser."
   },
-  "einstiegT0Title": "Beskriv koden",
+  "einstiegT0Title": "Beskriv og kør koden",
   "einstiegT0Description": {
     "markdown": "I denne opgave skal du analysere koden og forstå, hvad den gør. Derefter skal du forudsige, hvad koden udskriver. **Kør ikke koden endnu**, men prøv at finde frem til udskriften alene ved at læse koden."
   },
@@ -98,98 +98,84 @@
   "einstiegT0S0Hint1": {
     "markdown": "En mulig begyndelse: *I starten definerer koden to variabler, som tildeles tal som værdier. Først tildeles variablen...*"
   },
-  "einstiegT0S1Task": "Angiv, hvad du forventer, at koden udskriver.",
+  "einstiegT0S1Task": "Kom med et bud på, hvad koden udskriver, og kør den så.",
   "einstiegT0S1Option0": "5",
-  "einstiegT0S1Explanation0": {
-    "markdown": "`5` er værdien af variablen `a`. Men programmet udskriver `c`. Se igen efter, hvilken værdi der gemmes i `c`."
-  },
   "einstiegT0S1Option1": "7",
-  "einstiegT0S1Explanation1": {
-    "markdown": "`7` er værdien af variablen `b`. Men programmet udskriver `c`. Se igen efter, hvilken værdi der gemmes i `c`."
-  },
   "einstiegT0S1Option2": "12",
-  "einstiegT0S1Explanation2": {
-    "markdown": "Korrekt. I koden tildeles værdierne `5` og `7` først variablerne `a` og `b`. Derefter lægges de to værdier sammen, og resultatet gemmes i variablen `c`. Denne værdi udskrives til sidst."
-  },
   "einstiegT0S1Option3": "57",
-  "einstiegT0S1Explanation3": {
-    "markdown": "`57` får man ved at skrive `5` og `7` ved siden af hinanden. Overvej, om `a` og `b` her er tekster eller tal, og hvad `+` så gør."
-  },
-  "einstiegT0S2Task": {
+  "einstiegT0S2Task": "Sammenlign resultatet med din forudsigelse, og forklar, om og hvorfor din forudsigelse var korrekt, eller hvorfor resultatet afviger.",
+  "einstiegT0S3Task": {
     "markdown": "Angiv, hvad du forventer, at koden udskriver med værdierne `a = 24` og `b = 18`."
   },
-  "einstiegT0S2Explanation": {
+  "einstiegT0S3Explanation": {
     "markdown": "Hvis variablerne `a` og `b` sættes til `24` og `18`, giver additionen værdien `42`, som gemmes i variablen `c` og udskrives til sidst."
   },
-  "einstiegT1Title": "Kør koden",
-  "einstiegT1S0Task": "Kør koden.",
-  "einstiegT1S1Task": "Sammenlign resultatet med din forudsigelse, og forklar, om og hvorfor din forudsigelse var korrekt, eller hvorfor resultatet afviger.",
-  "einstiegT2Title": "Analysér koden",
-  "einstiegT2S0Task": "Sammenlign Python-koden med assemblerkoden på billedet ovenfor. Nævn mindst to forskelle mellem de to koder.",
-  "einstiegT2S0Hint0": "Se på antallet af linjer i begge koder.",
-  "einstiegT2S0Hint1": "Se på, hvor læsbare de to koder er.",
-  "einstiegT2S0Hint2": "Se på, hvor komplekse de to koder er.",
-  "einstiegT2S0Hint3": "Overvej, hvad du skulle ændre i begge koder for at lægge et tredje tal til.",
-  "einstiegT2S1Task": {
+  "einstiegT1Title": "Analysér koden",
+  "einstiegT1S0Task": "Sammenlign Python-koden med assemblerkoden på billedet ovenfor. Nævn mindst to forskelle mellem de to koder.",
+  "einstiegT1S0Hint0": "Se på antallet af linjer i begge koder.",
+  "einstiegT1S0Hint1": "Se på, hvor læsbare de to koder er.",
+  "einstiegT1S0Hint2": "Se på, hvor komplekse de to koder er.",
+  "einstiegT1S0Hint3": "Overvej, hvad du skulle ændre i begge koder for at lægge et tredje tal til.",
+  "einstiegT1S1Task": {
     "markdown": "Angiv fagbegrebet for de elementer, der i koden hedder `a`, `b` og `c`."
   },
-  "einstiegT2S1Hint0": "Se på forklaringerne til koden ovenfor.",
-  "einstiegT2S1Hint1": {
+  "einstiegT1S1Hint0": "Se på forklaringerne til koden ovenfor.",
+  "einstiegT1S1Hint1": {
     "markdown": "Elementerne `a`, `b` og `c` gemmer værdier."
   },
-  "einstiegT2S1Explanation": {
+  "einstiegT1S1Explanation": {
     "markdown": "Elementerne `a`, `b` og `c` er variabler. Variabler er lagerpladser, hvor værdier kan gemmes."
   },
-  "einstiegT2S2Task": "Knyt hver linje i Python-koden til en del af IPO-modellen (input, behandling, output).",
-  "einstiegT2S2Phrasing": {
+  "einstiegT1S2Task": "Knyt hver linje i Python-koden til en del af IPO-modellen (input, behandling, output).",
+  "einstiegT1S2Phrasing": {
     "markdown": "- Linjen `...` hører til delen ..."
   },
-  "einstiegT3Title": "Ændr koden",
-  "einstiegT3S0Task": {
+  "einstiegT2Title": "Ændr koden",
+  "einstiegT2S0Task": {
     "markdown": "Angiv og begrund, hvilken udskrift du forventer, når koden køres, hvis du udelader de to første linjer og i linje 3 kun lader `c = a + b` stå."
   },
-  "einstiegT3S0Phrasing": {
+  "einstiegT2S0Phrasing": {
     "markdown": "- Når koden køres, ...\n- Da variablerne ... ikke er defineret, ..."
   },
-  "einstiegT3S0Hint0": "Hvad sker der, når koden bruger variabler, som ikke er blevet defineret?",
-  "einstiegT3S1Task": {
+  "einstiegT2S0Hint0": "Hvad sker der, når koden bruger variabler, som ikke er blevet defineret?",
+  "einstiegT2S1Task": {
     "markdown": "Angiv og begrund, hvilken udskrift du forventer, når koden køres, hvis du udelader de to første linjer og i linje 3 kun lader `c = 5 + 7` stå."
   },
-  "einstiegT3S1Phrasing": {
+  "einstiegT2S1Phrasing": {
     "markdown": "- Når koden køres, ...\n- Da variablen c direkte tildeles resultatet af en ..., ..."
   },
-  "einstiegT3S1Hint0": "Additioner kan også udføres direkte med tal, uden at de først skal gemmes i variabler.",
-  "einstiegT3S2Task": "Foretag de to foregående ændringer efter hinanden, og kontrollér dine forudsigelser ved at køre koden hver gang.",
-  "einstiegT3S3Task": {
+  "einstiegT2S1Hint0": "Additioner kan også udføres direkte med tal, uden at de først skal gemmes i variabler.",
+  "einstiegT2S2Task": "Foretag de to foregående ændringer efter hinanden, og kontrollér dine forudsigelser ved at køre koden hver gang.",
+  "einstiegT2S3Task": {
     "markdown": "Indsæt den oprindelige kode igen. Ændr koden, så variablerne `x` og `y` bruges i stedet for bogstaverne `a` og `b`. Beskriv derefter, hvad du har ændret, og hvorfor koden stadig virker."
   },
-  "einstiegT4Title": "Skriv ny kode",
-  "einstiegT4S0Task": {
+  "einstiegT3Title": "Skriv ny kode",
+  "einstiegT3S0Task": {
     "markdown": "Skriv nu kode, der trækker tallene `x = 10` og `y = 5` fra hinanden."
   },
-  "einstiegT4S0Hint0": "Kopiér strukturen fra den oprindelige kode, og tilpas regneoperationen.",
-  "einstiegT4S0Hint1": {
+  "einstiegT3S0Hint0": "Kopiér strukturen fra den oprindelige kode, og tilpas regneoperationen.",
+  "einstiegT3S0Hint1": {
     "markdown": "Brug minusoperatoren `-` til subtraktion."
   },
-  "einstiegT4S1Task": {
+  "einstiegT3S1Task": {
     "markdown": "Skriv nu kode, der ganger tallene `zahl1 = 10` og `zahl2 = 5` med hinanden."
   },
-  "einstiegT4S1Hint0": "Kopiér strukturen fra den oprindelige kode, og tilpas regneoperationen.",
-  "einstiegT4S1Hint1": {
+  "einstiegT3S1Hint0": "Kopiér strukturen fra den oprindelige kode, og tilpas regneoperationen.",
+  "einstiegT3S1Hint1": {
     "markdown": "Brug gangeoperatoren `*` til multiplikation."
   },
-  "einstiegT4S2Task": {
+  "einstiegT3S2Task": {
     "markdown": "Skriv nu kode, der dividerer tallene `dividend = 49` og `divisor = 7`."
   },
-  "einstiegT4S2Hint0": "Kopiér strukturen fra den oprindelige kode, og tilpas regneoperationen.",
-  "einstiegT4S2Hint1": {
+  "einstiegT3S2Hint0": "Kopiér strukturen fra den oprindelige kode, og tilpas regneoperationen.",
+  "einstiegT3S2Hint1": {
     "markdown": "Brug divisionsoperatoren `/` til division."
   },
-  "einstiegT4S3Task": {
+  "einstiegT3S3Task": {
     "markdown": "Skriv nu kode, der først gemmer de to variabler `zahl1 = 10` og `zahl2 = 5`. Derefter skal værdierne i de to variabler byttes om, så `zahl1 = 5` og `zahl2 = 10`. Du må ikke bruge tallene direkte igen, men skal arbejde med variablerne."
   },
-  "einstiegT4S3Hint0": "Overvej, hvordan du kan bruge en tredje variabel til at bytte værdierne.",
-  "einstiegT4S3Hint1": {
+  "einstiegT3S3Hint0": "Overvej, hvordan du kan bruge en tredje variabel til at bytte værdierne.",
+  "einstiegT3S3Hint1": {
     "markdown": "Gem først værdien af `zahl1` i en tredje variabel, før du giver `zahl1` værdien af `zahl2`."
   },
   "turtleEinstiegTitle": "Lav de første grafikker med Python Turtle",
@@ -914,136 +900,123 @@
   "verzweigungenHelper4Text": {
     "markdown": "Dermed tilføjes endnu en betingelse til en `if`-sætning. Hvis den foregående betingelse ikke er opfyldt, kontrolleres denne betingelse."
   },
-  "verzweigungenT0Title": "Beskriv koden",
+  "verzweigungenT0Title": "Beskriv og kør koden",
   "verzweigungenT0Description": {
     "markdown": "I denne opgave skal du analysere koden og forstå, hvad den gør. Derefter skal du forudsige, hvad koden udskriver. **Kør ikke koden endnu**, men prøv at finde frem til udskriften alene ved at læse koden."
   },
-  "verzweigungenT0S0Task": {
-    "markdown": "Angiv den udskrift, der vises, når man indtaster `Freitag` (fredag)."
-  },
-  "verzweigungenT0S0Option0": "Wochenende!",
-  "verzweigungenT0S0Explanation0": {
-    "markdown": "`Wochenende!` vises kun, når betingelsen i linje 2 er opfyldt. Tjek, om den er opfyldt for `Freitag`."
-  },
-  "verzweigungenT0S0Option1": "Fast Wochenende!",
-  "verzweigungenT0S0Explanation1": {
-    "markdown": "Når man indtaster `Freitag`, vises udskriften `Fast Wochenende!` (næsten weekend). Det skyldes, at betingelsen i `elif`-sætningen er opfyldt, når den indtastede værdi er `Freitag`."
-  },
-  "verzweigungenT0S0Option2": "Noch ein Arbeitstag.",
-  "verzweigungenT0S0Explanation2": {
-    "markdown": "`Noch ein Arbeitstag.` vises kun, når ingen af betingelserne før den er opfyldt. Tjek betingelserne i linje 2 og 4 igen for `Freitag`."
-  },
-  "verzweigungenT0S1Task": "Beskriv med dine egne ord, hvad koden gør.",
-  "verzweigungenT0S1Phrasing": {
+  "verzweigungenT0S0Task": "Beskriv med dine egne ord, hvad koden gør.",
+  "verzweigungenT0S0Phrasing": {
     "markdown": "- Koden spørger brugeren om ...\n- Den indtastede værdi ...\n- Derefter kontrolleres det, om ...\n- Er det ikke tilfældet, kontrolleres det, om ...\n- Passer det heller ikke, så ...\n- ... udskrives ..."
   },
-  "verzweigungenT1Title": "Kør koden",
-  "verzweigungenT1S0Task": {
-    "markdown": "Kør koden med inputtet `Freitag`."
+  "verzweigungenT0S1Task": {
+    "markdown": "Kom med et bud på, hvad koden udskriver ved indtastningen `Freitag`, og kør den så."
   },
-  "verzweigungenT1S1Task": "Sammenlign resultatet med din forudsigelse, og forklar, om og hvorfor din forudsigelse var korrekt, eller hvorfor resultatet afviger.",
-  "verzweigungenT2Title": "Analysér koden",
-  "verzweigungenT2S0Task": {
+  "verzweigungenT0S1Option0": "Wochenende!",
+  "verzweigungenT0S1Option1": "Fast Wochenende!",
+  "verzweigungenT0S1Option2": "Noch ein Arbeitstag.",
+  "verzweigungenT0S2Task": "Sammenlign resultatet med din forudsigelse, og forklar, om og hvorfor din forudsigelse var korrekt, eller hvorfor resultatet afviger.",
+  "verzweigungenT1Title": "Analysér koden",
+  "verzweigungenT1S0Task": {
     "markdown": "Angiv navnet på den funktion, der beder brugeren om input."
   },
-  "verzweigungenT2S0Hint0": "Se på den første linje i koden.",
-  "verzweigungenT2S0Explanation": {
+  "verzweigungenT1S0Hint0": "Se på den første linje i koden.",
+  "verzweigungenT1S0Explanation": {
     "markdown": "Funktionen `input()` bruges til at bede brugeren om input."
   },
-  "verzweigungenT2S1Task": {
+  "verzweigungenT1S1Task": {
     "markdown": "Angiv den operator, der kombinerer flere betingelser i en `if`-sætning, når mindst én af betingelserne skal være sand."
   },
-  "verzweigungenT2S1Hint0": {
+  "verzweigungenT1S1Hint0": {
     "markdown": "Se på betingelsen i `if`-sætningen i linje 2."
   },
-  "verzweigungenT2S1Explanation": {
+  "verzweigungenT1S1Explanation": {
     "markdown": "Operatoren `or` bruges til at forbinde flere betingelser i en `if`-sætning, når mindst én af betingelserne skal være sand."
   },
-  "verzweigungenT2S2Task": {
+  "verzweigungenT1S2Task": {
     "markdown": "Angiv den operator, der kombinerer flere betingelser i en `if`-sætning, når alle betingelser skal være sande."
   },
-  "verzweigungenT2S2Hint0": {
+  "verzweigungenT1S2Hint0": {
     "markdown": "Overvej, hvilken operator der er modstykket til `or`."
   },
-  "verzweigungenT2S2Explanation": {
+  "verzweigungenT1S2Explanation": {
     "markdown": "Operatoren `and` bruges til at kombinere flere betingelser i en `if`-sætning, når alle betingelser skal være sande."
   },
-  "verzweigungenT2S3Task": {
+  "verzweigungenT1S3Task": {
     "markdown": "Angiv den operator, der tilføjer endnu en kontrol til en `if`-sætning, når den foregående betingelse ikke er opfyldt."
   },
-  "verzweigungenT2S3Hint0": "Læs introduktionsteksten i begyndelsen af arbejdsarket igen.",
-  "verzweigungenT2S3Explanation": {
+  "verzweigungenT1S3Hint0": "Læs introduktionsteksten i begyndelsen af arbejdsarket igen.",
+  "verzweigungenT1S3Explanation": {
     "markdown": "Operatoren `elif` bruges til at tilføje endnu en kontrol til en `if`-sætning, når den foregående betingelse ikke er opfyldt."
   },
-  "verzweigungenT2S4Task": "Angiv navnet på den funktion, der viser udskrifter på konsollen.",
-  "verzweigungenT2S4Hint0": "Se på linje 3, 5 og 7 i koden.",
-  "verzweigungenT2S4Explanation": {
+  "verzweigungenT1S4Task": "Angiv navnet på den funktion, der viser udskrifter på konsollen.",
+  "verzweigungenT1S4Hint0": "Se på linje 3, 5 og 7 i koden.",
+  "verzweigungenT1S4Explanation": {
     "markdown": "Funktionen `print()` bruges til at vise udskrifter på konsollen."
   },
-  "verzweigungenT2S5Task": {
+  "verzweigungenT1S5Task": {
     "markdown": "Beskriv forskellen mellem `if`-sætningen i linje 2 og `elif`-sætningen i linje 4."
   },
-  "verzweigungenT2S5Phrasing": {
+  "verzweigungenT1S5Phrasing": {
     "markdown": "- `if`-sætningen i linje 2 tjekker ...\n- `elif`-sætningen i linje 4 tjekkes kun, hvis ..."
   },
-  "verzweigungenT2S5Hint0": {
+  "verzweigungenT1S5Hint0": {
     "markdown": "Overvej, hvornår betingelsen i linje 4 overhovedet bliver tjekket."
   },
-  "verzweigungenT2S5Hint1": {
+  "verzweigungenT1S5Hint1": {
     "markdown": "Hvad sker der med `elif`-sætningen, hvis betingelsen i `if`-sætningen i linje 2 allerede er opfyldt?"
   },
-  "verzweigungenT2S5Hint2": {
+  "verzweigungenT1S5Hint2": {
     "markdown": "Hvad kunne nøgleordet `elif` stå for?"
   },
-  "verzweigungenT2S6Task": {
+  "verzweigungenT1S6Task": {
     "markdown": "Sammenlign den oprindelige kode med følgende kode. Hvad er programmeret anderledes her? Ville koden virke anderledes eller give de samme resultater? Begrund dit svar.  \n  \n\n```python\na = input(\"Gib hier einen Wochentag ein:\")\nif a == \"Samstag\" or a == \"Sonntag\":\n    print(\"Wochenende!\")\nelse:\n    if a == \"Freitag\":\n        print(\"Fast Wochenende!\")\n    else:\n        print(\"Noch ein Arbeitstag.\")\n```"
   },
-  "verzweigungenT2S6Phrasing": {
+  "verzweigungenT1S6Phrasing": {
     "markdown": "- Den oprindelige kode kontrollerer ved hjælp af en ...\n- Den alternative version kontrollerer ved hjælp af ..."
   },
-  "verzweigungenT2S6Hint0": "Overvej, hvor mange betingelser der kontrolleres i begge koder.",
-  "verzweigungenT3Title": "Ændr koden",
-  "verzweigungenT3S0Task": {
+  "verzweigungenT1S6Hint0": "Overvej, hvor mange betingelser der kontrolleres i begge koder.",
+  "verzweigungenT2Title": "Ændr koden",
+  "verzweigungenT2S0Task": {
     "markdown": "Udvid koden med flere forgreninger, så hver ugedag får sin egen udskrift. Når du kører den, indtastes `Montag`."
   },
-  "verzweigungenT3S0Hint0": {
+  "verzweigungenT2S0Hint0": {
     "markdown": "Kopiér `elif`-sætningen, og tilpas betingelsen og udskriften tilsvarende."
   },
-  "verzweigungenT3S0Hint1": {
+  "verzweigungenT2S0Hint1": {
     "markdown": "En ekstra `elif`-sætning kunne se sådan ud: `elif a == \"Montag\":`"
   },
-  "verzweigungenT3S1Task": {
+  "verzweigungenT2S1Task": {
     "markdown": "Lige nu gemmes brugerens input i variablen `a`. Beskriv en fordel og en ulempe ved dette variabelnavn, og foreslå et bedre navn."
   },
-  "verzweigungenT3S1Phrasing": {
+  "verzweigungenT2S1Phrasing": {
     "markdown": "- En fordel ved variabelnavnet a er, ...\n- Navnet har dog også den ulempe, at ...\n- Et bedre navn til variablen ville være ..."
   },
-  "verzweigungenT3S1Hint0": "Overvej, om variablens navn er sigende.",
-  "verzweigungenT3S1Hint1": "Overvej, om variablens navn er kort og let at skrive.",
-  "verzweigungenT3S1Hint2": "Ville en anden person med det samme forstå, hvad der er gemt i variablen?",
-  "verzweigungenT4Title": "Skriv ny kode",
-  "verzweigungenT4Helper0Title": "Karaktertabel",
-  "verzweigungenT4Helper0Text": {
+  "verzweigungenT2S1Hint0": "Overvej, om variablens navn er sigende.",
+  "verzweigungenT2S1Hint1": "Overvej, om variablens navn er kort og let at skrive.",
+  "verzweigungenT2S1Hint2": "Ville en anden person med det samme forstå, hvad der er gemt i variablen?",
+  "verzweigungenT3Title": "Skriv ny kode",
+  "verzweigungenT3Helper0Title": "Karaktertabel",
+  "verzweigungenT3Helper0Text": {
     "markdown": "| Karakter | Point | fra procent |\n| --- | --- | --- |\n| meget godt (1+) | 15 | 95 % |\n| meget godt (1) | 14 | 90 % |\n| meget godt (1-) | 13 | 85 % |\n| godt (2+) | 12 | 80 % |\n| godt (2) | 11 | 75 % |\n| godt (2-) | 10 | 70 % |\n| tilfredsstillende (3+) | 9 | 65 % |\n| tilfredsstillende (3) | 8 | 60 % |\n| tilfredsstillende (3-) | 7 | 55 % |\n| tilstrækkeligt (4+) | 6 | 50 % |\n| tilstrækkeligt (4) | 5 | 45 % |\n| tilstrækkeligt (4-) | 4 | 40 % |\n| mangelfuldt (5+) | 3 | 33 % |\n| mangelfuldt (5) | 2 | 27 % |\n| mangelfuldt (5-) | 1 | 20 % |\n| utilstrækkeligt (6) | 0 | < 20 % |"
   },
-  "verzweigungenT4S0Task": {
+  "verzweigungenT3S0Task": {
     "markdown": "Skriv et program, der beder om et input, hvor der skal indtastes karakterpoint (tal mellem 0 og 15). Udskriften skal omsætte disse point til karakterens navn (f.eks. \"tilfredsstillende (plus), tilfredsstillende, tilfredsstillende (minus)\"). Brug tabellen til højre som hjælp. Tip: Brug funktionen int() til at omdanne et input fra input-funktionen til et tal, f.eks. `notenpunkte = int(input(\"Notenpunkte: \"))` Når du kører det, indtastes `8`; spørger dit program igen, følger `16` og `exit`."
   },
-  "verzweigungenT4S1Task": "Tilpas koden fra den foregående opgave, så det sikres, at inputtet faktisk kun er et tal mellem 0 og 15. Udskriv ellers en fejlmeddelelse.",
-  "verzweigungenT4S1Hint0": "Brug dine løsninger fra de tidligere arbejdsark, og tilføj en forgrening til dem.",
-  "verzweigungenT4S2Task": {
+  "verzweigungenT3S1Task": "Tilpas koden fra den foregående opgave, så det sikres, at inputtet faktisk kun er et tal mellem 0 og 15. Udskriv ellers en fejlmeddelelse.",
+  "verzweigungenT3S1Hint0": "Brug dine løsninger fra de tidligere arbejdsark, og tilføj en forgrening til dem.",
+  "verzweigungenT3S2Task": {
     "markdown": "Tilpas koden fra den foregående opgave, så der igen spørges om input efter udskriften. Det kan du gøre med en `while`-løkke, der udføres igen og igen, indtil brugeren laver et bestemt input (f.eks. `exit`)."
   },
-  "verzweigungenT4S2Hint0": {
+  "verzweigungenT3S2Hint0": {
     "markdown": "Løkkehovedet kunne se sådan ud: `while True:`"
   },
-  "verzweigungenT4S2Hint1": {
+  "verzweigungenT3S2Hint1": {
     "markdown": "Brug nøgleordet `break` til at afslutte løkken, når brugerne skriver `exit`."
   },
-  "verzweigungenT4S3Task": {
+  "verzweigungenT3S3Task": {
     "markdown": "*Ekstraopgave:* Udvid programmet, så det først spørger om det maksimale antal point, der kan opnås i en prøve, derefter om de opnåede point og til sidst beregner karakterpointene ud fra denne pointsum. Når du kører det, indtastes `60` og `45`."
   },
-  "verzweigungenT4S3Hint0": {
+  "verzweigungenT3S3Hint0": {
     "markdown": "Formlen til at beregne den opnåede procentdel er: `(erreichte_punkte / maximale_punkte) * 100`"
   },
   "funktionenTitle": "Den samme kode igen: Funktioner med en drikkevareautomat som eksempel",

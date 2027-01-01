@@ -7,6 +7,7 @@ program, the prediction and the result.
   small drawings named A, B and C, without the axes' names. Its hints stand in the rail, and the rail takes the colour
   of a started task once there is a prediction. Words suit what is to be described, drawings a shape whose typical
   misreadings can stand beside it.
+- The result is the drawing or, of a program that prints, the console with its output, an error included.
 - Until the program runs, a dashed area of the result's height covers the result with the Run button and one line:
   without a prediction “Gib zuerst deine Vermutung ab.” (the button is disabled), then “Nach dem Ausführen kannst du
   deine Vermutung nicht mehr ändern.”

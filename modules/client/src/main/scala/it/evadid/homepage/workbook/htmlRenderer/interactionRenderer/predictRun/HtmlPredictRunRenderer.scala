@@ -10,6 +10,7 @@ import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.{DerivedContentV
 import it.evadid.homepage.workbook.htmlRenderer.{AnswerBinding, AnswerView, DomElementCollection, HtmlRenderFactory}
 import it.evadid.workbook.abstractions.InteractionFormat.{PredictRunInteractionFormat, State}
 import it.evadid.workbook.abstractions.{InteractionEditorLabel, InteractionFormat, WorkbookInteractionElement}
+import it.evadid.vm.execution.ProgramRunRequest
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.history.InteractionHistory
 import it.evadid.homepage.control.analysis.ProgramAnalyzer
@@ -51,13 +52,13 @@ class HtmlPredictRunRenderer(analyzer: => ProgramAnalyzer) extends AnswerView.Fa
         predictionView(fullInfo, prediction).map(view => children <-- view.allElementsSignal))),
       resultCard(fullInfo, element, div(child <-- wasRun.map(
         if _ then resultView(fullInfo, element)
-        else runCover(fullInfo, predicted, () => analyzer.analyse(element.program).foreach(_ => answer.answer.set(true)))))))
+        else runCover(fullInfo, predicted, () => analyzer.analyse(element.program.state, ProgramRunRequest(inputs = element.program.inputs)).foreach(_ => answer.answer.set(true)))))))
   }
 
   private def programCard(fullInfo: FullInfo, element: PredictRunInteraction): ElementCard = {
     val label = InteractionEditorLabel.PredictRun("Program")
     ElementCard(fullInfo, WorkbookContent(label), WorkbookContentPreview.program(fullInfo, fullInfo.signals.textSignal(label),
-      () => DerivedContentView.program(fullInfo, Val(element.program))))
+      () => DerivedContentView.program(fullInfo, Val(element.program.state))))
   }
 
   private def resultCard(fullInfo: FullInfo, element: PredictRunInteraction, result: Element): ElementCard =

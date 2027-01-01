@@ -3,6 +3,7 @@ package it.evadid.workbook.elements
 import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.workbook.interactions.programming.ExerciseDataView
+import it.evadid.vm.execution.ModuleInputs
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.core.datastructures.language.LanguageMapContentId
@@ -11,8 +12,8 @@ import upickle.implicits.key
 
 /** Where the program of a [[ContentView]] comes from. */
 enum ProgramSource derives ReadWriter {
-  /** A program written into the workbook. */
-  @key("Fixed") case Fixed(state: ProgrammingState)
+  /** A program written into the workbook, whose runs read `inputs`. */
+  @key("Fixed") case Fixed(state: ProgrammingState, inputs: ModuleInputs = ModuleInputs.none)
   /** Code from the language map, in the current human language. */
   @key("Localized") case Localized(id: LanguageMapContentId)
   /** The answer of the programming exercise in whose line or editor the content stands. */
@@ -86,6 +87,8 @@ enum ContentView derives ReadWriter {
   @key("Comparison") case Comparison(actual: ProgramSource, target: DrawingSource)
   /** How `program` draws, one command per step, over `frame` as its template. */
   @key("Steps") case Steps(program: ProgramSource, frame: Option[DrawingSource] = None)
+  /** What `program` prints in its own run, an error that ended it included: nothing to run, unlike a [[Console]]. */
+  @key("Output") case Output(program: ProgramSource)
   /** The console of `program`'s run, with Run and Stop; its program is an exercise's answer, whose runs it shows. */
   @key("Console") case Console(program: ProgramSource)
   /** The list or sudoku `program` leaves behind after `view`'s call. */
@@ -105,6 +108,7 @@ enum ContentView derives ReadWriter {
     case Drawing(source, _) => ContentView.programsOf(source)
     case Comparison(actual, target) => actual +: ContentView.programsOf(target)
     case Steps(program, frame) => program +: frame.toSeq.flatMap(ContentView.programsOf)
+    case Output(program) => Seq(program)
     case Console(program) => Seq(program)
     case Data(program, _) => Seq(program)
     case DataSteps(program, _) => Seq(program)
@@ -117,7 +121,7 @@ enum ContentView derives ReadWriter {
     case Drawing(source, _) => ContentView.programsOf(source)
     case Comparison(actual, target) => actual +: ContentView.programsOf(target)
     case Steps(program, _) => Seq(program)
-    case Program(_) | Console(_) | Data(_, _) | DataSteps(_, _) | World(_) | WorldSteps(_, _) => Nil
+    case Program(_) | Output(_) | Console(_) | Data(_, _) | DataSteps(_, _) | World(_) | WorldSteps(_, _) => Nil
   }
 
   /** This view of `answer` where it shows the own answer, e.g. of an answer of the history ([[ProgramSource.answeredBy]]). */
@@ -126,6 +130,7 @@ enum ContentView derives ReadWriter {
     case Drawing(source, markedLine) => Drawing(source.answeredBy(answer), markedLine)
     case Comparison(actual, target) => Comparison(actual.answeredBy(answer), target.answeredBy(answer))
     case Steps(program, frame) => Steps(program.answeredBy(answer), frame.map(_.answeredBy(answer)))
+    case Output(program) => Output(program.answeredBy(answer))
     case Console(program) => Console(program.answeredBy(answer))
     case Data(program, view) => Data(program.answeredBy(answer), view)
     case DataSteps(program, view) => DataSteps(program.answeredBy(answer), view)
@@ -138,7 +143,7 @@ enum ContentView derives ReadWriter {
     case Drawing(source, _) => Seq(source)
     case Comparison(_, target) => Seq(target)
     case Steps(_, frame) => frame.toSeq
-    case Program(_) | Console(_) | Data(_, _) | DataSteps(_, _) | World(_) | WorldSteps(_, _) => Nil
+    case Program(_) | Output(_) | Console(_) | Data(_, _) | DataSteps(_, _) | World(_) | WorldSteps(_, _) => Nil
   }
 
   /** The recreate-world graders the view shows, by exercise and test ID. */
@@ -156,7 +161,7 @@ enum ContentView derives ReadWriter {
     case Drawing(source, Some(_)) if !source.isGraphic => Seq("only a turtle graphic can mark a line")
     case Comparison(_, target) if !target.isGraphic => Seq("only a turtle graphic can be compared with")
     case Steps(_, Some(frame)) if !frame.isGraphic => Seq("only a turtle graphic can frame steps")
-    case Console(ProgramSource.Fixed(_) | ProgramSource.Localized(_)) => Seq("a console runs an exercise's answer")
+    case Console(ProgramSource.Fixed(_, _) | ProgramSource.Localized(_)) => Seq("a console runs an exercise's answer")
     case DataSteps(_, ExerciseDataView.Sudoku(_, _)) => Seq("only a number list is shown step by step")
     case WorldSteps(_, WorldSource.TargetOf(_, _)) => Seq("robot steps start from a start world")
     case _ => Nil

@@ -1156,6 +1156,19 @@ textarea.workbook-interaction {
     min-height: var(--preview-max-height);
 }
 
+/* Answers and output read from the left, whatever card they stand in. */
+.predict-run__prediction .choice-interaction,
+.predict-run__result .program-console {
+    text-align: start;
+}
+
+/* As high as the cover it replaces. */
+.predict-run__result .program-console {
+    box-sizing: border-box;
+    min-height: var(--preview-max-height);
+    margin-inline-start: var(--space-md);
+}
+
 /* A choice among drawings: each small beside its name, all of them about as high as the other cards. */
 .predict-run__prediction .choice-interaction {
     min-width: 0;
