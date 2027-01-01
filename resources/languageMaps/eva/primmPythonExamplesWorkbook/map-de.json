@@ -339,7 +339,7 @@
     "markdown": "Du könntest den Wert von `shift` auf 25 begrenzen, wenn er größer ist. Das könnte so aussehen:\n\n```python\nif shift > 25:\n    shift = 25\n```"
   },
   "caesarT3S5Task": {
-    "markdown": "Beschreibe, welche Ausgabe du beim Ausführen des veränderten Codes mit den Parametern `message = 'A'` und `shift = 100` erwartest. Du musst keinen spezifischen Ausgabewert angeben."
+    "markdown": "Beschreibe, welche Ausgabe du beim Ausführen des veränderten Codes mit den Parametern `message = 'A'` und `shift = 104` erwartest. Du musst keinen spezifischen Ausgabewert angeben."
   },
   "caesarT3S5Hint0": {
     "markdown": "Wie hast du den Code verändert? Gibt es jetzt eine Begrenzung für den Wert von `shift`?"
