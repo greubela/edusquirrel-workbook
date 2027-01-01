@@ -1,6 +1,8 @@
 package it.evadid.workbook.content
 
+import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.execution.{ExecutionOutcome, ProgramRun}
+import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.abstractions.ElementId
 import it.evadid.workbook.content.SingleExercise.Address
 import it.evadid.workbook.elements.structure.ExerciseSelection
@@ -19,6 +21,7 @@ class ShapeOfTheDaySpec extends FunSuite {
     // Patterns under one title differ only in numbers and data, so one of them stands for all: running every one takes half a minute.
     choices.distinctBy(_.title).map(_.exercise).foreach { exercise =>
       val solution = exercise.graders.sampleSolution.getOrElse(fail(exercise.elementId.text))
+      assertEquals(solution, ProgrammingState.fromRaw(solution.toPythonCode, Python, solution.availableDependencies), "the workbook leaves it unread")
       val run = ProgramRun.of(solution)
       assertEquals(run.outcome, ExecutionOutcome.Completed, exercise.elementId.text)
       assert(run.completedTurtleCommands.nonEmpty, exercise.elementId.text)

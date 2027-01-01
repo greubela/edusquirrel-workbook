@@ -6,7 +6,8 @@ import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.workbook.content.shapes.*
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.ShapeTarget
-import it.evadid.vm.state.ProgrammingState
+import it.evadid.vm.code.defining.BeDependency
+import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
 import it.evadid.workbook.abstractions.ElementId
 import it.evadid.workbook.elements.display.ContentDisplay
 import it.evadid.workbook.elements.structure.{ExerciseSelection, Workbook, WorkbookSection}
@@ -42,10 +43,15 @@ object ShapeOfTheDay extends WorkbookFactory {
   /** The workbook's title, also its page's ([[SiteRoute.title]]). */
   val title: LanguageMapContentId = key("title")
 
-  private def python(code: String): ProgrammingState = ProgrammingState.fromRaw(code, Python, Set(KnownDependencies.turtle))
+  private val libraries: Set[BeDependency] = Set(KnownDependencies.turtle)
+
+  /** The solution `code` as [[ProgrammingState.fromRaw]] makes it of a program without library classes, but unread:
+    * reading a whole year of solutions would delay the workbook by seconds, and each is read when its drawing is needed.
+    */
+  private def solution(code: String): ProgrammingState = ProgrammingStateTextBased.single(Python, code.trim, libraries)
 
   /** The empty program every exercise starts from. */
-  private lazy val start: ProgrammingState = python("").toSnapStructured
+  private lazy val start: ProgrammingState = ProgrammingState.fromRaw("", Python, libraries).toSnapStructured
 
   /** The patterns in the order of their days, from [[firstDay]] on: neighbouring days differ in kind (polygons, curves,
     * fractals, tilings), and patterns that look alike are weeks apart.
@@ -63,7 +69,7 @@ object ShapeOfTheDay extends WorkbookFactory {
     */
   private def choice(pattern: ShapePattern): ExerciseSelection.Choice = ExerciseSelection.Choice(key(pattern.titleName + "Title"),
     ProgrammingExercise.recreateTurtleShape(elementIdOf(pattern), start,
-      ShapeTarget.SampleSolution(python(pattern.solution)), editorConfig = ProgrammingEditorConfig(), instructionText = Some(key("recreateTask"))))
+      ShapeTarget.SampleSolution(solution(pattern.solution)), editorConfig = ProgrammingEditorConfig(), instructionText = Some(key("recreateTask"))))
 
   /** The exercise of each day, by its element id. */
   val schedule: SortedMap[LocalDate, ElementId] = SortedMap.from(patterns.zipWithIndex.map((pattern, index) =>
@@ -86,7 +92,7 @@ object ShapeOfTheDay extends WorkbookFactory {
 
   override def createWorkbook: Workbook = workbookOf(patterns)
 
-  /** Only the day's pattern, none for an unknown id: reading the solutions of a whole year would delay its exercise by
+  /** Only the day's pattern, none for an unknown id: building the exercises of a whole year would delay the page by
     * seconds.
     */
   override def createWorkbookFor(exerciseId: ElementId): Workbook = workbookOf(patterns.filter(elementIdOf(_) == exerciseId))
