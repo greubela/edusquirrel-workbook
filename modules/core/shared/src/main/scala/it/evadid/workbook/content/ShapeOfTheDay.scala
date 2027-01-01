@@ -4,8 +4,7 @@ import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.workbook.content.shapes.*
 import it.evadid.workbook.abstractions.ElementId
-import it.evadid.workbook.elements.display.ContentDisplay
-import it.evadid.workbook.elements.structure.{ExerciseSelection, Workbook, WorkbookSection}
+import it.evadid.workbook.elements.structure.{ExerciseContainer, ExerciseSelection, Workbook, WorkbookSection}
 import it.evadid.workbook.session.user.User
 
 import java.time.LocalDate
@@ -66,6 +65,6 @@ object ShapeOfTheDay extends WorkbookFactory {
   override def preloadsTurtle: Boolean = true
 
   override def createWorkbook: Workbook = workbook(title, List(WorkbookSection.titled(ElementId("shape-of-the-day-patterns"), title, List(
-    ContentDisplay.text(ElementId("shape-of-the-day-intro"), key("intro")),
+    ExerciseContainer.text(ElementId("shape-of-the-day-intro"), SharedHeadings.overview, key("intro")),
     ExerciseSelection(ElementId("shape-of-the-day-all-patterns"), key("allPatternsTitle"), 0, patterns)))), User.AndreGreubel)
 }
