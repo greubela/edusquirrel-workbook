@@ -40,11 +40,16 @@ object MailboxLists {
         span(cls := "mail-subject", child.text <-- MailViewer.texts(fullInfo, m).map(_.subject)), timeTag(m.timestamp), onClick --> (_ => select(m.id))))
     })
 
-  /** The mailbox small and not operable, in the folder the editor opens in ([[Mailbox.openingFolder]]). */
+  /** The mailbox small and not operable, in the folder the editor opens in ([[Mailbox.openingFolder]]). `inert` also
+    * hides the lists from screen readers, so the preview is a picture named by the folders and their counts.
+    */
   def preview(fullInfo: FullInfo, mailbox: Signal[Mailbox], misplaced: Signal[Set[String]]): Element = {
     val shown = mailbox.map(_.openingFolder).distinct
-    div(cls := "mail-simulator mail-preview", htmlAttr("inert", BooleanAsAttrPresenceCodec) := true,
-      div(cls := "mail-workspace", folders(fullInfo, mailbox, shown, _ => ()),
+    val folderCounts = mailbox.combineWith(Signal.combineSeq(MailFolder.values.toSeq.map(f => labelText(fullInfo, f.label).map(f -> _))))
+      .map((current, labels) => labels.map((f, label) => s"$label ${current.mailsIn(f).size}").mkString(", "))
+    div(cls := "mail-simulator mail-preview", role := "img",
+      aria.label <-- labelText(fullInfo, Label.Folders).combineWith(folderCounts).map((title, counts) => s"$title: $counts"),
+      div(cls := "mail-workspace", htmlAttr("inert", BooleanAsAttrPresenceCodec) := true, folders(fullInfo, mailbox, shown, _ => ()),
         mails(fullInfo, mailbox, shown, misplaced, Val(None), _ => ())))
   }
 }

@@ -32,6 +32,10 @@ class HtmlMailboxRendererSpec extends UiDomSuite {
     val misplaced = exercise.mails.head
     whileOpen(exercise) {
       mountedAsync(HtmlMailboxRenderer.renderAppElement(fullInfo, exercise).getDomElement()) { line =>
+        // The lists in the preview are inert, so its name is what a screen reader reads.
+        val name = one(line, ".mail-preview[role=img]").getAttribute("aria-label")
+        MailFolder.values.foreach(f =>
+          assert(name.contains(s"${loadingText(f.label.fullId)} ${if (f == MailFolder.INBOX) exercise.mails.size else 0}"), name))
         click(buttonNamed(line, loadingText("interactionEditor/Editor-OpenEditor")))
         val fullscreen = fullInfo.signals.display.now().fullscreenElement.get
         assert(!fullscreen.dismissOnOutsideClick)
