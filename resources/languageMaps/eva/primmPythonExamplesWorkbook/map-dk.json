@@ -2,6 +2,7 @@
   "overviewSection": "Oversigt",
   "introductionTitle": "Introduktion",
   "programTitle": "Programmet",
+  "programTextTitle": "Programteksten",
   "surveyTitle": {
     "markdown": "**Feedback på opgaven**"
   },
@@ -733,7 +734,7 @@
   },
   "checkBudget": "Udgifter på 18, 25 og 50 euro giver „Budget eingehalten“, „Budget überschritten“ og „Budget stark überschritten“.",
   "shortAnswerCriterion": "Svaret er rigtigt, hvis dets indhold svarer til løsningen. Ordlyd, stavning, store og små bogstaver, artikler, synonymer og sproget (tysk, engelsk eller dansk) er ligegyldige; en hel sætning er lige så rigtig som et enkelt ord. Ved et forkert svar må du ikke afsløre løsningen, men sig, hvor i koden eleven skal se efter igen.",
-  "comparePredictionHint0": "Se på din forudsigelse fra “Beskriv koden” igen, og sammenlign den trin for trin med det, programmet udskriver eller tegner.",
+  "comparePredictionHint0": "Se på din forudsigelse igen, og sammenlign den trin for trin med det, programmet udskriver eller tegner.",
   "comparePredictionHint1": "Hvis resultatet afviger, så find den linje, hvorfra din forudsigelse ikke længere passer, og overvej, hvad den kommando faktisk gør.",
   "codeHelpersTitle": "Yderligere forklaringer"
 }

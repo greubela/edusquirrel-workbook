@@ -2,6 +2,7 @@
   "overviewSection": "Überblick",
   "introductionTitle": "Einführung",
   "programTitle": "Das Programm",
+  "programTextTitle": "Der Programmtext",
   "surveyTitle": {
     "markdown": "**Feedback zur Aufgabe**"
   },
@@ -733,7 +734,7 @@
   },
   "checkBudget": "Ausgaben von 18, 25 und 50 Euro ergeben „Budget eingehalten“, „Budget überschritten“ und „Budget stark überschritten“.",
   "shortAnswerCriterion": "Die Antwort ist richtig, wenn sie inhaltlich der Lösung entspricht. Wortlaut, Schreibweise, Groß- und Kleinschreibung, Artikel, Synonyme und die Sprache (Deutsch, Englisch oder Dänisch) spielen keine Rolle; ein ganzer Satz ist ebenso richtig wie ein einzelnes Wort. Verrate bei einer falschen Antwort nicht die Lösung, sondern sag, wo im Code die Lernenden noch einmal nachsehen sollten.",
-  "comparePredictionHint0": "Schau dir deine Vermutung aus „Den Code beschreiben“ noch einmal an und vergleiche sie Schritt für Schritt mit dem, was das Programm ausgibt oder zeichnet.",
+  "comparePredictionHint0": "Schau dir deine Vermutung noch einmal an und vergleiche sie Schritt für Schritt mit dem, was das Programm ausgibt oder zeichnet.",
   "comparePredictionHint1": "Weicht das Ergebnis ab, such die Zeile, ab der deine Vermutung nicht mehr stimmt, und überlege, was dieser Befehl tatsächlich macht.",
   "codeHelpersTitle": "Weitere Erklärungen"
 }

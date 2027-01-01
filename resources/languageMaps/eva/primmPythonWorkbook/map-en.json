@@ -7,7 +7,8 @@
   "shortAnswerCriterion": "The answer is right if its meaning matches the solution. Wording, spelling, capitalisation, articles, synonyms and the language (German, English or Danish) do not matter; a whole sentence is as right as a single word. For a wrong answer, do not give the solution away; say where in the code the learner should look again.",
   "introductionTitle": "Introduction",
   "programTitle": "The program",
-  "comparePredictionHint0": "Look at your prediction from “Describe the code” again and compare it step by step with what the program prints or draws.",
+  "programTextTitle": "The program text",
+  "comparePredictionHint0": "Look at your prediction again and compare it step by step with what the program prints or draws.",
   "comparePredictionHint1": "If the result differs, find the line from which your prediction no longer holds and think about what that command actually does.",
   "codeHelpersTitle": "Further explanations",
   "runEditorTitle": "Run the code",
@@ -221,7 +222,7 @@
     "markdown": "`turtle.right()`"
   },
   "turtleEinstiegHelper3Text": "This code turns the turtle to the right by a certain amount. The amount is given in degrees and can be set by a number in the round brackets.",
-  "turtleEinstiegT0Title": "Describe the code",
+  "turtleEinstiegT0Title": "Describe and run the code",
   "turtleEinstiegT0Description": {
     "markdown": "In this task you analyse the code and understand what it does. Then you predict the code's output. **Do not run the code yet**; try to work out the output just by reading the code."
   },
@@ -231,72 +232,69 @@
   },
   "turtleEinstiegT0S0Hint0": "Go through the code line by line and try to draw what each line does in Paint.",
   "turtleEinstiegT0S0Hint1": "Look at the commands in the code and think about which movements the turtle makes.",
-  "turtleEinstiegT1Title": "Run the code",
-  "turtleEinstiegT1S0Task": "Run the code in “Describe the code”.",
-  "turtleEinstiegT1S1Task": "Compare the result with your prediction and explain whether and why your prediction was correct, or why the result differs.",
-  "turtleEinstiegT2Title": "Analyse the code",
-  "turtleEinstiegT2S0Task": {
+  "turtleEinstiegT0S1Task": "Compare the result with your prediction and explain whether and why your prediction was correct, or why the result differs.",
+  "turtleEinstiegT1Title": "Analyse the code",
+  "turtleEinstiegT1S0Task": {
     "markdown": "Which value does the code expect in the function `turtle.pencolor()` (e.g. in line 3) between the two round brackets?"
   },
-  "turtleEinstiegT2S0Hint0": {
+  "turtleEinstiegT1S0Hint0": {
     "markdown": "Think about what the function `turtle.pencolor()` does and what kind of information it needs to change the pen colour."
   },
-  "turtleEinstiegT2S0Explanation": {
+  "turtleEinstiegT1S0Explanation": {
     "markdown": "The function `turtle.pencolor()` is given a colour that changes the pen colour of the turtle graphics. Either colour names (e.g. `'red'`) or colour values (e.g. `#FF0000`) can be used."
   },
-  "turtleEinstiegT2S1Task": {
+  "turtleEinstiegT1S1Task": {
     "markdown": "Which value does the code expect in the function `turtle.forward()` (e.g. in line 4) between the two round brackets?"
   },
-  "turtleEinstiegT2S1Hint0": {
+  "turtleEinstiegT1S1Hint0": {
     "markdown": "Think about what the function `turtle.forward()` does and what kind of information it needs to determine the turtle's movement."
   },
-  "turtleEinstiegT2S1Explanation": {
+  "turtleEinstiegT1S1Explanation": {
     "markdown": "The function `turtle.forward()` is given a number that determines how many pixels the turtle moves forward."
   },
-  "turtleEinstiegT2S2Task": {
+  "turtleEinstiegT1S2Task": {
     "markdown": "Which value does the code expect in the function `turtle.right()` (e.g. in line 5) between the two round brackets?"
   },
-  "turtleEinstiegT2S2Hint0": {
+  "turtleEinstiegT1S2Hint0": {
     "markdown": "Think about what the function `turtle.right()` does and what kind of information it needs to determine the turtle's rotation."
   },
-  "turtleEinstiegT2S2Explanation": {
+  "turtleEinstiegT1S2Explanation": {
     "markdown": "The function `turtle.right()` is given a number that determines by how many degrees the turtle turns to the right."
   },
-  "turtleEinstiegT2S3Task": "Compare the Python code with the code from the first worksheet that added two numbers. Name at least three differences and three similarities between the two programs.",
-  "turtleEinstiegT2S3Hint0": "Differences could be, for example, the libraries used, the kind of commands or the output.",
-  "turtleEinstiegT3Title": "Change the code",
-  "turtleEinstiegT3S0Task": {
-    "markdown": "Describe which output you expect when running the code if you replace the commands `turtle.right(90)` with `turtle.left(90)`."
+  "turtleEinstiegT1S3Task": "Compare the Python code with the code from the first worksheet that added two numbers. Name at least three differences and three similarities between the two programs.",
+  "turtleEinstiegT1S3Hint0": "Differences could be, for example, the libraries used, the kind of commands or the output.",
+  "turtleEinstiegT2Title": "Change the code",
+  "turtleEinstiegT2S0Task": {
+    "markdown": "Here the commands `turtle.right(90)` are replaced with `turtle.left(90)`. Describe which output you expect, then run the code."
   },
-  "turtleEinstiegT3S0Phrasing": {
+  "turtleEinstiegT2S0Phrasing": {
     "markdown": "- The code draws ...\n- Unlike the original code, ..."
   },
-  "turtleEinstiegT3S0Hint0": {
+  "turtleEinstiegT2S0Hint0": {
     "markdown": "The command `turtle.left(90)` turns the turtle 90 degrees to the left, while `turtle.right(90)` turns it 90 degrees to the right."
   },
-  "turtleEinstiegT3S1Task": {
-    "markdown": "Describe which output you expect when running the code if you replace the commands `turtle.right(90)` with `turtle.right(45)`."
+  "turtleEinstiegT2S1Task": {
+    "markdown": "Here the commands `turtle.right(90)` are replaced with `turtle.right(45)`. Describe which output you expect, then run the code."
   },
-  "turtleEinstiegT3S1Phrasing": {
+  "turtleEinstiegT2S1Phrasing": {
     "markdown": "- The code draws ...\n- Unlike the original code, ..."
   },
-  "turtleEinstiegT3S1Hint0": {
+  "turtleEinstiegT2S1Hint0": {
     "markdown": "The command `turtle.right(45)` turns the turtle 45 degrees to the right, while `turtle.right(90)` turns it 90 degrees to the right."
   },
-  "turtleEinstiegT3S2Task": "Make the two previous changes one after the other and check your predictions by running the code each time.",
-  "turtleEinstiegT4Title": "Write new code",
-  "turtleEinstiegT4S0Task": "Now write code that draws the same graphic as the original code but uses the colours in reverse order (i.e. first yellow, then green, then blue, then red).",
-  "turtleEinstiegT4S0Hint0": {
+  "turtleEinstiegT3Title": "Write new code",
+  "turtleEinstiegT3S0Task": "Now write code that draws the same graphic as the original code but uses the colours in reverse order (i.e. first yellow, then green, then blue, then red).",
+  "turtleEinstiegT3S0Hint0": {
     "markdown": "Copy the structure of the original code and change the colour names in the `turtle.pencolor()` functions."
   },
-  "turtleEinstiegT4S1Task": "Now write code that draws the three sides of a triangle instead of the four sides of a square. Use the colours red, green and blue.",
-  "turtleEinstiegT4S1Hint0": "Copy the structure of the original code and adapt it.",
-  "turtleEinstiegT4S2Task": "Now write code that draws the six sides of a hexagon instead of the four sides of a square. Use the colours red, orange, yellow, green, blue and violet. The side length should be 50 pixels.",
-  "turtleEinstiegT4S2Hint0": "Copy the structure of the original code and adapt it.",
-  "turtleEinstiegT4S3Task": "Adapt the code from the previous task so that you only have to change the side length in a single place in the code if you want to adjust it.",
-  "turtleEinstiegT4S3Hint0": "Copy the structure of the original code and adapt it.",
-  "turtleEinstiegT4S4Task": "Now write code that draws the eight sides of an octagon instead of the four sides of a square. Use the colours red, orange, yellow, green, blue, indigo, violet and pink. The side length should be 75 pixels.",
-  "turtleEinstiegT4S4Hint0": "Copy the structure of the original code and adapt it.",
+  "turtleEinstiegT3S1Task": "Now write code that draws the three sides of a triangle instead of the four sides of a square. Use the colours red, green and blue.",
+  "turtleEinstiegT3S1Hint0": "Copy the structure of the original code and adapt it.",
+  "turtleEinstiegT3S2Task": "Now write code that draws the six sides of a hexagon instead of the four sides of a square. Use the colours red, orange, yellow, green, blue and violet. The side length should be 50 pixels.",
+  "turtleEinstiegT3S2Hint0": "Copy the structure of the original code and adapt it.",
+  "turtleEinstiegT3S3Task": "Adapt the code from the previous task so that you only have to change the side length in a single place in the code if you want to adjust it.",
+  "turtleEinstiegT3S3Hint0": "Copy the structure of the original code and adapt it.",
+  "turtleEinstiegT3S4Task": "Now write code that draws the eight sides of an octagon instead of the four sides of a square. Use the colours red, orange, yellow, green, blue, indigo, violet and pink. The side length should be 75 pixels.",
+  "turtleEinstiegT3S4Hint0": "Copy the structure of the original code and adapt it.",
   "turtleWhileTitle": "The same game again and again: when code should repeat",
   "turtleWhileDescription": {
     "markdown": "In this worksheet we will look at **loops** in Python. Loops let you run certain sections of code several times without having to write them repeatedly. This is especially useful for creating recurring patterns.\n\nOne of the most important kinds of loop is the **while** loop. It starts with the keyword `while`, followed by a **condition** and a colon. As long as the condition holds, the commands in the following program block are repeated. The repeated code must be indented.\n\nWhile loops are interesting when the number of repetitions is not known in advance. The loop runs as long as the given condition is true.\n\nIn everyday language, the repetition structure can be phrased like this: *As long as the following condition holds, run the following program block*."
@@ -348,32 +346,32 @@
     "markdown": "`turtle.right()`"
   },
   "turtleWhileHelper6Text": "This code turns the turtle to the right by a certain amount. The amount is given in degrees and can be set by a number in the round brackets.",
-  "turtleWhileT0Title": "Describe the code",
+  "turtleWhileT0Title": "Describe and run the code",
   "turtleWhileT0Description": {
     "markdown": "In this task you analyse the code and understand what it does. Then you predict the code's output. **Do not run the code yet**; try to work out the output just by reading the code."
   },
   "turtleWhileT0S0Task": "State how many times the loop in line 6 repeats.",
   "turtleWhileT0S0Option0": "1 time",
+  "turtleWhileT0S0Option1": "50 times",
+  "turtleWhileT0S0Option2": "98 times",
+  "turtleWhileT0S0Option3": "100 times",
+  "turtleWhileT0S0Option4": "195 times",
+  "turtleWhileT0S0Option5": "200 times",
   "turtleWhileT0S0Explanation0": {
     "markdown": "The loop does not run only once: after every pass the condition `laenge < 200` is checked again. Think about how often it holds."
   },
-  "turtleWhileT0S0Option1": "50 times",
   "turtleWhileT0S0Explanation1": {
     "markdown": "It would be 50 passes if `laenge` grew by 4 in every pass. Look again at how much `laenge` actually increases and at which value it starts."
   },
-  "turtleWhileT0S0Option2": "98 times",
   "turtleWhileT0S0Explanation2": {
     "markdown": "The loop runs as long as the condition `laenge < 200` holds. The variable `laenge` starts at `5` and is increased by `2` in every pass of the loop. So the loop runs until `laenge` reaches or exceeds the value `200`. In total, the loop runs `98` times."
   },
-  "turtleWhileT0S0Option3": "100 times",
   "turtleWhileT0S0Explanation3": {
     "markdown": "It would be 100 passes if `laenge` started at `0` and grew by `2` in every pass. Look again at which value `laenge` starts with."
   },
-  "turtleWhileT0S0Option4": "195 times",
   "turtleWhileT0S0Explanation4": {
     "markdown": "The loop starts at `5` and runs up to `200`. That would indeed be 195 steps if the loop ran once for every number in between. But look closely again at whether that is actually the case."
   },
-  "turtleWhileT0S0Option5": "200 times",
   "turtleWhileT0S0Explanation5": {
     "markdown": "The `200` in the condition `laenge < 200` is a limit for the value of `laenge`, not the number of passes. Look at which value `laenge` starts with and how much it grows in every pass."
   },
@@ -386,106 +384,103 @@
   "turtleWhileT0S1Hint2": {
     "markdown": "Pay particular attention to the loop and how the variable `laenge` changes."
   },
-  "turtleWhileT1Title": "Run the code",
-  "turtleWhileT1S0Task": "Run the code in “Describe the code”.",
-  "turtleWhileT1S1Task": "Compare the result with your prediction and explain whether and why your prediction was correct, or why the result differs.",
-  "turtleWhileT2Title": "Analyse the code",
-  "turtleWhileT2S0Task": {
+  "turtleWhileT0S2Task": "Compare the result with your prediction and explain whether and why your prediction was correct, or why the result differs.",
+  "turtleWhileT1Title": "Analyse the code",
+  "turtleWhileT1S0Task": {
     "markdown": "Give the term for the code element named `laenge` in line 5, in which a value can be stored."
   },
-  "turtleWhileT2S0Hint0": "Think about how values can be stored in a program and how they can be reused later.",
-  "turtleWhileT2S0Hint1": {
+  "turtleWhileT1S0Hint0": "Think about how values can be stored in a program and how they can be reused later.",
+  "turtleWhileT1S0Hint1": {
     "markdown": "The first letter is *V*."
   },
-  "turtleWhileT2S0Explanation": {
+  "turtleWhileT1S0Explanation": {
     "markdown": "The code element `laenge` in line 5 is a variable. Variables are used to store values that can be changed or used in the course of the program."
   },
-  "turtleWhileT2S1Task": "Give the name of the concept used in line 6 to run certain sections of code several times.",
-  "turtleWhileT2S1Hint0": "Read the introductory text at the beginning of the worksheet again.",
-  "turtleWhileT2S1Explanation": {
+  "turtleWhileT1S1Task": "Give the name of the concept used in line 6 to run certain sections of code several times.",
+  "turtleWhileT1S1Hint0": "Read the introductory text at the beginning of the worksheet again.",
+  "turtleWhileT1S1Explanation": {
     "markdown": "The concept used in line 6 to run certain sections of code several times is a loop. In this case it is a `while` loop, which runs as long as the given condition holds."
   },
-  "turtleWhileT2S2Task": "Give the name of the mathematical comparison operator used in the condition of the loop in line 6.",
-  "turtleWhileT2S2Hint0": "Think about which mathematical comparison operators there are and which one is used in the condition.",
-  "turtleWhileT2S2Hint1": {
+  "turtleWhileT1S2Task": "Give the name of the mathematical comparison operator used in the condition of the loop in line 6.",
+  "turtleWhileT1S2Hint0": "Think about which mathematical comparison operators there are and which one is used in the condition.",
+  "turtleWhileT1S2Hint1": {
     "markdown": "Mathematical comparison operators are e.g. `<` (less than), `>` (greater than), `==` (equal), `<=` (less than or equal), `>=` (greater than or equal) and `!=` (not equal)."
   },
-  "turtleWhileT2S2Explanation": {
+  "turtleWhileT1S2Explanation": {
     "markdown": "The mathematical comparison operator used in the condition of the loop in line 6 is `<`, which stands for 'less than'. The condition `laenge < 200` means that the loop runs as long as the value of the variable `laenge` is less than `200`."
   },
-  "turtleWhileT2S3Task": {
+  "turtleWhileT1S3Task": {
     "markdown": "Fill in the table: Which value does `laenge` have in each pass before and after line 9?"
   },
-  "turtleWhileT2S3RowHeader": "Pass",
-  "turtleWhileT2S3Row0": "1st",
-  "turtleWhileT2S3Row1": "2nd",
-  "turtleWhileT2S3Row2": "3rd",
-  "turtleWhileT2S3Row3": "last",
-  "turtleWhileT2S3Column0": {
-    "markdown": "`laenge` before line 9"
-  },
-  "turtleWhileT2S3Column1": {
-    "markdown": "`laenge` after line 9"
-  },
-  "turtleWhileT2S3Hint0": "Which mathematical operation is carried out here?",
-  "turtleWhileT2S3Hint1": "Which variable is changed in this line?",
-  "turtleWhileT2S3Hint2": {
+  "turtleWhileT1S3Hint0": "Which mathematical operation is carried out here?",
+  "turtleWhileT1S3Hint1": "Which variable is changed in this line?",
+  "turtleWhileT1S3Hint2": {
     "markdown": "How does the value of the variable `laenge` change through this line?"
   },
-  "turtleWhileT3Title": "Change the code",
-  "turtleWhileT3S0Task": {
+  "turtleWhileT1S3RowHeader": "Pass",
+  "turtleWhileT1S3Row0": "1st",
+  "turtleWhileT1S3Row1": "2nd",
+  "turtleWhileT1S3Row2": "3rd",
+  "turtleWhileT1S3Row3": "last",
+  "turtleWhileT1S3Column0": {
+    "markdown": "`laenge` before line 9"
+  },
+  "turtleWhileT1S3Column1": {
+    "markdown": "`laenge` after line 9"
+  },
+  "turtleWhileT2Title": "Change the code",
+  "turtleWhileT2S0Task": {
     "markdown": "Describe the effects on the graphical output if the value \"green\" is given in the function `turtle.pencolor` in line 3."
   },
-  "turtleWhileT3S0Hint0": {
+  "turtleWhileT2S0Hint0": {
     "markdown": "Think about what the function `turtle.pencolor()` in line 3 is for."
   },
-  "turtleWhileT3S0Hint1": "Does the new colour also change the shape of the drawing, that is, the length and direction of the lines?",
-  "turtleWhileT3S1Task": {
+  "turtleWhileT2S0Hint1": "Does the new colour also change the shape of the drawing, that is, the length and direction of the lines?",
+  "turtleWhileT2S1Task": {
     "markdown": "Explain how the number of passes of the loop would change if the variable `laenge` is increased by 10 in line 9."
   },
-  "turtleWhileT3S1Hint0": {
+  "turtleWhileT2S1Hint0": {
     "markdown": "Think about how increasing the variable `laenge` by 10 instead of 2 affects the condition of the loop."
   },
-  "turtleWhileT3S1Hint1": {
+  "turtleWhileT2S1Hint1": {
     "markdown": "Remember that the loop runs as long as the condition `laenge < 200` holds."
   },
-  "turtleWhileT3S2Task": {
-    "markdown": "Make a guess how the graphical output would change if the variable `laenge` is increased by 10 in line 9."
+  "turtleWhileT2S2Task": {
+    "markdown": "Here the variable `laenge` is increased by 10 in line 9. Make a guess how the graphical output changes, then run the code."
   },
-  "turtleWhileT3S2Hint0": {
+  "turtleWhileT2S2Hint0": {
     "markdown": "Think about how increasing the variable `laenge` by 10 instead of 2 affects the graphical output."
   },
-  "turtleWhileT3S3Task": "Make the previous change and check your prediction by running the code.",
-  "turtleWhileT3S4Task": "Explain how the number of passes of the loop would change if the code in line 9 is left out.",
-  "turtleWhileT3S4Hint0": "Think about how leaving out line 9 affects the condition of the loop.",
-  "turtleWhileT3S4Hint1": {
+  "turtleWhileT2S3Task": "Explain how the number of passes of the loop would change if the code in line 9 is left out.",
+  "turtleWhileT2S3Hint0": "Think about how leaving out line 9 affects the condition of the loop.",
+  "turtleWhileT2S3Hint1": {
     "markdown": "Remember that the loop runs as long as the condition `laenge < 200` holds."
   },
-  "turtleWhileT3S5Task": {
+  "turtleWhileT2S4Task": {
     "markdown": "Change the original code so that the condition of the loop in line 6 uses the comparison operator greater than (`>`). The spiral should keep the same side lengths but be drawn from the outside in."
   },
-  "turtleWhileT3S5Hint0": "This change alters the order in which the target drawing is drawn.",
-  "turtleWhileT3S5Hint1": {
+  "turtleWhileT2S4Hint0": "This change alters the order in which the target drawing is drawn.",
+  "turtleWhileT2S4Hint1": {
     "markdown": "Adjust the starting value of the variable `laenge` and the increase in line 9 accordingly."
   },
-  "turtleWhileT3S5Hint2": {
+  "turtleWhileT2S4Hint2": {
     "markdown": "Use a subtraction from the variable `laenge` instead of an addition."
   },
-  "turtleWhileT4Title": "Write new code",
-  "turtleWhileT4S0Task": "Write code that creates a pattern similar to the previous tasks for a triangle. Each side should be 10 pixels longer than the previous one.",
-  "turtleWhileT4S0Hint0": "Copy the structure of the original code and adjust, among other things, the angle.",
-  "turtleWhileT4S1Task": "Write code that creates a pattern similar to the previous tasks for a hexagon.",
-  "turtleWhileT4S1Hint0": "Copy the structure of the original code and adjust, among other things, the angle.",
-  "turtleWhileT4S2Task": {
+  "turtleWhileT3Title": "Write new code",
+  "turtleWhileT3S0Task": "Write code that creates a pattern similar to the previous tasks for a triangle. Each side should be 10 pixels longer than the previous one.",
+  "turtleWhileT3S0Hint0": "Copy the structure of the original code and adjust, among other things, the angle.",
+  "turtleWhileT3S1Task": "Write code that creates a pattern similar to the previous tasks for a hexagon.",
+  "turtleWhileT3S1Hint0": "Copy the structure of the original code and adjust, among other things, the angle.",
+  "turtleWhileT3S2Task": {
     "markdown": "Write code that uses a `while` loop to make the turtle walk once around a circle: in steps of 5 pixels and turns of 5 degrees to the right."
   },
-  "turtleWhileT4S2Hint0": "Keep track in a variable of how many degrees the turtle has already turned. After 360 degrees the circle is closed.",
-  "turtleWhileT4S3Task": {
+  "turtleWhileT3S2Hint0": "Keep track in a variable of how many degrees the turtle has already turned. After 360 degrees the circle is closed.",
+  "turtleWhileT3S3Task": {
     "markdown": "Write code that redraws the target in the colour `magenta`."
   },
-  "turtleWhileT4S3Hint0": "The turtle draws equilateral triangles: the first triangle has the side length s = 300, the second 290, the third 280, and so on.",
-  "turtleWhileT4S3Hint1": "After each triangle, the turtle turns 10° to the right.",
-  "turtleWhileT4S3Hint2": "The program stops drawing when the side length is less than 10.",
+  "turtleWhileT3S3Hint0": "The turtle draws equilateral triangles: the first triangle has the side length s = 300, the second 290, the third 280, and so on.",
+  "turtleWhileT3S3Hint1": "After each triangle, the turtle turns 10° to the right.",
+  "turtleWhileT3S3Hint2": "The program stops drawing when the side length is less than 10.",
   "turtleForTitle": "Step by step: when code knows exactly how often it repeats",
   "turtleForDescription": {
     "markdown": "In the previous worksheet you learned how to repeat code as long as a condition holds. In this worksheet we will look at another important kind of loop: the **for** loop. It is used whenever we already know how often we want to run a certain section of code.\n\nOne example is climbing stairs: we start on the floor in front of the first step and know that we want to climb exactly ten steps. In this case we can use a **for** loop and tell it to run the following code for climbing the steps exactly ten times."
@@ -539,7 +534,7 @@
     "markdown": "`turtle.write()`"
   },
   "turtleForHelper6Text": "This function writes a text at the turtle's current position. The text can be given directly as a string or as the value of a variable in the round brackets.",
-  "turtleForT0Title": "Describe the code",
+  "turtleForT0Title": "Describe and run the code",
   "turtleForT0Description": {
     "markdown": "In this task you analyse the code and understand what it does. Then you predict the code's output. **Do not run the code yet**; try to work out the output just by reading the code."
   },
@@ -562,119 +557,108 @@
   "turtleForT0S1Hint2": {
     "markdown": "Pay particular attention to the loop and to what `turtle.write(i)` writes in each pass."
   },
-  "turtleForT1Title": "Run the code",
-  "turtleForT1S0Task": "Run the code in “Describe the code”.",
-  "turtleForT1S1Task": "Compare the result with your prediction and explain whether and why your prediction was correct, or why the result differs.",
-  "turtleForT2Title": "Analyse the code",
-  "turtleForT2S0Task": {
+  "turtleForT0S2Task": "Compare the result with your prediction and explain whether and why your prediction was correct, or why the result differs.",
+  "turtleForT1Title": "Analyse the code",
+  "turtleForT1S0Task": {
     "markdown": "State which kind of value can be passed in the brackets of the function `turtle.pencolor()` in line 3."
   },
-  "turtleForT2S0Hint0": "Think about which other values were used in this function in the previous worksheets.",
-  "turtleForT2S0Hint1": "What is the term 'red' meant to represent?",
-  "turtleForT2S0Explanation": {
+  "turtleForT1S0Hint0": "Think about which other values were used in this function in the previous worksheets.",
+  "turtleForT1S0Hint1": "What is the term 'red' meant to represent?",
+  "turtleForT1S0Explanation": {
     "markdown": "In the brackets of the function `turtle.pencolor` in line 3, the name of a colour can be passed (in English, e.g. `'red'`). The value states which colour the turtle should use for drawing."
   },
-  "turtleForT2S1Task": "Give the name of the concept used in line 6 to run certain sections of code several times.",
-  "turtleForT2S1Hint0": "Read the introductory text at the beginning of the worksheet again.",
-  "turtleForT2S1Explanation": {
-    "markdown": "The concept used in line 6 to run certain sections of code several times is a loop. In this case it is a `for` loop, which runs as long as the given condition holds."
-  },
-  "turtleForT2S2Task": {
+  "turtleForT1S1Task": {
     "markdown": "State the start value with which the variable `i` begins in the loop in line 6."
   },
-  "turtleForT2S2Hint0": "Remember that counting in computer science often does not start at 1.",
-  "turtleForT2S2Explanation": {
+  "turtleForT1S1Hint0": "Remember that counting in computer science often does not start at 1.",
+  "turtleForT1S1Explanation": {
     "markdown": "The start value of the variable `i` in the loop in line 6 is `0`. This means that the loop starts with `i = 0` and runs as long as the condition holds."
   },
-  "turtleForT2S3Task": {
+  "turtleForT1S2Task": {
     "markdown": "Explain why the number 10 is passed in the function `range(10)` in line 6."
   },
-  "turtleForT2S3Phrasing": {
+  "turtleForT1S2Phrasing": {
     "markdown": "- The number 10 is passed because ...\n- The loop is to run ... repetitions.\n- The loop starts at ... and ends at ... ."
   },
-  "turtleForT2S3Hint0": "Think about how many repetitions the loop is to run.",
-  "turtleForT2S3Hint1": "Remember that the loop starts counting at 0.",
-  "turtleForT2S4Task": "State the end value at which the loop in line 6 ends.",
-  "turtleForT2S4Hint0": {
+  "turtleForT1S2Hint0": "Think about how many repetitions the loop is to run.",
+  "turtleForT1S2Hint1": "Remember that the loop starts counting at 0.",
+  "turtleForT1S3Task": "State the end value at which the loop in line 6 ends.",
+  "turtleForT1S3Hint0": {
     "markdown": "Remember that the loop starts counting at 0 and ends at the number before the number given in `range()`."
   },
-  "turtleForT2S4Explanation": {
+  "turtleForT1S3Explanation": {
     "markdown": "The end value at which the loop in line 6 ends is `9`. This means that the loop starts with `i = 0` and runs up to `i = 9`, which gives ten repetitions in total."
   },
-  "turtleForT2S5Task": {
+  "turtleForT1S4Task": {
     "markdown": "Fill in the table: Which value does `i` have in each pass, and how many steps have been drawn after it?"
   },
-  "turtleForT2S5RowHeader": "Pass",
-  "turtleForT2S5Row0": "1st",
-  "turtleForT2S5Row1": "2nd",
-  "turtleForT2S5Row2": "3rd",
-  "turtleForT2S5Row3": "last",
-  "turtleForT2S5Column0": {
-    "markdown": "`i` in this pass"
-  },
-  "turtleForT2S5Column1": "steps drawn",
-  "turtleForT2S5Hint0": {
+  "turtleForT1S4Hint0": {
     "markdown": "Think about how the value of `i` changes after each pass of the loop."
   },
-  "turtleForT2S5Hint1": "Remember that the loop starts at 0 and ends at 9.",
-  "turtleForT3Title": "Change the code",
-  "turtleForT3S0Task": {
+  "turtleForT1S4Hint1": "Remember that the loop starts at 0 and ends at 9.",
+  "turtleForT1S4RowHeader": "Pass",
+  "turtleForT1S4Row0": "1st",
+  "turtleForT1S4Row1": "2nd",
+  "turtleForT1S4Row2": "3rd",
+  "turtleForT1S4Row3": "last",
+  "turtleForT1S4Column0": {
+    "markdown": "`i` in this pass"
+  },
+  "turtleForT1S4Column1": "steps drawn",
+  "turtleForT2Title": "Change the code",
+  "turtleForT2S0Task": {
     "markdown": "Describe the effects on the graphical output if the value in the function `range` in line 6 is changed from `10` to `5`."
   },
-  "turtleForT3S0Hint0": "Think about how changing the end value affects the number of shapes drawn.",
-  "turtleForT3S1Task": "Adapt the code so that the loop in line 6 runs only twice, and then run the code to check your prediction.",
-  "turtleForT3S1Hint0": {
+  "turtleForT2S0Hint0": "Think about how changing the end value affects the number of shapes drawn.",
+  "turtleForT2S1Task": "Adapt the code so that the loop in line 6 runs only twice, and then run the code to check your prediction.",
+  "turtleForT2S1Hint0": {
     "markdown": "Change a value in the function `range` in line 6."
   },
-  "turtleForT3S1Hint1": "Run the code again to check the graphical output.",
-  "turtleForT3S2Task": {
-    "markdown": "Make a guess how the graphical output changes if the function `range(10)` in line 6 is changed to `range(5,10)`."
+  "turtleForT2S1Hint1": "Run the code again to check the graphical output.",
+  "turtleForT2S2Task": {
+    "markdown": "Here line 6 says `range(5,10)` instead of `range(10)`. Make a guess how the graphical output changes, then run the code."
   },
-  "turtleForT3S2Hint0": {
+  "turtleForT2S2Hint0": {
     "markdown": "Think about which values the variable `i` takes with `range(5,10)`, how often the loop runs as a result and which numbers `turtle.write(i)` writes."
   },
-  "turtleForT3S3Task": "Make the previous change and check your prediction by running the code. Then describe whether your prediction was correct or why the result differs.",
-  "turtleForT3S3Phrasing": {
-    "markdown": "- My prediction was correct because ...\n- My prediction was not correct because ..."
-  },
-  "turtleForT3S4Task": "Adapt the code so that the numbering of the steps starts at 3 on the first step and ends at 8.",
-  "turtleForT3S4Hint0": {
+  "turtleForT2S3Task": "Adapt the code so that the numbering of the steps starts at 3 on the first step and ends at 8.",
+  "turtleForT2S3Hint0": {
     "markdown": "Adjust the function `range` in line 6 accordingly."
   },
-  "turtleForT3S5Task": "Change the original code so that the steps are drawn descending. Again, ten steps are to be drawn, numbered in ascending order.",
-  "turtleForT3S5Hint0": "You can change the directions of the movement commands to draw the steps downwards.",
-  "turtleForT3S5Hint1": "So that the numbers stay visible, it makes sense to let the turtle move forward first, then write the text and only then turn.",
-  "turtleForT3S6Task": {
+  "turtleForT2S4Task": "Change the original code so that the steps are drawn descending. Again, ten steps are to be drawn, numbered in ascending order.",
+  "turtleForT2S4Hint0": "You can change the directions of the movement commands to draw the steps downwards.",
+  "turtleForT2S4Hint1": "So that the numbers stay visible, it makes sense to let the turtle move forward first, then write the text and only then turn.",
+  "turtleForT2S5Task": {
     "markdown": "(Extra task) Change the original code so that the steps are not only drawn descending but also labelled in descending order. For this you must give a third parameter in the `range` function that determines the step size."
   },
-  "turtleForT3S6Hint0": {
+  "turtleForT2S5Hint0": {
     "markdown": "The default step size in the `range` function is 1. Think about how you have to change the value so that it counts down instead of up."
   },
-  "turtleForT3S6Hint1": {
+  "turtleForT2S5Hint1": {
     "markdown": "One possible solution is to give a negative value as the third parameter of the `range` function."
   },
-  "turtleForT3S6Hint2": {
+  "turtleForT2S5Hint2": {
     "markdown": "Example: `range(10, 0, -1)` counts down from 10 to 1."
   },
-  "turtleForT4Title": "Write new code",
-  "turtleForT4S0Task": {
+  "turtleForT3Title": "Write new code",
+  "turtleForT3S0Task": {
     "markdown": "Write code that draws a square using a `for` loop. The square is to be drawn in blue, with a side length of 100 and a pen size of 2."
   },
-  "turtleForT4S0Hint0": {
+  "turtleForT3S0Hint0": {
     "markdown": "Use your solutions with the `while` loop from the previous worksheets as a template."
   },
-  "turtleForT4S1Task": {
+  "turtleForT3S1Task": {
     "markdown": "Write code that uses a `for` loop to draw the ever-growing square spiral of the target, in the colour `magenta`. The first side is 10 pixels long, each further side 10 pixels longer and the longest 210 pixels long. Use the hints below the task to be given parts of the solution."
   },
-  "turtleForT4S1Hint0": {
+  "turtleForT3S1Hint0": {
     "markdown": "Give the `range` function three parameters: the start value (10), the end value (220) and the step size (10)."
   },
-  "turtleForT4S1Hint1": "Inside the loop, the turtle should always turn 90 degrees to the right.",
-  "turtleForT4S1Hint2": "Inside the loop, the turtle should move forward by the current side length.",
-  "turtleForT4S1Hint3": {
+  "turtleForT3S1Hint1": "Inside the loop, the turtle should always turn 90 degrees to the right.",
+  "turtleForT3S1Hint2": "Inside the loop, the turtle should move forward by the current side length.",
+  "turtleForT3S1Hint3": {
     "markdown": "The current side length can be represented by the variable `i`."
   },
-  "turtleForT4S1Hint4": {
+  "turtleForT3S1Hint4": {
     "markdown": "A possible start of the code could look like this:\n\n```python\nimport turtle\n\nturtle.pencolor(\"magenta\")\nturtle.pensize(2)\n\nfor i in range(10, 220, 10):\n    # The turtle's movement commands go here\n```"
   },
   "turtleVerzweigungenTitle": "When code should not always apply: branches and conditions",
@@ -716,7 +700,7 @@
   "turtleVerzweigungenHelper4Text": {
     "markdown": "This is the condition that checks whether `i` is an even number. If it is, the following code block is run. The percent sign `%` stands for the modulo operator, which calculates the remainder of a division. In this case it checks whether the remainder of dividing `i` by `2` equals `0`."
   },
-  "turtleVerzweigungenT0Title": "Describe the code",
+  "turtleVerzweigungenT0Title": "Describe and run the code",
   "turtleVerzweigungenT0Description": {
     "markdown": "In this task you analyse the code and understand what it does. Then you predict the code's output. **Do not run the code yet**; try to work out the output just by reading the code."
   },
@@ -726,173 +710,160 @@
   "turtleVerzweigungenT0S0Hint2": {
     "markdown": "Pay particular attention to the loop and to how the condition in line 8 sets the pen colour in each pass."
   },
-  "turtleVerzweigungenT1Title": "Run the code",
-  "turtleVerzweigungenT1S0Task": "Run the code in “Describe the code”.",
-  "turtleVerzweigungenT1S1Task": "Compare the result with your prediction and explain whether and why your prediction was correct, or why the result differs.",
-  "turtleVerzweigungenT2Title": "Analyse the code",
-  "turtleVerzweigungenT2S0Task": "State how many times the loop in line 7 repeats.",
-  "turtleVerzweigungenT2S0Hint0": {
+  "turtleVerzweigungenT0S1Task": "Compare the result with your prediction and explain whether and why your prediction was correct, or why the result differs.",
+  "turtleVerzweigungenT1Title": "Analyse the code",
+  "turtleVerzweigungenT1S0Task": "State how many times the loop in line 7 repeats.",
+  "turtleVerzweigungenT1S0Hint0": {
     "markdown": "Look at the function `range()` in the loop and think about how many numbers it creates."
   },
-  "turtleVerzweigungenT2S0Hint1": {
+  "turtleVerzweigungenT1S0Hint1": {
     "markdown": "The loop starts at 0 and ends at the number before the number given in `range()`."
   },
-  "turtleVerzweigungenT2S0Explanation": {
+  "turtleVerzweigungenT1S0Explanation": {
     "markdown": "The loop in line 6 runs exactly ten times. This is determined by the function `range(10)`, which creates a sequence of numbers from 0 to 9, ten numbers in total."
   },
-  "turtleVerzweigungenT2S1Task": {
+  "turtleVerzweigungenT1S1Task": {
     "markdown": "Describe what the condition in line 8 checks – that is, when the following code runs. The condition checks whether the variable `i` ..."
   },
-  "turtleVerzweigungenT2S1Hint0": {
+  "turtleVerzweigungenT1S1Hint0": {
     "markdown": "The modulo operator `%` returns the remainder of a division."
   },
-  "turtleVerzweigungenT2S1Hint1": {
+  "turtleVerzweigungenT1S1Hint1": {
     "markdown": "The expression `i % 2 == 0` checks whether `i` is divisible by `2` without leaving a remainder."
   },
-  "turtleVerzweigungenT2S1Hint2": {
+  "turtleVerzweigungenT1S1Hint2": {
     "markdown": "Example: `4 % 2 == 0` is true because 4 is divisible by 2, while `5 % 2 == 0` is false because 5 leaves a remainder of 1 when divided by 2."
   },
-  "turtleVerzweigungenT2S1Option0": "is greater than 2.",
-  "turtleVerzweigungenT2S1Explanation0": {
+  "turtleVerzweigungenT1S1Option0": "is greater than 2.",
+  "turtleVerzweigungenT1S1Option1": "is less than 2.",
+  "turtleVerzweigungenT1S1Option2": "is an even number.",
+  "turtleVerzweigungenT1S1Option3": "is an odd number.",
+  "turtleVerzweigungenT1S1Explanation0": {
     "markdown": "The condition `i % 2 == 0` does not compare `i` with `2`. Look at what the operator `%` calculates."
   },
-  "turtleVerzweigungenT2S1Option1": "is less than 2.",
-  "turtleVerzweigungenT2S1Explanation1": {
+  "turtleVerzweigungenT1S1Explanation1": {
     "markdown": "The condition `i % 2 == 0` does not compare `i` with `2`. Look at what the operator `%` calculates."
   },
-  "turtleVerzweigungenT2S1Option2": "is an even number.",
-  "turtleVerzweigungenT2S1Explanation2": {
+  "turtleVerzweigungenT1S1Explanation2": {
     "markdown": "The condition in line 8 checks whether the variable `i` is an even number. This is done by the expression `i % 2 == 0`, which uses the modulo operator to check whether the remainder of dividing `i` by `2` equals `0`."
   },
-  "turtleVerzweigungenT2S1Option3": "is an odd number.",
-  "turtleVerzweigungenT2S1Explanation3": {
+  "turtleVerzweigungenT1S1Explanation3": {
     "markdown": "Almost: the condition checks the remainder of dividing `i` by `2`. Think about for which numbers this remainder is `0`."
   },
-  "turtleVerzweigungenT2S2Task": {
+  "turtleVerzweigungenT1S2Task": {
     "markdown": "State which kind of value can be passed in the brackets of the function `turtle.goto()` in line 3."
   },
-  "turtleVerzweigungenT2S2Hint0": "Think about what can be given with two values in a coordinate system.",
-  "turtleVerzweigungenT2S2Hint1": "The turtle moves in a two-dimensional space, as in a coordinate system.",
-  "turtleVerzweigungenT2S2Explanation": {
+  "turtleVerzweigungenT1S2Hint0": "Think about what can be given with two values in a coordinate system.",
+  "turtleVerzweigungenT1S2Hint1": "The turtle moves in a two-dimensional space, as in a coordinate system.",
+  "turtleVerzweigungenT1S2Explanation": {
     "markdown": "In the brackets of the function `turtle.goto` in line 3, the coordinates (x and y value) can be passed. These values state the position the turtle is to move to."
   },
-  "turtleVerzweigungenT2S3Task": {
+  "turtleVerzweigungenT1S3Task": {
     "markdown": "Give the name of the concept that follows an `if` statement in line 8 so that certain code runs only under certain conditions."
   },
-  "turtleVerzweigungenT2S3Hint0": "Read the introductory text at the beginning of the worksheet again.",
-  "turtleVerzweigungenT2S3Explanation": {
+  "turtleVerzweigungenT1S3Hint0": "Read the introductory text at the beginning of the worksheet again.",
+  "turtleVerzweigungenT1S3Explanation": {
     "markdown": "An `if` statement is followed by a condition that checks whether the following code should run or not. If the condition is true, the indented code below the `if` statement is run."
   },
-  "turtleVerzweigungenT2S4Task": "Give the name of the operator used in the condition in line 8 to calculate the remainder of a division.",
-  "turtleVerzweigungenT2S4Hint0": "Read the further explanations of the code at the beginning of the worksheet again.",
-  "turtleVerzweigungenT2S4Explanation": {
+  "turtleVerzweigungenT1S4Task": "Give the name of the operator used in the condition in line 8 to calculate the remainder of a division.",
+  "turtleVerzweigungenT1S4Hint0": "Read the further explanations of the code at the beginning of the worksheet again.",
+  "turtleVerzweigungenT1S4Explanation": {
     "markdown": "The operator used in the condition in line 8 to calculate the remainder of a division is the modulo operator. In Python, this operator is written as the percent sign `%`."
   },
-  "turtleVerzweigungenT2S5Task": "Explain in which cases the code in line 11 runs.",
-  "turtleVerzweigungenT2S5Phrasing": {
+  "turtleVerzweigungenT1S5Task": "Explain in which cases the code in line 11 runs.",
+  "turtleVerzweigungenT1S5Phrasing": {
     "markdown": "- The code in line 11 only runs if ...\n- This is made possible by the keyword ... in line ..."
   },
-  "turtleVerzweigungenT2S5Hint0": "Think about under which conditions the code above it runs.",
-  "turtleVerzweigungenT2S5Hint1": {
+  "turtleVerzweigungenT1S5Hint0": "Think about under which conditions the code above it runs.",
+  "turtleVerzweigungenT1S5Hint1": {
     "markdown": "Remember that the code in line 11 is indented under the `else` statement."
   },
-  "turtleVerzweigungenT2S5Hint2": {
+  "turtleVerzweigungenT1S5Hint2": {
     "markdown": "What could the keyword `else` stand for?"
   },
-  "turtleVerzweigungenT2S6Task": "Make a guess what would happen if the code in lines 10 and 11 is removed.",
-  "turtleVerzweigungenT2S6Phrasing": {
+  "turtleVerzweigungenT1S6Task": "Make a guess what would happen if the code in lines 10 and 11 is removed.",
+  "turtleVerzweigungenT1S6Phrasing": {
     "markdown": "- If the code in lines 10 and 11 is removed, then ...\n- The graphical output would change because ..."
   },
-  "turtleVerzweigungenT2S6Hint0": "Think about when the code in line 9 runs and what happens in the other cases.",
-  "turtleVerzweigungenT2S6Hint1": "Is the colour in line 9 also changed for odd numbers?",
-  "turtleVerzweigungenT2S6Hint2": "Is the colour changed at all any more?",
-  "turtleVerzweigungenT3Title": "Change the code",
-  "turtleVerzweigungenT3S0Task": {
+  "turtleVerzweigungenT1S6Hint0": "Think about when the code in line 9 runs and what happens in the other cases.",
+  "turtleVerzweigungenT1S6Hint1": "Is the colour in line 9 also changed for odd numbers?",
+  "turtleVerzweigungenT1S6Hint2": "Is the colour changed at all any more?",
+  "turtleVerzweigungenT2Title": "Change the code",
+  "turtleVerzweigungenT2S0Task": {
     "markdown": "Adapt the code so that the turtle draws in red only if the value of `i` is divisible by 3. In all other cases the turtle is to draw in green."
   },
-  "turtleVerzweigungenT3S0Hint0": "Change a value in the condition.",
-  "turtleVerzweigungenT3S0Hint1": {
+  "turtleVerzweigungenT2S0Hint0": "Change a value in the condition.",
+  "turtleVerzweigungenT2S0Hint1": {
     "markdown": "You find the condition after the keyword `if`."
   },
-  "turtleVerzweigungenT3S0Hint2": {
+  "turtleVerzweigungenT2S0Hint2": {
     "markdown": "The modulo operator `%` can help you check whether a number is divisible by another number."
   },
-  "turtleVerzweigungenT3S1Task": {
-    "markdown": "Make a guess how the graphical output changes if the condition checks whether the value in the variable `i` is less than 5 instead of whether it is divisible by 2."
+  "turtleVerzweigungenT2S1Task": {
+    "markdown": "Here the condition checks whether the value in the variable `i` is less than 5 instead of whether it is divisible by 2. Make a guess how the graphical output changes, then run the code."
   },
-  "turtleVerzweigungenT3S1Phrasing": {
+  "turtleVerzweigungenT2S1Phrasing": {
     "markdown": "- My guess is that ...\n- I think that ...\n- For the first ... values of `i`, the colour will be ... because ..."
   },
-  "turtleVerzweigungenT3S1Hint0": {
+  "turtleVerzweigungenT2S1Hint0": {
     "markdown": "Think about which values the variable `i` takes during the loop."
   },
-  "turtleVerzweigungenT3S2Task": {
-    "markdown": "Adapt the code so that the condition checks whether the value in the variable `i` is less than 5."
-  },
-  "turtleVerzweigungenT3S2Hint0": "Change the code in the condition.",
-  "turtleVerzweigungenT3S2Hint1": {
-    "markdown": "You can check whether a number is less than 5 with the comparison operator `<`."
-  },
-  "turtleVerzweigungenT3S3Task": "Now run the code and check your prediction. Then describe whether your prediction was correct or why the result differs.",
-  "turtleVerzweigungenT3S3Phrasing": {
-    "markdown": "- My prediction was correct because ...\n- My prediction was not correct because ..."
-  },
-  "turtleVerzweigungenT3S4Task": {
+  "turtleVerzweigungenT2S2Task": {
     "markdown": "Change the original code so that red is used only if the value of the variable `i` is not divisible by two. *Note: There are explicitly several ways to achieve this. You find all variants in the hints.*"
   },
-  "turtleVerzweigungenT3S4Hint0": "Think about how you can change the condition to check the opposite of the original condition.",
-  "turtleVerzweigungenT3S4Hint1": {
+  "turtleVerzweigungenT2S2Hint0": "Think about how you can change the condition to check the opposite of the original condition.",
+  "turtleVerzweigungenT2S2Hint1": {
     "markdown": "One way is to use the inequality operator `!=`."
   },
-  "turtleVerzweigungenT3S4Hint2": {
+  "turtleVerzweigungenT2S2Hint2": {
     "markdown": "Another way is to put the operator `not` before the original condition."
   },
-  "turtleVerzweigungenT3S4Hint3": {
+  "turtleVerzweigungenT2S2Hint3": {
     "markdown": "A third way is to use the modulo operator `%` with the value 1."
   },
-  "turtleVerzweigungenT3S4Hint4": {
+  "turtleVerzweigungenT2S2Hint4": {
     "markdown": "A fourth way is to swap the statements under `if` and `else`."
   },
-  "turtleVerzweigungenT3S5Task": {
+  "turtleVerzweigungenT2S3Task": {
     "markdown": "Change the original code so that red is used only if the value of the variable `i` is divisible both by two and by three. You can combine several conditions with the operator `and`. *Example: If i is to be less than 10 and divisible by two, `if i < 10 and i % 2 == 0:`* can be used as the condition"
   },
-  "turtleVerzweigungenT3S5Hint0": "Think about how you can change the condition to include both divisibility checks.",
-  "turtleVerzweigungenT3S5Hint1": {
+  "turtleVerzweigungenT2S3Hint0": "Think about how you can change the condition to include both divisibility checks.",
+  "turtleVerzweigungenT2S3Hint1": {
     "markdown": "Use the logical operator `and` to combine both conditions."
   },
-  "turtleVerzweigungenT3S5Hint2": {
+  "turtleVerzweigungenT2S3Hint2": {
     "markdown": "The condition could look like this: `if i % ... == 0 and i % ... == 0:`"
   },
-  "turtleVerzweigungenT3S6Task": {
+  "turtleVerzweigungenT2S4Task": {
     "markdown": "Extend the original code so that the turtle draws in red for values of `i` divisible by two, in blue for values of `i` divisible by three and in green in all other cases."
   },
-  "turtleVerzweigungenT3S6Hint0": "Where in the code could you add another condition? When is the number definitely not divisible by two?",
-  "turtleVerzweigungenT3S6Hint1": {
+  "turtleVerzweigungenT2S4Hint0": "Where in the code could you add another condition? When is the number definitely not divisible by two?",
+  "turtleVerzweigungenT2S4Hint1": {
     "markdown": "Use another `if` statement inside the `else` statement."
   },
-  "turtleVerzweigungenT3S6Hint2": {
+  "turtleVerzweigungenT2S4Hint2": {
     "markdown": "Pay attention to the indentation when you add a new `if` statement."
   },
-  "turtleVerzweigungenT3S6Hint3": {
+  "turtleVerzweigungenT2S4Hint3": {
     "markdown": "The new condition could look like this: `if i % 3 == 0:`"
   },
-  "turtleVerzweigungenT4Title": "Write new code",
-  "turtleVerzweigungenT4S0Task": {
+  "turtleVerzweigungenT3Title": "Write new code",
+  "turtleVerzweigungenT3S0Task": {
     "markdown": "Write code that draws a square using a `for` loop. If `i` is even, the side is to be green, otherwise red. *Note: The editor already contains a starting point.*"
   },
-  "turtleVerzweigungenT4S0Hint0": {
+  "turtleVerzweigungenT3S0Hint0": {
     "markdown": "Add a condition to the starter code that checks whether `i` is even or odd."
   },
-  "turtleVerzweigungenT4S0Hint1": {
+  "turtleVerzweigungenT3S0Hint1": {
     "markdown": "Use the modulo operator `%` to check whether the number in the variable `i` is even or odd."
   },
-  "turtleVerzweigungenT4S1Task": "Write code that draws the spiral of the target using any loop. The first side is 10 pixels long and each further side 5 pixels longer, as long as it is shorter than 200 pixels. Sides below 100 pixels are to be blue, all others orange.",
-  "turtleVerzweigungenT4S1Hint0": "Use your solutions from the previous worksheets and add a branch to them.",
-  "turtleVerzweigungenT5Title": "Extra tasks: patterns of dots",
-  "turtleVerzweigungenT5S0Task": {
+  "turtleVerzweigungenT3S1Task": "Write code that draws the spiral of the target using any loop. The first side is 10 pixels long and each further side 5 pixels longer, as long as it is shorter than 200 pixels. Sides below 100 pixels are to be blue, all others orange.",
+  "turtleVerzweigungenT3S1Hint0": "Use your solutions from the previous worksheets and add a branch to them.",
+  "turtleVerzweigungenT4Title": "Extra tasks: patterns of dots",
+  "turtleVerzweigungenT4S0Task": {
     "markdown": "Write code that draws random dots similar to the picture. Each dot is to be green if the sum of its x and y coordinates is less than 0, and red otherwise. Use the library `from random import *` and the function `randint()` as well as a simple for loop. *Note: The editor already contains a starting point.*"
   },
-  "turtleVerzweigungenT5S0Image": {
+  "turtleVerzweigungenT4S0Image": {
     "image": "primmPython/turtle-ifelse-zufallspunkte.png",
     "caption": "Several randomly placed dots. The lower left dots are green, the upper right ones red",
     "copyright": {
@@ -900,10 +871,10 @@
       "author": "Maximilian Droste"
     }
   },
-  "turtleVerzweigungenT5S1Task": {
+  "turtleVerzweigungenT4S1Task": {
     "markdown": "Write code that draws the green and red dots of the target. Use two nested `for` loops and a branch. *Note: The editor already contains a starting point.*"
   },
-  "turtleVerzweigungenT5S1Hint0": {
+  "turtleVerzweigungenT4S1Hint0": {
     "markdown": "Add a condition to the starter code that checks whether `i` is greater than `j`."
   },
   "verzweigungenTitle": "When there is more than one option: complex branches in Python",

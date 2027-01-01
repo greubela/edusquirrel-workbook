@@ -20,7 +20,7 @@ object PrimmPythonCourse {
           PrimmSubtask(PrimmAnswer.Choice(4, Seq(2), Set(0, 1, 2, 3)), phrasing = false, hints = 0),
           PrimmSubtask(PrimmAnswer.Number(42), phrasing = false, hints = 0))),
         PrimmTask(description = false, helpers = 0, Seq(
-          PrimmSubtask(PrimmAnswer.Instruction(runsProgram = true), phrasing = false, hints = 0),
+          PrimmSubtask(PrimmAnswer.Run, phrasing = false, hints = 0),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0, sharedHints = comparePrediction))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 4),
@@ -29,7 +29,7 @@ object PrimmPythonCourse {
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 1),
           PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 1),
-          PrimmSubtask(PrimmAnswer.Instruction(runsProgram = true), phrasing = false, hints = 0),
+          PrimmSubtask(PrimmAnswer.Run, phrasing = false, hints = 0),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.Prints("difference", "5"))), phrasing = false, hints = 2),
@@ -41,9 +41,7 @@ object PrimmPythonCourse {
       val program = "import turtle\n\nturtle.pencolor(\"red\")\nturtle.forward(100)\nturtle.right(90)\nturtle.pencolor(\"blue\")\nturtle.forward(100)\nturtle.right(90)\nturtle.pencolor(\"green\")\nturtle.forward(100)\nturtle.right(90)\nturtle.pencolor(\"yellow\")\nturtle.forward(100)\nturtle.right(90)\n"
       PrimmSheet("turtleEinstieg", program, helpers = 4, Seq(
         PrimmTask(description = true, helpers = 0, Seq(
-          PrimmSubtask(PrimmAnswer.PredictedRun(), phrasing = true, hints = 2))),
-        PrimmTask(description = false, helpers = 0, Seq(
-          PrimmSubtask(PrimmAnswer.Instruction(runsProgram = false), phrasing = false, hints = 0),
+          PrimmSubtask(PrimmAnswer.PredictedRun(), phrasing = true, hints = 2),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0, sharedHints = comparePrediction))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Short, phrasing = false, hints = 1),
@@ -51,9 +49,8 @@ object PrimmPythonCourse {
           PrimmSubtask(PrimmAnswer.Short, phrasing = false, hints = 1),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 1))),
         PrimmTask(description = false, helpers = 0, Seq(
-          PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 1),
-          PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 1),
-          PrimmSubtask(PrimmAnswer.Instruction(runsProgram = true), phrasing = false, hints = 0))),
+          PrimmSubtask(PrimmAnswer.PredictedRun(changed = Some(program.replace("right(90)", "left(90)"))), phrasing = true, hints = 1),
+          PrimmSubtask(PrimmAnswer.PredictedRun(changed = Some(program.replace("right(90)", "right(45)"))), phrasing = true, hints = 1))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.polygon(100, Seq("yellow", "green", "blue", "red")))), phrasing = false, hints = 1),
           PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.polygon(100, Seq("red", "green", "blue")))), phrasing = false, hints = 1),
@@ -66,9 +63,7 @@ object PrimmPythonCourse {
       PrimmSheet("turtleWhile", program, helpers = 7, Seq(
         PrimmTask(description = true, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Choice(6, Seq(2), Set(0, 1, 2, 3, 4, 5)), phrasing = false, hints = 0),
-          PrimmSubtask(PrimmAnswer.PredictedRun(), phrasing = true, hints = 3))),
-        PrimmTask(description = false, helpers = 0, Seq(
-          PrimmSubtask(PrimmAnswer.Instruction(runsProgram = false), phrasing = false, hints = 0),
+          PrimmSubtask(PrimmAnswer.PredictedRun(), phrasing = true, hints = 3),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0, sharedHints = comparePrediction))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Short, phrasing = false, hints = 2),
@@ -78,8 +73,7 @@ object PrimmPythonCourse {
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 2),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 2),
-          PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 1),
-          PrimmSubtask(PrimmAnswer.Instruction(runsProgram = true), phrasing = false, hints = 0),
+          PrimmSubtask(PrimmAnswer.PredictedRun(changed = Some(program.replace("+ 2", "+ 10"))), phrasing = false, hints = 1),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 2),
           PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.Draws("import turtle\n\nturtle.pencolor(\"blue\")\n\nlaenge = 199\nwhile laenge > 3:\n    turtle.forward(laenge)\n    turtle.right(90)\n    laenge = laenge - 2\n"))), phrasing = false, hints = 3))),
         PrimmTask(description = false, helpers = 0, Seq(
@@ -93,13 +87,10 @@ object PrimmPythonCourse {
       PrimmSheet("turtleFor", program, helpers = 7, Seq(
         PrimmTask(description = true, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Number(10), phrasing = false, hints = 2),
-          PrimmSubtask(PrimmAnswer.PredictedRun(), phrasing = true, hints = 3))),
-        PrimmTask(description = false, helpers = 0, Seq(
-          PrimmSubtask(PrimmAnswer.Instruction(runsProgram = false), phrasing = false, hints = 0),
+          PrimmSubtask(PrimmAnswer.PredictedRun(), phrasing = true, hints = 3),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0, sharedHints = comparePrediction))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Short, phrasing = false, hints = 2),
-          PrimmSubtask(PrimmAnswer.Short, phrasing = false, hints = 1),
           PrimmSubtask(PrimmAnswer.Number(0), phrasing = false, hints = 1),
           PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 2),
           PrimmSubtask(PrimmAnswer.Number(9), phrasing = false, hints = 1),
@@ -107,8 +98,7 @@ object PrimmPythonCourse {
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 1),
           PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.Draws(program.replace("range(10)", "range(2)")))), phrasing = false, hints = 2),
-          PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 1),
-          PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 0),
+          PrimmSubtask(PrimmAnswer.PredictedRun(changed = Some(program.replace("range(10)", "range(5,10)"))), phrasing = false, hints = 1),
           PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 1),
           PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.Draws("import turtle\n\nturtle.pencolor(\"red\")\nturtle.pensize(3)\n\nfor i in range(10):\n    turtle.forward(15)\n    turtle.write(i)\n    turtle.right(90)\n    turtle.forward(15)\n    turtle.left(90)\n"))), phrasing = false, hints = 2),
           PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 3))),
@@ -120,9 +110,7 @@ object PrimmPythonCourse {
       val program = "import turtle\nturtle.penup()\nturtle.goto(-200, -200)\nturtle.pensize(5)\nturtle.pendown()\n\nfor i in range(10):\n    if i % 2 == 0:\n        turtle.pencolor(\"red\")\n    else:\n        turtle.pencolor(\"green\")\n\n    turtle.forward(40)\n    turtle.left(90)\n    turtle.forward(40)\n    turtle.right(90)\n"
       PrimmSheet("turtleVerzweigungen", program, helpers = 5, Seq(
         PrimmTask(description = true, helpers = 0, Seq(
-          PrimmSubtask(PrimmAnswer.PredictedRun(Seq(program.replace("i % 2 == 0", "i < 5"), program, program.replace("i % 2 == 0", "i < 10"))), phrasing = false, hints = 3))),
-        PrimmTask(description = false, helpers = 0, Seq(
-          PrimmSubtask(PrimmAnswer.Instruction(runsProgram = false), phrasing = false, hints = 0),
+          PrimmSubtask(PrimmAnswer.PredictedRun(Seq(program.replace("i % 2 == 0", "i < 5"), program, program.replace("i % 2 == 0", "i < 10"))), phrasing = false, hints = 3),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0, sharedHints = comparePrediction))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Number(10), phrasing = false, hints = 2),
@@ -134,9 +122,7 @@ object PrimmPythonCourse {
           PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 3))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.Draws(program.replace("i % 2 == 0", "i % 3 == 0")))), phrasing = false, hints = 3),
-          PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 1),
-          PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.Draws(program.replace("i % 2 == 0", "i < 5")))), phrasing = false, hints = 2),
-          PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 0),
+          PrimmSubtask(PrimmAnswer.PredictedRun(changed = Some(program.replace("i % 2 == 0", "i < 5"))), phrasing = true, hints = 1),
           PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.Draws(program.replace("i % 2 == 0", "i % 2 != 0")))), phrasing = false, hints = 5),
           PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.Draws(program.replace("i % 2 == 0", "i % 2 == 0 and i % 3 == 0")))), phrasing = false, hints = 3),
           PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.Draws(program.replace("    else:\n", "    elif i % 3 == 0:\n        turtle.pencolor(\"blue\")\n    else:\n")))), phrasing = false, hints = 4))),
@@ -154,7 +140,7 @@ object PrimmPythonCourse {
           PrimmSubtask(PrimmAnswer.Choice(3, Seq(1), Set(0, 1, 2)), phrasing = false, hints = 0),
           PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 0))),
         PrimmTask(description = false, helpers = 0, Seq(
-          PrimmSubtask(PrimmAnswer.Instruction(runsProgram = true), phrasing = false, hints = 0),
+          PrimmSubtask(PrimmAnswer.Run, phrasing = false, hints = 0),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0, sharedHints = comparePrediction))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Short, phrasing = false, hints = 1),
@@ -186,7 +172,7 @@ object PrimmPythonCourse {
           PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 0),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 2))),
         PrimmTask(description = false, helpers = 0, Seq(
-          PrimmSubtask(PrimmAnswer.Instruction(runsProgram = true), phrasing = false, hints = 0),
+          PrimmSubtask(PrimmAnswer.Run, phrasing = false, hints = 0),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0, sharedHints = comparePrediction))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Short, phrasing = false, hints = 1),
@@ -217,7 +203,7 @@ object PrimmPythonCourse {
             PrimmAnswer.printedList(24, 30, 28, 18, 26), AcceptedAnswer.spellings("29"), PrimmAnswer.printedList(24, 30, 28, 18, 26)).map(Seq(_))),
             phrasing = false, hints = 1))),
         PrimmTask(description = false, helpers = 0, Seq(
-          PrimmSubtask(PrimmAnswer.Instruction(runsProgram = true), phrasing = false, hints = 0),
+          PrimmSubtask(PrimmAnswer.Run, phrasing = false, hints = 0),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0, sharedHints = comparePrediction))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Short, phrasing = false, hints = 1),

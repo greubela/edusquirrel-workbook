@@ -31,8 +31,9 @@ import it.evadid.workbook.elements.display.CollapsibleInstructionElement
   * [[PrimmPythonCourse]] and [[PrimmPythonExamples]] hold their structure and each edition's language map its texts, all maintained
   * here; see [the migration notes](docs/project/digital-workbook-migration.md).
   *
-  * Everything stands in a box: a worksheet shows its introduction and, in two columns, its program and the explanations
-  * of its parts in text boxes, then its tasks in PRIMM order in task boxes. Running code happens in the embedded editor, starting
+  * Everything stands in an exercise container, which gives the worksheet its structure: its introduction, its program
+  * (in two columns with softer titles of their own, the program text and the explanations of its parts), then its tasks
+  * in PRIMM order. Running code happens in the embedded editor, starting
   * from the worksheet's program; programming tasks offer the editor's AI hints. Beside the program, the line shows the
   * turtle drawing on turtle worksheets and the console on the others. Max's staged hints of a text or choice task are
   * its hint cards, shown one after another. Element IDs follow the worksheet stem and the task and subtask positions
@@ -60,20 +61,21 @@ case class CreatePrimmPythonWorkbook(edition: PrimmEdition) extends WorkbookFact
 
   override def createWorkbook: Workbook = workbook(key("workbookTitle"),
     WorkbookSection.titled(ElementId("primm-overview"), key("overviewSection"),
-      List(LabeledWorkbookElement.text(ElementId("primm-overview-box"), key("overviewSection"), key("overviewText"), HintLabel))) +:
+      List(ExerciseContainer(ElementId("primm-overview-box"), key("overviewSection"), List(text("overviewText"))))) +:
       edition.sheets.map(sheetSection), User("Maximilian Droste", UserId("author-primm-python-maximilian-droste"), ""))
 
   private def sheetSection(sheet: PrimmSheet): WorkbookSection = {
     val stem = sheet.stem
-    val introduction = LabeledWorkbookElement.group(ElementId(s"primm-${nameFromKey(stem)}-introduction-box"), key("introductionTitle"), HintLabel, List(
+    val introduction = ExerciseContainer(ElementId(s"primm-${nameFromKey(stem)}-introduction-box"), key("introductionTitle"), List(
       text(s"${stem}Description"),
       ContentDisplay.text(ElementId(s"primm-$stem-image"), key(s"${stem}Image"))))
     val p = s"primm-${nameFromKey(stem)}-program"
-    val program = ColumnPanel(ElementId(s"$p-columns"), Seq(
-      LabeledWorkbookElement.group(ElementId(s"$p-box"), key("programTitle"), TermLabel,
-        Option.when(sheet.programIntro)(text(s"${stem}ProgramIntro")).toList :+ text(s"${stem}Program")),
+    val columns = ColumnPanel(ElementId(s"$p-columns"), Seq(
+      LabeledWorkbookElement.group(ElementId(s"$p-text-box"), key("programTextTitle"), TermLabel, List(text(s"${stem}Program"))),
       LabeledWorkbookElement.group(ElementId(s"$p-helpers-box"), key("codeHelpersTitle"), HintLabel,
         List.tabulate(sheet.helpers)(index => collapsible(s"${stem}Helper${index}Title", s"${stem}Helper${index}Text")))))
+    val program = ExerciseContainer(ElementId(s"$p-box"), key("programTitle"),
+      Option.when(sheet.programIntro)(text(s"${stem}ProgramIntro")).toList :+ columns)
     val tasks = sheet.tasks.zipWithIndex.map((task, index) => taskContainer(sheet, task, index))
     WorkbookSection.titled(ElementId(s"primm-$stem"), key(s"${stem}Title"), introduction +: program +: tasks)
   }
@@ -94,11 +96,12 @@ case class CreatePrimmPythonWorkbook(edition: PrimmEdition) extends WorkbookFact
     val image = Option.when(subtask.image)(text(s"${s}Image")).toList
     val taskText = text(s"${s}Task") :: image
     subtask.answer match {
-      case PrimmAnswer.Instruction(runsProgram) => taskText ++ Option.when(runsProgram)(editor(sheet, id, sheet.program, None, Nil, Nil, sheet.lines))
-      case PrimmAnswer.PredictedRun(drawings) =>
-        val run = ElementId(s"primm-${sheet.stem}-t1-s0-run")
-        taskText :+ (if drawings.isEmpty then PredictRunInteraction.withTextPrediction(run, program(sheet.program), ElementId(id), hints)
-        else PredictRunInteraction.withDrawingChoice(run, program(sheet.program), ElementId(s"$id-choice"), drawings.map(program), hints))
+      case PrimmAnswer.Run => taskText :+ editor(sheet, id, sheet.program, None, Nil, Nil, sheet.lines)
+      case PrimmAnswer.PredictedRun(drawings, changed) =>
+        val run = ElementId(s"$id-run")
+        val predicted = program(changed.getOrElse(sheet.program))
+        taskText :+ (if drawings.isEmpty then PredictRunInteraction.withTextPrediction(run, predicted, ElementId(id), hints)
+        else PredictRunInteraction.withDrawingChoice(run, predicted, ElementId(s"$id-choice"), drawings.map(program), hints))
       case PrimmAnswer.Text => taskText :+ TextInteraction(ElementId(id), hintCards = hints)
       case PrimmAnswer.Number(value) =>
         taskText :+ NumberInteraction(ElementId(id), if value.isWhole then NumberMode.Integer else NumberMode.Decimal,
@@ -180,7 +183,7 @@ object CreatePrimmPythonWorkbook {
       lines: Seq[String] = Nil) {
     /** Whether the sheet covers what its program does until it is predicted. */
     def predictsRun: Boolean = tasks.exists(_.subtasks.exists(_.answer match {
-      case PrimmAnswer.PredictedRun(_) => true
+      case PrimmAnswer.PredictedRun(_, None) => true
       case _ => false
     }))
 
@@ -199,12 +202,11 @@ object CreatePrimmPythonWorkbook {
       sharedHints: Seq[String] = Nil)
 
   enum PrimmAnswer {
-    /** Text only; the editor follows where it asks to run code. */
-    case Instruction(runsProgram: Boolean)
-    /** Predicts what the sheet's turtle program draws, in words or, with `drawings`, by picking among what these
-      * programs (its own among them) draw, then runs it ([[PredictRunInteraction]]), once per
-      * sheet. The run is saved under the task that compares both. */
-    case PredictedRun(drawings: Seq[String] = Nil)
+    /** Runs the sheet's program in the editor. */
+    case Run
+    /** Predicts what the sheet's turtle program, or its version `changed`, draws, in words or, with `drawings`, by
+      * picking among what these programs (its own among them) draw, then runs it ([[PredictRunInteraction]]). */
+    case PredictedRun(drawings: Seq[String] = Nil, changed: Option[String] = None)
     case Text
     /** A number field ([[NumberInteraction]]), whole unless `value` is not, explained by `<key>Explanation`
       * once it is right. */

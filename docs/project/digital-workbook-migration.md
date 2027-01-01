@@ -69,7 +69,7 @@ investigate, modify, make, optional extra tasks), each split into subtasks with 
 
 | Answer type | Course / examples | Behaviour | Platform | Migration |
 | --- | --- | --- | --- | --- |
-| `none` | 25 / 4 | Instruction, mostly "run it in Thonny" | Display elements | Run in the embedded editor instead; the turtle sheets' first run covers its drawing until it is predicted (`PredictRunInteraction`) |
+| `none` | 25 / 4 | Instruction, mostly "run it in Thonny" | Display elements | Run in the embedded editor instead; the turtle sheets' first run and its changed versions cover their drawing until it is predicted (`PredictRunInteraction`) |
 | `textShort`, `text`, `textLong` | 62 / 28 | Free text, ungraded | `TextInteraction`, with `llm` where LLM feedback is wanted | Supported |
 | `textShortCheckable` | 34 / 7 | One check: trimmed exact match against accepted answers, then locked, shows the answer | A number: `NumberInteraction` with a `TextCheck` (`AcceptedAnswer.Number`); a term: `TextInteraction` graded by the LLM | Supported; checked as often as wanted, the explanation only once right |
 | `multipleChoice` | 9 / 2 | One correct option, feedback per option | `WorkbookContentChoiceInteraction` (an option's `explanation`) | Supported |
@@ -105,8 +105,8 @@ section each. The workbook is maintained in the internal format alone: the Germa
 structure `PrimmPythonCourse` with the checks of the programming tasks, and the pictures in
 `workbookresources/primmPython/`; none of them reads the submodule. The English and Danish maps are translated by hand; program code, its names and outputs stay German.
 
-- Every element stands in a box: the sheet's introduction, its program (a `ColumnPanel` of the program text and the
-  explanations of its parts), then one box per task.
+- Every element stands in an `ExerciseContainer`: the sheet's introduction, its program (a `ColumnPanel` of the program
+  text and the explanations of its parts, each under the softer title of a `LabeledWorkbookElement`), then one per task.
 - Texts stay word for word, as Markdown, except where they did not fit their program; they address learners with
   "du" throughout. Task titles carry no number, since the workbook numbers its tasks; texts refer to a task of their
   sheet by its title. Every instruction to run code
@@ -132,6 +132,8 @@ structure `PrimmPythonCourse` with the checks of the programming tasks, and the 
   wait.
 - Max's "answer options" help makes the subtask a choice (`contentChoice`, several correct options allowed); a
   subtask that asks to run and compare becomes an instruction with an editor and a text for the comparison.
+  On the turtle sheets one predicted run replaces predicting, running and comparing across tasks: the comparison stands
+  below it in the first task, and a change to the program is predicted and run already made.
 - Not migrated: `03_Datentypen` and `07_Funktionen_Rechner` (not loaded by `index.htm`).
 
 ### Native PRIMM examples
