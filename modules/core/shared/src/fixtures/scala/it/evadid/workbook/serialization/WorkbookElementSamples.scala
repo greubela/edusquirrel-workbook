@@ -15,7 +15,7 @@ import it.evadid.core.datastructures.language.{AppLanguage, LanguageConfig}
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 
-import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.core.datastructures.language.{LanguageMapContentId, MessageText}
 import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.elements.display.{ContentDisplay, CollapsibleInstructionElement, WorkbookSubmissionElement}
 import it.evadid.workbook.interactions.basic.{LabeledCheckboxInteraction, NumberInteraction, TextInteraction}
@@ -31,6 +31,7 @@ import it.evadid.workbook.interactions.neuron.*
 import it.evadid.workbook.interactions.table.*
 import it.evadid.workbook.abstractions.grading.{AcceptedAnswer, BaseUnit, MeasureUnit, NumberBound, NumberMode, NumberUnit, SiPrefix}
 import it.evadid.workbook.interactions.predictRun.PredictRunInteraction
+import it.evadid.workbook.interactions.clustering.PointGroupsInteraction
 import it.evadid.workbook.interactions.imageMarks.ImageMarksInteraction
 import it.evadid.core.datastructures.geometry.{Bounds, Point}
 import it.evadid.workbook.interactions.flowChain.{FlowChainInteraction, FlowChainPart}
@@ -102,6 +103,7 @@ object WorkbookElementSamples {
         FlowChainPart.Fixed(WorkbookContent(content("flow/bank"))), FlowChainPart.Gap), List(content("flow/hint"))),
       ImageMarksInteraction(ElementId("image-marks"), content("marks/image"), Some(content("marks/question")),
         List(Bounds.fromPoints(Point(0.1, 0.2), Point(0.3, 0.7)))),
+      PointGroupsInteraction(ElementId("point-groups"), List(List(Point(1.5, 2.0), Point(2.0, 2.0)), List(Point(9.0, 7.0)))),
       BinaryPixelInteraction(ElementId("pixels"), content("pixels/title"), BinaryPixelImage.blank(1, 2),
         Some(BinaryPixelImage.fromRows(List("01"))),
         List(PixelThresholdProbe(content("pixels/probe"), List(PixelPosition(0, 1)), 1)),
@@ -120,8 +122,8 @@ object WorkbookElementSamples {
       workbook, section,
       ExerciseContainer(ElementId("container"), content("container/title"), List(input)),
       ExerciseSelection(ElementId("selection"), content("selection/title"), 1, List(
-        ExerciseSelection.Choice(content("selection/square"), ProgrammingExercise.recreateTurtleShape(ElementId("selection-square"), ProgrammingState.fromRaw("forward(10)", Python), ShapeTarget.Drawing(lineGraphic))),
-        ExerciseSelection.Choice(content("selection/free"), ProgrammingExercise.free(ElementId("selection-free"))))),
+        ExerciseSelection.Choice(MessageText.Entry(content("selection/square")), ProgrammingExercise.recreateTurtleShape(ElementId("selection-square"), ProgrammingState.fromRaw("forward(10)", Python), ShapeTarget.Drawing(lineGraphic))),
+        ExerciseSelection.Choice(MessageText.Entry(content("selection/free")), ProgrammingExercise.free(ElementId("selection-free"))))),
       LevelVariants(ElementId("levels"), List(LevelVariants.Variant(WorkbookLevel.Entry, image),
         LevelVariants.Variant(WorkbookLevel.Advanced, ExerciseContainer(ElementId("levels-advanced"), content("container/title"), List(input))))),
       LabeledWorkbookElement(ElementId("labeled"), input, WorkbookLabel(content("label/hint"), HintLabel)),
@@ -137,7 +139,7 @@ object WorkbookElementSamples {
       FindLineProgrammingExercise(ElementId("find-line"),
         ProgrammingState.fromRaw("forward(10)", Python, Set(KnownDependencies.turtle)), 0, Seq(SnapLanguage, Java, Python)),
       ProgrammingExercise.java(ElementId("java"), graders = ProgrammingGraders(List(ProgrammingUnitTestGrader(ProgrammingUnitTestGrader.SampleTestId, "assert False")), None), editorConfig = ProgrammingEditorConfig.java.copy(allowedDependencies = Set(KnownDependencies.fetchText).toSeq)),
-      ProgrammingExerciseStage(ElementId("java-stage"), ProgrammingExercise.java(ElementId("staged"), graders = ProgrammingGraders(List(ProgrammingUnitTestGrader(ProgrammingUnitTestGrader.SampleTestId, "assert False")), None)), content("exercise/stage"), Seq(ProgrammingUnitTestGrader.SampleTestId)),
+      ProgrammingExerciseStage(ElementId("java-stage"), ProgrammingExercise.java(ElementId("staged"), graders = ProgrammingGraders(List(ProgrammingUnitTestGrader(ProgrammingUnitTestGrader.SampleTestId, "assert False")), None)), content("exercise/stage"), Seq(ProgrammingUnitTestGrader.SampleTestId), Seq(ProgrammingExerciseStage.Detail(content("exercise/example-title"), content("exercise/example")))),
       ProgrammingExercise.sortList(ElementId("sort"), ProgrammingState.fromRaw("def sortiere(liste: list[int]):\n    pass", Python), "sortiere", Seq(3, 1, 2), Seq(Seq(2, 1), Seq()),
         SortingMethod.BubbleSort, Seq(Python), Seq(ProgramStructureGrader(ProgramStructureRequirement.UsesLoop, "sort-loop", content("test/loop"))),
         Some(content("exercise/sort")), Seq(KnownDependencies.fetchText)),

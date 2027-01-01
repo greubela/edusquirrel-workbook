@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.geometry.Point
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.datastructures.state.Loadable
 import it.evadid.homepage.control.model.FullInfo
-import it.evadid.homepage.webElements.basic.{HtmlTabElement, UiIcon}
+import it.evadid.homepage.webElements.basic.{DrawingPointer, HtmlTabElement, UiIcon}
 import it.evadid.homepage.webElements.editor.abstractions.Editor
 import it.evadid.homepage.webElements.editor.controls.EditorModes
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps.StepNavigator
@@ -22,7 +22,7 @@ final case class ClusterLabEditor(fullInfo: FullInfo, answer: Var[ClusterExperim
   private def t(label: LanguageMapContentId): Signal[String] = fullInfo.signals.textSignal(label)
 
   private val found = ClusterLabRun(answer.signal)
-  private val display = Var(ClusterPlot.Display())
+  private val display = Var(ClusterLabDisplay())
   private val tabs = ClusterLabTabs(fullInfo, answer, found, display)
 
   private val modes: EditorModes[ClusterLabMode] =
@@ -39,25 +39,34 @@ final case class ClusterLabEditor(fullInfo: FullInfo, answer: Var[ClusterExperim
     })
 
   /** A click on `data`: removes the point hit, else adds one there. */
-  private def togglePoint(data: ClusterData): ClusterPlot.Click = (at, perPixel) =>
-    answer.update(_.on(dataset = ClusterDataset.Own(data.toggled(at, 6 * perPixel))))
+  private def togglePoint(data: ClusterData)(click: DrawingPointer): Unit =
+    answer.update(_.on(dataset = ClusterDataset.Own(data.toggled(click.at, 6 * click.perPixel))))
 
   /** A click among the start `centers`: removes the centre hit, else adds one there; the centres are then chosen ones. */
-  private def toggleCenter(kMeans: ClusterAlgorithm.KMeans, centers: Seq[Point[Double]]): ClusterPlot.Click = (at, perPixel) =>
-    answer.update(_.copy(algorithm = kMeans.withCenterToggled(centers, at, 12 * perPixel)))
+  private def toggleCenter(kMeans: ClusterAlgorithm.KMeans, centers: Seq[Point[Double]])(click: DrawingPointer): Unit =
+    answer.update(_.copy(algorithm = kMeans.withCenterToggled(centers, click.at, 12 * click.perPixel)))
+
+  /** `drawing`, which shows `view`, where a click does what `clicked` says at the time. */
+  private def clickable(drawing: Signal[PointDrawing], view: ClusterView, clicked: Signal[Option[DrawingPointer => Unit]]): SvgElement =
+    PointPlot(drawing).amend(svg.cls("cluster-lab__plot--clickable") <-- clicked.map(_.nonEmpty),
+      onClick.compose(_.withCurrentValueOf(clicked)) --> ((event, click) => click.foreach(_(PointPlot.pointer(event, view)))))
 
   /** The data set with the part of it that shows, which stays in place while clicks change single points. */
   private def dataPlot: Element = {
     val viewed = found.data.scanLeft(_.map(data => (data, ClusterView.of(data.points))))((before, now) => now.map(data =>
       (data, before.toOption.fold(ClusterView.of(data.points))((old, view) => view.following(old.points, data.points)))))
-    withData(viewed)((data, view) => tabs.figure("data", ClusterPlot(data, view, Val(None), DistanceRule.Euclidean,
-      withCenters = false, display.signal, Val(Some(togglePoint(data))))))
+    withData(viewed)((data, view) => tabs.figure("data",
+      clickable(display.signal.map(_.drawing(data, view, None, None)), view, Val(Some(togglePoint(data))))))
   }
 
-  private def plot(run: ClusterRun, shown: Signal[Clustering], clicked: Signal[Option[ClusterPlot.Click]]): HtmlElement = {
+  private def plot(run: ClusterRun, shown: Signal[Clustering], clicked: Signal[Option[DrawingPointer => Unit]]): HtmlElement = {
     val centers = run.steps.headOption.toSeq.flatMap(_.centers)
-    tabs.figure("clustering", ClusterPlot(run.data, ClusterView.of(run.data.points ++ centers), shown.map(Some(_)), run.algorithm.distance,
-      withCenters = !run.algorithm.isInstanceOf[ClusterAlgorithm.Hierarchical], display.signal, clicked))
+    val view = ClusterView.of(run.data.points ++ centers)
+    val centersBy = run.algorithm match {
+      case kMeans: ClusterAlgorithm.KMeans => Some(kMeans.distance)
+      case _: ClusterAlgorithm.Hierarchical => None
+    }
+    tabs.figure("clustering", clickable(display.signal.combineWith(shown).map((display, found) => display.drawing(run.data, view, Some(found), centersBy)), view, clicked))
   }
 
   /** The algorithm step by step from its start, whose centres clicks choose in k-means. */

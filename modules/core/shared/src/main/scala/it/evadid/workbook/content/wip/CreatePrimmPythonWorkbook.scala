@@ -136,7 +136,7 @@ case class CreatePrimmPythonWorkbook(edition: PrimmEdition) extends WorkbookFact
       case stage: PrimmAnswer.Stage =>
         val exercise = shared(stage.program)
         val checks = sheet.stagesUntil(stage).flatMap(_.checks)
-        taskText :+ ProgrammingExerciseStage(ElementId(id), exercise, task, checks.map(grader(exercise.elementId.text, _).testId), hints)
+        taskText :+ ProgrammingExerciseStage(ElementId(id), exercise, task, checks.map(grader(exercise.elementId.text, _).testId), hintCards = hints)
     }
   }
 

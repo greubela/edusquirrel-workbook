@@ -1,13 +1,48 @@
 {
+  "introIronManTitle": "AWS in der Iron-Man-Szene",
+  "introSlaughterbotsTitle": "AWS im Kurzfilm „Slaughterbots“",
+  "introCompareTitle": "Die beiden Videos im Vergleich",
+  "introPositionTitle": "Deine erste Einschätzung",
+  "dataModelTitle": "Ein eigenes KI-Modell",
+  "dataTrainTitle": "Training und Test des Modells",
+  "dataFoolTitle": "Täuschungen und gute Trainingsdaten",
+  "dataScenariosTitle": "Folgen nicht repräsentativer Trainingsdaten",
+  "dataOverfittingTitle": "Trainingsverlauf und Overfitting",
+  "effectVideoTitle": "Was ein neuronales Netz ist",
+  "effectGreyscaleTitle": "Ein Netz für Graustufen",
+  "effectNeuronsTitle": "Die Bedeutung der Neuronen im Netz",
+  "effectErrorTitle": "Vom Fehler zum Training",
+  "effectDataTitle": "Epochen, Trainingsbilder und Testbilder",
+  "effectFactorsTitle": "Faktoren für die Effektivität eines AWS",
+  "effectFlagsTitle": "Verrauschte Flaggen (Zusatzaufgabe)",
+  "transparencyReasonsTitle": "Gründe für eine Klassifikation",
+  "transparencyWrongTitle": "Richtig erkannt, falscher Grund",
+  "transparencyHansTitle": "Der Kluge Hans",
+  "transparencyFacesTitle": "Clever-Hans-Tricks und Stereotype",
+  "transparencyLearningTitle": "Clever Hans und Overfitting im Lernprozess",
+  "transparencyDroneTitle": "Der Nutzen transparenter Gründe",
+  "neutralityProposalBoxTitle": "Dein Vorschlag für ein neutrales AWS",
+  "neutralityTroopsBoxTitle": "Die US-Truppen im 2. Golfkrieg",
+  "neutralityContradictionsBoxTitle": "Zwei widersprüchliche Darstellungen",
+  "neutralityCompareTitle": "Soldat(inn)en und dein AWS im Vergleich",
+  "neutralityPositionTitle": "Ist dein AWS neutraler?",
+  "situationProcedureTitle": "Das weitere Vorgehen des AWS",
+  "situationSaliencyTitle": "Was das AWS sieht",
+  "situationFactsTitle": "Was die Bodentruppen erkennen müssen",
+  "situationEmotionsTitle": "Die Rolle von Emotionen",
+  "situationIsotropyProblemTitle": "Isotropie als Problem für das AWS",
+  "situationCompareTitle": "Situationsverständnis im Vergleich",
+  "situationImprovedBoxTitle": "Dein verbesserter Vorschlag",
+  "objectivityHierarchyTitle": "Kriterien für ein objektives AWS",
+  "objectivityEffectivenessBoxTitle": "Effektivität im Vergleich",
+  "objectivityNeutralityBoxTitle": "Neutralität im Vergleich",
+  "objectivityJudgementTitle": "Dein Urteil zur Objektivität",
+  "responsibilityArgumentTitle": "Das Argument auf dem Prüfstand",
+  "responsibilityDevelopersTaskTitle": "Die Verantwortung der Entwickler(innen)",
+  "responsibilityOperatorTaskTitle": "Die Verantwortung des Operators",
+  "responsibilityAwsTaskTitle": "Die Verantwortung des AWS",
+  "responsibilityJudgementTitle": "Dein Urteil zur Verantwortung",
   "title": "Sind autonome Waffensysteme objektiver als menschliche Soldat(inn)en?",
-  "task1": "Aufgabe 1",
-  "task2": "Aufgabe 2",
-  "task3": "Aufgabe 3",
-  "task4": "Aufgabe 4",
-  "task5": "Aufgabe 5",
-  "task6": "Aufgabe 6",
-  "task7": "Aufgabe 7",
-  "extraTask": "Zusatzaufgabe",
   "solutionTitle": "Lösungsskizze",
   "scenarioTitle": "Szenario",
   "nr": "Nr.",
@@ -469,6 +504,7 @@
   "neutralityProposalSolution": {
     "markdown": "z. B. 5 aus folgender Liste:\n\n**Einsatz**\n- Ein Mensch überwacht alle Tötungs- und Zerstörungsentscheidungen.\n- Das AWS schlägt vor und ein Mensch muss bestätigen ODER hat zumindest die Möglichkeit zu widersprechen.\n- zivile Umgebungen meiden (Einsatz nur auf hoher See oder an unbewohnten Orten)\n- begrenztes Einsatzgebiet definieren\n- konkrete Ziele vorher aufklären und durch Menschen bestätigen, sodass Ziele im Tötungseinsatz nur bestätigt werden müssen\n\n**Implementierung/Design**\n- Die Gründe für jede Tötungs- und Zerstörungsentscheidung müssen transparent nachvollziehbar sein, z. B. Saliency Map mit den aussagekräftigsten True-Positive- und False-Positive-Bildern.\n- Ein Ethikmodul, in das alle gängigen Stereotype eingespeist sind, überprüft, ob in der aktuellen Situation die Entscheidung durch Stereotype kompromittiert sein könnte → wird nicht ausgeführt, außer ein Mensch überschreibt den Befehl des AWS aktiv.\n- viel Aufwand für gute Aufklärung: näher heranfliegen für Nahaufnahmen, technische Möglichkeiten ausschöpfen, insb. Informationen aus Datenbanken nutzen, Infrarot usw.\n- nur bei extrem hohem Vorhersagewert oder expliziter Auswahl durch Menschen Gewalt ausüben\n- viele mögliche schwierige Kampfsituationen von Expert(inn)en einholen und im Design berücksichtigen"
   },
+  "neutralitySurveyLeadTitle": "Wie neutral sind Soldat(inn)en?",
   "neutralitySurveyLead": {
     "markdown": "Um herauszufinden, ob ein AWS neutraler ist als menschliche Soldat(inn)en, brauchst du zunächst einmal Informationen über die Neutralität von menschlichen Soldat(inn)en. Deswegen hier beispielhaft die Ergebnisse einer viel zitierten Umfrage des US-Militärs:"
   },
@@ -613,11 +649,12 @@
   "objectivityHierarchySolution": {
     "markdown": "Objektivität erfordert:\n- **Effektivität** bei der Unterscheidung zwischen feindlichen Soldat(inn)en und Zivilpersonen → objektive Tatsachenfeststellung\n  - repräsentative Trainingsdaten\n  - gutes Training\n  - Situationsverständnis\n- **Neutralität** (Unvoreingenommenheit)\n  - dafür Transparenz nötig"
   },
+  "objectivityQuestionsTitle": "Zwei Teilfragen",
   "objectivityQuestions": {
     "markdown": "Um zu beantworten, ob AWS objektiver als menschliche Soldat(inn)en sind, musst du also zwei Teilfragen beantworten:\n\n1. Sind AWS effektiver als menschliche Soldat(inn)en?\n2. Sind AWS neutraler als menschliche Soldat(inn)en?"
   },
   "objectivityEffectivenessA": {
-    "markdown": "a) **Diskutiere** stichpunktartig die Stärken und Schwächen von AWS und menschlichen Soldat(inn)en bei der Effektivität. Orientiere dich an den Unterpunkten von Effektivität aus der Hierarchie in Aufgabe 1."
+    "markdown": "a) **Diskutiere** stichpunktartig die Stärken und Schwächen von AWS und menschlichen Soldat(inn)en bei der Effektivität. Orientiere dich an den Unterpunkten von Effektivität aus der Hierarchie in Aufgabe 6.1."
   },
   "objectivityEffectivenessTitle": "Effektivität: Stärken und Schwächen",
   "awsMoreEffective": "AWS effektiver",
@@ -703,12 +740,13 @@
     "markdown": "a)\n- P3a → Zweifel wären zumindest beim jetzigen Stand der Technik nicht überzeugend.\n- P3b → scheint recht überzeugend zu sein\n- P3c → analog zu P1d: Schuld ist von moralischer Verantwortung unterscheidbar; das AWS könnte moralische Verantwortung tragen, weil es autonom agiert hat und kausal für das Kriegsverbrechen verantwortlich war, ohne aber schuld zu sein; dann ist aber die Schuldzuschreibung statt der Verantwortungszuschreibung problematisch: löst das Problem nicht, verschiebt es nur\n\nb) wird wahrscheinlich akzeptiert"
   },
   "responsibilityJudgement": {
-    "markdown": "**Beurteile**, wer die Verantwortung für das Kriegsverbrechen, Soldaten zu töten, die sich ergeben haben, tragen könnte. Beziehe die für dein Urteil entscheidenden Prämissen aus Aufgabe 2–4 mit ein."
+    "markdown": "**Beurteile**, wer die Verantwortung für das Kriegsverbrechen, Soldaten zu töten, die sich ergeben haben, tragen könnte. Beziehe die für dein Urteil entscheidenden Prämissen aus Aufgabe 7.2–7.4 mit ein."
   },
   "responsibilityJudgementSolution": {
     "markdown": "Individuelle Lösung, jeweils mit konkreten angegriffenen Prämissen, basierend auf der Lösung von 2.–4.:\n\n- Option 1: Eine der 2 Parteien ist verantwortlich/schuld: Entwickler oder Offizier.\n- Option 2: Mehrere Parteien sind schuldig, die Verantwortung wird je nach Situation aufgeteilt: Entwickler nur, wenn der Fehler nicht im vorher angegebenen Bereich liegt; Offizier.\n- Option 3: Eine andere Partei ist verantwortlich/schuld, z. B. die Regierung, die den AWS-Einsatz erlaubt/toleriert.\n- Option 4: Niemandem kann moralische Verantwortung/Schuld zugeschrieben werden → AWS sollten wahrscheinlich nicht eingesetzt werden."
   },
   "outlookTitle": "Ausblick zu weiterführenden ethischen Debatten",
+  "outlookBoxTitle": "Denkanstöße",
   "outlook": {
     "markdown": "**Wettrüsten um AWS verhindern – Gefahr für die globale Sicherheit:** Entwaffnungsschläge gegen taktische Nuklearwaffen (vgl. J. Altmann 2019) und Flugzeugträger möglich (vgl. Hans Krech, Drohnenexperte und Hauptmann d. R., 2023 im ZDF-Interview)\n\n> „Und die Fähigkeit, von Anfang an, das mit reinzudesignen […] Man wird dann sicherlich über die Zeit lernen, wie man die Schwellen sozusagen optimiert. Dass man am Ende nicht nur der Gute ist, der dann aber jedes Gefecht verliert, das automatisiert ist. […] Aber wie man eben seine völkerrechtlichen und auch seine ethischen Standards dabei aufrechterhält.“ (Michael Schöllhorn vom Rüstungsunternehmen Airbus Defence and Space 2023 im ZDF-Interview)\n\n**AWS – eine gefühllose Waffe zur systematischen Massenvernichtung?** Nie wieder Ungehorsam gegen Befehle. Woran erinnert das …? (vgl. Renic & Schwarz 2023)\n\n**Nie wieder Kriegstote!** AWS auf beiden Seiten für die ideale Kriegsführung!!! (vgl. Madock 2025)\n\n**Unsere Soldat(inn)en schützen uns, aber wer schützt Leib und Seele unserer Soldat(inn)en?** (vgl. Burri 2017)\n\n> „Und man muss bedenken, dass eine künstliche Intelligenz, die ja dann diese Drohnenschwärme steuert, Menschen nicht als Menschen, sondern als Datenmuster betrachtet. Und solche Systeme kennen z. B. auch keinen Skrupel. […] Oder wenn sich ein Fehler bei einer Drohne einschleicht, z. B. wird der übertragen auf den ganzen Schwarm?“ (Thomas Küchenmeister von der Kampagne Stop Killer Robots 2023 im ZDF-Interview)\n\n**Quellen**\n\n- Altmann, Jürgen (2019): Stellungnahme zur öffentlichen Sitzung des Unterausschusses Abrüstung, Rüstungskontrolle und Nichtverbreitung des Deutschen Bundestages am 6. November 2019, Experimentelle Physik III, Technische Universität Dortmund.\n- Burri, Susanne (2017): What Is the Moral Problem with Killer Robots?, in: Strawser, Jay (Hrsg.)/Jenkins, Ryan (Hrsg.)/Robillard, Michael (Hrsg.), Who Should Die? The Ethics of Killing in War, Oxford: Oxford University Press, S. 163–185.\n- Madock, Jack (2025): Robot warfare: the (im)permissibility of autonomous weapons systems, in: AI & Ethics, 5(3), S. 2409–2417.\n- Renic, Neil/Schwarz, Elke (2023): Crimes of Dispassion: Autonomous Weapons and the Moral Challenge of Systematic Killing, in: Ethics & International Affairs, 37(3), S. 321–343.\n- ZDF (27.07.2023): [Autonome Kriegsmaschinen: Wo Drohnen mit Künstlicher Intelligenz im Einsatz sind](https://www.youtube.com/watch?v=XbKemARz8vo)."
   }

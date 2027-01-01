@@ -61,8 +61,6 @@ object GradingReporter {
         interactions.logger.logExceptionWarn(s"Reported the default answer of ${interaction.keyForSerialization}: its history cannot be read", error))
       report: InteractionReport[?]
     }
-    new GradingReporter(part.graders.nonEmpty,
-      part.scaffolders.map(_.reference),
-      report, part.graders, () => interactions.requestGrading(interaction, part.graders), requested)
+    new GradingReporter(part.graders.nonEmpty, part.scaffolders.map(_.reference), report, part.graders, () => interactions.requestGrading(interaction, part.graders), requested)
   }
 }

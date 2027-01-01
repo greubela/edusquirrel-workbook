@@ -1,7 +1,9 @@
 # Browser startup and optional runtime loading
 
 The page document `homepage/app.html` loads `artifacts/newest/client.js` through a native module script
-marked `data-eva-client`. `MainApp` mounts after DOM readiness. Asset paths derive
+marked `data-eva-client`. Until the page mounts, the document itself shows the start image in `#app`, the same on every
+page: the site's name above a moving bar (`homepage/css/page-start.css`). It copies no part of a page, so nothing has to
+be kept alike. `MainApp` mounts after DOM readiness. Asset paths derive
 from that script URL, supporting both local preview and repository-prefixed sites.
 `SitePages` picks the page by its address (`SiteRoute`): it adds the page's stylesheets (render-blocking), mounts
 and starts the page (a workbook through `HomepageStartupLogic.initHomepage`, an editor page, the grading page or the

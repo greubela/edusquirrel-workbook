@@ -98,7 +98,6 @@
   "stitchSectionTitle": "Broderi med TurtleStitch",
   "stitchTatamiTitle": "Sting i et program",
   "stitchIntro": {"html": "Indtil nu har skildpadden tegnet linjer. Ved broderi bliver de til sting: TurtleStitch har sine egne kommandoer til det, f.eks. forsting, korssting eller tatami-sting. Download disse programmer, og kør dem i TurtleStitch."},
-  "confirmTaskDone": "Opgave gennemført.",
   "workbookTitle": "Lær at programmere med broderimaskinen",
   "sec0Ex1Title": "Workshopens mål",
   "sec0Ex1Instr1": {"html": "Målet er, at vi selv dekorerer en indkøbspose med broderi. Workshoppen er opdelt i to dele."},

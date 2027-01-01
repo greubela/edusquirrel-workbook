@@ -29,7 +29,7 @@ object DendrogramPlot {
     svg.svg(svg.viewBox := s"0 0 $Width $Height", svg.cls := "cluster-dendrogram",
       dendrogram.merges.zipWithIndex.map { (merge, i) =>
         val (left, right, top) = (tops(merge.left), tops(merge.right), y(merge.distance))
-        svg.path(svg.cls := s"cluster-dendrogram__branch ${clusters(dendrogram.leaves + i).fold("")(cluster => s"cluster-color-$cluster")}",
+        svg.path(svg.cls := s"cluster-dendrogram__branch ${clusters(dendrogram.leaves + i).fold("")(PointPlot.colorClass)}",
           svg.d := s"M${left.x} ${left.y}V${top}H${right.x}V${right.y}")
       })
   }

@@ -641,36 +641,17 @@ label.settings-page__row { cursor: pointer; }
     background: var(--color-text-primary);
 }
 
-.section-graph__canvas {
-    position: relative;
+.section-graph .graph-pane {
+    width: var(--graph-width);
+    margin: 0 var(--space-lg);
+    color: var(--color-background-neutral);
 }
 
-.section-graph__edges {
-    position: absolute;
-    left: 0;
-    top: 0;
-    overflow: visible;
+.section-graph__line--done {
+    color: var(--color-background-colored-correct);
 }
-
-.section-graph__edge {
-    fill: none;
-    stroke: var(--color-background-neutral);
-    stroke-width: 2.5;
-}
-
-.section-graph__edge--recommended {
-    stroke-dasharray: 5 4;
-}
-
-.section-graph__edge--done {
-    stroke: var(--color-background-colored-correct);
-}
-
-.section-graph-arrow path { fill: var(--color-background-neutral); }
-.section-graph-arrow-done path { fill: var(--color-background-colored-correct); }
 
 .section-graph .section-graph__node[type]:is(button, :hover, :focus) {
-    position: absolute;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;

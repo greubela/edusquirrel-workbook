@@ -46,6 +46,8 @@ import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.choice.Workb
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.neuron.ThresholdNeuronRenderer
 import it.evadid.workbook.interactions.table.AnswerTableInteraction
 import it.evadid.workbook.interactions.flowChain.FlowChainInteraction
+import it.evadid.workbook.interactions.clustering.PointGroupsInteraction
+import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.clustering.PointGroupsRenderer
 import it.evadid.workbook.interactions.imageMarks.ImageMarksInteraction
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.imageMarks.ImageMarksRenderer
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.flowChain.FlowChainRenderer
@@ -161,6 +163,7 @@ object HtmlRenderFactory {
       case t: AnswerTableInteraction => Some(AnswerTableRenderer)
       case c: FlowChainInteraction => Some(FlowChainRenderer)
       case m: ImageMarksInteraction => Some(ImageMarksRenderer)
+      case g: PointGroupsInteraction => Some(PointGroupsRenderer)
       case p: CoordinatePlotInteraction => Some(CoordinatePlotRenderer)
       case c: WorkbookContentChoiceInteraction => Some(WorkbookContentChoiceInteractionRenderer)
       case n: ThresholdNeuronInteraction => Some(ThresholdNeuronRenderer)

@@ -1,0 +1,71 @@
+{
+  "format": "PointGroupsInteractionFormat",
+  "historyJson": {
+    "events": {
+      "values": [
+        {
+          "$type": "AnswerChangedEvent",
+          "newState": {
+            "count": 1,
+            "groups": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          },
+          "timestamp": "2026-11-28T12:00:00.123456789Z",
+          "updateImportance": "MAJOR",
+          "eventId": "00000000-0000-4000-8000-000000000001"
+        },
+        {
+          "$type": "FeedbackRequestedEvent",
+          "source": {
+            "$type": "grading",
+            "grader": "GraderReference(sha256:cb60e516535eaf08416e15e9887de31b0231f1ab7f3a5d42bdb2f634c19b63e7)"
+          },
+          "state": "StateReference(sha256:744b3ec0a3efb140c87dacdcbe7767fad4737e404c137aa0fc2824133ddb30f3)",
+          "timestamp": "2026-11-28T12:00:00.123456790Z",
+          "eventId": "00000000-0000-4000-8000-000000000002"
+        },
+        {
+          "$type": "FeedbackEndedEvent",
+          "record": {
+            "source": {
+              "$type": "grading",
+              "grader": "GraderReference(sha256:cb60e516535eaf08416e15e9887de31b0231f1ab7f3a5d42bdb2f634c19b63e7)"
+            },
+            "state": "StateReference(sha256:744b3ec0a3efb140c87dacdcbe7767fad4737e404c137aa0fc2824133ddb30f3)",
+            "outcome": {
+              "$type": "Completed",
+              "value": {
+                "verdict": "Incorrect",
+                "feedback": {
+                  "$type": "LanguageMapBasedContent",
+                  "languageMap": [
+                    [
+                      "English",
+                      "Feedback"
+                    ]
+                  ]
+                },
+                "data": null
+              }
+            },
+            "time": "2026-11-28T12:00:00.123456791Z"
+          },
+          "eventId": "00000000-0000-4000-8000-000000000003"
+        }
+      ]
+    }
+  }
+}

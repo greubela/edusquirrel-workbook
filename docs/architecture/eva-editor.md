@@ -52,7 +52,7 @@ dismissible notice (`EvaConversionController.dismiss`). Newer requests and unmou
 | Component | Responsibility |
 | --- | --- |
 | `EvaEditorTab`, `EvaEditorConfig` | Language tabs and factories (only the selected editor is created); languages, Snap config and transfers, built from the exercise's `ProgrammingEditorConfig` in one place (`EvaEditorConfig.forExercise`); the user's preferences stay in the user configuration |
-| `EvaConversionController` | Conversion analysis, each tab's target, switches (committing first) and outcomes; no DOM |
+| `EvaConversionController` | Conversion analysis, each tab's target, switches (committing first) and the outcomes of switches, normalizations and failed downloads; no DOM |
 | `HtmlTabbedElement` | Accessible tab list and panel; selection follows the answer |
 | `EvaToolbarControls` | The selected editor's mode tabs (right of the language tabs) and commit button (right end of the second toolbar row, which starts with the history and holds the notices between them); its settings are on the user's settings page (`SettingsPage`) |
 | `EvaEditorContext`, `EvaEditorEnvironment` | Logger, labels, appearance, diagnostics; MINOR and TEMPORARY answer Vars, commit requests, `ProgramRunState` |
@@ -77,7 +77,7 @@ each:
 | `CodeComponentEditorState`, `CodeComponentCommits` | Drafts and [commits](structure-editor-drafts-and-commits.md#commits); commit status; opening state (`opened`) |
 | `CodeComponentNavigation` | Mode and selection over the committed diagram (`Position` transitions); a selected function is the focus |
 | `CodeComponentSelection` | Focused module, what the editors show (`shown`), choices that commit first, renames |
-| `CodeComponentDiagram` | UML mode: `UmlStructureSelector` with library/unknown boxes, notes, flags, structure buttons |
+| `CodeComponentDiagram` | UML mode: `UmlStructureSelector` with library/unknown boxes, notes, flags, structure buttons, in a [`GraphPane`](graph-drawings.md) |
 | `CodeComponentControls` | Mode tabs, commit button, settings |
 | `ForeignModuleDialog` | Question about each module of another language (`EvaStateDialogs.moduleDialog`) |
 | `CodeComponentEvaTab` | Eva's Java and Python tabs |

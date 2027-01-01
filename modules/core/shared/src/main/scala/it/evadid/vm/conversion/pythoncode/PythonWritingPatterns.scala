@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.pythoncode
 
+import it.evadid.vm.conversion.ClassHierarchy
 import it.evadid.vm.code.defining.{
   BeAttributeSignature, BeDefineAttribute, BeDefineClass, BeDefineFunction, BeDefineVariable, BeFunctionSignature,
   BeVisibility
@@ -20,7 +21,8 @@ import it.evadid.vm.naming.BeEntityName
   */
 private[conversion] object PythonWritingPatterns {
   /** Python defines one function per name in a module or class, while the shared tree tells overloads apart by their
-    * number of parameters. Of the functions (or one class's methods) of one name, the one with the fewest parameters
+    * number of parameters. Of the functions (or the methods of one class and of those overriding them) of one name, the one with the fewest
+    * parameters
     * keeps it, each other one is `name_<count>` (a name the program does not use otherwise), its calls too.
     */
   object OverloadsRenamed extends WritingRewrite {
@@ -55,12 +57,16 @@ private[conversion] object PythonWritingPatterns {
         case call: BeFunctionCall => Seq(call.signature.name)
         case _ => Nil
       }.map(names.entityName).toSet
-      val overloads = definitions.groupBy(definition => definition.owner -> spelled(definition)).toVector
+      val hierarchy = ClassHierarchy.of(expression)
+      val overloads = definitions.groupBy(definition => hierarchy.family(definition) -> spelled(definition)).toVector
         .sortBy(group => definitions.indexOf(group._2.head))
         .flatMap((_, group) => group.sortBy(_.inputs.size).dropWhile(_.inputs.size == group.map(_.inputs.size).min))
       overloads.foldLeft((Vector.empty[Renamed], used)) { case ((done, taken), definition) =>
         val base = s"${spelled(definition)}_${definition.inputs.size}"
-        val written = if taken(base) then numbered(base, taken) else base
+        // One that overrides another is written as that one.
+        val family = done.find(other => other.spelled == spelled(definition) && other.definition.inputs.size == definition.inputs.size &&
+          definition.owner.nonEmpty && hierarchy.family(other.definition) == hierarchy.family(definition))
+        val written = family.fold(if taken(base) then numbered(base, taken) else base)(_.written)
         (done :+ Renamed(definition, spelled(definition), written), taken + written)
       }._1
     }

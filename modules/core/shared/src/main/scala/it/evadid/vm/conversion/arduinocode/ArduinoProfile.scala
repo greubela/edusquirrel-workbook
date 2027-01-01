@@ -8,7 +8,7 @@ import it.evadid.vm.conversion.{LanguageMark, ProgramView, LanguageProfile, Prog
 import it.evadid.vm.conversion.binding.WrittenForms
 import it.evadid.vm.conversion.writing.LanguageWriter
 import it.evadid.vm.code.defining.BeDependency
-import it.evadid.vm.conversion.layer.{PipelineResult, SyncPipeline}
+import it.evadid.vm.conversion.layer.{BehaviorDifference, PipelineResult, SyncPipeline}
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression}
 
 /** Arduino C's answers to the [[LanguageProfile]]: a sketch of module code, its top-level statements as written. */
@@ -44,6 +44,8 @@ object ArduinoProfile extends ReadLanguageProfile {
   }
 
   override private[conversion] def writtenForms: WrittenForms = ArduinoWrittenForms
+
+  override private[conversion] val positionFromEnd: Option[BehaviorDifference] = None
 
   override private[conversion] def arranged(statements: List[BeExpression]): List[BeExpression] = statements
 }

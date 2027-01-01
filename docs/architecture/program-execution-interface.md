@@ -22,7 +22,7 @@ Every run also records what it called, as a `ProgramEntry`.
 
 - **`ProgramEntry`**: where a run starts. `Startup(main: Option[StructurePath])` runs the program from its start, at
   main method `main`. `Call(function: FunctionReference, arguments: Seq[ProgramValue])` calls a function after the
-  startup code. `ProgramEntry.start` is `Startup()`, the program's default main.
+  program's definitions; the startup code does not run. `ProgramEntry.start` is `Startup()`, the program's default main.
 - **`FunctionReference`**: a function by name. The interpreter looks it up by its universal name, overloaded by
   arity. It is stored as a plain string.
 - **`ProgramValue`**: one value type for arguments, `Bool | Integer | Number | NumberList`. The interpreter gets
@@ -91,10 +91,21 @@ it runs (the requested one, else the first the program does not call itself). It
 - `python`: the console's files. A program of Python modules only runs as written
   (`RunnableProgram.runsAsWritten`), each module a file in the run order of `mergeModules`
   (`ProgrammingStateConverter.runOrder`: modules that only define first, the others in program order) and the main's
-  call after the last; any other program is the one file its BeExpression prints. It is refused for a `Call` and for
+  call after the last; any other program is the one file its BeExpression prints. It is refused for
   unreadable Python;
+- `pythonCall`: for a `Call`, the function by the name that Python calls it (`Zeichnung.koch`, an overload's `koch_2`)
+  and its values;
 - `testModule(shared)`: the files the unit-test harness runs, as written as the console's or printed with its
   functions at module level ([`UnitTestModule`](../../modules/core/shared/src/main/scala/it/evadid/vm/conversion/UnitTestModule.scala));
+- for a `Call`, `expression` and `python` hold only the program's definitions
+  ([`CallDefinitions`](../../modules/core/shared/src/main/scala/it/evadid/vm/conversion/CallDefinitions.scala)), as
+  `DefinitionOrder` tells them from the startup's script statements: imports, functions, classes and module variables
+  whose value calls nothing (in a converted program: declared variables with their value, and a first assigned literal,
+  as `ModuleLayout` places them). These definitions do run before the call, so a declared variable's value
+  (`static int k = read()`) and a class body still draw, print or wait for input; script statements do not. A variable
+  only script statements compute is missing, and so is what is defined by it. In Python as written each statement left
+  out becomes `pass`, so that lines keep their numbers. A definition the interpreter cannot compute fails there only
+  where it is used. A call starts at a function of the module or a static method (`FunctionReference.definitionIn`);
 - `startNotes`: the warning naming the main method when the program has several.
 
 The console and the tests use separate layouts on purpose, so that a trace shows the program's own calls.
@@ -119,12 +130,14 @@ The console and the tests use separate layouts on purpose, so that a trace shows
   classes `Arduino` and `Robot` every prelude binds; an
   Arduino read answers its pin's next value from the run's `ModuleInputs` (`_eva_inputs`), as the interpreter does, and
   `millis` the delays so far. A robot call applies the world's rules through the JavaScript module `_eva_robot` the
-  worker registers (`RobotBridge`), starting from the run's world ([robot workbook](workbooks/robot.md)). A converted program's calls are written as calls of the stubs (`_eva_turtle.forward(100)`); Python
+  worker registers (`RobotBridge`), starting from the run's world ([robot workbook](workbooks/robot.md)).
+  The turtle's queries (`xcor`, `ycor`) answer from the position the stubs keep, moved by each call as
+  `TurtlePathBuilder` moves the interpreter's turtle. A converted program's calls are written as calls of the stubs (`_eva_turtle.forward(100)`); Python
   as written keeps its text, as rewriting call sites cannot follow aliases (`from turtle import *`), and its prelude
   binds the stubs as the module `turtle` and as globals. The prelude runs apart, so the program keeps its line
   numbers.
 - **What Pyodide cannot run** is decided in one place, `ProgramTraceAnnotator.unsupported`: steps of anything but
-  Python as written (other languages' lines are not the student's), observations (`observe`), a `Call` entry and a
+  Python as written (other languages' lines are not the student's), observations (`observe`) and a
   program missing a module input (`ModuleInputs.missing`: a robot program without a world, which the static run asks
   as well). Such a request ends as `Unrunnable(reason)` without starting a worker.
 - **Fallback.** `PyodideOrStatic` runs statically when Pyodide cannot run the request or no worker is available (the
@@ -138,7 +151,7 @@ Console, debugger and unit tests run the program through one Python module,
 `PythonConsoleProgram.wrap` and the harness script only choose how it reports and what drives it. A `Run` gives the
 fresh namespace a run starts in (its prelude binds the stubs, whose calls reach `_eva_record`: each counted, then
 reported as the `ModuleCommand` the interpreter records for it), runs the files one after another in that namespace,
-each compiled under its own name, so tracebacks, steps and sites name the file, counts what the run writes, and, when the request asks
+each compiled under its own name, so tracebacks, steps and sites name the file, then the call of a run that starts at one (its values passed as kind and text, `PythonRuntime.argumentList`, as the harness passes them), counts what the run writes, and, when the request asks
 (`recordCalls`: the console's runs and the debugger's), logs each call of a function the program defines, counted
 against `maxCalls`; a unit test's run logs none. Without steps it traces only those calls (`sys.setprofile`, nearly
 free), so a console run counts no lines; a debugger's or unit test's run traces each line with one `sys.settrace` function, which counts the
@@ -263,9 +276,6 @@ them in workbook exercises needs a technical and a UI design first.
   `Circle` that an earlier file defined is now reached as `Circle.Circle` in every file. The merged module had the same
   namespace; separate namespaces per file would follow Python exactly but change what a program of several files sees.
 
-- **`Call` entries in Pyodide**: the console Python without the startup call, the function called with its
-  `ProgramValue`s as literals. Every `Call` request today also observes (data graders, the data view), which Pyodide
-  cannot, so it waits for observations in Python.
 - **Static steps**: the interpreter could record steps for Java and Snap debuggers.
 - **Observations in Python**: the shared Python runtime could collect `RunObservations` by tracing, so that `observe`
   no longer needs the static engine.

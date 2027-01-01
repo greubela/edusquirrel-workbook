@@ -41,6 +41,12 @@ Panels and cards use `--radius-md`, the controls inside them `--radius-sm`.
 A library's box ends in a quiet text row («24 ungenutzte anzeigen» / «Ungenutztes ausblenden»), not a toggle button.
 UML classes have square corners; rounded corners are for object cards only.
 
+## Previews that open their editor
+
+A preview of an answer with a fullscreen editor (a program, a mailbox, a QR code) opens it when clicked: hovering it
+frames it and shows "Zum Bearbeiten klicken" over it. Its "Editor öffnen" button stays, for keyboard and touch. Previews
+that are operated themselves (the program a find-line task picks its line in) and read-only ones do not.
+
 ## Programming exercise line
 
 The overview line of an editable exercise (`ProgrammingExerciseLine`) starts with the program card: the whole program

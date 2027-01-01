@@ -22,10 +22,14 @@ final case class ProgrammingGraders(
     hints: HintScaffolding = HintScaffolding.Standard,
     hintCards: Seq[LanguageMapContentId] = Nil
 ) derives ReadWriter {
-  def scaffoldersFor(initProgram: ProgrammingState):
+  /** The scaffolders of an exercise starting from `initProgram`; `details` are the texts of its task besides `hintTask`,
+    * which the AI hints read as well.
+    */
+  def scaffoldersFor(initProgram: ProgrammingState, details: Seq[WorkbookContent] = Nil):
   Seq[WorkbookInteractionScaffolder[ProgrammingState, AdditionalProgrammingTestInfo, AdditionalInfoLlmScaffolding]] =
     hintTask.map(task => hints match {
-      case HintScaffolding.Standard => LlmChatScaffolder[ProgrammingState, AdditionalProgrammingTestInfo](TaskBriefing(WorkbookContent(task),
+      case HintScaffolding.Standard => LlmChatScaffolder[ProgrammingState, AdditionalProgrammingTestInfo](TaskBriefing(
+        if details.isEmpty then WorkbookContent(task) else WorkbookContent.CombinedContent(WorkbookContent(task) +: details),
         template = Some(ProgrammingGraders.code(initProgram)), solution = sampleSolution.map(ProgrammingGraders.code)))
       case HintScaffolding.DemoTutor => new DemoTutorScaffolder(initProgram, availableGraders, task)
     }).toList ++ Option.when(hintCards.nonEmpty)(HintCardScaffolder(hintCards))

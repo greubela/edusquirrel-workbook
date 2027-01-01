@@ -21,6 +21,7 @@ import it.evadid.workbook.interactions.choice.ChoiceGrader
 import it.evadid.workbook.interactions.reorderExercise.ReorderGrader
 import it.evadid.workbook.interactions.table.TableCellGrader
 import it.evadid.workbook.interactions.assignment.AssignmentGrader
+import it.evadid.workbook.interactions.clustering.PointGroupsGrader
 import it.evadid.workbook.interactions.imageMarks.ImageMarksGrader
 import it.evadid.workbook.interactions.programming.findLine.FindLineGrader
 import it.evadid.workbook.interactions.mailbox.{MailLinkCheckGrader, MailSortingGrader}
@@ -139,7 +140,7 @@ object WorkbookInteractionGrader {
   lazy val registry: PersistedNames[Codec[?]] = PersistedNames(List(CommandUsageGrader.codec, ProgrammingPermissionsGrader.codec,
     ProtectedFunctionsGrader.codec, ChoiceGrader.codec, ReorderGrader.codec, TableCellGrader.codec,
     SlideshowGrader.codec, RecreateShapeGrader.codec, TurtleCommandUsageGrader.codec, ProgramStructureGrader.codec,
-    TextInputLlmGrader.codec, ProgrammingUnitTestGrader.codec, ProgramDataTestGrader.codec, AssignmentGrader.codec, ImageMarksGrader.codec,
+    TextInputLlmGrader.codec, ProgrammingUnitTestGrader.codec, ProgramDataTestGrader.codec, AssignmentGrader.codec, ImageMarksGrader.codec, PointGroupsGrader.codec,
     MailSortingGrader.codec, MailLinkCheckGrader.codec, TextAnswerGrader.codec, FindLineGrader.codec, Sha256PrefixGrader.codec,
     HashCollisionGrader.codec, HashPreimageGrader.codec, MinedChainGrader.codec, PixelTargetGrader.codec, NetworkAccuracyGrader.codec, CompressionChallengeGrader.codec,
     RecreateWorldGrader.codec))

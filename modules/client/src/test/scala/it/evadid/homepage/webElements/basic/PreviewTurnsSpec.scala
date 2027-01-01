@@ -2,6 +2,7 @@ package it.evadid.homepage.webElements.basic
 
 import com.raquo.airstream.ownership.ManualOwner
 import com.raquo.airstream.state.Var
+import com.raquo.laminar.api.L.{dialogTag, onMountCallback, render}
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import org.scalajs.dom
 
@@ -42,14 +43,14 @@ class PreviewTurnsSpec extends EditorDomSuite {
 
   test("an open dialog sends the page's previews to idle time; improvements wait until they are in sight") {
     val owner = new ManualOwner
-    val dialog = dom.document.createElement("dialog")
-    dialog.setAttribute("open", "")
     val behind = dom.document.createElement("div")
     val improved = dom.document.createElement("div")
     val inside = dom.document.createElement("div")
-    dialog.appendChild(inside)
-    Seq(behind, improved, dialog).foreach(dom.document.body.appendChild)
+    val dialogs = dom.document.createElement("div")
+    Seq(behind, improved, dialogs).foreach(dom.document.body.appendChild)
+    val dialog = render(dialogs, dialogTag(ModalDialog.whileMounted(() => ()), onMountCallback(_.thisNode.ref.appendChild(inside))))
     val granted = Var(Vector.empty[String])
+
     def wait(millis: Int): Future[Unit] = {
       val waited = Promise[Unit]()
       js.timers.setTimeout(millis)(waited.success(()))
@@ -64,15 +65,17 @@ class PreviewTurnsSpec extends EditorDomSuite {
       _ <- insideDrawn
       _ <- wait(100)
       waiting = improvement.isCompleted
-      _ = dialog.removeAttribute("open")
-      _ = dialog.dispatchEvent(js.Dynamic.newInstance(EditorDomSuite.window.Event)("close").asInstanceOf[dom.Event])
+      _ = dialog.unmount()
       _ <- improvement
     } yield {
       assertEquals(granted.now(), Vector("inside", "behind", "improved"),
         "the dialog's preview first, the covered one in idle time, the improvement once uncovered")
       assert(!waiting, "a covered improvement waits")
     }).andThen(_ => {
-      dialog.remove(); behind.remove(); improved.remove(); owner.killSubscriptions()
+      dialogs.remove();
+      behind.remove();
+      improved.remove();
+      owner.killSubscriptions()
     })
   }
 }

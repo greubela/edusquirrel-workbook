@@ -21,7 +21,7 @@ import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.core.datastructures.language.LanguageConfig
 
 import it.evadid.core.datastructures.language.AppLanguage.*
-import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.core.datastructures.language.{LanguageMapContentId, MessageText}
 import it.evadid.workbook.session.user.User
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement}
 import it.evadid.workbook.elements.structure.{ExerciseSelection, Workbook, WorkbookSection}
@@ -230,7 +230,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
       "turtle.forward(30)", "turtle.right(90)", "turtle.forward(20)", "turtle.right(90)", "turtle.forward(10)", "turtle.right(90)", "turtle.forward(10)", "turtle.penup()",
       "turtle.right(90)", "turtle.forward(20)", "turtle.right(90)", "turtle.forward(30)", "turtle.left(90)", "turtle.pendown()")
 
-    def shape(name: String, start: String, solution: String) = ExerciseSelection.Choice(key(name + "Title"),
+    def shape(name: String, start: String, solution: String) = ExerciseSelection.Choice(MessageText.Entry(key(name + "Title")),
       recreateFromSolution("embroidery-deepening-" + name, name + "Task", start, solution, Set(ProgramStructure.Repeat),
         moves ++ Set("goto", "setheading")))
 
@@ -301,9 +301,9 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
       Seq(DerivedContent(WorkbookContent(original),
         ContentView.Drawing(DrawingSource.DrawnBy(ProgramSource.Fixed(EmbroideryExplorations.program(program))))))))
 
-  /** A task to recreate `target`, typed in Python from `initialCode`, compared by its strokes. */
-  private def recreate(id: ElementId, target: TurtleGraphic, initialCode: String = ""): ProgrammingExercise =
-    ProgrammingExercise.recreateTurtleShape(id, ProgrammingState.fromRaw(initialCode, Python), ShapeTarget.Drawing(target),
+  /** A task to recreate `target`, typed in Python from the start, compared by its strokes. */
+  private def recreate(id: ElementId, target: TurtleGraphic): ProgrammingExercise =
+    ProgrammingExercise.recreateTurtleShape(id, EmbroideryExplorations.program(""), ShapeTarget.Drawing(target),
       editorConfig = ProgrammingEditorConfig.embroidery)
 
   /** A recreation task whose target is the drawing of `solution`, which hints also compare the answer with; both
@@ -547,7 +547,6 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
           prompt("stitches-intro", "stitchIntro"),
           createExploreExerciseDownloadInteraction(ElementId("program-explore-simple-forward"), "simple_forward"),
           prompt("first-stitch-program-instructions", "sec1Ex1Instr3"),
-          LabeledCheckboxInteraction(ElementId("check-first-stitch-program-run"), key("confirmTaskDone")),
           prompt("stitch-count-question", "sec1Ex1Instr4"),
           TextInteraction(ElementId("text-stitch-count")),
           prompt("run-again-question", "sec1Ex1Instr5"),

@@ -65,6 +65,16 @@ object ProgrammingStateConverter {
       modified: Instant = ProjectCodec.fixedTime): PipelineResult[Array[Byte]] =
     ProjectLayout.writing(format, humanLanguage).andThen(ProjectLayout.packing(format, modified))(program)
 
+  /** `program` as a download in `language`, the bytes of its `format`: a program of another language is first converted as
+    * a language switch converts it ([[convertToLanguage]]), so a download fails exactly where the switch is blocked, for
+    * the same reason. In its own language it is saved as it is, without the switch's clean-up (a Snap project keeps its
+    * generated images).
+    */
+  def downloaded(program: ProgrammingState, language: ProgrammingLanguage, format: ProgrammingProjectFormat, modified: Instant): PipelineResult[Array[Byte]] = {
+    val written = if language == program.associatedLanguage then PipelineResult.Succeeded(program) else convertToLanguage(program, language)
+    Pipeline.continue(written)(toBytes(_, format, modified = modified))
+  }
+
   /** Layer 1: a state of Java or of Python modules as written, by its frontend's parse step (each module's tree cached
     * by its text): what a [[ProgrammingStateTextBased]] holds besides its text.
     */

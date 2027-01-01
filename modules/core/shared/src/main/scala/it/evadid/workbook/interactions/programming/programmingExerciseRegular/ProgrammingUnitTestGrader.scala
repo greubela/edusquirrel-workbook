@@ -139,6 +139,13 @@ case class ProgrammingUnitTestGrader(testId: String, pythonTestCode: String,
 }
 
 object ProgrammingUnitTestGrader {
+
+  /** Test code that `function` returns each case's second value for its arguments, both as Python writes them
+    * (`"[3, 8]" -> "3"`), for a program run in its shared form.
+    */
+  def returnsCode(function: String, cases: (String, String)*): String =
+    s"assert [run_function(\"$function\", arguments)[\"value\"] for arguments in " +
+      s"[${cases.map(_._1).mkString(", ")}]] == [${cases.map(_._2).mkString(", ")}]"
   /** The test that the program, run from its entry with the input `lines` (none by default), prints `expected`
     * (trailing line breaks aside); a failure shows the expected and the printed text as the failed comparison.
     */

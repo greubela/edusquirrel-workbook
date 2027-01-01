@@ -7,8 +7,12 @@ How stages of one programming exercise appear to the learner. Model, grading and
 
 - A stage's line is the programming line (`ProgrammingExerciseLine`) with the stage's text, the shared program card and
   the stage's check; it looks like any programming task.
-- Edit opens the one editor for the shared exercise for that stage: the side panel shows the stage's text and only its
-  checks.
+- A stage may have titled details (description, what is already given, example). In the workbook they are labelled boxes
+  between the task and the line; in the editor they are cards below the task.
+- A stage offers AI hints on its texts and may have hint cards of its own. Both stand under its line's hint entry and
+  are counted per stage, so a hint shown in one stage is not counted in another.
+- Edit opens the one editor for the shared exercise for that stage: the side panel shows the stage's text, its details,
+  its hints and only its checks.
 - `editorConfig` and the starting program belong to the shared exercise; there are no per-stage editor rules.
 
 ## Rules

@@ -10,6 +10,7 @@ import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.reports.GradedPart
 import it.evadid.workbook.serialization.WorkbookElementFactory.constructorLayout
 import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementReference, WorkbookElementSerializable}
+import upickle.default.*
 
 /** A task that is a stage of a programming exercise shared with other stages: its own line with its own task text,
   * solved once the tests it checks pass. It has no answer of its own: every stage of `exercise` shows and edits the
@@ -19,11 +20,15 @@ import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElement
   * The shared exercise holds the tests of all its stages and is not placed in the workbook itself; it carries no task
   * text and no hints of its own: each stage offers AI hints on its text, and its `hintCards`.
   *
+  * @param instructionText what to do, such as the function to write
   * @param checkedTests the test IDs of the exercise's tests this stage checks, usually including an earlier stage's
+  * @param details more texts of the task under headings of their own, such as how the function works and an example; the
+  *   editor shows them below the instruction
+  * @param hintCards the stage's hint cards, offered beside the AI hints
   */
 final case class ProgrammingExerciseStage(override val elementId: ElementId, exercise: ProgrammingExercise,
     instructionText: LanguageMapContentId, checkedTests: Seq[String],
-    hintCards: Seq[LanguageMapContentId] = Nil) extends WorkbookStructureElement[ProgrammingExercise] {
+    details: Seq[ProgrammingExerciseStage.Detail] = Nil, hintCards: Seq[LanguageMapContentId] = Nil) extends WorkbookStructureElement[ProgrammingExercise] {
   require(checkedTests.nonEmpty, s"Programming exercise stage $elementId checks no tests.")
   private val testIds = exercise.graders.availableGraders.map(_.testId).toSet
   checkedTests.foreach(test => require(testIds(test),
@@ -38,22 +43,30 @@ final case class ProgrammingExerciseStage(override val elementId: ElementId, exe
 
   override def groupElements: Seq[ProgrammingExercise] = Seq(exercise)
 
-  override def shownContents: Seq[WorkbookContent] = Seq(WorkbookContent(instructionText))
+  override def shownContents: Seq[WorkbookContent] =
+    WorkbookContent(instructionText) +: detailContents
+
+  private def detailContents: Seq[WorkbookContent] =
+    details.flatMap(detail => Seq(detail.title, detail.text)).map(WorkbookContent(_))
 
   /** What the stage checks: the tests it names and the exercise's checks that hold in every stage (permissions,
-    * protected functions, usage limits), and the hints on its own text and answer checks. The one place deciding a
+    * protected functions, usage limits), and the hints on its own texts and answer checks. The one place deciding a
     * stage's graders and scaffolders.
     */
   lazy val part: GradedPart[ProgrammingExerciseFormat.type] = GradedPart(this, exercise, exercise.gradingElements.filter {
     case test if exercise.graders.availableGraders.contains(test) => checkedTests.contains(test.testId)
     case _ => true
   }, exercise.graders.copy(availableGraders = exercise.graders.availableGraders.filter(test => checkedTests.contains(test.testId)),
-    hintTask = Some(instructionText), hintCards = hintCards).scaffoldersFor(exercise.defaultValue))
+    hintTask = Some(instructionText), hintCards = hintCards).scaffoldersFor(exercise.defaultValue, detailContents))
 }
 
 object ProgrammingExerciseStage {
+
+  /** A text of a stage's task under the heading `title`. */
+  final case class Detail(title: LanguageMapContentId, text: LanguageMapContentId) derives ReadWriter
+
   val factory: WorkbookElementFactory[ProgrammingExerciseStage] = new WorkbookElementFactory[ProgrammingExerciseStage] {
-    override lazy val elementMapAndOrderForConstructorLike = constructorLayout("elementId", "exercise", "instructionText", "checkedTests", "hintCards")
+    override lazy val elementMapAndOrderForConstructorLike = constructorLayout("elementId", "exercise", "instructionText", "checkedTests", "details", "hintCards")
 
     override def idsRequiredForDeserialization(element: WorkbookElementSerializable): Either[SerializedException, Set[ElementId]] =
       element.getElementAs[WorkbookElementReference]("exercise").map(ref => Set(ref.referencedId))
@@ -63,14 +76,16 @@ object ProgrammingExerciseStage {
         exercise <- element.getAndResolveWorkbookElement[ProgrammingExercise]("exercise", parsedElements)
         instruction <- element.getElementAs[LanguageMapContentId]("instructionText")
         checkedTests <- element.getElementsAs[String]("checkedTests")
-        hintCards <- element.getElementsAs[LanguageMapContentId]("hintCards")
-      } yield ProgrammingExerciseStage(element.elementId, exercise, instruction, checkedTests, hintCards)
+        details <- element.getOptionalElementAs[Seq[Detail]]("details", Nil)
+        hintCards <- element.getOptionalElementAs[Seq[LanguageMapContentId]]("hintCards", Nil)
+      } yield ProgrammingExerciseStage(element.elementId, exercise, instruction, checkedTests, details, hintCards)
 
     override def toSerializableElement(element: ProgrammingExerciseStage): WorkbookElementSerializable =
       toFactoryBase(element)
         .withElementAddedAs[WorkbookElementReference]("exercise", element.exercise.asRef)
         .withElementAddedAs("instructionText", element.instructionText)
         .withElementsAddedAs("checkedTests", element.checkedTests)
+        .withElementsAddedAs("details", element.details)
         .withElementsAddedAs("hintCards", element.hintCards)
   }
 }

@@ -32,6 +32,10 @@ class HtmlMailboxRendererSpec extends UiDomSuite {
     val misplaced = exercise.mails.head
     whileOpen(exercise) {
       mountedAsync(HtmlMailboxRenderer.renderAppElement(fullInfo, exercise).getDomElement()) { line =>
+        // The lists in the preview are inert, so its name is what a screen reader reads.
+        val name = one(line, ".mail-preview[role=img]").getAttribute("aria-label")
+        MailFolder.values.foreach(f =>
+          assert(name.contains(s"${loadingText(f.label.fullId)} ${if (f == MailFolder.INBOX) exercise.mails.size else 0}"), name))
         click(buttonNamed(line, loadingText("interactionEditor/Editor-OpenEditor")))
         val fullscreen = fullInfo.signals.display.now().fullscreenElement.get
         assert(!fullscreen.dismissOnOutsideClick)
@@ -41,7 +45,7 @@ class HtmlMailboxRendererSpec extends UiDomSuite {
           // The first example is phishing: archiving it is wrong.
           click(all(root, ".mail-list-item").head)
           click(buttonNamed(one(root, ".mail-toolbar"), loadingText("interactionEditor/MailEditor-Archive")))
-          assertEquals(fullInfo.interactions.currentValue(exercise).folderOf(misplaced.id), MailFolder.ARCHIVE)
+          assertEquals(fullInfo.interactions.currentValue(exercise).movedTo, Map(misplaced.id -> MailFolder.ARCHIVE))
           click(withText(one(root, ".mail-folders"), "button", loadingText(MailFolder.ARCHIVE.label.fullId)).head)
           click(one(root, ".editor-side-panel .feedback-action--primary"))
           pollUntil(all(root, ".mail-list-item").exists(_.classList.contains("answer-part--wrong")), "the misplaced message is marked")

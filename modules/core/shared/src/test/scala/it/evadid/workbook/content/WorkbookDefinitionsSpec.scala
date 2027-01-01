@@ -1,12 +1,12 @@
 package it.evadid.workbook.content
 
-import it.evadid.workbook.abstractions.{InteractionEditorLabel, WorkbookLabel}
-import it.evadid.workbook.elements.display.MailSortingSolution
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
 import it.evadid.vm.state.ProgrammingStateTextBased
+import it.evadid.workbook.abstractions.{InteractionEditorLabel, WorkbookElement, WorkbookLabel}
+import it.evadid.workbook.elements.display.{LabeledWorkbookElement, MailSortingSolution}
 import munit.FunSuite
-import it.evadid.workbook.elements.structure.Workbook
+import it.evadid.workbook.elements.structure.{ExerciseContainer, ExerciseGroup, ExerciseSelection, LevelVariants, Workbook}
 import it.evadid.workbook.serialization.WorkbookElementFactory
 import it.evadid.workbook.session.AllWorkbookInfo
 import upickle.default.*
@@ -49,8 +49,11 @@ class WorkbookDefinitionsSpec extends FunSuite {
   factories.foreach { (name, factory) =>
     test(s"$name workbook's Python programs call the turtle's commands by its module, which they import") {
       val call = raw"(?<![\w.])(turtle\.)?([a-z_]+)\(".r
-      def commands(line: String) = call.findAllMatchIn(line).filter(found => TurtleIntrinsics.named(found.group(2)).nonEmpty).map(_.group(1) != null).toSeq
+      val definition = raw"def ([a-z_]+)\(".r
       val misspelt = pythonTexts(factory().createWorkbook).flatMap { text =>
+        val own = definition.findAllMatchIn(text).map(_.group(1)).toSet
+        def commands(line: String) = call.findAllMatchIn(line).filter(found => found.group(1) != null || !own(found.group(2)))
+          .filter(found => TurtleIntrinsics.named(found.group(2)).nonEmpty).map(_.group(1) != null).toSeq
         val lines = text.linesIterator.toSeq
         val bare = lines.filter(commands(_).contains(false))
         if bare.isEmpty && lines.exists(commands(_).contains(true)) && !lines.contains("import turtle") then Seq(s"no `import turtle` in:\n$text") else bare
@@ -60,6 +63,16 @@ class WorkbookDefinitionsSpec extends FunSuite {
   }
 
   factories.foreach { (name, factory) =>
+    test(s"$name workbook: everything in a section stands in a box") {
+      def loose(elements: Seq[WorkbookElement]): Seq[WorkbookElement] = elements.flatMap {
+        case _: (ExerciseContainer | ExerciseSelection | LabeledWorkbookElement[?]) => Nil
+        case group: (ExerciseGroup | LevelVariants) => loose(group.childrenOfThisElement)
+        case element => Seq(element)
+      }
+      assertEquals(factory().createWorkbook.sections.flatMap(section => loose(section.sectionContent)).map(_.elementId), Nil,
+        "docs/lookandfeel/workbook-boxes.md")
+    }
+
     test(s"$name workbook's mail-sorting solutions each find their mailbox") {
       val workbook = factory().createWorkbook
       val unresolved = workbook.allChildrenFullSubtree.collect { case solution: MailSortingSolution if solution.mailboxIn(workbook).isEmpty => solution.elementId }

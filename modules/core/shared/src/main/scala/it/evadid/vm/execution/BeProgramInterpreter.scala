@@ -1,7 +1,7 @@
 package it.evadid.vm.execution
 
 import it.evadid.vm.code.defining.{
-  BeAttributeSignature, BeDefineClass, BeDefineFunction, BeDefineVariable, BeFunctionKind, BeFunctionSignature,
+  BeAttributeSignature, BeDefineAttribute, BeDefineClass, BeDefineFunction, BeDefineVariable, BeFunctionKind, BeFunctionSignature,
   BeIntrinsic, BeReference
 }
 import it.evadid.vm.conversion.intrinsics.{SharedOperations, TextIntrinsics}
@@ -68,8 +68,8 @@ object BeProgramInterpreter {
   /** How the reason of a run stopped at unfinished or unsupported source starts, before that source's first line. */
   val stoppedAt = "This part of the program cannot run: "
 
-  /** Runs `expression` from `entry`. A startup run executes `expression` as it is: the main method it starts at is
-    * already part of it ([[RunnableProgram]]).
+  /** Runs `expression` from `entry`, prepared for it ([[RunnableProgram.expression]]): a startup run executes it as it
+    * is, the main method it starts at already part of it; a call runs its definitions, which are all it holds, first.
     */
   def run(expression: BeExpression, entry: ProgramEntry = ProgramEntry.start,
       limits: ExecutionLimits = ExecutionLimits(), isCancelled: () => Boolean = () => false,
@@ -79,7 +79,7 @@ object BeProgramInterpreter {
     val finished = guarded(initial) {
       entry match {
         case _: ProgramEntry.Startup => run.interpret(expression, initial)
-        case ProgramEntry.Call(function, arguments) => run.callEntry(function, arguments, initial)
+        case ProgramEntry.Call(function, arguments) => run.callEntry(function, arguments, expression, run.define(expression, initial))
       }
     }
     val argumentLists = finished.arguments.map(ref => finished.collections(ref) match {
@@ -124,6 +124,9 @@ object BeProgramInterpreter {
       env: Map[String, RuntimeValue],
       defs: Map[BeReference, BeDefineFunction],
 
+      /** Module variables a call's run could not compute, with the reason ([[Run.define]]). */
+      uncomputed: Map[String, String] = Map.empty,
+
       /** Calls of module functions in program order, and how many of each module, by its command's ordinal. */
       recorded: Vector[ModuleCommand] = Vector.empty,
       recordedOfModule: Map[Int, Int] = Map.empty,
@@ -163,6 +166,10 @@ object BeProgramInterpreter {
 
     def running: Boolean = status == ExecutionOutcome.Completed && returned.isEmpty
 
+    /** The value of `name`, zero for a variable without one; reading an [[uncomputed]] one fails. */
+    def read(name: String): RuntimeValue =
+      env.getOrElse(name, uncomputed.get(name).fold(zero)(reason => throw IllegalArgumentException(reason)))
+
     /** Binds `name`; at module level (outside calls) it becomes a module variable. */
     def bind(name: String, value: RuntimeValue): State =
       copy(env = env.updated(name, value), globals = if callDepth == 0 then globals + name else globals)
@@ -187,10 +194,45 @@ object BeProgramInterpreter {
 
   /** One execution: its limits and cancellation check are fixed while each step returns a new [[State]]. */
   private final class Run(limits: ExecutionLimits, isCancelled: () => Boolean, inputs: ModuleInputs) {
-    /** Calls the program's function `name` directly; module variables are initialized by startup code, which this does not run. */
-    def callEntry(function: FunctionReference, arguments: Seq[ProgramValue], initial: State): State = {
+    /** `state` after the program's definitions. A variable whose value the interpreter cannot compute fails where a run
+      * reads it ([[State.uncomputed]]); any other definition it cannot read defines nothing here.
+      */
+    def define(expression: BeExpression, state: State): State = expression match {
+      case BeStartProgram(Some(definitions)) => definitions.body.foldLeft(state) {
+        case (current, owner: BeDefineClass) => owner.staticAttributes.foldLeft(current)((current, attribute) =>
+          computed(Some(staticKey(attribute.signature)), current)(initialized(attribute, _)))
+        case (current, variable: BeDefineVariable) => computed(Some(SnapControlFlow.variableName(variable)), current)(interpret(variable, _))
+        case (current, assign: BeAssignVariable) => computed(Some(SnapControlFlow.variableName(assign.target)), current)(interpret(assign, _))
+        case (current, definition) => computed(None, current)(interpret(definition, _))
+      }
+      case other => interpret(other, state)
+    }
+
+    /** `state` after `definition`, or where it fails as before it, without a value of its `variable`. */
+    private def computed(variable: Option[String], state: State)(definition: State => State): State = {
+      val defined = guarded(state)(definition(state))
+      defined.status match {
+        case ExecutionOutcome.Failed(reason) => variable.fold(state)(name => state.copy(env = state.env - name, uncomputed = state.uncomputed.updated(name, reason)))
+        case _ => defined
+      }
+    }
+
+    /** `state` with the static `attribute` at its initializer's value, if it has one. */
+    private def initialized(attribute: BeDefineAttribute, state: State): State = {
+      val key = staticKey(attribute.signature)
+      attribute.initValue.fold(state.bind(key, state.env.getOrElse(key, zero))) { value =>
+        val (resolved, evaluated) = resolveCalls(value, state)
+        evaluated.bind(key, eval(resolved, evaluated))
+      }
+    }
+
+    /** Calls `program`'s function `function` in `initial`, the state its definitions leave, if they did not end the run. */
+    def callEntry(function: FunctionReference, arguments: Seq[ProgramValue], program: BeExpression, initial: State): State =
+      if !initial.running then initial else call(function, arguments, program, initial)
+
+    private def call(function: FunctionReference, arguments: Seq[ProgramValue], program: BeExpression, initial: State): State = {
       val name = function.name
-      val definition = function.definitionIn(initial.defs.values, arguments.size)
+      val definition = function.definitionIn(program, arguments.size)
         .getOrElse(throw IllegalArgumentException(s"The program does not define $name."))
       if definition.signature.inputs.size != arguments.size then
         throw IllegalArgumentException(s"$name expects ${definition.signature.inputs.size} values, the test passes ${arguments.size}.")
@@ -220,13 +262,7 @@ object BeProgramInterpreter {
         case BeStartProgram(None) => state
         case seq: BeSequence => seq.body.foldLeft(state)((current, child) => interpret(child, current))
         // A class's static attributes start with their initializers, in order, when startup reaches the class.
-        case owner: BeDefineClass => owner.staticAttributes.foldLeft(state) { (current, attribute) =>
-          val key = staticKey(attribute.signature)
-          attribute.initValue.fold(current.bind(key, current.env.getOrElse(key, zero))) { value =>
-            val (resolved, evaluated) = resolveCalls(value, current)
-            evaluated.bind(key, eval(resolved, evaluated))
-          }
-        }
+        case owner: BeDefineClass => owner.staticAttributes.foldLeft(state)((current, attribute) => initialized(attribute, current))
         case BeAssignMember(_: BeClassReference, attribute, value) =>
           val (resolved, evaluated) = resolveCalls(value, state)
           evaluated.bind(staticKey(attribute), eval(resolved, evaluated))
@@ -563,14 +599,14 @@ object BeProgramInterpreter {
 
   private def eval(expression: BeExpression, state: State): RuntimeValue =
     expression match
-      case BeMemberAccess(_: BeClassReference, attribute) => state.env.getOrElse(staticKey(attribute), zero)
+      case BeMemberAccess(_: BeClassReference, attribute) => state.read(staticKey(attribute))
       case _: BeObjectExpression => unsupportedObjectExecution()
       case BeUseValue(BeDataValueUnit(), _) => RuntimeValue.Nothing
       case BeUseValue(BeDataValueLiteral(value), _) if value.startsWith(collectionMarker) => RuntimeValue.Ref(value.stripPrefix(collectionMarker).toInt)
       case BeUseValue(BeDataValueLiteral(value), _) =>
         value.trim.toDoubleOption.map(RuntimeValue.Num(_))
           .getOrElse(if isTruthy(value) || value.trim.equalsIgnoreCase("false") then RuntimeValue.truth(isTruthy(value)) else RuntimeValue.Text(textOf(value)))
-      case BeUseValue(BeUseValueReference(variable), _) => state.env.getOrElse(SnapControlFlow.variableName(variable), zero)
+      case BeUseValue(BeUseValueReference(variable), _) => state.read(SnapControlFlow.variableName(variable))
       case seq: BeSequence => seq.body.lastOption.map(eval(_, state)).getOrElse(zero)
       case placeholder: BeSourcePlaceholder => cannotRun(placeholder)
       case call: BeFunctionCall =>

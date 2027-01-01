@@ -1,6 +1,9 @@
 package it.evadid.vm.execution
 
-import it.evadid.vm.code.defining.BeDefineFunction
+import it.evadid.vm.code.abstractions.BeExpression
+import it.evadid.vm.code.controlStructures.BeSequence
+import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeFunctionKind}
+import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.state.ProgrammingState
@@ -15,7 +18,7 @@ enum ProgramEntry derives ReadWriter {
   @key("Startup")
   case Startup(main: Option[StructurePath] = None)
   /** A call of the program's function `function` with `arguments`, after the program's definitions; the startup code
-    * does not run.
+    * does not run ([[RunnableProgram]]).
     */
   @key("Call")
   case Call(function: FunctionReference, arguments: Seq[ProgramValue] = Nil)
@@ -38,8 +41,8 @@ object ProgramEntry {
 }
 
 /** A function of a program by the name the program gives it. Of overloads, a call runs the one taking as many
-  * parameters as it passes values; a static method of the entry class (Java's `Main`) is the program's function, as it
-  * is in the program's Python form.
+  * parameters as it passes values. The program's functions are those of its module and the static methods of its
+  * classes; neither a method of objects, which a call from outside has none of, nor a function inside another.
   */
 final case class FunctionReference(name: String) {
   require(name != null && name.nonEmpty && name.length <= 256 && name == name.trim, "Invalid function name.")
@@ -47,16 +50,26 @@ final case class FunctionReference(name: String) {
   /** The name as the shared BeExpression compares names ([[BeEntityName.universalInterpretation]]). */
   def universalName: String = BeEntityName.fromCodeString(name).universalInterpretation()
 
-  /** Of `definitions`, the one a call passing `arity` values runs: of overloads the one taking as many parameters,
-    * else the first of this name, which the call then passes the wrong number of values.
+  /** The function of `program` a call passing `arity` values runs: of overloads the one taking as many parameters, of
+    * those the last, which replaces the ones before it; else the first of this name, which the call then passes the
+    * wrong number of values.
     */
-  def definitionIn(definitions: Iterable[BeDefineFunction], arity: Int): Option[BeDefineFunction] = {
-    val named = definitions.filter(_.signature.universalName == universalName)
-    named.find(_.signature.inputs.size == arity).orElse(named.headOption)
+  def definitionIn(program: BeExpression, arity: Int): Option[BeDefineFunction] = {
+    val named = FunctionReference.functions(program).filter(_.signature.universalName == universalName)
+    named.findLast(_.signature.inputs.size == arity).orElse(named.headOption)
   }
 }
 
 object FunctionReference {
+  /** The functions a call can start at, in source order. */
+  private def functions(program: BeExpression): Seq[BeDefineFunction] = program match {
+    case start: BeStartProgram => start.startSequence.toList.flatMap(functions)
+    case sequence: BeSequence => sequence.body.flatMap(functions)
+    case owner: BeDefineClass => owner.methods.filter(_.signature.kind.isInstanceOf[BeFunctionKind.StaticMethod])
+    case function: BeDefineFunction => List(function)
+    case _ => Nil
+  }
+
   /** Saved as its name. */
   given ReadWriter[FunctionReference] = readwriter[String].bimap(_.name, FunctionReference(_))
 }
@@ -121,7 +134,7 @@ final case class ProgramRunRequest(entry: ProgramEntry = ProgramEntry.start, lim
 
 object ProgramRunRequest {
   /** The run a grader judges from `entry` by what it draws or calls, and a sample solution's that it compares with: in
-    * Pyodide where it can (a call runs on the interpreter, [[ProgramEngine.PyodideOrStatic]]), bounded by its limits on
+    * Pyodide where it can ([[ProgramEngine.PyodideOrStatic]]), bounded by its limits on
     * the shared worker ([[ProgramStop.Limits]], [[ExecutionLimits.shared]]). Graders that read observations run on the
     * interpreter anyway and ask for their own runs.
     */
