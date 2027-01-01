@@ -76,7 +76,7 @@
   "InteractionRow-OptionalUnchecked": {"template": "_ valgfrie tests · ikke tjekket"},
   "InteractionRow-NoRequired": "ingen obligatoriske tests",
   "InteractionRow-NoOptional": "ingen valgfrie tests",
-  "InteractionRow-SolvedAtAttempt": {"template": "_ · løst ved tjek _"},
+  "InteractionRow-Attempts": {"template": "Forsøg: _"},
   "InteractionRow-Check": "Tjek",
   "InteractionRow-Retry": "Tjek igen",
   "InteractionRow-Running": "Tjekker …",

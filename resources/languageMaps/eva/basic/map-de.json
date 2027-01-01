@@ -76,7 +76,7 @@
   "InteractionRow-OptionalUnchecked": {"template": "_ optionale Tests · ungeprüft"},
   "InteractionRow-NoRequired": "keine Pflichttests",
   "InteractionRow-NoOptional": "keine optionalen Tests",
-  "InteractionRow-SolvedAtAttempt": {"template": "_ · beim _. Versuch gelöst"},
+  "InteractionRow-Attempts": {"template": "Versuche: _"},
   "InteractionRow-Check": "Prüfen",
   "InteractionRow-Retry": "Prüfung wiederholen",
   "InteractionRow-Running": "Wird geprüft …",

@@ -227,7 +227,7 @@ Feedback views derive everything from the history; nothing is stored separately:
   (`LearnedAction.Checked` in the [user's configuration](user-configuration.md)). The
   rail takes the interaction's height; an entry with too little room shows only its icon (CSS size containers). At most one row is open; which one is client state of the line, not
   kept. `InteractionRows.of` is the one place of the rows and their order: Test (with graders: required tests |
-  optional tests | check request or when it ran, from `GradingAction`), Tipp (with scaffolders: the chosen hint | the
+  optional tests | check request or when it ran, from `GradingAction`, and the attempts, `CheckReport.attempts`: answers checked until the first that passed the required tests, only shown, never limited, and none where every edit is graded), Tipp (with scaffolders: the chosen hint | the
   hints of every scaffolder | a request per scaffolder, from `ScaffoldingReport.hints` and `kind`), the rows a renderer
   adds (`RenderingInteractionLine.extraRows`, such as a programming line's Code row: downloads and upload | the link
   to the exercise alone | open the editor), Sync (`InteractionSyncReport.summary`: the places and whether each confirmed, is pending or failed its last write |

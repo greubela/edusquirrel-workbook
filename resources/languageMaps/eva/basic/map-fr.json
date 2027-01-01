@@ -75,7 +75,7 @@
   "InteractionRow-OptionalUnchecked": {"template": "_ tests facultatifs · non vérifiés"},
   "InteractionRow-NoRequired": "aucun test obligatoire",
   "InteractionRow-NoOptional": "aucun test facultatif",
-  "InteractionRow-SolvedAtAttempt": {"template": "_ · résolu à la vérification _"},
+  "InteractionRow-Attempts": {"template": "Tentatives : _"},
   "InteractionRow-Check": "Vérifier",
   "InteractionRow-Retry": "Vérifier à nouveau",
   "InteractionRow-Running": "Vérification …",
