@@ -42,7 +42,7 @@ object PrimmPythonCourse {
         PrimmTask(description = true, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 2))),
         PrimmTask(description = false, helpers = 0, Seq(
-          PrimmSubtask(PrimmAnswer.Instruction(runsProgram = true), phrasing = false, hints = 0),
+          PrimmSubtask(PrimmAnswer.PredictedRun(prediction = 0), phrasing = false, hints = 0),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0, sharedHints = comparePrediction))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Short, phrasing = false, hints = 1),
@@ -68,7 +68,7 @@ object PrimmPythonCourse {
           PrimmSubtask(PrimmAnswer.Choice(6, Seq(2), Set(0, 1, 2, 3, 4, 5)), phrasing = false, hints = 0),
           PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 3))),
         PrimmTask(description = false, helpers = 0, Seq(
-          PrimmSubtask(PrimmAnswer.Instruction(runsProgram = true), phrasing = false, hints = 0),
+          PrimmSubtask(PrimmAnswer.PredictedRun(prediction = 1), phrasing = false, hints = 0),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0, sharedHints = comparePrediction))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Short, phrasing = false, hints = 2),
@@ -95,7 +95,7 @@ object PrimmPythonCourse {
           PrimmSubtask(PrimmAnswer.Number(10), phrasing = false, hints = 2),
           PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 3))),
         PrimmTask(description = false, helpers = 0, Seq(
-          PrimmSubtask(PrimmAnswer.Instruction(runsProgram = true), phrasing = false, hints = 0),
+          PrimmSubtask(PrimmAnswer.PredictedRun(prediction = 1), phrasing = false, hints = 0),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0, sharedHints = comparePrediction))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Short, phrasing = false, hints = 2),
@@ -122,7 +122,7 @@ object PrimmPythonCourse {
         PrimmTask(description = true, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 3))),
         PrimmTask(description = false, helpers = 0, Seq(
-          PrimmSubtask(PrimmAnswer.Instruction(runsProgram = true), phrasing = false, hints = 0),
+          PrimmSubtask(PrimmAnswer.PredictedRun(prediction = 0), phrasing = false, hints = 0),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0, sharedHints = comparePrediction))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Number(10), phrasing = false, hints = 2),

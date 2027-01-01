@@ -151,21 +151,20 @@
   "sec5Modulo6": "6 modulo 2 =",
   "sec5Modulo7": "7 modulo 2 =",
   "sec5Ex2Title": "Explorer les conditions",
-  "sec5Predict": {"byProgrammingLanguage": {
-    "Snap": {"markdown": "Prédisez avant d’exécuter : un programme compte i de 1 à 6. Si `i mod 2 = 0`, il dessine un triangle ; sinon, il dessine un carré. Il se déplace ensuite à la position suivante, stylo levé. Quelle suite attendez-vous ?"},
-    "other": {"markdown": "Prédisez avant d’exécuter : un programme compte i de 1 à 6. Si `i % 2 == 0`, il dessine un triangle ; sinon, il dessine un carré. Il se déplace ensuite à la position suivante, stylo levé. Quelle suite attendez-vous ?"}
-  }},
+  "sec5Predict": {"markdown": "Lisez le programme ci-dessous sans l’exécuter. Quelles formes dessine-t-il, et dans quel ordre ? Notez votre prédiction."},
+  "sec5Run": {"markdown": "Exécutez le programme et comparez le dessin avec votre prédiction."},
   "sec5Example": {"byProgrammingLanguage": {
-    "Snap": {"markdown": "Ouvrez l’éditeur et examinez le programme fourni. Il dessine six formes de côté 40, dont les points de départ sont espacés de 80 pas. Changez la condition en `i mod 2 = 1`. Qu’est-ce qui change ? Rétablissez ensuite le motif d’origine."},
-    "other": {"markdown": "Ouvrez l’éditeur et examinez le programme fourni. Il dessine six formes de côté 40, dont les points de départ sont espacés de 80 pas. Changez la condition en `i % 2 == 1`. Qu’est-ce qui change ? Rétablissez ensuite le motif d’origine."}
+    "Snap": {"markdown": "Ouvrez l’éditeur et changez la condition en `i mod 2 = 1`. Qu’est-ce qui change par rapport au dessin d’origine ?"},
+    "other": {"markdown": "Ouvrez l’éditeur et changez la condition en `i % 2 == 1`. Qu’est-ce qui change par rapport au dessin d’origine ?"}
   }},
+  "sec5Original": "Dessin d’origine",
   "sec5Explain": {"byProgrammingLanguage": {
     "Snap": {"markdown": "Expliquez ce que fait `si … sinon …` et pourquoi `i mod 2 = 0` reconnaît les nombres pairs. Comparez le résultat avec votre prédiction."},
     "other": {"markdown": "Expliquez ce que fait `if … else …` et pourquoi `i % 2 == 0` reconnaît les nombres pairs. Comparez le résultat avec votre prédiction."}
   }},
   "sec5NestedTitle": "Conditions imbriquées",
-  "sec5NestedPredict": {"markdown": "Le programme suivant compte i de 0 à 10 et teste i modulo 3. Le reste 0 dessine un triangle ; sinon, une deuxième condition teste le reste 1 pour dessiner un carré, ou un triangle pour les autres restes. Prédisez la suite avant de l’exécuter."},
-  "sec5NestedRun": {"markdown": "Examinez dans l’éditeur le programme fourni de la tâche 4d du PDF. Les formes ont un côté de 25 ; les points de départ sont espacés de 50 pas. Comparez le résultat avec votre prédiction."},
+  "sec5NestedPredict": {"markdown": "Lisez le programme suivant sans l’exécuter. Il compte i de 0 à 10 et teste i modulo 3. Quelles formes attendez-vous, et dans quel ordre ? Notez votre prédiction."},
+  "sec5NestedRun": {"markdown": "Exécutez le programme et comparez le dessin avec votre prédiction."},
   "sec5NestedExplain": {"markdown": "Pourquoi la deuxième condition n’est-elle testée que dans la branche else ? Quels restes i modulo 3 peut-il avoir, et quand chaque branche s’exécute-t-elle ?"},
   "sec5Ex3Title": "Utiliser des conditions dans les motifs",
   "sec5Alternate": {"markdown": "Dessinez onze formes : les positions impaires contiennent une maison (carré et toit, tous deux de côté 30) ; les positions paires contiennent un triangle équilatéral pointant vers le haut, de côté 60. Les points de départ sont x = 0, 80, …, 800 en y = 0. Utilisez une boucle et une condition."},
@@ -175,8 +174,8 @@
   }},
   "sec5Reflect": {"markdown": "Quelle condition avez-vous choisie ? Que changeriez-vous pour qu’une forme sur trois seulement soit un triangle ?"},
   "sec6Introduction": {"markdown": "La récursivité signifie qu’une fonction s’appelle elle-même. La fonction de Koch ci-dessous dessine une ligne de 50 pas au niveau 0. Sinon, elle s’appelle quatre fois avec `level - 1`, en tournant de 60° à gauche, 120° à droite et 60° à gauche entre les appels. Les angles `turn` négatifs tournent à gauche ; les positifs à droite."},
-  "sec6Run": {"markdown": "Ouvrez l’éditeur, lisez la fonction fournie `koch(level)` et exécutez-la au niveau 0. Trouvez le cas de base et les appels récursifs."},
-  "sec6Predict": {"markdown": "Prédisez comment le nombre de segments et la largeur totale changent aux niveaux 1, 2 et 3. Pourquoi la fonction se termine-t-elle ?"},
+  "sec6Run": {"markdown": "Exécutez le programme et comparez le dessin avec votre prédiction. Trouvez dans le programme le cas de base et les appels récursifs."},
+  "sec6Predict": {"markdown": "Lisez le programme ci-dessous sans l’exécuter : il appelle `koch(2)`. De combien de segments le dessin se compose-t-il, et quelle est sa largeur totale ? Pourquoi la fonction se termine-t-elle ?"},
   "sec6Ex5Title": "Une étoile ramifiée récursive",
   "sec6Branches": {"markdown": "Reproduisez l’étoile ramifiée affichée. Dessinez six branches depuis l’origine, en tournant de 60° entre elles. Une branche avance de 90 pas ; à son extrémité, trois branches plus petites tournent de 60° à gauche, vont tout droit et tournent de 60° à droite. Divisez la longueur par 3 à chaque fois et ramifiez jusqu’au niveau 0 (niveau de départ 2). Revenez au début de chaque branche stylo levé pour qu’aucun segment ne soit brodé deux fois."},
   "sec6Termination": {"markdown": "Décrivez le cas de base de votre étoile. Que se passe-t-il sans cas de base ? Expliquez comment votre programme rétablit la position et la direction après chaque branche."},

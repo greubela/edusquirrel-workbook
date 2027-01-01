@@ -120,6 +120,16 @@ Open: diagrams that branch or join need a graph model (nodes and edges) that rep
 beside it; Mermaid text would suit it as an exchange format.
 Looks: [flowchart chain](../lookandfeel/flow-chain.md).
 
+Predicting what a program does before running it is two interactions: the prediction, any interaction of the workbook,
+and `PredictRunInteraction` (core `interactions/predictRun`), which names it by element ID (`ContentReferences` checks
+it). It holds the `program` and its `result` as [derived content](derived-content.md); its answer is only whether the
+program was run. The result is not rendered until then. Running needs a prediction, any answer other than the
+interaction's start, and is final: the run offers no earlier answers (`WorkbookInteractionElement.offersEarlierAnswers`),
+and `RenderingInteractionLine` makes the line of the prediction `inert`, whatever its renderer. That lock is a matter of
+display; `InteractionController` accepts answers as before. The prediction stands below the result as its
+`answerContent`, so an interaction used as a prediction needs one; text and number answers and programs have it.
+Looks: [predict and run](../lookandfeel/predict-run.md).
+
 Items are dragged with pointer events through the client's `PointerDrag` (reorder tasks, the assignment board, SQL
 blocks), so mouse, touch and pen work alike; matching lines and the block editor have their own pointer gestures.
 
@@ -221,7 +231,7 @@ Feedback views derive everything from the history; nothing is stored separately:
   hints of every scaffolder | a request per scaffolder, from `ScaffoldingReport.hints` and `kind`), the rows a renderer
   adds (`RenderingInteractionLine.extraRows`, such as a programming line's Code row: downloads and upload | the link
   to the exercise alone | open the editor), Sync (`InteractionSyncReport.summary`: the places and whether each confirmed, is pending or failed its last write |
-  the settings | sync now) and Verlauf (copy and paste of the answer, `AnswerClipboard` | `AnswerHistory.stepper`). A result in short (`ResultButton`) lists its parts
+  the settings | sync now) and Verlauf (where the interaction `offersEarlierAnswers`: copy and paste of the answer, `AnswerClipboard` | `AnswerHistory.stepper`). A result in short (`ResultButton`) lists its parts
   on hover or focus as `FeedbackEntryRow`s. Every copy (the link to an
   exercise, an answer) confirms itself on its button (`ConfirmingButton`: a check and "Copied" for two seconds, a warning where the
   browser refuses, or a warning asking for a second click, as a paste of another task's answer does).
