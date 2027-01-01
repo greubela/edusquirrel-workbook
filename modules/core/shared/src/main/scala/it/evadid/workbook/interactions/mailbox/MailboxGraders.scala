@@ -4,6 +4,7 @@ import it.evadid.workbook.abstractions.FeedbackRunningBehavior
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackEntity}
 import it.evadid.workbook.abstractions.grading.*
 import upickle.default.ReadWriter
+import upickle.implicits.key
 
 import scala.concurrent.Future
 
@@ -16,8 +17,8 @@ case class MailSortingResult(total: Int, sorted: Int, correct: Int) derives Read
 
 /** What a mailbox's graders report beside their verdict: the sorting, or how many links were followed unchecked. */
 enum MailboxGradingInfo derives ReadWriter {
-  case Sorting(result: MailSortingResult)
-  case UncheckedLinks(count: Int)
+  @key("sorting") case Sorting(result: MailSortingResult)
+  @key("uncheckedLinks") case UncheckedLinks(count: Int)
 }
 
 /** The learner's check of the sorting: every one of `mails`, the exercise mails, must lie in its expected folder. */
@@ -60,7 +61,7 @@ case class MailLinkCheckGrader() extends WorkbookInteractionGrader[MailboxState,
 
   override protected def handleGrading(state: MailboxState, evidence: GradingEvidence[MailboxState],
       context: ExecutionContextInformation): Future[Assessment[MailboxGradingInfo]] = {
-    val unchecked = (state +: evidence.answers.map(_.value)).flatMap(_.uncheckedLinks).toSet
+    val unchecked = evidence.answersWith(state).flatMap(_.uncheckedLinks).toSet
     Future.successful(Assessment(if unchecked.isEmpty then Verdict.Correct else Verdict.Incorrect, None,
       Some(MailboxGradingInfo.UncheckedLinks(unchecked.size))))
   }

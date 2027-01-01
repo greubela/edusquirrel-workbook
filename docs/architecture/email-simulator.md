@@ -85,7 +85,7 @@ context while producing plain-text local messages.
 
 ## Verification
 
-Shared JVM/JS tests cover event replay, graders and serialization; client
+Shared JVM/JS tests cover the mailbox's changes, graders and serialization; client
 tests cover drafts, selection, action gating, hover recording and the
 fullscreen check through the shared feedback panel. Browser checks cover actual mail
 content, inert links/attachments, hostile restored HTML and persistence.
