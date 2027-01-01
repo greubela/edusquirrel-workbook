@@ -133,10 +133,10 @@
   "sec6Ex1Instr1": "Dijital çalışma kitabı henüz tam olarak bitmedi. Lütfen sorumlulardan birinden basılı çalışma kitabını isteyiniz.",
   "sec7Title": "Bölüm 7: Sonuç",
   "sec7Ex1Title": "Başyapıtınız",
-  "sec7Ex1Instr1": {"html": "Şimdi yaratıcılık sırası sizde (PDF görevi 6): Düzenleyicide kendi tek renkli deseninizi tasarlayın. Döngüler, fonksiyonlar, parametreler ve gerekirse koşullar ya da özyineleme kullanın. Bu görevin belirlenmiş bir hedef deseni yoktur."},
+  "sec7Ex1Instr1": {"html": "Şimdi yaratıcılık sırası sizde: Düzenleyicide kendi tek renkli deseninizi tasarlayın. Döngüler, fonksiyonlar, parametreler ve gerekirse koşullar ya da özyineleme kullanın. Bu görevin belirlenmiş bir hedef deseni yoktur."},
   "sec7Ex1Instr2": {"html": "Desenin nakış olabilmesi için aşağıdaki özellikleri karşılaması gerekir:"},
   "sec7Ex1Instr3": {"html": "<ol><li>Kumaş üzerinde en fazla 20 × 20 cm.</li><li>Yalnızca bir renk (siyah, kırmızı, yeşil veya mavi).</li><li>Uygun dikiş aralıkları; kaplumbağa önizlemesi işlemeye uygunluğu değil, geometriyi kontrol eder.</li></ol>"},
-  "sec7Ex1Instr4": {"html": "Programınız çalışma kitabına kaydedilir. İşleme için onu TurtleStitch'e aktarın ve projeyi orada kaydedin. İşlemeden önce ölçeği, dikiş aralıklarını ve makine formatını bir sorumluyla birlikte kontrol edin."},
+  "sec7Ex1Instr4": {"html": "Programınız çalışma kitabına kaydedilir. Çiziminizi nakış makinesi için DST dosyası olarak indirin. İşlemeden önce ölçeği ve dikiş aralıklarını bir sorumluyla birlikte kontrol edin."},
   "sec5ModuloIntro": {"byProgrammingLanguage": {
     "Snap": {"markdown": "`i mod 2`, i'nin 2'ye bölümünden kalandır. i = 1'den 7'ye kadar kalanı girin. Çift ve tek sayılarda hangi kalanlar çıkıyor?"},
     "other": {"markdown": "`i % 2` (“i mod 2” diye okunur), i'nin 2'ye bölümünden kalandır. i = 1'den 7'ye kadar kalanı girin. Çift ve tek sayılarda hangi kalanlar çıkıyor?"}

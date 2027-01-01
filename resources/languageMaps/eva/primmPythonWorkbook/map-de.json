@@ -275,7 +275,9 @@
   "turtleEinstiegT3S0Hint0": {
     "markdown": "Der Befehl `left(90)` dreht die Turtle um 90 Grad nach links, während `right(90)` sie um 90 Grad nach rechts dreht."
   },
-  "turtleEinstiegT3S1Task": "Beschreibe, welche Ausgabe du beim Ausführen des Codes erwartest, wenn du die Befehle `right(90)` durch `right(45)` ersetzt.",
+  "turtleEinstiegT3S1Task": {
+    "markdown": "Beschreibe, welche Ausgabe du beim Ausführen des Codes erwartest, wenn du die Befehle `right(90)` durch `right(45)` ersetzt."
+  },
   "turtleEinstiegT3S1Phrasing": {
     "markdown": "- Der Code zeichnet ...\n- Im Gegensatz zum ursprünglichen Code wird ..."
   },
@@ -393,7 +395,7 @@
   "turtleWhileT1S1Task": "Vergleiche das Ergebnis mit deiner Vorhersage und erkläre, ob und warum deine Vorhersage korrekt war oder warum das Ergebnis abweicht.",
   "turtleWhileT2Title": "Aufgabe 3: Den Code analysieren",
   "turtleWhileT2S0Task": {
-    "markdown": "Nennen sie die Bezeichnung des Code-Elements mit dem Namen `laenge` in Zeile 5, in dem ein Wert gespeichert werden kann."
+    "markdown": "Nenne die Bezeichnung des Code-Elements mit dem Namen `laenge` in Zeile 5, in dem ein Wert gespeichert werden kann."
   },
   "turtleWhileT2S0Hint0": "Überlege, wie Werte in einem Programm gespeichert werden können und wie sie später wiederverwendet werden können.",
   "turtleWhileT2S0Hint1": {
@@ -573,7 +575,9 @@
   "turtleForT1S0Task": "Führe den Code in Aufgabe 1 aus.",
   "turtleForT1S1Task": "Vergleiche das Ergebnis mit deiner Vorhersage und erkläre, ob und warum deine Vorhersage korrekt war oder warum das Ergebnis abweicht.",
   "turtleForT2Title": "Aufgabe 3: Den Code analysieren",
-  "turtleForT2S0Task": "Nenne, welche Art von Wert in den Klammern der Funktion `pencolor()` in Zeile 3 übergeben werden kann.",
+  "turtleForT2S0Task": {
+    "markdown": "Nenne, welche Art von Wert in den Klammern der Funktion `pencolor()` in Zeile 3 übergeben werden kann."
+  },
   "turtleForT2S0Hint0": "Überlege, welche anderen Werte in den vorherigen Arbeitsblättern in dieser Funktion eingesetzt wurden.",
   "turtleForT2S0Hint1": "Was soll der Begriff 'red' darstellen?",
   "turtleForT2S0Explanation": {
@@ -680,7 +684,7 @@
     }
   },
   "turtleForT4S1Hint0": {
-    "markdown": "Geben sie in der `range`-Funktion drei Parameter an: den Startwert (10), den Endwert (220) und die Schrittweite (10)."
+    "markdown": "Gib in der `range`-Funktion drei Parameter an: den Startwert (10), den Endwert (220) und die Schrittweite (10)."
   },
   "turtleForT4S1Hint1": "Innerhalb der Schleife soll die Turtle sich immer um 90 Grad nach rechts drehen.",
   "turtleForT4S1Hint2": "Innerhalb der Schleife soll die Turtle die aktuelle Seitenlänge vorwärts gehen.",
@@ -933,7 +937,9 @@
       "author": "Maximilian Droste"
     }
   },
-  "turtleVerzweigungenT5S1Hint0": "Ergänze in der Starthilfe eine Bedingung, die überprüft, ob die Summe von `i` und `j` kleiner oder größer als 0 ist.",
+  "turtleVerzweigungenT5S1Hint0": {
+    "markdown": "Ergänze in der Starthilfe eine Bedingung, die überprüft, ob die Summe von `i` und `j` kleiner oder größer als 0 ist."
+  },
   "verzweigungenTitle": "Wenn es nicht nur eine Option gibt: Komplexe Verzweigungen in Python",
   "verzweigungenDescription": {
     "markdown": "Genau wie beispielsweise bei Parkzonen im Straßenverkehr gibt es auch beim Programmieren manchmal nicht nur eine oder zwei Möglichkeiten, sondern verschiedene Verzweigungen.\n\nUm weitere Bedingungen zu einer `if`-Anweisung hinzuzufügen, verwendet man in Python das Schlüsselwort `elif` (Abkürzung für *else if*)."
