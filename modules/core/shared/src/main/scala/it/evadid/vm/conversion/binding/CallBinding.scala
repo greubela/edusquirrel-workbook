@@ -47,7 +47,7 @@ private[binding] final class CallBinding(language: ProgrammingLanguage, syntax: 
   private def memberOf(instance: BeExpression, receiver: NeutralExpression, name: String): ParseStep[BeExpression] =
     ParseStep.inspect(context => context.classForType(instance.staticInformationExpression.staticType).flatMap { owner =>
       val members = instance match {
-        case _: BeClassReference => owner.staticAttributes.map(_.signature)
+        case _: BeClassReference => context.hierarchy.staticAttributes(owner)
         // Python's `super()` has no attributes, which are the current object's.
         case _: BeSuperInstance => Nil
         case _ => context.hierarchy.attributes(owner)
@@ -55,7 +55,11 @@ private[binding] final class CallBinding(language: ProgrammingLanguage, syntax: 
       val wanted = BeEntityName.fromCodeString(name).universalInterpretation()
       (members ++ hidden(owner, context)(_.attributes.map(_.signature), member => Some(member.owner -> member.visibility)))
         .find(_.name.universalInterpretation() == wanted).map { member =>
-          val access = BeMemberAccess(instance, member)
+          val access = BeMemberAccess(instance match {
+            // An inherited static attribute is the superclass's one.
+            case _: BeClassReference => BeClassReference(member.owner)
+            case _ => instance
+          }, member)
           if context.mayUse(member.visibility, member.owner) then access
           else BeExpressionUnsupported(written(access), Some(language), privateMember(member.name, member.visibility, member.owner))
         }

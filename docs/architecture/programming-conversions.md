@@ -136,10 +136,15 @@ reader's and writer's.
   out, `binding/Inheritance` adds it and each language reports it (`WrittenForms.superConstructorCalled`), Java's silent
   `super();` too. A class without a constructor is made as its superclass is, also with values, as in Python; Java writes it a
   constructor that passes them on.
+- An inherited static attribute is the superclass's (`B.n` is written `A.n`). Python's `B.n = …` would make a new one and is
+  unsupported. Java's `super.x` for a field is unsupported; `x` and `this.x` read it.
+- A Java class with a program start becomes global code and keeps no superclass (`java-move-main-methods-to-global-code`):
+  what it uses of the superclass has to be called on that class (`Base.greet()`).
 - `ModuleLayout` places a superclass before the classes deriving from it, as Python needs it.
 - `binding/Inheritance` decides which classes have a shared form, for every language. Unsupported, with the classes
   deriving from them: superclasses outside the program, several superclasses, interfaces, attributes declared again,
-  methods named like an inherited one with other parameters, result or visibility, a later call of the superclass's
+  methods named like an inherited one with other parameters, result or visibility (one overload of several may be
+  overridden), members the tree spells like an inherited one (`getName` and `get_name`), a later call of the superclass's
   constructor, and a missing one where that constructor takes values.
 - Private members are usable in the code of their class alone (`Lineage.mayUse`), whatever the object: binding refuses any
   other use (`UnsupportedReason.PrivateMember`), so the tree holds none and no writer or run checks it. Protected and

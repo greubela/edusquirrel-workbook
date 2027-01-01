@@ -19,7 +19,7 @@ import it.evadid.vm.code.defining.{
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment, BeSourceDefinition, BeSourceDefinitionKind}
 import it.evadid.vm.conversion.layer.StructureType
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
-import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeSuperInstance, BeUseValue}
+import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeClassReference, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeSuperInstance, BeUseValue}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
 import it.evadid.vm.conversion.binding.SymbolTable.{CurrentlyKnownStructures, ParseContext, ParsedSources}
@@ -132,12 +132,20 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
     } yield built
     case S.Assign(name, None, value, _) => expression(value).flatMap(assigned(name, _))
     case S.AssignMember(receiver, member, value, _) =>
+      val target = s"${describe(receiver)}.$member"
+
+      def ownedBy(owner: BeReference.OfClass) = receiver match {
+        case E.Name(name) => owner == BeReference.OfClass(BeEntityName.fromCodeString(name))
+        case _ => false
+      }
+
       expression(E.Member(receiver, member)).flatMap {
+        // Python gives the subclass an attribute of its own instead of changing the inherited static one.
+        case BeMemberAccess(BeClassReference(owner), _) if language == Python && !ownedBy(owner) =>
+          expression(value).map(unknownAssignment(target, _, UnsupportedReason.UnknownMember(target)))
         case BeMemberAccess(instance, field) => expression(value).map(BeAssignMember(instance, field, _))
         case BeExpressionUnsupported(access, _, reason: UnsupportedReason.PrivateMember, _) => expression(value).map(unknownAssignment(access, _, reason))
-        case _ =>
-          val target = s"${describe(receiver)}.$member"
-          expression(value).map(unknownAssignment(target, _, UnsupportedReason.UnknownMember(target)))
+        case _ => expression(value).map(unknownAssignment(target, _, UnsupportedReason.UnknownMember(target)))
       }
     case S.AssignIndex(receiver, index, value, fromEnd, _) => for {
       list <- expression(receiver)
@@ -396,9 +404,9 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
   /** The forms the language's writer writes otherwise, which binding reports. */
   private val forms = profile.writtenForms
 
-  /** `sources` with the constructor of the class `read`, if [[Inheritance.read]] `completed` it, reported as written so. */
-  private[binding] def superCallReported(read: NeutralStatement, completed: Map[String, Inheritance.CompletedConstructor], sources: ParsedSources): ParsedSources =
-    read match {
+  /** `sources` with the constructor of the class `supported`, if [[Inheritance.read]] `completed` it, reported as written so. */
+  private[binding] def superCallReported(supported: NeutralStatement, completed: Map[String, Inheritance.CompletedConstructor], sources: ParsedSources): ParsedSources =
+    supported match {
       case owner: S.ClassDef => completed.get(owner.name).flatMap(added => forms.superConstructorCalled(added.runs).map(_ -> added.constructor))
         .fold(sources)((pattern, location) => sources.appliedAt(pattern, location))
       case _ => sources
@@ -565,10 +573,12 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
   private def expression(parsed: NeutralExpression): ParseStep[BeExpression] = parsed match {
     case E.SetOf(items, element) => arguments(items).flatMap(built =>
       commonType(built).map(common => SetFunctionality.of(built, element.map(dataType).getOrElse(common))))
-    case E.DictOf(pairs, types) => entries(pairs).map(built => types match {
-      case Some((key, value)) => DictFunctionality.of(built, dataType(key), dataType(value))
-      case None => DictFunctionality.of(built, ListFunctionality.commonType(built.map(_._1)), ListFunctionality.commonType(built.map(_._2)))
-    })
+    case E.DictOf(pairs, Some((key, value))) => entries(pairs).map(DictFunctionality.of(_, dataType(key), dataType(value)))
+    case E.DictOf(pairs, None) => for {
+      built <- entries(pairs)
+      key <- commonType(built.map(_._1))
+      value <- commonType(built.map(_._2))
+    } yield DictFunctionality.of(built, key, value)
     case E.CollectionOperation(NeutralCollectionOperation.Contains, receiver, Seq(value)) => for {
       collection <- expression(receiver)
       item <- expression(value)
@@ -861,7 +871,7 @@ private[conversion] object ParsedProgramBuilder {
     val sources = read.statements.zip(inferred).zip(bounds.zip(bounds.tail).zip(parts.map(_._1))
         .flatMap { case ((from, to), builder) => Seq.fill(to - from)(builder) })
       .foldLeft(reserved.sources) { case (sources, ((source, typed), builder)) =>
-        builder.superCallReported(source, read.completed, builder.typesReported(source, typed, sources))
+        builder.superCallReported(typed, read.completed, builder.typesReported(source, typed, sources))
       }
     val (blocks, context) = ParseStep.traverse(bound.toList)((builder, statements) =>
       builder.block(statements).map(block => block -> builder.arranged(block))).run(reserved.withSources(_ => sources))

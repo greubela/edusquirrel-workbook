@@ -17,8 +17,8 @@ enum UnsupportedReason derives ReadWriter {
   case SuperclassUnknown(superclass: String)
   /** An attribute the superclass has already, declared again. */
   case AttributeRedeclared(attribute: String)
-  /** Two attributes or two methods of a Python class that differ in the underscores before the name alone, which mark the
-    * visibility: the other languages spell them alike.
+  /** Two attributes or two methods a class has, its own or inherited, that the shared tree or another language spells alike:
+    * `getName` and `get_name`, or Python's `name` and `__name`, whose underscores mark the visibility.
     */
   case MembersSpelledAlike(owner: String, first: String, second: String)
   /** A method called like an inherited one, with other parameters, another result or another visibility. */
