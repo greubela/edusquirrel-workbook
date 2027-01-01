@@ -104,11 +104,14 @@ object PreviewTurns {
       }
   }
 
-  /** Who draws next: a preview in sight; in idle time also an improvement in sight, then a preview out of sight. */
+  /** Who draws next: a preview in sight; in idle time also an improvement in sight, then a preview out of sight. One the
+    * observer has not reported on yet waits for its report, which schedules again: its size is not known before.
+    */
   private def next(state: Queue, idle: Boolean): Option[Waiting] = {
     val (improving, drawing) = state.waiting.partition(_.improving)
     val inSight = (waiting: Waiting) => (observer.isEmpty || state.near(waiting.element)) && !covered(waiting.element)
-    drawing.find(inSight).orElse(Option.when(idle)(improving.find(inSight).orElse(drawing.headOption)).flatten)
+    val measured = (waiting: Waiting) => observer.isEmpty || state.sizes.contains(waiting.element)
+    drawing.find(inSight).orElse(Option.when(idle)(improving.find(inSight).orElse(drawing.find(measured))).flatten)
   }
 
   /** Whether an open dialog of `element`'s document covers it: the app opens its dialogs modally (`ModalDialog`), hiding
