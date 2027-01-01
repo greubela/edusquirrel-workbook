@@ -63,6 +63,8 @@ class WorkbookDefinitionsSpec extends FunSuite {
   }
 
   factories.foreach { (name, factory) =>
+    // Optional: the look of a workbook does not have to be tested. The check does no harm and may stay as long as it
+    // costs hardly any time.
     test(s"$name workbook: everything in a section stands in a box") {
       def loose(elements: Seq[WorkbookElement]): Seq[WorkbookElement] = elements.flatMap {
         case _: (ExerciseContainer | ExerciseSelection) => Nil
