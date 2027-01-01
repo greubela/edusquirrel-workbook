@@ -10,7 +10,7 @@ import it.evadid.vm.conversion.project.ModuleId
 import it.evadid.vm.conversion.layer.{SourceLines, StructureType}
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.conversion.layer.{GenericAstElement, Program}
-import it.evadid.vm.conversion.intrinsics.IntrinsicSpellings
+import it.evadid.vm.conversion.intrinsics.SharedOperations
 import it.evadid.vm.conversion.neutral.{NeutralCollectionOperation, NeutralCountingHead, NeutralExpression, NeutralFunctionKind, NeutralOperator, NeutralParameter, NeutralProgram, NeutralStatement, NeutralType}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
@@ -291,7 +291,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
   }
 
   /** Java's `%`, whose sign follows the dividend (`math.fmod`); its shifted form ([[FlooredRemainder]]), whose sign
-    * follows the divisor, is Python's `%`, as Java's writer spells it for decimals. A remainder by zero stops the program, as Python's.
+    * follows the divisor, is Python's `%`, as Java's writer spells it for decimals. A remainder by zero is an error, as in Python.
     */
   private def remainder(left: JavaExpression[Adjusted], right: JavaExpression[Adjusted], scope: Scope): NeutralExpression = {
     def unparenthesized(value: JavaExpression[Adjusted]): JavaExpression[Adjusted] = value match {
@@ -452,6 +452,9 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     case JavaReturn(_, returned) => Seq(S.Return(returned.map(expression(_, scope))))
     case unreadable: JavaUnparsable[Adjusted] => Seq(S.Unsupported(text(unreadable), UnsupportedReason.UnfinishedSyntax, unparsable = true))
     case loop: JavaForEach[Adjusted] => forEach(loop, scope)
+    case JavaThrow(_, error) => Seq(S.Throw(expression(error, scope)))
+    case attempt: JavaTry[Adjusted] => Seq(S.Try(block(attempt.body, scope), attempt.catches.map(clause => S.Handler(clause.parameter.javaType.spelling,
+      Some(clause.parameter.name), block(clause.body, scope.withLocals(JavaLocals.inCatch(clause)))))))
   }
 
   /** An expression used as a statement: increments and assignments assign, other expressions are evaluated. */
@@ -585,11 +588,11 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     })
 
     (divisionOperand(left, scope), divisionOperand(right, scope)) match {
-      // A division by zero stops the program, as Python's (Java's decimal one gives an infinity).
+      // A division by zero is an error, as in Python (Java's decimal one gives an infinity).
       case (NumericWidth.Floating, _) | (_, NumericWidth.Floating) => quotient
       // Truncating the true quotient is Java's quotient unless it overflows, which for ints only Integer.MIN_VALUE / -1
       // does: a constant divisor other than -1 or a constant dividend other than Integer.MIN_VALUE rules it out; otherwise
-      // it computes as Python's, a difference reported (JavaNumberModel). A whole division by zero stops the program in
+      // it computes as Python's, a difference reported (JavaNumberModel). A whole division by zero is an error in
       // every language.
       case (NumericWidth.Int32, NumericWidth.Int32) =>
         val truncated = E.Call(Seq("int"), Seq(quotient))
@@ -605,14 +608,14 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
   }
 
   /** The shared operator of a Java operator the shared tree holds ([[JavaUnsupported]]). */
-  private def shared(symbol: String): NeutralOperator = OperatorIntrinsics.readCFamily(symbol).get
+  private def shared(symbol: String): NeutralOperator = OperatorIntrinsics.read(AppLanguage.Java, symbol).get
 
   /** The arguments of a new collection, a collection it copies read as the shared tree reads it (`List.of(1, 2)` is a
     * list literal, `Map.of("a", 1)` a dictionary).
     */
   private def copiedCollection(arguments: Seq[JavaExpression[Adjusted]], scope: Scope): Seq[NeutralExpression] =
     arguments.map(expression(_, scope)).map {
-      case value@E.Call(path, items) => IntrinsicSpellings.meaning(AppLanguage.Java, path, items, facts.classes.toSet).getOrElse(value)
+      case value@E.Call(path, items) => SharedOperations.meaning(AppLanguage.Java, path, items, facts.classes.toSet).getOrElse(value)
       case other => other
     }
 
@@ -730,12 +733,12 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
   private def call(rawPath: Seq[String], arguments: Seq[NeutralExpression], scope: Scope): NeutralExpression = {
     val path = rawPath.mkString(".").stripPrefix("java.lang.").split('.').toSeq
     (path, arguments) match {
-      case (qualifiedPath, _) if IntrinsicSpellings.unsupportedCall(AppLanguage.Java, qualifiedPath).nonEmpty =>
-        E.Unsupported(qualifiedPath.mkString("."), reason = IntrinsicSpellings.unsupportedCall(AppLanguage.Java, qualifiedPath).get)
-      // Built-in and library spellings stay calls; ReadIntrinsicCalls gives them their shared meaning.
-      case (qualifiedPath, _) if IntrinsicSpellings.of(AppLanguage.Java, qualifiedPath).nonEmpty =>
-        if IntrinsicSpellings.meaning(AppLanguage.Java, qualifiedPath, arguments, Set.empty).nonEmpty then E.Call(qualifiedPath, arguments)
-        else E.Unsupported(qualifiedPath.mkString("."), reason = UnsupportedReason.SharedArguments)
+      case (qualifiedPath, _) if SharedOperations.unsupportedCall(AppLanguage.Java, qualifiedPath).nonEmpty =>
+        E.Unsupported(qualifiedPath.mkString("."), reason = SharedOperations.unsupportedCall(AppLanguage.Java, qualifiedPath).get)
+      // Calls of built-ins and libraries stay calls; ReadIntrinsicCalls gives them their shared meaning.
+      case (qualifiedPath, _) if SharedOperations.spells(AppLanguage.Java, qualifiedPath) =>
+        SharedOperations.misfitting(AppLanguage.Java, qualifiedPath, arguments, Set.empty)
+          .fold(E.Call(qualifiedPath, arguments))(reason => E.Unsupported(qualifiedPath.mkString("."), reason = reason))
       // Other java.lang.Math methods have no shared built-in; a plain call would print as an unimported `math.…`.
       case (Seq("Math", name), _) => construct(s"Math.$name(...)")
       case (Seq(name), _) if !scope.locals.contains(name) && scope.owner.exists(_.isStaticMethod(name, arguments.size).nonEmpty) =>

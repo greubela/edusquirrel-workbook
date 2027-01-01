@@ -11,7 +11,7 @@ import it.evadid.vm.conversion.javacode.JavaProfile
 import it.evadid.vm.conversion.pythoncode.PythonProfile
 import it.evadid.vm.conversion.snapcode.SnapProfile
 import it.evadid.vm.code.defining.BeDependency
-import it.evadid.vm.conversion.layer.{PipelineResult, SyncPipeline}
+import it.evadid.vm.conversion.layer.{BehaviorDifference, PipelineResult, SyncPipeline}
 import it.evadid.vm.conversion.project.ProgrammingProjectFormat
 import it.evadid.vm.conversion.writing.LanguageWriter
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression}
@@ -94,6 +94,12 @@ trait ReadLanguageProfile extends LanguageProfile {
     */
   private[conversion] def boundDifferences(origins: Map[SourceIdentity[BeExpression], CodeLocation]): Vector[Diagnostic] = Vector.empty
 
+  /** What reading reports where a source of the language writes a negative position in a list or text
+    * ([[it.evadid.vm.code.usage.BeFunctionCall.positionFromEnd]]), which counts from the end in the shared tree; none
+    * where the language means it so or nothing is reported.
+    */
+  private[conversion] def positionFromEnd: Option[BehaviorDifference]
+
   /** A program's bound top-level statements in the order and form the language runs them. */
   private[conversion] def arranged(statements: List[BeExpression]): List[BeExpression]
 }
@@ -121,6 +127,9 @@ trait SourceSyntax {
 
   /** The head of a loop over the items of the written `collection`. */
   def forEachHead(variable: String, collection: String): String
+
+  /** The head of a handler of errors of the class `caught`. */
+  def handlerHead(caught: String): String
 }
 
 /** The mark of a language's tabs and choices, which the client draws as an icon. */

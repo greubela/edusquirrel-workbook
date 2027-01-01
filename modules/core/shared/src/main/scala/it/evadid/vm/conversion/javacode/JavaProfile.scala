@@ -8,7 +8,7 @@ import it.evadid.vm.conversion.{LanguageMark, ProgramView, LanguageProfile, Prog
 import it.evadid.vm.conversion.binding.{JavaToExpression, WrittenForms}
 import it.evadid.vm.conversion.writing.LanguageWriter
 import it.evadid.vm.code.defining.BeDependency
-import it.evadid.vm.conversion.layer.{PipelineResult, SourceIdentity, SyncPipeline}
+import it.evadid.vm.conversion.layer.{BehaviorDifference, PipelineResult, SourceIdentity, SyncPipeline}
 import it.evadid.vm.diagnostics.{CodeLocation, Diagnostic}
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression}
 
@@ -42,12 +42,16 @@ object JavaProfile extends ReadLanguageProfile {
     override def construction(className: String, arguments: Seq[String]): String = s"new $className(${arguments.mkString(", ")})"
 
     override def forEachHead(variable: String, collection: String): String = s"for (... $variable : $collection)"
+
+    override def handlerHead(caught: String): String = s"catch ($caught ...)"
   }
 
   override private[conversion] def writtenForms: WrittenForms = JavaWrittenForms
 
   override private[conversion] def boundDifferences(origins: Map[SourceIdentity[BeExpression], CodeLocation]): Vector[Diagnostic] =
     JavaObjectText.read(origins)
+
+  override private[conversion] val positionFromEnd: Option[BehaviorDifference] = Some(BehaviorDifference("java-position-from-end", silent = false))
 
   override private[conversion] def arranged(statements: List[BeExpression]): List[BeExpression] = JavaToExpression.arranged(statements)
 }

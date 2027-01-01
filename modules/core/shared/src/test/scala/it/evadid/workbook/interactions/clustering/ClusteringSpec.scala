@@ -105,8 +105,8 @@ class ClusteringSpec extends FunSuite {
   test("a view shows all points with ticks at multiples of its step, also of one point or far from zero, and stays while single points change") {
     val view = ClusterView.of(Seq(p(-0.7, -0.6), p(0.9, 0.5)))
     assert(view.xTicks.contains(0.0) && view.xTicks.forall(x => (x / view.gridStep - (x / view.gridStep).round).abs < 1e-9))
-    assertEquals(ClusterView(p(-0.35, 0), 1.2).xTicks.map(ClusterView(p(-0.35, 0), 1.2).tickText), Seq("-0.2", "0", "0.2", "0.4", "0.6", "0.8"))
-    assertEquals(ClusterView(p(12345, 0), 10).tickText(12346), "12346")
+    assertEquals(ClusterView(p(-0.35, 0), 1.2, 1.2).xTicks.map(ClusterView(p(-0.35, 0), 1.2, 1.2).tickText), Seq("-0.2", "0", "0.2", "0.4", "0.6", "0.8"))
+    assertEquals(ClusterView(p(12345, 0), 10, 10).tickText(12346), "12346")
     Seq(Nil, Seq(p(5e6, 5e6)), Seq(p(1e9, 1), p(1e9, 1 + 1e-9)), points).foreach { all =>
       val of = ClusterView.of(all)
       assert(all.forall(of.contains) && of.xTicks.size.max(of.yTicks.size) <= 12, all)

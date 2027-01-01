@@ -1,11 +1,11 @@
 package it.evadid.homepage.workbook.htmlRenderer.controlElements
 
-import com.raquo.laminar.api.L
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.control.info.interaction.ProgressStyle.cssClass
+import it.evadid.core.datastructures.graph.{ArrowHead, ArrowType, ElkEdge, ElkPort, GraphLayout, LayeredLayout}
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
-import it.evadid.homepage.webElements.basic.UiIcon
+import it.evadid.homepage.webElements.basic.{GraphPane, UiIcon}
 import it.evadid.workbook.abstractions.{ElementId, WorkbookLabel}
 import it.evadid.workbook.elements.structure.{SectionDependencies, Workbook, WorkbookSection}
 import it.evadid.workbook.reports.InteractionProgress
@@ -27,18 +27,6 @@ private[controlElements] case class SectionGraph(fullInfo: FullInfo, workbook: W
 
   private def label(id: LanguageMapContentId): Signal[String] = fullInfo.signals.textSignal(id)
 
-  /** Each section's place: its column and row. */
-  private val places: Map[ElementId, (Int, Int)] = dependencies.rows.zipWithIndex.flatMap((row, rowIndex) =>
-    row.zipWithIndex.map((section, column) => section.sectionId -> (column, rowIndex))).toMap
-
-  private val columns: Int = dependencies.rows.map(_.size).maxOption.getOrElse(1)
-  private val width: Int = padding * 2 + columns * nodeWidth + (columns - 1) * columnGap
-  private val height: Int = dependencies.rows.size * nodeHeight + (dependencies.rows.size - 1) * rowGap
-
-  private def left(section: ElementId): Int = padding + places(section)._1 * (nodeWidth + columnGap)
-
-  private def top(section: ElementId): Int = places(section)._2 * (nodeHeight + rowGap)
-
   /** Whether all of a section's required tasks are correct; a section without any never is. */
   private def finished(section: WorkbookSection): Signal[Boolean] =
     Signal.combineSeq(section.requiredTasks.map(SectionMenu.progress(fullInfo, _)))
@@ -46,25 +34,10 @@ private[controlElements] case class SectionGraph(fullInfo: FullInfo, workbook: W
 
   private val finishedById: Map[ElementId, Signal[Boolean]] = workbook.sections.map(section => section.sectionId -> finished(section)).toMap
 
-  private def arrow(edge: SectionDependencies.Edge): SvgElement = {
-    import svg.*
-    val (x1, y1) = (left(edge.from) + nodeWidth / 2, top(edge.from) + nodeHeight)
-    val (x2, y2) = (left(edge.to) + nodeWidth / 2, top(edge.to) - 3)
-    val middle = (y1 + y2) / 2
-    path(
-      cls := "section-graph__edge",
-      cls("section-graph__edge--recommended") := !edge.required,
-      cls <-- finishedById(edge.from).map(done => Option.when(done)("section-graph__edge--done").toSeq),
-      d := s"M$x1 $y1 C $x1 $middle, $x2 $middle, $x2 $y2",
-      markerEnd <-- finishedById(edge.from).map(done => if done then "url(#section-graph-arrow-done)" else "url(#section-graph-arrow)")
-    )
-  }
-
-  private def arrowHead(id: String): SvgElement = {
-    import svg.*
-    L.svg.marker(idAttr := id, cls := id, viewBox := "0 0 10 10", refX := "8", refY := "5", markerWidth := "6", markerHeight := "6",
-      orient := "auto", path(d := "M0 0L10 5L0 10z"))
-  }
+  private def line(edge: SectionDependencies.Edge): GraphPane.Line = GraphPane.Line(
+    ElkEdge(s"${edge.from.text}:${edge.to.text}", port(edge.from, edge.required).id, edge.to.text),
+    ArrowType.Custom(None, Some(ArrowHead.Filled), dash = !edge.required),
+    modifier = svg.cls <-- finishedById(edge.from).map(done => Option.when(done)("section-graph__line--done").toSeq))
 
   private def node(section: WorkbookSection): Element = {
     val number = workbook.sectionNumbers(section.sectionId)
@@ -77,7 +50,6 @@ private[controlElements] case class SectionGraph(fullInfo: FullInfo, workbook: W
       cls("section-graph__node--done") <-- finishedById(section.sectionId),
       aria.current <-- current.map(isCurrent => if isCurrent then "step" else "false"),
       aria.label <-- name, title <-- name,
-      styleAttr := s"left: ${left(section.sectionId)}px; top: ${top(section.sectionId)}px",
       span(cls := "section-graph__number", number.toString),
       span(cls := "rail-points", section.tasks.map(task =>
         span(cls := "rail-point", cls <-- SectionMenu.progress(fullInfo, task).map(_.cssClass.toSeq)))),
@@ -92,14 +64,9 @@ private[controlElements] case class SectionGraph(fullInfo: FullInfo, workbook: W
       span(text <-- label(WorkbookLabel.WorkbookNavigation("SectionGraph"))),
       button(typ := "button", cls := "section-graph__close", aria.label <-- label(WorkbookLabel.WorkbookNavigation("HideGraph")), title <-- label(WorkbookLabel.WorkbookNavigation("HideGraph")),
         UiIcon.Close.element, onClick --> (_ => setHidden(true)))),
-    div(
-      cls := "section-graph__canvas",
-      styleAttr := s"width: ${width}px; height: ${height}px",
-      svg.svg(svg.cls := "section-graph__edges", svg.width := width.toString, svg.height := height.toString,
-        svg.defs(arrowHead("section-graph-arrow"), arrowHead("section-graph-arrow-done")),
-        dependencies.edges.map(arrow)),
-      workbook.sections.map(node)
-    )
+    GraphPane(Val(workbook.sections.map(section =>
+      GraphPane.Box(section.sectionId.text, node(section), Seq(true, false).map(port(section.sectionId, _))))),
+      Val(dependencies.edges.map(line)), layout, cornerRadius = 10).getDomElement()
   )
 
   private def showButton: Element = button(
@@ -115,9 +82,9 @@ private[controlElements] case class SectionGraph(fullInfo: FullInfo, workbook: W
 }
 
 private object SectionGraph {
-  private val nodeWidth = 62
-  private val nodeHeight = 40
-  private val columnGap = 18
-  private val rowGap = 38
-  private val padding = 16
+  /** The panel is as wide as its graph, not the other way round. */
+  private val layout: GraphLayout = (graph, _) => LayeredLayout(gap = 18, headRoom = 19, trackGap = 8).draw(graph, Double.PositiveInfinity)
+
+  /** Where the arrows to the sections requiring this one leave it together, and where those recommending it do. */
+  private def port(section: ElementId, required: Boolean): ElkPort = ElkPort(s"${section.text}:${if required then "required" else "recommended"}")
 }

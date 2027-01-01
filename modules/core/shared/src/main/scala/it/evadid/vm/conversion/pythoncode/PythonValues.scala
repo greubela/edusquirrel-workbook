@@ -4,16 +4,16 @@ import it.evadid.vm.code.defining.{
   BeDefineAttribute, BeDefineClass, BeDefineFunction, BeDefineVariable, BeDependency, BeFunctionKind,
   BeIntrinsic, BeVisibility
 }
-import it.evadid.vm.execution.turtle.TurtleOperations
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Python}
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
+import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeTry, BeWhile}
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment}
-import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
+import it.evadid.vm.code.others.{BeReturn, BeStartProgram, BeThrow}
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeClassReference, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeSuperInstance, BeUseValue}
-import it.evadid.vm.modules.{ArduinoFunctionality, BeModules, DictFunctionality, ListFunctionality, SetFunctionality, SystemFunctionality}
-import it.evadid.vm.conversion.intrinsics.{ArduinoIntrinsics, IntrinsicSpellings, ListIntrinsics, OperatorIntrinsics, SetIntrinsics, TextIntrinsics}
-import it.evadid.vm.conversion.neutral.NeutralOperator
+import it.evadid.vm.modules.{DictFunctionality, ErrorFunctionality, ListFunctionality, RobotFunctionality, SetFunctionality, SystemFunctionality}
+import it.evadid.vm.conversion.intrinsics.{ListIntrinsics, OperatorIntrinsics, SharedOperation, SharedOperations, SourceForm, TextIntrinsics}
+import it.evadid.vm.conversion.neutral.{NeutralCollectionOperation, NeutralExpression as E}
+import it.evadid.vm.conversion.writing.FormWriter
 import it.evadid.vm.naming.{BeEntityName, NamingStyle, SourceNames}
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference, StringLiteral}
 
@@ -93,9 +93,10 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
     expression match {
       case _: BeExpressionUnsupported | _: BeExpressionUnparsable => s"($written)"
       case call: BeFunctionCall if call.isOperator => s"($written)"
-      case call: BeFunctionCall if call.signature.intrinsic.exists(Set(BeIntrinsic.ListContains, BeIntrinsic.SetContains, BeIntrinsic.DictContainsKey)) ||
-        setOperator(call).nonEmpty =>
-        s"($written)"
+      case call: BeFunctionCall if SharedOperations.of(call).flatMap(form(_, call)).exists {
+        case _: SourceForm.Operator | SourceForm.Shape(_: E.CollectionOperation) => true
+        case _ => false
+      } => s"($written)"
       case _ => written
     }
   }
@@ -116,29 +117,93 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
     case BeUseValue(BeDataValueLiteral(raw), _) => raw
     case call: BeFunctionCall => this.call(call, scope)
     case BeStartProgram(_) | _: BeSequence | _: BeIfElse | _: BeWhile | _: BeRepeatNr | _: BeFor | _: BeForEach | _: BeDefineFunction |
-         _: BeDefineClass | _: BeDefineVariable | _: BeAssignVariable | _: BeReturn | _: BeDependency => statement(expression, scope)._1
+         _: BeDefineClass | _: BeDefineVariable | _: BeAssignVariable | _: BeReturn | _: BeThrow | _: BeTry | _: BeDependency => statement(expression, scope)._1
     case other => throw UnsupportedOperationException(s"${other.getClass.getSimpleName} has no Python form.")
   }
 
-  private def call(call: BeFunctionCall, scope: PythonScope): String = {
-    val definition = call.signature
-    if TextIntrinsics.intrinsics.exists(definition.intrinsic.contains) then textOperation(call, scope)
-    else if definition.intrinsic.contains(BeIntrinsic.Pi) && IntrinsicSpellings.fieldOf(Python, Seq("pi")).nonEmpty then
-      IntrinsicSpellings.fieldOf(Python, Seq("pi")).mkString
-    else if ArduinoIntrinsics.constant(Python, definition).nonEmpty then ArduinoIntrinsics.constant(Python, definition).mkString
-    else if definition.intrinsic.contains(BeIntrinsic.RoundHalfUp) then s"math.floor(${value(call.arguments.head, scope)} + 0.5)"
-    else if definition.intrinsic.contains(BeIntrinsic.ToBoolean) && Set(BeDataType.Int, BeDataType.Numeric)(call.arguments.head.staticInformationExpression.staticType) then s"${operand(call.arguments.head, scope)} != 0"
-    else if definition.intrinsic.contains(BeIntrinsic.RandomInteger) then s"randint(${call.arguments.map(value(_, scope)).mkString(", ")})"
-    else if definition.intrinsic.contains(BeIntrinsic.ReadLine) then readLine(call, scope)
-    else if ListFunctionality.isListOperation(definition) then listOperation(call, scope)
-    else if SetFunctionality.isSetOperation(definition) || DictFunctionality.isDictOperation(definition) then setOrDictOperation(call, scope)
-    else if SystemFunctionality.isOutput(definition) then print(call, scope)
-    else if call.isOperator then operator(call, scope)
-    else {
-      // Positional arguments, as Java's: Snap slot literals stay in place when read again.
-      s"${callName(call, scope)}(${definition.inputs.map(input => if definition.intrinsic.nonEmpty then value(call.parameterValueMap(input), scope) else typedValue(call.parameterValueMap(input), input.variableType, scope)).mkString(", ")})"
+  private val forms: FormWriter = new FormWriter({
+    case (E.NoneValue, _) => FormWriter.Written("None")
+    case (E.CollectionOperation(NeutralCollectionOperation.ToList, collection, Nil), written) => FormWriter.Written(s"list(${written(collection).value})")
+    case (E.CollectionOperation(NeutralCollectionOperation.Contains, collection, Seq(item)), written) =>
+      val text = s"${written(item).operand} in ${written(collection).operand}"
+      new FormWriter.Written(text, s"($text)", (_, _) => s"($text)")
+  })
+
+  private def call(call: BeFunctionCall, scope: PythonScope): String = call.signature.intrinsic match {
+    case Some(intrinsic) => operation(intrinsic, call, scope)
+    case None if call.isOperator => operator(call, scope)
+    // Positional arguments, as Java's: Snap slot literals stay in place when read again.
+    case None => s"${callName(call, scope)}(${call.signature.inputs.map(input => typedValue(call.parameterValueMap(input), input.variableType, scope)).mkString(", ")})"
+  }
+
+  /** A call of a shared built-in or library function: the form its operation has in Python ([[SharedOperations]]), but for
+    * literals and what depends on the values.
+    */
+  private def operation(intrinsic: BeIntrinsic, call: BeFunctionCall, scope: PythonScope): String = {
+    def receiver = operand(call.receiver.get, scope)
+
+    (intrinsic, call.arguments) match {
+      case (output, _) if SystemFunctionality.intrinsics(output) => print(call, scope)
+      case (BeIntrinsic.ToBoolean, Seq(number)) if Set(BeDataType.Int, BeDataType.Numeric)(number.staticInformationExpression.staticType) => s"${operand(number, scope)} != 0"
+      // `input()` for an empty prompt.
+      case (BeIntrinsic.ReadLine, Seq(BeUseValue(BeDataValueLiteral(raw), _))) if StringLiteral.isQuoted(raw) && StringLiteral.content(raw).isEmpty => written(call, scope, Nil)
+      case (BeIntrinsic.Turtle, _) if recorded.nonEmpty => s"${recorded.mkString}.${written(call, scope).stripPrefix("turtle.")}"
+      // The library's names follow the program's human language.
+      case (BeIntrinsic.Robot, arguments) => s"${RobotFunctionality.moduleName}.${styled(call.signature.name)}(${arguments.map(value(_, scope)).mkString(", ")})"
+      case (BeIntrinsic.TextSlice, text +: bounds) => slice(operand(text, scope), bounds, TextIntrinsics.isToEnd(call), scope)
+      case (BeIntrinsic.ListSlice, bounds) => slice(receiver, bounds, ListFunctionality.isLengthOfReceiver(bounds(1), call), scope)
+      case (BeIntrinsic.ListOf, _) => typedArguments(call, scope).mkString("[", ", ", "]")
+      case (BeIntrinsic.ListFilled, Seq(length, _)) => s"[${typedArguments(call, scope)(1)}] * ${operand(length, scope)}"
+      case (BeIntrinsic.ListTable, Seq(_, columns, _)) =>
+        val arguments = typedArguments(call, scope)
+        s"[[${arguments(2)}] * ${operand(columns, scope)} for _ in range(${arguments.head})]"
+      case (BeIntrinsic.ListRemoveAt, _) if removal(call).nonEmpty => removal(call).map {
+        // Python's removals without a position, each with its method ([[ListIntrinsics.removalMethod]]).
+        case (ListFunctionality.Removal.First(removed), method) => s"$receiver.$method(${typedValue(removed, ListFunctionality.elementOf(call.receiver.get), scope)})"
+        case (ListFunctionality.Removal.Last, method) => s"$receiver.$method()"
+      }.mkString
+      case (BeIntrinsic.Error, arguments) if ErrorFunctionality.made(call).nonEmpty => s"${callName(call, scope)}(${arguments.map(value(_, scope)).mkString(", ")})"
+      // An error is shown by its message.
+      case (BeIntrinsic.Error, _) => s"str(${value(call.receiver.get, scope)})"
+      case (BeIntrinsic.SetOf, items) => if items.isEmpty then "set()" else items.map(value(_, scope)).mkString("{", ", ", "}")
+      case (BeIntrinsic.DictOf, _) => DictFunctionality.entries(call).map((key, entry) => s"${value(key, scope)}: ${value(entry, scope)}").mkString("{", ", ", "}")
+      case _ => written(call, scope)
     }
   }
+
+  /** `call` in the form its operation has in Python. */
+  private def written(call: BeFunctionCall, scope: PythonScope): String = {
+    val arguments = if ListFunctionality.isListOperation(call.signature) then typedArguments(call, scope) else call.arguments.map(value(_, scope))
+    written(call, scope, call.receiver.map(operandWritten(_, scope)).toSeq ++ call.arguments.zip(arguments).map((argument, alone) =>
+      new FormWriter.Written(alone, operand(argument, scope), operandOf(_, _, argument, scope))))
+  }
+
+  private def written(call: BeFunctionCall, scope: PythonScope, operands: Seq[FormWriter.Written]): String =
+    SharedOperations.of(call).flatMap(form(_, call)).flatMap(forms(_, operands))
+      .getOrElse(throw IllegalArgumentException(s"${call.signature.universalName} has no Python form."))
+
+  /** The form `operation` has for `call`: Python's operators on sets take sets only, its methods any items. */
+  private def form(operation: SharedOperation, call: BeFunctionCall): Option[SourceForm] = operation.written(Python) match {
+    case Some(_: SourceForm.Operator) if SetFunctionality.isSetOperation(call.signature) && !call.arguments.forall(SetFunctionality.isSet) =>
+      operation.methods(Python).headOption.map(SourceForm.Method(_))
+    case written => written
+  }
+
+  private def operandWritten(expression: BeExpression, scope: PythonScope): FormWriter.Written =
+    new FormWriter.Written(value(expression, scope), operand(expression, scope), operandOf(_, _, expression, scope))
+
+  /** Argument `index` of the binary operator `outer`, without parentheses where precedence makes them redundant
+    * ([[OperatorIntrinsics.bare]]).
+    */
+  private def operandOf(outer: String, index: Int, expression: BeExpression, scope: PythonScope): String =
+    if OperatorIntrinsics.bare(outer, index, expression) then value(expression, scope) else operand(expression, scope)
+
+  /** A list's new items and positions, converted to their input's type. */
+  private def typedArguments(call: BeFunctionCall, scope: PythonScope): List[String] =
+    call.signature.inputs.map(input => typedValue(call.parameterValueMap(input), input.variableType, scope))
+
+  private def removal(call: BeFunctionCall): Option[(ListFunctionality.Removal, String)] =
+    ListFunctionality.removal(call).flatMap(found => ListIntrinsics.removalMethod(Python, found).map(found -> _))
 
   /** Console output as Python's `print`, the form [[PythonToNeutral]] reads: `file=sys.stderr` for the error stream;
     * inline text with `end=""`, or, when its last value is a text `+` ending with a literal other than "" and a line
@@ -167,12 +232,6 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
     s"print(${(written ++ keywords).mkString(", ")})"
   }
 
-  /** `input(prompt)`, and `input()` for an empty prompt. */
-  private def readLine(call: BeFunctionCall, scope: PythonScope): String = {
-    val prompt = call.arguments.map(value(_, scope)).filterNot(written => StringLiteral.isQuoted(written) && StringLiteral.content(written).isEmpty)
-    s"${spelled(Seq(call.signature.universalName), 1)}(${prompt.mkString})"
-  }
-
   private def isToText(expression: BeExpression): Boolean = expression match {
     case call: BeFunctionCall => call.signature.intrinsic.contains(BeIntrinsic.ToText)
     case _ => false
@@ -189,36 +248,10 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
     s"$whole[$start:${if toEnd then "" else value(bounds(1), scope)}]"
   }
 
-  private def textOperation(call: BeFunctionCall, scope: PythonScope): String = {
-    val receiver = operand(call.arguments.head, scope)
-    val arguments = call.arguments.tail.map(value(_, scope))
-    (call.signature.intrinsic.get, method(call, arguments.size)) match {
-      case (_, Some(name)) => s"$receiver.$name(${arguments.mkString(", ")})"
-      case (BeIntrinsic.TextLength, _) => s"len(${value(call.arguments.head, scope)})"
-      case (BeIntrinsic.TextLetter, _) => s"$receiver[${arguments.head}]"
-      case (BeIntrinsic.TextSlice, _) => slice(receiver, call.arguments.tail, TextIntrinsics.isToEnd(call), scope)
-      case (BeIntrinsic.TextContains, _) => s"${operand(call.arguments(1), scope)} in $receiver"
-      case (BeIntrinsic.TextCharacters, _) => s"list(${value(call.arguments.head, scope)})"
-      case (BeIntrinsic.TextCode, _) => s"ord(${value(call.arguments.head, scope)})"
-      case (BeIntrinsic.TextFromCode, _) => s"chr(${value(call.arguments.head, scope)})"
-      case (other, _) => throw IllegalArgumentException(s"$other is not a text operation")
-    }
-  }
-
-  /** The Python path of the shared function `path` (`turtle.penup`), from the intrinsic table. */
-  private def spelled(path: Seq[String], arity: Int): String = IntrinsicSpellings.spelling(Python, path, arity).getOrElse(path).mkString(".")
-
   private def callName(call: BeFunctionCall, scope: PythonScope): String = {
     val definition = call.signature
-    // A library function is named by the library, not kept apart as the program's names are (`SourceNames`).
-    val name = if definition.intrinsic.nonEmpty then styled(definition.name) else entityName(definition.name)
 
-    if TurtleOperations.isTurtleMethod(definition) then {
-      val turtleCall = spelled(Seq("turtle", definition.universalName), call.arguments.size)
-      recorded.fold(turtleCall)(module => s"$module.${turtleCall.stripPrefix("turtle.")}")
-    }
-    else if BeModules.qualifiedName(definition).nonEmpty then BeModules.qualifiedName(definition).get + "." + name
-    else definition.kind match {
+    definition.kind match {
       case BeFunctionKind.Function(_) | BeFunctionKind.Operator(_, _) => calledName(definition.name)
       case BeFunctionKind.Method(_, _) => call.receiver.map(operand(_, scope)).mkString + "." + memberName(definition.name, definition.visibility)
       case BeFunctionKind.StaticMethod(owner, _) => className(owner.name) + "." + memberName(definition.name, definition.visibility)
@@ -226,78 +259,6 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
       case BeFunctionKind.Constructor(owner) => className(owner.name)
     }
   }
-
-  /** Python lists: `[a, b]`, `[v] * n`, `xs[i]`, `xs[i] = v`, `xs.append(v)`, `len(xs)`, `x in xs` and `list(c)`. */
-  private def listOperation(call: BeFunctionCall, scope: PythonScope): String = {
-    val arguments = call.signature.inputs.map(input => typedValue(call.parameterValueMap(input), input.variableType, scope))
-
-    def list = operand(call.receiver.get, scope)
-
-    // Python's removals without a position, each with its method ([[ListIntrinsics.removalMethod]]).
-    lazy val removal = ListFunctionality.removal(call).flatMap(found => ListIntrinsics.removalMethod(Python, found).map(method => (found, method)))
-
-    call.signature.intrinsic.get match {
-      case BeIntrinsic.ListOf => arguments.mkString("[", ", ", "]")
-      case BeIntrinsic.ListFilled => s"[${arguments(1)}] * ${operand(call.arguments.head, scope)}"
-      case BeIntrinsic.ListTable => s"[[${arguments(2)}] * ${operand(call.arguments(1), scope)} for _ in range(${arguments.head})]"
-      case BeIntrinsic.ListGet => s"$list[${arguments.head}]"
-      case BeIntrinsic.ListSet => s"$list[${arguments.head}] = ${arguments(1)}"
-      case BeIntrinsic.ListIndexOf if ListIntrinsics.functionName(Python, BeIntrinsic.ListIndexOf).nonEmpty =>
-        s"${ListIntrinsics.functionName(Python, BeIntrinsic.ListIndexOf).mkString}($list, ${arguments.head})"
-      case BeIntrinsic.ListRemoveAt if removal.nonEmpty => removal match {
-        case Some((ListFunctionality.Removal.First(value), method)) =>
-          s"$list.$method(${typedValue(value, ListFunctionality.elementOf(call.receiver.get), scope)})"
-        case _ => s"$list.${removal.map(_._2).mkString}()"
-      }
-      case _ if method(call, arguments.size).nonEmpty => s"$list.${method(call, arguments.size).mkString}(${arguments.mkString(", ")})"
-      case BeIntrinsic.ListLength => s"len($list)"
-      case BeIntrinsic.ListContains => s"${operand(call.arguments.head, scope)} in $list"
-      case BeIntrinsic.ListFrom => s"list(${arguments.head})"
-      case BeIntrinsic.ListSlice => slice(list, call.arguments, ListFunctionality.isLengthOfReceiver(call.arguments(1), call), scope)
-      case other => throw IllegalArgumentException(s"$other is not a list operation")
-    }
-  }
-
-  /** Python sets and dictionaries ([[SetFunctionality]], [[DictFunctionality]]): `{a, b}`, `set()`, `s.add(x)`,
-    * `s.discard(x)`, `x in s`, `len(s)`, `a | b`, `a & b`, `a - b`, `a.update(b)`, …, `a >= b`; `{k: v}`, `d[k]`, `d.get(k, v)`, `d[k] = v`, `k in d`, `d.pop(k, None)`,
-    * `len(d)`, `list(d.keys())`, `list(d.values())`; copies `set(c)`, `dict(d)`.
-    */
-  private def setOrDictOperation(call: BeFunctionCall, scope: PythonScope): String = {
-    val arguments = call.arguments.map(value(_, scope))
-
-    def receiver = operand(call.receiver.get, scope)
-
-    (call.signature.intrinsic.get, method(call, arguments.size)) match {
-      case (BeIntrinsic.SetOf, _) if arguments.isEmpty => "set()"
-      case (BeIntrinsic.SetOf, _) => arguments.mkString("{", ", ", "}")
-      case (BeIntrinsic.SetFrom, _) => s"set(${arguments.head})"
-      case (BeIntrinsic.DictFrom, _) => s"dict(${arguments.head})"
-      case (_, _) if setOperator(call).nonEmpty => s"$receiver ${setOperator(call).map(_.symbol).mkString} ${operand(call.arguments.head, scope)}"
-      // Python's `pop(k)` fails for a missing key, which the shared removal ignores.
-      case (BeIntrinsic.DictRemove, Some(name)) => s"$receiver.$name(${arguments.head}, None)"
-      // A dictionary's keys and values as a new list.
-      case (BeIntrinsic.DictKeys | BeIntrinsic.DictValues, Some(name)) => s"list($receiver.$name())"
-      case (_, Some(name)) => s"$receiver.$name(${arguments.mkString(", ")})"
-      case (BeIntrinsic.SetContains | BeIntrinsic.DictContainsKey, _) => s"${operand(call.arguments.head, scope)} in $receiver"
-      case (BeIntrinsic.SetSize | BeIntrinsic.DictSize, _) => s"len($receiver)"
-      case (BeIntrinsic.DictOf, _) =>
-        DictFunctionality.entries(call).map((key, entry) => s"${value(key, scope)}: ${value(entry, scope)}").mkString("{", ", ", "}")
-      case (BeIntrinsic.DictGet, _) => s"$receiver[${arguments.head}]"
-      case (BeIntrinsic.DictPut, _) => s"$receiver[${arguments.head}] = ${arguments(1)}"
-      case (other, _) => throw IllegalArgumentException(s"$other is not a set or dictionary operation")
-    }
-  }
-
-  /** The method Python writes `call`'s operation with `arity` arguments as, from the themes' tables
-    * ([[IntrinsicSpellings.methodName]]), as the binder reads it.
-    */
-  private def method(call: BeFunctionCall, arity: Int): Option[String] = call.signature.intrinsic.flatMap(IntrinsicSpellings.methodName(Python, _, arity))
-
-  /** The operator Python writes `call`'s set operation as, from the table the binder reads ([[SetIntrinsics.operator]]):
-    * the set algebra, whose argument is a set by binding, and `a >= b` of two sets, as Python's operators take no list.
-    */
-  private def setOperator(call: BeFunctionCall): Option[NeutralOperator] = call.signature.intrinsic.filter(_ =>
-    SetFunctionality.isAlgebra(call) || call.arguments.headOption.exists(SetFunctionality.isSet)).flatMap(SetIntrinsics.operator(Python, _))
 
   private def operator(call: BeFunctionCall, scope: PythonScope): String = {
     val declaredSymbol = call.signature.universalName
@@ -313,15 +274,9 @@ private[pythoncode] final class PythonValues(names: PythonNames, humanLanguage: 
       case (argument, index) if call.arguments.size == 2 && OperatorIntrinsics.bare(symbol, index, argument) => value(argument, scope)
       case (argument, _) => operand(argument, scope)
     }
-    symbol match {
-      case "fmod" =>
-        val remainder = s"math.fmod(${arguments.mkString(", ")})"
-        if call.staticInformationExpression.staticType == BeDataType.Int then s"int($remainder)" else remainder
-      case "**" if call.staticInformationExpression.staticType == BeDataType.Int => s"int(${arguments.mkString(" ** ")})"
-      case "not" => s"not ${arguments.headOption.getOrElse("")}"
-      case _ if arguments.size >= 2 => arguments.mkString(s" $symbol ")
-      case _ if arguments.size == 1 => s"$symbol${arguments.head}"
-      case _ => throw UnsupportedOperationException(s"The operator $symbol takes values.")
-    }
+    val written = SharedOperations.operator(symbol, ofText = joinsText).flatMap(_.written(Python)).flatMap(forms(_, arguments.map(FormWriter.Written(_))))
+      .getOrElse(throw IllegalArgumentException(s"The operator $symbol has no Python form for ${arguments.size} values."))
+    // `math.fmod` and a power return a decimal.
+    if Set("fmod", "**")(symbol) && call.staticInformationExpression.staticType == BeDataType.Int then s"int($written)" else written
   }
 }

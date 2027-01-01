@@ -59,11 +59,17 @@ object AtomarLineRendering {
   def cardLine(fullInfo: FullInfo, workbookElement: WorkbookElement, cards: Seq[ElementCard]): AtomarLineRendering =
     basicLine(fullInfo, workbookElement, cardLineContent(workbookElement, cards), CardLineClass)
 
-  /** A card with `preview`, shown large while `enlargeable`, on top of `interaction`'s [[editorActions]]. */
+  /** A card with `preview`, shown large while `enlargeable`, on top of `interaction`'s [[editorActions]]. With
+    * `clickToEdit`, a click on the preview opens the editor too ([[ClickToEdit]]).
+    */
   def editorCard(fullInfo: FullInfo, interaction: WorkbookInteractionElement[? <: InteractionFormat], headline: LanguageMapContentId,
-      preview: DomElementCollection, openEditor: () => HtmlAppElement, enlargeable: Signal[Boolean] = Val(true)): ElementCard =
-    ElementCard(fullInfo, WorkbookContent(headline), div(cls := "editor-card", ContentFrame(fullInfo, fullInfo.signals.textSignal(headline), preview, enlargeable),
+      preview: DomElementCollection, openEditor: () => HtmlAppElement, clickToEdit: Boolean,
+      enlargeable: Signal[Boolean] = Val(true)): ElementCard = {
+    val frame = ContentFrame(fullInfo, fullInfo.signals.textSignal(headline), preview, enlargeable)
+    ElementCard(fullInfo, WorkbookContent(headline), div(cls := "editor-card",
+      if clickToEdit then ClickToEdit(fullInfo, frame, openEditor) else frame,
       editorActions(fullInfo, interaction, openEditor)))
+  }
 
   /** What a line does with `interaction`, below its preview: the button opening the fullscreen editor
     * ([[openEditorButton]]) and, where the exercise opens on its own, the link to it ([[ExerciseLinkButton]], as in a
@@ -79,7 +85,7 @@ object AtomarLineRendering {
     */
   def openEditorButton(fullInfo: FullInfo, openEditor: () => HtmlAppElement, label: LanguageMapContentId, modifiers: Modifier[Button]*): Element =
     HtmlButtonElement.withTextLabel(fullInfo, label,
-      _ => fullInfo.displayControl.setFullscreen(openEditor()), modifiers = modifiers*).getDomElement()
+      _ => fullInfo.displayControl.setFullscreen(openEditor()), modifiers = modifiers *).getDomElement()
 
   def basicLine(fullInfo: FullInfo, workbookElement: WorkbookElement, content: DomElementCollection,
       additionalCssString: String = ""): AtomarLineRendering = workbookElement match {
@@ -89,11 +95,11 @@ object AtomarLineRendering {
   }
 
   /** A line of `cards` reporting on `part` (an interaction, or a stage of a shared exercise), with its renderer's own
-    * `extraRows` in the rail; see [[cardLine]].
+    * `extraRows` and those of an `embedded` interaction in the rail ([[InteractionRows]]); see [[cardLine]].
     */
   def partCardLine[F <: InteractionFormat](fullInfo: FullInfo, part: GradedPart[F], cards: Seq[ElementCard],
-      extraRows: Seq[InteractionRow] = Nil): AtomarLineRendering =
-    RenderingInteractionLine(fullInfo, part, cardLineContent(part.element, cards), CardLineClass, extraRows)
+      extraRows: Seq[InteractionRow] = Nil, embedded: Option[WorkbookInteractionElement[? <: InteractionFormat]] = None): AtomarLineRendering =
+    RenderingInteractionLine(fullInfo, part, cardLineContent(part.element, cards), CardLineClass, extraRows, embedded)
 
 
 }

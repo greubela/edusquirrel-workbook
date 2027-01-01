@@ -7,7 +7,7 @@ import it.evadid.vm.conversion.intrinsics.OperatorIntrinsics
 import it.evadid.vm.conversion.layer.{PatternId, Messages}
 import it.evadid.vm.conversion.layer.Program
 import it.evadid.vm.conversion.layer.SameTypePattern
-import it.evadid.vm.conversion.layer.Phase.Normalized
+import it.evadid.vm.conversion.layer.Phase.{Adjusted, Normalized}
 
 /** Module 4: a pattern on every module of a Normalized Java program, rewriting its tree bottom-up ([[JavaAstRewrite]]).
   * Shorthand assignments are normalized before ([[NormalizeJava]]).
@@ -143,6 +143,15 @@ private[conversion] object RedundantParenthesesLeftOut extends JavaTreePattern("
     Function.unlift(node => Some(leftOut(node)).filter(_ != node))
 }
 
+/** A method's `throws` clause, which the shared tree does without: an error a program throws needs no announcement there,
+  * and the writer writes only errors Java asks none for. Relevant: written back without it.
+  */
+private[conversion] object ThrowsClausesLeftOut extends JavaTreePattern("java-throws-clauses-left-out", relevant = true) {
+  override protected def rewrite(program: Program[JavaCompilationUnit[Normalized]]): PartialFunction[JavaAstElement[Normalized], JavaAstElement[Normalized]] = {
+    case method: JavaMethodDef[Normalized] if method.throws.nonEmpty => method.copy(throws = Vector.empty)
+  }
+}
+
 /** A `for` loop that does not count ([[JavaCountingLoops.header]]), e.g. `for (int i = 0; i != 3; i++)` or one without a
   * condition, is read as its initialisation and a while loop that ends with the updates ([[JavaToNeutral]] lowers it so).
   * This pattern only reports it at the loop, as the tree keeps the `for` until lowering. Relevant: written back, it is a
@@ -162,4 +171,22 @@ private[conversion] object NonCountingForToWhile extends SameTypePattern[Program
   override protected def astWithReplacement(in: Program[JavaCompilationUnit[Normalized]]): Program[JavaCompilationUnit[Normalized]] = in
 
   override def replacedLocations(ast: Program[JavaCompilationUnit[Normalized]]): Seq[CodeLocation] = loops(ast).map(loop => loop.origin.location)
+}
+
+/** A character literal, `'a'`, is read as the text `"a"` ([[JavaToNeutral]] lowers it so), as the shared tree has no
+  * characters. This pattern only reports it at the literal, with a warning that the program may behave otherwise:
+  * Java computes with a character's code (`'a' + 1` is 98), a text is joined. Literals within parts without a shared
+  * form (`char c = 'a';`) stay as written. Relevant: written back, the literal is a text.
+  */
+private[conversion] object CharacterLiteralsToTexts extends SameTypePattern[Program[JavaCompilationUnit[Adjusted]]] {
+  override val id = "java-character-literal-to-text"
+  override val relevant = true
+
+  override def matchesPattern(ast: Program[JavaCompilationUnit[Adjusted]]): Boolean = replacedLocations(ast).nonEmpty
+
+  override protected def astWithReplacement(in: Program[JavaCompilationUnit[Adjusted]]): Program[JavaCompilationUnit[Adjusted]] = in
+
+  override def replacedLocations(ast: Program[JavaCompilationUnit[Adjusted]]): Seq[CodeLocation] = ast.subtree.collect {
+    case literal: JavaLiteral[?] if literal.kind == JavaLiteralKind.Character => literal.origin.location
+  }.toSeq
 }

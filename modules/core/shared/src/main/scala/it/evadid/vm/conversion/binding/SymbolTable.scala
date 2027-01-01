@@ -2,17 +2,17 @@ package it.evadid.vm.conversion.binding
 
 import it.evadid.vm.diagnostics.CodeLocation
 import it.evadid.vm.conversion.ClassHierarchy
-import it.evadid.vm.conversion.intrinsics.{CoreLibrary, IntrinsicSpellings}
+import it.evadid.vm.conversion.intrinsics.{CoreLibrary, SharedOperations}
 import it.evadid.vm.types.BeDataType.AnyType
 
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeDependency, BeFunctionKind, BeFunctionSignature, BeReference, BeVisibility}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.vm.modules.SystemFunctionality
+import it.evadid.vm.modules.{ErrorFunctionality, SystemFunctionality}
 import it.evadid.vm.conversion.layer.{BehaviorDifference, Lineage, PatternInfo, SourceIdentity}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.{AssigningNotPossible, AssigningPossibleWithImplicitCast, AssigningPossibleWithSameType, BeDataType}
-import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported}
+import it.evadid.vm.code.errors.BeSourcePlaceholder
 
 private[conversion] object SymbolTable {
   sealed trait KnownStructure {
@@ -34,7 +34,7 @@ private[conversion] object SymbolTable {
       KnownStructure.Operator(symbol, function)
     } ++ CoreLibrary.builtinFunctionDefinitions.map { case (name, function) =>
       KnownStructure.Function(name, function)
-    }
+    } ++ ErrorFunctionality.classes.map(owner => KnownStructure.Class(owner.name.universalInterpretation(), owner))
 
   /** The predefined names of a program depending on `dependencies`: the built-ins and its libraries' functions
     * ([[KnownDependencies.provides]]).
@@ -183,6 +183,14 @@ private[conversion] object SymbolTable {
       (variable, next.copy(scopes = next.scopes.head.updated(name, variable) :: next.scopes.tail))
     }
 
+    /** The variable of a handler's error, visible in the handler only ([[withoutHandled]]). None where the innermost scope
+      * has a variable of that name: Python would end that one with the handler.
+      */
+    def handledVariable(name: String, dataType: BeDataType): Option[(BeDefineVariable, ParseContext)] =
+      Option.unless(scopes.head.contains(name))(defineVariable(name, dataType))
+
+    def withoutHandled(name: String): ParseContext = copy(scopes = (scopes.head - name) :: scopes.tail)
+
     def registerVariable(name: String, variable: BeDefineVariable): ParseContext =
       copy(definedVariables = withAdded(definedVariables, variable), structures = structures.addVariable(name, variable))
 
@@ -240,7 +248,7 @@ private[conversion] object SymbolTable {
     }
 
     /** A function for a call of `name` that no cached definition answers: the shared function of an intrinsic theme the
-      * binder reads by name ([[IntrinsicSpellings.named]]) unless the source binds `name` itself; one of a library the
+      * binder reads by name ([[SharedOperations.named]]) unless the source binds `name` itself; one of a library the
       * program does not depend on stays the written, undefined name.
       */
     private def newFunction(name: String, arity: Int): BeFunctionSignature = {
@@ -253,11 +261,11 @@ private[conversion] object SymbolTable {
     }
 
     /** The intrinsic a call of `name` binds to by name, from a library the program depends on. */
-    private def libraryNamed(name: String) = IntrinsicSpellings.named(name).filter(_.intrinsic.forall(KnownDependencies.provides(dependencies, _)))
+    private def libraryNamed(name: String) = SharedOperations.named(name).filter(_.intrinsic.forall(KnownDependencies.provides(dependencies, _)))
 
     /** The library a call of `name` would bind to if the program depended on it, when it does not. */
     private def missingLibrary(name: String): Option[BeDependency] = {
-      val intrinsics = IntrinsicSpellings.named(name).flatMap(_.intrinsic) ++ ParseContext.libraryFunctions.get(name).flatMap(_.intrinsic)
+      val intrinsics = SharedOperations.named(name).flatMap(_.intrinsic) ++ ParseContext.libraryFunctions.get(name).flatMap(_.intrinsic)
       intrinsics.find(!KnownDependencies.provides(dependencies, _)).flatMap(KnownDependencies.libraryOf)
     }
 
@@ -390,17 +398,14 @@ private[conversion] object SymbolTable {
 
     def origin(value: BeExpression, origin: CodeLocation): ParsedSources = copy(origins = origins.updated(SourceIdentity(value), origin))
 
-    /** `value` built from the statement at `origin`, unless it has an origin already or is a placeholder, whose own span
-      * locates it where reading knows one (a placeholder the statement is need not be another warning).
+    /** `value` built from the statement at `origin`, and the placeholders in it, each unless it has an origin of its own: a
+      * message always has a place.
       */
     def statement(value: BeExpression, origin: CodeLocation): ParsedSources = {
       val located = copy(applied = applied ++ pending.map(_ -> origin), pending = Vector.empty,
         differences = differences ++ pendingDifferences.map(_ -> origin), pendingDifferences = Vector.empty)
-      value match {
-        case _: BeExpressionUnsupported | _: BeExpressionUnparsable => located
-        case _ if origins.contains(SourceIdentity(value)) => located
-        case _ => located.origin(value, origin)
-      }
+      val placeholders = value.subtree.filter(_.isInstanceOf[BeSourcePlaceholder])
+      (value +: placeholders).filterNot(part => origins.contains(SourceIdentity(part))).foldLeft(located)(_.origin(_, origin))
     }
 
     /** `pattern` applied, located at the statement it changed once that has been built ([[statement]]). */

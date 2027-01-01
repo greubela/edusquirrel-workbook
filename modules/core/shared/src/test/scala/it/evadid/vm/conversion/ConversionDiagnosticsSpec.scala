@@ -66,14 +66,21 @@ class ConversionDiagnosticsSpec extends FunSuite {
     assert(!result.losesFunctionality, result.messages.toString)
   }
 
+  test("a Java character literal is read as a text, which each literal reports unless it stays in an unsupported part") {
+    val source = ProgramFixtures.java("class Main {\n  public static void main(String[] args) {\n    System.out.println('a' + 1);\n    char c = 'b';\n    String s = \"x\" + 'c';\n  }\n}")
+    val reading = ProgrammingStateConverter.read(source).appliedPatterns.filter(_.patternId.value == "java-character-literal-to-text")
+    assertEquals(reading.map(applied => applied.relevant -> applied.location.map(_.span.startLine)), Vector(true -> Some(3), true -> Some(5)))
+  }
+
   test("each frontend lists its patterns per layer in the order they apply") {
     assertEquals(ProgrammingStateConverter.readingPatterns(Java).map(layer => layer.layer -> layer.patterns.map(_.id.value)), Vector(
       PipelineLayer.Normalized -> Vector("java-compound-assignment", "java-increment", "java-array-brackets-after-name",
-        "java-redundant-parentheses-left-out", "java-lift-nested-methods", "java-move-main-methods-to-global-code"),
-      PipelineLayer.Adjusted -> Vector("java-loop-over-characters", "java-text-comparisons-to-operators", "java-non-counting-for-to-while", "java-unsupported-statement", "java-unsupported-expression"),
-      PipelineLayer.LanguageIndependent -> Vector("intrinsics-read-java", "neutral-while-to-counting-for"),
+        "java-redundant-parentheses-left-out", "java-throws-clauses-left-out", "java-lift-nested-methods", "java-move-main-methods-to-global-code"),
+      PipelineLayer.Adjusted -> Vector("java-loop-over-characters", "java-text-comparisons-to-operators", "java-non-counting-for-to-while", "java-unsupported-statement", "java-unsupported-expression",
+        "java-character-literal-to-text"),
+      PipelineLayer.LanguageIndependent -> Vector("error-classes-read-java", "intrinsics-read-java", "neutral-while-to-counting-for"),
       PipelineLayer.BeExpression -> Vector("whole-literal-to-decimal-literal", "conversion-to-own-type-left-out", "class-name-capitalized", "java-counting-loop-bound",
-        "java-widening-cast-left-out", "java-whole-division-written-otherwise", "java-empty-check-to-comparison", "java-override-written", "java-super-constructor-written")))
+        "java-widening-cast-left-out", "java-whole-division-written-otherwise", "java-empty-check-to-comparison", "java-override-written", "java-super-constructor-written", "java-error-shown-by-message")))
     assertEquals(ProgrammingStateConverter.readingPatterns(Python).head.patterns.map(_.id.value),
       Vector("python-augmented-assignment", "python-comparison-chain", "python-f-string-to-concatenation", "python-redundant-parentheses-left-out", "python-remove-main-guard", "python-print-to-error-stream",
         "python-method-without-self-is-static"))
@@ -91,11 +98,11 @@ class ConversionDiagnosticsSpec extends FunSuite {
     assertEquals(relevance, Map(
       "java-compound-assignment" -> true, "java-increment" -> true, "java-array-brackets-after-name" -> true,
       "java-lift-nested-methods" -> true, "java-move-main-methods-to-global-code" -> false,
-      "java-redundant-parentheses-left-out" -> true, "java-loop-over-characters" -> true, "java-text-comparisons-to-operators" -> true, "java-non-counting-for-to-while" -> true, "java-counting-loop-bound" -> true, "java-widening-cast-left-out" -> true, "java-whole-division-written-otherwise" -> true, "java-empty-check-to-comparison" -> true, "java-override-written" -> true, "java-super-constructor-written" -> true, "python-super-constructor-written" -> true, "java-unsupported-statement" -> true, "java-unsupported-expression" -> true,
-      "intrinsics-read-java" -> true,
+      "java-redundant-parentheses-left-out" -> true, "java-loop-over-characters" -> true, "java-text-comparisons-to-operators" -> true, "java-non-counting-for-to-while" -> true, "java-counting-loop-bound" -> true, "java-widening-cast-left-out" -> true, "java-whole-division-written-otherwise" -> true, "java-empty-check-to-comparison" -> true, "java-override-written" -> true, "java-super-constructor-written" -> true, "python-super-constructor-written" -> true, "java-unsupported-statement" -> true, "java-character-literal-to-text" -> true, "java-unsupported-expression" -> true,
+      "java-throws-clauses-left-out" -> true, "error-classes-read-java" -> true, "intrinsics-read-java" -> true, "java-error-shown-by-message" -> true,
       "python-augmented-assignment" -> true, "python-comparison-chain" -> true, "python-f-string-to-concatenation" -> true, "python-redundant-parentheses-left-out" -> true, "python-remove-main-guard" -> true,
       "python-print-to-error-stream" -> false, "python-method-without-self-is-static" -> true, "python-unsupported-statement" -> true, "python-unsupported-expression" -> true,
-      "intrinsics-read-python" -> true,
+      "error-classes-read-python" -> true, "intrinsics-read-python" -> true,
       "snap-variable-getter" -> false, "snap-intrinsic-helper-definitions" -> false, "snap-timed-speech" -> true, "snap-comparison-chain" -> true,
       "snap-unsupported-block" -> true, "snap-green-flag-scripts-in-order" -> true, "intrinsics-read-snap" -> true,
       "neutral-while-to-counting-for" -> true, "whole-literal-to-decimal-literal" -> true, "conversion-to-own-type-left-out" -> true,

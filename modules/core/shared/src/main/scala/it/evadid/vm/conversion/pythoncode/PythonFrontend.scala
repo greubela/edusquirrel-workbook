@@ -10,7 +10,7 @@ import it.evadid.vm.conversion.layer.Program
 import it.evadid.vm.conversion.intrinsics.ReadIntrinsicCalls
 import it.evadid.vm.conversion.layer.{SourceProgram, SourceSpan, SourceToken, TextFrontend}
 import it.evadid.vm.conversion.layer.Phase.{Adjusted, Normalized, Parsed}
-import it.evadid.vm.conversion.neutral.NeutralProgram
+import it.evadid.vm.conversion.neutral.{ErrorClasses, NeutralProgram}
 
 /** Python's reading up to the language-independent layer ([[it.evadid.vm.conversion.layer.TextFrontend]]): one
   * Python module of global code per module, read with its verbatim library definitions blanked ([[PythonLibraryCode]]).
@@ -21,7 +21,7 @@ import it.evadid.vm.conversion.neutral.NeutralProgram
   *    module ([[local]]).
   *  - Adjusted: [[AdjustPythonUnsupported]]; module by module.
   *  - Lowered: [[PythonToNeutral]] module by module with the whole program's context, the modules joined, member names
-  *    without their visibility prefix ([[PythonMemberVisibility]]), then Python's spellings of built-ins
+  *    without their visibility prefix ([[PythonMemberVisibility]]), then errors by their kinds' classes ([[ErrorClasses]]) and Python's spellings of built-ins
   *    ([[ReadIntrinsicCalls]]); see [[resolving]].
   */
 private[conversion] object PythonFrontend extends TextFrontend {
@@ -65,10 +65,12 @@ private[conversion] object PythonFrontend extends TextFrontend {
   /** The Adjusted layer. */
   val adjusting: LayerRewrites[PythonModule[Normalized], PythonModule[Adjusted]] = LayerRewrites(Vector.empty, AdjustPythonUnsupported, Vector.empty)
 
+  private val errors = ErrorClasses(AppLanguage.Python)
+
   private val intrinsics = ReadIntrinsicCalls(AppLanguage.Python)
 
   override val patterns: Vector[LayerPatterns] =
-    Vector(normalizing.patterns, adjusting.patterns, LayerPatterns(PipelineLayer.LanguageIndependent, Vector(intrinsics.info)))
+    Vector(normalizing.patterns, adjusting.patterns, LayerPatterns(PipelineLayer.LanguageIndependent, Vector(errors.info, intrinsics.info)))
 
   override val normalize: SyncPipeline[SourceProgram[PythonModule[Parsed]], SourceProgram[PythonModule[Normalized]]] = normalizing.step
 
@@ -106,5 +108,6 @@ private[conversion] object PythonFrontend extends TextFrontend {
   override val resolving: SyncPipeline[Vector[SourceProgram[PythonModule[Adjusted]]], NeutralProgram] =
     inProgram.andThen(step("python-join-modules", PipelineLayer.LanguageIndependent)(PythonToNeutral.joined))
       .andThen(step("python-member-visibility", PipelineLayer.LanguageIndependent)(PythonMemberVisibility(_)))
+      .andThen(pattern(PipelineLayer.LanguageIndependent)(errors))
       .andThen(pattern(PipelineLayer.LanguageIndependent)(intrinsics))
 }

@@ -74,8 +74,7 @@ and misplacements still to resolve. Cycles inside `workbook` and the client are 
 
 - Neuron, floor plan, QR and tables decide "passed" or progress in the renderer; `isPassed`/`isCorrect` are
   unused.
-- Choice (`ChoiceSelectedEvent`) and mailbox (`MailboxEvent`) keep an event log inside the answer beside
-  `InteractionHistory`; compression stores progress and UI flags in the answer and its editors cast it about 75 times.
+- Compression stores progress and UI flags in the answer and its editors cast it about 75 times.
 - "All correct / none / partly" exists three to four times; both hint givers look up the latest grading themselves
   instead of `gradingForState`; grader texts come in three forms (inline `LanguageMap`, language-map id,
   `MessageText`); status → icon/tone is mapped four times in the client.

@@ -1,6 +1,7 @@
 @import url("generic/colors.css");
 @import url("generic/dimensions.css");
 @import url("generic/typography.css");
+@import url("graph-pane.css");
 
 /* Shared client presentation. Keep geometry and runtime state in Scala. */
 

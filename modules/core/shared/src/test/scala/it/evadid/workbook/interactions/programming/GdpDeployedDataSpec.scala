@@ -15,6 +15,7 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.dependencies.KnownDependencies.given
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.BeDataType
+import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.abstractions.{ElementId, InteractionFormat, StateReference}
 import it.evadid.core.datastructures.state.State
 import it.evadid.vm.execution.ProgramRunRecord
@@ -51,12 +52,13 @@ class GdpDeployedDataSpec extends FunSuite {
   private val references = Seq("AnswerTableInteractionFormat", "BinaryPixelInteractionFormat", "BlockchainInteractionFormat",
     "ChoiceInteractionFormat", "CompressionExperimentInteractionFormat", "CoordinatePlotInteractionFormat",
     "LabeledCheckboxInteractionFormat",
-    "LikertScaleInteractionFormat", "MailboxFormat", "MatchingInteractionFormat", "ProgrammingExerciseFormat",
+    "LikertScaleInteractionFormat", "MatchingInteractionFormat", "ProgrammingExerciseFormat",
     "ProgrammingExerciseWithLlmScaffoldingAndGrading", "QrCodeInteractionFormat", "ReorderCodeInteractionFormat", "ReorderMapIdInteractionFormat",
     "Sha256InteractionFormat", "SlideshowFormat", "SortingReasonInteractionFormat", "SquareMiddleHashInteractionFormat",
     "TextInteractionFormat", "ThresholdNeuronInteractionFormat", "UnicodeComparisonInteractionFormat")
-  /** Evacuation floors are evacuationGrid scenarios now; their deployed tile grids are not among the data kept (persisted-data policy). */
-  private val discarded = Seq("EvacuationConstructFloorInteractionFormat", "EvacuationExperimentFormat")
+  /** Not among the data kept (persisted-data policy), as the workbook that version served holds neither: tile grids of
+    * evacuation floors, which are evacuationGrid scenarios, and mailboxes. */
+  private val discarded = Seq("EvacuationConstructFloorInteractionFormat", "EvacuationExperimentFormat", "MailboxFormat")
   /** Each deployed history by name: its JSON and what it reads as, read once for the suite. */
   private lazy val histories: Seq[(String, String, InteractionHistoryJson)] =
     (references.map(name => s"persisted-histories/$name") ++ programFormats.map(name => s"samples/$name")).map { name =>
@@ -144,6 +146,19 @@ class GdpDeployedDataSpec extends FunSuite {
       // The latest answer's feedback is confirmed with it.
       val feedback = history.events.values.exists(_.isInstanceOf[FeedbackEvent[?]])
       assertEquals(history.latestAnswerEvents.exists(_.isInstanceOf[FeedbackEvent[?]]), feedback, format)
+    }
+  }
+
+  test("a deployed choice reads as its selected options and keeps the reference its grading used, also once saved again") {
+    val format = InteractionFormat.ChoiceInteractionFormat
+    val saved = ujson.read(GdpDeployedFixtures.read("samples/SessionData-MonksWorkbook.json"))("knownUsageData").arr.map(_(1))
+      .find(_("format").str == format.persistedName).get
+    val graded = saved("historyJson")("events")("values").arr.find(_("$type").str == "GradingStartedEvent").get
+    val read = InteractionHistoryJson.deserialize(saved.render())
+    for (history <- Seq(read, InteractionHistoryJson.deserialize(InteractionHistoryJson.fromHistory(read.format, read.toTyped).serialized))) {
+      val answer = history.typedAs(format).get.events.values.collectFirst { case event: AnswerChangedEvent[format.type] => event }.get
+      assertEquals(answer.newState.selected, Set(WorkbookContent(LanguageMapContentId("monksworkbook/finalcardorderoption1"))))
+      assertEquals(answer.gdpDeployedReference, Some(upickle.default.read[StateReference](graded("state"))))
     }
   }
 

@@ -19,7 +19,7 @@ import munit.FunSuite
 import upickle.default.*
 import it.evadid.vm.modules.SystemFunctionality
 import scala.concurrent.Future
-import it.evadid.vm.execution.{BeProgramInterpreter, ProgramEntry}
+import it.evadid.vm.execution.ProgramEntry
 
 class CommandUsageGraderSpec extends FunSuite {
   private val state = ProgramFixtures.python(
@@ -84,7 +84,7 @@ class CommandUsageGraderSpec extends FunSuite {
   }
 
   test("direct entry calls count the requested function once") {
-    val execution = BeProgramInterpreter.run(state.toBeExpression.expression,
+    val execution = state.toBeExpression.staticRun(
       ProgramEntry.Call(FunctionReference("step"), Seq(ProgramValue.Number(5))))
     assert(execution.completed, clues(execution.status))
     assertEquals(execution.executedCalls(step), 1)

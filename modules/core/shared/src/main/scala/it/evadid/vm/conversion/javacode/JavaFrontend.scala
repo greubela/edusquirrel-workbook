@@ -11,7 +11,7 @@ import it.evadid.vm.conversion.layer.Program
 import it.evadid.vm.conversion.intrinsics.ReadIntrinsicCalls
 import it.evadid.vm.conversion.layer.{SourceProgram, SourceSpan, SourceToken, TextFrontend}
 import it.evadid.vm.conversion.layer.Phase.{Adjusted, Normalized, Parsed}
-import it.evadid.vm.conversion.neutral.NeutralProgram
+import it.evadid.vm.conversion.neutral.{ErrorClasses, NeutralProgram}
 
 /** Java's reading up to the language-independent layer ([[it.evadid.vm.conversion.layer.TextFrontend]]): one
   * compilation unit (the whole text) per module. Each layer's patterns are one ordered list ([[normalizing]],
@@ -24,9 +24,10 @@ import it.evadid.vm.conversion.neutral.NeutralProgram
   *  - Adjusted: loops over `split("")` as loops over a text's characters ([[LoopsOverCharacters]]), text
   *    comparisons as the shared operators ([[TextComparisonsToOperators]]), `for` loops that do not
   *    count reported as the while loops they are read as ([[NonCountingForToWhile]]), then [[AdjustJavaUnsupported]]
-  *    (loose methods of all modules share one namespace).
+  *    (loose methods of all modules share one namespace) and character literals reported as the texts they are read as
+  *    ([[CharacterLiteralsToTexts]]).
   *  - Lowered: [[JavaToNeutral]] module by module with the whole program's facts, the modules joined (global scripts
-  *    numbered across modules), then Java's spellings of built-ins ([[ReadIntrinsicCalls]]); see [[resolving]].
+  *    numbered across modules), then errors by their kinds' classes ([[ErrorClasses]]) and Java's spellings of built-ins ([[ReadIntrinsicCalls]]); see [[resolving]].
   */
 private[conversion] object JavaFrontend extends TextFrontend {
   type Node[P] = JavaCompilationUnit[P]
@@ -55,7 +56,7 @@ private[conversion] object JavaFrontend extends TextFrontend {
 
   /** The normalizing patterns a module applies on its own, in order. */
   private val localNormalizing: Vector[ProgramPattern[JavaCompilationUnit[Normalized]]] =
-    Vector(ProgramPattern(RedundantParenthesesLeftOut), ProgramPattern(LiftNestedMethods[Normalized]()))
+    Vector(ProgramPattern(RedundantParenthesesLeftOut), ProgramPattern(ThrowsClausesLeftOut), ProgramPattern(LiftNestedMethods[Normalized]()))
 
   /** The Normalized layer of a whole read program, in order. */
   val normalizing: LayerRewrites[JavaCompilationUnit[Parsed], JavaCompilationUnit[Normalized]] = LayerRewrites(Vector.empty, NormalizeJava,
@@ -65,15 +66,17 @@ private[conversion] object JavaFrontend extends TextFrontend {
   private def adjustingWith(elsewhere: Elsewhere): LayerRewrites[JavaCompilationUnit[Normalized], JavaCompilationUnit[Adjusted]] =
     LayerRewrites(Vector(ProgramPattern(LoopsOverCharacters(elsewhere.textMethods)), ProgramPattern(TextComparisonsToOperators(elsewhere.textMethods)), ProgramPattern(NonCountingForToWhile)),
       if elsewhere.looseMethods.isEmpty then AdjustJavaUnsupported else new AdjustJavaUnsupported(elsewhere.looseMethods),
-      Vector.empty)
+      Vector(ProgramPattern(CharacterLiteralsToTexts)))
 
   /** The Adjusted layer, in order. */
   val adjusting: LayerRewrites[JavaCompilationUnit[Normalized], JavaCompilationUnit[Adjusted]] = adjustingWith(Elsewhere())
 
+  private val errors = ErrorClasses(AppLanguage.Java)
+
   private val intrinsics = ReadIntrinsicCalls(AppLanguage.Java)
 
   override val patterns: Vector[LayerPatterns] =
-    Vector(normalizing.patterns, adjusting.patterns, LayerPatterns(PipelineLayer.LanguageIndependent, Vector(intrinsics.info)))
+    Vector(normalizing.patterns, adjusting.patterns, LayerPatterns(PipelineLayer.LanguageIndependent, Vector(errors.info, intrinsics.info)))
 
   override val normalize: SyncPipeline[SourceProgram[JavaCompilationUnit[Parsed]], SourceProgram[JavaCompilationUnit[Normalized]]] = normalizing.step
 
@@ -152,5 +155,5 @@ private[conversion] object JavaFrontend extends TextFrontend {
     * Java's spellings of built-ins, which the program's own definitions in all its modules hide.
     */
   override val resolving: SyncPipeline[Vector[SourceProgram[JavaCompilationUnit[Normalized]]], NeutralProgram] =
-    inProgram.andThen(joining).andThen(pattern(PipelineLayer.LanguageIndependent)(intrinsics))
+    inProgram.andThen(joining).andThen(pattern(PipelineLayer.LanguageIndependent)(errors)).andThen(pattern(PipelineLayer.LanguageIndependent)(intrinsics))
 }

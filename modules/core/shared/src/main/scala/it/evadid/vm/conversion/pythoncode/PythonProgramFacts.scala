@@ -40,21 +40,30 @@ private[pythoncode] object PythonProgramFacts {
     case other => children(other).flatMap(usedNames).toSet
   }
 
-  /** Names assigned or declared by statements, including in nested blocks but not in nested definitions. */
-  def assignedNames(values: Seq[PythonStatement[Adjusted]]): Set[String] = values.flatMap {
-    case PythonAssignment(_, PythonName(_, name), _, _) => Set(name)
-    case loop: PythonFor[Adjusted] => counterName(loop).toSet ++ assignedNames(loop.body.statements)
-    case PythonIf(_, _, thenBlock, elseBlock) => assignedNames(thenBlock.statements) ++ elseBlock.toSeq.flatMap(block => assignedNames(block.statements))
-    case PythonWhile(_, _, body, _) => assignedNames(body.statements)
-    case _ => Set.empty
+  /** `values` and the statements of their nested blocks, but not of nested definitions. */
+  private def nested(values: Seq[PythonStatement[Adjusted]]): Seq[PythonStatement[Adjusted]] =
+    values.flatMap(value => value +: nested(blocks(value).flatMap(_.statements)))
+
+  private def blocks(statement: PythonStatement[Adjusted]): Seq[PythonBlock[Adjusted]] = statement match {
+    case PythonIf(_, _, thenBlock, elseBlock) => thenBlock +: elseBlock.toSeq
+    case PythonWhile(_, _, body, elseBlock) => body +: elseBlock.toSeq
+    case loop: PythonFor[Adjusted] => loop.body +: loop.elseBlock.toSeq
+    case PythonTry(_, body, handlers, elseBlock, finallyBlock) => (body +: handlers.map(_.body)) ++ elseBlock ++ finallyBlock
+    case _ => Nil
+  }
+
+  /** Names assigned or declared by statements, including in nested blocks but not in nested definitions; a handler's
+    * variable, which ends with its handler, is none.
+    */
+  def assignedNames(values: Seq[PythonStatement[Adjusted]]): Set[String] = nested(values).flatMap {
+    case PythonAssignment(_, target, _, _) => assignedName(target)
+    case loop: PythonFor[Adjusted] => counterName(loop)
+    case _ => Nil
   }.toSet
 
   /** Names declared `global` in statements, including in nested blocks but not in nested definitions. */
-  def declaredGlobals(values: Seq[PythonStatement[Adjusted]]): Set[String] = values.flatMap {
+  def declaredGlobals(values: Seq[PythonStatement[Adjusted]]): Set[String] = nested(values).flatMap {
     case PythonGlobal(_, names) => names
-    case loop: PythonFor[Adjusted] => declaredGlobals(loop.body.statements)
-    case PythonIf(_, _, thenBlock, elseBlock) => declaredGlobals(thenBlock.statements) ++ elseBlock.toSeq.flatMap(block => declaredGlobals(block.statements))
-    case PythonWhile(_, _, body, _) => declaredGlobals(body.statements)
     case _ => Nil
   }.toSet
 
@@ -67,11 +76,7 @@ private[pythoncode] object PythonProgramFacts {
   }
 
   /** The assignments `self.field = …` of a method body, including in nested blocks. */
-  def selfAssignments(values: Seq[PythonStatement[Adjusted]]): Seq[PythonAssignment[Adjusted]] = values.flatMap {
-    case assignment@PythonAssignment(_, PythonAttribute(_, PythonName(_, "self"), _), _, _) => Seq(assignment)
-    case PythonIf(_, _, thenBlock, elseBlock) => selfAssignments(thenBlock.statements) ++ elseBlock.toSeq.flatMap(block => selfAssignments(block.statements))
-    case PythonWhile(_, _, body, _) => selfAssignments(body.statements)
-    case loop: PythonFor[Adjusted] => selfAssignments(loop.body.statements)
-    case _ => Nil
+  def selfAssignments(values: Seq[PythonStatement[Adjusted]]): Seq[PythonAssignment[Adjusted]] = nested(values).collect {
+    case assignment@PythonAssignment(_, PythonAttribute(_, PythonName(_, "self"), _), _, _) => assignment
   }
 }

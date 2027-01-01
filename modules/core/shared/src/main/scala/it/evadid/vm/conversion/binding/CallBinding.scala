@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.binding
 
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineVariable, BeFunctionSignature, BeReference, BeVisibility}
+import it.evadid.vm.code.defining.{BeDefineClass, BeDefineVariable, BeFunctionSignature, BeIntrinsic, BeReference, BeVisibility}
 import it.evadid.vm.conversion.SourceSyntax
 import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.core.datastructures.language.AppLanguage.{ProgrammingLanguage, Python, SnapLanguage}
@@ -9,8 +9,9 @@ import it.evadid.vm.code.defining.BeFunctionKind.{Method, StaticMethod}
 import it.evadid.vm.code.errors.BeExpressionUnsupported
 import it.evadid.vm.code.usage.{BeClassReference, BeFunctionCall, BeMemberAccess, BeSuperInstance, BeUseValue}
 import it.evadid.vm.conversion.binding.SymbolTable.ParseContext
-import it.evadid.vm.conversion.intrinsics.{CoreLibrary, IntrinsicSpellings, Resolved, TypedUse}
+import it.evadid.vm.conversion.intrinsics.{CoreLibrary, ErrorIntrinsics, SharedOperations, Resolved, TypedUse}
 import it.evadid.vm.conversion.layer.PatternInfo
+import it.evadid.vm.modules.ErrorFunctionality
 import it.evadid.vm.conversion.neutral.NeutralExpression
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
@@ -84,6 +85,7 @@ private[binding] final class CallBinding(language: ProgrammingLanguage, syntax: 
       case Some(owner) =>
         val reason = privateMember(target.name, target.visibility, owner)
         refused(name.take(name.lastIndexOf('.') + 1) + reason.member, reason)
+      case None if target.intrinsic.contains(BeIntrinsic.Error) => error(SharedOperations.asWritten(language, name), target, arguments)
       case None if arguments.size != target.inputs.size =>
         refused(name, UnsupportedReason.ArgumentCount(name, target.inputs.size, arguments.size))
       case None => passed(target, arguments).map(BeFunctionCall(target, _, receiver))
@@ -93,6 +95,15 @@ private[binding] final class CallBinding(language: ProgrammingLanguage, syntax: 
   /** Why code outside `owner` may not use its member `name`, named as the source spells it. */
   private def privateMember(name: BeEntityName, visibility: BeVisibility, owner: BeReference.OfClass): UnsupportedReason.PrivateMember =
     UnsupportedReason.PrivateMember(syntax.memberName(name.spelling(), visibility), owner.name.spelling())
+
+  /** A new error, made by `constructor`, with a message or without. */
+  private def error(name: String, constructor: BeFunctionSignature, arguments: List[BeExpression]): ParseStep[BeExpression] =
+    if arguments.size > constructor.inputs.size then
+      ParseStep.pure(unbound(name, arguments, UnsupportedReason.ArgumentCount(name, constructor.inputs.size, arguments.size)))
+    else {
+      val (shown, otherwise) = ErrorIntrinsics.shown(language, arguments)
+      reporting(otherwise).map(_ => BeFunctionCall(constructor.copy(inputs = constructor.inputs.take(shown.size)), shown))
+    }
 
   /** `arguments` as `definition`'s inputs: a program's own function's take its parameters' types ([[coerced]]). */
   private def passed(definition: BeFunctionSignature, arguments: List[BeExpression]): ParseStep[Map[BeDefineVariable, BeExpression]] =
@@ -104,7 +115,7 @@ private[binding] final class CallBinding(language: ProgrammingLanguage, syntax: 
     BeExpressionUnsupported(s"$callee(${arguments.map(written).mkString(", ")})", Some(language), reason)
 
   private def noMethod(owner: BeDefineClass, sourceName: String): UnsupportedReason =
-    UnsupportedReason.NoMethod(owner.name.spelling(), sourceName)
+    UnsupportedReason.NoMethod(SharedOperations.asWritten(language, owner.name.spelling()), sourceName)
 
   /** The method `sourceName` of `owner`, its own or an inherited one: of its overloads, the one of `arity` parameters, else the first, which a call
     * with that many arguments cannot bind to ([[bind]]).
@@ -162,9 +173,9 @@ private[binding] final class CallBinding(language: ProgrammingLanguage, syntax: 
   private def reporting(otherwise: Option[PatternInfo]): ParseStep[Unit] =
     ParseStep.update(context => otherwise.fold(context)(pattern => context.withSources(_.applying(pattern))))
 
-  /** `use` resolved by its operands' types ([[IntrinsicSpellings.resolve]]), bound; none when nothing resolves it. */
+  /** `use` resolved by its operands' types ([[SharedOperations.resolve]]), bound; none when nothing resolves it. */
   def resolution(use: TypedUse, unsupported: UnsupportedReason => BeExpression): Option[ParseStep[BeExpression]] =
-    IntrinsicSpellings.resolve(language, use).map(applied(_, unsupported))
+    SharedOperations.resolve(language, use).map(applied(_, unsupported))
 
   /** `instance.name(arguments)`. */
   def methodCall(instance: BeExpression, name: String, arguments: List[BeExpression]): ParseStep[BeExpression] =
@@ -184,19 +195,19 @@ private[binding] final class CallBinding(language: ProgrammingLanguage, syntax: 
       case None => ParseStep.pure(unbound("super", arguments, UnsupportedReason.Construct("super")))
     }
 
-  /** A method of the receiver's static type: text's, a list's, set's or dictionary's operation ([[TypedUse.Method]],
+  /** A method of the receiver's static type: text's, a list's, set's, dictionary's or error's operation ([[TypedUse.Method]],
     * `written` the receiver where it can be read twice), or a class's method.
     */
   private def instanceCall(instance: BeExpression, name: String, methodName: String, arguments: List[BeExpression], context: ParseContext,
       written: Option[NeutralExpression]): ParseStep[BeExpression] =
     instance.staticInformationExpression.staticType match {
-      case BeDataType.String | _: ListType | _: SetType | _: DictType =>
+      case dataType if dataType == BeDataType.String || CallBinding.isCollection(dataType) || ErrorFunctionality.kindOf(dataType).nonEmpty =>
         resolution(TypedUse.Method(instance, methodName, arguments, written), BeExpressionUnsupported(name, Some(language), _))
           .getOrElse(ParseStep.pure(noTypeMethod(instance, name, methodName, arguments)))
       case _ => objectCall(instance, name, methodName, arguments, context)
     }
 
-  /** A method text, a list, set or dictionary does not have. */
+  /** A method text, a list, set, dictionary or error does not have. */
   private def noTypeMethod(instance: BeExpression, name: String, methodName: String, arguments: List[BeExpression]): BeExpression =
     instance.staticInformationExpression.staticType match {
       case _: SetType => BeExpressionUnsupported(name, Some(language), UnsupportedReason.SetMethod(methodName, arguments.size))
@@ -219,7 +230,7 @@ private[binding] final class CallBinding(language: ProgrammingLanguage, syntax: 
 
   /** A function a type resolves ([[TypedUse.Function]]: `len`, `index_of`), unless the program declares its own (a
     * library it holds as its own definitions, as Python's `index_of`), else a built-in conversion or the program's or a
-    * library's function. A built-in's name is never the program's own ([[IntrinsicSpellings.reservedNames]]).
+    * library's function. A built-in's name is never the program's own ([[SharedOperations.reservedNames]]).
     */
   private def moduleFunction(name: String, arguments: List[BeExpression]): ParseStep[BeExpression] =
     resolution(TypedUse.Function(name, arguments), BeExpressionUnsupported(s"$name(...)", Some(language), _))

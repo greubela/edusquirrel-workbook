@@ -1,23 +1,37 @@
 package it.evadid.vm.conversion.intrinsics
 
-import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
-import it.evadid.vm.code.defining.{BeFunctionSignature, BeIntrinsic}
-import it.evadid.vm.types.BeDataType
-import it.evadid.vm.conversion.neutral.NeutralExpression as E
+import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
+import it.evadid.vm.code.defining.BeIntrinsic
+import it.evadid.vm.execution.ModuleInputs
+import it.evadid.vm.execution.behaviour.{Behaviour, RuntimeValue, WorldStep}
+import it.evadid.vm.naming.ErrorKind
+import it.evadid.vm.modules.{ModuleCommand, SystemCommand}
+import it.evadid.vm.types.BeDataType.String as Text
 
-/** Reading a line of the run's input ([[it.evadid.vm.code.defining.BeIntrinsic.ReadLine]]), the shared `read_line` with
-  * its prompt: Python's `input(prompt)`, and `input()` with an empty prompt; Java's `WorkbookHelper.readLine(prompt)`,
-  * whose class prints the prompt and reads with a shared `Scanner` ([[it.evadid.vm.conversion.dependencies.KnownDependencies.workbookHelper]]).
-  * Snap has no reporter that asks: "ask and wait" is a command and "answer" a block of its own, so Snap does not read input.
+/** Reading from outside the program: a line of the run's input ([[it.evadid.vm.code.defining.BeIntrinsic.ReadLine]]), which
+  * Java reads with its `WorkbookHelper` ([[it.evadid.vm.conversion.dependencies.KnownDependencies.workbookHelper]]), and the text behind
+  * a URL. Snap has no reporter that asks: "ask and wait" is a command and "answer" a block of its own, so Snap reads no line.
   */
 private[vm] object InputIntrinsics extends IntrinsicTheme {
-  private val readLine = "read_line"
 
-  override val definitions: Seq[(String, BeFunctionSignature)] =
-    Seq(IntrinsicTheme.function(readLine, Seq("prompt" -> BeDataType.String), BeDataType.String, BeIntrinsic.ReadLine))
+  import IntrinsicTheme.*
 
-  override val spellings: Seq[IntrinsicSpelling] = Seq(
-    IntrinsicSpelling(Python, Seq("input"), Some(1), None, IntrinsicTheme.shared(readLine)),
-    IntrinsicSpelling(Java, Seq("WorkbookHelper", "readLine"), Some(1), Some("WorkbookHelper"), IntrinsicTheme.shared(readLine)),
-    IntrinsicSpelling(Python, Seq("input"), Some(0), None, _ => Some(E.Call(Seq(readLine), Seq(IntrinsicSpelling.option(""))))))
+  override val operations: Seq[SharedOperation] = Seq(
+    SharedOperation.fixed(function(BeIntrinsic.ReadLine, "read_line", "prompt" -> Text)(Text))(
+      Java -> call("WorkbookHelper", "readLine"), Python -> call("input"))(
+      // The prompt is written first; past the last line the run fails, as Python's `input` does.
+      Behaviour.InWorld { call =>
+        val prompt = Some(call.operands.allShown.mkString).filter(_.nonEmpty).map(text => ModuleCommand.System(SystemCommand.PrintToOut(text)))
+        call.inputs.line(call.linesRead) match {
+          case Some(line) => WorldStep(RuntimeValue.Text(line), prompt, linesRead = 1)
+          case None => WorldStep(command = prompt, failure = Some(RuntimeValue.Error(ErrorKind.General, ModuleInputs.endOfInput)))
+        }
+      }),
+    SharedOperation.fixed(namedFunction(BeIntrinsic.FetchText, "fetch_text", "url" -> Text)(Text))(
+      Java -> call("Web", "fetchText"), Python -> call("fetch_text"), SnapLanguage -> call("reportURL"))(
+      Behaviour.NotSimulated("A web page cannot be read in advance.")))
+
+  /** Python's `input()` asks with an empty prompt. */
+  override val patterns: Seq[CallPattern] = Seq(CallPattern(Python, Seq("input"), arguments =>
+    Option.when(arguments.isEmpty)(call(BeIntrinsic.ReadLine, SourceForm.option("")))))
 }

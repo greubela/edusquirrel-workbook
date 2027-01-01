@@ -151,6 +151,33 @@ reader's and writer's.
   package members stay usable. Python spells visibility in the name (`PythonMemberVisibility`): two attributes or two methods
   of a class that differ in the underscores alone (`name`, `__name`) are unsupported, as other languages spell them alike.
 
+### Errors
+
+The tree names an error by what went wrong, never by a language's class. `ErrorKind` lists the kinds and which is one of
+which (an invalid number is an invalid argument); each is a built-in class (`error.invalid_argument`), so errors are
+objects like others, made by a constructor with an optional message. `BeThrow` throws one, `BeTry` holds a body and its
+handlers, each with the kind it catches and, if named, its variable.
+
+- `ErrorNames` has the one table of names: Java's `IllegalArgumentException` and Python's `ValueError` are the
+  same kind. Reading turns a class without a kind of its own into the closest one, otherwise the general one
+  (`ErrorClasses`); writing a kind the target has no class for takes the next broader one (`ErrorKindsWritten`). Both
+  are reported, since other errors are then caught too.
+- Java shows an error as text with its class's name, the tree and Python show its message: reading `"…" + e` reads
+  the message and reports it (`ErrorIntrinsics`). Java's `throws` is left out, as the classes written need none.
+- Unsupported, with the reason: a handler an earlier one covers (also when only the target's classes make it so), several
+  classes or none in one handler, `finally`, Python's `else` and bare `raise`, error classes of the program's own, a
+  handler's variable named like one around it. Snap and Arduino C have no errors.
+- A program catches its own errors and those of the world it acts on (no more input, a robot before a wall). The run's
+  stops (limits, `EvaNotSupported`) derive from Python's `BaseException`; the interpreter raises a `ProgramError` with
+  its kind where the error arises and keeps every other stop apart.
+- Small differences: Python quotes the key in the message of a `KeyError`, its `except RuntimeError` also catches
+  `NotImplementedError`, and an error made without a message has an empty one, in Java `null`. Too deep a recursion is
+  an error in Python, which `except Exception` catches, and a limit of the interpreter, which nothing catches.
+  In Java itself a decimal division by zero is infinite and `d.get(k)` of a missing key `null`, so a handler written for
+  them catches nothing there.
+
+`ErrorsSpec`.
+
 ## Numbers, text and names
 
 `BeExpression` is language-independent ([definitions and references](#definitions-and-references)). Every language is drawn by the BeExpression interpreter and run as the Python printed from it
@@ -158,7 +185,7 @@ reader's and writer's.
 
 - **Types:** Java `int`/`long`/`short` and Python `int` are `BeDataType.Int`; `double`/`float` are `Numeric`;
   integer-preserving arithmetic keeps `Int`, mixed operands widen, decimal slots widen explicitly (`3.0`, `float(n)`).
-  Java `char` and `byte` are unsupported.
+  Java `char` and `byte` are unsupported; a literal `'a'` is read as the text `"a"`, with a warning.
 - **Printing** by static type: `4 / 2` prints `2.0`, booleans `True`/`False`, in Java too (`NumberPrintingSpec`).
 - **Division:** Java's whole division is the truncated true quotient, by Python's number model, which never overflows
   (`JavaNumberModel`, see [behavior differences](#behavior-differences)): two `int`s with a constant divisor other than
@@ -167,8 +194,8 @@ reader's and writer's.
   gives a `long` for a `double`, an `int` for a `float` or a whole number; `JavaNumericWidths`). Only an operand whose
   number type the source does not show stays unsupported (it may be a decimal); true division
   of whole numbers makes one operand a decimal (`7.0 / n`, `n / 2.0`, else `(double) n / m`; `cfamily.WholeDivision`, also Arduino C's); decimal
-  `//` and `%` are plain Java operators (`BeToJava`). A division or remainder by zero stops the program in every
-  language. `int` overflow is not preserved (documented, not reported).
+  `//` and `%` are plain Java operators (`BeToJava`). A division or remainder by zero is an
+  [error](#errors) in the tree. `int` overflow is not preserved (documented, not reported).
 - **Parentheses** stand around an arithmetic operand only where precedence needs them, in every writer
   (`OperatorIntrinsics.bare`); the shared tree holds no other parentheses. Java's and Python's reading report the
   parentheses written elsewhere (`*-redundant-parentheses-left-out`, by the same rule).
@@ -187,12 +214,12 @@ copies get the current library. Python library code (`PythonLibraryCode.masked`)
 copies are user code. Writing never puts a library's class into a program's text: Java's come with the BlueJ project, Python's `Arduino` and `Robot`
 (`KnownDependencies.pythonClass`), which no Python module provides as `turtle` provides the turtle, with the downloaded file (`ProjectLayout`).
 Reading such a file takes them out again (`ParsedReading.withoutLibraryClasses`) and runs bind their own. A class pasted into the editor
-is not read as a file: it stays in the text and hides the run's own. `IntrinsicSpellings` defines each built-in once with its Java, Python and Snap spellings (themes: operators, math, text, conversions, collections, Turtle, System);
-Turtle and System are read by name (`IntrinsicSpellings.named`: `fd`, `Turtle.turnRight`, `System.out.println`), so a
+is not read as a file: it stays in the text and hides the run's own. `SharedOperations` holds each built-in and operator once, with its signature, its notation in every language and its behaviour ([language profile](language-profile.md#rules));
+Turtle and System are read by name (`SharedOperations.named`: `fd`, `Turtle.turnRight`, `System.out.println`), so a
 Turtle definition of that name shadows them, in any case and notation (`Turtle.setheading` reads like `Turtle.setHeading`);
-console output's names are reserved, so a program's own `print` or `println` is renamed on reading (`IntrinsicSpellings.reservedNames`).
+console output's names are reserved, so a program's own `print` or `println` is renamed on reading (`SharedOperations.reservedNames`).
 Java's `Turtle` class names every method in camelCase (`setHeading`, `penSize`, `hideTurtle`, getters `getX`/`getY` for `xcor`/`ycor`; `goto`, reserved in Java,
-is `setPosition`), while Python keeps its turtle module's names (`setheading`, `pensize`); the Java spellings live in
+is `setPosition`), while Python keeps its turtle module's names (`setheading`, `pensize`); the Java names live in
 `TurtleIntrinsics`. Console output is one table, `SystemFunctionality.outputs`.
 
 - `print(i, end=" ")` (`PythonToNeutral.printEnding`, literal `end` only) is Java `System.out.print(i + " ")`; `sep=`
@@ -228,11 +255,11 @@ Built-in classes `List`, `Set`, `Dict` (`vm/modules/ListFunctionality`, `SetFunc
 - Indices count from 0 (Snap's shifted); negative ones count from the end of lists and texts, as in Python. Reading
   Python writes a literal one of a variable or attribute with the length (`xs[-1]` → `xs[len(xs) - 1]`, `xs.pop(-1)`
   alike; `NeutralExpression.Index.fromEnd`) and reports it. Any other (`make()[-1]`, `xs[-n]`, `xs.insert(-1, v)`) stays
-  in the tree, and the writers of the other languages write it as it stands and report it (`PositionsFromEnd`). The
-  interpreter runs the shared tree, so there a position below 0 counts from the end whatever language the program is
-  written in: Java's `xs.get(-1)` and Snap's `item 0 of` yield the last item, where Java stops and Snap yields nothing. A part's negative bound that cannot be written with the length (`t[-n:]`,
-  `words[0][-2:]`) is unsupported. Collections are mutable, insertion-ordered, shared by reference; reading a missing key or resizing
-  while iterating stops the run.
+  in the tree, and the writers of the other languages write it as it stands and report it (`PositionsFromEnd`). A
+  run counts a position below 0 from the end whatever language the program is written in
+  ([behavior differences](#behavior-differences)). A part's negative bound that cannot be written with the length (`t[-n:]`,
+  `words[0][-2:]`) is unsupported. Collections are mutable, insertion-ordered, shared by reference; reading a missing key
+  is an [error](#errors), and so is resizing while iterating.
 - A loop over a text iterates the list of its characters (`BeIntrinsic.TextCharacters`, added when the loop is bound), so
   no writer, interpreter or dependency treats such loops as a case of their own. Python's writer leaves `list(…)` out there.
 - Java's `for (String c : text.split(""))` is read as `for (String c : WorkbookHelper.characters(text))`
@@ -265,6 +292,11 @@ Built-in classes `List`, `Set`, `Dict` (`vm/modules/ListFunctionality`, `SetFunc
   `BeWhile`); `WhileToCountingFor` turns a while loop counting with its own variable into a counting loop. A Python loop
   variable used after its loop is kept through `java-loop-variable-kept`, which reads back as the loop over that variable
   (`CountingLoopSpec`). Java writes loop bounds as `i < n` (`JavaCountingLoops`).
+- **Variables of blocks:** Java ends a variable with the block that declares it, Python does not. `BeToJava` declares one
+  needed outside the block (after it, in a handler, in a loop's next pass) before the statement, without a value, if
+  every way to that use gives it one or leaves, as Java asks (`int x;` before `if … else …` or `try … catch …`).
+  Otherwise it is unsupported
+  (`UnsupportedReason.VariableOfBlock`), as a made-up first value would hide the mistake. A later statement may set it anew.
 - **Untyped functions and variables:** `ParsedTypeInference` combines call-site and usage evidence, and types a variable by
   the values it is assigned (numbers widen to decimals); conflicts stay `Any` (Java
   `Object`); its unification with Snap's is designed in [type inference](type-inference.md). Annotate list parameters of functions only a test calls.
@@ -352,15 +384,16 @@ the output or the failing step, with each step's [diagnostics](messages.md#model
 
 | Reading | Layer | Patterns | Relevant |
 | --- | --- | --- | --- |
-| Java | Normalized | `java-compound-assignment`, `java-increment`, `java-array-brackets-after-name`, `java-redundant-parentheses-left-out`, `java-lift-nested-methods` | yes |
+| Java | Normalized | `java-compound-assignment`, `java-increment`, `java-array-brackets-after-name`, `java-redundant-parentheses-left-out`, `java-throws-clauses-left-out`, `java-lift-nested-methods` | yes |
 | | | `java-move-main-methods-to-global-code` | no (the user's decision) |
-| | Adjusted | `java-loop-over-characters` (`split("")`), `java-text-comparisons-to-operators`, `java-non-counting-for-to-while` (`i != 3` and other loops that do not count, reported only), `java-unsupported-statement`, `java-unsupported-expression` | yes |
-| | Shared tree (binding) | `java-counting-loop-bound`, `java-widening-cast-left-out`, `java-whole-division-written-otherwise`, `java-empty-check-to-comparison` (`s.isEmpty()` → `s == ""`, `xs.isEmpty()` → `xs.size() == 0`), `java-override-written` (`@Override`) | yes |
+| | Adjusted | `java-loop-over-characters` (`split("")`), `java-text-comparisons-to-operators`, `java-non-counting-for-to-while` (`i != 3` and other loops that do not count, reported only), `java-unsupported-statement`, `java-unsupported-expression`, `java-character-literal-to-text` (`'a'` → `"a"`, which may change the behavior: reported only, and said so) | yes |
+| | Shared tree (binding) | `java-counting-loop-bound`, `java-widening-cast-left-out`, `java-whole-division-written-otherwise`, `java-empty-check-to-comparison` (`s.isEmpty()` → `s == ""`, `xs.isEmpty()` → `xs.size() == 0`), `java-override-written` (`@Override`), `java-error-shown-by-message` (`"…" + e` → `"…" + e.getMessage()`) | yes |
 | Python | Normalized | `python-augmented-assignment`, `python-comparison-chain`, `python-f-string-to-concatenation` (`f"Hi {name}"` → `"Hi " + str(name)`; with `!r`, a format or `=` unsupported), `python-redundant-parentheses-left-out`, `python-remove-main-guard`, `python-method-without-self-is-static` | yes |
 | | | `python-print-to-error-stream` | no (written back) |
 | Snap | Normalized, Adjusted | `snap-variable-getter`, `snap-intrinsic-helper-definitions` | no |
 | | Adjusted | `snap-timed-speech`, `snap-comparison-chain`, `snap-unsupported-block` | yes |
 | | Language independent | `snap-green-flag-scripts-in-order` | yes |
+| Java, Python | Language independent | `error-classes-read-<language>` (`IOException` → `RuntimeException`) | yes |
 | all | Language independent | `intrinsics-read-<language>`, `neutral-while-to-counting-for` | yes |
 | | Shared tree (binding) | `whole-literal-to-decimal-literal` (`3` → `3.0`), `conversion-to-own-type-left-out` (`float(d)` → `d`, Python's `str(s)` of a text → `s`), `class-name-capitalized` (`class math` → `class Math`), `java-super-constructor-written` (`super();`) and `python-super-constructor-written` (`super().__init__()`) where a constructor leaves it out | yes |
 | Arduino C | Shared tree (binding) | `arduino-counting-loop-bound`, `arduino-whole-division-written-otherwise` (as Java's) | yes |
@@ -382,7 +415,9 @@ German). `ConversionDiagnosticsSpec`, `SnapPhasesSpec`.
 
 ### Behavior differences
 
-What computes otherwise than the language as written, but needs no rewriting, is supported and reported as a
+Java, Snap and Arduino C are views of one program. What lies too deep in a language to be rebuilt in the shared tree
+behaves as in Python in every view, such as whole numbers that do not overflow and positions below 0 that count from the
+end. What computes otherwise than the language as written, but needs no rewriting, is supported and reported as a
 [`BehaviorDifference`](../../modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/BehaviorDifference.scala)
 rather than refused: a stable id, a description in several languages and whether it is `silent`. A lowering wraps the
 value in `NeutralExpression.Differing`; binding reports it at its statement (`ParsedSources.differing`) as a
@@ -390,7 +425,8 @@ value in `NeutralExpression.Differing`; binding reports it at its statement (`Pa
 `ReadLanguageProfile.boundDifferences`. It rewrites nothing: `ConversionAnalysis.differences` holds
 them apart from `reading`, and the structure editors show them as gutter warnings (`UncommittedMarks`), the silent ones
 only when the editor setting `showSilentWarnings` asks for every warning. Those that are not silent are also among the changes of converting the program and of running it
-(`ConversionAnalysis.target`). Java's (`JavaNumberModel`, `JavaObjectText`):
+(`ConversionAnalysis.target`). Java's (`JavaNumberModel.differences`,
+`JavaProfile.positionFromEnd`, `JavaObjectText`):
 
 | Id | Silent | Where |
 | --- | --- | --- |
@@ -398,9 +434,11 @@ only when the editor setting `showSilentWarnings` asks for every warning. Those 
 | `java-int-without-overflow` | yes | whole division or remainder of `int` arithmetic that may overflow (`(a + b) / 2`) |
 | `java-long-as-python-number` | no | whole division or remainder of `long`s |
 | `java-object-as-text` | no | an object printed, converted to text or joined to one, alone or in a collection (`println(pet)`): Java writes `Pet@1e4a7dd4`, the program `<__main__.Pet object at 0x…>` as Python does. Writing Java reports it too, without a place |
+| `java-position-from-end` | no | a position written negative (`xs.get(-1)`, `xs[-1]`, `String.valueOf(s.charAt(-n))`), at which Java stops; binding reports it, as only types tell it from a dictionary's key |
 
-One difference is not reported yet: `ord` of a text with more than one character stops the program in Python, while the
-Java written for it (`Character.codePointAt(text, 0)`) takes the first character.
+Not reported: a position only the run makes negative (`xs.get(i - 1)`), and Snap's `item 0 of` and Arduino's negative
+positions, which count from the end too. Nor is `ord` of a text with more than one character, which stops the program in
+Python, while the Java written for it (`Character.codePointAt(text, 0)`) takes the first character.
 
 ## Writing patterns
 
@@ -420,6 +458,7 @@ has a stable id and English and German descriptions, and reports unlocated `Appl
 | | `java-untyped-as-object` | a parameter or result whose values agree on no type is written as `Object` ([type inference](type-inference.md)) |
 | | `java-inherited-constructor-written` | a class made by its superclass's constructor, with values, gets one that passes them on |
 | Java, Snap, Arduino | `java-positions-from-end`, `snap-…`, `arduino-…` | nothing: a position that is negative as written (`make()[-1]`, `xs[-n]`) is reported, since only Python counts it from the end |
+| Java, Python | `java-error-kinds`, `python-error-kinds` | an error of a kind the language has no class for is one of the next broader kind (`NumberFormatException` → `ValueError`) |
 | Python | `python-overloads-renamed` | overloads other than the one of fewest parameters become `name_<count>` |
 | | `python-package-members-public` | package-private members become public |
 | | `python-class-visibility-dropped` | classes become package-private (`public class Robot` → `class Robot`) |
@@ -502,14 +541,14 @@ never by guessing: `ProgrammingStateConverter.completions(state, module, offset)
   ([`Scopes`](../../modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/Scopes.scala)), `this`/`self`,
   fields, method results, class names and Python library modules. An undeclared type offers nothing.
 - Members come from the declarations of the program's modules and its libraries' API stubs (bases included, private
-  ones only within their class); a built-in value's from the binder's method tables (`IntrinsicSpellings.methodsOf`), so
+  ones only within their class); a built-in value's from the operations' methods (`SharedOperations.methodsOf`), so
   only operations with a shared form are offered, spelled by the language's writer.
 - Receivers resolve over the declarations, not through binding: the code being written does not bind.
 - Where no receiver and dot precede the cursor (and it is in no comment, literal or number, `MemberAccess.writesName`),
   the names in scope are offered instead (`MemberCompletion.names`): locals and parameters (Python's include names
   assigned without a hint and `for` targets), the enclosing classes' members where Java names them alone, the
   program's functions, variables and classes, its libraries' classes, modules and Python `builtins`, the shared
-  built-ins the language calls by a name or a class (`IntrinsicSpellings.calls`, minus names of libraries the program
+  built-ins the language calls by a name or a class (`SharedOperations.calls`, minus names of libraries the program
   lacks), and the language's keywords (`SourceNames.reservedWords`). The editor asks for these on Ctrl+Space only; a
   typed dot asks for members.
 - In the editor (`CodeMirrorRuntime.completion`), Enter and Tab accept the selected option as IntelliJ does: a method
@@ -578,4 +617,7 @@ Open:
   programs across languages are checked as Python only.
 - A class diagram for the block editor and Snap: through the Java writer and the Java UML route, never a second
   diagram builder.
+- Error classes of a program's own, deriving from a built-in kind; `finally`.
+- Arduino C: a variable made in a block and used after it is declared in the block, which does not compile; Java
+  declares it before.
 - `d.get(k)` without a default (no shared form for `None`).

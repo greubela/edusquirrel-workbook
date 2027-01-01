@@ -64,15 +64,8 @@ class TurtleProgramAnalysisSpec extends FunSuite {
     )
   }
 
-  test("raw non-numeric literals retain their textual payload") {
-    val call = SnapControlFlow.topLevelStatements(parse("color('red')").fullProgram)
-      .collectFirst { case call: BeFunctionCall => call }.get
-    List("NaN", "Infinity").foreach { text =>
-      val literalCall = call.copy(parameterValueMap = call.parameterValueMap.map { (parameter, _) =>
-        parameter -> BeUseValue(BeDataValueLiteral(text), None)
-      })
-      assertEquals(staticTurtleRun(literalCall).completedCommands, List(TurtleCommand.Color[Double](text)))
-    }
+  test("a text that reads like a special number stays a text") {
+    List("NaN", "Infinity").foreach(text => assertEquals(commandsOf(s"color('$text')"), List(TurtleCommand.Color[Double](text))))
   }
 
   test("stitch functions are not offered as executable turtle methods") {

@@ -9,7 +9,7 @@ import it.evadid.vm.conversion.{LanguageMark, ProgramView, LanguageProfile, Prog
 import it.evadid.vm.conversion.binding.{PythonToExpression, WrittenForms}
 import it.evadid.vm.conversion.writing.LanguageWriter
 import it.evadid.vm.code.defining.BeDependency
-import it.evadid.vm.conversion.layer.{PipelineResult, SyncPipeline}
+import it.evadid.vm.conversion.layer.{BehaviorDifference, PipelineResult, SyncPipeline}
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression}
 
 /** Python's answers to the [[LanguageProfile]]: a module holding module code and its classes. */
@@ -44,9 +44,13 @@ object PythonProfile extends ReadLanguageProfile {
     override def construction(className: String, arguments: Seq[String]): String = s"$className(${arguments.mkString(", ")})"
 
     override def forEachHead(variable: String, collection: String): String = s"for $variable in $collection:"
+
+    override def handlerHead(caught: String): String = s"except $caught:"
   }
 
   override private[conversion] def writtenForms: WrittenForms = PythonWrittenForms
+
+  override private[conversion] val positionFromEnd: Option[BehaviorDifference] = None
 
   override private[conversion] def arranged(statements: List[BeExpression]): List[BeExpression] = PythonToExpression.arranged(statements)
 }

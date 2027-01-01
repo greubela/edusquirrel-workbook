@@ -225,6 +225,27 @@ class SemanticConsistencySpec extends FunSuite {
     assert(JavaNumberModel.intWithoutOverflow.silent)
   }
 
+  test("a position written negative counts from the end as in Python, a shown difference at its line; a key and i - 1 are none") {
+    val source = ProgramFixtures.java("""import java.util.*;
+      |public class Main {
+      |  public static void main(String[] args) {
+      |    List<Integer> xs = new ArrayList<>(List.of(3, 5, 8));
+      |    int[] ys = {1, 2};
+      |    Map<Integer, Integer> keys = new HashMap<>(Map.of(-1, 4));
+      |    String word = "ISBN";
+      |    int i = 0;
+      |    System.out.println(xs.get(-1));
+      |    System.out.println(ys[-1]);
+      |    ys[-2] = 7;
+      |    System.out.println(String.valueOf(word.charAt(-1)));
+      |    System.out.println(keys.get(-1));
+      |    System.out.println(xs.get(i - 1));
+      |  }
+      |}""".stripMargin)
+    assertEquals(differences(source), Vector(9, 10, 11, 12).map(line => "java-position-from-end" -> Some(line)))
+    assertEquals(source.toBeExpression.startupRun.stdout, "8\n2\nN\n4\n8\n")
+  }
+
   test("Math.round returns a long for a double and an int for a float, as Java's overloads do, and rounds half up") {
     for (member, difference, expected) <- Seq(
       ("static void draw(double x) {\nTurtle.forward(Math.round(x) / 2); }", Some(JavaNumberModel.longWithoutOverflow), List(1.0, -1.0, 3.0)),

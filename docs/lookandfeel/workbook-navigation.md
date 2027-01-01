@@ -48,8 +48,8 @@ text, so it takes little room; the page keeps that choice for the session (`sect
 ## Section graph (right edge)
 
 When the workbook's section dependencies (`requiredBefore`, `recommendedBefore`) differ from the plain reading order,
-a panel at the right edge draws them as a graph: sections in rows by dependency depth, arrows from each prerequisite,
-recommended ones dashed, arrows from finished sections and finished sections green, the current section framed. A
+a panel at the right edge draws them as a graph: sections in rows by dependency depth, arrows with rounded corners
+from each prerequisite around the sections between, recommended ones dashed, arrows from finished sections and finished sections green, the current section framed. A
 node selects its section and names it on hover. The panel can be closed to a rail button on the right; the page keeps
 that choice for the session.
 
@@ -59,7 +59,8 @@ graph nor button. The rule lives in core: `SectionDependencies`.
 ## Rules
 
 - A task's point shows partial progress: interacted once any of its interactions is answered, correct only once all
-  are (otherwise a task with one solved interaction looks untouched).
+  are (otherwise a task with one solved interaction looks untouched). An interaction whose answer is back at its start
+  counts as untouched, on its rail too.
 
 ## Open
 

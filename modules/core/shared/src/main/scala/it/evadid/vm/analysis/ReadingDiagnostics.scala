@@ -42,13 +42,20 @@ object ReadingDiagnostics {
   }
 
   /** Placeholders that binding made where the neutral model had a supported form, such as indexing a value that is
-    * not known to be a list, at the source spans binding recorded for them; places `known` already marks are skipped.
+    * not known to be a list, at the source spans binding recorded for them; places `known` already marks are skipped, and
+    * parts it names more closely than at their statement (`x.limit`, whose `x` is an unknown name).
     */
   private def bound(origins: Map[SourceIdentity[BeExpression], CodeLocation], known: Seq[Diagnostic]): Seq[Diagnostic] = {
     val marked = known.flatMap(_.location).toSet
-    origins.toSeq.collect { case (identity, location) if identity.value.isInstanceOf[BeExpressionUnsupported] && !marked(location) =>
-      val unsupported = identity.value.asInstanceOf[BeExpressionUnsupported]
+
+    def within(inner: CodeLocation, outer: CodeLocation) =
+      inner.module == outer.module && inner.span.start >= outer.span.start && inner.span.end <= outer.span.end
+
+    def namedCloser(found: Diagnostic, location: CodeLocation) = known.exists(other =>
+      (other.kind == found.kind || found.subject.contains(other.subject)) && other.location.exists(within(_, location)))
+
+    origins.toSeq.map((identity, location) => identity.value -> location).collect { case (unsupported: BeExpressionUnsupported, location) if !marked(location) =>
       Diagnostic.unsupported(unsupported.originalSource, Some(location), unsupported.reason)
-    }.sortBy(_.location.map(_.span.start))
+    }.filterNot(found => found.location.exists(namedCloser(found, _))).distinct.sortBy(_.location.map(_.span.start))
   }
 }

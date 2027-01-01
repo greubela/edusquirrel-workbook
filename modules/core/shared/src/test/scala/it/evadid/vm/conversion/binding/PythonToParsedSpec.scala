@@ -47,6 +47,12 @@ class PythonToParsedSpec extends FunSuite {
       S.AssignMember(E.Name("self_less"), "value", E.Literal("3"))))
   }
 
+  // Read twice at each depth, these would take 2^30 steps.
+  test("calls nested deeply in each other are read once each") {
+    def nested(innermost: E, outer: E => E) = Seq(S.Evaluate(Iterator.iterate(innermost)(outer).drop(30).next()))
+    assertEquals(parse("f(" * 30 + "1" + ")" * 30 + "\n"), nested(E.Literal("1"), inner => E.Call(Seq("f"), Seq(inner))))
+  }
+
   test("bridge and library imports are dropped while other imports remain visible as unsupported") {
     assertEquals(parse("import turtle\nfrom typing import Any\nfrom datetime import date\nimport math\nfrom random import random\n"), Seq.empty)
     assertEquals(parse("import os\n"), Seq(S.Unsupported("import os", UnsupportedReason.Imports, unparsable = false)))
@@ -116,13 +122,13 @@ class PythonToParsedSpec extends FunSuite {
     assert(evaluated.exists { case E.Unsupported(_, _, _) => true; case _ => false }, evaluated)
   }
 
-  test("subscript assignments replace list items and try statements are unsupported") {
+  test("subscript assignments replace list items and finally is unsupported") {
     parse("items[0] = 1\n") match {
       case Seq(S.AssignIndex(E.Name("items"), E.Literal("0"), E.Literal("1"), true, _)) => ()
       case other => fail(s"Unexpected $other")
     }
-    parse("try:\n    x = 1\nexcept ValueError:\n    pass\n") match {
-      case Seq(S.Unsupported(_, reason, _, _, _)) => assertEquals(reason, UnsupportedReason.Construct("try"))
+    parse("try:\n    x = 1\nfinally:\n    pass\n") match {
+      case Seq(S.Unsupported(_, reason, _, _, _)) => assertEquals(reason, UnsupportedReason.Construct("finally"))
       case other => fail(s"Unexpected $other")
     }
   }

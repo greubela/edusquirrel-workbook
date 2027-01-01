@@ -1,6 +1,7 @@
 package it.evadid.vm.conversion
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
+import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.code.errors.BeExpressionUnsupported
 import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.diagnostics.UnsupportedReason.{MembersSpelledAlike, PrivateMember}
@@ -80,5 +81,12 @@ class PrivateMembersSpec extends FunSuite {
 
     assertEquals(unsupported(derived("name"), Python), Seq("class Cat(Pet):" -> MembersSpelledAlike("Cat", "name", "__name")))
     assertEquals(unsupported(derived("__name"), Python), Nil)
+  }
+
+  test("a message without a place of its own is at its statement, here the condition's if") {
+    val source = "class Pet:\n    def __init__(self, name: str):\n        self.__name = name\n\npet = Pet(\"Mia\")\nprint(pet.__name)\nif pet.__name == \"Mia\":\n    pet.run()\n"
+    val diagnostics = ProgramAnalysis.of(ProgrammingState.fromRaw(source, Python)).diagnostics
+    assertEquals(diagnostics.map(found => found.location.map(_.span.startLine) -> found.subject),
+      Seq(Some(6) -> "pet.__name", Some(7) -> "pet.__name", Some(8) -> "pet.run()"))
   }
 }

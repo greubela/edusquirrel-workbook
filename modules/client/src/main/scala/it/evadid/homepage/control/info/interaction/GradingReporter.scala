@@ -61,9 +61,6 @@ object GradingReporter {
         interactions.logger.logExceptionWarn(s"Reported the default answer of ${interaction.keyForSerialization}: its history cannot be read", error))
       report: InteractionReport[?]
     }
-    // A stage shows no hints: the history keeps one hint per answer, not one per stage (docs/architecture/programming-exercise-stages.md).
-    new GradingReporter(part.graders.nonEmpty,
-      interaction.scaffoldingElements.map(_.reference).filter(_ => part.element eq interaction),
-      report, part.graders, () => interactions.requestGrading(interaction, part.graders), requested)
+    new GradingReporter(part.graders.nonEmpty, part.scaffolders, report, part.graders, () => interactions.requestGrading(interaction, part.graders), requested)
   }
 }
