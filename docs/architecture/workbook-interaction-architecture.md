@@ -146,6 +146,11 @@ graded as a multiple choice: a mark beside all areas is wrong, several in one ar
 they are the complete solution; other tasks stay open. Every language's picture shows the same places, since they are
 stored once. Looks: [marks in a picture](../lookandfeel/image-marks.md).
 
+Dividing drawn points into groups is `PointGroupsInteraction` (core `interactions/clustering`): the element holds the
+points by their group, the answer (`PointGroupsAnswer`) the number of groups and the group of each point. The grader
+compares which points are together, never the colours. It is no `AssignmentInteraction`, whose categories are given:
+here the learner decides how many there are. Looks: [groups of points](../lookandfeel/point-groups.md).
+
 Items are dragged with pointer events through the client's `PointerDrag` (reorder tasks, the assignment board, marks in
 a picture, SQL blocks), so mouse, touch and pen work alike; matching lines and the block editor have their own pointer
 gestures.
@@ -282,7 +287,7 @@ Feedback views derive everything from the history; nothing is stored separately:
   [`InteractionProgress.ofTask`](../../modules/core/shared/src/main/scala/it/evadid/workbook/reports/InteractionProgress.scala)
   (the least of its interactions', but interacted once any is answered) and jumps to the task. Where the sections' dependencies are not linear
   ([`SectionDependencies`](../../modules/core/shared/src/main/scala/it/evadid/workbook/elements/structure/SectionDependencies.scala)),
-  `SectionGraph` draws them at the right edge. `SectionPath` repeats the sections with their points below the
+  `SectionGraph` draws them at the right edge in a [`GraphPane`](graph-drawings.md). `SectionPath` repeats the sections with their points below the
   header's title, collapsible to a chevron. See [the navigation rail](../lookandfeel/workbook-navigation.md).
 
 ```scala

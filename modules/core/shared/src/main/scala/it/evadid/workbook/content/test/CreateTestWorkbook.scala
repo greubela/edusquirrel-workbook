@@ -23,7 +23,7 @@ import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.Sha
 import it.evadid.core.datastructures.geometry.{Line, Point}
 import it.evadid.core.datastructures.language.{LanguageMapContentId, MessageText}
 import it.evadid.workbook.session.user.User
-import it.evadid.workbook.content.WorkbookFactory
+import it.evadid.workbook.content.{SharedHeadings, WorkbookFactory}
 import it.evadid.workbook.content.wip.PhishingMailboxData
 import it.evadid.workbook.abstractions.WorkbookElement
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.{GoalLabel, HintLabel, TaskLabel}
@@ -115,22 +115,26 @@ case class CreateTestWorkbook() extends WorkbookFactory {
 
     def polygon(corners: Int) = TurtleGraphic(Seq.fill(corners)(Seq(TurtleCommand.Forward(60.0), TurtleCommand.Left(360.0 / corners))).flatten)
 
-    val squareProgram = ProgrammingState.fromRaw("for _ in range(4):\n    forward(60)\n    left(90)\n", Python, Set(KnownDependencies.turtle))
+    val squareProgram = ProgrammingState.fromRaw("import turtle\n\nfor _ in range(4):\n    turtle.forward(60)\n    turtle.left(90)\n", Python, Set(KnownDependencies.turtle))
     WorkbookSection.titled(ElementId("sorting-content-demo"), key("sortingContentSection"), List(
-      ContentDisplay(ElementId("sorting-content-example"), WorkbookContent.DerivedContent(WorkbookContent(key("sortingExampleDrawing")), ContentView.Drawing(DrawingSource.Fixed(polygon(6))))),
-      ContentDisplay(ElementId("derived-comparison-example"), WorkbookContent.DerivedContent(WorkbookContent(key("derivedComparison")),
-        ContentView.Comparison(ProgramSource.AnswerOf(ElementId("turtle-recreate-1")), DrawingSource.TargetOf(ElementId("turtle-recreate-1"), "turtle-recreate-1-grader")))),
-      AssignmentInteraction.sortingImmediateFeedback(ElementId("sorting-content"), Seq(WorkbookContent(key("sortingFieldSquare")), WorkbookContent(key("sortingFieldTriangle"))), Seq(
-        (WorkbookContent.DerivedContent(WorkbookContent(key("sortingItemProgram")), ContentView.Program(ProgramSource.Fixed(squareProgram))), 0, key("sortingWrongSquare")),
-        (WorkbookContent.DerivedContent(WorkbookContent(key("sortingItemDrawingA")), ContentView.Drawing(DrawingSource.Fixed(polygon(3)))), 1, key("sortingWrongTriangle")),
-        (WorkbookContent(key("sortingItemText")), 1, key("sortingWrongTriangle")),
-        (WorkbookContent.DerivedContent(WorkbookContent(key("sortingItemDrawingB")), ContentView.Drawing(DrawingSource.Fixed(polygon(4)))), 0, key("sortingWrongSquare"))))))
+      ExerciseContainer(ElementId("sorting-content-example-box"), SharedHeadings.example, List(
+        ContentDisplay(ElementId("sorting-content-example"), WorkbookContent.DerivedContent(WorkbookContent(key("sortingExampleDrawing")), ContentView.Drawing(DrawingSource.Fixed(polygon(6))))))),
+      ExerciseContainer(ElementId("derived-comparison-example-box"), key("derivedComparisonTitle"), List(
+        ContentDisplay(ElementId("derived-comparison-example"), WorkbookContent.DerivedContent(WorkbookContent(key("derivedComparison")),
+          ContentView.Comparison(ProgramSource.AnswerOf(ElementId("turtle-recreate-1")), DrawingSource.TargetOf(ElementId("turtle-recreate-1"), "turtle-recreate-1-grader")))))),
+      ExerciseContainer(ElementId("sorting-content-box"), key("sortingTitle"), List(
+        AssignmentInteraction.sortingImmediateFeedback(ElementId("sorting-content"), Seq(WorkbookContent(key("sortingFieldSquare")), WorkbookContent(key("sortingFieldTriangle"))), Seq(
+          (WorkbookContent.DerivedContent(WorkbookContent(key("sortingItemProgram")), ContentView.Program(ProgramSource.Fixed(squareProgram))), 0, key("sortingWrongSquare")),
+          (WorkbookContent.DerivedContent(WorkbookContent(key("sortingItemDrawingA")), ContentView.Drawing(DrawingSource.Fixed(polygon(3)))), 1, key("sortingWrongTriangle")),
+          (WorkbookContent(key("sortingItemText")), 1, key("sortingWrongTriangle")),
+          (WorkbookContent.DerivedContent(WorkbookContent(key("sortingItemDrawingB")), ContentView.Drawing(DrawingSource.Fixed(polygon(4)))), 0, key("sortingWrongSquare"))))))))
   }
 
   /** Language-map code in the selected programming language. */
   lazy val section9: WorkbookSection = WorkbookSection.titled(ElementId("code-display-demo"), key("codeDisplaySection"), List(
-    ContentDisplay(ElementId("caesar-intro"), WorkbookContent(key("caesarIntro"))),
-    ContentDisplay(ElementId("caesar-code"), WorkbookContent(key("caesarCipher")))))
+    ExerciseContainer(ElementId("caesar-box"), key("caesarTitle"), List(
+      ContentDisplay(ElementId("caesar-intro"), WorkbookContent(key("caesarIntro"))),
+      ContentDisplay(ElementId("caesar-code"), WorkbookContent(key("caesarCipher")))))))
 
   lazy val section7: WorkbookSection = {
 

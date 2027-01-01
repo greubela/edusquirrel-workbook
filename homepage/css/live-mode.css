@@ -13,6 +13,8 @@
     min-width: 0;
     min-height: 0;
     overflow: auto;
+    /* The diagram's height depends on its width, so a scrollbar must not change that. */
+    scrollbar-gutter: stable;
 }
 
 .live-mode__program { border-inline-start: 1px solid var(--editor-border); }
@@ -29,8 +31,6 @@
 .live-mode__classes { flex: 1 0 auto; }
 
 .live-mode__classes .uml-structure-selector {
-    flex-wrap: wrap;
-    overflow: visible;
     padding: var(--space-md) 0;
 }
 

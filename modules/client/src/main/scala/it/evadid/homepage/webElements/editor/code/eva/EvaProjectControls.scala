@@ -18,18 +18,19 @@ import it.evadid.vm.state.ProgrammingState
   * ([[lineTransfers]]).
   */
 object EvaProjectControls {
-  /** The history and the transfers `config` offers, in one quiet group of icons; the download in `downloadLanguage`. */
+  /** The history and the transfers `config` offers, in one quiet group of icons; `download` receives `downloadLanguage`. */
   def apply(answer: Var[ProgrammingState], downloadLanguage: Signal[ProgrammingLanguage], environment: EvaEditorEnvironment,
-      config: Signal[EvaEditorConfig]): Element =
+      config: Signal[EvaEditorConfig], download: Observer[ProgrammingLanguage]): Element =
     div(cls := "eva-editor__project", environment.history.map(_.buttons(environment.labels.history)),
-      transfers(answer, downloadLanguage, environment, config))
+      transfers(answer, downloadLanguage, environment, config, download))
 
   /** The project upload (import) and download of `answer` in Eva, each where `config` offers it. The download is in
-    * `downloadLanguage`, the language Eva shows.
+    * `downloadLanguage`, the language Eva shows, which `download` receives.
     */
-  def transfers(answer: Var[ProgrammingState], downloadLanguage: Signal[ProgrammingLanguage], environment: EvaEditorEnvironment, config: Signal[EvaEditorConfig]): Seq[Modifier[HtmlElement]] =
+  def transfers(answer: Var[ProgrammingState], downloadLanguage: Signal[ProgrammingLanguage], environment: EvaEditorEnvironment, config: Signal[EvaEditorConfig],
+      download: Observer[ProgrammingLanguage]): Seq[Modifier[HtmlElement]] =
     Seq(offered(config, _.projectUpload, upload(answer, environment)),
-      offered(config, _.projectDownload, ProjectDownloadButton(answer.signal, downloadLanguage, environment.labels.execution, environment.labels.messages, environment.mode.projectName)))
+      offered(config, _.projectDownload, ProjectDownloadButton(downloadLanguage, environment.labels.execution, download)))
 
   /** The download of `answer` in each of `languages` and its upload, as a programming exercise's Code row offers them where
     * `config` does. Each download warns of what converting the answer to its language changes, or names why it cannot be

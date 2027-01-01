@@ -85,7 +85,7 @@ final class CodeComponentDiagram(
     resets = Some(resets),
     unused = Some(UmlStructureSelector.Unused(analysis.usedPaths, unusedDetails)))
 
-  /** UML Mode's class diagram, its classes side by side; choosing an entry opens it in Class Mode. */
+  /** UML Mode's class diagram; choosing an entry opens it in Class Mode. */
   def element: Element =
     navTag(aria.label <-- labels.navigation, cls := "class-diagram",
       p(cls := "structure-editor__section-hint", child.text <-- labels(Key.ClassDiagramHint)),

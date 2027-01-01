@@ -21,6 +21,9 @@ object SystemFunctionality {
 
   private val byIntrinsic: Map[BeIntrinsic, Output] = outputs.map(output => output.intrinsic -> output).toMap
 
+  /** The console output `intrinsic` is, one of [[intrinsics]]. */
+  def output(intrinsic: BeIntrinsic): Output = byIntrinsic(intrinsic)
+
   /** The console output intrinsics. */
   val intrinsics: Set[BeIntrinsic] = byIntrinsic.keySet
 

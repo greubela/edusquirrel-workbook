@@ -29,7 +29,7 @@ final case class ExecutionModule(prelude: String, files: Vector[ProgramFile]) de
   * nothing. A query of the turtle ([[TurtleOperation.query]]) reports nothing, as in the interpreter: it answers from
   * the position the stubs keep ([[turtleMoves]]). Output needs no stub: the streams see every way a program writes.
   *
-  *   - A converted program's turtle calls are written as calls of the stubs, e.g. `forward(100)` as
+  *   - A converted program's turtle calls are written as calls of the stubs, e.g. `turtle.forward(100)` as
   *     `_eva_turtle.forward(100)` ([[converted]]).
   *   - Python as written keeps its files' texts, as rewriting its call sites could not follow aliases
   *     (`from turtle import *`, `t = turtle`); its prelude also binds the stubs as the module `turtle` and as the

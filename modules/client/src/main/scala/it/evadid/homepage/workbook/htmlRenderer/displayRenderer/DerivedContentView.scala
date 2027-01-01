@@ -16,6 +16,7 @@ import it.evadid.homepage.webElements.editor.code.eva.program.{PreviewRuns, Prog
 import it.evadid.workbook.interactions.programming.forms.ProgramForms
 import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfigVars.runnerVar
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic.ProgramDataPreview
+import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.clustering.NeighbourFigure
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps.{RobotStepPanel, SortStepPanel, TurtleStepPanel}
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.{CompareShapePreview, StaticTurtleDrawing, TurtleJsxGraphRenderer}
 import it.evadid.vm.conversion.layer.StructurePath
@@ -134,6 +135,7 @@ object DerivedContentView {
         grader <- sources.worldGrader.tupled(start.test)
       } yield known(grader.targetWorld(fullInfo.workbookContextInformation))(target =>
         new RobotStepPanel(resolved.state, grader, target, sources.runs(resolved), id => fullInfo.signals.textSignal(id), status).getDomElement())
+      case ContentView.Neighbours(example, k) => Some(NeighbourFigure(example, k, name, id => fullInfo.signals.textSignal(id)))
     }
     shown.getOrElse(div(cls := "derived-content--unresolved"))
   }

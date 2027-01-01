@@ -9,7 +9,7 @@ import scala.concurrent.{Future, Promise}
 /** SVG drawings as PNG images to download. */
 object SvgImage {
   /** The style properties the drawings take from the page's style sheets. */
-  private val Styles = Seq("r", "fill", "fill-opacity", "stroke", "stroke-width", "stroke-linejoin", "opacity", "font-family", "font-size", "font-weight", "text-anchor")
+  private val Styles = Seq("r", "fill", "fill-opacity", "stroke", "stroke-width", "stroke-linejoin", "stroke-linecap", "opacity", "font-family", "font-size", "font-weight", "text-anchor")
 
   /** What is behind `drawing` on the page: the nearest background colour among it and the elements around it. */
   private def background(drawing: dom.Element): Option[String] =

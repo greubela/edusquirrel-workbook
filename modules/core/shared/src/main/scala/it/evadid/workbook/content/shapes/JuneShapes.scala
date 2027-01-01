@@ -8,6 +8,7 @@ private[content] object JuneShapes {
   val patterns: Seq[Choice] = Seq(
     measured("lissajous-figure-4-5", "lissajousFigure", 4, 5)((n, k) =>
       s"""|import math
+          |import turtle
           |
           |
           |def sine(degrees: float) -> float:
@@ -23,25 +24,28 @@ private[content] object JuneShapes {
           |
           |
           |def main() -> None:
-          |    penup()
+          |    turtle.penup()
           |    for t in range(0, 361, 2):
-          |        goto(150 * sine($n * t + 90), 150 * sine($k * t))
-          |        pendown()
+          |        turtle.goto(150 * sine($n * t + 90), 150 * sine($k * t))
+          |        turtle.pendown()
           |
           |
           |main()
           |""".stripMargin),
     measured("eight-star-tiling-spacing-1-6", "eightStarTiling", 1.6)(n =>
-      s"""|def square_around(cx: float, cy: float, side: float, heading: float) -> None:
-          |    penup()
-          |    goto(cx, cy)
-          |    setheading(heading + 225)
-          |    forward(side * 0.70711)
-          |    setheading(heading)
-          |    pendown()
+      s"""|import turtle
+          |
+          |
+          |def square_around(cx: float, cy: float, side: float, heading: float) -> None:
+          |    turtle.penup()
+          |    turtle.goto(cx, cy)
+          |    turtle.setheading(heading + 225)
+          |    turtle.forward(side * 0.70711)
+          |    turtle.setheading(heading)
+          |    turtle.pendown()
           |    for _ in range(4):
-          |        forward(side)
-          |        left(90)
+          |        turtle.forward(side)
+          |        turtle.left(90)
           |
           |
           |def eight_star(cx: float, cy: float, side: float) -> None:
@@ -60,20 +64,23 @@ private[content] object JuneShapes {
           |main()
           |""".stripMargin),
     measured("hilbert-curve-depth-4", "hilbertCurve", 4)(n =>
-      s"""|def hilbert(depth: int, angle: float, step: float) -> None:
+      s"""|import turtle
+          |
+          |
+          |def hilbert(depth: int, angle: float, step: float) -> None:
           |    if depth == 0:
           |        return
-          |    right(angle)
+          |    turtle.right(angle)
           |    hilbert(depth - 1, -angle, step)
-          |    forward(step)
-          |    left(angle)
+          |    turtle.forward(step)
+          |    turtle.left(angle)
           |    hilbert(depth - 1, angle, step)
-          |    forward(step)
+          |    turtle.forward(step)
           |    hilbert(depth - 1, angle, step)
-          |    left(angle)
-          |    forward(step)
+          |    turtle.left(angle)
+          |    turtle.forward(step)
           |    hilbert(depth - 1, -angle, step)
-          |    right(angle)
+          |    turtle.right(angle)
           |
           |
           |def main() -> None:
@@ -83,30 +90,34 @@ private[content] object JuneShapes {
           |main()
           |""".stripMargin),
     measured("spider-web", "spiderWeb", 12)(n =>
-      s"""|def main() -> None:
+      s"""|import turtle
+          |
+          |
+          |def main() -> None:
           |    spokes: int = $n
           |    rings: int = 8
           |    for _ in range(spokes):
-          |        forward(160)
-          |        backward(160)
-          |        left(360 / spokes)
+          |        turtle.forward(160)
+          |        turtle.backward(160)
+          |        turtle.left(360 / spokes)
           |    for ring in range(1, rings + 1):
           |        radius: float = ring * 20
-          |        penup()
-          |        home()
-          |        forward(radius)
-          |        left(90 + 180 / spokes)
-          |        pendown()
+          |        turtle.penup()
+          |        turtle.home()
+          |        turtle.forward(radius)
+          |        turtle.left(90 + 180 / spokes)
+          |        turtle.pendown()
           |        side: float = 2 * radius * 0.25882
           |        for _ in range(spokes):
-          |            forward(side)
-          |            left(360 / spokes)
+          |            turtle.forward(side)
+          |            turtle.left(360 / spokes)
           |
           |
           |main()
           |""".stripMargin),
     measured("rose-curve-3", "roseCurve", 3)(n =>
       s"""|import math
+          |import turtle
           |
           |
           |def sine(degrees: float) -> float:
@@ -126,22 +137,25 @@ private[content] object JuneShapes {
           |
           |def main() -> None:
           |    k: int = $n
-          |    penup()
+          |    turtle.penup()
           |    for t in range(0, 361, 1):
           |        r: float = 150 * cosine(k * t)
-          |        goto(r * cosine(t), r * sine(t))
-          |        pendown()
+          |        turtle.goto(r * cosine(t), r * sine(t))
+          |        turtle.pendown()
           |
           |
           |main()
           |""".stripMargin),
     measured("circle-fractal-depth-2", "circleFractal", 2)(n =>
-      s"""|def ring(x: float, y: float, radius: float) -> None:
-          |    penup()
-          |    goto(x, y - radius)
-          |    setheading(0)
-          |    pendown()
-          |    circle(radius)
+      s"""|import turtle
+          |
+          |
+          |def ring(x: float, y: float, radius: float) -> None:
+          |    turtle.penup()
+          |    turtle.goto(x, y - radius)
+          |    turtle.setheading(0)
+          |    turtle.pendown()
+          |    turtle.circle(radius)
           |
           |
           |def circles(x: float, y: float, radius: float, depth: int) -> None:
@@ -162,14 +176,17 @@ private[content] object JuneShapes {
           |main()
           |""".stripMargin),
     recreate("pixel-font-hallo", "pixelFont",
-      """|def pixel(x: float, y: float, size: float) -> None:
-         |    penup()
-         |    goto(x, y)
-         |    setheading(0)
-         |    pendown()
+      """|import turtle
+         |
+         |
+         |def pixel(x: float, y: float, size: float) -> None:
+         |    turtle.penup()
+         |    turtle.goto(x, y)
+         |    turtle.setheading(0)
+         |    turtle.pendown()
          |    for _ in range(4):
-         |        forward(size)
-         |        left(90)
+         |        turtle.forward(size)
+         |        turtle.left(90)
          |
          |
          |def letter(rows: list[str], x: float, size: float) -> None:
@@ -192,10 +209,13 @@ private[content] object JuneShapes {
          |main()
          |""".stripMargin, Some("HALLO")),
     measured("spirolateral-10-120", "spirolateral", 10)(n =>
-      s"""|def spirolateral(segments: int, angle: float, unit: float) -> None:
+      s"""|import turtle
+          |
+          |
+          |def spirolateral(segments: int, angle: float, unit: float) -> None:
           |    for length in range(1, segments + 1):
-          |        forward(length * unit)
-          |        right(angle)
+          |        turtle.forward(length * unit)
+          |        turtle.right(angle)
           |
           |
           |def main() -> None:
@@ -206,22 +226,25 @@ private[content] object JuneShapes {
           |main()
           |""".stripMargin),
     measured("concentric-polygons-8-corners", "concentricPolygons", 8)(n =>
-      s"""|def polygon(corners: int, side: float) -> None:
+      s"""|import turtle
+          |
+          |
+          |def polygon(corners: int, side: float) -> None:
           |    for _ in range(corners):
-          |        forward(side)
-          |        left(360 / corners)
+          |        turtle.forward(side)
+          |        turtle.left(360 / corners)
           |
           |
           |def main() -> None:
           |    corners: int = $n
           |    for i in range(1, 11):
-          |        penup()
-          |        home()
-          |        right(90)
-          |        forward(i * 14)
-          |        left(90)
-          |        backward(i * 14 * 0.41421)
-          |        pendown()
+          |        turtle.penup()
+          |        turtle.home()
+          |        turtle.right(90)
+          |        turtle.forward(i * 14)
+          |        turtle.left(90)
+          |        turtle.backward(i * 14 * 0.41421)
+          |        turtle.pendown()
           |        polygon(corners, i * 14 * 0.82843)
           |
           |
@@ -229,6 +252,7 @@ private[content] object JuneShapes {
           |""".stripMargin),
     measured("wave-blossom", "waveBlossom", 7)(n =>
       s"""|import math
+          |import turtle
           |
           |
           |def sine(degrees: float) -> float:
@@ -248,21 +272,24 @@ private[content] object JuneShapes {
           |
           |def main() -> None:
           |    petals: int = $n
-          |    penup()
+          |    turtle.penup()
           |    for t in range(0, 361, 2):
           |        r: float = 120 + 30 * sine(petals * t)
-          |        goto(r * cosine(t), r * sine(t))
-          |        pendown()
+          |        turtle.goto(r * cosine(t), r * sine(t))
+          |        turtle.pendown()
           |
           |
           |main()
           |""".stripMargin),
     measured("h-tree-depth-3", "hTree", 3)(n =>
-      s"""|def line(x1: float, y1: float, x2: float, y2: float) -> None:
-          |    penup()
-          |    goto(x1, y1)
-          |    pendown()
-          |    goto(x2, y2)
+      s"""|import turtle
+          |
+          |
+          |def line(x1: float, y1: float, x2: float, y2: float) -> None:
+          |    turtle.penup()
+          |    turtle.goto(x1, y1)
+          |    turtle.pendown()
+          |    turtle.goto(x2, y2)
           |
           |
           |def h_tree(x: float, y: float, length: float, depth: int) -> None:
@@ -284,14 +311,17 @@ private[content] object JuneShapes {
           |main()
           |""".stripMargin),
     measured("square-whirl", "squareWhirl", 25)(n =>
-      s"""|def whirl(size: float, turn: int) -> None:
+      s"""|import turtle
+          |
+          |
+          |def whirl(size: float, turn: int) -> None:
           |    side: float = size
           |    for _ in range($n):
           |        for _ in range(4):
-          |            forward(side)
-          |            left(90 * turn)
-          |        forward(side * 0.1)
-          |        left(6.34 * turn)
+          |            turtle.forward(side)
+          |            turtle.left(90 * turn)
+          |        turtle.forward(side * 0.1)
+          |        turtle.left(6.34 * turn)
           |        side = side * 0.9055
           |
           |
@@ -299,26 +329,29 @@ private[content] object JuneShapes {
           |    size: float = 120
           |    for row in range(2):
           |        for col in range(2):
-          |            penup()
-          |            setheading(0)
+          |            turtle.penup()
+          |            turtle.setheading(0)
           |            if (row + col) % 2 == 0:
-          |                goto(col * size, row * size)
-          |                pendown()
+          |                turtle.goto(col * size, row * size)
+          |                turtle.pendown()
           |                whirl(size, 1)
           |            else:
-          |                goto(col * size, row * size + size)
-          |                pendown()
+          |                turtle.goto(col * size, row * size + size)
+          |                turtle.pendown()
           |                whirl(size, -1)
           |
           |
           |main()
           |""".stripMargin),
     measured("string-triangle-25-threads", "stringTriangle", 25)(n =>
-      s"""|def line(x1: float, y1: float, x2: float, y2: float) -> None:
-          |    penup()
-          |    goto(x1, y1)
-          |    pendown()
-          |    goto(x2, y2)
+      s"""|import turtle
+          |
+          |
+          |def line(x1: float, y1: float, x2: float, y2: float) -> None:
+          |    turtle.penup()
+          |    turtle.goto(x1, y1)
+          |    turtle.pendown()
+          |    turtle.goto(x2, y2)
           |
           |
           |def main() -> None:
@@ -338,42 +371,51 @@ private[content] object JuneShapes {
           |main()
           |""".stripMargin),
     recreate("row-of-stars", "rowOfStars",
-      """|def star(points: int, length: float) -> None:
+      """|import turtle
+         |
+         |
+         |def star(points: int, length: float) -> None:
          |    for _ in range(points):
-         |        forward(length)
-         |        right(180 - 180 / points)
+         |        turtle.forward(length)
+         |        turtle.right(180 - 180 / points)
          |
          |
          |def main() -> None:
          |    size: float = 30
          |    for points in [5, 7, 9, 11, 13]:
          |        star(points, size)
-         |        penup()
-         |        forward(size + 20)
-         |        pendown()
+         |        turtle.penup()
+         |        turtle.forward(size + 20)
+         |        turtle.pendown()
          |        size = size + 15
          |
          |
          |main()
          |""".stripMargin),
     measured("logarithmic-spiral-narrow", "logarithmicSpiral", 5)(n =>
-      s"""|def main() -> None:
+      s"""|import turtle
+          |
+          |
+          |def main() -> None:
           |    length: float = 0.4
           |    for _ in range(400):
-          |        forward(length)
-          |        left($n)
+          |        turtle.forward(length)
+          |        turtle.left($n)
           |        length = length * 1.012
           |
           |
           |main()
           |""".stripMargin),
     measured("truchet-tiles-seed-31415", "truchetTiles", 31415)(n =>
-      s"""|def quarter(x: float, y: float, radius: float, heading: float) -> None:
-          |    penup()
-          |    goto(x, y)
-          |    setheading(heading)
-          |    pendown()
-          |    circle(radius, 90)
+      s"""|import turtle
+          |
+          |
+          |def quarter(x: float, y: float, radius: float, heading: float) -> None:
+          |    turtle.penup()
+          |    turtle.goto(x, y)
+          |    turtle.setheading(heading)
+          |    turtle.pendown()
+          |    turtle.circle(radius, 90)
           |
           |
           |def main() -> None:
@@ -396,75 +438,90 @@ private[content] object JuneShapes {
           |main()
           |""".stripMargin),
     measured("star-whirl-narrow", "starWhirl", 6)(n =>
-      s"""|def star(length: float) -> None:
+      s"""|import turtle
+          |
+          |
+          |def star(length: float) -> None:
           |    for _ in range(5):
-          |        forward(length)
-          |        right(144)
+          |        turtle.forward(length)
+          |        turtle.right(144)
           |
           |
           |def main() -> None:
           |    length: float = 300
           |    for _ in range(30):
           |        star(length)
-          |        forward(length * 0.05)
-          |        left($n)
+          |        turtle.forward(length * 0.05)
+          |        turtle.left($n)
           |        length = length * 0.9
           |
           |
           |main()
           |""".stripMargin),
     measured("cesaro-square-depth-3", "cesaroSquare", 3)(n =>
-      s"""|def cesaro(length: float, depth: int) -> None:
+      s"""|import turtle
+          |
+          |
+          |def cesaro(length: float, depth: int) -> None:
           |    if depth == 0:
-          |        forward(length)
+          |        turtle.forward(length)
           |        return
           |    part: float = length / 2.2
           |    cesaro(part, depth - 1)
-          |    left(85)
+          |    turtle.left(85)
           |    cesaro(part * 0.6, depth - 1)
-          |    right(170)
+          |    turtle.right(170)
           |    cesaro(part * 0.6, depth - 1)
-          |    left(85)
+          |    turtle.left(85)
           |    cesaro(part, depth - 1)
           |
           |
           |def main() -> None:
           |    for _ in range(4):
           |        cesaro(300, $n)
-          |        left(90)
+          |        turtle.left(90)
           |
           |
           |main()
           |""".stripMargin),
     measured("circle-of-circles", "circleOfCircles", 24)(n =>
-      s"""|def main() -> None:
+      s"""|import turtle
+          |
+          |
+          |def main() -> None:
           |    for _ in range($n):
-          |        circle(60)
-          |        left(15)
+          |        turtle.circle(60)
+          |        turtle.left(15)
           |
           |
           |main()
           |""".stripMargin),
     measured("whirl", "whirl", 121)(n =>
-      s"""|def main() -> None:
+      s"""|import turtle
+          |
+          |
+          |def main() -> None:
           |    length: float = 2
           |    for _ in range(120):
-          |        forward(length)
-          |        left($n)
+          |        turtle.forward(length)
+          |        turtle.left($n)
           |        length = length + 2.5
           |
           |
           |main()
           |""".stripMargin),
     recreate("hexaflake", "hexaflake",
-      """|def hexagon(x: float, y: float, radius: float) -> None:
-         |    penup()
-         |    goto(x + radius, y)
-         |    setheading(120)
-         |    pendown()
+      """|import turtle
+         |
+         |
+         |def hexagon(x: float, y: float, radius: float) -> None:
+         |    turtle.penup()
+         |    turtle.goto(x + radius, y)
+         |    turtle.setheading(120)
+         |    turtle.pendown()
          |    for _ in range(6):
-         |        forward(radius)
-         |        left(60)
+         |        turtle.forward(radius)
+         |        turtle.left(60)
          |
          |
          |def flake(x: float, y: float, radius: float, depth: int) -> None:
@@ -474,11 +531,11 @@ private[content] object JuneShapes {
          |    small: float = radius / 3
          |    flake(x, y, small, depth - 1)
          |    for k in range(6):
-         |        penup()
-         |        goto(x, y)
-         |        setheading(k * 60)
-         |        forward(2 * small)
-         |        flake(xcor(), ycor(), small, depth - 1)
+         |        turtle.penup()
+         |        turtle.goto(x, y)
+         |        turtle.setheading(k * 60)
+         |        turtle.forward(2 * small)
+         |        flake(turtle.xcor(), turtle.ycor(), small, depth - 1)
          |
          |
          |def main() -> None:
@@ -488,27 +545,33 @@ private[content] object JuneShapes {
          |main()
          |""".stripMargin),
     measured("pursuit-curve-4-corners", "pursuitCurve", 4)(n =>
-      s"""|def main() -> None:
+      s"""|import turtle
+          |
+          |
+          |def main() -> None:
           |    corners: int = $n
           |    side: float = 250
           |    for _ in range(40):
           |        for _ in range(corners):
-          |            forward(side)
-          |            left(360 / corners)
-          |        forward(side * 0.08)
-          |        left(4)
+          |            turtle.forward(side)
+          |            turtle.left(360 / corners)
+          |        turtle.forward(side * 0.08)
+          |        turtle.left(4)
           |        side = side * 0.935
           |
           |
           |main()
           |""".stripMargin),
     measured("circle-grid", "circleGrid", 5)(n =>
-      s"""|def ring(x: float, y: float, radius: float) -> None:
-          |    penup()
-          |    goto(x, y - radius)
-          |    setheading(0)
-          |    pendown()
-          |    circle(radius)
+      s"""|import turtle
+          |
+          |
+          |def ring(x: float, y: float, radius: float) -> None:
+          |    turtle.penup()
+          |    turtle.goto(x, y - radius)
+          |    turtle.setheading(0)
+          |    turtle.pendown()
+          |    turtle.circle(radius)
           |
           |
           |def main() -> None:
@@ -521,33 +584,42 @@ private[content] object JuneShapes {
           |main()
           |""".stripMargin),
     measured("arc-star-5-arcs", "arcStar", 5)(n =>
-      s"""|def main() -> None:
+      s"""|import turtle
+          |
+          |
+          |def main() -> None:
           |    points: int = $n
           |    for _ in range(points):
-          |        circle(120, 80)
-          |        left(180 - 80 + 360 / points)
+          |        turtle.circle(120, 80)
+          |        turtle.left(180 - 80 + 360 / points)
           |
           |
           |main()
           |""".stripMargin),
     recreate("heart", "heart",
-      """|def main() -> None:
-         |    left(45)
-         |    forward(150)
-         |    circle(75, 180)
-         |    right(90)
-         |    circle(75, 180)
-         |    forward(150)
+      """|import turtle
+         |
+         |
+         |def main() -> None:
+         |    turtle.left(45)
+         |    turtle.forward(150)
+         |    turtle.circle(75, 180)
+         |    turtle.right(90)
+         |    turtle.circle(75, 180)
+         |    turtle.forward(150)
          |
          |
          |main()
          |""".stripMargin),
     measured("string-star", "stringStar", 16)(n =>
-      s"""|def line(x1: float, y1: float, x2: float, y2: float) -> None:
-          |    penup()
-          |    goto(x1, y1)
-          |    pendown()
-          |    goto(x2, y2)
+      s"""|import turtle
+          |
+          |
+          |def line(x1: float, y1: float, x2: float, y2: float) -> None:
+          |    turtle.penup()
+          |    turtle.goto(x1, y1)
+          |    turtle.pendown()
+          |    turtle.goto(x2, y2)
           |
           |
           |def main() -> None:
@@ -562,22 +634,25 @@ private[content] object JuneShapes {
           |main()
           |""".stripMargin),
     measured("star-ornament-8-points", "starOrnament", 8)(n =>
-      s"""|def star(points: int, step: int, radius: float) -> None:
+      s"""|import turtle
+          |
+          |
+          |def star(points: int, step: int, radius: float) -> None:
           |    xs: list[float] = []
           |    ys: list[float] = []
           |    for i in range(points):
-          |        penup()
-          |        home()
-          |        setheading(90 + i * 360 / points)
-          |        forward(radius)
-          |        xs.append(xcor())
-          |        ys.append(ycor())
-          |    penup()
-          |    goto(xs[0], ys[0])
-          |    pendown()
+          |        turtle.penup()
+          |        turtle.home()
+          |        turtle.setheading(90 + i * 360 / points)
+          |        turtle.forward(radius)
+          |        xs.append(turtle.xcor())
+          |        ys.append(turtle.ycor())
+          |    turtle.penup()
+          |    turtle.goto(xs[0], ys[0])
+          |    turtle.pendown()
           |    for i in range(1, points + 1):
           |        k: int = i * step % points
-          |        goto(xs[k], ys[k])
+          |        turtle.goto(xs[k], ys[k])
           |
           |
           |def main() -> None:
@@ -590,33 +665,39 @@ private[content] object JuneShapes {
           |main()
           |""".stripMargin),
     measured("polygon-spiral-octagons", "polygonSpiral", 8)(n =>
-      s"""|def polygon(corners: int, length: float) -> None:
+      s"""|import turtle
+          |
+          |
+          |def polygon(corners: int, length: float) -> None:
           |    for _ in range(corners):
-          |        forward(length)
-          |        left(360 / corners)
+          |        turtle.forward(length)
+          |        turtle.left(360 / corners)
           |
           |
           |def main() -> None:
           |    side: float = 200
           |    for _ in range(20):
           |        polygon($n, side)
-          |        forward(side / 4)
-          |        left(10)
+          |        turtle.forward(side / 4)
+          |        turtle.left(10)
           |        side = side * 0.9
           |
           |
           |main()
           |""".stripMargin),
     recreate("cross-stitch-house", "crossStitchHouse",
-      """|def cross(x: float, y: float, size: float) -> None:
-         |    penup()
-         |    goto(x + 2, y + 2)
-         |    pendown()
-         |    goto(x + size - 2, y + size - 2)
-         |    penup()
-         |    goto(x + 2, y + size - 2)
-         |    pendown()
-         |    goto(x + size - 2, y + 2)
+      """|import turtle
+         |
+         |
+         |def cross(x: float, y: float, size: float) -> None:
+         |    turtle.penup()
+         |    turtle.goto(x + 2, y + 2)
+         |    turtle.pendown()
+         |    turtle.goto(x + size - 2, y + size - 2)
+         |    turtle.penup()
+         |    turtle.goto(x + 2, y + size - 2)
+         |    turtle.pendown()
+         |    turtle.goto(x + size - 2, y + 2)
          |
          |
          |def main() -> None:
@@ -643,6 +724,7 @@ private[content] object JuneShapes {
          |""".stripMargin),
     measured("maurer-rose-5-13", "maurerRose", 5, 13)((n, k) =>
       s"""|import math
+          |import turtle
           |
           |
           |def sine(degrees: float) -> float:
@@ -660,12 +742,12 @@ private[content] object JuneShapes {
           |def main() -> None:
           |    n: int = $n
           |    d: int = $k
-          |    penup()
+          |    turtle.penup()
           |    for k in range(361):
           |        angle: float = k * d
           |        r: float = 150 * sine(n * angle)
-          |        goto(r * sine(angle + 90), r * sine(angle))
-          |        pendown()
+          |        turtle.goto(r * sine(angle + 90), r * sine(angle))
+          |        turtle.pendown()
           |
           |
           |main()

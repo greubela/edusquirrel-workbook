@@ -26,17 +26,12 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
   * exercise's line one per language ([[perLanguage]]).
   */
 object ProjectDownloadButton {
-  def apply(source: Signal[ProgrammingState], language: Signal[ProgrammingLanguage], labels: ProgrammingExecutionLabels,
-      messages: Signal[MessageText => String], projectName: String, downloader: DownloadTo = DownloadToDisc.instance, now: () => Instant = () => Instant.now()): Element = {
-    val failure = Var(Option.empty[MessageText])
-    span(cls := "eva-editor__download",
-      source.changes --> (_ => failure.set(None)),
-      button(typ := "button", title <-- labels.download,
-        disabled <-- language.map(!ProjectDownload.supports(_)),
-        UiIcon.Download.element, span(child.text <-- labels.download),
-        onClick.compose(_.sample(source, language)) --> ((state, target) => failure.set(download(state, target, projectName, downloader, now)))),
-      failureNote(failure.signal, messages))
-  }
+  /** Eva's button: `download` receives the language Eva shows and saves the program in it ([[save]]). */
+  def apply(language: Signal[ProgrammingLanguage], labels: ProgrammingExecutionLabels, download: Observer[ProgrammingLanguage]): Element =
+    button(typ := "button", cls := "eva-editor__download", title <-- labels.download,
+      disabled <-- language.map(!ProjectDownload.supports(_)),
+      UiIcon.Download.element, span(child.text <-- labels.download),
+      onClick.compose(_.sample(language)) --> download)
 
   /** A group of buttons, one per language of `languages` that has a download format, each its language's icon after a
     * single download icon, the group named `label`; `downloadAs` names a button (a template filled with the language's name). A button shows its
@@ -61,7 +56,7 @@ object ProjectDownloadButton {
           UiIcon.of(language).element,
           AvailabilityMarks(s"download-$group-${language.name}", state),
           onClick.compose(_.sample(source, state).filterNot(_._2.disabled)) --> { (current, _) =>
-            failure.set(download(current, language, projectName, downloader, now))
+            failure.set(save(current, language, projectName, downloader, now))
           })
       },
       child.maybe <-- drawing.map(_.nonEmpty).distinct.map(Option.when(_)(span(cls := "project-downloads__drawing",
@@ -74,9 +69,9 @@ object ProjectDownloadButton {
       failureNote(failure.signal, messages))
   }
 
-  /** Writes `state` in `language`'s format; why nothing was saved, if so. */
-  private def download(state: ProgrammingState, language: ProgrammingLanguage, projectName: String, downloader: DownloadTo,
-      now: () => Instant): Option[MessageText] = {
+  /** Saves `state` in `language`'s format, named after `projectName` and the time; why nothing was saved, if so. */
+  def save(state: ProgrammingState, language: ProgrammingLanguage, projectName: String, downloader: DownloadTo = DownloadToDisc.instance,
+      now: () => Instant = () => Instant.now()): Option[MessageText] = {
     val time = now()
     ProjectDownload.download(state, language, InfoUtil.downloadName(projectName, time), downloader = downloader, now = () => time).left.toOption
   }

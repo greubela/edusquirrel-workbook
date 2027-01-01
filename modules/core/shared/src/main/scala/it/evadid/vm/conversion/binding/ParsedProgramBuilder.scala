@@ -6,7 +6,7 @@ import it.evadid.vm.conversion.intrinsics.TextIntrinsics
 import it.evadid.vm.conversion.neutral.*
 import it.evadid.vm.conversion.{ReadLanguageProfile, SourceSyntax}
 import it.evadid.vm.conversion.snapcode.SnapProfile
-import it.evadid.vm.conversion.intrinsics.{CoreLibrary, EmptyCheck, IntrinsicSpellings, ListIntrinsics, TypedUse}
+import it.evadid.vm.conversion.intrinsics.{CoreLibrary, EmptyCheck, ListIntrinsics, SharedOperations, TypedUse}
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.core.datastructures.language.LanguageMap
@@ -616,12 +616,6 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
         case call => ParseStep.pure(call)
       }
     } yield built
-    // Java arrays count their items with `length`.
-    case E.Member(receiver, name) if ListIntrinsics.lengthAttribute(language).contains(name) => expression(receiver).flatMap {
-      case list if ListFunctionality.isList(list) =>
-        ParseStep.pure(ListFunctionality.call(BeIntrinsic.ListLength, list, Nil))
-      case _ => calls.memberAccess(receiver, name)
-    }
     case E.Literal(raw) => ParseStep.pure(BeUseValue(BeDataValueLiteral(raw), None))
     case E.NoneValue => ParseStep.pure(BeUseValue(BeDataValueUnit(), None))
     // The start of a variable whose type is not known: Snap's `0`.
@@ -654,6 +648,10 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
       bound <- arguments(values)
       call <- calls.methodCall(instance, name, bound)
     } yield call
+    // Java arrays count their items with `length`.
+    case E.Member(receiver, name) if SharedOperations.isAttribute(language, name) => expression(receiver).flatMap(value =>
+      SharedOperations.attributesOf(language, value.staticInformationExpression.staticType).collectFirst { case (`name`, length) => length }
+        .fold(calls.memberAccess(receiver, name))(length => ParseStep.pure(BeFunctionCall.on(value, length, Nil))))
     case E.Member(receiver, name) => calls.memberAccess(receiver, name)
     case E.Construct(className, values) => arguments(values).flatMap(calls.construct(className, _))
     case E.ConstructSuper(values) => arguments(values).flatMap(calls.constructSuper)
@@ -835,13 +833,13 @@ private[conversion] object ParsedProgramBuilder {
 
   /** [[classNameCapitalized]] with the class's names, if the writers write the class `name`, read from `language`,
     * with other capitals (`math` as `Math`); a name a language keeps apart (`Math_`, [[it.evadid.vm.naming.SourceNames]])
-    * is written as it is. The message names the class as the program wrote it ([[IntrinsicSpellings.asWritten]]).
+    * is written as it is. The message names the class as the program wrote it ([[SharedOperations.asWritten]]).
     */
   def classNameWritten(language: ProgrammingLanguage, name: String): Option[PatternInfo] = {
     val written = BeDataType.ClassType(BeEntityName.fromCodeString(name)).capitalized
     val keptApart = Seq(Java, Python).exists(target => SourceNames.identifier(written, target) == name)
     Option.when(written != name && !keptApart)(classNameCapitalized.copy(description =
-      Messages("ClassNameWritten", Messages.code(IntrinsicSpellings.asWritten(language, name)), Messages.code(written))))
+      Messages("ClassNameWritten", Messages.code(SharedOperations.asWritten(language, name)), Messages.code(written))))
   }
 
   /** Relevant: written back, `(double) d` of a decimal reads `d`, Python's `int(n)` of a whole number `n` and `str(s)`
