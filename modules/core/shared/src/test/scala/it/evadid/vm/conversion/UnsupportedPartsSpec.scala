@@ -57,21 +57,11 @@ class UnsupportedPartsSpec extends FunSuite {
       "static int count(char c) { return 1; }" -> "char", "new String[2]" -> "explicit initial items")
   }
 
-  test("a loop over toCharArray converts; what its variable needs Java's char for is unsupported where it stands") {
-    val loop = module("    static int code(int c) { return c; }", """        int n = 0;
-      |        for (char c : "ab".toCharArray()) {
-      |            System.out.println(c + 1);
-      |            n = (int) c;
-      |            int digit = c - '0';
-      |            if (c == 97) System.out.println(c + 'b');
-      |            n = code(c);
-      |            c = 'x';
-      |            c++;
-      |            System.out.println("" + c);
-      |        }""".stripMargin)
-    assertParts(java(loop), Seq("c", "c", "c", "c", "c", "c", "'x'", "c++").map(_ -> "char")*)
-    val own = "class Box {\n    String toCharArray() { return \"\"; }\n}\n" + module("", "        for (char c : \"a\".toCharArray()) { System.out.println(c); }")
-    assertParts(java(own), "for (char c : \"a\".toCharArray()) { System.out.println(c); }" -> "char")
+  test("a loop over toCharArray is unsupported as a whole; one over a program's own split keeps it") {
+    val loop = "for (char c : \"ab\".toCharArray()) { System.out.println(c + 1); }"
+    assertParts(java(module("", s"        $loop")), loop -> "char")
+    val own = "class Box {\n    String split(String by) { return by; }\n}\n" + module("", "        for (String c : \"ab\".split(\"\")) { System.out.println(c); }")
+    assert(!ProgrammingState.fromRaw(own, Java).toBeExpression.toJavaState.toString.contains("WorkbookHelper"))
   }
 
   test("calls that cannot be bound keep their source") {

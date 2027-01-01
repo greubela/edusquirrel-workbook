@@ -150,7 +150,7 @@ class InheritanceSpec extends FunSuite {
     assertEquals(reported(code).toList, List(Messages("PythonSuperConstructorWritten", Messages.code("B"), call)))
     assertEquals(reported(running).toList, List(Messages("PythonSuperConstructorRuns", Messages.code("B"), call, Messages.code("A"))))
     val silent = ProgrammingState.fromRaw("class A { int y; A() { y = 1; } }\nclass B extends A { B() { y = 2; } }", Java)
-    assertEquals(reported(silent).toList, List(Messages("JavaSuperConstructorWritten", Messages.code("B"), Messages.code("super();"))))
+    assertEquals(reported(silent).toList, List(Messages("JavaSuperConstructorWritten", Messages.code("super();"))))
     val explicit = silent.toBeExpression.toJavaCode
     assertHas(explicit, "class A {\n    int y;\n\n    A() {\n        this.y = 1;", "B() {\n        super();\n        this.y = 2;")
     assertEquals(reported(ProgrammingState.fromRaw(explicit, Java)).toList, Nil)

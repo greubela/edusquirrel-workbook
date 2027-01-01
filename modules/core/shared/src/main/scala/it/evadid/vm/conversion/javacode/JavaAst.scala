@@ -369,14 +369,6 @@ private[conversion] final case class JavaUnsupportedExpression(origin: Origin, r
   override def children: Seq[GenericAstElement] = Nil
 }
 
-/** Normalized only: an expression that needs Java's type `char`, which has no shared form, where its variable
-  * became a text ([[JavaCharacters]]); a leaf, which adjusting reports ([[JavaUnsupported]]).
-  */
-private[conversion] final case class JavaCharValue(origin: Origin, value: JavaExpression[Phase.Normalized])
-  extends JavaExpression[Phase.Normalized] with JavaUpToNormalizedNode[Phase.Normalized] {
-  override def children: Seq[GenericAstElement] = Nil
-}
-
 private[conversion] enum JavaLiteralKind {
   /** A plain decimal whole number, e.g. `12`. */
   case Integer
