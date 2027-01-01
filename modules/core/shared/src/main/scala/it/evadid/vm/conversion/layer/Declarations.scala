@@ -91,6 +91,12 @@ final case class ClassDeclaration(name: String, span: SourceSpan, body: SourceSp
 
 final case class ProgramDeclarations(classes: Vector[ClassDeclaration], functions: Vector[FunctionDeclaration] = Vector.empty,
     attributes: Vector[AttributeDeclaration] = Vector.empty, preamble: Vector[SourceSpan] = Vector.empty) {
+  /** What a library declaring this offers programs: without the classes it keeps to itself (Java's private ones, Python's
+    * `_Name`).
+    */
+  def offered: ProgramDeclarations =
+    copy(classes = classes.filterNot(found => Set(BeVisibility.Private, BeVisibility.Protected)(found.modifiers.visibility)))
+
   def topLevelClasses: Vector[ClassDeclaration] = classes.filter(_.outer.isEmpty)
 
   def allFunctions: Vector[FunctionDeclaration] = {

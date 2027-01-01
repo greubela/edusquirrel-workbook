@@ -41,7 +41,7 @@ final case class ContentReferences(elements: Seq[WorkbookElement]) {
     } ++ derived.view.worlds.flatMap {
       case WorldSource.StartOf(id, testId) => missingWorld(id, testId)
       case WorldSource.TargetOf(id, testId) => missingWorld(id, testId)
-      case WorldSource.LeftBy(_, id) => Option.when(exercise(id).flatMap(_.startWorld).isEmpty)(s"no programming exercise $id whose runs start in a robot world")
+      case WorldSource.RunStart(id) => Option.when(exercise(id).flatMap(_.startWorld).isEmpty)(s"no programming exercise $id whose runs start in a robot world")
     }
 
   private def missingWorld(id: ElementId, testId: String): Option[String] =

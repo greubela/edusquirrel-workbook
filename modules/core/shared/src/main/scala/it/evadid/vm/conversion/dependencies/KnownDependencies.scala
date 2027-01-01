@@ -49,19 +49,11 @@ object KnownDependencies {
     Map(python("arduino", LibraryTexts.Python.arduino, Origin.Delivered), java("Arduino", LibraryTexts.Java.Arduino)), definedClasses = List(ArduinoFunctionality.library))
 
   /** The robot library ([[it.evadid.vm.modules.RobotFunctionality]]): Python and Java add the class `Robot`, whose commands,
-    * under their English and their German names, change a world that a window shows. Its parts are that world with its rules,
-    * the window and the start world ([[RobotStartWorld]]). In the workbook the program runs in the simulated world instead.
+    * under their English and their German names, change a world that a window shows; its rules and the window are private there, the
+    * start world is text a download replaces ([[RobotStartWorld]]). In the workbook the program runs in the simulated world instead.
     */
   val robot: BeDependency = BeDependency(BeEntityName.fromLiteral(RobotFunctionality.moduleName),
-    Map(
-      Python -> Seq(LibraryFile("robot", LibraryTexts.Python.robot, Origin.Delivered, Seq(
-        LibraryFile("robot_world", LibraryTexts.Python.robot_world, Origin.Delivered),
-        LibraryFile("robot_window", LibraryTexts.Python.robot_window, Origin.Delivered),
-        RobotStartWorld.python))),
-      Java -> Seq(LibraryFile("Robot", LibraryTexts.Java.Robot, Origin.Delivered, Seq(
-        LibraryFile("RobotWorld", LibraryTexts.Java.RobotWorld, Origin.Delivered),
-        LibraryFile("RobotWindow", LibraryTexts.Java.RobotWindow, Origin.Delivered),
-        RobotStartWorld.java)))), definedClasses = List(RobotFunctionality.library))
+    Map(python("robot", LibraryTexts.Python.robot, Origin.Delivered), java("Robot", LibraryTexts.Java.Robot)), definedClasses = List(RobotFunctionality.library))
 
   /** Mathematical functions and constants. */
   val math: BeDependency = BeDependency(BeEntityName.fromLiteral("math"),

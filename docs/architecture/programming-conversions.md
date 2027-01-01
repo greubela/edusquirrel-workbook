@@ -210,8 +210,7 @@ explicitly, never dropped. Extend the subset with round-trip tests.
 ([`LibraryFile`](../../modules/core/shared/src/main/scala/it/evadid/vm/code/defining/LibraryFile.scala); the build embeds their text). Signatures, documentation, class
 boxes, the needed imports and the delivered files all follow from the file; nothing lists them a second time. A file's
 `Origin` says how a program comes by its names: `Always` (Java's `Math`, Python's built-ins: the file holds only
-headers), `Imported` (Python's `math`, `turtle`) or `Delivered` (Java's `Turtle`, Python's `robot`: a download takes the file along, with
-the `parts` it is written with, such as the robot's world and window, which programs do not name).
+headers), `Imported` (Python's `math`, `turtle`) or `Delivered` (Java's `Turtle`, Python's `robot`: a download takes the file along).
 A downloaded robot task starts in the world of its exercise's `inputs`, which `RobotStartWorld` writes into the library's file.
 
 - **Imports are required.** A Python name means the library only where the program imports it, and Java names a class's

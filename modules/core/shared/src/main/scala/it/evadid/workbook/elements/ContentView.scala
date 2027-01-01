@@ -61,19 +61,13 @@ enum DrawingSource derives ReadWriter {
 }
 
 /** Where the robot world of a [[ContentView]] comes from: the start or target world of the recreate-world grader `testId`
-  * of the programming exercise `elementId` of the same workbook, or what `program` leaves of the world the exercise's own
-  * runs start in ([[it.evadid.workbook.interactions.programming.ProgrammingExercise.startWorld]]).
+  * of the programming exercise `elementId` of the same workbook, or the world that exercise's own runs start in
+  * ([[it.evadid.workbook.interactions.programming.ProgrammingExercise.startWorld]]).
   */
 enum WorldSource derives ReadWriter {
   @key("StartOf") case StartOf(elementId: ElementId, testId: String)
   @key("TargetOf") case TargetOf(elementId: ElementId, testId: String)
-  @key("LeftBy") case LeftBy(program: ProgramSource, elementId: ElementId)
-
-  /** This world as `answer` leaves it where the own answer does ([[ProgramSource.answeredBy]]). */
-  def answeredBy(answer: ProgramSource): WorldSource = this match {
-    case LeftBy(program, elementId) => LeftBy(program.answeredBy(answer), elementId)
-    case other => other
-  }
+  @key("RunStart") case RunStart(elementId: ElementId)
 }
 
 /** How [[WorkbookContent.DerivedContent]] shows its sources. A view only reads: it never changes an answer, so it can
@@ -97,8 +91,8 @@ enum ContentView derives ReadWriter {
   @key("DataSteps") case DataSteps(program: ProgramSource, view: ExerciseDataView)
   /** A robot world. */
   @key("World") case World(source: WorldSource)
-  /** How `program` changes the world `start`, one robot command per step, ending with the world it leaves judged by the
-    * grader whose start world `start` is.
+  /** How `program` changes the world `start`, one robot command per step: a grader's start world from the start to
+    * the grader's verdict on the world left, the exercise's own opened at the world left.
     */
   @key("WorldSteps") case WorldSteps(program: ProgramSource, start: WorldSource)
   /** How k-nearest neighbours assigns the new point of `example` for this `k`. */
@@ -113,8 +107,7 @@ enum ContentView derives ReadWriter {
     case Console(program) => Seq(program)
     case Data(program, _) => Seq(program)
     case DataSteps(program, _) => Seq(program)
-    case World(WorldSource.LeftBy(program, _)) => Seq(program)
-    case World(WorldSource.StartOf(_, _) | WorldSource.TargetOf(_, _)) | Neighbours(_, _) => Nil
+    case World(_) | Neighbours(_, _) => Nil
     case WorldSteps(program, _) => Seq(program)
   }
 
@@ -135,7 +128,7 @@ enum ContentView derives ReadWriter {
     case Console(program) => Console(program.answeredBy(answer))
     case Data(program, view) => Data(program.answeredBy(answer), view)
     case DataSteps(program, view) => DataSteps(program.answeredBy(answer), view)
-    case World(source) => World(source.answeredBy(answer))
+    case World(source) => World(source)
     case WorldSteps(program, start) => WorldSteps(program.answeredBy(answer), start)
     case Neighbours(example, k) => Neighbours(example, k)
   }
@@ -165,7 +158,7 @@ enum ContentView derives ReadWriter {
     case Steps(_, Some(frame)) if !frame.isGraphic => Seq("only a turtle graphic can frame steps")
     case Console(ProgramSource.Fixed(_) | ProgramSource.Localized(_)) => Seq("a console runs an exercise's answer")
     case DataSteps(_, ExerciseDataView.Sudoku(_, _)) => Seq("only a number list is shown step by step")
-    case WorldSteps(_, WorldSource.TargetOf(_, _) | WorldSource.LeftBy(_, _)) => Seq("robot steps start from a start world")
+    case WorldSteps(_, WorldSource.TargetOf(_, _)) => Seq("robot steps start from a start world")
     case _ => Nil
   }
 }

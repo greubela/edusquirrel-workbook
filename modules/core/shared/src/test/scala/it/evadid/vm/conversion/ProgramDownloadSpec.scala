@@ -46,7 +46,7 @@ class ProgramDownloadSpec extends FunSuite {
     val download = file(robot, Python)
     assertEquals(download.format, ProgrammingProjectFormat.PythonFolder("Ein Projekt"))
     imported(download).map { (files, read) =>
-      assertEquals(files.keySet, Set("main.py", "robot.py", "robot_world.py", "robot_window.py", "robot_worlds.py"))
+      assertEquals(files.keySet, Set("main.py", "robot.py"))
       assertEquals(ProgrammingStateConverter.toBytes(read.state, download.format).orThrow.toSeq, download.bytes.toSeq, "reads back as it is")
       assertEquals(read.added, Set(KnownDependencies.robot))
     }
@@ -58,16 +58,16 @@ class ProgramDownloadSpec extends FunSuite {
     val inputs = ModuleInputs.none.withWorld(RobotFunctionality.moduleName, world)
 
     def start(language: ProgrammingLanguage, name: String, inputs: ModuleInputs) =
-      imported(ProgramDownload.file(program, language, "Ein Projekt", ProjectCodec.fixedTime, inputs).get.orThrow).map { (files, _) =>
-        val text = files(name)
-        JsonText.read[RobotWorld](text.substring(text.indexOf('{', text.indexOf("\"\"\"")), text.lastIndexOf('}', text.lastIndexOf("\"\"\"")) + 1))
+      imported(ProgramDownload.file(program, language, "Ein Projekt", ProjectCodec.fixedTime, inputs).get.orThrow).map { (files, read) =>
+        assertEquals(read.added, Set(KnownDependencies.robot), "an import knows the library with any start world")
+        JsonText.read[RobotWorld](files(name).split("\"\"\"").map(_.trim).find(_.startsWith("{")).get)
       }
 
     for {
-      python <- start(Python, "robot_worlds.py", inputs)
-      java <- start(Java, "RobotWorlds.java", inputs)
-      empty <- start(Java, "RobotWorlds.java", ModuleInputs.none)
-      emptyInPython <- start(Python, "robot_worlds.py", ModuleInputs.none)
+      python <- start(Python, "robot.py", inputs)
+      java <- start(Java, "Robot.java", inputs)
+      empty <- start(Java, "Robot.java", ModuleInputs.none)
+      emptyInPython <- start(Python, "robot.py", ModuleInputs.none)
     } yield {
       assertEquals(Seq(python, java), Seq(world, world))
       assertEquals(emptyInPython, empty)

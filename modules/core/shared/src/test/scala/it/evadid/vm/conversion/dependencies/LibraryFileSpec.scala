@@ -61,7 +61,7 @@ class LibraryFileSpec extends FunSuite {
     assertEquals(missing.map(_.path.mkString(".")), Nil)
   }
 
-  test("the robot's box offers its commands and questions, and no box shows its files' parts") {
+  test("the robot's box offers its commands and questions, and no box shows its private classes") {
     Seq(Java, Python).foreach { language =>
       val box = LibraryUmlClasses(language, KnownDependencies.robot)
       assertEquals(box.map(_.name), Vector("Robot"), language.name)

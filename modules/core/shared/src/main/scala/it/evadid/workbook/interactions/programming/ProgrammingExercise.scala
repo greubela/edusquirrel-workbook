@@ -103,14 +103,15 @@ final case class ProgrammingExercise(
   private def comparison(grader: RecreateShapeGrader): DerivedContent = preview(InteractionEditorLabel.ProgrammingEditor("GradingPanel"),
     ContentView.Comparison(OwnAnswer, TargetOf(elementId, grader.testId)))
 
-  /** The previews derived from the exercise: in the line its answer against its first target, else the world it
-    * leaves the robot's ([[startWorld]]), else its drawing; beside Eva, with the task, that target alone, or the first robot world's start
+  /** The previews derived from the exercise: in the line its answer against its first target, else how it
+    * changes the robot's world ([[startWorld]]), else its drawing (a robot task has steps there and a shape task the
+    * comparison, as the one asks how the robot gets there and the other for a picture); beside Eva, with the task, that target alone, or the first robot world's start
     * and target, and its data. What its tests show of the answer is theirs ([[testViews]]).
     */
   lazy val previewsFromGraders: ExercisePreviews.Listed =
     ExercisePreviews.Listed(
       Seq(shapeGraders.headOption.map(comparison).orElse(startWorld.map(_ =>
-          preview(InteractionEditorLabel.RobotWorld("Steps"), ContentView.World(WorldSource.LeftBy(OwnAnswer, elementId)))))
+          preview(InteractionEditorLabel.RobotWorld("Steps"), ContentView.WorldSteps(OwnAnswer, WorldSource.RunStart(elementId)))))
         .getOrElse(preview(InteractionEditorLabel.ProgrammingEditor("TurtleOutput"), ContentView.Drawing(DrawnBy(OwnAnswer))))),
       shapeGraders.headOption.map(grader => preview(InteractionEditorLabel.ProgrammingEditor("Template"),
         ContentView.Drawing(TargetOf(elementId, grader.testId)))).toSeq ++

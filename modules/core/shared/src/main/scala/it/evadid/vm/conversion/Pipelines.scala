@@ -120,8 +120,14 @@ private[conversion] object Pipelines {
     /** A text's declarations as UML boxes, read as written. */
     val umlDiagram: SyncPipeline[String, U] = frontend.parse.andThen(declarations).andThen(umlClasses).adaptedFrom(frontend.single)
 
-    /** The diagram of a library's file in this language, read as written ([[umlDiagram]]); none if it does not read. */
-    def libraryDiagram(file: LibraryFile): UmlClassDiagram = umlDiagram(file.text).toOption.fold(UmlClassDiagram(Nil))(ofLibrary(_, file))
+    /** The diagram of a library's file in this language, read as written ([[umlDiagram]]), without the classes the file keeps
+      * to itself ([[ProgramDeclarations.offered]]); none if it does not read.
+      */
+    def libraryDiagram(file: LibraryFile): UmlClassDiagram = umlDiagram(file.text).toOption.fold(UmlClassDiagram(Nil)) { read =>
+      val keptBack = sourceView(file.text).toOption.toSet.flatMap(view => view.declarations.classes.diff(view.declarations.offered.classes).map(_.name))
+      val diagram = ofLibrary(read, file)
+      diagram.copy(classes = diagram.classes.filterNot(box => keptBack(box.name)))
+    }
 
     /** Every definition of each module with its path, as the module's view of its text names them
       * ([[SourceView.definitions]], [[SourceView.moduleCodeDefinitions]] where it holds module code), and the module's
@@ -259,7 +265,7 @@ private[conversion] object Pipelines {
               val language = reading.frontend.language
 
               def files(dependencies: Iterable[BeDependency]) = dependencies.toVector.flatMap(_.filesIn(language))
-                .flatMap(file => reach(reading, file.text).map(MemberCompletion.Library(file, _)))
+                .flatMap(file => reach(reading, file.text).map(read => MemberCompletion.Library(file, read.copy(declarations = read.declarations.offered))))
 
               val place = MemberCompletion.Place(
                 MemberCompletion.Reach(language, view.declarations, reading.scopes), at, locals,

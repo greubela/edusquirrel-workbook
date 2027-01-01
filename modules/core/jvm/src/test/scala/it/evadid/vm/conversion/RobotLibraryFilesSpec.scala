@@ -46,7 +46,9 @@ class RobotLibraryFilesSpec extends FunSuite {
         |    static String walk(String world, String[] names) throws Exception {
         |        java.lang.reflect.Field current = Robot.class.getDeclaredField("world");
         |        current.setAccessible(true);
-        |        current.set(null, RobotWorld.of(world));
+        |        java.lang.reflect.Method of = current.getType().getDeclaredMethod("of", String.class);
+        |        of.setAccessible(true);
+        |        current.set(null, of.invoke(null, world));
         |        StringBuilder log = new StringBuilder();
         |        for (String name : names) {
         |            String answer;
@@ -56,10 +58,16 @@ class RobotLibraryFilesSpec extends FunSuite {
         |            } catch (java.lang.reflect.InvocationTargetException refused) {
         |                answer = refused.getCause().getMessage();
         |            }
-        |            RobotWorld now = (RobotWorld) current.get(null);
-        |            log.append(answer + ": " + now.x + " " + now.y + " " + now.heading + " " + grid(now.bricks) + " " + grid(now.marks) + "\n");
+        |            Object now = current.get(null);
+        |            log.append(answer + ": " + field(now, "x") + " " + field(now, "y") + " " + field(now, "heading") + " "
+        |                + grid((int[][]) field(now, "bricks")) + " " + grid((int[][]) field(now, "marks")) + "\n");
         |        }
         |        return log.toString();
+        |    }
+        |    static Object field(Object world, String name) throws Exception {
+        |        java.lang.reflect.Field field = world.getClass().getDeclaredField(name);
+        |        field.setAccessible(true);
+        |        return field.get(world);
         |    }
         |    static String grid(int[][] rows) {
         |        StringBuilder text = new StringBuilder();
@@ -76,20 +84,20 @@ class RobotLibraryFilesSpec extends FunSuite {
 
   test("the Python files follow the workbook's rules") {
     val directory = Files.createTempDirectory("robot-library-")
-    KnownDependencies.robot.delivered(Python).flatMap(_.withParts).foreach(file => Files.writeString(directory.resolve(s"${file.name}.py"), file.text, UTF_8))
-    // The window needs a screen; the rules do not.
-    Files.writeString(directory.resolve("robot_window.py"), "def show(world):\n    pass\n", UTF_8)
+    KnownDependencies.robot.delivered(Python).foreach(file => Files.writeString(directory.resolve(s"${file.name}.py"), file.text, UTF_8))
     Files.writeString(directory.resolve("check.py"),
       """import json, sys
-        |from robot import Robot
-        |from robot_world import RobotWorld
+        |from robot import Robot, _Window, _World
+        |
+        |# The window needs a screen; the rules do not.
+        |_Window.show = lambda world: None
         |
         |def grid(rows):
         |    return "/".join(" ".join(map(str, row)) for row in rows)
         |
         |for line in sys.stdin:
         |    world, names = json.loads(line)
-        |    Robot._Robot__world = RobotWorld.of(world)
+        |    Robot._Robot__world = _World.of(world)
         |    for name in names:
         |        try:
         |            result = getattr(Robot, name)()

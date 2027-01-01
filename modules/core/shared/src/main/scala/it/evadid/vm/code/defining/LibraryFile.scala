@@ -5,13 +5,9 @@ import upickle.default.ReadWriter
 import upickle.implicits.key
 
 /** One file of a library in one language: the class or module `name` with its source `text`, which says what the library
-  * offers there. Where the language has it already, the text holds only the headers. `parts` are the files it is written
-  * with: a download takes them along ([[withParts]]), a program does not name them.
+  * offers there. Where the language has it already, the text holds only the headers.
   */
-final case class LibraryFile(name: String, text: String, origin: Origin, parts: Seq[LibraryFile] = Nil) derives ReadWriter {
-  /** This file and those it is written with. */
-  def withParts: Seq[LibraryFile] = this +: parts.flatMap(_.withParts)
-}
+final case class LibraryFile(name: String, text: String, origin: Origin) derives ReadWriter
 
 object LibraryFile {
   /** How a program comes by the file's names. */

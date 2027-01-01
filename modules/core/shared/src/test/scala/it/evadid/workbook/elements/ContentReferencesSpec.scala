@@ -51,7 +51,7 @@ class ContentReferencesSpec extends FunSuite {
       display("compare-image", ContentView.Comparison(ProgramSource.AnswerOf(ElementId("free")), DrawingSource.Localized(LanguageMapContentId("test/image")))),
       display("console", ContentView.Console(ProgramSource.Fixed(ProgrammingStateSnapStructured.mini))),
       display("world-steps", ContentView.WorldSteps(ProgramSource.AnswerOf(ElementId("free")), WorldSource.TargetOf(ElementId("free"), "free-world"))),
-      display("no-world", ContentView.World(WorldSource.LeftBy(ProgramSource.AnswerOf(ElementId("free")), ElementId("free"))))))
+      display("no-world", ContentView.World(WorldSource.RunStart(ElementId("free"))))))
     Seq("missing: no programming exercise elsewhere", "no-target: no programming exercise free with the target shape free-grader",
       "own: only a programming exercise's previews show its own answer", "compare-image: only a turtle graphic can be compared with",
       "console: a console runs an exercise's answer", "world-steps: robot steps start from a start world",
@@ -70,12 +70,12 @@ class ContentReferencesSpec extends FunSuite {
     assertEquals(free.overviewPreviews.map(_.view), Seq(ContentView.Drawing(DrawingSource.DrawnBy(ProgramSource.OwnAnswer))))
     val world = RobotWorld(1, 1, 1, RobotPosition(0, 0, Heading.East), Vector(Vector(0)), Vector(Vector(false)), Vector(Vector(false)))
     val robot = free.copy(elementId = ElementId("robot"), inputs = RecreateWorldGrader.inputs(world))
-    val left = WorldSource.LeftBy(ProgramSource.OwnAnswer, ElementId("robot"))
-    assertEquals(robot.overviewPreviews.map(_.view), Seq(ContentView.World(left)))
+    val steps = ContentView.WorldSteps(ProgramSource.OwnAnswer, WorldSource.RunStart(ElementId("robot")))
+    assertEquals(robot.overviewPreviews.map(_.view), Seq(steps))
     assertEquals(workbook(robot).contentReferences.problems, Nil)
     val shownAnswer = ProgramSource.Fixed(ProgrammingStateSnapStructured.mini)
     assertEquals(robot.answerContent(ProgrammingStateSnapStructured.mini).collect { case content: DerivedContent => content.view }.lastOption,
-      Some(ContentView.World(left.answeredBy(shownAnswer))))
+      Some(steps.answeredBy(shownAnswer)))
     val console = DerivedContent(label("console"), ContentView.Console(ProgramSource.OwnAnswer))
     val listed = free.copy(elementId = ElementId("listed"), previews = ExercisePreviews.Listed(Seq(console), Nil))
     assertEquals((listed.overviewPreviews, listed.sidePreviews), (Seq(console), Nil))

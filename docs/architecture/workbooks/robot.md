@@ -26,23 +26,24 @@ solves it when it turns every start world into its target. Looks and texts: [rob
   (`WorldTarget.Fixed`) or what a sample solution leaves (`WorldTarget.SampleSolution`). Worlds compare as Robot Karol
   compares them (`RobotWorld.sameAs`): bricks, marks and cubes, not the robot. A task with several worlds has one
   grader per world (`ProgrammingExercise.recreateRobotWorld`).
-- **Previews.** `ContentView.World(source)` shows a grader's start or target world, or the world a program leaves of a
-  task's start world (`WorldSource`): a task's line draws the answer's once, like a turtle task's drawing, test or not
-  (`ProgrammingExercise.startWorld`); the steps stand at each world's test.
-  `ContentView.WorldSteps(program, start)` replays the grader's run command by command and shows the grader's verdict on the last world
-  (`RecreateWorldGrader.evaluate`). A programming exercise derives them from its world graders (`previewsFromGraders`,
-  `testViews`).
+- **Previews.** `ContentView.World(source)` shows a start or target world (`WorldSource`), `ContentView.WorldSteps(program,
+  start)` how a program changes a start world, command by command, in one panel (`RobotStepPanel`). A task's line shows
+  the steps from the world of its own runs, opened at the world the answer leaves, test or not
+  (`ProgrammingExercise.startWorld`); each world's test shows them from the start, with the grader's verdict on the last
+  world (`RecreateWorldGrader.evaluate`). A shape task's line keeps the comparison with its target and has the steps at
+  its test only: it asks for a picture, a robot task for the way there. A programming exercise derives its views from
+  its graders (`previewsFromGraders`, `testViews`).
 - **Drawing.** Core computes the isometric scene (`RobotWorldScene`: polygons in drawing order, each a part and face);
   the client draws it as SVG (`RobotWorldPicture`, `RobotStepPanel`) and colours it through CSS
   (`workbook-interactions.css`, `.robot-world__*`, with the `--color-robot-*` tokens of `colors.css`). Step panels share
   their frame (`.step-panel__frame`, green when correct).
 - **Download.** Outside the workbook the robot works like the turtle: the first command opens a window with the world,
-  every command changes it, and a refused command ends the program with the workbook's message. The library's files
-  (`Robot` with its parts `RobotWorld`, `RobotWindow` and `RobotWorlds`; in Python `robot`, `robot_world`, `robot_window`
-  and `robot_worlds`) repeat the rules of `RobotWorld` because a downloaded program runs without the workbook;
-  `RobotLibraryFilesSpec` compares both languages with them in every quest's world. The world is text in `RobotWorlds`:
-  the exercise's `inputs`, written by `RobotStartWorld`. A world copied from Robot Karol Online or from a `.kdw` file of
-  the desktop program can take its place.
+  every command changes it, and a refused command ends the program with the workbook's message. The library's file
+  `Robot` (in Python `robot`) repeats the rules of `RobotWorld` in a private class, beside one for the window, because a
+  downloaded program runs without the workbook; `RobotLibraryFilesSpec` compares both languages with them in every
+  quest's world. The window has the workbook's colours (`--color-robot-*`). The start world is text at the top of the
+  file: an empty world, in a download the exercise's `inputs` (`RobotStartWorld`). A world copied from Robot Karol
+  Online or from a `.kdw` file of the desktop program can take its place.
 - **Languages and names.** Snap, Python and Java; Robot Karol's own language is not supported. Python and Java call
   static methods of `Robot` named like turtle commands: English canonical names (`Robot.turn_left()`,
   `Robot.turnLeft()`), German as the second spelling of their `BeEntityName` (`Robot.links_drehen()`). Snap has one

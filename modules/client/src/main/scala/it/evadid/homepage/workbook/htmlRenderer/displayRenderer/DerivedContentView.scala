@@ -3,7 +3,7 @@ package it.evadid.homepage.workbook.htmlRenderer.displayRenderer
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContent
 import it.evadid.workbook.elements.{ContentView, DrawingSource, ProgramSource, WorldSource}
-import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.robot.{LeftRobotWorld, RobotWorldPicture}
+import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.robot.RobotWorldPicture
 import it.evadid.workbook.interactions.programming.programmingExerciseRobot.RecreateWorldGrader
 import it.evadid.vm.execution.robot.RobotWorld
 import it.evadid.homepage.control.model.FullInfo
@@ -53,14 +53,6 @@ object DerivedContentView {
     case Drawn(program: ResolvedProgram)
   }
 
-  /** A world source: a grader's start at once, its target once its sample solution ran where it has one, or what a
-    * program leaves of `start`, run as `run` asks.
-    */
-  enum ResolvedWorld {
-    case Known(world: Future[RobotWorld])
-    case LeftBy(program: Signal[ProgrammingState], start: RobotWorld, run: ProgramRunRequest, runs: PreviewRuns)
-  }
-
   /** Resolves sources for content shown in the line or editor of `own`, a programming exercise showing `ownAnswer`
     * (the bound answer, or a submitted one on the grading page), or outside any exercise. References name exercises of
     * the open workbook ([[it.evadid.workbook.elements.structure.ContentReferences]]), which checked them on loading; a
@@ -68,7 +60,7 @@ object DerivedContentView {
     */
   final case class Sources(fullInfo: FullInfo, own: Option[(ProgrammingExercise, Signal[ProgrammingState])] = None,
       analyzer: ProgramAnalyzer = ProgramAnalyzer.shared) {
-    private def exercise(elementId: ElementId): Option[ProgrammingExercise] =
+    private[DerivedContentView] def exercise(elementId: ElementId): Option[ProgrammingExercise] =
       fullInfo.current.workbookInfo.flatMap(_.loadedWorkbook.contentReferences.exercise(elementId))
 
     def program(source: ProgramSource): Option[ResolvedProgram] = source match {
@@ -99,15 +91,11 @@ object DerivedContentView {
     /** The recreate-world grader `testId` of the exercise `elementId`. */
     def worldGrader(elementId: ElementId, testId: String): Option[RecreateWorldGrader] = exercise(elementId).flatMap(_.worldGrader(testId))
 
-    def world(source: WorldSource): Option[ResolvedWorld] = source match {
-      case WorldSource.StartOf(elementId, testId) => worldGrader(elementId, testId).map(grader => ResolvedWorld.Known(Future.successful(grader.start)))
-      case WorldSource.TargetOf(elementId, testId) =>
-        worldGrader(elementId, testId).map(grader => ResolvedWorld.Known(grader.targetWorld(fullInfo.workbookContextInformation)))
-      case WorldSource.LeftBy(program, elementId) => for {
-        resolved <- this.program(program)
-        exercise <- this.exercise(elementId)
-        start <- exercise.startWorld
-      } yield ResolvedWorld.LeftBy(resolved.state, start, ProgramRunRequest(inputs = exercise.inputs), runs(resolved))
+    /** The world of `source`: a start at once, a grader's target once its sample solution ran where it has one. */
+    def world(source: WorldSource): Option[Future[RobotWorld]] = source match {
+      case WorldSource.StartOf(elementId, testId) => worldGrader(elementId, testId).map(grader => Future.successful(grader.start))
+      case WorldSource.TargetOf(elementId, testId) => worldGrader(elementId, testId).map(_.targetWorld(fullInfo.workbookContextInformation))
+      case WorldSource.RunStart(elementId) => exercise(elementId).flatMap(_.startWorld).map(Future.successful)
     }
 
     private[DerivedContentView] def graphic(source: DrawingSource): Option[ResolvedDrawing.Graphic] = drawing(source).collect {
@@ -144,18 +132,21 @@ object DerivedContentView {
         resolved <- sources.program(program)
         list <- dataView.startingList
       } yield new SortStepPanel(resolved.state, dataView.run, list, sources.runs(resolved), id => fullInfo.signals.textSignal(id), status).getDomElement()
-      case ContentView.World(source) => sources.world(source).map {
-        case ResolvedWorld.Known(world) => known(world)(RobotWorldPicture(_, name))
-        case ResolvedWorld.LeftBy(program, start, run, runs) =>
-          new LeftRobotWorld(program, start, run, runs, name, id => fullInfo.signals.textSignal(id), status).getDomElement()
+      case ContentView.World(source) => sources.world(source).map(known(_)(RobotWorldPicture(_, name)))
+      case ContentView.WorldSteps(program, start) => sources.program(program).flatMap { resolved =>
+        def panel(start: RobotWorld, run: ProgramRunRequest, test: Option[(RecreateWorldGrader, RobotWorld)]) =
+          new RobotStepPanel(resolved.state, start, run, test, sources.runs(resolved), id => fullInfo.signals.textSignal(id), status).getDomElement()
+        start match {
+          case WorldSource.StartOf(elementId, testId) => sources.worldGrader(elementId, testId).map(grader =>
+            known(grader.targetWorld(fullInfo.workbookContextInformation))(target => panel(grader.start, grader.run, Some(grader -> target))))
+          case WorldSource.RunStart(elementId) => for {
+            exercise <- sources.exercise(elementId)
+            start <- exercise.startWorld
+          } yield panel(start, ProgramRunRequest(inputs = exercise.inputs), None)
+          // Steps start from a start world ([[ContentView.problems]]).
+          case WorldSource.TargetOf(_, _) => None
+        }
       }
-      case ContentView.WorldSteps(program, WorldSource.StartOf(elementId, testId)) => for {
-        resolved <- sources.program(program)
-        grader <- sources.worldGrader(elementId, testId)
-      } yield known(grader.targetWorld(fullInfo.workbookContextInformation))(target =>
-        new RobotStepPanel(resolved.state, grader, target, sources.runs(resolved), id => fullInfo.signals.textSignal(id), status).getDomElement())
-      // Steps start from a start world ([[ContentView.problems]]).
-      case ContentView.WorldSteps(_, _) => None
       case ContentView.Neighbours(example, k) => Some(NeighbourFigure(example, k, name, id => fullInfo.signals.textSignal(id)))
     }
     shown.getOrElse(div(cls := "derived-content--unresolved"))

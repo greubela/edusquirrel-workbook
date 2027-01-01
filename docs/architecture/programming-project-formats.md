@@ -40,7 +40,7 @@ A single file reads as `main.<ext>`.
   and `README.TXT` (title, library classes under `LIBRARIES`). No manifest or meta information; the files of the libraries
   the classes use stand beside them ([libraries](programming-conversions.md#libraries-and-built-ins)). Reading strips the folder and
   the BlueJ files and recognizes a library's file by its name.
-- **`PythonFolder(title)`:** the same for Python modules, used where a program needs a library's files (`robot.py` and its parts).
+- **`PythonFolder(title)`:** the same for Python modules, used where a program needs a library's file (`robot.py`).
 - **Fidelity:** source bytes are strict UTF-8 and keep BOMs, whitespace, line endings and unfinished code. JSON and ZIP
   containers are written canonically. A plain single file cannot hold dependencies; writing one with them is rejected.
 - **ZIP:** stored and DEFLATE entries, UTF-8 names, data descriptors; JavaScript inflates with native

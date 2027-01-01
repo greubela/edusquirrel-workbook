@@ -2,25 +2,20 @@ package it.evadid.vm.conversion.dependencies
 
 import it.evadid.core.util.io.JsonText
 import it.evadid.vm.code.defining.LibraryFile
-import it.evadid.vm.code.defining.LibraryFile.Origin
 import it.evadid.vm.execution.ModuleInputs
 import it.evadid.vm.modules.RobotFunctionality
 
-/** The file of the robot library that holds the world the robot starts in, as Robot Karol's JSON between triple
-  * quotes: an empty world as the library has it, the world of a program's inputs in its download ([[startingIn]]).
+/** The world the robot starts in outside the workbook: the robot library's files hold it as Robot Karol's JSON between
+  * triple quotes, their first such text starting with a brace. It is an empty world there, and the world of a program's inputs in
+  * its download ([[startingIn]]).
   */
 private[conversion] object RobotStartWorld {
-  val python: LibraryFile = LibraryFile("robot_worlds", LibraryTexts.Python.robot_worlds, Origin.Delivered)
-  val java: LibraryFile = LibraryFile("RobotWorlds", LibraryTexts.Java.RobotWorlds, Origin.Delivered)
+  private val world = "(?s)(\"\"\"\\s*)\\{.*?\\}(\\s*\"\"\")".r
 
-  private val quotes = "\"\"\""
-
-  /** `file` as a program reading `inputs` takes it along: the start world's file with the robot's world, if it has one; any
-    * other file as it is.
+  /** `file` as a program reading `inputs` takes it along: a file of the robot library with the robot's world, if the inputs
+    * have one; any other file as it is.
     */
   def startingIn(file: LibraryFile, inputs: ModuleInputs): LibraryFile =
-    inputs.world(RobotFunctionality.moduleName).filter(_ => file == python || file == java).fold(file) { world =>
-      val (start, end) = (file.text.indexOf('{', file.text.indexOf(quotes)), file.text.lastIndexOf('}', file.text.lastIndexOf(quotes)) + 1)
-      file.copy(text = file.text.substring(0, start) + JsonText.write(world) + file.text.substring(end))
-    }
+    inputs.world(RobotFunctionality.moduleName).filter(_ => LibraryFilesUsed.libraryOf(file).contains(KnownDependencies.robot)).fold(file)(start =>
+      file.copy(text = world.replaceFirstIn(file.text, "$1" + JsonText.write(start) + "$2")))
 }
