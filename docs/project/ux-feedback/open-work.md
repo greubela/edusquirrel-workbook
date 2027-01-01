@@ -52,7 +52,6 @@ Instead of many hints in task texts, the editors get a tutorial told as a pictur
 | **Snap, chapter 3, tasks 3 and 4** suddenly could no longer be edited. Investigate. | unclear |
 | **Image editor for sketch tasks.** "Sketch the output, e.g. in Paint" (PRIMM 2.1 and similar) needs a drawing field instead of a text field. | medium to large |
 | **Evaluating the study mode's answers.** They are [saved only](../../architecture/workbook-interaction-architecture.md#the-study-modes-questions); showing them to teachers would name who disliked a task, so an evaluation without names fits a study better. Needs a design of its own. | medium |
-| **Every text in a box.** Go through the existing workbooks for texts and pictures that stand loose in a section, and give each a box with a heading ([rule](../../lookandfeel/workbook-boxes.md)). Show each change before and after. | medium, content |
 | **More pictures of real bags in the embroidery workbook**, as motivation: bags that learners stitched, near the masterpiece (8.1) for example. | small, content, needs photos |
 | **Old sites point to the local editors.** Later, once both editors are live: kmeans.eu leads to the cluster lab (`/editor/cluster-lab`), netvisard.de to the network trainer (`/editor/network-trainer`). Keep these two addresses stable. | small, on the old sites |
 | **Licenses.** Decided: our code AGPLv3 or later, like the bundled Snap; workbook texts and our own images CC BY-NC-SA 4.0 for now. Not in effect yet: Andre puts them in place in person, with legal advice. Until then add no license files, neither ours nor the AGPL text for Snap. | legal, not a coding task |
@@ -77,8 +76,7 @@ session with Andre before it is built or changed.
 
 | To-do | Effort |
 | --- | --- |
-| **Cluster editor** (face recognition workbook, p. 7): learners mark groups of points in a scatter plot. Own design session. | larger |
-| **Step simulator for k-NN and k-means** (face recognition workbook, chapters 5 and 6, and 8.3 of the original): run the algorithms step by step, including k-NN on the real LFW face vectors, which needs the data and vector maths in the browser. Own design session. | larger |
+| **Step simulator for k-means** (face recognition workbook, chapter 6): replay the algorithm step by step, as the slideshow of k-nearest neighbours does. | medium |
 | **Gradable format of the k-NN programming task** (face recognition workbook, chapter 7): the native edition stores points and labels in two parallel lists and gives the sorting, because the Python reader supports neither mixed lists nor lambdas. Review the expected solution's structure by hand with Andre; larger changes may be needed for a sensible, gradable format. | medium |
 
 ### Interactions that fit the task
