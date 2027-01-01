@@ -2,64 +2,61 @@ package it.evadid.vm.conversion.intrinsics
 
 import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, Java, Python, SnapLanguage}
 import it.evadid.vm.code.defining.BeIntrinsic
-import it.evadid.vm.types.BeDataType
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralOperator
+import it.evadid.vm.execution.behaviour.{Behaviour, RuntimeValue}
+import it.evadid.vm.types.BeDataType.{Int as Whole, Numeric}
 
-/** Numeric functions: `abs`, `max`, `min`, `sqrt`, `random`. Python's `abs`, `max` and `min` are the shared names. */
+/** Numeric functions. Python's `abs`, `max` and `min` are the shared names. */
 private[vm] object MathIntrinsics extends IntrinsicTheme {
 
-  import IntrinsicTheme.{call, shared}
+  import IntrinsicTheme.*
+  import SharedOperation.fixed
+  import SourceForm.{Call, Field, Shape, operand}
 
+  /** The functions whose result is whole where their operands are. */
   val integerPreserving: Set[BeIntrinsic] = Set(BeIntrinsic.Absolute, BeIntrinsic.Maximum, BeIntrinsic.Minimum)
 
-  override val definitions = Seq(
-    IntrinsicTheme.function("pi", Nil, BeDataType.Numeric, BeIntrinsic.Pi),
-    IntrinsicTheme.function("round_half_up", Seq("value" -> BeDataType.Numeric), BeDataType.Int, BeIntrinsic.RoundHalfUp),
-    IntrinsicTheme.function("randint", Seq("start" -> BeDataType.Int, "end" -> BeDataType.Int), BeDataType.Int, BeIntrinsic.RandomInteger))
+  private def number(result: List[Double] => Double): Behaviour = Behaviour.Computed(operands => RuntimeValue.Num(result(operands.numbers)))
 
-  override val fields: Seq[IntrinsicField] = Seq(
-    IntrinsicField(Java, Seq("Math", "PI"), Seq("pi")),
-    IntrinsicField(Python, Seq("math", "pi"), Seq("pi")),
-    IntrinsicField(Python, Seq("pi"), Seq("pi")))
+  /** A random value is none the runtime can know before the run. */
+  private val random: Behaviour = Behaviour.Computed(_ => throw IllegalArgumentException("A random number cannot be computed in advance."))
 
-  /** Python's `round` rounds half to even, unlike the shared `round_half_up`; the rest of its `math` and `random`
-    * modules has no shared meaning.
-    */
+  override val operations: Seq[SharedOperation] = Seq(
+    fixed(namedFunction(BeIntrinsic.Absolute, "abs", "value" -> Numeric)(Numeric))(
+      Java -> call("Math", "abs"), Python -> call("abs"), ArduinoC -> call("abs"), SnapLanguage -> menu("reportMonadic", "abs"))(
+      number(values => math.abs(values.head))),
+    fixed(namedFunction(BeIntrinsic.Maximum, "max", "first" -> Numeric, "second" -> Numeric)(Numeric))(
+      Java -> call("Math", "max"), Python -> call("max"), ArduinoC -> call("max"))(number(_.max)),
+    fixed(namedFunction(BeIntrinsic.Minimum, "min", "first" -> Numeric, "second" -> Numeric)(Numeric))(
+      Java -> call("Math", "min"), Python -> call("min"), ArduinoC -> call("min"))(number(_.min)),
+    fixed(namedFunction(BeIntrinsic.SquareRoot, "sqrt", "value" -> Numeric)(Numeric))(
+      Java -> call("Math", "sqrt"), Python -> call("sqrt").reading(Call(Seq("math", "sqrt"))), ArduinoC -> call("sqrt"),
+      SnapLanguage -> menu("reportMonadic", "sqrt"))(number(values => math.sqrt(values.head))),
+    // Python's `math.floor(x + 0.5)`, as its `round` rounds half to even.
+    fixed(function(BeIntrinsic.RoundHalfUp, "round_half_up", "value" -> Numeric)(Whole))(
+      Java -> call("Math", "round"), SnapLanguage -> call("reportRound"),
+      Python -> shape(E.Call(Seq("math", "floor"), Seq(E.Binary(NeutralOperator.Plus, operand(0), E.Literal("0.5"))))))(
+      number(values => math.floor(values.head + 0.5))),
+    fixed(function(BeIntrinsic.Pi, "pi")(Numeric))(
+      Java -> field("Math", "PI"), Python -> field("math", "pi").reading(Field(Seq("pi"))), SnapLanguage -> syntax)(number(_ => math.Pi)),
+    fixed(namedFunction(BeIntrinsic.Random, "random")(Numeric))(
+      Java -> call("Math", "random"), Python -> call("random").reading(Call(Seq("random", "random"))), SnapLanguage -> syntax)(random),
+    // Both bounds included, as in Snap; Arduino's `random(a, b)` leaves its upper bound out.
+    fixed(function(BeIntrinsic.RandomInteger, "randint", "start" -> Whole, "end" -> Whole)(Whole))(
+      Java -> call("WorkbookHelper", "randomBetween"), Python -> call("randint").reading(Call(Seq("random", "randint"))),
+      ArduinoC -> shape(E.Call(Seq("random"), Seq(operand(0), E.Binary(NeutralOperator.Plus, operand(1), E.Literal("1"))))),
+      SnapLanguage -> call("reportRandom"))(random))
+
+  override val patterns: Seq[CallPattern] = Seq(
+    CallPattern(ArduinoC, Seq("random"), builtIns(BeIntrinsic.RandomInteger), {
+      case Seq(start, end) => Some(call(BeIntrinsic.RandomInteger, start, E.offset(end, -1)))
+      case _ => None
+    }))
+
+  /** The rest of Python's `math` and `random` modules has no shared meaning. */
   override val unsupported: Seq[UnsupportedCall] = Seq(
     UnsupportedCall(Python, Seq("round")),
     UnsupportedCall(Python, Seq("math"), wholeModule = true),
     UnsupportedCall(Python, Seq("random"), wholeModule = true))
-
-  override val spellings: Seq[IntrinsicSpelling] = Seq(
-    IntrinsicSpelling(Java, Seq("Math", "round"), Some(1), None, shared(BeIntrinsic.RoundHalfUp)),
-    IntrinsicSpelling(Java, Seq("WorkbookHelper", "randomBetween"), Some(2), Some("WorkbookHelper"), shared(BeIntrinsic.RandomInteger)),
-    IntrinsicSpelling(Python, Seq("random", "randint"), Some(2), None, shared(BeIntrinsic.RandomInteger)),
-    IntrinsicSpelling(Python, Seq("randint"), Some(2), None, shared(BeIntrinsic.RandomInteger)),
-    IntrinsicSpelling(Python, Seq("math", "floor"), Some(1), None, IntrinsicMeaning(BeIntrinsic.RoundHalfUp) {
-      case Seq(E.Binary(NeutralOperator.Plus, value, E.Literal("0.5"))) => Some(call(BeIntrinsic.RoundHalfUp, value))
-      case _ => None
-    }),
-    IntrinsicSpelling(Java, Seq("Math", "abs"), None, None, shared(BeIntrinsic.Absolute)),
-    IntrinsicSpelling(Java, Seq("Math", "max"), None, None, shared(BeIntrinsic.Maximum)),
-    IntrinsicSpelling(Java, Seq("Math", "min"), None, None, shared(BeIntrinsic.Minimum)),
-    IntrinsicSpelling(Java, Seq("Math", "sqrt"), None, None, shared(BeIntrinsic.SquareRoot)),
-    IntrinsicSpelling(Java, Seq("Math", "random"), None, None, shared(BeIntrinsic.Random)),
-    IntrinsicSpelling(Python, Seq("math", "sqrt"), None, None, shared(BeIntrinsic.SquareRoot)),
-    IntrinsicSpelling(Python, Seq("random"), Some(0), None, shared(BeIntrinsic.Random)),
-    IntrinsicSpelling(Python, Seq("random", "random"), None, None, shared(BeIntrinsic.Random)),
-    IntrinsicSpelling(ArduinoC, Seq("abs"), Some(1), None, shared(BeIntrinsic.Absolute)),
-    IntrinsicSpelling(ArduinoC, Seq("max"), Some(2), None, shared(BeIntrinsic.Maximum)),
-    IntrinsicSpelling(ArduinoC, Seq("min"), Some(2), None, shared(BeIntrinsic.Minimum)),
-    IntrinsicSpelling(ArduinoC, Seq("sqrt"), Some(1), None, shared(BeIntrinsic.SquareRoot)),
-    // Snap's `round`, `pick random` (both bounds included) and the menu of `sqrt of`.
-    IntrinsicSpelling(SnapLanguage, Seq("reportRound"), Some(1), None, shared(BeIntrinsic.RoundHalfUp)),
-    IntrinsicSpelling(SnapLanguage, Seq("reportRandom"), Some(2), None, shared(BeIntrinsic.RandomInteger)),
-    IntrinsicSpelling(SnapLanguage, Seq("reportMonadic"), Some(1), None, shared(BeIntrinsic.SquareRoot), options = Seq("sqrt")),
-    IntrinsicSpelling(SnapLanguage, Seq("reportMonadic"), Some(1), None, shared(BeIntrinsic.Absolute), options = Seq("abs")),
-    // Arduino's `random(a, b)` leaves out its upper bound.
-    IntrinsicSpelling(ArduinoC, Seq("random"), Some(2), None, IntrinsicMeaning(BeIntrinsic.RandomInteger) {
-      case Seq(start, end) => Some(call(BeIntrinsic.RandomInteger, start, E.offset(end, -1)))
-      case _ => None
-    }))
 }

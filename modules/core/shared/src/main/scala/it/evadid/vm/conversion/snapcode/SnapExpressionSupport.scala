@@ -10,7 +10,7 @@ import it.evadid.core.datastructures.language.AppLanguage.English
 import it.evadid.vm.naming.NamingStyle
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable, BeIntrinsic}
-import it.evadid.vm.conversion.intrinsics.{IntrinsicSpellings, SystemIntrinsics}
+import it.evadid.vm.conversion.intrinsics.{SharedOperations, SourceForm}
 import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.controlStructures.{BeForEach, BeSequence}
@@ -121,18 +121,11 @@ object SnapExpressionSupport {
     .orElse(TurtleOperations.named(FunctionNames.called(call)).flatMap(_.snap).map(_.selector))
     .orElse(Some(call.signature.name.getNameIn(English, NamingStyle.CamelCase)).filter(SnapBlockCatalog.primitiveBySnapSelector.contains))
 
-  /** The block the intrinsic table spells for a built-in `call` (`turn`, `bubble`, `reportURL`); none for the
-    * program's own functions.
-    */
-  def spelledBlock(call: BeFunctionCall): Option[String] = {
-    val intrinsic = call.signature.intrinsic.collect {
-      case output if SystemIntrinsics.sharedName.contains(output) => Seq(FunctionNames.called(call))
-      case BeIntrinsic.Turtle => Seq("turtle", call.signature.universalName)
-      case BeIntrinsic.Robot => Seq(RobotFunctionality.moduleName, call.signature.universalName)
-      case _ => Seq(call.signature.universalName)
+  /** The block of a built-in `call` (`turn`, `bubble`, `reportURL`); none for the program's own functions. */
+  def spelledBlock(call: BeFunctionCall): Option[String] =
+    SharedOperations.of(call).filter(_.arity.forall(_ == call.arguments.size)).flatMap(_.written(AppLanguage.SnapLanguage)).collect {
+      case SourceForm.Call(path, _) => path.mkString(".")
     }
-    intrinsic.flatMap(IntrinsicSpellings.spelling(AppLanguage.SnapLanguage, _, call.arguments.size)).map(_.mkString("."))
-  }
 
   /**
     * Python names that two `def`s of as many parameters would share once mapped onto Snap block specs.

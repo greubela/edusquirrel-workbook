@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.binding
 
-import it.evadid.vm.code.defining.{BeFunctionKind, BeFunctionSignature, BeIntrinsic}
+import it.evadid.vm.code.defining.{BeFunctionKind, BeFunctionSignature, BeIntrinsic, SharedFunction}
 import it.evadid.vm.state.ProgramFixtures
 
 import it.evadid.vm.conversion.ProgrammingStateConverter
@@ -13,7 +13,7 @@ import it.evadid.vm.execution.turtle.TurtleOperations
 
 import it.evadid.vm.conversion.binding.SymbolTable
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
-import it.evadid.vm.conversion.intrinsics.{IntrinsicSpellings, SystemIntrinsics, TurtleIntrinsics}
+import it.evadid.vm.conversion.intrinsics.{SharedOperation, SharedOperations, SourceForm, SystemIntrinsics, TurtleIntrinsics}
 import it.evadid.core.datastructures.language.AppLanguage.{English, German}
 import it.evadid.vm.execution.turtle.{TurtleCommand, TurtleStitchMode}
 import it.evadid.vm.code.abstractions.BeExpression
@@ -32,18 +32,18 @@ class CanonicalFunctionResolutionSpec extends FunSuite {
 
   private def name(call: BeFunctionCall): String = call.signature.universalName
 
-  private def method(name: String): Option[BeFunctionSignature] = IntrinsicSpellings.named(name).flatMap(_.definition)
+  private def method(name: String): Option[BeFunctionSignature] = SharedOperations.named(name).flatMap(_.definition)
 
   test("text and entity aliases reuse the prepared turtle names and methods") {
     val forward = method("forward").get
     List("fd", "forward", "turtle.fd", "Turtle.forward").foreach { alias =>
-      assert(IntrinsicSpellings.named(alias).get.name eq forward.name)
+      assert(SharedOperations.named(alias).get.name eq forward.name)
       assert(method(alias).get eq forward)
       assert(TurtleIntrinsics.canonical(BeEntityName.fromLiteral(alias)) eq forward.name)
     }
-    assertEquals(IntrinsicSpellings.named("turtle.turnRight").map(_.name.universalInterpretation()), Some("right"))
+    assertEquals(SharedOperations.named("turtle.turnRight").map(_.name.universalInterpretation()), Some("right"))
     List("robot.forward", "my_turtle.fd", "unknown", "turtle.forward.extra").foreach { unknown =>
-      assertEquals(IntrinsicSpellings.named(unknown), None)
+      assertEquals(SharedOperations.named(unknown), None)
     }
   }
 
@@ -53,22 +53,27 @@ class CanonicalFunctionResolutionSpec extends FunSuite {
       assert(method(turtleMethod.signature.universalName).get eq turtleMethod.signature)
       assert(turtleMethod.signature.owner.nonEmpty)
     }
-    assert(TurtleCommand.Forward(1).name eq IntrinsicSpellings.named("fd").get.name)
-    assert(TurtleStitchMode.Running.name eq IntrinsicSpellings.named("running_stitch").get.name)
+    assert(TurtleCommand.Forward(1).name eq SharedOperations.named("fd").get.name)
+    assert(TurtleStitchMode.Running.name eq SharedOperations.named("running_stitch").get.name)
   }
 
-  test("each language spells turtle commands and console output through the intrinsic table") {
-    assertEquals(IntrinsicSpellings.spelling(Python, Seq("turtle", "pen_up"), 0), Some(Seq("turtle", "penup")))
-    assertEquals(IntrinsicSpellings.spelling(Java, Seq("turtle", "right"), 1), Some(Seq("Turtle", "turnRight")))
-    assertEquals(IntrinsicSpellings.spelling(SnapLanguage, Seq("turtle", "right"), 1), Some(Seq("turn")))
-    assertEquals(IntrinsicSpellings.spelling(SnapLanguage, Seq("turtle", "speed"), 1), None)
-    assertEquals(IntrinsicSpellings.spelling(Java, Seq("print_to_err"), 1), Some(Seq("System", "err", "println")))
-    assertEquals(IntrinsicSpellings.spelling(SnapLanguage, Seq("print"), 1), Some(Seq("bubble")))
-    assertEquals(IntrinsicSpellings.spelling(Java, Seq("print_inline"), 1), Some(Seq("System", "out", "print")))
-    assertEquals(IntrinsicSpellings.spelling(Java, Seq("print_inline_to_err"), 1), Some(Seq("System", "err", "print")))
-    assertEquals(IntrinsicSpellings.spelling(SnapLanguage, Seq("print_inline"), 1), None)
+  test("each language writes turtle commands and console output as the operation's notation says") {
+    def path(language: AppLanguage.ProgrammingLanguage, operation: Option[SharedOperation]) =
+      operation.flatMap(_.written(language)).collect { case SourceForm.Call(path, _) => path }
+    def written(language: AppLanguage.ProgrammingLanguage, intrinsic: BeIntrinsic) = path(language, SharedOperations.of(intrinsic))
+    def turtle(language: AppLanguage.ProgrammingLanguage, name: String) =
+      path(language, method(name).flatMap(SharedFunction.of).flatMap(SharedOperations.of))
+    assertEquals(turtle(Python, "pen_up"), Some(Seq("turtle", "penup")))
+    assertEquals(turtle(Java, "right"), Some(Seq("Turtle", "turnRight")))
+    assertEquals(turtle(SnapLanguage, "right"), Some(Seq("turn")))
+    assertEquals(turtle(SnapLanguage, "speed"), None)
+    assertEquals(written(Java, BeIntrinsic.PrintErr), Some(Seq("System", "err", "println")))
+    assertEquals(written(SnapLanguage, BeIntrinsic.Print), Some(Seq("bubble")))
+    assertEquals(written(Java, BeIntrinsic.PrintInline), Some(Seq("System", "out", "print")))
+    assertEquals(written(Java, BeIntrinsic.PrintInlineErr), Some(Seq("System", "err", "print")))
+    assertEquals(written(SnapLanguage, BeIntrinsic.PrintInline), None)
     // Themes the binder reads by name are only written.
-    assert(IntrinsicSpellings.of(Java, Seq("Turtle", "turnRight")).isEmpty)
+    assert(!SharedOperations.spells(Java, Seq("Turtle", "turnRight")))
   }
 
   test("Python calls bind to typed turtle methods under their source aliases") {
@@ -108,7 +113,7 @@ class CanonicalFunctionResolutionSpec extends FunSuite {
 
   test("system printing aliases share a canonical name while user printing definitions remain user-owned") {
     List("print", "println", "System.out.println").foreach { alias =>
-      assert(IntrinsicSpellings.named(alias).get.name eq SystemIntrinsics.print)
+      assert(SharedOperations.named(alias).get.name eq SystemIntrinsics.print)
     }
     val parsed = calls("print(1)\nprintln(2)\nSystem.out.println(3)")
     assert(parsed.forall(_.signature.intrinsic.contains(BeIntrinsic.Print)))

@@ -11,7 +11,8 @@ import it.evadid.vm.conversion.neutral.NeutralStatement as S
 import it.evadid.vm.types.{BeDataType, StringLiteral}
 import it.evadid.vm.state.snap.SnapBlockCatalog
 import it.evadid.core.datastructures.language.AppLanguage
-import it.evadid.vm.conversion.intrinsics.IntrinsicSpellings
+import it.evadid.vm.code.defining.SharedFunction
+import it.evadid.vm.conversion.intrinsics.{OperatorIntrinsics, SharedOperations}
 
 /** A custom block as its calls need it: its function's name (or a module function's path) and which slots take
   * numbers, so an empty number slot is 0 as in Snap.
@@ -147,10 +148,10 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
         val (set, coordinate) = SnapBlockCatalog.RelativeMoves(selector)
         val amount = input(block.inputs.headOption.getOrElse(Literal("")), numeric = true)
         Right(E.Call(Seq(set), Seq(E.Binary(NeutralOperator.Plus, E.Call(Seq(coordinate), Nil), amount))))
-      case selector if IntrinsicSpellings.spells(AppLanguage.SnapLanguage, Seq(selector)) =>
+      case selector if ValueReporters(selector) => Right(reporter(selector, expanded(block.inputs.toList)))
+      case selector if SharedOperations.spells(AppLanguage.SnapLanguage, Seq(selector)) =>
         spelled(selector, block.inputs.toList).getOrElse(unexpected(s"Snap's $selector block has no translation with these inputs."))
       case selector if ListBlocks(selector) => listBlock(selector, expanded(block.inputs.toList))
-      case selector if ValueReporters(selector) => Right(reporter(selector, expanded(block.inputs.toList)))
       case selector => block match {
         case custom: CustomBlockCall => customCall(custom)
         case _ => call(block, selector, block.inputs)
@@ -178,7 +179,7 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
     val arguments = inputs.zipWithIndex.map { (value, index) =>
       input(value, numeric = kinds.lift(index).forall(_ == SnapBlockCatalog.SnapInputKind.Numeric))
     }
-    Option.when(IntrinsicSpellings.meaning(AppLanguage.SnapLanguage, Seq(selector), arguments, Set.empty).nonEmpty)(Right(E.Call(Seq(selector), arguments)))
+    Option.when(SharedOperations.meaning(AppLanguage.SnapLanguage, Seq(selector), arguments, Set.empty).nonEmpty)(Right(E.Call(Seq(selector), arguments)))
   }
 
   /** A custom block's call: the program's own block of that spec. */
@@ -319,11 +320,11 @@ object SnapBlockLowering {
   /** Snap's list blocks: new list, reshape (a list of n copies, a table), item of, replace item, add and length of. */
   private val ListBlocks: Set[String] = Set("reportNewList", "reportReshape", "reportListItem", "doReplaceInList", "doAddToList", "reportListAttribute")
 
-  /** Snap's operator blocks and the shared operators they report, the writer's table read back
-    * ([[SnapControlFlow.OperatorToSnapReporter]]).
-    */
-  private val Reporters: Map[String, NeutralOperator] = SnapControlFlow.OperatorToSnapReporter.toSeq.flatMap((symbol, reporter) =>
-    NeutralOperator.bySymbol(symbol).map(reporter.selector -> _)).toMap
+  /** The shared operator each of Snap's operator blocks reports. */
+  private val Reporters: Map[String, NeutralOperator] = OperatorIntrinsics.operations.flatMap(operation => operation.function match {
+    case SharedFunction.Operator(symbol) => SnapControlFlow.blockOf(operation).zip(NeutralOperator.bySymbol(symbol))
+    case _ => None
+  }).toMap
 
   /** The blocks reporting an operator's value or a truth value. */
   private val ValueReporters: Set[String] = Reporters.keySet ++ Set("reportTrue", "reportFalse", "reportBoolean")

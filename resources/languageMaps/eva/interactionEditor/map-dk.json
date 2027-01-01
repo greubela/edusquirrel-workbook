@@ -479,7 +479,6 @@
   "Message-ReasonTurtleClassConflict": "En egen klasse ved navn Turtle kolliderer med Javas turtle-bibliotek. Omdøb klassen før konverteringen.",
   "Message-ReasonDuplicateJavaFunction": {"template": "Java kan ikke definere funktionen _ to gange med de samme parametre."},
   "Message-ReasonMainClassBesideModule": "En klasse Main ved siden af modulkode har ingen Java-form: Java holder modulet i klassen Main.",
-  "Message-ReasonJavaValueCount": {"template": "_ tager et andet antal værdier i Java."},
   "Message-ReasonNoArduinoForm": {"template": "_ har ingen Arduino C-form."},
   "Message-ReasonArduinoStructs": "Structs understøttes endnu ikke.",
   "Message-ReasonNoJavaForm": {"template": "_ har ingen Java-form."},

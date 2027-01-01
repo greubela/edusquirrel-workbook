@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.binding
 
 import it.evadid.vm.diagnostics.CodeLocation
-import it.evadid.vm.conversion.intrinsics.{CoreLibrary, IntrinsicSpellings}
+import it.evadid.vm.conversion.intrinsics.{CoreLibrary, SharedOperations}
 import it.evadid.vm.types.BeDataType.AnyType
 
 import it.evadid.vm.code.abstractions.BeExpression
@@ -230,7 +230,7 @@ private[conversion] object SymbolTable {
     }
 
     /** A function for a call of `name` that no cached definition answers: the shared function of an intrinsic theme the
-      * binder reads by name ([[IntrinsicSpellings.named]]) unless the source binds `name` itself; one of a library the
+      * binder reads by name ([[SharedOperations.named]]) unless the source binds `name` itself; one of a library the
       * program does not depend on stays the written, undefined name.
       */
     private def newFunction(name: String, arity: Int): BeFunctionSignature = {
@@ -243,11 +243,11 @@ private[conversion] object SymbolTable {
     }
 
     /** The intrinsic a call of `name` binds to by name, from a library the program depends on. */
-    private def libraryNamed(name: String) = IntrinsicSpellings.named(name).filter(_.intrinsic.forall(KnownDependencies.provides(dependencies, _)))
+    private def libraryNamed(name: String) = SharedOperations.named(name).filter(_.intrinsic.forall(KnownDependencies.provides(dependencies, _)))
 
     /** The library a call of `name` would bind to if the program depended on it, when it does not. */
     private def missingLibrary(name: String): Option[BeDependency] = {
-      val intrinsics = IntrinsicSpellings.named(name).flatMap(_.intrinsic) ++ ParseContext.libraryFunctions.get(name).flatMap(_.intrinsic)
+      val intrinsics = SharedOperations.named(name).flatMap(_.intrinsic) ++ ParseContext.libraryFunctions.get(name).flatMap(_.intrinsic)
       intrinsics.find(!KnownDependencies.provides(dependencies, _)).flatMap(KnownDependencies.libraryOf)
     }
 

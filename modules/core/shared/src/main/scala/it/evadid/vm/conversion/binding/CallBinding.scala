@@ -9,7 +9,7 @@ import it.evadid.vm.code.defining.BeFunctionKind.{Method, StaticMethod}
 import it.evadid.vm.code.errors.BeExpressionUnsupported
 import it.evadid.vm.code.usage.{BeClassReference, BeFunctionCall, BeMemberAccess, BeUseValue}
 import it.evadid.vm.conversion.binding.SymbolTable.ParseContext
-import it.evadid.vm.conversion.intrinsics.{CoreLibrary, IntrinsicSpellings, Resolved, TypedUse}
+import it.evadid.vm.conversion.intrinsics.{CoreLibrary, SharedOperations, Resolved, TypedUse}
 import it.evadid.vm.conversion.neutral.NeutralExpression
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
@@ -126,9 +126,9 @@ private[binding] final class CallBinding(language: ProgrammingLanguage, syntax: 
     case Resolved.Rewritten(source) => expression(source)
   }
 
-  /** `use` resolved by its operands' types ([[IntrinsicSpellings.resolve]]), bound; none when nothing resolves it. */
+  /** `use` resolved by its operands' types ([[SharedOperations.resolve]]), bound; none when nothing resolves it. */
   def resolution(use: TypedUse, unsupported: UnsupportedReason => BeExpression): Option[ParseStep[BeExpression]] =
-    IntrinsicSpellings.resolve(language, use).map(applied(_, unsupported))
+    SharedOperations.resolve(language, use).map(applied(_, unsupported))
 
   /** `instance.name(arguments)`. */
   def methodCall(instance: BeExpression, name: String, arguments: List[BeExpression]): ParseStep[BeExpression] =
@@ -175,7 +175,7 @@ private[binding] final class CallBinding(language: ProgrammingLanguage, syntax: 
 
   /** A function a type resolves ([[TypedUse.Function]]: `len`, `index_of`), unless the program declares its own (a
     * library it holds as its own definitions, as Python's `index_of`), else a built-in conversion or the program's or a
-    * library's function. A built-in's name is never the program's own ([[IntrinsicSpellings.reservedNames]]).
+    * library's function. A built-in's name is never the program's own ([[SharedOperations.reservedNames]]).
     */
   private def moduleFunction(name: String, arguments: List[BeExpression]): ParseStep[BeExpression] =
     resolution(TypedUse.Function(name, arguments), BeExpressionUnsupported(s"$name(...)", Some(language), _))

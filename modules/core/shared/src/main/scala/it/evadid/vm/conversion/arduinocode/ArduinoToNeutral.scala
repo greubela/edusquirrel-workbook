@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.arduinocode
 
+import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.conversion.intrinsics.OperatorIntrinsics
 
 import it.evadid.vm.diagnostics.{CodeLocation, UnsupportedReason}
@@ -304,7 +305,7 @@ private final class ArduinoToNeutral(texts: Map[ModuleId, String], program: Prog
   /** The shared operator of a C operator the shared tree holds ([[ArduinoUnsupported]]): `&&`, `||` and `!` are `and`,
     * `or` and `not`.
     */
-  private def shared(symbol: String): NeutralOperator = OperatorIntrinsics.readCFamily(symbol).get
+  private def shared(symbol: String): NeutralOperator = OperatorIntrinsics.read(AppLanguage.ArduinoC, symbol).get
 
   private def width(value: ArduinoExpression[Adjusted], scope: Scope): NumericWidth = widths.of(value, scope.variables)
 

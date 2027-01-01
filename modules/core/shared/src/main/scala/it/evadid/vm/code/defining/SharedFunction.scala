@@ -4,8 +4,8 @@ import upickle.default.ReadWriter
 import upickle.implicits.key
 
 /** What a call means, whatever a language calls it: one operation of a library, a built-in, or an operator. Calls of the
-  * program's own functions mean none. Spellings name it ([[it.evadid.vm.conversion.intrinsics.IntrinsicSpelling]]), and
-  * a program's calls are found by it.
+  * program's own functions mean none. Everything else about an operation is found by it
+  * ([[it.evadid.vm.conversion.intrinsics.SharedOperation]]), and a program's calls are.
   */
 enum SharedFunction derives ReadWriter {
   @key("BuiltIn") case BuiltIn(intrinsic: BeIntrinsic)

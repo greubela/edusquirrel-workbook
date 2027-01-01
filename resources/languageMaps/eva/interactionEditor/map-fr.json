@@ -463,7 +463,6 @@
   "Message-ReasonTurtleClassConflict": "Une classe nommée Turtle entre en conflit avec la bibliothèque turtle de Java. Renomme la classe avant la conversion.",
   "Message-ReasonDuplicateJavaFunction": {"template": "Java ne peut pas définir la fonction _ deux fois avec les mêmes paramètres."},
   "Message-ReasonMainClassBesideModule": "Une classe Main à côté de code de module n'a pas de forme Java : Java garde le module dans la classe Main.",
-  "Message-ReasonJavaValueCount": {"template": "_ prend un autre nombre de valeurs en Java."},
   "Message-ReasonNoArduinoForm": {"template": "_ n'a pas de forme Arduino C."},
   "Message-ReasonArduinoStructs": "Les structs ne sont pas encore prises en charge.",
   "Message-ReasonNoJavaForm": {"template": "_ n'a pas de forme Java."},

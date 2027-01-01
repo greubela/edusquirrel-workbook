@@ -5,7 +5,7 @@ import it.evadid.vm.uml.*
 import it.evadid.vm.code.defining.{BeDependency, SharedFunction}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.Pipelines
-import it.evadid.vm.conversion.intrinsics.IntrinsicSpellings
+import it.evadid.vm.conversion.intrinsics.SharedOperations
 
 /** Read-only boxes of the libraries a program calls, read from each library's API stubs in the language
   * ([[KnownDependencies.api]]) through the same steps as the program's own code, by the language's reading
@@ -26,7 +26,7 @@ private[conversion] object LibraryUmlClasses {
   private def meaning(language: ProgrammingLanguage, library: UmlClassDiagram): Seq[UmlClass] = {
     val held = library.relations.flatMap(relation => relation.role.map(role => (relation.from, role, relation.to)))
 
-    def called(path: String*): Set[SharedFunction] = IntrinsicSpellings.functions(language, path)
+    def called(path: String*): Set[SharedFunction] = SharedOperations.functions(language, path)
 
     def functions(box: UmlClass, member: String): Set[SharedFunction] = {
       val own = Some(called(box.name, member)).filter(_.nonEmpty).getOrElse(called(member))

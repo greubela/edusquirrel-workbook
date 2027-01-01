@@ -1,10 +1,12 @@
 package it.evadid.vm.conversion.intrinsics
 
-import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, Java, Python}
+import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, Java, Python, SnapLanguage}
 import it.evadid.vm.code.defining.BeIntrinsic
+import it.evadid.vm.execution.behaviour.{Behaviour, RuntimeValue}
+import it.evadid.vm.types.BeDataType.{AnyType, Boolean as Truth, Int as Whole, Numeric, String as Text}
 
-/** Conversions between numbers and text: Java's parsing and `String.valueOf`; Python's `int`, `float`, `str` and
-  * `bool` are the shared names, Java's casts are read by its lowering.
+/** Conversions between numbers, text and truth values. Python's names are the shared ones. Java and Arduino C write a
+  * number's conversion as a cast, which their lowerings read, and a text's as the call noted here.
   */
 private[vm] object ConversionIntrinsics extends IntrinsicTheme {
   /** The shared conversion a Java primitive cast means: `(int)` truncates like `int`, `(double)` converts like `float`. */
@@ -14,18 +16,29 @@ private[vm] object ConversionIntrinsics extends IntrinsicTheme {
     case _ => None
   }
 
-  import IntrinsicTheme.shared
+  import IntrinsicTheme.*
+  import SharedOperation.fixed
 
-  /** The shared conversions, which the binder reads by name in every language ([[IntrinsicSpellings.reservedNames]]). */
+  /** The shared conversions, which the binder reads by name in every language ([[SharedOperations.reservedNames]]). */
   val names: Set[String] = Set("int", "float", "str")
+
+  override val operations: Seq[SharedOperation] = Seq(
+    fixed(namedFunction(BeIntrinsic.ToText, "str", "value" -> AnyType)(Text))(
+      Java -> call("String", "valueOf"), Python -> call("str"), ArduinoC -> call("String"), SnapLanguage -> syntax)(
+      Behaviour.Computed(operands => RuntimeValue.Text(operands.allShown.mkString))),
+    fixed(namedFunction(BeIntrinsic.ToInteger, "int", "value" -> AnyType)(Whole))(
+      Java -> call("Integer", "parseInt"), Python -> call("int"), ArduinoC -> syntax, SnapLanguage -> syntax)(
+      Behaviour.Computed(operands => RuntimeValue.Num(operands.number(0) match {
+        case negative if negative < 0 => math.ceil(negative)
+        case value => math.floor(value)
+      }))),
+    fixed(namedFunction(BeIntrinsic.ToNumber, "float", "value" -> AnyType)(Numeric))(
+      Java -> call("Double", "parseDouble"), Python -> call("float"), ArduinoC -> syntax, SnapLanguage -> syntax)(
+      Behaviour.Computed(operands => RuntimeValue.Num(operands.number(0)))),
+    fixed(namedFunction(BeIntrinsic.ToBoolean, "bool", "value" -> AnyType)(Truth))(
+      Java -> syntax, Python -> call("bool"), ArduinoC -> syntax)(Behaviour.Computed(operands => RuntimeValue.truth(operands.values.head.truthy))))
 
   override val unsupported: Seq[UnsupportedCall] =
     Seq(Seq("isinstance"), Seq("type")).map(UnsupportedCall(Python, _)) ++
       Seq(Seq("Integer", "toString"), Seq("Long", "toString"), Seq("Double", "toString")).map(UnsupportedCall(Java, _))
-
-  override val spellings: Seq[IntrinsicSpelling] = Seq(
-    IntrinsicSpelling(Java, Seq("Integer", "parseInt"), None, None, shared(BeIntrinsic.ToInteger)),
-    IntrinsicSpelling(Java, Seq("Double", "parseDouble"), None, None, shared(BeIntrinsic.ToNumber)),
-    IntrinsicSpelling(Java, Seq("String", "valueOf"), None, None, shared(BeIntrinsic.ToText)),
-    IntrinsicSpelling(ArduinoC, Seq("String"), Some(1), None, shared(BeIntrinsic.ToText)))
 }

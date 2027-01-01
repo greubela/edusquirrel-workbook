@@ -1,8 +1,10 @@
 package it.evadid.vm.conversion.intrinsics
 
-import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, Java, ProgrammingLanguage, Python}
-import it.evadid.vm.code.defining.{BeFunctionSignature, BeIntrinsic}
-import it.evadid.vm.modules.ArduinoFunctionality
+import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, Java, Python}
+import it.evadid.vm.code.defining.BeIntrinsic
+import it.evadid.vm.execution.behaviour.{Behaviour, RuntimeValue, WorldOperands, WorldStep}
+import it.evadid.vm.modules.{ArduinoCommand, ArduinoFunctionality, ModuleCommand}
+import it.evadid.vm.modules.ArduinoFunctionality.Kind
 import it.evadid.vm.naming.BeEntityName
 
 /** The Arduino library ([[ArduinoFunctionality.operations]]): Python and Java call an operation as a static method of the
@@ -12,6 +14,9 @@ import it.evadid.vm.naming.BeEntityName
   * ([[ReadIntrinsicCalls]]) and written as a field.
   */
 private[evadid] object ArduinoIntrinsics extends NamedIntrinsicTheme {
+
+  import IntrinsicTheme.{call, field}
+
   private val byAlias: Map[String, NamedIntrinsic] = ArduinoFunctionality.operations.flatMap { operation =>
     val named = NamedIntrinsic(BeEntityName.fromLiteral(operation.name), Some(BeIntrinsic.Arduino), Some(ArduinoFunctionality.method(operation)))
     Seq(s"${ArduinoFunctionality.moduleName}.${operation.name}".toLowerCase, operation.arduino.mkString(".").toLowerCase).map(_ -> named)
@@ -19,22 +24,33 @@ private[evadid] object ArduinoIntrinsics extends NamedIntrinsicTheme {
 
   override def named(written: String): Option[NamedIntrinsic] = byAlias.get(written.trim.toLowerCase)
 
-  /** The library's constants, read as calls of the path as written. */
-  override val fields: Seq[IntrinsicField] = for {
-    operation <- ArduinoFunctionality.operations.filter(_.isConstant)
-    language <- Seq(Python, Java, ArduinoC)
-  } yield IntrinsicField(language, spelling(language, operation), spelling(language, operation))
+  /** A constant is a field in every language, a function a call. */
+  override val operations: Seq[SharedOperation] = ArduinoFunctionality.operations.map { operation =>
+    val qualified = Seq(ArduinoFunctionality.moduleName, operation.name)
+    SharedOperation.fixed(ArduinoFunctionality.method(operation))(Seq(Python -> qualified, Java -> qualified, ArduinoC -> operation.arduino).map(
+      (language, path) => language -> (if operation.isConstant then field(path *) else call(path *))) *)(behaviour(operation))
+  }
 
-  /** How `language` writes the library's constant `definition` (`HIGH`, `Arduino.HIGH`), the path of its field. */
-  def constant(language: ProgrammingLanguage, definition: BeFunctionSignature): Option[String] =
-    ArduinoFunctionality.operation(definition).filter(_.isConstant).map(spelling(language, _).mkString("."))
+  /** A command and a read are recorded, a read with the next value its pin's inputs give ([[ModuleInputs.answer]]); `millis`
+    * answers the delays so far.
+    */
+  private def behaviour(operation: ArduinoFunctionality.Operation): Behaviour = {
+    def earlier(call: WorldOperands) = call.recorded.collect { case ModuleCommand.Arduino(command) => command }
 
-  private def spelling(language: ProgrammingLanguage, operation: ArduinoFunctionality.Operation) =
-    if language == ArduinoC then operation.arduino else Seq(ArduinoFunctionality.moduleName, operation.name)
+    def recorded(call: WorldOperands, answered: Option[Double] = None) =
+      Some(ModuleCommand.Arduino(ArduinoCommand(operation.name, call.operands.numbers, answered)))
 
-  /** The functions' calls; constants are [[fields]], written by each writer. */
-  override val spellings: Seq[IntrinsicSpelling] = ArduinoFunctionality.operations.filterNot(_.isConstant).flatMap { operation =>
-    val meaning = IntrinsicTheme.operation(BeIntrinsic.Arduino, ArduinoFunctionality.moduleName, operation.name)
-    Seq(Python, Java, ArduinoC).map(language => IntrinsicSpelling(language, spelling(language, operation), Some(operation.parameters.size), None, meaning))
+    operation.kind match {
+      case Kind.Constant(value) => Behaviour.Computed(_ => RuntimeValue.Num(value.toDouble))
+      case Kind.Command => Behaviour.InWorld(call => WorldStep(command = recorded(call)))
+      case Kind.Clock => Behaviour.InWorld(call =>
+        WorldStep(RuntimeValue.Num(earlier(call).filter(_.operation == "delay").flatMap(_.arguments.headOption).sum)))
+      case Kind.Read => Behaviour.InWorld { call =>
+        val input = ArduinoFunctionality.input(call.operands.number(0))
+        val read = earlier(call).count(command => command.operation == operation.name && command.arguments.headOption.map(ArduinoFunctionality.input).contains(input))
+        val value = call.inputs.answer(ArduinoFunctionality.moduleName, input, read)
+        WorldStep(RuntimeValue.Num(value), recorded(call, Some(value)))
+      }
+    }
   }
 }

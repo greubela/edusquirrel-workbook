@@ -11,7 +11,7 @@ import it.evadid.vm.conversion.project.ModuleId
 import it.evadid.vm.conversion.layer.{SourceLines, StructureType}
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.conversion.layer.{GenericAstElement, Program}
-import it.evadid.vm.conversion.intrinsics.IntrinsicSpellings
+import it.evadid.vm.conversion.intrinsics.SharedOperations
 import it.evadid.vm.conversion.neutral.{NeutralCollectionOperation, NeutralCountingHead, NeutralExpression, NeutralFunctionKind, NeutralOperator, NeutralParameter, NeutralProgram, NeutralStatement, NeutralType}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
@@ -603,14 +603,14 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
   }
 
   /** The shared operator of a Java operator the shared tree holds ([[JavaUnsupported]]). */
-  private def shared(symbol: String): NeutralOperator = OperatorIntrinsics.readCFamily(symbol).get
+  private def shared(symbol: String): NeutralOperator = OperatorIntrinsics.read(AppLanguage.Java, symbol).get
 
   /** The arguments of a new collection, a collection it copies read as the shared tree reads it (`List.of(1, 2)` is a
     * list literal, `Map.of("a", 1)` a dictionary).
     */
   private def copiedCollection(arguments: Seq[JavaExpression[Adjusted]], scope: Scope): Seq[NeutralExpression] =
     arguments.map(expression(_, scope)).map {
-      case value@E.Call(path, items) => IntrinsicSpellings.meaning(AppLanguage.Java, path, items, facts.classes.toSet).getOrElse(value)
+      case value@E.Call(path, items) => SharedOperations.meaning(AppLanguage.Java, path, items, facts.classes.toSet).getOrElse(value)
       case other => other
     }
 
@@ -726,11 +726,11 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
   private def call(rawPath: Seq[String], arguments: Seq[NeutralExpression], scope: Scope): NeutralExpression = {
     val path = rawPath.mkString(".").stripPrefix("java.lang.").split('.').toSeq
     (path, arguments) match {
-      case (qualifiedPath, _) if IntrinsicSpellings.unsupportedCall(AppLanguage.Java, qualifiedPath).nonEmpty =>
-        E.Unsupported(qualifiedPath.mkString("."), reason = IntrinsicSpellings.unsupportedCall(AppLanguage.Java, qualifiedPath).get)
-      // Built-in and library spellings stay calls; ReadIntrinsicCalls gives them their shared meaning.
-      case (qualifiedPath, _) if IntrinsicSpellings.of(AppLanguage.Java, qualifiedPath).nonEmpty =>
-        if IntrinsicSpellings.meaning(AppLanguage.Java, qualifiedPath, arguments, Set.empty).nonEmpty then E.Call(qualifiedPath, arguments)
+      case (qualifiedPath, _) if SharedOperations.unsupportedCall(AppLanguage.Java, qualifiedPath).nonEmpty =>
+        E.Unsupported(qualifiedPath.mkString("."), reason = SharedOperations.unsupportedCall(AppLanguage.Java, qualifiedPath).get)
+      // Calls of built-ins and libraries stay calls; ReadIntrinsicCalls gives them their shared meaning.
+      case (qualifiedPath, _) if SharedOperations.spells(AppLanguage.Java, qualifiedPath) =>
+        if SharedOperations.meaning(AppLanguage.Java, qualifiedPath, arguments, Set.empty).nonEmpty then E.Call(qualifiedPath, arguments)
         else E.Unsupported(qualifiedPath.mkString("."), reason = UnsupportedReason.SharedArguments)
       // Other java.lang.Math methods have no shared built-in; a plain call would print as an unimported `math.…`.
       case (Seq("Math", name), _) => construct(s"Math.$name(...)")

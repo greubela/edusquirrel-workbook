@@ -479,7 +479,6 @@
   "Message-ReasonTurtleClassConflict": "A user class named Turtle conflicts with the Java turtle library. Rename the class before conversion.",
   "Message-ReasonDuplicateJavaFunction": {"template": "Java cannot define the function _ twice with the same parameters."},
   "Message-ReasonMainClassBesideModule": "A class Main next to module code has no Java form: Java keeps the module in class Main.",
-  "Message-ReasonJavaValueCount": {"template": "_ takes a different number of values in Java."},
   "Message-ReasonNoArduinoForm": {"template": "_ has no Arduino C form."},
   "Message-ReasonArduinoStructs": "Structs are not supported yet.",
   "Message-ReasonNoJavaForm": {"template": "_ has no Java form."},

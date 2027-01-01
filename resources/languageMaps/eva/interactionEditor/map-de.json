@@ -479,7 +479,6 @@
   "Message-ReasonTurtleClassConflict": "Eine eigene Klasse namens Turtle kollidiert mit der Java-Turtle-Bibliothek. Benenne die Klasse vor dem Umwandeln um.",
   "Message-ReasonDuplicateJavaFunction": {"template": "Java kann die Funktion _ nicht zweimal mit denselben Parametern definieren."},
   "Message-ReasonMainClassBesideModule": "Eine Klasse Main neben Modulcode hat keine Java-Form: Java hält das Modul in der Klasse Main.",
-  "Message-ReasonJavaValueCount": {"template": "_ nimmt in Java eine andere Zahl von Werten."},
   "Message-ReasonNoArduinoForm": {"template": "_ hat keine Arduino-C-Form."},
   "Message-ReasonArduinoStructs": "Structs werden noch nicht unterstützt.",
   "Message-ReasonNoJavaForm": {"template": "_ hat keine Java-Form."},

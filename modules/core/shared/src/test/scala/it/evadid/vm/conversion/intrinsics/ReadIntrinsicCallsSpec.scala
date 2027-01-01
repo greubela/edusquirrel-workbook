@@ -53,9 +53,4 @@ class ReadIntrinsicCallsSpec extends FunSuite {
     assertEquals(read(Python, owner, S.Evaluate(E.Call(Seq("math", "pow"), Seq(a, b)))),
       Seq(owner.copy(name = "math_"), S.Evaluate(E.Call(Seq("math_", "pow"), Seq(a, b)))))
   }
-
-  test("only names that no built-in takes shadow a spelling: a library the program holds as its own definitions") {
-    IntrinsicSpellings.themes.flatMap(_.spellings).foreach(spelling =>
-      assert(spelling.shadowedBy.forall(name => !IntrinsicSpellings.reservedNames(spelling.language)(name)), spelling.path))
-  }
 }

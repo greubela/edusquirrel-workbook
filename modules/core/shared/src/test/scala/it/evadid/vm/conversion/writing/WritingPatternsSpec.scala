@@ -9,7 +9,7 @@ import it.evadid.vm.code.errors.BeSingleLineComment
 import it.evadid.vm.conversion.{ProgrammingStateConverter, StateConversion}
 import it.evadid.vm.conversion.layer.PipelineLayer
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.vm.conversion.intrinsics.{CoreLibrary, IntrinsicSpellings}
+import it.evadid.vm.conversion.intrinsics.SharedOperations
 import it.evadid.vm.conversion.pythoncode.PythonWritingPatterns
 import it.evadid.vm.conversion.snapcode.SnapWritingPatterns
 import it.evadid.vm.naming.SourceNames
@@ -150,10 +150,9 @@ class WritingPatternsSpec extends FunSuite {
   }
 
   test("names-kept-apart: every library name the text writers write unqualified is kept apart") {
-    // Libraries a program holds as dependencies (Turtle, fetch_text) are its own definitions.
-    def library(language: ProgrammingLanguage) = IntrinsicSpellings.calls(language).map(_.head).filterNot { name =>
-      KnownDependencies.ofJavaClass(name).nonEmpty ||
-        CoreLibrary.builtinFunctionsByName.get(name).flatMap(_.intrinsic).flatMap(KnownDependencies.libraryOf).nonEmpty
+    // Libraries a program holds as dependencies (Turtle, fetch_text, index_of) are its own definitions.
+    def library(language: ProgrammingLanguage) = SharedOperations.calls(language).map(_.head).filterNot { name =>
+      KnownDependencies.ofJavaClass(name).nonEmpty || KnownDependencies.all.flatMap(_.definition(language)).exists(_.contains(s"def $name("))
     }.toSet
 
     Seq(Java, Python).foreach(language => assertEquals(library(language) -- SourceNames.libraryNames(language), Set.empty[String], language))

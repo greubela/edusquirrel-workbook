@@ -3,7 +3,7 @@ package it.evadid.vm.conversion.pythoncode
 import it.evadid.vm.naming.SourceNames
 import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.core.datastructures.language.AppLanguage.Python
-import it.evadid.vm.conversion.intrinsics.{IntrinsicSpellings, SystemIntrinsics}
+import it.evadid.vm.conversion.intrinsics.{SharedOperations, SystemIntrinsics}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.project.ModuleId
 import it.evadid.vm.conversion.layer.{Origin, Program}
@@ -441,15 +441,15 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
       case PythonKeywordArgument(_, name, value) => Left(name -> value)
       case value => Right(value)
     }
-    val unsupported = Option.unless(ownCallables(path.head))(IntrinsicSpellings.unsupportedCall(Python, path)).flatten
+    val unsupported = Option.unless(ownCallables(path.head))(SharedOperations.unsupportedCall(Python, path)).flatten
     val unsupportedArgument = arguments.iterator.flatMap(_.subtree.collect {
       case value: PythonUnsupportedExpression => value.reason
     }).nextOption()
     if unsupportedArgument.nonEmpty then E.Unsupported(path.mkString("."), reason = unsupportedArgument.get)
     else if unsupported.nonEmpty then E.Unsupported(path.mkString("."), reason = unsupported.get)
     else if path == Seq("max") && arguments.size != 2 || path == Seq("min") && arguments.size != 2 then E.Unsupported(path.head, reason = UnsupportedReason.TwoNumericArguments)
-    else if !ownCallables(path.head) && IntrinsicSpellings.of(Python, path).nonEmpty &&
-      IntrinsicSpellings.meaning(Python, path, positional.map(expression), ownCallables).isEmpty then
+    else if !ownCallables(path.head) && SharedOperations.spells(Python, path) &&
+      SharedOperations.meaning(Python, path, positional.map(expression), ownCallables).isEmpty then
       E.Unsupported(path.mkString("."), reason = UnsupportedReason.SharedArguments)
     else keywords match {
       // Built-in spellings such as `pow(a, b)` and `math.sqrt` stay calls; ReadIntrinsicCalls gives them their meaning.
