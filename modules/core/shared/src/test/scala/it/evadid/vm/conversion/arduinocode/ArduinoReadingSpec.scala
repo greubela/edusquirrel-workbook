@@ -84,6 +84,11 @@ class ArduinoReadingSpec extends FunSuite {
     assert(reasons.size == 1 && reasons.head.contains("reasonarrayitemsneeded"), reasons)
   }
 
+  test("an array of texts starts with empty texts") {
+    val python = BeToPython.script(read("char words[3][10];\n\nvoid setup() {\n    Serial.println(words[0]);\n}\n").bound.program, English)
+    assert(python.contains("words: list[str] = [\"\"] * 3"), python)
+  }
+
   test("a Python program writes as Arduino C, which reads as the same program") {
     val python =
       """def gruss(name: str, mal: int) -> str:

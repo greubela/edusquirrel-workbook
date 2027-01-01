@@ -448,7 +448,7 @@
   "Message-ReasonSetMethod": {"template": "Mengen haben keine Methode _ mit _ Argumenten."},
   "Message-ReasonDictMethod": {"template": "Dictionaries haben keine Methode _ mit _ Argumenten."},
   "Message-ReasonDeleteDictEntries": "Nur Einträge eines Dictionarys können gelöscht werden.",
-  "Message-ReasonIndexLists": "Nur Werte, die bekanntlich Listen, Texte oder Dictionaries sind, können indiziert werden.",
+  "Message-ReasonIndexLists": "Ein Index geht nur bei Werten, die bekanntlich Listen, Texte oder Dictionaries sind. Ändern lassen sich nur Einträge von Listen und Dictionaries.",
   "Message-ReasonIterateCollections": "Nur über Listen, Mengen, Dictionaries und Texte kann iteriert werden.",
   "Message-ReasonContainsCollections": "Nur Werte, die bekanntlich Listen, Mengen oder Dictionaries sind, können Elemente enthalten.",
   "Message-ReasonCopiedCollection": {"template": "Nur Listen, Mengen und Dictionaries können in ein neues _ kopiert werden."},

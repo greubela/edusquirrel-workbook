@@ -448,7 +448,7 @@
   "Message-ReasonSetMethod": {"template": "Mængder har ingen metode _ med _ argumenter."},
   "Message-ReasonDictMethod": {"template": "Ordbøger har ingen metode _ med _ argumenter."},
   "Message-ReasonDeleteDictEntries": "Kun poster i en ordbog kan slettes.",
-  "Message-ReasonIndexLists": "Kun værdier, der vides at være lister, tekster eller ordbøger, kan indekseres.",
+  "Message-ReasonIndexLists": "Kun værdier, der vides at være lister, tekster eller ordbøger, kan indekseres. Kun elementer i lister og ordbøger kan ændres.",
   "Message-ReasonIterateCollections": "Kun lister, mængder, ordbøger og tekster kan gennemløbes.",
   "Message-ReasonContainsCollections": "Kun værdier, der vides at være lister, mængder eller ordbøger, kan indeholde elementer.",
   "Message-ReasonCopiedCollection": {"template": "Kun lister, mængder og ordbøger kan kopieres til en ny _."},

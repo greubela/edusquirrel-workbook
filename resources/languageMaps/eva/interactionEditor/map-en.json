@@ -448,7 +448,7 @@
   "Message-ReasonSetMethod": {"template": "Sets have no method _ with _ arguments."},
   "Message-ReasonDictMethod": {"template": "Dictionaries have no method _ with _ arguments."},
   "Message-ReasonDeleteDictEntries": "Only dictionary entries can be deleted.",
-  "Message-ReasonIndexLists": "Only values known to be lists, texts or dictionaries can be indexed.",
+  "Message-ReasonIndexLists": "Only values known to be lists, texts or dictionaries can be indexed. Only entries of lists and dictionaries can be changed.",
   "Message-ReasonIterateCollections": "Only lists, sets, dictionaries and texts can be iterated.",
   "Message-ReasonContainsCollections": "Only values known to be lists, sets or dictionaries can contain items.",
   "Message-ReasonCopiedCollection": {"template": "Only lists, sets and dictionaries can be copied into a new _."},
