@@ -49,12 +49,9 @@ private[vm] trait NamedIntrinsicTheme extends IntrinsicTheme {
 }
 
 private[intrinsics] object IntrinsicTheme {
-  /** A parameter or result of an operation's signature. */
-  def variable(name: BeEntityName, dataType: BeDataType): BeDefineVariable = BeDefineVariable(name, dataType)
-
   private def signature(name: String => BeEntityName)(intrinsic: BeIntrinsic, function: String, inputs: Seq[(String, BeDataType)], output: BeDataType) =
-    BeFunctionSignature.function(name(function), inputs.map((input, kind) => variable(name(input), kind)).toList,
-      Some(variable(name("result"), output)), Some(intrinsic))
+    BeFunctionSignature.function(name(function), inputs.map((input, kind) => BeDefineVariable(name(input), kind)).toList,
+      Some(BeDefineVariable(name("result"), output)), Some(intrinsic))
 
   /** A built-in whose name only the neutral layer holds (`text_length`). */
   def function(intrinsic: BeIntrinsic, name: String, inputs: (String, BeDataType)*)(output: BeDataType): BeFunctionSignature =

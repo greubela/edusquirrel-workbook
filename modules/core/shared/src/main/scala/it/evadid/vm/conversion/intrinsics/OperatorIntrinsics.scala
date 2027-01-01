@@ -2,7 +2,7 @@ package it.evadid.vm.conversion.intrinsics
 
 import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.defining.{BeFunctionKind, BeFunctionSignature, BeIntrinsic, SharedFunction}
+import it.evadid.vm.code.defining.{BeDefineVariable, BeFunctionKind, BeFunctionSignature, BeIntrinsic, SharedFunction}
 import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralOperator
@@ -22,7 +22,7 @@ private[vm] object OperatorIntrinsics extends IntrinsicTheme {
   import SourceForm.operand
 
   private def signature(symbol: String, operands: (String, BeDataType)*)(result: BeDataType): BeFunctionSignature = {
-    def typed(name: String, dataType: BeDataType) = variable(BeEntityName.fromUniversalNameInParts(name), dataType)
+    def typed(name: String, dataType: BeDataType) = BeDefineVariable(BeEntityName.fromUniversalNameInParts(name), dataType)
 
     BeFunctionSignature(BeFunctionKind.Operator(BeEntityName.fromLiteral(symbol), operands.size - 1), operands.map(typed).toList, Some(typed("result", result)))
   }

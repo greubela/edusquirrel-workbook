@@ -149,10 +149,7 @@ object ListFunctionality {
   }
 
   /** Whether `value` is statically a list. */
-  def isList(value: BeExpression): Boolean = isListType(value.staticInformationExpression.staticType)
-
-  /** Whether `dataType` is a list type. */
-  def isListType(dataType: BeDataType): Boolean = dataType.isInstanceOf[BeDataType.ListType]
+  def isList(value: BeExpression): Boolean = value.staticInformationExpression.staticType.isInstanceOf[BeDataType.ListType]
 
   /** The [[Removal.First]] of `value` from `list`: the removal at `index_of(list, value)`, which [[removal]] reads back. */
   def removingFirst(list: BeExpression, value: BeExpression): BeFunctionCall =
