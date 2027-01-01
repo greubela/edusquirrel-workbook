@@ -51,7 +51,24 @@
   "checkGrades": "Die Notenpunkte 15, 8 und 2 werden als „sehr gut“, „befriedigend“ und „mangelhaft“ ausgegeben.",
   "checkListSum": "Das Programm gibt nur die Summe der Werte einer Liste mit mindestens fünf ganzen Zahlen aus.",
   "checkListProduct": "Das Programm gibt nur das Produkt der Werte einer Liste mit mindestens fünf ganzen Zahlen aus.",
-  "checkStops": "Eine Liste enthält genau die geforderten Haltestellen in der richtigen Reihenfolge.",
+  "checkStops": "Das Programm gibt die Haltestellen der U4 in der richtigen Reihenfolge aus.",
+  "checkPointsInRange": "Bei 16 und -1 Notenpunkten gibt das Programm keine Note aus.",
+  "checkAsksAgain": {
+    "markdown": "Das Programm fragt nach der Ausgabe wieder nach Notenpunkten und endet mit `exit`."
+  },
+  "checkExamPoints": "45 von 60 Punkten ergeben 11 Notenpunkte.",
+  "checkMoreDrinks": {
+    "markdown": "`berechne_preis` kennt den Preis von mindestens sechs Getränken oder Snacks."
+  },
+  "checkOrders": {
+    "markdown": "Nach den Eingaben `cola`, `4` und `exit` hat das Programm den Preis 8 ausgegeben und ist beendet."
+  },
+  "checkStopsExtended": "Das Programm gibt die Liste mit Wittenbergplatz am Ende aus.",
+  "checkStopsSkipped": "Das Programm gibt die Liste ohne Viktoria-Luise-Platz aus.",
+  "checkStopsShortened": "Das Programm gibt die Liste auch ohne Wittenbergplatz aus.",
+  "checkStopsRenamed": "Das Programm gibt die Liste mit Rathaus Partyberg aus.",
+  "checkStopsCounted": "Das Programm gibt die Anzahl 4 aus.",
+  "checkStopsRestored": "Das Programm gibt die Liste mit Viktoria-Luise-Platz an der richtigen Stelle aus.",
   "einstiegTitle": "Vom Assembler-Code zu Python: Ein erster Einstieg",
   "einstiegDescription": {
     "markdown": "Im Bild siehst du Assembler-Code, den du aus Johnny bereits kennen solltest."
@@ -1005,16 +1022,16 @@
   "verzweigungenT3S1Task": "Passe den Code aus der vorherigen Aufgabe so an, dass sichergestellt wird, dass die Eingabe tatsächlich nur eine Zahl zwischen 0 und 15 ist. Lass ansonsten eine Fehlermeldung ausgeben.",
   "verzweigungenT3S1Hint0": "Nutze deine bisherigen Lösungen aus den vorherigen Arbeitsblättern und ergänze diese um eine Verzweigung.",
   "verzweigungenT3S2Task": {
-    "markdown": "Passe den Code aus der vorherigen Aufgabe so an, dass nach der Ausgabe wieder nach der Eingabe gefragt wird. Dies kannst du mit einer `while`-Schleife ermöglichen, die immer wieder ausgeführt wird, bis die Nutzer*innen eine bestimmte Eingabe machen (z. B. `exit`)."
+    "markdown": "Passe den Code aus der vorherigen Aufgabe so an, dass nach der Ausgabe wieder nach der Eingabe gefragt wird. Dies kannst du mit einer `while`-Schleife ermöglichen, die immer wieder ausgeführt wird, bis die Nutzer*innen `exit` eingeben."
   },
   "verzweigungenT3S2Hint0": {
-    "markdown": "Der Schleifenkopf könnte so aussehen: `while True:`"
+    "markdown": "Frag die erste Eingabe vor der Schleife ab. Der Schleifenkopf könnte so aussehen: `while eingabe != \"exit\":`"
   },
   "verzweigungenT3S2Hint1": {
-    "markdown": "Nutze das Schlüsselwort `break`, um die Schleife zu beenden, wenn die Nutzer*innen `exit` eingeben."
+    "markdown": "Frag am Ende der Schleife wieder nach der Eingabe. Wandle sie erst in der Schleife mit `int()` in eine Zahl um, denn `exit` ist keine Zahl."
   },
   "verzweigungenT3S3Task": {
-    "markdown": "*Zusatzaufgabe:* Ergänze das Programm so, dass es zuerst eine Eingabe der maximal erreichbaren BE bzw. Punkte aus einer Klausur abfragt, dann die erreichten BE bzw. Punkte und anschließend anhand dieser Punktzahl die Notenpunkte berechnet. Beim Ausführen werden `60` und `45` eingegeben."
+    "markdown": "*Zusatzaufgabe:* Kopiere dein Programm hierher und ergänze es so, dass es zuerst eine Eingabe der maximal erreichbaren BE bzw. Punkte aus einer Klausur abfragt, dann die erreichten BE bzw. Punkte und anschließend anhand dieser Punktzahl die Notenpunkte berechnet. Beim Ausführen werden `60` und `45` eingegeben."
   },
   "verzweigungenT3S3Hint0": {
     "markdown": "Die Formel zur Berechnung der erreichten Prozentzahl lautet: `(erreichte_punkte / maximale_punkte) * 100`"
@@ -1124,13 +1141,13 @@
   },
   "funktionenT3S2Hint1": "Du kannst die Parameter der neuen Funktion direkt in den Aufruf der alten Funktion übergeben.",
   "funktionenT3S3Task": {
-    "markdown": "*Zusatzaufgabe*: Ergänze den Code so, dass der User durchgehend nach einem Getränk und der Menge gefragt wird, bis er das Programm beendet. Nutze dazu eine Endlosschleife. Gib dem User vor der Eingabe eine Übersicht über alle verfügbaren Getränke. Aufgerufen werden soll die Funktion `zeige_preis`, die du in der vorherigen Aufgabe erstellt hast."
+    "markdown": "*Zusatzaufgabe*: Kopiere dein Programm hierher und ergänze es so, dass der User immer wieder erst nach einem Getränk und dann nach der Menge gefragt wird, bis er `exit` statt eines Getränks eingibt. Nutze dazu eine Schleife. Gib dem User vor der Eingabe eine Übersicht über alle verfügbaren Getränke. Aufgerufen werden soll die Funktion `zeige_preis`, die du in der vorherigen Aufgabe erstellt hast. Beim Ausführen werden `cola`, `4` und `exit` eingegeben."
   },
   "funktionenT3S3Hint0": {
     "markdown": "Nutze eine `while`-Schleife, um den Code immer wieder auszuführen."
   },
   "funktionenT3S3Hint1": {
-    "markdown": "Nutze das Schlüsselwort `break`, um die Schleife zu beenden, wenn der User eine bestimmte Eingabe macht (z. B. `'exit'`)."
+    "markdown": "Die Schleife endet, sobald ihre Bedingung nicht mehr gilt, z. B. `while getraenk != \"exit\":`"
   },
   "funktionenT3S3Hint2": {
     "markdown": "Frag den User mit der `input()`-Funktion nach dem Getränk und der Menge."
@@ -1254,10 +1271,10 @@
   "listenT2S7Hint0": "Überlege, wie in Zeile 10 und Zeile 16 Werte aus der Liste entfernt werden.",
   "listenT3Title": "Den Code verändern",
   "listenT3S0Task": {
-    "markdown": "Erstelle eine Liste mit den Haltestellen auf der [U-Bahn-Linie 4](https://www.bvg.de/de/verbindungen/linienuebersicht/u4) in der korrekten Reihenfolge. Die Liste soll mit der Haltestelle Nollendorfplatz enden."
+    "markdown": "Erstelle eine Liste mit den Haltestellen auf der [U-Bahn-Linie 4](https://www.bvg.de/de/verbindungen/linienuebersicht/u4) in der korrekten Reihenfolge. Die Liste soll mit der Haltestelle Nollendorfplatz enden. Gib die Liste danach mit `print` aus."
   },
-  "listenT3S1Task": "Die Linie wird nun vorübergehend bis zur Haltestelle Wittenbergplatz verlängert. Schreibe Code, der diese Haltestelle an das Ende der Liste anhängt.",
-  "listenT3S2Task": "Die Haltestelle Viktoria-Luise-Platz wird aufgrund von Bauarbeiten vorübergehend übersprungen. Schreibe Code, der diese Haltestelle aus der Liste entfernt.",
+  "listenT3S1Task": "Die Linie wird nun vorübergehend bis zur Haltestelle Wittenbergplatz verlängert. Schreibe Code, der diese Haltestelle an das Ende der Liste anhängt. Gib die Liste danach noch einmal aus und lass die erste Ausgabe stehen.",
+  "listenT3S2Task": "Die Haltestelle Viktoria-Luise-Platz wird aufgrund von Bauarbeiten vorübergehend übersprungen. Schreibe Code, der diese Haltestelle aus der Liste entfernt. Gib die Liste nach jeder Änderung aus, auch in den nächsten Teilaufgaben.",
   "listenT3S3Task": "Die Haltestelle Wittenbergplatz wird wieder aus dem Fahrplan genommen. Schreibe Code, der diese Haltestelle vom Ende der Liste entfernt.",
   "listenT3S4Task": "Die Haltestelle Rathaus Schöneberg wird im Zuge eines Events kurzzeitig in Rathaus Partyberg umbenannt. Schreibe Code, der diese Änderung in der Liste vornimmt.",
   "listenT3S5Task": "Schreibe Code, der die Anzahl der Haltestellen in der Liste ausgibt.",

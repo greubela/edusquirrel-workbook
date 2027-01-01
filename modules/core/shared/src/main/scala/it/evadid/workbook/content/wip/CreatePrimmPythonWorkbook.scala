@@ -12,7 +12,7 @@ import it.evadid.workbook.elements.display.ColumnPanel
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import it.evadid.workbook.interactions.basic.{NumberInteraction, TextInteraction}
 import it.evadid.workbook.interactions.basic.TextInteraction.{ContentForLlmInteraction, LlmHelp, TextCheck}
-import it.evadid.workbook.interactions.programming.{ExercisePreviews, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingGraders}
+import it.evadid.workbook.interactions.programming.{ExercisePreviews, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingExerciseStage, ProgrammingGraders}
 import it.evadid.vm.execution.ModuleInputs
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.vm.types.StringLiteral
@@ -77,19 +77,22 @@ case class CreatePrimmPythonWorkbook(edition: PrimmEdition) extends WorkbookFact
         List.tabulate(sheet.helpers)(index => collapsible(s"${stem}Helper${index}Title", s"${stem}Helper${index}Text")))))
     val program = ExerciseContainer(ElementId(s"$p-box"), key("programTitle"),
       Option.when(sheet.programIntro)(text(s"${stem}ProgramIntro")).toList :+ columns)
-    val tasks = sheet.tasks.zipWithIndex.map((task, index) => taskContainer(sheet, task, index))
+    // One instance for all stages of a program, which share its answer.
+    val shared = sheet.stages.map((program, stages) => program -> editor(sheet, s"primm-$stem-${program.name}", program.start, None,
+      stages.flatMap(_.checks), Nil, program.lines))
+    val tasks = sheet.tasks.zipWithIndex.map((task, index) => taskContainer(sheet, shared, task, index))
     WorkbookSection.titled(ElementId(s"primm-$stem"), key(s"${stem}Title"), introduction +: program +: tasks)
   }
 
-  private def taskContainer(sheet: PrimmSheet, task: PrimmTask, taskIndex: Int): WorkbookElement = {
+  private def taskContainer(sheet: PrimmSheet, shared: Map[PrimmProgram, ProgrammingExercise], task: PrimmTask, taskIndex: Int): WorkbookElement = {
     val t = s"${sheet.stem}T$taskIndex"
     val lead = Option.when(task.description)(text(s"${t}Description")).toList ++
       List.tabulate(task.helpers)(index => collapsible(s"${t}Helper${index}Title", s"${t}Helper${index}Text"))
     ExerciseContainer(ElementId("primm-" + nameFromKey(t)), key(s"${t}Title"), lead ++ task.subtasks.zipWithIndex.flatMap((subtask, index) =>
-      subtaskElements(sheet, s"primm-${sheet.stem}-t$taskIndex-s$index", s"${t}S$index", subtask)))
+      subtaskElements(sheet, shared, s"primm-${sheet.stem}-t$taskIndex-s$index", s"${t}S$index", subtask)))
   }
 
-  private def subtaskElements(sheet: PrimmSheet, id: String, s: String, subtask: PrimmSubtask): List[WorkbookElement] = {
+  private def subtaskElements(sheet: PrimmSheet, shared: Map[PrimmProgram, ProgrammingExercise], id: String, s: String, subtask: PrimmSubtask): List[WorkbookElement] = {
     val task = key(s"${s}Task")
     val hints = Option.when(subtask.phrasing)(key(s"${s}Phrasing")).toList ++ List.tabulate(subtask.hints)(index => key(s"${s}Hint$index")) ++
       subtask.sharedHints.map(key)
@@ -124,6 +127,10 @@ case class CreatePrimmPythonWorkbook(edition: PrimmEdition) extends WorkbookFact
           expected = Some(correct),
           explanations = explained.map(index => index -> key(s"${s}Explanation$index")).toMap, hintCards = hints)
       case PrimmAnswer.Code(start, checks, lines) => taskText :+ editor(sheet, id, start, Some(task), checks, hints, lines)
+      case stage: PrimmAnswer.Stage =>
+        val exercise = shared(stage.program)
+        val checks = sheet.stagesUntil(stage).flatMap(_.checks)
+        taskText :+ ProgrammingExerciseStage(ElementId(id), exercise, task, checks.map(grader(exercise.elementId.text, _).testId), hints)
     }
   }
 
@@ -177,6 +184,9 @@ object CreatePrimmPythonWorkbook {
   /** The hints of every comparison of a run with the prediction made before it. */
   val comparePrediction: Seq[String] = Seq("comparePredictionHint0", "comparePredictionHint1")
 
+  /** What a task starts from that writes a program of its own: nothing but where to write it. */
+  val emptyProgram: String = "# Schreibe hier dein Programm\n"
+
   /** `code` as a program of the course's editors (Python only for now; the programs are language states, so further
     * editor languages need no new content), with the libraries they offer.
     */
@@ -193,10 +203,24 @@ object CreatePrimmPythonWorkbook {
       case _ => false
     }))
 
+    /** The programs several subtasks write on, each with its stages in the order of the tasks. */
+    def stages: Map[PrimmProgram, Seq[PrimmAnswer.Stage]] =
+      tasks.flatMap(_.subtasks).map(_.answer).collect { case stage: PrimmAnswer.Stage => stage }.groupBy(_.program)
+
+    /** `stage` and the stages of its program before it. */
+    def stagesUntil(stage: PrimmAnswer.Stage): Seq[PrimmAnswer.Stage] = {
+      val all = stages(stage.program)
+      all.take(all.indexOf(stage) + 1)
+    }
+
     /** What the sheet's editors show beside the program: the drawing of a turtle program, else what it prints. */
     def preview: ExercisePreviews = if program.contains("import turtle") then ExercisePreviews.FromGraders
     else ExercisePreviews.Listed(Seq(ExercisePreviews.console), Nil)
   }
+
+  /** A program several subtasks write on, one after another, starting from `start`; its runs read `lines`. `name` tells
+    * the programs of a sheet apart. */
+  case class PrimmProgram(name: String, start: String, lines: Seq[String] = Nil)
 
   case class PrimmTask(description: Boolean, helpers: Int, subtasks: Seq[PrimmSubtask])
 
@@ -233,6 +257,9 @@ object CreatePrimmPythonWorkbook {
     /** A programming task in the editor, starting from `start`, checked by `checks`; a task whose result is free (a
       * "similar pattern", random dots) has none. Running the answer reads `lines`, which the task's text names. */
     case Code(start: String, checks: Seq[PrimmCheck] = Nil, lines: Seq[String] = Nil)
+    /** A programming task that continues `program` ([[ProgrammingExerciseStage]]): solved once its `checks` and those of
+      * the program's earlier stages pass, so these must hold of the program in every later stage as well. */
+    case Stage(program: PrimmProgram, checks: Seq[PrimmCheck])
   }
 
   object PrimmAnswer {
@@ -279,9 +306,9 @@ object CreatePrimmPythonWorkbook {
            |assert run_program()["output"].rstrip("\\n") in ${programLists(s"builtins.str($result)", wholeNumbers)}""".stripMargin)
     }
 
-    /** The program holds a list of strings equal to `stops`, whatever its name (`checkStops`). */
-    def holdsStops(stops: Seq[String]): Passes =
-      Passes("stops", s"assert ${programLists("values", s"values == ${stops.map(StringLiteral.quote).mkString("[", ", ", "]")}")}")
+    /** The program prints the list of `stops`, alone or after other words, whatever else it prints (`check<Name>`). */
+    def printsStops(name: String, stops: Seq[String]): Passes =
+      Passes(name, s"assert str(${stops.map(StringLiteral.quote).mkString("[", ", ", "]")}) in run_program()[\"output\"]")
 
     /** A Python list of `element` for each list `values` among the program's globals that meets `condition`; both
       * reach Python's built-in functions as `builtins`, which the learner's names (`sum = 0`, `list = [...]`) may hide.

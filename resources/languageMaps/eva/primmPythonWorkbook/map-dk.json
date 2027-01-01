@@ -51,7 +51,24 @@
   "checkGrades": "Karakterpointene 15, 8 og 2 udskrives som „sehr gut“, „befriedigend“ og „mangelhaft“.",
   "checkListSum": "Programmet udskriver kun summen af værdierne i en liste med mindst fem heltal.",
   "checkListProduct": "Programmet udskriver kun produktet af værdierne i en liste med mindst fem heltal.",
-  "checkStops": "En liste indeholder præcis de krævede stationer i den rigtige rækkefølge.",
+  "checkStops": "Programmet udskriver stationerne på U4 i den rigtige rækkefølge.",
+  "checkPointsInRange": "Ved 16 og -1 karakterpoint udskriver programmet ingen karakter.",
+  "checkAsksAgain": {
+    "markdown": "Programmet spørger igen om karakterpoint efter udskriften og slutter med `exit`."
+  },
+  "checkExamPoints": "45 af 60 point giver 11 karakterpoint.",
+  "checkMoreDrinks": {
+    "markdown": "`berechne_preis` kender prisen på mindst seks drikkevarer eller snacks."
+  },
+  "checkOrders": {
+    "markdown": "Efter indtastningerne `cola`, `4` og `exit` har programmet udskrevet prisen 8 og er slut."
+  },
+  "checkStopsExtended": "Programmet udskriver listen med Wittenbergplatz til sidst.",
+  "checkStopsSkipped": "Programmet udskriver listen uden Viktoria-Luise-Platz.",
+  "checkStopsShortened": "Programmet udskriver listen også uden Wittenbergplatz.",
+  "checkStopsRenamed": "Programmet udskriver listen med Rathaus Partyberg.",
+  "checkStopsCounted": "Programmet udskriver antallet 4.",
+  "checkStopsRestored": "Programmet udskriver listen med Viktoria-Luise-Platz det rigtige sted.",
   "einstiegTitle": "Fra assemblerkode til Python: En første introduktion",
   "einstiegDescription": {
     "markdown": "På billedet ser du assemblerkode, som du allerede burde kende fra Johnny."
@@ -1005,16 +1022,16 @@
   "verzweigungenT3S1Task": "Tilpas koden fra den foregående opgave, så det sikres, at inputtet faktisk kun er et tal mellem 0 og 15. Udskriv ellers en fejlmeddelelse.",
   "verzweigungenT3S1Hint0": "Brug dine løsninger fra de tidligere arbejdsark, og tilføj en forgrening til dem.",
   "verzweigungenT3S2Task": {
-    "markdown": "Tilpas koden fra den foregående opgave, så der igen spørges om input efter udskriften. Det kan du gøre med en `while`-løkke, der udføres igen og igen, indtil brugeren laver et bestemt input (f.eks. `exit`)."
+    "markdown": "Tilpas koden fra den foregående opgave, så der igen spørges om input efter udskriften. Det kan du gøre med en `while`-løkke, der udføres igen og igen, indtil brugeren laver inputtet `exit`."
   },
   "verzweigungenT3S2Hint0": {
-    "markdown": "Løkkehovedet kunne se sådan ud: `while True:`"
+    "markdown": "Spørg om det første input før løkken. Løkkens hoved kunne se sådan ud: `while eingabe != \"exit\":`"
   },
   "verzweigungenT3S2Hint1": {
-    "markdown": "Brug nøgleordet `break` til at afslutte løkken, når brugerne skriver `exit`."
+    "markdown": "Spørg om inputtet igen i slutningen af løkken. Omdan det først til et tal med `int()` inde i løkken, for `exit` er ikke et tal."
   },
   "verzweigungenT3S3Task": {
-    "markdown": "*Ekstraopgave:* Udvid programmet, så det først spørger om det maksimale antal point, der kan opnås i en prøve, derefter om de opnåede point og til sidst beregner karakterpointene ud fra denne pointsum. Når du kører det, indtastes `60` og `45`."
+    "markdown": "*Ekstraopgave:* Kopiér dit program hertil, og udvid det, så det først spørger om det maksimale antal point, der kan opnås i en prøve, derefter om de opnåede point og til sidst beregner karakterpointene ud fra denne pointsum. Når du kører det, indtastes `60` og `45`."
   },
   "verzweigungenT3S3Hint0": {
     "markdown": "Formlen til at beregne den opnåede procentdel er: `(erreichte_punkte / maximale_punkte) * 100`"
@@ -1124,13 +1141,13 @@
   },
   "funktionenT3S2Hint1": "Du kan give den nye funktions parametre direkte videre i kaldet af den gamle funktion.",
   "funktionenT3S3Task": {
-    "markdown": "*Ekstraopgave*: Udvid koden, så brugeren hele tiden bliver spurgt om en drik og mængden, indtil brugeren afslutter programmet. Brug en uendelig løkke til det. Giv brugeren en oversigt over alle tilgængelige drikkevarer før inputtet. Den funktion, der skal kaldes, er `zeige_preis`, som du lavede i den foregående opgave."
+    "markdown": "*Ekstraopgave*: Kopiér dit program hertil, og udvid det, så brugeren igen og igen bliver spurgt om først en drik og så mængden, indtil brugeren indtaster `exit` i stedet for en drik. Brug en løkke til det. Giv brugeren en oversigt over alle tilgængelige drikkevarer før inputtet. Den funktion, der skal kaldes, er `zeige_preis`, som du lavede i den foregående opgave. Når du kører det, indtastes `cola`, `4` og `exit`."
   },
   "funktionenT3S3Hint0": {
     "markdown": "Brug en `while`-løkke til at køre koden igen og igen."
   },
   "funktionenT3S3Hint1": {
-    "markdown": "Brug nøgleordet `break` til at afslutte løkken, når brugeren skriver noget bestemt (f.eks. `'exit'`)."
+    "markdown": "Løkken slutter, så snart dens betingelse ikke længere gælder, f.eks. `while getraenk != \"exit\":`"
   },
   "funktionenT3S3Hint2": {
     "markdown": "Spørg brugeren om drikken og mængden med `input`-funktionen."
@@ -1254,10 +1271,10 @@
   "listenT2S7Hint0": "Overvej, hvordan linje 10 og linje 16 fjerner værdier fra listen.",
   "listenT3Title": "Ændr koden",
   "listenT3S0Task": {
-    "markdown": "Lav en liste med stationerne på [undergrundslinje U4](https://www.bvg.de/de/verbindungen/linienuebersicht/u4) i den korrekte rækkefølge. Listen skal slutte med stationen Nollendorfplatz."
+    "markdown": "Lav en liste med stationerne på [undergrundslinje U4](https://www.bvg.de/de/verbindungen/linienuebersicht/u4) i den korrekte rækkefølge. Listen skal slutte med stationen Nollendorfplatz. Udskriv derefter listen med `print`."
   },
-  "listenT3S1Task": "Linjen forlænges nu midlertidigt til stationen Wittenbergplatz. Skriv kode, der tilføjer denne station i slutningen af listen.",
-  "listenT3S2Task": "Stationen Viktoria-Luise-Platz springes midlertidigt over på grund af byggearbejde. Skriv kode, der fjerner denne station fra listen.",
+  "listenT3S1Task": "Linjen forlænges nu midlertidigt til stationen Wittenbergplatz. Skriv kode, der tilføjer denne station i slutningen af listen. Udskriv derefter listen igen, og behold den første udskrift.",
+  "listenT3S2Task": "Stationen Viktoria-Luise-Platz springes midlertidigt over på grund af byggearbejde. Skriv kode, der fjerner denne station fra listen. Udskriv listen efter hver ændring, også i de næste delopgaver.",
   "listenT3S3Task": "Stationen Wittenbergplatz tages ud af køreplanen igen. Skriv kode, der fjerner denne station fra slutningen af listen.",
   "listenT3S4Task": "I forbindelse med et arrangement omdøbes stationen Rathaus Schöneberg kortvarigt til Rathaus Partyberg. Skriv kode, der foretager denne ændring i listen.",
   "listenT3S5Task": "Skriv kode, der udskriver antallet af stationer i listen.",

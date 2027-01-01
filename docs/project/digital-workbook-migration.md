@@ -117,6 +117,10 @@ structure `PrimmPythonCourse` with the checks of the programming tasks, and the 
   answers ("die zu setzende Farbe", English or Danish answers); choices →
   `contentChoice` with per-option `explanations`; code → Python `ProgrammingExercise`, showing the console beside the
   editor unless it draws, with the editor's AI hints beside Max's hint cards (`ProgrammingGraders.hintCards`).
+- Tasks that continue one program share an editor, as stages with tests of their own (`PrimmAnswer.Stage`,
+  [design](../architecture/programming-exercise-stages.md)); the tests of the list sheet search the output, as the list
+  itself changes from stage to stage. Tasks for a new program start empty or with the values their text gives.
+  A test that gives input lines runs the shared program, which has no `break` yet, so the hints end a loop by its condition.
 - Drawing tasks are shape recreation with colours (`PrimmCheck.Draws`): the line shows the target, which replaces Max's
   picture, and the editor compares the answer with it. Texts give the numbers and colours the target needs. Without a
   target stay drawings at random, and the tasks that change only the labels (`turtle.write`), which are not compared.

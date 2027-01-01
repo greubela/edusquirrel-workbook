@@ -51,7 +51,24 @@
   "checkGrades": "The grade points 15, 8 and 2 are printed as “sehr gut”, “befriedigend” and “mangelhaft”.",
   "checkListSum": "The program prints only the sum of the values of a list of at least five whole numbers.",
   "checkListProduct": "The program prints only the product of the values of a list of at least five whole numbers.",
-  "checkStops": "A list contains exactly the required stops in the right order.",
+  "checkStops": "The program outputs the stops of the U4 in the right order.",
+  "checkPointsInRange": "For 16 and -1 grade points the program outputs no grade.",
+  "checkAsksAgain": {
+    "markdown": "After its output the program asks for grade points again and ends with `exit`."
+  },
+  "checkExamPoints": "45 of 60 points give 11 grade points.",
+  "checkMoreDrinks": {
+    "markdown": "`berechne_preis` knows the price of at least six drinks or snacks."
+  },
+  "checkOrders": {
+    "markdown": "After the inputs `cola`, `4` and `exit` the program has output the price 8 and ended."
+  },
+  "checkStopsExtended": "The program outputs the list with Wittenbergplatz at the end.",
+  "checkStopsSkipped": "The program outputs the list without Viktoria-Luise-Platz.",
+  "checkStopsShortened": "The program outputs the list also without Wittenbergplatz.",
+  "checkStopsRenamed": "The program outputs the list with Rathaus Partyberg.",
+  "checkStopsCounted": "The program outputs the number 4.",
+  "checkStopsRestored": "The program outputs the list with Viktoria-Luise-Platz in the right place.",
   "einstiegTitle": "From assembler code to Python: a first introduction",
   "einstiegDescription": {
     "markdown": "The picture shows assembler code that you should already know from Johnny."
@@ -1005,16 +1022,16 @@
   "verzweigungenT3S1Task": "Adapt the code from the previous task to make sure that the input really is only a number between 0 and 15. Otherwise, output an error message.",
   "verzweigungenT3S1Hint0": "Use your solutions from the previous worksheets and add a branch to them.",
   "verzweigungenT3S2Task": {
-    "markdown": "Adapt the code from the previous task so that it asks for input again after the output. You can do this with a `while` loop that keeps running until the user makes a certain input (e.g. `exit`)."
+    "markdown": "Adapt the code from the previous task so that it asks for input again after the output. You can do this with a `while` loop that keeps running until the user makes the input `exit`."
   },
   "verzweigungenT3S2Hint0": {
-    "markdown": "The loop header could look like this: `while True:`"
+    "markdown": "Ask for the first input before the loop. The loop header could look like this: `while eingabe != \"exit\":`"
   },
   "verzweigungenT3S2Hint1": {
-    "markdown": "Use the keyword `break` to end the loop when the users enter `exit`."
+    "markdown": "Ask for the input again at the end of the loop. Convert it into a number with `int()` only inside the loop, as `exit` is not a number."
   },
   "verzweigungenT3S3Task": {
-    "markdown": "*Extra task:* Extend the program so that it first asks for the maximum achievable points of an exam, then the points achieved, and then calculates the grade points from this score. When you run it, `60` and `45` are entered."
+    "markdown": "*Extra task:* Copy your program here and extend it so that it first asks for the maximum achievable points of an exam, then the points achieved, and then calculates the grade points from this score. When you run it, `60` and `45` are entered."
   },
   "verzweigungenT3S3Hint0": {
     "markdown": "The formula for the percentage reached is: `(erreichte_punkte / maximale_punkte) * 100`"
@@ -1124,13 +1141,13 @@
   },
   "funktionenT3S2Hint1": "You can pass the parameters of the new function straight into the call of the old function.",
   "funktionenT3S3Task": {
-    "markdown": "*Extra task*: Extend the code so that the user is asked for a drink and the quantity again and again until they end the program. Use an endless loop for this. Before the input, give the user an overview of all available drinks. The function to be called is `zeige_preis`, which you created in the previous task."
+    "markdown": "*Extra task*: Copy your program here and extend it so that the user is asked for a drink and then for the quantity again and again until they enter `exit` instead of a drink. Use a loop for this. Before the input, give the user an overview of all available drinks. The function to be called is `zeige_preis`, which you created in the previous task. When you run it, `cola`, `4` and `exit` are entered."
   },
   "funktionenT3S3Hint0": {
     "markdown": "Use a `while` loop to run the code again and again."
   },
   "funktionenT3S3Hint1": {
-    "markdown": "Use the keyword `break` to end the loop when the user makes a certain input (e.g. `'exit'`)."
+    "markdown": "The loop ends as soon as its condition no longer holds, e.g. `while getraenk != \"exit\":`"
   },
   "funktionenT3S3Hint2": {
     "markdown": "Ask the user for the drink and the amount with the `input` function."
@@ -1254,10 +1271,10 @@
   "listenT2S7Hint0": "Think about how lines 10 and 16 remove values from the list.",
   "listenT3Title": "Change the code",
   "listenT3S0Task": {
-    "markdown": "Create a list of the stops on the [underground line U4](https://www.bvg.de/de/verbindungen/linienuebersicht/u4) in the correct order. The list is to end with the stop Nollendorfplatz."
+    "markdown": "Create a list of the stops on the [underground line U4](https://www.bvg.de/de/verbindungen/linienuebersicht/u4) in the correct order. The list is to end with the stop Nollendorfplatz. Then output the list with `print`."
   },
-  "listenT3S1Task": "The line is now temporarily extended to the stop Wittenbergplatz. Write code that appends this stop to the end of the list.",
-  "listenT3S2Task": "The stop Viktoria-Luise-Platz is temporarily skipped because of construction work. Write code that removes this stop from the list.",
+  "listenT3S1Task": "The line is now temporarily extended to the stop Wittenbergplatz. Write code that appends this stop to the end of the list. Then output the list again and keep the first output.",
+  "listenT3S2Task": "The stop Viktoria-Luise-Platz is temporarily skipped because of construction work. Write code that removes this stop from the list. Output the list after each change, also in the next subtasks.",
   "listenT3S3Task": "The stop Wittenbergplatz is taken off the timetable again. Write code that removes this stop from the end of the list.",
   "listenT3S4Task": "For an event, the stop Rathaus Schöneberg is briefly renamed Rathaus Partyberg. Write code that makes this change in the list.",
   "listenT3S5Task": "Write code that outputs the number of stops in the list.",

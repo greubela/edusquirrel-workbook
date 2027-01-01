@@ -84,18 +84,18 @@
     "markdown": "Angiv, hvad funktionen `shift_character()` forventes at returnere med inputværdierne `char = \"H\"` og `shift = 3`."
   },
   "caesarT0S1Option0": "D",
+  "caesarT0S1Option1": "E",
+  "caesarT0S1Option2": "J",
+  "caesarT0S1Option3": "K",
   "caesarT0S1Explanation0": {
     "markdown": "`D` står fire bogstaver før `H`. Se på, om `shift` lægges til eller trækkes fra i linje 4, og hvor mange pladser der forskydes."
   },
-  "caesarT0S1Option1": "E",
   "caesarT0S1Explanation1": {
     "markdown": "`E` står tre bogstaver før `H`. Se på, om `shift` lægges til eller trækkes fra i linje 4."
   },
-  "caesarT0S1Option2": "J",
   "caesarT0S1Explanation2": {
     "markdown": "`J` står to bogstaver efter `H`. Tæl igen, hvor mange pladser der forskydes."
   },
-  "caesarT0S1Option3": "K",
   "caesarT0S1Explanation3": {
     "markdown": "Forskydningen `shift` lægges til Unicode-værdien af tegnet `char`, så `H` (Unicode 72) forskydes med 3 og giver `K` (Unicode 75)."
   },
@@ -118,18 +118,18 @@
     "markdown": "| Datatype | Eksempel |\n| --- | --- |\n| String | `\"Hallo Welt\"` |\n| Char | `'H'` |\n| Integer | `42` |\n| Float | `3.1415` |"
   },
   "caesarT2S0Option0": "Char",
+  "caesarT2S0Option1": "String",
+  "caesarT2S0Option2": "Integer",
+  "caesarT2S0Option3": "Boolean",
   "caesarT2S0Explanation0": {
     "markdown": "Da teksten kan bestå af flere tegn, er datatypen `Char` ikke egnet til den."
   },
-  "caesarT2S0Option1": "String",
   "caesarT2S0Explanation1": {
     "markdown": "Teksten, der skal krypteres, er en tegnstreng og dermed en `String`."
   },
-  "caesarT2S0Option2": "Integer",
   "caesarT2S0Explanation2": {
     "markdown": "Datatypen `Integer` gemmer hele tal. Se efter, hvilken værdi der overføres som `text` i kaldet i linje 17."
   },
-  "caesarT2S0Option3": "Boolean",
   "caesarT2S0Explanation3": {
     "markdown": "Datatypen `Boolean` gemmer kun `True` eller `False`. Se efter, hvilken værdi der overføres som `text` i kaldet i linje 17."
   },
@@ -141,18 +141,18 @@
     "markdown": "| Datatype | Eksempel |\n| --- | --- |\n| String | `\"Hallo Welt\"` |\n| Char | `'H'` |\n| Integer | `42` |\n| Float | `3.1415` |"
   },
   "caesarT2S1Option0": "Integer",
+  "caesarT2S1Option1": "Float",
+  "caesarT2S1Option2": "String",
+  "caesarT2S1Option3": "Char",
   "caesarT2S1Explanation0": {
     "markdown": "Antallet af pladser, bogstaverne forskydes med, er altid et helt tal og dermed en `Integer`."
   },
-  "caesarT2S1Option1": "Float",
   "caesarT2S1Explanation1": {
     "markdown": "En `Float` ville være mulig, men giver ikke mening: der findes ingen \"halve\" bogstaver. Overvej, hvilken slags tal en forskydning med hele bogstaver kræver."
   },
-  "caesarT2S1Option2": "String",
   "caesarT2S1Explanation2": {
     "markdown": "Python kan ikke lægge en tekst til `ord(char)` i linje 4. Se efter, hvilken værdi der sættes som `shift` i linje 16."
   },
-  "caesarT2S1Option3": "Char",
   "caesarT2S1Explanation3": {
     "markdown": "En `Char` er et enkelt tegn. Men `shift` angiver, hvor mange pladser der forskydes. Overvej, hvilken datatype der passer til det."
   },
@@ -166,18 +166,18 @@
     "markdown": "Hvor mange tegn har teksten `text`?"
   },
   "caesarT2S2Option0": "Præcis 10 gange",
+  "caesarT2S2Option1": "Præcis 13 gange",
+  "caesarT2S2Option2": "Lige så mange gange, som teksten har tegn",
+  "caesarT2S2Option3": "Præcis 3 gange",
   "caesarT2S2Explanation0": {
     "markdown": "Løkken `for char in text` kører ikke et fast antal gange. Overvej, hvad antallet af gennemløb afhænger af."
   },
-  "caesarT2S2Option1": "Præcis 13 gange",
   "caesarT2S2Explanation1": {
     "markdown": "Løkken gennemløbes lige så mange gange, som teksten `text` har tegn. Teksten `text` har 13 tegn, så her gennemløbes løkken 13 gange."
   },
-  "caesarT2S2Option2": "Lige så mange gange, som teksten har tegn",
   "caesarT2S2Explanation2": {
     "markdown": "Løkken gennemløbes lige så mange gange, som teksten `text` har tegn. Her er det 13 tegn."
   },
-  "caesarT2S2Option3": "Præcis 3 gange",
   "caesarT2S2Explanation3": {
     "markdown": "`3` er værdien af `shift`, ikke antallet af gennemløb. Overvej, hvad antallet af gennemløb af `for char in text` afhænger af."
   },
@@ -187,18 +187,18 @@
   "caesarT2S3Hint0": "Hvilken værdi overføres som funktionens parameter?",
   "caesarT2S3Hint1": "Hvad hedder den variabel, som resultatet af denne funktion gemmes i?",
   "caesarT2S3Option0": "Fordi denne funktion først omdanner tekstens tegn til store bogstaver.",
+  "caesarT2S3Option1": "Funktionen returnerer tegnet for en Unicode-værdi. Uden den ville der kun blive returneret tal.",
+  "caesarT2S3Option2": "Funktionen er ikke relevant for koden, den kan udelades.",
+  "caesarT2S3Option3": "Funktionen finder et tegns Unicode-værdi. Uden den ville koden ikke fungere, da chars ikke bare kan lægges sammen.",
   "caesarT2S3Explanation0": {
     "markdown": "En anden funktion i linje 3 laver om til store bogstaver. Se på, hvad `ord()` gør med tegnet, og hvorfor det er nødvendigt for additionen i linje 4."
   },
-  "caesarT2S3Option1": "Funktionen returnerer tegnet for en Unicode-værdi. Uden den ville der kun blive returneret tal.",
   "caesarT2S3Explanation1": {
     "markdown": "Denne beskrivelse passer til en anden funktion i koden. Se efter, om `ord()` laver et tegn om til et tal eller et tal om til et tegn."
   },
-  "caesarT2S3Option2": "Funktionen er ikke relevant for koden, den kan udelades.",
   "caesarT2S3Explanation2": {
     "markdown": "Overvej, hvad linje 4 ville lægge sammen uden `ord()`: et bogstav og et tal. Kan Python det?"
   },
-  "caesarT2S3Option3": "Funktionen finder et tegns Unicode-værdi. Uden den ville koden ikke fungere, da chars ikke bare kan lægges sammen.",
   "caesarT2S3Explanation3": {
     "markdown": "Funktionen returnerer for eksempel Unicode-værdien af tegnet `H`, som er 72. Med dette tal kan forskydningen med værdien af `shift` så ske."
   },
@@ -208,18 +208,18 @@
   "caesarT2S4Hint0": "Hvilken værdi overføres som funktionens parameter?",
   "caesarT2S4Hint1": "Hvilken værdi ville blive returneret uden denne funktion?",
   "caesarT2S4Option0": "Funktionen er ikke relevant for koden, den kan udelades.",
+  "caesarT2S4Option1": "Funktionen returnerer det tegn, der hører til Unicode-koden. Uden den ville der kun blive returneret tal.",
+  "caesarT2S4Option2": "Funktionen finder et tegns Unicode-værdi. Uden den ville koden ikke fungere, da chars ikke bare kan lægges sammen.",
+  "caesarT2S4Option3": "Fordi denne funktion først omdanner tekstens tegn til store bogstaver.",
   "caesarT2S4Explanation0": {
     "markdown": "Overvej, hvad linje 5 ville returnere uden `chr()`, og om det stadig er et krypteret bogstav."
   },
-  "caesarT2S4Option1": "Funktionen returnerer det tegn, der hører til Unicode-koden. Uden den ville der kun blive returneret tal.",
   "caesarT2S4Explanation1": {
     "markdown": "Funktionen returnerer for eksempel det tegn, der hører til Unicode-koden 72, altså `H`."
   },
-  "caesarT2S4Option2": "Funktionen finder et tegns Unicode-værdi. Uden den ville koden ikke fungere, da chars ikke bare kan lægges sammen.",
   "caesarT2S4Explanation2": {
     "markdown": "Denne beskrivelse passer til en anden funktion i koden. Se efter, om `chr()` laver et tegn om til et tal eller et tal om til et tegn."
   },
-  "caesarT2S4Option3": "Fordi denne funktion først omdanner tekstens tegn til store bogstaver.",
   "caesarT2S4Explanation3": {
     "markdown": "En anden funktion i linje 3 laver om til store bogstaver. Se på, hvad `chr()` gør med `new_position` i linje 5."
   },
@@ -235,23 +235,23 @@
   "caesarT2S5Option0": {
     "markdown": "Med funktionen `ord(char)` findes Unicode-værdien af tegnet `char`. Unicode-værdien af tegnet `char` mindskes derefter med værdien af `shift`."
   },
-  "caesarT2S5Explanation0": {
-    "markdown": "Operatoren `+` lægger værdien af `shift` til, den trækker den ikke fra."
-  },
   "caesarT2S5Option1": {
     "markdown": "Med funktionen `ord(char)` findes Unicode-værdien af tegnet `char`. Unicode-værdien af tegnet `char` øges derefter med værdien af `shift`."
-  },
-  "caesarT2S5Explanation1": {
-    "markdown": "Øges for eksempel `H` (Unicode 72) med 3, bliver resultatet `K` (Unicode 75)."
   },
   "caesarT2S5Option2": {
     "markdown": "Med funktionen `ord(char)` findes tegnet med Unicode-værdien `char`. På den nye position i `text` indsættes derefter tegnet `shift`."
   },
-  "caesarT2S5Explanation2": {
-    "markdown": "Variablen `shift` er et tal, der angiver, hvor mange pladser bogstaverne skal forskydes. Den indsættes ikke som tegn i teksten."
-  },
   "caesarT2S5Option3": {
     "markdown": "Med funktionen `ord(char)` findes tegnet med Unicode-værdien `char`. Det hidtidige nøgleord udvides derefter med det nyligt forskudte bogstav `shift`."
+  },
+  "caesarT2S5Explanation0": {
+    "markdown": "Operatoren `+` lægger værdien af `shift` til, den trækker den ikke fra."
+  },
+  "caesarT2S5Explanation1": {
+    "markdown": "Øges for eksempel `H` (Unicode 72) med 3, bliver resultatet `K` (Unicode 75)."
+  },
+  "caesarT2S5Explanation2": {
+    "markdown": "Variablen `shift` er et tal, der angiver, hvor mange pladser bogstaverne skal forskydes. Den indsættes ikke som tegn i teksten."
   },
   "caesarT2S5Explanation3": {
     "markdown": "Variablen `shift` er et tal, der angiver, hvor mange pladser bogstaverne skal forskydes. Den indsættes ikke som tegn i teksten."
@@ -262,18 +262,18 @@
   "caesarT2S6Option0": {
     "markdown": "Mellemrum og tegnsætning forskydes også med værdien af `shift` (linje 4)."
   },
+  "caesarT2S6Option1": "Mellemrum og tegnsætning overtages uændret (linje 7).",
+  "caesarT2S6Option2": "Der vises en fejlmeddelelse (linje 7).",
+  "caesarT2S6Option3": "Mellemrum og tegnsætning fjernes fra teksten (linje 3).",
   "caesarT2S6Explanation0": {
     "markdown": "Se på, hvornår linje 4 overhovedet udføres. Det afgør betingelsen i linje 2."
   },
-  "caesarT2S6Option1": "Mellemrum og tegnsætning overtages uændret (linje 7).",
   "caesarT2S6Explanation1": {
     "markdown": "`if`-tjekket i linje 2 undersøger, om tegnet er et bogstav. Hvis ikke (`else`), overtages det uændret i linje 7."
   },
-  "caesarT2S6Option2": "Der vises en fejlmeddelelse (linje 7).",
   "caesarT2S6Explanation2": {
     "markdown": "Koden giver ingen fejlmeddelelse nogen steder. Se på, hvad betingelsen i linje 2 og `else`-grenen gør med disse tegn."
   },
-  "caesarT2S6Option3": "Mellemrum og tegnsætning fjernes fra teksten (linje 3).",
   "caesarT2S6Explanation3": {
     "markdown": "Linje 3 laver bogstaver om til store bogstaver; den fjerner ingen tegn. Se på, hvad `else`-grenen gør med mellemrum og tegnsætning."
   },
@@ -285,18 +285,18 @@
     "markdown": "Se på linje 3, hvor værdien af variablen `char` ændres."
   },
   "caesarT2S7Option0": "Koden er fejlbehæftet og burde give forskellige udskrifter.",
+  "caesarT2S7Option1": "Da små og store bogstaver altid ligger præcis 26 tegn fra hinanden, er udskriften den samme.",
+  "caesarT2S7Option2": "Unicode-koden for store og små bogstaver er den samme, derfor er udskriften den samme.",
+  "caesarT2S7Option3": "Koden omdanner alle tegn til store bogstaver, før den krypterer dem.",
   "caesarT2S7Explanation0": {
     "markdown": "Det ens output er tilsigtet. Se på linje 3, og overvej, hvad der sker med hvert bogstav der."
   },
-  "caesarT2S7Option1": "Da små og store bogstaver altid ligger præcis 26 tegn fra hinanden, er udskriften den samme.",
   "caesarT2S7Explanation1": {
     "markdown": "Store og små bogstaver ligger 32 pladser fra hinanden i Unicode-tabellen, og koden forskyder ikke med den afstand. Se på, hvad der sker i linje 3."
   },
-  "caesarT2S7Option2": "Unicode-koden for store og små bogstaver er den samme, derfor er udskriften den samme.",
   "caesarT2S7Explanation2": {
     "markdown": "Store og små bogstaver har forskellige Unicode-værdier, fx `A` 65 og `a` 97. Se på, hvad koden gør med hvert bogstav i linje 3."
   },
-  "caesarT2S7Option3": "Koden omdanner alle tegn til store bogstaver, før den krypterer dem.",
   "caesarT2S7Explanation3": {
     "markdown": "Med funktionen `upper()` i linje 3 omdanner koden alle tegn til store bogstaver, før de krypteres."
   },
@@ -349,17 +349,16 @@
     "markdown": "Dækker din nye kode også tilfælde, hvor `shift` er meget større end 25?"
   },
   "caesarT3S6Task": {
-    "markdown": "Sæt parametrene `message = 'A'` og `shift = 104`, og kør koden."
+    "markdown": "Sæt parametrene `message = 'A'` og `shift = 104` i dit program, og kør det. Sammenlign resultatet med din forudsigelse."
   },
-  "caesarT3S7Task": "Sammenlign resultatet med din forudsigelse.",
-  "caesarT3S8Task": "Hvis udskriften ikke svarede til din forudsigelse: Ændr koden, så også et tilfælde som i den sidste delopgave kan køres uden problemer.",
-  "caesarT3S8Hint0": {
+  "caesarT3S7Task": "Hvis udskriften ikke svarede til din forudsigelse: Ændr koden, så også et tilfælde som i den sidste delopgave kan køres uden problemer.",
+  "caesarT3S7Hint0": {
     "markdown": "Modulo-operatoren `%` returnerer resten af en division.\n\nEksempel: `31 % 26` giver `5`, fordi 26 går præcis én gang op i 31 med en rest på 5.\n\nPå den måde kan værdier som 27, 52 eller 86 bringes ind i et område mellem 0 og 25."
   },
-  "caesarT3S8Hint1": {
+  "caesarT3S7Hint1": {
     "markdown": "For også at kunne forskyde med værdier større end 25 bør du implementere en såkaldt *wraparound*. Til den har du brug for:\n\n1. Bogstavets position i alfabetet (f.eks. A = 0, B = 1, ..., Z = 25),\n2. En addition af shift-værdien til denne position,\n3. En modulo 26 af resultatet – så du efter Z kan springe tilbage til A.\n4. Til sidst skal du omdanne denne nye værdi tilbage til et bogstav."
   },
-  "caesarT3S8Hint2": {
+  "caesarT3S7Hint2": {
     "markdown": "Du kan gennemføre de nævnte trin med følgende kode:\n\n1. `position = ord(char) - ord('A')`\n2. `position = position + shift`\n3. `position = position % 26`"
   },
   "caesarT4Title": "Udvid koden",
@@ -370,7 +369,7 @@
     "markdown": "Tilføj en funktion `caesar_decrypt` til koden, som dekrypterer en string, der tidligere er krypteret med Cæsar-chifferet. Funktionen skal som hidtil have parametrene `text` og `shift` som input. Brug den eksisterende funktion `shift_character()` uden at ændre den."
   },
   "caesarT4S0Hint0": "Tænk over, hvordan du kan vende forskydningens retning.",
-  "caesarT4S0Hint1": "Kopiér den oprindelige kode eller din version fra “Forbedr koden”. Hvor kan du vende retningen?",
+  "caesarT4S0Hint1": "Editoren indeholder allerede din version fra “Forbedr koden”. Hvor kan du vende retningen?",
   "caesarT4S0Hint2": {
     "markdown": "En mulig tilgang til funktionen (stadig med huller):\n\n```python\ndef caesar_decrypt(text, shift):\n    result = \"\"\n    for char in text:\n        # TODO\n    return result\n```"
   },
@@ -378,7 +377,7 @@
   "caesarT4S1Hint0": "Hvor mange forskydninger skal prøves for at dekryptere teksten?",
   "caesarT4S1Hint1": "Giver det mening at bruge en metode, hvor kun 25 mulige nøgler skal prøves?",
   "caesarT4S2Task": {
-    "markdown": "*(Ekstraopgave)* Skriv en funktion, der prøver alle mulige forskydninger."
+    "markdown": "*(Ekstraopgave)* Skriv en funktion `caesar_all_variants(text)`, der prøver alle mulige forskydninger og udskriver resultaterne."
   },
   "caesarT4S2Hint0": {
     "markdown": "Hvordan kan du køre funktionen `caesar_decrypt()`, som du allerede har implementeret, flere gange med forskellige parametre?"
@@ -511,14 +510,14 @@
     "markdown": "Angiv, hvad funktionen `zeugnis_bewertung()` forventes at returnere, når den køres med værdierne `noten = [1, 2, 1]`."
   },
   "notenT0S1Option0": "🥳",
+  "notenT0S1Option1": "😐",
+  "notenT0S1Option2": "😭",
   "notenT0S1Explanation0": {
     "markdown": "Lægger man værdierne `[1, 2, 1]` sammen, får man `4`. Deler man denne værdi med antallet af værdier, altså `3`, får man `1.33`. Da denne værdi er mindre end `2`, returneres emojien 🥳."
   },
-  "notenT0S1Option1": "😐",
   "notenT0S1Explanation1": {
     "markdown": "😐 kommer kun, når gennemsnittet er større end `2` og højst `4`. Beregn gennemsnittet af `[1, 2, 1]` igen."
   },
-  "notenT0S1Option2": "😭",
   "notenT0S1Explanation2": {
     "markdown": "😭 kommer kun, når gennemsnittet er større end `4`. Beregn gennemsnittet af `[1, 2, 1]` igen."
   },
@@ -532,9 +531,6 @@
   "notenT2S0Task": {
     "markdown": "Angiv, hvor mange gange `for`-løkken i linje 3 gennemløbes."
   },
-  "notenT2S0Explanation": {
-    "markdown": "Løkken gennemløbes lige så mange gange, som der er elementer i arrayet `noten`, her altså fem gange."
-  },
   "notenT2S0Hint0": "Hvilken variabel bruges i løkken?",
   "notenT2S0Hint1": {
     "markdown": "Hvor mange værdier er gemt i variablen `noten`?"
@@ -542,11 +538,11 @@
   "notenT2S0Hint2": {
     "markdown": "Løkken gennemløbes lige så mange gange, som der er elementer i arrayet `noten`."
   },
+  "notenT2S0Explanation": {
+    "markdown": "Løkken gennemløbes lige så mange gange, som der er elementer i arrayet `noten`, her altså fem gange."
+  },
   "notenT2S1Task": {
     "markdown": "Angiv, hvor mange gange `if`-betingelsen i linje 7 gennemløbes."
-  },
-  "notenT2S1Explanation": {
-    "markdown": "`if`-betingelsen gennemløbes kun én gang, da den står uden for løkken."
   },
   "notenT2S1Hint0": {
     "markdown": "Hvor er `if`-betingelsen placeret i koden?"
@@ -557,11 +553,11 @@
   "notenT2S1Hint2": {
     "markdown": "`if`-betingelsen står uden for løkken."
   },
+  "notenT2S1Explanation": {
+    "markdown": "`if`-betingelsen gennemløbes kun én gang, da den står uden for løkken."
+  },
   "notenT2S2Task": {
     "markdown": "Angiv værdien af variablen `gesamt`, efter at løkken er gennemløbet."
-  },
-  "notenT2S2Explanation": {
-    "markdown": "I løkken lægges værdierne `1 + 4 + 3 + 5 + 2` til variablen `gesamt`, hvilket giver værdien `15`."
   },
   "notenT2S2Hint0": {
     "markdown": "Inputværdierne er `noten = [1, 4, 3, 5, 2]`."
@@ -573,6 +569,9 @@
     "markdown": "Hvad sker der i løkken med variablen `gesamt`?"
   },
   "notenT2S2Hint3": "Hvor mange gange gennemløbes løkken?",
+  "notenT2S2Explanation": {
+    "markdown": "I løkken lægges værdierne `1 + 4 + 3 + 5 + 2` til variablen `gesamt`, hvilket giver værdien `15`."
+  },
   "notenT2S3Task": {
     "markdown": "Begrund, hvorfor funktionen `len()` i linje 5 ikke kan udelades."
   },
@@ -599,9 +598,6 @@
   "notenT2S5Task": {
     "markdown": "Angiv, hvor mange `if`-betingelser der tjekkes ved et karaktergennemsnit på `5`."
   },
-  "notenT2S5Explanation": {
-    "markdown": "`if`-betingelsen tjekkes to gange: Én gang for sammenligningen med `2`. Da denne betingelse er falsk, fortsættes der i `else`-delen. Her sker der endnu en sammenligning med `4`."
-  },
   "notenT2S5Hint0": {
     "markdown": "`if`-betingelsen i linje 7 er sand, hvis karaktergennemsnittet er mindre end eller lig med `2`."
   },
@@ -610,6 +606,9 @@
   },
   "notenT2S5Hint2": {
     "markdown": "I `else`-delen tjekkes endnu en `if`-betingelse, der sammenligner karaktergennemsnittet med `4`."
+  },
+  "notenT2S5Explanation": {
+    "markdown": "`if`-betingelsen tjekkes to gange: Én gang for sammenligningen med `2`. Da denne betingelse er falsk, fortsættes der i `else`-delen. Her sker der endnu en sammenligning med `4`."
   },
   "notenT2S6Task": {
     "markdown": "Begrund, om `if`-betingelsen i linje 7 er opfyldt, altså sand, ved et karaktergennemsnit på `2`."
@@ -685,21 +684,18 @@
     "markdown": "Den eneste karakter i listen er `0`. Antallet af karakterer er `1`."
   },
   "notenT3S6Task": {
-    "markdown": "*(Ekstraopgave)* Sæt variablen `noten` til `noten = [0]`, og kør koden."
+    "markdown": "*(Ekstraopgave)* Sæt `noten = [0]` i dit program, og kør det. Sammenlign resultatet med din forudsigelse."
   },
   "notenT3S7Task": {
-    "markdown": "*(Ekstraopgave)* Sammenlign resultatet med din forudsigelse."
+    "markdown": "*(Ekstraopgave)* Omskriv koden, så funktionen `zeugnis_bewertung()` ikke medregner ugyldige karakterer i gennemsnittet. Prøv det med `noten = [2, 2, 0]`."
   },
-  "notenT3S8Task": {
-    "markdown": "*(Ekstraopgave)* Omskriv koden, så funktionen `zeugnis_bewertung()` ikke medregner ugyldige karakterer i gennemsnittet."
-  },
-  "notenT3S8Hint0": "Hvilke karakterer er gyldige?",
-  "notenT3S8Hint1": "Hvor bør du tilføje tjekket for gyldige karakterer?",
-  "notenT3S8Hint2": {
+  "notenT3S7Hint0": "Hvilke karakterer er gyldige?",
+  "notenT3S7Hint1": "Hvor bør du tilføje tjekket for gyldige karakterer?",
+  "notenT3S7Hint2": {
     "markdown": "Du kunne tilføje tjekket for gyldige karakterer inde i løkken, før karakteren lægges til variablen `gesamt`."
   },
-  "notenT3S8Hint3": "Husk, at du også skal trække ugyldige karakterer fra antallet af karakterer for at beregne gennemsnittet korrekt.",
-  "notenT3S8Hint4": {
+  "notenT3S7Hint3": "Husk, at du også skal trække ugyldige karakterer fra antallet af karakterer for at beregne gennemsnittet korrekt.",
+  "notenT3S7Hint4": {
     "markdown": "I følgende kodeudsnit skal du stadig erstatte hvert `X` med det rigtige tal:\n\n```python\nif X <= note <= X:\n    gesamt = gesamt + note\n```"
   },
   "notenT4Title": "Skriv ny kode",
@@ -733,6 +729,9 @@
     "markdown": "Koden definerer funktionen `ausgaben_bewerten`."
   },
   "checkBudget": "Udgifter på 18, 25 og 50 euro giver „Budget eingehalten“, „Budget überschritten“ og „Budget stark überschritten“.",
+  "checkAllShifts": {
+    "markdown": "`caesar_all_variants(\"KHOOR\")` udskriver også `HELLO` blandt varianterne."
+  },
   "shortAnswerCriterion": "Svaret er rigtigt, hvis dets indhold svarer til løsningen. Ordlyd, stavning, store og små bogstaver, artikler, synonymer og sproget (tysk, engelsk eller dansk) er ligegyldige; en hel sætning er lige så rigtig som et enkelt ord. Ved et forkert svar må du ikke afsløre løsningen, men sig, hvor i koden eleven skal se efter igen.",
   "comparePredictionHint0": "Se på din forudsigelse igen, og sammenlign den trin for trin med det, programmet udskriver eller tegner.",
   "comparePredictionHint1": "Hvis resultatet afviger, så find den linje, hvorfra din forudsigelse ikke længere passer, og overvej, hvad den kommando faktisk gør.",
