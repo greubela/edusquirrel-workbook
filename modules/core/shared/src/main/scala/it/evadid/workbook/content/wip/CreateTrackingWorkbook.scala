@@ -1,5 +1,6 @@
 package it.evadid.workbook.content.wip
 
+import it.evadid.workbook.content.SharedHeadings
 import it.evadid.workbook.interactions.basic.NumberInteraction
 import it.evadid.core.datastructures.language.AppLanguage.{Danish, English, German}
 import it.evadid.core.datastructures.language.LanguageConfig
@@ -150,7 +151,7 @@ case class CreateTrackingWorkbook() extends WorkbookFactory {
     val sites = List("domMusiknews", "domSchuhshop", "domApotheke", "domRezeptewelt")
     WorkbookSection.titled(ElementId("tracking-s3"), key("s3Title"), List(
       LabeledWorkbookElement.text(ElementId("tracking-s3-intro-box"), key("introTitle"), key("s3Intro"), StoryLabel),
-      LabeledWorkbookElement.text(ElementId("tracking-s3-example-box"), key("exampleTitle"), key("s3Example"), TermLabel),
+      LabeledWorkbookElement.text(ElementId("tracking-s3-example-box"), SharedHeadings.example, key("s3Example"), TermLabel),
       ExerciseContainer(ElementId("tracking-s3-free-box"), key("s3FreeTitle"), List(
         ContentDisplay.text(ElementId("tracking-s3-free"), key("s3Free")),
         TextInteraction(ElementId("tracking-s3-free-answer")))),
@@ -316,7 +317,7 @@ case class CreateTrackingWorkbook() extends WorkbookFactory {
         ContentDisplay.text(ElementId("tracking-s6-behaviour"), key("s6Behaviour")),
         TextInteraction(ElementId("tracking-s6-behaviour-answer")))),
       measure(1),
-      ExerciseContainer(ElementId("tracking-s6-game-box"), key("s6GameTitle"), List(ContentDisplay.text(ElementId("tracking-s6-game"), key("s6Game")))),
+      ExerciseContainer.text(ElementId("tracking-s6-game"), key("s6GameTitle"), key("s6Game")),
       ExerciseContainer(ElementId("tracking-s6-disadvantage-box"), key("s6DisadvantageTitle"), List(
         ContentDisplay.text(ElementId("tracking-s6-disadvantage"), key("s6Disadvantage")),
         TextInteraction(ElementId("tracking-s6-disadvantage-answer")))),
@@ -348,7 +349,7 @@ case class CreateTrackingWorkbook() extends WorkbookFactory {
       ExerciseContainer(ElementId("tracking-s6-plan-box"), key("s6PlanTitle"), List(
         ContentDisplay.text(ElementId("tracking-s6-plan"), key("s6Plan")),
         TextInteraction(ElementId("tracking-s6-plan-answer")))),
-      ExerciseContainer(ElementId("tracking-s6-extra-box"), key("s6ExtraTitle"), List(ContentDisplay.text(ElementId("tracking-s6-extra"), key("s6Extra")))),
+      ExerciseContainer.text(ElementId("tracking-s6-extra"), key("s6ExtraTitle"), key("s6Extra")),
       ExerciseContainer(ElementId("tracking-s6-terms-box"), key("s6TermsTitle"), List(
         ContentDisplay.text(ElementId("tracking-s6-terms"), key("s6Terms")),
         AssignmentInteraction.matching(ElementId("tracking-s6-terms-matching"), None, (1 to 4).map(i => s"s6Way$i").map(k => WorkbookContent(key(k))), List(WorkbookContent(key("standardisation")), WorkbookContent(key("randomisation")), WorkbookContent(key("standardBrowser")), WorkbookContent(key("reduction"))), Some(List(3, 0, 2, 1))))),

@@ -59,7 +59,7 @@ case class CreateImageRecognitionWorkbook() extends WorkbookFactory {
         ContentDisplay.text(ElementId("image-introduction-tesla-decision"), key("teslaDecision")),
         ContentDisplay.text(ElementId("image-introduction-safe-feeling"), key("safeFeeling")),
         TextInteraction(ElementId("image-introduction-safe-feeling-answer")))),
-      ExerciseContainer(ElementId("image-introduction-cameras-question-box"), SharedHeadings.next, List(ContentDisplay.text(ElementId("image-introduction-cameras-question"), key("camerasQuestion"))))))
+      ExerciseContainer.text(ElementId("image-introduction-cameras-question"), SharedHeadings.next, key("camerasQuestion"))))
   }
 
   private def everyday = {
@@ -85,7 +85,7 @@ case class CreateImageRecognitionWorkbook() extends WorkbookFactory {
         ContentDisplay.text(ElementId("image-everyday-search-errors"), key("searchErrors")),
         ContentDisplay.text(ElementId("image-everyday-error-cause"), key("errorCause")),
         TextInteraction(ElementId("image-everyday-error-cause-answer")))),
-      ExerciseContainer(ElementId("image-everyday-learn-more-box"), SharedHeadings.next, List(ContentDisplay.text(ElementId("image-everyday-learn-more"), key("learnMore"))))))
+      ExerciseContainer.text(ElementId("image-everyday-learn-more"), SharedHeadings.next, key("learnMore"))))
   }
 
   private def thresholdNeuron = {
@@ -93,7 +93,7 @@ case class CreateImageRecognitionWorkbook() extends WorkbookFactory {
     val letters = List("A", "B", "C", "D", "E", "F").map(l => s"label$l")
     val terms = List("inputLayer", "weights", "outputLayer", "neurons", "thresholds", "hiddenLayer")
     WorkbookSection.titled(ElementId("image-threshold-neuron"), key("thresholdNeuronTitle"), List(
-      ExerciseContainer(ElementId("image-threshold-neuron-computers-intro-box"), SharedHeadings.overview, List(ContentDisplay.text(ElementId("image-threshold-neuron-computers-intro"), key("computersIntro")))),
+      ExerciseContainer.text(ElementId("image-threshold-neuron-computers-intro"), SharedHeadings.overview, key("computersIntro")),
       ExerciseContainer(ElementId("image-threshold-neuron-computer-uses-box"), key("computerUsesTitle"), List(
         ContentDisplay.text(ElementId("image-threshold-neuron-computer-uses"), key("computerUses")),
         ContentDisplay.text(ElementId("image-threshold-neuron-computers-image"), key("computersImage")),
@@ -126,7 +126,7 @@ case class CreateImageRecognitionWorkbook() extends WorkbookFactory {
           key("effectAlwaysRight")), multiple = true, expected = Some(List(0, 1))),
         ContentDisplay.text(ElementId("image-threshold-neuron-reflection"), key("reflection")),
         TextInteraction(ElementId("image-neuron-reflection")))),
-      ExerciseContainer(ElementId("image-threshold-neuron-network-summary-box"), SharedHeadings.learned, List(ContentDisplay.text(ElementId("image-threshold-neuron-network-summary"), key("networkSummary"))))))
+      ExerciseContainer.text(ElementId("image-threshold-neuron-network-summary"), SharedHeadings.learned, key("networkSummary"))))
   }
 
   private def binaryPixels = {
@@ -168,7 +168,7 @@ case class CreateImageRecognitionWorkbook() extends WorkbookFactory {
           probes = detectors, presets = digitPresets))),
       ExerciseContainer(ElementId("image-binary-pixels-digit-neurons-box"), key("digitNeuronsTitle"), List(
         ContentDisplay.text(ElementId("image-binary-pixels-digit-neurons"), key("digitNeurons"))) ++ outputDigits.flatMap(digit => List(ContentDisplay.text(ElementId(s"image-binary-pixels-digit-neuron$digit"), key(s"digitNeuron$digit")), digitNeuron(digit)))),
-      ExerciseContainer(ElementId("image-binary-pixels-network-done-box"), SharedHeadings.learned, List(ContentDisplay.text(ElementId("image-binary-pixels-network-done"), key("networkDone"))))))
+      ExerciseContainer.text(ElementId("image-binary-pixels-network-done"), SharedHeadings.learned, key("networkDone"))))
   }
 
   private def generalization = {
