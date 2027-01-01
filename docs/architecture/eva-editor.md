@@ -115,7 +115,7 @@ each:
   `UmlMember.functions`); its last row shows or hides the rest, when that is at least two members (`LibraryMembers`).
   The opened libraries are `UmlDisplayConfig.showUnusedDetails`, saved with the profile. Besides the answer's own
   dependencies, any library the program uses has a box (`UmlClassDiagram.ofProgram`), so `WorkbookHelper` and `Math`
-  appear with their first use. A `SharedFunction` is what every spelling of a command means (`IntrinsicSpellings`), so
+  appear with their first use. A `SharedFunction` is what every notation of a command means (`SharedOperations.functions`), so
   no view resolves names itself. Python's `pow` is read as its operator `**` and counts as no use of `math.pow`;
   Java's `Math.floor` means the whole division, as in `Math.floor(a / b)`, and counts as used beside `Math.floorDiv`.
 - **Green flags:** each [main method](programming-conversions.md#main-methods) has a flag in its diagram row

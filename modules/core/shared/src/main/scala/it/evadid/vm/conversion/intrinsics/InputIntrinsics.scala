@@ -27,7 +27,8 @@ private[vm] object InputIntrinsics extends IntrinsicTheme {
         }
       }),
     SharedOperation.fixed(namedFunction(BeIntrinsic.FetchText, "fetch_text", "url" -> Text)(Text))(
-      Java -> call("Web", "fetchText"), Python -> call("fetch_text"), SnapLanguage -> call("reportURL"))(Behaviour.NotSimulated))
+      Java -> call("Web", "fetchText"), Python -> call("fetch_text"), SnapLanguage -> call("reportURL"))(
+      Behaviour.NotSimulated("A web page cannot be read in advance.")))
 
   /** Python's `input()` asks with an empty prompt. */
   override val patterns: Seq[CallPattern] = Seq(CallPattern(Python, Seq("input"), builtIns(BeIntrinsic.ReadLine), arguments =>

@@ -11,7 +11,7 @@ import it.evadid.vm.conversion.intrinsics.SharedOperations
   * ([[KnownDependencies.api]]) through the same steps as the program's own code, by the language's reading
   * ([[Pipelines.TextReading.libraryDiagram]]): Java's classes, or a Python module's functions. They show the library's
   * real API, members the program does not call included; each member knows what calls of it mean
-  * ([[UmlMember.functions]], by the intrinsic table).
+  * ([[UmlMember.functions]], by [[SharedOperations.functions]]).
   */
 private[conversion] object LibraryUmlClasses {
   def apply(language: ProgrammingLanguage, dependency: BeDependency): Vector[UmlClass] =

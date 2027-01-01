@@ -573,6 +573,7 @@ object BeProgramInterpreter {
         operation.map(_.behaviour) match {
           case Some(Behaviour.Computed(result)) => result(evaluated)
           case Some(Behaviour.ShortCircuit(decidedBy)) => RuntimeValue.truth(evaluated.values.exists(_.truthy == decidedBy) == decidedBy)
+          case Some(Behaviour.NotSimulated(reason)) => throw IllegalArgumentException(reason)
           case _ if isObjectOperation(call) => unsupportedObjectExecution()
           case _ => zero
         }

@@ -21,8 +21,8 @@ enum Behaviour {
   /** It acts on the world outside the program or asks it: console, drawing, board, robot. */
   case InWorld(step: WorldOperands => WorldStep)
 
-  /** The shared runtime cannot run it. */
-  case NotSimulated
+  /** Its value is known only where the program itself runs: the shared runtime stops with the `reason`. */
+  case NotSimulated(reason: String)
 }
 
 /** The evaluated operands of an operation with their static types; `shown` is a value as `print` and `str` show it. */

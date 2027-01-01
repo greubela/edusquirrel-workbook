@@ -91,7 +91,7 @@ private[vm] object SourceForm {
 }
 
 /** How a language writes an operation and what else it reads as it. Where several operations are `written` alike, reading
-  * means the first one in the table ([[SharedOperations]]).
+  * means the first one of [[SharedOperations.themes]].
   */
 private[vm] final case class Notation(written: SourceForm, alsoRead: Seq[SourceForm] = Nil) {
   def forms: Seq[SourceForm] = written +: alsoRead

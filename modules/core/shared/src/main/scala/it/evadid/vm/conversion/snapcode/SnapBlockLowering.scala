@@ -110,7 +110,7 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
           case "neg" => Right(E.Unary(NeutralOperator.Minus, input(operand, numeric = true)))
           // `id of` reports its value: Snap's writer shows a value standing alone in a script with it.
           case "id" => Right(input(operand, numeric = false))
-          // The functions the intrinsic table spells (`sqrt of`, `abs of`).
+          // The built-ins written as blocks (`sqrt of`, `abs of`).
           case other => spelled("reportMonadic", block.inputs.toList).getOrElse(unexpected(s"Snap's '$other of' has no translation."))
         }
         case _ => unexpected("Snap's function reporter needs a chosen function.")
@@ -159,7 +159,7 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
     }
   }
 
-  /** A primitive block the intrinsic table does not spell (`wait`): a call of its selector, which no shared function
+  /** A primitive block no shared operation is written as (`wait`): a call of its selector, which no shared function
     * answers.
     */
   private def call(block: BlockLike, selector: String, inputs: Vector[InputValue]): Either[NeutralStatement, NeutralExpression] = {
@@ -170,7 +170,7 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
     Right(E.Call(Seq(selector), arguments))
   }
 
-  /** A block the intrinsic table spells (`round`, `sqrt of`, `url`) as a call of its selector, its menu choice first,
+  /** A block a shared operation is written as (`round`, `sqrt of`, `url`) as a call of its selector, its menu choice first,
     * which reading gives its shared meaning ([[ReadIntrinsicCalls]]); none where the table has no meaning for it. Slots
     * the catalog knows take their kind; others are numbers where they hold one.
     */

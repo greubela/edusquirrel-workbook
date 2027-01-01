@@ -19,8 +19,7 @@ private[vm] object MathIntrinsics extends IntrinsicTheme {
 
   private def number(result: List[Double] => Double): Behaviour = Behaviour.Computed(operands => RuntimeValue.Num(result(operands.numbers)))
 
-  /** A random value is none the runtime can know before the run. */
-  private val random: Behaviour = Behaviour.Computed(_ => throw IllegalArgumentException("A random number cannot be computed in advance."))
+  private val random: Behaviour = Behaviour.NotSimulated("A random number cannot be computed in advance.")
 
   override val operations: Seq[SharedOperation] = Seq(
     fixed(namedFunction(BeIntrinsic.Absolute, "abs", "value" -> Numeric)(Numeric))(
