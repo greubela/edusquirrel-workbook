@@ -237,7 +237,7 @@
   },
   "s8AssignTitle": "Echte Gesichter zuordnen",
   "s8AssignLead": {
-    "markdown": "In der Datenbank befinden sich von jeder der acht Personen die Wertevektoren von bis zu 40 Bildern. Von jeder Person wird ein weiteres Bild genommen, das nicht in der Datenbank ist, und mithilfe des k-nächste-Nachbarn-Algorithmus einer Person zugeordnet. Die Tabelle zeigt, wie viele der acht Bilder dabei richtig zugeordnet wurden."
+    "markdown": "Da in der LFW-Gesichtsdatenbank jedes Gesicht bereits einer Person zugeordnet ist, erstellen wir jetzt keine Cluster, sondern nehmen an, dass diese bereits existieren.\n\nIn der Datenbank befinden sich von jeder der acht Personen die Wertevektoren von bis zu 40 Bildern. Von jeder Person wird ein weiteres Bild genommen, das nicht in der Datenbank ist, und mithilfe des k-nächste-Nachbarn-Algorithmus einer Person zugeordnet. Die Tabelle zeigt, wie viele der acht Bilder dabei richtig zugeordnet wurden."
   },
   "s8AssignTable": {
     "markdown": "| k | richtig zugeordnet |\n| --- | --- |\n| 1 | 2 von 8 |\n| 3 | 3 von 8 |\n| 5 | 3 von 8 |\n| 9 | 4 von 8 |\n| 15 | 5 von 8 |\n| 25 | 4 von 8 |\n| 50 | 3 von 8 |\n| 100 | 1 von 8 |\n| 300 | 2 von 8 |"
@@ -245,6 +245,10 @@
   "s8ObserveTitle": "Beobachtungen zu k",
   "s8Observe": {
     "markdown": "**Beschreibe**, was du bei verschiedenen Werten für k beobachten kannst. Wie gut funktioniert der Algorithmus?\n\nAchte darauf, bei welchen Werten für k der Algorithmus sehr gut oder schlecht funktioniert."
+  },
+  "s8ReasonsTitle": "Gründe für Fehlzuordnungen",
+  "s8Reasons": {
+    "markdown": "Einer der Hauptgründe dafür, dass der Algorithmus hier nur teilweise gut funktioniert, ist die Wahl der Abstandsfunktion. Der Abstand zwischen den Gattern wurde mithilfe des euklidischen Abstands zwischen jedem Punkt paarweise bestimmt. Eine andere Abstandsfunktion würde die Trefferquote erhöhen, trotzdem würden Fehlzuordnungen passieren. Einer der Hauptgründe dafür ist, dass der verwendete Datensatz verhältnismäßig klein ist und wenig Variation enthält."
   },
   "s9Title": "Gesellschaftliche Reflexion",
   "s9Uses": {

@@ -59,7 +59,7 @@ session with Andre before it is built or changed.
 
 | To-do | Effort |
 | --- | --- |
-| **Step simulator for k-means** (face recognition workbook, chapter 6): replay the algorithm step by step as content, as `NeighbourSteps` does for k-nearest neighbours. | medium |
+| **Step simulator for k-means** (face recognition workbook, chapter 6): replay the algorithm step by step, as the slideshow of k-nearest neighbours does. | medium |
 | **Gradable format of the k-NN programming task** (face recognition workbook, chapter 7): the native edition stores points and labels in two parallel lists and gives the sorting, because the Python reader supports neither mixed lists nor lambdas. Review the expected solution's structure by hand with Andre; larger changes may be needed for a sensible, gradable format. | medium |
 
 ### Interactions that fit the task

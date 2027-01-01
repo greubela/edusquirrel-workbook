@@ -15,7 +15,8 @@ import it.evadid.homepage.webElements.editor.code.eva.program.{PreviewRuns, Prog
 import it.evadid.homepage.control.analysis.ProgramAnalyzer
 import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfigVars.runnerVar
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.basic.ProgramDataPreview
-import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps.{NeighbourStepPanel, RobotStepPanel, SortStepPanel, TurtleStepPanel}
+import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.clustering.NeighbourFigure
+import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps.{RobotStepPanel, SortStepPanel, TurtleStepPanel}
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.{CompareShapePreview, StaticTurtleDrawing, TurtleDrawingScenes, TurtleJsxGraphRenderer}
 import it.evadid.vm.conversion.layer.StructurePath
 import it.evadid.vm.conversion.dependencies.KnownDependencies
@@ -133,7 +134,7 @@ object DerivedContentView {
         grader <- sources.worldGrader.tupled(start.test)
       } yield known(grader.targetWorld(fullInfo.workbookContextInformation))(target =>
         new RobotStepPanel(resolved.state, grader, target, sources.runs(resolved), id => fullInfo.signals.textSignal(id), status).getDomElement())
-      case ContentView.NeighbourSteps(example) => Some(new NeighbourStepPanel(example, name, id => fullInfo.signals.textSignal(id)).getDomElement())
+      case ContentView.Neighbours(example, k) => Some(NeighbourFigure(example, k, name, id => fullInfo.signals.textSignal(id)))
     }
     shown.getOrElse(div(cls := "derived-content--unresolved"))
   }

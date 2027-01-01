@@ -26,7 +26,7 @@ case class PointGroupsInteraction(override val elementId: ElementId, groups: Seq
 
   override def validateState(answer: PointGroupsAnswer): Unit = {
     require(answer.groups.size == points.size, "Stored groups are of other points")
-    require(answer == answer.withCount(answer.count), "Stored points lie in groups that do not exist")
+    require(answer == answer.withCount(answer.count), "There is no such number of groups")
   }
 }
 

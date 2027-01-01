@@ -43,7 +43,7 @@ case object PointGroupsRenderer extends AnswerView.Factory[PointGroupsInteractio
       onClick --> (_ => wanted.set(group)))
 
     def point(at: Point[Double], index: Int): SvgElement = {
-      val group = state.signal.map(_.groups.lift(index).flatten).distinct
+      val group = state.signal.map(_.assigned.lift(index).flatten).distinct
       PointFigure.point(at, group).amend(svg.svgAttr("tabindex", StringAsIsCodec, None) := "0", svg.role := "button",
         svg.svgAttr("aria-label", StringAsIsCodec, None) <-- text(InteractionEditorLabel.PointGroups("Point"), (index + 1).toString).combineWith(group, groupNames, text(InteractionEditorLabel.PointGroups("NoGroup")))
           .map((name, group, names, without) => s"$name: ${group.flatMap(names.lift).getOrElse(without)}"),

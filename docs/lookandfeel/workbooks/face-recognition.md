@@ -23,8 +23,8 @@ stay German. Remaining source content: [migration inventory](../../project/digit
   reason stay ungraded.
 - The areas of the point figure are marked by colouring its points ([groups of points](../point-groups.md)); the number
   of groups set there answers how many people they belong to.
-- The task on the choice of k has the figure of the votes as steps, one neighbour more per step (`NeighbourSteps`). It
-  stands after the votes task, whose answers it shows.
+- The task on the choice of k has the figure of the votes as a slideshow, a slide for each k from 1 to 7. They show
+  blue, a tie and red in turn, and blue again for 7. It stands after the votes task, whose answers it shows.
 - The source of "9 von 10 Fällen" is unknown, so the text states it as an assumption, not as a result.
 - The three press photos of failed recognitions are links to their sources, not pictures. The LFW portraits are shown
   as in the original.
@@ -33,8 +33,8 @@ stay German. Remaining source content: [migration inventory](../../project/digit
   `reihenfolge_nach_abstand`, which returns the points' numbers (why: `CreateFaceRecognitionWorkbook.startingProgram`).
   The extra task on ties is a free-text answer.
 - In the chapter on real image data, the five failed grids are pictures of each image beside its grid, as
-  `Zeig_Bild_und_Gatter` showed them. Running k-nearest neighbours on the LFW vectors (`test(k)`) is a fixed
-  table of hits for several k, since running it needs numpy and the face data in the browser. The hits are computed from
+  `Zeig_Bild_und_Gatter` showed them. A fixed table shows the hits of k-nearest neighbours on the
+  LFW vectors (`test(k)`) for several k; the algorithm is not run, which would need numpy and the face data in the browser. The hits are computed from
   the original's vectors: the first 40 pictures of each person are the database (308 usable vectors), picture 54 of
   each is assigned by Euclidean distance, and a tie goes to the colour of the nearest neighbour.
 - Clear spelling and grammar slips of the original are corrected in all languages.

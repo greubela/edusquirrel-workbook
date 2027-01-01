@@ -237,7 +237,7 @@
   },
   "s8AssignTitle": "Assigning real faces",
   "s8AssignLead": {
-    "markdown": "The database holds the value vectors of up to 40 pictures of each of the eight people. One further picture of each person, which is not in the database, is assigned to a person with the k-nearest-neighbours algorithm. The table shows how many of the eight pictures were assigned correctly."
+    "markdown": "As every face in the LFW face database is already assigned to a person, we do not create clusters now but assume that they already exist.\n\nThe database holds the value vectors of up to 40 pictures of each of the eight people. One further picture of each person, which is not in the database, is assigned to a person with the k-nearest-neighbours algorithm. The table shows how many of the eight pictures were assigned correctly."
   },
   "s8AssignTable": {
     "markdown": "| k | assigned correctly |\n| --- | --- |\n| 1 | 2 of 8 |\n| 3 | 3 of 8 |\n| 5 | 3 of 8 |\n| 9 | 4 of 8 |\n| 15 | 5 of 8 |\n| 25 | 4 of 8 |\n| 50 | 3 of 8 |\n| 100 | 1 of 8 |\n| 300 | 2 of 8 |"
@@ -245,6 +245,10 @@
   "s8ObserveTitle": "Observations about k",
   "s8Observe": {
     "markdown": "**Describe** what you can observe for different values of k. How well does the algorithm work?\n\nLook at which values of k the algorithm works very well or badly for."
+  },
+  "s8ReasonsTitle": "Reasons for wrong assignments",
+  "s8Reasons": {
+    "markdown": "One of the main reasons why the algorithm works only partly well here is the choice of the distance function. The distance between the grids was determined with the Euclidean distance between each pair of points. Another distance function would raise the hit rate, yet wrong assignments would still happen. One of the main reasons for this is that the data set used is relatively small and contains little variation."
   },
   "s9Title": "Reflecting on society",
   "s9Uses": {
