@@ -154,6 +154,7 @@
   "s6Intro": {
     "markdown": "To be able to recognize the face of John Doe, we need a database that already contains pictures of John Doe; otherwise this person is completely unknown to us. The question is: “How do we create such a database?”\n\nWe consider two options:\n\n- We fill the database with unknown faces and try to find out which pictures belong together.\n- We fill the database with faces whose names we know."
   },
+  "s6KMeansTitle": "The k-means algorithm",
   "s6AdvancedTitle": "For advanced learners (can be skipped)",
   "s6KMeans": {
     "markdown": "One example of how to determine which pictures belong together is the algorithm visualized below, known as the k-means algorithm. It divides a set of data points into a given number of clusters. In doing so, it iteratively estimates the means (centre points) of the clusters and assigns the data points to the clusters by their distance."
