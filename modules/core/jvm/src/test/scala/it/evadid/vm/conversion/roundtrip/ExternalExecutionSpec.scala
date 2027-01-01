@@ -144,7 +144,7 @@ class ExternalExecutionSpec extends FunSuite {
     */
   private def withLibraries(source: String, libraries: Set[BeDependency], language: ProgrammingLanguage): String =
     if language != Java then source
-    else (source +: libraries.toSeq.flatMap(_.definition(Java)).filterNot(source.contains)).mkString("\n\n")
+    else (source +: libraries.toSeq.flatMap(_.delivered(Java)).map(_.text).filterNot(source.contains)).mkString("\n\n")
 
   private final case class Run(example: RoundTripCase, origin: ProgrammingLanguage, problems: Seq[String])
 

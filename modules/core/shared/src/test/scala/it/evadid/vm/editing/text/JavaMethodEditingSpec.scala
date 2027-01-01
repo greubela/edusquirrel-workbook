@@ -62,7 +62,7 @@ class JavaMethodEditingSpec extends FunSuite {
 
   test("a library class is not listed as a student class, even an older or edited copy") {
     // A downloaded project holds the library class; pasted back, it is the library, recognized by its name.
-    val source = ProgrammingState.fromRaw("forward(10)", AppLanguage.Python).toJavaCode + "\n\n" + (KnownDependencies.turtle.definition(AppLanguage.Java).get)
+    val source = ProgrammingState.fromRaw("forward(10)", AppLanguage.Python).toJavaCode + "\n\n" + (KnownDependencies.turtle.delivered(AppLanguage.Java).head.text)
     assert(source.contains("class Turtle {"), source)
     assertEquals(JavaMethodEditing.discover(source).map(_.name), Vector("Main"))
     val edited = source.replace("move(distance);", "move(2 * distance);")

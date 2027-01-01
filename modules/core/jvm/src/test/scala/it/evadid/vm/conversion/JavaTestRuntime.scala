@@ -19,7 +19,7 @@ object JavaTestRuntime {
   def withLibraries(code: String): String = {
     val program = ProgramFixtures.java(code)
       .toBeExpression.expression
-    val libraries = KnownDependencies.definitionsFor(program, AppLanguage.Java)
+    val libraries = KnownDependencies.requiredBy(program).flatMap(_.delivered(AppLanguage.Java)).map(_.text)
       .filterNot(library => code.contains(library.trim))
     (code +: libraries).mkString("\n\n")
   }

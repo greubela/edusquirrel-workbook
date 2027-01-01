@@ -261,7 +261,7 @@ private[vm] object BeToJava {
         text -> after.copy(repeatDepth = scope.repeatDepth)
       case loop: BeFor => countingLoop(loop, scope)
       case loop: BeForEach => forEach(loop, scope)
-      case dependency: BeDependency => dependency.definition(Java).getOrElse("") -> scope
+      case dependency: BeDependency => dependency.delivered(Java).map(_.text.trim).mkString("\n\n") -> scope
       case function: BeDefineFunction => this.function(function, scope)
       case owner: BeDefineClass => defineClass(owner, scope)
       case variable: BeDefineVariable => variableLine(variable, scope) -> scope.declaring(javaName(variable))

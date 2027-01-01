@@ -241,7 +241,7 @@ private[conversion] object ProjectLayout {
       val turtleCalls = own.flatMap((_, text) => turtleCall.findAllMatchIn(text).map(_.group(1))).toSet
       val expression = Try(structured.toBeExpression.expression).orElse(Try(program.toBeExpression.expression)).toOption
       val libraries = expression.toVector.flatMap(KnownDependencies.requiredBy).flatMap { dependency =>
-        val source = if dependency == KnownDependencies.turtle then Some(JavaTurtleLibrary.exportSource(turtleCalls)) else dependency.definition(Java)
+        val source = if dependency == KnownDependencies.turtle then Some(JavaTurtleLibrary.exportSource(turtleCalls)) else dependency.delivered(Java).map(_.text).headOption
         // A class of the program never has a library's name: reading makes it that library (KnownDependencies.ofJavaClass).
         KnownDependencies.javaClass(dependency).zip(source).map((name, text) => (dependency, name, text.trim + "\n"))
       }

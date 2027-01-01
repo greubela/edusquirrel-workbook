@@ -1,7 +1,7 @@
 package it.evadid.vm.code.abstractions
 
 import it.evadid.vm.code.controlStructures.*
-import it.evadid.vm.code.defining.{BeDefineAttribute, BeDefineClass, BeDefineFunction, BeDefineVariable, BeDependency, BeUnknownDependency}
+import it.evadid.vm.code.defining.{BeDefineAttribute, BeDefineClass, BeDefineFunction, BeDefineVariable, BeDependency, BeUnknownDependency, LibraryFile}
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment}
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.tree.*
@@ -44,12 +44,12 @@ object BeExpression {
   private[vm] given ReadWriter[BeDefineVariable] = macroRW
 
   // Hand-written: maps are written in one order, for the answer's fingerprint (DefaultSerializer.canonicalMap): a call's
-  // arguments by parameter, a library's definitions by language.
+  // arguments by parameter, a library's files by language.
   private given callArguments: ReadWriter[Map[BeDefineVariable, BeExpression]] =
     DefaultSerializer.canonicalMap(readwriter[BeDefineVariable], rw)
 
-  private given libraryDefinitions: ReadWriter[Map[AppLanguage.ProgrammingLanguage, String]] =
-    DefaultSerializer.canonicalMap(readwriter[AppLanguage.ProgrammingLanguage], readwriter[String])
+  private given libraryFiles: ReadWriter[Map[AppLanguage.ProgrammingLanguage, Seq[LibraryFile]]] =
+    DefaultSerializer.canonicalMap(readwriter[AppLanguage.ProgrammingLanguage], readwriter[Seq[LibraryFile]])
 
 
   // BeExpression is open, so its case-class codecs have no automatic sealed

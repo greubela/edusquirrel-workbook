@@ -96,13 +96,13 @@ object ExecutionRecording {
     */
   private[vm] lazy val arduino: String = {
     val name = ArduinoFunctionality.moduleName
-    val constants = ArduinoFunctionality.operations.collect { case Operation(constant, _, _, Kind.Constant(value)) => s"    $constant = $value" }
+    val constants = ArduinoFunctionality.operations.collect { case Operation(constant, _, Kind.Constant(value)) => s"    $constant = $value" }
     val pins = ujson.Obj.from(ArduinoFunctionality.operations.collect {
-      case Operation(pin, _, _, Kind.Constant(value)) if pin.matches("A[0-9]") => value.toString -> ujson.Str(pin)
+      case Operation(pin, _, Kind.Constant(value)) if pin.matches("A[0-9]") => value.toString -> ujson.Str(pin)
     }).render()
     val methods = ArduinoFunctionality.operations.filterNot(_.isConstant).map { operation =>
-      val parameters = operation.parameters.mkString(", ")
-      val arguments = operation.parameters.map(_ + ", ").mkString
+      val parameters = ArduinoFunctionality.method(operation).inputs.map(_.name.universalInterpretation())
+      val arguments = parameters.map(_ + ", ").mkString
       val body = operation.kind match {
         case Kind.Command if operation.name == "delay" =>
           s"""$record("${arduinoCall(operation.name)}", ($arguments), {})
@@ -110,12 +110,12 @@ object ExecutionRecording {
         case Kind.Command => s"""$record("${arduinoCall(operation.name)}", ($arguments), {})"""
         case Kind.Clock => "return state[\"clock\"]"
         case _ =>
-          s"""value = read("${operation.name}", ${operation.parameters.head})
+          s"""value = read("${operation.name}", ${parameters.head})
              |        $record("${arduinoCall(operation.name)}", ($arguments), {"answered": value})
              |        return value""".stripMargin
       }
       s"""    @staticmethod
-         |    def ${operation.name}($parameters):
+         |    def ${operation.name}(${parameters.mkString(", ")}):
          |        $body""".stripMargin
     }
     s"""def _eva_arduino():

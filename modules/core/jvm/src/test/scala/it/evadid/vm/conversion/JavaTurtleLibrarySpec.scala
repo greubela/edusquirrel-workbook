@@ -1,6 +1,7 @@
 package it.evadid.vm.conversion
 
-import it.evadid.vm.conversion.dependencies.JavaTurtleLibrary
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
 
 import it.evadid.vm.execution.turtle.TurtleOperations
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
@@ -72,7 +73,7 @@ class JavaTurtleLibrarySpec extends FunSuite {
       |    Turtle.speed(7);
       |  }
       |}
-      |""".stripMargin + JavaTurtleLibrary.source
+      |""".stripMargin + KnownDependencies.turtle.delivered(Java).head.text
 
   /** Every program's Java, by its Python source, compiled in one run. */
   private lazy val compiled = JavaTestRuntime.Batch(
@@ -101,9 +102,9 @@ class JavaTurtleLibrarySpec extends FunSuite {
   }
 
   test("the library declares exactly the Java names the printer calls") {
-    val source = JavaTurtleLibrary.source
+    val source = KnownDependencies.turtle.delivered(Java).head.text
     TurtleOperations.turtleClass.methods.foreach { method =>
-      val name = JavaTurtleLibrary.methodName(method.signature)
+      val name = TurtleIntrinsics.javaName(TurtleOperations.operationOf(method.signature))
       assert(source.contains(s"public static void $name(") || source.contains(s"public static double $name("), name)
     }
     assert(!source.contains("public static void left(") && !source.contains("public static void goto("),

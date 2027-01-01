@@ -38,7 +38,7 @@ class DependencySpec extends FunSuite {
     val converted = python.toJavaCode
     assert(!converted.contains("class Turtle"), "the converted program names the library as a dependency only: " + converted)
     assert(python.toJavaState.availableDependencies.contains(KnownDependencies.turtle))
-    val java = converted + "\n\n" + KnownDependencies.turtle.definition(Java).get
+    val java = converted + "\n\n" + KnownDependencies.turtle.delivered(Java).head.text
     assert(java.contains("public static void forward(double distance)"), java)
     assertEquals(KnownDependencies.requiredBy(python.toBeExpression.expression), Seq(KnownDependencies.turtle))
     val fromJava = ProgramFixtures.java(java)
@@ -60,11 +60,11 @@ class DependencySpec extends FunSuite {
 
   test("a library class in Java text (an answer saved before, a pasted download) becomes a dependency, also an older or edited copy") {
     val program = "class Main {\n    public static void main(String[] args) {\n        Turtle.forward(10);\n    }\n}"
-    val state = ProgramFixtures.java(program + "\n\n" + KnownDependencies.turtle.definition(Java).get)
+    val state = ProgramFixtures.java(program + "\n\n" + KnownDependencies.turtle.delivered(Java).head.text)
     assertEquals(state.toString, program)
     assert(state.availableDependencies.contains(KnownDependencies.turtle))
     val edited = ProgramFixtures.java(program + "\n\n" +
-      KnownDependencies.turtle.definition(Java).get.replace("move(distance);", "move(2 * distance);"))
+      KnownDependencies.turtle.delivered(Java).head.text.replace("move(distance);", "move(2 * distance);"))
     assertEquals(edited.toString, program, "a class is its library's by name: the current library replaces it")
     assert(edited.availableDependencies.contains(KnownDependencies.turtle))
   }
@@ -75,7 +75,7 @@ class DependencySpec extends FunSuite {
     Seq("setPosition(10, 20)", "setHeading(90)", "penSize(2)", "setX(5)", "setY(Turtle.getX() + Turtle.getY())", "hideTurtle()", "showTurtle()", "penUp()", "turnLeft(10)")
       .foreach(call => assert(java.contains(s"Turtle.$call;"), java))
     assert(!java.contains("goto"), java)
-    val methods = raw"public static \w+ (\w+)\(".r.findAllMatchIn(KnownDependencies.turtle.definition(Java).get).map(_.group(1)).toSet
+    val methods = raw"public static \w+ (\w+)\(".r.findAllMatchIn(KnownDependencies.turtle.delivered(Java).head.text).map(_.group(1)).toSet
     Seq("setheading", "pensize", "setx", "sety", "xcor", "ycor", "hideturtle", "showturtle").foreach(name => assert(!methods.contains(name), methods))
     val back = ProgramFixtures.java(java).toPythonCode
     Seq("goto(10, 20)", "setheading(90)", "pensize(2)", "setx(5)", "sety(turtle.xcor() + turtle.ycor())", "hideturtle()", "showturtle()").foreach(call => assert(back.contains(call), back))
@@ -83,7 +83,7 @@ class DependencySpec extends FunSuite {
 
   test("the Java parser treats the generated Turtle class as its library, keeping program offsets") {
     val python = ProgramFixtures.python("for _ in range(4):\n    forward(25)\n    right(90)\n")
-    val java = python.toJavaCode + "\n\n" + KnownDependencies.turtle.definition(Java).get
+    val java = python.toJavaCode + "\n\n" + KnownDependencies.turtle.delivered(Java).head.text
     val execution = ProgramFixtures.java(java).toBeExpression.startupRun
     assert(execution.completed, execution.status)
     assertEquals(execution.moduleCommands(BeModules.Turtle).map(command => command.name.universalInterpretation() -> command.args),
@@ -110,7 +110,7 @@ class DependencySpec extends FunSuite {
     assertEquals(userDefinitions(ProgramFixtures.python(printedPython)), Set.empty[String], "the helper is library code")
     val java = python.toJavaCode
     assert(!java.contains("class Web") && java.contains("Web.fetchText(\"https://example.org\")"), java)
-    assert(python.toJavaState.availableDependencies.exists(dependency => dependency.definition(Java).exists(_.contains("class Web {"))),
+    assert(python.toJavaState.availableDependencies.exists(dependency => dependency.delivered(Java).exists(_.text.contains("class Web {"))),
       "the helper class is the program's dependency")
     assert(java.contains("System.out.println(page);"), java)
     // Main's start is global code, also when the text is read raw.

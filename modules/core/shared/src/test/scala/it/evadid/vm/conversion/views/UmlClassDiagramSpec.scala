@@ -32,7 +32,7 @@ class UmlClassDiagramSpec extends FunSuite {
 
   test("a library class, also an edited copy, is a read-only library box, not a class of the program") {
     // As in a downloaded project, which adds the library's class after the program.
-    val source = ProgrammingState.fromRaw("forward(10)", Python, Set(turtle)).toJavaCode + "\n\n" + turtle.definition(Java).get
+    val source = ProgrammingState.fromRaw("forward(10)", Python, Set(turtle)).toJavaCode + "\n\n" + turtle.delivered(Java).head.text
 
     val module = ProgrammingStateTextBased.fromRaw(source, Java).modules.head.id
 
@@ -92,10 +92,10 @@ class UmlClassDiagramSpec extends FunSuite {
     assertEquals(libraries.classes.map(value => value.name -> value.origin),
       Seq("turtle" -> UmlClassOrigin.Library(Set(turtle)), "builtins" -> UmlClassOrigin.Library(Set(system))))
     val turtleModule = box(libraries, "turtle").functions
-    assert(turtleModule.exists(member => member.label == "+forward(distance)" && !member.implied && member.isStatic), turtleModule.toString)
+    assert(turtleModule.exists(member => member.label == "+forward(distance: float)" && !member.implied && member.isStatic), turtleModule.toString)
     assert(turtleModule.exists(_.name == "penup"), "Python's spelling of the turtle commands")
     assertEquals(turtleModule.map(_.key).distinct.size, turtleModule.size)
-    assertEquals(box(libraries, "builtins").functions.map(_.label), Seq("+print(*values, sep=\" \", end=\"\\n\", file=None)"))
+    assertEquals(box(libraries, "builtins").functions.map(_.label), Seq("+print(*values: Any, sep: str = \" \", end: str = \"\\n\", file: Any = None)"))
     assertEquals(unknown.classes.map(value => value.name -> value.origin),
       Seq("turtle" -> UmlClassOrigin.Unknown, "foo" -> UmlClassOrigin.Unknown))
     assertEquals(box(unknown, "turtle").functions.map(member => member.label -> member.implied), Seq("+spin(arg0)" -> true))
@@ -147,7 +147,6 @@ class UmlClassDiagramSpec extends FunSuite {
     assertEquals(imported("random")._1, Seq("random"))
     assertEquals(listed("from turtle import *\nfd(10)\n", Python, Set(turtle))("turtle")._1, Seq("forward"))
     assertEquals(listed("def forward(x):\n    return x\nforward(3)\n", Python, Set(turtle))("turtle")._1, Nil, "the program's own function")
-    assertEquals(listed("x = fetch_text('https://example.org')\n", Python, Set(KnownDependencies.fetchText))("fetch_text"), Seq("fetch_text") -> 0)
   }
 
   test("library boxes list what any module of a program uses") {

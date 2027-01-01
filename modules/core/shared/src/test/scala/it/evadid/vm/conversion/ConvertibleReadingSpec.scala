@@ -8,7 +8,7 @@ import it.evadid.workbook.interactions.programming.GdpDeployedData
 import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
-import it.evadid.vm.code.defining.BeDependency
+import it.evadid.vm.code.defining.{BeDependency, LibraryFile}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.dependencies.KnownDependencies.given
 import it.evadid.vm.conversion.layer.StructurePath
@@ -50,7 +50,7 @@ class ConvertibleReadingSpec extends FunSuite {
   test("several Java and Python modules stay text, each read by converter 1; a library's verbatim class is that library") {
     val helper = module("helper.py", SourceKind.PythonModule, "\n\ndef twice(x):\n    return 2 * x\n")
     val start = module("Main.java", SourceKind.JavaCompilationUnit, javaMain)
-    val library = module("Turtle.java", SourceKind.JavaCompilationUnit, KnownDependencies.turtle.definition(Java).get)
+    val library = module("Turtle.java", SourceKind.JavaCompilationUnit, KnownDependencies.turtle.delivered(Java).head.text)
     val blank = module("Empty.java", SourceKind.JavaCompilationUnit, "  \n")
     val converted = ProgrammingStateConverter.convert(project.RawProgram.of(start, Vector(helper, library, blank)), Java, Set.empty).orThrow
     val state = converted.state.asInstanceOf[ProgrammingStateTextBased]
@@ -141,7 +141,7 @@ class ConvertibleReadingSpec extends FunSuite {
 
   test("a dependency persists by its registry name, a custom one in full; an unknown name fails") {
     assertEquals(upickle.default.write[BeDependency](KnownDependencies.turtle), "\"Turtle\"")
-    val custom = BeDependency(BeEntityName.fromCodeString("Helper"), Map(Python -> "def helper():\n    pass\n"))
+    val custom = BeDependency(BeEntityName.fromCodeString("Helper"), Map(Python -> Seq(LibraryFile("helper", "def helper():\n    pass\n", LibraryFile.Origin.Delivered))))
     val written = upickle.default.write[BeDependency](custom)
     assert(written.startsWith("{"), written)
     assertEquals(upickle.default.read[BeDependency](written), custom)

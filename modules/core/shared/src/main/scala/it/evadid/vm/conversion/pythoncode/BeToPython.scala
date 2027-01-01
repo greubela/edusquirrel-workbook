@@ -186,7 +186,7 @@ object BeToPython {
         .map(_.takeWhile(_ != '='))
         .mkString("\n")
       // Single-line dependency definitions are imports and lead the module; helpers follow them.
-      val (dependencyImports, helpers) = KnownDependencies.definitionsFor(root, Python).partition(!_.contains('\n'))
+      val (dependencyImports, helpers) = KnownDependencies.pythonLines(root).partition(!_.contains('\n'))
       val imports = dependencyImports ++ List(
         "Any" -> "from typing import Any",
         "ClassVar" -> "from typing import ClassVar",
@@ -215,7 +215,7 @@ object BeToPython {
           case _ => collection
         }
         block(s"for $name in ${value(iterated, scope).replaceAll("\n", "").trim}:", body, scope.declaring(name))
-      case dependency: BeDependency => dependency.definition(Python).getOrElse("") -> scope
+      case dependency: BeDependency => dependency.delivered(Python).map(_.text.trim).mkString("\n\n\n") -> scope
       case function: BeDefineFunction => this.function(function, scope) -> scope
       case owner: BeDefineClass => defineClass(owner, scope) -> scope.defining(owner.name)
       case source@BeExpressionUnsupported.OfClass(name) => value(source, scope) -> scope.defining(name)

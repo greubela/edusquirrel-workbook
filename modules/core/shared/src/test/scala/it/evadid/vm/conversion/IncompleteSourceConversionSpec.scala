@@ -105,7 +105,7 @@ class IncompleteSourceConversionSpec extends FunSuite {
   }
 
   test("positions refer to the student's text when a library class follows the program") {
-    val java = (ProgramFixtures.python("forward(10)\nright(90)\n").toJavaCode + "\n\n" + (KnownDependencies.turtle.definition(AppLanguage.Java).get))
+    val java = (ProgramFixtures.python("forward(10)\nright(90)\n").toJavaCode + "\n\n" + (KnownDependencies.turtle.delivered(AppLanguage.Java).head.text))
       .replace("Turtle.forward(10);", "Turtle.forward(10)")
     assert(java.contains("class Turtle {"), java)
     val problem = error(ProgrammingStateConverter.convertToLanguage(ProgramFixtures.java(java), Python))

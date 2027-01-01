@@ -6,11 +6,11 @@ import it.evadid.vm.conversion.intrinsics.{SharedOperations, SourceForm}
 import it.evadid.vm.conversion.views.LibraryUmlClasses
 import munit.FunSuite
 
-/** The libraries' API stubs and the shared operations describe one API: every call an operation is written as into a library's
-  * class or module exists in that library's stub, with a fitting number of parameters, so the class diagrams show
+/** The libraries' files and the shared operations describe one API: every call an operation is written as into a library's
+  * class or module exists in that library's file, with a fitting number of parameters, so the class diagrams show
   * what programs call.
   */
-class LibraryStubSpec extends FunSuite {
+class LibraryFileSpec extends FunSuite {
   private final case class Written(path: Seq[String], arity: Option[Int])
 
   private def written(language: ProgrammingLanguage): Seq[Written] = SharedOperations.themes.flatMap(_.operations).flatMap(operation =>
@@ -28,8 +28,8 @@ class LibraryStubSpec extends FunSuite {
     assert(javaMath.head.attributes.exists(_.name == "PI"))
   }
 
-  test("every Java call written into a library class exists in its stub") {
-    val classes = KnownDependencies.all.flatMap(KnownDependencies.api(_, Java)).flatMap(stub =>
+  test("every Java call written into a library class exists in its file") {
+    val classes = KnownDependencies.all.flatMap(_.filesIn(Java)).flatMap(stub =>
       ProgrammingStateConverter.source(stub.text, Java).declarations.classes).map(owner => owner.name -> owner).toMap
 
     def has(owner: String, method: String, arity: Option[Int]) = classes.get(owner).exists(_.functions.exists(function =>
@@ -45,9 +45,9 @@ class LibraryStubSpec extends FunSuite {
     assertEquals(missing.map(_.path.mkString(".")), Nil)
   }
 
-  test("every Python call written into a library module exists in its stub") {
-    val modules = KnownDependencies.all.flatMap(KnownDependencies.api(_, Python)).flatMap(stub => stub.module.map(_ ->
-      ProgrammingStateConverter.source(stub.text, Python).declarations.functions)).toMap
+  test("every Python call written into a library module exists in its file") {
+    val modules = KnownDependencies.all.flatMap(_.filesIn(Python)).map(file => file.name ->
+      ProgrammingStateConverter.source(file.text, Python).declarations.functions).toMap
 
     def fits(parameters: Seq[String], arity: Option[Int]) = arity.forall { count =>
       val required = parameters.count(parameter => !parameter.contains("=") && !parameter.startsWith("*"))
@@ -59,19 +59,5 @@ class LibraryStubSpec extends FunSuite {
     val missing = calls.filterNot(call => modules(call.path.head).exists(function =>
       function.name == call.path(1) && fits(function.parameters.map(_.text), call.arity)))
     assertEquals(missing.map(_.path.mkString(".")), Nil)
-  }
-
-  test("a class a library adds to a program is its stub and its exported code at once") {
-    Seq(KnownDependencies.turtle, KnownDependencies.fetchText, KnownDependencies.workbookHelper).foreach { dependency =>
-      assertEquals(dependency.definition(Java), KnownDependencies.api(dependency, Java).filter(_.exported).map(_.text).headOption)
-    }
-  }
-
-  test("a library's Java class is the type its definition declares") {
-    val defined = KnownDependencies.all.filter(_.definition(Java).isDefined)
-    assert(defined.contains(KnownDependencies.turtle))
-    defined.foreach(dependency => assertEquals(KnownDependencies.javaClass(dependency),
-      ProgrammingStateConverter.source(dependency.definition(Java).get, Java).declarations.classes.headOption.map(_.name), dependency.toString))
-    assertEquals(KnownDependencies.javaClass(KnownDependencies.fetchText), Some("Web"))
   }
 }

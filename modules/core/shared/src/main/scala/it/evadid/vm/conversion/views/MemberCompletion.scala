@@ -2,11 +2,12 @@ package it.evadid.vm.conversion.views
 
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
-import it.evadid.vm.code.defining.BeVisibility
+import it.evadid.vm.code.defining.{BeVisibility, LibraryFile}
 import it.evadid.vm.conversion.binding.TypeEvidence
 import it.evadid.vm.conversion.intrinsics.SharedOperations
 import it.evadid.vm.conversion.layer.*
 import it.evadid.vm.conversion.neutral.NeutralType
+import it.evadid.vm.conversion.project.SourceKind
 import it.evadid.vm.conversion.views.MemberAccess.Step
 import it.evadid.vm.naming.{BeEntityName, SourceNames}
 import it.evadid.vm.types.BeDataType
@@ -40,7 +41,7 @@ object CodeCompletion {
 /** The members of the receiver a [[MemberAccess]] writes at a place, or where none does, the names in scope there
   * ([[names]]), read as written: the receiver's type follows its
   * steps through the declared types of locals ([[Scopes.locals]]), fields, method results and classes of the program's
-  * texts and its libraries' API stubs, as their declarations read them ([[ParameterDeclaration.declaredType]]). A
+  * texts and its libraries' files, as their declarations read them ([[ParameterDeclaration.declaredType]]). A
   * class's members are those its declarations hold, its bases' included; a built-in value's are the methods the binder
   * reads for its type ([[SharedOperations.methodsOf]]), so only operations with a shared form are offered. A receiver
   * whose type is not declared has none: nothing is guessed.
@@ -53,12 +54,15 @@ private[conversion] object MemberCompletion {
   /** A text in reach, as written: its language, its declarations and how they read. */
   final case class Reach(language: ProgrammingLanguage, declarations: ProgramDeclarations, scopes: Scopes[Nothing])
 
+  /** A library's file, read. */
+  final case class Library(file: LibraryFile, reach: Reach)
+
   /** The place completed: its text's [[Reach]], the offset in it and the locals there, the program's texts (the
-    * place's among them) and its libraries' API stubs, a Python module's by its module name, and the stubs of the
-    * libraries the program does not depend on, whose names it cannot write.
+    * place's among them) and its libraries' files, and those of the libraries the program does not depend on, whose names
+    * it cannot write.
     */
   final case class Place(here: Reach, offset: Int, locals: Vector[(String, Option[NeutralType])], program: Vector[Reach],
-      libraries: Vector[Reach], modules: Map[String, Reach], unavailable: Vector[(Option[String], Reach)] = Vector.empty)
+      libraries: Vector[Library], unavailable: Vector[Library])
 
   /** The members of the receiver `access` writes at `place`, each once, fields first. */
   def apply(access: MemberAccess, place: Place): Vector[CodeCompletion] = {
@@ -91,7 +95,14 @@ private[conversion] object MemberCompletion {
 
   private final class Resolving(place: Place) {
     private val here = place.here
-    private val reaches = (here +: place.program.filterNot(_ == here)) ++ place.libraries
+    private val texts = here +: place.program.filterNot(_ == here)
+    private val reaches = texts ++ place.libraries.map(_.reach)
+
+    /** The functions and variables of a library's module a program writes through its name (`math.sqrt`), by that name. */
+    private def module(library: Library): Option[(String, Reach)] = Option.when(SourceKind.holdsModuleCode(library.reach.language) && library.file.origin != LibraryFile.Origin.Always &&
+      (library.reach.declarations.functions.nonEmpty || library.reach.declarations.attributes.nonEmpty))(library.file.name -> library.reach)
+
+    private val modules: Map[String, Reach] = place.libraries.flatMap(module).toMap
 
     private def holds(span: SourceSpan) = span.start < place.offset && place.offset <= span.end
 
@@ -154,7 +165,7 @@ private[conversion] object MemberCompletion {
       if here.scopes.implicitMembers then enclosing.flatMap(members) else Vector.empty
 
     private def global[A](members: ProgramDeclarations => Vector[A]): Vector[(Reach, A)] =
-      reaches.filterNot(place.libraries.contains).flatMap(reach => members(reach.declarations).map(reach -> _))
+      texts.flatMap(reach => members(reach.declarations).map(reach -> _))
 
     /** The receiver the first step names at the place. */
     def start(step: Step): Option[Receiver] = step match {
@@ -164,7 +175,7 @@ private[conversion] object MemberCompletion {
           .orElse(field(ofEnclosing(fields(_, static = false)), name))
           .orElse(field(global(_.attributes), name))
           .orElse(named(name).map(owner => Some(Receiver.OfClass(owner))))
-          .orElse(place.modules.get(name).map(reach => Some(Receiver.OfModule(reach))))
+          .orElse(modules.get(name).map(reach => Some(Receiver.OfModule(reach))))
           .flatten
       case Step.Call(name) =>
         named(name).map(owner => Some(instance(owner)))
@@ -230,16 +241,13 @@ private[conversion] object MemberCompletion {
       val members = ofEnclosing(owner => listed(fields(owner, static = false), methods(owner, static = false)))
       val program = global(_.functions).filterNot(_._2.isConstructor).map((reach, found) => CodeCompletion(found.name, Kind.Function, signature(reach, found))) ++
         global(_.attributes).map((_, found) => CodeCompletion(found.name, Kind.Variable, found.typeText.getOrElse("")))
-      // A library module's classes are written through its name (`turtle.Turtle`), another library's top-level ones alone.
-      val imported = place.modules.values.toSet
-      val classes = reaches.filterNot(imported).flatMap(reach => reach.declarations.classes.filter(found => found.outer.isEmpty || !place.libraries.contains(reach)))
+      val classes = (texts.flatMap(_.declarations.classes) ++ place.libraries.flatMap(_.reach.declarations.topLevelClasses))
         .map(found => CodeCompletion(found.name, Kind.Class, ""))
-      val modules = place.modules.toVector.sortBy(_._1).flatMap {
-        case ("builtins", reach) => reach.declarations.functions.map(found => CodeCompletion(found.name, Kind.Function, signature(reach, found)))
-        case (name, _) => Vector(CodeCompletion(name, Kind.Module, ""))
-      }
-      val lacking = place.unavailable.flatMap((module, reach) =>
-        module.toVector ++ reach.declarations.classes.map(_.name) ++ reach.declarations.functions.map(_.name)).toSet
+      val always = place.libraries.filter(_.file.origin == LibraryFile.Origin.Always).flatMap(library => library.reach.declarations.functions
+        .map(found => CodeCompletion(found.name, Kind.Function, signature(library.reach, found))))
+      val imported = modules.keys.toVector.sorted.map(CodeCompletion(_, Kind.Module, ""))
+      val lacking = place.unavailable.flatMap(library => module(library).map(_._1) ++ library.reach.declarations.classes.map(_.name) ++
+        library.reach.declarations.functions.map(_.name)).toSet
       // Java calls a shared built-in through a class it always has (`Math.abs`), Python through a module it imports.
       val shared = SharedOperations.calls(here.language).collect {
         case Seq(function) if function.headOption.exists(_.isLetter) => CodeCompletion(function, Kind.Function, "")
@@ -247,7 +255,7 @@ private[conversion] object MemberCompletion {
       }.filterNot(found => lacking(found.name))
       val keywords = SourceNames.reservedWords.getOrElse(here.language, Set.empty).toVector.filter(_.length > 1).sorted
         .map(CodeCompletion(_, Kind.Keyword, ""))
-      (locals ++ members ++ program ++ classes ++ modules ++ shared ++ keywords).distinctBy(_.name)
+      (locals ++ members ++ program ++ classes ++ always ++ imported ++ shared ++ keywords).distinctBy(_.name)
     }
 
     /** A built-in value's attributes and methods, spelled as the place's language writes them. */
