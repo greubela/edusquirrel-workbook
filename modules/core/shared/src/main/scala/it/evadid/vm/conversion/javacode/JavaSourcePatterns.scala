@@ -138,6 +138,15 @@ private[conversion] object ImplicitSuperCallLeftOut extends JavaTreePattern("jav
     }
 }
 
+/** A method's `throws` clause, which the shared tree does without: an error a program throws needs no announcement there,
+  * and the writer writes only errors Java asks none for. Relevant: written back without it.
+  */
+private[conversion] object ThrowsClausesLeftOut extends JavaTreePattern("java-throws-clauses-left-out", relevant = true) {
+  override protected def rewrite(program: Program[JavaCompilationUnit[Normalized]]): PartialFunction[JavaAstElement[Normalized], JavaAstElement[Normalized]] = {
+    case method: JavaMethodDef[Normalized] if method.throws.nonEmpty => method.copy(throws = Vector.empty)
+  }
+}
+
 /** A `for` loop that does not count ([[JavaCountingLoops.header]]), e.g. `for (int i = 0; i != 3; i++)` or one without a
   * condition, is read as its initialisation and a while loop that ends with the updates ([[JavaToNeutral]] lowers it so).
   * This pattern only reports it at the loop, as the tree keeps the `for` until lowering. Relevant: written back, it is a

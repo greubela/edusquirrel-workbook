@@ -209,9 +209,7 @@ object JavaCorpus {
     unsupported("break", main("while (true) {", "    break;", "}"), "break"),
     unsupported("continue", main("for (int i = 0; i < 3; i++) {", "    continue;", "}"), "continue"),
     unsupported("switch", main("int x = 1;", "switch (x) {", "    case 1:", "        System.out.println(1);", "        break;", "}"), "switch"),
-    unsupported("ternary", main("int x = 1;", "int y = x > 0 ? 1 : 2;", "System.out.println(y);"), "x > 0 ? 1 : 2"),
-    unsupported("try catch", main("try {", "    System.out.println(1);", "} catch (Exception e) {", "    System.out.println(2);", "}"), "try"),
-    unsupported("throw", main("""throw new IllegalStateException("x");"""), "throw")
+    unsupported("ternary", main("int x = 1;", "int y = x > 0 ? 1 : 2;", "System.out.println(y);"), "x > 0 ? 1 : 2")
   )
 
   val methods: Seq[RoundTripCase] = Seq(
@@ -236,7 +234,7 @@ object JavaCorpus {
     supported("void method changing a list", withMembers("static void fill(java.util.List<Integer> items) {\n    items.add(1);\n}")(
       "java.util.List<Integer> items = new java.util.ArrayList<>();", "fill(items);", "System.out.println(items.size());")),
     unsupported("generic method", withMembers("static <T> T same(T value) {\n    return value;\n}")("System.out.println(1);"), "<T>"),
-    unsupported("throws clause", withMembers("static void f() throws Exception {\n}")("System.out.println(1);"), "throws"),
+    supported("throws clause", withMembers("static void f() throws IllegalStateException {\n    System.out.println(1);\n}")("f();")),
     unsupported("method reference", main("Runnable r = System.out::println;"), "System.out::println"),
     supported("overloading by number of parameters", withMembers("static int f(int a) {\n    return a;\n}", "static int f(int a, int b) {\n    return a + b;\n}")(
       "System.out.println(f(1));", "System.out.println(f(1, 2));")),
@@ -332,6 +330,16 @@ object JavaCorpus {
     unsupported("enum", withClasses("enum Color { RED, GREEN }")("System.out.println(1);"), "enum Color")
   )
 
+  val errors: Seq[RoundTripCase] = Seq(
+    supported("throw and catch", withMembers("static int checked(int value) {\n    if (value < 0) {\n        throw new IllegalArgumentException(\"negative\");\n    }\n    return value;\n}")(
+      "try {", "    System.out.println(checked(3));", "    System.out.println(checked(-1));", "} catch (IllegalArgumentException e) {",
+      "    System.out.println(e.getMessage());", "} catch (RuntimeException e) {", "    System.out.println(\"other\");", "}")),
+    supported("errors of the language", main("int[] values = {1, 2};", "try {", "    System.out.println(values[5]);", "} catch (IndexOutOfBoundsException e) {",
+      "    System.out.println(\"no such item\");", "}", "try {", "    System.out.println(Integer.parseInt(\"z\"));", "} catch (IllegalArgumentException e) {",
+      "    System.out.println(\"no number\");", "}")),
+    unsupported("finally", main("try {", "    System.out.println(1);", "} finally {", "    System.out.println(2);", "}"), "finally")
+  )
+
   val turtle: Seq[RoundTripCase] = Seq(
     supportedInternal("turtle", main("Turtle.forward(100);", "Turtle.turnRight(90);")),
     supportedInternal("turtle square", main("for (int i = 0; i < 4; i++) {", "    Turtle.forward(50);", "    Turtle.turnRight(90);", "}")),
@@ -353,5 +361,5 @@ object JavaCorpus {
 
   val cases: Seq[RoundTripCase] =
     literals ++ printing ++ arithmetic ++ comparisons ++ bitwise ++ variables ++ conversions ++ maths ++ texts ++ control ++
-      methods ++ lists ++ classes ++ turtle ++ loose ++ broken
+      methods ++ lists ++ classes ++ errors ++ turtle ++ loose ++ broken
 }

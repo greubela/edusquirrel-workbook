@@ -62,7 +62,6 @@ private[conversion] object JavaUnsupported {
 
   private def method[P](method: JavaMethodDef[P]): Option[Reason] =
     Option.when(method.typeParameters.nonEmpty)(Reason.GenericMethods)
-      .orElse(Option.when(method.throws.nonEmpty)(Reason.ThrowsClauses))
       .orElse(Option.when(method.parameters.exists(_.varargs))(Reason.VariableArguments))
       .orElse(Option.when(method.compact)(Reason.CompactConstructors))
       .orElse(Option.when(method.body.isEmpty)(Reason.MethodsWithoutBody))
@@ -100,13 +99,15 @@ private[conversion] object JavaUnsupported {
     case _: JavaAssert[?] => Some(Reason.Construct("assert"))
     case value: JavaTry[?] if value.resources.nonEmpty => Some(Reason.Construct("try (...)"))
     case value: JavaTry[?] if value.catches.exists(_.otherTypes.nonEmpty) => Some(Reason.MultiCatch)
+    case value: JavaTry[?] if value.finallyBlock.nonEmpty => Some(Reason.Construct("finally"))
+    case value: JavaTry[P] => value.catches.flatMap(clause => variable(clause.parameter)).headOption
     case _: JavaDoWhile[?] => Some(Reason.Construct("do ... while"))
     case _: JavaYield[?] => Some(Reason.Construct("yield"))
     case _: JavaSwitch[?] => Some(Reason.Construct("switch"))
     // A counter of a type without a shared form: the loop has none, as it counts in that type.
     case loop: JavaFor[P] => loop.init.collectFirst { case counter: JavaVariableDeclaration[P] if unsupportedType(counter.javaType).nonEmpty => counter.javaType }
       .flatMap(unsupportedType)
-    case _: JavaThrow[?] | _: JavaTry[?] | _: JavaBreak[?] | _: JavaContinue[?] => Some(Reason.NoSharedStatement)
+    case _: JavaBreak[?] | _: JavaContinue[?] => Some(Reason.NoSharedStatement)
     case other => declaration(other)
   }
 

@@ -9,6 +9,7 @@ import it.evadid.vm.code.defining.BeIntrinsic.*
 import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.layer.Messages
+import it.evadid.vm.modules.ErrorFunctionality
 import scala.util.Try
 import upickle.default.ReadWriter
 import upickle.implicits.key
@@ -19,6 +20,7 @@ enum IntrinsicThemeId derives ReadWriter {
   @key("sets") case Sets
   @key("dictionaries") case Dictionaries
   @key("text") case Text
+  @key("errors") case Errors
   @key("math") case Math
   @key("conversions") case Conversions
   @key("turtle") case Turtle
@@ -100,6 +102,7 @@ private[conversion] object IntrinsicMeanings {
       case DictSize => at(T.Dictionaries, "DictSize")
       case DictKeys => at(T.Dictionaries, "DictKeys")
       case DictValues => at(T.Dictionaries, "DictValues")
+      case BeIntrinsic.Error => at(T.Errors, "Error")
       case Turtle => at(T.Turtle, "Turtle")
       case Robot => at(T.Robot, "Robot")
       case Print => at(T.System, "Print")
@@ -123,6 +126,7 @@ private[conversion] object IntrinsicMeanings {
       case ListFilled => call.arguments.headOption.flatMap(length => Try(
           ProgrammingStateConverter.fragment(length, language)).toOption.flatten).filter(_.nonEmpty)
         .fold(meaning)(length => Messages("Intrinsic-ListFilledOf", Messages.code(length)))
+      case BeIntrinsic.Error if ErrorFunctionality.made(call).isEmpty => Messages("Intrinsic-ErrorMessage")
       case _ => meaning
     }
     IntrinsicUse(intrinsic, theme, detailed)

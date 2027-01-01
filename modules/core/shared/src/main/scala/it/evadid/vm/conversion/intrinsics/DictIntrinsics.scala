@@ -5,11 +5,12 @@ import it.evadid.vm.code.defining.BeIntrinsic
 import it.evadid.vm.code.defining.BeIntrinsic.*
 import it.evadid.vm.conversion.neutral.{NeutralCollectionOperation, NeutralExpression}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
-import it.evadid.vm.execution.behaviour.{Behaviour, CollectionOperands, CollectionResult, RuntimeValue}
+import it.evadid.vm.execution.behaviour.{Behaviour, CollectionOperands, CollectionResult, ProgramError, RuntimeValue}
 import it.evadid.vm.execution.behaviour.CollectionResult.{Answers, Changes, Creates}
 import it.evadid.vm.execution.behaviour.StoredCollection.{DictEntries, ListItems}
 import it.evadid.vm.modules.DictFunctionality
 import it.evadid.vm.types.BeDataType.DictType
+import it.evadid.vm.naming.ErrorKind
 
 /** Dictionaries ([[it.evadid.vm.modules.DictFunctionality]]): constructing them and their methods. Python's `{k: v}`
   * literal and Java's `new HashMap<>(…)` are read by the lowerings; Python's `d.pop(k, None)` by its lowering as
@@ -33,10 +34,10 @@ private[vm] object DictIntrinsics extends IntrinsicTheme {
         CollectionOperands.put(done, CollectionOperands.key(pair.head), pair(1))))))),
     SharedOperation.construction(DictFrom)(Java -> syntax, Python -> call("dict"))(Behaviour.OnCollections(call => call.collection(0) match {
       case entries: DictEntries => Creates(entries)
-      case _ => throw IllegalArgumentException("Only a dictionary has entries.")
+      case _ => ProgramError.raise(ErrorKind.General, "Only a dictionary has entries.")
     })),
     dictMethod(DictGet)(Java -> method("get"), Python -> index)(call => Answers(call.value(call.key(0)).getOrElse(
-      throw java.util.NoSuchElementException(s"The dictionary has no key ${call.quoted(0)}.")))),
+      ProgramError.raise(ErrorKind.MissingKey, s"The dictionary has no key ${call.quoted(0)}.")))),
     dictMethod(DictGetOrDefault)(Java -> method("getOrDefault"), Python -> method("get"))(call =>
       Answers(call.value(call.key(0)).getOrElse(call.argument(1)))),
     dictMethod(DictPut)(Java -> method("put"), Python -> index)(call =>

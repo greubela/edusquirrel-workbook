@@ -10,11 +10,12 @@ import it.evadid.vm.conversion.neutral.{NeutralExpression, NeutralFunctionKind, 
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
 import it.evadid.vm.conversion.layer.SameTypePattern
-import it.evadid.vm.naming.SourceNames
+import it.evadid.vm.naming.{ErrorNames, SourceNames}
 
 /** Module 5: calls `language` writes for a shared built-in or library function ([[SharedOperations]]) become their
   * shared meaning, e.g. Java's `Math.pow(a, b)` becomes `a ** b` and Python's `math.sqrt(x)` the shared `sqrt(x)`;
-  * constants written as names or fields ([[SharedOperations.constant]]: `Math.PI`, `HIGH`) become calls without arguments. Names a
+  * constants written as names or fields ([[SharedOperations.constant]]: `Math.PI`, `HIGH`) become calls without arguments, and the
+  * classes of its errors ([[ErrorNames.classesOf]]: `ValueError`) the shared ones. Names a
   * built-in takes ([[SharedOperations.reservedNames]]) are the built-in's alone: a function, class or variable the
   * program defines so at module level is renamed with a trailing underscore wherever it stands (a function `len` and
   * its calls become `len_`), as writers keep such names apart ([[SourceNames.identifier]]). A method or field keeps
@@ -49,12 +50,17 @@ private[conversion] final case class ReadIntrinsicCalls(language: ProgrammingLan
         .flatMap(SharedOperations.constant(language, _))
     }
 
-    NeutralTree.rewriteExpressions(program) {
+    val meant = NeutralTree.rewriteExpressions(program) {
       case Constant(call) => call
       case call@E.Call(path, arguments) if SharedOperations.meaning(language, path, arguments, defined).nonEmpty =>
         SharedOperations.meaning(language, path, arguments, defined).get
     }
+    if errorClasses.isEmpty then meant else NeutralTree.renamed(meant)(name => errorClasses.getOrElse(name, name), Some(identity))
   }
+
+  /** The shared classes of the errors `language` has, by its names. */
+  private val errorClasses: Map[String, String] =
+    ErrorNames.classesOf(language).view.mapValues(_.className.universalInterpretation()).toMap
 
   /** `program` with each name it defines at module level that a built-in takes renamed, wherever it stands: kept apart
     * ([[SourceNames.apart]]) as often as it takes to differ from the program's other names (`len_`, or `len__` beside

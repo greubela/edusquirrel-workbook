@@ -43,8 +43,8 @@ private[conversion] final case class JavaSwitchCase[P <: UpToNormalized](origin:
 }
 
 /** `catch (A e)`, or `catch (A | B e)` with the further types in `otherTypes`. */
-private[conversion] final case class JavaCatchClause[P <: UpToNormalized](origin: Origin, parameter: JavaVariableDeclaration[P], body: JavaBlock[P],
-    otherTypes: Vector[JavaType] = Vector.empty) extends JavaUpToNormalizedNode[P] {
+private[conversion] final case class JavaCatchClause[P](origin: Origin, parameter: JavaVariableDeclaration[P], body: JavaBlock[P],
+    otherTypes: Vector[JavaType] = Vector.empty) extends JavaInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = Seq(parameter, body)
 }
 
@@ -187,7 +187,7 @@ private[conversion] final case class JavaReturn[P](origin: Origin, value: Option
   override def children: Seq[GenericAstElement] = value.toSeq
 }
 
-private[conversion] final case class JavaThrow[P <: UpToNormalized](origin: Origin, value: JavaExpression[P]) extends JavaStatement[P] with JavaUpToNormalizedNode[P] {
+private[conversion] final case class JavaThrow[P](origin: Origin, value: JavaExpression[P]) extends JavaStatement[P] with JavaInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = Seq(value)
 }
 
@@ -259,8 +259,8 @@ private[conversion] final case class JavaSwitch[P <: UpToNormalized](origin: Ori
 }
 
 /** `try { … } catch … finally { … }`, with the declarations or names of try-with-resources in `resources`. */
-private[conversion] final case class JavaTry[P <: UpToNormalized](origin: Origin, body: JavaBlock[P], catches: Vector[JavaCatchClause[P]], finallyBlock: Option[JavaBlock[P]],
-    resources: Vector[JavaStatement[P]] = Vector.empty) extends JavaStatement[P] with JavaUpToNormalizedNode[P] {
+private[conversion] final case class JavaTry[P](origin: Origin, body: JavaBlock[P], catches: Vector[JavaCatchClause[P]], finallyBlock: Option[JavaBlock[P]],
+    resources: Vector[JavaStatement[P]] = Vector.empty) extends JavaStatement[P] with JavaInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = (resources ++ (body +: catches)) ++ finallyBlock
 }
 

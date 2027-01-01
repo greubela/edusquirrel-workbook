@@ -53,7 +53,10 @@ private[conversion] object TypedResolution {
   /** The operation of `theme` that `language` writes as the method `name` with `arity` arguments of a value of type `receiver`. */
   def method(theme: IntrinsicTheme, language: ProgrammingLanguage, receiver: BeDataType, name: String, arity: Int): Option[BeIntrinsic] =
     theme.operations.iterator.filter(operation => operation.methods(language).contains(name) && operation.methodOf(receiver).exists(_.inputs.size == arity))
-      .map(_.function).collectFirst { case SharedFunction.BuiltIn(intrinsic) => intrinsic }
+      .map(_.function).collectFirst {
+        case SharedFunction.BuiltIn(intrinsic) => intrinsic
+        case SharedFunction.Operation(library, _) => library
+      }
 
   /** The [[method]]s of `theme`, built by `build`. */
   def methods(theme: IntrinsicTheme)(

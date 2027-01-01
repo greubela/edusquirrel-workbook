@@ -494,6 +494,8 @@ private[conversion] object ParsedTypeInference {
     case S.ForEach(_, collection, body, _) => subexpressions(collection) ++ expressionsIn(body)
     case S.Return(value, _) => value.toSeq.flatMap(subexpressions)
     case S.Evaluate(value, _) => subexpressions(value)
+    case S.Throw(error, _) => subexpressions(error)
+    case S.Try(body, handlers, _) => expressionsIn(body) ++ handlers.flatMap(handler => expressionsIn(handler.body))
     case _ => Nil
   }
 
@@ -522,6 +524,7 @@ private[conversion] object ParsedTypeInference {
     case S.Repeat(_, body, _, _) => Seq(body)
     case S.For(_, _, _, body, _, _, _, _) => Seq(body)
     case S.ForEach(_, _, body, _) => Seq(body)
+    case S.Try(body, handlers, _) => body +: handlers.map(_.body)
     case _ => Nil
   }
 
@@ -532,6 +535,7 @@ private[conversion] object ParsedTypeInference {
     case loop: S.Repeat => loop.copy(body = replaced(0))
     case loop: S.For => loop.copy(body = replaced(0))
     case loop: S.ForEach => loop.copy(body = replaced(0))
+    case attempt: S.Try => attempt.copy(body = replaced(0), handlers = attempt.handlers.zip(replaced.drop(1)).map((handler, body) => handler.copy(body = body)))
     case other => other
   }
 
@@ -541,6 +545,7 @@ private[conversion] object ParsedTypeInference {
     case loop: S.Repeat => loop.copy(body = loop.body.map(update))
     case loop: S.For => loop.copy(body = loop.body.map(update))
     case loop: S.ForEach => loop.copy(body = loop.body.map(update))
+    case attempt: S.Try => NeutralTree.withBodies(attempt)(_.map(update))
     case other => other
   }
 }

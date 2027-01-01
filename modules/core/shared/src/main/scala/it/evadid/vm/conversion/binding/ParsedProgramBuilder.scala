@@ -11,23 +11,23 @@ import it.evadid.vm.conversion.intrinsics.{CoreLibrary, EmptyCheck, SharedOperat
 import it.evadid.core.datastructures.language.AppLanguage.{English, Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
+import it.evadid.vm.code.controlStructures.{BeErrorHandler, BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeTry, BeWhile}
 import it.evadid.vm.code.defining.{
   BeAttributeSignature, BeDefineAttribute, BeDefineClass, BeDefineFunction, BeDefineVariable, BeDependency,
   BeFunctionKind, BeFunctionSignature, BeIntrinsic, BeReference
 }
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment, BeSourceDefinition, BeSourceDefinitionKind}
 import it.evadid.vm.conversion.layer.StructureType
-import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
+import it.evadid.vm.code.others.{BeReturn, BeStartProgram, BeThrow}
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeSuperInstance, BeUseValue}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
 import it.evadid.vm.conversion.binding.SymbolTable.{CurrentlyKnownStructures, ParseContext, ParsedSources}
 import it.evadid.vm.conversion.layer.{AppliedPattern, BehaviorDifference, PatternInfo, Messages, SourceIdentity}
-import it.evadid.vm.naming.{BeEntityName, SourceNames}
+import it.evadid.vm.naming.{BeEntityName, ErrorKind, ErrorNames, SourceNames}
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference}
 import it.evadid.vm.types.BeDataType.{DictType, ListType, SetType}
-import it.evadid.vm.modules.{DictFunctionality, ListFunctionality, SetFunctionality}
+import it.evadid.vm.modules.{DictFunctionality, ErrorFunctionality, ListFunctionality, SetFunctionality}
 
 /** Second front-end step: binds a [[NeutralProgram]] to definitions and builds the shared tree.
   *
@@ -207,12 +207,48 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
       _ <- ParseStep.traverse(values)(returned => result.fold(ParseStep.pure(()))(castReported(returned, _)))
     } yield BeReturn(values.headOption)
     case S.Evaluate(value, _) => expression(value)
+    case S.Throw(error, _) => expression(error).map {
+      case unsupported: BeExpressionUnsupported => BeThrow(unsupported)
+      case thrown if ErrorFunctionality.kindOf(thrown).nonEmpty => BeThrow(thrown)
+      case other => BeThrow(BeExpressionUnsupported(written(other), Some(language), UnsupportedReason.ThrownValue))
+    }
+    case S.Try(tried, handlers, _) => for {
+      attempted <- body(tried)
+      handled <- ParseStep.traverse(handlers)(handler)
+    } yield handled.collectFirst { case Left(unsupported) => unsupported }.getOrElse {
+      val built = handled.collect { case Right(handler) => handler }
+      ErrorKind.covered(built.flatMap(handler => ErrorKind.named(handler.caught.name))).fold(BeTry(attempted, built)) { (covered, earlier) =>
+        def name(kind: ErrorKind) = ErrorNames.nameIn(kind, language).mkString
+
+        BeExpressionUnsupported(syntax.handlerHead(name(covered)), Some(language), UnsupportedReason.CoveredHandler(name(covered), name(earlier)))
+      }
+    }
     case S.Comment(text) => ParseStep.pure(BeSingleLineComment(LanguageMap.universalMap(text)))
     case S.Pass => ParseStep.pure(BeExpression.pass)
     case value: S.Unsupported if value.unparsable => located(BeExpressionUnparsable(value.source, value.reason, Some(language)), value.origin)
     case value: S.Unsupported => located(BeExpressionUnsupported(value.source, Some(language), value.reason, value.definition.map(definition =>
       BeSourceDefinition(BeEntityName.fromCodeString(definition.identifierGiven),
         if definition.typeToDefine == StructureType.Class then BeSourceDefinitionKind.Class else BeSourceDefinitionKind.Function))), value.origin)
+  }
+
+  /** `handler` built, or why the whole statement has no shared form: it catches no shared error, or its variable is another one. */
+  private def handler(parsed: S.Handler): ParseStep[Either[BeExpressionUnsupported, BeErrorHandler]] = {
+    def unsupported(reason: UnsupportedReason) =
+      ParseStep.pure(Left(BeExpressionUnsupported(syntax.handlerHead(SharedOperations.asWritten(language, parsed.caught)), Some(language), reason)))
+
+    ErrorKind.named(BeEntityName.fromCodeString(parsed.caught)).fold(unsupported(UnsupportedReason.UnknownClass(parsed.caught))) { kind =>
+      parsed.variable match {
+        case None => body(parsed.body).map(built => Right(BeErrorHandler(ErrorFunctionality.reference(kind), None, built)))
+        case Some(name) => ParseStep.inspect(_.handledVariable(name, BeDataType.ClassType(kind.className))).flatMap {
+          case None => unsupported(UnsupportedReason.HandlerVariableTaken(name))
+          case Some((variable, known)) => for {
+            _ <- ParseStep.update(_ => known)
+            built <- body(parsed.body)
+            _ <- ParseStep.update(_.withoutHandled(name))
+          } yield Right(BeErrorHandler(ErrorFunctionality.reference(kind), Some(variable), built))
+        }
+      }
+    }
   }
 
   /** `value` with [[E.TypeDefault]] resolved to the default of `dataType`, the type of the variable it starts. */
@@ -415,6 +451,7 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
       case loop: S.Repeat => Seq(loop.body)
       case loop: S.For => Seq(loop.body)
       case loop: S.ForEach => Seq(loop.body)
+      case attempt: S.Try => attempt.body +: attempt.handlers.map(_.body)
       case _ => Nil
     }
 

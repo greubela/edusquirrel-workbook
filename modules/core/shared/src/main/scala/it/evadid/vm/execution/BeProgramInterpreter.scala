@@ -5,16 +5,16 @@ import it.evadid.vm.code.defining.{
   BeIntrinsic, BeReference
 }
 import it.evadid.vm.conversion.intrinsics.{SharedOperations, TextIntrinsics}
-import it.evadid.vm.execution.behaviour.{Behaviour, CollectionOperands, CollectionResult, Operands, RuntimeValue, StoredCollection, WorldOperands, WorldStep}
+import it.evadid.vm.execution.behaviour.{Behaviour, CollectionOperands, CollectionResult, Operands, ProgramError, RuntimeValue, StoredCollection, WorldOperands, WorldStep}
 import it.evadid.vm.execution.turtle.TurtleOperations
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
+import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeTry, BeWhile}
 import it.evadid.vm.code.errors.BeSourcePlaceholder
-import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
+import it.evadid.vm.code.others.{BeReturn, BeStartProgram, BeThrow}
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeClassReference, BeFunctionCall, BeMemberAccess, BeObjectExpression, BeUseValue}
 import it.evadid.vm.conversion.snapcode.{SnapControlFlow, SnapExpressionSupport}
-import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.modules.{BeModule, BeModules, ModuleCommand, RobotFunctionality, SystemCommand}
+import it.evadid.vm.naming.{BeEntityName, ErrorKind}
+import it.evadid.vm.modules.{BeModule, BeModules, ErrorFunctionality, ModuleCommand, RobotFunctionality, SystemCommand}
 import it.evadid.vm.execution.data.ListCommand
 import it.evadid.vm.execution.turtle.TurtleCommandSites
 import it.evadid.vm.execution.robot.RobotWorld
@@ -92,7 +92,7 @@ object BeProgramInterpreter {
       case _ => Vector.empty
     })
     ProgramExecution(finished.recorded.toList, argumentLists, finished.listCommands.toList,
-      finished.returned.collect { case RuntimeValue.Num(number) => number }, finished.status, finished.executedCalls, finished.origins.toList)
+      finished.returned.collect { case RuntimeValue.Num(number) => number }, finished.outcome, finished.executedCalls, finished.origins.toList)
   }
 
   /** Replaces calls of operations that compute ([[Behaviour.Computed]]) whose inputs are all literals by their value, as
@@ -139,6 +139,9 @@ object BeProgramInterpreter {
       /** Set by `return`: the rest of the function does not run, and its call produces this value. */
       returned: Option[RuntimeValue] = None,
 
+      /** The error the program raised: nothing runs until a handler catches it, its calls end. */
+      raised: Option[RuntimeValue.Error] = None,
+
       /** Module variables: names assigned or declared outside every function call. */
       globals: Set[String] = Set.empty,
 
@@ -160,7 +163,10 @@ object BeProgramInterpreter {
       if !running then this else copy(executedCalls = executedCalls.updated(reference, executedCalls.getOrElse(reference, 0) + 1))
     }
 
-    def running: Boolean = status == ExecutionOutcome.Completed && returned.isEmpty
+    def running: Boolean = status == ExecutionOutcome.Completed && returned.isEmpty && raised.isEmpty
+
+    /** How the run ended: an error nothing caught failed it. */
+    def outcome: ExecutionOutcome = raised.fold(status)(error => ExecutionOutcome.Failed(error.message))
 
     /** Binds `name`; at module level (outside calls) it becomes a module variable. */
     def bind(name: String, value: RuntimeValue): State =
@@ -179,9 +185,15 @@ object BeProgramInterpreter {
   private def staticKey(attribute: BeAttributeSignature): String =
     s"${attribute.owner.name.universalInterpretation()}.${attribute.name.universalInterpretation()}"
 
-  private def guarded(state: State)(body: => State): State =
+  private def guarded(state: State)(body: => State): State = answering(state)((zero, body))._2
+
+  /** What `body` answers, with the state after it: an error it raises ends the program's calls until a handler catches it,
+    * any other failure ends the run.
+    */
+  private def answering(state: State)(body: => (RuntimeValue, State)): (RuntimeValue, State) =
     try body catch {
-      case NonFatal(error) => state.copy(status = ExecutionOutcome.Failed(Option(error.getMessage).getOrElse(error.getClass.getSimpleName)))
+      case raised: ProgramError => (zero, state.copy(raised = Some(raised.error)))
+      case NonFatal(error) => (zero, state.copy(status = ExecutionOutcome.Failed(Option(error.getMessage).getOrElse(error.getClass.getSimpleName))))
     }
 
   /** One execution: its limits and cancellation check are fixed while each step returns a new [[State]]. */
@@ -213,6 +225,12 @@ object BeProgramInterpreter {
       else if state.steps >= limits.maxSteps then state.copy(status = ExecutionOutcome.LimitExceeded)
       else guarded(state)(interpretNode(expression, state.copy(steps = state.steps + 1)))
 
+    /** `expression` computed, then what `use` does with its value, unless the run stopped on the way. */
+    private def computed(expression: BeExpression, state: State)(use: (RuntimeValue, State) => State): State = {
+      val (resolved, evaluated) = resolveCalls(expression, state)
+      if !evaluated.running then evaluated else guarded(evaluated)(use(eval(resolved, evaluated), evaluated))
+    }
+
     private def interpretNode(expression: BeExpression, state: State): State =
       expression match {
         case BeStartProgram(Some(seq)) => interpret(seq, state)
@@ -221,64 +239,58 @@ object BeProgramInterpreter {
         // A class's static attributes start with their initializers, in order, when startup reaches the class.
         case owner: BeDefineClass => owner.staticAttributes.foldLeft(state) { (current, attribute) =>
           val key = staticKey(attribute.signature)
-          attribute.initValue.fold(current.bind(key, current.env.getOrElse(key, zero))) { value =>
-            val (resolved, evaluated) = resolveCalls(value, current)
-            evaluated.bind(key, eval(resolved, evaluated))
-          }
+          attribute.initValue.fold(current.bind(key, current.env.getOrElse(key, zero)))(computed(_, current)((value, after) => after.bind(key, value)))
         }
-        case BeAssignMember(_: BeClassReference, attribute, value) =>
-          val (resolved, evaluated) = resolveCalls(value, state)
-          evaluated.bind(staticKey(attribute), eval(resolved, evaluated))
+        case BeAssignMember(_: BeClassReference, attribute, assigned) => computed(assigned, state)((value, after) => after.bind(staticKey(attribute), value))
         case _: BeObjectExpression => unsupportedObjectExecution()
         case _: BeDefineFunction => state
         // A declared variable exists before it is assigned (Java fields and Python `x: float` start at 0); an initializer sets it.
         case variable: BeDefineVariable =>
-          variable.initValue match {
-            case Some(value) =>
-              val (resolved, evaluated) = resolveCalls(value, state)
-              evaluated.bind(SnapControlFlow.variableName(variable), eval(resolved, evaluated))
-            case None =>
-              val name = SnapControlFlow.variableName(variable)
-              state.bind(name, state.env.getOrElse(name, zero))
-          }
-        case assign: BeAssignVariable =>
-          val (value, evaluated) = resolveCalls(assign.value, state)
-          evaluated.bind(SnapControlFlow.variableName(assign.target), eval(value, evaluated))
-        case BeReturn(value) =>
-          val (resolved, evaluated) = value.fold((Option.empty[BeExpression], state))(value =>
-            resolveCalls(value, state) match {
-              case (resolved, evaluated) => (Some(resolved), evaluated)
-            })
-          evaluated.copy(returned = Some(resolved.map(eval(_, evaluated)).getOrElse(zero)))
+          val name = SnapControlFlow.variableName(variable)
+          variable.initValue.fold(state.bind(name, state.env.getOrElse(name, zero)))(computed(_, state)((value, after) => after.bind(name, value)))
+        case assign: BeAssignVariable => computed(assign.value, state)((value, after) => after.bind(SnapControlFlow.variableName(assign.target), value))
+        case BeReturn(result) => result.fold(state.copy(returned = Some(zero)))(computed(_, state)((value, after) => after.copy(returned = Some(value))))
         case repeat: BeRepeatNr =>
           // Like Python's range and Snap's repeat, a fractional count rounds down and a negative one repeats nothing.
-          val (amount, evaluated) = resolveCalls(repeat.amount, state)
-          repeatBody(repeat.body, math.max(0, math.floor(evalNumber(amount, evaluated)).toInt), evaluated)
-        case loop: BeFor =>
-          val (first, afterStart) = resolveCalls(loop.start, state)
-          val (last, bounded) = resolveCalls(loop.end, afterStart)
-          val start = evalNumber(first, bounded).round.toInt.toLong
-          val end = evalNumber(last, bounded).round.toInt.toLong
+          computed(repeat.amount, state)((amount, after) => repeatBody(repeat.body, math.max(0, math.floor(amount.number).toInt), after))
+        case loop: BeFor => computed(loop.start, state)((first, started) => computed(loop.end, started) { (last, bounded) =>
+          val start = first.number.round.toInt.toLong
+          val end = last.number.round.toInt.toLong
           val step = loop.direction match {
             case BeFor.Direction.Up => 1L
             case BeFor.Direction.Down => -1L
             case BeFor.Direction.Either => if start <= end then 1L else -1L
           }
           forBody(loop, start, end, step, bounded)
-        case loop: BeForEach =>
-          val (collection, evaluated) = resolveCalls(loop.collection, state)
-          eval(collection, evaluated) match {
-            case RuntimeValue.Ref(reference) => forEachBody(loop, reference, evaluated.collections(reference).size, 0, evaluated)
-            case _ => throw IllegalArgumentException("Only a list, set or dictionary can be iterated.")
-          }
-        case branch: BeIfElse =>
-          val (condition, evaluated) = resolveCalls(branch.condition.body.headOption.getOrElse(BeUseValue(BeDataValueLiteral("True"), None)), state)
-          interpret(if evalBool(condition, evaluated) then branch.thenBody else branch.elseBody, evaluated)
+        })
+        case loop: BeForEach => computed(loop.collection, state) {
+          case (RuntimeValue.Ref(reference), after) => forEachBody(loop, reference, after.collections(reference).size, 0, after)
+          case _ => ProgramError.raise(ErrorKind.General, "Only a list, set or dictionary can be iterated.")
+        }
+        case branch: BeIfElse => computed(branch.condition.body.headOption.getOrElse(BeUseValue(BeDataValueLiteral("True"), None)), state)(
+          (condition, after) => interpret(if condition.truthy then branch.thenBody else branch.elseBody, after))
+        case BeThrow(thrown) => computed(thrown, state) {
+          case (error: RuntimeValue.Error, after) => after.copy(raised = Some(error))
+          case _ => ProgramError.raise(ErrorKind.General, "Only an error can be thrown.")
+        }
+        case attempt: BeTry => attempted(attempt, interpret(attempt.body, state))
         case loop: BeWhile => whileBody(loop, 0, state)
         case call: BeFunctionCall => interpretCall(call, state)
         case placeholder: BeSourcePlaceholder => cannotRun(placeholder)
         case _ => state
       }
+
+    /** `attempt` after its body: the first handler of the error the body raised runs, its variable ends with it. */
+    private def attempted(attempt: BeTry, after: State): State = (for {
+      error <- after.raised
+      handler <- attempt.handlers.find(handler => ErrorKind.named(handler.caught.name).exists(error.kind.is))
+    } yield {
+      val caught = after.copy(raised = None)
+      handler.variable.map(SnapControlFlow.variableName).fold(interpret(handler.body, caught)) { name =>
+        val handled = interpret(handler.body, caught.copy(env = caught.env.updated(name, error)))
+        handled.copy(env = handled.env - name)
+      }
+    }).getOrElse(after)
 
     @tailrec private def repeatBody(body: BeExpression, remaining: Int, state: State): State =
       if remaining <= 0 || !state.running then state
@@ -299,7 +311,8 @@ object BeProgramInterpreter {
       else {
         val stored = state.collections(reference)
         // The run stops here, keeping what the passes before recorded.
-        if stored.size != size then state.copy(status = ExecutionOutcome.Failed("The collection changed its size while a loop iterated it."))
+        if stored.size != size then
+          state.copy(raised = Some(RuntimeValue.Error(ErrorKind.General, "The collection changed its size while a loop iterated it.")))
         else if position >= size then state
         else {
           val item = stored.at(position)
@@ -307,11 +320,18 @@ object BeProgramInterpreter {
         }
       }
 
+    /** Whether a condition holds for `expression`, computed; where the run stopped on the way, it does not. */
+    private def truth(expression: BeExpression, state: State): (Boolean, State) = {
+      val (resolved, evaluated) = resolveCalls(expression, state)
+      val (value, after) = if evaluated.running then answering(evaluated)((eval(resolved, evaluated), evaluated)) else (zero, evaluated)
+      (value.truthy, after)
+    }
+
     @tailrec private def whileBody(loop: BeWhile, iterations: Int, state: State): State =
       if !state.running then state
       else {
-        val (condition, evaluated) = resolveCalls(loop.condition.body.headOption.getOrElse(BeUseValue(BeDataValueLiteral("False"), None)), state)
-        if !evaluated.running || !evalBool(condition, evaluated) then evaluated
+        val (condition, evaluated) = truth(loop.condition.body.headOption.getOrElse(BeUseValue(BeDataValueLiteral("False"), None)), state)
+        if !evaluated.running || !condition then evaluated
         else if iterations >= limits.maxLoopIterations then evaluated.copy(status = ExecutionOutcome.LimitExceeded)
         else whileBody(loop, iterations + 1, interpret(loop.body, evaluated))
       }
@@ -319,27 +339,25 @@ object BeProgramInterpreter {
     private def interpretCall(call: BeFunctionCall, before: State): State = behaviour(call) match {
       case Some(Behaviour.OnCollections(result)) => collectionOperation(call, result, before)._2
       case Some(Behaviour.InWorld(step)) => worldOperation(call, step, before)._2
+      case _ if call.isOperator || call.signature.intrinsic.contains(BeIntrinsic.Error) => resolveCalls(call, before)._2
       case _ if isObjectOperation(call) => unsupportedObjectExecution()
-      case _ if call.isOperator => resolveCalls(call, before)._2
       case _ =>
         val (resolved, evaluated) = resolveArguments(call, before)
         val state = evaluated.observeCall(resolved.signature)
         userDefinition(resolved, state) match {
-          case Some(definition) => invoke(definition, resolved.arguments.map(eval(_, state)), state)._2
+          case _ if !state.running => state
+          case Some(definition) => called(definition, resolved, state)._2
           case None => throw IllegalArgumentException(s"Unsupported function: ${resolved.signature.universalName}")
         }
     }
 
     /** Runs a collection's construction or method: its receiver and arguments first, then the operation on the store. */
     private def collectionOperation(call: BeFunctionCall, result: CollectionOperands => CollectionResult, state: State): (RuntimeValue, State) = {
-      val (receiver, afterReceiver) = call.receiver.fold((Option.empty[BeExpression], state)) { value =>
-        val (resolved, evaluated) = resolveCalls(value, state)
-        (Some(resolved), evaluated)
-      }
+      val (receiver, afterReceiver) = resolveReceiver(call, state)
       val (resolved, argumentsEvaluated) = resolveArguments(call, afterReceiver)
       val evaluated = argumentsEvaluated.observeCall(call.signature)
       if !evaluated.running then (zero, evaluated)
-      else {
+      else answering(evaluated) {
         val called = receiver.map(eval(_, evaluated))
         val arguments = operands(resolved, evaluated)
 
@@ -363,7 +381,7 @@ object BeProgramInterpreter {
               val growth = content.size - evaluated.collections(reference).size
               if growth > 0 && growth > room then limited
               else (answers, evaluated.copy(collections = evaluated.collections.updated(reference, content)))
-            case _ => throw IllegalArgumentException("Only a list, set or dictionary can change.")
+            case _ => ProgramError.raise(ErrorKind.General, "Only a list, set or dictionary can change.")
           }
         }
         observe(call.signature.intrinsic, called, arguments, evaluated, outcome)
@@ -395,7 +413,7 @@ object BeProgramInterpreter {
       val (resolved, argumentsEvaluated) = resolveArguments(call, before)
       val state = argumentsEvaluated.observeCall(call.signature)
       if !state.running then (RuntimeValue.Nothing, state)
-      else {
+      else answering(state) {
         val done = step(WorldOperands(operands(resolved, state), state.recorded, inputs, state.linesRead, state.robot))
         val after = done.command.fold(state)(record(_, call, state)).copy(linesRead = state.linesRead + done.linesRead, robot = done.robot.orElse(state.robot))
         (done.answers, done.failure.filter(_ => after.running).fold(after)(reason => after.copy(status = ExecutionOutcome.Failed(reason))))
@@ -411,6 +429,10 @@ object BeProgramInterpreter {
       else state.copy(recorded = state.recorded :+ command, recordedOfModule = state.recordedOfModule.updated(command.ordinal, earlier + 1),
         origins = state.origins :+ origin)
     }
+
+    /** Runs the program's function `definition` as `call`, whose arguments hold no more calls. */
+    private def called(definition: BeDefineFunction, call: BeFunctionCall, state: State): (RuntimeValue, State) =
+      answering(state)(invoke(definition, call.arguments.map(eval(_, state)), state))
 
     /** Runs one of the program's own functions on argument values; returns what it returned. */
     private def invoke(definition: BeDefineFunction, arguments: List[RuntimeValue], state: State): (RuntimeValue, State) =
@@ -429,21 +451,17 @@ object BeProgramInterpreter {
       * data operations they perform happen before the expression's own statement. `and`/`or` stop once decided.
       */
     private def resolveCalls(expression: BeExpression, state: State): (BeExpression, State) =
-      if state.status != ExecutionOutcome.Completed then (expression, state)
+      if !state.running then (expression, state)
       else expression match {
         case call: BeFunctionCall if call.arguments.size == 2 && decidedBy(call).nonEmpty =>
           val decisive = decidedBy(call)
-          val (left, afterLeft) = resolveCalls(call.arguments.head, state.observeCall(call.signature))
-          val leftTrue = evalBool(left, afterLeft)
-          if decisive.contains(leftTrue) then (literal(RuntimeValue.truth(leftTrue), BeDataType.Boolean), afterLeft)
-          else {
-            val (right, afterRight) = resolveCalls(call.arguments(1), afterLeft)
-            (literal(RuntimeValue.truth(evalBool(right, afterRight)), BeDataType.Boolean), afterRight)
-          }
+          val (left, afterLeft) = truth(call.arguments.head, state.observeCall(call.signature))
+          val (holds, after) = if decisive.contains(left) then (left, afterLeft) else truth(call.arguments(1), afterLeft)
+          (literal(RuntimeValue.truth(holds), BeDataType.Boolean), after)
         // The text of a part up to its end is computed once, though the end names it again.
         case call: BeFunctionCall if TextIntrinsics.isToEnd(call) =>
           val (resolved, evaluated) = resolveAll(call.arguments.take(2).toList, state.observeCall(call.signature))
-          (TextIntrinsics.toEnd(resolved.head, resolved(1)), evaluated)
+          (if evaluated.running then TextIntrinsics.toEnd(resolved.head, resolved(1)) else call, evaluated)
         case call: BeFunctionCall =>
           def answered(result: (RuntimeValue, State)) = (literal(result._1, call.staticInformationExpression.staticType), result._2)
 
@@ -451,10 +469,12 @@ object BeProgramInterpreter {
             case Some(Behaviour.OnCollections(result)) => answered(collectionOperation(call, result, state))
             case Some(Behaviour.InWorld(step)) => answered(worldOperation(call, step, state))
             case _ =>
-              val (resolved, argumentsEvaluated) = resolveArguments(call, state)
+              val (receiver, receiverEvaluated) = resolveReceiver(call, state)
+              val (resolved, argumentsEvaluated) = resolveArguments(call.copy(receiver = receiver), receiverEvaluated)
               val evaluated = argumentsEvaluated.observeCall(call.signature)
               userDefinition(resolved, evaluated) match {
-                case Some(definition) => answered(invoke(definition, resolved.arguments.map(eval(_, evaluated)), evaluated))
+                case Some(definition) if evaluated.running => answered(called(definition, resolved, evaluated))
+                case Some(_) => (call, evaluated)
                 case None => (resolved, evaluated)
               }
           }
@@ -462,6 +482,12 @@ object BeProgramInterpreter {
           val (body, evaluated) = resolveAll(sequence.body.toList, state)
           (sequence.copy(body = body), evaluated)
         case other => (other, state)
+      }
+
+    private def resolveReceiver(call: BeFunctionCall, state: State): (Option[BeExpression], State) =
+      call.receiver.fold((Option.empty[BeExpression], state)) { value =>
+        val (resolved, evaluated) = resolveCalls(value, state)
+        (Some(resolved), evaluated)
       }
 
     private def resolveArguments(call: BeFunctionCall, state: State): (BeFunctionCall, State) = {
@@ -507,6 +533,7 @@ object BeProgramInterpreter {
     case RuntimeValue.Num(number) => BeUseValue(BeDataValueLiteral(number.toString), None)
     case RuntimeValue.Text(text) => BeUseValue(BeDataValueLiteral(StringLiteral.quote(text)), None)
     case RuntimeValue.Ref(index) => BeUseValue(BeDataValueLiteral(collectionMarker + index), None)
+    case RuntimeValue.Error(kind, message) => BeFunctionCall(ErrorFunctionality.constructor(kind), Seq(literal(RuntimeValue.Text(message))))
 
   /** How a computed collection stands in its consumer's expression; no source literal starts with this. */
   private val collectionMarker = "\u0000list:"
@@ -571,7 +598,8 @@ object BeProgramInterpreter {
         val operation = call.operatorSymbol.fold(SharedOperations.of(call))(
           SharedOperations.operator(_, ofText = evaluated.values.exists(_.isInstanceOf[RuntimeValue.Text])))
         operation.map(_.behaviour) match {
-          case Some(Behaviour.Computed(result)) => result(evaluated)
+          case Some(Behaviour.Computed(result)) => result(call.receiver.fold(evaluated)(receiver =>
+            evaluated.on(eval(receiver, state), receiver.staticInformationExpression.staticType)))
           case Some(Behaviour.ShortCircuit(decidedBy)) => RuntimeValue.truth(evaluated.values.exists(_.truthy == decidedBy) == decidedBy)
           case Some(Behaviour.NotSimulated(reason)) => throw IllegalArgumentException(reason)
           case _ if isObjectOperation(call) => unsupportedObjectExecution()
@@ -582,10 +610,6 @@ object BeProgramInterpreter {
   /** The text the literal `raw` is: quoted text may stand with spaces around it; bare text keeps its spaces. */
   private def textOf(raw: String): String =
     StringLiteral.content(if raw.trim.headOption.exists(quote => quote == '"' || quote == '\'') then raw.trim else raw)
-
-  private def evalNumber(expression: BeExpression, state: State): Double = eval(expression, state).number
-
-  private def evalBool(expression: BeExpression, state: State): Boolean = eval(expression, state).truthy
 
   private def isTruthy(value: String): Boolean = {
     val trimmed = value.trim

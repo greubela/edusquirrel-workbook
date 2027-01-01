@@ -6,8 +6,9 @@ import it.evadid.vm.code.defining.BeIntrinsic
 import it.evadid.vm.code.usage.{BeFunctionCall, BeUseValue}
 import it.evadid.vm.conversion.neutral.NeutralCollectionOperation
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
-import it.evadid.vm.execution.behaviour.{Behaviour, CollectionOperands, CollectionResult, Operands, RuntimeValue, StoredCollection}
+import it.evadid.vm.execution.behaviour.{Behaviour, CollectionOperands, CollectionResult, Operands, ProgramError, RuntimeValue, StoredCollection}
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, StringLiteral}
+import it.evadid.vm.naming.ErrorKind
 
 import java.util.regex.Pattern
 
@@ -43,7 +44,7 @@ private[vm] object TextIntrinsics extends IntrinsicTheme {
       Behaviour.Computed { operands =>
         val of = operands.text(0)
         val at = Operands.fromEnd(operands.number(1), of.length)
-        require(at == math.rint(at) && at >= 0 && at < of.length, "The text index is outside the text.")
+        ProgramError.unless(at == math.rint(at) && at >= 0 && at < of.length)(ErrorKind.IndexOutOfRange, "The text index is outside the text.")
         RuntimeValue.Text(of.charAt(at.toInt).toString)
       }),
     fixed(function(TextUpper, "text_upper", "text" -> Text)(Text))(
@@ -58,7 +59,7 @@ private[vm] object TextIntrinsics extends IntrinsicTheme {
     fixed(function(TextSplit, "text_split", "text" -> Text, "separator" -> Text)(ListType(Text)))(
       Java -> IntrinsicTheme.call("WorkbookHelper", "split"), Python -> method("split"), SnapLanguage -> syntax)(newList { call =>
       val separator = call.argument(1).text
-      require(separator.nonEmpty, "The separator must not be empty.")
+      ProgramError.unless(separator.nonEmpty)(ErrorKind.InvalidArgument, "The separator must not be empty.")
       // One part more than the run may hold stops it.
       call.argument(0).text.split(Pattern.quote(separator), (call.room().toLong + 1).min(Int.MaxValue).max(1).toInt)
     }),
@@ -78,7 +79,7 @@ private[vm] object TextIntrinsics extends IntrinsicTheme {
       Java -> shape(E.Call(Seq("Character", "codePointAt"), Seq(operand(0), E.Literal("0")))), Python -> IntrinsicTheme.call("ord"),
       SnapLanguage -> IntrinsicTheme.call("reportUnicode"))(Behaviour.Computed { operands =>
       val of = operands.text(0)
-      require(of.codePointCount(0, of.length) == 1, "The text must be one character.")
+      ProgramError.unless(of.codePointCount(0, of.length) == 1)(ErrorKind.General, "The text must be one character.")
       RuntimeValue.Num(of.codePointAt(0).toDouble)
     }),
     fixed(function(TextFromCode, "text_from_code", "code" -> Index)(Text))(

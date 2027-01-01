@@ -8,7 +8,7 @@ import it.evadid.vm.types.BeDataType.AnyType
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeDependency, BeFunctionKind, BeFunctionSignature}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.vm.modules.SystemFunctionality
+import it.evadid.vm.modules.{ErrorFunctionality, SystemFunctionality}
 import it.evadid.vm.conversion.layer.{BehaviorDifference, PatternInfo, SourceIdentity}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.{AssigningNotPossible, AssigningPossibleWithImplicitCast, AssigningPossibleWithSameType, BeDataType}
@@ -34,7 +34,7 @@ private[conversion] object SymbolTable {
       KnownStructure.Operator(symbol, function)
     } ++ CoreLibrary.builtinFunctionDefinitions.map { case (name, function) =>
       KnownStructure.Function(name, function)
-    }
+    } ++ ErrorFunctionality.classes.map(owner => KnownStructure.Class(owner.name.universalInterpretation(), owner))
 
   /** The predefined names of a program depending on `dependencies`: the built-ins and its libraries' functions
     * ([[KnownDependencies.provides]]).
@@ -173,6 +173,14 @@ private[conversion] object SymbolTable {
       val (variable, next) = moduleVariable(name, AnyType)
       (variable, next.copy(scopes = next.scopes.head.updated(name, variable) :: next.scopes.tail))
     }
+
+    /** The variable of a handler's error, visible in the handler only ([[withoutHandled]]). None where the innermost scope
+      * has a variable of that name: Python would end that one with the handler.
+      */
+    def handledVariable(name: String, dataType: BeDataType): Option[(BeDefineVariable, ParseContext)] =
+      Option.unless(scopes.head.contains(name))(defineVariable(name, dataType))
+
+    def withoutHandled(name: String): ParseContext = copy(scopes = (scopes.head - name) :: scopes.tail)
 
     def registerVariable(name: String, variable: BeDefineVariable): ParseContext =
       copy(definedVariables = withAdded(definedVariables, variable), structures = structures.addVariable(name, variable))

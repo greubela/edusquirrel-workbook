@@ -141,6 +141,30 @@ reader's and writer's.
   methods named like an inherited one with other parameters, result or visibility, a later call of the superclass's
   constructor, and a missing one where that constructor takes values. Otherwise a missing call is added and reported.
 
+### Errors
+
+The tree names an error by what went wrong, never by a language's class. `ErrorKind` lists the kinds and which is one of
+which (an invalid number is an invalid argument); each is a built-in class (`error.invalid_argument`), so errors are
+objects like others, made by a constructor with an optional message. `BeThrow` throws one, `BeTry` holds a body and its
+handlers, each with the kind it catches and, if named, its variable.
+
+- `ErrorNames` has the one table of names: Java's `IllegalArgumentException` and Python's `ValueError` are the
+  same kind. Reading turns a class without a kind of its own into the closest one, otherwise the general one
+  (`ErrorClasses`); writing a kind the target has no class for takes the next broader one (`ErrorKindsWritten`). Both
+  are reported, since other errors are then caught too.
+- Java shows an error as text with its class's name, the tree and Python show its message: reading `"…" + e` reads
+  the message and reports it (`ErrorIntrinsics`). Java's `throws` is left out, as the classes written need none.
+- Unsupported, with the reason: a handler an earlier one covers (also when only the target's classes make it so), several
+  classes or none in one handler, `finally`, Python's `else` and bare `raise`, error classes of the program's own, a
+  handler's variable named like one around it. Snap and Arduino C have no errors.
+- A program catches only its own errors. The run's stops (limits, `EvaNotSupported`) derive from Python's
+  `BaseException`; the interpreter raises a `ProgramError` with its kind where the error arises and keeps every other
+  stop apart.
+- Small differences: Python quotes the key in the message of a `KeyError`, its `except RuntimeError` also catches
+  `NotImplementedError`, and an error made without a message has an empty one, in Java `null`.
+
+`ErrorsSpec`.
+
 ## Numbers, text and names
 
 `BeExpression` is language-independent ([definitions and references](#definitions-and-references)). Every language is drawn by the BeExpression interpreter and run as the Python printed from it
@@ -251,6 +275,8 @@ Built-in classes `List`, `Set`, `Dict` (`vm/modules/ListFunctionality`, `SetFunc
   `BeWhile`); `WhileToCountingFor` turns a while loop counting with its own variable into a counting loop. A Python loop
   variable used after its loop is kept through `java-loop-variable-kept`, which reads back as the loop over that variable
   (`CountingLoopSpec`). Java writes loop bounds as `i < n` (`JavaCountingLoops`).
+- **Variables of blocks:** Java ends a variable with the block that declares it, Python does not. Using one afterwards is
+  unsupported in Java (`UnsupportedReason.VariableOfBlock`); a later statement may set it anew.
 - **Untyped functions and variables:** `ParsedTypeInference` combines call-site and usage evidence, and types a variable by
   the values it is assigned (numbers widen to decimals); conflicts stay `Any` (Java
   `Object`); its unification with Snap's is designed in [type inference](type-inference.md). Annotate list parameters of functions only a test calls.
@@ -338,15 +364,16 @@ the output or the failing step, with each step's [diagnostics](messages.md#model
 
 | Reading | Layer | Patterns | Relevant |
 | --- | --- | --- | --- |
-| Java | Normalized | `java-compound-assignment`, `java-increment`, `java-array-brackets-after-name`, `java-redundant-parentheses-left-out`, `java-implicit-super-call-left-out` (`super();`), `java-lift-nested-methods` | yes |
+| Java | Normalized | `java-compound-assignment`, `java-increment`, `java-array-brackets-after-name`, `java-redundant-parentheses-left-out`, `java-implicit-super-call-left-out` (`super();`), `java-throws-clauses-left-out`, `java-lift-nested-methods` | yes |
 | | | `java-move-main-methods-to-global-code` | no (the user's decision) |
 | | Adjusted | `java-loop-over-characters` (`toCharArray()` and `split("")`), `java-text-comparisons-to-operators`, `java-non-counting-for-to-while` (`i != 3` and other loops that do not count, reported only), `java-unsupported-statement`, `java-unsupported-expression` | yes |
-| | Shared tree (binding) | `java-counting-loop-bound`, `java-widening-cast-left-out`, `java-whole-division-written-otherwise`, `java-empty-check-to-comparison` (`s.isEmpty()` → `s == ""`, `xs.isEmpty()` → `xs.size() == 0`), `java-override-written` (`@Override`) | yes |
+| | Shared tree (binding) | `java-counting-loop-bound`, `java-widening-cast-left-out`, `java-whole-division-written-otherwise`, `java-empty-check-to-comparison` (`s.isEmpty()` → `s == ""`, `xs.isEmpty()` → `xs.size() == 0`), `java-override-written` (`@Override`), `java-error-shown-by-message` (`"…" + e` → `"…" + e.getMessage()`) | yes |
 | Python | Normalized | `python-augmented-assignment`, `python-comparison-chain`, `python-f-string-to-concatenation` (`f"Hi {name}"` → `"Hi " + str(name)`; with `!r`, a format or `=` unsupported), `python-redundant-parentheses-left-out`, `python-remove-main-guard`, `python-method-without-self-is-static` | yes |
 | | | `python-print-to-error-stream` | no (written back) |
 | Snap | Normalized, Adjusted | `snap-variable-getter`, `snap-intrinsic-helper-definitions` | no |
 | | Adjusted | `snap-timed-speech`, `snap-comparison-chain`, `snap-unsupported-block` | yes |
 | | Language independent | `snap-green-flag-scripts-in-order` | yes |
+| Java, Python | Language independent | `error-classes-read-<language>` (`IOException` → `RuntimeException`) | yes |
 | all | Language independent | `intrinsics-read-<language>`, `neutral-while-to-counting-for` | yes |
 | | Shared tree (binding) | `whole-literal-to-decimal-literal` (`3` → `3.0`), `conversion-to-own-type-left-out` (`float(d)` → `d`, Python's `str(s)` of a text → `s`), `class-name-capitalized` (`class math` → `class Math`), `super-constructor-written` (`super().__init__()` where a Python constructor leaves it out) | yes |
 | Arduino C | Shared tree (binding) | `arduino-counting-loop-bound`, `arduino-whole-division-written-otherwise` (as Java's) | yes |
@@ -403,6 +430,7 @@ has a stable id and English and German descriptions, and reports unlocated `Appl
 | | `java-untyped-as-object` | a parameter or result whose values agree on no type is written as `Object` ([type inference](type-inference.md)) |
 | | `java-inherited-constructor-written` | a class made by its superclass's constructor, with values, gets one that passes them on |
 | Java, Snap, Arduino | `java-positions-from-end`, `snap-…`, `arduino-…` | nothing: a position that is negative as written (`make()[-1]`, `xs[-n]`) is reported, since only Python counts it from the end |
+| Java, Python | `java-error-kinds`, `python-error-kinds` | an error of a kind the language has no class for is one of the next broader kind (`NumberFormatException` → `ValueError`) |
 | Python | `python-overloads-renamed` | overloads other than the one of fewest parameters become `name_<count>` |
 | | `python-package-members-public` | package-private members become public |
 | | `python-class-visibility-dropped` | classes become package-private (`public class Robot` → `class Robot`) |

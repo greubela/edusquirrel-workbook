@@ -24,6 +24,8 @@ private[conversion] object NeutralTree {
     case S.ForEach(_, collection, body, _) => collection +: body
     case S.Return(value, _) => value.toSeq
     case S.Evaluate(value, _) => Seq(value)
+    case S.Throw(error, _) => Seq(error)
+    case S.Try(body, handlers, _) => body ++ handlers.flatMap(_.body)
     case _: S.Global | _: S.Comment | S.Pass | _: S.Unsupported => Nil
     case E.Unary(_, operand) => Seq(operand)
     case E.Differing(value, _) => Seq(value)
@@ -51,6 +53,7 @@ private[conversion] object NeutralTree {
     case loop: S.Repeat => loop.copy(body = update(loop.body))
     case loop: S.For => loop.copy(body = update(loop.body))
     case loop: S.ForEach => loop.copy(body = update(loop.body))
+    case attempt: S.Try => attempt.copy(body = update(attempt.body), handlers = attempt.handlers.map(handler => handler.copy(body = update(handler.body))))
     case definition: S.FunctionDef => definition.copy(body = update(definition.body))
     case definition: S.ClassDef => definition.copy(methods = definition.methods.map(method => method.copy(body = update(method.body))))
     case other => other
@@ -64,6 +67,7 @@ private[conversion] object NeutralTree {
       case S.Assign(name, _, _, _) => Set(name)
       case S.For(variable, _, _, _, _, _, _, _) => Set(variable)
       case S.ForEach(variable, _, _, _) => Set(variable)
+      case S.Try(_, handlers, _) => handlers.flatMap(_.variable).toSet
       case S.Global(globals) => globals.toSet
       case definition: S.FunctionDef => definition.parameters.map(_.name).toSet
       case _ => Set.empty
@@ -77,6 +81,7 @@ private[conversion] object NeutralTree {
       case E.Name(`name`) | S.Declare(`name`, _, _, _) | S.Assign(`name`, _, _, _) => 1
       case S.For(`name`, _, _, _, _, _, _, _) => 1
       case S.ForEach(`name`, _, _, _) => 1
+      case S.Try(_, handlers, _) => handlers.count(_.variable.contains(name))
       case S.Global(globals) => globals.count(_ == name)
       case definition: S.FunctionDef => definition.parameters.count(_.name == name)
       case _ => 0
@@ -125,6 +130,7 @@ private[conversion] object NeutralTree {
       case loop: S.ForEach => loop.copy(collection = expression(loop.collection))
       case result: S.Return => result.copy(value = result.value.map(expression))
       case evaluation: S.Evaluate => evaluation.copy(expression = expression(evaluation.expression))
+      case thrown: S.Throw => thrown.copy(error = expression(thrown.error))
       case other => other
     })(_.map(statement))
 
@@ -201,6 +207,9 @@ private[conversion] object NeutralTree {
       case loop: S.ForEach => loop.copy(variable = rename(loop.variable), collection = expression(loop.collection), body = loop.body.map(statement))
       case result: S.Return => result.copy(value = result.value.map(expression))
       case evaluation: S.Evaluate => evaluation.copy(expression = expression(evaluation.expression))
+      case thrown: S.Throw => thrown.copy(error = expression(thrown.error))
+      case attempt: S.Try => attempt.copy(body = attempt.body.map(statement), handlers = attempt.handlers.map(handler =>
+        S.Handler(rename(handler.caught), handler.variable.map(rename), handler.body.map(statement))))
       case other@(_: S.Comment | S.Pass | _: S.Unsupported) => other
     }
 
