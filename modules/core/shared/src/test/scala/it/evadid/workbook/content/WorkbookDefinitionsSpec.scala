@@ -1,9 +1,9 @@
 package it.evadid.workbook.content
 
-import it.evadid.workbook.abstractions.{InteractionEditorLabel, WorkbookLabel}
-import it.evadid.workbook.elements.display.MailSortingSolution
+import it.evadid.workbook.abstractions.{InteractionEditorLabel, WorkbookElement, WorkbookLabel}
+import it.evadid.workbook.elements.display.{LabeledWorkbookElement, MailSortingSolution}
 import munit.FunSuite
-import it.evadid.workbook.elements.structure.Workbook
+import it.evadid.workbook.elements.structure.{ExerciseContainer, ExerciseGroup, ExerciseSelection, LevelVariants, Workbook}
 import it.evadid.workbook.serialization.WorkbookElementFactory
 import it.evadid.workbook.session.AllWorkbookInfo
 import upickle.default.*
@@ -36,6 +36,16 @@ class WorkbookDefinitionsSpec extends FunSuite {
   }
 
   factories.foreach { (name, factory) =>
+    test(s"$name workbook: everything in a section stands in a box") {
+      def loose(elements: Seq[WorkbookElement]): Seq[WorkbookElement] = elements.flatMap {
+        case _: (ExerciseContainer | ExerciseSelection | LabeledWorkbookElement[?]) => Nil
+        case group: (ExerciseGroup | LevelVariants) => loose(group.childrenOfThisElement)
+        case element => Seq(element)
+      }
+      assertEquals(factory().createWorkbook.sections.flatMap(section => loose(section.sectionContent)).map(_.elementId), Nil,
+        "docs/lookandfeel/workbook-boxes.md")
+    }
+
     test(s"$name workbook's mail-sorting solutions each find their mailbox") {
       val workbook = factory().createWorkbook
       val unresolved = workbook.allChildrenFullSubtree.collect { case solution: MailSortingSolution if solution.mailboxIn(workbook).isEmpty => solution.elementId }
