@@ -8,7 +8,10 @@ import it.evadid.core.datastructures.geometry.Point
 import it.evadid.core.datastructures.vectorShapes.svg.SvgPathBuilderCommand.*
 import it.evadid.vm.execution.turtle.TurtlePathBuilder.{TurtlePenStyle, TurtleState, TurtleStyledSegment}
 
-
+/** The turtle's rules: where each command leaves it and what it draws. Execution Python states the moves a second time
+  * ([[it.evadid.vm.conversion.ExecutionRecording]]), as a Python program asks for its turtle's position in the middle of
+  * its run; `TurtleQueriesInPythonSpec` keeps both alike.
+  */
 case class TurtlePathBuilder[T: Fractional](
     startPoint: Point[T],
     turtleState: TurtleState[T],
@@ -171,6 +174,18 @@ case class TurtlePathBuilder[T: Fractional](
   }
 
   def getX(): T = turtleState.x
+
+  /** What `query` reports of this turtle. */
+  def answer(query: TurtleQuery): T = query match {
+    case TurtleQuery.X => getX()
+    case TurtleQuery.Y => getY()
+  }
+
+  /** This turtle where `commands` leave it, with an empty drawing: for queries. Keeping the drawing would make a program
+    * that asks for its position in a loop slower with the square of its commands for every query.
+    */
+  def movedBy(commands: Seq[TurtleCommand[T]]): TurtlePathBuilder[T] =
+    commands.foldLeft(this)((turtle, command) => turtle.handleCommand(command).clear().copy(turtleCommands = Nil))
 
   def handleCommand(command: TurtleCommand[T]): TurtlePathBuilder[T] = {
     import TurtleCommand.*

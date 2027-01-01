@@ -650,13 +650,8 @@ object BeProgramInterpreter {
     }
 
     /** Where the turtle is after the drawing commands recorded so far, as a query reports it. */
-    private def turtleCoordinate(query: TurtleQuery, state: State): Double = {
-      val turtle = TurtlePathBuilder(Point(0.0, 0.0), state.recorded.toList.collect { case ModuleCommand.Turtle(command) => command })
-      query match {
-        case TurtleQuery.X => turtle.getX()
-        case TurtleQuery.Y => turtle.getY()
-      }
-    }
+    private def turtleCoordinate(query: TurtleQuery, state: State): Double =
+      TurtlePathBuilder[Double]().movedBy(state.recorded.collect { case ModuleCommand.Turtle(command) => command }).answer(query)
 
     /** Runs one of the program's own functions on argument values; returns what it returned. */
     private def invoke(definition: BeDefineFunction, arguments: List[Value], state: State): (Value, State) =
