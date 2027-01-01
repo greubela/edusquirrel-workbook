@@ -10,7 +10,7 @@ case class PointGroupsAnswer(count: Int, groups: Seq[Option[Int]]) derives ReadW
   /** With `count` groups, at least one and at most [[ClusterAlgorithm.maxK]]; the points of groups dropped have none. */
   def withCount(count: Int): PointGroupsAnswer = {
     val kept = count.max(1).min(ClusterAlgorithm.maxK)
-    PointGroupsAnswer(kept, groups.map(_.filter(_ < kept)))
+    PointGroupsAnswer(kept, groups.map(_.filter(0 until kept contains _)))
   }
 
   /** With the point at `index` in `group`, or in none; unchanged where there is no such point or group. */

@@ -46,7 +46,7 @@ class PointGroupsInteractionSpec extends FunSuite {
     val written = answer(3, 2, -1, 0, 1)
     assertEquals(serializer.deserialize(serializer.serialize(written)), written)
     task.validateState(written)
-    Seq(answer(2, 0, 0, 1), answer(2, 0, 0, 1, 2), answer(0, -1, -1, -1, -1)).foreach(stored => intercept[IllegalArgumentException](task.validateState(stored)))
+    Seq(answer(2, 0, 0, 1), answer(2, 0, 0, 1, 2), answer(0, -1, -1, -1, -1), PointGroupsAnswer(2, Seq(Some(-2), None, None, None))).foreach(stored => intercept[IllegalArgumentException](task.validateState(stored)))
   }
 
   test("the k nearest points assign a new one to the group most of them are in, and to none on a tie") {
