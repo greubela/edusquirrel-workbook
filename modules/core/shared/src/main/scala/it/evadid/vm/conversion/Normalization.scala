@@ -28,24 +28,34 @@ object Normalization {
         Option.when(laidOut.text != module.text) {
           val definitions = ConversionAnalysis.definitionsOf(Some(state))
           val reported = ConversionAnalysis.changes(result.stepDiagnostics, definitions)
-          Normalization(state.withModule(laidOut), reported ++ passages(module.text, laidOut.text, reported.flatMap(_.location)
-            .filter(_.module == module.module.id).map(_.span.startLine).toSet).map { (span, message) =>
-            val location = CodeLocation(module.module.id, span)
-            ConversionChange(PipelineLayer.Writing, textStep, Diagnostic.notice(message, Some(location)),
-              definitions.get(module.module.id).map((kind, defined) => StructurePath.at(defined, kind, span.start)))
-          })
+          Normalization(state.withModule(laidOut), reported ++ located(module, passages(module.text, laidOut.text, reported.flatMap(_.location)
+            .filter(_.module == module.module.id).map(_.span.startLine).toSet), definitions))
         }
       }
     case _ => None
+  }
+
+  /** What writing the modules of `state` as the one module `merged` leaves out of each or changes there; what stands in
+    * `merged` besides is another module's.
+    */
+  private[conversion] def merging(state: ProgrammingStateTextBased, merged: String, definitions: ConversionAnalysis.Definitions): Vector[ConversionChange] =
+    state.singleModules.flatMap(module => located(module, passages(module.text, merged, Set.empty, alone = false), definitions))
+
+  /** `passages` of `module` as changes of the writing. */
+  private def located(module: ProgrammingStateTextBased.SingleModule, passages: Vector[(SourceSpan, MessageText)],
+      definitions: ConversionAnalysis.Definitions): Vector[ConversionChange] = passages.map { (span, message) =>
+    ConversionChange(PipelineLayer.Writing, textStep, Diagnostic.notice(message, Some(CodeLocation(module.module.id, span))),
+      definitions.get(module.module.id).map((kind, defined) => StructurePath.at(defined, kind, span.start)))
   }
 
   /** What `written` changes in `read`, line by line, each at its line in `read`: a line changed in place
     * (`before → after`, with the words it leaves out, adds or replaces; except where a pattern reports at that line: `reported`, line numbers of `read`), a line left
     * out, the lines added at one place (at the first line left out there, which they replace, else at the line they come
     * before), the blank lines left out or added there, and once, at the first line it applies
-    * to, that indentation and spacing change. Lines are compared trimmed, paired by a longest common subsequence.
+    * to, that indentation and spacing change. Where `written` holds more than `read` (not `alone`), only lines changed or left
+    * out are named. Lines are compared trimmed, paired by a longest common subsequence.
     */
-  private def passages(read: String, written: String, reported: Set[Int]): Vector[(SourceSpan, MessageText)] = {
+  private def passages(read: String, written: String, reported: Set[Int], alone: Boolean = true): Vector[(SourceSpan, MessageText)] = {
     val (before, after) = (read.split("\n", -1).toVector, written.split("\n", -1).toVector)
     val lines = SourceLines(read)
 
@@ -80,9 +90,9 @@ object Normalization {
       }
       val blanks = Option.when(blanksLeft.nonEmpty)(at(blanksLeft.head) -> Messages("NormalizedBlankLinesLeftOut", Messages.number(blanksLeft.size))) ++
         Option.when(blanksAdded.nonEmpty)(at(anchor) -> Messages("NormalizedBlankLinesAdded", Messages.number(blanksAdded.size)))
-      changed ++ leftOut ++ inserted ++ blanks
+      if alone then changed ++ leftOut ++ inserted ++ blanks else changed ++ leftOut
     }
-    val spacing = matched.find((old, now) => before(old) != after(now)).map((old, _) => at(old) -> Messages("NormalizedSpacing"))
+    val spacing = matched.find((old, now) => before(old) != after(now)).map((old, _) => at(old) -> Messages("NormalizedSpacing")).filter(_ => alone)
     (changes ++ spacing).sortBy(_._1.start)
   }
 

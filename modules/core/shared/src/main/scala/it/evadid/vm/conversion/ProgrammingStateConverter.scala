@@ -212,7 +212,16 @@ object ProgrammingStateConverter {
     val reading = text.map(read)
     ConversionAnalysis(reading.fold(Vector.empty)(found => ConversionAnalysis.changes(found.warnings, definitions)
       .filter(_.kind.isInstanceOf[DiagnosticKind.AppliedPattern])),
-      targets.distinct.map(language => language -> consequence(state, ProgramDownload.converted(state, language), definitions)).toMap,
+      targets.distinct.map { language =>
+        val result = ProgramDownload.converted(state, language)
+        // Merged modules are one language's text, whose left out lines (a comment before a class) are named as normalizing names them.
+        val merged = text.filter(value => value.modules.size > 1 && value.associatedLanguages == Set(language)).toVector
+          .flatMap(value => result.toOption.toVector.flatMap(written => Normalization.merging(value, written.toString, definitions)))
+        language -> (consequence(state, result, definitions) match {
+          case Consequence.Changes(changes) => Consequence.Changes(changes ++ merged)
+          case other => other
+        })
+      }.toMap,
       reading.flatMap(_.toOption).fold(Vector.empty)(ConversionAnalysis.intrinsicLines(_, definitions)),
       if normalize then text.flatMap(normalization) else None,
       reading.fold(Vector.empty)(found => ConversionAnalysis.differences(found.warnings, definitions)))

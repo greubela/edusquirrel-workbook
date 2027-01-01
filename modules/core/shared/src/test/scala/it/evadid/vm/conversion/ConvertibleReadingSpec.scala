@@ -112,6 +112,20 @@ class ConvertibleReadingSpec extends FunSuite {
     assertEquals(InteractionFormat.programReference(pseudo).map(_.fingerprint), Some("sha256:deployed"))
   }
 
+  test("a deployed answer's turtle calls without an import, in any notation and by withdrawn names, still draw") {
+    def read(text: String, language: ProgrammingLanguage) =
+      ProgrammingState.readable(PseudoProgrammingState.of(GdpDeployedProgram.DeployedAnswer(text, language, turtle, "sha256:deployed")))
+
+    val python = read("def right(x):\n    print(x)\n\nfor i in range(2):\n    forward(10); turn(90)\nright(1)\nfd(5)", Python)
+    assert(python.toString.startsWith("import turtle\n"), python)
+    val java = read("public class Main {\n    static void right(int x) { System.out.println(x); }\n    public static void main(String[] args) {\n" +
+      "        for (int i = 0; i < 2; i++) { forward(10); Turtle.turn(90); }\n        right(1);\n        Turtle.fd(5);\n    }\n}", Java)
+    Seq(python, java).foreach(state => assertEquals(ProgramFixtures.drawing(state).map(_.toString),
+      ProgramFixtures.drawing(ProgramFixtures.python("from turtle import *\nfor i in range(2):\n    forward(10.0); right(90.0)\nforward(5.0)\n")).map(_.toString)))
+    // An answer that imports the turtle keeps its text, also an unfinished one.
+    Seq("from turtle import *\nfd(1)\n", "import turtle\nturtle.fd(1\n", "print(1)\n").foreach(text => assertEquals(read(text, Python).toString.trim, text.trim))
+  }
+
   test("an editor's state converts by committing its drafts; drafts that do not read are dropped with a loss") {
     val committed = ProgrammingStateTextBased.fromRaw(javaMain, Java, turtle)
     val clean = CodeComponentEditorState.of(committed).withText(javaMain.replace("10", "20"))

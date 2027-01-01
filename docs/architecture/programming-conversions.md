@@ -193,6 +193,8 @@ headers), `Imported` (Python's `math`, `turtle`) or `Delivered` (Java's `Turtle`
   writes, and those these files use themselves. They come with a BlueJ project or a Python folder and never into the
   program's text. Reading such a project recognizes a library's file by its name (`ofModule`), whatever its text, so older or
   changed copies get the current library. A class pasted into the editor is the program's own code.
+- **Deployed GdP answers** are the exception: they called the turtle without an import or its class, so reading one writes its
+  calls in full and adds the import (`GdpDeployedTurtle`).
 - **`turtle.done()`** (also `mainloop()`) is read so programs for Python's own turtle run; it does nothing, no writer adds it,
   and the languages without it leave it out (`*-turtle-done-left-out`).
 

@@ -35,6 +35,9 @@ class NormalizationSpec extends FunSuite {
     val replaced = ProgrammingStateConverter.normalization(augmented).get.changes.filter(_.step == Normalization.textStep)
     assertEquals(replaced.map(change => change.location.get.span.startLine -> change.message.getInLanguage(English)),
       Vector(2 -> "Added: from typing import Any", 5 -> "Left out: i+=1", 5 -> "Added: i: Any = i + 1", 6 -> "Blank lines left out: 1"))
+    // A while loop counting by more than one stays one, so nothing says that it becomes a `for`.
+    val counting = ProgramFixtures.python("import turtle\nn = 5\nwhile n < 20:\n    turtle.forward(n)\n    n = n + 2\n")
+    assert(ProgrammingStateConverter.normalization(counting).get.changes.forall(_.kind != DiagnosticKind.AppliedPattern(layer.PatternId("neutral-while-to-counting-for"), true)))
     // Normalizing what it wrote changes nothing more.
     assertEquals(ProgrammingStateConverter.normalization(normalized.state), None)
   }

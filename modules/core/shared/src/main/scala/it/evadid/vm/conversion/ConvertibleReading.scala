@@ -106,7 +106,8 @@ private[conversion] object ConvertibleReading {
     }
 
   /** A deployed answer: its plain text read by converter 1 (the text is kept; the current construction decides the
-    * structure). That version wrote Java's `Turtle` class into the answer, which is the library now.
+    * structure). That version wrote Java's `Turtle` class into the answer, which is the library now, and read turtle
+    * commands without their import ([[GdpDeployedTurtle]]).
     */
   private def legacy(legacy: LegacyProgrammingState, dependencies: Set[BeDependency]): PipelineResult[ProgrammingState] = {
     val turtles = if legacy.associatedLanguage != Java then Vector.empty
@@ -114,7 +115,8 @@ private[conversion] object ConvertibleReading {
       .filter(owner => KnownDependencies.turtle.delivered(Java).exists(_.name == owner.name))
     val (text, libraries) = if turtles.isEmpty then (legacy.text, dependencies)
     else (SourceText.remove(legacy.text, turtles.map(owner => owner.span.start -> owner.span.end)).trim, dependencies + KnownDependencies.turtle)
-    ProgrammingStateConverter.readState(text, legacy.associatedLanguage, libraries)
+    val current = if libraries.contains(KnownDependencies.turtle) then GdpDeployedTurtle.current(text, legacy.associatedLanguage) else text
+    ProgrammingStateConverter.readState(current, legacy.associatedLanguage, libraries)
       .afterWarnings(Vector(StepDiagnostics(legacyInfo, Vector(Diagnostic.notice(Messages("SavedByEarlierVersion"))))))
   }
 

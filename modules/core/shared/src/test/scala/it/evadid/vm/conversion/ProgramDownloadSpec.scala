@@ -1,6 +1,7 @@
 package it.evadid.vm.conversion
 
-import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
+import it.evadid.core.datastructures.language.AppLanguage.{English, Java, ProgrammingLanguage, Python}
+import it.evadid.core.datastructures.language.MapTexts.getInLanguage
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, ModuleIdPathBased, ProgrammingProjectFormat, ProjectCodec, RawProgram, SourceKind, TextBasedProgramModule}
@@ -64,6 +65,15 @@ class ProgramDownloadSpec extends FunSuite {
     assert(written.contains("turtle.forward(k.radius)") && written.contains("k = Kreis(3)") && !written.contains("from kreis"), written)
     val analysis = ProgrammingStateConverter.conversionAnalysis(state, Seq(Python), normalize = true)
     assert(ProgramDownload.consequence(state, Python, analysis).exists(_.isInstanceOf[Consequence.Changes]), analysis.targets)
+    // What the one program leaves out of a module is named, as normalizing one module names it.
+    val java = ProgrammingStateTextBased(Vector("Main.java" -> "class Main {\n    public static void main(String[] args) {\n        Turtle.fd(Helper.twice(5));\n    }\n}",
+      "Helper.java" -> "/* Doubles numbers. */\nclass Helper {\n    static int twice(int x) {\n        return 2 * x;\n    }\n}").map((name, text) =>
+      TextBasedProgramModule(ModuleIdPathBased(name), ModuleFormat(SourceKind.JavaCompilationUnit, ModuleEncoding.Source), text)), Set(KnownDependencies.turtle))
+    ProgrammingStateConverter.conversionAnalysis(java, Seq(Java)).targets(Java) match {
+      case Consequence.Changes(changes) => assert(changes.exists(change => change.message.getInLanguage(English) == "Left out: /* Doubles numbers. */" &&
+        change.location.exists(_.module.name == "Helper.java")), changes)
+      case other => fail(other.toString)
+    }
     val unfinished = ProgrammingStateTextBased(circle :+ module("offen.py", "def zeichneKreis(k):\n    pass"), Set(KnownDependencies.turtle))
     imported(file(unfinished, Python)).map((files, _) => assertEquals(files.keySet, Set("main.py", "kreis.py", "offen.py")))
   }

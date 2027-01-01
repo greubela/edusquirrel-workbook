@@ -11,6 +11,7 @@ import it.evadid.vm.state.*
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.workbook.session.user.UserConfig
 import it.evadid.vm.code.defining.BeDependency
+import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.dependencies.KnownDependencies.given
 import it.evadid.vm.naming.BeEntityName
@@ -233,13 +234,17 @@ class GdpDeployedDataSpec extends FunSuite {
     answers.filter(answer => answer.fingerprint.startsWith("java:") || answer.fingerprint.startsWith("python:")).foreach { answer =>
       val (event, json) = saved(answer.name)
       val language = if answer.fingerprint.startsWith("java:") then Java else Python
-      val text = answer.fingerprint.dropWhile(_ != ':').drop(1)
+      val saidThen = answer.fingerprint.dropWhile(_ != ':').drop(1)
+      // That version's Python called the turtle without an import.
+      val text = if answer.name != "python" then saidThen
+      else "import turtle\n" + saidThen.replace(" forward(", " turtle.forward(").replace(" right(", " turtle.right(")
       val dependencies = upickle.default.read[Set[BeDependency]](json("value")("usesDependencies"))
       val state = ProgrammingState.readable(event.newState).asInstanceOf[ProgrammingStateTextBased]
       // A Turtle class saved among the classes is the library.
       if answer.name != "java-library-class" then {
         assertEquals(state, ProgrammingState.fromRaw(text, language, dependencies), answer.name)
         assertEquals(state.moduleTexts, Vector(text), answer.name)
+        if answer.name == "python" then assertEquals(ProgrammingStateConverter.unsupported(state), Vector.empty)
       }
     }
     val java = saved("java")._1.newState

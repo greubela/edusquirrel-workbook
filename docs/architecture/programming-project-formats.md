@@ -109,7 +109,8 @@ plain language runs it, named `InfoUtil.downloadName` (time, then subject). The 
 library's file, `.ino`, Snap `.xml`.
 
 - **In its own language** the program is normalized, as the editor's Normalize does it; running never normalizes. Several
-  modules are written as one program (`mergeModules`), since they use each other's names and only read together. A program
+  modules are written as one program (`mergeModules`), since they use each other's names and only read together. The lines this leaves out of each module
+  are named as for one. A program
   that does not read is saved as typed, and a Snap project as it is.
 - **Into another language** it is converted as a language switch converts it (`convertToLanguage`), so a download fails
   where the switch is blocked, for the same reason.
