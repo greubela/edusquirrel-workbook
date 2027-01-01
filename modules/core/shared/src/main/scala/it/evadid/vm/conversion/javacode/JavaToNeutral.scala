@@ -349,10 +349,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
         val kind = if method.returnType.isEmpty && method.name == definition.name then NeutralFunctionKind.Constructor
         else if method.isStatic then NeutralFunctionKind.StaticMethod else NeutralFunctionKind.Method
         val read = function(method, kind, Scope(Some(owner.copy(isStatic = kind == NeutralFunctionKind.StaticMethod)), Map.empty))
-        val callsSuperSilently = kind == NeutralFunctionKind.Constructor && definition.superclass.nonEmpty &&
-          !method.body.exists(_.subtree.exists(_.isInstanceOf[JavaConstructorCall[?]]))
-        read.copy(visibility = visibility(method.modifiers), marksOverriding = method.annotations.exists(_.name == JavaUnsupported.overrideAnnotation),
-          body = if callsSuperSilently then S.Evaluate(E.ConstructSuper(Nil)) +: read.body else read.body)
+        read.copy(visibility = visibility(method.modifiers), marksOverriding = method.annotations.exists(_.name == JavaUnsupported.overrideAnnotation))
       }
       // A static field is the class's own variable; inside the class its name means `Owner.name`.
       val constructed = parsedMethods.find(_.kind == NeutralFunctionKind.Constructor).fold(Set.empty[String])(constructor => startingAssignments(constructor.body))
@@ -720,7 +717,6 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
       E.Unsupported(s"$owner.$name", reason = UnsupportedReason.LocalHidesField(name))
     case JavaFieldAccess(_, receiver, name) => E.Member(expression(receiver, scope), name)
     case _: JavaSuper[Adjusted] => E.Super
-    // Java's constructor of a class with a superclass calls the superclass's, `super()` where it does not say so.
     case JavaConstructorCall(_, _, arguments) => E.ConstructSuper(arguments.map(expression(_, scope)))
     case JavaNew(_, javaType, arguments, _) => E.Construct(javaType.spelling, arguments.map(expression(_, scope)))
     // An assignment used as a value; a loop's update is read by the loop.

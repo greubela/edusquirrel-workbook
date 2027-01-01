@@ -132,14 +132,15 @@ reader's and writer's.
   a call or access holds the signature of the class that defines the member.
 - **`BeSuperInstance`** is the receiver `super`: the current object as one of its superclass. A method or the constructor
   called on it is the superclass's.
-- A constructor calls the superclass's first, always in the tree: Java's silent `super()` is read as the call and left
-  out again. A class without a constructor is made as its superclass is, also with values, as in Python; Java writes it a
+- A constructor calls the superclass's first, always in the tree: where a source leaves the call
+  out, `binding/Inheritance` adds it and each language reports it (`WrittenForms.superConstructorCalled`), Java's silent
+  `super();` too. A class without a constructor is made as its superclass is, also with values, as in Python; Java writes it a
   constructor that passes them on.
 - `ModuleLayout` places a superclass before the classes deriving from it, as Python needs it.
 - `binding/Inheritance` decides which classes have a shared form, for every language. Unsupported, with the classes
   deriving from them: superclasses outside the program, several superclasses, interfaces, attributes declared again,
   methods named like an inherited one with other parameters, result or visibility, a later call of the superclass's
-  constructor, and a missing one where that constructor takes values. Otherwise a missing call is added and reported.
+  constructor, and a missing one where that constructor takes values.
 
 ## Numbers, text and names
 
@@ -335,7 +336,7 @@ the output or the failing step, with each step's [diagnostics](messages.md#model
 
 | Reading | Layer | Patterns | Relevant |
 | --- | --- | --- | --- |
-| Java | Normalized | `java-compound-assignment`, `java-increment`, `java-array-brackets-after-name`, `java-redundant-parentheses-left-out`, `java-implicit-super-call-left-out` (`super();`), `java-lift-nested-methods` | yes |
+| Java | Normalized | `java-compound-assignment`, `java-increment`, `java-array-brackets-after-name`, `java-redundant-parentheses-left-out`, `java-lift-nested-methods` | yes |
 | | | `java-move-main-methods-to-global-code` | no (the user's decision) |
 | | Adjusted | `java-loop-over-characters` (`toCharArray()` and `split("")`), `java-text-comparisons-to-operators`, `java-non-counting-for-to-while` (`i != 3` and other loops that do not count, reported only), `java-unsupported-statement`, `java-unsupported-expression` | yes |
 | | Shared tree (binding) | `java-counting-loop-bound`, `java-widening-cast-left-out`, `java-whole-division-written-otherwise`, `java-empty-check-to-comparison` (`s.isEmpty()` → `s == ""`, `xs.isEmpty()` → `xs.size() == 0`), `java-override-written` (`@Override`) | yes |
@@ -345,7 +346,7 @@ the output or the failing step, with each step's [diagnostics](messages.md#model
 | | Adjusted | `snap-timed-speech`, `snap-comparison-chain`, `snap-unsupported-block` | yes |
 | | Language independent | `snap-green-flag-scripts-in-order` | yes |
 | all | Language independent | `intrinsics-read-<language>`, `neutral-while-to-counting-for` | yes |
-| | Shared tree (binding) | `whole-literal-to-decimal-literal` (`3` → `3.0`), `conversion-to-own-type-left-out` (`float(d)` → `d`, Python's `str(s)` of a text → `s`), `class-name-capitalized` (`class math` → `class Math`), `super-constructor-written` (`super().__init__()` where a Python constructor leaves it out) | yes |
+| | Shared tree (binding) | `whole-literal-to-decimal-literal` (`3` → `3.0`), `conversion-to-own-type-left-out` (`float(d)` → `d`, Python's `str(s)` of a text → `s`), `class-name-capitalized` (`class math` → `class Math`), `java-super-constructor-written` (`super();`) and `python-super-constructor-written` (`super().__init__()`) where a constructor leaves it out | yes |
 | Arduino C | Shared tree (binding) | `arduino-counting-loop-bound`, `arduino-whole-division-written-otherwise` (as Java's) | yes |
 | Python | Shared tree (binding) | `python-variable-type-written` (`x = 5` → `x: int = 5`), `python-signature-types-written` (`def twice(n)` → `def twice(n: int) -> int`), `python-attribute-type-written` (`self.name = name` adds `name: str`) | yes |
 
