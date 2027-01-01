@@ -8,7 +8,7 @@
   "introductionTitle": "Introduktion",
   "programTitle": "Programmet",
   "programTextTitle": "Programteksten",
-  "comparePredictionHint0": "Se på din forudsigelse fra opgave 1 igen, og sammenlign den trin for trin med det, programmet udskriver eller tegner.",
+  "comparePredictionHint0": "Se på din forudsigelse fra “Beskriv koden” igen, og sammenlign den trin for trin med det, programmet udskriver eller tegner.",
   "comparePredictionHint1": "Hvis resultatet afviger, så find den linje, hvorfra din forudsigelse ikke længere passer, og overvej, hvad den kommando faktisk gør.",
   "codeHelpersTitle": "Yderligere forklaringer",
   "runEditorTitle": "Kør koden",
@@ -910,7 +910,7 @@
     }
   },
   "turtleVerzweigungenT4S1Hint0": "Brug dine løsninger fra de tidligere arbejdsark, og tilføj en forgrening til dem.",
-  "turtleVerzweigungenT5Title": "Ekstraopgaver",
+  "turtleVerzweigungenT5Title": "Ekstraopgaver: mønstre af prikker",
   "turtleVerzweigungenT5S0Task": {
     "markdown": "Skriv kode, der tegner tilfældige prikker som på billedet. Hver prik skal være grøn, hvis summen af dens x- og y-koordinat er mindre end 0, og ellers rød. Brug biblioteket `from random import *` og funktionen `randint()` samt en enkel for-løkke. *Bemærk: Editoren indeholder allerede en starthjælp.*"
   },

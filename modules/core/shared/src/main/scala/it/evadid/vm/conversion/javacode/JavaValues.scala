@@ -140,8 +140,6 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
       }
       // Java rounds a `double` to a `long`.
       case (BeIntrinsic.RoundHalfUp, _) => s"(int) $form"
-      case (BeIntrinsic.TextSlice, text +: start +: _) if TextIntrinsics.isToEnd(call) =>
-        s"${operand(text, scope)}.${methodName(call)}(${asNumber(start, BeDataType.Int, scope)})"
       // The library's names follow the program's human language.
       case (BeIntrinsic.Robot, arguments) =>
         s"${RobotFunctionality.moduleName}.${styled(call.signature.name)}(${arguments.map(value(_, scope)).mkString(", ")})"
@@ -160,7 +158,7 @@ private[javacode] final class JavaValues(names: JavaNames, humanLanguage: HumanL
       case OperationSignature.OfItems => true
       case _ => false
     })
-    val arguments = call.signature.inputs.zip(call.arguments).map { (input, argument) =>
+    val arguments = call.signature.inputs.zip(TextIntrinsics.writtenArguments(call)).map { (input, argument) =>
       val wanted = if boxed || input.variableType == BeDataType.Int then input.variableType else BeDataType.AnyType
       operandWritten(argument, scope, asNumber(argument, wanted, scope))
     }

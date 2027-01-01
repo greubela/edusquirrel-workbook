@@ -11,7 +11,7 @@ import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeat
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment, ProgrammingConversionException}
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeClassReference, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeUseValue}
-import it.evadid.vm.conversion.intrinsics.{OperatorIntrinsics, SharedOperations}
+import it.evadid.vm.conversion.intrinsics.{OperatorIntrinsics, SharedOperations, TextIntrinsics}
 import it.evadid.vm.conversion.writing.FormWriter
 import it.evadid.vm.conversion.cfamily.{FlooredRemainder, CountingLoops, WholeDivision}
 import it.evadid.vm.conversion.layer.LayoutStyle
@@ -397,7 +397,7 @@ private[vm] object BeToArduino {
       case (BeIntrinsic.ToInteger, Seq(argument)) if !isText(argument) => s"(int) ${operand(argument, scope)}"
       case (BeIntrinsic.ToNumber, Seq(argument)) if !isText(argument) => s"(double) ${operand(argument, scope)}"
       case (BeIntrinsic.ToBoolean, Seq(argument)) if !isText(argument) => s"(bool) ${operand(argument, scope)}"
-      case _ => SharedOperations.of(call).flatMap(_.written(ArduinoC)).flatMap(forms(_, (call.receiver.toSeq ++ call.arguments).map(operand =>
+      case _ => SharedOperations.of(call).flatMap(_.written(ArduinoC)).flatMap(forms(_, (call.receiver.toSeq ++ TextIntrinsics.writtenArguments(call)).map(operand =>
         new FormWriter.Written(value(operand, scope), this.operand(operand, scope), operandOf(_, _, operand, scope)))))
         .getOrElse(noForm(intrinsic match {
           case BeIntrinsic.Turtle | BeIntrinsic.Robot | BeIntrinsic.FetchText | BeIntrinsic.ReadLine => call.signature.universalName

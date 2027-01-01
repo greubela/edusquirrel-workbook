@@ -218,10 +218,10 @@ Built-in classes `List`, `Set`, `Dict` (`vm/modules/ListFunctionality`, `SetFunc
 
 - Indices count from 0 (Snap's shifted); negative ones count from the end of lists and texts, as in Python. Reading
   Python writes a literal one of a variable or attribute with the length (`xs[-1]` → `xs[len(xs) - 1]`, `xs.pop(-1)`
-  alike; `NeutralExpression.Index.fromEnd`) and reports it, as the result may differ for a receiver that is too short:
-  `xs[-5:]` of three items is all of them, `xs[len(xs) - 5:]` the last two in Python, and a stop in Java and the interpreter. Any other (`make()[-1]`, `xs[-n]`, `xs.insert(-1, v)`) stays in the tree, and
-  the writers of the other languages write it as it stands and report it (`PositionsFromEnd`). Java source's `xs.get(-1)`
-  counts from the end in a run too. A part's negative bound that cannot be written with the length (`t[-n:]`,
+  alike; `NeutralExpression.Index.fromEnd`) and reports it. Any other (`make()[-1]`, `xs[-n]`, `xs.insert(-1, v)`) stays
+  in the tree, and the writers of the other languages write it as it stands and report it (`PositionsFromEnd`). The
+  interpreter runs the shared tree, so there a position below 0 counts from the end whatever language the program is
+  written in: Java's `xs.get(-1)` and Snap's `item 0 of` yield the last item, where Java stops and Snap yields nothing. A part's negative bound that cannot be written with the length (`t[-n:]`,
   `words[0][-2:]`) is unsupported. Collections are mutable, insertion-ordered, shared by reference; reading a missing key or resizing
   while iterating stops the run.
 - A loop over a text iterates the list of its characters (`BeIntrinsic.TextCharacters`, added when the loop is bound), so
@@ -234,11 +234,16 @@ Built-in classes `List`, `Set`, `Dict` (`vm/modules/ListFunctionality`, `SetFunc
 - Python's `xs.remove(v)` and `xs.pop()` are the removal at a computed position (`ListFunctionality.Removal`); the
   other languages write that position (`xs.remove(xs.indexOf(v))`).
 - A part of a text (`BeIntrinsic.TextSlice`) follows a list's: Python `t[a:b]`, Java `t.substring(a, b)`, Snap `text slice`. A part up to
-  the text's end (`t[a:]`, `t.substring(a)`) is `TextIntrinsics.toEnd`; bounds outside the text stop the run in Java and in the
+  the text's end (`t[a:]`, `t.substring(a)`) is `TextIntrinsics.toEnd`, whose text is computed once; Snap's block names the text twice, so
+  a text that calls a function of the program (`word()[2:]`) has no Snap form. Bounds outside the text stop the run in Java and in the
   interpreter, while Python, in which graded answers of every language run, cuts them to the text.
+- A part's negative bound (`t[-5:]`, `xs[-5:]`) is read as `len(t) - 5`, as a single position is. Limit: for a text or list
+  shorter than that, `xs[-5]` stops Python, while `xs[len(xs) - 5]` may count from the end again and yield an item; of a part, Python
+  takes all of it, while the converted program has a bound below 0, which stops the run in Java and in the interpreter and
+  counts from the end in Python. Cutting it to 0 would put a `max(0, …)` into every such program.
 - A table (`BeIntrinsic.ListTable`) is a list of new rows, changed on their own: Java `new int[n][m]` (written
-  `WorkbookHelper.table(n, m, 0)`), Python `[[0] * m for _ in range(n)]` (the only comprehension read), Snap `reshape`. Its sizes
-  and value call no functions (`ListFunctionality.recomputable`). `[[0] * m] * n` stays one row held n times. Snap has no form
+  `WorkbookHelper.table(n, m, 0)`), Python `[[0] * m for _ in range(n)]` (the only comprehension read), Snap `reshape`. Its columns
+  and value call no functions of the program, as Python computes them for every row (`ListFunctionality.recomputable`). `[[0] * m] * n` stays one row held n times. Snap has no form
   for that, as `reshape` flattens a repeated list.
 - Not supported: more than two dimensions made by their sizes, `new int[n][]`, slices with a step, symmetric difference, strict subsets, `del xs[i]`, `d.get(k)`
   without default. Snap has no sets or dictionaries: converting them to Snap fails with a reason.
