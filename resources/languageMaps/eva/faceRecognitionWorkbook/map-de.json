@@ -237,10 +237,37 @@
   },
   "s8AssignTitle": "Echte Gesichter zuordnen",
   "s8AssignLead": {
-    "markdown": "Da in der LFW-Gesichtsdatenbank jedes Gesicht bereits einer Person zugeordnet ist, erstellen wir jetzt keine Cluster, sondern nehmen an, dass diese bereits existieren.\n\nIn der Datenbank befinden sich von jeder der acht Personen die Wertevektoren von bis zu 40 Bildern. Von jeder Person wird ein weiteres Bild genommen, das nicht in der Datenbank ist, und mithilfe des k-nächste-Nachbarn-Algorithmus einer Person zugeordnet. Die Tabelle zeigt, wie viele der acht Bilder dabei richtig zugeordnet wurden."
+    "markdown": "Da in der LFW-Gesichtsdatenbank jedes Gesicht bereits einer Person zugeordnet ist, erstellen wir jetzt keine Cluster, sondern nehmen an, dass diese bereits existieren.\n\nIn der Datenbank befinden sich von jeder der acht Personen die Wertevektoren von bis zu 40 Bildern. Von jeder Person wird ein weiteres Bild genommen, das nicht in der Datenbank ist, und mithilfe des k-nächste-Nachbarn-Algorithmus einer Person zugeordnet. Die Folien der nächsten Aufgabe zeigen für verschiedene Werte von k, welcher Person jedes der acht Bilder zugeordnet wurde. Die letzte Folie ist eine Übersicht."
   },
-  "s8AssignTable": {
-    "markdown": "| k | richtig zugeordnet |\n| --- | --- |\n| 1 | 2 von 8 |\n| 3 | 3 von 8 |\n| 5 | 3 von 8 |\n| 9 | 4 von 8 |\n| 15 | 5 von 8 |\n| 25 | 4 von 8 |\n| 50 | 3 von 8 |\n| 100 | 1 von 8 |\n| 300 | 2 von 8 |"
+  "s8AssignK1": {
+    "markdown": "**k = 1: 2 von 8 richtig**\n\n| Bild von | zugeordnet zu | Ergebnis |\n| --- | --- | --- |\n| Ariel Sharon | Hugo Chávez | falsch |\n| Colin Powell | Tony Blair | falsch |\n| Donald Rumsfeld | Gerhard Schröder | falsch |\n| George W. Bush | Colin Powell | falsch |\n| Gerhard Schröder | Gerhard Schröder | richtig |\n| Hugo Chávez | Tony Blair | falsch |\n| Junichiro Koizumi | Junichiro Koizumi | richtig |\n| Tony Blair | Donald Rumsfeld | falsch |"
+  },
+  "s8AssignK3": {
+    "markdown": "**k = 3: 3 von 8 richtig**\n\n| Bild von | zugeordnet zu | Ergebnis |\n| --- | --- | --- |\n| Ariel Sharon | Hugo Chávez | falsch |\n| Colin Powell | Junichiro Koizumi | falsch |\n| Donald Rumsfeld | Gerhard Schröder | falsch |\n| George W. Bush | George W. Bush | richtig |\n| Gerhard Schröder | Gerhard Schröder | richtig |\n| Hugo Chávez | Tony Blair | falsch |\n| Junichiro Koizumi | Junichiro Koizumi | richtig |\n| Tony Blair | Donald Rumsfeld | falsch |"
+  },
+  "s8AssignK5": {
+    "markdown": "**k = 5: 3 von 8 richtig**\n\n| Bild von | zugeordnet zu | Ergebnis |\n| --- | --- | --- |\n| Ariel Sharon | Hugo Chávez | falsch |\n| Colin Powell | Junichiro Koizumi | falsch |\n| Donald Rumsfeld | Gerhard Schröder | falsch |\n| George W. Bush | George W. Bush | richtig |\n| Gerhard Schröder | Gerhard Schröder | richtig |\n| Hugo Chávez | Gerhard Schröder | falsch |\n| Junichiro Koizumi | Junichiro Koizumi | richtig |\n| Tony Blair | Donald Rumsfeld | falsch |"
+  },
+  "s8AssignK9": {
+    "markdown": "**k = 9: 4 von 8 richtig**\n\n| Bild von | zugeordnet zu | Ergebnis |\n| --- | --- | --- |\n| Ariel Sharon | Ariel Sharon | richtig |\n| Colin Powell | Junichiro Koizumi | falsch |\n| Donald Rumsfeld | Tony Blair | falsch |\n| George W. Bush | George W. Bush | richtig |\n| Gerhard Schröder | Gerhard Schröder | richtig |\n| Hugo Chávez | Junichiro Koizumi | falsch |\n| Junichiro Koizumi | Junichiro Koizumi | richtig |\n| Tony Blair | Donald Rumsfeld | falsch |"
+  },
+  "s8AssignK15": {
+    "markdown": "**k = 15: 5 von 8 richtig**\n\n| Bild von | zugeordnet zu | Ergebnis |\n| --- | --- | --- |\n| Ariel Sharon | Ariel Sharon | richtig |\n| Colin Powell | Junichiro Koizumi | falsch |\n| Donald Rumsfeld | Donald Rumsfeld | richtig |\n| George W. Bush | George W. Bush | richtig |\n| Gerhard Schröder | Gerhard Schröder | richtig |\n| Hugo Chávez | Junichiro Koizumi | falsch |\n| Junichiro Koizumi | Junichiro Koizumi | richtig |\n| Tony Blair | Donald Rumsfeld | falsch |"
+  },
+  "s8AssignK25": {
+    "markdown": "**k = 25: 4 von 8 richtig**\n\n| Bild von | zugeordnet zu | Ergebnis |\n| --- | --- | --- |\n| Ariel Sharon | Ariel Sharon | richtig |\n| Colin Powell | Tony Blair | falsch |\n| Donald Rumsfeld | Tony Blair | falsch |\n| George W. Bush | George W. Bush | richtig |\n| Gerhard Schröder | Gerhard Schröder | richtig |\n| Hugo Chávez | Tony Blair | falsch |\n| Junichiro Koizumi | Junichiro Koizumi | richtig |\n| Tony Blair | Donald Rumsfeld | falsch |"
+  },
+  "s8AssignK50": {
+    "markdown": "**k = 50: 3 von 8 richtig**\n\n| Bild von | zugeordnet zu | Ergebnis |\n| --- | --- | --- |\n| Ariel Sharon | Tony Blair | falsch |\n| Colin Powell | Tony Blair | falsch |\n| Donald Rumsfeld | Tony Blair | falsch |\n| George W. Bush | George W. Bush | richtig |\n| Gerhard Schröder | Gerhard Schröder | richtig |\n| Hugo Chávez | Tony Blair | falsch |\n| Junichiro Koizumi | Junichiro Koizumi | richtig |\n| Tony Blair | Donald Rumsfeld | falsch |"
+  },
+  "s8AssignK100": {
+    "markdown": "**k = 100: 1 von 8 richtig**\n\n| Bild von | zugeordnet zu | Ergebnis |\n| --- | --- | --- |\n| Ariel Sharon | Tony Blair | falsch |\n| Colin Powell | Junichiro Koizumi | falsch |\n| Donald Rumsfeld | Colin Powell | falsch |\n| George W. Bush | Tony Blair | falsch |\n| Gerhard Schröder | Donald Rumsfeld | falsch |\n| Hugo Chávez | Junichiro Koizumi | falsch |\n| Junichiro Koizumi | Junichiro Koizumi | richtig |\n| Tony Blair | Gerhard Schröder | falsch |"
+  },
+  "s8AssignK300": {
+    "markdown": "**k = 300: 2 von 8 richtig**\n\n| Bild von | zugeordnet zu | Ergebnis |\n| --- | --- | --- |\n| Ariel Sharon | Ariel Sharon | richtig |\n| Colin Powell | Ariel Sharon | falsch |\n| Donald Rumsfeld | Ariel Sharon | falsch |\n| George W. Bush | Ariel Sharon | falsch |\n| Gerhard Schröder | Tony Blair | falsch |\n| Hugo Chávez | Ariel Sharon | falsch |\n| Junichiro Koizumi | Ariel Sharon | falsch |\n| Tony Blair | Tony Blair | richtig |"
+  },
+  "s8AssignOverview": {
+    "markdown": "**Übersicht**\n\n| k | richtig zugeordnet |\n| --- | --- |\n| 1 | 2 von 8 |\n| 3 | 3 von 8 |\n| 5 | 3 von 8 |\n| 9 | 4 von 8 |\n| 15 | 5 von 8 |\n| 25 | 4 von 8 |\n| 50 | 3 von 8 |\n| 100 | 1 von 8 |\n| 300 | 2 von 8 |"
   },
   "s8ObserveTitle": "Beobachtungen zu k",
   "s8Observe": {
