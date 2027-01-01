@@ -107,7 +107,8 @@ structure `PrimmPythonCourse` with the checks of the programming tasks, and the 
 - Every element stands in a box: the sheet's introduction, its program (a `ColumnPanel` of the program text and the
   explanations of its parts), then one box per task.
 - Texts stay word for word, as Markdown, except where they did not fit their program; they address learners with
-  "du" throughout. Every instruction to run code
+  "du" throughout. Task titles carry no number, since the workbook numbers its tasks; texts refer to a task of their
+  sheet by its title. Every instruction to run code
   gets an editor starting from the sheet's program (`mainloop()` dropped; starter code from a hint becomes the
   editor's start).
 - Free text → `TextInteraction`; a checkable number → `NumberInteraction` with a `TextCheck`; a checkable term →

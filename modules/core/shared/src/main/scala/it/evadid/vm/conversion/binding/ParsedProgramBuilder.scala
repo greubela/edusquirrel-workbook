@@ -362,10 +362,10 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
 
   private def arguments(parsed: Seq[NeutralExpression]): ParseStep[List[BeExpression]] = ParseStep.traverse(parsed)(expression)
 
-  /** A table of `element`s, or of what its value is. */
+  /** A table of `element`s, or of what its value is. Every language computes the number of rows once. */
   private def table(made: E.ListTable, element: Option[BeDataType]): ParseStep[BeExpression] =
     arguments(Seq(made.rows, made.columns, made.value)).map { parts =>
-      if parts.forall(ListFunctionality.recomputable) then
+      if parts.tail.forall(ListFunctionality.recomputable) then
         ListFunctionality.table(parts.head, parts(1), parts(2), element.getOrElse(ListFunctionality.commonType(parts.drop(2))))
       else BeExpressionUnsupported(parts.map(written).mkString("[", "][", "]"), Some(language), UnsupportedReason.TableParts)
     }
@@ -639,7 +639,7 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
       to <- indexOf(list, receiver, end, fromEnd)
       source = written.fold(s"${describe(receiver)}[...:...]")(_._1)
       built <- (list.staticInformationExpression.staticType match {
-        case _ if fromEnd && Seq(from, to).exists(BeUseValue.startsNegative) => BeExpressionUnsupported(source, Some(language), UnsupportedReason.SliceFromEnd)
+        case _: ListType | BeDataType.String if fromEnd && Seq(from, to).exists(BeUseValue.startsNegative) => BeExpressionUnsupported(source, Some(language), UnsupportedReason.SliceFromEnd)
         case BeDataType.String => TextIntrinsics.call(BeIntrinsic.TextSlice, list, List(from, to))
         case _ => listOperation(list, BeIntrinsic.ListSlice, List(from, to), source,
           UnsupportedReason.SliceLists)

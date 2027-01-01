@@ -48,7 +48,7 @@ private[conversion] trait WritingRewrite extends WritingPattern {
   final def stepInfo: PipelineStepInfo = PipelineStepInfo(PipelineStepId(id), PipelineLayer.Writing, patternDescription)
 
   /** `expression` with this pattern applied, names spelled in `humanLanguage`, with a message for each place it
-    * changed (none: the pattern does not apply).
+    * changed or reports (none: the pattern does not apply).
     */
   def rewrite(expression: BeExpression, humanLanguage: HumanLanguage): WritingPattern.Rewritten
 

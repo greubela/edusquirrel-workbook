@@ -82,6 +82,21 @@ class ArduinoReadingSpec extends FunSuite {
     val namedSize = ProgrammingStateConverter.readState("int feld[2][N];\n\nvoid setup() {\n}\n", ArduinoC).orThrow.asInstanceOf[ProgrammingStateTextBased]
     val reasons = ProgrammingStateConverter.unsupported(namedSize).map(_.text)
     assert(reasons.size == 1 && reasons.head.contains("reasonarrayitemsneeded"), reasons)
+    def reason(declaration: String) = ProgrammingStateConverter.unsupported(
+      ProgrammingStateConverter.readState(s"struct Point { int x; };\n$declaration\n\nvoid setup() {\n}\n", ArduinoC).orThrow.asInstanceOf[ProgrammingStateTextBased]).map(_.text)
+    assert(reason("int a[2][3][4];").exists(_.contains("reasonconstruct")) && !reason("int a[2][3][4];").exists(_.contains("reasontableparts")), reason("int a[2][3][4];"))
+    assert(!reason("Point p[2][3];").exists(_.contains("reasontableparts")), reason("Point p[2][3];"))
+  }
+
+  test("an array of texts starts with empty texts") {
+    val python = BeToPython.script(read("char words[3][10];\n\nvoid setup() {\n    Serial.println(words[0]);\n}\n").bound.program, English)
+    assert(python.contains("words: list[str] = [\"\"] * 3"), python)
+  }
+
+  test("a part up to a text's end computes its text once") {
+    val program = it.evadid.vm.conversion.ReadText.python("def phrase():\n    return 'squirrel'\n\nprint(phrase()[2:])\nprint(phrase()[0:2])\n").orThrow.program.expression
+    val written = BeToArduino.program(program, English).text
+    assert(written.contains("phrase().substring(2))") && written.contains("phrase().substring(0, 2)"), written)
   }
 
   test("a Python program writes as Arduino C, which reads as the same program") {
