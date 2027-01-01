@@ -5,6 +5,7 @@ import it.evadid.workbook.interactions.basic.NumberInteraction
 import it.evadid.core.datastructures.language.AppLanguage.{Danish, English, German}
 import it.evadid.core.datastructures.language.LanguageConfig
 import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.workbook.content.SharedHeadings
 import it.evadid.workbook.content.WorkbookFactory
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement, WorkbookId}
 import it.evadid.workbook.elements.display.{ContentDisplay, LabeledWorkbookElement}
@@ -70,7 +71,7 @@ case class CreateAutonomousWeaponsWorkbook() extends WorkbookFactory {
         LabeledWorkbookElement.term(ElementId("aws-intro-duden-box"), key("duden")),
         ContentDisplay.text(ElementId("aws-intro-position"), key("introPosition")),
         TextInteraction(ElementId("aws-intro-position-answer")))),
-      ContentDisplay.text(ElementId("aws-intro-end"), key("introEnd"))))
+      ExerciseContainer(ElementId("aws-intro-end-box"), SharedHeadings.next, List(ContentDisplay.text(ElementId("aws-intro-end"), key("introEnd"))))))
   }
 
   private def data = {
@@ -98,7 +99,7 @@ case class CreateAutonomousWeaponsWorkbook() extends WorkbookFactory {
           ++ TextInteraction.question(key("dataOverfittingC"), ElementId("aws-data-overfitting-c-answer")) ++
         List(ContentDisplay.text(ElementId("aws-data-overfitting-d"), key("dataOverfittingD")), TextInteraction(ElementId("aws-data-overfitting-d-answer"), hintCards = List(key("dataOverfittingHint1"), key("dataOverfittingHint2"), key("dataOverfittingHint3")))) ++
         TextInteraction.question(key("dataOverfittingE"), ElementId("aws-data-overfitting-e-answer")))),
-      ContentDisplay.text(ElementId("aws-data-end"), key("dataEnd"))))
+      ExerciseContainer(ElementId("aws-data-end-box"), SharedHeadings.learned, List(ContentDisplay.text(ElementId("aws-data-end"), key("dataEnd"))))))
   }
 
   private def effectiveness = {
@@ -152,8 +153,8 @@ case class CreateAutonomousWeaponsWorkbook() extends WorkbookFactory {
         TextInteraction(ElementId("aws-effect-epochs-answer")),
         ContentDisplay.text(ElementId("aws-effect-split"), key("effectSplit")),
         TextInteraction(ElementId("aws-effect-split-answer"), hintCards = List(key("effectSplitHint1"), key("effectSplitHint2"), key("effectSplitHint3"))))),
-      ContentDisplay.text(ElementId("aws-effect-back"), key("effectBack")),
-      ExerciseContainer.solved(ElementId("aws-effect-factors-box"), key("task6"), key("solutionTitle"), key("effectFactorsSolution"), (ContentDisplay.text(ElementId("aws-effect-factors"), key("effectFactors")) ::
+      ExerciseContainer.solved(ElementId("aws-effect-factors-box"), key("task6"), key("solutionTitle"), key("effectFactorsSolution"), (ContentDisplay.text(ElementId("aws-effect-back"), key("effectBack")) ::
+        ContentDisplay.text(ElementId("aws-effect-factors"), key("effectFactors")) ::
         TextInteraction.question(key("effectFactorsA"), ElementId("aws-effect-factors-a-answer"))
         ++ TextInteraction.question(key("effectFactorsB"), ElementId("aws-effect-factors-b-answer"))
         ++ TextInteraction.question(key("effectFactorsC"), ElementId("aws-effect-factors-c-answer"))
@@ -166,7 +167,7 @@ case class CreateAutonomousWeaponsWorkbook() extends WorkbookFactory {
         ContentDisplay.text(ElementId("aws-effect-flags-canvas"), key("effectFlagsCanvas")),
         flagCanvas,
         TextInteraction(ElementId("aws-effect-flags-canvas-answer")))),
-      ContentDisplay.text(ElementId("aws-effect-end"), key("effectEnd"))))
+      ExerciseContainer(ElementId("aws-effect-end-box"), SharedHeadings.learned, List(ContentDisplay.text(ElementId("aws-effect-end"), key("effectEnd"))))))
   }
 
   /** Not in the original: a single neuron over the four pixels of a 2×2 image, set by hand before NetVisard trains a
@@ -207,8 +208,8 @@ case class CreateAutonomousWeaponsWorkbook() extends WorkbookFactory {
         TextInteraction(ElementId("aws-transparency-house-answer")),
         ContentDisplay.text(ElementId("aws-transparency-car"), key("transparencyCar")),
         TextInteraction(ElementId("aws-transparency-car-answer")))),
-      ContentDisplay.text(ElementId("aws-transparency-problem"), key("transparencyProblem")),
       ExerciseContainer.solved(ElementId("aws-transparency-wrong-box"), key("task2"), key("solutionTitle"), key("transparencyWrongSolution"), List(
+        ContentDisplay.text(ElementId("aws-transparency-problem"), key("transparencyProblem")),
         ContentDisplay.text(ElementId("aws-transparency-wrong"), key("transparencyWrong")),
         ContentDisplay.text(ElementId("aws-transparency-horse"), key("transparencyHorse")),
         TextInteraction(ElementId("aws-transparency-horse-answer")),
@@ -229,18 +230,19 @@ case class CreateAutonomousWeaponsWorkbook() extends WorkbookFactory {
         TextInteraction.question(key("transparencyDroneA"), ElementId("aws-transparency-drone-a-answer"))
         ++ TextInteraction.question(key("transparencyDroneB"), ElementId("aws-transparency-drone-b-answer"))
         ++ TextInteraction.question(key("transparencyDroneC"), ElementId("aws-transparency-drone-c-answer"))),
-      ContentDisplay.text(ElementId("aws-transparency-end"), key("transparencyEnd"))))
+      ExerciseContainer(ElementId("aws-transparency-end-box"), SharedHeadings.learned, List(ContentDisplay.text(ElementId("aws-transparency-end"), key("transparencyEnd"))))))
   }
 
   private def neutrality = {
     WorkbookSection.titled(ElementId("aws-neutrality"), key("neutralityTitle"), List(
       LabeledWorkbookElement.term(ElementId("aws-neutrality-objective-box"), key("neutralityObjective")),
-      ContentDisplay.text(ElementId("aws-neutrality-lead"), key("neutralityLead")),
       ExerciseContainer.solved(ElementId("aws-neutrality-proposal-box"), key("task1"), key("solutionTitle"), key("neutralityProposalSolution"), List(
+        ContentDisplay.text(ElementId("aws-neutrality-lead"), key("neutralityLead")),
         ContentDisplay.text(ElementId("aws-neutrality-proposal"), key("neutralityProposal")),
         AnswerTableInteraction.editable(ElementId("aws-neutrality-proposal-table"), key("neutralityProposalTitle"), (1 to 5).map(i => key(s"row$i")), List(key("proposal")), Some(key("nr"))))),
-      ContentDisplay.text(ElementId("aws-neutrality-survey-lead"), key("neutralitySurveyLead")),
-      LabeledWorkbookElement.text(ElementId("aws-neutrality-survey-box"), key("neutralitySurveyTitle"), key("neutralitySurvey"), StoryLabel),
+      ExerciseContainer(ElementId("aws-neutrality-survey-lead-box"), key("neutralitySurveyLeadTitle"), List(
+        ContentDisplay.text(ElementId("aws-neutrality-survey-lead"), key("neutralitySurveyLead")),
+        LabeledWorkbookElement.text(ElementId("aws-neutrality-survey-box"), key("neutralitySurveyTitle"), key("neutralitySurvey"), StoryLabel))),
       ExerciseContainer.solved(ElementId("aws-neutrality-troops-box"), key("task2"), key("solutionTitle"), key("neutralityTroopsSolution"), List(
         ContentDisplay.text(ElementId("aws-neutrality-troops"), key("neutralityTroops")),
         AnswerTableInteraction.editable(ElementId("aws-neutrality-troops-table"), key("neutralityTroopsTitle"), (1 to 4).map(i => key(s"row$i")), List(key("observation")), Some(key("nr"))))),
@@ -258,7 +260,7 @@ case class CreateAutonomousWeaponsWorkbook() extends WorkbookFactory {
 
   private def situation = {
     WorkbookSection.titled(ElementId("aws-situation"), key("situationTitle"), List(
-      ContentDisplay.text(ElementId("aws-situation-lead"), key("situationLead")),
+      ExerciseContainer(ElementId("aws-situation-lead-box"), SharedHeadings.overview, List(ContentDisplay.text(ElementId("aws-situation-lead"), key("situationLead")))),
       LabeledWorkbookElement.group(ElementId("aws-situation-village-box"), key("scenarioTitle"), StoryLabel, List(
         ContentDisplay.text(ElementId("aws-situation-village"), key("situationVillage")),
         ContentDisplay.text(ElementId("aws-situation-interpretation-image"), key("situationInterpretationImage")),
@@ -282,14 +284,14 @@ case class CreateAutonomousWeaponsWorkbook() extends WorkbookFactory {
 
   private def objectivity = {
     WorkbookSection.titled(ElementId("aws-objectivity"), key("objectivityTitle"), List(
-      ContentDisplay.text(ElementId("aws-objectivity-lead"), key("objectivityLead")),
+      ExerciseContainer(ElementId("aws-objectivity-lead-box"), SharedHeadings.overview, List(ContentDisplay.text(ElementId("aws-objectivity-lead"), key("objectivityLead")))),
       ExerciseContainer.solved(ElementId("aws-objectivity-hierarchy-box"), key("task1"), key("solutionTitle"), key("objectivityHierarchySolution"), List(
         ContentDisplay.text(ElementId("aws-objectivity-hierarchy"), key("objectivityHierarchy")),
         LabeledWorkbookElement.term(ElementId("aws-objectivity-duden-box"), key("duden")),
         AssignmentInteraction.scale(ElementId("aws-objectivity-hierarchy-scale"), List(WorkbookContent(key("termRepresentative")), WorkbookContent(key("termEffectiveness")), WorkbookContent(key("termTransparency")), WorkbookContent(key("termNeutrality")), WorkbookContent(key("termSituation"))), List(WorkbookContent(key("mainCriterion")), WorkbookContent(key("partOfEffectiveness")), WorkbookContent(key("partOfNeutrality"))), Some(List(1, 0, 2, 0, 1))),
         ContentDisplay.text(ElementId("aws-objectivity-further"), key("objectivityFurther")),
         TextInteraction(ElementId("aws-objectivity-further-answer")))),
-      ContentDisplay.text(ElementId("aws-objectivity-questions"), key("objectivityQuestions")),
+      ExerciseContainer(ElementId("aws-objectivity-questions-box"), key("objectivityQuestionsTitle"), List(ContentDisplay.text(ElementId("aws-objectivity-questions"), key("objectivityQuestions")))),
       ExerciseContainer.solved(ElementId("aws-objectivity-effectiveness-box"), key("task2"), key("solutionTitle"), key("objectivityEffectivenessSolution"), List(
         ContentDisplay.text(ElementId("aws-objectivity-effectiveness-a"), key("objectivityEffectivenessA")),
         proContra(ElementId("aws-objectivity-effectiveness-table"), "objectivityEffectiveness", List("awsMoreEffective", "soldiersMoreEffective")),
@@ -305,7 +307,7 @@ case class CreateAutonomousWeaponsWorkbook() extends WorkbookFactory {
 
   private def responsibility = {
     WorkbookSection.titled(ElementId("aws-responsibility"), key("responsibilityTitle"), List(
-      ContentDisplay.text(ElementId("aws-responsibility-lead"), key("responsibilityLead")),
+      ExerciseContainer(ElementId("aws-responsibility-lead-box"), SharedHeadings.overview, List(ContentDisplay.text(ElementId("aws-responsibility-lead"), key("responsibilityLead")))),
       LabeledWorkbookElement.group(ElementId("aws-responsibility-case-box"), key("scenarioTitle"), StoryLabel, List(
         ContentDisplay.text(ElementId("aws-responsibility-case"), key("responsibilityCase")),
         ContentDisplay.text(ElementId("aws-responsibility-case-image"), key("responsibilityCaseImage")),
@@ -334,6 +336,6 @@ case class CreateAutonomousWeaponsWorkbook() extends WorkbookFactory {
   }
 
   private def outlook = {
-    WorkbookSection.titled(ElementId("aws-outlook"), key("outlookTitle"), List(ContentDisplay.text(ElementId("aws-outlook-outlook"), key("outlook"))))
+    WorkbookSection.titled(ElementId("aws-outlook"), key("outlookTitle"), List(ExerciseContainer(ElementId("aws-outlook-outlook-box"), key("outlookBoxTitle"), List(ContentDisplay.text(ElementId("aws-outlook-outlook"), key("outlook"))))))
   }
 }

@@ -106,16 +106,16 @@ case class CreateTrackingWorkbook() extends WorkbookFactory {
   private def cookies = {
     WorkbookSection.titled(ElementId("tracking-s2"), key("s2Title"), List(
       LabeledWorkbookElement.text(ElementId("tracking-s2-intro-box"), key("introTitle"), key("s2Intro"), StoryLabel),
-      ContentDisplay.text(ElementId("tracking-s2-client-server"), key("s2ClientServer")),
       ExerciseContainer(ElementId("tracking-s2-match-box"), key("s2MatchTitle"), List(
+        ContentDisplay.text(ElementId("tracking-s2-client-server"), key("s2ClientServer")),
         ContentDisplay.text(ElementId("tracking-s2-match"), key("s2Match")),
         AssignmentInteraction.matching(ElementId("tracking-s2-match-matching"), None, List(WorkbookContent(key("termClient")), WorkbookContent(key("termServer")), WorkbookContent(key("termRequest")), WorkbookContent(key("termResponse")), WorkbookContent(key("termHttp"))), (1 to 5).map(i => s"s2Desc$i").map(k => WorkbookContent(key(k))), Some(List(2, 0, 4, 1, 3))))),
       LabeledWorkbookElement.term(ElementId("tracking-s2-state-box"), key("s2State")),
       ExerciseContainer(ElementId("tracking-s2-assign-box"), key("s2AssignTitle"), List(
         ContentDisplay.text(ElementId("tracking-s2-assign"), key("s2Assign")),
         TextInteraction(ElementId("tracking-s2-assign-answer")))),
-      ContentDisplay.text(ElementId("tracking-s2-stateless"), key("s2Stateless")),
       ExerciseContainer(ElementId("tracking-s2-problems-box"), key("s2ProblemsTitle"), List(
+        ContentDisplay.text(ElementId("tracking-s2-stateless"), key("s2Stateless")),
         ContentDisplay.text(ElementId("tracking-s2-problems"), key("s2Problems")),
         TextInteraction(ElementId("tracking-s2-problems-answer"), hintCards = List(key("s2ProblemsHint"))))),
       LabeledWorkbookElement.term(ElementId("tracking-s2-session-box"), key("s2Session")),
@@ -154,8 +154,8 @@ case class CreateTrackingWorkbook() extends WorkbookFactory {
       ExerciseContainer(ElementId("tracking-s3-free-box"), key("s3FreeTitle"), List(
         ContentDisplay.text(ElementId("tracking-s3-free"), key("s3Free")),
         TextInteraction(ElementId("tracking-s3-free-answer")))),
-      ContentDisplay.text(ElementId("tracking-s3-models-lead"), key("s3ModelsLead")),
       ExerciseContainer(ElementId("tracking-s3-models-box"), key("s3ModelsTitle"), List(
+        ContentDisplay.text(ElementId("tracking-s3-models-lead"), key("s3ModelsLead")),
         ContentDisplay.text(ElementId("tracking-s3-models"), key("s3Models")),
         AnswerTableInteraction(ElementId("tracking-s3-models-table"), key("s3ModelsTitle"),
         List("modelSubscription", "modelDonation", "modelAdvertising").map(key), List("whoPays", "advantage", "disadvantage").map(key),
@@ -307,10 +307,11 @@ case class CreateTrackingWorkbook() extends WorkbookFactory {
     def person(name: String, text: String) = LabeledWorkbookElement.text(ElementId(s"tracking-s6-$name-box"), key(name), key(text), StoryLabel)
     val measures = List("rateBanner", "rateDelete", "ratePrivate", "rateOnClose", "rateBlock")
     WorkbookSection.titled(ElementId("tracking-s6"), key("s6Title"), List(
-      ContentDisplay.text(ElementId("tracking-s6-lead"), key("s6Lead")),
-      person("mira", "s6Mira"),
-      person("lio", "s6Lio"),
-      person("han", "s6Han"),
+      ExerciseContainer(ElementId("tracking-s6-persons-box"), key("s6PersonsTitle"), List(
+        ContentDisplay.text(ElementId("tracking-s6-lead"), key("s6Lead")),
+        person("mira", "s6Mira"),
+        person("lio", "s6Lio"),
+        person("han", "s6Han"))),
       ExerciseContainer(ElementId("tracking-s6-behaviour-box"), key("s6BehaviourTitle"), List(
         ContentDisplay.text(ElementId("tracking-s6-behaviour"), key("s6Behaviour")),
         TextInteraction(ElementId("tracking-s6-behaviour-answer")))),
@@ -347,7 +348,7 @@ case class CreateTrackingWorkbook() extends WorkbookFactory {
       ExerciseContainer(ElementId("tracking-s6-plan-box"), key("s6PlanTitle"), List(
         ContentDisplay.text(ElementId("tracking-s6-plan"), key("s6Plan")),
         TextInteraction(ElementId("tracking-s6-plan-answer")))),
-      ContentDisplay.text(ElementId("tracking-s6-extra"), key("s6Extra")),
+      ExerciseContainer(ElementId("tracking-s6-extra-box"), key("s6ExtraTitle"), List(ContentDisplay.text(ElementId("tracking-s6-extra"), key("s6Extra")))),
       ExerciseContainer(ElementId("tracking-s6-terms-box"), key("s6TermsTitle"), List(
         ContentDisplay.text(ElementId("tracking-s6-terms"), key("s6Terms")),
         AssignmentInteraction.matching(ElementId("tracking-s6-terms-matching"), None, (1 to 4).map(i => s"s6Way$i").map(k => WorkbookContent(key(k))), List(WorkbookContent(key("standardisation")), WorkbookContent(key("randomisation")), WorkbookContent(key("standardBrowser")), WorkbookContent(key("reduction"))), Some(List(3, 0, 2, 1))))),

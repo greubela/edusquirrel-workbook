@@ -412,6 +412,7 @@
     "markdown": "Vurder din vens udsagn. Hvad ville du svare ham?"
   },
   "s6Title": "Din beskyttelsesplan: Hvordan kan du beskytte dit privatliv?",
+  "s6PersonsTitle": "Tre unge på nettet",
   "s6Lead": "Tre unge fortæller om, hvordan de opfører sig på internettet:",
   "s6Mira": {
     "markdown": "Mira fortæller: „Jeg er tit inde på mange forskellige hjemmesider, nogle gange også sider, jeg kun skal bruge én gang. Cookiebannere irriterer mig enormt. Når jeg har tid, kigger jeg på indstillingerne, men for det meste klikker jeg hurtigt på den knap, der ser nemmest ud. Jeg vil gerne trackes mindre, men jeg gider ikke lede længe på hver eneste hjemmeside efter, hvor man kan afvise cookies.“"
@@ -488,6 +489,7 @@
   "s6Plan": {
     "markdown": "Lav din personlige databeskyttelsesplan. Vælg til det formål mindst én af de beskyttelsesforanstaltninger, der passer godt til den måde, du bruger internettet på, og beskriv, hvordan du vil bruge den i hverdagen.\n\n*For at beskytte mig mod tracking vil jeg …*"
   },
+  "s6ExtraTitle": "Ekstra: fingerprinting",
   "s6Extra": {
     "markdown": "**Ekstra for alle, der har arbejdet med kapitlet om fingerprinting:**"
   },

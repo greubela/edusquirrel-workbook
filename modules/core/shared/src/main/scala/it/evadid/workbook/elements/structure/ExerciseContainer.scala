@@ -5,6 +5,7 @@ import it.evadid.core.util.error.SerializedException
 import it.evadid.workbook.serialization.WorkbookElementFactory.constructorLayout
 
 import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.workbook.elements.display.LabeledWorkbookElement
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.TeacherLabel
 import it.evadid.workbook.abstractions.WorkbookStructuringType.EXERCISE_CONTAINER
@@ -41,6 +42,8 @@ case class ExerciseContainer(override val elementId: ElementId, containerTitle: 
   override val associatedFactory = ExerciseContainer.factory
 
   override val groupElements: Seq[WorkbookElement] = containerContent
+
+  override def shownContents: Seq[WorkbookContent] = Seq(WorkbookContent(containerTitle))
 
   override lazy val structureType: WorkbookStructuringType = EXERCISE_CONTAINER
 

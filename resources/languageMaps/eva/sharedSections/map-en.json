@@ -1,4 +1,7 @@
 {
+  "overviewTitle": "What this is about",
+  "learnedTitle": "What you know now",
+  "nextTitle": "What comes next",
   "kochCurveTitle": "The Koch curve",
   "kochExplain0": {"markdown": "The Koch curve of **recursion depth 0** is a straight line segment. In the picture it is 270 long, so the curve has width 270."},
   "kochImage0": {"image": "monks/koch/koch-0.svg", "caption": {"markdown": "Koch curve of recursion depth 0 (width 270)"}, "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "André Greubel"}},

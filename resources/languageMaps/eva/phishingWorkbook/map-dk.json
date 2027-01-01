@@ -52,6 +52,7 @@
   "s1What": {
     "markdown": "Begrebet ***phishing*** er afledt af ordene „password“ (adgangskode) og „fishing“ (fiskeri). Det betyder noget i retning af „at fiske efter adgangskoder“. Det er et fif, som svindlere bruger, når de f.eks. med falske e-mails prøver at få fat i personlige og følsomme data som loginoplysninger, adgangskoder eller kontooplysninger. De prøver at få ofrene til selv at indtaste deres data på en hjemmeside, som også er falsk, for derefter at misbruge dem.\n\nPhishing er en form for cyberkriminalitet. 62 % af tyskerne har bevidst modtaget en phishing-besked."
   },
+  "s1ExampleTitle": "Et phishingangreb som eksempel",
   "s1ExampleLead": "Her er et eksempel på en e-mail og en hjemmeside fra et phishing-angreb:",
   "exampleMail": {
     "image": "phishing/heft/beispiel-mail-office365.png",
@@ -80,6 +81,7 @@
   "s1Statement4": "Phishere er ikke kun ude efter adgangskoder, men også efter andre login- og kontooplysninger.",
   "s1Statement5": "Den, der aldrig sender adgangskoder i en besked, kan ikke blive offer for phishing",
   "s1ProcessBox": "Forløbet af phishing",
+  "s1ProcessTitle": "Sådan går svindlere frem",
   "s1ProcessLead": "Et klassisk phishing-angreb følger oftest et bestemt mønster:",
   "s1Process": {
     "markdown": "**1. Masseudsendelse**\n\nSvindlere sender falske e-mail-beskeder til utallige adresser i håb om, at et offer falder for det.\n\n**2. Skabe tillid**\n\nMed de falske e-mails forsøger man gennem udseendet og måden, modtageren tiltales på, at skabe tillid hos modtagerne. I dem bliver offeret opfordret til at gøre noget.\n\n**3. Videresendelse**\n\nBeskeden indeholder et link, der fører til en falsk hjemmeside.\n\n**4. Få fat i data**\n\nPå hjemmesiden er der en formular, hvor ofrene skal indtaste følsomme data som brugernavne, adgangskoder eller kreditkortnumre. De sendes direkte til svindlerne.\n\n**5. Udførelse**\n\nSvindlerne bruger de data, de har fået, til deres (oftest) kriminelle formål, f.eks. bedrageri eller identitetstyveri."
@@ -100,6 +102,7 @@
   "s1SubjectsTitle": "Nævn for hvert kendetegn emnet på en e-mail fra indbakken, som har dette kendetegn.",
   "s1Subject": "Emne på en e-mail med det (egne) kendetegn",
   "s1SimpleFeaturesBox": "Enkle kendetegn på phishing",
+  "s1SimpleFeaturesTitle": "Sådan genkender du phishing",
   "s1SimpleFeaturesLead": "Mange phishing-beskeder afslører sig selv gennem typiske kendetegn:",
   "s1SimpleFeatures": {
     "markdown": "| Kendetegn | Beskrivelse |\n| --- | --- |\n| upersonlig tiltale | Da beskeden sendes til så mange mennesker som muligt, bruges der i begyndelsen generelle tiltaler som „Kære kunde“. |\n| usædvanlige afsendere | Da mailen kommer fra en svindler, har den et andet afsendernavn og en anden e-mailadresse, f.eks. „gewinnspiel@gmx.de“ |\n| mistænkelige links | Også linkene fører til hjemmesider med mærkelige navne, f.eks. „lotto123.ru/gewinn“ |\n| opfordring til at oplyse følsomme data | I e-mailen eller på hjemmesiden bliver man bedt om at angive følsomme data som adgangskode eller kontonummer. |\n| følelsesmæssigt pres | For at få ofrene til at handle, bygges der ofte pres op i beskederne: „Konto spærret“ eller „Hent din gevinst“ |\n| stave- og grammatikfejl | Phishing-beskeder er ofte oversat fra andre sprog. Derfor kan sproglige fejl være et tegn på svigagtige beskeder. |"
@@ -212,6 +215,7 @@
   "s3Definition": {
     "markdown": "Brug begreberne *cyberangreb*, *credentials* og *social engineering*."
   },
+  "s3MatsTitle": "Tilbage til Julian",
   "s3MatsLead": "Lad os nu vende tilbage til Julians sag:",
   "s3Mats": {
     "markdown": "Julian kunne anmelde svindlen til spilplatformen og har fået sin konto tilbage. Siden da har han været meget forsigtig og prøver også at advare sine venner. Sin kammerat Mats kunne han ikke overbevise. Da han fortæller ham om hændelsen, siger Mats bare:\n\n„Man behøver heller ikke at være for forsigtig. Ja, i dit tilfælde gik det skidt, men du har jo fået din konto tilbage. Men hvis beskeden havde været ægte, ville det have været rigtig fedt. Den chance vil man da ikke gå glip af!“"
@@ -269,6 +273,7 @@
   "s5CautionBox": "Pas på",
   "s5Caution": "Hvis man er opmærksom på disse kendetegn, har man gode forudsætninger for at beskytte sig mod mange phishing-angreb. Alligevel udvikler svindlernes metoder sig hele tiden. Vær derfor fortsat forsigtig, hvis en besked virker mærkelig på dig, også selvom du ikke finder nogen kendte kendetegn.",
   "s5ContactBox": "Henvend dig til virksomheden/ personen",
+  "s5ContactTitle": "Når du ikke er sikker",
   "s5ContactLead": "Kendetegnene er ikke altid åbenlyse. Nogle gange er man heller ikke sikker efter en grundig kontrol på, om en besked er seriøs eller svigagtig.",
   "s5Contact": "Digital kommunikation rummer mange potentielle farer. Nogle gange er den sikreste mulighed ved tvivl ikke at besvare beskeden og i stedet henvende sig direkte til de „formodede“ afsendere ad en analog vej – også selvom det haster.",
   "s5ActionsTitle": "Beskriv mulige konkrete handlinger, man kan foretage sig, hvis man ikke er sikker på, om en besked er seriøs.",
@@ -402,6 +407,7 @@
     "markdown": "**Markér** mistænkelige steder, og **notér** en **formodning** til hvert."
   },
   "domainsBox": "Baggrund: domæner og URL'er",
+  "domainsTitle": "En adresse, der snyder",
   "domainsLead": "Denne besked blev sendt fra en e-mail, der ved første øjekast ser troværdig ud. Også linket i den giver først mening. Men ser man nærmere efter, falder noget i øjnene. URL'en www.klarna.einloggen.ru peger på en russisk hjemmeside, selvom Klarna er en svensk virksomhed. For at forstå det har vi først brug for lidt viden om domæner og URL'er.",
   "domains": {
     "html": "<p>Et domæne betegner det menneskelæsbare navn på en server. Det er entydigt, dvs. hvert navn kan kun tildeles én gang. En URL (Uniform Resource Locator) er en entydig adresse, der henviser til en konkret ressource på internettet (f.eks. en hjemmeside). Den har en fast struktur:</p>"
@@ -456,6 +462,7 @@
     "markdown": "**Beskriv** dit indtryk."
   },
   "t2CharactersBox": "Baggrund: tegngengivelse i computeren",
+  "t2CharactersTitle": "Tegn, der ser ens ud",
   "t2CharactersLead": "Selvom de to domæner ved første øjekast ser ens ud, er der tale om forskellige tekster. Men hvordan kan det være? For at forstå det må vi se nærmere på, hvordan tegn gengives i computeren.",
   "t2Characters": {
     "html": "<p>Måske har du hørt, at en computer kun består af „ettaller og nuller“. Den arbejder kun med tal, som den i det binære system gemmer som 1 for „tændt“ eller 0 for „slukket“. Derfor kender den ingen bogstaver. For alligevel at kunne gengive ord og sætninger bruger man et trick:</p><p>Man fastlægger et fast talsystem, hvor hvert bogstav og hvert tegn får et fast tal. Et kendt system til det er ASCII. Fordi hvert tegn tildeles et entydigt tal, kan tekster gengives og udveksles ensartet.</p>"
@@ -519,6 +526,7 @@
     "markdown": "**Beskriv**, hvordan din browser advarer dig mod den. (Du behøver ikke at løse quizzen)\n\n[http://www.paul-orzessek.de/einbuergerungstest/test.htm](http://www.paul-orzessek.de/einbuergerungstest/test.htm)"
   },
   "t1HttpBox": "Baggrund: HTTP og netværksoverførsel",
+  "t1HttpTitle": "Sådan kan browseren se det",
   "t1HttpLead": "Men hvordan kan din browser se det? Det kan den bl.a. se på begyndelsen af URL'en. Det hænger sammen med, hvordan hjemmesidens data sendes.",
   "t1Http": {
     "markdown": "Hver hjemmesideadresse begynder med **http**. Det står for ***H**ypertext **T**ransfer **P**rotocol* og betegner standarden på internettet for overførsel af data. Den regulerer, hvordan og i hvilken form din browser anmoder om, modtager og sender hjemmesidernes data (opbygning og indhold) fra en server."
@@ -565,6 +573,7 @@
   "t1NotEncrypted": "Ikke krypteret",
   "t1SaferTitle": "Forklar, hvorfor det er mere sikkert at indtaste følsomme data på sider med https:// end på sider med almindelig http://.",
   "t1CertificatesBox": "Digitale certifikater",
+  "t1CertificatesTitle": "Hvem kommunikerer du med?",
   "t1CertificatesLead": {
     "markdown": "Der er dog et problem: Krypteret netværkskommunikation kan ikke kun være sat op på seriøse, men også på svigagtige hjemmesider. Man-in-the-middle-angreb kan ganske vist forhindres, men det hjælper ikke, hvis selve hjemmesiden tilhører en phisher, der f.eks. udgiver sig for at være din bank.\n\nFor at være sikker på, om en side er sikker, har man ikke kun brug for et bevis for, at, men også **med hvem** man kommunikerer krypteret. Til det findes der en løsning:"
   },
@@ -581,6 +590,7 @@
   "t1Authority": "Certificeringsmyndighedens navn",
   "t1MoreInfo": "Andre oplysninger",
   "t1Certificate": "Certifikat",
+  "t1RomyTitle": "Romy tjekker et certifikat",
   "t1RomyLead": "Certifikater gør det muligt at kontrollere en hjemmesides ægthed:",
   "t1Romy": "Romy har fået et link til en side, hvor hun skal verificere sig. Hun er bevidst om faren ved phishing og usikker på, om hun kan stole på hjemmesiden. For at kontrollere ægtheden åbner hun sidens SSL-certifikat.",
   "t1RomyTrustTitle": "Begrund, om Romy kan stole på hjemmesiden.",
@@ -676,6 +686,7 @@
   "v3RequestTitle": "Beskriv, hvad din bedstefar blev opfordret til i phishing-beskeden.",
   "v3DeviationTitle": "Forklar, i hvilket omfang denne besked afviger fra det typiske forløb af phishing-angreb, som du kender.",
   "v3MalwareBox": "Skadelig software",
+  "v3MalwareTitle": "Angreb med skadelig software",
   "v3MalwareLead": {
     "markdown": "Phishing-svindlere satser nemlig ikke kun på, at du selv afslører dine følsomme data. Nogle svindlere tyer til hårdere midler og sender såkaldt **skadelig software.**"
   },

@@ -15,7 +15,9 @@ Remaining source content:
   original („Aufgabe 3“, „Zusatzaufgabe“); its parts keep their letters a), b), … in order.
 - Yellow definition and information boxes are terms (`TermLabel`): a box without a heading in the original gets
   „Begriff: …“. Source passages and scenarios (the survey, „Im Grunde gut“, the Sikh village, Sparrow's case, the drone
-  scenario) are stories (`StoryLabel`). The green transition texts between parts are plain text.
+  scenario) are stories (`StoryLabel`). The green transition texts
+  between parts stand in the task they lead to, or in a box of their own
+  ([text boxes](../workbook-boxes.md)).
 - The teacher edition's solution sketch of a task is a teacher box at the end of the task (`TeacherLabel`), its help
   cards are hint cards of the answer they help with.
 

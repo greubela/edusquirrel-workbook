@@ -412,6 +412,7 @@
     "markdown": "Judge your friend's statement. What would you answer him?"
   },
   "s6Title": "Your protection plan: how can you protect your privacy?",
+  "s6PersonsTitle": "Three teenagers online",
   "s6Lead": "Three young people talk about how they behave on the internet:",
   "s6Mira": {
     "markdown": "Mira says: “I'm often on lots of different websites, sometimes pages I only need once. Cookie banners annoy me enormously. When I have time, I look at the settings, but mostly I quickly click the button that looks easiest. I'd like to be tracked less, but I don't want to have to search for ages on every single website for where to reject cookies.”"
@@ -488,6 +489,7 @@
   "s6Plan": {
     "markdown": "Create your personal data protection plan. To do so, choose at least one of the protective measures that suit the way you use the internet and describe how you will put it into practice in everyday life.\n\n*To protect myself against tracking, I will …*"
   },
+  "s6ExtraTitle": "Extra: fingerprinting",
   "s6Extra": {
     "markdown": "**Extra for everyone who has worked through the chapter on fingerprinting:**"
   },
