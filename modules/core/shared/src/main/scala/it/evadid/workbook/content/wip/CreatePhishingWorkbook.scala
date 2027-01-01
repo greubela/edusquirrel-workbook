@@ -23,7 +23,6 @@ import it.evadid.workbook.elements.structure.WorkbookSection
 import it.evadid.workbook.interactions.basic.TextInteraction
 import it.evadid.workbook.interactions.assignment.AssignmentInteraction
 import it.evadid.workbook.elements.WorkbookContent
-import it.evadid.workbook.interactions.basic.LabeledCheckboxInteraction
 
 /** Marvin Kretschmer's phishing workbook: the teacher's opening slide with the mail simulator, the six sections of
   * `WorkbookPhishing.pdf` and its ten modules, word for word in the language map `phishingWorkbook`. The modules follow
@@ -187,25 +186,11 @@ case class CreatePhishingWorkbook() extends WorkbookFactory {
   }
 
   private def methods = {
-    def done(module: String) = LabeledCheckboxInteraction(ElementId(s"phishing-s4-done-${nameFromKey(module)}"), key(module))
     WorkbookSection.titled(ElementId("phishing-s4"), key("s4Title"), List(
       ExerciseContainer(ElementId("phishing-s4-modules-box"), key("s4ModulesTitle"), List(
         ContentDisplay.text(ElementId("phishing-s4-lead"), key("s4Lead")),
         ContentDisplay.text(ElementId("phishing-s4-modules-task"), key("s4ModulesTask")),
         ContentDisplay.text(ElementId("phishing-s4-modules"), key("s4Modules")),
-        ContentDisplay.text(ElementId("phishing-s4-warnings"), key("s4Warnings")),
-        done("s4LookFeel"),
-        done("s4Sender"),
-        done("s4HiddenLinks"),
-        done("s4Spoofing1"),
-        ContentDisplay.text(ElementId("phishing-s4-technical"), key("s4Technical")),
-        done("s4Network"),
-        done("s4Spoofing2"),
-        ContentDisplay.text(ElementId("phishing-s4-deepening"), key("s4Deepening")),
-        done("s4Psychology"),
-        done("s4Spear"),
-        done("s4Malware"),
-        done("s4Politics"),
         ContentDisplay.text(ElementId("phishing-s4-footnote"), key("s4Footnote"))))))
   }
 
