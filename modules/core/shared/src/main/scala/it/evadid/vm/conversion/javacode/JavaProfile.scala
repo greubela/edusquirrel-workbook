@@ -8,7 +8,7 @@ import it.evadid.vm.conversion.{LanguageMark, ProgramView, LanguageProfile, Prog
 import it.evadid.vm.conversion.binding.{JavaToExpression, WrittenForms}
 import it.evadid.vm.conversion.writing.LanguageWriter
 import it.evadid.vm.code.defining.BeDependency
-import it.evadid.vm.conversion.layer.{PipelineResult, SyncPipeline}
+import it.evadid.vm.conversion.layer.{BehaviorDifference, PipelineResult, SyncPipeline}
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression}
 
 /** Java's answers to the [[LanguageProfile]]: a compilation unit and loose statements (`.jsh`), each with its writer. */
@@ -44,6 +44,8 @@ object JavaProfile extends ReadLanguageProfile {
   }
 
   override private[conversion] def writtenForms: WrittenForms = JavaWrittenForms
+
+  override private[conversion] val positionFromEnd: Option[BehaviorDifference] = Some(BehaviorDifference("java-position-from-end", silent = false))
 
   override private[conversion] def arranged(statements: List[BeExpression]): List[BeExpression] = JavaToExpression.arranged(statements)
 }
