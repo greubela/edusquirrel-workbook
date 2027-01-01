@@ -30,8 +30,7 @@ import it.evadid.workbook.reports.GradedPart
 object ProgrammingExerciseLine {
   def apply[F <: InteractionFormat](fullInfo: FullInfo, part: GradedPart[F], answer: Var[ProgrammingState],
                                        config: EvaEditorConfig, task: Option[LanguageMapContentId] = None, overviewCards: Seq[ElementCard] = Nil, offersDrawing: Boolean,
-                                       modules: () => Seq[ElementCard] = () => Nil, sources: DerivedContentView.Sources)(using InteractionFormat.State[F] =:= ProgrammingState): AtomarLineRendering =
-  {
+                                       modules: () => Seq[ElementCard] = () => Nil, sources: DerivedContentView.Sources)(using InteractionFormat.State[F] =:= ProgrammingState): AtomarLineRendering = {
     val open = () => editor(fullInfo, part, answer, config, task, modules(), sources)
     AtomarLineRendering.partCardLine(fullInfo, part, programCard(fullInfo, answer.signal, config, Some(open)) +: overviewCards,
       Seq(codeRow(fullInfo, part, answer, config, offersDrawing, open)))
@@ -70,11 +69,11 @@ object ProgrammingExerciseLine {
     val exercise = part.interaction
     InteractionRow("code", InteractionRow.Entry(Val(UiIcon.Source), WorkbookLabel.InteractionRow("Code"),
       fullInfo.signals.textSignal(WorkbookLabel.InteractionRow("CodeTooltip"))), () => InteractionRow.Columns(
-        div(cls := "code-transfers", EvaProjectControls.lineTransfers(answer, config.enabledLanguages.filter(CodeView.previewLanguages.contains),
-          WorkbookEvaEditor.environment(fullInfo, exercise), Val(config),
-          fullInfo.signals.textSignal(InteractionEditorLabel.ProgramExecution("DownloadAs")), offersDrawing)),
-        ExerciseLinkButton(fullInfo, exercise, InteractionEditorLabel.ProgrammingEditor("LinkToCopy"), cls := "interaction-drawer__link"),
-        AtomarLineRendering.openEditorButton(fullInfo, editor, AtomarLineRendering.OpenEditorLabel, cls := "feedback-action feedback-action--primary")))
+      div(cls := "code-transfers", EvaProjectControls.lineTransfers(answer, config.enabledLanguages.filter(CodeView.previewLanguages.contains),
+        WorkbookEvaEditor.environment(fullInfo, exercise), Val(config),
+        fullInfo.signals.textSignal(InteractionEditorLabel.ProgramExecution("DownloadAs")), offersDrawing)),
+      ExerciseLinkButton(fullInfo, exercise, InteractionEditorLabel.ProgrammingEditor("LinkToCopy"), cls := "interaction-drawer__link"),
+      AtomarLineRendering.openEditorButton(fullInfo, editor, AtomarLineRendering.OpenEditorLabel, cls := "feedback-action feedback-action--primary")))
   }
 
   /** The whole answer in `config`'s languages, as the editor's class mode shows it, not only where it starts. */

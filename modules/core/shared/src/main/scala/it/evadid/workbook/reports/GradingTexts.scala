@@ -105,7 +105,8 @@ object GradingTexts {
       // How far the answer got, not which points are wrong.
       case (_: PointGroupsGrader, _) =>
         entry.result.map(_.gradedState).collect { case answer: PointGroupsAnswer => GradingText.named(GradingTexts.entry(InteractionEditorLabel.PointGroups("GraderCount"),
-          MessageArg.Number(answer.members.count(_.nonEmpty)), MessageArg.Number(answer.count), MessageArg.Number(answer.withoutGroup))) }
+          MessageArg.Number(answer.members.count(_.nonEmpty)), MessageArg.Number(answer.count), MessageArg.Number(answer.withoutGroup)))
+        }
       case (_: MailSortingGrader, Some(MailboxGradingInfo.Sorting(sorting))) =>
         Some(GradingText.named(if sorting.completed then GradingTexts.entry(InteractionEditorLabel.MailEditor("SortingGraderCount"), MessageArg.Number(sorting.correct), MessageArg.Number(sorting.total))
         else GradingTexts.entry(InteractionEditorLabel.MailEditor("SortingGraderIncomplete"), MessageArg.Number(sorting.sorted), MessageArg.Number(sorting.total))))
