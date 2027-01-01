@@ -122,7 +122,7 @@ private[conversion] object SnapWritingPatterns {
   }
 
   /** Snap has no items before the first and reports none. */
-  val PositionsFromEnd: PositionsFromEnd = new PositionsFromEnd(SnapLanguage, "snap", "PositionFromEndUnnoticed")
+  val PositionsFromEnd: PositionsFromEnd = new PositionsFromEnd(SnapLanguage, "snap", Messages("PositionFromEndUnnoticed", _))
 
   /** Snap's patterns in the order the writer applies them. */
   val all: Vector[WritingRewrite] = Vector(CommentsWithoutBlock, ProgramVariablesStartWithValue, PositionsFromEnd)
