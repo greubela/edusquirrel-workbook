@@ -19,9 +19,10 @@ import scala.concurrent.ExecutionContext.Implicits.global
   * brackets, or the labelled credit alone. The caption also names the picture (`aria-labelledby`, so that its name is
   * the caption's text without Markdown); the credit is what its copyright knows ([[CopyrightInfo.credit]]), linked to
   * its source. A changed source loads the new file;
-  * nothing is observed while the element is unmounted.
+  * nothing is observed while the element is unmounted. An `overlay` lies exactly over the picture at every size.
   */
-case class HtmlImageElement(fullInfo: FullInfo, image: Signal[LanguageMapContent.Image]) extends HtmlAppElement {
+case class HtmlImageElement(fullInfo: FullInfo, image: Signal[LanguageMapContent.Image],
+    overlay: Option[HtmlImageElement.Overlay] = None) extends HtmlAppElement {
 
   private def message(id: LanguageMapContentId): Element = div(text <-- fullInfo.signals.textSignal(id))
 
@@ -55,7 +56,13 @@ case class HtmlImageElement(fullInfo: FullInfo, image: Signal[LanguageMapContent
     LoadableSignals.fromFuture(HtmlImageElement.file(fullInfo, source).loadData()).map(_.map(LoadedFileImage(_))))
 
   private def render(file: Loadable[FullImage]): Element = file match {
-    case Loadable.Ready(loaded) => loaded.newDomImage.amend(aria.labelledBy <-- caption.map(_.fold("")(_ => captionId)))
+    case Loadable.Ready(loaded) =>
+      val picture = loaded.newDomImage.amend(aria.labelledBy <-- caption.map(_.fold("")(_ => captionId)))
+      overlay.fold[Element](picture)(over => div(cls := "workbook-image__overlaid",
+        inContext(shown => onClick --> { event =>
+          val rect = shown.ref.getBoundingClientRect()
+          over.clicked((event.clientX - rect.left) / rect.width, (event.clientY - rect.top) / rect.height)
+        }), picture, over.content()))
     case Loadable.Pending => message(WorkbookLabel.ContentDisplay("ImageLoading"))
     case Loadable.Failed(_) => message(WorkbookLabel.ContentDisplay("MissingContent"))
   }
@@ -66,6 +73,10 @@ case class HtmlImageElement(fullInfo: FullInfo, image: Signal[LanguageMapContent
 }
 
 object HtmlImageElement {
+  /** What lies over a picture: `content`, built for each loaded file, and what a click on the picture does (`clicked`,
+    * at fractions of its width and height). Parts of the content with a click of their own stop its propagation.
+    */
+  final case class Overlay(content: () => Element, clicked: (Double, Double) => Unit)
 
   /** The file of `source`: an absolute URL, or a path in the workbook resources. */
   private def file(fullInfo: FullInfo, source: String): FileDescription = fullInfo.contentControl.fileFactory.resolve(

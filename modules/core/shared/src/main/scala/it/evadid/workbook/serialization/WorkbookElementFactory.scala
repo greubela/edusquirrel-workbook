@@ -36,6 +36,7 @@ import it.evadid.workbook.interactions.network.NetworkTrainingInteraction
 import it.evadid.workbook.interactions.table.AnswerTableInteraction
 import it.evadid.workbook.interactions.flowChain.FlowChainInteraction
 import it.evadid.workbook.interactions.predictRun.PredictRunInteraction
+import it.evadid.workbook.interactions.imageMarks.ImageMarksInteraction
 import it.evadid.workbook.interactions.plot.CoordinatePlotInteraction
 import it.evadid.workbook.interactions.pixel.BinaryPixelInteraction
 import it.evadid.workbook.interactions.blockchain.SquareMiddleHashInteraction
@@ -137,6 +138,7 @@ object WorkbookElementFactory {
     ElementType("WorkbookContentChoiceInteraction", WorkbookContentChoiceInteraction.factory),
     ElementType("AnswerTableInteraction", AnswerTableInteraction.factory),
     ElementType("FlowChainInteraction", FlowChainInteraction.factory),
+    ElementType("ImageMarksInteraction", ImageMarksInteraction.factory),
     ElementType("CoordinatePlotInteraction", CoordinatePlotInteraction.factory),
     ElementType("BinaryPixelInteraction", BinaryPixelInteraction.factory),
     ElementType("SquareMiddleHashInteraction", SquareMiddleHashInteraction.factory),

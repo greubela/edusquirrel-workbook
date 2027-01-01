@@ -16,8 +16,10 @@ stay German. Remaining source content: [migration inventory](../../project/digit
 
 ## Adaptations
 
-- Answer lines become text fields and tables keep their rows and columns. Marking hazards in the street picture becomes
-  the original's table "Gefahr | Beschreibung"; ticking the cat photos becomes a written answer.
+- Answer lines become text fields and tables keep their rows and columns. Hazards are marked in
+  the street picture, each with a line of text instead of the original's table "Gefahr | Beschreibung"
+  ([marks in a picture](../image-marks.md)); this is ungraded, since many things can be a hazard. The cat photos are
+  marked and graded; further groups of similar pictures are a written answer.
 - Labelling the network diagram becomes a matching of the six terms with the marks A to F drawn into the picture.
 - The partner game of chapter 3 is played on paper; the workbook keeps its rules and asks which fields helped.
 - Drawing hidden neurons (chapter 3, tasks 5 and 6) becomes a table of the three new detectors with a pixel canvas that

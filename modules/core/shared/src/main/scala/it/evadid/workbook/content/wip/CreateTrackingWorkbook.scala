@@ -10,6 +10,7 @@ import it.evadid.workbook.elements.display.LabeledWorkbookElement.{StoryLabel, T
 import it.evadid.workbook.elements.structure.Workbook
 import it.evadid.workbook.interactions.assignment.AssignmentInteraction
 import it.evadid.workbook.interactions.basic.TextInteraction.TextCheck
+import it.evadid.workbook.interactions.imageMarks.ImageMarksInteraction
 import it.evadid.workbook.interactions.table.*
 import it.evadid.workbook.session.user.{User, UserId}
 import it.evadid.core.datastructures.language.LanguageMapContentId
@@ -245,14 +246,11 @@ case class CreateTrackingWorkbook() extends WorkbookFactory {
       LabeledWorkbookElement.term(ElementId("tracking-s4-dark-box"), key("s4Dark")),
       ExerciseContainer(ElementId("tracking-s4-steps-box"), key("s4StepsTitle"), List(
         ContentDisplay.text(ElementId("tracking-s4-steps"), key("s4Steps")),
-        ContentDisplay.text(ElementId("tracking-s4-dark-pattern1"), key("s4DarkPattern1")),
-        TextInteraction(ElementId("tracking-s4-step1-answer")),
+        ImageMarksInteraction(ElementId("tracking-s4-step1-marks"), key("s4DarkPattern1"), Some(key("darkPatternHow"))),
         ContentDisplay.text(ElementId("tracking-s4-after-here"), key("s4AfterHere")),
-        ContentDisplay.text(ElementId("tracking-s4-dark-pattern2"), key("s4DarkPattern2")),
-        TextInteraction(ElementId("tracking-s4-step2-answer")),
+        ImageMarksInteraction(ElementId("tracking-s4-step2-marks"), key("s4DarkPattern2"), Some(key("darkPatternHow"))),
         ContentDisplay.text(ElementId("tracking-s4-after-next"), key("s4AfterNext")),
-        ContentDisplay.text(ElementId("tracking-s4-dark-pattern3"), key("s4DarkPattern3")),
-        TextInteraction(ElementId("tracking-s4-step3-answer")))),
+        ImageMarksInteraction(ElementId("tracking-s4-step3-marks"), key("s4DarkPattern3"), Some(key("darkPatternHow"))))),
       ExerciseContainer(ElementId("tracking-s4-research-box"), key("s4ResearchTitle"), List(ContentDisplay.text(ElementId("tracking-s4-research"), key("s4Research"))) ++ (AnswerTableInteraction(ElementId("tracking-s4-research-table"), key("s4ResearchTitle"), (1 to 5).map(i => key(s"row$i")), List(key("website"), key("darkPatternsUsed"), key("voluntary"), key("active"), key("informed"), key("revocable")), List.fill(5)(List(EditableTableCell(), EditableTableCell()) ++ List.fill(4)(EditableTableCell.binary(key("yes"), key("no")))), Some(key("nr"))) +:
         siteScreenshots.map(site => ContentDisplay.text(ElementId(s"tracking-s4-site-${site.toLowerCase}"), key(s"s4Site$site"))))),
       ExerciseContainer(ElementId("tracking-s4-judge-box"), key("s4JudgeTitle"), List(

@@ -277,7 +277,7 @@
   "s6Grandma": {
     "markdown": "Deine Oma hat eine Nachricht von ihrer Bank erhalten mit der Aufforderung, ihr Online-Konto erneut zu verifizieren. Da sie nicht weiß, was das bedeutet, bittet sie dich das zu machen. Als du die Nachricht siehst, bemerkst du sofort, dass es Phishing ist.\n\nAls du deine Oma darauf ansprichst, sagt sie nur: „Aber meine Bank schreibt mir doch öfter. Das sieht aus wie immer. Woher soll ich das wissen?“"
   },
-  "s6FeaturesTitle": "Nenne mindestens 3 Merkmale, an denen deine Oma erkannt haben könnte, dass es sich bei der Nachricht um einen Phishing-Angriff handelt.",
+  "s6FeaturesTitle": "Markiere mindestens 3 Merkmale, an denen deine Oma erkannt haben könnte, dass es sich bei der Nachricht um einen Phishing-Angriff handelt.",
   "s6ReactionsTitle": "Beschreibe, wie deine Oma und du jeweils auf die Nachricht reagieren.",
   "s6Reactions": "Überlege, was die unterschiedliche Beschreibung verursacht.",
   "s6IgnoranceLead": {
@@ -397,8 +397,9 @@
   "w4Title": "Warnzeichen 4: Domain-Spoofing",
   "t2Title": "Technische Aspekte 2: Domain-Spoofing",
   "spoofSuspiciousTitle": "Warum ist diese Nachricht verdächtig?",
+  "suspiciousWhy": "Was fällt hier auf?",
   "spoofSuspicious": {
-    "markdown": "**Notiere** eine **Vermutung**."
+    "markdown": "**Markiere** verdächtige Stellen und **notiere** jeweils eine **Vermutung**."
   },
   "domainsBox": "Hintergrund: Domains und URLs",
   "domainsLead": "Diese Nachricht wurde von einer E-Mail gesendet, die auf den ersten Blick plausibel aussieht. Auch der darin enthaltene Link ergibt zunächst Sinn. Doch bei genauerem Hinsehen, fällt etwas auf. Die URL www.klarna.einloggen.ru zeigt auf eine russische Webseite, obwohl Klarna ein schwedisches Unternehmen ist. Um dies zu verstehen, benötigen wir zunächst etwas Wissen über Domains und URLs.",
@@ -618,7 +619,7 @@
     "markdown": "Auch wenn diese Methode dabei helfen kann, fragliche Webseiten zu verifizieren, so gilt dies nicht notwendig umgekehrt. Nur weil eine Domain nicht in der SAN-Liste steht, bedeutet das nicht, dass man ihr nicht vertrauen kann.\n\nManche Unternehmen haben für jeden Service ein separates Zertifikat:  \nBeispiel Meta Platforms: instagram.com und whatsapp.com haben eigene Zertifikate"
   },
   "v1Title": "Vertiefung 1: Psychologische Hintergründe",
-  "v1NoticeTitle": "Beschreibe, was an dieser Nachricht auffällig ist:",
+  "v1NoticeTitle": "Markiere und beschreibe, was an dieser Nachricht auffällig ist:",
   "v1MethodLead": "In Abschnitt 3 haben wir gelernt, dass Phishing kein typischer Cyber-Angriff ist, der durch technische Maßnahmen deine sensiblen Daten zu stehlen versucht:",
   "v1MethodTitle": "Nenne die Methode, mit der Phisher versuchen, deine sensiblen Daten zu erhalten, und erläutere sie.",
   "v1ScenariosLead": "In diesem Modul wollen wir uns ansehen, wie genau Phisher*innen versuchen, Druck auf ihre Opfer aufzubauen. Doch zunächst:",

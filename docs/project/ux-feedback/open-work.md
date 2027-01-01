@@ -70,7 +70,6 @@ From the review of all migrated workbooks. Andre wants all three; the open quest
 | To-do | Effort |
 | --- | --- |
 | **Predictions by drawing.** Predicting what a program draws ([predict and run](../../lookandfeel/predict-run.md)) is done in words so far. A small drawing tool (the image editor for sketch tasks above), or a choice of drawings until then, would suit it better; a choice needs an `answerContent` of its own. The compression workbook's `PreviousAnswer` could become a predicted run's sibling or be replaced by it. | medium |
-| **Mark places in a picture.** A click sets a numbered mark, optionally with a line of text; where the author gives areas, a grader says which were found. For the hazards in the street picture (image recognition 0.2), suspicious places in pictured messages (phishing), cookie banners (tracking) and saliency maps (autonomous weapons). First without free shapes and without marking text. Needs a way to set marks by keyboard. | medium |
 | **Value tables instead of free text.** Questions about values while a program runs, such as `i mod 2` in embroidery 5.1 (seven number fields) and the Koch curve's lines and width per level in embroidery 6.1, become an `AnswerTableInteraction` with expected values. No new type; values computed from a run are left out. | small, content |
 
 ### Image recognition workbook
@@ -80,7 +79,6 @@ with existing interactions; implementing them in full needs a new interaction, e
 
 | To-do | Effort |
 | --- | --- |
-| **Picture choice.** Ticking the cat photos in the photo library (part 1, chapter 1.2, task 4); today a written answer. Own design session. | medium |
 | **Network editor.** Drawing hidden neurons and their connections (part 2, chapter 3, tasks 2, 5 and 6), including the simplified five-pixel network of option 2; today a detector table, a pixel canvas with fixed detectors and four threshold neurons. Own design session. | large |
 | **Guessing game with game state.** Guessing digits by naming fields, with rounds and score (part 2, chapter 3, task 3); today played on paper. Own design session. | medium |
 
