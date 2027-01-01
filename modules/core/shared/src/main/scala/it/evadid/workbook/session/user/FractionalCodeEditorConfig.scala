@@ -1,5 +1,7 @@
 package it.evadid.workbook.session.user
 
+import it.evadid.vm.code.defining.BeDependency
+import it.evadid.vm.conversion.dependencies.KnownDependencies.given
 import it.evadid.vm.execution.ProgramEngine
 import upickle.default.*
 import upickle.implicits.key
@@ -14,11 +16,13 @@ enum FractionalEditorMode derives ReadWriter {
 
 /** The class diagram of a fractional code editor (its UML mode): whether it lists private members
   * (attributes and methods) and whether its classes offer buttons that add classes and members. The diagram starts
-  * compact: public members only, without adding buttons; the user's settings page shows the rest.
+  * compact: public members only, without adding buttons; the user's settings page shows the rest. Of the
+  * libraries it shows what the program uses, and the unused commands too of those the user opened (`showUnusedDetails`).
   */
 final case class UmlDisplayConfig(
     shouldShowPrivateMembers: Boolean = false,
-    showStructureButtons: Boolean = false
+    showStructureButtons: Boolean = false,
+    showUnusedDetails: Set[BeDependency] = Set.empty
 ) derives ReadWriter
 
 /** Everything configurable in Eva's Java and Python structure editors: the selected view, the class diagram,

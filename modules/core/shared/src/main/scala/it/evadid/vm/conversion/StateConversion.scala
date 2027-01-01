@@ -110,6 +110,16 @@ private[conversion] object StateConversion {
     */
   def rewritten(language: ProgrammingLanguage): SyncPipeline[ProgrammingState, ProgrammingState] = reading.andThen(writing(language))
 
+  /** A text state normalized: [[rewritten]] in its own language, kept per state. */
+  val normalized: SyncPipeline[ProgrammingStateTextBased, ProgrammingStateTextBased] = new SyncPipeline[ProgrammingStateTextBased, ProgrammingStateTextBased] {
+    override val steps: Vector[PipelineStepInfo] = Pipelines.textLanguages.flatMap(rewritten(_).steps).distinct
+
+    override def apply(state: ProgrammingStateTextBased): PipelineResult[ProgrammingStateTextBased] = Pipeline.continue(rewritten(state.associatedLanguage)(state)) {
+      case written: ProgrammingStateTextBased => PipelineResult.Succeeded(written)
+      case _ => PipelineResult.Succeeded(state)
+    }
+  }.cached(Some(32))
+
   /** A state in a language, kept per state and language: itself in its own language ([[own]]), otherwise
     * [[rewritten]]. A block answer's lookup hashes its tree once ([[ProgrammingStateBeExpression.hashCode]]).
     */

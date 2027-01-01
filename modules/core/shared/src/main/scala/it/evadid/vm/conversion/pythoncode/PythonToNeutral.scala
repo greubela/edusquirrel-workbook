@@ -286,7 +286,7 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
     case (other, _) => throw IllegalStateException(s"The loop variable ${text(other)} reached the lowering.")
   }
 
-  // Classes: inheritance, decorators other than @staticmethod and other class-body statements are unsupported.
+  // Classes: decorators other than @staticmethod and other class-body statements are unsupported.
 
   /** The name a class-body assignment defines: `count` of `count = 0` (or of `count[0] = 0`). */
   private def fieldName(target: PythonExpression[Adjusted]): Option[String] = target match {
@@ -343,7 +343,8 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
         val isStatic = field.typeHint.exists(_.isInstanceOf[PythonTypeHint.ClassVar]) || usedThroughClass(name) && !usedThroughSelf(name)
         done :+ S.Field(name, field.typeHint.map(parsedType), value, isStatic = isStatic, origin = Some(field.location))
       }
-      S.ClassDef(definition.name, defaults ++ instanceFields, parsedMethods, classText, origin = Some(definition.location))
+      S.ClassDef(definition.name, defaults ++ instanceFields, parsedMethods, definition.span.relativeText(source(definition)),
+        origin = Some(definition.location), superclass = definition.bases.collectFirst { case PythonName(_, name) => name })
     }
   }
 
@@ -396,16 +397,20 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
     case PythonCall(_, PythonName(_, "int"), Vector(PythonCall(_, PythonAttribute(_, PythonName(_, "math"), "fmod"), Vector(left, right))))
       if !ownCallables("int") && !ownCallables("math") =>
       E.Call(Seq("int"), Seq(E.Binary(NeutralOperator.Fmod, expression(left), expression(right))))
+    // The superclass's part of the current object, which only a method or its constructor is called on.
+    case PythonCall(_, PythonAttribute(_, PythonCall(_, PythonName(_, "super"), Vector()), "__init__"), arguments)
+      if !ownCallables("super") => E.ConstructSuper(arguments.map(expression))
+    case value if isSuper(value) => construct("super()")
     case PythonCall(_, callee, arguments) =>
       names(callee) match {
         case Some(qualified) => call(qualified, arguments)
         case None if arguments.exists(_.isInstanceOf[PythonKeywordArgument[?]]) => construct("(...)(...)")
         case None => callee match {
-          case PythonAttribute(_, receiver, name) => E.MethodCall(expression(receiver), name, arguments.map(expression))
+          case PythonAttribute(_, receiver, name) => E.MethodCall(receiverOf(receiver), name, arguments.map(expression))
           case _ => construct("(...)(...)")
         }
       }
-    case PythonAttribute(_, receiver, name) => E.Member(expression(receiver), name)
+    case PythonAttribute(_, receiver, name) => E.Member(receiverOf(receiver), name)
     case node: PythonUnsupportedExpression => E.Unsupported(text(node), reason = node.reason)
     // A slice's missing bounds are the list's start and end; a negative bound counts from its end.
     case PythonSubscript(_, receiver, Vector(PythonSlice(_, lower, upper, None))) =>
@@ -419,6 +424,14 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
     case node: PythonSlice[Adjusted] => E.Unsupported(text(node), reason = UnsupportedReason.Slices)
     case node: PythonKeywordArgument[Adjusted] => construct(text(node))
   }
+
+  private def isSuper(value: PythonExpression[Adjusted]): Boolean = value match {
+    case PythonCall(_, PythonName(_, "super"), Vector()) => !ownCallables("super")
+    case _ => false
+  }
+
+  /** What a method is called on or an attribute read from: only there `super()` has a shared form. */
+  private def receiverOf(value: PythonExpression[Adjusted]): NeutralExpression = if isSuper(value) then E.Super else expression(value)
 
   private def contains(item: PythonExpression[Adjusted], collection: PythonExpression[Adjusted]): NeutralExpression =
     E.CollectionOperation(NeutralCollectionOperation.Contains, expression(collection), Seq(expression(item)))

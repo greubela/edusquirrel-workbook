@@ -173,7 +173,7 @@ object SnapControlFlow {
         if !isSupportedValue(forExpr.start, userFunctions) || !isSupportedValue(forExpr.end, userFunctions) then Some("for range")
         else bodyProblems(forExpr.body, userFunctions)
       case loop: BeForEach =>
-        if !iteratesList(loop) then Some("for each item of a set, dictionary or text")
+        if !iteratesList(loop) then Some("for each item of a set or dictionary")
         else if !isSupportedValue(loop.collection, userFunctions) then Some("for each list")
         else bodyProblems(loop.body, userFunctions)
       case defn: BeDefineFunction =>
@@ -414,16 +414,19 @@ object SnapControlFlow {
   /** List operations that are Snap commands (`replace item`, `add`); the others are reporters. */
   private val listCommands: Set[BeIntrinsic] = Set(BeIntrinsic.ListSet, BeIntrinsic.ListAppend, BeIntrinsic.ListRemoveAt, BeIntrinsic.ListInsert)
 
+  /** The choice of Snap's `split` that gives a text's characters (`split … by letter`). */
+  val SplitByLetter: String = "letter"
+
   /** Operations Snap has no block for: copying a computed list or set into a new list, and whether a text has only
     * letters (Snap has no letter class).
     */
   private val intrinsicsWithoutBlocks: Set[BeIntrinsic] = Set(BeIntrinsic.ListFrom, BeIntrinsic.TextIsLetters)
 
   /** Snap's `for each item in list` iterates lists only. */
-  private def iteratesList(loop: BeForEach): Boolean = !BeForEach.iteratesText(loop) && (loop.collection.staticInformationExpression.staticType match {
+  private def iteratesList(loop: BeForEach): Boolean = loop.collection.staticInformationExpression.staticType match {
     case _: BeDataType.SetType | _: BeDataType.DictType => false
     case _ => true
-  })
+  }
 
   /** The list a list method is called on, then its arguments. */
   private def listInputs(call: BeFunctionCall): List[BeExpression] = call.receiver.toList ++ call.arguments

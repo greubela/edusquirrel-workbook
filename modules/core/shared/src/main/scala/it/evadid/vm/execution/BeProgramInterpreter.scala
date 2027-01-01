@@ -157,7 +157,7 @@ object BeProgramInterpreter {
   private val maxListItems = 1_000_000
 
   private def isCollectionOperation(definition: BeFunctionSignature): Boolean =
-    ListFunctionality.isListOperation(definition) || SetFunctionality.isSetOperation(definition) || DictFunctionality.isDictOperation(definition) || definition.intrinsic.contains(BeIntrinsic.TextSplit)
+    ListFunctionality.isListOperation(definition) || SetFunctionality.isSetOperation(definition) || DictFunctionality.isDictOperation(definition) || definition.intrinsic.exists(Set(BeIntrinsic.TextSplit, BeIntrinsic.TextCharacters))
 
   private final case class State(
       env: Map[String, Value],
@@ -306,8 +306,7 @@ object BeProgramInterpreter {
           val (collection, evaluated) = resolveCalls(loop.collection, state)
           eval(collection, evaluated) match {
             case Value.Ref(reference) => forEachBody(loop, reference, evaluated.collections(reference).size, 0, evaluated)
-            case Value.Text(text) => characterBody(loop, characters(text), evaluated)
-            case _ => throw IllegalArgumentException("Only a list, set, dictionary or text can be iterated.")
+            case _ => throw IllegalArgumentException("Only a list, set or dictionary can be iterated.")
           }
         case branch: BeIfElse =>
           val (condition, evaluated) = resolveCalls(branch.condition.body.headOption.getOrElse(BeUseValue(BeDataValueLiteral("True"), None)), state)
@@ -348,13 +347,6 @@ object BeProgramInterpreter {
           forEachBody(loop, reference, size, position + 1, interpret(loop.body, state.bind(SnapControlFlow.variableName(loop.variable), item)))
         }
       }
-
-    /** Each of a text's characters in turn; a text does not change, so nothing is checked between passes. */
-    @tailrec private def characterBody(loop: BeForEach, remaining: List[String], state: State): State = remaining match {
-      case character :: rest if state.running =>
-        characterBody(loop, rest, interpret(loop.body, state.bind(SnapControlFlow.variableName(loop.variable), Value.Text(character))))
-      case _ => state
-    }
 
     @tailrec private def whileBody(loop: BeWhile, iterations: Int, state: State): State =
       if !state.running then state
@@ -448,6 +440,7 @@ object BeProgramInterpreter {
             require(separator.nonEmpty, "The separator must not be empty.")
             val limit = (maxListItems.toLong - total + 1).min(Int.MaxValue).max(1).toInt
             created(Stored.ListItems(text(arguments.head).split(Pattern.quote(separator), limit).toVector.map(Value.Text(_))))
+          case BeIntrinsic.TextCharacters => created(Stored.ListItems(characters(text(arguments.head)).toVector.map(Value.Text(_))))
           case BeIntrinsic.ListIndexOf => (Value.Num(items.indexOf(arguments.head).toDouble), evaluated)
           case BeIntrinsic.ListRemoveAt =>
             val index = position(arguments.head)
@@ -575,9 +568,16 @@ object BeProgramInterpreter {
       val command = TurtleCommand.fromCall(BeEntityName.fromCodeString(name),
         call.arguments.flatMap(numericArg(_, state)), call.arguments.flatMap(stringArg))
       if !command.args.forall(_.isFinite) then state.copy(status = ExecutionOutcome.Failed("A drawing command needs finite numbers."))
+      else if hasInvalidSteps(command) then state.copy(status = ExecutionOutcome.Failed(TurtlePathBuilder.invalidSteps))
       else if state.turtleCount >= limits.maxCommands then state.copy(status = ExecutionOutcome.LimitExceeded)
       else state.copy(recorded = state.recorded :+ ModuleCommand.Turtle(command), turtleCount = state.turtleCount + 1,
         origins = state.origins :+ origin)
+    }
+
+    /** Whether `command` is a circle of a number of steps that is none, which no turtle can draw. */
+    private def hasInvalidSteps(command: TurtleCommand[Double]): Boolean = command match {
+      case TurtleCommand.Circle(_, _, Some(steps)) => TurtlePathBuilder.stepCount(steps).isEmpty
+      case _ => false
     }
 
     /** `state` with `command` of a library module recorded with `origin`, the call as the program holds it; a run that has
@@ -731,7 +731,7 @@ object BeProgramInterpreter {
       }
   }
 
-  /** A text's characters, its code points as Python counts them (a loop over the text, `isalpha`). */
+  /** A text's characters, its code points as Python counts them ([[BeIntrinsic.TextCharacters]], `isalpha`). */
   private def characters(text: String): List[String] =
     Iterator.iterate(0)(i => i + Character.charCount(text.codePointAt(i))).takeWhile(_ < text.length)
       .map(i => String(Character.toChars(text.codePointAt(i)))).toList

@@ -117,11 +117,13 @@ private[conversion] object NeutralStatement {
     case _: ClassDef | _: Global | _: Comment | Pass => None
   }
 
-  /** `source` is retained so that unsupported classes can be reported with their text; `origin` is the definition's span
+  /** A class, deriving from the class `superclass` if it has one. `source` is retained so that unsupported classes can be
+    * reported with their text; `origin` is the definition's span
     * in a text, where reading knows one (Snap's classes have none).
     */
   final case class ClassDef(name: String, fields: Seq[Field], methods: Seq[FunctionDef], source: String,
-      visibility: BeVisibility = BeVisibility.Package, origin: Option[CodeLocation] = None) extends NeutralStatement
+      visibility: BeVisibility = BeVisibility.Package, origin: Option[CodeLocation] = None, superclass: Option[String] = None)
+    extends NeutralStatement
 
   /** A class attribute. A class-level default has `initial`; an instance field assigned in a method
     * keeps that `assigned` value with the method's parameters, which only determine the field type.
@@ -130,10 +132,12 @@ private[conversion] object NeutralStatement {
       assigned: Option[(NeutralExpression, Seq[NeutralParameter])] = None, isStatic: Boolean = false,
       visibility: BeVisibility = BeVisibility.Public, origin: Option[CodeLocation] = None)
 
-  /** `visibility` applies to methods and constructors. */
+  /** `visibility` applies to methods and constructors; `marksOverriding` tells that the source says the method overrides one
+    * (Java's `@Override`).
+    */
   final case class FunctionDef(name: String, parameters: Seq[NeutralParameter], returnType: Option[NeutralType],
       body: Seq[NeutralStatement], kind: NeutralFunctionKind, origin: Option[CodeLocation] = None,
-      visibility: BeVisibility = BeVisibility.Public) extends NeutralStatement
+      visibility: BeVisibility = BeVisibility.Public, marksOverriding: Boolean = false) extends NeutralStatement
 
   /** Python `global a, b`: the enclosing function assigns these module variables. */
   final case class Global(names: Seq[String]) extends NeutralStatement
@@ -254,6 +258,9 @@ private[conversion] object NeutralExpression {
   /** Python `self`, Java `this`. */
   case object Self extends NeutralExpression
 
+  /** The current object seen as one of its superclass, as the receiver of a method: Python `super()`, Java `super`. */
+  case object Super extends NeutralExpression
+
   final case class Unary(operator: NeutralOperator, operand: NeutralExpression) extends NeutralExpression
 
   final case class Binary(operator: NeutralOperator, left: NeutralExpression, right: NeutralExpression) extends NeutralExpression
@@ -265,6 +272,9 @@ private[conversion] object NeutralExpression {
   final case class MethodCall(receiver: NeutralExpression, name: String, arguments: Seq[NeutralExpression]) extends NeutralExpression
 
   final case class Member(receiver: NeutralExpression, name: String) extends NeutralExpression
+
+  /** The superclass's constructor setting up its part of the current object: Python `super().__init__(…)`, Java `super(…)`. */
+  final case class ConstructSuper(arguments: Seq[NeutralExpression]) extends NeutralExpression
 
   /** Explicit construction, Java `new Walker(…)`; Python constructs by calling the class. */
   final case class Construct(className: String, arguments: Seq[NeutralExpression]) extends NeutralExpression
@@ -335,6 +345,7 @@ private[conversion] object NeutralExpression {
       case MethodCall(receiver, name, arguments) => MethodCall(go(receiver), name, arguments.map(go))
       case Member(receiver, name) => Member(go(receiver), name)
       case Construct(className, arguments) => Construct(className, arguments.map(go))
+      case ConstructSuper(arguments) => ConstructSuper(arguments.map(go))
       case ListOf(items, element) => ListOf(items.map(go), element)
       case ListFilled(length, item, element) => ListFilled(go(length), go(item), element)
       case ListTable(rows, columns, item, element) => ListTable(go(rows), go(columns), go(item), element)

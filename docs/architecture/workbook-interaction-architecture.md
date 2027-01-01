@@ -120,14 +120,23 @@ Open: diagrams that branch or join need a graph model (nodes and edges) that rep
 beside it; Mermaid text would suit it as an exchange format.
 Looks: [flowchart chain](../lookandfeel/flow-chain.md).
 
-Predicting what a program does before running it is two interactions: the prediction, any interaction of the workbook,
-and `PredictRunInteraction` (core `interactions/predictRun`), which names it by element ID (`ContentReferences` checks
-it). It holds the `program` and its `result` as [derived content](derived-content.md); its answer is only whether the
-program was run. The result is not rendered until then. Running needs a prediction, any answer other than the
-interaction's start, and is final: the run offers no earlier answers (`WorkbookInteractionElement.offersEarlierAnswers`),
-and `RenderingInteractionLine` makes the line of the prediction `inert`, whatever its renderer. That lock is a matter of
-display; `InteractionController` accepts answers as before. The prediction stands below the result as its
-`answerContent`, so an interaction used as a prediction needs one; text and number answers and programs have it.
+Predicting what a program does before running it is one interaction, `PredictRunInteraction` (core
+`interactions/predictRun`), with another inside: its `prediction`, its child as a slide is a slideshow's, saved by
+reference. So every kind of question exists once, with its own answer, format and editor. The kinds allowed are one
+union type, `PredictRunInteraction.Prediction` (text, number, choice, places in a picture), and ungraded, as a check
+would tell the result (`asPrediction`); the companion has a factory method for each kind in use (`withTextPrediction`,
+`withDrawingChoice`). The run holds the `program` and its `result` as [derived content](derived-content.md), rendered
+only once it is there. The result is not saved, as it follows from the program.
+
+Its own answer is only whether the program ran. Whether there is a prediction is not saved with it, as it follows from
+the prediction's answer: its report's `interacted`, the one check of an answer against its start. Saved twice, the two
+could contradict each other when a page restores its answers one by one. The button is enabled once there is a prediction
+and records the run when the analysis is there; if that fails, it can be pressed again. The run counts as finished only
+then, while the line's rail shows the progress of both. Running is final: the
+run offers no earlier answers (`WorkbookInteractionElement.offersEarlierAnswers`), and the prediction's card becomes
+`inert`. That lock is a matter of display; `InteractionController` accepts answers as before. The prediction is shown in
+the `AnswerView` its renderer builds; as the line's `embedded` interaction (`InteractionRows`) it adds its hints to the
+rail, and the rail's sync row stands for both answers. The renderer knows no kind.
 Looks: [predict and run](../lookandfeel/predict-run.md).
 
 Marking places in a picture is one interaction, `ImageMarksInteraction` (core `interactions/imageMarks`): the answer
@@ -176,7 +185,7 @@ and grading outside a session (a review) generates them unrecorded. A slideshow'
 by some answer. LLM grading and hints run only on explicit request; each LLM grader assesses
 one criterion. An LLM hint is asked through `LlmHintLoop` (`interactions/gpt`) as one `MessageHistoryCompletionRequest`: the kind writes the prompt and checks the
 answer, and the loop asks again with the check's reasons up to the kind's limit. Text and programming exercises share `LlmChatScaffolder`, which sends the task's chat (`TaskChat`, `interactions/gpt/chat`) before the learner's request: what the task says for the LLM (`TaskBriefing`), then in time order the answers in their plain text (`InteractionFormat.plainText`), their test results with the graders' titles and feedback (`GradingTexts`), the hints and the questions with their replies. The chat is derived from the history for every request and never stored; a scaffolder's requests run one after another. `ProgrammingGraders.hints` can choose the feedback demo's tutor (`DemoTutorScaffolder`) instead, until the two are unified. A unit test's assessment carries, for a test that is not hidden, the values its failed assert compared and the program's error (`AdditionalProgrammingTestInfo`). What checking offers is
-`InteractionReport.gradingAction` (`GradingAction`): nothing for the starting answer, a check for an answer some test has not
+`InteractionReport.gradingAction` (`GradingAction`): nothing for a starting answer no test judged, a check for an answer some test has not
 judged, the running check, a retry of failed runs, or when every test judged it.
 Their `ProgrammingGraders` value holds the typed `ProgrammingTestGrader` sequence
 and optional public task ID for hints. The runtime scaffolder is derived from
@@ -206,7 +215,12 @@ Feedback views derive everything from the history; nothing is stored separately:
   DEFAULT answers are never given, `InteractionHistory.isGiven`), its recorded grading, hint, checks, `finished` and
   `InteractionProgress`, and the default answer's report where the history cannot be read. The page
   (`GradingReporter.report`, one shared report per history update), the review of submitted sessions
-  (`InteractionReview`) and the server's submission summary (`SimpleSubmission`) all read it. The core `GradingSummary`
+  (`InteractionReview`) and the server's submission summary (`SimpleSubmission`) all read it. Its `interacted` (the answer
+  differs from `defaultValue`) is the one check for "answered" or "changed"; whether the learner ever gave an answer is the
+  history's `latestGiven`. An answer taken back to the start looks untouched, except a start that passes its tests: a
+  slideshow seen to its end stays solved on its first slide. `AnswerNavigation.atDefault` compares references instead,
+  since it also tells it of an answer whose content is not loaded. So that taking a step back reaches the start again, an
+  answer holds what is chosen, not how it came about. The core `GradingSummary`
   and `ScaffoldingReport` own grouping, counts and status, while views own labels, icons and CSS (`ProgressStyle`).
   `GradingSummary` splits required tests (hidden ones included) from optional ones; its `Level` is incorrect (no required
   test passed), partially correct, required correct (an optional one failed) or correct. Only required tests decide

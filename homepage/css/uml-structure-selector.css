@@ -103,6 +103,7 @@
 
 .uml-class--collapsed .uml-class__compartment,
 .uml-class--collapsed .uml-class__actions,
+.uml-class--collapsed .uml-class__unused,
 .uml-class--collapsed .uml-class__stereotype {
     display: none;
 }
@@ -207,6 +208,21 @@
 @media (pointer: coarse) {
     .structure-editor .uml-structure-selector .uml-class__actions button { min-height: 36px; }
 }
+/* The last row of a library's box: a quiet link-like line that shows or hides the commands the program does not use. */
+.structure-editor .uml-structure-selector .uml-class__unused {
+    display: block;
+    width: 100%;
+    min-height: 0;
+    padding: var(--space-xs) var(--space-sm);
+    border: 0;
+    border-top: var(--uml-line);
+    border-radius: 0;
+    background: transparent;
+    color: var(--uml-accent);
+    font-size: var(--font-size-smaller);
+    text-align: left;
+}
+.structure-editor .uml-structure-selector .uml-class__unused:hover { background: var(--uml-hover); }
 .uml-add-class { align-self: center; }
 
 .uml-class__stereotype {

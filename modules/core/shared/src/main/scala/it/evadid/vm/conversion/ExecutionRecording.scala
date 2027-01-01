@@ -90,7 +90,7 @@ object ExecutionRecording {
        |            # Chords with half a turn before and after, as Python's turtle draws a circle.
        |            if steps is None:
        |                steps = 1 + int(min(11 + abs(radius) / 6, 59) * abs(extent) / 360)
-       |            if steps < 1 or steps != int(steps):
+       |            if not 1 <= steps <= ${Int.MaxValue} or steps != int(steps):
        |                raise ValueError(${ujson.Str(TurtlePathBuilder.invalidSteps).render()})
        |            turn = math.copysign(1, radius) * side * extent / steps
        |            chord = 2 * abs(radius) * math.sin(math.radians(extent / steps / 2))
