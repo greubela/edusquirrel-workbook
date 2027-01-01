@@ -8,7 +8,7 @@
   "introductionTitle": "Einführung",
   "programTitle": "Das Programm",
   "programTextTitle": "Der Programmtext",
-  "comparePredictionHint0": "Schau dir deine Vorhersage aus Aufgabe 1 noch einmal an und vergleiche sie Schritt für Schritt mit dem, was das Programm ausgibt oder zeichnet.",
+  "comparePredictionHint0": "Schau dir deine Vorhersage aus „Den Code beschreiben“ noch einmal an und vergleiche sie Schritt für Schritt mit dem, was das Programm ausgibt oder zeichnet.",
   "comparePredictionHint1": "Weicht das Ergebnis ab, such die Zeile, ab der deine Vorhersage nicht mehr stimmt, und überlege, was dieser Befehl tatsächlich macht.",
   "codeHelpersTitle": "Weitere Erklärungen",
   "runEditorTitle": "Code ausführen",
@@ -86,7 +86,7 @@
   "einstiegHelper2Text": {
     "markdown": "Mit diesem Code wird das, was zwischen den runden Klammern übergeben wird, **ausgegeben**."
   },
-  "einstiegT0Title": "Aufgabe 1: Den Code beschreiben",
+  "einstiegT0Title": "Den Code beschreiben",
   "einstiegT0Description": {
     "markdown": "In dieser Aufgabe sollst du den Code analysieren und verstehen, was er macht. Anschließend sollst du eine Prognose über die Ausgabe des Codes treffen. **Führe den Code dazu noch nicht aus**, sondern versuche, die Ausgabe nur durch das Lesen des Codes zu ermitteln."
   },
@@ -121,10 +121,10 @@
   "einstiegT0S2Explanation": {
     "markdown": "Wenn die Werte der Variablen `a` und `b` auf `24` bzw. `18` gesetzt werden, ergibt die Addition den Wert `42`, der in der Variable `c` gespeichert und am Ende ausgegeben wird."
   },
-  "einstiegT1Title": "Aufgabe 2: Den Code ausführen",
+  "einstiegT1Title": "Den Code ausführen",
   "einstiegT1S0Task": "Führe den Code aus.",
   "einstiegT1S1Task": "Vergleiche das Ergebnis mit deiner Vorhersage und erkläre, ob und warum deine Vorhersage korrekt war oder warum das Ergebnis abweicht.",
-  "einstiegT2Title": "Aufgabe 3: Den Code analysieren",
+  "einstiegT2Title": "Den Code analysieren",
   "einstiegT2S0Task": "Vergleiche den Python-Code mit dem Assembler-Code im Bild oben. Nenne mindestens zwei Unterschiede zwischen den beiden Codes.",
   "einstiegT2S0Hint0": "Betrachte die Anzahl der Zeilen in beiden Codes.",
   "einstiegT2S0Hint1": "Betrachte die Lesbarkeit der beiden Codes.",
@@ -144,7 +144,7 @@
   "einstiegT2S2Phrasing": {
     "markdown": "- Die Zeile `...` gehört zum Bestandteil ..."
   },
-  "einstiegT3Title": "Aufgabe 4: Den Code verändern",
+  "einstiegT3Title": "Den Code verändern",
   "einstiegT3S0Task": {
     "markdown": "Nenne und begründe, welche Ausgaben du beim Ausführen des Codes erwartest, wenn du die ersten beiden Zeilen weglässt und stattdessen in Zeile 3 nur `c = a + b` stehen lässt."
   },
@@ -163,7 +163,7 @@
   "einstiegT3S3Task": {
     "markdown": "Füge wieder den ursprünglichen Code ein. Ändere den Code so ab, dass statt der Buchstaben `a` und `b` die Variablen `x` und `y` verwendet werden. Beschreibe anschließend, was du geändert hast und warum der Code weiterhin funktioniert."
   },
-  "einstiegT4Title": "Aufgabe 5: Neuen Code schreiben",
+  "einstiegT4Title": "Neuen Code schreiben",
   "einstiegT4S0Task": {
     "markdown": "Schreibe nun Code, der die Zahlen `x = 10` und `y = 5` voneinander subtrahiert."
   },
@@ -222,7 +222,7 @@
     "markdown": "`right()`"
   },
   "turtleEinstiegHelper3Text": "Mit diesem Code wird die Turtle um einen bestimmten Betrag nach rechts gedreht. Der Betrag wird in Grad angegeben und kann durch eine Zahl in den runden Klammern bestimmt werden.",
-  "turtleEinstiegT0Title": "Aufgabe 1: Den Code beschreiben",
+  "turtleEinstiegT0Title": "Den Code beschreiben",
   "turtleEinstiegT0Description": {
     "markdown": "In dieser Aufgabe sollst du den Code analysieren und verstehen, was er macht. Anschließend sollst du eine Prognose über die Ausgabe des Codes treffen. **Führe den Code dazu noch nicht aus**, sondern versuche, die Ausgabe nur durch das Lesen des Codes zu ermitteln."
   },
@@ -232,10 +232,10 @@
   },
   "turtleEinstiegT0S0Hint0": "Geh Zeile für Zeile durch den Code und versuche, die Funktion der Zeile in Paint zu zeichnen.",
   "turtleEinstiegT0S0Hint1": "Betrachte die Befehle im Code und überlege, welche Bewegungen die Turtle ausführt.",
-  "turtleEinstiegT1Title": "Aufgabe 2: Den Code ausführen",
+  "turtleEinstiegT1Title": "Den Code ausführen",
   "turtleEinstiegT1S0Task": "Führe den Code aus.",
   "turtleEinstiegT1S1Task": "Vergleiche das Ergebnis mit deiner Vorhersage und erkläre, ob und warum deine Vorhersage korrekt war oder warum das Ergebnis abweicht.",
-  "turtleEinstiegT2Title": "Aufgabe 3: Den Code analysieren",
+  "turtleEinstiegT2Title": "Den Code analysieren",
   "turtleEinstiegT2S0Task": {
     "markdown": "Welchen Wert erwartet der Code in der Funktion `pencolor()` (z. B. in Zeile 3) zwischen den beiden runden Klammern?"
   },
@@ -265,7 +265,7 @@
   },
   "turtleEinstiegT2S3Task": "Vergleiche den Python-Code mit dem Code aus dem ersten Arbeitsblatt, der zwei Zahlen addiert hat. Nenne mindestens drei Unterschiede und drei Gemeinsamkeiten zwischen den beiden Codes.",
   "turtleEinstiegT2S3Hint0": "Unterschiede könnten z. B. die verwendeten Bibliotheken, die Art der Befehle oder die Ausgabe sein.",
-  "turtleEinstiegT3Title": "Aufgabe 4: Den Code verändern",
+  "turtleEinstiegT3Title": "Den Code verändern",
   "turtleEinstiegT3S0Task": {
     "markdown": "Beschreibe, welche Ausgaben du beim Ausführen des Codes erwartest, wenn du die Befehle `right(90)` durch `left(90)` ersetzt."
   },
@@ -288,7 +288,7 @@
   "turtleEinstiegT3S3Task": {
     "markdown": "Füge wieder den ursprünglichen Code ein. Ändere den Code so ab, dass statt der Buchstaben `a` und `b` die Variablen `x` und `y` verwendet werden. Beschreibe anschließend, was du geändert hast und warum der Code weiterhin funktioniert."
   },
-  "turtleEinstiegT4Title": "Aufgabe 5: Neuen Code schreiben",
+  "turtleEinstiegT4Title": "Neuen Code schreiben",
   "turtleEinstiegT4S0Task": "Schreibe nun Code, der die gleiche Grafik zeichnet wie der ursprüngliche Code, aber die Farben in umgekehrter Reihenfolge verwendet (also zuerst gelb, dann grün, dann blau, dann rot).",
   "turtleEinstiegT4S0Hint0": {
     "markdown": "Kopiere die Struktur des ursprünglichen Codes und passe die Farbnamen in den `pencolor()`-Funktionen an."
@@ -352,7 +352,7 @@
     "markdown": "`right()`"
   },
   "turtleWhileHelper6Text": "Mit diesem Code wird die Turtle um einen bestimmten Betrag nach rechts gedreht. Der Betrag wird in Grad angegeben und kann durch eine Zahl in den runden Klammern bestimmt werden.",
-  "turtleWhileT0Title": "Aufgabe 1: Den Code beschreiben",
+  "turtleWhileT0Title": "Den Code beschreiben",
   "turtleWhileT0Description": {
     "markdown": "In dieser Aufgabe sollst du den Code analysieren und verstehen, was er macht. Anschließend sollst du eine Prognose über die Ausgabe des Codes treffen. **Führe den Code dazu noch nicht aus**, sondern versuche, die Ausgabe nur durch das Lesen des Codes zu ermitteln."
   },
@@ -390,10 +390,10 @@
   "turtleWhileT0S1Hint2": {
     "markdown": "Achte besonders auf die Schleife und wie sich die Variable `laenge` verändert."
   },
-  "turtleWhileT1Title": "Aufgabe 2: Den Code ausführen",
+  "turtleWhileT1Title": "Den Code ausführen",
   "turtleWhileT1S0Task": "Führe den Code aus.",
   "turtleWhileT1S1Task": "Vergleiche das Ergebnis mit deiner Vorhersage und erkläre, ob und warum deine Vorhersage korrekt war oder warum das Ergebnis abweicht.",
-  "turtleWhileT2Title": "Aufgabe 3: Den Code analysieren",
+  "turtleWhileT2Title": "Den Code analysieren",
   "turtleWhileT2S0Task": {
     "markdown": "Nenne die Bezeichnung des Code-Elements mit dem Namen `laenge` in Zeile 5, in dem ein Wert gespeichert werden kann."
   },
@@ -436,7 +436,7 @@
   "turtleWhileT2S3Hint2": {
     "markdown": "Wie verändert sich der Wert der Variable `laenge` durch diese Zeile?"
   },
-  "turtleWhileT3Title": "Aufgabe 4: Den Code verändern",
+  "turtleWhileT3Title": "Den Code verändern",
   "turtleWhileT3S0Task": {
     "markdown": "Beschreibe die Auswirkungen auf die grafische Ausgabe, wenn in der Funktion `pencolor()` in Zeile 3 der Wert `\"green\"` angegeben wird."
   },
@@ -475,7 +475,7 @@
   "turtleWhileT3S5Hint2": {
     "markdown": "Greife statt auf eine Addition auf eine Subtraktion der Variable `laenge` zurück."
   },
-  "turtleWhileT4Title": "Aufgabe 5: Neuen Code schreiben",
+  "turtleWhileT4Title": "Neuen Code schreiben",
   "turtleWhileT4S0Task": "Schreibe Code, der ein ähnliches Muster wie in den vorherigen Aufgaben für ein Dreieck erzeugt.",
   "turtleWhileT4S0Hint0": "Kopiere die Struktur des ursprünglichen Codes und passe unter anderem den Winkel an.",
   "turtleWhileT4S1Task": "Schreibe Code, der ein ähnliches Muster wie in den vorherigen Aufgaben für ein Sechseck erzeugt.",
@@ -548,7 +548,7 @@
     "markdown": "`write()`"
   },
   "turtleForHelper6Text": "Mit dieser Funktion wird ein Text an der aktuellen Position der Turtle geschrieben. Der Text kann direkt durch eine Zeichenkette oder dem Aufrufen eines Variablenwerts in den runden Klammern angegeben werden.",
-  "turtleForT0Title": "Aufgabe 1: Den Code beschreiben",
+  "turtleForT0Title": "Den Code beschreiben",
   "turtleForT0Description": {
     "markdown": "In dieser Aufgabe sollst du den Code analysieren und verstehen, was er macht. Anschließend sollst du eine Prognose über die Ausgabe des Codes treffen. **Führe den Code dazu noch nicht aus**, sondern versuche, die Ausgabe nur durch das Lesen des Codes zu ermitteln."
   },
@@ -571,10 +571,10 @@
   "turtleForT0S1Hint2": {
     "markdown": "Achte besonders auf die Schleife und darauf, was `write(i)` bei jedem Durchlauf schreibt."
   },
-  "turtleForT1Title": "Aufgabe 2: Den Code ausführen",
+  "turtleForT1Title": "Den Code ausführen",
   "turtleForT1S0Task": "Führe den Code aus.",
   "turtleForT1S1Task": "Vergleiche das Ergebnis mit deiner Vorhersage und erkläre, ob und warum deine Vorhersage korrekt war oder warum das Ergebnis abweicht.",
-  "turtleForT2Title": "Aufgabe 3: Den Code analysieren",
+  "turtleForT2Title": "Den Code analysieren",
   "turtleForT2S0Task": {
     "markdown": "Nenne, welche Art von Wert in den Klammern der Funktion `pencolor()` in Zeile 3 übergeben werden kann."
   },
@@ -626,7 +626,7 @@
     "markdown": "Überlege, wie sich der Wert von `i` nach jedem Durchlauf der Schleife verändert."
   },
   "turtleForT2S5Hint1": "Denk daran, dass die Schleife bei 0 beginnt und bei 9 endet.",
-  "turtleForT3Title": "Aufgabe 4: Den Code verändern",
+  "turtleForT3Title": "Den Code verändern",
   "turtleForT3S0Task": {
     "markdown": "Beschreibe die Auswirkungen auf die grafische Ausgabe, wenn in der Funktion `range()` in Zeile 6 der Wert von `10` auf `5` geändert wird."
   },
@@ -665,7 +665,7 @@
   "turtleForT3S6Hint2": {
     "markdown": "Beispiel: `range(10, 0, -1)` zählt von 10 bis 1 absteigend."
   },
-  "turtleForT4Title": "Aufgabe 5: Neuen Code schreiben",
+  "turtleForT4Title": "Neuen Code schreiben",
   "turtleForT4S0Task": {
     "markdown": "Schreibe Code, der mithilfe einer `for`-Schleife ein Quadrat zeichnet. Das Quadrat soll in der Farbe Blau gezeichnet werden, eine Seitenlänge von 100 und eine Stiftgröße von 2 haben."
   },
@@ -733,7 +733,7 @@
   "turtleVerzweigungenHelper4Text": {
     "markdown": "Dies ist die Bedingung, die überprüft, ob `i` eine gerade Zahl ist. Wenn dies der Fall ist, wird der folgende Codeblock ausgeführt. Das Prozentzeichen `%` steht für den Modulo-Operator, der den Rest einer Division berechnet. In diesem Fall wird überprüft, ob der Rest der Division von `i` durch `2` gleich `0` ist."
   },
-  "turtleVerzweigungenT0Title": "Aufgabe 1: Den Code beschreiben",
+  "turtleVerzweigungenT0Title": "Den Code beschreiben",
   "turtleVerzweigungenT0Description": {
     "markdown": "In dieser Aufgabe sollst du den Code analysieren und verstehen, was er macht. Anschließend sollst du eine Prognose über die Ausgabe des Codes treffen. **Führe den Code dazu noch nicht aus**, sondern versuche, die Ausgabe nur durch das Lesen des Codes zu ermitteln."
   },
@@ -746,10 +746,10 @@
   "turtleVerzweigungenT0S0Hint2": {
     "markdown": "Achte besonders auf die Schleife und darauf, wie die Bedingung in Zeile 8 bei jedem Durchlauf die Stiftfarbe festlegt."
   },
-  "turtleVerzweigungenT1Title": "Aufgabe 2: Den Code ausführen",
+  "turtleVerzweigungenT1Title": "Den Code ausführen",
   "turtleVerzweigungenT1S0Task": "Führe den Code aus.",
   "turtleVerzweigungenT1S1Task": "Vergleiche das Ergebnis mit deiner Vorhersage und erkläre, ob und warum deine Vorhersage korrekt war oder warum das Ergebnis abweicht.",
-  "turtleVerzweigungenT2Title": "Aufgabe 3: Den Code analysieren",
+  "turtleVerzweigungenT2Title": "Den Code analysieren",
   "turtleVerzweigungenT2S0Task": "Nenne die Anzahl an Wiederholungen, die die Schleife in Zeile 7 ausführt.",
   "turtleVerzweigungenT2S0Hint0": {
     "markdown": "Schau dir die Funktion `range()` in der Schleife an und überlege, wie viele Zahlen sie erzeugt."
@@ -826,7 +826,7 @@
   "turtleVerzweigungenT2S6Hint0": "Überlege dir, wann der Code in Zeile 9 ausgeführt wird und was mit den anderen Fällen passiert.",
   "turtleVerzweigungenT2S6Hint1": "Wird die Farbe in Zeile 9 auch für ungerade Zahlen geändert?",
   "turtleVerzweigungenT2S6Hint2": "Wird die Farbe überhaupt noch geändert?",
-  "turtleVerzweigungenT3Title": "Aufgabe 4: Den Code verändern",
+  "turtleVerzweigungenT3Title": "Den Code verändern",
   "turtleVerzweigungenT3S0Task": {
     "markdown": "Passe den Code so an, dass die Turtle nur dann rot zeichnet, wenn der Wert von `i` durch 3 teilbar ist. In allen anderen Fällen soll die Turtle grün zeichnen."
   },
@@ -896,7 +896,7 @@
   "turtleVerzweigungenT3S6Hint3": {
     "markdown": "Die neue Bedingung könnte so aussehen: `if i % 3 == 0:`"
   },
-  "turtleVerzweigungenT4Title": "Aufgabe 5: Neuen Code schreiben",
+  "turtleVerzweigungenT4Title": "Neuen Code schreiben",
   "turtleVerzweigungenT4S0Task": {
     "markdown": "Schreibe Code, der mithilfe einer `for`-Schleife ein Quadrat zeichnet. Dabei sollen die ungeraden Seiten des Quadrats rot und die geraden Seiten grün sein. *Hinweis: Der Editor enthält bereits eine Starthilfe.*"
   },
@@ -977,7 +977,7 @@
   "verzweigungenHelper4Text": {
     "markdown": "Mit dieser Funktion wird eine weitere Bedingung in einer `if`-Anweisung hinzugefügt. Wenn die vorherige Bedingung nicht erfüllt ist, wird diese Bedingung überprüft."
   },
-  "verzweigungenT0Title": "Aufgabe 1: Den Code beschreiben",
+  "verzweigungenT0Title": "Den Code beschreiben",
   "verzweigungenT0Description": {
     "markdown": "In dieser Aufgabe sollst du den Code analysieren und verstehen, was er macht. Anschließend sollst du eine Prognose über die Ausgabe des Codes treffen. **Führe den Code dazu noch nicht aus**, sondern versuche, die Ausgabe nur durch das Lesen des Codes zu ermitteln."
   },
@@ -1000,10 +1000,10 @@
   "verzweigungenT0S1Phrasing": {
     "markdown": "- Der Code fragt die Benutzer*innen nach ...\n- Der Wert aus der Eingabe wird ...\n- Anschließend wird überprüft, ob ...\n- Ist dies nicht der Fall, wird überprüft, ob ...\n- Trifft das auch nicht zu, dann ...\n- ... wird ... ausgegeben."
   },
-  "verzweigungenT1Title": "Aufgabe 2: Den Code ausführen",
+  "verzweigungenT1Title": "Den Code ausführen",
   "verzweigungenT1S0Task": "Führe den Code aus.",
   "verzweigungenT1S1Task": "Vergleiche das Ergebnis mit deiner Vorhersage und erkläre, ob und warum deine Vorhersage korrekt war oder warum das Ergebnis abweicht.",
-  "verzweigungenT2Title": "Aufgabe 3: Den Code analysieren",
+  "verzweigungenT2Title": "Den Code analysieren",
   "verzweigungenT2S0Task": {
     "markdown": "Nenne den Namen der Funktion, mit der Eingaben von Benutzer*innen abgefragt werden können."
   },
@@ -1063,7 +1063,7 @@
     "markdown": "- Der ursprüngliche Code überprüft mithilfe einer ...\n- Die alternative Version überprüft mithilfe von ..."
   },
   "verzweigungenT2S6Hint0": "Überlege, wie viele Bedingungen in beiden Codes überprüft werden.",
-  "verzweigungenT3Title": "Aufgabe 4: Den Code verändern",
+  "verzweigungenT3Title": "Den Code verändern",
   "verzweigungenT3S0Task": "Ergänze den Code um weitere Verzweigungen, so dass für jeden Wochentag eine eigene Ausgabe erscheint.",
   "verzweigungenT3S0Hint0": {
     "markdown": "Kopiere die `elif`-Anweisung und passe die Bedingung und die Ausgabe entsprechend an."
@@ -1080,7 +1080,7 @@
   "verzweigungenT3S1Hint0": "Überlege, ob der Name der Variable aussagekräftig ist.",
   "verzweigungenT3S1Hint1": "Überlege, ob der Name der Variable kurz und einfach zu schreiben ist.",
   "verzweigungenT3S1Hint2": "Würde eine andere Person direkt verstehen, was in der Variable gespeichert ist?",
-  "verzweigungenT4Title": "Aufgabe 5: Neuen Code schreiben",
+  "verzweigungenT4Title": "Neuen Code schreiben",
   "verzweigungenT4Helper0Title": "Notentabelle",
   "verzweigungenT4Helper0Text": {
     "markdown": "| Note | NP | ab Prozent |\n| --- | --- | --- |\n| sehr gut (1+) | 15 | 95 % |\n| sehr gut (1) | 14 | 90 % |\n| sehr gut (1-) | 13 | 85 % |\n| gut (2+) | 12 | 80 % |\n| gut (2) | 11 | 75 % |\n| gut (2-) | 10 | 70 % |\n| befriedigend (3+) | 9 | 65 % |\n| befriedigend (3) | 8 | 60 % |\n| befriedigend (3-) | 7 | 55 % |\n| ausreichend (4+) | 6 | 50 % |\n| ausreichend (4) | 5 | 45 % |\n| ausreichend (4-) | 4 | 40 % |\n| mangelhaft (5+) | 3 | 33 % |\n| mangelhaft (5) | 2 | 27 % |\n| mangelhaft (5-) | 1 | 20 % |\n| ungenügend (6) | 0 | < 20 % |"
@@ -1128,7 +1128,7 @@
   "funktionenHelper1Text": {
     "markdown": "Mit diesem Schlüsselwort wird der Rückgabewert einer Funktion festgelegt. Der Wert, der nach `return` steht, wird an den Aufrufer der Funktion zurückgegeben."
   },
-  "funktionenT0Title": "Aufgabe 1: Den Code beschreiben",
+  "funktionenT0Title": "Den Code beschreiben",
   "funktionenT0Description": {
     "markdown": "In dieser Aufgabe sollst du den Code analysieren und verstehen, was er macht. Anschließend sollst du eine Prognose über die Ausgabe des Codes treffen. **Führe den Code dazu noch nicht aus**, sondern versuche, die Ausgabe nur durch das Lesen des Codes zu ermitteln."
   },
@@ -1150,10 +1150,10 @@
     "markdown": "Der Code ruft die Funktion `berechne_preis` dreimal auf, jeweils mit unterschiedlichen Eingabewerten."
   },
   "funktionenT0S2Hint1": "Berechne die Ausgabe für jeden Funktionsaufruf einzeln und notiere diese.",
-  "funktionenT1Title": "Aufgabe 2: Den Code ausführen",
+  "funktionenT1Title": "Den Code ausführen",
   "funktionenT1S0Task": "Führe den Code aus.",
   "funktionenT1S1Task": "Vergleiche das Ergebnis mit deiner Vorhersage und erkläre, ob und warum deine Vorhersage korrekt war oder warum das Ergebnis abweicht.",
-  "funktionenT2Title": "Aufgabe 3: Den Code analysieren",
+  "funktionenT2Title": "Den Code analysieren",
   "funktionenT2S0Task": "Nenne das Schlüsselwort, mit dem eine Funktion in Python definiert wird.",
   "funktionenT2S0Hint0": "Guck dir die erste Zeile des Codes an.",
   "funktionenT2S0Explanation": {
@@ -1186,7 +1186,7 @@
     "markdown": "Vergleiche die im Code genutzten Werte, die in den Variablen `getraenk`, `menge` und `preis` gespeichert werden. Falls du bereits die Fachbegriffe für die Art von Werten kennst, nenne diese. Falls nicht, beschreibe die Art der Werte."
   },
   "funktionenT2S5Hint0": "Überlege, welche Art von Werten in den jeweiligen Variablen gespeichert werden (z. B. Text, Zahlen, Wahrheitswerte).",
-  "funktionenT3Title": "Aufgabe 4: Den Code verändern",
+  "funktionenT3Title": "Den Code verändern",
   "funktionenT3S0Task": "Ergänze den Code um mindestens drei weitere Getränke oder Snacks.",
   "funktionenT3S0Hint0": {
     "markdown": "Kopiere die `elif`-Anweisung und passe die Bedingung und die Ausgabe entsprechend an."
@@ -1221,7 +1221,7 @@
   "funktionenT3S3Hint2": {
     "markdown": "Frag den User mit der `input()`-Funktion nach dem Getränk und der Menge."
   },
-  "funktionenT4Title": "Aufgabe 5: Neuen Code schreiben",
+  "funktionenT4Title": "Neuen Code schreiben",
   "funktionenT4S0Task": {
     "markdown": "Schreibe ein Programm, das die einfache Verwaltung eines Bankkontos ermöglicht. Erstelle dazu die Funktionen `einzahlen(betrag)`, `abheben(betrag)` und `kontostand_anzeigen()`. Nutze eine Variable, um den Kontostand zu speichern. Achte auf Sonderfälle wie z. B. das Abheben bei nicht gedecktem Kontostand. Teste deine Funktionen mit Beispielwerten."
   },
@@ -1283,7 +1283,7 @@
   "listenHelper6Text": {
     "markdown": "Um das letzte Element aus einer Liste zu entfernen und zurückzugeben, wird die Methode `pop` verwendet. In diesem Beispiel wird `liste.pop()` verwendet, um das letzte Element aus der Liste zu entfernen und zurückzugeben."
   },
-  "listenT0Title": "Aufgabe 1: Den Code beschreiben",
+  "listenT0Title": "Den Code beschreiben",
   "listenT0Description": {
     "markdown": "In dieser Aufgabe sollst du den Code analysieren und verstehen, was er macht. Anschließend sollst du eine Prognose über die Ausgabe des Codes treffen. **Führe den Code dazu noch nicht aus**, sondern versuche, die Ausgabe nur durch das Lesen des Codes zu ermitteln."
   },
@@ -1309,10 +1309,10 @@
   "listenT0S1Row4": "17",
   "listenT0S1Column0": "Ausgabe",
   "listenT0S1Hint0": "Wenn du nicht weißt, was die einzelnen Methoden machen, schau dir die weiteren Erklärungen neben dem Code an.",
-  "listenT1Title": "Aufgabe 2: Den Code ausführen",
+  "listenT1Title": "Den Code ausführen",
   "listenT1S0Task": "Führe den Code aus.",
   "listenT1S1Task": "Vergleiche das Ergebnis mit deiner Vorhersage und erkläre, ob und warum deine Vorhersage korrekt war oder warum das Ergebnis abweicht.",
-  "listenT2Title": "Aufgabe 3: Den Code analysieren",
+  "listenT2Title": "Den Code analysieren",
   "listenT2S0Task": "Nenne die Art der Klammern, die verwendet werden, um eine Liste in Python zu erstellen.",
   "listenT2S0Hint0": "Guck dir die erste Zeile des Codes an.",
   "listenT2S0Explanation": {
@@ -1338,7 +1338,7 @@
   "listenT2S6Hint0": "Überlege, wie in Zeile 7 und Zeile 13 neue Werte in die Liste eingefügt werden.",
   "listenT2S7Task": "Nenne die beiden im Code gezeigten Methoden, um Werte aus einer Liste zu entfernen, und erkläre den Unterschied zwischen ihnen.",
   "listenT2S7Hint0": "Überlege, wie in Zeile 10 und Zeile 16 Werte aus der Liste entfernt werden.",
-  "listenT3Title": "Aufgabe 4: Den Code verändern",
+  "listenT3Title": "Den Code verändern",
   "listenT3S0Task": {
     "markdown": "Erstelle eine Liste mit den Haltestellen auf der [U-Bahn-Linie 4](https://www.bvg.de/de/verbindungen/linienuebersicht/u4) in der korrekten Reihenfolge. Die Liste soll mit der Haltestelle Nollendorfplatz enden."
   },
@@ -1354,7 +1354,7 @@
   "listenT3S7Hint0": {
     "markdown": "Kopiere den Code in den Editor und führe ihn aus. Nutze die Liste `reservierungen` aus dem ursprünglichen Code."
   },
-  "listenT4Title": "Aufgabe 5: Neuen Code schreiben",
+  "listenT4Title": "Neuen Code schreiben",
   "listenT4S0Task": {
     "markdown": "Erstelle eine Liste, die eine beliebige Kombination von mindestens fünf ganzzahligen Werten enthält. Schreibe anschließend ein Programm, das die **Summe** aller Werte in der Liste berechnet und ausgibt."
   },
