@@ -1,31 +1,43 @@
 {
   "title": "JPP Migration Workbook",
   "introTitle": "Introduktion",
+  "welcomeTitle": "Velkommen",
   "introText": {"markdown": "Velkommen! I hvert afsnit af dette hæfte skriver du **ét program**, som vokser fra opgave til opgave. Det, du skriver i én opgave, er også der i den næste.\n\nDu kan programmere i **Java** eller i **Python** og skifte når som helst. Teksterne bruger altid navnene i det valgte sprog.\n\nOpgaverne stammer fra programmeringskurserne på universitetet i Würzburg."},
-  "hintTitle": "Hint",
   "listsTitle": "Værktøjer til lister",
   "listsIntro": {"markdown": "I dette afsnit bygger du en lille værktøjskasse til lister af hele tal. Først beregner dine værktøjer en sum, til sidst sorterer de en hel liste."},
   "listsSumTitle": "Sum og gennemsnit",
   "listsSumTask": {"byProgrammingLanguage": {
-    "Java": {"markdown": "Udfyld to metoder:\n\n- `total` returnerer summen af alle tal i listen. Summen af en tom liste er 0.\n- `average` returnerer gennemsnittet af alle tal i listen. Her er gennemsnittet af en tom liste 0. Brug `total`.\n\nFor listen `4, 5, 3, 6, 2, 1` er summen 21 og gennemsnittet 3.5."},
-    "Python": {"markdown": "Udfyld to funktioner:\n\n- `total` returnerer summen af alle tal i listen. Summen af en tom liste er 0.\n- `average` returnerer gennemsnittet af alle tal i listen. Her er gennemsnittet af en tom liste 0. Brug `total`.\n\nFor listen `4, 5, 3, 6, 2, 1` er summen 21 og gennemsnittet 3.5."}
+    "Java": {"markdown": "Udfyld metoderne `total` og `average`."},
+    "Python": {"markdown": "Udfyld funktionerne `total` og `average`."}
   }},
+  "listsSumDescription": {"markdown": "- `total` returnerer summen af alle tal i listen. Summen af en tom liste er 0.\n- `average` returnerer gennemsnittet af alle tal i listen. Her er gennemsnittet af en tom liste 0. Brug `total`."},
+  "listsSumExample": {"markdown": "For listen `4, 5, 3, 6, 2, 1` er summen 21 og gennemsnittet 3.5."},
   "listsMaximumTitle": "Det største tal",
   "listsMaximumTask": {"byProgrammingLanguage": {
-    "Java": {"markdown": "Udfyld to metoder. Listen indeholder altid mindst ét tal.\n\n- `maxPosition` returnerer **positionen** af det største tal. Den første position er 0. Hvis det største tal findes flere gange, gælder det første.\n- `maximum` returnerer **det største tal** selv. Brug den position, du allerede kan finde.\n\nFor listen `4, 5, 3, 6, 2, 1` er positionen 3 og det største tal 6."},
-    "Python": {"markdown": "Udfyld to funktioner. Listen indeholder altid mindst ét tal.\n\n- `max_position` returnerer **positionen** af det største tal. Den første position er 0. Hvis det største tal findes flere gange, gælder det første.\n- `maximum` returnerer **det største tal** selv. Brug den position, du allerede kan finde.\n\nFor listen `4, 5, 3, 6, 2, 1` er positionen 3 og det største tal 6."}
+    "Java": {"markdown": "Udfyld metoderne `maxPosition` og `maximum`."},
+    "Python": {"markdown": "Udfyld funktionerne `max_position` og `maximum`."}
   }},
+  "listsMaximumDescription": {"byProgrammingLanguage": {
+    "Java": {"markdown": "- `maxPosition` returnerer **positionen** af det største tal. Den første position er 0. Hvis det største tal findes flere gange, gælder det første.\n- `maximum` returnerer **det største tal** selv. Brug `maxPosition`.\n\nListen indeholder altid mindst ét tal."},
+    "Python": {"markdown": "- `max_position` returnerer **positionen** af det største tal. Den første position er 0. Hvis det største tal findes flere gange, gælder det første.\n- `maximum` returnerer **det største tal** selv. Brug `max_position`.\n\nListen indeholder altid mindst ét tal."}
+  }},
+  "listsMaximumExample": {"markdown": "For listen `4, 5, 3, 6, 2, 1` er positionen 3 og det største tal 6."},
   "listsRangeTitle": "Kun en del af listen",
   "listsRangeTask": {"byProgrammingLanguage": {
-    "Java": {"markdown": "Udfyld metoden `maxPositionUpTo`. Den søger positionen af det største tal, men kun på positionerne fra 0 til og med `end`.\n\nFor listen `4, 5, 3, 6, 2, 1` og `end = 2` er resultatet 1, fordi 5 er det største af `4, 5, 3`.\n\nGør derefter `maxPosition` enklere ved at kalde din nye metode der."},
-    "Python": {"markdown": "Udfyld funktionen `max_position_up_to`. Den søger positionen af det største tal, men kun på positionerne fra 0 til og med `end`.\n\nFor listen `4, 5, 3, 6, 2, 1` og `end = 2` er resultatet 1, fordi 5 er det største af `4, 5, 3`.\n\nGør derefter `max_position` enklere ved at kalde din nye funktion der."}
+    "Java": {"markdown": "Udfyld metoden `maxPositionUpTo`. Gør derefter `maxPosition` enklere ved at kalde `maxPositionUpTo` der."},
+    "Python": {"markdown": "Udfyld funktionen `max_position_up_to`. Gør derefter `max_position` enklere ved at kalde `max_position_up_to` der."}
   }},
+  "listsRangeDescription": {"markdown": "Resultatet er positionen af det største tal, men kun blandt tallene fra position 0 til og med `end`."},
+  "listsRangeExample": {"markdown": "For listen `4, 5, 3, 6, 2, 1` og `end = 2` er resultatet 1, fordi 5 er det største af `4, 5, 3`."},
+  "listsSortBeforeTitle": "Selection sort",
   "listsSortBefore": {"markdown": "Med dette værktøj kan du sortere en liste:\n\n1. Find det største tal, og byt det med det sidste tal i listen. Nu står det på den rigtige plads.\n2. Gør det samme med resten af listen, uden det sidste tal, indtil der kun er ét tal tilbage.\n\n| Liste | største tal i resten |\n| --- | --- |\n| 5, 3, 7, 4 | 7 |\n| 5, 3, 4, **7** | 5 |\n| 4, 3, **5, 7** | 4 |\n| 3, **4, 5, 7** | færdig |\n\nDenne fremgangsmåde hedder **selection sort**."},
   "listsSortTitle": "Sortér en liste",
   "listsSortTask": {"byProgrammingLanguage": {
-    "Java": {"markdown": "Udfyld metoden `sortValues`. Den sorterer listen i stigende rækkefølge med fremgangsmåden ovenfor og returnerer den. Brug `maxPositionUpTo`.\n\n`4, 5, 3, 6, 2, 1` bliver til `1, 2, 3, 4, 5, 6`."},
-    "Python": {"markdown": "Udfyld funktionen `sort_values`. Den sorterer listen i stigende rækkefølge med fremgangsmåden ovenfor og returnerer den. Brug `max_position_up_to`.\n\n`4, 5, 3, 6, 2, 1` bliver til `1, 2, 3, 4, 5, 6`."}
+    "Java": {"markdown": "Udfyld metoden `sortValues`. Brug `maxPositionUpTo`."},
+    "Python": {"markdown": "Udfyld funktionen `sort_values`. Brug `max_position_up_to`."}
   }},
+  "listsSortDescription": {"markdown": "Listen sorteres i stigende rækkefølge med fremgangsmåden ovenfor og returneres derefter."},
+  "listsSortExample": {"markdown": "`4, 5, 3, 6, 2, 1` bliver til `1, 2, 3, 4, 5, 6`."},
   "listsSortHint": {"markdown": "Tæl baglæns med en løkke: `end` starter på den sidste position og går ned til 1. For at bytte to tal skal du bruge en variabel, der husker det ene."},
   "testListsTotal": "total: summen af tallene, 0 for en tom liste",
   "testListsAverage": "average: gennemsnittet af tallene, 0 for en tom liste",
@@ -47,51 +59,63 @@
     "Python": "sort_values: også tomme lister og enkelte, gentagne og negative tal"
   }},
   "morseTitle": "Morsekode",
-  "morseIntro": {"byProgrammingLanguage": {
-    "Java": {"markdown": "Tidligere blev beskeder sendt med **morsekode**, og radioamatører bruger den stadig. Hvert tegn består af korte og lange toner, skrevet som `.` og `-`. I dette afsnit skriver du et program, der omsætter tekster til morsekode og tilbage igen.\n\n| | | | | |\n| --- | --- | --- | --- | --- |\n| A `.-` | B `-...` | C `-.-.` | D `-..` | E `.` |\n| F `..-.` | G `--.` | H `....` | I `..` | J `.---` |\n| K `-.-` | L `.-..` | M `--` | N `-.` | O `---` |\n| P `.--.` | Q `--.-` | R `.-.` | S `...` | T `-` |\n| U `..-` | V `...-` | W `.--` | X `-..-` | Y `-.--` |\n| Z `--..` | 0 `-----` | 1 `.----` | 2 `..---` | 3 `...--` |\n| 4 `....-` | 5 `.....` | 6 `-....` | 7 `--...` | 8 `---..` |\n| 9 `----.` | . `.-.-.-` | ? `..--..` | @ `.--.-.` | |\n\nMetoden `table` er allerede færdig. Den returnerer denne tabel som en ordbog: For hvert tegn er dets morsekode gemt."},
-    "Python": {"markdown": "Tidligere blev beskeder sendt med **morsekode**, og radioamatører bruger den stadig. Hvert tegn består af korte og lange toner, skrevet som `.` og `-`. I dette afsnit skriver du et program, der omsætter tekster til morsekode og tilbage igen.\n\n| | | | | |\n| --- | --- | --- | --- | --- |\n| A `.-` | B `-...` | C `-.-.` | D `-..` | E `.` |\n| F `..-.` | G `--.` | H `....` | I `..` | J `.---` |\n| K `-.-` | L `.-..` | M `--` | N `-.` | O `---` |\n| P `.--.` | Q `--.-` | R `.-.` | S `...` | T `-` |\n| U `..-` | V `...-` | W `.--` | X `-..-` | Y `-.--` |\n| Z `--..` | 0 `-----` | 1 `.----` | 2 `..---` | 3 `...--` |\n| 4 `....-` | 5 `.....` | 6 `-....` | 7 `--...` | 8 `---..` |\n| 9 `----.` | . `.-.-.-` | ? `..--..` | @ `.--.-.` | |\n\nFunktionen `table` er allerede færdig. Den returnerer denne tabel som en ordbog: For hvert tegn er dets morsekode gemt."}
-  }},
+  "morseIntro": {"markdown": "Tidligere blev beskeder sendt med **morsekode**, og radioamatører bruger den stadig. Hvert tegn består af korte og lange toner, skrevet som `.` og `-`. I dette afsnit skriver du et program, der omsætter tekster til morsekode og tilbage igen.\n\n| | | | | |\n| --- | --- | --- | --- | --- |\n| A `.-` | B `-...` | C `-.-.` | D `-..` | E `.` |\n| F `..-.` | G `--.` | H `....` | I `..` | J `.---` |\n| K `-.-` | L `.-..` | M `--` | N `-.` | O `---` |\n| P `.--.` | Q `--.-` | R `.-.` | S `...` | T `-` |\n| U `..-` | V `...-` | W `.--` | X `-..-` | Y `-.--` |\n| Z `--..` | 0 `-----` | 1 `.----` | 2 `..---` | 3 `...--` |\n| 4 `....-` | 5 `.....` | 6 `-....` | 7 `--...` | 8 `---..` |\n| 9 `----.` | . `.-.-.-` | ? `..--..` | @ `.--.-.` | |"},
+  "morseLetterBeforeTitle": "Eksempler",
+  "morseLetterBefore": {"markdown": "| Ord | Morsekode |\n| --- | --- |\n| SOS | `... --- ...` |\n| HEJ | `.... . .---` |\n| RADIO | `.-. .- -.. .. ---` |"},
   "morseLetterTitle": "Et enkelt tegn",
   "morseLetterTask": {"byProgrammingLanguage": {
-    "Java": {"markdown": "Udfyld metoden `morseCode`. Den returnerer morsekoden for et tegn.\n\n- Små bogstaver behandles som store: `q` og `Q` giver begge `--.-`.\n- Hvis tegnet ikke står i tabellen, returnerer metoden en tom tekst."},
-    "Python": {"markdown": "Udfyld funktionen `morse_code`. Den returnerer morsekoden for et tegn.\n\n- Små bogstaver behandles som store: `q` og `Q` giver begge `--.-`.\n- Hvis tegnet ikke står i tabellen, returnerer funktionen en tom tekst."}
+    "Java": {"markdown": "Udfyld metoden `morseCode`."},
+    "Python": {"markdown": "Udfyld funktionen `morse_code`."}
   }},
-  "morseLetterHint": {"byProgrammingLanguage": {
-    "Java": {"markdown": "Du får en tekst med store bogstaver med `text.toUpperCase()`.\n\nEn ordbog kan give dig en erstatning, hvis en nøgle mangler: `table().getOrDefault(key, substitute)`."},
-    "Python": {"markdown": "Du får en tekst med store bogstaver med `text.upper()`.\n\nEn ordbog kan give dig en erstatning, hvis en nøgle mangler: `table().get(key, substitute)`."}
+  "morseLetterDescription": {"markdown": "Resultatet er morsekoden for et tegn.\n\n- Små bogstaver behandles som store.\n- Hvis tegnet ikke står i tabellen, er resultatet en tom tekst."},
+  "morseLetterGiven": {"markdown": "`table` returnerer tabellen ovenfor som en ordbog: For hvert tegn er dets morsekode gemt."},
+  "morseLetterExample": {"markdown": "For `q` og `Q` er `--.-` resultatet."},
+  "morseLetterSyntax": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Sådan skriver du det i Java:\n\n- Tekst med store bogstaver: `text.toUpperCase()`\n- Værdi fra en ordbog, med en erstatning for manglende nøgler: `table().getOrDefault(key, substitute)`"},
+    "Python": {"markdown": "Sådan skriver du det i Python:\n\n- Tekst med store bogstaver: `text.upper()`\n- Værdi fra en ordbog, med en erstatning for manglende nøgler: `table().get(key, substitute)`"}
   }},
   "morseWordTitle": "Et helt ord",
   "morseWordTask": {"byProgrammingLanguage": {
-    "Java": {"markdown": "Udfyld metoden `encodeWord`. Den omsætter et ord til morsekode. Brug `morseCode`.\n\n- Mellem to tegn står der **ét** mellemrum, og der er intet i starten eller slutningen.\n- Tegn, der ikke står i tabellen, udelades.\n\n`SOS` bliver til `... --- ...`."},
-    "Python": {"markdown": "Udfyld funktionen `encode_word`. Den omsætter et ord til morsekode. Brug `morse_code`.\n\n- Mellem to tegn står der **ét** mellemrum, og der er intet i starten eller slutningen.\n- Tegn, der ikke står i tabellen, udelades.\n\n`SOS` bliver til `... --- ...`."}
+    "Java": {"markdown": "Udfyld metoden `encodeWord`. Brug `morseCode`."},
+    "Python": {"markdown": "Udfyld funktionen `encode_word`. Brug `morse_code`."}
   }},
-  "morseWordHint": {"byProgrammingLanguage": {
-    "Java": {"markdown": "Du gennemgår alle tegn i en tekst sådan: `for (String character : WorkbookHelper.characters(word))`.\n\nSæt mellemrummet **før** et nyt tegn, men kun hvis dit resultat ikke længere er tomt."},
-    "Python": {"markdown": "Du gennemgår alle tegn i en tekst sådan: `for character in word:`.\n\nSæt mellemrummet **før** et nyt tegn, men kun hvis dit resultat ikke længere er tomt."}
+  "morseWordDescription": {"markdown": "Resultatet er et ord i morsekode.\n\n- Mellem to tegn står der **ét** mellemrum, og der er intet i starten eller slutningen.\n- Tegn, der ikke står i tabellen, udelades."},
+  "morseWordExample": {"markdown": "For `SOS` er `... --- ...` resultatet."},
+  "morseWordHint": {"markdown": "Sæt mellemrummet **før** et nyt tegn, men kun hvis dit resultat ikke længere er tomt."},
+  "morseWordSyntax": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Sådan skriver du det i Java:\n\n- Gennemgå alle tegn i en tekst: `for (String character : WorkbookHelper.characters(word))`"},
+    "Python": {"markdown": "Sådan skriver du det i Python:\n\n- Gennemgå alle tegn i en tekst: `for character in word:`"}
   }},
   "morseTextTitle": "Flere ord",
   "morseTextTask": {"byProgrammingLanguage": {
-    "Java": {"markdown": "Udfyld metoden `encode`. Den omsætter en tekst med flere ord. Brug `encodeWord`. Mellem to ord står der **tre** mellemrum.\n\n`Wo bist du?` bliver til:\n\n```\n.-- ---   -... .. ... -   -.. ..- ..--..\n```\n\nPrøv derefter dine egne tekster i hovedprogrammet."},
-    "Python": {"markdown": "Udfyld funktionen `encode`. Den omsætter en tekst med flere ord. Brug `encode_word`. Mellem to ord står der **tre** mellemrum.\n\n`Wo bist du?` bliver til:\n\n```\n.-- ---   -... .. ... -   -.. ..- ..--..\n```\n\nPrøv derefter dine egne tekster i hovedprogrammet."}
+    "Java": {"markdown": "Udfyld metoden `encode`. Brug `encodeWord`. Prøv derefter dine egne tekster i hovedprogrammet."},
+    "Python": {"markdown": "Udfyld funktionen `encode`. Brug `encode_word`. Prøv derefter dine egne tekster i hovedprogrammet."}
   }},
-  "morseTextHint": {"byProgrammingLanguage": {
-    "Java": {"markdown": "Du deler en tekst op i en liste af dens ord med `WorkbookHelper.split(text, \" \")`."},
-    "Python": {"markdown": "Du deler en tekst op i en liste af dens ord med `text.split(\" \")`."}
+  "morseTextDescription": {"markdown": "Resultatet er en tekst med flere ord i morsekode. Mellem to ord står der **tre** mellemrum."},
+  "morseTextExample": {"markdown": "`Wo bist du?` bliver til:\n\n```\n.-- ---   -... .. ... -   -.. ..- ..--..\n```"},
+  "morseTextSyntax": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Sådan skriver du det i Java:\n\n- Del en tekst op i en liste af dens ord: `WorkbookHelper.split(text, \" \")`"},
+    "Python": {"markdown": "Sådan skriver du det i Python:\n\n- Del en tekst op i en liste af dens ord: `text.split(\" \")`"}
   }},
   "morseReverseTitle": "Fra morsekode til tegn",
   "morseReverseTask": {"byProgrammingLanguage": {
-    "Java": {"markdown": "Nu går det den anden vej. Udfyld metoden `characterOf`. Den returnerer tegnet for en morsekode, bogstaver som store bogstaver. Hvis koden ikke findes, er resultatet `$`.\n\n`...` bliver til `S`, `......` bliver til `$`."},
-    "Python": {"markdown": "Nu går det den anden vej. Udfyld funktionen `character_of`. Den returnerer tegnet for en morsekode, bogstaver som store bogstaver. Hvis koden ikke findes, er resultatet `$`.\n\n`...` bliver til `S`, `......` bliver til `$`."}
+    "Java": {"markdown": "Udfyld metoden `characterOf`."},
+    "Python": {"markdown": "Udfyld funktionen `character_of`."}
   }},
-  "morseReverseHint": {"byProgrammingLanguage": {
-    "Java": {"markdown": "Tabellen fører kun fra et tegn til dets kode. Gennemgå derfor alle tegn, og sammenlign deres koder: `for (String character : codes.keySet())`."},
-    "Python": {"markdown": "Tabellen fører kun fra et tegn til dets kode. Gennemgå derfor alle tegn, og sammenlign deres koder: `for character in codes:`."}
+  "morseReverseDescription": {"markdown": "Nu går det den anden vej: Resultatet er tegnet for en morsekode, bogstaver som store bogstaver. Hvis koden ikke findes, er resultatet `$`."},
+  "morseReverseExample": {"markdown": "`...` bliver til `S`, `......` bliver til `$`."},
+  "morseReverseHint": {"markdown": "Tabellen fører kun fra et tegn til dets kode. Gennemgå derfor alle tegn, og sammenlign deres koder."},
+  "morseReverseSyntax": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Sådan skriver du det i Java:\n\n- Gennemgå alle nøgler i en ordbog: `for (String character : codes.keySet())`"},
+    "Python": {"markdown": "Sådan skriver du det i Python:\n\n- Gennemgå alle nøgler i en ordbog: `for character in codes:`"}
   }},
   "morseDecodeTitle": "Afkod en besked",
   "morseDecodeTask": {"byProgrammingLanguage": {
-    "Java": {"markdown": "Udfyld metoden `decode`. Den omsætter morsekode til tekst igen. Brug `characterOf`. Ord er adskilt af tre mellemrum, tegnene i et ord af ét. I resultatet står der ét mellemrum mellem to ord.\n\nDenne kode bliver til `WO BIST DU?`:\n\n```\n.-- ---   -... .. ... -   -.. ..- ..--..\n```"},
-    "Python": {"markdown": "Udfyld funktionen `decode`. Den omsætter morsekode til tekst igen. Brug `character_of`. Ord er adskilt af tre mellemrum, tegnene i et ord af ét. I resultatet står der ét mellemrum mellem to ord.\n\nDenne kode bliver til `WO BIST DU?`:\n\n```\n.-- ---   -... .. ... -   -.. ..- ..--..\n```"}
+    "Java": {"markdown": "Udfyld metoden `decode`. Brug `characterOf`."},
+    "Python": {"markdown": "Udfyld funktionen `decode`. Brug `character_of`."}
   }},
+  "morseDecodeDescription": {"markdown": "Resultatet er teksten for en morsekode. Ord er adskilt af tre mellemrum, tegnene i et ord af ét. I resultatet står der ét mellemrum mellem to ord."},
+  "morseDecodeExample": {"markdown": "Denne kode bliver til `WO BIST DU?`:\n\n```\n.-- ---   -... .. ... -   -.. ..- ..--..\n```"},
   "testMorseCode": {"byProgrammingLanguage": {
     "Java": "morseCode: store bogstaver, cifre og tegnsætning",
     "Python": "morse_code: store bogstaver, cifre og tegnsætning"
@@ -114,42 +138,62 @@
   "isbnIntro": {"markdown": "Hver bog har sit eget nummer, **ISBN**. Det består af 13 cifre og står ofte sådan på bagsiden:\n\n`ISBN 978-3-89721-477-4`\n\nDet sidste ciffer er et **kontrolciffer**. Med det kan en computer opdage de fleste tastefejl. I dette afsnit skriver du et program, der kontrollerer et ISBN og siger, hvad der er galt med det."},
   "isbnSumTitle": "Kontrollér og læg cifre sammen",
   "isbnSumTask": {"byProgrammingLanguage": {
-    "Java": {"markdown": "Udfyld to metoder:\n\n- `onlyDigits` returnerer sandt, netop når teksten kun består af cifrene 0 til 9.\n- `weightedSum` lægger alle tekstens cifre sammen. Hvert **andet** ciffer, altså det 2., 4., 6. og så videre, tæller tre gange.\n\nFor `123` er summen 1 + 3 · 2 + 3 = 10."},
-    "Python": {"markdown": "Udfyld to funktioner:\n\n- `only_digits` returnerer sandt, netop når teksten kun består af cifrene 0 til 9.\n- `weighted_sum` lægger alle tekstens cifre sammen. Hvert **andet** ciffer, altså det 2., 4., 6. og så videre, tæller tre gange.\n\nFor `123` er summen 1 + 3 · 2 + 3 = 10."}
+    "Java": {"markdown": "Udfyld metoderne `onlyDigits` og `weightedSum`."},
+    "Python": {"markdown": "Udfyld funktionerne `only_digits` og `weighted_sum`."}
   }},
-  "isbnSumHint": {"byProgrammingLanguage": {
-    "Java": {"markdown": "Du laver et enkelt ciffer om til et tal sådan: `Integer.parseInt(String.valueOf(digits.charAt(i)))`.\n\nDet 2. ciffer står på position 1, det 4. på position 3. Det er altså de ulige positioner, der tæller tre gange.\n\nOm et tegn findes i en tekst, tjekker du med `\"0123456789\".contains(character)`."},
-    "Python": {"markdown": "Du laver et enkelt ciffer om til et tal sådan: `int(digits[i])`.\n\nDet 2. ciffer står på position 1, det 4. på position 3. Det er altså de ulige positioner, der tæller tre gange.\n\nOm et tegn findes i en tekst, tjekker du med `character in \"0123456789\"`."}
+  "isbnSumDescription": {"byProgrammingLanguage": {
+    "Java": {"markdown": "- `onlyDigits` returnerer, om en tekst kun består af cifrene 0 til 9.\n- `weightedSum` lægger alle cifre i en tekst sammen. Hvert **andet** ciffer, altså det 2., 4., 6. og så videre, tæller tre gange."},
+    "Python": {"markdown": "- `only_digits` returnerer, om en tekst kun består af cifrene 0 til 9.\n- `weighted_sum` lægger alle cifre i en tekst sammen. Hvert **andet** ciffer, altså det 2., 4., 6. og så videre, tæller tre gange."}
+  }},
+  "isbnSumExample": {"markdown": "For `123` er summen 1 + 3 · 2 + 3 = 10."},
+  "isbnSumHint": {"markdown": "Det 2. ciffer står på position 1, det 4. på position 3. Det er altså de ulige positioner, der tæller tre gange."},
+  "isbnSumSyntax": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Sådan skriver du det i Java:\n\n- Ciffer på position `i` som tal: `Integer.parseInt(String.valueOf(digits.charAt(i)))`\n- Kontrollér, om et tegn findes i en tekst: `\"0123456789\".contains(character)`"},
+    "Python": {"markdown": "Sådan skriver du det i Python:\n\n- Ciffer på position `i` som tal: `int(digits[i])`\n- Kontrollér, om et tegn findes i en tekst: `character in \"0123456789\"`"}
   }},
   "isbnPlainTitle": "13 cifre i træk",
   "isbnPlainTask": {"byProgrammingLanguage": {
-    "Java": {"markdown": "Et ISBN er gyldigt, hvis dets vægtede sum kan deles med 10.\n\nUdfyld metoden `checkIsbn`. Den kontrollerer et ISBN, der kun består af 13 cifre, i denne rækkefølge og returnerer den første tekst, der passer:\n\n1. `\"invalid length\"`, hvis teksten ikke er 13 tegn lang\n2. `\"invalid character\"`, hvis den indeholder andet end cifre\n3. `\"invalid checksum\"`, hvis den vægtede sum ikke kan deles med 10\n4. ellers `\"valid\"`\n\n`9783897214774` er gyldigt, `9783897214775` er ikke."},
-    "Python": {"markdown": "Et ISBN er gyldigt, hvis dets vægtede sum kan deles med 10.\n\nUdfyld funktionen `check_isbn`. Den kontrollerer et ISBN, der kun består af 13 cifre, i denne rækkefølge og returnerer den første tekst, der passer:\n\n1. `\"invalid length\"`, hvis teksten ikke er 13 tegn lang\n2. `\"invalid character\"`, hvis den indeholder andet end cifre\n3. `\"invalid checksum\"`, hvis den vægtede sum ikke kan deles med 10\n4. ellers `\"valid\"`\n\n`9783897214774` er gyldigt, `9783897214775` er ikke."}
+    "Java": {"markdown": "Udfyld metoden `checkIsbn`."},
+    "Python": {"markdown": "Udfyld funktionen `check_isbn`."}
   }},
+  "isbnPlainDescription": {"markdown": "Det ISBN, der skal kontrolleres, har 13 cifre. Det er gyldigt, hvis dets vægtede sum kan deles med 10. Resultatet er den første tekst, der passer:\n\n1. `\"invalid length\"`, hvis teksten ikke er 13 tegn lang\n2. `\"invalid character\"`, hvis den indeholder andet end cifre\n3. `\"invalid checksum\"`, hvis den vægtede sum ikke kan deles med 10\n4. ellers `\"valid\"`"},
+  "isbnPlainExample": {"markdown": "`9783897214774` er gyldigt, `9783897214775` er ikke."},
   "isbnPrefixTitle": "Med “ISBN” foran",
   "isbnPrefixTask": {"byProgrammingLanguage": {
-    "Java": {"markdown": "Foran nummeret må der også stå `ISBN` og et mellemrum. Så er teksten 18 tegn lang.\n\nUdvid `checkIsbn`:\n\n- 18 tegn er nu også en gyldig længde.\n- Hvis en tekst på 18 tegn ikke begynder med `\"ISBN \"`, er resultatet `\"invalid prefix\"`. Denne kontrol kommer lige efter længden.\n- Ellers kontrolleres resten efter `\"ISBN \"` som før."},
-    "Python": {"markdown": "Foran nummeret må der også stå `ISBN` og et mellemrum. Så er teksten 18 tegn lang.\n\nUdvid `check_isbn`:\n\n- 18 tegn er nu også en gyldig længde.\n- Hvis en tekst på 18 tegn ikke begynder med `\"ISBN \"`, er resultatet `\"invalid prefix\"`. Denne kontrol kommer lige efter længden.\n- Ellers kontrolleres resten efter `\"ISBN \"` som før."}
+    "Java": {"markdown": "Udvid `checkIsbn` til numre med `ISBN` foran."},
+    "Python": {"markdown": "Udvid `check_isbn` til numre med `ISBN` foran."}
   }},
-  "isbnPrefixHint": {"byProgrammingLanguage": {
-    "Java": {"markdown": "Du får en del af en tekst med `text.substring(0, 5)`. Det er tegnene på position 0 til 4. Uden en slutning går den til det sidste tegn: `text.substring(5)`.\n\nDu sammenligner tekster med `equals`, ikke med `==`."},
-    "Python": {"markdown": "Du får en del af en tekst med `text[0:5]`. Det er tegnene på position 0 til 4. Uden en slutning går den til det sidste tegn: `text[5:]`."}
+  "isbnPrefixDescription": {"markdown": "- Foran nummeret må der nu også stå `ISBN` og et mellemrum. Så er teksten 18 tegn lang, og det er også en gyldig længde.\n- Hvis en tekst på 18 tegn ikke begynder med `\"ISBN \"`, er resultatet `\"invalid prefix\"`. Denne kontrol kommer lige efter længden.\n- Ellers kontrolleres resten efter `\"ISBN \"` som før."},
+  "isbnPrefixExample": {"markdown": "`ISBN 9783897214774` giver `\"valid\"`, `ISBX 9783897214774` giver `\"invalid prefix\"`."},
+  "isbnPrefixSyntax": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Sådan skriver du det i Java:\n\n- Del af en tekst, her tegnene på position 0 til 4: `text.substring(0, 5)`\n- Alt fra position 5: `text.substring(5)`\n- Sammenlign to tekster: `a.equals(b)`, ikke `a == b`"},
+    "Python": {"markdown": "Sådan skriver du det i Python:\n\n- Del af en tekst, her tegnene på position 0 til 4: `text[0:5]`\n- Alt fra position 5: `text[5:]`\n- Sammenlign to tekster: `a == b`"}
   }},
+  "isbnBlocksBeforeTitle": "Numre i blokke",
   "isbnBlocksBefore": {"markdown": "Et ISBN er som regel delt i fem blokke, for eksempel `978-3-89721-477-4`. Mellem blokkene står der enten **kun bindestreger** eller **kun mellemrum**. Den første blok har altid 3 cifre, den sidste altid 1. De andre blokke har mindst ét ciffer.\n\nMed de fire skilletegn er nummeret 17 tegn langt, med `ISBN` foran 22."},
   "isbnBlocksTitle": "Delt i blokke",
   "isbnBlocksTask": {"byProgrammingLanguage": {
-    "Java": {"markdown": "Udfyld først `validBlocks`. Metoden får listen af blokke og returnerer, om deres antal og længder er rigtige.\n\nUdvid derefter `checkIsbn`:\n\n- 17 og 22 tegn er nu også gyldige længder. Ved 22 tegn skal der stå `\"ISBN \"` foran.\n- Hvis nummeret er delt i blokke, og de ikke er rigtige, er resultatet `\"invalid delimiter\"`. Denne kontrol kommer efter begyndelsen og før tegnene.\n- Når `\"ISBN \"` og skilletegnene er fjernet, skal der være præcis 13 tegn tilbage. Ellers er resultatet også `\"invalid delimiter\"`.\n- Ellers kontrolleres cifrene i alle blokke samlet som før.\n\nKontrollér i hovedprogrammet også ISBN på en bog, du har derhjemme."},
-    "Python": {"markdown": "Udfyld først `valid_blocks`. Funktionen får listen af blokke og returnerer, om deres antal og længder er rigtige.\n\nUdvid derefter `check_isbn`:\n\n- 17 og 22 tegn er nu også gyldige længder. Ved 22 tegn skal der stå `\"ISBN \"` foran.\n- Hvis nummeret er delt i blokke, og de ikke er rigtige, er resultatet `\"invalid delimiter\"`. Denne kontrol kommer efter begyndelsen og før tegnene.\n- Når `\"ISBN \"` og skilletegnene er fjernet, skal der være præcis 13 tegn tilbage. Ellers er resultatet også `\"invalid delimiter\"`.\n- Ellers kontrolleres cifrene i alle blokke samlet som før.\n\nKontrollér i hovedprogrammet også ISBN på en bog, du har derhjemme."}
+    "Java": {"markdown": "Udfyld metoden `validBlocks`. Udvid derefter `checkIsbn` til numre i blokke. Kontrollér i hovedprogrammet også ISBN på en bog, du har derhjemme."},
+    "Python": {"markdown": "Udfyld funktionen `valid_blocks`. Udvid derefter `check_isbn` til numre i blokke. Kontrollér i hovedprogrammet også ISBN på en bog, du har derhjemme."}
   }},
-  "isbnBlocksHint": {"byProgrammingLanguage": {
-    "Java": {"markdown": "Del først nummeret ved bindestregerne: `WorkbookHelper.split(isbn, \"-\")`. Hvis der kun kommer én blok ud af det, så prøv med mellemrum. Er der stadig én blok, er nummeret ikke delt.\n\nHvis nogen blander bindestreger og mellemrum, passer antallet af blokke ikke."},
-    "Python": {"markdown": "Del først nummeret ved bindestregerne: `isbn.split(\"-\")`. Hvis der kun kommer én blok ud af det, så prøv med mellemrum. Er der stadig én blok, er nummeret ikke delt.\n\nHvis nogen blander bindestreger og mellemrum, passer antallet af blokke ikke."}
+  "isbnBlocksDescription": {"byProgrammingLanguage": {
+    "Java": {"markdown": "`validBlocks` får listen af blokke og returnerer, om deres antal og længder er rigtige.\n\nFor `checkIsbn` gælder nu:\n\n- 17 og 22 tegn er nu også gyldige længder. Ved 22 tegn skal der stå `\"ISBN \"` foran.\n- Hvis nummeret er delt i blokke, og de ikke er rigtige, er resultatet `\"invalid delimiter\"`. Denne kontrol kommer efter begyndelsen og før tegnene.\n- Når `\"ISBN \"` og skilletegnene er fjernet, skal der være præcis 13 tegn tilbage. Ellers er resultatet også `\"invalid delimiter\"`.\n- Ellers kontrolleres cifrene i alle blokke samlet som før."},
+    "Python": {"markdown": "`valid_blocks` får listen af blokke og returnerer, om deres antal og længder er rigtige.\n\nFor `check_isbn` gælder nu:\n\n- 17 og 22 tegn er nu også gyldige længder. Ved 22 tegn skal der stå `\"ISBN \"` foran.\n- Hvis nummeret er delt i blokke, og de ikke er rigtige, er resultatet `\"invalid delimiter\"`. Denne kontrol kommer efter begyndelsen og før tegnene.\n- Når `\"ISBN \"` og skilletegnene er fjernet, skal der være præcis 13 tegn tilbage. Ellers er resultatet også `\"invalid delimiter\"`.\n- Ellers kontrolleres cifrene i alle blokke samlet som før."}
+  }},
+  "isbnBlocksExample": {"markdown": "`978-3-89721-477-4` giver `\"valid\"`, `97-83-89721-477-4` giver `\"invalid delimiter\"`."},
+  "isbnBlocksHint": {"markdown": "Del først nummeret ved bindestregerne. Hvis der kun kommer én blok ud af det, så prøv med mellemrum. Er der stadig én blok, er nummeret ikke delt.\n\nHvis nogen blander bindestreger og mellemrum, passer antallet af blokke ikke."},
+  "isbnBlocksSyntax": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Sådan skriver du det i Java:\n\n- Del en tekst ved bindestregerne: `WorkbookHelper.split(isbn, \"-\")`"},
+    "Python": {"markdown": "Sådan skriver du det i Python:\n\n- Del en tekst ved bindestregerne: `isbn.split(\"-\")`"}
   }},
   "isbnDialogTitle": "Et program til mange numre",
-  "isbnDialogTask": {"markdown": "Skriv hovedprogrammet `main` om, så man kan kontrollere så mange numre, man vil:\n\n1. Skriv `Please insert ISBN:`, og læs en linje.\n2. Hvis linjen er `exit`, slutter programmet.\n3. Skriv ellers resultatet af kontrollen, og begynd igen ved 1.\n\nDu kan ikke taste noget ind i hæftet. Testene giver inputtene."},
-  "isbnDialogHint": {"byProgrammingLanguage": {
-    "Java": {"markdown": "Du læser en linje med `WorkbookHelper.readLine(\"\")`. Læs den første linje før løkken og hver ny linje i slutningen af løkken."},
-    "Python": {"markdown": "Du læser en linje med `input()`. Læs den første linje før løkken og hver ny linje i slutningen af løkken."}
+  "isbnDialogTask": {"markdown": "Skriv hovedprogrammet `main` om, så man kan kontrollere vilkårligt mange numre."},
+  "isbnDialogDescription": {"markdown": "1. Skriv `Please insert ISBN:`, og læs en linje.\n2. Hvis linjen er `exit`, slutter programmet.\n3. Skriv ellers resultatet af kontrollen, og begynd igen ved 1.\n\nDu kan ikke taste noget ind i hæftet. Testene giver inputtene."},
+  "isbnDialogExample": {"markdown": "Efter indtastningerne `9783897214774`, `9783897214775` og `exit` står der i konsollen:\n\n```\nPlease insert ISBN:\nvalid\nPlease insert ISBN:\ninvalid checksum\nPlease insert ISBN:\n```"},
+  "isbnDialogHint": {"markdown": "Læs den første linje før løkken og hver ny linje i slutningen af løkken."},
+  "isbnDialogSyntax": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Sådan skriver du det i Java:\n\n- Læs en linje: `WorkbookHelper.readLine(\"\")`"},
+    "Python": {"markdown": "Sådan skriver du det i Python:\n\n- Læs en linje: `input()`"}
   }},
   "testIsbnOnlyDigits": {"byProgrammingLanguage": {
     "Java": "onlyDigits: genkender tekster af cifre",
@@ -188,33 +232,48 @@
   "rpnIntro": {"markdown": "Normalt står et regnetegn mellem tallene: `3 + 4`. I **omvendt polsk notation** (kort RPN) står det bagefter: `3 4 +`. Så behøver man ingen parenteser: `(3 + 4) * 5` bliver til `3 4 + 5 *`.\n\nEn computer regner sådan med en **stak**. Tal lægger den øverst. Kommer der et regnetegn, tager den de to øverste tal af og lægger resultatet tilbage på stakken.\n\n| Input | Stakken bagefter, øverste tal til venstre |\n| --- | --- |\n| `3` | `(3.0)` |\n| `4` | `(4.0, 3.0)` |\n| `+` | `(7.0)` |\n| `5` | `(5.0, 7.0)` |\n| `*` | `(35.0)` |\n\nHovedprogrammet er allerede færdigt. Det læser input, indtil der kommer `exit`. Det giver hvert input videre til `calculate` og viser derefter stakken. Du kan ikke taste noget ind i hæftet. Testene giver inputtene."},
   "rpnNumberTitle": "Er det et tal?",
   "rpnNumberTask": {"byProgrammingLanguage": {
-    "Java": {"markdown": "Udfyld metoden `isNumber`. Den returnerer, om en tekst er et tal. Et tal består af:\n\n- et minustegn, som også må mangle,\n- mindst ét ciffer,\n- og måske et punktum med mindst ét ciffer mere bagefter.\n\n`7`, `-3` og `2.5` er altså tal, men `2.`, `.5`, `-` og `abc` er ikke. Metoden bliver aldrig kaldt med en tom tekst."},
-    "Python": {"markdown": "Udfyld funktionen `is_number`. Den returnerer, om en tekst er et tal. Et tal består af:\n\n- et minustegn, som også må mangle,\n- mindst ét ciffer,\n- og måske et punktum med mindst ét ciffer mere bagefter.\n\n`7`, `-3` og `2.5` er altså tal, men `2.`, `.5`, `-` og `abc` er ikke. Funktionen bliver aldrig kaldt med en tom tekst."}
+    "Java": {"markdown": "Udfyld metoden `isNumber`."},
+    "Python": {"markdown": "Udfyld funktionen `is_number`."}
   }},
-  "rpnNumberHint": {"byProgrammingLanguage": {
-    "Java": {"markdown": "Skær først et minustegn i starten af. Del derefter resten ved punktummet: `WorkbookHelper.split(text, \".\")`. Der må højst være to dele, og hver skal bestå af mindst ét ciffer."},
-    "Python": {"markdown": "Skær først et minustegn i starten af. Del derefter resten ved punktummet: `text.split(\".\")`. Der må højst være to dele, og hver skal bestå af mindst ét ciffer."}
+  "rpnNumberDescription": {"markdown": "Resultatet siger, om en tekst er et tal. Et tal består af:\n\n- et minustegn, som også må mangle,\n- mindst ét ciffer,\n- og måske et punktum med mindst ét ciffer mere bagefter.\n\nEn tom tekst forekommer ikke."},
+  "rpnNumberExample": {"markdown": "`7`, `-3` og `2.5` er tal, men `2.`, `.5`, `-` og `abc` er ikke."},
+  "rpnNumberHint": {"markdown": "Skær først et minustegn i starten af. Del derefter resten ved punktummet. Der må højst være to dele, og hver skal bestå af mindst ét ciffer."},
+  "rpnNumberSyntax": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Sådan skriver du det i Java:\n\n- Alt fra position 1: `text.substring(1)`\n- Del en tekst ved punktummet: `WorkbookHelper.split(text, \".\")`"},
+    "Python": {"markdown": "Sådan skriver du det i Python:\n\n- Alt fra position 1: `text[1:]`\n- Del en tekst ved punktummet: `text.split(\".\")`"}
   }},
+  "rpnPushBeforeTitle": "Klassen Stack",
   "rpnPushBefore": {"markdown": "Stakken er sin egen **klasse** `Stack`. Dens attribut `numbers` er en liste med alle tal på stakken. I starten er den tom. Det nyeste tal skal stå i **slutningen** af listen, det er øverst på stakken.\n\nEditoren viser først hovedprogrammet. Du kommer til klassen `Stack` via **Diagram**: Klik på `Stack` der."},
   "rpnPushTitle": "Læg tal på stakken",
-  "rpnPushTask": {"markdown": "Udfyld to metoder i klassen `Stack`:\n\n- `push` lægger et tal øverst på stakken.\n- `text` returnerer stakken som tekst, det **øverste** tal først. Mellem to tal står der et komma og et mellemrum, og rundt om det hele står der parenteser. En tom stak giver `()`.\n\nEfter inputtene `3` og `4.5` viser programmet `(4.5, 3.0)`."},
-  "rpnPushHint": {"byProgrammingLanguage": {
-    "Java": {"markdown": "I en metode når du listen med `this.numbers`.\n\nGennemgå listen forfra, og sæt hvert tal **før** det hidtidige resultat. Så står det nyeste til sidst helt til venstre."},
-    "Python": {"markdown": "I en metode når du listen med `self.numbers`.\n\nGennemgå listen forfra, og sæt hvert tal **før** det hidtidige resultat. Så står det nyeste til sidst helt til venstre."}
+  "rpnPushTask": {"markdown": "Udfyld metoderne `push` og `text` i klassen `Stack`."},
+  "rpnPushDescription": {"markdown": "- `push` lægger et tal øverst på stakken.\n- `text` returnerer stakken som tekst, det **øverste** tal først. Mellem to tal står der et komma og et mellemrum, og rundt om det hele står der parenteser. En tom stak giver `()`."},
+  "rpnPushExample": {"markdown": "Efter inputtene `3` og `4.5` viser programmet `(4.5, 3.0)`."},
+  "rpnPushHint": {"markdown": "Gennemgå listen forfra, og sæt hvert tal **før** det hidtidige resultat. Så står det nyeste til sidst helt til venstre."},
+  "rpnPushSyntax": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Sådan skriver du det i Java:\n\n- Listen i en metode i klassen: `this.numbers`"},
+    "Python": {"markdown": "Sådan skriver du det i Python:\n\n- Listen i en metode i klassen: `self.numbers`"}
   }},
   "rpnPopTitle": "Tag tal af stakken",
-  "rpnPopTask": {"markdown": "Udfyld de øvrige metoder i `Stack`:\n\n- `size` returnerer, hvor mange tal der ligger på stakken.\n- `top` returnerer det øverste tal uden at ændre stakken.\n- `pop` fjerner det øverste tal og returnerer det.\n- `clear` fjerner alle tal.\n\n`top` og `pop` må kun kaldes, når stakken ikke er tom.\n\nUdvid derefter `calculate` med to input: `clear` tømmer stakken, `pop` fjerner det øverste tal. Hvis stakken er tom ved `pop`, returnerer `calculate` teksten `\"Too few numbers!\"`. Gik alt godt, returnerer den som før en tom tekst."},
-  "rpnPopHint": {"byProgrammingLanguage": {
-    "Java": {"markdown": "Det øverste tal står på listens sidste position, altså længden minus 1. Gem det i en variabel i `pop`, før du fjerner det.\n\nDu fjerner et element med `this.numbers.remove(position)`."},
-    "Python": {"markdown": "Det øverste tal står på listens sidste position, altså længden minus 1. Gem det i en variabel i `pop`, før du fjerner det.\n\nDu fjerner et element med `self.numbers.pop(position)`."}
+  "rpnPopTask": {"markdown": "Udfyld metoderne `size`, `top`, `pop` og `clear` i klassen `Stack`. Udvid derefter `calculate` med indtastningerne `clear` og `pop`."},
+  "rpnPopDescription": {"markdown": "- `size` returnerer, hvor mange tal der ligger på stakken.\n- `top` returnerer det øverste tal uden at ændre stakken.\n- `pop` fjerner det øverste tal og returnerer det.\n- `clear` fjerner alle tal.\n\n`top` og `pop` må kun kaldes, når stakken ikke er tom.\n\nI `calculate` tømmer indtastningen `clear` stakken, og `pop` fjerner det øverste tal. Er stakken tom ved `pop`, er resultatet `\"Too few numbers!\"`. Gik alt godt, er det som før en tom tekst."},
+  "rpnPopExample": {"markdown": "Er stakken `(4.5, 3.0)`, er der efter `pop` kun `(3.0)` tilbage og efter `clear` kun `()`."},
+  "rpnPopHint": {"markdown": "Det øverste tal står på listens sidste position, altså længden minus 1. Gem det i en variabel i `pop`, før du fjerner det."},
+  "rpnPopSyntax": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Sådan skriver du det i Java:\n\n- Fjern et element fra listen: `this.numbers.remove(position)`"},
+    "Python": {"markdown": "Sådan skriver du det i Python:\n\n- Fjern et element fra listen: `self.numbers.pop(position)`"}
   }},
   "rpnCalculateTitle": "Plus, minus og gange",
-  "rpnCalculateTask": {"markdown": "Udvid `calculate` med `+`, `-` og `*`. Tag to tal af stakken, beregn resultatet, og læg det på stakken.\n\nPas på rækkefølgen: `5 3 -` betyder `5 - 3`. Hvis der ligger færre end to tal på stakken, forbliver den, som den er, og `calculate` returnerer `\"Too few numbers!\"`."},
+  "rpnCalculateTask": {"markdown": "Udvid `calculate` med regnetegnene `+`, `-` og `*`."},
+  "rpnCalculateDescription": {"markdown": "Tag to tal fra stakken, beregn resultatet, og læg det på stakken. Vær opmærksom på rækkefølgen af de to tal.\n\nEr der færre end to tal på stakken, bliver den, som den er, og resultatet er `\"Too few numbers!\"`."},
+  "rpnCalculateExample": {"markdown": "Indtastningerne `5`, `3` og `-` betyder `5 - 3`. Derefter er stakken `(2.0)`."},
   "rpnCalculateHint": {"markdown": "Kontrollér først stakkens størrelse. Det tal, du tager af **først**, er det **andet** i regnestykket."},
   "rpnDivideTitle": "Division og kvadratrod",
-  "rpnDivideTask": {"byProgrammingLanguage": {
-    "Java": {"markdown": "Udvid `calculate` med de sidste to beregninger:\n\n- `/` dividerer de to øverste tal. `7 2 /` giver `3.5`.\n- `sqrt` erstatter det øverste tal med dets kvadratrod. Du beregner den med `Math.sqrt(number)`.\n\nOgså her er resultatet `\"Too few numbers!\"`, hvis der mangler tal. Desuden returnerer `calculate` disse tekster uden at ændre stakken:\n\n- `\"Division by zero!\"`, hvis der skal divideres med 0\n- `\"Number is negative!\"`, hvis der skal tages kvadratrod af et negativt tal\n\nTænk derefter over: Med hvilke input beregner din lommeregner `(1 + 2) * (3 + 4)`?"},
-    "Python": {"markdown": "Udvid `calculate` med de sidste to beregninger:\n\n- `/` dividerer de to øverste tal. `7 2 /` giver `3.5`.\n- `sqrt` erstatter det øverste tal med dets kvadratrod. Du beregner den med `math.sqrt(number)`. Det kræver `import math` helt øverst.\n\nOgså her er resultatet `\"Too few numbers!\"`, hvis der mangler tal. Desuden returnerer `calculate` disse tekster uden at ændre stakken:\n\n- `\"Division by zero!\"`, hvis der skal divideres med 0\n- `\"Number is negative!\"`, hvis der skal tages kvadratrod af et negativt tal\n\nTænk derefter over: Med hvilke input beregner din lommeregner `(1 + 2) * (3 + 4)`?"}
+  "rpnDivideTask": {"markdown": "Udvid `calculate` med `/` og `sqrt`. Tænk derefter over: Med hvilke indtastninger beregner din lommeregner `(1 + 2) * (3 + 4)`?"},
+  "rpnDivideDescription": {"markdown": "- `/` dividerer de to øverste tal.\n- `sqrt` erstatter det øverste tal med dets kvadratrod.\n\nOgså her er resultatet `\"Too few numbers!\"`, hvis der mangler tal. Dertil kommer to andre beskeder. Stakken forbliver uændret:\n\n- `\"Division by zero!\"`, hvis der skal divideres med 0\n- `\"Number is negative!\"`, hvis der skal tages kvadratrod af et negativt tal"},
+  "rpnDivideExample": {"markdown": "`7 2 /` giver `3.5`, `9 sqrt` giver `3.0`."},
+  "rpnDivideSyntax": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Sådan skriver du det i Java:\n\n- Kvadratroden af et tal: `Math.sqrt(number)`"},
+    "Python": {"markdown": "Sådan skriver du det i Python:\n\n- Kvadratroden af et tal: `math.sqrt(number)`\n- Hertil helt øverst i programmet: `import math`"}
   }},
   "testRpnIsNumber": {"byProgrammingLanguage": {
     "Java": "isNumber: genkender tal",
@@ -234,41 +293,54 @@
   "testRpnSquareRoot": "Input sqrt: kvadratrod, med besked ved negative tal",
   "testRpnDivideWrong": "Input / og sqrt: beskeder ved for få tal og ved 0",
   "lifeTitle": "Game of Life",
-  "lifeIntro": {"byProgrammingLanguage": {
-    "Java": {"markdown": "**Game of Life** blev fundet på af matematikeren John Conway. Det kører af sig selv: På en spilleplade lever der celler, og enkle regler bestemmer, hvilke af dem der lever i den næste generation. Sådan opstår der mønstre, som blinker eller vandrer hen over pladen.\n\nI programmet er verdenen en **liste af rækker**, og hver række er en liste af tal: `1` er en levende celle, `0` en død.\n\nMetoden `consistsOf` er allerede færdig. Den returnerer, om en tekst kun består af tilladte tegn og ikke er tom. Du skal bruge den fra den fjerde opgave."},
-    "Python": {"markdown": "**Game of Life** blev fundet på af matematikeren John Conway. Det kører af sig selv: På en spilleplade lever der celler, og enkle regler bestemmer, hvilke af dem der lever i den næste generation. Sådan opstår der mønstre, som blinker eller vandrer hen over pladen.\n\nI programmet er verdenen en **liste af rækker**, og hver række er en liste af tal: `1` er en levende celle, `0` en død.\n\nFunktionen `consists_of` er allerede færdig. Den returnerer, om en tekst kun består af tilladte tegn og ikke er tom. Du skal bruge den fra den fjerde opgave."}
-  }},
+  "lifeIntro": {"markdown": "**Game of Life** blev fundet på af matematikeren John Conway. Det kører af sig selv: På en spilleplade lever der celler, og enkle regler bestemmer, hvilke af dem der lever i den næste generation. Sådan opstår der mønstre, som blinker eller vandrer hen over pladen.\n\nI programmet er verdenen en **liste af rækker**, og hver række er en liste af tal: `1` er en levende celle, `0` en død."},
   "lifeShowTitle": "Vis verdenen",
   "lifeShowTask": {"byProgrammingLanguage": {
-    "Java": {"markdown": "Udfyld metoden `worldText`. Den returnerer en verden som tekst. En levende celle bliver til `o`, en død til `-`. Efter hver række står der et linjeskift `\"\\n\"`, også efter den sidste.\n\nVerdenen fra hovedprogrammet ser så sådan ud:\n\n```\n-o-\n--o\nooo\n```"},
-    "Python": {"markdown": "Udfyld funktionen `world_text`. Den returnerer en verden som tekst. En levende celle bliver til `o`, en død til `-`. Efter hver række står der et linjeskift `\"\\n\"`, også efter den sidste.\n\nVerdenen fra hovedprogrammet ser så sådan ud:\n\n```\n-o-\n--o\nooo\n```"}
+    "Java": {"markdown": "Udfyld metoden `worldText`."},
+    "Python": {"markdown": "Udfyld funktionen `world_text`."}
   }},
+  "lifeShowDescription": {"markdown": "Resultatet er en verden som tekst. En levende celle bliver til `o`, en død til `-`. Efter hver række står der et linjeskift `\"\\n\"`, også efter den sidste."},
+  "lifeShowExample": {"markdown": "Verdenen fra hovedprogrammet ser sådan ud:\n\n```\n-o-\n--o\nooo\n```"},
   "lifeNeighboursTitle": "Tæl naboer",
   "lifeNeighboursTask": {"byProgrammingLanguage": {
-    "Java": {"markdown": "Udfyld metoden `countNeighbours`. Den tæller, hvor mange naboer til en celle der lever. Naboer er alle celler, der rører den, også på skrå. En celle i midten har altså otte naboer, en ved kanten færre.\n\nCellen selv tæller ikke med."},
-    "Python": {"markdown": "Udfyld funktionen `count_neighbours`. Den tæller, hvor mange naboer til en celle der lever. Naboer er alle celler, der rører den, også på skrå. En celle i midten har altså otte naboer, en ved kanten færre.\n\nCellen selv tæller ikke med."}
+    "Java": {"markdown": "Udfyld metoden `countNeighbours`."},
+    "Python": {"markdown": "Udfyld funktionen `count_neighbours`."}
   }},
-  "lifeNeighboursHint": {"byProgrammingLanguage": {
-    "Java": {"markdown": "Gennemgå med to løkker rækkerne fra `row - 1` til `row + 1` og inden i den kolonnerne fra `column - 1` til `column + 1`.\n\nKontrollér før hver adgang, at rækken og kolonnen findes. Du læser cellen med `world.get(r).get(c)`."},
-    "Python": {"markdown": "Gennemgå med to løkker rækkerne fra `row - 1` til `row + 1` og inden i den kolonnerne fra `column - 1` til `column + 1`.\n\nKontrollér før hver adgang, at rækken og kolonnen findes. Du læser cellen med `world[r][c]`."}
+  "lifeNeighboursDescription": {"markdown": "Resultatet siger, hvor mange naboer til en celle der lever. Naboer er alle celler, der rører den, også på skrå. Cellen selv tæller ikke med."},
+  "lifeNeighboursExample": {"markdown": "Midt i en verden har en celle otte naboer, ved kanten færre og i et hjørne kun tre."},
+  "lifeNeighboursHint": {"markdown": "Gennemgå med to løkker rækkerne fra `row - 1` til `row + 1` og inden i den kolonnerne fra `column - 1` til `column + 1`.\n\nKontrollér før hver adgang, at rækken og kolonnen findes."},
+  "lifeNeighboursSyntax": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Sådan skriver du det i Java:\n\n- Celle i række `r` og kolonne `c`: `world.get(r).get(c)`"},
+    "Python": {"markdown": "Sådan skriver du det i Python:\n\n- Celle i række `r` og kolonne `c`: `world[r][c]`"}
   }},
   "lifeNextTitle": "Den næste generation",
   "lifeNextTask": {"byProgrammingLanguage": {
-    "Java": {"markdown": "Udfyld metoden `nextGeneration`. Den returnerer den verden, der følger efter den givne:\n\n- En **død** celle bliver levende, hvis den har præcis tre levende naboer.\n- En **levende** celle forbliver i live, hvis den har to eller tre levende naboer. Ellers dør den.\n\nAlle celler skifter samtidig. Lav derfor en ny verden i stedet for at ændre den gamle."},
-    "Python": {"markdown": "Udfyld funktionen `next_generation`. Den returnerer den verden, der følger efter den givne:\n\n- En **død** celle bliver levende, hvis den har præcis tre levende naboer.\n- En **levende** celle forbliver i live, hvis den har to eller tre levende naboer. Ellers dør den.\n\nAlle celler skifter samtidig. Lav derfor en ny verden i stedet for at ændre den gamle."}
+    "Java": {"markdown": "Udfyld metoden `nextGeneration`."},
+    "Python": {"markdown": "Udfyld funktionen `next_generation`."}
   }},
+  "lifeNextDescription": {"markdown": "Resultatet er den verden, der følger efter den givne:\n\n- En **død** celle bliver levende, hvis den har præcis tre levende naboer.\n- En **levende** celle forbliver i live, hvis den har to eller tre levende naboer. Ellers dør den.\n\nAlle celler skifter samtidig. Lav derfor en ny verden i stedet for at ændre den gamle."},
+  "lifeNextExample": {"markdown": "Tre levende celler ved siden af hinanden står derefter over hinanden:\n\n```\n---      -o-\nooo  →   -o-\n---      -o-\n```"},
   "lifeNextHint": {"markdown": "Lav for hver række i den gamle verden en tom liste, tilføj de nye celler en efter en, og tilføj så den færdige række til den nye verden.\n\nHvis du ændrede den gamle verden, ville senere celler allerede tælle de nye naboer."},
   "lifeReadTitle": "Læs en verden",
   "lifeReadTask": {"byProgrammingLanguage": {
-    "Java": {"markdown": "En verden kan også skrives som tekst: først antallet af rækker, så antallet af kolonner, så hver række. Der står bindestreger imellem. `3-4-0100-0010-1110` er en verden med 3 rækker og 4 kolonner.\n\nUdfyld metoden `readWorld`. Den omsætter sådan en tekst til en verden. Hvis teksten ikke er opbygget sådan, returnerer den en **tom liste**. Kontrollér:\n\n- Er de to antal tal?\n- Er der så mange rækker som angivet?\n- Er hver række så lang som angivet, og består den kun af `0` og `1`?"},
-    "Python": {"markdown": "En verden kan også skrives som tekst: først antallet af rækker, så antallet af kolonner, så hver række. Der står bindestreger imellem. `3-4-0100-0010-1110` er en verden med 3 rækker og 4 kolonner.\n\nUdfyld funktionen `read_world`. Den omsætter sådan en tekst til en verden. Hvis teksten ikke er opbygget sådan, returnerer den en **tom liste**. Kontrollér:\n\n- Er de to antal tal?\n- Er der så mange rækker som angivet?\n- Er hver række så lang som angivet, og består den kun af `0` og `1`?"}
+    "Java": {"markdown": "Udfyld metoden `readWorld`."},
+    "Python": {"markdown": "Udfyld funktionen `read_world`."}
   }},
-  "lifeReadHint": {"byProgrammingLanguage": {
-    "Java": {"markdown": "Del teksten med `WorkbookHelper.split(text, \"-\")`. Rækkerne begynder så på position 2.\n\nTil kontrollen hjælper `consistsOf(part, \"0123456789\")`."},
-    "Python": {"markdown": "Del teksten med `text.split(\"-\")`. Rækkerne begynder så på position 2.\n\nTil kontrollen hjælper `consists_of(part, \"0123456789\")`."}
+  "lifeReadDescription": {"markdown": "En verden kan også skrives som tekst: først antallet af rækker, så antallet af kolonner, så hver række. Der står bindestreger imellem. Resultatet er verdenen til sådan en tekst. Er den ikke opbygget sådan, er resultatet en **tom liste**. Kontrollér:\n\n- Er de to antal tal?\n- Er der så mange rækker som angivet?\n- Er hver række så lang som angivet, og består den kun af `0` og `1`?"},
+  "lifeReadGiven": {"byProgrammingLanguage": {
+    "Java": {"markdown": "`consistsOf` returnerer, om en tekst kun består af tilladte tegn og ikke er tom."},
+    "Python": {"markdown": "`consists_of` returnerer, om en tekst kun består af tilladte tegn og ikke er tom."}
+  }},
+  "lifeReadExample": {"markdown": "`3-4-0100-0010-1110` er en verden med 3 rækker og 4 kolonner."},
+  "lifeReadHint": {"markdown": "Del teksten ved bindestregerne. Verdenens rækker begynder så på position 2."},
+  "lifeReadSyntax": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Sådan skriver du det i Java:\n\n- Del en tekst ved bindestregerne: `WorkbookHelper.split(text, \"-\")`\n- Kontrollér, om en del kun består af cifre: `consistsOf(part, \"0123456789\")`"},
+    "Python": {"markdown": "Sådan skriver du det i Python:\n\n- Del en tekst ved bindestregerne: `text.split(\"-\")`\n- Kontrollér, om en del kun består af cifre: `consists_of(part, \"0123456789\")`"}
   }},
   "lifeDialogTitle": "Start spillet",
-  "lifeDialogTask": {"markdown": "Skriv hovedprogrammet `main` om:\n\n1. Skriv `Please enter a game world:`, og læs en verden.\n2. Skriv `How many generations?`, og læs et antal. Det må kun bestå af cifre.\n3. Skriv den indlæste verden som generation 0 og derefter så mange generationer mere som ønsket. Før hver verden står dens nummer med et kolon, for eksempel `0:`.\n\nHvis et input er ugyldigt, skriver du `Invalid input. Please try again.` og læser det igen.\n\nDu kan ikke taste noget ind i hæftet. Testene giver inputtene. For at prøve programmet kan du midlertidigt erstatte dem med faste værdier, for eksempel 4 generationer og denne verden. Mønsteret hedder en glider. Hvad gør det?\n\n```\n5-6-010000-001000-111000-000000-000000\n```"},
+  "lifeDialogTask": {"markdown": "Skriv hovedprogrammet `main` om, så man kan indtaste en verden og se dens generationer."},
+  "lifeDialogDescription": {"markdown": "1. Skriv `Please enter a game world:`, og læs en verden.\n2. Skriv `How many generations?`, og læs et antal. Det må kun bestå af cifre.\n3. Skriv den indlæste verden som generation 0 og derefter så mange generationer mere som ønsket. Før hver verden står dens nummer med et kolon, for eksempel `0:`.\n\nHvis et input er ugyldigt, skriver du `Invalid input. Please try again.` og læser det igen.\n\nDu kan ikke skrive noget i hæftet. Testene giver inputtene. Når du vil prøve det af, kan du midlertidigt erstatte dem med faste værdier."},
+  "lifeDialogExample": {"markdown": "Dette mønster hedder en glider. Hvad gør det i 4 generationer?\n\n```\n5-6-010000-001000-111000-000000-000000\n```"},
   "lifeDialogHint": {"markdown": "Læs hvert input én gang før en løkke. Så længe det er ugyldigt, skriver du beskeden i løkken og læser igen. Ved verdenen kan du se det på den tomme liste."},
   "testLifeWorldText": {"byProgrammingLanguage": {
     "Java": "worldText: rækker af o og -",
@@ -296,48 +368,62 @@
   }},
   "testLifeDialog": "main: spørger igen ved ugyldige input og viser generationerne",
   "cardTitle": "Identitetskort",
-  "cardIntro": {"byProgrammingLanguage": {
-    "Java": {"markdown": "På tyske identitetskort står de vigtigste data også i en form, som maskiner kan læse. Indtil 2010 var det to linjer med 36 tegn hver:\n\n```\nIDD<<MUSTERMANN<<HEINZ<<<<<<<<<<<<<<\n3240141131D<<5905269<0705039<<<<<<<0\n```\n\nI dette afsnit skriver du et program, der kontrollerer, om to sådanne linjer kan være rigtige. Eksemplerne er opfundet.\n\nMetoden `consistsOf` er allerede færdig. Den returnerer, om en tekst kun består af tilladte tegn og ikke er tom."},
-    "Python": {"markdown": "På tyske identitetskort står de vigtigste data også i en form, som maskiner kan læse. Indtil 2010 var det to linjer med 36 tegn hver:\n\n```\nIDD<<MUSTERMANN<<HEINZ<<<<<<<<<<<<<<\n3240141131D<<5905269<0705039<<<<<<<0\n```\n\nI dette afsnit skriver du et program, der kontrollerer, om to sådanne linjer kan være rigtige. Eksemplerne er opfundet.\n\nFunktionen `consists_of` er allerede færdig. Den returnerer, om en tekst kun består af tilladte tegn og ikke er tom."}
-  }},
+  "cardIntro": {"markdown": "På tyske identitetskort står de vigtigste data også i en form, som maskiner kan læse. Indtil 2010 var det to linjer med 36 tegn hver:\n\n```\nIDD<<MUSTERMANN<<HEINZ<<<<<<<<<<<<<<\n3240141131D<<5905269<0705039<<<<<<<0\n```\n\nI dette afsnit skriver du et program, der kontrollerer, om to sådanne linjer kan være rigtige. Eksemplerne er opfundet."},
+  "cardChecksumBeforeTitle": "Sådan dannes et kontrolciffer",
   "cardChecksumBefore": {"markdown": "Efter hvert nummer på kortet står der et **kontrolciffer**. Det beregnes sådan:\n\n1. Gang det første ciffer med 7, det andet med 3, det tredje med 1, det fjerde igen med 7 og så videre.\n2. Tag kun det sidste ciffer af hvert resultat, og læg dem sammen.\n3. Det sidste ciffer i summen er kontrolcifferet.\n\nFor `590526` er resultaterne 35, 27, 0, 35, 6 og 6. De sidste cifre giver 5 + 7 + 0 + 5 + 6 + 6 = 29, så kontrolcifferet er 9."},
   "cardChecksumTitle": "Kontrolcifferet",
   "cardChecksumTask": {"byProgrammingLanguage": {
-    "Java": {"markdown": "Udfyld to metoder:\n\n- `checksum` beregner kontrolcifferet for en tekst af cifre.\n- `checkBlock` får en tekst, hvis **sidste** ciffer er kontrolcifferet. Den returnerer, om det passer til cifrene foran. For `5905269` er resultatet sandt."},
-    "Python": {"markdown": "Udfyld to funktioner:\n\n- `checksum` beregner kontrolcifferet for en tekst af cifre.\n- `check_block` får en tekst, hvis **sidste** ciffer er kontrolcifferet. Den returnerer, om det passer til cifrene foran. For `5905269` er resultatet sandt."}
+    "Java": {"markdown": "Udfyld metoderne `checksum` og `checkBlock`."},
+    "Python": {"markdown": "Udfyld funktionerne `checksum` og `check_block`."}
   }},
+  "cardChecksumDescription": {"byProgrammingLanguage": {
+    "Java": {"markdown": "- `checksum` returnerer kontrolcifferet for en tekst af cifre.\n- `checkBlock` får en tekst, hvis **sidste** ciffer er kontrolcifferet, og returnerer, om det passer til cifrene foran."},
+    "Python": {"markdown": "- `checksum` returnerer kontrolcifferet for en tekst af cifre.\n- `check_block` får en tekst, hvis **sidste** ciffer er kontrolcifferet, og returnerer, om det passer til cifrene foran."}
+  }},
+  "cardChecksumExample": {"markdown": "Kontrolcifferet for `590526` er 9. Altså er `5905269` rigtigt og `5905268` forkert."},
   "cardChecksumHint": {"markdown": "Det sidste ciffer i et tal er resten, når man deler med 10: `number % 10`.\n\nLæg faktorerne 7, 3 og 1 i en liste. Til cifferet på position `i` hører faktoren på position `i % 3`."},
+  "cardDataBeforeTitle": "Den anden linje",
   "cardDataBefore": {"markdown": "Den anden linje indeholder numrene. Huller er fyldt ud med fyldtegnet `<`:\n\n| Positioner | Indhold |\n| --- | --- |\n| 0 til 9 | serienummer med kontrolciffer |\n| 10 til 12 | nationalitet, 1 til 3 store bogstaver, resten `<` |\n| 13 til 19 | fødselsdato med kontrolciffer |\n| 20 | `<` |\n| 21 til 27 | sidste gyldige dag med kontrolciffer |\n| 28 til 34 | syv gange `<` |\n| 35 | kontrolciffer for hele linjen |"},
   "cardDataTitle": "Linjen med numrene",
   "cardDataTask": {"byProgrammingLanguage": {
-    "Java": {"markdown": "Udfyld to metoder:\n\n- `withoutFiller` fjerner alle `<` i **slutningen** af en tekst. `HANS<PETER<<<` bliver til `HANS<PETER`.\n- `validDataLine` returnerer, om en linje er opbygget som i tabellen. Om kontrolcifrene er rigtige, er ligegyldigt her."},
-    "Python": {"markdown": "Udfyld to funktioner:\n\n- `without_filler` fjerner alle `<` i **slutningen** af en tekst. `HANS<PETER<<<` bliver til `HANS<PETER`.\n- `valid_data_line` returnerer, om en linje er opbygget som i tabellen. Om kontrolcifrene er rigtige, er ligegyldigt her."}
+    "Java": {"markdown": "Udfyld metoderne `withoutFiller` og `validDataLine`."},
+    "Python": {"markdown": "Udfyld funktionerne `without_filler` og `valid_data_line`."}
   }},
-  "cardDataHint": {"byProgrammingLanguage": {
-    "Java": {"markdown": "Tæl i `withoutFiller` tilbage fra slutningen, så længe der står et `<`, og skær så teksten af.\n\nKontrollér først linjens længde. Du får delene med `line.substring(10, 13)`. Slutningen tæller ikke med.\n\nTil nationaliteten hjælper `withoutFiller`: Uden fyldtegnene må der kun være bogstaver tilbage."},
-    "Python": {"markdown": "Tæl i `without_filler` tilbage fra slutningen, så længe der står et `<`, og skær så teksten af.\n\nKontrollér først linjens længde. Du får delene med `line[10:13]`. Slutningen tæller ikke med.\n\nTil nationaliteten hjælper `without_filler`: Uden fyldtegnene må der kun være bogstaver tilbage."}
+  "cardDataDescription": {"byProgrammingLanguage": {
+    "Java": {"markdown": "- `withoutFiller` fjerner alle `<` i **slutningen** af en tekst.\n- `validDataLine` returnerer, om en linje er opbygget som i tabellen. Om kontrolcifrene er rigtige, er ligegyldigt her."},
+    "Python": {"markdown": "- `without_filler` fjerner alle `<` i **slutningen** af en tekst.\n- `valid_data_line` returnerer, om en linje er opbygget som i tabellen. Om kontrolcifrene er rigtige, er ligegyldigt her."}
   }},
+  "cardDataGiven": {"byProgrammingLanguage": {
+    "Java": {"markdown": "`consistsOf` returnerer, om en tekst kun består af tilladte tegn og ikke er tom."},
+    "Python": {"markdown": "`consists_of` returnerer, om en tekst kun består af tilladte tegn og ikke er tom."}
+  }},
+  "cardDataExample": {"markdown": "`HANS<PETER<<<` bliver til `HANS<PETER`."},
+  "cardDataHint": {"markdown": "For at fjerne fyldtegnene tæller du tilbage fra slutningen, så længe der står et `<`, og skærer så teksten af.\n\nKontrollér først linjens længde. Ved nationaliteten må der uden fyldtegnene i slutningen kun være bogstaver tilbage."},
+  "cardDataSyntax": {"byProgrammingLanguage": {
+    "Java": {"markdown": "Sådan skriver du det i Java:\n\n- Tegnene på position 10 til 12: `line.substring(10, 13)`\n- Kontrollér, om en del kun består af cifre: `consistsOf(part, \"0123456789\")`"},
+    "Python": {"markdown": "Sådan skriver du det i Python:\n\n- Tegnene på position 10 til 12: `line[10:13]`\n- Kontrollér, om en del kun består af cifre: `consists_of(part, \"0123456789\")`"}
+  }},
+  "cardNameBeforeTitle": "Den første linje",
   "cardNameBefore": {"markdown": "Den første linje indeholder navnet. Den består af tre blokke, adskilt af `<<`: `IDD` (korttypen), efternavnet og fornavnet. Et navn kan have flere dele, som er adskilt af et enkelt `<`. Kun store bogstaver er tilladt, `Ü` bliver for eksempel til `UE`. Efter fornavnet er linjen fyldt ud med `<`."},
   "cardNameTitle": "Linjen med navnet",
   "cardNameTask": {"byProgrammingLanguage": {
-    "Java": {"markdown": "Udfyld metoden `validNameLine`. Den returnerer, om en linje er opbygget sådan:\n\n- Den er 36 tegn lang.\n- Uden fyldtegnene i slutningen består den af præcis tre blokke, og den første er `IDD`.\n- Efternavn og fornavn består af en eller flere dele, hver kun af store bogstaver. Ingen del er tom."},
-    "Python": {"markdown": "Udfyld funktionen `valid_name_line`. Den returnerer, om en linje er opbygget sådan:\n\n- Den er 36 tegn lang.\n- Uden fyldtegnene i slutningen består den af præcis tre blokke, og den første er `IDD`.\n- Efternavn og fornavn består af en eller flere dele, hver kun af store bogstaver. Ingen del er tom."}
+    "Java": {"markdown": "Udfyld metoden `validNameLine`."},
+    "Python": {"markdown": "Udfyld funktionen `valid_name_line`."}
   }},
-  "cardNameHint": {"byProgrammingLanguage": {
-    "Java": {"markdown": "Fjern først fyldtegnene med `withoutFiller`, og del resten ved `\"<<\"`. Del så hvert navn igen ved `\"<\"`, og kontrollér delene med `consistsOf`. Den opdager også tomme dele."},
-    "Python": {"markdown": "Fjern først fyldtegnene med `without_filler`, og del resten ved `\"<<\"`. Del så hvert navn igen ved `\"<\"`, og kontrollér delene med `consists_of`. Den opdager også tomme dele."}
-  }},
+  "cardNameDescription": {"markdown": "Resultatet siger, om en linje er opbygget sådan:\n\n- Den er 36 tegn lang.\n- Uden fyldtegnene i slutningen består den af præcis tre blokke, og den første er `IDD`.\n- Efternavn og fornavn består af en eller flere dele, hver kun af store bogstaver. Ingen del er tom."},
+  "cardNameExample": {"markdown": "`IDD<<MUSTERMANN<<HEINZ`, fyldt op med `<` til 36 tegn, er rigtig. Med `IDF` i starten er linjen forkert."},
+  "cardNameHint": {"markdown": "Fjern først fyldtegnene i slutningen, og del resten ved `<<`. Del så hvert navn igen ved `<`, og kontrollér de enkelte dele. En tom del er også en fejl."},
   "cardCardTitle": "Hele kortet",
   "cardCardTask": {"byProgrammingLanguage": {
-    "Java": {"markdown": "Udfyld metoden `checkCard`. Den får begge linjer og returnerer den første tekst, der passer:\n\n1. `\"INVALID_FORMAT\"`, hvis en af linjerne er forkert opbygget\n2. `\"INVALID_CHECKSUM\"`, hvis et af de fire kontrolcifre ikke passer\n3. ellers `\"VALID\"`\n\nDet sidste kontrolciffer hører til alle cifre foran i linjen tilsammen, også til de andre kontrolcifre."},
-    "Python": {"markdown": "Udfyld funktionen `check_card`. Den får begge linjer og returnerer den første tekst, der passer:\n\n1. `\"INVALID_FORMAT\"`, hvis en af linjerne er forkert opbygget\n2. `\"INVALID_CHECKSUM\"`, hvis et af de fire kontrolcifre ikke passer\n3. ellers `\"VALID\"`\n\nDet sidste kontrolciffer hører til alle cifre foran i linjen tilsammen, også til de andre kontrolcifre."}
+    "Java": {"markdown": "Udfyld metoden `checkCard`."},
+    "Python": {"markdown": "Udfyld funktionen `check_card`."}
   }},
-  "cardCardHint": {"byProgrammingLanguage": {
-    "Java": {"markdown": "Gem serienummer, fødselsdato og gyldighed med hver sit kontrolciffer i hver sin variabel. Hver af dem kan du kontrollere direkte med `checkBlock`.\n\nTil det sidste kontrolciffer sætter du alle tre og cifferet på position 35 sammen."},
-    "Python": {"markdown": "Gem serienummer, fødselsdato og gyldighed med hver sit kontrolciffer i hver sin variabel. Hver af dem kan du kontrollere direkte med `check_block`.\n\nTil det sidste kontrolciffer sætter du alle tre og cifferet på position 35 sammen."}
-  }},
+  "cardCardDescription": {"markdown": "Begge linjer kontrolleres. Resultatet er den første tekst, der passer:\n\n1. `\"INVALID_FORMAT\"`, hvis en af linjerne er forkert opbygget\n2. `\"INVALID_CHECKSUM\"`, hvis et af de fire kontrolcifre ikke passer\n3. ellers `\"VALID\"`\n\nDet sidste kontrolciffer hører til alle cifre foran i linjen tilsammen, også til de andre kontrolcifre."},
+  "cardCardExample": {"markdown": "De to linjer fra afsnittets start giver `\"VALID\"`. Med et 1 i stedet for 0 helt til sidst er resultatet `\"INVALID_CHECKSUM\"`."},
+  "cardCardHint": {"markdown": "Gem serienummer, fødselsdato og gyldighed med hver sit kontrolciffer i hver sin variabel. Så kan du kontrollere hver af dem direkte.\n\nTil det sidste kontrolciffer sætter du alle tre og cifferet på position 35 sammen."},
   "cardDialogTitle": "Kontrollér kort",
-  "cardDialogTask": {"markdown": "Skriv hovedprogrammet `main` om. Skriv `Name line:`, og læs den første linje, skriv så `Data line:`, og læs den anden. Skriv derefter resultatet af kontrollen.\n\nDu kan ikke taste noget ind i hæftet. Testene giver inputtene. For at prøve programmet kan du midlertidigt erstatte dem med linjerne fra starten af afsnittet. Ændr så et ciffer."},
+  "cardDialogTask": {"markdown": "Skriv hovedprogrammet `main` om, så man kan indtaste et identitetskort."},
+  "cardDialogDescription": {"markdown": "1. Udskriv `Name line:`, og læs den første linje.\n2. Udskriv `Data line:`, og læs den anden linje.\n3. Udskriv resultatet af kontrollen.\n\nDu kan ikke skrive noget i hæftet. Testene giver inputtene. Når du vil prøve det af, kan du midlertidigt erstatte dem med linjerne fra afsnittets start. Ændr så et ciffer."},
   "testCardChecksum": "checksum: kontrolcifferet for et nummer",
   "testCardCheckBlock": {"byProgrammingLanguage": {
     "Java": "checkBlock: passer det sidste ciffer?",
