@@ -406,7 +406,7 @@ private[content] object SeptemberShapes {
          |
          |main()
          |""".stripMargin),
-    measured("spirograph-wheel-72", "spirograph", 5)(n =>
+    measured("spirograph-5", "spirograph", 5)(n =>
       s"""|import math
           |
           |
@@ -484,7 +484,7 @@ private[content] object SeptemberShapes {
           |
           |main()
           |""".stripMargin),
-    measured("rose-curve-k-4", "roseCurve", 8)(n =>
+    measured("rose-curve-8", "roseCurve", 8)(n =>
       s"""|import math
           |
           |

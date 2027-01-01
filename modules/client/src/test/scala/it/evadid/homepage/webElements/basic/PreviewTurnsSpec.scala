@@ -50,6 +50,7 @@ class PreviewTurnsSpec extends EditorDomSuite {
     Seq(behind, improved, dialogs).foreach(dom.document.body.appendChild)
     val dialog = render(dialogs, dialogTag(ModalDialog.whileMounted(() => ()), onMountCallback(_.thisNode.ref.appendChild(inside))))
     val granted = Var(Vector.empty[String])
+
     def wait(millis: Int): Future[Unit] = {
       val waited = Promise[Unit]()
       js.timers.setTimeout(millis)(waited.success(()))
@@ -71,7 +72,10 @@ class PreviewTurnsSpec extends EditorDomSuite {
         "the dialog's preview first, the covered one in idle time, the improvement once uncovered")
       assert(!waiting, "a covered improvement waits")
     }).andThen(_ => {
-      dialogs.remove(); behind.remove(); improved.remove(); owner.killSubscriptions()
+      dialogs.remove();
+      behind.remove();
+      improved.remove();
+      owner.killSubscriptions()
     })
   }
 }

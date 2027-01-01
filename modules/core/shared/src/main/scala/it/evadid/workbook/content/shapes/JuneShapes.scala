@@ -105,7 +105,7 @@ private[content] object JuneShapes {
           |
           |main()
           |""".stripMargin),
-    measured("rose-curve-k-3", "roseCurve", 3)(n =>
+    measured("rose-curve-3", "roseCurve", 3)(n =>
       s"""|import math
           |
           |
@@ -582,9 +582,9 @@ private[content] object JuneShapes {
           |
           |def main() -> None:
           |    star($n, 3, 150)
-          |    star(8, 1, 150)
-          |    star(8, 2, 110)
-          |    star(4, 1, 50)
+          |    star($n, 1, 150)
+          |    star($n, 2, 110)
+          |    star(${n / 2}, 1, 50)
           |
           |
           |main()

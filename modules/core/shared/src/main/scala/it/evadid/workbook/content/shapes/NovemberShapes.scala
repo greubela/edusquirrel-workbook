@@ -500,7 +500,7 @@ private[content] object NovemberShapes {
           |
           |main()
           |""".stripMargin),
-    measured("rose-curve-k-9", "roseCurve", 9)(n =>
+    measured("rose-curve-9", "roseCurve", 9)(n =>
       s"""|import math
           |
           |
@@ -560,7 +560,7 @@ private[content] object NovemberShapes {
           |
           |main()
           |""".stripMargin),
-    measured("spirograph-wheel-28", "spirograph", 30)(n =>
+    measured("spirograph-30", "spirograph", 30)(n =>
       s"""|import math
           |
           |

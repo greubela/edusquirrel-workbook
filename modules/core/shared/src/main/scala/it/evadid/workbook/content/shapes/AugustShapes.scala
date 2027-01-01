@@ -110,7 +110,7 @@ private[content] object AugustShapes {
          |
          |main()
          |""".stripMargin, Some("11")),
-    measured("rose-curve-k-2", "roseCurve", 4)(n =>
+    measured("rose-curve-4", "roseCurve", 4)(n =>
       s"""|import math
           |
           |
@@ -457,9 +457,6 @@ private[content] object AugustShapes {
           |    return total
           |
           |
-          |def cosine(degrees: float) -> float:
-          |    return sine(degrees + 90)
-          |
           |def main() -> None:
           |    penup()
           |    for x in range(0, 601, 2):
@@ -608,7 +605,7 @@ private[content] object AugustShapes {
           |
           |main()
           |""".stripMargin),
-    measured("epicycloid-wheel-90", "epicycloid", 1)(n =>
+    measured("epicycloid-1", "epicycloid", 1)(n =>
       s"""|import math
           |
           |

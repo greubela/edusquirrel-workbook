@@ -508,7 +508,7 @@ private[content] object JanuaryShapes {
           |
           |main()
           |""".stripMargin),
-    measured("semicircle-spiral-growth-10", "semicircleSpiral", 10)(n =>
+    measured("semicircle-spiral-10", "semicircleSpiral", 10)(n =>
       s"""|def main() -> None:
           |    radius: float = 5
           |    for _ in range($n):
@@ -539,9 +539,9 @@ private[content] object JanuaryShapes {
           |
           |def main() -> None:
           |    star($n, 4, 150)
-          |    star(9, 1, 150)
-          |    star(9, 2, 110)
-          |    star(9, 3, 60)
+          |    star($n, 1, 150)
+          |    star($n, 2, 110)
+          |    star($n, 3, 60)
           |
           |
           |main()
@@ -572,7 +572,7 @@ private[content] object JanuaryShapes {
           |
           |main()
           |""".stripMargin),
-    measured("rose-curve-k-7", "roseCurve", 7)(n =>
+    measured("rose-curve-7", "roseCurve", 7)(n =>
       s"""|import math
           |
           |
@@ -654,9 +654,6 @@ private[content] object JanuaryShapes {
           |        total = total + term
           |    return total
           |
-          |
-          |def cosine(degrees: float) -> float:
-          |    return sine(degrees + 90)
           |
           |def main() -> None:
           |    penup()

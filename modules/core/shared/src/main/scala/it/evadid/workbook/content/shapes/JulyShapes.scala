@@ -321,7 +321,7 @@ private[content] object JulyShapes {
           |
           |main()
           |""".stripMargin),
-    measured("epicycloid-wheel-10", "epicycloid", 9)(n =>
+    measured("epicycloid-9", "epicycloid", 9)(n =>
       s"""|import math
           |
           |
@@ -606,7 +606,7 @@ private[content] object JulyShapes {
           |
           |main()
           |""".stripMargin),
-    measured("spirograph-wheel-40", "spirograph", 3)(n =>
+    measured("spirograph-3", "spirograph", 3)(n =>
       s"""|import math
           |
           |
