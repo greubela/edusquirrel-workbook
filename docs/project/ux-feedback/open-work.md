@@ -26,6 +26,7 @@ its own moves into its own guide in `docs/project/` and is linked from here. Eff
 | **`requests` library for Python programs**, for workbook tasks with real web data. Runs with Pyodide only. Design needed: which addresses are allowed, CORS. (#86) | larger |
 | **Robot and Arduino that run outside the workbook.** A downloaded program's `Robot` and `Arduino` classes only declare their commands, which do nothing or answer a fixed value (`RobotLibrary`, `ArduinoLibrary`). They should simulate the world and the board on their own, in Java and Python, as the downloaded Java `Turtle` draws on its own. Their sources then lie beside `Turtle.java` as files. | larger |
 | **A drawing library for learners**, with which they open a window and draw. The downloaded `Robot` and `Turtle` each keep a window of their own; whether they share this library is decided with its design. It needs its commands with their spellings and Snap blocks, recording in Pyodide and in the interpreter, and a view that draws each picture as SVG. | larger |
+| **More Java forms converted automatically** (low priority). `text.split(",")` with a fixed separator, `a.compareTo(b) == 0`, several variables declared in one line, `new LinkedList<>()` and `Integer.toString(n)` are rejected so far. Writing `"B".equals(c)` instead of `c.equals("B")` would keep downloaded Java from failing at `null`, at the price of a less natural form. | small |
 
 ## LLM hints
 
