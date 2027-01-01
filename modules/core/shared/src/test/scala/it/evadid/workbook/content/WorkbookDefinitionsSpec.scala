@@ -1,6 +1,9 @@
 package it.evadid.workbook.content
 
 import it.evadid.workbook.elements.display.MailSortingSolution
+import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
+import it.evadid.vm.state.ProgrammingStateTextBased
 import munit.FunSuite
 import it.evadid.workbook.elements.structure.Workbook
 import it.evadid.workbook.serialization.WorkbookElementFactory
@@ -32,6 +35,26 @@ class WorkbookDefinitionsSpec extends FunSuite {
   test("every editor page has a card in the catalogue") {
     val targets = DigitalWorkbookCatalog.entries.map(_.target).toSet
     assertEquals(SiteEditor.values.toSeq.filterNot(editor => targets(DigitalWorkbookCatalog.Target.Page(SiteRoute.Editor(editor)))), Nil)
+  }
+
+  /** The Python texts a definition holds, in any of its fields. */
+  private def pythonTexts(value: Any): Seq[String] = value match {
+    case state: ProgrammingStateTextBased => state.modules.filter(_.format.kind.language == AppLanguage.Python).map(_.text)
+    case values: Iterable[?] => values.toSeq.flatMap(pythonTexts)
+    case fields: Product => fields.productIterator.toSeq.flatMap(pythonTexts)
+    case _ => Nil
+  }
+
+  // The PRIMM course teaches `from turtle import *`.
+  factories.filterNot((name, _) => name.startsWith("primm-python")).foreach { (name, factory) =>
+    test(s"$name workbook's Python programs call the turtle's commands by its module, which they import") {
+      val call = raw"(?<![\w.])(turtle\.)?([a-z_]+)\(".r
+      val misspelt = pythonTexts(factory().createWorkbook).filter { text =>
+        val (qualified, bare) = call.findAllMatchIn(text).filter(found => TurtleIntrinsics.named(found.group(2)).nonEmpty).partition(_.group(1) != null)
+        bare.nonEmpty || qualified.nonEmpty && !text.linesIterator.contains("import turtle")
+      }
+      assertEquals(misspelt, Nil)
+    }
   }
 
   factories.foreach { (name, factory) =>

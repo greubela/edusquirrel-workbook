@@ -99,18 +99,18 @@ object EmbroideryTargets {
   val nestedExample: String =
     """def square(length):
       |    for edge in range(4):
-      |        forward(length)
-      |        turn(90)
+      |        turtle.forward(length)
+      |        turtle.right(90)
       |
       |def triangle(length):
       |    for edge in range(3):
-      |        forward(length)
-      |        turn(120)
+      |        turtle.forward(length)
+      |        turtle.right(120)
       |
       |for i in range(11):
-      |    penup()
-      |    goto(i * 50, 0)
-      |    pendown()
+      |    turtle.penup()
+      |    turtle.goto(i * 50, 0)
+      |    turtle.pendown()
       |    if i % 3 == 0:
       |        triangle(25)
       |    else:
@@ -158,18 +158,18 @@ object EmbroideryTargets {
   val conditionExample: String =
     """def square(length):
       |    for edge in range(4):
-      |        forward(length)
-      |        turn(90)
+      |        turtle.forward(length)
+      |        turtle.right(90)
       |
       |def triangle(length):
       |    for edge in range(3):
-      |        forward(length)
-      |        turn(120)
+      |        turtle.forward(length)
+      |        turtle.right(120)
       |
       |for i in range(1, 7):
-      |    penup()
-      |    goto((i - 1) * 80, 0)
-      |    pendown()
+      |    turtle.penup()
+      |    turtle.goto((i - 1) * 80, 0)
+      |    turtle.pendown()
       |    if i % 2 == 0:
       |        triangle(40)
       |    else:
@@ -179,14 +179,14 @@ object EmbroideryTargets {
   val kochExample: String =
     """def koch(level):
       |    if level == 0:
-      |        forward(50)
+      |        turtle.forward(50)
       |    else:
       |        koch(level - 1)
-      |        turn(-60)
+      |        turtle.right(-60)
       |        koch(level - 1)
-      |        turn(120)
+      |        turtle.right(120)
       |        koch(level - 1)
-      |        turn(-60)
+      |        turtle.right(-60)
       |        koch(level - 1)
       |
       |koch(2)

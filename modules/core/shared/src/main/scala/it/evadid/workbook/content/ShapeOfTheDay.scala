@@ -60,7 +60,7 @@ object ShapeOfTheDay extends WorkbookFactory {
   }
 
   private def polygon(name: String, corners: Int, length: Int): Pattern = Pattern(name,
-    s"def main() -> None:\n    for _ in range($corners):\n        forward($length)\n        left(${360 / corners})\n\n\nmain()\n")
+    s"import turtle\n\n\ndef main() -> None:\n    for _ in range($corners):\n        turtle.forward($length)\n        turtle.left(${360 / corners})\n\n\nmain()\n")
 
   /** Placeholders for trying the page before the patterns start. */
   private val triangle = polygon("triangle", 3, 150)
@@ -71,82 +71,100 @@ object ShapeOfTheDay extends WorkbookFactory {
 
   /** The start set of the pattern ideas, from a single loop to recursion. */
   private val pentagram = Pattern("pentagram",
-    """|def main() -> None:
+    """|import turtle
+       |
+       |
+       |def main() -> None:
        |    for _ in range(5):
-       |        forward(200)
-       |        right(144)
+       |        turtle.forward(200)
+       |        turtle.right(144)
        |
        |
        |main()
        |""".stripMargin)
   private val hexagonRosette = Pattern("hexagon-rosette",
-    """|def polygon(corners: int, length: float) -> None:
+    """|import turtle
+       |
+       |
+       |def polygon(corners: int, length: float) -> None:
        |    for _ in range(corners):
-       |        forward(length)
-       |        left(360 / corners)
+       |        turtle.forward(length)
+       |        turtle.left(360 / corners)
        |
        |
        |def main() -> None:
        |    for _ in range(12):
        |        polygon(6, 60)
-       |        left(30)
+       |        turtle.left(30)
        |
        |
        |main()
        |""".stripMargin)
   private val squareSpiral = Pattern("square-spiral",
-    """|def main() -> None:
+    """|import turtle
+       |
+       |
+       |def main() -> None:
        |    length: float = 5
        |    for _ in range(60):
-       |        forward(length)
-       |        left(90)
+       |        turtle.forward(length)
+       |        turtle.left(90)
        |        length = length + 5
        |
        |
        |main()
        |""".stripMargin)
   private val yinYang = Pattern("yin-yang",
-    """|def main() -> None:
+    """|import turtle
+       |
+       |
+       |def main() -> None:
        |    r: float = 120
-       |    circle(r)
-       |    circle(r / 2, 180)
-       |    circle(-r / 2, 180)
-       |    penup()
-       |    setheading(0)
-       |    goto(0, r / 2 - r / 8)
-       |    pendown()
-       |    circle(r / 8)
-       |    penup()
-       |    goto(0, 3 * r / 2 - r / 8)
-       |    pendown()
-       |    circle(r / 8)
+       |    turtle.circle(r)
+       |    turtle.circle(r / 2, 180)
+       |    turtle.circle(-r / 2, 180)
+       |    turtle.penup()
+       |    turtle.setheading(0)
+       |    turtle.goto(0, r / 2 - r / 8)
+       |    turtle.pendown()
+       |    turtle.circle(r / 8)
+       |    turtle.penup()
+       |    turtle.goto(0, 3 * r / 2 - r / 8)
+       |    turtle.pendown()
+       |    turtle.circle(r / 8)
        |
        |
        |main()
        |""".stripMargin)
   private val hexagonSpiral = Pattern("hexagon-spiral",
-    """|def polygon(corners: int, length: float) -> None:
+    """|import turtle
+       |
+       |
+       |def polygon(corners: int, length: float) -> None:
        |    for _ in range(corners):
-       |        forward(length)
-       |        left(360 / corners)
+       |        turtle.forward(length)
+       |        turtle.left(360 / corners)
        |
        |
        |def main() -> None:
        |    side: float = 200
        |    for _ in range(20):
        |        polygon(6, side)
-       |        forward(side / 4)
-       |        left(14)
+       |        turtle.forward(side / 4)
+       |        turtle.left(14)
        |        side = side * 0.9
        |
        |
        |main()
        |""".stripMargin)
   private val spirolateral = Pattern("spirolateral",
-    """|def spirolateral(segments: int, angle: float, unit: float) -> None:
+    """|import turtle
+       |
+       |
+       |def spirolateral(segments: int, angle: float, unit: float) -> None:
        |    for length in range(1, segments + 1):
-       |        forward(length * unit)
-       |        right(angle)
+       |        turtle.forward(length * unit)
+       |        turtle.right(angle)
        |
        |
        |def main() -> None:
@@ -157,15 +175,18 @@ object ShapeOfTheDay extends WorkbookFactory {
        |main()
        |""".stripMargin)
   private val crossStitch = Pattern("cross-stitch",
-    """|def cross(x: float, y: float, size: float) -> None:
-       |    penup()
-       |    goto(x + 2, y + 2)
-       |    pendown()
-       |    goto(x + size - 2, y + size - 2)
-       |    penup()
-       |    goto(x + 2, y + size - 2)
-       |    pendown()
-       |    goto(x + size - 2, y + 2)
+    """|import turtle
+       |
+       |
+       |def cross(x: float, y: float, size: float) -> None:
+       |    turtle.penup()
+       |    turtle.goto(x + 2, y + 2)
+       |    turtle.pendown()
+       |    turtle.goto(x + size - 2, y + size - 2)
+       |    turtle.penup()
+       |    turtle.goto(x + 2, y + size - 2)
+       |    turtle.pendown()
+       |    turtle.goto(x + size - 2, y + 2)
        |
        |
        |def main() -> None:
@@ -189,50 +210,57 @@ object ShapeOfTheDay extends WorkbookFactory {
        |main()
        |""".stripMargin)
   private val mysticRose = Pattern("mystic-rose",
-    """|def main() -> None:
+    """|import turtle
+       |
+       |
+       |def main() -> None:
        |    points: int = 15
        |    side: float = 60
        |    xs: list[float] = []
        |    ys: list[float] = []
-       |    penup()
+       |    turtle.penup()
        |    for _ in range(points):
-       |        xs.append(xcor())
-       |        ys.append(ycor())
-       |        forward(side)
-       |        left(360 / points)
+       |        xs.append(turtle.xcor())
+       |        ys.append(turtle.ycor())
+       |        turtle.forward(side)
+       |        turtle.left(360 / points)
        |    for a in range(points):
        |        for b in range(a + 1, points):
-       |            penup()
-       |            goto(xs[a], ys[a])
-       |            pendown()
-       |            goto(xs[b], ys[b])
+       |            turtle.penup()
+       |            turtle.goto(xs[a], ys[a])
+       |            turtle.pendown()
+       |            turtle.goto(xs[b], ys[b])
        |
        |
        |main()
        |""".stripMargin)
   private val sunflower = Pattern("sunflower",
     """|import math
+       |import turtle
        |
        |
        |def main() -> None:
        |    for i in range(1, 400):
-       |        penup()
-       |        home()
-       |        setheading(i * 137.508)
-       |        forward(7 * math.sqrt(i))
-       |        pendown()
-       |        circle(2 + i / 120)
+       |        turtle.penup()
+       |        turtle.home()
+       |        turtle.setheading(i * 137.508)
+       |        turtle.forward(7 * math.sqrt(i))
+       |        turtle.pendown()
+       |        turtle.circle(2 + i / 120)
        |
        |
        |main()
        |""".stripMargin)
   private val truchetTiles = Pattern("truchet-tiles",
-    """|def quarter(x: float, y: float, radius: float, heading: float) -> None:
-       |    penup()
-       |    goto(x, y)
-       |    setheading(heading)
-       |    pendown()
-       |    circle(radius, 90)
+    """|import turtle
+       |
+       |
+       |def quarter(x: float, y: float, radius: float, heading: float) -> None:
+       |    turtle.penup()
+       |    turtle.goto(x, y)
+       |    turtle.setheading(heading)
+       |    turtle.pendown()
+       |    turtle.circle(radius, 90)
        |
        |
        |def main() -> None:
@@ -255,30 +283,33 @@ object ShapeOfTheDay extends WorkbookFactory {
        |main()
        |""".stripMargin)
   private val cubeIllusion = Pattern("cube-illusion",
-    """|def cube(x: float, y: float, size: float) -> None:
-       |    penup()
-       |    goto(x, y)
-       |    setheading(270)
-       |    forward(size)
-       |    setheading(30)
-       |    pendown()
+    """|import turtle
+       |
+       |
+       |def cube(x: float, y: float, size: float) -> None:
+       |    turtle.penup()
+       |    turtle.goto(x, y)
+       |    turtle.setheading(270)
+       |    turtle.forward(size)
+       |    turtle.setheading(30)
+       |    turtle.pendown()
        |    for _ in range(6):
-       |        forward(size)
-       |        left(60)
+       |        turtle.forward(size)
+       |        turtle.left(60)
        |    for heading in [30, 150, 270]:
-       |        penup()
-       |        goto(x, y)
-       |        setheading(heading)
-       |        pendown()
-       |        forward(size)
+       |        turtle.penup()
+       |        turtle.goto(x, y)
+       |        turtle.setheading(heading)
+       |        turtle.pendown()
+       |        turtle.forward(size)
        |    for step in range(1, 5):
-       |        penup()
-       |        goto(x, y)
-       |        setheading(150)
-       |        forward(size * step / 5)
-       |        setheading(270)
-       |        pendown()
-       |        forward(size)
+       |        turtle.penup()
+       |        turtle.goto(x, y)
+       |        turtle.setheading(150)
+       |        turtle.forward(size * step / 5)
+       |        turtle.setheading(270)
+       |        turtle.pendown()
+       |        turtle.forward(size)
        |
        |
        |def main() -> None:
@@ -294,11 +325,14 @@ object ShapeOfTheDay extends WorkbookFactory {
        |main()
        |""".stripMargin)
   private val asanoha = Pattern("asanoha",
-    """|def line(x1: float, y1: float, x2: float, y2: float) -> None:
-       |    penup()
-       |    goto(x1, y1)
-       |    pendown()
-       |    goto(x2, y2)
+    """|import turtle
+       |
+       |
+       |def line(x1: float, y1: float, x2: float, y2: float) -> None:
+       |    turtle.penup()
+       |    turtle.goto(x1, y1)
+       |    turtle.pendown()
+       |    turtle.goto(x2, y2)
        |
        |
        |def leaf(ax: float, ay: float, bx: float, by: float, cx: float, cy: float) -> None:
@@ -328,14 +362,17 @@ object ShapeOfTheDay extends WorkbookFactory {
        |main()
        |""".stripMargin)
   private val opArtWaves = Pattern("op-art-waves",
-    """|def wave(y: float, radius: float, count: int) -> None:
-       |    penup()
-       |    goto(0, y)
-       |    setheading(270)
-       |    pendown()
+    """|import turtle
+       |
+       |
+       |def wave(y: float, radius: float, count: int) -> None:
+       |    turtle.penup()
+       |    turtle.goto(0, y)
+       |    turtle.setheading(270)
+       |    turtle.pendown()
        |    for _ in range(count):
-       |        circle(radius, 180)
-       |        circle(-radius, 180)
+       |        turtle.circle(radius, 180)
+       |        turtle.circle(-radius, 180)
        |
        |
        |def main() -> None:
@@ -354,6 +391,7 @@ object ShapeOfTheDay extends WorkbookFactory {
        |""".stripMargin)
   private val maurerRose = Pattern("maurer-rose",
     """|import math
+       |import turtle
        |
        |
        |def sine(degrees: float) -> float:
@@ -371,18 +409,19 @@ object ShapeOfTheDay extends WorkbookFactory {
        |def main() -> None:
        |    n: int = 2
        |    d: int = 39
-       |    penup()
+       |    turtle.penup()
        |    for k in range(361):
        |        angle: float = k * d
        |        r: float = 150 * sine(n * angle)
-       |        goto(r * sine(angle + 90), r * sine(angle))
-       |        pendown()
+       |        turtle.goto(r * sine(angle + 90), r * sine(angle))
+       |        turtle.pendown()
        |
        |
        |main()
        |""".stripMargin)
   private val spirograph = Pattern("spirograph",
     """|import math
+       |import turtle
        |
        |
        |def sine(degrees: float) -> float:
@@ -401,86 +440,98 @@ object ShapeOfTheDay extends WorkbookFactory {
        |    big: float = 120
        |    small: float = 45
        |    pen: float = 55
-       |    penup()
+       |    turtle.penup()
        |    for step in range(0, 3 * 360 + 1, 3):
        |        rolled: float = (big - small) / small * step
        |        x: float = (big - small) * sine(step + 90) + pen * sine(rolled + 90)
        |        y: float = (big - small) * sine(step) - pen * sine(rolled)
-       |        goto(x, y)
-       |        pendown()
+       |        turtle.goto(x, y)
+       |        turtle.pendown()
        |
        |
        |main()
        |""".stripMargin)
   private val pursuitCurve = Pattern("pursuit-curve",
-    """|def main() -> None:
+    """|import turtle
+       |
+       |
+       |def main() -> None:
        |    corners: int = 3
        |    side: float = 300
        |    for _ in range(40):
        |        for _ in range(corners):
-       |            forward(side)
-       |            left(360 / corners)
-       |        forward(side * 0.08)
-       |        left(4)
+       |            turtle.forward(side)
+       |            turtle.left(360 / corners)
+       |        turtle.forward(side * 0.08)
+       |        turtle.left(4)
        |        side = side * 0.935
        |
        |
        |main()
        |""".stripMargin)
   private val kochSnowflake = Pattern("koch-snowflake",
-    """|def koch(length: float, depth: int) -> None:
+    """|import turtle
+       |
+       |
+       |def koch(length: float, depth: int) -> None:
        |    if depth == 0:
-       |        forward(length)
+       |        turtle.forward(length)
        |    else:
        |        koch(length / 3, depth - 1)
-       |        left(60)
+       |        turtle.left(60)
        |        koch(length / 3, depth - 1)
-       |        right(120)
+       |        turtle.right(120)
        |        koch(length / 3, depth - 1)
-       |        left(60)
+       |        turtle.left(60)
        |        koch(length / 3, depth - 1)
        |
        |
        |def main() -> None:
        |    for _ in range(3):
        |        koch(300, 4)
-       |        right(120)
+       |        turtle.right(120)
        |
        |
        |main()
        |""".stripMargin)
   private val fractalTree = Pattern("fractal-tree",
-    """|def tree(length: float, depth: int) -> None:
+    """|import turtle
+       |
+       |
+       |def tree(length: float, depth: int) -> None:
        |    if depth == 0:
        |        return
-       |    forward(length)
-       |    left(25)
+       |    turtle.forward(length)
+       |    turtle.left(25)
        |    tree(length * 0.72, depth - 1)
-       |    right(50)
+       |    turtle.right(50)
        |    tree(length * 0.72, depth - 1)
-       |    left(25)
-       |    penup()
-       |    backward(length)
-       |    pendown()
+       |    turtle.left(25)
+       |    turtle.penup()
+       |    turtle.backward(length)
+       |    turtle.pendown()
        |
        |
        |def main() -> None:
-       |    left(90)
+       |    turtle.left(90)
        |    tree(90, 9)
        |
        |
        |main()
        |""".stripMargin)
   private val dragonCurve = Pattern("dragon-curve",
-    """|def dragon(length: float, depth: int, turn: int) -> None:
+    """|import turtle
+       |
+       |
+       |def dragon(length: float, depth: int, turn: int) -> None:
        |    if depth == 0:
-       |        forward(length)
+       |        turtle.forward(length)
        |    else:
-       |        left(45 * turn)
+       |        turtle.left(45 * turn)
        |        dragon(length / 1.41421, depth - 1, 1)
-       |        right(90 * turn)
+       |        turtle.right(90 * turn)
        |        dragon(length / 1.41421, depth - 1, -1)
-       |        left(45 * turn)
+       |        turtle.left(45 * turn)
        |
        |
        |def main() -> None:
@@ -490,20 +541,23 @@ object ShapeOfTheDay extends WorkbookFactory {
        |main()
        |""".stripMargin)
   private val hilbertCurve = Pattern("hilbert-curve",
-    """|def hilbert(depth: int, angle: float, step: float) -> None:
+    """|import turtle
+       |
+       |
+       |def hilbert(depth: int, angle: float, step: float) -> None:
        |    if depth == 0:
        |        return
-       |    right(angle)
+       |    turtle.right(angle)
        |    hilbert(depth - 1, -angle, step)
-       |    forward(step)
-       |    left(angle)
+       |    turtle.forward(step)
+       |    turtle.left(angle)
        |    hilbert(depth - 1, angle, step)
-       |    forward(step)
+       |    turtle.forward(step)
        |    hilbert(depth - 1, angle, step)
-       |    left(angle)
-       |    forward(step)
+       |    turtle.left(angle)
+       |    turtle.forward(step)
        |    hilbert(depth - 1, -angle, step)
-       |    right(angle)
+       |    turtle.right(angle)
        |
        |
        |def main() -> None:

@@ -67,7 +67,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
 
   /** The pattern `shape` ([[EmbroideryTargets.shape]]) to program with own blocks and counting loops. */
   private def countingPattern(id: String, shape: String): ProgrammingExercise =
-    ProgrammingExercise.recreateTurtleShape(ElementId(id), pythonTurtle("").toSnapStructured, ShapeTarget.Drawing(EmbroideryTargets.shape(shape)),
+    ProgrammingExercise.recreateTurtleShape(ElementId(id), EmbroideryExplorations.program("").toSnapStructured, ShapeTarget.Drawing(EmbroideryTargets.shape(shape)),
       editorConfig = EmbroideryExplorations.editorConfig, graders = ProgrammingGraders(Seq(ProgramStructureGrader(
         ProgramStructureRequirement.UsesLoop, id + "-loop", key("repeatRequired")))),
       instructionText = Some(key("recreateShapeWithCountingTask")))
@@ -93,34 +93,32 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
     * C; `expected` gives each program's drawing.
     */
   private def matching(id: String, programs: Seq[String], drawings: Seq[String], expected: Seq[Int]): AssignmentInteraction = {
-    def state(code: String) = ProgrammingState.fromRaw(code, Python, Set(KnownDependencies.turtle))
-
     val shownPrograms = programs.zipWithIndex.map { (code, position) =>
       WorkbookContent.DerivedContent(WorkbookContent(key(s"matchingProgram${position + 1}")),
-        ContentView.Program(ProgramSource.Fixed(state(code))))
+        ContentView.Program(ProgramSource.Fixed(EmbroideryExplorations.program(code))))
     }
     val shownDrawings = drawings.zip(Seq("A", "B", "C")).map { (code, letter) =>
       WorkbookContent.DerivedContent(WorkbookContent(key("matchingDrawing" + letter)), ContentView.Drawing(
-        DrawingSource.DrawnBy(ProgramSource.Fixed(state(code)))))
+        DrawingSource.DrawnBy(ProgramSource.Fixed(EmbroideryExplorations.program(code)))))
     }
     AssignmentInteraction.matching(ElementId(id), Some(key("matchingInstruction")), shownPrograms, shownDrawings, Some(expected))
   }
 
-  private def manualPolygon(corners: Int): String = s"forward(80)\nleft(${360 / corners})\n" * corners
+  private def manualPolygon(corners: Int): String = s"turtle.forward(80)\nturtle.left(${360 / corners})\n" * corners
 
   /** Two programs draw the pentagon, the one without a loop beside the one with it; the square tells them apart. */
   private def polygonMatching: AssignmentInteraction =
     matching("embroidery-polygon-loops",
-      Seq(manualPolygon(5), "for _ in range(5):\n    forward(80)\n    left(72)\n", manualPolygon(4)),
+      Seq(manualPolygon(5), "for _ in range(5):\n    turtle.forward(80)\n    turtle.left(72)\n", manualPolygon(4)),
       Seq(manualPolygon(4), manualPolygon(5)), Seq(1, 1, 0))
 
-  private val towerSquare = "for _ in range(4):\n    forward(25)\n    left(90)\n"
+  private val towerSquare = "for _ in range(4):\n    turtle.forward(25)\n    turtle.left(90)\n"
 
   /** `count` squares of side 25, each followed by `step`. */
   private def tower(count: Int, step: String): String =
     s"for _ in range($count):\n" + (towerSquare + step).linesIterator.map("    " + _).mkString("\n") + "\n"
 
-  private def moveUp(distance: Double) = s"left(90)\npenup()\nforward($distance)\npendown()\nright(90)\n"
+  private def moveUp(distance: Double) = s"turtle.left(90)\nturtle.penup()\nturtle.forward($distance)\nturtle.pendown()\nturtle.right(90)\n"
 
   /** Two squares stacked by a loop or without one, twice as far apart, and a half-overlapping distractor. */
   private def spacingMatching: AssignmentInteraction =
@@ -130,16 +128,17 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
 
   /** Five squares turned by 9 degrees each: as a curved tower, as a fan around one corner and as a straight tower. */
   private def rotationMatching: AssignmentInteraction = {
-    val curved = tower(5, moveUp(25) + "left(9)\n")
-    val fan = tower(5, "left(9)\n")
-    val parallel = tower(5, "left(99)\npenup()\nforward(25)\npendown()\nright(9)\nright(90)\n")
+    val curved = tower(5, moveUp(25) + "turtle.left(9)\n")
+    val fan = tower(5, "turtle.left(9)\n")
+    val parallel = tower(5, "turtle.left(99)\nturtle.penup()\nturtle.forward(25)\nturtle.pendown()\nturtle.right(9)\nturtle.right(90)\n")
     matching("embroidery-tower-rotation", Seq(curved, fan, parallel), Seq(fan, parallel, curved), Seq(2, 0, 1))
   }
 
   /** An M of four 100-step lines, standing on its left foot; its second line is the first that goes down. */
   private def mFindLineExercise: FindLineProgrammingExercise =
-    FindLineProgrammingExercise(ElementId("embroidery-find-line-m"), pythonTurtle(
-      "left(90)\nforward(100)\nright(150)\nforward(100)\nleft(120)\nforward(100)\nright(150)\nforward(100)\n"), lineIndex = 1)
+    FindLineProgrammingExercise(ElementId("embroidery-find-line-m"), EmbroideryExplorations.program(
+      "turtle.left(90)\nturtle.forward(100)\nturtle.right(150)\nturtle.forward(100)\n" +
+        "turtle.left(120)\nturtle.forward(100)\nturtle.right(150)\nturtle.forward(100)\n"), lineIndex = 1)
 
   private def diagonalTowerRules(newCommands: Set[String]) = ProgrammingEditorConfig(
     allowedDependencies = Seq(KnownDependencies.turtle, KnownDependencies.system),
@@ -149,9 +148,8 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
 
   private def diagonalTowerExercise: ProgrammingExercise = {
     // Moving to the next square needs only the pen and moves, so the palette offers no operators.
-    val start = ProgrammingState.fromRaw(
-      "for _ in range(5):\n    for _ in range(4):\n        forward(50)\n        left(90)\n",
-      Python, Set(KnownDependencies.turtle)).toSnapStructured
+    val start = EmbroideryExplorations.program(
+      "for _ in range(5):\n    for _ in range(4):\n        turtle.forward(50)\n        turtle.left(90)\n").toSnapStructured
     val square = Seq.fill(4)(Seq(TurtleCommand.Forward(50.0), TurtleCommand.Left(90.0))).flatten
     // Half a side along each axis puts the next origin at the previous square's centre (45 degrees).
     val toCentre = Seq(TurtleCommand.PenUp, TurtleCommand.Forward(25.0), TurtleCommand.Left(90.0),
@@ -164,10 +162,12 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
 
   /** The outline of the diagonal tower: a staircase of 25-step stairs up its right side and down its left side. */
   private def outlineExercise: ProgrammingExercise = {
-    val stairs = "    for _ in range(5):\n        forward(25)\n        left(90)\n        forward(25)\n        right(90)\n"
-    val solution = "for _ in range(2):\n    forward(25)\n" + stairs + "    left(90)\n    forward(25)\n    left(90)\n"
+    val stairs =
+      "    for _ in range(5):\n        turtle.forward(25)\n        turtle.left(90)\n        turtle.forward(25)\n        turtle.right(90)\n"
+    val solution = "for _ in range(2):\n    turtle.forward(25)\n" + stairs + "    turtle.left(90)\n    turtle.forward(25)\n    turtle.left(90)\n"
     ProgrammingExercise.recreateTurtleShape(ElementId("embroidery-tower-outline"),
-      pythonTurtle("forward(50)\nleft(90)\nforward(25)\n").toSnapStructured, ShapeTarget.SampleSolution(pythonTurtle(solution)),
+      EmbroideryExplorations.program("turtle.forward(50)\nturtle.left(90)\nturtle.forward(25)\n").toSnapStructured,
+      ShapeTarget.SampleSolution(EmbroideryExplorations.program(solution)),
       editorConfig = diagonalTowerRules(Set.empty),
       instructionText = Some(key("outlineInstruction")))
   }
@@ -177,11 +177,11 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
     * does not teach.
     */
   private def starSquareExercise: ProgrammingExercise = {
-    def drawing(square: String, star: String): String = square + "penup()\ngoto(100, 100)\npendown()\n" + star
+    def drawing(square: String, star: String): String = square + "turtle.penup()\nturtle.goto(100, 100)\nturtle.pendown()\n" + star
 
-    recreateFromSolution("embroidery-star-square", "starSquareTask", drawing("forward(200)\n", "forward(170)\n"),
-      drawing("for _ in range(4):\n    forward(200)\n    left(90)\n",
-        "for _ in range(12):\n    forward(170)\n    forward(-170)\n    left(30)\n"),
+    recreateFromSolution("embroidery-star-square", "starSquareTask", drawing("turtle.forward(200)\n", "turtle.forward(170)\n"),
+      drawing("for _ in range(4):\n    turtle.forward(200)\n    turtle.left(90)\n",
+        "for _ in range(12):\n    turtle.forward(170)\n    turtle.forward(-170)\n    turtle.left(30)\n"),
       Set(ProgramStructure.Repeat), moves + "goto", newCommands = Set("goto"))
   }
 
@@ -193,9 +193,8 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
       allowedCommands = Some(Set("forward", "left", "right", "setheading", "goto", "clear")
         .map(BeReference.turtle) ++ ProgrammingEditorConfig.consoleOutput),
       newCommands = Set("setheading", "clear").map(BeReference.turtle))
-    val start = ProgrammingState.fromRaw(
-      "left(45)\nfor _ in range(4):\n    forward(100)\n    left(90)\n",
-      Python, Set(KnownDependencies.turtle)).toSnapStructured
+    val start = EmbroideryExplorations.program(
+      "turtle.left(45)\nfor _ in range(4):\n    turtle.forward(100)\n    turtle.left(90)\n").toSnapStructured
     val square = Seq.fill(4)(Seq(TurtleCommand.Forward(100.0), TurtleCommand.Right(90.0))).flatten
     // Snap's directions 135 and 180 mean -45 and -90 in the shared mathematical heading convention.
     val petals = Seq.fill(6)(square :+ TurtleCommand.Right(60.0)).flatten
@@ -215,36 +214,38 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
 
     def repeat(times: Int, body: String): String = s"for _ in range($times):\n" + indent(body)
 
-    def polygon(corners: Int, side: Int): String = repeat(corners, block(s"forward($side)", s"left(${360 / corners})"))
+    def polygon(corners: Int, side: Int): String = repeat(corners, block(s"turtle.forward($side)", s"turtle.left(${360 / corners})"))
 
-    def star(points: Int, angle: Int): String = repeat(points, block("forward(200)", s"right($angle)"))
+    def star(points: Int, angle: Int): String = repeat(points, block("turtle.forward(200)", s"turtle.right($angle)"))
 
-    val tooth = block("left(90)", "forward(20)", "right(90)", "forward(20)", "right(90)", "forward(20)", "left(90)", "forward(20)")
-    val twig = block("left(45)", "forward(30)", "forward(-30)", "right(90)", "forward(30)", "forward(-30)", "left(45)")
-    val crystal = repeat(6, repeat(3, "forward(40)\n" + twig) + block("forward(30)", "forward(-150)", "left(60)"))
+    val tooth = block("turtle.left(90)", "turtle.forward(20)", "turtle.right(90)", "turtle.forward(20)", "turtle.right(90)", "turtle.forward(20)",
+      "turtle.left(90)", "turtle.forward(20)")
+    val twig = block("turtle.left(45)", "turtle.forward(30)", "turtle.forward(-30)", "turtle.right(90)",
+      "turtle.forward(30)", "turtle.forward(-30)", "turtle.left(45)")
+    val crystal = repeat(6, repeat(3, "turtle.forward(40)\n" + twig) + block("turtle.forward(30)", "turtle.forward(-150)", "turtle.left(60)"))
     // A Greek key between two border lines: each key is a 50-step base and a hook; the pen is up whenever it goes back.
-    val borders = block("penup()", "goto(0, -10)", "pendown()", "goto(350, -10)", "penup()", "goto(0, 60)", "pendown()",
-      "goto(350, 60)", "penup()", "goto(0, 0)", "pendown()")
-    val greekKey = block("forward(50)", "penup()", "forward(-40)", "pendown()", "left(90)", "forward(40)", "right(90)",
-      "forward(30)", "right(90)", "forward(20)", "right(90)", "forward(10)", "right(90)", "forward(10)", "penup()",
-      "right(90)", "forward(20)", "right(90)", "forward(30)", "left(90)", "pendown()")
+    val borders = block("turtle.penup()", "turtle.goto(0, -10)", "turtle.pendown()", "turtle.goto(350, -10)", "turtle.penup()", "turtle.goto(0, 60)", "turtle.pendown()",
+      "turtle.goto(350, 60)", "turtle.penup()", "turtle.goto(0, 0)", "turtle.pendown()")
+    val greekKey = block("turtle.forward(50)", "turtle.penup()", "turtle.forward(-40)", "turtle.pendown()", "turtle.left(90)", "turtle.forward(40)", "turtle.right(90)",
+      "turtle.forward(30)", "turtle.right(90)", "turtle.forward(20)", "turtle.right(90)", "turtle.forward(10)", "turtle.right(90)", "turtle.forward(10)", "turtle.penup()",
+      "turtle.right(90)", "turtle.forward(20)", "turtle.right(90)", "turtle.forward(30)", "turtle.left(90)", "turtle.pendown()")
 
     def shape(name: String, start: String, solution: String) = ExerciseSelection.Choice(key(name + "Title"),
       recreateFromSolution("embroidery-deepening-" + name, name + "Task", start, solution, Set(ProgramStructure.Repeat),
         moves ++ Set("goto", "setheading")))
 
     ExerciseSelection(ElementId("embroidery-flower-deepening"), key("flowerDeepeningTitle"), 0, List(
-      shape("pentagram", "forward(200)\n", star(5, 144)),
-      shape("octagram", "forward(200)\n", star(8, 135)),
-      shape("triangleRosette", polygon(3, 150), repeat(9, polygon(3, 150) + "left(40)\n")),
-      shape("hexagonRosette", polygon(6, 60), repeat(12, polygon(6, 60) + "left(30)\n")),
-      shape("pentagonRosette", polygon(5, 70), repeat(10, polygon(5, 70) + "left(36)\n")),
-      shape("octagonRosette", polygon(8, 45), repeat(8, polygon(8, 45) + "left(45)\n")),
-      shape("gear", tooth, repeat(10, tooth + "left(36)\n")),
+      shape("pentagram", "turtle.forward(200)\n", star(5, 144)),
+      shape("octagram", "turtle.forward(200)\n", star(8, 135)),
+      shape("triangleRosette", polygon(3, 150), repeat(9, polygon(3, 150) + "turtle.left(40)\n")),
+      shape("hexagonRosette", polygon(6, 60), repeat(12, polygon(6, 60) + "turtle.left(30)\n")),
+      shape("pentagonRosette", polygon(5, 70), repeat(10, polygon(5, 70) + "turtle.left(36)\n")),
+      shape("octagonRosette", polygon(8, 45), repeat(8, polygon(8, 45) + "turtle.left(45)\n")),
+      shape("gear", tooth, repeat(10, tooth + "turtle.left(36)\n")),
       shape("meander", borders, borders + repeat(7, greekKey)),
       shape("starWreath", star(5, 144).replace("200", "70"),
-        repeat(10, star(5, 144).replace("200", "70") + block("penup()", "forward(70)", "pendown()", "right(36)"))),
-      shape("iceCrystal", "forward(40)\n", crystal)))
+        repeat(10, star(5, 144).replace("200", "70") + block("turtle.penup()", "turtle.forward(70)", "turtle.pendown()", "turtle.right(36)"))),
+      shape("iceCrystal", "turtle.forward(40)\n", crystal)))
   }
 
   private lazy val firstSection: WorkbookSection = {
@@ -286,22 +287,20 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
 
   /** Runs `program`, typed in Python, once the answer `prediction` ([[answer]]) says what it will draw. */
   private def run(id: String, program: String, prediction: String): WorkbookElement =
-    PredictRunInteraction.drawing(ElementId("embroidery-" + id), pythonTurtle(program), ElementId("embroidery-" + prediction))
+    PredictRunInteraction.drawing(ElementId("embroidery-" + id), EmbroideryExplorations.program(program), ElementId("embroidery-" + prediction))
 
   /** A program, typed in Python, to change freely. Its line shows no drawing, which would give away what a run of
     * `program` above it covers ([[run]]); the editor shows it beside what `program` draws unchanged, named `original`.
     */
   private def changed(id: ElementId, program: String, original: LanguageMapContentId): ProgrammingExercise =
-    ProgrammingExercise(id, pythonTurtle(program), ProgrammingEditorConfig.embroidery, previews = ExercisePreviews.Listed(Nil,
-      Seq(DerivedContent(WorkbookContent(original), ContentView.Drawing(DrawingSource.DrawnBy(ProgramSource.Fixed(pythonTurtle(program))))))))
+    ProgrammingExercise(id, EmbroideryExplorations.program(program), ProgrammingEditorConfig.embroidery, previews = ExercisePreviews.Listed(Nil,
+      Seq(DerivedContent(WorkbookContent(original),
+        ContentView.Drawing(DrawingSource.DrawnBy(ProgramSource.Fixed(EmbroideryExplorations.program(program))))))))
 
   /** A task to recreate `target`, typed in Python from `initialCode`, compared by its strokes. */
   private def recreate(id: ElementId, target: TurtleGraphic, initialCode: String = ""): ProgrammingExercise =
     ProgrammingExercise.recreateTurtleShape(id, ProgrammingState.fromRaw(initialCode, Python), ShapeTarget.Drawing(target),
       editorConfig = ProgrammingEditorConfig.embroidery)
-
-  private def pythonTurtle(code: String): ProgrammingState =
-    ProgrammingState.fromRaw(code, Python, Set(KnownDependencies.turtle))
 
   /** A recreation task whose target is the drawing of `solution`, which hints also compare the answer with; both
     * programs are typed Python. The palette marks
@@ -320,11 +319,11 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
       allowedCommands = Some(commands.map(BeReference.turtle) ++ ProgrammingEditorConfig.consoleOutput),
       newCommands = newCommands.map(BeReference.turtle),
       newStructures = newStructures)
-    val target = ShapeTarget.SampleSolution(pythonTurtle(solution))
+    val target = ShapeTarget.SampleSolution(EmbroideryExplorations.program(solution))
     val callShapes = calls.zipWithIndex.map { case ((call, description), index) => RecreateShapeGrader(target,
       GradingImportance.REQUIRED_TEST, s"$id-call-${index + 1}", entry = call, publicDescription = Some(key(description)))
     }
-    ProgrammingExercise.recreateTurtleShape(ElementId(id), pythonTurtle(start).toSnapStructured, target, editorConfig = rules,
+    ProgrammingExercise.recreateTurtleShape(ElementId(id), EmbroideryExplorations.program(start).toSnapStructured, target, editorConfig = rules,
       graders = ProgrammingGraders(callShapes), instructionText = Some(key(task)))
   }
 
@@ -339,35 +338,35 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
   private val functionStructures = Set(ProgramStructure.Repeat, ProgramStructure.Functions, ProgramStructure.Operators)
   private val variableStructures = functionStructures ++ Set(ProgramStructure.ForLoop, ProgramStructure.Variables)
 
-  private val squareOf80 = "def square() -> None:\n    for _ in range(4):\n        forward(80)\n        left(90)\n"
+  private val squareOf80 = "def square() -> None:\n    for _ in range(4):\n        turtle.forward(80)\n        turtle.left(90)\n"
   private val squareWithLength =
-    "def square(length: int) -> None:\n    for _ in range(4):\n        forward(length)\n        left(90)\n"
+    "def square(length: int) -> None:\n    for _ in range(4):\n        turtle.forward(length)\n        turtle.left(90)\n"
   private val octagon =
-    "def octagon(length: int) -> None:\n    for _ in range(8):\n        forward(length)\n        left(45)\n"
+    "def octagon(length: int) -> None:\n    for _ in range(8):\n        turtle.forward(length)\n        turtle.left(45)\n"
 
   private def polygon(lengthType: String) =
-    s"def polygon(corners: int, length: $lengthType) -> None:\n    for _ in range(corners):\n        forward(length)\n" +
-      "        left(360 / corners)\n"
+    s"def polygon(corners: int, length: $lengthType) -> None:\n    for _ in range(corners):\n        turtle.forward(length)\n" +
+      "        turtle.left(360 / corners)\n"
 
   /** Moves without stitching, as lines of a function body nested `depth` levels deep. */
   private def skip(distance: Int, depth: Int = 2): String =
-    Seq("penup()", s"forward($distance)", "pendown()").map("    " * depth + _ + "\n").mkString
+    Seq("turtle.penup()", s"turtle.forward($distance)", "turtle.pendown()").map("    " * depth + _ + "\n").mkString
 
   private def program(functions: String*)(main: String): String =
     functions.mkString("\n\n") + "\n\ndef main() -> None:\n" + main + "\n\nmain()\n"
 
   private lazy val secondSection: WorkbookSection = {
-    val squareRosette = "    for _ in range(12):\n        square()\n        left(30)\n"
+    val squareRosette = "    for _ in range(12):\n        square()\n        turtle.left(30)\n"
     // Nested squares at the bottom tip and two more up to each side, like a heart.
-    val heart = "    left(45)\n    for _ in range(3):\n        fourSquares()\n" + skip(100) + "    penup()\n    goto(0, 0)\n" +
-      "    for _ in range(2):\n        left(90)\n        forward(100)\n        right(90)\n        pendown()\n" +
-      "        fourSquares()\n        penup()\n"
+    val heart = "    turtle.left(45)\n    for _ in range(3):\n        fourSquares()\n" + skip(100) + "    turtle.penup()\n    turtle.goto(0, 0)\n" +
+      "    for _ in range(2):\n        turtle.left(90)\n        turtle.forward(100)\n        turtle.right(90)\n        turtle.pendown()\n" +
+      "        fourSquares()\n        turtle.penup()\n"
 
     def fourSquares(lengths: Int*) =
       "def fourSquares() -> None:\n" + lengths.map(length => s"    square($length)\n").mkString
 
     val squaresAndDots = "    for _ in range(6):\n        square(40)\n" + skip(60) + "        octagon(10)\n" + skip(60) +
-      "        left(60)\n"
+      "        turtle.left(60)\n"
     // The triangle to the hexagon on one shared base side, each inside the next.
     val fourPolygons = (3 to 6).map(corners => s"    polygon($corners, 50)\n").mkString
     WorkbookSection.titled(ElementId("Section2"),
@@ -375,41 +374,39 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
       List(
         taskContainer("square-function", "squareFunctionTitle", "functionsIntro", "squareFunctionTask", recreateFromSolution(
           "embroidery-square-function", "squareFunctionTask",
-          program("def square() -> None:\n    forward(80)\n    left(90)\n    forward(80)\n")(squareRosette),
+          program("def square() -> None:\n    turtle.forward(80)\n    turtle.left(90)\n    turtle.forward(80)\n")(squareRosette),
           program(squareOf80)(squareRosette), functionStructures, moves)),
         taskContainer("square-heart", "squareParameterTitle", "parametersIntro", "squareParameterTask", recreateFromSolution(
           "embroidery-square-heart", "squareParameterTask",
-          program("def square(length: int) -> None:\n    for _ in range(4):\n        forward(50)\n        left(90)\n",
+          program("def square(length: int) -> None:\n    for _ in range(4):\n        turtle.forward(50)\n        turtle.left(90)\n",
             fourSquares(25, 100))(heart),
           program(squareWithLength, fourSquares(25, 50, 75, 100))(heart), functionStructures, moves + "goto", newCommands = Set("goto"))),
         ExerciseContainer(ElementId("find-drawing-statement"), key("findLineTitle"), List(
           prompt("find-line-roof-instructions", "findLineInstruction"),
-          FindLineProgrammingExercise(ElementId("find-line-roof"), pythonTurtle(
-            """from turtle import *
-              |
-              |def square(side: float):
+          FindLineProgrammingExercise(ElementId("find-line-roof"), EmbroideryExplorations.program(
+            """def square(side: float):
               |    for i in range(4):
-              |        forward(side)
-              |        left(90)
+              |        turtle.forward(side)
+              |        turtle.left(90)
               |
               |def cross(side: float):
-              |    goto(side, side)
-              |    penup()
-              |    goto(0, side)
-              |    pendown()
-              |    goto(side, 0)
+              |    turtle.goto(side, side)
+              |    turtle.penup()
+              |    turtle.goto(0, side)
+              |    turtle.pendown()
+              |    turtle.goto(side, 0)
               |
               |def roof(side: float):
-              |    left(45)
-              |    forward(side * 0.7)
-              |    right(90)
-              |    forward(side * 0.7)
+              |    turtle.left(45)
+              |    turtle.forward(side * 0.7)
+              |    turtle.right(90)
+              |    turtle.forward(side * 0.7)
               |
               |square(100)
               |cross(100)
-              |penup()
-              |goto(0, 100)
-              |pendown()
+              |turtle.penup()
+              |turtle.goto(0, 100)
+              |turtle.pendown()
               |roof(100)
               |""".stripMargin), lineIndex = 6))),
         taskContainer("squares-and-dots", "squaresAndDotsTitle", "callsIntro", "squaresAndDotsTask", recreateFromSolution(
@@ -454,7 +451,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
           recreateFromSolution("embroidery-hexagon-spiral", "hexagonSpiralInstruction",
             program(polygon("float"))("    polygon(6, 200)\n"),
             program(polygon("float"))("    side: float = 200\n    for _ in range(20):\n        polygon(6, side)\n" +
-              "        forward(side / 4)\n        left(14)\n        side = side * 0.9\n"),
+              "        turtle.forward(side / 4)\n        turtle.left(14)\n        side = side * 0.9\n"),
             variableStructures, moves)))
       )
     )
