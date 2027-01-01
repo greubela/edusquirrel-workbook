@@ -970,7 +970,9 @@
     "markdown": "- Koden spørger brugeren om ...\n- Den indtastede værdi ...\n- Derefter kontrolleres det, om ...\n- Er det ikke tilfældet, kontrolleres det, om ...\n- Passer det heller ikke, så ...\n- ... udskrives ..."
   },
   "verzweigungenT1Title": "Kør koden",
-  "verzweigungenT1S0Task": "Kør koden.",
+  "verzweigungenT1S0Task": {
+    "markdown": "Kør koden med inputtet `Freitag`."
+  },
   "verzweigungenT1S1Task": "Sammenlign resultatet med din forudsigelse, og forklar, om og hvorfor din forudsigelse var korrekt, eller hvorfor resultatet afviger.",
   "verzweigungenT2Title": "Analysér koden",
   "verzweigungenT2S0Task": {
@@ -1033,7 +1035,9 @@
   },
   "verzweigungenT2S6Hint0": "Overvej, hvor mange betingelser der kontrolleres i begge koder.",
   "verzweigungenT3Title": "Ændr koden",
-  "verzweigungenT3S0Task": "Udvid koden med flere forgreninger, så hver ugedag får sin egen udskrift.",
+  "verzweigungenT3S0Task": {
+    "markdown": "Udvid koden med flere forgreninger, så hver ugedag får sin egen udskrift. Når du kører den, indtastes `Montag`."
+  },
   "verzweigungenT3S0Hint0": {
     "markdown": "Kopiér `elif`-sætningen, og tilpas betingelsen og udskriften tilsvarende."
   },
@@ -1055,7 +1059,7 @@
     "markdown": "| Karakter | Point | fra procent |\n| --- | --- | --- |\n| meget godt (1+) | 15 | 95 % |\n| meget godt (1) | 14 | 90 % |\n| meget godt (1-) | 13 | 85 % |\n| godt (2+) | 12 | 80 % |\n| godt (2) | 11 | 75 % |\n| godt (2-) | 10 | 70 % |\n| tilfredsstillende (3+) | 9 | 65 % |\n| tilfredsstillende (3) | 8 | 60 % |\n| tilfredsstillende (3-) | 7 | 55 % |\n| tilstrækkeligt (4+) | 6 | 50 % |\n| tilstrækkeligt (4) | 5 | 45 % |\n| tilstrækkeligt (4-) | 4 | 40 % |\n| mangelfuldt (5+) | 3 | 33 % |\n| mangelfuldt (5) | 2 | 27 % |\n| mangelfuldt (5-) | 1 | 20 % |\n| utilstrækkeligt (6) | 0 | < 20 % |"
   },
   "verzweigungenT4S0Task": {
-    "markdown": "Skriv et program, der beder om et input, hvor der skal indtastes karakterpoint (tal mellem 0 og 15). Udskriften skal omsætte disse point til karakterens navn (f.eks. \"tilfredsstillende (plus), tilfredsstillende, tilfredsstillende (minus)\"). Brug tabellen til højre som hjælp. Tip: Brug funktionen int() til at omdanne et input fra input-funktionen til et tal, f.eks. `notenpunkte = int(input(\"Notenpunkte: \"))`"
+    "markdown": "Skriv et program, der beder om et input, hvor der skal indtastes karakterpoint (tal mellem 0 og 15). Udskriften skal omsætte disse point til karakterens navn (f.eks. \"tilfredsstillende (plus), tilfredsstillende, tilfredsstillende (minus)\"). Brug tabellen til højre som hjælp. Tip: Brug funktionen int() til at omdanne et input fra input-funktionen til et tal, f.eks. `notenpunkte = int(input(\"Notenpunkte: \"))` Når du kører det, indtastes `8`; spørger dit program igen, følger `16` og `exit`."
   },
   "verzweigungenT4S1Task": "Tilpas koden fra den foregående opgave, så det sikres, at inputtet faktisk kun er et tal mellem 0 og 15. Udskriv ellers en fejlmeddelelse.",
   "verzweigungenT4S1Hint0": "Brug dine løsninger fra de tidligere arbejdsark, og tilføj en forgrening til dem.",
@@ -1069,7 +1073,7 @@
     "markdown": "Brug nøgleordet `break` til at afslutte løkken, når brugerne skriver `exit`."
   },
   "verzweigungenT4S3Task": {
-    "markdown": "*Ekstraopgave:* Udvid programmet, så det først spørger om det maksimale antal point, der kan opnås i en prøve, derefter om de opnåede point og til sidst beregner karakterpointene ud fra denne pointsum."
+    "markdown": "*Ekstraopgave:* Udvid programmet, så det først spørger om det maksimale antal point, der kan opnås i en prøve, derefter om de opnåede point og til sidst beregner karakterpointene ud fra denne pointsum. Når du kører det, indtastes `60` og `45`."
   },
   "verzweigungenT4S3Hint0": {
     "markdown": "Formlen til at beregne den opnåede procentdel er: `(erreichte_punkte / maximale_punkte) * 100`"

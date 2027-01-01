@@ -12,6 +12,7 @@ import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import it.evadid.workbook.interactions.basic.{NumberInteraction, TextInteraction}
 import it.evadid.workbook.interactions.basic.TextInteraction.{ContentForLlmInteraction, LlmHelp, TextCheck}
 import it.evadid.workbook.interactions.programming.{ExercisePreviews, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingGraders}
+import it.evadid.vm.execution.ModuleInputs
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.vm.types.StringLiteral
 import it.evadid.workbook.abstractions.grading.GradingImportance.REQUIRED_TEST
@@ -93,7 +94,7 @@ case class CreatePrimmPythonWorkbook(edition: PrimmEdition) extends WorkbookFact
     val image = Option.when(subtask.image)(text(s"${s}Image")).toList
     val taskText = text(s"${s}Task") :: image
     subtask.answer match {
-      case PrimmAnswer.Instruction(runsProgram) => taskText ++ Option.when(runsProgram)(editor(sheet, id, sheet.program, None, Nil, Nil))
+      case PrimmAnswer.Instruction(runsProgram) => taskText ++ Option.when(runsProgram)(editor(sheet, id, sheet.program, None, Nil, Nil, sheet.lines))
       case PrimmAnswer.PredictedRun => taskText :+ PredictRunInteraction.withTextPrediction(ElementId(s"$id-run"), program(sheet.program), hints)
       case PrimmAnswer.Text => taskText :+ TextInteraction(ElementId(id), hintCards = hints)
       case PrimmAnswer.Number(value) =>
@@ -110,18 +111,19 @@ case class CreatePrimmPythonWorkbook(edition: PrimmEdition) extends WorkbookFact
         image :+ WorkbookContentChoiceInteraction.of(ElementId(id), task, List.tabulate(options)(index => key(s"${s}Option$index")), multiple = correct.size > 1,
           expected = Some(correct),
           explanations = explained.map(index => index -> key(s"${s}Explanation$index")).toMap, hintCards = hints)
-      case PrimmAnswer.Code(start, checks) => taskText :+ editor(sheet, id, start, Some(task), checks, hints)
+      case PrimmAnswer.Code(start, checks, lines) => taskText :+ editor(sheet, id, start, Some(task), checks, hints, lines)
     }
   }
 
   /** The embedded editor, starting from `start`; a task with an instruction offers the editor's AI hints for it beside
-    * the worksheet's hint cards `hints`, and `checks` as its tests. A drawing to recreate is also the task's sample
+    * the worksheet's hint cards `hints`, and `checks` as its tests; its runs read `lines`. A drawing to recreate is also the task's sample
     * solution for the hints. */
   private def editor(sheet: PrimmSheet, id: String, start: String, task: Option[LanguageMapContentId], checks: Seq[PrimmCheck],
-      hints: Seq[LanguageMapContentId]): ProgrammingExercise = {
+      hints: Seq[LanguageMapContentId], lines: Seq[String]): ProgrammingExercise = {
     val sampleSolution = checks.collectFirst { case PrimmCheck.Draws(solution) => program(solution) }
     val exercise = ProgrammingExercise(ElementId(id), program(start), ProgrammingEditorConfig.python, ProgrammingGraders(checks.map(grader(id, _)), hintTask = task,
-      sampleSolution = sampleSolution, hintCards = hints), task, previews = sheet.preview)
+      sampleSolution = sampleSolution, hintCards = hints), task, previews = sheet.preview,
+      inputs = ModuleInputs(lines = lines.toVector))
     // The line shows the drawing to recreate in its own colours rather than compared with the answer, and no drawing
     // where the start's would give away what is to be predicted; the editor shows what the answer draws.
     if sampleSolution.nonEmpty || sheet.predictsRun && start == sheet.program then
@@ -170,8 +172,9 @@ object CreatePrimmPythonWorkbook {
     ProgrammingState.fromRaw(code, Python).updateDependencies(_ ++ ProgrammingEditorConfig.python.allowedDependencies.toSet)
 
   /** A worksheet: its `program` stands beside the explanations of its parts (`helpers` of them), after the text
-    * `<stem>ProgramIntro` where `programIntro` says so. */
-  case class PrimmSheet(stem: String, program: String, helpers: Int, tasks: Seq[PrimmTask], programIntro: Boolean = false) {
+    * `<stem>ProgramIntro` where `programIntro` says so, and reads `lines` where a task runs it as it is. */
+  case class PrimmSheet(stem: String, program: String, helpers: Int, tasks: Seq[PrimmTask], programIntro: Boolean = false,
+      lines: Seq[String] = Nil) {
     /** Whether the sheet covers what its program does until it is predicted. */
     def predictsRun: Boolean = tasks.exists(_.subtasks.exists(_.answer == PrimmAnswer.PredictedRun))
 
@@ -209,8 +212,8 @@ object CreatePrimmPythonWorkbook {
       */
     case Choice(options: Int, correct: Seq[Int], explained: Set[Int])
     /** A programming task in the editor, starting from `start`, checked by `checks`; a task whose result is free (a
-      * "similar pattern", random dots) or needs input has none. */
-    case Code(start: String, checks: Seq[PrimmCheck] = Nil)
+      * "similar pattern", random dots) has none. Running the answer reads `lines`, which the task's text names. */
+    case Code(start: String, checks: Seq[PrimmCheck] = Nil, lines: Seq[String] = Nil)
   }
 
   object PrimmAnswer {

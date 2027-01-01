@@ -970,7 +970,9 @@
     "markdown": "- Der Code fragt die Benutzer*innen nach ...\n- Der Wert aus der Eingabe wird ...\n- Anschließend wird überprüft, ob ...\n- Ist dies nicht der Fall, wird überprüft, ob ...\n- Trifft das auch nicht zu, dann ...\n- ... wird ... ausgegeben."
   },
   "verzweigungenT1Title": "Den Code ausführen",
-  "verzweigungenT1S0Task": "Führe den Code aus.",
+  "verzweigungenT1S0Task": {
+    "markdown": "Führe den Code mit der Eingabe `Freitag` aus."
+  },
   "verzweigungenT1S1Task": "Vergleiche das Ergebnis mit deiner Vorhersage und erkläre, ob und warum deine Vorhersage korrekt war oder warum das Ergebnis abweicht.",
   "verzweigungenT2Title": "Den Code analysieren",
   "verzweigungenT2S0Task": {
@@ -1033,7 +1035,9 @@
   },
   "verzweigungenT2S6Hint0": "Überlege, wie viele Bedingungen in beiden Codes überprüft werden.",
   "verzweigungenT3Title": "Den Code verändern",
-  "verzweigungenT3S0Task": "Ergänze den Code um weitere Verzweigungen, so dass für jeden Wochentag eine eigene Ausgabe erscheint.",
+  "verzweigungenT3S0Task": {
+    "markdown": "Ergänze den Code um weitere Verzweigungen, so dass für jeden Wochentag eine eigene Ausgabe erscheint. Beim Ausführen wird `Montag` eingegeben."
+  },
   "verzweigungenT3S0Hint0": {
     "markdown": "Kopiere die `elif`-Anweisung und passe die Bedingung und die Ausgabe entsprechend an."
   },
@@ -1055,7 +1059,7 @@
     "markdown": "| Note | NP | ab Prozent |\n| --- | --- | --- |\n| sehr gut (1+) | 15 | 95 % |\n| sehr gut (1) | 14 | 90 % |\n| sehr gut (1-) | 13 | 85 % |\n| gut (2+) | 12 | 80 % |\n| gut (2) | 11 | 75 % |\n| gut (2-) | 10 | 70 % |\n| befriedigend (3+) | 9 | 65 % |\n| befriedigend (3) | 8 | 60 % |\n| befriedigend (3-) | 7 | 55 % |\n| ausreichend (4+) | 6 | 50 % |\n| ausreichend (4) | 5 | 45 % |\n| ausreichend (4-) | 4 | 40 % |\n| mangelhaft (5+) | 3 | 33 % |\n| mangelhaft (5) | 2 | 27 % |\n| mangelhaft (5-) | 1 | 20 % |\n| ungenügend (6) | 0 | < 20 % |"
   },
   "verzweigungenT4S0Task": {
-    "markdown": "Schreibe ein Programm, das eine Eingabe fordert, in der Notenpunkte eingegeben werden sollen (Zahlenwerte zwischen 0 und 15). Über die Ausgabe sollen diese Notenpunkte in den Namen der Note (z. B. \"befriedigend (plus), befriedigend, befriedigend (minus)\") umgewandelt werden. Nutze die Notentabelle als Hilfe. Tipp: Nutze die Funktion `int()`, um eine Eingabe aus der `input()`-Funktion in eine Zahl umzuwandeln, z. B. `notenpunkte = int(input(\"Notenpunkte: \"))`"
+    "markdown": "Schreibe ein Programm, das eine Eingabe fordert, in der Notenpunkte eingegeben werden sollen (Zahlenwerte zwischen 0 und 15). Über die Ausgabe sollen diese Notenpunkte in den Namen der Note (z. B. \"befriedigend (plus), befriedigend, befriedigend (minus)\") umgewandelt werden. Nutze die Notentabelle als Hilfe. Tipp: Nutze die Funktion `int()`, um eine Eingabe aus der `input()`-Funktion in eine Zahl umzuwandeln, z. B. `notenpunkte = int(input(\"Notenpunkte: \"))` Beim Ausführen wird `8` eingegeben; fragt dein Programm noch einmal, folgen `16` und `exit`."
   },
   "verzweigungenT4S1Task": "Passe den Code aus der vorherigen Aufgabe so an, dass sichergestellt wird, dass die Eingabe tatsächlich nur eine Zahl zwischen 0 und 15 ist. Lass ansonsten eine Fehlermeldung ausgeben.",
   "verzweigungenT4S1Hint0": "Nutze deine bisherigen Lösungen aus den vorherigen Arbeitsblättern und ergänze diese um eine Verzweigung.",
@@ -1069,7 +1073,7 @@
     "markdown": "Nutze das Schlüsselwort `break`, um die Schleife zu beenden, wenn die Nutzer*innen `exit` eingeben."
   },
   "verzweigungenT4S3Task": {
-    "markdown": "*Zusatzaufgabe:* Ergänze das Programm so, dass es zuerst eine Eingabe der maximal erreichbaren BE bzw. Punkte aus einer Klausur abfragt, dann die erreichten BE bzw. Punkte und anschließend anhand dieser Punktzahl die Notenpunkte berechnet."
+    "markdown": "*Zusatzaufgabe:* Ergänze das Programm so, dass es zuerst eine Eingabe der maximal erreichbaren BE bzw. Punkte aus einer Klausur abfragt, dann die erreichten BE bzw. Punkte und anschließend anhand dieser Punktzahl die Notenpunkte berechnet. Beim Ausführen werden `60` und `45` eingegeben."
   },
   "verzweigungenT4S3Hint0": {
     "markdown": "Die Formel zur Berechnung der erreichten Prozentzahl lautet: `(erreichte_punkte / maximale_punkte) * 100`"

@@ -167,16 +167,16 @@ object PrimmPythonCourse {
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.Reads("weekdays",
             "assert len({run_program(lines=[day])[\"output\"] for day in\n" +
-              "    [\"Montag\", \"Dienstag\", \"Mittwoch\", \"Donnerstag\", \"Freitag\", \"Samstag\", \"Sonntag\"]}) == 7"))), phrasing = false, hints = 2),
+              "    [\"Montag\", \"Dienstag\", \"Mittwoch\", \"Donnerstag\", \"Freitag\", \"Samstag\", \"Sonntag\"]}) == 7")), lines = Seq("Montag")), phrasing = false, hints = 2),
           PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 3))),
         PrimmTask(description = false, helpers = 1, Seq(
           PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.Reads("grades",
             "assert \"sehr gut\" in run_program(lines=[\"15\"])[\"output\"].lower()\n" +
               "assert \"befriedigend\" in run_program(lines=[\"8\"])[\"output\"].lower()\n" +
-              "assert \"mangelhaft\" in run_program(lines=[\"2\"])[\"output\"].lower()"))), phrasing = false, hints = 0),
-          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 1),
-          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 2),
-          PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 1)))))
+              "assert \"mangelhaft\" in run_program(lines=[\"2\"])[\"output\"].lower()")), lines = Seq("8", "16", "exit")), phrasing = false, hints = 0),
+          PrimmSubtask(PrimmAnswer.Code(program, lines = Seq("8", "16", "exit")), phrasing = false, hints = 1),
+          PrimmSubtask(PrimmAnswer.Code(program, lines = Seq("8", "16", "exit")), phrasing = false, hints = 2),
+          PrimmSubtask(PrimmAnswer.Code(program, lines = Seq("60", "45")), phrasing = false, hints = 1)))), lines = Seq("Freitag"))
     },
     {
       val program = "def berechne_preis(getraenk, menge):\n    if getraenk == \"wasser\":\n        preis = 1.00\n    elif getraenk == \"saft\":\n        preis = 1.50\n    elif getraenk == \"cola\":\n        preis = 2.00\n    else:\n        preis = 0\n\n    return preis * menge\n\nprint(berechne_preis(\"wasser\", 2))\nprint(berechne_preis(\"saft\", 1))\nprint(berechne_preis(\"cola\", 3))\n"

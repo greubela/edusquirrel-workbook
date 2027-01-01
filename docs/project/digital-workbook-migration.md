@@ -85,8 +85,9 @@ them. The optional per-task survey is the platform's study mode
 Programs: the course uses `print`, `input`, loops, `def`, lists, `random.randint` and turtle (`forward`, `left`/`right`,
 `penup`/`pendown`, `pencolor`, `pensize`, `goto`, `dot`, `speed`, `write`, `mainloop`). Not representable in
 `BeExpression` yet, hence unsupported: `mainloop`. `input` is the intrinsic `ReadLine` (Java `Scanner.nextLine`,
-Snap "ask and wait"); only graders give a run input lines (`run_program(lines=[…])`), other runs read none, and reading
-past the last line fails as in CPython. Turtle `write` is a
+Snap "ask and wait"); graders give a run input lines (`run_program(lines=[…])`), the learner's own runs read the
+exercise's (`ProgrammingExercise.inputs`), which the task text names, and reading past the last line fails as in
+CPython. Turtle `write` is a
 drawing command (`TurtleCommand.Write`, shown as text, not compared as geometry), list slices without a step are
 the list intrinsic `ListSlice`, and `xs.remove(v)` and `xs.pop()` are removals at a computed position. Task
 texts name line numbers and function names per language (`shift_character`/`shiftCharacter`); with Java or Snap

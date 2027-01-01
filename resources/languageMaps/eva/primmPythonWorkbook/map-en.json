@@ -970,7 +970,9 @@
     "markdown": "- The code asks the user for ...\n- The value entered is ...\n- Then it checks whether ...\n- If not, it checks whether ...\n- If that does not apply either, then ...\n- ... is output."
   },
   "verzweigungenT1Title": "Run the code",
-  "verzweigungenT1S0Task": "Run the code.",
+  "verzweigungenT1S0Task": {
+    "markdown": "Run the code with the input `Freitag`."
+  },
   "verzweigungenT1S1Task": "Compare the result with your prediction and explain whether and why your prediction was correct, or why the result differs.",
   "verzweigungenT2Title": "Analyse the code",
   "verzweigungenT2S0Task": {
@@ -1033,7 +1035,9 @@
   },
   "verzweigungenT2S6Hint0": "Think about how many conditions are checked in both programs.",
   "verzweigungenT3Title": "Change the code",
-  "verzweigungenT3S0Task": "Extend the code with further branches so that each day of the week has its own output.",
+  "verzweigungenT3S0Task": {
+    "markdown": "Extend the code with further branches so that each day of the week has its own output. When you run it, `Montag` is entered."
+  },
   "verzweigungenT3S0Hint0": {
     "markdown": "Copy the `elif` statement and change the condition and the output accordingly."
   },
@@ -1055,7 +1059,7 @@
     "markdown": "| Grade | Points | from percent |\n| --- | --- | --- |\n| very good (1+) | 15 | 95 % |\n| very good (1) | 14 | 90 % |\n| very good (1-) | 13 | 85 % |\n| good (2+) | 12 | 80 % |\n| good (2) | 11 | 75 % |\n| good (2-) | 10 | 70 % |\n| satisfactory (3+) | 9 | 65 % |\n| satisfactory (3) | 8 | 60 % |\n| satisfactory (3-) | 7 | 55 % |\n| sufficient (4+) | 6 | 50 % |\n| sufficient (4) | 5 | 45 % |\n| sufficient (4-) | 4 | 40 % |\n| poor (5+) | 3 | 33 % |\n| poor (5) | 2 | 27 % |\n| poor (5-) | 1 | 20 % |\n| insufficient (6) | 0 | < 20 % |"
   },
   "verzweigungenT4S0Task": {
-    "markdown": "Write a program that asks for an input in which grade points are to be entered (numbers between 0 and 15). The output is to convert these grade points into the name of the grade (e.g. \"satisfactory (plus), satisfactory, satisfactory (minus)\"). Use the table on the right as help. Tip: Use the function int() to convert an input from the input function into a number, e.g. `notenpunkte = int(input(\"Notenpunkte: \"))`"
+    "markdown": "Write a program that asks for an input in which grade points are to be entered (numbers between 0 and 15). The output is to convert these grade points into the name of the grade (e.g. \"satisfactory (plus), satisfactory, satisfactory (minus)\"). Use the table on the right as help. Tip: Use the function int() to convert an input from the input function into a number, e.g. `notenpunkte = int(input(\"Notenpunkte: \"))` When you run it, `8` is entered; if your program asks again, `16` and `exit` follow."
   },
   "verzweigungenT4S1Task": "Adapt the code from the previous task to make sure that the input really is only a number between 0 and 15. Otherwise, output an error message.",
   "verzweigungenT4S1Hint0": "Use your solutions from the previous worksheets and add a branch to them.",
@@ -1069,7 +1073,7 @@
     "markdown": "Use the keyword `break` to end the loop when the users enter `exit`."
   },
   "verzweigungenT4S3Task": {
-    "markdown": "*Extra task:* Extend the program so that it first asks for the maximum achievable points of an exam, then the points achieved, and then calculates the grade points from this score."
+    "markdown": "*Extra task:* Extend the program so that it first asks for the maximum achievable points of an exam, then the points achieved, and then calculates the grade points from this score. When you run it, `60` and `45` are entered."
   },
   "verzweigungenT4S3Hint0": {
     "markdown": "The formula for the percentage reached is: `(erreichte_punkte / maximale_punkte) * 100`"
