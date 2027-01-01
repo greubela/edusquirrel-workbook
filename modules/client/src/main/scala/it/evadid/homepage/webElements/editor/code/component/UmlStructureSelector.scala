@@ -1,19 +1,16 @@
 package it.evadid.homepage.webElements.editor.code.component
 
+import it.evadid.core.datastructures.graph.{ArrowType, ElkEdge, ElkPort, LayeredLayout}
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.core.datastructures.language.LanguageMapContentId
 
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 import com.raquo.laminar.api.L.*
-import com.raquo.airstream.ownership.{Owner, Subscription}
 import com.raquo.laminar.codecs.StringAsIsCodec
-import it.evadid.homepage.webElements.basic.ElementSize
 import org.scalajs.dom
-import scala.scalajs.js
-import java.util.UUID
 import it.evadid.homepage.webElements.HtmlAppElement
-import it.evadid.homepage.webElements.basic.UiIcon
+import it.evadid.homepage.webElements.basic.{GraphPane, UiIcon}
 import it.evadid.homepage.webElements.editor.code.eva.program.ProgramRunState
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.uml.*
@@ -56,76 +53,19 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
     /** What a click or right click on a program class opens its menu with (the live mode), instead of choosing entries. */
     menu: Option[Observer[(UmlClass, dom.MouseEvent)]] = None) extends HtmlAppElement {
 
-  import UmlRelationLayout.*
+  import UmlStructureSelector.*
 
-  private val root = Var(Option.empty[dom.Element])
-  private val boxes = Var(Map.empty[String, Box])
-  private val markerId = s"uml-${UUID.randomUUID()}"
-
-  /** Box positions in the row's content coordinates, which the arrows share however far the row is scrolled. An
-    * unknown box of a name the diagram also has (`turtle.spin` next to the library `turtle`) does not move its arrows.
+  /** The boxes of the diagram's classes, then of the unknown ones. A class whose origin changes (an edited library copy
+    * becomes the program's own) gets a new one.
     */
-  private def measure(): Unit = root.now().foreach { parent =>
-    val viewport = parent.getBoundingClientRect()
-    val originLeft = viewport.left + parent.clientLeft - parent.scrollLeft
-    val originTop = viewport.top + parent.clientTop - parent.scrollTop
-    val nodes = parent.querySelectorAll(".uml-class")
-    val next = (0 until nodes.length).map { index =>
-      val node = nodes(index).asInstanceOf[dom.Element]
-      val rect = node.getBoundingClientRect()
-      node.getAttribute("data-uml-class") -> Box(rect.left - originLeft, rect.top - originTop, rect.width, rect.height)
-    }.distinctBy(_._1).toMap
-    if next != boxes.now() then boxes.set(next)
-  }
+  private val boxes: Signal[Seq[GraphPane.Box]] =
+    diagram.map(_.classes).combineWith(unknown.map(_.diagram.classes)).map(_ ++ _).split(umlClass => (umlClass.name, umlClass.origin)) { (key, _, umlClass) =>
+      val id = boxId(key._1, key._2)
+      GraphPane.Box(id, renderClass(umlClass, key._2), UmlRelation.Kind.values.toSeq.map(port(id, _)))
+    }
 
-  private def watch(node: dom.Element, owner: Owner): Unit = {
-    ElementSize.observe(owner, node)(() => measure())
-    measure()
-  }
-
-  private def relationships: SvgElement = svg.svg(svg.cls := "uml-relationships",
-    svg.defs(
-      svg.marker(svg.idAttr := s"$markerId-triangle", svg.viewBox := "0 0 12 12", svg.refX := "12", svg.refY := "6",
-        svg.markerWidth := "12", svg.markerHeight := "12", svg.orient := "auto",
-        svg.path(svg.d := "M 0 0 L 12 6 L 0 12 Z", svg.cls := "uml-relation-head uml-relation-head--hollow")),
-      svg.marker(svg.idAttr := s"$markerId-open", svg.viewBox := "0 0 12 12", svg.refX := "12", svg.refY := "6",
-        svg.markerWidth := "12", svg.markerHeight := "12", svg.orient := "auto",
-        svg.path(svg.d := "M 0 1 L 12 6 L 0 11", svg.cls := "uml-relation-head"))),
-    svg.g(children <-- diagram.combineWith(boxes.signal).map { (model, measured) =>
-      model.relations.flatMap { relation =>
-        for {
-          from <- measured.get(relation.from)
-          to <- measured.get(relation.to)
-          arrow <- route(relation, from, to)
-        } yield {
-          val head = relation.kind match {
-            case UmlRelation.Kind.Inheritance | UmlRelation.Kind.Realization => "triangle"
-            case _ => "open"
-          }
-          svg.g(svg.cls := s"uml-relation uml-relation--${relation.kind.toString.toLowerCase}",
-            svg.path(svg.d := arrow.path, svg.markerEnd := s"url(#$markerId-$head)"),
-            Option.when(relation.kind == UmlRelation.Kind.Association)(svg.text(
-              svg.x := arrow.labelX.toString, svg.y := arrow.labelY.toString,
-              relation.role.getOrElse("") + (if relation.many then " *" else ""))))
-        }
-      }
-    }))
-
-  override def getDomElement(): Element = div(
-    cls := "uml-structure-selector",
-    onMountCallback { context => root.set(Some(context.thisNode.ref)); watch(context.thisNode.ref, context.owner) },
-    onUnmountCallback(_ => {
-      root.set(None);
-      boxes.set(Map.empty)
-    }),
-    relationships,
-    // A class whose origin changes (an edited library copy becomes the program's own) gets a new box.
-    children <-- diagram.map(_.classes).split(umlClass => (umlClass.name, umlClass.origin))((key, _, umlClass) =>
-      renderClass(umlClass, key._2)),
-    div(cls := "uml-unknown-classes",
-      cls("uml-unknown-classes--pending") <-- unknown.map(_.pending),
-      aria.busy <-- unknown.map(_.pending),
-      children <-- unknown.map(_.diagram.classes).split(_.name)((_, _, umlClass) => renderClass(umlClass, UmlClassOrigin.Unknown))),
+  override def getDomElement(): Element = div(cls := "uml-structure-selector",
+    GraphPane(boxes, diagram.combineWith(unknown.map(_.diagram)).map(lines(_, _)), layout).getDomElement(),
     trailing)
 
   private def renderClass(umlClass: Signal[UmlClass], origin: UmlClassOrigin): Element = {
@@ -136,11 +76,10 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
       cls := "uml-class",
       cls("uml-class--collapsed") <-- collapsed.signal,
       dataAttr("uml-class") <-- umlClass.map(_.name),
-      onMountCallback(context => watch(context.thisNode.ref, context.owner)),
       origin match {
         case UmlClassOrigin.Program(_) => emptyMod
         case UmlClassOrigin.Library(_) => cls := "uml-class--library"
-        case UmlClassOrigin.Unknown => cls := "uml-class--unknown"
+        case UmlClassOrigin.Unknown => Seq(cls := "uml-class--unknown", cls("uml-class--pending") <-- unknown.map(_.pending), aria.busy <-- unknown.map(_.pending))
       },
       cls("uml-class--selected") <-- umlClass.map(_.key).combineWith(selection).map((key, chosen) => chosen.contains(key)),
       texts.fold(emptyMod)((_, hint) => title <-- hint),
@@ -250,6 +189,37 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
 }
 
 object UmlStructureSelector {
+  private val layout = LayeredLayout(gap = 42, headRoom = 30, trackGap = 12)
+
+  /** Classes of one name have a box each, by their origin: in several modules, or unknown beside the library's (`turtle.spin`). */
+  private def boxId(className: String, origin: UmlClassOrigin): String =
+    (className +: origin.productPrefix +: origin.definingModule.map(_.name).toSeq).mkString(":")
+
+  /** Where the arrows of a kind leave a box: together. */
+  private def port(box: String, kind: UmlRelation.Kind): ElkPort = ElkPort(s"$box:$kind")
+
+  /** The arrows between classes, a relation's name meaning the first of that name, the `unknown` ones last: subclasses
+    * hang below their superclass, and several attributes of one class share an arrow.
+    */
+  private def lines(diagram: UmlClassDiagram, unknown: UmlClassDiagram): Seq[GraphPane.Line] = {
+    val boxOf = (diagram.classes ++ unknown.classes).reverse.map(umlClass => umlClass.name -> boxId(umlClass.name, umlClass.origin)).toMap
+    val parallel = diagram.relations.groupBy(relation => (relation.from, relation.to, relation.kind))
+    for {
+      ends@(fromName, toName, kind) <- diagram.relations.map(relation => (relation.from, relation.to, relation.kind)).distinct
+      from <- boxOf.get(fromName)
+      to <- boxOf.get(toName)
+    } yield {
+      val id = s"$from:$kind:$to"
+      kind match {
+        case UmlRelation.Kind.Inheritance => GraphPane.Line(ElkEdge(id, port(to, kind).id, from), ArrowType.UmlInheritance)
+        case UmlRelation.Kind.Realization => GraphPane.Line(ElkEdge(id, port(to, kind).id, from), ArrowType.UmlRealization)
+        case UmlRelation.Kind.Association =>
+          val roles = parallel(ends).flatMap(relation => relation.role.map(_ + (if relation.many then " *" else "")))
+          GraphPane.Line(ElkEdge(id, port(from, kind).id, to), ArrowType.UmlAssociation, Option.when(roles.nonEmpty)(roles.mkString(", ")))
+      }
+    }
+  }
+
   /** The «unknown» boxes of what a program implies but nothing defines, apart from its own and its libraries' classes;
     * `pending` while the analysis that finds them runs, the boxes then being the last analysis's.
     */

@@ -11,7 +11,7 @@ Tasks themselves are task boxes (containers), not text boxes.
 **Nothing stands loose in a section.** Every text, picture and task stands in a box with a heading, also the
 introduction at the start of a section. Where the content suggests no heading of its own, a generic one will do
 ([`SharedHeadings`](../../modules/core/shared/src/main/scala/it/evadid/workbook/content/SharedHeadings.scala), e.g.
-"Darum geht es" for an introduction, "Das weißt du jetzt" for a section's closing text).
+"Darum geht es" for an introduction, "Das weißt du jetzt" for a section's closing text). `WorkbookDefinitionsSpec` checks it for every workbook.
 
 - **A text or picture between boxes** goes into the task box it leads to. One that leads to a text box shares a box
   with it: an `ExerciseContainer` with a heading, which without an answer has no number and is no task. One that

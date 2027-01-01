@@ -14,6 +14,8 @@ import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElement
   */
 case class MailboxInteraction(elementId: ElementId, mails: Seq[Mail], account: String, allowCompose: Boolean = false,
     imageDirectory: Option[String] = None) extends WorkbookInteractionElement[MailboxFormat.type] {
+  Mailbox.validateMails(mails)
+
   /** The language-map texts of its mails. */
   override def shownContents: Seq[WorkbookContent] = mails.flatMap(mail => Seq(mail.senderName, mail.subject, mail.body))
     .collect { case MailText.Entry(id) => WorkbookContent(id) }
@@ -22,10 +24,13 @@ case class MailboxInteraction(elementId: ElementId, mails: Seq[Mail], account: S
   override lazy val childrenOfThisElement: Seq[WorkbookElement] = Nil
   override val defaultValue = MailboxState.initial(mails)
 
-  override def validateState(state: MailboxState): Unit = state.validate()
+  /** The mailbox as `state` leaves it. */
+  def mailbox(state: MailboxState): Mailbox = Mailbox(mails, state)
+
+  override def validateState(state: MailboxState): Unit = mailbox(state).validate()
 
   override val gradingElements: Seq[WorkbookInteractionGrader[InteractionStateType, GradingInfoType]] =
-    if (mails.exists(_.expectedFolder.isDefined)) List(MailSortingGrader(), MailLinkCheckGrader()) else Nil
+    Some(mails.filter(_.expectedFolder.isDefined)).filter(_.nonEmpty).toSeq.flatMap(sorted => Seq(MailSortingGrader(sorted), MailLinkCheckGrader()))
 
   /** The answer of the sorting exercise: each folder mails are expected in, in the mailbox's order, with the mails
     * expected there in their order.
@@ -34,10 +39,12 @@ case class MailboxInteraction(elementId: ElementId, mails: Seq[Mail], account: S
     MailFolder.values.toSeq.map(folder => folder -> mails.filter(_.expectedFolder.contains(folder))).filter(_._2.nonEmpty)
 
   /** Indices of the exercise messages lying in a wrong folder; unsorted messages are no mistakes. */
-  override def wrongParts(state: MailboxState): Set[Int] = mails.zipWithIndex.collect {
-    case (mail, index) if mail.expectedFolder.exists(expected =>
-      !Set(expected, MailFolder.INBOX).contains(state.folderOf(mail.id))) => index
-  }.toSet
+  override def wrongParts(state: MailboxState): Set[Int] = {
+    val folderOf = mailbox(state).folderOf
+    mails.zipWithIndex.collect {
+      case (mail, index) if mail.expectedFolder.exists(expected => !Set(expected, MailFolder.INBOX).contains(folderOf(mail.id))) => index
+    }.toSet
+  }
 }
 
 object MailboxInteraction {

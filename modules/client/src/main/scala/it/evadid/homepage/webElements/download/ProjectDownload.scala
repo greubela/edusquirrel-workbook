@@ -15,7 +15,7 @@ import java.time.Instant
 
 /**
   * Saves programs from the editors in a form the student can open elsewhere, written by the Layer 0 API
-  * ([[ProgrammingStateConverter.toBytes]]) in the language's format ([[LanguageProfile.download]]). The download is injectable so the flow can be tested without a real download.
+  * ([[ProgrammingStateConverter.downloaded]]) in the language's format ([[LanguageProfile.download]]). The download is injectable so the flow can be tested without a real download.
   */
 object ProjectDownload {
   /** The project format of a download in `language` named `title`, if `language` has one. */
@@ -32,7 +32,7 @@ object ProjectDownload {
       downloader: DownloadTo = DownloadToDisc.instance, now: () => Instant = () => Instant.now()): Either[MessageText, String] =
     format(language, title).toRight(Messages("DownloadUnsupported", Messages.code(language.name)))
       .flatMap { format =>
-        ProgrammingStateConverter.toBytes(state, format, modified = now()) match {
+        ProgrammingStateConverter.downloaded(state, language, format, now()) match {
           case PipelineResult.Succeeded(bytes, _) =>
             val fileName = s"${InfoUtil.fileNameSafe(title)}.${format.fileExtension}"
             downloader.downloadFile(fileName, bytes, format.mediaType)

@@ -108,7 +108,7 @@
 @media (pointer: coarse) {
     .eva-editor__project { min-height: 44px; }
 }
-.eva-editor__project :is(.answer-history, .eva-editor__import, .eva-editor__download) { display: contents; }
+.eva-editor__project :is(.answer-history, .eva-editor__import) { display: contents; }
 .eva-editor__project button:is(*, :hover, :focus) {
     min-width: 0;
     min-height: 0;
@@ -211,7 +211,6 @@
 .eva-state-dialog__actions button:hover:not(:disabled),
 .eva-state-dialog__actions button:focus-visible { background: var(--color-surface-muted); }
 .eva-state-dialog__actions button:disabled { cursor: default; opacity: 0.6; }
-.eva-editor__download { display: contents; }
 
 .eva-editor__content,
 .be-program-snap-renderer {
@@ -614,11 +613,11 @@ td:has(> .number-reading) { position: relative; }
     min-width: 0;
     margin: 0;
 }
-/* UML Mode's class diagram fills the editor panel, which scrolls: the classes side by side, wrapping into rows, with
-   their full height; relationships run between them. */
-.structure-editor__uml { flex: 1; min-width: 0; min-height: 0; overflow: auto; padding: var(--space-md); background: var(--editor-code-surface); }
+/* UML Mode's class diagram fills the editor panel, which scrolls; its classes have their full height. The
+   scrollbar's place is kept, since the diagram's height depends on its width. */
+.structure-editor__uml { flex: 1; min-width: 0; min-height: 0; overflow: auto; scrollbar-gutter: stable; padding: var(--space-md); background: var(--editor-code-surface); }
 .class-diagram { display: grid; align-content: start; gap: var(--space-sm); min-width: 0; }
-.class-diagram .uml-structure-selector { flex-wrap: wrap; overflow: visible; padding: var(--space-xs) 0; }
+.class-diagram .uml-structure-selector { padding: var(--space-xs) 0; }
 .class-diagram :is(.uml-class--library, .uml-class--unknown) .uml-class__compartment { max-height: none; overflow-y: visible; }
 .eva-side-tab p { margin: 0; color: var(--editor-muted); }
 /* The program output tab gives its console the side panel's remaining height. */

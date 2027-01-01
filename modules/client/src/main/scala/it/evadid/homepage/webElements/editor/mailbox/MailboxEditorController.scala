@@ -20,33 +20,38 @@ object MailNotice {
   val all: Seq[MailNotice] = Seq(Simulation, LinkSimulated, AttachmentSimulated, SentLocally) ++ MailDraftError.values.map(DraftRejected(_))
 }
 
-/** UI decisions are independent of DOM, fullscreen and synchronization services. Every learner action on a message
-  * becomes a [[MailboxEvent]] of the bound state; folder, selection, draft and notices are transient view state.
+/** UI decisions are independent of DOM, fullscreen and synchronization services. Every learner action on a mail
+  * changes the bound answer as the [[Mailbox]] of `taskMails` does; folder, selection, draft and notices are transient view state.
   */
-class MailboxEditorController(val state: Var[MailboxState], val allowCompose: Boolean, now: () => Instant = () => Instant.now(),
-    hoverDwellMillis: Int = HoveredOverLinkInMailEvent.checkMillis) {
-  val folder = Var(MailFolder.INBOX)
+class MailboxEditorController(val state: Var[MailboxState], taskMails: Seq[Mail], val allowCompose: Boolean, now: () => Instant = () => Instant.now(),
+    hoverDwellMillis: Int = MailLink.checkMillis) {
+  /** The mailbox as the answer leaves it. */
+  val mailbox: Signal[Mailbox] = state.signal.map(Mailbox(taskMails, _))
+
+  def mailboxNow: Mailbox = Mailbox(taskMails, state.now())
+
+  val folder = Var(mailboxNow.openingFolder)
   val selection = Var(Option.empty[String])
   val draft = Var(Option.empty[MailDraft])
   val notice = Var(MailNotice.Simulation)
   val hoverUrl = Var("")
-  /** The link the pointer or focus rests on, as the event it becomes once it has rested there long enough. */
-  private val pendingHover = Var(Option.empty[HoveredOverLinkInMailEvent])
-  /** Hovers that lasted `hoverDwellMillis` without a click ([[HoveredOverLinkInMailEvent.checkMillis]]); the editor
+  /** The link the pointer or focus rests on, checked once it has rested there long enough. */
+  private val pendingHover = Var(Option.empty[MailLink])
+  /** Hovers that lasted `hoverDwellMillis` without a click ([[MailLink.checkMillis]]); the editor
     * records them while it is mounted.
     */
-  val completedHovers: EventStream[HoveredOverLinkInMailEvent] =
+  val completedHovers: EventStream[MailLink] =
     pendingHover.signal.changes.debounce(hoverDwellMillis).collect { case Some(hover) => hover }
 
-  private def selectedIn(state: MailboxState, folder: MailFolder, id: Option[String]): Option[Mail] =
-    state.mailsIn(folder).find(m => id.contains(m.id))
+  private def selectedIn(mailbox: Mailbox, folder: MailFolder, id: Option[String]): Option[Mail] =
+    mailbox.mailsIn(folder).find(m => id.contains(m.id))
 
-  val mails: Signal[Seq[Mail]] = state.signal.combineWith(folder.signal).map((s, f) => s.mailsIn(f))
-  val selected: Signal[Option[Mail]] = state.signal.combineWith(folder.signal, selection.signal).map(selectedIn)
+  val mails: Signal[Seq[Mail]] = mailbox.combineWith(folder.signal).map((m, f) => m.mailsIn(f))
+  val selected: Signal[Option[Mail]] = mailbox.combineWith(folder.signal, selection.signal).map(selectedIn)
 
-  def selectedNow: Option[Mail] = selectedIn(state.now(), folder.now(), selection.now())
+  def selectedNow: Option[Mail] = selectedIn(mailboxNow, folder.now(), selection.now())
 
-  private def record(event: Instant => MailboxEvent): Unit = state.update(_.withEvent(event(now())))
+  private def change(by: Mailbox => Mailbox): Unit = state.update(answer => by(Mailbox(taskMails, answer)).state)
 
   private def clearHover(): Unit = {
     hoverUrl.set("");
@@ -59,42 +64,42 @@ class MailboxEditorController(val state: Var[MailboxState], val allowCompose: Bo
     clearHover()
   }
 
-  /** Opens a message of the current folder ([[MailboxState.opened]]). */
-  def selectMail(id: String): Unit = state.now().mailsIn(folder.now()).find(_.id == id).foreach { mail =>
-    val shown = selection.now().contains(id)
-    state.update(_.opened(mail.id, shown, now()))
+  /** Opens a mail of the current folder ([[Mailbox.opened]]). */
+  def selectMail(id: String): Unit = mailboxNow.mailsIn(folder.now()).find(_.id == id).foreach { mail =>
+    change(_.opened(mail.id))
     selection.set(Some(id));
     clearHover()
   }
 
   def moveSelected(target: MailFolder): Unit = selectedNow.foreach { m =>
-    record(MoveMailEvent(m.id, target, _)); selection.set(None); clearHover()
+    change(_.moved(m.id, target)); selection.set(None); clearHover()
   }
 
-  def unread(): Unit = selectedNow.foreach(m => record(MarkMailUnreadEvent(m.id, _)))
+  def unread(): Unit = selectedNow.foreach(m => change(_.markedUnread(m.id)))
 
-  /** Shows the link's destination and starts or continues its check ([[HoveredOverLinkInMailEvent.pointingAt]]). */
+  /** Shows the link's destination and starts its check, or continues it while the same link stays pointed at or
+    * focused. */
   def pointAtLink(mail: Mail, destination: String): Unit = {
     hoverUrl.set(destination)
-    val hover = HoveredOverLinkInMailEvent.pointingAt(pendingHover.now(), mail.id, destination, now())
-    if (!pendingHover.now().contains(hover)) pendingHover.set(Some(hover))
+    val link = MailLink(mail.id, destination)
+    if (!pendingHover.now().contains(link)) pendingHover.set(Some(link))
   }
 
   def leaveLink(): Unit = clearHover()
 
-  def recordHover(hover: HoveredOverLinkInMailEvent): Unit = state.update(_.withEvent(hover))
+  def recordHover(link: MailLink): Unit = change(_.linkChecked(link))
 
   /** A click ends a pending hover unrecorded: pointing at a link on the way to clicking it is no check. */
   def followLink(mail: Mail, destination: String): Unit = {
     pendingHover.set(None);
     hoverUrl.set(destination);
     notice.set(MailNotice.LinkSimulated)
-    record(ClickedOnLinkInMailEvent(mail.id, destination, _))
+    change(_.linkFollowed(MailLink(mail.id, destination)))
   }
 
-  def openAttachment(mail: Mail, attachment: String): Unit = {
+  def openAttachment(mail: Mail): Unit = {
     notice.set(MailNotice.AttachmentSimulated);
-    record(OpenedAttachmentEvent(mail.id, attachment, _))
+    change(_.attachmentOpened(mail.id))
   }
 
   def beginDraft(value: MailDraft): Unit = if (allowCompose) {
@@ -109,10 +114,10 @@ class MailboxEditorController(val state: Var[MailboxState], val allowCompose: Bo
 
   def send(id: String, account: String): Boolean =
     if (!allowCompose) false
-    else draft.now().exists(d => state.now().send(d, id, account, now()) match {
+    else draft.now().exists(d => mailboxNow.send(d, id, account, now()) match {
       case Left(error) => notice.set(MailNotice.DraftRejected(error)); false
       case Right(updated) =>
-        state.set(updated);
+        state.set(updated.state);
         draft.set(None);
         folder.set(MailFolder.SENT)
         selection.set(Some(id));

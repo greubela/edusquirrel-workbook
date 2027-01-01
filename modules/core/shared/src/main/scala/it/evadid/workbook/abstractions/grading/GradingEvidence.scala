@@ -12,10 +12,13 @@ import it.evadid.workbook.history.{InteractionHistory, InteractionState}
   * ([[WorkbookInteractionGrader.annotators]]).
   */
 final case class GradingEvidence[T](answers: Seq[InteractionState[T]], annotations: Option[AnnotationReader[T]] = None) {
-  /** Whether `graded` or a recorded answer satisfies `condition`: the graded answer counts as recorded, also when it is
-    * graded without its history (a review of a submitted answer alone).
+  /** `graded` and the recorded answers: the graded answer counts as recorded, also when it is graded without its history
+    * (a review of a submitted answer alone).
     */
-  def exists(graded: T, condition: T => Boolean): Boolean = condition(graded) || answers.exists(answer => condition(answer.value))
+  def answersWith(graded: T): Seq[T] = graded +: answers.map(_.value)
+
+  /** Whether one of [[answersWith]] `graded` satisfies `condition`. */
+  def exists(graded: T, condition: T => Boolean): Boolean = answersWith(graded).exists(condition)
 }
 
 object GradingEvidence {

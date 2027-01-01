@@ -11,7 +11,7 @@ import it.evadid.vm.execution.python.PythonConsoleProgram
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, ExecutionWorker, FeedbackRunningBehavior}
 import it.evadid.workbook.abstractions.annotation.WorkbookInteractionAnnotator
 import it.evadid.workbook.abstractions.feedback.FeedbackRun
-import it.evadid.vm.execution.{ExecutionOutcome, ProgramEngine, ProgramEntry, ProgramLogEntry, ProgramLogEvent, ProgramRecording, ProgramRunRecord, ProgramRunRequest, RunnableProgram}
+import it.evadid.vm.execution.{ExecutionOutcome, ProgramEngine, ProgramLogEntry, ProgramLogEvent, ProgramRecording, ProgramRunRecord, ProgramRunRequest, RunnableProgram}
 import it.evadid.vm.state.ProgrammingState
 
 import scala.concurrent.{ExecutionContext, Future}
@@ -27,21 +27,17 @@ object ProgramTraceAnnotator {
 
   private[programming] val onlyPythonSteps = Messages("RunOnlyPythonSteps")
   private[programming] val noObservations = Messages("RunNoObservations")
-  private[programming] val noCalls = Messages("RunNoCalls")
 
   /** Why Pyodide cannot run `run` of `state`, none where it can: states only of Python as written, whose lines are the
-    * student's ([[RunnableProgram.runsAsWritten]]); no observations ([[ProgramRunRequest.observe]]); no call of a single function;
+    * student's ([[RunnableProgram.runsAsWritten]]); no observations ([[ProgramRunRequest.observe]]);
     * no program without the inputs it needs ([[it.evadid.vm.execution.ModuleInputs.missing]]), which the static run
     * refuses as well.
     */
   def unsupported(state: ProgrammingState, run: ProgramRunRequest): Option[MessageText] =
     if run.recording != ProgramRecording.Log && !RunnableProgram.runsAsWritten(state) then Some(onlyPythonSteps)
     else if run.observe then Some(noObservations)
-    else run.entry match {
-      case _: ProgramEntry.Call => Some(noCalls)
-      case _ => RunnableProgram.of(state, run.entry).expression.toOption.flatMap(program => run.inputs.missing(program.expression))
-        .map(MessageText.Untranslated(_))
-    }
+    else RunnableProgram.of(state, run.entry).expression.toOption.flatMap(program => run.inputs.missing(program.expression))
+      .map(MessageText.Untranslated(_))
 
   /** A Pyodide run where no worker of its own is available, a failure of the execution itself. */
   private[programming] def noWorker: FeedbackRun[ProgramRunRecord] = FeedbackRun(Future.failed(SerializedException.failed(FailureCause.Unavailable,

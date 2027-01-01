@@ -20,17 +20,19 @@
     /* The outline of what is implied: the warning border, a little stronger so that its dashes read. */
     --uml-implied-line: color-mix(in srgb, var(--uml-implied) 75%, var(--uml-implied-ink));
 
-    /* All classes in one row; the row scrolls when it is wider than the editor. */
     display: flex;
-    flex-wrap: nowrap;
+    flex-direction: column;
     align-items: flex-start;
-    overflow-x: auto;
     gap: var(--space-xl);
-    padding: var(--space-sm) var(--space-md);
+    color: var(--uml-ink);
 }
 
-.uml-structure-selector > * {
-    flex: none;
+.uml-structure-selector .graph-pane {
+    align-self: stretch;
+}
+
+.uml-structure-selector .graph-line {
+    font: var(--font-size-code) var(--font-family-code);
 }
 
 .uml-class {
@@ -223,7 +225,6 @@
     text-align: left;
 }
 .structure-editor .uml-structure-selector .uml-class__unused:hover { background: var(--uml-hover); }
-.uml-add-class { align-self: center; }
 
 .uml-class__stereotype {
     font-size: var(--font-size-smaller);
@@ -292,20 +293,12 @@
     background: color-mix(in srgb, var(--uml-implied) 35%, transparent);
 }
 
-/* The unknown boxes are their own diagram input, laid out with the other boxes; while the analysis that finds them
-   runs, the last ones fade. */
-.uml-unknown-classes {
-    display: contents;
-}
-
-.uml-unknown-classes > .uml-class {
-    flex: none;
-    position: relative;
-    z-index: 1;
+/* While the analysis that finds the unknown classes runs, the last ones fade. */
+.uml-class--unknown {
     transition: opacity 0.2s ease;
 }
 
-.uml-unknown-classes--pending > .uml-class--unknown {
+.uml-class--pending {
     opacity: 0.55;
     cursor: progress;
 }
@@ -324,15 +317,6 @@
 .uml-structure-selector .uml-entry--readonly:hover {
     background: transparent;
 }
-
-/* Relationship geometry follows measured boxes; presentation stays in CSS. */
-.uml-structure-selector { position: relative; gap: var(--space-2xl); }
-.uml-structure-selector > .uml-class { position: relative; z-index: 1; }
-.uml-relationships { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; color: var(--uml-ink); }
-.uml-relation path, .uml-relation-head { fill: none; stroke: currentColor; stroke-width: var(--plot-stroke-width); }
-.uml-relation--realization path { stroke-dasharray: 6 4; }
-.uml-relation-head--hollow { fill: var(--uml-surface); }
-.uml-relation text { fill: currentColor; font: var(--font-size-code) var(--font-family-code); }
 
 /* A note on an entry, e.g. what switching languages changes there; its title holds the text. */
 /* The note has the box of a main's flag: its padding and icon size. */

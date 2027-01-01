@@ -49,6 +49,7 @@
   "s3Observe": {
     "markdown": "**Beskriv** kort, hvad du kan iagttage på de to figurer ovenfor."
   },
+  "s3CompareTitle": "Ansigter sammenlignet",
   "s3Compare": {
     "markdown": "Nu har vi værdier, der kan sammenlignes med hinanden. For eksempel burde en person A og en person B være forskellige personer, hvis værdier som afstanden mellem øjnene og næsens størrelse er meget forskellige. Ligeledes burde punktgitre, der hører sammen, ligne hinanden.\n\nNu vil vi se nærmere på, hvordan man ved hjælp af sådanne værdier kan tilordne ansigter til hinanden. Til det skal disse værdier sammenlignes."
   },
@@ -60,7 +61,7 @@
   },
   "s3CountTitle": "Genkende personer",
   "s3Count": {
-    "markdown": "**Overvej**, hvilke områder af figuren der hører til forskellige personer, og **besvar** spørgsmålet: „Hvor mange forskellige personer hører ansigterne (punkterne) til?“"
+    "markdown": "**Markér** med farver de områder, der hører til forskellige personer, og **besvar** med antallet af grupper spørgsmålet: „Hvor mange forskellige personer hører ansigterne (punkterne) til?“"
   },
   "s3NewPoint": {
     "markdown": "Nu har vi et nyt punkt (sort), som skal tilordnes en af disse klynger (grupper)."
@@ -137,15 +138,17 @@
   "tie": "uafgjort",
   "notUnique": "ikke entydig",
   "s5UniqueTitle": "Valg af k",
+  "s5Steps": "Naboer trin for trin",
   "s5Unique": {
-    "markdown": "Hvad har du lagt mærke til med hensyn til valget af en værdi for k og tilordningens entydighed? **Beskriv** kort dine tanker."
+    "markdown": "**Prøv** forskellige værdier for k i billedet. Hvad lægger du mærke til med hensyn til valget af en værdi for k og tilordningens entydighed? **Beskriv** kort dine tanker."
   },
   "s5TieTitle": "Uafgjort",
   "s5Tie": {
     "markdown": "Ud over valget af værdien k må vi som udviklere også beslutte, hvad vi gør, hvis der er flere hyppigste farver. **Udarbejd** et eller flere forslag til, hvordan man alligevel kan foretage en tilordning, og **begrund** dem kort."
   },
+  "s5OutlookTitle": "Hvor pålidelig er metoden?",
   "s5Outlook": {
-    "markdown": "k-nærmeste-naboer-algoritmen virkede her korrekt i ca. 9 ud af 10 tilfælde. Der findes også mere komplicerede metoder, som for eksempel bygger på deep learning. De virker bedre, men på grund af variationen i ansigtsbillederne, mulig skævhed i data og ansigters lighed virker ingen metode altid perfekt. Desuden begrænses metodernes succes af de mange krav, en ansigtsdatabase skal opfylde, for at en korrekt tilordning overhovedet kan finde sted."
+    "markdown": "Lad os antage, at k-nærmeste-naboer-algoritmen tilordner ansigter korrekt i ca. 9 ud af 10 tilfælde. Så er omkring hver tiende tilordning stadig forkert. Der findes også mere komplicerede metoder, som for eksempel bygger på deep learning. De virker bedre, men på grund af variationen i ansigtsbillederne, mulig skævhed i data og ansigters lighed virker ingen metode altid perfekt. Desuden begrænses metodernes succes af de mange krav, en ansigtsdatabase skal opfylde, for at en korrekt tilordning overhovedet kan finde sted."
   },
   "s6Title": "Clustering",
   "s6Intro": {
@@ -232,6 +235,48 @@
   "s8More": {
     "markdown": "Denne opgave kan laves nu eller senere. **Nævn** nogle flere egenskaber ved ansigter eller billedoptagelser, som kan få dannelsen af en værdivektor til at gå galt."
   },
+  "s8AssignTitle": "Tilordning af rigtige ansigter",
+  "s8AssignLead": {
+    "markdown": "Da hvert ansigt i LFW-ansigtsdatabasen allerede er tilordnet en person, danner vi ikke klynger nu, men går ud fra, at de allerede findes.\n\nI databasen er der værdivektorer fra op til 40 billeder af hver af de otte personer. Af hver person tages et billede mere, som ikke er i databasen, og det tilordnes en person ved hjælp af k-nærmeste-naboer-algoritmen."
+  },
+  "s8AssignK1": {
+    "markdown": "**k = 1: 2 ud af 8 korrekte**\n\n| Billede af | tilordnet til | Resultat |\n| --- | --- | --- |\n| Ariel Sharon | Hugo Chávez | forkert |\n| Colin Powell | Tony Blair | forkert |\n| Donald Rumsfeld | Gerhard Schröder | forkert |\n| George W. Bush | Colin Powell | forkert |\n| Gerhard Schröder | Gerhard Schröder | korrekt |\n| Hugo Chávez | Tony Blair | forkert |\n| Junichiro Koizumi | Junichiro Koizumi | korrekt |\n| Tony Blair | Donald Rumsfeld | forkert |"
+  },
+  "s8AssignK3": {
+    "markdown": "**k = 3: 3 ud af 8 korrekte**\n\n| Billede af | tilordnet til | Resultat |\n| --- | --- | --- |\n| Ariel Sharon | Hugo Chávez | forkert |\n| Colin Powell | Junichiro Koizumi | forkert |\n| Donald Rumsfeld | Gerhard Schröder | forkert |\n| George W. Bush | George W. Bush | korrekt |\n| Gerhard Schröder | Gerhard Schröder | korrekt |\n| Hugo Chávez | Tony Blair | forkert |\n| Junichiro Koizumi | Junichiro Koizumi | korrekt |\n| Tony Blair | Donald Rumsfeld | forkert |"
+  },
+  "s8AssignK5": {
+    "markdown": "**k = 5: 3 ud af 8 korrekte**\n\n| Billede af | tilordnet til | Resultat |\n| --- | --- | --- |\n| Ariel Sharon | Hugo Chávez | forkert |\n| Colin Powell | Junichiro Koizumi | forkert |\n| Donald Rumsfeld | Gerhard Schröder | forkert |\n| George W. Bush | George W. Bush | korrekt |\n| Gerhard Schröder | Gerhard Schröder | korrekt |\n| Hugo Chávez | Gerhard Schröder | forkert |\n| Junichiro Koizumi | Junichiro Koizumi | korrekt |\n| Tony Blair | Donald Rumsfeld | forkert |"
+  },
+  "s8AssignK9": {
+    "markdown": "**k = 9: 4 ud af 8 korrekte**\n\n| Billede af | tilordnet til | Resultat |\n| --- | --- | --- |\n| Ariel Sharon | Ariel Sharon | korrekt |\n| Colin Powell | Junichiro Koizumi | forkert |\n| Donald Rumsfeld | Tony Blair | forkert |\n| George W. Bush | George W. Bush | korrekt |\n| Gerhard Schröder | Gerhard Schröder | korrekt |\n| Hugo Chávez | Junichiro Koizumi | forkert |\n| Junichiro Koizumi | Junichiro Koizumi | korrekt |\n| Tony Blair | Donald Rumsfeld | forkert |"
+  },
+  "s8AssignK15": {
+    "markdown": "**k = 15: 5 ud af 8 korrekte**\n\n| Billede af | tilordnet til | Resultat |\n| --- | --- | --- |\n| Ariel Sharon | Ariel Sharon | korrekt |\n| Colin Powell | Junichiro Koizumi | forkert |\n| Donald Rumsfeld | Donald Rumsfeld | korrekt |\n| George W. Bush | George W. Bush | korrekt |\n| Gerhard Schröder | Gerhard Schröder | korrekt |\n| Hugo Chávez | Junichiro Koizumi | forkert |\n| Junichiro Koizumi | Junichiro Koizumi | korrekt |\n| Tony Blair | Donald Rumsfeld | forkert |"
+  },
+  "s8AssignK25": {
+    "markdown": "**k = 25: 4 ud af 8 korrekte**\n\n| Billede af | tilordnet til | Resultat |\n| --- | --- | --- |\n| Ariel Sharon | Ariel Sharon | korrekt |\n| Colin Powell | Tony Blair | forkert |\n| Donald Rumsfeld | Tony Blair | forkert |\n| George W. Bush | George W. Bush | korrekt |\n| Gerhard Schröder | Gerhard Schröder | korrekt |\n| Hugo Chávez | Tony Blair | forkert |\n| Junichiro Koizumi | Junichiro Koizumi | korrekt |\n| Tony Blair | Donald Rumsfeld | forkert |"
+  },
+  "s8AssignK50": {
+    "markdown": "**k = 50: 3 ud af 8 korrekte**\n\n| Billede af | tilordnet til | Resultat |\n| --- | --- | --- |\n| Ariel Sharon | Tony Blair | forkert |\n| Colin Powell | Tony Blair | forkert |\n| Donald Rumsfeld | Tony Blair | forkert |\n| George W. Bush | George W. Bush | korrekt |\n| Gerhard Schröder | Gerhard Schröder | korrekt |\n| Hugo Chávez | Tony Blair | forkert |\n| Junichiro Koizumi | Junichiro Koizumi | korrekt |\n| Tony Blair | Donald Rumsfeld | forkert |"
+  },
+  "s8AssignK100": {
+    "markdown": "**k = 100: 1 ud af 8 korrekte**\n\n| Billede af | tilordnet til | Resultat |\n| --- | --- | --- |\n| Ariel Sharon | Tony Blair | forkert |\n| Colin Powell | Junichiro Koizumi | forkert |\n| Donald Rumsfeld | Colin Powell | forkert |\n| George W. Bush | Tony Blair | forkert |\n| Gerhard Schröder | Donald Rumsfeld | forkert |\n| Hugo Chávez | Junichiro Koizumi | forkert |\n| Junichiro Koizumi | Junichiro Koizumi | korrekt |\n| Tony Blair | Gerhard Schröder | forkert |"
+  },
+  "s8AssignK300": {
+    "markdown": "**k = 300: 2 ud af 8 korrekte**\n\n| Billede af | tilordnet til | Resultat |\n| --- | --- | --- |\n| Ariel Sharon | Ariel Sharon | korrekt |\n| Colin Powell | Ariel Sharon | forkert |\n| Donald Rumsfeld | Ariel Sharon | forkert |\n| George W. Bush | Ariel Sharon | forkert |\n| Gerhard Schröder | Tony Blair | forkert |\n| Hugo Chávez | Ariel Sharon | forkert |\n| Junichiro Koizumi | Ariel Sharon | forkert |\n| Tony Blair | Tony Blair | korrekt |"
+  },
+  "s8AssignOverview": {
+    "markdown": "**Oversigt**\n\n| k | tilordnet korrekt |\n| --- | --- |\n| 1 | 2 af 8 |\n| 3 | 3 af 8 |\n| 5 | 3 af 8 |\n| 9 | 4 af 8 |\n| 15 | 5 af 8 |\n| 25 | 4 af 8 |\n| 50 | 3 af 8 |\n| 100 | 1 af 8 |\n| 300 | 2 af 8 |"
+  },
+  "s8ObserveTitle": "Observationer om k",
+  "s8Observe": {
+    "markdown": "**Beskriv**, hvad du kan observere ved forskellige værdier for k. Hvor godt virker algoritmen?\n\nLysbillederne viser for forskellige værdier af k, hvilken person hvert af de otte billeder blev tilordnet. Det sidste lysbillede er en oversigt.\n\nLæg mærke til, ved hvilke værdier for k algoritmen virker meget godt eller dårligt."
+  },
+  "s8ReasonsTitle": "Årsager til forkerte tilordninger",
+  "s8Reasons": {
+    "markdown": "En af hovedårsagerne til, at algoritmen kun virker delvist godt her, er valget af afstandsfunktion. Afstanden mellem gitrene blev bestemt parvist mellem hvert punkt ved hjælp af den euklidiske afstand. En anden afstandsfunktion ville øge træfprocenten, men der ville stadig ske forkerte tilordninger. En af hovedårsagerne til det er, at det anvendte datasæt er forholdsvis lille og indeholder kun lidt variation."
+  },
   "s9Title": "Samfundsmæssig refleksion",
   "s9Uses": {
     "markdown": "Ansigtsgenkendelse bruges på mange områder. For eksempel:\n\n- til at låse smartphones op\n- ved grænser og i lufthavne\n- i politiets overvågning\n- i markedsføring\n- ved automatisk organisering af fotos\n\nTrods høj nøjagtighed er mange systemer ikke neutrale; de afspejler de data, de er trænet med."
@@ -282,6 +327,7 @@
   "s9Judge": {
     "markdown": "**Vurder**, om nytten af ansigtsgenkendelse opvejer risiciene. Kom også ind på problemet med mulig diskrimination og på ansigtsgenkendelsessystemernes tekniske svagheder."
   },
+  "s9EndTitle": "Til sidst",
   "s9End": {
     "markdown": "Nu er du nået til slutningen af arbejdshæftet. Hvis andre elever er færdige, kan I sammen diskutere følgende spørgsmål:\n\n„Hvor sætter I grænsen? På hvilke områder ville I gå ind for ansigtsgenkendelse, og på hvilke områder ser I kritisk på brugen?“\n\nEllers kan du nu lave ekstraopgaver, som du har sprunget over, eller fordybe dig på egen hånd i de følgende kilder.\n\n**Held og lykke!**\n\nKilder til fordybelse (på tysk):\n\n- fagligt: [Automatische Gesichtserkennung: Methoden und Anwendungen](http://www.medien.ifi.lmu.de/fileadmin/mimuc/hs_ws0506/papers/Automatische_Gesichtserkennung.pdf)\n- samfundsmæssigt: [Gesichtserkennung – Technologie zwischen Unterstützung und Unterdrückung](https://www.fotomuseum.ch/wp-content/uploads/2023/12/Gesichtserkennung_DE.pdf)\n- juridisk: [Gesichtserkennung – Ein Diskussionsbeitrag zur Regulierung der Technologie](https://www.bidt.digital/wp-content/uploads/sites/2/2022/08/bidt-Reihe-Impulse-3-Gesichtserkennung_Online.pdf)"
   },

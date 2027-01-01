@@ -52,12 +52,13 @@ class GdpDeployedDataSpec extends FunSuite {
   private val references = Seq("AnswerTableInteractionFormat", "BinaryPixelInteractionFormat", "BlockchainInteractionFormat",
     "ChoiceInteractionFormat", "CompressionExperimentInteractionFormat", "CoordinatePlotInteractionFormat",
     "LabeledCheckboxInteractionFormat",
-    "LikertScaleInteractionFormat", "MailboxFormat", "MatchingInteractionFormat", "ProgrammingExerciseFormat",
+    "LikertScaleInteractionFormat", "MatchingInteractionFormat", "ProgrammingExerciseFormat",
     "ProgrammingExerciseWithLlmScaffoldingAndGrading", "QrCodeInteractionFormat", "ReorderCodeInteractionFormat", "ReorderMapIdInteractionFormat",
     "Sha256InteractionFormat", "SlideshowFormat", "SortingReasonInteractionFormat", "SquareMiddleHashInteractionFormat",
     "TextInteractionFormat", "ThresholdNeuronInteractionFormat", "UnicodeComparisonInteractionFormat")
-  /** Evacuation floors are evacuationGrid scenarios now; their deployed tile grids are not among the data kept (persisted-data policy). */
-  private val discarded = Seq("EvacuationConstructFloorInteractionFormat", "EvacuationExperimentFormat")
+  /** Not among the data kept (persisted-data policy), as the workbook that version served holds neither: tile grids of
+    * evacuation floors, which are evacuationGrid scenarios, and mailboxes. */
+  private val discarded = Seq("EvacuationConstructFloorInteractionFormat", "EvacuationExperimentFormat", "MailboxFormat")
   /** Each deployed history by name: its JSON and what it reads as, read once for the suite. */
   private lazy val histories: Seq[(String, String, InteractionHistoryJson)] =
     (references.map(name => s"persisted-histories/$name") ++ programFormats.map(name => s"samples/$name")).map { name =>
