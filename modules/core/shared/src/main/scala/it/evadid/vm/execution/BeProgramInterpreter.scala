@@ -1,7 +1,7 @@
 package it.evadid.vm.execution
 
-import it.evadid.vm.code.defining.{BeDefineAttribute, 
-  BeAttributeSignature, BeDefineClass, BeDefineFunction, BeDefineVariable, BeFunctionKind, BeFunctionSignature,
+import it.evadid.vm.code.defining.{
+  BeAttributeSignature, BeDefineAttribute, BeDefineClass, BeDefineFunction, BeDefineVariable, BeFunctionKind, BeFunctionSignature,
   BeIntrinsic, BeReference
 }
 import it.evadid.vm.conversion.intrinsics.{SharedOperations, TextIntrinsics}
