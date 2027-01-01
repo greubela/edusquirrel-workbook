@@ -58,7 +58,7 @@
   },
   "einstiegImage": {
     "image": "primmPython/01_python_maschinencode.jpg",
-    "caption": "Ein Assembler-Code, der eine Addition durchführt (eigene Bearbeitung).",
+    "caption": "Ein Assembler-Code, der eine Addition durchführt (eigene Bearbeitung)",
     "copyright": {
       "licence": "cc-by-sa-2.0",
       "author": "Pablo BD/Flickr",
@@ -196,7 +196,7 @@
   "turtleEinstiegDescription": "Im ersten Arbeitsblatt hast du die Grundlagen von Python kennengelernt und einen einfachen Python-Code analysiert. In diesem Tutorial werden wir uns mit der Turtle-Grafik in Python beschäftigen. Mit dieser ist es möglich, über einfache Befehle Grafiken zu erstellen. So lässt sich Code direkt sichtbar machen.",
   "turtleEinstiegImage": {
     "image": "primmPython/turtle-beispielgrafik.jpg",
-    "caption": "Beispielhaftes Muster, das mit Python Turtle erzeugt wurde.",
+    "caption": "Beispielhaftes Muster, das mit Python Turtle erzeugt wurde",
     "copyright": {
       "licence": "cc-by-nc-sa-4.0",
       "author": "Maximilian Droste"
@@ -305,7 +305,7 @@
   },
   "turtleWhileImage": {
     "image": "primmPython/kreisverkehr.jpg",
-    "caption": "Ein typischer Kreisverkehr.",
+    "caption": "Ein typischer Kreisverkehr",
     "copyright": {
       "licence": "cc-by-sa-3.0",
       "author": "Arne Müseler/Wikimedia Commons",
@@ -499,7 +499,7 @@
   },
   "turtleForImage": {
     "image": "primmPython/treppe.jpg",
-    "caption": "Eine Treppe.",
+    "caption": "Eine Treppe",
     "copyright": {
       "licence": "unsplash",
       "author": "Reuben Hustler",
@@ -673,7 +673,7 @@
   },
   "turtleForT4S1Image": {
     "image": "primmPython/turtle-schleife-spirale-for.png",
-    "caption": "Eine quadratische Spirale in Magenta, die mit der Turtle-Grafik gezeichnet wurde. Die Spirale beginnt in der Mitte und wächst nach außen hin immer weiter.",
+    "caption": "Eine quadratische Spirale in Magenta, die mit der Turtle-Grafik gezeichnet wurde. Die Spirale beginnt in der Mitte und wächst nach außen hin immer weiter",
     "copyright": {
       "licence": "cc-by-nc-sa-4.0",
       "author": "Maximilian Droste"
@@ -696,7 +696,7 @@
   },
   "turtleVerzweigungenImage": {
     "image": "primmPython/verzweigung.jpg",
-    "caption": "Manchmal benötigt man auch beim Programmieren die Option, verschiedene Wege zu gehen.",
+    "caption": "Manchmal benötigt man auch beim Programmieren die Option, verschiedene Wege zu gehen",
     "copyright": {
       "licence": "unsplash",
       "author": "skstrannik",
@@ -903,7 +903,7 @@
   "turtleVerzweigungenT4S1Task": "Schreibe Code, der mithilfe einer beliebigen Schleife eine Spirale zeichnet. Dabei soll die Spirale bei Seitenlängen unter 100 Pixel blau sein, ansonsten orange.",
   "turtleVerzweigungenT4S1Image": {
     "image": "primmPython/turtle-ifelse-spirale.png",
-    "caption": "Beispiel einer Spirale, die aus vielen Linien besteht, die sich immer weiter nach außen drehen. Die inneren Linien sind blau, die äußeren orange.",
+    "caption": "Beispiel einer Spirale, die aus vielen Linien besteht, die sich immer weiter nach außen drehen. Die inneren Linien sind blau, die äußeren orange",
     "copyright": {
       "licence": "cc-by-nc-sa-4.0",
       "author": "Maximilian Droste"
@@ -916,7 +916,7 @@
   },
   "turtleVerzweigungenT5S0Image": {
     "image": "primmPython/turtle-ifelse-zufallspunkte.png",
-    "caption": "Mehrere zufällig angeordnete Punkte. Die linken unteren Punkte sind grün, die oberen rechten rot.",
+    "caption": "Mehrere zufällig angeordnete Punkte. Die linken unteren Punkte sind grün, die oberen rechten rot",
     "copyright": {
       "licence": "cc-by-nc-sa-4.0",
       "author": "Maximilian Droste"
@@ -927,7 +927,7 @@
   },
   "turtleVerzweigungenT5S1Image": {
     "image": "primmPython/turtle-ifelse-punkte.png",
-    "caption": "Es werden viele Punkte in einem quadratischen Muster angezeigt. Die linke obere Hälfte ist dabei grün, die rechte untere rot.",
+    "caption": "Es werden viele Punkte in einem quadratischen Muster angezeigt. Die linke obere Hälfte ist dabei grün, die rechte untere rot",
     "copyright": {
       "licence": "cc-by-nc-sa-4.0",
       "author": "Maximilian Droste"
@@ -940,7 +940,7 @@
   },
   "verzweigungenImage": {
     "image": "primmPython/bedingungen.jpg",
-    "caption": "Bedingungen gibt es nicht nur beim Programmieren: Hier werden bestimmte Verkehrsregeln um Besonderheiten ergänzt.",
+    "caption": "Bedingungen gibt es nicht nur beim Programmieren: Hier werden bestimmte Verkehrsregeln um Besonderheiten ergänzt",
     "copyright": {
       "licence": "public-domain",
       "author": "Bernd.sluka",
@@ -1105,7 +1105,7 @@
   },
   "funktionenImage": {
     "image": "primmPython/automat.jpg",
-    "caption": "Ein Snack- sowie ein Getränkeautomat.",
+    "caption": "Ein Snack- sowie ein Getränkeautomat",
     "copyright": {
       "licence": "unsplash",
       "author": "Kenny Eliason",
@@ -1228,7 +1228,7 @@
   },
   "listenImage": {
     "image": "primmPython/zug.jpg",
-    "caption": "Listen in Python verhalten sich ähnlich wie Züge mit Waggons – warum, das wirst du im Code sehen.",
+    "caption": "Listen in Python verhalten sich ähnlich wie Züge mit Waggons – warum, das wirst du im Code sehen",
     "copyright": {
       "licence": "unsplash",
       "author": "Andy Holmes",

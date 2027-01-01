@@ -40,8 +40,8 @@ rejects malformed values.
   resources, with its copyright (`licence`: `cc`, `cc-by-sa-2.0`, `cc-by-sa-3.0`,
   `cc-by-nc-sa-4.0`, `public-domain`, `unsplash`, `third-party` or `unknown`; `author`: a name, `ai` or `unknown`; optionally `source`: the web address
   it was taken from) and optionally its caption (any text), which is shown below it and
-  is its alternative text. The caption describes the image in a few words; author and
-  licence follow it in brackets, linked to the source, `unknown` ones left out (`CopyrightInfo.credit`): “A tower
+  is its alternative text. The caption describes the image in a few words, without a
+  closing full stop, as author and licence follow it in brackets, linked to the source, `unknown` ones left out (`CopyrightInfo.credit`): “A tower
   (AI-generated, CC BY-NC-SA 4.0)”. So neither the caption nor the text around it repeats them.
   Pictures the team made are `cc-by-nc-sa-4.0` with their maker as the author; logos and
   trademarks shown in them stay their owners'. `third-party` is someone else's work
