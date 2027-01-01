@@ -193,16 +193,24 @@ Built-in classes `List`, `Set`, `Dict` (`vm/modules/ListFunctionality`, `SetFunc
 | list | `[1, 2]`, `[0] * n`, `xs[i]`, `xs.append(v)`, `len(xs)`, `xs[a:b]` | `new ArrayList<>(List.of(1, 2))`, `new int[n]`, `xs.get(i)`, `xs[i]`, `xs.add(v)`, `xs.size()`, `new ArrayList<>(xs.subList(a, b))` | `list`, `item (i + 1) of`, `add … to`, `list slice` |
 | set | `{1, 2}`, `s.add(x)`, `x in s`, `a \| b`, `a.update(b)` | `new LinkedHashSet<>(…)`, `s.contains(x)`, `c = new LinkedHashSet<>(a); c.addAll(b);` | — |
 | dict | `{"a": 1}`, `d[k]`, `d.get(k, v)`, `d.pop(k, None)` | `new LinkedHashMap<>(Map.of("a", 1))`, `d.get(k)`, `d.getOrDefault(k, v)`, `d.remove(k)` | — |
-| loop | `for x in xs:`, `for c in text:` | `for (int x : xs)`, `for (String c : WorkbookText.characters(text))` | `for each item in list` |
+| loop | `for x in xs:`, `for c in text:` | `for (int x : xs)`, `for (String c : WorkbookHelper.characters(text))` | `for each item in list` |
 
-- Indices count from 0 (Snap's shifted); Python's literal negative indices count from the end of lists only
-  (`NeutralExpression.Index.fromEnd`). Collections are mutable, insertion-ordered, shared by reference; reading a missing
-  key or resizing while iterating stops the run.
+- Indices count from 0 (Snap's shifted); Python's literal negative indices count from the end of lists and texts only
+  (`NeutralExpression.Index.fromEnd`); a part's negative bound that cannot be rewritten so (`t[-n:]`, `words[0][-2:]`)
+  is unsupported. Collections are mutable, insertion-ordered, shared by reference; reading a missing key or resizing
+  while iterating stops the run.
 - New-set operations (`a | b`) are only the whole right side of an assignment (`SetFunctionality.placed`); Java writes a
   copy plus the in-place operation, which the binder joins (`SetAlgebraStatements`).
 - Python's `xs.remove(v)` and `xs.pop()` are the removal at a computed position (`ListFunctionality.Removal`); the
   other languages write that position (`xs.remove(xs.indexOf(v))`).
-- Not supported: arrays of arrays, slices with a step, symmetric difference, strict subsets, `del xs[i]`, `d.get(k)`
+- A part of a text (`BeIntrinsic.TextSlice`) follows a list's: Python `t[a:b]`, Java `t.substring(a, b)`, Snap `text slice`. A part up to
+  the text's end (`t[a:]`, `t.substring(a)`) is `TextIntrinsics.toEnd`; bounds outside the text stop the run in Java and in the
+  interpreter, while Python, in which graded answers of every language run, cuts them to the text.
+- A table (`BeIntrinsic.ListTable`) is a list of new rows, changed on their own: Java `new int[n][m]` (written
+  `WorkbookHelper.table(n, m, 0)`), Python `[[0] * m for _ in range(n)]` (the only comprehension read), Snap `reshape`. Its sizes
+  and value call no functions (`ListFunctionality.recomputable`). `[[0] * m] * n` stays one row held n times. Snap has no form
+  for that, as `reshape` flattens a repeated list.
+- Not supported: more than two dimensions made by their sizes, `new int[n][]`, slices with a step, symmetric difference, strict subsets, `del xs[i]`, `d.get(k)`
   without default. Snap has no sets or dictionaries: converting them to Snap fails with a reason.
 
 `ListConversionSpec`, `SetDictConversionSpec`, `SetAlgebraConversionSpec`, `CollectionIntrinsicsSpec`.

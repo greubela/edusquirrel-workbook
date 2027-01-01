@@ -455,14 +455,33 @@ private[conversion] enum PythonComprehensionKind {
 }
 
 /** `[x * 2 for x in xs if x > 0]`, also a set, a dict (`{k: v for …}`, with `value`) or a generator `(x for x in xs)`. */
-private[conversion] final case class PythonComprehension[P <: UpToNormalized](origin: Origin, kind: PythonComprehensionKind, element: PythonExpression[P], value: Option[PythonExpression[P]],
-    clauses: Vector[PythonComprehensionClause[P]]) extends PythonExpression[P] with PythonUpToNormalizedNode[P] {
+private[conversion] final case class PythonComprehension[P](origin: Origin, kind: PythonComprehensionKind, element: PythonExpression[P], value: Option[PythonExpression[P]],
+    clauses: Vector[PythonComprehensionClause[P]]) extends PythonExpression[P] with PythonInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = (element +: value.toSeq) ++ clauses
 }
 
+/** The one comprehension with a shared form, a table of new rows: `[[value] * columns for _ in range(rows)]`, whose row
+  * does not use the variable.
+  */
+private[conversion] object PythonTable {
+  /** Its rows, columns and value. */
+  def unapply[P](comprehension: PythonComprehension[P]): Option[(PythonExpression[P], PythonExpression[P], PythonExpression[P])] = comprehension match {
+    case PythonComprehension(_, PythonComprehensionKind.List, row, None, Vector(PythonComprehensionClause(_, PythonName(_, counter),
+      PythonCall(_, PythonName(_, "range"), Vector(rows)), Vector(), false))) if !row.subtree.exists {
+      case PythonName(_, used) => used == counter
+      case _ => false
+    } => row match {
+      case PythonBinary(_, PythonList(_, Vector(value)), PythonBinaryOperator.Times, columns) => Some((rows, columns, value))
+      case PythonBinary(_, columns, PythonBinaryOperator.Times, PythonList(_, Vector(value))) => Some((rows, columns, value))
+      case _ => None
+    }
+    case _ => None
+  }
+}
+
 /** `for target in iterable if condition …` of a comprehension; several targets are a tuple. */
-private[conversion] final case class PythonComprehensionClause[P <: UpToNormalized](origin: Origin, target: PythonExpression[P], iterable: PythonExpression[P],
-    conditions: Vector[PythonExpression[P]], isAsync: Boolean) extends PythonUpToNormalizedNode[P] {
+private[conversion] final case class PythonComprehensionClause[P](origin: Origin, target: PythonExpression[P], iterable: PythonExpression[P],
+    conditions: Vector[PythonExpression[P]], isAsync: Boolean) extends PythonInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = (target +: iterable +: conditions)
 }
 

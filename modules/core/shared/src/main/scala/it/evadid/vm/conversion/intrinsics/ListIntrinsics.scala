@@ -20,6 +20,10 @@ private[vm] object ListIntrinsics extends IntrinsicTheme {
       IntrinsicSpelling(Java, Seq("Collections", "nCopies"), Some(2), None, {
         case Seq(length, value) => Some(E.ListFilled(length, value))
         case _ => None
+      }) :+
+      IntrinsicSpelling(Java, Seq("WorkbookHelper", "table"), Some(3), Some("WorkbookHelper"), {
+        case Seq(rows, columns, value) => Some(E.ListTable(rows, columns, value))
+        case _ => None
       })
 
   override val unsupported: Seq[UnsupportedCall] =
