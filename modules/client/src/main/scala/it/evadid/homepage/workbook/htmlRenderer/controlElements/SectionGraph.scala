@@ -2,7 +2,7 @@ package it.evadid.homepage.workbook.htmlRenderer.controlElements
 
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.control.info.interaction.ProgressStyle.cssClass
-import it.evadid.core.datastructures.graph.{ArrowHead, ArrowType, ElkEdge, ElkPort, GraphLayout, LayeredLayout}
+import it.evadid.core.datastructures.graph.{ArrowHead, ArrowType, CompactLayout, ElkEdge, ElkPort, GraphLayout, GraphSpacing, LayeredLayout}
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.homepage.control.model.FullInfo
 import it.evadid.homepage.webElements.basic.{GraphPane, UiIcon}
@@ -82,8 +82,10 @@ private[controlElements] case class SectionGraph(fullInfo: FullInfo, workbook: W
 }
 
 private object SectionGraph {
+  private val spacing = GraphSpacing(gap = 18, headRoom = 19, trackGap = 8)
+
   /** The panel is as wide as its graph, not the other way round. */
-  private val layout: GraphLayout = (graph, _) => LayeredLayout(gap = 18, headRoom = 19, trackGap = 8).draw(graph, Double.PositiveInfinity)
+  private val layout: GraphLayout = (graph, _) => CompactLayout(LayeredLayout(spacing), spacing).draw(graph, Double.PositiveInfinity)
 
   /** Where the arrows to the sections requiring this one leave it together, and where those recommending it do. */
   private def port(section: ElementId, required: Boolean): ElkPort = ElkPort(s"${section.text}:${if required then "required" else "recommended"}")
