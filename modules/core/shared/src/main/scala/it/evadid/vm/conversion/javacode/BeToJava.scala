@@ -319,8 +319,8 @@ private[vm] object BeToJava {
     }
 
     /** A sequence, a block: what it declares ends with it. A loop whose variable later statements read, which Python keeps
-      * after the loop, gets that variable
-      * declared before it with a default (Java requires a value), and the loop copies into it ([[countingLoop]]).
+      * after the loop, gets that variable declared before it with a default (Java requires a value), and the loop copies
+      * into it ([[countingLoop]]).
       */
     private def sequence(sequence: BeSequence, scope: JavaScope): (String, JavaScope) = {
       def usedAfter(loopVariable: BeDefineVariable, index: Int) = {

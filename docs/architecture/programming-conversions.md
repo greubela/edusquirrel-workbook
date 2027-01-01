@@ -589,4 +589,7 @@ Open:
   programs across languages are checked as Python only.
 - A class diagram for the block editor and Snap: through the Java writer and the Java UML route, never a second
   diagram builder.
+- Error classes of a program's own, deriving from a built-in kind; `finally`.
+- Java and Arduino C: a variable made in a block and used after it, declared before the block instead of refused
+  (Arduino C still declares it in the block).
 - A warning for private members used outside their class; `d.get(k)` without a default (no shared form for `None`).
