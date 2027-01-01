@@ -237,7 +237,7 @@
   },
   "s8AssignTitle": "Assigning real faces",
   "s8AssignLead": {
-    "markdown": "As every face in the LFW face database is already assigned to a person, we do not create clusters now but assume that they already exist.\n\nThe database holds the value vectors of up to 40 pictures of each of the eight people. One further picture of each person, which is not in the database, is assigned to a person with the k-nearest-neighbours algorithm. The slides of the next task show, for different values of k, to which person each of the eight pictures was assigned. The last slide is an overview."
+    "markdown": "As every face in the LFW face database is already assigned to a person, we do not create clusters now but assume that they already exist.\n\nThe database holds the value vectors of up to 40 pictures of each of the eight people. One further picture of each person, which is not in the database, is assigned to a person with the k-nearest-neighbours algorithm."
   },
   "s8AssignK1": {
     "markdown": "**k = 1: 2 of 8 correct**\n\n| Picture of | assigned to | Result |\n| --- | --- | --- |\n| Ariel Sharon | Hugo Chávez | wrong |\n| Colin Powell | Tony Blair | wrong |\n| Donald Rumsfeld | Gerhard Schröder | wrong |\n| George W. Bush | Colin Powell | wrong |\n| Gerhard Schröder | Gerhard Schröder | correct |\n| Hugo Chávez | Tony Blair | wrong |\n| Junichiro Koizumi | Junichiro Koizumi | correct |\n| Tony Blair | Donald Rumsfeld | wrong |"
@@ -271,7 +271,7 @@
   },
   "s8ObserveTitle": "Observations about k",
   "s8Observe": {
-    "markdown": "**Describe** what you can observe for different values of k. How well does the algorithm work?\n\nLook at which values of k the algorithm works very well or badly for."
+    "markdown": "**Describe** what you can observe for different values of k. How well does the algorithm work?\n\nThe slides show, for different values of k, to which person each of the eight pictures was assigned. The last slide is an overview.\n\nLook at which values of k the algorithm works very well or badly for."
   },
   "s8ReasonsTitle": "Reasons for wrong assignments",
   "s8Reasons": {

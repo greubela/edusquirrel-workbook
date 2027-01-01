@@ -237,7 +237,7 @@
   },
   "s8AssignTitle": "Echte Gesichter zuordnen",
   "s8AssignLead": {
-    "markdown": "Da in der LFW-Gesichtsdatenbank jedes Gesicht bereits einer Person zugeordnet ist, erstellen wir jetzt keine Cluster, sondern nehmen an, dass diese bereits existieren.\n\nIn der Datenbank befinden sich von jeder der acht Personen die Wertevektoren von bis zu 40 Bildern. Von jeder Person wird ein weiteres Bild genommen, das nicht in der Datenbank ist, und mithilfe des k-nächste-Nachbarn-Algorithmus einer Person zugeordnet. Die Folien der nächsten Aufgabe zeigen für verschiedene Werte von k, welcher Person jedes der acht Bilder zugeordnet wurde. Die letzte Folie ist eine Übersicht."
+    "markdown": "Da in der LFW-Gesichtsdatenbank jedes Gesicht bereits einer Person zugeordnet ist, erstellen wir jetzt keine Cluster, sondern nehmen an, dass diese bereits existieren.\n\nIn der Datenbank befinden sich von jeder der acht Personen die Wertevektoren von bis zu 40 Bildern. Von jeder Person wird ein weiteres Bild genommen, das nicht in der Datenbank ist, und mithilfe des k-nächste-Nachbarn-Algorithmus einer Person zugeordnet."
   },
   "s8AssignK1": {
     "markdown": "**k = 1: 2 von 8 richtig**\n\n| Bild von | zugeordnet zu | Ergebnis |\n| --- | --- | --- |\n| Ariel Sharon | Hugo Chávez | falsch |\n| Colin Powell | Tony Blair | falsch |\n| Donald Rumsfeld | Gerhard Schröder | falsch |\n| George W. Bush | Colin Powell | falsch |\n| Gerhard Schröder | Gerhard Schröder | richtig |\n| Hugo Chávez | Tony Blair | falsch |\n| Junichiro Koizumi | Junichiro Koizumi | richtig |\n| Tony Blair | Donald Rumsfeld | falsch |"
@@ -271,7 +271,7 @@
   },
   "s8ObserveTitle": "Beobachtungen zu k",
   "s8Observe": {
-    "markdown": "**Beschreibe**, was du bei verschiedenen Werten für k beobachten kannst. Wie gut funktioniert der Algorithmus?\n\nAchte darauf, bei welchen Werten für k der Algorithmus sehr gut oder schlecht funktioniert."
+    "markdown": "**Beschreibe**, was du bei verschiedenen Werten für k beobachten kannst. Wie gut funktioniert der Algorithmus?\n\nDie Folien zeigen für verschiedene Werte von k, welcher Person jedes der acht Bilder zugeordnet wurde. Die letzte Folie ist eine Übersicht.\n\nAchte darauf, bei welchen Werten für k der Algorithmus sehr gut oder schlecht funktioniert."
   },
   "s8ReasonsTitle": "Gründe für Fehlzuordnungen",
   "s8Reasons": {
