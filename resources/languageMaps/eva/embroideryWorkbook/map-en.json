@@ -98,7 +98,6 @@
   "stitchSectionTitle": "Stitching with TurtleStitch",
   "stitchTatamiTitle": "Stitches in a program",
   "stitchIntro": {"html": "So far the turtle has drawn lines. For embroidery they become stitches: TurtleStitch has its own commands for them, such as the running stitch, the cross stitch or the tatami stitch. Download these programs and run them in TurtleStitch."},
-  "confirmTaskDone": "Task completed.",
   "workbookTitle": "Learn to program with the embroidery machine",
   "sec0Ex1Title": "Aim of the workshop",
   "sec0Ex1Instr1": {"html": "Our goal is to decorate a shopping bag with embroidery ourselves. The workshop is divided into two parts."},

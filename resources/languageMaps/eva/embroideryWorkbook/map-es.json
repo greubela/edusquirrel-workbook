@@ -90,7 +90,6 @@
   "stitchSectionTitle": "Bordar con TurtleStitch",
   "stitchTatamiTitle": "Puntadas en un programa",
   "stitchIntro": {"html": "Hasta ahora la tortuga ha dibujado líneas. Al bordar se convierten en puntadas: TurtleStitch tiene sus propias instrucciones para ello, como la puntada recta, el punto de cruz o la puntada tatami. Descarga estos programas y ejecútalos en TurtleStitch."},
-  "confirmTaskDone": "Tarea completada.",
   "workbookTitle": "Aprende a programar con la máquina de bordar",
   "sec0Title": "Sección 0: Introducción",
   "sec0Ex1Title": "Objetivo del taller",
