@@ -139,12 +139,13 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
     case S.AssignIndex(receiver, index, value, fromEnd, _) => for {
       list <- expression(receiver)
       position <- indexOf(list, receiver, index, fromEnd)
-      built <- expression(value)
-    } yield list.staticInformationExpression.staticType match {
-      // Python's `d[k] = v` puts an entry.
-      case _: DictType => DictFunctionality.call(BeIntrinsic.DictPut, list, List(position, built))
-      case _ => listOperation(list, BeIntrinsic.ListSet, List(position, built), s"${describe(receiver)}[...] = ...")
-    }
+      item <- expression(value)
+      built <- positionReported(list.staticInformationExpression.staticType match {
+        // Python's `d[k] = v` puts an entry.
+        case _: DictType => DictFunctionality.call(BeIntrinsic.DictPut, list, List(position, item))
+        case _ => listOperation(list, BeIntrinsic.ListSet, List(position, item), s"${describe(receiver)}[...] = ...")
+      })
+    } yield built
     // Python's `del d[k]` removes the entry, read like `d.pop(k)` (a missing key is ignored).
     case S.DeleteIndex(receiver, index, origin) => for {
       dict <- expression(receiver)
@@ -535,7 +536,18 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
     }
   }
 
-  private def expression(parsed: NeutralExpression): ParseStep[BeExpression] = parsed match {
+  private def expression(parsed: NeutralExpression): ParseStep[BeExpression] = built(parsed).flatMap(positionReported)
+
+  /** `value`, a negative position it takes reported where the language means another ([[ReadLanguageProfile.positionFromEnd]]). */
+  private def positionReported(value: BeExpression): ParseStep[BeExpression] = value match {
+    case call: BeFunctionCall if call.positionFromEnd => profile.positionFromEnd.fold(ParseStep.pure(value))(differing(_).map(_ => value))
+    case _ => ParseStep.pure(value)
+  }
+
+  /** `difference` found in the statement being built, which locates it ([[ParsedSources.differing]]). */
+  private def differing(difference: BehaviorDifference): ParseStep[Unit] = ParseStep.update(_.withSources(_.differing(difference)))
+
+  private def built(parsed: NeutralExpression): ParseStep[BeExpression] = parsed match {
     case E.SetOf(items, element) => arguments(items).map(built =>
       SetFunctionality.of(built, element.map(dataType).getOrElse(ListFunctionality.commonType(built))))
     case E.DictOf(pairs, types) => entries(pairs).map(built => types match {
@@ -636,7 +648,7 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
       case NeutralListOperation.Insert => BeIntrinsic.ListInsert
       case NeutralListOperation.Slice => BeIntrinsic.ListSlice
     }, list, bound)
-    case E.Differing(value, difference) => ParseStep.update(_.withSources(_.differing(difference))).flatMap(_ => expression(value))
+    case E.Differing(value, difference) => differing(difference).flatMap(_ => expression(value))
     case value: E.Unsupported => located(BeExpressionUnsupported(value.source, Some(language), value.reason), value.origin)
   }
 

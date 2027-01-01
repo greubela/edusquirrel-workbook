@@ -198,9 +198,9 @@ Built-in classes `List`, `Set`, `Dict` (`vm/modules/ListFunctionality`, `SetFunc
 - Indices count from 0 (Snap's shifted); negative ones count from the end of lists and texts, as in Python. Reading
   Python writes a literal one of a variable or attribute with the length (`xs[-1]` → `xs[len(xs) - 1]`, `xs.pop(-1)`
   alike; `NeutralExpression.Index.fromEnd`) and reports it. Any other (`make()[-1]`, `xs[-n]`, `xs.insert(-1, v)`) stays
-  in the tree, and the writers of the other languages write it as it stands and report it (`PositionsFromEnd`). The
-  interpreter runs the shared tree, so there a position below 0 counts from the end whatever language the program is
-  written in: Java's `xs.get(-1)` and Snap's `item 0 of` yield the last item, where Java stops and Snap yields nothing. A part's negative bound that cannot be written with the length (`t[-n:]`,
+  in the tree, and the writers of the other languages write it as it stands and report it (`PositionsFromEnd`). A
+  run counts a position below 0 from the end whatever language the program is written in
+  ([behavior differences](#behavior-differences)). A part's negative bound that cannot be written with the length (`t[-n:]`,
   `words[0][-2:]`) is unsupported. Collections are mutable, insertion-ordered, shared by reference; reading a missing key or resizing
   while iterating stops the run.
 - New-set operations (`a | b`) are only the whole right side of an assignment (`SetFunctionality.placed`); Java writes a
@@ -346,22 +346,27 @@ German). `ConversionDiagnosticsSpec`, `SnapPhasesSpec`.
 
 ### Behavior differences
 
-What computes otherwise than the language as written, but needs no rewriting, is supported and reported as a
+Java, Snap and Arduino C are views of one program. What lies too deep in a language to be rebuilt in the shared tree
+behaves as in Python in every view, such as whole numbers that do not overflow and positions below 0 that count from the
+end. What computes otherwise than the language as written, but needs no rewriting, is supported and reported as a
 [`BehaviorDifference`](../../modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/BehaviorDifference.scala)
 rather than refused: a stable id, a description in several languages and whether it is `silent`. A lowering wraps the
 value in `NeutralExpression.Differing`; binding reports it at its statement (`ParsedSources.differing`) as a
 `DiagnosticKind.BehaviorDifference` diagnostic. It is no change, message or loss: `ConversionAnalysis.differences` holds
 them apart from `reading`, and the structure editors show them as gutter warnings (`UncommittedMarks`), the silent ones
-only when the editor setting `showSilentWarnings` asks for every warning. Java's (`JavaNumberModel.differences`):
+only when the editor setting `showSilentWarnings` asks for every warning. Java's (`JavaNumberModel.differences`,
+`JavaProfile.positionFromEnd`):
 
 | Id | Silent | Where |
 | --- | --- | --- |
 | `java-int-division-overflow` | yes | `n / d` of `int`s without a constant ruling out `Integer.MIN_VALUE / -1` |
 | `java-int-without-overflow` | yes | whole division or remainder of `int` arithmetic that may overflow (`(a + b) / 2`) |
 | `java-long-as-python-number` | no | whole division or remainder of `long`s |
+| `java-position-from-end` | no | a position written negative (`xs.get(-1)`, `xs[-1]`, `String.valueOf(s.charAt(-n))`), at which Java stops; binding reports it, as only types tell it from a dictionary's key |
 
-One difference is not reported yet: `ord` of a text with more than one character stops the program in Python, while the
-Java written for it (`Character.codePointAt(text, 0)`) takes the first character.
+Not reported: a position only the run makes negative (`xs.get(i - 1)`), and Snap's `item 0 of` and Arduino's negative
+positions, which count from the end too. Nor is `ord` of a text with more than one character, which stops the program in
+Python, while the Java written for it (`Character.codePointAt(text, 0)`) takes the first character.
 
 ## Writing patterns
 

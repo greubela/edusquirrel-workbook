@@ -635,6 +635,7 @@
   "Message-Difference-java-int-division-overflow": "Division of two unknown whole numbers: the program behaves as in Python (Integer.MIN_VALUE / -1 gives 2147483648 instead of -2147483648).",
   "Message-Difference-java-int-without-overflow": "Whole-number arithmetic behaves as in Python: an int result beyond Java's range (e.g. Integer.MAX_VALUE + 1) does not overflow, it gives the larger number.",
   "Message-Difference-java-long-as-python-number": "long values compute as Python's whole numbers: they never overflow, and divisions are exact only up to 2^53 (9007199254740992).",
+  "Message-Difference-java-position-from-end": "A negative position behaves as in Python: it counts from the end, -1 is the last item. Java itself stops there when the program runs.",
   "Message-DroppedChanges": {"template": "Changes that do not read are dropped: _."},
   "Message-EvaProgramAlone": "An Eva program (.evacode) is read on its own.",
   "Message-EvaProgramUnreadable": {"template": "The Eva program cannot be read: _"},

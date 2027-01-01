@@ -1,7 +1,7 @@
 package it.evadid.vm.code.usage
 
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.defining.{BeDefineVariable, BeFunctionKind, BeFunctionSignature}
+import it.evadid.vm.code.defining.{BeDefineVariable, BeFunctionKind, BeFunctionSignature, BeIntrinsic}
 import it.evadid.vm.code.tree.{BeExpressionNode, BeExpressionReference}
 import it.evadid.vm.io.BeExpressionStructureInfo
 import it.evadid.vm.static.BeExpressionStaticInformation
@@ -20,6 +20,15 @@ case class BeFunctionCall(signature: BeFunctionSignature, parameterValueMap: Map
 
   /** The operator this call applies (`+`, `and`), if it is an operator call. */
   def operatorSymbol: Option[String] = Option.when(isOperator)(signature.universalName)
+
+  /** Whether this call takes a position in a list or text that is written as a negative number
+    * ([[BeUseValue.startsNegative]]), which counts from the end.
+    */
+  def positionFromEnd: Boolean = signature.intrinsic.flatMap {
+    case BeIntrinsic.ListGet | BeIntrinsic.ListSet | BeIntrinsic.ListRemoveAt | BeIntrinsic.ListInsert => arguments.headOption
+    case BeIntrinsic.TextLetter => arguments.lift(1)
+    case _ => None
+  }.exists(BeUseValue.startsNegative)
 
   private lazy val parameterWithValues: List[(BeDefineVariable, Option[BeExpression])] = signature.inputs.map(curInput => (curInput, parameterValueMap.get(curInput)))
 
