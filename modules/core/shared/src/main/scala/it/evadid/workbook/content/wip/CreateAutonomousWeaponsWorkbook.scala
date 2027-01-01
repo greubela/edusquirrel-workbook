@@ -71,12 +71,12 @@ case class CreateAutonomousWeaponsWorkbook() extends WorkbookFactory {
         LabeledWorkbookElement.term(ElementId("aws-intro-duden-box"), key("duden")),
         ContentDisplay.text(ElementId("aws-intro-position"), key("introPosition")),
         TextInteraction(ElementId("aws-intro-position-answer")))),
-      ExerciseContainer(ElementId("aws-intro-end-box"), SharedHeadings.next, List(ContentDisplay.text(ElementId("aws-intro-end"), key("introEnd"))))))
+      ExerciseContainer.text(ElementId("aws-intro-end"), SharedHeadings.next, key("introEnd"))))
   }
 
   private def data = {
     WorkbookSection.titled(ElementId("aws-data"), key("dataTitle"), List(
-      ExerciseContainer(ElementId("aws-data-model-box"), key("task1"), List(ContentDisplay.text(ElementId("aws-data-model"), key("dataModel")))),
+      ExerciseContainer.text(ElementId("aws-data-model"), key("task1"), key("dataModel")),
       ExerciseContainer.solved(ElementId("aws-data-train-box"), key("task2"), key("solutionTitle"), key("dataTrainSolution"), (ContentDisplay.text(ElementId("aws-data-train-a"), key("dataTrainA")) :: ContentDisplay.text(ElementId("aws-data-train-b"), key("dataTrainB")) :: TextInteraction.question(key("dataTrainC"), ElementId("aws-data-train-c-answer")))),
       ExerciseContainer.solved(ElementId("aws-data-fool-box"), key("task3"), key("solutionTitle"), key("dataFoolSolution"), List(
         ContentDisplay.text(ElementId("aws-data-fool-a"), key("dataFoolA")),
@@ -99,7 +99,7 @@ case class CreateAutonomousWeaponsWorkbook() extends WorkbookFactory {
           ++ TextInteraction.question(key("dataOverfittingC"), ElementId("aws-data-overfitting-c-answer")) ++
         List(ContentDisplay.text(ElementId("aws-data-overfitting-d"), key("dataOverfittingD")), TextInteraction(ElementId("aws-data-overfitting-d-answer"), hintCards = List(key("dataOverfittingHint1"), key("dataOverfittingHint2"), key("dataOverfittingHint3")))) ++
         TextInteraction.question(key("dataOverfittingE"), ElementId("aws-data-overfitting-e-answer")))),
-      ExerciseContainer(ElementId("aws-data-end-box"), SharedHeadings.learned, List(ContentDisplay.text(ElementId("aws-data-end"), key("dataEnd"))))))
+      ExerciseContainer.text(ElementId("aws-data-end"), SharedHeadings.learned, key("dataEnd"))))
   }
 
   private def effectiveness = {
@@ -167,7 +167,7 @@ case class CreateAutonomousWeaponsWorkbook() extends WorkbookFactory {
         ContentDisplay.text(ElementId("aws-effect-flags-canvas"), key("effectFlagsCanvas")),
         flagCanvas,
         TextInteraction(ElementId("aws-effect-flags-canvas-answer")))),
-      ExerciseContainer(ElementId("aws-effect-end-box"), SharedHeadings.learned, List(ContentDisplay.text(ElementId("aws-effect-end"), key("effectEnd"))))))
+      ExerciseContainer.text(ElementId("aws-effect-end"), SharedHeadings.learned, key("effectEnd"))))
   }
 
   /** Not in the original: a single neuron over the four pixels of a 2×2 image, set by hand before NetVisard trains a
@@ -230,7 +230,7 @@ case class CreateAutonomousWeaponsWorkbook() extends WorkbookFactory {
         TextInteraction.question(key("transparencyDroneA"), ElementId("aws-transparency-drone-a-answer"))
         ++ TextInteraction.question(key("transparencyDroneB"), ElementId("aws-transparency-drone-b-answer"))
         ++ TextInteraction.question(key("transparencyDroneC"), ElementId("aws-transparency-drone-c-answer"))),
-      ExerciseContainer(ElementId("aws-transparency-end-box"), SharedHeadings.learned, List(ContentDisplay.text(ElementId("aws-transparency-end"), key("transparencyEnd"))))))
+      ExerciseContainer.text(ElementId("aws-transparency-end"), SharedHeadings.learned, key("transparencyEnd"))))
   }
 
   private def neutrality = {
@@ -260,7 +260,7 @@ case class CreateAutonomousWeaponsWorkbook() extends WorkbookFactory {
 
   private def situation = {
     WorkbookSection.titled(ElementId("aws-situation"), key("situationTitle"), List(
-      ExerciseContainer(ElementId("aws-situation-lead-box"), SharedHeadings.overview, List(ContentDisplay.text(ElementId("aws-situation-lead"), key("situationLead")))),
+      ExerciseContainer.text(ElementId("aws-situation-lead"), SharedHeadings.overview, key("situationLead")),
       LabeledWorkbookElement.group(ElementId("aws-situation-village-box"), key("scenarioTitle"), StoryLabel, List(
         ContentDisplay.text(ElementId("aws-situation-village"), key("situationVillage")),
         ContentDisplay.text(ElementId("aws-situation-interpretation-image"), key("situationInterpretationImage")),
@@ -284,14 +284,14 @@ case class CreateAutonomousWeaponsWorkbook() extends WorkbookFactory {
 
   private def objectivity = {
     WorkbookSection.titled(ElementId("aws-objectivity"), key("objectivityTitle"), List(
-      ExerciseContainer(ElementId("aws-objectivity-lead-box"), SharedHeadings.overview, List(ContentDisplay.text(ElementId("aws-objectivity-lead"), key("objectivityLead")))),
+      ExerciseContainer.text(ElementId("aws-objectivity-lead"), SharedHeadings.overview, key("objectivityLead")),
       ExerciseContainer.solved(ElementId("aws-objectivity-hierarchy-box"), key("task1"), key("solutionTitle"), key("objectivityHierarchySolution"), List(
         ContentDisplay.text(ElementId("aws-objectivity-hierarchy"), key("objectivityHierarchy")),
         LabeledWorkbookElement.term(ElementId("aws-objectivity-duden-box"), key("duden")),
         AssignmentInteraction.scale(ElementId("aws-objectivity-hierarchy-scale"), List(WorkbookContent(key("termRepresentative")), WorkbookContent(key("termEffectiveness")), WorkbookContent(key("termTransparency")), WorkbookContent(key("termNeutrality")), WorkbookContent(key("termSituation"))), List(WorkbookContent(key("mainCriterion")), WorkbookContent(key("partOfEffectiveness")), WorkbookContent(key("partOfNeutrality"))), Some(List(1, 0, 2, 0, 1))),
         ContentDisplay.text(ElementId("aws-objectivity-further"), key("objectivityFurther")),
         TextInteraction(ElementId("aws-objectivity-further-answer")))),
-      ExerciseContainer(ElementId("aws-objectivity-questions-box"), key("objectivityQuestionsTitle"), List(ContentDisplay.text(ElementId("aws-objectivity-questions"), key("objectivityQuestions")))),
+      ExerciseContainer.text(ElementId("aws-objectivity-questions"), key("objectivityQuestionsTitle"), key("objectivityQuestions")),
       ExerciseContainer.solved(ElementId("aws-objectivity-effectiveness-box"), key("task2"), key("solutionTitle"), key("objectivityEffectivenessSolution"), List(
         ContentDisplay.text(ElementId("aws-objectivity-effectiveness-a"), key("objectivityEffectivenessA")),
         proContra(ElementId("aws-objectivity-effectiveness-table"), "objectivityEffectiveness", List("awsMoreEffective", "soldiersMoreEffective")),
@@ -307,7 +307,7 @@ case class CreateAutonomousWeaponsWorkbook() extends WorkbookFactory {
 
   private def responsibility = {
     WorkbookSection.titled(ElementId("aws-responsibility"), key("responsibilityTitle"), List(
-      ExerciseContainer(ElementId("aws-responsibility-lead-box"), SharedHeadings.overview, List(ContentDisplay.text(ElementId("aws-responsibility-lead"), key("responsibilityLead")))),
+      ExerciseContainer.text(ElementId("aws-responsibility-lead"), SharedHeadings.overview, key("responsibilityLead")),
       LabeledWorkbookElement.group(ElementId("aws-responsibility-case-box"), key("scenarioTitle"), StoryLabel, List(
         ContentDisplay.text(ElementId("aws-responsibility-case"), key("responsibilityCase")),
         ContentDisplay.text(ElementId("aws-responsibility-case-image"), key("responsibilityCaseImage")),
@@ -336,6 +336,6 @@ case class CreateAutonomousWeaponsWorkbook() extends WorkbookFactory {
   }
 
   private def outlook = {
-    WorkbookSection.titled(ElementId("aws-outlook"), key("outlookTitle"), List(ExerciseContainer(ElementId("aws-outlook-outlook-box"), key("outlookBoxTitle"), List(ContentDisplay.text(ElementId("aws-outlook-outlook"), key("outlook"))))))
+    WorkbookSection.titled(ElementId("aws-outlook"), key("outlookTitle"), List(ExerciseContainer.text(ElementId("aws-outlook-outlook"), key("outlookBoxTitle"), key("outlook"))))
   }
 }

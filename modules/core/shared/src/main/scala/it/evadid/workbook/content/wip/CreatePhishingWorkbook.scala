@@ -54,7 +54,7 @@ case class CreatePhishingWorkbook() extends WorkbookFactory {
 
   private def start = {
     WorkbookSection.titled(ElementId("phishing-start"), key("startTitle"), List(
-      ExerciseContainer(ElementId("phishing-start-subtitle-box"), SharedHeadings.overview, List(ContentDisplay.text(ElementId("phishing-start-subtitle"), key("subtitle")))),
+      ExerciseContainer.text(ElementId("phishing-start-subtitle"), SharedHeadings.overview, key("subtitle")),
       LabeledWorkbookElement.text(ElementId("phishing-start-scenario-box"), key("scenario"), key("startScenario"), StoryLabel),
       ExerciseContainer(ElementId("phishing-start-task-box"), key("startTaskTitle"), List(
         ContentDisplay.text(ElementId("phishing-start-mailbox-steps"), key("mailboxSteps")),
