@@ -49,6 +49,7 @@
   "s3Observe": {
     "markdown": "**Describe** briefly what you can observe in the two figures above."
   },
+  "s3CompareTitle": "Comparing faces",
   "s3Compare": {
     "markdown": "Now we have values that can be compared with one another. For example, a person A and a person B should be different people if values such as the distance between the eyes and the size of the nose differ greatly. Likewise, point grids that belong together should be similar.\n\nNow we want to look further at how faces can be matched to one another with the help of such values. To do this, these values have to be compared."
   },
@@ -145,6 +146,7 @@
   "s5Tie": {
     "markdown": "Besides choosing the value of k, we as developers also have to decide what to do when there are several most frequent colours. **Design** one or more proposals for how an assignment can still be made, and **justify** them briefly."
   },
+  "s5OutlookTitle": "How reliable is the method?",
   "s5Outlook": {
     "markdown": "Suppose the k-nearest-neighbours algorithm assigns faces correctly in about 9 out of 10 cases. Then about every tenth assignment is still wrong. There are also more complicated methods, for example based on deep learning. They work better, but because of the variation in face pictures, possible data bias and the similarity of faces, no method always works perfectly. In addition, the success of these methods is limited by the many requirements a face database has to meet for a correct assignment to be possible at all."
   },
@@ -294,6 +296,7 @@
   "s9Judge": {
     "markdown": "**Assess** whether the benefits of face recognition outweigh the risks. Also refer to the problem of possible discrimination, and to technical weaknesses of face recognition systems."
   },
+  "s9EndTitle": "To finish",
   "s9End": {
     "markdown": "You have now reached the end of the workbook. If other students have finished, you can discuss the following question together:\n\n“Where do you draw the line? In which areas would you support face recognition, and in which areas do you see its use critically?”\n\nOtherwise, you can now work on extra tasks you skipped, or explore the following sources on your own.\n\n**Good luck!**\n\nSources for further reading (in German):\n\n- technical: [Automatische Gesichtserkennung: Methoden und Anwendungen](http://www.medien.ifi.lmu.de/fileadmin/mimuc/hs_ws0506/papers/Automatische_Gesichtserkennung.pdf)\n- social: [Gesichtserkennung – Technologie zwischen Unterstützung und Unterdrückung](https://www.fotomuseum.ch/wp-content/uploads/2023/12/Gesichtserkennung_DE.pdf)\n- legal: [Gesichtserkennung – Ein Diskussionsbeitrag zur Regulierung der Technologie](https://www.bidt.digital/wp-content/uploads/sites/2/2022/08/bidt-Reihe-Impulse-3-Gesichtserkennung_Online.pdf)"
   },

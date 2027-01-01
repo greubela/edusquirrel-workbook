@@ -49,6 +49,7 @@
   "s3Observe": {
     "markdown": "**Beskriv** kort, hvad du kan iagttage på de to figurer ovenfor."
   },
+  "s3CompareTitle": "Sammenlign ansigter",
   "s3Compare": {
     "markdown": "Nu har vi værdier, der kan sammenlignes med hinanden. For eksempel burde en person A og en person B være forskellige personer, hvis værdier som afstanden mellem øjnene og næsens størrelse er meget forskellige. Ligeledes burde punktgitre, der hører sammen, ligne hinanden.\n\nNu vil vi se nærmere på, hvordan man ved hjælp af sådanne værdier kan tilordne ansigter til hinanden. Til det skal disse værdier sammenlignes."
   },
@@ -145,6 +146,7 @@
   "s5Tie": {
     "markdown": "Ud over valget af værdien k må vi som udviklere også beslutte, hvad vi gør, hvis der er flere hyppigste farver. **Udarbejd** et eller flere forslag til, hvordan man alligevel kan foretage en tilordning, og **begrund** dem kort."
   },
+  "s5OutlookTitle": "Hvor pålidelig er metoden?",
   "s5Outlook": {
     "markdown": "Lad os antage, at k-nærmeste-naboer-algoritmen tilordner ansigter korrekt i ca. 9 ud af 10 tilfælde. Så er omkring hver tiende tilordning stadig forkert. Der findes også mere komplicerede metoder, som for eksempel bygger på deep learning. De virker bedre, men på grund af variationen i ansigtsbillederne, mulig skævhed i data og ansigters lighed virker ingen metode altid perfekt. Desuden begrænses metodernes succes af de mange krav, en ansigtsdatabase skal opfylde, for at en korrekt tilordning overhovedet kan finde sted."
   },
@@ -294,6 +296,7 @@
   "s9Judge": {
     "markdown": "**Vurder**, om nytten af ansigtsgenkendelse opvejer risiciene. Kom også ind på problemet med mulig diskrimination og på ansigtsgenkendelsessystemernes tekniske svagheder."
   },
+  "s9EndTitle": "Til sidst",
   "s9End": {
     "markdown": "Nu er du nået til slutningen af arbejdshæftet. Hvis andre elever er færdige, kan I sammen diskutere følgende spørgsmål:\n\n„Hvor sætter I grænsen? På hvilke områder ville I gå ind for ansigtsgenkendelse, og på hvilke områder ser I kritisk på brugen?“\n\nEllers kan du nu lave ekstraopgaver, som du har sprunget over, eller fordybe dig på egen hånd i de følgende kilder.\n\n**Held og lykke!**\n\nKilder til fordybelse (på tysk):\n\n- fagligt: [Automatische Gesichtserkennung: Methoden und Anwendungen](http://www.medien.ifi.lmu.de/fileadmin/mimuc/hs_ws0506/papers/Automatische_Gesichtserkennung.pdf)\n- samfundsmæssigt: [Gesichtserkennung – Technologie zwischen Unterstützung und Unterdrückung](https://www.fotomuseum.ch/wp-content/uploads/2023/12/Gesichtserkennung_DE.pdf)\n- juridisk: [Gesichtserkennung – Ein Diskussionsbeitrag zur Regulierung der Technologie](https://www.bidt.digital/wp-content/uploads/sites/2/2022/08/bidt-Reihe-Impulse-3-Gesichtserkennung_Online.pdf)"
   },
