@@ -521,12 +521,12 @@
   "urlEbayCyrillic": "ebay.сom",
   "t1Title": "Technische Aspekte 1: Netzwerkübertragung und Zertifikate",
   "t1Lead": "Eine zentrale Strategie von Phishing-Angriffen ist es, dich auf manipulierte Webseiten zu schicken, damit du dort deine sensiblen Daten eingibst und sie damit dem Betrüger unbemerkt überlässt. Um dich vor unsicheren Webseiten zu bewahren, verfügen viele Internet-Browser über Schutzfunktionen:",
-  "t1OpenTitle": "Öffne die folgende Webseite und beobachte deinen Browser.",
+  "t1OpenTitle": "Eine Webseite und dein Browser",
+  "t1OpenTask": {"markdown": "**Öffne** die folgende Webseite und beobachte deinen Browser."},
   "t1Open": {
     "markdown": "**Beschreibe**, wie dein Browser dich vor ihr warnt. (Du musst das Quiz nicht bearbeiten)\n\n[http://www.paul-orzessek.de/einbuergerungstest/test.htm](http://www.paul-orzessek.de/einbuergerungstest/test.htm)"
   },
   "t1HttpBox": "Hintergrund: HTTP und Netzwerkübertragung",
-  "t1HttpTitle": "Woran der Browser das erkennt",
   "t1HttpLead": "Doch woran erkennt dein Browser das? Das kann er u.a. an dem Beginn der URL erkennen. Das hängt damit zusammen, wie die Webseiten-Daten versendet werden.",
   "t1Http": {
     "markdown": "Jede Webseiten-Adresse beginnt mit **http**. Das steht für ***H**ypertext **T**ransfer **P**rotocol* und beschreibt den Standard im Internet zur Übertragung von Daten. Es regelt, wie und in welcher Form dein Browser die Daten der Webseiten (Aufbau und Inhalt) von einem Server anfordert und erhält und zurücksendet."

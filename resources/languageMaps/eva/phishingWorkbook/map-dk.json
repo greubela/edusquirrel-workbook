@@ -521,12 +521,12 @@
   "urlEbayCyrillic": "ebay.сom",
   "t1Title": "Tekniske aspekter 1: Netværksoverførsel og certifikater",
   "t1Lead": "En central strategi i phishing-angreb er at sende dig hen til manipulerede hjemmesider, så du indtaster dine følsomme data der og dermed ubemærket overlader dem til svindleren. For at beskytte dig mod usikre hjemmesider har mange internetbrowsere beskyttelsesfunktioner:",
-  "t1OpenTitle": "Åbn følgende hjemmeside, og iagttag din browser.",
+  "t1OpenTitle": "En hjemmeside og din browser",
+  "t1OpenTask": {"markdown": "**Åbn** følgende hjemmeside, og iagttag din browser."},
   "t1Open": {
     "markdown": "**Beskriv**, hvordan din browser advarer dig mod den. (Du behøver ikke at løse quizzen)\n\n[http://www.paul-orzessek.de/einbuergerungstest/test.htm](http://www.paul-orzessek.de/einbuergerungstest/test.htm)"
   },
   "t1HttpBox": "Baggrund: HTTP og netværksoverførsel",
-  "t1HttpTitle": "Sådan kan browseren se det",
   "t1HttpLead": "Men hvordan kan din browser se det? Det kan den bl.a. se på begyndelsen af URL'en. Det hænger sammen med, hvordan hjemmesidens data sendes.",
   "t1Http": {
     "markdown": "Hver hjemmesideadresse begynder med **http**. Det står for ***H**ypertext **T**ransfer **P**rotocol* og betegner standarden på internettet for overførsel af data. Den regulerer, hvordan og i hvilken form din browser anmoder om, modtager og sender hjemmesidernes data (opbygning og indhold) fra en server."

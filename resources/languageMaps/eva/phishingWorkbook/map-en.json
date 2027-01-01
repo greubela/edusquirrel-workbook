@@ -521,12 +521,12 @@
   "urlEbayCyrillic": "ebay.сom",
   "t1Title": "Technical aspects 1: Network transmission and certificates",
   "t1Lead": "A central strategy of phishing attacks is to send you to manipulated websites so that you enter your sensitive data there and thus hand it over to the fraudster unnoticed. To protect you from insecure websites, many internet browsers have protective functions:",
-  "t1OpenTitle": "Open the following website and watch your browser.",
+  "t1OpenTitle": "A website and your browser",
+  "t1OpenTask": {"markdown": "**Open** the following website and watch your browser."},
   "t1Open": {
     "markdown": "**Describe** how your browser warns you about it. (You do not need to do the quiz)\n\n[http://www.paul-orzessek.de/einbuergerungstest/test.htm](http://www.paul-orzessek.de/einbuergerungstest/test.htm)"
   },
   "t1HttpBox": "Background: HTTP and network transmission",
-  "t1HttpTitle": "How the browser can tell",
   "t1HttpLead": "But how does your browser recognize this? Among other things, it can tell from the beginning of the URL. This has to do with how the website data is sent.",
   "t1Http": {
     "markdown": "Every website address begins with **http**. It stands for ***H**ypertext **T**ransfer **P**rotocol* and describes the standard on the internet for transmitting data. It governs how and in what form your browser requests, receives and sends back the data of websites (structure and content) from a server."

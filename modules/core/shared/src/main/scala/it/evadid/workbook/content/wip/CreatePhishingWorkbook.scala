@@ -324,10 +324,10 @@ case class CreatePhishingWorkbook() extends WorkbookFactory {
     WorkbookSection.titled(ElementId("phishing-t1"), key("t1Title"), List(
       ExerciseContainer(ElementId("phishing-t1-open-box"), key("t1OpenTitle"), List(
         ContentDisplay.text(ElementId("phishing-t1-lead"), key("t1Lead")),
+        ContentDisplay.text(ElementId("phishing-t1-open-task"), key("t1OpenTask")),
         ContentDisplay.text(ElementId("phishing-t1-open"), key("t1Open")),
         ContentDisplay.text(ElementId("phishing-t1-qr-code"), key("t1QrCode")),
-        TextInteraction(ElementId("phishing-t1-open-answer")))),
-      ExerciseContainer(ElementId("phishing-t1-http-lead-box"), key("t1HttpTitle"), List(
+        TextInteraction(ElementId("phishing-t1-open-answer")),
         ContentDisplay.text(ElementId("phishing-t1-http-lead"), key("t1HttpLead")),
         LabeledWorkbookElement.text(ElementId("phishing-t1-http-box"), key("t1HttpBox"), key("t1Http"), TermLabel))),
       ExerciseContainer(ElementId("phishing-t1-exchange-box"), key("t1ExchangeTitle"), List(
