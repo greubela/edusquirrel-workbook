@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.code.defining.BeFunctionKind
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeFor, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
@@ -43,39 +44,39 @@ class ParsedStructureSpec extends FunSuite {
     case BeStartProgram(body) => body.map(outline).getOrElse("[]")
     case sequence: BeSequence => block(sequence)
     case BeAssignVariable(target, value) => s"${variable(target)} = ${outline(value)}"
-    case target@BeDefineVariable(_, _, Some(value), _) => s"${variable(target)} = ${outline(value)}"
+    case target@BeDefineVariable(_, _, Some(value)) => s"${variable(target)} = ${outline(value)}"
     case definition: BeDefineVariable => s"var ${variable(definition)}"
     case BeUseValue(BeDataValueLiteral(raw), _) => raw
     case BeUseValue(BeUseValueReference(target), _) => name(target.name)
     case BeUseValue(BeDataValueUnit(), _) => "None"
-    case call: BeFunctionCall => call.funcDef.functionTypeInfo.funcType match {
-      case BeDefineFunction.Operator(_) =>
+    case call: BeFunctionCall => call.signature.kind match {
+      case _: BeFunctionKind.Operator =>
         val operands = call.arguments.map(outline)
-        val symbol = name(call.funcDef.functionTypeInfo.displayName)
+        val symbol = name(call.signature.name)
         if operands.size == 1 then s"($symbol ${operands.head})" else operands.mkString("(", s" $symbol ", ")")
       case _ =>
-        val callee = name(call.funcDef.functionTypeInfo.displayName)
-        call.target match {
-          case BeCallTarget.InstanceMethod(receiver, _) => s"${outline(receiver)}.$callee${arguments(call)}"
-          case BeCallTarget.Constructor(definition) => s"new ${name(definition.functionTypeInfo.isMethodInClass.get.name)}${arguments(call)}"
-          case BeCallTarget.StaticMethod(definition) => s"${name(definition.functionTypeInfo.isMethodInClass.get.name)}.$callee${arguments(call)}"
-          case BeCallTarget.Function(definition) =>
-            val library = definition.intrinsic.map(intrinsic => s"<$intrinsic>").getOrElse("")
+        val callee = name(call.signature.name)
+        call.signature.kind match {
+          case _: BeFunctionKind.Method => s"${call.receiver.map(outline).mkString}.$callee${arguments(call)}"
+          case _: BeFunctionKind.Constructor => s"new $callee${arguments(call)}"
+          case BeFunctionKind.StaticMethod(owner, _) => s"${name(owner.name)}.$callee${arguments(call)}"
+          case _ =>
+            val library = call.signature.intrinsic.map(intrinsic => s"<$intrinsic>").getOrElse("")
             s"$library$callee${arguments(call)}"
         }
     }
     case definition: BeDefineFunction =>
-      val kind = definition.functionTypeInfo.funcType match {
-        case BeDefineFunction.Constructor => "init"
-        case BeDefineFunction.Method => "method"
-        case BeDefineFunction.StaticMethod => "static"
+      val kind = definition.signature.kind match {
+        case _: BeFunctionKind.Constructor => "init"
+        case _: BeFunctionKind.Method => "method"
+        case _: BeFunctionKind.StaticMethod => "static"
         case _ => "def"
       }
-      val result = definition.outputs.map(output => s" -> ${typeName(output.variableType)}").getOrElse("")
-      val title = if kind == "init" then kind else s"$kind ${name(definition.functionTypeInfo.displayName)}"
-      s"$title${definition.inputs.map(variable).mkString("(", ", ", ")")}$result ${block(definition.body)}"
+      val result = definition.signature.output.map(output => s" -> ${typeName(output.variableType)}").getOrElse("")
+      val title = if kind == "init" then kind else s"$kind ${name(definition.signature.name)}"
+      s"$title${definition.signature.inputs.map(variable).mkString("(", ", ", ")")}$result ${block(definition.body)}"
     case definition: BeDefineClass =>
-      s"class ${name(definition.name)} {${(definition.attributes.map(variable) ++ definition.methods.map(outline)).mkString("; ")}}"
+      s"class ${name(definition.name)} {${(definition.attributes.map(attribute => s"${name(attribute.signature.name)}: ${typeName(attribute.signature.attributeType)}") ++ definition.functions.map(outline)).mkString("; ")}}"
     case BeReturn(value) => s"return ${value.map(outline).getOrElse("")}".trim
     case BeIfElse(condition, thenBody, elseBody) =>
       s"if ${block(condition)} ${block(thenBody)}" + (if elseBody.body.isEmpty then "" else s" else ${block(elseBody)}")
@@ -109,7 +110,8 @@ class ParsedStructureSpec extends FunSuite {
         |else:
         |    turn_left(total % 4)
         |""".stripMargin)
-    val javaSource = ProgramFixtures.javaMain("""        while (total < limit) {
+    val javaSource = ProgramFixtures.javaMain(
+      """        while (total < limit) {
         |            total = grow(total, 2);
         |        }
         |        if (total > 12) {
@@ -141,7 +143,7 @@ class ParsedStructureSpec extends FunSuite {
     val python = ProgramFixtures.python(
       "a = 1.0\nb = 2.0\nc = 3.0\nmix = a + b * c - a / (b - c)\npower = 2.0 ** 3.0 ** 2.0\nnegated = -a ** 2.0\nlogic = not a < b and b < c or c == a\n")
     val javaSource = ProgramFixtures.javaMain("        double mix = a + b * c - a / (b - c);\n        double power = Math.pow(2, Math.pow(3, 2));\n" +
-        "        double negated = -Math.pow(a, 2);\n        boolean logic = !(a < b) && b < c || c == a;",
+      "        double negated = -Math.pow(a, 2);\n        boolean logic = !(a < b) && b < c || c == a;",
       "    static double a = 1;\n    static double b = 2;\n    static double c = 3;")
     val expected = "[a: num = 1.0; b: num = 2.0; c: num = 3.0; mix: num = ((a + (b * c)) - (a / (b - c))); power: num = (2.0 ** (3.0 ** 2.0)); " +
       "negated: num = (- (a ** 2.0)); logic: bool = (((not (a < b)) and (b < c)) or (c == a))]"
@@ -195,9 +197,9 @@ class ParsedStructureSpec extends FunSuite {
     Seq(python, javaSource).foreach { state =>
       assertEquals(outlineOf(state), "[def do_something(step_size: num) [turtle.forward(step_size)]; do_something(5.0)]")
       val nodes = state.toBeExpression.expression.subtree
-      val definition = nodes.collectFirst { case function: BeDefineFunction if name(function.functionTypeInfo.displayName) == "do_something" => function }.get
-      val call = nodes.collectFirst { case call: BeFunctionCall if call.target.isInstanceOf[BeCallTarget.Function] => call }.get
-      assertEquals(call.funcDef, definition, "the call is bound to the user definition, not to an unknown name")
+      val definition = nodes.collectFirst { case function: BeDefineFunction if name(function.signature.name) == "do_something" => function }.get
+      val call = nodes.collectFirst { case call: BeFunctionCall if call.signature.owner.isEmpty => call }.get
+      assertEquals(call.signature, definition.signature, "the call is bound to the user definition, not to an unknown name")
     }
   }
 

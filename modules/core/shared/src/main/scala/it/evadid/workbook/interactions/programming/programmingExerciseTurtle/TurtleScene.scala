@@ -241,6 +241,15 @@ object TurtleScene:
         bounds(2) <= bounds(0) || bounds(1) <= bounds(3) then Left("The drawing exceeds the supported display range.")
       else Right(bounds)
 
+  /** A drawn line's width in a downloaded file as a share of the view's longer side: as a preview on the page shows it, where
+    * a line 3 pixels wide (`--space-xs`) stands in a view about 300 pixels high.
+    */
+  val LineShare = 0.01
+
+  /** The width of `scene`'s lines in its own units where they take [[LineShare]] of the view. */
+  def lineWidth(scene: TurtleScene): Either[String, Double] =
+    displayBounds(scene).map(bounds => math.max(bounds(2) - bounds(0), bounds(1) - bounds(3)) * LineShare)
+
   /** The aspect ratio of a view `width` by `height`; an unmeasured view counts as square. */
   def ratio(width: Double, height: Double): Double =
     if width.isFinite && height.isFinite && width > 0 && height > 0 then width / height else 1.0

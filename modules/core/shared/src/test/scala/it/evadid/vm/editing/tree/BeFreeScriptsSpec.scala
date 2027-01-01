@@ -9,7 +9,7 @@ import munit.FunSuite
 class BeFreeScriptsSpec extends FunSuite {
   private def parse(source: String) = ReadText.pythonProgram(source)
 
-  private def names(program: BeProgram) = BeFreeScripts.of(program).map(_._2.universalName)
+  private def names(program: BeProgram) = BeFreeScripts.of(program).map(_._2.signature.universalName)
 
   private val main = BeFreeScripts.main
 

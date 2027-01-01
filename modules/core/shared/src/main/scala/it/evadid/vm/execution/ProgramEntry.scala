@@ -51,8 +51,8 @@ final case class FunctionReference(name: String) {
     * else the first of this name, which the call then passes the wrong number of values.
     */
   def definitionIn(definitions: Iterable[BeDefineFunction], arity: Int): Option[BeDefineFunction] = {
-    val named = definitions.filter(_.universalName == universalName)
-    named.find(_.inputs.size == arity).orElse(named.headOption)
+    val named = definitions.filter(_.signature.universalName == universalName)
+    named.find(_.signature.inputs.size == arity).orElse(named.headOption)
   }
 }
 

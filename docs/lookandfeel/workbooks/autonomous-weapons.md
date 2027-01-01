@@ -4,7 +4,9 @@ The native edition is Marcel Schwericke's workbook „Sind autonome Waffensystem
 Soldat(inn)en?“ (`resources/workbookpdfs/20260907WorkbookAutonomeWaffensysteme.zip`, learner and teacher edition), word
 for word in the language map `autonomousWeaponsWorkbook` (`CreateAutonomousWeaponsWorkbook`). English and Danish are
 translations of the German original. The figures are cut from the learner PDF into
-`resources/workbookresources/autonomousWeapons/heft/`; their labels stay German. Remaining source content:
+`resources/workbookresources/autonomousWeapons/heft/`; their labels stay German. Each figure's short caption
+is the original's figure line, if it has one, else it names the picture without giving away a task's solution.
+Remaining source content:
 [migration inventory](../../project/digital-workbook-migration.md).
 
 ## Structure

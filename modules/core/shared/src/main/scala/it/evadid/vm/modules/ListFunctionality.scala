@@ -1,9 +1,9 @@
 package it.evadid.vm.modules
 
+import it.evadid.vm.code.defining.{BeDefineVariable, BeFunctionSignature, BeIntrinsic, BeReference}
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.defining.BeDefineFunction.{BeFunctionTypeInfo, Constructor, Method}
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeIntrinsic}
-import it.evadid.vm.code.usage.{BeCallTarget, BeFunctionCall, BeUseValue}
+import it.evadid.vm.code.defining.BeFunctionKind.{Constructor, Method}
+import it.evadid.vm.code.usage.{BeFunctionCall, BeUseValue}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
 import it.evadid.vm.types.BeDataType.ListType
@@ -29,13 +29,12 @@ import it.evadid.vm.types.BeDataType.ListType
   */
 object ListFunctionality {
   val className: BeEntityName = BeEntityName.fromLiteral("List")
-  private val owner = BeDefineClass(className, Nil, Nil)
+  private val owner = BeReference.OfClass(className)
 
   private def variable(name: String, dataType: BeDataType) = BeDefineVariable(BeEntityName.fromLiteral(name), dataType)
 
   private def constructor(intrinsic: BeIntrinsic, inputs: List[BeDefineVariable], element: BeDataType) =
-    BeDefineFunction(inputs, Some(variable("result", ListType(element))), BeExpression.pass,
-      BeFunctionTypeInfo(Some(owner), None, Constructor), Some(intrinsic))
+    BeFunctionSignature(Constructor(owner), inputs, Some(variable("result", ListType(element))), Some(intrinsic))
 
   /** The methods called on a list, by intrinsic, with their shared names. */
   private val methodNames: Map[BeIntrinsic, String] = Map(
@@ -45,10 +44,10 @@ object ListFunctionality {
 
   val intrinsics: Set[BeIntrinsic] = methodNames.keySet + BeIntrinsic.ListOf + BeIntrinsic.ListFilled + BeIntrinsic.ListFrom
 
-  def isListOperation(function: BeDefineFunction): Boolean = function.intrinsic.exists(intrinsics)
+  def isListOperation(function: BeFunctionSignature): Boolean = function.intrinsic.exists(intrinsics)
 
   /** The list method of `intrinsic` on lists of `element`. */
-  def method(intrinsic: BeIntrinsic, element: BeDataType): BeDefineFunction = {
+  def method(intrinsic: BeIntrinsic, element: BeDataType): BeFunctionSignature = {
     val index = variable("index", BeDataType.Int)
     val (inputs, output) = intrinsic match {
       case BeIntrinsic.ListGet => (List(index), Some(element))
@@ -62,8 +61,7 @@ object ListFunctionality {
       case BeIntrinsic.ListSlice => (List(variable("start", BeDataType.Int), variable("end", BeDataType.Int)), Some(ListType(element)))
       case other => throw IllegalArgumentException(s"$other is not a list method")
     }
-    BeDefineFunction(inputs, output.map(variable("result", _)), BeExpression.pass,
-      BeFunctionTypeInfo(Some(owner), Some(BeEntityName.fromLiteral(methodNames(intrinsic))), Method), Some(intrinsic))
+    BeFunctionSignature(Method(owner, BeEntityName.fromLiteral(methodNames(intrinsic))), inputs, output.map(variable("result", _)), Some(intrinsic))
   }
 
   /** The item type of a list-typed value; values of unknown type hold any items. */
@@ -88,21 +86,17 @@ object ListFunctionality {
     }
   }
 
-  def of(items: List[BeExpression], element: BeDataType): BeFunctionCall = {
-    val definition = constructor(BeIntrinsic.ListOf, items.indices.map(index => variable(s"item$index", element)).toList, element)
-    BeFunctionCall(BeCallTarget.Constructor(definition), definition.inputs.zip(items).toMap)
-  }
+  def of(items: List[BeExpression], element: BeDataType): BeFunctionCall =
+    BeFunctionCall(constructor(BeIntrinsic.ListOf, items.indices.map(index => variable(s"item$index", element)).toList, element), items)
 
-  def filled(length: BeExpression, value: BeExpression, element: BeDataType): BeFunctionCall = {
-    val definition = constructor(BeIntrinsic.ListFilled, List(variable("length", BeDataType.Int), variable("value", element)), element)
-    BeFunctionCall(BeCallTarget.Constructor(definition), definition.inputs.zip(List(length, value)).toMap)
-  }
+  def filled(length: BeExpression, value: BeExpression, element: BeDataType): BeFunctionCall =
+    BeFunctionCall(constructor(BeIntrinsic.ListFilled, List(variable("length", BeDataType.Int), variable("value", element)), element), List(length, value))
 
   /** A new list of the items of `collection`, a list or a set; a slice already is a new list (Java's
     * `new ArrayList<>(xs.subList(a, b))`).
     */
   def from(collection: BeExpression): BeFunctionCall = collection match {
-    case slice: BeFunctionCall if slice.funcDef.intrinsic.contains(BeIntrinsic.ListSlice) => slice
+    case slice: BeFunctionCall if slice.signature.intrinsic.contains(BeIntrinsic.ListSlice) => slice
     case _ => copy(collection)
   }
 
@@ -113,15 +107,14 @@ object ListFunctionality {
       case BeDataType.SetType(item) => item
       case _ => BeDataType.AnyType
     }
-    val definition = constructor(BeIntrinsic.ListFrom, List(variable("items", source)), element)
-    BeFunctionCall(BeCallTarget.Constructor(definition), Map(definition.inputs.head -> collection))
+    BeFunctionCall(constructor(BeIntrinsic.ListFrom, List(variable("items", source)), element), List(collection))
   }
 
   /** `intrinsic` called on `list` with `arguments` (an index first for `get` and `set`). */
   def call(intrinsic: BeIntrinsic, list: BeExpression, arguments: List[BeExpression]): BeFunctionCall = {
     val definition = method(intrinsic, elementOf(list))
     require(arguments.size == definition.inputs.size, s"List ${methodNames(intrinsic)} takes ${definition.inputs.size} arguments")
-    BeFunctionCall(BeCallTarget.InstanceMethod(list, definition), definition.inputs.zip(arguments).toMap)
+    BeFunctionCall.on(list, definition, arguments)
   }
 
   /** Python's removals without a position, which are the removal at a computed one ([[BeIntrinsic.ListRemoveAt]]):
@@ -146,9 +139,9 @@ object ListFunctionality {
     call(BeIntrinsic.ListRemoveAt, list, List(call(BeIntrinsic.ListIndexOf, list, List(value))))
 
   /** Which [[Removal]] `call` is, when the position it removes at is computed from the same list. */
-  def removal(call: BeFunctionCall): Option[Removal] = Option.when(call.funcDef.intrinsic.contains(BeIntrinsic.ListRemoveAt))(
+  def removal(call: BeFunctionCall): Option[Removal] = Option.when(call.signature.intrinsic.contains(BeIntrinsic.ListRemoveAt))(
     call.arguments.head).collect {
-    case index: BeFunctionCall if index.funcDef.intrinsic.contains(BeIntrinsic.ListIndexOf) && index.target.receiver == call.target.receiver =>
+    case index: BeFunctionCall if index.signature.intrinsic.contains(BeIntrinsic.ListIndexOf) && index.receiver == call.receiver =>
       Removal.First(index.arguments.head)
     case last: BeFunctionCall if last.operatorSymbol.contains("-") &&
       (last.arguments match {
@@ -161,7 +154,7 @@ object ListFunctionality {
     * position of `xs.pop()`).
     */
   def isLengthOfReceiver(expression: BeExpression, call: BeFunctionCall): Boolean = expression match {
-    case length: BeFunctionCall => length.funcDef.intrinsic.contains(BeIntrinsic.ListLength) && length.target.receiver == call.target.receiver
+    case length: BeFunctionCall => length.signature.intrinsic.contains(BeIntrinsic.ListLength) && length.receiver == call.receiver
     case _ => false
   }
 

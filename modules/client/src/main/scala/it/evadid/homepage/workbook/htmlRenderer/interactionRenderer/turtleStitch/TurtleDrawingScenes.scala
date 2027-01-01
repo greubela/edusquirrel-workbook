@@ -44,7 +44,7 @@ object TurtleDrawingScenes {
   def drawingScene(commands: Seq[TurtleCommand[Double]]): Either[TurtleDrawingProblem, TurtleScene] =
     targetScene(TurtleGraphic(commands))
 
-  private def drawingScene(drawing: CheckedDrawing): TurtleScene = {
+  def drawingScene(drawing: CheckedDrawing): TurtleScene = {
     val angles = drawing.graphic.renderAngles.flatMap { angle =>
       for {
         before <- drawing.lineIndexes.get(angle.lineBefore)

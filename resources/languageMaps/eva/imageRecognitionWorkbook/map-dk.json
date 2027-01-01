@@ -92,8 +92,6 @@
   "row1": "1",
   "row2": "2",
   "row3": "3",
-  "row4": "4",
-  "row5": "5",
   "yes": "Ja",
   "no": "Nej",
   "carFutureTitle": "Fremtidens bilkørsel",
@@ -102,7 +100,7 @@
   },
   "hazardsTitle": "Find farerne",
   "hazards": {
-    "markdown": "Se på billedet nedenfor. **Notér** alt, hvad der potentielt kan bringe turen i fare. **Beskriv**, hvordan det kan påvirke turen."
+    "markdown": "**Markér** alt på billedet, der kan bringe turen i fare. **Beskriv** for hver markering, hvordan faren kan påvirke turen."
   },
   "streetImage": {
     "image": "imageRecognition/street-hazards.jpg",
@@ -112,8 +110,7 @@
       "author": "ai"
     }
   },
-  "hazard": "Fare",
-  "description": "Beskrivelse",
+  "hazardEffect": "Hvad er faren, og hvad kan der ske?",
   "sensorsTitle": "Kameraer og LiDAR",
   "sensors": {
     "markdown": "Der kan altså opstå mange farer eller forhold, som næsten forvandler turen til en forhindringsbane. Producenterne må reagere på dem, så deres kunder kommer sikkert frem. Derfor skal omgivelserne betragtes løbende under turen.\n\nTo teknologier har vundet frem til det. Den første er kameraer, som opfanger omgivelserne optisk, altså i enkelte billeder, ligesom vi selv ser dem. Den anden er LiDAR (Light Detection and Ranging, lysdetektion og afstandsmåling). Her udsendes tusindvis af lyssignaler i sekundet, som hver returnerer afstanden til et målt punkt. Ud fra dem kan der dannes præcise billeder af omgivelserne.\n\nHvordan det ser ud i praksis, og hvordan de to systemer klarer sig mod hinanden, undersøgte ingeniøren og youtuberen Mark Rober i 2025. En hvid bil med kameraer og en sort bil med LiDAR dystede i forskellige scenarier."
@@ -142,7 +139,7 @@
   "photoStory": "Dominic mødes igen med sin ven Julian efter lang tid; da de bor i hver sin by, sker det desværre ikke tit. Dominic vil gerne vise Julian billeder af sin nye kat, som han allerede har fortalt meget om, og åbner sin billed-app.",
   "findCatsTitle": "Find kattebillederne",
   "findCats": {
-    "markdown": "**Find** alle billeder med en kat i billedbiblioteket! **Notér**, hvor mange du finder, og hvilke andre grupper af lignende billeder du finder."
+    "markdown": "**Markér** alle billeder med en kat i billedbiblioteket! **Notér** nedenunder, hvilke andre grupper af lignende billeder du finder."
   },
   "photoLibrary": {
     "image": "imageRecognition/photo-library.jpg",

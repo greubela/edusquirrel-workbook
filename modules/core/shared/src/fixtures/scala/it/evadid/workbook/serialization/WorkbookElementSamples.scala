@@ -8,7 +8,7 @@ import it.evadid.workbook.elements.{ContentView, DrawingSource}
 
 import it.evadid.workbook.interactions.programming.{MaxCommandUsage, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingExerciseStage, ProgrammingGraders}
 
-import it.evadid.vm.code.defining.BeCallableReference
+import it.evadid.vm.code.defining.BeReference
 import it.evadid.workbook.elements.display.ColumnPanel
 
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageConfig}
@@ -31,6 +31,8 @@ import it.evadid.workbook.interactions.neuron.*
 import it.evadid.workbook.interactions.table.*
 import it.evadid.workbook.abstractions.grading.{AcceptedAnswer, BaseUnit, MeasureUnit, NumberBound, NumberMode, NumberUnit, SiPrefix}
 import it.evadid.workbook.interactions.predictRun.PredictRunInteraction
+import it.evadid.workbook.interactions.imageMarks.ImageMarksInteraction
+import it.evadid.core.datastructures.geometry.{Bounds, Point}
 import it.evadid.workbook.interactions.flowChain.{FlowChainInteraction, FlowChainPart}
 import it.evadid.workbook.interactions.pixel.*
 import it.evadid.workbook.interactions.blockchain.*
@@ -64,7 +66,7 @@ object WorkbookElementSamples {
   def content(id: String) = LanguageMapContentId(id)
 
   val lineGraphic = TurtleGraphic.TurtleGraphicSvgString("M0,0 L10,0")
-  val twoForwards = MaxCommandUsage(occurrencesInCode = Map(BeCallableReference.turtle("forward") -> 2))
+  val twoForwards = MaxCommandUsage(occurrencesInCode = Map(BeReference.turtle("forward") -> 2))
   val turtleConfig = ProgrammingEditorConfig.beginnerTurtle.copy(maxCommandUsage = twoForwards)
 
   /** One element of every registered element type (some types twice, in variants), as their codecs and renderers are
@@ -98,6 +100,8 @@ object WorkbookElementSamples {
             AcceptedAnswer.Spelling("2^1"))))))),
       FlowChainInteraction(ElementId("flow-chain"), List(FlowChainPart.Fixed(WorkbookContent(content("flow/sender"))), FlowChainPart.Gap,
         FlowChainPart.Fixed(WorkbookContent(content("flow/bank"))), FlowChainPart.Gap), List(content("flow/hint"))),
+      ImageMarksInteraction(ElementId("image-marks"), content("marks/image"), Some(content("marks/question")),
+        List(Bounds.fromPoints(Point(0.1, 0.2), Point(0.3, 0.7)))),
       BinaryPixelInteraction(ElementId("pixels"), content("pixels/title"), BinaryPixelImage.blank(1, 2),
         Some(BinaryPixelImage.fromRows(List("01"))),
         List(PixelThresholdProbe(content("pixels/probe"), List(PixelPosition(0, 1)), 1)),

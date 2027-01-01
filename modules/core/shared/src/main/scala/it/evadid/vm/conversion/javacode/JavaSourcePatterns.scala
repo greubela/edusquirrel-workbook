@@ -18,45 +18,57 @@ private[conversion] sealed abstract class JavaTreePattern(override val id: Strin
   /** This pattern, as the origin of the nodes it creates names it. */
   protected val step: PatternId = PatternId(id)
 
-  /** The rewrite of one node; nodes it does not match stay as they are. */
-  protected def rewrite: PartialFunction[JavaAstElement[Normalized], JavaAstElement[Normalized]]
+  /** The rewrite of one node of `program`; nodes it does not match stay as they are. */
+  protected def rewrite(program: Program[JavaCompilationUnit[Normalized]]): PartialFunction[JavaAstElement[Normalized], JavaAstElement[Normalized]]
 
-  override def matchesPattern(ast: Program[JavaCompilationUnit[Normalized]]): Boolean = ast.subtree.exists {
-    case node: JavaAstElement[Normalized] @unchecked => rewrite.isDefinedAt(node)
-    case _ => false
-  }
+  override def matchesPattern(ast: Program[JavaCompilationUnit[Normalized]]): Boolean = replacedLocations(ast).nonEmpty
 
   override protected def astWithReplacement(in: Program[JavaCompilationUnit[Normalized]]): Program[JavaCompilationUnit[Normalized]] =
-    in.map(unit => JavaAstRewrite[Normalized, JavaCompilationUnit[Normalized]](unit)(rewrite))
+    in.map(unit => JavaAstRewrite[Normalized, JavaCompilationUnit[Normalized]](unit)(rewrite(in)))
 
-  override def replacedLocations(ast: Program[JavaCompilationUnit[Normalized]]): Seq[CodeLocation] =
-    ast.subtree.collect { case node: JavaAstElement[Normalized] @unchecked if rewrite.isDefinedAt(node) => node.origin.location }.toSeq
+  override def replacedLocations(ast: Program[JavaCompilationUnit[Normalized]]): Seq[CodeLocation] = {
+    val rewritten = rewrite(ast)
+    ast.subtree.collect { case node: JavaAstElement[Normalized] @unchecked if rewritten.isDefinedAt(node) => node.origin.location }.toSeq
+  }
 
 }
 
 /** The text comparisons Java writes as methods are the shared operators: `a.equals(b)` is `a == b`, `!a.equals(b)`
-  * is `a != b`, and `s.isEmpty()` is `s == ""` (`!s.isEmpty()` is `s != ""`). Relevant: written back, `s.isEmpty()`
-  * reads `s.equals("")`, and `equals` on what is not known as text reads `==`.
+  * is `a != b`. Relevant: written back, `equals` on what is not known as text reads `==`.
+  *
+  * Where a class of the program defines `compareTo` itself, its calls stay calls. Read module by module, `comparedElsewhere`
+  * tells whether one of the program's other modules does ([[TextComparisonsToOperators.definesCompareTo]]). A class with
+  * its own `equals` has no shared form ([[JavaUnsupported]]).
   */
-private[conversion] object TextComparisonsToOperators extends JavaTreePattern("java-text-comparisons-to-operators", relevant = true) {
+private[conversion] final case class TextComparisonsToOperators(comparedElsewhere: Boolean = false)
+  extends JavaTreePattern("java-text-comparisons-to-operators", relevant = true) {
   private def comparison(value: JavaExpression[Normalized]): Option[(JavaExpression[Normalized], JavaExpression[Normalized])] = value match {
     case JavaMethodCall(_, Some(receiver), "equals", Vector(other), _, _) => Some(receiver -> other)
-    case JavaMethodCall(origin, Some(receiver), "isEmpty", Vector(), _, _) => Some(receiver -> JavaLiteral(origin.replacedBy(step), JavaLiteralKind.Text, "\"\""))
     case _ => None
   }
 
   // The rewrite runs bottom-up: a negation sees its comparison already rewritten. Source cannot negate an unparenthesized
   // comparison (`!a == b` negates `a`), so a negated comparison here was a negated method call.
-  override protected val rewrite: PartialFunction[JavaAstElement[Normalized], JavaAstElement[Normalized]] = {
+  override protected def rewrite(program: Program[JavaCompilationUnit[Normalized]]): PartialFunction[JavaAstElement[Normalized], JavaAstElement[Normalized]] =
+    operators(comparedElsewhere || TextComparisonsToOperators.definesCompareTo(program))
+
+  /** The rewrite, leaving `compareTo` as calls where it is the program's `own`. */
+  private def operators(own: Boolean): PartialFunction[JavaAstElement[Normalized], JavaAstElement[Normalized]] = {
     case JavaBinary(origin, JavaMethodCall(_, Some(left), "compareTo", Vector(right), _, _), operator,
       JavaLiteral(_, JavaLiteralKind.Integer, "0")) if Set(JavaBinaryOperator.Less, JavaBinaryOperator.LessEqual,
-      JavaBinaryOperator.Greater, JavaBinaryOperator.GreaterEqual)(operator) => JavaBinary(origin.replacedBy(step), left, operator, right)
+      JavaBinaryOperator.Greater, JavaBinaryOperator.GreaterEqual)(operator) && !own => JavaBinary(origin.replacedBy(step), left, operator, right)
     case JavaUnary(origin, JavaUnaryOperator.Not, JavaBinary(_, left, JavaBinaryOperator.Equal, right)) =>
       JavaBinary(origin.replacedBy(step), left, JavaBinaryOperator.NotEqual, right)
     case call: JavaMethodCall[Normalized] if comparison(call).nonEmpty =>
       val (left, right) = comparison(call).get
       JavaBinary(call.origin.replacedBy(step), left, JavaBinaryOperator.Equal, right)
   }
+}
+
+private[conversion] object TextComparisonsToOperators {
+  /** Whether a class of `program` has its own method `compareTo`. */
+  def definesCompareTo(program: Program[JavaCompilationUnit[Normalized]]): Boolean =
+    JavaProgramFacts.of(program).methods.exists((owner, name, arity, _) => owner.nonEmpty && name == "compareTo" && arity == 1)
 }
 
 /** Parentheses the writers leave out: around a name, literal, call or other primary, around a whole value (an
@@ -102,7 +114,7 @@ private[conversion] object RedundantParenthesesLeftOut extends JavaTreePattern("
     case _ => JavaAstRewrite.children(node, alone)
   }
 
-  override protected val rewrite: PartialFunction[JavaAstElement[Normalized], JavaAstElement[Normalized]] =
+  override protected def rewrite(program: Program[JavaCompilationUnit[Normalized]]): PartialFunction[JavaAstElement[Normalized], JavaAstElement[Normalized]] =
     Function.unlift(node => Some(leftOut(node)).filter(_ != node))
 }
 

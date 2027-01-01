@@ -28,6 +28,12 @@
     padding: 0;
 }
 
+.workbook-title-line__author {
+    margin: var(--space-xs) 0 0;
+    font-size: var(--font-size-sm);
+    text-align: center;
+}
+
 /* On phones a long title stays readable: smaller, centred as on wide screens and clear of the user menu in the header's
    corner. */
 @media (max-width: 768px) {

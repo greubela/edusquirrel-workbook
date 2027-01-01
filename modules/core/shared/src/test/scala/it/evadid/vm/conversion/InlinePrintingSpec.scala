@@ -20,7 +20,7 @@ class InlinePrintingSpec extends FunSuite {
   private def python(source: String) = ProgrammingState.fromRaw(source, Python).toBeExpression
 
   private def intrinsics(program: ProgrammingStateBeExpression): Seq[BeIntrinsic] =
-    program.expression.subtree.collect { case call: BeFunctionCall => call.funcDef.intrinsic }.flatten
+    program.expression.subtree.collect { case call: BeFunctionCall => call.signature.intrinsic }.flatten
       .filter(Set(BeIntrinsic.Print, BeIntrinsic.PrintErr, BeIntrinsic.PrintInline, BeIntrinsic.PrintInlineErr)).toSeq
 
   private def unsupported(program: ProgrammingStateBeExpression): Seq[BeExpressionUnsupported] =

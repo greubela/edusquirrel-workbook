@@ -24,7 +24,7 @@ private[conversion] object WholeDivision {
 
   /** The whole number that `value` converts to a decimal explicitly (`float(n)`, `(double) n`), if it does. */
   def converted(value: BeExpression): Option[BeExpression] = value match {
-    case call: BeFunctionCall if call.funcDef.intrinsic.contains(BeIntrinsic.ToNumber) && call.arguments.size == 1 &&
+    case call: BeFunctionCall if call.signature.intrinsic.contains(BeIntrinsic.ToNumber) && call.arguments.size == 1 &&
       call.arguments.head.staticInformationExpression.staticType == BeDataType.Int => call.arguments.headOption
     case _ => None
   }

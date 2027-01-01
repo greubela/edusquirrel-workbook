@@ -89,7 +89,7 @@ class ProgramAnalysisSpec extends FunSuite {
     assertEquals(drawing.drawing.map(_.size), Right(4))
     assertEquals(drawing.unknownDependency, None)
     val unknown = ProgramAnalysis.of(ProgramFixtures.python("helper(3)\n"))
-    assertEquals(unknown.unknownDependency.map(_.definedFunctions.map(_.functionTypeInfo.displayName.spelling())), Some(List("helper")))
+    assertEquals(unknown.unknownDependency.map(_.definedFunctions.map(_.signature.name.spelling())), Some(List("helper")))
   }
 
   test("the startup run keeps the commands of an early stop with its status") {

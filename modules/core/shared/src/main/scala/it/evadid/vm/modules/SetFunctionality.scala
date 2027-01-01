@@ -1,10 +1,10 @@
 package it.evadid.vm.modules
 
+import it.evadid.vm.code.defining.{BeDefineVariable, BeFunctionSignature, BeIntrinsic, BeReference}
 import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.defining.BeDefineFunction.{BeFunctionTypeInfo, Constructor, Method}
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeIntrinsic}
-import it.evadid.vm.code.usage.{BeCallTarget, BeFunctionCall, BeUseValue}
+import it.evadid.vm.code.defining.BeFunctionKind.{Constructor, Method}
+import it.evadid.vm.code.usage.{BeFunctionCall, BeUseValue}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.{BeDataType, BeUseValueReference}
 import it.evadid.vm.types.BeDataType.SetType
@@ -31,7 +31,7 @@ import it.evadid.vm.types.BeDataType.SetType
   */
 object SetFunctionality {
   val className: BeEntityName = BeEntityName.fromLiteral("Set")
-  private val owner = BeDefineClass(className, Nil, Nil)
+  private val owner = BeReference.OfClass(className)
 
   private def variable(name: String, dataType: BeDataType) = BeDefineVariable(BeEntityName.fromLiteral(name), dataType)
 
@@ -51,10 +51,10 @@ object SetFunctionality {
 
   val intrinsics: Set[BeIntrinsic] = methodNames.keySet + BeIntrinsic.SetOf + BeIntrinsic.SetFrom
 
-  def isSetOperation(function: BeDefineFunction): Boolean = function.intrinsic.exists(intrinsics)
+  def isSetOperation(function: BeFunctionSignature): Boolean = function.intrinsic.exists(intrinsics)
 
   /** The set method of `intrinsic` on sets of `element`. */
-  def method(intrinsic: BeIntrinsic, element: BeDataType): BeDefineFunction = {
+  def method(intrinsic: BeIntrinsic, element: BeDataType): BeFunctionSignature = {
     val item = variable("value", element)
     val (inputs, output) = intrinsic match {
       case BeIntrinsic.SetAdd | BeIntrinsic.SetRemove => (List(item), None)
@@ -65,8 +65,7 @@ object SetFunctionality {
       case operation if withItems(operation) => (List(variable("items", BeDataType.AnyType)), None)
       case other => throw IllegalArgumentException(s"$other is not a set method")
     }
-    BeDefineFunction(inputs, output.map(variable("result", _)), BeExpression.pass,
-      BeFunctionTypeInfo(Some(owner), Some(BeEntityName.fromLiteral(methodNames(intrinsic))), Method), Some(intrinsic))
+    BeFunctionSignature(Method(owner, BeEntityName.fromLiteral(methodNames(intrinsic))), inputs, output.map(variable("result", _)), Some(intrinsic))
   }
 
   /** The item type of a set-typed value; values of unknown type hold any items. */
@@ -75,11 +74,9 @@ object SetFunctionality {
     case _ => BeDataType.AnyType
   }
 
-  def of(items: List[BeExpression], element: BeDataType): BeFunctionCall = {
-    val definition = BeDefineFunction(items.indices.map(index => variable(s"item$index", element)).toList,
-      Some(variable("result", SetType(element))), BeExpression.pass, BeFunctionTypeInfo(Some(owner), None, Constructor), Some(BeIntrinsic.SetOf))
-    BeFunctionCall(BeCallTarget.Constructor(definition), definition.inputs.zip(items).toMap)
-  }
+  def of(items: List[BeExpression], element: BeDataType): BeFunctionCall =
+    BeFunctionCall(BeFunctionSignature(Constructor(owner), items.indices.map(index => variable(s"item$index", element)).toList,
+      Some(variable("result", SetType(element))), Some(BeIntrinsic.SetOf)), items)
 
   /** A new set of the items of `collection`, a list or a set. */
   def from(collection: BeExpression): BeFunctionCall = {
@@ -89,13 +86,12 @@ object SetFunctionality {
       case BeDataType.ListType(item) => item
       case _ => BeDataType.AnyType
     }
-    val definition = BeDefineFunction(List(variable("items", source)), Some(variable("result", SetType(element))), BeExpression.pass,
-      BeFunctionTypeInfo(Some(owner), None, Constructor), Some(BeIntrinsic.SetFrom))
-    BeFunctionCall(BeCallTarget.Constructor(definition), Map(definition.inputs.head -> collection))
+    BeFunctionCall(BeFunctionSignature(Constructor(owner), List(variable("items", source)), Some(variable("result", SetType(element))),
+      Some(BeIntrinsic.SetFrom)), List(collection))
   }
 
   def isAlgebra(expression: BeExpression): Boolean = expression match {
-    case call: BeFunctionCall => call.funcDef.intrinsic.exists(algebra.contains)
+    case call: BeFunctionCall => call.signature.intrinsic.exists(algebra.contains)
     case _ => false
   }
 
@@ -123,7 +119,7 @@ object SetFunctionality {
 
   /** Whether `value` reads values without calling functions other than building lists and sets. */
   def effectFree(value: BeExpression): Boolean = value.subtree.forall {
-    case call: BeFunctionCall => call.isOperator || call.funcDef.intrinsic.exists(Set(BeIntrinsic.SetOf, BeIntrinsic.SetFrom, BeIntrinsic.ListOf, BeIntrinsic.ListFrom))
+    case call: BeFunctionCall => call.isOperator || call.signature.intrinsic.exists(Set(BeIntrinsic.SetOf, BeIntrinsic.SetFrom, BeIntrinsic.ListOf, BeIntrinsic.ListFrom))
     case _ => true
   }
 
@@ -134,7 +130,7 @@ object SetFunctionality {
   def placed(target: BeDefineVariable, value: BeExpression): Boolean = value match {
     case call: BeFunctionCall if isAlgebra(call) =>
       val other = call.arguments.head
-      !(call.target.receiver.toSeq :+ other).exists(_.subtree.exists(isAlgebra)) && effectFree(other) && !other.subtree.exists {
+      !(call.receiver.toSeq :+ other).exists(_.subtree.exists(isAlgebra)) && effectFree(other) && !other.subtree.exists {
         case BeUseValue(BeUseValueReference(variable), _) => variable.name == target.name
         case _ => false
       }
@@ -145,6 +141,6 @@ object SetFunctionality {
   def call(intrinsic: BeIntrinsic, set: BeExpression, arguments: List[BeExpression]): BeFunctionCall = {
     val definition = method(intrinsic, elementOf(set))
     require(arguments.size == definition.inputs.size, s"Set ${methodNames(intrinsic)} takes ${definition.inputs.size} arguments")
-    BeFunctionCall(BeCallTarget.InstanceMethod(set, definition), definition.inputs.zip(arguments).toMap)
+    BeFunctionCall.on(set, definition, arguments)
   }
 }

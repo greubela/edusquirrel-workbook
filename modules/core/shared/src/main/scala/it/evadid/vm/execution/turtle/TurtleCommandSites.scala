@@ -33,8 +33,8 @@ private[execution] object TurtleCommandSites {
     val all = nodes(root)
     val helpers = all.collect { case (_, definition: BeDefineFunction) => FunctionNames.defined(definition) }.toSet
     all.flatMap {
-      case (path, call: BeFunctionCall) if !call.isOperator && BeModules.qualifiedName(call.funcDef).isEmpty &&
-        (TurtleOperations.isTurtleMethod(call.funcDef) || !helpers(FunctionNames.called(call))) =>
+      case (path, call: BeFunctionCall) if !call.isOperator && BeModules.qualifiedName(call.signature).isEmpty &&
+        (TurtleOperations.isTurtleMethod(call.signature) || !helpers(FunctionNames.called(call))) =>
         val python = FunctionNames.called(call)
         val name = TurtleOperations.named(python).fold(python)(_.python)
         Some(site(path, BeEntityName.fromCodeString(name), call.arguments.toVector))
@@ -60,7 +60,7 @@ private[execution] object TurtleCommandSites {
     case call: BeFunctionCall if call.isOperator =>
       call.arguments match {
         case argument :: Nil =>
-          val symbol = call.funcDef.universalName
+          val symbol = call.signature.universalName
           literal(argument).collect {
             case Left(number) if symbol == "-" => Left(-number)
             case Left(number) if symbol == "+" => Left(number)

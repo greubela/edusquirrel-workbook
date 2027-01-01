@@ -22,13 +22,13 @@ private[conversion] abstract class NamesKeptApart(language: ProgrammingLanguage,
     * appear; `spelled` gives a function's or variable's name as the writer spells it before keeping it apart.
     */
   def messages(expression: BeExpression, spelled: BeEntityName => String): Vector[Diagnostic] = {
+    def names(function: BeDefineFunction) =
+      Option.unless(function.signature.isConstructor)(function.signature.name).toList ++ function.signature.inputs.map(_.name)
+
     val defined = expression.subtree.toVector.flatMap {
       case owner: BeDefineClass => BeDataType.ClassType(owner.name).capitalized +:
-        ((owner.attributes ++ owner.staticAttributes).map(attribute => spelled(attribute.name)) ++
-          owner.methods.flatMap(method => (method.functionTypeInfo.isNamed.filter(_ => method.functionTypeInfo.funcType != BeDefineFunction.Constructor) ++
-            method.inputs.map(_.name)).map(spelled)))
-      case function: BeDefineFunction => (function.functionTypeInfo.isNamed.filter(_ => function.functionTypeInfo.funcType != BeDefineFunction.Constructor) ++
-        function.inputs.map(_.name)).map(spelled)
+        (owner.allAttributes.map(attribute => spelled(attribute.signature.name)) ++ owner.functions.flatMap(names).map(spelled))
+      case function: BeDefineFunction => names(function).map(spelled)
       case variable: BeDefineVariable => Seq(spelled(variable.name))
       case BeAssignVariable(variable, _) => Seq(spelled(variable.name))
       case BeUseValue(BeUseValueReference(variable), _) => Seq(spelled(variable.name))

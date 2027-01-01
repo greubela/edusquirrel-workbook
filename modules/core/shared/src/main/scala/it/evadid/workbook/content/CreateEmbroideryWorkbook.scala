@@ -4,7 +4,7 @@ import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.workbook.elements.{ContentView, DrawingSource, ProgramSource}
 
 import it.evadid.workbook.interactions.programming.{ExercisePreviews, ProgramStructure, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingGraders}
-import it.evadid.vm.code.defining.BeCallableReference
+import it.evadid.vm.code.defining.BeReference
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.execution.turtle.TurtleCommand
 import it.evadid.vm.state.ProgrammingState
@@ -76,7 +76,7 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
     val rules = ProgrammingEditorConfig(
       allowedDependencies = Seq(KnownDependencies.turtle, KnownDependencies.system),
       allowedStructures = if withRepeat then Set(ProgramStructure.Repeat) else Set.empty,
-      allowedCommands = Some(Set("forward", "turnLeft").map(BeCallableReference.turtle) ++ ProgrammingEditorConfig.consoleOutput),
+      allowedCommands = Some(Set("forward", "turnLeft").map(BeReference.turtle) ++ ProgrammingEditorConfig.consoleOutput),
       newStructures = if withRepeat then Set(ProgramStructure.Repeat) else Set.empty)
     val start = ProgrammingState.fromRaw(
       "public class Main { public static void main(String[] args) { Turtle.forward(100); Turtle.turnLeft(90); Turtle.forward(100); } }",
@@ -144,8 +144,8 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
   private def diagonalTowerRules(newCommands: Set[String]) = ProgrammingEditorConfig(
     allowedDependencies = Seq(KnownDependencies.turtle, KnownDependencies.system),
     allowedStructures = Set(ProgramStructure.Repeat),
-    allowedCommands = Some(moves.map(BeCallableReference.turtle) ++ ProgrammingEditorConfig.consoleOutput),
-    newCommands = newCommands.map(BeCallableReference.turtle))
+    allowedCommands = Some(moves.map(BeReference.turtle) ++ ProgrammingEditorConfig.consoleOutput),
+    newCommands = newCommands.map(BeReference.turtle))
 
   private def diagonalTowerExercise: ProgrammingExercise = {
     // Moving to the next square needs only the pen and moves, so the palette offers no operators.
@@ -172,14 +172,27 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
       instructionText = Some(key("outlineInstruction")))
   }
 
+  /** A square and a star of twelve rays from its centre: two repetitions one after the other. The start draws the square's
+    * first side and the first ray. No coordinate is negative, since Snap would show it with an operator, which the section
+    * does not teach.
+    */
+  private def starSquareExercise: ProgrammingExercise = {
+    def drawing(square: String, star: String): String = square + "penup()\ngoto(100, 100)\npendown()\n" + star
+
+    recreateFromSolution("embroidery-star-square", "starSquareTask", drawing("forward(200)\n", "forward(170)\n"),
+      drawing("for _ in range(4):\n    forward(200)\n    left(90)\n",
+        "for _ in range(12):\n    forward(170)\n    forward(-170)\n    left(30)\n"),
+      Set(ProgramStructure.Repeat), moves + "goto", newCommands = Set("goto"))
+  }
+
   private def squareFlowerExercise: ProgrammingExercise = {
     val rules = ProgrammingEditorConfig(
       allowedDependencies = Seq(KnownDependencies.turtle, KnownDependencies.system),
       // Negative headings such as setheading(-45) are numbers, not operators.
       allowedStructures = Set(ProgramStructure.Repeat),
       allowedCommands = Some(Set("forward", "left", "right", "setheading", "goto", "clear")
-        .map(BeCallableReference.turtle) ++ ProgrammingEditorConfig.consoleOutput),
-      newCommands = Set("setheading", "goto", "clear").map(BeCallableReference.turtle))
+        .map(BeReference.turtle) ++ ProgrammingEditorConfig.consoleOutput),
+      newCommands = Set("setheading", "clear").map(BeReference.turtle))
     val start = ProgrammingState.fromRaw(
       "left(45)\nfor _ in range(4):\n    forward(100)\n    left(90)\n",
       Python, Set(KnownDependencies.turtle)).toSnapStructured
@@ -256,6 +269,8 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
           prompt("diagonal-tower-instructions", "diagonalTowerInstruction"), diagonalTowerExercise, spacingMatching)),
         ExerciseContainer(ElementId("tower-outline"), key("outlineTitle"), List(
           prompt("tower-outline-instructions", "outlineInstruction"), outlineExercise, rotationMatching)),
+        ExerciseContainer(ElementId("star-square"), key("starSquareTitle"), List(
+          prompt("star-square-instructions", "starSquareTask"), starSquareExercise)),
         ExerciseContainer(ElementId("square-flower"), key("squareFlowerTitle"), List(
           prompt("square-flower-instructions", "squareFlowerInstruction"), squareFlowerExercise)),
         flowerDeepening
@@ -302,8 +317,8 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
     val rules = ProgrammingEditorConfig(
       allowedDependencies = Seq(KnownDependencies.turtle, KnownDependencies.system),
       allowedStructures = structures,
-      allowedCommands = Some(commands.map(BeCallableReference.turtle) ++ ProgrammingEditorConfig.consoleOutput),
-      newCommands = newCommands.map(BeCallableReference.turtle),
+      allowedCommands = Some(commands.map(BeReference.turtle) ++ ProgrammingEditorConfig.consoleOutput),
+      newCommands = newCommands.map(BeReference.turtle),
       newStructures = newStructures)
     val target = ShapeTarget.SampleSolution(pythonTurtle(solution))
     val callShapes = calls.zipWithIndex.map { case ((call, description), index) => RecreateShapeGrader(target,

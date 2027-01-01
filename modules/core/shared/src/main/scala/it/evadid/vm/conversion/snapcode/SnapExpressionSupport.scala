@@ -82,7 +82,7 @@ object SnapExpressionSupport {
     * its overload has parameters.
     */
   def collectUserFunctionArities(expression: BeExpression): Map[String, Int] =
-    SnapControlFlow.definedFunctions(expression).map(defn => FunctionNames.defined(defn) -> defn.inputs.size).filter(_._1.nonEmpty)
+    SnapControlFlow.definedFunctions(expression).map(defn => FunctionNames.defined(defn) -> defn.signature.inputs.size).filter(_._1.nonEmpty)
       .groupMapReduce(_._1)(_._2)(math.max)
 
   /**
@@ -119,17 +119,17 @@ object SnapExpressionSupport {
     */
   def paletteBlock(call: BeFunctionCall): Option[String] = spelledBlock(call)
     .orElse(TurtleOperations.named(FunctionNames.called(call)).flatMap(_.snap).map(_.selector))
-    .orElse(Some(call.funcDef.functionTypeInfo.displayName.getNameIn(English, NamingStyle.CamelCase)).filter(SnapBlockCatalog.primitiveBySnapSelector.contains))
+    .orElse(Some(call.signature.name.getNameIn(English, NamingStyle.CamelCase)).filter(SnapBlockCatalog.primitiveBySnapSelector.contains))
 
   /** The block the intrinsic table spells for a built-in `call` (`turn`, `bubble`, `reportURL`); none for the
     * program's own functions.
     */
   def spelledBlock(call: BeFunctionCall): Option[String] = {
-    val intrinsic = call.funcDef.intrinsic.collect {
+    val intrinsic = call.signature.intrinsic.collect {
       case output if SystemIntrinsics.sharedName.contains(output) => Seq(FunctionNames.called(call))
-      case BeIntrinsic.Turtle => Seq("turtle", call.funcDef.universalName)
-      case BeIntrinsic.Robot => Seq(RobotFunctionality.moduleName, call.funcDef.universalName)
-      case _ => Seq(call.funcDef.universalName)
+      case BeIntrinsic.Turtle => Seq("turtle", call.signature.universalName)
+      case BeIntrinsic.Robot => Seq(RobotFunctionality.moduleName, call.signature.universalName)
+      case _ => Seq(call.signature.universalName)
     }
     intrinsic.flatMap(IntrinsicSpellings.spelling(AppLanguage.SnapLanguage, _, call.arguments.size)).map(_.mkString("."))
   }
@@ -143,7 +143,7 @@ object SnapExpressionSupport {
   def duplicateFunctionNames(expression: BeExpression): List[String] =
     BeToSnap
       .collectFunctionDefs(expression)
-      .groupBy(defn => FunctionNames.defined(defn) -> defn.inputs.size)
+      .groupBy(defn => FunctionNames.defined(defn) -> defn.signature.inputs.size)
       .collect { case ((name, _), occurrences) if occurrences.size > 1 => name }
       .toList
       .distinct
@@ -172,10 +172,10 @@ object SnapExpressionSupport {
       dataType.isInstanceOf[BeDataType.SetType] || dataType.isInstanceOf[BeDataType.DictType]
 
     expression.subtree.exists {
-      case call: BeFunctionCall => SetFunctionality.isSetOperation(call.funcDef) ||
-        DictFunctionality.isDictOperation(call.funcDef)
+      case call: BeFunctionCall => SetFunctionality.isSetOperation(call.signature) ||
+        DictFunctionality.isDictOperation(call.signature)
       case variable: BeDefineVariable => isSetOrDictionary(variable.variableType)
-      case function: BeDefineFunction => (function.inputs ++ function.outputs).exists(variable => isSetOrDictionary(variable.variableType))
+      case function: BeDefineFunction => (function.signature.inputs ++ function.signature.output).exists(variable => isSetOrDictionary(variable.variableType))
       case loop: BeForEach => isSetOrDictionary(loop.collection.staticInformationExpression.staticType)
       case _ => false
     }

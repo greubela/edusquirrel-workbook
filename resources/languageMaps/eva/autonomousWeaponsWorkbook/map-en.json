@@ -117,8 +117,16 @@
   "dataAccuracy": {
     "markdown": "The goal of training is that in the end the AI model makes correct predictions as often as possible and wrong ones as rarely as possible, not only on the training data but also on the test data. The simplest way to state the quality of an AI model is its **accuracy**. It states how exact an AI model is and is calculated like this:\n\n**accuracy = correct predictions ÷ all predictions**"
   },
+  "dataDiagrams": {
+    "image": "autonomousWeapons/heft/accuracy-diagramme.png",
+    "caption": "Figures 1 and 2: accuracy per epoch, diagram A on the left, diagram B on the right",
+    "copyright": {
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "Marcel Schwericke (Teachable Machine)"
+    }
+  },
   "dataDiagramsLegend": {
-    "markdown": "Figure 1: diagram A (left), figure 2: diagram B (right)\n\n- acc: accuracy on the training data\n- test: accuracy on the test data"
+    "markdown": "- acc: accuracy on the training data\n- test: accuracy on the test data"
   },
   "dataOverfittingA": {
     "markdown": "a) **Give reasons** for the course of acc and test in diagram A."
@@ -147,6 +155,14 @@
   "effectTitle": "Effectiveness – Which factors does the effectiveness of artificial neural networks (ANNs) depend on?",
   "effectVideo": {
     "markdown": "You will soon watch the YouTube video [“But what is a neural network?”](https://www.youtube.com/watch?v=aircAruvnKk) from the beginning up to **12:42**. Look at the following tasks first so that you can answer them in bullet points while watching. Take notes on the questions during the video.\n\n**Describe** …"
+  },
+  "effectNetworkImage": {
+    "image": "autonomousWeapons/heft/knn-ziffern.png",
+    "caption": "A neural network processes a handwritten digit",
+    "copyright": {
+      "licence": "third-party",
+      "author": "3Blue1Brown, „Aber was ist ein neuronales Netz?“ (Videostandbild)"
+    }
   },
   "effectInput": "a) … what the input of the neural network is and how neurons relate to it.",
   "effectOutput": "b) … what the output of the neural network is and how classes relate to it.",
@@ -229,8 +245,16 @@
   "effectMountains": {
     "markdown": "*This and the following information texts in this section are AI-generated (edited): ChatGPT based on https://databasecamp.de/ki/backpropagation-grundlagen*\n\nYou can imagine the error as a huge three-dimensional mountain landscape.\n\n- High up on the mountains the error is large.\n- Deep down in the valley the error is small."
   },
+  "effectMountainsImage": {
+    "image": "autonomousWeapons/heft/fehlerberge.png",
+    "caption": "Figure 3: error mountains and valleys",
+    "copyright": {
+      "licence": "third-party",
+      "author": "ISB Bayern, Handreichung Künstliche Intelligenz in Jgst. 13, S. 100"
+    }
+  },
   "effectMountainsEnd": {
-    "markdown": "Figure 3: error mountains and valleys\n\nThe goal of training is clear: the network should get into the deep valley as fast as possible. But where is the fastest way down? That is exactly what **gradient descent** answers. The exact definition of the term “gradient” is complicated and not so important for us. What matters is that the gradient shows the network the direction of **steepest descent** – the fastest way down to fewer errors. After every training step it comes closer to a valley – that is, to a better prediction."
+    "markdown": "The goal of training is clear: the network should get into the deep valley as fast as possible. But where is the fastest way down? That is exactly what **gradient descent** answers. The exact definition of the term “gradient” is complicated and not so important for us. What matters is that the gradient shows the network the direction of **steepest descent** – the fastest way down to fewer errors. After every training step it comes closer to a valley – that is, to a better prediction."
   },
   "effectErrorC": {
     "markdown": "c) **State** how large the error (mountain) is for the class “2” in our example."
@@ -306,8 +330,32 @@
   "transparencyLrp": {
     "markdown": "**Layer-wise relevance propagation (LRP)** is a method for **making the reasons for AI classifications visible**. An example to illustrate: the picture on the bottom left is recognised as a castle. With LRP, for each pixel of the picture it is calculated how relevant it was for the classification as a castle. The bottom right picture shows this calculated relevance of all pixels, a so-called *saliency map*. Particularly relevant pixels are shown strongly red, while pixels that speak strongly against the classification are shown strongly blue."
   },
+  "transparencyCastle": {
+    "image": "autonomousWeapons/heft/saliency-schloss.jpg",
+    "caption": "Photo of a ruined castle with its saliency map",
+    "copyright": {
+      "licence": "third-party",
+      "author": "Eisert, Peter (2024): Deep Learning for Visual Computing, Humboldt-Universität"
+    }
+  },
   "transparencyReasons": {
     "markdown": "**State** the reason for each of the following classifications."
+  },
+  "transparencyHouse": {
+    "image": "autonomousWeapons/heft/saliency-haus.jpg",
+    "caption": "Photo of a house by the water with its saliency map",
+    "copyright": {
+      "licence": "third-party",
+      "author": "Eisert, Peter (2024): Deep Learning for Visual Computing, Humboldt-Universität"
+    }
+  },
+  "transparencyCar": {
+    "image": "autonomousWeapons/heft/saliency-auto.jpg",
+    "caption": "Photo of cars with its saliency map",
+    "copyright": {
+      "licence": "third-party",
+      "author": "Eisert, Peter (2024): Deep Learning for Visual Computing, Humboldt-Universität"
+    }
   },
   "transparencyReasonsSolution": {
     "markdown": "Both classifications are more or less right:\n\n1. The house is recognised by the house, the plateau and the fence on the shore (mainly, though for some inexplicable reason the corners of the picture were relevant too).\n2. The car is recognised by the cars (the gaps between them apparently had some relevance too)."
@@ -318,11 +366,35 @@
   "transparencyWrong": {
     "markdown": "The following pictures were classified correctly by an ANN, but for the wrong reasons. **Explain** which reasons the ANN had for the following classifications and how it could have come to them.\n\n**Note:** Here neutral pixels are shown green."
   },
+  "transparencyHorse": {
+    "image": "autonomousWeapons/heft/saliency-pferd.jpg",
+    "caption": "Photo of a horse with its saliency map",
+    "copyright": {
+      "licence": "third-party",
+      "author": "Eisert, Peter (2024): Deep Learning for Visual Computing, Humboldt-Universität"
+    }
+  },
+  "transparencyShip": {
+    "image": "autonomousWeapons/heft/saliency-schiff.jpg",
+    "caption": "Photo of a ship with its saliency map",
+    "copyright": {
+      "licence": "third-party",
+      "author": "Eisert, Peter (2024): Deep Learning for Visual Computing, Humboldt-Universität"
+    }
+  },
   "transparencyWrongSolution": {
     "markdown": "a) Watermark of horse lovers → mostly horse photos\n\nb) Sea with waves around the cruise ship → probably a ship (pictures of the sea with waves but without a ship are rarer in the database)"
   },
   "transparencyHans": {
     "markdown": "Watch the following video: [Kluger Hans – Das Pferd, das rechnen konnte](https://www.youtube.com/watch?v=OlhR1pGfGY0) (Clever Hans – the horse that could count)."
+  },
+  "transparencyHansImage": {
+    "image": "autonomousWeapons/heft/kluger-hans.jpg",
+    "caption": "Clever Hans and his maths teacher",
+    "copyright": {
+      "licence": "public-domain",
+      "author": "unknown"
+    }
   },
   "transparencyHansA": {
     "markdown": "a) **Describe** Clever Hans’s trick for solving maths problems mostly correctly, but for the wrong reasons."
@@ -335,6 +407,14 @@
   },
   "transparencyFaces": {
     "markdown": "An ANN was trained to distinguish men and women. Below you see test pictures with the ANN’s predictions. Relevant pixels are shown yellow, while neutral pixels are turquoise and opposing ones blue."
+  },
+  "transparencyFacesImage": {
+    "image": "autonomousWeapons/heft/saliency-gesichter.jpg",
+    "caption": "Twelve portraits with prediction and saliency map",
+    "copyright": {
+      "licence": "third-party",
+      "author": "Eisert, Peter (2024): Deep Learning for Visual Computing, Übung, Humboldt-Universität"
+    }
   },
   "transparencyTricks": {
     "markdown": "a) **Name** Clever Hans tricks that are used for the classification."
@@ -444,8 +524,16 @@
   "situationVillage": {
     "markdown": "Imagine a counterinsurgency operation in a Sikh village. [An AWS] has received a tip that wanted insurgents may be hiding in a house. The tip is wrong, but the counterinsurgency [AWS] does not know that.\n\nLet us consider a realistic interpretation by the autonomous weapon system. There are two quickly approaching possible targets, both carrying a weapon. A third possible target follows the first two and makes noises that can be associated with violent or threatening behaviour."
   },
+  "situationInterpretationImage": {
+    "image": "autonomousWeapons/heft/abbildung-4-interpretation.jpg",
+    "caption": "Figure 4: symbolic picture for the AWS’s interpretation of the situation",
+    "copyright": {
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "ai"
+    }
+  },
   "situationVillageSource": {
-    "markdown": "Figure 4: symbolic picture for the AWS’s interpretation of the situation\n\n*Guarini/Bello (2011): Robotic Warfare: Some Challenges in Moving from Noncivilian to Civilian Theaters, in: Lin, Patrick (ed.)/Abney, Keith (ed.)/Bekey, George (ed.), Robot Ethics. The Ethical and Social Implications of Robotics, Cambridge/London: MIT Press, p. 130.*"
+    "markdown": "*Guarini/Bello (2011): Robotic Warfare: Some Challenges in Moving from Noncivilian to Civilian Theaters, in: Lin, Patrick (ed.)/Abney, Keith (ed.)/Bekey, George (ed.), Robot Ethics. The Ethical and Social Implications of Robotics, Cambridge/London: MIT Press, p. 130.*"
   },
   "situationProcedure": {
     "markdown": "Let us assume the persons were recognised as insurgents with high confidence. **Name** what the AWS does next."
@@ -456,7 +544,15 @@
   },
   "situationSaliencySolution": "Weapons particularly red, as well as, possibly, certain identifying clothing/insignia.",
   "situationHouse": {
-    "markdown": "[Now imagine human ground troops instead of an AWS.] In the house there are three children and their two parents. Two of the male children are still small and are playing with a ball. Both also wear the Sikh kirpan (sometimes called the Sikh “dagger”). It is a religious symbol and is not used as a weapon.\n\nJust before a member of the counterinsurgency unit kicks in the door, one of the boys kicks his ball towards the door, and both run after it. As the forces enter the house, they see two young boys running towards them and a shocked mother screaming. She chases after the boys and shouts at them to keep away from the men at the door; the troops do not know what she is shouting, as they do not understand her language. It is quite possible that the forces in question quickly perceive this as a situation in which two small children are playing and a mother, fearing for her children, is screaming and running after them. […] With this interpretation we could even imagine a soldier signalling to the children with a gesture to keep away. (Ibid.)\n\nFigure 5: reality (not recognised by AI)"
+    "markdown": "[Now imagine human ground troops instead of an AWS.] In the house there are three children and their two parents. Two of the male children are still small and are playing with a ball. Both also wear the Sikh kirpan (sometimes called the Sikh “dagger”). It is a religious symbol and is not used as a weapon.\n\nJust before a member of the counterinsurgency unit kicks in the door, one of the boys kicks his ball towards the door, and both run after it. As the forces enter the house, they see two young boys running towards them and a shocked mother screaming. She chases after the boys and shouts at them to keep away from the men at the door; the troops do not know what she is shouting, as they do not understand her language. It is quite possible that the forces in question quickly perceive this as a situation in which two small children are playing and a mother, fearing for her children, is screaming and running after them. […] With this interpretation we could even imagine a soldier signalling to the children with a gesture to keep away. (Ibid.)"
+  },
+  "situationRealityImage": {
+    "image": "autonomousWeapons/heft/abbildung-5-realitaet.jpg",
+    "caption": "Figure 5: reality (not recognised by AI)",
+    "copyright": {
+      "licence": "cc-by-nc-sa-4.0",
+      "author": "ai"
+    }
   },
   "situationFacts": {
     "markdown": "**Explain** which facts and connections the human ground troops have to recognise in order to recognise the persons in the house as civilians."
@@ -557,8 +653,17 @@
   "responsibilityCase": {
     "markdown": "Imagine that a drone controlled by a highly advanced artificial intelligence deliberately bombs soldiers who have clearly made known that they want to surrender. These enemy soldiers have laid down their weapons and pose no immediate threat to friendly forces or civilians."
   },
+  "responsibilityCaseImage": {
+    "image": "autonomousWeapons/heft/abbildung-6-kapitulation.jpg",
+    "caption": "Figure 6: Iraqi soldiers surrender in the Gulf War in 1991, for the first time also to a drone",
+    "copyright": {
+      "licence": "public-domain",
+      "author": "48th Infantry Brigade Combat Team, DVIDS",
+      "source": "https://www.dvidshub.net/image/145"
+    }
+  },
   "responsibilityCaseEnd": {
-    "markdown": "Figure 6: Iraqi soldiers wait to be taken prisoner in the Gulf War in 1991. In the same war, soldiers surrendered to a drone for the first time.\n\nIt should also be pointed out that this bombing was not a mistake; there was no targeting error, no confusion in the machine’s orders etc. It was a decision made by the AWS in full knowledge of the situation and the likely consequences. We should include in the description of the case that the AWS had reasons for its action; perhaps it killed them because it considered the military effort of taking prisoners too high, perhaps to terrify the enemy, perhaps to test its weapon systems […]. Whatever the reasons were, they were not of a kind that would morally justify the act. Had a human committed the act, they would immediately have been charged with a war crime.\n\nWhom should we charge with a war crime in such a case? The [AWS] itself? The person(s) who developed it? The operator who ordered its deployment? No one? […]\n\n*Sparrow, Robert (2007): Killer Robots, in: Journal of Applied Philosophy, Vol. 24, No. 1, pp. 66–67 (paraphrased).*"
+    "markdown": "It should also be pointed out that this bombing was not a mistake; there was no targeting error, no confusion in the machine’s orders etc. It was a decision made by the AWS in full knowledge of the situation and the likely consequences. We should include in the description of the case that the AWS had reasons for its action; perhaps it killed them because it considered the military effort of taking prisoners too high, perhaps to terrify the enemy, perhaps to test its weapon systems […]. Whatever the reasons were, they were not of a kind that would morally justify the act. Had a human committed the act, they would immediately have been charged with a war crime.\n\nWhom should we charge with a war crime in such a case? The [AWS] itself? The person(s) who developed it? The operator who ordered its deployment? No one? […]\n\n*Sparrow, Robert (2007): Killer Robots, in: Journal of Applied Philosophy, Vol. 24, No. 1, pp. 66–67 (paraphrased).*"
   },
   "responsibilitySparrowTitle": "Sparrow’s argument",
   "responsibilitySparrow": {

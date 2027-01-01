@@ -11,7 +11,9 @@ of truth) and [messages](messages.md) (diagnostics and consequences).
 - **One inference**, [`ParsedTypeInference`](../../modules/core/shared/src/main/scala/it/evadid/vm/conversion/binding/ParsedTypeInference.scala),
   run once per program on the joined `NeutralProgram` of all parts (`ParsedProgramBuilder.bindParts`, after the shared
   reading patterns, before binding), for every language. It types parameters, results, module variables and locals
-  (`withVariableTypes`); fields take the type of the parameter they are assigned from.
+  (`withVariableTypes`); fields take the type of the parameter they are assigned from. An attribute that starts as `None`
+  (`self.next = None`) takes the type of the objects, texts or collections assigned to it anywhere in the program, never of
+  numbers or booleans, which Java cannot leave empty.
 - **One evidence core.** [`TypeEvidence`](../../modules/core/shared/src/main/scala/it/evadid/vm/conversion/binding/TypeEvidence.scala)
   holds literal, operator and library types, agreeing and widening, and the one `NeutralType` ↔ `BeDataType` mapping.
   Add no second copy of these rules elsewhere.

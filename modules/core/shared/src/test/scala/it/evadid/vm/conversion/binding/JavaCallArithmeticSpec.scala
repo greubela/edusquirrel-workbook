@@ -1,10 +1,11 @@
 package it.evadid.vm.conversion.binding
 
+import it.evadid.vm.code.defining.BeFunctionKind
 import it.evadid.vm.execution.StaticRuns.*
 
 import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.vm.code.errors.{BeExpressionUnsupported, BeSourcePlaceholder}
-import it.evadid.vm.code.usage.{BeCallTarget, BeFunctionCall}
+import it.evadid.vm.code.usage.{BeFunctionCall}
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.state.ProgrammingStateTextBased
 import munit.FunSuite
@@ -67,10 +68,10 @@ class JavaCallArithmeticSpec extends FunSuite {
     assert(!converted.expression.subtree.exists(_.isInstanceOf[BeSourcePlaceholder]), converted.toString)
     Seq(converted, converted.toPythonState.toBeExpression).foreach { state =>
       val calls = state.expression.subtree.collect { case call: BeFunctionCall => call }
-      assert(calls.exists(call => call.funcDef.universalName == "amount" &&
-        call.target.isInstanceOf[BeCallTarget.InstanceMethod]))
-      assert(calls.exists(call => call.funcDef.universalName == "unit" &&
-        call.target.isInstanceOf[BeCallTarget.StaticMethod]))
+      assert(calls.exists(call => call.signature.universalName == "amount" &&
+        call.signature.kind.isInstanceOf[BeFunctionKind.Method]))
+      assert(calls.exists(call => call.signature.universalName == "unit" &&
+        call.signature.kind.isInstanceOf[BeFunctionKind.StaticMethod]))
     }
   }
 
@@ -88,13 +89,13 @@ class JavaCallArithmeticSpec extends FunSuite {
     Seq(original, original.toPythonState.toBeExpression).foreach { state =>
       assert(!state.expression.subtree.exists(_.isInstanceOf[BeSourcePlaceholder]), state.toString)
       val calls = state.expression.subtree.collect { case call: BeFunctionCall => call }
-      val static = calls.filter(_.funcDef.universalName == "unit")
+      val static = calls.filter(_.signature.universalName == "unit")
       assertEquals(static.size, 1)
-      assert(static.head.target.isInstanceOf[BeCallTarget.StaticMethod])
-      assertEquals(static.head.funcDef.functionTypeInfo.isMethodInClass.map(_.name.universalInterpretation()), Some("box"))
-      val instance = calls.filter(_.funcDef.universalName == "amount")
+      assert(static.head.signature.kind.isInstanceOf[BeFunctionKind.StaticMethod])
+      assertEquals(static.head.signature.owner.map(_.name.universalInterpretation()), Some("box"))
+      val instance = calls.filter(_.signature.universalName == "amount")
       assertEquals(instance.size, 1)
-      assert(instance.head.target.isInstanceOf[BeCallTarget.InstanceMethod])
+      assert(instance.head.signature.kind.isInstanceOf[BeFunctionKind.Method])
     }
   }
 

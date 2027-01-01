@@ -1,10 +1,12 @@
 package it.evadid.workbook.content.wip
 
+import it.evadid.core.datastructures.geometry.{Bounds, Point}
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement, WorkbookId}
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.{StoryLabel, TermLabel}
 import it.evadid.workbook.elements.structure.Workbook
 import it.evadid.workbook.interactions.neuron.*
 import it.evadid.workbook.interactions.pixel.*
+import it.evadid.workbook.interactions.imageMarks.ImageMarksInteraction
 import it.evadid.workbook.interactions.table.*
 import it.evadid.workbook.session.user.{User, UserId}
 import it.evadid.core.datastructures.language.LanguageMapContentId
@@ -44,8 +46,7 @@ case class CreateImageRecognitionWorkbook() extends WorkbookFactory {
       LabeledWorkbookElement.group(ElementId("image-introduction-car-future-box"), key("carFutureTitle"), StoryLabel, List(ContentDisplay.text(ElementId("image-introduction-car-future"), key("carFuture")))),
       ExerciseContainer(ElementId("image-introduction-hazards-box"), key("hazardsTitle"), List(
         ContentDisplay.text(ElementId("image-introduction-hazards"), key("hazards")),
-        ContentDisplay.text(ElementId("image-introduction-street-image"), key("streetImage")),
-        AnswerTableInteraction.editable(ElementId("image-introduction-hazards-table"), key("hazardsTitle"), (1 to 5).map(i => key(s"row$i")), List(key("hazard"), key("description")), Some(key("number"))))),
+        ImageMarksInteraction(ElementId("image-introduction-hazards-marks"), key("streetImage"), Some(key("hazardEffect"))))),
       LabeledWorkbookElement.group(ElementId("image-introduction-sensors-box"), key("sensorsTitle"), StoryLabel, List(ContentDisplay.text(ElementId("image-introduction-sensors"), key("sensors")))),
       ExerciseContainer(ElementId("image-introduction-video-box"), key("videoTitle"), List(
         ContentDisplay.text(ElementId("image-introduction-video"), key("video")),
@@ -65,7 +66,7 @@ case class CreateImageRecognitionWorkbook() extends WorkbookFactory {
       LabeledWorkbookElement.group(ElementId("image-everyday-photo-story-box"), key("photoStoryTitle"), StoryLabel, List(ContentDisplay.text(ElementId("image-everyday-photo-story"), key("photoStory")))),
       ExerciseContainer(ElementId("image-everyday-find-cats-box"), key("findCatsTitle"), List(
         ContentDisplay.text(ElementId("image-everyday-find-cats"), key("findCats")),
-        ContentDisplay.text(ElementId("image-everyday-photo-library"), key("photoLibrary")),
+        ImageMarksInteraction(ElementId("image-everyday-find-cats-marks"), key("photoLibrary"), areas = catPhotos),
         TextInteraction(ElementId("image-everyday-find-cats-answer")))),
       ContentDisplay.text(ElementId("image-everyday-search-apps"), key("searchApps")),
       ExerciseContainer(ElementId("image-everyday-own-search-box"), key("ownSearchTitle"), List(
@@ -214,6 +215,16 @@ case class CreateImageRecognitionWorkbook() extends WorkbookFactory {
   /** The network of part 2 chapter 3, task 2: the top and the middle row. */
   private def pixelExperiment = BinaryPixelInteraction(ElementId("image-pixel-experiment"), key("pixelExperimentTitle"), digitImages(7),
     probes = List(topRow, middleRow), presets = digitPresets)
+
+  /** The photos with cats in the photo library, whose grid of five columns fills the picture below its header. */
+  private val catPhotos: Seq[Bounds[Double]] = {
+    val (firstRowTop, rowHeight, pictureHeight) = (141.0, 138.0, 970.0)
+    List((3, 1), (3, 2), (4, 0), (4, 2), (4, 3), (4, 4), (5, 2), (5, 3), (5, 4)).map { (row, column) =>
+      def top(row: Int): Double = (firstRowTop + row * rowHeight) / pictureHeight
+
+      Bounds.fromPoints(Point(column / 5.0, top(row)), Point((column + 1) / 5.0, top(row + 1)))
+    }
+  }
 
   /** The four groups of digits the network of the top and the middle row tells apart. */
   private val outputGroups = List("groupTop", "groupMiddle", "groupBoth", "groupNone")

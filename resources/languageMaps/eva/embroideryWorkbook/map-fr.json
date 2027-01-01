@@ -33,6 +33,8 @@
   "magicTask": "Avec des variables, nous pouvons compter ! Dans la tâche suivante, la variable « magic » commence à 3. On dessine donc d’abord un triangle (3). Ensuite un polygone à 6 côtés (3 + 3), puis à 12 côtés (3 + 3 + 6), puis à 24 côtés (3 + 3 + 6 + 12), et ainsi de suite jusqu’au polygone à 48 côtés. Tous les polygones ont la même taille ; leurs points de départ sont espacés de 130 pas.",
   "hexagonSpiralTitle": "Tâche finale : Une spirale d’hexagones",
   "hexagonSpiralInstruction": "C’est l’heure de notre motif final ! Il se compose de 20 hexagones. Le premier a un côté de 200. Chacun des suivants est tourné de 14° de plus et ne fait que 90 % de la taille du précédent. (En mathématiques, 90 % de x s’écrit x * 0.9.)",
+  "starSquareTitle": "Une étoile avec un carré",
+  "starSquareTask": "Programme la figure. Le carré a un côté de 200 et l’étoile a 12 rayons.",
   "squareFlowerTitle": "Tâche finale : Une fleur de carrés",
   "squareFlowerInstruction": "Reproduis la fleur. Les carrés ont un côté de 100, la tige mesure 250.",
   "flowerDeepeningTitle": "Approfondissement : encore des figures avec des répétitions",

@@ -17,7 +17,7 @@ import it.evadid.vm.execution.{ProgramLog, ProgramLogEntry, ProgramLogEvent, Pro
 import it.evadid.vm.execution.{ProgramEntry, ProgramRunRequest}
 import it.evadid.vm.execution.data.ListCommand
 import it.evadid.vm.execution.ExecutionOutcome
-import it.evadid.vm.code.defining.BeCallableReference
+import it.evadid.vm.code.defining.BeReference
 import it.evadid.vm.modules.{ModuleCommand, SystemCommand}
 import it.evadid.vm.execution.turtle.{TurtleCommand, TurtleStitchMode}
 import it.evadid.vm.naming.BeEntityName
@@ -72,6 +72,7 @@ class PersistedHistorySnapshotSpec extends FunSuite {
     "workbookBlockchain" -> "blockchain-hash-collision",
     "workbookBlockchain" -> "blockchain-trust-last-payment-flow-chain",
     "workbookBlockchain" -> "blockchain-hash-sha-compare",
+    "workbookImageRecognition" -> "image-everyday-find-cats-marks",
     "workbookImageRecognition" -> "image-pixel-experiment",
     "workbookImageRecognition" -> "image-pool-neuron",
     "EmbroideryWorkbook" -> "embroidery-explore-counting",
@@ -143,7 +144,7 @@ class PersistedHistorySnapshotSpec extends FunSuite {
         ModuleCommand.System(SystemCommand.PrintToErr("Error\n"))) ++ everyTurtleCommand.map(ModuleCommand.Turtle(_)))
         .map(command => ProgramLogEvent(Instant.EPOCH, ProgramLogEntry.Module(command))).toVector),
       RunObservations(Vector(Vector(1, 2)), List(ListCommand.Get(0, 2), ListCommand.Set(0, 1)), Some(1),
-        Map(BeCallableReference.turtle("forward") -> 1)))
+        Map(BeReference.turtle("forward") -> 1)))
     case AnnotationFormat.EvacuationFlowResultFormat => EvacuationFlowResult(EvacuationFlowStrategy.MultipleGoal30, 2400, 3, 7,
       List(900L, 1800L, 2400L))
     case AnnotationFormat.EvacuationGridRunFormat => EvacuationMeasurement("Run", EvacuationFloorPlan.sketched("PP.E"),

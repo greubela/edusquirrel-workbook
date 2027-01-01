@@ -127,7 +127,7 @@ final class FullInfo(private[control] val defaultInfo: HomepageInfo, val loggerS
     * credentials and feedback execution.
     */
   def scopeFor(info: HomepageInfo): InteractionScope = InteractionScope(info.toContext,
-    info.workbookInfo.toSeq.flatMap(_.loadedWorkbook.allContainedInteractionsById.values),
+    info.workbookInfo.toSeq.flatMap(_.loadedWorkbook.interactionsWithAnswers),
     SyncConnection(info.syncDestinations(this).distinct, executionContextFor(info), loggerSystemInfo.syncControlLogger))
 
   /** Feedback execution for the current user. */

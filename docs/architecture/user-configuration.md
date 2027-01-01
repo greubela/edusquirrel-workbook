@@ -19,6 +19,8 @@ A setting can come from three places:
   decides. The teacher mode (`teacherMode`, on by default) shows the material for teachers
   ([workbook boxes](../lookandfeel/workbook-boxes.md), [task chat](../project/interaction-consolidation.md)); it acts,
   and the settings page shows it, only for a [confirmed teacher](authentication.md) (`AccountStatus.usesTeacherMode`).
+  The study mode (`studyMode`, off by default, offered to every user) asks the same short questions after each numbered
+  task ([the study mode's questions](workbook-interaction-architecture.md#the-study-modes-questions)).
 - **What a task prescribes**: the exercise's own configuration, such as a find-line task's fixed view or which part of
   a simulator an exercise shows ([`SingleExercise.Opened`](../../modules/core/shared/src/main/scala/it/evadid/workbook/content/SingleExercise.scala)).
 - **What an address prescribes**: query parameters of a page, such as a simulator page's `mode`
@@ -32,7 +34,7 @@ and does not write them to the user's configuration, and they have no field ther
 The settings dialog of the user menu
 ([`SettingsPage`](../../modules/client/src/main/scala/it/evadid/homepage/workbook/htmlRenderer/controlElements/SettingsPage.scala))
 is the central place to change current and preferred settings, grouped by domain (languages, editors, running
-programs, evacuation, saving, teaching).
+programs, evacuation, saving, study, teaching).
 
 For convenience a few settings can also be changed where they matter: the language and programming language in the
 workbook's side bar, and an editor's settings in its settings tab

@@ -201,7 +201,7 @@ object ExecutionRecording {
   /** The report of the recording stubs a converted `expression` calls: one, where it calls the turtle at all. */
   private[conversion] def recordedCalls(expression: BeExpression): Vector[Diagnostic] =
     Option.when(expression.subtree.exists {
-      case call: BeFunctionCall => TurtleOperations.isTurtleMethod(call.funcDef)
+      case call: BeFunctionCall => TurtleOperations.isTurtleMethod(call.signature)
       case _ => false
     })(applied).toVector
 

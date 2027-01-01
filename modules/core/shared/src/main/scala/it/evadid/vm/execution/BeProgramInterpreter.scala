@@ -1,17 +1,19 @@
 package it.evadid.vm.execution
 
+import it.evadid.vm.code.defining.{
+  BeAttributeSignature, BeDefineClass, BeDefineFunction, BeDefineVariable, BeFunctionKind, BeFunctionSignature,
+  BeIntrinsic, BeReference
+}
 import it.evadid.vm.conversion.FunctionNames
 import it.evadid.vm.execution.turtle.{TurtleCommand, TurtleOperations, TurtleQuery}
 import it.evadid.vm.conversion.printing.NumberText
-import it.evadid.vm.code.defining.BeCallableReference
 import it.evadid.vm.execution.turtle.TurtlePathBuilder
 import it.evadid.core.datastructures.geometry.Point
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeIntrinsic}
 import it.evadid.vm.code.errors.BeSourcePlaceholder
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
-import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, BeClassReference, BeFunctionCall, BeMemberAccess, BeObjectExpression, BeUseValue}
+import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeClassReference, BeFunctionCall, BeMemberAccess, BeObjectExpression, BeUseValue}
 import it.evadid.vm.conversion.snapcode.{SnapControlFlow, SnapExpressionSupport}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.modules.{ArduinoCommand, ArduinoFunctionality, BeModule, BeModules, RobotCommand, RobotFunctionality, DictFunctionality, ListFunctionality, ModuleCommand, SetFunctionality, SystemCommand, SystemFunctionality}
@@ -43,7 +45,7 @@ final case class ProgramExecution(
     listCommands: List[ListCommand],
     returnValue: Option[Double],
     status: ExecutionOutcome,
-    executedCalls: Map[BeCallableReference, Int] = Map.empty,
+    executedCalls: Map[BeReference.OfFunction, Int] = Map.empty,
     origins: List[BeExpression] = Nil) {
   def stdout: String = moduleCommands(BeModules.System).collect { case SystemCommand.PrintToOut(text) => text }.mkString
 
@@ -106,7 +108,7 @@ object BeProgramInterpreter {
   def foldConstants(expression: BeExpression): BeExpression = expression match {
     case call: BeFunctionCall =>
       val folded = call.copy(parameterValueMap = call.parameterValueMap.map((parameter, value) => parameter -> foldConstants(value)))
-      val computable = folded.isOperator || folded.funcDef.intrinsic.exists(intrinsic =>
+      val computable = folded.isOperator || folded.signature.intrinsic.exists(intrinsic =>
         numericIntrinsics(intrinsic) || intrinsic == BeIntrinsic.ToText || intrinsic == BeIntrinsic.ToBoolean)
       val literalInputs = folded.arguments.nonEmpty && folded.arguments.forall {
         case BeUseValue(BeDataValueLiteral(_), _) => true
@@ -151,16 +153,17 @@ object BeProgramInterpreter {
   /** The most items (and entries) all collections of one run may hold together. */
   private val maxListItems = 1_000_000
 
-  private def isCollectionOperation(definition: BeDefineFunction): Boolean =
+  private def isCollectionOperation(definition: BeFunctionSignature): Boolean =
     ListFunctionality.isListOperation(definition) || SetFunctionality.isSetOperation(definition) || DictFunctionality.isDictOperation(definition) || definition.intrinsic.contains(BeIntrinsic.TextSplit)
 
   private final case class State(
       env: Map[String, Value],
-      defs: Map[String, BeDefineFunction],
+      defs: Map[BeReference, BeDefineFunction],
 
       /** Calls of module functions in program order; the counts bound each kind separately. */
       recorded: Vector[ModuleCommand] = Vector.empty,
       turtleCount: Int = 0,
+
       /** How many lines of the input the program has read. */
       linesRead: Int = 0,
       steps: Int = 0,
@@ -179,15 +182,15 @@ object BeProgramInterpreter {
       /** The lists a called function received, by [[Value.Ref]], and the operations on the first one. */
       arguments: Vector[Int] = Vector.empty,
       listCommands: Vector[ListCommand] = Vector.empty,
-      executedCalls: Map[BeCallableReference, Int] = Map.empty,
+      executedCalls: Map[BeReference.OfFunction, Int] = Map.empty,
 
       /** The call of the run expression that issued each command of [[recorded]], in order. */
       origins: Vector[BeExpression] = Vector.empty,
 
       /** The robot's world after the robot commands recorded so far, if the run was given one. */
       robot: Option[RobotWorld] = None) {
-    def observeCall(definition: BeDefineFunction): State = {
-      val reference = BeCallableReference.of(definition)
+    def observeCall(function: BeFunctionSignature): State = {
+      val reference = function.reference
       if !running then this else copy(executedCalls = executedCalls.updated(reference, executedCalls.getOrElse(reference, 0) + 1))
     }
 
@@ -200,27 +203,15 @@ object BeProgramInterpreter {
 
   private object State {
     def initial(expression: BeExpression): State = {
-      val defs = TurtleCommandSites.nodes(expression).collect {
-        case (_, definition: BeDefineFunction) => definitionKey(definition) -> definition
-      }.toMap
-      State(Map.empty, defs)
+      State(Map.empty, TurtleCommandSites.nodes(expression).collect {
+        case (_, definition: BeDefineFunction) => definition.signature.reference -> definition
+      }.toMap)
     }
   }
 
-  /** A function's key: its name, or `Owner.name` for a static method, which a module function's name cannot clash with,
-    * and its number of parameters, which tells overloads apart.
-    */
-  private def definitionKey(definition: BeDefineFunction): String = {
-    val name = if definition.functionTypeInfo.funcType == BeDefineFunction.StaticMethod then
-      staticKey(definition.functionTypeInfo.isMethodInClass.get.name, FunctionNames.defined(definition))
-    else FunctionNames.defined(definition)
-    s"$name/${definition.inputs.size}"
-  }
-
-  /** Where a class keeps its static attribute or method `member`: `Owner.member`, which no program variable can name. */
-  private def staticKey(owner: BeEntityName, member: String): String = s"${owner.universalInterpretation()}.$member"
-
-  private def staticKey(owner: BeEntityName, member: BeDefineVariable): String = staticKey(owner, SnapControlFlow.variableName(member))
+  /** Where a class keeps its static `attribute`: `Owner.attribute`, which no program variable can name. */
+  private def staticKey(attribute: BeAttributeSignature): String =
+    s"${attribute.owner.name.universalInterpretation()}.${attribute.name.universalInterpretation()}"
 
   private def guarded(state: State)(body: => State): State =
     try body catch {
@@ -234,8 +225,8 @@ object BeProgramInterpreter {
       val name = function.name
       val definition = function.definitionIn(initial.defs.values, arguments.size)
         .getOrElse(throw IllegalArgumentException(s"The program does not define $name."))
-      if definition.inputs.size != arguments.size then
-        throw IllegalArgumentException(s"$name expects ${definition.inputs.size} values, the test passes ${arguments.size}.")
+      if definition.signature.inputs.size != arguments.size then
+        throw IllegalArgumentException(s"$name expects ${definition.signature.inputs.size} values, the test passes ${arguments.size}.")
       // Each list argument is a new list of the run, which the call can change.
       val (values, prepared) = arguments.foldLeft((Vector.empty[Value], initial)) {
         case ((done, state), ProgramValue.Number(value)) => (done :+ Value.Num(value), state)
@@ -246,7 +237,7 @@ object BeProgramInterpreter {
             collections = state.collections :+ Stored.ListItems(items.toVector.map(item => Value.Num(item.toDouble))),
             arguments = state.arguments :+ state.collections.size))
       }
-      val (returned, after) = invoke(definition, values.toList, prepared.observeCall(definition))
+      val (returned, after) = invoke(definition, values.toList, prepared.observeCall(definition.signature))
       after.copy(returned = Some(returned))
     }
 
@@ -263,15 +254,15 @@ object BeProgramInterpreter {
         case seq: BeSequence => seq.body.foldLeft(state)((current, child) => interpret(child, current))
         // A class's static attributes start with their initializers, in order, when startup reaches the class.
         case owner: BeDefineClass => owner.staticAttributes.foldLeft(state) { (current, attribute) =>
-          val key = staticKey(owner.name, attribute)
+          val key = staticKey(attribute.signature)
           attribute.initValue.fold(current.bind(key, current.env.getOrElse(key, Value.Num(0.0)))) { value =>
             val (resolved, evaluated) = resolveCalls(value, current)
             evaluated.bind(key, eval(resolved, evaluated))
           }
         }
-        case BeAssignMember(BeClassReference(owner), member, value) =>
+        case BeAssignMember(_: BeClassReference, attribute, value) =>
           val (resolved, evaluated) = resolveCalls(value, state)
-          evaluated.bind(staticKey(owner, member), eval(resolved, evaluated))
+          evaluated.bind(staticKey(attribute), eval(resolved, evaluated))
         case _: BeObjectExpression => unsupportedObjectExecution()
         case _: BeDefineFunction => state
         // A declared variable exists before it is assigned (Java fields and Python `x: float` start at 0); an initializer sets it.
@@ -372,17 +363,17 @@ object BeProgramInterpreter {
       }
 
     private def interpretCall(unresolved: BeFunctionCall, before: State): State =
-      if isCollectionOperation(unresolved.funcDef) then collectionOperation(unresolved, before)._2
+      if isCollectionOperation(unresolved.signature) then collectionOperation(unresolved, before)._2
       else functionCall(unresolved, before)
 
     /** Runs a collection's construction or method: its receiver and arguments first, then the operation on the store. */
     private def collectionOperation(call: BeFunctionCall, state: State): (Value, State) = {
-      val (receiver, afterReceiver) = call.target.receiver.fold((Option.empty[BeExpression], state)) { value =>
+      val (receiver, afterReceiver) = call.receiver.fold((Option.empty[BeExpression], state)) { value =>
         val (resolved, evaluated) = resolveCalls(value, state)
         (Some(resolved), evaluated)
       }
       val (resolved, argumentsEvaluated) = resolveArguments(call, afterReceiver)
-      val evaluated = argumentsEvaluated.observeCall(call.funcDef)
+      val evaluated = argumentsEvaluated.observeCall(call.signature)
       val arguments = resolved.arguments.map(eval(_, evaluated))
       if !evaluated.running then (Value.Num(0.0), evaluated)
       else {
@@ -448,7 +439,7 @@ object BeProgramInterpreter {
 
         def grown(content: Stored): (Value, State) = if total >= maxListItems then limited else changed(content)
 
-        val outcome = call.funcDef.intrinsic.get match {
+        val outcome = call.signature.intrinsic.get match {
           case BeIntrinsic.TextSplit =>
             val separator = text(arguments(1))
             require(separator.nonEmpty, "The separator must not be empty.")
@@ -518,7 +509,7 @@ object BeProgramInterpreter {
           case BeIntrinsic.DictValues => created(Stored.ListItems(entries.map(_._2)))
           case other => throw IllegalArgumentException(s"$other is not a collection operation")
         }
-        observe(call.funcDef.intrinsic.get, receiver.map(eval(_, evaluated)), arguments, items.size, outcome)
+        observe(call.signature.intrinsic.get, receiver.map(eval(_, evaluated)), arguments, items.size, outcome)
       }
     }
 
@@ -540,21 +531,21 @@ object BeProgramInterpreter {
     }
 
     private def functionCall(unresolved: BeFunctionCall, before: State): State = {
-      if isObjectOperation(unresolved) && !BeModules.System.owns(unresolved.funcDef) then
+      if isObjectOperation(unresolved) && !BeModules.System.owns(unresolved.signature) then
         unsupportedObjectExecution()
       else if unresolved.isOperator then resolveCalls(unresolved, before)._2
       else {
         val (call, evaluated) = resolveArguments(unresolved, before)
-        val state = evaluated.observeCall(call.funcDef)
-        if BeModules.System.owns(call.funcDef) then recordPrint(call, unresolved, state)
-        else if BeModules.Arduino.owns(call.funcDef) then arduinoCall(call, unresolved, state)._2
-        else if BeModules.Robot.owns(call.funcDef) then robotCall(call, unresolved, state)._2
-        else if call.funcDef.intrinsic.contains(BeIntrinsic.ReadLine) then readLine(call, unresolved, state)._2
+        val state = evaluated.observeCall(call.signature)
+        if BeModules.System.owns(call.signature) then recordPrint(call, unresolved, state)
+        else if BeModules.Arduino.owns(call.signature) then arduinoCall(call, unresolved, state)._2
+        else if BeModules.Robot.owns(call.signature) then robotCall(call, unresolved, state)._2
+        else if call.signature.intrinsic.contains(BeIntrinsic.ReadLine) then readLine(call, unresolved, state)._2
         else userDefinition(call, state) match {
           case Some(definition) => invoke(definition, call.arguments.map(eval(_, state)), state)._2
-          case None if TurtleOperations.queryOf(call.funcDef).nonEmpty => state
-          case None if TurtleOperations.isTurtleMethod(call.funcDef) => turtleCommand(call, unresolved, state)
-          case None => throw IllegalArgumentException(s"Unsupported function: ${call.funcDef.universalName}")
+          case None if TurtleOperations.queryOf(call.signature).nonEmpty => state
+          case None if TurtleOperations.isTurtleMethod(call.signature) => turtleCommand(call, unresolved, state)
+          case None => throw IllegalArgumentException(s"Unsupported function: ${call.signature.universalName}")
         }
       }
     }
@@ -584,7 +575,7 @@ object BeProgramInterpreter {
       */
     private def arduinoCall(call: BeFunctionCall, origin: BeFunctionCall, state: State): (Value, State) = {
       import ArduinoFunctionality.Kind
-      val operation = ArduinoFunctionality.operation(call.funcDef).get
+      val operation = ArduinoFunctionality.operation(call.signature).get
       val arguments = call.arguments.map(evalNumber(_, state))
       val earlier = state.recorded.collect { case ModuleCommand.Arduino(command) => command }
 
@@ -608,7 +599,7 @@ object BeProgramInterpreter {
       */
     private def robotCall(call: BeFunctionCall, origin: BeFunctionCall, state: State): (Value, State) = {
       import RobotFunctionality.Kind
-      val operation = RobotFunctionality.operation(call.funcDef).get
+      val operation = RobotFunctionality.operation(call.signature).get
 
       def recorded(command: RobotCommand, world: RobotWorld) = recordModule(ModuleCommand.Robot(command), _.isInstanceOf[ModuleCommand.Robot], origin,
         state.copy(robot = Some(world)))
@@ -653,7 +644,7 @@ object BeProgramInterpreter {
     private def invoke(definition: BeDefineFunction, arguments: List[Value], state: State): (Value, State) =
       if state.callDepth >= limits.maxCallDepth then (Value.Num(0.0), state.copy(status = ExecutionOutcome.LimitExceeded))
       else {
-        val bound = definition.inputs.zip(arguments).map((parameter, value) => SnapControlFlow.variableName(parameter) -> value).toMap
+        val bound = definition.signature.inputs.zip(arguments).map((parameter, value) => SnapControlFlow.variableName(parameter) -> value).toMap
         val child = state.copy(env = state.env ++ bound, callDepth = state.callDepth + 1)
         val after = interpret(definition.body, child)
         // A function updates module variables; its parameters and own locals end with the call, so a recursive
@@ -670,34 +661,34 @@ object BeProgramInterpreter {
       else expression match {
         case call: BeFunctionCall if call.arguments.size == 2 && call.operatorSymbol.exists(Set("and", "or")) =>
           val isAnd = call.operatorSymbol.contains("and")
-          val (left, afterLeft) = resolveCalls(call.arguments.head, state.observeCall(call.funcDef))
+          val (left, afterLeft) = resolveCalls(call.arguments.head, state.observeCall(call.signature))
           val leftTrue = evalBool(left, afterLeft)
           if leftTrue != isAnd then (literal(truth(leftTrue), BeDataType.Boolean), afterLeft)
           else {
             val (right, afterRight) = resolveCalls(call.arguments(1), afterLeft)
             (literal(truth(evalBool(right, afterRight)), BeDataType.Boolean), afterRight)
           }
-        case call: BeFunctionCall if BeModules.Arduino.owns(call.funcDef) =>
+        case call: BeFunctionCall if BeModules.Arduino.owns(call.signature) =>
           val (resolved, evaluated) = resolveArguments(call, state)
-          val (value, after) = arduinoCall(resolved, call, evaluated.observeCall(call.funcDef))
+          val (value, after) = arduinoCall(resolved, call, evaluated.observeCall(call.signature))
           (literal(value, BeDataType.Int), after)
-        case call: BeFunctionCall if BeModules.Robot.owns(call.funcDef) =>
+        case call: BeFunctionCall if BeModules.Robot.owns(call.signature) =>
           val (resolved, evaluated) = resolveArguments(call, state)
-          val (value, after) = robotCall(resolved, call, evaluated.observeCall(call.funcDef))
+          val (value, after) = robotCall(resolved, call, evaluated.observeCall(call.signature))
           (literal(value, BeDataType.Boolean), after)
-        case call: BeFunctionCall if call.funcDef.intrinsic.contains(BeIntrinsic.ReadLine) =>
+        case call: BeFunctionCall if call.signature.intrinsic.contains(BeIntrinsic.ReadLine) =>
           val (resolved, evaluated) = resolveArguments(call, state)
-          val (value, after) = readLine(resolved, call, evaluated.observeCall(call.funcDef))
+          val (value, after) = readLine(resolved, call, evaluated.observeCall(call.signature))
           (literal(value, BeDataType.String), after)
-        case call: BeFunctionCall if TurtleOperations.queryOf(call.funcDef).nonEmpty =>
-          (literal(Value.Num(turtleCoordinate(TurtleOperations.queryOf(call.funcDef).get, state)), BeDataType.Numeric),
-            state.observeCall(call.funcDef))
-        case call: BeFunctionCall if isCollectionOperation(call.funcDef) =>
+        case call: BeFunctionCall if TurtleOperations.queryOf(call.signature).nonEmpty =>
+          (literal(Value.Num(turtleCoordinate(TurtleOperations.queryOf(call.signature).get, state)), BeDataType.Numeric),
+            state.observeCall(call.signature))
+        case call: BeFunctionCall if isCollectionOperation(call.signature) =>
           val (value, after) = collectionOperation(call, state)
           (literal(value, call.staticInformationExpression.staticType), after)
         case call: BeFunctionCall =>
           val (resolved, argumentsEvaluated) = resolveArguments(call, state)
-          val evaluated = argumentsEvaluated.observeCall(call.funcDef)
+          val evaluated = argumentsEvaluated.observeCall(call.signature)
           userDefinition(resolved, evaluated) match {
             case Some(definition) =>
               val (value, after) = invoke(definition, resolved.arguments.map(eval(_, evaluated)), evaluated)
@@ -711,7 +702,7 @@ object BeProgramInterpreter {
       }
 
     private def resolveArguments(call: BeFunctionCall, state: State): (BeFunctionCall, State) = {
-      val parameters = call.funcDef.inputs.filter(call.parameterValueMap.contains)
+      val parameters = call.signature.inputs.filter(call.parameterValueMap.contains)
       val (values, evaluated) = resolveAll(parameters.map(call.parameterValueMap), state)
       (call.copy(parameterValueMap = call.parameterValueMap ++ parameters.zip(values)), evaluated)
     }
@@ -736,17 +727,17 @@ object BeProgramInterpreter {
     * is the call as the program holds it.
     */
   private def recordPrint(call: BeFunctionCall, origin: BeFunctionCall, state: State): State = {
-    val intrinsic = call.funcDef.intrinsic.get
+    val intrinsic = call.signature.intrinsic.get
     val message = call.arguments.map(shownText(_, state)).mkString(" ") + (if SystemFunctionality.inline(intrinsic) then "" else "\n")
     val command = if SystemFunctionality.toErrorStream(intrinsic) then SystemCommand.PrintToErr(message)
     else SystemCommand.PrintToOut(message)
     state.copy(recorded = state.recorded :+ ModuleCommand.System(command), origins = state.origins :+ origin)
   }
 
-  private def userDefinition(call: BeFunctionCall, state: State): Option[BeDefineFunction] = call.target match {
-    case BeCallTarget.StaticMethod(definition) => state.defs.get(definitionKey(definition))
-    case _ if call.isOperator || !call.target.isInstanceOf[BeCallTarget.Function] || TurtleOperations.isTurtleMethod(call.funcDef) => None
-    case _ => state.defs.get(s"${FunctionNames.called(call)}/${call.funcDef.inputs.size}")
+  /** The program's own function `call` calls; objects' methods and constructors do not run here. */
+  private def userDefinition(call: BeFunctionCall, state: State): Option[BeDefineFunction] = call.signature.kind match {
+    case BeFunctionKind.Function(_) | BeFunctionKind.StaticMethod(_, _) => state.defs.get(call.signature.reference)
+    case _ => None
   }
 
   /** `value` standing in an expression for what computed it; a number keeps whether it is floating-point or boolean. */
@@ -797,8 +788,8 @@ object BeProgramInterpreter {
 
   /** A method call on an object other than the turtle; the simulator runs only functions and turtle commands. */
   private def isObjectOperation(call: BeFunctionCall): Boolean =
-    !call.target.isInstanceOf[BeCallTarget.Function] && !call.target.isInstanceOf[BeCallTarget.StaticMethod] &&
-      !TurtleOperations.isTurtleMethod(call.funcDef)
+    !call.signature.owner.isEmpty && !call.signature.kind.isInstanceOf[BeFunctionKind.StaticMethod] &&
+      !TurtleOperations.isTurtleMethod(call.signature)
 
   private def unsupportedObjectExecution(): Nothing =
     throw UnsupportedOperationException("The program simulator does not support object operations.")
@@ -812,7 +803,7 @@ object BeProgramInterpreter {
       case call: BeFunctionCall if isObjectOperation(call) => unsupportedObjectExecution()
       case BeUseValue(BeDataValueLiteral(value), _) => numericLiteral(value)
       case BeUseValue(BeUseValueReference(_), _) => Some(evalNumber(expression, state))
-      case call: BeFunctionCall if call.isOperator || call.funcDef.intrinsic.exists(numericResults) => Some(evalNumber(call, state))
+      case call: BeFunctionCall if call.isOperator || call.signature.intrinsic.exists(numericResults) => Some(evalNumber(call, state))
       case placeholder: BeSourcePlaceholder => cannotRun(placeholder)
       case _ => None
 
@@ -828,7 +819,7 @@ object BeProgramInterpreter {
 
   private def eval(expression: BeExpression, state: State): Value =
     expression match
-      case BeMemberAccess(BeClassReference(owner), member) => state.env.getOrElse(staticKey(owner, member), Value.Num(0.0))
+      case BeMemberAccess(_: BeClassReference, attribute) => state.env.getOrElse(staticKey(attribute), Value.Num(0.0))
       case _: BeObjectExpression => unsupportedObjectExecution()
       case call: BeFunctionCall if isObjectOperation(call) => unsupportedObjectExecution()
       case BeUseValue(BeDataValueUnit(), _) => Value.Nothing
@@ -841,14 +832,14 @@ object BeProgramInterpreter {
       case seq: BeSequence => seq.body.lastOption.map(eval(_, state)).getOrElse(Value.Num(0.0))
       case call: BeFunctionCall if call.isOperator => evalOperator(call, state)
       case placeholder: BeSourcePlaceholder => cannotRun(placeholder)
-      case call: BeFunctionCall if call.funcDef.intrinsic.contains(BeIntrinsic.ToText) =>
+      case call: BeFunctionCall if call.signature.intrinsic.contains(BeIntrinsic.ToText) =>
         Value.Text(call.arguments.headOption.map(shownText(_, state)).getOrElse(""))
-      case call: BeFunctionCall if call.funcDef.intrinsic.contains(BeIntrinsic.ToBoolean) =>
+      case call: BeFunctionCall if call.signature.intrinsic.contains(BeIntrinsic.ToBoolean) =>
         truth(call.arguments.headOption.exists(evalBool(_, state)))
-      case call: BeFunctionCall if TextIntrinsics.intrinsics.exists(call.funcDef.intrinsic.contains) =>
+      case call: BeFunctionCall if TextIntrinsics.intrinsics.exists(call.signature.intrinsic.contains) =>
         val arguments = call.arguments.map(eval(_, state))
         lazy val receiver = text(arguments.head)
-        call.funcDef.intrinsic.get match {
+        call.signature.intrinsic.get match {
           case BeIntrinsic.TextLength => Value.Num(receiver.length.toDouble)
           case BeIntrinsic.TextLetter =>
             val index = number(arguments(1))
@@ -868,13 +859,13 @@ object BeProgramInterpreter {
           case BeIntrinsic.TextIsLetters => truth(receiver.nonEmpty && characters(receiver).forall(c => Character.isLetter(c.codePointAt(0))))
           case other => throw IllegalArgumentException(s"Unresolved text operation: $other")
         }
-      case call: BeFunctionCall if call.funcDef.intrinsic.contains(BeIntrinsic.Pi) => Value.Num(math.Pi)
-      case call: BeFunctionCall if call.funcDef.intrinsic.exists(Set(BeIntrinsic.Random, BeIntrinsic.RandomInteger)) =>
+      case call: BeFunctionCall if call.signature.intrinsic.contains(BeIntrinsic.Pi) => Value.Num(math.Pi)
+      case call: BeFunctionCall if call.signature.intrinsic.exists(Set(BeIntrinsic.Random, BeIntrinsic.RandomInteger)) =>
         throw IllegalArgumentException("A random number cannot be computed in advance.")
-      case call: BeFunctionCall if call.funcDef.intrinsic.exists(numericIntrinsics) =>
+      case call: BeFunctionCall if call.signature.intrinsic.exists(numericIntrinsics) =>
         val values = call.arguments.map(evalNumber(_, state))
         val value = values.headOption.getOrElse(0.0)
-        Value.Num(call.funcDef.intrinsic.get match
+        Value.Num(call.signature.intrinsic.get match
           case BeIntrinsic.ToInteger => if value < 0 then math.ceil(value) else math.floor(value)
           case BeIntrinsic.Absolute => math.abs(value)
           case BeIntrinsic.Maximum => values.max
@@ -907,7 +898,7 @@ object BeProgramInterpreter {
     Set(BeIntrinsic.TextLength, BeIntrinsic.Pi, BeIntrinsic.Random, BeIntrinsic.RandomInteger)
 
   private def evalOperator(call: BeFunctionCall, state: State): Value = {
-    val op = call.funcDef.universalName
+    val op = call.signature.universalName
     val values = call.arguments.map(eval(_, state))
 
     def isText = values.exists(_.isInstanceOf[Value.Text])

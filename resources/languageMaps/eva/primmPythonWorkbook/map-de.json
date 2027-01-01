@@ -415,7 +415,20 @@
   "turtleWhileT2S2Explanation": {
     "markdown": "Der mathematische Vergleichsoperator, der in der Bedingung der Schleife in Zeile 6 verwendet wird, ist `<`, was für 'kleiner als' steht. Die Bedingung `laenge < 200` bedeutet, dass die Schleife so lange ausgeführt wird, wie der Wert der Variable `laenge` kleiner als `200` ist."
   },
-  "turtleWhileT2S3Task": "Beschreibe, was die Code-Zeile 9 macht.",
+  "turtleWhileT2S3Task": {
+    "markdown": "Fülle die Tabelle aus: Welchen Wert hat `laenge` im jeweiligen Durchlauf vor und nach Zeile 9?"
+  },
+  "turtleWhileT2S3RowHeader": "Durchlauf",
+  "turtleWhileT2S3Row0": "1.",
+  "turtleWhileT2S3Row1": "2.",
+  "turtleWhileT2S3Row2": "3.",
+  "turtleWhileT2S3Row3": "letzter",
+  "turtleWhileT2S3Column0": {
+    "markdown": "`laenge` vor Zeile 9"
+  },
+  "turtleWhileT2S3Column1": {
+    "markdown": "`laenge` nach Zeile 9"
+  },
   "turtleWhileT2S3Hint0": "Welche mathematische Operation wird hier ausgeführt?",
   "turtleWhileT2S3Hint1": "Welche Variable wird in dieser Zeile verändert?",
   "turtleWhileT2S3Hint2": {
@@ -594,8 +607,17 @@
     "markdown": "Der Endwert, bei dem die Schleife in Zeile 6 endet, ist `9`. Dies bedeutet, dass die Schleife mit `i = 0` beginnt und bis `i = 9` ausgeführt wird, was insgesamt zehn Wiederholungen ergibt."
   },
   "turtleForT2S5Task": {
-    "markdown": "Erkläre, was mit der Variable `i` in der Schleife nach jedem Durchlauf passiert."
+    "markdown": "Fülle die Tabelle aus: Welchen Wert hat `i` im jeweiligen Durchlauf, und wie viele Stufen sind danach gezeichnet?"
   },
+  "turtleForT2S5RowHeader": "Durchlauf",
+  "turtleForT2S5Row0": "1.",
+  "turtleForT2S5Row1": "2.",
+  "turtleForT2S5Row2": "3.",
+  "turtleForT2S5Row3": "letzter",
+  "turtleForT2S5Column0": {
+    "markdown": "`i` in diesem Durchlauf"
+  },
+  "turtleForT2S5Column1": "gezeichnete Stufen",
   "turtleForT2S5Hint0": {
     "markdown": "Überlege, wie sich der Wert von `i` nach jedem Durchlauf der Schleife verändert."
   },
@@ -1271,8 +1293,15 @@
     "markdown": "Die Ausgabe der `print`-Funktion in Zeile 3 ist `24`, da dies der erste Wert in der Liste `reservierungen` ist, der über den Index `0` angesprochen wird."
   },
   "listenT0S1Task": {
-    "markdown": "Stelle eine Vermutung über die folgenden Ausgaben in Zeile 5, 8, 11, 14 und 17 auf. Nenne jeweils die Ausgabe der `print`-Funktion."
+    "markdown": "Stelle eine Vermutung auf: Was gibt die `print`-Funktion in den Zeilen 5, 8, 11, 14 und 17 aus? Schreibe Listen so, wie Python sie ausgibt, z. B. `[1, 2, 3]`."
   },
+  "listenT0S1RowHeader": "Zeile",
+  "listenT0S1Row0": "5",
+  "listenT0S1Row1": "8",
+  "listenT0S1Row2": "11",
+  "listenT0S1Row3": "14",
+  "listenT0S1Row4": "17",
+  "listenT0S1Column0": "Ausgabe",
   "listenT0S1Hint0": "Wenn du nicht weißt, was die einzelnen Methoden machen, schau dir die weiteren Erklärungen neben dem Code an.",
   "listenT1Title": "Aufgabe 2: Den Code ausführen",
   "listenT1S0Task": "Führe den Code aus.",

@@ -3,7 +3,7 @@ package it.evadid.workbook.interactions.programming
 import it.evadid.core.datastructures.language.{LanguageMap, AppLanguage}
 import it.evadid.core.util.crypto.ContentIdentity
 import it.evadid.vm.BeProgram
-import it.evadid.vm.code.defining.{BeCallableReference, BeIntrinsic}
+import it.evadid.vm.code.defining.{BeReference, BeIntrinsic}
 import it.evadid.vm.code.errors.BeSourcePlaceholder
 import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.workbook.abstractions.{ElementId, ExecutionContextInformation, FeedbackEntity, FeedbackRunningBehavior}
@@ -17,7 +17,7 @@ import upickle.default.*
 
 /** Counts resolved calls in authored code or in one completed run, using the shared interpreter. */
 final case class CommandUsageGrader(
-    command: BeCallableReference,
+    command: BeReference.OfFunction,
     maximum: Int,
     measure: CommandUsageMeasure,
     testId: String,
@@ -55,7 +55,7 @@ final case class CommandUsageGrader(
         require(!code.exists(_.isInstanceOf[BeSourcePlaceholder]),
           "Command usage cannot be checked for unsupported or unfinished code.")
         code.count {
-          case call: BeFunctionCall => BeCallableReference.of(call.funcDef) == command
+          case call: BeFunctionCall => call.signature.reference == command
           case _ => false
         }
       }

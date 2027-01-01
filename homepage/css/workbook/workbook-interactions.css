@@ -525,7 +525,8 @@ textarea.workbook-interaction {
     white-space: nowrap;
 }
 
-.likert-row__clear {
+.likert-row button.likert-row__clear,
+.likert-row button.likert-row__clear:is(:hover, :focus) {
     justify-self: end;
     border: none;
     background: transparent;

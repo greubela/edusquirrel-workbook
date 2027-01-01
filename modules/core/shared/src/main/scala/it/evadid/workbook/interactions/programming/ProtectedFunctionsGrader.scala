@@ -1,13 +1,14 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.vm.code.defining.{BeAttributeSignature, BeDefineFunction, BeDefineVariable, BeDependency}
 import it.evadid.core.util.io.JsonText
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.defining.{BeCallableReference, BeDefineFunction, BeDependency}
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported}
-import it.evadid.vm.code.usage.{BeCallTarget, BeFunctionCall}
+import it.evadid.vm.code.controlStructures.{BeFor, BeForEach}
+import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeFunctionCall, BeMemberAccess, BeUseValue}
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.types.BeDataType
+import it.evadid.vm.types.{BeDataType, BeUseValueReference}
 import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackEntity, FeedbackRunningBehavior, InteractionEditorLabel}
 import it.evadid.workbook.abstractions.grading.*
 import it.evadid.vm.state.ProgrammingState
@@ -63,9 +64,9 @@ final case class ProtectedFunctionsGrader(
     val answerFunctions = AllowedChanges.definitions(answer)
     val functions = allowedChanges.lockedIn(startingProgram.toBeExpression.expression).filterNot { locked =>
       val expected = signature(locked)
-      val reference = BeCallableReference.of(locked)
-      answerFunctions.exists(function => BeCallableReference.of(function) == reference && signature(function) == expected)
-    }.map(function => AllowedChanges.label(BeCallableReference.of(function)))
+      val reference = locked.signature.reference
+      answerFunctions.exists(function => function.signature.reference == reference && signature(function) == expected)
+    }.map(function => AllowedChanges.label(function.signature.reference))
     val dependencies = if !allowedChanges.locksDependencies then Nil else
       startingProgram.availableDependencies.toSeq.filterNot(locked => state.availableDependencies.exists(dependency =>
         dependency.structureName == locked.structureName && ProtectedFunctionsGrader.signatures(dependency) ==
@@ -79,13 +80,8 @@ final case class ProtectedFunctionsGrader(
   def missing(state: ProgrammingState): Seq[String] = if !keepGivenFunctions then Nil else {
     val answerFunctions = AllowedChanges.definitions(ProtectedFunctionsGrader.parsed(state.toBeExpression.expression))
 
-    def named(function: BeDefineFunction) = {
-      val reference = BeCallableReference.of(function)
-      (reference.owner.map(_.universalInterpretation()), reference.name.universalInterpretation(), function.inputs.size)
-    }
-
     allowedChanges.givenIn(startingProgram.toBeExpression.expression).filterNot(function =>
-      answerFunctions.exists(named(_) == named(function))).map(function => AllowedChanges.label(BeCallableReference.of(function))).distinct
+      answerFunctions.exists(_.signature.reference == function.signature.reference)).map(function => AllowedChanges.label(function.signature.reference)).distinct
   }
 }
 
@@ -98,37 +94,42 @@ object ProtectedFunctionsGrader {
     expression
   }
 
-  /** `function`'s parameters and body, the body as its persisted `BeExpression` with calls reduced to their signatures
+  /** `function`'s parameters and body, the body as its persisted `BeExpression` without inferred types ([[withoutTypes]])
     * (data types hold functions, which case-class equality compares by identity).
     */
   private[programming] def signature(function: BeDefineFunction): (Seq[String], String) =
-    (function.inputs.map(_.name.universalInterpretation()), JsonText.write[BeExpression](callsBySignature(function.body)))
+    (function.signature.inputs.map(_.name.universalInterpretation()), JsonText.write[BeExpression](withoutTypes(function.body)))
 
   private def signatures(dependency: BeDependency): Set[(String, Seq[String], String)] =
-    ProgrammingEditorConfig.functions(dependency).map(function => (AllowedChanges.label(BeCallableReference.of(function)), signature(function)))
+    ProgrammingEditorConfig.functions(dependency).map(function => (AllowedChanges.label(function.signature.reference), signature(function)))
       .map((label, compared) => (label, compared._1, compared._2)).toSet
 
-  /** `expression` with every call's target reduced to its signature (name, kind, owning class name, number of
-    * parameters, whose types are inferred from the called body): a call names its function, so a body compares equal
-    * whatever the called functions contain and whether they are defined before or after it.
+  /** `expression` without the types of its variables and of the functions and attributes it uses: they may be inferred
+    * from the rest of the program, so a body compares equal whatever changes there. The tree does not tell a declared
+    * type from an inferred one, so neither counts, as for parameters.
     */
-  private[programming] def callsBySignature(expression: BeExpression): BeExpression =
-    BeExpression.rewritten(expression) { case call: BeFunctionCall =>
-      val definition = call.funcDef
-      val parameters = definition.inputs.zipWithIndex.map((parameter, index) =>
-        parameter.copy(name = BeEntityName.fromUniversalNameInParts(s"arg$index"), variableType = BeDataType.AnyType, initValue = None))
-      val signature = definition.copy(inputs = parameters, outputs = None, body = BeExpression.pass,
-        functionTypeInfo = definition.functionTypeInfo.copy(isMethodInClass = definition.functionTypeInfo.isMethodInClass
-          .map(owner => owner.copy(attributes = Nil, methods = Nil, staticAttributes = Nil))))
-      val target = call.target match {
-        case BeCallTarget.Function(_) => BeCallTarget.Function(signature)
-        case BeCallTarget.StaticMethod(_) => BeCallTarget.StaticMethod(signature)
-        case BeCallTarget.Constructor(_) => BeCallTarget.Constructor(signature)
-        case BeCallTarget.InstanceMethod(instance, _) => BeCallTarget.InstanceMethod(callsBySignature(instance), signature)
-      }
-      BeFunctionCall(target, definition.inputs.zip(parameters).flatMap((parameter, positional) =>
-        call.parameterValueMap.get(parameter).map(value => positional -> callsBySignature(value))).toMap)
+  private[programming] def withoutTypes(expression: BeExpression): BeExpression = {
+    def untyped(variable: BeDefineVariable) = variable.copy(variableType = BeDataType.AnyType)
+
+    def unresolved(attribute: BeAttributeSignature) = attribute.copy(attributeType = BeDataType.AnyType)
+
+    BeExpression.withChildren(expression)(withoutTypes) match {
+      case variable: BeDefineVariable => untyped(variable)
+      case assignment: BeAssignVariable => assignment.copy(target = untyped(assignment.target))
+      case BeUseValue(BeUseValueReference(variable), context) => BeUseValue(BeUseValueReference(untyped(variable)), context.map(untyped))
+      case value: BeUseValue => value.copy(contextIfKnown = value.contextIfKnown.map(untyped))
+      case loop: BeFor => loop.copy(variable = untyped(loop.variable))
+      case loop: BeForEach => loop.copy(variable = untyped(loop.variable))
+      case access: BeMemberAccess => access.copy(attribute = unresolved(access.attribute))
+      case assignment: BeAssignMember => assignment.copy(attribute = unresolved(assignment.attribute))
+      case call: BeFunctionCall =>
+        val parameters = call.signature.inputs.indices.toList.map(index =>
+          BeDefineVariable(BeEntityName.fromUniversalNameInParts(s"arg$index"), BeDataType.AnyType))
+        call.copy(signature = call.signature.copy(inputs = parameters, output = None), parameterValueMap = call.signature.inputs.zip(parameters)
+          .flatMap((parameter, positional) => call.parameterValueMap.get(parameter).map(positional -> _)).toMap)
+      case other => other
     }
+  }
 
   /** The grader's title. */
   val description: LanguageMapContentId = InteractionEditorLabel.ProgrammingEditor("ProtectedFunctionsGraderDescription")

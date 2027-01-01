@@ -23,7 +23,6 @@ its own moves into its own guide in `docs/project/` and is linked from here. Eff
 
 | To-do | Effort |
 | --- | --- |
-| Hints are of little use after working locally and logging in later. Investigate. | medium |
 | A language guide for the model (the task chat names the languages, but gives no guide for them). | medium |
 | After a deploy, check that hints arrive with the configured model list (`OPENAI_MODEL`, see `LlmCompletion`). | small |
 
@@ -42,17 +41,14 @@ Instead of many hints in task texts, the editors get a tutorial told as a pictur
 | --- | --- |
 | **Safari:** submitting failed, students had to switch to Chrome. Reproduce. | unclear |
 | **Snap, chapter 3, tasks 3 and 4** suddenly could no longer be edited. Investigate. | unclear |
-| **Attempt counter** as part of the interaction configuration. There is no "partly correct" result. | medium |
 | **Image editor for sketch tasks.** "Sketch the output, e.g. in Paint" (PRIMM 2.1 and similar) needs a drawing field instead of a text field. | medium to large |
-| **Feedback on a task:** a tile in the interaction panel (thumbs up/down and free text), or a "study mode" in the user config that shows the feedback section after every interaction. PRIMM's per-task survey would become this. | medium |
+| **Evaluating the study mode's answers.** They are [saved only](../../architecture/workbook-interaction-architecture.md#the-study-modes-questions); showing them to teachers would name who disliked a task, so an evaluation without names fits a study better. Needs a design of its own. | medium |
 | **Old sites point to the local editors.** Later, once both editors are live: kmeans.eu leads to the cluster lab (`/editor/cluster-lab`), netvisard.de to the network trainer (`/editor/network-trainer`). Keep these two addresses stable. | small, on the old sites |
 | **Licenses.** Decided: our code AGPLv3 or later, like the bundled Snap; workbook texts and our own images CC BY-NC-SA 4.0 for now. Not in effect yet: Andre puts them in place in person, with legal advice. Until then add no license files, neither ours nor the AGPL text for Snap. | legal, not a coding task |
 | **Half points in the correction CSV.** The teachers' CSV (`ReviewSheet`) writes "2.5", which German Excel does not read as a number. | small |
 | **Permission for the saliency maps** by Peter Eisert (autonomous weapons, marked `third-party`): ask him; Andre does this in person. | small, not a coding task |
-| **Author in the title bar.** A workbook's author (e.g. Maximilian Droste for PRIMM) shows in the workbook's title bar instead of a credits text in the overview. | small |
 | **Make the place of grading more obvious**, e.g. an arrow fading in beside the panel that points to the check button when nobody checks for 10 s after answering. Designed in its own thread. | medium |
-| **Low-threshold keyword check:** an accepted answer that counts when the text contains one of its words, ignoring case ("farb", "colo", "farve"), as a cheap alternative to LLM grading of short answers. | small |
-| **Embroidery file of a turtle drawing (DST)**, so that a drawing can be stitched on a machine; reference: [turtleShepherd.js](https://github.com/backface/turtlestitch/blob/master/stitchcode/turtleShepherd.js). In the same place, the drawing as PNG (`SvgImage.png` exists, used only by the cluster lab). (#85, #71) | medium |
+| **Read sample solutions only when needed.** Opening a workbook reads every sample solution in it, which takes seconds for the 365 programs of the shape of the day. The shape of the day avoids it by building only the opened shape; reading on demand would help every workbook with sample solutions, and the gallery. Changes `ShapeTarget` and the graders with their saved format. Needs a design of its own. | larger |
 | **Teachers adapt a workbook for their class:** leave out sections or tasks (or put a text in their place), switch hints on or off (privacy). The workbook editor can already remove elements from a copy, but learners cannot open the copy ([workbook editor: open work](../workbook-editor/open-work.md)). Needs a design of its own. (#97) | larger |
 
 ## Migrated workbooks: own design sessions
@@ -73,8 +69,7 @@ From the review of all migrated workbooks. Andre wants all three; the open quest
 | To-do | Effort |
 | --- | --- |
 | **Predictions by drawing.** Predicting what a program draws ([predict and run](../../lookandfeel/predict-run.md)) is done in words so far. A small drawing tool (the image editor for sketch tasks above), or a choice of drawings until then, would suit it better; a choice needs an `answerContent` of its own. The compression workbook's `PreviousAnswer` could become a predicted run's sibling or be replaced by it. | medium |
-| **Mark places in a picture.** A click sets a numbered mark, optionally with a line of text; where the author gives areas, a grader says which were found. For the hazards in the street picture (image recognition 0.2), suspicious places in pictured messages (phishing), cookie banners (tracking) and saliency maps (autonomous weapons). First without free shapes and without marking text. Needs a way to set marks by keyboard. | medium |
-| **Value tables instead of free text.** Questions about values while a program runs, such as what happens to `i` in PRIMM 4.3, `i mod 2` in embroidery 5.1 (seven number fields) and the Koch curve's lines and width per level in embroidery 6.1, become an `AnswerTableInteraction` with expected values. No new type; values computed from a run are left out. | small, content |
+| **Value tables instead of free text.** Questions about values while a program runs, such as `i mod 2` in embroidery 5.1 (seven number fields) and the Koch curve's lines and width per level in embroidery 6.1, become an `AnswerTableInteraction` with expected values. No new type; values computed from a run are left out. | small, content |
 
 ### Image recognition workbook
 
@@ -83,7 +78,6 @@ with existing interactions; implementing them in full needs a new interaction, e
 
 | To-do | Effort |
 | --- | --- |
-| **Picture choice.** Ticking the cat photos in the photo library (part 1, chapter 1.2, task 4); today a written answer. Own design session. | medium |
 | **Network editor.** Drawing hidden neurons and their connections (part 2, chapter 3, tasks 2, 5 and 6), including the simplified five-pixel network of option 2; today a detector table, a pixel canvas with fixed detectors and four threshold neurons. Own design session. | large |
 | **Guessing game with game state.** Guessing digits by naming fields, with rounds and score (part 2, chapter 3, task 3); today played on paper. Own design session. | medium |
 
@@ -102,3 +96,5 @@ with existing interactions; implementing them in full needs a new interaction, e
 ## On hold
 
 - Event hat block, flowchart tooltips, run status.
+- **Low-threshold keyword check:** an accepted answer that counts when the text contains one of its words, ignoring case
+  ("farb", "colo", "farve"), as a cheap alternative to LLM grading of short answers. Little benefit expected.

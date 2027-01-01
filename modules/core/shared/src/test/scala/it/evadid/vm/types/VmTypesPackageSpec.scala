@@ -2,7 +2,7 @@ package it.evadid.vm.types
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.code.controlStructures.BeSequence
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable}
+import it.evadid.vm.code.defining.{BeDefineClass, BeDefineVariable, BeFunctionSignature}
 import it.evadid.vm.naming.BeEntityName
 import munit.FunSuite
 import upickle.default.{read, write}
@@ -121,9 +121,9 @@ class VmTypesPackageSpec extends FunSuite {
   test("scope classes retain ancestors from nearest to farthest") {
     val global = BeScope.GlobalScope()
     val body = BeSequence.optionalBody(Nil)
-    val cls = BeDefineClass(BeEntityName.fromUniversalNameInParts("Example"), Nil, Nil)
+    val cls = BeDefineClass(BeEntityName.fromUniversalNameInParts("Example"))
     val classScope = BeScope.InClassScope(cls, global)
-    val func = BeDefineFunction(Nil, None, body, BeDefineFunction.lambdaFunctionInfo())
+    val func = BeFunctionSignature.function(BeEntityName.fromUniversalNameInParts("example"), Nil).defined(body)
     val functionScope = BeScope.InFunctionScope(func, classScope)
     val sequenceScope = BeScope.InSequenceScope(body, functionScope)
     assertEquals(global.parentScopes, Nil)

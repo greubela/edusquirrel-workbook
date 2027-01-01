@@ -26,7 +26,7 @@ class BeProgramEditingSpec extends FunSuite {
   private def python(program: BeProgram): String = ProgrammingStateBeExpression.of(program.fullProgram).toPythonCode
 
   private def template(name: String) = BeBlockLibrary.turtle.templates.map(_.statement).find {
-    case call: BeFunctionCall => call.funcDef.universalName == name
+    case call: BeFunctionCall => call.signature.universalName == name
     case _ => false
   }.get
 
@@ -130,9 +130,9 @@ class BeProgramEditingSpec extends FunSuite {
     val distance = sequencePath / FunctionParameter(0)
     val edited = BeValueInput.update(program, distance, "add(1, 2*3)").toOption.get
     val defined = edited.fullProgram.subtree.collect { case d: BeDefineFunction
-      if d.universalName == "add" => d
+      if d.signature.universalName == "add" => d
     }.head
-    assertEquals(valueAt(edited, distance).collect { case call: BeFunctionCall => call.funcDef }, Some(defined))
+    assertEquals(valueAt(edited, distance).collect { case call: BeFunctionCall => call.signature }, Some(defined.signature))
     assertEquals(BeValueInput.textAt(edited, distance), Some("add(1.0, 6.0)"))
     assertEquals(BeValueInput.update(program, distance, "undefinedName + 1").left.map(_.expected), Left(BeValueInput.Kind.Number))
     assert(forwardPath.roles.nonEmpty)

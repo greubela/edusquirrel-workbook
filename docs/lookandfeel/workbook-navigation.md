@@ -1,7 +1,8 @@
 # Workbook navigation rail
 
-The workbook's navigation lives at the screen's edges. The header holds the title, the user menu and, as an overview
-of the whole workbook, the section path; it scrolls away with the page.
+The workbook's navigation lives at the screen's edges. The header holds the title with the workbook's
+authors (`WorkbookMetadata.author`) below it, the user menu and, as an overview of the whole workbook, the section path;
+it scrolls away with the page.
 
 ## User menu (`DropdownMenuControl`)
 

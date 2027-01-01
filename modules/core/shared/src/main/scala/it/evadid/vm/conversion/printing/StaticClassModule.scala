@@ -1,10 +1,10 @@
 package it.evadid.vm.conversion.printing
 
+import it.evadid.vm.code.defining.{BeDefineAttribute, BeDefineClass, BeDefineVariable, BeFunctionKind, BeFunctionSignature, BeVisibility}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.BeSequence
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable}
 import it.evadid.vm.code.others.BeStartProgram
-import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCallTarget, BeClassReference, BeFunctionCall, BeMemberAccess, BeUseValue}
+import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeClassReference, BeFunctionCall, BeMemberAccess, BeUseValue}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.{BeDataType, BeUseValueReference}
 
@@ -15,17 +15,10 @@ import it.evadid.vm.types.{BeDataType, BeUseValueReference}
   */
 private[conversion] object StaticClassModule {
   def isStaticOnly(owner: BeDefineClass): Boolean =
-    owner.attributes.isEmpty && owner.methods.forall(_.functionTypeInfo.funcType == BeDefineFunction.StaticMethod)
-
-  private def key(owner: BeEntityName, member: BeEntityName): (String, String) =
-    owner.universalInterpretation() -> member.universalInterpretation()
-
-  /** A method's key: its owner, name and number of parameters, which tells overloads apart. */
-  private def methodKey(owner: BeEntityName, method: BeDefineFunction): ((String, String), Int) =
-    key(owner, method.functionTypeInfo.displayName) -> method.inputs.size
+    owner.attributes.isEmpty && owner.constructor.isEmpty && owner.methods.forall(_.signature.kind.isInstanceOf[BeFunctionKind.StaticMethod])
 
   /** A call's arguments, keyed by the inputs of the definition it now calls, matched by position. */
-  def positional(called: BeDefineFunction, target: BeDefineFunction, arguments: Map[BeDefineVariable, BeExpression],
+  def positional(called: BeFunctionSignature, target: BeFunctionSignature, arguments: Map[BeDefineVariable, BeExpression],
       rewrite: BeExpression => BeExpression): Map[BeDefineVariable, BeExpression] =
     target.inputs.zip(called.inputs).flatMap((input, original) => arguments.get(original).map(input -> rewrite(_))).toMap
 
@@ -38,9 +31,9 @@ private[conversion] object StaticClassModule {
     case Some(sequence) =>
       // A class without members, or one the program constructs or types a variable with, stays a class.
       def usedAsClass(owner: BeDefineClass) = program.subtree.exists {
-        case BeFunctionCall(BeCallTarget.Constructor(definition), _) =>
-          definition.functionTypeInfo.isMethodInClass.exists(_.name.universalInterpretation() == owner.name.universalInterpretation())
-        case variable: BeDefineVariable => variable.variableType == BeDataType.ClassType(owner.name)
+        case call: BeFunctionCall => call.signature.kind == BeFunctionKind.Constructor(owner.reference)
+        case attribute: BeDefineAttribute => attribute.signature.attributeType.classes(owner.name)
+        case variable: BeDefineVariable => variable.variableType.classes(owner.name)
         case _ => false
       }
 
@@ -50,31 +43,26 @@ private[conversion] object StaticClassModule {
       }
       if owners.isEmpty then program else {
         val variables = owners.flatMap(owner => owner.staticAttributes.map(attribute =>
-          key(owner.name, attribute.name) -> attribute.copy(name = name(owner.name, attribute.name), initValue = None))).toMap
+          attribute.signature.reference -> BeDefineVariable(name(owner.name, attribute.signature.name), attribute.signature.attributeType))).toMap
         val functions = owners.flatMap(owner => owner.methods.map(method =>
-          methodKey(owner.name, method) -> method.copy(functionTypeInfo = method.functionTypeInfo.copy(
-            isMethodInClass = None, isNamed = Some(name(owner.name, method.functionTypeInfo.displayName)),
-            funcType = BeDefineFunction.Function)))).toMap
-
-        def ownerKey(definition: BeDefineFunction) = definition.functionTypeInfo.isMethodInClass.map(owner => methodKey(owner.name, definition))
+          method.signature.reference -> method.signature.copy(kind = BeFunctionKind.Function(name(owner.name, method.signature.name)),
+            visibility = BeVisibility.Public))).toMap
 
         def rewrite(node: BeExpression): BeExpression = BeExpression.rewritten(node) {
-          case BeMemberAccess(BeClassReference(owner), member) if variables.contains(key(owner, member.name)) =>
-            val variable = variables(key(owner, member.name))
+          case BeMemberAccess(_: BeClassReference, attribute) if variables.contains(attribute.reference) =>
+            val variable = variables(attribute.reference)
             BeUseValue(BeUseValueReference(variable), Some(variable))
-          case BeAssignMember(BeClassReference(owner), member, value) if variables.contains(key(owner, member.name)) =>
-            BeAssignVariable(variables(key(owner, member.name)), rewrite(value))
-          case BeFunctionCall(BeCallTarget.StaticMethod(definition), arguments) if ownerKey(definition).exists(functions.contains) =>
-            val target = functions(ownerKey(definition).get)
-            BeFunctionCall(BeCallTarget.Function(target), positional(definition, target, arguments, rewrite))
+          case BeAssignMember(_: BeClassReference, attribute, value) if variables.contains(attribute.reference) =>
+            BeAssignVariable(variables(attribute.reference), rewrite(value))
+          case BeFunctionCall(called, arguments, _) if functions.contains(called.reference) =>
+            val target = functions(called.reference)
+            BeFunctionCall(target, positional(called, target, arguments, rewrite))
         }
-
-        def function(definition: BeDefineFunction) = definition.copy(body = rewrite(definition.body).asInstanceOf[BeSequence])
 
         val body = sequence.body.flatMap {
           case owner: BeDefineClass if owners.contains(owner) =>
-            owner.methods.map(method => function(functions(methodKey(owner.name, method)))) ++
-              owner.staticAttributes.map(attribute => variables(key(owner.name, attribute.name)).copy(initValue = attribute.initValue.map(rewrite)))
+            owner.methods.map(method => functions(method.signature.reference).defined(rewrite(method.body).asInstanceOf[BeSequence])) ++
+              owner.staticAttributes.map(attribute => variables(attribute.signature.reference).copy(initValue = attribute.initValue.map(rewrite)))
           case other => Seq(rewrite(other))
         }
         BeStartProgram(Some(sequence.copy(body = body)))

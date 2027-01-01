@@ -3,7 +3,7 @@ package it.evadid.homepage.workbook
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.homepage.webElements.InteractionEditorTexts
 import it.evadid.workbook.interactions.programming.{ProgrammingEditorConfig, ProgrammingExercise, ProgrammingGraders, ProgrammingPermissionsGrader, ProgramStructure}
-import it.evadid.vm.code.defining.BeCallableReference
+import it.evadid.vm.code.defining.BeReference
 import it.evadid.workbook.sync.{UpdateImportance}
 import scala.concurrent.ExecutionContext.Implicits.global
 
@@ -103,7 +103,7 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
   }
 
   test("a permission check is titled by its label, not its test ID") {
-    val config = ProgrammingEditorConfig.allLibraries.copy(allowedCommands = Some(Set(BeCallableReference.turtle("forward"))))
+    val config = ProgrammingEditorConfig.allLibraries.copy(allowedCommands = Some(Set(BeReference.turtle("forward"))))
     // The answer is the starting program, so the result is the current answer's.
     val program = ProgrammingState.fromRaw("left(90)\n", Python, config.allowedDependencies.toSet)
     val exercise = ProgrammingExercise(ElementId("feedback-permissions"), program, config, ProgrammingGraders())
@@ -215,10 +215,14 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
     inOpenWorkbook(exercise) {
       val overview = rail(exercise, GradingReporter(GradedPart.whole(exercise), fullInfo.interactions, () => ()))
       val close = mount(overview)
+
       def shown = overview.ref.querySelector(".interaction-drawer .feedback-hint-text").textContent
+
       def request = overview.ref.querySelectorAll(".interaction-drawer__column")(2).querySelector("button").asInstanceOf[HTMLButtonElement]
+
       def card(content: LanguageMapContent, at: Instant) = fullInfo.interactions.updateHistory(exercise)(
         HintHistories.shown(_, "", LanguageMap.universal[HumanLanguage](content), cards, FeedbackEntity.AuthoredEntity, at))
+
       try {
         open(overview.ref, "hint")
         card(LanguageMapContent.plain("FIRST-CARD"), date)

@@ -1,7 +1,7 @@
 package it.evadid.vm.code.abstractions
 
 import it.evadid.vm.code.controlStructures.*
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeDependency, BeUnknownDependency}
+import it.evadid.vm.code.defining.{BeDefineAttribute, BeDefineClass, BeDefineFunction, BeDefineVariable, BeDependency, BeUnknownDependency}
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment}
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.tree.*
@@ -14,7 +14,6 @@ import upickle.default.*
 import scala.reflect.ClassTag
 import it.evadid.core.datastructures.language.AppLanguage
 import scala.deriving.Mirror
-import it.evadid.vm.types.BeScope
 import it.evadid.vm.modules.BeModule
 import it.evadid.core.util.io.serializer.DefaultSerializer
 
@@ -26,16 +25,21 @@ object BeExpression {
     * from their rewritten children.
     */
   def rewritten(expression: BeExpression)(replace: PartialFunction[BeExpression, BeExpression]): BeExpression =
-    replace.applyOrElse(expression, (other: BeExpression) => {
-      val children = other.structureInfo.getChildren(false, BeScope.GlobalScope()).collect {
-        case it.evadid.vm.code.tree.BeExpressionReference(info, child) => info.myRoleInParent -> rewritten(child)(replace)
-      }.toMap
-      if children.isEmpty then other else other.structureInfo.withReplacedChildren(children)
-    })
+    replace.applyOrElse(expression, (other: BeExpression) => withChildren(other)(rewritten(_)(replace)))
+
+  /** `expression` with each of its direct children as `child` gives it. */
+  def withChildren(expression: BeExpression)(child: BeExpression => BeExpression): BeExpression = {
+    val children = expression.structureInfo.getChildren(false, GlobalScope()).collect {
+      case BeExpressionReference(info, current) => info.myRoleInParent -> child(current)
+    }.toMap
+    if children.isEmpty then expression else expression.structureInfo.withReplacedChildren(children)
+  }
 
   private[vm] given ReadWriter[BeDefineFunction] = macroRW
 
   private[vm] given ReadWriter[BeDefineClass] = macroRW
+
+  private[vm] given ReadWriter[BeDefineAttribute] = macroRW
 
   private[vm] given ReadWriter[BeDefineVariable] = macroRW
 
@@ -50,6 +54,7 @@ object BeExpression {
 
   // BeExpression is open, so its case-class codecs have no automatic sealed
   // parent tag. Explicitly tag them before merging the recursive expression codec.
+  // Traits between are open too: upickle tags the cases of a sealed one itself.
 
   /** `label` is the persisted `$type` of this expression kind, independent of its class name. */
   private inline def taggedExpressionRW[T <: BeExpression](label: String)(using tag: ClassTag[T], mirror: Mirror.Of[T]): ReadWriter[T] = {
@@ -83,6 +88,7 @@ object BeExpression {
     taggedExpressionRW[BeFunctionCall]("BeFunctionCall"),
     taggedExpressionRW[BeUseValue]("BeUseValue"),
     taggedExpressionRW[BeDefineVariable]("BeDefineVariable"),
+    taggedExpressionRW[BeDefineAttribute]("BeDefineAttribute"),
     taggedExpressionRW[BeDefineFunction]("BeDefineFunction"),
     taggedExpressionRW[BeDefineClass]("BeDefineClass"),
     taggedExpressionRW[BeDependency]("BeDependency"),
@@ -109,7 +115,7 @@ trait BeExpression {
 
   /** The calls of `module`'s functions in this subtree, in source order. */
   def moduleCalls(module: BeModule[?]): Vector[BeFunctionCall] =
-    subtree.collect { case call: BeFunctionCall if module.owns(call.funcDef) => call }
+    subtree.collect { case call: BeFunctionCall if module.owns(call.signature) => call }
 
   def staticInformationSubtree: BeExpressionStaticInformation = new BeExpressionStaticInformation() {
 

@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.snapcode
 
+import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable, BeFunctionKind, BeFunctionSignature, BeIntrinsic}
 import it.evadid.vm.conversion.FunctionNames
 import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.execution.turtle.TurtleOperations
@@ -8,10 +9,9 @@ import it.evadid.vm.state.snap.SnapBlockCatalog
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.{BeControlStructure, BeExpression}
 import it.evadid.vm.code.controlStructures.*
-import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable, BeIntrinsic}
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment}
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
-import it.evadid.vm.code.usage.{BeAssignVariable, BeCallTarget, BeFunctionCall, BeUseValue}
+import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
 import it.evadid.vm.modules.{ListFunctionality, RobotFunctionality, SystemFunctionality}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeUseValueReference}
@@ -79,7 +79,7 @@ object SnapControlFlow {
   }
 
   private def supportedOperator(call: BeFunctionCall): Boolean = {
-    val symbol = call.funcDef.universalName
+    val symbol = call.signature.universalName
     OperatorToSnapReporter.contains(symbol) || symbol == "//" ||
       (symbol == "fmod" && call.arguments.size == 2 && passiveOperand(call.arguments.head))
   }
@@ -177,10 +177,10 @@ object SnapControlFlow {
         else if !isSupportedValue(loop.collection, userFunctions) then Some("for each list")
         else bodyProblems(loop.body, userFunctions)
       case defn: BeDefineFunction =>
-        if BeProgram.isUnusedCode(defn) && (defn.inputs.nonEmpty || defn.outputs.exists(_.variableType != BeDataType.Unit)) then
+        if BeProgram.isUnusedCode(defn) && (defn.signature.inputs.nonEmpty || defn.signature.output.exists(_.variableType != BeDataType.Unit)) then
           Some("unusedCode must have no parameters or return value")
-        else if defn.outputs.isEmpty && returnsValue(defn.body) then
-          Some(s"${defn.universalName} returns a value but declares no result type")
+        else if defn.signature.output.isEmpty && returnsValue(defn.body) then
+          Some(s"${defn.signature.universalName} returns a value but declares no result type")
         else bodyProblems(defn.body, userFunctions)
       case seq: BeSequence =>
         bodyProblems(seq, userFunctions)
@@ -219,13 +219,13 @@ object SnapControlFlow {
       case BeUseValue(BeDataValueLiteral(value), _) =>
         value == "True" || value == "False" || value.forall(c => c.isDigit || c == '.' || c == '-')
       case call: BeFunctionCall =>
-        call.funcDef.functionTypeInfo.funcType match
-          case BeDefineFunction.Operator(_) =>
+        call.signature.kind match
+          case BeFunctionKind.Operator(_, _) =>
             supportedOperator(call) &&
               call.arguments.forall(arg => isSupportedCondition(arg, userFunctions) || isSupportedValue(arg, userFunctions))
           case _ =>
             isUserReporterCall(call, userFunctions) ||
-              (ListFunctionality.isListOperation(call.funcDef) || TextIntrinsics.intrinsics.exists(call.funcDef.intrinsic.contains)) && isSupportedValue(call, userFunctions)
+              (ListFunctionality.isListOperation(call.signature) || TextIntrinsics.intrinsics.exists(call.signature.intrinsic.contains)) && isSupportedValue(call, userFunctions)
       case _ => false
 
   /** @param userFunctions the program's own functions (name -> arity); those returning a value are Snap reporters */
@@ -234,27 +234,27 @@ object SnapControlFlow {
       case BeUseValue(BeDataValueLiteral(_), _) => true
       case BeUseValue(BeUseValueReference(_), _) => true
       case call: BeFunctionCall =>
-        call.funcDef.functionTypeInfo.funcType match
-          case BeDefineFunction.Operator(_) =>
+        call.signature.kind match
+          case BeFunctionKind.Operator(_, _) =>
             supportedOperator(call) &&
               call.arguments.forall(isSupportedValue(_, userFunctions))
           // Library reporters such as `url` produce a value in Snap as well.
-          case _ if isToText(call) || isNumberWidening(call) || isMathReporter(call) || TextIntrinsics.intrinsics.exists(call.funcDef.intrinsic.contains) =>
-            !call.funcDef.intrinsic.exists(intrinsicsWithoutBlocks) && call.arguments.forall(isSupportedValue(_, userFunctions))
-          case _ if ListFunctionality.isListOperation(call.funcDef) =>
-            (!call.funcDef.intrinsic.exists(listCommands) || call.funcDef.intrinsic.contains(BeIntrinsic.ListRemoveAt)) && !call.funcDef.intrinsic.exists(intrinsicsWithoutBlocks) &&
+          case _ if isToText(call) || isNumberWidening(call) || isMathReporter(call) || TextIntrinsics.intrinsics.exists(call.signature.intrinsic.contains) =>
+            !call.signature.intrinsic.exists(intrinsicsWithoutBlocks) && call.arguments.forall(isSupportedValue(_, userFunctions))
+          case _ if ListFunctionality.isListOperation(call.signature) =>
+            (!call.signature.intrinsic.exists(listCommands) || call.signature.intrinsic.contains(BeIntrinsic.ListRemoveAt)) && !call.signature.intrinsic.exists(intrinsicsWithoutBlocks) &&
               listInputs(call).forall(isSupportedValue(_, userFunctions))
           // The turtle's coordinates are Snap's `x position` and `y position` reporters.
-          case _ if TurtleOperations.queryOf(call.funcDef).nonEmpty => call.arguments.isEmpty
+          case _ if TurtleOperations.queryOf(call.signature).nonEmpty => call.arguments.isEmpty
           case _ =>
-            isUserReporterCall(call, userFunctions) || call.funcDef.outputs.nonEmpty &&
+            isUserReporterCall(call, userFunctions) || call.signature.output.nonEmpty &&
               SnapExpressionSupport.paletteBlock(call).exists(selector => SnapBlockCatalog.LibraryPrimitives.exists(_.snapSelector == selector)) &&
               call.arguments.forall(isSupportedValue(_, userFunctions))
       case _ => false
 
   /** A call of one of the program's own functions that returns a value: a custom reporter block in Snap. */
   private def isUserReporterCall(call: BeFunctionCall, userFunctions: Map[String, Int]): Boolean =
-    call.funcDef.outputs.nonEmpty && call.target.isInstanceOf[BeCallTarget.Function] &&
+    call.signature.output.nonEmpty && call.signature.owner.isEmpty &&
       userFunctions.get(FunctionNames.called(call)).exists(arity => hasSupportedArguments(call, arity, userFunctions))
 
   /** A value or condition, as user-function arguments and returned values may be. */
@@ -279,9 +279,9 @@ object SnapControlFlow {
     * amount` ([[SnapBlockCatalog.RelativeMoves]]).
     */
   def relativeMove(call: BeFunctionCall): Option[(String, BeExpression)] =
-    Option.when(TurtleOperations.isTurtleMethod(call.funcDef))(call.arguments).flatMap {
+    Option.when(TurtleOperations.isTurtleMethod(call.signature))(call.arguments).flatMap {
       case List(sum: BeFunctionCall) if sum.operatorSymbol.contains("+") && !isTextJoin(sum) => sum.arguments match
-        case List(coordinate: BeFunctionCall, amount) if coordinate.arguments.isEmpty && TurtleOperations.isTurtleMethod(coordinate.funcDef) =>
+        case List(coordinate: BeFunctionCall, amount) if coordinate.arguments.isEmpty && TurtleOperations.isTurtleMethod(coordinate.signature) =>
           val selectors = (SnapExpressionSupport.spelledBlock(call), SnapExpressionSupport.spelledBlock(coordinate))
           SnapBlockCatalog.RelativeMoves.collectFirst { case (change, moves) if selectors == (Some(moves._1), Some(moves._2)) => change -> amount }
         case _ => None
@@ -364,13 +364,7 @@ object SnapControlFlow {
     val params = args.indices.toList.map { idx =>
       BeDefineVariable(BeEntityName.fromCodeString(s"arg$idx"), BeDataType.AnyType)
     }
-    val define = BeDefineFunction(
-      params,
-      None,
-      BeExpression.pass,
-      BeDefineFunction.operatorInfo(symbol, if args.size <= 1 then 0 else 1)
-    )
-    BeFunctionCall.fromDefinition(define, params.zip(args).toMap)
+    BeFunctionCall(BeFunctionSignature(BeFunctionKind.Operator(BeEntityName.fromLiteral(symbol), if args.size <= 1 then 0 else 1), params, None), args)
   }
 
   /** A `+` that joins text, which Snap writes as `join`. */
@@ -387,32 +381,32 @@ object SnapControlFlow {
     * `sign of x × floor of (abs of x)`, which [[it.evadid.vm.conversion.snapcode.SnapBlockLowering]] reads back.
     */
   def isMathReporter(call: BeFunctionCall): Boolean =
-    call.funcDef.intrinsic.exists(Set(BeIntrinsic.SquareRoot, BeIntrinsic.Absolute, BeIntrinsic.Random, BeIntrinsic.RandomInteger,
+    call.signature.intrinsic.exists(Set(BeIntrinsic.SquareRoot, BeIntrinsic.Absolute, BeIntrinsic.Random, BeIntrinsic.RandomInteger,
       BeIntrinsic.Pi, BeIntrinsic.RoundHalfUp)) || isTruncation(call)
 
   /** A text's number truncates as well; a text literal does not, since a Snap slot shows `"4"` and `4` alike. */
   def isTruncation(call: BeFunctionCall): Boolean =
-    call.funcDef.intrinsic.contains(BeIntrinsic.ToInteger) && call.arguments.size == 1 && passiveOperand(call.arguments.head) &&
+    call.signature.intrinsic.contains(BeIntrinsic.ToInteger) && call.arguments.size == 1 && passiveOperand(call.arguments.head) &&
       (call.arguments.head match {
         case text@BeUseValue(_: BeDataValueLiteral, _) => !isText(text)
         case _ => true
       })
 
   /** `str(value)`; Snap's `join` converts on its own. */
-  def isToText(call: BeFunctionCall): Boolean = call.funcDef.intrinsic.contains(BeIntrinsic.ToText)
+  def isToText(call: BeFunctionCall): Boolean = call.signature.intrinsic.contains(BeIntrinsic.ToText)
 
   /** Snap numbers already include whole values; widening needs no visible block where a typed slot or variable takes
     * the value, as reading widens it again, only where the value is shown as text ([[shownWidening]]).
     */
   def isNumberWidening(call: BeFunctionCall): Boolean =
-    call.funcDef.intrinsic.contains(BeIntrinsic.ToNumber) && call.arguments.size == 1 &&
+    call.signature.intrinsic.contains(BeIntrinsic.ToNumber) && call.arguments.size == 1 &&
       Set(BeDataType.Int, BeDataType.Numeric)(call.arguments.head.staticInformationExpression.staticType)
 
   /** A widening whose value `shown` shows as text (printed, converted to text or joined): text shows a decimal's
     * fraction (`3.0`), so Snap keeps it as a block.
     */
   def shownWidening(shown: BeFunctionCall, value: BeExpression): Boolean =
-    (SystemFunctionality.isOutput(shown.funcDef) || isToText(shown) || isTextJoin(shown)) && (value match {
+    (SystemFunctionality.isOutput(shown.signature) || isToText(shown) || isTextJoin(shown)) && (value match {
       case call: BeFunctionCall => isNumberWidening(call)
       case _ => false
     })
@@ -432,7 +426,7 @@ object SnapControlFlow {
   })
 
   /** The list a list method is called on, then its arguments. */
-  private def listInputs(call: BeFunctionCall): List[BeExpression] = call.target.receiver.toList ++ call.arguments
+  private def listInputs(call: BeFunctionCall): List[BeExpression] = call.receiver.toList ++ call.arguments
 
   /** Snap's position of the item at `index` (counted from 0): `index + 1`, folding literals and a trailing `- 1`. */
   def listPosition(index: BeExpression): BeExpression = shiftedIndex(index, 1)
@@ -457,14 +451,14 @@ object SnapControlFlow {
     else if isNumberWidening(call) then Some(s"$name(...)")
     // A reporter standing in a script evaluates its value, as an expression statement does: SnapBlockLowering reads it back as one.
     else if isSupportedArgument(call, userFunctions) then None
-    else if ListFunctionality.isListOperation(call.funcDef) then
-      Option.when(!call.funcDef.intrinsic.exists(listCommands) || !listInputs(call).forall(isSupportedValue(_, userFunctions)))(s"list $name(...)")
+    else if ListFunctionality.isListOperation(call.signature) then
+      Option.when(!call.signature.intrinsic.exists(listCommands) || !listInputs(call).forall(isSupportedValue(_, userFunctions)))(s"list $name(...)")
     // Snap's say and think bubbles show one value each; no block continues a line.
-    else if call.funcDef.intrinsic.exists(SystemFunctionality.inline) then
+    else if call.signature.intrinsic.exists(SystemFunctionality.inline) then
       Some(s"$name(...) prints without ending the line; Snap has no block for it")
-    else if !call.target.isInstanceOf[BeCallTarget.Function] &&
-      !TurtleOperations.isTurtleMethod(call.funcDef) && RobotFunctionality.operation(call.funcDef).isEmpty &&
-      !SystemFunctionality.isOutput(call.funcDef) then
+    else if call.signature.owner.nonEmpty &&
+      !TurtleOperations.isTurtleMethod(call.signature) && RobotFunctionality.operation(call.signature).isEmpty &&
+      !SystemFunctionality.isOutput(call.signature) then
       Some("object methods and constructors have no Snap block representation")
     else if call.isOperator then Some(s"$name(...)")
     else

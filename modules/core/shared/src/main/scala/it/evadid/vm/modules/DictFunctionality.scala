@@ -1,9 +1,9 @@
 package it.evadid.vm.modules
 
+import it.evadid.vm.code.defining.{BeDefineVariable, BeFunctionSignature, BeIntrinsic, BeReference}
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.defining.BeDefineFunction.{BeFunctionTypeInfo, Constructor, Method}
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeIntrinsic}
-import it.evadid.vm.code.usage.{BeCallTarget, BeFunctionCall}
+import it.evadid.vm.code.defining.BeFunctionKind.{Constructor, Method}
+import it.evadid.vm.code.usage.{BeFunctionCall}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.BeDataType
 import it.evadid.vm.types.BeDataType.{DictType, ListType}
@@ -28,7 +28,7 @@ import it.evadid.vm.types.BeDataType.{DictType, ListType}
   */
 object DictFunctionality {
   val className: BeEntityName = BeEntityName.fromLiteral("Dict")
-  private val owner = BeDefineClass(className, Nil, Nil)
+  private val owner = BeReference.OfClass(className)
 
   private def variable(name: String, dataType: BeDataType) = BeDefineVariable(BeEntityName.fromLiteral(name), dataType)
 
@@ -40,10 +40,10 @@ object DictFunctionality {
 
   val intrinsics: Set[BeIntrinsic] = methodNames.keySet + BeIntrinsic.DictOf + BeIntrinsic.DictFrom
 
-  def isDictOperation(function: BeDefineFunction): Boolean = function.intrinsic.exists(intrinsics)
+  def isDictOperation(function: BeFunctionSignature): Boolean = function.intrinsic.exists(intrinsics)
 
   /** The dictionary method of `intrinsic` on dictionaries from `key` to `value` types. */
-  def method(intrinsic: BeIntrinsic, key: BeDataType, value: BeDataType): BeDefineFunction = {
+  def method(intrinsic: BeIntrinsic, key: BeDataType, value: BeDataType): BeFunctionSignature = {
     val keyInput = variable("key", key)
     val valueInput = variable("value", value)
     val (inputs, output) = intrinsic match {
@@ -57,8 +57,7 @@ object DictFunctionality {
       case BeIntrinsic.DictValues => (Nil, Some(ListType(value)))
       case other => throw IllegalArgumentException(s"$other is not a dictionary method")
     }
-    BeDefineFunction(inputs, output.map(variable("result", _)), BeExpression.pass,
-      BeFunctionTypeInfo(Some(owner), Some(BeEntityName.fromLiteral(methodNames(intrinsic))), Method), Some(intrinsic))
+    BeFunctionSignature(Method(owner, BeEntityName.fromLiteral(methodNames(intrinsic))), inputs, output.map(variable("result", _)), Some(intrinsic))
   }
 
   /** The key and value types of a dictionary-typed value; values of unknown type map any keys to any values. */
@@ -70,17 +69,15 @@ object DictFunctionality {
   /** A new dictionary of `entries`; its inputs alternate keys and values (`key0`, `value0`, `key1`, …). */
   def of(entries: List[(BeExpression, BeExpression)], key: BeDataType, value: BeDataType): BeFunctionCall = {
     val inputs = entries.indices.toList.flatMap(index => List(variable(s"key$index", key), variable(s"value$index", value)))
-    val definition = BeDefineFunction(inputs, Some(variable("result", DictType(key, value))), BeExpression.pass,
-      BeFunctionTypeInfo(Some(owner), None, Constructor), Some(BeIntrinsic.DictOf))
-    BeFunctionCall(BeCallTarget.Constructor(definition), inputs.zip(entries.flatMap((k, v) => List(k, v))).toMap)
+    BeFunctionCall(BeFunctionSignature(Constructor(owner), inputs, Some(variable("result", DictType(key, value))), Some(BeIntrinsic.DictOf)),
+      entries.flatMap((k, v) => List(k, v)))
   }
 
   /** A new dictionary of the entries of `dict`. */
   def from(dict: BeExpression): BeFunctionCall = {
     val (key, value) = typesOf(dict)
-    val definition = BeDefineFunction(List(variable("entries", DictType(key, value))), Some(variable("result", DictType(key, value))),
-      BeExpression.pass, BeFunctionTypeInfo(Some(owner), None, Constructor), Some(BeIntrinsic.DictFrom))
-    BeFunctionCall(BeCallTarget.Constructor(definition), Map(definition.inputs.head -> dict))
+    BeFunctionCall(BeFunctionSignature(Constructor(owner), List(variable("entries", DictType(key, value))), Some(variable("result", DictType(key, value))),
+      Some(BeIntrinsic.DictFrom)), List(dict))
   }
 
   /** The entries of an [[of]] call, in order. */
@@ -92,6 +89,6 @@ object DictFunctionality {
     val (key, value) = typesOf(dict)
     val definition = method(intrinsic, key, value)
     require(arguments.size == definition.inputs.size, s"Dict ${methodNames(intrinsic)} takes ${definition.inputs.size} arguments")
-    BeFunctionCall(BeCallTarget.InstanceMethod(dict, definition), definition.inputs.zip(arguments).toMap)
+    BeFunctionCall.on(dict, definition, arguments)
   }
 }

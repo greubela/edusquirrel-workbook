@@ -38,7 +38,7 @@ class JavaUnsupportedSyntaxSpec extends FunSuite {
     val broken = parsed.collect { case value: BeExpressionUnparsable => value.originalSource }
     val found = parsed.collect { case value: BeExpressionUnsupported => value }
     val survives = parsed.exists {
-      case call: BeFunctionCall => call.funcDef.universalName == "forward"
+      case call: BeFunctionCall => call.signature.universalName == "forward"
       case _ => false
     }
     if broken.nonEmpty then Some(s"unparsable $broken")

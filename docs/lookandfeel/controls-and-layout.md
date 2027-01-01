@@ -49,6 +49,8 @@ every interaction's.
 The exercise's previews follow. Framed content in an overview line is at most `--preview-max-height` (`max(160px, 30vh)`) high; a program fades out, other content scrolls, and the [content frame](content-frame.md) shows it whole. `editorConfig.projectUpload` and
 `projectDownload` (both on by default) let a teacher ban uploading or downloading, in the Code row and in Eva's footer.
 A download that would change the program carries a warning sign and lists the changes on hover, like Eva's language tabs.
+While the program draws lines, the [drawing's files](turtle-drawings.md#download) follow the languages in the same group
+after a line, named PNG, SVG and DST; the row stays one line high at a desktop's width.
 
 ## Correct by an AI
 

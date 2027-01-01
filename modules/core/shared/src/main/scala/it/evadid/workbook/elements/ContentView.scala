@@ -112,6 +112,14 @@ enum ContentView derives ReadWriter {
     case WorldSteps(program, _) => Seq(program)
   }
 
+  /** The programs whose drawing the view shows. */
+  def drawnPrograms: Seq[ProgramSource] = this match {
+    case Drawing(source, _) => ContentView.programsOf(source)
+    case Comparison(actual, target) => actual +: ContentView.programsOf(target)
+    case Steps(program, _) => Seq(program)
+    case Program(_) | Console(_) | Data(_, _) | DataSteps(_, _) | World(_) | WorldSteps(_, _) => Nil
+  }
+
   /** This view of `answer` where it shows the own answer, e.g. of an answer of the history ([[ProgramSource.answeredBy]]). */
   def answeredBy(answer: ProgramSource): ContentView = this match {
     case Program(source) => Program(source.answeredBy(answer))

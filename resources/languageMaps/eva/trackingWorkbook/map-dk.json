@@ -325,8 +325,9 @@
   },
   "s4StepsTitle": "Cookiebannere trin for trin",
   "s4Steps": {
-    "markdown": "Se på følgende cookiebannere, som vises efter hinanden på en hjemmeside. **Beskriv** for hvert trin, hvilke dark patterns du lægger mærke til."
+    "markdown": "Se på følgende cookiebannere, som vises efter hinanden på en hjemmeside. **Markér** for hvert trin, hvor du lægger mærke til dark patterns, og **beskriv** dem."
   },
+  "darkPatternHow": "Hvilket trick bruges her?",
   "s4AfterHere": "Efter et klik på „her“:",
   "s4AfterNext": "Efter et klik på „Videre“:",
   "s4ResearchTitle": "Undersøg cookiebannere",

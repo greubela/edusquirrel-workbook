@@ -185,7 +185,7 @@ final class WorkbookEditorPage(fullInfo: FullInfo) extends HtmlAppElement {
         cls := "workbook-editor__input--code")),
       row("TextGroup", code(child.text <-- draft.map(_.textGroup))),
       row("WorkbookTitle", child <-- draft.map(_.workbook.metadata.workbookTitle).distinct.map(id => fields.textTable(draft, Seq(FieldEditors.TextRow(None, id, Seq(TextKind.Plain)))))),
-      row("Authors", fields.committedInput(draft.map(_.workbook.metadata.author.map(_.name).filter(_.nonEmpty).toSeq.sorted.mkString(", ")),
+      row("Authors", fields.committedInput(draft.map(_.workbook.metadata.authorNames),
         names => state.edit(WorkbookEdits.setAuthors(_, names.split(",").toSeq))))),
     div(cls := "workbook-editor__card",
       h3(child.text <-- textOf("Languages")),

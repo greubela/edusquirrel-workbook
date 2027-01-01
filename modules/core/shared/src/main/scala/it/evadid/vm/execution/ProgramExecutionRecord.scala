@@ -1,6 +1,6 @@
 package it.evadid.vm.execution
 
-import it.evadid.vm.code.defining.BeCallableReference
+import it.evadid.vm.code.defining.BeReference
 import it.evadid.core.datastructures.language.MessageText
 import it.evadid.vm.conversion.layer.{Messages, StructurePath}
 import it.evadid.vm.execution.data.ListCommand
@@ -68,7 +68,7 @@ object ProgramExecutionRecord {
   * afterwards, the operations on the first one, the return value and how often each callable ran.
   */
 final case class RunObservations(argumentLists: Vector[Vector[Double]] = Vector.empty, listCommands: List[ListCommand] = Nil,
-    returnValue: Option[Double] = None, executedCalls: Map[BeCallableReference, Int] = Map.empty) derives ReadWriter
+    returnValue: Option[Double] = None, executedCalls: Map[BeReference.OfFunction, Int] = Map.empty) derives ReadWriter
 
 object RunObservations {
   val none: RunObservations = RunObservations()

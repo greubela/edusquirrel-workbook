@@ -95,18 +95,19 @@ private[snap] object SnapPreviewRenderer:
     withoutEmptyCategoryCheck(ide)
     PreviewEditor(canvas, world, ide)
 
-  /** Snap builds the category buttons anew with each opened scene (`createCategories`), and with them the check. */
+  /** Snap asks the current sprite which categories hold blocks when it builds the category buttons (`createCategories`,
+    * anew with each opened scene) and when it refreshes them. The sprite answers from its cache, so an empty one spares
+    * building the blocks; the buttons are then not refreshed.
+    */
   private def withoutEmptyCategoryCheck(ide: IDEMorph): Unit =
-    val noCheck: js.Function0[Unit] = () => ()
-    def disable(editor: js.Dynamic): Unit = editor.selectDynamic("categories").updateDynamic("refreshEmpty")(noCheck)
-    SnapPrototypePatch.wrap(ide.asInstanceOf[js.Dynamic], "createCategories", "preview") { original =>
-      val create: js.ThisFunction0[js.Dynamic, js.Any] = editor =>
-        val result = original.applyDynamic("call")(editor)
-        disable(editor)
-        result
-      create
+    val editor = ide.asInstanceOf[js.Dynamic]
+    SnapPrototypePatch.wrap(editor, "createCategories", "preview") { original =>
+      ((self: js.Dynamic) =>
+        self.currentSprite.categoriesCache = js.Dynamic.literal()
+        original.applyDynamic("call")(self)
+        ): js.ThisFunction0[js.Dynamic, js.Any]
     }
-    disable(ide.asInstanceOf[js.Dynamic])
+    SnapPrototypePatch.wrap(editor, "refreshEmptyCategories", "preview")(_ => (() => ()): js.Function0[Unit])
 
   /** Draws the editor's scripts into `canvas`, sized to them.
     *

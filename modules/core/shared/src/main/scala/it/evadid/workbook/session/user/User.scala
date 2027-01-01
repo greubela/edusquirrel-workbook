@@ -17,7 +17,7 @@ object User {
   val Anonymous: User = User("Anonymous", UserId("user-unknown"), "info@eva-did.it")
 
   val AndreGreubel = User(
-    "Andre Greubel",
+    "André Greubel",
     UserId("user-andre"),
     "andre.greubel@hu-berlin.de"
   )

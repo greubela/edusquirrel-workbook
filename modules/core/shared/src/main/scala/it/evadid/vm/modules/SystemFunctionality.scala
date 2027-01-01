@@ -1,6 +1,6 @@
 package it.evadid.vm.modules
 
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeIntrinsic}
+import it.evadid.vm.code.defining.{BeDefineClass, BeDefineVariable, BeFunctionKind, BeFunctionSignature, BeIntrinsic, BeReference}
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.BeDataType
 
@@ -34,20 +34,17 @@ object SystemFunctionality {
   def inlined(intrinsic: BeIntrinsic): Option[BeIntrinsic] = byIntrinsic.get(intrinsic).flatMap(output =>
     outputs.find(other => other.inline && other.toErrorStream == output.toErrorStream)).map(_.intrinsic)
 
-  /** Whether `definition` is console output. */
-  def isOutput(definition: BeDefineFunction): Boolean = definition.intrinsic.exists(intrinsics)
+  /** Whether `function` is console output. */
+  def isOutput(function: BeFunctionSignature): Boolean = function.intrinsic.exists(intrinsics)
 
   lazy val library: BeDefineClass = {
     val value = BeDefineVariable(BeEntityName.fromLiteral("value"), BeDataType.AnyType)
-    val signatures = outputs.map(output => BeDefineClass.MethodSignature(BeEntityName.fromLiteral(output.method), List(value), None)).toList
-    val definition = BeDefineClass.withMethods(BeEntityName.fromLiteral("SystemFunctionality"), Nil, signatures)
-    val byName = outputs.map(output => output.method -> output.intrinsic).toMap
-    definition.copy(methods = definition.methods.map(method => method.copy(
-      functionTypeInfo = method.functionTypeInfo.copy(funcType = BeDefineFunction.StaticMethod),
-      intrinsic = byName.get(method.universalName))))
+    val name = BeEntityName.fromLiteral("SystemFunctionality")
+    BeDefineClass(name, methods = outputs.map(output => BeFunctionSignature(
+      BeFunctionKind.StaticMethod(BeReference.OfClass(name), BeEntityName.fromLiteral(output.method)), List(value), None, Some(output.intrinsic)).defined()).toList)
   }
 
-  def function(intrinsic: BeIntrinsic, arity: Int): BeDefineFunction =
-    library.methods.find(_.intrinsic.contains(intrinsic)).get.copy(inputs = List.tabulate(arity)(index =>
+  def function(intrinsic: BeIntrinsic, arity: Int): BeFunctionSignature =
+    library.methods.map(_.signature).find(_.intrinsic.contains(intrinsic)).get.copy(inputs = List.tabulate(arity)(index =>
       BeDefineVariable(BeEntityName.fromLiteral(s"arg$index"), BeDataType.AnyType)))
 }
