@@ -138,7 +138,9 @@ a selection field, a key type and its `LanguageKey`.
   greyed out and names its share. [TranslationCoverage](../../modules/core/shared/src/main/scala/it/evadid/core/datastructures/language/TranslationCoverage.scala)
   defines this once: a language's entries among English's (the fallback) in the
   groups the page shows (`HomepageInfo.shownLanguageMaps`: `basic`,
-  `interactionEditor`, `login` and the open workbook's title group); complete
+  `interactionEditor`, `login` and the groups of the open workbook's title and contents
+  (`Workbook.languageMapIds`), or the catalogue's without a workbook; not those only some
+  pages name in code, such as `workbookEditor` and `sitePage`); complete
   from 95 %.
 - Read content with `HomepageSignalInfo.contentSignal(id)` or its text with
   `textSignal(id)` (`textSignal(id, values)` fills a template). All of them, and core

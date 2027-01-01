@@ -44,7 +44,8 @@ signals. The IndexedDB record `EvaDidCacheDb/cache/tripleCache` stores
 without rewriting them. Remote refresh runs in a later task and merges by content
 identifier/language, preserving unrelated entries. It loads the language maps the page shows
 (`HomepageInfo.shownLanguageMaps`) before all others and shows and persists each of the two loads once, not each file:
-every merge builds all maps anew. Until a text is there, its place shows that it is loading.
+every merge builds all maps anew. Groups that only some pages name in code (`sitePage`, `workbookEditor`) come with the
+others. Until a text is there, its place shows that it is loading.
 
 Unavailable or corrupt caches fall back to sources. Refresh failure cannot undo
 successful cached startup. Transactions own their connections and close them on

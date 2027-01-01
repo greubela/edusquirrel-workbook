@@ -12,6 +12,7 @@ import it.evadid.workbook.sync.destination.{BufferedSyncDestinationHandler, Sync
 import it.evadid.workbook.sync.destination.BufferedSyncDestinationHandler.Flushing
 import it.evadid.workbook.sync.{Application, SyncInformationWithContext, UsageContext}
 import it.evadid.workbook.abstractions.{InteractionEditorLabel, WorkbookLabel}
+import it.evadid.workbook.content.SiteRoute
 import it.evadid.workbook.model.InteractionInfo
 import it.evadid.workbook.sync.model.InteractionHistoryJson
 
@@ -34,11 +35,13 @@ case class HomepageInfo(
 
   override val toString: String = s"HomepageInfo(userInfo: $userInfo, workbookInfo: $workbookInfo)"
 
-  /** The language maps whose texts the page shows: the workbook chrome's, the editors', the login's and the open workbook's
-    * own (that of its title).
+  /** The language maps whose texts the page shows first: the workbook chrome's, the editors', the login's and the open
+    * workbook's own ([[it.evadid.workbook.elements.structure.Workbook.languageMapIds]]), or the catalogue's without a
+    * workbook. Maps only some pages and renderers name in code (`WorkbookContentLabel`, e.g. the workbook editor's) are
+    * not among them: the page state does not know that page.
     */
   def shownLanguageMaps: Set[String] = Set(WorkbookLabel.languageMapId, InteractionEditorLabel.languageMapId, "login") ++
-    workbookInfo.map(_.loadedWorkbook.metadata.workbookTitle.languageMapId)
+    workbookInfo.fold(Set(SiteRoute.CatalogueTitle.languageMapId))(_.loadedWorkbook.languageMapIds)
 
   lazy val toContext = UsageContext(Application.Edusquirrel, workbookInfo.map(_.loadedWorkbook.workbookId), userInfo.map(_.user.id).getOrElse(UserId("[no user]")))
 
