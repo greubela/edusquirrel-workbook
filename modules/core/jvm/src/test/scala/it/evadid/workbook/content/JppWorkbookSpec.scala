@@ -173,6 +173,143 @@ class JppWorkbookSpec extends FunSuite {
       |
       |if __name__ == "__main__":
       |    main()
+      |""".stripMargin,
+    "life" ->
+      """def consists_of(text: str, allowed: str) -> bool:
+      |    for character in text:
+      |        if character not in allowed:
+      |            return False
+      |    return text != ""
+      |
+      |def world_text(world: list[list[int]]) -> str:
+      |    result = ""
+      |    for row in world:
+      |        for cell in row:
+      |            if cell == 1:
+      |                result = result + "o"
+      |            else:
+      |                result = result + "-"
+      |        result = result + "\n"
+      |    return result
+      |
+      |def count_neighbours(world: list[list[int]], row: int, column: int) -> int:
+      |    count = 0
+      |    for r in range(row - 1, row + 2):
+      |        for c in range(column - 1, column + 2):
+      |            if r >= 0 and r < len(world) and c >= 0 and c < len(world[0]):
+      |                count = count + world[r][c]
+      |    return count - world[row][column]
+      |
+      |def next_generation(world: list[list[int]]) -> list[list[int]]:
+      |    result = [[0] * len(world[0]) for _ in range(len(world))]
+      |    for r in range(len(world)):
+      |        for c in range(len(world[0])):
+      |            neighbours = count_neighbours(world, r, c)
+      |            if neighbours == 3 or (neighbours == 2 and world[r][c] == 1):
+      |                result[r][c] = 1
+      |    return result
+      |
+      |def read_world(text: str) -> list[list[int]]:
+      |    world: list[list[int]] = []
+      |    parts = text.split("-")
+      |    if len(parts) < 3 or not consists_of(parts[0], "0123456789") or not consists_of(parts[1], "0123456789"):
+      |        return world
+      |    if len(parts) != int(parts[0]) + 2:
+      |        return world
+      |    for i in range(2, len(parts)):
+      |        if len(parts[i]) != int(parts[1]) or not consists_of(parts[i], "01"):
+      |            return []
+      |        row: list[int] = []
+      |        for cell in parts[i]:
+      |            row.append(int(cell))
+      |        world.append(row)
+      |    return world
+      |
+      |def main():
+      |    print("Please enter a game world:")
+      |    world = read_world(input())
+      |    while len(world) == 0:
+      |        print("Invalid input. Please try again.")
+      |        world = read_world(input())
+      |    print("How many generations?")
+      |    number = input()
+      |    while not consists_of(number, "0123456789"):
+      |        print("Invalid input. Please try again.")
+      |        number = input()
+      |    for i in range(int(number) + 1):
+      |        print(str(i) + ":")
+      |        print(world_text(world))
+      |        world = next_generation(world)
+      |
+      |if __name__ == "__main__":
+      |    main()
+      |""".stripMargin,
+    "card" ->
+      """def consists_of(text: str, allowed: str) -> bool:
+      |    for character in text:
+      |        if character not in allowed:
+      |            return False
+      |    return text != ""
+      |
+      |def checksum(digits: str) -> int:
+      |    factors = [7, 3, 1]
+      |    total = 0
+      |    for i in range(len(digits)):
+      |        total = total + int(digits[i]) * factors[i % 3] % 10
+      |    return total % 10
+      |
+      |def without_filler(text: str) -> str:
+      |    end = len(text)
+      |    while end > 0 and text[end - 1] == "<":
+      |        end = end - 1
+      |    return text[0:end]
+      |
+      |def valid_data_line(line: str) -> bool:
+      |    if len(line) != 36:
+      |        return False
+      |    if not consists_of(line[0:10] + line[13:20] + line[21:28] + line[35:], "0123456789"):
+      |        return False
+      |    if line[20:21] != "<" or line[28:35] != "<<<<<<<":
+      |        return False
+      |    return consists_of(without_filler(line[10:13]), "ABCDEFGHIJKLMNOPQRSTUVWXYZ")
+      |
+      |def valid_name_line(line: str) -> bool:
+      |    if len(line) != 36:
+      |        return False
+      |    blocks = without_filler(line).split("<<")
+      |    if len(blocks) != 3 or blocks[0] != "IDD":
+      |        return False
+      |    for i in range(1, 3):
+      |        for part in blocks[i].split("<"):
+      |            if not consists_of(part, "ABCDEFGHIJKLMNOPQRSTUVWXYZ"):
+      |                return False
+      |    return True
+      |
+      |def check_block(block: str) -> bool:
+      |    end = len(block) - 1
+      |    return checksum(block[0:end]) == int(block[end])
+      |
+      |def check_card(name_line: str, data_line: str) -> str:
+      |    if not valid_name_line(name_line) or not valid_data_line(data_line):
+      |        return "INVALID_FORMAT"
+      |    number = data_line[0:10]
+      |    birth = data_line[13:20]
+      |    expiry = data_line[21:28]
+      |    if not check_block(number) or not check_block(birth) or not check_block(expiry):
+      |        return "INVALID_CHECKSUM"
+      |    if not check_block(number + birth + expiry + data_line[35:]):
+      |        return "INVALID_CHECKSUM"
+      |    return "VALID"
+      |
+      |def main():
+      |    print("Name line:")
+      |    name_line = input()
+      |    print("Data line:")
+      |    data_line = input()
+      |    print(check_card(name_line, data_line))
+      |
+      |if __name__ == "__main__":
+      |    main()
       |""".stripMargin)
 
   CreateJppWorkbook.programs.foreach { program =>

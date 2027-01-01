@@ -4,6 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.state.ProgrammingState
+import it.evadid.vm.types.StringLiteral
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement, WorkbookId}
 import it.evadid.workbook.content.WorkbookFactory
 import it.evadid.workbook.elements.display.{CollapsibleInstructionElement, ContentDisplay}
@@ -73,6 +74,13 @@ object CreateJppWorkbook {
   private def returns(id: String, function: String, cases: (String, String)*): ProgrammingUnitTestGrader =
     test(id, s"assert [run_function(\"$function\", arguments)[\"value\"] for arguments in " +
       s"[${cases.map(_._1).mkString(", ")}]] == [${cases.map(_._2).mkString(", ")}]")
+
+  /** A test that the program given `lines` shows `output`. Spaces and line ends do not count, so a prompt may also be the
+    * one of reading the line.
+    */
+  private def dialog(id: String, lines: Seq[String], output: String): ProgrammingUnitTestGrader =
+    test(id, s"assert run_program(lines=[${lines.map(StringLiteral.quote).mkString(", ")}])[\"output\"].replace(\":\", \": \").split() == " +
+      s"${StringLiteral.quote(output)}.split()")
 
   /** With lists and the class `Main`, as Java's writer writes them: the editor marks arrays and another class name as
     * written otherwise in every line.
@@ -233,14 +241,196 @@ object CreateJppWorkbook {
         "['ISBN 978-0-19-861425-8']" -> "'valid'", "['ISBN 979-3-89721-497-4']" -> "'invalid checksum'"),
       returns("isbn-blocks-wrong", "check_isbn", "['978-3-89721 477-4']" -> "'invalid delimiter'", "['97-83-89721-477-4']" -> "'invalid delimiter'", "['978-3-89721-47-74']" -> "'invalid delimiter'",
         "['978--389721-477-4']" -> "'invalid delimiter'", "['ISBN 97 83 89721 477 4']" -> "'invalid delimiter'")), explained = true, hint = true),
-    Task("dialog", Seq(test("isbn-dialog", isbnDialog)), hint = true)))
+    Task("dialog", Seq(dialog("isbn-dialog", Seq("978-3-89721-477-4", "9783897214775", "exit"),
+      "Please insert ISBN: valid Please insert ISBN: invalid checksum Please insert ISBN:")), hint = true)))
 
-  /** Spaces and line ends do not count, so the prompt may also be the one of reading the line. */
-  private lazy val isbnDialog: String = {
-    val shown = "Please insert ISBN: valid Please insert ISBN: invalid checksum Please insert ISBN:"
-    s"assert run_program(lines=[\"978-3-89721-477-4\", \"9783897214775\", \"exit\"])[\"output\"].replace(\":\", \": \").split() == \"$shown\".split()"
-  }
+  private val lifeStart: String =
+    """import java.util.ArrayList;
+      |import java.util.List;
+      |
+      |public class Main {
+      |    public static boolean consistsOf(String text, String allowed) {
+      |        for (String character : WorkbookText.characters(text)) {
+      |            if (!allowed.contains(character)) {
+      |                return false;
+      |            }
+      |        }
+      |        return !text.equals("");
+      |    }
+      |
+      |    public static String worldText(List<List<Integer>> world) {
+      |        return "";
+      |    }
+      |
+      |    public static int countNeighbours(List<List<Integer>> world, int row, int column) {
+      |        return 0;
+      |    }
+      |
+      |    public static List<List<Integer>> nextGeneration(List<List<Integer>> world) {
+      |        return world;
+      |    }
+      |
+      |    public static List<List<Integer>> readWorld(String text) {
+      |        return new ArrayList<>();
+      |    }
+      |
+      |    public static void main(String[] args) {
+      |        List<List<Integer>> world = new ArrayList<>(List.of(new ArrayList<>(List.of(0, 1, 0)), new ArrayList<>(List.of(0, 0, 1)), new ArrayList<>(List.of(1, 1, 1))));
+      |        System.out.println(worldText(world));
+      |    }
+      |}
+      |""".stripMargin
+
+  private val life = Program("life", lifeStart, Seq(
+    Task("show", Seq(returns("life-world-text", "world_text",
+      "[[[0, 0, 1], [1, 0, 1], [1, 0, 0]]]" -> "'--o\\no-o\\no--\\n'",
+      "[[[1]]]" -> "'o\\n'",
+      "[[[0, 0], [1, 1], [0, 1]]]" -> "'--\\noo\\n-o\\n'"))),
+    Task("neighbours", Seq(
+      returns("life-neighbours", "count_neighbours",
+        "[[[0, 1, 0, 0], [0, 0, 1, 0], [1, 1, 1, 0], [0, 0, 0, 0]], 1, 1]" -> "5",
+        "[[[0, 1, 0, 0], [0, 0, 1, 0], [1, 1, 1, 0], [0, 0, 0, 0]], 1, 2]" -> "3",
+        "[[[0, 1, 0, 0], [0, 0, 1, 0], [1, 1, 1, 0], [0, 0, 0, 0]], 2, 1]" -> "3",
+        "[[[1, 1, 1], [1, 1, 1], [1, 1, 1]], 1, 1]" -> "8",
+        "[[[0, 1, 0], [0, 1, 0], [0, 1, 0]], 1, 1]" -> "2"),
+      returns("life-neighbours-edge", "count_neighbours",
+        "[[[0, 1, 0, 0], [0, 0, 1, 0], [1, 1, 1, 0], [0, 0, 0, 0]], 0, 0]" -> "1",
+        "[[[0, 1, 0, 0], [0, 0, 1, 0], [1, 1, 1, 0], [0, 0, 0, 0]], 0, 3]" -> "1",
+        "[[[0, 1, 0, 0], [0, 0, 1, 0], [1, 1, 1, 0], [0, 0, 0, 0]], 3, 1]" -> "3",
+        "[[[1, 1, 1], [1, 1, 1], [1, 1, 1]], 0, 1]" -> "5",
+        "[[[1, 1, 1], [1, 1, 1], [1, 1, 1]], 2, 2]" -> "3",
+        "[[[1]], 0, 0]" -> "0")), hint = true),
+    Task("next", Seq(returns("life-next-generation", "next_generation",
+      "[[[0, 1, 0], [0, 1, 0], [0, 1, 0]]]" -> "[[0, 0, 0], [1, 1, 1], [0, 0, 0]]",
+      "[[[0, 1, 0, 0], [0, 0, 1, 0], [1, 1, 1, 0], [0, 0, 0, 0]]]" -> "[[0, 0, 0, 0], [1, 0, 1, 0], [0, 1, 1, 0], [0, 1, 0, 0]]",
+      "[[[1, 1, 1], [1, 1, 1], [1, 1, 1]]]" -> "[[1, 0, 1], [0, 0, 0], [1, 0, 1]]",
+      "[[[1, 1], [1, 0]]]" -> "[[1, 1], [1, 1]]",
+      "[[[1]]]" -> "[[0]]")), hint = true),
+    Task("read", Seq(
+      returns("life-read-world", "read_world",
+        "['2-3-010-110']" -> "[[0, 1, 0], [1, 1, 0]]",
+        "['1-1-0']" -> "[[0]]",
+        "['3-2-00-11-01']" -> "[[0, 0], [1, 1], [0, 1]]"),
+      returns("life-read-world-wrong", "read_world",
+        "['2-3-010']" -> "[]",
+        "['2-3-010-11']" -> "[]",
+        "['2-3-010-112']" -> "[]",
+        "['a-3-010']" -> "[]",
+        "['2-x-010-110']" -> "[]",
+        "['hello']" -> "[]",
+        "['']" -> "[]")), hint = true),
+    Task("dialog", Seq(dialog("life-dialog", Seq("3-3-010-010-01", "3-3-010-010-010", "4a", "2"),
+      "Please enter a game world: Invalid input. Please try again. How many generations? Invalid input. Please try again. " +
+        "0: -o- -o- -o- 1: --- ooo --- 2: -o- -o- -o-")), hint = true)))
+
+  private val cardStart: String =
+    """public class Main {
+      |    public static boolean consistsOf(String text, String allowed) {
+      |        for (String character : WorkbookText.characters(text)) {
+      |            if (!allowed.contains(character)) {
+      |                return false;
+      |            }
+      |        }
+      |        return !text.equals("");
+      |    }
+      |
+      |    public static int checksum(String digits) {
+      |        return 0;
+      |    }
+      |
+      |    public static boolean checkBlock(String block) {
+      |        return false;
+      |    }
+      |
+      |    public static String withoutFiller(String text) {
+      |        return text;
+      |    }
+      |
+      |    public static boolean validDataLine(String line) {
+      |        return false;
+      |    }
+      |
+      |    public static boolean validNameLine(String line) {
+      |        return false;
+      |    }
+      |
+      |    public static String checkCard(String nameLine, String dataLine) {
+      |        return "";
+      |    }
+      |
+      |    public static void main(String[] args) {
+      |        System.out.println(checksum("324014113"));
+      |    }
+      |}
+      |""".stripMargin
+
+  private val card = Program("card", cardStart, Seq(
+    Task("checksum", Seq(
+      returns("card-checksum", "checksum",
+        "['1']" -> "7",
+        "['12']" -> "3",
+        "['324014113']" -> "1",
+        "['590526']" -> "9",
+        "['070503']" -> "9",
+        "['99999']" -> "9"),
+      returns("card-check-block", "check_block",
+        "['3240141131']" -> "True",
+        "['5905269']" -> "True",
+        "['17']" -> "True",
+        "['5905268']" -> "False",
+        "['18']" -> "False")), explained = true, hint = true),
+    Task("data", Seq(
+      returns("card-without-filler", "without_filler",
+        "['D<<']" -> "'D'",
+        "['HANS<PETER<<<']" -> "'HANS<PETER'",
+        "['ABC']" -> "'ABC'",
+        "['<<<']" -> "''"),
+      returns("card-data-line", "valid_data_line",
+        "['3240141131D<<5905269<0705039<<<<<<<0']" -> "True",
+        "['1200000782TUR8302113<1412303<<<<<<<4']" -> "True",
+        "['5555000011PL<0102292<3110016<<<<<<<8']" -> "True"),
+      returns("card-data-line-wrong", "valid_data_line",
+        "['3240141131D<<5905269<0705039<<<<<<<0<']" -> "False",
+        "['3240141131D<<5905269<0705039<<<<<<<']" -> "False",
+        "['3240141131<<<5905269<0705039<<<<<<<0']" -> "False",
+        "['3240141131D<E5905269<0705039<<<<<<<0']" -> "False",
+        "['324A141131D<<5905269<0705039<<<<<<<0']" -> "False",
+        "['3240141131D<<590526900705039<<<<<<<0']" -> "False",
+        "['3240141131D<<5905269<0705039<<1<<<<0']" -> "False",
+        "['3240141131D<<5905269<0705039<<<<<<<<']" -> "False")), explained = true, hint = true),
+    Task("name", Seq(
+      returns("card-name-line", "valid_name_line",
+        "['IDD<<MUSTERMANN<<HEINZ<<<<<<<<<<<<<<']" -> "True",
+        "['IDD<<TEST<<PERSON<MIT<VIELEN<NAMEN<<']" -> "True",
+        "['IDD<<K<<N<<<<<<<<<<<<<<<<<<<<<<<<<<<']" -> "True",
+        "['IDD<<VON<DER<LINDEN<<EVA<<<<<<<<<<<<']" -> "True"),
+      returns("card-name-line-wrong", "valid_name_line",
+        "['IDD<<MUSTERMANN<<HEINZ<<<<<<<<<<<<<<<']" -> "False",
+        "['IDD<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<']" -> "False",
+        "['IDD<<MUSTERMANN<<<<<<<<<<<<<<<<<<<<<']" -> "False",
+        "['IDD<<<<HEINZ<<<<<<<<<<<<<<<<<<<<<<<<']" -> "False",
+        "['IDD<<MUSTERMANN<HEINZ<<<<<<<<<<<<<<<']" -> "False",
+        "['IDD<<MUSTERMANN<<HEINZ<<MAX<<<<<<<<<']" -> "False",
+        "['IDD<<<MUSTERMANN<<HEINZ<<<<<<<<<<<<<']" -> "False",
+        "['IDD<<Mustermann<<Heinz<<<<<<<<<<<<<<']" -> "False",
+        "['IDF<<MUSTERMANN<<HEINZ<<<<<<<<<<<<<<']" -> "False")), explained = true, hint = true),
+    Task("card", Seq(
+      returns("card-check", "check_card",
+        "['IDD<<MUSTERMANN<<HEINZ<<<<<<<<<<<<<<', '3240141131D<<5905269<0705039<<<<<<<0']" -> "'VALID'",
+        "['IDD<<K<<N<<<<<<<<<<<<<<<<<<<<<<<<<<<', '1200000782TUR8302113<1412303<<<<<<<4']" -> "'VALID'"),
+      returns("card-check-format", "check_card",
+        "['IDD<<MUSTERMANN<<HEINZ<<<<<<<<<<<<<<', '3250141131D<<5905269<0705039<<<<<<<0<']" -> "'INVALID_FORMAT'",
+        "['IDD<<MUSTERMANN<<<<<<<<<<<<<<<<<<<<<', '3240141131D<<5905269<0705039<<<<<<<0']" -> "'INVALID_FORMAT'",
+        "['3240141131D<<5905269<0705039<<<<<<<0', 'IDD<<MUSTERMANN<<HEINZ<<<<<<<<<<<<<<']" -> "'INVALID_FORMAT'"),
+      returns("card-check-checksum", "check_card",
+        "['IDD<<MUSTERMANN<<HEINZ<<<<<<<<<<<<<<', '3250141131D<<5905269<0705039<<<<<<<0']" -> "'INVALID_CHECKSUM'",
+        "['IDD<<MUSTERMANN<<HEINZ<<<<<<<<<<<<<<', '3240141131D<<5005269<0705039<<<<<<<0']" -> "'INVALID_CHECKSUM'",
+        "['IDD<<MUSTERMANN<<HEINZ<<<<<<<<<<<<<<', '3240141131D<<5905269<0805039<<<<<<<0']" -> "'INVALID_CHECKSUM'",
+        "['IDD<<MUSTERMANN<<HEINZ<<<<<<<<<<<<<<', '3240141131D<<5905269<0705039<<<<<<<1']" -> "'INVALID_CHECKSUM'")), hint = true),
+    Task("dialog", Seq(
+      dialog("card-dialog", Seq("IDD<<MUSTERMANN<<HEINZ<<<<<<<<<<<<<<", "3240141131D<<5905269<0705039<<<<<<<0"), "Name line: Data line: VALID"),
+      dialog("card-dialog-wrong", Seq("IDD<<MUSTERMANN<<HEINZ<<<<<<<<<<<<<<", "3250141131D<<5905269<0705039<<<<<<<0"), "Name line: Data line: INVALID_CHECKSUM")))))
 
   /** The sections' programs, in the workbook's order. */
-  private[content] val programs: Seq[Program] = Seq(lists, morse, isbn)
+  private[content] val programs: Seq[Program] = Seq(lists, morse, isbn, life, card)
 }
