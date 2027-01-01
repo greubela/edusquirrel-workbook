@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.pythoncode
 
+import it.evadid.vm.code.defining.BeVisibility
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.vm.code.abstractions.BeExpression
@@ -37,6 +38,8 @@ object PythonProfile extends ReadLanguageProfile {
     override val selfKeyword: String = "self"
 
     override val statementEnd: String = ""
+
+    override def memberName(name: String, visibility: BeVisibility): String = PythonMemberVisibility.spelled(name, visibility)
 
     override def construction(className: String, arguments: Seq[String]): String = s"$className(${arguments.mkString(", ")})"
 

@@ -17,6 +17,10 @@ enum UnsupportedReason derives ReadWriter {
   case SuperclassUnknown(superclass: String)
   /** An attribute the superclass has already, declared again. */
   case AttributeRedeclared(attribute: String)
+  /** Two attributes or two methods of a Python class that differ in the underscores before the name alone, which mark the
+    * visibility: the other languages spell them alike.
+    */
+  case MembersSpelledAlike(owner: String, first: String, second: String)
   /** A method called like an inherited one, with other parameters, another result or another visibility. */
   case OverridesOtherwise(method: String)
   /** A method marked as overriding one (Java's `@Override`) where no superclass has it. */
@@ -158,6 +162,8 @@ enum UnsupportedReason derives ReadWriter {
   case UnknownMember(target: String)
   /** An attribute nothing defines. */
   case UnknownAttribute
+  /** A private member used outside the class declaring it, spelled as in the source. */
+  case PrivateMember(member: String, owner: String)
   case SetMethod(method: String, count: Int)
   case DictMethod(method: String, count: Int)
   case DeleteDictEntries

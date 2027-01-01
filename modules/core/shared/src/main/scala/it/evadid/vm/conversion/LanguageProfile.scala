@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.code.defining.BeVisibility
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, ProgrammingLanguage}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.conversion.arduinocode.ArduinoProfile
@@ -104,6 +105,9 @@ trait SourceSyntax {
 
   /** What ends a simple statement (`;`), empty where the line does. */
   def statementEnd: String
+
+  /** How the source names the class member `name` of `visibility`. */
+  def memberName(name: String, visibility: BeVisibility): String = name
 
   /** `className` constructed with the written `arguments`. */
   def construction(className: String, arguments: Seq[String]): String

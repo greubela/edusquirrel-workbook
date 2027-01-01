@@ -134,7 +134,10 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
     case S.AssignMember(receiver, member, value, _) =>
       expression(E.Member(receiver, member)).flatMap {
         case BeMemberAccess(instance, field) => expression(value).map(BeAssignMember(instance, field, _))
-        case _ => expression(value).map(unknownAssignment(s"${describe(receiver)}.$member", _))
+        case BeExpressionUnsupported(access, _, reason: UnsupportedReason.PrivateMember, _) => expression(value).map(unknownAssignment(access, _, reason))
+        case _ =>
+          val target = s"${describe(receiver)}.$member"
+          expression(value).map(unknownAssignment(target, _, UnsupportedReason.UnknownMember(target)))
       }
     case S.AssignIndex(receiver, index, value, fromEnd, _) => for {
       list <- expression(receiver)
@@ -277,7 +280,7 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
   private def fields(definition: S.ClassDef, context: ParseContext): (List[BeDefineAttribute], ParsedSources) = {
     val owner = BeReference.OfClass(BeEntityName.fromCodeString(definition.name))
     val (read, sources) = definition.fields.filterNot(_.isStatic).foldLeft((Vector.empty[BeDefineAttribute], context.sources)) { case ((done, sources), field) =>
-      val fieldContext = withParameters(context.child().withSources(_ => sources), field.assigned.toSeq.flatMap(_._2))
+      val fieldContext = withParameters(context.child(Some(BeDefineClass(owner.name))).withSources(_ => sources), field.assigned.toSeq.flatMap(_._2))
       val source = field.initial.orElse(field.assigned.map(_._1))
       lazy val value = source.map(expression(_).run(fieldContext))
       val constructed = source.collect {
@@ -306,7 +309,7 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
       named.withFunctions(definition.methods.map(methodSignature(named.reference, _).defined()))
     }
     val (read, after) = definition.fields.filter(_.isStatic).foldLeft((Vector.empty[BeDefineAttribute], sources)) { case ((done, sources), field) =>
-      val fieldContext = context.child().registerClass(definition.name, owner.copy(staticAttributes = done.toList)).withSources(_ => sources)
+      val fieldContext = context.child(Some(owner)).registerClass(definition.name, owner.copy(staticAttributes = done.toList)).withSources(_ => sources)
       val value = field.initial.map(expression(_).run(fieldContext))
       val fieldType = field.typeHint.map(dataType).orElse(value.flatMap(run => startingType(run._1))).getOrElse(BeDataType.AnyType)
       val reported = typeReported(definition.name, field, fieldType, seen = false, sources)
@@ -344,7 +347,7 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
     val classContext = context.child().registerClass(definition.name, signatures)
     val (methods, sources) = definition.methods.foldLeft((Vector.empty[BeDefineFunction], fieldSources)) { case ((done, sources), method) =>
       val signature = methodSignature(signatures.reference, method)
-      val methodContext = withParameters(classContext.child(Option.unless(signature.kind.isInstanceOf[BeFunctionKind.StaticMethod])(signatures)).withSources(_ => sources)
+      val methodContext = withParameters(classContext.child(Some(signatures), hasInstance = !signature.kind.isInstanceOf[BeFunctionKind.StaticMethod]).withSources(_ => sources)
         .copy(result = result(method.returnType).map(_.variableType)), method.parameters)
       val (code, after) = body(method.body).run(methodContext)
       val built = signature.defined(code)
@@ -604,9 +607,9 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
     case E.NoneValue => ParseStep.pure(BeUseValue(BeDataValueUnit(), None))
     // The start of a variable whose type is not known: Snap's `0`.
     case E.TypeDefault => expression(E.Literal(TypeEvidence.defaultLiteral(BeDataType.AnyType)))
-    case E.Self => ParseStep.inspect(_.currentClass.map(owner => BeCurrentInstance(owner.reference))
+    case E.Self => ParseStep.inspect(_.instanceClass.map(owner => BeCurrentInstance(owner.reference))
       .getOrElse(BeExpressionUnsupported(syntax.selfKeyword, Some(language), UnsupportedReason.SelfOutsideClass)))
-    case E.Super => ParseStep.inspect(_.currentClass.flatMap(_.superclass).map(BeSuperInstance(_))
+    case E.Super => ParseStep.inspect(_.instanceClass.flatMap(_.superclass).map(BeSuperInstance(_))
       .getOrElse(BeExpressionUnsupported("super", Some(language), UnsupportedReason.Construct("super"))))
     case E.Name(name) =>
       ParseStep(_.assignVariable(name, BeDataType.AnyType)).map(variable => BeUseValue(BeUseValueReference(variable), Some(variable)))
@@ -696,13 +699,11 @@ private[conversion] final class ParsedProgramBuilder(profile: ReadLanguageProfil
       else ParseStep(_.resolveOperator(operator.symbol, 2, List(first, second))).flatMap(operatorCall(_, operator, List(first, second))))
   }
 
-  /** An assignment to an attribute nothing defines (`Config.limit = 3`) keeps its source, like a read of one;
+  /** An assignment to an attribute nothing defines (`Config.limit = 3`) or that is private there keeps its source, like a read of one;
     * [[it.evadid.vm.conversion.dependencies.UnknownDependencies]] collects its target.
     */
-  private def unknownAssignment(target: String, value: BeExpression): BeExpressionUnsupported = {
-    BeExpressionUnsupported(s"$target = ${written(value)}${syntax.statementEnd}", Some(language),
-      UnsupportedReason.UnknownMember(target))
-  }
+  private def unknownAssignment(target: String, value: BeExpression, reason: UnsupportedReason): BeExpressionUnsupported =
+    BeExpressionUnsupported(s"$target = ${written(value)}${syntax.statementEnd}", Some(language), reason)
 
   private def describe(parsed: NeutralExpression): String = parsed match {
     case E.Name(name) => name

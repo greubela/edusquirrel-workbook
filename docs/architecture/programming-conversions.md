@@ -141,6 +141,10 @@ reader's and writer's.
   deriving from them: superclasses outside the program, several superclasses, interfaces, attributes declared again,
   methods named like an inherited one with other parameters, result or visibility, a later call of the superclass's
   constructor, and a missing one where that constructor takes values.
+- Private members are usable in the code of their class alone (`Lineage.mayUse`), whatever the object: binding refuses any
+  other use (`UnsupportedReason.PrivateMember`), so the tree holds none and no writer or run checks it. Protected and
+  package members stay usable. Python spells visibility in the name (`PythonMemberVisibility`): two attributes or two methods
+  of a class that differ in the underscores alone (`name`, `__name`) are unsupported, as other languages spell them alike.
 
 ## Numbers, text and names
 
@@ -566,4 +570,4 @@ Open:
   programs across languages are checked as Python only.
 - A class diagram for the block editor and Snap: through the Java writer and the Java UML route, never a second
   diagram builder.
-- A warning for private members used outside their class; `d.get(k)` without a default (no shared form for `None`).
+- `d.get(k)` without a default (no shared form for `None`).
