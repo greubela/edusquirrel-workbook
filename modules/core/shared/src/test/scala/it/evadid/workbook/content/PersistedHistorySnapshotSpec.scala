@@ -72,9 +72,11 @@ class PersistedHistorySnapshotSpec extends FunSuite {
     "workbookBlockchain" -> "blockchain-hash-collision",
     "workbookBlockchain" -> "blockchain-trust-last-payment-flow-chain",
     "workbookBlockchain" -> "blockchain-hash-sha-compare",
+    "workbookImageRecognition" -> "image-everyday-find-cats-marks",
     "workbookImageRecognition" -> "image-pixel-experiment",
     "workbookImageRecognition" -> "image-pool-neuron",
     "EmbroideryWorkbook" -> "embroidery-explore-counting",
+    "EmbroideryWorkbook" -> "embroidery-condition-run",
     "CompressionWorkbook" -> "answer-intro-ethics",
     "workbookPhishing" -> "phishing-unicode")
   private lazy val samples: Seq[WorkbookInteractionElement[? <: InteractionFormat]] =

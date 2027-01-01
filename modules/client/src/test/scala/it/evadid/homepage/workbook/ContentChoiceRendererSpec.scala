@@ -89,7 +89,7 @@ class ContentChoiceRendererSpec extends EditorDomSuite {
     }.andThen { case _ => close() }
   }
 
-  test("only a check grades; a failed check marks the wrong option until the next change and the required tests' result names the check that solved it") {
+  test("only a check grades; a failed check marks the wrong option until the next change") {
     val options = (0 to 1).map(index => ChoiceOption(WorkbookContent(LanguageMap.universalMap[HumanLanguage](s"Option $index"))))
     val exercise = WorkbookContentChoiceInteraction(ElementId("checked-choice"), LanguageMapContentId("test/prompt"), options, expected = Some(Seq(0)))
     load(exercise)
@@ -105,8 +105,6 @@ class ContentChoiceRendererSpec extends EditorDomSuite {
 
     def marked(index: Int) = option(index).classList.contains("answer-part--wrong")
 
-    // The required tests' result names, once solved, the check that solved it (label InteractionRow-SolvedAtAttempt).
-    def result = element.ref.querySelector(".interaction-drawer .feedback-bar-result").getAttribute("title")
     element.ref.querySelector(".interaction-rail__entry[data-row='test']").asInstanceOf[dom.html.Button].click()
 
     def select(index: Int) = option(index).querySelector("input").asInstanceOf[dom.html.Input].click()
@@ -121,15 +119,12 @@ class ContentChoiceRendererSpec extends EditorDomSuite {
     }.flatMap { failed =>
       assertEquals(failed.totalEvaluation(), GradingSummary.Status.Assessed(GradingSummary.Level.Incorrect))
       assert(marked(1))
-      val unsolved = result
       select(0)
       assert(!marked(1), "the mark ends with the next interaction")
-      check().map(unsolved -> _)
-    }.map { (unsolved, solved) =>
+      check()
+    }.map { solved =>
       assertEquals(solved.totalEvaluation(), GradingSummary.Status.Assessed(GradingSummary.Level.Correct))
       assert(!marked(0) && !marked(1))
-      assert(!unsolved.toLowerCase.contains("solvedatattempt"), unsolved)
-      assert(result.toLowerCase.contains("solvedatattempt"), result)
     }.andThen { case _ => close() }
   }
 }

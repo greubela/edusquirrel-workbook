@@ -92,8 +92,6 @@
   "row1": "1",
   "row2": "2",
   "row3": "3",
-  "row4": "4",
-  "row5": "5",
   "yes": "Yes",
   "no": "No",
   "carFutureTitle": "The future of driving",
@@ -102,7 +100,7 @@
   },
   "hazardsTitle": "Spotting hazards",
   "hazards": {
-    "markdown": "Look at the picture below. **Note** everything that could potentially endanger the ride. **Describe** how each could affect the ride."
+    "markdown": "**Mark** everything in the picture that could endanger the ride. For each mark, **describe** how the hazard could affect the ride."
   },
   "streetImage": {
     "image": "imageRecognition/street-hazards.jpg",
@@ -112,8 +110,7 @@
       "author": "ai"
     }
   },
-  "hazard": "Hazard",
-  "description": "Description",
+  "hazardEffect": "What is the hazard, and what could happen?",
   "sensorsTitle": "Cameras and LiDAR",
   "sensors": {
     "markdown": "So many hazards or conditions can arise that the ride almost turns into an obstacle course. Manufacturers have to react to them so that their customers arrive safely. To do so, the surroundings have to be watched continuously during the ride.\n\nTwo technologies have become established for this. The first are cameras, which capture the surroundings optically, that is in single pictures, much as we perceive them. The other is LiDAR (Light Detection and Ranging). It sends out thousands of light signals per second, each returning the distance to a measured point. From these, precise models of the surroundings can be built.\n\nHow this looks in practice and how the two systems compare was examined in 2025 by the engineer and YouTuber Mark Rober. A white car with cameras and a black car with LiDAR competed in several scenarios."
@@ -142,7 +139,7 @@
   "photoStory": "Dominic meets his friend Julian again after a long time; as they live in different cities, that unfortunately does not happen often. Dominic really wants to show Julian photos of his new cat, which he has already told him a lot about, and opens his photo app.",
   "findCatsTitle": "Finding cat photos",
   "findCats": {
-    "markdown": "**Find** all photos with a cat in the photo library! **Note** how many you find and which other groups of similar pictures you find."
+    "markdown": "**Mark** all photos with a cat in the photo library! **Note** below which other groups of similar pictures you find."
   },
   "photoLibrary": {
     "image": "imageRecognition/photo-library.jpg",

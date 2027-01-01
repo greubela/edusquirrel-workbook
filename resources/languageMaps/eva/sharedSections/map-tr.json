@@ -1,0 +1,19 @@
+{
+  "kochCurveTitle": "Koch eğrisi",
+  "kochExplain0": {"markdown": "**Özyineleme derinliği 0** olan Koch eğrisi düz bir doğru parçasıdır. Resimde uzunluğu 270'tir, yani eğrinin genişliği 270'tir."},
+  "kochImage0": {"image": "monks/koch/koch-0.svg", "caption": {"markdown": "Özyineleme derinliği 0 olan Koch eğrisi (genişlik 270)"}, "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "André Greubel"}},
+  "kochExplain1": {"markdown": "**Özyineleme derinliği 1** için derinlik 0'daki doğru parçasını üç eşit parçaya bölersiniz. Ortadaki parçanın (kırmızı kesikli çizgi) yerine, tepesi yukarı bakan bir eşkenar üçgenin diğer iki kenarı konur. Böylece bir doğru parçasından **dört** parça oluşur. Her birinin uzunluğu ilk parçanın üçte biridir."},
+  "kochImage1": {"image": "monks/koch/koch-1.svg", "caption": {"markdown": "Özyineleme derinliği 1 olan Koch eğrisi (genişlik 270)"}, "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "André Greubel"}},
+  "kochExplain2": {"markdown": "**Özyineleme derinliği 2** için aynı kuralı derinlik 1'deki dört parçanın **her birine** uygularsınız. Yerine yenisi konan orta parçalar gri kesikli çizgiyle gösterilir. Sonraki her derinlikte de böyle devam eder: Her parçanın yerine, uzunluğu onun üçte biri olan dört parça konur. Eğrinin genişliği hep aynı kalır."},
+  "kochImage2": {"image": "monks/koch/koch-2.svg", "caption": {"markdown": "Özyineleme derinliği 2 olan Koch eğrisi (genişlik 270)"}, "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "André Greubel"}},
+  "kochSegmentsCaption": "Koch eğrisinin genişliği 270'tir. Her özyineleme derinliği için eğrinin kaç parçadan oluştuğunu ve bir parçanın uzunluğunu yazın.",
+  "kochSegmentsColumn0": "Parça sayısı",
+  "kochSegmentsColumn1": "Bir parçanın uzunluğu",
+  "kochSegmentsRowHeader": "Özyineleme derinliği",
+  "kochSnowflakeTitle": "Koch kar tanesi",
+  "kochSnowflakeTask": {"byProgrammingLanguage": {"Snap": {"markdown": "`laenge` (uzunluk) ve `tiefe` (derinlik) girdileri olan `koch` bloğunu oluşturun. Blok, verilen uzunluk ve derinlikte bir Koch eğrisini özyinelemeli olarak çizmelidir. Kendi yardımcı bloklarınızı kullanabilirsiniz. Yeşil bayrağın altındaki programda, gösterilen kar tanesini `koch` ile uzunluğu 270 ve derinliği 2 olan üç eğriden çizin."}, "Java": {"markdown": "`koch(double laenge, int tiefe)` metodunu yazın (uzunluk ve derinlik). Metot, verilen uzunluk ve derinlikte bir Koch eğrisini özyinelemeli olarak çizmelidir. Kendi yardımcı metotlarınızı kullanabilirsiniz. `main` içinde, gösterilen kar tanesini `koch` ile uzunluğu 270 ve derinliği 2 olan üç eğriden çizin."}, "other": {"markdown": "`koch(laenge, tiefe)` fonksiyonunu yazın (uzunluk ve derinlik). Fonksiyon, verilen uzunluk ve derinlikte bir Koch eğrisini özyinelemeli olarak çizmelidir. Kendi yardımcı fonksiyonlarınızı kullanabilirsiniz. `main` içinde, gösterilen kar tanesini `koch` ile uzunluğu 270 ve derinliği 2 olan üç eğriden çizin."}}},
+  "kochBaseCheck": "koch(90, 0) uzunluğu 90 olan düz bir çizgi çiziyor mu?",
+  "kochCurveCheck": "koch(135, 1) beklenen eğriyi çiziyor mu?",
+  "kochStartupCheck": "Ana programınız kar tanesini koch ile çiziyor mu?",
+  "kochRecursionCheck": "Eğriniz daha büyük derinlikte daha fazla özyinelemeli çağrı kullanıyor mu?"
+}

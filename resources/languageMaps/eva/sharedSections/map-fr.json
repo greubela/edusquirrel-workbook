@@ -1,0 +1,19 @@
+{
+  "kochCurveTitle": "La courbe de Koch",
+  "kochExplain0": {"markdown": "La courbe de Koch de **profondeur de récursivité 0** est un segment de droite. Sur l’image, il mesure 270 ; la courbe a donc une largeur de 270."},
+  "kochImage0": {"image": "monks/koch/koch-0.svg", "caption": {"markdown": "Courbe de Koch de profondeur de récursivité 0 (largeur 270)"}, "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "André Greubel"}},
+  "kochExplain1": {"markdown": "Pour la **profondeur de récursivité 1**, vous divisez le segment de la profondeur 0 en trois parties égales. La partie centrale (en pointillés rouges) est remplacée par les deux autres côtés d’un triangle équilatéral dont la pointe est tournée vers le haut. Un segment devient ainsi **quatre** segments. Chacun mesure un tiers du segment d’origine."},
+  "kochImage1": {"image": "monks/koch/koch-1.svg", "caption": {"markdown": "Courbe de Koch de profondeur de récursivité 1 (largeur 270)"}, "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "André Greubel"}},
+  "kochExplain2": {"markdown": "Pour la **profondeur de récursivité 2**, vous appliquez la même règle à **chacun** des quatre segments de la profondeur 1. Les parties centrales remplacées sont en pointillés gris. Il en va de même pour chaque profondeur suivante : chaque segment est remplacé par quatre segments qui mesurent un tiers du segment remplacé. La largeur de la courbe reste toujours la même."},
+  "kochImage2": {"image": "monks/koch/koch-2.svg", "caption": {"markdown": "Courbe de Koch de profondeur de récursivité 2 (largeur 270)"}, "copyright": {"licence": "cc-by-nc-sa-4.0", "author": "André Greubel"}},
+  "kochSegmentsCaption": "La courbe de Koch a une largeur de 270. Indiquez pour chaque profondeur de récursivité de combien de segments elle se compose et quelle est la longueur d’un de ces segments.",
+  "kochSegmentsColumn0": "Nombre de segments",
+  "kochSegmentsColumn1": "Longueur d’un segment",
+  "kochSegmentsRowHeader": "Profondeur de récursivité",
+  "kochSnowflakeTitle": "Le flocon de Koch",
+  "kochSnowflakeTask": {"byProgrammingLanguage": {"Snap": {"markdown": "Créez le bloc `koch` avec les entrées `laenge` (longueur) et `tiefe` (profondeur). Il doit dessiner de façon récursive une courbe de Koch de la longueur et de la profondeur données. Vous pouvez utiliser vos propres blocs auxiliaires. Dans le script sous le drapeau vert, dessinez avec `koch` le flocon affiché, composé de trois courbes de longueur 270 et de profondeur 2."}, "Java": {"markdown": "Écrivez la méthode `koch(double laenge, int tiefe)` (longueur et profondeur). Elle doit dessiner de façon récursive une courbe de Koch de la longueur et de la profondeur données. Vous pouvez utiliser vos propres méthodes auxiliaires. Dans `main`, dessinez avec `koch` le flocon affiché, composé de trois courbes de longueur 270 et de profondeur 2."}, "other": {"markdown": "Écrivez la fonction `koch(laenge, tiefe)` (longueur et profondeur). Elle doit dessiner de façon récursive une courbe de Koch de la longueur et de la profondeur données. Vous pouvez utiliser vos propres fonctions auxiliaires. Dans `main`, dessinez avec `koch` le flocon affiché, composé de trois courbes de longueur 270 et de profondeur 2."}}},
+  "kochBaseCheck": "koch(90, 0) dessine-t-il une ligne droite de longueur 90 ?",
+  "kochCurveCheck": "koch(135, 1) dessine-t-il la courbe attendue ?",
+  "kochStartupCheck": "Votre programme principal dessine-t-il le flocon avec koch ?",
+  "kochRecursionCheck": "Votre courbe utilise-t-elle davantage d’appels récursifs à plus grande profondeur ?"
+}

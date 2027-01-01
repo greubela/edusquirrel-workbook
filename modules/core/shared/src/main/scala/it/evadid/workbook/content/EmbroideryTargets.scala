@@ -45,18 +45,6 @@ object EmbroideryTargets {
       down()
     }
 
-    def koch(depth: Int, length: Double): Unit =
-      if (depth == 0) forward(length)
-      else {
-        koch(depth - 1, length / 3);
-        turn(-60)
-        koch(depth - 1, length / 3);
-        turn(120)
-        koch(depth - 1, length / 3);
-        turn(-60)
-        koch(depth - 1, length / 3)
-      }
-
     def result: TurtleGraphicProgram = TurtleGraphicProgram(commands.toList)
   }
 
@@ -108,20 +96,6 @@ object EmbroideryTargets {
     }
   }
 
-  val alternatingShapes: TurtleGraphic = draw { d =>
-    for (i <- 1 to 6) {
-      d.move((i - 1) * 80, 0)
-      d.polygon(if (i % 2 == 0) 3 else 4, 40)
-    }
-  }
-
-  val nestedShapes: TurtleGraphic = draw { d =>
-    for (i <- 0 to 10) {
-      d.move(i * 50, 0)
-      d.polygon(if (i % 3 == 1) 4 else 3, 25)
-    }
-  }
-
   val nestedExample: String =
     """def square(length):
       |    for edge in range(4):
@@ -155,14 +129,6 @@ object EmbroideryTargets {
         d.polygon(3, 60)
       }
       else d.house(30)
-    }
-  }
-
-  def koch(depth: Int, length: Double): TurtleGraphic = draw(_.koch(depth, length))
-
-  def snowflake(depth: Int): TurtleGraphic = draw { d =>
-    for (_ <- 0 until 3) {
-      d.koch(depth, 270); d.turn(120)
     }
   }
 
@@ -223,6 +189,6 @@ object EmbroideryTargets {
       |        turn(-60)
       |        koch(level - 1)
       |
-      |koch(0)
+      |koch(2)
       |""".stripMargin
 }

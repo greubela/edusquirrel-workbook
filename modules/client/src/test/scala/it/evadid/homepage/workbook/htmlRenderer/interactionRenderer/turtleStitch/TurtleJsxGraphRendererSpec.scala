@@ -20,13 +20,13 @@ import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{Li
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import munit.FunSuite
 import com.raquo.airstream.state.Var
-import it.evadid.homepage.webElements.editor.code.EditorDomSuite
+import it.evadid.homepage.webElements.UiDomSuite
 import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.homepage.control.analysis.LocalWorker
 import scala.concurrent.duration.*
 
-class TurtleJsxGraphRendererSpec extends EditorDomSuite {
+class TurtleJsxGraphRendererSpec extends UiDomSuite {
   private def reference(state: ProgrammingState) =
     InteractionFormat.referenceOf(InteractionFormat.ProgrammingExerciseFormat, state)
 
@@ -125,6 +125,36 @@ class TurtleJsxGraphRendererSpec extends EditorDomSuite {
       _ = answer.set(python("forward(12)"))
       _ <- pollUntil(status.isEmpty, root.innerHTML)
       _ = assert(board.exists(_ eq drawn), "the same drawing is current again")
+    } yield ()).andThen(_ => close())
+  }
+
+  test("a comparison shows the program's own colors only while its button is hovered or focused, and offers it only for them") {
+    import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
+    val answer = Var[ProgrammingState](python("pencolor(\"red\")\nforward(12)"))
+    val element = CompareShapePreview(pageInfo, answer.signal, TurtleGraphic.TurtleGraphicSvgString("M0,0 L12,0"),
+      ShapeComparison(), 20.millis, LocalWorker.analyzer()).getDomElement()
+    val close = mount(element)
+    val root = element.ref
+
+    def button = Option(root.querySelector(".turtle-colors-button"))
+
+    def legend = root.querySelectorAll(".turtle-preview__key:not(.turtle-preview__key--own-colors) .turtle-legend__item").length
+
+    def send(name: String): Unit = button.foreach(dispatch(_, name))
+
+    (for {
+      _ <- pollUntil(button.isDefined, root.innerHTML)
+      _ = assertEquals(legend, 1, "the drawing in its results")
+      _ = send("mouseenter")
+      _ = assertEquals(legend, 0, "the drawing in its own colors")
+      _ = send("mouseleave")
+      _ = assertEquals(legend, 1)
+      _ = send("focus")
+      _ = assertEquals(legend, 0)
+      _ = send("blur")
+      _ = assertEquals(legend, 1)
+      _ = answer.set(python("forward(12)"))
+      _ <- pollUntil(button.isEmpty, root.innerHTML)
     } yield ()).andThen(_ => close())
   }
 

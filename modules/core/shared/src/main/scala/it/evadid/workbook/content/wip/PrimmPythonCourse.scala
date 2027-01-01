@@ -1,5 +1,6 @@
 package it.evadid.workbook.content.wip
 
+import it.evadid.workbook.abstractions.grading.AcceptedAnswer
 import it.evadid.workbook.content.wip.CreatePrimmPythonWorkbook.*
 
 /** The structure of Max's PRIMM course: each worksheet's program and tasks, with the checks of its programming tasks;
@@ -42,7 +43,7 @@ object PrimmPythonCourse {
         PrimmTask(description = true, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 2))),
         PrimmTask(description = false, helpers = 0, Seq(
-          PrimmSubtask(PrimmAnswer.Instruction(runsProgram = true), phrasing = false, hints = 0),
+          PrimmSubtask(PrimmAnswer.PredictedRun(prediction = 0), phrasing = false, hints = 0),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0, sharedHints = comparePrediction))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Short, phrasing = false, hints = 1),
@@ -68,13 +69,13 @@ object PrimmPythonCourse {
           PrimmSubtask(PrimmAnswer.Choice(6, Seq(2), Set(0, 1, 2, 3, 4, 5)), phrasing = false, hints = 0),
           PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 3))),
         PrimmTask(description = false, helpers = 0, Seq(
-          PrimmSubtask(PrimmAnswer.Instruction(runsProgram = true), phrasing = false, hints = 0),
+          PrimmSubtask(PrimmAnswer.PredictedRun(prediction = 1), phrasing = false, hints = 0),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0, sharedHints = comparePrediction))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Short, phrasing = false, hints = 2),
           PrimmSubtask(PrimmAnswer.Short, phrasing = false, hints = 1),
           PrimmSubtask(PrimmAnswer.Short, phrasing = false, hints = 2),
-          PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 3))),
+          PrimmSubtask(PrimmAnswer.numberTable(Seq(5, 7), Seq(7, 9), Seq(9, 11), Seq(199, 201)), phrasing = false, hints = 3))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 2),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 2),
@@ -95,7 +96,7 @@ object PrimmPythonCourse {
           PrimmSubtask(PrimmAnswer.Number(10), phrasing = false, hints = 2),
           PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 3))),
         PrimmTask(description = false, helpers = 0, Seq(
-          PrimmSubtask(PrimmAnswer.Instruction(runsProgram = true), phrasing = false, hints = 0),
+          PrimmSubtask(PrimmAnswer.PredictedRun(prediction = 1), phrasing = false, hints = 0),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0, sharedHints = comparePrediction))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Short, phrasing = false, hints = 2),
@@ -103,7 +104,7 @@ object PrimmPythonCourse {
           PrimmSubtask(PrimmAnswer.Number(0), phrasing = false, hints = 1),
           PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 2),
           PrimmSubtask(PrimmAnswer.Number(9), phrasing = false, hints = 1),
-          PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 2))),
+          PrimmSubtask(PrimmAnswer.numberTable(Seq(0, 1), Seq(1, 2), Seq(2, 3), Seq(9, 10)), phrasing = false, hints = 2))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 1),
           PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.Draws(program.replace("range(10)", "range(2)")))), phrasing = false, hints = 2),
@@ -122,7 +123,7 @@ object PrimmPythonCourse {
         PrimmTask(description = true, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 3))),
         PrimmTask(description = false, helpers = 0, Seq(
-          PrimmSubtask(PrimmAnswer.Instruction(runsProgram = true), phrasing = false, hints = 0),
+          PrimmSubtask(PrimmAnswer.PredictedRun(prediction = 0), phrasing = false, hints = 0),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0, sharedHints = comparePrediction))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Number(10), phrasing = false, hints = 2),
@@ -213,7 +214,9 @@ object PrimmPythonCourse {
       PrimmSheet("listen", program, helpers = 7, Seq(
         PrimmTask(description = true, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Number(24), phrasing = false, hints = 3),
-          PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 1))),
+          PrimmSubtask(PrimmAnswer.Table(Seq(PrimmAnswer.printedList(28, 32, 26), PrimmAnswer.printedList(24, 30, 28, 18, 32, 26),
+            PrimmAnswer.printedList(24, 30, 28, 18, 26), AcceptedAnswer.spellings("29"), PrimmAnswer.printedList(24, 30, 28, 18, 26)).map(Seq(_))),
+            phrasing = false, hints = 1))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Instruction(runsProgram = true), phrasing = false, hints = 0),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0, sharedHints = comparePrediction))),

@@ -31,18 +31,22 @@ private[snap] object SnapHeadingConvention:
     val dial = global.DialMorph.prototype
     // The dial keeps the turtle's value; it is drawn mirrored at the diagonal from top right to bottom left, which
     // turns Snap's "clockwise from up" into "counterclockwise from right", and reads the pointer accordingly.
+    // Snap's own "math" dial (a custom block's angle input) already counts this way and stays as it is.
+    def isCompass(dial: js.Dynamic): Boolean = (dial.bearings: Any) == "compass"
     SnapPrototypePatch.wrap(dial, "render", PatchKey) { original =>
       ((self: js.Dynamic, ctx: js.Dynamic) =>
-        val size = 2 * self.radius.asInstanceOf[Double]
         ctx.save()
-        ctx.transform(0, -1, -1, 0, size, size)
+        if isCompass(self) then
+          val size = 2 * self.radius.asInstanceOf[Double]
+          ctx.transform(0, -1, -1, 0, size, size)
         try original.applyDynamic("call")(self, ctx)
         finally ctx.restore()
         ): js.ThisFunction1[js.Dynamic, js.Dynamic, js.Any]
     }
     SnapPrototypePatch.wrap(dial, "getValueOf", PatchKey) { original =>
       ((self: js.Dynamic, point: js.Any) =>
-        mirrored(original.applyDynamic("call")(self, point).asInstanceOf[Double])
+        val value = original.applyDynamic("call")(self, point).asInstanceOf[Double]
+        if isCompass(self) then mirrored(value) else value
         ): js.ThisFunction1[js.Dynamic, js.Any, js.Any]
     }
 

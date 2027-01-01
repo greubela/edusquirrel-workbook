@@ -2,7 +2,7 @@
 
 The workbook `homepage/workbook/embroidery/` (`CreateEmbroideryWorkbook`) is built under
 `modules/core/shared/src/main/scala/it/evadid/workbook/content/`; the programs it explores are in
-`EmbroideryExplorations`, the geometric targets of its patterns, conditionals and recursion in `EmbroideryTargets`.
+`EmbroideryExplorations`, the geometric targets of its patterns, conditionals and recursion in `EmbroideryTargets`, the Koch exercises in `CreateSharedSections`.
 Programs persist through the shared `ProgrammingState` model and use the regular Eva/Snap editors. Tasks, stitching
 chapter and teaching limits: [embroidery workbook](../../lookandfeel/workbooks/embroidery.md).
 

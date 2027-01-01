@@ -35,12 +35,18 @@ The programs come from `EmbroideryExplorations`; the TurtleStitch projects they 
 
 ## Conditionals and recursion
 
-Before the stitching chapter, chapter 5 adds modulo and conditional patterns and chapter 6 recursive Koch curves,
-snowflakes and a branching star; their targets are turtle geometry (`EmbroideryTargets`). Supplied examples and
-learner exercises have distinct initial states; repeated targets keep independent saved programs.
+Before the stitching chapter, chapter 5 adds modulo and conditional patterns and chapter 6 recursion: a function that
+calls itself (6.1), the Koch curve and its snowflake (6.2, 6.3) and a branching star (6.4). The targets of the workbook's
+own patterns are turtle geometry (`EmbroideryTargets`). Supplied examples and learner exercises have distinct initial states.
+
+The Koch curve and the snowflake are the exercises of the Monks workbook, built once for both
+([shared exercises](../../architecture/workbook-catalog-and-language-cache.md#exercises-shared-between-workbooks)): a
+table of segments per depth, then one program with `koch(laenge, tiefe)`, whose tests call it with other lengths and
+depths. One program per depth would only repeat the same program with another number.
 
 ## Limits
 
 Drawing comparison does not prove algorithm choice, command-limit compliance, physical stitch spacing or machine
-suitability. The final workshop design still requires TurtleStitch export and supervisor review; the workbook's
-drawings do not produce machine files.
+suitability. A drawing downloads as an embroidery file with filled lines
+([download](../turtle-drawings.md#download)); choosing stitches needs TurtleStitch, and a supervisor reviews the final workshop
+design before it is sewn.

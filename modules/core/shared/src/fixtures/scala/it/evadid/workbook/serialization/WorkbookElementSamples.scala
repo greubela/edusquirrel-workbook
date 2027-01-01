@@ -30,6 +30,9 @@ import it.evadid.workbook.abstractions.grading.GradingImportance.OPTIONAL_TEST
 import it.evadid.workbook.interactions.neuron.*
 import it.evadid.workbook.interactions.table.*
 import it.evadid.workbook.abstractions.grading.{AcceptedAnswer, BaseUnit, MeasureUnit, NumberBound, NumberMode, NumberUnit, SiPrefix}
+import it.evadid.workbook.interactions.predictRun.PredictRunInteraction
+import it.evadid.workbook.interactions.imageMarks.ImageMarksInteraction
+import it.evadid.core.datastructures.geometry.{Bounds, Point}
 import it.evadid.workbook.interactions.flowChain.{FlowChainInteraction, FlowChainPart}
 import it.evadid.workbook.interactions.pixel.*
 import it.evadid.workbook.interactions.blockchain.*
@@ -97,6 +100,8 @@ object WorkbookElementSamples {
             AcceptedAnswer.Spelling("2^1"))))))),
       FlowChainInteraction(ElementId("flow-chain"), List(FlowChainPart.Fixed(WorkbookContent(content("flow/sender"))), FlowChainPart.Gap,
         FlowChainPart.Fixed(WorkbookContent(content("flow/bank"))), FlowChainPart.Gap), List(content("flow/hint"))),
+      ImageMarksInteraction(ElementId("image-marks"), content("marks/image"), Some(content("marks/question")),
+        List(Bounds.fromPoints(Point(0.1, 0.2), Point(0.3, 0.7)))),
       BinaryPixelInteraction(ElementId("pixels"), content("pixels/title"), BinaryPixelImage.blank(1, 2),
         Some(BinaryPixelImage.fromRows(List("01"))),
         List(PixelThresholdProbe(content("pixels/probe"), List(PixelPosition(0, 1)), 1)),
@@ -127,6 +132,7 @@ object WorkbookElementSamples {
       ProgrammingExercise.freeDrawing(ElementId("turtle-free")),
       ProgrammingExercise.recreateTurtleShape(ElementId("turtle-shape"), ProgrammingState.fromRaw("forward(10)", Python), ShapeTarget.Drawing(lineGraphic), editorConfig = ProgrammingEditorConfig.embroidery.copy(maxCommandUsage = twoForwards).copy(allowedDependencies = Set(KnownDependencies.turtle).toSeq)),
       ProgrammingExercise.free(ElementId("programming"), editorConfig = ProgrammingEditorConfig.embroidery.copy(allowedDependencies = Set(KnownDependencies.turtle, KnownDependencies.fetchText).toSeq), graders = ProgrammingGraders(List(ProgrammingUnitTestGrader(ProgrammingUnitTestGrader.SampleTestId, "assert True")))),
+      PredictRunInteraction.drawing(ElementId("predict-run"), ProgrammingState.fromRaw("forward(10)", Python, Set(KnownDependencies.turtle)), ElementId("text-1")),
       FindLineProgrammingExercise(ElementId("find-line"),
         ProgrammingState.fromRaw("forward(10)", Python, Set(KnownDependencies.turtle)), 0, Seq(SnapLanguage, Java, Python)),
       ProgrammingExercise.java(ElementId("java"), graders = ProgrammingGraders(List(ProgrammingUnitTestGrader(ProgrammingUnitTestGrader.SampleTestId, "assert False")), None), editorConfig = ProgrammingEditorConfig.java.copy(allowedDependencies = Set(KnownDependencies.fetchText).toSeq)),

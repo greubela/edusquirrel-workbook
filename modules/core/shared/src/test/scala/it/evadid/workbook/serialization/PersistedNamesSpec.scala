@@ -25,13 +25,13 @@ class PersistedNamesSpec extends FunSuite {
       "SqlCommandExerciseFormat", "QrCodeInteractionFormat",
       "BinaryPixelInteractionFormat", "CoordinatePlotInteractionFormat",
       "MailboxFormat",
-      "AnswerTableInteractionFormat", "FlowChainInteractionFormat", "UnicodeComparisonInteractionFormat", "BlockchainInteractionFormat",
+      "AnswerTableInteractionFormat", "FlowChainInteractionFormat", "ImageMarksInteractionFormat", "UnicodeComparisonInteractionFormat", "BlockchainInteractionFormat",
       "Sha256InteractionFormat", "SquareMiddleHashInteractionFormat", "ReorderInteractionFormat",
       "AssignmentInteractionFormat", "SlideshowFormat",
       "EvacuationConstructFloorInteractionFormat", "ThresholdNeuronInteractionFormat",
       "CompressionExperimentInteractionFormat", "ProgrammingExerciseFormat",
       "EvacuationExperimentFormat", "EvacuationFlowInteractionFormat",
-      "FindLineInteractionFormat", "NetworkTrainingInteractionFormat"))
+      "FindLineInteractionFormat", "NetworkTrainingInteractionFormat", "PredictRunInteractionFormat"))
     assertEquals(AnnotationFormat.registry.names, Set("ProgramRun", "EvacuationFlowResult", "EvacuationGridRun", "ProgramTestRun"))
     InteractionFormat.registry.all.foreach(format => assert(InteractionFormat.registry.read(format.persistedName) eq format))
   }
@@ -48,7 +48,7 @@ class PersistedNamesSpec extends FunSuite {
   test("grader types are saved under distinct declared names") {
     assertEquals(WorkbookInteractionGrader.registry.names, Set("CommandUsageGrader", "ProgrammingPermissionsGrader", "ProtectedFunctionsGrader", "ChoiceGrader", "ReorderGrader",
       "TableCellGrader", "SlideshowGrader", "RecreateShapeGrader", "TurtleCommandUsageGrader",
-      "ProgramStructureGrader", "TextInputLlmGrader", "ProgrammingUnitTestGrader", "ProgramDataTestGrader", "AssignmentGrader",
+      "ProgramStructureGrader", "TextInputLlmGrader", "ProgrammingUnitTestGrader", "ProgramDataTestGrader", "AssignmentGrader", "ImageMarksGrader",
       "MailSortingGrader", "MailLinkCheckGrader", "TextAnswerGrader", "FindLineGrader", "Sha256PrefixGrader", "HashCollisionGrader",
       "HashPreimageGrader", "MinedChainGrader", "PixelTargetGrader", "NetworkAccuracyGrader", "CompressionChallengeGrader", "RecreateWorldGrader"))
     val json = writeJs[Grader](SlideshowGrader(Seq(WorkbookElementReference(ElementId("slide"), None)), true))

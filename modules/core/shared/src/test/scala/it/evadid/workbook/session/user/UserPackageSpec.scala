@@ -123,7 +123,7 @@ class UserPackageSpec extends FunSuite {
       local.copy(isOnlineAccount = true, structureEditorConfig = FractionalCodeEditorConfig(mode = FractionalEditorMode.Uml)))
     val changed = UserConfig.defaults(isLocalAccount = false).copy(structureEditorConfig =
       FractionalCodeEditorConfig(FractionalEditorMode.Class, UmlDisplayConfig(true, true), showFlowchartGutter = false))
-      .learning(LearnedAction.Checked).copy(teacherMode = false)
+      .learning(LearnedAction.Checked).copy(teacherMode = false, studyMode = true)
     assertEquals(read[UserConfig](changed.toJson), changed)
     // Keys of settings that no longer exist are ignored.
     assertEquals(read[UserConfig]("""{"formerSetting": true}"""), local)
