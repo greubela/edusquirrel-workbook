@@ -12,5 +12,5 @@ points of a figure form and colour each point in its group's colour.
 - Around the points of each group lies an area in its colour, so that a group is seen as an area and not only by colour.
 - Without a mouse, Tab reaches each point and Enter or Space colours it; its name says its group.
 - A check says how many of the groups set are used and how many points have none. It does not say which points are wrong.
-- Colours are those of the [cluster lab](../architecture/cluster-lab.md); `PointFigure` draws the points here and in the
-  slides of k-nearest neighbours.
+- Colours are those of the [cluster lab](../architecture/cluster-lab.md); one drawing (`PointPlot`) shows the points there,
+  here and in the slides of k-nearest neighbours.

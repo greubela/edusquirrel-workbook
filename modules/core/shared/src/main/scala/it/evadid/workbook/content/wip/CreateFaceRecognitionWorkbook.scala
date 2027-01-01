@@ -231,7 +231,8 @@ object CreateFaceRecognitionWorkbook {
 
   private val key = LanguageMapContentId.inGroup(group)
 
-  private def at(places: (Int, Int)*): Seq[Point[Double]] = places.map((x, y) => Point(x.toDouble, y.toDouble))
+  /** Places measured in a picture's pixels, where y runs downwards, as points of a plane, where it runs upwards. */
+  private def at(places: (Int, Int)*): Seq[Point[Double]] = places.map((x, y) => Point(x.toDouble, -y.toDouble))
 
   /** The points of the figure `punkte-2d.png` by the person they belong to, measured in its pixels. */
   private val people: Seq[Seq[Point[Double]]] = Seq(
@@ -242,7 +243,7 @@ object CreateFaceRecognitionWorkbook {
   /** The red and blue points and the black one of the figure `knn-k5.png`, measured in its pixels. */
   private val colouredNeighbours: NearestNeighbours = NearestNeighbours(Seq(
     NeighbourGroup(key("red"), 3, at((843, 47), (727, 55), (582, 94), (949, 96), (830, 126), (584, 151), (897, 200), (735, 214), (554, 238))),
-    NeighbourGroup(key("blue"), 0, at((252, 57), (99, 75), (201, 151), (344, 158), (120, 164), (172, 227), (342, 239), (68, 262)))), Point(458.0, 161.0))
+    NeighbourGroup(key("blue"), 0, at((252, 57), (99, 75), (201, 151), (344, 158), (120, 164), (172, 227), (342, 239), (68, 262)))), Point(458.0, -161.0))
 
   /** The two functions learners complete. The original's data, a list of `[[x, y], label]`, mixes lists and texts in
     * one list, and its sorting uses a lambda, neither of which the shared program can represent: points and labels are

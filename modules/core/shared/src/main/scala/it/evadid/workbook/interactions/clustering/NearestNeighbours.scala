@@ -7,8 +7,7 @@ import upickle.default.ReadWriter
 /** Points that are known to belong together, named `name` and drawn in the cluster colour `color`. */
 case class NeighbourGroup(name: LanguageMapContentId, color: Int, points: Seq[Point[Double]]) derives ReadWriter
 
-/** k-nearest neighbours on `groups`: a `newPoint` is assigned to the group most of its k nearest points are in. The
-  * coordinates are those of a picture, so y runs downwards.
+/** k-nearest neighbours on `groups`: a `newPoint` is assigned to the group most of its k nearest points are in.
   */
 case class NearestNeighbours(groups: Seq[NeighbourGroup], newPoint: Point[Double]) derives ReadWriter {
 
@@ -29,4 +28,15 @@ case class NearestNeighbours(groups: Seq[NeighbourGroup], newPoint: Point[Double
     val counts = votes(k)
     counts.indices.filter(group => counts(group) > 0 && counts(group) == counts.max)
   }
+
+  /** The drawing for this `k`: the k nearest points are numbered by their distance and joined to the new point, which has
+    * the colour of the group it is assigned to.
+    */
+  def drawing(k: Int): PointDrawing = PointDrawing(
+    byDistance.zipWithIndex.map { case ((point, group), index) => DrawnPoint(point, groups.lift(group).map(_.color), Option.when(index < k)(index + 1)) },
+    ClusterView.fitting(newPoint +: byDistance.map(_._1)), PointDrawing.largeRadius,
+    newPoint = Some(NewPoint(newPoint, winners(k) match {
+      case Seq(winner) => groups.lift(winner).map(_.color)
+      case _ => None
+    }, byDistance.take(k).map(_._1))))
 }

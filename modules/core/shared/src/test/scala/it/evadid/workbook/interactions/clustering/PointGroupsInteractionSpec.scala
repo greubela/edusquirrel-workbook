@@ -45,6 +45,21 @@ class PointGroupsInteractionSpec extends FunSuite {
       .map(found => assertEquals(found.map(_.verdict), Seq(verdict), given_.toString)))
   }
 
+  test("the drawings show a point's group as its colour, and for k neighbours only those numbered") {
+    assertEquals(task.drawing(answer(1, 0, 1, -1, 0)).points.map(_.group), Seq(Some(0), None, None, Some(0)))
+    val name = LanguageMapContentId("test/group")
+    val example = NearestNeighbours(Seq(NeighbourGroup(name, 3, at((2, 0), (5, 0))), NeighbourGroup(name, 0, at((0, 1)))), Point(0.0, 0.0))
+    val (one, two) = (example.drawing(1), example.drawing(2))
+    assertEquals(one.points, Seq(DrawnPoint(Point(0.0, 1.0), Some(0), Some(1)), DrawnPoint(Point(2.0, 0.0), Some(3)), DrawnPoint(Point(5.0, 0.0), Some(3))))
+    assertEquals(one.newPoint, Some(NewPoint(Point(0.0, 0.0), Some(0), at((0, 1)))))
+    assertEquals(two.newPoint.flatMap(_.group), None)
+  }
+
+  test("a view that fits points in a line still has an area") {
+    assertEquals(ClusterView.fitting(at((1, 0), (1, 8))), ClusterView(Point(0.0, 0.0), 2, 8))
+    assertEquals(ClusterView.fitting(Nil).width > 0, true)
+  }
+
   test("answers round-trip, and stored ones must fit the points") {
     val serializer = task.interactionFormat.stateSerializer
     val written = answer(2, 2, -1, 0, 1)
