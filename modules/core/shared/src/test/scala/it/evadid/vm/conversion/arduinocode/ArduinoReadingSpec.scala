@@ -165,7 +165,7 @@ class ArduinoReadingSpec extends FunSuite {
 
   test("a blank sketch reads as the empty program, its setup()") {
     val blank = ProgrammingStateConverter.readState("", ArduinoC).orThrow.asInstanceOf[ProgrammingStateTextBased]
-    assertEquals(blank.modules.head.text, ProgrammingStateTextBased.emptyProgramText(ArduinoC))
+    assertEquals(blank.modules.head.text, ProgrammingStateTextBased.emptyProgramText(ArduinoC, Set.empty))
     assert(blank.modules.head.text.contains("void setup()"), blank.modules.head.text)
   }
 }

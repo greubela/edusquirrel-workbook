@@ -282,6 +282,13 @@ object TurtleOperations {
   /** The library method of `operation`, if programs call it. */
   def libraryMethod(operation: TurtleOperation): Option[BeFunctionSignature] = signatures(operation).headOption
 
+  /** The reference to the library method `command` names ([[named]]), for an exercise's rules.
+    *
+    * @throws IllegalArgumentException when no operation programs call has the name
+    */
+  def reference(command: String): BeReference.OfFunction = named(command).flatMap(libraryMethod).map(_.reference)
+    .getOrElse(throw IllegalArgumentException(s"Unknown turtle command: $command"))
+
   /** The operation of a library method. */
   def operationOf(method: BeFunctionSignature): TurtleOperation = byName(method.universalName)
 

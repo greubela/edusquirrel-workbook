@@ -23,7 +23,7 @@ private[conversion] object PythonWriter extends LanguageWriter {
 
   /** Apart, the unused code is the module `unused_code` of the functions, as the module code would hold them. */
   override protected def writePrepared(program: ProgrammingStateBeExpression, humanLanguage: HumanLanguage, unusedCodeApart: Boolean): StepResult[WrittenProgram] = {
-    val (classes, script, classesAt, unused) = BeToPython.program(program.expression, humanLanguage, unusedCodeApart)
+    val (classes, script, classesAt, unused) = BeToPython.program(program.expression, humanLanguage, unusedCodeApart, program.availableDependencies)
     val unusedName = BeProgram.unusedCodeName(1).universalInterpretation()
     StepResult.Succeeded(WrittenProgram(kind, PythonModuleText.splitImports(script)._1,
       (classes :+ WrittenPart(PartRole.GlobalCode, BeEntityName.fromCodeString(SourceNames.entryFunction), SourceNames.entryFunction, script)) ++

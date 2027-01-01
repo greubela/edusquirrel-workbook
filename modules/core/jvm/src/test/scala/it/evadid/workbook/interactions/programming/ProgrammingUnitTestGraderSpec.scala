@@ -109,8 +109,8 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
   }
 
   test("a student's syntax or runtime error fails the test, and so does a runaway program") {
-    val cases = List("forward(" -> Verdict.Incorrect, "forward(1)\nx = 1 / 0\n" -> Verdict.Incorrect,
-      "forward(1)\nundefined_name()\n" -> Verdict.Incorrect)
+    val cases = List("forward(" -> Verdict.Incorrect, "from turtle import *\nforward(1)\nx = 1 / 0\n" -> Verdict.Incorrect,
+      "from turtle import *\nforward(1)\nundefined_name()\n" -> Verdict.Incorrect)
     Future.traverse(cases)((source, _) => status(squareTest, ProgramFixtures.python(source))).flatMap { results =>
       assertEquals(results, cases.map(_._2))
       status(squareTest, ProgramFixtures.python("while True:\n    pass\n"))
@@ -448,24 +448,24 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
   private def runnerProgram(source: String, shared: Boolean = false) = RunnableProgram.TestModule(Vector(ProgramFile("main.py", source)),
     Option.when(shared)(RunnableProgram.SharedModule("start", Set("draw"))))
 
-  private val sharedSource = "def draw(distance):\n    forward(distance)\ndef start():\n    draw(1)\n"
+  private val sharedSource = "from turtle import *\ndef draw(distance):\n    forward(distance)\ndef start():\n    draw(1)\n"
 
   test("the runner publishes the invocation of a failed single-call assertion without changing the grade") {
     val cases: List[(RunnableProgram.TestModule, String, BeTestResult, Option[ProgrammingTestInvocation])] = List(
-      (runnerProgram("forward(1)"), "assert run_program()['commands'] == []", BeTestResult.Failed(TestFailure.Assertion),
+      (runnerProgram("from turtle import *\nforward(1)"), "assert run_program()['commands'] == []", BeTestResult.Failed(TestFailure.Assertion),
         Some(ProgrammingTestInvocation(ProgramEntry.start))),
       (runnerProgram(sharedSource, shared = true), "assert run_function('draw', [3])['commands'] == []", BeTestResult.Failed(TestFailure.Assertion),
         Some(ProgrammingTestInvocation(ProgramEntry.call("draw", ProgramValue.Integer(3))))),
       (runnerProgram(sharedSource, shared = true), "assert run_function('draw', [-0.0])['commands'] == []", BeTestResult.Failed(TestFailure.Assertion),
         Some(ProgrammingTestInvocation(ProgramEntry.call("draw", ProgramValue.Number(-0.0))))),
       // An assertion message, or several calls, leave the invocation unpublished.
-      (runnerProgram("forward(1)"), "assert run_program()['commands'] == [], 'private message'", BeTestResult.Failed(TestFailure.Assertion), None),
-      (runnerProgram("forward(1)"), "assert run_program() == run_program() == {}", BeTestResult.Failed(TestFailure.Assertion), None),
+      (runnerProgram("from turtle import *\nforward(1)"), "assert run_program()['commands'] == [], 'private message'", BeTestResult.Failed(TestFailure.Assertion), None),
+      (runnerProgram("from turtle import *\nforward(1)"), "assert run_program() == run_program() == {}", BeTestResult.Failed(TestFailure.Assertion), None),
       (runnerProgram("def f(): return 1"), "assert f() == 1", BeTestResult.Passed, None),
       // A program replacing what the runner itself uses does not change how it grades.
       (runnerProgram("import ast\ntouched=False\ndef poisoned_walk(node):\n    global touched\n    touched=True\n    return ()\n" +
         "ast.walk=poisoned_walk\ndef f(): return touched"), "assert f() == False", BeTestResult.Passed, None),
-      (runnerProgram("import sys\ndef poisoned_frame(depth):\n    raise KeyboardInterrupt('private')\nsys._getframe=poisoned_frame\nforward(1)"),
+      (runnerProgram("from turtle import *\nimport sys\ndef poisoned_frame(depth):\n    raise KeyboardInterrupt('private')\nsys._getframe=poisoned_frame\nforward(1)"),
         "assert run_program()['commands'] == [['forward',1]]", BeTestResult.Passed, None))
     Future.traverse(cases) { (program, tests, _, _) =>
       for {
@@ -487,7 +487,7 @@ class ProgrammingUnitTestGraderSpec extends FunSuite {
   }
 
   test("the runner compares commands only for a failed comparison of a run with a literal list of numeric commands") {
-    val forward8 = runnerProgram("forward(8)")
+    val forward8 = runnerProgram("from turtle import *\nforward(8)")
 
     def compared(actual: Option[Double], expected: Option[Double], counts: (Int, Int)) =
       Some(ProgrammingTestCommandComparison(counts._1, counts._2, 0, actual.map(TurtleCommand.Forward(_)), expected.map(TurtleCommand.Forward(_))))

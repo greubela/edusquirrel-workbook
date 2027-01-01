@@ -96,7 +96,7 @@ object ProgrammingStateConverter {
     */
   private[conversion] def textState(typed: String, language: ProgrammingLanguage, dependencies: Set[BeDependency]): PipelineResult[ProgrammingState] =
     Pipelines.textReading(language).fold(noState(language)) { reading =>
-      val text = if typed.trim.isEmpty then ProgrammingStateTextBased.emptyProgramText(language) else reading.frontend.trees.prepared(typed)
+      val text = if typed.trim.isEmpty then ProgrammingStateTextBased.emptyProgramText(language, dependencies) else reading.frontend.trees.prepared(typed)
 
       def state(program: String, libraries: Set[BeDependency]) = ProgrammingStateTextBased.single(language, program,
         dependencies ++ libraries)

@@ -33,12 +33,13 @@ object BeToPython {
     * name, where in that rest the class is written (offsets: the module keeps [[ModuleLayout]]'s order); names spelled in
     * `humanLanguage`; startup runs in `def main()` ([[PythonWriter]]). With `unusedCodeApart`, the `unused_code`
     * functions are left out of the module and returned as a text of their own; the module's imports are the whole
-    * program's.
+    * program's. A program without any statement imports its libraries, `dependencies`, which it is about to use.
     */
-  def program(program: BeExpression, humanLanguage: HumanLanguage, unusedCodeApart: Boolean = false)
+  def program(program: BeExpression, humanLanguage: HumanLanguage, unusedCodeApart: Boolean = false, dependencies: Set[BeDependency] = Set.empty)
   : (Vector[WrittenPart], String, Map[BeEntityName, Int], Option[String]) = {
-    val module = asProgram(program) match {
-      case start: BeStartProgram => entryPoint(start)
+    val (module, offered) = asProgram(program) match {
+      case start: BeStartProgram => entryPoint(start) ->
+        (if start.startSequence.forall(_.body.isEmpty) then LibraryFilesUsed.pythonImports(dependencies) else Vector.empty)
     }
     val writer = Writer(module, humanLanguage, withoutUnparsable = false)
     val scope = writer.initialScope
@@ -66,7 +67,7 @@ object BeToPython {
     val kept = lines.zipWithIndex.filter(_._1.nonEmpty)
     val body = kept.map(_._1).mkString("\n")
     val unused = Option.when(unusedCode.nonEmpty)(unusedCode.map(writer.node(_, scope)._1).mkString("\n"))
-    val script = writer.withPreamble(body, ((written.map(_.text) :+ body) ++ unused).mkString("\n"))
+    val script = writer.withPreamble(body, ((written.map(_.text) :+ body) ++ unused).mkString("\n"), offered)
     val preamble = script.length - body.length
     // A class is written before the first nonempty line of the statements after it.
     val offsets = kept.map(_._2).zip(kept.map(_._1.length + 1).scanLeft(0)(_ + _))
@@ -170,10 +171,10 @@ object BeToPython {
 
     // The module
 
-    /** `body` after the imports of what `program`, the whole written module, uses: libraries and the type names of its
-      * annotations.
+    /** `body` after the imports of what `program`, the whole written module, uses (libraries and the type names of its
+      * annotations) and after those `offered` to it.
       */
-    def withPreamble(body: String, program: String): String = {
+    def withPreamble(body: String, program: String, offered: Vector[String] = Vector.empty): String = {
       def variableAnnotation(line: String) = {
         val name = line.trim.takeWhile(SourceNames.namePart)
         SourceNames.isName(name) && line.trim.drop(name.length).trim.startsWith(":")
@@ -183,7 +184,7 @@ object BeToPython {
         .filter(line => line.trim.startsWith("def ") || variableAnnotation(line))
         .map(_.takeWhile(_ != '='))
         .mkString("\n")
-      val imports = LibraryFilesUsed.pythonImports(program) ++ List(
+      val imports = (offered ++ LibraryFilesUsed.pythonImports(program)).distinct ++ List(
         "Any" -> "from typing import Any",
         "ClassVar" -> "from typing import ClassVar",
         "date" -> "from datetime import date"

@@ -1,10 +1,10 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.vm.execution.turtle.TurtleOperations
 import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.vm.execution.turtle.TurtleGraphic
 
-import it.evadid.vm.code.defining.BeReference
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.vm.execution.turtle.TurtleCommand
@@ -31,7 +31,7 @@ class ProgrammingGradersSpec extends FunSuite {
   }
 
   test("recreate-shape retains its task grader keys, live format and hint conditions") {
-    val limits = MaxCommandUsage(occurrencesInCode = Map(BeReference.turtle("forward") -> 2))
+    val limits = MaxCommandUsage(occurrencesInCode = Map(TurtleOperations.reference("forward") -> 2))
     val structure = ProgramStructureGrader(ProgramStructureRequirement.NoLoops, "no-loops", task)
     val tests = List(RecreateShapeGrader(ShapeTarget.Drawing(target), REQUIRED_TEST, "extra"))
     val exercise = ProgrammingExercise.recreateTurtleShape(ElementId("live-shape"), state, ShapeTarget.Drawing(target), editorConfig = ProgrammingEditorConfig.beginnerTurtle.copy(maxCommandUsage = limits), graders = ProgrammingGraders(Seq(structure) ++ tests), instructionText = Some(task))

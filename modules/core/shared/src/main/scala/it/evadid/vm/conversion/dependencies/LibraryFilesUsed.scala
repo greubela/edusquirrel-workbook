@@ -35,6 +35,10 @@ private[conversion] object LibraryFilesUsed {
   /** The import statements a Python `text` without them needs for the libraries' names it writes. */
   def pythonImports(text: String): Vector[String] = in(text, Python).flatMap(file => PythonLibraryModule.of(file.name)).map(_.importLine)
 
+  /** The import statements of everything `dependencies` offer a Python program, in registry order. */
+  def pythonImports(dependencies: Set[BeDependency]): Vector[String] =
+    PythonLibraryModule.all.filter(module => dependencies.exists(_.filesIn(Python).contains(module.file))).map(_.importLine)
+
   /** The libraries' files a program of `texts` takes along outside the workbook, with those these files use themselves. */
   def delivered(texts: Seq[String], language: ProgrammingLanguage): Vector[LibraryFile] = {
     def from(texts: Seq[String], found: Vector[LibraryFile]): Vector[LibraryFile] =

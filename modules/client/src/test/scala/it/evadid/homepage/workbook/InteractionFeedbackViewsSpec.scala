@@ -1,9 +1,9 @@
 package it.evadid.homepage.workbook
 
+import it.evadid.vm.execution.turtle.TurtleOperations
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.homepage.webElements.InteractionEditorTexts
 import it.evadid.workbook.interactions.programming.{ProgrammingEditorConfig, ProgrammingExercise, ProgrammingGraders, ProgrammingPermissionsGrader, ProgramStructure}
-import it.evadid.vm.code.defining.BeReference
 import it.evadid.workbook.sync.{UpdateImportance}
 import scala.concurrent.ExecutionContext.Implicits.global
 
@@ -103,7 +103,7 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
   }
 
   test("a permission check is titled by its label, not its test ID") {
-    val config = ProgrammingEditorConfig.allLibraries.copy(allowedCommands = Some(Set(BeReference.turtle("forward"))))
+    val config = ProgrammingEditorConfig.allLibraries.copy(allowedCommands = Some(Set(TurtleOperations.reference("forward"))))
     // The answer is the starting program, so the result is the current answer's.
     val program = ProgrammingState.fromRaw("from turtle import *\n\nleft(90)\n", Python, config.allowedDependencies.toSet)
     val exercise = ProgrammingExercise(ElementId("feedback-permissions"), program, config, ProgrammingGraders())

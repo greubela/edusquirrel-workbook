@@ -702,15 +702,12 @@ object ProgrammingStateTextBased {
     // The parse step reads raw text as its program's only module.
     fromRaw(text, language, dependencies).singleModules.head
 
-  private lazy val emptyPrograms: Map[ProgrammingLanguage, String] = Seq(Java, Python, AppLanguage.ArduinoC).map(language =>
-    language -> ProgrammingStateConverter.writtenModule(
-      ProgrammingStateBeExpression.of(BeProgram.empty.fullProgram), language,
-      AppLanguage.English).orThrow).toMap
-
-  /** The text of the empty program written in `language`, which a blank text reads as: Java's `Main` class with an
-    * empty entry point, Python's entry function, called at the end, Arduino C's `setup()`.
+  /** The text of the empty program of `dependencies` written in `language`, which a blank text reads as: Java's `Main`
+    * class with an empty entry point, the libraries' imports and Python's entry function, called at the end, Arduino C's
+    * `setup()`.
     */
-  def emptyProgramText(language: ProgrammingLanguage): String = emptyPrograms(language)
+  def emptyProgramText(language: ProgrammingLanguage, dependencies: Set[BeDependency]): String =
+    ProgrammingStateConverter.writtenModule(ProgrammingStateBeExpression.of(BeProgram.empty.fullProgram, dependencies), language, AppLanguage.English).orThrow
 
   /** Converter 3 for Java and Python (D2): `program` written as `language`'s module text
     * ([[it.evadid.vm.conversion.ProgrammingStateConverter.writtenModule]], the writer's patterns applied), names spelled

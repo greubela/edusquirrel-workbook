@@ -20,7 +20,8 @@ class TurtleProgramAnalysisSpec extends FunSuite {
 
   private val logger = Logger.withNameAndPrefixes(Some("TurtleProgramAnalysisSpec"))
 
-  private def parse(python: String) = ReadText.pythonProgram(python, KnownDependencies.libraries)
+  /** `python` read with the turtle's names imported. */
+  private def parse(python: String) = ReadText.pythonProgram(s"from turtle import *\n$python", KnownDependencies.libraries)
 
   private def commandsOf(python: String) = staticTurtleRun(parse(python).fullProgram).completedCommands
 
@@ -30,7 +31,7 @@ class TurtleProgramAnalysisSpec extends FunSuite {
   }
 
   test("aliases map to turtle commands") {
-    assertEquals(TurtleOperations.named("turn_left").map(_.name), Some("left"))
+    assertEquals(TurtleOperations.named("turnLeft").map(_.name), Some("left"))
   }
 
   test("forward and repeat unroll into turtle commands") {
@@ -81,7 +82,7 @@ class TurtleProgramAnalysisSpec extends FunSuite {
         |color("red")
         |for i in range(1, 4 + 1):
         |    forward(i * 10)
-        |    turn(90)
+        |    right(90)
         |""".stripMargin)
     val commands = staticTurtleRun(program.fullProgram).completedCommands
     assert(commands.exists(_.name.universalInterpretation() == "pensize"), clue = commands.map(_.name.universalInterpretation()))
@@ -96,7 +97,7 @@ class TurtleProgramAnalysisSpec extends FunSuite {
     val commands = commandsOf(
       """def square(n):
         |    forward(n)
-        |    turn(90)
+        |    right(90)
         |square(20)
         |""".stripMargin)
     assertEquals(commands.map(_.name.universalInterpretation()), List("forward", "right"))

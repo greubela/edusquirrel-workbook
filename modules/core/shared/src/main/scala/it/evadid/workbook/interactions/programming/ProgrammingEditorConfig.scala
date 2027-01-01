@@ -1,5 +1,6 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.vm.execution.turtle.TurtleOperations
 import it.evadid.vm.code.defining.BeReference
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.vm.code.defining.{BeDefineFunction, BeDependency}
@@ -86,7 +87,7 @@ object ProgrammingEditorConfig {
   val beginnerTurtle: ProgrammingEditorConfig = ProgrammingEditorConfig(
     allowedStructures = Set(ProgramStructure.Repeat),
     allowedCommands = Some(Set("forward", "right", "goto", "setheading", "clear", "penup", "pendown")
-      .map(BeReference.turtle) ++ consoleOutput))
+      .map(TurtleOperations.reference) ++ consoleOutput))
 
   val embroidery: ProgrammingEditorConfig = ProgrammingEditorConfig(
     allowedDependencies = Seq(KnownDependencies.turtle, KnownDependencies.system),

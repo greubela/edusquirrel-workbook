@@ -23,7 +23,7 @@ val rules = ProgrammingEditorConfig(
   allowedDependencies = Seq(KnownDependencies.turtle),
   allowedStructures = Set(ProgramStructure.Repeat),
   maxCommandUsage = MaxCommandUsage(
-    occurrencesInCode = Map(BeReference.turtle("forward") -> 1)
+    occurrencesInCode = Map(TurtleOperations.reference("forward") -> 1)
   )
 )
 
@@ -96,7 +96,7 @@ palette labels the blocks they offer with a small, faded "new" beside the block 
 `SnapPaletteInstaller`). They allow nothing themselves, and the text editors ignore them:
 
 ```scala
-rules.copy(newCommands = Set(BeReference.turtle("penup")), newStructures = Set(ProgramStructure.Repeat))
+rules.copy(newCommands = Set(TurtleOperations.reference("penup")), newStructures = Set(ProgramStructure.Repeat))
 ```
 
 ## Allowed changes
@@ -141,7 +141,7 @@ judge the whole program.
 functions through `BeFunctionSignature.reference`):
 
 ```scala
-val forward = BeReference.turtle("forward")
+val forward = TurtleOperations.reference("forward")
 val limits = MaxCommandUsage(occurrencesInCode = Map(forward -> 1), callsDuringExecution = Map(forward -> 4))
 ```
 

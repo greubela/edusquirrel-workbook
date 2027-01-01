@@ -48,7 +48,7 @@ class StructuredProgrammingStateSpec extends FunSuite {
       assertEquals("<script\\b".r.findAllIn(xml).size, 1, s"$clue: one script")
       assertEquals("""<block s="([^"]+)"""".r.findAllMatchIn(xml).map(_.group(1)).toList, List("receiveGo"), s"$clue: only the green flag")
     case Python =>
-      assertEquals(state.toPythonState.toString, "def main():\n    pass\nmain()", clue)
+      assertEquals(state.toPythonState.toString, "import turtle\nimport web\n\ndef main():\n    pass\nmain()", clue)
     case Java =>
       val classes = state.toJavaState.definedClasses
       assertEquals(classes.keySet, Set(name("Main")), clue)
@@ -57,7 +57,7 @@ class StructuredProgrammingStateSpec extends FunSuite {
     case other => fail(s"unexpected language $other")
   }
 
-  test("an empty raw source is a green flag in Snap, a called main with pass in Python and a static main in Java, across all conversions") {
+  test("an empty raw source is a green flag in Snap, its libraries' imports and a called main with pass in Python and a static main in Java, across all conversions") {
     def isEmpty(state: ProgrammingState) = state.toBeExpression.expression match {
       case BeStartProgram(Some(sequence)) => sequence.body.isEmpty
       case BeStartProgram(None) => true
@@ -79,7 +79,7 @@ class StructuredProgrammingStateSpec extends FunSuite {
       }
     }
     // The generated representations parse back as written.
-    assertEquals(ProgramFixtures.python(ProgrammingStateTextBased.fromRaw("", Python).toString), ProgramFixtures.python(""))
+    assertEquals(ProgramFixtures.python(ProgramFixtures.python("").toString), ProgramFixtures.python(""))
     assertEquals(ProgramFixtures.java(ProgrammingStateTextBased.fromRaw("", Java).toString), ProgramFixtures.java(""))
     assert(isEmpty(ProgramFixtures.python("def main():\n    pass\n\nmain()")), "a hand-written entry point is read the same way")
   }

@@ -49,7 +49,7 @@ class ProgramStructureGraderSpec extends FunSuite {
   test("unused code neither satisfies nor violates structural requirements or command limits, in every language") {
     // `unused_code` is the reserved name of code that never runs (Snap's scripts without a startup hat).
     val python = ProgrammingStateTextBased.fromRaw(
-      "from turtle import *\n\ndef unused_code():\n    for i in range(2):\n        forward(10)\n        pen_up()\nforward(10)", Python)
+      "from turtle import *\n\ndef unused_code():\n    for i in range(2):\n        forward(10)\n        penup()\nforward(10)", Python)
     val penUp = TurtleCommandUsageGrader(TurtleOperations.named("pen_up").map(TurtleOperations.name).get, 0, CommandUsageMeasure.OccurrencesInCode, "pen-up")
     Future.traverse(Seq(python, python.toSnapStructured, python.toJavaState)) { state =>
       val expected = Seq(UsesLoop -> Verdict.Incorrect, NoLoops -> Verdict.Correct,
@@ -69,7 +69,7 @@ class ProgramStructureGraderSpec extends FunSuite {
   test("structure and code counts judge only the code the entry reaches, in every language") {
     // `loop` is never called from the start; `side` calls `edge`, which the start reaches only through `side`.
     val python = ProgrammingStateTextBased.fromRaw(
-      "from turtle import *\n\ndef loop():\n    for i in range(2):\n        pen_up()\n\ndef edge(n):\n    forward(n)\n\ndef side(n):\n    edge(n)\n    edge(n)\n\n" +
+      "from turtle import *\n\ndef loop():\n    for i in range(2):\n        penup()\n\ndef edge(n):\n    forward(n)\n\ndef side(n):\n    edge(n)\n    edge(n)\n\n" +
         "forward(5)\nside(10)", Python)
     val side = ProgramEntry.call("side", ProgramValue.Integer(3))
     def structure(requirement: ProgramStructureRequirement, entry: ProgramEntry) =

@@ -29,7 +29,7 @@ import munit.FunSuite
 
 class RecreateShapeGraderSpec extends FunSuite {
   test("the reported Python staircase grades correctly in every supported source representation") {
-    val state = ProgramFixtures.python("from turtle import *\n\nforward(100)\nturn_right(90)\nforward(100)\nturn_right(270)\nforward(100)")
+    val state = ProgramFixtures.python("from turtle import *\n\nforward(100)\nright(90)\nforward(100)\nright(270)\nforward(100)")
     val target = TurtleGraphic.TurtleGraphicSvgString("M 0 0 L 100 0 L 100 100 L 200 100")
     val commands = drawing(state)
     assertEquals(commands.size, 5, clues(commands))
@@ -43,7 +43,7 @@ class RecreateShapeGraderSpec extends FunSuite {
 
   test("a shape test compares the answer's run from its entry with the sample solution's run from the same entry") {
     import it.evadid.vm.state.ProgramFixtures.python
-    val polygon = "def polygon(corners: int, length: int) -> None:\n    for _ in range(corners):\n        forward(length)\n        left(360 / corners)\n"
+    val polygon = "from turtle import *\ndef polygon(corners: int, length: int) -> None:\n    for _ in range(corners):\n        forward(length)\n        left(360 / corners)\n"
     val solution = python(polygon + "polygon(4, 50)\n")
     // The start draws a square in both; only the call shows that the answer's function ignores its corners.
     val squares = python("from turtle import *\n\ndef polygon(corners: int, length: int) -> None:\n    for _ in range(4):\n        forward(length)\n        left(90)\n" +
@@ -72,8 +72,8 @@ class RecreateShapeGraderSpec extends FunSuite {
 
   test("interaction grading follows its comparison for travel and subdivision") {
     val cases = List(
-      ("forward(5)\nforward(5)", "M0 0 L10 0", List(Verdict.Correct, Verdict.Correct, Verdict.Correct)),
-      ("forward(10)\npen_up()\ngoto_x_y(10, 5)\ngoto_x_y(20, 0)\npen_down()\nforward(10)", "M0 0 L10 0 M20 0 L30 0",
+      ("from turtle import *\nforward(5)\nforward(5)", "M0 0 L10 0", List(Verdict.Correct, Verdict.Correct, Verdict.Correct)),
+      ("from turtle import *\nforward(10)\npenup()\ngoto(10, 5)\ngoto(20, 0)\npendown()\nforward(10)", "M0 0 L10 0 M20 0 L30 0",
         List(Verdict.PartiallyCorrect, Verdict.Correct, Verdict.Correct)))
     Future.traverse(cases) { (program, path, grades) =>
       val comparisons = List(ShapeComparison(LineMatching.Exact(travel = true)), ShapeComparison(), ShapeComparison(LineMatching.Covered()))
@@ -90,7 +90,7 @@ class RecreateShapeGraderSpec extends FunSuite {
   test("a completed earlier draft cannot grade the corrected staircase") {
     val target = TurtleGraphic.TurtleGraphicSvgString("M0 0 L100 0 L100 100 L200 100")
     val first = ProgramFixtures.python("from turtle import *\n\nforward(100)\nforward(100)")
-    val corrected = ProgramFixtures.python("from turtle import *\n\nforward(100)\nturn_right(90)\nforward(100)\nturn_right(270)\nforward(100)")
+    val corrected = ProgramFixtures.python("from turtle import *\n\nforward(100)\nright(90)\nforward(100)\nright(270)\nforward(100)")
     val interaction = ProgrammingExercise.recreateTurtleShape(ElementId("edited-staircase"), first, ShapeTarget.Drawing(target))
     val answers = OfflineController.of(interaction)
 
