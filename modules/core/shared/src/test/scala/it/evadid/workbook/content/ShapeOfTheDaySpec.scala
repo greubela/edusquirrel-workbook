@@ -1,6 +1,7 @@
 package it.evadid.workbook.content
 
 import it.evadid.vm.execution.{ExecutionOutcome, ProgramRun}
+import it.evadid.workbook.abstractions.ElementId
 import it.evadid.workbook.content.SingleExercise.Address
 import it.evadid.workbook.elements.structure.ExerciseSelection
 import munit.FunSuite
@@ -38,5 +39,12 @@ class ShapeOfTheDaySpec extends FunSuite {
     assertEquals(shown(None, last.plusDays(1)), Some(first))
     assertEquals(shown(None, first.minusDays(1)), None)
     assertEquals(ShapeOfTheDay.addressFor(Some(first.toString), today), Some(Address(SiteEditor.Eva, ShapeOfTheDay.page, schedule(first))))
+  }
+
+  test("an address opens its own exercise; one of an exercise that does not exist finds none") {
+    def found(exerciseId: ElementId) = SingleExercise.find(Address(SiteEditor.Eva, ShapeOfTheDay.page, exerciseId)).map(_.exercise.interaction.elementId)
+
+    assertEquals(found(schedule(last)), Some(schedule(last)))
+    assertEquals(found(ElementId("shape-of-the-day-unknown")), None)
   }
 }

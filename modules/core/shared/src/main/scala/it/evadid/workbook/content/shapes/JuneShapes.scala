@@ -355,7 +355,7 @@ private[content] object JuneShapes {
          |""".stripMargin),
     ShapePattern("logarithmic-spiral-narrow", "logarithmicSpiral",
       """|def main() -> None:
-         |    length: float = 1
+         |    length: float = 0.4
          |    for _ in range(400):
          |        forward(length)
          |        left(5)

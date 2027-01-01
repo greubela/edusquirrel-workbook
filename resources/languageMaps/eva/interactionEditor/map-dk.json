@@ -748,7 +748,6 @@
   "Message-RunOnlyPythonSteps": "Kun Python-programmer kører linje for linje.",
   "Message-RunNoObservations": "Python-kørslen observerer ikke lister og kald.",
   "Message-RunNoCalls": "Python-kørslen starter kun ved programmets start, ikke ved en enkelt funktion.",
-  "Message-RunNoTurtleQueries": "Python-kørslen kender ikke turtlens position.",
   "Message-RunUnsupportedSource": {"template": "Dele af programmet kan endnu ikke køre: _"},
   "Message-NothingToWrite": "Programmet indeholder intet at skrive.",
   "Message-Pattern-arduino-compound-assignment": "En tildeling x op= y bliver x = x op y.",

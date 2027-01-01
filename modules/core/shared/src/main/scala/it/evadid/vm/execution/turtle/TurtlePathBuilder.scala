@@ -172,6 +172,18 @@ case class TurtlePathBuilder[T: Fractional](
 
   def getX(): T = turtleState.x
 
+  /** What `query` reports of this turtle. */
+  def answer(query: TurtleQuery): T = query match {
+    case TurtleQuery.X => getX()
+    case TurtleQuery.Y => getY()
+  }
+
+  /** This turtle where `commands` leave it, with an empty drawing: for queries. Keeping the drawing would make a program
+    * that asks for its position in a loop slower with the square of its commands for every query.
+    */
+  def movedBy(commands: Seq[TurtleCommand[T]]): TurtlePathBuilder[T] =
+    commands.foldLeft(this)((turtle, command) => turtle.handleCommand(command).clear().copy(turtleCommands = Nil))
+
   def handleCommand(command: TurtleCommand[T]): TurtlePathBuilder[T] = {
     import TurtleCommand.*
     val updated = command match {
@@ -282,14 +294,6 @@ object TurtlePathBuilder {
     )
     turtleCommands.foldLeft(initial) { case (builder, cmd) => builder.handleCommand(cmd) }
   }
-
-  /** The turtle where `turtleCommands` leave it, with an empty drawing: for reading its position. Keeping the drawing
-    * would make a program that asks for its position in a loop slower with the square of its commands for every query.
-    */
-  def turtleAfter[T: Fractional](startPoint: Point[T], turtleCommands: List[TurtleCommand[T]]): TurtlePathBuilder[T] =
-    turtleCommands.foldLeft(apply(startPoint, Nil)) { (builder, command) =>
-      builder.handleCommand(command).clear().copy(turtleCommands = Nil)
-    }
 
   def apply[T: Fractional](): TurtlePathBuilder[T] = {
     val zero: T = summon[Fractional[T]].fromInt(0)

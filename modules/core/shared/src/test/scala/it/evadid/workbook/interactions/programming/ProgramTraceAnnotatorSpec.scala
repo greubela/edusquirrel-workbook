@@ -304,18 +304,4 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
       assertEquals(annotator.limited(AnnotationRequest.Run(ProgramRunRequest())), false, "a static run needs no worker, so it counts against no limit")
     }
   }
-
-  test("a program that asks where the turtle is runs statically where the engine is open, and is refused in Pyodide") {
-    val isolated = Isolated((_, _) => Future.failed(AssertionError("the stubs hold no position")))
-
-    def run(text: String, engine: ProgramEngine) = annotator.annotate(ProgrammingState.fromRaw(text, Python, Set(KnownDependencies.turtle)),
-      AnnotationRequest.Run(ProgramRunRequest(engine = engine)), isolated.execution, _ => ())
-
-    val asking = "forward(30)\nforward(xcor())\n"
-    ended(run(asking, ProgramEngine.Pyodide)).zip(run(asking, ProgramEngine.PyodideOrStatic).result).map { (refused, open) =>
-      assertEquals(refused.outcome, ExecutionOutcome.Unrunnable(ProgramTraceAnnotator.noTurtleQueries))
-      assertEquals((open.ranOn, open.outcome), (ProgramEngine.Static, ExecutionOutcome.Completed))
-      assertEquals(isolated.timeouts.now(), Vector.empty)
-    }
-  }
 }

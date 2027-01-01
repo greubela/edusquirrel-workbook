@@ -9,7 +9,7 @@ import it.evadid.vm.conversion.layer.{AppliedPattern, Pipeline, PipelineLayer, P
 import it.evadid.vm.conversion.pythoncode.PythonModuleWriter
 import it.evadid.vm.execution.ProgramFile
 import it.evadid.vm.execution.python.PythonRuntime
-import it.evadid.vm.execution.turtle.TurtleOperations
+import it.evadid.vm.execution.turtle.{TurtleBridge, TurtleOperation, TurtleOperations}
 import it.evadid.vm.modules.{ArduinoFunctionality, RobotFunctionality}
 import it.evadid.vm.execution.robot.{RobotBridge, RobotWorld}
 import it.evadid.vm.modules.ArduinoFunctionality.{Kind, Operation}
@@ -25,7 +25,9 @@ final case class ExecutionModule(prelude: String, files: Vector[ProgramFile]) de
 /** Execution Python: the program's code written so that each call of a predefined module goes to a recording stub,
   * the pattern `execution-recording`. The stubs (the module [[module]], generated from the turtle's operation table,
   * [[TurtleOperations]]) report each call to `_eva_record(name, args, kwargs)`, which the runtime that runs the program
-  * defines; they draw nothing. Output needs no stub: the streams see every way a program writes.
+  * defines and which returns the call's JSON ([[it.evadid.vm.execution.python.PythonModuleStubs.Recorded]]); they draw
+  * nothing. A query of the turtle ([[TurtleOperation.query]]) reports nothing, as in the interpreter: it answers through
+  * the worker's bridge ([[TurtleBridge]]) from the calls so far. Output needs no stub: the streams see every way a program writes.
   *
   *   - A converted program's turtle calls are written as calls of the stubs, e.g. `forward(100)` as
   *     `_eva_turtle.forward(100)` ([[converted]]).
@@ -65,6 +67,8 @@ object ExecutionRecording {
     */
   def prelude(globals: Boolean): String = {
     val names = ujson.Arr.from(turtleNames).render()
+    val queries = ujson.Obj.from(turtleNames.flatMap(name =>
+      TurtleOperations.named(name).flatMap(_.query).map(query => name -> ujson.Str(query.toString)))).render()
     val bound = if globals then
       s"""for _eva_name in $module.__all__:
          |    globals().setdefault(_eva_name, getattr($module, _eva_name))
@@ -75,13 +79,24 @@ object ExecutionRecording {
        |    import sys
        |    import types
        |    stubs = types.ModuleType("turtle")
+       |    state = {"turtle": ${ujson.Str(TurtleBridge.start).render()}, "calls": []}
        |    def stub(name):
        |        def call(*args, **kwargs):
-       |            $record(name, args, kwargs)
+       |            state["calls"].append($record(name, args, kwargs))
        |        return call
+       |    def query(name):
+       |        def call():
+       |            import json
+       |            import ${TurtleBridge.module} as bridge
+       |            result = json.loads(bridge.${TurtleBridge.function}(state["turtle"], "[" + ",".join(state["calls"]) + "]", name))
+       |            state["turtle"] = result["turtle"]
+       |            state["calls"].clear()
+       |            return float(result["answered"])
+       |        return call
+       |    queries = $queries
        |    stubs.__all__ = $names
        |    for name in stubs.__all__:
-       |        setattr(stubs, name, stub(name))
+       |        setattr(stubs, name, query(queries[name]) if name in queries else stub(name))
        |    sys.modules["turtle"] = stubs
        |    return stubs
        |$module = _eva_stubs()
