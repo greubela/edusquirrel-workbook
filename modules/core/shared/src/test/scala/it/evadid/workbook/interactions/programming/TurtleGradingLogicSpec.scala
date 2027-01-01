@@ -181,6 +181,9 @@ class TurtleGradingLogicSpec extends FunSuite {
     assertEquals(problem(List(cmd("goto", Double.MaxValue, 0))), List(Some(OutsideDisplayRange)))
     assertEquals(problem(List(cmd("arc", 2, 1e9))), List(Some(TooLarge)))
     assertEquals(problem(List.fill(10001)(cmd("forward", 0))), List(Some(TooLarge)))
+    // A dot costs the lines of its outline, so a grid of 400 dots is within the limits.
+    val dots = List.tabulate(20, 20)((x, y) => List(cmd("goto", x * 20, y * 20), cmd("pendown"), cmd("dot", 15), cmd("penup")))
+    assert(TurtleGradingLogic.checked(TurtleGraphic.TurtleGraphicProgram(dots.flatten.flatten)).isRight)
     val dense = List.fill(2001)(cmd("forward", 1))
     assertEquals(comparisons.map(comparison =>
       TurtleGradingLogic.assess(TurtleGraphic.TurtleGraphicProgram(dense), TurtleGraphic.TurtleGraphicProgram(dense), comparison)
