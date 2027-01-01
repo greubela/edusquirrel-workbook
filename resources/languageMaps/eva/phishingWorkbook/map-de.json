@@ -107,7 +107,7 @@
   "s1MatchTitle": "Ordne die Merkmale den Elementen der E-Mail zu.",
   "s1MatchMail": {
     "image": "phishing/heft/mail-merkmale.png",
-    "caption": "Die Kästen 1 bis 6 zeigen auf Elemente der E-Mail.",
+    "caption": "Die Kästen 1 bis 6 zeigen auf Elemente der E-Mail",
     "copyright": {
       "licence": "cc-by-nc-sa-4.0",
       "author": "Marvin Kretschmer"

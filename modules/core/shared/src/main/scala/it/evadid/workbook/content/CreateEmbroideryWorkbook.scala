@@ -527,8 +527,8 @@ case class CreateEmbroideryWorkbook() extends WorkbookFactory {
 
   private lazy val sixthSection: WorkbookSection = WorkbookSection.titled(ElementId("Section6"), key("sec6Title"), List(
     ExerciseContainer(ElementId("block-calls-itself"), key("sec6Ex1Title"), List(
-      prompt("recursion-intro", "sec6Introduction"), prompt("koch-prediction-question", "sec6Predict"), answer("koch-prediction"),
-      prompt("koch-example-instructions", "sec6Run"), run("koch-run", EmbroideryTargets.kochExample, "koch-prediction"))),
+      prompt("recursion-intro", "sec6Introduction"), prompt("spiral-prediction-question", "sec6Predict"), answer("spiral-prediction"),
+      prompt("spiral-run-instructions", "sec6Run"), run("spiral-run", EmbroideryTargets.spiralExample, "spiral-prediction"))),
     CreateSharedSections.kochCurve,
     CreateSharedSections.kochSnowflake(),
     ExerciseContainer(ElementId("branching-star"), key("sec6Ex5Title"), List(

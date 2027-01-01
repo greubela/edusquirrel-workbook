@@ -18,6 +18,7 @@ its own moves into its own guide in `docs/project/` and is linked from here. Eff
 | **Block editor: pick values from a list.** The value popup takes typed text; offer the known variables and typical literals to choose from. (#84) | small to medium |
 | **Block editor: shape for several possible types.** Every type without a shape of its own (union, list, class, any) is drawn as the same "duck"; mark the possible types with small symbols. (#81) | medium |
 | **`requests` library for Python programs**, for workbook tasks with real web data. Runs with Pyodide only. Design needed: which addresses are allowed, CORS. (#86) | larger |
+| **Robot and Arduino that run outside the workbook.** A downloaded program's `Robot` and `Arduino` classes only declare their commands, which do nothing or answer a fixed value (`RobotLibrary`, `ArduinoLibrary`). They should simulate the world and the board on their own, in Java and Python, as the downloaded Java `Turtle` draws on its own. Their sources then lie beside `Turtle.java` as files. | larger |
 
 ## LLM hints
 
@@ -43,6 +44,7 @@ Instead of many hints in task texts, the editors get a tutorial told as a pictur
 | **Snap, chapter 3, tasks 3 and 4** suddenly could no longer be edited. Investigate. | unclear |
 | **Image editor for sketch tasks.** "Sketch the output, e.g. in Paint" (PRIMM 2.1 and similar) needs a drawing field instead of a text field. | medium to large |
 | **Evaluating the study mode's answers.** They are [saved only](../../architecture/workbook-interaction-architecture.md#the-study-modes-questions); showing them to teachers would name who disliked a task, so an evaluation without names fits a study better. Needs a design of its own. | medium |
+| **Every text in a box.** Go through the existing workbooks for texts and pictures that stand loose in a section, and give each a box with a heading ([rule](../../lookandfeel/workbook-boxes.md)). Show each change before and after. | medium, content |
 | **Old sites point to the local editors.** Later, once both editors are live: kmeans.eu leads to the cluster lab (`/editor/cluster-lab`), netvisard.de to the network trainer (`/editor/network-trainer`). Keep these two addresses stable. | small, on the old sites |
 | **Licenses.** Decided: our code AGPLv3 or later, like the bundled Snap; workbook texts and our own images CC BY-NC-SA 4.0 for now. Not in effect yet: Andre puts them in place in person, with legal advice. Until then add no license files, neither ours nor the AGPL text for Snap. | legal, not a coding task |
 | **Half points in the correction CSV.** The teachers' CSV (`ReviewSheet`) writes "2.5", which German Excel does not read as a number. | small |
@@ -69,7 +71,7 @@ From the review of all migrated workbooks. Andre wants all three; the open quest
 | To-do | Effort |
 | --- | --- |
 | **Predictions by drawing.** Predicting what a program draws ([predict and run](../../lookandfeel/predict-run.md)) is done in words so far. A small drawing tool (the image editor for sketch tasks above), or a choice of drawings until then, would suit it better; a choice needs an `answerContent` of its own. The compression workbook's `PreviousAnswer` could become a predicted run's sibling or be replaced by it. | medium |
-| **Value tables instead of free text.** Questions about values while a program runs, such as `i mod 2` in embroidery 5.1 (seven number fields) and the Koch curve's lines and width per level in embroidery 6.1, become an `AnswerTableInteraction` with expected values. No new type; values computed from a run are left out. | small, content |
+| **Value tables instead of free text.** Questions about values while a program runs, such as `i mod 2` in embroidery 5.1 (seven number fields), become an `AnswerTableInteraction` with expected values. No new type; values computed from a run are left out. | small, content |
 
 ### Image recognition workbook
 
