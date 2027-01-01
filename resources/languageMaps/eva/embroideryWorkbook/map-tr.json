@@ -132,10 +132,10 @@
   "sec6Ex1Instr1": "Dijital çalışma kitabı henüz tam olarak bitmedi. Lütfen sorumlulardan birinden basılı çalışma kitabını isteyiniz.",
   "sec7Title": "Bölüm 7: Sonuç",
   "sec7Ex1Title": "Başyapıtınız",
-  "sec7Ex1Instr1": {"html": "Şimdi yaratıcılık sırası sizde (PDF görevi 6): Düzenleyicide kendi tek renkli deseninizi tasarlayın. Döngüler, fonksiyonlar, parametreler ve gerekirse koşullar ya da özyineleme kullanın. Bu görevin belirlenmiş bir hedef deseni yoktur."},
+  "sec7Ex1Instr1": {"html": "Şimdi yaratıcılık sırası sizde: Düzenleyicide kendi tek renkli deseninizi tasarlayın. Döngüler, fonksiyonlar, parametreler ve gerekirse koşullar ya da özyineleme kullanın. Bu görevin belirlenmiş bir hedef deseni yoktur."},
   "sec7Ex1Instr2": {"html": "Desenin nakış olabilmesi için aşağıdaki özellikleri karşılaması gerekir:"},
   "sec7Ex1Instr3": {"html": "<ol><li>Kumaş üzerinde en fazla 20 × 20 cm.</li><li>Yalnızca bir renk (siyah, kırmızı, yeşil veya mavi).</li><li>Uygun dikiş aralıkları; kaplumbağa önizlemesi işlemeye uygunluğu değil, geometriyi kontrol eder.</li></ol>"},
-  "sec7Ex1Instr4": {"html": "Programınız çalışma kitabına kaydedilir. İşleme için onu TurtleStitch'e aktarın ve projeyi orada kaydedin. İşlemeden önce ölçeği, dikiş aralıklarını ve makine formatını bir sorumluyla birlikte kontrol edin."},
+  "sec7Ex1Instr4": {"html": "Programınız çalışma kitabına kaydedilir. Çiziminizi nakış makinesi için DST dosyası olarak indirin. İşlemeden önce ölçeği ve dikiş aralıklarını bir sorumluyla birlikte kontrol edin."},
   "sec5ModuloIntro": {"byProgrammingLanguage": {
     "Snap": {"markdown": "`i mod 2`, i'nin 2'ye bölümünden kalandır. i = 1'den 7'ye kadar kalanı girin. Çift ve tek sayılarda hangi kalanlar çıkıyor?"},
     "other": {"markdown": "`i % 2` (“i mod 2” diye okunur), i'nin 2'ye bölümünden kalandır. i = 1'den 7'ye kadar kalanı girin. Çift ve tek sayılarda hangi kalanlar çıkıyor?"}
@@ -148,8 +148,7 @@
   "sec5Modulo6": "6 mod 2 =",
   "sec5Modulo7": "7 mod 2 =",
   "sec5Ex2Title": "Koşulları keşfedin",
-  "sec5Predict": {"markdown": "Aşağıdaki programı çalıştırmadan okuyun. Hangi şekilleri, hangi sırayla çiziyor? Tahmininizi yazın."},
-  "sec5Run": {"markdown": "Programı çalıştırın ve çizimi tahmininizle karşılaştırın."},
+  "sec5Predict": {"markdown": "Aşağıdaki programı çalıştırmadan okuyun. Hangi şekilleri, hangi sırayla çiziyor? Tahmininizi yazın ve ardından programı çalıştırın."},
   "sec5Example": {"byProgrammingLanguage": {
     "Snap": {"markdown": "Düzenleyiciyi açın ve koşulu `i mod 2 = 1` olarak değiştirin. Özgün çizime göre ne değişiyor?"},
     "other": {"markdown": "Düzenleyiciyi açın ve koşulu `i % 2 == 1` olarak değiştirin. Özgün çizime göre ne değişiyor?"}
@@ -160,9 +159,8 @@
     "other": {"markdown": "`if … else …` yapısının ne yaptığını ve `i % 2 == 0` ifadesinin neden çift sayıları tanıdığını açıklayın. Sonucu tahmininizle karşılaştırın."}
   }},
   "sec5NestedTitle": "İç içe koşullar",
-  "sec5NestedPredict": {"markdown": "Sonraki programı çalıştırmadan okuyun. Program i'yi 0'dan 10'a kadar sayar ve i mod 3'ü kontrol eder. Hangi şekilleri, hangi sırayla bekliyorsunuz? Tahmininizi yazın."},
-  "sec5NestedRun": {"markdown": "Programı çalıştırın ve çizimi tahmininizle karşılaştırın."},
-  "sec5NestedExplain": {"markdown": "İkinci koşul neden yalnızca else dalının içinde kontrol ediliyor? i mod 3 hangi kalanları alabilir ve her dal ne zaman çalışır?"},
+  "sec5NestedPredict": {"markdown": "Sonraki programı çalıştırmadan okuyun. Program i'yi 0'dan 10'a kadar sayar ve i mod 3'ü kontrol eder. Hangi şekillerin hangi sırayla oluştuğunu düşünün. Uygun çizimi seçin ve ardından programı çalıştırın."},
+  "sec5NestedExplain": {"markdown": "Çizimi tahmininizle karşılaştırın. İkinci koşul neden yalnızca else dalının içinde kontrol ediliyor? i mod 3 hangi kalanları alabilir ve her dal ne zaman çalışır?"},
   "sec5Ex3Title": "Desenlerde koşul kullanın",
   "sec5Alternate": {"markdown": "On bir şekil çizin: tek konumlarda bir ev (kare ve çatı, ikisinin de kenarı 30); çift konumlarda kenarı 60 olan, ucu yukarı bakan bir eşkenar üçgen. Başlangıç noktaları y = 0'da x = 0, 80, …, 800'dür. Bir döngü ve bir koşul kullanın."},
   "sec5EveryFourth": {"byProgrammingLanguage": {
@@ -170,11 +168,11 @@
     "other": {"markdown": "Deseni değiştirin: yalnızca her dördüncü şekil büyük bir üçgen olsun; diğerleri küçük evler. `i % 4` kullanın. Boyutları ve başlangıç noktalarını aynı bırakın."}
   }},
   "sec5Reflect": {"markdown": "Hangi koşulu seçtiniz? Yalnızca her üçüncü şeklin üçgen olması için neyi değiştirirdiniz?"},
-  "sec6Introduction": {"markdown": "Özyineleme, bir fonksiyonun kendini çağırması demektir. Bunun bir noktada bitmesi için fonksiyon önce bir koşulu kontrol eder: Koşul artık sağlanmıyorsa kendini çağırmaz."},
-  "sec6Run": {"markdown": "Programı çalıştırın ve çizimi tahmininizle karşılaştırın. Programdaki özyinelemeli çağrıyı ve onu bitiren koşulu bulun."},
-  "sec6Predict": {"markdown": "Aşağıdaki programı çalıştırmadan okuyun: Program `spiral(100)` çağrısını yapar. Hangi şekli çizer ve bu şekil kaç çizgiden oluşur? Fonksiyon neden sona erer?"},
+  "sec6Introduction": {"markdown": "Özyineleme, bir fonksiyonun kendini çağırması demektir. Bunun bir noktada bitmesi için fonksiyon önce bir koşulu kontrol eder: Koşul artık sağlanmıyorsa kendini çağırmaz. Buna **temel durum** denir."},
+  "sec6Compare": {"markdown": "Çizimi tahmininizle karşılaştırın. Programdaki özyinelemeli çağrıyı ve onu bitiren koşulu bulun. Çizim kaç çizgiden oluşur ve fonksiyon neden sona erer?"},
+  "sec6Predict": {"markdown": "Aşağıdaki programı çalıştırmadan okuyun: Program `spiral(100)` çağrısını yapar. Çizgilerin çağrıdan çağrıya nasıl değiştiğini düşünün. Uygun çizimi seçin ve ardından programı çalıştırın."},
   "sec6Ex5Title": "Özyinelemeli dallanan yıldız",
-  "sec6Branches": {"markdown": "Gösterilen dallanan yıldızı yeniden oluşturun. Başlangıç noktasından, aralarında 60° dönerek altı dal çizin. Bir dal 90 adım ileri gider; ucunda üç küçük dal 60° sola döner, düz gider ve 60° sağa döner. Her seferinde uzunluğu 3'e bölün ve 0. seviyeye kadar dallanın (başlangıç seviyesi 2). Hiçbir parçanın iki kez işlenmemesi için her dalın başına kalem kalkık olarak dönün."},
+  "sec6Branches": {"markdown": "Gösterilen dallanan yıldızı yeniden oluşturun. Başlangıç noktasından, aralarında 60° dönerek altı dal çizin. Bir dal 90 adım ileri gider; ucunda üç küçük dal 60° sola döner, düz gider ve 60° sağa döner. Negatif açılar sola, pozitif açılar sağa döndürür. Her seferinde uzunluğu 3'e bölün ve 0. seviyeye kadar dallanın (başlangıç seviyesi 2). Hiçbir parçanın iki kez işlenmemesi için her dalın başına kalem kalkık olarak dönün."},
   "sec6Termination": {"markdown": "Yıldızınızın temel durumunu açıklayın. Temel durum olmazsa ne olur? Programınızın her daldan sonra konumu ve yönü nasıl geri getirdiğini açıklayın."},
   "stitchFirstTitle": "TurtleStitch'te ilk program",
   "sec7DesignReflection": {"markdown": "Hangi teknikleri kullandınız? Deseninizin boyutunu ve aralıklarını nasıl ayarlayacağınızı açıklayın."},

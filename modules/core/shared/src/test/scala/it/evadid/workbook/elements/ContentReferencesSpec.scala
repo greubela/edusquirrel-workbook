@@ -13,7 +13,6 @@ import it.evadid.workbook.elements.structure.Workbook.WorkbookMetadata
 import it.evadid.workbook.elements.structure.WorkbookSection.WorkbookSectionMetadata
 import it.evadid.workbook.elements.structure.{Workbook, WorkbookSection}
 import it.evadid.workbook.interactions.basic.TextInteraction
-import it.evadid.workbook.interactions.predictRun.PredictRunInteraction
 import it.evadid.workbook.interactions.programming.{ExercisePreviews, ProgrammingExercise}
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.vm.execution.turtle.TurtleCommand
@@ -53,18 +52,6 @@ class ContentReferencesSpec extends FunSuite {
     Seq("missing: no programming exercise elsewhere", "no-target: no programming exercise free with the target shape free-grader",
       "own: only a programming exercise's previews show its own answer", "compare-image: only a turtle graphic can be compared with",
       "console: a console runs an exercise's answer", "world-steps: robot steps start from a start world").foreach(problem => assert(failure.getMessage.contains(problem), failure.getMessage))
-  }
-
-  test("a predicted run names an interaction of its workbook, of any kind, as its prediction") {
-    def run(prediction: String) = PredictRunInteraction.drawing(ElementId(s"run-$prediction"), ProgrammingStateSnapStructured.mini, ElementId(prediction))
-
-    val guess = TextInteraction(ElementId("guess"))
-    val references = workbook(guess, run("guess")).contentReferences
-    assertEquals(references.runsPredictedBy(ElementId("guess")), Seq(run("guess")))
-    assertEquals(references.runsPredictedBy(ElementId("run-guess")), Nil)
-    val failure = intercept[IllegalArgumentException](workbook(guess, run("elsewhere"), display("note", ContentView.Drawing(DrawingSource.Fixed(square))), run("note")))
-    Seq("run-elsewhere: no interaction elsewhere as its prediction", "run-note: no interaction note as its prediction")
-      .foreach(problem => assert(failure.getMessage.contains(problem), failure.getMessage))
   }
 
   test("an exercise's previews and its shape tests' views derive from its graders unless listed, and show its own answer") {

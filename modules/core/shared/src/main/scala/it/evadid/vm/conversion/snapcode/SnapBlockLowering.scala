@@ -8,7 +8,7 @@ import it.evadid.vm.conversion.neutral.NeutralCollectionOperation
 import it.evadid.vm.conversion.neutral.{NeutralCountDirection, NeutralExpression, NeutralListOperation, NeutralOperator, NeutralStatement}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
-import it.evadid.vm.types.StringLiteral
+import it.evadid.vm.types.{BeDataType, StringLiteral}
 import it.evadid.vm.state.snap.SnapBlockCatalog
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.conversion.intrinsics.IntrinsicSpellings
@@ -123,6 +123,8 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
       case "reportLetter" =>
         val arguments = expanded(block.inputs.toList)
         Right(E.Call(Seq("text_letter"), Seq(arguments(1), E.Binary(NeutralOperator.Minus, arguments.head, E.Literal("1")))))
+      case "reportTextSplit" if block.inputs.lift(1).contains(Literal(SnapControlFlow.SplitByLetter)) =>
+        Right(E.Call(Seq("text_characters"), expanded(block.inputs.toList.take(1))))
       case "reportTextSplit" => Right(E.Call(Seq("text_split"), expanded(block.inputs.toList)))
       case "reportListContainsItem" =>
         val arguments = expanded(block.inputs.toList)
@@ -278,7 +280,11 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
   private def listBlock(selector: String, inputs: List[NeutralExpression]): Either[NeutralStatement, NeutralExpression] = {
     (selector, inputs) match {
       case ("reportNewList", items) => Right(E.ListOf(items))
+      // `reshape` takes the items of a list as its values instead of repeating the list.
+      case ("reportReshape", item :: _) if types.static(item).isInstanceOf[BeDataType.ListType] =>
+        Right(E.Unsupported(selector, reason = UnsupportedReason.SnapRepeatedList))
       case ("reportReshape", List(item, length)) => Right(E.ListFilled(length, item))
+      case ("reportReshape", List(item, rows, columns)) => Right(E.ListTable(rows, columns, item))
       case ("reportListItem", List(position, list)) => Right(E.ListOperation(NeutralListOperation.Get, list, Seq(listIndex(position))))
       case ("doReplaceInList", List(position, list, item)) =>
         Left(S.Evaluate(E.ListOperation(NeutralListOperation.Set, list, Seq(listIndex(position), item))))
@@ -286,7 +292,7 @@ final class SnapBlockLowering(signatures: Map[(String, Int), SnapBlockSignature]
       case ("reportListAttribute", List(E.Literal(attribute), list)) if StringLiteral.content(attribute).trim == "length" =>
         Right(E.ListOperation(NeutralListOperation.Length, list, Nil))
       case ("reportListAttribute", _) => unexpected("Of Snap's list attributes only 'length' has a translation.")
-      case ("reportReshape", _) => unexpected("Snap's reshape translates only to one dimension.")
+      case ("reportReshape", _) => unexpected("Snap's reshape translates only to one or two dimensions.")
       case _ => unexpected(s"Snap's $selector block needs all its inputs.")
     }
   }
@@ -310,7 +316,7 @@ object SnapBlockLowering {
   /** A Snap comment's lines as comment statements. */
   def commentLines(comment: Option[Comment]): Seq[NeutralStatement] = comment.toSeq.flatMap(_.text.linesIterator.map(S.Comment(_)))
 
-  /** Snap's list blocks: new list, reshape (a list of n copies), item of, replace item, add and length of. */
+  /** Snap's list blocks: new list, reshape (a list of n copies, a table), item of, replace item, add and length of. */
   private val ListBlocks: Set[String] = Set("reportNewList", "reportReshape", "reportListItem", "doReplaceInList", "doAddToList", "reportListAttribute")
 
   /** Snap's operator blocks and the shared operators they report, the writer's table read back

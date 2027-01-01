@@ -85,7 +85,7 @@
   "s1Statement4": "Phishers are after not only passwords but also other login and bank details.",
   "s1Statement5": "Anyone who never sends passwords by message cannot become a victim of phishing",
   "s1ProcessBox": "How phishing works",
-  "s1ProcessTitle": "How scammers proceed",
+  "s1ProcessTitle": "How fraudsters proceed",
   "s1ProcessLead": "A classic phishing attack usually follows a certain pattern:",
   "s1Process": {
     "markdown": "**1. Mass mailing**\n\nFraudsters send fake e-mail messages to countless addresses, hoping that a victim will fall for it.\n\n**2. Building trust**\n\nThrough their look and their way of addressing the reader, the fake e-mails try to build trust with the recipients. In them, the victim is asked to take an action.\n\n**3. Redirection**\n\nThe message contains a link that leads to a fake website.\n\n**4. Obtaining data**\n\nOn the website there is a form in which the victim is supposed to enter sensitive data such as user names, passwords or credit card numbers. These are sent directly to the fraudsters.\n\n**5. Execution**\n\nThe fraudsters use the data they obtained for their (mostly) criminal goals, e.g. fraud or identity theft."
@@ -106,10 +106,10 @@
   },
   "s1OwnFeature": "(own) identifying feature",
   "s1SubjectsTitle": "Examples from the inbox",
-  "s1SubjectsTask": {"markdown": "**For** each identifying feature you named, name the subject of an e-mail from the inbox that shows this feature."},
+  "s1SubjectsTask": {"markdown": "For each identifying feature you named, **name** the subject of an e-mail from the inbox that shows this feature."},
   "s1Subject": "Subject of an e-mail with the (own) identifying feature",
   "s1SimpleFeaturesBox": "Simple features of phishing",
-  "s1SimpleFeaturesTitle": "How to recognise phishing",
+  "s1SimpleFeaturesTitle": "How to recognize phishing",
   "s1SimpleFeaturesLead": "Many phishing messages give themselves away through typical features:",
   "s1SimpleFeatures": {
     "markdown": "| Feature | Description |\n| --- | --- |\n| impersonal greeting | Because the message is sent to as many people as possible, general greetings such as “Dear customer” are used at the beginning. |\n| unusual senders | Because the mail comes from a fraudster, it has a different sender name and e-mail address, e.g. “gewinnspiel@gmx.de” |\n| suspicious links | The links also lead to websites with odd names, e.g. “lotto123.ru/gewinn” |\n| request to disclose sensitive data | In the e-mail or on the website you are asked to give sensitive data such as a password or account number. |\n| emotional pressure | To make the victims act, the messages often build up pressure: “account locked” or “collect your prize” |\n| spelling and grammar mistakes | Phishing messages are often translated from other languages. That is why language mistakes can be a sign of fraudulent messages. |"
@@ -182,7 +182,7 @@
   "s2Method": "Method",
   "s2CredentialType": "Kind of credential",
   "s2PhishableTitle": "Credentials on fake login pages",
-  "s2PhishableTask": {"markdown": "**For** the credentials named, decide whether phishers can obtain them through a fake login page in order to gain permanent access to the account."},
+  "s2PhishableTask": {"markdown": "For the credentials named, **decide** whether phishers can obtain them through a fake login page in order to gain permanent access to the account."},
   "s2Phishable": {
     "markdown": "**Justify** your assessment in bullet points."
   },

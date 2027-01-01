@@ -1,4 +1,4 @@
-/* The cluster lab (ClusterLabEditor): its plot (ClusterPlot) fills the drawing area as a square; the clusters' colours
+/* The cluster lab (ClusterLabEditor): its plot (PointPlot) fills the drawing area as a square; the clusters' colours
    come from --color-cluster-<n> (generic/colors.css) through the class cluster-color-<n>. */
 .cluster-lab__area { display: flex; justify-content: center; min-width: 0; min-height: 0; }
 .cluster-lab__run { display: flex; flex-direction: column; align-items: center; gap: var(--space-sm); width: 100%; min-width: 0; }
@@ -9,19 +9,24 @@
 .cluster-lab__figure .cluster-lab__download { position: absolute; inset-block-start: 0; inset-inline-end: 0; border: 0; box-shadow: none; outline-width: 0; padding: var(--space-xs); background: none; color: var(--color-text-secondary); cursor: pointer; }
 .cluster-lab__figure .cluster-lab__download:hover { color: var(--color-text-primary); }
 .cluster-lab__figure .cluster-lab__download:focus-visible { box-shadow: var(--shadow-focus); }
-.cluster-plot { display: block; width: 100%; height: auto; aspect-ratio: 1; background: var(--color-surface-base); }
-.cluster-plot--clickable { cursor: crosshair; }
-.cluster-plot text { fill: var(--color-text-secondary); font: inherit; }
-.cluster-plot__tick { font-size: var(--font-size-sm); }
-.cluster-plot__label { font-weight: var(--font-weight-semibold); fill: var(--color-text-primary); }
-.cluster-plot__grid { stroke: var(--color-border-soft); stroke-width: 1px; }
-.cluster-plot__axis { stroke: var(--color-text-secondary); stroke-width: var(--plot-stroke-width); }
-.cluster-plot__regions { opacity: 0.16; image-rendering: auto; }
-.cluster-plot__hull { fill: var(--cluster-color); fill-opacity: 0.2; stroke: var(--cluster-color); stroke-width: 1.5px; stroke-linejoin: round; }
-.cluster-plot__point { fill: var(--cluster-color); stroke: var(--color-text-primary); stroke-width: 0.6px; }
-.cluster-plot__point--none { --cluster-color: var(--color-gray-6); }
-.cluster-plot__center circle { fill: var(--color-surface-base); stroke: var(--cluster-color); stroke-width: 4px; }
-.cluster-plot__center path { stroke: var(--color-text-primary); stroke-width: 2px; }
+.cluster-lab__plot--clickable { cursor: crosshair; }
+/* A drawing of points (PointPlot) in the cluster lab and in tasks. Lines and areas around points grow with --point-radius. */
+.point-plot { display: block; width: 100%; height: auto; background: var(--color-surface-base); }
+.step-panel__frame .point-plot { width: min(100%, 60vh * var(--point-plot-ratio)); margin-inline: auto; }
+.point-plot__tick, .point-plot__label { fill: var(--color-text-secondary); font: inherit; }
+.point-plot__tick { font-size: var(--font-size-sm); }
+.point-plot__grid { stroke: var(--color-border-soft); stroke-width: 1px; }
+.point-plot__axis { stroke: var(--color-text-secondary); stroke-width: var(--plot-stroke-width); }
+.point-plot__regions { opacity: 0.16; image-rendering: auto; }
+.point-plot__hull { fill: var(--cluster-color); stroke: var(--cluster-color); stroke-width: calc(4px * var(--point-radius)); stroke-linejoin: round; stroke-linecap: round; opacity: 0.22; }
+.point-plot__point { fill: var(--cluster-color); stroke: var(--color-text-primary); stroke-width: calc(0.15px * var(--point-radius)); }
+.point-plot__point--none { --cluster-color: var(--color-gray-6); }
+.point-plot__center circle { fill: var(--color-surface-base); stroke: var(--cluster-color); stroke-width: 4px; }
+.point-plot__center path { stroke: var(--color-text-primary); stroke-width: 2px; }
+.point-plot__reach { fill: var(--color-surface-muted); stroke: var(--color-text-secondary); stroke-width: 1px; stroke-dasharray: 4 3; }
+.point-plot__link { stroke: var(--color-text-secondary); stroke-width: 1px; }
+.point-plot__new { fill: var(--color-text-primary); stroke: var(--cluster-color, var(--color-text-primary)); stroke-width: calc(0.55px * var(--point-radius)); }
+.point-plot__number { fill: var(--color-text-inverse); font-weight: var(--font-weight-bold); text-anchor: middle; dominant-baseline: central; }
 .cluster-color-0 { --cluster-color: var(--color-cluster-0); }
 .cluster-color-1 { --cluster-color: var(--color-cluster-1); }
 .cluster-color-2 { --cluster-color: var(--color-cluster-2); }
@@ -41,19 +46,11 @@
 .cluster-curve__tick { fill: var(--color-text-secondary); font-size: var(--font-size-sm); }
 .cluster-dendrogram { display: block; width: 100%; height: auto; }
 .cluster-dendrogram__branch { fill: none; stroke: var(--cluster-color, var(--color-text-secondary)); stroke-width: 1px; }
-/* A figure of a few large points (PointFigure), shared by the task that groups points and the steps of k-nearest neighbours. */
-.point-figure { display: block; width: min(100%, 60vh * var(--point-figure-ratio)); height: auto; margin-inline: auto; overflow: hidden; }
-.point-figure .cluster-plot__point { stroke-width: 1.5px; }
-.point-figure .cluster-plot__hull { fill-opacity: 1; stroke-width: 44px; stroke-linecap: round; opacity: 0.22; }
-.point-figure__reach { fill: var(--color-surface-muted); stroke: var(--color-text-secondary); stroke-width: 1.5px; stroke-dasharray: 6 5; }
-.point-figure__link { stroke: var(--color-text-secondary); stroke-width: 1.5px; }
-.point-figure__new { fill: var(--color-text-primary); stroke: var(--cluster-color, var(--color-text-primary)); stroke-width: 6px; }
-.point-figure__number { fill: var(--color-text-inverse); font-size: var(--font-size-sm); font-weight: var(--font-weight-bold); text-anchor: middle; dominant-baseline: central; }
 /* Colouring the groups of points (PointGroupsRenderer). */
 .point-groups .content-frame__content { display: flex; flex-direction: column; gap: var(--space-md); }
-.point-groups .point-figure { user-select: none; }
-.point-groups .cluster-plot__point { cursor: pointer; touch-action: none; outline: none; }
-.point-groups .cluster-plot__point:is(:hover, :focus-visible) { stroke-width: 4px; }
+.point-groups .point-plot { user-select: none; }
+.point-groups .point-plot__point { cursor: pointer; touch-action: none; outline: none; }
+.point-groups .point-plot__point:is(:hover, :focus-visible) { stroke-width: calc(0.4px * var(--point-radius)); }
 .point-groups__controls { align-self: stretch; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-lg); }
 .point-groups__count { display: flex; align-items: center; gap: var(--space-sm); }
 .point-groups__count .number-spinner { flex: none; }

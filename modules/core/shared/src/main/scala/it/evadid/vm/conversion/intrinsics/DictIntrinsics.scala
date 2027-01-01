@@ -25,7 +25,7 @@ private[vm] object DictIntrinsics extends IntrinsicTheme {
   }
 
   /** `list(d.keys())` is the list `d.keys()` reads as; `list(c)` of another value copies a computed collection's items
-    * (a dictionary's keys).
+    * (a dictionary's keys, a text's characters).
     */
   private def listOf(arguments: Seq[NeutralExpression]): Option[NeutralExpression] = arguments match {
     case Seq(view@E.Call(path, Seq())) if path.size > 1 && views(path.last) => Some(view)

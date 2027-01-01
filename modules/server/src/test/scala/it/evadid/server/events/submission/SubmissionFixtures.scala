@@ -45,7 +45,7 @@ object SubmissionFixtures {
 
   val student: User = User("Änne Student", UserId("student-1"), "student@example.org")
 
-  val quizAnswer: ChoiceState = quiz.select(quiz.defaultValue, 0, selected = true, savedAt.minus(Duration.ofMinutes(5)))
+  val quizAnswer: ChoiceState = quiz.select(quiz.defaultValue, 0, selected = true)
 
   private def context(scenario: String, key: String): SyncContext = UsageContext(Application.Edusquirrel, Some(WorkbookId(scenario)), student.id).toSyncContext(key)
 

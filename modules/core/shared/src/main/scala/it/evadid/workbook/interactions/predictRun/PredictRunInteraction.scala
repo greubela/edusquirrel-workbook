@@ -1,27 +1,33 @@
 package it.evadid.workbook.interactions.predictRun
 
+import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.core.util.error.SerializedException
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.abstractions.InteractionFormat.PredictRunInteractionFormat
 import it.evadid.workbook.abstractions.{ElementId, InteractionEditorLabel, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.elements.WorkbookContent.DerivedContent
 import it.evadid.workbook.elements.{ContentView, DrawingSource, ProgramSource, WorkbookContent}
-import it.evadid.workbook.serialization.WorkbookElementFactory.SimpleWorkbookElementFactory
-import it.evadid.workbook.serialization.WorkbookElementSerializable
+import it.evadid.workbook.interactions.basic.{NumberInteraction, TextInteraction}
+import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction
+import it.evadid.workbook.interactions.choice.WorkbookContentChoiceInteraction.ChoiceOption
+import it.evadid.workbook.interactions.imageMarks.ImageMarksInteraction
+import it.evadid.workbook.serialization.WorkbookElementFactory.constructorLayout
+import it.evadid.workbook.serialization.{WorkbookElementFactory, WorkbookElementReference, WorkbookElementSerializable}
 
-/** Running a given `program` after predicting what it does: its `result` stays covered until the learner has answered
-  * the interaction `prediction` of the same workbook and runs the program; then result and prediction stand together,
-  * and the prediction's line can no longer be used. Any answer other than the start is a prediction, right or wrong.
-  * The answer is whether it was run; running is final, so it has no earlier answers to return to.
+/** Predicting what a given `program` does and then running it: its `result` stays covered until the learner has answered
+  * `prediction` and runs the program. Any answer other than the start is a prediction, right or wrong.
   *
-  * The prediction is an exercise of its own, of any kind, which this one names by its ID
-  * ([[it.evadid.workbook.elements.structure.ContentReferences]] checks it).
+  * The prediction is an interaction of its own inside this one ([[PredictRunInteraction.Prediction]]): it keeps its
+  * answer, format and editor, so every kind of question exists once. This interaction's own answer is whether the program
+  * ran; whether there is a prediction is asked of the prediction's answer. Running is final: the prediction can no longer
+  * be used, and there are no earlier answers to return to.
   */
 final case class PredictRunInteraction(override val elementId: ElementId, program: ProgrammingState, result: DerivedContent,
-    prediction: ElementId) extends WorkbookInteractionElement[PredictRunInteractionFormat.type] {
+    prediction: PredictRunInteraction.Prediction) extends WorkbookInteractionElement[PredictRunInteractionFormat.type] {
+  require(PredictRunInteraction.asPrediction(prediction).nonEmpty, s"The prediction of $elementId is graded, which would tell the result before the run")
 
   override val associatedFactory = PredictRunInteraction.factory
-  override lazy val childrenOfThisElement: Seq[WorkbookElement] = Nil
+  override lazy val childrenOfThisElement: Seq[WorkbookElement] = Seq(prediction)
   override val defaultValue: Boolean = false
   override val offersEarlierAnswers: Boolean = false
 
@@ -29,24 +35,61 @@ final case class PredictRunInteraction(override val elementId: ElementId, progra
 }
 
 object PredictRunInteraction {
-  /** Runs `program` to see what it draws. */
-  def drawing(elementId: ElementId, program: ProgrammingState, prediction: ElementId): PredictRunInteraction =
-    PredictRunInteraction(elementId, program, DerivedContent(WorkbookContent(InteractionEditorLabel.PredictRun("Result")),
-      ContentView.Drawing(DrawingSource.DrawnBy(ProgramSource.Fixed(program)))), prediction)
+  /** The kinds of question a prediction can be. */
+  type Prediction = TextInteraction | NumberInteraction | WorkbookContentChoiceInteraction | ImageMarksInteraction
 
-  val factory: SimpleWorkbookElementFactory[PredictRunInteraction] = new SimpleWorkbookElementFactory[PredictRunInteraction] {
-    override protected val constructorFieldOrder = List("elementId", "program", "result", "prediction")
+  /** `element` as a prediction: one of its kinds, and ungraded. */
+  def asPrediction(element: WorkbookElement): Option[Prediction] = element match {
+    case question: (TextInteraction | NumberInteraction | WorkbookContentChoiceInteraction | ImageMarksInteraction) =>
+      Option.when(question.gradingElements.isEmpty)(question)
+    case _ => None
+  }
 
-    override def finishSerialization(base: WorkbookElementSerializable, e: PredictRunInteraction): WorkbookElementSerializable =
-      base.withElementAddedAs("program", e.program)
-        .withElementAddedAs("result", e.result)
-        .withElementAddedAs("prediction", e.prediction)
+  /** What [[withDrawingChoice]] names the drawings. */
+  private val drawingNames: Seq[LanguageMapContentId] =
+    Seq(InteractionEditorLabel.PredictRun("DrawingA"), InteractionEditorLabel.PredictRun("DrawingB"), InteractionEditorLabel.PredictRun("DrawingC"))
 
-    override def finishDeserialization(e: WorkbookElementSerializable): Either[SerializedException, PredictRunInteraction] =
+  /** The learner predicts in their own words what `program` draws, then runs it. The words are saved as the answer
+    * `predictionId`; `hintCards` help with them ([[TextInteraction]]).
+    */
+  def withTextPrediction(elementId: ElementId, program: ProgrammingState, predictionId: ElementId,
+      hintCards: Seq[LanguageMapContentId] = Nil): PredictRunInteraction =
+    PredictRunInteraction(elementId, program, drawing(InteractionEditorLabel.PredictRun("Result"), program), TextInteraction(predictionId, hintCards = hintCards))
+
+  /** The learner picks what `program` draws among what each of `programs` draws, `program` among them, then runs it. The
+    * choice is saved as the answer `predictionId`; `hintCards` help with it.
+    */
+  def withDrawingChoice(elementId: ElementId, program: ProgrammingState, predictionId: ElementId, programs: Seq[ProgrammingState],
+      hintCards: Seq[LanguageMapContentId] = Nil): PredictRunInteraction = {
+    require(programs.contains(program) && programs.size <= drawingNames.size, s"$elementId offers its own drawing among at most ${drawingNames.size}")
+    PredictRunInteraction(elementId, program, drawing(InteractionEditorLabel.PredictRun("Result"), program),
+      WorkbookContentChoiceInteraction(predictionId, InteractionEditorLabel.PredictRun("WhichDrawing"),
+        drawingNames.zip(programs).map((name, offered) => ChoiceOption(drawing(name, offered))), hintCards = hintCards))
+  }
+
+  /** What `program` draws, labelled `name`. */
+  private def drawing(name: LanguageMapContentId, program: ProgrammingState): DerivedContent =
+    DerivedContent(WorkbookContent(name), ContentView.Drawing(DrawingSource.DrawnBy(ProgramSource.Fixed(program))))
+
+  val factory: WorkbookElementFactory[PredictRunInteraction] = new WorkbookElementFactory[PredictRunInteraction] {
+    override lazy val elementMapAndOrderForConstructorLike = constructorLayout("elementId", "program", "result", "prediction")
+
+    override def idsRequiredForDeserialization(element: WorkbookElementSerializable): Either[SerializedException, Set[ElementId]] =
+      element.getElementAs[WorkbookElementReference]("prediction").map(reference => Set(reference.referencedId))
+
+    override def fromSerializedElement(element: WorkbookElementSerializable, parsedElements: Map[ElementId, WorkbookElement]): Either[SerializedException, PredictRunInteraction] =
       for {
-        program <- e.getElementAs[ProgrammingState]("program")
-        result <- e.getElementAs[DerivedContent]("result")
-        prediction <- e.getElementAs[ElementId]("prediction")
-      } yield PredictRunInteraction(e.elementId, program, result, prediction)
+        program <- element.getElementAs[ProgrammingState]("program")
+        result <- element.getElementAs[DerivedContent]("result")
+        reference <- element.getElementAs[WorkbookElementReference]("prediction")
+        prediction <- parsedElements.get(reference.referencedId).flatMap(asPrediction)
+          .toRight(SerializedException(s"${reference.referencedId} cannot be the prediction of ${element.elementId}"))
+      } yield PredictRunInteraction(element.elementId, program, result, prediction)
+
+    override def toSerializableElement(element: PredictRunInteraction): WorkbookElementSerializable =
+      toFactoryBase(element)
+        .withElementAddedAs("program", element.program)
+        .withElementAddedAs("result", element.result)
+        .withElementAddedAs[WorkbookElementReference]("prediction", element.prediction.asRef)
   }
 }

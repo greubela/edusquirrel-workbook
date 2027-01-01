@@ -11,6 +11,12 @@ enum BeIntrinsic derives upickle.default.ReadWriter {
   @key("TextTrim") case TextTrim
   @key("TextContains") case TextContains
   @key("TextSplit") case TextSplit
+  /** A text's characters as a list of texts, its code points as Python counts them (Python `list(text)`, and what
+    * `for c in text:` loops over).
+    */
+  @key("TextCharacters") case TextCharacters
+  /** The part of a text from a start position up to an end position (exclusive), both within the text. */
+  @key("TextSlice") case TextSlice
   /** The code of a text's only character and the one-character text of a code (Python `ord`, `chr`). */
   @key("TextCode") case TextCode
   @key("TextFromCode") case TextFromCode
@@ -63,6 +69,8 @@ enum BeIntrinsic derives upickle.default.ReadWriter {
     */
   @key("ListOf") case ListOf
   @key("ListFilled") case ListFilled
+  /** A new list of rows, each a new list with copies of a value (Java `new int[rows][columns]`). */
+  @key("ListTable") case ListTable
   @key("ListGet") case ListGet
   @key("ListSet") case ListSet
   @key("ListAppend") case ListAppend

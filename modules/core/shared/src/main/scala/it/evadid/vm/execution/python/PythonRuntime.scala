@@ -141,8 +141,8 @@ class Streamed:
     def call(self, owner, text):
         self.console.call(owner, text)
 
-    def module(self, name, args, kwargs, at):
-        self.console.module(recorded(name, args, kwargs, at))
+    def module(self, call):
+        self.console.module(call)
 
     def step(self, state):
         self.console.step(json.dumps(state))
@@ -166,8 +166,8 @@ class Collected:
     def call(self, owner, text):
         pass
 
-    def module(self, name, args, kwargs, at):
-        self.add(["Module", recorded(name, args, kwargs, at)])
+    def module(self, call):
+        self.add(["Module", call])
 
     def step(self, state):
         pass
@@ -316,11 +316,14 @@ class Run:
         sys.stderr.flush()
 
     def record(self, name, args, kwargs):
+        # Returns the call as it was reported.
         for recorder in self.recorders:
             recorder(name, args, kwargs)
         self.budget.spend(2, 1)
         self.flush()
-        self.report.module(name, args, kwargs, self.site())
+        call = recorded(name, args, kwargs, self.site())
+        self.report.module(call)
+        return call
 
     def site(self):
         # The place in the program's code that made the call: the innermost frame of one of the program's files.

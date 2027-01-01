@@ -7,7 +7,7 @@ import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
 import it.evadid.vm.code.defining.{
   BeAttributeSignature, BeDefineAttribute, BeDefineClass, BeDefineFunction, BeDefineVariable, BeDependency,
-  BeFunctionKind, BeFunctionSignature
+  BeFunctionKind, BeFunctionSignature, BeIntrinsic
 }
 import it.evadid.vm.code.errors.{BeExpressionUnsupported, BeSingleLineComment}
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
@@ -207,10 +207,14 @@ object BeToPython {
       case BeWhile(condition, body) => block(s"while ${conditionText(condition, scope)}:", body, scope)
       case BeRepeatNr(amount, body) => block(s"for _ in range(${value(amount, scope)}):", body, scope)
       case loop: BeFor => countingLoop(loop, scope)
-      // A dictionary iterates its keys: `for k in d:`.
+      // A dictionary iterates its keys, a text its characters: `for k in d:`, `for c in text:`.
       case BeForEach(variable, collection, body) =>
         val name = entityName(variable.name)
-        block(s"for $name in ${value(collection, scope).replaceAll("\n", "").trim}:", body, scope.declaring(name))
+        val iterated = collection match {
+          case call: BeFunctionCall if call.signature.intrinsic.contains(BeIntrinsic.TextCharacters) => call.arguments.head
+          case _ => collection
+        }
+        block(s"for $name in ${value(iterated, scope).replaceAll("\n", "").trim}:", body, scope.declaring(name))
       case dependency: BeDependency => dependency.definition(Python).getOrElse("") -> scope
       case function: BeDefineFunction => this.function(function, scope) -> scope
       case owner: BeDefineClass => defineClass(owner, scope) -> scope.defining(owner.name)
@@ -363,7 +367,8 @@ object BeToPython {
       val methods = owner.functions.map(function(_, inner))
       val body = if attributes.isEmpty && methods.isEmpty then "pass"
       else (attributes ++ Option.when(attributes.nonEmpty && methods.nonEmpty)("") ++ methods).mkString("\n")
-      val definition = s"class ${className(owner.name)}:\n${indented(body)}"
+      val bases = owner.superclass.fold("")(superclass => s"(${className(superclass.name)})")
+      val definition = s"class ${className(owner.name)}$bases:\n${indented(body)}"
       val assignments = after.flatMap(attribute => attribute.initValue.map(initial =>
         value(BeAssignMember(BeClassReference(owner.reference), attribute.signature, initial), scope)))
       (definition +: assignments).mkString("\n")

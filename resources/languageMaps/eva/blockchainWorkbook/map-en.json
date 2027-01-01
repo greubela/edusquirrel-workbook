@@ -207,7 +207,7 @@
   "annaDeletesOther": "b) Can you think of another situation in which the rule with the copies is problematic?",
   "copiesProposalsTitle": "Your proposals for the copies",
   "copiesProposals": "Such situations are the core problem that arises when the ledger is stored decentrally. Can you think of your own proposals for how the group can deal with the problem?",
-  "powProblemTitle": "The problem of decentralised storage",
+  "powProblemTitle": "The problem of decentralized storage",
   "powProblem": "This section is about solving exactly this problem of decentralized storage: How do we make sure that, on the one hand, the ledger is not stored centrally by a third party (e.g. Tom as hut point keeper), while on the other hand ensuring that completely different versions of the ledger do not arise? The basic idea for this is the so-called proof of work.",
   "conceptPowTitle": "📖 Concept: The idea of proof of work",
   "conceptPow": {"markdown": "If there are several different versions of the ledger, then the ledger that contains the most work (computing power) is valid. Proof of work provides a mechanism to prove that a ledger contains a lot of work or computing power.\n\nThe goal of this section is to understand how this works and what exactly is meant by work or computing power."},

@@ -35,6 +35,21 @@ case class BeCurrentInstance(owner: BeReference.OfClass) extends BeObjectExpress
   }
 }
 
+/** The object whose method or constructor runs, seen as an object of its class's `superclass`: the receiver of a method or
+  * constructor of the superclass, which runs also where the object's own class defines another (`super`).
+  */
+case class BeSuperInstance(superclass: BeReference.OfClass) extends BeObjectExpression {
+  protected def roleChildren = Seq.empty
+
+  protected def replace(children: Map[BeChildRole, BeExpression]) = this
+
+  override lazy val staticInformationExpression: BeExpressionStaticInformation = new BeExpressionStaticInformation {
+    override def staticType: BeDataType = BeDataType.ClassType(superclass.name)
+
+    override def hasSideEffects: Boolean = false
+  }
+}
+
 /** The class `owner` itself, as the receiver of its static attributes (`Main.count`). */
 case class BeClassReference(owner: BeReference.OfClass) extends BeObjectExpression {
   protected def roleChildren = Seq.empty
