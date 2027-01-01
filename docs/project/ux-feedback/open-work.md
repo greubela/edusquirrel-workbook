@@ -60,8 +60,7 @@ session with Andre before it is built or changed.
 
 | To-do | Effort |
 | --- | --- |
-| **Cluster editor** (face recognition workbook, p. 7): learners mark groups of points in a scatter plot. Own design session. | larger |
-| **Step simulator for k-NN and k-means** (face recognition workbook, chapters 5 and 6, and 8.3 of the original): run the algorithms step by step, including k-NN on the real LFW face vectors, which needs the data and vector maths in the browser. Own design session. | larger |
+| **Step simulator for k-means** (face recognition workbook, chapter 6): replay the algorithm step by step as content, as `NeighbourSteps` does for k-nearest neighbours. | medium |
 | **Gradable format of the k-NN programming task** (face recognition workbook, chapter 7): the native edition stores points and labels in two parallel lists and gives the sorting, because the Python reader supports neither mixed lists nor lambdas. Review the expected solution's structure by hand with Andre; larger changes may be needed for a sensible, gradable format. | medium |
 
 ### Interactions that fit the task

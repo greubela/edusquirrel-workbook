@@ -2,6 +2,7 @@ package it.evadid.workbook.elements
 
 import it.evadid.workbook.abstractions.ElementId
 
+import it.evadid.workbook.interactions.clustering.NearestNeighbours
 import it.evadid.workbook.interactions.programming.ExerciseDataView
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.vm.state.ProgrammingState
@@ -98,6 +99,8 @@ enum ContentView derives ReadWriter {
     * grader whose start world `start` is.
     */
   @key("WorldSteps") case WorldSteps(program: ProgramSource, start: WorldSource)
+  /** How k-nearest neighbours assigns the new point of `example` for each k, one further neighbour per step. */
+  @key("NeighbourSteps") case NeighbourSteps(example: NearestNeighbours)
 
   /** The programs the view shows or runs, directly or through what they draw. */
   def programs: Seq[ProgramSource] = this match {
@@ -108,7 +111,7 @@ enum ContentView derives ReadWriter {
     case Console(program) => Seq(program)
     case Data(program, _) => Seq(program)
     case DataSteps(program, _) => Seq(program)
-    case World(_) => Nil
+    case World(_) | NeighbourSteps(_) => Nil
     case WorldSteps(program, _) => Seq(program)
   }
 
@@ -117,7 +120,7 @@ enum ContentView derives ReadWriter {
     case Drawing(source, _) => ContentView.programsOf(source)
     case Comparison(actual, target) => actual +: ContentView.programsOf(target)
     case Steps(program, _) => Seq(program)
-    case Program(_) | Console(_) | Data(_, _) | DataSteps(_, _) | World(_) | WorldSteps(_, _) => Nil
+    case Program(_) | Console(_) | Data(_, _) | DataSteps(_, _) | World(_) | WorldSteps(_, _) | NeighbourSteps(_) => Nil
   }
 
   /** This view of `answer` where it shows the own answer, e.g. of an answer of the history ([[ProgramSource.answeredBy]]). */
@@ -131,6 +134,7 @@ enum ContentView derives ReadWriter {
     case DataSteps(program, view) => DataSteps(program.answeredBy(answer), view)
     case World(source) => World(source)
     case WorldSteps(program, start) => WorldSteps(program.answeredBy(answer), start)
+    case NeighbourSteps(example) => NeighbourSteps(example)
   }
 
   /** The drawings the view shows. */
@@ -138,7 +142,7 @@ enum ContentView derives ReadWriter {
     case Drawing(source, _) => Seq(source)
     case Comparison(_, target) => Seq(target)
     case Steps(_, frame) => frame.toSeq
-    case Program(_) | Console(_) | Data(_, _) | DataSteps(_, _) | World(_) | WorldSteps(_, _) => Nil
+    case Program(_) | Console(_) | Data(_, _) | DataSteps(_, _) | World(_) | WorldSteps(_, _) | NeighbourSteps(_) => Nil
   }
 
   /** The recreate-world graders the view shows, by exercise and test ID. */

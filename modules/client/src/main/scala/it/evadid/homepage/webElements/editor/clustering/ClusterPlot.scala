@@ -1,7 +1,7 @@
 package it.evadid.homepage.webElements.editor.clustering
 
 import com.raquo.laminar.api.L.*
-import it.evadid.core.datastructures.geometry.{ConvexHull, Point}
+import it.evadid.core.datastructures.geometry.Point
 import it.evadid.core.datastructures.number.DecimalText
 import it.evadid.homepage.webElements.basic.{CssColors, DrawingPointer}
 import it.evadid.workbook.interactions.clustering.{CenterClustering, ClusterData, ClusterView, Clustering, DistanceRule}
@@ -56,10 +56,9 @@ object ClusterPlot {
       child <-- display.map(_.regions).distinct.combineWith(clustering).map((on, found) =>
         found.filter(_.centers.nonEmpty && withCenters && on).fold(svg.g())(c => regionImage(c.centers, view, distance))),
       svg.g(children <-- display.map(_.hulls).distinct.combineWith(clustering).map((on, found) => found.filter(_ => on).toSeq.flatMap(
-        _.members(data.points).zipWithIndex.map((members, i) => svg.polygon(svg.cls := s"cluster-plot__hull cluster-color-$i",
-          svg.points := ConvexHull.of(members).map(p => s"${view.x(p.x)},${view.y(p.y)}").mkString(" ")))))),
+        _.members(data.points).zipWithIndex.map((members, i) => PointFigure.hull(members.map(p => Point(view.x(p.x), view.y(p.y))), i))))),
       svg.g(data.points.zipWithIndex.map((p, i) => svg.circle(
-        svg.cls <-- clusters.map(all => s"cluster-plot__point ${all(i).fold("cluster-plot__point--none")(c => s"cluster-color-$c")}"),
+        svg.cls <-- clusters.map(all => PointFigure.pointClass(all(i))),
         svg.cx := view.x(p.x).toString, svg.cy := view.y(p.y).toString, svg.r := "3.5"))),
       svg.g(children <-- clustering.map(_.filter(_ => withCenters).toSeq.flatMap(
         _.centers.zipWithIndex.map((p, i) => center(view.x(p.x), view.y(p.y), i))))))
@@ -82,7 +81,7 @@ object ClusterPlot {
     vertical ++ horizontal ++ ticks ++ names
   }
 
-  private def center(x: Double, y: Double, index: Int): SvgElement = svg.g(svg.cls := s"cluster-plot__center cluster-color-$index",
+  private def center(x: Double, y: Double, index: Int): SvgElement = svg.g(svg.cls := s"cluster-plot__center ${PointFigure.colorClass(index)}",
     svg.circle(svg.cx := x.toString, svg.cy := y.toString, svg.r := "10"),
     svg.path(svg.d := s"M${x - 4.5} ${y - 4.5}L${x + 4.5} ${y + 4.5}M${x - 4.5} ${y + 4.5}L${x + 4.5} ${y - 4.5}"))
 

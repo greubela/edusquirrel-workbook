@@ -41,3 +41,25 @@
 .cluster-curve__tick { fill: var(--color-text-secondary); font-size: var(--font-size-sm); }
 .cluster-dendrogram { display: block; width: 100%; height: auto; }
 .cluster-dendrogram__branch { fill: none; stroke: var(--cluster-color, var(--color-text-secondary)); stroke-width: 1px; }
+/* A figure of a few large points (PointFigure), shared by the task that groups points and the steps of k-nearest neighbours. */
+.point-figure { display: block; width: min(100%, 60vh * var(--point-figure-ratio)); height: auto; margin-inline: auto; overflow: hidden; }
+.point-figure .cluster-plot__point { stroke-width: 1.5px; }
+.point-figure .cluster-plot__hull { fill-opacity: 1; stroke-width: 44px; stroke-linecap: round; opacity: 0.22; }
+.point-figure__reach { fill: var(--color-surface-muted); stroke: var(--color-text-secondary); stroke-width: 1.5px; stroke-dasharray: 6 5; }
+.point-figure__link { stroke: var(--color-text-secondary); stroke-width: 1.5px; }
+.point-figure__new { fill: var(--color-text-primary); stroke: var(--cluster-color, var(--color-text-primary)); stroke-width: 6px; }
+.point-figure__number { fill: var(--color-text-inverse); font-size: var(--font-size-sm); font-weight: var(--font-weight-bold); text-anchor: middle; dominant-baseline: central; }
+/* Colouring the groups of points (PointGroupsRenderer). */
+.point-groups .content-frame__content { display: flex; flex-direction: column; gap: var(--space-md); }
+.point-groups .point-figure { user-select: none; }
+.point-groups .cluster-plot__point { cursor: pointer; touch-action: none; outline: none; }
+.point-groups .cluster-plot__point:is(:hover, :focus-visible) { stroke-width: 4px; }
+.point-groups__controls { align-self: stretch; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-lg); }
+.point-groups__count { display: flex; align-items: center; gap: var(--space-sm); }
+.point-groups__count .number-spinner { flex: none; }
+.point-groups__count input { width: 4em; padding: var(--space-xs) var(--space-sm); border: var(--interaction-border); border-radius: var(--radius-sm); background: var(--color-surface-base); }
+.point-groups__colors { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+.point-groups__color:is(*, :hover, :focus):not(:disabled) { display: inline-flex; align-items: center; padding: var(--space-xs) var(--space-sm); border: 1px solid var(--color-button-border); border-radius: var(--radius-sm); background: var(--color-surface-base); color: var(--color-text-primary); cursor: pointer; }
+.point-groups__color[aria-pressed="true"]:not(:disabled) { background: var(--color-background-colored); border-color: var(--color-accent-strong); }
+.point-groups__color:focus-visible:not(:disabled) { box-shadow: var(--shadow-focus); }
+.point-groups__hint { margin: 0; color: var(--color-text-secondary); font-size: var(--font-size-sm); }

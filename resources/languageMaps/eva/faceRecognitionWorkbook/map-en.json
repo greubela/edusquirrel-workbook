@@ -60,7 +60,7 @@
   },
   "s3CountTitle": "Recognizing people",
   "s3Count": {
-    "markdown": "**Think about** which areas of the figure belong to different people, and **answer** the question: “How many different people do the faces (points) belong to?”"
+    "markdown": "**Mark** in colour the areas that belong to different people, and **answer** with the number of groups the question: “How many different people do the faces (points) belong to?”"
   },
   "s3NewPoint": {
     "markdown": "Now we have a new point (black) that is to be assigned to one of these clusters (groups)."
@@ -137,15 +137,16 @@
   "tie": "tie",
   "notUnique": "not unique",
   "s5UniqueTitle": "Choosing k",
+  "s5Steps": "Neighbours step by step",
   "s5Unique": {
-    "markdown": "What did you notice about the choice of a value for k and whether the assignment is unique? **Describe** your thoughts briefly."
+    "markdown": "**Try out** different values for k in the picture. What do you notice about the choice of a value for k and whether the assignment is unique? **Describe** your thoughts briefly."
   },
   "s5TieTitle": "Tie",
   "s5Tie": {
     "markdown": "Besides choosing the value of k, we as developers also have to decide what to do when there are several most frequent colours. **Design** one or more proposals for how an assignment can still be made, and **justify** them briefly."
   },
   "s5Outlook": {
-    "markdown": "Here, the k-nearest-neighbours algorithm worked correctly in about 9 out of 10 cases. There are also more complicated methods, for example based on deep learning. They work better, but because of the variation in face pictures, possible data bias and the similarity of faces, no method always works perfectly. In addition, the success of these methods is limited by the many requirements a face database has to meet for a correct assignment to be possible at all."
+    "markdown": "Suppose the k-nearest-neighbours algorithm assigns faces correctly in about 9 out of 10 cases. Then about every tenth assignment is still wrong. There are also more complicated methods, for example based on deep learning. They work better, but because of the variation in face pictures, possible data bias and the similarity of faces, no method always works perfectly. In addition, the success of these methods is limited by the many requirements a face database has to meet for a correct assignment to be possible at all."
   },
   "s6Title": "Clustering",
   "s6Intro": {
@@ -231,6 +232,17 @@
   "s8MoreTitle": "More sources of error (extra task)",
   "s8More": {
     "markdown": "You can do this task now or later. **Name** some further properties of faces or of how pictures are taken that could make creating a value vector go wrong."
+  },
+  "s8AssignTitle": "Assigning real faces",
+  "s8AssignLead": {
+    "markdown": "The database holds the value vectors of up to 40 pictures of each of the eight people. One further picture of each person, which is not in the database, is assigned to a person with the k-nearest-neighbours algorithm. The table shows how many of the eight pictures were assigned correctly."
+  },
+  "s8AssignTable": {
+    "markdown": "| k | assigned correctly |\n| --- | --- |\n| 1 | 2 of 8 |\n| 3 | 3 of 8 |\n| 5 | 3 of 8 |\n| 9 | 4 of 8 |\n| 15 | 5 of 8 |\n| 25 | 4 of 8 |\n| 50 | 3 of 8 |\n| 100 | 1 of 8 |\n| 300 | 2 of 8 |"
+  },
+  "s8ObserveTitle": "Observations about k",
+  "s8Observe": {
+    "markdown": "**Describe** what you can observe for different values of k. How well does the algorithm work?\n\nLook at which values of k the algorithm works very well or badly for."
   },
   "s9Title": "Reflecting on society",
   "s9Uses": {

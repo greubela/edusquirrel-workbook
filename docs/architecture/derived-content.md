@@ -23,6 +23,7 @@ or sorting item, a choice option, a programming exercise's line or Eva's side pa
 | `DataSteps(program, view)` | how the program changes the number list of the view's call, one list operation per step |
 | `World(source)` | a robot world |
 | `WorldSteps(program, start)` | how the program changes the start world, one robot command per step, ending with its grader's verdict |
+| `NeighbourSteps(example)` | how k-nearest neighbours assigns a new point, one further neighbour per step; the example's points are in the workbook, so it has no source |
 
 Rules:
 
