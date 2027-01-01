@@ -952,9 +952,11 @@ dialog {
     border-color: var(--progress-color);
 }
 
-/* The preview only shows: the card takes every click. It keeps its place until it is drawn. */
+/* The preview only shows: the card takes every click. It keeps its place until it is drawn, and away from the visible
+   area the browser skips painting it: hundreds of drawings would slow down every frame. */
 .exercise-selection__preview {
     aspect-ratio: 1;
+    content-visibility: auto;
     padding: var(--space-xs);
     pointer-events: none;
 }
