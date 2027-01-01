@@ -12,18 +12,19 @@ class SnapRuntimeCompatibilitySpec extends FunSuite {
     val ide = js.Dynamic.literal(name = "test IDE")
     val remix = js.Dynamic.literal(id = 123)
     val result = js.Dynamic.literal(ok = true)
-    val original: js.ThisFunction3[js.Dynamic, js.Dynamic, js.Any, js.Any, js.Any] =
-      (self: js.Dynamic, _: js.Dynamic, actualIde: js.Any, actualRemix: js.Any) => {
+    val original: js.ThisFunction4[js.Dynamic, js.Dynamic, js.Any, js.Any, js.Any, js.Any] =
+      (self: js.Dynamic, _: js.Dynamic, actualIde: js.Any, actualRemix: js.Any, actualKeepRoles: js.Any) => {
         assert(self == serializer)
         assert(actualIde == ide)
         assert(actualRemix == remix)
+        assertEquals(actualKeepRoles, true: js.Any)
         calls.update(_ + 1)
         result
       }
     val prototype = js.Dynamic.literal(loadProjectModel = original)
 
     def invoke(xml: js.Dynamic): js.Dynamic =
-      prototype.loadProjectModel.call(serializer, xml, ide, remix)
+      prototype.loadProjectModel.call(serializer, xml, ide, remix, true)
   }
 
   test("foreign application headers use the active serializer while preserving receiver, arguments and result") {

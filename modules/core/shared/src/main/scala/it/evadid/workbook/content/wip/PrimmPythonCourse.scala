@@ -215,7 +215,7 @@ object PrimmPythonCourse {
         PrimmTask(description = true, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Number(24), phrasing = false, hints = 3),
           PrimmSubtask(PrimmAnswer.Table(Seq(PrimmAnswer.printedList(28, 32, 26), PrimmAnswer.printedList(24, 30, 28, 18, 32, 26),
-            PrimmAnswer.printedList(24, 30, 28, 18, 26), List(AcceptedAnswer.Number(29)), PrimmAnswer.printedList(24, 30, 28, 18, 26)).map(Seq(_))),
+            PrimmAnswer.printedList(24, 30, 28, 18, 26), AcceptedAnswer.spellings("29"), PrimmAnswer.printedList(24, 30, 28, 18, 26)).map(Seq(_))),
             phrasing = false, hints = 1))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Instruction(runsProgram = true), phrasing = false, hints = 0),

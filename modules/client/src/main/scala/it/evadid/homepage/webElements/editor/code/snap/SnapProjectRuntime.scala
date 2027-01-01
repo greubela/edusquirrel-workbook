@@ -79,8 +79,8 @@ private[snap] object SnapProjectRuntime:
     * table, so a fresh IDE needs no [[restorePrimitiveBlockDictionary]] before it opens a project).
     */
 
-  /** A new IDE opened in `world`, with the options every embedded editor shares (no user settings, autofill, cloud or
-    * exit warning; the page title stays) plus `options`, which may add or override some. */
+  /** A new IDE opened in `world`, with the options every embedded editor shares (no user settings, autofill, cloud,
+    * exit warning or zooming with shift; the page title stays) plus `options`, which may add or override some. */
   def openEditorIn(world: WorldMorph, options: js.Object = js.Dynamic.literal()): IDEMorph =
     installPrimitiveTableAdditions()
     SnapEditorPanes.install()
@@ -88,6 +88,7 @@ private[snap] object SnapProjectRuntime:
       noUserSettings = true,
       noAutoFill = true,
       noCloud = true,
+      hideSettings = true,
       noExitWarning = true,
       preserveTitle = true
     )

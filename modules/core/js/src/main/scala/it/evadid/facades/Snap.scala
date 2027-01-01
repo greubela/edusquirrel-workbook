@@ -288,30 +288,14 @@ object Snap {
     val serializer = js.Dynamic.global.globalThis.selectDynamic("SnapSerializer")
     require(js.typeOf(serializer) == "function", "SnapSerializer is unavailable after runtime loading")
     patchSerializer(serializer.selectDynamic("prototype"))
-    withoutCloud()
-  }
-
-  /** Embedded editors have no Snap cloud. The IDE's `noCloud` setting acts only after `openIn` has started a login
-    * request, so every new cloud client starts disabled.
-    */
-  private def withoutCloud(): Unit = {
-    val cloud = js.Dynamic.global.globalThis.selectDynamic("Cloud")
-    if js.typeOf(cloud) == "function" then
-      SnapPrototypePatch.wrap(cloud.selectDynamic("prototype"), "init", "disabled") { original =>
-        val disabled: js.ThisFunction0[js.Dynamic, Unit] = client => {
-          original.applyDynamic("call")(client)
-          client.applyDynamic("disable")()
-        }
-        disabled
-      }
   }
 
   /** Projects from other applications load under this application's name, so Snap does not reject them. */
   private[evadid] def patchSerializer(prototype: js.Dynamic): Unit = {
     require(js.typeOf(prototype.selectDynamic("loadProjectModel")) == "function", "SnapSerializer.loadProjectModel is unavailable")
     SnapPrototypePatch.wrap(prototype, "loadProjectModel", AppNameKey) { original =>
-      val patched: js.ThisFunction3[js.Dynamic, js.Dynamic, js.Any, js.Any, js.Any] =
-        (serializer: js.Dynamic, xml: js.Dynamic, ide: js.Any, remixId: js.Any) => {
+      val patched: js.ThisFunction4[js.Dynamic, js.Dynamic, js.Any, js.Any, js.Any, js.Any] =
+        (serializer: js.Dynamic, xml: js.Dynamic, ide: js.Any, remixId: js.Any, keepRoles: js.Any) => {
           val attributes: js.Dynamic = if xml == null || js.isUndefined(xml) then null
           else xml.selectDynamic("attributes")
           val sourceApp = if attributes == null || js.isUndefined(attributes) then js.undefined
@@ -325,7 +309,7 @@ object Snap {
             if sourceName.nonEmpty && targetName.nonEmpty && sourceName != targetName then
               attributes.updateDynamic("app")(target)
           }
-          original.applyDynamic("call")(serializer, xml, ide, remixId)
+          original.applyDynamic("call")(serializer, xml, ide, remixId, keepRoles)
         }
       patched
     }
