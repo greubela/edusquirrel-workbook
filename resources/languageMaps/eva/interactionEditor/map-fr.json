@@ -739,7 +739,7 @@
   "Message-LibrariesLost": {"template": "Du code source simple ne peut pas garder les bibliothèques du programme : _."},
   "Message-LibraryClassConflict": {"template": "La classe _ entre en conflit avec la bibliothèque _ utilisée par ce programme ; renomme la classe du programme."},
   "Message-LoopVariableKept": {"template": "La variable de boucle de Java n’existe que dans sa boucle : _, aussi utilisée en dehors, est affectée depuis le compteur _ à chaque passage."},
-  "Message-ModulesNotApart": "Les modules ne peuvent pas être réécrits un par un, car un renommage ne les relierait plus.",
+  "Message-ModulesNotApart": "Les modules ne peuvent pas être réécrits un par un sans changer le comportement du programme.",
   "Message-ModulesClash": {"template": "Plusieurs modules définissent _ ; renomme-les avant de fusionner les modules."},
   "Message-ModulesMergedInto": {"template": "_ est fusionné dans _ par l’écrivain _."},
   "Message-ModulesWrittenAs": {"template": "_ est écrit comme _ par l’écrivain _."},
