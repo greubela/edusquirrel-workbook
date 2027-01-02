@@ -263,7 +263,7 @@ class SnapCodeEditorSyncSpec extends EditorDomSuite {
       val mounted = render(container, snapPreview(state, impl).getDomElement())
       val canvas = container.querySelector("canvas")
       val invalid = ProgrammingState.fromRaw("public class Drawing {\r\n\t", Java)
-      settle().flatMap { _ =>
+      pollUntil(impl.previewed.nonEmpty, "the first preview draws on its turn").flatMap { _ =>
           state.set(invalid)
           assertEquals(container.querySelector("canvas"), null)
           assert(container.textContent.contains("Preview unavailable for this draft."))

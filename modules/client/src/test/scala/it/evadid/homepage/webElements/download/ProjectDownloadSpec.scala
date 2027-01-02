@@ -159,10 +159,38 @@ class ProjectDownloadSpec extends EditorDomSuite {
     assertEquals(recorder.saved, Vector.empty)
   }
 
+  test("in its own language a program with a syntax error is not saved, one that only has no shared form is saved as written") {
+    val recorder = Recorder()
+
+    def saved(text: String, language: ProgrammingLanguage) = {
+      val state = ProgrammingState.fromRaw(text, language)
+      val errors = ProgrammingStateConverter.conversionAnalysis(state, Seq(language)).unreadable
+      val result = ProjectDownload.download(state, language, "x", recorder)
+      assertEquals(result.left.toOption, errors.headOption.map(_.message), s"$text: the analysis tells beforehand what the download does")
+      result.isRight
+    }
+
+    Seq("for i in range(3)\n    print(i)\n" -> Python, "x = (1\nprint(x)\n" -> Python, "x = \"\"\"offen\nprint(x)\n" -> Python, "print('a\n" -> Python,
+      "class Main {\n  static void main(String[] args) {\n    int y = = 3;\n  }\n}" -> Java,
+      "class Main {\n  static void main(String[] args) {\n    int y = 3;\n  }\n" -> Java,
+      "class Main {\n  static void main(String[] args) {\n    /* offen\n  }\n}" -> Java, "}}}" -> Java,
+      "void setup() {\n  int x = = 1;\n}\n\nvoid loop() {\n}\n" -> ArduinoC)
+      .foreach((text, language) => assert(!saved(text, language), text))
+    assertEquals(recorder.saved, Vector.empty)
+    Seq("class A:\n    pass\n\n\nclass B(A):\n    pass\n" -> Python, "xs = [x * x for x in range(5)]\nprint(xs)\n" -> Python,
+      "try:\n    print(1)\nexcept ValueError:\n    pass\n" -> Python, "with open('a') as f:\n    print(f.read())\n" -> Python,
+      "@staticmethod\ndef f(*args, **kw):\n    yield from args\n" -> Python, "a, *b = 1, 2, 3\nprint(f'{a}', b[::2], not a, a if b else 0)\n" -> Python,
+      "def f(x):\n    global y\n    y = lambda: x\n    assert x, 'n'\n    del x\n" -> Python, "match 1:\n    case 1:\n        print(1)\n" -> Python,
+      "async def f():\n    await g()\n" -> Python, "if (n := 3) > 2: print(n)\n" -> Python, "for i, x in enumerate([1]):\n    print(i, x)\nelse:\n    pass\n" -> Python,
+      "class A { }\nclass B extends A { }" -> Java, "interface I { int f(); }\nenum E { A, B }\nclass M<T> { Runnable r = () -> { }; }" -> Java,
+      "int *p;\nvoid setup() {\n  p = 0;\n}\n\nvoid loop() {\n}\n" -> ArduinoC)
+      .foreach((text, language) => assert(saved(text, language), text))
+  }
+
   test("the buttons show why nothing was saved, in the page's language, until the program changes") {
     val recorder = Recorder()
     val human = Var[HumanLanguage](German)
-    val state = Var[ProgrammingState](ProgrammingState.fromRaw("}}}", Java))
+    val state = Var[ProgrammingState](ProgrammingState.fromRaw("import java.util.List;", Java))
     val close = mount(buttons(state.signal, Seq(Java), recorder, human.signal.map(InteractionEditorTexts.messagesIn)))
     try {
       val alert = dom.document.querySelector(".project-downloads [role=alert]").asInstanceOf[dom.html.Element]
