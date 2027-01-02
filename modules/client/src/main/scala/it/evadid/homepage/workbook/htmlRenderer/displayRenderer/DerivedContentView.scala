@@ -196,8 +196,8 @@ object DerivedContentView {
       }
       case StepSource.World(_, start) => sources.start(start).map { (world, run) =>
         val latest = sources.runs(program).latest(program.state, run)
-        StepsView(fullInfo, latest, latest.map(result => StepSequence.World.of(result.value, world)),
-          status, source.opensAtEnd).getDomElement()
+        StepsView(fullInfo, latest, latest.map(result => StepSequence.World.of(result.value, world)), status, source.opensAtEnd,
+          failed = InteractionEditorLabel.RobotWorld("Stopped"), limit = InteractionEditorLabel.RobotWorld("Limit")).getDomElement()
       }
     }
   }

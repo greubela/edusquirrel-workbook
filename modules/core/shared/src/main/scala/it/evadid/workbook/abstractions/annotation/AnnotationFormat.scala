@@ -1,7 +1,6 @@
 package it.evadid.workbook.abstractions.annotation
 
 import it.evadid.vm.execution.{ProgramEngine, ProgramRunRecord, ProgramRunRequest}
-import it.evadid.workbook.abstractions.ExecutionContextInformation
 import it.evadid.vm.execution.unittest.{ProgramTest, ProgramTestRun}
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.interactions.evacuation.{EvacuationExperiment, EvacuationFlowAnnotator, EvacuationFlowResult, EvacuationFlowScenario, EvacuationMeasurement, EvacuationRun}
