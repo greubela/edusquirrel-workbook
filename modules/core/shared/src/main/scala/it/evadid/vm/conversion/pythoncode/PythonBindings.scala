@@ -97,34 +97,50 @@ private[conversion] object PythonBindings {
     case other => withHidden(children(other), hidden ++ local(other))
   }))
 
-  /** The names `nodes` use before they bind them, one node run after the other; what a function uses counts where it is
-    * defined.
+  /** The names `nodes` may use before they bind them, those they mention in the parts kept as text included; `text` is
+    * their module's source. What a function uses counts where it is defined, and a name that only some of the ways
+    * through a statement bind is not bound after it.
     */
-  def usedFirst[P](nodes: Seq[Node[P]]): Set[String] = {
-    val events = nodes.flatMap(uses)
-    events.groupBy(_._1).collect { case (name, Seq((_, true), _*)) => name }.toSet
-  }
+  def usedFirst[P](text: String, nodes: Seq[Node[P]]): Set[String] = nodes.foldLeft(Names())(_.after(text, _)).used
 
-  /** The names `node` uses (`true`) and binds in the scope it stands in, in the order they happen. */
-  private def uses[P](node: Node[P]): Seq[(String, Boolean)] = {
-    val bound = written(node).toSet
-    val binds = defined(node).map(_ -> false)
+  /** The names `used` before they were `bound`, as far as the nodes run so far tell; the names written as `targets` are no
+    * use.
+    */
+  private final case class Names(used: Set[String] = Set.empty, bound: Set[String] = Set.empty, targets: Set[PythonName[?]] = Set.empty) {
+    private def using(names: Iterable[String]): Names = copy(used = used ++ (names.toSet -- bound))
 
-    def used(nodes: Seq[Node[P]]): Seq[(String, Boolean)] = nodes.flatMap {
-      case name: PythonName[?] if bound(name) => Nil
-      case other if bound.nonEmpty && other.isInstanceOf[PythonExpression[?]] => free(Seq(other), Set.empty).collect { case (name, _) if !bound(name) => name.name -> true }
-      case other => uses(other)
-    }
+    private def binding(names: Iterable[String]): Names = copy(bound = bound ++ names)
 
-    node match {
-      case PythonName(_, name) => Seq(name -> true)
+    def after[P](text: String, node: Node[P]): Names = node match {
+      case name: PythonName[?] => if targets(name) then this else using(Seq(name.name))
       case _: PythonFunctionDef[?] | _: PythonClassDef[?] | _: PythonLambda[?] | _: PythonComprehension[?] =>
-        free(Seq(node), Set.empty).map((name, _) => name.name -> true) ++ binds
-      case other if binds.nonEmpty =>
-        val (blocks, before) = children(other).partition(_.isInstanceOf[PythonBlock[?]])
-        used(before) ++ binds ++ used(blocks)
-      case other => used(children(other))
+        using(free(Seq(node), Set.empty).map(_._1.name) ++ withHidden(Seq(node), Set.empty).flatMap((part, hidden) =>
+          PythonKeptText.names(text, part).filterNot(hidden))).binding(defined(node))
+      case branch: PythonMatchCase[P @unchecked] =>
+        (branch.guard.toSeq :+ branch.body).foldLeft(inTargets(text, node, Seq(branch.pattern)).binding(defined(node)))(_.after(text, _))
+      case _ =>
+        val (ways, before) = children(node).partition {
+          case _: PythonBlock[?] | _: PythonExceptHandler[?] | _: PythonMatchCase[?] => true
+          case _ => false
+        }
+        val start = inTargets(text, node, before).using(PythonKeptText.names(text, node))
+        val inside = start.binding(defined(node) ++ names(node).map(_._1))
+        val ends = ways.map {
+          case block: PythonBlock[P] => block.statements.foldLeft(inside)(_.after(text, _))
+          case other => inside.after(text, other)
+        }
+        inside.copy(used = inside.used ++ ends.flatMap(_.used), bound = node match {
+          // Without a value the loop binds nothing.
+          case _: PythonFor[?] => start.bound
+          case _: PythonWith[?] => ends.foldLeft(inside.bound)(_ ++ _.bound)
+          case PythonIf(_, _, _, Some(_)) => ends.map(_.bound).reduce(_ intersect _)
+          case _ => inside.bound
+        })
     }
+
+    /** After `parts` of `node`, whose names may be its targets. */
+    private def inTargets[P](text: String, node: Node[P], parts: Seq[Node[P]]): Names =
+      parts.foldLeft(copy(targets = targets ++ written(node)))(_.after(text, _)).copy(targets = targets)
   }
 
   /** The names `nodes` declare `global` in the scope they stand in. */

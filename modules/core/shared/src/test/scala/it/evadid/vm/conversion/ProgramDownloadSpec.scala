@@ -122,8 +122,11 @@ class ProgramDownloadSpec extends FunSuite {
       // The imported name is used before the program gives it its own value, or is one only then.
       "from math import pi\npi  =  round(pi, 2)\n" -> Seq("from math import pi\npi  =  round(pi, 2)"),
       "from random import *\nrandom  =  random()\n" -> Seq("from random import *\nrandom  =  random()"),
+      "from math import *\nprint(  f\"{e:.2f}\")\ne = 3\n" -> Seq("from math import *\nprint(  f\"{e:.2f}\")"),
+      "from math import *\nx = 0\nif x > 0:\n    e  =  1\nprint(e)\n" -> Seq("from math import *\nx = 0\nif x > 0:\n    e  =  1"),
+      "from math import *\nx = 0\nif x > 0:\n    e = 1\nelse:\n    e = 2\nprint(e, sqrt(4))\n" -> Seq("import math\n", "print(e, math.sqrt(4))"),
       "from turtle import *\nfor i in range(4):\n    color = \"red\"\n    pencolor(color)\n" -> Seq("import turtle\n", "turtle.color(color)"),
-      "from math import *\nmatch [1, 2]:\n    case [e, f]:\n        print(e, sin(f))\n" -> Seq("import math\n", "case [e, f]:", "print(e, math.sin(f))"),
+      "from math import *\nmatch [1, 2]:\n    case [e, f] if e < f:\n        print(e, sin(f))\n" -> Seq("import math\n", "case [e, f] if e < f:", "print(e, math.sin(f))"),
       // A type hint names its class.
       "from turtle import Turtle\ndef los(t: Turtle):\n    t.forward(  3)\n" -> Seq("from turtle import Turtle\ndef los(t: Turtle):\n    t.forward(  3)"),
       // The program's own variable hides the module, and a function's import is no longer the module's.
