@@ -198,6 +198,10 @@ private[conversion] object PrivateMembersOfNestedClassesOpened extends JavaTreeP
     }
   }
 
+  /** Whether `own`, a member of a deriving class, would override `member` or hide it once it is open. */
+  private def redeclares(own: JavaAstElement[Normalized], member: JavaAstElement[Normalized]): Boolean =
+    nameOf(own) == nameOf(member) && own.isInstanceOf[JavaMethodDef[?]] == member.isInstanceOf[JavaMethodDef[?]]
+
   /** The members opened in the outermost class `outermost`, by where they stand. */
   private def opened(outermost: Owner): Vector[Origin] = {
     val classes = outermost +: nested(outermost)
@@ -207,7 +211,7 @@ private[conversion] object PrivateMembersOfNestedClassesOpened extends JavaTreeP
       others = classes.filterNot(_ eq owner)
       deriving = others.filter(other => Lineage.of(other, _.name, _.superclass.flatMap(byName.get).toSeq).contains(owner))
       member <- owner.members if modifiersOf(member).contains(JavaModifier.Private)
-      if others.exists(uses(_, owner, member)) && !deriving.exists(_.members.exists(nameOf(_) == nameOf(member)))
+      if others.exists(uses(_, owner, member)) && !deriving.exists(_.members.exists(redeclares(_, member)))
     } yield member.origin
   }
 

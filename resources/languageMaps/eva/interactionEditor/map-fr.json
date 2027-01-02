@@ -348,7 +348,7 @@
   "Message-ReasonSpecialMethods": "Les méthodes spéciales comme __str__ ou __eq__ n'ont pas de sens commun ; seule __init__ est prise en charge.",
   "Message-ReasonObjectMethods": "Redéfinir toString, equals ou hashCode n'a pas de sens commun.",
   "Message-ReasonConstructorSelf": "Le constructeur __init__ a besoin de self comme premier paramètre.",
-  "Message-ReasonPythonClassBody": "Le corps d'une classe ne prend en charge que des méthodes et des attributs, sans décorateurs autres que @staticmethod.",
+  "Message-ReasonPythonClassBody": "Le corps d'une classe ne prend en charge que des méthodes et des attributs, sans décorateurs autres que @staticmethod et @abstractmethod.",
   "Message-ReasonJavaClassBody": "Le corps d'une classe ne prend en charge que des attributs, des constructeurs et des méthodes.",
   "Message-ReasonClassMember": "Ce type de membre de classe n'a pas de forme commune.",
   "Message-ReasonAbstractMethodOpen": {"template": "_ a la méthode abstraite _, mais n'est pas abstraite elle-même."},

@@ -108,6 +108,12 @@ class PrivateMembersSpec extends FunSuite {
     assertEquals(unsupported(derived("__name"), Python), Nil)
   }
 
+  test("Java: an attribute and a method of one name need different visibilities, as Python has one place for both") {
+    assertEquals(unsupported("class A { int size = 1; int size() { return size; } }", Java).map(_._2), Seq(MembersSpelledAlike("A", "size", "size()")))
+    assertEquals(unsupported("class A { int size = 1; }\nclass B extends A { int size() { return 2; } }", Java).map(_._2), Seq(MembersSpelledAlike("B", "size", "size()")))
+    assertEquals(unsupported("class A { private int size = 1; int size() { return size; } }", Java), Nil)
+  }
+
   test("a message without a place of its own is at its statement, here the condition's if") {
     val source = "class Pet:\n    def __init__(self, name: str):\n        self.__name = name\n\npet = Pet(\"Mia\")\nprint(pet.__name)\nif pet.__name == \"Mia\":\n    pet.run()\n"
     val diagnostics = ProgramAnalysis.of(ProgrammingState.fromRaw(source, Python)).diagnostics

@@ -114,7 +114,7 @@ compare layout-free Normalized programs (`Pipelines.rawComparable`; `WritingRoun
 
 Every function, class and attribute is defined once in the tree; what uses it holds its signature, never its body.
 
-- **`BeDefineFunction`** is a `BeFunctionSignature` and a body. The signature's `kind` (`BeFunctionKind`) tells
+- **`BeDefineFunction`** is a `BeFunctionSignature` and, if it has code, a body. The signature's `kind` (`BeFunctionKind`) tells
   functions, operators, static and instance methods and constructors apart and names them; a constructor has its class's
   name. `BeFunctionCall` holds the signature, the arguments and, for an instance method or a constructor only, the
   receiver.
@@ -148,7 +148,8 @@ reader's and writer's.
 - `binding/Inheritance` decides which classes have a shared form, for every language. Unsupported, with the classes
   deriving from them: superclasses outside the program, several superclasses, interfaces, attributes declared again,
   methods named like an inherited one with other parameters, result or visibility (one overload of several may be
-  overridden), members the tree spells like an inherited one (`getName` and `get_name`), a later call of the superclass's
+  overridden), members the tree spells like an inherited one (`getName` and `get_name`), an attribute and a method of one
+  name and visibility (Python has one place for both), a later call of the superclass's
   constructor, and a missing one where that constructor takes values.
 - Private members are usable in the code of their class alone (`Lineage.mayUse`), whatever the object: binding refuses any
   other use (`UnsupportedReason.PrivateMember`), so the tree holds none and no writer or run checks it. Java lets the

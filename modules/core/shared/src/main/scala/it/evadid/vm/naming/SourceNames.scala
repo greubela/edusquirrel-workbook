@@ -33,7 +33,7 @@ object SourceNames {
     * `WritingPatternsSpec` checks that every call the writers spell this way is listed.
     */
   val libraryNames: Map[ProgrammingLanguage, Set[String]] = Map(
-    Python -> (Set("Any", "ClassVar", "abs", "bool", "chr", "date", "dict", "float", "input", "int", "len", "list", "math", "max", "min",
+    Python -> (Set("ABC", "Any", "ClassVar", "abs", "abstractmethod", "bool", "chr", "date", "dict", "float", "input", "int", "len", "list", "math", "max", "min",
       "ord", "pow", "print", "randint", "random", "range", "set", "sqrt", "str", "sys", "turtle") ++
       ErrorNames.classesOf(Python).keySet),
     Java -> (Set("ArrayList", "Arrays", "Boolean", "Character", "Collections", "Date", "Double", "HashMap", "HashSet", "Integer",

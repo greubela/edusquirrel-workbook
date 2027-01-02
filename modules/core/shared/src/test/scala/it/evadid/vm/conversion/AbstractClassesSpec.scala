@@ -92,6 +92,14 @@ class AbstractClassesSpec extends FunSuite {
     assertEquals(found(python, Python), Nil)
   }
 
+  test("a program's own class ABC is no mark of an abstract class, and Python's keeps its name") {
+    val own = "class ABC:\n    def f(self) -> int:\n        return 1\n\nclass A(ABC):\n    pass\n\nprint(A().f())\n"
+    assertEquals(reasons(own, Python), Nil)
+    assert(ProgrammingState.fromRaw(own, Python).toBeExpression.toJavaCode.contains("class A extends ABC {"))
+    val python = ProgrammingState.fromRaw("abstract class ABC { abstract int f(); }\nclass B extends ABC { int f() { return 1; } }", Java).toBeExpression.toPythonCode
+    assert(python.contains("class ABC_(ABC):") && python.contains("class B(ABC_):"), python)
+  }
+
   test("what no language runs as an abstract class is unsupported, with its reason") {
     val f = "    abstract void f();"
     Seq(
@@ -108,6 +116,7 @@ class AbstractClassesSpec extends FunSuite {
       s"class A:\n$g        pass\n" -> UnsupportedReason.AbstractMethodOpen("A", "f"),
       inPython(s"$g        print(1)\n") -> UnsupportedReason.AbstractMethodWithBody("f"),
       inPython("    @abstractmethod\n    def __init__(self):\n        pass\n") -> UnsupportedReason.AbstractNotOverridable("__init__"),
+      inPython("    @abstractmethod\n    def __f(self):\n        pass\n") -> UnsupportedReason.AbstractNotOverridable("__f"),
       inPython(s"$g        pass\n", "a = A()\n") -> UnsupportedReason.AbstractObject("A", "f"),
       inPython(s"$g        pass\n", "class B(A):\n    def f(self):\n        super().f()\n") -> UnsupportedReason.SuperMethodAbstract("f"),
       "class B:\n    pass\n\nclass A(B, C):\n    pass\n" -> UnsupportedReason.OneSuperclass
