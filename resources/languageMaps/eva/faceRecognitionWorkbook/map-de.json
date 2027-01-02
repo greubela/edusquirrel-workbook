@@ -154,6 +154,7 @@
   "s6Intro": {
     "markdown": "Damit wir das Gesicht von Max Mustermann erkennen können, benötigen wir eine Datenbank, welche bereits Bilder von Max Mustermann enthält, sonst ist diese Person uns vollkommen unbekannt. Die Frage ist: „Wie erstellen wir eine derartige Datenbank?“\n\nWir betrachten zwei Möglichkeiten:\n\n- Wir füllen die Datenbank mit unbekannten Gesichtern und probieren herauszufinden, welche Bilder zusammengehören.\n- Wir füllen die Datenbank mit Gesichtern, von denen wir den Namen wissen."
   },
+  "s6KMeansTitle": "Der k-means-Algorithmus",
   "s6AdvancedTitle": "Für Fortgeschrittene (kann übersprungen werden)",
   "s6KMeans": {
     "markdown": "Ein Beispiel, wie man zusammengehörende Bilder bestimmen kann, ist der gleich visualisierte Algorithmus, bekannt als k-means-Algorithmus. Dieser teilt eine Menge von Datenpunkten in eine vorgegebene Anzahl an Clustern auf. Dabei schätzt er die means (Mittelpunkte) der Cluster iterativ ab und ordnet die Datenpunkte über den Abstand den Clustern zu."

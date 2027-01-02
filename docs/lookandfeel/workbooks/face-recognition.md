@@ -11,7 +11,7 @@ stay German. Remaining source content: [migration inventory](../../project/digit
 - The nine chapters are sections. Every box of the original is a box; a task box has a short title naming its topic and
   its text opens with the task sentence. Task numbers and figure numbers are left out: texts say "the figure above", and
   references between tasks name the task by its topic ("the task on ties").
-- The advanced part on k-means is one hint box ("Für Fortgeschrittene"), with the pseudocode as a code block.
+- The advanced part on k-means is a task box ("Der k-means-Algorithmus") with one hint box ("Für Fortgeschrittene") in it, the pseudocode as a code block.
 - Material A and B of the reflection are term boxes; material B is a Markdown table.
 
 ## Adaptations
