@@ -2,7 +2,6 @@ package it.evadid.vm.conversion
 
 import it.evadid.vm.execution.ModuleInputs
 import it.evadid.vm.diagnostics.{Diagnostic, DiagnosticKind}
-import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage, ProgrammingLanguage}
 import it.evadid.vm.uml.UmlClassDiagram
 import it.evadid.vm.code.abstractions.BeExpression

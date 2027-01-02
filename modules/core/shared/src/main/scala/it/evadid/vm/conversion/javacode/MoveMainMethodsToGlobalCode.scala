@@ -2,8 +2,6 @@ package it.evadid.vm.conversion.javacode
 
 import it.evadid.vm.naming.SourceNames
 import it.evadid.vm.diagnostics.CodeLocation
-import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
-import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.conversion.layer.{PatternInfo}
 import it.evadid.vm.conversion.layer.Program
 import it.evadid.vm.conversion.layer.SameTypePattern

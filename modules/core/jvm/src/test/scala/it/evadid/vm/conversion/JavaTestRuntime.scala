@@ -1,6 +1,5 @@
 package it.evadid.vm.conversion
 
-import it.evadid.vm.state.ProgramFixtures
 
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.conversion.dependencies.LibraryFilesUsed

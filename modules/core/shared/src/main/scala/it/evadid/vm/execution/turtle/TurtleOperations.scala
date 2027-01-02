@@ -2,12 +2,11 @@ package it.evadid.vm.execution.turtle
 
 import it.evadid.vm.execution.turtle.TurtleCommand.*
 import it.evadid.vm.conversion.printing.NumberText
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineVariable, BeFunctionKind, BeFunctionSignature, BeIntrinsic, BeReference}
+import it.evadid.vm.code.defining.{BeDefineClass, BeFunctionKind, BeFunctionSignature, BeIntrinsic, BeReference}
 import it.evadid.vm.conversion.dependencies.{LibraryDeclarations, LibraryTexts}
 import it.evadid.core.datastructures.language.AppLanguage.English
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.vm.state.snap.SnapBlockCatalog.{ExtraBlockSpec, PaletteTab, SnapInputKind}
-import it.evadid.vm.types.BeDataType
 
 /** One turtle operation, everything about it in one record ([[TurtleOperations.operations]]): its canonical `name`;
   * the further names Python's module has for it (`aliases`), which Java programs may use too, and those only Java programs
