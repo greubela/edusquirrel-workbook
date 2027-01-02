@@ -11,11 +11,12 @@ import it.evadid.workbook.interactions.mailbox.*
 import java.util.UUID
 
 /** The simulated mailbox of a [[MailboxInteraction]], bound to its central answer state. Grading is not its concern:
-  * the renderer places the shared feedback panel beside it and passes the messages a failed check found misplaced.
+  * the renderer places the shared feedback panel beside it and passes the messages a failed check found misplaced
+  * and the folder chosen last, which its preview shows too.
   */
 case class MailboxEditor(fullInfo: FullInfo, interaction: MailboxInteraction, answer: Var[MailboxState],
-    misplacedMails: Signal[Set[String]] = Val(Set.empty)) extends Editor[MailboxState] {
-  private val controller = new MailboxEditorController(answer, interaction.mails, interaction.allowCompose)
+    misplacedMails: Signal[Set[String]] = Val(Set.empty), chosenFolder: Var[Option[MailFolder]] = Var(None)) extends Editor[MailboxState] {
+  private val controller = new MailboxEditorController(answer, interaction.mails, interaction.allowCompose, chosenFolder = chosenFolder)
 
   import controller.*
   import MailboxEditor.Label
