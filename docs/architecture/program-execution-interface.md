@@ -114,11 +114,11 @@ The console and the tests use separate layouts on purpose, so that a trace shows
 
 - **Static**: `ProgramRun.of(state, request)` runs the interpreter within the request's limits. The startup run at the
   default main with default limits is the one in the program's analysis (`ProgramAnalysis.run`), which the annotator
-  takes from `ExecutionContextInformation.analysis` (the client's shared `ProgramAnalyzer` cache) instead of running
+  takes from `ProgramForms.analysis` instead of running
   the program again.
 - **Pyodide**: the worker command `worker.runProgram` (`RunProgramRequest(state, run)`) prepares the program with
   `RunnableProgram` and runs it in one job (`WorkerCommands.runningProgram`) on the worker its `ProgramStop` names:
-  `Manual` (the learner's runs, the debugger) on a worker of its own (`isolatedExecution`), which Stop and the run's
+  `Manual` (the learner's runs, the debugger) on a worker of its own (`ProgramWorkers.isolated`), which Stop and the run's
   `maxSeconds` terminate; `Limits` (`ProgramRunRequest.graded`: graders' and sample solutions' runs) on the page's
   shared execution worker, which keeps Pyodide loaded and is replaced when a run exceeds `ExecutionLimits.shared`'s
   time, so a run there needs no new worker and no Pyodide start.
@@ -191,9 +191,9 @@ Every run is a request to an engine; there is no public synchronous run. The int
 the static engine (`ProgramRun.of`, on the worker or in a `Future`, as `ProgramAnalysis.of` does); JVM specs call it
 through the test fixture `StaticRuns`. A learner's answer runs as an annotation (`ProgramRunFormat`), which graders
 read from their evidence (`ProgramRunAnnotator.read`). A program that is no answer (a sample solution, the program of a
-find-the-line exercise) runs through `ExecutionContextInformation.run(state, request)`: by default
-`ProgramRunAnnotator.result`, the same dispatch as the annotator with its parts joined; the page caches it per state
-and request (`FullInfo`, an `EvaDataCache` of 64 runs), so a preview, a grader and a hint share one run.
+find-the-line exercise) runs through `ProgramForms.run(state, request)`:
+`ProgramRunAnnotator.result`, the same dispatch as the annotator with its parts joined, cached per state
+and request (an `EvaDataCache` of 64 runs), so a preview, a grader and a hint share one run.
 
 - **Runs are not saved.** Run annotations stay in the session's `FeedbackControl`, where equal requests share them
   (`AnnotationFormat.persisted = false`); the history, IndexedDB and the server's `annotation_event` hold none. Every

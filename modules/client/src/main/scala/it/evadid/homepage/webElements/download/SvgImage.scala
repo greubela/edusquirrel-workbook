@@ -49,7 +49,7 @@ object SvgImage {
       Base64Text.read(canvas.toDataURL("image/png").split(',').last)
     })
     image.addEventListener("error", (_: dom.Event) => done.tryFailure(IllegalStateException("The browser cannot draw this image")))
-    image.src = FileDescription.dataUrl("image/svg+xml", svg.getBytes("UTF-8"))
+    image.src = FileDescription.svgDataUrl(svg)
     done.future
   }
 }

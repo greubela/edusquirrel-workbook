@@ -16,7 +16,8 @@ import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.layer.{Messages, StructureDefinition, StructurePath, StructureType}
 import it.evadid.vm.execution.python.{PythonProgramErrorSpec, PythonRuntime, PythonTurtleCalls}
 import it.evadid.vm.execution.{ProgramLogEvent, ProgramLogKind, ProgramRunRecord}
-import it.evadid.workbook.abstractions.{ElementId, ExecutionContextInformation, ExecutionWorker}
+import it.evadid.workbook.abstractions.{ElementId, ExecutionContextInformation}
+import it.evadid.workbook.interactions.programming.forms.{ExecutionWorker, ProgramFormCommands, ProgramForms, ProgramWorkers}
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest}
 import it.evadid.workbook.abstractions.feedback.FeedbackRun
 import it.evadid.vm.execution.{ExecutionLimits, ProgramRunRequest, RunnableProgram}
@@ -43,6 +44,12 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
 
   private def entry(kind: ProgramLogKind, message: String) = ProgramLogEvent(Instant.EPOCH, kind, message)
 
+  /** A context whose programs run on `workers`. */
+  private def running(workers: ProgramWorkers): ExecutionContextInformation =
+    new TestExecutionContext() {
+      override lazy val programs: ProgramForms = ProgramForms(ProgramFormCommands.execution, workers)
+    }
+
   /** A worker of its own: programs prepared as the worker prepares them, their Python answered by `python`, reporting
     * parts first.
     */
@@ -56,19 +63,15 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
           requests.update(_ :+ job)
           python(job, progress.send(_))
         })))
-    val execution: ExecutionContextInformation = new TestExecutionContext() {
-      override def isolatedExecution(timeout: FiniteDuration): Option[ExecutionWorker] = {
-        timeouts.update(_ :+ timeout)
-        Some(ExecutionWorker(client, () => closed.update(_ + 1)))
-      }
-    }
+    val execution: ExecutionContextInformation = running(ProgramWorkers(isolated = timeout => {
+      timeouts.update(_ :+ timeout)
+      Some(ExecutionWorker(client, () => closed.update(_ + 1)))
+    }))
     /** The page's shared worker answers through the executor; asking for a worker of its own is noted. */
-    val shared: ExecutionContextInformation = new TestExecutionContext(executor = client) {
-      override def isolatedExecution(timeout: FiniteDuration): Option[ExecutionWorker] = {
-        timeouts.update(_ :+ timeout)
-        None
-      }
-    }
+    val shared: ExecutionContextInformation = running(ProgramWorkers(client, timeout => {
+      timeouts.update(_ :+ timeout)
+      None
+    }))
   }
 
   test("a run bounded by its limits runs on the shared worker, needs no worker of its own and waits for no free one") {
@@ -203,12 +206,10 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
     val client = ExecutionClient(Seq(TimingOutExecutionClient(WorkerCommands.runProgram.name, 3.seconds)))
     val timeouts = State(Vector.empty[FiniteDuration])
     val closed = State(0)
-    val execution = new TestExecutionContext() {
-      override def isolatedExecution(timeout: FiniteDuration): Option[ExecutionWorker] = {
-        timeouts.update(_ :+ timeout)
-        Some(ExecutionWorker(client, () => closed.update(_ + 1)))
-      }
-    }
+    val execution = running(ProgramWorkers(isolated = timeout => {
+      timeouts.update(_ :+ timeout)
+      Some(ExecutionWorker(client, () => closed.update(_ + 1)))
+    }))
     assertEquals(annotator.maxConcurrentRuns, 3)
     intercept[IllegalArgumentException](ProgramRunAnnotator(maxConcurrentRuns = 0))
     intercept[IllegalArgumentException](ExecutionLimits(maxSeconds = 0))
@@ -293,10 +294,10 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
   test("the static startup run is the one the analysis holds; a run from another main runs here") {
     val analysed = State(Vector.empty[ProgrammingState])
     val execution = new TestExecutionContext() {
-      override def analysis(state: ProgrammingState): Future[ProgramAnalysis] = {
-        analysed.update(_ :+ state)
-        super.analysis(state)
-      }
+      override lazy val programs: ProgramForms = ProgramForms(WorkerCommands.programAnalysis.toLocalExecutionClient((request, _) => {
+        analysed.update(_ :+ request.state)
+        Future(ProgramAnalysis.of(request.state, request.run))
+      }))
     }
     val static = ProgramRunAnnotator()
     static.annotate(twoMains, AnnotationRequest.OfAnswer, execution, _ => ()).result.flatMap { startup =>

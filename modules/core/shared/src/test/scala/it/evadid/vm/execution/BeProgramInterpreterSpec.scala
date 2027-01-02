@@ -47,6 +47,13 @@ class BeProgramInterpreterSpec extends FunSuite {
     assertNotEquals(drawn(Some(7)), drawn(Some(8)))
   }
 
+  test("a random number of an empty range or with a bound that is not whole is an error the program can catch, as in Python") {
+    Seq("3, 1" -> "ValueError", "0, 5 / 2" -> "Exception").foreach { (bounds, error) =>
+      val program = ProgramFixtures.python(s"import random\ntry:\n    print(random.randint($bounds))\nexcept $error:\n    print(\"refused\")\n").toBeExpression.startupRun
+      assertEquals(program.stdout, "refused\n", s"$bounds: ${program.status}")
+    }
+  }
+
   test("a statement that only computes a built-in's value runs, and stops the run where computing it fails") {
     val unused = ProgramFixtures.python("abs(-3)\n'a'.upper()\n3 + 4\nprint(1)").toBeExpression.startupRun
     assertEquals(unused.stdout, "1\n", unused.status.toString)

@@ -2,6 +2,7 @@ package it.evadid.homepage.workbook.htmlRenderer.workbookEditors
 
 import it.evadid.workbook.elements.WorkbookContent
 
+import it.evadid.homepage.control.singletons.PageWorkers
 import it.evadid.homepage.webElements.editor.AnswerHistory
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
@@ -15,6 +16,7 @@ import it.evadid.workbook.elements.display.ContentDisplay
 import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.sync.UpdateImportance
+import it.evadid.workbook.history.InteractionHistory
 import it.evadid.homepage.webElements.editor.code.EditorMode
 import it.evadid.homepage.webElements.editor.config.FractionalCodeEditorConfigVars.runnerVar
 import it.evadid.homepage.webElements.editor.code.eva.debug.SteppedRuns
@@ -44,12 +46,14 @@ object WorkbookEvaEditor {
           case programming: ProgrammingExercise => programming.editorConfig.debugSteps
           case _ => ExecutionLimits.defaultRecordedSteps
         })),
-      Option.when(runs(exercise))((state, request) => fullInfo.workbookContextInformation.run(state,
-        request.copy(inputs = ProgramRunAnnotator.inputsOf(exercise)))),
+      Option.when(runs(exercise))((state, request) => PageWorkers.programForms.run(state, request.copy(inputs = ProgramRunAnnotator.inputsOf(exercise)))),
       Some(programs.substituteCo[AnswerHistory](AnswerHistory.of(fullInfo.interactions, exercise))),
       Some(programs(exercise.defaultValue)),
       partialAnswer = Some(programs.substituteCo[Var](fullInfo.interactions.boundVar(exercise, UpdateImportance.MINOR))),
       temporaryAnswer = Some(programs.substituteCo[Var](fullInfo.interactions.boundVar(exercise, UpdateImportance.TEMPORARY))),
+      // The exercise's own program stays the exercise's in any language; a given answer changes like any other.
+      convertedAnswer = Some(programs.substituteCo[Var](fullInfo.interactions.boundVar(exercise, change =>
+        if InteractionHistory.isGiven(change.lastState.updateImportance) then UpdateImportance.MAJOR else UpdateImportance.DEFAULT))),
       commitRequests = fullInfo.interactions.commitRequests(exercise),
       structureEditorConfig = fullInfo.homepage.structureEditorConfig,
       openSettings = Some(Observer(_ => fullInfo.displayControl.showSettings(true))))

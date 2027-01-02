@@ -29,6 +29,6 @@ How sharing and the teacher's overview look. Data and access: [workbook shares](
   number n/N; a find-line exercise: the program alone, in the language the learner chose in and scrolled to the marked
   choice), or as text where the interaction has no such view or its history cannot be read. Where the view marks wrong
   parts, the tile judges the answer itself by the interaction's rules, also where the learner never checked (a board: a
-  box per category with a green or red square per item); "Noch nicht bearbeitet" where the learner answered none. The
+  card per category with a green or red square per item); "Noch nicht bearbeitet" where the learner answered none. The
   brief views are only shown; the controls of the others work on a copy, and where the interaction has an editor, the
   line's button (or a click on the program card) opens the copy in full screen; nothing of it is saved.

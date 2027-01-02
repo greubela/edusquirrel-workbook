@@ -345,7 +345,10 @@
   "groupNone": "ingen",
   "guessingGameTitle": "Et gættespil med tal",
   "guessingGame": {
-    "markdown": "Men er alle pixels egentlig lige vigtige, så de alle skal betragtes? For at finde ud af det spiller vi et lille spil: Gæt tallet. Det fungerer ligesom sænke slagskibe.\n\nFind en makker. I vælger hver et tal blandt cifrene i 3-gange-5-pixelfeltet. Bestem, hvem der begynder at gætte (sten, saks, papir?). Så nævner I på skift et felt (f.eks. felt 42), og den anden skal sige, om feltet er udfyldt eller ej. Uanset om du ramte eller ej, er det derefter den andens tur. Når det er din tur, og du er sikker på, hvilket tal den anden har, må du sige det én gang. Gætter du rigtigt, vinder du, ellers har den anden automatisk vundet. Den, der først vinder 3 runder, har vundet!\n\nTal bagefter med din makker: **Notér**, hvilke felter der hjalp jer mest med at indkredse tallet."
+    "markdown": "Men er alle pixels egentlig lige vigtige, så de alle skal betragtes? For at finde ud af det spiller vi et lille spil: Gæt tallet. Det fungerer ligesom sænke slagskibe.\n\nComputeren har i hver runde valgt et af de ti cifre. **Afdæk** felter, indtil du er sikker, og **vælg** så cifferet. Et forkert ciffer tæller som et afdækket felt. Prøv at klare dig med så få felter som muligt!"
+  },
+  "guessingGameFields": {
+    "markdown": "**Notér**, hvilke felter der hjalp dig mest med at indkredse tallet."
   },
   "featureImportanceTitle": "Feature importance",
   "featureImportance": {

@@ -3,7 +3,7 @@ package it.evadid.workbook.content.wip
 import it.evadid.core.datastructures.geometry.Point
 import it.evadid.core.datastructures.language.AppLanguage.{Danish, English, German, Python}
 import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapContentId}
-import it.evadid.vm.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingStateTextBased
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement, WorkbookId}
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.{HintLabel, StoryLabel, TermLabel}
 import it.evadid.workbook.elements.structure.Workbook
@@ -314,7 +314,7 @@ object CreateFaceRecognitionWorkbook {
 
   private lazy val classifier: ProgrammingExercise = {
     val console = Seq(ExercisePreviews.console)
-    ProgrammingExercise(ElementId("face-s7-classifier"), ProgrammingState.fromRaw(startingProgram, Python), ProgrammingEditorConfig.python,
+    ProgrammingExercise(ElementId("face-s7-classifier"), ProgrammingStateTextBased.written(Python, startingProgram, Set.empty), ProgrammingEditorConfig.python,
       ProgrammingGraders(abstandTests ++ knnTests), previews = ExercisePreviews.Listed(console, console))
   }
 

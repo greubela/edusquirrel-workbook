@@ -54,10 +54,10 @@ import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.flowChain.Fl
 import it.evadid.workbook.interactions.plot.CoordinatePlotInteraction
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.plot.CoordinatePlotRenderer
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.table.AnswerTableRenderer
-import it.evadid.workbook.interactions.pixel.BinaryPixelInteraction
+import it.evadid.workbook.interactions.pixel.{BinaryPixelInteraction, PixelGuessingInteraction}
 import it.evadid.workbook.interactions.network.NetworkTrainingInteraction
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.network.NetworkTrainingRenderer
-import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.pixel.BinaryPixelRenderer
+import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.pixel.{BinaryPixelRenderer, PixelGuessingRenderer}
 import it.evadid.workbook.interactions.blockchain.SquareMiddleHashInteraction
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.blockchain.SquareMiddleHashRenderer
 import it.evadid.workbook.interactions.blockchain.Sha256Interaction
@@ -159,6 +159,7 @@ object HtmlRenderFactory {
       case e: EvacuationFlowInteraction => Some(EvacuationFlowRenderer)
       case h: UnicodeComparisonInteraction => Some(UnicodeComparisonRenderer)
       case p: BinaryPixelInteraction => Some(BinaryPixelRenderer)
+      case g: PixelGuessingInteraction => Some(PixelGuessingRenderer)
       case e: NetworkTrainingInteraction => Some(NetworkTrainingRenderer)
       case t: AnswerTableInteraction => Some(AnswerTableRenderer)
       case c: FlowChainInteraction => Some(FlowChainRenderer)

@@ -2,9 +2,8 @@ package it.evadid.homepage.webElements.download
 
 import it.evadid.homepage.webElements.basic.HtmlTabbedElement.Availability
 import it.evadid.core.datastructures.language.MessageText
-import it.evadid.vm.execution.turtle.{TurtleCommand, TurtleGraphic}
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGradingLogic
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGradingLogic.CheckedDrawing
+import it.evadid.vm.execution.turtle.TurtleCommand
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{TurtleDrawingScenes, TurtleScene}
 import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, English, EvaLanguage, German, HumanLanguage, Java, ProgrammingLanguage, Python, Rust, SnapLanguage}
 import it.evadid.homepage.webElements.editor.code.EditorDomSuite
 import com.raquo.laminar.api.L.{Signal, Val, Var}
@@ -159,10 +158,38 @@ class ProjectDownloadSpec extends EditorDomSuite {
     assertEquals(recorder.saved, Vector.empty)
   }
 
+  test("in its own language a program with a syntax error is not saved, one that only has no shared form is saved as written") {
+    val recorder = Recorder()
+
+    def saved(text: String, language: ProgrammingLanguage) = {
+      val state = ProgrammingState.fromRaw(text, language)
+      val errors = ProgrammingStateConverter.conversionAnalysis(state, Seq(language)).unreadable
+      val result = ProjectDownload.download(state, language, "x", recorder)
+      assertEquals(result.left.toOption, errors.headOption.map(_.message), s"$text: the analysis tells beforehand what the download does")
+      result.isRight
+    }
+
+    Seq("for i in range(3)\n    print(i)\n" -> Python, "x = (1\nprint(x)\n" -> Python, "x = \"\"\"offen\nprint(x)\n" -> Python, "print('a\n" -> Python,
+      "class Main {\n  static void main(String[] args) {\n    int y = = 3;\n  }\n}" -> Java,
+      "class Main {\n  static void main(String[] args) {\n    int y = 3;\n  }\n" -> Java,
+      "class Main {\n  static void main(String[] args) {\n    /* offen\n  }\n}" -> Java, "}}}" -> Java,
+      "void setup() {\n  int x = = 1;\n}\n\nvoid loop() {\n}\n" -> ArduinoC)
+      .foreach((text, language) => assert(!saved(text, language), text))
+    assertEquals(recorder.saved, Vector.empty)
+    Seq("class A:\n    pass\n\n\nclass B(A):\n    pass\n" -> Python, "xs = [x * x for x in range(5)]\nprint(xs)\n" -> Python,
+      "try:\n    print(1)\nexcept ValueError:\n    pass\n" -> Python, "with open('a') as f:\n    print(f.read())\n" -> Python,
+      "@staticmethod\ndef f(*args, **kw):\n    yield from args\n" -> Python, "a, *b = 1, 2, 3\nprint(f'{a}', b[::2], not a, a if b else 0)\n" -> Python,
+      "def f(x):\n    global y\n    y = lambda: x\n    assert x, 'n'\n    del x\n" -> Python, "match 1:\n    case 1:\n        print(1)\n" -> Python,
+      "async def f():\n    await g()\n" -> Python, "if (n := 3) > 2: print(n)\n" -> Python, "for i, x in enumerate([1]):\n    print(i, x)\nelse:\n    pass\n" -> Python,
+      "class A { }\nclass B extends A { }" -> Java, "interface I { int f(); }\nenum E { A, B }\nclass M<T> { Runnable r = () -> { }; }" -> Java,
+      "int *p;\nvoid setup() {\n  p = 0;\n}\n\nvoid loop() {\n}\n" -> ArduinoC)
+      .foreach((text, language) => assert(saved(text, language), text))
+  }
+
   test("the buttons show why nothing was saved, in the page's language, until the program changes") {
     val recorder = Recorder()
     val human = Var[HumanLanguage](German)
-    val state = Var[ProgrammingState](ProgrammingState.fromRaw("}}}", Java))
+    val state = Var[ProgrammingState](ProgrammingState.fromRaw("import java.util.List;", Java))
     val close = mount(buttons(state.signal, Seq(Java), recorder, human.signal.map(InteractionEditorTexts.messagesIn)))
     try {
       val alert = dom.document.querySelector(".project-downloads [role=alert]").asInstanceOf[dom.html.Element]
@@ -179,14 +206,14 @@ class ProjectDownloadSpec extends EditorDomSuite {
 
   test("the drawing of a program is saved as an image or embroidery file while the program draws something") {
     val recorder = Recorder()
-    val drawn = Var(Option.empty[CheckedDrawing])
+    val drawn = Var(Option.empty[TurtleScene])
     val close = mount(ProjectDownloadButton.perLanguage(Val(program), Seq(Java), _ => Val(Availability.Available), Val("Download"), Val("as _"),
       InteractionEditorTexts.messages, "square", drawn.signal, recorder, () => LocalZone.instantOf(LocalDateTime.of(2026, 11, 27, 13, 5, 9))))
 
     def button(format: String) = Option(dom.document.querySelector(s"button[aria-label='as $format']").asInstanceOf[dom.html.Button])
 
     assertEquals(button("DST"), None)
-    drawn.set(TurtleGradingLogic.checked(TurtleGraphic(Seq(TurtleCommand.Forward(50.0)))).toOption)
+    drawn.set(TurtleDrawingScenes.drawingScene(Seq(TurtleCommand.Forward(50.0))).toOption)
     Seq("SVG", "DST").foreach(format => button(format).getOrElse(fail(format)).click())
     pollUntil(recorder.saved.size == 2, recorder.saved.toString).map { _ =>
       assertEquals(recorder.saved.map(file => (file._1, file._2)).toSet, Set(("2026-11-27_13-05-09_square.svg", "image/svg+xml"),

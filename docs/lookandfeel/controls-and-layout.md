@@ -43,9 +43,10 @@ UML classes have square corners; rounded corners are for object cards only.
 
 ## Previews that open their editor
 
-A preview of an answer with a fullscreen editor (a program, a mailbox, a QR code) opens it when clicked: hovering it
-frames it and shows "Zum Bearbeiten klicken" over it. Its "Editor öffnen" button stays, for keyboard and touch. Previews
-that are operated themselves (the program a find-line task picks its line in) and read-only ones do not.
+A preview of an answer with a fullscreen editor (a program, a mailbox, a QR code, a sorting board in brief) opens it
+when clicked: hovering it frames it and shows "Zum Bearbeiten klicken" over it. Its button stays, for keyboard and
+touch. In the mailbox only the messages do so; its folders switch the folder shown, in which the editor then opens.
+Previews that are operated themselves (the program a find-line task picks its line in) and read-only ones do not.
 
 ## Programming exercise line
 
@@ -56,6 +57,7 @@ every interaction's.
 The exercise's previews follow. Framed content in an overview line is at most `--preview-max-height` (`max(160px, 30vh)`) high; a program fades out, other content scrolls, and the [content frame](content-frame.md) shows it whole. `editorConfig.projectUpload` and
 `projectDownload` (both on by default) let a teacher ban uploading or downloading, in the Code row and in Eva's footer.
 A download that would change the program carries a warning sign and lists the changes on hover, like Eva's language tabs.
+One that is not possible is disabled and names the errors: what blocks converting, or in the program's own language its syntax errors.
 While the program draws lines, the [drawing's files](turtle-drawings.md#download) follow the languages in the same group
 after a line, named PNG, SVG and DST; the row stays one line high at a desktop's width.
 

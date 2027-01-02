@@ -445,6 +445,17 @@ object BeProgramInterpreter {
       case _ => outcome
     }
 
+    /** Runs an operation on the run's next random number: its arguments first, then the draw. */
+    private def drawnNumber(call: BeFunctionCall, result: (Operands, Double) => RuntimeValue, before: State): (RuntimeValue, State) = {
+      val (resolved, argumentsEvaluated) = resolveArguments(call, before)
+      val state = argumentsEvaluated.observeCall(call.signature)
+      if !state.running then (zero, state)
+      else answering(state) {
+        val (drawn, remaining) = state.random.next
+        (result(operands(resolved, state), drawn), state.copy(random = remaining))
+      }
+    }
+
     /** Runs an operation on the world outside the program: its arguments first, then its step; the command it issues is
       * recorded with `call`, as the program holds it, before the error the step ends in.
       */
@@ -507,15 +518,7 @@ object BeProgramInterpreter {
           behaviour(call) match {
             case Some(Behaviour.OnCollections(result)) => answered(collectionOperation(call, result, state))
             case Some(Behaviour.InWorld(step)) => answered(worldOperation(call, step, state))
-            case Some(Behaviour.Drawn(result)) =>
-              val (resolved, argumentsEvaluated) = resolveArguments(call, state)
-              val evaluated = argumentsEvaluated.observeCall(call.signature)
-              answered(
-                if !evaluated.running then (zero, evaluated)
-                else answering(evaluated) {
-                  val (drawn, remaining) = evaluated.random.next
-                  (result(operands(resolved, evaluated), drawn), evaluated.copy(random = remaining))
-                })
+            case Some(Behaviour.Drawn(result)) => answered(drawnNumber(call, result, state))
             case _ =>
               val (receiver, receiverEvaluated) = resolveReceiver(call, state)
               val (resolved, argumentsEvaluated) = resolveArguments(call.copy(receiver = receiver), receiverEvaluated)

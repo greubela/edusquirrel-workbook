@@ -39,8 +39,8 @@ trait SnapCodeEditorImpl {
   def renderEditorInto(project: Var[Option[ProgrammingStateSnapStructured]], canvas: Canvas, config: SnapCodeEditorConfig)(
       using owner: Owner): Unit
 
-  /** Render only the scripts as a static, tightly-sized preview. */
-  def renderPreviewInto(xml: String, canvas: Canvas, config: SnapCodeEditorConfig): Unit
+  /** Only the scripts of project `xml`, as an image of their size; none while the session's own editor runs. */
+  def previewImage(xml: String, config: SnapCodeEditorConfig): Option[SnapBlockImage]
 
   /** Write pending Snap edits, including an unfinished slot text, into the bound project now. */
   def publishProjectChanges(): Unit

@@ -6,7 +6,6 @@ import it.evadid.core.util.logging.derived.ConsoleLogger
 import it.evadid.facades.Snap
 import it.evadid.facades.Snap.*
 import org.scalajs.dom
-import org.scalajs.dom.CanvasRenderingContext2D
 import org.scalajs.dom.html.Canvas
 import scala.concurrent.ExecutionContext
 import it.evadid.facades.SnapPrototypePatch
@@ -17,47 +16,30 @@ import scala.util.Try
 
 /** Renders project images in one native world and editor that all previews share ([[previewEditor]]). */
 private[snap] object SnapPreviewRenderer:
-  def render(xml: String, canvas: Canvas, config: SnapCodeEditorConfig,
-      language: AppLanguage.HumanLanguage): Unit =
-    val image = images.tryLoadingSync((xml, config.visuals, language))(using ExecutionContext.global).get
-    canvas.width = image.width
-    canvas.height = image.height
-    canvas.getContext("2d").asInstanceOf[CanvasRenderingContext2D].drawImage(image, 0, 0)
-    CanvasVisibility.warnIfUnexpectedlyEmpty("SnapPreviewRenderer", xml, canvas)
+  /** The blocks of project `xml`. */
+  def image(xml: String, config: SnapCodeEditorConfig, language: AppLanguage.HumanLanguage): SnapBlockImage =
+    images.tryLoadingSync((xml, config.visuals, language))(using ExecutionContext.global).get
 
-  /** The images [[render]] draws, per project, editor size and language: opening a project for one takes about 50 ms,
-    * and a section's previews are drawn anew each time it is shown. Only the image depends on them; each
-    * preview gets its own copy.
+  /** The images per project, editor size and language: opening a project for one takes about 50 ms, and a section's
+    * previews are drawn anew each time it is shown. Only the image depends on them.
     */
-  private val images = EvaDataCache[(String, SnapEditorVisuals, AppLanguage.HumanLanguage), Canvas](ConsoleLogger("SnapPreviewRenderer"),
+  private val images = EvaDataCache[(String, SnapEditorVisuals, AppLanguage.HumanLanguage), SnapBlockImage](ConsoleLogger("SnapPreviewRenderer"),
     SyncCacheFunction((xml, visuals, language) => withPreviewEditor(xml, SnapCodeEditorConfig(visuals = visuals), language) { ide =>
       SnapDefinitionTiles.show(ide, editable = false)
-      val image = dom.document.createElement("canvas").asInstanceOf[Canvas]
-      drawScripts(ide, image)
-      image
+      drawn(ide, xml, Vector.empty)
     }), capacity = Some(64))
 
-  /** Renders `xml`'s scripts and its custom blocks' definitions (as tiles, [[SnapDefinitionTiles]]) into `canvas`, and
-    * answers where each block whose comment's last line `numberIn` names lies in the image. Those lines are not drawn (`withoutNumber` gives the rest of a comment); comments in definitions are
-    * not drawn at all.
+  /** The blocks of project `xml` with its custom blocks' definitions (as tiles, [[SnapDefinitionTiles]]) and the
+    * places of each block whose comment's last line `numberIn` names. Those lines are not drawn (`withoutNumber` gives
+    * the rest of a comment); comments in definitions are not drawn at all.
     */
-  def renderBlocks(xml: String, canvas: Canvas, config: SnapCodeEditorConfig, language: AppLanguage.HumanLanguage,
-      numberIn: String => Option[Int], withoutNumber: String => String): Vector[SnapBlockRegion] =
+  def numberedImage(xml: String, config: SnapCodeEditorConfig, language: AppLanguage.HumanLanguage,
+      numberIn: String => Option[Int], withoutNumber: String => String): SnapBlockImage =
     withPreviewEditor(xml, config, language) { ide =>
       val scripts = ide.currentSprite.scripts.asInstanceOf[js.Dynamic]
       // The scripts' comments lose their numbering lines first, so the table is arranged with their shown sizes.
       val inScripts = numberedBlocks(scripts.selectDynamic("children").asInstanceOf[js.Array[js.Dynamic]].toVector, numberIn, withoutNumber)
-      val numbered = inScripts ++ numberedBlocks(SnapDefinitionTiles.show(ide, editable = false), numberIn, withoutNumber)
-      val box = picturedBounds(scripts)
-      drawScripts(ide, canvas)
-      box.fold(Vector.empty[SnapBlockRegion]) { (left, top, width, height) =>
-        numbered.map { (number, block) =>
-          val bounds = block.selectDynamic("bounds")
-          val (x, y) = (bounds.left().asInstanceOf[Double], bounds.top().asInstanceOf[Double])
-          SnapBlockRegion(number, (x - left) / width, (y - top) / height,
-            bounds.width().asInstanceOf[Double] / width, bounds.height().asInstanceOf[Double] / height)
-        }
-      }
+      drawn(ide, xml, inScripts ++ numberedBlocks(SnapDefinitionTiles.show(ide, editable = false), numberIn, withoutNumber))
     }
 
   /** Opens `xml` in the shared [[previewEditor]], laid out and started, and hands its editor to `use`. Opening a project
@@ -73,7 +55,7 @@ private[snap] object SnapPreviewRenderer:
       installPrimitiveTableAdditions()
       // A preview is an image of the scripts themselves, not another configured
       // IDE. Pane-hiding and palette settings can otherwise collapse the source
-      // ScriptsMorph before scriptsPicture() takes its snapshot.
+      // ScriptsMorph before its scripts are drawn.
       openPreviewProject(shared.ide, xml)
       layoutEditor(shared.world, shared.ide, shared.canvas)
       runStartupCycles(shared.world)
@@ -109,19 +91,34 @@ private[snap] object SnapPreviewRenderer:
     }
     SnapPrototypePatch.wrap(editor, "refreshEmptyCategories", "preview")(_ => (() => ()): js.Function0[Unit])
 
-  /** Draws the editor's scripts into `canvas`, sized to them.
-    *
-    * fullImage() includes the ScriptsMorph workspace at its absolute Morphic position and can consequently contain
-    * only its background. Snap's own export path uses scriptsPicture(), which crops and composites its visible script
-    * children instead.
+  /** The visible scripts of `ide`, which shows project `xml`, with the places of the blocks `numbered`. Snap draws them
+    * itself, as its `scriptsPicture()` does, but on a context that records SVG.
     */
-  private def drawScripts(ide: IDEMorph, canvas: Canvas): Unit =
-    val scriptsImage = ide.currentSprite.scripts.scriptsPicture().getOrElse(
-      dom.document.createElement("canvas").asInstanceOf[Canvas]
-    )
-    canvas.width = math.max(1, CanvasSize.roundedWidth(scriptsImage))
-    canvas.height = math.max(1, CanvasSize.roundedHeight(scriptsImage))
-    canvas.getContext("2d").asInstanceOf[CanvasRenderingContext2D].drawImage(scriptsImage, 0, 0)
+  private def drawn(ide: IDEMorph, xml: String, numbered: Vector[(Int, js.Dynamic)]): SnapBlockImage =
+    val shown = ide.currentSprite.scripts.asInstanceOf[js.Dynamic].selectDynamic("children").asInstanceOf[js.Array[js.Dynamic]].toVector
+      .filter(_.selectDynamic("isVisible").asInstanceOf[Boolean])
+    CanvasVisibility.warnIfUnexpectedlyEmpty("SnapPreviewRenderer", xml, shown.isEmpty)
+    shown.map(_.fullBounds()).reduceOption(_.merge(_).asInstanceOf[js.Dynamic]).fold(SnapBlockImage(SvgRecordingContext().document(1, 1), 1, 1)) { box =>
+      def side(bounds: js.Dynamic, name: String): Double = bounds.applyDynamic(name)().asInstanceOf[Double]
+
+      val (left, top) = (side(box, "left"), side(box, "top"))
+      val (width, height) = (math.max(1, math.ceil(side(box, "width")).toInt), math.max(1, math.ceil(side(box, "height")).toInt))
+      val recording = SvgRecordingContext()
+      recording.context.translate(-left, -top)
+      withoutCachedImages(shown)(shown.foreach(script => script.fullDrawOn(recording.context, script.fullBounds())))
+      SnapBlockImage(recording.document(width, height), width, height, numbered.map { (number, block) =>
+        val bounds = block.selectDynamic("bounds")
+        SnapBlockRegion(number, (side(bounds, "left") - left) / width, (side(bounds, "top") - top) / height,
+          side(bounds, "width") / width, side(bounds, "height") / height)
+      })
+    }
+
+  /** Runs `draw` with every morph of `roots` drawing itself: some copy an image they keep of themselves instead. */
+  private def withoutCachedImages(roots: Vector[js.Dynamic])(draw: => Unit): Unit =
+    val cached = roots.flatMap(_.allChildren().asInstanceOf[js.Array[js.Dynamic]].toVector)
+      .filter(_.selectDynamic("isCachingImage").asInstanceOf[Boolean])
+    cached.foreach(_.updateDynamic("isCachingImage")(false))
+    try draw finally cached.foreach(_.updateDynamic("isCachingImage")(true))
 
   /** The blocks in `roots` whose comments name their numbers, their numbering lines taken off the comments. */
   private def numberedBlocks(roots: Vector[js.Dynamic], numberIn: String => Option[Int], withoutNumber: String => String): Vector[(Int, js.Dynamic)] =
@@ -144,16 +141,6 @@ private[snap] object SnapPreviewRenderer:
           number -> block
         }
       }
-
-  /** The area `scripts.scriptsPicture()` draws (left, top, width, height): its visible children's full bounds. */
-  private def picturedBounds(scripts: js.Dynamic): Option[(Double, Double, Double, Double)] =
-    val children = scripts.selectDynamic("children").asInstanceOf[js.Array[js.Dynamic]].toVector
-    children.headOption.map { first =>
-      val merged = children.filter(_.selectDynamic("isVisible").asInstanceOf[Boolean])
-        .foldLeft(first.fullBounds())((box, child) => box.merge(child.fullBounds()))
-      (merged.left().asInstanceOf[Double], merged.top().asInstanceOf[Double],
-        math.max(1.0, merged.width().asInstanceOf[Double]), math.max(1.0, merged.height().asInstanceOf[Double]))
-    }
 
   private def openPreviewProject(ide: IDEMorph, xml: String): Unit =
     val project = canonicalXml(xml)

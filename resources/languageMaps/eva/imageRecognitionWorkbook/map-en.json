@@ -345,7 +345,10 @@
   "groupNone": "none",
   "guessingGameTitle": "Guessing numbers",
   "guessingGame": {
-    "markdown": "But are all pixels equally important, so that all of them must be looked at? To find out, let us play a little game: guessing numbers. It works like Battleship.\n\nFind a partner. Each of you picks a number from the digits in the 3-by-5 pixel field. Decide who starts guessing (rock, paper, scissors?). Then you take turns naming a field (e.g. field 42), and the other player has to say whether that field is filled or not. Whether you hit or not, it is then the other player's turn. When it is your turn and you are sure which number the other player has, you may call it once. If you are right you win, otherwise the other player wins automatically. Whoever first wins 3 rounds wins!\n\nAfterwards, talk with your partner: **note** which fields helped each of you most to narrow down the number."
+    "markdown": "But are all pixels equally important, so that all of them must be looked at? To find out, let us play a little game: guessing numbers. It works like Battleship.\n\nIn each round the computer has picked one of the ten digits. **Uncover** fields until you are sure, then **choose** the digit. A wrong digit counts as an uncovered field. Try to get by with as few fields as possible!"
+  },
+  "guessingGameFields": {
+    "markdown": "**Note** which fields helped you most to narrow down the number."
   },
   "featureImportanceTitle": "Feature importance",
   "featureImportance": {

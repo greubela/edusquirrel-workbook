@@ -20,7 +20,7 @@ case object BlockchainRenderer extends AnswerView.Factory[BlockchainInteractionF
       text <-- state.signal.map(_.validPrefixLength(e.difficultyZeros))
         .combineWith(fullInfo.signals.textSignal(LanguageMapContentId("blockchainWorkbook/blockProgress")))
         .map((count, template) => template.filledIn(Seq(count.toString, e.initial.blocks.size.toString, e.difficultyZeros.toString))))
-    AnswerView.Card(e.title, summary,
+    AnswerView.Card(e.title, AnswerView.Preview.Shown(summary),
       () => BlockchainEditor(fullInfo, state, answer.reset, e.difficultyZeros))
   }
 }
