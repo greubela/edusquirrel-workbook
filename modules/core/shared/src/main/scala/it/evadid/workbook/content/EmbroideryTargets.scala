@@ -156,12 +156,12 @@ object EmbroideryTargets {
   }
 
   val conditionExample: String =
-    """def square(length):
+    """def square(length: int):
       |    for edge in range(4):
       |        turtle.forward(length)
       |        turtle.right(90)
       |
-      |def triangle(length):
+      |def triangle(length: int):
       |    for edge in range(3):
       |        turtle.forward(length)
       |        turtle.right(120)

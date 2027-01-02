@@ -63,9 +63,9 @@ test("switching a preview further down to blocks, and focusing Morphic's keyboar
   await chooseSection(page, sections => sections.first());
   // The last preview of the first block that offers blocks, further down the page.
   await chooseProgrammingLanguage(page, 'Snap!');
-  await previews().first().locator('.be-program-snap-renderer__canvas').waitFor();
+  await previews().first().locator('.be-program-snap-renderer__image').waitFor();
   await settled();
-  const last = await previews().evaluateAll(views => views.map(view => !!view.querySelector('.be-program-snap-renderer__canvas'))
+  const last = await previews().evaluateAll(views => views.map(view => !!view.querySelector('.be-program-snap-renderer__image'))
     .lastIndexOf(true));
   const later = () => previews().nth(last);
   await chooseProgrammingLanguage(page, 'Python');
@@ -75,7 +75,7 @@ test("switching a preview further down to blocks, and focusing Morphic's keyboar
   const scrolled = await page.evaluate(() => window.scrollY);
   assert.ok(scrolled > 200, 'the last preview lies further down the page');
   await chooseProgrammingLanguage(page, 'Snap!');
-  await later().locator('.be-program-snap-renderer__canvas').waitFor();
+  await later().locator('.be-program-snap-renderer__image').waitFor();
   await settled();
   assert.equal(await page.evaluate(() => window.scrollY), scrolled, 'switching to blocks keeps the page in place');
   await page.evaluate(() => { document.activeElement?.blur(); document.getElementById('morphic_keyboard').focus(); });

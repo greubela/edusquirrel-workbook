@@ -85,6 +85,11 @@ object SectionMenu {
   private[htmlRenderer] def progress(fullInfo: FullInfo, task: WorkbookElement): Signal[InteractionProgress] =
     fullInfo.signals.level.flatMapSwitch(level => partProgresses(fullInfo, task, level).map(InteractionProgress.of(task, level, _))).distinct
 
+  /** Whether all of a section's required tasks are correct; a section without any never is. */
+  private[controlElements] def finished(fullInfo: FullInfo, section: WorkbookSection): Signal[Boolean] =
+    Signal.combineSeq(section.requiredTasks.map(progress(fullInfo, _)))
+      .map(progresses => progresses.nonEmpty && progresses.forall(_.correct)).distinct
+
   /** The progress of each of `task`'s graded parts at `level` ([[GradedPart.in]]: its interactions and stages), in order. */
   private[htmlRenderer] def partProgresses(fullInfo: FullInfo, task: WorkbookElement, level: WorkbookLevel): Signal[Seq[InteractionProgress]] =
     Signal.combineSeq(GradedPart.in(task, level).map(part => fullInfo.reporters.gradingFor(part).report.map(_.progress)))

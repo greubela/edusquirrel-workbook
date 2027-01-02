@@ -104,8 +104,8 @@ section each. The workbook is maintained in the internal format alone: the Germa
 structure `PrimmPythonCourse` with the checks of the programming tasks, and the pictures in
 `workbookresources/primmPython/`; none of them reads the submodule. The English and Danish maps are translated by hand; program code, its names and outputs stay German.
 
-- Every element stands in a box: the sheet's introduction, its program (a `ColumnPanel` of the program text and the
-  explanations of its parts), then one box per task.
+- Every element stands in an `ExerciseContainer`: the sheet's introduction, its program (a `ColumnPanel` of the program
+  text and the explanations of its parts, each under the softer title of a `LabeledWorkbookElement`), then one per task.
 - Texts stay word for word, as Markdown, except where they did not fit their program; they address learners with
   "du" throughout. Task titles carry no number, since the workbook numbers its tasks; texts refer to a task of their
   sheet by its title. Every instruction to run code

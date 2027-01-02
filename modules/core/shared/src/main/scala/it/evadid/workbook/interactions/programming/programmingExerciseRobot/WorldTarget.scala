@@ -9,7 +9,7 @@ import upickle.implicits.key
 import scala.concurrent.Future
 
 /** The world a robot task asks for ([[RecreateWorldGrader]]): one written into the workbook, or what its sample
-  * solution leaves of the start world, which runs when the world is needed ([[ExecutionContextInformation.run]]).
+  * solution leaves of the start world, which runs when the world is needed ([[it.evadid.workbook.interactions.programming.forms.ProgramForms.run]]).
   */
 enum WorldTarget derives ReadWriter {
   @key("Fixed") case Fixed(world: RobotWorld)
@@ -18,7 +18,7 @@ enum WorldTarget derives ReadWriter {
   /** The target world of a test starting in `start`: a written world as it is, else what the sample solution leaves. */
   def resolved(execution: ExecutionContextInformation, start: RobotWorld): Future[RobotWorld] = this match {
     case Fixed(world) => Future.successful(world)
-    case SampleSolution(program) => execution.run(program, RecreateWorldGrader.runIn(start))
+    case SampleSolution(program) => execution.programs.run(program, RecreateWorldGrader.runIn(start))
       .map(RecreateWorldGrader.lastWorld(start, _))(using execution.futureExecutionContext)
   }
 

@@ -3,7 +3,7 @@ package it.evadid.workbook.content.wip
 import it.evadid.core.datastructures.geometry.Point
 import it.evadid.core.datastructures.language.AppLanguage.{Danish, English, German, Python}
 import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapContentId}
-import it.evadid.vm.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingStateTextBased
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement, WorkbookId}
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.{HintLabel, StoryLabel, TermLabel}
 import it.evadid.workbook.elements.structure.Workbook
@@ -151,13 +151,14 @@ case class CreateFaceRecognitionWorkbook() extends WorkbookFactory {
   private def clustering = {
     WorkbookSection.titled(ElementId("face-s6"), key("s6Title"), List(
       ExerciseContainer.text(ElementId("face-s6-intro"), SharedHeadings.overview, key("s6Intro")),
-      LabeledWorkbookElement.group(ElementId("face-s6-advanced-box"), key("s6AdvancedTitle"), HintLabel, List(
-        ContentDisplay.text(ElementId("face-s6-k-means"), key("s6KMeans")),
-        ContentDisplay.text(ElementId("face-s6-k-means-image"), key("s6KMeansImage")),
-        ContentDisplay.text(ElementId("face-s6-pseudocode"), key("s6Pseudocode")),
-        ContentDisplay.text(ElementId("face-s6-stop"), key("s6Stop")),
-        TextInteraction(ElementId("face-s6-stop-answer")),
-        ContentDisplay.text(ElementId("face-s6-k-means-note"), key("s6KMeansNote")))),
+      ExerciseContainer(ElementId("face-s6-k-means-box"), key("s6KMeansTitle"), List(
+        LabeledWorkbookElement.group(ElementId("face-s6-advanced-box"), key("s6AdvancedTitle"), HintLabel, List(
+          ContentDisplay.text(ElementId("face-s6-k-means"), key("s6KMeans")),
+          ContentDisplay.text(ElementId("face-s6-k-means-image"), key("s6KMeansImage")),
+          ContentDisplay.text(ElementId("face-s6-pseudocode"), key("s6Pseudocode")),
+          ContentDisplay.text(ElementId("face-s6-stop"), key("s6Stop")),
+          TextInteraction(ElementId("face-s6-stop-answer")),
+          ContentDisplay.text(ElementId("face-s6-k-means-note"), key("s6KMeansNote")))))),
       ExerciseContainer(ElementId("face-s6-unknown-box"), key("s6UnknownTitle"), List(
         ContentDisplay.text(ElementId("face-s6-known"), key("s6Known")),
         ContentDisplay.text(ElementId("face-s6-unknown"), key("s6Unknown")),
@@ -173,10 +174,11 @@ case class CreateFaceRecognitionWorkbook() extends WorkbookFactory {
 
   private def implementation = {
     WorkbookSection.titled(ElementId("face-s7"), key("s7Title"), List(
-      ExerciseContainer.text(ElementId("face-s7-intro"), SharedHeadings.overview, key("s7Intro")),
-      LabeledWorkbookElement.text(ElementId("face-s7-format-box"), key("s7FormatTitle"), key("s7Format"), TermLabel),
-      LabeledWorkbookElement.text(ElementId("face-s7-distance-box"), key("s7DistanceTitle"), key("s7Distance"), TermLabel),
+      ExerciseContainer(ElementId("face-s7-intro-box"), SharedHeadings.overview, List(
+        ContentDisplay.text(ElementId("face-s7-intro"), key("s7Intro")),
+        LabeledWorkbookElement.text(ElementId("face-s7-format-box"), key("s7FormatTitle"), key("s7Format"), TermLabel))),
       ExerciseContainer(ElementId("face-s7-abstand-box"), key("s7AbstandTitle"), List(
+        LabeledWorkbookElement.text(ElementId("face-s7-distance-box"), key("s7DistanceTitle"), key("s7Distance"), TermLabel),
         ContentDisplay.text(ElementId("face-s7-abstand-task"), key("s7AbstandTask")),
         abstandStage)),
       ExerciseContainer(ElementId("face-s7-knn-box"), key("s7KnnTitle"), List(
@@ -222,9 +224,9 @@ case class CreateFaceRecognitionWorkbook() extends WorkbookFactory {
       ExerciseContainer(ElementId("face-s9-databases-box"), key("s9DatabasesTitle"), List(
         ContentDisplay.text(ElementId("face-s9-databases"), key("s9Databases")),
         TextInteraction(ElementId("face-s9-databases-answer")))),
-      LabeledWorkbookElement.text(ElementId("face-s9-material-a-box"), key("s9MaterialATitle"), key("s9MaterialA"), TermLabel),
-      LabeledWorkbookElement.text(ElementId("face-s9-material-b-box"), key("s9MaterialBTitle"), key("s9MaterialB"), TermLabel),
       ExerciseContainer(ElementId("face-s9-compare-box"), key("s9CompareTitle"), List(
+        LabeledWorkbookElement.text(ElementId("face-s9-material-a-box"), key("s9MaterialATitle"), key("s9MaterialA"), TermLabel),
+        LabeledWorkbookElement.text(ElementId("face-s9-material-b-box"), key("s9MaterialBTitle"), key("s9MaterialB"), TermLabel),
         ContentDisplay.text(ElementId("face-s9-compare"), key("s9Compare")),
         TextInteraction(ElementId("face-s9-compare-answer")))),
       ExerciseContainer(ElementId("face-s9-judge-box"), key("s9JudgeTitle"), List(
@@ -312,7 +314,7 @@ object CreateFaceRecognitionWorkbook {
 
   private lazy val classifier: ProgrammingExercise = {
     val console = Seq(ExercisePreviews.console)
-    ProgrammingExercise(ElementId("face-s7-classifier"), ProgrammingState.fromRaw(startingProgram, Python), ProgrammingEditorConfig.python,
+    ProgrammingExercise(ElementId("face-s7-classifier"), ProgrammingStateTextBased.written(Python, startingProgram, Set.empty), ProgrammingEditorConfig.python,
       ProgrammingGraders(abstandTests ++ knnTests), previews = ExercisePreviews.Listed(console, console))
   }
 

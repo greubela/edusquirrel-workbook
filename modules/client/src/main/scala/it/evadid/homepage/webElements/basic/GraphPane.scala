@@ -7,12 +7,12 @@ import it.evadid.homepage.webElements.HtmlAppElement
 import org.scalajs.dom
 
 /** Boxes of any content, as large as it makes them, placed by `layout` with arrows between them, each bend rounded by
-  * `cornerRadius`. It lays out anew only when a box changes size, the boxes or lines change or the pane gets another
+  * `cornerRadius`, each head `headSize` long and wide. It lays out anew only when a box changes size, the boxes or lines change or the pane gets another
   * width, and is as high as the drawing; `--graph-width` is the drawing's width, for a container to take.
   * A line whose ends are not both among the boxes is left out.
   */
 final case class GraphPane(boxes: Signal[Seq[GraphPane.Box]], lines: Signal[Seq[GraphPane.Line]], layout: GraphLayout,
-    cornerRadius: Double = 0) extends HtmlAppElement {
+    cornerRadius: Double = 0, headSize: Double = 12) extends HtmlAppElement {
 
   import GraphPane.*
 
@@ -50,8 +50,8 @@ final case class GraphPane(boxes: Signal[Seq[GraphPane.Box]], lines: Signal[Seq[
     val end = section.endPoint
     val above = section.points.init.last.y < end.y
     svg.g(svg.cls := "graph-line", line.modifier,
-      svg.path(svg.cls := "graph-line__course", svg.cls("graph-line__course--dashed") := line.arrow.dashed, svg.d := line.arrow.line(section, cornerRadius)),
-      line.arrow.heads(section).map((head, path) => svg.path(svg.cls := s"graph-line__head graph-line__head--${head.toString.toLowerCase}", svg.d := path)),
+      svg.path(svg.cls := "graph-line__course", svg.cls("graph-line__course--dashed") := line.arrow.dashed, svg.d := line.arrow.line(section, cornerRadius, headSize)),
+      line.arrow.heads(section, headSize).map((head, path) => svg.path(svg.cls := s"graph-line__head graph-line__head--${head.toString.toLowerCase}", svg.d := path)),
       line.label.map(text => svg.text(svg.x := (end.x + labelOffset).toString, svg.y := (end.y + (if above then -labelOffset else labelOffset)).toString, text)))
   }
 

@@ -47,7 +47,7 @@ object TurtleGraphic {
   case class Angle(vertex: Point[Double], fromHeading: Double, degrees: Double, lineBefore: Int, lineAfter: Int) derives ReadWriter
 
   /** A text written at `position` (SVG coordinates); `color` as [[Movement]]'s. */
-  case class Label(position: Point[Double], text: String, color: Option[RGBColor] = None)
+  case class Label(position: Point[Double], text: String, color: Option[RGBColor] = None) derives ReadWriter
 
   /** A turn not yet closed by a line; `commanded` once a turn command, not only an arc, took part in it. */
   private case class PendingAngle(vertex: Point[Double], fromHeading: Double, degrees: Double, lineBefore: Int, commanded: Boolean)

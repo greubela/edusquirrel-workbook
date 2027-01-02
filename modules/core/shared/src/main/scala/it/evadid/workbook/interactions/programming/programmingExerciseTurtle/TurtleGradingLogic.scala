@@ -133,13 +133,11 @@ object TurtleGradingLogic {
       _ <- withinComparisonWork(drawn, target, comparison.matching)
     } yield TurtleGraphicComparison(actual, expected, comparison)
 
-  /** The verdict of [[assess]]: a drawing that cannot be compared is incorrect. Without a target (a free drawing,
-    * [[ShapeTarget.AnyDrawing]]), a drawing that can be shown and draws at least one line is correct.
+  /** The verdict on a free drawing ([[ShapeTarget.AnyDrawing]]), which has no target: one that can be shown and draws at
+    * least one line is correct.
     */
-  def verdict(actual: TurtleGraphic, expected: Option[TurtleGraphic], comparison: ShapeComparison): Verdict = expected match {
-    case None => if checked(actual).exists(_.graphic.renderLines.nonEmpty) then Verdict.Correct else Verdict.Incorrect
-    case Some(target) => assess(actual, target, comparison).fold(_ => Verdict.Incorrect, _.verdict)
-  }
+  def freeVerdict(actual: TurtleGraphic): Verdict =
+    if checked(actual).exists(_.graphic.renderLines.nonEmpty) then Verdict.Correct else Verdict.Incorrect
 
   private def withinComparisonWork(actual: CheckedDrawing, expected: CheckedDrawing, matching: LineMatching)
   : Either[TurtleDrawingProblem, Unit] = {
