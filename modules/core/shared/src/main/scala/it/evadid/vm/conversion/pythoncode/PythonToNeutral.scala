@@ -6,7 +6,7 @@ import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.conversion.intrinsics.{SharedOperations, SystemIntrinsics}
 import it.evadid.vm.conversion.dependencies.PythonLibraryModule
 import it.evadid.vm.conversion.project.ModuleId
-import it.evadid.vm.conversion.layer.{Origin, Program}
+import it.evadid.vm.conversion.layer.{GenericAstElement, Origin, Program, SourceSpan}
 import it.evadid.vm.conversion.layer.Phase.Adjusted
 import it.evadid.vm.conversion.neutral.{NeutralCollectionOperation, NeutralExpression, NeutralFunctionKind, NeutralListOperation, NeutralOperator, NeutralParameter, NeutralProgram, NeutralStatement, NeutralType}
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
@@ -120,6 +120,25 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], program: Progr
 
   private def text(node: PythonAstElement[Adjusted]): String = normalized(node.origin.module).between(node.span)
 
+  /** The source of `node` as its module has it, apart from what it takes from the libraries: that is called by its full
+    * name ([[ImportedNamesInFull]]), as its import is written.
+    */
+  private def written(node: PythonAstElement[Adjusted]): String = {
+    val text = source(node)
+    val names = inFull(node).filter((span, _) => node.span.contains(span) && SourceNames.isName(span.text(text).replace(".", ""))).distinct.sortBy(-_._1.start)
+    val changed = names.foldLeft(text) { case (done, (span, name)) => done.patch(span.start, name, span.end - span.start) }
+    node.span.copy(end = node.span.end + changed.length - text.length).relativeText(changed)
+  }
+
+  /** The places in `node` where a library's name was written in full, with the full name. */
+  private def inFull(node: GenericAstElement): Vector[(SourceSpan, String)] = node match {
+    case PythonUnsupportedStatement(_, _, original) => inFull(original)
+    case PythonUnsupportedExpression(_, _, original) => inFull(original)
+    case value: PythonExpression[?] if value.origin.isReplacedBy(ImportedNamesInFull.step) =>
+      names(value).fold(value.children.toVector.flatMap(inFull))(path => Vector(value.span -> path.mkString(".")))
+    case other => other.children.toVector.flatMap(inFull)
+  }
+
   /** The names the modules' imports give the program as their texts write them: after [[ImportedNamesInFull]] an import
     * is in the one form Eva writes, which gives the program other names.
     */
@@ -181,7 +200,7 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], program: Progr
   private def statement(value: PythonStatement[Adjusted])(using ProgramNames): Seq[NeutralStatement] =
     statementValue(value).map {
       case function: S.FunctionDef => function.copy(origin = Some(value.location))
-      case unsupported: S.Unsupported => unsupported.copy(source = if unsupported.unparsable then value.span.text(source(value)) else value.span.relativeText(source(value)), origin = unsupported.origin.orElse(Some(value.location)),
+      case unsupported: S.Unsupported => unsupported.copy(source = if unsupported.unparsable then value.span.text(source(value)) else written(value), origin = unsupported.origin.orElse(Some(value.location)),
         definition = unsupported.definition.orElse(Option.unless(summon[ProgramNames].insideFunction)(value.asDefinition).flatten))
       case loop: S.ForEach => loop.copy(origin = Some(value.location))
       case deletion: S.DeleteIndex => deletion.copy(origin = Some(value.location))
@@ -327,7 +346,7 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], program: Progr
   }
 
   private def classDef(definition: PythonClassDef[Adjusted])(using ProgramNames): NeutralStatement = classDefinition(definition) match {
-    case unsupported: S.Unsupported => unsupported.copy(source = definition.span.relativeText(source(definition)), definition = definition.asDefinition)
+    case unsupported: S.Unsupported => unsupported.copy(source = written(definition), definition = definition.asDefinition)
     case other => other
   }
 
@@ -375,7 +394,7 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], program: Progr
         val isStatic = field.typeHint.exists(_.isInstanceOf[PythonTypeHint.ClassVar]) || usedThroughClass(name) && !usedThroughSelf(name)
         done :+ S.Field(name, field.typeHint.map(parsedType), value, isStatic = isStatic, origin = Some(field.location))
       }
-      S.ClassDef(definition.name, defaults ++ instanceFields, parsedMethods, definition.span.relativeText(source(definition)),
+      S.ClassDef(definition.name, defaults ++ instanceFields, parsedMethods, written(definition),
         origin = Some(definition.location), superclass = definition.bases.collectFirst { case base@PythonName(_, name) if !PythonUnsupported.marksAbstract(base) => name },
         abstraction = if definition.bases.exists(PythonUnsupported.marksAbstract) then S.Abstraction.Declared else S.Abstraction.Unsaid)
     }
@@ -384,9 +403,9 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], program: Progr
   // Expressions
 
   private def expression(value: PythonExpression[Adjusted]): NeutralExpression = expressionValue(value) match {
-    case unsupported: E.Unsupported => unsupported.copy(source = value.span.relativeText(source(value)), origin = unsupported.origin.orElse(Some(value.location)))
+    case unsupported: E.Unsupported => unsupported.copy(source = written(value), origin = unsupported.origin.orElse(Some(value.location)))
     case index: E.Index => index.copy(origin = index.origin.orElse(Some(value.location)))
-    case operation: E.ListOperation => operation.copy(written = operation.written.orElse(Some(value.span.relativeText(source(value)) -> value.location)))
+    case operation: E.ListOperation => operation.copy(written = operation.written.orElse(Some(written(value) -> value.location)))
     case other => other
   }
 
@@ -537,7 +556,7 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], program: Progr
     }
 
   /** A dotted name such as `turtle.forward` or `self.walker.walk`. */
-  private def names(value: PythonExpression[Adjusted]): Option[Seq[String]] = value match {
+  private def names(value: PythonExpression[?]): Option[Seq[String]] = value match {
     case PythonName(_, name) => Some(Seq(name))
     case PythonAttribute(_, receiver, name) => names(receiver).map(_ :+ name)
     case _ => None

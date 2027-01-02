@@ -894,7 +894,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
         |        }
         |        System.out.println(i);
         |        System.out.println(Math.floor(7.5 / 2.0));
-        |        Turtle.forward(heading());
+        |        Turtle.forward(turtle.heading());
         |    }
         |}""".stripMargin)
     assertEquals(reportedPatterns(java), Vector("python-imported-names-in-full@1", "java-loop-variable-kept"))

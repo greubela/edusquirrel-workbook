@@ -4,13 +4,12 @@ import it.evadid.core.datastructures.language.AppLanguage.{English, Java, Progra
 import it.evadid.core.datastructures.language.MapTexts.getInLanguage
 import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, ModuleIdPathBased, ProgrammingProjectFormat, ProjectCodec, RawProgram, SourceKind, TextBasedProgramModule}
+import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, ModuleIdPathBased, ProgrammingProjectFormat, ProjectCodec, SourceKind, TextBasedProgramModule}
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
 import munit.FunSuite
 
 import scala.concurrent.Future
 
-import java.nio.charset.StandardCharsets.UTF_8
 
 /** What a download holds: the normalized program with the files of the libraries it uses, which an import knows again. */
 class ProgramDownloadSpec extends FunSuite {
@@ -88,6 +87,20 @@ class ProgramDownloadSpec extends FunSuite {
       main("from form import Form\nfrom abc import abstractmethod\n\n\nclass Eckig(Form):\n    @abstractmethod\n    def ecken(self):\n        pass\n")).map { files =>
       assert(files("form.py").startsWith("from abc import ABC, abstractmethod\n\nclass Form(ABC):"), files)
       assert(files("main.py").startsWith("from abc import abstractmethod\nfrom form import Form\n\nclass Eckig(Form):"), files)
+    }
+  }
+
+  test("what a program imports from a library stays imported, also where its source is kept as typed") {
+    Future.traverse(Seq(
+      // Python's math has more than the workbook's.
+      "from math import *\nprint(sin(2))\n" -> Seq("import math\n", "print(math.sin(2))"),
+      "from math import sqrt\nprint([sqrt(x) for x in [1, 4]])\n" -> Seq("import math\n", "print([math.sqrt(x) for x in [1, 4]])"),
+      "from turtle import *\ndef ecke(n, laenge=3):\n    fd(laenge)\n    begin_fill()\necke(3)\n" ->
+        Seq("import turtle\n", "def ecke(n, laenge=3):\n    turtle.fd(laenge)\n    turtle.begin_fill()"),
+      // The program's own variable hides the module, and a function's import is no longer the module's.
+      "from random import randint\nrandom  =  randint(1, 6)\n" -> Seq("from random import randint\nrandom  =  randint(1, 6)"),
+      "import os\ndef ort():\n    return  os.getcwd()\nprint(ort())\n" -> Seq("import os\ndef ort():\n    return  os.getcwd()"))) { (text, kept) =>
+      downloaded(main(text)).map(files => assert(kept.forall(files("main.py").contains), files))
     }
   }
 
