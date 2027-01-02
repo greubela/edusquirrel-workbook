@@ -23,7 +23,7 @@ async function runToError(page, panel, error) {
 }
 
 // The run's own wrappers, which a failing run's error never shows.
-const wrappers = /ExecutionClientPool|handler|PythonError|Traceback|_pyodide|<exec>|__edusquirrel_run_program/;
+const wrappers = /ExecutionClientChain|handler|PythonError|Traceback|_pyodide|<exec>|__edusquirrel_run_program/;
 
 describe('a failing run', {concurrency: true}, () => {
   test('in Java shows only the error: the Python it runs as has lines the student does not see', async () => {

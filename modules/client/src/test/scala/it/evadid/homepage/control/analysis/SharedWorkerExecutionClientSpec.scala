@@ -1,5 +1,6 @@
 package it.evadid.homepage.control.analysis
 
+import it.evadid.workbook.registry.WorkerConfig
 import com.raquo.airstream.core.Transaction
 import it.evadid.workbook.registry.Commands.given
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
@@ -21,7 +22,7 @@ class SharedWorkerExecutionClientSpec extends munit.FunSuite {
 
   test("requests sent while the page renders share one worker") {
     val workers = LocalWorker.Factory(executor)
-    val shared = SharedWorkerExecutionClient(() => workers())
+    val shared = SharedWorkerExecutionClient(WorkerConfig.python(preloads = false).commands, () => workers())
     // Rendering runs inside an Airstream transaction, as every preview of a page asks at once.
     val answers = Promise[Seq[Any]]()
     Transaction(_ => answers.completeWith(Future.sequence(Seq.fill(3)(
@@ -36,7 +37,7 @@ class SharedWorkerExecutionClientSpec extends munit.FunSuite {
     val worker = js.Dynamic.literal(terminate = (() => ()): js.Function0[Unit])
     // The browser reports it by a plain event, which has no message.
     worker.postMessage = ((_: js.Any) => js.timers.setTimeout(0)(worker.applyDynamic("onerror")(js.Dynamic.literal()))): js.Function1[js.Any, Any]
-    val shared = SharedWorkerExecutionClient(() => WebWorkerExecutionClient.fromWorker(worker.asInstanceOf[dom.Worker]))
+    val shared = SharedWorkerExecutionClient(WorkerConfig.python(preloads = false).commands, () => WebWorkerExecutionClient.fromWorker(worker.asInstanceOf[dom.Worker]))
     WorkerCommands.conversionAnalysis.sendCommandTo(ExecutionClient(Seq(shared, executor)), request)
       .map(answer => assertEquals(answer.result, ProgrammingStateConverter.conversionAnalysis(request.state, request.targets)))
   }

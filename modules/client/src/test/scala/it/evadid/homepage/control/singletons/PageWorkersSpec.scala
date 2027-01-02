@@ -18,7 +18,7 @@ class PageWorkersSpec extends EditorDomSuite {
     def terminate(): Unit = ()
   }
 
-  test("page workers retain one execution client, whose worker starts with the page and loads Python at once") {
+  test("only the worker that preloads Python starts with the page, and it loads Python at once") {
     val root = js.Dynamic.global.globalThis
     val previousWorker = root.selectDynamic("Worker")
     val window = org.scalajs.dom.window.asInstanceOf[js.Dynamic]
@@ -28,10 +28,9 @@ class PageWorkersSpec extends EditorDomSuite {
     root.updateDynamic("Worker")(js.constructorOf[FakeWorker])
     try {
       val workers = PageWorkers()
-      assertEquals(created.now(), 1, "the page claims or creates its execution worker as it starts")
-      val client = workers.execution.getOrElse(fail("a page with workers has an execution worker"))
-      assert(client.canExecuteCommand(ExecutionCommand(WorkerCommands.health.name, ujson.Obj())))
-      assertEquals(created.now(), 1, "one worker serves its requests")
+      assertEquals(created.now(), 1, "the page claims or creates one worker as it starts")
+      val client = workers.shared.getOrElse(fail("a page with workers has shared workers"))
+      assert(client.canExecuteCommand(ExecutionCommand(WorkerCommands.runPython.name, ujson.Obj())))
       assert(posted.now().exists(_.contains(WorkerCommands.loadPython.name)), "the worker loads Python ahead of the first check")
     } finally {
       window.updateDynamic("EDUSQUIRREL_CLIENT_CONFIG")(previousConfig)
@@ -39,8 +38,8 @@ class PageWorkersSpec extends EditorDomSuite {
     }
   }
 
-  test("without workers a page has no execution worker, so graded runs draw statically") {
+  test("without workers a page has no shared workers, so graded runs draw statically") {
     assert(!PageWorkers.available, "the tests run without a Worker")
-    assertEquals(PageWorkers().execution, None)
+    assertEquals(PageWorkers().shared, None)
   }
 }

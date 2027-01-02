@@ -14,16 +14,22 @@ messages naming no request and closure fail all pending requests. A request's ti
 a request waiting behind others or for Pyodide to load spends none. The limit ends only a worker that no longer answers
 (a program that never yields) and terminates it: that request fails with `ExecutionTimedOut`, the others pending with
 `ExecutionInterrupted`. A client never falls back to the GUI thread; only `PageWorkers.programForms` lists the page
-itself behind its worker, so that a page whose worker cannot be loaded still shows and checks programs
+itself behind its workers, so that a page whose workers cannot be loaded still shows and checks programs
 ([when](program-analysis-and-execution.md#a-program-in-another-form)).
 
-`PageWorkers.page.execution` and the worker of `PageWorkers.programForms` are `SharedWorkerExecutionClient`s: one worker for all their
-requests, created on the first request (`prepare()` creates it ahead), replaced on the next request after it stopped,
-and an interrupted request is sent once more, to the replacement. The execution worker claims a preheated worker
-([pool configuration](browser-startup-loading.md#configuration)), loads Pyodide as soon as it is created
-(`worker.loadPython`, at page start), and runs unit tests and the runs graders and sample solutions ask for
-(`ProgramStop.Limits`) one at a time, each within `ExecutionLimits.shared`'s ten seconds. Without `Worker` (jsdom tests)
-the page has no execution worker, and graded runs draw statically. Command definitions and backend
+The page's shared workers (`PageWorkers.page.shared`) are one `ParallelExecutionClient` over `SharedWorkerExecutionClient`s,
+configured by [`WorkerConfig.page`](../../modules/core/shared/src/main/scala/it/evadid/workbook/registry/WorkerConfig.scala)
+from the lightest to the one that can do everything: a worker without Python (program forms, analyses, Snap parsing,
+QR codes), one that loads Pyodide at page start, and one that loads it with its first Python job. Each job goes to the
+first free worker that takes it, one job per worker, the others wait in order; so a slow comparison holds up no other
+preview, and previews reach the Python workers only while the first worker is busy. Each `SharedWorkerExecutionClient`
+holds one worker, created on its first request (`prepare()` creates it ahead, for the preloading one at page start),
+replaced on the next request after it stopped, and sends an interrupted request once more, to the replacement. Every
+worker claims a preheated worker where one is left ([pool configuration](browser-startup-loading.md#configuration)).
+A request's time limit is its command's (`ExecutionCommandFactory.timeLimit`: 30 seconds unless the command names one,
+`ExecutionLimits.shared`'s ten seconds for Python jobs); only a worker of one run has the run's. Program forms,
+unit tests, graded runs and `FullInfo.executor` (followed by the backend) all use these workers. Without `Worker`
+(jsdom tests) the page has none, and graded runs draw statically. Command definitions and backend
 selection: [execution clients](execution-clients.md).
 
 ```scala

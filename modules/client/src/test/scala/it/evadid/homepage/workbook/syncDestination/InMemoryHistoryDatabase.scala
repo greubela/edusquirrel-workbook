@@ -1,7 +1,7 @@
 package it.evadid.homepage.workbook.syncDestination
 
 import com.raquo.airstream.state.Var
-import it.evadid.distribution.clients.{ExecutionClient, ExecutionClientPool}
+import it.evadid.distribution.clients.{ExecutionClient, ExecutionClientChain}
 import it.evadid.workbook.sync.SQLCommands
 import it.evadid.workbook.sync.SQLCommands.{FetchHistoryInformationRequest}
 import it.evadid.workbook.sync.destination.DatabaseHistoryFormat
@@ -58,7 +58,7 @@ final class InMemoryHistoryDatabase {
   def corrupt(format: DatabaseHistoryFormat, key: SyncContext, like: InteractionHistoryJson): Unit =
     rows.set(rows.now().updated(format -> key, InteractionHistoryJson(like.format, "{\"not\": \"a history\"}")))
 
-  val client: ExecutionClient = ExecutionClientPool(List(
+  val client: ExecutionClient = ExecutionClientChain(List(
     SQLCommands.bulkStoreToDbCommand.toLocalExecutionClient((request, _) =>
       answer("bulkStore")(store(request.databaseFormat, request.entries.map(entry => entry.syncContext -> entry.history)))),
     SQLCommands.fetchHistoryInformationCommand.toLocalExecutionClient((request, _) => answer("fetch")(fetch(request)))))

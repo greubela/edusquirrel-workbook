@@ -52,5 +52,5 @@ trait ExecutionClient {
 object ExecutionClient {
 
 
-  def apply(clients: Seq[ExecutionClient]): ExecutionClient = ExecutionClientPool(clients)
+  def apply(clients: Seq[ExecutionClient]): ExecutionClient = ExecutionClientChain(clients)
 }

@@ -47,15 +47,17 @@ and the latest results are kept (`EvaDataCache`).
   grader the drawing of the answer's recorded run. Equal drawings are one comparison, so both show one
   verdict. Crossing lines make it slow: 1,600 lines of a spiral over each other took 20 s in a development build. Its
   answer, 610 KB of JSON, takes about 50 ms to write in the worker and 30 ms to read on the page.
-- **The jobs are written once** (`ProgramFormCommands.execution`): the worker runs them, and the page itself where the
-  worker gives no result: it cannot be loaded, the job failed, or other jobs' time-outs interrupted it twice. A job that
-  ran out of time there is not repeated. The forms of one program share its analysis there.
-- The page has one worker for them
-  ([`PageWorkers.programForms`](../../modules/client/src/main/scala/it/evadid/homepage/control/singletons/PageWorkers.scala));
-  a stopped worker is replaced on the next request. Results for outdated states are ignored (`LoadableSignals`).
-- `ProgramForms` knows two kinds of workers: its own for everything that ends by itself, and the
-  [`ProgramWorkers`](../../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/forms/ProgramWorkers.scala)
-  that run Pyodide, which stay apart because a run can block its worker. A learner's run is recorded with the answer
+- **The jobs are written once** (`ProgramFormCommands.execution`): the workers run them, and the page itself only where
+  no worker answers: none can be loaded or its answer cannot be read (`ExecutionClientChain`). A job that failed, ran
+  out of time or was interrupted by another's time-out is not repeated there, as the page would block for as long. The
+  forms of one program share its analysis there.
+- The page's shared workers make them side by side, each job on the first free one
+  ([`PageWorkers.programForms`](../../modules/client/src/main/scala/it/evadid/homepage/control/singletons/PageWorkers.scala),
+  [worker backend](worker-execution-backend.md)); a stopped worker is replaced on the next request. Results for
+  outdated states are ignored (`LoadableSignals`).
+- Graded runs use the same shared workers, those that take Python
+  ([`ProgramWorkers.shared`](../../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/forms/ProgramWorkers.scala));
+  a learner's run gets a worker of its own (`ProgramWorkers.isolated`), as it can block its worker until Stop. A learner's run is recorded with the answer
   and is therefore an annotation, not a request here.
 
 ## Runs
@@ -68,7 +70,7 @@ runs a static request on the page, where the interpreter's limits end it, and a 
 on the worker its `ProgramStop` names: the learner's runs on an isolated worker
 (`ProgramWorkers.isolated`), which Stop or the request's `ExecutionLimits.maxSeconds` (default
 two minutes, recorded as `ExecutionOutcome.TimedOut`) terminates; graders' and sample solutions' runs on the page's
-shared execution worker, which keeps Pyodide loaded and is replaced after `ExecutionLimits.shared`'s ten seconds
+shared workers that take Python, which keep Pyodide loaded and are replaced after `ExecutionLimits.shared`'s ten seconds
 ([worker backend](worker-execution-backend.md)). Pyodide blocks its worker, so nothing else can stop a run.
 
 - Programs run on request and after every change of at least MINOR importance; runs of earlier answers continue and

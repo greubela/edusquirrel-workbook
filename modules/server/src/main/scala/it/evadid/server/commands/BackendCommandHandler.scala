@@ -1,7 +1,7 @@
 package it.evadid.server.commands
 
 import it.evadid.workbook.session.user.UserTokenInfo.SignedToken
-import it.evadid.distribution.clients.ExecutionClientPool
+import it.evadid.distribution.clients.ExecutionClientChain
 import it.evadid.distribution.command.{ExecutionCommand, ExecutionCommandFactory}
 import it.evadid.workbook.interactions.gpt.LLMCommands
 import it.evadid.workbook.interactions.sql.SqlEditorCommands
@@ -98,7 +98,7 @@ final class BackendCommandHandler(config: ServerConfig, val tokens: SignedTokens
       case Some(user) => logger.logInfo(s"User is authorized as user ${user.name} (${user.id} @ ${user.mail})")
       case None => logger.logInfo("No authorized user found, only a subset of handlers are available!")
     }
-    val pool = ExecutionClientPool(handlers.filter(_.availableTo(context)).map(_.client(context)).toList)
+    val pool = ExecutionClientChain(handlers.filter(_.availableTo(context)).map(_.client(context)).toList)
     require(pool.canExecuteCommand(executionCommand),
       s"Functionality ${executionCommand.name} either does not exist or requires an account!")
     pool.executeResponse(logger, executionCommand).map(_.fixReceived(commandReceived))(using ExecutionContext.global)

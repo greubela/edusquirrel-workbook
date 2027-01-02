@@ -144,7 +144,7 @@ final class FullInfo(private[control] val defaultInfo: HomepageInfo, val loggerS
 
       override val user: Option[User] = info.userInfo.map(_.user)
 
-      override lazy val executor: ExecutionClient = ExecutionClient(PageWorkers.page.execution.toList :+ defaults.backendExecutorWithCredentials(token))
+      override lazy val executor: ExecutionClient = ExecutionClient(PageWorkers.page.shared.toList :+ defaults.backendExecutorWithCredentials(token))
 
       override val languageTexts: Option[ObservableValue[LanguageTexts]] = Some(languageTextsObservable)
 

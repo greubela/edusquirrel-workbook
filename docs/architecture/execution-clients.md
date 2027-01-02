@@ -14,12 +14,19 @@ where their dependencies are available.
 | --- | --- | --- |
 | `LocalExecutionClient` | Calling process/event loop | Small shared calculations; handlers already running on the JVM server |
 | `RemoteExecutionClient` via `fullInfo.defaults.backendExecutor` | HTTP/JVM backend | Database, accounts and other server-only services |
-| `WebWorkerExecutionClient` via `PageWorkers.page.execution` | Dedicated browser worker | Registered DOM-independent CPU jobs without occupying the GUI event loop |
-| `ExecutionClientPool` | Delegates to its member clients | Combining supported command handlers or executors |
+| `WebWorkerExecutionClient` via `PageWorkers.page.shared` | Dedicated browser worker | Registered DOM-independent CPU jobs without occupying the GUI event loop |
+| `ExecutionClientChain` | The first member client that takes the command | Finding a command's handler; falling back where a client gives no answer |
+| `ParallelExecutionClient` | A member client with room | Several equal workers side by side (the page's program-form workers) |
 
 A Scala.js `Future` on the main context is scheduling, not another thread: heavy local work still blocks the GUI. A
 worker has its own event loop but no document, Laminar or UI services; a backend only the services installed there. An
 executor runs only the commands registered with it.
+
+A chain goes on to its next client only when one gives no answer (a worker that cannot be loaded or crashed, an
+unreachable server); an answer that reports an error of the command is the result, since another client would compute
+the same, and a request that ran out of time is not started over. A parallel client lets each member run `perClient`
+commands at a time; the others wait in its queue in order, so a slow job never holds up one that another member could
+run, and later members (workers created on their first request) start only while the earlier ones are busy.
 
 `backendExecutor` captures the signed token when created (`backendExecutorWithCredentials(token)` binds a specific
 session); outstanding requests keep it after a user switch. Workers receive no credentials, so commands needing server
@@ -54,7 +61,7 @@ exception, timestamps and logs, so both sides need the request and response code
 A command may report updates before its result through an
 [`ExecutionProgress`](../../modules/core/shared/src/main/scala/it/evadid/distribution/command/ExecutionProgress.scala):
 handlers built with `toReportingLocalExecutionClient` receive one, and callers pass one to `sendCommandTo` or
-`executeResponse` (default: ignored). Pools and routers pass it on; the worker posts each update as a
+`executeResponse` (default: ignored). Chains and parallel clients pass it on; the worker posts each update as a
 `WorkerExecutionProtocol.Progress` of the request before its `Response`; the HTTP backend drops updates. A result
 must therefore never depend on its progress. `ExecutionProgress.started` marks when the work begins, from which the
 worker client counts its time limit: `toLocalExecutionClient` handlers start at once, a reporting handler calls it

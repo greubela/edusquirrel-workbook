@@ -48,7 +48,7 @@ object SerializedException {
     chainOf(error).take(8).map(e => Option(e.getMessage).filter(_.nonEmpty).getOrElse(e.getClass.getSimpleName)).toList.distinct.mkString(": ")
 
   /** The innermost cause of `error`: what failed underneath the clients and wrappers that passed it on, such as an
-    * [[it.evadid.distribution.clients.ExecutionClientPool]] whose handlers all failed.
+    * [[it.evadid.distribution.clients.ExecutionClientChain]] whose clients gave no answer.
     */
   def rootCauseOf(error: Throwable): Throwable = chainOf(error).take(32).foldLeft(error)((_, cause) => cause)
 

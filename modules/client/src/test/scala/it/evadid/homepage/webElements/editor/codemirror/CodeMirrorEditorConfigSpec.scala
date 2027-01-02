@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor.codemirror
 
+import scala.concurrent.duration.DurationLong
+import it.evadid.workbook.registry.WorkerConfig
 import it.evadid.vm.conversion.FlowKind
 
 
@@ -38,7 +40,7 @@ class CodeMirrorEditorConfigSpec extends FunSuite {
       terminate = (() => {
         terminated = true
       }): js.Function0[Unit])
-    val client = WebWorkerExecutionClient.fromWorker(raw.asInstanceOf[dom.Worker], timeoutMilliseconds)
+    val client = WebWorkerExecutionClient.fromWorker(raw.asInstanceOf[dom.Worker], ownLimit = Some(timeoutMilliseconds.toLong.millis))
 
     private def receive(response: ExecutionClientResponse, index: Int): Unit = {
       val request = read[WorkerExecutionProtocol.Request](sent(index))
@@ -68,7 +70,7 @@ class CodeMirrorEditorConfigSpec extends FunSuite {
   }
 
   private def charts(workers: Workers): String => Future[FlowchartGutter.Chart] = {
-    val forms = ProgramForms(SharedWorkerExecutionClient(() => workers.create()))
+    val forms = ProgramForms(SharedWorkerExecutionClient(WorkerConfig.python(preloads = false).commands, () => workers.create()))
     source => forms.flowchart(WorkerCommands.FlowchartRequest(Python, source))
   }
 
@@ -138,7 +140,7 @@ class CodeMirrorEditorConfigSpec extends FunSuite {
 
   test("a request that another's time-out interrupts is sent again, to the replacement worker") {
     val workers = new Workers(timeoutMilliseconds = 5)
-    val worker = SharedWorkerExecutionClient(() => workers.create())
+    val worker = SharedWorkerExecutionClient(WorkerConfig.python(preloads = false).commands, () => workers.create())
     val stuck = send(worker, "while True: pass")
     val waiting = send(worker, "print(1)")
     workers.created.head.start()
@@ -157,7 +159,7 @@ class CodeMirrorEditorConfigSpec extends FunSuite {
 
   test("a stopped worker is replaced by the next request") {
     val workers = new Workers
-    val worker = SharedWorkerExecutionClient(() => workers.create())
+    val worker = SharedWorkerExecutionClient(WorkerConfig.python(preloads = false).commands, () => workers.create())
     val stopped = send(worker, "print(1)").failed
     workers.created.head.client.close()
     stopped.flatMap { _ =>

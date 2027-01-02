@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.core.datastructures.language.MessageText
 import it.evadid.core.datastructures.storage.{EvaDataCache, SyncCacheFunction}
 import it.evadid.core.util.logging.derived.ConsoleLogger
-import it.evadid.distribution.clients.{ExecutionClient, ExecutionClientPool}
+import it.evadid.distribution.clients.{ExecutionClient, ExecutionClientChain}
 import it.evadid.distribution.command.ExecutionCommandFactory
 import it.evadid.vm.analysis.{FlowchartGutter, ProgramAnalysis}
 import it.evadid.vm.conversion.ProgrammingStateConverter
@@ -52,7 +52,7 @@ object ProgramFormCommands {
     def analysis(state: ProgrammingState, entry: ProgramEntry = ProgramEntry.start): Future[ProgramAnalysis] =
       analyses.loadAsFuture(ProgramAnalysisRequest(state, entry))
 
-    ExecutionClientPool(List(
+    ExecutionClientChain(List(
       WorkerCommands.flowchart.toLocalExecutionClient((request: FlowchartRequest, _) =>
         Future(FlowchartGutter.of(request.language, request.source, request.dependencies))),
       WorkerCommands.programAnalysis.toLocalExecutionClient((request, _) => analysis(request.state, request.entry)),

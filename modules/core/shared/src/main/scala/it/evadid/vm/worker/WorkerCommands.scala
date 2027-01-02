@@ -12,6 +12,7 @@ import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.state.ProgrammingState
 import scala.concurrent.{ExecutionContext, Future}
+import scala.concurrent.duration.{DurationInt, FiniteDuration}
 import it.evadid.vm.conversion.ConversionAnalysis
 import it.evadid.vm.execution.{ModuleInputs, ProgramEntry, ProgramRecording, ProgramRunRequest, RunnableProgram}
 
@@ -109,7 +110,10 @@ object WorkerCommands {
     "worker.conversionAnalysis")
   /** The flowchart gutter of a source in a language ([[FlowchartGutter.of]]). */
   lazy val flowchart = ExecutionCommandFactory[FlowchartRequest, FlowchartGutter.Chart]("worker.flowchart")
-  lazy val runPython = ExecutionCommandFactory[RunPythonRequest, RunPythonResult]("worker.runPython",
+  /** A Python job on a shared worker, which is stopped after [[ExecutionLimits.shared]]; a run of its own brings its
+    * own worker and limit ([[it.evadid.workbook.interactions.programming.forms.ProgramWorkers.isolated]]).
+    */
+  lazy val runPython = ExecutionCommandFactory[RunPythonRequest, RunPythonResult]("worker.runPython", timeLimit = sharedRunLimit,
     privacyFilter = Some { payload =>
       val fields = payload.objOpt
       val length = fields.flatMap(_.get("code")).flatMap(_.strOpt).filter(_ != null).map(_.length)
@@ -122,7 +126,9 @@ object WorkerCommands {
   lazy val loadPython = ExecutionCommandFactory[LoadPythonRequest, Boolean]("worker.loadPython")
 
   /** A program run in Pyodide from its state ([[RunProgramRequest]]): prepared and run on the worker in one job. */
-  lazy val runProgram = ExecutionCommandFactory[RunProgramRequest, RunProgramResult]("worker.runProgram")
+  lazy val runProgram = ExecutionCommandFactory[RunProgramRequest, RunProgramResult]("worker.runProgram", timeLimit = sharedRunLimit)
+
+  private def sharedRunLimit: FiniteDuration = ExecutionLimits.shared.maxSeconds.seconds
 
   /** Runs `request` with `python`, which runs a Python job: the one way a [[runProgram]] job runs. */
   def runningProgram(request: RunProgramRequest)(python: RunPythonRequest => Future[RunPythonResult])
@@ -131,6 +137,8 @@ object WorkerCommands {
       job => python(job).map(result => RunProgramResult.Ran(result.log, PythonConsoleProgram.outcome(result.value))))
 
   /** The program jobs; the worker also calculates QR codes ([[it.evadid.workbook.registry.Commands.worker]]). */
-  lazy val all: Seq[ExecutionCommandFactory[?, ?]] = Seq(health, parseSnapXml, flowchart, programAnalysis, conversionAnalysis,
-    loadPython, runPython, runProgram)
+  lazy val all: Seq[ExecutionCommandFactory[?, ?]] = Seq(health, parseSnapXml, flowchart, programAnalysis, conversionAnalysis) ++ python
+
+  /** The jobs that need Pyodide: only workers that load it take them ([[it.evadid.workbook.registry.WorkerConfig]]). */
+  lazy val python: Seq[ExecutionCommandFactory[?, ?]] = Seq(loadPython, runPython, runProgram)
 }

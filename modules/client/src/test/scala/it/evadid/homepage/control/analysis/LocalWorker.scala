@@ -1,5 +1,7 @@
 package it.evadid.homepage.control.analysis
 
+import scala.concurrent.duration.DurationLong
+import it.evadid.workbook.registry.WorkerConfig
 import it.evadid.workbook.registry.Commands.given
 import it.evadid.distribution.clients.{ExecutionClient, SharedWorkerExecutionClient, WebWorkerExecutionClient}
 import it.evadid.distribution.command.ExecutionProgress
@@ -44,14 +46,14 @@ final class LocalWorker(executor: ExecutionClient, timeoutMilliseconds: Double =
     if !terminated then raw.selectDynamic("onmessage").asInstanceOf[js.Function1[dom.MessageEvent, Unit]](
       js.Dynamic.literal(data = write(reply)).asInstanceOf[dom.MessageEvent])
 
-  lazy val client: WebWorkerExecutionClient = WebWorkerExecutionClient.fromWorker(raw.asInstanceOf[dom.Worker], timeoutMilliseconds)
+  lazy val client: WebWorkerExecutionClient = WebWorkerExecutionClient.fromWorker(raw.asInstanceOf[dom.Worker], ownLimit = Some(timeoutMilliseconds.toLong.millis))
 }
 
 object LocalWorker {
   /** Program forms whose worker makes them locally, as worker.js does ([[ProgramFormCommands.execution]]). */
   def programForms(): ProgramForms = {
     val workers = Factory(ProgramFormCommands.execution)
-    ProgramForms(SharedWorkerExecutionClient(() => workers()))
+    ProgramForms(SharedWorkerExecutionClient(WorkerConfig.python(preloads = false).commands, () => workers()))
   }
 
   /** Creates a fresh worker per call, as a superseded or failed request discards its worker. */

@@ -13,7 +13,7 @@ import java.time.Instant
 import scala.concurrent.ExecutionContext.Implicits.global
 import scala.collection.mutable.ListBuffer
 import scala.concurrent.Future
-import scala.concurrent.duration.{FiniteDuration, MILLISECONDS}
+import scala.concurrent.duration.{DurationLong, FiniteDuration, MILLISECONDS}
 
 class WorkerExecutionSpec extends FunSuite {
   private val logger = Logger.withNameAndPrefixes(Some("worker-test"), PrintToStdLogger.printWarnAndError)
@@ -42,7 +42,7 @@ class WorkerExecutionSpec extends FunSuite {
     }
   }
 
-  private def client(fake: Fake, timeout: Double = 1000) = new WebWorkerExecutionClient(fake.connect, Set("test"), timeout)
+  private def client(fake: Fake, timeout: Double = 1000) = new WebWorkerExecutionClient(fake.connect, Set("test"), _ => timeout.toLong.millis)
 
   private val command = ExecutionCommand("test", ujson.Obj("text" -> "Grüße\n\"外\""))
 
@@ -167,14 +167,9 @@ class WorkerExecutionSpec extends FunSuite {
     val worker = client(fake)
     val local = ExecutionCommandFactory[ujson.Value, String]("test")
       .toLocalExecutionClient((_, _) => Future.successful("fallback"))
-    val reply = ExecutionClientPool(List(worker, local)).handleCommand[String](logger, command)
+    val reply = ExecutionClientChain(List(worker, local)).handleCommand[String](logger, command)
     fake.fail(SerializedException("worker unavailable"))
     reply.map(value => assertEquals(value.resultOp, Some("fallback")))
-  }
-  test("worker timeouts must be positive and finite") {
-    List(0.0, -1.0, Double.PositiveInfinity, Double.NaN).foreach { timeout =>
-      intercept[IllegalArgumentException](client(new Fake, timeout))
-    }
   }
   test("a worker that cannot accept messages fails the request and is terminated") {
     val fake = new Fake {

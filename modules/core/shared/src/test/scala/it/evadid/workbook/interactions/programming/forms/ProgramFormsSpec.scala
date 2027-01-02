@@ -3,7 +3,7 @@ package it.evadid.workbook.interactions.programming.forms
 import it.evadid.core.datastructures.language.AppLanguage.{Python, SnapLanguage}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.core.datastructures.state.State
-import it.evadid.distribution.clients.ExecutionClientPool
+import it.evadid.distribution.clients.ExecutionClientChain
 import it.evadid.vm.execution.{ProgramEntry, ProgramRunRequest}
 import it.evadid.vm.execution.turtle.{TurtleCommand, TurtleGraphic}
 import it.evadid.vm.state.ProgrammingState
@@ -41,7 +41,7 @@ class ProgramFormsSpec extends FunSuite {
       Future(TurtleDrawingScenes.assess(request.drawing, request.target, request.comparison).left.map(_.text))
     }
     val context = new TestExecutionContext() {
-      override lazy val programs: ProgramForms = ProgramForms(ExecutionClientPool(List(comparing, ProgramFormCommands.execution)))
+      override lazy val programs: ProgramForms = ProgramForms(ExecutionClientChain(List(comparing, ProgramFormCommands.execution)))
     }
     val state = program("forward(50)\n")
     for {

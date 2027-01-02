@@ -20,7 +20,7 @@ trait ExecutionContextInformation {
   /** The account using the workbook, also a local one; requests name it for the backend's logs, never for access. */
   def user: Option[User] = None
 
-  /** The one client that runs this context's commands, usually an [[it.evadid.distribution.clients.ExecutionClientPool]]
+  /** The one client that runs this context's commands, usually an [[it.evadid.distribution.clients.ExecutionClientChain]]
     * that picks the handler for each command. Send to it only through
     * [[it.evadid.distribution.command.ExecutionCommandFactory.sendCommandTo]].
     */

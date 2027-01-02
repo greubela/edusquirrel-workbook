@@ -120,8 +120,9 @@ The console and the tests use separate layouts on purpose, so that a trace shows
   `RunnableProgram` and runs it in one job (`WorkerCommands.runningProgram`) on the worker its `ProgramStop` names:
   `Manual` (the learner's runs, the debugger) on a worker of its own (`ProgramWorkers.isolated`), which Stop and the run's
   `maxSeconds` terminate; `Limits` (`ProgramRunRequest.graded`: graders' and sample solutions' runs) on the page's
-  shared execution worker, which keeps Pyodide loaded and is replaced when a run exceeds `ExecutionLimits.shared`'s
-  time, so a run there needs no new worker and no Pyodide start.
+  shared workers that take Python, which keep Pyodide loaded and are replaced when a run exceeds
+  `ExecutionLimits.shared`'s time (the command's time limit), so a run there needs no new worker and, on the first of
+  them, no Pyodide start.
   It runs the program's execution Python
   ([`ExecutionRecording`](../../modules/core/shared/src/main/scala/it/evadid/vm/conversion/ExecutionRecording.scala),
   the pipeline step `ProgrammingStateConverter.executionModule` with the pattern `execution-recording`): each call of a

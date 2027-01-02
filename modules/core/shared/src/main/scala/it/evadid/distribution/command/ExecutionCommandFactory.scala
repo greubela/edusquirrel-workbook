@@ -12,19 +12,23 @@ import upickle.default.*
 
 import java.time.Instant
 import scala.concurrent.{ExecutionContext, Future}
+import scala.concurrent.duration.{DurationInt, FiniteDuration}
 import it.evadid.core.util.error.SerializedException
 
 /** `requiresLogin`: the backend runs the command only for a verified signed token, so a remote client
   * without a valid token fails it locally instead of sending it.
   * `commandLogFilter` derives the payload stored in the `storeLogIntoTable` audit row; without one the row stores the
   * `privacyFilter` copy. Text logs always use `privacyFilter`.
+  * `timeLimit`: how long a worker may run the command after it started it; a worker that runs past it is stopped
+  * ([[it.evadid.distribution.clients.WebWorkerExecutionClient]]), which also ends a program that never yields.
   */
 case class ExecutionCommandFactory[I: ReadWriter, O: ReadWriter](
     name: String,
     private val privacyFilter: Option[ujson.Value => ujson.Value] = None,
     private val commandLogFilter: Option[ujson.Value => ujson.Value] = None,
     storeLogIntoTable: Option[CommandLog] = Some(CommandLog.CommandAudit),
-    requiresLogin: Boolean = false
+    requiresLogin: Boolean = false,
+    timeLimit: FiniteDuration = ExecutionCommandFactory.defaultTimeLimit
 ) {
 
   given ec: ExecutionContext = ExecutionContext.global
@@ -104,4 +108,9 @@ case class ExecutionCommandFactory[I: ReadWriter, O: ReadWriter](
 
   }
 
+}
+
+object ExecutionCommandFactory {
+  /** The time limit of a command that names none: a backstop for jobs bounded by their work, such as static analysis. */
+  val defaultTimeLimit: FiniteDuration = 30.seconds
 }

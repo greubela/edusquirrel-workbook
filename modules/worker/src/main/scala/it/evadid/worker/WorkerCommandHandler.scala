@@ -1,6 +1,6 @@
 package it.evadid.worker
 
-import it.evadid.distribution.clients.{ExecutionClient, ExecutionClientPool}
+import it.evadid.distribution.clients.{ExecutionClient, ExecutionClientChain}
 import it.evadid.vm.worker.WorkerCommands.*
 import it.evadid.workbook.interactions.programming.forms.ProgramFormCommands
 import it.evadid.workbook.interactions.qr.QrCode
@@ -13,7 +13,7 @@ import it.evadid.vm.conversion.ProgrammingStateConverter
 object WorkerCommandHandler {
   private given ExecutionContext = ExecutionContext.global
 
-  val executor: ExecutionClient = ExecutionClientPool(List(
+  val executor: ExecutionClient = ExecutionClientChain(List(
     health.toLocalExecutionClient((_, _) => Future.successful(HealthResult("edusquirrel-worker", Commands.worker.map(_.name).sorted))),
     parseSnapXml.toLocalExecutionClient((request, _) => Future {
       require(request.tag.matches("[A-Za-z_][A-Za-z0-9_.:-]*"), "Invalid Snap XML tag")

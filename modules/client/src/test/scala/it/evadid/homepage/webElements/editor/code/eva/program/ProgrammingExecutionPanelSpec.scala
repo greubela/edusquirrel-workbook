@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.eva.program
 
+import it.evadid.workbook.registry.WorkerConfig
 import it.evadid.homepage.webElements.basic.LatestResultStatus
 import it.evadid.workbook.abstractions.WorkbookId
 import it.evadid.workbook.sync.Application
@@ -134,7 +135,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     def panel(running: Signal[Consequence] = Val(Consequence.Unchanged), left: Signal[Option[Seq[StructurePath]]] = Val(Some(Nil)),
         forced: Signal[ProgrammingState] = answer, reveal: Option[Observer[StructurePath]] = None): Element =
       ProgrammingExecutionPanel(ProgramRunState.shown(ProgramRunState.of(forced, left, running,
-        ProgramForms(SharedWorkerExecutionClient(() => analysisWorkers()))), evaLabels),
+        ProgramForms(SharedWorkerExecutionClient(WorkerConfig.python(preloads = false).commands, () => analysisWorkers()))), evaLabels),
         labels, trace, reveal = reveal).getDomElement()
   }
 

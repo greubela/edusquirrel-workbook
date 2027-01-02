@@ -14,19 +14,19 @@ import scala.concurrent.{Future, Promise}
 import scala.scalajs.js
 import scala.scalajs.js.timers.{SetTimeoutHandle, clearTimeout, setTimeout}
 import scala.util.{Failure, Success, Try}
-import scala.concurrent.duration.{FiniteDuration, MILLISECONDS}
+import scala.concurrent.duration.FiniteDuration
 
 /** A reusable ExecutionClient backed by a dedicated browser worker. The client creates its transport and hands it
   * its handlers at that moment, so no message can arrive before the client is ready to receive it. The worker answers
   * every request, a failure as a serialized error of that request (`WebWorkerBackendServer`); the time limit only ends
   * a worker that no longer answers at all, such as one running a program that never yields. A request's time counts
   * from when the worker reports it started ([[WorkerExecutionProtocol.Started]]), so a request waiting behind others
-  * or for the worker's interpreter to load spends none. The request that runs past the limit fails with
-  * [[ExecutionTimedOut]]; the others still pending fail with [[ExecutionInterrupted]], as the worker is terminated.
+  * or for the worker's interpreter to load spends none; `limit` gives each command its time. The request that runs
+  * past the limit fails with [[ExecutionTimedOut]]; the others still pending fail with [[ExecutionInterrupted]], as the
+  * worker is terminated.
   */
 final class WebWorkerExecutionClient private[clients](connect: WebWorkerExecutionClient.Connect,
-    supportedCommands: Set[String], timeoutMilliseconds: Double) extends ExecutionClient {
-  require(timeoutMilliseconds > 0 && timeoutMilliseconds.isFinite, "Worker timeout must be positive and finite")
+    supportedCommands: Set[String], limit: ExecutionCommand => FiniteDuration) extends ExecutionClient {
 
   private case class Pending(command: ExecutionCommand, promise: Promise[ExecutionClientResponse],
       timer: Option[SetTimeoutHandle], progress: ExecutionProgress)
@@ -90,14 +90,14 @@ final class WebWorkerExecutionClient private[clients](connect: WebWorkerExecutio
     */
   private def started(requestId: String): Unit =
     requests.now().pending.get(requestId).filter(_.timer.isEmpty).foreach { request =>
-      val timer = setTimeout(timeoutMilliseconds)(timedOut(requestId))
+      val timer = setTimeout(limit(request.command).toMillis.toDouble)(timedOut(requestId))
       requests.update(current => current.copy(pending = current.pending.updated(requestId, request.copy(timer = Some(timer)))))
       Try(request.progress.started())
     }
 
   private def timedOut(requestId: String): Unit =
     requests.now().pending.get(requestId).foreach { request =>
-      finish(requestId, Failure(ExecutionTimedOut(request.command.name, FiniteDuration(timeoutMilliseconds.toLong, MILLISECONDS))))
+      finish(requestId, Failure(ExecutionTimedOut(request.command.name, limit(request.command))))
       stop(SerializedException("Worker stopped after a request ran out of time"), interrupted = true)
     }
 
@@ -138,12 +138,17 @@ object WebWorkerExecutionClient {
   /** Creates a transport that delivers worker messages and failures to the given handlers. */
   type Connect = (Any => Unit, Throwable => Unit) => Transport
 
-  def apply(scriptPath: String, timeoutMilliseconds: Double = 120000)(using CommandRegistry): WebWorkerExecutionClient =
-    fromWorker(Workers.module(scriptPath).createLoadedInstance(), timeoutMilliseconds)
+  /** A new worker of `scriptPath` whose every request has `limit`, such as the worker of one run ([[fromWorker]]). */
+  def apply(scriptPath: String, limit: FiniteDuration)(using CommandRegistry): WebWorkerExecutionClient =
+    fromWorker(Workers.module(scriptPath).createLoadedInstance(), ownLimit = Some(limit))
 
-  /** A worker running the registry's worker jobs. */
-  def fromWorker(worker: dom.Worker, timeoutMilliseconds: Double = 120000)(using registry: CommandRegistry): WebWorkerExecutionClient =
-    new WebWorkerExecutionClient(DomWorkerTransport(worker, _, _), registry.worker.map(_.name).toSet, timeoutMilliseconds)
+  /** A worker that takes the `commands` named, by default all of the registry's worker jobs. Each request has its
+    * command's time limit ([[CommandRegistry.timeLimit]]), or `ownLimit`, as a worker of one run has the run's.
+    */
+  def fromWorker(worker: dom.Worker, commands: Option[Set[String]] = None, ownLimit: Option[FiniteDuration] = None)
+    (using registry: CommandRegistry): WebWorkerExecutionClient =
+    new WebWorkerExecutionClient(DomWorkerTransport(worker, _, _), commands.getOrElse(registry.worker.map(_.name).toSet),
+      command => ownLimit.getOrElse(registry.timeLimit(command.name)))
 
   private class DomWorkerTransport(worker: dom.Worker, onMessage: Any => Unit, onFailure: Throwable => Unit) extends Transport {
     worker.onmessage = (event: dom.MessageEvent) => onMessage(event.data)
