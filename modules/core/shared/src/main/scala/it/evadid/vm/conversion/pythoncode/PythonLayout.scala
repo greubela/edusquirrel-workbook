@@ -28,13 +28,12 @@ private[conversion] object PythonLayout {
   /** The indentation of each line so far, the blocks open (innermost first) and the token that starts the logical line. */
   private final case class Indents(lines: Map[Int, Int], levels: List[Level], logical: Int)
 
-  /** `text`, read as `module`, laid out within `within` (the whole text without one), its library code
-    * ([[PythonLibraryCode]]) as written; `None` where its indentation does not read as blocks.
+  /** `text`, read as `module`, laid out within `within` (the whole text without one); `None` where its indentation does not read as blocks.
     */
   def formatted(text: String, module: PythonModule[Phase.Parsed], within: Option[SourceSpan]): Option[String] = {
     val tokens = Tokens(text, PythonTokens.scan(text))
     val facts = this.facts(tokens, module)
-    val editable = SourceLayout.editable(tokens, within, PythonLibraryCode.ranges(text))
+    val editable = SourceLayout.editable(tokens, within)
     val breaks = (0 to tokens.size).toVector.map(index =>
       if index == 0 || index == tokens.size || !editable(index) then tokens.lineBreaks(index) else capped(tokens.lineBreaks(index), style.maxBlankLines))
     val lines = Lines(breaks)

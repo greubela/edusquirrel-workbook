@@ -366,6 +366,11 @@
         color: inherit;
     }
 
+    /* A slider's track is as long as the slider, so its thumb reaches both ends. */
+    input[type="range"] {
+        padding-inline: 0;
+    }
+
     textarea,
     button {
         background-color: var(--color-background-workarea-interactible);

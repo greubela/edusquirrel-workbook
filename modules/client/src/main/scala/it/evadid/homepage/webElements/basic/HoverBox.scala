@@ -6,8 +6,8 @@ import org.scalajs.dom
 
 import scala.scalajs.js
 
-/** A box that shows what a control explains or summarizes while the control is hovered or focused: below it (`Below`),
-  * above its right end (`Above`) or beside its right edge (`Beside`). The box is a popover in the top layer, placed in
+/** A box that shows what a control explains or summarizes while the control is hovered or focused: below it (`Below`;
+  * above it where the control stands in the window's lower half, so the box has room), above its right end (`Above`) or beside its right edge (`Beside`). The box is a popover in the top layer, placed in
   * viewport coordinates, so no scrolling or clipping ancestor (a tab list, an editor's containment, a card) cuts it off.
   * It only shows; it takes no pointer input, so the control's own click acts. The box is the control's accessible
   * description; the control names itself (`aria-label`), as text in the box would otherwise join its name.
@@ -19,16 +19,19 @@ object HoverBox {
     case Beside extends Placement("hover-box--beside")
   }
 
+  /** The control's corner the box starts at, in viewport coordinates; `upwards` from there where a box below has no room. */
+  private final case class Corner(x: Double, y: Double, upwards: Boolean = false)
+
   /** Modifiers for the control: `box` shows while it is hovered or focused and `shown` holds. */
   def apply(id: String, box: HtmlElement, shown: Signal[Boolean] = Val(true), placement: Placement = Placement.Below): Seq[Modifier[HtmlElement]] = {
-    val at = Var(Option.empty[(Double, Double)])
+    val at = Var(Option.empty[Corner])
 
     def place(target: dom.EventTarget): Unit = {
       val rect = target.asInstanceOf[dom.Element].getBoundingClientRect()
       at.set(Some(placement match {
-        case Placement.Below => rect.left -> rect.bottom
-        case Placement.Above => rect.right -> rect.top
-        case Placement.Beside => rect.right -> rect.top
+        case Placement.Below if rect.bottom > dom.window.innerHeight / 2 => Corner(rect.left, rect.top, upwards = true)
+        case Placement.Below => Corner(rect.left, rect.bottom)
+        case Placement.Above | Placement.Beside => Corner(rect.right, rect.top)
       }))
     }
 
@@ -39,8 +42,9 @@ object HoverBox {
       onMouseLeave.mapTo(None) --> at,
       onBlur.mapTo(None) --> at,
       box.amend(idAttr := id, cls := s"hover-box ${placement.css}", htmlAttr("popover", StringAsIsCodec) := "manual",
-        left <-- at.signal.map(_.fold("")((x, _) => s"${x}px")),
-        top <-- at.signal.map(_.fold("")((_, y) => s"${y}px")),
+        left <-- at.signal.map(_.fold("")(corner => s"${corner.x}px")),
+        top <-- at.signal.map(_.fold("")(corner => s"${corner.y}px")),
+        cls("hover-box--upwards") <-- at.signal.map(_.exists(_.upwards)),
         inContext(element => at.signal.map(_.nonEmpty).combineWith(shown).map(_ && _).distinct --> (show(element.ref, _)))))
   }
 

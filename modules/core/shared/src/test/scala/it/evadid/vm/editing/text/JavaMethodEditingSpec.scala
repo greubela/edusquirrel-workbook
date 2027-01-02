@@ -60,15 +60,6 @@ class JavaMethodEditingSpec extends FunSuite {
     assertEquals(classes(1).functions.map(_.name), Vector("run"))
   }
 
-  test("a library class is not listed as a student class, even an older or edited copy") {
-    // A downloaded project holds the library class; pasted back, it is the library, recognized by its name.
-    val source = ProgrammingState.fromRaw("forward(10)", AppLanguage.Python).toJavaCode + "\n\n" + (KnownDependencies.turtle.definition(AppLanguage.Java).get)
-    assert(source.contains("class Turtle {"), source)
-    assertEquals(JavaMethodEditing.discover(source).map(_.name), Vector("Main"))
-    val edited = source.replace("move(distance);", "move(2 * distance);")
-    assertEquals(JavaMethodEditing.discover(edited).map(_.name), Vector("Main"))
-  }
-
   test("adding a function preserves a parseable full Java program") {
     val edited = "class Example {\n  public int sum(int left, int right) {\n    return left + right;\n  }\n  public void keep() {}\n}\n"
     val afterEdit = JavaMethodEditing.discover(edited).head
@@ -202,6 +193,5 @@ class JavaMethodEditingSpec extends FunSuite {
     assert(functions.head.code.startsWith("@Override"), functions.head.code)
     assertEquals(discover("class Open {\n  void f() {}\n"), Vector.empty)
   }
-
 }
 

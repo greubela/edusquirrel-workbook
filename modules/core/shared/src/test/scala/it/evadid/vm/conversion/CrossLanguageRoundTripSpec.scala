@@ -292,7 +292,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     assertEquals(commands(asModule), Seq(forward(1)))
     val python = converted(asModule.toBeExpression, Python).toPythonState.toString
     assert(python.contains("def main():\n    turtle.forward(1)") && python.trim.endsWith("main()"), python)
-    val twice = ProgramFixtures.python("def main():\n    forward(1)\n\ndef main():\n    forward(2)\n\nmain()\n")
+    val twice = ProgramFixtures.python("from turtle import *\n\ndef main():\n    forward(1)\n\ndef main():\n    forward(2)\n\nmain()\n")
     assert(ProgrammingStateConverter.convertToLanguage(twice.toBeExpression, Java).losesFunctionality, ProgrammingStateConverter.convertToLanguage(twice.toBeExpression, Java).messages)
   }
 
@@ -377,12 +377,13 @@ class CrossLanguageRoundTripSpec extends FunSuite {
 
   /** Shared module variables, their reassignment, and nested arithmetic used by main and a helper. */
   private val calculationPython =
-    """side = 40
+    """from turtle import *
+      |side = 40
       |gap = side / 2 + 10
       |def step(factor):
       |    forward((side + gap) * factor - gap / 2)
       |step(2)
-      |turn_right((side % 7) * 10 + 5)
+      |right((side % 7) * 10 + 5)
       |side = side * 2 - (gap - 5) * 3
       |step((side - gap) / (gap + 10))
       |""".stripMargin
@@ -430,7 +431,8 @@ class CrossLanguageRoundTripSpec extends FunSuite {
 
   test("scenario A: the basic turtle script with a helper survives every language pair") {
     val python =
-      """x = 100
+      """from turtle import *
+        |x = 100
         |def doSomething():
         |    forward(20)
         |    forward(20)
@@ -446,7 +448,8 @@ class CrossLanguageRoundTripSpec extends FunSuite {
 
   test("the __main__ guard runs its body, so a guarded main() is the entry point") {
     val python =
-      """def main():
+      """from turtle import *
+        |def main():
         |    forward(20)
         |
         |if __name__ == "__main__":
@@ -454,13 +457,15 @@ class CrossLanguageRoundTripSpec extends FunSuite {
         |""".stripMargin
     val state = ProgramFixtures.python(python)
     assertEquals(commands(state), List(forward(20)))
-    assertEquals(state.toJavaState.toString, ProgramFixtures.python("forward(20)").toJavaState.toString)
+    assertEquals(state.toJavaState.toString, ProgramFixtures.python("from turtle import *\n\nforward(20)").toJavaState.toString)
     assertRoundTrips(state, all, Some(Seq(forward(20))))
   }
 
   test("a Python main() that is not the program's start stays a helper; Java keeps it as an overload of its start") {
     val python = ProgramFixtures.python(
-      """def main():
+      """from turtle import *
+        |
+        |def main():
         |    forward(20)
         |
         |main()
@@ -479,7 +484,8 @@ class CrossLanguageRoundTripSpec extends FunSuite {
 
   test("pen up and down survive every language pair") {
     val python =
-      """forward(10)
+      """from turtle import *
+        |forward(10)
         |penup()
         |forward(5)
         |pendown()
@@ -491,7 +497,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
 
   test("Snap's repeat until with and without a negation survives the route through Python") {
     Seq("x < 30", "not x < 30").foreach { condition =>
-      val python = s"x = 0\nwhile not ($condition):\n    forward(10)\n    x = x + 10\n"
+      val python = s"from turtle import *\nx = 0\nwhile not ($condition):\n    forward(10)\n    x = x + 10\n"
       val state = ProgramFixtures.python(python).toSnapStructured
       val expected = if condition.startsWith("not") then Seq(forward(10), forward(10), forward(10)) else Nil
       assertRoundTrips(state, all, Some(expected))
@@ -501,19 +507,20 @@ class CrossLanguageRoundTripSpec extends FunSuite {
 
   test("scenario B: while, fixed repetition, if, if-else and if-elif-else survive every language pair") {
     val python =
-      """length = 10
+      """from turtle import *
+        |length = 10
         |count = 0
         |while count < 3:
         |    forward(length)
         |    count = count + 1
         |for i in range(2):
-        |    turn_right(90)
+        |    right(90)
         |if length > 5:
         |    forward(1)
         |if count == 2:
         |    forward(2)
         |else:
-        |    turn_left(30)
+        |    left(30)
         |if length < 5:
         |    forward(3)
         |elif length < 20:
@@ -541,10 +548,11 @@ class CrossLanguageRoundTripSpec extends FunSuite {
 
   test("Python ranges with a step count with that step in every language") {
     val python =
-      """for size in range(10, 0, -3):
+      """from turtle import *
+        |for size in range(10, 0, -3):
         |    forward(size)
         |for angle in range(0, 50, 20):
-        |    turn_right(angle)
+        |    right(angle)
         |""".stripMargin
     val expected = Seq(forward(10), forward(7), forward(4), forward(1), right(0), right(20), right(40))
     assertRoundTripsFromEachLanguage(ProgramFixtures.python(python), Some(expected))
@@ -566,7 +574,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
     assert(python.contains("def koch(laenge: float, tiefe: int):"), python)
     val back = state.toPythonState.toJavaState.toString
     assert(back.contains("static void koch(double laenge, int tiefe)"), back)
-    val annotated = ProgramFixtures.python("def koch(laenge: float, tiefe: int):\n    forward(laenge)\n")
+    val annotated = ProgramFixtures.python("from turtle import *\n\ndef koch(laenge: float, tiefe: int):\n    forward(laenge)\n")
     assert(annotated.toJavaState.toString.contains("koch(double laenge, int tiefe)"), annotated.toJavaState.toString)
   }
 
@@ -685,7 +693,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
   }
 
   test("bool of a number has no Java conversion, so it comes back as the comparison Java uses") {
-    val python = ProgramFixtures.python("size = 3\nif bool(size):\n    forward(size)\n")
+    val python = ProgramFixtures.python("from turtle import *\n\nsize = 3\nif bool(size):\n    forward(size)\n")
     val java = converted(python.toBeExpression, Java)
     assert(java.toString.contains("if ((size != 0)) {") || java.toString.contains("if (size != 0) {"), java.toString)
     val back = converted(java.toBeExpression, Python)
@@ -755,7 +763,8 @@ class CrossLanguageRoundTripSpec extends FunSuite {
 
   test("a Python program comes back from saved Snap keeping its comments, declarations, lone values and texts; a program variable gets a value, reported") {
     val source =
-      """# the step
+      """from turtle import *
+        |# the step
         |step: int = 5
         |label: str = "4"
         |total: int
@@ -810,7 +819,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
         |    print(" 3.5 " + label)
         |    print(text)
         |main()""".stripMargin)
-    assertEquals(reports, Vector("python-redundant-parentheses-left-out@11", "python-redundant-parentheses-left-out@23", "snap-program-variables-start-with-value"))
+    assertEquals(reports, Vector("python-redundant-parentheses-left-out@12", "python-redundant-parentheses-left-out@24", "python-imported-names-in-full@1", "snap-program-variables-start-with-value"))
   }
 
   test("a Java program comes back from saved Snap with each change reported at its line, its class members' comments and operators without redundant parentheses") {
@@ -888,7 +897,7 @@ class CrossLanguageRoundTripSpec extends FunSuite {
         |        Turtle.forward(heading());
         |    }
         |}""".stripMargin)
-    assertEquals(reportedPatterns(java), Vector("java-loop-variable-kept"))
+    assertEquals(reportedPatterns(java), Vector("python-imported-names-in-full@1", "java-loop-variable-kept"))
     assert(java.messages.exists(_.message.getInLanguage(AppLanguage.English).contains("heading")), java.messages)
   }
 

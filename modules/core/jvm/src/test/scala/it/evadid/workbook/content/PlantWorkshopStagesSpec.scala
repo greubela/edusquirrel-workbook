@@ -1,10 +1,12 @@
 package it.evadid.workbook.content
 
 import it.evadid.core.datastructures.language.AppLanguage.ArduinoC
+import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.execution.unittest.CPythonRuntime
-import it.evadid.vm.state.ProgrammingState
+import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
 import it.evadid.workbook.abstractions.grading.Verdict
+import it.evadid.workbook.elements.display.SketchDownload
 import it.evadid.workbook.elements.structure.{LevelVariants, WorkbookLevel}
 import it.evadid.workbook.interactions.programming.ProgrammingExerciseStage
 import it.evadid.workbook.interactions.reorderExercise.ReorderInteraction
@@ -77,6 +79,13 @@ class PlantWorkshopStagesSpec extends FunSuite {
     assertEquals(stages.map(_.exercise).distinct.size, 1)
     // Each stage checks the tests of the stages before it as well.
     assert(stages.zip(stages.drop(1)).forall((before, after) => before.checkedTests.toSet.subsetOf(after.checkedTests.toSet)))
+  }
+
+  test("downloading a reference sketch changes nothing of it") {
+    val sketches = workbook.allChildrenFullSubtree.collect { case SketchDownload(_, _, _, SketchDownload.Source.Reference(sketch, _)) => sketch }.distinct
+    assertEquals(sketches.size, 4)
+    sketches.foreach(sketch => assertEquals(
+      ProgrammingStateConverter.normalization(ProgrammingStateTextBased.single(ArduinoC, sketch, Set.empty)).map(_.state.toString), None))
   }
 
   test("the starting sketch solves no stage, a solution solves them all") {

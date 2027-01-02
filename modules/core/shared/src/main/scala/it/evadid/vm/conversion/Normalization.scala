@@ -6,7 +6,7 @@ import it.evadid.vm.conversion.layer.{PipelineLayer, Messages, PipelineStepId, S
 import it.evadid.vm.state.ProgrammingStateTextBased
 import upickle.default.ReadWriter
 
-/** What normalizing a Java or Python program of one module does ([[ProgrammingStateConverter.normalization]]): the
+/** What normalizing a Java or Python program does ([[ProgrammingStateConverter.normalization]]): the
   * program read into the shared tree and written again by its own language's writer, laid out as formatting lays it
   * out, as `state`; with what that changes (`changes`): the relevant patterns reading and writing apply, then each
   * passage of the text that changes, located in the text that was read.
@@ -17,26 +17,27 @@ object Normalization {
   /** The step naming a changed passage among the changes: the text written differs from the text read there. */
   val textStep: PipelineStepId = PipelineStepId("normalized-text")
 
-  /** The normalization of `state`: none for a program of several modules, one that does not read or write, or one that
-    * normalizing does not change.
+  /** The normalization of `state`, each of its modules by itself ([[ModuleConversion.rewriting]]): none for a program that
+    * does not read or write so, or one that normalizing does not change.
     */
-  private[conversion] def of(state: ProgrammingStateTextBased): Option[Normalization] = state.singleModules match {
-    case Vector(module) =>
-      val result = StateConversion.normalized(state)
-      result.toOption.collect { case written if written.modules.size == 1 => written.modules.head.text }.flatMap { text =>
-        val laidOut = ProgrammingStateConverter.formatted(module.withModuleText(text)).toOption.getOrElse(module.withModuleText(text))
-        Option.when(laidOut.text != module.text) {
-          val definitions = ConversionAnalysis.definitionsOf(Some(state))
-          val reported = ConversionAnalysis.changes(result.stepDiagnostics, definitions)
-          Normalization(state.withModule(laidOut), reported ++ passages(module.text, laidOut.text, reported.flatMap(_.location)
-            .filter(_.module == module.module.id).map(_.span.startLine).toSet).map { (span, message) =>
-            val location = CodeLocation(module.module.id, span)
-            ConversionChange(PipelineLayer.Writing, textStep, Diagnostic.notice(message, Some(location)),
-              definitions.get(module.module.id).map((kind, defined) => StructurePath.at(defined, kind, span.start)))
-          })
-        }
+  private[conversion] def of(state: ProgrammingStateTextBased): Option[Normalization] = {
+    val result = ModuleConversion.rewriting(state)
+    result.toOption.map(_.modules.zip(state.singleModules).map((written, module) =>
+      module -> ProgrammingStateConverter.formatted(module.withModuleText(written.text)).toOption.getOrElse(module.withModuleText(written.text))))
+      .filter(_.exists((module, laidOut) => laidOut.text != module.text)).map { laidOut =>
+        val definitions = ConversionAnalysis.definitionsOf(Some(state))
+        val reported = ConversionAnalysis.changes(result.stepDiagnostics, definitions)
+        Normalization(laidOut.foldLeft(state) { case (done, (_, written)) => done.withModule(written) },
+          reported ++ laidOut.flatMap((module, written) => located(module, passages(module.text, written.text, reported.flatMap(_.location)
+            .filter(_.module == module.module.id).map(_.span.startLine).toSet), definitions)))
       }
-    case _ => None
+  }
+
+  /** `passages` of `module` as changes of the writing. */
+  private def located(module: ProgrammingStateTextBased.SingleModule, passages: Vector[(SourceSpan, MessageText)],
+      definitions: ConversionAnalysis.Definitions): Vector[ConversionChange] = passages.map { (span, message) =>
+    ConversionChange(PipelineLayer.Writing, textStep, Diagnostic.notice(message, Some(CodeLocation(module.module.id, span))),
+      definitions.get(module.module.id).map((kind, defined) => StructurePath.at(defined, kind, span.start)))
   }
 
   /** What `written` changes in `read`, line by line, each at its line in `read`: a line changed in place

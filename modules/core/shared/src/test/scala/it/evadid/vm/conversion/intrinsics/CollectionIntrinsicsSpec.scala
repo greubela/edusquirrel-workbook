@@ -56,11 +56,6 @@ class CollectionIntrinsicsSpec extends FunSuite {
     }, program.toString)
   }
 
-  test("a program's own set or dict function is renamed, its calls with it") {
-    val program = neutral(Python, "def set():\n    return 1\n\nx = set()\n")
-    assertEquals(assigned(program), Seq(E.Call(Seq("set_"), Nil)))
-  }
-
   test("Java constructions: HashSet and HashMap, copied from List.of, Set.of and Map.of, and the immutable factories") {
     val program = java(
       """Set<Integer> s = new HashSet<>();

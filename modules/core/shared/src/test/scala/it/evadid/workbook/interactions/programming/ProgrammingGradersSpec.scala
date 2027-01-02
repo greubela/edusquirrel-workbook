@@ -1,10 +1,10 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.vm.execution.turtle.TurtleOperations
 import it.evadid.workbook.abstractions.ElementId
 
 import it.evadid.vm.execution.turtle.TurtleGraphic
 
-import it.evadid.vm.code.defining.BeReference
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.vm.execution.turtle.TurtleCommand
@@ -17,7 +17,7 @@ import upickle.default.*
 
 class ProgrammingGradersSpec extends FunSuite {
   private val target = TurtleGraphic(Seq(TurtleCommand.Forward(10.0)))
-  private val state = ProgrammingState.fromRaw("forward(10)", Python, ProgrammingExercise.defaultDependencies)
+  private val state = ProgrammingState.fromRaw("from turtle import *\n\nforward(10)", Python, ProgrammingExercise.defaultDependencies)
   private val task = LanguageMapContentId("test/task")
 
   test("checks and optional hint instructions round-trip without serializing runtime scaffolders") {
@@ -31,7 +31,7 @@ class ProgrammingGradersSpec extends FunSuite {
   }
 
   test("recreate-shape retains its task grader keys, live format and hint conditions") {
-    val limits = MaxCommandUsage(occurrencesInCode = Map(BeReference.turtle("forward") -> 2))
+    val limits = MaxCommandUsage(occurrencesInCode = Map(TurtleOperations.reference("forward") -> 2))
     val structure = ProgramStructureGrader(ProgramStructureRequirement.NoLoops, "no-loops", task)
     val tests = List(RecreateShapeGrader(ShapeTarget.Drawing(target), REQUIRED_TEST, "extra"))
     val exercise = ProgrammingExercise.recreateTurtleShape(ElementId("live-shape"), state, ShapeTarget.Drawing(target), editorConfig = ProgrammingEditorConfig.beginnerTurtle.copy(maxCommandUsage = limits), graders = ProgrammingGraders(Seq(structure) ++ tests), instructionText = Some(task))
@@ -85,7 +85,7 @@ class ProgrammingGradersSpec extends FunSuite {
   }
 
   test("the chat's LLM reads the starting program and the sample solution, learners neither") {
-    val solution = ProgrammingState.fromRaw("forward(10)\nforward(10)", Python, ProgrammingExercise.defaultDependencies)
+    val solution = ProgrammingState.fromRaw("from turtle import *\n\nforward(10)\nforward(10)", Python, ProgrammingExercise.defaultDependencies)
     val preface = ProgrammingGraders(hintTask = Some(task), sampleSolution = Some(solution)).scaffoldersFor(state).flatMap(_.chatPreface)
     val kinds = preface.map(_.kind)
     assert(kinds.exists { case it.evadid.workbook.interactions.gpt.chat.ChatEntry.Kind.Template(code) => code.codeLanguage.contains(Python); case _ => false }, kinds)
@@ -103,7 +103,7 @@ class ProgrammingGradersSpec extends FunSuite {
 
   test("an answer apart from its editor is shown in the line's views of that answer, never of the current one") {
     val exercise = ProgrammingExercise.recreateTurtleShape(ElementId("shown"), state, ShapeTarget.Drawing(target))
-    val answer = ProgrammingState.fromRaw("forward(20)", Python, ProgrammingExercise.defaultDependencies)
+    val answer = ProgrammingState.fromRaw("from turtle import *\n\nforward(20)", Python, ProgrammingExercise.defaultDependencies)
     val views = exercise.answerContent(answer).collect { case derived: it.evadid.workbook.elements.WorkbookContent.DerivedContent => derived.view }
     assert(views.nonEmpty)
     assert(views.forall(view => view.programs.nonEmpty && view.programs.forall(_ == it.evadid.workbook.elements.ProgramSource.Fixed(answer))), views)

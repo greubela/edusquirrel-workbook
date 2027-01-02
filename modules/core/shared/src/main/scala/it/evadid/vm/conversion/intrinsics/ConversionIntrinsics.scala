@@ -20,9 +20,6 @@ private[vm] object ConversionIntrinsics extends IntrinsicTheme {
   import IntrinsicTheme.*
   import SharedOperation.fixed
 
-  /** The shared conversions, which the binder reads by name in every language ([[SharedOperations.reservedNames]]). */
-  val names: Set[String] = Set("int", "float", "str")
-
   override val operations: Seq[SharedOperation] = Seq(
     fixed(namedFunction(BeIntrinsic.ToText, "str", "value" -> AnyType)(Text))(
       Java -> call("String", "valueOf"), Python -> call("str"), ArduinoC -> call("String"), SnapLanguage -> syntax)(

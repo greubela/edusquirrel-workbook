@@ -15,9 +15,6 @@ private[vm] object CoreLibrary {
   /** The operators by symbol. */
   lazy val operatorDefinitionsWithSymbols: List[NamedFunction] = SharedOperations.operatorSignatures.toList
 
-  /** The built-in functions by the names the neutral layer gives them (`sqrt`, `text_split`). */
-  lazy val builtinFunctionDefinitions: List[NamedFunction] = SharedOperations.builtIns.toList.map((_, definition) => definition.universalName -> definition)
-
   /** The first definition of the binary operator `symbol`. */
   def operator(symbol: String): Option[BeFunctionSignature] =
     operatorDefinitionsWithSymbols.collectFirst { case (`symbol`, function) if function.inputs.size == 2 => function }
@@ -26,18 +23,14 @@ private[vm] object CoreLibrary {
   def operation(symbol: String, left: BeExpression, right: BeExpression): Option[BeExpression] =
     operator(symbol).map(BeFunctionCall(_, List(left, right)))
 
+  /** The built-in functions by the names the neutral layer gives them (`sqrt`, `text_split`). */
   lazy val builtinFunctionsByName: Map[String, BeFunctionSignature] =
-    builtinFunctionDefinitions.foldLeft(Map.empty[String, BeFunctionSignature]) { case (acc, (name, function)) =>
-      acc.updated(name, function)
-    }
+    SharedOperations.builtIns.map((_, definition) => definition.universalName -> definition).toMap
 
   private lazy val byIntrinsic: Map[BeIntrinsic, BeFunctionSignature] = SharedOperations.builtIns.toMap
 
   /** The signature of the built-in `intrinsic`, which is the same for every call. */
   def definition(intrinsic: BeIntrinsic): BeFunctionSignature = byIntrinsic(intrinsic)
-
-  /** The name a call of the built-in `intrinsic` has in the neutral layer. */
-  def nameOf(intrinsic: BeIntrinsic): String = definition(intrinsic).universalName
 
   /** Integer powers have a statically nonnegative whole exponent; other powers retain decimal semantics. */
   def specializedOperator(symbol: String, function: BeFunctionSignature, arguments: Seq[BeExpression]): BeFunctionSignature =

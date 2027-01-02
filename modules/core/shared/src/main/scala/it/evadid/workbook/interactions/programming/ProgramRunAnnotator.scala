@@ -2,10 +2,10 @@ package it.evadid.workbook.interactions.programming
 
 import it.evadid.core.datastructures.language.MessageText
 import it.evadid.core.util.error.SerializedException
-import it.evadid.vm.execution.{ExecutionLimits, ExecutionOutcome, ProgramEngine, ProgramRun, ProgramRunRecord, ProgramRunRequest, ProgramStop}
+import it.evadid.vm.execution.{ExecutionLimits, ExecutionOutcome, ModuleInputs, ProgramEngine, ProgramRun, ProgramRunRecord, ProgramRunRequest, ProgramStop}
 import it.evadid.vm.worker.WorkerCommands
 import it.evadid.vm.worker.WorkerCommands.RunProgramRequest
-import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackRunningBehavior}
+import it.evadid.workbook.abstractions.{ExecutionContextInformation, FeedbackRunningBehavior, WorkbookInteractionElement}
 import it.evadid.workbook.interactions.programming.forms.{ExecutionWorker, ProgramForms, ProgramWorkers}
 import it.evadid.workbook.abstractions.annotation.{AnnotationFormat, AnnotationRequest, WorkbookInteractionAnnotator}
 import it.evadid.workbook.abstractions.feedback.FeedbackRun
@@ -32,12 +32,20 @@ import scala.concurrent.duration.DurationInt
   * engine cannot run ends as [[ExecutionOutcome.Unrunnable]] with the reason ([[ProgramTraceAnnotator.unsupported]]);
   * [[ProgramEngine.PyodideOrStatic]] then runs statically, and so it does where no worker is available. A program
   * that cannot run, fails or exceeds its limits completes the annotation with the reason, as that is the answer's result.
+  * `inputs` are what the learner's own runs read ([[ownRequest]], [[ProgramRunAnnotator.inputsOf]]); every other request
+  * names its own.
   */
 final case class ProgramRunAnnotator(override val runningBehavior: FeedbackRunningBehavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY,
-    override val maxConcurrentRuns: Int = 3)
+    override val maxConcurrentRuns: Int = 3, inputs: ModuleInputs = ModuleInputs.none)
   extends WorkbookInteractionAnnotator[ProgrammingState, ProgramRunRecord] {
   require(maxConcurrentRuns > 0, "At least one program must be able to run")
   val format: AnnotationFormat[ProgrammingState, ProgramRunRecord] = ProgramRunFormat
+
+  /** The learner's own run (Run, the automatic run after a change): from the program's start, with the program's calls
+    * traced for the console, by the engine the user prefers ([[ExecutionContextInformation.preferredEngine]]).
+    */
+  override def ownRequest(execution: ExecutionContextInformation): AnnotationRequest =
+    ProgramRunAnnotator.learnerRun(execution.preferredEngine, inputs)(AnnotationRequest.OfAnswer)
 
   /** Only runs that may run on a worker of their own count against the limit: a static run needs no worker, and a run
     * bounded by its limits waits for the shared one ([[ProgramStop.Limits]]).
@@ -55,6 +63,19 @@ final case class ProgramRunAnnotator(override val runningBehavior: FeedbackRunni
 }
 
 object ProgramRunAnnotator {
+  /** What the learner's own runs of `interaction`'s answer read; none where it offers no runs. */
+  def inputsOf(interaction: WorkbookInteractionElement[?]): ModuleInputs =
+    interaction.annotators.collectFirst { case runs: ProgramRunAnnotator => runs.inputs }.getOrElse(ModuleInputs.none)
+
+  /** The learner's run `request` by `engine` reading `inputs`: the answer's own run is the whole program's, traced for the
+    * console. The one place the learner's runs (Run, the run after a change, the green flags, the debugger) get both.
+    */
+  def learnerRun(engine: ProgramEngine, inputs: ModuleInputs = ModuleInputs.none)(request: AnnotationRequest): AnnotationRequest = request match {
+    case AnnotationRequest.OfAnswer => AnnotationRequest.Run(ProgramRunRequest(recordCalls = true, engine = engine, inputs = inputs))
+    case AnnotationRequest.Run(run) => AnnotationRequest.Run(run.copy(engine = engine, inputs = inputs))
+    case other => other
+  }
+
   /** Runs `run` of `state` by the engine it names: the one place that hands a run to its engine, for the answer's runs
     * ([[ProgramRunAnnotator.annotate]]) and any other program's ([[result]]). Parts arrive as `partial`; a run that
     * ends as the answer's result fails with [[FeedbackRun.Ended]].

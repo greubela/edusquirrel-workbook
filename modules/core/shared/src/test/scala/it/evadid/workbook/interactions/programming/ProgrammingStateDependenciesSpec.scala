@@ -17,21 +17,13 @@ class ProgrammingStateDependenciesSpec extends FunSuite {
   private def state(text: String, language: AppLanguage.ProgrammingLanguage) =
     ProgrammingStateTextBased.fromRaw(text, language)
 
-  test("raw text without a context has no dependencies; reading reports the libraries it calls") {
-    val python = "print('x')\nforward(10)\nprint(fetch_text('https://example.invalid'))\n"
+  test("raw text without a context has no dependencies; reading reports the libraries whose functions it calls") {
+    val python = "from web import fetch_text\nfrom turtle import *\nprint('x')\nforward(10)\nprint(fetch_text('https://example.invalid'))\n"
     assertEquals(ProgrammingState.fromRaw(python, Python).availableDependencies, Set.empty)
-    assertEquals(ProgrammingStateConverter.calledLibraries(state(python, Python)), Set(system, turtle, fetchText))
+    assertEquals(ProgrammingStateConverter.calledLibraries(state(python, Python)), Set(turtle, fetchText))
     val java = "class Main { static void main(String[] a) { System.out.println(1); Turtle.forward(10); } }"
-    assertEquals(ProgrammingStateConverter.calledLibraries(state(java, Java)), Set(system, turtle))
+    assertEquals(ProgrammingStateConverter.calledLibraries(state(java, Java)), Set(turtle))
     assertEquals(ProgrammingStateConverter.calledLibraries(state("x = max(1, 2)\n", Python)), Set.empty)
-  }
-
-  test("a library class a downloaded project contains is its dependency, also when the program does not call it") {
-    Seq(turtle, fetchText, KnownDependencies.workbookHelper).foreach { dependency =>
-      val source = "class Main { }\n\n" + dependency.definition(Java).get
-      val state = ProgrammingStateTextBased.fromRaw(source, Java)
-      assert(state.availableDependencies.contains(dependency), s"${dependency.structureName}: ${state.availableDependencies}")
-    }
   }
 
   test("text is read with the dependencies it is given") {
@@ -55,7 +47,7 @@ class ProgrammingStateDependenciesSpec extends FunSuite {
   }
 
   test("dependencies persist with the state, by name") {
-    val state = ProgrammingState.fromRaw("forward(1)\nprint(2)", Python, Set(turtle, system))
+    val state = ProgrammingState.fromRaw("from turtle import *\n\nforward(1)\nprint(2)", Python, Set(turtle, system))
     assertEquals(ProgrammingState.serializer.deserialize(ProgrammingState.serializer.serialize(state)).availableDependencies, Set(turtle, system))
     val snap = state.toSnapStructured
     assertEquals(ProgrammingState.serializer.deserialize(ProgrammingState.serializer.serialize(snap)).availableDependencies, snap.availableDependencies)

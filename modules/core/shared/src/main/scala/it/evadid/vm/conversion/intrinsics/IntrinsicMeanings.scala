@@ -104,6 +104,7 @@ private[conversion] object IntrinsicMeanings {
       case DictValues => at(T.Dictionaries, "DictValues")
       case BeIntrinsic.Error => at(T.Errors, "Error")
       case Turtle => at(T.Turtle, "Turtle")
+      case TurtleDone => (T.Turtle, Messages("Intrinsic-TurtleCommand", Messages.code("done")))
       case Robot => at(T.Robot, "Robot")
       case Print => at(T.System, "Print")
       case PrintErr => at(T.System, "PrintErr")

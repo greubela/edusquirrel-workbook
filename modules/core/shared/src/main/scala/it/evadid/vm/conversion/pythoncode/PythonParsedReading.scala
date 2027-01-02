@@ -72,9 +72,6 @@ private[conversion] object PythonParsedReading extends ParsedReading[PythonModul
 
   override def prepared(typed: String): String = PythonEmptyBodies.filled(typed).trim
 
-  override def withoutLibraryClasses(text: String, read: SourceProgram[PythonModule[Parsed]]): Option[(String, Set[BeDependency])] =
-    Some(PythonLibraryCode.withoutClasses(text))
-
   /** Python has no declarations of locals. */
   override def redeclaredLocals(read: SourceProgram[PythonModule[Parsed]]): Vector[(String, SourceSpan)] = Vector.empty
 

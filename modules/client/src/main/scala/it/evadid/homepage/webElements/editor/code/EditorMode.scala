@@ -2,7 +2,9 @@ package it.evadid.homepage.webElements.editor.code
 
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.conversion.layer.StructurePath
+import it.evadid.vm.execution.ModuleInputs
 import it.evadid.workbook.abstractions.WorkbookInteractionElement
+import it.evadid.workbook.interactions.programming.ProgramRunAnnotator
 
 /** How an editor is used, given to it when it is created: on its own ([[EditorMode.Standalone]]) or for a configured
   * exercise ([[EditorMode.InExercise]]), and the languages its owner can show the answer in.
@@ -25,6 +27,9 @@ sealed trait EditorMode {
 
   /** The name of projects downloaded from the editor: the exercise's id, or `program`. */
   def projectName: String = configuredExercise.fold("program")(_.elementId.text)
+
+  /** What the learner's own runs of the exercise read, which a downloaded project starts from; nothing without one. */
+  def inputs: ModuleInputs = configuredExercise.fold(ModuleInputs.none)(ProgramRunAnnotator.inputsOf)
 }
 
 object EditorMode {

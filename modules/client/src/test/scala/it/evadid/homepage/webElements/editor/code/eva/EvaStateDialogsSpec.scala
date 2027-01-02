@@ -133,7 +133,7 @@ class EvaStateDialogsSpec extends EditorDomSuite {
     TextBasedProgramModule(ModuleIdPathBased(path), ModuleFormat(kind, ModuleEncoding.Source), text)
 
   private val mixed = ProgrammingStateTextBased(Vector(module("main.java", SourceKind.JavaCompilationUnit, javaMain),
-    module("helper.py", SourceKind.PythonModule, "def helper():\n    forward(5)\n")), turtle)
+    module("helper.py", SourceKind.PythonModule, "from turtle import *\n\ndef helper():\n    forward(5)\n")), turtle)
 
   test("a module in another language: «Show in original language» switches Eva's tab without converting") {
     val state = Var[ProgrammingState](mixed)

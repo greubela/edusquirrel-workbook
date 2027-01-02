@@ -24,7 +24,7 @@ class PackageDirectionSpec extends FunSuite {
     * sub-package (`it.evadid.vm.BeProgram`) is `vm`.
     */
   private val knownVmCycles: Set[Set[String]] = Set(
-    Set("analysis", "conversion"), Set("code", "conversion"), Set("code", "io"), Set("code", "modules"), Set("code", "types"),
+    Set("analysis", "conversion"), Set("code", "io"), Set("code", "modules"), Set("code", "types"),
     Set("conversion", "diagnostics"), Set("conversion", "editing"), Set("conversion", "execution"), Set("conversion", "modules"),
     Set("conversion", "state"), Set("conversion", "uml"), Set("editing", "state"), Set("execution", "modules"),
     Set("execution", "state"), Set("execution", "worker"))

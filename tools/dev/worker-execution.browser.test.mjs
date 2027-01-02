@@ -30,9 +30,7 @@ function logEvent({at, entry}) {
 }
 // Recording stubs as execution Python binds them (ExecutionRecording, checked in sbt by PythonConsoleProgramSpec): each
 // call reaches the runtime's `_eva_record(name, args, kwargs)`.
-const stubs = "import sys, types\n_eva_turtle = types.ModuleType('turtle')\n_eva_turtle.__all__ = ['forward', 'fd', 'left']\n" +
-  "for _eva_name in _eva_turtle.__all__:\n    setattr(_eva_turtle, _eva_name, (lambda name: lambda *args, **kwargs: _eva_record(name, args, kwargs))(_eva_name))\n" +
-  "    globals().setdefault(_eva_name, getattr(_eva_turtle, _eva_name))\ndel _eva_name\nsys.modules['turtle'] = _eva_turtle\n";
+const stubs = "_eva_library('turtle', {name: (lambda name: lambda *args, **kwargs: _eva_record(name, args, kwargs))(name) for name in ['forward', 'fd', 'left']})\nfrom turtle import *\n";
 const progressOf = id => page.evaluate(id => progress[id].flat(), id).then(events => events.map(logEvent));
 function result(reply) {
   const found = commandResult(reply.response.result);

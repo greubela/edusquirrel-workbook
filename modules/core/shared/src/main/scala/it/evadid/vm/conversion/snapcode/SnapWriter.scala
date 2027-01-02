@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.snapcode
 
+import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.vm.conversion.project.SourceKind
 import it.evadid.vm.naming.BeEntityName
@@ -35,13 +36,13 @@ private[vm] object SnapWriter extends LanguageWriter {
       ProgrammingStateSnapStructured(document, meta).projectXml)))
 
   /** A program the patterns were applied to as project XML; the unused code stays in place (detached scripts). */
-  override protected def writePrepared(program: ProgrammingStateBeExpression, humanLanguage: HumanLanguage, unusedCodeApart: Boolean): StepResult[WrittenProgram] = {
+  override protected def writePrepared(program: ProgrammingStateBeExpression, humanLanguage: HumanLanguage, unusedCodeApart: Boolean, whole: BeExpression): StepResult[WrittenProgram] = {
     val (document, meta) = documented(humanLanguage)(program).orThrow
     StepResult.Succeeded(project(document, meta))
   }
 
   /** [[document]], then its XML. */
-  override private[conversion] def written(humanLanguage: HumanLanguage, unusedCodeApart: Boolean): SyncPipeline[ProgrammingStateBeExpression, WrittenProgram] =
+  override private[conversion] def written(humanLanguage: HumanLanguage, unusedCodeApart: Boolean, partOf: Option[BeExpression]): SyncPipeline[ProgrammingStateBeExpression, WrittenProgram] =
     document(humanLanguage).andThen(Pipeline.syncFromFunction(stepInfo)((written: (SnapScalaModel.Document, SnapStateMetaInformation)) =>
       StepResult.Succeeded(project(written._1, written._2))))
 

@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.writing
 
+import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.vm.conversion.LanguageProfile
 import it.evadid.vm.conversion.project.SourceKind
@@ -70,18 +71,19 @@ trait LanguageWriter {
     * alone holds (Java's class `UnusedCode`, Python's module `unused_code`), and that reading such a module gives back
     * ([[it.evadid.vm.conversion.project.ModuleId.holdsUnusedCode]]). A writer whose module holds the whole program
     * (Snap's detached scripts) keeps it in place. The result reports the changes the writer made as it wrote
-    * ([[WritingPattern.applied]]).
+    * ([[WritingPattern.applied]]). `whole` is the program `program` is a part of or all of: what its names are spelled by
+    * ([[KeptNames]]).
     *
     * @throws it.evadid.vm.code.errors.ProgrammingConversionException for programs without a form in this kind
     */
-  protected def writePrepared(program: ProgrammingStateBeExpression, humanLanguage: HumanLanguage, unusedCodeApart: Boolean): StepResult[WrittenProgram]
+  protected def writePrepared(program: ProgrammingStateBeExpression, humanLanguage: HumanLanguage, unusedCodeApart: Boolean, whole: BeExpression): StepResult[WrittenProgram]
 
   /** [[prepared]], then the writing steps, ending with [[stepInfo]]: one step, unless the writer writes through an
-    * earlier layer (Snap's document).
+    * earlier layer (Snap's document). The program is all of a program, or a part of `partOf`, whose parts then fit.
     */
-  private[conversion] def written(humanLanguage: HumanLanguage, unusedCodeApart: Boolean = false): SyncPipeline[ProgrammingStateBeExpression, WrittenProgram] =
+  private[conversion] def written(humanLanguage: HumanLanguage, unusedCodeApart: Boolean = false, partOf: Option[BeExpression] = None): SyncPipeline[ProgrammingStateBeExpression, WrittenProgram] =
     prepared(humanLanguage).andThen(Pipeline.syncFromFunction(stepInfo)((program: ProgrammingStateBeExpression) =>
-      writePrepared(program, humanLanguage, unusedCodeApart)))
+      writePrepared(program, humanLanguage, unusedCodeApart, partOf.getOrElse(program.expression))))
 
   /** `program` as this writer's parts ([[written]]), names spelled in `humanLanguage`.
     *

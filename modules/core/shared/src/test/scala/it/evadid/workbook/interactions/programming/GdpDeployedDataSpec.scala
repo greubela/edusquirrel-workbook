@@ -11,6 +11,7 @@ import it.evadid.vm.state.*
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.workbook.session.user.UserConfig
 import it.evadid.vm.code.defining.BeDependency
+import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.dependencies.KnownDependencies.given
 import it.evadid.vm.naming.BeEntityName
@@ -178,7 +179,7 @@ class GdpDeployedDataSpec extends FunSuite {
     }
     // Answers written by the current version have none.
     val codec = InteractionFormat.codecsFor(InteractionFormat.ProgrammingExerciseFormat).eventSerializer
-    val current = AnswerChangedEvent[Program](ProgrammingState.fromRaw("forward(1)", Python, turtle), Instant.EPOCH,
+    val current = AnswerChangedEvent[Program](ProgrammingState.fromRaw("from turtle import *\n\nforward(1)", Python, turtle), Instant.EPOCH,
       UpdateImportance.MAJOR)
     assertEquals(codec.deserialize(codec.serialize(current)), current)
   }
@@ -233,19 +234,25 @@ class GdpDeployedDataSpec extends FunSuite {
     answers.filter(answer => answer.fingerprint.startsWith("java:") || answer.fingerprint.startsWith("python:")).foreach { answer =>
       val (event, json) = saved(answer.name)
       val language = if answer.fingerprint.startsWith("java:") then Java else Python
-      val text = answer.fingerprint.dropWhile(_ != ':').drop(1)
-      val dependencies = upickle.default.read[Set[BeDependency]](ujson.Arr.from(json("value")("usesDependencies").arr.filterNot(_.str == "IeeeDivide")))
+      val saidThen = answer.fingerprint.dropWhile(_ != ':').drop(1)
+      // That version's Python called the turtle without an import.
+      val text = if answer.name != "python" then saidThen
+      else "import turtle\n" + saidThen.replace(" forward(", " turtle.forward(").replace(" right(", " turtle.right(")
+      val dependencies = upickle.default.read[Set[BeDependency]](json("value")("usesDependencies"))
       val state = ProgrammingState.readable(event.newState).asInstanceOf[ProgrammingStateTextBased]
-      assertEquals(state, ProgrammingState.fromRaw(text, language, dependencies), answer.name)
       // A Turtle class saved among the classes is the library.
-      if answer.name != "java-library-class" then assertEquals(state.moduleTexts, Vector(text), answer.name)
+      if answer.name != "java-library-class" then {
+        assertEquals(state, ProgrammingState.fromRaw(text, language, dependencies), answer.name)
+        assertEquals(state.moduleTexts, Vector(text), answer.name)
+        if answer.name == "python" then assertEquals(ProgrammingStateConverter.unsupported(state), Vector.empty)
+      }
     }
     val java = saved("java")._1.newState
     assertEquals(drawing(java).size, 8)
     val library = ProgrammingState.readable(saved("java-library-class")._1.newState).asInstanceOf[ProgrammingStateTextBased]
     assertEquals(library.moduleTexts.head.trim, "class Main {\n    public static void main(String[] args) {\n        Turtle.forward(10);\n    }\n}")
     assert(library.availableDependencies.contains(KnownDependencies.turtle))
-    assertEquals(ProgrammingState.readable(saved("java-unfinished")._1.newState).availableDependencies, turtle + KnownDependencies.squareRoot)
+    assertEquals(ProgrammingState.readable(saved("java-unfinished")._1.newState).availableDependencies, turtle)
   }
 
   test("deployed Snap answers keep their project, and their type headers become their meta information") {
@@ -268,7 +275,7 @@ class GdpDeployedDataSpec extends FunSuite {
 
     Seq("snap", "snap-empty").foreach(name => assertEquals(withoutHeaders(ProgrammingState.readable(saved(name)._1.newState).asInstanceOf[ProgrammingStateSnapStructured].projectXml),
       withoutHeaders(answers.find(_.name == name).get.fingerprint.stripPrefix("snap:")), name))
-    assertEquals(drawing(snap), drawing(ProgrammingState.fromRaw("def quadrat(distanz: int):\n    for i in range(4):\n        forward(distanz)\n" +
+    assertEquals(drawing(snap), drawing(ProgrammingState.fromRaw("from turtle import *\n\ndef quadrat(distanz: int):\n    for i in range(4):\n        forward(distanz)\n" +
       "        right(90)\n\nquadrat(50)\n", Python, turtle)))
     val empty = saved("snap-empty")._1.newState
     assertEquals(empty.availableDependencies, turtle)

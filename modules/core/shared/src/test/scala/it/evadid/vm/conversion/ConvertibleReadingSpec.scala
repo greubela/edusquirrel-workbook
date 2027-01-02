@@ -8,7 +8,7 @@ import it.evadid.workbook.interactions.programming.GdpDeployedData
 import it.evadid.workbook.abstractions.InteractionFormat
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
-import it.evadid.vm.code.defining.BeDependency
+import it.evadid.vm.code.defining.{BeDependency, LibraryFile}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.dependencies.KnownDependencies.given
 import it.evadid.vm.conversion.layer.StructurePath
@@ -33,9 +33,9 @@ class ConvertibleReadingSpec extends FunSuite {
     TextBasedProgramModule(ModuleIdPathBased(path), ModuleFormat(kind, ModuleEncoding.Source), text)
 
   test("raw text converts as converter 1 reads it, to the language asked for") {
-    val raw = module("main.py", SourceKind.PythonModule, "forward(10)\n")
+    val raw = module("main.py", SourceKind.PythonModule, "from turtle import *\n\nforward(10)\n")
     val python = ProgrammingStateConverter.convert(raw, Python, turtle).orThrow
-    assertEquals(python.state, ProgrammingState.fromRaw("forward(10)\n", Python, turtle))
+    assertEquals(python.state, ProgrammingState.fromRaw("from turtle import *\n\nforward(10)\n", Python, turtle))
     assertEquals(python.added, Set.empty[BeDependency])
     val java = ProgrammingStateConverter.convert(raw, Java, turtle).orThrow.state
     assertEquals(java.associatedLanguage, Java)
@@ -43,14 +43,14 @@ class ConvertibleReadingSpec extends FunSuite {
   }
 
   test("the dependencies a conversion yields: libraries called without depending on them") {
-    val converted = ProgrammingStateConverter.convert(module("main.py", SourceKind.PythonModule, "forward(10)\n"), Python, Set.empty).orThrow
+    val converted = ProgrammingStateConverter.convert(module("main.py", SourceKind.PythonModule, "from turtle import *\nforward(10)\n"), Python, Set.empty).orThrow
     assertEquals(converted.missing, turtle, "the program calls Turtle without depending on it")
   }
 
   test("several Java and Python modules stay text, each read by converter 1; a library's verbatim class is that library") {
     val helper = module("helper.py", SourceKind.PythonModule, "\n\ndef twice(x):\n    return 2 * x\n")
     val start = module("Main.java", SourceKind.JavaCompilationUnit, javaMain)
-    val library = module("Turtle.java", SourceKind.JavaCompilationUnit, KnownDependencies.turtle.definition(Java).get)
+    val library = module("Turtle.java", SourceKind.JavaCompilationUnit, KnownDependencies.turtle.delivered(Java).head.text)
     val blank = module("Empty.java", SourceKind.JavaCompilationUnit, "  \n")
     val converted = ProgrammingStateConverter.convert(project.RawProgram.of(start, Vector(helper, library, blank)), Java, Set.empty).orThrow
     val state = converted.state.asInstanceOf[ProgrammingStateTextBased]
@@ -112,6 +112,24 @@ class ConvertibleReadingSpec extends FunSuite {
     assertEquals(InteractionFormat.programReference(pseudo).map(_.fingerprint), Some("sha256:deployed"))
   }
 
+  test("a deployed answer's turtle calls without an import, in any notation and by withdrawn names, still draw") {
+    def read(text: String, language: ProgrammingLanguage) =
+      ProgrammingState.readable(PseudoProgrammingState.of(GdpDeployedProgram.DeployedAnswer(text, language, turtle, "sha256:deployed")))
+
+    val python = read("def right(x):\n    print(x)\n\nfor i in range(2):\n    forward(10); turn(90)\nright(1)\nfd(5)", Python)
+    assert(python.toString.startsWith("import turtle\n"), python)
+    val java = read("public class Main {\n    static void right(int x) { System.out.println(x); }\n    public static void main(String[] args) {\n" +
+      "        for (int i = 0; i < 2; i++) { forward(10); Turtle.turn(90); }\n        right(1);\n        Turtle.fd(5);\n    }\n}", Java)
+    Seq(python, java).foreach(state => assertEquals(ProgramFixtures.drawing(state).map(_.toString),
+      ProgramFixtures.drawing(ProgramFixtures.python("from turtle import *\nfor i in range(2):\n    forward(10.0); right(90.0)\nforward(5.0)\n")).map(_.toString)))
+    // A word that ends the line before a call does not declare it.
+    val afterWords = read("import math\nweite = 10\nx = weite\nforward(x)\nstift = True\nright(90)", Python)
+    assertEquals(ProgramFixtures.drawing(afterWords).map(_.toString),
+      ProgramFixtures.drawing(ProgramFixtures.python("from turtle import *\nforward(10.0); right(90.0)\n")).map(_.toString))
+    // An answer that imports the turtle keeps its text, also an unfinished one.
+    Seq("from turtle import *\nfd(1)\n", "import turtle\nturtle.fd(1\n", "print(1)\n").foreach(text => assertEquals(read(text, Python).toString.trim, text.trim))
+  }
+
   test("an editor's state converts by committing its drafts; drafts that do not read are dropped with a loss") {
     val committed = ProgrammingStateTextBased.fromRaw(javaMain, Java, turtle)
     val clean = CodeComponentEditorState.of(committed).withText(javaMain.replace("10", "20"))
@@ -141,7 +159,7 @@ class ConvertibleReadingSpec extends FunSuite {
 
   test("a dependency persists by its registry name, a custom one in full; an unknown name fails") {
     assertEquals(upickle.default.write[BeDependency](KnownDependencies.turtle), "\"Turtle\"")
-    val custom = BeDependency(BeEntityName.fromCodeString("Helper"), Map(Python -> "def helper():\n    pass\n"))
+    val custom = BeDependency(BeEntityName.fromCodeString("Helper"), Map(Python -> Seq(LibraryFile("helper", "def helper():\n    pass\n", LibraryFile.Origin.Delivered))))
     val written = upickle.default.write[BeDependency](custom)
     assert(written.startsWith("{"), written)
     assertEquals(upickle.default.read[BeDependency](written), custom)
@@ -151,7 +169,7 @@ class ConvertibleReadingSpec extends FunSuite {
 
   test("one module of a program in several languages converts alone; the others stay") {
     val mixed = ProgrammingStateTextBased(Vector(module("main.java", SourceKind.JavaCompilationUnit, javaMain),
-      module("helper.py", SourceKind.PythonModule, "def helper():\n    forward(5)\n")), turtle)
+      module("helper.py", SourceKind.PythonModule, "from turtle import *\ndef helper():\n    forward(5)\n")), turtle)
     assertEquals(mixed.associatedLanguages, Set[AppLanguage.ProgrammingLanguage](Java, Python))
     assertEquals(mixed.modulesIn(Java).map(_.modules.map(_.id.name)), Some(Vector("main.java")))
     assertEquals(mixed.modulesNotIn(Java).map(_.id.name), Vector("helper.py"))
@@ -180,7 +198,7 @@ class ConvertibleReadingSpec extends FunSuite {
 
   test("modules merge into one module of a language, modules of definitions first; the merged program runs as before") {
     val mixed = ProgrammingStateTextBased(Vector(module("main.java", SourceKind.JavaCompilationUnit, callingMain),
-      module("helper.py", SourceKind.PythonModule, "def helper():\n    forward(5)\n")), turtle)
+      module("helper.py", SourceKind.PythonModule, "from turtle import *\ndef helper():\n    forward(5)\n")), turtle)
     val result = merged(mixed, Java)
     val java = textBased(result.orThrow.state)
     assertEquals(java.modules.map(_.id.name), Vector("main.java"), "the path of the language's module")
@@ -198,7 +216,7 @@ class ConvertibleReadingSpec extends FunSuite {
     assertEquals(textBased(written.orThrow.state).modules.map(_.id.name), Vector("main.py"))
     assert(written.notices.exists(_.english == "main.java is written as main.py by the Python writer."), written.notices.map(_.english).toString)
     // A Java class merges into a Python module before its code.
-    val classes = ProgrammingStateTextBased(Vector(module("main.py", SourceKind.PythonModule, "def main():\n    forward(10)\n    Helper.twice(3)\n\nmain()\n"),
+    val classes = ProgrammingStateTextBased(Vector(module("main.py", SourceKind.PythonModule, "from turtle import *\ndef main():\n    forward(10)\n    Helper.twice(3)\n\nmain()\n"),
       module("helper.java", SourceKind.JavaCompilationUnit, "class Helper {\n    static int twice(int x) {\n        return 2 * x;\n    }\n}\n")), turtle)
     val intoPython = textBased(merged(classes, Python).orThrow.state)
     assertEquals(intoPython.modules.map(_.id.name), Vector("main.py"))
@@ -210,7 +228,7 @@ class ConvertibleReadingSpec extends FunSuite {
 
   test("modules with statements of their own merge in the program's order") {
     val mixed = ProgrammingStateTextBased(Vector(module("main.java", SourceKind.JavaCompilationUnit, javaMain),
-      module("more.py", SourceKind.PythonModule, "forward(5)\n")), turtle)
+      module("more.py", SourceKind.PythonModule, "from turtle import *\nforward(5)\n")), turtle)
     val java = textBased(merged(mixed, Java).orThrow.state)
     assertEquals(java.modules.map(_.id.name), Vector("main.java"))
     assertEquals(drawing(java), drawing(mixed))
@@ -218,7 +236,7 @@ class ConvertibleReadingSpec extends FunSuite {
   }
 
   test("a class or function several modules define refuses the merge, naming them and their modules") {
-    val functions = ProgrammingStateTextBased(Vector(module("main.py", SourceKind.PythonModule, "def helper():\n    forward(10)\n\nhelper()\n"),
+    val functions = ProgrammingStateTextBased(Vector(module("main.py", SourceKind.PythonModule, "from turtle import *\ndef helper():\n    forward(10)\n\nhelper()\n"),
       module("helper.java", SourceKind.JavaCompilationUnit, "class Main {\n    static void helper() {\n        Turtle.forward(5);\n    }\n\n" +
         "    public static void main(String[] args) {\n    }\n}\n")), turtle)
     assertEquals(merged(functions, Python).failure.map(_.english),
@@ -228,7 +246,7 @@ class ConvertibleReadingSpec extends FunSuite {
       module("shape.py", SourceKind.PythonModule, "class Shape:\n    def area(self) -> int:\n        return 2\n")), turtle)
     assert(merged(classes, Java).failure.exists(_.english.contains("define Shape (main.java, shape.py)")), merged(classes, Java).diagnostics.map(_.english).toString)
     // Functions of different numbers of parameters are overloads, no clash.
-    val overloads = ProgrammingStateTextBased(Vector(module("main.py", SourceKind.PythonModule, "def helper():\n    forward(10)\n\nhelper()\n"),
+    val overloads = ProgrammingStateTextBased(Vector(module("main.py", SourceKind.PythonModule, "from turtle import *\ndef helper():\n    forward(10)\n\nhelper()\n"),
       module("helper.java", SourceKind.JavaCompilationUnit, "class Main {\n    static void helper(int x) {\n        Turtle.forward(x);\n    }\n\n" +
         "    public static void main(String[] args) {\n    }\n}\n")), turtle)
     assert(!merged(overloads, Python).failure.exists(_.english.contains("Several modules define")))

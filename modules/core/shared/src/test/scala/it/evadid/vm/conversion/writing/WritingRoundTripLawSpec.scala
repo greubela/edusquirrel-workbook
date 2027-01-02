@@ -100,7 +100,7 @@ class WritingRoundTripLawSpec extends FunSuite {
       written.parts.map(part => writer.module(written, Vector(part))).foreach(text => assertEquals(rewrites(text, writer.kind), Vector.empty, text))
     }
 
-  private val detached = ProgramFixtures.python("count = 0\ndef helper():\n    global count\n    count = count + 1\n" +
+  private val detached = ProgramFixtures.python("from turtle import *\n\ncount = 0\ndef helper():\n    global count\n    count = count + 1\n" +
     "def unused_code():\n    helper()\n    right(count)\ndef main():\n    forward(1)\n    helper()\nmain()\n")
 
   /** `.jsh` holds Java's global code as loose code: it reads back as the program `.java` gives, and a program read from

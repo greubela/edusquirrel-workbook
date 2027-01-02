@@ -2,6 +2,7 @@ package it.evadid.vm.conversion.intrinsics
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.vm.code.defining.BeIntrinsic
+import it.evadid.vm.conversion.dependencies.LibraryTexts
 import it.evadid.vm.execution.ModuleInputs
 import it.evadid.vm.execution.behaviour.{Behaviour, RuntimeValue, WorldStep}
 import it.evadid.vm.naming.ErrorKind
@@ -27,8 +28,8 @@ private[vm] object InputIntrinsics extends IntrinsicTheme {
           case None => WorldStep(command = prompt, failure = Some(RuntimeValue.Error(ErrorKind.General, ModuleInputs.endOfInput)))
         }
       }),
-    SharedOperation.fixed(namedFunction(BeIntrinsic.FetchText, "fetch_text", "url" -> Text)(Text))(
-      Java -> call("Web", "fetchText"), Python -> call("fetch_text"), SnapLanguage -> call("reportURL"))(
+    SharedOperation.fixed(declared(BeIntrinsic.FetchText, LibraryTexts.Python.web, "fetch_text"))(
+      Java -> call("Web", "fetchText"), Python -> call("web", "fetch_text"), SnapLanguage -> call("reportURL"))(
       Behaviour.NotSimulated("A web page cannot be read in advance.")))
 
   /** Python's `input()` asks with an empty prompt. */

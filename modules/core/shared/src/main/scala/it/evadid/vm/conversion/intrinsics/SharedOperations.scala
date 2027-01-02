@@ -18,8 +18,6 @@ private[vm] object SharedOperations {
   val themes: Seq[IntrinsicTheme] = Seq(OperatorIntrinsics, MathIntrinsics, TextIntrinsics, ConversionIntrinsics, ListIntrinsics, SetIntrinsics, DictIntrinsics,
     ErrorIntrinsics, InputIntrinsics, TurtleIntrinsics, SystemIntrinsics, ArduinoIntrinsics, RobotIntrinsics)
 
-  private val namedThemes: Seq[NamedIntrinsicTheme] = themes.collect { case theme: NamedIntrinsicTheme => theme }
-
   private val operations: Seq[SharedOperation] = themes.flatMap(_.operations)
 
   private val byFunction: Map[SharedFunction, Seq[SharedOperation]] = operations.groupBy(_.function)
@@ -70,8 +68,16 @@ private[vm] object SharedOperations {
 
   // What a language writes, known without types
 
-  /** The shared function a call of `written` means in a theme the binder reads by name, in any language. */
-  def named(written: String): Option[NamedIntrinsic] = namedThemes.iterator.flatMap(_.named(written)).nextOption()
+  /** The operations by the name the neutral layer calls them by ([[SharedOperation.path]]). */
+  private val byPath: Map[String, SharedOperation] = operations.flatMap(operation => operation.path.map(_.mkString(".") -> operation)).toMap
+
+  /** The operation the neutral layer calls `name` (`turtle.pen_up`, `sqrt`). */
+  def called(name: String): Option[SharedOperation] = byPath.get(name)
+
+  /** The functions programs call without defining them, by the name the neutral layer calls them by: the built-ins and
+    * the libraries' operations, each with every number of operands it takes.
+    */
+  val functions: Seq[(String, BeFunctionSignature)] = operations.flatMap(operation => operation.path.toSeq.flatMap(path => operation.definitions.map(path.mkString(".") -> _)))
 
   /** The patterns and notations of each name or path a language calls. */
   private final case class Written(patterns: Seq[CallPattern], forms: Seq[(SharedOperation, SourceForm)]) {
@@ -79,7 +85,7 @@ private[vm] object SharedOperations {
     val typed: Boolean = forms.exists(_._1.signature.isInstanceOf[OperationSignature.OfReceiver])
   }
 
-  private def byPath(operations: Seq[SharedOperation], patterns: Seq[CallPattern], language: ProgrammingLanguage): Map[Seq[String], Written] = {
+  private def writtenBy(language: ProgrammingLanguage, patterns: Seq[CallPattern]): Map[Seq[String], Written] = {
     val forms = operations.flatMap(operation => operation.forms(language).flatMap(form => form.path.map(_ -> (operation, form)))).groupMap(_._1)(_._2)
     val read = patterns.filter(_.language == language).groupBy(_.path)
     (forms.keySet ++ read.keySet).map(path => path -> Written(read.getOrElse(path, Nil), forms.getOrElse(path, Nil))).toMap
@@ -88,20 +94,14 @@ private[vm] object SharedOperations {
   private val languages: Seq[ProgrammingLanguage] = operations.flatMap(_.notations.keys).distinct
 
   private val written: Map[ProgrammingLanguage, Map[Seq[String], Written]] =
-    languages.map(language => language -> byPath(operations, themes.flatMap(_.patterns), language)).toMap
+    languages.map(language => language -> writtenBy(language, themes.flatMap(_.patterns))).toMap
 
-  /** What reading rewrites to its meaning. Themes the binder reads by name ([[named]]) are read so where a program calls
-    * them by name; Snap calls them by block (`turn`, `bubble`), which only their notations name.
-    */
-  private val read: Map[ProgrammingLanguage, Map[Seq[String], Written]] = {
-    val unnamed = themes.filterNot(namedThemes.contains)
-    written.map {
-      case (SnapLanguage, all) => SnapLanguage -> all
-      case (language, _) => language -> byPath(unnamed.flatMap(_.operations), unnamed.flatMap(_.patterns), language).filterNot(_._2.typed)
-    }
-  }
+  /** The path as [[meaning]] reads it: a name a type gives its meaning (`len`) is the binder's ([[typedFunctions]]). */
+  private def readAs(language: ProgrammingLanguage, path: Seq[String]): Option[Written] =
+    written.get(language).flatMap(_.get(path)).filter(found => language == SnapLanguage || !found.typed)
 
-  private def readAs(language: ProgrammingLanguage, path: Seq[String]): Option[Written] = read.get(language).flatMap(_.get(path))
+  /** Every path by which `language` calls or names an operation. */
+  def paths(language: ProgrammingLanguage): Set[Seq[String]] = written.get(language).fold(Set.empty)(_.keySet)
 
   /** Whether `language` writes a built-in as a call of `path`, which [[meaning]] reads. */
   def spells(language: ProgrammingLanguage, path: Seq[String]): Boolean = readAs(language, path).exists(found =>
@@ -115,7 +115,7 @@ private[vm] object SharedOperations {
     readAs(language, path).filterNot(_ => path.headOption.exists(defined)).flatMap { found =>
       def patterned = found.patterns.iterator.flatMap(_.read(arguments))
 
-      def fitting = found.forms.iterator.flatMap((operation, form) => form.read(E.Call(path, arguments), operation.arity).flatMap(operation.called))
+      def fitting = found.forms.iterator.flatMap((operation, form) => form.read(E.Call(path, arguments), operation.takes).flatMap(operation.called))
 
       (patterned ++ fitting).nextOption()
     }
@@ -128,7 +128,7 @@ private[vm] object SharedOperations {
 
   /** The constants `language` writes as names or fields (`Math.PI`, `pi`, `HIGH`), as their calls without arguments. */
   private val constants: Map[ProgrammingLanguage, Map[Seq[String], NeutralExpression]] = written.view.mapValues(_.flatMap((path, found) =>
-    found.forms.collectFirst { case (operation, _: SourceForm.Field) if operation.arity.contains(0) => operation.called(Nil) }.flatten.map(path -> _))).toMap
+    found.forms.collectFirst { case (operation, _: SourceForm.Field) if operation.takes(0) => operation.called(Nil) }.flatten.map(path -> _))).toMap
 
   /** The meaning of the constant `language` writes as the name or field `path`, if any. */
   def constant(language: ProgrammingLanguage, path: Seq[String]): Option[NeutralExpression] = constants.get(language).flatMap(_.get(path))
@@ -143,28 +143,23 @@ private[vm] object SharedOperations {
       (if call.wholeModule then path.headOption == call.path.headOption && !spells(language, path) else call.path == path)))(
       UnsupportedReason.NoSharedCall(path.mkString(".")))
 
-  /** The names built-ins take in `language`, which a program's own definitions do not share: its library's
-    * ([[SourceNames.libraryNames]]), its [[constants]]' (Python's `pi`) and the names the binder reads by name in every
-    * language: console output's ([[SystemIntrinsics.names]]: `print`, `println`) and the conversions'
-    * ([[ConversionIntrinsics.names]]: `str`). Reading renames a program's own definition of one ([[ReadIntrinsicCalls]]),
-    * so a call of such a name always means the built-in.
+  /** The names the neutral layer calls built-ins by alone, without a module ([[SharedOperation.path]]: `print_inline`,
+    * `str`, `max`). A program may define one its language does not have itself (Java's `print`, [[SourceNames.taken]]);
+    * reading then renames it ([[ReadIntrinsicCalls]]), so a call of such a name always means the built-in.
     */
-  def reservedNames(language: ProgrammingLanguage): Set[String] =
-    SourceNames.libraryNames.getOrElse(language, Set.empty) ++ constants.get(language).toSeq.flatMap(_.keys).flatMap(_.headOption) ++
-      SystemIntrinsics.names ++ ConversionIntrinsics.names
+  val reservedNames: Set[String] = operations.flatMap(_.path).collect { case Seq(name) => name }.toSet
+
+  /** The modules the neutral layer calls libraries' functions by (`math` of `math.sqrt`): a variable named so would be taken
+    * for what such a call is called on, so reading renames it as the [[reservedNames]].
+    */
+  val reservedModules: Set[String] = operations.flatMap(operation => operation.module.filter(module => operation.path.exists(_.headOption.contains(module)))).toSet
 
   /** `name` as a program written in `language` spells it: a name reading renamed as a built-in's ([[reservedNames]]:
-    * `len_`) without its underscore, the shared class of an error by the language's, as messages name it.
+    * `str_`) without its underscore, the shared class of an error by the language's, as messages name it.
     */
   def asWritten(language: ProgrammingLanguage, name: String): String =
     ErrorKind.named(BeEntityName.fromCodeString(name)).flatMap(ErrorNames.nameIn(_, language))
-      .getOrElse(SourceNames.keptApartFrom(name).filter(reservedNames(language)).getOrElse(name))
-
-  /** The shared function name a call means, for analyses that see calls before the neutral layer (e.g. which libraries
-    * a text uses).
-    */
-  def sharedName(language: ProgrammingLanguage, path: Seq[String], arity: Int): Option[String] =
-    meaning(language, path, Seq.fill(arity)(E.NoneValue), Set.empty).collect { case E.Call(Seq(name), _) => name }
+      .getOrElse(SourceNames.keptApartFrom(name).filter(name => reservedNames(name) || reservedModules(name)).getOrElse(name))
 
   // What a language writes, by type
 
@@ -176,9 +171,11 @@ private[vm] object SharedOperations {
   private[conversion] def resolve(language: ProgrammingLanguage, use: TypedUse): Option[Resolved] =
     resolutions.iterator.flatMap(_.resolve(language, use)).nextOption()
 
-  /** The operations `language` writes as the function `name` of a value whose type tells which one it is (`len`). */
+  /** The operations `language` writes as the function `name` of a value whose type tells which one it is (`len`,
+    * `workbook_helper.index_of`).
+    */
   def typedFunctions(language: ProgrammingLanguage, name: String): Seq[SharedOperation] =
-    written.get(language).flatMap(_.get(Seq(name))).filter(_.typed).toSeq.flatMap(_.forms.map(_._1))
+    written.get(language).flatMap(_.get(name.split('.').toSeq)).filter(_.typed).toSeq.flatMap(_.forms.map(_._1))
 
   /** The methods a value of type `receiver` has in `language`, each name with its signature, by name. */
   def methodsOf(language: ProgrammingLanguage, receiver: BeDataType): Vector[(String, BeFunctionSignature)] =
@@ -197,6 +194,23 @@ private[vm] object SharedOperations {
     operation.signature.isInstanceOf[OperationSignature.OfReceiver] && operation.forms(language).contains(SourceForm.Field(Seq(name))))
 
   // For editors and diagrams
+
+  /** The names a class or module of a library has in `language` for the operation it calls by `path` (`Robot.move`,
+    * `Robot.schritt`), the one writers write first: what editors and diagrams show it by. `path` alone where no operation
+    * is called so or its written form is none of the class or module (`a ** b` for `math.pow`).
+    */
+  def spellings(language: ProgrammingLanguage, path: Seq[String]): Seq[Seq[String]] = {
+    def names(operation: SharedOperation) = operation.forms(language).map {
+      case SourceForm.Call(called, Nil) if called.init == path.init => Some(called)
+      case _ => None
+    }
+
+    val called = written.get(language).flatMap(_.get(path)).toSeq.flatMap(_.forms.map(_._1)).distinct.map(names).filter(_.contains(Some(path)))
+    called.sortBy(!_.headOption.contains(Some(path))).headOption.filter(_.headOption.exists(_.nonEmpty)).fold(Seq(path))(_.flatten.distinct)
+  }
+
+  /** Whether `path` is the name `language`'s writers call its operation by, among its class's or module's [[spellings]]. */
+  def isShown(language: ProgrammingLanguage, path: Seq[String]): Boolean = spellings(language, path).headOption.contains(path)
 
   /** The paths by which `language` calls the built-ins (`len`, `abs`, `Math.sqrt`), each once: what a program can call
     * without declaring it, which editors complete ([[it.evadid.vm.conversion.views.MemberCompletion.names]]).

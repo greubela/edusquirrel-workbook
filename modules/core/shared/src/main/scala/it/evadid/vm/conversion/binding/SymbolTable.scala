@@ -1,8 +1,9 @@
 package it.evadid.vm.conversion.binding
 
+import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.diagnostics.CodeLocation
 import it.evadid.vm.conversion.ClassHierarchy
-import it.evadid.vm.conversion.intrinsics.{CoreLibrary, SharedOperations}
+import it.evadid.vm.conversion.intrinsics.{CoreLibrary, SharedOperations, SourceForm}
 import it.evadid.vm.types.BeDataType.AnyType
 
 import it.evadid.vm.code.abstractions.BeExpression
@@ -10,7 +11,7 @@ import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVari
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.modules.{ErrorFunctionality, SystemFunctionality}
 import it.evadid.vm.conversion.layer.{BehaviorDifference, PatternInfo, SourceIdentity}
-import it.evadid.vm.naming.BeEntityName
+import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.vm.types.{AssigningNotPossible, AssigningPossibleWithImplicitCast, AssigningPossibleWithSameType, BeDataType}
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported}
 
@@ -32,7 +33,7 @@ private[conversion] object SymbolTable {
   val defaultKnownStructures: Seq[KnownStructure] =
     CoreLibrary.operatorDefinitionsWithSymbols.map { case (symbol, function) =>
       KnownStructure.Operator(symbol, function)
-    } ++ CoreLibrary.builtinFunctionDefinitions.map { case (name, function) =>
+    } ++ SharedOperations.functions.map { case (name, function) =>
       KnownStructure.Function(name, function)
     } ++ ErrorFunctionality.classes.map(owner => KnownStructure.Class(owner.name.universalInterpretation(), owner))
 
@@ -214,51 +215,45 @@ private[conversion] object SymbolTable {
       declaredCallableNames.contains(owner) || lookupVariable(owner).nonEmpty || structures.classes.contains(owner)
     }
 
-    /** The definition a call of `name` binds to: a cached one, or one made for a turtle command, console output
-      * ([[newFunction]]), or else an unknown function with `arity` untyped parameters.
-      * A callable parameter/local shadows a cached builtin or turtle alias in this scope and is not cached.
+    /** The definition a call of `name` in a part written in `language` binds to: a cached one, or else an unknown function
+      * with `arity` untyped parameters ([[newFunction]]); an operation of a library the program does not depend on is one,
+      * named as `language` writes it.
+      * A function of a variable's name is told apart from it ([[ReadLanguageProfile.variablesHideFunctions]]); a variable
+      * named like a library shadows its functions in this scope, which is not cached.
       * An [[overloaded]] name binds to its overload of `arity` parameters, declared so far or later.
       */
-    def resolveFunction(name: String, arity: Int): (BeFunctionSignature, ParseContext) = {
+    def resolveFunction(name: String, arity: Int, language: ProgrammingLanguage): (BeFunctionSignature, ParseContext) = {
       val (resolved, next) =
-        if lookupVariable(name.takeWhile(_ != '.')).nonEmpty then (newFunction(name, arity), this)
+        if name.contains('.') && lookupVariable(name.takeWhile(_ != '.')).nonEmpty then (newFunction(name, arity), this)
         else if overloaded(name) then (structures.overloads.getOrElse(name -> arity, newFunction(name, arity)), this)
         else functionsByName.get(name).map(_ -> this).getOrElse {
-          val function = newFunction(name, arity)
           val missing = Option.unless(hasSourceBinding(name))(missingLibrary(name)).flatten
-          // Neither the source nor a library (one it depends on or not) defines the name: the call stays as written.
-          val undefined = !hasSourceBinding(name) && missing.isEmpty && libraryNamed(name).isEmpty
+          // Neither the source nor a library (one it depends on or not) defines the name.
+          val undefined = !hasSourceBinding(name) && missing.isEmpty
+          val function = newFunction(missing.flatMap(_ => SharedOperations.called(name)).flatMap(_.written(language)).flatMap(_.path).fold(name)(_.mkString(".")), arity)
           (function, copy(functionsByName = functionsByName.updated(name, function)).withSources(sources =>
             if undefined then sources.undefined(name) else missing.fold(sources)(sources.missing)))
         }
-      // print/println accepts zero or several arguments; one call must not fix later calls' arity.
+      // Console output accepts zero or several arguments; one call must not fix later calls' arity.
       resolved.intrinsic match {
         case Some(value) if SystemFunctionality.intrinsics(value) => (SystemFunctionality.function(value, arity), next)
         case _ => (resolved, next)
       }
     }
 
-    /** A function for a call of `name` that no cached definition answers: the shared function of an intrinsic theme the
-      * binder reads by name ([[SharedOperations.named]]) unless the source binds `name` itself; one of a library the
-      * program does not depend on stays the written, undefined name.
+    /** An unknown function `name` with `arity` untyped parameters. One named as a class is, by itself or in its module,
+      * keeps its spelling: Python's `Circle(3)` and `shapes.Circle(3)` make an object of a class the program lacks.
       */
     private def newFunction(name: String, arity: Int): BeFunctionSignature = {
-      val named = Option.unless(hasSourceBinding(name))(libraryNamed(name)).flatten
-      named.flatMap(_.definition).map { method =>
-        // Preserve the class signature while binding only the arguments supplied by this call.
-        if arity < method.inputs.size then method.copy(inputs = method.inputs.take(arity)) else method
-      }.getOrElse(BeFunctionSignature.function(named.fold(BeEntityName.fromCodeString(name))(_.name), positionalParameters(0, arity), None,
-        named.flatMap(_.intrinsic)))
+      val namesClass = NamingStyle.isClassName(name.substring(name.lastIndexOf('.') + 1))
+      BeFunctionSignature.function(if namesClass then BeEntityName.fromLiteral(name) else BeEntityName.fromCodeString(name),
+        positionalParameters(0, arity), None)
     }
-
-    /** The intrinsic a call of `name` binds to by name, from a library the program depends on. */
-    private def libraryNamed(name: String) = SharedOperations.named(name).filter(_.intrinsic.forall(KnownDependencies.provides(dependencies, _)))
 
     /** The library a call of `name` would bind to if the program depended on it, when it does not. */
-    private def missingLibrary(name: String): Option[BeDependency] = {
-      val intrinsics = SharedOperations.named(name).flatMap(_.intrinsic) ++ ParseContext.libraryFunctions.get(name).flatMap(_.intrinsic)
-      intrinsics.find(!KnownDependencies.provides(dependencies, _)).flatMap(KnownDependencies.libraryOf)
-    }
+    private def missingLibrary(name: String): Option[BeDependency] =
+      SharedOperations.called(name).toSeq.flatMap(_.definitions).flatMap(_.intrinsic).find(!KnownDependencies.provides(dependencies, _))
+        .flatMap(KnownDependencies.libraryOf)
 
     /** `function`, widened with untyped parameters when a call passes more than `arity` arguments. A widened
       * operator moves from its old arity to the new one.
@@ -332,6 +327,9 @@ private[conversion] object SymbolTable {
       structures.classes.get(name).orElse(Option.unless(declaredCallableNames(name))(
         structures.classes.values.find(_.name.universalInterpretation() == BeEntityName.fromCodeString(name).universalInterpretation())).flatten)
 
+    /** Whether a known class is spelled `name`. */
+    def definesClass(name: String): Boolean = structures.classes.contains(name)
+
     /** The known classes as they inherit from each other. */
     def hierarchy: ClassHierarchy = ClassHierarchy(owner => classForType(BeDataType.ClassType(owner.name)))
 
@@ -345,10 +343,9 @@ private[conversion] object SymbolTable {
   }
 
   object ParseContext {
-    /** The built-in functions of libraries, by name ([[KnownDependencies.libraryOf]]): what a program calls without them. */
-    private val libraryFunctions: Map[String, BeFunctionSignature] = defaultKnownStructures.collect {
-      case KnownStructure.Function(name, function) if function.intrinsic.exists(KnownDependencies.libraryOf(_).nonEmpty) => name -> function
-    }.toMap
+    /** The library functions that take several numbers of arguments (`turtle.circle`). */
+    private val libraryOverloads: Set[String] =
+      SharedOperations.functions.groupMap(_._1)(_._2.inputs.size).collect { case (name, counts) if counts.distinct.size > 1 => name }.toSet
 
     /** A context that knows `known`; known operators also answer calls by their symbol. */
     def initial(known: CurrentlyKnownStructures, dependencies: Set[BeDependency], declaredNames: Set[String] = Set.empty,
@@ -369,7 +366,8 @@ private[conversion] object SymbolTable {
         currentClass = currentClass,
         dependencies = dependencies,
         sources = sources,
-        readsSnap = readsSnap)
+        readsSnap = readsSnap,
+        overloaded = libraryOverloads.filter(known.functions.contains))
     }
   }
 

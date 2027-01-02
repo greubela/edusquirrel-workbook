@@ -13,12 +13,16 @@ import scala.concurrent.duration.{DurationInt, FiniteDuration}
 
 /**
   * Navigation over the steps of one execution: step 0 is the initial state, step k the state after k
-  * operations. It starts at step 0, also for a new execution (a changed total). Arrow keys, Home and End work
+  * operations. It opens at step 0, or `atEnd` at the last one, also for a new execution (a changed total). Arrow keys, Home and End work
   * while the controls have focus. Play advances one step per `playInterval` until the last step (from the last step,
   * it starts over); any other navigation or a new execution pauses it.
   */
-final class StepNavigator(total: Signal[Int], label: LanguageMapContentId => Signal[String], playInterval: FiniteDuration = 800.millis) {
-  private val requested = Var(0)
+final class StepNavigator(total: Signal[Int], label: LanguageMapContentId => Signal[String], playInterval: FiniteDuration = 800.millis,
+    atEnd: Boolean = false) {
+  /** The step an execution opens at; [[step]] keeps it within the total. */
+  private val opening = if atEnd then Int.MaxValue else 0
+
+  private val requested = Var(opening)
 
   val step: Signal[Int] = requested.signal.combineWith(total).map((wanted, count) => wanted.max(0).min(count)).distinct
 
@@ -61,7 +65,7 @@ final class StepNavigator(total: Signal[Int], label: LanguageMapContentId => Sig
       template.filledIn(Seq(current.toString, count.toString))
     }
     div(cls := "step-navigator", role := "group", aria.label <-- label(InteractionEditorLabel.StepNavigator("Navigation")),
-      total.changes --> { _ => playback.pause(); requested.set(0) },
+      total.changes --> { _ => playback.pause(); requested.set(opening) },
       playback.binder,
       onKeyDown.compose(_.withCurrentValueOf(step, total)) --> { (event: KeyboardEvent, current: Int, count: Int) =>
         val target = event.key match {

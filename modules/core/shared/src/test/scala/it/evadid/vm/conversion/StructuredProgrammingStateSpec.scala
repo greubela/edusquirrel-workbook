@@ -21,7 +21,8 @@ class StructuredProgrammingStateSpec extends FunSuite {
   private def name(value: String) = BeEntityName.fromCodeString(value)
 
   private val python =
-    """x = 100
+    """from turtle import *
+      |x = 100
       |def doSomething():
       |    forward(20)
       |    forward(20)
@@ -34,8 +35,8 @@ class StructuredProgrammingStateSpec extends FunSuite {
   private val java =
     """class Main {
       | static int x = 100;
-      | static void doSomething() { forward(20); forward(20); forward(20); }
-      | static void main(String[] unusableArgs) { doSomething(); forward(x); }
+      | static void doSomething() { Turtle.forward(20); Turtle.forward(20); Turtle.forward(20); }
+      | static void main(String[] unusableArgs) { doSomething(); Turtle.forward(x); }
       |}
       |""".stripMargin
 
@@ -47,7 +48,7 @@ class StructuredProgrammingStateSpec extends FunSuite {
       assertEquals("<script\\b".r.findAllIn(xml).size, 1, s"$clue: one script")
       assertEquals("""<block s="([^"]+)"""".r.findAllMatchIn(xml).map(_.group(1)).toList, List("receiveGo"), s"$clue: only the green flag")
     case Python =>
-      assertEquals(state.toPythonState.toString, "def main():\n    pass\nmain()", clue)
+      assertEquals(state.toPythonState.toString, "import turtle\nimport web\n\ndef main():\n    pass\nmain()", clue)
     case Java =>
       val classes = state.toJavaState.definedClasses
       assertEquals(classes.keySet, Set(name("Main")), clue)
@@ -56,7 +57,7 @@ class StructuredProgrammingStateSpec extends FunSuite {
     case other => fail(s"unexpected language $other")
   }
 
-  test("an empty raw source is a green flag in Snap, a called main with pass in Python and a static main in Java, across all conversions") {
+  test("an empty raw source is a green flag in Snap, its libraries' imports and a called main with pass in Python and a static main in Java, across all conversions") {
     def isEmpty(state: ProgrammingState) = state.toBeExpression.expression match {
       case BeStartProgram(Some(sequence)) => sequence.body.isEmpty
       case BeStartProgram(None) => true
@@ -77,28 +78,32 @@ class StructuredProgrammingStateSpec extends FunSuite {
         }
       }
     }
+    // An exercise's empty Snap start, switched to Python, offers its libraries.
+    assert(ProgrammingState.fromRaw("", Python, Set(KnownDependencies.turtle)).toSnapStructured.toPythonState.toString.startsWith("import turtle\n"))
     // The generated representations parse back as written.
-    assertEquals(ProgramFixtures.python(ProgrammingStateTextBased.fromRaw("", Python).toString), ProgramFixtures.python(""))
+    assertEquals(ProgramFixtures.python(ProgramFixtures.python("").toString), ProgramFixtures.python(""))
     assertEquals(ProgramFixtures.java(ProgrammingStateTextBased.fromRaw("", Java).toString), ProgramFixtures.java(""))
     assert(isEmpty(ProgramFixtures.python("def main():\n    pass\n\nmain()")), "a hand-written entry point is read the same way")
   }
 
   test("Python's called main idiom is the program's entry function, which keeps its locals; a script is module code") {
-    val idiom = ProgramFixtures.python("x = 100\ndef main():\n    y = x\n    forward(y)\n\nmain()")
+    val idiom = ProgramFixtures.python("from turtle import *\n\nx = 100\ndef main():\n    y = x\n    forward(y)\n\nmain()")
     val entry = idiom.toBeExpression.expression match {
       case start: BeStartProgram => EntryFunction.of(start)
       case _ => None
     }
     assertEquals(entry.map(_.body.body.size), Some(2), "main's body, with its local y, stays the entry function's")
-    assertEquals(distances(idiom), distances(ProgramFixtures.python("x = 100\nforward(x)")))
-    val helper = ProgramFixtures.python("def main():\n    forward(1)\n\nmain()\nmain()")
-    assertNotEquals(helper.toBeExpression, ProgramFixtures.python("forward(1)\nforward(1)").toBeExpression,
+    assertEquals(distances(idiom), distances(ProgramFixtures.python("from turtle import *\n\nx = 100\nforward(x)")))
+    val helper = ProgramFixtures.python("from turtle import *\n\ndef main():\n    forward(1)\n\nmain()\nmain()")
+    assertNotEquals(helper.toBeExpression, ProgramFixtures.python("from turtle import *\n\nforward(1)\nforward(1)").toBeExpression,
       "a main called twice stays an ordinary function")
   }
 
   test("Python's top-level classes are its owners; nested classes stay where they are written") {
     val state = ProgramFixtures.python(
-      """x = 1
+      """from turtle import *
+        |
+        |x = 1
         |def build():
         |    class Nested:
         |        def hello(self):
@@ -129,7 +134,7 @@ class StructuredProgrammingStateSpec extends FunSuite {
     val state = ProgramFixtures.java("class Outer { void f() { class Inner { Object data; } } }")
     assertEquals(state.definedClasses.keySet, Set(name("Outer")))
     assert(state.definedClasses(name("Outer")).contains("class Inner"))
-    val draft = "class Main { static void main(String[] args) { forward(\n\t "
+    val draft = "class Main { static void main(String[] args) { Turtle.forward(\n\t "
     assertEquals(ProgramFixtures.java(draft).toString, draft.trim)
     assertEquals(ProgramFixtures.java(draft).definedClasses.keySet, Set(name("Main")))
   }
@@ -152,12 +157,12 @@ class StructuredProgrammingStateSpec extends FunSuite {
 
   test("structured states read unfinished code through the pipeline's first step") {
     // Unclosed strings, comments and blocks run to the end instead of failing.
-    assertEquals(ProgramFixtures.java("class Open { void draw() { forward(\"x").definedClasses.keySet, Set(name("Open")))
+    assertEquals(ProgramFixtures.java("class Open { void draw() { Turtle.forward(\"x").definedClasses.keySet, Set(name("Open")))
     assertEquals(ProgramFixtures.python("def f(a,\n      b):\n    return (a +\n  b)\nx = 1").mainScript.linesIterator.next(), "def f(a,")
   }
 
   test("loose Java code is a snippet of main: methods become static Main members, declarations locals of main") {
-    val loose = "int y = 100; static int x = 100; void draw() { forward(x); } draw(); forward(y);"
+    val loose = "int y = 100; static int x = 100; void draw() { Turtle.forward(x); } draw(); Turtle.forward(y);"
     val state = ProgramFixtures.java(loose)
     assertEquals(state.toString, loose, "the text stays as written")
     assertEquals(state.definedClasses.keySet, Set(name("Main")))
@@ -189,7 +194,7 @@ class StructuredProgrammingStateSpec extends FunSuite {
   }
 
   test("a class with static and instance members keeps both: static fields are the class's own variables") {
-    val source = ProgramFixtures.java("class Shape { int distance = 10; static int angle = 90; Shape() { forward(5); } void draw() { forward(20); } }")
+    val source = ProgramFixtures.java("class Shape { int distance = 10; static int angle = 90; Shape() { Turtle.forward(5); } void draw() { Turtle.forward(20); } }")
     val python = source.toPythonState.toString
     assert(python.contains("class Shape:") && python.contains("    angle: ClassVar[int] = 90") && python.contains("    distance: int = 10"), python)
     val shape = source.toBeExpression.expression.subtree.collectFirst { case owner: BeDefineClass => owner }.get
@@ -198,7 +203,7 @@ class StructuredProgrammingStateSpec extends FunSuite {
   }
 
   test("ordinary Python classes are retained in Java and precede startup in BeExpression") {
-    val state = ProgramFixtures.python("class Shape:\n    def draw(self, n: float):\n        forward(n)\n\nx = 100\nforward(x)")
+    val state = ProgramFixtures.python("from turtle import *\n\nclass Shape:\n    def draw(self, n: float):\n        forward(n)\n\nx = 100\nforward(x)")
     val java = state.toJavaState
     assert(java.definedClasses.contains(name("Shape")))
     assert(java.toString.contains("class Main"))
@@ -208,7 +213,7 @@ class StructuredProgrammingStateSpec extends FunSuite {
   }
 
   test("Snap export rejects unsupported classes rather than dropping them") {
-    val state = ProgramFixtures.python("class Shape:\n    pass\n\nforward(10)")
+    val state = ProgramFixtures.python("from turtle import *\n\nclass Shape:\n    pass\n\nforward(10)")
     val before = state.toString
     intercept[IllegalArgumentException](state.toSnapXml)
     assertEquals(state.toString, before)
@@ -242,7 +247,7 @@ class StructuredProgrammingStateSpec extends FunSuite {
   }
 
   test("module assignments stay executable statements: Java updates the static field, Snap keeps each value") {
-    val state = ProgramFixtures.python("x = 1\nx = 100\nforward(x)\nx = 200\nforward(x)")
+    val state = ProgramFixtures.python("from turtle import *\n\nx = 1\nx = 100\nforward(x)\nx = 200\nforward(x)")
     val java = state.toJavaState
     assert(java.toString.contains("x = 200;"), java.toString)
     assert(!java.toString.contains("double x = 200"), java.toString)
@@ -257,7 +262,7 @@ class StructuredProgrammingStateSpec extends FunSuite {
   }
 
   test("loose Java control flow becomes startup, not a static method declaration") {
-    val state = ProgramFixtures.java("if (true) { forward(12); }")
+    val state = ProgramFixtures.java("if (true) { Turtle.forward(12); }")
     assert(!state.toString.contains("static if"), state.toString)
     assertEquals(distances(state), List(12.0))
   }

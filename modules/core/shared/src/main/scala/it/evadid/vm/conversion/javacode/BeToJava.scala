@@ -46,16 +46,16 @@ private[vm] object BeToJava {
     * followed by the body of its `main` as statements, and the unused code is its static methods alone: the reader
     * reads static fields and methods outside a class as module code and the other statements as `main`'s body.
     *
-    * Also the changes written as Java writes them ([[JavaWritingPatterns]]), in writing order.
+    * Names are spelled by `names`. Also the changes written as Java writes them ([[JavaWritingPatterns]]), in writing order.
     */
-  def program(program: BeExpression, humanLanguage: HumanLanguage, kind: SourceKind = SourceKind.JavaCompilationUnit,
+  def program(program: BeExpression, names: JavaNames, humanLanguage: HumanLanguage, kind: SourceKind = SourceKind.JavaCompilationUnit,
       unusedCodeApart: Boolean = false): (Option[String], Vector[WrittenPart], Vector[Diagnostic]) = {
     val whole = program match {
       case start: BeStartProgram => start
       case sequence: BeSequence => BeStartProgram(Some(sequence))
       case other => BeStartProgram(Some(BeSequence.optionalBody(List(other))))
     }
-    val writer = new Writer(whole, humanLanguage, kind == SourceKind.JavaStatements)
+    val writer = new Writer(whole, names, humanLanguage, kind == SourceKind.JavaStatements)
     val (parts, reported) = writer.classes(whole, unusedCodeApart)
     (writer.imports(whole), parts, reported)
   }
@@ -63,10 +63,10 @@ private[vm] object BeToJava {
   /** One statement or value as Java, e.g. for labels and messages. A whole program is its classes' texts. */
   def fragment(expression: BeExpression, humanLanguage: HumanLanguage): String = expression match {
     case whole: BeStartProgram =>
-      val (imports, parts, _) = program(whole, humanLanguage)
+      val (imports, parts, _) = program(whole, JavaNames(humanLanguage), humanLanguage)
       JavaWriter.module(imports, parts)
     case other =>
-      val writer = new Writer(other, humanLanguage, loose = false)
+      val writer = new Writer(other, JavaNames(humanLanguage), humanLanguage, loose = false)
       writer.node(other, writer.initialScope)._1
   }
 
@@ -82,9 +82,7 @@ private[vm] object BeToJava {
   /** The program's layout and statements; values are [[JavaValues]]'. */
 
   /** With `loose`, the program's module is written as loose code (see [[program]]). */
-  private final class Writer(root: BeExpression, humanLanguage: HumanLanguage, loose: Boolean) {
-    private val names = JavaNames(humanLanguage)
-
+  private final class Writer(root: BeExpression, names: JavaNames, humanLanguage: HumanLanguage, loose: Boolean) {
     import names.*
 
     private val nodes = root.subtree
@@ -261,7 +259,7 @@ private[vm] object BeToJava {
         text -> after.copy(repeatDepth = scope.repeatDepth)
       case loop: BeFor => countingLoop(loop, scope)
       case loop: BeForEach => forEach(loop, scope)
-      case dependency: BeDependency => dependency.definition(Java).getOrElse("") -> scope
+      case dependency: BeDependency => dependency.delivered(Java).map(_.text.trim).mkString("\n\n") -> scope
       case function: BeDefineFunction => this.function(function, scope)
       case owner: BeDefineClass => defineClass(owner, scope)
       case variable: BeDefineVariable => variableLine(variable, scope) -> scope.declaring(javaName(variable))

@@ -140,7 +140,7 @@ class TurtleGradingLogicSpec extends FunSuite {
   }
 
   test("the recreate-shape grader compares the drawing of the program's startup run") {
-    val state = ProgramFixtures.python("forward(10)")
+    val state = ProgramFixtures.python("from turtle import *\n\nforward(10)")
     val target = graphic(cmd("forward", 10))
     val drawn = state.toBeExpression.startupDrawing
     val strokes = TurtleGradingLogic.assess(drawn, target, ShapeComparison()).toOption.map(_.verdict)
@@ -179,7 +179,7 @@ class TurtleGradingLogicSpec extends FunSuite {
     val overflow = List(cmd("forward", Double.MaxValue), cmd("forward", Double.MaxValue), cmd("reset"))
     assertEquals(problem(overflow), List(Some(OutsideDisplayRange)))
     assertEquals(problem(List(cmd("goto", Double.MaxValue, 0))), List(Some(OutsideDisplayRange)))
-    assertEquals(problem(List(cmd("arc", 2, 1e9))), List(Some(TooLarge)))
+    assertEquals(problem(List(cmd("arc_left", 2, 1e9))), List(Some(TooLarge)))
     assertEquals(problem(List.fill(10001)(cmd("forward", 0))), List(Some(TooLarge)))
     // A dot costs the lines of its outline, so a grid of 400 dots is within the limits.
     val dots = List.tabulate(20, 20)((x, y) => List(cmd("goto", x * 20, y * 20), cmd("pendown"), cmd("dot", 15), cmd("penup")))
@@ -201,7 +201,7 @@ class TurtleGradingLogicSpec extends FunSuite {
     val manySegments = List.fill(1001)(cmd("forward", 0.001))
     assertEquals(coverage(manySegments, manySegments), Left(TooLarge))
     RecreateShapeGrader(ShapeTarget.Drawing(graphic(cmd("unknown"))), REQUIRED_TEST)
-      .resultFor(ProgramFixtures.python("forward(10)"), ExecutionContextInformation.default)
+      .resultFor(ProgramFixtures.python("from turtle import *\n\nforward(10)"), ExecutionContextInformation.default)
       .map(result => assertEquals(result.verdict, Some(Verdict.Incorrect), "what cannot be compared is incorrect"))
   }
 

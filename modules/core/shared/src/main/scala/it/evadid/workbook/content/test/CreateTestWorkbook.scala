@@ -1,5 +1,6 @@
 package it.evadid.workbook.content.test
 
+import it.evadid.vm.execution.turtle.TurtleOperations
 import it.evadid.workbook.abstractions.WorkbookContentLabel
 import it.evadid.workbook.elements.display.LabeledWorkbookElement
 import it.evadid.workbook.abstractions.WorkbookId
@@ -12,7 +13,6 @@ import it.evadid.workbook.elements.WorkbookContent.DerivedContent
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
-import it.evadid.vm.code.defining.BeReference
 import it.evadid.workbook.abstractions.{ElementId, InteractionEditorLabel}
 
 import it.evadid.core.datastructures.language.LanguageConfig
@@ -193,11 +193,11 @@ case class CreateTestWorkbook() extends WorkbookFactory {
       // 1
       ContentDisplay(ElementId("instr-test-01"),
         WorkbookContent(key("sec1Instr1"))),
-      ProgrammingExercise.recreateTurtleShape(ElementId("turtle-recreate-1"), ProgrammingStateSnapStructured.mini.toBeExpression, ShapeTarget.Drawing(exp1), editorConfig = ProgrammingEditorConfig.beginnerTurtle.copy(allowedLanguages = List(SnapLanguage, Python, Java, EvaLanguage), maxCommandUsage = MaxCommandUsage(occurrencesInCode = Map(BeReference.turtle("forward") -> 5)))),
+      ProgrammingExercise.recreateTurtleShape(ElementId("turtle-recreate-1"), ProgrammingStateSnapStructured.mini.toBeExpression, ShapeTarget.Drawing(exp1), editorConfig = ProgrammingEditorConfig.beginnerTurtle.copy(allowedLanguages = List(SnapLanguage, Python, Java, EvaLanguage), maxCommandUsage = MaxCommandUsage(occurrencesInCode = Map(TurtleOperations.reference("forward") -> 5)))),
       // 2
       ContentDisplay(ElementId("instr-test-02"),
         WorkbookContent(key("sec1Instr2"))),
-      ProgrammingExercise.recreateTurtleShape(ElementId("Turtle-Recreate-2"), ProgrammingStateSnapStructured.mini.toBeExpression, ShapeTarget.Drawing(exp2), editorConfig = ProgrammingEditorConfig.beginnerTurtle.copy(allowedLanguages = List(SnapLanguage, Python, Java, EvaLanguage), maxCommandUsage = MaxCommandUsage(occurrencesInCode = Map(BeReference.turtle("forward") -> 2))))
+      ProgrammingExercise.recreateTurtleShape(ElementId("Turtle-Recreate-2"), ProgrammingStateSnapStructured.mini.toBeExpression, ShapeTarget.Drawing(exp2), editorConfig = ProgrammingEditorConfig.beginnerTurtle.copy(allowedLanguages = List(SnapLanguage, Python, Java, EvaLanguage), maxCommandUsage = MaxCommandUsage(occurrencesInCode = Map(TurtleOperations.reference("forward") -> 2))))
     ))
     val cont2 = ExerciseContainer(ElementId("free-and-java-programs"), key("Sec1Cont1"), List(
       // 3

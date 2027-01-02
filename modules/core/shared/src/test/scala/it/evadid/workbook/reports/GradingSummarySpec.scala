@@ -11,7 +11,7 @@ import it.evadid.workbook.interactions.programming.programmingExerciseRegular.Pr
 import it.evadid.vm.state.ProgrammingState
 
 class GradingSummarySpec extends FunSuite {
-  private val state: ProgrammingState = ProgrammingState.fromRaw("forward(1)", Python)
+  private val state: ProgrammingState = ProgrammingState.fromRaw("from turtle import *\n\nforward(1)", Python)
   private val graders = Seq("first", "second").map(id => ProgrammingUnitTestGrader(id, "assert True", GradingImportance.REQUIRED_TEST))
 
   private type Known = FeedbackState[Assessment[AdditionalProgrammingTestInfo]]

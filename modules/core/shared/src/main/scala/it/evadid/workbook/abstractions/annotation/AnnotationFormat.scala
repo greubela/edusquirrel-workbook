@@ -40,11 +40,6 @@ sealed trait AnnotationFormat[-S, A] extends Persisted {
     */
   def canonical(state: S, request: AnnotationRequest): AnnotationRequest = request
 
-  /** What [[AnnotationRequest.OfAnswer]] asks of this format in a session run with `execution`: the request itself by
-    * default; a program run's is the learner's own run by the engine they prefer.
-    */
-  def ownRequest(execution: ExecutionContextInformation): AnnotationRequest = AnnotationRequest.OfAnswer
-
   /** Whether the history records annotations of this format; otherwise they stay in the session's
     * [[it.evadid.workbook.control.FeedbackControl]], where equal requests share them, and are generated anew after a
     * reload.
@@ -69,12 +64,6 @@ object AnnotationFormat {
       */
     def run(state: ProgrammingState, request: AnnotationRequest): Option[ProgramRunRequest] =
       AnnotationRequest.programRun(state, request).map(run => if run.engine == ProgramEngine.Static then run.copy(recordCalls = false) else run)
-
-    /** The learner's own run (Run, the automatic run after a change): from the program's start, with the program's calls
-      * traced for the console, by the engine the user prefers ([[ExecutionContextInformation.preferredEngine]]).
-      */
-    override def ownRequest(execution: ExecutionContextInformation): AnnotationRequest =
-      AnnotationRequest.Run(ProgramRunRequest(recordCalls = true, engine = execution.preferredEngine))
 
     /** A run names its request from its start, so that a run stopped or failed before its first part also answers it. */
     def empty(state: ProgrammingState, request: AnnotationRequest): ProgramRunRecord =

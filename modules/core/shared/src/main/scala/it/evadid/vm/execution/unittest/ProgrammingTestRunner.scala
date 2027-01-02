@@ -114,7 +114,7 @@ private[evadid] object ProgrammingTestRunner {
       val harness = HarnessRequest(PythonRuntime.fileList(program.files), tests, turtleOperations, observeProgram, observeInvocation,
         observeComparison && observeInvocation, program.shared.map(module => HarnessModule(module.startup, module.functions.toSeq.sorted)),
         collectDrawing, drawingOwner, HarnessLimits(limits.maxSteps, limits.maxOutput, limits.maxCommands),
-        program.mains.view.mapValues(main => HarnessMain(PythonRuntime.fileList(main.files), main.startup)).toMap, program.prelude, defaultEntry)
+        program.mains.view.mapValues(main => HarnessMain(PythonRuntime.fileList(main.files), main.startup)).toMap, ExecutionRecording.prelude(tests +: (program.files ++ program.mains.values.flatMap(_.files)).map(_.text)), defaultEntry)
       val request = WorkerCommands.RunPythonRequest(script, context = Map(HarnessRequest.contextKey -> writeJs(harness)),
         captureStdout = false, captureStderr = false)
       val factory = WorkerCommands.runPython

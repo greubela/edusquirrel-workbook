@@ -105,7 +105,9 @@ class ProjectLayoutSpec extends FunSuite {
 
   /** Detached scripts, as converting Snap places them: the `unused_code` functions before the start. */
   private val detached = ProgramFixtures.python(
-    """count = 0
+    """from turtle import *
+      |
+      |count = 0
       |def helper():
       |    global count
       |    count = count + 1
@@ -230,15 +232,6 @@ class ProjectLayoutSpec extends FunSuite {
     val webFiles = webProject.modules.map(module => module.id.name -> module.text).toMap
     assert(webFiles("Web.java").contains("class Web"), webFiles.keySet)
     assertEquals(webProject.dependencies, Set(KnownDependencies.fetchText), "so the README names its class (ProjectCodecSpec)")
-  }
-
-  test("the BlueJ turtle class answers to the spellings the program calls") {
-    val turtle = ProgrammingState.fromRaw("public class Main {\n    public static void main(String[] args) {\n        Turtle.forward(100);\n" +
-      "        Turtle.right(90);\n        Turtle.fd(5);\n    }\n}", Java, libraries)
-    val library = classFiles(turtle)("Turtle.java")
-    assert(library.contains("public static void right(double angle) {\n        turnRight(angle);"), library)
-    assert(library.contains("public static void fd(double distance) {\n        forward(distance);"), library)
-    assert(!library.contains("public static void left("), "only the spellings the program calls")
   }
 
   test("other languages, unfinished and empty Java programs become BlueJ projects") {

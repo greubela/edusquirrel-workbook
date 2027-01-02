@@ -22,7 +22,8 @@ object ArduinoProfile extends ReadLanguageProfile {
   /** Sketches have no control flow reading yet ([[ArduinoParsedReading]]). */
   override def charted: Boolean = false
 
-  override def download(title: String): Option[ProgrammingProjectFormat] = Some(ProgrammingProjectFormat.source(SourceKind.ArduinoSketch))
+  override def download: Option[(ProgrammingState, String) => ProgrammingProjectFormat] =
+    Some((_, _) => ProgrammingProjectFormat.source(SourceKind.ArduinoSketch))
 
   override private[conversion] def stateReading(typed: String, dependencies: Set[BeDependency]): PipelineResult[ProgrammingState] =
     ProgrammingStateConverter.textState(typed, language, dependencies)
@@ -46,6 +47,8 @@ object ArduinoProfile extends ReadLanguageProfile {
   }
 
   override private[conversion] def writtenForms: WrittenForms = ArduinoWrittenForms
+
+  override private[conversion] val variablesHideFunctions: Boolean = true
 
   override private[conversion] val positionFromEnd: Option[BehaviorDifference] = None
 

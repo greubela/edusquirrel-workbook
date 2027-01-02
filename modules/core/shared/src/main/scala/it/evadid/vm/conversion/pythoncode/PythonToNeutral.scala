@@ -4,7 +4,7 @@ import it.evadid.vm.naming.SourceNames
 import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.conversion.intrinsics.{SharedOperations, SystemIntrinsics}
-import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.vm.conversion.dependencies.PythonLibraryModule
 import it.evadid.vm.conversion.project.ModuleId
 import it.evadid.vm.conversion.layer.{Origin, Program}
 import it.evadid.vm.conversion.layer.Phase.Adjusted
@@ -35,7 +35,7 @@ private[conversion] object PythonProgramContext {
       case function: PythonFunctionDef[Adjusted] @unchecked => function.name
       case owner: PythonClassDef[Adjusted] @unchecked => owner.name
     }.toSet, texts.keySet.flatMap(_.importedAs),
-      statements.flatMap(usedNames).toSet, assignedNames(statements), statements.collect { case definition: PythonClassDef[Adjusted] => definition.name }.toSet,
+      statements.flatMap(usedNames).toSet, PythonBindings.variables(statements), statements.collect { case definition: PythonClassDef[Adjusted] => definition.name }.toSet,
       program.subtree.collect { case loop: PythonFor[Adjusted] @unchecked => counterName(loop) }.flatten.toSet,
       program.subtree.collect { case owner: PythonClassDef[Adjusted] @unchecked => owner.members.collect {
         case PythonAssignment(_, PythonName(_, name), _, _) => owner.name -> name
@@ -66,7 +66,8 @@ private[conversion] final case class PythonLoweredStatement(lowered: Seq[Neutral
 /** Python's lowering: its Adjusted syntax tree (after Python's normalizing patterns and [[AdjustPythonUnsupported]]) becomes the language-neutral [[NeutralProgram]],
   * module by module with the whole program's context ([[module]]), then joined ([[joined]]).
   * Module code is global code. Each node's text is its module's (`texts`, by its origin); unsupported constructs and
-  * classes keep their (normalized) text. Imports between the program's own modules are dropped.
+  * classes keep their (normalized) text. Imports between the program's own modules are
+  * dropped, and what they give is named without its module ([[PythonOwnModules]]).
   */
 private[conversion] object PythonToNeutral {
   /** A module (or a program read as one) lowered with the whole program's `context`. */
@@ -109,7 +110,8 @@ private[conversion] object PythonToNeutral {
   }
 }
 
-private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram: Program[PythonModule[Adjusted]], context: PythonProgramContext) {
+private final class PythonToNeutral(texts: Map[ModuleId, String], program: Program[PythonModule[Adjusted]], context: PythonProgramContext) {
+  private val pythonProgram = PythonOwnModules.unqualified(program, context.modules)
   private val ownCallables = context.callables
   private val normalized = texts.view.mapValues(PythonSourceText(_)).toMap
 
@@ -117,6 +119,29 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
   private def source(node: PythonAstElement[Adjusted]): String = texts(node.origin.module)
 
   private def text(node: PythonAstElement[Adjusted]): String = normalized(node.origin.module).between(node.span)
+
+  /** The names the modules' imports give the program as their texts write them: after [[ImportedNamesInFull]] an import
+    * is in the one form Eva writes, which gives the program other names.
+    */
+  private val imported: Set[String] = texts.flatMap((id, text) => PythonBindings.imported(PythonProgramParser.parseModule(id, text))).toSet
+
+  /** Every name the module binds somewhere, which is then no library's. */
+  private val bound: Set[String] = ownCallables ++ context.moduleAssigned ++ pythonProgram.globalCode.flatMap(PythonBindings.anywhere) ++
+    pythonProgram.unusedCode.flatMap(PythonBindings.anywhere)
+
+  /** Why the dotted name `value` of `path` means nothing in Python, though a library has it: no import gives the program
+    * the name it starts with. One [[ImportedNamesInFull]] wrote in full is imported.
+    */
+  private def missingImport(value: PythonExpression[Adjusted], path: Seq[String]): Option[UnsupportedReason] =
+    Option.unless(inFull(value) || bound(path.head) || imported(path.head) || SharedOperations.spells(Python, path.take(1)))(PythonLibraryModule.offering(path.head)).flatMap(_.headOption)
+      .map(module => UnsupportedReason.MissingImport(path.mkString("."), module.importLine,
+        (if module.file.name == path.head then path else module.written(path.head) ++ path.tail).mkString(".")))
+
+  /** Whether the dotted name `value` stands for an imported name in another form. */
+  private def inFull(value: PythonExpression[Adjusted]): Boolean = value match {
+    case PythonAttribute(_, receiver, _) => inFull(receiver)
+    case other => other.origin.isReplacedBy(ImportedNamesInFull.step)
+  }
 
   /** The stems of the program's own modules: imports between them are the program's, not dependencies. */
   private val ownModules: Set[String] = context.modules
@@ -173,8 +198,8 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
     case node: PythonUnparsable[Adjusted] => Seq(S.Unsupported(text(node).trim, node.reason, unparsable = true))
     case node: PythonUnsupportedStatement => Seq(unsupported(node, node.reason))
     case statement if isBridgeImport(statement) => Nil
-    case PythonImport(_, module, _, _) if KnownDependencies.providedByPythonModule(module).nonEmpty => Nil
-    case PythonImportFrom(_, module, _, _, _, _) if KnownDependencies.providedByPythonModule(module).nonEmpty => Nil
+    case PythonImport(_, module, _, _) if PythonLibraryModule.of(module).nonEmpty => Nil
+    case PythonImportFrom(_, module, _, _, _, _) if PythonLibraryModule.of(module).nonEmpty => Nil
     case PythonImport(_, module, _, _) => Seq(S.Unsupported(s"import $module", UnsupportedReason.Imports, unparsable = false))
     case PythonImportFrom(_, module, _, _, _, _) => Seq(S.Unsupported(s"import $module", UnsupportedReason.Imports, unparsable = false))
     case PythonReturn(_, result) => Seq(S.Return(result.map(expression)))
@@ -191,8 +216,8 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
       else if definition.decorators.nonEmpty then Seq(unsupported(definition, UnsupportedReason.FunctionDecorators))
       else {
         val parsedParameters = parameters(definition.parameters)
-        Seq(S.FunctionDef(definition.name, parsedParameters, definition.returnType.map(parsedType),
-          hiddenModuleVariable(definition, parsedParameters).toSeq ++ block(definition.body)(using names.copy(insideFunction = true)), NeutralFunctionKind.Function))
+        Seq(hiddenModuleVariable(definition, parsedParameters).getOrElse(S.FunctionDef(definition.name, parsedParameters,
+          definition.returnType.map(parsedType), block(definition.body)(using names.copy(insideFunction = true)), NeutralFunctionKind.Function)))
       }
     case definition: PythonClassDef[Adjusted] => Seq(classDef(definition))
     case PythonAssignment(_, _, _, Some(assigned)) if turtleObject(assigned).nonEmpty => Seq(turtleObjectUnsupported(assigned))
@@ -255,13 +280,12 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
 
   /** In the shared tree a function assigns module variables, as in Java and Snap. A Python function
     * that assigns a module variable's name without `global` has a local of the same name instead,
-    * which the tree cannot hold apart, so it is reported rather than converted differently.
+    * which the tree cannot hold apart, so the function stays as written.
     */
   private def hiddenModuleVariable(definition: PythonFunctionDef[Adjusted], parameters: Seq[NeutralParameter])(using names: ProgramNames): Option[NeutralStatement] = {
     val statements = definition.body.statements
-    val hidden = (assignedNames(statements) -- declaredGlobals(statements) -- parameters.map(_.name)).intersect(names.moduleAssigned)
-    hidden.toSeq.sorted.headOption.map(name => S.Unsupported(s"def ${definition.name}(",
-      UnsupportedReason.HiddenModuleVariable(definition.name, name), unparsable = false, origin = Some(definition.location)))
+    val hidden = (PythonBindings.variables(statements) -- PythonBindings.global(statements) -- parameters.map(_.name)).intersect(names.moduleAssigned)
+    hidden.toSeq.sorted.headOption.map(name => unsupported(definition, UnsupportedReason.HiddenModuleVariable(definition.name, name)))
   }
 
   /** `for counter in range(…)` with whole-number steps, see [[NeutralStatement.countingLoop]]; `for x in c` over another
@@ -272,12 +296,13 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
       val (start, stop) = if arguments.size == 1 then (E.Literal("0"), expression(arguments.head)) else (expression(arguments.head), expression(arguments(1)))
       val body = block(loop.body)
       // range(...) is evaluated once in Python, while the counting loops of Java compare against the bound on each pass.
-      val changedBound = arguments.flatMap(usedNames).distinct.sorted.find(assigns(loop.body, _))
+      val assigned = PythonBindings.anywhere(loop.body)
+      val changedBound = arguments.flatMap(usedNames).distinct.sorted.find(assigned)
       val counterObserved = used.names(name) || usedNames(loop.body)(name)
       arguments.lift(2).fold(Some(1))(step => E.wholeNumber(expression(step))) match {
         // Python rebinding its counter never changes how often range(...) iterates. Only a translation that keeps the
         // counter (an observed one) would; an unobserved counter, e.g. `_` reused by nested loops, becomes a repeat.
-        case _ if counterObserved && assigns(loop.body, name) =>
+        case _ if counterObserved && assigned(name) =>
           Seq(S.Unsupported(s"for $name in range(...)", UnsupportedReason.LoopCounterAssigned(name), unparsable = false))
         case _ if changedBound.nonEmpty =>
           Seq(S.Unsupported(s"for $name in range(", UnsupportedReason.RangeBoundAssigned(changedBound.get), unparsable = false))
@@ -391,7 +416,7 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
     case PythonTable(rows, columns, item) => E.ListTable(expression(rows), expression(columns), expression(item))
     case comprehension: PythonComprehension[Adjusted] => throw IllegalStateException(s"The comprehension ${text(comprehension)} reached the lowering.")
     case PythonName(_, "self") => E.Self
-    case PythonName(_, name) => E.Name(name)
+    case PythonName(_, name) => missingValue(value, Seq(name)).getOrElse(E.Name(name))
     case PythonUnary(_, operator, operand) => E.Unary(NeutralOperator.bySymbol(operator.symbol).get, expression(operand))
     case PythonBinary(_, left, operator, right) => binary(operator, left, right)
     // `d.pop(k, None)` removes a key if it is there, the shared removal `d.pop(k)` is read as.
@@ -399,7 +424,7 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
       expressionValue(PythonCall(span, callee, Vector(key)))
     // The integer signed remainder written for Java's int % keeps its type (math.fmod alone always returns float).
     case PythonCall(_, PythonName(_, "int"), Vector(PythonCall(_, PythonAttribute(_, PythonName(_, "math"), "fmod"), Vector(left, right))))
-      if !ownCallables("int") && !ownCallables("math") =>
+      if !ownCallables("int") && !ownCallables("math") && imported("math") =>
       E.Call(Seq("int"), Seq(E.Binary(NeutralOperator.Fmod, expression(left), expression(right))))
     // The superclass's part of the current object, which only a method or its constructor is called on.
     case PythonCall(_, PythonAttribute(_, PythonCall(_, PythonName(_, "super"), Vector()), "__init__"), arguments)
@@ -407,14 +432,14 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
     case value if isSuper(value) => construct("super()")
     case PythonCall(_, callee, arguments) =>
       names(callee) match {
-        case Some(qualified) => call(qualified, arguments)
+        case Some(qualified) => call(callee, qualified, arguments)
         case None if arguments.exists(_.isInstanceOf[PythonKeywordArgument[?]]) => construct("(...)(...)")
         case None => callee match {
           case PythonAttribute(_, receiver, name) => E.MethodCall(receiverOf(receiver), name, arguments.map(expression))
           case _ => construct("(...)(...)")
         }
       }
-    case PythonAttribute(_, receiver, name) => E.Member(receiverOf(receiver), name)
+    case PythonAttribute(_, receiver, name) => names(value).flatMap(missingValue(value, _)).getOrElse(E.Member(receiverOf(receiver), name))
     case node: PythonUnsupportedExpression => E.Unsupported(text(node), reason = node.reason)
     // A slice's missing bounds are the list's start and end; a negative bound counts from its end.
     case PythonSubscript(_, receiver, Vector(PythonSlice(_, lower, upper, None))) =>
@@ -427,6 +452,12 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
     // Only a list's one index is a slice; the adjusting step marks the others.
     case node: PythonSlice[Adjusted] => E.Unsupported(text(node), reason = UnsupportedReason.Slices)
     case node: PythonKeywordArgument[Adjusted] => construct(text(node))
+  }
+
+  /** The constant `path` of a library (`math.pi`, or `pi` without its module) that is not imported. */
+  private def missingValue(value: PythonExpression[Adjusted], path: Seq[String]): Option[NeutralExpression] = missingImport(value, path).collect {
+    case reason: UnsupportedReason.MissingImport if SharedOperations.constant(Python, reason.written.split('.').toSeq).nonEmpty =>
+      E.Unsupported(path.mkString("."), reason = reason)
   }
 
   private def isSuper(value: PythonExpression[Adjusted]): Boolean = value match {
@@ -450,10 +481,10 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
     case other => names(other).fold(text(other))(_.mkString("."))
   }
 
-  /** A call of a dotted name. Keyword arguments have no shared meaning and stay explicit placeholders, but for `print`'s
+  /** A call of the dotted name `callee`, `path`. Keyword arguments have no shared meaning and stay explicit placeholders, but for `print`'s
     * `end` ([[printEnding]]; `print(..., file=sys.stderr)` is [[PrintToErrorStream]]'s).
     */
-  private def call(path: Seq[String], arguments: Seq[PythonExpression[Adjusted]]): NeutralExpression = {
+  private def call(callee: PythonExpression[Adjusted], path: Seq[String], arguments: Seq[PythonExpression[Adjusted]]): NeutralExpression = {
     val (keywords, positional) = arguments.partitionMap {
       case PythonKeywordArgument(_, name, value) => Left(name -> value)
       case value => Right(value)
@@ -464,7 +495,9 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
     val unsupportedArgument = arguments.iterator.flatMap(_.subtree.collect {
       case value: PythonUnsupportedExpression => value.reason
     }).nextOption()
+    lazy val missing = missingImport(callee, path)
     if unsupportedArgument.nonEmpty then E.Unsupported(path.mkString("."), reason = unsupportedArgument.get)
+    else if missing.nonEmpty then E.Unsupported(path.mkString("."), reason = missing.get)
     else if unsupported.nonEmpty then E.Unsupported(path.mkString("."), reason = unsupported.get)
     else if path == Seq("max") && arguments.size != 2 || path == Seq("min") && arguments.size != 2 then E.Unsupported(path.head, reason = UnsupportedReason.TwoNumericArguments)
     else if misfitting.nonEmpty then E.Unsupported(path.mkString("."), reason = misfitting.get)

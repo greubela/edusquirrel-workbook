@@ -2,11 +2,11 @@ package it.evadid.workbook.interactions.programming.programmingExerciseTurtle
 
 import it.evadid.workbook.interactions.programming.{AdditionalProgrammingTestInfo, ProgrammingTestGrader}
 
-import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
 import it.evadid.workbook.abstractions.FeedbackRunningBehavior
 import it.evadid.core.datastructures.language.{AppLanguage, LanguageMap}
 import it.evadid.workbook.elements.WorkbookContent
 import it.evadid.core.datastructures.language.AppLanguage.*
+import it.evadid.vm.execution.turtle.TurtleOperations
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported}
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.workbook.abstractions.FeedbackEntity
@@ -43,7 +43,7 @@ case class TurtleCommandUsageGrader(
 
   require(maximum >= 0, "A command usage maximum must not be negative.")
   require(testId != null && testId.nonEmpty && testId == testId.trim, "A programming test needs a nonempty ID.")
-  private val canonicalCommand = TurtleIntrinsics.named(command.universalInterpretation()).map(_.name)
+  private val canonicalCommand = TurtleOperations.named(command.universalInterpretation()).map(TurtleOperations.name)
     .getOrElse(throw IllegalArgumentException(s"Unknown turtle command: ${command.universalInterpretation()}"))
 
   override val runningBehavior: FeedbackRunningBehavior = FeedbackRunningBehavior.RUN_ON_AT_LEAST_MINOR

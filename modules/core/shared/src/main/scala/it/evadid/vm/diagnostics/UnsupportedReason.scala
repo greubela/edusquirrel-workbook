@@ -52,6 +52,8 @@ enum UnsupportedReason derives ReadWriter {
   case NoSharedStatement
   /** An expression without a more specific reason. */
   case NoSharedExpression
+  /** A definition of a name the language has for itself or its library ([[it.evadid.vm.naming.SourceNames.keptApart]]). */
+  case NameTaken(name: String)
   /** A variable given a value of another type than it has ([type inference](../../../../../../../../../docs/architecture/type-inference.md)). */
   case VariableTypeChanged
   /** A variable declared as a whole number given a value that need not be whole. */
@@ -121,6 +123,7 @@ enum UnsupportedReason derives ReadWriter {
   case AnonymousClasses
   case GenericConstruction
   case SwitchPatterns
+  /** A call of a computed value, also of a variable or parameter: only functions are called, by their names. */
   case CalledValue
   case NestedIncrement
   case InstanceMethodNeedsObject(name: String)
@@ -134,6 +137,8 @@ enum UnsupportedReason derives ReadWriter {
   case ParserFailure(detail: String)
   case TypeAliases
   case ImportForm
+  /** `name` comes from a library the module does not import; with `statement` its full name is `written`. */
+  case MissingImport(name: String, statement: String, written: String)
   case Imports
   case DeleteOneEntry
   case ChainedAssignments

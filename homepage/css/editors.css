@@ -119,12 +119,12 @@
 }
 .eva-editor__project button:disabled { opacity: 0.4; }
 .eva-editor__project button:hover:not(:disabled) { background: var(--color-background-colored); }
-.eva-editor__project button > span:not(.ui-icon) {
+.eva-editor__project button > span:not(.ui-icon, .availability-sign, .hover-box) {
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
 }
 /* Captions hidden for lack of room stay the controls' accessible names (their tooltips show them too). */
 @container eva-toolbar (max-width: 900px) {
-    :is(.eva-editor__commit, .eva-editor__controls [role="tab"]) > span:not(.ui-icon) {
+    :is(.eva-editor__commit, .eva-editor__controls [role="tab"]) > span:not(.ui-icon, .availability-sign, .hover-box) {
         position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
     }
 }

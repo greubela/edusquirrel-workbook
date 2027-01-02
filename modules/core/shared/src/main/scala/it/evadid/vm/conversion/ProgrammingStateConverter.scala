@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion
 
+import it.evadid.vm.execution.ModuleInputs
 import it.evadid.vm.diagnostics.{Diagnostic, DiagnosticKind}
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguage, ProgrammingLanguage}
@@ -59,39 +60,26 @@ object ProgrammingStateConverter {
     ProjectLayout.writing(format, humanLanguage)(program)
 
   /** `program` as the bytes of `format`: [[toRaw]], then [[writeProject]] ([[ProjectLayout.packing]]); a
-    * [[ProjectError]] fails the packing step, its reason (English, as storage states it) in a localized message.
+    * [[ProjectError]] fails the packing step, its reason (English, as storage states it) in a localized message. The
+    * libraries' files of a project start from `inputs`.
     */
   def toBytes(program: ProgrammingState, format: ProgrammingProjectFormat, humanLanguage: HumanLanguage = English,
-      modified: Instant = ProjectCodec.fixedTime): PipelineResult[Array[Byte]] =
-    ProjectLayout.writing(format, humanLanguage).andThen(ProjectLayout.packing(format, modified))(program)
-
-  /** `program` as a download in `language`, the bytes of its `format`: a program of another language is first converted as
-    * a language switch converts it ([[convertToLanguage]]), so a download fails exactly where the switch is blocked, for
-    * the same reason. In its own language it is saved as it is, without the switch's clean-up (a Snap project keeps its
-    * generated images), unless part of it cannot be read ([[unreadable]]): code with an error is not downloaded. Code
-    * that only has no shared form is no error and is saved as written.
-    */
-  def downloaded(program: ProgrammingState, language: ProgrammingLanguage, format: ProgrammingProjectFormat, modified: Instant): PipelineResult[Array[Byte]] = {
-    val written = if language != program.associatedLanguage then convertToLanguage(program, language)
-    else unreadable(program).headOption.fold(PipelineResult.Succeeded(program))(PipelineResult.Failed(stateInfo, _))
-    Pipeline.continue(written)(toBytes(_, format, modified = modified))
-  }
+      modified: Instant = ProjectCodec.fixedTime, inputs: ModuleInputs = ModuleInputs.none): PipelineResult[Array[Byte]] =
+    ProjectLayout.writing(format, humanLanguage, inputs).andThen(ProjectLayout.packing(format, modified))(program)
 
   /** Layer 1: a state of Java or of Python modules as written, by its frontend's parse step (each module's tree cached
     * by its text): what a [[ProgrammingStateTextBased]] holds besides its text.
     */
   def parse(state: ProgrammingStateTextBased): PipelineResult[ParsedProgram] = Pipelines.parse(state.raw)
 
-  private val stateInfo = PipelineStepInfo("state-language", PipelineLayer.Raw)
+  private[conversion] val stateInfo = PipelineStepInfo("state-language", PipelineLayer.Raw)
 
   /** Converter 1, the one route from text to a state, keeping the reading's diagnostics
     * ([[it.evadid.vm.state.ProgrammingState.fromRaw]] throws its failure). Java and
     * Python: `typed` read by the language's parse step as the program's only module; the text is trimmed and
     * Python's block headers without a body receive `pass`, as students type them; a blank text is the empty program
     * ([[ProgrammingStateTextBased.emptyProgramText]]). Its libraries are `dependencies` (the text's context,
-    * e.g. the exercise's) and those whose verbatim classes it holds (the `Turtle` of a downloaded Java project, the
-    * `Robot` of a downloaded Python file):
-    * such classes leave the text, as they are the library's, not the program's; edited copies stay the program's.
+    * e.g. the exercise's); a class it holds is its own, also one named like a library's.
     * Libraries the text calls are not added ([[calledLibraries]]). Snap XML is its project, read by Snap's step that
     * reads a program's Snap module too ([[SnapFrontend.readXml]]); other languages have no state.
     */
@@ -103,18 +91,13 @@ object ProgrammingStateConverter {
     PipelineResult.Failed(stateInfo, Diagnostic.failure(DiagnosticKind.Notice, Messages("NoProgrammingState", Messages.code(language.toString))))
 
   /** Converter 1 for a text language ([[readState]], its profile's [[LanguageProfile.stateReading]]): the text as its
-    * language prepares it ([[layer.ParsedReading.prepared]]; an empty text is the language's empty program) without the
-    * library classes it holds verbatim ([[layer.ParsedReading.withoutLibraryClasses]]).
+    * language prepares it ([[layer.ParsedReading.prepared]]; an empty text is the language's empty program).
     */
   private[conversion] def textState(typed: String, language: ProgrammingLanguage, dependencies: Set[BeDependency]): PipelineResult[ProgrammingState] =
     Pipelines.textReading(language).fold(noState(language)) { reading =>
-      val text = if typed.trim.isEmpty then ProgrammingStateTextBased.emptyProgramText(language) else reading.frontend.trees.prepared(typed)
-
-      def state(program: String, libraries: Set[BeDependency]) = ProgrammingStateTextBased.single(language, program,
-        dependencies ++ libraries)
-
-      Pipeline.continue(parse(ProgrammingStateTextBased.single(language, text, dependencies)))(parsed =>
-        PipelineResult.Succeeded(parsed.frontend.trees.withoutLibraryClasses(text, parsed.read).fold(state(text, Set.empty))(state)))
+      val text = if typed.trim.isEmpty then ProgrammingStateTextBased.emptyProgramText(language, dependencies) else reading.frontend.trees.prepared(typed)
+      val state = ProgrammingStateTextBased.single(language, text, dependencies)
+      parse(state).map(_ => state)
     }
 
   /** Converter 1 generalised: `convertible`, which is no state yet (raw text and modules, an answer of the version
@@ -217,7 +200,8 @@ object ProgrammingStateConverter {
     * located by definition, and what reading a Java or Python state changes: the relevant patterns its reading steps
     * applied before a failure (the parts made unsupported included; not its losses), each located by the innermost
     * definition holding it ([[definitionPaths]]; a change whose path lies within a definition rewrites it when the program
-    * is converted). The state's own language converts losslessly. With them, where reading binds a one-module state's code
+    * is converted). The state's own language converts losslessly; a program of several languages is written as one of
+    * each ([[mergeModules]]), as a download writes it ([[ProgramDownload]]). With them, where reading binds a one-module state's code
     * to shared built-ins, per line ([[IntrinsicLine]]), and, when `normalize`, what normalizing it changes
     * ([[normalization]]). Workers compute it for editors ([[ConversionAnalysis]]).
     */
@@ -230,7 +214,10 @@ object ProgrammingStateConverter {
     val reading = text.map(read)
     ConversionAnalysis(reading.fold(Vector.empty)(found => ConversionAnalysis.changes(found.warnings, definitions)
       .filter(_.kind.isInstanceOf[DiagnosticKind.AppliedPattern])),
-      targets.distinct.map(language => language -> consequence(state, convertToLanguage(state, language), definitions)).toMap,
+      targets.distinct.map { language =>
+        val result = ProgramDownload.converted(state, language)
+        language -> consequence(state, result, definitions)
+      }.toMap,
       reading.flatMap(_.toOption).fold(Vector.empty)(ConversionAnalysis.intrinsicLines(_, definitions)),
       if normalize then text.flatMap(normalization) else None,
       reading.fold(Vector.empty)(found => ConversionAnalysis.differences(found.warnings, definitions)), unreadable(state))
@@ -259,8 +246,8 @@ object ProgrammingStateConverter {
   }
 
   /** `state` normalized: read into the shared tree and written again by its own language's writer, laid out as
-    * [[formatted]] lays it out, with what that changes ([[Normalization]]); none for a program of several modules, one
-    * that does not read or write, or one that normalizing does not change.
+    * [[formatted]] lays it out, each module by itself, with what that changes ([[Normalization]]); none for a program
+    * that does not read or write so, or one that normalizing does not change.
     */
   def normalization(state: ProgrammingStateTextBased): Option[Normalization] = Normalization.of(state)
 
@@ -293,14 +280,13 @@ object ProgrammingStateConverter {
     * What runs is its [[executionModule]].
     */
   def runnableModule(program: ProgrammingStateBeExpression): PipelineResult[String] =
-    RunnableSource.module(pythoncode.PythonWriter)(RunnableSource.prepared(program))
+    RunnableSource.module(RunnableSource.prepared(program))
 
-  /** `program` as execution Python ([[ExecutionRecording.converted]]): one Python module that runs as far as it can,
-    * each part Python cannot run (source of another language) raising where a run reaches it ([[RunnableSource]]),
-    * its module calls going to the recording stubs.
+  /** `program` as execution Python ([[ExecutionRecording.converted]]): its [[runnableModule]] after the prelude that
+    * binds the recording stubs.
     */
   def executionModule(program: ProgrammingStateBeExpression): PipelineResult[ExecutionModule] =
-    ExecutionRecording.converted(program)(())
+    ExecutionRecording.converted(program)
 
   /** Python as written, the program's `files`, as execution Python ([[ExecutionRecording.written]]): their texts after
     * the prelude that binds the recording stubs.
@@ -349,14 +335,14 @@ object ProgrammingStateConverter {
     parse(state).toOption.fold(Vector.empty)(SourceUses.of(_, paths))
 
   /** The library members the code of `state` uses, as the dotted paths their class diagram boxes name them by
-    * ([[it.evadid.vm.uml.UmlMember.paths]]), searched in its normalized text ([[StateConversion.normalized]]), which
+    * ([[it.evadid.vm.uml.UmlMember.paths]]), searched in its text written again ([[StateConversion.rewritten]]), which
     * writes every spelling of a command as the boxes do, verbatim: a library's import tells whose a name is. None for a
     * state of another than a text language, or one that does not read or write.
     */
   def libraryUses(state: ProgrammingState): Set[Seq[String]] = state match {
     case text: ProgrammingStateTextBased =>
       val members = libraryUmlDiagram(text.associatedLanguage, KnownDependencies.all.toSet).classes.flatMap(_.members).flatMap(_.paths).toSet
-      val modules = StateConversion.normalized(text).toOption.toSeq.flatMap(_.modules)
+      val modules = StateConversion.rewritten(text.associatedLanguage)(text).toOption.toSeq.collect { case written: ProgrammingStateTextBased => written.modules }.flatten
       Pipelines.textReading(text.associatedLanguage).toSet.flatMap(reading => modules.flatMap(reading.frontend.trees.verbatim(_))
         .flatMap(read => SourceUses.ofLibraries(ParsedProgram(reading.frontend)(read), members)))
     case _ => Set.empty

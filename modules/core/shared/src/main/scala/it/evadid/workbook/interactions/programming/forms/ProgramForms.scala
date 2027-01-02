@@ -43,11 +43,11 @@ final class ProgramForms(worker: ExecutionClient, val workers: ProgramWorkers = 
   private val runs = EvaDataCache[(ProgrammingState, ProgramRunRequest), ProgramRunRecord](ConsoleLogger("ProgramForms(run)"),
     AsyncCacheFunction((state, request) => ProgramRunAnnotator.result(state, request, this)), capacity = Some(64))
 
-  /** What is known about `state` run from `entry` without running it dynamically; its library calls bind to its own
+  /** What is known about `state` run as `run` asks without running it dynamically; its library calls bind to its own
     * dependencies.
     */
-  def analysis(state: ProgrammingState, entry: ProgramEntry = ProgramEntry.start): Future[ProgramAnalysis] =
-    analyses.loadAsFuture(ProgramAnalysisRequest(state, entry))
+  def analysis(state: ProgrammingState, run: ProgramRunRequest = ProgramRunRequest()): Future[ProgramAnalysis] =
+    analyses.loadAsFuture(ProgramAnalysisRequest(state, run))
 
   /** What converting the requested state to the requested languages does. */
   def conversion(request: ConversionAnalysisRequest): Future[ConversionAnalysis] = conversions.loadAsFuture(request)
@@ -58,13 +58,13 @@ final class ProgramForms(worker: ExecutionClient, val workers: ProgramWorkers = 
   def code(state: ProgrammingState, language: ProgrammingLanguage, whole: Boolean = false): Future[ShownCode] =
     codes.loadAsFuture(ShownCodeRequest(state, language, whole))
 
-  /** What `state` draws from its start, or why it shows no drawing. */
-  def drawing(state: ProgrammingState): Future[Either[MessageText, TurtleScene]] = drawings.loadAsFuture(DrawingRequest(state))
+  /** What `state` draws when run as `run` asks, or why it shows no drawing. */
+  def drawing(state: ProgrammingState, run: ProgramRunRequest = ProgramRunRequest()): Future[Either[MessageText, TurtleScene]] = drawings.loadAsFuture(DrawingRequest(state, run))
 
   /** What `state` draws from `entry` in its static run against `target`, or why it cannot be compared. */
   def comparison(state: ProgrammingState, entry: ProgramEntry, target: TurtleGraphic, comparison: ShapeComparison)
     : Future[Either[MessageText, TurtleDrawingScenes.Assessment]] =
-    analysis(state, entry).flatMap(_.completedCommands.fold(reason => Future.successful(Left(reason)),
+    analysis(state, ProgramRunRequest(entry)).flatMap(_.completedCommands.fold(reason => Future.successful(Left(reason)),
       commands => this.comparison(TurtleGraphic(commands), target, comparison)))
 
   /** `drawing` against `target`, as graders judge and previews show it, or why they cannot be compared. */

@@ -68,7 +68,7 @@ private[vm] object ListIntrinsics extends IntrinsicTheme {
       Java -> method("contains"), Python -> shape(E.CollectionOperation(NeutralCollectionOperation.Contains, operand(0), Seq(operand(1)))),
       SnapLanguage -> syntax)(call => Answers(RuntimeValue.truth(call.items.contains(call.argument(0))))),
     listMethod(ListIndexOf)(
-      Java -> method("indexOf"), Python -> call("index_of").reading(Method("index_of")), SnapLanguage -> syntax)(
+      Java -> method("indexOf"), Python -> call("workbook_helper", "index_of"), SnapLanguage -> syntax)(
       call => Answers(RuntimeValue.Num(call.items.indexOf(call.argument(0)).toDouble))),
     listMethod(ListRemoveAt)(
       Java -> method("remove"), Python -> method("pop"), SnapLanguage -> syntax) { call =>
