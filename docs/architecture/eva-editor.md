@@ -90,8 +90,9 @@ each:
 - **Navigation** reads the committed diagram; Ctrl/Cmd+click on a class or function name commits, then chooses its
   definition (`CodeComponentSelection.goTo`, `Position.definition`), with names underlined while the key is held
   (`CodeMirrorLinkMark`).
-- **Several modules:** the diagram shows every module's classes and a module-code box (Python `__main__` or the stem,
-  Java `Main`); choosing one focuses its module ([several modules](structure-editor-drafts-and-commits.md#state)). Located
+- **Several modules:** the diagram shows every module's classes and a box per module holding module code. The started
+  module's reads "Global code" in the reader's language in every programming language (key `__main__`,
+  `UmlEntityKey.globalCode`), the others' their file's stem; choosing one focuses its module ([several modules](structure-editor-drafts-and-commits.md#state)). Located
   warnings show only for single-module programs (warnings carry no module yet).
 - **Config:** `FractionalCodeEditorConfig` (core) holds the mode, `UmlDisplayConfig` and the flowchart gutter. It is part
   of the user's `UserConfig`, so it stays across exercises and is saved with the profile (`UserSessionControl`: in the

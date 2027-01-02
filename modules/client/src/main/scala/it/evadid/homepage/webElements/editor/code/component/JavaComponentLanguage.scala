@@ -15,8 +15,7 @@ final class JavaComponentLanguage(override val labels: CodeComponentLabels) exte
 
   override def css: String = "java-component-editor"
 
-  override def heading(key: UmlEntityKey, moduleCode: Boolean): String =
-    if moduleCode then key.className else s"class ${key.className}"
+  override def heading(key: UmlEntityKey): String = s"class ${key.className}"
 
   /** Where the program starts ([[ProgramEntryPoint.java]]): its `main` method in its class, else its main class, else the box of a
     * `.jsh` module's module code, else the box of its first class (a compilation unit's loose code, `Main`), else the

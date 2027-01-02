@@ -70,6 +70,7 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
 
   private def renderClass(umlClass: Signal[UmlClass], origin: UmlClassOrigin): Element = {
     val texts = labels.of(origin)
+    val shownName = umlClass.map(_.key).combineWith(labels.globalCode).map(OriginLabels.shownName)
     val collapsed = Var(false)
     val toggleLabel = collapsed.signal.flatMapSwitch(value => if value then labels.expandClass else labels.collapseClass)
     sectionTag(
@@ -91,10 +92,10 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
         texts.fold(emptyMod)((name, _) => span(cls := "uml-class__stereotype",
           Option.when(origin == UmlClassOrigin.Unknown)(UiIcon.Warning.element), child.text <-- name.map(value => s"«$value»"))),
         div(cls := "uml-class__title",
-          entry(origin, umlClass.map(_.key), umlClass.map(_.name), cls("uml-entry--abstract") <-- umlClass.map(_.isAbstract)),
+          entry(origin, umlClass.map(_.key), shownName, cls("uml-entry--abstract") <-- umlClass.map(_.isAbstract)),
           button(tpe := "button", cls := "uml-class__toggle",
             aria.expanded <-- collapsed.signal.map(value => !value),
-            aria.label <-- toggleLabel.combineWith(umlClass.map(_.name)).map((action, name) => s"$action: $name"),
+            aria.label <-- toggleLabel.combineWith(shownName).map((action, name) => s"$action: $name"),
             title <-- toggleLabel,
             child.text <-- collapsed.signal.map(value => if value then "+" else "−"),
             onClick.stopPropagation --> (_ => collapsed.update(!_))))),
@@ -242,6 +243,12 @@ object UmlStructureSelector {
   /** The library members the program uses ([[UmlMember.isUsed]]), and the libraries whose unused members show too, which a library box's row changes. */
   final case class Unused(paths: Signal[Set[Seq[String]]], shown: Var[Set[BeDependency]])
 
+  object OriginLabels {
+    /** The name a box of the key `key` shows: its class's or module's, the program's module code as `globalCode`. */
+    def shownName(key: UmlEntityKey, globalCode: String): String =
+      if key.className == UmlEntityKey.globalCode.className then globalCode else key.className
+  }
+
   /** Stereotypes and hints of read-only boxes, the hint of implied members and the diagram's button labels, by
     * `ClassDiagram` entry of the interaction-editor map.
     */
@@ -254,6 +261,9 @@ object UmlStructureSelector {
       case UmlClassOrigin.Unknown =>
         Some(text(InteractionEditorLabel.ClassDiagram("UnknownClass")) -> text(InteractionEditorLabel.ClassDiagram("UnknownClassHint")))
     }
+
+    /** The title of the program's module code ([[UmlEntityKey.globalCode]]). */
+    def globalCode: Signal[String] = text(InteractionEditorLabel.ClassDiagram("GlobalCode"))
 
     def impliedHint: Signal[String] = text(InteractionEditorLabel.ClassDiagram("ImpliedMemberHint"))
 

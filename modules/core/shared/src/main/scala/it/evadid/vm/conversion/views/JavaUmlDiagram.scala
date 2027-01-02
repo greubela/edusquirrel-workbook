@@ -30,14 +30,14 @@ private[conversion] object JavaUmlDiagram {
     UmlClassDiagram(scripts ++ classes, modules.flatMap(_.relations).distinct)
   }
 
-  /** The box of the module code of the `.jsh` module `single`, stored as [[PythonMethodEditing.module]]: named `Main`
-    * (the class Java's global code runs in), else, when a box has that name (`taken`), after its module.
+  /** The box of the module code of the `.jsh` module `single`, stored as [[PythonMethodEditing.module]]: named
+    * like it, else, when a box has that name (`taken`), after its module.
     */
   private def moduleBox(single: ProgrammingStateTextBased.SingleModule, taken: Set[String]): UmlClass = {
     val id = single.module.id
     val code = single.mainScript
     val view = ProgrammingStateConverter.source(code, Java)
-    val name = if !taken("Main") then "Main" else moduleName(id, taken)
+    val name = if !taken(PythonMethodEditing.module.spelling()) then PythonMethodEditing.module.spelling() else moduleName(id, taken)
     JavaUmlClasses.moduleBox(PythonMethodEditing.module, name, code, view.declarations, view.moduleCodeDefinitions).definedIn(id)
   }
 

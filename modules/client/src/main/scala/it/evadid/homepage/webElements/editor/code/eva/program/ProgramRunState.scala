@@ -37,7 +37,7 @@ object ProgramRunState {
   /** Why nothing of a program can run. */
   enum Why {
     /** A forced commit leaves drafts of these definitions, which the run would not execute. */
-    case DraftsLeft(definitions: Seq[String])
+    case DraftsLeft(definitions: Seq[StructurePath])
     /** The program has no Python form for these errors: source that cannot be read or has no shared form. */
     case Errors(found: Vector[Diagnostic])
     /** The program has no Python form, or its analysis failed, for `reason` (no place to name). */
@@ -95,7 +95,7 @@ object ProgramRunState {
       analyzer: ProgramAnalyzer): Signal[ProgramRunState] =
     analyzer.statusOf(answer).combineWith(left, running).map {
       case (_, None, _) => Pending
-      case (_, Some(paths), _) if paths.nonEmpty => Blocked(Why.DraftsLeft(paths.map(where).filter(_.nonEmpty).distinct))
+      case (_, Some(paths), _) if paths.nonEmpty => Blocked(Why.DraftsLeft(paths.filterNot(_.isProgram).distinct))
       case (Loadable.Pending, _, _) => Pending
       case (failed: Loadable.Failed, _, _) => Blocked(Why.Unavailable(failed.message))
       case (Loadable.Ready(analysis), _, changes) => analysis.python.fold(
@@ -112,13 +112,13 @@ object ProgramRunState {
     */
   def shown(state: Signal[ProgramRunState], labels: EvaEditorLabels,
       code: Signal[ConversionChange => Option[String]] = Val(_ => None)): Signal[Shown] =
-    state.combineWith(code, labels.execution.unavailable, labels.execution.draftsLeft, labels.conversion, labels.execution.stopsAt)
+    state.combineWith(code, labels.execution.unavailable, labels.execution.draftsLeft, labels.conversion, labels.execution.stopsAt, labels.python.uml.globalCode)
       .map(worded).distinct
 
   private def worded(state: ProgramRunState, code: ConversionChange => Option[String], unavailable: String, draftsLeft: String,
-      conversion: EvaConversionTexts, stopsAt: String): Shown = state match {
+      conversion: EvaConversionTexts, stopsAt: String, globalCode: String): Shown = state match {
     case Pending => Shown(runnable = false, None, None)
-    case Blocked(Why.DraftsLeft(definitions)) => Shown(runnable = false, None, Some(listed(draftsLeft, definitions)))
+    case Blocked(Why.DraftsLeft(definitions)) => Shown(runnable = false, None, Some(listed(draftsLeft, definitions.map(where(_, globalCode)).distinct)))
     case Blocked(Why.Errors(found)) => Shown(runnable = false, None, Some(listed(unavailable, conversion.errors(found))))
     case Blocked(Why.Unavailable(reason)) => Shown(runnable = false, None, Some(s"$unavailable ($reason)"))
     case Runnable(stops, running) =>
@@ -142,9 +142,9 @@ object ProgramRunState {
   /** `heading` with one line per item. */
   private def listed(heading: String, items: Seq[String]): String = (heading +: items.map("• " + _)).mkString("\n")
 
-  /** Where drafts are left: the definition's name, Python's module code as its module (`__main__`). */
-  private def where(path: StructurePath): String =
-    if path.label.nonEmpty then path.label else path.definitions.lastOption.fold("")(_.label)
+  /** Where drafts are left: the definition's name, module code as `globalCode`. */
+  private def where(path: StructurePath, globalCode: String): String =
+    if path.label.nonEmpty then path.label else globalCode
 
   /** The diagnostics of `kinds` an analysis found, which keep a program from running or stop it. */
   private def of(analysis: ProgramAnalysis, kinds: DiagnosticKind => Boolean): Vector[Diagnostic] =

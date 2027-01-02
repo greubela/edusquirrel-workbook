@@ -5,7 +5,7 @@ The live mode ([`LiveBench`](../../modules/client/src/main/scala/it/evadid/homep
 students know: classes on top, objects on a bench below, everything through their context menus.
 
 1. **Classes** are the class diagram as the UML mode draws it. A click or right click on a class opens its menu: a new
-   object, and its static methods (for `__main__`, the program's functions).
+   object, and its static methods (for the global code, the program's functions).
 2. **Objects** are red rounded cards with the underlined UML title `abc: Konto`. A click or right click opens the
    menu: the own methods, the inherited ones under "inherited from Konto", then Inspect and Remove. A double click
    inspects. A card whose object another card already shows says so (`= abc`).

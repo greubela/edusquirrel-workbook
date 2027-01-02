@@ -229,6 +229,7 @@
   "ClassDiagram-StructureButtons": "Knapper til at tilføje og fjerne klasser og medlemmer",
   "JavaEditor-Navigation": "Java-klasser og -medlemmer",
   "ClassDiagram-Title": "Klassediagram",
+  "ClassDiagram-GlobalCode": "Global kode",
   "CodeComponentEditor-TaskReference": "Opgavereference",
   "CodeComponentEditor-NoClasses": "Ingen klasser endnu",
   "CodeComponentEditor-NoClassesHint": "Tilføj en klasse for at begynde på dit program.",

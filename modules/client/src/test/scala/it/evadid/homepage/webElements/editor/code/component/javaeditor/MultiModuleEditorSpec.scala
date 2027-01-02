@@ -223,23 +223,23 @@ class MultiModuleEditorSpec extends UiDomSuite {
     }
   }
 
-  test("a .jsh module's loose statements are the box Main: one click opens it or its method, edits stay loose statements") {
+  test("a .jsh module's loose statements are the box of the global code: one click opens it or its method, edits stay loose statements") {
     val script = "static int count = 0;\n\nint twice(int x) {\n  count = count + 1;\n  return 2 * x;\n}\n\nforward(twice(new Helper().size));"
     val central = Central(module("Helper.java", helperText),
       TextBasedProgramModule(ModuleIdPathBased("draw.jsh"), ModuleFormat(SourceKind.JavaStatements, ModuleEncoding.Source), script))
 
-    def ofMain(label: String) = {
+    def ofScript(label: String) = {
       diagram(root = dom.document.body);
-      all(dom.document.body, ".uml-class[data-uml-class='Main'] .uml-entry")
+      all(dom.document.body, ".uml-class[data-uml-class='__main__'] .uml-entry")
     }
-      .find(_.textContent.contains(label)).getOrElse(fail(s"No entry $label of Main"))
+      .find(_.textContent.contains(label)).getOrElse(fail(s"No entry $label of the global code"))
 
     mountedAsync(view(central.editor)) { root =>
-      assertEquals(boxes(root), List("Main", "Helper"))
-      click(ofMain("Main"))
-      assertEquals((status(root), heading(root), valueOf(field(root))), ("Code view", "Main", script))
-      click(ofMain("twice"))
-      assertEquals((heading(root), valueOf(field(root))), ("Main", script), "a function is the focus of its module code")
+      assertEquals(boxes(root), List("__main__", "Helper"))
+      click(ofScript("Global code"))
+      assertEquals((status(root), heading(root), valueOf(field(root))), ("Code view", "Global code", script))
+      click(ofScript("twice"))
+      assertEquals((heading(root), valueOf(field(root))), ("Global code", script), "a function is the focus of its module code")
       typeInto(field(root), valueOf(field(root)).replace("2 * x", "3 * x"))
       pollUntil(central.text("draw.jsh").contains("3 * x"), "the method commits into the loose statements").map { _ =>
         assertEquals(central.text("draw.jsh"), script.replace("2 * x", "3 * x"), "no class wraps them")
@@ -271,8 +271,8 @@ class MultiModuleEditorSpec extends UiDomSuite {
       pollUntil(text("lib/tools.py").contains("return 3"), "the module code commits into its module").map { _ =>
         assertEquals(text("main.py"), "print(1)\n", "the other module stays as written")
         assertEquals(state.now().modules.map(_.id.name), Vector("main.py", "lib/tools.py"))
-        click(entry(root, "__main__"))
-        assertEquals(heading(root), "__main__")
+        click(entry(root, "Global code"))
+        assertEquals(heading(root), "Global code")
         assertEquals(valueOf(field(root)), "print(1)")
       }
     }

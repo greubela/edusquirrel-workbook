@@ -4,7 +4,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.{ProgrammingLanguage, Python, Scala}
 import it.evadid.homepage.webElements.editor.code.eva.EvaEditorTab
 import it.evadid.vm.editing.commits.CodeComponentEditorState
-import it.evadid.vm.editing.text.{ProgramEntryPoint, PythonMethodEditing, PythonStructureWriter, ScalaStructureWriter, StructureWriter}
+import it.evadid.vm.editing.text.{ProgramEntryPoint, PythonStructureWriter, ScalaStructureWriter, StructureWriter}
 import it.evadid.vm.uml.{UmlClass, UmlEntityKey}
 import it.evadid.workbook.session.user.FractionalEditorMode as Mode
 
@@ -13,15 +13,13 @@ import it.evadid.workbook.session.user.FractionalEditorMode as Mode
   */
 final class ModuleComponentLanguage(writer: StructureWriter, override val labels: CodeComponentLabels) extends CodeComponentLanguage {
 
-  import ModuleComponentLanguage.module
+  import UmlEntityKey.globalCode as module
 
   override def sources: OwnerSources = OwnerSources.ofModule(writer.language)
 
   override def css: String = "module-component-editor"
 
-  /** A module's code is shown by its box name. */
-  override def heading(key: UmlEntityKey, moduleCode: Boolean): String =
-    if moduleCode then key.className else s"class ${key.className}"
+  override def heading(key: UmlEntityKey): String = s"class ${key.className}"
 
   /** Where the program starts ([[ProgramEntryPoint.module]]): its started function or method in its module or class, else
     * the module code.
@@ -45,9 +43,6 @@ final class ModuleComponentLanguage(writer: StructureWriter, override val labels
 }
 
 object ModuleComponentLanguage {
-  /** The module's diagram entry. */
-  private val module = UmlEntityKey(PythonMethodEditing.module.spelling(), None)
-
   def python(labels: CodeComponentLabels): ModuleComponentLanguage = ModuleComponentLanguage(PythonStructureWriter, labels)
 
   def scala(labels: CodeComponentLabels): ModuleComponentLanguage = ModuleComponentLanguage(ScalaStructureWriter, labels)

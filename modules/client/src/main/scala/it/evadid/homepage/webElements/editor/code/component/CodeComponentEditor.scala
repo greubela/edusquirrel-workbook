@@ -211,14 +211,15 @@ final class CodeComponentEditor(
       key.member.filter(_.kind == UmlEntityKind.Attribute).foreach(member => structure.chooseAttribute(owner, member.name))
     }
 
-  /** The heading of `view` showing `key`; a box of module code is named as it is. */
-  private def heading(view: Panel, key: Option[UmlEntityKey], texts: Map[Key, String], diagramHeading: String,
+  /** The heading of `view` showing `key`; a box of module code is titled as in the diagram. */
+  private def heading(view: Panel, key: Option[UmlEntityKey], texts: Map[Key, String], diagramHeading: String, globalCode: String,
       classes: UmlClassDiagram): String = {
     def moduleCode(found: UmlEntityKey) = classes.pathOf(UmlEntityKey(found.className, None)).contains(StructurePath.moduleCode)
 
     view match {
       case Panel.Uml => diagramHeading
-      case Panel.Class => key.fold("")(found => language.heading(found, moduleCode(found)))
+      case Panel.Class => key.fold("")(found =>
+        if moduleCode(found) then UmlStructureSelector.OriginLabels.shownName(found, globalCode) else language.heading(found))
       case Panel.Empty => texts(Key.SelectionHeading)
     }
   }
@@ -227,7 +228,7 @@ final class CodeComponentEditor(
     div(cls := "structure-editor__workspace",
       div(cls := "structure-editor__workspace-heading",
         div(h3(cls := "structure-editor__section-title",
-          child.text <-- panel.combineWith(selection.shown, labels.all, labels.diagramHeading, committedDiagram).map(heading))),
+          child.text <-- panel.combineWith(selection.shown, labels.all, labels.diagramHeading, labels.uml.globalCode, committedDiagram).map(heading))),
         span(cls := "structure-editor__sync sr-only", role := "status", aria.live := "polite",
           child.text <-- labels.select(panel)(_.status)),
         // A rename whose module path another module has keeps the module's path.

@@ -25,8 +25,8 @@ trait CodeComponentLanguage {
   /** Where the program starts, in the mode that shows it. */
   def entryPoint(state: CodeComponentEditorState): CodeComponentNavigation.Position
 
-  /** The heading of the class `key` in the class editor; `moduleCode` when its box is a module's code (Python's). */
-  def heading(key: UmlEntityKey, moduleCode: Boolean): String
+  /** The heading of the class `key` in the class editor. */
+  def heading(key: UmlEntityKey): String
 
   /** The dialogs adding to `state`; an added entry is shown through `reveal`. Their buttons removing entries are
     * offered only while `removingShown` holds. A language whose classes each have a module of their own (Java) adds a

@@ -4,7 +4,6 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.ArduinoC
 import it.evadid.homepage.webElements.editor.code.eva.EvaEditorTab
 import it.evadid.vm.editing.commits.CodeComponentEditorState
-import it.evadid.vm.editing.text.PythonMethodEditing
 import it.evadid.vm.uml.{UmlClass, UmlEntityKey}
 import it.evadid.workbook.session.user.FractionalEditorMode as Mode
 
@@ -14,13 +13,13 @@ import it.evadid.workbook.session.user.FractionalEditorMode as Mode
   */
 final class ArduinoComponentLanguage(override val labels: CodeComponentLabels) extends CodeComponentLanguage {
 
-  import ArduinoComponentLanguage.sketch
+  import UmlEntityKey.globalCode as sketch
 
   override def sources: OwnerSources = OwnerSources.arduino
 
   override def css: String = "arduino-component-editor"
 
-  override def heading(key: UmlEntityKey, moduleCode: Boolean): String = if moduleCode then "sketch" else s"struct ${key.className}"
+  override def heading(key: UmlEntityKey): String = s"struct ${key.className}"
 
   /** The sketch at its `setup()`, which a run starts with; the whole sketch without one. */
   override def entryPoint(shown: CodeComponentEditorState): CodeComponentNavigation.Position =
@@ -39,8 +38,5 @@ final class ArduinoComponentLanguage(override val labels: CodeComponentLabels) e
 }
 
 object ArduinoComponentLanguage {
-  /** The sketch's diagram entry, its module code. */
-  private val sketch = UmlEntityKey(PythonMethodEditing.module.spelling(), None)
-
   val forEvaTab: EvaEditorTab = CodeComponentEvaTab(ArduinoC, "", context => ArduinoComponentLanguage(context.labels.arduino))
 }

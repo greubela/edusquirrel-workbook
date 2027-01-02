@@ -3,7 +3,6 @@ package it.evadid.vm.editing.commits
 import it.evadid.vm.execution.StaticRuns.*
 
 import it.evadid.core.datastructures.language.AppLanguage
-import it.evadid.vm.uml.UmlEntityKey
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.project.*
 import it.evadid.vm.editing.text.PythonMethodEditing
@@ -176,7 +175,7 @@ class CodeComponentEditorStateSpec extends FunSuite {
       Vector((Some(0), 1), (Some(1), 2)))
   }
 
-  test("a .jsh module's loose statements are its module code: a box Main of its methods, edited back as loose statements") {
+  test("a .jsh module's loose statements are its module code: a box of its methods, edited back as loose statements") {
     import it.evadid.vm.uml.UmlEntityKey
     import it.evadid.vm.conversion.layer.{StructureDefinition, StructurePath, StructureType}
     import it.evadid.vm.editing.text.PythonMethodEditing
@@ -185,7 +184,7 @@ class CodeComponentEditorStateSpec extends FunSuite {
     val state = CodeComponentEditorState.of(program(helper("Helper"), module(path("draw.jsh"), statements, text))).focusedOn(path("draw.jsh"))
     assertEquals((state.definedClasses.keys.toVector, state.mainScript), (Vector.empty, text))
     val box = state.diagram.classes.find(_.origin.definingModule.contains(path("draw.jsh"))).get
-    assertEquals((box.name, box.sourceKey, box.path), ("Main", PythonMethodEditing.module, Some(StructurePath.moduleCode)))
+    assertEquals((box.name, box.sourceKey, box.path), (UmlEntityKey.globalCode.className, PythonMethodEditing.module, Some(StructurePath.moduleCode)))
     assertEquals((box.attributes.map(_.name), box.functions.map(_.name)), (Vector("count"), Vector("twice")))
     val twice = StructurePath.moduleCode / StructureDefinition(StructureType.Function, "twice", Some(Vector("int")))
     assertEquals(box.functions.head.path, Some(twice))

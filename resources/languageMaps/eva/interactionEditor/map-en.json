@@ -229,6 +229,7 @@
   "ClassDiagram-StructureButtons": "Buttons for adding and removing classes and members",
   "JavaEditor-Navigation": "Java classes and members",
   "ClassDiagram-Title": "Class diagram",
+  "ClassDiagram-GlobalCode": "Global code",
   "CodeComponentEditor-TaskReference": "Task reference",
   "CodeComponentEditor-NoClasses": "No classes yet",
   "CodeComponentEditor-NoClassesHint": "Add a class to start building your program.",

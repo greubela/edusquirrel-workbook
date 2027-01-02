@@ -229,6 +229,7 @@
   "ClassDiagram-StructureButtons": "Schaltflächen zum Hinzufügen und Entfernen von Klassen und Elementen",
   "JavaEditor-Navigation": "Java-Klassen und -Elemente",
   "ClassDiagram-Title": "Klassendiagramm",
+  "ClassDiagram-GlobalCode": "Globaler Code",
   "CodeComponentEditor-TaskReference": "Aufgabenreferenz",
   "CodeComponentEditor-NoClasses": "Noch keine Klassen",
   "CodeComponentEditor-NoClassesHint": "Füge eine Klasse hinzu, um dein Programm aufzubauen.",
