@@ -28,6 +28,7 @@ lines instead, through the [workbook level](../workbook-levels.md). Content and 
   is a display element with no answer; each variant holds its own button, enabled once its part is solved. Its source
   is `Reference(sketch, part)`, the section's reference sketch, or `OwnProgram(stage)`, the learner's shared sketch as
   `.ino`. Sections 2 to 4 offer the reference sketch at both levels, since the shared sketch's `loop()` stays empty
-  until section 5 and would do nothing on the board; section 5 offers advanced learners their own sketch.
+  until section 5 and would do nothing on the board; section 5 offers advanced learners their own sketch. Why a
+  sketch with a syntax error is not saved stands beside the button.
 - Wiring slideshows, checklists, safety notes and the test section are content elements.
 - `PlantWorkshopStagesSpec` checks that the stages' unit tests fail the starting sketch and pass a solution.
