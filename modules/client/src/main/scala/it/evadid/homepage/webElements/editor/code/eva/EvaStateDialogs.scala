@@ -113,14 +113,9 @@ object EvaStateDialogs {
         .toSignal(Some(Asked(item, None)))
     }
 
-  /** What converting reports to the student: messages, losses and the relevant patterns of any step (behavior differences
-    * are warnings of the editor's gutter, not changes).
-    */
-  def changes(result: PipelineResult[?], message: MessageText => String): Seq[String] = result.diagnostics.filter(_.kind match {
-    case DiagnosticKind.AppliedPattern(_, relevant) => relevant
-    case _: DiagnosticKind.BehaviorDifference => false
-    case _ => true
-  }).map(found => message(found.message)).distinct
+  /** What converting reports to the student, by any step ([[DiagnosticKind.changesConverted]]). */
+  def changes(result: PipelineResult[?], message: MessageText => String): Seq[String] = result.diagnostics.filter(_.kind.changesConverted)
+    .map(found => message(found.message)).distinct
 
   private def names(dependencies: Iterable[BeDependency], human: HumanLanguage): String =
     dependencies.map(_.structureName.spelling(human)).toSeq.sorted.mkString(", ")

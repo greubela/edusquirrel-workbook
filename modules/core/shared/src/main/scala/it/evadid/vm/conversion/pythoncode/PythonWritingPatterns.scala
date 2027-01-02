@@ -2,7 +2,7 @@ package it.evadid.vm.conversion.pythoncode
 
 import it.evadid.vm.conversion.ClassHierarchy
 import it.evadid.vm.code.defining.{
-  BeAttributeSignature, BeDefineAttribute, BeDefineClass, BeDefineFunction, BeDefineVariable, BeFunctionSignature,
+  BeAttributeSignature, BeDefineAttribute, BeDefineClass, BeNamedFunction, BeDefineVariable, BeFunctionSignature, BeFunctionWithBody,
   BeVisibility
 }
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Python}
@@ -47,10 +47,10 @@ private[conversion] object PythonWritingPatterns {
       def spelled(definition: BeFunctionSignature) = names.entityName(definition.name)
 
       val definitions = expression.subtree.collect {
-        case definition: BeDefineFunction if !definition.signature.isConstructor => definition.signature
+        case definition: BeNamedFunction if !definition.signature.isConstructor => definition.signature
       }
       val used = expression.subtree.flatMap {
-        case definition: BeDefineFunction => Seq(definition.signature.name)
+        case definition: BeNamedFunction => Seq(definition.signature.name)
         case attribute: BeDefineAttribute => Seq(attribute.signature.name)
         case variable: BeDefineVariable => Seq(variable.name)
         case owner: BeDefineClass => Seq(owner.name)
@@ -79,7 +79,7 @@ private[conversion] object PythonWritingPatterns {
         written.get(signature.reference).fold(signature)(name => signature.copy(kind = signature.kind.named(name)))
 
       def rewrite(node: BeExpression): BeExpression = BeExpression.withChildren(node)(rewrite) match {
-        case definition: BeDefineFunction => definition.copy(signature = rename(definition.signature))
+        case definition: BeNamedFunction => definition.withSignature(rename(definition.signature))
         case call: BeFunctionCall => call.copy(signature = rename(call.signature))
         case other => other
       }
@@ -168,7 +168,7 @@ private[conversion] object PythonWritingPatterns {
     /** `constructor` with each parameter renamed that is called like a variable or function `values` use, which means
       * another one: `size` is `size_2`.
       */
-    private def keptApart(constructor: BeDefineFunction, values: Seq[BeExpression]): BeDefineFunction = {
+    private def keptApart(constructor: BeFunctionWithBody, values: Seq[BeExpression]): BeFunctionWithBody = {
       def names(expressions: Seq[BeExpression]) = expressions.flatMap(_.subtree).collect {
         case BeUseValue(BeUseValueReference(variable), _) => variable.name
         case variable: BeDefineVariable => variable.name
@@ -242,7 +242,7 @@ private[conversion] object PythonWritingPatterns {
 
     def rewritten(node: BeExpression): BeExpression = BeExpression.withChildren(node)(rewritten) match {
       case definition: BeDefineClass => definition.copy(visibility = owner(definition.visibility))
-      case definition: BeDefineFunction => definition.copy(signature = function(definition.signature))
+      case definition: BeNamedFunction => definition.withSignature(function(definition.signature))
       case definition: BeDefineAttribute => definition.copy(signature = attribute(definition.signature))
       case call: BeFunctionCall => call.copy(signature = function(call.signature))
       case access: BeMemberAccess => access.copy(attribute = attribute(access.attribute))

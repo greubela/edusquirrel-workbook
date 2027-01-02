@@ -162,6 +162,19 @@ reader's and writer's.
   methods named like an inherited one with other parameters, result or visibility (one overload of several may be
   overridden), members the tree spells like an inherited one (`getName` and `get_name`), a later call of the superclass's
   constructor, and a missing one where that constructor takes values.
+- Private members are usable in the code of their class alone (`Lineage.mayUse`), whatever the object: binding refuses any
+  other use (`UnsupportedReason.PrivateMember`), so the tree holds none and no writer or run checks it. Java lets the
+  whole outermost class use them; the tree has no classes inside each other, so reading opens those its other code uses
+  (`PrivateMembersOfNestedClassesOpened`). Python names a member with its prefix, so `pet.name` is not its `__name`.
+  Protected and package members stay usable. Python spells visibility in the name (`PythonMemberVisibility`): two
+  attributes or two methods of a class that differ in the underscores alone (`name`, `__name`) are unsupported, as other
+  languages spell them alike.
+- A function has a body or none (`BeFunctionWithBody`, `BeFunctionWithoutBody`); code that needs the body asks for the
+  first type, as a constructor always has one. Without one are a library's functions, known by their intrinsics, and
+  abstract methods. A class is abstract by a method without code, its own or an inherited one
+  (`ClassHierarchy.openMethods`), and has no mark of its own: writers derive `abstract` and `ABC`, and a source's mark
+  without such a method is left out and reported (`WrittenForms.abstractWithoutMethods`). Unsupported are an object of an
+  abstract class, a call of the superclass's abstract method, and an abstract method in a class that is not abstract.
 
 ### Errors
 
@@ -411,10 +424,10 @@ the output or the failing step, with each step's [diagnostics](messages.md#model
 
 | Reading | Layer | Patterns | Relevant |
 | --- | --- | --- | --- |
-| Java | Normalized | `java-compound-assignment`, `java-increment`, `java-array-brackets-after-name`, `java-redundant-parentheses-left-out`, `java-throws-clauses-left-out`, `java-lift-nested-methods` | yes |
+| Java | Normalized | `java-compound-assignment`, `java-increment`, `java-array-brackets-after-name`, `java-redundant-parentheses-left-out`, `java-throws-clauses-left-out`, `java-lift-nested-methods`, `java-private-members-of-nested-classes-opened` (Java lets the whole outermost class use them) | yes |
 | | | `java-move-main-methods-to-global-code` | no (the user's decision) |
 | | Adjusted | `java-loop-over-characters` (`split("")`), `java-text-comparisons-to-operators`, `java-non-counting-for-to-while` (`i != 3` and other loops that do not count, reported only), `java-unsupported-statement`, `java-unsupported-expression`, `java-character-literal-to-text` (`'a'` → `"a"`, which may change the behavior: reported only, and said so) | yes |
-| | Shared tree (binding) | `java-counting-loop-bound`, `java-widening-cast-left-out`, `java-whole-division-written-otherwise`, `java-empty-check-to-comparison` (`s.isEmpty()` → `s == ""`, `xs.isEmpty()` → `xs.size() == 0`), `java-override-written` (`@Override`), `java-error-shown-by-message` (`"…" + e` → `"…" + e.getMessage()`) | yes |
+| | Shared tree (binding) | `java-counting-loop-bound`, `java-widening-cast-left-out`, `java-whole-division-written-otherwise`, `java-empty-check-to-comparison` (`s.isEmpty()` → `s == ""`, `xs.isEmpty()` → `xs.size() == 0`), `java-override-written` (`@Override`), `java-abstract-without-methods-left-out`, `java-error-shown-by-message` (`"…" + e` → `"…" + e.getMessage()`) | yes |
 | Python | Normalized | `python-augmented-assignment`, `python-comparison-chain`, `python-f-string-to-concatenation` (`f"Hi {name}"` → `"Hi " + str(name)`; with `!r`, a format or `=` unsupported), `python-redundant-parentheses-left-out`, `python-remove-main-guard`, `python-method-without-self-is-static` | yes |
 | | | `python-print-to-error-stream` | no (written back) |
 | Snap | Normalized, Adjusted | `snap-variable-getter`, `snap-intrinsic-helper-definitions` | no |
@@ -448,16 +461,19 @@ end. What computes otherwise than the language as written, but needs no rewritin
 [`BehaviorDifference`](../../modules/core/shared/src/main/scala/it/evadid/vm/conversion/layer/BehaviorDifference.scala)
 rather than refused: a stable id, a description in several languages and whether it is `silent`. A lowering wraps the
 value in `NeutralExpression.Differing`; binding reports it at its statement (`ParsedSources.differing`) as a
-`DiagnosticKind.BehaviorDifference` diagnostic. It is no change, message or loss: `ConversionAnalysis.differences` holds
+`DiagnosticKind.BehaviorDifference` diagnostic. One that only the bound types show comes from
+`ReadLanguageProfile.boundDifferences`. It rewrites nothing: `ConversionAnalysis.differences` holds
 them apart from `reading`, and the structure editors show them as gutter warnings (`UncommittedMarks`), the silent ones
-only when the editor setting `showSilentWarnings` asks for every warning. Java's (`JavaNumberModel.differences`,
-`JavaProfile.positionFromEnd`):
+only when the editor setting `showSilentWarnings` asks for every warning. Those that are not silent are also among the changes of converting the program and of running it
+(`ConversionAnalysis.target`). Java's (`JavaNumberModel.differences`,
+`JavaProfile.positionFromEnd`, `JavaObjectText`):
 
 | Id | Silent | Where |
 | --- | --- | --- |
 | `java-int-division-overflow` | yes | `n / d` of `int`s without a constant ruling out `Integer.MIN_VALUE / -1` |
 | `java-int-without-overflow` | yes | whole division or remainder of `int` arithmetic that may overflow (`(a + b) / 2`) |
 | `java-long-as-python-number` | no | whole division or remainder of `long`s |
+| `java-object-as-text` | no | an object printed, converted to text or joined to one, alone or in a collection (`println(pet)`): Java writes `Pet@1e4a7dd4`, the program `<__main__.Pet object at 0x…>` as Python does. Writing Java reports it too, without a place |
 | `java-position-from-end` | no | a position written negative (`xs.get(-1)`, `xs[-1]`, `String.valueOf(s.charAt(-n))`), at which Java stops; binding reports it, as only types tell it from a dictionary's key |
 
 Not reported: a position only the run makes negative (`xs.get(i - 1)`), and Snap's `item 0 of` and Arduino's negative
@@ -646,4 +662,4 @@ Open:
 - Error classes of a program's own, deriving from a built-in kind; `finally`.
 - Arduino C: a variable made in a block and used after it is declared in the block, which does not compile; Java
   declares it before.
-- A warning for private members used outside their class; `d.get(k)` without a default (no shared form for `None`).
+- `d.get(k)` without a default (no shared form for `None`).

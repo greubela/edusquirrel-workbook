@@ -1,7 +1,7 @@
 package it.evadid.vm.execution
 
 import it.evadid.vm.code.defining.{
-  BeAttributeSignature, BeDefineAttribute, BeDefineClass, BeDefineFunction, BeDefineVariable, BeFunctionKind, BeFunctionSignature,
+  BeAttributeSignature, BeDefineAttribute, BeDefineClass, BeDefineFunction, BeFunctionWithBody, BeDefineVariable, BeFunctionKind, BeFunctionSignature,
   BeIntrinsic, BeReference
 }
 import it.evadid.vm.conversion.intrinsics.{SharedOperations, TextIntrinsics}
@@ -123,7 +123,7 @@ object BeProgramInterpreter {
 
   private final case class State(
       env: Map[String, RuntimeValue],
-      defs: Map[BeReference, BeDefineFunction],
+      defs: Map[BeReference, BeFunctionWithBody],
 
       /** Module variables a call's run could not compute, with the reason ([[Run.define]]). */
       uncomputed: Map[String, String] = Map.empty,
@@ -185,7 +185,7 @@ object BeProgramInterpreter {
   private object State {
     def initial(expression: BeExpression): State = {
       State(Map.empty, TurtleCommandSites.nodes(expression).collect {
-        case (_, definition: BeDefineFunction) => definition.signature.reference -> definition
+        case (_, definition: BeFunctionWithBody) => definition.signature.reference -> definition
       }.toMap)
     }
   }
@@ -481,11 +481,11 @@ object BeProgramInterpreter {
     }
 
     /** Runs the program's function `definition` as `call`, whose arguments hold no more calls. */
-    private def called(definition: BeDefineFunction, call: BeFunctionCall, state: State): (RuntimeValue, State) =
+    private def called(definition: BeFunctionWithBody, call: BeFunctionCall, state: State): (RuntimeValue, State) =
       answering(state)(invoke(definition, call.arguments.map(eval(_, state)), state))
 
     /** Runs one of the program's own functions on argument values; returns what it returned. */
-    private def invoke(definition: BeDefineFunction, arguments: List[RuntimeValue], state: State): (RuntimeValue, State) =
+    private def invoke(definition: BeFunctionWithBody, arguments: List[RuntimeValue], state: State): (RuntimeValue, State) =
       if state.callDepth >= limits.maxCallDepth then (zero, state.copy(status = ExecutionOutcome.LimitExceeded))
       else {
         val bound = definition.signature.inputs.zip(arguments).map((parameter, value) => SnapControlFlow.variableName(parameter) -> value).toMap
@@ -569,7 +569,7 @@ object BeProgramInterpreter {
   private val zero: RuntimeValue = RuntimeValue.Num(0.0)
 
   /** The program's own function `call` calls; objects' methods and constructors do not run here. */
-  private def userDefinition(call: BeFunctionCall, state: State): Option[BeDefineFunction] = call.signature.kind match {
+  private def userDefinition(call: BeFunctionCall, state: State): Option[BeFunctionWithBody] = call.signature.kind match {
     case BeFunctionKind.Function(_) | BeFunctionKind.StaticMethod(_, _) => state.defs.get(call.signature.reference)
     case _ => None
   }

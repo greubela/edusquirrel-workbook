@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.printing
 
-import it.evadid.vm.code.defining.{BeDefineAttribute, BeDefineClass, BeDefineVariable, BeFunctionKind, BeFunctionSignature, BeVisibility}
+import it.evadid.vm.code.defining.{BeDefineAttribute, BeDefineClass, BeDefineVariable, BeFunctionKind, BeFunctionSignature, BeFunctionWithBody, BeVisibility}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.BeSequence
 import it.evadid.vm.code.others.BeStartProgram
@@ -62,7 +62,7 @@ private[conversion] object StaticClassModule {
 
         val body = sequence.body.flatMap {
           case owner: BeDefineClass if owners.contains(owner) =>
-            owner.methods.map(method => functions(method.signature.reference).defined(rewrite(method.body).asInstanceOf[BeSequence])) ++
+            owner.methods.collect { case method: BeFunctionWithBody => functions(method.signature.reference).defined(rewrite(method.body).asInstanceOf[BeSequence]) } ++
               owner.staticAttributes.map(attribute => variables(attribute.signature.reference).copy(initValue = attribute.initValue.map(rewrite)))
           case other => Seq(rewrite(other))
         }

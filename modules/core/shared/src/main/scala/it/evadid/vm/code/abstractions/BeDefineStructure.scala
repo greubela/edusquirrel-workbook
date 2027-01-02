@@ -6,7 +6,7 @@ trait BeDefineStructure extends BeExpression {
 
   def definedClasses: List[BeDefineClass] = List()
 
-  def definedFunctions: List[BeDefineFunction] = List()
+  def definedFunctions: List[BeNamedFunction] = List()
 
   def definedVariables: List[BeDefineVariable] = List()
 

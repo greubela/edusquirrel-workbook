@@ -18,7 +18,7 @@ import scala.reflect.ClassTag
 final case class BeUnknownDependency(
     rootClasses: List[BeDefineClass],
     memberClasses: List[BeDefineClass],
-    override val definedFunctions: List[BeDefineFunction]
+    override val definedFunctions: List[BeNamedFunction]
 ) extends BeDefineStructure derives upickle.default.ReadWriter {
   override def definedClasses: List[BeDefineClass] = rootClasses ++ memberClasses
 

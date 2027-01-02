@@ -98,7 +98,7 @@ object RobotFunctionality {
 
   private val file: LibraryDeclarations = LibraryDeclarations(LibraryTexts.Python.robot, Some(moduleName))
 
-  lazy val library: BeDefineClass = BeDefineClass(owner, methods = operations.map(method(_).defined()).toList)
+  lazy val library: BeDefineClass = BeDefineClass(owner, methods = operations.map(method(_).withoutBody).toList)
 
   /** The library's method for `operation`, which its file declares. */
   def method(operation: Operation): BeFunctionSignature = file.signatures(operation.spelled(English, NamingStyle.SnakeCase),

@@ -82,6 +82,9 @@ private[conversion] object AdjustPythonUnsupported extends PhaseRewrite[PythonMo
         case several: PythonTuple[Normalized] => unsupported(several, UnsupportedReason.SeveralLoopVariables)
         case one => expression(one)
       })
+      // What stands for the missing code of an abstract method (`pass`, `...`, its description) is no code.
+      case method: PythonFunctionDef[Normalized] if PythonUnsupported.isAbstract(method) =>
+        Adjusting.carried(method.copy(body = method.body.copy(statements = Vector.empty)))
       case shared: PythonInEveryPhase[Normalized @unchecked] => Adjusting.carriedStatement(shared)
       // Constructs that never have a shared form; PythonUnsupported gives each a reason, so these are not reached.
       case other: PythonUpToNormalizedNode[?] =>

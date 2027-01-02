@@ -8,9 +8,7 @@ import it.evadid.vm.conversion.pythoncode.*
 
 /** Python's declaration instance. A typed traversal keeps GenericAstElement out of query consumers. */
 private[conversion] object PythonDeclarationQueries extends Declarations[PythonAstElement[Parsed]] {
-  private def visibility(name: String): BeVisibility =
-    if name.startsWith("__") && !name.endsWith("__") then BeVisibility.Private
-    else if name.startsWith("_") && !name.endsWith("__") then BeVisibility.Protected else BeVisibility.Public
+  private def visibility(name: String): BeVisibility = PythonMemberVisibility.of(name).fold(BeVisibility.Public)(_._2)
 
   /** The options of `@dataclass` that change its constructor's parameters. */
   private val constructorOption = """\b(?:init|kw_only)\s*=""".r
@@ -104,7 +102,7 @@ private[conversion] object PythonDeclarationQueries extends Declarations[PythonA
             case statement if !statement.isInstanceOf[PythonComment[Parsed]] && !statement.isInstanceOf[PythonFunctionDef[Parsed]] && !statement.isInstanceOf[PythonAssignment[Parsed]] =>
               OtherMemberDeclaration(owner, statement.span, statement.span.text(source))
           }
-        val bases = value.bases.flatMap {
+        val bases = value.bases.filterNot(PythonUnsupported.marksAbstract).flatMap {
           case PythonName(_, name) => Some(name)
           case PythonAttribute(_, _, name) => Some(name)
           case _ => None

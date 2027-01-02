@@ -24,14 +24,20 @@ private[conversion] object JavaWrittenForms extends WrittenForms {
   /** Relevant: written back, a constructor of a subclass has the `super();` Java calls silently. */
   val superConstructorWritten: PatternInfo = PatternInfo("java-super-constructor-written", relevant = true)
 
+  /** Relevant: written back, a class without abstract methods has no `abstract`. */
+  val abstractLeftOut: PatternInfo = PatternInfo("java-abstract-without-methods-left-out", relevant = true)
+
   override val patterns: Vector[PatternInfo] = Vector(boundRewritten, JavaImplicitWidening.castDropped, divisionSpelledOtherwise,
-    EmptyCheck.asComparison, overrideWritten, superConstructorWritten, ErrorIntrinsics.shownByMessage)
+    EmptyCheck.asComparison, overrideWritten, superConstructorWritten, abstractLeftOut, ErrorIntrinsics.shownByMessage)
 
   override def taken(value: BeExpression, wanted: BeDataType): Option[PatternInfo] =
     Option.when(JavaImplicitWidening.castLeftOut(value, wanted))(JavaImplicitWidening.castDropped)
 
   override def overriding(owner: String, method: String): Option[PatternInfo] =
     Some(overrideWritten.copy(description = Messages("JavaOverrideWritten", Messages.code(s"$owner.$method()"))))
+
+  override def abstractWithoutMethods(name: String): Option[PatternInfo] =
+    Some(abstractLeftOut.copy(description = Messages("AbstractLeftOut", Messages.code(name), Messages.code("abstract"))))
 
   override def superConstructorCalled(runs: Option[String]): Option[PatternInfo] =
     Some(superConstructorWritten.copy(description = Messages("SuperConstructorWritten", Messages.code("super();"))))

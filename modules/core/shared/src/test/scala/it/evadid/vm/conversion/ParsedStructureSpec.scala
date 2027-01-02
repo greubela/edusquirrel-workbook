@@ -4,7 +4,7 @@ import it.evadid.vm.code.defining.BeFunctionKind
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeFor, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable}
+import it.evadid.vm.code.defining.{BeDefineClass, BeFunctionWithBody, BeDefineVariable}
 import it.evadid.vm.code.errors.BeSingleLineComment
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.*
@@ -65,7 +65,7 @@ class ParsedStructureSpec extends FunSuite {
             s"$library$callee${arguments(call)}"
         }
     }
-    case definition: BeDefineFunction =>
+    case definition: BeFunctionWithBody =>
       val kind = definition.signature.kind match {
         case _: BeFunctionKind.Constructor => "init"
         case _: BeFunctionKind.Method => "method"
@@ -201,7 +201,7 @@ class ParsedStructureSpec extends FunSuite {
     Seq(python, javaSource).foreach { state =>
       assertEquals(outlineOf(state), "[def do_something(step_size: num) [turtle.forward(step_size)]; do_something(5.0)]")
       val nodes = state.toBeExpression.expression.subtree
-      val definition = nodes.collectFirst { case function: BeDefineFunction if name(function.signature.name) == "do_something" => function }.get
+      val definition = nodes.collectFirst { case function: BeFunctionWithBody if name(function.signature.name) == "do_something" => function }.get
       val call = nodes.collectFirst { case call: BeFunctionCall if call.signature.owner.isEmpty => call }.get
       assertEquals(call.signature, definition.signature, "the call is bound to the user definition, not to an unknown name")
     }

@@ -68,10 +68,15 @@ private[conversion] object JavaUnsupported {
     Option.when(method.typeParameters.nonEmpty)(Reason.GenericMethods)
       .orElse(Option.when(method.parameters.exists(_.varargs))(Reason.VariableArguments))
       .orElse(Option.when(method.compact)(Reason.CompactConstructors))
-      .orElse(Option.when(method.body.isEmpty)(Reason.MethodsWithoutBody))
+      .orElse(if method.modifiers.contains(JavaModifier.Abstract) then abstractMethod(method) else Option.when(method.body.isEmpty)(Reason.MethodsWithoutBody))
       .orElse((method.returnType.filter(_ != JavaType.Void).toSeq ++ method.parameters.map(_.javaType)).flatMap(unsupportedType).headOption)
       .orElse((modifiers(method.modifiers, method.annotations.filterNot(_.name == JavaUnsupported.overrideAnnotation)) +: method.parameters.map(parameter =>
         modifiers(parameter.modifiers, parameter.annotations))).flatten.headOption)
+
+  private def abstractMethod[P](method: JavaMethodDef[P]): Option[Reason] =
+    Option.when(method.body.nonEmpty)(Reason.AbstractMethodWithBody(method.name))
+      .orElse(Option.when(method.returnType.isEmpty || method.modifiers.exists(Set(JavaModifier.Private, JavaModifier.Static, JavaModifier.Final)))(
+        Reason.AbstractNotOverridable(method.name)))
 
   private def variable[P](variable: JavaVariableDeclaration[P]): Option[Reason] =
     unsupportedType(variable.javaType)
@@ -79,7 +84,7 @@ private[conversion] object JavaUnsupported {
       .orElse(modifiers(variable.modifiers, variable.annotations))
       .orElse(taken(variable.name))
 
-  /** Why a class without a reason of its own ([[typeDeclaration]]) has no shared form: abstract,
+  /** Why a class without a reason of its own ([[typeDeclaration]]) has no shared form:
     * with members other than fields, methods and classes (one with a reason of its own, an initializer block,
     * reports that), or with Java's object methods. A class with a member that did not parse is the lowering's, which keeps
     * it as text that did not parse.
@@ -87,11 +92,10 @@ private[conversion] object JavaUnsupported {
   def classShape[P](definition: JavaClassDef[P]): Option[Reason] = {
     val members = definition.members.filterNot(member => member.isTrivia || member.isInstanceOf[JavaClassDef[?]])
     val methods = members.collect { case method: JavaMethodDef[P] => method }
-    Option.when(definition.modifiers.contains(JavaModifier.Abstract))(Reason.AbstractClass)
-      .orElse(Option.unless(members.exists(_.isInstanceOf[JavaUnparsable[?]]))(
-        Option.when(members.exists(member => !member.isInstanceOf[JavaVariableDeclaration[?]] && !member.isInstanceOf[JavaMethodDef[?]] &&
-            statement(member).isEmpty))(Reason.JavaClassBody)
-          .orElse(Option.when(methods.exists(method => Set("toString", "equals", "hashCode")(method.name)))(Reason.ObjectMethods))).flatten)
+    Option.unless(members.exists(_.isInstanceOf[JavaUnparsable[?]]))(
+      Option.when(members.exists(member => !member.isInstanceOf[JavaVariableDeclaration[?]] && !member.isInstanceOf[JavaMethodDef[?]] &&
+          statement(member).isEmpty))(Reason.JavaClassBody)
+        .orElse(Option.when(methods.exists(method => Set("toString", "equals", "hashCode")(method.name)))(Reason.ObjectMethods))).flatten
   }
 
   /** Why a statement has no shared form; declarations are [[declaration]]'s. */

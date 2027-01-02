@@ -10,7 +10,7 @@ import it.evadid.core.datastructures.vectorShapes.svg.SvgPathBuilder
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeFunctionKind}
+import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeFunctionKind, BeFunctionWithBody, BeNamedFunction}
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment}
 import it.evadid.vm.code.others.BeStartProgram
 import it.evadid.vm.code.tree.{BeExpressionReference, BeExtensionPoint}
@@ -126,7 +126,7 @@ object BeExpressionBlocks {
     val context = Context(rendering, view.in(rendering.look), highlight, highlight.dragging && !highlight.detaching)
     val focused = focus match {
       case BeFocus.Main => None
-      case BeFocus.Function(path) => BeProgramEditing.find(program, path).collect { case function: BeDefineFunction =>
+      case BeFocus.Function(path) => BeProgramEditing.find(program, path).collect { case function: BeFunctionWithBody =>
         val name = context.localized(function.signature.name.asLanguageMap(NamingStyle.SnakeCase))
         started(List(node(function.body, focus.body, context)), context, Some(name -> BlockCategory.Other))
       }
@@ -285,7 +285,7 @@ object BeExpressionBlocks {
       val content = BlockElements.composite(Row(context.rendering), defineVariable(target, context, Some(BlockRole.Target(path))) :: arrow :: assigned, context.config(context.paints.control))
       single(FlowShape.Directed(true, true),
         around(BlockContainer.Unit, content, context.mutedOnDrag(context.paints.function), role, context), context)
-    case definition: BeDefineFunction =>
+    case definition: BeNamedFunction =>
       val source = ProgrammingStateConverter.fragment(definition, AppLanguage.Python, English).getOrElse("").replaceAll("\n", "")
       single(FlowShape.Empty, around(context.statement(BlockContainer.Rectangle, isStatement(role, path)), context.text(source, context.paints.text), context.paints.control,
         role, context), context)

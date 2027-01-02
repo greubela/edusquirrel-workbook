@@ -218,8 +218,8 @@ private[conversion] object ParsedTypeInference {
               parameters = declared.parameters.zip(method.parameters).zipWithIndex.map { case ((source, parameter), index) =>
                 if source.typeHint.nonEmpty then parameter else parameter.copy(typeHint = code.agreed(alike.map(_.parameters.lift(index).flatMap(_.typeHint))))
               },
-              // One that returns nothing has no result, and is none to wait for.
-              returnType = if declared.returnType.nonEmpty || !returnsValue(method.body) then declared.returnType else {
+              // One that returns nothing has no result, and is none to wait for; an abstract one returns what the others do.
+              returnType = if declared.returnType.nonEmpty || !(method.isAbstract || returnsValue(method.body)) then declared.returnType else {
                 val results = alike.filter(other => other.returnType.nonEmpty || returnsValue(other.body)).map(_.returnType)
                 Option.when(missing != Missing.Awaited || results.forall(_.nonEmpty))(code.agreed(results)).flatten
               })

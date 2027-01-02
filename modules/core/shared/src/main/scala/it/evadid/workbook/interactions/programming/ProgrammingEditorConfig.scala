@@ -3,7 +3,7 @@ package it.evadid.workbook.interactions.programming
 import it.evadid.vm.execution.turtle.TurtleOperations
 import it.evadid.vm.code.defining.BeReference
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python, SnapLanguage}
-import it.evadid.vm.code.defining.{BeDefineFunction, BeDependency}
+import it.evadid.vm.code.defining.{BeNamedFunction, BeDependency}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.dependencies.KnownDependencies.given
 import it.evadid.vm.modules.SystemFunctionality
@@ -61,12 +61,12 @@ final case class ProgrammingEditorConfig(
     "An exercise's dependency names must be distinct.")
 
   /** Library methods available for native block construction, in dependency/declaration order. */
-  def availableFunctions: Seq[BeDefineFunction] = allowedDependencies.flatMap(ProgrammingEditorConfig.functions)
+  def availableFunctions: Seq[BeNamedFunction] = allowedDependencies.flatMap(ProgrammingEditorConfig.functions)
     .distinctBy(_.signature.reference).filter(definition => allowedCommands.forall(_(definition.signature.reference)))
 }
 
 object ProgrammingEditorConfig {
-  private[programming] def functions(dependency: BeDependency): Seq[BeDefineFunction] =
+  private[programming] def functions(dependency: BeDependency): Seq[BeNamedFunction] =
     dependency.definedFunctions ++ dependency.definedClasses.flatMap(_.methods)
 
   val allLibraries: ProgrammingEditorConfig = ProgrammingEditorConfig(

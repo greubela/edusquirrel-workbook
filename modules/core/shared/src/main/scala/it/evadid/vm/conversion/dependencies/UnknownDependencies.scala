@@ -3,7 +3,7 @@ package it.evadid.vm.conversion.dependencies
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeTry}
 import it.evadid.vm.code.defining.{
-  BeAttributeSignature, BeDefineAttribute, BeDefineClass, BeDefineFunction, BeDefineVariable, BeFunctionKind,
+  BeAttributeSignature, BeDefineAttribute, BeDefineClass, BeNamedFunction, BeDefineVariable, BeFunctionKind,
   BeFunctionSignature, BeReference, BeUnknownDependency
 }
 import it.evadid.vm.code.errors.BeExpressionUnsupported
@@ -26,7 +26,7 @@ object UnknownDependencies {
 
   def calls(expression: BeExpression): Seq[UnknownCall] = {
     val nodes = expression.subtree
-    val defined = nodes.collect { case definition: BeDefineFunction if !definition.signature.isConstructor => definition.signature.universalName }.toSet
+    val defined = nodes.collect { case definition: BeNamedFunction if !definition.signature.isConstructor => definition.signature.universalName }.toSet
     nodes.collect {
       case call: BeFunctionCall if call.signature.intrinsic.isEmpty &&
         call.signature.kind.isInstanceOf[BeFunctionKind.Function] && !defined(call.signature.universalName) =>
@@ -56,7 +56,7 @@ object UnknownDependencies {
       case loop: BeForEach => loop.variable.name
       case definition: BeDefineClass => definition.name
     } ++ nodes.collect { case attempt: BeTry => attempt.handlers.flatMap(_.variable).map(_.name) }.flatten ++
-      nodes.collect { case definition: BeDefineFunction => definition.signature.inputs.map(_.name) }.flatten)
+      nodes.collect { case definition: BeNamedFunction => definition.signature.inputs.map(_.name) }.flatten)
       .map(_.universalInterpretation()).toSet ++ NeutralExpression.selfNames
     nodes.collect { case BeExpressionUnsupported(text, _, _, _) => text }.flatMap(attributeSource)
       .filterNot(path => bound(BeEntityName.fromCodeString(path.takeWhile(_ != '.')).universalInterpretation()))
@@ -94,7 +94,8 @@ object UnknownDependencies {
   private def className(path: Seq[String]): BeEntityName =
     BeEntityName.fromLiteral(if path.size == 1 then path.head else path.map(_.capitalize).mkString)
 
-  private def function(call: UnknownCall, kind: BeFunctionKind): BeDefineFunction =
+  /** With an empty body: one without is abstract, unless a library known by its intrinsics provides it. */
+  private def function(call: UnknownCall, kind: BeFunctionKind): BeNamedFunction =
     BeFunctionSignature(kind, List.tabulate(call.arity)(index => BeDefineVariable(BeEntityName.fromLiteral(s"arg$index"), BeDataType.AnyType)),
       Some(BeDefineVariable(BeEntityName.fromLiteral("result"), BeDataType.AnyType))).defined()
 }

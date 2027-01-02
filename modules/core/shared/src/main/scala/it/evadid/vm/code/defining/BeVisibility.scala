@@ -9,7 +9,8 @@ import upickle.implicits.key
   * [[BeAttributeSignature.visibility]]). Java spells it with modifiers (no modifier is [[Package]]), Python with name
   * prefixes (`__name` private, `_name` protected); Snap keeps them in its project's scene header. Writing a language that
   * cannot show a visibility warns that it is lost ([[it.evadid.vm.conversion.pythoncode.PythonWritingPatterns]]).
-  * Visibility is not enforced when a program runs; using a private member outside its class is warned about.
+  * Visibility is not enforced when a program runs; using a private member outside its class is an error of the program as read
+  * ([[it.evadid.vm.conversion.layer.Lineage.mayUse]]).
   */
 enum BeVisibility derives ReadWriter {
   @key("Public")

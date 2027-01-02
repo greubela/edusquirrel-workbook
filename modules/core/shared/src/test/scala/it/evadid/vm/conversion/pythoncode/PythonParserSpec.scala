@@ -8,7 +8,7 @@ import it.evadid.vm.conversion.binding.SymbolTable
 import it.evadid.vm.conversion.binding.SymbolTable.KnownStructure
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.{BeFor, BeIfElse, BeSequence, BeWhile}
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeFunctionKind, BeFunctionSignature}
+import it.evadid.vm.code.defining.{BeDefineClass, BeFunctionWithBody, BeDefineVariable, BeFunctionKind, BeFunctionSignature}
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment}
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.BeAssignVariable
@@ -55,8 +55,8 @@ class PythonParserSpec extends FunSuite {
 
   private def snakeName(name: BeEntityName): String = name.getNameIn(English, NamingStyle.SnakeCase)
 
-  private def functionNamed(details: Details, name: String): Option[BeDefineFunction] =
-    details.codeExpression.subtree.collectFirst { case function: BeDefineFunction if function.signature.owner.isEmpty && snakeName(function.signature.name) == name => function }
+  private def functionNamed(details: Details, name: String): Option[BeFunctionWithBody] =
+    details.codeExpression.subtree.collectFirst { case function: BeFunctionWithBody if function.signature.owner.isEmpty && snakeName(function.signature.name) == name => function }
 
   private def topLevelComments(details: Details): Seq[BeSingleLineComment] =
     details.codeExpression.body.collect { case comment: BeSingleLineComment => comment }
@@ -351,7 +351,7 @@ class PythonParserSpec extends FunSuite {
 
         val methodNames = clazz.methods.map(method => snakeName(method.signature.name)).toSet
         assertEquals(methodNames, Set("test_method", "test_with_int_result"))
-        assert(clazz.methods.forall(_.isInstanceOf[BeDefineFunction]))
+        assert(clazz.methods.forall(_.isInstanceOf[BeFunctionWithBody]))
         assert(clazz.methods.forall(_.signature.kind.isInstanceOf[BeFunctionKind.Method]))
       }
     ),

@@ -4,7 +4,7 @@ import it.evadid.vm.conversion.FunctionNames
 import it.evadid.vm.execution.turtle.{TurtleCommand, TurtleOperations}
 import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.defining.BeDefineFunction
+import it.evadid.vm.code.defining.BeNamedFunction
 import it.evadid.vm.code.tree.BeExpressionReference
 import it.evadid.vm.code.usage.{BeFunctionCall, BeUseValue}
 import it.evadid.vm.conversion.snapcode.SnapExpressionSupport
@@ -31,7 +31,7 @@ private[execution] object TurtleCommandSites {
 
   def apply(root: BeExpression): List[TurtleCommandSite[Double]] = {
     val all = nodes(root)
-    val helpers = all.collect { case (_, definition: BeDefineFunction) => FunctionNames.defined(definition) }.toSet
+    val helpers = all.collect { case (_, definition: BeNamedFunction) => FunctionNames.defined(definition) }.toSet
     all.flatMap {
       case (path, call: BeFunctionCall) if !call.isOperator && BeModules.qualifiedName(call.signature).isEmpty &&
         (TurtleOperations.isTurtleMethod(call.signature) || !helpers(FunctionNames.called(call))) =>

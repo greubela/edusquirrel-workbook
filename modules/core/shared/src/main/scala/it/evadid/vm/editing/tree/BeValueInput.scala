@@ -5,7 +5,7 @@ import it.evadid.core.datastructures.language.AppLanguage.English
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.BeRepeatNr
-import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable}
+import it.evadid.vm.code.defining.{BeNamedFunction, BeDefineVariable}
 import it.evadid.vm.code.errors.BeSourcePlaceholder
 import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
 import it.evadid.vm.conversion.ProgrammingStateConverter
@@ -94,7 +94,7 @@ object BeValueInput {
       program.fullProgram.subtree.exists {
         case defined: BeDefineVariable => defined.name == variable.name
         case BeAssignVariable(target, _) => target.name == variable.name
-        case function: BeDefineFunction => function.signature.inputs.exists(_.name == variable.name)
+        case function: BeNamedFunction => function.signature.inputs.exists(_.name == variable.name)
         case _ => false
       }
     case _ => true
@@ -115,11 +115,11 @@ object BeValueInput {
   }
 
   /** The program's functions a call without a receiver can name: none of its classes' methods. */
-  private def definitions(program: BeProgram): Seq[BeDefineFunction] =
-    program.fullProgram.subtree.collect { case definition: BeDefineFunction if definition.signature.owner.isEmpty => definition }
+  private def definitions(program: BeProgram): Seq[BeNamedFunction] =
+    program.fullProgram.subtree.collect { case definition: BeNamedFunction if definition.signature.owner.isEmpty => definition }
 
   /** Calls to functions the program defines use those definitions, matched by name and number of inputs. */
-  private def bound(expression: BeExpression, defined: Seq[BeDefineFunction]): BeExpression = expression match {
+  private def bound(expression: BeExpression, defined: Seq[BeNamedFunction]): BeExpression = expression match {
     case call: BeFunctionCall =>
       val arguments = call.arguments.map(bound(_, defined))
       val name = call.signature.universalName

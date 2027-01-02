@@ -17,7 +17,7 @@ import it.evadid.vm.conversion.neutral.{ErrorClasses, NeutralProgram}
   * compilation unit (the whole text) per module. Each layer's patterns are one ordered list ([[normalizing]],
   * [[adjusting]]; all of them: [[patterns]]).
   *
-  *  - Normalized: [[NormalizeJava]], then methods declared inside methods as methods of their own ([[LiftNestedMethods]]),
+  *  - Normalized: [[NormalizeJava]], then methods declared inside methods as methods of their own ([[LiftNestedMethods]]), private members of nested classes opened ([[PrivateMembersOfNestedClassesOpened]]),
   *    both module by module ([[local]]), then classes' starts and static members as global code
   *    ([[MoveMainMethodsToGlobalCode]], which needs the names of the other modules' classes with a start). Text
   *    comparisons keep Java's spelling (`equals`, `isEmpty`), which its writer writes.
@@ -56,7 +56,8 @@ private[conversion] object JavaFrontend extends TextFrontend {
 
   /** The normalizing patterns a module applies on its own, in order. */
   private val localNormalizing: Vector[ProgramPattern[JavaCompilationUnit[Normalized]]] =
-    Vector(ProgramPattern(RedundantParenthesesLeftOut), ProgramPattern(ThrowsClausesLeftOut), ProgramPattern(LiftNestedMethods[Normalized]()))
+    Vector(ProgramPattern(RedundantParenthesesLeftOut), ProgramPattern(ThrowsClausesLeftOut), ProgramPattern(LiftNestedMethods[Normalized]()),
+      ProgramPattern(PrivateMembersOfNestedClassesOpened))
 
   /** The Normalized layer of a whole read program, in order. */
   val normalizing: LayerRewrites[JavaCompilationUnit[Parsed], JavaCompilationUnit[Normalized]] = LayerRewrites(Vector.empty, NormalizeJava,

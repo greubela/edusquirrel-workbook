@@ -6,6 +6,7 @@ import it.evadid.vm.code.errors.BeExpressionUnsupported
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.layer.{SourceIdentity, SourceSpan}
 import it.evadid.vm.diagnostics.{CodeLocation, Diagnostic}
+import it.evadid.vm.naming.SourceNames
 import it.evadid.vm.state.ProgrammingStateTextBased.SingleModule
 
 /** The diagnostics of a Java or Python module's text, as the conversion API reads it: uses of unknown names, unreadable
@@ -42,13 +43,23 @@ object ReadingDiagnostics {
   }
 
   /** Placeholders that binding made where the neutral model had a supported form, such as indexing a value that is
-    * not known to be a list, at the source spans binding recorded for them; places `known` already marks are skipped.
+    * not known to be a list, at the source spans binding recorded for them; places `known` already marks are skipped, and
+    * parts it names more closely than at their statement (`x.limit`, whose `x` is an unknown name).
     */
   private def bound(origins: Map[SourceIdentity[BeExpression], CodeLocation], known: Seq[Diagnostic]): Seq[Diagnostic] = {
     val marked = known.flatMap(_.location).toSet
-    origins.toSeq.collect { case (identity, location) if identity.value.isInstanceOf[BeExpressionUnsupported] && !marked(location) =>
-      val unsupported = identity.value.asInstanceOf[BeExpressionUnsupported]
+
+    def within(inner: CodeLocation, outer: CodeLocation) =
+      inner.module == outer.module && inner.span.start >= outer.span.start && inner.span.end <= outer.span.end
+
+    /** The dotted path `subject` starts with: `x`, `limit` of `x.limit()`. */
+    def path(subject: String): Seq[String] = subject.takeWhile(c => SourceNames.namePart(c) || c == '.').split('.').toSeq
+
+    def namedCloser(found: Diagnostic, location: CodeLocation) = known.exists(other =>
+      (other.kind == found.kind || path(found.subject).startsWith(path(other.subject))) && other.location.exists(within(_, location)))
+
+    origins.toSeq.map((identity, location) => identity.value -> location).collect { case (unsupported: BeExpressionUnsupported, location) if !marked(location) =>
       Diagnostic.unsupported(unsupported.originalSource, Some(location), unsupported.reason)
-    }.sortBy(_.location.map(_.span.start))
+    }.filterNot(found => found.location.exists(namedCloser(found, _))).distinct.sortBy(_.location.map(_.span.start))
   }
 }

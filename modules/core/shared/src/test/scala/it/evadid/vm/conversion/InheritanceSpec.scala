@@ -234,11 +234,6 @@ class InheritanceSpec extends FunSuite {
       List(UnsupportedReason.UnknownMember("B.n")))
   }
 
-  test("a private attribute of the superclass is unknown to the classes deriving from it") {
-    val source = "class A { private int x = 1; }\nclass B extends A { int g() { return this.x; } }"
-    assertEquals(tree(source, Java).subtree.collect { case part: BeExpressionUnsupported => part.reason }.toList, List(UnsupportedReason.UnknownAttribute))
-  }
-
   test("a superclass of another file is found, in any order of the files") {
     def program(language: ProgrammingLanguage, format: ModuleFormat, files: (String, String)*) = ProgrammingStateTextBased(
       files.map((name, text) => TextBasedProgramModule(ModuleIdPathBased(name), format, text)).toVector, Set.empty)

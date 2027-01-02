@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.snapcode
 
-import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable, BeFunctionKind, BeFunctionSignature, BeIntrinsic}
+import it.evadid.vm.code.defining.{BeDefineFunction, BeFunctionWithBody, BeDefineVariable, BeFunctionKind, BeFunctionSignature, BeIntrinsic}
 import it.evadid.vm.conversion.FunctionNames
 import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.execution.turtle.TurtleOperations
@@ -108,7 +108,7 @@ object SnapControlFlow {
           bodyHasSupported(forExpr.body, userFunctions)
       case loop: BeForEach =>
         iteratesList(loop) && isSupportedValue(loop.collection, userFunctions) && bodyHasSupported(loop.body, userFunctions)
-      case defn: BeDefineFunction =>
+      case defn: BeFunctionWithBody =>
         bodyHasSupported(defn.body, userFunctions)
       case seq: BeSequence =>
         bodyHasSupported(seq, userFunctions)
@@ -159,7 +159,7 @@ object SnapControlFlow {
         if !iteratesList(loop) then Some("for each item of a set or dictionary")
         else if !isSupportedValue(loop.collection, userFunctions) then Some("for each list")
         else bodyProblems(loop.body, userFunctions)
-      case defn: BeDefineFunction =>
+      case defn: BeFunctionWithBody =>
         if BeProgram.isUnusedCode(defn) && (defn.signature.inputs.nonEmpty || defn.signature.output.exists(_.variableType != BeDataType.Unit)) then
           Some("unusedCode must have no parameters or return value")
         else if defn.signature.output.isEmpty && returnsValue(defn.body) then
@@ -287,8 +287,8 @@ object SnapControlFlow {
   /** Every function definition in the program, nested ones included, in walk order. Snap has no nested definitions, so
     * the writer hoists them to top-level block definitions and the validator checks their names and arities.
     */
-  def definedFunctions(expression: BeExpression): List[BeDefineFunction] = expression match
-    case defn: BeDefineFunction => defn :: definedFunctions(defn.body)
+  def definedFunctions(expression: BeExpression): List[BeFunctionWithBody] = expression match
+    case defn: BeFunctionWithBody => defn :: definedFunctions(defn.body)
     case seq: BeSequence => seq.body.toList.flatMap(definedFunctions)
     case start: BeStartProgram => start.startSequence.toList.flatMap(_.body).flatMap(definedFunctions)
     case ifElse: BeIfElse => (ifElse.thenBody.body ++ ifElse.elseBody.body).toList.flatMap(definedFunctions)
@@ -334,7 +334,7 @@ object SnapControlFlow {
       case repeat: BeRepeatNr => all(repeat.body.body, walk(repeat.amount, seen))
       case forExpr: BeFor => all(forExpr.body.body, walk(forExpr.end, walk(forExpr.start, seen.note(variableName(forExpr.variable)))))
       case loop: BeForEach => all(loop.body.body, walk(loop.collection, seen.note(variableName(loop.variable))))
-      case defn: BeDefineFunction if includeFunctions || BeProgram.isUnusedCode(defn) => walk(defn.body, seen)
+      case defn: BeFunctionWithBody if includeFunctions || BeProgram.isUnusedCode(defn) => walk(defn.body, seen)
       case seq: BeSequence => all(seq.body, seen)
       case BeStartProgram(Some(seq)) => all(seq.body, seen)
       case _ => seen

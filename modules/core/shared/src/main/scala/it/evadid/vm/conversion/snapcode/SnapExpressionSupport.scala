@@ -9,7 +9,7 @@ import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.English
 import it.evadid.vm.naming.NamingStyle
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable}
+import it.evadid.vm.code.defining.{BeDefineFunction, BeFunctionWithBody, BeNamedFunction, BeDefineVariable}
 import it.evadid.vm.conversion.intrinsics.{SharedOperations, SourceForm}
 import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.BeProgram
@@ -64,7 +64,7 @@ object SnapExpressionSupport {
     * variables, which hold a value from the start.
     */
   def declaredInPlace(program: BeExpression): Seq[BeDefineVariable] =
-    program.subtree.collect { case function: BeDefineFunction if !BeProgram.isUnusedCode(function) => function }.toSeq
+    program.subtree.collect { case function: BeFunctionWithBody if !BeProgram.isUnusedCode(function) => function }.toSeq
       .flatMap(_.body.subtree.collect { case sequence: BeSequence => sequence.body.collect {
         case variable: BeDefineVariable if variable.initValue.isEmpty => variable
       }
@@ -75,7 +75,7 @@ object SnapExpressionSupport {
     * function's on the green flag). Uncalled code is a script of its own and the entry function's call has no block.
     */
   def holdsComments(statement: BeExpression, declaredInPlace: Seq[BeDefineVariable]): Boolean = statement match
-    case function: BeDefineFunction => !BeProgram.isUnusedCode(function)
+    case function: BeNamedFunction => !BeProgram.isUnusedCode(function)
     case other => isScriptStatement(other, declaredInPlace)
 
   /** The arity of each user function by its Python name, of overloads the largest: a call passes as many arguments as
@@ -168,7 +168,7 @@ object SnapExpressionSupport {
       case call: BeFunctionCall => SetFunctionality.isSetOperation(call.signature) ||
         DictFunctionality.isDictOperation(call.signature)
       case variable: BeDefineVariable => isSetOrDictionary(variable.variableType)
-      case function: BeDefineFunction => (function.signature.inputs ++ function.signature.output).exists(variable => isSetOrDictionary(variable.variableType))
+      case function: BeNamedFunction => (function.signature.inputs ++ function.signature.output).exists(variable => isSetOrDictionary(variable.variableType))
       case loop: BeForEach => isSetOrDictionary(loop.collection.staticInformationExpression.staticType)
       case _ => false
     }

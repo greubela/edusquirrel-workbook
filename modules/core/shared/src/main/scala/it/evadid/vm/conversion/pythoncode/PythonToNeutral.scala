@@ -168,6 +168,8 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], program: Progr
   /** Imports that only resolve annotations emitted by the Python printer. */
   private def isBridgeImport(statement: PythonStatement[Adjusted]): Boolean = statement match {
     case PythonImportFrom(_, "typing", names, false, _, _) => names.forall(name => Set("Any", "ClassVar")(name.split('.').last))
+    case PythonImportFrom(_, PythonUnsupported.abstractModule, names, false, _, _) =>
+      names.forall(Set(PythonUnsupported.abstractBase, PythonUnsupported.abstractDecorator))
     case PythonImportFrom(_, "datetime", Vector("date"), false, _, _) => true
     case PythonImportFrom(_, module, _, _, 0, _) if ownModules(module) => true
     case PythonImport(_, module, None, Vector()) if ownModules(module) => true
@@ -212,7 +214,7 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], program: Progr
       S.Handler(handler.exception.map(text).mkString, handler.name, block(handler.body)))))
     case definition: PythonFunctionDef[Adjusted] =>
       if names.insideFunction then Seq(unsupported(definition, UnsupportedReason.NestedFunctions))
-      // `@staticmethod` is a method's; outside a class it has no shared form (PythonUnsupported decides the others).
+      // `@staticmethod` and `@abstractmethod` are a method's; outside a class they have no shared form (PythonUnsupported decides the others).
       else if definition.decorators.nonEmpty then Seq(unsupported(definition, UnsupportedReason.FunctionDecorators))
       else {
         val parsedParameters = parameters(definition.parameters)
@@ -348,7 +350,8 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], program: Progr
         else if method.name == "__init__" then NeutralFunctionKind.Constructor else NeutralFunctionKind.Method
         val all = parameters(method.parameters)
         val explicit = if kind == NeutralFunctionKind.StaticMethod then all else all.tail
-        S.FunctionDef(method.name, explicit, method.returnType.map(parsedType), block(method.body)(using summon[ProgramNames].copy(insideFunction = true)), kind, Some(method.location))
+        S.FunctionDef(method.name, explicit, method.returnType.map(parsedType), block(method.body)(using summon[ProgramNames].copy(insideFunction = true)), kind, Some(method.location),
+          isAbstract = PythonUnsupported.isAbstract(method))
       }
       val instanceFields = methods.zip(parsedMethods).flatMap { (method, parsed) =>
         selfAssignments(method.body.statements).collect {
@@ -374,7 +377,8 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], program: Progr
         done :+ S.Field(name, field.typeHint.map(parsedType), value, isStatic = isStatic, origin = Some(field.location))
       }
       S.ClassDef(definition.name, defaults ++ instanceFields, parsedMethods, definition.span.relativeText(source(definition)),
-        origin = Some(definition.location), superclass = definition.bases.collectFirst { case PythonName(_, name) => name })
+        origin = Some(definition.location), superclass = definition.bases.collectFirst { case base@PythonName(_, name) if !PythonUnsupported.marksAbstract(base) => name },
+        abstraction = if definition.bases.exists(PythonUnsupported.marksAbstract) then S.Abstraction.Declared else S.Abstraction.Unsaid)
     }
   }
 

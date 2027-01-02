@@ -15,7 +15,7 @@ import it.evadid.vm.state.snap.SnapVocabulary
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.*
-import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable, BeDependency, BeFunctionSignature, BeIntrinsic, BeVisibility}
+import it.evadid.vm.code.defining.{BeFunctionWithBody, BeDefineVariable, BeDependency, BeFunctionSignature, BeIntrinsic, BeVisibility}
 import it.evadid.vm.code.errors.{BeSingleLineComment, ProgrammingConversionException}
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
@@ -74,7 +74,7 @@ object BeToSnap {
   }).map(_._1).toSet
 
   /** A custom block's own variables: script variables and counters, not its inputs or the project's variables. */
-  private def blockLocals(definition: BeDefineFunction, sceneVariables: Seq[String]): Seq[String] = {
+  private def blockLocals(definition: BeFunctionWithBody, sceneVariables: Seq[String]): Seq[String] = {
     val bound = sceneVariables ++ definition.signature.inputs.map(SnapControlFlow.variableName)
     SnapControlFlow.declaredVariables(definition.body, includeFunctions = false).map(_._1).filterNot(bound.contains)
   }
@@ -198,9 +198,9 @@ object BeToSnap {
     }._1.reverse
 
   /** The comments before each function definition in `expression`, which Snap shows on its block definition. */
-  private def definitionComments(expression: BeExpression)(using RenderContext): Map[BeDefineFunction, Vector[String]] =
+  private def definitionComments(expression: BeExpression)(using RenderContext): Map[BeFunctionWithBody, Vector[String]] =
     expression.subtree.collect { case sequence: BeSequence => commented(sequence.body.toList) }.flatten
-      .collect { case Commented(comments, function: BeDefineFunction) if comments.nonEmpty => function -> comments }.toMap
+      .collect { case Commented(comments, function: BeFunctionWithBody) if comments.nonEmpty => function -> comments }.toMap
 
   /** The comments before the entry function, which Snap shows on the green flag's hat as its script stands for that
     * function, and `program` without them (lowering it removes the function they precede).
@@ -225,7 +225,7 @@ object BeToSnap {
       case other => List(other)
     }
     val all = commented(body.toList)
-    val detached = all.collect { case Commented(_, function: BeDefineFunction) if BeProgram.isUnusedCode(function) => commented(function.body.body.toList) }
+    val detached = all.collect { case Commented(_, function: BeFunctionWithBody) if BeProgram.isUnusedCode(function) => commented(function.body.body.toList) }
       .filter(_.nonEmpty)
     val statements = all.filter(line => SnapExpressionSupport.isScriptStatement(line.statement, context.declaredInPlace))
     val start = Commented(entryComments, createReceiveGoCall())
@@ -304,7 +304,7 @@ object BeToSnap {
     * has to become a top-level `<block-definition>`; otherwise its calls would load
     * as `Undefined!`.
     */
-  def collectFunctionDefs(expression: BeExpression): List[BeDefineFunction] =
+  def collectFunctionDefs(expression: BeExpression): List[BeFunctionWithBody] =
     SnapControlFlow.definedFunctions(expression).filterNot(BeProgram.isUnusedCode)
 
   /** `<palette>` must list every category the definitions use, or `loadCustomBlocks` downgrades them to `other` and
@@ -320,10 +320,10 @@ object BeToSnap {
   private val DefaultPaletteColor = "243,118,29,1"
 
   private def renderBlockDefinitions(
-      functionDefs: List[BeDefineFunction],
+      functionDefs: List[BeFunctionWithBody],
       plans: CustomBlockPlans,
       sceneVariables: Set[String],
-      comments: Map[BeDefineFunction, Vector[String]]
+      comments: Map[BeFunctionWithBody, Vector[String]]
   )(using context: RenderContext): Nodes =
     functionDefs
       .flatMap(defn => plans.get(FunctionNames.defined(defn), defn.signature.inputs.size).map(defn -> _))

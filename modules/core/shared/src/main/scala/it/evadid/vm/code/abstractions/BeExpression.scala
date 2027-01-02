@@ -1,7 +1,7 @@
 package it.evadid.vm.code.abstractions
 
 import it.evadid.vm.code.controlStructures.*
-import it.evadid.vm.code.defining.{BeDefineAttribute, BeDefineClass, BeDefineFunction, BeDefineVariable, BeDependency, BeUnknownDependency, LibraryFile}
+import it.evadid.vm.code.defining.{BeDefineAttribute, BeDefineClass, BeDefineVariable, BeDependency, BeFunctionWithBody, BeFunctionWithoutBody, BeNamedFunction, BeUnknownDependency, LibraryFile}
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment}
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram, BeThrow}
 import it.evadid.vm.code.tree.*
@@ -35,7 +35,11 @@ object BeExpression {
     if children.isEmpty then expression else expression.structureInfo.withReplacedChildren(children)
   }
 
-  private[vm] given ReadWriter[BeDefineFunction] = macroRW
+  private[vm] given functionWithBody: ReadWriter[BeFunctionWithBody] = macroRW
+
+  private[vm] given functionWithoutBody: ReadWriter[BeFunctionWithoutBody] = macroRW
+
+  private[vm] given namedFunction: ReadWriter[BeNamedFunction] = macroRW
 
   private[vm] given ReadWriter[BeDefineClass] = macroRW
 
@@ -92,7 +96,7 @@ object BeExpression {
     taggedExpressionRW[BeUseValue]("BeUseValue"),
     taggedExpressionRW[BeDefineVariable]("BeDefineVariable"),
     taggedExpressionRW[BeDefineAttribute]("BeDefineAttribute"),
-    taggedExpressionRW[BeDefineFunction]("BeDefineFunction"),
+    namedFunction,
     taggedExpressionRW[BeDefineClass]("BeDefineClass"),
     taggedExpressionRW[BeDependency]("BeDependency"),
     taggedExpressionRW[BeUnknownDependency]("BeUnknownDependency"),

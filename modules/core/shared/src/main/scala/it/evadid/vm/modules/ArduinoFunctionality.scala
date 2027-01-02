@@ -69,7 +69,7 @@ object ArduinoFunctionality {
       val kind = BeFunctionKind.StaticMethod(BeReference.OfClass(name), BeEntityName.fromLiteral(operation.name))
       if operation.isConstant then Seq(BeFunctionSignature(kind, Nil, Some(BeDefineVariable(BeEntityName.fromLiteral("result"), BeDataType.Int)), Some(BeIntrinsic.Arduino)))
       else file.signatures(operation.name, kind, BeIntrinsic.Arduino)
-    }.map(_.defined()).toList)
+    }.map(_.withoutBody).toList)
   }
 
   /** The library's method for `operation`. */

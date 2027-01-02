@@ -123,13 +123,23 @@ private[conversion] object NeutralStatement {
     case _: Global | Pass => None
   }
 
+  /** What the source of a class says about its objects. */
+  enum Abstraction {
+    /** None can be made: Java's `abstract`, Python's `ABC` among the class's own bases. */
+    case Declared
+    /** They can be made, so every method has code. */
+    case Concrete
+    /** Nothing: a Python class deriving from an abstract one is abstract as long as a method has no code. */
+    case Unsaid
+  }
+
   /** A class, deriving from the class `superclass` if it has one. `source` is retained so that unsupported classes can be
     * reported with their text; `origin` is the definition's span
     * in a text, where reading knows one (Snap's classes have none).
     */
   final case class ClassDef(name: String, fields: Seq[Field], methods: Seq[FunctionDef], source: String,
-      visibility: BeVisibility = BeVisibility.Package, origin: Option[CodeLocation] = None, superclass: Option[String] = None)
-    extends NeutralStatement
+      visibility: BeVisibility = BeVisibility.Package, origin: Option[CodeLocation] = None, superclass: Option[String] = None,
+      abstraction: Abstraction = Abstraction.Concrete) extends NeutralStatement
 
   /** A class attribute. A class-level default has `initial`; an instance field assigned in a method
     * keeps that `assigned` value with the method's parameters, which only determine the field type.
@@ -139,11 +149,11 @@ private[conversion] object NeutralStatement {
       visibility: BeVisibility = BeVisibility.Public, origin: Option[CodeLocation] = None)
 
   /** `visibility` applies to methods and constructors; `marksOverriding` tells that the source says the method overrides one
-    * (Java's `@Override`).
+    * (Java's `@Override`); an `isAbstract` one has no code, and so an empty `body`.
     */
   final case class FunctionDef(name: String, parameters: Seq[NeutralParameter], returnType: Option[NeutralType],
       body: Seq[NeutralStatement], kind: NeutralFunctionKind, origin: Option[CodeLocation] = None,
-      visibility: BeVisibility = BeVisibility.Public, marksOverriding: Boolean = false) extends NeutralStatement
+      visibility: BeVisibility = BeVisibility.Public, marksOverriding: Boolean = false, isAbstract: Boolean = false) extends NeutralStatement
 
   /** Python `global a, b`: the enclosing function assigns these module variables. */
   final case class Global(names: Seq[String]) extends NeutralStatement

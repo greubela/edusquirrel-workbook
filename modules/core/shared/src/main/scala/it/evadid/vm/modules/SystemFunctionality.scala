@@ -44,7 +44,7 @@ object SystemFunctionality {
     val value = BeDefineVariable(BeEntityName.fromLiteral("value"), BeDataType.AnyType)
     val name = BeEntityName.fromLiteral("SystemFunctionality")
     BeDefineClass(name, methods = outputs.map(output => BeFunctionSignature(
-      BeFunctionKind.StaticMethod(BeReference.OfClass(name), BeEntityName.fromLiteral(output.method)), List(value), None, Some(output.intrinsic)).defined()).toList)
+      BeFunctionKind.StaticMethod(BeReference.OfClass(name), BeEntityName.fromLiteral(output.method)), List(value), None, Some(output.intrinsic)).withoutBody).toList)
   }
 
   def function(intrinsic: BeIntrinsic, arity: Int): BeFunctionSignature =

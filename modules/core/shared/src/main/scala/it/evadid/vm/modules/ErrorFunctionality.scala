@@ -47,5 +47,5 @@ object ErrorFunctionality {
 
   /** The built-in classes, one per kind. */
   lazy val classes: Seq[BeDefineClass] = ErrorKind.values.toSeq.map(kind => BeDefineClass(kind.className, kind.broader.map(reference),
-    constructor = Some(constructor(kind).defined()), methods = if kind == ErrorKind.General then List(message.defined()) else Nil))
+    constructor = Some(constructor(kind).defined()), methods = if kind == ErrorKind.General then List(message.withoutBody) else Nil))
 }

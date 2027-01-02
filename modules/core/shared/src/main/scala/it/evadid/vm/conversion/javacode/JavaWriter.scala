@@ -20,7 +20,8 @@ private[conversion] sealed abstract class JavaKindWriter(override val kind: Sour
   override protected def writePrepared(program: ProgrammingStateBeExpression, humanLanguage: HumanLanguage, unusedCodeApart: Boolean): StepResult[WrittenProgram] = {
     val (imports, parts, reported) = BeToJava.program(program.expression, humanLanguage, kind, unusedCodeApart)
     StepResult.Succeeded(WrittenProgram(kind, imports, parts),
-      reported ++ JavaWritingPatterns.NamesKeptApart.messages(program.expression, JavaNames(humanLanguage).styled))
+      reported ++ JavaWritingPatterns.NamesKeptApart.messages(program.expression, JavaNames(humanLanguage).styled) ++
+        JavaObjectText.written(program.expression))
   }
 
   override def module(written: WrittenProgram, parts: Vector[WrittenPart]): String = JavaWriter.module(written.imports, parts)

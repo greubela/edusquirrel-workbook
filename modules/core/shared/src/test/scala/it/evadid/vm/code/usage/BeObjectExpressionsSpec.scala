@@ -114,7 +114,7 @@ class BeObjectExpressionsSpec extends FunSuite {
     assertEquals(invoke.signature.reference, owner.methods.head.signature.reference)
     assertEquals(construct.signature.reference, owner.constructor.get.signature.reference)
     assertNotEquals(getter.reference, factory.reference)
-    assertEquals(program.subtree.count(_.isInstanceOf[BeDefineFunction]), 3)
+    assertEquals(program.subtree.count(_.isInstanceOf[BeNamedFunction]), 3)
   }
 
   test("the drawing simulator reports unsupported object execution") {

@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.arduinocode
 
 import it.evadid.vm.code.defining.{
-  BeAttributeSignature, BeDefineClass, BeDefineFunction, BeDefineVariable, BeDependency, BeFunctionKind,
+  BeAttributeSignature, BeDefineClass, BeDefineFunction, BeFunctionWithBody, BeDefineVariable, BeDependency, BeFunctionKind,
   BeFunctionSignature, BeIntrinsic
 }
 import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, HumanLanguage}
@@ -86,7 +86,7 @@ private[vm] object BeToArduino {
     def sketch(whole: BeStartProgram): String = {
       val (program, entryBody) = EntryFunction.split(whole)
       val layout = ModuleLayout.of(program)
-      val ownFunctions = layout.module.collect { case definition: BeDefineFunction => functionName(definition.signature) }.toSet
+      val ownFunctions = layout.module.collect { case definition: BeFunctionWithBody => functionName(definition.signature) }.toSet
 
       // The calls of the program's own `setup` and `loop` that end it (its module code or its entry function's body)
       // are its start.
@@ -158,7 +158,7 @@ private[vm] object BeToArduino {
       case _: BeThrow => noForm("throw")
       case _: BeTry => noForm("try")
       case _: BeDependency => ""
-      case function: BeDefineFunction => this.function(function, scope)
+      case function: BeFunctionWithBody => this.function(function, scope)
       case owner: BeDefineClass =>
         if ArduinoUnsupported.structsSupported then struct(owner)
         else throw ProgrammingConversionException.unsupported(UnsupportedReason.ArduinoStructs)
@@ -285,7 +285,7 @@ private[vm] object BeToArduino {
       case _ => false
     }
 
-    private def function(function: BeDefineFunction, scope: Scope): String = {
+    private def function(function: BeFunctionWithBody, scope: Scope): String = {
       val signature = function.signature
       if signature.owner.nonEmpty then noForm("a method")
       val result = signature.resultType
@@ -400,7 +400,7 @@ private[vm] object BeToArduino {
       case (BeIntrinsic.ToNumber, Seq(argument)) if !isText(argument) => s"(double) ${operand(argument, scope)}"
       case (BeIntrinsic.ToBoolean, Seq(argument)) if !isText(argument) => s"(bool) ${operand(argument, scope)}"
       case _ => SharedOperations.of(call).flatMap(_.written(ArduinoC)).flatMap(forms(_, (call.receiver.toSeq ++ TextIntrinsics.writtenArguments(call)).map(operand =>
-        new FormWriter.Written(value(operand, scope), this.operand(operand, scope), operandOf(_, _, operand, scope)))))
+          new FormWriter.Written(value(operand, scope), this.operand(operand, scope), operandOf(_, _, operand, scope)))))
         .getOrElse(noForm(intrinsic match {
           case BeIntrinsic.Turtle | BeIntrinsic.Robot | BeIntrinsic.FetchText | BeIntrinsic.ReadLine => call.signature.universalName
           case _ if ListFunctionality.isListOperation(call.signature) => "this list operation"

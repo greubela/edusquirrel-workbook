@@ -4,7 +4,7 @@ import it.evadid.vm.diagnostics.CodeLocation
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.conversion.intrinsics.OperatorIntrinsics
-import it.evadid.vm.conversion.layer.{PatternId, Messages}
+import it.evadid.vm.conversion.layer.{GenericAstElement, Lineage, Messages, Origin, PatternId}
 import it.evadid.vm.conversion.layer.Program
 import it.evadid.vm.conversion.layer.SameTypePattern
 import it.evadid.vm.conversion.layer.Phase.{Adjusted, Normalized}
@@ -149,6 +149,77 @@ private[conversion] object RedundantParenthesesLeftOut extends JavaTreePattern("
 private[conversion] object ThrowsClausesLeftOut extends JavaTreePattern("java-throws-clauses-left-out", relevant = true) {
   override protected def rewrite(program: Program[JavaCompilationUnit[Normalized]]): PartialFunction[JavaAstElement[Normalized], JavaAstElement[Normalized]] = {
     case method: JavaMethodDef[Normalized] if method.throws.nonEmpty => method.copy(throws = Vector.empty)
+  }
+}
+
+/** Java lets the whole outermost class use the private members of the classes in it. The shared tree holds classes side by
+  * side, so those the other code of the outermost class uses are written without `private`; one a deriving class there
+  * declares too stays private, as that class would override it. The members of a class with a program start become global
+  * code ([[MoveMainMethodsToGlobalCode]]), which has no private ones. Relevant: written back without `private`.
+  */
+private[conversion] object PrivateMembersOfNestedClassesOpened extends JavaTreePattern("java-private-members-of-nested-classes-opened", relevant = true) {
+  private type Owner = JavaClassDef[Normalized]
+
+  private def nested(owner: Owner): Vector[Owner] = owner.members.collect { case inner: JavaClassDef[Normalized] => inner }.flatMap(inner => inner +: nested(inner))
+
+  /** The code of `owner` without the classes in it. */
+  private def own(owner: Owner): Vector[GenericAstElement] = owner.members.filterNot(_.isInstanceOf[JavaClassDef[?]]).flatMap(_.subtree)
+
+  private def nameOf(member: JavaAstElement[Normalized]): Option[String] = member match {
+    case field: JavaVariableDeclaration[Normalized] => Some(field.name)
+    case method: JavaMethodDef[Normalized] => Some(method.name)
+    case _ => None
+  }
+
+  private def modifiersOf(member: JavaAstElement[Normalized]): Vector[JavaModifier] = member match {
+    case field: JavaVariableDeclaration[Normalized] => field.modifiers
+    case method: JavaMethodDef[Normalized] => method.modifiers
+    case _ => Vector.empty
+  }
+
+  /** Whether the code of the class `user` uses `member` of `owner`, as far as its name tells. */
+  private def uses(user: Owner, owner: Owner, member: JavaAstElement[Normalized]): Boolean = {
+    def elsewhere(receiver: JavaExpression[?]) = !receiver.isInstanceOf[JavaThis[?]]
+
+    member match {
+      case constructor: JavaMethodDef[Normalized] if constructor.isConstructor => user.superclass.contains(owner.name) || own(user).exists {
+        case JavaNew(_, JavaType.Named(owner.name), _, _) => true
+        case _ => false
+      }
+      case method: JavaMethodDef[Normalized] => own(user).exists {
+        case JavaMethodCall(_, Some(receiver), method.name, _, _, _) => elsewhere(receiver)
+        case _ => false
+      }
+      case field: JavaVariableDeclaration[Normalized] => own(user).exists {
+        case JavaFieldAccess(_, receiver, field.name) => elsewhere(receiver)
+        case _ => false
+      }
+      case _ => false
+    }
+  }
+
+  /** The members opened in the outermost class `outermost`, by where they stand. */
+  private def opened(outermost: Owner): Vector[Origin] = {
+    val classes = outermost +: nested(outermost)
+    val byName = classes.map(owner => owner.name -> owner).toMap
+    for {
+      owner <- classes if !owner.members.exists { case method: JavaMethodDef[?] => MoveMainMethodsToGlobalCode.isEntryPoint(method); case _ => false }
+      others = classes.filterNot(_ eq owner)
+      deriving = others.filter(other => Lineage.of(other, _.name, _.superclass.flatMap(byName.get).toSeq).contains(owner))
+      member <- owner.members if modifiersOf(member).contains(JavaModifier.Private)
+      if others.exists(uses(_, owner, member)) && !deriving.exists(_.members.exists(nameOf(_) == nameOf(member)))
+    } yield member.origin
+  }
+
+  override protected def rewrite(program: Program[JavaCompilationUnit[Normalized]]): PartialFunction[JavaAstElement[Normalized], JavaAstElement[Normalized]] = {
+    val found = program.classDefinitions.flatMap(_.statements).collect { case owner: JavaClassDef[Normalized] => opened(owner) }.flatten.toSet
+
+    def withoutPrivate(modifiers: Vector[JavaModifier]) = modifiers.filterNot(_ == JavaModifier.Private)
+
+    {
+      case field: JavaVariableDeclaration[Normalized] if found(field.origin) => field.copy(modifiers = withoutPrivate(field.modifiers))
+      case method: JavaMethodDef[Normalized] if found(method.origin) => method.copy(modifiers = withoutPrivate(method.modifiers))
+    }
   }
 }
 

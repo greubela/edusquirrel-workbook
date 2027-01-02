@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion
 
-import it.evadid.vm.code.defining.BeDefineFunction
+import it.evadid.vm.code.defining.BeNamedFunction
 import it.evadid.vm.execution.StaticRuns.*
 
 import it.evadid.vm.diagnostics.{CodeLocation, DiagnosticKind, UnsupportedReason}
@@ -113,7 +113,7 @@ class PipelinesSpec extends FunSuite {
 
   test("each language's part of a program is bound as it is alone: Java's methods before the fields calling them, Python's empty entry function left out") {
     import it.evadid.vm.conversion.project.*
-    import it.evadid.vm.code.defining.BeDefineFunction
+    import it.evadid.vm.code.defining.BeNamedFunction
     import it.evadid.vm.code.others.BeStartProgram
     val java = "class Main {\n    static double seed = 10.0;\n    static double first = nextLength();\n" +
       "    static double nextLength() { seed += 15.0; return seed; }\n" +
@@ -126,7 +126,7 @@ class PipelinesSpec extends FunSuite {
       KnownDependencies.libraries).get).orThrow
 
     def functions(found: ReadProgram) = found.program.expression match {
-      case BeStartProgram(sequence) => sequence.toList.flatMap(_.body).collect { case definition: BeDefineFunction => definition.signature.name }
+      case BeStartProgram(sequence) => sequence.toList.flatMap(_.body).collect { case definition: BeNamedFunction => definition.signature.name }
       case _ => Nil
     }
 

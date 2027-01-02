@@ -305,7 +305,9 @@ private[conversion] object Pipelines {
       }
       StepResult.Succeeded(ReadProgram(ProgrammingStateBeExpression.of(program.program, dependencies), Vector.empty,
         program.sourceOrigins, program.sourceFunctions, KnownDependencies.calledIn(program.program).toSet ++ program.missingLibraries),
-        program.patternReports ++ program.differenceReports ++ program.undefinedFunctions.filterNot(_ => incomplete).map(name => Diagnostic.notice(Messages("UndefinedCall", Messages.code(name)))))
+        program.patternReports ++ program.differenceReports ++
+          parts.map(_._1).distinct.flatMap(_.boundDifferences(program.sourceOrigins)) ++
+          program.undefinedFunctions.filterNot(_ => incomplete).map(name => Diagnostic.notice(Messages("UndefinedCall", Messages.code(name)))))
   })
 
   /** Layer 5 of a program at the language-independent layer, the one route after the merge ([[rawToBe]]) and after

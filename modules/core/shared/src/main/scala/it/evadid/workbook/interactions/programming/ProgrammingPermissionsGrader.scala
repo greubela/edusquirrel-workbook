@@ -1,6 +1,6 @@
 package it.evadid.workbook.interactions.programming
 
-import it.evadid.vm.code.defining.{BeDefineAttribute, BeDefineClass, BeDefineFunction, BeDefineVariable, BeIntrinsic}
+import it.evadid.vm.code.defining.{BeDefineAttribute, BeDefineClass, BeNamedFunction, BeDefineVariable, BeIntrinsic}
 import it.evadid.core.datastructures.language.LanguageMapContentId
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression
@@ -77,7 +77,7 @@ final case class ProgrammingPermissionsGrader(
       case _: BeFor => forbidden(ProgramStructure.ForLoop)
       case _: BeForEach => forbidden(ProgramStructure.ForEachLoop)
       case _: BeDefineVariable | _: BeDefineAttribute | _: BeAssignVariable => forbidden(ProgramStructure.Variables)
-      case function: BeDefineFunction if !entry.contains(function) && !BeProgram.isUnusedCode(function) =>
+      case function: BeNamedFunction if !entry.contains(function) && !BeProgram.isUnusedCode(function) =>
         forbidden(ProgramStructure.Functions)
       case _: BeDefineClass => forbidden(ProgramStructure.Classes)
       case _: BeReturn => forbidden(ProgramStructure.Return)

@@ -7,13 +7,13 @@ import it.evadid.vm.conversion.intrinsics.{CoreLibrary, SharedOperations, Source
 import it.evadid.vm.types.BeDataType.AnyType
 
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable, BeDependency, BeFunctionKind, BeFunctionSignature}
+import it.evadid.vm.code.defining.{BeDefineClass, BeNamedFunction, BeDefineVariable, BeDependency, BeFunctionKind, BeFunctionSignature, BeReference, BeVisibility}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.modules.{ErrorFunctionality, SystemFunctionality}
-import it.evadid.vm.conversion.layer.{BehaviorDifference, PatternInfo, SourceIdentity}
+import it.evadid.vm.conversion.layer.{BehaviorDifference, Lineage, PatternInfo, SourceIdentity}
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.vm.types.{AssigningNotPossible, AssigningPossibleWithImplicitCast, AssigningPossibleWithSameType, BeDataType}
-import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported}
+import it.evadid.vm.code.errors.BeSourcePlaceholder
 
 private[conversion] object SymbolTable {
   sealed trait KnownStructure {
@@ -107,7 +107,8 @@ private[conversion] object SymbolTable {
     * @param definedVariables      every variable defined so far, in order, including those of closed scopes
     * @param definedFunctions      every registered function and operator, in order
     * @param definedClasses        every class, replaced in place when it is registered again
-    * @param currentClass          the class whose method body is read, for `self`/`this`
+    * @param currentClass          the class whose code is read, which may use its private members
+    * @param hasInstance           whether that code runs on an object of the class (`self`/`this`), as static code does not
     * @param dependencies          the libraries the program depends on, which its library calls bind to; a call of
     *                              another library binds like undefined code ([[ParsedSources.missingLibraries]])
     * @param sources               where built definitions and placeholders came from in the source
@@ -124,6 +125,7 @@ private[conversion] object SymbolTable {
       definedFunctions: List[BeFunctionSignature],
       definedClasses: List[BeDefineClass],
       currentClass: Option[BeDefineClass],
+      hasInstance: Boolean,
       dependencies: Set[BeDependency],
       sources: ParsedSources,
       readsSnap: Boolean = false,
@@ -133,8 +135,15 @@ private[conversion] object SymbolTable {
     /** A fresh context on what this one knows so far, with the same declared names, dependencies and recorded
       * sources, e.g. for a class or method body.
       */
-    def child(currentClass: Option[BeDefineClass] = None): ParseContext =
-      ParseContext.initial(structures, dependencies, declaredCallableNames, currentClass, sources, readsSnap).copy(overloaded = overloaded)
+    def child(currentClass: Option[BeDefineClass] = None, hasInstance: Boolean = false): ParseContext =
+      ParseContext.initial(structures, dependencies, declaredCallableNames, currentClass, hasInstance, sources, readsSnap).copy(overloaded = overloaded)
+
+    /** The class of `self`/`this` where the read code has one. */
+    def instanceClass: Option[BeDefineClass] = currentClass.filter(_ => hasInstance)
+
+    /** Whether the read code may use a member of `visibility` the class `owner` declares ([[Lineage.mayUse]]). */
+    def mayUse(visibility: BeVisibility, owner: BeReference.OfClass): Boolean =
+      Lineage.mayUse(visibility, owner, currentClass.map(_.reference))
 
     def withSources(update: ParsedSources => ParsedSources): ParseContext = copy(sources = update(sources))
 
@@ -349,7 +358,7 @@ private[conversion] object SymbolTable {
 
     /** A context that knows `known`; known operators also answer calls by their symbol. */
     def initial(known: CurrentlyKnownStructures, dependencies: Set[BeDependency], declaredNames: Set[String] = Set.empty,
-        currentClass: Option[BeDefineClass] = None, sources: ParsedSources = ParsedSources.empty, readsSnap: Boolean = false): ParseContext = {
+        currentClass: Option[BeDefineClass] = None, hasInstance: Boolean = false, sources: ParsedSources = ParsedSources.empty, readsSnap: Boolean = false): ParseContext = {
       val operators = known.operators.toList.flatMap { case ((symbol, _), functions) => functions.map(symbol -> _) }
       val functions = operators.map(_._2) ++ known.functions.values
       ParseContext(
@@ -364,6 +373,7 @@ private[conversion] object SymbolTable {
           if defined.exists(_ eq function) then defined else defined :+ function),
         definedClasses = known.classes.values.toList,
         currentClass = currentClass,
+        hasInstance = hasInstance,
         dependencies = dependencies,
         sources = sources,
         readsSnap = readsSnap,
@@ -378,25 +388,22 @@ private[conversion] object SymbolTable {
     * the patterns binding applied, at the statements they changed (`pending` until that statement is built; those never
     * located stay there), and the behavior differences it found, likewise at their statements (`pendingDifferences`).
     */
-  final case class ParsedSources(functions: Map[CodeLocation, BeDefineFunction], origins: Map[SourceIdentity[BeExpression], CodeLocation],
+  final case class ParsedSources(functions: Map[CodeLocation, BeNamedFunction], origins: Map[SourceIdentity[BeExpression], CodeLocation],
       missingLibraries: Set[BeDependency] = Set.empty, undefinedFunctions: Vector[String] = Vector.empty,
       applied: Vector[(PatternInfo, CodeLocation)] = Vector.empty, pending: Vector[PatternInfo] = Vector.empty,
       differences: Vector[(BehaviorDifference, CodeLocation)] = Vector.empty, pendingDifferences: Vector[BehaviorDifference] = Vector.empty) {
-    def function(origin: CodeLocation, function: BeDefineFunction): ParsedSources = copy(functions = functions.updated(origin, function))
+    def function(origin: CodeLocation, function: BeNamedFunction): ParsedSources = copy(functions = functions.updated(origin, function))
 
     def origin(value: BeExpression, origin: CodeLocation): ParsedSources = copy(origins = origins.updated(SourceIdentity(value), origin))
 
-    /** `value` built from the statement at `origin`, unless it has an origin already or is a placeholder, whose own span
-      * locates it where reading knows one (a placeholder the statement is need not be another warning).
+    /** `value` built from the statement at `origin`, and the placeholders in it, each unless it has an origin of its own: a
+      * message always has a place.
       */
     def statement(value: BeExpression, origin: CodeLocation): ParsedSources = {
       val located = copy(applied = applied ++ pending.map(_ -> origin), pending = Vector.empty,
         differences = differences ++ pendingDifferences.map(_ -> origin), pendingDifferences = Vector.empty)
-      value match {
-        case _: BeExpressionUnsupported | _: BeExpressionUnparsable => located
-        case _ if origins.contains(SourceIdentity(value)) => located
-        case _ => located.origin(value, origin)
-      }
+      val placeholders = value.subtree.filter(_.isInstanceOf[BeSourcePlaceholder])
+      (value +: placeholders).filterNot(part => origins.contains(SourceIdentity(part))).foldLeft(located)(_.origin(_, origin))
     }
 
     /** `pattern` applied, located at the statement it changed once that has been built ([[statement]]). */

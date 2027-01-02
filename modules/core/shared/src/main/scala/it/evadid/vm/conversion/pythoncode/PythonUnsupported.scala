@@ -18,6 +18,11 @@ import it.evadid.vm.naming.SourceNames
   * what its operands are known to be (a range's step), and a loop over a counter the body assigns.
   */
 private[conversion] object PythonUnsupported {
+  /** Python's module for abstract classes, its class that marks one and its decorator that marks a method without code. */
+  val abstractModule: String = "abc"
+  val abstractBase: String = "ABC"
+  val abstractDecorator: String = "abstractmethod"
+
   private val yieldReason = Reason.Construct("yield")
 
   /** A target the shared tree assigns: a name, a dotted name (`self.size`) or one entry of either (`items[0]`), also
@@ -86,7 +91,8 @@ private[conversion] object PythonUnsupported {
     case definition: PythonFunctionDef[Normalized] => function(definition)
     case definition: PythonClassDef[Normalized] =>
       Option.when(definition.decorators.nonEmpty)(Reason.ClassDecorators)
-        .orElse(Option.when(definition.bases.size > 1 || !definition.bases.forall(_.isInstanceOf[PythonName[?]]))(Reason.OneSuperclass))
+        .orElse(Option.when(definition.bases.filterNot(marksAbstract).size > 1 ||
+          definition.bases.dropRight(1).exists(marksAbstract) || !definition.bases.forall(_.isInstanceOf[PythonName[?]]))(Reason.OneSuperclass))
         .orElse(classShape(definition))
     case _ => None
   }
@@ -118,12 +124,31 @@ private[conversion] object PythonUnsupported {
       })(Reason.PythonClassBody))
   }
 
-  /** Why a function or method has no shared form. Decorators other than `@staticmethod` and `async` have none; Java and
+  /** Whether the base `base` of a class marks it as abstract (`ABC`), which Python wants last. */
+  def marksAbstract(base: PythonExpression[?]): Boolean = base match {
+    case PythonName(_, name) => name == abstractBase
+    case _ => false
+  }
+
+  def isAbstract(method: PythonFunctionDef[?]): Boolean = method.decorators.contains(abstractDecorator)
+
+  /** Why an abstract method has no shared form: none has code (a `...` or text in its place is none), and a subclass
+    * overrides it.
+    */
+  private def abstractMethod(method: PythonFunctionDef[Normalized]): Option[Reason] =
+    Option.when(method.body.statements.exists {
+        case _: PythonPass[?] | _: PythonComment[?] | PythonExpressionStatement(_, _: PythonLiteral[?]) => false
+        case _ => true
+      })(Reason.AbstractMethodWithBody(method.name))
+      .orElse(Option.when(method.name == "__init__" || method.decorators.contains("staticmethod"))(Reason.AbstractNotOverridable(method.name)))
+
+  /** Why a function or method has no shared form. Decorators other than `@staticmethod` and `@abstractmethod` and `async` have none; Java and
     * Snap have no default parameter values, so dropping them would change calls that omit them.
     */
   private def function(definition: PythonFunctionDef[Normalized]): Option[Reason] =
     Option.when(definition.decorators.exists(decorator => !decorator.forall(char => char.isLetterOrDigit || char == '_')))(Reason.DecoratorArguments)
-      .orElse(Option.when(definition.decorators.exists(_ != "staticmethod") || definition.isAsync)(Reason.FunctionDecorators))
+      .orElse(Option.when(definition.decorators.exists(!Set("staticmethod", abstractDecorator)(_)) || definition.isAsync)(Reason.FunctionDecorators))
+      .orElse(Option.when(isAbstract(definition))(abstractMethod(definition)).flatten)
       .orElse(Option.when(definition.parameters.exists(_.kind != PythonParameterKind.Plain))(Reason.SpecialParameters))
       .orElse(Option.when(!(definition.parameters.flatMap(_.typeHint) ++ definition.returnType).forall(readableHint))(Reason.TypeHints))
       .orElse(Option.when(definition.parameters.exists(_.default.nonEmpty))(Reason.DefaultParameters(definition.name)))

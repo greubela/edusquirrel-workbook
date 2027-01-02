@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.binding
 
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.defining.{BeDefineFunction, BeDefineVariable}
+import it.evadid.vm.code.defining.{BeNamedFunction, BeDefineVariable}
 import it.evadid.vm.code.usage.{BeFunctionCall}
 
 /** Java's part of binding ([[ParsedProgramBuilder.arranged]]): the neutral program of
@@ -14,7 +14,7 @@ private[conversion] object JavaToExpression {
     * all static methods already in scope, so the methods come before the first field whose initializer calls one.
     */
   def arranged(statements: List[BeExpression]): List[BeExpression] = {
-    val methods = statements.collect { case definition: BeDefineFunction => definition.signature.reference }.toSet
+    val methods = statements.collect { case definition: BeNamedFunction => definition.signature.reference }.toSet
     val (beforeInitializer, fromInitializer) = statements.span {
       case BeDefineVariable(_, _, Some(value)) => !value.subtree.exists {
         case call: BeFunctionCall => methods(call.signature.reference)
@@ -22,7 +22,7 @@ private[conversion] object JavaToExpression {
       }
       case _ => true
     }
-    val (functions, rest) = fromInitializer.partition(_.isInstanceOf[BeDefineFunction])
+    val (functions, rest) = fromInitializer.partition(_.isInstanceOf[BeNamedFunction])
     beforeInitializer ++ functions ++ rest
   }
 }

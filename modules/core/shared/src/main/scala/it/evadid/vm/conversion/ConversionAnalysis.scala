@@ -39,7 +39,9 @@ enum Consequence derives ReadWriter {
   @key("blocked") case Blocked(errors: Vector[Diagnostic])
   /** The action changes nothing relevant: no relevant pattern applies and the target holds everything. */
   @key("unchanged") case Unchanged
-  /** The action succeeds with `changes`: the relevant patterns reading applies, then what writing the target loses. */
+  /** The action succeeds with `changes`: the relevant patterns reading applies and the behavior differences that are not
+    * silent, then what writing the target loses.
+    */
   @key("changes") case Changes(changes: Vector[ConversionChange])
 }
 
@@ -57,9 +59,10 @@ final case class IntrinsicLine(location: CodeLocation, path: Option[StructurePat
   * and hold back from automatic commits comes from here. `intrinsics` are what reading maps to shared built-ins, per
   * line: information, no change. `normalization` is what reading and writing the program again in its own language
   * changes, where it was asked for and changes something ([[Normalization]]). `differences` are where the shared tree
-  * computes the program otherwise than its language ([[BehaviorDifference]], silent ones included: their kind says which),
-  * no change either; editors warn of them. `unreadable` are the program's syntax errors
-  * ([[ProgrammingStateConverter.unreadable]]), which keep it from being downloaded in its own language. The worker computes it for the page.
+  * computes the program otherwise than its language ([[BehaviorDifference]], silent ones included: their kind says which);
+  * editors warn of them, and those not silent are what converting changes ([[DiagnosticKind.changesConverted]]). `unreadable`
+  * are the program's syntax errors ([[ProgrammingStateConverter.unreadable]]), which keep it from being downloaded in its
+  * own language. The worker computes it for the page.
   */
 final case class ConversionAnalysis(reading: Vector[ConversionChange], targets: Map[ProgrammingLanguage, Consequence],
     intrinsics: Vector[IntrinsicLine] = Vector.empty, normalization: Option[Normalization] = None,
@@ -69,15 +72,11 @@ object ConversionAnalysis {
   /** The definitions of each text module of a program with its kind, by module. */
   private[conversion] type Definitions = Map[ModuleId, (SourceKind, Vector[StructurePath.Defined])]
 
-  /** `diagnostics` as changes, located in `definitions` by the module of their location. Applied patterns whose change is not relevant and behavior
-    * differences, which change nothing ([[differences]]), are left out.
+  /** `diagnostics` as changes, located in `definitions` by the module of their location; those that
+    * change nothing ([[DiagnosticKind.changesProgram]]) are left out.
     */
   private[conversion] def changes(diagnostics: Vector[StepDiagnostics], definitions: Definitions): Vector[ConversionChange] =
-    located(diagnostics, definitions)(_.kind match {
-      case DiagnosticKind.AppliedPattern(_, relevant) => relevant
-      case _: DiagnosticKind.BehaviorDifference => false
-      case _ => true
-    })
+    located(diagnostics, definitions)(_.kind.changesProgram)
 
   /** The behavior differences among `diagnostics`, silent ones included, located as [[changes]] are. */
   private[conversion] def differences(diagnostics: Vector[StepDiagnostics], definitions: Definitions): Vector[ConversionChange] =
@@ -94,7 +93,7 @@ object ConversionAnalysis {
 
   /** A conversion's result as what converting does: blocked by its failure as an error and the program's other errors
     * (`errors`, the parts reading keeps without a shared form, which no conversion writes; the editor shows the same),
-    * in source order; or its diagnostics as changes.
+    * in source order; or its diagnostics that say what changes ([[DiagnosticKind.changesConverted]]).
     */
   private[conversion] def target(result: PipelineResult[?], definitions: Definitions, errors: => Vector[Diagnostic],
       texts: Map[ModuleId, String]): Consequence = result.failure match {
@@ -105,7 +104,7 @@ object ConversionAnalysis {
       if errors.isEmpty then Consequence.Blocked(Vector(failed))
       else failed.location.fold(Consequence.Blocked(errors))(place =>
         Consequence.Blocked((failed +: errors.filterNot(_.location.exists(holds(_, place)))).sortBy(_.location.map(_.span.start))))
-    case None => changes(result.stepDiagnostics, definitions) match {
+    case None => located(result.stepDiagnostics, definitions)(_.kind.changesConverted) match {
       case Vector() => Consequence.Unchanged
       case found => Consequence.Changes(found)
     }

@@ -3,7 +3,7 @@ package it.evadid.vm.conversion.writing
 import it.evadid.vm.diagnostics.Diagnostic
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable}
+import it.evadid.vm.code.defining.{BeDefineClass, BeNamedFunction, BeDefineVariable}
 import it.evadid.vm.conversion.layer.{Messages}
 import it.evadid.vm.naming.{BeEntityName, SourceNames}
 import it.evadid.vm.code.usage.{BeAssignVariable, BeUseValue}
@@ -22,13 +22,13 @@ private[conversion] abstract class NamesKeptApart(language: ProgrammingLanguage,
     * appear; `spelled` gives a function's or variable's name as the writer spells it before keeping it apart.
     */
   def messages(expression: BeExpression, spelled: BeEntityName => String): Vector[Diagnostic] = {
-    def names(function: BeDefineFunction) =
+    def names(function: BeNamedFunction) =
       Option.unless(function.signature.isConstructor)(function.signature.name).toList ++ function.signature.inputs.map(_.name)
 
     val defined = expression.subtree.toVector.flatMap {
       case owner: BeDefineClass => BeDataType.ClassType(owner.name).capitalized +:
         (owner.allAttributes.map(attribute => spelled(attribute.signature.name)) ++ owner.functions.flatMap(names).map(spelled))
-      case function: BeDefineFunction => names(function).map(spelled)
+      case function: BeNamedFunction => names(function).map(spelled)
       case variable: BeDefineVariable => Seq(spelled(variable.name))
       case BeAssignVariable(variable, _) => Seq(spelled(variable.name))
       case BeUseValue(BeUseValueReference(variable), _) => Seq(spelled(variable.name))

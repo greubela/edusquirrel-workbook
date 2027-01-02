@@ -275,7 +275,7 @@ object TurtleOperations {
 
   /** The library class programs call, one shared typed definition: its methods carry the canonical name objects. */
   lazy val turtleClass: BeDefineClass =
-    BeDefineClass(turtle, methods = operations.flatMap(libraryMethod).map(_.defined()).toList)
+    BeDefineClass(turtle, methods = operations.flatMap(libraryMethod).map(_.withoutBody).toList)
 
   def isTurtleMethod(definition: BeFunctionSignature): Boolean = definition.intrinsic.contains(BeIntrinsic.Turtle)
 

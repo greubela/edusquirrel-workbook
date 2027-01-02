@@ -1,6 +1,6 @@
 package it.evadid.vm.conversion.binding
 
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineVariable, BeFunctionSignature, BeIntrinsic}
+import it.evadid.vm.code.defining.{BeDefineClass, BeDefineVariable, BeFunctionSignature, BeIntrinsic, BeReference, BeVisibility}
 import it.evadid.vm.conversion.ReadLanguageProfile
 import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.core.datastructures.language.AppLanguage.{ProgrammingLanguage, Python, SnapLanguage}
@@ -41,11 +41,20 @@ private[binding] final class CallBinding(profile: ReadLanguageProfile,
       case _ => expression(receiver)
     }
     access <- instance match {
-      // A member of a value without a shared form is part of it.
-      case unsupported: BeExpressionUnsupported => ParseStep.pure(unsupported.copy(originalSource = s"${unsupported.originalSource}.$name"))
+      case unsupported: BeExpressionUnsupported => ParseStep.pure(memberOfUnsupported(unsupported, name))
       case _ => memberOf(instance, receiver, name)
     }
   } yield access
+
+  /** A member of a value without a shared form is part of it. */
+  private def memberOfUnsupported(value: BeExpressionUnsupported, member: String): BeExpressionUnsupported =
+    value.copy(originalSource = s"${value.originalSource}.$member")
+
+  /** Whether the source names the member `name` of `visibility` by `source`. */
+  private def names(source: String, name: BeEntityName, visibility: BeVisibility): Boolean = {
+    val plain = profile.sourceSyntax.plainMemberName(source)
+    name.universalInterpretation() == BeEntityName.fromCodeString(plain).universalInterpretation() && profile.sourceSyntax.memberName(plain, visibility) == source
+  }
 
   private def memberOf(instance: BeExpression, receiver: NeutralExpression, name: String): ParseStep[BeExpression] =
     ParseStep.inspect(context => context.classForType(instance.staticInformationExpression.staticType).flatMap { owner =>
@@ -55,21 +64,61 @@ private[binding] final class CallBinding(profile: ReadLanguageProfile,
         case _: BeSuperInstance => Nil
         case _ => context.hierarchy.attributes(owner)
       }
-      members.find(_.name.universalInterpretation() == BeEntityName.fromCodeString(name).universalInterpretation())
-        .map(member => BeMemberAccess(instance match {
-          // An inherited static attribute is the superclass's one.
-          case _: BeClassReference => BeClassReference(member.owner)
-          case _ => instance
-        }, member))
+      (members ++ hidden(owner, context)(_.attributes.map(_.signature), member => Some(member.owner -> member.visibility)))
+        .find(member => names(name, member.name, member.visibility)).map { member =>
+          val access = BeMemberAccess(instance match {
+            // An inherited static attribute is the superclass's one.
+            case _: BeClassReference => BeClassReference(member.owner)
+            case _ => instance
+          }, member)
+          if context.mayUse(member.visibility, member.owner) then access
+          else BeExpressionUnsupported(written(access), Some(language), privateMember(member.name, member.visibility, member.owner))
+        }
     }.getOrElse(BeExpressionUnsupported(s"${describe(receiver)}.$name", Some(language), UnsupportedReason.UnknownAttribute)))
 
-  /** `target` called with `arguments`, or the call `name(arguments)` as an unsupported part when their number does not fit. */
+  /** The members `of` `owner`'s lineage that the read code may not use, which a superclass does not hand on: found last,
+    * they are the reason a name is refused.
+    */
+  private def hidden[M](owner: BeDefineClass, context: ParseContext)(of: BeDefineClass => Seq[M],
+      declared: M => Option[(BeReference.OfClass, BeVisibility)]): Vector[M] =
+    context.hierarchy.lineage(owner).flatMap(of).filter(declared(_).exists((holder, visibility) => !context.mayUse(visibility, holder)))
+
+  /** `target` called with `arguments`, or the call `name(arguments)` as an unsupported part when the read code may not use it or
+    * their number does not fit. */
   private def bind(name: String, target: BeFunctionSignature, arguments: List[BeExpression], receiver: Option[BeExpression] = None)
-  : ParseStep[BeExpression] =
-    if target.intrinsic.contains(BeIntrinsic.Error) then error(SharedOperations.asWritten(language, name), target, arguments)
-    else if arguments.size != target.inputs.size then
-      ParseStep.pure(unbound(name, arguments, UnsupportedReason.ArgumentCount(name, target.inputs.size, arguments.size)))
-    else passed(target, arguments).map(BeFunctionCall(target, _, receiver))
+  : ParseStep[BeExpression] = {
+    def refused(reason: UnsupportedReason): ParseStep[BeExpression] = ParseStep.pure(
+      if target.isConstructor && receiver.isEmpty then BeExpressionUnsupported(profile.sourceSyntax.construction(name, arguments.map(written)), Some(language), reason)
+      else unbound(name, arguments, reason))
+
+    ParseStep.inspect(context => target.owner.filterNot(context.mayUse(target.visibility, _)).map(privateMember(target.name, target.visibility, _))
+      .orElse(withoutCode(target, receiver, context))).flatMap {
+      case Some(reason) => refused(reason)
+      case None if target.intrinsic.contains(BeIntrinsic.Error) => error(SharedOperations.asWritten(language, name), target, arguments)
+      case None if arguments.size != target.inputs.size =>
+        refused(UnsupportedReason.ArgumentCount(name, target.inputs.size, arguments.size))
+      case None => passed(target, arguments).map(BeFunctionCall(target, _, receiver))
+    }
+  }
+
+  /** Why `target`, called on `receiver`, would run code that does not exist: an object of an abstract class would have a method
+    * without, and so has the superclass's part of an object (`super`).
+    */
+  private def withoutCode(target: BeFunctionSignature, receiver: Option[BeExpression], context: ParseContext): Option[UnsupportedReason] = {
+    def open = target.owner.toSeq.flatMap(owner => context.classForType(BeDataType.ClassType(owner.name))).flatMap(context.hierarchy.openMethods)
+
+    receiver match {
+      case None if target.isConstructor =>
+        open.headOption.map(method => UnsupportedReason.AbstractObject(target.name.spelling(), profile.sourceSyntax.memberName(method.name.spelling(), method.visibility)))
+      case Some(_: BeSuperInstance) =>
+        open.find(_ == target).map(method => UnsupportedReason.SuperMethodAbstract(profile.sourceSyntax.memberName(method.name.spelling(), method.visibility)))
+      case _ => None
+    }
+  }
+
+  /** Why code outside `owner` may not use its member `name`, named as the source spells it. */
+  private def privateMember(name: BeEntityName, visibility: BeVisibility, owner: BeReference.OfClass): UnsupportedReason.PrivateMember =
+    UnsupportedReason.PrivateMember(profile.sourceSyntax.memberName(name.spelling(), visibility), owner.name.spelling())
 
   /** A new error, made by `constructor`, with a message or without. */
   private def error(name: String, constructor: BeFunctionSignature, arguments: List[BeExpression]): ParseStep[BeExpression] =
@@ -96,8 +145,8 @@ private[binding] final class CallBinding(profile: ReadLanguageProfile,
     * with that many arguments cannot bind to ([[bind]]).
     */
   private def findMethod(owner: BeDefineClass, sourceName: String, arity: Int, context: ParseContext): Option[BeFunctionSignature] = {
-    val overloads = context.hierarchy.methods(owner).filter(_.universalName ==
-      BeEntityName.fromCodeString(sourceName).universalInterpretation())
+    val overloads = (context.hierarchy.methods(owner) ++ hidden(owner, context)(_.methods.map(_.signature), method => method.owner.map(_ -> method.visibility)))
+      .filter(method => names(sourceName, method.name, method.visibility))
     overloads.find(_.inputs.size == arity).orElse(overloads.headOption)
   }
 
@@ -171,7 +220,7 @@ private[binding] final class CallBinding(profile: ReadLanguageProfile,
 
   /** The superclass's constructor called on the current object, or its unsupported source in a class without one. */
   def constructSuper(arguments: List[BeExpression]): ParseStep[BeExpression] =
-    ParseStep.inspect(context => context.currentClass.flatMap(_.superclass).flatMap(superclass =>
+    ParseStep.inspect(context => context.instanceClass.flatMap(_.superclass).flatMap(superclass =>
       context.classForType(BeDataType.ClassType(superclass.name))).map(context.hierarchy.construction)).flatMap {
       case Some(constructor) => bind("super", constructor, arguments, constructor.owner.map(BeSuperInstance(_)))
       case None => ParseStep.pure(unbound("super", arguments, UnsupportedReason.Construct("super")))
@@ -182,11 +231,14 @@ private[binding] final class CallBinding(profile: ReadLanguageProfile,
     */
   private def instanceCall(instance: BeExpression, name: String, methodName: String, arguments: List[BeExpression], context: ParseContext,
       written: Option[NeutralExpression]): ParseStep[BeExpression] =
-    instance.staticInformationExpression.staticType match {
-      case dataType if dataType == BeDataType.String || CallBinding.isCollection(dataType) || ErrorFunctionality.kindOf(dataType).nonEmpty =>
-        resolution(TypedUse.Method(instance, methodName, arguments, written), BeExpressionUnsupported(name, Some(language), _))
-          .getOrElse(ParseStep.pure(noTypeMethod(instance, name, methodName, arguments)))
-      case _ => objectCall(instance, name, methodName, arguments, context)
+    instance match {
+      case unsupported: BeExpressionUnsupported => ParseStep.pure(memberOfUnsupported(unsupported, s"$methodName(${arguments.map(this.written).mkString(", ")})"))
+      case _ => instance.staticInformationExpression.staticType match {
+        case dataType if dataType == BeDataType.String || CallBinding.isCollection(dataType) || ErrorFunctionality.kindOf(dataType).nonEmpty =>
+          resolution(TypedUse.Method(instance, methodName, arguments, written), BeExpressionUnsupported(name, Some(language), _))
+            .getOrElse(ParseStep.pure(noTypeMethod(instance, name, methodName, arguments)))
+        case _ => objectCall(instance, name, methodName, arguments, context)
+      }
     }
 
   /** A method text, a list, set, dictionary or error does not have. */
