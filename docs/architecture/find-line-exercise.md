@@ -71,13 +71,10 @@ Its `overview` for reviewers ([look](../lookandfeel/class-overview.md)) uses the
 `WorkbookContentPreview.unframedProgram` to `CodeView.chosenMark`; it takes the language of the choice, since another
 language does not show it.
 
-The Snap tab shows the marked project in a [`SnapBlockPicker`](../../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/snap/SnapBlockPicker.scala)
-instead of the plain preview: `SnapPreviewRenderer.numberedImage` opens it in the Snap world all previews share, adds
-each custom block's definition under its prototype hat below the scripts (as Snap's block editor shows it), reads each
-block's number from its comment, takes the marks off and draws the image with each numbered block's bounds as fractions
-of it. The picker marks the hovered and the chosen block with an absolutely placed background over the image, so
-nothing moves; no live Snap editor is needed. Like `SnapPreviewEditor`, it keeps the tab's height until its image is
-drawn, so the page does not jump.
+The Snap tab shows the marked project like every other ([`SnapBlocksView`](../../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/snap/SnapBlocksView.scala),
+[images of blocks](snap-editor.md#images-of-blocks)): its image names each numbered block's place as fractions of it and
+leaves the marks out. With `picking` the view marks the hovered and the chosen block with an absolutely placed background
+over the image, so nothing moves.
 
 ## Open
 

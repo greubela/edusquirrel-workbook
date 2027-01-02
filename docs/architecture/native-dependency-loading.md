@@ -20,8 +20,8 @@ language is a runtime of its own: Snap's scripts plus `lang-xx.js`, with no avai
 language in its dictionary before loading one). Pyodide imports its module through
 `getAsResource` and creates each interpreter from the namespace.
 
-**The Snap client awaits Futures like CodeMirror.** `SnapCodeEditorImpl.ready(language)` and
-`readyToPreview(language)` (in the preview turn) return `Future[Unit]`. Editor and previews await them with
+**The Snap client awaits Futures like CodeMirror.** `SnapCodeEditorImpl.ready(language)` returns a
+`Future[Unit]`. The editor awaits it with
 `SnapCodeEditorImpl.whileMounted`, outside any Airstream transaction (a Var set inside one reads back only after it,
 and the native session's language must be set before it draws); unmounting drops a late result, and the editor shows
 only the language still requested.
@@ -31,6 +31,4 @@ only the language still requested.
 - `getAsResource` lives only on `FetchFromRemote` (core/js), not on the shared `FetchFrom`: running a script or
   importing a module exists only in the browser.
 - Each resource has a deadline, 30 s by default and 15 s for CodeMirror. A runtime whose resources arrive after the
-  deadline is still installed when they do (`NativeRuntime.loaded`: CodeMirror still publishes a late module). Snap
-  previews wait passively without deadline (`Snap.loadedLanguage`) and draw once the runtime has loaded; they fail
-  only when loading fails.
+  deadline is still installed when they do (CodeMirror still publishes a late module).

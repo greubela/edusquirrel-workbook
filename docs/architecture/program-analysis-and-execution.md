@@ -33,7 +33,8 @@ and the latest results are kept (`EvaDataCache`).
 
 | Form | Request | Last step in the client |
 | --- | --- | --- |
-| code in a language, from the program's start or whole | `code`, a `ShownCode` (source, or a Snap project's XML) | `CodeView`; Snap draws the blocks' image ([deferred previews](deferred-previews.md)) |
+| code in a language, from the program's start or whole | `code`, a `ShownCode` (source, or a Snap project's XML) | `CodeView` |
+| a Snap project's blocks as an image | `blockImage`, a `SnapBlockImage` (SVG and the places of numbered blocks) | `SnapBlocksView` |
 | what it draws | `drawing`, a `TurtleScene` | `TurtleJsxGraphRenderer` |
 | its drawing, or a run's, against a target | `comparison`, verdict and scenes | `CompareShapePreview`, `RecreateShapeGrader` |
 | its run | `run`, an `ExecutionOutcome` ([runs](#runs)) | previews, graders, Eva |

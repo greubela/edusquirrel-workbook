@@ -8,7 +8,7 @@ seconds and forces a layout per preview.
 
 [`PreviewTurns`](../../modules/client/src/main/scala/it/evadid/homepage/webElements/basic/PreviewTurns.scala) (client,
 `webElements/basic`) hands out turns: one preview draws per browser task, those in sight first. Turtle drawings
-(`TurtleJsxGraphRenderer`), Snap images (`SnapCodeEditorImpl.readyToPreview`) and shown code (`CodeMirrorEditor` with
+(`TurtleJsxGraphRenderer`), images of Snap blocks (`SnapBlocksView`) and shown code (`CodeMirrorEditor` with
 `Content.Shown`, once CodeMirror is loaded) take their turns from it; there is no second way to draw a preview later.
 Edited code never waits for a turn.
 
@@ -31,11 +31,9 @@ Edited code never waits for a turn.
 - **No movement.** Until drawn, a preview keeps the size it will have (boards from their frame, Snap its
   `reservedHeight`), shows only its frame and stays `aria-busy`.
 - **A section shown again draws anew**: keeping sections mounted would retain hidden editors, which the editor
-  architecture rules out. Snap images come from `SnapPreviewRenderer`'s cache.
-- **Snap images are SVG text** (`SnapBlockImage`): Snap draws its blocks itself, on a canvas context that records the
-  drawing commands (`SvgRecordingContext`, core `CanvasSvg`) instead of pixels. The cache so holds data, no DOM element,
-  and who shows an image does not depend on Snap. After a Snap update, check that its blocks still draw the same: the
-  recorder knows the commands Snap's blocks use and leaves out images (`drawImage`).
+  architecture rules out. Images of Snap blocks come from the kept [program forms](program-analysis-and-execution.md#a-program-in-another-form).
+- **Images of Snap blocks are SVG text** (`SnapBlockImage`) made in the worker without Snap
+  ([drawing of blocks](snap-editor.md#images-of-blocks)).
 
 A changed scene replaces the panel (`render(scenes)`); its image takes the next turn.
 

@@ -1,8 +1,7 @@
 # Snap editor design
 
-The native adapter in `webElements/editor/code/snap` has three owners: `SnapMorphicSession` (mounted IDE/world,
-asynchronous lifecycle), `SnapPaletteInstaller` (installs and releases exercise palettes) and `SnapPreviewRenderer`
-(one IDE and world that all previews share, kept while the page is open). `SnapProjectRuntime` shares stateless
+The native adapter in `webElements/editor/code/snap` has two owners: `SnapMorphicSession` (mounted IDE/world,
+asynchronous lifecycle) and `SnapPaletteInstaller` (installs and releases exercise palettes). `SnapProjectRuntime` shares stateless
 project/bootstrap operations. Live handles and scheduling state belong to one `Var[SnapSessionResources]` per session.
 
 ## State, loading and ownership
@@ -15,16 +14,15 @@ project/bootstrap operations. Live handles and scheduling state belong to one `V
   answer and Snap's serialization of it, so normalization and regenerated images are not edits.
 - The facade shares runtime readiness; preloading creates no IDE or world ([startup loading](browser-startup-loading.md)).
   Each mounted editor owns its canvas, IDE and world; unmount flushes pending edits and destroys native handles; late
-  callbacks are ignored. Static previews share one IDE, which opens each preview's project anew and skips Snap's
-  check for empty palette categories (a preview shows no palette); they preserve Morphic's shared keyboard state.
+  callbacks are ignored. Previews need no Snap ([images of blocks](#images-of-blocks)).
 
 ## Human language
 
-- Editors and previews take a `Signal[HumanLanguage]`, normally `fullInfo.signals.currentLanguage` (default
+- Editors take a `Signal[HumanLanguage]`, normally `fullInfo.signals.currentLanguage` (default
   `Val(English)` for standalone use); it overrides Snap's saved language preference.
 - The [facade](../../modules/core/js/src/main/scala/it/evadid/facades/Snap.scala) loads and caches dictionaries before drawing and maps all workbook languages
   explicitly (`ua`, `dk`, `ru`, …); do not derive codes from `nameAbbr`.
-- Previews redraw on a change; live editors use native `reflectLanguage`, then exercise libraries are reapplied.
+- Live editors use native `reflectLanguage`, then exercise libraries are reapplied.
 - Serialization runs with an English translator and restores the display locale in `finally`; language-only refreshes
   produce no answer update. Learner-authored names stay unchanged.
 
@@ -36,8 +34,8 @@ project/bootstrap operations. Live handles and scheduling state belong to one `V
   every adaptation is a [`SnapPrototypePatch`](../../modules/core/js/src/main/scala/it/evadid/facades/SnapPrototypePatch.scala),
   so upgrading Snap means replacing the files and checking the patches. The facade patches the whole runtime once
   (project app names, English serialization) and passes Snap its resource `path`; the client patches the rest.
-- What the bundled Snap lacks is data in core ([`SnapBlockCatalog`](../../modules/core/shared/src/main/scala/it/evadid/vm/state/snap/SnapBlockCatalog.scala)):
-  the extra primitives, TurtleStitch's `embroidery` category and its stitch blocks, which only display TurtleStitch
+- What the bundled Snap lacks is data in core ([`SnapAddedBlocks`](../../modules/core/shared/src/main/scala/it/evadid/vm/blocks/snap/SnapAddedBlocks.scala)):
+  the extra primitives of `SnapBlockCatalog`, TurtleStitch's `embroidery` category and its stitch blocks, which only display TurtleStitch
   projects (no palette offers them; this Snap cannot run them). `SnapExtraPrimitives` installs them, and the native
   fixture generator adds the same.
 - Exercise tabs are laid out by `SnapExerciseCategories` each time Snap rebuilds the category buttons: only the tabs,
@@ -68,7 +66,7 @@ on its own blocks. Deleting a definition (`delete block definition...`) stays po
 
 Menu entries no case names stay hidden, a menu left empty does not open, esc always stops scripts and keys no
 feature names count as running scripts ("when key pressed"). `SnapInteractionGuard` enforces this per Morphic world on
-Snap's shared prototypes, so previews behave natively.
+Snap's shared prototypes, so a world without interactions of its own behaves natively.
 The IDE's parts, such as the headline's green flag, belong to `SnapEditorParts`. The exercise sets them, not the
 opened project, and Snap's zoom buttons and zoom gestures are left out (`SnapEditorPanes`, `hideSettings`); Eva offers no
 switches for them, as the editor shows only what editing the program needs (no headline, stage or sprite controls). A project's other
@@ -76,17 +74,35 @@ settings of Snap 12 (`empty`, `strict`, `locked`, a `<template>`'s language or z
 
 ## Function tiles
 
-Editors and previews show custom block definitions as tiles in the scripting area instead of block-editor dialogs:
+Editors show custom block definitions as tiles in the scripting area instead of block-editor dialogs:
 [`SnapDefinitionTable`](../../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/snap/SnapDefinitionTable.scala)
 computes the layout (pure), [`SnapDefinitionTiles`](../../modules/client/src/main/scala/it/evadid/homepage/webElements/editor/code/snap/SnapDefinitionTiles.scala)
 owns the native tiles; the session only calls `show` and, before serializing, `settle`.
 
 - Row-wise table, three columns: green-flag scripts first, then definitions in definition order. The first six open,
-  the rest folded (▸/▾); a new definition opens. Tiles and main scripts are pinned. Previews show every tile open and
-  all scripts, loose ones included, in one column under each other.
+  the rest folded (▸/▾); a new definition opens. Tiles and main scripts are pinned.
 - Other loose scripts move freely in a storage area below the table and move with it.
 - A tile edit is written back through Snap's own `BlockEditorMorph.updateDefinition`, so serialization stays native;
   tiles are filtered out of the saved scripts. Opening a block editor (new block) reveals the tile instead.
+
+## Images of blocks
+
+Previews and the [find-the-line](find-line-exercise.md) program show Snap's blocks as an image without Snap, a canvas or
+a page: [`SnapBlockDrawing`](../../modules/core/shared/src/main/scala/it/evadid/vm/blocks/snap/SnapBlockDrawing.scala)
+(core, package `vm.blocks.snap`) is Snap's own drawing code rewritten as functions, so that an image looks as the editor
+does. Views ask `ProgramForms.blockImage` for it, which makes it in the worker.
+
+- **Three steps.** `SnapBlockReader` reads the project to the blocks Snap shows for it (`SnapBlock`: labels in the
+  reader's language, slots and their contents), `SnapBlockLayout` places their parts, `SnapBlockDrawing` paints them
+  (`CanvasSvg`). All scripts and definitions stand in one column: green-flag scripts, definitions, then loose scripts.
+- **Snap's own data.** The build reads labels, slots, colors, old selectors and translations from the bundled Snap's
+  files (`project/SnapBlockData.scala`), so a new Snap brings its own. Its drawing code was rewritten by hand: after a
+  Snap update, compare `blocks.js` (`fixLayout`, `render` and `drawEdges` of the block morphs).
+- **Gray blocks.** A block Snap does not know, and one with a ring (a script or expression as a value), is a gray block
+  with its name and inputs. No workbook shows rings.
+- **Colors of nested blocks** alternate between light and dark by Snap's rule everywhere, also in definitions.
+- Text is measured with an `OffscreenCanvas` (`PlatformFontMeasurer`), which page and worker have.
+- The package is derived from Snap and TurtleStitch and is listed as such in the README's licences.
 
 ## Exercise palette
 
