@@ -12,8 +12,8 @@ solves it when it turns every start world into its target. Looks and texts: [rob
 - **A fourth module.** The robot is a `BeModule` like the Arduino library (`BeModules.Robot`): one operation table
   (`RobotFunctionality.operations`) from which the library class `Robot`, the intrinsic `BeIntrinsic.Robot`, the
   dependency `KnownDependencies.robot`, the recorded command `ModuleCommand.Robot` and the Snap blocks follow. The
-  world's rules (walls, cubes, climbing at most one brick, bricks ahead, marks below) live once, in `RobotWorld.apply`
-  and `RobotWorld.answer`.
+  world's rules (walls, cubes, climbing at most one brick, bricks ahead, marks below) live in `RobotWorld.apply`
+  and `RobotWorld.answer`; only the library's files repeat them (see Download).
 - **Both engines, one rule.** The interpreter applies each call to the run's world (`BeProgramInterpreter.robotCall`).
   In Pyodide the recording stub (`ExecutionRecording`) calls the same rules through the JavaScript module `_eva_robot`
   the worker registers (`RobotBridge`): Python keeps the world as its JSON text and passes it with each call, so the
@@ -40,8 +40,8 @@ solves it when it turns every start world into its target. Looks and texts: [rob
   every command changes it, and a refused command ends the program with the workbook's message. The library's file
   `Robot` (in Python `robot`) repeats the rules of `RobotWorld` in a private class, beside one for the window, because a
   downloaded program runs without the workbook; `RobotLibraryFilesSpec` compares both languages with them in every
-  quest's world. The window has the workbook's colours (`--color-robot-*`). The start world is text at the top of the
-  file: an empty world, in a download the exercise's `inputs` (`RobotStartWorld`). A world copied from Robot Karol
+  quest's world. They repeat the drawing of `RobotWorldScene` for the same reason, which no test compares. The window has the workbook's colours (`--color-robot-*`). The start world is text at the top of the
+  class `Robot`: an empty world, in a download the exercise's `inputs` (`RobotStartWorld`). A world copied from Robot Karol
   Online or from a `.kdw` file of the desktop program can take its place.
 - **Languages and names.** Snap, Python and Java; Robot Karol's own language is not supported. Python and Java call
   static methods of `Robot` named like turtle commands: English canonical names (`Robot.turn_left()`,

@@ -122,7 +122,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     /** How the console run of `state` by `engine` that `request` asks for ended, as the session keeps it. */
     def recorded(state: ProgrammingState, engine: ProgramEngine = ProgramEngine.Pyodide,
         request: AnnotationRequest = AnnotationRequest.OfAnswer): Option[FeedbackOutcome[ProgramRunRecord]] =
-      interactions.feedback(interaction).getCurrentStateOfAnnotation(ProgramRunFormat, state, ProgramTraceSource.learnerRun(engine)(request)) match {
+      interactions.feedback(interaction).getCurrentStateOfAnnotation(ProgramRunFormat, state, ProgramRunAnnotator.learnerRun(engine)(request)) match {
         case FeedbackState.Ended(outcome, _) => Some(outcome)
         case _ => None
       }

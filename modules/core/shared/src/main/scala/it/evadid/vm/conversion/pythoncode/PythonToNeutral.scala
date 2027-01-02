@@ -66,7 +66,8 @@ private[conversion] final case class PythonLoweredStatement(lowered: Seq[Neutral
 /** Python's lowering: its Adjusted syntax tree (after Python's normalizing patterns and [[AdjustPythonUnsupported]]) becomes the language-neutral [[NeutralProgram]],
   * module by module with the whole program's context ([[module]]), then joined ([[joined]]).
   * Module code is global code. Each node's text is its module's (`texts`, by its origin); unsupported constructs and
-  * classes keep their (normalized) text. Imports between the program's own modules are dropped.
+  * classes keep their (normalized) text. Imports between the program's own modules are
+  * dropped, and what they give is named without its module ([[PythonOwnModules]]).
   */
 private[conversion] object PythonToNeutral {
   /** A module (or a program read as one) lowered with the whole program's `context`. */
@@ -109,7 +110,8 @@ private[conversion] object PythonToNeutral {
   }
 }
 
-private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram: Program[PythonModule[Adjusted]], context: PythonProgramContext) {
+private final class PythonToNeutral(texts: Map[ModuleId, String], program: Program[PythonModule[Adjusted]], context: PythonProgramContext) {
+  private val pythonProgram = PythonOwnModules.unqualified(program, context.modules)
   private val ownCallables = context.callables
   private val normalized = texts.view.mapValues(PythonSourceText(_)).toMap
 
@@ -214,8 +216,8 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
       else if definition.decorators.nonEmpty then Seq(unsupported(definition, UnsupportedReason.FunctionDecorators))
       else {
         val parsedParameters = parameters(definition.parameters)
-        Seq(S.FunctionDef(definition.name, parsedParameters, definition.returnType.map(parsedType),
-          hiddenModuleVariable(definition, parsedParameters).toSeq ++ block(definition.body)(using names.copy(insideFunction = true)), NeutralFunctionKind.Function))
+        Seq(hiddenModuleVariable(definition, parsedParameters).getOrElse(S.FunctionDef(definition.name, parsedParameters,
+          definition.returnType.map(parsedType), block(definition.body)(using names.copy(insideFunction = true)), NeutralFunctionKind.Function)))
       }
     case definition: PythonClassDef[Adjusted] => Seq(classDef(definition))
     case PythonAssignment(_, _, _, Some(assigned)) if turtleObject(assigned).nonEmpty => Seq(turtleObjectUnsupported(assigned))
@@ -278,13 +280,12 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
 
   /** In the shared tree a function assigns module variables, as in Java and Snap. A Python function
     * that assigns a module variable's name without `global` has a local of the same name instead,
-    * which the tree cannot hold apart, so it is reported rather than converted differently.
+    * which the tree cannot hold apart, so the function stays as written.
     */
   private def hiddenModuleVariable(definition: PythonFunctionDef[Adjusted], parameters: Seq[NeutralParameter])(using names: ProgramNames): Option[NeutralStatement] = {
     val statements = definition.body.statements
     val hidden = (PythonBindings.variables(statements) -- PythonBindings.global(statements) -- parameters.map(_.name)).intersect(names.moduleAssigned)
-    hidden.toSeq.sorted.headOption.map(name => S.Unsupported(s"def ${definition.name}(",
-      UnsupportedReason.HiddenModuleVariable(definition.name, name), unparsable = false, origin = Some(definition.location)))
+    hidden.toSeq.sorted.headOption.map(name => unsupported(definition, UnsupportedReason.HiddenModuleVariable(definition.name, name)))
   }
 
   /** `for counter in range(…)` with whole-number steps, see [[NeutralStatement.countingLoop]]; `for x in c` over another

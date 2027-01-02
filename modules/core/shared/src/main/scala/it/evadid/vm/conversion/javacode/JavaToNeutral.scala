@@ -32,7 +32,7 @@ private[conversion] final case class JavaScriptPart(members: Vector[JavaScriptMe
     startComments: Seq[NeutralStatement], trailing: Seq[NeutralStatement], mains: Int, empty: Boolean, declared: Set[String])
 
 /** One module of a Java program lowered with the whole program's facts ([[JavaProgramFacts]]): its object classes
-  * (top-level, then nested ones), its loose statements (each marked whether it defines part of the program's module),
+  * (top-level ones, each after the comments before it, then nested ones), its loose statements (each marked whether it defines part of the program's module),
   * its global scripts and its unused code's functions. The program joins its modules' parts ([[JavaToNeutral.joined]]).
   */
 private[conversion] final case class JavaModulePart(classes: Vector[NeutralStatement], nested: Vector[NeutralStatement],
@@ -184,13 +184,21 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     val classes = topLevel.collect { case definition: JavaClassDef[Adjusted] => definition }
     val nested = classes.flatMap(_.members.collect { case inner: JavaClassDef[Adjusted] => inner })
     val moduleScope = Scope(None, Map.empty)
-    val looseStatements = topLevel.filterNot(_.isInstanceOf[JavaClassDef[Adjusted]])
+    // Comments stay with the class or loose statement after them.
+    val (withClasses, looseStatements) = topLevel.foldLeft((Vector.empty[JavaStatement[Adjusted]], Vector.empty[JavaStatement[Adjusted]], Vector.empty[JavaStatement[Adjusted]])) {
+      case ((classes, loose, comments), comment: JavaComment[Adjusted]) => (classes, loose, comments :+ comment)
+      case ((classes, loose, comments), owner: JavaClassDef[Adjusted]) => (classes ++ comments :+ owner, loose, Vector.empty)
+      case ((classes, loose, comments), other) => (classes, loose ++ comments :+ other, Vector.empty)
+    } match { case (classes, loose, comments) => (classes, loose ++ comments) }
     val looseCode = looseStatements.filter {
       case _: JavaMethodDef[Adjusted] => false
       case field: JavaVariableDeclaration[Adjusted] => !field.isStatic
       case _ => true
     }
-    JavaModulePart(classes.map(classDef), nested.map(classDef), lowerLoose(looseStatements, moduleScope.copy(reassigned = looseCode.flatMap(assigned).toSet)),
+    JavaModulePart(withClasses.collect {
+      case comment: JavaComment[Adjusted] => S.Comment(comment.text, Some(comment.location))
+      case owner: JavaClassDef[Adjusted] => classDef(owner)
+    }, nested.map(classDef), lowerLoose(looseStatements, moduleScope.copy(reassigned = looseCode.flatMap(assigned).toSet)),
       javaProgram.globalCode.map(script(_, moduleScope)), unusedCode(moduleScope).toVector)
   }
 
@@ -252,7 +260,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
 
     // Each member with the comments before it, and the comments after the last member.
     val (commented, trailing) = unit.statements.foldLeft((Vector.empty[(Vector[NeutralStatement], JavaStatement[Adjusted])], Vector.empty[NeutralStatement])) {
-      case ((done, pending), JavaComment(_, comment)) => (done, pending :+ S.Comment(comment))
+      case ((done, pending), value@JavaComment(_, comment)) => (done, pending :+ S.Comment(comment, Some(value.location)))
       case ((done, pending), member) if member.isTrivia => (done, pending)
       case ((done, pending), member) => (done :+ (pending -> member), Vector.empty)
     }
@@ -370,7 +378,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     }
 
     def assigned(statements: List[NeutralStatement], known: Set[String]): Set[String] = statements match {
-      case S.Comment(_) :: rest => assigned(rest, known)
+      case S.Comment(_, _) :: rest => assigned(rest, known)
       case S.Evaluate(E.ConstructSuper(arguments), _) :: rest if arguments.forall(readsOnly(_, known)) => assigned(rest, known)
       case S.AssignMember(E.Self, name, value, _) :: rest if readsOnly(value, known) => assigned(rest, known + name)
       case _ => known

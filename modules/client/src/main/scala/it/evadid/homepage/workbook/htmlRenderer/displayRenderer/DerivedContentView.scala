@@ -100,12 +100,13 @@ object DerivedContentView {
     }
 
     /** A start world with the run that starts in it: a grader's, the exercise's own or, in a written world, one with that
-      * world as its only input. Steps start from no target ([[ContentView.problems]]).
+      * world as its only input. All run as tests run them, so the steps and a test of one world show the same run. Steps
+      * start from no target ([[ContentView.problems]]).
       */
     private[DerivedContentView] def start(source: WorldSource): Option[(RobotWorld, ProgramRunRequest)] = source match {
-      case WorldSource.Fixed(world) => Some(world -> ProgramRunRequest(inputs = RecreateWorldGrader.inputs(world)))
+      case WorldSource.Fixed(world) => Some(world -> RecreateWorldGrader.runIn(world))
       case WorldSource.StartOf(elementId, testId) => worldGrader(elementId, testId).map(grader => grader.start -> grader.run)
-      case WorldSource.RunStart(elementId) => exercise(elementId).flatMap(own => own.startWorld.map(_ -> ProgramRunRequest(inputs = own.inputs)))
+      case WorldSource.RunStart(elementId) => exercise(elementId).flatMap(own => own.startWorld.map(_ -> ProgramRunRequest.graded().copy(inputs = own.inputs)))
       case WorldSource.TargetOf(_, _) => None
     }
 

@@ -22,7 +22,8 @@ final case class SceneShape(part: ScenePart, face: SceneFace, points: Vector[(Do
 
 /** A robot world drawn isometrically, as Robot Karol shows it: the floor, then each field from the back (north-west)
   * to the front, its stack of bricks, its cube, its mark and the robot on top. The later shape covers the earlier, so
-  * a client draws the shapes in order and needs no geometry of its own.
+  * a client draws the shapes in order and needs no geometry of its own. Only the library's files `Robot.java` and
+  * `robot.py` repeat it, as a downloaded program draws without the workbook.
   */
 final case class RobotWorldScene(width: Double, height: Double, shapes: Vector[SceneShape])
 

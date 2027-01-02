@@ -221,130 +221,107 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
     download(id, label, name, SketchDownload.Source.Reference(reference, reorder.elementId),
       SketchDownload.Source.Reference(reference, written.elementId))
 
+  // The reference sketches are normalized, as every download is, so that downloading them changes nothing.
   private val sensorExploreSketch: String =
-    """|/*
-       | * Girls Day - Automatische Pflanzen-Bewässerung
-       | * Modul 2: Sensor auslesen
-       | */
-       |
-       |const int SENSOR_PIN = A0;
-       |const int SENSOR_POWER_PIN = 2;
+    """|// Girls Day - Automatische Pflanzen-Bewässerung
+       |// Modul 2: Sensor auslesen
+       |int SENSOR_PIN = A0;
+       |int SENSOR_POWER_PIN = 2;
        |
        |void setup() {
-       |  Serial.begin(9600);
-       |  pinMode(SENSOR_POWER_PIN, OUTPUT);
-       |  digitalWrite(SENSOR_POWER_PIN, LOW);
+       |    Serial.begin(9600);
+       |    pinMode(SENSOR_POWER_PIN, OUTPUT);
+       |    digitalWrite(SENSOR_POWER_PIN, LOW);
        |}
        |
        |void loop() {
-       |  digitalWrite(SENSOR_POWER_PIN, HIGH);
-       |  delay(10);
-       |  int messwert = analogRead(SENSOR_PIN);
-       |  digitalWrite(SENSOR_POWER_PIN, LOW);
-       |
-       |  Serial.print("Analoger Wert: ");
-       |  Serial.println(messwert);
-       |
-       |  delay(1000);
-       |}
-       |""".stripMargin
+       |    digitalWrite(SENSOR_POWER_PIN, HIGH);
+       |    delay(10);
+       |    int messwert = analogRead(SENSOR_PIN);
+       |    digitalWrite(SENSOR_POWER_PIN, LOW);
+       |    Serial.print("Analoger Wert: ");
+       |    Serial.println(messwert);
+       |    delay(1000);
+       |}""".stripMargin
 
   private val pumpTestSketch: String =
-    """|/*
-       | * Girls Day - Automatische Pflanzen-Bewässerung
-       | * Modul 4: Pumpe testen
-       | */
-       |
-       |const int PUMP_PIN = 8;
+    """|// Girls Day - Automatische Pflanzen-Bewässerung
+       |// Modul 4: Pumpe testen
+       |int PUMP_PIN = 8;
        |
        |void setup() {
-       |  Serial.begin(9600);
-       |  pinMode(PUMP_PIN, OUTPUT);
-       |  digitalWrite(PUMP_PIN, LOW);
+       |    Serial.begin(9600);
+       |    pinMode(PUMP_PIN, OUTPUT);
+       |    digitalWrite(PUMP_PIN, LOW);
        |}
        |
        |void loop() {
-       |  digitalWrite(PUMP_PIN, HIGH);
-       |  delay(2000);
-       |  digitalWrite(PUMP_PIN, LOW);
-       |  delay(5000);
-       |}
-       |""".stripMargin
-
-  private val moistureTestSketch: String =
-    """|/*
-       | * Girls Day - Automatische Pflanzen-Bewässerung
-       | * Modul 3: Fallunterscheidung zum Gießen
-       | */
-       |
-       |const int SENSOR_PIN = A0;
-       |const int SENSOR_POWER_PIN = 2;
-       |int feuchtigkeitsGrenze = 400;
-       |
-       |void setup() {
-       |  Serial.begin(9600);
-       |  pinMode(SENSOR_POWER_PIN, OUTPUT);
-       |  digitalWrite(SENSOR_POWER_PIN, LOW);
-       |}
-       |
-       |void loop() {
-       |  digitalWrite(SENSOR_POWER_PIN, HIGH);
-       |  delay(10);
-       |  int messwert = analogRead(SENSOR_PIN);
-       |  digitalWrite(SENSOR_POWER_PIN, LOW);
-       |
-       |  Serial.print("Analoger Wert: ");
-       |  Serial.println(messwert);
-       |
-       |  if (messwert < feuchtigkeitsGrenze) {
-       |    Serial.println("Boden ist TROCKEN!");
-       |  } else {
-       |    Serial.println("Boden ist FEUCHT");
-       |  }
-       |
-       |  delay(1000);
-       |}
-       |""".stripMargin
-
-  private val combinedSketch: String =
-    """|/*
-       | * Girls Day - Automatische Pflanzen-Bewässerung
-       | * Kompletter Arduino Sketch (alle Module kombiniert)
-       | */
-       |
-       |const int SENSOR_PIN = A0;
-       |const int SENSOR_POWER_PIN = 2;
-       |const int PUMP_PIN = 8;
-       |int feuchtigkeitsGrenze = 400;
-       |
-       |void setup() {
-       |  Serial.begin(9600);
-       |  pinMode(SENSOR_POWER_PIN, OUTPUT);
-       |  pinMode(PUMP_PIN, OUTPUT);
-       |  digitalWrite(SENSOR_POWER_PIN, LOW);
-       |  digitalWrite(PUMP_PIN, LOW);
-       |}
-       |
-       |void loop() {
-       |  digitalWrite(SENSOR_POWER_PIN, HIGH);
-       |  delay(10);
-       |  int messwert = analogRead(SENSOR_PIN);
-       |  digitalWrite(SENSOR_POWER_PIN, LOW);
-       |
-       |  Serial.print("Analoger Wert: ");
-       |  Serial.println(messwert);
-       |
-       |  if (messwert < feuchtigkeitsGrenze) {
        |    digitalWrite(PUMP_PIN, HIGH);
        |    delay(2000);
        |    digitalWrite(PUMP_PIN, LOW);
-       |  } else {
-       |    Serial.println("Boden feucht - keine Bewässerung nötig");
-       |  }
+       |    delay(5000);
+       |}""".stripMargin
+
+  private val moistureTestSketch: String =
+    """|// Girls Day - Automatische Pflanzen-Bewässerung
+       |// Modul 3: Fallunterscheidung zum Gießen
+       |int SENSOR_PIN = A0;
+       |int SENSOR_POWER_PIN = 2;
+       |int feuchtigkeitsGrenze = 400;
        |
-       |  delay(10000);
+       |void setup() {
+       |    Serial.begin(9600);
+       |    pinMode(SENSOR_POWER_PIN, OUTPUT);
+       |    digitalWrite(SENSOR_POWER_PIN, LOW);
        |}
-       |""".stripMargin
+       |
+       |void loop() {
+       |    digitalWrite(SENSOR_POWER_PIN, HIGH);
+       |    delay(10);
+       |    int messwert = analogRead(SENSOR_PIN);
+       |    digitalWrite(SENSOR_POWER_PIN, LOW);
+       |    Serial.print("Analoger Wert: ");
+       |    Serial.println(messwert);
+       |    if (messwert < feuchtigkeitsGrenze) {
+       |        Serial.println("Boden ist TROCKEN!");
+       |    } else {
+       |        Serial.println("Boden ist FEUCHT");
+       |    }
+       |    delay(1000);
+       |}""".stripMargin
+
+  private val combinedSketch: String =
+    """|// Girls Day - Automatische Pflanzen-Bewässerung
+       |// Kompletter Arduino Sketch (alle Module kombiniert)
+       |int SENSOR_PIN = A0;
+       |int SENSOR_POWER_PIN = 2;
+       |int PUMP_PIN = 8;
+       |int feuchtigkeitsGrenze = 400;
+       |
+       |void setup() {
+       |    Serial.begin(9600);
+       |    pinMode(SENSOR_POWER_PIN, OUTPUT);
+       |    pinMode(PUMP_PIN, OUTPUT);
+       |    digitalWrite(SENSOR_POWER_PIN, LOW);
+       |    digitalWrite(PUMP_PIN, LOW);
+       |}
+       |
+       |void loop() {
+       |    digitalWrite(SENSOR_POWER_PIN, HIGH);
+       |    delay(10);
+       |    int messwert = analogRead(SENSOR_PIN);
+       |    digitalWrite(SENSOR_POWER_PIN, LOW);
+       |    Serial.print("Analoger Wert: ");
+       |    Serial.println(messwert);
+       |    if (messwert < feuchtigkeitsGrenze) {
+       |        digitalWrite(PUMP_PIN, HIGH);
+       |        delay(2000);
+       |        digitalWrite(PUMP_PIN, LOW);
+       |    } else {
+       |        Serial.println("Boden feucht - keine Bewässerung nötig");
+       |    }
+       |    delay(10000);
+       |}""".stripMargin
 
   private lazy val sensorExploreSection: WorkbookSection = {
     val exploreChecklistItems = checklist(

@@ -3,10 +3,11 @@ package it.evadid.vm.conversion.pythoncode
 import it.evadid.vm.naming.SourceNames
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.vm.BeProgram
+import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.conversion.project.SourceKind
 import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.conversion.layer.{PipelineLayer, PipelineStepInfo, StepResult}
-import it.evadid.vm.conversion.writing.{LanguageWriter, PartRole, WritingPattern, WrittenPart, WrittenProgram}
+import it.evadid.vm.conversion.writing.{KeptNames, LanguageWriter, PartRole, WritingPattern, WrittenPart, WrittenProgram}
 import it.evadid.vm.state.ProgrammingStateBeExpression
 
 /** Python modules ([[BeToPython.program]]): one part per class and the module code, whose startup runs in
@@ -22,14 +23,15 @@ private[conversion] object PythonWriter extends LanguageWriter {
   override private[conversion] val patterns: Vector[WritingPattern] = PythonWritingPatterns.all
 
   /** Apart, the unused code is the module `unused_code` of the functions, as the module code would hold them. */
-  override protected def writePrepared(program: ProgrammingStateBeExpression, humanLanguage: HumanLanguage, unusedCodeApart: Boolean): StepResult[WrittenProgram] = {
-    val (classes, script, classesAt, unused) = BeToPython.program(program.expression, humanLanguage, unusedCodeApart, program.availableDependencies)
+  override protected def writePrepared(program: ProgrammingStateBeExpression, humanLanguage: HumanLanguage, unusedCodeApart: Boolean, whole: BeExpression): StepResult[WrittenProgram] = {
+    val names = PythonNames.of(whole, humanLanguage, KeptNames.of(whole))
+    val (classes, script, classesAt, unused) = BeToPython.program(program.expression, names, humanLanguage, unusedCodeApart, program.availableDependencies)
     val unusedName = BeProgram.unusedCodeName(1).universalInterpretation()
     StepResult.Succeeded(WrittenProgram(kind, PythonModuleText.splitImports(script)._1,
       (classes :+ WrittenPart(PartRole.GlobalCode, BeEntityName.fromCodeString(SourceNames.entryFunction), SourceNames.entryFunction, script)) ++
         unused.map(WrittenPart(PartRole.UnusedCode, BeEntityName.fromCodeString(unusedName), unusedName, _)), classesAt),
       PythonWritingPatterns.StatementsInMain.messageFor(program.expression, humanLanguage).map(PythonWritingPatterns.StatementsInMain.applied).toVector ++
-        PythonWritingPatterns.NamesKeptApart.messages(program.expression, PythonNames(humanLanguage).styled))
+        PythonWritingPatterns.NamesKeptApart.messages(program.expression, names.styled))
   }
 
   /** With the module code, its text with the classes where the writer placed them ([[WrittenProgram.classesAt]]);

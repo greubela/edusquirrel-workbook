@@ -76,8 +76,7 @@ private[pythoncode] object PythonImportedNames {
     value match {
       case block: PythonBlock[Normalized] => block.copy(statements = statements(block.statements, scope))
       case function: PythonFunctionDef[Normalized] =>
-        val body = function.body.statements
-        val local = scope.binding(function.parameters.map(_.name).toSet ++ (PythonBindings.inScope(body) -- PythonBindings.global(body)))
+        val local = scope.binding(PythonBindings.local(function))
         PythonAstRewrite.children(function, {
           case parameter: PythonParameter[Normalized] => node(parameter, scope)
           case other => node(other, local)
@@ -90,15 +89,13 @@ private[pythoncode] object PythonImportedNames {
             node(member, if member.isInstanceOf[PythonFunctionDef[?]] then scope else own).asInstanceOf[Statement]))
           case other => node(other, scope)
         })
-      case lambda: PythonLambda[Normalized] => PythonAstRewrite.children(lambda, inside(scope.binding(lambda.parameters.map(_.name).toSet)))
-      case comprehension: PythonComprehension[Normalized] => PythonAstRewrite.children(comprehension, inside(scope.binding(PythonBindings.inClauses(comprehension))))
       case PythonAttribute(origin, PythonName(_, owner), name) if scope.full(owner).exists(path => path.size == 1 && PythonLibraryModule.of(path.head).exists(_.classes.contains(name))) =>
         PythonName(origin.replacedBy(step), name)
       case PythonName(origin, name) => scope.full(name).filter(_ != Seq(name)).fold(value) {
         case Seq(alone) => PythonName(origin.replacedBy(step), alone)
         case path => path.tail.foldLeft[PythonExpression[Normalized]](PythonName(origin.replacedBy(step), path.head))(PythonAttribute(origin.replacedBy(step), _, _))
       }
-      case other => PythonAstRewrite.children(other, inside(scope))
+      case other => PythonAstRewrite.children(other, inside(scope.binding(PythonBindings.local(other))))
     }
   }
 }

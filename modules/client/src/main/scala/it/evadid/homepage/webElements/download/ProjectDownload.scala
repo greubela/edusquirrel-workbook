@@ -23,12 +23,7 @@ object ProjectDownload {
     */
   def download(state: ProgrammingState, language: ProgrammingLanguage, title: String,
       downloader: DownloadTo = DownloadToDisc.instance, now: () => Instant = () => Instant.now(), inputs: ModuleInputs = ModuleInputs.none): Either[MessageText, String] =
-    save(ProgramDownload.file(state, language, title, now(), inputs), language, title, downloader)
-
-  /** Saves `file`, a program in `language`, as `title`, as [[download]] does. */
-  def save(file: Option[PipelineResult[ProgramDownload.File]], language: ProgrammingLanguage, title: String,
-      downloader: DownloadTo = DownloadToDisc.instance): Either[MessageText, String] =
-    file.toRight(Messages("DownloadUnsupported", Messages.code(language.name))).flatMap {
+    ProgramDownload.file(state, language, title, now(), inputs).toRight(Messages("DownloadUnsupported", Messages.code(language.name))).flatMap {
       case PipelineResult.Succeeded(file, _) =>
         val fileName = s"${InfoUtil.fileNameSafe(title)}.${file.format.fileExtension}"
         downloader.downloadFile(fileName, file.bytes, file.format.mediaType)

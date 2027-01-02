@@ -52,10 +52,15 @@ private[conversion] final case class MoveMainMethodsToGlobalCode[P](elsewhere: S
   override protected def astWithReplacement(in: Program[JavaCompilationUnit[P]]): Program[JavaCompilationUnit[P]] = {
     val entries = entryClasses(in)
     val names = entries.map(_.name).toSet ++ elsewhere
-    val move = entries.map(owner => owner -> owner.members.filter(MoveMainMethodsToGlobalCode.movesToGlobalCode)).toMap
+    // The comments before the class stay before its first member.
+    val commented = in.classDefinitions.flatMap(unit => MoveMainMethodsToGlobalCode.commentsBefore(unit.statements))
+    val move = entries.map(owner => owner -> (commented.collectFirst { case (`owner`, comments) => comments }.getOrElse(Vector.empty) ++
+      owner.members.filter(MoveMainMethodsToGlobalCode.movesToGlobalCode))).toMap
+    val moved = move.values.flatten.toSet
     // Nested classes become classes next to their outer class, which becomes global code.
     val classes = in.classDefinitions.map(unit => unit.copy(statements = unit.statements.flatMap {
       case owner: JavaClassDef[P] if move.contains(owner) => owner.members.collect { case nested: JavaClassDef[P] => nested }
+      case comment: JavaComment[P] if moved(comment) => Vector.empty
       case other => Vector(other)
     }))
     val global = entries.map(owner => JavaCompilationUnit(owner.origin.replacedBy(MoveMainMethodsToGlobalCode.info.id), move(owner)))
@@ -86,6 +91,13 @@ private[conversion] object MoveMainMethodsToGlobalCode {
     * are not kept).
     */
   val info: PatternInfo = PatternInfo("java-move-main-methods-to-global-code", relevant = false)
+
+  /** Each of `statements` that is no comment with the comments before it. */
+  private def commentsBefore[P](statements: Vector[JavaStatement[P]]): Vector[(JavaStatement[P], Vector[JavaStatement[P]])] =
+    statements.foldLeft((Vector.empty[(JavaStatement[P], Vector[JavaStatement[P]])], Vector.empty[JavaStatement[P]])) {
+      case ((done, comments), comment: JavaComment[P]) => (done, comments :+ comment)
+      case ((done, comments), other) => (done :+ (other -> comments), Vector.empty)
+    }._1
 
   /** The names of the classes with a start that `program` (a module) defines, which its global scripts come from. */
   def entryNames[P](program: Program[JavaCompilationUnit[P]]): Set[String] =

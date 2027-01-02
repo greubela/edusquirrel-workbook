@@ -11,7 +11,7 @@ import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVari
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.modules.{ErrorFunctionality, SystemFunctionality}
 import it.evadid.vm.conversion.layer.{BehaviorDifference, PatternInfo, SourceIdentity}
-import it.evadid.vm.naming.BeEntityName
+import it.evadid.vm.naming.{BeEntityName, NamingStyle}
 import it.evadid.vm.types.{AssigningNotPossible, AssigningPossibleWithImplicitCast, AssigningPossibleWithSameType, BeDataType}
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported}
 
@@ -228,9 +228,9 @@ private[conversion] object SymbolTable {
         else if overloaded(name) then (structures.overloads.getOrElse(name -> arity, newFunction(name, arity)), this)
         else functionsByName.get(name).map(_ -> this).getOrElse {
           val missing = Option.unless(hasSourceBinding(name))(missingLibrary(name)).flatten
-          val function = newFunction(missing.flatMap(_ => SharedOperations.called(name)).flatMap(_.written(language)).flatMap(_.path).fold(name)(_.mkString(".")), arity)
-          // Neither the source nor a library (one it depends on or not) defines the name: the call stays as written.
+          // Neither the source nor a library (one it depends on or not) defines the name.
           val undefined = !hasSourceBinding(name) && missing.isEmpty
+          val function = newFunction(missing.flatMap(_ => SharedOperations.called(name)).flatMap(_.written(language)).flatMap(_.path).fold(name)(_.mkString(".")), arity)
           (function, copy(functionsByName = functionsByName.updated(name, function)).withSources(sources =>
             if undefined then sources.undefined(name) else missing.fold(sources)(sources.missing)))
         }
@@ -241,9 +241,14 @@ private[conversion] object SymbolTable {
       }
     }
 
-    /** An unknown function `name` with `arity` untyped parameters. */
-    private def newFunction(name: String, arity: Int): BeFunctionSignature =
-      BeFunctionSignature.function(BeEntityName.fromCodeString(name), positionalParameters(0, arity), None)
+    /** An unknown function `name` with `arity` untyped parameters. One named as a class is, by itself or in its module,
+      * keeps its spelling: Python's `Circle(3)` and `shapes.Circle(3)` make an object of a class the program lacks.
+      */
+    private def newFunction(name: String, arity: Int): BeFunctionSignature = {
+      val namesClass = NamingStyle.isClassName(name.substring(name.lastIndexOf('.') + 1))
+      BeFunctionSignature.function(if namesClass then BeEntityName.fromLiteral(name) else BeEntityName.fromCodeString(name),
+        positionalParameters(0, arity), None)
+    }
 
     /** The library a call of `name` would bind to if the program depended on it, when it does not. */
     private def missingLibrary(name: String): Option[BeDependency] =

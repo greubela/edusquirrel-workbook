@@ -54,6 +54,12 @@ class NormalizationSpec extends FunSuite {
       2 -> "Geändert (public ergänzt): static void square(int n) { → public static void square(int n) {"))
   }
 
+  test("a class the program lacks keeps its name in a call, which Python writes as a function's") {
+    val state = ProgrammingStateTextBased.fromRaw("import shapes\ncircle=Circle(3)\nother=shapes.Circle(3)", Python)
+    val normalized = ProgrammingStateConverter.normalization(state).get.state.toString
+    assert(normalized.contains("circle = Circle(3)") && normalized.contains("other = shapes.Circle(3)"), normalized)
+  }
+
   test("normalization is part of the conversion analysis only where it is asked for") {
     val state = ProgrammingStateTextBased.fromRaw("x = 3\nprint(x + 1)\n", Python)
     assertEquals(ProgrammingStateConverter.conversionAnalysis(state, Nil).normalization, None)

@@ -7,22 +7,26 @@ import it.evadid.core.datastructures.language.AppLanguage.{English, HumanLanguag
 import it.evadid.core.datastructures.language.LanguageMap
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.code.controlStructures.BeSequence
-import it.evadid.vm.code.errors.BeSingleLineComment
+import it.evadid.vm.code.errors.{BeExpressionUnsupported, BeSingleLineComment}
 import it.evadid.vm.code.others.BeStartProgram
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction}
+import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVariable}
 import it.evadid.vm.conversion.layer.*
+import it.evadid.vm.conversion.printing.ModuleLayout
+import it.evadid.vm.conversion.writing.{LanguageWriter, PartRole, WrittenPart}
 import it.evadid.vm.conversion.project.{ModuleId, SourceKind, TextBasedProgramModule}
-import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
+import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateTextBased}
 import scala.util.Try
 
 /** The routes that change the modules of a text-based state ([[ProgrammingStateConverter.convertModule]],
-  * [[ProgrammingStateConverter.mergeModules]]): each converts with the routes of whole states and places the one module
+  * [[ProgrammingStateConverter.mergeModules]], [[ProgrammingStateConverter.normalization]]): each converts with the routes of whole states and places the one module
   * the target language's writer wrote ([[written]]).
   */
 private[conversion] object ModuleConversion {
   private val moduleInfo = PipelineStepInfo("module-language", PipelineLayer.Writing)
 
   private val mergeInfo = PipelineStepInfo("modules-merge", PipelineLayer.Writing)
+
+  private val apartInfo = PipelineStepInfo("modules-apart", PipelineLayer.Writing)
 
   private def noTextModule(language: ProgrammingLanguage): MessageText =
     Messages("NoTextModule", Messages.code(language.toString))
@@ -65,7 +69,7 @@ private[conversion] object ModuleConversion {
     * others after them in the program's order, so the merged program runs as the modules did. The result keeps the path
     * of the first module of `language` (else the first module's, with the target's extension) and the state's
     * dependencies; a notice names the merge, the writer's patterns report what writing changes. A program of one module
-    * of `language` stays as it is. A class, or a function of the same number of parameters, that several modules define
+    * of `language` stays as it is. A class, a variable, or a function of the same number of parameters, that several modules define
     * fails the merge with their names and modules: no definition is dropped or renamed, the student renames one first.
     */
   val merging: SyncPipeline[(ProgrammingStateTextBased, ProgrammingLanguage), ConvertedState] =
@@ -83,10 +87,8 @@ private[conversion] object ModuleConversion {
         else {
           // Each module's definitions as it reads alone; what reading reports is reported once, by reading all together.
           val alone = readAlone(state)
-          val defined = alone.flatMap((module, read) => read.toVector.flatMap(definitions).map((key, name) => (key, name, module.id.name)))
-          val clashes = defined.groupBy(_._1).values.filter(_.map(_._3).distinct.size > 1).toVector
-            .map(found => s"${found.head._2} (${found.map(_._3).distinct.mkString(", ")})").sorted
-          if clashes.nonEmpty then failed(Messages("ModulesClash", Messages.code(clashes.mkString(", "))))
+          val clashing = clashes(alone)
+          if clashing.nonEmpty then failed(Messages("ModulesClash", Messages.code(clashing.mkString(", "))))
           else {
             val parts = ProgrammingStateTextBased(ordered(alone), state.availableDependencies)
             val target = state.modules.find(_.format.kind.language == language)
@@ -104,6 +106,83 @@ private[conversion] object ModuleConversion {
         }
       }
     }
+
+  /** A state of one language written again in it, each module by itself, kept per state: the modules are read to the
+    * shared tree as one program, so that names fit, then told apart as the language's modules see each other
+    * ([[ModuleScope]]: [[classesApart]], [[statementsApart]]). Fails where that is not possible, also where several
+    * modules define a class, function or variable of one name, which one program cannot tell apart.
+    */
+  val rewriting: SyncPipeline[ProgrammingStateTextBased, ProgrammingStateTextBased] = new SyncPipeline[ProgrammingStateTextBased, ProgrammingStateTextBased] {
+    override val steps: Vector[PipelineStepInfo] = Pipelines.textLanguages.flatMap(StateConversion.rewritten(_).steps).distinct :+ apartInfo
+
+    override def apply(state: ProgrammingStateTextBased): PipelineResult[ProgrammingStateTextBased] = {
+      val language = state.associatedLanguage
+      if state.modules.size == 1 then Pipeline.continue(StateConversion.rewritten(language)(state)) {
+        case text: ProgrammingStateTextBased => PipelineResult.Succeeded(text)
+        case _ => notApart
+      }
+      else {
+        val alone = readAlone(state)
+        if clashes(alone).nonEmpty then notApart
+        else Pipeline.continue(StateConversion.reading(state.copy(modules = ordered(alone)))) { read =>
+          val apart = LanguageProfile.of(language).map(_.moduleScope) match {
+            case Some(ModuleScope.Own(connected)) => Pipeline.continue(statementsApart(read, state))(written =>
+              connected(state.modules, written).fold(notApart)(PipelineResult.Succeeded(_)))
+            case _ => classesApart(read, state, alone)
+          }
+          apart.map(modules => state.copy(modules = modules))
+        }
+      }
+    }
+  }.cached(Some(32))
+
+  /** `read`, the program of `state`, written by its language's writer, each class in the module that defines it and the rest in the one module that
+    * holds code outside classes.
+    */
+  private def classesApart(read: ReadState, state: ProgrammingStateTextBased, alone: Vector[(TextBasedProgramModule, Option[BeExpression])])
+  : PipelineResult[Vector[TextBasedProgramModule]] = {
+    val homes = alone.flatMap((module, program) => program.toVector.flatMap(topLevel).collect {
+      case owner: BeDefineClass => owner.name -> module.id
+      case BeExpressionUnsupported.OfClass(name) => name -> module.id
+    }).toMap
+    val others = alone.filter(_._2.exists(topLevel(_).exists(statement => !ModuleLayout.isClass(statement) && !statement.isInstanceOf[BeSingleLineComment]))).map(_._1.id)
+    LanguageWriter.forKind(alone.head._1.format.kind).fold(notApart)(writer => Pipeline.continue(writer.written(English)(read.program)) { written =>
+      val placed = written.parts.groupBy {
+        case WrittenPart(PartRole.ClassDefinition(name), _, _, _) => homes.get(name).orElse(others.headOption)
+        case _ => others.headOption
+      }
+      if others.size > 1 || placed.contains(None) then notApart
+      else PipelineResult.Succeeded(state.modules.map(module => module.copy(text = placed.get(Some(module.id)).fold("")(writer.module(written, _)))))
+    })
+  }
+
+  /** `read`, the program of `state`, written module by module, each of its statements in the module reading found it in
+    * ([[ReadProgram.sourceOrigins]]).
+    */
+  private def statementsApart(read: ReadState, state: ProgrammingStateTextBased): PipelineResult[Vector[TextBasedProgramModule]] = {
+    val placed = topLevel(read.program.expression).map(statement =>
+      read.reading.flatMap(_.sourceOrigins.get(SourceIdentity(statement))).map(_.module -> statement))
+    val statements = placed.flatten.groupMap(_._1)(_._2)
+    if placed.exists(_.isEmpty) then notApart
+    else state.modules.foldLeft[PipelineResult[Vector[TextBasedProgramModule]]](PipelineResult.Succeeded(Vector.empty)) { (done, module) =>
+      Pipeline.continue(done)(sofar => (statements.get(module.id), LanguageWriter.forKind(module.format.kind)) match {
+        case (None, _) => PipelineResult.Succeeded(sofar :+ module.copy(text = ""))
+        case (_, None) => notApart
+        case (Some(part), Some(writer)) =>
+          writer.written(English, partOf = Some(read.program.expression))(ProgrammingStateBeExpression(BeStartProgram(BeSequence.optionalBody(part.toList)),
+            state.availableDependencies)).map(written => sofar :+ module.copy(text = writer.whole(written)))
+      })
+    }
+  }
+
+  private def notApart: PipelineResult.Failed =
+    PipelineResult.Failed(apartInfo, Diagnostic.failure(DiagnosticKind.Notice, Messages("ModulesNotApart")))
+
+  /** The classes, variables, and functions of the same number of parameters, that several modules define, with their modules. */
+  private def clashes(alone: Vector[(TextBasedProgramModule, Option[BeExpression])]): Vector[String] =
+    alone.flatMap((module, read) => read.toVector.flatMap(definitions).map((key, name) => (key, name, module.id.name)))
+      .groupBy(_._1).values.filter(_.map(_._3).distinct.size > 1).toVector
+      .map(found => s"${found.head._2} (${found.map(_._3).distinct.mkString(", ")})").sorted
 
   /** The modules of `state` in the order the program runs them: modules of definitions only (classes, functions,
     * comments) first, as modules the program imports, the others after them in the program's order. Merging writes
@@ -130,16 +209,20 @@ private[conversion] object ModuleConversion {
     case _ => Nil
   }
 
-  /** The classes and functions a read program defines at its top level, by name (a function with its number of
+  /** The classes, functions and variables a read program defines at its top level, by name (a function with its number of
     * parameters, as overloads differ), each spelled for the student.
     */
-  private def definitions(program: BeExpression): Map[(String, Int), String] = topLevel(program).collect {
+  private def definitions(program: BeExpression): Map[(String, Int), String] = topLevel(program).flatMap {
     case definition: BeDefineClass =>
       val name = definition.name.spelling(English)
-      (name, -1) -> name
+      Seq((name, -1) -> name)
     case definition: BeDefineFunction =>
       val name = definition.signature.name.spelling(English)
-      (name, definition.signature.inputs.size) -> s"$name()"
+      Seq((name, definition.signature.inputs.size) -> s"$name()")
+    case statement => (ModuleLayout.assigned(statement) ++ Option(statement).collect { case variable: BeDefineVariable => variable }).map { variable =>
+      val name = ModuleLayout.name(variable)
+      (name, -1) -> name
+    }
   }.toMap
 
   /** Whether a read program holds only definitions (classes, functions, comments) at its top level. */

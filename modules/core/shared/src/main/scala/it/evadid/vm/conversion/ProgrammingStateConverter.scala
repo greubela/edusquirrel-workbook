@@ -72,7 +72,7 @@ object ProgrammingStateConverter {
     */
   def parse(state: ProgrammingStateTextBased): PipelineResult[ParsedProgram] = Pipelines.parse(state.raw)
 
-  private val stateInfo = PipelineStepInfo("state-language", PipelineLayer.Raw)
+  private[conversion] val stateInfo = PipelineStepInfo("state-language", PipelineLayer.Raw)
 
   /** Converter 1, the one route from text to a state, keeping the reading's diagnostics
     * ([[it.evadid.vm.state.ProgrammingState.fromRaw]] throws its failure). Java and
@@ -200,8 +200,8 @@ object ProgrammingStateConverter {
     * located by definition, and what reading a Java or Python state changes: the relevant patterns its reading steps
     * applied before a failure (the parts made unsupported included; not its losses), each located by the innermost
     * definition holding it ([[definitionPaths]]; a change whose path lies within a definition rewrites it when the program
-    * is converted). The state's own language converts losslessly, unless it
-    * has several modules, which are merged ([[mergeModules]]), as a download writes them ([[ProgramDownload]]). With them, where reading binds a one-module state's code
+    * is converted). The state's own language converts losslessly; a program of several languages is written as one of
+    * each ([[mergeModules]]), as a download writes it ([[ProgramDownload]]). With them, where reading binds a one-module state's code
     * to shared built-ins, per line ([[IntrinsicLine]]), and, when `normalize`, what normalizing it changes
     * ([[normalization]]). Workers compute it for editors ([[ConversionAnalysis]]).
     */
@@ -216,17 +216,11 @@ object ProgrammingStateConverter {
       .filter(_.kind.isInstanceOf[DiagnosticKind.AppliedPattern])),
       targets.distinct.map { language =>
         val result = ProgramDownload.converted(state, language)
-        // Merged modules are one language's text, whose left out lines (a comment before a class) are named as normalizing names them.
-        val merged = text.filter(value => value.modules.size > 1 && value.associatedLanguages == Set(language)).toVector
-          .flatMap(value => result.toOption.toVector.flatMap(written => Normalization.merging(value, written.toString, definitions)))
-        language -> (consequence(state, result, definitions) match {
-          case Consequence.Changes(changes) => Consequence.Changes(changes ++ merged)
-          case other => other
-        })
+        language -> consequence(state, result, definitions)
       }.toMap,
       reading.flatMap(_.toOption).fold(Vector.empty)(ConversionAnalysis.intrinsicLines(_, definitions)),
       if normalize then text.flatMap(normalization) else None,
-      reading.fold(Vector.empty)(found => ConversionAnalysis.differences(found.warnings, definitions)))
+      reading.fold(Vector.empty)(found => ConversionAnalysis.differences(found.warnings, definitions)), unreadable(state))
   }
 
   /** What converting `state` did, given the conversion's `result` ([[Consequence]]), as [[conversionAnalysis]] tells it
@@ -252,8 +246,8 @@ object ProgrammingStateConverter {
   }
 
   /** `state` normalized: read into the shared tree and written again by its own language's writer, laid out as
-    * [[formatted]] lays it out, with what that changes ([[Normalization]]); none for a program of several modules, one
-    * that does not read or write, or one that normalizing does not change.
+    * [[formatted]] lays it out, each module by itself, with what that changes ([[Normalization]]); none for a program
+    * that does not read or write so, or one that normalizing does not change.
     */
   def normalization(state: ProgrammingStateTextBased): Option[Normalization] = Normalization.of(state)
 
@@ -341,14 +335,14 @@ object ProgrammingStateConverter {
     parse(state).toOption.fold(Vector.empty)(SourceUses.of(_, paths))
 
   /** The library members the code of `state` uses, as the dotted paths their class diagram boxes name them by
-    * ([[it.evadid.vm.uml.UmlMember.paths]]), searched in its normalized text ([[StateConversion.normalized]]), which
+    * ([[it.evadid.vm.uml.UmlMember.paths]]), searched in its text written again ([[StateConversion.rewritten]]), which
     * writes every spelling of a command as the boxes do, verbatim: a library's import tells whose a name is. None for a
     * state of another than a text language, or one that does not read or write.
     */
   def libraryUses(state: ProgrammingState): Set[Seq[String]] = state match {
     case text: ProgrammingStateTextBased =>
       val members = libraryUmlDiagram(text.associatedLanguage, KnownDependencies.all.toSet).classes.flatMap(_.members).flatMap(_.paths).toSet
-      val modules = StateConversion.normalized(text).toOption.toSeq.flatMap(_.modules)
+      val modules = StateConversion.rewritten(text.associatedLanguage)(text).toOption.toSeq.collect { case written: ProgrammingStateTextBased => written.modules }.flatten
       Pipelines.textReading(text.associatedLanguage).toSet.flatMap(reading => modules.flatMap(reading.frontend.trees.verbatim(_))
         .flatMap(read => SourceUses.ofLibraries(ParsedProgram(reading.frontend)(read), members)))
     case _ => Set.empty
@@ -394,6 +388,15 @@ object ProgrammingStateConverter {
     * unsupported part where it fails, if it names a place.
     */
   def unsupported(state: ProgrammingStateTextBased): Vector[Diagnostic] = UnsupportedCode.of(state.raw)
+
+  /** The parts of `state`'s text that cannot be read, its syntax errors, in each of its modules ([[unsupported]]); none
+    * for a program that is no text.
+    */
+  def unreadable(state: ProgrammingState): Vector[Diagnostic] = ProgrammingState.readable(state) match {
+    case text: ProgrammingStateTextBased =>
+      text.singleModules.toVector.flatMap(module => unsupported(module.state)).filter(_.kind == DiagnosticKind.Unreadable)
+    case _ => Vector.empty
+  }
 
   /** The classes of a Java state, or the module code and classes of a Python state, as a UML class diagram, each box
     * keyed by the owner that stores it.
