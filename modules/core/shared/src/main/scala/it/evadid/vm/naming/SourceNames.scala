@@ -1,6 +1,6 @@
 package it.evadid.vm.naming
 
-import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, English, HumanLanguage, Java, ProgrammingLanguage, Python}
+import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, English, HumanLanguage, Java, ProgrammingLanguage, Python, Scala}
 
 /** How writers spell a program's names in a target language: the one rule for a name the language cannot use as the
   * program has it. Such a name gets a trailing underscore (`new` → `new_`, a class `math` → `Math_` in Java), wherever
@@ -21,6 +21,10 @@ object SourceNames {
       "import", "instanceof", "int", "interface", "long", "native", "new", "package", "private", "protected", "public",
       "return", "short", "static", "strictfp", "super", "switch", "synchronized", "this", "throw", "throws", "transient",
       "try", "void", "volatile", "while", "true", "false", "null", "_"),
+    Scala -> Set("abstract", "case", "catch", "class", "def", "do", "else", "enum", "export", "extends", "false", "final", "finally",
+      "for", "given", "if", "implicit", "import", "lazy", "match", "new", "null", "object", "override", "package", "private",
+      "protected", "return", "sealed", "super", "then", "this", "throw", "trait", "true", "try", "type", "val", "var", "while",
+      "with", "yield", "_"),
     ArduinoC -> Set("auto", "bool", "boolean", "break", "byte", "case", "char", "const", "continue", "default", "delete", "do",
       "double", "else", "enum", "extern", "false", "float", "for", "goto", "if", "inline", "int", "long", "new", "nullptr", "NULL",
       "register", "return", "short", "signed", "sizeof", "static", "struct", "switch", "this", "true", "typedef", "union",
@@ -39,6 +43,9 @@ object SourceNames {
     Java -> (Set("ArrayList", "Arrays", "Boolean", "Character", "Collections", "Date", "Double", "HashMap", "HashSet", "Integer",
       "LinkedHashMap", "LinkedHashSet", "List", "Map", "Math", "Object", "Set", "String", "System", "Void") ++
       ErrorNames.classesOf(Java).keySet),
+    Scala -> (Set("Any", "Array", "ArrayBuffer", "Boolean", "Char", "Double", "Int", "LinkedHashMap", "LinkedHashSet", "List", "Map", "Math",
+      "Option", "Seq", "Set", "String", "System", "Unit", "Vector", "math", "mutable", "print", "println", "scala") ++
+      ErrorNames.classesOf(Scala).keySet),
     ArduinoC -> Set("HIGH", "INPUT", "LOW", "OUTPUT", "PI", "Serial", "String", "abs", "analogRead", "analogWrite", "delay",
       "digitalRead", "digitalWrite", "max", "millis", "min", "pinMode", "random", "sqrt"))
 

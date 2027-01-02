@@ -25,12 +25,18 @@ private[conversion] object CFamilyInputLimits {
   private final case class Counts(tokens: Int = 0, segmentTokens: Int = 0, ifStatements: Int = 0, open: List[Char] = Nil)
 
   /** The first limit `source` exceeds, in source order; comments do not count. */
-  def check(source: String): Either[Limit, Unit] =
+  def check(source: String): Either[Limit, Unit] = check(source, CFamilyTokens.scan)(_ => false)
+
+  /** As [[check]], of the tokens another language's `scan` finds, where a segment also ends before each token
+    * `endsSegment` tells among them (Scala's line breaks).
+    */
+  def check(source: String, scan: String => (Vector[SourceToken], Option[Limit]))(endsSegment: SourceToken => Boolean)
+  : Either[Limit, Unit] =
     if source.length > MaxSourceCharacters then Left(Limit(UnsupportedReason.ProgramLength(MaxSourceCharacters), MaxSourceCharacters))
     else {
-      val (tokens, unclosed) = CFamilyTokens.scan(source)
+      val (tokens, unclosed) = scan(source)
       tokens.filter(_.kind != TokenKind.Comment).foldLeft[Either[Limit, Counts]](Right(Counts()))((counts, token) =>
-        counts.flatMap(counted(source, token, _))).flatMap(_ => unclosed.toLeft(()))
+        counts.flatMap(before => counted(source, token, if endsSegment(token) then before.copy(segmentTokens = 0) else before))).flatMap(_ => unclosed.toLeft(()))
     }
 
   /** `counts` after `token`, or the limit it exceeds. */

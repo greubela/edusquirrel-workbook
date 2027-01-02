@@ -23,7 +23,7 @@ object AppLanguage {
   def allLanguages: Seq[AppLanguage] = humanLanguages ++ programmingLanguages
 
   val humanLanguages: Seq[HumanLanguage] = Seq(English, German, French, Ukrainian, Russian, Turkish, Danish, Spanish)
-  val programmingLanguages: Seq[ProgrammingLanguage] = Seq(Python, Java, JavaScript, SnapLanguage, Cpp, C, ArduinoC, SQL, Rust, Lisp, EvaLanguage)
+  val programmingLanguages: Seq[ProgrammingLanguage] = Seq(Python, Java, Scala, JavaScript, SnapLanguage, Cpp, C, ArduinoC, SQL, Rust, Lisp, EvaLanguage)
 
 
   @key("English") case object English extends HumanLanguage("English", "en")
@@ -48,6 +48,8 @@ object AppLanguage {
   @key("Python") case object Python extends ProgrammingLanguage("Python", "py", Some("python"))
 
   @key("Java") case object Java extends ProgrammingLanguage("Java", "java", Some("java"))
+
+  @key("Scala") case object Scala extends ProgrammingLanguage("Scala", "scala", Some("scala"))
 
   @key("JavaScript") case object JavaScript extends ProgrammingLanguage("JavaScript", "js", Some("javascript"))
 
