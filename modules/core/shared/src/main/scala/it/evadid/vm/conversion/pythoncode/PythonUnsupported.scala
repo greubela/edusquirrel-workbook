@@ -1,10 +1,11 @@
 package it.evadid.vm.conversion.pythoncode
 
 import it.evadid.vm.code.defining.BeVisibility
+import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.diagnostics.UnsupportedReason as Reason
 import it.evadid.vm.conversion.layer.Phase.Normalized
-import it.evadid.vm.conversion.layer.StructureType
 import it.evadid.vm.conversion.neutral.NeutralOperator
+import it.evadid.vm.naming.SourceNames
 
 /** Module 3: which valid Python has no shared form, and why. The adjusting step ([[AdjustPythonUnsupported]]) asks
   * here for each statement and expression of the Normalized tree, top-down, and keeps those with a reason as unsupported
@@ -43,8 +44,17 @@ private[conversion] object PythonUnsupported {
 
   private def readableHint(hint: PythonTypeHint): Boolean = !hint.isInstanceOf[PythonTypeHint.Other]
 
-  /** Why a statement or definition has no shared form. */
-  def statement(statement: PythonStatement[Normalized]): Option[Reason] = statement match {
+  /** The names a statement defines ([[PythonBindings.byItself]]) and the attribute of the current object it assigns. */
+  private def defined(statement: PythonStatement[Normalized]): Seq[String] = PythonBindings.byItself(statement).toSeq ++ (statement match {
+    case PythonAssignment(_, PythonAttribute(_, PythonName(_, "self"), name), _, _) => Seq(name)
+    case _ => Nil
+  })
+
+  /** Why a statement or definition has no shared form, one that defines a name Python has itself included. */
+  def statement(statement: PythonStatement[Normalized]): Option[Reason] =
+    shape(statement).orElse(SourceNames.taken(defined(statement), AppLanguage.Python))
+
+  private def shape(statement: PythonStatement[Normalized]): Option[Reason] = statement match {
     case _: PythonWith[?] => Some(Reason.Construct("with"))
     case _: PythonMatch[?] => Some(Reason.Construct("match"))
     case _: PythonAssert[?] => Some(Reason.Construct("assert"))
@@ -82,7 +92,8 @@ private[conversion] object PythonUnsupported {
     case definition: PythonFunctionDef[Normalized] => function(definition)
     case definition: PythonClassDef[Normalized] =>
       Option.when(definition.decorators.nonEmpty)(Reason.ClassDecorators)
-        // Its bases are the lowering's, which knows the module's names ([[abstractMark]]).
+        .orElse(Option.when(definition.bases.filterNot(marksAbstract).size > 1 ||
+          definition.bases.dropRight(1).exists(marksAbstract) || !definition.bases.forall(_.isInstanceOf[PythonName[?]]))(Reason.OneSuperclass))
         .orElse(classShape(definition))
     case _ => None
   }
@@ -114,20 +125,12 @@ private[conversion] object PythonUnsupported {
       })(Reason.PythonClassBody))
   }
 
-  /** Which bases of the classes of the module with `statements` mark them as abstract: `ABC`, unless the name is the
-    * program's own there, a class of the module or an import from another module than `abc`.
+  /** Whether the base `base` of a class marks it as abstract (`ABC`), which Python wants last; no program has a class of
+    * this name ([[SourceNames.taken]]).
     */
-  def abstractMark(statements: Seq[PythonStatement[?]]): PythonExpression[?] => Boolean = {
-    def names(from: PythonImportFrom[?]) = from.importAll || from.written.exists(_._1 == abstractBase)
-
-    val imports = statements.collect { case from: PythonImportFrom[?] if names(from) => from.module == abstractModule }
-    val defined = statements.exists(_.asDefinition.exists(found => found.typeToDefine == StructureType.Class && found.identifierGiven == abstractBase))
-    val isPythons = !defined && (imports.isEmpty || imports.contains(true))
-
-    {
-      case PythonName(_, name) => isPythons && name == abstractBase
-      case _ => false
-    }
+  def marksAbstract(base: PythonExpression[?]): Boolean = base match {
+    case PythonName(_, name) => name == abstractBase
+    case _ => false
   }
 
   def isAbstract(method: PythonFunctionDef[?]): Boolean = method.decorators.contains(abstractDecorator)

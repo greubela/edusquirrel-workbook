@@ -60,9 +60,9 @@ final case class IntrinsicLine(location: CodeLocation, path: Option[StructurePat
   * line: information, no change. `normalization` is what reading and writing the program again in its own language
   * changes, where it was asked for and changes something ([[Normalization]]). `differences` are where the shared tree
   * computes the program otherwise than its language ([[BehaviorDifference]], silent ones included: their kind says which);
-  * editors warn of them, and those not silent are what converting changes ([[DiagnosticKind.changesConverted]]).
-  * `unreadable` are the program's syntax errors ([[ProgrammingStateConverter.unreadable]]), which keep it from being
-  * downloaded in its own language. The worker computes it for the page.
+  * editors warn of them, and those not silent are what converting changes ([[DiagnosticKind.changesConverted]]). `unreadable`
+  * are the program's syntax errors ([[ProgrammingStateConverter.unreadable]]), which keep it from being downloaded in its
+  * own language. The worker computes it for the page.
   */
 final case class ConversionAnalysis(reading: Vector[ConversionChange], targets: Map[ProgrammingLanguage, Consequence],
     intrinsics: Vector[IntrinsicLine] = Vector.empty, normalization: Option[Normalization] = None,

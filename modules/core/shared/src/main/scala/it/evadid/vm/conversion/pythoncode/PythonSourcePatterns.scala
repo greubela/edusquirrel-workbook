@@ -16,7 +16,7 @@ private[conversion] sealed abstract class PythonTreePattern(override val id: Str
   extends SameTypePattern[Program[PythonModule[Normalized]]] {
 
   /** This pattern, as the origin of the nodes it creates names it. */
-  protected val step: PatternId = PatternId(id)
+  private[pythoncode] val step: PatternId = PatternId(id)
 
   /** The rewrite of one node; nodes it does not match stay as they are. */
   protected def rewrite: PartialFunction[PythonAstElement[Normalized], PythonAstElement[Normalized]]
@@ -52,6 +52,19 @@ private[conversion] object RemoveMainGuard extends PythonTreePattern("python-rem
   override protected val rewrite: PartialFunction[PythonAstElement[Normalized], PythonAstElement[Normalized]] = {
     case module: PythonModule[Normalized] if module.statements.exists(guarded(_).nonEmpty) =>
       module.copy(statements = module.statements.flatMap(statement => guarded(statement).getOrElse(Vector(statement))))
+  }
+}
+
+/** What a program imports from the libraries is called by its full name ([[PythonImportedNames]]). Relevant: written back
+  * with the full names and their imports.
+  */
+private[conversion] object ImportedNamesInFull extends PythonTreePattern("python-imported-names-in-full", relevant = true) {
+  /** The import statements, not the names they give. */
+  override def replacedLocations(ast: Program[PythonModule[Normalized]]): Seq[CodeLocation] =
+    ast.subtree.collect { case module: PythonModule[Normalized] @unchecked => PythonImportedNames.others(module) }.flatten.map(_.origin.location).toSeq
+
+  override protected val rewrite: PartialFunction[PythonAstElement[Normalized], PythonAstElement[Normalized]] = {
+    case module: PythonModule[Normalized] if PythonImportedNames.others(module).nonEmpty => PythonImportedNames(module, step)
   }
 }
 

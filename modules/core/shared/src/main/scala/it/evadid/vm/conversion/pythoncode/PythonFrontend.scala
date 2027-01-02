@@ -13,7 +13,7 @@ import it.evadid.vm.conversion.layer.Phase.{Adjusted, Normalized, Parsed}
 import it.evadid.vm.conversion.neutral.{ErrorClasses, NeutralProgram}
 
 /** Python's reading up to the language-independent layer ([[it.evadid.vm.conversion.layer.TextFrontend]]): one
-  * Python module of global code per module, read with its verbatim library definitions blanked ([[PythonLibraryCode]]).
+  * Python module of global code per module.
   * Each layer's patterns are one ordered list ([[normalizing]], [[adjusting]]; all of them: [[patterns]]).
   *
   *  - Normalized: [[NormalizePython]], then the main guard as module code ([[RemoveMainGuard]], first) and the error
@@ -33,20 +33,12 @@ private[conversion] object PythonFrontend extends TextFrontend {
   override val kind: SourceKind = SourceKind.PythonModule
   override val kinds: Set[SourceKind] = Set(kind)
 
-  /** The modules with their verbatim library definitions blanked, keeping offsets and lines: they are their
-    * dependencies', not the program's.
-    */
-  val libraryCode: SyncPipeline[Vector[TextBasedProgramModule], Vector[TextBasedProgramModule]] =
-    step("python-library-code", PipelineLayer.Raw)(
-      _.map(module => module.copy(text = PythonLibraryCode.masked(module.text))))
-
   /** Every module is read, one module of global code each, or of unused code
-    * ([[it.evadid.vm.conversion.project.ModuleId.holdsUnusedCode]]); unreadable lines stay as nodes. The texts are the
-    * masked ones.
+    * ([[it.evadid.vm.conversion.project.ModuleId.holdsUnusedCode]]); unreadable lines stay as nodes.
     */
   override val parse: SyncPipeline[Vector[TextBasedProgramModule], SourceProgram[PythonModule[Parsed]]] =
-    libraryCode.andThen(step("python-syntax", PipelineLayer.Parsed)((masked: Vector[TextBasedProgramModule]) =>
-      PythonProgramParser.program(masked)(global => Program(globalCode = global))))
+    step("python-syntax", PipelineLayer.Parsed)((modules: Vector[TextBasedProgramModule]) =>
+      PythonProgramParser.program(modules)(global => Program(globalCode = global)))
 
   override val trees: ParsedReading[Node] = PythonParsedReading
 
@@ -59,7 +51,8 @@ private[conversion] object PythonFrontend extends TextFrontend {
     * the receiver's type ([[it.evadid.vm.conversion.neutral.NeutralExpression.Index]]).
     */
   val normalizing: LayerRewrites[PythonModule[Parsed], PythonModule[Normalized]] =
-    LayerRewrites(Vector.empty, NormalizePython, Vector(ProgramPattern(RedundantParenthesesLeftOut), ProgramPattern(RemoveMainGuard), ProgramPattern(PrintToErrorStream),
+    LayerRewrites(Vector.empty, NormalizePython, Vector(ProgramPattern(RedundantParenthesesLeftOut), ProgramPattern(RemoveMainGuard), ProgramPattern(ImportedNamesInFull),
+      ProgramPattern(PrintToErrorStream),
       ProgramPattern(MethodWithoutSelfIsStatic)))
 
   /** The Adjusted layer. */

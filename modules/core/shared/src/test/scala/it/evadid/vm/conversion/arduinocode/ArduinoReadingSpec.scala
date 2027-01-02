@@ -101,7 +101,8 @@ class ArduinoReadingSpec extends FunSuite {
 
   test("a Python program writes as Arduino C, which reads as the same program") {
     val python =
-      """def gruss(name: str, mal: int) -> str:
+      """from random import randint
+        |def gruss(name: str, mal: int) -> str:
         |    text = "Hallo " + name
         |    for i in range(mal):
         |        text = text + "!"
@@ -164,7 +165,7 @@ class ArduinoReadingSpec extends FunSuite {
 
   test("a blank sketch reads as the empty program, its setup()") {
     val blank = ProgrammingStateConverter.readState("", ArduinoC).orThrow.asInstanceOf[ProgrammingStateTextBased]
-    assertEquals(blank.modules.head.text, ProgrammingStateTextBased.emptyProgramText(ArduinoC))
+    assertEquals(blank.modules.head.text, ProgrammingStateTextBased.emptyProgramText(ArduinoC, Set.empty))
     assert(blank.modules.head.text.contains("void setup()"), blank.modules.head.text)
   }
 }

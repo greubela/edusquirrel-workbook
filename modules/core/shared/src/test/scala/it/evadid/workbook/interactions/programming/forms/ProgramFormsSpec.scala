@@ -23,7 +23,7 @@ class ProgramFormsSpec extends FunSuite {
 
   test("a drawing and its comparison with a target are the scenes of what the program draws") {
     val forms = ProgramForms(ProgramFormCommands.execution)
-    val state = program("forward(50)\nleft(90)\nforward(50)\n")
+    val state = program("from turtle import *\n\nforward(50)\nleft(90)\nforward(50)\n")
     for {
       drawing <- forms.drawing(state)
       comparison <- forms.comparison(state, ProgramEntry.start, TurtleGraphic(corner), ShapeComparison())
@@ -43,7 +43,7 @@ class ProgramFormsSpec extends FunSuite {
     val context = new TestExecutionContext() {
       override lazy val programs: ProgramForms = ProgramForms(ExecutionClientPool(List(comparing, ProgramFormCommands.execution)))
     }
-    val state = program("forward(50)\n")
+    val state = program("from turtle import *\n\nforward(50)\n")
     for {
       shown <- context.programs.comparison(state, ProgramEntry.start, TurtleGraphic(corner), ShapeComparison())
       graded <- RecreateShapeGrader(ShapeTarget.Drawing(TurtleGraphic(corner)), GradingImportance.REQUIRED_TEST).resultFor(state, context)
@@ -56,7 +56,7 @@ class ProgramFormsSpec extends FunSuite {
 
   test("equal runs of a program that is no answer are one run") {
     val forms = ProgramForms(ProgramFormCommands.execution)
-    val state = program("forward(50)\n")
+    val state = program("from turtle import *\n\nforward(50)\n")
     for {
       run <- forms.run(state, ProgramRunRequest.graded())
       again = forms.run(state, ProgramRunRequest.graded())
@@ -73,7 +73,7 @@ class ProgramFormsSpec extends FunSuite {
 
   test("a program is shown in a language, and the same request again is answered without another job") {
     val forms = ProgramForms(ProgramFormCommands.execution)
-    val state = program("forward(50)\n")
+    val state = program("from turtle import *\n\nforward(50)\n")
     for {
       shown <- forms.code(state, SnapLanguage)
       again = forms.code(state, SnapLanguage)

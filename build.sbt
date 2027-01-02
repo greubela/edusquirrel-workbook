@@ -24,6 +24,12 @@ lazy val core = crossProject(JSPlatform, JVMPlatform)
   .settings(
     name := "core",
     libraryDependencies ++= coreDependencies.value,
+    // Uncached: it reads the library files, which sbt 2 would not see as inputs of a cached task.
+    Compile / sourceGenerators += Def.task {
+      Def.uncached {
+        LibraryFiles.generate((LocalRootProject / baseDirectory).value, (Compile / sourceManaged).value)
+      }
+    }.taskValue,
     // A library: sbt 2 packages it for its dependents (exportJars) and would otherwise warn that it has several mains.
     Compile / mainClass := None,
     // Test helpers shared by the JVM and Scala.js tests (and, through test->test, by the client's tests).

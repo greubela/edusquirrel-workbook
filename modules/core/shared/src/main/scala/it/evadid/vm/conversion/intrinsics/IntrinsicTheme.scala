@@ -1,7 +1,8 @@
 package it.evadid.vm.conversion.intrinsics
 
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
-import it.evadid.vm.code.defining.{BeDefineVariable, BeFunctionSignature, BeIntrinsic, SharedFunction}
+import it.evadid.vm.code.defining.{BeDefineVariable, BeFunctionKind, BeFunctionSignature, BeIntrinsic, SharedFunction}
+import it.evadid.vm.conversion.dependencies.LibraryDeclarations
 import it.evadid.vm.conversion.neutral.NeutralExpression
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.execution.behaviour.{Behaviour, RuntimeValue}
@@ -33,21 +34,6 @@ private[vm] trait IntrinsicTheme {
   final lazy val intrinsics: Set[BeIntrinsic] = operations.map(_.function).collect { case SharedFunction.BuiltIn(intrinsic) => intrinsic }.toSet
 }
 
-/** The shared function a call names: its canonical `name`, its `intrinsic` (none for commands that are only drawn,
-  * such as turtle stitches) and, where it has a fixed signature, its `definition`.
-  */
-final case class NamedIntrinsic(name: BeEntityName, intrinsic: Option[BeIntrinsic], definition: Option[BeFunctionSignature])
-
-/** A theme the binder reads by name ([[named]]) instead of [[ReadIntrinsicCalls]]: a call is resolved in its scope,
-  * where a parameter, variable or definition of the same name shadows it, and keeps its written name when the program
-  * does not depend on the library of its intrinsic ([[it.evadid.vm.conversion.dependencies.KnownDependencies.libraryOf]]).
-  * Its text notations are only written.
-  */
-private[vm] trait NamedIntrinsicTheme extends IntrinsicTheme {
-  /** The shared function a name written in any language means (`fd`, `turtle.forward`, `System.out.println`). */
-  def named(written: String): Option[NamedIntrinsic]
-}
-
 private[intrinsics] object IntrinsicTheme {
   private def signature(name: String => BeEntityName)(intrinsic: BeIntrinsic, function: String, inputs: Seq[(String, BeDataType)], output: BeDataType) =
     BeFunctionSignature.function(name(function), inputs.map((input, kind) => BeDefineVariable(name(input), kind)).toList,
@@ -57,9 +43,14 @@ private[intrinsics] object IntrinsicTheme {
   def function(intrinsic: BeIntrinsic, name: String, inputs: (String, BeDataType)*)(output: BeDataType): BeFunctionSignature =
     signature(BeEntityName.fromLiteral)(intrinsic, name, inputs, output)
 
-  /** A built-in whose name Python's binder reads and writers spell in their style (`abs`, `fetch_text`). */
+  /** A built-in whose name writers spell in their style (`abs`, `fetch_text`). */
   def namedFunction(intrinsic: BeIntrinsic, name: String, inputs: (String, BeDataType)*)(output: BeDataType): BeFunctionSignature =
     signature(BeEntityName.fromUniversalNameInParts)(intrinsic, name, inputs, output)
+
+  /** The function or value `name` of a library's Python file `text`, which says what it takes and answers. */
+  def declared(intrinsic: BeIntrinsic, text: String, name: String): BeFunctionSignature =
+    LibraryDeclarations(text).signatures(name, BeFunctionKind.Function(BeEntityName.fromUniversalNameInParts(name)), intrinsic).headOption
+      .getOrElse(throw IllegalArgumentException(s"The library declares no $name."))
 
   /** Written as the call of `path`, and only read so. */
   def call(path: String*): Notation = Notation(SourceForm.Call(path))
@@ -85,8 +76,9 @@ private[intrinsics] object IntrinsicTheme {
     def reading(forms: SourceForm*): Notation = notation.copy(alsoRead = notation.alsoRead ++ forms)
   }
 
-  /** The call of the built-in `intrinsic` by its shared name ([[CoreLibrary.nameOf]]). */
-  def call(intrinsic: BeIntrinsic, arguments: NeutralExpression*): NeutralExpression = E.Call(Seq(CoreLibrary.nameOf(intrinsic)), arguments)
+  /** The call of the built-in `intrinsic` in the neutral layer ([[SharedOperation.called]]). */
+  def call(intrinsic: BeIntrinsic, arguments: NeutralExpression*): NeutralExpression = 
+    SharedOperations.of(intrinsic).flatMap(_.called(arguments)).getOrElse(throw IllegalArgumentException(s"$intrinsic has no name of its own."))
 
   /** A number that follows from the operands' numbers. */
   def number(result: List[Double] => Double): Behaviour = Behaviour.Computed(operands => RuntimeValue.Num(result(operands.numbers)))

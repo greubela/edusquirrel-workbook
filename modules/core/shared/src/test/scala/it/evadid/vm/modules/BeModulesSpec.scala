@@ -9,7 +9,7 @@ import it.evadid.vm.execution.ExecutionOutcome
 import munit.FunSuite
 
 class BeModulesSpec extends FunSuite {
-  private val mixed = ProgramFixtures.python("forward(10)\nprint(1)\nright(90)\n").toBeExpression
+  private val mixed = ProgramFixtures.python("from turtle import *\n\nforward(10)\nprint(1)\nright(90)\n").toBeExpression
 
   test("the registry lists the predefined modules, each owning exactly its library's functions") {
     assertEquals(BeModules.all.map(_.name), Seq("Turtle", "SystemFunctionality", "Arduino", "Robot"))
@@ -44,7 +44,7 @@ class BeModulesSpec extends FunSuite {
   }
 
   test("completed module commands refuse partial runs") {
-    val failing = ProgramFixtures.python("forward(10)\nvalues = [1]\nprint(values[5])\n").toBeExpression.startupRun
+    val failing = ProgramFixtures.python("from turtle import *\n\nforward(10)\nvalues = [1]\nprint(values[5])\n").toBeExpression.startupRun
     assertEquals(failing.moduleCommands(BeModules.Turtle).size, 1, "commands before the failure are kept")
     intercept[IllegalArgumentException](failing.completedModuleCommands(BeModules.Turtle))
   }

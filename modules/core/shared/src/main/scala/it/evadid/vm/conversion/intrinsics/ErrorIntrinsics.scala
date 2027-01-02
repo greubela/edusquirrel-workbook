@@ -41,7 +41,7 @@ private[vm] object ErrorIntrinsics extends IntrinsicTheme {
       // The conversion to text has one name in every language.
       case TypedUse.Function("str", List(error)) if ErrorFunctionality.kindOf(error).nonEmpty =>
         Some(Resolved.Bound(ErrorFunctionality.messageOf(error), shown(language, List(error))._2))
-      case TypedUse.Function(name, values) => SharedOperations.named(name).flatMap(_.intrinsic).filter(SystemFunctionality.intrinsics)
+      case TypedUse.Function(name, values) => SharedOperations.called(name).map(_.function).collect { case SharedFunction.BuiltIn(output) if SystemFunctionality.intrinsics(output) => output }
         .flatMap(output => shownAs(language, values)(BeFunctionCall(SystemFunctionality.function(output, values.size), _)))
       case TypedUse.Operator(NeutralOperator.Plus, first, second)
         if Seq(first, second).exists(_.staticInformationExpression.staticType == BeDataType.String) =>

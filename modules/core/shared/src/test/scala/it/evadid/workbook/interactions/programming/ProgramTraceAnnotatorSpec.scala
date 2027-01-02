@@ -77,7 +77,7 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
     val graded = AnnotationRequest.Run(ProgramRunRequest.graded())
     assert(!annotator.limited(graded))
     assert(annotator.limited(inPyodide(AnnotationRequest.OfAnswer)))
-    annotator.annotate(ProgrammingState.fromRaw("forward(10)\n", Python, Set(KnownDependencies.turtle)), graded, isolated.shared, _ => ()).result.map { run =>
+    annotator.annotate(ProgrammingState.fromRaw("from turtle import *\n\nforward(10)\n", Python, Set(KnownDependencies.turtle)), graded, isolated.shared, _ => ()).result.map { run =>
       assertEquals(run.ranOn, ProgramEngine.Pyodide)
       assertEquals(isolated.requests.now().size, 1)
       assertEquals(isolated.timeouts.now(), Vector.empty)
@@ -149,7 +149,7 @@ class ProgramTraceAnnotatorSpec extends FunSuite {
 
   test("a program without a Python form (Python that cannot be read) ends as unrunnable with the reason and never runs") {
     val isolated = Isolated((_, _) => Future.failed(AssertionError("must not run")))
-    ended(annotator.annotate(ProgrammingState.fromRaw("forward(1)\nx +\n", Python), inPyodide(AnnotationRequest.OfAnswer), isolated.execution, _ => ())).map { trace =>
+    ended(annotator.annotate(ProgrammingState.fromRaw("from turtle import *\n\nforward(1)\nx +\n", Python), inPyodide(AnnotationRequest.OfAnswer), isolated.execution, _ => ())).map { trace =>
       assert(trace.outcome.isInstanceOf[ExecutionOutcome.Unrunnable], trace.outcome)
       assert(isolated.requests.now().isEmpty)
       assertEquals(isolated.closed.now(), 1)

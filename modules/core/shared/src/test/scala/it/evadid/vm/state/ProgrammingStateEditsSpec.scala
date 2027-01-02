@@ -128,7 +128,7 @@ class ProgrammingStateEditsSpec extends FunSuite {
     val lowered = ProgrammingStateConverter.withoutEntryFunction(original)
     assertEquals(ProgrammingStateConverter.entryFunction(lowered), None)
     // An edit appends a command to the body shown as startup.
-    val extra = ProgramFixtures.python("forward(1)").toBeExpression.expression.asInstanceOf[BeStartProgram]
+    val extra = ProgramFixtures.python("from turtle import *\n\nforward(1)").toBeExpression.expression.asInstanceOf[BeStartProgram]
       .startSequence.get.body.collect { case call: BeFunctionCall => call }
     val edited = BeStartProgram(lowered.startSequence.map(sequence => sequence.copy(body = sequence.body ++ extra)))
     val raised = ProgrammingStateBeExpression.of(ProgrammingStateConverter.withEntryFunction(original, edited))

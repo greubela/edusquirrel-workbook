@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.conversion.layer.{SourceIdentity, StructurePath}
-import it.evadid.vm.conversion.{CallDefinitions, ExecutionModule, ExecutionRecording, MainEntry, ProgrammingStateConverter, ReadState, UnitTestModule}
+import it.evadid.vm.conversion.{CallDefinitions, ExecutionModule, MainEntry, ProgrammingStateConverter, ReadState, UnitTestModule}
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateSnapStructured, ProgrammingStateTextBased}
 import it.evadid.vm.state.snap.SnapBlockMarks
 import it.evadid.vm.execution.python.PythonRuntime
@@ -218,13 +218,11 @@ object RunnableProgram {
 
   /** The Python a unit test runs against ([[RunnableProgram.testModule]]): its `files`, and for the shared module its
     * startup function and the Python names of its functions, which a test calls; `mains`: the program run from each of
-    * its main methods by name ([[MainEntry.name]]), which `run_program(main=…)` starts.
+    * its main methods by name ([[MainEntry.name]]), which `run_program(main=…)` starts; `asWritten`: whether it is Python
+    * as written, whose lines are the student's.
     */
   final case class TestModule(files: Vector[ProgramFile], shared: Option[SharedModule] = None, mains: Map[String, TestMain] = Map.empty,
-      prelude: String = RunnableProgram.writtenPrelude) {
-    /** Whether the module is Python as written, whose lines are the student's. */
-    def asWritten: Boolean = prelude == RunnableProgram.writtenPrelude
-
+      asWritten: Boolean = true) {
     /** The files whose frames a traceback shows: the student's, of Python as written ([[RunnableProgram.writtenFiles]]). */
     def writtenFiles: Set[String] = if asWritten then files.map(_.name).toSet else Set.empty
   }
@@ -238,18 +236,12 @@ object RunnableProgram {
 
   private def reason(error: Throwable): String = Option(error.getMessage).filter(_.nonEmpty).getOrElse(error.getClass.getSimpleName)
 
-  /** The prelude of a test module of Python as written, which calls the stubs as `turtle` and globals. */
-  lazy val writtenPrelude: String = ExecutionRecording.prelude(globals = true)
-
-  /** The prelude of a converted program's test module: its calls go to the stubs already. */
-  private lazy val convertedPrelude = ExecutionRecording.prelude(globals = false)
-
   /** A converted program's Python, one file. */
   private def printedFile(text: String): Vector[ProgramFile] = Vector(ProgramFile(PythonRuntime.programFile, text))
 
   private def printed(expression: BeExpression): Either[String, TestModule] =
-    UnitTestModule.printed(expression).map(text => TestModule(printedFile(text), prelude = convertedPrelude))
+    UnitTestModule.printed(expression).map(text => TestModule(printedFile(text), asWritten = false))
 
   private def sharedModule(expression: BeExpression): Either[String, TestModule] = UnitTestModule.shared(expression)
-    .map((source, startup, functions) => TestModule(printedFile(source), Some(SharedModule(startup, functions)), prelude = convertedPrelude))
+    .map((source, startup, functions) => TestModule(printedFile(source), Some(SharedModule(startup, functions)), asWritten = false))
 }

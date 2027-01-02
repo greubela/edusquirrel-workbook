@@ -52,7 +52,7 @@ class ProgramImportSpec extends FunSuite {
   }
 
   test("pasted Python imported into a Java answer is converted to Java with the answer's libraries") {
-    val plan = ProgramImport.plan(ProgramImport.text("forward(100)\nright(90)\n", Python), Set(KnownDependencies.turtle), Java)
+    val plan = ProgramImport.plan(ProgramImport.text("from turtle import *\nforward(100)\nright(90)\n", Python), Set(KnownDependencies.turtle), Java)
     assertEquals((plan.languages, plan.unsupported, plan.notAllowed), (Vector(Python), Vector.empty, Set.empty))
     val answer = plan.answer.getOrElse(fail(s"imports: ${plan.conversion.failure}"))
     assertEquals((answer.associatedLanguage, answer.availableDependencies), (Java, Set(KnownDependencies.turtle)))
@@ -68,7 +68,7 @@ class ProgramImportSpec extends FunSuite {
   }
 
   test("libraries the program uses but the answer does not depend on are reported and left out") {
-    val plan = ProgramImport.plan(ProgramImport.text("forward(100)\n", Python), Set.empty, Python)
+    val plan = ProgramImport.plan(ProgramImport.text("from turtle import *\nforward(100)\n", Python), Set.empty, Python)
     assertEquals(plan.notAllowed, Set(KnownDependencies.turtle))
     assertEquals(plan.answer.map(_.availableDependencies), Some(Set.empty))
     assertEquals(plan.conversion.orThrow.missing, Set(KnownDependencies.turtle), "the report lists them as called without a dependency")
@@ -82,7 +82,7 @@ class ProgramImportSpec extends FunSuite {
   }
 
   test("a program that does not convert to the answer's language is not imported") {
-    val plan = ProgramImport.plan(ProgramImport.text("forward(\n", Python), Set(KnownDependencies.turtle), Java)
+    val plan = ProgramImport.plan(ProgramImport.text("from turtle import *\nforward(\n", Python), Set(KnownDependencies.turtle), Java)
     assert(plan.conversion.failure.nonEmpty, plan.conversion)
     assertEquals(plan.answer, None)
   }

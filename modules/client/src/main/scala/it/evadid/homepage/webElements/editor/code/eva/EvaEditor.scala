@@ -222,6 +222,10 @@ final case class EvaEditor(
         tabs.exists(_.language == next.associatedLanguage) => next.associatedLanguage
     }
 
+  /** The language Eva shows, which follows the workbook's language: downloads are in it. */
+  private def downloadLanguage: Signal[ProgrammingLanguage] =
+    selected.combineWith(answer.signal).map((tab, answer) => tab.fold(answer.associatedLanguage)(_.language)).distinct
+
   /** Saves the answer in each requested language once the editor's drafts are committed, as running and switching commit
     * them; while drafts stay behind nothing is saved, as the file would not hold what the editor shows.
     */
@@ -307,9 +311,9 @@ final case class EvaEditor(
       div(cls := "eva-editor__view-controls",
         child.maybe <-- editor.map(_.collect { case controls: EvaToolbarControls => controls.toolbarControls }))),
     footer = Seq(cls := "eva-editor__footer",
-      // Downloads in the language Eva shows, which follows the workbook's language.
-      EvaProjectControls(answer, selected.combineWith(answer.signal).map((tab, answer) =>
-        tab.fold(answer.associatedLanguage)(_.language)).distinct, environment, config.signal, downloadRequests.writer),
+      EvaProjectControls(answer, downloadLanguage, environment, config.signal,
+        downloadLanguage.flatMapSwitch(conversion.download).combineWith(environment.labels.conversion).map((found, texts) => texts.download(found)),
+        downloadRequests.writer),
       div(cls := "eva-editor__notices", child.maybe <-- conversionNotice, child.maybe <-- pseudoDialog.element,
         child.maybe <-- languageDialog),
       child.maybe <-- editor.map(_.collect { case controls: EvaToolbarControls => controls.footerControls }.flatten)),

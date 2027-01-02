@@ -10,8 +10,7 @@ import java.nio.file.{Files, Path}
 import scala.concurrent.duration.DurationInt
 import scala.concurrent.{Await, ExecutionContext, Future}
 import scala.util.Try
-import it.evadid.vm.code.defining.BeDependency
-import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.vm.conversion.dependencies.LibraryFilesUsed
 import java.util.concurrent.TimeUnit
 
 /** The corpora run by the real languages: a supported program, its printed form in its own language and its Java and
@@ -41,7 +40,7 @@ class ExternalExecutionSpec extends FunSuite {
     }
 
   /** The programs' outputs by name, every program run as `__main__` of its own fresh module in one interpreter by a
-    * runner that captures each program's output, as `runJava` does.
+    * runner that captures each program's output, as `runJava` does. The library files they import stand beside them.
     */
   private def runPython(programs: Seq[(String, String)]): Map[String, Output] = if programs.isEmpty then Map.empty else {
     val root = Files.createTempDirectory(directory, "python")
@@ -50,6 +49,7 @@ class ExternalExecutionSpec extends FunSuite {
       Files.writeString(file, source, UTF_8)
       file.toString
     }
+    LibraryFilesUsed.delivered(programs.map(_._2), Python).foreach(file => Files.writeString(root.resolve(s"${file.name}.py"), file.text, UTF_8))
     val runner = root.resolve("runner.py")
     Files.writeString(runner,
       """import contextlib, io, os, sys, traceback, types
@@ -135,16 +135,15 @@ class ExternalExecutionSpec extends FunSuite {
   }
 
   private def printed(program: ProgrammingStateBeExpression, language: ProgrammingLanguage): Either[String, String] =
-    Try(withLibraries(RoundTripChecks.text(program, language), program.availableDependencies ++
-      KnownDependencies.requiredBy(program.expression), language))
+    Try(withLibraries(RoundTripChecks.text(program, language), language))
       .toEither.left.map(error => s"conversion fails: ${error.getMessage}")
 
   /** The program with the Java classes of the libraries it uses, as a project export adds them; Python's printer
     * writes its helpers and imports itself.
     */
-  private def withLibraries(source: String, libraries: Set[BeDependency], language: ProgrammingLanguage): String =
+  private def withLibraries(source: String, language: ProgrammingLanguage): String =
     if language != Java then source
-    else (source +: libraries.toSeq.flatMap(_.definition(Java)).filterNot(source.contains)).mkString("\n\n")
+    else (source +: LibraryFilesUsed.delivered(Seq(source), Java).map(_.text).filterNot(source.contains)).mkString("\n\n")
 
   private final case class Run(example: RoundTripCase, origin: ProgrammingLanguage, problems: Seq[String])
 

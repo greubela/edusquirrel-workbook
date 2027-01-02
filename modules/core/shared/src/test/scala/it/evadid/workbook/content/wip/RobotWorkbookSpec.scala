@@ -19,7 +19,10 @@ class RobotWorkbookSpec extends FunSuite {
     workbook.allChildrenFullSubtree.collect { case exercise: ProgrammingExercise => exercise.elementId.text -> exercise }.toMap
 
   private val prelude =
-    """def turn_around() -> None:
+    """from robot import Robot
+      |
+      |
+      |def turn_around() -> None:
       |    Robot.turn_left()
       |    Robot.turn_left()
       |

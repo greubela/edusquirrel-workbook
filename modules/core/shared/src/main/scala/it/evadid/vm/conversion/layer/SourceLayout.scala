@@ -63,13 +63,9 @@ private[conversion] object SourceLayout {
   /** A gap within a line as written: one space where it had whitespace. */
   def kept(tokens: Tokens, index: Int): String = if tokens.gap(index).isEmpty then "" else " "
 
-  /** Whether gap `index` lies within `within` (always without one) and outside the `frozen` ranges: only those are
-    * laid out.
-    */
-  def editable(tokens: Tokens, within: Option[SourceSpan], frozen: Seq[(Int, Int)] = Nil)(index: Int): Boolean = {
-    val (start, end) = (tokens.gapStart(index), tokens.gapEnd(index))
-    within.forall(span => start >= span.start && end <= span.end) && !frozen.exists((from, to) => start < to && end > from)
-  }
+  /** Whether gap `index` lies within `within` (always without one): only those are laid out. */
+  def editable(tokens: Tokens, within: Option[SourceSpan])(index: Int): Boolean =
+    within.forall(span => tokens.gapStart(index) >= span.start && tokens.gapEnd(index) <= span.end)
 
   /** The lines the tokens start: those after a gap with line breaks, and the first. */
   final class Lines(breaks: Vector[Int]) {

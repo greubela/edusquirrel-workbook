@@ -41,7 +41,7 @@ class StepPanelsDomSpec extends EditorDomSuite {
   private def click(root: dom.Element, key: String): Unit = root.querySelector(s"button[title='$key']").asInstanceOf[dom.HTMLButtonElement].click()
 
   test("the turtle panel replays the commands of the bound answer and follows changes") {
-    val state: Var[ProgrammingState] = Var(ProgramFixtures.python("forward(100)\nright(90)\nforward(50)\n"))
+    val state: Var[ProgrammingState] = Var(ProgramFixtures.python("from turtle import *\n\nforward(100)\nright(90)\nforward(50)\n"))
     val panel = new TurtleStepPanel(state.signal, text, status, 50.millis, it.evadid.homepage.control.analysis.LocalWorker.programForms()).getDomElement()
     val close = mount(panel)
     val root = panel.ref
@@ -54,7 +54,7 @@ class StepPanelsDomSpec extends EditorDomSuite {
       _ = assertEquals(find(root, ".step-panel__caption"), "Step 2: right(90)")
       _ = click(root, "stepnavigator-first")
       _ = assertEquals(find(root, ".step-panel__caption"), "turtlesteps-start")
-      _ = state.set(ProgramFixtures.python("forward(10)\n"))
+      _ = state.set(ProgramFixtures.python("from turtle import *\n\nforward(10)\n"))
       _ <- pollUntil(find(root, ".step-navigator__position") == "0 / 1", "debounced update")
       _ = state.set(ProgrammingState.fromRaw("public class Main { void broken( }", Java))
       // A program that cannot be read keeps the last drawing, outdated with the reason.

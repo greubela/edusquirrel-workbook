@@ -112,7 +112,7 @@ two</options></input></inputs>
   }
   test("existing canonical projects convert without depending on the executable subset") {
     List(ProgrammingStateSnapStructured.empty.toSnapXml, ProgrammingStateSnapStructured.mini.toSnapXml,
-      ProgrammingState.fromRaw("forward(10)\nright(90)\n", Python).toSnapXml).foreach(s => assertRoundTrip(s))
+      ProgrammingState.fromRaw("from turtle import *\n\nforward(10)\nright(90)\n", Python).toSnapXml).foreach(s => assertRoundTrip(s))
     val unsupported = "<project><stage><scripts><script><block s='newUnknownPrimitive'><l>opaque</l></block></script></scripts></stage></project>"
     assertRoundTrip(unsupported)
   }

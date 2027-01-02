@@ -23,7 +23,7 @@ object JavaProfile extends ReadLanguageProfile {
   override def charted: Boolean = true
 
   /** A BlueJ project, which students open with the classes as they wrote them. */
-  override def download(title: String): Option[ProgrammingProjectFormat] = Some(ProgrammingProjectFormat.BlueJ(title))
+  override def download: Option[(ProgrammingState, String) => ProgrammingProjectFormat] = Some((_, title) => ProgrammingProjectFormat.BlueJ(title))
 
   override private[conversion] def stateReading(typed: String, dependencies: Set[BeDependency]): PipelineResult[ProgrammingState] =
     ProgrammingStateConverter.textState(typed, language, dependencies)
@@ -47,6 +47,8 @@ object JavaProfile extends ReadLanguageProfile {
   }
 
   override private[conversion] def writtenForms: WrittenForms = JavaWrittenForms
+
+  override private[conversion] val variablesHideFunctions: Boolean = false
 
   override private[conversion] def boundDifferences(origins: Map[SourceIdentity[BeExpression], CodeLocation]): Vector[Diagnostic] =
     JavaObjectText.read(origins)

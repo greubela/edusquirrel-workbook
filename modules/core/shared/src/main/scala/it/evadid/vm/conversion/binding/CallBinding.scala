@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.binding
 
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineVariable, BeFunctionSignature, BeIntrinsic, BeReference, BeVisibility}
-import it.evadid.vm.conversion.SourceSyntax
+import it.evadid.vm.conversion.ReadLanguageProfile
 import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.core.datastructures.language.AppLanguage.{ProgrammingLanguage, Python, SnapLanguage}
 import it.evadid.vm.code.abstractions.BeExpression
@@ -25,9 +25,11 @@ import it.evadid.vm.naming.BeEntityName
   * ([[SymbolTable.ParseContext.resolveFunction]]). The builder lends how it builds receivers (`expression`), writes
   * source back (`describe`, `written`) and widens whole numbers (`coerced`).
   */
-private[binding] final class CallBinding(language: ProgrammingLanguage, syntax: SourceSyntax,
+private[binding] final class CallBinding(profile: ReadLanguageProfile,
     expression: NeutralExpression => ParseStep[BeExpression], describe: NeutralExpression => String, written: BeExpression => String,
     coerced: (BeExpression, BeDataType) => ParseStep[BeExpression]) {
+  private val language: ProgrammingLanguage = profile.language
+
   /** `receiver.name`: an object's attribute, or a static attribute when `receiver` names a class (and no variable).
     * Editors' completion resolves receivers over the declarations as written instead
     * ([[it.evadid.vm.conversion.views.MemberCompletion]]): the code being written there does not bind.
@@ -50,8 +52,8 @@ private[binding] final class CallBinding(language: ProgrammingLanguage, syntax: 
 
   /** Whether the source names the member `name` of `visibility` by `source`. */
   private def names(source: String, name: BeEntityName, visibility: BeVisibility): Boolean = {
-    val plain = syntax.plainMemberName(source)
-    name.universalInterpretation() == BeEntityName.fromCodeString(plain).universalInterpretation() && syntax.memberName(plain, visibility) == source
+    val plain = profile.sourceSyntax.plainMemberName(source)
+    name.universalInterpretation() == BeEntityName.fromCodeString(plain).universalInterpretation() && profile.sourceSyntax.memberName(plain, visibility) == source
   }
 
   private def memberOf(instance: BeExpression, receiver: NeutralExpression, name: String): ParseStep[BeExpression] =
@@ -86,7 +88,7 @@ private[binding] final class CallBinding(language: ProgrammingLanguage, syntax: 
   private def bind(name: String, target: BeFunctionSignature, arguments: List[BeExpression], receiver: Option[BeExpression] = None)
   : ParseStep[BeExpression] = {
     def refused(reason: UnsupportedReason): ParseStep[BeExpression] = ParseStep.pure(
-      if receiver.exists(_.isInstanceOf[BeNewInstance]) then BeExpressionUnsupported(syntax.construction(name, arguments.map(written)), Some(language), reason)
+      if receiver.exists(_.isInstanceOf[BeNewInstance]) then BeExpressionUnsupported(profile.sourceSyntax.construction(name, arguments.map(written)), Some(language), reason)
       else unbound(name, arguments, reason))
 
     ParseStep.inspect(context => target.owner.filterNot(context.mayUse(target.visibility, _)).map(privateMember(target.name, target.visibility, _))
@@ -110,16 +112,16 @@ private[binding] final class CallBinding(language: ProgrammingLanguage, syntax: 
 
     receiver match {
       case Some(BeNewInstance(made)) =>
-        open(made).headOption.map(method => UnsupportedReason.AbstractObject(made.name.spelling(), syntax.memberName(method.name.spelling(), method.visibility)))
+        open(made).headOption.map(method => UnsupportedReason.AbstractObject(made.name.spelling(), profile.sourceSyntax.memberName(method.name.spelling(), method.visibility)))
       case Some(BeSuperInstance(superclass)) =>
-        open(superclass).find(_ == target).map(method => UnsupportedReason.SuperMethodAbstract(syntax.memberName(method.name.spelling(), method.visibility)))
+        open(superclass).find(_ == target).map(method => UnsupportedReason.SuperMethodAbstract(profile.sourceSyntax.memberName(method.name.spelling(), method.visibility)))
       case _ => None
     }
   }
 
   /** Why code outside `owner` may not use its member `name`, named as the source spells it. */
   private def privateMember(name: BeEntityName, visibility: BeVisibility, owner: BeReference.OfClass): UnsupportedReason.PrivateMember =
-    UnsupportedReason.PrivateMember(syntax.memberName(name.spelling(), visibility), owner.name.spelling())
+    UnsupportedReason.PrivateMember(profile.sourceSyntax.memberName(name.spelling(), visibility), owner.name.spelling())
 
   /** A new error, made by `constructor`, with a message or without. */
   private def error(name: String, constructor: BeFunctionSignature, arguments: List[BeExpression], receiver: Option[BeExpression]): ParseStep[BeExpression] =
@@ -161,7 +163,13 @@ private[binding] final class CallBinding(language: ProgrammingLanguage, syntax: 
 
     def isVariable(source: String) = context.lookupVariable(source).nonEmpty
 
-    context.lookupClass(name).filter(_ => !isVariable(name)) match {
+    // A library's function by its full name, unless the program has a class or variable of the library's name; a class in
+    // another style (`Turtle` beside `turtle.forward`) is none.
+    def ofLibrary = path.size > 1 && !isVariable(path.head) && !context.definesClass(path.head) &&
+      (SharedOperations.called(name).nonEmpty || SharedOperations.typedFunctions(language, name).nonEmpty)
+
+    if ofLibrary then moduleFunction(name, arguments)
+    else context.lookupClass(name).filter(_ => !isVariable(name)) match {
       case Some(owner) => bind(name, context.hierarchy.construction(owner), arguments, Some(BeNewInstance(owner.reference)))
       case None if path.size > 1 =>
         val receiverSource = path.init.mkString(".")
@@ -180,6 +188,7 @@ private[binding] final class CallBinding(language: ProgrammingLanguage, syntax: 
             expression(receiver).flatMap(instanceCall(_, name, methodName, arguments, context, written = Some(receiver)))
           case None => moduleFunction(name, arguments)
         }
+      case None if profile.variablesHideFunctions && isVariable(name) => ParseStep.pure(unbound(name, arguments, UnsupportedReason.CalledValue))
       case None => moduleFunction(name, arguments)
     }
   }
@@ -210,7 +219,7 @@ private[binding] final class CallBinding(language: ProgrammingLanguage, syntax: 
   /** `new className(arguments)`, or its unsupported source when no class of that name is known. */
   def construct(className: String, arguments: List[BeExpression]): ParseStep[BeExpression] =
     ParseStep.inspect(context => context.lookupClass(className).map(owner => context.hierarchy.construction(owner) -> owner.reference)).flatMap(_.fold(ParseStep.pure[BeExpression](BeExpressionUnsupported(
-      syntax.construction(className, arguments.map(written)), Some(language),
+      profile.sourceSyntax.construction(className, arguments.map(written)), Some(language),
       UnsupportedReason.UnknownClass(className))))((constructor, owner) => bind(className, constructor, arguments, Some(BeNewInstance(owner)))))
 
   /** The superclass's constructor called on the current object, or its unsupported source in a class without one. */
@@ -257,9 +266,8 @@ private[binding] final class CallBinding(language: ProgrammingLanguage, syntax: 
         }
     }
 
-  /** A function a type resolves ([[TypedUse.Function]]: `len`, `index_of`), unless the program declares its own (a
-    * library it holds as its own definitions, as Python's `index_of`), else a built-in conversion or the program's or a
-    * library's function. A built-in's name is never the program's own ([[SharedOperations.reservedNames]]).
+  /** A function a type resolves ([[TypedUse.Function]]: `len`, `index_of`), else a built-in conversion or the program's or a
+    * library's function. A built-in's name is never the program's own ([[SourceNames.taken]], [[SharedOperations.reservedNames]]).
     */
   private def moduleFunction(name: String, arguments: List[BeExpression]): ParseStep[BeExpression] =
     resolution(TypedUse.Function(name, arguments), BeExpressionUnsupported(s"$name(...)", Some(language), _))
@@ -283,7 +291,7 @@ private[binding] final class CallBinding(language: ProgrammingLanguage, syntax: 
     ParseStep.inspect(_.declaredCallableNames(name)).flatMap(own => if own then functionCall(name, arguments) else value)
 
   private def functionCall(name: String, arguments: List[BeExpression]): ParseStep[BeFunctionCall] = for {
-    resolved <- ParseStep(_.resolveFunction(name, arguments.length))
+    resolved <- ParseStep(_.resolveFunction(name, arguments.length, language))
     function <- ParseStep(_.ensureFunctionArity(name, resolved, arguments.length))
     specialized = CoreLibrary.specialized(function, arguments)
     bound <- passed(specialized, arguments)

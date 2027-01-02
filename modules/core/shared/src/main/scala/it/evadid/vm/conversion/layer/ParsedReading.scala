@@ -20,8 +20,7 @@ enum StatementRole {
   * instead of matching on the language.
   */
 private[conversion] trait ParsedReading[N[_] <: ParsedAstElement] {
-  /** A module read alone exactly as written, verbatim library code included (which the frontend's parse step blanks
-    * where the language masks it); none where its grammar fails.
+  /** A module read alone exactly as written; none where its grammar fails.
     */
   def verbatim(module: TextBasedProgramModule): Option[SourceProgram[N[Phase.Parsed]]]
 
@@ -78,11 +77,6 @@ private[conversion] trait ParsedReading[N[_] <: ParsedAstElement] {
     * otherwise (Python's empty bodies).
     */
   def prepared(typed: String): String
-
-  /** `text`, read as `read`, without the library classes it holds (a downloaded Java project's `Turtle`, a downloaded
-    * Python file's `Robot`), and those libraries; none for a language whose texts hold no library classes.
-    */
-  def withoutLibraryClasses(text: String, read: SourceProgram[N[Phase.Parsed]]): Option[(String, Set[BeDependency])]
 
   /** Where the text declares a local again while one of that name is in scope, where the language does not allow it. */
   def redeclaredLocals(read: SourceProgram[N[Phase.Parsed]]): Vector[(String, SourceSpan)]

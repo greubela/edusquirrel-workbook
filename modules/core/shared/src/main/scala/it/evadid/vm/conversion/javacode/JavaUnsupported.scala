@@ -3,6 +3,7 @@ package it.evadid.vm.conversion.javacode
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.conversion.layer.Program
 import it.evadid.vm.diagnostics.UnsupportedReason as Reason
+import it.evadid.vm.naming.SourceNames
 import it.evadid.vm.conversion.intrinsics.{ConversionIntrinsics, OperatorIntrinsics}
 
 /** Module 3: which valid Java has no shared form, and why. The syntax tree holds the program as written; the adjusting
@@ -33,12 +34,15 @@ private[conversion] object JavaUnsupported {
 
   /** Why a declaration has no shared form: a type declaration, method, field or local. */
   def declaration[P](statement: JavaStatement[P]): Option[Reason] = statement match {
-    case definition: JavaClassDef[P] => typeDeclaration(definition)
-    case method: JavaMethodDef[P] => this.method(method)
+    case definition: JavaClassDef[P] => typeDeclaration(definition).orElse(taken(definition.name))
+    case method: JavaMethodDef[P] => this.method(method).orElse(taken(method.name +: method.parameters.map(_.name) *))
     case variable: JavaVariableDeclaration[P] => this.variable(variable)
     case _: JavaVariableDeclarations[?] => Some(Reason.SeveralVariables)
     case _ => None
   }
+
+  /** A definition of a name Java has itself. */
+  private def taken(names: String*): Option[Reason] = SourceNames.taken(names, AppLanguage.Java)
 
   private def typeDeclaration[P](definition: JavaClassDef[P]): Option[Reason] = (definition.kind match {
     case JavaTypeKind.Class => None
@@ -78,6 +82,7 @@ private[conversion] object JavaUnsupported {
     unsupportedType(variable.javaType)
       .orElse(Option.when(variable.javaType == JavaType.Named("var"))(Reason.VarDeclarations))
       .orElse(modifiers(variable.modifiers, variable.annotations))
+      .orElse(taken(variable.name))
 
   /** Why a class without a reason of its own ([[typeDeclaration]]) has no shared form:
     * with members other than fields, methods and classes (one with a reason of its own, an initializer block,
@@ -159,12 +164,12 @@ private[conversion] object JavaUnsupported {
     */
   private[javacode] final case class Overload(method: JavaMethodDef[?], reason: Reason)
 
-  /** The methods of a program's classes (library classes excepted), its loose code and its global scripts that overload
+  /** The methods of a program's classes, its loose code and its global scripts that overload
     * another with as many parameters, and the constructors that overload another. A global script's start ([[MoveMainMethodsToGlobalCode.startOf]]) is no function,
     * so its further methods `main` are helpers like any other; its instance members have no shared form for being
     * instance members, so they are not reported here.
     */
-  private[javacode] def overloads[P](program: Program[JavaCompilationUnit[P]], library: JavaClassDef[P] => Boolean,
+  private[javacode] def overloads[P](program: Program[JavaCompilationUnit[P]],
       elsewhere: Set[(String, Int)] = Set.empty): Vector[Overload] = {
     def methodsOf(statements: Seq[JavaStatement[P]]): Vector[JavaMethodDef[P]] = statements.toVector.collect { case method: JavaMethodDef[P] => method }
 
@@ -172,7 +177,7 @@ private[conversion] object JavaUnsupported {
       other.name == method.name && (method.isConstructor || other.parameters.size == method.parameters.size)) > 1).map(overloaded)
 
     def classes(statements: Seq[JavaStatement[P]]): Vector[Overload] = statements.toVector.flatMap {
-      case owner: JavaClassDef[P] if !library(owner) => sameArity(methodsOf(owner.members)) ++ classes(owner.members)
+      case owner: JavaClassDef[P] => sameArity(methodsOf(owner.members)) ++ classes(owner.members)
       case _ => Vector.empty
     }
 

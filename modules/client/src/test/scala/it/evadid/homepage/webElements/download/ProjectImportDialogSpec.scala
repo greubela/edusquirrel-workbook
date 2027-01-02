@@ -63,7 +63,7 @@ class ProjectImportDialogSpec extends EditorDomSuite {
     assertEquals(dialog.map(_.getAttribute("aria-labelledby")), Some(query[dom.html.Element]("dialog h2").id), "labelled by its title")
     pollUntil(preview.contains("Nothing chosen"), preview).flatMap { _ =>
       assert(confirm.disabled)
-      paste("forward(100)\nright(90)\n")
+      paste("from turtle import *\nforward(100)\nright(90)\n")
       pollUntil(preview.contains("Replaces your answer."), preview)
     }.map { _ =>
       assert(query[dom.html.Element](".project-import__detected").textContent == "Detected: Python")
@@ -159,7 +159,7 @@ class ProjectImportDialogSpec extends EditorDomSuite {
     openCode(shown.ref)
     val upload = s"${"interactionEditor/ProjectImport-Button".toLowerCase}]"
     query[dom.html.Button](s"button[title$$='$upload']").click()
-    paste("forward(100)\n")
+    paste("from turtle import *\nforward(100)\n")
     pollUntil(!confirm.disabled, preview).map { _ =>
       confirm.click()
       val imported = pageInfo.interactions.currentValue(exercise).asInstanceOf[ProgrammingStateTextBased]

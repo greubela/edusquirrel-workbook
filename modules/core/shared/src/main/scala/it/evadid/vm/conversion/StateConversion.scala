@@ -54,7 +54,7 @@ private[conversion] object StateConversion {
     * out ([[it.evadid.vm.conversion.writing.WritingPattern]]). A part kept as written in another language has no form in
     * `language` and fails the writing step ([[withoutForm]]).
     */
-  private def writing(language: ProgrammingLanguage): SyncPipeline[ReadState, ProgrammingState] = {
+  def writing(language: ProgrammingLanguage): SyncPipeline[ReadState, ProgrammingState] = {
     val write = written(language)
     val info = write.steps.last
     new SyncPipeline[ReadState, ProgrammingState] {
@@ -109,16 +109,6 @@ private[conversion] object StateConversion {
     * whatever its own language: converter 2, then converter 3.
     */
   def rewritten(language: ProgrammingLanguage): SyncPipeline[ProgrammingState, ProgrammingState] = reading.andThen(writing(language))
-
-  /** A text state normalized: [[rewritten]] in its own language, kept per state. */
-  val normalized: SyncPipeline[ProgrammingStateTextBased, ProgrammingStateTextBased] = new SyncPipeline[ProgrammingStateTextBased, ProgrammingStateTextBased] {
-    override val steps: Vector[PipelineStepInfo] = Pipelines.textLanguages.flatMap(rewritten(_).steps).distinct
-
-    override def apply(state: ProgrammingStateTextBased): PipelineResult[ProgrammingStateTextBased] = Pipeline.continue(rewritten(state.associatedLanguage)(state)) {
-      case written: ProgrammingStateTextBased => PipelineResult.Succeeded(written)
-      case _ => PipelineResult.Succeeded(state)
-    }
-  }.cached(Some(32))
 
   /** A state in a language, kept per state and language: itself in its own language ([[own]]), otherwise
     * [[rewritten]]. A block answer's lookup hashes its tree once ([[ProgrammingStateBeExpression.hashCode]]).

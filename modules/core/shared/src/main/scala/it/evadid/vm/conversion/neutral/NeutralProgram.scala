@@ -77,8 +77,7 @@ private[conversion] final case class NeutralParameter(name: String, typeHint: Op
 private[conversion] sealed trait NeutralStatement extends NeutralElement
 
 private[conversion] object NeutralStatement {
-  /** `statement` located at `location` unless it has an origin already; statements without one (comments, `global`, class
-    * definitions) stay as they are, and so does a while loop, whose origin marks a loop written as such.
+  /** `statement` located at `location` unless it has an origin already; statements without one (`global`) stay as they are, and so does a while loop, whose origin marks a loop written as such.
     */
   def located(statement: NeutralStatement, location: CodeLocation): NeutralStatement = {
     val at = Some(location)
@@ -96,6 +95,7 @@ private[conversion] object NeutralStatement {
       case value: Evaluate if value.origin.isEmpty => value.copy(origin = at)
       case value: Throw if value.origin.isEmpty => value.copy(origin = at)
       case value: Try if value.origin.isEmpty => value.copy(origin = at)
+      case value: Comment if value.origin.isEmpty => value.copy(origin = at)
       case other => other
     }
   }
@@ -118,7 +118,9 @@ private[conversion] object NeutralStatement {
     case value: Try => value.origin
     case value: FunctionDef => value.origin
     case value: Unsupported => value.origin
-    case _: ClassDef | _: Global | _: Comment | Pass => None
+    case value: ClassDef => value.origin
+    case value: Comment => value.origin
+    case _: Global | Pass => None
   }
 
   /** What the source of a class says about its objects. */
@@ -259,7 +261,7 @@ private[conversion] object NeutralStatement {
   /** What runs when an error of the class `caught` is thrown, which `variable` names there. */
   final case class Handler(caught: String, variable: Option[String], body: Seq[NeutralStatement])
 
-  final case class Comment(text: String) extends NeutralStatement
+  final case class Comment(text: String, origin: Option[CodeLocation] = None) extends NeutralStatement
 
   case object Pass extends NeutralStatement
 

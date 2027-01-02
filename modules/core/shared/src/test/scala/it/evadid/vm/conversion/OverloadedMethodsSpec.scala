@@ -198,7 +198,7 @@ class OverloadedMethodsSpec extends FunSuite {
   }
 
   test("a library class keeps its overloads: it is the library's, not the program's") {
-    val program = "class Main {\n  public static void main(String[] args) { Turtle.forward(1); }\n}\n\n" + KnownDependencies.turtle.definition(Java).get
+    val program = "class Main {\n  public static void main(String[] args) { Turtle.forward(1); }\n}\n\n" + KnownDependencies.turtle.delivered(Java).head.text
     assert(program.contains("class Turtle"), program)
     assertEquals(reported(program), Vector.empty)
   }

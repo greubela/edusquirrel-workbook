@@ -93,13 +93,6 @@ private[conversion] object PythonDeclarationQueries extends Declarations[PythonA
           Some(PythonTypeLowering.lowered(hint)), field.span.text(source).trim, hasDefault = initial.nonEmpty)))
       }
 
-    val nodes = tree match {
-      case module: PythonModule[Parsed] => module.statements
-      case node: PythonStatement[Parsed] => Vector(node)
-      case _ => Vector.empty
-    }
-    val marksAbstract = PythonUnsupported.abstractMark(nodes)
-
     def classes(nodes: Seq[PythonAstElement[Parsed]], outer: Option[String]): Vector[ClassDeclaration] = nodes.toVector.flatMap {
       case value: PythonClassDef[Parsed] =>
         val owner = Some(value.name)
@@ -109,7 +102,7 @@ private[conversion] object PythonDeclarationQueries extends Declarations[PythonA
             case statement if !statement.isInstanceOf[PythonComment[Parsed]] && !statement.isInstanceOf[PythonFunctionDef[Parsed]] && !statement.isInstanceOf[PythonAssignment[Parsed]] =>
               OtherMemberDeclaration(owner, statement.span, statement.span.text(source))
           }
-        val bases = value.bases.filterNot(marksAbstract).flatMap {
+        val bases = value.bases.filterNot(PythonUnsupported.marksAbstract).flatMap {
           case PythonName(_, name) => Some(name)
           case PythonAttribute(_, _, name) => Some(name)
           case _ => None
@@ -121,6 +114,11 @@ private[conversion] object PythonDeclarationQueries extends Declarations[PythonA
       case other => classes(children.children(other), outer)
     }
 
+    val nodes = tree match {
+      case module: PythonModule[Parsed] => module.statements
+      case node: PythonStatement[Parsed] => Vector(node)
+      case _ => Vector.empty
+    }
     ProgramDeclarations(classes(nodes, None), functions(nodes, None), attributes(tree, None, true).distinctBy(_.name))
   }
 }

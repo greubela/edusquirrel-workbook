@@ -113,7 +113,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
   }
 
   test("Python opens main, retains unfinished method edits in their editor and keeps the classes") {
-    val state = Var(ProgrammingStateTextBased.fromRaw("def helper():\n    return 2\ndef main():\n    forward(10)\nmain()\nclass Box:\n    pass\n", Python))
+    val state = Var(ProgrammingStateTextBased.fromRaw("from turtle import *\n\ndef helper():\n    return 2\ndef main():\n    forward(10)\nmain()\nclass Box:\n    pass\n", Python))
     val component = editor(state)
     mountedAsync(view(component)) { root =>
       def field = one(root, "textarea.code-mirror-editor__fallback")
@@ -129,7 +129,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     }
   }
   test("a function chosen in the diagram shows its class's code; a class typed next to a class stays in its module") {
-    val state = Var(ProgrammingStateTextBased.fromRaw("def main():\n    forward(10)\nmain()\nclass Box:\n    def f(self):\n        return 1\n", Python))
+    val state = Var(ProgrammingStateTextBased.fromRaw("from turtle import *\n\ndef main():\n    forward(10)\nmain()\nclass Box:\n    def f(self):\n        return 1\n", Python))
     val component = editor(state)
     mountedAsync(view(component)) { root =>
       def field = one(root, "textarea.code-mirror-editor__fallback")
@@ -191,14 +191,14 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
 
         def members = all(library, ".uml-class__member").map(_.textContent)
 
-        assertEquals(members, List("+forward(distance)"), "only what the program uses")
-        assertEquals(one(library, ".uml-class__unused").textContent, "Show 24 unused")
+        assertEquals(members, List("+forward(distance: float)"), "only what the program uses")
+        assertEquals(one(library, ".uml-class__unused").textContent, "Show 23 unused")
         click(one(library, ".uml-class__unused"))
         assert(members.contains("+penup()"), members)
         assertEquals(config.now().umlConfig.showUnusedDetails, Set(KnownDependencies.turtle))
         assertEquals(one(library, ".uml-class__unused").textContent, "Hide unused")
         click(one(library, ".uml-class__unused"))
-        assertEquals(members, List("+forward(distance)"))
+        assertEquals(members, List("+forward(distance: float)"))
         assertEquals(all(library, ".uml-entry--implied").size, 0)
         assertEquals(all(library, "button.uml-entry").size, 0)
         assert(unknown.classList.contains("uml-class--unknown"))
@@ -209,7 +209,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
   }
 
   test("the function the module code starts has a green flag on its row and on its first line, which run it") {
-    val state = Var(ProgrammingStateTextBased.fromRaw("def helper():\n    return 2\n\ndef main():\n    forward(helper())\n\nmain()\n", Python))
+    val state = Var(ProgrammingStateTextBased.fromRaw("from turtle import *\n\ndef helper():\n    return 2\n\ndef main():\n    forward(helper())\n\nmain()\n", Python))
     val runs = Var(Vector.empty[StructurePath])
     val component = CodeComponentEditor(PythonComponentLanguage(labels.python), logger, state, Val("Loading"),
       forms = it.evadid.homepage.control.analysis.LocalWorker.programForms(), runMain = Some(main => runs.update(_ :+ main)))
@@ -223,7 +223,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
           List("__main__" -> "+main()"))
         click(one(root, ".uml-entry__run"))
         assertEquals(runs.now(), Vector(main))
-        pollUntil(printed.now().map(flag => flag.line -> flag.main) == Seq(4 -> main), s"the full source flags `def main():`: ${printed.now()}")
+        pollUntil(printed.now().map(flag => flag.line -> flag.main) == Seq(6 -> main), s"the full source flags `def main():`: ${printed.now()}")
       }
     }.andThen { case _ => owner.killSubscriptions() }
   }
@@ -318,7 +318,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
   }
 
   test("the commit button commits drafts it still analyses, as Ctrl+S does, then shows that nothing is left") {
-    val state = Var(ProgrammingStateTextBased.fromRaw("def main():\n    forward(10)\nmain()\n", Python))
+    val state = Var(ProgrammingStateTextBased.fromRaw("from turtle import *\n\ndef main():\n    forward(10)\nmain()\n", Python))
     val component = editor(state)
     mountedAsync(view(component)) { root =>
       def button = one(root, "button.eva-editor__commit")

@@ -1,6 +1,7 @@
 package it.evadid.vm.conversion
 
-import it.evadid.vm.conversion.dependencies.JavaTurtleLibrary
+import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
 
 import it.evadid.vm.execution.turtle.TurtleOperations
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}
@@ -49,17 +50,17 @@ class JavaTurtleLibrarySpec extends FunSuite {
   private def rounded(segments: Vector[Vector[Double]]) = segments.map(_.map(value => math.round(value * 1e6) / 1e6 + 0.0))
 
   private val programs = List(
-    "forward and turns" -> "forward(30)\nleft(90)\nforward(20)\nright(45)\nforward(10)\n",
-    "backward" -> "forward(10)\nbackward(25)\nleft(180)\nback(5)\n",
-    "absolute moves" -> "goto(10, 20)\nsetx(-5)\nsety(7)\nsetheading(90)\nforward(3)\n",
-    "home" -> "goto(40, 40)\nleft(30)\nhome()\nforward(10)\n",
-    "pen up and down" -> "forward(10)\npenup()\nforward(10)\npendown()\nforward(10)\npen_up()\nleft(90)\nforward(5)\npen_down()\nforward(5)\n",
-    "loops and functions" -> "def side(length):\n    forward(length)\n    left(120)\n\nfor i in range(3):\n    side(10 + i)\n",
-    "functions returning values" -> "def double(x: float) -> float:\n    return x * 2\n\ndef big(n: float) -> bool:\n    return n > 10\n\nfor i in range(3):\n    if big(double(i * 4)):\n        forward(double(i))\n    else:\n        left(90)\n",
-    "clear keeps the position" -> "forward(15)\nclear()\nforward(5)\n",
-    "writing keeps the position" -> "forward(10)\nfor i in range(2):\n    write(i)\nwrite(\"Ende\")\nforward(5)\n")
-  private val arcs = List("circle(20)\nforward(5)\n", "circle(30, 90)\nforward(10)\n", "circle(-15, 180)\nforward(10)\n",
-    "circle(20, 360, 4)\nforward(5)\n", "circle(-10)\nforward(5)\n")
+    "forward and turns" -> "from turtle import *\nforward(30)\nleft(90)\nforward(20)\nright(45)\nforward(10)\n",
+    "backward" -> "from turtle import *\nforward(10)\nbackward(25)\nleft(180)\nback(5)\n",
+    "absolute moves" -> "from turtle import *\ngoto(10, 20)\nsetx(-5)\nsety(7)\nsetheading(90)\nforward(3)\n",
+    "home" -> "from turtle import *\ngoto(40, 40)\nleft(30)\nhome()\nforward(10)\n",
+    "pen up and down" -> "from turtle import *\nforward(10)\npenup()\nforward(10)\npendown()\nforward(10)\npu()\nleft(90)\nforward(5)\npd()\nforward(5)\n",
+    "loops and functions" -> "from turtle import *\ndef side(length):\n    forward(length)\n    left(120)\n\nfor i in range(3):\n    side(10 + i)\n",
+    "functions returning values" -> "from turtle import *\ndef double(x: float) -> float:\n    return x * 2\n\ndef big(n: float) -> bool:\n    return n > 10\n\nfor i in range(3):\n    if big(double(i * 4)):\n        forward(double(i))\n    else:\n        left(90)\n",
+    "clear keeps the position" -> "from turtle import *\nforward(15)\nclear()\nforward(5)\n",
+    "writing keeps the position" -> "from turtle import *\nforward(10)\nfor i in range(2):\n    write(i)\nwrite(\"Ende\")\nforward(5)\n")
+  private val arcs = List("from turtle import *\ncircle(20)\nforward(5)\n", "from turtle import *\ncircle(30, 90)\nforward(10)\n", "from turtle import *\ncircle(-15, 180)\nforward(10)\n",
+    "from turtle import *\ncircle(20, 360, 4)\nforward(5)\n", "from turtle import *\ncircle(-10)\nforward(5)\n")
 
   private val strokeProgram =
     """class Main {
@@ -72,11 +73,11 @@ class JavaTurtleLibrarySpec extends FunSuite {
       |    Turtle.speed(7);
       |  }
       |}
-      |""".stripMargin + JavaTurtleLibrary.source
+      |""".stripMargin + KnownDependencies.turtle.delivered(Java).head.text
 
   /** Every program's Java, by its Python source, compiled in one run. */
   private lazy val compiled = JavaTestRuntime.Batch(
-    (programs.map(_._2) ++ arcs ++ List("circle(30, 90)\n", "circle(20)\n")).map(python => python -> (() =>
+    (programs.map(_._2) ++ arcs ++ List("from turtle import *\ncircle(30, 90)\n", "from turtle import *\ncircle(20)\n")).map(python => python -> (() =>
       ProgrammingStateConverter.convertToLanguage(ProgramFixtures.python(python), Java).toOption
         .getOrElse(fail(s"No Java for:\n$python")).asInstanceOf[ProgrammingStateTextBased].toString)) :+
       ("stroke" -> (() => strokeProgram)))
@@ -91,19 +92,19 @@ class JavaTurtleLibrarySpec extends FunSuite {
     arcs.foreach { python =>
       assertEquals(rounded(javaSegments(python)), rounded(simulatedArcSegments(python)), python)
     }
-    val quarter = javaSegments("circle(30, 90)\n")
+    val quarter = javaSegments("from turtle import *\ncircle(30, 90)\n")
     assertEquals(quarter.size, 1 + ((11 + 30 / 6.0) * 0.25).toInt, "CPython's step count")
     assertEqualsDouble(quarter.last(2), 30.0, 1e-9)
     assertEqualsDouble(quarter.last(3), 30.0, 1e-9)
-    val circle = javaSegments("circle(20)\n")
+    val circle = javaSegments("from turtle import *\ncircle(20)\n")
     assertEqualsDouble(circle.last(2), 0.0, 1e-9)
     assertEqualsDouble(circle.last(3), 0.0, 1e-9)
   }
 
   test("the library declares exactly the Java names the printer calls") {
-    val source = JavaTurtleLibrary.source
+    val source = KnownDependencies.turtle.delivered(Java).head.text
     TurtleOperations.turtleClass.methods.foreach { method =>
-      val name = JavaTurtleLibrary.methodName(method.signature)
+      val name = TurtleOperations.operationOf(method.signature).java
       assert(source.contains(s"public static void $name(") || source.contains(s"public static double $name("), name)
     }
     assert(!source.contains("public static void left(") && !source.contains("public static void goto("),

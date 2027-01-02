@@ -88,7 +88,8 @@ final case class ProgrammingPermissionsGrader(
         forbidden(ProgramStructure.Collections)
       case call: BeFunctionCall if ProgrammingPermissionsGrader.isNegativeNumber(call) => Nil
       case call: BeFunctionCall if call.isOperator || call.signature.intrinsic.exists {
-        case BeIntrinsic.Turtle | BeIntrinsic.Print | BeIntrinsic.PrintErr | BeIntrinsic.PrintInline | BeIntrinsic.PrintInlineErr | BeIntrinsic.FetchText => false
+        case BeIntrinsic.Turtle | BeIntrinsic.TurtleDone | BeIntrinsic.Print | BeIntrinsic.PrintErr | BeIntrinsic.PrintInline | BeIntrinsic.PrintInlineErr |
+             BeIntrinsic.FetchText => false
         case _ => true // Numeric/text built-ins are operators, independently of their source spelling.
       } => forbidden(ProgramStructure.Operators)
       case _: BeSourcePlaceholder => Seq(Violation.Unfinished)

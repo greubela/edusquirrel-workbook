@@ -1,7 +1,7 @@
 package it.evadid.workbook.content
 
 import it.evadid.core.datastructures.language.AppLanguage
-import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
+import it.evadid.vm.execution.turtle.TurtleOperations
 import it.evadid.vm.state.ProgrammingStateTextBased
 import it.evadid.workbook.abstractions.{InteractionEditorLabel, WorkbookElement, WorkbookLabel}
 import it.evadid.workbook.elements.display.MailSortingSolution
@@ -56,7 +56,7 @@ class WorkbookDefinitionsSpec extends FunSuite {
       val misspelt = pythonTexts(factory().createWorkbook).flatMap { text =>
         val own = definition.findAllMatchIn(text).map(_.group(1)).toSet
         def commands(line: String) = call.findAllMatchIn(line).filter(found => found.group(1) != null || !own(found.group(2)))
-          .filter(found => TurtleIntrinsics.named(found.group(2)).nonEmpty).map(_.group(1) != null).toSeq
+          .filter(found => TurtleOperations.named(found.group(2)).nonEmpty).map(_.group(1) != null).toSeq
         val lines = text.linesIterator.toSeq
         val bare = lines.filter(commands(_).contains(false))
         if bare.isEmpty && lines.exists(commands(_).contains(true)) && !lines.contains("import turtle") then Seq(s"no `import turtle` in:\n$text") else bare

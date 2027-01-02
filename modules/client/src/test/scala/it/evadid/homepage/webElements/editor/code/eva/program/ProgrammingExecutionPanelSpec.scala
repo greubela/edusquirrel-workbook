@@ -167,7 +167,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
 
   Seq[ProgrammingState](
     ProgramFixtures.java("class Main { static void main(String[] args) { System.out.println(\"hello\"); System.out.println(); Turtle.forward(10); } }"),
-    ProgramFixtures.python("print(\"hello\")\nprint()\nforward(10)\n")
+    ProgramFixtures.python("from turtle import *\n\nprint(\"hello\")\nprint()\nforward(10)\n")
   ).foreach { program =>
     test(s"${program.associatedLanguage} runs as a trace annotation with exact console newlines; Run on the unchanged program says it shows that run again") {
       val fixture = Fixture(program)
@@ -197,7 +197,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   }
 
   test("Run runs the kind of run the setting chooses, each recording its own trace; the console shows only the chosen kind's, without tabs") {
-    val program = ProgramFixtures.python("print(\"hello\")\nforward(10)\n")
+    val program = ProgramFixtures.python("from turtle import *\n\nprint(\"hello\")\nforward(10)\n")
     val fixture = Fixture(program, own = ProgramTraceAnnotator.all)
     fixture.runner.set(ProgramEngine.Static)
     val panel = fixture.panel()
@@ -384,20 +384,20 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   }
 
   test("a program nothing of which can run cannot run and says why: Python that cannot be read, at its line") {
-    val fixture = Fixture(ProgramFixtures.python("forward(1)\nx +\n"))
+    val fixture = Fixture(ProgramFixtures.python("from turtle import *\n\nforward(1)\nx +\n"))
     val panel = fixture.panel()
     val close = mount(panel)
     val message = panel.ref.querySelector("[role=status]")
     pollUntil(message.textContent.nonEmpty, "the analysis explains the blocked run").map { _ =>
       assert(run(panel.ref).disabled)
-      assert(message.textContent.startsWith("unavailable\n• line 2: "), message.textContent)
+      assert(message.textContent.startsWith("unavailable\n• line 4: "), message.textContent)
       assert(fixture.requests.now().isEmpty)
     }.andThen(_ => close())
   }
 
   test("a program runs as far as it goes: Run warns of the errors it stops at, before what running changes (D7)") {
     val fixture = Fixture(ProgramFixtures.java(
-      "public class Main {\n  public static void main(String[] args) {\n    forward(10);\n    int y = = ;\n  }\n}"))
+      "public class Main {\n  public static void main(String[] args) {\n    Turtle.forward(10);\n    int y = = ;\n  }\n}"))
     val panel = fixture.panel(Val(changes("something")))
     val close = mount(panel)
     val runButton = run(panel.ref)

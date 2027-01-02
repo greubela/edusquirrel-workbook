@@ -17,12 +17,12 @@ import munit.FunSuite
 class BeToSnapRoundTripSpec extends FunSuite {
   /** Snap variables are untyped, so the round trip is compared by the drawing and the kept control structure. */
   private val programs = Seq(
-    "negated condition" -> ("ready = 0\nif not ready:\n    forward(10)\n", "if not ready:"),
-    "variable condition" -> ("ready = 1\nwhile ready:\n    forward(10)\n    ready = 0\n", "while ready:"),
-    "comparison chain" -> ("x = 3\nif x >= 2 and x != 5 or x <= 0:\n    left(90)\nelse:\n    right(90)\n", "((x >= 2) and (x != 5)) or (x <= 0)"),
-    "nested arithmetic arguments" -> ("size = 10\nforward((size + 2) * 3 - size / 2 % 4)\n", "(size + 2) * 3 - size / 2 % 4"),
-    "counting loop" -> ("for i in range(1, 4):\n    forward(i * 10)\n", "for i in range(1, 4):"),
-    "defined helper with parameters" -> ("def square(side):\n    for _ in range(4):\n        forward(side)\n        left(90)\nsquare(20)\n", "square(20)"))
+    "negated condition" -> ("from turtle import *\nready = 0\nif not ready:\n    forward(10)\n", "if not ready:"),
+    "variable condition" -> ("from turtle import *\nready = 1\nwhile ready:\n    forward(10)\n    ready = 0\n", "while ready:"),
+    "comparison chain" -> ("from turtle import *\nx = 3\nif x >= 2 and x != 5 or x <= 0:\n    left(90)\nelse:\n    right(90)\n", "((x >= 2) and (x != 5)) or (x <= 0)"),
+    "nested arithmetic arguments" -> ("from turtle import *\nsize = 10\nforward((size + 2) * 3 - size / 2 % 4)\n", "(size + 2) * 3 - size / 2 % 4"),
+    "counting loop" -> ("from turtle import *\nfor i in range(1, 4):\n    forward(i * 10)\n", "for i in range(1, 4):"),
+    "defined helper with parameters" -> ("from turtle import *\ndef square(side):\n    for _ in range(4):\n        forward(side)\n        left(90)\nsquare(20)\n", "square(20)"))
 
   for ((label, (code, kept)) <- programs) {
     test(s"$label survives Snap XML") {
@@ -35,7 +35,7 @@ class BeToSnapRoundTripSpec extends FunSuite {
   }
 
   test("helper functions that return values become Snap reporters") {
-    val python = ProgramFixtures.python("def ready():\n    return 1\nif ready() == 1:\n    forward(5)\n")
+    val python = ProgramFixtures.python("from turtle import *\n\ndef ready():\n    return 1\nif ready() == 1:\n    forward(5)\n")
     assertEquals(drawing(python.toSnapStructured), drawing(python))
     assertEquals(drawing(python).map(_.args), List(List(5.0)))
   }

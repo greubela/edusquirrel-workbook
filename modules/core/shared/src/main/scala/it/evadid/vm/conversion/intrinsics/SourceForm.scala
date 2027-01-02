@@ -61,13 +61,13 @@ private[vm] object SourceForm {
       case _ => None
     }
 
-    /** The operands `expression` has if it is this form with `arity` of them (any number when none). */
-    def read(expression: NeutralExpression, arity: Option[Int]): Option[Seq[NeutralExpression]] = (form, expression) match {
+    /** The operands `expression` has if it is this form with a number of them that fits (`takes`). */
+    def read(expression: NeutralExpression, takes: Int => Boolean): Option[Seq[NeutralExpression]] = (form, expression) match {
       case (Call(path, options), E.Call(called, arguments)) if called == path =>
         val (chosen, operands) = arguments.splitAt(options.size)
-        Option.when(chosen == options.map(option) && arity.forall(_ == operands.size))(operands)
+        Option.when(chosen == options.map(option) && takes(operands.size))(operands)
       case (Shape(source), _) => matched(source, expression).flatMap(found =>
-        Option.when(arity.contains(found.size))((0 until found.size).flatMap(found.get)).filter(_.size == found.size))
+        Option.when(takes(found.size))((0 until found.size).flatMap(found.get)).filter(_.size == found.size))
       case _ => None
     }
   }

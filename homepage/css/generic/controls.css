@@ -118,6 +118,8 @@
 }
 .availability-sign > .ui-icon { width: 15px; height: 15px; }
 .availability-sign--pending > .ui-icon { width: 11px; height: 11px; }
+/* On a download's small icon button the sign stands on the corner, so the button needs no room for it beside its icon. */
+:is(.eva-editor__download, .project-downloads__language) > .availability-sign { top: -6px; right: -6px; }
 .availability-sign--pending { animation: html-tabs-analysing 1.6s ease-in-out infinite; }
 
 /* What a control explains or summarizes while hovered or focused (HoverBox): a popover in the top layer, placed by the
@@ -157,6 +159,7 @@
     color: var(--error);
 }
 .hover-box--below { translate: 0 var(--space-xs); }
+.hover-box--below.hover-box--upwards { translate: 0 calc(-100% - var(--space-xs)); }
 .hover-box--above { translate: -100% calc(-100% - var(--space-xs)); }
 .hover-box--beside { translate: var(--space-xs) 0; }
 /* Neutral: a box that explains without warning (a control waiting, a summary). */

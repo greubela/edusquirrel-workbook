@@ -100,7 +100,9 @@ class ParsedStructureSpec extends FunSuite {
 
   test("module variables, a typed helper, loops and branches build one tree in Python and Java") {
     val python = ProgramFixtures.python(
-      """limit = 10.0
+      """from turtle import *
+        |
+        |limit = 10.0
         |total = 0.0
         |def grow(value: float, factor: float) -> float:
         |    return value * factor + 1
@@ -109,7 +111,7 @@ class ParsedStructureSpec extends FunSuite {
         |if total > 12:
         |    forward(total - limit)
         |else:
-        |    turn_left(total % 4)
+        |    left(total % 4)
         |""".stripMargin)
     val javaSource = ProgramFixtures.javaMain(
       """        while (total < limit) {
@@ -133,7 +135,7 @@ class ParsedStructureSpec extends FunSuite {
   }
 
   test("Snap builds the same tree, its scene header keeping the variables' types") {
-    val python = "limit = 10\ntotal = 0\nwhile total < limit:\n    total = total * 2 + 1\nif total > 12:\n    forward(total - limit)\nelse:\n    turn_left(total % 4)\n"
+    val python = "from turtle import *\nlimit = 10\ntotal = 0\nwhile total < limit:\n    total = total * 2 + 1\nif total > 12:\n    forward(total - limit)\nelse:\n    left(total % 4)\n"
     val snap = ProgramFixtures.python(python).toSnapStructured
     assert(snap.toSnapXml.contains("<block s=\"doUntil\">"), snap.toSnapXml)
     assertEquals(outlineOf(snap), "[limit: int = 10; total: int = 0; while [(total < limit)] [total: int = ((total * 2) + 1)]; " +
@@ -154,7 +156,9 @@ class ParsedStructureSpec extends FunSuite {
 
   test("classes keep their attributes, constructor, methods and bound calls in both languages") {
     val python = ProgramFixtures.python(
-      """class Walker:
+      """from turtle import *
+        |
+        |class Walker:
         |    def __init__(self, step: float):
         |        self.step = step
         |    def walk(self, times: float) -> None:
@@ -193,7 +197,7 @@ class ParsedStructureSpec extends FunSuite {
 
   test("camelCase and snake_case spell the same name, and calls bind to that definition") {
     assertEquals(BeEntityName.fromCodeString("doSomething").universalInterpretation(), BeEntityName.fromCodeString("do_something").universalInterpretation())
-    val python = ProgramFixtures.python("def do_something(step_size: float) -> None:\n    forward(step_size)\ndo_something(5)\n")
+    val python = ProgramFixtures.python("from turtle import *\n\ndef do_something(step_size: float) -> None:\n    forward(step_size)\ndo_something(5)\n")
     val javaSource = ProgramFixtures.javaMain("        doSomething(5);", "    static void doSomething(double stepSize) {\n        Turtle.forward(stepSize);\n    }")
     Seq(python, javaSource).foreach { state =>
       assertEquals(outlineOf(state), "[def do_something(step_size: num) [turtle.forward(step_size)]; do_something(5.0)]")
@@ -206,7 +210,7 @@ class ParsedStructureSpec extends FunSuite {
 
   test("library calls carry their intrinsic in every spelling") {
     val expected = "[page: str = <FetchText>fetch_text(\"https://example.org\"); SystemFunctionality.printToOut(page)]"
-    val pythonOnly = ProgramFixtures.python("page = fetch_text(\"https://example.org\")\nprint(page)\n")
+    val pythonOnly = ProgramFixtures.python("from web import fetch_text\npage = fetch_text(\"https://example.org\")\nprint(page)\n")
     val javaSource = ProgramFixtures.javaMain("        String page = Web.fetchText(\"https://example.org\");\n        System.out.println(page);")
     assertEquals(outlineOf(pythonOnly), expected)
     assertEquals(outlineOf(javaSource), expected)

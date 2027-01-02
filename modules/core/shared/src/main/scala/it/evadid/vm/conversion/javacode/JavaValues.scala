@@ -35,10 +35,13 @@ private[javacode] final case class JavaScope(declared: Set[String], insideMain: 
   def reportedIn(written: JavaScope): JavaScope = copy(reported = written.reported)
 }
 
-/** How Java spells the program's names: entities in the human language, types and classes. */
-private[javacode] final class JavaNames(humanLanguage: HumanLanguage) {
+/** How Java spells the program's names: entities in the human language, types and classes; names of `kept` are spelled as
+  * the program has them ([[it.evadid.vm.conversion.writing.KeptNames]]).
+  */
+private[javacode] final class JavaNames(humanLanguage: HumanLanguage, kept: Set[String] = Set.empty) {
   /** A name in Java's style, before Java keeps it apart ([[entityName]]). */
-  def styled(name: BeEntityName): String = name.getNameIn(humanLanguage, NamingStyle.CamelCase)
+  def styled(name: BeEntityName): String =
+    Some(name.spelling(humanLanguage)).filter(kept).getOrElse(name.getNameIn(humanLanguage, NamingStyle.CamelCase))
 
   def entityName(name: BeEntityName): String = SourceNames.identifier(styled(name), Java)
 

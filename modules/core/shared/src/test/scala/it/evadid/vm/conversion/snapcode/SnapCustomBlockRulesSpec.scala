@@ -113,11 +113,11 @@ class SnapCustomBlockRulesSpec extends FunSuite {
 
   test("custom blocks written from Python resolve in Snap") {
     val sources = List(
-      "def square(n):\n    forward(n)\n\nsquare(50)\n",
-      "def setup():\n    clear()\n\nsetup()\n",
+      "from turtle import *\ndef square(n):\n    forward(n)\n\nsquare(50)\n",
+      "from turtle import *\ndef setup():\n    clear()\n\nsetup()\n",
       "def square(n):\n    pass\n\nsquare(50)\n",
-      "def spiral(n):\n    forward(n)\n    spiral(n)\n\nspiral(10)\n",
-      "def square(n):\n    forward(n)\n\nfor _ in range(4):\n    square(50)\n"
+      "from turtle import *\ndef spiral(n):\n    forward(n)\n    spiral(n)\n\nspiral(10)\n",
+      "from turtle import *\ndef square(n):\n    forward(n)\n\nfor _ in range(4):\n    square(50)\n"
     )
     sources.foreach { source =>
       val result = snapOf(source)
