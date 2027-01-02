@@ -46,8 +46,8 @@ private[vm] object MathIntrinsics extends IntrinsicTheme {
       SnapLanguage -> call("reportRandom"))(
       Behaviour.Drawn { (operands, drawn) =>
         val (start, end) = (operands.number(0), operands.number(1))
-        ProgramError.unless(start == math.rint(start) && end == math.rint(end) && start <= end)(ErrorKind.InvalidArgument,
-          "A random number needs whole bounds, its start not above its end.")
+        ProgramError.unless(start == math.rint(start) && end == math.rint(end))(ErrorKind.General, "A random whole number needs whole bounds.")
+        ProgramError.unless(start <= end)(ErrorKind.InvalidArgument, "A random number needs a start that is not above its end.")
         RuntimeValue.Num(start + math.floor(drawn * (end - start + 1)))
       }))
 

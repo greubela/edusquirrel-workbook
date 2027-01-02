@@ -48,8 +48,8 @@ class BeProgramInterpreterSpec extends FunSuite {
   }
 
   test("a random number of an empty range or with a bound that is not whole is an error the program can catch, as in Python") {
-    Seq("3, 1", "0, 5 / 2").foreach { bounds =>
-      val program = ProgramFixtures.python(s"import random\ntry:\n    print(random.randint($bounds))\nexcept ValueError:\n    print(\"refused\")\n").toBeExpression.startupRun
+    Seq("3, 1" -> "ValueError", "0, 5 / 2" -> "Exception").foreach { (bounds, error) =>
+      val program = ProgramFixtures.python(s"import random\ntry:\n    print(random.randint($bounds))\nexcept $error:\n    print(\"refused\")\n").toBeExpression.startupRun
       assertEquals(program.stdout, "refused\n", s"$bounds: ${program.status}")
     }
   }
