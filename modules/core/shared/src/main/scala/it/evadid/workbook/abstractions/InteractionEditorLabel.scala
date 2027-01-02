@@ -15,7 +15,7 @@ enum InteractionEditorLabel {
   case QrEditor, SortingEditor, SortingReasonEditor, MatchingEditor, LikertScale, TextEditor, ImageMarks, PointGroups
   case FindLineEditor, NumberReading, PredictRun
   case MailEditor, SqlEditor
-  case NeuronEditor, PixelEditor, NetworkEditor
+  case NeuronEditor, PixelEditor, PixelGuessing, NetworkEditor
   case ClusterLab
 
   /** This editor's label `key`. */

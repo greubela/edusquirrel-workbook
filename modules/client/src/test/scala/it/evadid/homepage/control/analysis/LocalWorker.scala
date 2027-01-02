@@ -14,11 +14,7 @@ import upickle.default.*
 import scala.collection.mutable.ListBuffer
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.scalajs.js
-import it.evadid.vm.worker.WorkerCommands
-import it.evadid.homepage.webElements.editor.code.eva
-import it.evadid.vm.analysis.ProgramAnalysis
-import it.evadid.vm.conversion.ProgrammingStateConverter
-import scala.concurrent.Future
+import it.evadid.workbook.interactions.programming.forms.{ProgramFormCommands, ProgramForms}
 import java.time.Instant
 
 /** A stand-in for worker.js in specs: requests are answered by local execution clients (e.g. the core analysis),
@@ -52,14 +48,10 @@ final class LocalWorker(executor: ExecutionClient, timeoutMilliseconds: Double =
 }
 
 object LocalWorker {
-  /** A page analyzer whose worker runs the core [[it.evadid.vm.analysis.ProgramAnalysis]] and conversion analysis locally. */
-  def analyzer(): it.evadid.homepage.control.analysis.ProgramAnalyzer = {
-    val executor = ExecutionClient(Seq(WorkerCommands.programAnalysis
-      .toLocalExecutionClient((request, _) => Future(ProgramAnalysis.of(request.state, request.run))),
-      WorkerCommands.conversionAnalysis.toLocalExecutionClient((request, _) =>
-        Future(ProgrammingStateConverter.conversionAnalysis(request.state, request.targets)))))
-    val workers = Factory(executor)
-    it.evadid.homepage.control.analysis.ProgramAnalyzer(SharedWorkerExecutionClient(() => workers()))
+  /** Program forms whose worker makes them locally, as worker.js does ([[ProgramFormCommands.execution]]). */
+  def programForms(): ProgramForms = {
+    val workers = Factory(ProgramFormCommands.execution)
+    ProgramForms(SharedWorkerExecutionClient(() => workers()))
   }
 
   /** Creates a fresh worker per call, as a superseded or failed request discards its worker. */

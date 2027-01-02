@@ -61,6 +61,9 @@ object FileDescription {
   /** A `data:` URL of `mediaType` holding `bytes` as Base64, e.g. an image's source; [[dataUrlMediaType]] reads it back. */
   def dataUrl(mediaType: String, bytes: Array[Byte]): String = s"data:$mediaType;base64,${Base64Text.write(bytes)}"
 
+  /** The `data:` URL of the SVG document `svg`. */
+  def svgDataUrl(svg: String): String = dataUrl("image/svg+xml", svg.getBytes("UTF-8"))
+
   private def isDataUrl(url: String): Boolean = url.trim.take(5).equalsIgnoreCase("data:")
 
   /** Media type (with parameters, without the base64 marker) of an RFC 2397 `data:[<media-type>][;base64],<data>` URL. */

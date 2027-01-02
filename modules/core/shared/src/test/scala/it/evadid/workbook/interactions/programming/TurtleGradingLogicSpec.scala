@@ -16,9 +16,13 @@ import TurtleGraphic.Movement
 import TurtleGradingLogic.{GradingLine, TurtleGraphicComparison, TurtleLineStatus}
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{LineMatching, ShapeComparison}
 import TurtleLineStatus.*
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.RecreateShapeGrader
+import it.evadid.workbook.abstractions.ExecutionContextInformation
+import scala.concurrent.ExecutionContext.Implicits.global
 import munit.FunSuite
 import it.evadid.workbook.abstractions.grading.Verdict
 import it.evadid.workbook.abstractions.ElementId
+import it.evadid.workbook.abstractions.grading.GradingImportance.REQUIRED_TEST
 
 class TurtleGradingLogicSpec extends FunSuite {
   private def cmd(name: String, args: Double*): TurtleCommand[Double] = TurtleCommand.fromText(name, args.toList)
@@ -136,21 +140,17 @@ class TurtleGradingLogicSpec extends FunSuite {
   }
 
   test("the recreate-shape grader compares the drawing of the program's startup run") {
-    import it.evadid.workbook.abstractions.grading.GradingImportance.REQUIRED_TEST
-    import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.RecreateShapeGrader
-    import it.evadid.workbook.abstractions.ExecutionContextInformation
-    import scala.concurrent.ExecutionContext.Implicits.global
     val state = ProgramFixtures.python("from turtle import *\n\nforward(10)")
     val target = graphic(cmd("forward", 10))
     val drawn = state.toBeExpression.startupDrawing
-    val strokes = TurtleGradingLogic.verdict(drawn, Some(target), ShapeComparison())
+    val strokes = TurtleGradingLogic.assess(drawn, target, ShapeComparison()).toOption.map(_.verdict)
     RecreateShapeGrader(ShapeTarget.Drawing(target), REQUIRED_TEST).resultFor(state, ExecutionContextInformation.default)
-      .map(result => assertEquals(result.verdict, Some(strokes)))
+      .map(result => assertEquals(result.verdict, strokes))
   }
 
   test("a free drawing passes once the turtle draws a line, has no target and shows only its own drawing") {
     import it.evadid.workbook.elements.{ContentView, DrawingSource, ProgramSource}
-    def free(drawn: TurtleGraphic) = TurtleGradingLogic.verdict(drawn, None, ShapeComparison())
+    def free(drawn: TurtleGraphic) = TurtleGradingLogic.freeVerdict(drawn)
     assertEquals(free(graphic()), Verdict.Incorrect)
     assertEquals(free(graphic(cmd("forward", 10))), Verdict.Correct)
     assertEquals(free(graphic(TurtleCommand.PenUp, cmd("forward", 10))), Verdict.Incorrect)
@@ -200,18 +200,19 @@ class TurtleGradingLogicSpec extends FunSuite {
     assertEquals(coverage(withinBudget, List(cmd("forward", 2500))), Left(TooLarge))
     val manySegments = List.fill(1001)(cmd("forward", 0.001))
     assertEquals(coverage(manySegments, manySegments), Left(TooLarge))
-    assertEquals(TurtleGradingLogic.verdict(TurtleGraphic.TurtleGraphicProgram(List(cmd("unknown"))), Some(target),
-      ShapeComparison()), Verdict.Incorrect)
+    RecreateShapeGrader(ShapeTarget.Drawing(graphic(cmd("unknown"))), REQUIRED_TEST)
+      .resultFor(ProgramFixtures.python("from turtle import *\n\nforward(10)"), ExecutionContextInformation.default)
+      .map(result => assertEquals(result.verdict, Some(Verdict.Incorrect), "what cannot be compared is incorrect"))
   }
 
   test("coverage counts a target line as covered within its absolute tolerance") {
-    def shifted(offset: Double) = TurtleGradingLogic.verdict(
-      graphic(cmd("penup"), cmd("goto", 0, offset), cmd("pendown"), cmd("forward", 10)), Some(graphic(cmd("forward", 10))),
-      ShapeComparison(LineMatching.Covered()))
+    def shifted(offset: Double) = TurtleGradingLogic.assess(
+      graphic(cmd("penup"), cmd("goto", 0, offset), cmd("pendown"), cmd("forward", 10)), graphic(cmd("forward", 10)),
+      ShapeComparison(LineMatching.Covered())).map(_.verdict)
 
     assertEquals(LineMatching.coverageTolerance, 0.25)
-    assertEquals(shifted(0.25), Verdict.Correct)
-    assertNotEquals(shifted(0.251), Verdict.Correct)
+    assertEquals(shifted(0.25), Right(Verdict.Correct))
+    assertNotEquals(shifted(0.251), Right(Verdict.Correct))
   }
 
   test("colours count only where the comparison checks them and the target sets one; one colour has one meaning however it is written") {
@@ -227,8 +228,8 @@ class TurtleGradingLogicSpec extends FunSuite {
       List(CORRECT, CORRECT))
     assertEquals(statuses(uncolored), List(CORRECT, WRONG_COLOR))
     assertEquals(statuses(uncolored, ShapeComparison()), List(CORRECT, CORRECT))
-    assertEquals(TurtleGradingLogic.verdict(graphic(color("green"), cmd("forward", 10), cmd("left", 90), cmd("forward", 10)),
-      Some(target), colors), Verdict.PartiallyCorrect)
+    assertEquals(TurtleGradingLogic.assess(graphic(color("green"), cmd("forward", 10), cmd("left", 90), cmd("forward", 10)),
+      target, colors).map(_.verdict), Right(Verdict.PartiallyCorrect))
     assertEquals(TurtleGradingLogic.assess(graphic(cmd("forward", 10), cmd("left", 90), color("rgb(255,0,0)"), cmd("forward", 5),
       color("blue"), cmd("forward", 5)), target, ShapeComparison(LineMatching.Covered(), colors = true)).map(_.difference.map(_.status)),
       Right(List(CORRECT, WRONG_COLOR)))

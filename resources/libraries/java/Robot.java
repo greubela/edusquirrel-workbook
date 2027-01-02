@@ -40,8 +40,9 @@ class Robot {
     public static boolean istWesten() { return isWest(); }
 
     private static World call(String command) {
-        world = world.after(command);
-        Window.show(world);
+        World before = world;
+        world = before.after(command);
+        Window.show(world, world != before);
         return world;
     }
 
@@ -170,15 +171,18 @@ class Robot {
 
     /** A window with a picture of the robot's world. It repeats the workbook's picture (RobotWorldScene), as a downloaded program runs without it. */
     private static class Window {
+        /** How long the window shows the world after a command that changes it, in milliseconds. */
+        private static final int PAUSE = 300;
         private static javax.swing.JFrame window;
         private static volatile World shown;
         private static double scale, left, upperEdge;
 
-        static void show(World world) {
+        static void show(World world, boolean changed) {
             shown = world;
             if (java.awt.GraphicsEnvironment.isHeadless()) return;
             if (window == null) open();
             window.repaint();
+            if (changed && window.isVisible()) java.util.concurrent.locks.LockSupport.parkNanos(PAUSE * 1_000_000L);
         }
 
         private static void open() {

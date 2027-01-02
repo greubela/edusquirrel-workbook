@@ -35,6 +35,7 @@ its own moves into its own guide in `docs/project/` and is linked from here. Eff
 | **A Java variable named like a method it is set from** (`int size = size();`) becomes Python that stops at the start, as the variable hides the function there. The writer should keep the names apart. | small |
 | **A Java class calling a method of a class below it** with a cast around it (`(int) (2 * x + Main.three())`) is normalized to `Integer.parseInt(…)`, which does not compile, as the method's result is not known there yet. | small |
 | **Normalizing Java keeps a block comment before a class**; now it is left out, which the changes name. | small |
+| **Comments in a class body, between its methods, survive a conversion**, in Java and Python; now they are left out without a message. Design needed: how the program tree keeps them. | medium |
 
 ## LLM hints
 
@@ -50,7 +51,7 @@ Instead of many hints in task texts, the editors get a tutorial told as a pictur
 | To-do | Effort |
 | --- | --- |
 | **Editor tutorial as a picture story**, explaining among others turtle commands (`penUp`, `setPosition`) through the class diagram, the flowchart and the reset button. | medium, content |
-| **Rework the monks workbook** (on hold, not used until then). Feedback to address: the Koch template `koch(270, 3)` does not match its text (three curves of depth 2); tower task 1 is hard to understand; some questions have answers that are a matter of definition; texts are written from the author's view and lack definitions (the English version did not help); stories part 2 are confusing and laborious; the Minecraft "next" button is hard to find; "The diagrams" did not work; tasks should be more stepwise, with more multiple-choice questions. | large, content |
+| **Rework the monks workbook** (on hold, not used until then). Feedback to address: the Koch template `koch(270.0, 3)` does not match its text (three curves of depth 2); tower task 1 is hard to understand; some questions have answers that are a matter of definition; texts are written from the author's view and lack definitions (the English version did not help); stories part 2 are confusing and laborious; the Minecraft "next" button is hard to find; "The diagrams" did not work; tasks should be more stepwise, with more multiple-choice questions. | large, content |
 
 ## Other bugs and wishes
 
@@ -69,13 +70,13 @@ Instead of many hints in task texts, the editors get a tutorial told as a pictur
 | **Mark follow-up tasks.** A later [programming exercise stage](../../architecture/programming-exercise-stages.md) continues the learner's program from the task before; so far learners notice it only by their code being there again. Show it in the task's line, and with it perhaps which step an older hint belongs to. A design with pictures first, then a PR of its own. | small to medium |
 | **Progress bar at the top as a horizontal graph.** Show a workbook's sections there in the arrangement and look of the section graph, from left to right. Simulated with fixed examples first and built only once the pictures are accepted. | medium |
 | **Read sample solutions only when needed.** Opening a workbook reads every sample solution in it, which takes seconds for the 365 programs of the shape of the day. The shape of the day avoids it by keeping its solutions as unread text (`ShapeExercise`); reading on demand would help every workbook with sample solutions, and the gallery. Changes `ShapeTarget` and the graders with their saved format. Needs a design of its own. | larger |
+| **Cards of a row below each other on narrow screens**, in every workbook, by one general rule. Today they stay side by side on a phone, too narrow to draw or read in. Low priority; show phone pictures of the affected workbooks before accepting it. | small |
 | **Line width on the selection cards.** The cards of an exercise selection (shape of the day, embroidery) draw their shapes with 1 px instead of 3 px lines, so that dense shapes stay recognizable. Look at it again: simple shapes look thin now. | small |
 | **Teachers adapt a workbook for their class:** leave out sections or tasks (or put a text in their place), switch hints on or off (privacy). The workbook editor can already remove elements from a copy, but learners cannot open the copy ([workbook editor: open work](../workbook-editor/open-work.md)). Needs a design of its own. (#97) | larger |
 | **Exceptions, second step** (Java and Python), after the first step and inheritance: exception classes of the learner's own and `finally`. The first step knows only built-in kinds of errors. | larger |
 | **Several superclasses, only for fully abstract classes and interfaces**, after inheritance and abstract classes. Several superclasses are otherwise not supported: in Python the class `super()` leads to depends on the object, so a constructor call that the editor adds can break a program that ran before. Without constructors and attributes that question does not arise. Draft: `vererbung/p4a-mehrere-oberklassen.md` in the project files. | open |
 | **Downloads are normalized, and normalized programs run in the plain language**. Eva may read spellings of its own, such as `set_color("red")`, as long as normalizing writes the real command (`turtle.color("red")`). Today a single Python or Java file is downloaded as typed (`ProjectLayout.asWritten`), so such a program fails outside the workbook. The embroidery commands have no counterpart in the original turtle and need a library of their own. | medium |
 | **Test with the original `turtle.py`**, without a window: it compares the lines of all workbook programs with our simulator, so that every exercise keeps running in plain Python. | small |
-| **Show whether enough sections are done** (working name `VerifyProgressInteraction`): an element that shows the navigation once more and turns green when a requirement such as "2 of these 3" is met. First case: the modules to choose in section 4 of the phishing workbook, which are plain text until then. `ExerciseSelection` already counts the same way for the exercises inside one section. Needs a design of its own. | open |
 | **Show videos and animations (GIF) in a workbook**, above all videos: either YouTube embedded in an iframe, or our own player for videos from the resources folder. To settle first: an embedded YouTube video sends data of the learners to Google, files of our own need storage and a license. Today the workbooks link their videos (autonomous weapons, image recognition, blockchain). | medium |
 | **Unused worker commands.** Only tests call `worker.parseSnapXml` and `worker.calculateQrCode`; the QR editor calculates on the page. Use them or remove them, apart from the `ProgramForms` work. | small |
 | **Draw Snap previews in core.** Previews use the original Snap in the browser, which writes them as SVG. A drawing of our own in core, for previews only, would need neither Snap nor a cache in the client. Missing today: counting loops, Snap's wording of the blocks, parameters in the heads of custom blocks, arrows and the flag; blocks that only Snap knows need an answer. Design it first. | larger |
@@ -108,7 +109,6 @@ with existing interactions; implementing them in full needs a new interaction, e
 | To-do | Effort |
 | --- | --- |
 | **Network editor.** Drawing hidden neurons and their connections (part 2, chapter 3, tasks 2, 5 and 6), including the simplified five-pixel network of option 2; today a detector table, a pixel canvas with fixed detectors and four threshold neurons. Own design session. | large |
-| **Guessing game with game state.** Guessing digits by naming fields, with rounds and score (part 2, chapter 3, task 3); today played on paper. Own design session. | medium |
 
 ## Ideas for new workbooks
 

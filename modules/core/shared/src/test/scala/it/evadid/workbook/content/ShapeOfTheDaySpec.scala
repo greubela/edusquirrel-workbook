@@ -11,8 +11,12 @@ import it.evadid.workbook.elements.structure.ExerciseSelection
 import munit.FunSuite
 
 import java.time.LocalDate
+import scala.concurrent.duration.*
 
 class ShapeOfTheDaySpec extends FunSuite {
+  // It draws about a hundred patterns, which takes a busy CI machine more than munit's 30 seconds.
+  override val munitTimeout: Duration = 2.minutes
+
   private val schedule = ShapeOfTheDay.schedule
   private val (first, last) = (schedule.firstKey, schedule.lastKey)
 

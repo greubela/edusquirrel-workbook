@@ -90,7 +90,7 @@ class RobotLibraryFilesSpec extends FunSuite {
         |from robot import Robot, _Window, _World
         |
         |# The window needs a screen; the rules do not.
-        |_Window.show = lambda world: None
+        |_Window.show = lambda world, changed: None
         |
         |def grid(rows):
         |    return "/".join(" ".join(map(str, row)) for row in rows)

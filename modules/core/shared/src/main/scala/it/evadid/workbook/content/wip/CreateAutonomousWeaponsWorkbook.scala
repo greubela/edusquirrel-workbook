@@ -86,13 +86,15 @@ case class CreateAutonomousWeaponsWorkbook() extends WorkbookFactory {
         AnswerTableInteraction.editable(ElementId("aws-data-criteria-table"), key("dataCriteriaTitle"), (1 to 5).map(i => key(s"row$i")), List(key("criterion")), Some(key("nr"))),
         ContentDisplay.text(ElementId("aws-data-purpose"), key("dataPurpose")),
         TextInteraction(ElementId("aws-data-purpose-answer")))),
-      LabeledWorkbookElement.term(ElementId("aws-data-representative-box"), key("dataRepresentative")),
-      ExerciseContainer.solved(ElementId("aws-data-scenarios-box"), key("dataScenariosTitle"), key("solutionTitle"), key("dataScenariosSolution"), (ContentDisplay.text(ElementId("aws-data-scenarios"), key("dataScenarios")) ::
+      ExerciseContainer.solved(ElementId("aws-data-scenarios-box"), key("dataScenariosTitle"), key("solutionTitle"), key("dataScenariosSolution"), List(
+        LabeledWorkbookElement.term(ElementId("aws-data-representative-box"), key("dataRepresentative"))) ++
+        (ContentDisplay.text(ElementId("aws-data-scenarios"), key("dataScenarios")) ::
         TextInteraction.question(key("dataScenarioA"), ElementId("aws-data-scenario-a-answer"))
         ++ TextInteraction.question(key("dataScenarioB"), ElementId("aws-data-scenario-b-answer"))
         ++ TextInteraction.question(key("dataScenarioC"), ElementId("aws-data-scenario-c-answer")))),
-      LabeledWorkbookElement.term(ElementId("aws-data-accuracy-box"), key("dataAccuracy")),
-      ExerciseContainer.solved(ElementId("aws-data-overfitting-box"), key("dataOverfittingTitle"), key("solutionTitle"), key("dataOverfittingSolution"), (ContentDisplay.text(ElementId("aws-data-diagrams"), key("dataDiagrams")) :: ContentDisplay.text(ElementId("aws-data-diagrams-legend"), key("dataDiagramsLegend")) ::
+      ExerciseContainer.solved(ElementId("aws-data-overfitting-box"), key("dataOverfittingTitle"), key("solutionTitle"), key("dataOverfittingSolution"), List(
+        LabeledWorkbookElement.term(ElementId("aws-data-accuracy-box"), key("dataAccuracy"))) ++
+        (ContentDisplay.text(ElementId("aws-data-diagrams"), key("dataDiagrams")) :: ContentDisplay.text(ElementId("aws-data-diagrams-legend"), key("dataDiagramsLegend")) ::
 
           TextInteraction.question(key("dataOverfittingA"), ElementId("aws-data-overfitting-a-answer"))
           ++ TextInteraction.question(key("dataOverfittingB"), ElementId("aws-data-overfitting-b-answer"))
@@ -199,10 +201,10 @@ case class CreateAutonomousWeaponsWorkbook() extends WorkbookFactory {
 
   private def transparency = {
     WorkbookSection.titled(ElementId("aws-transparency"), key("transparencyTitle"), List(
-      LabeledWorkbookElement.group(ElementId("aws-transparency-lrp-box"), key("transparencyLrpTitle"), TermLabel, List(
-        ContentDisplay.text(ElementId("aws-transparency-lrp"), key("transparencyLrp")),
-        ContentDisplay.text(ElementId("aws-transparency-castle"), key("transparencyCastle")))),
       ExerciseContainer.solved(ElementId("aws-transparency-reasons-box"), key("transparencyReasonsTitle"), key("solutionTitle"), key("transparencyReasonsSolution"), List(
+        LabeledWorkbookElement.group(ElementId("aws-transparency-lrp-box"), key("transparencyLrpTitle"), TermLabel, List(
+          ContentDisplay.text(ElementId("aws-transparency-lrp"), key("transparencyLrp")),
+          ContentDisplay.text(ElementId("aws-transparency-castle"), key("transparencyCastle")))),
         ContentDisplay.text(ElementId("aws-transparency-reasons"), key("transparencyReasons")),
         ContentDisplay.text(ElementId("aws-transparency-house"), key("transparencyHouse")),
         TextInteraction(ElementId("aws-transparency-house-answer")),
@@ -225,8 +227,8 @@ case class CreateAutonomousWeaponsWorkbook() extends WorkbookFactory {
           TextInteraction.question(key("transparencyStereotypes"), ElementId("aws-transparency-stereotypes-answer"))
           ++ TextInteraction.question(key("transparencyLabels"), ElementId("aws-transparency-labels-answer")))),
       ExerciseContainer.solved(ElementId("aws-transparency-learning-box"), key("transparencyLearningTitle"), key("solutionTitle"), key("transparencyLearningSolution"), TextInteraction.question(key("transparencyLearning"), ElementId("aws-transparency-learning-answer"))),
-      LabeledWorkbookElement.text(ElementId("aws-transparency-scenario-box"), key("transparencyScenarioTitle"), key("transparencyScenario"), StoryLabel),
       ExerciseContainer.solved(ElementId("aws-transparency-drone-box"), key("transparencyDroneTitle"), key("solutionTitle"), key("transparencyDroneSolution"),
+        List(LabeledWorkbookElement.text(ElementId("aws-transparency-scenario-box"), key("transparencyScenarioTitle"), key("transparencyScenario"), StoryLabel)) ++
         TextInteraction.question(key("transparencyDroneA"), ElementId("aws-transparency-drone-a-answer"))
         ++ TextInteraction.question(key("transparencyDroneB"), ElementId("aws-transparency-drone-b-answer"))
         ++ TextInteraction.question(key("transparencyDroneC"), ElementId("aws-transparency-drone-c-answer"))),
@@ -235,8 +237,8 @@ case class CreateAutonomousWeaponsWorkbook() extends WorkbookFactory {
 
   private def neutrality = {
     WorkbookSection.titled(ElementId("aws-neutrality"), key("neutralityTitle"), List(
-      LabeledWorkbookElement.term(ElementId("aws-neutrality-objective-box"), key("neutralityObjective")),
       ExerciseContainer.solved(ElementId("aws-neutrality-proposal-box"), key("neutralityProposalBoxTitle"), key("solutionTitle"), key("neutralityProposalSolution"), List(
+        LabeledWorkbookElement.term(ElementId("aws-neutrality-objective-box"), key("neutralityObjective")),
         ContentDisplay.text(ElementId("aws-neutrality-lead"), key("neutralityLead")),
         ContentDisplay.text(ElementId("aws-neutrality-proposal"), key("neutralityProposal")),
         AnswerTableInteraction.editable(ElementId("aws-neutrality-proposal-table"), key("neutralityProposalTitle"), (1 to 5).map(i => key(s"row$i")), List(key("proposal")), Some(key("nr"))))),
@@ -246,8 +248,8 @@ case class CreateAutonomousWeaponsWorkbook() extends WorkbookFactory {
       ExerciseContainer.solved(ElementId("aws-neutrality-troops-box"), key("neutralityTroopsBoxTitle"), key("solutionTitle"), key("neutralityTroopsSolution"), List(
         ContentDisplay.text(ElementId("aws-neutrality-troops"), key("neutralityTroops")),
         AnswerTableInteraction.editable(ElementId("aws-neutrality-troops-table"), key("neutralityTroopsTitle"), (1 to 4).map(i => key(s"row$i")), List(key("observation")), Some(key("nr"))))),
-      LabeledWorkbookElement.text(ElementId("aws-neutrality-book-box"), key("neutralityBookTitle"), key("neutralityBook"), StoryLabel),
       ExerciseContainer.solved(ElementId("aws-neutrality-contradictions-box"), key("neutralityContradictionsBoxTitle"), key("solutionTitle"), key("neutralityContradictionsSolution"), List(
+        LabeledWorkbookElement.text(ElementId("aws-neutrality-book-box"), key("neutralityBookTitle"), key("neutralityBook"), StoryLabel),
         ContentDisplay.text(ElementId("aws-neutrality-core"), key("neutralityCore")),
         AnswerTableInteraction.editable(ElementId("aws-neutrality-core-table"), key("neutralityCoreTitle"), (1 to 3).map(i => key(s"row$i")), List(key("statement")), Some(key("nr"))),
         ContentDisplay.text(ElementId("aws-neutrality-contradictions"), key("neutralityContradictions")),
@@ -261,19 +263,22 @@ case class CreateAutonomousWeaponsWorkbook() extends WorkbookFactory {
   private def situation = {
     WorkbookSection.titled(ElementId("aws-situation"), key("situationTitle"), List(
       ExerciseContainer.text(ElementId("aws-situation-lead"), SharedHeadings.overview, key("situationLead")),
-      LabeledWorkbookElement.group(ElementId("aws-situation-village-box"), key("scenarioTitle"), StoryLabel, List(
-        ContentDisplay.text(ElementId("aws-situation-village"), key("situationVillage")),
-        ContentDisplay.text(ElementId("aws-situation-interpretation-image"), key("situationInterpretationImage")),
-        ContentDisplay.text(ElementId("aws-situation-village-source"), key("situationVillageSource")))),
-      ExerciseContainer.solved(ElementId("aws-situation-procedure-box"), key("situationProcedureTitle"), key("solutionTitle"), key("situationProcedureSolution"), TextInteraction.question(key("situationProcedure"), ElementId("aws-situation-procedure-answer"))),
+      ExerciseContainer.solved(ElementId("aws-situation-procedure-box"), key("situationProcedureTitle"), key("solutionTitle"), key("situationProcedureSolution"), List(
+        LabeledWorkbookElement.group(ElementId("aws-situation-village-box"), key("scenarioTitle"), StoryLabel, List(
+          ContentDisplay.text(ElementId("aws-situation-village"), key("situationVillage")),
+          ContentDisplay.text(ElementId("aws-situation-interpretation-image"), key("situationInterpretationImage")),
+          ContentDisplay.text(ElementId("aws-situation-village-source"), key("situationVillageSource"))))) ++
+        TextInteraction.question(key("situationProcedure"), ElementId("aws-situation-procedure-answer"))),
       ExerciseContainer.solved(ElementId("aws-situation-saliency-box"), key("situationSaliencyTitle"), key("solutionTitle"), key("situationSaliencySolution"), TextInteraction.question(key("situationSaliency"), ElementId("aws-situation-saliency-answer"))),
-      LabeledWorkbookElement.group(ElementId("aws-situation-house-box"), key("scenarioTitle"), StoryLabel, List(
-        ContentDisplay.text(ElementId("aws-situation-house"), key("situationHouse")),
-        ContentDisplay.text(ElementId("aws-situation-reality-image"), key("situationRealityImage")))),
-      ExerciseContainer.solved(ElementId("aws-situation-facts-box"), key("situationFactsTitle"), key("solutionTitle"), key("situationFactsSolution"), TextInteraction.question(key("situationFacts"), ElementId("aws-situation-facts-answer"))),
+      ExerciseContainer.solved(ElementId("aws-situation-facts-box"), key("situationFactsTitle"), key("solutionTitle"), key("situationFactsSolution"), List(
+        LabeledWorkbookElement.group(ElementId("aws-situation-house-box"), key("scenarioTitle"), StoryLabel, List(
+          ContentDisplay.text(ElementId("aws-situation-house"), key("situationHouse")),
+          ContentDisplay.text(ElementId("aws-situation-reality-image"), key("situationRealityImage"))))) ++
+        TextInteraction.question(key("situationFacts"), ElementId("aws-situation-facts-answer"))),
       ExerciseContainer.solved(ElementId("aws-situation-emotions-box"), key("situationEmotionsTitle"), key("solutionTitle"), key("situationEmotionsSolution"), TextInteraction.question(key("situationEmotions"), ElementId("aws-situation-emotions-answer"))),
-      LabeledWorkbookElement.term(ElementId("aws-situation-isotropy-box"), key("situationIsotropy")),
-      ExerciseContainer.solved(ElementId("aws-situation-isotropy-problem-box"), key("situationIsotropyProblemTitle"), key("solutionTitle"), key("situationIsotropyProblemSolution"), TextInteraction.question(key("situationIsotropyProblem"), ElementId("aws-situation-isotropy-problem-answer"))),
+      ExerciseContainer.solved(ElementId("aws-situation-isotropy-problem-box"), key("situationIsotropyProblemTitle"), key("solutionTitle"), key("situationIsotropyProblemSolution"), List(
+        LabeledWorkbookElement.term(ElementId("aws-situation-isotropy-box"), key("situationIsotropy"))) ++
+        TextInteraction.question(key("situationIsotropyProblem"), ElementId("aws-situation-isotropy-problem-answer"))),
       ExerciseContainer.solved(ElementId("aws-situation-compare-box"), key("situationCompareTitle"), key("solutionTitle"), key("situationCompareSolution"),
         TextInteraction.question(key("situationCompareA"), ElementId("aws-situation-compare-a-answer"))
         ++ TextInteraction.question(key("situationCompareB"), ElementId("aws-situation-compare-b-answer"))),
@@ -308,26 +313,27 @@ case class CreateAutonomousWeaponsWorkbook() extends WorkbookFactory {
   private def responsibility = {
     WorkbookSection.titled(ElementId("aws-responsibility"), key("responsibilityTitle"), List(
       ExerciseContainer.text(ElementId("aws-responsibility-lead"), SharedHeadings.overview, key("responsibilityLead")),
-      LabeledWorkbookElement.group(ElementId("aws-responsibility-case-box"), key("scenarioTitle"), StoryLabel, List(
-        ContentDisplay.text(ElementId("aws-responsibility-case"), key("responsibilityCase")),
-        ContentDisplay.text(ElementId("aws-responsibility-case-image"), key("responsibilityCaseImage")),
-        ContentDisplay.text(ElementId("aws-responsibility-case-end"), key("responsibilityCaseEnd")))),
-      LabeledWorkbookElement.term(ElementId("aws-responsibility-sparrow-box"), key("responsibilitySparrow")),
-      ExerciseContainer.solved(ElementId("aws-responsibility-argument-box"), key("responsibilityArgumentTitle"), key("solutionTitle"), key("responsibilityArgumentSolution"), TextInteraction.question(key("responsibilityArgument"), ElementId("aws-responsibility-argument-answer"))),
-      LabeledWorkbookElement.term(ElementId("aws-responsibility-developers-box"), key("responsibilityDevelopers")),
+      ExerciseContainer.solved(ElementId("aws-responsibility-argument-box"), key("responsibilityArgumentTitle"), key("solutionTitle"), key("responsibilityArgumentSolution"), List(
+        LabeledWorkbookElement.group(ElementId("aws-responsibility-case-box"), key("scenarioTitle"), StoryLabel, List(
+          ContentDisplay.text(ElementId("aws-responsibility-case"), key("responsibilityCase")),
+          ContentDisplay.text(ElementId("aws-responsibility-case-image"), key("responsibilityCaseImage")),
+          ContentDisplay.text(ElementId("aws-responsibility-case-end"), key("responsibilityCaseEnd")))),
+        LabeledWorkbookElement.term(ElementId("aws-responsibility-sparrow-box"), key("responsibilitySparrow"))) ++
+        TextInteraction.question(key("responsibilityArgument"), ElementId("aws-responsibility-argument-answer"))),
       ExerciseContainer.solved(ElementId("aws-responsibility-developers-task-box"), key("responsibilityDevelopersTaskTitle"), key("solutionTitle"), key("responsibilityDevelopersTaskSolution"), List(
+        LabeledWorkbookElement.term(ElementId("aws-responsibility-developers-box"), key("responsibilityDevelopers")),
         ContentDisplay.text(ElementId("aws-responsibility-developers-a"), key("premisesA")),
         premises(ElementId("aws-responsibility-developers-table"), "responsibilityDevelopers", "p1a", "p1b", "p1d"),
         ContentDisplay.text(ElementId("aws-responsibility-developers-b"), key("premisesB")),
         TextInteraction(ElementId("aws-responsibility-developers-b-answer")))),
-      LabeledWorkbookElement.term(ElementId("aws-responsibility-operator-box"), key("responsibilityOperator")),
       ExerciseContainer.solved(ElementId("aws-responsibility-operator-task-box"), key("responsibilityOperatorTaskTitle"), key("solutionTitle"), key("responsibilityOperatorTaskSolution"), List(
+        LabeledWorkbookElement.term(ElementId("aws-responsibility-operator-box"), key("responsibilityOperator")),
         ContentDisplay.text(ElementId("aws-responsibility-operator-a"), key("premisesA")),
         premises(ElementId("aws-responsibility-operator-table"), "responsibilityOperator", "p2a", "p2b", "p2c"),
         ContentDisplay.text(ElementId("aws-responsibility-operator-b"), key("premisesB")),
         TextInteraction(ElementId("aws-responsibility-operator-b-answer")))),
-      LabeledWorkbookElement.term(ElementId("aws-responsibility-aws-box"), key("responsibilityAws")),
       ExerciseContainer.solved(ElementId("aws-responsibility-aws-task-box"), key("responsibilityAwsTaskTitle"), key("solutionTitle"), key("responsibilityAwsTaskSolution"), List(
+        LabeledWorkbookElement.term(ElementId("aws-responsibility-aws-box"), key("responsibilityAws")),
         ContentDisplay.text(ElementId("aws-responsibility-aws-a"), key("premisesA")),
         premises(ElementId("aws-responsibility-aws-table"), "responsibilityAws", "p3a", "p3b", "p3c"),
         ContentDisplay.text(ElementId("aws-responsibility-aws-b"), key("premisesB")),

@@ -22,7 +22,7 @@ case object EvacuationConstructFloorRenderer extends AnswerView.Factory[Evacuati
       span(text <-- LabelSelection(state.signal.map(e.requirements.isSatisfiedBy),
         Seq("digitalWorkbooks/evacuationComplete", "digitalWorkbooks/evacuationIncomplete"), key => fullInfo.signals.textSignal(LanguageMapContentId(key)))(passed =>
         Some(if (passed) "digitalWorkbooks/evacuationComplete" else "digitalWorkbooks/evacuationIncomplete"))))
-    AnswerView.Card(LanguageMapContentId("digitalWorkbooks/evacuationTitle"), preview,
+    AnswerView.Card(LanguageMapContentId("digitalWorkbooks/evacuationTitle"), AnswerView.Preview.Shown(preview),
       () => editor(fullInfo, e, answer))
   }
 

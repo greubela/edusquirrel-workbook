@@ -22,7 +22,7 @@ class StepsViewSpec extends EditorDomSuite {
 
   /** The steps `source` of `state` as an exercise's own answer. */
   private def panel(state: Signal[ProgrammingState], source: StepSource): Element = DerivedContentView(
-    DerivedContentView.Sources(fullInfo, Some(ProgrammingExercise.free(ElementId("steps")) -> state), LocalWorker.analyzer()),
+    DerivedContentView.Sources(fullInfo, Some(ProgrammingExercise.free(ElementId("steps")) -> state), LocalWorker.programForms()),
     ContentView.Steps(source), Val("steps"))
 
   /** The steps in which `program`, outside an exercise and thus run without the page's worker, sorts `example`. */

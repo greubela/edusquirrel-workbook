@@ -10,7 +10,7 @@ import upickle.implicits.key
 import scala.concurrent.Future
 
 /** The drawing a recreate-shape exercise asks for ([[RecreateShapeGrader]]): one written into the workbook, or what its
-  * sample solution draws, which runs when the drawing is needed ([[ExecutionContextInformation.run]]), not when the
+  * sample solution draws, which runs when the drawing is needed ([[it.evadid.workbook.interactions.programming.forms.ProgramForms.run]]), not when the
   * workbook is built; or, for a free drawing, none: any drawing that draws a line will do.
   */
 enum ShapeTarget derives ReadWriter {
@@ -23,7 +23,7 @@ enum ShapeTarget derives ReadWriter {
     */
   def drawing(execution: ExecutionContextInformation, entry: ProgramEntry, lines: Seq[String] = Nil): Option[Future[TurtleGraphic]] = this match {
     case Drawing(graphic) => Some(Future.successful(graphic))
-    case SampleSolution(program) => Some(execution.run(program, ProgramRunRequest.graded(entry, lines))
+    case SampleSolution(program) => Some(execution.programs.run(program, ProgramRunRequest.graded(entry, lines))
       .map(run => TurtleGraphic(run.completedTurtleCommands))(using execution.futureExecutionContext))
     case AnyDrawing => None
   }

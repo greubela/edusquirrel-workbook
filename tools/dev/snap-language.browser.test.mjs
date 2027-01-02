@@ -78,11 +78,12 @@ before(async () => {
     patches: {'/turtlestitchsrc/blocks.js': `
         (() => {
           window.snapLanguagePreviews = [];
-          const picture = ScriptsMorph.prototype.scriptsPicture;
-          ScriptsMorph.prototype.scriptsPicture = function(...args) {
-            snapLanguagePreviews.push({language:SnapTranslator.language,
-              specs:this.allChildren().filter(m => m instanceof BlockMorph && m.selector === 'forward').map(m => m.blockSpec)});
-            return picture.apply(this,args);
+          // A preview draws its scripts on a context that records SVG, with methods of its own.
+          const draw = Morph.prototype.fullDrawOn;
+          BlockMorph.prototype.fullDrawOn = function(context,...args) {
+            if (this.selector === 'forward' && Object.hasOwn(context, 'beginPath'))
+              snapLanguagePreviews.push({language:SnapTranslator.language, specs:[this.blockSpec]});
+            return draw.call(this,context,...args);
           };
         })();`, '/turtlestitchsrc/gui.js': `
         (() => {

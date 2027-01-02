@@ -38,14 +38,14 @@ final case class ProgramAnalysis(
   /** The startup run as a preview replays it, also an early stop; none for a program that cannot run or whose
     * unsupported or unfinished source it cannot represent.
     */
-  def drawingRun: Either[MessageText, ProgramRunRecord] = run.outcome match {
+  def previewRun: Either[MessageText, ProgramRunRecord] = run.outcome match {
     case _ if unsupportedSource.nonEmpty => Left(Messages("RunUnsupportedSource", Messages.code(unsupportedSource.mkString(", "))))
     case ExecutionOutcome.Unrunnable(reason) => Left(reason)
     case _ => Right(run)
   }
 
   /** The program's completed drawing, refused with the unrepresentable source when there is any. */
-  def drawing: Either[MessageText, Seq[TurtleCommand[Double]]] = drawingRun.flatMap(_ => completedCommands)
+  def drawing: Either[MessageText, Seq[TurtleCommand[Double]]] = previewRun.flatMap(_ => completedCommands)
 }
 
 object ProgramAnalysis {

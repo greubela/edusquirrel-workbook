@@ -52,8 +52,12 @@ case class RecreateShapeGrader(target: ShapeTarget, override val importance: Gra
       contextInformation: ExecutionContextInformation): Future[Assessment[AdditionalProgrammingTestInfo]] = {
     given scala.concurrent.ExecutionContext = contextInformation.futureExecutionContext
     val desired = targetDrawing(contextInformation).fold(Future.successful(None))(_.map(Some(_)))
-    ProgramRunAnnotator.read(evidence, run).zip(desired).map { (run, desired) =>
-      Assessment[AdditionalProgrammingTestInfo](TurtleGradingLogic.verdict(TurtleGraphic(run.completedTurtleCommands), desired, comparison))
+    ProgramRunAnnotator.read(evidence, run).zip(desired).flatMap { (run, desired) =>
+      val drawing = TurtleGraphic(run.completedTurtleCommands)
+      // A drawing that cannot be compared is incorrect.
+      desired.fold(Future.successful(TurtleGradingLogic.freeVerdict(drawing)))(target =>
+        contextInformation.programs.comparison(drawing, target, comparison).map(_.fold(_ => Verdict.Incorrect, _.verdict)))
+        .map(Assessment[AdditionalProgrammingTestInfo](_))
     }
   }
 

@@ -23,7 +23,7 @@ class PersistedNamesSpec extends FunSuite {
     assertEquals(InteractionFormat.registry.names, Set(
       "TextInteractionFormat", "LabeledCheckboxInteractionFormat", "ChoiceInteractionFormat",
       "SqlCommandExerciseFormat", "QrCodeInteractionFormat",
-      "BinaryPixelInteractionFormat", "CoordinatePlotInteractionFormat",
+      "BinaryPixelInteractionFormat", "PixelGuessingInteractionFormat", "CoordinatePlotInteractionFormat",
       "MailboxFormat",
       "AnswerTableInteractionFormat", "FlowChainInteractionFormat", "ImageMarksInteractionFormat", "PointGroupsInteractionFormat", "UnicodeComparisonInteractionFormat", "BlockchainInteractionFormat",
       "Sha256InteractionFormat", "SquareMiddleHashInteractionFormat", "ReorderInteractionFormat",
@@ -50,7 +50,7 @@ class PersistedNamesSpec extends FunSuite {
       "TableCellGrader", "SlideshowGrader", "RecreateShapeGrader", "TurtleCommandUsageGrader",
       "ProgramStructureGrader", "TextInputLlmGrader", "ProgrammingUnitTestGrader", "ProgramDataTestGrader", "AssignmentGrader", "ImageMarksGrader", "PointGroupsGrader",
       "MailSortingGrader", "MailLinkCheckGrader", "TextAnswerGrader", "FindLineGrader", "Sha256PrefixGrader", "HashCollisionGrader",
-      "HashPreimageGrader", "MinedChainGrader", "PixelTargetGrader", "NetworkAccuracyGrader", "CompressionChallengeGrader", "RecreateWorldGrader"))
+      "HashPreimageGrader", "MinedChainGrader", "PixelTargetGrader", "PixelGuessingGrader", "NetworkAccuracyGrader", "CompressionChallengeGrader", "RecreateWorldGrader"))
     val json = writeJs[Grader](SlideshowGrader(Seq(WorkbookElementReference(ElementId("slide"), None)), true))
     assertEquals(json("$type").str, "SlideshowGrader")
     assertEquals(read[Grader](json), SlideshowGrader(Seq(WorkbookElementReference(ElementId("slide"), None)), true): Grader)
