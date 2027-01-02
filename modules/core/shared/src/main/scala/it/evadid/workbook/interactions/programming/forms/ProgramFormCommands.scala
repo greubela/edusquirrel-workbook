@@ -28,16 +28,15 @@ object ProgramFormCommands {
   /** A program whose drawing to show. */
   final case class DrawingRequest(state: ProgrammingState) derives ReadWriter
 
-  /** A program whose drawing from `entry` to compare with `target`, as `comparison` says. */
-  final case class DrawingComparisonRequest(state: ProgrammingState, entry: ProgramEntry, target: TurtleGraphic,
-      comparison: ShapeComparison) derives ReadWriter
+  /** A `drawing` to compare with `target`, as `comparison` says. */
+  final case class DrawingComparisonRequest(drawing: TurtleGraphic, target: TurtleGraphic, comparison: ShapeComparison) derives ReadWriter
 
   lazy val shownCode = ExecutionCommandFactory[ShownCodeRequest, ShownCode]("worker.shownCode")
 
   /** The scene of what a program draws in its static run, or why there is none. */
   lazy val drawing = ExecutionCommandFactory[DrawingRequest, Either[MessageText, TurtleScene]]("worker.drawing")
 
-  /** A static run's drawing against its target ([[TurtleDrawingScenes.assess]]), or why it cannot be compared. */
+  /** A drawing against its target ([[TurtleDrawingScenes.assess]]), or why it cannot be compared. */
   lazy val drawingComparison =
     ExecutionCommandFactory[DrawingComparisonRequest, Either[MessageText, TurtleDrawingScenes.Assessment]]("worker.drawingComparison")
 
@@ -63,7 +62,7 @@ object ProgramFormCommands {
         if request.whole then ShownCode.project(request.state, request.language) else ShownCode.entry(request.state, request.language))),
       drawing.toLocalExecutionClient((request, _) => analysis(request.state).map(
         _.drawing.flatMap(commands => TurtleDrawingScenes.drawingScene(commands).left.map(_.text)))),
-      drawingComparison.toLocalExecutionClient((request, _) => analysis(request.state, request.entry).map(
-        _.completedCommands.flatMap(commands => TurtleDrawingScenes.assess(commands, request.target, request.comparison).left.map(_.text))))))
+      drawingComparison.toLocalExecutionClient((request, _) =>
+        Future(TurtleDrawingScenes.assess(request.drawing, request.target, request.comparison).left.map(_.text)))))
   }
 }

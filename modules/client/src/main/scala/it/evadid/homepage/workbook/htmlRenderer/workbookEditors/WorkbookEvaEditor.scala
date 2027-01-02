@@ -2,6 +2,7 @@ package it.evadid.homepage.workbook.htmlRenderer.workbookEditors
 
 import it.evadid.workbook.elements.WorkbookContent
 
+import it.evadid.homepage.control.singletons.PageWorkers
 import it.evadid.homepage.webElements.editor.AnswerHistory
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.LanguageMapContentId
@@ -44,7 +45,7 @@ object WorkbookEvaEditor {
           case programming: ProgrammingExercise => programming.editorConfig.debugSteps
           case _ => ExecutionLimits.defaultRecordedSteps
         })),
-      Option.when(runs(exercise))((state, request) => fullInfo.workbookContextInformation.run(state, request)),
+      Option.when(runs(exercise))((state, request) => PageWorkers.programForms.run(state, request)),
       Some(programs.substituteCo[AnswerHistory](AnswerHistory.of(fullInfo.interactions, exercise))),
       Some(programs(exercise.defaultValue)),
       partialAnswer = Some(programs.substituteCo[Var](fullInfo.interactions.boundVar(exercise, UpdateImportance.MINOR))),

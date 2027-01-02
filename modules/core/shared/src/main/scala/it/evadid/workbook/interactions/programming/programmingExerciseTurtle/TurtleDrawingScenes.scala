@@ -1,6 +1,7 @@
 package it.evadid.workbook.interactions.programming.programmingExerciseTurtle
 
 import it.evadid.vm.execution.turtle.TurtleCommand
+import it.evadid.workbook.abstractions.grading.Verdict
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleScene.{LineResult, RenderedAngle, RenderedLine}
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.TurtleGradingLogic.{CheckedDrawing, TurtleDrawingProblem}
@@ -10,21 +11,21 @@ import upickle.default.ReadWriter
   * [[TurtleGradingLogic.checked]]); a drawing they reject has no scene but the problem to show instead.
   */
 object TurtleDrawingScenes {
-  /** A comparison with its target as the graders judge it: `matches` is their verdict, `scene` shows it. `ownColors`
+  /** A comparison with its target as the graders judge it: `verdict` is theirs, `scene` shows it. `ownColors`
     * shows the same drawing over the target in the colors its program drew it in, where that set any but ink.
     */
-  final case class Assessment(matches: Boolean, scene: TurtleScene, ownColors: Option[TurtleScene]) derives ReadWriter
+  final case class Assessment(verdict: Verdict, scene: TurtleScene, ownColors: Option[TurtleScene]) derives ReadWriter
 
-  def assess(commands: Seq[TurtleCommand[Double]], target: TurtleGraphic, comparison: ShapeComparison)
+  def assess(actual: TurtleGraphic, target: TurtleGraphic, comparison: ShapeComparison)
   : Either[TurtleDrawingProblem, Assessment] =
     for {
-      compared <- TurtleGradingLogic.assess(TurtleGraphic(commands), target, comparison)
+      compared <- TurtleGradingLogic.assess(actual, target, comparison)
       drawing <- TurtleGradingLogic.checked(compared.actual)
     } yield {
       val scene = TurtleScene.buildScene(compared)
       val own = drawingScene(drawing)
       // The comparison's lines stay in view, so that both scenes show the drawing in the same place.
-      Assessment(compared.verdict.isCorrect, scene, Option.when((own.lines.map(_.color) ++ own.texts.map(_.color)).exists(TurtleScene.penColor(_).nonEmpty))(
+      Assessment(compared.verdict, scene, Option.when((own.lines.map(_.color) ++ own.texts.map(_.color)).exists(TurtleScene.penColor(_).nonEmpty))(
         own.copy(template = scene.template, frame = scene.lines.flatMap(line => Seq(line.start, line.end)))))
     }
 

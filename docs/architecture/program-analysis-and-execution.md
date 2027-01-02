@@ -35,22 +35,27 @@ and the latest results are kept (`EvaDataCache`).
 | --- | --- | --- |
 | code in a language, from the program's start or whole | `code`, a `ShownCode` (source, or a Snap project's XML) | `CodeView`; Snap draws the blocks' image ([deferred previews](deferred-previews.md)) |
 | what it draws | `drawing`, a `TurtleScene` | `TurtleJsxGraphRenderer` |
-| its drawing against a target | `comparison`, verdict and scenes | `CompareShapePreview` |
+| its drawing, or a run's, against a target | `comparison`, verdict and scenes | `CompareShapePreview`, `RecreateShapeGrader` |
+| its run | `run`, an `ExecutionOutcome` ([runs](#runs)) | previews, graders, Eva |
 | facts without running it | `analysis`, `conversion`, `flowchart` | editors, Run, language tabs |
 
 - **Nothing is computed because a workbook opens.** Workbooks hold their programs as written
   (`ProgrammingStateTextBased.single`, unread), and a form is made when a view asks for it. A starting program stays in the
   language it is written in: previews show it in the workbook's language, and Eva converts it on opening
   ([language](eva-editor.md)).
-- **Comparing happens in the worker**, as crossing lines make it slow: 1,600 lines of a spiral over each other took 20 s in
-  a development build. Its answer, 610 KB of JSON, takes about 50 ms to write in the worker and 30 ms to read on the page.
+- **Comparing happens in the worker, on two finished drawings**: a preview compares the program's analyzed drawing, a
+  grader the drawing of the answer's recorded run. Equal drawings are one comparison, so both show one
+  verdict. Crossing lines make it slow: 1,600 lines of a spiral over each other took 20 s in a development build. Its
+  answer, 610 KB of JSON, takes about 50 ms to write in the worker and 30 ms to read on the page.
 - **The jobs are written once** (`ProgramFormCommands.execution`): the worker runs them, and the page itself where the
   environment has no `Worker`. The forms of one program share its analysis there.
 - The page has one worker for them
   ([`PageWorkers.programForms`](../../modules/client/src/main/scala/it/evadid/homepage/control/singletons/PageWorkers.scala));
   a stopped worker is replaced on the next request. Results for outdated states are ignored (`LoadableSignals`).
-- **Runs are no form**: a run belongs to a user's context and may be recorded, so it goes through
-  `ExecutionContextInformation.run` ([runs](#runs)), also for a sample solution's drawing.
+- `ProgramForms` knows two kinds of workers: its own for everything that ends by itself, and the
+  [`ProgramWorkers`](../../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/forms/ProgramWorkers.scala)
+  that run Pyodide, which stay apart because a run can block its worker. A learner's run is recorded with the answer
+  and is therefore an annotation, not a request here.
 
 ## Runs
 
@@ -60,7 +65,7 @@ A run may not end, so it is an [annotation](interaction-formats-and-histories.md
 runs a static request on the page, where the interpreter's limits end it, and a Pyodide request
 ([`ProgramTraceAnnotator.runInPyodide`](../../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/ProgramTraceAnnotator.scala))
 on the worker its `ProgramStop` names: the learner's runs on an isolated worker
-(`ExecutionContextInformation.isolatedExecution`), which Stop or the request's `ExecutionLimits.maxSeconds` (default
+(`ProgramWorkers.isolated`), which Stop or the request's `ExecutionLimits.maxSeconds` (default
 two minutes, recorded as `ExecutionOutcome.TimedOut`) terminates; graders' and sample solutions' runs on the page's
 shared execution worker, which keeps Pyodide loaded and is replaced after `ExecutionLimits.shared`'s ten seconds
 ([worker backend](worker-execution-backend.md)). Pyodide blocks its worker, so nothing else can stop a run.
@@ -157,7 +162,7 @@ the end state of running the answer followed by the script, anew after every cli
   at other views, so a running click still arrives, and resets it when the editor closes.
 - Since every click repeats all lines, a run must repeat itself: random numbers are seeded once per session
   (`LiveProgram.request`). The runs go through `EvaEditorEnvironment.runProgram`
-  (`ExecutionContextInformation.run`), so they are never part of the answer's record, on the shared worker
+  (`ProgramForms.run`), so they are never part of the answer's record, on the shared worker
   (`ProgramStop.Limits`): a worker of its own would load Python at every click. An endless loop ends there after
   `ExecutionLimits.shared`'s time and is reported as a refused line.
 

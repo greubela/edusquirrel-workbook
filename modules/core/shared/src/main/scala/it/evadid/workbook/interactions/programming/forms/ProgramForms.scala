@@ -8,27 +8,28 @@ import it.evadid.distribution.clients.ExecutionClient
 import it.evadid.distribution.command.ExecutionCommandFactory
 import it.evadid.vm.analysis.{FlowchartGutter, ProgramAnalysis}
 import it.evadid.vm.conversion.ConversionAnalysis
-import it.evadid.vm.execution.ProgramEntry
+import it.evadid.vm.execution.{ProgramEntry, ProgramRunRecord, ProgramRunRequest}
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.vm.worker.WorkerCommands
 import it.evadid.vm.worker.WorkerCommands.{ConversionAnalysisRequest, FlowchartRequest, ProgramAnalysisRequest}
+import it.evadid.workbook.interactions.programming.ProgramRunAnnotator
 import it.evadid.workbook.interactions.programming.forms.ProgramFormCommands.{DrawingComparisonRequest, DrawingRequest, ShownCodeRequest}
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{ShapeComparison, TurtleDrawingScenes, TurtleScene}
 
 import scala.concurrent.{ExecutionContext, Future}
 
-/** The one place to ask for a program in another form: its code in a language, its drawing, that drawing against a
-  * target, its analysis or its flowchart. Every form is data and arrives asynchronously from `worker`
-  * ([[ProgramFormCommands.execution]]), so that reading, converting and interpreting never block the page; nothing is
-  * computed before it is asked for. Equal requests share one job, the latest results are kept and a failed job is
-  * tried again by the next request.
+/** The one place to ask for what comes of a program: its code in a language, its drawing, its analysis, its flowchart, a
+  * run of it, and a drawing against a target. Every answer is data and arrives asynchronously, and nothing is computed
+  * before it is asked for. `worker` makes the forms ([[ProgramFormCommands.execution]]), so that reading, converting,
+  * interpreting and comparing never block the page; [[run]] runs programs on `workers`. Equal requests share one job,
+  * the latest results are kept and a failed job is tried again by the next request.
   *
   * What only a browser can make of a form (Snap's image of blocks, an interactive board) is the client's last step and
-  * starts from these. A run a grader judges or a history records is no form but an
-  * [[it.evadid.workbook.abstractions.ExecutionContextInformation.run]].
+  * starts from these. The runs of an answer are its annotations, recorded in its history
+  * ([[it.evadid.workbook.interactions.programming.ProgramRunAnnotator]]), and use the same workers.
   */
-final class ProgramForms(worker: ExecutionClient)(using ExecutionContext) {
+final class ProgramForms(worker: ExecutionClient, val workers: ProgramWorkers = ProgramWorkers())(using ExecutionContext) {
   private def kept[I, O](command: ExecutionCommandFactory[I, O], capacity: Int): EvaDataCache[I, O] =
     EvaDataCache(ConsoleLogger(s"ProgramForms(${command.name})"), AsyncCacheFunction((request: I) => command.sendCommandTo(worker, request).map(_.result)),
       capacity = Some(capacity))
@@ -39,6 +40,8 @@ final class ProgramForms(worker: ExecutionClient)(using ExecutionContext) {
   private val codes = kept(ProgramFormCommands.shownCode, capacity = 64)
   private val drawings = kept(ProgramFormCommands.drawing, capacity = 32)
   private val comparisons = kept(ProgramFormCommands.drawingComparison, capacity = 32)
+  private val runs = EvaDataCache[(ProgrammingState, ProgramRunRequest), ProgramRunRecord](ConsoleLogger("ProgramForms(run)"),
+    AsyncCacheFunction((state, request) => ProgramRunAnnotator.result(state, request, this)), capacity = Some(64))
 
   /** What is known about `state` run from `entry` without running it dynamically; its library calls bind to its own
     * dependencies.
@@ -58,8 +61,24 @@ final class ProgramForms(worker: ExecutionClient)(using ExecutionContext) {
   /** What `state` draws from its start, or why it shows no drawing. */
   def drawing(state: ProgrammingState): Future[Either[MessageText, TurtleScene]] = drawings.loadAsFuture(DrawingRequest(state))
 
-  /** What `state` draws from `entry` against `target`, as the graders compare it, or why it cannot be compared. */
+  /** What `state` draws from `entry` in its static run against `target`, or why it cannot be compared. */
   def comparison(state: ProgrammingState, entry: ProgramEntry, target: TurtleGraphic, comparison: ShapeComparison)
     : Future[Either[MessageText, TurtleDrawingScenes.Assessment]] =
-    comparisons.loadAsFuture(DrawingComparisonRequest(state, entry, target, comparison))
+    analysis(state, entry).flatMap(_.completedCommands.fold(reason => Future.successful(Left(reason)),
+      commands => this.comparison(TurtleGraphic(commands), target, comparison)))
+
+  /** `drawing` against `target`, as graders judge and previews show it, or why they cannot be compared. */
+  def comparison(drawing: TurtleGraphic, target: TurtleGraphic, comparison: ShapeComparison)
+    : Future[Either[MessageText, TurtleDrawingScenes.Assessment]] =
+    comparisons.loadAsFuture(DrawingComparisonRequest(drawing, target, comparison))
+
+  /** The record of `request`'s run of `state`, a program that is no answer, such as a sample solution or the program of a
+    * find-the-line exercise ([[ProgramRunAnnotator.result]]). A run past its time is forgotten, so that the next
+    * request tries it again.
+    */
+  def run(state: ProgrammingState, request: ProgramRunRequest): Future[ProgramRunRecord] =
+    runs.loadAsFuture((state, request)).map { run =>
+      if run.outcome.mayChange then runs.removeFromCache(Seq((state, request)))
+      run
+    }
 }

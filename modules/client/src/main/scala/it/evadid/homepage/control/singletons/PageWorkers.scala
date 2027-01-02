@@ -1,21 +1,19 @@
 package it.evadid.homepage.control.singletons
 
-import it.evadid.workbook.interactions.programming.forms.{ProgramFormCommands, ProgramForms}
-import it.evadid.homepage.control.singletons.PageWorkers
+import it.evadid.workbook.interactions.programming.forms.{ExecutionWorker, ProgramFormCommands, ProgramForms, ProgramWorkers}
 import it.evadid.workbook.registry.Commands.given
-import it.evadid.distribution.clients.{SharedWorkerExecutionClient, WebWorkerExecutionClient}
+import it.evadid.distribution.clients.{ExecutionClient, SharedWorkerExecutionClient, WebWorkerExecutionClient}
 import it.evadid.facades.Workers
 import it.evadid.homepage.control.startup.ClientRuntimeConfig
 import it.evadid.vm.execution.ExecutionLimits
 import it.evadid.vm.worker.WorkerCommands
-import it.evadid.workbook.abstractions.ExecutionWorker
 
 import scala.concurrent.duration.FiniteDuration
 import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import scala.scalajs.js
 
-/** The workbook workers (`worker.js`) of one page state ([[it.evadid.homepage.control.model.FullInfo]]): the worker
-  * that executes feedback commands and new workers for runs of their own.
+/** The workbook workers (`worker.js`) of a page: the worker that executes feedback commands, new workers for runs of their
+  * own, and the worker that makes the page's [[programForms]].
   */
 final class PageWorkers {
 
@@ -39,6 +37,14 @@ final class PageWorkers {
     val worker = PageWorkers.create(timeout.toMillis.toDouble)
     ExecutionWorker(worker, () => worker.close())
   }
+
+  /** Programs in the forms the page's editors, previews and graders use, made by a worker of their own, and their runs on
+    * the workers above. They do not depend on the user. Where the environment has no `Worker`, the page makes them itself,
+    * as they are the same.
+    */
+  lazy val programForms: ProgramForms = ProgramForms(
+    if PageWorkers.available then SharedWorkerExecutionClient(() => PageWorkers.create(timeoutMilliseconds = 30000)) else ProgramFormCommands.execution,
+    ProgramWorkers(ExecutionClient(execution.toList), isolated))
 }
 
 object PageWorkers {
@@ -50,10 +56,9 @@ object PageWorkers {
   def create(timeoutMilliseconds: Double): WebWorkerExecutionClient =
     WebWorkerExecutionClient(ClientRuntimeConfig.workerUrl, timeoutMilliseconds)
 
-  /** Programs in the forms the page's editors and previews show, made by a worker of their own. They do not depend on the
-    * user, and some renderers that use them have no page state, so all page states share them. Where the environment has
-    * no `Worker`, the page makes them itself, as they are the same.
-    */
-  lazy val programForms: ProgramForms = ProgramForms(
-    if available then SharedWorkerExecutionClient(() => create(timeoutMilliseconds = 30000)) else ProgramFormCommands.execution)
+  /** The workers of this page, started by its state ([[it.evadid.homepage.control.model.FullInfo]]). */
+  lazy val page: PageWorkers = PageWorkers()
+
+  /** The page's program forms, also for renderers that have no page state. */
+  def programForms: ProgramForms = page.programForms
 }

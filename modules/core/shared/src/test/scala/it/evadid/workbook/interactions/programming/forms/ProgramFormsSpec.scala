@@ -2,13 +2,17 @@ package it.evadid.workbook.interactions.programming.forms
 
 import it.evadid.core.datastructures.language.AppLanguage.{Python, SnapLanguage}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.vm.execution.ProgramEntry
+import it.evadid.core.datastructures.state.State
+import it.evadid.distribution.clients.ExecutionClientPool
+import it.evadid.vm.execution.{ProgramEntry, ProgramRunRequest}
 import it.evadid.vm.execution.turtle.{TurtleCommand, TurtleGraphic}
 import it.evadid.vm.state.ProgrammingState
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{ShapeComparison, TurtleDrawingScenes}
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{RecreateShapeGrader, ShapeComparison, ShapeTarget, TurtleDrawingScenes}
+import it.evadid.workbook.abstractions.grading.{GradingImportance, Verdict}
+import it.evadid.workbook.support.TestExecutionContext
 import munit.FunSuite
 
-import scala.concurrent.ExecutionContext
+import scala.concurrent.{ExecutionContext, Future}
 
 class ProgramFormsSpec extends FunSuite {
   private given ExecutionContext = ExecutionContext.global
@@ -25,8 +29,41 @@ class ProgramFormsSpec extends FunSuite {
       comparison <- forms.comparison(state, ProgramEntry.start, TurtleGraphic(corner), ShapeComparison())
     } yield {
       assertEquals(drawing, Right(TurtleDrawingScenes.drawingScene(corner).toOption.get))
-      assertEquals(comparison, Right(TurtleDrawingScenes.assess(corner, TurtleGraphic(corner), ShapeComparison()).toOption.get))
-      assert(comparison.exists(_.matches))
+      assertEquals(comparison, Right(TurtleDrawingScenes.assess(TurtleGraphic(corner), TurtleGraphic(corner), ShapeComparison()).toOption.get))
+      assert(comparison.exists(_.verdict.isCorrect))
+    }
+  }
+
+  test("a grader judges an answer by the comparison its preview shows, made once") {
+    val compared = State(0)
+    val comparing = ProgramFormCommands.drawingComparison.toLocalExecutionClient { (request, _) =>
+      compared.update(_ + 1)
+      Future(TurtleDrawingScenes.assess(request.drawing, request.target, request.comparison).left.map(_.text))
+    }
+    val context = new TestExecutionContext() {
+      override lazy val programs: ProgramForms = ProgramForms(ExecutionClientPool(List(comparing, ProgramFormCommands.execution)))
+    }
+    val state = program("forward(50)\n")
+    for {
+      shown <- context.programs.comparison(state, ProgramEntry.start, TurtleGraphic(corner), ShapeComparison())
+      graded <- RecreateShapeGrader(ShapeTarget.Drawing(TurtleGraphic(corner)), GradingImportance.REQUIRED_TEST).resultFor(state, context)
+    } yield {
+      assertEquals(graded.verdict, Some(Verdict.PartiallyCorrect))
+      assertEquals(shown.map(_.verdict).toOption, graded.verdict)
+      assertEquals(compared.now(), 1)
+    }
+  }
+
+  test("equal runs of a program that is no answer are one run") {
+    val forms = ProgramForms(ProgramFormCommands.execution)
+    val state = program("forward(50)\n")
+    for {
+      run <- forms.run(state, ProgramRunRequest.graded())
+      again = forms.run(state, ProgramRunRequest.graded())
+      shared <- again
+    } yield {
+      assertEquals(run.completedTurtleCommands.toList, List(TurtleCommand.Forward(50.0)))
+      assert(run eq shared, "kept")
     }
   }
 

@@ -8,7 +8,7 @@ import it.evadid.vm.execution.python.{StepFrame, StepInstance, StepVariable}
 import it.evadid.vm.execution.{ExecutionLimits, ExecutionOutcome, ProgramLine, ProgramLogEvent, ProgramLogKind, ProgramEngine, ProgramRunRecord, ProgramRecording, ProgramRunRequest}
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.vm.execution.unittest.CPythonRuntime
-import it.evadid.workbook.abstractions.ExecutionWorker
+import it.evadid.workbook.interactions.programming.forms.{ExecutionWorker, ProgramFormCommands, ProgramForms, ProgramWorkers}
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat.ProgramRunFormat
 import it.evadid.workbook.abstractions.annotation.AnnotationRequest
 import it.evadid.workbook.abstractions.feedback.FeedbackRun
@@ -28,7 +28,8 @@ class PyodideSteppedRunSpec extends FunSuite {
   private val execution = new TestExecutionContext() {
     private val client = CPythonRuntime.programClient
 
-    override def isolatedExecution(timeout: FiniteDuration): Option[ExecutionWorker] = Some(ExecutionWorker(client, () => ()))
+    override lazy val programs: ProgramForms =
+      ProgramForms(ProgramFormCommands.execution, ProgramWorkers(isolated = _ => Some(ExecutionWorker(client, () => ()))))
   }
 
   /** The steps of `program`, joined from its parts as an answer's annotation joins them (also when it ends as the

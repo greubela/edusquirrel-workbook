@@ -44,8 +44,8 @@ changes the drawing.
 
 The target (`ShapeTarget`) is either a written drawing (`ShapeTarget.Drawing`) or the drawing a sample solution draws
 (`ShapeTarget.SampleSolution`), which also becomes the task's sample solution. The grader and the target previews run a
-sample solution as every other program runs, through the page's run service (`ExecutionContextInformation.run`,
-engine `PyodideOrStatic`, cached per page), so its drawing is known once that run ended.
+sample solution as every other program runs, through `ProgramForms.run`
+(engine `PyodideOrStatic`, cached per page), so its drawing is known once that run ended.
 
 How a shape test compares (`ShapeComparison`, given to `ProgrammingExercise.recreateTurtleShape` and kept by
 `RecreateShapeGrader`) is one configuration with explicit properties, all off by default:
