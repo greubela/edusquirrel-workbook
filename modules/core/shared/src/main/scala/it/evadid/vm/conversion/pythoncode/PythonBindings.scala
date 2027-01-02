@@ -62,6 +62,29 @@ private[conversion] object PythonBindings {
   /** The names the clauses of a comprehension bind. */
   def inClauses[P](comprehension: PythonComprehension[P]): Set[String] = comprehension.clauses.flatMap(clause => targets(clause.target)).toSet
 
+  /** The names a function, lambda or comprehension binds for what is in it; none for another node. */
+  def local[P](node: Node[P]): Set[String] = node match {
+    case function: PythonFunctionDef[P] =>
+      val body = function.body.statements
+      function.parameters.map(_.name).toSet ++ (inScope(body) -- global(body))
+    case lambda: PythonLambda[?] => lambda.parameters.map(_.name).toSet
+    case comprehension: PythonComprehension[P] => inClauses(comprehension)
+    case _ => Set.empty
+  }
+
+  /** The names used in `nodes` that are not `hidden` there by a name bound around them, each with the names hidden at its
+    * place.
+    */
+  def free[P](nodes: Seq[Node[P]], hidden: Set[String]): Seq[(PythonName[P], Set[String])] = nodes.flatMap {
+    case name: PythonName[P] => Option.unless(hidden(name.name))(name -> hidden)
+    case function: PythonFunctionDef[P] => free(function.parameters, hidden) ++ free(Seq(function.body), hidden ++ local(function))
+    case owner: PythonClassDef[P] =>
+      // A method does not see the names of its class.
+      val (methods, others) = owner.members.partition(_.isInstanceOf[PythonFunctionDef[?]])
+      free(owner.bases ++ methods, hidden) ++ free(others, hidden ++ inScope(owner.members))
+    case other => free(children(other), hidden ++ local(other))
+  }
+
   /** The names `nodes` declare `global` in the scope they stand in. */
   def global[P](nodes: Seq[Node[P]]): Set[String] = scope(nodes).collect { case PythonGlobal(_, names) => names }.flatten.toSet
 

@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
 import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.conversion.project.{ProgrammingProjectFormat, SourceKind}
-import it.evadid.vm.conversion.{LanguageMark, ProgramView, LanguageProfile, ProgrammingStateConverter, ReadLanguageProfile, SourceSyntax, WritingSteps}
+import it.evadid.vm.conversion.{LanguageMark, ModuleScope, ProgramView, LanguageProfile, ProgrammingStateConverter, ReadLanguageProfile, SourceSyntax, WritingSteps}
 import it.evadid.vm.conversion.binding.{PythonToExpression, WrittenForms}
 import it.evadid.vm.conversion.writing.{LanguageWriter, ProjectLayout}
 import it.evadid.vm.code.defining.BeDependency
@@ -30,6 +30,8 @@ object PythonProfile extends ReadLanguageProfile {
     ProgrammingStateConverter.textState(typed, language, dependencies)
 
   override private[conversion] def stateWriting: SyncPipeline[ProgrammingStateBeExpression, ProgrammingState] = WritingSteps.textState(language)
+
+  override private[conversion] def moduleScope: ModuleScope = ModuleScope.Own(PythonOwnModules.connected)
 
   override private[conversion] def writers: Vector[LanguageWriter] = Vector(PythonWriter)
 

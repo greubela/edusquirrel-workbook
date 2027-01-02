@@ -66,7 +66,8 @@ private[conversion] final case class PythonLoweredStatement(lowered: Seq[Neutral
 /** Python's lowering: its Adjusted syntax tree (after Python's normalizing patterns and [[AdjustPythonUnsupported]]) becomes the language-neutral [[NeutralProgram]],
   * module by module with the whole program's context ([[module]]), then joined ([[joined]]).
   * Module code is global code. Each node's text is its module's (`texts`, by its origin); unsupported constructs and
-  * classes keep their (normalized) text. Imports between the program's own modules are dropped.
+  * classes keep their (normalized) text. Imports between the program's own modules are
+  * dropped, and what they give is named without its module ([[PythonOwnModules]]).
   */
 private[conversion] object PythonToNeutral {
   /** A module (or a program read as one) lowered with the whole program's `context`. */
@@ -109,7 +110,8 @@ private[conversion] object PythonToNeutral {
   }
 }
 
-private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram: Program[PythonModule[Adjusted]], context: PythonProgramContext) {
+private final class PythonToNeutral(texts: Map[ModuleId, String], program: Program[PythonModule[Adjusted]], context: PythonProgramContext) {
+  private val pythonProgram = PythonOwnModules.unqualified(program, context.modules)
   private val ownCallables = context.callables
   private val normalized = texts.view.mapValues(PythonSourceText(_)).toMap
 

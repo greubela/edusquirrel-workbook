@@ -33,6 +33,7 @@ class PythonToParsedSpec extends FunSuite {
     case value: S.For => value.copy(origin = None)
     case value: S.Return => value.copy(origin = None)
     case value: S.Evaluate => value.copy(origin = None)
+    case value: S.Comment => value.copy(origin = None)
     case other => other
   })(_.map(unlocated))
 
