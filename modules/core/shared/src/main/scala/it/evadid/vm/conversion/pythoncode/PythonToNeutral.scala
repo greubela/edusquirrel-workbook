@@ -350,9 +350,12 @@ private final class PythonToNeutral(texts: Map[ModuleId, String], pythonProgram:
         val isStatic = field.typeHint.exists(_.isInstanceOf[PythonTypeHint.ClassVar]) || usedThroughClass(name) && !usedThroughSelf(name)
         done :+ S.Field(name, field.typeHint.map(parsedType), value, isStatic = isStatic, origin = Some(field.location))
       }
+
+      def marksAbstract(base: PythonExpression[Adjusted]) = PythonUnsupported.marksAbstract(base) && !ownCallables(PythonUnsupported.abstractBase)
+
       S.ClassDef(definition.name, defaults ++ instanceFields, parsedMethods, definition.span.relativeText(source(definition)),
-        origin = Some(definition.location), superclass = definition.bases.collectFirst { case base@PythonName(_, name) if !PythonUnsupported.marksAbstract(base) => name },
-        abstraction = if definition.bases.exists(PythonUnsupported.marksAbstract) then S.Abstraction.Declared else S.Abstraction.Unsaid)
+        origin = Some(definition.location), superclass = definition.bases.collectFirst { case base@PythonName(_, name) if !marksAbstract(base) => name },
+        abstraction = if definition.bases.exists(marksAbstract) then S.Abstraction.Declared else S.Abstraction.Unsaid)
     }
   }
 

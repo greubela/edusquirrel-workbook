@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.pythoncode
 
+import it.evadid.vm.code.defining.BeVisibility
 import it.evadid.vm.diagnostics.UnsupportedReason as Reason
 import it.evadid.vm.conversion.layer.Phase.Normalized
 import it.evadid.vm.conversion.neutral.NeutralOperator
@@ -113,7 +114,9 @@ private[conversion] object PythonUnsupported {
       })(Reason.PythonClassBody))
   }
 
-  /** Whether the base `base` of a class marks it as abstract (`ABC`), which Python wants last. */
+  /** Whether the base `base` of a class marks it as abstract (`ABC`), which Python wants last; a program with a class of
+    * this name means its own.
+    */
   def marksAbstract(base: PythonExpression[?]): Boolean = base match {
     case PythonName(_, name) => name == abstractBase
     case _ => false
@@ -129,7 +132,8 @@ private[conversion] object PythonUnsupported {
         case _: PythonPass[?] | _: PythonComment[?] | PythonExpressionStatement(_, _: PythonLiteral[?]) => false
         case _ => true
       })(Reason.AbstractMethodWithBody(method.name))
-      .orElse(Option.when(method.name == "__init__" || method.decorators.contains("staticmethod"))(Reason.AbstractNotOverridable(method.name)))
+      .orElse(Option.when(method.name == "__init__" || method.decorators.contains("staticmethod") ||
+        PythonMemberVisibility.of(method.name).exists(_._2 == BeVisibility.Private))(Reason.AbstractNotOverridable(method.name)))
 
   /** Why a function or method has no shared form. Decorators other than `@staticmethod` and `@abstractmethod` and `async` have none; Java and
     * Snap have no default parameter values, so dropping them would change calls that omit them.

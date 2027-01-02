@@ -368,7 +368,7 @@
   "Message-ReasonSpecialMethods": "Special methods such as __str__ or __eq__ have no shared meaning; only __init__ is supported.",
   "Message-ReasonObjectMethods": "Overriding toString, equals or hashCode has no shared meaning.",
   "Message-ReasonConstructorSelf": "The constructor __init__ needs self as its first parameter.",
-  "Message-ReasonPythonClassBody": "A class body supports only methods and attributes, with no decorators other than @staticmethod.",
+  "Message-ReasonPythonClassBody": "A class body supports only methods and attributes, with no decorators other than @staticmethod and @abstractmethod.",
   "Message-ReasonJavaClassBody": "A class body supports only fields, constructors and methods.",
   "Message-ReasonClassMember": "This kind of class member has no shared form.",
   "Message-ReasonAbstractMethodOpen": {"template": "_ has the abstract method _, but is not abstract itself."},

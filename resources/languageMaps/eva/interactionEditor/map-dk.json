@@ -368,7 +368,7 @@
   "Message-ReasonSpecialMethods": "Specialmetoder som __str__ eller __eq__ har ingen fælles betydning; kun __init__ understøttes.",
   "Message-ReasonObjectMethods": "At overskrive toString, equals eller hashCode har ingen fælles betydning.",
   "Message-ReasonConstructorSelf": "Konstruktøren __init__ skal have self som første parameter.",
-  "Message-ReasonPythonClassBody": "En klassekrop understøtter kun metoder og attributter, uden andre dekoratorer end @staticmethod.",
+  "Message-ReasonPythonClassBody": "En klassekrop understøtter kun metoder og attributter, uden andre dekoratorer end @staticmethod og @abstractmethod.",
   "Message-ReasonJavaClassBody": "En klassekrop understøtter kun felter, konstruktører og metoder.",
   "Message-ReasonClassMember": "Denne slags klassemedlem har ingen fælles form.",
   "Message-ReasonAbstractMethodOpen": {"template": "_ har den abstrakte metode _, men er ikke selv abstrakt."},

@@ -30,6 +30,8 @@ Consequences per action:
 - **Switch to L**: errors → blocked; else what reading *and writing L* change. Writing changes appear only here, not
   in the gutter. The notices row after the switch tells the switch's result the same way
   (`ProgrammingStateConverter.consequence(source, result)`), so it lists what the tab listed.
+- **Download in L**: as switching to L; in the program's own language blocked by its syntax errors only, as valid code is
+  saved as written.
 - **Normalize**: the `Normalization` changes. Like every action that changes code, the button carries the warning sign
   with its change list.
 

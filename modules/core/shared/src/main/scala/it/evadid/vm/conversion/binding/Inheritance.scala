@@ -104,6 +104,7 @@ private[binding] object Inheritance {
     val methods = inheritedMethods(owner, classes)
     val added = owner.methods.filterNot(isConstructor)
     val alike = spelledAlike(owner.name, owner.fields.map(_.name), fields).orElse(spelledAlike(owner.name, added.map(_.name), methods.map(_.name)))
+      .orElse(attributeAndMethod(owner, classes))
     val otherwise = added.find { own =>
         val named = methods.filter(_.name == own.name)
         named.nonEmpty && !named.find(_.parameters.size == own.parameters.size).exists(other =>
@@ -125,6 +126,15 @@ private[binding] object Inheritance {
 
     added.flatMap(own => inherited.find(other => other != own && words(other) == words(own)).map(other =>
       UnsupportedReason.MembersSpelledAlike(owner, other, own))).headOption
+  }
+
+  /** An attribute and a method of `owner`, its own or inherited, of one name, which Python keeps in one place unless their
+    * visibility gives them different names there ([[shown]]).
+    */
+  private def attributeAndMethod(owner: S.ClassDef, classes: Map[String, S.ClassDef]): Option[UnsupportedReason] = {
+    val attributes = (owner.fields ++ inheritedFields(owner, classes)).map(field => field.name -> shown(field.visibility)).toSet
+    (owner.methods.filterNot(isConstructor) ++ inheritedMethods(owner, classes)).find(method => attributes(method.name -> shown(method.visibility)))
+      .map(method => UnsupportedReason.MembersSpelledAlike(owner.name, method.name, s"${method.name}()"))
   }
 
   /** Python writes package-visible members as public ones, and another visibility as another name. */
