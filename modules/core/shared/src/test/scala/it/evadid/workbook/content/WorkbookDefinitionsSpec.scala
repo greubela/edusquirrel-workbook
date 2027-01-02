@@ -4,7 +4,7 @@ import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
 import it.evadid.vm.state.ProgrammingStateTextBased
 import it.evadid.workbook.abstractions.{InteractionEditorLabel, WorkbookElement, WorkbookLabel}
-import it.evadid.workbook.elements.display.{LabeledWorkbookElement, MailSortingSolution}
+import it.evadid.workbook.elements.display.MailSortingSolution
 import munit.FunSuite
 import it.evadid.workbook.elements.structure.{ExerciseContainer, ExerciseGroup, ExerciseSelection, LevelVariants, Workbook}
 import it.evadid.workbook.serialization.WorkbookElementFactory
@@ -66,9 +66,11 @@ class WorkbookDefinitionsSpec extends FunSuite {
   }
 
   factories.foreach { (name, factory) =>
+    // Optional: the look of a workbook does not have to be tested. The check does no harm and may stay as long as it
+    // costs hardly any time.
     test(s"$name workbook: everything in a section stands in a box") {
       def loose(elements: Seq[WorkbookElement]): Seq[WorkbookElement] = elements.flatMap {
-        case _: (ExerciseContainer | ExerciseSelection | LabeledWorkbookElement[?]) => Nil
+        case _: (ExerciseContainer | ExerciseSelection) => Nil
         case group: (ExerciseGroup | LevelVariants) => loose(group.childrenOfThisElement)
         case element => Seq(element)
       }
