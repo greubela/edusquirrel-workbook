@@ -242,8 +242,13 @@ class _Window:
 
     @staticmethod
     def show(world, changed):
-        import tkinter
         if _Window._gone:
+            return
+        try:
+            import tkinter
+        except ImportError:
+            # This Python has no windows: the program runs on without one.
+            _Window._gone = True
             return
         try:
             if _Window._canvas is None:
