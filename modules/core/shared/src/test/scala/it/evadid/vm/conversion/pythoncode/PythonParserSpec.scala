@@ -313,6 +313,7 @@ class PythonParserSpec extends FunSuite {
       python =
         """total = 0
           |def accumulate(limit: float) -> float:
+          |    global total
           |    steps = 0
           |    while steps < limit:
           |        # increment step count

@@ -33,15 +33,15 @@ object BeToPython {
     * name, where in that rest the class is written (offsets: the module keeps [[ModuleLayout]]'s order); names spelled in
     * `humanLanguage`; startup runs in `def main()` ([[PythonWriter]]). With `unusedCodeApart`, the `unused_code`
     * functions are left out of the module and returned as a text of their own; the module's imports are the whole
-    * program's. A program without any statement imports its libraries, `dependencies`, which it is about to use.
+    * program's. Names are spelled by `names`, the whole program's where this is a part of one. A program without any statement imports its libraries, `dependencies`, which it is about to use.
     */
-  def program(program: BeExpression, humanLanguage: HumanLanguage, unusedCodeApart: Boolean = false, dependencies: Set[BeDependency] = Set.empty)
+  def program(program: BeExpression, names: PythonNames, humanLanguage: HumanLanguage, unusedCodeApart: Boolean = false, dependencies: Set[BeDependency] = Set.empty)
   : (Vector[WrittenPart], String, Map[BeEntityName, Int], Option[String]) = {
     val (module, offered) = asProgram(program) match {
       case start: BeStartProgram => entryPoint(start) ->
         (if start.startSequence.forall(_.body.isEmpty) then LibraryFilesUsed.pythonImports(dependencies) else Vector.empty)
     }
-    val writer = Writer(module, humanLanguage, withoutUnparsable = false)
+    val writer = Writer(module, names, humanLanguage, withoutUnparsable = false)
     val scope = writer.initialScope
     // Each class written apart, the other statements in order: the classes each statement follows.
     val (statements, unusedCode) = module.startSequence.toSeq.flatMap(_.body).partition {
@@ -80,14 +80,14 @@ object BeToPython {
     */
   def script(expression: BeExpression, humanLanguage: HumanLanguage): String = {
     val module = PythonWritingPatterns.AttributeValuesInConstructor.rewrite(expression, humanLanguage).expression
-    val writer = Writer(module, humanLanguage, withoutUnparsable = false)
+    val writer = Writer(module, PythonNames.of(module, humanLanguage), humanLanguage, withoutUnparsable = false)
     val body = writer.node(module, writer.initialScope)._1
     writer.withPreamble(body, body)
   }
 
   /** One statement or value as Python, e.g. for labels and messages; `withoutUnparsable` leaves unreadable source out. */
   def fragment(expression: BeExpression, humanLanguage: HumanLanguage, withoutUnparsable: Boolean = false): String = {
-    val writer = Writer(expression, humanLanguage, withoutUnparsable)
+    val writer = Writer(expression, PythonNames.of(expression, humanLanguage), humanLanguage, withoutUnparsable)
     writer.node(expression, writer.initialScope)._1
   }
 
@@ -144,11 +144,7 @@ object BeToPython {
   }
 
   /** The module's layout, statements and definitions; values are [[PythonValues]]'. */
-  private final case class Writer(root: BeExpression, humanLanguage: HumanLanguage, withoutUnparsable: Boolean) {
-    val names: PythonNames = PythonNames(humanLanguage,
-      root.subtree.collect { case BeExpressionUnsupported.OfClass(name) => name.universalInterpretation() }.toSet,
-      root.subtree.collect { case function: BeDefineFunction if !function.signature.isConstructor => function.signature.universalName }.toSet)
-
+  private final case class Writer(root: BeExpression, names: PythonNames, humanLanguage: HumanLanguage, withoutUnparsable: Boolean) {
     import names.*
 
     val initialScope: PythonScope = PythonScope(Set.empty, Set.empty, later = root.subtree.collect {
@@ -339,10 +335,9 @@ object BeToPython {
         case _ => explicit
       }
       val parameterList = withSelf.mkString("(", ", ", ")")
-      val outputType = hint(signature.output.map(_.variableType).getOrElse(BeDataType.Unit), scope)
+      val returned = signature.output.map(_.variableType).filter(_ != BeDataType.Unit).map(dataType => s" -> ${hint(dataType, scope)}")
       val defined = memberName(signature.name, signature.visibility)
-      val plain = if outputType == typeName(BeDataType.Unit) then s"def $defined$parameterList:"
-      else s"def $defined$parameterList -> $outputType:"
+      val plain = s"def $defined$parameterList${returned.mkString}:"
       val header = signature.kind match {
         case _: BeFunctionKind.Constructor => s"def __init__$parameterList:"
         case _: BeFunctionKind.StaticMethod => "@staticmethod\n" + plain

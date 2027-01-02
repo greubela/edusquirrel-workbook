@@ -757,7 +757,7 @@
   "Message-LibrariesLost": {"template": "Ren kildetekst kan ikke beholde programmets biblioteker: _."},
   "Message-LibraryClassConflict": {"template": "Klassen _ kolliderer med biblioteket _, som programmet bruger; omdøb programmets egen klasse."},
   "Message-LoopVariableKept": {"template": "Javas løkkevariabel findes kun i sin løkke: _, der også bruges uden for den, sættes fra tælleren _ i hvert gennemløb."},
-  "Message-ModulesNotApart": "Modulerne kan ikke omskrives enkeltvis, fordi en omdøbning ikke længere ville forbinde dem.",
+  "Message-ModulesNotApart": "Modulerne kan ikke omskrives enkeltvis, uden at programmet opfører sig anderledes.",
   "Message-ModulesClash": {"template": "Flere moduler definerer _; omdøb dem, før modulerne flettes."},
   "Message-ModulesMergedInto": {"template": "_ flettes ind i _ af _-skriveren."},
   "Message-ModulesWrittenAs": {"template": "_ skrives som _ af _-skriveren."},
