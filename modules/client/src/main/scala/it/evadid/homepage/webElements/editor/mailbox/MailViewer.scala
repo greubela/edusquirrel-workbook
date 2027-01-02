@@ -26,6 +26,7 @@ object MailViewer {
   def apply(fullInfo: FullInfo, controller: MailboxEditorController, mail: Mail, account: String,
       imageDirectory: Option[String]): Element = {
     def labelText(label: LanguageMapContentId): Signal[String] = fullInfo.signals.textSignal(label)
+
     def imageUrl(src: String): Option[String] = imageDirectory.map(directory =>
       fullInfo.contentControl.fileFactory.resolve(ResourceLocation.WorkbookResources, directory + src).asUrlString)
 
@@ -36,7 +37,7 @@ object MailViewer {
         MailBody.render(shown.body, mail.bodyHtml, imageUrl, controller.pointAtLink(mail, _), () => controller.leaveLink(),
           controller.followLink(mail, _)))),
       mail.attachment.map(a => button(typ := "button", cls := "mail-attachment", text <-- labelText(MailboxEditor.Label.Attachment), " ", a,
-        onClick --> (_ => controller.openAttachment(mail, a)))).toList)
+        onClick --> (_ => controller.openAttachment(mail)))).toList)
   }
 
   /** The target of the link pointed at and the notice of `controller`. */

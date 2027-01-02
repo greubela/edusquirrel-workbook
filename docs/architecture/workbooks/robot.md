@@ -12,32 +12,44 @@ solves it when it turns every start world into its target. Looks and texts: [rob
 - **A fourth module.** The robot is a `BeModule` like the Arduino library (`BeModules.Robot`): one operation table
   (`RobotFunctionality.operations`) from which the library class `Robot`, the intrinsic `BeIntrinsic.Robot`, the
   dependency `KnownDependencies.robot`, the recorded command `ModuleCommand.Robot` and the Snap blocks follow. The
-  world's rules (walls, cubes, climbing at most one brick, bricks ahead, marks below) live once, in `RobotWorld.apply`
-  and `RobotWorld.answer`.
+  world's rules (walls, cubes, climbing at most one brick, bricks ahead, marks below) live in `RobotWorld.apply`
+  and `RobotWorld.answer`; only the library's files repeat them (see Download).
 - **Both engines, one rule.** The interpreter applies each call to the run's world (`BeProgramInterpreter.robotCall`).
   In Pyodide the recording stub (`ExecutionRecording`) calls the same rules through the JavaScript module `_eva_robot`
   the worker registers (`RobotBridge`): Python keeps the world as its JSON text and passes it with each call, so the
   bridge holds no state.
 - **The start world is an input.** `ModuleInputs` holds a typed input per module (`ModuleInput.Pins` for the Arduino
   library's reads, `ModuleInput.World` for the start world). A program that calls the robot without a world is
-  unrunnable (`ModuleInputs.missing`), so a run outside a task's test, such as the console's, reports that instead of an
-  error.
+  unrunnable (`ModuleInputs.missing`), and the run reports that instead of an error. A task's inputs for the learner's
+  own runs (`ProgrammingExercise.inputs`) hold its first start world.
 - **Grading.** `RecreateWorldGrader(testId, start, target)` runs the answer in `start`; the target is a written world
   (`WorldTarget.Fixed`) or what a sample solution leaves (`WorldTarget.SampleSolution`). Worlds compare as Robot Karol
   compares them (`RobotWorld.sameAs`): bricks, marks and cubes, not the robot. A task with several worlds has one
   grader per world (`ProgrammingExercise.recreateRobotWorld`).
-- **Previews.** `ContentView.World(source)` shows a grader's start or target world (`WorldSource`);
-  `ContentView.WorldSteps(program, start)` replays the grader's run command by command and shows the grader's verdict on the last world
-  (`RecreateWorldGrader.evaluate`). A programming exercise derives them from its world graders (`previewsFromGraders`,
-  `testViews`).
+- **Previews.** `ContentView.World(source)` shows a start or target world (`WorldSource`), `ContentView.WorldSteps(program,
+  start)` how a program changes a start world, command by command, in one panel (`RobotStepPanel`). A task's line shows
+  the steps from the world of its own runs, opened at the world the answer leaves, test or not
+  (`ProgrammingExercise.startWorld`); each world's test shows them from the start, with the grader's verdict on the last
+  world (`RecreateWorldGrader.evaluate`). A shape task's line keeps the comparison with its target and has the steps at
+  its test only: it asks for a picture, a robot task for the way there. A programming exercise derives its views from
+  its graders (`previewsFromGraders`, `testViews`).
 - **Drawing.** Core computes the isometric scene (`RobotWorldScene`: polygons in drawing order, each a part and face);
   the client draws it as SVG (`RobotWorldPicture`, `RobotStepPanel`) and colours it through CSS
   (`workbook-interactions.css`, `.robot-world__*`, with the `--color-robot-*` tokens of `colors.css`). Step panels share
   their frame (`.step-panel__frame`, green when correct).
+- **Download.** Outside the workbook the robot works like the turtle: the first command opens a window with the start
+  world, every command changes it, and a refused command ends the program with the workbook's message. For the start world and after
+  each command that changes the world the program waits 0.3 seconds (`PAUSE`, `_pause`), so that the robot's way shows; questions do not
+  wait. Without a screen or Python's `tkinter`, or once the window is closed, the program runs on without window and pauses. The library's file
+  `Robot` (in Python `robot`) repeats the rules of `RobotWorld` in a private class, beside one for the window, because a
+  downloaded program runs without the workbook; `RobotLibraryFilesSpec` compares both languages with them in every
+  quest's world. They repeat the drawing of `RobotWorldScene` for the same reason, which no test compares. The window has the workbook's colours (`--color-robot-*`). The start world is text at the top of the
+  class `Robot`: an empty world, in a download the exercise's `inputs` (`RobotStartWorld`). A world copied from Robot Karol
+  Online or from a `.kdw` file of the desktop program can take its place.
 - **Languages and names.** Snap, Python and Java; Robot Karol's own language is not supported. Python and Java call
   static methods of `Robot` named like turtle commands: English canonical names (`Robot.turn_left()`,
   `Robot.turnLeft()`), German as the second spelling of their `BeEntityName` (`Robot.links_drehen()`). Snap has one
-  injected block per operation (`robotTurnLeft`; queries are predicates), read and written through the intrinsic table
+  injected block per operation (`robotTurnLeft`; queries are predicates), read and written through the shared operations
   (`RobotIntrinsics`), labelled in German through Snap's dictionary (`ExtraBlockSpec.translations`).
 - **Robot Karol's world format.** A world reads and writes exactly Robot Karol's JSON world (`dimX`, `dimY`, `height`,
   `karol`, compressed `bricks`, `marks`, `blocks`), so tasks are imported and exported without a second format.
@@ -48,7 +60,8 @@ solves it when it turns every start world into its target. Looks and texts: [rob
 
 - Commands with a count (`Schritt(3)`, `IstZiegel(2)`) and Robot Karol's negated conditions (`NichtIstWand`) are not
   supported: programs repeat and negate with the language's own means.
-- The learner's own run (console, Run) has no world: the world shows only in the previews and tests.
+- In Eva, the learner's own run shows only its calls in the console: the world it leaves shows in the workbook line and
+  in the tests.
 - The community gallery, after asking its authors.
-- `Robot` is a library class name, like `Turtle`: a Java program's own top-level class `Robot` is read as the library's
-  class (`KnownDependencies.ofJavaClass`), so a program cannot define its own `Robot`.
+- `Robot` is a library class name, like `Turtle`: a Java program's own top-level class `Robot` is the
+  program's own, unless it comes in a file of that name with an imported project (`LibraryFilesUsed.ofModule`).

@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.pythoncode
 
+import it.evadid.vm.conversion.ClassHierarchy
 import it.evadid.vm.code.defining.{
   BeAttributeSignature, BeDefineAttribute, BeDefineClass, BeDefineFunction, BeDefineVariable, BeFunctionSignature,
   BeVisibility
@@ -7,11 +8,12 @@ import it.evadid.vm.code.defining.{
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Python}
 import it.evadid.core.datastructures.language.MessageText
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeSequence}
+import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeSequence, BeTry}
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeUseValue}
 import it.evadid.vm.types.{BeDataValueLiteral, BeDataValueUnit, BeUseValueReference}
+import it.evadid.vm.conversion.ClassHierarchy
 import it.evadid.vm.conversion.layer.Messages
-import it.evadid.vm.conversion.writing.{NamesKeptApart, WritingPattern, WritingRewrite}
+import it.evadid.vm.conversion.writing.{ErrorKindsWritten, NamesKeptApart, WritingPattern, WritingRewrite}
 import it.evadid.vm.naming.BeEntityName
 
 /** What Python cannot hold as the shared tree has it, changed and reported before [[PythonWriter]] writes. Each change
@@ -19,7 +21,8 @@ import it.evadid.vm.naming.BeEntityName
   */
 private[conversion] object PythonWritingPatterns {
   /** Python defines one function per name in a module or class, while the shared tree tells overloads apart by their
-    * number of parameters. Of the functions (or one class's methods) of one name, the one with the fewest parameters
+    * number of parameters. Of the functions (or the methods of one class and of those overriding them) of one name, the one with the fewest
+    * parameters
     * keeps it, each other one is `name_<count>` (a name the program does not use otherwise), its calls too.
     */
   object OverloadsRenamed extends WritingRewrite {
@@ -54,12 +57,16 @@ private[conversion] object PythonWritingPatterns {
         case call: BeFunctionCall => Seq(call.signature.name)
         case _ => Nil
       }.map(names.entityName).toSet
-      val overloads = definitions.groupBy(definition => definition.owner -> spelled(definition)).toVector
+      val hierarchy = ClassHierarchy.of(expression)
+      val overloads = definitions.groupBy(definition => hierarchy.family(definition) -> spelled(definition)).toVector
         .sortBy(group => definitions.indexOf(group._2.head))
         .flatMap((_, group) => group.sortBy(_.inputs.size).dropWhile(_.inputs.size == group.map(_.inputs.size).min))
       overloads.foldLeft((Vector.empty[Renamed], used)) { case ((done, taken), definition) =>
         val base = s"${spelled(definition)}_${definition.inputs.size}"
-        val written = if taken(base) then numbered(base, taken) else base
+        // One that overrides another is written as that one.
+        val family = done.find(other => other.spelled == spelled(definition) && other.definition.inputs.size == definition.inputs.size &&
+          definition.owner.nonEmpty && hierarchy.family(other.definition) == hierarchy.family(definition))
+        val written = family.fold(if taken(base) then numbered(base, taken) else base)(_.written)
         (done :+ Renamed(definition, spelled(definition), written), taken + written)
       }._1
     }
@@ -126,9 +133,10 @@ private[conversion] object PythonWritingPatterns {
     override val relevant = true
 
     override def rewrite(expression: BeExpression, humanLanguage: HumanLanguage): WritingPattern.Rewritten = {
+      val hierarchy = ClassHierarchy.of(expression)
       val changed = classes(expression).flatMap(owner => perObject(owner).map(attribute => s"${className(owner, humanLanguage)}." +
         PythonNames(humanLanguage).memberName(attribute.signature.name, attribute.signature.visibility)))
-      WritingPattern.Rewritten(if changed.isEmpty then expression else BeExpression.rewritten(expression) { case owner: BeDefineClass => moved(owner) },
+      WritingPattern.Rewritten(if changed.isEmpty then expression else BeExpression.rewritten(expression) { case owner: BeDefineClass => moved(owner, hierarchy) },
         changed.map(attribute => Messages("PythonAttributeValueInConstructor", Messages.code(attribute))))
     }
 
@@ -141,14 +149,19 @@ private[conversion] object PythonWritingPatterns {
 
     private def perObject(owner: BeDefineClass): List[BeDefineAttribute] = owner.attributes.filter(_.initValue.exists(!unchanging(_)))
 
-    private def moved(owner: BeDefineClass): BeDefineClass = {
+    private def moved(owner: BeDefineClass, hierarchy: ClassHierarchy): BeDefineClass = {
       val values = perObject(owner)
       if values.isEmpty then owner else {
         val assignments = values.flatMap(attribute =>
           attribute.initValue.map(BeAssignMember(BeCurrentInstance(owner.reference), attribute.signature, _)))
-        val constructor = keptApart(owner.constructor.getOrElse(owner.construction.defined()), values.flatMap(_.initValue))
+        val constructor = keptApart(hierarchy.constructor(owner), values.flatMap(_.initValue))
+        // The superclass's part of the object comes first, as in Java.
+        val (first, rest) = constructor.body.body.splitAt(constructor.body.body.indexWhere {
+          case call: BeFunctionCall => call.callsSuperConstructor
+          case _ => false
+        } + 1)
         owner.copy(attributes = owner.attributes.map(attribute => if values.contains(attribute) then attribute.copy(initValue = None) else attribute),
-          constructor = Some(constructor.copy(body = BeSequence.optionalBody(assignments ++ constructor.body.body))))
+          constructor = Some(constructor.copy(body = BeSequence.optionalBody((first ++ assignments ++ rest).toList))))
       }
     }
 
@@ -175,6 +188,7 @@ private[conversion] object PythonWritingPatterns {
         case assignment: BeAssignVariable => assignment.copy(target = rename(assignment.target))
         case loop: BeFor => loop.copy(variable = rename(loop.variable))
         case loop: BeForEach => loop.copy(variable = rename(loop.variable))
+        case attempt: BeTry => attempt.copy(handlers = attempt.handlers.map(handler => handler.copy(variable = handler.variable.map(rename))))
         case other => other
       }
 
@@ -203,7 +217,7 @@ private[conversion] object PythonWritingPatterns {
 
   /** Python's rewrites in the order the writer applies them. */
   val rewrites: Vector[WritingRewrite] = Vector(OverloadsRenamed, PackageMembersPublic, ClassVisibilityDropped,
-    AttributeValuesInConstructor)
+    AttributeValuesInConstructor, ErrorKindsWritten(Python, "python"))
 
   /** Python's keywords and library names among the program's names ([[NamesKeptApart]]): a function `print` is
     * `print_`.

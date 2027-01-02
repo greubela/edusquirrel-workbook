@@ -1,14 +1,20 @@
 package it.evadid.workbook.content
 
-import it.evadid.workbook.abstractions.{InteractionEditorLabel, WorkbookLabel}
+import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.vm.execution.turtle.TurtleOperations
+import it.evadid.vm.state.ProgrammingStateTextBased
+import it.evadid.workbook.abstractions.{InteractionEditorLabel, WorkbookElement, WorkbookLabel}
 import it.evadid.workbook.elements.display.MailSortingSolution
 import munit.FunSuite
-import it.evadid.workbook.elements.structure.Workbook
+import it.evadid.workbook.elements.structure.{ExerciseContainer, ExerciseGroup, ExerciseSelection, LevelVariants, Workbook}
 import it.evadid.workbook.serialization.WorkbookElementFactory
 import it.evadid.workbook.session.AllWorkbookInfo
 import upickle.default.*
+import it.evadid.vm.state.ProgrammingStateTextBased
 import it.evadid.core.util.io.TestFiles
 import it.evadid.workbook.support.LanguageMapUsage
+import it.evadid.vm.conversion.{Consequence, ProgrammingStateConverter}
+import it.evadid.workbook.interactions.programming.ProgrammingExercise
 
 class WorkbookDefinitionsSpec extends FunSuite {
   private val factories = WorkbookRegister.pages
@@ -35,7 +41,43 @@ class WorkbookDefinitionsSpec extends FunSuite {
     assertEquals(SiteEditor.values.toSeq.filterNot(editor => targets(DigitalWorkbookCatalog.Target.Page(SiteRoute.Editor(editor)))), Nil)
   }
 
+  /** The Python texts a definition holds, in any of its fields. */
+  private def pythonTexts(value: Any): Seq[String] = value match {
+    case state: ProgrammingStateTextBased => state.modules.filter(_.format.kind.language == AppLanguage.Python).map(_.text)
+    case values: Iterable[?] => values.toSeq.flatMap(pythonTexts)
+    case fields: Product => fields.productIterator.toSeq.flatMap(pythonTexts)
+    case _ => Nil
+  }
+
   factories.foreach { (name, factory) =>
+    test(s"$name workbook's Python programs call the turtle's commands by its module, which they import") {
+      val call = raw"(?<![\w.])(turtle\.)?([a-z_]+)\(".r
+      val definition = raw"def ([a-z_]+)\(".r
+      val misspelt = pythonTexts(factory().createWorkbook).flatMap { text =>
+        val own = definition.findAllMatchIn(text).map(_.group(1)).toSet
+        def commands(line: String) = call.findAllMatchIn(line).filter(found => found.group(1) != null || !own(found.group(2)))
+          .filter(found => TurtleOperations.named(found.group(2)).nonEmpty).map(_.group(1) != null).toSeq
+        val lines = text.linesIterator.toSeq
+        val bare = lines.filter(commands(_).contains(false))
+        if bare.isEmpty && lines.exists(commands(_).contains(true)) && !lines.contains("import turtle") then Seq(s"no `import turtle` in:\n$text") else bare
+      }
+      assertEquals(misspelt, Nil)
+    }
+  }
+
+  factories.foreach { (name, factory) =>
+    // Optional: the look of a workbook does not have to be tested. The check does no harm and may stay as long as it
+    // costs hardly any time.
+    test(s"$name workbook: everything in a section stands in a box") {
+      def loose(elements: Seq[WorkbookElement]): Seq[WorkbookElement] = elements.flatMap {
+        case _: (ExerciseContainer | ExerciseSelection) => Nil
+        case group: (ExerciseGroup | LevelVariants) => loose(group.childrenOfThisElement)
+        case element => Seq(element)
+      }
+      assertEquals(factory().createWorkbook.sections.flatMap(section => loose(section.sectionContent)).map(_.elementId), Nil,
+        "docs/lookandfeel/workbook-boxes.md")
+    }
+
     test(s"$name workbook's mail-sorting solutions each find their mailbox") {
       val workbook = factory().createWorkbook
       val unresolved = workbook.allChildrenFullSubtree.collect { case solution: MailSortingSolution if solution.mailboxIn(workbook).isEmpty => solution.elementId }
@@ -56,6 +98,35 @@ class WorkbookDefinitionsSpec extends FunSuite {
       assertEquals(readBinary[Workbook](writeBinary[Workbook](workbook)), workbook, workbook.workbookId)
       for serializer <- List(WorkbookElementFactory.serializerRefBasedJson, WorkbookElementFactory.serializerConstructorLike) do
         assertEquals(serializer.deserialize(serializer.serialize(workbook)), workbook, workbook.workbookId)
+    }
+
+    // Workbooks hold their programs as written, unread (`ProgrammingStateTextBased.written`); typed text is read
+    // (`fromRaw`). A program that reading would change, or cannot read, would differ from the same program typed.
+    test(s"$name workbook's written programs are the programs they would be read as") {
+      def programs(json: ujson.Value): Seq[ProgrammingStateTextBased] = json match {
+        case ujson.Obj(fields) if fields.contains("modules") && fields.contains("dependencies") => Seq(read[ProgrammingStateTextBased](json))
+        case ujson.Obj(fields) => fields.values.toSeq.flatMap(programs)
+        case ujson.Arr(items) => items.toSeq.flatMap(programs)
+        case _ => Nil
+      }
+      for
+        program <- programs(writeJs[Workbook](factory().createWorkbook)).distinct
+        module <- program.singleModules
+      do assertEquals(ProgrammingStateTextBased.readModule(module.text, module.associatedLanguage, program.availableDependencies), module)
+    }
+
+    // Starting programs stay as written; the editor converts them to the workbook's language when it opens, silently only
+    // where that changes nothing.
+    test(s"$name workbook's starting programs open in its programming language without a question") {
+      val workbook = factory().createWorkbook
+      val asked = for
+        language <- workbook.metadata.languages.defaultProgrammingLanguage.toSeq
+        exercise <- workbook.allChildrenFullSubtree.collect { case exercise: ProgrammingExercise => exercise }
+        if exercise.editorConfig.allowedLanguages.contains(language) && exercise.initProgram.associatedLanguage != language
+        consequence = ProgrammingStateConverter.conversionAnalysis(exercise.initProgram, Seq(language)).targets(language)
+        if consequence != Consequence.Unchanged
+      yield s"${exercise.elementId.text}: $consequence"
+      assertEquals(asked, Nil)
     }
 
     test(s"$name workbook names only language-map entries that exist in German or for all languages") {

@@ -43,13 +43,13 @@ class ProgramEntryPointSpec extends FunSuite {
   }
 
   test("Python starts at its module-level main function, else at its module code") {
-    val withMain = ProgrammingStateTextBased.fromRaw("class Shape:\n    def area(self):\n        return 1\n\ndef main():\n    forward(10)\n\nmain()\n", Python)
+    val withMain = ProgrammingStateTextBased.fromRaw("from turtle import *\n\nclass Shape:\n    def area(self):\n        return 1\n\ndef main():\n    forward(10)\n\nmain()\n", Python)
     ProgramEntryPoint.python(withMain) match {
       case ProgramEntryPoint.Python.Function(function) => assertEquals(function.name, "main")
       case other => fail(s"expected main, got $other")
     }
     assert(!ProgramEntryPoint.pythonSource(withMain).contains("class Shape"))
-    val script = ProgrammingStateTextBased.fromRaw("class Shape:\n    pass\n\nforward(10)\n", Python)
+    val script = ProgrammingStateTextBased.fromRaw("from turtle import *\n\nclass Shape:\n    pass\n\nforward(10)\n", Python)
     assertEquals(ProgramEntryPoint.python(script), ProgramEntryPoint.Python.Module)
     assertEquals(ProgramEntryPoint.pythonSource(script), script.mainScript)
   }

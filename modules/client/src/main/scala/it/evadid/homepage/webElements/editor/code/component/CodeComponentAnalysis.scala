@@ -1,11 +1,12 @@
 package it.evadid.homepage.webElements.editor.code.component
 
+import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 import it.evadid.vm.editing.commits.CodeComponentEditorState
 
 import com.raquo.laminar.api.L.*
 import it.evadid.vm.uml.UmlClassDiagram
 import it.evadid.homepage.webElements.editor.codemirror.CodeMirrorEditor
-import it.evadid.homepage.control.analysis.ProgramAnalyzer
+import it.evadid.workbook.interactions.programming.forms.ProgramForms
 import it.evadid.core.datastructures.state.{Freshness, LatestResult, Loadable, LoadableSignals}
 import it.evadid.core.datastructures.language.MessageText
 import it.evadid.vm.diagnostics.{Diagnostic, DiagnosticKind}
@@ -14,14 +15,14 @@ import it.evadid.vm.state.ProgrammingState
 import it.evadid.vm.conversion.{MainEntry, ProgrammingStateConverter}
 import it.evadid.vm.conversion.layer.StructurePath
 
-/** What the worker's analysis (`analyzer`) of a [[CodeComponentEditor]]'s shown program finds: located diagnostics, the
+/** What the worker's analysis (`forms`) of a [[CodeComponentEditor]]'s shown program finds: located diagnostics, the
   * «unknown» classes and the main methods; and whether its sources can be read structurally ([[structureReady]]).
   */
-final class CodeComponentAnalysis(state: Signal[CodeComponentEditorState], analyzer: ProgramAnalyzer,
+final class CodeComponentAnalysis(state: Signal[CodeComponentEditorState], forms: ProgramForms,
     messages: Signal[MessageText => String])(using sources: OwnerSources) {
   /** All modules as shown: an analysis reads the whole program; what it locates is the focused module's. */
-  private val program = state.map(_.whole).distinct
-  private val analysis = analyzer.latestOf(program)(Right(_))
+  private val program: Signal[ProgrammingState] = state.map(_.whole).distinct
+  private val analysis = LoadableSignals.latestResultOf(program)(forms.analysis(_).map(Right(_)))
 
   /** Whether every source closes its brackets, strings and comments, so that its declarations can be read. */
   val structureReady: Signal[Boolean] = state.map(current => sources.sources(current).forall((_, code) => sources.balanced(code))).distinct
@@ -68,6 +69,11 @@ final class CodeComponentAnalysis(state: Signal[CodeComponentEditorState], analy
   val allMains: Signal[Set[StructurePath]] = LoadableSignals.latest(program.combineWith(analysis, structureReady).map(
     (current, latest, ready) => current -> readable(latest, ready)(_.mains.map(_.path).toSet)))
     .map(_.value.getOrElse(Set.empty[StructurePath])).distinct
+
+  /** The library members the program uses ([[ProgramAnalysis.usedPaths]]): the last ones stay as [[located]]'s do. */
+  val usedPaths: Signal[Set[Seq[String]]] = LoadableSignals.latest(program.combineWith(analysis, structureReady).map(
+    (current, latest, ready) => current -> readable(latest, ready)(_.usedPaths)))
+    .map(_.value.getOrElse(Set.empty[Seq[String]])).distinct
 
   /** The status of `view` of the current program's analysis while its sources can be read: pending while they cannot,
     * since no declarations are found in them then, so that the last result stays.

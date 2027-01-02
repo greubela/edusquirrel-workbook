@@ -10,8 +10,8 @@ import upickle.implicits.key
 
 /** Snap's palette of blocks that programs share with the other languages: the turtle's motion and pen blocks, derived
   * from the turtle register ([[TurtleOperations]]), plus the control blocks `receiveGo`/`doWait` and library blocks
-  * without turtle semantics: each block's selector, palette tab and slot kinds. What a block means is the intrinsic
-  * table's ([[it.evadid.vm.conversion.intrinsics.IntrinsicSpellings]]).
+  * without turtle semantics: each block's selector, palette tab and slot kinds. What a block means is its shared
+  * operation's ([[it.evadid.vm.conversion.intrinsics.SharedOperations]]).
   */
 object SnapBlockCatalog {
 
@@ -90,8 +90,8 @@ object SnapBlockCatalog {
     Primitive("doThink", PaletteTab.Other, List(SnapInputKind.String)),
     Primitive("reportURL", PaletteTab.Other, List(SnapInputKind.String))
   ) ++ RobotFunctionality.operations.map(operation => Primitive(operation.snapSelector, PaletteTab.Other, Nil,
-    Some(ExtraBlockSpec(operation.snapSpec(English), if operation.result.isEmpty then "motion" else "sensing",
-      blockType = if operation.result.isEmpty then "command" else "predicate", translations = Map("de" -> operation.snapSpec(German))))))
+    Some(ExtraBlockSpec(operation.snapSpec(English), if operation.asks then "sensing" else "motion",
+      blockType = if operation.asks then "predicate" else "command", translations = Map("de" -> operation.snapSpec(German))))))
 
   private val SnapBlocks: Seq[Primitive] = Primitives ++ LibraryPrimitives
 

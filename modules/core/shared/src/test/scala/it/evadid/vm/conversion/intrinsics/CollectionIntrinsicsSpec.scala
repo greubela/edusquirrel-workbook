@@ -56,11 +56,6 @@ class CollectionIntrinsicsSpec extends FunSuite {
     }, program.toString)
   }
 
-  test("a program's own set or dict function is renamed, its calls with it") {
-    val program = neutral(Python, "def set():\n    return 1\n\nx = set()\n")
-    assertEquals(assigned(program), Seq(E.Call(Seq("set_"), Nil)))
-  }
-
   test("Java constructions: HashSet and HashMap, copied from List.of, Set.of and Map.of, and the immutable factories") {
     val program = java(
       """Set<Integer> s = new HashSet<>();
@@ -79,12 +74,11 @@ class CollectionIntrinsicsSpec extends FunSuite {
     assertEquals(hints, Set(NeutralType.SetOf(NeutralType.Integer), NeutralType.DictOf(NeutralType.Text, NeutralType.Integer)))
   }
 
-  test("writers take a method's name and a set operator from the table the binder reads, the first name of several") {
-    assertEquals(IntrinsicSpellings.methodName(Python, BeIntrinsic.SetRemove, 1), Some("discard"))
-    assertEquals(IntrinsicSpellings.methodName(Java, BeIntrinsic.TextTrim, 0), Some("trim"))
-    assertEquals(IntrinsicSpellings.methodName(Python, BeIntrinsic.SetUnion, 1), Some("union"))
-    assertEquals(SetIntrinsics.operator(Python, BeIntrinsic.SetUnion), Some(NeutralOperator.BitOr))
-    assertEquals(SetIntrinsics.operator(Python, BeIntrinsic.SetAddAll), None)
-    assertEquals(SetIntrinsics.operator(Java, BeIntrinsic.SetUnion), None)
+  test("a notation writes the first of the forms it reads: a method by its name, Python's set operations as operators") {
+    def written(language: ProgrammingLanguage, intrinsic: BeIntrinsic) = SharedOperations.of(intrinsic).flatMap(_.written(language))
+    assertEquals(written(Python, BeIntrinsic.SetRemove), Some(SourceForm.Method("discard")))
+    assertEquals(written(Java, BeIntrinsic.TextTrim), Some(SourceForm.Method("trim")))
+    assertEquals(written(Python, BeIntrinsic.SetUnion), Some(SourceForm.Operator("|")))
+    assertEquals(SharedOperations.of(BeIntrinsic.SetUnion).get.methods(Python).headOption, Some("union"))
   }
 }

@@ -8,7 +8,6 @@ import it.evadid.vm.conversion.ReadText
 
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
-import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
 import it.evadid.core.util.logging.Logger
 import it.evadid.vm.code.usage.{BeFunctionCall, BeUseValue}
 import it.evadid.vm.types.BeDataValueLiteral
@@ -21,7 +20,8 @@ class TurtleProgramAnalysisSpec extends FunSuite {
 
   private val logger = Logger.withNameAndPrefixes(Some("TurtleProgramAnalysisSpec"))
 
-  private def parse(python: String) = ReadText.pythonProgram(python, KnownDependencies.libraries)
+  /** `python` read with the turtle's names imported. */
+  private def parse(python: String) = ReadText.pythonProgram(s"from turtle import *\n$python", KnownDependencies.libraries)
 
   private def commandsOf(python: String) = staticTurtleRun(parse(python).fullProgram).completedCommands
 
@@ -31,7 +31,7 @@ class TurtleProgramAnalysisSpec extends FunSuite {
   }
 
   test("aliases map to turtle commands") {
-    assertEquals(TurtleOperations.named("turn_left").map(_.name), Some("left"))
+    assertEquals(TurtleOperations.named("turnLeft").map(_.name), Some("left"))
   }
 
   test("forward and repeat unroll into turtle commands") {
@@ -64,23 +64,16 @@ class TurtleProgramAnalysisSpec extends FunSuite {
     )
   }
 
-  test("raw non-numeric literals retain their textual payload") {
-    val call = SnapControlFlow.topLevelStatements(parse("color('red')").fullProgram)
-      .collectFirst { case call: BeFunctionCall => call }.get
-    List("NaN", "Infinity").foreach { text =>
-      val literalCall = call.copy(parameterValueMap = call.parameterValueMap.map { (parameter, _) =>
-        parameter -> BeUseValue(BeDataValueLiteral(text), None)
-      })
-      assertEquals(staticTurtleRun(literalCall).completedCommands, List(TurtleCommand.Color[Double](text)))
-    }
+  test("a text that reads like a special number stays a text") {
+    List("NaN", "Infinity").foreach(text => assertEquals(commandsOf(s"color('$text')"), List(TurtleCommand.Color[Double](text))))
   }
 
   test("stitch functions are not offered as executable turtle methods") {
     val program = parse("jump_stitch(True)\ncross_stitch(8, 13, False)")
     val result = staticTurtleRun(program.fullProgram)
     intercept[IllegalArgumentException](result.completedCommands)
-    assertEquals(TurtleIntrinsics.named("jump_stitch").flatMap(_.definition), None)
-    assertEquals(TurtleIntrinsics.named("cross_stitch").flatMap(_.definition), None)
+    assertEquals(TurtleOperations.named("jump_stitch").flatMap(TurtleOperations.libraryMethod), None)
+    assertEquals(TurtleOperations.named("cross_stitch").flatMap(TurtleOperations.libraryMethod), None)
   }
 
   test("color, pen width, and arithmetic for-loop produce a path") {
@@ -89,7 +82,7 @@ class TurtleProgramAnalysisSpec extends FunSuite {
         |color("red")
         |for i in range(1, 4 + 1):
         |    forward(i * 10)
-        |    turn(90)
+        |    right(90)
         |""".stripMargin)
     val commands = staticTurtleRun(program.fullProgram).completedCommands
     assert(commands.exists(_.name.universalInterpretation() == "pensize"), clue = commands.map(_.name.universalInterpretation()))
@@ -104,7 +97,7 @@ class TurtleProgramAnalysisSpec extends FunSuite {
     val commands = commandsOf(
       """def square(n):
         |    forward(n)
-        |    turn(90)
+        |    right(90)
         |square(20)
         |""".stripMargin)
     assertEquals(commands.map(_.name.universalInterpretation()), List("forward", "right"))

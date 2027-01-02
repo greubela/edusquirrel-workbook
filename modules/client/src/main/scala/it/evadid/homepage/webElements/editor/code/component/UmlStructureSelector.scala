@@ -1,26 +1,25 @@
 package it.evadid.homepage.webElements.editor.code.component
 
+import it.evadid.core.datastructures.graph.{ArrowType, CompactLayout, ElkEdge, ElkPort, GraphSpacing, LayeredLayout}
+import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.core.datastructures.language.LanguageMapContentId
 
 import it.evadid.workbook.abstractions.InteractionEditorLabel
 
 import com.raquo.laminar.api.L.*
-import com.raquo.airstream.ownership.{Owner, Subscription}
 import com.raquo.laminar.codecs.StringAsIsCodec
-import it.evadid.homepage.webElements.basic.ElementSize
 import org.scalajs.dom
-import scala.scalajs.js
-import java.util.UUID
 import it.evadid.homepage.webElements.HtmlAppElement
-import it.evadid.homepage.webElements.basic.UiIcon
+import it.evadid.homepage.webElements.basic.{GraphPane, UiIcon}
 import it.evadid.homepage.webElements.editor.code.eva.program.ProgramRunState
+import it.evadid.vm.code.defining.BeDependency
 import it.evadid.vm.uml.*
 import it.evadid.vm.conversion.layer.StructurePath
 
 /** A language-independent UML model rendered as class boxes: name, attributes and functions.
   * It shows the `selection` it is given and reports clicks to `choose`; the owner decides what is selected.
   * Only the program's own classes are clickable and get the `classFooter`. Library classes are read-only boxes under a
-  * stereotype; the `unknown` classes (used, but defined nowhere) follow in their own style, marked pending while the
+  * stereotype, listing what the program uses (`unused`); the `unknown` classes (used, but defined nowhere) follow in their own style, marked pending while the
   * analysis that finds them runs, and their implied members are marked. Private
   * members, attributes and methods alike, are listed only while `showPrivateMembers` holds. Every class can collapse
   * to its title without changing selection. While not `editable` (e.g. while the source has unfinished brackets), the
@@ -48,79 +47,25 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
     mainFlags: Option[UmlStructureSelector.MainFlags] = None,
     resets: Option[UmlStructureSelector.Resets] = None,
 
+    /** What the program uses of its libraries, whose boxes list only that until the user opens them; without it, all. */
+    unused: Option[UmlStructureSelector.Unused] = None,
+
     /** What a click or right click on a program class opens its menu with (the live mode), instead of choosing entries. */
     menu: Option[Observer[(UmlClass, dom.MouseEvent)]] = None) extends HtmlAppElement {
 
-  import UmlRelationLayout.*
+  import UmlStructureSelector.*
 
-  private val root = Var(Option.empty[dom.Element])
-  private val boxes = Var(Map.empty[String, Box])
-  private val markerId = s"uml-${UUID.randomUUID()}"
-
-  /** Box positions in the row's content coordinates, which the arrows share however far the row is scrolled. An
-    * unknown box of a name the diagram also has (`turtle.spin` next to the library `turtle`) does not move its arrows.
+  /** The boxes of the diagram's classes, then of the unknown ones. A class whose origin changes (an edited library copy
+    * becomes the program's own) gets a new one.
     */
-  private def measure(): Unit = root.now().foreach { parent =>
-    val viewport = parent.getBoundingClientRect()
-    val originLeft = viewport.left + parent.clientLeft - parent.scrollLeft
-    val originTop = viewport.top + parent.clientTop - parent.scrollTop
-    val nodes = parent.querySelectorAll(".uml-class")
-    val next = (0 until nodes.length).map { index =>
-      val node = nodes(index).asInstanceOf[dom.Element]
-      val rect = node.getBoundingClientRect()
-      node.getAttribute("data-uml-class") -> Box(rect.left - originLeft, rect.top - originTop, rect.width, rect.height)
-    }.distinctBy(_._1).toMap
-    if next != boxes.now() then boxes.set(next)
-  }
+  private val boxes: Signal[Seq[GraphPane.Box]] =
+    diagram.map(_.classes).combineWith(unknown.map(_.diagram.classes)).map(_ ++ _).split(umlClass => (umlClass.name, umlClass.origin)) { (key, _, umlClass) =>
+      val id = boxId(key._1, key._2)
+      GraphPane.Box(id, renderClass(umlClass, key._2), UmlRelation.Kind.values.toSeq.map(port(id, _)))
+    }
 
-  private def watch(node: dom.Element, owner: Owner): Unit = {
-    ElementSize.observe(owner, node)(() => measure())
-    measure()
-  }
-
-  private def relationships: SvgElement = svg.svg(svg.cls := "uml-relationships",
-    svg.defs(
-      svg.marker(svg.idAttr := s"$markerId-triangle", svg.viewBox := "0 0 12 12", svg.refX := "12", svg.refY := "6",
-        svg.markerWidth := "12", svg.markerHeight := "12", svg.orient := "auto",
-        svg.path(svg.d := "M 0 0 L 12 6 L 0 12 Z", svg.cls := "uml-relation-head uml-relation-head--hollow")),
-      svg.marker(svg.idAttr := s"$markerId-open", svg.viewBox := "0 0 12 12", svg.refX := "12", svg.refY := "6",
-        svg.markerWidth := "12", svg.markerHeight := "12", svg.orient := "auto",
-        svg.path(svg.d := "M 0 1 L 12 6 L 0 11", svg.cls := "uml-relation-head"))),
-    svg.g(children <-- diagram.combineWith(boxes.signal).map { (model, measured) =>
-      model.relations.flatMap { relation =>
-        for {
-          from <- measured.get(relation.from)
-          to <- measured.get(relation.to)
-          arrow <- route(relation, from, to)
-        } yield {
-          val head = relation.kind match {
-            case UmlRelation.Kind.Inheritance | UmlRelation.Kind.Realization => "triangle"
-            case _ => "open"
-          }
-          svg.g(svg.cls := s"uml-relation uml-relation--${relation.kind.toString.toLowerCase}",
-            svg.path(svg.d := arrow.path, svg.markerEnd := s"url(#$markerId-$head)"),
-            Option.when(relation.kind == UmlRelation.Kind.Association)(svg.text(
-              svg.x := arrow.labelX.toString, svg.y := arrow.labelY.toString,
-              relation.role.getOrElse("") + (if relation.many then " *" else ""))))
-        }
-      }
-    }))
-
-  override def getDomElement(): Element = div(
-    cls := "uml-structure-selector",
-    onMountCallback { context => root.set(Some(context.thisNode.ref)); watch(context.thisNode.ref, context.owner) },
-    onUnmountCallback(_ => {
-      root.set(None);
-      boxes.set(Map.empty)
-    }),
-    relationships,
-    // A class whose origin changes (an edited library copy becomes the program's own) gets a new box.
-    children <-- diagram.map(_.classes).split(umlClass => (umlClass.name, umlClass.origin))((key, _, umlClass) =>
-      renderClass(umlClass, key._2)),
-    div(cls := "uml-unknown-classes",
-      cls("uml-unknown-classes--pending") <-- unknown.map(_.pending),
-      aria.busy <-- unknown.map(_.pending),
-      children <-- unknown.map(_.diagram.classes).split(_.name)((_, _, umlClass) => renderClass(umlClass, UmlClassOrigin.Unknown))),
+  override def getDomElement(): Element = div(cls := "uml-structure-selector",
+    GraphPane(boxes, diagram.combineWith(unknown.map(_.diagram)).map(lines(_, _)), layout).getDomElement(),
     trailing)
 
   private def renderClass(umlClass: Signal[UmlClass], origin: UmlClassOrigin): Element = {
@@ -131,8 +76,11 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
       cls := "uml-class",
       cls("uml-class--collapsed") <-- collapsed.signal,
       dataAttr("uml-class") <-- umlClass.map(_.name),
-      onMountCallback(context => watch(context.thisNode.ref, context.owner)),
-      cls(s"uml-class--${origin.toString.toLowerCase}") := !origin.editable,
+      origin match {
+        case UmlClassOrigin.Program(_) => emptyMod
+        case UmlClassOrigin.Library(_) => cls := "uml-class--library"
+        case UmlClassOrigin.Unknown => Seq(cls := "uml-class--unknown", cls("uml-class--pending") <-- unknown.map(_.pending), aria.busy <-- unknown.map(_.pending))
+      },
       cls("uml-class--selected") <-- umlClass.map(_.key).combineWith(selection).map((key, chosen) => chosen.contains(key)),
       texts.fold(emptyMod)((_, hint) => title <-- hint),
       menu.filter(_ => origin.editable).fold(emptyMod)(open => Seq(
@@ -150,9 +98,29 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
             title <-- toggleLabel,
             child.text <-- collapsed.signal.map(value => if value then "+" else "−"),
             onClick.stopPropagation --> (_ => collapsed.update(!_))))),
-      compartment(origin, "uml-class__attributes", visible(umlClass.map(_.attributes))),
-      compartment(origin, "uml-class__functions", visible(umlClass.map(_.functions))),
+      unused.filter(_ => origin.ofLibraries.nonEmpty).fold(compartments(origin, umlClass, visible(umlClass.map(_.members))))(libraryMembers(origin, umlClass, _)),
       Option.when(origin.editable && menu.isEmpty)(child <-- umlClass.map(value => div(cls := "uml-class__actions", classFooter(value)))))
+  }
+
+  /** The attributes and functions of `umlClass` among `listed`. */
+  private def compartments(origin: UmlClassOrigin, umlClass: Signal[UmlClass], listed: Signal[Seq[UmlMember]]): Modifier[HtmlElement] = {
+    val shown = umlClass.combineWith(listed).map((box, members) => box.withMembers(_.filter(members.contains)))
+    Seq(compartment(origin, "uml-class__attributes", shown.map(_.attributes)), compartment(origin, "uml-class__functions", shown.map(_.functions)))
+  }
+
+  /** A library's members as [[LibraryMembers]] lists them, and the row that shows or hides the unused ones, for all
+    * boxes of the library.
+    */
+  private def libraryMembers(origin: UmlClassOrigin, umlClass: Signal[UmlClass], use: UmlStructureSelector.Unused): Modifier[HtmlElement] = {
+    val opened = use.shown.signal.map(_.exists(origin.ofLibraries)).distinct
+    val members = visible(umlClass.map(_.members)).combineWith(use.paths, opened).map(LibraryMembers.of(_, _, _)).distinct
+    Seq(compartments(origin, umlClass, members.map(_.listed)),
+      child.maybe <-- members.map(found => Option.when(found.canHide)(found.unused)).distinct.map(_.map(count =>
+        button(tpe := "button", cls := "uml-class__unused",
+          aria.expanded <-- opened,
+          child.text <-- opened.flatMapSwitch(open => if open then labels.hideUnused else labels.showUnused(count)),
+          onClick.stopPropagation.compose(_.sample(opened)) --> (open =>
+            use.shown.update(libraries => if open then libraries -- origin.ofLibraries else libraries ++ origin.ofLibraries))))))
   }
 
   /** `members` without the private ones, unless they are shown. */
@@ -221,6 +189,38 @@ case class UmlStructureSelector(diagram: Signal[UmlClassDiagram],
 }
 
 object UmlStructureSelector {
+  private val spacing = GraphSpacing(gap = 42, headRoom = 30, trackGap = 12)
+  private val layout = CompactLayout(LayeredLayout(spacing), spacing)
+
+  /** Classes of one name have a box each, by their origin: in several modules, or unknown beside the library's (`turtle.spin`). */
+  private def boxId(className: String, origin: UmlClassOrigin): String =
+    (className +: origin.productPrefix +: origin.definingModule.map(_.name).toSeq).mkString(":")
+
+  /** Where the arrows of a kind leave a box: together. */
+  private def port(box: String, kind: UmlRelation.Kind): ElkPort = ElkPort(s"$box:$kind")
+
+  /** The arrows between classes, a relation's name meaning the first of that name, the `unknown` ones last: subclasses
+    * hang below their superclass, and several attributes of one class share an arrow.
+    */
+  private def lines(diagram: UmlClassDiagram, unknown: UmlClassDiagram): Seq[GraphPane.Line] = {
+    val boxOf = (diagram.classes ++ unknown.classes).reverse.map(umlClass => umlClass.name -> boxId(umlClass.name, umlClass.origin)).toMap
+    val parallel = diagram.relations.groupBy(relation => (relation.from, relation.to, relation.kind))
+    for {
+      ends@(fromName, toName, kind) <- diagram.relations.map(relation => (relation.from, relation.to, relation.kind)).distinct
+      from <- boxOf.get(fromName)
+      to <- boxOf.get(toName)
+    } yield {
+      val id = s"$from:$kind:$to"
+      kind match {
+        case UmlRelation.Kind.Inheritance => GraphPane.Line(ElkEdge(id, port(to, kind).id, from), ArrowType.UmlInheritance)
+        case UmlRelation.Kind.Realization => GraphPane.Line(ElkEdge(id, port(to, kind).id, from), ArrowType.UmlRealization)
+        case UmlRelation.Kind.Association =>
+          val roles = parallel(ends).flatMap(relation => relation.role.map(_ + (if relation.many then " *" else "")))
+          GraphPane.Line(ElkEdge(id, port(from, kind).id, to), ArrowType.UmlAssociation, Option.when(roles.nonEmpty)(roles.mkString(", ")))
+      }
+    }
+  }
+
   /** The «unknown» boxes of what a program implies but nothing defines, apart from its own and its libraries' classes;
     * `pending` while the analysis that finds them runs, the boxes then being the last analysis's.
     */
@@ -239,14 +239,17 @@ object UmlStructureSelector {
   /** The functions whose rows end in a button resetting them to the exercise's template, and what a click resets. */
   final case class Resets(entries: Signal[Set[UmlEntityKey]], reset: Observer[UmlEntityKey])
 
+  /** The library members the program uses ([[UmlMember.isUsed]]), and the libraries whose unused members show too, which a library box's row changes. */
+  final case class Unused(paths: Signal[Set[Seq[String]]], shown: Var[Set[BeDependency]])
+
   /** Stereotypes and hints of read-only boxes, the hint of implied members and the diagram's button labels, by
     * `ClassDiagram` entry of the interaction-editor map.
     */
   final class OriginLabels(text: LanguageMapContentId => Signal[String]) {
     /** The stereotype shown above a read-only class's name, and the hint explaining it. */
     def of(origin: UmlClassOrigin): Option[(Signal[String], Signal[String])] = origin match {
-      case UmlClassOrigin.Program => None
-      case UmlClassOrigin.Library =>
+      case UmlClassOrigin.Program(_) => None
+      case UmlClassOrigin.Library(_) =>
         Some(text(InteractionEditorLabel.ClassDiagram("LibraryClass")) -> text(InteractionEditorLabel.ClassDiagram("LibraryClassHint")))
       case UmlClassOrigin.Unknown =>
         Some(text(InteractionEditorLabel.ClassDiagram("UnknownClass")) -> text(InteractionEditorLabel.ClassDiagram("UnknownClassHint")))
@@ -257,6 +260,13 @@ object UmlStructureSelector {
     def expandClass: Signal[String] = text(InteractionEditorLabel.ClassDiagram("ExpandClass"))
 
     def collapseClass: Signal[String] = text(InteractionEditorLabel.ClassDiagram("CollapseClass"))
+
+    /** The row of a library box that shows its `count` unused members. */
+    def showUnused(count: Int): Signal[String] =
+      text(InteractionEditorLabel.ClassDiagram("ShowUnused")).map(_.filledIn(Seq(count.toString)))
+
+    /** The row that hides them again. */
+    def hideUnused: Signal[String] = text(InteractionEditorLabel.ClassDiagram("HideUnused"))
 
     /** A main method's green flag. */
     def runMain: Signal[String] = text(InteractionEditorLabel.ClassDiagram("RunMain"))

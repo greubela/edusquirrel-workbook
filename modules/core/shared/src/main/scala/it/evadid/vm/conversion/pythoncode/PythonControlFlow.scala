@@ -13,7 +13,7 @@ private[conversion] object PythonControlFlow {
   /** A program of one Python module depending on `dependencies`: its state ([[ProgrammingStateConverter.readState]])
     * read to the shared tree decides support; the text as written ([[ProgrammingStateConverter.source]], so lines stay
     * where they are typed, unreadable lines unsupported) supplies the statements, their lines and their code (comments
-    * aside). Library definitions are blanked before parsing, so they are left out.
+    * and imports aside, which do no step).
     */
   def apply(source: String, dependencies: Set[BeDependency]): Option[List[FlowStatement]] = try {
     val view = ProgrammingStateConverter.source(source, AppLanguage.Python)
@@ -63,7 +63,7 @@ private[conversion] object PythonControlFlow {
       block.statements.filterNot(_.isInstanceOf[PythonComment[?]]).lastOption.map(_.span.endLine)
 
     private def position(node: PythonStatement[Parsed], depth: Int): List[FlowStatement] = node match {
-      case _: PythonComment[Parsed] => Nil
+      case _: PythonComment[Parsed] | _: PythonImport[Parsed] | _: PythonImportFrom[Parsed] => Nil
       case PythonIf(_, _, yes, elseBlock) =>
         val (line, label) = header(node, yes)
         val (elseLine, otherwise) = elseBlock.fold((Option.empty[Int], List.empty[FlowStatement])) { branch =>
@@ -77,7 +77,7 @@ private[conversion] object PythonControlFlow {
       case PythonFor(_, _, _, body, None, _) => compound(node, body, depth, FlowKind.Loop)
       case function: PythonFunctionDef[Parsed] => compound(node, function.body, depth, FlowKind.Function)
       case owner: PythonClassDef[Parsed] => compound(node, owner.body, depth, FlowKind.Class)
-      case _: PythonBreak[Parsed] | _: PythonContinue[Parsed] => throw ControlFlow.Unsupported()
+      case _: PythonBreak[Parsed] | _: PythonContinue[Parsed] | _: PythonRaise[Parsed] => throw ControlFlow.Unsupported()
       case other if other.children.exists(_.isInstanceOf[PythonBlock[?]]) => throw ControlFlow.Unsupported()
       case _ => List(FlowStatement(node.span.startLine, code(node.span.start, node.span.end), depth))
     }

@@ -3,6 +3,7 @@ package it.evadid.workbook.registry
 import it.evadid.distribution.command.{CommandRegistry, ExecutionCommandFactory}
 import it.evadid.vm.worker.WorkerCommands
 import it.evadid.workbook.interactions.gpt.LLMCommands
+import it.evadid.workbook.interactions.programming.forms.ProgramFormCommands
 import it.evadid.workbook.interactions.qr.QrCommands
 import it.evadid.workbook.interactions.sql.SqlEditorCommands
 import it.evadid.workbook.session.{MailCommands, SubmissionCommands}
@@ -15,7 +16,7 @@ import it.evadid.workbook.sync.SQLCommands
   */
 object Commands {
   /** The jobs the workbook worker runs. */
-  lazy val worker: Seq[ExecutionCommandFactory[?, ?]] = WorkerCommands.all :+ QrCommands.calculateQrCode
+  lazy val worker: Seq[ExecutionCommandFactory[?, ?]] = WorkerCommands.all ++ ProgramFormCommands.all :+ QrCommands.calculateQrCode
 
   lazy val backend: Seq[ExecutionCommandFactory[?, ?]] = List(
     UserCommands.loginCommand, UserCommands.updateAccountCommand, UserCommands.createAccountCommand, UserCommands.authMailCommand,

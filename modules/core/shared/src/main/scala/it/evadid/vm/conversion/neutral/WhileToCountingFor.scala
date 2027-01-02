@@ -23,7 +23,7 @@ import it.evadid.vm.conversion.layer.SameTypePattern
   * a scope (a function's body, or the program's startup code): the counter must belong to it (a function's counter is
   * no `global` or parameter) and appear nowhere else in it, also not after the loop, as a while loop leaves it one step
   * past the bound. Startup code's scope is the whole program, as functions may read its variables. Every eligible loop
-  * is replaced.
+  * is replaced; one that [[S.countingLoop]] can only count as a while loop (`range(5, 200, 2)` with a used counter) stays as it is.
   */
 private[conversion] object WhileToCountingFor extends SameTypePattern[NeutralProgram] {
   override val id = "neutral-while-to-counting-for"
@@ -94,16 +94,10 @@ private[conversion] object WhileToCountingFor extends SameTypePattern[NeutralPro
           case _ => bound
         }
         S.countingLoop(counter, start, stop, value, body, counterObserved = body.exists(NeutralTree.names(_).contains(counter)), typeHint)
-      }
+      }.filterNot(_.exists(_.isInstanceOf[S.While]))
     case _ => None
   }
 
   /** The variables a statement assigns, nested statements included. */
-  private def assigned(statement: NeutralStatement): Seq[String] = (statement match {
-    case S.Assign(name, _, _, _) => Seq(name)
-    case S.Declare(name, _, _, _) => Seq(name)
-    case S.For(variable, _, _, _, _, _, _, _) => Seq(variable)
-    case S.ForEach(variable, _, _, _) => Seq(variable)
-    case _ => Nil
-  }) ++ statement.children.collect { case nested: NeutralStatement => nested }.flatMap(assigned)
+  private def assigned(statement: NeutralStatement): Seq[String] = NeutralTree.defined(statement) ++ statement.children.collect { case nested: NeutralStatement => nested }.flatMap(assigned)
 }

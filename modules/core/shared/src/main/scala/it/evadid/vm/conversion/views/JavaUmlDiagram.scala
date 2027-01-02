@@ -11,8 +11,7 @@ import it.evadid.vm.state.ProgrammingStateTextBased
 private[conversion] object JavaUmlDiagram {
   /** The classes of all modules of `state`, each box keyed by the entry that stores its class and naming its module (a
     * class several modules define, by the first). A class whose text holds no readable class (a compilation unit's loose
-    * code, `Main`) is a box of its text without members. A verbatim library definition (the generated `Turtle`) is a
-    * read-only library box; an edited copy is the program's own class. Each `.jsh` module's module code (its loose
+    * code, `Main`) is a box of its text without members. Each `.jsh` module's module code (its loose
     * statements, methods and static fields) is a box of its own before the classes ([[moduleBox]]).
     */
   def apply(state: ProgrammingStateTextBased): UmlClassDiagram = {
@@ -20,8 +19,8 @@ private[conversion] object JavaUmlDiagram {
       .distinctBy(_._1).map { (sourceKey, code, id) =>
         val read = diagram(code)
         if read.classes.isEmpty then UmlClassDiagram(Seq(UmlClass(sourceKey, sourceKey.universalInterpretation(), code.trim, isAbstract = false,
-          Nil, Nil, UmlClassOrigin.Program, module = Some(id))))
-        else read.copy(classes = read.classes.map(_.copy(sourceKey = sourceKey, module = Some(id))))
+          Nil, Nil, UmlClassOrigin.Program(Some(id)))))
+        else read.copy(classes = read.classes.map(_.copy(sourceKey = sourceKey).definedIn(id)))
       }
     val classes = modules.flatMap(_.classes)
     val scripts = state.singleModules.filter(_.holdsModuleCode).foldLeft(Vector.empty[UmlClass]) { (done, single) =>
@@ -38,7 +37,7 @@ private[conversion] object JavaUmlDiagram {
     val code = single.mainScript
     val view = ProgrammingStateConverter.source(code, Java)
     val name = if !taken("Main") then "Main" else moduleName(id, taken)
-    JavaUmlClasses.moduleBox(PythonMethodEditing.module, name, code, view.declarations, view.moduleCodeDefinitions).copy(module = Some(id))
+    JavaUmlClasses.moduleBox(PythonMethodEditing.module, name, code, view.declarations, view.moduleCodeDefinitions).definedIn(id)
   }
 
   /** The file's stem (`scripts/draw.jsh` gives `draw`), else, when a box has that name, the module's id. */

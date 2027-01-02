@@ -52,8 +52,8 @@ private[conversion] final case class PythonParameter[P](origin: Origin, name: St
 }
 
 /** `except ValueError as error:`; `isGroup` for `except*`. */
-private[conversion] final case class PythonExceptHandler[P <: UpToNormalized](origin: Origin, exception: Option[PythonExpression[P]], name: Option[String], isGroup: Boolean,
-    body: PythonBlock[P]) extends PythonUpToNormalizedNode[P] {
+private[conversion] final case class PythonExceptHandler[P](origin: Origin, exception: Option[PythonExpression[P]], name: Option[String], isGroup: Boolean,
+    body: PythonBlock[P]) extends PythonInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = exception.toSeq :+ body
 }
 
@@ -204,11 +204,14 @@ private[conversion] final case class PythonImport[P](origin: Origin, module: Str
   */
 private[conversion] final case class PythonImportFrom[P](origin: Origin, module: String, names: Vector[String], importAll: Boolean, level: Int = 0,
     aliases: Vector[Option[String]] = Vector.empty) extends PythonStatement[P] with PythonInEveryPhase[P] {
+  /** Each imported name as the code writes it (its alias, if it has one), with the name the module gives it. */
+  def written: Vector[(String, String)] = names.zipWithIndex.map((name, index) => aliases.lift(index).flatten.getOrElse(name) -> name)
+
   override def children: Seq[GenericAstElement] = Nil
 }
 
 /** `raise ValueError()` or `raise error from cause` */
-private[conversion] final case class PythonRaise[P <: UpToNormalized](origin: Origin, value: Option[PythonExpression[P]], cause: Option[PythonExpression[P]]) extends PythonStatement[P] with PythonUpToNormalizedNode[P] {
+private[conversion] final case class PythonRaise[P](origin: Origin, value: Option[PythonExpression[P]], cause: Option[PythonExpression[P]]) extends PythonStatement[P] with PythonInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = value.toSeq ++ cause
 }
 
@@ -233,8 +236,8 @@ private[conversion] final case class PythonFor[P](origin: Origin, target: Python
   override def children: Seq[GenericAstElement] = Seq(target, iterable, body) ++ elseBlock
 }
 
-private[conversion] final case class PythonTry[P <: UpToNormalized](origin: Origin, body: PythonBlock[P], handlers: Vector[PythonExceptHandler[P]], elseBlock: Option[PythonBlock[P]],
-    finallyBlock: Option[PythonBlock[P]]) extends PythonStatement[P] with PythonUpToNormalizedNode[P] {
+private[conversion] final case class PythonTry[P](origin: Origin, body: PythonBlock[P], handlers: Vector[PythonExceptHandler[P]], elseBlock: Option[PythonBlock[P]],
+    finallyBlock: Option[PythonBlock[P]]) extends PythonStatement[P] with PythonInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = (body +: handlers) ++ elseBlock ++ finallyBlock
 }
 

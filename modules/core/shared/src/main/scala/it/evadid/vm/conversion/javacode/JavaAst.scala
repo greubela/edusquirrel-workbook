@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.javacode
 
+import it.evadid.vm.code.defining.BeVisibility
 import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.conversion.layer.SourceSpan
 import it.evadid.vm.conversion.layer.{GenericAstElement, StructureDefinition, StructureType}
@@ -43,8 +44,8 @@ private[conversion] final case class JavaSwitchCase[P <: UpToNormalized](origin:
 }
 
 /** `catch (A e)`, or `catch (A | B e)` with the further types in `otherTypes`. */
-private[conversion] final case class JavaCatchClause[P <: UpToNormalized](origin: Origin, parameter: JavaVariableDeclaration[P], body: JavaBlock[P],
-    otherTypes: Vector[JavaType] = Vector.empty) extends JavaUpToNormalizedNode[P] {
+private[conversion] final case class JavaCatchClause[P](origin: Origin, parameter: JavaVariableDeclaration[P], body: JavaBlock[P],
+    otherTypes: Vector[JavaType] = Vector.empty) extends JavaInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = Seq(parameter, body)
 }
 
@@ -75,6 +76,13 @@ private[conversion] enum JavaModifier(val spelling: String) {
 
 private[conversion] object JavaModifier {
   def bySpelling(spelling: String): Option[JavaModifier] = values.find(_.spelling == spelling)
+
+  /** A class's or member's access modifier; without one it is package-private. */
+  def visibility(modifiers: Vector[JavaModifier]): BeVisibility =
+    if modifiers.contains(Public) then BeVisibility.Public
+    else if modifiers.contains(Protected) then BeVisibility.Protected
+    else if modifiers.contains(Private) then BeVisibility.Private
+    else BeVisibility.Package
 }
 
 /** A type as written. */
@@ -187,7 +195,7 @@ private[conversion] final case class JavaReturn[P](origin: Origin, value: Option
   override def children: Seq[GenericAstElement] = value.toSeq
 }
 
-private[conversion] final case class JavaThrow[P <: UpToNormalized](origin: Origin, value: JavaExpression[P]) extends JavaStatement[P] with JavaUpToNormalizedNode[P] {
+private[conversion] final case class JavaThrow[P](origin: Origin, value: JavaExpression[P]) extends JavaStatement[P] with JavaInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = Seq(value)
 }
 
@@ -259,8 +267,8 @@ private[conversion] final case class JavaSwitch[P <: UpToNormalized](origin: Ori
 }
 
 /** `try { … } catch … finally { … }`, with the declarations or names of try-with-resources in `resources`. */
-private[conversion] final case class JavaTry[P <: UpToNormalized](origin: Origin, body: JavaBlock[P], catches: Vector[JavaCatchClause[P]], finallyBlock: Option[JavaBlock[P]],
-    resources: Vector[JavaStatement[P]] = Vector.empty) extends JavaStatement[P] with JavaUpToNormalizedNode[P] {
+private[conversion] final case class JavaTry[P](origin: Origin, body: JavaBlock[P], catches: Vector[JavaCatchClause[P]], finallyBlock: Option[JavaBlock[P]],
+    resources: Vector[JavaStatement[P]] = Vector.empty) extends JavaStatement[P] with JavaInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = (resources ++ (body +: catches)) ++ finallyBlock
 }
 
@@ -294,6 +302,9 @@ private[conversion] final case class JavaClassDef[P](origin: Origin, name: Strin
   def isStatic: Boolean = modifiers.contains(JavaModifier.Static)
 
   def members: Vector[JavaStatement[P]] = body.statements
+
+  /** The class a class extends. */
+  def superclass: Option[String] = extendsTypes.headOption.map(_.spelling)
 }
 
 /** A method, or a constructor (no `returnType`); an abstract or interface method has no `body`. Its span includes its
@@ -413,12 +424,12 @@ private[conversion] final case class JavaNew[P](origin: Origin, javaType: JavaTy
 }
 
 /** `super`, as the receiver of a member (`super.draw()`) */
-private[conversion] final case class JavaSuper[P <: UpToNormalized](origin: Origin) extends JavaExpression[P] with JavaUpToNormalizedNode[P] {
+private[conversion] final case class JavaSuper[P](origin: Origin) extends JavaExpression[P] with JavaInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = Nil
 }
 
 /** A constructor calling another one: `this(…)`, or `super(…)` when `ofSuperclass`. */
-private[conversion] final case class JavaConstructorCall[P <: UpToNormalized](origin: Origin, ofSuperclass: Boolean, arguments: Vector[JavaExpression[P]]) extends JavaExpression[P] with JavaUpToNormalizedNode[P] {
+private[conversion] final case class JavaConstructorCall[P](origin: Origin, ofSuperclass: Boolean, arguments: Vector[JavaExpression[P]]) extends JavaExpression[P] with JavaInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = arguments
 }
 

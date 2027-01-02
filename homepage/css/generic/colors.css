@@ -168,7 +168,7 @@
     --color-snap-lists: #D94D11;
     --color-snap-other: #969696;
     --color-snap-embroidery: #007800;
-    /* Categories told apart by colour, such as the clusters of the cluster lab (ClusterPlot, which also reads them for
+    /* Categories told apart by colour, such as the clusters of the cluster lab (PointPlot, which also reads them for
        its regions): ten hues distinct for most kinds of colour blindness (Tableau 10). */
     --color-cluster-0: #4E79A7;
     --color-cluster-1: #F28E2B;
@@ -364,6 +364,11 @@
         font-family: inherit;
         font-size: inherit;
         color: inherit;
+    }
+
+    /* A slider's track is as long as the slider, so its thumb reaches both ends. */
+    input[type="range"] {
+        padding-inline: 0;
     }
 
     textarea,

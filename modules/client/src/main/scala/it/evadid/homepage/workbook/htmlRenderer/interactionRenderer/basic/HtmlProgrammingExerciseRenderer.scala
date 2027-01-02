@@ -11,7 +11,7 @@ import it.evadid.homepage.webElements.editor.code.eva.{CodeView, EvaEditorConfig
 import it.evadid.homepage.webElements.editor.code.snap.SnapCodeEditorConfig
 import it.evadid.homepage.workbook.htmlRenderer.HtmlRenderFactory.LineBasedRenderingFactory
 import it.evadid.homepage.workbook.htmlRenderer.atomarLineRenderings.{AtomarLineRendering, ElementCard}
-import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.DerivedContentView
+import it.evadid.homepage.workbook.htmlRenderer.displayRenderer.{DerivedContentView, WorkbookContentView}
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.{HtmlTurtleStitchRendererHelper, StaticTurtleDrawing}
 import it.evadid.homepage.webElements.editor.EditorShell
 import it.evadid.homepage.workbook.htmlRenderer.workbookEditors.ProgrammingExerciseLine
@@ -87,7 +87,7 @@ case object HtmlProgrammingExerciseRenderer extends LineBasedRenderingFactory[Pr
     }
 
     val projectCard = AtomarLineRendering.editorCard(fullInfo, element, InteractionEditorLabel.TurtleStitch("ProvidedProject"),
-      program(fullProject = false), () => viewer)
+      program(fullProject = false), () => viewer, clickToEdit = false)
     val download = element.providedProject.toSeq.map(path => ElementCard(fullInfo,
       WorkbookContent(InteractionEditorLabel.TurtleStitch("DownloadButton")),
       HtmlTurtleStitchRendererHelper.renderDownloadButton(fullInfo, InteractionEditorLabel.TurtleStitch("DownloadButton"), path)))
@@ -98,22 +98,25 @@ case object HtmlProgrammingExerciseRenderer extends LineBasedRenderingFactory[Pr
     if element.editorConfig.readOnly then readOnlyRendering(fullInfo, element)
     else line(fullInfo, element, GradedPart.whole(element), task(element))
 
-  /** The line of the editable `element` reporting on `part` (the whole exercise, or a stage of it), with `task` as its text. */
+  /** The line of the editable `element` reporting on `part` (the whole exercise, or a stage of it), with `task` as its text
+    * and `details` as the cards below it in the editor.
+    */
   private def line(fullInfo: FullInfo, element: ProgrammingExercise, part: GradedPart[ProgrammingExerciseFormat.type],
-      task: Option[LanguageMapContentId]): AtomarLineRendering = {
+      task: Option[LanguageMapContentId], details: () => Seq[ElementCard] = () => Nil): AtomarLineRendering = {
     val answer = fullInfo.interactions.boundVar(element, UpdateImportance.MAJOR)
     ProgrammingExerciseLine(fullInfo, part, answer, config(element), task,
       overviewCards = previewCards(fullInfo, element, answer.signal, element.overviewPreviews),
       offersDrawing = element.lineShowsDrawing,
-      modules = () => previewCards(fullInfo, element, answer.signal, element.sidePreviews),
+      modules = () => details() ++ previewCards(fullInfo, element, answer.signal, element.sidePreviews),
       sources = DerivedContentView.Sources(fullInfo, Some(element -> answer.signal)))
   }
 
-  /** A stage of a shared exercise (docs/architecture/programming-exercise-stages.md): the exercise's line with the stage's text,
+  /** A stage of a shared exercise (docs/architecture/programming-exercise-stages.md): the exercise's line with the stage's texts,
     * checking the stage's tests; every stage edits the one shared answer.
     */
   object Stage extends LineBasedRenderingFactory[ProgrammingExerciseStage] {
     override protected def createRendering(fullInfo: FullInfo, stage: ProgrammingExerciseStage): AtomarLineRendering =
-      line(fullInfo, stage.exercise, stage.part, Some(stage.instructionText))
+      line(fullInfo, stage.exercise, stage.part, Some(stage.instructionText), () => stage.details.map(detail =>
+        ElementCard(fullInfo, WorkbookContent(detail.title), WorkbookContentView(fullInfo, detail.text))))
   }
 }

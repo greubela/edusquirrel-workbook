@@ -26,8 +26,10 @@ object SegmentArrangement {
     */
   final case class Arrangement(points: IndexedSeq[Point[Double]], pieces: IndexedSeq[Seq[Piece]])
 
-  /** Grid cell size when the tolerance is zero; only coinciding points are then one point. */
+  /** The tolerance the grid cells are sized by when it is zero; only coinciding points are then one point. */
   private val MinCell = 1e-9
+  /** Width of a grid cell in tolerances: wide enough that few points lie near a border. */
+  private val CellTolerances = 16
   /** Sine of the angle below which two segments are parallel; their overlaps are found through their endpoints. */
   private val ParallelSine = 1e-12
 
@@ -39,9 +41,10 @@ object SegmentArrangement {
         val (withTo, to) = withFrom.snap(segment.to)
         (withTo, ends :+ (from, to))
     }
-    val lines = ends.map((from, to) => Segment(withEndpoints.points(from), withEndpoints.points(to)))
-    val drawn = ends.indices.filter(index => ends(index)._1 != ends(index)._2)
-      .sortBy(index => math.min(lines(index).from.x, lines(index).to.x)).toVector
+    // A line drawn several times, in either direction, is split once: a drawing repeats the lines of its target.
+    val drawn = ends.map((from, to) => Piece(from, to).key).distinct.filter((from, to) => from != to)
+      .sortBy((from, to) => math.min(withEndpoints.points(from).x, withEndpoints.points(to).x))
+    val lines = drawn.map((from, to) => Segment(withEndpoints.points(from), withEndpoints.points(to)))
 
     def maxX(index: Int) = math.max(lines(index).from.x, lines(index).to.x)
 
@@ -50,9 +53,8 @@ object SegmentArrangement {
     def maxY(index: Int) = math.max(lines(index).from.y, lines(index).to.y)
 
     // Sweep along x: only segments whose tolerance-widened bounding boxes overlap can meet.
-    val pairs = drawn.indices.iterator.flatMap { position =>
-      val a = drawn(position)
-      Iterator.range(position + 1, drawn.size).map(drawn)
+    val pairs = lines.indices.iterator.flatMap { a =>
+      Iterator.range(a + 1, lines.size)
         .takeWhile(b => math.min(lines(b).from.x, lines(b).to.x) <= maxX(a) + tolerance)
         .filter(b => minY(b) <= maxY(a) + tolerance && minY(a) <= maxY(b) + tolerance)
         .map(b => (a, b))
@@ -61,7 +63,7 @@ object SegmentArrangement {
       case ((registry, splits), (a, b)) =>
         val touching = for {
           (on, other) <- List((a, b), (b, a))
-          end <- List(ends(other)._1, ends(other)._2)
+          end <- List(drawn(other)._1, drawn(other)._2)
           if Point.distanceToSegment(registry.points(end), lines(on).from, lines(on).to) <= tolerance
         } yield (on, end)
         val (crossed, crossings) = crossing(lines(a), lines(b)).fold((registry, Nil)) { point =>
@@ -72,16 +74,15 @@ object SegmentArrangement {
           splits.updatedWith(segment)(points => Some(point :: points.getOrElse(Nil)))
         })
     }
-    val pieces = ends.indices.map { index =>
-      val (from, to) = ends(index)
-      if from == to then Nil
-      else {
-        val line = lines(index)
-        val inner = splits.getOrElse(index, Nil).distinct.filterNot(point => point == from || point == to)
-          .sortBy(point => parameter(registry.points(point), line))
-        val path = from +: inner :+ to
-        path.zip(path.tail).map((start, end) => Piece(start, end))
-      }
+    val piecesOfLine = drawn.zipWithIndex.map { case (key@(from, to), index) =>
+      val inner = splits.getOrElse(index, Nil).distinct.filterNot(point => point == from || point == to)
+        .sortBy(point => parameter(registry.points(point), lines(index)))
+      val path = from +: inner :+ to
+      key -> path.zip(path.tail).map((start, end) => Piece(start, end))
+    }.toMap
+    val pieces = ends.map { (from, to) =>
+      val pieces = piecesOfLine.getOrElse(Piece(from, to).key, Nil)
+      if from <= to then pieces else pieces.reverse.map(piece => Piece(piece.to, piece.from))
     }
     Arrangement(registry.points, pieces)
   }
@@ -109,29 +110,30 @@ object SegmentArrangement {
     (offset.x * d.x + offset.y * d.y) / (d.x * d.x + d.y * d.y)
   }
 
-  /** The arrangement's points; a point within the tolerance of an earlier one is that point. A grid of cells at
-    * least the tolerance wide finds the candidates in the neighbouring cells.
+  /** The arrangement's points; a point within the tolerance of an earlier one is that point. A grid of cells
+    * [[CellTolerances]] tolerances wide finds the candidates: those in the cells within the tolerance of the point, for
+    * most points only its own.
     */
   private final case class Registry(tolerance: Double, points: Vector[Point[Double]] = Vector.empty,
       cells: Map[(Long, Long), List[Int]] = Map.empty) {
-    private val size = math.max(tolerance, MinCell)
+    private val size = CellTolerances * math.max(tolerance, MinCell)
 
-    private def cell(point: Point[Double]): (Long, Long) =
-      (math.floor(point.x / size).toLong, math.floor(point.y / size).toLong)
+    private def cell(coordinate: Double): Long = math.floor(coordinate / size).toLong
+
+    private def near(coordinate: Double): List[Long] = List(cell(coordinate - tolerance), cell(coordinate + tolerance)).distinct
 
     def snap(point: Point[Double]): (Registry, Int) = {
-      val (x, y) = cell(point)
-      val near = for {
-        dx <- -1L to 1L
-        dy <- -1L to 1L
-        index <- cells.getOrElse((x + dx, y + dy), Nil)
+      val candidates = for {
+        x <- near(point.x)
+        y <- near(point.y)
+        index <- cells.getOrElse((x, y), Nil)
         if points(index).distanceTo(point) <= tolerance
       } yield index
-      near.minOption match {
+      candidates.minOption match {
         case Some(index) => (this, index)
         case None =>
           val index = points.size
-          (copy(points = points :+ point, cells = cells.updatedWith((x, y))(indices => Some(index :: indices.getOrElse(Nil)))), index)
+          (copy(points = points :+ point, cells = cells.updatedWith((cell(point.x), cell(point.y)))(indices => Some(index :: indices.getOrElse(Nil)))), index)
       }
     }
   }

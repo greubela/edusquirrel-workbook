@@ -1,5 +1,6 @@
 package it.evadid.vm.modules
 
+import it.evadid.vm.conversion.dependencies.{LibraryDeclarations, LibraryTexts}
 import it.evadid.vm.conversion.printing.NumberText
 import it.evadid.vm.code.defining.{BeDefineClass, BeDefineVariable, BeFunctionKind, BeFunctionSignature, BeIntrinsic, BeReference}
 import it.evadid.vm.naming.BeEntityName
@@ -29,31 +30,25 @@ object ArduinoFunctionality {
     case Constant(value: Int)
   }
 
-  /** One operation: its `name` as Python and Java call it, its `parameters`, how Arduino C writes it (`arduino`) and what
-    * it does.
-    */
-  final case class Operation(name: String, parameters: Seq[String], arduino: Seq[String], kind: Kind) {
+  /** One operation: its `name` as Python and Java call it, how Arduino C writes it (`arduino`) and what it does. */
+  final case class Operation(name: String, arduino: Seq[String], kind: Kind) {
     def isConstant: Boolean = kind.isInstanceOf[Kind.Constant]
-
-    def result: Option[BeDataType] = Option.when(kind != Kind.Command)(BeDataType.Int)
   }
 
-  private def command(name: String, parameters: String*) = Operation(name, parameters, Seq(name), Kind.Command)
+  private def operation(name: String, kind: Kind) = Operation(name, Seq(name), kind)
 
-  private def constant(name: String, value: Int) = Operation(name, Nil, Seq(name), Kind.Constant(value))
+  private val file: LibraryDeclarations = LibraryDeclarations(LibraryTexts.Python.arduino, Some(moduleName))
 
-  /** The pins `A0` to `A5` are an Arduino Uno's digital pins 14 to 19. */
+  /** The library's functions, then the numbers its file names. */
   val operations: Seq[Operation] = Seq(
-    command("pinMode", "pin", "mode"),
-    command("digitalWrite", "pin", "value"),
-    command("analogWrite", "pin", "value"),
-    command("delay", "milliseconds"),
-    Operation("serialBegin", Seq("baud"), Seq("Serial", "begin"), Kind.Command),
-    Operation("digitalRead", Seq("pin"), Seq("digitalRead"), Kind.Read),
-    Operation("analogRead", Seq("pin"), Seq("analogRead"), Kind.Read),
-    Operation("millis", Nil, Seq("millis"), Kind.Clock),
-    constant("HIGH", 1), constant("LOW", 0), constant("INPUT", 0), constant("OUTPUT", 1), constant("INPUT_PULLUP", 2),
-    constant("LED_BUILTIN", 13)) ++ (0 to 5).map(index => constant(s"A$index", 14 + index))
+    operation("pinMode", Kind.Command),
+    operation("digitalWrite", Kind.Command),
+    operation("analogWrite", Kind.Command),
+    operation("delay", Kind.Command),
+    Operation("serialBegin", Seq("Serial", "begin"), Kind.Command),
+    operation("digitalRead", Kind.Read),
+    operation("analogRead", Kind.Read),
+    operation("millis", Kind.Clock)) ++ file.constants.map((name, value) => operation(name, Kind.Constant(value)))
 
   private val byName: Map[String, Operation] = operations.map(operation => operation.name -> operation).toMap
 
@@ -65,21 +60,17 @@ object ArduinoFunctionality {
 
   /** The input a read of `pin` takes its value from: the pin's Arduino C name (`A0` for 14), else its number. */
   def input(pin: Double): String =
-    operations.collectFirst { case Operation(name, _, _, Kind.Constant(value)) if name.startsWith("A") && value == pin => name }
+    operations.collectFirst { case Operation(name, _, Kind.Constant(value)) if name.startsWith("A") && value == pin => name }
       .getOrElse(NumberText(pin))
 
   lazy val library: BeDefineClass = {
     val name = BeEntityName.fromLiteral(moduleName)
-    BeDefineClass(name, methods = operations.map(operation => BeFunctionSignature(
-      BeFunctionKind.StaticMethod(BeReference.OfClass(name), BeEntityName.fromLiteral(operation.name)),
-      operation.parameters.map(name => BeDefineVariable(BeEntityName.fromLiteral(name), BeDataType.Int)).toList,
-      operation.result.map(BeDefineVariable(BeEntityName.fromLiteral("result"), _)), Some(BeIntrinsic.Arduino)).defined()).toList)
+    BeDefineClass(name, methods = operations.flatMap { operation =>
+      val kind = BeFunctionKind.StaticMethod(BeReference.OfClass(name), BeEntityName.fromLiteral(operation.name))
+      if operation.isConstant then Seq(BeFunctionSignature(kind, Nil, Some(BeDefineVariable(BeEntityName.fromLiteral("result"), BeDataType.Int)), Some(BeIntrinsic.Arduino)))
+      else file.signatures(operation.name, kind, BeIntrinsic.Arduino)
+    }.map(_.defined()).toList)
   }
-
-  /** How Python and Java write a call of `definition`, an operation of the library: `Arduino.HIGH` for a constant,
-    * `Arduino.pinMode` for a function (its arguments follow).
-    */
-  def qualified(definition: BeFunctionSignature): Option[String] = operation(definition).map(found => s"$moduleName.${found.name}")
 
   /** The library's method for `operation`. */
   def method(operation: Operation): BeFunctionSignature = library.methods.map(_.signature).find(_.universalName == operation.name).get

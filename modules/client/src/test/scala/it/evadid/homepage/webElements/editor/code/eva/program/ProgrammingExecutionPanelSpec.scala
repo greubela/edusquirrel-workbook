@@ -12,7 +12,7 @@ import it.evadid.vm.execution.{ExecutionOutcome, ProgramEngine, ProgramEntry}
 
 import it.evadid.vm.execution.{ProgramEntry, ProgramRunRequest}
 
-import it.evadid.homepage.control.analysis.ProgramAnalyzer
+import it.evadid.workbook.interactions.programming.forms.ProgramForms
 
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.homepage.webElements.InteractionEditorTexts
@@ -36,9 +36,10 @@ import it.evadid.vm.conversion.{Consequence, ConversionChange}
 import it.evadid.vm.conversion.layer.{PipelineLayer, PipelineStepId, StructurePath}
 import it.evadid.vm.execution.python.PythonTurtleCalls
 import it.evadid.vm.execution.{ProgramLogEvent, ProgramLogKind, ProgramRunRecord}
-import it.evadid.workbook.abstractions.{ElementId, ExecutionContextInformation, ExecutionWorker, WorkbookElement, WorkbookInteractionElement}
+import it.evadid.workbook.abstractions.{ElementId, ExecutionContextInformation, WorkbookElement, WorkbookInteractionElement}
 import it.evadid.workbook.abstractions.InteractionFormat.ProgrammingExerciseFormat
 import it.evadid.workbook.abstractions.annotation.AnnotationRequest
+import it.evadid.workbook.interactions.programming.forms.{ExecutionWorker, ProgramFormCommands, ProgramWorkers}
 import it.evadid.workbook.abstractions.feedback.{FeedbackFailure, FeedbackOutcome, FeedbackSource, FeedbackState}
 import it.evadid.core.util.error.FailureCause
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat.ProgramRunFormat
@@ -74,13 +75,13 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   /** One programming exercise starting at `program`; `python` stands in for Pyodide and may report parts. */
   private final class Fixture(program: ProgrammingState,
       python: (RunPythonRequest, ExecutionProgress) => Future[RunPythonResult] = (request, _) => console(request),
-      own: List[WorkbookInteractionAnnotator[ProgrammingState, ?]] = ProgramTraceAnnotator.all,
+      own: List[WorkbookInteractionAnnotator[ProgrammingState, ?]] = ProgramTraceAnnotator.all(),
       workerTimeout: Option[FiniteDuration] = None) {
     val requests = State(Vector.empty[RunPythonRequest])
     /** The user's setting of how to run, here Pyodide; the automatic run after a change follows it. */
     val runner: Var[ProgramEngine] = Var(ProgramEngine.Pyodide)
     private val executor = ExecutionClient(Seq(
-      WorkerCommands.programAnalysis.toLocalExecutionClient((request, _) => Future(ProgramAnalysis.of(request.state, request.entry))),
+      WorkerCommands.programAnalysis.toLocalExecutionClient((request, _) => Future(ProgramAnalysis.of(request.state, request.run))),
       WorkerCommands.runProgram.toReportingLocalExecutionClient((request, _, progress) =>
         WorkerCommands.runningProgram(request) { job =>
           requests.update(_ :+ job)
@@ -97,11 +98,11 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
 
       override def preferredEngine: ProgramEngine = runner.now()
 
-      override def isolatedExecution(timeout: FiniteDuration): Option[ExecutionWorker] = {
+      override lazy val programs: ProgramForms = ProgramForms(ProgramFormCommands.execution, ProgramWorkers(isolated = timeout => {
         // A worker stops at the run's time limit, or sooner where the test says so.
         val worker = runWorkers(workerTimeout.getOrElse(timeout).toMillis.toDouble)
         Some(ExecutionWorker(worker, () => worker.close()))
-      }
+      }))
     }
     val interaction: WorkbookInteractionElement[F] = new WorkbookInteractionElement[F] {
       override val elementId = ElementId("program")
@@ -122,7 +123,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     /** How the console run of `state` by `engine` that `request` asks for ended, as the session keeps it. */
     def recorded(state: ProgrammingState, engine: ProgramEngine = ProgramEngine.Pyodide,
         request: AnnotationRequest = AnnotationRequest.OfAnswer): Option[FeedbackOutcome[ProgramRunRecord]] =
-      interactions.feedback(interaction).getCurrentStateOfAnnotation(ProgramRunFormat, state, ProgramTraceSource.engineOf(engine)(request)) match {
+      interactions.feedback(interaction).getCurrentStateOfAnnotation(ProgramRunFormat, state, ProgramRunAnnotator.learnerRun(engine)(request)) match {
         case FeedbackState.Ended(outcome, _) => Some(outcome)
         case _ => None
       }
@@ -133,7 +134,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
     def panel(running: Signal[Consequence] = Val(Consequence.Unchanged), left: Signal[Option[Seq[StructurePath]]] = Val(Some(Nil)),
         forced: Signal[ProgrammingState] = answer, reveal: Option[Observer[StructurePath]] = None): Element =
       ProgrammingExecutionPanel(ProgramRunState.shown(ProgramRunState.of(forced, left, running,
-        ProgramAnalyzer(SharedWorkerExecutionClient(() => analysisWorkers()))), evaLabels),
+        ProgramForms(SharedWorkerExecutionClient(() => analysisWorkers()))), evaLabels),
         labels, trace, reveal = reveal).getDomElement()
   }
 
@@ -166,7 +167,7 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
 
   Seq[ProgrammingState](
     ProgramFixtures.java("class Main { static void main(String[] args) { System.out.println(\"hello\"); System.out.println(); Turtle.forward(10); } }"),
-    ProgramFixtures.python("print(\"hello\")\nprint()\nforward(10)\n")
+    ProgramFixtures.python("from turtle import *\n\nprint(\"hello\")\nprint()\nforward(10)\n")
   ).foreach { program =>
     test(s"${program.associatedLanguage} runs as a trace annotation with exact console newlines; Run on the unchanged program says it shows that run again") {
       val fixture = Fixture(program)
@@ -196,8 +197,8 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   }
 
   test("Run runs the kind of run the setting chooses, each recording its own trace; the console shows only the chosen kind's, without tabs") {
-    val program = ProgramFixtures.python("print(\"hello\")\nforward(10)\n")
-    val fixture = Fixture(program, own = ProgramTraceAnnotator.all)
+    val program = ProgramFixtures.python("from turtle import *\n\nprint(\"hello\")\nforward(10)\n")
+    val fixture = Fixture(program, own = ProgramTraceAnnotator.all())
     fixture.runner.set(ProgramEngine.Static)
     val panel = fixture.panel()
     val close = mount(panel)
@@ -383,20 +384,20 @@ class ProgrammingExecutionPanelSpec extends EditorDomSuite {
   }
 
   test("a program nothing of which can run cannot run and says why: Python that cannot be read, at its line") {
-    val fixture = Fixture(ProgramFixtures.python("forward(1)\nx +\n"))
+    val fixture = Fixture(ProgramFixtures.python("from turtle import *\n\nforward(1)\nx +\n"))
     val panel = fixture.panel()
     val close = mount(panel)
     val message = panel.ref.querySelector("[role=status]")
     pollUntil(message.textContent.nonEmpty, "the analysis explains the blocked run").map { _ =>
       assert(run(panel.ref).disabled)
-      assert(message.textContent.startsWith("unavailable\n• line 2: "), message.textContent)
+      assert(message.textContent.startsWith("unavailable\n• line 4: "), message.textContent)
       assert(fixture.requests.now().isEmpty)
     }.andThen(_ => close())
   }
 
   test("a program runs as far as it goes: Run warns of the errors it stops at, before what running changes (D7)") {
     val fixture = Fixture(ProgramFixtures.java(
-      "public class Main {\n  public static void main(String[] args) {\n    forward(10);\n    int y = = ;\n  }\n}"))
+      "public class Main {\n  public static void main(String[] args) {\n    Turtle.forward(10);\n    int y = = ;\n  }\n}"))
     val panel = fixture.panel(Val(changes("something")))
     val close = mount(panel)
     val runButton = run(panel.ref)

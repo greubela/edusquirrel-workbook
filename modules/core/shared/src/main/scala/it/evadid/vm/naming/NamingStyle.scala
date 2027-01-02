@@ -32,6 +32,9 @@ object NamingStyle {
     */
   def isConstant(spelling: String): Boolean = spelling.nonEmpty && spelling.head.isUpper && spelling.forall(char => char.isUpper || char.isDigit || char == '_')
 
+  /** Whether `spelling` is how classes are written: with a capital letter first. */
+  def isClassName(spelling: String): Boolean = spelling.headOption.exists(_.isUpper)
+
   def fromAnyNotationToParts(stringWithUnknownStyle: String): List[String] = {
     val parts = splitOnSpaces(stringWithUnknownStyle).flatMap(splitOnUnderscore).flatMap(splitOnUppercase).filter(_.nonEmpty)
     // "_" is a real Python name. Splitting on underscores would drop it entirely.

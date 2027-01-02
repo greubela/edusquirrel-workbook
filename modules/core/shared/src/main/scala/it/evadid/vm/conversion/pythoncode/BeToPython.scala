@@ -4,15 +4,15 @@ import it.evadid.vm.BeProgram
 import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Python}
 import it.evadid.core.util.text.CodeStringBuilderMutable
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
+import it.evadid.vm.code.controlStructures.{BeErrorHandler, BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeTry, BeWhile}
 import it.evadid.vm.code.defining.{
   BeAttributeSignature, BeDefineAttribute, BeDefineClass, BeDefineFunction, BeDefineVariable, BeDependency,
-  BeFunctionKind, BeFunctionSignature
+  BeFunctionKind, BeFunctionSignature, BeIntrinsic
 }
 import it.evadid.vm.code.errors.{BeExpressionUnsupported, BeSingleLineComment}
-import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
+import it.evadid.vm.code.others.{BeReturn, BeStartProgram, BeThrow}
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeClassReference, BeFunctionCall, BeMemberAccess, BeUseValue}
-import it.evadid.vm.conversion.dependencies.KnownDependencies
+import it.evadid.vm.conversion.dependencies.LibraryFilesUsed
 import it.evadid.vm.conversion.layer.LayoutStyle
 import it.evadid.vm.conversion.printing.{EntryFunction, ModuleLayout}
 import it.evadid.vm.conversion.writing.{PartRole, WrittenPart}
@@ -25,7 +25,7 @@ import it.evadid.vm.types.{BeDataType, BeUseValueReference}
   * here: `str()` in text `+`, `global` declarations, `ClassVar` statics, annotations on first assignment.
   *
   * A program's startup runs as `def main():` called at the end of the module ([[entryPoint]]); its leading imports
-  * (libraries, type names) and helpers come first. States hold each top-level class apart from the rest
+  * (libraries, type names) come first. States hold each top-level class apart from the rest
   * of the module ([[program]]); execution runs the module as one text ([[script]]).
   */
 object BeToPython {
@@ -33,14 +33,15 @@ object BeToPython {
     * name, where in that rest the class is written (offsets: the module keeps [[ModuleLayout]]'s order); names spelled in
     * `humanLanguage`; startup runs in `def main()` ([[PythonWriter]]). With `unusedCodeApart`, the `unused_code`
     * functions are left out of the module and returned as a text of their own; the module's imports are the whole
-    * program's.
+    * program's. Names are spelled by `names`, the whole program's where this is a part of one. A program without any statement imports its libraries, `dependencies`, which it is about to use.
     */
-  def program(program: BeExpression, humanLanguage: HumanLanguage, unusedCodeApart: Boolean = false, recorded: Option[String] = None)
+  def program(program: BeExpression, names: PythonNames, humanLanguage: HumanLanguage, unusedCodeApart: Boolean = false, dependencies: Set[BeDependency] = Set.empty)
   : (Vector[WrittenPart], String, Map[BeEntityName, Int], Option[String]) = {
-    val module = asProgram(program) match {
-      case start: BeStartProgram => entryPoint(start)
+    val (module, offered) = asProgram(program) match {
+      case start: BeStartProgram => entryPoint(start) ->
+        (if start.startSequence.forall(_.body.isEmpty) then LibraryFilesUsed.pythonImports(dependencies) else Vector.empty)
     }
-    val writer = Writer(module, humanLanguage, withoutUnparsable = false, recorded)
+    val writer = Writer(module, names, humanLanguage, withoutUnparsable = false)
     val scope = writer.initialScope
     // Each class written apart, the other statements in order: the classes each statement follows.
     val (statements, unusedCode) = module.startSequence.toSeq.flatMap(_.body).partition {
@@ -66,7 +67,7 @@ object BeToPython {
     val kept = lines.zipWithIndex.filter(_._1.nonEmpty)
     val body = kept.map(_._1).mkString("\n")
     val unused = Option.when(unusedCode.nonEmpty)(unusedCode.map(writer.node(_, scope)._1).mkString("\n"))
-    val script = writer.withPreamble(body, ((written.map(_.text) :+ body) ++ unused).mkString("\n"))
+    val script = writer.withPreamble(body, ((written.map(_.text) :+ body) ++ unused).mkString("\n"), offered)
     val preamble = script.length - body.length
     // A class is written before the first nonempty line of the statements after it.
     val offsets = kept.map(_._2).zip(kept.map(_._1.length + 1).scanLeft(0)(_ + _))
@@ -77,16 +78,16 @@ object BeToPython {
   /** `expression` as one Python module, as execution runs it: startup as it is, without `def main()`; each object has
     * its own attribute values ([[PythonWritingPatterns.AttributeValuesInConstructor]]).
     */
-  def script(expression: BeExpression, humanLanguage: HumanLanguage, recorded: Option[String] = None): String = {
+  def script(expression: BeExpression, humanLanguage: HumanLanguage): String = {
     val module = PythonWritingPatterns.AttributeValuesInConstructor.rewrite(expression, humanLanguage).expression
-    val writer = Writer(module, humanLanguage, withoutUnparsable = false, recorded)
+    val writer = Writer(module, PythonNames.of(module, humanLanguage), humanLanguage, withoutUnparsable = false)
     val body = writer.node(module, writer.initialScope)._1
     writer.withPreamble(body, body)
   }
 
   /** One statement or value as Python, e.g. for labels and messages; `withoutUnparsable` leaves unreadable source out. */
   def fragment(expression: BeExpression, humanLanguage: HumanLanguage, withoutUnparsable: Boolean = false): String = {
-    val writer = Writer(expression, humanLanguage, withoutUnparsable)
+    val writer = Writer(expression, PythonNames.of(expression, humanLanguage), humanLanguage, withoutUnparsable)
     writer.node(expression, writer.initialScope)._1
   }
 
@@ -143,13 +144,7 @@ object BeToPython {
   }
 
   /** The module's layout, statements and definitions; values are [[PythonValues]]'. */
-  private final case class Writer(root: BeExpression, humanLanguage: HumanLanguage, withoutUnparsable: Boolean,
-      recorded: Option[String] = None) {
-    val names: PythonNames = PythonNames(humanLanguage,
-      root.subtree.collect { case BeExpressionUnsupported.OfClass(name) => name.universalInterpretation() }.toSet,
-      root.subtree.collect { case function: BeDefineFunction if !function.signature.isConstructor => function.signature.universalName }.toSet,
-      recorded)
-
+  private final case class Writer(root: BeExpression, names: PythonNames, humanLanguage: HumanLanguage, withoutUnparsable: Boolean) {
     import names.*
 
     val initialScope: PythonScope = PythonScope(Set.empty, Set.empty, later = root.subtree.collect {
@@ -172,10 +167,10 @@ object BeToPython {
 
     // The module
 
-    /** `body` with its leading imports (libraries and the type names the annotations of `program`, the whole written
-      * module, use) and helpers.
+    /** `body` after the imports of what `program`, the whole written module, uses (libraries and the type names of its
+      * annotations) and after those `offered` to it.
       */
-    def withPreamble(body: String, program: String): String = {
+    def withPreamble(body: String, program: String, offered: Vector[String] = Vector.empty): String = {
       def variableAnnotation(line: String) = {
         val name = line.trim.takeWhile(SourceNames.namePart)
         SourceNames.isName(name) && line.trim.drop(name.length).trim.startsWith(":")
@@ -185,14 +180,12 @@ object BeToPython {
         .filter(line => line.trim.startsWith("def ") || variableAnnotation(line))
         .map(_.takeWhile(_ != '='))
         .mkString("\n")
-      // Single-line dependency definitions are imports and lead the module; helpers follow them.
-      val (dependencyImports, helpers) = KnownDependencies.definitionsFor(root, Python).partition(!_.contains('\n'))
-      val imports = dependencyImports ++ List(
+      val imports = (offered ++ LibraryFilesUsed.pythonImports(program)).distinct ++ List(
         "Any" -> "from typing import Any",
         "ClassVar" -> "from typing import ClassVar",
         "date" -> "from datetime import date"
       ).collect { case (typeName, importLine) if s"(?:[:|]|->)\\s*$typeName\\b".r.findFirstIn(annotations).nonEmpty => importLine }
-      Seq(imports.mkString("\n"), helpers.mkString("\n\n")).filter(_.nonEmpty).map(_ + "\n\n").mkString + body
+      if imports.isEmpty then body else imports.mkString("", "\n", "\n\n") + body
     }
 
     // Statements
@@ -207,11 +200,15 @@ object BeToPython {
       case BeWhile(condition, body) => block(s"while ${conditionText(condition, scope)}:", body, scope)
       case BeRepeatNr(amount, body) => block(s"for _ in range(${value(amount, scope)}):", body, scope)
       case loop: BeFor => countingLoop(loop, scope)
-      // A dictionary iterates its keys: `for k in d:`.
+      // A dictionary iterates its keys, a text its characters: `for k in d:`, `for c in text:`.
       case BeForEach(variable, collection, body) =>
         val name = entityName(variable.name)
-        block(s"for $name in ${value(collection, scope).replaceAll("\n", "").trim}:", body, scope.declaring(name))
-      case dependency: BeDependency => dependency.definition(Python).getOrElse("") -> scope
+        val iterated = collection match {
+          case call: BeFunctionCall if call.signature.intrinsic.contains(BeIntrinsic.TextCharacters) => call.arguments.head
+          case _ => collection
+        }
+        block(s"for $name in ${value(iterated, scope).replaceAll("\n", "").trim}:", body, scope.declaring(name))
+      case dependency: BeDependency => dependency.delivered(Python).map(_.text.trim).mkString("\n\n\n") -> scope
       case function: BeDefineFunction => this.function(function, scope) -> scope
       case owner: BeDefineClass => defineClass(owner, scope) -> scope.defining(owner.name)
       case source@BeExpressionUnsupported.OfClass(name) => value(source, scope) -> scope.defining(name)
@@ -230,6 +227,8 @@ object BeToPython {
         else s"$name: ${hint(target.variableType, scope)} = $written") -> scope.declaring(name)
       case BeReturn(result) => result.fold("return")(returned =>
         s"return ${scope.returnType.fold(value(returned, scope))(typedValue(returned, _, scope))}") -> scope
+      case BeThrow(error) => s"raise ${value(error, scope)}" -> scope
+      case BeTry(body, handlers) => attempt(body, handlers, scope)
       case other => value(other, scope) -> scope
     }
 
@@ -260,6 +259,14 @@ object BeToPython {
       val (text, after) = node(body, scope)
       s"$header\n${indented(blockBody(text))}" -> after
     }
+
+    /** A handler's variable ends with it, so what it was declared as before stands again after it. */
+    private def attempt(body: BeSequence, handlers: List[BeErrorHandler], scope: PythonScope): (String, PythonScope) =
+      handlers.foldLeft(block("try:", body, scope)) { case ((text, current), handler) =>
+        val name = handler.variable.map(variable => entityName(variable.name))
+        val (handled, after) = block(s"except ${className(handler.caught.name)}${name.fold("")(" as " + _)}:", handler.body, name.fold(current)(current.declaring))
+        s"$text\n$handled" -> name.filterNot(current.declared).fold(after)(name => after.copy(declared = after.declared - name))
+      }
 
     private def ifElse(condition: BeSequence, thenBody: BeSequence, elseBody: BeSequence, scope: PythonScope): (String, PythonScope) = {
       val (thenText, afterThen) = node(thenBody, scope)
@@ -328,10 +335,9 @@ object BeToPython {
         case _ => explicit
       }
       val parameterList = withSelf.mkString("(", ", ", ")")
-      val outputType = hint(signature.output.map(_.variableType).getOrElse(BeDataType.Unit), scope)
+      val returned = signature.output.map(_.variableType).filter(_ != BeDataType.Unit).map(dataType => s" -> ${hint(dataType, scope)}")
       val defined = memberName(signature.name, signature.visibility)
-      val plain = if outputType == typeName(BeDataType.Unit) then s"def $defined$parameterList:"
-      else s"def $defined$parameterList -> $outputType:"
+      val plain = s"def $defined$parameterList${returned.mkString}:"
       val header = signature.kind match {
         case _: BeFunctionKind.Constructor => s"def __init__$parameterList:"
         case _: BeFunctionKind.StaticMethod => "@staticmethod\n" + plain
@@ -363,7 +369,8 @@ object BeToPython {
       val methods = owner.functions.map(function(_, inner))
       val body = if attributes.isEmpty && methods.isEmpty then "pass"
       else (attributes ++ Option.when(attributes.nonEmpty && methods.nonEmpty)("") ++ methods).mkString("\n")
-      val definition = s"class ${className(owner.name)}:\n${indented(body)}"
+      val bases = owner.superclass.fold("")(superclass => s"(${className(superclass.name)})")
+      val definition = s"class ${className(owner.name)}$bases:\n${indented(body)}"
       val assignments = after.flatMap(attribute => attribute.initValue.map(initial =>
         value(BeAssignMember(BeClassReference(owner.reference), attribute.signature, initial), scope)))
       (definition +: assignments).mkString("\n")

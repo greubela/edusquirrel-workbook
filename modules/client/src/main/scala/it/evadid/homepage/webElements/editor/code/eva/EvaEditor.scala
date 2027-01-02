@@ -1,5 +1,6 @@
 package it.evadid.homepage.webElements.editor.code.eva
 
+import it.evadid.homepage.control.singletons.PageWorkers
 import it.evadid.vm.diagnostics.Diagnostic
 import it.evadid.vm.conversion.LanguageProfile
 import it.evadid.vm.execution.{ProgramEntry, ProgramRunRequest, RunnableProgram}
@@ -10,19 +11,21 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.homepage.webElements.HtmlAppElement
 import it.evadid.homepage.webElements.basic.{HtmlTabElement, HtmlTabbedElement, UiIcon}
+import it.evadid.homepage.webElements.download.ProjectDownloadButton
 import it.evadid.homepage.webElements.editor.abstractions.{Editor, EditorSettings}
 import it.evadid.homepage.webElements.editor.code.eva.EvaEditorContext.ShownIn
 import it.evadid.homepage.webElements.editor.code.eva.live.LiveSession
 import it.evadid.homepage.webElements.editor.code.eva.program.{ProgramRunState, ProgrammingExecutionPanel}
-import it.evadid.homepage.control.analysis.ProgramAnalyzer
+import it.evadid.workbook.interactions.programming.forms.ProgramForms
 import it.evadid.core.datastructures.state.Loadable
 import it.evadid.vm.conversion.{Consequence, ConversionChange}
-import it.evadid.vm.conversion.layer.StructurePath
+import it.evadid.vm.conversion.layer.{Messages, StructurePath}
 import it.evadid.workbook.abstractions.annotation.AnnotationRequest
 import it.evadid.vm.state.{ProgrammingState, PseudoProgrammingState}
 import it.evadid.workbook.interactions.programming.GdpDeployedData
 
 import scala.concurrent.Future
+import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 
 /** One language editor bound to the answer, in an [[HtmlTabbedElement]] of the configured languages. Its toolbar
   * above the editor is one row: the language tabs at the left and the editor's view tabs ([[EvaToolbarControls]]) at
@@ -42,7 +45,7 @@ import scala.concurrent.Future
   * other answer in another language than the workbook's is converted to it at once where that changes nothing;
   * otherwise Eva asks whether to convert it, listing every change, or to choose the answer's language for the
   * workbook ([[languageDialog]]). The other tabs
-  * are disabled while `analyzer` analyses what converting the answer (as that commit writes it)
+  * are disabled while `forms` analyses what converting the answer (as that commit writes it)
   * does, at first and on every change (a click meanwhile converts once it arrives), then follow that analysis: a blocked
   * language stays disabled with its reason, one converting with changes is marked with a warning listing them. Run, the green flags and `runMain` follow one [[ProgramRunState]] of what running
   * executes, the answer as that commit writes it: disabled while it is analysed, disabled with the reason while drafts
@@ -62,7 +65,7 @@ final case class EvaEditor(
       * ([[languageDialog]]). Without one, a tab converts the answer directly.
       */
     language: Option[WorkbookLanguage] = None,
-    analyzer: ProgramAnalyzer = ProgramAnalyzer.shared
+    forms: ProgramForms = PageWorkers.programForms
 ) extends Editor[ProgrammingState] {
 
   override def showsHistory: Boolean = environment.history.isDefined
@@ -91,18 +94,20 @@ final case class EvaEditor(
     */
   private val forcedAnswer: Signal[ProgrammingState] =
     preview.combineWith(answer.signal).map((found, answer) => found.fold(answer)(_.written)).distinct
-  private val conversion = EvaConversionController(answer, forcedAnswer, tabsSignal.map(_.map(_.language)), analyzer)
+  private val conversion = EvaConversionController(answer, forcedAnswer, tabsSignal.map(_.map(_.language)), forms)
   /** Whether what running executes can run, which Run, the green flags and `runMain` follow: the forced commit's answer,
     * unless it leaves drafts, warned with what running changes; shown with the code each change changes.
     */
   private val run: Signal[ProgramRunState.Shown] = ProgramRunState.shown(ProgramRunState.of(forcedAnswer,
     preview.map(_.fold(Option(Seq.empty[StructurePath]))(_.leftOnceAnalysed)).distinct,
-    conversion.analysed.map(analysed => ProgramRunState.running(analysed.toVector.flatMap(_.running))).distinct, analyzer),
+    conversion.analysed.map(analysed => ProgramRunState.running(analysed.toVector.flatMap(_.running))).distinct, forms),
     environment.labels, conversion.analysed.map(analysed => (change: ConversionChange) => analysed.flatMap(_.code(change))))
   /** Main methods chosen in the editor (their green flags), run while what running executes can run. */
   private val mainRequests = new EventBus[StructurePath]
   /** Runs of a main method chosen in the editor, which the program output tab then shows. */
   private val mainRuns = new EventBus[StructurePath]
+  /** Requested downloads, in the language Eva shows. */
+  private val downloadRequests = new EventBus[ProgrammingLanguage]
   /** The language chosen to show an answer of several languages in, with the definition to select there
     * ([[showLanguage]]); it applies while the answer has modules of that language.
     */
@@ -114,7 +119,7 @@ final case class EvaEditor(
   private val context = EvaEditorContext(environment, appearance, conversion.marker, conversion.analysed,
     conversion.commitRequests.mergeWith(environment.commitRequests),
     runMain = environment.trace.map(_ => mainRequests.writer.onNext),
-    run = run, normalized = conversion.normalized, analyzer = analyzer,
+    run = run, normalized = conversion.normalized, forms = forms,
     languageSwitches = () => tabs.map(tab => tab.language -> ((target: StructurePath) => showLanguage(tab.language, target))).toMap,
     target = shown.signal,
     views = EvaEditorContext.Views(view.signal, view.set, environment.steps, live))
@@ -163,7 +168,7 @@ final case class EvaEditor(
 
   /** Convert the bound answer; its resulting representation determines the active editor. */
   def setActiveTab(language: ProgrammingLanguage): Future[Unit] =
-    tabs.find(_.language == language).fold(Future.unit)(conversion.switchTo)
+    tabs.find(_.language == language).fold(Future.unit)(conversion.switchTo(_))
 
   /** A tab click shows an answer with modules of the tab's language in it ([[showLanguage]]); otherwise it converts
     * the answer and makes the tab's language the workbook's.
@@ -217,6 +222,20 @@ final case class EvaEditor(
         tabs.exists(_.language == next.associatedLanguage) => next.associatedLanguage
     }
 
+  /** The language Eva shows, which follows the workbook's language: downloads are in it. */
+  private def downloadLanguage: Signal[ProgrammingLanguage] =
+    selected.combineWith(answer.signal).map((tab, answer) => tab.fold(answer.associatedLanguage)(_.language)).distinct
+
+  /** Saves the answer in each requested language once the editor's drafts are committed, as running and switching commit
+    * them; while drafts stay behind nothing is saved, as the file would not hold what the editor shows.
+    */
+  private def downloads: Modifier[HtmlElement] = downloadRequests.events
+    .flatMapSwitch(language => EventStream.fromFuture(conversion.committed()).map(_ -> language))
+    .withCurrentValueOf(preview.map(_.exists(_.pending)).distinct) --> { (source, language, left) =>
+    conversion.downloaded(source, if left then Some(Messages("DraftsLeft"))
+    else ProjectDownloadButton.save(source, language, environment.mode.projectName, inputs = environment.mode.inputs))
+  }
+
   /** Running a main method shows the program output. */
   override def sideTabRequests: EventStream[String] = mainRuns.events.mapTo(EditorProgramOutputSideTab.key)
 
@@ -229,27 +248,31 @@ final case class EvaEditor(
       Some(ProgrammingExecutionPanel.Mains(answer.signal.distinct.map(state => RunnableProgram.mainsOf(state).map(_.path)).distinct,
         mainRequests.writer.onNext)))))
 
-  /** The last language switch's or normalization's outcome as one line, until the answer changes or the student closes
+  /** The last language switch's, normalization's or failed download's outcome as one line, until the answer changes or the student closes
     * it ([messages](../../../../../../../../../../docs/lookandfeel/messages.md#notices-row-after-an-action)): a failure says why
     * and where; a switch or normalization that changed code names the changes, which the line expands to, each as the
     * action listed it before.
     */
   private def conversionNotice: Signal[Option[Element]] =
-    conversion.lastOutcome.combineWith(environment.labels.switchFailed, environment.labels.conversion).map {
-      case (Some(switched: EvaConversionController.Switched), prefix, texts) => switched.result.failure match {
-        case Some(failure) => Some(div(cls := "eva-editor__error", role := "alert", dismissButton,
-          span(s"$prefix: ${texts.describe(failure)}")))
+    conversion.lastOutcome.combineWith(environment.labels.switchFailed, environment.labels.downloadFailed, environment.labels.conversion).map {
+      case (Some(switched: EvaConversionController.Switched), prefix, _, texts) => switched.result.failure match {
+        case Some(failure) => Some(failed(prefix, texts.describe(failure)))
         case None => switched.consequence match {
           case Consequence.Changes(found) =>
             changed(texts.lines(found, switched.code), texts.switchedTo(LanguageProfile.displayName(switched.language), _))
           case _ => None
         }
       }
-      case (Some(normalized: EvaConversionController.Normalized), _, texts) =>
+      case (Some(download: EvaConversionController.NotDownloaded), _, prefix, texts) => Some(failed(prefix, texts.message(download.reason)))
+      case (Some(normalized: EvaConversionController.Normalized), _, _, texts) =>
         Option.when(normalized.done.changes.nonEmpty)(normalized.done.changes)
           .flatMap(found => changed(texts.lines(found, normalized.code), texts.normalizedWith))
       case _ => None
     }
+
+  /** A notice of an action that failed: what failed (`prefix`) and why. */
+  private def failed(prefix: String, reason: String): Element =
+    div(cls := "eva-editor__error", role := "alert", dismissButton, span(s"$prefix: $reason"))
 
   /** A notice of an action that changed code: one closed line, `summary` of the number of `listed` changes, expanding
     * to them.
@@ -266,15 +289,17 @@ final case class EvaEditor(
       cls <-- selected.map(tab => "eva-editor" + tab.fold("")(_.css)),
       appearance.shell,
       conversion.binders,
+      downloads,
       environment.trace.fold(emptyMod)(trace => mainRequests.events.withCurrentValueOf(run).collect { case (main, state) if state.runnable => main } --> {
         main =>
           trace.run(AnnotationRequest.Run(ProgramRunRequest(ProgramEntry.Startup(Some(main)), recordCalls = true)))
           mainRuns.emit(main)
       }),
       language.map(_.chosen.signal.distinct --> (follow(_))),
-      // Converting changes nothing: no question.
+      // Converting changes nothing: no question, and a starting program stays no answer of the student's.
       differing --> {
-        case Some((tab, Loadable.Ready(Consequence.Unchanged))) => conversion.switchTo(tab)
+        case Some((tab, Loadable.Ready(Consequence.Unchanged))) =>
+          conversion.switchTo(tab, environment.convertedAnswer.getOrElse(answer))
         case _ => ()
       },
       selected.changes --> (_ => view.set(EditorView.Edit)),
@@ -286,9 +311,9 @@ final case class EvaEditor(
       div(cls := "eva-editor__view-controls",
         child.maybe <-- editor.map(_.collect { case controls: EvaToolbarControls => controls.toolbarControls }))),
     footer = Seq(cls := "eva-editor__footer",
-      // Downloads in the language Eva shows, which follows the workbook's language.
-      EvaProjectControls(answer, selected.combineWith(answer.signal).map((tab, answer) =>
-        tab.fold(answer.associatedLanguage)(_.language)).distinct, environment, config.signal),
+      EvaProjectControls(answer, downloadLanguage, environment, config.signal,
+        downloadLanguage.flatMapSwitch(conversion.download).combineWith(environment.labels.conversion).map((found, texts) => texts.download(found)),
+        downloadRequests.writer),
       div(cls := "eva-editor__notices", child.maybe <-- conversionNotice, child.maybe <-- pseudoDialog.element,
         child.maybe <-- languageDialog),
       child.maybe <-- editor.map(_.collect { case controls: EvaToolbarControls => controls.footerControls }.flatten)),

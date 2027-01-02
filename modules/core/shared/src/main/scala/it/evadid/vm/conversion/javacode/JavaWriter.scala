@@ -1,9 +1,10 @@
 package it.evadid.vm.conversion.javacode
 
 import it.evadid.core.datastructures.language.AppLanguage.HumanLanguage
+import it.evadid.vm.code.abstractions.BeExpression
 import it.evadid.vm.conversion.project.SourceKind
 import it.evadid.vm.conversion.layer.{PipelineLayer, PipelineStepInfo, StepResult}
-import it.evadid.vm.conversion.writing.{LanguageWriter, WritingPattern, WrittenPart, WrittenProgram}
+import it.evadid.vm.conversion.writing.{KeptNames, LanguageWriter, WritingPattern, WrittenPart, WrittenProgram}
 import it.evadid.vm.state.ProgrammingStateBeExpression
 import scala.collection.immutable.VectorMap
 
@@ -17,10 +18,11 @@ private[conversion] sealed abstract class JavaKindWriter(override val kind: Sour
 
   override private[conversion] val patterns: Vector[WritingPattern] = JavaWritingPatterns.all
 
-  override protected def writePrepared(program: ProgrammingStateBeExpression, humanLanguage: HumanLanguage, unusedCodeApart: Boolean): StepResult[WrittenProgram] = {
-    val (imports, parts, reported) = BeToJava.program(program.expression, humanLanguage, kind, unusedCodeApart)
+  override protected def writePrepared(program: ProgrammingStateBeExpression, humanLanguage: HumanLanguage, unusedCodeApart: Boolean, whole: BeExpression): StepResult[WrittenProgram] = {
+    val names = JavaNames(humanLanguage, KeptNames.of(whole))
+    val (imports, parts, reported) = BeToJava.program(program.expression, names, humanLanguage, kind, unusedCodeApart)
     StepResult.Succeeded(WrittenProgram(kind, imports, parts),
-      reported ++ JavaWritingPatterns.NamesKeptApart.messages(program.expression, JavaNames(humanLanguage).styled))
+      reported ++ JavaWritingPatterns.NamesKeptApart.messages(program.expression, names.styled))
   }
 
   override def module(written: WrittenProgram, parts: Vector[WrittenPart]): String = JavaWriter.module(written.imports, parts)

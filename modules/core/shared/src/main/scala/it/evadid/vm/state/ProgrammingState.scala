@@ -322,9 +322,9 @@ final case class ProgrammingStateBeExpression(expression: BeExpression, availabl
 }
 
 object ProgrammingStateBeExpression {
-  /** `expression` with the dependencies it calls into ([[KnownDependencies.requiredBy]]) and `dependencies`. */
+  /** `expression` with the dependencies it calls into ([[KnownDependencies.calledIn]]) and `dependencies`. */
   def of(expression: BeExpression, dependencies: Set[BeDependency] = Set.empty): ProgrammingStateBeExpression =
-    ProgrammingStateBeExpression(expression, dependencies ++ KnownDependencies.requiredBy(expression))
+    ProgrammingStateBeExpression(expression, dependencies ++ KnownDependencies.calledIn(expression))
 }
 
 /** Full Snap project state. Converting representations preserves native project XML.
@@ -683,6 +683,12 @@ object ProgrammingStateTextBased {
   def single(language: ProgrammingLanguage, text: String, dependencies: Set[BeDependency]): ProgrammingStateTextBased =
     SingleModule.of(language, text, dependencies).state
 
+  /** The program an author writes as `text` ([[single]]), without the blank lines around it: reading keeps none, so the
+    * program equals the same one typed.
+    */
+  def written(language: ProgrammingLanguage, text: String, dependencies: Set[BeDependency]): ProgrammingStateTextBased =
+    single(language, text.trim, dependencies)
+
   /** The empty program of `language`. */
   def empty(language: ProgrammingLanguage): ProgrammingStateTextBased = single(language, "", Set.empty)
 
@@ -702,15 +708,12 @@ object ProgrammingStateTextBased {
     // The parse step reads raw text as its program's only module.
     fromRaw(text, language, dependencies).singleModules.head
 
-  private lazy val emptyPrograms: Map[ProgrammingLanguage, String] = Seq(Java, Python, AppLanguage.ArduinoC).map(language =>
-    language -> ProgrammingStateConverter.writtenModule(
-      ProgrammingStateBeExpression.of(BeProgram.empty.fullProgram), language,
-      AppLanguage.English).orThrow).toMap
-
-  /** The text of the empty program written in `language`, which a blank text reads as: Java's `Main` class with an
-    * empty entry point, Python's entry function, called at the end, Arduino C's `setup()`.
+  /** The text of the empty program of `dependencies` written in `language`, which a blank text reads as: Java's `Main`
+    * class with an empty entry point, the libraries' imports and Python's entry function, called at the end, Arduino C's
+    * `setup()`.
     */
-  def emptyProgramText(language: ProgrammingLanguage): String = emptyPrograms(language)
+  def emptyProgramText(language: ProgrammingLanguage, dependencies: Set[BeDependency]): String =
+    ProgrammingStateConverter.writtenModule(ProgrammingStateBeExpression.of(BeProgram.empty.fullProgram, dependencies), language, AppLanguage.English).orThrow
 
   /** Converter 3 for Java and Python (D2): `program` written as `language`'s module text
     * ([[it.evadid.vm.conversion.ProgrammingStateConverter.writtenModule]], the writer's patterns applied), names spelled

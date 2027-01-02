@@ -1,5 +1,6 @@
 package it.evadid.vm.naming
 
+import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, English, HumanLanguage, Java, ProgrammingLanguage, Python}
 
 /** How writers spell a program's names in a target language: the one rule for a name the language cannot use as the
@@ -26,17 +27,20 @@ object SourceNames {
       "register", "return", "short", "signed", "sizeof", "static", "struct", "switch", "this", "true", "typedef", "union",
       "unsigned", "void", "volatile", "while", "word"))
 
-  /** Names of the language's own library that its writer writes unqualified (built-ins, imported functions and modules,
-    * library classes and types), so a program's name spelled the same would hide them: a class `Math` would turn
+  /** Names its writer writes unqualified for the language's own library and the workbook's (built-ins, imported modules,
+    * library classes and types, the classes of its errors: [[ErrorNames.classesOf]]), so a program's name spelled the same would hide them: a class `Math` would turn
     * Java's `Math.pow(2, 3)` into a call of the program's class, a function `print` would call itself in Python.
-    * Libraries a program holds as dependencies (`Turtle`, `fetch_text`) are the program's own definitions, not listed.
+    * The classes of libraries a program depends on (`Turtle`, `Robot`) are not listed: the program's own class takes the
+    * name.
     * `WritingPatternsSpec` checks that every call the writers spell this way is listed.
     */
   val libraryNames: Map[ProgrammingLanguage, Set[String]] = Map(
-    Python -> Set("Any", "ClassVar", "abs", "bool", "chr", "date", "dict", "float", "input", "int", "len", "list", "math", "max", "min",
-      "ord", "pow", "print", "randint", "random", "range", "set", "sqrt", "str", "sys", "turtle"),
-    Java -> Set("ArrayList", "Arrays", "Boolean", "Character", "Collections", "Date", "Double", "HashMap", "HashSet", "Integer",
-      "LinkedHashMap", "LinkedHashSet", "List", "Map", "Math", "Object", "Set", "String", "System", "Void"),
+    Python -> (Set("Any", "ClassVar", "abs", "bool", "chr", "date", "dict", "float", "input", "int", "len", "list", "math", "max", "min",
+      "ord", "pow", "print", "random", "range", "set", "str", "sys", "turtle", "web", "workbook_helper") ++
+      ErrorNames.classesOf(Python).keySet),
+    Java -> (Set("ArrayList", "Arrays", "Boolean", "Character", "Collections", "Date", "Double", "HashMap", "HashSet", "Integer",
+      "LinkedHashMap", "LinkedHashSet", "List", "Map", "Math", "Object", "Set", "String", "System", "Void") ++
+      ErrorNames.classesOf(Java).keySet),
     ArduinoC -> Set("HIGH", "INPUT", "LOW", "OUTPUT", "PI", "Serial", "String", "abs", "analogRead", "analogWrite", "delay",
       "digitalRead", "digitalWrite", "max", "millis", "min", "pinMode", "random", "sqrt"))
 
@@ -57,11 +61,12 @@ object SourceNames {
   /** Whether `text` is a name by [[nameStart]] and [[namePart]], reserved or not. */
   def isName(text: String): Boolean = text.headOption.exists(nameStart) && text.forall(namePart)
 
-  /** Whether a program written in `language` can name something `name` as typed: a name not reserved there. Editors
-    * of a language's text check this; the block editor checks only [[isName]], as the writers keep reserved words apart.
+  /** Whether a program written in `language` can name something `name` as typed: a name the language does not have for
+    * itself or its library ([[keptApart]]). Editors of a language's text check this, and reading reports a definition of
+    * another name ([[it.evadid.vm.diagnostics.UnsupportedReason.NameTaken]]); the block editor checks only [[isName]], as
+    * the writers keep such names apart.
     */
-  def validName(name: String, language: ProgrammingLanguage): Boolean =
-    isName(name) && !reservedWords.get(language).exists(_.contains(name))
+  def validName(name: String, language: ProgrammingLanguage): Boolean = isName(name) && keptApart(name, language).isEmpty
 
   /** Where the names in `text` stand, in order, as start and end: each run of [[namePart]] that starts with
     * [[nameStart]] (`a1 + 2b` → `a1`).
@@ -81,12 +86,16 @@ object SourceNames {
     if reservedWords.get(language).exists(_.contains(name)) then Some(KeptApart.Keyword)
     else Option.when(libraryNames.get(language).exists(_.contains(name)))(KeptApart.LibraryName)
 
+  /** The reason a definition of `names` in `language` has no shared form: the first one the language has itself. */
+  def taken(names: Seq[String], language: ProgrammingLanguage): Option[UnsupportedReason] =
+    names.find(keptApart(_, language).nonEmpty).map(UnsupportedReason.NameTaken(_))
+
   /** A name as the target language can spell it: a name kept apart gets a trailing underscore (`new` → `new_`). */
   def identifier(name: String, language: ProgrammingLanguage): String =
     if keptApart(name, language).nonEmpty then apart(name) else name
 
   /** `name` kept apart: with a trailing underscore (`new` → `new_`), which writers and reading add
-    * ([[it.evadid.vm.conversion.intrinsics.IntrinsicSpellings.reservedNames]]).
+    * ([[it.evadid.vm.conversion.intrinsics.SharedOperations.reservedNames]]).
     */
   def apart(name: String): String = name + "_"
 

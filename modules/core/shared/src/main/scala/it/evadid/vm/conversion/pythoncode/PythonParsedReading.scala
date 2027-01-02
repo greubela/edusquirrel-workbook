@@ -44,6 +44,11 @@ private[conversion] object PythonParsedReading extends ParsedReading[PythonModul
     case _ => None
   }
 
+  override def importedNames(read: SourceProgram[PythonModule[Parsed]]): Map[String, Seq[String]] =
+    read.program.globalCode.flatMap(_.statements).collect { case statement: PythonImportFrom[?] if statement.level == 0 =>
+      statement.written.map((name, member) => name -> Seq(statement.module, member))
+    }.flatten.toMap
+
   override def classes(read: SourceProgram[PythonModule[Parsed]]): Vector[(String, SourceSpan)] =
     read.program.globalCode.flatMap(_.statements).collect { case owner: PythonClassDef[?] => owner.name -> owner.span }
 
@@ -66,9 +71,6 @@ private[conversion] object PythonParsedReading extends ParsedReading[PythonModul
   }
 
   override def prepared(typed: String): String = PythonEmptyBodies.filled(typed).trim
-
-  override def withoutLibraryClasses(text: String, read: SourceProgram[PythonModule[Parsed]]): Option[(String, Set[BeDependency])] =
-    Some(PythonLibraryCode.withoutClasses(text))
 
   /** Python has no declarations of locals. */
   override def redeclaredLocals(read: SourceProgram[PythonModule[Parsed]]): Vector[(String, SourceSpan)] = Vector.empty

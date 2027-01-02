@@ -29,8 +29,8 @@ object BeBlockLibrary {
       case _ => Nil
     }
 
-  /** The last statement of `prelude` and `source`: `source` read where the prelude's variables exist. */
-  private def templateFromPython(source: String, prelude: String = ""): BeBlockTemplate =
+  /** The last statement of `prelude` and `source`: `source` read where the prelude's libraries and variables exist. */
+  private def templateFromPython(source: String, prelude: String): BeBlockTemplate =
     BeBlockTemplate(statementsFromPython(prelude + source).lastOption
       .getOrElse(throw IllegalArgumentException(s"Expected a statement in '$source'.")))
 
@@ -38,18 +38,18 @@ object BeBlockLibrary {
   lazy val turtle: BeBlockLibrary = BeBlockLibrary(
     List("forward(100)", "backward(100)", "left(90)", "right(90)", "penup()", "pendown()",
       "for _ in range(4):\n    pass", "while True:\n    pass", "if True:\n    pass\nelse:\n    pass")
-      .map(templateFromPython(_)))
+      .map(templateFromPython(_, "from turtle import *\n")))
 
-  private val listPrelude = "items = [3, 1, 2]\n"
+  private val listPrelude = "from workbook_helper import *\nitems = [3, 1, 2]\n"
 
   /** Lists, text and maths, read through the ordinary pipeline. Printed values have editable inputs. */
   lazy val values: BeBlockLibrary = BeBlockLibrary(
-    List(listPrelude, "for item in items:\n    print(item)", "items.append(5)", "print(len(items))",
+    List("items = [3, 1, 2]", "for item in items:\n    print(item)", "items.append(5)", "print(len(items))",
       "items.insert(0, 5)", "items.pop(0)", "print(5 in items)", "print(index_of(items, 5))")
       .map(templateFromPython(_, listPrelude)) ++
       List("print(len(\"Hello\"))", "print(\"Hello\"[0])", "print(\"Hello\".upper())", "print(\"Hello\".lower())",
         "print(\" Hello \".strip())", "print(\"ll\" in \"Hello\")", "print(len(\"a,b\".split(\",\")))",
-        "print(math.pi)", "print(math.floor(2.5 + 0.5))", "print(random.randint(1, 6))").map(templateFromPython(_)))
+        "print(math.pi)", "print(math.floor(2.5 + 0.5))", "print(random.randint(1, 6))").map(templateFromPython(_, "import math\nimport random\n")))
 
   /** The block editor's default library: [[turtle]], then [[values]]. */
   lazy val standard: BeBlockLibrary = BeBlockLibrary(turtle.templates ++ values.templates)

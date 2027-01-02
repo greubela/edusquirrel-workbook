@@ -9,7 +9,7 @@ import it.evadid.vm.code.errors.BeSingleLineComment
 import it.evadid.vm.conversion.{ProgrammingStateConverter, StateConversion}
 import it.evadid.vm.conversion.layer.PipelineLayer
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.vm.conversion.intrinsics.{CoreLibrary, IntrinsicSpellings}
+import it.evadid.vm.conversion.intrinsics.SharedOperations
 import it.evadid.vm.conversion.pythoncode.PythonWritingPatterns
 import it.evadid.vm.conversion.snapcode.SnapWritingPatterns
 import it.evadid.vm.naming.SourceNames
@@ -33,10 +33,10 @@ class WritingPatternsSpec extends FunSuite {
     def ids(language: ProgrammingLanguage) = ProgrammingStateConverter.writingPatterns(language).flatMap(_.patterns).map(_.id.value)
 
     assertEquals(ids(Java), Vector("java-printed-values-joined", "java-loop-variable-kept", "java-names-kept-apart", "java-untyped-as-object",
-      "java-positions-from-end"))
+      "java-inherited-constructor-written", "java-positions-from-end", "java-turtle-done-left-out", "java-error-kinds"))
     assertEquals(ids(Python), Vector("python-overloads-renamed", "python-package-members-public", "python-class-visibility-dropped",
-      "python-attribute-values-in-constructor", "python-statements-in-main", "python-names-kept-apart"))
-    assertEquals(ids(SnapLanguage), Vector("snap-comments-without-block", "snap-program-variables-start-with-value", "snap-positions-from-end"))
+      "python-attribute-values-in-constructor", "python-error-kinds", "python-statements-in-main", "python-names-kept-apart"))
+    assertEquals(ids(SnapLanguage), Vector("snap-turtle-done-left-out", "snap-comments-without-block", "snap-program-variables-start-with-value", "snap-positions-from-end"))
     val all = Seq(Java, Python, SnapLanguage).flatMap(ProgrammingStateConverter.writingPatterns)
     assert(all.forall(_.layer == PipelineLayer.Writing), all)
     all.flatMap(_.patterns).foreach { pattern =>
@@ -46,8 +46,8 @@ class WritingPatternsSpec extends FunSuite {
     // Each rewrite is a step of its writer, before the writing step; Java's writer reports its other changes itself.
     assertEquals(LanguageProfile.of(Python).flatMap(_.writer).get.written(English).steps.map(_.id.value),
       Vector("python-overloads-renamed", "python-package-members-public", "python-class-visibility-dropped",
-        "python-attribute-values-in-constructor", "be-to-python"))
-    assertEquals(LanguageProfile.of(Java).flatMap(_.writer).get.written(English).steps.map(_.id.value), Vector("java-positions-from-end", "be-to-java"))
+        "python-attribute-values-in-constructor", "python-error-kinds", "be-to-python"))
+    assertEquals(LanguageProfile.of(Java).flatMap(_.writer).get.written(English).steps.map(_.id.value), Vector("java-positions-from-end", "java-turtle-done-left-out", "java-error-kinds", "be-to-java"))
   }
 
   test("an attribute's value made for each object is assigned in the constructor, apart from a parameter of the name it uses") {
@@ -122,9 +122,9 @@ class WritingPatternsSpec extends FunSuite {
   }
 
   test("names-kept-apart: a name the target language uses itself gets an underscore there, reported; the program runs alike") {
-    // A class math is Math, Java's own library class: `2 ** 3` stays java.lang.Math's power, `new` is a keyword.
-    val python = ProgrammingState.fromRaw("class math:\n    @staticmethod\n    def triple(x: int) -> int:\n        return 3 * x\n\n" +
-      "new = 2\nprint(2 ** 3)\nprint(math.triple(new))\n", Python)
+    // A class Math is Java's own library class: `2 ** 3` stays java.lang.Math's power, `new` is a keyword.
+    val python = ProgrammingState.fromRaw("class Math:\n    @staticmethod\n    def triple(x: int) -> int:\n        return 3 * x\n\n" +
+      "new = 2\nprint(2 ** 3)\nprint(Math.triple(new))\n", Python)
     val java = converted(python, Java).orThrow.asInstanceOf[ProgrammingStateTextBased]
     assertEquals(java.moduleTexts.mkString("\n"), "class Math_ {\n    public static int triple(int x) {\n        return 3 * x;\n    }\n}\n\n" +
       "public class Main {\n    static int new_ = 2;\n\n    public static void main(String[] unusableArgs) {\n" +
@@ -150,10 +150,9 @@ class WritingPatternsSpec extends FunSuite {
   }
 
   test("names-kept-apart: every library name the text writers write unqualified is kept apart") {
-    // Libraries a program holds as dependencies (Turtle, fetch_text) are its own definitions.
-    def library(language: ProgrammingLanguage) = IntrinsicSpellings.calls(language).map(_.head).filterNot { name =>
-      KnownDependencies.ofJavaClass(name).nonEmpty ||
-        CoreLibrary.builtinFunctionsByName.get(name).flatMap(_.intrinsic).flatMap(KnownDependencies.libraryOf).nonEmpty
+    // A library's class (Turtle) is the program's own where it defines one.
+    def library(language: ProgrammingLanguage) = SharedOperations.calls(language).map(_.head).filterNot { name =>
+      KnownDependencies.all.exists(_.filesIn(language).exists(_.name == name))
     }.toSet
 
     Seq(Java, Python).foreach(language => assertEquals(library(language) -- SourceNames.libraryNames(language), Set.empty[String], language))
@@ -167,6 +166,17 @@ class WritingPatternsSpec extends FunSuite {
     assertEquals(snap.toBeExpression.expression.subtree.collect { case comment: BeSingleLineComment => comment.commentStr.getInLanguage(English).trim },
       Vector("count to two"))
     assertEquals(snap.toBeExpression.startupRun.stdout, "1\n2\n")
+  }
+
+  test("turtle-done-left-out: Python keeps the end of a turtle program, the other languages leave it out, reported") {
+    val python = ProgrammingState.fromRaw("import turtle\nturtle.forward(10)\nturtle.mainloop()\n", Python, Set(KnownDependencies.turtle))
+    assertEquals(python.toBeExpression.toPythonCode.linesIterator.map(_.trim).filter(_.startsWith("turtle.")).toSeq,
+      Seq("turtle.forward(10)", "turtle.done()"))
+    Seq(Java -> "Java", SnapLanguage -> "Snap!").foreach { (language, name) =>
+      assertEquals(applied(python, language),
+        Vector(s"In Python, turtle.done() keeps the window open. In $name the drawing stays by itself, so the command is left out."))
+      assertEquals(converted(python, language).orThrow.toBeExpression.startupTurtleRun.completedCommands.size, 1)
+    }
   }
 
   test("positions-from-end: a negative position that stays counts from the end; the other languages write it and report it") {
@@ -185,7 +195,9 @@ class WritingPatternsSpec extends FunSuite {
         |print(grid, xs)
         |""".stripMargin, Python)
     assertEquals(python.toBeExpression.startupRun.stdout, "3 4 2 B 2 B\n[[1, 9], [3, 4]] [1, 2, 3]\n")
+
     def places(language: ProgrammingLanguage) = applied(python, language).filter(_.contains("position is negative")).map(_.takeWhile(_ != ':'))
+
     assertEquals(places(Java), Vector("make().get(-1)", "grid.get(grid.size() - 1).get(-1)", "xs.get(-n)", "String.valueOf(word.charAt(-n))",
       "grid.get(0).set(-1, 9)", "xs.add(-1, 7)"))
     assertEquals(places(SnapLanguage).take(3), Vector("make()[-1]", "grid[len(grid) - 1][-1]", "xs[-n]"))

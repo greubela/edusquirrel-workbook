@@ -30,7 +30,7 @@ private[conversion] object JavaUmlClasses {
   def apply(read: Declared): UmlClassDiagram = {
     val classes = read.declarations.classes
     val paths = StructurePath.definitions(read.declarations, AppLanguage.Java)
-    UmlClassDiagram(classes.map(box(read.source, _, paths)), classes.filterNot(_.library).flatMap(relations).distinct)
+    UmlClassDiagram(classes.map(box(read.source, _, paths)), classes.flatMap(relations).distinct)
   }
 
   private def label(member: MemberDeclaration): Option[(UmlEntityKind, String, String, DeclarationModifiers)] = member match {
@@ -56,8 +56,8 @@ private[conversion] object JavaUmlClasses {
   private def box(source: String, owner: ClassDeclaration, paths: Vector[StructurePath.Defined]): UmlClass =
     UmlClass(BeEntityName.fromCodeString(owner.name), owner.name, owner.span.text(source).trim, owner.modifiers.isAbstract,
       keyed(owner.name, owner.members, UmlEntityKind.Attribute, paths), keyed(owner.name, owner.members, UmlEntityKind.Function, paths),
-      if owner.library then UmlClassOrigin.Library else UmlClassOrigin.Program,
-      owner.isInterface, Option.when(!owner.library)(StructurePath.find(paths, StructureType.Class, owner.name, owner.span)).flatten)
+      UmlClassOrigin.Program(None),
+      owner.isInterface, StructurePath.find(paths, StructureType.Class, owner.name, owner.span))
 
   /** The box `name`, stored as `key`, of a `.jsh` module's module code `code` read as `declarations` with `paths` (its
     * module code's, [[StructurePath.moduleCode]]): its methods and static fields outside classes.
@@ -65,7 +65,7 @@ private[conversion] object JavaUmlClasses {
   def moduleBox(key: BeEntityName, name: String, code: String, declarations: ProgramDeclarations, paths: Vector[StructurePath.Defined]): UmlClass = {
     val members = declarations.attributes ++ declarations.functions
     UmlClass(key, name, code.trim, isAbstract = false, keyed(name, members, UmlEntityKind.Attribute, paths),
-      keyed(name, members, UmlEntityKind.Function, paths), UmlClassOrigin.Program, path = Some(StructurePath.moduleCode))
+      keyed(name, members, UmlEntityKind.Function, paths), UmlClassOrigin.Program(None), path = Some(StructurePath.moduleCode))
   }
 
   /** Supertypes, and associations to the classes the fields' types refer to (not to the class itself). */

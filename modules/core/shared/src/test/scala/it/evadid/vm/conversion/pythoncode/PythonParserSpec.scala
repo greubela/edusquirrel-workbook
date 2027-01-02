@@ -12,7 +12,7 @@ import it.evadid.vm.code.defining.{BeDefineClass, BeDefineFunction, BeDefineVari
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment}
 import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
 import it.evadid.vm.code.usage.BeAssignVariable
-import it.evadid.vm.naming.{BeEntityName, NamingStyle}
+import it.evadid.vm.naming.{BeEntityName, ErrorKind, NamingStyle}
 import it.evadid.vm.conversion.binding.ParsedProgramBuilder
 import it.evadid.vm.conversion.intrinsics.CoreLibrary
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
@@ -32,7 +32,8 @@ class PythonParserSpec extends FunSuite {
 
   /** What binding `source` defines and the code its program starts with. */
   private final case class Details(context: SymbolTable.ParseContext, codeExpression: BeSequence) {
-    def definedClasses: List[BeDefineClass] = context.definedClasses
+    /** The classes beside the built-in ones. */
+    def definedClasses: List[BeDefineClass] = context.definedClasses.filter(owner => ErrorKind.named(owner.name).isEmpty)
 
     def definedFunctions: List[BeFunctionSignature] = context.definedFunctions
 
@@ -312,6 +313,7 @@ class PythonParserSpec extends FunSuite {
       python =
         """total = 0
           |def accumulate(limit: float) -> float:
+          |    global total
           |    steps = 0
           |    while steps < limit:
           |        # increment step count

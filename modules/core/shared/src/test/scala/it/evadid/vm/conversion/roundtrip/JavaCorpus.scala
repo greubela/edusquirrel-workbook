@@ -151,6 +151,10 @@ object JavaCorpus {
     supported("last letter", main("""String s = "hello";""", "System.out.println(String.valueOf(s.charAt(s.length() - 1)));")),
     supported("concatenation with numbers", main("int n = 3;", """System.out.println("n is " + n + "!");""")),
     supportedInternal("split", main("""java.util.List<String> parts = WorkbookHelper.split("a,b", ",");""", "System.out.println(parts.size());")),
+    supportedInternal("characters", main("""java.util.List<String> letters = WorkbookHelper.characters("aÄ😀");""", "System.out.println(letters.get(2));",
+      """for (String letter : WorkbookHelper.characters("ab")) {""", "    System.out.println(letter);", "}")),
+    supported("loops over split into letters", main("""for (String c : "ab".split("")) {""", """    for (final String d : "an".toUpperCase().split("")) {""",
+      "        System.out.println(c + d);", "    }", "}")),
     supported("text comparison chain", main("""String a = "x";""", """System.out.println(a.equals("x") && !a.isEmpty());""")),
     unsupported("char of a text", main("""System.out.println("hello".charAt(1));"""), "charAt"),
     unsupported("string builder", main("StringBuilder b = new StringBuilder();"), "StringBuilder"),
@@ -201,9 +205,7 @@ object JavaCorpus {
     unsupported("break", main("while (true) {", "    break;", "}"), "break"),
     unsupported("continue", main("for (int i = 0; i < 3; i++) {", "    continue;", "}"), "continue"),
     unsupported("switch", main("int x = 1;", "switch (x) {", "    case 1:", "        System.out.println(1);", "        break;", "}"), "switch"),
-    unsupported("ternary", main("int x = 1;", "int y = x > 0 ? 1 : 2;", "System.out.println(y);"), "x > 0 ? 1 : 2"),
-    unsupported("try catch", main("try {", "    System.out.println(1);", "} catch (Exception e) {", "    System.out.println(2);", "}"), "try"),
-    unsupported("throw", main("""throw new IllegalStateException("x");"""), "throw")
+    unsupported("ternary", main("int x = 1;", "int y = x > 0 ? 1 : 2;", "System.out.println(y);"), "x > 0 ? 1 : 2")
   )
 
   val methods: Seq[RoundTripCase] = Seq(
@@ -228,7 +230,7 @@ object JavaCorpus {
     supported("void method changing a list", withMembers("static void fill(java.util.List<Integer> items) {\n    items.add(1);\n}")(
       "java.util.List<Integer> items = new java.util.ArrayList<>();", "fill(items);", "System.out.println(items.size());")),
     unsupported("generic method", withMembers("static <T> T same(T value) {\n    return value;\n}")("System.out.println(1);"), "<T>"),
-    unsupported("throws clause", withMembers("static void f() throws Exception {\n}")("System.out.println(1);"), "throws"),
+    supported("throws clause", withMembers("static void f() throws IllegalStateException {\n    System.out.println(1);\n}")("f();")),
     unsupported("method reference", main("Runnable r = System.out::println;"), "System.out::println"),
     supported("overloading by number of parameters", withMembers("static int f(int a) {\n    return a;\n}", "static int f(int a, int b) {\n    return a + b;\n}")(
       "System.out.println(f(1));", "System.out.println(f(1, 2));")),
@@ -312,11 +314,26 @@ object JavaCorpus {
       "System.out.println(1);"), "class P"),
     unsupported("record", withClasses("record Point(int x, int y) {}")("System.out.println(1);"), "record Point"),
     unsupported("abstract class", withClasses("abstract class Shape {\n}")("System.out.println(1);"), "abstract class Shape"),
-    unsupported("inheritance", withClasses("class A {\n}", "class B extends A {\n}")("System.out.println(1);"), "class B extends A"),
+    supported("inheritance", withClasses("class Dog extends Animal {\n    int age;\n    Dog(String name, int age) {\n        super(name);\n        this.age = age;\n    }\n" +
+      "    @Override\n    String sound() {\n        return \"Woof after \" + super.sound() + age;\n    }\n}",
+      "class Animal {\n    String name;\n    static int made = 0;\n    Animal(String name) {\n        this.name = name;\n        made++;\n    }\n" +
+        "    String sound() {\n        return \"...\";\n    }\n    void show() {\n        System.out.println(name + sound());\n    }\n}")(
+      "Animal animal = new Dog(\"Rex\", 3);", "animal.show();", "System.out.println(Animal.made);")),
+    unsupported("inheritance from a library", withClasses("class Wrong extends Exception {\n}")("System.out.println(1);"), "class Wrong extends Exception"),
     unsupported("interface", withClasses("interface Shape {\n    double area();\n}")("System.out.println(1);"), "interface Shape"),
     unsupported("to string", withClasses("class P {\n    public String toString() {\n        return \"P\";\n    }\n}")(
       "System.out.println(new P());"), "toString"),
     unsupported("enum", withClasses("enum Color { RED, GREEN }")("System.out.println(1);"), "enum Color")
+  )
+
+  val errors: Seq[RoundTripCase] = Seq(
+    supported("throw and catch", withMembers("static int checked(int value) {\n    if (value < 0) {\n        throw new IllegalArgumentException(\"negative\");\n    }\n    return value;\n}")(
+      "try {", "    System.out.println(checked(3));", "    System.out.println(checked(-1));", "} catch (IllegalArgumentException e) {",
+      "    System.out.println(e.getMessage());", "} catch (RuntimeException e) {", "    System.out.println(\"other\");", "}")),
+    supported("errors of the language", main("int[] values = {1, 2};", "try {", "    System.out.println(values[5]);", "} catch (IndexOutOfBoundsException e) {",
+      "    System.out.println(\"no such item\");", "}", "try {", "    System.out.println(Integer.parseInt(\"z\"));", "} catch (IllegalArgumentException e) {",
+      "    System.out.println(\"no number\");", "}")),
+    unsupported("finally", main("try {", "    System.out.println(1);", "} finally {", "    System.out.println(2);", "}"), "finally")
   )
 
   val turtle: Seq[RoundTripCase] = Seq(
@@ -340,5 +357,5 @@ object JavaCorpus {
 
   val cases: Seq[RoundTripCase] =
     literals ++ printing ++ arithmetic ++ comparisons ++ bitwise ++ variables ++ conversions ++ maths ++ texts ++ control ++
-      methods ++ lists ++ classes ++ turtle ++ loose ++ broken
+      methods ++ lists ++ classes ++ errors ++ turtle ++ loose ++ broken
 }

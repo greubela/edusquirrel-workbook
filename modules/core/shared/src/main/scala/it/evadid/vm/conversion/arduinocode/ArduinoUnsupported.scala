@@ -1,6 +1,8 @@
 package it.evadid.vm.conversion.arduinocode
 
+import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.diagnostics.UnsupportedReason as Reason
+import it.evadid.vm.naming.SourceNames
 import it.evadid.vm.conversion.intrinsics.OperatorIntrinsics
 import it.evadid.vm.conversion.arduinocode.ArduinoType.{ArrayOf, Const, Named, PointerTo, Primitive, ReferenceTo}
 
@@ -50,8 +52,17 @@ private[conversion] object ArduinoUnsupported {
     case _ => None
   }
 
-  /** Why a statement has no shared form; prototypes are left out by adjusting, not unsupported. */
-  def statement[P](statement: ArduinoStatement[P]): Option[Reason] = statement match {
+  /** Why a statement has no shared form, one that defines a name Arduino C has itself included; prototypes are left out by
+    * adjusting, not unsupported.
+    */
+  def statement[P](statement: ArduinoStatement[P]): Option[Reason] = shape(statement).orElse(SourceNames.taken(statement match {
+    case variable: ArduinoVariableDeclaration[P] => Seq(variable.name)
+    case function: ArduinoFunctionDef[P] => function.name +: function.parameters.map(_.name)
+    case struct: ArduinoStructDef[P] => struct.name +: struct.fields.map(_.name)
+    case _ => Nil
+  }, AppLanguage.ArduinoC))
+
+  private def shape[P](statement: ArduinoStatement[P]): Option[Reason] = statement match {
     case _: ArduinoDirective[?] => Some(Reason.Construct("#define"))
     case ArduinoInclude(_, file) if file != arduinoHeader => Some(Reason.Imports)
     case _: ArduinoDoWhile[?] => Some(Reason.Construct("do ... while"))
@@ -113,9 +124,9 @@ private[conversion] object ArduinoUnsupported {
       case _: Primitive | _: ArduinoType.Unsigned => None
       case other => Some(Reason.Construct(s"(${other.spelling})"))
     }
-    case ArduinoUnary(_, operator, _) if OperatorIntrinsics.readCFamily(operator.symbol).isEmpty => Some(Reason.Operator(operator.symbol))
+    case ArduinoUnary(_, operator, _) if OperatorIntrinsics.read(AppLanguage.ArduinoC, operator.symbol).isEmpty => Some(Reason.Operator(operator.symbol))
     case ArduinoBinary(_, _, operator, _) if operator != ArduinoBinaryOperator.Divide && operator != ArduinoBinaryOperator.Remainder &&
-      OperatorIntrinsics.readCFamily(operator.symbol).isEmpty => Some(Reason.Operator(operator.symbol))
+      OperatorIntrinsics.read(AppLanguage.ArduinoC, operator.symbol).isEmpty => Some(Reason.Operator(operator.symbol))
     case _ => None
   }
 }

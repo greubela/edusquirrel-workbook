@@ -16,6 +16,7 @@ import it.evadid.workbook.interactions.reorderExercise.ReorderInteractionState
 import it.evadid.workbook.interactions.slideshow.SlideshowState
 import it.evadid.workbook.interactions.table.TableAnswer
 import it.evadid.workbook.interactions.flowChain.FlowChainAnswer
+import it.evadid.workbook.interactions.clustering.PointGroupsAnswer
 import it.evadid.workbook.interactions.imageMarks.ImageMarksAnswer
 import it.evadid.workbook.interactions.text.UnicodeComparisonAnswer
 import it.evadid.workbook.history.InteractionHistory
@@ -29,7 +30,7 @@ import it.evadid.core.util.io.serializer.{Persisted, PersistedNames}
 import it.evadid.workbook.interactions.blockchain.TeachingChain
 import it.evadid.workbook.interactions.compression.CompressionExperiment
 import it.evadid.workbook.interactions.evacuation.{EvacuationExperiment, EvacuationFloorPlan, EvacuationFlowScenario}
-import it.evadid.workbook.interactions.pixel.BinaryPixelImage
+import it.evadid.workbook.interactions.pixel.{BinaryPixelImage, PixelGuessingAnswer}
 import it.evadid.workbook.interactions.network.NetworkAnswer
 import it.evadid.workbook.interactions.plot.PlotAnswer
 import it.evadid.workbook.interactions.qr.QrCode
@@ -302,6 +303,7 @@ object InteractionFormat {
 
   case object BinaryPixelInteractionFormat extends Typed[BinaryPixelImage, Unit, Unit]("BinaryPixelInteractionFormat")
 
+  case object PixelGuessingInteractionFormat extends Typed[PixelGuessingAnswer, Unit, Unit]("PixelGuessingInteractionFormat")
 
   case object CoordinatePlotInteractionFormat extends Typed[PlotAnswer, Unit, Unit]("CoordinatePlotInteractionFormat")
 
@@ -312,6 +314,8 @@ object InteractionFormat {
   case object FlowChainInteractionFormat extends Typed[FlowChainAnswer, Unit, Unit]("FlowChainInteractionFormat")
 
   case object ImageMarksInteractionFormat extends Typed[ImageMarksAnswer, Int, Unit]("ImageMarksInteractionFormat")
+
+  case object PointGroupsInteractionFormat extends Typed[PointGroupsAnswer, Unit, Unit]("PointGroupsInteractionFormat")
 
   case object UnicodeComparisonInteractionFormat extends Typed[UnicodeComparisonAnswer, Unit, Unit]("UnicodeComparisonInteractionFormat") {
     val maxTextLength = 256

@@ -71,9 +71,11 @@ case class RecreateWorldGrader(testId: String, start: RobotWorld, target: WorldT
 object RecreateWorldGrader {
   lazy val codec: WorkbookInteractionGrader.Codec[RecreateWorldGrader] = WorkbookInteractionGrader.codec("RecreateWorldGrader")
 
+  /** The inputs of a run in `world`. */
+  def inputs(world: RobotWorld): ModuleInputs = ModuleInputs.none.withWorld(RobotFunctionality.moduleName, world)
+
   /** A graded run of a program from its start in `world`. */
-  def runIn(world: RobotWorld): ProgramRunRequest =
-    ProgramRunRequest.graded().copy(inputs = ModuleInputs.none.withWorld(RobotFunctionality.moduleName, world))
+  def runIn(world: RobotWorld): ProgramRunRequest = ProgramRunRequest.graded().copy(inputs = inputs(world))
 
   /** The world `recorded`, a run in `start`, leaves: `start` after the robot commands it recorded. */
   def lastWorld(start: RobotWorld, recorded: ProgramExecutionRecord): RobotWorld =

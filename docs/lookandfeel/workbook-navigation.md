@@ -41,15 +41,16 @@ Login and workbook selection have no rail; their header keeps the flag line.
 Below the title, the progress path shows every section at once, for teachers to keep an overview: each
 section an oval with its task points (the same points as the section menu's, `SectionMenu.taskPoints`), below it the
 number, for the current section followed by as much of the title as fits; the whole title on hover or focus. Sections
-stand side by side in reading order, or in columns by their dependency rows where these are not linear. An oval or
+stand side by side in reading order. Where their dependencies are not linear, arrows show them, as in the section graph
+but running rightwards and clear of the numbers. An oval or
 label selects its section, a point jumps to its task. A small chevron below the path collapses and expands it, with no
 text, so it takes little room; the page keeps that choice for the session (`sectionPathCollapsed`).
 
 ## Section graph (right edge)
 
 When the workbook's section dependencies (`requiredBefore`, `recommendedBefore`) differ from the plain reading order,
-a panel at the right edge draws them as a graph: sections in rows by dependency depth, arrows from each prerequisite,
-recommended ones dashed, arrows from finished sections and finished sections green, the current section framed. A
+a panel at the right edge draws them as a graph: sections in rows by dependency depth, arrows with rounded corners
+from each prerequisite around the sections between, recommended ones dashed, arrows from finished sections and finished sections green, the current section framed. A
 node selects its section and names it on hover. The panel can be closed to a rail button on the right; the page keeps
 that choice for the session.
 

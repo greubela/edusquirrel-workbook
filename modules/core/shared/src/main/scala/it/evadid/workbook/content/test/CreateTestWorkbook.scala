@@ -1,5 +1,6 @@
 package it.evadid.workbook.content.test
 
+import it.evadid.vm.execution.turtle.TurtleOperations
 import it.evadid.workbook.abstractions.WorkbookContentLabel
 import it.evadid.workbook.elements.display.LabeledWorkbookElement
 import it.evadid.workbook.abstractions.WorkbookId
@@ -12,7 +13,6 @@ import it.evadid.workbook.elements.WorkbookContent.DerivedContent
 import it.evadid.workbook.interactions.programming.programmingExerciseRegular.ProgrammingUnitTestGrader
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 
-import it.evadid.vm.code.defining.BeReference
 import it.evadid.workbook.abstractions.{ElementId, InteractionEditorLabel}
 
 import it.evadid.core.datastructures.language.LanguageConfig
@@ -21,9 +21,9 @@ import it.evadid.workbook.elements.display.{ContentDisplay, WorkbookSubmissionEl
 import it.evadid.core.datastructures.language.AppLanguage.{English, EvaLanguage, German, Java, JavaScript, Python, SnapLanguage}
 import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.ShapeTarget
 import it.evadid.core.datastructures.geometry.{Line, Point}
-import it.evadid.core.datastructures.language.LanguageMapContentId
+import it.evadid.core.datastructures.language.{LanguageMapContentId, MessageText}
 import it.evadid.workbook.session.user.User
-import it.evadid.workbook.content.WorkbookFactory
+import it.evadid.workbook.content.{SharedHeadings, WorkbookFactory}
 import it.evadid.workbook.content.wip.PhishingMailboxData
 import it.evadid.workbook.abstractions.WorkbookElement
 import it.evadid.workbook.elements.display.LabeledWorkbookElement.{GoalLabel, HintLabel, TaskLabel}
@@ -94,7 +94,7 @@ case class CreateTestWorkbook() extends WorkbookFactory {
 
     def turns(corners: Int, step: Int) = TurtleGraphic(Seq.fill(corners)(Seq(TurtleCommand.Forward(60.0), TurtleCommand.Left(360.0 * step / corners))).flatten)
 
-    def shape(id: String, name: String, graphic: TurtleGraphic) = ExerciseSelection.Choice(key(name),
+    def shape(id: String, name: String, graphic: TurtleGraphic) = ExerciseSelection.Choice(MessageText.Entry(key(name)),
       ProgrammingExercise.recreateTurtleShape(ElementId(id), ProgrammingStateSnapStructured.mini.toBeExpression, ShapeTarget.Drawing(graphic),
         editorConfig = ProgrammingEditorConfig.beginnerTurtle.copy(allowedLanguages = List(SnapLanguage, Python, Java, EvaLanguage))))
 
@@ -115,22 +115,26 @@ case class CreateTestWorkbook() extends WorkbookFactory {
 
     def polygon(corners: Int) = TurtleGraphic(Seq.fill(corners)(Seq(TurtleCommand.Forward(60.0), TurtleCommand.Left(360.0 / corners))).flatten)
 
-    val squareProgram = ProgrammingState.fromRaw("for _ in range(4):\n    forward(60)\n    left(90)\n", Python, Set(KnownDependencies.turtle))
+    val squareProgram = ProgrammingState.fromRaw("import turtle\n\nfor _ in range(4):\n    turtle.forward(60)\n    turtle.left(90)\n", Python, Set(KnownDependencies.turtle))
     WorkbookSection.titled(ElementId("sorting-content-demo"), key("sortingContentSection"), List(
-      ContentDisplay(ElementId("sorting-content-example"), WorkbookContent.DerivedContent(WorkbookContent(key("sortingExampleDrawing")), ContentView.Drawing(DrawingSource.Fixed(polygon(6))))),
-      ContentDisplay(ElementId("derived-comparison-example"), WorkbookContent.DerivedContent(WorkbookContent(key("derivedComparison")),
-        ContentView.Comparison(ProgramSource.AnswerOf(ElementId("turtle-recreate-1")), DrawingSource.TargetOf(ElementId("turtle-recreate-1"), "turtle-recreate-1-grader")))),
-      AssignmentInteraction.sortingImmediateFeedback(ElementId("sorting-content"), Seq(WorkbookContent(key("sortingFieldSquare")), WorkbookContent(key("sortingFieldTriangle"))), Seq(
-        (WorkbookContent.DerivedContent(WorkbookContent(key("sortingItemProgram")), ContentView.Program(ProgramSource.Fixed(squareProgram))), 0, key("sortingWrongSquare")),
-        (WorkbookContent.DerivedContent(WorkbookContent(key("sortingItemDrawingA")), ContentView.Drawing(DrawingSource.Fixed(polygon(3)))), 1, key("sortingWrongTriangle")),
-        (WorkbookContent(key("sortingItemText")), 1, key("sortingWrongTriangle")),
-        (WorkbookContent.DerivedContent(WorkbookContent(key("sortingItemDrawingB")), ContentView.Drawing(DrawingSource.Fixed(polygon(4)))), 0, key("sortingWrongSquare"))))))
+      ExerciseContainer(ElementId("sorting-content-example-box"), SharedHeadings.example, List(
+        ContentDisplay(ElementId("sorting-content-example"), WorkbookContent.DerivedContent(WorkbookContent(key("sortingExampleDrawing")), ContentView.Drawing(DrawingSource.Fixed(polygon(6))))))),
+      ExerciseContainer(ElementId("derived-comparison-example-box"), key("derivedComparisonTitle"), List(
+        ContentDisplay(ElementId("derived-comparison-example"), WorkbookContent.DerivedContent(WorkbookContent(key("derivedComparison")),
+          ContentView.Comparison(ProgramSource.AnswerOf(ElementId("turtle-recreate-1")), DrawingSource.TargetOf(ElementId("turtle-recreate-1"), "turtle-recreate-1-grader")))))),
+      ExerciseContainer(ElementId("sorting-content-box"), key("sortingTitle"), List(
+        AssignmentInteraction.sortingImmediateFeedback(ElementId("sorting-content"), Seq(WorkbookContent(key("sortingFieldSquare")), WorkbookContent(key("sortingFieldTriangle"))), Seq(
+          (WorkbookContent.DerivedContent(WorkbookContent(key("sortingItemProgram")), ContentView.Program(ProgramSource.Fixed(squareProgram))), 0, key("sortingWrongSquare")),
+          (WorkbookContent.DerivedContent(WorkbookContent(key("sortingItemDrawingA")), ContentView.Drawing(DrawingSource.Fixed(polygon(3)))), 1, key("sortingWrongTriangle")),
+          (WorkbookContent(key("sortingItemText")), 1, key("sortingWrongTriangle")),
+          (WorkbookContent.DerivedContent(WorkbookContent(key("sortingItemDrawingB")), ContentView.Drawing(DrawingSource.Fixed(polygon(4)))), 0, key("sortingWrongSquare"))))))))
   }
 
   /** Language-map code in the selected programming language. */
   lazy val section9: WorkbookSection = WorkbookSection.titled(ElementId("code-display-demo"), key("codeDisplaySection"), List(
-    ContentDisplay(ElementId("caesar-intro"), WorkbookContent(key("caesarIntro"))),
-    ContentDisplay(ElementId("caesar-code"), WorkbookContent(key("caesarCipher")))))
+    ExerciseContainer(ElementId("caesar-box"), key("caesarTitle"), List(
+      ContentDisplay(ElementId("caesar-intro"), WorkbookContent(key("caesarIntro"))),
+      ContentDisplay(ElementId("caesar-code"), WorkbookContent(key("caesarCipher")))))))
 
   lazy val section7: WorkbookSection = {
 
@@ -189,11 +193,11 @@ case class CreateTestWorkbook() extends WorkbookFactory {
       // 1
       ContentDisplay(ElementId("instr-test-01"),
         WorkbookContent(key("sec1Instr1"))),
-      ProgrammingExercise.recreateTurtleShape(ElementId("turtle-recreate-1"), ProgrammingStateSnapStructured.mini.toBeExpression, ShapeTarget.Drawing(exp1), editorConfig = ProgrammingEditorConfig.beginnerTurtle.copy(allowedLanguages = List(SnapLanguage, Python, Java, EvaLanguage), maxCommandUsage = MaxCommandUsage(occurrencesInCode = Map(BeReference.turtle("forward") -> 5)))),
+      ProgrammingExercise.recreateTurtleShape(ElementId("turtle-recreate-1"), ProgrammingStateSnapStructured.mini.toBeExpression, ShapeTarget.Drawing(exp1), editorConfig = ProgrammingEditorConfig.beginnerTurtle.copy(allowedLanguages = List(SnapLanguage, Python, Java, EvaLanguage), maxCommandUsage = MaxCommandUsage(occurrencesInCode = Map(TurtleOperations.reference("forward") -> 5)))),
       // 2
       ContentDisplay(ElementId("instr-test-02"),
         WorkbookContent(key("sec1Instr2"))),
-      ProgrammingExercise.recreateTurtleShape(ElementId("Turtle-Recreate-2"), ProgrammingStateSnapStructured.mini.toBeExpression, ShapeTarget.Drawing(exp2), editorConfig = ProgrammingEditorConfig.beginnerTurtle.copy(allowedLanguages = List(SnapLanguage, Python, Java, EvaLanguage), maxCommandUsage = MaxCommandUsage(occurrencesInCode = Map(BeReference.turtle("forward") -> 2))))
+      ProgrammingExercise.recreateTurtleShape(ElementId("Turtle-Recreate-2"), ProgrammingStateSnapStructured.mini.toBeExpression, ShapeTarget.Drawing(exp2), editorConfig = ProgrammingEditorConfig.beginnerTurtle.copy(allowedLanguages = List(SnapLanguage, Python, Java, EvaLanguage), maxCommandUsage = MaxCommandUsage(occurrencesInCode = Map(TurtleOperations.reference("forward") -> 2))))
     ))
     val cont2 = ExerciseContainer(ElementId("free-and-java-programs"), key("Sec1Cont1"), List(
       // 3
@@ -246,8 +250,7 @@ case class CreateTestWorkbook() extends WorkbookFactory {
 
     // A Java answer runs as its shared program: tests call its methods through `run_function` (ProgrammingUnitTestGrader).
     def returns(method: String, cases: (String, Int)*) =
-      s"assert [run_function(\"$method\", arguments)[\"value\"] for arguments in [${cases.map(_._1).mkString(", ")}]] == " +
-        cases.map(_._2).mkString("[", ", ", "]")
+      ProgrammingUnitTestGrader.returnsCode(method, cases.map((arguments, value) => arguments -> value.toString)*)
 
     val firstTests = Seq(test("minimum", returns("minimum", "[3, 8]" -> 3, "[8, 3]" -> 3, "[-2, -5]" -> -5)),
       test("maximum", returns("maximum", "[3, 8]" -> 8, "[8, 3]" -> 8, "[-2, -5]" -> -2)))

@@ -1,6 +1,7 @@
 package it.evadid.homepage.webElements.editor.codemirror
 
 
+import it.evadid.core.datastructures.file.FileDescription
 import it.evadid.vm.analysis.FlowchartGutter
 import it.evadid.vm.analysis.FlowchartGutter.RowKind
 import it.evadid.facades.CodeMirror
@@ -32,7 +33,6 @@ object CodeMirrorFlowchartGutter {
     import it.evadid.homepage.webElements.basic.CssColors
     import it.evadid.core.datastructures.vectorShapes.renderer.SvgLaminarRenderer
     import org.scalajs.dom
-    import scala.scalajs.js.URIUtils.encodeURIComponent
 
     val lineCount = lineHeights.size - 1
     val hasHeader = lineHeights.headOption.exists(_ > 0)
@@ -111,7 +111,7 @@ object CodeMirrorFlowchartGutter {
       svg.setAttribute("viewBox", s"0 0 $width $totalHeight")
       svg.appendChild(SvgLaminarRenderer.renderElementAsSvg(gutterLogger,
         BlockElements.layout(overlay.toShape(config, layout.backgrounds(segment, heights)))).ref)
-      val image = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg.outerHTML)
+      val image = FileDescription.svgDataUrl(svg.outerHTML)
       val tops = heights.scanLeft(segment)(_ + _)
       val slices = rows.zipWithIndex.groupBy(_._1.line).toList.map { (line, lineRows) =>
         line -> FlowchartSlice(image, width, totalHeight, tops(lineRows.map(_._2).min), lineHeight(line))

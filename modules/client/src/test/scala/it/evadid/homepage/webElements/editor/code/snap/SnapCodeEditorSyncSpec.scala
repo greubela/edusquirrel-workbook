@@ -55,8 +55,9 @@ class SnapCodeEditorSyncSpec extends EditorDomSuite {
       current = project.now().map(_.toSnapXml)
     }
 
-    override def renderPreviewInto(xml: String, canvas: Canvas, config: SnapCodeEditorConfig): Unit = {
+    override def previewImage(xml: String, config: SnapCodeEditorConfig): Option[SnapBlockImage] = {
       previewed = previewed :+ xml
+      None
     }
 
     override def flushPendingProjectChanges(): Unit = {
@@ -80,7 +81,7 @@ class SnapCodeEditorSyncSpec extends EditorDomSuite {
     SnapCodeEditor(logger, state, SnapCodeEditorConfig.Testing, impl, Val("loading"), language)
 
   private def snapPreview(state: Var[ProgrammingState], impl: SnapCodeEditorImpl, language: Signal[HumanLanguage] = Val(English)) =
-    SnapPreviewEditor(state.signal, SnapCodeEditorConfig.Testing, impl, language)
+    SnapPreviewEditor(state.signal.map(current => scala.util.Try(current.toSnapXml).toOption), SnapCodeEditorConfig.Testing, impl, language)
 
   test("the editor binds the answer as its Snap project and drops writes once it is no longer Snap") {
     val state = Var[ProgrammingState](ProgrammingStateSnapStructured.mini)
@@ -94,7 +95,7 @@ class SnapCodeEditorSyncSpec extends EditorDomSuite {
       val edited = model("<project>edited</project>")
       project.set(Some(edited))
       assertEquals(state.now(), edited)
-      val python = ProgrammingState.fromRaw("forward(10)", Python)
+      val python = ProgrammingState.fromRaw("from turtle import *\n\nforward(10)", Python)
       state.set(python)
       assertEquals(project.now(), None)
       project.set(Some(edited))
@@ -235,12 +236,12 @@ class SnapCodeEditorSyncSpec extends EditorDomSuite {
       state.signal.foreach(next => received = received :+ next)(using owner)
       val mounted = render(container, snapPreview(state, impl).getDomElement())
       pollUntil(impl.previewed.nonEmpty, "the preview draws on its turn").map { _ =>
-        val canvas = container.querySelector("canvas")
+        val image = container.querySelector("img")
         val drafts = List("\n", "\r\n\t ", "\n\n  ").map(suffix => wrap(source + suffix))
         drafts.foreach { draft =>
           assertEquals(draft.toSnapXml, initial.toSnapXml)
           state.set(draft)
-          assert(container.querySelector("canvas") eq canvas)
+          assert(container.querySelector("img") eq image)
           assertEquals(state.now(), draft)
           assertEquals(ProgrammingState.serializer.deserialize(
             ProgrammingState.serializer.serialize(state.now())), draft)
@@ -261,15 +262,15 @@ class SnapCodeEditorSyncSpec extends EditorDomSuite {
       val state = Var[ProgrammingState](initial)
       val impl = new RecordingImpl
       val mounted = render(container, snapPreview(state, impl).getDomElement())
-      val canvas = container.querySelector("canvas")
+      val image = container.querySelector("img")
       val invalid = ProgrammingState.fromRaw("public class Drawing {\r\n\t", Java)
-      settle().flatMap { _ =>
+      pollUntil(impl.previewed.nonEmpty, "the first preview draws on its turn").flatMap { _ =>
           state.set(invalid)
-          assertEquals(container.querySelector("canvas"), null)
+          assertEquals(container.querySelector("img"), null)
           assert(container.textContent.contains("Preview unavailable for this draft."))
           assertEquals(state.now(), invalid)
           state.set(initial)
-          assert(!(container.querySelector("canvas") eq canvas))
+          assert(!(container.querySelector("img") eq image))
           pollUntil(impl.previewed.size >= 2, "the restored preview waits for its turn")
         }.map(_ => assertEquals(impl.previewed, List(initial.toSnapXml, initial.toSnapXml)))
         .andThen(_ => mounted.unmount())
@@ -283,9 +284,9 @@ class SnapCodeEditorSyncSpec extends EditorDomSuite {
       val impl = new DeferredImpl
       val preview = snapPreview(state, impl)
       val first = render(container, preview.getDomElement())
-      val canvas = container.querySelector("canvas")
+      val image = container.querySelector("img")
       for (_ <- 1 to 5) state.set(initial.copy())
-      assert(container.querySelector("canvas") eq canvas)
+      assert(container.querySelector("img") eq image)
       assertEquals(impl.pending.now().size, 1)
       state.set(ProgrammingState.fromRaw("public class Drawing {", Java))
       impl.release().flatMap { _ =>
@@ -417,18 +418,18 @@ class SnapCodeEditorSyncSpec extends EditorDomSuite {
       val language = Var[HumanLanguage](German)
       val impl = new RecordingImpl
       val mounted = render(container, snapPreview(state, impl, language.signal).getDomElement())
-      val original = container.querySelector("canvas")
+      val original = container.querySelector("img")
       pollUntil(impl.previewed.nonEmpty, "the preview draws on its turn").flatMap { _ =>
         language.set(Russian)
-        assert(!(container.querySelector("canvas") eq original))
+        assert(!(container.querySelector("img") eq original))
         pollUntil(impl.previewed.size >= 2, "the fresh preview draws on its turn")
       }.flatMap { _ =>
         assertEquals(impl.languages.now(), List(German, Russian))
         assertEquals(impl.previewed, List(initial.toSnapXml, initial.toSnapXml))
         assertEquals(state.now(), initial)
-        val russian = container.querySelector("canvas")
+        val russian = container.querySelector("img")
         language.set(Russian)
-        assert(container.querySelector("canvas") eq russian)
+        assert(container.querySelector("img") eq russian)
         mounted.unmount()
         language.set(English)
         settle()

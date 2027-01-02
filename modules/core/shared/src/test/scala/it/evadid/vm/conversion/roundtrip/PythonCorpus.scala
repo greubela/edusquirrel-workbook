@@ -138,6 +138,7 @@ object PythonCorpus {
     supported("contains", py("print(\"ell\" in \"hello\")")),
     supported("repetition", py("print(\"ab\" * 3)")),
     supported("split", py("parts = \"a,b\".split(\",\")", "print(parts[1])")),
+    supported("characters as a list", py("letters = list(\"aÄ😀\")", "print(len(letters))", "print(letters[2])")),
     supported("concatenation with numbers", py("print(\"x\" + str(1) + \"y\")")),
     unsupported("replace", py("print(\"abc\".replace(\"a\", \"b\"))"), "replace"),
     unsupported("find", py("print(\"abc\".find(\"b\"))"), "find"),
@@ -180,10 +181,8 @@ object PythonCorpus {
     unsupported("for else", py("for i in range(1):", "    pass", "else:", "    print(1)"), "else"),
     unsupported("enumerate", py("for i, v in enumerate([1]):", "    print(v)"), "enumerate"),
     unsupported("conditional expression", py("x = 1 if True else 2"), "1 if True else 2"),
-    unsupported("try", py("try:", "    x = 1", "except ValueError:", "    x = 2"), "try:"),
     unsupported("with", py("with open(\"f\") as f:", "    pass"), "with open"),
     unsupported("match", py("match 3:", "    case 3:", "        pass"), "match 3"),
-    unsupported("raise", py("raise ValueError(\"x\")"), "raise"),
     unsupported("assert", py("assert 1 == 1"), "assert")
   )
 
@@ -227,7 +226,7 @@ object PythonCorpus {
     supported("remove at", py("items = [1, 2, 3]", "items.pop(0)", "print(items)")),
     supported("remove value", py("items = [1, 2]", "items.remove(1)")),
     supported("pop last", py("items = [1, 2]", "print(items.pop())")),
-    supportedInternal("index of", py("items = [4, 5]", "print(index_of(items, 5))")),
+    supportedInternal("index of", py("from workbook_helper import index_of", "items = [4, 5]", "print(index_of(items, 5))")),
     supported("empty annotated list", py("items: list[int] = []", "items.append(4)", "print(items)")),
     supported("filled list", py("zeros = [0] * 3", "print(zeros)")),
     supported("list of texts", py("names = [\"a\", \"b\"]", "print(names[1])")),
@@ -278,12 +277,36 @@ object PythonCorpus {
     supported("attribute filled from outside", py("class Node:", "    def __init__(self, value):", "        self.value = value", "        self.next = None",
       "a = Node(1)", "a.next = Node(2)", "print(a.next.value)")),
     supported("class docstring", py("class C:", "    \"\"\"A thing.\"\"\"", "    def f(self) -> int:", "        return 1", "print(C().f())")),
-    unsupported("inheritance", py("class A:", "    pass", "class B(A):", "    pass"), "class B(A)"),
+    supported("inheritance", py("class Animal:", "    def __init__(self, name: str):", "        self.name = name", "    def sound(self) -> str:",
+      "        return \"...\"", "    def show(self):", "        print(self.name + self.sound())", "class Cat(Animal):", "    def __init__(self, name: str):", "        super().__init__(name)", "    def sound(self) -> str:",
+      "        return \"Meow\"", "class Dog(Animal):", "    def __init__(self, name: str, age: int):", "        super().__init__(name)",
+      "        self.age = age", "    def sound(self) -> str:", "        return \"Woof after \" + super().sound()",
+      "for animal in [Cat(\"Mia\"), Dog(\"Rex\", 3)]:", "    animal.show()")),
+    unsupported("inheritance from a library", py("class Wrong(Exception):", "    pass"), "class Wrong(Exception)"),
     unsupported("dataclass", py("from dataclasses import dataclass", "@dataclass", "class A:", "    x: int"), "@dataclass"),
     unsupported("property", py("class A:", "    @property", "    def x(self) -> int:", "        return 1"), "@property"),
     unsupported("classmethod", py("class A:", "    @classmethod", "    def make(cls):", "        return cls()"), "@classmethod"),
     unsupported("str method", py("class P:", "    def __str__(self) -> str:", "        return \"P\"", "print(P())"), "__str__"),
     unsupported("constructor without self", py("class Box:", "    def __init__(size):", "        pass"), "def __init__(size)")
+  )
+
+  val errors: Seq[RoundTripCase] = Seq(
+    supported("raise and except", py("def checked(value: int) -> int:", "    if value < 0:", "        raise ValueError(\"negative\")", "    return value",
+      "try:", "    print(checked(3))", "    print(checked(-1))", "except ValueError as e:", "    print(str(e))", "except Exception as error:", "    print(\"other\")")),
+    supported("errors of the language", py("values = [1, 2]", "try:", "    print(values[5])", "except IndexError as e:", "    print(\"no such item\")",
+      "try:", "    print(int(\"z\"))", "except ValueError as e:", "    print(\"no number\")")),
+    // Java declares a variable before the block that makes it.
+    supported("variables made in blocks", py("def price(drink: str) -> float:", "    if drink == \"water\":", "        cost = 1.0", "    elif drink == \"juice\":",
+      "        cost = 1.5", "    else:", "        raise ValueError(drink)", "    return cost", "def amount(text: str) -> int:", "    try:", "        number = int(text)", "    except ValueError as e:", "        number = 3", "    return number",
+      "print(price(\"juice\") * amount(\"z\"))")).copy(
+      normalizedThroughJava = Some(py("def price(drink: str) -> float:", "    cost: float", "    if drink == \"water\":", "        cost = 1.0", "    elif drink == \"juice\":",
+        "        cost = 1.5", "    else:", "        raise ValueError(drink)", "    return cost", "def amount(text: str) -> int:", "    number: int", "    try:", "        number = int(text)", "    except ValueError as e:", "        number = 3", "    return number",
+        "print(price(\"juice\") * amount(\"z\"))"))),
+    // Java names every caught error.
+    supported("except without a name", py("try:", "    raise KeyError(\"x\")", "except Exception:", "    print(1)")).copy(
+      normalizedThroughJava = Some(py("try:", "    raise Exception(\"x\")", "except Exception as e:", "    print(1)"))),
+    unsupported("finally", py("try:", "    print(1)", "finally:", "    print(2)"), "finally"),
+    unsupported("bare except", py("try:", "    print(1)", "except:", "    print(2)"), "except")
   )
 
   val turtle: Seq[RoundTripCase] = Seq(
@@ -302,5 +325,5 @@ object PythonCorpus {
 
   val cases: Seq[RoundTripCase] =
     literals ++ printing ++ arithmetic ++ comparisons ++ bitwise ++ variables ++ conversions ++ maths ++ texts ++ control ++
-      functions ++ lists ++ classes ++ turtle ++ broken
+      functions ++ lists ++ classes ++ errors ++ turtle ++ broken
 }

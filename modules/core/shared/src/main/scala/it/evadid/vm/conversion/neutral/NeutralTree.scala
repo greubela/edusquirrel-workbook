@@ -24,6 +24,8 @@ private[conversion] object NeutralTree {
     case S.ForEach(_, collection, body, _) => collection +: body
     case S.Return(value, _) => value.toSeq
     case S.Evaluate(value, _) => Seq(value)
+    case S.Throw(error, _) => Seq(error)
+    case S.Try(body, handlers, _) => body ++ handlers.flatMap(_.body)
     case _: S.Global | _: S.Comment | S.Pass | _: S.Unsupported => Nil
     case E.Unary(_, operand) => Seq(operand)
     case E.Differing(value, _) => Seq(value)
@@ -32,6 +34,7 @@ private[conversion] object NeutralTree {
     case E.MethodCall(receiver, _, arguments) => receiver +: arguments
     case E.Member(receiver, _) => Seq(receiver)
     case E.Construct(_, arguments) => arguments
+    case E.ConstructSuper(arguments) => arguments
     case E.ListOf(items, _) => items
     case E.ListFilled(length, value, _) => Seq(length, value)
     case E.ListTable(rows, columns, value, _) => Seq(rows, columns, value)
@@ -40,7 +43,7 @@ private[conversion] object NeutralTree {
     case E.SetOf(items, _) => items
     case E.DictOf(entries, _) => entries.flatMap((key, value) => Seq(key, value))
     case E.CollectionOperation(_, collection, arguments) => collection +: arguments
-    case _: E.Literal | E.NoneValue | E.TypeDefault | _: E.Name | E.Self | _: E.Unsupported => Nil
+    case _: E.Literal | E.NoneValue | E.TypeDefault | _: E.Name | E.Self | E.Super | _: E.Unsupported => Nil
   }
 
   /** `statement` with each nested statement body (of branches, loops and functions) replaced by `update` of it. */
@@ -50,9 +53,22 @@ private[conversion] object NeutralTree {
     case loop: S.Repeat => loop.copy(body = update(loop.body))
     case loop: S.For => loop.copy(body = update(loop.body))
     case loop: S.ForEach => loop.copy(body = update(loop.body))
+    case attempt: S.Try => attempt.copy(body = update(attempt.body), handlers = attempt.handlers.map(handler => handler.copy(body = update(handler.body))))
     case definition: S.FunctionDef => definition.copy(body = update(definition.body))
     case definition: S.ClassDef => definition.copy(methods = definition.methods.map(method => method.copy(body = update(method.body))))
     case other => other
+  }
+
+  /** The names `statement` itself gives a meaning: of a class or function it defines, of the variables it sets. */
+  def defined(statement: NeutralStatement): Seq[String] = statement match {
+    case definition: S.ClassDef => Seq(definition.name)
+    case definition: S.FunctionDef => Seq(definition.name)
+    case declaration: S.Declare => Seq(declaration.name)
+    case assignment: S.Assign => Seq(assignment.name)
+    case loop: S.For => Seq(loop.variable)
+    case loop: S.ForEach => Seq(loop.variable)
+    case S.Try(_, handlers, _) => handlers.flatMap(_.variable)
+    case _ => Nil
   }
 
   /** The variable names `node` reads, assigns or declares, nested functions included. */
@@ -63,6 +79,7 @@ private[conversion] object NeutralTree {
       case S.Assign(name, _, _, _) => Set(name)
       case S.For(variable, _, _, _, _, _, _, _) => Set(variable)
       case S.ForEach(variable, _, _, _) => Set(variable)
+      case S.Try(_, handlers, _) => handlers.flatMap(_.variable).toSet
       case S.Global(globals) => globals.toSet
       case definition: S.FunctionDef => definition.parameters.map(_.name).toSet
       case _ => Set.empty
@@ -76,6 +93,7 @@ private[conversion] object NeutralTree {
       case E.Name(`name`) | S.Declare(`name`, _, _, _) | S.Assign(`name`, _, _, _) => 1
       case S.For(`name`, _, _, _, _, _, _, _) => 1
       case S.ForEach(`name`, _, _, _) => 1
+      case S.Try(_, handlers, _) => handlers.count(_.variable.contains(name))
       case S.Global(globals) => globals.count(_ == name)
       case definition: S.FunctionDef => definition.parameters.count(_.name == name)
       case _ => 0
@@ -94,6 +112,7 @@ private[conversion] object NeutralTree {
         case E.MethodCall(receiver, name, arguments) => E.MethodCall(expression(receiver), name, arguments.map(expression))
         case E.Member(receiver, name) => E.Member(expression(receiver), name)
         case E.Construct(name, arguments) => E.Construct(name, arguments.map(expression))
+        case E.ConstructSuper(arguments) => E.ConstructSuper(arguments.map(expression))
         case E.ListOf(items, element) => E.ListOf(items.map(expression), element)
         case E.ListFilled(length, item, element) => E.ListFilled(expression(length), expression(item), element)
         case E.ListTable(rows, columns, item, element) => E.ListTable(expression(rows), expression(columns), expression(item), element)
@@ -102,7 +121,7 @@ private[conversion] object NeutralTree {
         case E.SetOf(items, element) => E.SetOf(items.map(expression), element)
         case E.DictOf(entries, types) => E.DictOf(entries.map((key, value) => (expression(key), expression(value))), types)
         case E.CollectionOperation(operation, collection, arguments) => E.CollectionOperation(operation, expression(collection), arguments.map(expression))
-        case other@(_: E.Literal | E.NoneValue | E.TypeDefault | _: E.Name | E.Self | _: E.Unsupported) => other
+        case other@(_: E.Literal | E.NoneValue | E.TypeDefault | _: E.Name | E.Self | E.Super | _: E.Unsupported) => other
       }
       rewrite.applyOrElse(rebuilt, identity)
     }
@@ -123,6 +142,7 @@ private[conversion] object NeutralTree {
       case loop: S.ForEach => loop.copy(collection = expression(loop.collection))
       case result: S.Return => result.copy(value = result.value.map(expression))
       case evaluation: S.Evaluate => evaluation.copy(expression = expression(evaluation.expression))
+      case thrown: S.Throw => thrown.copy(error = expression(thrown.error))
       case other => other
     })(_.map(statement))
 
@@ -157,6 +177,7 @@ private[conversion] object NeutralTree {
       case E.MethodCall(receiver, name, arguments) => E.MethodCall(expression(receiver), memberName(name), arguments.map(expression))
       case E.Member(receiver, name) => E.Member(expression(receiver), memberName(name))
       case E.Construct(name, arguments) => E.Construct(rename(name), arguments.map(expression))
+      case E.ConstructSuper(arguments) => E.ConstructSuper(arguments.map(expression))
       case E.ListOf(items, element) => E.ListOf(items.map(expression), element.map(typed))
       case E.ListFilled(length, item, element) => E.ListFilled(expression(length), expression(item), element.map(typed))
       case E.ListTable(rows, columns, item, element) => E.ListTable(expression(rows), expression(columns), expression(item), element.map(typed))
@@ -166,7 +187,7 @@ private[conversion] object NeutralTree {
       case E.DictOf(entries, types) => E.DictOf(entries.map((key, value) => (expression(key), expression(value))),
         types.map((key, value) => (typed(key), typed(value))))
       case E.CollectionOperation(operation, collection, arguments) => E.CollectionOperation(operation, expression(collection), arguments.map(expression))
-      case other@(_: E.Literal | E.NoneValue | E.TypeDefault | E.Self | _: E.Unsupported) => other
+      case other@(_: E.Literal | E.NoneValue | E.TypeDefault | E.Self | E.Super | _: E.Unsupported) => other
     }
 
     def function(definition: S.FunctionDef, isMember: Boolean = false): S.FunctionDef = definition.copy(
@@ -174,7 +195,7 @@ private[conversion] object NeutralTree {
       parameters = definition.parameters.map(parameter), returnType = definition.returnType.map(typed), body = definition.body.map(statement))
 
     def statement(value: NeutralStatement): NeutralStatement = value match {
-      case definition: S.ClassDef => definition.copy(name = rename(definition.name), fields = definition.fields.map(field => field.copy(
+      case definition: S.ClassDef => definition.copy(name = rename(definition.name), superclass = definition.superclass.map(rename), fields = definition.fields.map(field => field.copy(
         name = memberName(field.name), typeHint = field.typeHint.map(typed), initial = field.initial.map(expression),
         assigned = field.assigned.map((assigned, parameters) => (expression(assigned), parameters.map(parameter))))),
         methods = definition.methods.map(function(_, isMember = true)))
@@ -198,6 +219,9 @@ private[conversion] object NeutralTree {
       case loop: S.ForEach => loop.copy(variable = rename(loop.variable), collection = expression(loop.collection), body = loop.body.map(statement))
       case result: S.Return => result.copy(value = result.value.map(expression))
       case evaluation: S.Evaluate => evaluation.copy(expression = expression(evaluation.expression))
+      case thrown: S.Throw => thrown.copy(error = expression(thrown.error))
+      case attempt: S.Try => attempt.copy(body = attempt.body.map(statement), handlers = attempt.handlers.map(handler =>
+        S.Handler(rename(handler.caught), handler.variable.map(rename), handler.body.map(statement))))
       case other@(_: S.Comment | S.Pass | _: S.Unsupported) => other
     }
 

@@ -1,6 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.component.pythoneditor
 
 
+import it.evadid.homepage.control.singletons.PageWorkers
 import it.evadid.core.util.browser.Polling.pollUntil
 import it.evadid.homepage.webElements.InteractionEditorTexts
 import it.evadid.workbook.abstractions.feedback.FeedbackState
@@ -8,7 +9,7 @@ import it.evadid.core.datastructures.language.AppLanguage.Python
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.UiDomSuite
 import it.evadid.homepage.webElements.editor.code.component.CodeComponentEditor
-import it.evadid.homepage.control.analysis.ProgramAnalyzer
+import it.evadid.workbook.interactions.programming.forms.ProgramForms
 import it.evadid.core.util.logging.Logger
 import it.evadid.core.util.logging.derived.PrintToStdLogger
 import it.evadid.workbook.session.user.{FractionalCodeEditorConfig, FractionalEditorMode, UmlDisplayConfig}
@@ -53,8 +54,8 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
   /** Private methods and the adding buttons are hidden by default; these tests use them unless they configure otherwise. */
   private def editor(state: Var[ProgrammingStateTextBased],
       config: Var[FractionalCodeEditorConfig] = Var(FractionalCodeEditorConfig(umlConfig = UmlDisplayConfig(shouldShowPrivateMembers = true, showStructureButtons = true))),
-      analyzer: ProgramAnalyzer = ProgramAnalyzer.shared) =
-    CodeComponentEditor(PythonComponentLanguage(labels.python), logger, state, Val("Loading"), config = config, analyzer = analyzer,
+      forms: ProgramForms = PageWorkers.programForms) =
+    CodeComponentEditor(PythonComponentLanguage(labels.python), logger, state, Val("Loading"), config = config, forms = forms,
       commitDelay = commitDelay)
 
   /** The automatic commit's pause in these tests, still well above `eventually`'s polling interval. */
@@ -112,7 +113,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
   }
 
   test("Python opens main, retains unfinished method edits in their editor and keeps the classes") {
-    val state = Var(ProgrammingStateTextBased.fromRaw("def helper():\n    return 2\ndef main():\n    forward(10)\nmain()\nclass Box:\n    pass\n", Python))
+    val state = Var(ProgrammingStateTextBased.fromRaw("from turtle import *\n\ndef helper():\n    return 2\ndef main():\n    forward(10)\nmain()\nclass Box:\n    pass\n", Python))
     val component = editor(state)
     mountedAsync(view(component)) { root =>
       def field = one(root, "textarea.code-mirror-editor__fallback")
@@ -128,7 +129,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     }
   }
   test("a function chosen in the diagram shows its class's code; a class typed next to a class stays in its module") {
-    val state = Var(ProgrammingStateTextBased.fromRaw("def main():\n    forward(10)\nmain()\nclass Box:\n    def f(self):\n        return 1\n", Python))
+    val state = Var(ProgrammingStateTextBased.fromRaw("from turtle import *\n\ndef main():\n    forward(10)\nmain()\nclass Box:\n    def f(self):\n        return 1\n", Python))
     val component = editor(state)
     mountedAsync(view(component)) { root =>
       def field = one(root, "textarea.code-mirror-editor__fallback")
@@ -174,8 +175,9 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
   test("the modules a program depends on are read-only boxes; what it implies follows in unknown boxes of the analysis") {
     val state = Var(ProgrammingStateTextBased.fromRaw("import turtle\nturtle.forward(10)\nturtle.spin(2)\nfoo.bar(3)\n", Python,
       Set(KnownDependencies.turtle)))
-    val component = editor(state,
-      analyzer = it.evadid.homepage.control.analysis.LocalWorker.analyzer())
+    val config = Var(FractionalCodeEditorConfig(FractionalEditorMode.Uml))
+    val component = editor(state, config = config,
+      forms = it.evadid.homepage.control.analysis.LocalWorker.programForms())
     mountedAsync(view(component)) { root =>
       def boxes(name: String) = classes(root).filter(_.getAttribute("data-uml-class") == name)
 
@@ -186,7 +188,17 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
         val unknown = boxes("turtle")(1)
         assert(library.classList.contains("uml-class--library"))
         assertEquals(library.querySelector(".uml-class__stereotype").textContent, "«" + InteractionEditorTexts.english("classdiagram-libraryclass") + "»")
-        assert(all(library, ".uml-entry").exists(_.textContent == "+forward(distance)"))
+
+        def members = all(library, ".uml-class__member").map(_.textContent)
+
+        assertEquals(members, List("+forward(distance: float)"), "only what the program uses")
+        assertEquals(one(library, ".uml-class__unused").textContent, "Show 23 unused")
+        click(one(library, ".uml-class__unused"))
+        assert(members.contains("+penup()"), members)
+        assertEquals(config.now().umlConfig.showUnusedDetails, Set(KnownDependencies.turtle))
+        assertEquals(one(library, ".uml-class__unused").textContent, "Hide unused")
+        click(one(library, ".uml-class__unused"))
+        assertEquals(members, List("+forward(distance: float)"))
         assertEquals(all(library, ".uml-entry--implied").size, 0)
         assertEquals(all(library, "button.uml-entry").size, 0)
         assert(unknown.classList.contains("uml-class--unknown"))
@@ -197,10 +209,10 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
   }
 
   test("the function the module code starts has a green flag on its row and on its first line, which run it") {
-    val state = Var(ProgrammingStateTextBased.fromRaw("def helper():\n    return 2\n\ndef main():\n    forward(helper())\n\nmain()\n", Python))
+    val state = Var(ProgrammingStateTextBased.fromRaw("from turtle import *\n\ndef helper():\n    return 2\n\ndef main():\n    forward(helper())\n\nmain()\n", Python))
     val runs = Var(Vector.empty[StructurePath])
     val component = CodeComponentEditor(PythonComponentLanguage(labels.python), logger, state, Val("Loading"),
-      analyzer = it.evadid.homepage.control.analysis.LocalWorker.analyzer(), runMain = Some(main => runs.update(_ :+ main)))
+      forms = it.evadid.homepage.control.analysis.LocalWorker.programForms(), runMain = Some(main => runs.update(_ :+ main)))
     val main = ProgrammingStateConverter.mainEntries(state.now()).orThrow.head.path
     val owner = ManualOwner()
     val printed = component.printedFlags.observe(using owner)
@@ -211,7 +223,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
           List("__main__" -> "+main()"))
         click(one(root, ".uml-entry__run"))
         assertEquals(runs.now(), Vector(main))
-        pollUntil(printed.now().map(flag => flag.line -> flag.main) == Seq(4 -> main), s"the full source flags `def main():`: ${printed.now()}")
+        pollUntil(printed.now().map(flag => flag.line -> flag.main) == Seq(6 -> main), s"the full source flags `def main():`: ${printed.now()}")
       }
     }.andThen { case _ => owner.killSubscriptions() }
   }
@@ -221,7 +233,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     val state = Var(ProgrammingStateTextBased.fromRaw(text, Python))
     val runs = Var(Vector.empty[StructurePath])
     val component = CodeComponentEditor(PythonComponentLanguage(labels.python), logger, state, Val("Loading"),
-      analyzer = it.evadid.homepage.control.analysis.LocalWorker.analyzer(), runMain = Some(main => runs.update(_ :+ main)))
+      forms = it.evadid.homepage.control.analysis.LocalWorker.programForms(), runMain = Some(main => runs.update(_ :+ main)))
     val main = ProgrammingStateConverter.mainEntries(state.now()).orThrow.head.path
     val owner = ManualOwner()
     val printed = component.printedFlags.observe(using owner)
@@ -257,7 +269,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
     val trace = ProgramTraceSource(Seq(ProgramTraceSource.Run(it.evadid.vm.execution.ProgramEngine.Pyodide,
       Val(FeedbackState.NotRequested), request => requests.update(_ :+ request), () => ())))
     val eva = EvaEditor(state, Var(EvaEditorConfig(enabledLanguages = List(Python))), EvaTestContext.environment(labels).copy(trace = Some(trace)),
-      Some(List(PythonComponentLanguage.forEvaTab)), analyzer = it.evadid.homepage.control.analysis.LocalWorker.analyzer())
+      Some(List(PythonComponentLanguage.forEvaTab)), forms = it.evadid.homepage.control.analysis.LocalWorker.programForms())
     val side = selectableTabs(eva.sideTabs, (), Val("Side panel"))
     val close = mount(div(eva.getDomElement(), side.getDomElement()))
 
@@ -306,7 +318,7 @@ class PythonCodeComponentEditorSpec extends UiDomSuite {
   }
 
   test("the commit button commits drafts it still analyses, as Ctrl+S does, then shows that nothing is left") {
-    val state = Var(ProgrammingStateTextBased.fromRaw("def main():\n    forward(10)\nmain()\n", Python))
+    val state = Var(ProgrammingStateTextBased.fromRaw("from turtle import *\n\ndef main():\n    forward(10)\nmain()\n", Python))
     val component = editor(state)
     mountedAsync(view(component)) { root =>
       def button = one(root, "button.eva-editor__commit")

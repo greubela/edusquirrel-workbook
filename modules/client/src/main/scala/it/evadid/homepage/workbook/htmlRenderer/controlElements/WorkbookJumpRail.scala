@@ -43,9 +43,12 @@ final case class WorkbookJumpRail(fullInfo: FullInfo, workbook: Workbook) extend
     * more ([[it.evadid.workbook.elements.structure.ExerciseSelection.needsMore]]); derived from the shared grading reporters.
     */
   private val firstOpen: Signal[Option[Target]] = fullInfo.reporters.all.combineWith(fullInfo.signals.level).flatMapSwitch { (_, level) =>
-    Signal.combineSeq(workbook.partsInReadingOrder(level).map { (section, part) =>
-      val selectionNeedsMore = section.selectionOf(part.element).fold[Signal[Boolean]](Val(true))(selection =>
-        SectionMenu.partProgresses(fullInfo, selection, level).map(selection.needsMore))
+    val parts = workbook.partsInReadingOrder(level).map((section, part) => (section, part, section.selectionOf(part.element)))
+    // One signal per selection: it combines the progress of all its exercises, and each of them asks for it.
+    val needsMore = parts.flatMap(_._3).distinctBy(_.elementId).map(selection =>
+      selection.elementId -> SectionMenu.partProgresses(fullInfo, selection, level).map(selection.needsMore)).toMap
+    Signal.combineSeq(parts.map { (section, part, selection) =>
+      val selectionNeedsMore = selection.fold[Signal[Boolean]](Val(true))(found => needsMore(found.elementId))
       fullInfo.reporters.gradingFor(part).report.combineWith(selectionNeedsMore).map((report, needsMore) =>
         Option.when(!report.finished && needsMore)(Target(section, part.element)))
     }).map(_.flatten.headOption)

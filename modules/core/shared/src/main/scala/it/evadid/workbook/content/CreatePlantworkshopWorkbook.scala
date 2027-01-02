@@ -11,7 +11,7 @@ import it.evadid.workbook.elements.display.LabeledWorkbookElement.{GoalLabel, Hi
 import it.evadid.workbook.interactions.basic.LabeledCheckboxInteraction
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.vm.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingStateTextBased
 import it.evadid.workbook.elements.display.SketchDownload
 import it.evadid.workbook.elements.structure.{LevelConfig, LevelVariants, WorkbookLevel}
 import it.evadid.workbook.interactions.programming.{ExercisePreviews, ProgrammingEditorConfig, ProgrammingExercise, ProgrammingExerciseStage, ProgrammingGraders}
@@ -183,7 +183,7 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
   private lazy val plantSketch: ProgrammingExercise = {
     val console = Seq(ExercisePreviews.console)
     ProgrammingExercise(ElementId("plant-sketch"),
-      ProgrammingState.fromRaw(startingSketch, AppLanguage.ArduinoC, Set(KnownDependencies.arduino, KnownDependencies.system)),
+      ProgrammingStateTextBased.written(AppLanguage.ArduinoC, startingSketch, Set(KnownDependencies.arduino, KnownDependencies.system)),
       ProgrammingEditorConfig(allowedLanguages = Seq(AppLanguage.ArduinoC), allowedDependencies = Seq(KnownDependencies.arduino, KnownDependencies.system)),
       ProgrammingGraders(messenTests ++ istTrockenTests ++ giessenTests ++ loopTests), previews = ExercisePreviews.Listed(console, console))
   }
@@ -199,11 +199,11 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
       written: ProgrammingExerciseStage): LevelVariants =
     LevelVariants(ElementId(id), Seq(
       LevelVariants.Variant(WorkbookLevel.Entry, ExerciseContainer(ElementId(s"$id-order"), orderTitle, List(
-        LabeledWorkbookElement.text(ElementId(s"$id-order-instructions"), key("instructionTitle"), instruction, TaskLabel),
+        LabeledWorkbookElement.text(ElementId(s"$id-order-instructions"), SharedHeadings.task, instruction, TaskLabel),
         CollapsibleInstructionElement(ElementId(s"$id-order-hint"), key("reorderHintTitle"), orderHint),
         reorder))),
       LevelVariants.Variant(WorkbookLevel.Advanced, ExerciseContainer(ElementId(s"$id-write"), key("codeWriteTitle"), List(
-        LabeledWorkbookElement.text(ElementId(s"$id-write-instructions"), key("instructionTitle"), written.instructionText, TaskLabel),
+        LabeledWorkbookElement.text(ElementId(s"$id-write-instructions"), SharedHeadings.task, written.instructionText, TaskLabel),
         written)))))
 
   /** The section's download per level, each button enabled once its level's part is solved
@@ -221,130 +221,107 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
     download(id, label, name, SketchDownload.Source.Reference(reference, reorder.elementId),
       SketchDownload.Source.Reference(reference, written.elementId))
 
+  // The reference sketches are normalized, as every download is, so that downloading them changes nothing.
   private val sensorExploreSketch: String =
-    """|/*
-       | * Girls Day - Automatische Pflanzen-Bewässerung
-       | * Modul 2: Sensor auslesen
-       | */
-       |
-       |const int SENSOR_PIN = A0;
-       |const int SENSOR_POWER_PIN = 2;
+    """|// Girls Day - Automatische Pflanzen-Bewässerung
+       |// Modul 2: Sensor auslesen
+       |int SENSOR_PIN = A0;
+       |int SENSOR_POWER_PIN = 2;
        |
        |void setup() {
-       |  Serial.begin(9600);
-       |  pinMode(SENSOR_POWER_PIN, OUTPUT);
-       |  digitalWrite(SENSOR_POWER_PIN, LOW);
+       |    Serial.begin(9600);
+       |    pinMode(SENSOR_POWER_PIN, OUTPUT);
+       |    digitalWrite(SENSOR_POWER_PIN, LOW);
        |}
        |
        |void loop() {
-       |  digitalWrite(SENSOR_POWER_PIN, HIGH);
-       |  delay(10);
-       |  int messwert = analogRead(SENSOR_PIN);
-       |  digitalWrite(SENSOR_POWER_PIN, LOW);
-       |
-       |  Serial.print("Analoger Wert: ");
-       |  Serial.println(messwert);
-       |
-       |  delay(1000);
-       |}
-       |""".stripMargin
+       |    digitalWrite(SENSOR_POWER_PIN, HIGH);
+       |    delay(10);
+       |    int messwert = analogRead(SENSOR_PIN);
+       |    digitalWrite(SENSOR_POWER_PIN, LOW);
+       |    Serial.print("Analoger Wert: ");
+       |    Serial.println(messwert);
+       |    delay(1000);
+       |}""".stripMargin
 
   private val pumpTestSketch: String =
-    """|/*
-       | * Girls Day - Automatische Pflanzen-Bewässerung
-       | * Modul 4: Pumpe testen
-       | */
-       |
-       |const int PUMP_PIN = 8;
+    """|// Girls Day - Automatische Pflanzen-Bewässerung
+       |// Modul 4: Pumpe testen
+       |int PUMP_PIN = 8;
        |
        |void setup() {
-       |  Serial.begin(9600);
-       |  pinMode(PUMP_PIN, OUTPUT);
-       |  digitalWrite(PUMP_PIN, LOW);
+       |    Serial.begin(9600);
+       |    pinMode(PUMP_PIN, OUTPUT);
+       |    digitalWrite(PUMP_PIN, LOW);
        |}
        |
        |void loop() {
-       |  digitalWrite(PUMP_PIN, HIGH);
-       |  delay(2000);
-       |  digitalWrite(PUMP_PIN, LOW);
-       |  delay(5000);
-       |}
-       |""".stripMargin
-
-  private val moistureTestSketch: String =
-    """|/*
-       | * Girls Day - Automatische Pflanzen-Bewässerung
-       | * Modul 3: Fallunterscheidung zum Gießen
-       | */
-       |
-       |const int SENSOR_PIN = A0;
-       |const int SENSOR_POWER_PIN = 2;
-       |int feuchtigkeitsGrenze = 400;
-       |
-       |void setup() {
-       |  Serial.begin(9600);
-       |  pinMode(SENSOR_POWER_PIN, OUTPUT);
-       |  digitalWrite(SENSOR_POWER_PIN, LOW);
-       |}
-       |
-       |void loop() {
-       |  digitalWrite(SENSOR_POWER_PIN, HIGH);
-       |  delay(10);
-       |  int messwert = analogRead(SENSOR_PIN);
-       |  digitalWrite(SENSOR_POWER_PIN, LOW);
-       |
-       |  Serial.print("Analoger Wert: ");
-       |  Serial.println(messwert);
-       |
-       |  if (messwert < feuchtigkeitsGrenze) {
-       |    Serial.println("Boden ist TROCKEN!");
-       |  } else {
-       |    Serial.println("Boden ist FEUCHT");
-       |  }
-       |
-       |  delay(1000);
-       |}
-       |""".stripMargin
-
-  private val combinedSketch: String =
-    """|/*
-       | * Girls Day - Automatische Pflanzen-Bewässerung
-       | * Kompletter Arduino Sketch (alle Module kombiniert)
-       | */
-       |
-       |const int SENSOR_PIN = A0;
-       |const int SENSOR_POWER_PIN = 2;
-       |const int PUMP_PIN = 8;
-       |int feuchtigkeitsGrenze = 400;
-       |
-       |void setup() {
-       |  Serial.begin(9600);
-       |  pinMode(SENSOR_POWER_PIN, OUTPUT);
-       |  pinMode(PUMP_PIN, OUTPUT);
-       |  digitalWrite(SENSOR_POWER_PIN, LOW);
-       |  digitalWrite(PUMP_PIN, LOW);
-       |}
-       |
-       |void loop() {
-       |  digitalWrite(SENSOR_POWER_PIN, HIGH);
-       |  delay(10);
-       |  int messwert = analogRead(SENSOR_PIN);
-       |  digitalWrite(SENSOR_POWER_PIN, LOW);
-       |
-       |  Serial.print("Analoger Wert: ");
-       |  Serial.println(messwert);
-       |
-       |  if (messwert < feuchtigkeitsGrenze) {
        |    digitalWrite(PUMP_PIN, HIGH);
        |    delay(2000);
        |    digitalWrite(PUMP_PIN, LOW);
-       |  } else {
-       |    Serial.println("Boden feucht - keine Bewässerung nötig");
-       |  }
+       |    delay(5000);
+       |}""".stripMargin
+
+  private val moistureTestSketch: String =
+    """|// Girls Day - Automatische Pflanzen-Bewässerung
+       |// Modul 3: Fallunterscheidung zum Gießen
+       |int SENSOR_PIN = A0;
+       |int SENSOR_POWER_PIN = 2;
+       |int feuchtigkeitsGrenze = 400;
        |
-       |  delay(10000);
+       |void setup() {
+       |    Serial.begin(9600);
+       |    pinMode(SENSOR_POWER_PIN, OUTPUT);
+       |    digitalWrite(SENSOR_POWER_PIN, LOW);
        |}
-       |""".stripMargin
+       |
+       |void loop() {
+       |    digitalWrite(SENSOR_POWER_PIN, HIGH);
+       |    delay(10);
+       |    int messwert = analogRead(SENSOR_PIN);
+       |    digitalWrite(SENSOR_POWER_PIN, LOW);
+       |    Serial.print("Analoger Wert: ");
+       |    Serial.println(messwert);
+       |    if (messwert < feuchtigkeitsGrenze) {
+       |        Serial.println("Boden ist TROCKEN!");
+       |    } else {
+       |        Serial.println("Boden ist FEUCHT");
+       |    }
+       |    delay(1000);
+       |}""".stripMargin
+
+  private val combinedSketch: String =
+    """|// Girls Day - Automatische Pflanzen-Bewässerung
+       |// Kompletter Arduino Sketch (alle Module kombiniert)
+       |int SENSOR_PIN = A0;
+       |int SENSOR_POWER_PIN = 2;
+       |int PUMP_PIN = 8;
+       |int feuchtigkeitsGrenze = 400;
+       |
+       |void setup() {
+       |    Serial.begin(9600);
+       |    pinMode(SENSOR_POWER_PIN, OUTPUT);
+       |    pinMode(PUMP_PIN, OUTPUT);
+       |    digitalWrite(SENSOR_POWER_PIN, LOW);
+       |    digitalWrite(PUMP_PIN, LOW);
+       |}
+       |
+       |void loop() {
+       |    digitalWrite(SENSOR_POWER_PIN, HIGH);
+       |    delay(10);
+       |    int messwert = analogRead(SENSOR_PIN);
+       |    digitalWrite(SENSOR_POWER_PIN, LOW);
+       |    Serial.print("Analoger Wert: ");
+       |    Serial.println(messwert);
+       |    if (messwert < feuchtigkeitsGrenze) {
+       |        digitalWrite(PUMP_PIN, HIGH);
+       |        delay(2000);
+       |        digitalWrite(PUMP_PIN, LOW);
+       |    } else {
+       |        Serial.println("Boden feucht - keine Bewässerung nötig");
+       |    }
+       |    delay(10000);
+       |}""".stripMargin
 
   private lazy val sensorExploreSection: WorkbookSection = {
     val exploreChecklistItems = checklist(
@@ -433,7 +410,7 @@ case class CreatePlantworkshopWorkbook() extends WorkbookFactory {
 
     val wiringPhaseBContainer = ExerciseContainer(ElementId("wiring-pump-hoses"), key("section4WiringPhaseBTitle"),
       List(
-        LabeledWorkbookElement.text(ElementId("wiring-pump-hoses-instructions"), key("instructionTitle"), key("section4WiringPhaseBHint"), TaskLabel),
+        LabeledWorkbookElement.text(ElementId("wiring-pump-hoses-instructions"), SharedHeadings.task, key("section4WiringPhaseBHint"), TaskLabel),
         wiringSlideshowPhaseB
       )
     )

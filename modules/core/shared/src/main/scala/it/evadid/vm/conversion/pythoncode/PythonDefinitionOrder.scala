@@ -32,10 +32,7 @@ private[conversion] object PythonDefinitionOrder {
   private def read(statement: Node): Statement[SourceSpan] = {
     val span = statement.span
     statement match {
-      case PythonImport(_, module, alias, others) =>
-        Statement(span, Kind.Import, Set.empty, ((module, alias) +: others).map((name, as) => as.getOrElse(name.takeWhile(_ != '.'))).toSet)
-      case PythonImportFrom(_, _, names, _, _, aliases) =>
-        Statement(span, Kind.Import, Set.empty, names.zipWithIndex.map((name, index) => aliases.lift(index).flatten.getOrElse(name)).toSet)
+      case _: PythonImport[?] | _: PythonImportFrom[?] => Statement(span, Kind.Import, Set.empty, PythonBindings.inScope(Seq(statement)))
       case function: PythonFunctionDef[Phase.Parsed] =>
         val time = signature(function)
         Statement(span, Kind.Definition, time.names, Set(function.name), time.calls, time.opaque)
@@ -46,8 +43,8 @@ private[conversion] object PythonDefinitionOrder {
         val time = Time(value.toSeq.flatMap(names).toSet) ++ hint.fold(Time())(hinted)
         Statement(span, Kind.Definition, time.names, value.fold(Set.empty)(_ => Set(name)), time.calls, time.opaque)
       case other =>
-        val used = names(other) ++ other.subtree.flatMap(_.asDefinition).map(_.identifierGiven)
-        Statement(span, Kind.Script, used, used)
+        val binds = PythonBindings.inScope(Seq(other))
+        Statement(span, Kind.Script, names(other) ++ binds, binds)
     }
   }
 

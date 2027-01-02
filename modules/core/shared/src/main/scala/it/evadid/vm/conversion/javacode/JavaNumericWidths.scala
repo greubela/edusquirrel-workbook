@@ -27,7 +27,7 @@ private[javacode] final class JavaNumericWidths(facts: JavaProgramFacts) {
       }
       val local = if path.size == 1 then locals.get(path.head).map(declaration => width(declaration.javaType)) else None
       val global = if path.size == 1 then facts.globalFields.get(path.head).map(width) else None
-      local.orElse(receiver.flatMap(cls => facts.classFields.get(cls -> path.last)).map(width)).orElse(global).getOrElse(Unknown)
+      local.orElse(receiver.flatMap(cls => facts.fieldType(cls, path.last)).map(width)).orElse(global).getOrElse(Unknown)
     }
     case JavaMethodCall(_, None, name, values, _, _) => returned(Seq(name), values, locals, owner)
     case JavaMethodCall(_, Some(receiver), name, values, _, _) =>
@@ -76,7 +76,7 @@ private[javacode] final class JavaNumericWidths(facts: JavaProgramFacts) {
       case _ => None
     }
     val returns = facts.methods.filter((cls, name, arity, _) => name == path.last && arity == values.size &&
-      (receiverClass.contains(cls) || (path.size == 1 && cls.isEmpty))).flatMap(_._4).map(width).distinct
+      (receiverClass.exists(facts.lineage(_).contains(cls)) || (path.size == 1 && cls.isEmpty))).flatMap(_._4).map(width).distinct
     if returns.nonEmpty then returns match {
       case Seq(only) => only
       case _ => Unknown

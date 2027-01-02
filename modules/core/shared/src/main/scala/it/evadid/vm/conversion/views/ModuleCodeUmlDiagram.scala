@@ -24,8 +24,8 @@ private[vm] object ModuleCodeUmlDiagram {
     val classes = state.singleModules.flatMap(single => single.definedClasses.toVector.map((key, code) => (key, code, single.module.id)))
       .distinctBy(_._1).map { (key, code, id) =>
         val read = reading.umlDiagram(code).toOption.map(_.classes).getOrElse(UmlClassDiagram(Nil))
-        ModuleCodeUmlClasses.named(read.classes.headOption.getOrElse(UmlClass(key, "", code, isAbstract = false, Nil, Nil, UmlClassOrigin.Program)), key, code)
-          .copy(module = Some(id)) -> read.relations
+        ModuleCodeUmlClasses.named(read.classes.headOption.getOrElse(UmlClass(key, "", code, isAbstract = false, Nil, Nil, UmlClassOrigin.Program(None))), key, code)
+          .definedIn(id) -> read.relations
       }
     val taken = classes.map(_._1.name).toSet
     val scripts = state.singleModules.filter(single => single.module.id == state.scriptModule || single.mainScript.trim.nonEmpty)
@@ -34,13 +34,13 @@ private[vm] object ModuleCodeUmlDiagram {
         val script = single.mainScript
         val read = reading.umlDiagram(script).toOption
         val module = read.map(_.module)
-          .getOrElse(UmlClass(PythonMethodEditing.module, "", "", isAbstract = false, Nil, Nil, UmlClassOrigin.Program,
+          .getOrElse(UmlClass(PythonMethodEditing.module, "", "", isAbstract = false, Nil, Nil, UmlClassOrigin.Program(None),
             path = Some(StructurePath.moduleCode)))
         val name = Option.when(id != state.scriptModule)(moduleBoxName(id, taken))
         // Classes the module code keeps (an Arduino sketch's structs, which are not owners of their own).
         val kept = read.fold(UmlClassDiagram(Nil))(_.classes)
-        (ModuleCodeUmlClasses.named(module, PythonMethodEditing.module, script, name).copy(module = Some(id)),
-          kept.classes.filterNot(box => taken(box.name)).map(_.copy(module = Some(id))), kept.relations)
+        (ModuleCodeUmlClasses.named(module, PythonMethodEditing.module, script, name).definedIn(id),
+          kept.classes.filterNot(box => taken(box.name)).map(_.definedIn(id)), kept.relations)
       }
     UmlClassDiagram(scripts.map(_._1) ++ classes.map(_._1) ++ scripts.flatMap(_._2), (classes.flatMap(_._2) ++ scripts.flatMap(_._3)).distinct)
   }

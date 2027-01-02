@@ -19,8 +19,7 @@ the phishing edition's texts live in `phishingWorkbook`, those of the test workb
 
 A mail's sender name, subject and body are `MailText`s: an authored mail's language-map entry (`Entry`, the
 phishing mails' in `phishingMails`), or what a learner wrote (`Written`, saved as a plain string). Sender address, date and link targets stay as written, since learners check exactly those. The client reads
-the texts in the page's language (`MailViewer.texts`); a reply quotes them as they read now. A saved state keeps the
-mails it started with: one whose mails hold plain strings shows those strings.
+the texts in the page's language (`MailViewer.texts`); a reply quotes them as they read now.
 
 `MailPreview(elementId, mail, account, imageDirectory)` shows one mail alone, read-only: `HtmlMailPreviewRenderer`
 puts the simulator's reading pane and status line (`MailViewer`, shared with `MailboxEditor`) in a `ContentFrame`,
@@ -32,20 +31,22 @@ of the same workbook, with the folders' names and the mails' subjects in the pag
 grading read the same `expectedFolder`s. Where the workbook holds no mailbox by that id it shows nothing;
 `WorkbookDefinitionsSpec` checks that each built-in workbook's solutions find theirs.
 
-`MailboxFormat` saves `MailboxState`: the initial `mails` plus the chain of
-`MailboxEvent`s (open, mark unread, move, link hover, link click, attachment open,
-send). Folders, read status, sent messages and results are derived by replaying
-the chain; `withEvent` records only events that apply at their position, and
-`validateState` rejects saved chains that do not replay. `MailFolder` values
-persist as explicit names. Folders are exclusive; deleting moves to Trash, and
-Marked means a genuine message requiring action.
+`MailboxFormat` saves `MailboxState`: what the learner did, as facts (mails lying elsewhere than at the start, read and
+sent mails, checked links, followed links with whether they were checked before, opened attachments). It holds neither
+the task's mails nor actions with times; those are the history's. So moving a mail back or marking it unread gives the
+earlier answer again, and the task looks untouched, while a followed link stays. `Mailbox(mails, state)`
+(`MailboxInteraction.mailbox`) joins the task's mails with the answer: it derives folders and the sorting result and
+makes every change; one that does not apply changes nothing. `validateState` rejects answers that do not fit the mails.
+`MailFolder` values persist as explicit names. Folders are exclusive; deleting moves to Trash, and Marked means a genuine
+message requiring action.
 
 ## Grading
 
 A mailbox with expected folders has two graders that run on the learner's check
 in the shared feedback panel: `MailSortingGrader` (required; final placements, so
 repeated actions cannot inflate the result) and `MailLinkCheckGrader` (optional;
-no link followed without checking it first). Both report `MailboxGradingInfo`,
+no link ever followed without checking it first; it reads the history, so that reset
+or a step back does not undo a click). Each reports its `MailboxGradingInfo`,
 which `InteractionFeedbackView` turns into feedback text; `wrongParts` marks the
 misplaced messages until the answer changes. Sent messages have no expected
 answer, and a practice mailbox without expected folders is not graded.
@@ -54,11 +55,15 @@ answer, and a practice mailbox without expected folders is not graded.
 
 `HtmlMailboxRenderer` opens `MailboxEditor` fullscreen through `TaskEditorShell`, beside the task's Test and Tipp
 tabs; the editor itself knows nothing of grading.
-`MailboxEditorController` turns UI actions into events on the bound answer Var.
+In its line the task shows the mailbox small (`MailboxLists.preview`): a click on a folder switches to
+it, a click on the messages opens the editor in the folder shown. Preview and editor share the folder list and the message
+list (`MailboxLists`) and the folder chosen last, which the renderer holds as view state; until one is chosen they start
+in `Mailbox.openingFolder`, the first that holds messages, so a sorted mailbox does not show an empty inbox.
+`MailboxEditorController` turns UI actions into changes of the bound answer Var.
 A link hover is recorded only once the pointer or keyboard focus has rested on it
-for `HoveredOverLinkInMailEvent.checkMillis` without a click, so pointing on the way to a click is no
-check; `uncheckedLinkClicks` lists clicks whose destination was not checked in
-that mail before. Selection and unsent drafts are transient; closing discards
+for `MailLink.checkMillis` without a click, so pointing on the way to a click is no
+check; `uncheckedLinks` lists links followed while their destination was not checked in
+that mail. Selection and unsent drafts are transient; closing discards
 unsent work. Sending only records a plain-text message in the local Sent folder.
 There is no mail transport.
 
@@ -80,7 +85,7 @@ context while producing plain-text local messages.
 
 ## Verification
 
-Shared JVM/JS tests cover event replay, graders and serialization; client
+Shared JVM/JS tests cover the mailbox's changes, graders and serialization; client
 tests cover drafts, selection, action gating, hover recording and the
 fullscreen check through the shared feedback panel. Browser checks cover actual mail
 content, inert links/attachments, hostile restored HTML and persistence.

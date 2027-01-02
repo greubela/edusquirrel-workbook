@@ -19,7 +19,7 @@ import it.evadid.vm.types.BeChildRole.{BodySequence, ExpressionInSequence}
 import org.scalajs.dom
 
 import scala.scalajs.js
-import scala.scalajs.js.URIUtils.decodeURIComponent
+import it.evadid.core.util.io.Base64Text
 
 /** The block drawings match those of the replaced legacy shape renderer, recorded with the same text metrics. */
 class BlockShapeFixtureSpec extends EditorDomSuite {
@@ -72,10 +72,10 @@ class BlockShapeFixtureSpec extends EditorDomSuite {
   private def drawing(element: AppShapeElement[Double]): List[String] =
     drawn(SvgLaminarRenderer.renderElementAsSvg(logger, BlockElements.layout(element)).ref)
 
-  private val nested = pythonProgram("forward(100)\nwhile True:\n    right(90)\nif True:\n    left(45)\nelse:\n    backward(10)\n")
+  private val nested = pythonProgram("from turtle import *\nforward(100)\nwhile True:\n    right(90)\nif True:\n    left(45)\nelse:\n    backward(10)\n")
 
   test("commands draw the legacy outlines, text and colours") {
-    val forward = pythonProgram("forward(100)\n")
+    val forward = pythonProgram("from turtle import *\nforward(100)\n")
     val call = BeProgramEditing.find(forward, BeNodePath.root / BodySequence(0) / ExpressionInSequence(0)).get.asInstanceOf[BeFunctionCall]
     assertEquals(drawing(BeExpressionBlocks.program(BeProgram(call), BlockView.library, rendering)), legacy("forward-command"))
   }
@@ -104,7 +104,7 @@ class BlockShapeFixtureSpec extends EditorDomSuite {
     val chart = FlowchartGutter.of(AppLanguage.Python, "if True:\n    x = 1\nelse:\n    x = 2")
     val image = CodeMirrorFlowchartGutter.render(chart, 0.0 :: List.fill(4)(20.0)).rows(1).slices.head.image
     val host = dom.document.createElement("div")
-    host.innerHTML = decodeURIComponent(image.drop(image.indexOf(',') + 1))
+    host.innerHTML = String(Base64Text.read(image.drop(image.indexOf(',') + 1)), "UTF-8")
     assertEquals(drawn(host.firstElementChild), legacy("gutter-if-else"))
   }
 }

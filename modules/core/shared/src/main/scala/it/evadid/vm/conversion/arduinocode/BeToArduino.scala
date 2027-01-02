@@ -7,18 +7,19 @@ import it.evadid.vm.code.defining.{
 import it.evadid.core.datastructures.language.AppLanguage.{ArduinoC, HumanLanguage}
 import it.evadid.core.util.text.CodeStringBuilderMutable
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeWhile}
+import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeSequence, BeTry, BeWhile}
 import it.evadid.vm.code.errors.{BeExpressionUnparsable, BeExpressionUnsupported, BeSingleLineComment, ProgrammingConversionException}
-import it.evadid.vm.code.others.{BeReturn, BeStartProgram}
+import it.evadid.vm.code.others.{BeReturn, BeStartProgram, BeThrow}
 import it.evadid.vm.code.usage.{BeAssignMember, BeAssignVariable, BeClassReference, BeCurrentInstance, BeFunctionCall, BeMemberAccess, BeUseValue}
-import it.evadid.vm.conversion.intrinsics.{ArduinoIntrinsics, IntrinsicSpellings, OperatorIntrinsics, SystemIntrinsics, TextIntrinsics}
+import it.evadid.vm.conversion.intrinsics.{OperatorIntrinsics, SharedOperations, TextIntrinsics}
+import it.evadid.vm.conversion.writing.FormWriter
 import it.evadid.vm.conversion.cfamily.{FlooredRemainder, CountingLoops, WholeDivision}
 import it.evadid.vm.conversion.layer.LayoutStyle
 import it.evadid.vm.conversion.layer.SourceText.indent
 import it.evadid.vm.conversion.printing.{EntryFunction, ModuleLayout}
 import it.evadid.vm.conversion.writing.{PartRole, WrittenPart}
 import it.evadid.vm.diagnostics.UnsupportedReason
-import it.evadid.vm.modules.{ArduinoFunctionality, ListFunctionality, SystemFunctionality}
+import it.evadid.vm.modules.{ListFunctionality, SystemFunctionality}
 import it.evadid.vm.naming.{BeEntityName, NamingStyle, SourceNames}
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral, BeDataValueUnit, BeUseValueReference, StringLiteral}
 
@@ -154,6 +155,8 @@ private[vm] object BeToArduino {
         block(s"for (int $counter = 0; $counter < ${value(amount, scope)}; $counter = $counter + 1) {", body, scope.declaring(counter))
       case loop: BeFor => countingLoop(loop, scope)
       case _: BeForEach => noForm("for each")
+      case _: BeThrow => noForm("throw")
+      case _: BeTry => noForm("try")
       case _: BeDependency => ""
       case function: BeDefineFunction => this.function(function, scope)
       case owner: BeDefineClass =>
@@ -297,7 +300,7 @@ private[vm] object BeToArduino {
       */
     private def struct(owner: BeDefineClass): String = {
       val byName = owner.attributes.map(field => attributeName(field.signature) -> field).toMap
-      val ordered = if owner.methods.nonEmpty then None else owner.constructor match {
+      val ordered = if owner.methods.nonEmpty || owner.superclass.nonEmpty then None else owner.constructor match {
         case None => Some(owner.attributes)
         case Some(constructor) =>
           val inputs = constructor.signature.inputs
@@ -355,16 +358,8 @@ private[vm] object BeToArduino {
 
     private def call(call: BeFunctionCall, scope: Scope): String = call.signature.intrinsic match {
       case Some(intrinsic) if SystemFunctionality.intrinsics(intrinsic) => print(call, scope)
-      case Some(intrinsic) if TextIntrinsics.intrinsics(intrinsic) => textOperation(call, scope)
-      case _ if ListFunctionality.isListOperation(call.signature) => listOperation(call, scope)
-      case Some(BeIntrinsic.Arduino) if ArduinoIntrinsics.constant(ArduinoC, call.signature).nonEmpty => ArduinoIntrinsics.constant(ArduinoC, call.signature).mkString
-      case Some(BeIntrinsic.Arduino) =>
-        val spelled = ArduinoFunctionality.operation(call.signature).get
-        s"${spelled.arduino.mkString(".")}(${call.arguments.map(value(_, scope)).mkString(", ")})"
-      case Some(BeIntrinsic.RandomInteger) => s"random(${value(call.arguments.head, scope)}, ${operandOf("+", 0, call.arguments(1), scope)} + 1)"
-      case Some(intrinsic) if builtins(intrinsic) => builtin(intrinsic, call.signature.universalName, call.arguments, scope)
+      case Some(intrinsic) => operation(intrinsic, call, scope)
       case _ if call.isOperator => operator(call, scope)
-      case Some(_) => noForm(call.signature.universalName)
       case None => call.signature.kind match {
         case BeFunctionKind.Function(_) => s"${functionName(call.signature)}(${call.arguments.map(value(_, scope)).mkString(", ")})"
         case BeFunctionKind.Constructor(_) => noForm("a struct constructed outside a declaration")
@@ -372,11 +367,11 @@ private[vm] object BeToArduino {
       }
     }
 
-    /** `Serial.println`, `Serial.print`, as the intrinsic table spells console output; several values joined into one
+    /** `Serial.println`, `Serial.print`; several values joined into one
       * text, as Java joins them. Arduino C has no error stream.
       */
     private def print(call: BeFunctionCall, scope: Scope): String = {
-      val printer = IntrinsicSpellings.spelling(ArduinoC, Seq(SystemIntrinsics.sharedName(call.signature.intrinsic.get)), 1)
+      val printer = SharedOperations.of(call).flatMap(_.written(ArduinoC)).flatMap(_.path)
         .fold(noForm("printing to the error stream"))(_.mkString("."))
       call.arguments match {
         case Seq() => s"$printer()"
@@ -393,32 +388,10 @@ private[vm] object BeToArduino {
       }
     }
 
-    private def textOperation(call: BeFunctionCall, scope: Scope): String = {
-      val receiver = operand(call.arguments.head, scope)
-      val intrinsic = call.signature.intrinsic.get
-      // The methods Arduino's String has, from the table the binder reads ([[IntrinsicSpellings.methodName]]).
-      IntrinsicSpellings.methodName(ArduinoC, intrinsic, call.arguments.size - 1).map(name =>
-        s"$receiver.$name(${TextIntrinsics.writtenArguments(call).map(value(_, scope)).mkString(", ")})").getOrElse(intrinsic match {
-        case BeIntrinsic.TextLetter => s"String($receiver.charAt(${value(call.arguments(1), scope)}))"
-        // Arduino's String changes itself in place for these.
-        case other => noForm(other.toString)
-      })
-    }
-
-    private def listOperation(call: BeFunctionCall, scope: Scope): String = {
-      def list = operand(call.receiver.get, scope)
-
-      (call.signature.intrinsic.get, call.arguments) match {
-        case (BeIntrinsic.ListGet, Seq(position)) => s"$list[${value(position, scope)}]"
-        case (BeIntrinsic.ListSet, Seq(position, assigned)) => s"$list[${value(position, scope)}] = ${value(assigned, scope)}"
-        case _ => noForm("this list operation")
-      }
-    }
-
-    private val builtins: Set[BeIntrinsic] = Set(BeIntrinsic.ToInteger, BeIntrinsic.ToNumber, BeIntrinsic.ToText, BeIntrinsic.ToBoolean,
-      BeIntrinsic.Absolute, BeIntrinsic.Maximum, BeIntrinsic.Minimum, BeIntrinsic.SquareRoot)
-
-    private def builtin(intrinsic: BeIntrinsic, name: String, arguments: Seq[BeExpression], scope: Scope): String = (intrinsic, arguments) match {
+    /** A call of a shared built-in or library function: the form its operation has in Arduino C ([[SharedOperations]]), but
+      * for casts, which the argument's type tells from a text's conversion.
+      */
+    private def operation(intrinsic: BeIntrinsic, call: BeFunctionCall, scope: Scope): String = (intrinsic, call.arguments) match {
       // C's division of two `int`s truncates as `int(a / b)` does.
       case (BeIntrinsic.ToInteger, Seq(quotient: BeFunctionCall)) if quotient.operatorSymbol.contains("/") &&
         quotient.arguments.forall(_.staticInformationExpression.staticType == BeDataType.Int) =>
@@ -426,10 +399,16 @@ private[vm] object BeToArduino {
       case (BeIntrinsic.ToInteger, Seq(argument)) if !isText(argument) => s"(int) ${operand(argument, scope)}"
       case (BeIntrinsic.ToNumber, Seq(argument)) if !isText(argument) => s"(double) ${operand(argument, scope)}"
       case (BeIntrinsic.ToBoolean, Seq(argument)) if !isText(argument) => s"(bool) ${operand(argument, scope)}"
-      // Every other built-in as the intrinsic table spells its shared name.
-      case _ => IntrinsicSpellings.spelling(ArduinoC, Seq(name), arguments.size)
-        .fold(noForm(intrinsic.toString))(path => s"${path.mkString(".")}(${arguments.map(value(_, scope)).mkString(", ")})")
+      case _ => SharedOperations.of(call).flatMap(_.written(ArduinoC)).flatMap(forms(_, (call.receiver.toSeq ++ TextIntrinsics.writtenArguments(call)).map(operand =>
+        new FormWriter.Written(value(operand, scope), this.operand(operand, scope), operandOf(_, _, operand, scope)))))
+        .getOrElse(noForm(intrinsic match {
+          case BeIntrinsic.Turtle | BeIntrinsic.Robot | BeIntrinsic.FetchText | BeIntrinsic.ReadLine => call.signature.universalName
+          case _ if ListFunctionality.isListOperation(call.signature) => "this list operation"
+          case _ => intrinsic.toString
+        }))
     }
+
+    private val forms: FormWriter = new FormWriter(PartialFunction.empty)
 
     private def operator(call: BeFunctionCall, scope: Scope): String = {
       val symbol = call.signature.universalName
@@ -454,23 +433,18 @@ private[vm] object BeToArduino {
           case BeUseValue(BeDataValueUnit(), _) => true
           case _ => false
         } => noForm("None")
-        case ("//", _) => noForm("//")
         case ("%", Seq(_, _)) if whole => FlooredRemainder.written(arguments.head, arguments(1))
         case ("%" | "fmod", _) if !whole => noForm("the remainder of decimals")
-        case ("fmod", Seq(_, _)) => s"${arguments.head} % ${arguments(1)}"
         case ("/", Seq(_, _)) if values.exists(_.staticInformationExpression.staticType == BeDataType.Numeric) => arguments.mkString(" / ")
         case ("/", Seq(dividend, divisor)) =>
           WholeDivision.write(dividend -> arguments.head, divisor -> arguments(1), operand(_, scope))
-        case ("**", Seq(_, _)) => noForm("**")
         case ("*", _) if values.exists(isText) => noForm("a repeated text")
         // C would add a number to a text literal's address: the literal is made a String first.
         case ("+", Seq(left, right)) if isText(left) || isText(right) => (left, right) match {
           case (BeUseValue(BeDataValueLiteral(raw), _), _) if StringLiteral.isQuoted(raw) => s"String(${arguments.head}) + ${arguments(1)}"
           case _ => arguments.mkString(" + ")
         }
-        case _ =>
-          val written = OperatorIntrinsics.javaOperator(symbol)
-          if arguments.size == 1 then s"$written${arguments.head}" else arguments.mkString(s" $written ")
+        case _ => SharedOperations.of(call).flatMap(_.written(ArduinoC)).flatMap(forms(_, arguments.map(FormWriter.Written(_)))).getOrElse(noForm(symbol))
       }
     }
   }

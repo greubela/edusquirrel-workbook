@@ -99,18 +99,18 @@ object EmbroideryTargets {
   val nestedExample: String =
     """def square(length):
       |    for edge in range(4):
-      |        forward(length)
-      |        turn(90)
+      |        turtle.forward(length)
+      |        turtle.right(90)
       |
       |def triangle(length):
       |    for edge in range(3):
-      |        forward(length)
-      |        turn(120)
+      |        turtle.forward(length)
+      |        turtle.right(120)
       |
       |for i in range(11):
-      |    penup()
-      |    goto(i * 50, 0)
-      |    pendown()
+      |    turtle.penup()
+      |    turtle.goto(i * 50, 0)
+      |    turtle.pendown()
       |    if i % 3 == 0:
       |        triangle(25)
       |    else:
@@ -156,20 +156,20 @@ object EmbroideryTargets {
   }
 
   val conditionExample: String =
-    """def square(length):
+    """def square(length: int):
       |    for edge in range(4):
-      |        forward(length)
-      |        turn(90)
+      |        turtle.forward(length)
+      |        turtle.right(90)
       |
-      |def triangle(length):
+      |def triangle(length: int):
       |    for edge in range(3):
-      |        forward(length)
-      |        turn(120)
+      |        turtle.forward(length)
+      |        turtle.right(120)
       |
       |for i in range(1, 7):
-      |    penup()
-      |    goto((i - 1) * 80, 0)
-      |    pendown()
+      |    turtle.penup()
+      |    turtle.goto((i - 1) * 80, 0)
+      |    turtle.pendown()
       |    if i % 2 == 0:
       |        triangle(40)
       |    else:
@@ -177,14 +177,14 @@ object EmbroideryTargets {
       |""".stripMargin
 
   /** A square, drawn with a loop. */
-  val squareExample: String = "for edge in range(4):\n    forward(100)\n    turn(90)\n"
+  val squareExample: String = "for edge in range(4):\n    turtle.forward(100)\n    turtle.right(90)\n"
 
   /** A first recursion, with one call of itself; it is none of the curves the chapter's later exercises show. */
   val spiralExample: String =
     """def spiral(length):
       |    if length > 0:
-      |        forward(length)
-      |        turn(90)
+      |        turtle.forward(length)
+      |        turtle.right(90)
       |        spiral(length - 10)
       |
       |spiral(100)

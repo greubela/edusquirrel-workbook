@@ -1,10 +1,10 @@
 package it.evadid.vm.modules
 
 import it.evadid.core.datastructures.language.AppLanguage.{English, German, HumanLanguage}
-import it.evadid.vm.code.defining.{BeDefineClass, BeDefineVariable, BeFunctionKind, BeFunctionSignature, BeIntrinsic, BeReference}
+import it.evadid.vm.code.defining.{BeDefineClass, BeFunctionKind, BeFunctionSignature, BeIntrinsic, BeReference}
+import it.evadid.vm.conversion.dependencies.{LibraryDeclarations, LibraryTexts}
 import it.evadid.vm.execution.robot.Heading
 import it.evadid.vm.naming.{BeEntityName, NamingStyle}
-import it.evadid.vm.types.BeDataType
 
 /** The robot library ([[BeModules.Robot]]): every operation in one table ([[operations]]), from which the library class
   * programs call ([[library]]), the spellings ([[it.evadid.vm.conversion.intrinsics.RobotIntrinsics]]), the recorded
@@ -43,10 +43,8 @@ object RobotFunctionality {
     /** The canonical name, as recorded commands and the interpreter know it: `turn_left`. */
     def canonical: String = name.universalInterpretation()
 
-    def result: Option[BeDataType] = kind match {
-      case Kind.Asks(_) => Some(BeDataType.Boolean)
-      case Kind.Does(_) => None
-    }
+    /** Whether the operation answers rather than does something. */
+    def asks: Boolean = kind.isInstanceOf[Kind.Asks]
 
     /** The name a program of `language` writes in `style`. */
     def spelled(language: HumanLanguage, style: NamingStyle): String = name.getNameIn(language, style)
@@ -55,7 +53,7 @@ object RobotFunctionality {
     def snapSelector: String = "robot" + spelled(English, NamingStyle.CamelCase).capitalize
 
     /** The label of the operation's Snap block in `language`: `turn left`, a question for a query (`is wall?`). */
-    def snapSpec(language: HumanLanguage): String = spelled(language, NamingStyle.SnakeCase).replace("_", " ") + result.fold("")(_ => "?")
+    def snapSpec(language: HumanLanguage): String = spelled(language, NamingStyle.SnakeCase).replace("_", " ") + (if asks then "?" else "")
 
     /** Every spelling a program may write, in any of the languages and styles. */
     def spellings: Seq[String] = Seq(English, German).flatMap(language =>
@@ -96,15 +94,15 @@ object RobotFunctionality {
   def operation(definition: BeFunctionSignature): Option[Operation] =
     Option.when(definition.intrinsic.contains(BeIntrinsic.Robot))(definition.universalName).flatMap(byCanonical.get)
 
-  lazy val library: BeDefineClass = {
-    val name = BeEntityName.fromLiteral(moduleName)
-    BeDefineClass(name, methods = operations.map(operation => BeFunctionSignature(
-      BeFunctionKind.StaticMethod(BeReference.OfClass(name), operation.name), Nil,
-      operation.result.map(BeDefineVariable(BeEntityName.fromLiteral("result"), _)), Some(BeIntrinsic.Robot)).defined()).toList)
-  }
+  private val owner: BeEntityName = BeEntityName.fromLiteral(moduleName)
 
-  /** The library's method for `operation`; every operation has one, by construction of [[library]]. */
-  def method(operation: Operation): BeFunctionSignature = library.methods.map(_.signature).find(_.universalName == operation.canonical).get
+  private val file: LibraryDeclarations = LibraryDeclarations(LibraryTexts.Python.robot, Some(moduleName))
+
+  lazy val library: BeDefineClass = BeDefineClass(owner, methods = operations.map(method(_).defined()).toList)
+
+  /** The library's method for `operation`, which its file declares. */
+  def method(operation: Operation): BeFunctionSignature = file.signatures(operation.spelled(English, NamingStyle.SnakeCase),
+    BeFunctionKind.StaticMethod(BeReference.OfClass(owner), operation.name), BeIntrinsic.Robot).head
 }
 
 /** One recorded call of a robot operation: its canonical name and, for a query, what it answered. */

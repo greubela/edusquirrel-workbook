@@ -36,9 +36,10 @@ import it.evadid.workbook.interactions.network.NetworkTrainingInteraction
 import it.evadid.workbook.interactions.table.AnswerTableInteraction
 import it.evadid.workbook.interactions.flowChain.FlowChainInteraction
 import it.evadid.workbook.interactions.predictRun.PredictRunInteraction
+import it.evadid.workbook.interactions.clustering.PointGroupsInteraction
 import it.evadid.workbook.interactions.imageMarks.ImageMarksInteraction
 import it.evadid.workbook.interactions.plot.CoordinatePlotInteraction
-import it.evadid.workbook.interactions.pixel.BinaryPixelInteraction
+import it.evadid.workbook.interactions.pixel.{BinaryPixelInteraction, PixelGuessingInteraction}
 import it.evadid.workbook.interactions.blockchain.SquareMiddleHashInteraction
 import it.evadid.workbook.interactions.blockchain.Sha256Interaction
 import it.evadid.workbook.interactions.blockchain.BlockchainInteraction
@@ -139,8 +140,10 @@ object WorkbookElementFactory {
     ElementType("AnswerTableInteraction", AnswerTableInteraction.factory),
     ElementType("FlowChainInteraction", FlowChainInteraction.factory),
     ElementType("ImageMarksInteraction", ImageMarksInteraction.factory),
+    ElementType("PointGroupsInteraction", PointGroupsInteraction.factory),
     ElementType("CoordinatePlotInteraction", CoordinatePlotInteraction.factory),
     ElementType("BinaryPixelInteraction", BinaryPixelInteraction.factory),
+    ElementType("PixelGuessingInteraction", PixelGuessingInteraction.factory),
     ElementType("SquareMiddleHashInteraction", SquareMiddleHashInteraction.factory),
     ElementType("Sha256Interaction", Sha256Interaction.factory),
     ElementType("BlockchainInteraction", BlockchainInteraction.factory),

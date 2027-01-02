@@ -10,7 +10,7 @@ import it.evadid.vm.code.errors.ProgrammingConversionException
 
 class ProgrammingLanguageConversionSpec extends FunSuite {
   test("language routing chooses the requested representation rather than always Snap") {
-    val python = ProgrammingState.fromRaw("forward(12)\nright(90)\n", Python)
+    val python = ProgrammingState.fromRaw("from turtle import *\n\nforward(12)\nright(90)\n", Python)
     val sources = List[ProgrammingState](python, python.toJavaState, python.toSnapStructured)
     sources.foreach { source =>
       assertEquals(ProgrammingStateConverter.convertToLanguage(source, Python).toOption.get, source.toPythonState)
@@ -29,18 +29,18 @@ class ProgrammingLanguageConversionSpec extends FunSuite {
   }
   test("raw text becomes an explicit state of its language") {
     assert(ProgrammingState.fromRaw("forward(1);", Java).isInstanceOf[ProgrammingStateTextBased])
-    assert(ProgrammingState.fromRaw("forward(1)", Python).isInstanceOf[ProgrammingStateTextBased])
+    assert(ProgrammingState.fromRaw("from turtle import *\n\nforward(1)", Python).isInstanceOf[ProgrammingStateTextBased])
     assertEquals(ProgrammingState.fromRaw(ProgrammingStateSnapStructured.mini.toSnapXml, SnapLanguage), ProgrammingStateSnapStructured.mini)
     assertEquals(ProgrammingState.fromRaw(" \n", SnapLanguage), ProgrammingStateSnapStructured.empty)
     intercept[ProgrammingConversionException](ProgrammingState.fromRaw("unfinished project", SnapLanguage))
     Seq(Lisp, SQL, EvaLanguage).foreach(language => intercept[IllegalArgumentException](ProgrammingState.fromRaw("(forward 1)", language)))
   }
   test("semantic expression tasks open in the block editor and convert to Snap") {
-    val source = ProgrammingState.fromRaw("forward(12)", Python).toBeExpression
+    val source = ProgrammingState.fromRaw("from turtle import *\n\nforward(12)", Python).toBeExpression
     assertEquals(source.associatedLanguage, EvaLanguage)
     assert(ProgrammingStateConverter.convertToLanguage(source, SnapLanguage).toOption.get.isInstanceOf[ProgrammingStateSnapStructured])
   }
   test("unsupported language conversion is explicit") {
-    assert(ProgrammingStateConverter.convertToLanguage(ProgrammingState.fromRaw("forward(12)", Python), SQL).toOption.isEmpty)
+    assert(ProgrammingStateConverter.convertToLanguage(ProgrammingState.fromRaw("from turtle import *\n\nforward(12)", Python), SQL).toOption.isEmpty)
   }
 }

@@ -278,7 +278,8 @@ class SnapReadingSpec extends FunSuite {
     val python = printed(parse(xml))
     assertContainsAll(python, "turtle.right(90)", "turtle.left(15)", "turtle.goto(1, 2)")
     val reXml = appliedXml(snapOf(
-      """right(90)
+      """from turtle import *
+        |right(90)
         |left(15)
         |goto(1, 2)
         |penup()

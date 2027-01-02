@@ -1,8 +1,9 @@
 package it.evadid.vm.state.snap
 
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeWhile}
+import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeIfElse, BeRepeatNr, BeTry, BeWhile}
 import it.evadid.vm.code.defining.{BeDefineVariable, BeIntrinsic}
+import it.evadid.vm.code.others.BeThrow
 import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
 import it.evadid.vm.execution.turtle.TurtleOperations
 import it.evadid.vm.types.BeUseValueReference
@@ -39,7 +40,7 @@ object SnapPalette {
     */
   def categoryOf(expression: BeExpression): BlockCategory = expression match {
     case _: BeForEach => BlockCategory.Lists
-    case _: BeIfElse | _: BeWhile | _: BeRepeatNr | _: BeFor => BlockCategory.Control
+    case _: BeIfElse | _: BeWhile | _: BeRepeatNr | _: BeFor | _: BeTry | _: BeThrow => BlockCategory.Control
     case _: BeAssignVariable | _: BeDefineVariable | BeUseValue(_: BeUseValueReference, _) => BlockCategory.Variables
     case call: BeFunctionCall => call.signature.intrinsic.fold(BlockCategory.Other)(intrinsicCategory(call, _))
     case _ => BlockCategory.Other
@@ -66,7 +67,7 @@ object SnapPalette {
       case Print | PrintErr | PrintInline | PrintInlineErr => BlockCategory.Looks
       case FetchText => BlockCategory.Sensing
       case ListIndexOf | ListRemoveAt | ListInsert | ListOf | ListFilled | ListTable | ListGet | ListSet | ListAppend | ListLength |
-           ListContains | ListFrom => BlockCategory.Lists
+           ListContains | ListFrom | TextCharacters => BlockCategory.Lists
       case SetOf | SetAdd | SetRemove | SetContains | SetSize | SetFrom | SetUnion | SetIntersection | SetDifference |
            SetAddAll | SetRetainAll | SetRemoveAll | SetContainsAll => BlockCategory.Lists
       case DictOf | DictGet | DictGetOrDefault | DictPut | DictContainsKey | DictRemove | DictSize | DictKeys | DictValues |

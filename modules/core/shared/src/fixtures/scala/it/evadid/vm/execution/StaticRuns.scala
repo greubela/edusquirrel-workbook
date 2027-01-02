@@ -8,7 +8,7 @@ import it.evadid.vm.state.ProgrammingStateBeExpression
 
 /** Runs of the static interpreter ([[BeProgramInterpreter.run]]) for specs of the interpreter and of what programs do.
   * Product code runs programs only through a request to an engine
-  * ([[it.evadid.workbook.abstractions.ExecutionContextInformation.run]]).
+  * ([[it.evadid.workbook.interactions.programming.forms.ProgramForms.run]]).
   */
 object StaticRuns {
 
@@ -18,7 +18,7 @@ object StaticRuns {
 
     /** The run from `entry` within `limits`. */
     def staticRun(entry: ProgramEntry = ProgramEntry.start, limits: ExecutionLimits = ExecutionLimits()): ProgramExecution =
-      BeProgramInterpreter.run(state.expression, entry, limits)
+      BeProgramInterpreter.run(RunnableProgram.of(state, entry).expression.fold(reason => throw IllegalArgumentException(reason), _.expression), entry, limits)
 
     /** The turtle commands of the startup run, with the program's command sites. */
     def startupTurtleRun: TurtleCommandExecutionInfo[Double] = staticTurtleRun(state.expression)

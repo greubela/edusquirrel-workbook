@@ -1,0 +1,40 @@
+/* GraphPane: boxes placed by a graph layout and the arrows between them, in the current text colour. */
+.graph-pane {
+    position: relative;
+}
+
+.graph-pane__lines {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 1px;
+    overflow: visible;
+    pointer-events: none;
+}
+
+.graph-pane__box {
+    position: absolute;
+    width: max-content;
+}
+
+.graph-line__course,
+.graph-line__head {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: var(--plot-stroke-width);
+}
+
+.graph-line__course--dashed {
+    stroke-dasharray: 6 4;
+}
+
+.graph-line__head--filled {
+    fill: currentColor;
+    stroke: none;
+}
+
+.graph-line text {
+    fill: currentColor;
+    dominant-baseline: middle;
+}

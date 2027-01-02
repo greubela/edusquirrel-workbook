@@ -9,6 +9,7 @@ import it.evadid.vm.code.defining.BeIntrinsic.*
 import it.evadid.vm.code.usage.BeFunctionCall
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.layer.Messages
+import it.evadid.vm.modules.ErrorFunctionality
 import scala.util.Try
 import upickle.default.ReadWriter
 import upickle.implicits.key
@@ -19,6 +20,7 @@ enum IntrinsicThemeId derives ReadWriter {
   @key("sets") case Sets
   @key("dictionaries") case Dictionaries
   @key("text") case Text
+  @key("errors") case Errors
   @key("math") case Math
   @key("conversions") case Conversions
   @key("turtle") case Turtle
@@ -47,6 +49,7 @@ private[conversion] object IntrinsicMeanings {
       case TextTrim => at(T.Text, "TextTrim")
       case TextContains => at(T.Text, "TextContains")
       case TextSplit => at(T.Text, "TextSplit")
+      case TextCharacters => at(T.Text, "TextCharacters")
       case TextSlice => at(T.Text, "TextSlice")
       case TextCode => at(T.Text, "TextCode")
       case TextFromCode => at(T.Text, "TextFromCode")
@@ -99,7 +102,9 @@ private[conversion] object IntrinsicMeanings {
       case DictSize => at(T.Dictionaries, "DictSize")
       case DictKeys => at(T.Dictionaries, "DictKeys")
       case DictValues => at(T.Dictionaries, "DictValues")
+      case BeIntrinsic.Error => at(T.Errors, "Error")
       case Turtle => at(T.Turtle, "Turtle")
+      case TurtleDone => (T.Turtle, Messages("Intrinsic-TurtleCommand", Messages.code("done")))
       case Robot => at(T.Robot, "Robot")
       case Print => at(T.System, "Print")
       case PrintErr => at(T.System, "PrintErr")
@@ -122,6 +127,7 @@ private[conversion] object IntrinsicMeanings {
       case ListFilled => call.arguments.headOption.flatMap(length => Try(
           ProgrammingStateConverter.fragment(length, language)).toOption.flatten).filter(_.nonEmpty)
         .fold(meaning)(length => Messages("Intrinsic-ListFilledOf", Messages.code(length)))
+      case BeIntrinsic.Error if ErrorFunctionality.made(call).isEmpty => Messages("Intrinsic-ErrorMessage")
       case _ => meaning
     }
     IntrinsicUse(intrinsic, theme, detailed)

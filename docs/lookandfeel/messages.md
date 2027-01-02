@@ -10,7 +10,7 @@ The model behind these rules (diagnostics, consequences, severities, translation
 | **Text** (underline + gutter sign) | Diagnostics of the shown state: Error red, Warning yellow, Info neutral; silent warnings only while the setting enables them, else invisible. After a short pause while typing ([latest results](../project/latest-results-while-typing.md#ux)). | Consequences of actions not taken |
 | **Action** (tab, Run, green flag, commit/normalize button) | Its `Consequence`: disabled with the errors when blocked, warning icon with the changes, nothing when unchanged. Tooltip and accessible description carry the same list. | Diagnostics unrelated to the action |
 | **Dialog** | Questions before an action that rewrites the answer (language dialog, pseudo answer, import): the same `Consequence` as the action shows. | Ongoing state of the code |
-| **Notices row** (toolbar) | Only the outcome of an action the student just took: a failed switch, or a switch/normalize that changed code. Dismissible; gone when the answer changes. | Diagnostics, questions already shown as dialog |
+| **Notices row** (toolbar) | Only the outcome of an action the student just took: a failed switch or download, or a switch/normalize that changed code. Dismissible; gone when the answer changes. | Diagnostics, questions already shown as dialog |
 | **Result views** (console, preview, debugger) | `LatestResult.Outdated(reason)` with the first error. | Their own copy of a message |
 
 Consequences per action:
@@ -23,6 +23,8 @@ Consequences per action:
 - **Switch to L**: errors → blocked; else what reading *and writing L* change. Writing changes appear only here, not
   in the gutter. The notices row after the switch tells the switch's result the same way
   (`ProgrammingStateConverter.consequence(source, result)`), so it lists what the tab listed.
+- **Download in L**: as switching to L; in the program's own language blocked by its syntax errors only, else
+  what normalizing changes; valid code that has no shared form is saved as written.
 - **Normalize**: the `Normalization` changes. Like every action that changes code, the button carries the warning sign
   with its change list.
 
@@ -48,7 +50,7 @@ Main.draw(int), Zeile 4: n++ – wird zu n = n + 1.
 
 ## Notices row after an action
 
-(D4) A switch or normalization that changed code, and a failed switch, show one line in the notices row, expandable with a
+(D4) A switch or normalization that changed code, and a failed switch or download, show one line in the notices row, expandable with a
 native `<details>` (keyboard and screen reader for free), in the same list format as the tab tooltip before the switch:
 
 ```
@@ -56,9 +58,10 @@ native `<details>` (keyboard and screen reader for free), in the same list forma
   • Main.draw(int), Zeile 4: n++ – wird zu n = n + 1.
   • Main, Zeile 2: private – geht verloren: Python kennt keine Sichtbarkeit.
 ⛔ Wechsel nach Python nicht möglich – Zeile 7: while-else wird nicht unterstützt.         ×
+⛔ Herunterladen nicht möglich: Das Programm hat keine Java-Klasse zum Exportieren.        ×
 ```
 
-- A failure is always expanded; its place is also underlined in the code.
+- A failure is always expanded; a failed switch's place is also underlined in the code.
 - Normalizing gets the same row ("Normalisiert – Änderungen: n", `EvaEditor-Normalized`); the commit button tells Eva
   through `EvaEditorContext.normalized`.
 - Line numbers refer to the text *before* the action, which the row makes clear by quoting the code.

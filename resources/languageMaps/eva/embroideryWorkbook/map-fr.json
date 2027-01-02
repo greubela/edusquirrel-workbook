@@ -90,7 +90,6 @@
   "stitchSectionTitle": "Broder avec TurtleStitch",
   "stitchTatamiTitle": "Des points dans un programme",
   "stitchIntro": {"html": "Jusqu'ici, la tortue a dessiné des lignes. En broderie, elles deviennent des points : TurtleStitch a ses propres instructions pour cela, comme le point droit, le point de croix ou le point tatami. Télécharge ces programmes et exécute-les dans TurtleStitch."},
-  "confirmTaskDone": "Tâche terminée.",
   "workbookTitle": "Apprendre à programmer avec la machine à broder",
   "sec0Title": "Section 0 : Aperçu",
   "sec0Ex1Title": "Objectif de l'atelier",

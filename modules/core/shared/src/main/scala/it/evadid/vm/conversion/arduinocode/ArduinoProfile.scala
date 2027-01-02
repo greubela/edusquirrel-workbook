@@ -8,7 +8,7 @@ import it.evadid.vm.conversion.{LanguageMark, ProgramView, LanguageProfile, Prog
 import it.evadid.vm.conversion.binding.WrittenForms
 import it.evadid.vm.conversion.writing.LanguageWriter
 import it.evadid.vm.code.defining.BeDependency
-import it.evadid.vm.conversion.layer.{PipelineResult, SyncPipeline}
+import it.evadid.vm.conversion.layer.{BehaviorDifference, PipelineResult, SyncPipeline}
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression}
 
 /** Arduino C's answers to the [[LanguageProfile]]: a sketch of module code, its top-level statements as written. */
@@ -22,7 +22,8 @@ object ArduinoProfile extends ReadLanguageProfile {
   /** Sketches have no control flow reading yet ([[ArduinoParsedReading]]). */
   override def charted: Boolean = false
 
-  override def download(title: String): Option[ProgrammingProjectFormat] = Some(ProgrammingProjectFormat.source(SourceKind.ArduinoSketch))
+  override def download: Option[(ProgrammingState, String) => ProgrammingProjectFormat] =
+    Some((_, _) => ProgrammingProjectFormat.source(SourceKind.ArduinoSketch))
 
   override private[conversion] def stateReading(typed: String, dependencies: Set[BeDependency]): PipelineResult[ProgrammingState] =
     ProgrammingStateConverter.textState(typed, language, dependencies)
@@ -41,9 +42,15 @@ object ArduinoProfile extends ReadLanguageProfile {
     override def construction(className: String, arguments: Seq[String]): String = s"$className(${arguments.mkString(", ")})"
 
     override def forEachHead(variable: String, collection: String): String = s"for (... $variable : $collection)"
+
+    override def handlerHead(caught: String): String = s"catch ($caught ...)"
   }
 
   override private[conversion] def writtenForms: WrittenForms = ArduinoWrittenForms
+
+  override private[conversion] val variablesHideFunctions: Boolean = true
+
+  override private[conversion] val positionFromEnd: Option[BehaviorDifference] = None
 
   override private[conversion] def arranged(statements: List[BeExpression]): List[BeExpression] = statements
 }

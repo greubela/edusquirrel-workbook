@@ -22,7 +22,7 @@ Every run also records what it called, as a `ProgramEntry`.
 
 - **`ProgramEntry`**: where a run starts. `Startup(main: Option[StructurePath])` runs the program from its start, at
   main method `main`. `Call(function: FunctionReference, arguments: Seq[ProgramValue])` calls a function after the
-  startup code. `ProgramEntry.start` is `Startup()`, the program's default main.
+  program's definitions; the startup code does not run. `ProgramEntry.start` is `Startup()`, the program's default main.
 - **`FunctionReference`**: a function by name. The interpreter looks it up by its universal name, overloaded by
   arity. It is stored as a plain string.
 - **`ProgramValue`**: one value type for arguments, `Bool | Integer | Number | NumberList`. The interpreter gets
@@ -36,7 +36,8 @@ Every run also records what it called, as a `ProgramEntry`.
   (`ExecutionLimits.unitTest`). A step is an executed line, when counted as when recorded.
 - **`ProgramRunRequest(entry, limits, recording, recordCalls, engine, observe, …)`**: what a run asks for, the engine
   included. `recording` is `Log` (a console run), `Steps` (the debugger's) or `End` (the live mode's: the variables the
-  run ends with, as one last step). `randomSeed` makes Python's `random` give the same numbers in every run. `resolved(state)` names the main method the run starts at (`RunnableProgram.request`), so equal runs have
+  run ends with, as one last step). `randomSeed` makes random numbers the same in every run of an engine; the interpreter draws the
+  same ones also without it (`RandomNumbers`), so that previews keep still, but not the ones Python draws from that seed. `resolved(state)` names the main method the run starts at (`RunnableProgram.request`), so equal runs have
   equal requests and share one annotation record. `observe` asks for `RunObservations`, which only the interpreter
   collects.
 - **`ProgramEngine`**: `Static`, `Pyodide`, or `PyodideOrStatic` (Pyodide where it can run the request, else static,
@@ -90,10 +91,21 @@ it runs (the requested one, else the first the program does not call itself). It
 - `python`: the console's files. A program of Python modules only runs as written
   (`RunnableProgram.runsAsWritten`), each module a file in the run order of `mergeModules`
   (`ProgrammingStateConverter.runOrder`: modules that only define first, the others in program order) and the main's
-  call after the last; any other program is the one file its BeExpression prints. It is refused for a `Call` and for
+  call after the last; any other program is the one file its BeExpression prints. It is refused for
   unreadable Python;
+- `pythonCall`: for a `Call`, the function by the name that Python calls it (`Zeichnung.koch`, an overload's `koch_2`)
+  and its values;
 - `testModule(shared)`: the files the unit-test harness runs, as written as the console's or printed with its
   functions at module level ([`UnitTestModule`](../../modules/core/shared/src/main/scala/it/evadid/vm/conversion/UnitTestModule.scala));
+- for a `Call`, `expression` and `python` hold only the program's definitions
+  ([`CallDefinitions`](../../modules/core/shared/src/main/scala/it/evadid/vm/conversion/CallDefinitions.scala)), as
+  `DefinitionOrder` tells them from the startup's script statements: imports, functions, classes and module variables
+  whose value calls nothing (in a converted program: declared variables with their value, and a first assigned literal,
+  as `ModuleLayout` places them). These definitions do run before the call, so a declared variable's value
+  (`static int k = read()`) and a class body still draw, print or wait for input; script statements do not. A variable
+  only script statements compute is missing, and so is what is defined by it. In Python as written each statement left
+  out becomes `pass`, so that lines keep their numbers. A definition the interpreter cannot compute fails there only
+  where it is used. A call starts at a function of the module or a static method (`FunctionReference.definitionIn`);
 - `startNotes`: the warning naming the main method when the program has several.
 
 The console and the tests use separate layouts on purpose, so that a trace shows the program's own calls.
@@ -102,28 +114,30 @@ The console and the tests use separate layouts on purpose, so that a trace shows
 
 - **Static**: `ProgramRun.of(state, request)` runs the interpreter within the request's limits. The startup run at the
   default main with default limits is the one in the program's analysis (`ProgramAnalysis.run`), which the annotator
-  takes from `ExecutionContextInformation.analysis` (the client's shared `ProgramAnalyzer` cache) instead of running
+  takes from `ProgramForms.analysis` instead of running
   the program again.
 - **Pyodide**: the worker command `worker.runProgram` (`RunProgramRequest(state, run)`) prepares the program with
   `RunnableProgram` and runs it in one job (`WorkerCommands.runningProgram`) on the worker its `ProgramStop` names:
-  `Manual` (the learner's runs, the debugger) on a worker of its own (`isolatedExecution`), which Stop and the run's
+  `Manual` (the learner's runs, the debugger) on a worker of its own (`ProgramWorkers.isolated`), which Stop and the run's
   `maxSeconds` terminate; `Limits` (`ProgramRunRequest.graded`: graders' and sample solutions' runs) on the page's
   shared execution worker, which keeps Pyodide loaded and is replaced when a run exceeds `ExecutionLimits.shared`'s
   time, so a run there needs no new worker and no Pyodide start.
   It runs the program's execution Python
   ([`ExecutionRecording`](../../modules/core/shared/src/main/scala/it/evadid/vm/conversion/ExecutionRecording.scala),
-  the pipeline step `ProgrammingStateConverter.executionModule` with the pattern `execution-recording`): each call of a
-  predefined module goes to a recording stub, generated from `TurtleOperations`, `ArduinoFunctionality.operations` and
-  `RobotFunctionality.operations`, which reports it to the runtime's `_eva_record`. The Arduino and robot stubs are the
-  classes `Arduino` and `Robot` every prelude binds; an
+  the pipeline step `ProgrammingStateConverter.executionModule` with the pattern `execution-recording`): the modules
+  `turtle`, `arduino` and `robot` a program imports are recording stubs, generated from `TurtleOperations`, `ArduinoFunctionality.operations` and
+  `RobotFunctionality.operations`, which report each call to the runtime's `_eva_record`. Any other library a program uses and takes along
+  (`web`, `workbook_helper`) is its file. The prelude makes these modules, and the run puts back what stood in their
+  place when it ends. An
   Arduino read answers its pin's next value from the run's `ModuleInputs` (`_eva_inputs`), as the interpreter does, and
   `millis` the delays so far. A robot call applies the world's rules through the JavaScript module `_eva_robot` the
-  worker registers (`RobotBridge`), starting from the run's world ([robot workbook](workbooks/robot.md)). A converted program's calls are written as calls of the stubs (`_eva_turtle.forward(100)`); Python
-  as written keeps its text, as rewriting call sites cannot follow aliases (`from turtle import *`), and its prelude
-  binds the stubs as the module `turtle` and as globals. The prelude runs apart, so the program keeps its line
-  numbers.
+  worker registers (`RobotBridge`), starting from the run's world ([robot workbook](workbooks/robot.md)).
+  The turtle's queries (`xcor`, `ycor`) answer from the position the stubs keep, moved by each call as
+  `TurtlePathBuilder` moves the interpreter's turtle. Every program keeps its text, Python as written and the
+  module a converted program is: it reaches a library by its own import, in whatever form (`from turtle import *`). The
+  prelude runs apart, so the program keeps its line numbers.
 - **What Pyodide cannot run** is decided in one place, `ProgramTraceAnnotator.unsupported`: steps of anything but
-  Python as written (other languages' lines are not the student's), observations (`observe`), a `Call` entry and a
+  Python as written (other languages' lines are not the student's), observations (`observe`) and a
   program missing a module input (`ModuleInputs.missing`: a robot program without a world, which the static run asks
   as well). Such a request ends as `Unrunnable(reason)` without starting a worker.
 - **Fallback.** `PyodideOrStatic` runs statically when Pyodide cannot run the request or no worker is available (the
@@ -137,7 +151,7 @@ Console, debugger and unit tests run the program through one Python module,
 `PythonConsoleProgram.wrap` and the harness script only choose how it reports and what drives it. A `Run` gives the
 fresh namespace a run starts in (its prelude binds the stubs, whose calls reach `_eva_record`: each counted, then
 reported as the `ModuleCommand` the interpreter records for it), runs the files one after another in that namespace,
-each compiled under its own name, so tracebacks, steps and sites name the file, counts what the run writes, and, when the request asks
+each compiled under its own name, so tracebacks, steps and sites name the file, then the call of a run that starts at one (its values passed as kind and text, `PythonRuntime.argumentList`, as the harness passes them), counts what the run writes, and, when the request asks
 (`recordCalls`: the console's runs and the debugger's), logs each call of a function the program defines, counted
 against `maxCalls`; a unit test's run logs none. Without steps it traces only those calls (`sys.setprofile`, nearly
 free), so a console run counts no lines; a debugger's or unit test's run traces each line with one `sys.settrace` function, which counts the
@@ -157,9 +171,13 @@ before.
 `AnnotationRequest.Run(ProgramRunRequest)` is the one run request of the one format, `ProgramRunFormat`, alongside
 `OfAnswer`, `RunTest` and `SimulateFlow`. The request says what to run and by which engine; equal requests, engine
 included, share one run. The learner's own runs use the engine the user prefers
-(`ExecutionContextInformation.preferredEngine`, from the setting): `OfAnswer`, the run after a change, becomes
-`ProgramRunFormat.ownRequest`, the whole program traced for the console; Eva's Run and green flags complete their
-requests with the setting's engine (`ProgramTraceSource.engineOf`). The debugger asks for
+(`ExecutionContextInformation.preferredEngine`, from the setting) and read the exercise's inputs
+(`ProgrammingExercise.inputs`: input lines, pins, a robot's start world): `OfAnswer`, the run after a change, becomes
+the whole program traced for the console; Eva's Run, green flags and debugger
+complete their requests with both (`ProgramRunAnnotator.learnerRun`), the live mode adds the inputs to its own, and the previews of the answer's own run
+(`ContentView.Steps`, `StaticTurtleDrawing`) analyse it with the same inputs (`ProgramAnalysisRequest`). A robot task's
+line reads them too but runs as tests do (`ProgramRunRequest.graded`), so it shows the world its test judges. Tests, and the
+previews showing what a test judges, name inputs of their own. The debugger asks for
 `Run(ProgramRunRequest(recording = Steps, recordCalls = true, engine = Pyodide))` (`SteppedRuns`), the live mode runs
 `LiveProgram.request` ([live mode](program-analysis-and-execution.md#live-mode)). Graders judging
 what a run draws or calls ask for `ProgramRunRequest.graded` (`PyodideOrStatic`, `ProgramStop.Limits`, on the shared
@@ -174,9 +192,9 @@ Every run is a request to an engine; there is no public synchronous run. The int
 the static engine (`ProgramRun.of`, on the worker or in a `Future`, as `ProgramAnalysis.of` does); JVM specs call it
 through the test fixture `StaticRuns`. A learner's answer runs as an annotation (`ProgramRunFormat`), which graders
 read from their evidence (`ProgramRunAnnotator.read`). A program that is no answer (a sample solution, the program of a
-find-the-line exercise) runs through `ExecutionContextInformation.run(state, request)`: by default
-`ProgramRunAnnotator.result`, the same dispatch as the annotator with its parts joined; the page caches it per state
-and request (`FullInfo`, an `EvaDataCache` of 64 runs), so a preview, a grader and a hint share one run.
+find-the-line exercise) runs through `ProgramForms.run(state, request)`:
+`ProgramRunAnnotator.result`, the same dispatch as the annotator with its parts joined, cached per state
+and request (an `EvaDataCache` of 64 runs), so a preview, a grader and a hint share one run.
 
 - **Runs are not saved.** Run annotations stay in the session's `FeedbackControl`, where equal requests share them
   (`AnnotationFormat.persisted = false`); the history, IndexedDB and the server's `annotation_event` hold none. Every
@@ -259,9 +277,6 @@ them in workbook exercises needs a technical and a UI design first.
   `Circle` that an earlier file defined is now reached as `Circle.Circle` in every file. The merged module had the same
   namespace; separate namespaces per file would follow Python exactly but change what a program of several files sees.
 
-- **`Call` entries in Pyodide**: the console Python without the startup call, the function called with its
-  `ProgramValue`s as literals. Every `Call` request today also observes (data graders, the data view), which Pyodide
-  cannot, so it waits for observations in Python.
 - **Static steps**: the interpreter could record steps for Java and Snap debuggers.
 - **Observations in Python**: the shared Python runtime could collect `RunObservations` by tracing, so that `observe`
   no longer needs the static engine.
@@ -274,3 +289,5 @@ them in workbook exercises needs a technical and a UI design first.
   observations data and usage graders and hints rely on (`RunObservations`: argument lists, list operations, return
   value, call counts). The shared Python runtime could collect those observations by tracing; whether the interpreter
   then stays only for the server and the instant start needs its own design.
+- **Inputs as an editor tab**: the learner's own runs read the exercise's inputs, which only the author sets. A tab
+  "Inputs" in Eva, where learners change them for their runs, is planned; the console does not ask for input.

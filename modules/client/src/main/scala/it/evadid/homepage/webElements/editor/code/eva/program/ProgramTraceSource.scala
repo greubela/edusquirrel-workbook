@@ -2,13 +2,14 @@ package it.evadid.homepage.webElements.editor.code.eva.program
 
 import com.raquo.laminar.api.L.*
 import it.evadid.core.util.logging.Logger
-import it.evadid.vm.execution.{ProgramEngine, ProgramRunRecord, ProgramRunRequest, RunnableProgram}
+import it.evadid.vm.execution.{ProgramEngine, ProgramRunRecord, RunnableProgram}
 import it.evadid.workbook.abstractions.{InteractionFormat, StateReference, WorkbookInteractionElement}
 import it.evadid.core.datastructures.state.LatestResult
 import it.evadid.workbook.abstractions.annotation.AnnotationFormat.ProgramRunFormat
 import it.evadid.workbook.abstractions.annotation.AnnotationRequest
 import it.evadid.workbook.abstractions.feedback.FeedbackState
 import it.evadid.workbook.control.InteractionController
+import it.evadid.workbook.interactions.programming.ProgramRunAnnotator
 import it.evadid.vm.state.ProgrammingState
 
 import java.time.Instant
@@ -34,7 +35,7 @@ final case class ProgramTraceSource(runs: Seq[ProgramTraceSource.Run], runner: V
 object ProgramTraceSource {
   /** The runs by one `engine` ([[RequestedAnnotation]]): Run (`run` with [[AnnotationRequest.OfAnswer]], the whole
     * program's run traced for the console) or a main method's green flag ([[AnnotationRequest.Run]] from that main),
-    * each by `engine` ([[engineOf]]), and `stop`; `annotation` is the trace of the answer's run for the latest request,
+    * each by `engine` ([[ProgramRunAnnotator.learnerRun]]), and `stop`; `annotation` is the trace of the answer's run for the latest request,
     * `requested` when `run` was last called (an unchanged answer's completed run is not run again, so a run recorded
     * before it answered that request). `startsAtMain` is whether the answer's runs start at a main method
     * ([[RunnableProgram.startsAtMain]]), so a run without one says none was found; `latest` the
@@ -44,13 +45,6 @@ object ProgramTraceSource {
   final case class Run(engine: ProgramEngine, annotation: Signal[FeedbackState[ProgramRunRecord]],
       run: AnnotationRequest => Unit, stop: () => Unit, requested: Signal[Option[Instant]] = Val(None),
       startsAtMain: Signal[Boolean] = Val(false), latest: Signal[Option[LatestResult[StateReference, ProgramRunRecord]]] = Val(None))
-
-  /** `request` by `engine`: Run is the whole program's run traced for the console. */
-  def engineOf(engine: ProgramEngine)(request: AnnotationRequest): AnnotationRequest = request match {
-    case AnnotationRequest.OfAnswer => AnnotationRequest.Run(ProgramRunRequest(recordCalls = true, engine = engine))
-    case AnnotationRequest.Run(run) => AnnotationRequest.Run(run.copy(engine = engine))
-    case other => other
-  }
 
   /** The runs of `exercise`, one per engine, in the feedback control of `interactions`' current session, chosen by
     * `runner` (the user's setting); none for an exercise that offers no run (an upload done elsewhere).
@@ -64,7 +58,8 @@ object ProgramTraceSource {
   /** The runs by `engine`. */
   private def runOf[F <: InteractionFormat](interactions: InteractionController, exercise: WorkbookInteractionElement[F],
       engine: ProgramEngine, logger: Logger)(using programs: InteractionFormat.State[F] =:= ProgrammingState): Run = {
-    val requested = RequestedAnnotation.of(interactions, exercise, ProgramRunFormat, logger, engineOf(engine))
+    val requested = RequestedAnnotation.of(interactions, exercise, ProgramRunFormat, logger,
+      ProgramRunAnnotator.learnerRun(engine, ProgramRunAnnotator.inputsOf(exercise)))
     Run(engine, requested.annotation, requested.run, requested.stop, requested.requested,
       requested.program.map(_.exists(RunnableProgram.startsAtMain)).distinct, requested.latest)
   }

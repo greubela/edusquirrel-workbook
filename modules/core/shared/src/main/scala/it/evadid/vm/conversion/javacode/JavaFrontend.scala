@@ -11,7 +11,7 @@ import it.evadid.vm.conversion.layer.Program
 import it.evadid.vm.conversion.intrinsics.ReadIntrinsicCalls
 import it.evadid.vm.conversion.layer.{SourceProgram, SourceSpan, SourceToken, TextFrontend}
 import it.evadid.vm.conversion.layer.Phase.{Adjusted, Normalized, Parsed}
-import it.evadid.vm.conversion.neutral.NeutralProgram
+import it.evadid.vm.conversion.neutral.{ErrorClasses, NeutralProgram}
 
 /** Java's reading up to the language-independent layer ([[it.evadid.vm.conversion.layer.TextFrontend]]): one
   * compilation unit (the whole text) per module. Each layer's patterns are one ordered list ([[normalizing]],
@@ -21,11 +21,13 @@ import it.evadid.vm.conversion.neutral.NeutralProgram
   *    both module by module ([[local]]), then classes' starts and static members as global code
   *    ([[MoveMainMethodsToGlobalCode]], which needs the names of the other modules' classes with a start). Text
   *    comparisons keep Java's spelling (`equals`, `isEmpty`), which its writer writes.
-  *  - Adjusted: text comparisons as the shared operators ([[TextComparisonsToOperators]]), `for` loops that do not
+  *  - Adjusted: loops over `split("")` as loops over a text's characters ([[LoopsOverCharacters]]), text
+  *    comparisons as the shared operators ([[TextComparisonsToOperators]]), `for` loops that do not
   *    count reported as the while loops they are read as ([[NonCountingForToWhile]]), then [[AdjustJavaUnsupported]]
-  *    (loose methods of all modules share one namespace).
+  *    (loose methods of all modules share one namespace) and character literals reported as the texts they are read as
+  *    ([[CharacterLiteralsToTexts]]).
   *  - Lowered: [[JavaToNeutral]] module by module with the whole program's facts, the modules joined (global scripts
-  *    numbered across modules), then Java's spellings of built-ins ([[ReadIntrinsicCalls]]); see [[resolving]].
+  *    numbered across modules), then errors by their kinds' classes ([[ErrorClasses]]) and Java's spellings of built-ins ([[ReadIntrinsicCalls]]); see [[resolving]].
   */
 private[conversion] object JavaFrontend extends TextFrontend {
   type Node[P] = JavaCompilationUnit[P]
@@ -54,7 +56,7 @@ private[conversion] object JavaFrontend extends TextFrontend {
 
   /** The normalizing patterns a module applies on its own, in order. */
   private val localNormalizing: Vector[ProgramPattern[JavaCompilationUnit[Normalized]]] =
-    Vector(ProgramPattern(RedundantParenthesesLeftOut), ProgramPattern(LiftNestedMethods[Normalized]()))
+    Vector(ProgramPattern(RedundantParenthesesLeftOut), ProgramPattern(ThrowsClausesLeftOut), ProgramPattern(LiftNestedMethods[Normalized]()))
 
   /** The Normalized layer of a whole read program, in order. */
   val normalizing: LayerRewrites[JavaCompilationUnit[Parsed], JavaCompilationUnit[Normalized]] = LayerRewrites(Vector.empty, NormalizeJava,
@@ -62,17 +64,19 @@ private[conversion] object JavaFrontend extends TextFrontend {
 
   /** The Adjusted layer of a module, given what is `elsewhere` in its program, in order. */
   private def adjustingWith(elsewhere: Elsewhere): LayerRewrites[JavaCompilationUnit[Normalized], JavaCompilationUnit[Adjusted]] =
-    LayerRewrites(Vector(ProgramPattern(TextComparisonsToOperators(elsewhere.definesCompareTo)), ProgramPattern(NonCountingForToWhile)),
+    LayerRewrites(Vector(ProgramPattern(LoopsOverCharacters(elsewhere.textMethods)), ProgramPattern(TextComparisonsToOperators(elsewhere.textMethods)), ProgramPattern(NonCountingForToWhile)),
       if elsewhere.looseMethods.isEmpty then AdjustJavaUnsupported else new AdjustJavaUnsupported(elsewhere.looseMethods),
-      Vector.empty)
+      Vector(ProgramPattern(CharacterLiteralsToTexts)))
 
   /** The Adjusted layer, in order. */
   val adjusting: LayerRewrites[JavaCompilationUnit[Normalized], JavaCompilationUnit[Adjusted]] = adjustingWith(Elsewhere())
 
+  private val errors = ErrorClasses(AppLanguage.Java)
+
   private val intrinsics = ReadIntrinsicCalls(AppLanguage.Java)
 
   override val patterns: Vector[LayerPatterns] =
-    Vector(normalizing.patterns, adjusting.patterns, LayerPatterns(PipelineLayer.LanguageIndependent, Vector(intrinsics.info)))
+    Vector(normalizing.patterns, adjusting.patterns, LayerPatterns(PipelineLayer.LanguageIndependent, Vector(errors.info, intrinsics.info)))
 
   override val normalize: SyncPipeline[SourceProgram[JavaCompilationUnit[Parsed]], SourceProgram[JavaCompilationUnit[Normalized]]] = normalizing.step
 
@@ -86,11 +90,11 @@ private[conversion] object JavaFrontend extends TextFrontend {
 
   /** What a module's Normalized and Adjusted layers need of the program's other modules: the names of their classes with
     * a start (`entries`, [[MoveMainMethodsToGlobalCode]]), their methods outside classes (`looseMethods`,
-    * [[AdjustJavaUnsupported]]) and whether a class of them has its own `compareTo` (`definesCompareTo`,
-    * [[TextComparisonsToOperators]]).
+    * [[AdjustJavaUnsupported]]) and the methods of texts their classes define themselves (`textMethods`,
+    * [[JavaTextMethods]]).
     */
   private[conversion] final case class Elsewhere(entries: Set[String] = Set.empty, looseMethods: Set[(String, Int)] = Set.empty,
-      definesCompareTo: Boolean = false)
+      textMethods: Set[(String, Int)] = Set.empty)
 
   /** A module's rest of the Normalized layer and its Adjusted layer, given what is `elsewhere`. */
   private def inProgram(elsewhere: Elsewhere): SyncPipeline[SourceProgram[JavaCompilationUnit[Normalized]], SourceProgram[JavaCompilationUnit[Adjusted]]] =
@@ -135,11 +139,11 @@ private[conversion] object JavaFrontend extends TextFrontend {
       override def apply(modules: Vector[SourceProgram[JavaCompilationUnit[Normalized]]]): PipelineResult[Vector[JavaModulePart]] = {
         val entries = modules.map(read => MoveMainMethodsToGlobalCode.entryNames(read.program))
         val loose = modules.map(read => JavaUnsupported.looseMethods(read.program))
-        val comparisons = modules.map(read => TextComparisonsToOperators.definesCompareTo(read.program))
+        val textMethods = modules.map(read => JavaTextMethods.defined(read.program))
 
         def others[T](told: Vector[Iterable[T]], index: Int): Set[T] = told.patch(index, Nil, 1).flatten.toSet
 
-        val elsewhere = modules.indices.map(index => Elsewhere(others(entries, index), others(loose, index), comparisons.patch(index, Nil, 1).contains(true))).toVector
+        val elsewhere = modules.indices.map(index => Elsewhere(others(entries, index), others(loose, index), others(textMethods, index))).toVector
         Pipeline.continue(adjusted(modules.zip(elsewhere))) { reads =>
           val facts = reads.map(read => JavaProgramFacts.of(read.program)).foldLeft(JavaProgramFacts.empty)(_ ++ _)
           lowered(reads.lazyZip(elsewhere).map((read, around) => (read, around, facts)))
@@ -151,5 +155,5 @@ private[conversion] object JavaFrontend extends TextFrontend {
     * Java's spellings of built-ins, which the program's own definitions in all its modules hide.
     */
   override val resolving: SyncPipeline[Vector[SourceProgram[JavaCompilationUnit[Normalized]]], NeutralProgram] =
-    inProgram.andThen(joining).andThen(pattern(PipelineLayer.LanguageIndependent)(intrinsics))
+    inProgram.andThen(joining).andThen(pattern(PipelineLayer.LanguageIndependent)(errors)).andThen(pattern(PipelineLayer.LanguageIndependent)(intrinsics))
 }

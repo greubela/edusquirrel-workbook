@@ -1,7 +1,7 @@
 package it.evadid.vm.conversion.dependencies
 
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.controlStructures.{BeFor, BeForEach}
+import it.evadid.vm.code.controlStructures.{BeFor, BeForEach, BeTry}
 import it.evadid.vm.code.defining.{
   BeAttributeSignature, BeDefineAttribute, BeDefineClass, BeDefineFunction, BeDefineVariable, BeFunctionKind,
   BeFunctionSignature, BeReference, BeUnknownDependency
@@ -55,7 +55,8 @@ object UnknownDependencies {
       case loop: BeFor => loop.variable.name
       case loop: BeForEach => loop.variable.name
       case definition: BeDefineClass => definition.name
-    } ++ nodes.collect { case definition: BeDefineFunction => definition.signature.inputs.map(_.name) }.flatten)
+    } ++ nodes.collect { case attempt: BeTry => attempt.handlers.flatMap(_.variable).map(_.name) }.flatten ++
+      nodes.collect { case definition: BeDefineFunction => definition.signature.inputs.map(_.name) }.flatten)
       .map(_.universalInterpretation()).toSet ++ NeutralExpression.selfNames
     nodes.collect { case BeExpressionUnsupported(text, _, _, _) => text }.flatMap(attributeSource)
       .filterNot(path => bound(BeEntityName.fromCodeString(path.takeWhile(_ != '.')).universalInterpretation()))
@@ -83,7 +84,7 @@ object UnknownDependencies {
           val name = BeEntityName.fromCodeString(call.path.last)
           function(call, if path.size == 1 then BeFunctionKind.StaticMethod(reference, name) else BeFunctionKind.Method(reference, name))
         }
-        BeDefineClass(reference.name, members.toList, methods = methods.toList)
+        BeDefineClass(reference.name, attributes = members.toList, methods = methods.toList)
       }
 
       BeUnknownDependency(owners.filter(_.size == 1).map(owner).toList, owners.filter(_.size > 1).map(owner).toList,

@@ -3,10 +3,8 @@ package it.evadid.vm.execution
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.BeProgram
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.defining.BeDefineFunction
 import it.evadid.vm.conversion.layer.{SourceIdentity, StructurePath}
-import it.evadid.vm.conversion.{ExecutionModule, ExecutionRecording, MainEntry, ProgrammingStateConverter, ReadState, UnitTestModule}
-import it.evadid.vm.diagnostics.DiagnosticKind
+import it.evadid.vm.conversion.{CallDefinitions, ExecutionModule, MainEntry, ProgrammingStateConverter, ReadState, UnitTestModule}
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression, ProgrammingStateSnapStructured, ProgrammingStateTextBased}
 import it.evadid.vm.state.snap.SnapBlockMarks
 import it.evadid.vm.execution.python.PythonRuntime
@@ -16,7 +14,8 @@ import scala.util.control.NonFatal
 
 /** A program prepared to run from `entry`, for every engine: the one place that decides what runs. A startup run starts
   * at the main method the entry names, by default the program's first one when the program does not call it
-  * ([[MainEntry.called]]), which the run then calls. Each form is a `Left` with the reason where it is unavailable.
+  * ([[MainEntry.called]]), which the run then calls. A call runs the program's definitions without its startup code
+  * ([[CallDefinitions]]), then its function. Each form is a `Left` with the reason where it is unavailable.
   *
   *   - [[expression]]: the shared tree the static interpreter runs ([[ProgrammingStateConverter.withEntry]]).
   *   - [[python]]: the Python a console run in Pyodide executes: Python as written, its files in the order the program
@@ -42,15 +41,34 @@ final case class RunnableProgram private(state: ProgrammingState, entry: Program
     case _ => Vector.empty
   }
 
-  private lazy val writtenPython: Option[Vector[ProgramFile]] = RunnableProgram.writtenPython(state)
+  /** Python as written that a call runs: its definitions, in the program's lines ([[CallDefinitions.written]]). */
+  private lazy val writtenDefinitions: Option[ProgrammingStateTextBased] = entry match {
+    case _: ProgramEntry.Call => RunnableProgram.pythonModules(state).flatMap(CallDefinitions.written)
+    case _: ProgramEntry.Startup => None
+  }
+
+  /** The program a run from [[entry]] reads: [[state]], or what a call keeps of its text. */
+  private lazy val source: ProgrammingState = writtenDefinitions.getOrElse(state)
+
+  private lazy val writtenPython: Option[Vector[ProgramFile]] = RunnableProgram.writtenPython(source)
 
   /** The program read once ([[ProgrammingStateConverter.reading]]): [[expression]], [[sites]] and the tree tests run
     * derive from this one reading, as the sites name the nodes of the tree it read ([[ReadState]]).
     */
-  private lazy val reading: Either[String, ReadState] = ProgrammingStateConverter.reading(state).toEither.left.map(RunnableProgram.reason)
+  private lazy val reading: Either[String, ReadState] = ProgrammingStateConverter.reading(source).toEither.left.map(RunnableProgram.reason)
 
-  lazy val expression: Either[String, ProgrammingStateBeExpression] =
-    reading.flatMap(read => main.fold(Right(read.program))(path => ProgrammingStateConverter.withEntry(read, path).toEither.left.map(RunnableProgram.reason)))
+  lazy val expression: Either[String, ProgrammingStateBeExpression] = reading.flatMap { read =>
+    entry match {
+      case _: ProgramEntry.Call => Right(if writtenDefinitions.isDefined then read.program else CallDefinitions.program(read.program))
+      case _: ProgramEntry.Startup => main.fold(Right(read.program))(path => ProgrammingStateConverter.withEntry(read, path).toEither.left.map(RunnableProgram.reason))
+    }
+  }
+
+  /** [[expression]] as Python is printed from it. */
+  private lazy val printedExpression: Either[String, ProgrammingStateBeExpression] = entry match {
+    case _: ProgramEntry.Call => expression.map(CallDefinitions.printed)
+    case _: ProgramEntry.Startup => expression
+  }
 
   /** The code a run from [[entry]] reaches ([[BeProgram.Reach]]): from the start, the startup and the functions it
     * calls; from a call, its function and the functions that calls, none where the program does not define it.
@@ -59,8 +77,7 @@ final case class RunnableProgram private(state: ProgrammingState, entry: Program
     entry match {
       case _: ProgramEntry.Startup => BeProgram.Reach.fromStart(program.expression)
       case ProgramEntry.Call(function, arguments) =>
-        val definitions = program.expression.subtree.collect { case definition: BeDefineFunction => definition }
-        function.definitionIn(definitions, arguments.size).fold(BeProgram.Reach(startup = false, Set.empty))(
+        function.definitionIn(program.expression, arguments.size).fold(BeProgram.Reach(startup = false, Set.empty))(
           BeProgram.Reach.fromCall(program.expression, _))
     }
   }
@@ -77,24 +94,23 @@ final case class RunnableProgram private(state: ProgrammingState, entry: Program
     case _ => Map.empty
   }
 
-  lazy val python: Either[String, Vector[ProgramFile]] = entry match {
-    case _: ProgramEntry.Call => Left("A console run starts at the program's start, not at a call.")
-    case _: ProgramEntry.Startup => writtenPython match {
-      // Python as written does not start where it cannot be read; any other program runs up to such a part (D7).
-      case Some(_) if unreadable => Left("Python that cannot be read does not run.")
-      case Some(files) => main.fold(Right(files)) { path =>
-        RunnableProgram.mainsOf(state).find(_.path == path).map(RunnableProgram.calling(files, _))
-          .toRight(s"The program has no main method ${path.label}.")
-      }
-      case None => expression.flatMap(program => ProgrammingStateConverter.runnableModule(program).toEither.left.map(RunnableProgram.reason))
-        .map(text => Vector(ProgramFile(PythonRuntime.programFile, text)))
+  lazy val python: Either[String, Vector[ProgramFile]] = writtenPython match {
+    // Python as written does not start where it cannot be read; any other program runs up to such a part (D7).
+    case Some(_) if ProgrammingStateConverter.unreadable(state).nonEmpty => Left("Python that cannot be read does not run.")
+    case Some(files) => main.fold(Right(files)) { path =>
+      RunnableProgram.mainsOf(state).find(_.path == path).map(RunnableProgram.calling(files, _))
+        .toRight(s"The program has no main method ${path.label}.")
     }
+    case None => printedExpression.flatMap(program => ProgrammingStateConverter.runnableModule(program).toEither.left.map(RunnableProgram.reason))
+      .map(text => Vector(ProgramFile(PythonRuntime.programFile, text)))
   }
 
-  /** Whether reading keeps a part of a module of the program's text unreadable ([[ProgrammingStateConverter.unsupported]]). */
-  private def unreadable: Boolean = state match {
-    case text: ProgrammingStateTextBased => text.singleModules.exists(module => ProgrammingStateConverter.unsupported(module.state).exists(_.kind == DiagnosticKind.Unreadable))
-    case _ => false
+  /** The call a run of [[python]] ends with, if it starts at one: its function by the name that Python calls it. */
+  lazy val pythonCall: Either[String, Option[ProgramEntry.Call]] = entry match {
+    case _: ProgramEntry.Startup => Right(None)
+    case ProgramEntry.Call(function, arguments) => expression.flatMap(program =>
+      CallDefinitions.called(function, arguments.size, program.expression, written = writtenPython.isDefined)
+        .map(name => Some(new ProgramEntry.Call(FunctionReference(name), arguments))).toRight(s"The program does not define ${function.name}."))
   }
 
   /** What a console run in Pyodide executes: [[python]] as execution Python, whose module calls go to the recording
@@ -102,7 +118,7 @@ final case class RunnableProgram private(state: ProgrammingState, entry: Program
     */
   lazy val execution: Either[String, ExecutionModule] = python.flatMap { files =>
     if writtenPython.isDefined then ProgrammingStateConverter.executionModule(files).toEither.left.map(RunnableProgram.reason)
-    else expression.flatMap(program => ProgrammingStateConverter.executionModule(program).toEither.left.map(RunnableProgram.reason))
+    else printedExpression.flatMap(program => ProgrammingStateConverter.executionModule(program).toEither.left.map(RunnableProgram.reason))
   }
 
   /** The program's shared tree as read, without starting it at a main method: tests run the whole program. */
@@ -115,8 +131,8 @@ final case class RunnableProgram private(state: ProgrammingState, entry: Program
   def testModule(shared: Boolean): Either[String, RunnableProgram.TestModule] = started(shared).map { module =>
     val mains = RunnableProgram.mainsOf(state).flatMap { entry =>
       val started = if writtenPython.isDefined && !shared then writtenPython.map(files => RunnableProgram.TestModule(RunnableProgram.calling(files, entry)))
-        else if RunnableProgram.mainsOf(state).headOption.contains(entry) then Some(module)
-        else RunnableProgram.of(state, ProgramEntry.Startup(Some(entry.path))).started(shared).toOption
+      else if RunnableProgram.mainsOf(state).headOption.contains(entry) then Some(module)
+      else RunnableProgram.of(state, ProgramEntry.Startup(Some(entry.path))).started(shared).toOption
       started.map(found => entry.name -> RunnableProgram.TestMain(entry.path, found.files, found.shared.map(_.startup)))
     }
     module.copy(mains = mains.toMap)
@@ -189,26 +205,24 @@ object RunnableProgram {
   def of(state: ProgrammingState, entry: ProgramEntry = ProgramEntry.start): RunnableProgram = {
     val readable = ProgrammingState.readable(state)
     val first = mainsOf(readable).headOption
-    // A run from the first main, and a call, run the program as it starts itself: its first main is called only when
-    // the program does not call it.
+    // A run from the first main runs the program as it starts itself: its first main is called only when the program
+    // does not call it.
     val started = first.filterNot(_.called).map(_.path)
     val (resolved, main, chosen) = entry match {
       case ProgramEntry.Startup(Some(requested)) if !first.exists(_.path == requested) => (entry, Some(requested), Some(requested))
       case ProgramEntry.Startup(_) => (ProgramEntry.Startup(first.map(_.path)), started, None)
-      case call: ProgramEntry.Call => (call, started, None)
+      case call: ProgramEntry.Call => (call, None, None)
     }
     RunnableProgram(readable, resolved, main, chosen)
   }
 
   /** The Python a unit test runs against ([[RunnableProgram.testModule]]): its `files`, and for the shared module its
     * startup function and the Python names of its functions, which a test calls; `mains`: the program run from each of
-    * its main methods by name ([[MainEntry.name]]), which `run_program(main=…)` starts.
+    * its main methods by name ([[MainEntry.name]]), which `run_program(main=…)` starts; `asWritten`: whether it is Python
+    * as written, whose lines are the student's.
     */
   final case class TestModule(files: Vector[ProgramFile], shared: Option[SharedModule] = None, mains: Map[String, TestMain] = Map.empty,
-      prelude: String = RunnableProgram.writtenPrelude) {
-    /** Whether the module is Python as written, whose lines are the student's. */
-    def asWritten: Boolean = prelude == RunnableProgram.writtenPrelude
-
+      asWritten: Boolean = true) {
     /** The files whose frames a traceback shows: the student's, of Python as written ([[RunnableProgram.writtenFiles]]). */
     def writtenFiles: Set[String] = if asWritten then files.map(_.name).toSet else Set.empty
   }
@@ -222,18 +236,12 @@ object RunnableProgram {
 
   private def reason(error: Throwable): String = Option(error.getMessage).filter(_.nonEmpty).getOrElse(error.getClass.getSimpleName)
 
-  /** The prelude of a test module of Python as written, which calls the stubs as `turtle` and globals. */
-  lazy val writtenPrelude: String = ExecutionRecording.prelude(globals = true)
-
-  /** The prelude of a converted program's test module: its calls go to the stubs already. */
-  private lazy val convertedPrelude = ExecutionRecording.prelude(globals = false)
-
   /** A converted program's Python, one file. */
   private def printedFile(text: String): Vector[ProgramFile] = Vector(ProgramFile(PythonRuntime.programFile, text))
 
   private def printed(expression: BeExpression): Either[String, TestModule] =
-    UnitTestModule.printed(expression).map(text => TestModule(printedFile(text), prelude = convertedPrelude))
+    UnitTestModule.printed(expression).map(text => TestModule(printedFile(text), asWritten = false))
 
   private def sharedModule(expression: BeExpression): Either[String, TestModule] = UnitTestModule.shared(expression)
-    .map((source, startup, functions) => TestModule(printedFile(source), Some(SharedModule(startup, functions)), prelude = convertedPrelude))
+    .map((source, startup, functions) => TestModule(printedFile(source), Some(SharedModule(startup, functions)), asWritten = false))
 }

@@ -37,10 +37,10 @@ private[conversion] object JavaLocals {
   def inMethod[P](method: JavaMethodDef[P]): Vector[JavaVariableDeclaration[P]] = method.parameters
 
   /** The locals a `try` block sees besides those in scope at the statement: its resources'. */
-  def inTry(attempt: JavaTry[Parsed]): Vector[JavaVariableDeclaration[Parsed]] = attempt.resources.flatMap(declares)
+  def inTry[P](attempt: JavaTry[P]): Vector[JavaVariableDeclaration[P]] = attempt.resources.flatMap(declares)
 
   /** The local a `catch` block sees besides those in scope at the statement: its parameter. */
-  def inCatch(clause: JavaCatchClause[Parsed]): Vector[JavaVariableDeclaration[Parsed]] = Vector(clause.parameter)
+  def inCatch[P](clause: JavaCatchClause[P]): Vector[JavaVariableDeclaration[P]] = Vector(clause.parameter)
 
   /** A local declared at `span` (a variable's name, a lambda parameter), with its type unless a lambda's parameter. */
   final case class Local(name: String, span: SourceSpan, javaType: Option[JavaType])

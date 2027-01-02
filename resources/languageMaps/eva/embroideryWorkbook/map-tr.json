@@ -90,7 +90,6 @@
   "stitchSectionTitle": "TurtleStitch ile nakış",
   "stitchTatamiTitle": "Bir programdaki dikişler",
   "stitchIntro": {"html": "Şimdiye kadar kaplumbağa çizgiler çizdi. Nakışta bunlar dikişe dönüşür: TurtleStitch'in bunun için düz dikiş, çapraz dikiş veya tatami dikişi gibi kendi komutları vardır. Bu programları indir ve TurtleStitch'te çalıştır."},
-  "confirmTaskDone": "Görev tamamlandı.",
   "workbookTitle": "Nakış makinesiyle programlamayı öğrenin",
   "sec0Title": "Bölüm 0: Genel Bakış",
   "sec0Ex1Title": "Çalıştayın amacı",

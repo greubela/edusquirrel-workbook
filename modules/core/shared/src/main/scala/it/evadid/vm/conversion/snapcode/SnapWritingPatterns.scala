@@ -13,7 +13,7 @@ import it.evadid.vm.code.usage.{BeAssignVariable, BeFunctionCall, BeUseValue}
 import it.evadid.vm.editing.tree.BeProgramStructure
 import it.evadid.vm.types.{BeDataType, BeDataValueLiteral}
 import it.evadid.vm.conversion.layer.Messages
-import it.evadid.vm.conversion.writing.{PositionsFromEnd, WritingPattern, WritingRewrite}
+import it.evadid.vm.conversion.writing.{PositionsFromEnd, TurtleDoneLeftOut, WritingPattern, WritingRewrite}
 
 /** What Snap cannot hold as the shared tree has it, changed and reported before [[SnapWriter]] writes. */
 private[conversion] object SnapWritingPatterns {
@@ -125,5 +125,5 @@ private[conversion] object SnapWritingPatterns {
   val PositionsFromEnd: PositionsFromEnd = new PositionsFromEnd(SnapLanguage, "snap", Messages("PositionFromEndUnnoticed", _))
 
   /** Snap's patterns in the order the writer applies them. */
-  val all: Vector[WritingRewrite] = Vector(CommentsWithoutBlock, ProgramVariablesStartWithValue, PositionsFromEnd)
+  val all: Vector[WritingRewrite] = Vector(new TurtleDoneLeftOut(SnapLanguage, "snap"), CommentsWithoutBlock, ProgramVariablesStartWithValue, PositionsFromEnd)
 }

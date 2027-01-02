@@ -2,6 +2,7 @@ package it.evadid.workbook.elements
 
 import it.evadid.workbook.abstractions.ElementId
 
+import it.evadid.workbook.interactions.clustering.NearestNeighbours
 import it.evadid.workbook.interactions.programming.ExerciseDataView
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.vm.state.ProgrammingState
@@ -60,17 +61,13 @@ enum DrawingSource derives ReadWriter {
 }
 
 /** Where the robot world of a [[ContentView]] comes from: the start or target world of the recreate-world grader `testId`
-  * of the programming exercise `elementId` of the same workbook.
+  * of the programming exercise `elementId` of the same workbook, or the world that exercise's own runs start in
+  * ([[it.evadid.workbook.interactions.programming.ProgrammingExercise.startWorld]]).
   */
 enum WorldSource derives ReadWriter {
   @key("StartOf") case StartOf(elementId: ElementId, testId: String)
   @key("TargetOf") case TargetOf(elementId: ElementId, testId: String)
-
-  /** The grader this source names, by exercise and test ID. */
-  def test: (ElementId, String) = this match {
-    case StartOf(elementId, testId) => elementId -> testId
-    case TargetOf(elementId, testId) => elementId -> testId
-  }
+  @key("RunStart") case RunStart(elementId: ElementId)
 }
 
 /** How [[WorkbookContent.DerivedContent]] shows its sources. A view only reads: it never changes an answer, so it can
@@ -94,10 +91,12 @@ enum ContentView derives ReadWriter {
   @key("DataSteps") case DataSteps(program: ProgramSource, view: ExerciseDataView)
   /** A robot world. */
   @key("World") case World(source: WorldSource)
-  /** How `program` changes the world `start`, one robot command per step, ending with the world it leaves judged by the
-    * grader whose start world `start` is.
+  /** How `program` changes the world `start`, one robot command per step: a grader's start world from the start to
+    * the grader's verdict on the world left, the exercise's own opened at the world left.
     */
   @key("WorldSteps") case WorldSteps(program: ProgramSource, start: WorldSource)
+  /** How k-nearest neighbours assigns the new point of `example` for this `k`. */
+  @key("Neighbours") case Neighbours(example: NearestNeighbours, k: Int)
 
   /** The programs the view shows or runs, directly or through what they draw. */
   def programs: Seq[ProgramSource] = this match {
@@ -108,7 +107,7 @@ enum ContentView derives ReadWriter {
     case Console(program) => Seq(program)
     case Data(program, _) => Seq(program)
     case DataSteps(program, _) => Seq(program)
-    case World(_) => Nil
+    case World(_) | Neighbours(_, _) => Nil
     case WorldSteps(program, _) => Seq(program)
   }
 
@@ -117,7 +116,7 @@ enum ContentView derives ReadWriter {
     case Drawing(source, _) => ContentView.programsOf(source)
     case Comparison(actual, target) => actual +: ContentView.programsOf(target)
     case Steps(program, _) => Seq(program)
-    case Program(_) | Console(_) | Data(_, _) | DataSteps(_, _) | World(_) | WorldSteps(_, _) => Nil
+    case Program(_) | Console(_) | Data(_, _) | DataSteps(_, _) | World(_) | WorldSteps(_, _) | Neighbours(_, _) => Nil
   }
 
   /** This view of `answer` where it shows the own answer, e.g. of an answer of the history ([[ProgramSource.answeredBy]]). */
@@ -131,6 +130,7 @@ enum ContentView derives ReadWriter {
     case DataSteps(program, view) => DataSteps(program.answeredBy(answer), view)
     case World(source) => World(source)
     case WorldSteps(program, start) => WorldSteps(program.answeredBy(answer), start)
+    case Neighbours(example, k) => Neighbours(example, k)
   }
 
   /** The drawings the view shows. */
@@ -138,13 +138,13 @@ enum ContentView derives ReadWriter {
     case Drawing(source, _) => Seq(source)
     case Comparison(_, target) => Seq(target)
     case Steps(_, frame) => frame.toSeq
-    case Program(_) | Console(_) | Data(_, _) | DataSteps(_, _) | World(_) | WorldSteps(_, _) => Nil
+    case Program(_) | Console(_) | Data(_, _) | DataSteps(_, _) | World(_) | WorldSteps(_, _) | Neighbours(_, _) => Nil
   }
 
-  /** The recreate-world graders the view shows, by exercise and test ID. */
-  def worldTests: Seq[(ElementId, String)] = this match {
-    case World(source) => Seq(source.test)
-    case WorldSteps(_, start) => Seq(start.test)
+  /** The robot worlds the view shows. */
+  def worlds: Seq[WorldSource] = this match {
+    case World(source) => Seq(source)
+    case WorldSteps(_, start) => Seq(start)
     case _ => Nil
   }
 

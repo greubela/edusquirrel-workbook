@@ -4,7 +4,6 @@ import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.core.datastructures.language.{AppLanguage}
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.dependencies.{KnownDependencies}
-import it.evadid.vm.state.ProgrammingState
 
 import com.raquo.airstream.ownership.ManualOwner
 import com.raquo.laminar.api.L.*
@@ -47,23 +46,9 @@ class UmlStructureSelectorSpec extends EditorDomSuite {
     finally unmount()
   }
 
-  test("relationship routes meet the boxes and do not draw self or overlapping arrows") {
-    import UmlRelationLayout.*
-    val relation = UmlRelation("Child", "Parent", UmlRelation.Kind.Inheritance)
-    val upper = Box(0, 0, 100, 50)
-    val lower = Box(150, 100, 100, 50)
-    assertEquals(route(relation, lower, upper).map(_.path), Some("M 200 100 V 75 H 50 V 50"))
-    assertEquals(route(relation, upper, Box(150, 0, 100, 50)).map(_.path), Some("M 100 25 H 125 V 25 H 150"))
-    assertEquals(route(relation.copy(to = "Child"), lower, upper), None)
-    assertEquals(route(relation, upper, upper), None)
-  }
-
-  test("the generated Turtle library is a read-only box, and so is an edited copy, which is that library") {
-    // As in a downloaded project, which adds the library's class after the program.
-    val source = ProgrammingState.fromRaw("forward(10)", AppLanguage.Python).toJavaCode + "\n\n" +
-      KnownDependencies.turtle.definition(AppLanguage.Java).get
-    assert(source.contains("class Turtle {"), source)
-    val program = Var(ProgrammingStateTextBased.fromRaw(source, Java))
+  test("the turtle library a program depends on is a read-only box") {
+    val program = Var(ProgrammingStateTextBased.fromRaw("class Main {\n    public static void main(String[] args) {\n        Turtle.forward(10);\n    }\n}", Java,
+      Set(KnownDependencies.turtle)))
     val selection = Var(Option.empty[UmlEntityKey])
     // As the structure editor composes it: the program's classes, then its dependencies' read-only boxes.
     val diagram = program.signal.map(state => ProgrammingStateConverter.umlDiagram(state)
@@ -83,12 +68,6 @@ class UmlStructureSelectorSpec extends EditorDomSuite {
       assertEquals(turtle.querySelectorAll(".spec-footer").length, 0)
       assert(turtle.querySelectorAll(".uml-entry--readonly").length > 1)
       assertEquals(dom.document.querySelectorAll(".spec-footer").length, 1)
-
-      program.set(ProgrammingStateTextBased.fromRaw(source.replace("move(distance);", "move(2 * distance);"), Java))
-      assertEquals(boxes.size, 2, "the edited copy is the library (KnownDependencies.ofJavaClass)")
-      assert(turtle.classList.contains("uml-class--library"))
-      assertEquals(turtle.querySelectorAll("button.uml-entry").length, 0)
-      assertEquals(dom.document.querySelectorAll(".spec-footer").length, 1)
     } finally unmount()
   }
 
@@ -104,7 +83,7 @@ class UmlStructureSelectorSpec extends EditorDomSuite {
     try {
       def library(name: String) = dom.document.querySelector(s".uml-class--library[data-uml-class='$name']")
 
-      def unknownBox(name: String) = dom.document.querySelector(s".uml-unknown-classes > .uml-class--unknown[data-uml-class='$name']")
+      def unknownBox(name: String) = dom.document.querySelector(s".uml-class--unknown[data-uml-class='$name']")
 
       def implied(box: dom.Element) = (0 until box.querySelectorAll(".uml-entry--implied").length).map(box.querySelectorAll(".uml-entry--implied")(_).textContent)
 
@@ -114,10 +93,8 @@ class UmlStructureSelectorSpec extends EditorDomSuite {
       assertEquals(implied(unknownBox("System")), Seq("+out2: SystemOut2"))
       assertEquals(unknownBox("Helper").querySelector(".uml-class__stereotype").textContent, "«unknown»")
       assertEquals(implied(unknownBox("Helper")), Seq("+run(arg0)"))
-      val group = dom.document.querySelector(".uml-unknown-classes")
       unknown.update(_.copy(pending = true))
-      assertEquals(group.getAttribute("aria-busy"), "true", "the last analysis's boxes stay, marked pending")
-      assertEquals(unknownBox("Helper").getAttribute("data-uml-class"), "Helper")
+      assertEquals(unknownBox("Helper").getAttribute("aria-busy"), "true", "the last analysis's boxes stay, marked pending")
       unknown.set(UmlStructureSelector.Unknown.none)
       assertEquals(dom.document.querySelectorAll(".uml-class--unknown").length, 0)
     } finally unmount()

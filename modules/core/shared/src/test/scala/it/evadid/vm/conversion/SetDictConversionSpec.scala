@@ -314,7 +314,7 @@ class SetDictConversionSpec extends FunSuite {
   }
 
   test("Snap writes and reads a loop over a list as for each; sets and dictionaries stay without a Snap form") {
-    val state = python("xs = [3, 4]\nfor x in xs:\n    forward(x)\n")
+    val state = python("from turtle import *\n\nxs = [3, 4]\nfor x in xs:\n    forward(x)\n")
     val xml = state.toBeExpression.toSnapXml
     assert(xml.contains("<block s=\"doForEach\"><l>x</l>"), xml)
     val snap = ProgrammingState.fromRaw(xml, SnapLanguage, KnownDependencies.libraries)
@@ -324,7 +324,7 @@ class SetDictConversionSpec extends FunSuite {
     assert(back.toBeExpression.toPythonCode.contains("for x in xs:"), back.toBeExpression.toPythonCode)
     assertEquals(python(ProgrammingState.fromRaw(back.toBeExpression.toSnapXml, SnapLanguage, KnownDependencies.libraries).toPythonCode).toBeExpression.toPythonCode,
       back.toBeExpression.toPythonCode)
-    val failure = intercept[ProgrammingConversionException](python("s = {1}\nfor x in s:\n    forward(x)\n").toBeExpression.toSnapXml)
+    val failure = intercept[ProgrammingConversionException](python("from turtle import *\n\ns = {1}\nfor x in s:\n    forward(x)\n").toBeExpression.toSnapXml)
     assertEquals(failure.diagnostic.kind, DiagnosticKind.Unsupported(UnsupportedReason.SnapCollections))
   }
 

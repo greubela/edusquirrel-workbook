@@ -1,5 +1,6 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.findLine
 
+import it.evadid.workbook.interactions.programming.forms.ShownCode
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.vm.conversion.{LanguageProfile, ProgramView}
 import it.evadid.workbook.elements.{ContentView, DrawingSource, WorkbookContent}
@@ -41,7 +42,7 @@ object HtmlFindLineRenderer extends AnswerView.Factory[FindLineInteractionFormat
     val program = ProgramToPick(fullInfo, e, answer.answer.signal, workbookLanguage(fullInfo, e),
       Some(chosen => answer.answer.set(FindLineAnswer(Some(chosen)))))
     val preview = WorkbookContentPreview.unframedProgram(program.code)
-    AnswerView.Card(Heading, program.content(preview.content),
+    AnswerView.Card(Heading, AnswerView.Preview.Operated(_ => program.content(preview.content)),
       () => FindLineEditor(answer.answer, () => program.content(program.code())), () => Seq(drawingCard(fullInfo, e)), TaskSidePanel.Checks.InTask, preview.clipped)
   }
 
@@ -82,8 +83,8 @@ object HtmlFindLineRenderer extends AnswerView.Factory[FindLineInteractionFormat
       .toSignal(None)
 
     private val shown = written.map(_.map {
-      case source: WrittenStatements.Source => CodeView.Shown.Source(source.language, source.text, e.program.availableDependencies)
-      case blocks: WrittenStatements.Blocks => CodeView.Shown.Blocks(blocks.project)
+      case source: WrittenStatements.Source => ShownCode.Source(source.language, source.text, e.program.availableDependencies)
+      case blocks: WrittenStatements.Blocks => ShownCode.Blocks(Some(blocks.project.projectXml))
     })
 
     private def label(id: LanguageMapContentId): Signal[String] = fullInfo.signals.textSignal(id)

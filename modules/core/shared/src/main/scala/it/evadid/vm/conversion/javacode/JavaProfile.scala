@@ -8,7 +8,7 @@ import it.evadid.vm.conversion.{LanguageMark, ProgramView, LanguageProfile, Prog
 import it.evadid.vm.conversion.binding.{JavaToExpression, WrittenForms}
 import it.evadid.vm.conversion.writing.LanguageWriter
 import it.evadid.vm.code.defining.BeDependency
-import it.evadid.vm.conversion.layer.{PipelineResult, SyncPipeline}
+import it.evadid.vm.conversion.layer.{BehaviorDifference, PipelineResult, SyncPipeline}
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateBeExpression}
 
 /** Java's answers to the [[LanguageProfile]]: a compilation unit and loose statements (`.jsh`), each with its writer. */
@@ -22,7 +22,7 @@ object JavaProfile extends ReadLanguageProfile {
   override def charted: Boolean = true
 
   /** A BlueJ project, which students open with the classes as they wrote them. */
-  override def download(title: String): Option[ProgrammingProjectFormat] = Some(ProgrammingProjectFormat.BlueJ(title))
+  override def download: Option[(ProgrammingState, String) => ProgrammingProjectFormat] = Some((_, title) => ProgrammingProjectFormat.BlueJ(title))
 
   override private[conversion] def stateReading(typed: String, dependencies: Set[BeDependency]): PipelineResult[ProgrammingState] =
     ProgrammingStateConverter.textState(typed, language, dependencies)
@@ -41,9 +41,15 @@ object JavaProfile extends ReadLanguageProfile {
     override def construction(className: String, arguments: Seq[String]): String = s"new $className(${arguments.mkString(", ")})"
 
     override def forEachHead(variable: String, collection: String): String = s"for (... $variable : $collection)"
+
+    override def handlerHead(caught: String): String = s"catch ($caught ...)"
   }
 
   override private[conversion] def writtenForms: WrittenForms = JavaWrittenForms
+
+  override private[conversion] val variablesHideFunctions: Boolean = false
+
+  override private[conversion] val positionFromEnd: Option[BehaviorDifference] = Some(BehaviorDifference("java-position-from-end", silent = false))
 
   override private[conversion] def arranged(statements: List[BeExpression]): List[BeExpression] = JavaToExpression.arranged(statements)
 }

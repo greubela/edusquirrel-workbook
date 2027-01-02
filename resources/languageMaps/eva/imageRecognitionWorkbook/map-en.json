@@ -2,9 +2,9 @@
   "active": "1 (active)",
   "adversarialReflection": "Explain how small changes to an input can change a model's decision while a human interpretation stays similar. A well-known case is the panda/gibbon example from Goodfellow et al. (2014). Distinguish this engineered adversarial example from the simple one-pixel counterfactual here; matching behavior alone does not establish the same cause.",
   "binaryTableTask": "Use 1 when a condition is true and 0 otherwise. Monday is filled in as an example. On Tuesday, Lina is unavailable, a friend is available, homework is unfinished and the weather is not sunny/warm. On Wednesday, Lina and a friend are available, homework is unfinished and it is sunny/warm. On Thursday, Lina is unavailable, a friend is available, homework is finished and the weather is not sunny/warm. On Friday, Lina and a friend are available, homework is finished and it is sunny/warm.",
-  "binaryTableTitle": "Encode the week as binary inputs",
+  "binaryTableTitle": "The week as binary inputs",
   "boundaryPrompt": "What is the output when the weighted sum equals the threshold?",
-  "chatbotAssessmentTitle": "Assess proposed school uses",
+  "chatbotAssessmentTitle": "Assessing proposed school uses",
   "chatbotResearchTitle": "Transformer research",
   "detectorOutput": "Detector output",
   "effectAlwaysRight": "Matching five examples guarantees correct decisions in every new situation.",
@@ -42,11 +42,11 @@
   "pixelDigit7": "Digit 7",
   "pixelDigit8": "Digit 8",
   "pixelDigit9": "Digit 9",
-  "pixelExperimentTitle": "Explore two row detectors",
+  "pixelExperimentTitle": "Exploring two row detectors",
   "pixelMiddleProbe": "Middle row detector",
   "pixelProbeTask": "Load each digit and compare the two outputs. Both detectors use unit weights and threshold 3: one checks the three top-row pixels, the other checks the three middle-row pixels. Try changing individual pixels. These are two fixed feature detectors, not a trained digit classifier.",
   "pixelRecreateTask": "Recreate the target image. Each black pixel is 1 and each white pixel is 0. Coordinates start at row 1, column 1 in the top left.",
-  "pixelRecreateTitle": "Recreate the digit 7",
+  "pixelRecreateTitle": "Recreating the digit 7",
   "pixelReflection": "Which digits share the same two outputs? Explain what information the detectors discard and suggest an additional feature.",
   "pixelTopProbe": "Top row detector",
   "pixelUniqueness": "Do these two detector outputs uniquely identify every digit?",
@@ -150,7 +150,7 @@
     }
   },
   "searchApps": "We have now picked out all pictures with a cat by hand, which is quite doable with so few pictures. But with more and more pictures taken over a longer time, it gets harder and harder. Luckily, modern technology helps: practically every app available today lets us search our pictures for their content.",
-  "ownSearchTitle": "Search yourself",
+  "ownSearchTitle": "Your own search",
   "ownSearch": {
     "markdown": "Try searching for pictures on your own phone! Open your photo app and look for a magnifier icon. Search for different terms such as pet, blackboard, book, … **Note** your results: does the search work as you hoped?"
   },
@@ -239,6 +239,7 @@
     "markdown": "| | Monday | Tuesday | Wednesday | Thursday | Friday |\n|---|---|---|---|---|---|\n| Lina | | club | | tutoring | |\n| Sally | busy | | busy | busy | |\n| Tim | busy | busy | busy | | |\n| Jan | busy | | | busy | busy |\n| School | | homework | homework | | |\n| Weather | 25° ☀ | 19° 🌧 | 25° ☀ | 22° 🌧 | 26° ☀ |"
   },
   "pool": "Pool",
+  "algorithmLimitsTitle": "The limits of the algorithm",
   "algorithmLimits": "If we followed the algorithm correctly, Lina could go to the pool only once this week. But when we ask her the next week, she tells us she went twice. How come? She says she went on Wednesday and Friday; she quickly wrote up the homework in the evening. Our algorithm cannot capture that. We could build in exceptions, but the algorithm would get more and more complex. That may still work for this simple example, but think back to our car: all the exceptions would quickly become too complex. We need another solution.\n\nAn algorithm always works through its steps one after another. That is good for calculations, but we ourselves do not think like that. So how can a computer become intelligent and work like our brain? Scientists asked this question in the 1940s and 50s. In that time the foundations of today's artificial intelligence were laid, for example in the form of the first artificial neural networks. But what are they and how do they work?",
   "neuralNetworkTitle": "Neural network",
   "neuralNetwork": "A neural network usually consists of 3 layers: the input, the hidden and the output layer. A network does not always need a hidden layer. Each layer consists of single so-called neurons, named like their layers. The neurons are connected, and each connection has a direction, here from left to right. Each of these connections, also called edges, has a weight. It is a value showing how relevant the connection is: important neurons are weighted more strongly, so they have a higher weight. For a connection to become active, that is to pass on its value, its neuron has to become active. For that, a so-called threshold must be reached. It states from which value, made up of the incoming values of the active connections, the neuron becomes active. A neuron can only be either active or inactive. In the end the network reaches an output when an output neuron becomes active; that completes one pass.",
@@ -344,7 +345,10 @@
   "groupNone": "none",
   "guessingGameTitle": "Guessing numbers",
   "guessingGame": {
-    "markdown": "But are all pixels equally important, so that all of them must be looked at? To find out, let us play a little game: guessing numbers. It works like Battleship.\n\nFind a partner. Each of you picks a number from the digits in the 3-by-5 pixel field. Decide who starts guessing (rock, paper, scissors?). Then you take turns naming a field (e.g. field 42), and the other player has to say whether that field is filled or not. Whether you hit or not, it is then the other player's turn. When it is your turn and you are sure which number the other player has, you may call it once. If you are right you win, otherwise the other player wins automatically. Whoever first wins 3 rounds wins!\n\nAfterwards, talk with your partner: **note** which fields helped each of you most to narrow down the number."
+    "markdown": "But are all pixels equally important, so that all of them must be looked at? To find out, let us play a little game: guessing numbers. It works like Battleship.\n\nIn each round the computer has picked one of the ten digits. **Uncover** fields until you are sure, then **choose** the digit. A wrong digit counts as an uncovered field. Try to get by with as few fields as possible!"
+  },
+  "guessingGameFields": {
+    "markdown": "**Note** which fields helped you most to narrow down the number."
   },
   "featureImportanceTitle": "Feature importance",
   "featureImportance": {

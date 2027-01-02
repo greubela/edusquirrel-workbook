@@ -4,9 +4,8 @@ import it.evadid.core.datastructures.language.MessageText
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python, SnapLanguage}
 import it.evadid.core.util.io.JsonText
 import it.evadid.vm.conversion.ProgrammingStateConverter
-import it.evadid.vm.conversion.project.{ProgrammingProjectFormat, SourceKind}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.vm.execution.{ExecutionOutcome, ModuleInputs, ProgramLogEntry, ProgramRun, ProgramRunRequest, RunnableProgram}
+import it.evadid.vm.execution.{ExecutionOutcome, ModuleInputs, ProgramLogEntry, ProgramRun, ProgramRunRequest}
 import it.evadid.vm.modules.{ModuleCommand, RobotCommand, RobotFunctionality}
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
 import munit.FunSuite
@@ -22,7 +21,8 @@ class RobotLibrarySpec extends FunSuite {
   private val start = JsonText.read[RobotWorld](karolJson)
 
   private val program =
-    """def zur_wand() -> None:
+    """from robot import Robot
+      |def zur_wand() -> None:
       |    while not Robot.is_wall():
       |        Robot.move()
       |
@@ -90,46 +90,5 @@ class RobotLibrarySpec extends FunSuite {
     assertEquals(JsonText.parse(RobotBridge(karolJson, "turn_left")).obj.get("answered"), None)
     val blocked = JsonText.write(start.copy(robot = RobotPosition(0, 0, Heading.North)))
     assertEquals(JsonText.parse(RobotBridge(blocked, "move"))("error").str, RobotWorld.wall)
-  }
-
-  test("a Python text never holds the library's class, as it holds no turtle: the download adds it once, reading takes it out") {
-    val typed = state.asInstanceOf[ProgrammingStateTextBased]
-    val normalized = ProgrammingStateConverter.normalization(typed).get.state
-    val converted = ProgrammingStateConverter.convertToLanguage(ProgrammingStateConverter.convertToLanguage(state, Java).orThrow, Python).orThrow
-    val sketch = ProgrammingState.fromRaw("Arduino.delay(300)\n", Python, Set(KnownDependencies.arduino)).asInstanceOf[ProgrammingStateTextBased]
-    assert(!text(ProgrammingStateConverter.normalization(sketch).get.state).contains("class Arduino"))
-
-    def downloaded(state: ProgrammingState) =
-      ProgrammingStateConverter.toRaw(state, ProgrammingProjectFormat.source(SourceKind.PythonModule)).orThrow.modules.head.text
-
-    def classes(text: String) = text.linesIterator.count(_ == "class Robot:")
-
-    Seq(typed, normalized, converted).foreach { program =>
-      assertEquals(classes(text(program)), 0, text(program))
-      val file = downloaded(program)
-      assertEquals(classes(file), 1, file)
-      // The file read again is the program, its library known.
-      val again = ProgrammingState.fromRaw(file, Python)
-      assertEquals(text(again).trim, text(program).trim)
-      assertEquals(again.availableDependencies, Set(KnownDependencies.robot))
-      assertEquals(downloaded(again), file)
-    }
-    val sketchFile = downloaded(sketch)
-    assert(sketchFile.contains("class Arduino:"), sketchFile)
-    assertEquals(text(ProgrammingState.fromRaw(sketchFile, Python)).trim, "Arduino.delay(300)")
-    val importing = ProgrammingState.fromRaw("from __future__ import annotations\nimport time\n\nArduino.delay(300)\ntime.sleep(1)\n", Python, Set(KnownDependencies.arduino))
-    val importingFile = downloaded(importing)
-    assert(importingFile.startsWith("from __future__ import annotations\nimport time\n\n\nclass Arduino:"), importingFile)
-    assertEquals(text(ProgrammingState.fromRaw(importingFile, Python)), text(importing))
-    // The class follows a docstring and imports of several lines.
-    Seq("from math import (\n    floor,\n    sqrt\n)", "from math import floor, \\\n    sqrt", "\"\"\"Eine\nSkizze\"\"\"\nfrom __future__ import annotations").foreach { start =>
-      val file = downloaded(ProgrammingState.fromRaw(s"$start\n\nArduino.delay(300)\n", Python, Set(KnownDependencies.arduino)))
-      assert(file.startsWith(s"$start\n\n\nclass Arduino:"), file)
-    }
-    // A class with a method of the student's own is theirs, not the library's.
-    val edited = "\n    @staticmethod\n    def dance():\n        Robot.move()\n"
-    val library = KnownDependencies.robot.definition(Python).get
-    Seq("", "# mein Tanz").foreach(comment =>
-      assert(text(ProgrammingState.fromRaw(s"$library\n$comment$edited\nRobot.dance()\n", Python)).contains("class Robot:"), comment))
   }
 }

@@ -8,35 +8,25 @@ import it.evadid.homepage.control.model.FullInfo
 
 import com.raquo.laminar.api.L.*
 import it.evadid.homepage.webElements.basic.LabelSelection
-import com.raquo.laminar.codecs.StringAsIsCodec
 import it.evadid.workbook.abstractions.InteractionEditorLabel
-import com.raquo.laminar.keys.HtmlAttr
 import it.evadid.homepage.workbook.htmlRenderer.{AnswerBinding, AnswerView}
 import it.evadid.workbook.abstractions.InteractionFormat.{BinaryPixelInteractionFormat, State}
 import it.evadid.workbook.interactions.pixel.BinaryPixelInteraction
 import it.evadid.workbook.interactions.pixel.*
 
 case object BinaryPixelRenderer extends AnswerView.Factory[BinaryPixelInteractionFormat.type, BinaryPixelInteraction] {
-  private val headerScope = new HtmlAttr[String]("scope", StringAsIsCodec)
-
   override def answerView(fullInfo: FullInfo, e: BinaryPixelInteraction, answer: AnswerBinding[State[BinaryPixelInteractionFormat.type]]): AnswerView = {
     val state = answer.answer
 
-    def grid(image: Signal[BinaryPixelImage], editable: Boolean): Element = div(cls := "pixel-grid-scroll", table(
-      cls := "pixel-grid", caption(text <-- fullInfo.signals.textSignal(if editable then InteractionEditorLabel.PixelEditor("Canvas") else InteractionEditorLabel.PixelEditor("Target"))),
-      thead(tr(th(), (0 until e.initial.columns).map(c => th(headerScope := "col", (c + 1).toString)))),
-      tbody((0 until e.initial.rows).map(r => tr(th(headerScope := "row", (r + 1).toString),
-        (0 until e.initial.columns).map { c =>
-          val position = PixelPosition(r, c)
-          val active = image.map(_.at(position))
-          val label = fullInfo.signals.textSignal(InteractionEditorLabel.PixelEditor("Coordinate"), Seq((r + 1).toString, (c + 1).toString))
-          td(if editable then button(typ := "button", cls := "pixel-cell", cls("pixel-cell--on") <-- active,
-            aria.label <-- label, aria.pressed <-- active.map(_.toString),
-            text <-- active.map(b => if b then "1" else "0"), onClick --> (_ => state.update(e.toggle(_, position))))
-          else span(cls := "pixel-cell", cls("pixel-cell--on") <-- active, text <-- active.map(b => if b then "1" else "0")))
-        }
-      )))
-    ))
+    def grid(image: Signal[BinaryPixelImage], editable: Boolean): Element = PixelGrid(e.initial.rows, e.initial.columns,
+      fullInfo.signals.textSignal(if editable then InteractionEditorLabel.PixelEditor("Canvas") else InteractionEditorLabel.PixelEditor("Target")), { position =>
+        val active = image.map(_.at(position))
+        val label = fullInfo.signals.textSignal(InteractionEditorLabel.PixelEditor("Coordinate"), Seq((position.row + 1).toString, (position.column + 1).toString))
+        if editable then button(typ := "button", cls := "pixel-cell", cls("pixel-cell--on") <-- active,
+          aria.label <-- label, aria.pressed <-- active.map(_.toString),
+          text <-- active.map(PixelGrid.digit), onClick --> (_ => state.update(e.toggle(_, position))))
+        else span(cls := "pixel-cell", cls("pixel-cell--on") <-- active, text <-- active.map(PixelGrid.digit))
+      })
 
     val dom = fieldSet(cls := "pixel-interaction",
       legend(text <-- fullInfo.signals.textSignal(e.title)),

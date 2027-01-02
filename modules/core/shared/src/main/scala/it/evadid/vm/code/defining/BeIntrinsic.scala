@@ -11,6 +11,10 @@ enum BeIntrinsic derives upickle.default.ReadWriter {
   @key("TextTrim") case TextTrim
   @key("TextContains") case TextContains
   @key("TextSplit") case TextSplit
+  /** A text's characters as a list of texts, its code points as Python counts them (Python `list(text)`, and what
+    * `for c in text:` loops over).
+    */
+  @key("TextCharacters") case TextCharacters
   /** The part of a text from a start position up to an end position (exclusive), both within the text. */
   @key("TextSlice") case TextSlice
   /** The code of a text's only character and the one-character text of a code (Python `ord`, `chr`). */
@@ -27,6 +31,10 @@ enum BeIntrinsic derives upickle.default.ReadWriter {
   /** A new list of the items from a start position up to an end position (exclusive), both within the list. */
   @key("ListSlice") case ListSlice
   @key("Turtle") case Turtle
+  /** The end of a turtle program, where Python keeps its window open (`turtle.done()`): it draws nothing, and elsewhere the
+    * drawing stays anyway.
+    */
+  @key("TurtleDone") case TurtleDone
   /** The Arduino library ([[it.evadid.vm.modules.ArduinoFunctionality]]): its operations by method name. */
   @key("Arduino") case Arduino
   /** The robot library ([[it.evadid.vm.modules.RobotFunctionality]]): its operations by method name. */
@@ -57,7 +65,7 @@ enum BeIntrinsic derives upickle.default.ReadWriter {
   /** The square root (Python `math.sqrt`, Java `Math.sqrt`, Snap `sqrt of`). */
   @key("SquareRoot")
   case SquareRoot
-  /** A random number in [0, 1) (Python `random.random()`, Java `Math.random()`); not computed statically. */
+  /** A random number in [0, 1) (Python `random.random()`, Java `Math.random()`). */
   @key("Random")
   case Random
   /** List objects ([[it.evadid.vm.modules.ListFunctionality]]): constructing one from its items or with `length` copies
@@ -98,7 +106,7 @@ enum BeIntrinsic derives upickle.default.ReadWriter {
   /** Whether the set holds every item of a list or set (Java `containsAll`, Python `a >= b`, `a.issuperset(b)`). */
   @key("SetContainsAll") case SetContainsAll
   /** Dictionary objects ([[it.evadid.vm.modules.DictFunctionality]]): constructing one from its entries, reading a key's
-    * value (a missing key stops the run) or a default, putting, membership of keys, removing (a missing key is
+    * value (a missing key is an error) or a default, putting, membership of keys, removing (a missing key is
     * ignored), size, and the keys and values as new lists.
     */
   @key("DictOf") case DictOf
@@ -112,4 +120,13 @@ enum BeIntrinsic derives upickle.default.ReadWriter {
   @key("DictValues") case DictValues
   /** A new dictionary of another's entries (Python `dict(d)`, Java `new LinkedHashMap<>(d)`). */
   @key("DictFrom") case DictFrom
+
+  /** Errors ([[it.evadid.vm.modules.ErrorFunctionality]]): making one of a kind, by its class's name, and its message. */
+  @key("Error") case Error
+
+  /** Whether the intrinsic stands for a whole library or a family of operations, which are told apart by name. */
+  def namesOperations: Boolean = this match {
+    case Turtle | Arduino | Robot | Error => true
+    case _ => false
+  }
 }
