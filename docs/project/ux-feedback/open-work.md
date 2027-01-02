@@ -22,6 +22,8 @@ its own moves into its own guide in `docs/project/` and is linked from here. Eff
 | **`PythonMethodEditing` needs a neutral name**, as Arduino, Scala and `.jsh` use it too. After the libraries from files. | small |
 | **A Python function body without indentation is not reported as an error**, so such a program is still downloaded. Low priority. | small |
 | **Running objects in our own simulator**, with the output of an object as in the other runs. Decided, not built. Abstract classes that come from a library follow later. | medium |
+| **Java: `super.x` for an inherited attribute** is refused as an unknown attribute although it is valid, since `CallBinding.memberOf` treats `super` as Python does. | small |
+| **One helper for the names a program assigns in statements.** `ErrorClasses.Reading.defined`, `ReadIntrinsicCalls.keptApart` and `WhileToCountingFor.assigned` each collect them on their own; put one in `NeutralTree`. | small |
 | **Move the boxes of a class diagram by drag and drop**, as in BlueJ, on the [graph model](../../architecture/graph-drawings.md). To settle then: whether the positions are saved with the answer, and how arrows run around boxes placed freely. | medium |
 | **Compact graph layout with fixed connection points**, as a further [layout method](../../architecture/graph-drawings.md) beside the layered one. Andre's model is Tim Hegemann's work on orthogonal drawings ([WueOrtho](https://github.com/WueGD/wueortho), Apache-2.0). It also routes arrows around freely placed boxes, so it goes with drag and drop. | medium |
 | **The table diagram of the SQL editor on the same graph model**, once an edge can end at a row of its box. | small to medium |
