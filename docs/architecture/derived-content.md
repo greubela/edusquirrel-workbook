@@ -17,7 +17,7 @@ or sorting item, a choice option, a programming exercise's line or Eva's side pa
 | --- | --- |
 | `Program(source)` | the program in the selected programming language |
 | `Drawing(source, mark)` | the drawing; a mark makes one line (`DrawingMark.Line`, find-line) or one step of it (`DrawingMark.Step`) stand out |
-| `Comparison(actual, target)` | what `actual` draws against `target`, judged like `target`'s grader (else stroke by stroke) |
+| `Comparison(actual, elementId, testId)` | what `actual` leaves against the target of a test (`ProgrammingExercise.targetGrader`), run and judged as that test does: a recreate-shape test's drawing, a recreate-world test's world |
 | `Steps(source)` | what the program does, step by step; the steps of an exercise's own start world open at the world left |
 | `Console(program)` | the console of an exercise's run, with Run and Stop |
 | `Data(program, view)` | the list or sudoku the program leaves |
@@ -29,11 +29,13 @@ Rules:
 
 - **A view only reads.** It never changes an answer, so it can stand anywhere. An editor writes an answer and is no view,
   though it may show views: in find-line, the drawing is a view and choosing a statement is the interaction.
-- **References stay in the workbook.** `AnswerOf` and `TargetOf` name a programming exercise of the same workbook;
-  `TargetOf` names one of its recreate-shape graders by test ID and takes its target, comparison (`ShapeComparison`) and entry, so a
-  comparison (and steps framed by the target) runs the answer from the grader's entry and never judges differently
-  from grading. `OwnAnswer` exists only in a programming exercise's previews. Comparisons, marked lines and step frames
-  need a turtle graphic known without running anything (`Fixed`, `TargetOf`), a marked step one given as commands (`Fixed`); a console runs an exercise's answer.
+- **References stay in the workbook.** `AnswerOf`, `TargetOf` and `Comparison` name a programming exercise of the same
+  workbook. A comparison names one of its recreate-shape or recreate-world tests by test ID and takes its target, how it
+  compares (`ShapeComparison`, `RobotWorld.sameAs`) and where it runs the answer (the entry, the start world), so it
+  never judges differently from grading; there is one comparison for every test that recreates a target. `TargetOf`
+  names a recreate-shape test the same way for a drawing and steps framed by its target. `OwnAnswer` exists only in a
+  programming exercise's previews. Marked lines and step frames need a turtle graphic known without running anything
+  (`Fixed`, `TargetOf`), a marked step one given as commands (`Fixed`); a console runs an exercise's answer.
   [`ContentReferences`](../../modules/core/shared/src/main/scala/it/evadid/workbook/elements/structure/ContentReferences.scala)
   checks all of this, and a workbook that breaks it fails to load.
 - **One resolver, one renderer.** In the client,

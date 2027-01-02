@@ -75,7 +75,7 @@ final case class ProgrammingExercise(
   override val associatedFactory = ProgrammingExercise.factory
 
   /** The graders whose targets the exercise's answer recreates, in order, each from its own entry: the first is the
-    * exercise's shape, which its line compares with. [[DrawingSource.TargetOf]] refers to one by its test ID. A free
+    * exercise's shape, which its line compares with. [[DrawingSource.TargetOf]] and [[ContentView.Comparison]] refer to one by its test ID. A free
     * drawing ([[ShapeTarget.AnyDrawing]]) has no target.
     */
   lazy val shapeGraders: Seq[RecreateShapeGrader] = graders.availableGraders.collect {
@@ -88,13 +88,18 @@ final case class ProgrammingExercise(
   /** The world the robot starts in when the learner runs the answer ([[inputs]]); none unless it is a robot task. */
   def startWorld: Option[RobotWorld] = inputs.world(RobotFunctionality.moduleName)
 
-  /** The graders whose robot worlds the exercise's answer recreates, in order, one per start world. A [[it.evadid.workbook.elements.WorldSource]] refers to one by
-    * its test ID.
+  /** The graders whose robot worlds the exercise's answer recreates, in order, one per start world. A [[it.evadid.workbook.elements.WorldSource]] and
+    * [[ContentView.Comparison]] refer to one by its test ID.
     */
   lazy val worldGraders: Seq[RecreateWorldGrader] = graders.availableGraders.collect { case grader: RecreateWorldGrader => grader }
 
   /** The world grader `testId` ([[worldGraders]]). */
   def worldGrader(testId: String): Option[RecreateWorldGrader] = worldGraders.find(_.testId == testId)
+
+  /** The test `testId` whose target the answer recreates, a shape ([[shapeGraders]]) or a robot world ([[worldGraders]]):
+    * what a [[ContentView.Comparison]] compares with.
+    */
+  def targetGrader(testId: String): Option[RecreateShapeGrader | RecreateWorldGrader] = shapeGrader(testId).orElse(worldGrader(testId))
 
   /** How the answer changes the start world of `grader`. */
   private def worldSteps(grader: RecreateWorldGrader): DerivedContent = preview(InteractionEditorLabel.RobotWorld("Steps"),
@@ -102,18 +107,18 @@ final case class ProgrammingExercise(
 
   private def preview(label: LanguageMapContentId, view: ContentView) = DerivedContent(WorkbookContent(label), view)
 
-  /** The answer against the target of `grader`, run from the grader's entry. */
-  private def comparison(grader: RecreateShapeGrader): DerivedContent = preview(InteractionEditorLabel.ProgrammingEditor("GradingPanel"),
-    ContentView.Comparison(OwnAnswer, TargetOf(elementId, grader.testId)))
+  /** The answer against the target of `grader`, run as the grader runs it. */
+  private def comparison(grader: RecreateShapeGrader | RecreateWorldGrader): DerivedContent = preview(InteractionEditorLabel.ProgrammingEditor("GradingPanel"),
+    ContentView.Comparison(OwnAnswer, elementId, grader.testId))
 
-  /** The previews derived from the exercise: in the line its answer against its first target, else how it
-    * changes the robot's world ([[startWorld]]), else its drawing (a robot task has steps there and a shape task the
-    * comparison, as the one asks how the robot gets there and the other for a picture); beside Eva, with the task, that target alone, or the first robot world's start
-    * and target, and its data. What its tests show of the answer is theirs ([[testViews]]).
+  /** The previews derived from the exercise: in the line its answer against its first target, a shape or else a robot
+    * world, else how it changes the robot's world ([[startWorld]]), else its drawing; beside Eva, with the task, that
+    * shape alone, or the first robot world's start and target, and its data. What its tests show of the answer is theirs
+    * ([[testViews]]).
     */
   lazy val previewsFromGraders: ExercisePreviews.Listed =
     ExercisePreviews.Listed(
-      Seq(shapeGraders.headOption.map(comparison).orElse(startWorld.map(_ =>
+      Seq(shapeGraders.headOption.map(comparison).orElse(worldGraders.headOption.map(comparison)).orElse(startWorld.map(_ =>
           preview(InteractionEditorLabel.RobotWorld("Steps"), ContentView.Steps(StepSource.World(OwnAnswer, WorldSource.RunStart(elementId))))))
         .getOrElse(preview(InteractionEditorLabel.ProgrammingEditor("TurtleOutput"), ContentView.Drawing(DrawnBy(OwnAnswer))))),
       shapeGraders.headOption.map(grader => preview(InteractionEditorLabel.ProgrammingEditor("Template"),
@@ -124,8 +129,10 @@ final case class ProgrammingExercise(
         dataView.toSeq.map(view => preview(InteractionEditorLabel.ProgramData("Title"), ContentView.Data(OwnAnswer, view))))
 
   /** Each of the [[shapeGraders]] shows the answer against its target and how the answer draws from the grader's entry,
-    * step by step, framed to also show the target; a test from the program's start also its console. The shape and
-    * data tests name their entry; a unit test enters where its code says, which its result reports.
+    * step by step, framed to also show the target; a test from the program's start also its console. Each of the
+    * [[worldGraders]] shows the world the answer leaves against its target and how the answer changes the start world,
+    * step by step. The shape, world and data tests name their entry; a unit test enters where its code says, which its
+    * result reports.
     */
   override def testViews(grader: WorkbookInteractionGrader[?, ?]): TestViews = grader match {
     case shape: RecreateShapeGrader if shapeGraders.contains(shape) => TestViews(Seq(comparison(shape)),
@@ -133,7 +140,7 @@ final case class ProgrammingExercise(
         Option.when(shape.entry.isInstanceOf[ProgramEntry.Startup])(
           ExercisePreviews.console).toSeq, Some(shape.entry))
     case data: ProgramDataTestGrader => TestViews(Nil, Nil, Some(data.entry))
-    case world: RecreateWorldGrader => TestViews(Seq(worldSteps(world)), Nil, Some(ProgramEntry.start))
+    case world: RecreateWorldGrader if worldGraders.contains(world) => TestViews(Seq(comparison(world)), Seq(worldSteps(world)), Some(world.entry))
     case _ => TestViews.none
   }
 
@@ -145,8 +152,14 @@ final case class ProgrammingExercise(
   /** What the workbook line shows beside the program card, in order. */
   def overviewPreviews: Seq[DerivedContent] = listedPreviews.overview
 
-  /** Whether the workbook line shows what the answer draws; it then also offers the drawing as a file. */
-  def lineShowsDrawing: Boolean = overviewPreviews.exists(_.view.drawnPrograms.contains(OwnAnswer))
+  /** Whether the workbook line shows what the answer draws, itself or against a shape; it then also offers the drawing as
+    * a file.
+    */
+  def lineShowsDrawing: Boolean = overviewPreviews.exists(preview => preview.view.drawnPrograms.contains(OwnAnswer) ||
+    preview.view.match {
+      case ContentView.Comparison(OwnAnswer, id, testId) => id == elementId && shapeGrader(testId).nonEmpty
+      case _ => false
+    })
 
   /** What Eva's side panel shows besides the task and the feedback, in order. */
   def sidePreviews: Seq[DerivedContent] = listedPreviews.side

@@ -1120,6 +1120,16 @@ textarea.workbook-interaction {
 .robot-world__robot--south { fill: var(--color-robot-robot-south); }
 .robot-world__robot--east { fill: var(--color-robot-robot-east); }
 .robot-world__heading { fill: var(--color-robot-heading); }
+/* Compared with the target (CompareWorldPreview), in the comparison colours of the turtle's: a field the task changes
+   that already looks as asked has a green floor and green edges on top, what is missing is a dashed outline where it belongs, what is too much
+   is pale and outlined in the error colour. The legend draws its swatches with the same classes. */
+.robot-world__floor.robot-world--correct { fill: color-mix(in srgb, var(--turtle-correct) 30%, var(--color-robot-floor)); }
+.robot-world polygon.robot-world--correct { stroke: var(--turtle-correct); stroke-width: 1.4; }
+.robot-world polygon.robot-world--missing,
+.robot-world-legend polygon.robot-world--missing { fill: var(--color-robot-floor); fill-opacity: 0.3; stroke: var(--turtle-missing); stroke-width: 0.9; stroke-dasharray: 2 2; }
+.robot-world polygon.robot-world--unexpected,
+.robot-world-legend polygon.robot-world--unexpected { fill-opacity: 0.4; stroke: var(--turtle-unexpected); stroke-width: 1.6; }
+.robot-world-legend polygon { stroke: var(--color-robot-edge); stroke-width: 0.8; }
 
 /* A program run after predicting its result (HtmlPredictRunRenderer): program, prediction and result stand side by
    side and start at the top. What runs the program covers the result at the height the result takes, which a

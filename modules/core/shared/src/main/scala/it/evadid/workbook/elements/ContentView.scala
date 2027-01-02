@@ -43,7 +43,7 @@ enum DrawingSource derives ReadWriter {
   /** An image or SVG from the language map, in the current human language: it can be shown, not compared. */
   @key("Localized") case Localized(id: LanguageMapContentId)
   /** The target of the recreate-shape grader `testId` of the programming exercise `elementId` of the same workbook, with
-    * the grader's comparison policy and entry: a comparison or steps framed by it run the answer from that entry.
+    * the grader's comparison policy and entry: steps framed by it run the answer from that entry.
     */
   @key("TargetOf") case TargetOf(elementId: ElementId, testId: String)
   /** What `program` draws. */
@@ -55,7 +55,7 @@ enum DrawingSource derives ReadWriter {
     case other => other
   }
 
-  /** Whether this is a turtle graphic known without running anything, so it can be compared, marked or frame steps. */
+  /** Whether this is a turtle graphic known without running anything, so it can be marked or frame steps. */
   def isGraphic: Boolean = this match {
     case Fixed(_) | TargetOf(_, _) => true
     case Localized(_) | DrawnBy(_) => false
@@ -121,8 +121,12 @@ enum ContentView derives ReadWriter {
   @key("Program") case Program(source: ProgramSource)
   /** The drawing; `mark` says what stands out in a turtle graphic. */
   @key("Drawing") case Drawing(source: DrawingSource, mark: Option[DrawingMark] = None)
-  /** What `actual` draws against `target`, judged as the target's grader judges (else stroke by stroke). */
-  @key("Comparison") case Comparison(actual: ProgramSource, target: DrawingSource)
+  /** What `actual` leaves against the target of the test `testId` of the programming exercise `elementId` of the same
+    * workbook, run and judged as that test runs and judges it: a recreate-shape test's drawing from its entry, a
+    * recreate-world test's world from its start
+    * ([[it.evadid.workbook.interactions.programming.ProgrammingExercise.targetGrader]]).
+    */
+  @key("Comparison") case Comparison(actual: ProgramSource, elementId: ElementId, testId: String)
   /** What a program does, step by step; each step is content of its own ([[StepSequence]]). */
   @key("Steps") case Steps(source: StepSource)
   /** The console of `program`'s run, with Run and Stop; its program is an exercise's answer, whose runs it shows. */
@@ -140,7 +144,7 @@ enum ContentView derives ReadWriter {
   def programs: Seq[ProgramSource] = this match {
     case Program(source) => Seq(source)
     case Drawing(source, _) => ContentView.programsOf(source)
-    case Comparison(actual, target) => actual +: ContentView.programsOf(target)
+    case Comparison(actual, _, _) => Seq(actual)
     case Steps(StepSource.Drawing(program, frame)) => program +: frame.toSeq.flatMap(ContentView.programsOf)
     case Steps(source) => Seq(source.program)
     case Console(program) => Seq(program)
@@ -148,19 +152,20 @@ enum ContentView derives ReadWriter {
     case World(_) | NumberBars(_, _) | Neighbours(_, _) => Nil
   }
 
-  /** The programs whose drawing the view shows. */
+  /** The programs whose drawing the view shows; a comparison's, where its test compares drawings, is its test's to say
+    * ([[it.evadid.workbook.interactions.programming.ProgrammingExercise.lineShowsDrawing]]).
+    */
   def drawnPrograms: Seq[ProgramSource] = this match {
     case Drawing(source, _) => ContentView.programsOf(source)
-    case Comparison(actual, target) => actual +: ContentView.programsOf(target)
     case Steps(StepSource.Drawing(program, _)) => Seq(program)
-    case Program(_) | Steps(_) | Console(_) | Data(_, _) | NumberBars(_, _) | World(_) | Neighbours(_, _) => Nil
+    case Program(_) | Comparison(_, _, _) | Steps(_) | Console(_) | Data(_, _) | NumberBars(_, _) | World(_) | Neighbours(_, _) => Nil
   }
 
   /** This view of `answer` where it shows the own answer, e.g. of an answer of the history ([[ProgramSource.answeredBy]]). */
   def answeredBy(answer: ProgramSource): ContentView = this match {
     case Program(source) => Program(source.answeredBy(answer))
     case Drawing(source, mark) => Drawing(source.answeredBy(answer), mark)
-    case Comparison(actual, target) => Comparison(actual.answeredBy(answer), target.answeredBy(answer))
+    case Comparison(actual, elementId, testId) => Comparison(actual.answeredBy(answer), elementId, testId)
     case Steps(source) => Steps(source.answeredBy(answer))
     case Console(program) => Console(program.answeredBy(answer))
     case Data(program, view) => Data(program.answeredBy(answer), view)
@@ -172,9 +177,14 @@ enum ContentView derives ReadWriter {
   /** The drawings the view shows. */
   def drawings: Seq[DrawingSource] = this match {
     case Drawing(source, _) => Seq(source)
-    case Comparison(_, target) => Seq(target)
     case Steps(StepSource.Drawing(_, frame)) => frame.toSeq
-    case Program(_) | Steps(_) | Console(_) | Data(_, _) | NumberBars(_, _) | World(_) | Neighbours(_, _) => Nil
+    case Program(_) | Comparison(_, _, _) | Steps(_) | Console(_) | Data(_, _) | NumberBars(_, _) | World(_) | Neighbours(_, _) => Nil
+  }
+
+  /** The tests whose targets the view compares with: each its exercise's ID and its test ID. */
+  def comparedTargets: Seq[(ElementId, String)] = this match {
+    case Comparison(_, elementId, testId) => Seq(elementId -> testId)
+    case _ => Nil
   }
 
   /** The robot worlds the view shows. */
@@ -184,8 +194,8 @@ enum ContentView derives ReadWriter {
     case _ => Nil
   }
 
-  /** Why the view cannot show its sources as they are given, whatever they refer to: comparisons, marks and step
-    * frames need a turtle graphic known without running a program, a step of one its commands, a console runs an exercise's answer, and robot steps
+  /** Why the view cannot show its sources as they are given, whatever they refer to: marks and step frames need a
+    * turtle graphic known without running a program, a step of one its commands, a console runs an exercise's answer, and robot steps
     * start from a start world.
     */
   def problems: Seq[String] = this match {
@@ -193,7 +203,6 @@ enum ContentView derives ReadWriter {
     case Drawing(DrawingSource.Fixed(graphic), Some(DrawingMark.Step(_, _))) if !graphic.isInstanceOf[TurtleGraphic.TurtleGraphicProgram] =>
       Seq("only a turtle graphic given as commands has steps")
     case Drawing(DrawingSource.TargetOf(_, _), Some(DrawingMark.Step(_, _))) => Seq("only a turtle graphic given as commands has steps")
-    case Comparison(_, target) if !target.isGraphic => Seq("only a turtle graphic can be compared with")
     case Steps(StepSource.Drawing(_, Some(frame))) if !frame.isGraphic => Seq("only a turtle graphic can frame steps")
     case Console(ProgramSource.Fixed(_) | ProgramSource.Localized(_)) => Seq("a console runs an exercise's answer")
     case Steps(StepSource.NumberList(_, ExerciseDataView.Sudoku(_, _))) => Seq("only a number list is shown step by step")

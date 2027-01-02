@@ -229,13 +229,13 @@ body > #morphic_keyboard { position: fixed !important; top: 0 !important; left: 
 
 /* Legend of a drawing's layers, centred below the board: two columns for a comparison, one for the steps. */
 /* It carries turtle-gradig-panel for the line colours only, not that panel's square shape. */
-.turtle-gradig-panel.turtle-legend { aspect-ratio: auto; display: grid; grid-template-columns: repeat(2, max-content); gap: 0 var(--space-md); justify-content: center; margin-top: var(--space-xs); font-size: var(--font-size-xs); line-height: 1.3; }
-.turtle-legend__item { display: inline-flex; align-items: center; gap: var(--space-xs); }
+.turtle-gradig-panel.turtle-legend, .robot-world-legend { aspect-ratio: auto; display: grid; grid-template-columns: repeat(2, max-content); gap: 0 var(--space-md); justify-content: center; margin-top: var(--space-xs); font-size: var(--font-size-xs); line-height: 1.3; }
+.turtle-legend__item, .robot-world-legend__item { display: inline-flex; align-items: center; gap: var(--space-xs); }
 .turtle-gradig-panel.turtle-legend--single { grid-template-columns: max-content; }
 /* Swatches stay inside their box, the template band a little narrower than on the board. */
 .turtle-legend .turtle-line { stroke-linecap: butt; }
 .turtle-gradig-panel.turtle-legend .turtle-line--template { stroke-width: calc(var(--space-xs) * 2.5); }
-.turtle-legend__line { width: 1.5rem; height: 0.75rem; overflow: visible; }
+.turtle-legend__line, .robot-world-legend__swatch { width: 1.5rem; height: 0.75rem; overflow: visible; }
 /* Below a comparison: its legend and, beside it so that the preview grows no taller, the button that shows the drawing in
    the program's own colours while hovered or focused (CompareShapePreview). The legend explains only the check colours. */
 .turtle-preview__key { display: flex; align-items: center; justify-content: center; gap: var(--space-md); margin-top: var(--space-xs); }

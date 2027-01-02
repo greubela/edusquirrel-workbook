@@ -27,15 +27,18 @@ solves it when it turns every start world into its target. Looks and texts: [rob
   compares them (`RobotWorld.sameAs`): bricks, marks and cubes, not the robot. A task with several worlds has one
   grader per world (`ProgrammingExercise.recreateRobotWorld`).
 - **Previews.** `ContentView.World(source)` shows a start or target world (`WorldSource`), `ContentView.Steps` with a
-  `StepSource.World(program, start)` how a program changes a start world, command by command. A task's line shows
-  the steps from the world of its own runs, opened at the world the answer leaves, test or not
-  (`ProgrammingExercise.startWorld`); each world's test shows them from the start, beside the test's own result. A shape task's line keeps the comparison with its target and has the steps at
-  its test only: it asks for a picture, a robot task for the way there. A programming exercise derives its views from
-  its graders (`previewsFromGraders`, `testViews`).
+  `StepSource.World(program, start)` how a program changes a start world, command by command, and
+  `ContentView.Comparison(program, elementId, testId)`, the comparison shape tasks use too, the world a world test's
+  run leaves against its target in one picture (`RobotWorldScene.compared`: what is missing or too much, as
+  `RobotWorld.sameAs` compares). A task's line shows the comparison with its first world, as a shape task's line shows
+  its drawing against its target; each world's test shows its comparison and its steps from the start. A programming
+  exercise derives its views from its graders (`previewsFromGraders`, `testViews`); one with a start world but no
+  world test shows the steps from the world of its own runs (`WorldSource.RunStart`), opened at the world left.
 - **Drawing.** Core computes the isometric scene (`RobotWorldScene`: polygons in drawing order, each a part and face);
-  the client draws it as SVG (`RobotWorldPicture`) and colours it through CSS
-  (`workbook-interactions.css`, `.robot-world__*`, with the `--color-robot-*` tokens of `colors.css`). Steps frame
-  it with `.step-panel__frame`.
+  the client draws it as SVG (`RobotWorldPicture`, a comparison with its legend in `CompareWorldPreview`) and colours
+  it through CSS (`workbook-interactions.css`, `.robot-world__*`, with the `--color-robot-*` tokens of `colors.css`; a
+  comparison's `.robot-world--*` in the turtle's comparison colours). Steps and comparisons frame it with
+  `.step-panel__frame`.
 - **Download.** Outside the workbook the robot works like the turtle: the first command opens a window with the start
   world, every command changes it, and a refused command ends the program with the workbook's message. For the start world and after
   each command that changes the world the program waits 0.3 seconds (`PAUSE`, `_pause`), so that the robot's way shows; questions do not

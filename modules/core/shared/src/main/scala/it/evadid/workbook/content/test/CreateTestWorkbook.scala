@@ -121,7 +121,7 @@ case class CreateTestWorkbook() extends WorkbookFactory {
         ContentDisplay(ElementId("sorting-content-example"), WorkbookContent.DerivedContent(WorkbookContent(key("sortingExampleDrawing")), ContentView.Drawing(DrawingSource.Fixed(polygon(6))))))),
       ExerciseContainer(ElementId("derived-comparison-example-box"), key("derivedComparisonTitle"), List(
         ContentDisplay(ElementId("derived-comparison-example"), WorkbookContent.DerivedContent(WorkbookContent(key("derivedComparison")),
-          ContentView.Comparison(ProgramSource.AnswerOf(ElementId("turtle-recreate-1")), DrawingSource.TargetOf(ElementId("turtle-recreate-1"), "turtle-recreate-1-grader")))))),
+          ContentView.Comparison(ProgramSource.AnswerOf(ElementId("turtle-recreate-1")), ElementId("turtle-recreate-1"), "turtle-recreate-1-grader"))))),
       ExerciseContainer(ElementId("sorting-content-box"), key("sortingTitle"), List(
         AssignmentInteraction.sortingImmediateFeedback(ElementId("sorting-content"), Seq(WorkbookContent(key("sortingFieldSquare")), WorkbookContent(key("sortingFieldTriangle"))), Seq(
           (WorkbookContent.DerivedContent(WorkbookContent(key("sortingItemProgram")), ContentView.Program(ProgramSource.Fixed(squareProgram))), 0, key("sortingWrongSquare")),

@@ -5,7 +5,7 @@ import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.state.LoadableSignals
 import it.evadid.core.datastructures.language.LanguageMapContent
 import it.evadid.workbook.elements.{ContentView, DrawingMark, DrawingSource, ProgramSource, StepSequence, StepSource, WorldSource}
-import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.robot.RobotWorldPicture
+import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.robot.{CompareWorldPreview, RobotWorldPicture}
 import it.evadid.workbook.interactions.programming.programmingExerciseRobot.RecreateWorldGrader
 import it.evadid.vm.execution.robot.RobotWorld
 import it.evadid.homepage.control.model.FullInfo
@@ -26,7 +26,7 @@ import it.evadid.vm.state.{ProgrammingState, ProgrammingStateSnapStructured}
 import it.evadid.workbook.abstractions.{ElementId, InteractionEditorLabel}
 import it.evadid.workbook.control.InteractionSignals.*
 import it.evadid.workbook.interactions.programming.ProgrammingExercise
-import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{ShapeComparison, TurtleDrawingScenes, TurtleScene}
+import it.evadid.workbook.interactions.programming.programmingExerciseTurtle.{RecreateShapeGrader, TurtleDrawingScenes, TurtleScene}
 import it.evadid.vm.execution.turtle.TurtleGraphic
 import it.evadid.vm.execution.{ModuleInputs, ProgramEntry, ProgramRunRequest}
 
@@ -45,12 +45,12 @@ object DerivedContentView {
     def run: ProgramRunRequest = ProgramRunRequest(inputs = exercise.fold(ModuleInputs.none)(_.inputs))
   }
 
-  /** A drawing source: a turtle graphic (compared as `comparison` says, with what a program draws from `entry`), known once
+  /** A drawing source: a turtle graphic (beneath what a program draws from `entry`, as steps frame it), known once
     * a sample solution ran where it is a recreate-shape target
     * ([[it.evadid.workbook.interactions.programming.programmingExerciseTurtle.ShapeTarget]]), an image, or what a program draws.
     */
   enum ResolvedDrawing {
-    case Graphic(graphic: Future[TurtleGraphic], comparison: ShapeComparison, entry: ProgramEntry = ProgramEntry.start)
+    case Graphic(graphic: Future[TurtleGraphic], entry: ProgramEntry = ProgramEntry.start)
     case Image(image: Signal[LanguageMapContent.Image])
     case Drawn(program: ResolvedProgram)
   }
@@ -82,11 +82,11 @@ object DerivedContentView {
       .fold(PreviewRuns.unrecorded(fullInfo.workbookContextInformation))(PreviewRuns.of(fullInfo.interactions, _))
 
     def drawing(source: DrawingSource): Option[ResolvedDrawing] = source match {
-      case DrawingSource.Fixed(graphic) => Some(ResolvedDrawing.Graphic(Future.successful(graphic), ShapeComparison()))
+      case DrawingSource.Fixed(graphic) => Some(ResolvedDrawing.Graphic(Future.successful(graphic)))
       case DrawingSource.Localized(id) => Some(ResolvedDrawing.Image(fullInfo.signals.contentSignal(id).map(LanguageMapContent.Image.of)))
       case DrawingSource.TargetOf(elementId, testId) => exercise(elementId).flatMap(_.shapeGrader(testId))
         .flatMap(grader => grader.targetDrawing(fullInfo.workbookContextInformation)
-          .map(ResolvedDrawing.Graphic(_, grader.comparison, grader.entry)))
+          .map(ResolvedDrawing.Graphic(_, grader.entry)))
       case DrawingSource.DrawnBy(program) => this.program(program).map(ResolvedDrawing.Drawn(_))
     }
 
@@ -124,15 +124,20 @@ object DerivedContentView {
     val shown: Option[Element] = view match {
       case ContentView.Program(source) => sources.program(source).map(resolved => program(fullInfo, resolved.state))
       case ContentView.Drawing(source, mark) => sources.drawing(source).map {
-        case ResolvedDrawing.Graphic(graphic, _, _) => known(graphic)(board(fullInfo, _, mark, name))
+        case ResolvedDrawing.Graphic(graphic, _) => known(graphic)(board(fullInfo, _, mark, name))
         case ResolvedDrawing.Image(image) => HtmlImageElement(fullInfo, image).getDomElement()
         case ResolvedDrawing.Drawn(program) => StaticTurtleDrawing(program.state, fullInfo.signals.messages, program.run, sources.forms).getDomElement()
       }
-      case ContentView.Comparison(actual, target) => for {
+      case ContentView.Comparison(actual, elementId, testId) => for {
         program <- sources.program(actual)
-        target <- sources.graphic(target)
-      } yield known(target.graphic)(CompareShapePreview(fullInfo, program.state, _, target.comparison, forms = sources.forms,
-        entry = target.entry).getDomElement())
+        test <- sources.exercise(elementId).flatMap(_.targetGrader(testId))
+        shown <- test match {
+          case shape: RecreateShapeGrader => shape.targetDrawing(fullInfo.workbookContextInformation).map(known(_)(target =>
+            CompareShapePreview(fullInfo, program.state, target, shape.comparison, forms = sources.forms, entry = shape.entry).getDomElement()))
+          case world: RecreateWorldGrader => Some(known(world.targetWorld(fullInfo.workbookContextInformation))(target =>
+            CompareWorldPreview(fullInfo, sources.runs(program).latest(program.state, world.run), world, target, status, name)))
+        }
+      } yield shown
       case ContentView.Steps(source) => sources.program(source.program).flatMap(steps(sources, source, _, status))
       case ContentView.Console(program) => sources.program(program).flatMap(resolved =>
         resolved.exercise.map(exercise => console(fullInfo, exercise, resolved.state, sources.forms)))

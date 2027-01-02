@@ -6,7 +6,8 @@ import it.evadid.vm.execution.ProgramRun
 import it.evadid.vm.state.ProgrammingState
 import it.evadid.workbook.abstractions.grading.Verdict
 import it.evadid.workbook.interactions.programming.ProgrammingExercise
-import it.evadid.workbook.interactions.programming.programmingExerciseRobot.WorldTarget
+import it.evadid.vm.execution.robot.{RobotWorld, RobotWorldScene, SceneMatch}
+import it.evadid.workbook.interactions.programming.programmingExerciseRobot.{RecreateWorldGrader, WorldTarget}
 import munit.FunSuite
 
 /** The imported quests read as worlds the robot's rules can solve: a solution of each turns every start world into its
@@ -105,7 +106,7 @@ class RobotWorkbookSpec extends FunSuite {
        |""".stripMargin
   }
 
-  test("a solution of each quest turns every start world into its target") {
+  test("a solution of each quest turns every start world into its target, which its comparison marks as in the start it does not") {
     val quests = RobotQuests.chapters.flatMap(_.quests)
     val failures = quests.flatMap { quest =>
       val code = prelude + (if quest.id == 65 then pitch else solutions(quest.id)) + "\n"
@@ -113,7 +114,10 @@ class RobotWorkbookSpec extends FunSuite {
       exercises(s"robot-q${quest.id}").worldGraders.zip(quest.worlds).flatMap { (grader, world) =>
         val run = ProgramRun.of(solution, grader.run)
         val (verdict, _) = grader.evaluate(run, world._2)
-        Option.when(verdict != Verdict.Correct)(s"${grader.testId}: ${run.outcome}")
+        // The comparison the learner sees agrees with the grader: nothing missing or too much once solved, something at the start.
+        def differs(shown: RobotWorld) = RobotWorldScene.compared(shown, world._2, grader.start).map(_.matches.exists(_ != SceneMatch.Correct))
+        Option.when(verdict != Verdict.Correct || !differs(RecreateWorldGrader.lastWorld(grader.start, run)).contains(false) ||
+          !differs(grader.start).contains(true))(s"${grader.testId}: ${run.outcome}")
       }
     }
     assertEquals(failures, Nil)
