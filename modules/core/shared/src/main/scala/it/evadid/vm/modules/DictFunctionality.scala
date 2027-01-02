@@ -15,7 +15,7 @@ import it.evadid.vm.types.BeDataType.{DictType, ListType}
   * | Operation | Python | Java |
   * | --- | --- | --- |
   * | [[of]] | `{k: v}`, `{}`, `dict()` | `new LinkedHashMap<>(Map.of(k, v))`, `new LinkedHashMap<>()`, `Map.of(k, v)`, `Map.ofEntries(Map.entry(k, v))` |
-  * | `get` (a missing key stops the run) | `d[k]` | `d.get(k)` |
+  * | `get` (a missing key is an error) | `d[k]` | `d.get(k)` |
   * | `getOrDefault` | `d.get(k, v)` | `d.getOrDefault(k, v)` |
   * | `put` | `d[k] = v` | `d.put(k, v)` |
   * | `containsKey` | `k in d` | `d.containsKey(k)` |

@@ -52,7 +52,7 @@ class IncompleteSourceConversionSpec extends FunSuite {
     Case("Python unfinished method body", ProgramFixtures.python("class A:\n    def m(self):\n        forward(\nforward(1)\n"),
       "forward(", unparsable, 3, 9),
     Case("Python import", ProgramFixtures.python("forward(1)\nimport os\n"), "import os", unsupported, 2, 1),
-    Case("Python try statement", ProgramFixtures.python("try:\n    forward(1)\nexcept ValueError:\n    pass\n"), "try:", unsupported, 1, 1),
+    Case("Python finally", ProgramFixtures.python("try:\n    forward(1)\nfinally:\n    pass\n"), "try:", unsupported, 1, 1),
     Case("Python default parameter value", ProgramFixtures.python("def side(length=10):\n    forward(length)\n\nside()\n"),
       "def side(", unsupported, 1, 1, "Default parameter values"),
     Case("Python turtle object", ProgramFixtures.python("import turtle\nt = turtle.Turtle()\nt.forward(10)\n"),

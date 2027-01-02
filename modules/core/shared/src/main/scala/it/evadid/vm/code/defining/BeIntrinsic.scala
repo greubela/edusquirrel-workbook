@@ -102,7 +102,7 @@ enum BeIntrinsic derives upickle.default.ReadWriter {
   /** Whether the set holds every item of a list or set (Java `containsAll`, Python `a >= b`, `a.issuperset(b)`). */
   @key("SetContainsAll") case SetContainsAll
   /** Dictionary objects ([[it.evadid.vm.modules.DictFunctionality]]): constructing one from its entries, reading a key's
-    * value (a missing key stops the run) or a default, putting, membership of keys, removing (a missing key is
+    * value (a missing key is an error) or a default, putting, membership of keys, removing (a missing key is
     * ignored), size, and the keys and values as new lists.
     */
   @key("DictOf") case DictOf
@@ -117,9 +117,12 @@ enum BeIntrinsic derives upickle.default.ReadWriter {
   /** A new dictionary of another's entries (Python `dict(d)`, Java `new LinkedHashMap<>(d)`). */
   @key("DictFrom") case DictFrom
 
-  /** Whether the intrinsic stands for a whole library, whose operations are told apart by name. */
+  /** Errors ([[it.evadid.vm.modules.ErrorFunctionality]]): making one of a kind, by its class's name, and its message. */
+  @key("Error") case Error
+
+  /** Whether the intrinsic stands for a whole library or a family of operations, which are told apart by name. */
   def namesOperations: Boolean = this match {
-    case Turtle | Arduino | Robot => true
+    case Turtle | Arduino | Robot | Error => true
     case _ => false
   }
 }

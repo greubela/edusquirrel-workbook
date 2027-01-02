@@ -154,6 +154,7 @@
   "s6Intro": {
     "markdown": "For at vi kan genkende Jens Hansens ansigt, har vi brug for en database, der allerede indeholder billeder af Jens Hansen; ellers er denne person helt ukendt for os. Spørgsmålet er: „Hvordan laver vi en sådan database?“\n\nVi betragter to muligheder:\n\n- Vi fylder databasen med ukendte ansigter og prøver at finde ud af, hvilke billeder der hører sammen.\n- Vi fylder databasen med ansigter, hvis navne vi kender."
   },
+  "s6KMeansTitle": "K-means-algoritmen",
   "s6AdvancedTitle": "For de øvede (kan springes over)",
   "s6KMeans": {
     "markdown": "Et eksempel på, hvordan man kan bestemme billeder, der hører sammen, er den algoritme, der vises herunder, kendt som k-means-algoritmen. Den deler en mængde datapunkter op i et givet antal klynger. Den estimerer klyngernes means (midtpunkter) iterativt og tilordner datapunkterne til klyngerne efter afstand."
@@ -215,7 +216,7 @@
   "testKnnThreeLabels": "knn() tilordner [5, 5] med k = 3 korrekt blandt tre mærkater: C.",
   "s8Title": "Anvendelse på rigtige billeddata",
   "s8Intro": {
-    "markdown": "Vi er nu færdige med det tekniske grundlag og har allerede lært nogle fejlkilder at kende, der kan få noget til at gå galt i ansigtsgenkendelsesprocessen. Nu ser vi på nogle af disse ting på rigtige billeddata og vil se, at det for det meste virker, men ikke altid."
+    "markdown": "Vi er nu færdige med det tekniske grundlag og har allerede lært nogle fejlkilder at kende, der kan få noget til at gå galt i ansigtsgenkendelsesprocessen. Nu ser vi på nogle af disse ting på rigtige billeddata og vil se, at noget af det virker, men langt fra det hele."
   },
   "s8VectorsLead": {
     "markdown": "**Billeder til værdivektorer:** For de fleste ansigter gik det uden problemer at lave værdivektorerne, men der var også nogle få tilfælde, hvor det mislykkedes."
@@ -275,7 +276,7 @@
   },
   "s8ReasonsTitle": "Årsager til forkerte tilordninger",
   "s8Reasons": {
-    "markdown": "En af hovedårsagerne til, at algoritmen kun virker delvist godt her, er valget af afstandsfunktion. Afstanden mellem gitrene blev bestemt parvist mellem hvert punkt ved hjælp af den euklidiske afstand. En anden afstandsfunktion ville øge træfprocenten, men der ville stadig ske forkerte tilordninger. En af hovedårsagerne til det er, at det anvendte datasæt er forholdsvis lille og indeholder kun lidt variation."
+    "markdown": "En af hovedårsagerne til, at algoritmen kun virker delvist godt her, er valget af afstandsfunktion. Afstanden mellem gitrene blev bestemt parvist mellem hvert punkt ved hjælp af den euklidiske afstand. En bedre egnet afstandsfunktion kunne øge træfprocenten, men der ville stadig ske forkerte tilordninger. En af hovedårsagerne til det er, at det anvendte datasæt er forholdsvis lille og indeholder kun lidt variation."
   },
   "s9Title": "Samfundsmæssig refleksion",
   "s9Uses": {
