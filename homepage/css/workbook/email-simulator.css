@@ -96,8 +96,9 @@
 }
 
 /* The mailbox small in its task's line (MailboxLists.preview): the folders and, as high as these, the first messages in
-   one line each; enlarged, all messages. */
-.mail-preview { height: auto; padding: 0; font-size: var(--font-size-sm); text-align: start; }
+   one line each; enlarged, all messages. It takes the card's whole width, whatever the folder shown holds;
+   its padding leaves room for the outline of .click-to-edit. */
+.mail-preview { box-sizing: border-box; width: 100vw; max-width: 100%; height: auto; padding: var(--space-sm); font-size: var(--font-size-sm); text-align: start; }
 .mail-preview .mail-workspace { grid-template-columns: var(--mail-folder-width) minmax(0, 1fr); }
 .mail-preview .mail-list { box-sizing: border-box; overflow: hidden; }
 .content-frame:not(:popover-open) .mail-preview .mail-list { height: 0; min-height: 100%; }

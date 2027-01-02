@@ -29,11 +29,11 @@ case object CompressionExperimentRenderer extends AnswerView.Factory[Compression
         AnswerView.Inline(CompressionActivitiesEditor(fullInfo, state, e.initial).getDomElement(), "compression-inline")
       case _: FileSimulation =>
         AnswerView.Card(e.title,
-          div(cls := "compression-preview", p(role := "status", text <-- CompressionExperimentView.summary(fullInfo, state.signal)),
+          AnswerView.Preview.Shown(div(cls := "compression-preview", p(role := "status", text <-- CompressionExperimentView.summary(fullInfo, state.signal)),
             child.maybe <-- state.signal.map {
               case files: FileSimulation => Some(CompressionActivitiesEditor.treemap(fullInfo, state, files, editable = false))
               case _ => None
-            }),
+            })),
           () => editor())
       case _: RunLengthText | _: ImageBlocks =>
         AnswerView.Inline(div(editor().getDomElement(),

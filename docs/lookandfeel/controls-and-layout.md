@@ -45,7 +45,8 @@ UML classes have square corners; rounded corners are for object cards only.
 
 A preview of an answer with a fullscreen editor (a program, a mailbox, a QR code, a sorting board in brief) opens it
 when clicked: hovering it frames it and shows "Zum Bearbeiten klicken" over it. Its button stays, for keyboard and
-touch. Previews that are operated themselves (the program a find-line task picks its line in) and read-only ones do not.
+touch. In the mailbox only the messages do so; its folders switch the folder shown, in which the editor then opens.
+Previews that are operated themselves (the program a find-line task picks its line in) and read-only ones do not.
 
 ## Programming exercise line
 
