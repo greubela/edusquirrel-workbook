@@ -3,12 +3,12 @@ package it.evadid.core.datastructures.graph
 import it.evadid.core.datastructures.geometry.Point
 
 /** Draws each connected part in layers, edges running downwards from one layer to a lower one, and sets the parts side
-  * by side in rows. Boxes of a row and lines passing between them keep `gap` apart; lines run `headRoom` straight from
-  * a box and into it, and `trackGap` apart where they run sideways between two layers.
+  * by side in rows.
   */
-final case class LayeredLayout(gap: Double, headRoom: Double, trackGap: Double) extends GraphLayout {
+final case class LayeredLayout(spacing: GraphSpacing) extends GraphLayout {
 
   import LayeredLayout.*
+  import spacing.*
 
   override def draw(graph: ElkGraph, maxWidth: Double): ElkGraph = {
     val parts = inRows(components(graph).map(component(_, maxWidth)), maxWidth)
@@ -35,8 +35,7 @@ final case class LayeredLayout(gap: Double, headRoom: Double, trackGap: Double) 
       val (source, target) = ends(graph, edge)
       val turned = layerOf(source) > layerOf(target)
       val (start, end, startsAt) = if turned then (target, source, edge.target) else (source, target, edge.source)
-      // Edges leaving the same port are one trunk.
-      Run(edge, start, end, if startsAt == start then Trunk.Own(edge.id) else Trunk.Shared(startsAt), turned)
+      Run(edge, start, end, Trunk.of(edge, startsAt, start), turned)
     }
 
     // Each edge as the places it passes: its boxes and, in each layer between them, a lane shared within its trunk.
@@ -153,12 +152,6 @@ object LayeredLayout {
   /** How often the order and the places of the layers are improved, downwards and upwards by turns. */
   private val sweeps = 6
 
-  /** The first part of an edge: shared by the edges of a port, or the edge's own. */
-  private enum Trunk {
-    case Shared(port: String)
-    case Own(edge: String)
-  }
-
   /** An edge as it is drawn downwards, `turned` if against its direction. */
   private final case class Run(edge: ElkEdge, start: String, end: String, trunk: Trunk, turned: Boolean)
 
@@ -190,7 +183,7 @@ object LayeredLayout {
   /** The nodes in layers: each one below the lowest of those with an edge to it, the first layer those without any,
     * within a layer in the given order. An edge that would close a cycle with those before it counts the other way round.
     */
-  def layers[N](nodes: Seq[N], edges: Seq[(N, N)]): Seq[Seq[N]] = {
+  private def layers[N](nodes: Seq[N], edges: Seq[(N, N)]): Seq[Seq[N]] = {
     val down = edges.filter(_ != _).distinct.foldLeft(Map.empty[N, Set[N]]) { case (next, (source, target)) =>
       @annotation.tailrec
       def reaches(from: Set[N], seen: Set[N]): Boolean =
