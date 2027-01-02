@@ -7,7 +7,7 @@ import it.evadid.vm.diagnostics.UnsupportedReason
 /** Scala's syntax tree, indexed by its layer `P` ([[it.evadid.vm.conversion.layer.Phase]]), like Java's
   * ([[it.evadid.vm.conversion.javacode.JavaAstElement]]). Every node has its span in its module; names, literals and
   * types keep their spelling. Blocks are the same node whether written with braces or by indentation ([[ScalaBlocks]]).
-  * Compound assignments, infix calls, interpolated texts and loops over several generators are Parsed only
+  * Infix calls, interpolated texts and loops over several generators are Parsed only
   * ([[NormalizeScala]]); constructs without a shared form (`match`, lambdas, `yield`, …) exist up to Normalized; the
   * unsupported nodes are Adjusted only. Only unreadable text is a node of its own, [[ScalaUnparsable]].
   */
@@ -186,9 +186,10 @@ private[conversion] final case class ScalaThrow[P](origin: Origin, error: ScalaE
   override def children: Seq[GenericAstElement] = Seq(error)
 }
 
-/** A block as a statement, nested in a body. */
-private[conversion] final case class ScalaBlockStatement[P <: UpToNormalized](origin: Origin, body: ScalaBlock[P]) extends ScalaStatement[P]
-  with ScalaUpToNormalizedNode[P] {
+/** A block as a statement, `{ … }` or `locally { … }`: in a class's body code its constructor runs; elsewhere it has no
+  * shared form.
+  */
+private[conversion] final case class ScalaBlockStatement[P](origin: Origin, body: ScalaBlock[P]) extends ScalaStatement[P] with ScalaInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = Seq(body)
 }
 
@@ -231,9 +232,11 @@ private[conversion] final case class ScalaAssignment[P](origin: Origin, target: 
   override def children: Seq[GenericAstElement] = Seq(target, value)
 }
 
-/** Parsed only: `target op= value`; normalizing makes it an assignment, or the collection's method it is (`xs += 1`). */
-private[conversion] final case class ScalaCompoundAssignment(origin: Origin, target: ScalaExpression[Phase.Parsed], operator: String,
-    value: ScalaExpression[Phase.Parsed]) extends ScalaStatement[Phase.Parsed] {
+/** `target op= value`: a change of the collection `target` (`xs += 1`) or an assignment, which only the target's type
+  * tells, so the lowering decides ([[ScalaToNeutral]]).
+  */
+private[conversion] final case class ScalaCompoundAssignment[P](origin: Origin, target: ScalaExpression[P], operator: String, value: ScalaExpression[P])
+  extends ScalaStatement[P] with ScalaInEveryPhase[P] {
   override def children: Seq[GenericAstElement] = Seq(target, value)
 }
 

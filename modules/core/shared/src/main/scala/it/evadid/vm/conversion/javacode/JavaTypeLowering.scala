@@ -50,15 +50,6 @@ private[conversion] object JavaTypeLowering {
     case _ => NeutralType.AnyValue
   }
 
-  /** The value Java gives a new array item of `element` type, where the shared tree has one: none for texts and
-    * objects, whose items Java leaves `null`.
-    */
-  def defaultItem(element: NeutralType): Option[String] = element match {
-    case NeutralType.Integer | NeutralType.Numeric => Some("0")
-    case NeutralType.Boolean => Some("False")
-    case _ => None
-  }
-
   /** The type name of a cast, as the shared built-ins name it: every whole number is an `int`, every fraction a `double`. */
   def castName(javaType: JavaType): String =
     if JavaNumericWidths.isIntegral(javaType) then "int" else if JavaNumericWidths.isFractional(javaType) then "double" else javaType.spelling

@@ -76,12 +76,14 @@ private[scalacode] final class ScalaGrammar(source: String, module: ModuleId, la
   private def silent[$: P]: P[Option[Statement]] = P((LPAR ~ ws ~ RPAR) | keyword("end") ~ CharIn(" \t").rep(1) ~ ID_START ~ ID_CONTINUE.rep).map(_ => None)
 
   private def readable[$: P]: P[Statement] = P(imports | definition | ifStatement | whileStatement | forStatement | tryStatement | doStatement | returnStatement |
-    throwStatement | assignmentOrExpression | nestedBlock)
+    throwStatement | locallyBlock | assignmentOrExpression | nestedBlock)
 
   private def comment[$: P]: P[Statement] =
     captured(P("//" ~ CharsWhile(ch => ch != '\n' && ch != '\r', 0).!)).map((range, text) => ScalaComment(range, text.trim))
 
   private def nestedBlock[$: P]: P[Statement] = P(!lambdaInBraces ~ captured(braced)).map(ScalaBlockStatement(_, _))
+
+  private def locallyBlock[$: P]: P[Statement] = captured(P("locally" ~ !ID_CONTINUE ~ ws ~ !lambdaInBraces ~ braced)).map(ScalaBlockStatement(_, _))
 
   private def imports[$: P]: P[Statement] = P(Index ~ (keyword("import").map(_ => true) | keyword("package").map(_ => false)) ~ WS).flatMapX((start, isImport) =>
     captured(skipTo(layout.statementEnd(start))).map { (range, _) =>

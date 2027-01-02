@@ -1,6 +1,7 @@
 package it.evadid.vm.conversion.javacode
 
 import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.vm.conversion.binding.TypeEvidence
 import it.evadid.vm.conversion.layer.Program
 import it.evadid.vm.diagnostics.UnsupportedReason as Reason
 import it.evadid.vm.conversion.intrinsics.{ConversionIntrinsics, OperatorIntrinsics}
@@ -133,10 +134,10 @@ private[conversion] object JavaUnsupported {
     case _: JavaUpdate[?] => Some(Reason.NestedIncrement)
     case JavaArrayCreation(_, JavaType.Text, _, None) => Some(Reason.StringArrayItems)
     case JavaArrayCreation(_, element, _, _) if unsupportedType(element).nonEmpty => unsupportedType(element)
-    // `new int[n]` holds n items of the type's default ([[JavaTypeLowering.defaultItem]]), `new int[n][m]` n such rows;
+    // `new int[n]` holds n items of the type's default ([[TypeEvidence.defaultItem]]), `new int[n][m]` n such rows;
     // more dimensions and rows Java leaves `null` (`new int[n][]`) have no shared form.
     case JavaArrayCreation(_, element, Vector(_) | Vector(_, _), None) if !element.isInstanceOf[JavaType.ArrayOf] =>
-      Option.when(JavaTypeLowering.defaultItem(JavaTypeLowering.erased(element)).isEmpty)(Reason.ArrayItemsNeeded)
+      Option.when(TypeEvidence.defaultItem(JavaTypeLowering.erased(element)).isEmpty)(Reason.ArrayItemsNeeded)
     case JavaArrayCreation(_, _: JavaType.ArrayOf, Vector(), Some(_)) => None
     case JavaArrayCreation(_, element, _, _) => Some(Reason.Construct(s"new ${element.spelling}[...]"))
     case JavaNew(_, JavaType.Named("StringBuilder" | "StringBuffer"), _, _) => Some(Reason.TextBuilders)

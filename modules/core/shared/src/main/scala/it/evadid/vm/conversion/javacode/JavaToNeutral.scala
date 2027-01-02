@@ -1,6 +1,7 @@
 package it.evadid.vm.conversion.javacode
 
 import it.evadid.vm.naming.SourceNames
+import it.evadid.vm.conversion.binding.TypeEvidence
 import it.evadid.vm.conversion.cfamily.NumericWidth
 import it.evadid.vm.diagnostics.UnsupportedReason
 import it.evadid.vm.conversion.layer.Phase.Adjusted
@@ -362,7 +363,7 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
 
   /** The value Java starts a field without one with, which other languages have to be told. */
   private def startingValue(fieldType: NeutralType): NeutralExpression =
-    JavaTypeLowering.defaultItem(fieldType).fold(E.NoneValue)(E.Literal(_))
+    TypeEvidence.defaultItem(fieldType).fold(E.NoneValue)(E.Literal(_))
 
   /** The attributes a constructor's first statements assign, each before anything reads it: nobody sees the value Java
     * starts them with.
@@ -633,10 +634,10 @@ private final class JavaToNeutral(texts: Map[ModuleId, String], javaProgram: Pro
     // Arrays are lists: `new int[n]` holds n items of the type's default, as Java initializes them.
     case JavaArrayCreation(_, elementType, Vector(length), None) =>
       val element = parsedType(elementType)
-      E.ListFilled(expression(length, scope), E.Literal(JavaTypeLowering.defaultItem(element).get), Some(element))
+      E.ListFilled(expression(length, scope), E.Literal(TypeEvidence.defaultItem(element).get), Some(element))
     case JavaArrayCreation(_, elementType, Vector(rows, columns), None) =>
       val element = parsedType(elementType)
-      E.ListTable(expression(rows, scope), expression(columns, scope), E.Literal(JavaTypeLowering.defaultItem(element).get), Some(element))
+      E.ListTable(expression(rows, scope), expression(columns, scope), E.Literal(TypeEvidence.defaultItem(element).get), Some(element))
     case JavaArrayCreation(_, JavaType.ArrayOf(element), _, Some(JavaArrayInitializer(_, values))) =>
       E.ListOf(values.map(expression(_, scope)), Some(parsedType(element)))
     // The adjusting step leaves no other array creation (JavaUnsupported).

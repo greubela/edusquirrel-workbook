@@ -1,6 +1,7 @@
 package it.evadid.vm.conversion.binding
 
 import it.evadid.core.datastructures.language.AppLanguage
+import it.evadid.vm.modules.ListFunctionality
 import it.evadid.vm.code.defining.BeFunctionSignature
 import it.evadid.vm.code.usage.BeUseValue
 import it.evadid.vm.conversion.intrinsics.{CoreLibrary, SharedOperations}
@@ -58,6 +59,12 @@ private[conversion] object TypeEvidence {
     case BeDataType.String => "\"\""
     case _ => "0"
   }
+
+  /** The value Java and Scala give a new array item of `element` type, where the shared tree has one: none for texts and
+    * objects, whose items start as `null`.
+    */
+  def defaultItem(element: NeutralType): Option[String] =
+    if element == NeutralType.Text then None else ListFunctionality.defaultItem(dataType(element))
 
   /** A declared type of the neutral layer as the shared tree's type, as binding reads it. */
   def dataType(parsed: NeutralType): BeDataType = parsed match {

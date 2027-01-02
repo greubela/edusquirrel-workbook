@@ -57,7 +57,7 @@ private[conversion] object ScalaAstRewrite {
       case value: ScalaFor[Parsed] => value.copy(generators = value.generators.map(part(_)), body = part(value.body))
       case value: ScalaTry[Parsed] => value.copy(body = part(value.body), catches = value.catches.map(part(_)), finallyBlock = value.finallyBlock.map(part(_)))
       case value: ScalaAssignment[Parsed] => value.copy(target = e(value.target), value = e(value.value))
-      case value: ScalaCompoundAssignment => value.copy(target = e(value.target), value = e(value.value))
+      case value: ScalaCompoundAssignment[Parsed] => value.copy(target = e(value.target), value = e(value.value))
       case value: ScalaExpressionStatement[Parsed] => value.copy(expression = e(value.expression))
       case value@(_: ScalaLiteral[Parsed] | _: ScalaName[Parsed] | _: ScalaThis[Parsed] | _: ScalaSuper[Parsed] | _: ScalaOtherExpression[?]) => value
       case value: ScalaInterpolated => value.copy(parts = value.parts.map(_.map(e)))
