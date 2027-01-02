@@ -95,7 +95,7 @@ class SnapCodeEditorSyncSpec extends EditorDomSuite {
       val edited = model("<project>edited</project>")
       project.set(Some(edited))
       assertEquals(state.now(), edited)
-      val python = ProgrammingState.fromRaw("forward(10)", Python)
+      val python = ProgrammingState.fromRaw("from turtle import *\n\nforward(10)", Python)
       state.set(python)
       assertEquals(project.now(), None)
       project.set(Some(edited))

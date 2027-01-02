@@ -48,6 +48,11 @@ trait WorkbookInteractionAnnotator[S, A] {
   /** Whether a changed answer is annotated without a request, as graders can grade it; by default only on request. */
   def runningBehavior: FeedbackRunningBehavior = FeedbackRunningBehavior.RUN_ONLY_MANUALLY
 
+  /** What [[AnnotationRequest.OfAnswer]] asks of this annotator in a session run with `execution`: the request itself by
+    * default.
+    */
+  def ownRequest(execution: ExecutionContextInformation): AnnotationRequest = AnnotationRequest.OfAnswer
+
   /** How many of its annotations that count against the limit ([[limited]]) may run at once in a session; starting
     * another such one stops the oldest.
     */

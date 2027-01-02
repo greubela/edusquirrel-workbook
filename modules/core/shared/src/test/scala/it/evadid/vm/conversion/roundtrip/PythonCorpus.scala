@@ -226,7 +226,7 @@ object PythonCorpus {
     supported("remove at", py("items = [1, 2, 3]", "items.pop(0)", "print(items)")),
     supported("remove value", py("items = [1, 2]", "items.remove(1)")),
     supported("pop last", py("items = [1, 2]", "print(items.pop())")),
-    supportedInternal("index of", py("items = [4, 5]", "print(index_of(items, 5))")),
+    supportedInternal("index of", py("from workbook_helper import index_of", "items = [4, 5]", "print(index_of(items, 5))")),
     supported("empty annotated list", py("items: list[int] = []", "items.append(4)", "print(items)")),
     supported("filled list", py("zeros = [0] * 3", "print(zeros)")),
     supported("list of texts", py("names = [\"a\", \"b\"]", "print(names[1])")),

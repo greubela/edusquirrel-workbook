@@ -156,7 +156,7 @@ class ProgrammingUnitTestGraderWorkerSpec extends FunSuite {
       owner -> report("passed", "", "drawing" -> line),
       owner -> report("passed", "", "drawing" -> line, "drawingOwnerRanges" -> ujson.Arr(ujson.Arr(0, 2))),
       owner -> report("passed", "", "drawing" -> line, "drawingOwnerRanges" -> ujson.Arr(ujson.Arr(0, 1), ujson.Arr(0, 1))))
-    val source = ProgrammingState.fromRaw("forward(10)\n", Python)
+    val source = ProgrammingState.fromRaw("from turtle import *\n\nforward(10)\n", Python)
     Future.traverse(reports) { (grader, payload) =>
       val runs = worker(payload)
       grader.gradeState(source, runs.client).failed.map { _ =>

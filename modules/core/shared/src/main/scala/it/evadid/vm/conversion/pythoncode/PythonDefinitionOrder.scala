@@ -32,7 +32,7 @@ private[conversion] object PythonDefinitionOrder {
   private def read(statement: Node): Statement[SourceSpan] = {
     val span = statement.span
     statement match {
-      case _: PythonImport[?] | _: PythonImportFrom[?] => Statement(span, Kind.Import, Set.empty, bound(statement))
+      case _: PythonImport[?] | _: PythonImportFrom[?] => Statement(span, Kind.Import, Set.empty, PythonBindings.inScope(Seq(statement)))
       case function: PythonFunctionDef[Phase.Parsed] =>
         val time = signature(function)
         Statement(span, Kind.Definition, time.names, Set(function.name), time.calls, time.opaque)
@@ -43,7 +43,7 @@ private[conversion] object PythonDefinitionOrder {
         val time = Time(value.toSeq.flatMap(names).toSet) ++ hint.fold(Time())(hinted)
         Statement(span, Kind.Definition, time.names, value.fold(Set.empty)(_ => Set(name)), time.calls, time.opaque)
       case other =>
-        val binds = bound(other)
+        val binds = PythonBindings.inScope(Seq(other))
         Statement(span, Kind.Script, names(other) ++ binds, binds)
     }
   }
@@ -56,26 +56,6 @@ private[conversion] object PythonDefinitionOrder {
   private def of(element: GenericAstElement): Time = Time(names(element), calls(element))
 
   private def names(element: GenericAstElement): Set[String] = element.subtree.collect { case PythonName(_, name) => name }.toSet
-
-  /** The names a script statement or an import binds, also inside its blocks: what it assigns, loops over, defines or imports. */
-  private def bound(statement: Node): Set[String] = statement.subtree.flatMap {
-    case PythonAssignment(_, target, _, _) => targets(target)
-    case PythonAugmentedAssignment(_, target, _, _) => targets(target)
-    case PythonChainedAssignment(_, assigned, _) => assigned.flatMap(targets)
-    case PythonNamedExpression(_, name, _) => Seq(name)
-    case PythonFor(_, target, _, _, _, _) => targets(target)
-    case PythonWithItem(_, _, target) => target.toSeq.flatMap(targets)
-    case PythonImport(_, module, alias, others) => ((module, alias) +: others).map((name, as) => as.getOrElse(name.takeWhile(_ != '.')))
-    case PythonImportFrom(_, _, names, _, _, aliases) => names.zipWithIndex.map((name, index) => aliases.lift(index).flatten.getOrElse(name))
-    case other => other.asDefinition.map(_.identifierGiven)
-  }.toSet
-
-  /** The names assigning to `target` binds; an item or attribute binds none. */
-  private def targets(target: GenericAstElement): Seq[String] = target match {
-    case PythonName(_, name) => Seq(name)
-    case _: PythonAttribute[?] | _: PythonSubscript[?] => Nil
-    case other => other.children.flatMap(targets)
-  }
 
   private def calls(element: GenericAstElement): Set[String] = element.subtree.collect { case call: PythonCall[?] => head(call.callee) }.flatten.toSet
 

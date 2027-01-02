@@ -1,5 +1,6 @@
 package it.evadid.workbook.interactions.programming
 
+import it.evadid.vm.execution.turtle.TurtleOperations
 import it.evadid.vm.state.ProgramFixtures
 
 import it.evadid.vm.execution.StaticRuns.*
@@ -7,7 +8,7 @@ import it.evadid.vm.execution.StaticRuns.*
 import it.evadid.vm.execution.{FunctionReference, ProgramValue}
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
-import it.evadid.vm.code.defining.{BeReference, BeDefineFunction, BeIntrinsic}
+import it.evadid.vm.code.defining.{BeDefineFunction, BeIntrinsic}
 import it.evadid.workbook.abstractions.{ElementId, ExecutionContextInformation}
 import it.evadid.workbook.abstractions.grading.Verdict
 
@@ -23,7 +24,7 @@ import it.evadid.vm.execution.ProgramEntry
 
 class CommandUsageGraderSpec extends FunSuite {
   private val state = ProgramFixtures.python(
-    "def step(n):\n    forward(n)\n    return n + 1\n\ndef unused():\n    step(10)\n\nfor i in range(3):\n    step(step(i))\n")
+    "from turtle import *\n\ndef step(n):\n    forward(n)\n    return n + 1\n\ndef unused():\n    step(10)\n\nfor i in range(3):\n    step(step(i))\n")
   private val step = state.toBeExpression.expression.subtree.collectFirst {
     case definition: BeDefineFunction if definition.signature.universalName == "step" => definition
   }.get.signature.reference
@@ -32,7 +33,7 @@ class CommandUsageGraderSpec extends FunSuite {
     val execution = state.toBeExpression.startupRun
     assert(execution.completed, clues(execution.status))
     assertEquals(execution.executedCalls(step), 6)
-    assertEquals(execution.executedCalls(BeReference.turtle("forward")), 6)
+    assertEquals(execution.executedCalls(TurtleOperations.reference("forward")), 6)
   }
 
   test("source and runtime maxima apply independently to user-defined functions") {
@@ -71,7 +72,7 @@ class CommandUsageGraderSpec extends FunSuite {
   }
   test("variadic console calls have one canonical identity and short-circuiting skips unevaluated calls") {
     val program = ProgramFixtures.python(
-      "def tick(n):\n    print(n)\n    return n\n\nprint(1, 2)\nif tick(0) and tick(1):\n    forward(9)\n")
+      "from turtle import *\n\ndef tick(n):\n    print(n)\n    return n\n\nprint(1, 2)\nif tick(0) and tick(1):\n    forward(9)\n")
     val execution = program.toBeExpression.startupRun
     assert(execution.completed, clues(execution.status))
     val print = SystemFunctionality.function(BeIntrinsic.Print, 3).reference
@@ -80,7 +81,7 @@ class CommandUsageGraderSpec extends FunSuite {
       case definition: BeDefineFunction if definition.signature.universalName == "tick" => definition.signature.reference
     }.get
     assertEquals(execution.executedCalls(tick), 1)
-    assertEquals(execution.executedCalls.getOrElse(BeReference.turtle("forward"), 0), 0)
+    assertEquals(execution.executedCalls.getOrElse(TurtleOperations.reference("forward"), 0), 0)
   }
 
   test("direct entry calls count the requested function once") {
@@ -88,7 +89,7 @@ class CommandUsageGraderSpec extends FunSuite {
       ProgramEntry.Call(FunctionReference("step"), Seq(ProgramValue.Number(5))))
     assert(execution.completed, clues(execution.status))
     assertEquals(execution.executedCalls(step), 1)
-    assertEquals(execution.executedCalls(BeReference.turtle("forward")), 1)
+    assertEquals(execution.executedCalls(TurtleOperations.reference("forward")), 1)
   }
 
   test("recursive calls retain one callable identity and count each invocation") {

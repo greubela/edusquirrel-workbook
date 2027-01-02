@@ -1,34 +1,37 @@
 == 2026-11-27_13-05-09_Turtle_Quadrat.zip application/zip
-entries=6 bytes=11614
+entries=6 bytes=11537
 -- 2026-11-27_13-05-09_Turtle_Quadrat/ made-by=20 needed=20 flags=0800 method=0 time=68a4 date=5d7b crc=00000000 sizes=0/0 extra=0 comment=0 external=10
 
--- 2026-11-27_13-05-09_Turtle_Quadrat/Main.java made-by=20 needed=20 flags=0800 method=0 time=68a4 date=5d7b crc=21e161a3 sizes=366/366 extra=0 comment=0 external=0
-import java.util.List;
+-- 2026-11-27_13-05-09_Turtle_Quadrat/Helper.java made-by=20 needed=20 flags=0800 method=0 time=68a4 date=5d7b crc=268da1ff sizes=157/157 extra=0 comment=0 external=0
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
-// Draws a square.
-public class Main {
-    public static void main(String[] args) {
-        List<Integer> sides = new ArrayList<>();
-        for (int i = 0; i < 4; i++) {
-            Turtle.forward(100);
-            Turtle.right(90);
-            sides.add(i);
-        }
-        Turtle.fd(Helper.twice(5));
+class Helper {
+    static int twice(int x) {
+        return 2 * x;
     }
 }
 
--- 2026-11-27_13-05-09_Turtle_Quadrat/Helper.java made-by=20 needed=20 flags=0800 method=0 time=68a4 date=5d7b crc=934801a4 sizes=138/138 extra=0 comment=0 external=0
-import java.util.List;
+-- 2026-11-27_13-05-09_Turtle_Quadrat/Main.java made-by=20 needed=20 flags=0800 method=0 time=68a4 date=5d7b crc=a838d4e9 sizes=427/427 extra=0 comment=0 external=0
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
-/* Doubles numbers. */
-class Helper {
-    static int twice(int x) { return 2 * x; }
+public class Main {
+    public static void main(String[] unusableArgs) {
+        // Draws a square.
+        List<Integer> sides = new ArrayList<>();
+        for (int i = 0; i < 4; i = i + 1) {
+            Turtle.forward(100);
+            Turtle.turnRight(90);
+            sides.add(i);
+        }
+        Turtle.forward(Helper.twice(5));
+    }
 }
 
--- 2026-11-27_13-05-09_Turtle_Quadrat/Turtle.java made-by=20 needed=20 flags=0800 method=0 time=68a4 date=5d7b crc=d6f8e3c5 sizes=8855/8855 extra=0 comment=0 external=0
+-- 2026-11-27_13-05-09_Turtle_Quadrat/Turtle.java made-by=20 needed=20 flags=0800 method=0 time=68a4 date=5d7b crc=e2eefc1a sizes=8698/8698 extra=0 comment=0 external=0
 class Turtle {
     // Turtle graphics for running this program on a regular JVM.
     private record Mark(double x1, double y1, double x2, double y2, java.awt.Color color, float width, boolean dot) {}
@@ -258,17 +261,9 @@ class Turtle {
         labels.add(new Label(posX, posY, String.valueOf(text), penColor));
         repaint();
     }
-
-    public static void fd(double distance) {
-        forward(distance);
-    }
-
-    public static void right(double angle) {
-        turnRight(angle);
-    }
 }
 
--- 2026-11-27_13-05-09_Turtle_Quadrat/package.bluej made-by=20 needed=20 flags=0800 method=0 time=68a4 date=5d7b crc=715d51b8 sizes=725/725 extra=0 comment=0 external=0
+-- 2026-11-27_13-05-09_Turtle_Quadrat/package.bluej made-by=20 needed=20 flags=0800 method=0 time=68a4 date=5d7b crc=b0c6ef3c sizes=725/725 extra=0 comment=0 external=0
 #BlueJ package file
 package.numDependencies=0
 package.numTargets=3
@@ -280,7 +275,7 @@ project.charset=UTF-8
 readme.name=@README
 readme.x=10
 readme.y=10
-target1.name=Main
+target1.name=Helper
 target1.type=ClassTarget
 target1.showInterface=false
 target1.x=70
@@ -288,7 +283,7 @@ target1.y=30
 target1.width=120
 target1.height=50
 target1.naviview.expanded=false
-target2.name=Helper
+target2.name=Main
 target2.type=ClassTarget
 target2.showInterface=false
 target2.x=220
@@ -319,9 +314,11 @@ LIBRARIES: Turtle provide the workbook's library outside the workbook. Their dat
 == 2026-11-27_13-05-09_Turtle_Quadrat.py text/x-python
 import turtle
 
-for i in range(4):
-    turtle.forward(100)
-    turtle.left(90)
+def main():
+    for _ in range(4):
+        turtle.forward(100)
+        turtle.left(90)
+main()
 
 == 2026-11-27_13-05-09_Turtle_Quadrat.xml application/xml
 <project name="fromBeExpression" app="TurtleStitch 2.11, http://www.turtlestitch.org" version="2"><notes></notes><scenes select="1"><scene name="fromBeExpression"><notes></notes><hidden></hidden><headers><metaInformation>{&quot;$type&quot;:&quot;SnapStateMetaInformation&quot;,&quot;availableDependencies&quot;:[&quot;Turtle&quot;]}</metaInformation></headers><code></code><blocks></blocks><primitives></primitives><stage name="Stage" width="480" height="360" costume="0" color="255,255,255,1" tempo="60" threadsafe="false" penlog="false" volume="100" pan="0" lines="round" ternary="false" hyperops="true" codify="false" inheritance="true" sublistIDs="false" id="6"><costumes><list struct="atomic" id="7"></list></costumes><sounds><list struct="atomic" id="8"></list></sounds><variables></variables><blocks></blocks><scripts></scripts><sprites select="1"><sprite name="Sprite" idx="1" x="0" y="0" heading="90" scale="0.1" volume="100" pan="0" rotation="1" draggable="true" hidden="true" costume="0" color="0,0,0,1" pen="tip" id="13"><costumes><list struct="atomic" id="14"></list></costumes><sounds><list struct="atomic" id="15"></list></sounds><blocks></blocks><variables></variables><scripts><script x="156" y="66"><block s="receiveGo"></block><block s="forward"><l>100</l></block><block s="forward"><l>100</l></block></script></scripts></sprite></sprites></stage><variables></variables></scene></scenes><creator>anonymous</creator><origCreator></origCreator><origName></origName></project>

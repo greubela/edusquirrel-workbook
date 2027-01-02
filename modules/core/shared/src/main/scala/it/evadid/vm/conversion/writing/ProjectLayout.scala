@@ -1,13 +1,13 @@
 package it.evadid.vm.conversion.writing
 
+import it.evadid.vm.execution.ModuleInputs
 import it.evadid.vm.diagnostics.{Diagnostic, DiagnosticKind}
 import it.evadid.core.datastructures.language.MessageText
 
-import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Java}
+import it.evadid.core.datastructures.language.AppLanguage.{HumanLanguage, Java, ProgrammingLanguage, Python}
 import it.evadid.vm.conversion.{AtomarModules, ParsedProgram, ProgrammingStateConverter}
-import it.evadid.vm.conversion.dependencies.{JavaTurtleLibrary, KnownDependencies}
+import it.evadid.vm.conversion.dependencies.{LibraryFilesUsed, RobotStartWorld}
 import it.evadid.vm.conversion.javacode.{JavaClassDef, JavaComment, JavaEmptyStatement, JavaFrontend, JavaImport, JavaPackage, JavaUnparsable}
-import it.evadid.vm.conversion.pythoncode.PythonLibraryCode
 import it.evadid.vm.conversion.project.{
   ArchiveLayout, ModuleEncoding, ModuleFormat, ModuleId, ModuleIdPathBased, ModuleSplitting,
   ProgrammingProjectFormat, ProjectCodec, ProjectError, TextBasedProgramModule, RawProgram, SourceKind
@@ -18,17 +18,15 @@ import it.evadid.vm.state.{
   ProgrammingStateSnapStructured
 }
 import scala.collection.immutable.VectorMap
-import scala.util.Try
 import it.evadid.vm.code.defining.BeDependency
 import java.time.Instant
 
 /** Writing a program as a project (B.4 of the layered pipeline): a single file of the program's own kind holds it as
-  * written ([[asWritten]]), a BlueJ project its Java classes as written ([[blueJ]]); otherwise every writer the format
+  * written ([[asWritten]]), a BlueJ project its Java classes as written ([[blueJ]]), a Python folder its modules ([[pythonFolder]]); otherwise every writer the format
   * names writes the program's shared tree ([[LanguageWriter]]), then the layout selects their parts as modules — one
   * module for a single file; one per class or per part (classes of one format, global code) for an archive, each class
   * in the format its [[ArchiveLayout.classOverrides]] entry names. The result is Layer 0 ([[RawProgram]]), which
-  * [[it.evadid.vm.conversion.ProgrammingStateConverter.writeProject]] packs. Python modules, also those as written, get
-  * the libraries' classes they name ([[withPythonClasses]]).
+  * [[it.evadid.vm.conversion.ProgrammingStateConverter.writeProject]] packs.
   *
   * An archive's writers write the unused code (detached scripts, the `unused_code` functions) apart
   * ([[LanguageWriter.writeWithUnusedCodeApart]]): it is the last module, in the format [[ArchiveLayout.unusedCode]]
@@ -43,39 +41,26 @@ private[conversion] object ProjectLayout {
   private val layoutInfo = PipelineStepInfo("project-layout", PipelineLayer.Writing)
   private val sourceInfo = PipelineStepInfo("project-source", PipelineLayer.Writing)
   private val blueJInfo = PipelineStepInfo("bluej-project", PipelineLayer.Writing)
+  private val pythonFolderInfo = PipelineStepInfo("python-folder", PipelineLayer.Writing)
 
-  /** `program` as the modules of `format`, names spelled in `humanLanguage`. */
-  def writing(format: ProgrammingProjectFormat, humanLanguage: HumanLanguage): SyncPipeline[ProgrammingState, RawProgram] = format match {
-    case ProgrammingProjectFormat.BlueJ(_) => Pipeline.syncFromFunction(blueJInfo)(blueJ)
+  /** `program` as the modules of `format`, names spelled in `humanLanguage`; the files of its libraries start from `inputs`
+    * ([[RobotStartWorld]]).
+    */
+  def writing(format: ProgrammingProjectFormat, humanLanguage: HumanLanguage, inputs: ModuleInputs = ModuleInputs.none): SyncPipeline[ProgrammingState, RawProgram] = format match {
+    case ProgrammingProjectFormat.BlueJ(_) => Pipeline.syncFromFunction(blueJInfo)(blueJ(_, inputs))
+    case ProgrammingProjectFormat.PythonFolder(_) => Pipeline.syncFromFunction(pythonFolderInfo)(program => StepResult.Succeeded(pythonFolder(program, inputs)))
     case _ =>
       val source = Pipeline.syncFromFunction(sourceInfo)((program: ProgrammingState) => StepResult.Succeeded(asWritten(program, format).toLeft(shared(program))))
-      val written = parts(format, humanLanguage).andThen(Pipeline.syncFromFunction(layoutInfo)(layout(format)))
+      val written = parts(format, humanLanguage).andThen(Pipeline.syncFromFunction(layoutInfo)(layout(format, inputs)))
       new SyncPipeline[ProgrammingState, RawProgram] {
         override val steps: Vector[PipelineStepInfo] = source.steps ++ written.steps
 
         override def apply(program: ProgrammingState): PipelineResult[RawProgram] = Pipeline.continue(source(program)) {
           case Left(raw) => PipelineResult.of(layoutInfo, singleFile(raw))
           case Right(tree) => written(tree)
-        }.map(withPythonClasses(program))
+        }
       }
   }
-
-  /** `raw` with the classes of the libraries `program` calls that no Python module provides
-    * ([[KnownDependencies.pythonClass]]) in each Python module naming them, as [[blueJ]] adds Java's: outside the
-    * workbook nothing else defines them.
-    */
-  private def withPythonClasses(program: ProgrammingState)(raw: RawProgram): RawProgram =
-    raw.modules.filter(_.format.kind == SourceKind.PythonModule) match {
-      case Vector() => raw
-      case python =>
-        val libraries = KnownDependencies.all.filter(ProgrammingStateConverter.calledLibraries(program))
-
-        def names(text: String, library: BeDependency) =
-          library.definedClasses.exists(owner => s"\\b${owner.name.spelling()}\\b".r.findFirstIn(text).nonEmpty)
-
-        python.foldLeft(raw)((written, module) => written.withModule(module.copy(text =
-          PythonLibraryCode.withClasses(module.text, libraries.filter(names(module.text, _)).flatMap(KnownDependencies.pythonClass)))))
-    }
 
   private val packInfo = PipelineStepInfo("write-project-bytes", PipelineLayer.Writing)
 
@@ -142,16 +127,18 @@ private[conversion] object ProjectLayout {
     case ProgrammingProjectFormat.Archive(layout) =>
       ((layout.classes.kind +: layout.classOverrides.values.toVector.map(_.kind) :+ layout.globalCode.kind) ++ layout.unusedCode.map(_.kind)).distinct
     case ProgrammingProjectFormat.BlueJ(_) => Vector(SourceKind.JavaCompilationUnit)
+    case ProgrammingProjectFormat.PythonFolder(_) => Vector(SourceKind.PythonModule)
   }
 
   /** The written parts laid out as `format`'s modules. */
-  private def layout(format: ProgrammingProjectFormat)(written: Written): StepResult[RawProgram] = format match {
+  private def layout(format: ProgrammingProjectFormat, inputs: ModuleInputs)(written: Written): StepResult[RawProgram] = format match {
     case ProgrammingProjectFormat.SingleFile(moduleFormat) =>
       val output = written.byKind(moduleFormat.kind)
       val module = TextBasedProgramModule(ModuleId.forKind(moduleFormat.kind), moduleFormat, writer(moduleFormat.kind).whole(output))
       singleFile(RawProgram.of(module, dependencies = written.program.availableDependencies))
     case ProgrammingProjectFormat.Archive(layout) => archive(layout, written)
-    case ProgrammingProjectFormat.BlueJ(_) => blueJ(written.program)
+    case ProgrammingProjectFormat.BlueJ(_) => blueJ(written.program, inputs)
+    case ProgrammingProjectFormat.PythonFolder(_) => StepResult.Succeeded(pythonFolder(written.program, inputs))
   }
 
   private def writer(kind: SourceKind): LanguageWriter = LanguageWriter.forKind(kind).get
@@ -226,29 +213,34 @@ private[conversion] object ProjectLayout {
   private val javaSource = ModuleFormat(SourceKind.JavaCompilationUnit, ModuleEncoding.Source)
 
   /** A BlueJ project ([[ProgrammingProjectFormat.BlueJ]]) of `program`'s Java classes as written ([[classes]]); a
-    * program of another language, or Java with loose code, is written as classes first (converter 3). Then a class
-    * for each library the program requires (the turtle class with forwarding methods for the spellings it calls),
-    * unless the program defines a class of that name: these libraries are the project's dependencies.
+    * program of another language, or Java with loose code, is written as classes first (converter 3). Then the
+    * libraries' files ([[withLibraryFiles]]).
     */
-  private def blueJ(program: ProgrammingState): StepResult[RawProgram] = {
-    val structured = inClasses(program.toJavaState)
-    val own = classes(structured)
+  private def blueJ(program: ProgrammingState, inputs: ModuleInputs): StepResult[RawProgram] =
+    withLibraryFiles(classes(inClasses(program.toJavaState)).map((name, text) =>
+      TextBasedProgramModule(ModuleIdPathBased(s"$name.${SourceKind.JavaCompilationUnit.extension}"), javaSource, text)), Java, inputs)
+      .fold[StepResult[RawProgram]](failed(Messages("NoJavaClassToExport")))(StepResult.Succeeded(_))
 
-    def noClass = failed(Messages("NoJavaClassToExport"))
+  /** A folder of `program`'s Python modules as written ([[ProgrammingProjectFormat.PythonFolder]]), each ending in a line
+    * break, with the libraries' files ([[withLibraryFiles]]); a program of another language is written as Python first
+    * (converter 3).
+    */
+  def pythonFolder(program: ProgrammingState, inputs: ModuleInputs = ModuleInputs.none): RawProgram = {
+    val written = program.toPythonState.raw
+    withLibraryFiles(written.modules.map(module => module.copy(id = ModuleIdPathBased(module.id.fileName(module.format.kind)), text = module.text.trim + "\n")), Python, inputs)
+      .getOrElse(written)
+  }
 
-    if own.isEmpty then noClass
-    else {
-      val turtleCalls = own.flatMap((_, text) => turtleCall.findAllMatchIn(text).map(_.group(1))).toSet
-      val expression = Try(structured.toBeExpression.expression).orElse(Try(program.toBeExpression.expression)).toOption
-      val libraries = expression.toVector.flatMap(KnownDependencies.requiredBy).flatMap { dependency =>
-        val source = if dependency == KnownDependencies.turtle then Some(JavaTurtleLibrary.exportSource(turtleCalls)) else dependency.definition(Java)
-        // A class of the program never has a library's name: reading makes it that library (KnownDependencies.ofJavaClass).
-        KnownDependencies.javaClass(dependency).zip(source).map((name, text) => (dependency, name, text.trim + "\n"))
-      }
-      RawProgram.fromModules((own ++ libraries.map((_, name, text) => name -> text)).map((name, text) =>
-          TextBasedProgramModule(ModuleIdPathBased(s"$name.${SourceKind.JavaCompilationUnit.extension}"), javaSource, text)), libraries.map(_._1).toSet)
-        .fold[StepResult[RawProgram]](noClass)(StepResult.Succeeded(_))
-    }
+  /** `own`, a program's modules in `language`, with the libraries' files they use beside them
+    * ([[LibraryFilesUsed.delivered]]), unless the program has a file of that name; these libraries are the project's
+    * dependencies. The start world among them is that of `inputs` ([[RobotStartWorld.startingIn]]). None without a module
+    * of its own.
+    */
+  private def withLibraryFiles(own: Vector[TextBasedProgramModule], language: ProgrammingLanguage, inputs: ModuleInputs): Option[RawProgram] = {
+    val files = LibraryFilesUsed.delivered(own.map(_.text), language).filterNot(file => own.exists(_.id.importedAs.contains(file.name)))
+    Option.when(own.nonEmpty)(own ++ SourceKind.ofText(language).toVector.flatMap(kind => files.map(RobotStartWorld.startingIn(_, inputs)).map(file =>
+      TextBasedProgramModule(ModuleIdPathBased(s"${file.name}.${kind.extension}"), ModuleFormat(kind, ModuleEncoding.Source), file.text.trim + "\n"))))
+      .flatMap(RawProgram.fromModules(_, files.flatMap(LibraryFilesUsed.libraryOf).toSet))
   }
 
   /** `state`, or, when it holds loose code (statements of `main` outside a class), the program written as classes. */
@@ -271,6 +263,4 @@ private[conversion] object ProjectLayout {
           case index => files.updated(index, files(index)._1 -> (files(index)._2 + "\n" + file._2))
         }
       }
-
-  private val turtleCall = """\bTurtle\s*\.\s*([A-Za-z_]\w*)\s*\(""".r
 }

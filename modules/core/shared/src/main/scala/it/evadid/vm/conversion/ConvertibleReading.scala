@@ -3,8 +3,9 @@ package it.evadid.vm.conversion
 import it.evadid.vm.diagnostics.{Diagnostic, DiagnosticKind}
 import it.evadid.core.datastructures.language.MessageText
 
-import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
+import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage}
 import it.evadid.vm.code.defining.{BeDependency, BeUnknownDependency}
+import it.evadid.vm.conversion.dependencies.{KnownDependencies, LibraryFilesUsed}
 import it.evadid.vm.conversion.layer.*
 import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, RawProgram, SourceKind, TextBasedProgramModule}
 import it.evadid.vm.editing.commits.{CodeComponentEditorState, ProgramCommits}
@@ -16,8 +17,7 @@ import it.evadid.vm.state.ConvertibleToProgrammingState.{
 }
 
 /** A state converted from something that was none ([[ProgrammingStateConverter.convert]]), with the dependencies the
-  * conversion yields besides those it was given: the libraries reading added (`added`, e.g. a `Turtle` class held
-  * verbatim), the known libraries the program calls without depending on them (`missing`) and the definitions it calls
+  * conversion yields besides those it was given: the libraries reading added (`added`, e.g. by a project's `Turtle.java`), the known libraries the program calls without depending on them (`missing`) and the definitions it calls
   * that no dependency provides (`unknown`).
   */
 final case class ConvertedState(state: ProgrammingState, added: Set[BeDependency], missing: Set[BeDependency],
@@ -48,9 +48,9 @@ private[conversion] object ConvertibleReading {
     *    loose Java statements (`.jsh`) are read as below and stay as written;
     *  - one Eva module (`.evacode`): the state its JSON serializes ([[ProgrammingState.serializer]]); beside other
     *    modules it fails;
-    *  - several modules: each Java compilation unit and Python module read by converter 1 as well (trimmed, Python's
-    *    empty blocks with `pass`, a library's classes, Java's `Turtle` or Python's `Robot`, left out as that library, a module
-    *    holding only such classes dropped); Java modules (`.java`, `.jsh`) and Python modules (several of a language too: the text
+    *  - several modules: a library's files among them (Java's `Turtle.java`, Python's `robot.py`) are that library and left
+    *    out ([[LibraryFilesUsed.ofModule]]; a program of one module is no library); each other Java compilation unit and
+    *    Python module is read by converter 1 as well (trimmed, Python's empty blocks with `pass`); Java modules (`.java`, `.jsh`) and Python modules (several of a language too: the text
     *    stays the state) stay text as a text-based state once they read; otherwise (Snap projects, which no text-based
     *    state holds) the program is read to the shared tree ([[Pipelines.rawToBe]]), which a notice reports.
     */
@@ -70,14 +70,18 @@ private[conversion] object ConvertibleReading {
       case modules if modules.size > 1 && modules.exists(blank) =>
         val filled = modules.filterNot(blank)
         this.raw(RawProgram.fromModules(filled).getOrElse(RawProgram.of(modules.head)), libraries)
-      case modules => Pipeline.continue(texts(modules)) { (read, held) =>
+      case modules if modules.size > 1 && modules.exists(LibraryFilesUsed.ofModule(_).nonEmpty) =>
+        // Of a project of library files only, the first one is the program.
+        val own = RawProgram.fromModules(modules.filter(LibraryFilesUsed.ofModule(_).isEmpty)).getOrElse(RawProgram.of(modules.head))
+        this.raw(own, libraries ++ modules.filterNot(own.modules.contains).flatMap(LibraryFilesUsed.ofModule))
+      case modules => Pipeline.continue(texts(modules)) { read =>
         if read.forall(module => Pipelines.textKinds(module.format.kind)) then {
-          val state = ProgrammingStateTextBased(read, libraries ++ held)
+          val state = ProgrammingStateTextBased(read, libraries)
           ProgrammingStateConverter.read(state) match {
             case failure: PipelineResult.Failed => failure
             case _ => PipelineResult.Succeeded(state)
           }
-        } else RawProgram.fromModules(read, libraries ++ held).fold[PipelineResult[ProgrammingState]](failed(Messages("TextWithoutProgram"))) { program =>
+        } else RawProgram.fromModules(read, libraries).fold[PipelineResult[ProgrammingState]](failed(Messages("TextWithoutProgram"))) { program =>
           Pipelines.rawToBe(program).map(_.program: ProgrammingState).afterWarnings(Vector(StepDiagnostics(rawInfo,
             Vector(Diagnostic.notice(Messages("SnapAmongModules"))))))
         }
@@ -88,32 +92,33 @@ private[conversion] object ConvertibleReading {
   /** Whether `module` is a Java or Python module without text, which a program of several modules leaves out. */
   private def blank(module: TextBasedProgramModule): Boolean = Pipelines.textKinds(module.format.kind) && module.text.trim.isEmpty
 
-  /** `modules` with each Java compilation unit and Python module as converter 1 reads it alone, under its path, and the
-    * libraries whose verbatim classes it left out; a module of only such classes is dropped (unless all are). Other
+  /** `modules` with each Java compilation unit and Python module as converter 1 reads it alone, under its path; other
     * modules stay as they are.
     */
-  private def texts(modules: Vector[TextBasedProgramModule]): PipelineResult[(Vector[TextBasedProgramModule], Set[BeDependency])] = {
-    val read = modules.foldLeft[PipelineResult[Vector[(TextBasedProgramModule, Set[BeDependency])]]](PipelineResult.Succeeded(Vector.empty)) { (done, module) =>
-      Pipeline.continue(done)(sofar => if !singlyRead(module.format.kind) then PipelineResult.Succeeded(sofar :+ (module -> Set.empty))
+  private def texts(modules: Vector[TextBasedProgramModule]): PipelineResult[Vector[TextBasedProgramModule]] =
+    modules.foldLeft[PipelineResult[Vector[TextBasedProgramModule]]](PipelineResult.Succeeded(Vector.empty)) { (done, module) =>
+      Pipeline.continue(done)(sofar => if !singlyRead(module.format.kind) then PipelineResult.Succeeded(sofar :+ module)
       else ProgrammingStateConverter.readState(module.text, module.format.kind.language).map {
-        case ProgrammingStateTextBased(Vector(read), dependencies) =>
-          sofar :+ (TextBasedProgramModule(module.id, ModuleFormat(module.format.kind, ModuleEncoding.Source), read.text) -> dependencies)
-        case _ => sofar :+ (module -> Set.empty)
+        case ProgrammingStateTextBased(Vector(read), _) =>
+          sofar :+ TextBasedProgramModule(module.id, ModuleFormat(module.format.kind, ModuleEncoding.Source), read.text)
+        case _ => sofar :+ module
       })
     }
-    read.map { found =>
-      val libraries = found.flatMap(_._2).toSet
-      val kept = found.filterNot((module, held) => held.nonEmpty && module.text.isEmpty).map(_._1)
-      (if kept.isEmpty then found.take(1).map(_._1) else kept, libraries)
-    }
-  }
 
   /** A deployed answer: its plain text read by converter 1 (the text is kept; the current construction decides the
-    * structure).
+    * structure). That version wrote Java's `Turtle` class into the answer, which is the library now, and read turtle
+    * commands without their import ([[GdpDeployedTurtle]]).
     */
-  private def legacy(legacy: LegacyProgrammingState, dependencies: Set[BeDependency]): PipelineResult[ProgrammingState] =
-    ProgrammingStateConverter.readState(legacy.text, legacy.associatedLanguage, dependencies)
+  private def legacy(legacy: LegacyProgrammingState, dependencies: Set[BeDependency]): PipelineResult[ProgrammingState] = {
+    val turtles = if legacy.associatedLanguage != Java then Vector.empty
+    else ProgrammingStateConverter.source(legacy.text, Java).declarations.topLevelClasses
+      .filter(owner => KnownDependencies.turtle.delivered(Java).exists(_.name == owner.name))
+    val (text, libraries) = if turtles.isEmpty then (legacy.text, dependencies)
+    else (SourceText.remove(legacy.text, turtles.map(owner => owner.span.start -> owner.span.end)).trim, dependencies + KnownDependencies.turtle)
+    val current = if libraries.contains(KnownDependencies.turtle) then GdpDeployedTurtle.current(text, legacy.associatedLanguage) else text
+    ProgrammingStateConverter.readState(current, legacy.associatedLanguage, libraries)
       .afterWarnings(Vector(StepDiagnostics(legacyInfo, Vector(Diagnostic.notice(Messages("SavedByEarlierVersion"))))))
+  }
 
   /** An editor's state: its drafts committed as a forced commit commits them ([[ProgramCommits.forced]]); what reading
     * them rewrites is reported, drafts that cannot commit are dropped with a warning.

@@ -9,7 +9,7 @@ import it.evadid.core.datastructures.language.MessageText
 import it.evadid.vm.worker.WorkerCommands.ConversionAnalysisRequest
 import it.evadid.workbook.interactions.programming.forms.ProgramForms
 import it.evadid.core.datastructures.state.{Loadable, LoadableSignals}
-import it.evadid.vm.conversion.{ConversionAnalysis, ConversionChange, Consequence, Normalization, ProgrammingStateConverter}
+import it.evadid.vm.conversion.{ConversionAnalysis, ConversionChange, Consequence, Normalization, ProgramDownload, ProgrammingStateConverter}
 import it.evadid.vm.conversion.layer.PipelineResult
 import it.evadid.vm.state.{ProgrammingState, ProgrammingStateTextBased}
 
@@ -59,6 +59,10 @@ final class EvaConversionController(answer: Var[ProgrammingState], forced: Signa
   def target(language: ProgrammingLanguage): Signal[Loadable[Consequence]] =
     analysis.combineWith(answer.signal.map(_.associatedLanguages).distinct).map(targetOf(language, _, _)).distinct
 
+
+  /** What downloading the answer in `language` does, its drafts committed as [[committed]] does. */
+  def download(language: ProgrammingLanguage): Signal[Loadable[Consequence]] =
+    requests.combineWith(analysis).map((request, found) => downloadOf(language, found, request.state)).distinct
 
   /** Whether a requested switch is still converting. */
   val switching: Signal[Boolean] = request.signal.map(_.nonEmpty).distinct
@@ -143,7 +147,7 @@ final class EvaConversionController(answer: Var[ProgrammingState], forced: Signa
 
 object EvaConversionController {
   /** What converting an answer with modules of the languages `current` to `language` does, by one `analysis` of it
-    * ([[EvaConversionController.target]], the workbook's downloads): the answer's own languages are lossless.
+    * ([[EvaConversionController.target]]): the answer's own languages are lossless.
     */
   def targetOf(language: ProgrammingLanguage, analysis: Loadable[ConversionAnalysis], current: Set[ProgrammingLanguage]): Loadable[Consequence] =
     (analysis, current) match {
@@ -153,6 +157,13 @@ object EvaConversionController {
       case (failed: Loadable.Failed, _) => failed
       case (Loadable.Pending, _) => Loadable.Pending
     }
+
+  /** What downloading `state` in `language` does, by one `analysis` of it ([[ProgramDownload.consequence]]). */
+  def downloadOf(language: ProgrammingLanguage, analysis: Loadable[ConversionAnalysis], state: ProgrammingState): Loadable[Consequence] = analysis match {
+    case Loadable.Ready(found) => ProgramDownload.consequence(state, language, found).fold[Loadable[Consequence]](Loadable.Pending)(Loadable.Ready(_))
+    case failed: Loadable.Failed => failed
+    case Loadable.Pending => Loadable.Pending
+  }
 
   /** Identifies one requested switch; a newer request supersedes it. */
   private final class Request

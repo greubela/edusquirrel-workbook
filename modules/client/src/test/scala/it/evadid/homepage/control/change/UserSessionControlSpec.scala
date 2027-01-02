@@ -339,7 +339,7 @@ class UserSessionControlSpec extends EditorDomSuite {
       AnswerChangedEvent[TextInteractionFormat.type]("saved answer", at, UpdateImportance.MAJOR): InteractionEvent[TextInteractionFormat.type])))
     val programming = ProgrammingExerciseFormat
     val program = InteractionHistory(programming, InteractionEvents(Set(AnswerChangedEvent[programming.type](
-      ProgrammingState.fromRaw("forward(1)", AppLanguage.Python), at, UpdateImportance.MAJOR): InteractionEvent[programming.type])))
+      ProgrammingState.fromRaw("from turtle import *\n\nforward(1)", AppLanguage.Python), at, UpdateImportance.MAJOR): InteractionEvent[programming.type])))
     val unhandled = Var(Vector.empty[Throwable])
     val collect: Throwable => Unit = error => unhandled.update(_ :+ error)
     AirstreamError.registerUnhandledErrorCallback(collect)

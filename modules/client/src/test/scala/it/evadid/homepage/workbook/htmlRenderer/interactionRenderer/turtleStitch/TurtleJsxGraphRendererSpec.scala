@@ -53,11 +53,11 @@ class TurtleJsxGraphRendererSpec extends UiDomSuite {
     import scala.concurrent.Future
     import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
     val cases = List(
-      ("forward(100)\nturn_right(90)\nforward(100)\nturn_right(270)\nforward(100)", "M0 0 L100 0 L100 100 L200 100"),
+      ("forward(100)\nright(90)\nforward(100)\nright(270)\nforward(100)", "M0 0 L100 0 L100 100 L200 100"),
       ("forward(5)\nforward(5)", "M0 0 L10 0"),
-      ("forward(10)\npen_up()\ngoto_x_y(10, 5)\ngoto_x_y(20, 0)\npen_down()\nforward(10)", "M0 0 L10 0 M20 0 L30 0"))
+      ("forward(10)\npenup()\ngoto(10, 5)\ngoto(20, 0)\npendown()\nforward(10)", "M0 0 L10 0 M20 0 L30 0"))
     Future.traverse(cases) { (code, path) =>
-      val source = python(code)
+      val source = python("from turtle import *\n" + code)
       val target = TurtleGraphic.TurtleGraphicSvgString(path)
       Future.traverse(comparisons) { policy =>
         val visual = assessed(drawing(source), target, policy)
@@ -74,7 +74,7 @@ class TurtleJsxGraphRendererSpec extends UiDomSuite {
     LocalWorker.programForms().comparison(state, ProgramEntry.start, TurtleGraphic.TurtleGraphicSvgString("M0,0 L12,0"), ShapeComparison())
 
   test("previews compare the analysed commands as graders compare the state") {
-    val state = python("forward(12)")
+    val state = python("from turtle import *\n\nforward(12)")
     val target = TurtleGraphic.TurtleGraphicSvgString("M0,0 L12,0")
     val commands = drawing(state)
     comparisons.foreach { policy =>
@@ -112,7 +112,7 @@ class TurtleJsxGraphRendererSpec extends UiDomSuite {
 
   test("while the program cannot be drawn, the shape preview keeps its last drawing and says why") {
     import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
-    val answer = Var[ProgrammingState](python("forward(12)"))
+    val answer = Var[ProgrammingState](python("from turtle import *\n\nforward(12)"))
     val element = CompareShapePreview(pageInfo, answer.signal, TurtleGraphic.TurtleGraphicSvgString("M0,0 L12,0"),
       ShapeComparison(), 20.millis, LocalWorker.programForms()).getDomElement()
     val close = mount(element)
@@ -125,10 +125,10 @@ class TurtleJsxGraphRendererSpec extends UiDomSuite {
     (for {
       _ <- pollUntil(board.isDefined && status.isEmpty, root.innerHTML)
       drawn = board.get
-      _ = answer.set(python("forward(12)\nforward("))
+      _ = answer.set(python("from turtle import *\n\nforward(12)\nforward("))
       _ <- pollUntil(status.nonEmpty, root.innerHTML)
       _ = assert(board.exists(_ eq drawn), "the last drawing stays shown")
-      _ = answer.set(python("forward(12)"))
+      _ = answer.set(python("from turtle import *\n\nforward(12)"))
       _ <- pollUntil(status.isEmpty, root.innerHTML)
       _ = assert(board.exists(_ eq drawn), "the same drawing is current again")
     } yield ()).andThen(_ => close())
@@ -136,7 +136,7 @@ class TurtleJsxGraphRendererSpec extends UiDomSuite {
 
   test("a comparison shows the program's own colors only while its button is hovered or focused, and offers it only for them") {
     import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
-    val answer = Var[ProgrammingState](python("pencolor(\"red\")\nforward(12)"))
+    val answer = Var[ProgrammingState](python("from turtle import *\n\npencolor(\"red\")\nforward(12)"))
     val element = CompareShapePreview(pageInfo, answer.signal, TurtleGraphic.TurtleGraphicSvgString("M0,0 L12,0"),
       ShapeComparison(), 20.millis, LocalWorker.programForms()).getDomElement()
     val close = mount(element)
@@ -159,14 +159,14 @@ class TurtleJsxGraphRendererSpec extends UiDomSuite {
       _ = assertEquals(legend, 0)
       _ = send("blur")
       _ = assertEquals(legend, 1)
-      _ = answer.set(python("forward(12)"))
+      _ = answer.set(python("from turtle import *\n\nforward(12)"))
       _ <- pollUntil(button.isEmpty, root.innerHTML)
     } yield ()).andThen(_ => close())
   }
 
   test("shape preview assesses supported turtle commands") {
     import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
-    previewAssessment(python("forward(12)")).map { assessment =>
+    previewAssessment(python("from turtle import *\n\nforward(12)")).map { assessment =>
       assert(assessment.exists(shown => shown.verdict.isCorrect && shown.scene.lines.forall(_.result == LineResult.Correct)), assessment.toString)
     }
   }
@@ -299,8 +299,8 @@ class TurtleJsxGraphRendererSpec extends UiDomSuite {
   }
 
   test("drawing policies use the shared bounded circle arc and dot geometry") {
-    val drawings = List(List(command("circle", 2)), List(command("arc", 2, 90)),
-      List(command("arcright", 2, 90)), List(command("dot", 2)))
+    val drawings = List(List(command("circle", 2)), List(command("arc_left", 2, 90)),
+      List(command("arc_right", 2, 90)), List(command("dot", 2)))
     drawings.foreach { commands =>
       val expected = graphic(commands)
       comparisons.foreach { policy =>

@@ -18,9 +18,12 @@ import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.code.usage.BeFunctionCall
 
 class SnapExpressionSupportSpec extends FunSuite {
-  /** Snap XML converted from `python`; fails the test when the conversion is rejected or calls a block it does not define. */
+  /** `source` with the turtle's names imported. */
+  private def drawing(source: String): String = s"from turtle import *\n$source"
+
+  /** Snap XML converted from `python`, with the turtle's names imported; fails the test when the conversion is rejected or calls a block it does not define. */
   private def snapXml(python: String): String = {
-    val result = snapOf(python)
+    val result = snapOf(drawing(python))
     assert(result.isRight, clue = s"$python -> $result")
     val xml = result.toOption.get
     assertEquals(SnapCustomBlockRules.obsoleteCalls(xml), Nil, clue = xml)
@@ -28,11 +31,11 @@ class SnapExpressionSupportSpec extends FunSuite {
   }
 
   private def printedPython(source: String): String =
-    BeToPython.script(ReadText.pythonProgram(source, KnownDependencies.libraries).fullProgram, English)
+    BeToPython.script(ReadText.pythonProgram(drawing(source), KnownDependencies.libraries).fullProgram, English)
 
   private def snapSelectors(source: String): List[String] =
     SnapExpressionSupport
-      .topLevelStatements(ReadText.pythonProgram(source, KnownDependencies.libraries).fullProgram)
+      .topLevelStatements(ReadText.pythonProgram(drawing(source), KnownDependencies.libraries).fullProgram)
       .collect { case c: BeFunctionCall => c }
       .map(SnapExpressionSupport.snapSelectorOf)
 
@@ -47,7 +50,7 @@ class SnapExpressionSupportSpec extends FunSuite {
     assertContains(xml, selectors.map(selector => s"""s="$selector"""") *)
 
   test("a call of forward passes validation") {
-    val program = ReadText.pythonProgram("forward(10)", KnownDependencies.libraries)
+    val program = ReadText.pythonProgram(drawing("forward(10)"), KnownDependencies.libraries)
     val statements = SnapExpressionSupport.topLevelStatements(program.fullProgram)
     val call = statements.collectFirst { case c: BeFunctionCall => c }.get
     assertEquals(FunctionNames.called(call), "forward")
@@ -57,7 +60,7 @@ class SnapExpressionSupportSpec extends FunSuite {
   }
 
   test("all Python statements go below one green-flag hat") {
-    val xml = snapXml("forward(10)\nturn(90)")
+    val xml = snapXml("from turtle import *\nforward(10)\nturn(90)")
     val script =
       """(?s)<script x="156" y="66">(.*?)</script>""".r
         .findFirstMatchIn(xml)
@@ -71,7 +74,7 @@ class SnapExpressionSupportSpec extends FunSuite {
   }
 
   test("green-flag hat is omitted when Snap generated from Python is converted back") {
-    val snap = ProgramFixtures.python("forward(10)\nturn(90)").toSnapStructured
+    val snap = ProgramFixtures.python("from turtle import *\n\nforward(10)\nturn(90)").toSnapStructured
     val python = snap.toPythonCode
 
     assert(!python.contains("receive_go"), clue = python)
@@ -82,17 +85,17 @@ class SnapExpressionSupportSpec extends FunSuite {
     val causes = List(
       "move(10)" -> "move",
       "forward(1, 2)" -> "forward",
-      "goto_x_y(1)" -> "goto",
+      "goto(1)" -> "goto",
       """color("not-a-color")""" -> "color",
-      "def square(n):\n    forward(n)\ndef square(n):\n    turn(n)\nsquare(1)\n" -> "square")
+      "def square(n):\n    forward(n)\ndef square(n):\n    right(n)\nsquare(1)\n" -> "square")
     for (source, cause) <- causes do {
-      val result = snapOf(source)
+      val result = snapOf(drawing(source))
       assert(result.swap.exists(_.toLowerCase.contains(cause)), clue = s"$source -> $result")
     }
   }
 
-  test("snapSelectorOf maps python snake_case and Python turtle aliases to Snap ids") {
-    val source = "goto_x_y(1, 2)\nset_heading(90)\nreceive_go()"
+  test("snapSelectorOf maps Python's turtle names to Snap ids") {
+    val source = "goto(1, 2)\nsetheading(90)\nreceive_go()"
     assertEquals(snapSelectors(source), List("gotoXY", "setHeading", "receiveGo"))
     snapXml(source)
     assertEquals(snapSelectors("right(90)\nleft(15)\ngoto(1, 2)\npenup()\npendown()\ncolor(\"red\")"),
@@ -126,7 +129,7 @@ class SnapExpressionSupportSpec extends FunSuite {
       """if 1 < 2:
         |    forward(10)
         |while 3 > 1:
-        |    turn(90)
+        |    right(90)
         |""".stripMargin
     snapXml(source)
     val python = printedPython(source)
@@ -139,7 +142,7 @@ class SnapExpressionSupportSpec extends FunSuite {
   }
 
   test("a Snap program from Python survives serialization") {
-    val a = ProgrammingState.fromRaw(snapOf("forward(12345)").toOption.get, AppLanguage.SnapLanguage, KnownDependencies.libraries)
+    val a = ProgrammingState.fromRaw(snapOf(drawing("forward(12345)")).toOption.get, AppLanguage.SnapLanguage, KnownDependencies.libraries)
     val stored = ProgrammingState.serializer.serialize(a)
     val restored = ProgrammingState.serializer.deserialize(stored)
     assert(stored.contains("12345"), clue = stored)
@@ -156,11 +159,11 @@ class SnapExpressionSupportSpec extends FunSuite {
         |doubled = steps * 2
         |for _ in range(4):
         |    forward(50)
-        |    turn(90)
+        |    right(90)
         |if steps < 20:
-        |    goto_x_y(10, 20)
+        |    goto(10, 20)
         |else:
-        |    set_heading(90)
+        |    setheading(90)
         |while not False:
         |    up()
         |clear()
@@ -213,7 +216,7 @@ class SnapExpressionSupportSpec extends FunSuite {
         |    edges = 4
         |    for _ in range(edges):
         |        forward(n / edges)
-        |        turn_right(360 / edges)
+        |        right(360 / edges)
         |""".stripMargin
     val xml = snapXml(source)
     // An unused counter is a repeat; its count may be computed, here a variable.
@@ -229,7 +232,7 @@ class SnapExpressionSupportSpec extends FunSuite {
         |pensize(2)
         |for i in range(1, 4 + 1):
         |    forward(i * 10)
-        |    turn_left(90)
+        |    left(90)
         |color("red")
         |home()
         |""".stripMargin
@@ -242,7 +245,7 @@ class SnapExpressionSupportSpec extends FunSuite {
     val source =
       """def square(n):
         |    forward(n)
-        |    turn(90)
+        |    right(90)
         |square(50)
         |""".stripMargin
     val xml = snapXml(source)
@@ -291,8 +294,8 @@ class SnapExpressionSupportSpec extends FunSuite {
 
   test("pen, position and colour names become their Snap blocks, colours as Snap colours") {
     val xml = snapXml(
-      """set_x(10)
-        |set_y(20)
+      """setx(10)
+        |sety(20)
         |pensize(3)
         |color("red")
         |""".stripMargin

@@ -8,10 +8,10 @@ import it.evadid.vm.naming.BeEntityName
 import it.evadid.vm.types.*
 import scala.util.hashing.MurmurHash3
 
-/** Definitions supplied by the execution environment, plus the imports/helpers needed by standalone source. */
+/** A library: its files in each language, which say what it offers there, and the definitions programs bind to. */
 final case class BeDependency(
     structureName: BeEntityName,
-    addDefinitions: Map[ProgrammingLanguage, String],
+    files: Map[ProgrammingLanguage, Seq[LibraryFile]],
     override val definedClasses: List[BeDefineClass] = Nil,
     override val definedFunctions: List[BeDefineFunction] = Nil,
     override val definedVariables: List[BeDefineVariable] = Nil
@@ -21,7 +21,10 @@ final case class BeDependency(
     */
   override lazy val hashCode: Int = MurmurHash3.caseClassHash(this)
 
-  def definition(language: ProgrammingLanguage): Option[String] = addDefinitions.get(language)
+  def filesIn(language: ProgrammingLanguage): Seq[LibraryFile] = files.getOrElse(language, Nil)
+
+  /** The files a program in `language` takes along when it uses the library ([[LibraryFile.Origin.Delivered]]). */
+  def delivered(language: ProgrammingLanguage): Seq[LibraryFile] = filesIn(language).filter(_.origin == LibraryFile.Origin.Delivered)
 
   override lazy val structureInfo: BeExpressionStructureInfo[?] = new BeExpressionStructureInfo[BeDependency](this) {
     override def withReplacedChildren(children: Map[BeChildRole, BeExpression]): BeDependency = {

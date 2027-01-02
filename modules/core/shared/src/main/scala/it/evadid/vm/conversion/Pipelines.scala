@@ -8,9 +8,8 @@ import it.evadid.vm.conversion.layer.*
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.vm.uml.{UmlClass, UmlClassDiagram}
-import it.evadid.vm.conversion.dependencies.LibraryStub
 import it.evadid.vm.naming.BeEntityName
-import it.evadid.vm.code.defining.BeDependency
+import it.evadid.vm.code.defining.{BeDependency, LibraryFile}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
 import it.evadid.vm.conversion.binding.ParsedProgramBuilder
 import it.evadid.vm.conversion.project.{ModuleId, SourceKind, TextBasedProgramModule, RawProgram}
@@ -57,10 +56,10 @@ private[conversion] object Pipelines {
     * neutral layer, and reading as written (the Parsed layer, no rewrites: [[parsed]], [[declarations]], [[sourceView]],
     * [[umlDiagram]], [[definitionPaths]]). The text languages differ only in their frontend and in what is their own:
     * how their declarations become UML boxes, per text (`umlClasses`),
-    * per library stub (`ofLibrary`, [[libraryDiagram]]) and per state ([[stateDiagram]]).
+    * per library file (`ofLibrary`, [[libraryDiagram]]) and per state ([[stateDiagram]]).
     */
   final class TextReading[F <: TextFrontend & Singleton, U](val frontend: F, umlClasses: SyncPipeline[Declared, U],
-      ofLibrary: (U, LibraryStub) => UmlClassDiagram, val stateDiagram: ProgrammingStateTextBased => UmlClassDiagram)(using Declarations[frontend.Node[Parsed]], Scopes[frontend.Node[Parsed]]) {
+      ofLibrary: (U, LibraryFile) => UmlClassDiagram, val stateDiagram: ProgrammingStateTextBased => UmlClassDiagram)(using Declarations[frontend.Node[Parsed]], Scopes[frontend.Node[Parsed]]) {
     private val name = frontend.language.name
     private val id = frontend.stepPrefix
 
@@ -121,8 +120,14 @@ private[conversion] object Pipelines {
     /** A text's declarations as UML boxes, read as written. */
     val umlDiagram: SyncPipeline[String, U] = frontend.parse.andThen(declarations).andThen(umlClasses).adaptedFrom(frontend.single)
 
-    /** The diagram of a library's API stub in this language, read as written ([[umlDiagram]]); none if it does not read. */
-    def libraryDiagram(stub: LibraryStub): UmlClassDiagram = umlDiagram(stub.text).toOption.fold(UmlClassDiagram(Nil))(ofLibrary(_, stub))
+    /** The diagram of a library's file in this language, read as written ([[umlDiagram]]), without the classes the file keeps
+      * to itself ([[ProgramDeclarations.offered]]); none if it does not read.
+      */
+    def libraryDiagram(file: LibraryFile): UmlClassDiagram = umlDiagram(file.text).toOption.fold(UmlClassDiagram(Nil)) { read =>
+      val keptBack = sourceView(file.text).toOption.toSet.flatMap(view => view.declarations.classes.diff(view.declarations.offered.classes).map(_.name))
+      val diagram = ofLibrary(read, file)
+      diagram.copy(classes = diagram.classes.filterNot(box => keptBack(box.name)))
+    }
 
     /** Every definition of each module with its path, as the module's view of its text names them
       * ([[SourceView.definitions]], [[SourceView.moduleCodeDefinitions]] where it holds module code), and the module's
@@ -203,19 +208,18 @@ private[conversion] object Pipelines {
 
   val java: TextReading[JavaFrontend.type, UmlClassDiagram] =
     TextReading(JavaFrontend, JavaUmlClasses.step, (diagram, _) => diagram, JavaUmlDiagram(_))
-  /** A Python stub is one module, drawn as the box of its module name. */
   val python: TextReading[PythonFrontend.type, ModuleCodeUmlClasses.ModuleCodeUml] = moduleCodeReading(PythonFrontend, PipelineStepInfo("python-uml-classes", PipelineLayer.Parsed))
   /** A sketch is module code like a Python module, drawn as Python's are; its structs are classes with fields. */
   val arduino: TextReading[ArduinoFrontend.type, ModuleCodeUmlClasses.ModuleCodeUml] = moduleCodeReading(ArduinoFrontend, PipelineStepInfo("arduino-uml-classes", PipelineLayer.Parsed))
 
   /** The reading of a language whose texts hold module code ([[SourceKind.holdsModuleCode]]), drawing its classes in the
-    * step `umlStep`: a library stub is one module, drawn as the box of its module name.
+    * step `umlStep`: a library's file is drawn as the box of its module name, if it has functions or variables, and its classes.
     */
   private def moduleCodeReading[F <: TextFrontend & Singleton](frontend: F, umlStep: PipelineStepInfo)(
       using Declarations[frontend.Node[Parsed]], Scopes[frontend.Node[Parsed]]): TextReading[F, ModuleCodeUmlClasses.ModuleCodeUml] = {
     lazy val reading: TextReading[F, ModuleCodeUmlClasses.ModuleCodeUml] =
-      TextReading(frontend, ModuleCodeUmlClasses.step(umlStep, frontend.language), (read, stub) => UmlClassDiagram(stub.module.toSeq.map(module =>
-        ModuleCodeUmlClasses.named(read.module, BeEntityName.fromCodeString(module), ""))), ModuleCodeUmlDiagram(_, reading))
+      TextReading(frontend, ModuleCodeUmlClasses.step(umlStep, frontend.language), (read, file) =>
+        read.classes.copy(classes = Option.when(read.module.members.nonEmpty)(ModuleCodeUmlClasses.named(read.module, BeEntityName.fromCodeString(file.name), "")).toSeq ++ read.classes.classes), ModuleCodeUmlDiagram(_, reading))
     reading
   }
 
@@ -237,7 +241,7 @@ private[conversion] object Pipelines {
     * ([[MemberCompletion]]): after a receiver and a dot its members, elsewhere the names in scope and the language's
     * keywords ([[MemberCompletion.names]]); from the module's view and its locals there by its reading
     * ([[TextReading.sourceView]], [[TextReading.scope]]), the views of the program's modules by theirs, and those of the
-    * libraries' API stubs in the module's language ([[KnownDependencies.api]]). None within a comment, a literal or a
+    * libraries' files in the module's language. None within a comment, a literal or a
     * number.
     */
   val completions: SyncPipeline[(ProgrammingStateTextBased, ModuleId, Int), Vector[CodeCompletion]] =
@@ -260,15 +264,14 @@ private[conversion] object Pipelines {
             else Pipeline.continue(reading.sourceView(module.text))(view => Pipeline.continue(reading.scope((module.text, at))) { locals =>
               val language = reading.frontend.language
 
-              def stubs(dependencies: Iterable[BeDependency]) = dependencies.toVector.flatMap(KnownDependencies.api(_, language))
-                .flatMap(stub => reach(reading, stub.text).map(stub.module -> _))
+              def files(dependencies: Iterable[BeDependency]) = dependencies.toVector.flatMap(_.filesIn(language))
+                .flatMap(file => reach(reading, file.text).map(read => MemberCompletion.Library(file, read.copy(declarations = read.declarations.offered))))
 
-              val libraries = stubs(state.availableDependencies)
               val place = MemberCompletion.Place(
                 MemberCompletion.Reach(language, view.declarations, reading.scopes), at, locals,
                 state.modules.flatMap(other => textReading(other.format.kind.language).flatMap(reach(_, other.text))),
-                libraries.map(_._2), libraries.collect { case (Some(name), library) => name -> library }.toMap,
-                access.fold(stubs(KnownDependencies.all.filterNot(state.availableDependencies)))(_ => Vector.empty))
+                files(state.availableDependencies),
+                access.fold(files(KnownDependencies.all.filterNot(state.availableDependencies)))(_ => Vector.empty))
               PipelineResult.Succeeded(access.fold(MemberCompletion.names(place))(MemberCompletion(_, place)))
             })
         }

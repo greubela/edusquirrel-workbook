@@ -4,7 +4,7 @@ import it.evadid.vm.state.ProgramFixtures
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.vm.conversion.{ExecutionModule, ExecutionRecording, ProgrammingStateConverter}
+import it.evadid.vm.conversion.{ExecutionModule, ProgrammingStateConverter}
 import it.evadid.vm.conversion.layer.PipelineResult
 import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, ModuleIdPathBased, SourceKind, TextBasedProgramModule}
 import it.evadid.vm.execution.{ExecutionLimits, ExecutionOutcome, ProgramFile, ProgramLine, ProgramLogEntry, ProgramLogKind, ProgramRun, RunnableProgram}
@@ -42,6 +42,12 @@ class PythonConsoleProgramSpec extends FunSuite {
       case ExecutionOutcome.Failed(traceback) => Seq("error " + traceback.linesIterator.toSeq.last.takeWhile(_ != ':'))
       case other => Seq(other.toString)
     })
+  }
+
+  test("a library's file gives its functions by every form of import, and only a program using it gets it") {
+    Seq("from workbook_helper import *\nprint(index_of([1, 2], 2))", "import workbook_helper as w\nprint(w.index_of([1, 2], 2))")
+      .foreach(source => assertEquals(run(source), Seq("out 1", "out \\n"), source))
+    assertEquals(written("print(1)").orThrow.prelude.contains("urllib"), false)
   }
 
   test("calls of the program's own functions, methods and constructors are logged in order with their arguments; module calls as their recorded call") {
@@ -83,11 +89,11 @@ class PythonConsoleProgramSpec extends FunSuite {
       "out end", "out \\n"))
   }
 
-  test("a converted program's turtle calls go to the recording stubs, written at their call sites") {
+  test("a converted program's turtle calls go to the recording stubs its import reaches") {
     val java = ProgramFixtures.java(
       "class Main { public static void main(String[] args) { for (int i = 0; i < 2; i++) { Turtle.forward(10); } Turtle.turnLeft(90); } }")
     val module = RunnableProgram.of(java).execution.fold(fail(_), identity)
-    assert(module.files.exists(_.text.contains(s"${ExecutionRecording.module}.forward(")), module.files)
+    assert(module.files.exists(_.text.contains("import turtle\n")), module.files)
     val forward = "module Turtle -> forward(10)"
     assertEquals(run(module), Seq("call main()", forward, forward, "module Turtle -> left(90)"))
   }

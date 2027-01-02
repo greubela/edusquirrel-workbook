@@ -61,7 +61,7 @@ object OwnerSources {
     /** The class with its imports. */
     def declaration(owner: BeEntityName, code: String): Seq[SourceSpan] = {
       val declarations = ProgrammingStateConverter.source(code, Java).declarations
-      declarations.topLevelClasses.filterNot(_.library).take(1).map(_.span) ++ declarations.preamble
+      declarations.topLevelClasses.take(1).map(_.span) ++ declarations.preamble
     }
   }
 

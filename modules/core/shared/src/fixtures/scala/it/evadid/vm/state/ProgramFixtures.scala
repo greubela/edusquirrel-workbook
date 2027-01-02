@@ -27,9 +27,9 @@ object ProgramFixtures extends Assertions {
   /** [[javaMainSource]] read as Java with the known libraries. */
   def javaMain(main: String, members: String = ""): ProgrammingStateTextBased = java(javaMainSource(main, members))
 
-  /** The block tree of the Python `source`, read without libraries. */
+  /** The block tree of the Python `source` read with the known libraries. */
   def pythonProgram(source: String): BeProgram =
-    BeProgram(ProgrammingStateConverter.toBeExpression(ProgrammingStateTextBased.single(Python, source, Set.empty)).orThrow.expression)
+    BeProgram(ProgrammingStateConverter.toBeExpression(ProgrammingStateTextBased.single(Python, source, KnownDependencies.libraries)).orThrow.expression)
 
   /** `state` written in `language` from its shared tree (so also its own language is written anew), without losing anything; fails the test with the conversion's messages otherwise. */
   def converted(state: ProgrammingState, language: ProgrammingLanguage)(using Location): ProgrammingState = {

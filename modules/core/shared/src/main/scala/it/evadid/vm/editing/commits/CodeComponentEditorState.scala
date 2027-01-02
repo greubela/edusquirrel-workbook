@@ -83,13 +83,13 @@ final case class CodeComponentEditorState(fullProgram: ProgrammingStateTextBased
 
   /** The functions the source `code` of the focused module's owner `owner` declares (as shown, drafts included), each
     * with its entry in [[diagram]]: the box's functions are keyed by name and occurrence in declaration order, so the
-    * same order finds them. Module code's own functions, else those of the owner's (first non-library) class.
+    * same order finds them. Module code's own functions, else those of the owner's first class.
     */
   def functionsOf(owner: BeEntityName, code: String): Vector[(UmlEntityKey, FunctionDeclaration)] = {
     val declarations = ProgrammingStateConverter.source(code, focused.associatedLanguage).declarations
     val declared =
       if owner == PythonMethodEditing.module then declarations.functions
-      else declarations.topLevelClasses.find(!_.library).toVector.flatMap(_.functions)
+      else declarations.topLevelClasses.headOption.toVector.flatMap(_.functions)
     val keys = boxOf(owner).toVector.flatMap(_.functions.map(_.key))
     declared.zipWithIndex.flatMap { (function, index) =>
       val occurrence = declared.take(index).count(_.name == function.name)

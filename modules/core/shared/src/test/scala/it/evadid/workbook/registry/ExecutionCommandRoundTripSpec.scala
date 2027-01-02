@@ -101,7 +101,7 @@ class ExecutionCommandRoundTripSpec extends FunSuite {
   private val qr = QrCode.fromText("https://example.invalid/?q=1", QrErrorCorrection.Q, None, None).encoded
   private val snapElement = ProgrammingStateConverter.snapDocument("""<project name="demo"><scripts><script x="1"/></scripts></project>""")
     .toOption.get.root.element
-  private val pythonProgram = ProgrammingState.fromRaw("helper(1)\nforward(10)\n", AppLanguage.Python,
+  private val pythonProgram = ProgrammingState.fromRaw("from turtle import *\n\nhelper(1)\nforward(10)\n", AppLanguage.Python,
     Set(KnownDependencies.turtle))
   private val drawn: Seq[TurtleCommand[Double]] = Seq(TurtleCommand.Color("red"), TurtleCommand.Write("a"), TurtleCommand.Forward(10.0))
   private val session = SessionData(at, Map(key -> history), user.user, Some(user.config), AllWorkbookInfo(
@@ -153,7 +153,7 @@ class ExecutionCommandRoundTripSpec extends FunSuite {
       ProgrammingStateConverter.conversionAnalysis(pythonProgram, Seq(AppLanguage.Java, AppLanguage.Python))),
     Sample(ProgramFormCommands.shownCode, ProgramFormCommands.ShownCodeRequest(pythonProgram, AppLanguage.Python, whole = true),
       ShownCode.project(pythonProgram, AppLanguage.Python)),
-    Sample(ProgramFormCommands.drawing, ProgramFormCommands.DrawingRequest(pythonProgram), TurtleDrawingScenes.drawingScene(drawn).left.map(_.text)),
+    Sample(ProgramFormCommands.drawing, ProgramFormCommands.DrawingRequest(pythonProgram, ProgramRunRequest()), TurtleDrawingScenes.drawingScene(drawn).left.map(_.text)),
     Sample(ProgramFormCommands.drawingComparison, ProgramFormCommands.DrawingComparisonRequest(TurtleGraphic(drawn),
       TurtleGraphic(drawn), ShapeComparison()), TurtleDrawingScenes.assess(TurtleGraphic(drawn), TurtleGraphic(drawn), ShapeComparison()).left.map(_.text)),
     Sample(QrCommands.calculateQrCode, QrCommands.CalculateQrCodeRequest("https://example.invalid/?q=1", QrErrorCorrection.Q),

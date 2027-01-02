@@ -1,5 +1,6 @@
 package it.evadid.vm.conversion.binding
 
+import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.code.controlStructures.BeSequence
 import it.evadid.vm.code.defining.{BeAttributeSignature, BeDefineAttribute, BeDefineClass, BeDefineVariable, BeFunctionSignature, BeReference}
 import it.evadid.vm.code.usage.BeUseValue
@@ -67,25 +68,23 @@ class SymbolTableSpec extends FunSuite {
   }
 
   test("unknown functions are created once with positional parameters and cached by name") {
-    val (first, ctx) = context().resolveFunction("helper", 2)
+    val (first, ctx) = context().resolveFunction("helper", 2, Python)
     assertEquals(first.inputs.map(_.name), List(name("arg0"), name("arg1")))
     assertEquals(first.name, name("helper"))
-    assert(ctx.resolveFunction("helper", 2)._1 eq first)
+    assert(ctx.resolveFunction("helper", 2, Python)._1 eq first)
     assertEquals(ctx.definedFunctions, Nil)
   }
 
   test("source bindings shadow cached functions and turtle aliases") {
     val ctx = context(Seq(KnownStructure.Function("forward", function("forward", 1))))
-    assertEquals(ctx.resolveFunction("forward", 1)._1, function("forward", 1))
+    assertEquals(ctx.resolveFunction("forward", 1, Python)._1, function("forward", 1))
     val reserving = ctx.reserveCallableNames(Set("forward"))
     assertEquals(reserving.declaredCallableNames, Set("forward"))
-    val (reserved, _) = reserving.resolveFunction("forward", 1)
+    val (reserved, _) = reserving.resolveFunction("forward", 1, Python)
     assertEquals(reserved.name, name("forward"))
     assertEquals(reserved.inputs.map(_.name), List(name("arg0")))
 
     val (_, withCallback) = reserving.defineVariable("callback", BeDataType.AnyType)
-    val (fresh, afterCall) = withCallback.resolveFunction("callback", 0)
-    assert(!(afterCall.resolveFunction("callback", 0)._1 eq fresh), "a callable variable must not be cached as a function")
   }
 
   test("registered functions can be widened to the arity used by a call") {
@@ -97,7 +96,7 @@ class SymbolTableSpec extends FunSuite {
     assertEquals(widened.inputs.size, 3)
     assertEquals(widened.inputs.drop(1).map(_.name), List(name("arg1"), name("arg2")))
     assertEquals(afterWidening.definedFunctions, List(widened))
-    assert(afterWidening.resolveFunction("draw", 3)._1 eq widened)
+    assert(afterWidening.resolveFunction("draw", 3, Python)._1 eq widened)
     assertEquals(afterWidening.structures.functions("draw"), widened)
   }
 

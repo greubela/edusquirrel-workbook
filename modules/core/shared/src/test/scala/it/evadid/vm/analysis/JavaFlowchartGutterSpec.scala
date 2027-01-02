@@ -3,12 +3,9 @@ package it.evadid.vm.analysis
 import it.evadid.vm.analysis.FlowchartGutter.{EdgeKind, RowKind}
 import it.evadid.vm.conversion.FlowKind
 
-import it.evadid.vm.state.ProgrammingState
 
 import it.evadid.core.datastructures.language.AppLanguage.{Java, ProgrammingLanguage, Python}
 import munit.FunSuite
-import it.evadid.core.datastructures.language.AppLanguage
-import it.evadid.vm.conversion.dependencies.KnownDependencies
 
 class JavaFlowchartGutterSpec extends FunSuite {
   private def chart(source: String) = FlowchartGutter.of(Java, source)
@@ -69,14 +66,6 @@ class JavaFlowchartGutterSpec extends FunSuite {
       "class A {\n  void f() {\n    int x = 1; x++;\n  }\n}",
       "class A {\n  void f() {\n    if (",
     ).foreach(source => assertEquals(chart(source), FlowchartGutter.empty, source))
-  }
-
-  test("verbatim library definitions are not charted") {
-    val source = ProgrammingState.fromRaw("forward(10)", Python).toJavaCode + "\n\n" + KnownDependencies.turtle.definition(AppLanguage.Java).get
-    val result = chart(source)
-    assert(result.nodes.nonEmpty)
-    val turtleStart = source.linesIterator.indexWhere(_.startsWith("class Turtle")) + 1
-    assert(result.nodes.forall(_.line < turtleStart), result.nodes)
   }
 
   test("charts are chosen by language") {

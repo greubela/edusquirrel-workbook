@@ -124,18 +124,18 @@ The console and the tests use separate layouts on purpose, so that a trace shows
   time, so a run there needs no new worker and no Pyodide start.
   It runs the program's execution Python
   ([`ExecutionRecording`](../../modules/core/shared/src/main/scala/it/evadid/vm/conversion/ExecutionRecording.scala),
-  the pipeline step `ProgrammingStateConverter.executionModule` with the pattern `execution-recording`): each call of a
-  predefined module goes to a recording stub, generated from `TurtleOperations`, `ArduinoFunctionality.operations` and
-  `RobotFunctionality.operations`, which reports it to the runtime's `_eva_record`. The Arduino and robot stubs are the
-  classes `Arduino` and `Robot` every prelude binds; an
+  the pipeline step `ProgrammingStateConverter.executionModule` with the pattern `execution-recording`): the modules
+  `turtle`, `arduino` and `robot` a program imports are recording stubs, generated from `TurtleOperations`, `ArduinoFunctionality.operations` and
+  `RobotFunctionality.operations`, which report each call to the runtime's `_eva_record`. Any other library a program uses and takes along
+  (`web`, `workbook_helper`) is its file. The prelude makes these modules, and the run puts back what stood in their
+  place when it ends. An
   Arduino read answers its pin's next value from the run's `ModuleInputs` (`_eva_inputs`), as the interpreter does, and
   `millis` the delays so far. A robot call applies the world's rules through the JavaScript module `_eva_robot` the
   worker registers (`RobotBridge`), starting from the run's world ([robot workbook](workbooks/robot.md)).
   The turtle's queries (`xcor`, `ycor`) answer from the position the stubs keep, moved by each call as
-  `TurtlePathBuilder` moves the interpreter's turtle. A converted program's calls are written as calls of the stubs (`_eva_turtle.forward(100)`); Python
-  as written keeps its text, as rewriting call sites cannot follow aliases (`from turtle import *`), and its prelude
-  binds the stubs as the module `turtle` and as globals. The prelude runs apart, so the program keeps its line
-  numbers.
+  `TurtlePathBuilder` moves the interpreter's turtle. Every program keeps its text, Python as written and the
+  module a converted program is: it reaches a library by its own import, in whatever form (`from turtle import *`). The
+  prelude runs apart, so the program keeps its line numbers.
 - **What Pyodide cannot run** is decided in one place, `ProgramTraceAnnotator.unsupported`: steps of anything but
   Python as written (other languages' lines are not the student's), observations (`observe`) and a
   program missing a module input (`ModuleInputs.missing`: a robot program without a world, which the static run asks
@@ -171,9 +171,13 @@ before.
 `AnnotationRequest.Run(ProgramRunRequest)` is the one run request of the one format, `ProgramRunFormat`, alongside
 `OfAnswer`, `RunTest` and `SimulateFlow`. The request says what to run and by which engine; equal requests, engine
 included, share one run. The learner's own runs use the engine the user prefers
-(`ExecutionContextInformation.preferredEngine`, from the setting): `OfAnswer`, the run after a change, becomes
-`ProgramRunFormat.ownRequest`, the whole program traced for the console; Eva's Run and green flags complete their
-requests with the setting's engine (`ProgramTraceSource.engineOf`). The debugger asks for
+(`ExecutionContextInformation.preferredEngine`, from the setting) and read the exercise's inputs
+(`ProgrammingExercise.inputs`: input lines, pins, a robot's start world): `OfAnswer`, the run after a change, becomes
+the whole program traced for the console; Eva's Run, green flags and debugger
+complete their requests with both (`ProgramRunAnnotator.learnerRun`), the live mode adds the inputs to its own, and the previews of the answer's own run
+(`ContentView.Steps`, `StaticTurtleDrawing`) analyse it with the same inputs (`ProgramAnalysisRequest`). A robot task's
+line reads them too but runs as tests do (`ProgramRunRequest.graded`), so it shows the world its test judges. Tests, and the
+previews showing what a test judges, name inputs of their own. The debugger asks for
 `Run(ProgramRunRequest(recording = Steps, recordCalls = true, engine = Pyodide))` (`SteppedRuns`), the live mode runs
 `LiveProgram.request` ([live mode](program-analysis-and-execution.md#live-mode)). Graders judging
 what a run draws or calls ask for `ProgramRunRequest.graded` (`PyodideOrStatic`, `ProgramStop.Limits`, on the shared
@@ -285,3 +289,5 @@ them in workbook exercises needs a technical and a UI design first.
   observations data and usage graders and hints rely on (`RunObservations`: argument lists, list operations, return
   value, call counts). The shared Python runtime could collect those observations by tracing; whether the interpreter
   then stays only for the server and the instant start needs its own design.
+- **Inputs as an editor tab**: the learner's own runs read the exercise's inputs, which only the author sets. A tab
+  "Inputs" in Eva, where learners change them for their runs, is planned; the console does not ask for input.

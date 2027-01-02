@@ -26,7 +26,7 @@ import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
 class PredictRunRendererSpec extends UiDomSuite {
   private val guess = TextInteraction(ElementId("guess"))
   private val run = PredictRunInteraction.withTextPrediction(ElementId("run"),
-    ProgrammingState.fromRaw("forward(10)", Python, Set(KnownDependencies.turtle)), guess.elementId).copy(prediction = guess)
+    ProgrammingState.fromRaw("from turtle import *\n\nforward(10)", Python, Set(KnownDependencies.turtle)), guess.elementId).copy(prediction = guess)
 
   test("the result is covered until the program runs after a prediction, which then can no longer be changed") {
     inOpenWorkbookAsync(run) {

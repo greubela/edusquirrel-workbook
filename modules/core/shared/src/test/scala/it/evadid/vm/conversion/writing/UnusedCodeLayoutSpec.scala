@@ -28,7 +28,9 @@ class UnusedCodeLayoutSpec extends FunSuite {
 
   /** Detached scripts where converting Snap places them: after the other definitions, before the start. */
   private val detached: ProgrammingStateBeExpression = ProgramFixtures.python(
-    """count = 0
+    """from turtle import *
+      |
+      |count = 0
       |def helper():
       |    global count
       |    count = count + 1

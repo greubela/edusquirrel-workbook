@@ -12,7 +12,7 @@ import it.evadid.workbook.abstractions.FeedbackRunningBehavior
 import it.evadid.workbook.interactions.programming.forms.ExecutionWorker
 import it.evadid.workbook.abstractions.annotation.WorkbookInteractionAnnotator
 import it.evadid.workbook.abstractions.feedback.FeedbackRun
-import it.evadid.vm.execution.{ExecutionOutcome, ProgramEngine, ProgramLogEntry, ProgramLogEvent, ProgramRecording, ProgramRunRecord, ProgramRunRequest, RunnableProgram}
+import it.evadid.vm.execution.{ExecutionOutcome, ModuleInputs, ProgramEngine, ProgramLogEntry, ProgramLogEvent, ProgramRecording, ProgramRunRecord, ProgramRunRequest, RunnableProgram}
 import it.evadid.vm.state.ProgrammingState
 
 import scala.concurrent.{ExecutionContext, Future}
@@ -22,9 +22,10 @@ import java.time.Instant
 object ProgramTraceAnnotator {
   /** The runs a programming exercise offers ([[ProgramRunAnnotator]]): by any engine, the learner's own run also after
     * each change of at least MINOR importance; a run in Pyodide records states when its request asks.
+    * The learner's own runs read `inputs`.
     */
-  def all: List[WorkbookInteractionAnnotator[ProgrammingState, ?]] =
-    List(ProgramRunAnnotator(runningBehavior = FeedbackRunningBehavior.RUN_ON_AT_LEAST_MINOR))
+  def all(inputs: ModuleInputs = ModuleInputs.none): List[WorkbookInteractionAnnotator[ProgrammingState, ?]] =
+    List(ProgramRunAnnotator(runningBehavior = FeedbackRunningBehavior.RUN_ON_AT_LEAST_MINOR, inputs = inputs))
 
   private[programming] val onlyPythonSteps = Messages("RunOnlyPythonSteps")
   private[programming] val noObservations = Messages("RunNoObservations")

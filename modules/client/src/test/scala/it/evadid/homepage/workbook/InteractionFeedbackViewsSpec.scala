@@ -1,9 +1,9 @@
 package it.evadid.homepage.workbook
 
+import it.evadid.vm.execution.turtle.TurtleOperations
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import it.evadid.homepage.webElements.InteractionEditorTexts
 import it.evadid.workbook.interactions.programming.{ProgrammingEditorConfig, ProgrammingExercise, ProgrammingGraders, ProgrammingPermissionsGrader, ProgramStructure}
-import it.evadid.vm.code.defining.BeReference
 import it.evadid.workbook.sync.{UpdateImportance}
 import scala.concurrent.ExecutionContext.Implicits.global
 
@@ -48,10 +48,10 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
     val statuses: List[FeedbackState[Assessment[AdditionalProgrammingTestInfo]]] = List(GradingFixtures.assessed(Verdict.Correct), GradingFixtures.assessed(Verdict.Correct),
       GradingFixtures.assessed(Verdict.PartiallyCorrect), GradingFixtures.assessed(Verdict.Incorrect), GradingFixtures.pending(),
       GradingFixtures.failed("private execution error"), GradingFixtures.NotRequested)
-    val state: ProgrammingState = ProgrammingState.fromRaw("forward(10)", Python)
+    val state: ProgrammingState = ProgrammingState.fromRaw("from turtle import *\n\nforward(10)", Python)
     val results = graders.zip(statuses).map((g, status) => GradingResult(g, state, status))
     val obsolete = GradingResult(grader("removed-grader"), state, GradingFixtures.assessed(Verdict.Correct))
-    val stale = GradingResult(graders.last, ProgrammingState.fromRaw("forward(999)", Python), GradingFixtures.assessed(Verdict.Correct))
+    val stale = GradingResult(graders.last, ProgrammingState.fromRaw("from turtle import *\n\nforward(999)", Python), GradingFixtures.assessed(Verdict.Correct))
     val summary = GradingSummary(graders, GradedState(state, (results ++ List(obsolete, stale)).map(result => result.grader -> result).toMap))
     assertEquals(summary.correct, 2)
     assertEquals(summary.total, 8)
@@ -103,9 +103,9 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
   }
 
   test("a permission check is titled by its label, not its test ID") {
-    val config = ProgrammingEditorConfig.allLibraries.copy(allowedCommands = Some(Set(BeReference.turtle("forward"))))
+    val config = ProgrammingEditorConfig.allLibraries.copy(allowedCommands = Some(Set(TurtleOperations.reference("forward"))))
     // The answer is the starting program, so the result is the current answer's.
-    val program = ProgrammingState.fromRaw("left(90)\n", Python, config.allowedDependencies.toSet)
+    val program = ProgrammingState.fromRaw("from turtle import *\n\nleft(90)\n", Python, config.allowedDependencies.toSet)
     val exercise = ProgrammingExercise(ElementId("feedback-permissions"), program, config, ProgrammingGraders())
     val permissions = exercise.gradingElements.collectFirst { case grader: ProgrammingPermissionsGrader => grader }.get
     permissions.resultFor(program, ExecutionContextInformation.default).map { result =>
@@ -179,7 +179,7 @@ class InteractionFeedbackViewsSpec extends EditorDomSuite {
       val close = mount(tab)
       try {
         assert(tab.ref.textContent.contains("FEEDBACK-FOR-OLD-ANSWER"))
-        val next = ProgrammingState.fromRaw("forward(20)", Python)
+        val next = ProgrammingState.fromRaw("from turtle import *\n\nforward(20)", Python)
         fullInfo.interactions.updateHistory(exercise)(_.addState(InteractionState(
           next, UpdateImportance.MAJOR, date.plus(Duration.ofHours(1)))))
         assert(!tab.ref.textContent.contains("FEEDBACK-FOR-OLD-ANSWER"))

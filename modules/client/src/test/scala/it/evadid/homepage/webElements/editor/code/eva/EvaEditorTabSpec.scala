@@ -28,7 +28,7 @@ class EvaEditorTabSpec extends FunSuite {
   }
   test("conversions bind the draft's library calls to its own dependencies") {
     def java(dependencies: Set[BeDependency]) =
-      tabs.find(_.language == Java).get.convert(ProgrammingState.fromRaw("forward(10)\n", Python, dependencies)).toOption.get
+      tabs.find(_.language == Java).get.convert(ProgrammingState.fromRaw("from turtle import *\n\nforward(10)\n", Python, dependencies)).toOption.get
 
     val withTurtle = java(Set(KnownDependencies.turtle))
     assert(withTurtle.availableDependencies.contains(KnownDependencies.turtle), withTurtle.toString)

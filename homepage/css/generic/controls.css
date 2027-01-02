@@ -117,6 +117,8 @@
     border-radius: 50%;
 }
 .availability-sign > .ui-icon { width: 11px; height: 11px; }
+/* On a download's small icon button the sign stands on the corner, so the button needs no room for it beside its icon. */
+:is(.eva-editor__download, .project-downloads__language) > .availability-sign { top: -6px; right: -6px; }
 .availability-sign--warning {
     background: var(--editor-warning-border, var(--color-yellow-4));
     color: var(--editor-warning-ink, var(--color-yellow-12));
@@ -146,6 +148,7 @@
     pointer-events: none;
 }
 .hover-box--below { translate: 0 var(--space-xs); }
+.hover-box--below.hover-box--upwards { translate: 0 calc(-100% - var(--space-xs)); }
 .hover-box--above { translate: -100% calc(-100% - var(--space-xs)); }
 .hover-box--beside { translate: var(--space-xs) 0; }
 .availability-explanation--blocked { color: var(--color-accent-error); }

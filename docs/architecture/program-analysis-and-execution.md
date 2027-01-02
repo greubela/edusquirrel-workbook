@@ -61,7 +61,7 @@ and the latest results are kept (`EvaDataCache`).
 ## Runs
 
 A run may not end, so it is an [annotation](interaction-formats-and-histories.md#annotations) of the answer
-(`ProgramTraceAnnotator.all`):
+(`ProgramTraceAnnotator.all`, with the exercise's inputs for the learner's own runs):
 [`ProgramRunAnnotator`](../../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/ProgramRunAnnotator.scala)
 runs a static request on the page, where the interpreter's limits end it, and a Pyodide request
 ([`ProgramTraceAnnotator.runInPyodide`](../../modules/core/shared/src/main/scala/it/evadid/workbook/interactions/programming/ProgramTraceAnnotator.scala))

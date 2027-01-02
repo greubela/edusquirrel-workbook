@@ -6,7 +6,7 @@ import it.evadid.vm.conversion.layer.{AppliedPattern, Messages, PipelineSteps, S
 import it.evadid.vm.conversion.neutral.NeutralExpression as E
 import it.evadid.vm.conversion.neutral.NeutralStatement as S
 import it.evadid.vm.diagnostics.{CodeLocation, Diagnostic}
-import it.evadid.vm.naming.{ErrorKind, ErrorNames}
+import it.evadid.vm.naming.{ErrorKind, ErrorNames, NamingStyle}
 
 /** Module 4: a program's error classes as `language` writes errors of the shared kinds ([[ErrorKind]]). A class the
   * shared tree has no kind for is the one of the closest kind ([[ErrorNames.closestIn]]), and any other one the
@@ -83,6 +83,6 @@ private[conversion] final case class ErrorClasses(language: ProgrammingLanguage)
       case E.Call(Seq(name), _) => Some(name)
       case E.Name(name) => Some(name)
       case _ => None
-    }).filter(_.headOption.exists(_.isUpper))
+    }).filter(NamingStyle.isClassName)
   }
 }
