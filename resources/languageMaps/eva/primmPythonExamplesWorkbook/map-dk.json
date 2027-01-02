@@ -65,48 +65,36 @@
     "markdown": "En `for`-løkke af denne form gentager den kode, der er rykket ind under den, lige så mange gange, som der er værdier i variablen `b`. Den aktuelle værdi gemmes i variablen `a`.\n\nHvis variablen `b` er en string, gennemløbes løkken én gang for hvert tegn i stringen. Eksempel: `for char in \"Hallo\":` returnerer efter hinanden `H`, `a`, `l`, `l`, `o`."
   },
   "caesarHelper6Title": "Unicode-tabel",
-  "caesarHelper6Text": "Unicode-tabellen er en standardiseret tildeling af tal til tegn. Den sikrer, at tegn, der er gemt som tal, viser det samme tegn på enhver digital enhed. Her repræsenteres bogstaver af deres Unicode-værdier. Et udsnit af Unicode-tabellen for store bogstaver findes i “Beskriv koden”.",
-  "caesarT0Title": "Beskriv og kør koden",
+  "caesarHelper6Text": "Unicode-tabellen er en standardiseret tildeling af tal til tegn. Den sikrer, at tegn, der er gemt som tal, viser det samme tegn på enhver digital enhed. Her repræsenteres bogstaver af deres Unicode-værdier. Et udsnit af Unicode-tabellen for store bogstaver findes i “Forudsig og tjek resultatet”.",
+  "caesarT0Title": "Forudsig og tjek resultatet",
   "caesarT0Description": {
-    "markdown": "I denne opgave skal du analysere koden og forstå, hvad den gør. Derefter skal du forudsige, hvad koden udskriver. **Kør ikke koden endnu**, men prøv at finde frem til udskriften alene ved at læse koden."
+    "markdown": "Læs koden, og find ud af, hvad den gør. Forudsig derefter, hvad den udskriver. **Kør den først bagefter.**"
   },
   "caesarT0Helper0Title": "Unicode-tabel (udsnit)",
   "caesarT0Helper0Text": {
     "markdown": "| Bogstav | Unicode |\n| --- | --- |\n| A | 65 |\n| B | 66 |\n| C | 67 |\n| D | 68 |\n| E | 69 |\n| F | 70 |\n| G | 71 |\n| H | 72 |\n| I | 73 |\n| J | 74 |\n| K | 75 |\n| L | 76 |\n| M | 77 |\n| N | 78 |\n| O | 79 |\n| P | 80 |\n| Q | 81 |\n| R | 82 |\n| S | 83 |\n| T | 84 |\n| U | 85 |\n| V | 86 |\n| W | 87 |\n| X | 88 |\n| Y | 89 |\n| Z | 90 |\n\n([Wikipedia, 2025](https://en.wikipedia.org/w/index.php?title=List_of_Unicode_characters&oldid=1291316821))"
   },
   "caesarT0S0Task": {
-    "markdown": "Beskriv, hvad funktionen `shift_character()` gør."
-  },
-  "caesarT0S0Phrasing": {
-    "markdown": "- Funktionen `shift_character()` får ... som parametre.\n- Først tjekkes det, om ...\n- I variablen ... gemmes ..."
-  },
-  "caesarT0S1Task": {
     "markdown": "Angiv, hvad funktionen `shift_character()` forventes at returnere med inputværdierne `char = \"H\"` og `shift = 3`."
   },
-  "caesarT0S1Option0": "D",
-  "caesarT0S1Option1": "E",
-  "caesarT0S1Option2": "J",
-  "caesarT0S1Option3": "K",
-  "caesarT0S1Explanation0": {
+  "caesarT0S0Option0": "D",
+  "caesarT0S0Option1": "E",
+  "caesarT0S0Option2": "J",
+  "caesarT0S0Option3": "K",
+  "caesarT0S0Explanation0": {
     "markdown": "`D` står fire bogstaver før `H`. Se på, om `shift` lægges til eller trækkes fra i linje 4, og hvor mange pladser der forskydes."
   },
-  "caesarT0S1Explanation1": {
+  "caesarT0S0Explanation1": {
     "markdown": "`E` står tre bogstaver før `H`. Se på, om `shift` lægges til eller trækkes fra i linje 4."
   },
-  "caesarT0S1Explanation2": {
+  "caesarT0S0Explanation2": {
     "markdown": "`J` står to bogstaver efter `H`. Tæl igen, hvor mange pladser der forskydes."
   },
-  "caesarT0S1Explanation3": {
+  "caesarT0S0Explanation3": {
     "markdown": "Forskydningen `shift` lægges til Unicode-værdien af tegnet `char`, så `H` (Unicode 72) forskydes med 3 og giver `K` (Unicode 75)."
   },
-  "caesarT0S2Task": {
-    "markdown": "Beskriv, hvad den viste kode gør, når hele koden køres (inklusive linje 15 til 18). Du behøver ikke igen at gå i detaljer med funktionen `shift_character()`."
-  },
-  "caesarT0S2Phrasing": {
-    "markdown": "- Når hele koden køres, ... først ...\n- Først ... teksten fra variablen ...\n- ... tjekker `if`-betingelsen, om ...\n- Derefter ...\n- ... inde i løkken ...\n- Til sidst ... resultatet ...\n- Funktionen `shift_character()` tjekker ...\n- I funktionen `caesar_encrypt()` ... hvert bogstav ..."
-  },
-  "caesarT0S3Task": "Kom med et bud på, hvad koden udskriver, og kør den så.",
-  "caesarT0S4Task": "Sammenlign resultatet med din forudsigelse, og forklar, om og hvorfor din forudsigelse var korrekt, eller hvorfor resultatet afviger.",
+  "caesarT0S1Task": "Kom med et bud på, hvad koden udskriver, og kør den så.",
+  "caesarT0S2Task": "Sammenlign resultatet med din forudsigelse, og forklar, om og hvorfor din forudsigelse var korrekt, eller hvorfor resultatet afviger.",
   "caesarT1Title": "Analysér koden",
   "caesarT1S0Task": {
     "markdown": "Angiv den datatype, der overføres i parameteren `text` i funktionen `caesar_encrypt()`."
@@ -487,37 +475,27 @@
   "notenHelper8Text": {
     "markdown": "Med koden `print()` udskrives resultatet af funktionen `zeugnis_bewertung`. Her overføres variablen `noten` til funktionen for at beregne karaktergennemsnittet."
   },
-  "notenT0Title": "Beskriv og kør koden",
+  "notenT0Title": "Forudsig og tjek resultatet",
   "notenT0Description": {
-    "markdown": "I denne opgave skal du analysere koden og forstå, hvad den gør. Derefter skal du forudsige, hvad koden udskriver. **Kør ikke koden endnu**, men prøv at finde frem til udskriften alene ved at læse koden."
+    "markdown": "Læs koden, og find ud af, hvad den gør. Forudsig derefter, hvad den udskriver. **Kør den først bagefter.**"
   },
   "notenT0S0Task": {
-    "markdown": "Beskriv, hvad funktionen `zeugnis_bewertung()` gør."
-  },
-  "notenT0S0Phrasing": {
-    "markdown": "- Funktionen `zeugnis_bewertung()` får ... som parameter.\n- I en løkke ...\n- Først tjekkes det, om ...\n- Hvis værdien af variablen ... er ..., returneres ...\n- I variablen ... gemmes ...\n- Der oprettes en variabel med navnet ..., som indeholder ..."
-  },
-  "notenT0S0Hint0": "Gå koden igennem linje for linje, og prøv at forstå og beskrive, hvad hver linje gør.",
-  "notenT0S0Hint1": {
-    "markdown": "En mulig start: *Funktionen `zeugnis_bewertung()` får en liste af karakterer som parameter. Derefter sættes værdien af variablen ... til ... ...*"
-  },
-  "notenT0S1Task": {
     "markdown": "Angiv, hvad funktionen `zeugnis_bewertung()` forventes at returnere, når den køres med værdierne `noten = [1, 2, 1]`."
   },
-  "notenT0S1Option0": "🥳",
-  "notenT0S1Option1": "😐",
-  "notenT0S1Option2": "😭",
-  "notenT0S1Explanation0": {
+  "notenT0S0Option0": "🥳",
+  "notenT0S0Option1": "😐",
+  "notenT0S0Option2": "😭",
+  "notenT0S0Explanation0": {
     "markdown": "Lægger man værdierne `[1, 2, 1]` sammen, får man `4`. Deler man denne værdi med antallet af værdier, altså `3`, får man `1.33`. Da denne værdi er mindre end `2`, returneres emojien 🥳."
   },
-  "notenT0S1Explanation1": {
+  "notenT0S0Explanation1": {
     "markdown": "😐 kommer kun, når gennemsnittet er større end `2` og højst `4`. Beregn gennemsnittet af `[1, 2, 1]` igen."
   },
-  "notenT0S1Explanation2": {
+  "notenT0S0Explanation2": {
     "markdown": "😭 kommer kun, når gennemsnittet er større end `4`. Beregn gennemsnittet af `[1, 2, 1]` igen."
   },
-  "notenT0S2Task": "Kom med et bud på, hvad koden udskriver, og kør den så.",
-  "notenT0S3Task": "Sammenlign resultatet med din forudsigelse, og forklar, om og hvorfor din forudsigelse var korrekt, eller hvorfor resultatet afviger.",
+  "notenT0S1Task": "Kom med et bud på, hvad koden udskriver, og kør den så.",
+  "notenT0S2Task": "Sammenlign resultatet med din forudsigelse, og forklar, om og hvorfor din forudsigelse var korrekt, eller hvorfor resultatet afviger.",
   "notenT1Title": "Analysér koden",
   "notenT1S0Task": {
     "markdown": "Angiv, hvor mange gange `for`-løkken i linje 3 gennemløbes."

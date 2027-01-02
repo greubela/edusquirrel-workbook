@@ -7,7 +7,7 @@ import it.evadid.workbook.session.user.{User, UserId}
 import it.evadid.workbook.abstractions.grading.{AcceptedAnswer, NumberMode}
 import it.evadid.workbook.content.WorkbookFactory
 import it.evadid.workbook.abstractions.{ElementId, InteractionEditorLabel, WorkbookElement}
-import it.evadid.workbook.elements.{ProgramSource, WorkbookContent}
+import it.evadid.workbook.elements.{ContentView, ProgramSource, WorkbookContent}
 import it.evadid.workbook.interactions.ItemFeedback
 import it.evadid.workbook.interactions.assignment.{AssignmentInteraction, AssignmentItem}
 import it.evadid.workbook.elements.display.ColumnPanel
@@ -100,19 +100,22 @@ case class CreatePrimmPythonWorkbook(edition: PrimmEdition) extends WorkbookFact
       subtask.sharedHints.map(key)
     // The task's picture, below its text, or above the choice that shows the text as its question.
     val image = Option.when(subtask.image)(text(s"${s}Image")).toList
-    val taskText = text(s"${s}Task") :: image
+    val subject: ProgramSource.Fixed = new ProgramSource.Fixed(program(subtask.changed.getOrElse(sheet.program)), ModuleInputs(lines = sheet.lines.toVector))
+    // A changed program stands before the text that asks about it; an editor shows it itself.
+    val changed = Option.when(subtask.changed.nonEmpty && subtask.answer != PrimmAnswer.Run)(ContentDisplay(ElementId(s"$id-program"),
+      WorkbookContent.DerivedContent(WorkbookContent(InteractionEditorLabel.PredictRun("Program")), ContentView.Program(subject)))).toList
+    val taskText = changed ++ (text(s"${s}Task") :: image)
     subtask.answer match {
-      case PrimmAnswer.Run(changed) => taskText :+ editor(sheet, id, changed.getOrElse(sheet.program), None, Nil, Nil, sheet.lines)
-      case PrimmAnswer.PredictedRun(drawings, changed) =>
+      case PrimmAnswer.Run => taskText :+ editor(sheet, id, subtask.changed.getOrElse(sheet.program), None, Nil, Nil, sheet.lines)
+      case PrimmAnswer.PredictedRun(drawings) =>
         val run = ElementId(s"$id-run")
-        val predicted = program(changed.getOrElse(sheet.program))
-        taskText :+ (if drawings.isEmpty then PredictRunInteraction.withTextPrediction(run, predicted, ElementId(id), hints)
-        else PredictRunInteraction.withDrawingChoice(run, predicted, ElementId(s"$id-choice"), drawings.map(program), hints))
-      case PrimmAnswer.PredictedOutput(options, changed) =>
+        taskText :+ (if drawings.isEmpty then PredictRunInteraction.withTextPrediction(run, subject.state, ElementId(id), hints)
+        else PredictRunInteraction.withDrawingChoice(run, subject.state, ElementId(s"$id-choice"), drawings.map(program), hints))
+      case PrimmAnswer.PredictedOutput(options) =>
         val prediction: PredictRunInteraction.Prediction = if options == 0 then TextInteraction(ElementId(id), hintCards = hints)
         else WorkbookContentChoiceInteraction.of(ElementId(id), InteractionEditorLabel.PredictRun("WhichOutput"),
           List.tabulate(options)(index => key(s"${s}Option$index")), hintCards = hints)
-        taskText :+ PredictRunInteraction.withOutput(ElementId(s"$id-run"), ProgramSource.Fixed(program(changed.getOrElse(sheet.program)), ModuleInputs(lines = sheet.lines.toVector)), prediction)
+        taskText :+ PredictRunInteraction.withOutput(ElementId(s"$id-run"), subject, prediction)
       case PrimmAnswer.Text => taskText :+ TextInteraction(ElementId(id), hintCards = hints)
       case PrimmAnswer.Number(value) =>
         taskText :+ NumberInteraction(ElementId(id), if value.isWhole then NumberMode.Integer else NumberMode.Decimal,
@@ -204,10 +207,10 @@ object CreatePrimmPythonWorkbook {
   case class PrimmSheet(stem: String, program: String, helpers: Int, tasks: Seq[PrimmTask], programIntro: Boolean = false,
       lines: Seq[String] = Nil) {
     /** Whether the sheet covers what its program does until it is predicted. */
-    def predictsRun: Boolean = tasks.exists(_.subtasks.exists(_.answer match {
-      case PrimmAnswer.PredictedRun(_, None) => true
+    def predictsRun: Boolean = tasks.exists(_.subtasks.exists(subtask => subtask.changed.isEmpty && (subtask.answer match {
+      case PrimmAnswer.PredictedRun(_) => true
       case _ => false
-    }))
+    })))
 
     /** The programs several subtasks write on, each with its stages in the order of the tasks. */
     def stages: Map[PrimmProgram, Seq[PrimmAnswer.Stage]] =
@@ -232,20 +235,21 @@ object CreatePrimmPythonWorkbook {
 
   /** `phrasing` adds Max's sentence starters (`<key>Phrasing`) and `hints` is the number of his staged hints
     * (`<key>Hint<index>`), all shown as hint cards, the sentence starters first, then the hints several subtasks share
-    * (`sharedHints`, keys of their own); `image` shows the task's picture (`<key>Image`) below its text.
+    * (`sharedHints`, keys of their own); `image` shows the task's picture (`<key>Image`) below its text. `changed` is the
+    * version of the sheet's program the subtask is about, shown before its text.
     */
   case class PrimmSubtask(answer: PrimmAnswer, phrasing: Boolean, hints: Int, image: Boolean = false,
-      sharedHints: Seq[String] = Nil)
+      sharedHints: Seq[String] = Nil, changed: Option[String] = None)
 
   enum PrimmAnswer {
-    /** Runs the sheet's program, or its version `changed`, in the editor. */
-    case Run(changed: Option[String] = None)
-    /** Predicts what the sheet's turtle program, or its version `changed`, draws, in words or, with `drawings`, by
-      * picking among what these programs (its own among them) draw, then runs it ([[PredictRunInteraction]]). */
-    case PredictedRun(drawings: Seq[String] = Nil, changed: Option[String] = None)
-    /** Predicts what the sheet's program, or its version `changed`, prints, in words or, with `options`, by picking one of them, then runs it
+    /** Runs the subtask's program in the editor. */
+    case Run
+    /** Predicts what the subtask's turtle program draws, in words or, with `drawings`, by picking among what these
+      * programs (its own among them) draw, then runs it ([[PredictRunInteraction]]). */
+    case PredictedRun(drawings: Seq[String] = Nil)
+    /** Predicts what the subtask's program prints, in words or, with `options`, by picking one of them, then runs it
       * ([[PredictRunInteraction]]), reading the sheet's `lines`. */
-    case PredictedOutput(options: Int = 0, changed: Option[String] = None)
+    case PredictedOutput(options: Int = 0)
     case Text
     /** A number field ([[NumberInteraction]]), whole unless `value` is not, explained by `<key>Explanation`
       * once it is right. */

@@ -65,48 +65,36 @@
     "markdown": "Eine `for`-Schleife in dieser Form wiederholt den unter ihr eingerückten Code so oft, wie es Werte in der Variable `b` gibt. Dabei wird der jeweils aktuell aufgerufene Wert in der Variable `a` gespeichert.\n\nHandelt es sich bei Variable `b` um einen String, so wird die Schleife für jedes Zeichen im String durchlaufen. Beispiel: `for char in \"Hallo\":` gibt nacheinander `H`, `a`, `l`, `l`, `o` zurück."
   },
   "caesarHelper6Title": "Unicode-Tabelle",
-  "caesarHelper6Text": "Die Unicode-Tabelle ist eine standardisierte Zuordnung von Zeichen zu Zahlen. Sie stellt sicher, dass die als Zahl gespeicherten Zeichen auf jedem digitalen Gerät das gleiche Zeichen darstellen. In diesem Fall werden Buchstaben durch ihre Unicode-Werte dargestellt. Ein Ausschnitt der Unicode-Tabelle für Großbuchstaben ist in „Den Code beschreiben“ zu finden.",
-  "caesarT0Title": "Den Code beschreiben und ausführen",
+  "caesarHelper6Text": "Die Unicode-Tabelle ist eine standardisierte Zuordnung von Zeichen zu Zahlen. Sie stellt sicher, dass die als Zahl gespeicherten Zeichen auf jedem digitalen Gerät das gleiche Zeichen darstellen. In diesem Fall werden Buchstaben durch ihre Unicode-Werte dargestellt. Ein Ausschnitt der Unicode-Tabelle für Großbuchstaben ist in „Die Ausgabe vermuten und prüfen“ zu finden.",
+  "caesarT0Title": "Die Ausgabe vermuten und prüfen",
   "caesarT0Description": {
-    "markdown": "In dieser Aufgabe sollst du den Code analysieren und verstehen, was er macht. Anschließend sollst du eine Prognose über die Ausgabe des Codes treffen. **Führe den Code dazu noch nicht aus**, sondern versuche, die Ausgabe nur durch das Lesen des Codes zu ermitteln."
+    "markdown": "Lies den Code und überlege, was er macht. Stelle dann eine Vermutung auf, was er ausgibt. **Führe ihn erst danach aus.**"
   },
   "caesarT0Helper0Title": "Unicode-Tabelle (Ausschnitt)",
   "caesarT0Helper0Text": {
     "markdown": "| Buchstabe | Unicode |\n| --- | --- |\n| A | 65 |\n| B | 66 |\n| C | 67 |\n| D | 68 |\n| E | 69 |\n| F | 70 |\n| G | 71 |\n| H | 72 |\n| I | 73 |\n| J | 74 |\n| K | 75 |\n| L | 76 |\n| M | 77 |\n| N | 78 |\n| O | 79 |\n| P | 80 |\n| Q | 81 |\n| R | 82 |\n| S | 83 |\n| T | 84 |\n| U | 85 |\n| V | 86 |\n| W | 87 |\n| X | 88 |\n| Y | 89 |\n| Z | 90 |\n\n([Wikipedia, 2025](https://en.wikipedia.org/w/index.php?title=List_of_Unicode_characters&oldid=1291316821))"
   },
   "caesarT0S0Task": {
-    "markdown": "Beschreibe, was die Funktion `shift_character()` macht."
-  },
-  "caesarT0S0Phrasing": {
-    "markdown": "- Die Funktion `shift_character()` erhält als Parameter ... übergeben.\n- Es wird zuerst überprüft, ob...\n- In der Variable ... wird ... gespeichert."
-  },
-  "caesarT0S1Task": {
     "markdown": "Nenne die erwartete Ausgabe der Funktion `shift_character()` mit den Eingabewerten `char = \"H\"` und `shift = 3`."
   },
-  "caesarT0S1Option0": "D",
-  "caesarT0S1Option1": "E",
-  "caesarT0S1Option2": "J",
-  "caesarT0S1Option3": "K",
-  "caesarT0S1Explanation0": {
+  "caesarT0S0Option0": "D",
+  "caesarT0S0Option1": "E",
+  "caesarT0S0Option2": "J",
+  "caesarT0S0Option3": "K",
+  "caesarT0S0Explanation0": {
     "markdown": "`D` steht vier Buchstaben vor `H`. Schau dir an, ob `shift` in Zeile 4 addiert oder abgezogen wird und um wie viele Stellen verschoben wird."
   },
-  "caesarT0S1Explanation1": {
+  "caesarT0S0Explanation1": {
     "markdown": "`E` steht drei Buchstaben vor `H`. Schau dir an, ob `shift` in Zeile 4 addiert oder abgezogen wird."
   },
-  "caesarT0S1Explanation2": {
+  "caesarT0S0Explanation2": {
     "markdown": "`J` steht zwei Buchstaben hinter `H`. Zähle noch einmal nach, um wie viele Stellen verschoben wird."
   },
-  "caesarT0S1Explanation3": {
+  "caesarT0S0Explanation3": {
     "markdown": "Die Verschiebung `shift` wird auf den Unicode-Wert des Zeichens `char` addiert, so dass `H` (Unicode 72) um 3 verschoben wird und `K` (Unicode 75) ergibt."
   },
-  "caesarT0S2Task": {
-    "markdown": "Beschreibe, was der gezeigte Code beim Aufruf des gesamten Codes (inklusive der Zeilen 15 bis 18) macht. Du musst hier nicht noch einmal auf die Details der Funktion `shift_character()` eingehen."
-  },
-  "caesarT0S2Phrasing": {
-    "markdown": "- Beim Aufruf des gesamten Codes wird zunächst ...\n- Zuerst wird der Text aus der Variable ...\n- ... wird in der Bedingung `if` überprüft, ob ...\n- Danach wird ...\n- ... innerhalb der Schleife ...\n- Am Ende wird das Ergebnis ...\n- Die Funktion `shift_character()` überprüft ...\n- In der Funktion `caesar_encrypt()` wird jeder Buchstabe ..."
-  },
-  "caesarT0S3Task": "Stelle eine Vermutung auf, was der Code ausgibt, und führe ihn dann aus.",
-  "caesarT0S4Task": "Vergleiche das Ergebnis mit deiner Vermutung und erkläre, ob und warum deine Vermutung korrekt war oder warum das Ergebnis abweicht.",
+  "caesarT0S1Task": "Stelle eine Vermutung auf, was der Code ausgibt, und führe ihn dann aus.",
+  "caesarT0S2Task": "Vergleiche das Ergebnis mit deiner Vermutung und erkläre, ob und warum deine Vermutung korrekt war oder warum das Ergebnis abweicht.",
   "caesarT1Title": "Den Code analysieren",
   "caesarT1S0Task": {
     "markdown": "Nenne den Datentyp, der in der Funktion `caesar_encrypt()` im Parameter `text` übergeben wird."
@@ -487,37 +475,27 @@
   "notenHelper8Text": {
     "markdown": "Mit dem Code `print()` wird das Ergebnis der Funktion `zeugnis_bewertung` ausgegeben. In diesem Fall wird die Variable `noten` an die Funktion übergeben, um den Notendurchschnitt zu berechnen."
   },
-  "notenT0Title": "Den Code beschreiben und ausführen",
+  "notenT0Title": "Die Ausgabe vermuten und prüfen",
   "notenT0Description": {
-    "markdown": "In dieser Aufgabe sollst du den Code analysieren und verstehen, was er macht. Anschließend sollst du eine Prognose über die Ausgabe des Codes treffen. **Führe den Code dazu noch nicht aus**, sondern versuche, die Ausgabe nur durch das Lesen des Codes zu ermitteln."
+    "markdown": "Lies den Code und überlege, was er macht. Stelle dann eine Vermutung auf, was er ausgibt. **Führe ihn erst danach aus.**"
   },
   "notenT0S0Task": {
-    "markdown": "Beschreibe, was die Funktion `zeugnis_bewertung()` macht."
-  },
-  "notenT0S0Phrasing": {
-    "markdown": "- Die Funktion `zeugnis_bewertung()` erhält als Parameter ... übergeben.\n- In einer Schleife werden ...\n- Es wird zuerst überprüft, ob...\n- Wenn der Wert der Variable ... ist, dann wird ... zurückgegeben.\n- In der Variable ... wird ... gespeichert.\n- Es wird eine Variable mit dem Namen ... erstellt, die ... enthält."
-  },
-  "notenT0S0Hint0": "Geh den Code Zeile für Zeile durch und versuche, die Funktion der Zeilen nachzuvollziehen und zu beschreiben.",
-  "notenT0S0Hint1": {
-    "markdown": "Ein möglicher Start: *Die Funktion `zeugnis_bewertung()` erhält eine Liste von Noten als Parameter übergeben. Anschließend wird der Wert der Variable ... auf ... gesetzt. ...*"
-  },
-  "notenT0S1Task": {
     "markdown": "Nenne die erwartete Ausgabe der Funktion `zeugnis_bewertung()` beim Ausführen mit den Werten `noten = [1, 2, 1]`."
   },
-  "notenT0S1Option0": "🥳",
-  "notenT0S1Option1": "😐",
-  "notenT0S1Option2": "😭",
-  "notenT0S1Explanation0": {
+  "notenT0S0Option0": "🥳",
+  "notenT0S0Option1": "😐",
+  "notenT0S0Option2": "😭",
+  "notenT0S0Explanation0": {
     "markdown": "Addiert man die Werte `[1, 2, 1]` zusammen, erhält man `4`. Teilt man diesen Wert durch die Anzahl der Werte, also `3`, erhält man einen Wert von `1.33`. Da dieser Wert kleiner als `2` ist, wird das Emoji 🥳 zurückgegeben."
   },
-  "notenT0S1Explanation1": {
+  "notenT0S0Explanation1": {
     "markdown": "😐 kommt nur, wenn der Durchschnitt größer als `2` und höchstens `4` ist. Berechne den Durchschnitt von `[1, 2, 1]` noch einmal."
   },
-  "notenT0S1Explanation2": {
+  "notenT0S0Explanation2": {
     "markdown": "😭 kommt nur, wenn der Durchschnitt größer als `4` ist. Berechne den Durchschnitt von `[1, 2, 1]` noch einmal."
   },
-  "notenT0S2Task": "Stelle eine Vermutung auf, was der Code ausgibt, und führe ihn dann aus.",
-  "notenT0S3Task": "Vergleiche das Ergebnis mit deiner Vermutung und erkläre, ob und warum deine Vermutung korrekt war oder warum das Ergebnis abweicht.",
+  "notenT0S1Task": "Stelle eine Vermutung auf, was der Code ausgibt, und führe ihn dann aus.",
+  "notenT0S2Task": "Vergleiche das Ergebnis mit deiner Vermutung und erkläre, ob und warum deine Vermutung korrekt war oder warum das Ergebnis abweicht.",
   "notenT1Title": "Den Code analysieren",
   "notenT1S0Task": {
     "markdown": "Nenne die Anzahl, wie häufig die `for`-Schleife in Zeile 3 durchlaufen wird."

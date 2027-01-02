@@ -16,7 +16,6 @@ object PrimmPythonCourse {
       val program = "a = 5\nb = 7\nc = a + b\nprint(c)\n"
       PrimmSheet("einstieg", program, helpers = 3, Seq(
         PrimmTask(description = true, helpers = 0, Seq(
-          PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 2),
           PrimmSubtask(PrimmAnswer.PredictedOutput(4), phrasing = false, hints = 0),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0, sharedHints = comparePrediction),
           PrimmSubtask(PrimmAnswer.Number(42), phrasing = false, hints = 0))),
@@ -25,10 +24,10 @@ object PrimmPythonCourse {
           PrimmSubtask(PrimmAnswer.Short, phrasing = false, hints = 2),
           PrimmSubtask(PrimmAnswer.Match(Seq(0, 0, 1, 2), 3, explained = false), phrasing = false, hints = 0))),
         PrimmTask(description = false, helpers = 0, Seq(
-          PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 1),
+          PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 1, changed = Some("c = a + b\nprint(c)\n")),
           // Ends with Python's error, hence in the editor: the computed output knows no undefined variables.
-          PrimmSubtask(PrimmAnswer.Run(changed = Some("c = a + b\nprint(c)\n")), phrasing = false, hints = 0),
-          PrimmSubtask(PrimmAnswer.PredictedOutput(changed = Some("c = 5 + 7\nprint(c)\n")), phrasing = true, hints = 1),
+          PrimmSubtask(PrimmAnswer.Run, phrasing = false, hints = 0, changed = Some("c = a + b\nprint(c)\n")),
+          PrimmSubtask(PrimmAnswer.PredictedOutput(), phrasing = true, hints = 1, changed = Some("c = 5 + 7\nprint(c)\n")),
           PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.Passes("renamed", "assert [globals().get(name) for name in [\"x\", \"y\", \"c\", \"a\", \"b\"]] == [5, 7, 12, None, None]"))), phrasing = false, hints = 0),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0))),
         PrimmTask(description = false, helpers = 0, Seq(
@@ -47,8 +46,8 @@ object PrimmPythonCourse {
           PrimmSubtask(PrimmAnswer.Match(Seq(2, 0, 1), 3), phrasing = false, hints = 0),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 1))),
         PrimmTask(description = false, helpers = 0, Seq(
-          PrimmSubtask(PrimmAnswer.PredictedRun(changed = Some(program.replace("right(90)", "left(90)"))), phrasing = true, hints = 1),
-          PrimmSubtask(PrimmAnswer.PredictedRun(changed = Some(program.replace("right(90)", "right(45)"))), phrasing = true, hints = 1))),
+          PrimmSubtask(PrimmAnswer.PredictedRun(), phrasing = true, hints = 1, changed = Some(program.replace("right(90)", "left(90)"))),
+          PrimmSubtask(PrimmAnswer.PredictedRun(), phrasing = true, hints = 1, changed = Some(program.replace("right(90)", "right(45)"))))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.polygon(100, Seq("yellow", "green", "blue", "red")))), phrasing = false, hints = 1),
           PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.polygon(100, Seq("red", "green", "blue")))), phrasing = false, hints = 1),
@@ -71,7 +70,7 @@ object PrimmPythonCourse {
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 2),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 2),
-          PrimmSubtask(PrimmAnswer.PredictedRun(changed = Some(program.replace("+ 2", "+ 10"))), phrasing = false, hints = 1),
+          PrimmSubtask(PrimmAnswer.PredictedRun(), phrasing = false, hints = 1, changed = Some(program.replace("+ 2", "+ 10"))),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 2),
           PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.Draws("import turtle\n\nturtle.pencolor(\"blue\")\n\nlaenge = 199\nwhile laenge > 3:\n    turtle.forward(laenge)\n    turtle.right(90)\n    laenge = laenge - 2\n"))), phrasing = false, hints = 3))),
         PrimmTask(description = false, helpers = 0, Seq(
@@ -96,7 +95,7 @@ object PrimmPythonCourse {
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 1),
           PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.Draws(program.replace("range(10)", "range(2)")))), phrasing = false, hints = 2),
-          PrimmSubtask(PrimmAnswer.PredictedRun(changed = Some(program.replace("range(10)", "range(5,10)"))), phrasing = false, hints = 1),
+          PrimmSubtask(PrimmAnswer.PredictedRun(), phrasing = false, hints = 1, changed = Some(program.replace("range(10)", "range(5,10)"))),
           PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 1),
           PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.Draws("import turtle\n\nturtle.pencolor(\"red\")\nturtle.pensize(3)\n\nfor i in range(10):\n    turtle.forward(15)\n    turtle.write(i)\n    turtle.right(90)\n    turtle.forward(15)\n    turtle.left(90)\n"))), phrasing = false, hints = 2),
           PrimmSubtask(PrimmAnswer.Code(program), phrasing = false, hints = 3))),
@@ -120,7 +119,7 @@ object PrimmPythonCourse {
           PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 3))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.Draws(program.replace("i % 2 == 0", "i % 3 == 0")))), phrasing = false, hints = 3),
-          PrimmSubtask(PrimmAnswer.PredictedRun(changed = Some(program.replace("i % 2 == 0", "i < 5"))), phrasing = true, hints = 1),
+          PrimmSubtask(PrimmAnswer.PredictedRun(), phrasing = true, hints = 1, changed = Some(program.replace("i % 2 == 0", "i < 5"))),
           PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.Draws(program.replace("i % 2 == 0", "i % 2 != 0")))), phrasing = false, hints = 5),
           PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.Draws(program.replace("i % 2 == 0", "i % 2 == 0 and i % 3 == 0")))), phrasing = false, hints = 3),
           PrimmSubtask(PrimmAnswer.Code(program, Seq(PrimmCheck.Draws(program.replace("    else:\n", "    elif i % 3 == 0:\n        turtle.pencolor(\"blue\")\n    else:\n")))), phrasing = false, hints = 4))),
@@ -136,7 +135,6 @@ object PrimmPythonCourse {
       val grades = PrimmProgram("noten", "notenpunkte = int(input(\"Notenpunkte: \"))\n", Seq("8", "16", "exit"))
       PrimmSheet("verzweigungen", program, helpers = 5, Seq(
         PrimmTask(description = true, helpers = 0, Seq(
-          PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 0),
           PrimmSubtask(PrimmAnswer.PredictedOutput(3), phrasing = false, hints = 0),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0, sharedHints = comparePrediction))),
         PrimmTask(description = false, helpers = 0, Seq(
@@ -169,7 +167,6 @@ object PrimmPythonCourse {
       PrimmSheet("funktionen", program, helpers = 2, Seq(
         PrimmTask(description = true, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Number(4.5), phrasing = false, hints = 1),
-          PrimmSubtask(PrimmAnswer.Text, phrasing = true, hints = 0),
           PrimmSubtask(PrimmAnswer.PredictedOutput(), phrasing = false, hints = 2),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0, sharedHints = comparePrediction))),
         PrimmTask(description = false, helpers = 0, Seq(
@@ -221,7 +218,7 @@ object PrimmPythonCourse {
           PrimmSubtask(PrimmAnswer.Stage(changes, Seq(PrimmCheck.Passes("stopsCounted",
             "assert [line for line in run_program()[\"output\"].splitlines() if \"4\" in line and \"[\" not in line]"))), phrasing = false, hints = 0),
           PrimmSubtask(PrimmAnswer.Stage(changes, Seq(PrimmCheck.printsStops("stopsRestored", u4.updated(1, "Rathaus Partyberg")))), phrasing = false, hints = 0),
-          PrimmSubtask(PrimmAnswer.PredictedOutput(changed = Some("reservierungen = [24, 30, 28]\n\nfor elem in reservierungen:\n    print(elem)\n\nfor i in range(len(reservierungen)):\n    print(reservierungen[i])\n")), phrasing = false, hints = 0),
+          PrimmSubtask(PrimmAnswer.PredictedOutput(), phrasing = false, hints = 0, changed = Some("reservierungen = [24, 30, 28]\n\nfor elem in reservierungen:\n    print(elem)\n\nfor i in range(len(reservierungen)):\n    print(reservierungen[i])\n")),
           PrimmSubtask(PrimmAnswer.Text, phrasing = false, hints = 0))),
         PrimmTask(description = false, helpers = 0, Seq(
           PrimmSubtask(PrimmAnswer.Code(emptyProgram, Seq(PrimmCheck.printsOfList("listSum", "builtins.sum(values)"))), phrasing = false, hints = 0),

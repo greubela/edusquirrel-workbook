@@ -138,7 +138,8 @@ structure `PrimmPythonCourse` with the checks of the programming tasks, and the 
   wait.
 - Max's "answer options" help makes the subtask a choice (`contentChoice`, several correct options allowed).
 - One predicted run replaces predicting, running and comparing across tasks: the comparison stands below it in the
-  first task, and a change to the program is predicted and run already made. Its result is the computed drawing or
+  first task, and a change to the program is predicted and run already made, with the changed program shown before the
+  text that asks about it. Max's tasks to describe the whole program before predicting are left out. Its result is the computed drawing or
   output. A program that ends with Python's error for an undefined variable runs in an editor instead, as the computed
   run gives such a variable a value.
 - Not migrated: `03_Datentypen` and `07_Funktionen_Rechner` (not loaded by `index.htm`).

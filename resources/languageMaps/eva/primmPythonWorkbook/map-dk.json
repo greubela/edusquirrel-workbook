@@ -103,28 +103,20 @@
   "einstiegHelper2Text": {
     "markdown": "Denne kode **udskriver** det, der står mellem de runde parenteser."
   },
-  "einstiegT0Title": "Beskriv og kør koden",
+  "einstiegT0Title": "Forudsig og tjek resultatet",
   "einstiegT0Description": {
-    "markdown": "I denne opgave skal du analysere koden og forstå, hvad den gør. Derefter skal du forudsige, hvad koden udskriver. **Kør ikke koden endnu**, men prøv at finde frem til udskriften alene ved at læse koden."
+    "markdown": "Læs koden, og find ud af, hvad den gør. Forudsig derefter, hvad den udskriver. **Kør den først bagefter.**"
   },
-  "einstiegT0S0Task": "Beskriv, hvad den viste kode gør.",
-  "einstiegT0S0Phrasing": {
-    "markdown": "- Koden ...\n- Først ...\n- Derefter ...\n- Til sidst ..."
-  },
-  "einstiegT0S0Hint0": "Gå koden igennem linje for linje, og prøv at forstå og beskrive, hvad hver linje gør.",
-  "einstiegT0S0Hint1": {
-    "markdown": "En mulig begyndelse: *I starten definerer koden to variabler, som tildeles tal som værdier. Først tildeles variablen...*"
-  },
-  "einstiegT0S1Task": "Kom med et bud på, hvad koden udskriver, og kør den så.",
-  "einstiegT0S1Option0": "5",
-  "einstiegT0S1Option1": "7",
-  "einstiegT0S1Option2": "12",
-  "einstiegT0S1Option3": "57",
-  "einstiegT0S2Task": "Sammenlign resultatet med din forudsigelse, og forklar, om og hvorfor din forudsigelse var korrekt, eller hvorfor resultatet afviger.",
-  "einstiegT0S3Task": {
+  "einstiegT0S0Task": "Kom med et bud på, hvad koden udskriver, og kør den så.",
+  "einstiegT0S0Option0": "5",
+  "einstiegT0S0Option1": "7",
+  "einstiegT0S0Option2": "12",
+  "einstiegT0S0Option3": "57",
+  "einstiegT0S1Task": "Sammenlign resultatet med din forudsigelse, og forklar, om og hvorfor din forudsigelse var korrekt, eller hvorfor resultatet afviger.",
+  "einstiegT0S2Task": {
     "markdown": "Angiv, hvad du forventer, at koden udskriver med værdierne `a = 24` og `b = 18`."
   },
-  "einstiegT0S3Explanation": {
+  "einstiegT0S2Explanation": {
     "markdown": "Hvis variablerne `a` og `b` sættes til `24` og `18`, giver additionen værdien `42`, som gemmes i variablen `c` og udskrives til sidst."
   },
   "einstiegT1Title": "Analysér koden",
@@ -238,9 +230,9 @@
     "markdown": "`turtle.right()`"
   },
   "turtleEinstiegHelper3Text": "Denne kode drejer turtlen et bestemt stykke til højre. Stykket angives i grader og kan bestemmes med et tal i de runde parenteser.",
-  "turtleEinstiegT0Title": "Beskriv og kør koden",
+  "turtleEinstiegT0Title": "Forudsig og tjek resultatet",
   "turtleEinstiegT0Description": {
-    "markdown": "I denne opgave skal du analysere koden og forstå, hvad den gør. Derefter skal du forudsige, hvad koden udskriver. **Kør ikke koden endnu**, men prøv at finde frem til udskriften alene ved at læse koden."
+    "markdown": "Læs koden, og find ud af, hvad den gør. Forudsig derefter, hvad den tegner. **Kør den først bagefter.**"
   },
   "turtleEinstiegT0S0Task": "Beskriv eller skitsér, hvilken grafik du forventer af koden. Du kan også lave en tegning, f.eks. i Paint.",
   "turtleEinstiegT0S0Phrasing": {
@@ -357,9 +349,9 @@
     "markdown": "`turtle.right()`"
   },
   "turtleWhileHelper6Text": "Denne kode drejer turtlen et bestemt stykke til højre. Stykket angives i grader og kan bestemmes med et tal i de runde parenteser.",
-  "turtleWhileT0Title": "Beskriv og kør koden",
+  "turtleWhileT0Title": "Forudsig og tjek resultatet",
   "turtleWhileT0Description": {
-    "markdown": "I denne opgave skal du analysere koden og forstå, hvad den gør. Derefter skal du forudsige, hvad koden udskriver. **Kør ikke koden endnu**, men prøv at finde frem til udskriften alene ved at læse koden."
+    "markdown": "Læs koden, og find ud af, hvad den gør. Forudsig derefter, hvad den tegner. **Kør den først bagefter.**"
   },
   "turtleWhileT0S0Task": "Angiv, hvor mange gange løkken i linje 6 gentages.",
   "turtleWhileT0S0Option0": "1 gang",
@@ -545,9 +537,9 @@
     "markdown": "`turtle.write()`"
   },
   "turtleForHelper6Text": "Denne funktion skriver en tekst ved turtlens aktuelle position. Teksten kan angives direkte som en tekststreng eller som værdien af en variabel i de runde parenteser.",
-  "turtleForT0Title": "Beskriv og kør koden",
+  "turtleForT0Title": "Forudsig og tjek resultatet",
   "turtleForT0Description": {
-    "markdown": "I denne opgave skal du analysere koden og forstå, hvad den gør. Derefter skal du forudsige, hvad koden udskriver. **Kør ikke koden endnu**, men prøv at finde frem til udskriften alene ved at læse koden."
+    "markdown": "Læs koden, og find ud af, hvad den gør. Forudsig derefter, hvad den tegner. **Kør den først bagefter.**"
   },
   "turtleForT0S0Task": "Angiv, hvor mange gange løkken i linje 6 gentages.",
   "turtleForT0S0Hint0": {
@@ -711,9 +703,9 @@
   "turtleVerzweigungenHelper4Text": {
     "markdown": "Dette er betingelsen, der kontrollerer, om `i` er et lige tal. Hvis det er tilfældet, udføres den følgende kodeblok. Procenttegnet `%` står for modulo-operatoren, som beregner resten ved en division. I dette tilfælde kontrolleres det, om resten ved divisionen af `i` med `2` er lig med `0`."
   },
-  "turtleVerzweigungenT0Title": "Beskriv og kør koden",
+  "turtleVerzweigungenT0Title": "Forudsig og tjek resultatet",
   "turtleVerzweigungenT0Description": {
-    "markdown": "I denne opgave skal du analysere koden og forstå, hvad den gør. Derefter skal du forudsige, hvad koden udskriver. **Kør ikke koden endnu**, men prøv at finde frem til udskriften alene ved at læse koden."
+    "markdown": "Læs koden, og find ud af, hvad den gør. Forudsig derefter, hvad den tegner. **Kør den først bagefter.**"
   },
   "turtleVerzweigungenT0S0Task": "Overvej, hvilken grafik du forventer af koden. Du kan også lave en grov skitse til det, f.eks. i Paint. Vælg derefter den tegning, der passer, og kør programmet.",
   "turtleVerzweigungenT0S0Hint0": "Gå koden igennem linje for linje, og prøv at tegne, hvad hver linje gør, i Paint.",
@@ -925,21 +917,17 @@
   "verzweigungenHelper4Text": {
     "markdown": "Dermed tilføjes endnu en betingelse til en `if`-sætning. Hvis den foregående betingelse ikke er opfyldt, kontrolleres denne betingelse."
   },
-  "verzweigungenT0Title": "Beskriv og kør koden",
+  "verzweigungenT0Title": "Forudsig og tjek resultatet",
   "verzweigungenT0Description": {
-    "markdown": "I denne opgave skal du analysere koden og forstå, hvad den gør. Derefter skal du forudsige, hvad koden udskriver. **Kør ikke koden endnu**, men prøv at finde frem til udskriften alene ved at læse koden."
+    "markdown": "Læs koden, og find ud af, hvad den gør. Forudsig derefter, hvad den udskriver. **Kør den først bagefter.**"
   },
-  "verzweigungenT0S0Task": "Beskriv med dine egne ord, hvad koden gør.",
-  "verzweigungenT0S0Phrasing": {
-    "markdown": "- Koden spørger brugeren om ...\n- Den indtastede værdi ...\n- Derefter kontrolleres det, om ...\n- Er det ikke tilfældet, kontrolleres det, om ...\n- Passer det heller ikke, så ...\n- ... udskrives ..."
-  },
-  "verzweigungenT0S1Task": {
+  "verzweigungenT0S0Task": {
     "markdown": "Kom med et bud på, hvad koden udskriver ved indtastningen `Freitag`, og kør den så."
   },
-  "verzweigungenT0S1Option0": "Wochenende!",
-  "verzweigungenT0S1Option1": "Fast Wochenende!",
-  "verzweigungenT0S1Option2": "Noch ein Arbeitstag.",
-  "verzweigungenT0S2Task": "Sammenlign resultatet med din forudsigelse, og forklar, om og hvorfor din forudsigelse var korrekt, eller hvorfor resultatet afviger.",
+  "verzweigungenT0S0Option0": "Wochenende!",
+  "verzweigungenT0S0Option1": "Fast Wochenende!",
+  "verzweigungenT0S0Option2": "Noch ein Arbeitstag.",
+  "verzweigungenT0S1Task": "Sammenlign resultatet med din forudsigelse, og forklar, om og hvorfor din forudsigelse var korrekt, eller hvorfor resultatet afviger.",
   "verzweigungenT1Title": "Analysér koden",
   "verzweigungenT1S0Task": "Hvad bruges disse ord til i Python? Forbind dem.",
   "verzweigungenT1S0Row0": {
@@ -1066,9 +1054,9 @@
   "funktionenHelper1Text": {
     "markdown": "Dette nøgleord fastlægger en funktions returværdi. Værdien efter `return` returneres til den, der kaldte funktionen."
   },
-  "funktionenT0Title": "Beskriv og kør koden",
+  "funktionenT0Title": "Forudsig og tjek resultatet",
   "funktionenT0Description": {
-    "markdown": "I denne opgave skal du analysere koden og forstå, hvad den gør. Derefter skal du forudsige, hvad koden udskriver. **Kør ikke koden endnu**, men prøv at finde frem til udskriften alene ved at læse koden."
+    "markdown": "Læs koden, og find ud af, hvad den gør. Forudsig derefter, hvad den udskriver. **Kør den først bagefter.**"
   },
   "funktionenT0S0Task": {
     "markdown": "Angiv det resultat, som funktionen `berechne_preis` (beregn pris) returnerer ved inputtet `(\"saft\", 3)`."
@@ -1079,16 +1067,12 @@
   "funktionenT0S0Explanation": {
     "markdown": "Ved inputtet `(\"saft\", 3)` returnerer funktionen værdien 4.5, fordi prisen for saft er 1.50, og den ganges med mængden 3 (1.50 * 3 = 4.5). Bemærk, at decimaltal i de fleste programmeringssprog skrives med punktum."
   },
-  "funktionenT0S1Task": "Beskriv med dine egne ord, hvad koden gør.",
-  "funktionenT0S1Phrasing": {
-    "markdown": "- Der defineres en funktion med navnet ...\n- Den modtager to parametre med navnene ... og ...\n- I funktionen kontrolleres det, om ...\n- Er det ikke tilfældet, kontrolleres det, om ...\n- I slutningen af funktionen returneres ...\n- Uden for funktionen kaldes den med værdierne ..."
-  },
-  "funktionenT0S2Task": "Kom med et bud på, hvad koden udskriver, og kør den så.",
-  "funktionenT0S2Hint0": {
+  "funktionenT0S1Task": "Kom med et bud på, hvad koden udskriver, og kør den så.",
+  "funktionenT0S1Hint0": {
     "markdown": "Koden kalder funktionen `berechne_preis` tre gange, hver gang med forskellige inputværdier."
   },
-  "funktionenT0S2Hint1": "Beregn resultatet for hvert funktionskald for sig, og skriv det ned.",
-  "funktionenT0S3Task": "Sammenlign resultatet med din forudsigelse, og forklar, om og hvorfor din forudsigelse var korrekt, eller hvorfor resultatet afviger.",
+  "funktionenT0S1Hint1": "Beregn resultatet for hvert funktionskald for sig, og skriv det ned.",
+  "funktionenT0S2Task": "Sammenlign resultatet med din forudsigelse, og forklar, om og hvorfor din forudsigelse var korrekt, eller hvorfor resultatet afviger.",
   "funktionenT1Title": "Analysér koden",
   "funktionenT1S0Task": "Hvad betyder disse begreber for funktioner i Python? Forbind dem.",
   "funktionenT1S0Row0": {
@@ -1224,9 +1208,9 @@
   "listenHelper6Text": {
     "markdown": "For at fjerne og returnere det sidste element i en liste bruges metoden `pop`. I dette eksempel bruges `liste.pop()` til at fjerne og returnere det sidste element i listen."
   },
-  "listenT0Title": "Beskriv og kør koden",
+  "listenT0Title": "Forudsig og tjek resultatet",
   "listenT0Description": {
-    "markdown": "I denne opgave skal du analysere koden og forstå, hvad den gør. Derefter skal du forudsige, hvad koden udskriver. **Kør ikke koden endnu**, men prøv at finde frem til udskriften alene ved at læse koden."
+    "markdown": "Læs koden, og find ud af, hvad den gør. Forudsig derefter, hvad den udskriver. **Kør den først bagefter.**"
   },
   "listenT0S0Task": {
     "markdown": "Angiv udskriften fra `print`-funktionen i linje 3."

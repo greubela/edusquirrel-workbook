@@ -65,48 +65,36 @@
     "markdown": "A `for` loop of this form repeats the code indented below it as many times as there are values in the variable `b`. The value currently visited is stored in the variable `a`.\n\nIf the variable `b` is a string, the loop runs once for each character in the string. Example: `for char in \"Hallo\":` returns `H`, `a`, `l`, `l`, `o` one after another."
   },
   "caesarHelper6Title": "Unicode table",
-  "caesarHelper6Text": "The Unicode table is a standardised mapping of characters to numbers. It ensures that characters stored as numbers show the same character on every digital device. Here, letters are represented by their Unicode values. An excerpt of the Unicode table for upper-case letters is in “Describe the code”.",
-  "caesarT0Title": "Describe and run the code",
+  "caesarHelper6Text": "The Unicode table is a standardised mapping of characters to numbers. It ensures that characters stored as numbers show the same character on every digital device. Here, letters are represented by their Unicode values. An excerpt of the Unicode table for upper-case letters is in “Predict and check the output”.",
+  "caesarT0Title": "Predict and check the output",
   "caesarT0Description": {
-    "markdown": "In this task you analyse the code and understand what it does. Then you predict the code's output. **Do not run the code yet**; try to work out the output just by reading the code."
+    "markdown": "Read the code and work out what it does. Then predict what it prints. **Run it only after that.**"
   },
   "caesarT0Helper0Title": "Unicode table (excerpt)",
   "caesarT0Helper0Text": {
     "markdown": "| Letter | Unicode |\n| --- | --- |\n| A | 65 |\n| B | 66 |\n| C | 67 |\n| D | 68 |\n| E | 69 |\n| F | 70 |\n| G | 71 |\n| H | 72 |\n| I | 73 |\n| J | 74 |\n| K | 75 |\n| L | 76 |\n| M | 77 |\n| N | 78 |\n| O | 79 |\n| P | 80 |\n| Q | 81 |\n| R | 82 |\n| S | 83 |\n| T | 84 |\n| U | 85 |\n| V | 86 |\n| W | 87 |\n| X | 88 |\n| Y | 89 |\n| Z | 90 |\n\n([Wikipedia, 2025](https://en.wikipedia.org/w/index.php?title=List_of_Unicode_characters&oldid=1291316821))"
   },
   "caesarT0S0Task": {
-    "markdown": "Describe what the function `shift_character()` does."
-  },
-  "caesarT0S0Phrasing": {
-    "markdown": "- The function `shift_character()` is given ... as parameters.\n- First it checks whether ...\n- The variable ... stores ..."
-  },
-  "caesarT0S1Task": {
     "markdown": "Name the expected output of the function `shift_character()` with the input values `char = \"H\"` and `shift = 3`."
   },
-  "caesarT0S1Option0": "D",
-  "caesarT0S1Option1": "E",
-  "caesarT0S1Option2": "J",
-  "caesarT0S1Option3": "K",
-  "caesarT0S1Explanation0": {
+  "caesarT0S0Option0": "D",
+  "caesarT0S0Option1": "E",
+  "caesarT0S0Option2": "J",
+  "caesarT0S0Option3": "K",
+  "caesarT0S0Explanation0": {
     "markdown": "`D` is four letters before `H`. Look at whether `shift` is added or subtracted in line 4 and by how many places the letter moves."
   },
-  "caesarT0S1Explanation1": {
+  "caesarT0S0Explanation1": {
     "markdown": "`E` is three letters before `H`. Look at whether `shift` is added or subtracted in line 4."
   },
-  "caesarT0S1Explanation2": {
+  "caesarT0S0Explanation2": {
     "markdown": "`J` is two letters after `H`. Count again by how many places the letter moves."
   },
-  "caesarT0S1Explanation3": {
+  "caesarT0S0Explanation3": {
     "markdown": "The shift `shift` is added to the Unicode value of the character `char`, so `H` (Unicode 72) is shifted by 3 and gives `K` (Unicode 75)."
   },
-  "caesarT0S2Task": {
-    "markdown": "Describe what the code shown does when the whole code is run (including lines 15 to 18). You need not go into the details of the function `shift_character()` again."
-  },
-  "caesarT0S2Phrasing": {
-    "markdown": "- When the whole code runs, first ...\n- First the text from the variable ...\n- ... the `if` condition checks whether ...\n- Then ...\n- ... inside the loop ...\n- Finally the result ...\n- The function `shift_character()` checks ...\n- In the function `caesar_encrypt()` each letter ..."
-  },
-  "caesarT0S3Task": "Make a guess what the code prints, then run it.",
-  "caesarT0S4Task": "Compare the result with your prediction and explain whether and why your prediction was correct, or why the result differs.",
+  "caesarT0S1Task": "Make a guess what the code prints, then run it.",
+  "caesarT0S2Task": "Compare the result with your prediction and explain whether and why your prediction was correct, or why the result differs.",
   "caesarT1Title": "Analyse the code",
   "caesarT1S0Task": {
     "markdown": "Name the data type passed in the parameter `text` of the function `caesar_encrypt()`."
@@ -487,37 +475,27 @@
   "notenHelper8Text": {
     "markdown": "The code `print()` outputs the result of the function `zeugnis_bewertung`. Here the variable `noten` is passed to the function to calculate the grade average."
   },
-  "notenT0Title": "Describe and run the code",
+  "notenT0Title": "Predict and check the output",
   "notenT0Description": {
-    "markdown": "In this task you analyse the code and understand what it does. Then you predict the code's output. **Do not run the code yet**; try to work out the output just by reading the code."
+    "markdown": "Read the code and work out what it does. Then predict what it prints. **Run it only after that.**"
   },
   "notenT0S0Task": {
-    "markdown": "Describe what the function `zeugnis_bewertung()` does."
-  },
-  "notenT0S0Phrasing": {
-    "markdown": "- The function `zeugnis_bewertung()` is given ... as a parameter.\n- In a loop ...\n- First it checks whether ...\n- If the value of the variable ... is ..., then ... is returned.\n- The variable ... stores ...\n- A variable named ... is created that holds ..."
-  },
-  "notenT0S0Hint0": "Go through the code line by line and try to understand and describe what each line does.",
-  "notenT0S0Hint1": {
-    "markdown": "A possible start: *The function `zeugnis_bewertung()` is given a list of grades as a parameter. Then the value of the variable ... is set to ... ...*"
-  },
-  "notenT0S1Task": {
     "markdown": "Name the expected output of the function `zeugnis_bewertung()` when run with the values `noten = [1, 2, 1]`."
   },
-  "notenT0S1Option0": "🥳",
-  "notenT0S1Option1": "😐",
-  "notenT0S1Option2": "😭",
-  "notenT0S1Explanation0": {
+  "notenT0S0Option0": "🥳",
+  "notenT0S0Option1": "😐",
+  "notenT0S0Option2": "😭",
+  "notenT0S0Explanation0": {
     "markdown": "Adding up the values `[1, 2, 1]` gives `4`. Dividing this value by the number of values, that is `3`, gives `1.33`. As this value is smaller than `2`, the emoji 🥳 is returned."
   },
-  "notenT0S1Explanation1": {
+  "notenT0S0Explanation1": {
     "markdown": "😐 only comes when the average is greater than `2` and at most `4`. Calculate the average of `[1, 2, 1]` again."
   },
-  "notenT0S1Explanation2": {
+  "notenT0S0Explanation2": {
     "markdown": "😭 only comes when the average is greater than `4`. Calculate the average of `[1, 2, 1]` again."
   },
-  "notenT0S2Task": "Make a guess what the code prints, then run it.",
-  "notenT0S3Task": "Compare the result with your prediction and explain whether and why your prediction was correct, or why the result differs.",
+  "notenT0S1Task": "Make a guess what the code prints, then run it.",
+  "notenT0S2Task": "Compare the result with your prediction and explain whether and why your prediction was correct, or why the result differs.",
   "notenT1Title": "Analyse the code",
   "notenT1S0Task": {
     "markdown": "Name how many times the `for` loop in line 3 runs."

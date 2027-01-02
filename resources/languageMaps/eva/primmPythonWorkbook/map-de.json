@@ -103,28 +103,20 @@
   "einstiegHelper2Text": {
     "markdown": "Mit diesem Code wird das, was zwischen den runden Klammern übergeben wird, **ausgegeben**."
   },
-  "einstiegT0Title": "Den Code beschreiben und ausführen",
+  "einstiegT0Title": "Die Ausgabe vermuten und prüfen",
   "einstiegT0Description": {
-    "markdown": "In dieser Aufgabe sollst du den Code analysieren und verstehen, was er macht. Anschließend sollst du eine Prognose über die Ausgabe des Codes treffen. **Führe den Code dazu noch nicht aus**, sondern versuche, die Ausgabe nur durch das Lesen des Codes zu ermitteln."
+    "markdown": "Lies den Code und überlege, was er macht. Stelle dann eine Vermutung auf, was er ausgibt. **Führe ihn erst danach aus.**"
   },
-  "einstiegT0S0Task": "Beschreibe, was der gezeigte Code macht.",
-  "einstiegT0S0Phrasing": {
-    "markdown": "- Der Code ...\n- Zuerst wird ...\n- Anschließend wird ...\n- Am Ende wird ..."
-  },
-  "einstiegT0S0Hint0": "Geh den Code Zeile für Zeile durch und versuche, die Funktion der Zeilen nachzuvollziehen und zu beschreiben.",
-  "einstiegT0S0Hint1": {
-    "markdown": "Ein möglicher Start: *Der Code definiert zu Beginn zwei Variablen, denen Zahlen als Werte zugewiesen werden. Zuerst wird der Variable...*"
-  },
-  "einstiegT0S1Task": "Stelle eine Vermutung auf, was der Code ausgibt, und führe ihn dann aus.",
-  "einstiegT0S1Option0": "5",
-  "einstiegT0S1Option1": "7",
-  "einstiegT0S1Option2": "12",
-  "einstiegT0S1Option3": "57",
-  "einstiegT0S2Task": "Vergleiche das Ergebnis mit deiner Vermutung und erkläre, ob und warum deine Vermutung korrekt war oder warum das Ergebnis abweicht.",
-  "einstiegT0S3Task": {
+  "einstiegT0S0Task": "Stelle eine Vermutung auf, was der Code ausgibt, und führe ihn dann aus.",
+  "einstiegT0S0Option0": "5",
+  "einstiegT0S0Option1": "7",
+  "einstiegT0S0Option2": "12",
+  "einstiegT0S0Option3": "57",
+  "einstiegT0S1Task": "Vergleiche das Ergebnis mit deiner Vermutung und erkläre, ob und warum deine Vermutung korrekt war oder warum das Ergebnis abweicht.",
+  "einstiegT0S2Task": {
     "markdown": "Nenne die erwartete Ausgabe des Codes mit den Werten `a = 24` und `b = 18`."
   },
-  "einstiegT0S3Explanation": {
+  "einstiegT0S2Explanation": {
     "markdown": "Wenn die Werte der Variablen `a` und `b` auf `24` bzw. `18` gesetzt werden, ergibt die Addition den Wert `42`, der in der Variable `c` gespeichert und am Ende ausgegeben wird."
   },
   "einstiegT1Title": "Den Code analysieren",
@@ -238,9 +230,9 @@
     "markdown": "`turtle.right()`"
   },
   "turtleEinstiegHelper3Text": "Mit diesem Code wird die Turtle um einen bestimmten Betrag nach rechts gedreht. Der Betrag wird in Grad angegeben und kann durch eine Zahl in den runden Klammern bestimmt werden.",
-  "turtleEinstiegT0Title": "Den Code beschreiben und ausführen",
+  "turtleEinstiegT0Title": "Die Ausgabe vermuten und prüfen",
   "turtleEinstiegT0Description": {
-    "markdown": "In dieser Aufgabe sollst du den Code analysieren und verstehen, was er macht. Anschließend sollst du eine Prognose über die Ausgabe des Codes treffen. **Führe den Code dazu noch nicht aus**, sondern versuche, die Ausgabe nur durch das Lesen des Codes zu ermitteln."
+    "markdown": "Lies den Code und überlege, was er macht. Stelle dann eine Vermutung auf, was er zeichnet. **Führe ihn erst danach aus.**"
   },
   "turtleEinstiegT0S0Task": "Beschreibe oder skizziere, welche grafische Ausgabe du vom Code erwartest. Du kannst auch eine Zeichnung anfertigen, z. B. in Paint.",
   "turtleEinstiegT0S0Phrasing": {
@@ -357,9 +349,9 @@
     "markdown": "`turtle.right()`"
   },
   "turtleWhileHelper6Text": "Mit diesem Code wird die Turtle um einen bestimmten Betrag nach rechts gedreht. Der Betrag wird in Grad angegeben und kann durch eine Zahl in den runden Klammern bestimmt werden.",
-  "turtleWhileT0Title": "Den Code beschreiben und ausführen",
+  "turtleWhileT0Title": "Die Ausgabe vermuten und prüfen",
   "turtleWhileT0Description": {
-    "markdown": "In dieser Aufgabe sollst du den Code analysieren und verstehen, was er macht. Anschließend sollst du eine Prognose über die Ausgabe des Codes treffen. **Führe den Code dazu noch nicht aus**, sondern versuche, die Ausgabe nur durch das Lesen des Codes zu ermitteln."
+    "markdown": "Lies den Code und überlege, was er macht. Stelle dann eine Vermutung auf, was er zeichnet. **Führe ihn erst danach aus.**"
   },
   "turtleWhileT0S0Task": "Nenne die Anzahl an Wiederholungen, die die Schleife in Zeile 6 ausführt.",
   "turtleWhileT0S0Option0": "1 Mal",
@@ -545,9 +537,9 @@
     "markdown": "`turtle.write()`"
   },
   "turtleForHelper6Text": "Mit dieser Funktion wird ein Text an der aktuellen Position der Turtle geschrieben. Der Text kann direkt durch eine Zeichenkette oder dem Aufrufen eines Variablenwerts in den runden Klammern angegeben werden.",
-  "turtleForT0Title": "Den Code beschreiben und ausführen",
+  "turtleForT0Title": "Die Ausgabe vermuten und prüfen",
   "turtleForT0Description": {
-    "markdown": "In dieser Aufgabe sollst du den Code analysieren und verstehen, was er macht. Anschließend sollst du eine Prognose über die Ausgabe des Codes treffen. **Führe den Code dazu noch nicht aus**, sondern versuche, die Ausgabe nur durch das Lesen des Codes zu ermitteln."
+    "markdown": "Lies den Code und überlege, was er macht. Stelle dann eine Vermutung auf, was er zeichnet. **Führe ihn erst danach aus.**"
   },
   "turtleForT0S0Task": "Nenne die Anzahl an Wiederholungen, die die Schleife in Zeile 6 ausführt.",
   "turtleForT0S0Hint0": {
@@ -711,9 +703,9 @@
   "turtleVerzweigungenHelper4Text": {
     "markdown": "Dies ist die Bedingung, die überprüft, ob `i` eine gerade Zahl ist. Wenn dies der Fall ist, wird der folgende Codeblock ausgeführt. Das Prozentzeichen `%` steht für den Modulo-Operator, der den Rest einer Division berechnet. In diesem Fall wird überprüft, ob der Rest der Division von `i` durch `2` gleich `0` ist."
   },
-  "turtleVerzweigungenT0Title": "Den Code beschreiben und ausführen",
+  "turtleVerzweigungenT0Title": "Die Ausgabe vermuten und prüfen",
   "turtleVerzweigungenT0Description": {
-    "markdown": "In dieser Aufgabe sollst du den Code analysieren und verstehen, was er macht. Anschließend sollst du eine Prognose über die Ausgabe des Codes treffen. **Führe den Code dazu noch nicht aus**, sondern versuche, die Ausgabe nur durch das Lesen des Codes zu ermitteln."
+    "markdown": "Lies den Code und überlege, was er macht. Stelle dann eine Vermutung auf, was er zeichnet. **Führe ihn erst danach aus.**"
   },
   "turtleVerzweigungenT0S0Task": "Überlege, welche grafische Ausgabe du vom Code erwartest. Du kannst dafür auch eine grobe Skizze anfertigen, z. B. in Paint. Wähle dann die passende Zeichnung und führe das Programm aus.",
   "turtleVerzweigungenT0S0Hint0": "Geh Zeile für Zeile durch den Code und versuche, die Funktion der Zeile in Paint zu zeichnen.",
@@ -925,21 +917,17 @@
   "verzweigungenHelper4Text": {
     "markdown": "Mit dieser Funktion wird eine weitere Bedingung in einer `if`-Anweisung hinzugefügt. Wenn die vorherige Bedingung nicht erfüllt ist, wird diese Bedingung überprüft."
   },
-  "verzweigungenT0Title": "Den Code beschreiben und ausführen",
+  "verzweigungenT0Title": "Die Ausgabe vermuten und prüfen",
   "verzweigungenT0Description": {
-    "markdown": "In dieser Aufgabe sollst du den Code analysieren und verstehen, was er macht. Anschließend sollst du eine Prognose über die Ausgabe des Codes treffen. **Führe den Code dazu noch nicht aus**, sondern versuche, die Ausgabe nur durch das Lesen des Codes zu ermitteln."
+    "markdown": "Lies den Code und überlege, was er macht. Stelle dann eine Vermutung auf, was er ausgibt. **Führe ihn erst danach aus.**"
   },
-  "verzweigungenT0S0Task": "Beschreibe in eigenen Worten, was der Code macht.",
-  "verzweigungenT0S0Phrasing": {
-    "markdown": "- Der Code fragt die Benutzer*innen nach ...\n- Der Wert aus der Eingabe wird ...\n- Anschließend wird überprüft, ob ...\n- Ist dies nicht der Fall, wird überprüft, ob ...\n- Trifft das auch nicht zu, dann ...\n- ... wird ... ausgegeben."
-  },
-  "verzweigungenT0S1Task": {
+  "verzweigungenT0S0Task": {
     "markdown": "Stelle eine Vermutung auf, was der Code bei der Eingabe `Freitag` ausgibt, und führe ihn dann aus."
   },
-  "verzweigungenT0S1Option0": "Wochenende!",
-  "verzweigungenT0S1Option1": "Fast Wochenende!",
-  "verzweigungenT0S1Option2": "Noch ein Arbeitstag.",
-  "verzweigungenT0S2Task": "Vergleiche das Ergebnis mit deiner Vermutung und erkläre, ob und warum deine Vermutung korrekt war oder warum das Ergebnis abweicht.",
+  "verzweigungenT0S0Option0": "Wochenende!",
+  "verzweigungenT0S0Option1": "Fast Wochenende!",
+  "verzweigungenT0S0Option2": "Noch ein Arbeitstag.",
+  "verzweigungenT0S1Task": "Vergleiche das Ergebnis mit deiner Vermutung und erkläre, ob und warum deine Vermutung korrekt war oder warum das Ergebnis abweicht.",
   "verzweigungenT1Title": "Den Code analysieren",
   "verzweigungenT1S0Task": "Wofür stehen diese Wörter in Python? Ordne zu.",
   "verzweigungenT1S0Row0": {
@@ -1066,9 +1054,9 @@
   "funktionenHelper1Text": {
     "markdown": "Mit diesem Schlüsselwort wird der Rückgabewert einer Funktion festgelegt. Der Wert, der nach `return` steht, wird an den Aufrufer der Funktion zurückgegeben."
   },
-  "funktionenT0Title": "Den Code beschreiben und ausführen",
+  "funktionenT0Title": "Die Ausgabe vermuten und prüfen",
   "funktionenT0Description": {
-    "markdown": "In dieser Aufgabe sollst du den Code analysieren und verstehen, was er macht. Anschließend sollst du eine Prognose über die Ausgabe des Codes treffen. **Führe den Code dazu noch nicht aus**, sondern versuche, die Ausgabe nur durch das Lesen des Codes zu ermitteln."
+    "markdown": "Lies den Code und überlege, was er macht. Stelle dann eine Vermutung auf, was er ausgibt. **Führe ihn erst danach aus.**"
   },
   "funktionenT0S0Task": {
     "markdown": "Nenne die Ausgabe der Funktion `berechne_preis`, die bei der Eingabe von `(\"saft\", 3)` zurückgegeben wird."
@@ -1079,16 +1067,12 @@
   "funktionenT0S0Explanation": {
     "markdown": "Die Funktion gibt bei der Eingabe von `(\"saft\", 3)` den Wert 4.5 zurück, da der Preis für Saft 1.50 beträgt und dieser mit der Menge 3 multipliziert wird (1.50 * 3 = 4.5). Achte darauf, dass Kommazahlen in den meisten Programmiersprachen mit einem Punkt geschrieben werden."
   },
-  "funktionenT0S1Task": "Beschreibe in eigenen Worten, was der Code macht.",
-  "funktionenT0S1Phrasing": {
-    "markdown": "- Es wird eine Funktion mit dem Namen ... definiert.\n- Diese akzeptiert zwei Parameter namens ... und ...\n- In der Funktion wird überprüft, ob ...\n- Ist dies nicht der Fall, wird überprüft, ob ...\n- Am Ende der Funktion wird ... zurückgegeben.\n- Außerhalb der Funktion wird diese mit den Werten ... aufgerufen."
-  },
-  "funktionenT0S2Task": "Stelle eine Vermutung auf, was der Code ausgibt, und führe ihn dann aus.",
-  "funktionenT0S2Hint0": {
+  "funktionenT0S1Task": "Stelle eine Vermutung auf, was der Code ausgibt, und führe ihn dann aus.",
+  "funktionenT0S1Hint0": {
     "markdown": "Der Code ruft die Funktion `berechne_preis` dreimal auf, jeweils mit unterschiedlichen Eingabewerten."
   },
-  "funktionenT0S2Hint1": "Berechne die Ausgabe für jeden Funktionsaufruf einzeln und notiere diese.",
-  "funktionenT0S3Task": "Vergleiche das Ergebnis mit deiner Vermutung und erkläre, ob und warum deine Vermutung korrekt war oder warum das Ergebnis abweicht.",
+  "funktionenT0S1Hint1": "Berechne die Ausgabe für jeden Funktionsaufruf einzeln und notiere diese.",
+  "funktionenT0S2Task": "Vergleiche das Ergebnis mit deiner Vermutung und erkläre, ob und warum deine Vermutung korrekt war oder warum das Ergebnis abweicht.",
   "funktionenT1Title": "Den Code analysieren",
   "funktionenT1S0Task": "Wofür stehen diese Begriffe bei Funktionen in Python? Ordne zu.",
   "funktionenT1S0Row0": {
@@ -1224,9 +1208,9 @@
   "listenHelper6Text": {
     "markdown": "Um das letzte Element aus einer Liste zu entfernen und zurückzugeben, wird die Methode `pop` verwendet. In diesem Beispiel wird `liste.pop()` verwendet, um das letzte Element aus der Liste zu entfernen und zurückzugeben."
   },
-  "listenT0Title": "Den Code beschreiben und ausführen",
+  "listenT0Title": "Die Ausgabe vermuten und prüfen",
   "listenT0Description": {
-    "markdown": "In dieser Aufgabe sollst du den Code analysieren und verstehen, was er macht. Anschließend sollst du eine Prognose über die Ausgabe des Codes treffen. **Führe den Code dazu noch nicht aus**, sondern versuche, die Ausgabe nur durch das Lesen des Codes zu ermitteln."
+    "markdown": "Lies den Code und überlege, was er macht. Stelle dann eine Vermutung auf, was er ausgibt. **Führe ihn erst danach aus.**"
   },
   "listenT0S0Task": {
     "markdown": "Nenne die Ausgabe der `print`-Funktion in Zeile 3."

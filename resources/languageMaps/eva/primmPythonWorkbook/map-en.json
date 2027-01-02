@@ -103,28 +103,20 @@
   "einstiegHelper2Text": {
     "markdown": "This code **outputs** what is passed between the round brackets."
   },
-  "einstiegT0Title": "Describe and run the code",
+  "einstiegT0Title": "Predict and check the output",
   "einstiegT0Description": {
-    "markdown": "In this task you analyse the code and understand what it does. Then you predict the code's output. **Do not run the code yet**; try to work out the output just by reading the code."
+    "markdown": "Read the code and work out what it does. Then predict what it prints. **Run it only after that.**"
   },
-  "einstiegT0S0Task": "Describe what the code shown does.",
-  "einstiegT0S0Phrasing": {
-    "markdown": "- The code ...\n- First, ...\n- Then ...\n- Finally ..."
-  },
-  "einstiegT0S0Hint0": "Go through the code line by line and try to understand and describe what each line does.",
-  "einstiegT0S0Hint1": {
-    "markdown": "A possible start: *At the beginning, the code defines two variables, which are assigned numbers as values. First, the variable...*"
-  },
-  "einstiegT0S1Task": "Make a guess what the code prints, then run it.",
-  "einstiegT0S1Option0": "5",
-  "einstiegT0S1Option1": "7",
-  "einstiegT0S1Option2": "12",
-  "einstiegT0S1Option3": "57",
-  "einstiegT0S2Task": "Compare the result with your prediction and explain whether and why your prediction was correct, or why the result differs.",
-  "einstiegT0S3Task": {
+  "einstiegT0S0Task": "Make a guess what the code prints, then run it.",
+  "einstiegT0S0Option0": "5",
+  "einstiegT0S0Option1": "7",
+  "einstiegT0S0Option2": "12",
+  "einstiegT0S0Option3": "57",
+  "einstiegT0S1Task": "Compare the result with your prediction and explain whether and why your prediction was correct, or why the result differs.",
+  "einstiegT0S2Task": {
     "markdown": "State the expected output of the code with the values `a = 24` and `b = 18`."
   },
-  "einstiegT0S3Explanation": {
+  "einstiegT0S2Explanation": {
     "markdown": "If the variables `a` and `b` are set to `24` and `18`, the addition gives the value `42`, which is stored in the variable `c` and printed at the end."
   },
   "einstiegT1Title": "Analyse the code",
@@ -238,9 +230,9 @@
     "markdown": "`turtle.right()`"
   },
   "turtleEinstiegHelper3Text": "This code turns the turtle to the right by a certain amount. The amount is given in degrees and can be set by a number in the round brackets.",
-  "turtleEinstiegT0Title": "Describe and run the code",
+  "turtleEinstiegT0Title": "Predict and check the output",
   "turtleEinstiegT0Description": {
-    "markdown": "In this task you analyse the code and understand what it does. Then you predict the code's output. **Do not run the code yet**; try to work out the output just by reading the code."
+    "markdown": "Read the code and work out what it does. Then predict what it draws. **Run it only after that.**"
   },
   "turtleEinstiegT0S0Task": "Describe or sketch the graphical output you expect from the code. You can also make a drawing, e.g. in Paint.",
   "turtleEinstiegT0S0Phrasing": {
@@ -357,9 +349,9 @@
     "markdown": "`turtle.right()`"
   },
   "turtleWhileHelper6Text": "This code turns the turtle to the right by a certain amount. The amount is given in degrees and can be set by a number in the round brackets.",
-  "turtleWhileT0Title": "Describe and run the code",
+  "turtleWhileT0Title": "Predict and check the output",
   "turtleWhileT0Description": {
-    "markdown": "In this task you analyse the code and understand what it does. Then you predict the code's output. **Do not run the code yet**; try to work out the output just by reading the code."
+    "markdown": "Read the code and work out what it does. Then predict what it draws. **Run it only after that.**"
   },
   "turtleWhileT0S0Task": "State how many times the loop in line 6 repeats.",
   "turtleWhileT0S0Option0": "1 time",
@@ -545,9 +537,9 @@
     "markdown": "`turtle.write()`"
   },
   "turtleForHelper6Text": "This function writes a text at the turtle's current position. The text can be given directly as a string or as the value of a variable in the round brackets.",
-  "turtleForT0Title": "Describe and run the code",
+  "turtleForT0Title": "Predict and check the output",
   "turtleForT0Description": {
-    "markdown": "In this task you analyse the code and understand what it does. Then you predict the code's output. **Do not run the code yet**; try to work out the output just by reading the code."
+    "markdown": "Read the code and work out what it does. Then predict what it draws. **Run it only after that.**"
   },
   "turtleForT0S0Task": "State how many times the loop in line 6 repeats.",
   "turtleForT0S0Hint0": {
@@ -711,9 +703,9 @@
   "turtleVerzweigungenHelper4Text": {
     "markdown": "This is the condition that checks whether `i` is an even number. If it is, the following code block is run. The percent sign `%` stands for the modulo operator, which calculates the remainder of a division. In this case it checks whether the remainder of dividing `i` by `2` equals `0`."
   },
-  "turtleVerzweigungenT0Title": "Describe and run the code",
+  "turtleVerzweigungenT0Title": "Predict and check the output",
   "turtleVerzweigungenT0Description": {
-    "markdown": "In this task you analyse the code and understand what it does. Then you predict the code's output. **Do not run the code yet**; try to work out the output just by reading the code."
+    "markdown": "Read the code and work out what it does. Then predict what it draws. **Run it only after that.**"
   },
   "turtleVerzweigungenT0S0Task": "Think about which graphical output you expect from the code. You can also make a rough sketch for this, e.g. in Paint. Then choose the matching drawing and run the program.",
   "turtleVerzweigungenT0S0Hint0": "Go through the code line by line and try to draw what each line does in Paint.",
@@ -925,21 +917,17 @@
   "verzweigungenHelper4Text": {
     "markdown": "This adds a further condition to an `if` statement. If the previous condition does not hold, this condition is checked."
   },
-  "verzweigungenT0Title": "Describe and run the code",
+  "verzweigungenT0Title": "Predict and check the output",
   "verzweigungenT0Description": {
-    "markdown": "In this task you analyse the code and understand what it does. Then you predict the code's output. **Do not run the code yet**; try to work out the output just by reading the code."
+    "markdown": "Read the code and work out what it does. Then predict what it prints. **Run it only after that.**"
   },
-  "verzweigungenT0S0Task": "Describe in your own words what the code does.",
-  "verzweigungenT0S0Phrasing": {
-    "markdown": "- The code asks the user for ...\n- The value entered is ...\n- Then it checks whether ...\n- If not, it checks whether ...\n- If that does not apply either, then ...\n- ... is output."
-  },
-  "verzweigungenT0S1Task": {
+  "verzweigungenT0S0Task": {
     "markdown": "Make a guess what the code prints for the input `Freitag`, then run it."
   },
-  "verzweigungenT0S1Option0": "Wochenende!",
-  "verzweigungenT0S1Option1": "Fast Wochenende!",
-  "verzweigungenT0S1Option2": "Noch ein Arbeitstag.",
-  "verzweigungenT0S2Task": "Compare the result with your prediction and explain whether and why your prediction was correct, or why the result differs.",
+  "verzweigungenT0S0Option0": "Wochenende!",
+  "verzweigungenT0S0Option1": "Fast Wochenende!",
+  "verzweigungenT0S0Option2": "Noch ein Arbeitstag.",
+  "verzweigungenT0S1Task": "Compare the result with your prediction and explain whether and why your prediction was correct, or why the result differs.",
   "verzweigungenT1Title": "Analyse the code",
   "verzweigungenT1S0Task": "What are these words for in Python? Connect them.",
   "verzweigungenT1S0Row0": {
@@ -1066,9 +1054,9 @@
   "funktionenHelper1Text": {
     "markdown": "This keyword sets the return value of a function. The value after `return` is returned to the caller of the function."
   },
-  "funktionenT0Title": "Describe and run the code",
+  "funktionenT0Title": "Predict and check the output",
   "funktionenT0Description": {
-    "markdown": "In this task you analyse the code and understand what it does. Then you predict the code's output. **Do not run the code yet**; try to work out the output just by reading the code."
+    "markdown": "Read the code and work out what it does. Then predict what it prints. **Run it only after that.**"
   },
   "funktionenT0S0Task": {
     "markdown": "State the output the function `berechne_preis` (calculate price) returns for the input `(\"saft\", 3)`."
@@ -1079,16 +1067,12 @@
   "funktionenT0S0Explanation": {
     "markdown": "For the input `(\"saft\", 3)` the function returns the value 4.5, because the price for juice is 1.50 and it is multiplied by the quantity 3 (1.50 * 3 = 4.5). Note that decimal numbers are written with a point in most programming languages."
   },
-  "funktionenT0S1Task": "Describe in your own words what the code does.",
-  "funktionenT0S1Phrasing": {
-    "markdown": "- A function named ... is defined.\n- It accepts two parameters named ... and ...\n- The function checks whether ...\n- If not, it checks whether ...\n- At the end of the function, ... is returned.\n- Outside the function, it is called with the values ..."
-  },
-  "funktionenT0S2Task": "Make a guess what the code prints, then run it.",
-  "funktionenT0S2Hint0": {
+  "funktionenT0S1Task": "Make a guess what the code prints, then run it.",
+  "funktionenT0S1Hint0": {
     "markdown": "The code calls the function `berechne_preis` three times, each time with different input values."
   },
-  "funktionenT0S2Hint1": "Calculate the output for each function call separately and write it down.",
-  "funktionenT0S3Task": "Compare the result with your prediction and explain whether and why your prediction was correct, or why the result differs.",
+  "funktionenT0S1Hint1": "Calculate the output for each function call separately and write it down.",
+  "funktionenT0S2Task": "Compare the result with your prediction and explain whether and why your prediction was correct, or why the result differs.",
   "funktionenT1Title": "Analyse the code",
   "funktionenT1S0Task": "What do these terms mean for functions in Python? Connect them.",
   "funktionenT1S0Row0": {
@@ -1224,9 +1208,9 @@
   "listenHelper6Text": {
     "markdown": "To remove and return the last element of a list, the method `pop` is used. In this example, `liste.pop()` is used to remove and return the last element of the list."
   },
-  "listenT0Title": "Describe and run the code",
+  "listenT0Title": "Predict and check the output",
   "listenT0Description": {
-    "markdown": "In this task you analyse the code and understand what it does. Then you predict the code's output. **Do not run the code yet**; try to work out the output just by reading the code."
+    "markdown": "Read the code and work out what it does. Then predict what it prints. **Run it only after that.**"
   },
   "listenT0S0Task": {
     "markdown": "State the output of the `print` function in line 3."
