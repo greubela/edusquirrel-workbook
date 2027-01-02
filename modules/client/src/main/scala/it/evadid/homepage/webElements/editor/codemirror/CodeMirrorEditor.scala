@@ -8,7 +8,7 @@ import it.evadid.core.datastructures.language.AppLanguage.ProgrammingLanguage
 import it.evadid.facades.CodeMirror
 import it.evadid.facades.CodeMirror.{CodeMirrorHandle, EditorConfig}
 import it.evadid.homepage.webElements.HtmlAppElement
-import it.evadid.homepage.webElements.basic.{PreviewTurns, UiIcon}
+import it.evadid.homepage.webElements.basic.{HoverBox, PreviewTurns, UiIcon}
 import it.evadid.homepage.webElements.editor.code.eva.program.ProgramRunState
 import it.evadid.vm.diagnostics.{Diagnostic as Found, Severity}
 import it.evadid.vm.code.defining.BeDependency
@@ -34,7 +34,9 @@ case class CodeMirrorEditor(
     content: CodeMirrorEditor.Content,
     language: ProgrammingLanguage,
 
-    /** Messages on the code they name: underlined, and a sign in the line gutter of their first line as [[lineNotes]] are. */
+    /** Messages on the code they name: underlined, and a sign in the line gutter of their first line as [[lineNotes]] are;
+      * one that names a point has the sign alone.
+      */
     diagnostics: Signal[Seq[CodeMirrorEditor.Diagnostic]] = Val(Nil),
     createEditor: EditorConfig => Future[CodeMirrorHandle] = settings => CodeMirror.editor(settings).createInstance(),
     firstLineNumber: Signal[Int] = Val(1),
@@ -128,6 +130,19 @@ case class CodeMirrorEditor(
     case _ => None
   }
 
+  /** The sign of the line gutter under the pointer. */
+  private val hoveredSign = Var(Option.empty[dom.Element])
+
+  private def signAt(event: dom.MouseEvent): Option[dom.Element] = event.target match {
+    case element: dom.Element => Option(element.closest(".cm-edusquirrel-line-sign"))
+    case _ => None
+  }
+
+  /** The messages of the hovered sign, a box each for its warnings, then its errors, or for its information. */
+  private def signBox: HtmlElement = HoverBox.at(hoveredSign.signal, div(cls := "hover-box--stack", children <-- hoveredSign.signal.map(sign =>
+    Seq("warning", "error", "info").flatMap(severity => sign.flatMap(element => Option(element.getAttribute(s"data-$severity")))
+      .map(text => div(cls := s"hover-box__part hover-box__part--$severity", text))))), HoverBox.Placement.Below)
+
   private val linkClicks = new EventBus[String]
   /** The names leading to a definition ([[definitions]]) clicked with Ctrl or Cmd held. */
   override val definitionClicks: EventStream[String] = linkClicks.events
@@ -215,6 +230,10 @@ case class CodeMirrorEditor(
     // The native gutter renders the flags; their clicks reach this element. A disabled flag runs nothing.
     onClick.compose(_.map(flagLine).collect { case Some(line) => line }.withCurrentValueOf(runFlags)) -->
       ((line, flags) => flags.find(_.line == line).filter(_.run.runnable).foreach(flag => flagClicks.emit(flag.main))),
+    // The native gutter renders the signs too; their messages show in a box here.
+    onMouseOver.map(signAt) --> hoveredSign,
+    onMouseLeave.mapTo(None) --> hoveredSign,
+    signBox,
     // Ctrl/Cmd+click on a name leading to a definition reports it instead of placing a cursor.
     onMouseMove.compose(_.withCurrentValueOf(definitions).map(linkAt)) --> pointedLinks.writer,
     onMouseLeave.mapTo(None) --> pointedLinks.writer,
@@ -268,7 +287,7 @@ case class CodeMirrorEditor(
               // editable.
               handle.set(Some(native))
               handle.signal.map(_.contains(native) && typedText.nonEmpty).distinct.foreach(bound => native.setReadOnly(!bound))(using ctx.owner)
-              diagnostics.foreach(values => native.setDiagnostics(js.Array(values.map(_.toJs) *)))(using ctx.owner)
+              diagnostics.map(_.filterNot(_.atPoint)).foreach(values => native.setDiagnostics(js.Array(values.map(_.toJs) *)))(using ctx.owner)
               changeMarks.foreach(values => native.setChangeMarks(js.Array(values.map(_.toJs) *)))(using ctx.owner)
               lockedRanges.distinct.foreach(values => native.setLockedRanges(js.Array(values.map((from, to) =>
                 js.Dynamic.literal(from = from, to = to).asInstanceOf[js.Object]) *)))(using ctx.owner)
@@ -349,6 +368,9 @@ object CodeMirrorEditor {
     */
   final case class Diagnostic(line: Int, endLine: Option[Int] = None, fromCh: Option[Int] = None, toCh: Option[Int] = None,
       message: String = "", severity: Severity = Severity.Warning, icon: Option[UiIcon] = None) {
+    /** Whether it names a point on its line, no code. */
+    def atPoint: Boolean = fromCh.nonEmpty && fromCh == toCh && endLine.forall(_ == line)
+
     private def severityName: String = severity match {
       case Severity.Error => "error"
       case Severity.Warning => "warning"

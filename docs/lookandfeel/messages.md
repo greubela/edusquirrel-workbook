@@ -13,6 +13,13 @@ The model behind these rules (diagnostics, consequences, severities, translation
 | **Notices row** (toolbar) | Only the outcome of an action the student just took: a failed switch or download, or a switch/normalize that changed code. Dismissible; gone when the answer changes. | Diagnostics, questions already shown as dialog |
 | **Result views** (console, preview, debugger) | `LatestResult.Outdated(reason)` with the first error. | Their own copy of a message |
 
+In the text:
+
+- A line has one gutter sign for its errors and warnings, in the color of the worst. Hovering it shows a box each: the
+  warnings in yellow, below them the errors in red. Information has a sign of its own with a neutral box.
+- A message that knows its code underlines it too. One known only to be somewhere in a statement marks nothing in the
+  text: its sign stands on the statement's first line.
+
 Consequences per action:
 
 - **Run**: runs optimistically, as far as the code goes. Blocked only when nothing can run. The written

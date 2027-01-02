@@ -10,6 +10,9 @@ import upickle.default.ReadWriter
   * place has no location (`None`).
   */
 final case class CodeLocation(module: ModuleId, span: SourceSpan) derives ReadWriter {
+  /** The point where it starts: a place on a line that names no code there. */
+  def start: CodeLocation = copy(span = SourceSpan(span.start, span.start, span.startLine, span.startLine))
+
   /** Whether `other` lies within this location: in the same module, inside its span. */
   def contains(other: CodeLocation): Boolean = module == other.module && span.contains(other.span)
 }

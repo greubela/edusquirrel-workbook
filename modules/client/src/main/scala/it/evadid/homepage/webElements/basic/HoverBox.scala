@@ -21,27 +21,35 @@ object HoverBox {
 
   /** Modifiers for the control: `box` shows while it is hovered or focused and `shown` holds. */
   def apply(id: String, box: HtmlElement, shown: Signal[Boolean] = Val(true), placement: Placement = Placement.Below): Seq[Modifier[HtmlElement]] = {
-    val at = Var(Option.empty[(Double, Double)])
+    val control = Var(Option.empty[dom.Element])
 
-    def place(target: dom.EventTarget): Unit = {
-      val rect = target.asInstanceOf[dom.Element].getBoundingClientRect()
-      at.set(Some(placement match {
-        case Placement.Below => rect.left -> rect.bottom
-        case Placement.Above => rect.right -> rect.top
-        case Placement.Beside => rect.right -> rect.top
-      }))
-    }
+    def over(target: dom.EventTarget): Unit = control.set(Some(target.asInstanceOf[dom.Element]))
 
     Seq(
       aria.describedBy := id,
-      onMouseEnter --> (event => place(event.currentTarget)),
-      onFocus --> (event => place(event.currentTarget)),
-      onMouseLeave.mapTo(None) --> at,
-      onBlur.mapTo(None) --> at,
-      box.amend(idAttr := id, cls := s"hover-box ${placement.css}", htmlAttr("popover", StringAsIsCodec) := "manual",
-        left <-- at.signal.map(_.fold("")((x, _) => s"${x}px")),
-        top <-- at.signal.map(_.fold("")((_, y) => s"${y}px")),
-        inContext(element => at.signal.map(_.nonEmpty).combineWith(shown).map(_ && _).distinct --> (show(element.ref, _)))))
+      onMouseEnter --> (event => over(event.currentTarget)),
+      onFocus --> (event => over(event.currentTarget)),
+      onMouseLeave.mapTo(None) --> control,
+      onBlur.mapTo(None) --> control,
+      at(control.signal.combineWith(shown).map((element, explained) => element.filter(_ => explained)), box.amend(idAttr := id), placement))
+  }
+
+  /** `box`, shown at `control` while there is one: for controls that are no Laminar elements, such as the signs in a code
+    * editor's gutter, which their host watches and which name themselves.
+    */
+  def at(control: Signal[Option[dom.Element]], box: HtmlElement, placement: Placement): HtmlElement = {
+    val corner = control.map(_.map { element =>
+      val rect = element.getBoundingClientRect()
+      placement match {
+        case Placement.Below => rect.left -> rect.bottom
+        case Placement.Above => rect.right -> rect.top
+        case Placement.Beside => rect.right -> rect.top
+      }
+    })
+    box.amend(cls := s"hover-box ${placement.css}", htmlAttr("popover", StringAsIsCodec) := "manual",
+      left <-- corner.map(_.fold("")((x, _) => s"${x}px")),
+      top <-- corner.map(_.fold("")((_, y) => s"${y}px")),
+      inContext(element => control.map(_.nonEmpty).distinct --> (show(element.ref, _))))
   }
 
   /** Shows or hides the popover `box` where the browser has popovers; elsewhere it stays a description only. */

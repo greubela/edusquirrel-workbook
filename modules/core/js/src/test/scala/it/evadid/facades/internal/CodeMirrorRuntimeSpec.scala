@@ -238,8 +238,8 @@ class CodeMirrorRuntimeSpec extends CodeMirrorSuite {
         js.Dynamic.literal(line = 2, message = "list item (get)", severity = "info", icon = "info.svg"),
         js.Dynamic.literal(line = 2, message = "print", severity = "info", icon = "info.svg")))
       tick().flatMap { _ =>
-        assertEquals(signs(".cm-edusquirrel-line-info").map(_.getAttribute("title")), List("new list", "list item (get)\n\nprint"))
-        assertEquals(signs(".cm-edusquirrel-line-note").map(_.getAttribute("title")), List("rewritten"),
+        assertEquals(signs(".cm-edusquirrel-line-info").map(_.getAttribute("data-info")), List("new list", "list item (get)\n\nprint"))
+        assertEquals(signs(".cm-edusquirrel-line-note").map(_.getAttribute("data-warning")), List("rewritten"),
           "information alone shows no warning sign")
         assertEquals(signs(".cm-edusquirrel-line-marker").map(_.children.toList.map(_.getAttribute("class"))), List(
           List("cm-edusquirrel-line-slot", "cm-edusquirrel-line-sign cm-edusquirrel-line-info"),
@@ -250,7 +250,7 @@ class CodeMirrorRuntimeSpec extends CodeMirrorSuite {
           js.Dynamic.literal(line = 1, message = "unknown name", severity = "error")))
         tick()
       }.map { _ =>
-        assertEquals(signs(".cm-edusquirrel-line-error").map(_.getAttribute("title")), List("unknown name\n\nrewritten"),
+        assertEquals(signs(".cm-edusquirrel-line-error").map(sign => sign.getAttribute("data-error") -> sign.getAttribute("data-warning")), List("unknown name" -> "rewritten"),
           "a line with an error and a warning has one sign, the error's")
         assertEquals(signs(".cm-edusquirrel-line-note").length, 0)
         handle.destroy()
@@ -278,7 +278,7 @@ class CodeMirrorRuntimeSpec extends CodeMirrorSuite {
       }.map { _ =>
         assertEquals(flags.map(flag => (flag.getAttribute("data-line"), flag.classList.contains("cm-edusquirrel-run-flag--warning"),
           flag.getAttribute("aria-description"))), List(("2", true, "commits x op= y")), "the latest flags replace the earlier ones")
-        assertEquals(parent.querySelectorAll(".cm-edusquirrel-line-note").toList.map(_.getAttribute("title")), List("commits x op= y"))
+        assertEquals(parent.querySelectorAll(".cm-edusquirrel-line-note").toList.map(_.getAttribute("data-warning")), List("commits x op= y"))
         handle.destroy()
       }
     }

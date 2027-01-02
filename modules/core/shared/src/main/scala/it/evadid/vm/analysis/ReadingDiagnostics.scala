@@ -2,7 +2,7 @@ package it.evadid.vm.analysis
 
 import it.evadid.core.datastructures.language.AppLanguage
 import it.evadid.vm.code.abstractions.BeExpression
-import it.evadid.vm.code.errors.BeExpressionUnsupported
+import it.evadid.vm.code.errors.{BeExpressionUnsupported, BeSourcePlaceholder}
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.layer.{SourceIdentity, SourceSpan}
 import it.evadid.vm.diagnostics.{CodeLocation, Diagnostic}
@@ -44,7 +44,8 @@ object ReadingDiagnostics {
 
   /** Placeholders that binding made where the neutral model had a supported form, such as indexing a value that is
     * not known to be a list, at the source spans binding recorded for them; places `known` already marks are skipped, and
-    * parts it names more closely than at their statement (`x.limit`, whose `x` is an unknown name).
+    * parts it names more closely than at their statement (`x.limit`, whose `x` is an unknown name). One known only to be
+    * in a statement, whose place it shares, is at the point where that statement starts: it names a line and no code.
     */
   private def bound(origins: Map[SourceIdentity[BeExpression], CodeLocation], known: Seq[Diagnostic]): Seq[Diagnostic] = {
     val marked = known.flatMap(_.location).toSet
@@ -58,8 +59,13 @@ object ReadingDiagnostics {
     def namedCloser(found: Diagnostic, location: CodeLocation) = known.exists(other =>
       (other.kind == found.kind || path(found.subject).startsWith(path(other.subject))) && other.location.exists(within(_, location)))
 
+    val statements = origins.toSeq.collect { case (identity, location) if !identity.value.isInstanceOf[BeSourcePlaceholder] => location }.toSet
+
+    def place(location: CodeLocation) = if statements(location) then location.start else location
+
     origins.toSeq.map((identity, location) => identity.value -> location).collect { case (unsupported: BeExpressionUnsupported, location) if !marked(location) =>
-      Diagnostic.unsupported(unsupported.originalSource, Some(location), unsupported.reason)
-    }.filterNot(found => found.location.exists(namedCloser(found, _))).distinct.sortBy(_.location.map(_.span.start))
+        Diagnostic.unsupported(unsupported.originalSource, Some(location), unsupported.reason)
+      }.filterNot(found => found.location.exists(namedCloser(found, _)))
+      .map(found => found.copy(location = found.location.map(place))).distinct.sortBy(_.location.map(_.span.start))
   }
 }

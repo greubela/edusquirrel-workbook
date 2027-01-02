@@ -133,6 +133,10 @@
     inset: auto;
     max-width: min(28rem, 90vw);
     margin: 0;
+    pointer-events: none;
+}
+.hover-box[popover],
+.hover-box__part {
     padding: var(--space-sm) var(--space-md);
     border: 1px solid var(--editor-warning-border, var(--color-yellow-4));
     border-radius: var(--radius-md);
@@ -143,14 +147,27 @@
     white-space: pre-line;
     overflow-wrap: anywhere;
     text-align: start;
-    pointer-events: none;
+}
+/* Messages of several kinds: a box each, one below the other, in the colors of its kind. */
+.hover-box--stack[popover] {
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+}
+.hover-box--stack:popover-open { display: grid; gap: var(--space-xs); }
+.hover-box__part--error {
+    --error: var(--editor-error, var(--color-accent-error));
+    border-color: color-mix(in srgb, var(--error) 45%, transparent);
+    background: color-mix(in srgb, var(--error) 8%, var(--editor-code-surface, var(--color-surface-base)));
+    color: var(--error);
 }
 .hover-box--below { translate: 0 var(--space-xs); }
 .hover-box--above { translate: -100% calc(-100% - var(--space-xs)); }
 .hover-box--beside { translate: var(--space-xs) 0; }
 .availability-explanation--blocked { color: var(--color-accent-error); }
 /* Neutral: a box that explains without warning (a control waiting, a summary). */
-:is(.availability-explanation--pending, .hover-box--neutral)[popover] {
+:is(.availability-explanation--pending[popover], .hover-box--neutral[popover], .hover-box__part--info) {
     border-color: var(--editor-border, var(--color-border-soft));
     background: var(--editor-code-surface, var(--color-surface-base));
     color: var(--editor-ink, var(--color-text-primary));

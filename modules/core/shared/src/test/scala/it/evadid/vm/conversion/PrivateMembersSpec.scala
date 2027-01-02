@@ -113,6 +113,11 @@ class PrivateMembersSpec extends FunSuite {
     val diagnostics = ProgramAnalysis.of(ProgrammingState.fromRaw(source, Python)).diagnostics
     assertEquals(diagnostics.map(found => found.location.map(_.span.startLine) -> found.subject),
       Seq(Some(6) -> "pet.__name", Some(7) -> "pet.__name", Some(8) -> "pet.run()"))
+    assertEquals(diagnostics.map(_.location.exists(at => at.span.start == at.span.end)), Seq(true, true, false),
+      "only the call is a statement of its own, whose code the message names")
+    // The point is on the statement's first line, a branch's on the branch's.
+    val longer = "class Pet:\n    def __init__(self):\n        self.__age = 1\n\npet = Pet()\nprint(\n    pet.__age)\nif 1 > 2:\n    print(1)\nelif pet.__age > 2:\n    print(2)\n"
+    assertEquals(ProgramAnalysis.of(ProgrammingState.fromRaw(longer, Python)).diagnostics.flatMap(_.location.map(_.span.startLine)), Seq(6, 10))
     // An unknown name that is part of another one's text hides nothing.
     val similar = ProgramAnalysis.of(ProgrammingState.fromRaw(source.replace("pet.run()", "name()"), Python)).diagnostics
     assertEquals(similar.map(_.subject), Seq("name", "pet.__name", "pet.__name"))
