@@ -4,7 +4,7 @@ import it.evadid.vm.state.ProgramFixtures
 
 import it.evadid.core.datastructures.language.AppLanguage.Python
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.vm.conversion.{ExecutionModule, ExecutionRecording, ProgrammingStateConverter}
+import it.evadid.vm.conversion.{ExecutionModule, ProgrammingStateConverter}
 import it.evadid.vm.conversion.layer.PipelineResult
 import it.evadid.vm.conversion.project.{ModuleEncoding, ModuleFormat, ModuleIdPathBased, SourceKind, TextBasedProgramModule}
 import it.evadid.vm.execution.{ExecutionLimits, ExecutionOutcome, ProgramFile, ProgramLine, ProgramLogEntry, ProgramLogKind, ProgramRun, RunnableProgram}

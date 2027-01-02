@@ -4,7 +4,6 @@ import it.evadid.core.datastructures.language.AppLanguage.Java
 import it.evadid.core.datastructures.language.{AppLanguage}
 import it.evadid.vm.conversion.ProgrammingStateConverter
 import it.evadid.vm.conversion.dependencies.{KnownDependencies}
-import it.evadid.vm.state.ProgrammingState
 
 import com.raquo.airstream.ownership.ManualOwner
 import com.raquo.laminar.api.L.*

@@ -1,7 +1,6 @@
 package it.evadid.vm.conversion
 
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.vm.conversion.intrinsics.TurtleIntrinsics
 
 import it.evadid.vm.execution.turtle.TurtleOperations
 import it.evadid.core.datastructures.language.AppLanguage.{Java, Python}

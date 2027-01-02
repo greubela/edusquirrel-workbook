@@ -9,7 +9,6 @@ import it.evadid.vm.worker.WorkerCommands.ConversionAnalysisRequest
 import it.evadid.homepage.webElements.basic.HtmlTabbedElement.Availability
 import it.evadid.homepage.webElements.download.{ProjectDownloadButton, ProjectImportDialog}
 import it.evadid.workbook.interactions.programming.forms.ProgramForms
-import it.evadid.core.datastructures.state.Loadable
 import it.evadid.vm.execution.ProgramRunRequest
 import it.evadid.vm.state.ProgrammingState
 
