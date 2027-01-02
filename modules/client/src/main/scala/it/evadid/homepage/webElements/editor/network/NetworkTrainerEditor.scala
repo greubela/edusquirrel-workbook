@@ -91,7 +91,7 @@ final case class NetworkTrainerEditor(fullInfo: FullInfo, interaction: NetworkTr
       DecimalText(_),
       NumberMode.Decimal.read(_).map(_.value.toDouble).filter(_.isFinite)), NumberMode.Decimal, Some(name))
 
-  private def toggle(connection: NeuralNetwork.Connection): Unit = 
+  private def toggle(connection: NeuralNetwork.Connection): Unit =
     answer.update(current => current.copy(network = current.network.toggled(connection)))
 
   /* Training */
