@@ -104,6 +104,8 @@ object WorkbookElementSamples {
       ImageMarksInteraction(ElementId("image-marks"), content("marks/image"), Some(content("marks/question")),
         List(Bounds.fromPoints(Point(0.1, 0.2), Point(0.3, 0.7)))),
       PointGroupsInteraction(ElementId("point-groups"), List(List(Point(1.5, 2.0), Point(2.0, 2.0)), List(Point(9.0, 7.0)))),
+      PixelGuessingInteraction(ElementId("pixel-guessing"), List(PixelPreset(content("pixels/first"), BinaryPixelImage.fromRows(List("10"))),
+        PixelPreset(content("pixels/second"), BinaryPixelImage.fromRows(List("11")))), List(1, 0)),
       BinaryPixelInteraction(ElementId("pixels"), content("pixels/title"), BinaryPixelImage.blank(1, 2),
         Some(BinaryPixelImage.fromRows(List("01"))),
         List(PixelThresholdProbe(content("pixels/probe"), List(PixelPosition(0, 1)), 1)),

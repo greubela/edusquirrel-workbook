@@ -147,7 +147,12 @@ object WebWorkerExecutionClient {
 
   private class DomWorkerTransport(worker: dom.Worker, onMessage: Any => Unit, onFailure: Throwable => Unit) extends Transport {
     worker.onmessage = (event: dom.MessageEvent) => onMessage(event.data)
-    worker.onerror = (event: dom.ErrorEvent) => onFailure(SerializedException.failed(FailureCause.Unreachable, s"Worker error: ${event.message} at ${event.filename}:${event.lineno}"))
+    // A script that cannot be loaded is reported by a plain event without a message.
+    worker.onerror = (event: dom.ErrorEvent) => {
+      val reason = if js.isUndefined(event.asInstanceOf[js.Dynamic].message) then "The worker could not be loaded"
+      else s"Worker error: ${event.message} at ${event.filename}:${event.lineno}"
+      onFailure(SerializedException.failed(FailureCause.Unreachable, reason))
+    }
     worker.asInstanceOf[js.Dynamic].onmessageerror = ((_: dom.MessageEvent) => onFailure(SerializedException.failed(FailureCause.Unreadable, "Worker message could not be decoded"))): js.Function1[dom.MessageEvent, Unit]
 
     override def postMessage(message: String): Unit = worker.postMessage(message)

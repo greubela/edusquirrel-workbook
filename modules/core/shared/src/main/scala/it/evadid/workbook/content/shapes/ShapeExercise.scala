@@ -20,7 +20,7 @@ private[content] object ShapeExercise {
   private val libraries: Set[BeDependency] = Set(KnownDependencies.turtle)
 
   /** The empty program an exercise starts from unless it gives its own. */
-  private lazy val emptyStart: ProgrammingState = ProgrammingState.fromRaw("", Python, libraries).toSnapStructured
+  private lazy val emptyStart: ProgrammingState = ProgrammingState.fromRaw("", Python, libraries)
 
   /** The exercise of the pattern `solution` draws, a complete Python program. `name` makes its element id, which answers
     * are saved under; `titleName` its title's key, which patterns of one kind share. `measure` tells these apart in the
@@ -35,7 +35,7 @@ private[content] object ShapeExercise {
       start: ProgrammingState = emptyStart): Choice = Choice(
     MessageText.Entry(key(titleName + "Title"), measure.map(MessageArg.Code(_)).toVector),
     ProgrammingExercise.recreateTurtleShape(ElementId(s"${ShapeOfTheDay.page}-$name"), start,
-      ShapeTarget.SampleSolution(ProgrammingStateTextBased.single(Python, solution.trim, libraries)),
+      ShapeTarget.SampleSolution(ProgrammingStateTextBased.written(Python, solution, libraries)),
       editorConfig = ProgrammingEditorConfig(), instructionText = Some(key("recreateTask"))))
 
   /** The exercise of a `solution` with `measure` in it: written once, title and drawing cannot disagree. */

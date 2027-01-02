@@ -10,12 +10,13 @@ private[snap] object CanvasVisibility:
 
   private val EmptyCanvasColorLimit = 3
 
-  def warnIfUnexpectedlyEmpty(rendererName: String, snapXml: String, canvas: Canvas): Unit =
-    if looksLikeProgramWithBlocks(snapXml) && uniqueColorCount(canvas, EmptyCanvasColorLimit + 1) <= EmptyCanvasColorLimit then
+  def warnIfUnexpectedlyEmpty(rendererName: String, snapXml: String, isEmpty: => Boolean): Unit =
+    if looksLikeProgramWithBlocks(snapXml) && isEmpty then
       HomepageLoggerInfo.singleton.uiAndDomLogger.logWarn(
-        s"${rendererName} rendered a Snap project with blocks, " +
-          s"but the resulting canvas has at most $EmptyCanvasColorLimit unique colors and appears empty."
-      )
+        s"$rendererName rendered a Snap project with blocks, but the result appears empty.")
+
+  /** Whether `canvas` shows at most a few colors, as Snap's empty workspace does. */
+  def appearsEmpty(canvas: Canvas): Boolean = uniqueColorCount(canvas, EmptyCanvasColorLimit + 1) <= EmptyCanvasColorLimit
 
   private[snap] def looksLikeProgramWithBlocks(snapXml: String): Boolean =
     // Every project has a <blocks> container, including an empty project.

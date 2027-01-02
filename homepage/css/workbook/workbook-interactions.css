@@ -625,36 +625,19 @@ textarea.workbook-interaction {
 
 /* Sorting exercise */
 
-/* A board's answer in its line: a box per category with a square per item placed there, in its judged tone
-   (feedback-status--*, interaction-feedback.css), and a box of the items not placed yet. */
+/* A board's answer in its line: an element card (workbook-structure.css) per category with a square per item placed
+   there, in its judged tone (feedback-status--*, interaction-feedback.css), and a tinted one of the items not placed yet. */
 .sorting-summary {
     display: flex;
     flex-wrap: wrap;
+    justify-content: center;
     gap: var(--space-sm);
     padding: var(--space-md) 0;
 }
 
-.sorting-summary__field {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-xs);
-    min-width: 6rem;
-    max-width: 14rem;
-    padding: var(--space-xs) var(--space-sm);
-    border: 1px solid var(--color-border-soft);
-    border-radius: var(--radius-md);
-    background: var(--color-surface-base);
-}
-
-.sorting-summary__field--open { border-style: dashed; }
-.sorting-summary__field[hidden] { display: none; }
-
-.sorting-summary__title {
-    font-size: var(--font-size-sm);
-    font-weight: var(--font-weight-semibold);
-}
-
-.sorting-summary__field--open .sorting-summary__title { color: var(--color-text-secondary); }
+.sorting-summary > .element-card { min-width: 6rem; max-width: 14rem; }
+.sorting-summary > .sorting-summary__open { background: var(--color-background-colored); }
+.sorting-summary > [hidden] { display: none; }
 
 .sorting-summary__items {
     display: flex;

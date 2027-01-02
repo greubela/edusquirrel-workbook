@@ -1,5 +1,7 @@
 package it.evadid.homepage.webElements.editor.code.eva.debug
 
+import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
+import it.evadid.core.datastructures.state.LoadableSignals
 import it.evadid.core.datastructures.language.LanguageMapContent.filledIn
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.state.Loadable
@@ -10,7 +12,7 @@ import it.evadid.homepage.webElements.basic.{HtmlTabElement, HtmlTabbedElement, 
 import it.evadid.homepage.webElements.editor.codemirror.CodeMirrorEditor
 import it.evadid.homepage.webElements.editor.code.eva.EvaToolbarControls
 import it.evadid.homepage.webElements.editor.code.eva.program.{ProgrammingExecutionLabels, ProgrammingExecutionPanel, RequestedAnnotation}
-import it.evadid.homepage.control.analysis.ProgramAnalyzer
+import it.evadid.workbook.interactions.programming.forms.ProgramForms
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.steps.{StepNavigator, TurtleStepPanel}
 import it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch.TurtleJsxGraphRenderer
 import it.evadid.vm.execution.python.StepScopes
@@ -31,7 +33,7 @@ import java.time.Instant
   * failed run gives. Opening it, and each answer it then shows, requests the annotation, which reuses one recorded for
   * an unchanged answer; it never runs the program itself. Its toolbar line is `toolbar` ([[EvaToolbarControls]]).
   */
-final class ProgramDebugger(steps: SteppedRuns, analyzer: ProgramAnalyzer, labels: ProgramDebuggerLabels,
+final class ProgramDebugger(steps: SteppedRuns, forms: ProgramForms, labels: ProgramDebuggerLabels,
     execution: ProgrammingExecutionLabels, flowchart: Signal[Boolean], toolbar: => Element) extends HtmlAppElement with EvaToolbarControls {
 
   override lazy val toolbarControls: Element = toolbar
@@ -52,7 +54,7 @@ final class ProgramDebugger(steps: SteppedRuns, analyzer: ProgramAnalyzer, label
 
   /** The files the recorded run ran, or why they cannot be shown. */
   private val source: Signal[Either[String, Vector[ProgramFile]]] = steps.annotation.program.flatMapSwitch(_.fold(Val(Right(Vector.empty): Either[String, Vector[ProgramFile]]))(program =>
-    analyzer.statusOf(Val(program)).map {
+    LoadableSignals.latestOf(Val(program))(forms.analysis(_)).map {
       case Loadable.Ready(analysis) => analysis.python
       case failed: Loadable.Failed => Left(failed.message)
       case Loadable.Pending => Right(Vector.empty)

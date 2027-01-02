@@ -65,10 +65,24 @@
 .pixel-grid th { padding: var(--space-sm); }
 .pixel-grid td { padding: 0; border: 1px solid var(--color-border-soft); }
 /* Keep pixel colors and geometry above shared button hover/focus defaults. */
-.pixel-interaction .pixel-grid .pixel-cell { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: var(--pixel-cell-size); height: var(--pixel-cell-size); border: 0; border-radius: 0; margin: 0; padding: 0; background: var(--color-pixel-off); color: var(--color-text-primary); font: inherit; }
-button.pixel-cell { cursor: pointer; }
-.pixel-interaction .pixel-grid .pixel-cell--on { background: var(--color-pixel-on); color: var(--color-pixel-on-text); }
-.pixel-interaction button.pixel-cell:focus-visible { outline: 2px solid var(--color-accent-active); outline-offset: -2px; }
+:is(.pixel-interaction, .pixel-guessing) .pixel-grid .pixel-cell { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: var(--pixel-cell-size); height: var(--pixel-cell-size); border: 0; border-radius: 0; margin: 0; padding: 0; background: var(--color-pixel-off); color: var(--color-text-primary); font: inherit; }
+button.pixel-cell:not([aria-disabled="true"]) { cursor: pointer; }
+:is(.pixel-interaction, .pixel-guessing) .pixel-grid .pixel-cell--on { background: var(--color-pixel-on); color: var(--color-pixel-on-text); }
+:is(.pixel-interaction, .pixel-guessing) button.pixel-cell:focus-visible { outline: 2px solid var(--color-accent-active); outline-offset: -2px; }
+.pixel-guessing { display: flex; flex-direction: column; gap: var(--space-md); }
+.pixel-guessing__rounds { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
+.pixel-guessing__rounds > .framed-choice { padding: var(--space-xs) var(--space-sm); }
+.pixel-guessing__rounds > .framed-choice:is(*, :hover, :focus):not(:disabled, .framed-choice--chosen) { border-color: var(--color-border-soft); }
+.pixel-guessing .pixel-grid .pixel-cell--covered { background: var(--color-background-colored); color: var(--color-text-secondary); }
+.pixel-guesses { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr)); flex: 1 1 15rem; max-width: min(31rem, 100%); align-content: center; gap: var(--space-sm); }
+.pixel-guess.pixel-guess { display: flex; flex-direction: column; align-items: center; gap: var(--space-xs); padding: var(--space-sm); }
+.pixel-guess.pixel-guess[aria-disabled="true"] { cursor: default; }
+.pixel-guess[aria-disabled="true"]:not(.pixel-guess--found, .pixel-guess--wrong) { opacity: 0.35; }
+.pixel-guess.pixel-guess.pixel-guess--found { background: var(--color-background-colored-correct); color: var(--color-text-primary); }
+.pixel-guess.pixel-guess.pixel-guess--wrong { background: var(--color-background-colored-incorrect); color: var(--color-text-primary); }
+.pixel-picture { display: grid; grid-template-columns: repeat(var(--columns), 0.9rem); border: 1px solid var(--color-border-soft); }
+.pixel-picture > span { height: 0.9rem; background: var(--color-pixel-off); box-shadow: inset 0 0 0 0.5px var(--color-border-soft); }
+.pixel-picture > .pixel-picture__on { background: var(--color-pixel-on); }
 .pixel-actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-block: var(--space-md); }
 .pixel-feedback, .pixel-probe { color: var(--color-text-secondary); }
 

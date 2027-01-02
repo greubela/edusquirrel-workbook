@@ -20,15 +20,11 @@ import it.evadid.homepage.control.singletons.{HomepageDefaults, PageWorkers}
 import it.evadid.core.datastructures.state.State
 import it.evadid.workbook.control.InteractionController
 import it.evadid.workbook.sync.SyncConnection
-import it.evadid.workbook.abstractions.{ExecutionContextInformation, ExecutionWorker}
+import it.evadid.workbook.abstractions.ExecutionContextInformation
+import it.evadid.workbook.interactions.programming.forms.ProgramForms
 
-import scala.util.control.NonFatal
 import scala.concurrent.{ExecutionContext, Future}
-import it.evadid.homepage.control.analysis.ProgramAnalyzer
-import it.evadid.vm.analysis.ProgramAnalysis
-import it.evadid.vm.state.ProgrammingState
-import it.evadid.vm.execution.{ProgramEngine, ProgramRunRecord, ProgramRunRequest}
-import it.evadid.workbook.interactions.programming.ProgramRunAnnotator
+import it.evadid.vm.execution.ProgramEngine
 import it.evadid.workbook.interactions.network.{NetworkDataset, NetworkImages}
 import it.evadid.core.util.browser.FetchFromRemote
 import it.evadid.core.util.error.{FailureCause, SerializedException}
@@ -36,7 +32,6 @@ import it.evadid.core.datastructures.storage.{AsyncCacheFunction, EvaDataCache}
 import it.evadid.core.util.logging.derived.ConsoleLogger
 import it.evadid.homepage.webElements.editor.commits.DraftCommits
 import it.evadid.homepage.webElements.basic.IdleTask
-import scala.concurrent.duration.FiniteDuration
 
 
 /** Page state and the controls derived from it. Each member only uses those declared above it, so the controls are
@@ -52,8 +47,8 @@ final class FullInfo(private[control] val defaultInfo: HomepageInfo, val loggerS
 
   val defaults: HomepageDefaults = HomepageDefaults()
 
-  /** The workers that execute this page state's feedback. */
-  val workers: PageWorkers = PageWorkers()
+  // The page's workers start with it, so that the first check need not wait for Python.
+  PageWorkers.page
 
   /** Every change of the page state goes through this control. */
   val homepage: HomepageControl = HomepageControl(Var(defaultInfo), loggerSystemInfo.contentControlLogger)
@@ -133,13 +128,6 @@ final class FullInfo(private[control] val defaultInfo: HomepageInfo, val loggerS
   /** Feedback execution for the current user. */
   def workbookContextInformation: ExecutionContextInformation = executionContextFor(homepageInfoNow())
 
-  /** The page's runs of programs that are no answer (sample solutions, find-the-line programs), shared by all who read
-    * them ([[ExecutionContextInformation.run]]); run in the current user's context. Bounded, as drafts are unbounded;
-    * a run past its time is forgotten, so that the next request tries it again.
-    */
-  private lazy val programRuns = EvaDataCache[(ProgrammingState, ProgramRunRequest), ProgramRunRecord](ConsoleLogger("ProgramRuns"),
-    AsyncCacheFunction((state, request) => ProgramRunAnnotator.result(state, request, workbookContextInformation)), capacity = Some(64))
-
   /** The network trainer's data sets, loaded from the site's resources, shared by editors and graders. */
   private lazy val networkImages = EvaDataCache[NetworkDataset, NetworkImages](ConsoleLogger("NetworkImages"), AsyncCacheFunction(dataset => {
     given ExecutionContext = ExecutionContext.global
@@ -156,7 +144,7 @@ final class FullInfo(private[control] val defaultInfo: HomepageInfo, val loggerS
 
       override val user: Option[User] = info.userInfo.map(_.user)
 
-      override lazy val executor: ExecutionClient = ExecutionClient(workers.execution.toList :+ defaults.backendExecutorWithCredentials(token))
+      override lazy val executor: ExecutionClient = ExecutionClient(PageWorkers.page.execution.toList :+ defaults.backendExecutorWithCredentials(token))
 
       override val languageTexts: Option[ObservableValue[LanguageTexts]] = Some(languageTextsObservable)
 
@@ -165,23 +153,10 @@ final class FullInfo(private[control] val defaultInfo: HomepageInfo, val loggerS
       /** The engine the user's setting prefers for their own runs, read when a run is requested. */
       override def preferredEngine: ProgramEngine = homepage.structureEditorConfig.now().runner
 
-      override def run(state: ProgrammingState, request: ProgramRunRequest): Future[ProgramRunRecord] =
-        programRuns.loadAsFuture((state, request))(using futureExecutionContext).map { run =>
-          if run.outcome.mayChange then programRuns.removeFromCache(Seq((state, request)))
-          run
-        }(using futureExecutionContext)
+      override lazy val programs: ProgramForms = PageWorkers.programForms
 
       override def networkImages(dataset: NetworkDataset): Future[NetworkImages] =
         FullInfo.this.networkImages.loadAsFuture(dataset)(using futureExecutionContext)
-
-      /** A new workbook worker whose requests may take `timeout`, where the environment has workers. */
-      override def isolatedExecution(timeout: FiniteDuration): Option[ExecutionWorker] = workers.isolated(timeout)
-
-      /** The analysis the page's analysis worker shares with the editors and previews; computed here where no worker
-        * answers (no `Worker` in the environment, a failed worker), as the result is the same.
-        */
-      override def analysis(state: ProgrammingState): Future[ProgramAnalysis] =
-        ProgramAnalyzer.shared.analyse(state).recoverWith { case NonFatal(_) => super.analysis(state) }(using futureExecutionContext)
     }
   }
 }

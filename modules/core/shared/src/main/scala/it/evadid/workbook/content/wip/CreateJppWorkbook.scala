@@ -3,7 +3,7 @@ package it.evadid.workbook.content.wip
 import it.evadid.core.datastructures.language.AppLanguage.{Danish, English, German, Java, Python}
 import it.evadid.core.datastructures.language.{LanguageConfig, LanguageMapContentId}
 import it.evadid.vm.conversion.dependencies.KnownDependencies
-import it.evadid.vm.state.ProgrammingState
+import it.evadid.vm.state.ProgrammingStateTextBased
 import it.evadid.vm.types.StringLiteral
 import it.evadid.workbook.abstractions.{ElementId, WorkbookElement, WorkbookId}
 import it.evadid.workbook.content.{SharedHeadings, WorkbookFactory}
@@ -57,7 +57,7 @@ object CreateJppWorkbook {
   /** The one program of a section, which its tasks continue, with the tests and the hint cards of all its tasks. */
   private def sharedProgram(id: String, start: String, tests: Seq[ProgrammingUnitTestGrader], hints: Seq[Seq[LanguageMapContentId]]): ProgrammingExercise = {
     val console = Seq(ExercisePreviews.console)
-    ProgrammingExercise(ElementId(id), ProgrammingState.fromRaw(start, Java), javaOrPython,
+    ProgrammingExercise(ElementId(id), ProgrammingStateTextBased.written(Java, start, Set.empty), javaOrPython,
       ProgrammingGraders(tests, stageHintCards = hints), previews = ExercisePreviews.Listed(console, console))
   }
 

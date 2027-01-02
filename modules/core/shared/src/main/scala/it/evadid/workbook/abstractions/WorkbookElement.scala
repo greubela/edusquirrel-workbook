@@ -103,11 +103,11 @@ trait WorkbookInteractionElement[F <: InteractionFormat](using v: ValueOf[F]) ex
   def answerContent(answer: InteractionStateType): Seq[it.evadid.workbook.elements.WorkbookContent] =
     InteractionFormat.plainText(interactionFormat, answer).map(plain => it.evadid.workbook.elements.WorkbookContent.HardcodedContent(plain.text)).toSeq
 
-  val gradingElements: Seq[WorkbookInteractionGrader[InteractionStateType, GradingInfoType]] = List()
+  def gradingElements: Seq[WorkbookInteractionGrader[InteractionStateType, GradingInfoType]] = List()
   /** The scaffolders that write this interaction's hints, side by side; each records its hints under its own reference
     * ([[WorkbookInteractionScaffolder.reference]]); scaffolders with equal references are one.
     */
-  val scaffoldingElements: Seq[WorkbookInteractionScaffolder[InteractionStateType, GradingInfoType, ScaffoldingInfoType]] = List()
+  def scaffoldingElements: Seq[WorkbookInteractionScaffolder[InteractionStateType, GradingInfoType, ScaffoldingInfoType]] = List()
   /** The annotations this interaction generates for its answers on its own, e.g. a program's runs. */
   val annotationElements: Seq[WorkbookInteractionAnnotator[InteractionStateType, ?]] = List()
 

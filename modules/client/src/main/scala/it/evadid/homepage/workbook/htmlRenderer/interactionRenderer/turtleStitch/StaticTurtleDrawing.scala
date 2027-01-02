@@ -1,28 +1,28 @@
 package it.evadid.homepage.workbook.htmlRenderer.interactionRenderer.turtleStitch
 
+import it.evadid.homepage.control.singletons.PageWorkers
 import com.raquo.laminar.api.L.*
 import it.evadid.core.datastructures.language.MessageText
 import it.evadid.homepage.webElements.HtmlAppElement
-import it.evadid.homepage.control.analysis.ProgramAnalyzer
-import it.evadid.core.datastructures.state.Loadable
+import it.evadid.workbook.interactions.programming.forms.ProgramForms
+import it.evadid.core.datastructures.state.{Loadable, LoadableSignals}
 import it.evadid.vm.state.ProgrammingState
 
-/** The drawing of the current program, from its static analysis: the shared BeExpression's turtle commands,
-  * computed in the worker for every language. Nothing is executed dynamically, so no run is needed. A drawing core
-  * cannot show ([[TurtleDrawingScenes]]) is replaced by its problem in the current language (`messages`).
+import scala.scalajs.concurrent.JSExecutionContext.Implicits.queue
+
+/** The drawing of the current program ([[ProgramForms.drawing]]), or why it has none in the current language
+  * (`messages`). Nothing is executed dynamically, so no run is needed.
   */
 final class StaticTurtleDrawing(source: Signal[ProgrammingState], messages: Signal[MessageText => String],
-    analyzer: ProgramAnalyzer = ProgramAnalyzer.shared)
+    forms: ProgramForms = PageWorkers.programForms)
   extends HtmlAppElement {
   override def getDomElement(): Element = {
     def unavailable(reason: Signal[String]) = p(cls := "static-turtle-drawing__unavailable", role := "status", text <-- reason)
 
     div(cls := "static-turtle-drawing",
-      child <-- analyzer.statusOf(source).map {
-        case Loadable.Ready(analysis) => analysis.drawing.fold(reason => unavailable(messages.map(_(reason))), commands =>
-          TurtleDrawingScenes.drawingScene(commands).fold(problem => unavailable(messages.map(_(problem.text))),
-            scene => TurtleJsxGraphRenderer.render(scene, "Turtle drawing",
-              messages.map(_(MessageText.Entry(TurtleJsxGraphRenderer.ResetViewLabel))))))
+      child <-- LoadableSignals.latestOf(source)(forms.drawing).map {
+        case Loadable.Ready(drawing) => drawing.fold(reason => unavailable(messages.map(_(reason))), scene =>
+          TurtleJsxGraphRenderer.render(scene, "Turtle drawing", messages.map(_(MessageText.Entry(TurtleJsxGraphRenderer.ResetViewLabel)))))
         case failed: Loadable.Failed => unavailable(Val(failed.message))
         case Loadable.Pending => div(cls := "static-turtle-drawing__pending")
       })

@@ -29,7 +29,7 @@ object MailboxLists {
     * `selected` highlighted; choosing one passes its id to `select`.
     */
   def mails(fullInfo: FullInfo, mailbox: Signal[Mailbox], shown: Signal[MailFolder], misplaced: Signal[Set[String]],
-      selected: Signal[Option[String]], select: String => Unit): Element = div(cls := "mail-list", role := "list",
+      selected: Signal[Option[String]], select: String => Unit): HtmlElement = div(cls := "mail-list", role := "list",
     children <-- mailbox.combineWith(shown, selected, misplaced).map { (current, folder, chosen, wrong) =>
       val mails = current.mailsIn(folder)
       if (mails.isEmpty) List(p(text <-- labelText(fullInfo, Label.EmptyFolder))) else mails.map(m => button(
@@ -40,16 +40,15 @@ object MailboxLists {
         span(cls := "mail-subject", child.text <-- MailViewer.texts(fullInfo, m).map(_.subject)), timeTag(m.timestamp), onClick --> (_ => select(m.id))))
     })
 
-  /** The mailbox small and not operable, in the folder the editor opens in ([[Mailbox.openingFolder]]). `inert` also
-    * hides the lists from screen readers, so the preview is a picture named by the folders and their counts.
+  /** The mailbox small: its folders can be switched, which sets `chosenFolder`; until one is chosen it shows the one the
+    * editor opens in ([[Mailbox.openingFolder]]). The messages are only shown; `editable` makes
+    * them open the editor.
     */
-  def preview(fullInfo: FullInfo, mailbox: Signal[Mailbox], misplaced: Signal[Set[String]]): Element = {
-    val shown = mailbox.map(_.openingFolder).distinct
-    val folderCounts = mailbox.combineWith(Signal.combineSeq(MailFolder.values.toSeq.map(f => labelText(fullInfo, f.label).map(f -> _))))
-      .map((current, labels) => labels.map((f, label) => s"$label ${current.mailsIn(f).size}").mkString(", "))
-    div(cls := "mail-simulator mail-preview", role := "img",
-      aria.label <-- labelText(fullInfo, Label.Folders).combineWith(folderCounts).map((title, counts) => s"$title: $counts"),
-      div(cls := "mail-workspace", htmlAttr("inert", BooleanAsAttrPresenceCodec) := true, folders(fullInfo, mailbox, shown, _ => ()),
-        mails(fullInfo, mailbox, shown, misplaced, Val(None), _ => ())))
+  def preview(fullInfo: FullInfo, mailbox: Signal[Mailbox], chosenFolder: Var[Option[MailFolder]], misplaced: Signal[Set[String]],
+      editable: Element => Element): Element = {
+    val shown = mailbox.combineWith(chosenFolder.signal).map((current, chosen) => chosen.getOrElse(current.openingFolder)).distinct
+    div(cls := "mail-simulator mail-preview",
+      div(cls := "mail-workspace", folders(fullInfo, mailbox, shown, folder => chosenFolder.set(Some(folder))),
+        editable(mails(fullInfo, mailbox, shown, misplaced, Val(None), _ => ()).amend(htmlAttr("inert", BooleanAsAttrPresenceCodec) := true))))
   }
 }

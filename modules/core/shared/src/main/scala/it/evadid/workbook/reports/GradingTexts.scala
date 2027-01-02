@@ -10,7 +10,7 @@ import it.evadid.workbook.interactions.compression.CompressionChallengeGrader
 import it.evadid.workbook.interactions.mailbox.{MailLinkCheckGrader, MailSortingGrader, MailboxGradingInfo}
 import it.evadid.workbook.interactions.clustering.{PointGroupsAnswer, PointGroupsGrader}
 import it.evadid.workbook.interactions.imageMarks.{ImageMarksAnswer, ImageMarksGrader}
-import it.evadid.workbook.interactions.pixel.PixelTargetGrader
+import it.evadid.workbook.interactions.pixel.{PixelGuessingGrader, PixelTargetGrader}
 import it.evadid.workbook.interactions.network.NetworkAccuracyGrader
 import it.evadid.workbook.interactions.programming.{ProgrammingPermissionsGrader, ProgrammingTestGrader, ProtectedFunctionsGrader}
 import it.evadid.workbook.interactions.programming.findLine.FindLineGrader
@@ -70,6 +70,7 @@ object GradingTexts {
     case grader: HashPreimageGrader => GradingTexts.entry(LanguageMapContentId("blockchainWorkbook/preimageGrader"), MessageArg.Code(grader.target))
     case grader: MinedChainGrader => GradingTexts.entry(LanguageMapContentId("blockchainWorkbook/minedChainGrader"), MessageArg.Number(grader.filledBlocks))
     case grader: CompressionChallengeGrader => GradingTexts.entry(grader.challenge.description)
+    case _: PixelGuessingGrader => GradingTexts.entry(InteractionEditorLabel.PixelGuessing("GraderDescription"))
     case _: PixelTargetGrader => GradingTexts.entry(InteractionEditorLabel.PixelEditor("TargetGraderDescription"))
     case grader: NetworkAccuracyGrader => GradingTexts.entry(InteractionEditorLabel.NetworkEditor("AccuracyGraderDescription"),
       MessageArg.Number(grader.minimum))

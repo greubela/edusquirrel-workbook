@@ -2,12 +2,11 @@ package it.evadid.worker
 
 import it.evadid.distribution.clients.{ExecutionClient, ExecutionClientPool}
 import it.evadid.vm.worker.WorkerCommands.*
-import it.evadid.vm.analysis.FlowchartGutter
+import it.evadid.workbook.interactions.programming.forms.ProgramFormCommands
 import it.evadid.workbook.interactions.qr.QrCode
 import it.evadid.workbook.interactions.qr.QrCommands.*
 import it.evadid.workbook.registry.Commands
 import scala.concurrent.{ExecutionContext, Future}
-import it.evadid.vm.analysis.ProgramAnalysis
 import it.evadid.vm.conversion.ProgrammingStateConverter
 
 /** Runs only inside worker.js; jobs never access DOM or server credentials. */
@@ -22,10 +21,7 @@ object WorkerCommandHandler {
       val document = ProgrammingStateConverter.snapDocument(request.xml).fold(failure => throw IllegalArgumentException(failure.message), identity)
       (document.root +: document.root.descendants).map(_.element).filter(_.tag == request.tag)
     }),
-    flowchart.toLocalExecutionClient((request, _) => Future(FlowchartGutter.of(request.language, request.source, request.dependencies))),
-    programAnalysis.toLocalExecutionClient((request, _) => Future(ProgramAnalysis.of(request.state, request.entry))),
-    conversionAnalysis.toLocalExecutionClient((request, _) =>
-      Future(ProgrammingStateConverter.conversionAnalysis(request.state, request.targets, request.normalize))),
+    ProgramFormCommands.execution,
     loadPython.toReportingLocalExecutionClient((_, _, _) => PyodideCommandRuntime.prepare()),
     runPython.toReportingLocalExecutionClient((request, logger, progress) => PyodideCommandRuntime.run(request, logger, progress)),
     runProgram.toReportingLocalExecutionClient((request, logger, progress) =>
